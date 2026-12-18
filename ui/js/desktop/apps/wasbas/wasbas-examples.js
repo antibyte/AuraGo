@@ -15,6 +15,7 @@
         performance: ['pulse', 'swarm', 'cascade', 'raycores'],
         games: ['phaserift', 'snake', 'catcher', 'breaker', 'cave', 'adventure', 'glowdigger'],
         world: ['orrery', 'neoncity', 'voxelflight', 'raytracer'],
+        devices: ['mirrors'],
         graphics: ['mandelbrot', 'life', 'stargarden', 'zxspectrum', 'c64'],
         retro: [],
         algorithms: ['primes', 'hanoi', 'queens', 'sortlab', 'pidigits', 'calc']

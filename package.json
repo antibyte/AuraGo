@@ -75,6 +75,7 @@
     "test:chess-figures": "node scripts/test-chess-figures.mjs",
     "test:pinball": "node scripts/test-pinball.mjs",
     "test:wasbas": "node scripts/test-wasbas.mjs",
+    "test:wasbas-ai": "node scripts/wasbas/ai-reference.mjs",
     "build:wasbas-vendor": "node scripts/build-wasbas-vendor.mjs",
     "check:wasbas-vendor": "node scripts/build-wasbas-vendor.mjs --check",
     "bench:wasbas": "node scripts/wasbas/bench.mjs",

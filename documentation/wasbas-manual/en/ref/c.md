@@ -618,6 +618,290 @@ CameraRange cam, 10, 5
 #### See also
 [[CameraFOV]] · [[CreateCamera]] · [[WorldFog]] · [[3d-scenes]]
 
+## CamFrame {#ref-camframe}
+
+{{signatures CamFrame}}
+
+Returns the number of camera frames that have arrived in this run. It is 0 until the first picture arrives, and it stays at 0 while the camera is off.
+
+#### Parameters
+None.
+
+#### Returns
+An `Integer`, 0 or more.
+
+#### Errors
+None.
+
+#### Remarks
+- Frames arrive while the program runs. In a loop, compare the count with the value of the previous pass to see whether a new picture came in.
+- The live image of [[CamImage]] always shows the latest frame, so a program needs `CamFrame` only to detect new pictures.
+
+#### Example
+```basic
+' Without a camera the count stays at 0
+If CamRequest(320, 240) Then
+    Print "camera on"
+Else
+    Print "no camera"
+End If
+Print "frames: " & CamFrame()
+```
+```output
+no camera
+frames: 0
+```
+
+#### See also
+[[CamOn]] · [[CamImage]] · [[CamRequest]]
+
+## CamHeight {#ref-camheight}
+
+{{signatures CamHeight}}
+
+Returns the height of the live camera image in pixels. It is 480 before the first frame, and the height of the latest frame after that.
+
+#### Parameters
+None.
+
+#### Returns
+An `Integer`, at least 1.
+
+#### Errors
+None.
+
+#### Remarks
+- The live image takes the size of each frame, so `CamWidth` and `CamHeight` can change while the program runs.
+- See [[CamRequest]] for how a frame is fitted into the requested size.
+
+#### Example
+```basic
+' Before the first frame the live image is 480 pixels high
+Print "height: " & CamHeight()
+```
+```output
+height: 480
+```
+
+#### See also
+[[CamWidth]] · [[CamImage]] · [[CamRequest]]
+
+## CamImage {#ref-camimage}
+
+{{signatures CamImage}}
+
+Returns the handle of the live camera image. The camera writes every frame into this image, so the same handle serves the whole run.
+
+#### Parameters
+None.
+
+#### Returns
+An `Integer`, the handle of an image. Pass it to [[DrawImage]], [[ImagePixels]], [[ImageWidth]] and the other image functions. The first call creates the image, which starts black (opaque) at 640 by 480 pixels.
+
+#### Errors
+Runtime error 7 (Out of memory) when the live image cannot be created, because the program already holds 1024 images.
+
+#### Remarks
+- The first call of [[CamRequest]], `CamImage` or [[CamSnapshot]] creates the live image. It takes the next image handle, as any new image does.
+- [[FreeImage]] cannot free the live image. Calling it raises runtime error 5 (Illegal function call).
+- To keep a picture, copy it with [[CamSnapshot]]. A copy does not change when new frames arrive.
+
+#### Example
+```basic
+' The live image has one handle for the whole run
+Dim live As Integer = CamImage()
+If live = CamImage() Then Print "same handle"
+Print "size: " & ImageWidth(live) & " by " & ImageHeight(live)
+```
+```output
+same handle
+size: 640 by 480
+```
+
+```basic runtime-error=5
+' The live image belongs to the camera and cannot be freed
+Dim live As Integer = CamImage()
+FreeImage live
+```
+
+#### See also
+[[CamSnapshot]] · [[CamFrame]] · [[ImagePixels]] · [[DrawImage]] · [[images]]
+
+## CamOff {#ref-camoff}
+
+{{signatures CamOff}}
+
+Turns the camera off for this run, and frames stop arriving. The player can turn the camera on again from the toolbar.
+
+#### Parameters
+None.
+
+#### Errors
+None. Calling `CamOff` when the camera is already off does nothing.
+
+#### Remarks
+- The live image keeps its handle, so a program can still draw it or read it.
+- [[CamOn]] returns False after `CamOff`.
+
+#### Example
+```basic
+' CamOff turns the camera off; without a camera it changes nothing
+CamOff
+If CamOn() Then
+    Print "frames arrive"
+Else
+    Print "camera off"
+End If
+```
+```output
+camera off
+```
+
+#### See also
+[[CamOn]] · [[CamRequest]] · [[CamFrame]]
+
+## CamOn {#ref-camon}
+
+{{signatures CamOn}}
+
+Returns True while camera frames arrive, which is while the camera is on for this run.
+
+#### Parameters
+None.
+
+#### Returns
+A `Boolean`. It is False until [[CamRequest]] has been allowed, after [[CamOff]], and when the player denies the camera.
+
+#### Errors
+None.
+
+#### Remarks
+- `CamOn` only tells whether the camera is on. Use [[CamFrame]] to see whether pictures actually arrived.
+
+#### Example
+```basic
+' Without a camera no frames arrive
+If CamOn() Then
+    Print "frames arrive"
+Else
+    Print "no frames"
+End If
+```
+```output
+no frames
+```
+
+#### See also
+[[CamRequest]] · [[CamOff]] · [[CamFrame]]
+
+## CamRequest {#ref-camrequest}
+
+{{signatures CamRequest}}
+
+Asks for the camera through the consent bar of the desktop. Each frame is scaled down to fit into *width* by *height* pixels, keeping its proportions. The program waits for the player's answer, and it gets True when the camera is on.
+
+#### Parameters
+- *width* — the largest width of a frame, from 16 to 1280, as an `Integer`. Optional; the default is 640.
+- *height* — the largest height of a frame, from 16 to 960, as an `Integer`. Optional; the default is 480.
+
+#### Returns
+A `Boolean`: True when the camera is on. False when there is no camera, when the player denies it, or when the player has turned the camera off earlier in this run.
+
+#### Errors
+- Runtime error 5 (Illegal function call) when *width* is outside 16 to 1280, or *height* is outside 16 to 960.
+- Runtime error 7 (Out of memory) when the live image cannot be created, because the program already holds 1024 images.
+
+#### Remarks
+- The consent bar shows the question. Allow lets the camera start, and Deny or Escape refuses it. A camera that the player denied or turned off gives False for later requests in the same run, without another bar.
+- A frame is never enlarged. With the default size, a 1920 by 1080 camera gives frames of 640 by 360.
+- The live image takes the size of each frame, so it can be smaller than 640 by 480. Read [[CamWidth]] and [[CamHeight]] for its size.
+- Native shells have no camera, and the request gives False there.
+- The chapter [[images]] covers images, and [[CamImage]] gives the live picture.
+
+#### Example
+```basic
+' Without a camera the request answers False
+If CamRequest(320, 240) Then
+    Print "camera on"
+Else
+    Print "no camera"
+End If
+```
+```output
+no camera
+```
+
+```basic runtime-error=5
+' A frame must be at least 16 pixels on each side
+Print CamRequest(8, 8)
+```
+
+#### See also
+[[CamOn]] · [[CamImage]] · [[CamSnapshot]] · [[MicRequest]]
+
+## CamSnapshot {#ref-camsnapshot}
+
+{{signatures CamSnapshot}}
+
+Returns the handle of a new image that holds a copy of the current live picture. The copy keeps its pixels when later frames arrive.
+
+#### Parameters
+None.
+
+#### Returns
+An `Integer`, the handle of a new image with the size of the live image.
+
+#### Errors
+Runtime error 7 (Out of memory) when the program already holds 1024 images.
+
+#### Remarks
+- The snapshot is an ordinary image. [[DrawImage]], [[ImagePixels]], [[ImageWidth]] and [[FreeImage]] work on it.
+- Before the first frame the snapshot is black.
+
+#### Example
+```basic
+' A snapshot is a new image with a copy of the live picture
+Dim shot As Integer = CamSnapshot()
+Print "snapshot: " & ImageWidth(shot) & " by " & ImageHeight(shot)
+FreeImage shot
+```
+```output
+snapshot: 640 by 480
+```
+
+#### See also
+[[CamImage]] · [[CreateImage]] · [[FreeImage]] · [[images]]
+
+## CamWidth {#ref-camwidth}
+
+{{signatures CamWidth}}
+
+Returns the width of the live camera image in pixels. It is 640 before the first frame, and the width of the latest frame after that.
+
+#### Parameters
+None.
+
+#### Returns
+An `Integer`, at least 1.
+
+#### Errors
+None.
+
+#### Remarks
+- The live image takes the size of each frame. See [[CamRequest]] for how a frame is fitted.
+
+#### Example
+```basic
+' Before the first frame the live image is 640 pixels wide
+Print "width: " & CamWidth()
+```
+```output
+width: 640
+```
+
+#### See also
+[[CamHeight]] · [[CamImage]] · [[CamRequest]]
+
 ## Case {#ref-case}
 
 *Keyword*

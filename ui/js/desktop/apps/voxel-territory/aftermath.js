@@ -6,6 +6,7 @@ import { fallingMasonry } from './collapse-view.js';
 import { fallingPlaster } from './concussion.js';
 import { clamp } from './maps.js';
 import { floorAt } from './world.js';
+import { settledStones } from './retention.js';
 
 // Keep the WebGL light count fixed across a salvo. WebGPU reads these
 // same sources, including their colour temperature, from the scene.
@@ -54,10 +55,11 @@ function blastLights(scene, ultra) {
 // transient effects so quiet scenes do not upload every old scar every frame.
 export function aftermath(scene, world, pool, voxel, solid, lights, ultra, history, field) {
     const volume = blastVolumes(scene, world, field, ultra);
-    const collapse = fallingMasonry(pool, history, world);
+    const stones = history.inView && settledStones(world, pool, history);
+    const collapse = fallingMasonry(pool, history, world, stones);
     const plaster = fallingPlaster(world, history, voxel, solid, ultra);
     const marks = impactMarks(world, pool, voxel, history);
-    const impacts = impactEffects(world, pool, voxel, history);
+    const impacts = impactEffects(world, pool, voxel, history, stones);
     const illuminate = blastLights(scene, ultra);
     // Retain visual events across a quality switch. Geometry is rebuilt on first draw.
     let { bursts = [], shards = [], last = 0 } = history;
@@ -150,6 +152,7 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
         marks(s, events, t < last || menu);
         impacts(menu ? null : s, t, events, t < last || menu, reduced);
         const dust = collapse(events, t, t < last || menu || reduced);
+        stones?.update(t < last || menu);
         plaster(s, t, events, t < last || menu || reduced);
         if (t < last || menu) {
             bursts = [];

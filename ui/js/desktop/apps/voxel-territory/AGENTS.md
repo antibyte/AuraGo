@@ -8,6 +8,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 ## Ownership
 
 - The sibling window adapter owns asynchronous loading, retry and cancellation per window.
+  Explain the selected role above its kit in one or two localised sentences.
   `game.js` owns the lifecycle from menu to results and cleanup.
   Stop the match at the whistle. `outro.js` moves only presentation copies near the
   final objective or decisive elimination. Keep the closing shot in colour, the
@@ -29,6 +30,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   snapshot with rung positions, rail widths and return grips. Face bots toward
   the rungs in both directions. Keep a palm planted through each arm transfer
   and slide the hands onto the return grips at roof and well exits.
+  Share the torso lean and two-link reach in world and first-person views.
+  Keep the upper arms connected to the cuffs and gloves through the full climb.
   Share the 1.55 m/s ascent, 1.8 m/s descent and 2.1 m/s rim crossing between
   player and bots, including well shafts.
   `ladder-damage.js` severs exterior rails where brackets or the landing fail.
@@ -159,9 +162,23 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   two per actor, follow the posed part, clear on healing or respawn and hide
   the first-person model's marks. With reduced motion omit the moving bead
   and retain the spreading stain.
+  `retention.js` tests bounds against the active camera after zoom and pose.
+  Keep retired bodies, old stains, empty timed-out pouches, settled small
+  stones and surface scars in view. Recheck support after cuts, recycle
+  off screen and reset between rounds. Keep retained visuals out of AI,
+  physics and pickups. Revivals and real interactions take effect immediately.
   `impact.js` places droplets and blood pools. Trace debris from the materials
   and pieces recorded by `excavation.js` in fixed 120 ms chords. Stagger
   lookahead across a shower and retain contact cursors across tier changes.
+  `detour.js` resolves obstructed feet and routes stalled walkers from their
+  actual position. Use intact ladders or supported positions on an isolated
+  upper level. Respect deliberate holds, work, enemy mines and prone orders.
+  `demolition.js` assigns an engineer to an occupied enemy vantage point
+  from recent team sightings. A nearby enemy group can justify denying a
+  platform with a clear firing lane onto the objective. Share firing positions
+  with `vantage.js`. Require a reachable interior footing, teammates clear
+  and seven seconds of work. Reserve charge through the final approach
+  and late game on demolition missions. Only depot plants trigger radio.
   `loadout.js` defines inventory and reload rules. `devices.js` owns the match-local effects,
   queued crate breaks and drum chains, team marks and the player-filtered view of equipment. `vantage.js` selects bot observation points.
   `tactics.js` chooses bot equipment and shares medic boosts with player controls.
@@ -200,6 +217,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `worker.js` schedules the simulation. Keep one unacknowledged snapshot in
   normal play. Accumulate cuts and events until delivery, flushing on a winner
   or a large event backlog. Keep tap edges across worker intervals.
+  `simulation-clock.js` bounds participants to six fixed steps beyond the last
+  presented tick for this leg. Receipt only frees the queue. Drop excess
+  wall time during a display stall, flush pending poses at the cap and leave
+  spectator matches independent of presentation.
 - `scene.js`, `scenery.js` and `units.js` draw the world and animated figures.
   Keep the inset glove and staggered end caps clear of the sleeve planes,
   preserving palm targets and the shared wrist pivot.
@@ -238,6 +259,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   at half the grid resolution per axis. Apply new openings to that volume on
   the same snapshot as the mesh cuts. `postprocess.js` owns WebGL 2 HDR targets,
   cone tracing, depth effects and compositing.
+  The saved `comic` option defaults off. `comic.js` shares ink contours,
+  colour plates, hatching and the dot screen across both backends. Apply it
+  after the first-person overlay, before the HTML interface. Release its
+  render target when disabled. `wind.js` keeps occasional weather-specific
+  drifts on exposed ground, out of tunnels and off under reduced motion.
 - `webgpu.js` requests a hardware adapter, validates pipelines and submits frames.
   `gpu-batches.js` packs Three.js geometry, uploads changed indices for both shadow
   and colour passes, and collects lights and volumes. `gpu-targets.js` owns texture
@@ -346,6 +372,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and fade the sprite during combat.
   Keep toggle crouch (C), held crouch (Ctrl) and prone (physical Z) separately
   rebindable. Label physical keys with the keyboard layout where available.
+  Number only available radio commands in display order. While radio is open,
+  top-row and keypad digits activate the corresponding button once per press.
+  Preserve the mouse and weapon bindings outside the panel.
   Styles live in
   `ui/css/desktop-app-voxel-territory.css`. `store.js` owns the local profile.
   `equipment.js` renders held tools, racks and drops from the same supply layouts.
@@ -357,11 +386,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   repeats, pan in world space and fade indoors. Never queue past a map change.
   `receiver.js` schedules a shared ducking envelope, separate
   static and switch transients over the narrow-band German and English radio.
-  Use all four male takes per tactical message and language before repeating. Preserve
+  Use five takes per language for the 30-second warning, victory and defeat,
+  four for other tactical messages. Preload only the next take for each
+  closing call. Exhaust each shuffle before repeating. Preserve
   rotation across maps, including result calls. Time queued calls and captions
   with the chosen clip duration plus the carrier lead and tail. The static
   should be clearest at both ends and quieter under the words.
-  `radio-chatter.js` rotates ten incidental calls per side without replacement.
+  `radio-chatter.js` rotates twenty incidental calls per side without replacement.
   Start after 55–95 s, then wait 85–145 s or longer. Use living bots, keep
   tactical calls and captions first and avoid speech across team switches.
   `tunnel-voices.js` plays nearby world speech around the midpoint once per
@@ -387,7 +418,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Use `audio-takes.js` for independent shuffled
   cycles for grenades and each radio call, without repeats across cycle boundaries.
   Keep the 1.94-second Pixabay mortar impact at its original pitch and the launcher report separate. Reserve
-  the short CC0 blast for mines. On the first downward hand grenade contact
+  the short CC0 blast for mines. A live mine latches one enemy life and
+  emits `mine-pressure` once. Allow braking, hold indefinitely at rest and
+  explode only on release. Keep disarming and spotting rules independent.
+  On the first downward hand grenade contact
   play `grenade-soft` on loose terrain and the supplied rattle on hard surfaces.
   Keep the rattle for smoke grenade landings. Play landing sounds at normal
   speed. Never cue them on previews or air bursts. Track the gas hiss once per smoke cloud in
@@ -415,17 +449,34 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Prioritize the listener's own repair, otherwise the most audible worker within
   13 m. Cancel late decodes and fade on interruption.
   `wounded-voices.js` consumes each `painAt` cue at most once and plays a
-  single positional voice from sixteen preloaded, locally shuffled takes.
+  single positional voice from twenty preloaded, locally shuffled takes per side.
+  Share 1–16 and select 17–20 by the casualty’s team. Subtitle the two
+  spoken pleas and leave gasps unfiltered. Gate subtitles by audible gain,
+  same floor and listener distance (8 m in, 9 m out), including changes of
+  spectator camera. Clear captions on cancellation.
+  `field-voices.js` owns the three fall cries, ten quiet recovery efforts
+  and ten reassuring lines per team. Roll once per treatment at 30%, with
+  a 2.85 m range. Fade on interruption, mute, landing or leaving earshot.
   Commit a cue and its take only on playback. Retry failed decodes and give
   a nearby casualty priority over a distant one within 23 m. Only play recent
   cues from settled, revivable actors. Recheck eligibility after decoding,
   soften the first three metres, attenuate across floors, duck under radio
   and fade on revival or death.
+  On a damaging knife hit, play one of four short excerpts of the pain
+  recordings at the victim. Shuffle separately from the wounded voice and
+  finish before the next swing. Misses and protected teammates get no cry.
+  Rotate the three close body impacts on direct bullet hits. Keep helmet
+  hits distinct. Test a passing ray against the local stance before the
+  first obstruction. Only the live human hears a miss closer than 0.5 m.
   Play a pressure thump only for a recorded strike on the current listener.
   Separate the two pack throws from pickup and the trunk fracture from landing.
   `concussion.js` drives short first-person offsets without modifying aim.
   Mortar and airstrike impacts shake laterally for up to 380 ms. Keep the
   centre clear on damage and fade the red edges to zero over 300 ms.
+  Follow the current first-person subject for edge colour and bullet
+  reaction. Ignore earlier hits on a switch and keep free flight clear.
+  Drive subtle head roll and lateral motion from foot contact, suppress
+  during aiming and respect reduced motion. Never change worker aim.
   Emit plaster only under surviving room slabs after cuts have been applied.
   Disable both effects for reduced motion.
   Crossfade street and tunnel ambience for the current listener. Keep
@@ -440,7 +491,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   team size separately in options and checkpoints. New games default to 16 per
   team unless a valid preference exists. Checkpoints missing a team size retain
   8. Keep the size for both stopwatch legs. Use `missionMinutes` for the briefing and
-  the first mission clock, including the longer 16 × 16 Frostpass round.
+  the first mission clock. Frostpass allows 5:45 for 8 × 8 and 6:00 for 16 × 16.
+  Letzte Bergfahrt allows 22:00 for 8 × 8 and 23:00 for 16 × 16.
   Publish snapshots and drain events once per message. Rebuild routes on gate changes and breaches.
 - Check bot sight on acquisition, tracking, scout marking and equipment use.
   Require a personal view inside the cone and within 150 m in light or 75 m
@@ -450,10 +502,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   declining density in both renderers. Over the final 4.5 seconds, accumulate
   the remaining haze along each sight line across clouds on both teams.
   Preserve solid contact checks for pickups, radio work and devices inside smoke.
-- Derive footstep contacts from ground travel in the simulation. Only a bot
-  without a living teammate within 8 m turns toward footsteps up to 8 m away.
-  Remember a brief bearing with a cooldown. Never identify an actor by sound.
-  Scouts at crouch speed or slower remain quiet and visible in clear sight.
+- Derive footstep contacts from ground travel in the simulation. Only bots
+  without a living teammate within 20 m react to enemy steps closer than 6 m.
+  Hear scouts at crouch speed or slower only within 2 m. Preserve visibility,
+  wall damping, tunnel separation and cooldown. Remember a brief bearing,
+  never an identity. Lead the shoulder turn with the head on the pose clock.
 - `marksmanship.js` shares scope sway between view and shot direction and
   widens the cone only for rapid MG fire. Apply a repeatable stance-dependent
   kick to handheld player aim at the fixed simulation step. Preserve mouse
@@ -498,7 +551,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   discontinuity. Ease bot stance on the pose clock and limit slopes at
   turns and stops. A held pose cannot advance a step or replay its sound.
   Deliver alternating foot cues from the rendered gait to the mixer once
-  per frame. Keep the worker independent of presentation and frame rate.
+  per frame. Keep gait sampling independent of the worker's fixed step.
   Reduced motion suppresses idle drift, hand sway and camera bob.
 - Keep the mill's rotating envelope in `world.js` aligned with `machinery`.
   Block movement, routes and rays until the landmark falls. `spacing.js`
@@ -508,7 +561,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Keep two open houses with three upper floors each, two towers and three walkable hills
   on every map. Preserve ladder access and window openings in collision and rendering.
   Only well ladders accept access below street level.
-  Start automatic climbs from the front between the rails. Passing behind a
+  Start automatic climbs by projecting forward travel onto the visible
+  rungs, even close to the rails or approaching diagonally in a sprint.
+  Intact rungs block walking through from either side. Passing behind a
   ladder, strafing or backing across a landing must leave the player in control.
   Keep mouse aim independent of the grip direction. Bound horizontal travel
   onto rungs and landings to walking speed. Use the same height-driven rung pitch
@@ -567,9 +622,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Keep the local identity, input and simulation clock independent of the camera.
   Spectate is local and read-only. Keep camera controls out of the worker and
   reject commands in bot-only matches. Never update campaign progress or player
-  stats when observing. Allow cycling living bots on either team, preserving the
-  last free-flight position and respecting custom movement and interact bindings.
-  Space also leaves a bot view directly and remains ascent in default free flight.
+  stats when observing. Allow cycling living bots on either team. Interact
+  recalls the parked camera. Space detaches at the rendered eyes and direction
+  of the watched bot. Require a fresh press for ascent and respect custom bindings.
   On the paused observer map, preview active groups and select a living
   member locally. Keep the watched name first and mark the moving turn separately.
 - Pack effects and credit require a valid pickup. Keep charge, inventory, range
@@ -588,7 +643,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   cooldown. Shuffle four urgent, unfiltered male shouts per side independently.
   Keep the full clip and its local subtitle clear of the next shout for at least
   1.15 s. Preserve the simulation's hearing checks regardless of listener settings.
-- `missionRadio` emits paired orders by attacking side only on tank or
+- Warn both teams once at 30 seconds remaining on the match clock, including
+  fractional stopwatch limits. Early victories go straight to the result.
+  `missionRadio` also emits paired orders by attacking side on tank or
   wagon disablement and successful arming of a depot charge. Prioritize
   the order over queued traffic. Ordinary charges remain off this channel.
   Keep four urgent male ElevenLabs readings for each order in German and English.
@@ -616,7 +673,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   lining above tunnels and keep depressions on the surface navigation layer.
 - A scout can take one uniform per fallen opponent in 1.8 seconds until revival
   or respawn. Record the source life and copy the name and class. Clear hostile
-  targets on completion. Show the disguise to opponents and free observers.
+  targets on completion. Render the stolen uniform for everyone, including
+  first-person sleeves. Only allies with sight of a disguised teammate
+  get the overhead mask from `team-tags.js`. Follow the observed team in first person.
   While the source remains down, swap its outfit for the bare body and
   cotton boxers on the same skeleton. Hide gear and release its contacts.
   Restore the regular meshes on revival or respawn.
@@ -667,7 +726,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   wreckage solid until removed, ignite once and rebuild routes on a through-gap.
   Use bounded cosmetic trajectories for wood, metal, soil and stone fragments.
 - Apply stepped horizontal holes to the same floor, roof and walkway solids
-  used for footing and rays. Recheck face connectivity on damaged frames.
+  used for footing and rays. Recheck supports after secondary cuts and
+  cross-frame falls. Require a grounded chain of face contacts for trim
+  and test the rotated vertical extent of every retained stone.
   Lose isolated fragments even when the remaining structure is stable. Measure
   the weakest support cross-sections and their distribution before a full failure.
   Remove unusable dismounts and keep piles clear of actors, tunnel entrances and objectives.
@@ -690,7 +751,14 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   in cut order so only subsequent edits can affect settled branches.
   Retire unsupported observation points and stale paths. Check the surviving
   cover against a remembered sight line before a bot stays there.
-- Tint only the local view for 0.3 seconds on damage. Match pool height to the
+- Damp relative limb motion and blend rotations at fixed physics steps,
+  independent of display FPS. Emit fine outward droplets at the near
+  surface of a confirmed melee hit.
+- Tint only the local view for 0.3 seconds on damage. At 1–5 HP, use
+  `heartbeat.js` for one quiet private heartbeat loop and a matching
+  slow vignette. Reduced motion keeps a static tint. Follow the viewed
+  soldier and clear the loop on healing, death, free flight or pause.
+  Match pool height to the
   rendered pavement or storey and clear the pool when the casualty returns.
   Suppress droplets and flying masonry with reduced motion. Replay existing
   cuts without launching more fragments. Keep particle limits and randomness
@@ -850,8 +918,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   it back to the full viewport, leaving the HUD at native size. Start a fresh
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
+  Add `AURAGO_VT_COMIC=1` to check the comic pass in play, including
+  recovery from native device loss and saved settings on reopen.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 350 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 431 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

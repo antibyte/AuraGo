@@ -7834,6 +7834,54 @@
       "words": ""
     },
     {
+      "id": "ref-aiconfidence",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "AiConfidence",
+      "text": "Function Returns the confidence that the engine gave for the last Understand or Extract call that finished. It is for display only. A program shows it and does not use it to decide anything. None. A Double. It is 0 after a call that failed and when the engine gave no confidence. None. In the measur…",
+      "words": "measurements right answers had confidences from 02 88 wrong reached 61 threshold separates them has setting value belongs read straight understanding aireason"
+    },
+    {
+      "id": "ref-aicontext",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "AiContext",
+      "text": "Sets facts that the later Understand and Extract calls get, such as the date. An empty text removes them. text — the facts as a String, for example \"Today is Friday, 18 December 2026.\". At most 4000 UTF-16 units. \"\" removes the facts. Nothing. Runtime error rt5 (Illegal function call) when text is…",
+      "words": "longer than job keeps were set it started does not change already running are context model they script reads while chooses tool aiready"
+    },
+    {
+      "id": "ref-aiprogress",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "AiProgress",
+      "text": "Returns how far the loading of the AI models that this program needs has come, from 0 to 1. None. A Double from 0 to 1. It is 1 when the program needs no model. None. The value counts the bytes of all needed models together. The IDE shows the same progress in its model line. Without an engine, the…",
+      "words": "stays at while call aiwait aiready"
+    },
+    {
+      "id": "ref-aiready",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "AiReady",
+      "text": "Returns True when every AI model that this program needs is loaded. None. A Boolean. Without an engine it is False, also for a program that needs no model. None. AiReady only checks. AiWait waits until the answer is known. AiWait · AiProgress · AiReason",
+      "words": ""
+    },
+    {
+      "id": "ref-aireason",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "AiReason",
+      "text": "Function Returns the reason of the last Understand or Extract call that finished, or of the last job that failed. A String. The reasons are: after Understand: \"\" when at least one call ran, refused: <text> for the first refused call, withheld when only suppressed calls came back, and no call otherw…",
+      "words": "otherwise see understanding record not grounded fields model could ground field in negated request error 92 missing declined offline checksum network engine 93 restarted s own cut to 200 characters none each replaces read it right aiconfidence rt92 rt93"
+    },
+    {
+      "id": "ref-aiwait",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "AiWait",
+      "text": "Waits until the AI models that this program needs are loaded. It returns True when all of them are loaded and False when one is not available. Without an engine it returns False at once. None. A Boolean: True when every needed model is loaded. None. A model that cannot be loaded gives False, and no…",
+      "words": "error raised here next call raises rt92 instead loading starts with run in ide downloaded only after player agrees while still does stop aiready checks waiting aiprogress reports how far has come aireason"
+    },
+    {
       "id": "ref-and",
       "chapter": "reference-a",
       "kind": "ref",
@@ -8112,6 +8160,70 @@
       "title": "CameraRange",
       "text": "Sets the nearest and the farthest distance that a camera draws. Things nearer than near or farther than far are cut away. camera — the handle of a camera. near — the nearest distance in metres, a Double greater than 0. A new camera uses 0.1. far — the farthest distance in metres, a Double greater t…",
       "words": "1000 runtime error rt5 illegal function call when is not live keep as large scene allows very small together with makes distant surfaces flicker where they overlap worldfog can hide edge so world fades out instead ending sharply camerafov createcamera 3d scenes"
+    },
+    {
+      "id": "ref-camframe",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CamFrame",
+      "text": "Returns the number of camera frames that have arrived in this run. It is 0 until the first picture arrives, and it stays at 0 while the camera is off. None. An Integer, 0 or more. None. Frames arrive while the program runs. In a loop, compare the count with the value of the previous pass to see whe…",
+      "words": "whether new came live image camimage always shows latest frame so needs only detect pictures camon camrequest"
+    },
+    {
+      "id": "ref-camheight",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CamHeight",
+      "text": "Returns the height of the live camera image in pixels. It is 480 before the first frame, and the height of the latest frame after that. None. An Integer, at least 1. None. The live image takes the size of each frame, so CamWidth and CamHeight can change while the program runs. See CamRequest for ho…",
+      "words": "how a fitted into requested camimage"
+    },
+    {
+      "id": "ref-camimage",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CamImage",
+      "text": "Returns the handle of the live camera image. The camera writes every frame into this image, so the same handle serves the whole run. None. An Integer, the handle of an image. Pass it to DrawImage, ImagePixels, ImageWidth and the other image functions. The first call creates the image, which starts…",
+      "words": "black opaque at 640 by 480 pixels runtime error 7 out memory when cannot be created because program already holds 1024 images camrequest or camsnapshot takes next as any new does freeimage free calling raises 5 illegal function keep a picture copy with not change frames arrive camframe"
+    },
+    {
+      "id": "ref-camoff",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CamOff",
+      "text": "Turns the camera off for this run, and frames stop arriving. The player can turn the camera on again from the toolbar. None. None. Calling CamOff when the camera is already off does nothing. The live image keeps its handle, so a program can still draw it or read it. CamOn returns False after CamOff…",
+      "words": "camrequest camframe"
+    },
+    {
+      "id": "ref-camon",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CamOn",
+      "text": "Returns True while camera frames arrive, which is while the camera is on for this run. None. A Boolean. It is False until CamRequest has been allowed, after CamOff, and when the player denies the camera. None. CamOn only tells whether the camera is on. Use CamFrame to see whether pictures actually…",
+      "words": "arrived"
+    },
+    {
+      "id": "ref-camrequest",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CamRequest",
+      "text": "Asks for the camera through the consent bar of the desktop. Each frame is scaled down to fit into width by height pixels, keeping its proportions. The program waits for the player's answer, and it gets True when the camera is on. width — the largest width of a frame, from 16 to 1280, as an Integer.…",
+      "words": "optional default 640 960 480 boolean false there no denies or has turned off earlier in this run runtime error 5 illegal function call outside 7 out memory live image cannot be created because already holds 1024 images shows question allow lets start deny escape refuses that denied gives later requests same without another never enlarged with size 1920 1080 frames 360 takes so can smaller than read camwidth camheight native shells have request chapter covers camimage picture camon camsnapshot micrequest"
+    },
+    {
+      "id": "ref-camsnapshot",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CamSnapshot",
+      "text": "Returns the handle of a new image that holds a copy of the current live picture. The copy keeps its pixels when later frames arrive. None. An Integer, the handle of a new image with the size of the live image. Runtime error 7 (Out of memory) when the program already holds 1024 images. The snapshot…",
+      "words": "is ordinary drawimage imagepixels imagewidth and freeimage work on it before first frame black camimage createimage"
+    },
+    {
+      "id": "ref-camwidth",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CamWidth",
+      "text": "Returns the width of the live camera image in pixels. It is 640 before the first frame, and the width of the latest frame after that. None. An Integer, at least 1. None. The live image takes the size of each frame. See CamRequest for how a frame is fitted. CamHeight · CamImage · CamRequest",
+      "words": ""
     },
     {
       "id": "ref-case",
@@ -8718,8 +8830,8 @@
       "chapter": "reference-d",
       "kind": "ref",
       "title": "DrawImage",
-      "text": "Draws the whole image img with its top left corner at x, y. The image keeps its transparent pixels, so the background shows through them. img — the handle of the image, from CreateImage or LoadImage. x, y — the top left corner in pixels, as Double values. They are world units while a Camera is on.…",
-      "words": "runtime error rt5 illegal function call when not live always to draw one frame sheet frames use drawsprite like every drawing command paints that being drawn picture reaches screen next flip described there turn scale an which takes angle and chapter images covers commands lists other setpixel"
+      "text": "Draws the whole image img. DrawImage img, x, y puts its top left corner at x, y and draws it at its own size. DrawImage img, x, y, width, height scales the whole image into the rectangle that starts at x, y and is width pixels wide and height pixels high. The image keeps its transparent pixels, so…",
+      "words": "background shows through them handle of from createimage loadimage camimage or camsnapshot in as double values they are world units while a camera on 0 less nothing runtime error rt5 illegal function call when not live always to draw one frame sheet frames use drawsprite like every drawing command paints being drawn picture reaches screen with next flip described there turn an which takes angle scale form without turning chapter images covers commands lists other imagepixels reads pixel four numbers after scaled this example stretches 4 by 2 over 120 60 setpixel"
     },
     {
       "id": "ref-drawsprite",
@@ -8749,8 +8861,8 @@
       "id": "reference-e",
       "chapter": "reference-e",
       "kind": "chapter",
-      "title": "Ellipse to Exp",
-      "text": "The builtin Ellipse, the keywords, builtins and the classes Entity and Exception from Else to Exp, with their forms, rules and examples.",
+      "title": "Ellipse to Extract",
+      "text": "The builtin Ellipse, the keywords, builtins and the classes Entity and Exception from Else to Extract, with their forms, rules and examples.",
       "words": ""
     },
     {
@@ -8776,6 +8888,14 @@
       "title": "ElseIf",
       "text": "Keyword Adds a test to a block If. The conditions are tested in order, from the If down to the last ElseIf, and only the first one that is True runs its statements. The rest are skipped, and so is the Else branch. An ElseIf condition is tested only when every condition before it was False, so it ma…",
       "words": "may rely on those tests having failed any number of clauses follow they must come single line has no write you need after compile error wb1018 follows wb1014 stands outside end control flow"
+    },
+    {
+      "id": "ref-embed",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "Embed",
+      "text": "Function Returns the embedding of text: a vector of 3072 Single values from the needle3 model. The call waits until the vector is ready. StartEmbed gives the same vector as a background job. text — the text to embed, 1 to 4000 UTF-16 units. An empty text or a longer one raises error 5. A Single() o…",
+      "words": "are not normalised no threshold separates related unrelated texts rt92 when available aireason reason rt93 engine fails rt5 for over meant ranking against few short english theme descriptions written like tool example notes about cooking recipes food kitchen baking ingredients it weak german comparing two with each other and absolute compare order scores never show them percentages embedded prefix different spelling changes takes 13 18 ms per word similarity cosine vectors"
     },
     {
       "id": "ref-emitburst",
@@ -9370,6 +9490,14 @@
       "words": "floating point value compare results tolerance rather than round them cint first sqr math"
     },
     {
+      "id": "ref-extract",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "Extract",
+      "text": "Function Fills the fields of target that the text names, and returns True when the model gave a record. T is a user Type whose fields are String, Boolean, whole numbers, Single, Double or an Enum. StartExtract does the same as a background job. text — one complete sentence with the literal values,…",
+      "words": "1 to 4000 utf 16 units variable not name keep their value step 6 check ran were filled false no came back field was grounded in request negated then unchanged aireason says why rt92 rt93 available fails rt5 for empty over wb2614 at compile time allowed description comment block above its line sees it tool named after every optional use on sentences amounts dates times written weak fragments such um uhr mit ben measurements 3 12 fully right language takes word from matches member infer class may normalise so 50 can come 5 accept normalised read original again understand"
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",
@@ -9448,6 +9576,14 @@
       "title": "FileWriteBytes",
       "text": "Writes Base64-encoded bytes. Requires files.write. path — text. base64 — text. Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job. HostCan · HostState · HostResult · HostError · HostClose",
       "words": ""
+    },
+    {
+      "id": "ref-fillpolygon",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FillPolygon",
+      "text": "Sub Draws a filled polygon. Its corners are the points of the array points, in order, and the last corner joins the first one. FillPolygon is a prelude procedure, so a program calls it without an Import. points — an array of vec2 values, in any index range. Each point is one corner. color — the col…",
+      "words": "colour as integer form hrrggbb rgb builds runtime error rt5 illegal function call when has more than 4096 fewer 3 draw nothing only outline same shape appears at next flip like every drawing command limit exists because work to fill grows with square number commands"
     },
     {
       "id": "ref-finally",
@@ -9786,6 +9922,14 @@
       "words": "give size gave does change while exists are counted from top left so last row has been no longer same then raises freeimage images"
     },
     {
+      "id": "ref-imagepixels",
+      "chapter": "reference-i",
+      "kind": "ref",
+      "title": "ImagePixels",
+      "text": "Function Returns every pixel of an image as a two-dimensional Integer array. The first index is the row y and the second is the column x, both counted from 0. ImagePixels is a prelude procedure, so a program calls it without an Import. img — the handle of an image, from CreateImage, LoadImage, CamI…",
+      "words": "camimage or camsnapshot with bounds to h 1 for rows w columns where are width height transparent any other colour in form hrrggbb rgb builds runtime error rt5 illegal call when not live copy changing does nothing until setimagepixels writes back 640 by 480 pixels gives 307 200 values read large only needs all setpixel getpixel change one at time which quicker few images"
+    },
+    {
       "id": "ref-imagewidth",
       "chapter": "reference-i",
       "kind": "ref",
@@ -9893,8 +10037,64 @@
       "id": "reference-j",
       "chapter": "reference-j",
       "kind": "chapter",
-      "title": "JoyAxis to JsonValue",
-      "text": "Read gamepads and work with JSON documents.",
+      "title": "Job to JsonValue",
+      "text": "The background job of the AI functions, read gamepads and work with JSON documents.",
+      "words": ""
+    },
+    {
+      "id": "cls-job",
+      "chapter": "reference-j",
+      "kind": "cls",
+      "title": "Job(Of T)",
+      "text": "Class A model call that runs in the background. StartUnderstand, StartExtract and StartEmbed return a job at once. The plain functions Understand, Extract and Embed wait for their job and return its value. T is Understanding, a record type that Extract fills, or Single() for Embed. Jobs run one at…",
+      "words": "time order they were started most 64 are live start would be 65th raises error 7 out memory keeps text aicontext was set when it failed rt92 rt93 rt94 on every read result done success never raise finished reading again returns same threads"
+    },
+    {
+      "id": "cls-job-done",
+      "chapter": "reference-j",
+      "kind": "cls",
+      "title": "Job.Done",
+      "text": "A read-only Boolean property. It is True when the job has finished, failed or been cancelled. While the job is pending, each read lets the rest of the program run for one turn. A loop that waits with Done therefore makes progress. Job.Wait · Job.Success · WaitAny",
+      "words": ""
+    },
+    {
+      "id": "cls-job-wait",
+      "chapter": "reference-j",
+      "kind": "cls",
+      "title": "Job.Wait",
+      "text": "Waits until the job has finished, failed or been cancelled. It never raises an error. Job.Result raises the error of the job. Job.Done · Job.Result · WaitAll",
+      "words": ""
+    },
+    {
+      "id": "cls-job-result",
+      "chapter": "reference-j",
+      "kind": "cls",
+      "title": "Job.Result",
+      "text": "A read-only property of type T. It waits until the job has finished and returns its value: the Understanding, the record or the vector. rt92 when no model is available, rt93 when the engine failed and rt94 when the job was cancelled. Every read raises the error again. Job.Success · AiReason · Job.D…",
+      "words": "done"
+    },
+    {
+      "id": "cls-job-success",
+      "chapter": "reference-j",
+      "kind": "cls",
+      "title": "Job.Success",
+      "text": "A read-only Boolean property. It is False until the job is done. After that it is True when the job gave an answer: a record, at least one executed call, a text, or a vector. It is False for a failed or cancelled job, and for an extraction that found no record. Reading it does not raise an error. J…",
+      "words": "result"
+    },
+    {
+      "id": "cls-job-cancel",
+      "chapter": "reference-j",
+      "kind": "cls",
+      "title": "Job.Cancel",
+      "text": "Cancels a queued job, which then ends with error 94 when its result is read. A running job is stopped, and its answer is dropped. A job that has finished is not changed. Job.Result · rt94",
+      "words": ""
+    },
+    {
+      "id": "cls-job-new",
+      "chapter": "reference-j",
+      "kind": "cls",
+      "title": "Job.New",
+      "text": "The constructor. The Start functions create jobs, so a program rarely calls it. A job made with New is not connected to a host job: Done is True, Success is False and Result raises error rt5. Job · Job.Done",
       "words": ""
     },
     {
@@ -10770,6 +10970,70 @@
       "words": "button appears builds that import this function click enable it run browser may require secure connection and only four levels reach program again hide tab stop end sharing soundlevel sound"
     },
     {
+      "id": "ref-micoff",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MicOff",
+      "text": "Turns the microphone off for this run. MicOn returns False afterwards. A MicRecord that is still waiting ends early and returns the sound recorded so far. The player can turn the microphone on again from the toolbar. None. None. Calling MicOff when the microphone is already off does nothing. A micr…",
+      "words": "turned or denied stays rest of as micrequest describes"
+    },
+    {
+      "id": "ref-micon",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MicOn",
+      "text": "Returns True while the microphone delivers sound. None. A Boolean. It is False until MicRequest has been allowed, after MicOff, and when there is no microphone. None. Use MicOn to check the microphone before a recording. A recording that starts while the microphone is off returns 0. MicRequest · Mi…",
+      "words": "miclevel"
+    },
+    {
+      "id": "ref-micrecord",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MicRecord",
+      "text": "Records the next seconds of sound and returns the recording as a clip, a sound handle. The program waits until the recording has its full length, and then goes on. seconds — the length of the recording, as a Double from 0.1 to 30. An Integer: the handle of the clip, or 0 when the microphone is off.…",
+      "words": "if player turns during holds recorded so far runtime error 5 illegal function call below above not number playsound plays it freesound releases mono at 16 khz stays this device micstart micstop make unknown micutterance spoken phrase"
+    },
+    {
+      "id": "ref-micrequest",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MicRequest",
+      "text": "Asks for the microphone through the consent bar of the desktop. The program waits for the player's answer, and it gets True when the microphone is on. None. A Boolean: True when the microphone is on. False when there is no microphone, when the player denied it, or when the player turned it off earl…",
+      "words": "earlier in this run shows question allow turns deny escape refuses that was gives later requests same without another text says sound stays device can be from toolbar even after denial micon micrecord camrequest"
+    },
+    {
+      "id": "ref-micsamples",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MicSamples",
+      "text": "Function Returns the most recent count microphone samples as a Single() array. The first sample has index 0 and the last one has index count − 1. Samples that were not recorded yet are 0. MicSamples is a prelude procedure, so a program calls it without an Import. count — the number of samples, from…",
+      "words": "to 16000 second at 16 khz integer with values runtime error 5 illegal call when outside come same sound micstop they mono every micrecord micutterance soundsamples"
+    },
+    {
+      "id": "ref-micstart",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MicStart",
+      "text": "Marks the start of a free recording. MicStop ends the recording and returns the sound from this mark to the time of the call. None. None. A free recording keeps at most the last 30 seconds. A longer recording starts 30 seconds before the call to MicStop. Call MicStart again to move the mark. MicSto…",
+      "words": "micrecord"
+    },
+    {
+      "id": "ref-micstop",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MicStop",
+      "text": "Returns the sound from the MicStart mark up to now as a clip, and ends the free recording. Returns 0 when there is no mark. None. An Integer: the handle of the clip, or 0 when MicStart was not called. None. The clip is at most the last 30 seconds of sound. PlaySound plays the clip and FreeSound rel…",
+      "words": "releases it micrecord"
+    },
+    {
+      "id": "ref-micutterance",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MicUtterance",
+      "text": "Returns the next finished spoken phrase as a clip, or 0 when no phrase is waiting. It never waits, so call it in each pass of a loop. None. An Integer: the handle of the clip, or 0. None. A phrase starts when speech is heard and ends after about 0.6 seconds of quiet. A phrase longer than 15 seconds…",
+      "words": "cut into several clips up to four phrases wait for program fifth one finishes oldest dropped playsound freesound work on micrecord micstart sound"
+    },
+    {
       "id": "ref-mid",
       "chapter": "reference-m",
       "kind": "ref",
@@ -11120,6 +11384,14 @@
       "title": "PointEntity",
       "text": "Turns an entity so that its front (-Z) faces another entity. entity — the handle of the entity to turn. target — the handle of the entity to face. Its position in the world counts, also when it has a parent. Runtime error rt5 (Illegal function call) when either entity does not exist. It works for e…",
       "words": "every kind cameras lights meshes and models alike stays upright without roll once follow moving frame example camera watches player is lookat with straight above or below yaw defined interpreter node model mode compute rotation exactly as browser pointat entitydistance 3d scenes"
+    },
+    {
+      "id": "ref-polygon",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "Polygon",
+      "text": "Sub Draws the outline of a polygon. Its corners are the points of the array points, in order, and the last corner joins the first one. Polygon is a prelude procedure, so a program calls it without an Import. points — an array of vec2 values, in any index range. Each point is one corner. color — the…",
+      "words": "colour as integer form hrrggbb rgb builds runtime error rt5 illegal function call when has more than 4096 fewer 3 draw nothing like other drawing commands opens graphics screen shape appears at next flip fillpolygon same filled with chapter lists"
     },
     {
       "id": "ref-positionentity",
@@ -11650,6 +11922,14 @@
       "words": "height none runtime error 5 illegal function call when is not live outside range keeps earlier split see rt5 where whole division parts do fill at right bottom edge counted new again it does change raises for count minus imagewidth images"
     },
     {
+      "id": "ref-setimagepixels",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "SetImagePixels",
+      "text": "Sub Writes an array of pixels back into an image. The array must have the size of the image, with the same bounds that ImagePixels returns. SetImagePixels is a prelude procedure, so a program calls it without an Import. img — the handle of an image, from CreateImage, LoadImage, CamImage or CamSnaps…",
+      "words": "camsnapshot two dimensional integer 0 to h 1 for rows and w columns runtime error rt5 illegal function call when not live does its are different value below makes pixel transparent any other keeps colour in form hrrggbb bits above dropped setpixel changes one at time replaces all them once images"
+    },
+    {
       "id": "ref-setpixel",
       "chapter": "reference-s",
       "kind": "ref",
@@ -11704,6 +11984,14 @@
       "title": "SIMDActive",
       "text": "Reports whether the compiler emitted SIMD instructions for a loop in this module. None. A Boolean. The interpreter, Debug and IDE runs return False. None. Choose Release on a browser with SIMD support. A suitable loop can process four Single or two Double values per instruction. The result describe…",
       "words": "describes compiled even when execution skips that it makes no prediction about speed pulse 128 solve times field calculation including seeding combining banks m steps s counts millions of iterations completed wall second drawing waiting next frame millisecs sound"
+    },
+    {
+      "id": "ref-similarity",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "Similarity",
+      "text": "Function Returns the cosine of two vectors: 1 for vectors that point the same way, and values below 1 for the rest. A zero vector gives 0. It is pure BASIC, so it needs no model and runs everywhere. a, b — two Single() arrays of the same length, with at least one element. A Double. A zero vector gi…",
+      "words": "rt5 illegal call when differ in or are empty ranking tool threshold separates related from unrelated texts compare scores text against several others never show them as percentages works on any equal reduced work too weak german comparing each other embed short english theme descriptions give best results startembed job"
     },
     {
       "id": "ref-sin",
@@ -11808,6 +12096,14 @@
       "title": "SoundPosition",
       "text": "Playback position of the newest voice in seconds, or 0. snd — sound handle to inspect. A Double in seconds, or 0 if unavailable. None. The playhead follows playback speed and wraps at the start of each loop. A stopped voice has position zero. SoundPlaying · SoundDuration · sound",
       "words": ""
+    },
+    {
+      "id": "ref-soundsamples",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "SoundSamples",
+      "text": "Function Returns the samples of a loaded sound as a Single() array, mono at 16 kHz. A program can measure a sound or draw its shape from these values. SoundSamples is a prelude procedure, so a program calls it without an Import. sound — the handle that LoadSound returned. A Single() array from inde…",
+      "words": "index 0 with one value per sample run about 1 to file another rate converted runtime error rt5 illegal call when not riff wave pcm float longer than 120 seconds only has made by synthesizer none chapter describes and other functions micsamples soundduration"
     },
     {
       "id": "ref-space",
@@ -12282,6 +12578,30 @@
       "words": ""
     },
     {
+      "id": "ref-startembed",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "StartEmbed",
+      "text": "Function The background form of Embed. It returns a Job at once, and the Job.Result of that job is the vector. text — as for Embed: 1 to 4000 UTF-16 units. A Job(Of Single()). rt5 for an empty text or one over 4000 units. Errors of the model come from the job's Job.Result as rt92 or rt93. Jobs run…",
+      "words": "time in order they were started most 64 are live wait"
+    },
+    {
+      "id": "ref-startextract",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "StartExtract",
+      "text": "Function The background form of Extract. sample is the record variable. Its fields are the values that the job keeps when the model does not fill them. The result of the job is a copy of sample with the filled fields. text — one complete sentence with the literal values, 1 to 4000 UTF-16 units. sam…",
+      "words": "type t rt5 for an empty or over wb2614 at compile time allowed and follow rules"
+    },
+    {
+      "id": "ref-startunderstand",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "StartUnderstand",
+      "text": "Function The background form of Understand, with the same tool names. It returns a Job whose result is an Understanding. text — the words to understand, 1 to 4000 UTF-16 units. tool — the names of the Tool Subs of this call. Without names, every Tool Sub of the program is offered. A Job(Of Understa…",
+      "words": "rt5 for empty or one over wb2612 wb2613 wb2617 and wb3206 at compile time as"
+    },
+    {
       "id": "ref-static",
       "chapter": "reference-s",
       "kind": "ref",
@@ -12618,6 +12938,38 @@
       "words": "compiler reports missing as compile error wb1010 without one number 0 dim 4 has indexes chapter arrays describes includes both its 70 99 matches every them redim control flow"
     },
     {
+      "id": "ref-tool",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "Tool",
+      "text": "Tool marks a module-level Sub as a tool that the model can choose with Understand. A Tool Sub may be Public or Private, like any Sub. The model fills in its parameters from the text, and the Sub runs only when a call from the model passes every check. Tool is a contextual word: anywhere else it is…",
+      "words": "an ordinary name so variable called keeps working of two tools not share whatever capitals wb2616 arguments their types are string boolean byte sbyte short ushort integer long single double enum arrays objects byref paramarray generic allowed wb2611 optional default makes parameter for words trigger description block comment lines directly above line blank ends such item thing to pick up describes other without compiler warns wb3205 terse descriptions work best one sentence then also list users write each language program expects do add rules example values they leak into answers rule lists gave worse results measurements give number range warp 0 9 factor declares s value outside refused falls back needs lower bound upper wb2615 take member names ignoring case copies members should languages reached some cases german uses own table qb mode has no reports wb4103 wb2610 put before something than wb2618 wb2619 declaration warning missing toolcall"
+    },
+    {
+      "id": "cls-toolcall",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "ToolCall",
+      "text": "Class One call of a Tool Sub that Understand ran. The items of Understanding.Calls are ToolCall objects. The prelude makes them, so a program reads them and does not change them. Understanding.Calls · ToolCall.Name · ToolCall.Arguments",
+      "words": ""
+    },
+    {
+      "id": "cls-toolcall-name",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "ToolCall.Name",
+      "text": "A String: the name of the Tool Sub as it is declared, with the capitals of the declaration. ToolCall.Arguments · Tool",
+      "words": ""
+    },
+    {
+      "id": "cls-toolcall-arguments",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "ToolCall.Arguments",
+      "text": "A String that reads like the call: item = \"lantern\". Text values are in quotes, enum values are written as member names, booleans as True or False, and several arguments are separated by , . The arguments are sorted by parameter name, whatever the order of the parameters in the Sub or of the keys i…",
+      "words": "model s answer understanding calls"
+    },
+    {
       "id": "ref-touchcount",
       "chapter": "reference-t",
       "kind": "ref",
@@ -12736,6 +13088,62 @@
       "title": "UCase",
       "text": "Returns s with its letters changed to capitals. The letters that change are the ASCII letters and the Latin-1 letters, such as the letter ü, which becomes Ü. s — the string to convert. A String. The result is a new string, and s keeps its value. None. UCase$ is an alias of UCase, with the same resu…",
       "words": "characters not digits spaces punctuation stay they outside ranges greek or cyrillic unchanged lcase opposite function it changes small comparison case sensitive so yes false compare two strings without regard their both first len trim"
+    },
+    {
+      "id": "ref-understand",
+      "chapter": "reference-u",
+      "kind": "ref",
+      "title": "Understand",
+      "text": "Function Lets the model choose Tool Subs for the text and runs the chosen ones. Without tool names, every Tool Sub of the program is offered. With tool names, only those Tool Subs are offered for this call, which is the tool set. The model never writes reply text. It only chooses tools and fills in…",
+      "words": "their arguments what player said 1 to 4000 utf 16 units written as not expressions an understanding calls that ran number were refused or withheld engine s confidence reason when no rt92 available rt93 fails aireason gives rt5 empty one over wb2613 at compile time has wb2612 a name wb2617 argument wb3206 warning above five how each checked against json its before anything unknown wrong type whole fraction value out range enum member missing required parameter counted rejected pass run order gave them main check own passed keep sets small use three distinct situation switch per scene by naming different measurements right 5 sentences eight twelve generic 2 english more reliable than german on 20 sentence adventure parser plain descriptions 55 25 synonym lists trigger words was 90 70 did help compound commands missed such take lamp go north often two split yourself once part see make owns even weak verbs phrases noun another needs display itself withholds doubts they count threshold setting show aiconfidence if you like do filter starts new conversation so influence other sites startunderstand"
+    },
+    {
+      "id": "cls-understanding",
+      "chapter": "reference-u",
+      "kind": "cls",
+      "title": "Understanding",
+      "text": "Class The result of Understand: the calls that ran, the number of calls that were refused or withheld, the engine's confidence and the reason when no call ran. Reading the members does not call the model again. Understand · ToolCall · AiConfidence",
+      "words": ""
+    },
+    {
+      "id": "cls-understanding-new",
+      "chapter": "reference-u",
+      "kind": "cls",
+      "title": "Understanding.New",
+      "text": "The constructor. It sets Understanding.Calls to an empty list. Understand returns finished results, so a program rarely calls it. Understanding",
+      "words": ""
+    },
+    {
+      "id": "cls-understanding-calls",
+      "chapter": "reference-u",
+      "kind": "cls",
+      "title": "Understanding.Calls",
+      "text": "A List(Of ToolCall) of the calls that ran, in the order that the model gave them. Each item has the ToolCall.Name and the ToolCall.Arguments of the call. ToolCall · Understanding.Rejected",
+      "words": ""
+    },
+    {
+      "id": "cls-understanding-rejected",
+      "chapter": "reference-u",
+      "kind": "cls",
+      "title": "Understanding.Rejected",
+      "text": "An Integer: the calls that the engine withheld, plus the calls that the checks of Understand refused. Understanding.Calls · Understanding.Reason",
+      "words": ""
+    },
+    {
+      "id": "cls-understanding-confidence",
+      "chapter": "reference-u",
+      "kind": "cls",
+      "title": "Understanding.Confidence",
+      "text": "A Double that the engine gave with the answer. It is for display only. AiConfidence gives the same value for the last finished call. AiConfidence · Understanding.Reason",
+      "words": ""
+    },
+    {
+      "id": "cls-understanding-reason",
+      "chapter": "reference-u",
+      "kind": "cls",
+      "title": "Understanding.Reason",
+      "text": "A String that says why no call ran: \"\" when at least one call ran; refused: <text> for the first refused call; withheld when only withheld calls came back; no call when the model gave neither a call nor a withheld one. Understanding.Rejected · AiReason",
+      "words": ""
     },
     {
       "id": "ref-until",
@@ -12992,6 +13400,14 @@
       "title": "Wend",
       "text": "Keyword A secondary keyword of While. It closes a While loop, and the program continues after it. Every While needs its Wend, and a Wend needs a While before it. Wend is the only word that closes a While loop. WasBas has no End While. A While without its Wend is compile error WB1013 (\"'While' is mi…",
       "words": "missing wb1014 matching do form in does same work with exit continue loops"
+    },
+    {
+      "id": "ref-when",
+      "chapter": "reference-w",
+      "kind": "ref",
+      "title": "When",
+      "text": "When gives a Tool its trigger words. They follow the parameter list, or the name when the Tool Sub has no parameters. The list holds one or more String literals, separated by commas. word — a plain word or phrase, never a regular expression. It is a literal: no constant and no expression. After tri…",
+      "words": "trimming 1 to 40 characters not blank at most 24 nothing are used understand offers tools wb2618 for that of than wb2619 on matching case insensitive starts start end anchor so stem matches forms hol hole holst also holz write full where matters letters with capitals such as ö match in both cases öffne narrows choice whose matched model then make call goes ahead even confidence low argument weak does guarantee every negated request don t take still withheld choose owns verbs phrases noun another needs makes wrong qb mode compiler reports wb4103"
     },
     {
       "id": "ref-while",
@@ -14218,6 +14634,86 @@
       "words": "whole an error compute each element from"
     },
     {
+      "id": "wb-2610",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2610",
+      "text": "Tool must come before a module-level Sub, because only a Sub can be a Tool Sub. A Tool Function, and a Tool inside a class, are reported. The error points at the Tool word. Write a Sub. The model gets no return value from a tool.",
+      "words": ""
+    },
+    {
+      "id": "wb-2611",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2611",
+      "text": "A parameter of a Tool Sub has a type that the model cannot fill. The placeholders name the Tool Sub {name}, the parameter {param} and its type {type}. The allowed types are String, Boolean, Byte, SByte, Short, UShort, Integer, Long, Single, Double and Enum. Arrays, objects, ByRef, ParamArray and ge…",
+      "words": "generic not error points at give each item own an"
+    },
+    {
+      "id": "wb-2612",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2612",
+      "text": "A name in the tool list of Understand or StartUnderstand is not a Tool Sub. It may be a Function or a Sub without Tool. The placeholder {name} names it, and the error points at the name. Name only Tool Subs:",
+      "words": ""
+    },
+    {
+      "id": "wb-2613",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2613",
+      "text": "Understand or StartUnderstand is called without tool names, and the program declares no Tool Sub. There is nothing for the model to choose. The error points at the call. Declare the tools that the call should choose from:",
+      "words": ""
+    },
+    {
+      "id": "wb-2614",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2614",
+      "text": "The type that Extract or StartExtract gets must be a record Type whose fields are String, Boolean, numbers or Enum values. The type of a Job must be an Understanding, a record Type or Single(), so Job(Of Integer) is reported too. The error points at the call or the declaration. Extract into a recor…",
+      "words": ""
+    },
+    {
+      "id": "wb-2615",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2615",
+      "text": "A range line of a Tool Sub description (' name [lo To hi]: text) is wrong. The parameter is not a number, or its lower bound is above its upper bound. The placeholder {param} names the parameter, and the error points at it. Write the lower bound first:",
+      "words": ""
+    },
+    {
+      "id": "wb-2616",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2616",
+      "text": "Two Tool Subs have the same name, whatever the capitals. The model could not tell them apart. The placeholder {name} gives the name, and the error points at the second declaration. Give each tool its own name:",
+      "words": ""
+    },
+    {
+      "id": "wb-2617",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2617",
+      "text": "A tool list of Understand or StartUnderstand holds something other than a plain name, such as a call like Chr(65) or a parenthesised name. The placeholder {name} names the item, and the error points at it. List the Tool Subs by name only:",
+      "words": ""
+    },
+    {
+      "id": "wb-2618",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2618",
+      "text": "A trigger word of When is not a String literal of 1 to 40 characters, or the list holds more than 24 words. The placeholder {n} gives the position of the word in the list, and the error points at the word. Use plain words or phrases, as the player writes them:",
+      "words": ""
+    },
+    {
+      "id": "wb-2619",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2619",
+      "text": "When follows a Sub that is not a Tool Sub. Trigger words belong to tools only. The error points at the When word. Declare the Sub as Tool Sub:",
+      "words": ""
+    },
+    {
       "id": "wb-3001",
       "chapter": "compile-errors",
       "kind": "wb",
@@ -14256,6 +14752,22 @@
       "title": "WB3204",
       "text": "This is a warning. The program still compiles, but the result may differ from QBasic. A parameter declared ByRef receives a copy of the variable when the call starts, and the copy goes back when the procedure ends. The compiler reports WB3204 in two cases, and the placeholders name the variable {na…",
       "words": "proc that called plain passed twice one as p g second argument reported module level to body uses same next passes global total addto reads writes its give value it needs return new function below does not receive rules byval parameters are chapter procedures"
+    },
+    {
+      "id": "wb-3205",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB3205",
+      "text": "This is a warning. The program still compiles, but the model has no description of the tool and chooses by its name alone. The placeholder {name} names the tool, and the error points at the name. Write the comment lines directly above the Tool Sub line:",
+      "words": ""
+    },
+    {
+      "id": "wb-3206",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB3206",
+      "text": "This is a warning. A call of Understand or StartUnderstand gives the model more than five tools. In the measurements, accuracy fell as the number of tools grew. The placeholder {n} gives the number of tools, and the error points at the tool list. Pass only the tools of the current situation:",
+      "words": ""
     },
     {
       "id": "wb-4001",
@@ -14680,6 +15192,30 @@
       "title": "91 · Object variable not set",
       "text": "A member is used through a variable that holds Nothing. A variable of a class type holds no object until an object is created for it, as chapter classes describes. The error happens when the program uses a member, such as a field, a property or a method, of such a variable. It also happens when Thr…",
       "words": "throw with create before using dim c new counter creates in same statement"
+    },
+    {
+      "id": "rt-92",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "92 · AI model not available",
+      "text": "A call that needs an AI model cannot run, because the model is not loaded or cannot be loaded. The calls are Understand, Extract, Embed and the Job.Result of their jobs. AiReason gives the reason: missing (the model is not in the store), declined (the player said no for this run), offline (there is…",
+      "words": "network to download it checksum file does match its pinned sha 256 failed did load engine has done wait success do raise error check first take another path when ready aiwait waits models returns false one"
+    },
+    {
+      "id": "rt-93",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "93 · AI request failed",
+      "text": "The engine answered with an error, or it was restarted while the job ran. The job fails, and every read of its Job.Result raises this error. AiReason gives the reason: engine restarted after a restart of the engine, or the engine's own text cut to 200 characters. A program without a model does not…",
+      "words": "see calls raise rt92 instead catch go on plain answer reloads models so later call can work again"
+    },
+    {
+      "id": "rt-94",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "94 · AI job was cancelled",
+      "text": "The Job.Result of a job that Job.Cancel stopped. A queued job is removed, and the answer of a running job is dropped. The error is raised on every read. A job that had finished before the cancel keeps its value. Read the result only of a job that was not cancelled. Job.Success is False for a cancel…",
+      "words": "does raise"
     },
     {
       "id": "rt-1000",

@@ -4041,6 +4041,170 @@
       "chapter": "reference-a",
       "title": "See also"
     },
+    "ref-aiconfidence": {
+      "chapter": "reference-a",
+      "title": "AiConfidence"
+    },
+    "ref-aiconfidence--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-aiconfidence--returns": {
+      "chapter": "reference-a",
+      "title": "Returns"
+    },
+    "ref-aiconfidence--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-aiconfidence--remarks": {
+      "chapter": "reference-a",
+      "title": "Remarks"
+    },
+    "ref-aiconfidence--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-aiconfidence--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
+    "ref-aicontext": {
+      "chapter": "reference-a",
+      "title": "AiContext"
+    },
+    "ref-aicontext--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-aicontext--returns": {
+      "chapter": "reference-a",
+      "title": "Returns"
+    },
+    "ref-aicontext--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-aicontext--remarks": {
+      "chapter": "reference-a",
+      "title": "Remarks"
+    },
+    "ref-aicontext--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-aicontext--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
+    "ref-aiprogress": {
+      "chapter": "reference-a",
+      "title": "AiProgress"
+    },
+    "ref-aiprogress--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-aiprogress--returns": {
+      "chapter": "reference-a",
+      "title": "Returns"
+    },
+    "ref-aiprogress--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-aiprogress--remarks": {
+      "chapter": "reference-a",
+      "title": "Remarks"
+    },
+    "ref-aiprogress--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-aiprogress--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
+    "ref-aiready": {
+      "chapter": "reference-a",
+      "title": "AiReady"
+    },
+    "ref-aiready--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-aiready--returns": {
+      "chapter": "reference-a",
+      "title": "Returns"
+    },
+    "ref-aiready--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-aiready--remarks": {
+      "chapter": "reference-a",
+      "title": "Remarks"
+    },
+    "ref-aiready--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-aiready--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
+    "ref-aireason": {
+      "chapter": "reference-a",
+      "title": "AiReason"
+    },
+    "ref-aireason--returns": {
+      "chapter": "reference-a",
+      "title": "Returns"
+    },
+    "ref-aireason--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-aireason--remarks": {
+      "chapter": "reference-a",
+      "title": "Remarks"
+    },
+    "ref-aireason--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-aireason--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
+    "ref-aiwait": {
+      "chapter": "reference-a",
+      "title": "AiWait"
+    },
+    "ref-aiwait--parameters": {
+      "chapter": "reference-a",
+      "title": "Parameters"
+    },
+    "ref-aiwait--returns": {
+      "chapter": "reference-a",
+      "title": "Returns"
+    },
+    "ref-aiwait--errors": {
+      "chapter": "reference-a",
+      "title": "Errors"
+    },
+    "ref-aiwait--remarks": {
+      "chapter": "reference-a",
+      "title": "Remarks"
+    },
+    "ref-aiwait--example": {
+      "chapter": "reference-a",
+      "title": "Example"
+    },
+    "ref-aiwait--see-also": {
+      "chapter": "reference-a",
+      "title": "See also"
+    },
     "ref-and": {
       "chapter": "reference-a",
       "title": "And"
@@ -4834,6 +4998,226 @@
       "title": "Example"
     },
     "ref-camerarange--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-camframe": {
+      "chapter": "reference-c",
+      "title": "CamFrame"
+    },
+    "ref-camframe--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-camframe--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-camframe--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-camframe--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-camframe--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-camframe--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-camheight": {
+      "chapter": "reference-c",
+      "title": "CamHeight"
+    },
+    "ref-camheight--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-camheight--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-camheight--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-camheight--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-camheight--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-camheight--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-camimage": {
+      "chapter": "reference-c",
+      "title": "CamImage"
+    },
+    "ref-camimage--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-camimage--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-camimage--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-camimage--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-camimage--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-camimage--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-camoff": {
+      "chapter": "reference-c",
+      "title": "CamOff"
+    },
+    "ref-camoff--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-camoff--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-camoff--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-camoff--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-camoff--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-camon": {
+      "chapter": "reference-c",
+      "title": "CamOn"
+    },
+    "ref-camon--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-camon--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-camon--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-camon--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-camon--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-camon--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-camrequest": {
+      "chapter": "reference-c",
+      "title": "CamRequest"
+    },
+    "ref-camrequest--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-camrequest--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-camrequest--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-camrequest--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-camrequest--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-camrequest--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-camsnapshot": {
+      "chapter": "reference-c",
+      "title": "CamSnapshot"
+    },
+    "ref-camsnapshot--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-camsnapshot--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-camsnapshot--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-camsnapshot--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-camsnapshot--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-camsnapshot--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-camwidth": {
+      "chapter": "reference-c",
+      "title": "CamWidth"
+    },
+    "ref-camwidth--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-camwidth--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-camwidth--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-camwidth--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-camwidth--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-camwidth--see-also": {
       "chapter": "reference-c",
       "title": "See also"
     },
@@ -6771,7 +7155,7 @@
     },
     "reference-e": {
       "chapter": "reference-e",
-      "title": "Ellipse to Exp"
+      "title": "Ellipse to Extract"
     },
     "ref-ellipse": {
       "chapter": "reference-e",
@@ -6834,6 +7218,34 @@
       "title": "Errors"
     },
     "ref-elseif--see-also": {
+      "chapter": "reference-e",
+      "title": "See also"
+    },
+    "ref-embed": {
+      "chapter": "reference-e",
+      "title": "Embed"
+    },
+    "ref-embed--parameters": {
+      "chapter": "reference-e",
+      "title": "Parameters"
+    },
+    "ref-embed--returns": {
+      "chapter": "reference-e",
+      "title": "Returns"
+    },
+    "ref-embed--errors": {
+      "chapter": "reference-e",
+      "title": "Errors"
+    },
+    "ref-embed--remarks": {
+      "chapter": "reference-e",
+      "title": "Remarks"
+    },
+    "ref-embed--example": {
+      "chapter": "reference-e",
+      "title": "Example"
+    },
+    "ref-embed--see-also": {
       "chapter": "reference-e",
       "title": "See also"
     },
@@ -8181,6 +8593,34 @@
       "chapter": "reference-e",
       "title": "See also"
     },
+    "ref-extract": {
+      "chapter": "reference-e",
+      "title": "Extract"
+    },
+    "ref-extract--parameters": {
+      "chapter": "reference-e",
+      "title": "Parameters"
+    },
+    "ref-extract--returns": {
+      "chapter": "reference-e",
+      "title": "Returns"
+    },
+    "ref-extract--errors": {
+      "chapter": "reference-e",
+      "title": "Errors"
+    },
+    "ref-extract--remarks": {
+      "chapter": "reference-e",
+      "title": "Remarks"
+    },
+    "ref-extract--example": {
+      "chapter": "reference-e",
+      "title": "Example"
+    },
+    "ref-extract--see-also": {
+      "chapter": "reference-e",
+      "title": "See also"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"
@@ -8358,6 +8798,30 @@
       "title": "Example"
     },
     "ref-filewritebytes--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-fillpolygon": {
+      "chapter": "reference-f",
+      "title": "FillPolygon"
+    },
+    "ref-fillpolygon--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-fillpolygon--errors": {
+      "chapter": "reference-f",
+      "title": "Errors"
+    },
+    "ref-fillpolygon--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-fillpolygon--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-fillpolygon--see-also": {
       "chapter": "reference-f",
       "title": "See also"
     },
@@ -9333,6 +9797,34 @@
       "chapter": "reference-i",
       "title": "See also"
     },
+    "ref-imagepixels": {
+      "chapter": "reference-i",
+      "title": "ImagePixels"
+    },
+    "ref-imagepixels--parameters": {
+      "chapter": "reference-i",
+      "title": "Parameters"
+    },
+    "ref-imagepixels--returns": {
+      "chapter": "reference-i",
+      "title": "Returns"
+    },
+    "ref-imagepixels--errors": {
+      "chapter": "reference-i",
+      "title": "Errors"
+    },
+    "ref-imagepixels--remarks": {
+      "chapter": "reference-i",
+      "title": "Remarks"
+    },
+    "ref-imagepixels--example": {
+      "chapter": "reference-i",
+      "title": "Example"
+    },
+    "ref-imagepixels--see-also": {
+      "chapter": "reference-i",
+      "title": "See also"
+    },
     "ref-imagewidth": {
       "chapter": "reference-i",
       "title": "ImageWidth"
@@ -9635,7 +10127,107 @@
     },
     "reference-j": {
       "chapter": "reference-j",
-      "title": "JoyAxis to JsonValue"
+      "title": "Job to JsonValue"
+    },
+    "cls-job": {
+      "chapter": "reference-j",
+      "title": "Job(Of T)"
+    },
+    "cls-job--remarks": {
+      "chapter": "reference-j",
+      "title": "Remarks"
+    },
+    "cls-job--example": {
+      "chapter": "reference-j",
+      "title": "Example"
+    },
+    "cls-job--see-also": {
+      "chapter": "reference-j",
+      "title": "See also"
+    },
+    "cls-job-done": {
+      "chapter": "reference-j",
+      "title": "Job.Done"
+    },
+    "cls-job-done--remarks": {
+      "chapter": "reference-j",
+      "title": "Remarks"
+    },
+    "cls-job-done--example": {
+      "chapter": "reference-j",
+      "title": "Example"
+    },
+    "cls-job-done--see-also": {
+      "chapter": "reference-j",
+      "title": "See also"
+    },
+    "cls-job-wait": {
+      "chapter": "reference-j",
+      "title": "Job.Wait"
+    },
+    "cls-job-wait--example": {
+      "chapter": "reference-j",
+      "title": "Example"
+    },
+    "cls-job-wait--see-also": {
+      "chapter": "reference-j",
+      "title": "See also"
+    },
+    "cls-job-result": {
+      "chapter": "reference-j",
+      "title": "Job.Result"
+    },
+    "cls-job-result--errors": {
+      "chapter": "reference-j",
+      "title": "Errors"
+    },
+    "cls-job-result--example": {
+      "chapter": "reference-j",
+      "title": "Example"
+    },
+    "cls-job-result--see-also": {
+      "chapter": "reference-j",
+      "title": "See also"
+    },
+    "cls-job-success": {
+      "chapter": "reference-j",
+      "title": "Job.Success"
+    },
+    "cls-job-success--remarks": {
+      "chapter": "reference-j",
+      "title": "Remarks"
+    },
+    "cls-job-success--example": {
+      "chapter": "reference-j",
+      "title": "Example"
+    },
+    "cls-job-success--see-also": {
+      "chapter": "reference-j",
+      "title": "See also"
+    },
+    "cls-job-cancel": {
+      "chapter": "reference-j",
+      "title": "Job.Cancel"
+    },
+    "cls-job-cancel--example": {
+      "chapter": "reference-j",
+      "title": "Example"
+    },
+    "cls-job-cancel--see-also": {
+      "chapter": "reference-j",
+      "title": "See also"
+    },
+    "cls-job-new": {
+      "chapter": "reference-j",
+      "title": "Job.New"
+    },
+    "cls-job-new--example": {
+      "chapter": "reference-j",
+      "title": "Example"
+    },
+    "cls-job-new--see-also": {
+      "chapter": "reference-j",
+      "title": "See also"
     },
     "ref-joyaxis": {
       "chapter": "reference-j",
@@ -11965,6 +12557,222 @@
       "chapter": "reference-m",
       "title": "See also"
     },
+    "ref-micoff": {
+      "chapter": "reference-m",
+      "title": "MicOff"
+    },
+    "ref-micoff--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-micoff--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-micoff--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-micoff--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-micoff--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "ref-micon": {
+      "chapter": "reference-m",
+      "title": "MicOn"
+    },
+    "ref-micon--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-micon--returns": {
+      "chapter": "reference-m",
+      "title": "Returns"
+    },
+    "ref-micon--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-micon--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-micon--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-micon--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "ref-micrecord": {
+      "chapter": "reference-m",
+      "title": "MicRecord"
+    },
+    "ref-micrecord--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-micrecord--returns": {
+      "chapter": "reference-m",
+      "title": "Returns"
+    },
+    "ref-micrecord--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-micrecord--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-micrecord--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-micrecord--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "ref-micrequest": {
+      "chapter": "reference-m",
+      "title": "MicRequest"
+    },
+    "ref-micrequest--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-micrequest--returns": {
+      "chapter": "reference-m",
+      "title": "Returns"
+    },
+    "ref-micrequest--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-micrequest--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-micrequest--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-micrequest--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "ref-micsamples": {
+      "chapter": "reference-m",
+      "title": "MicSamples"
+    },
+    "ref-micsamples--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-micsamples--returns": {
+      "chapter": "reference-m",
+      "title": "Returns"
+    },
+    "ref-micsamples--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-micsamples--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-micsamples--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-micsamples--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "ref-micstart": {
+      "chapter": "reference-m",
+      "title": "MicStart"
+    },
+    "ref-micstart--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-micstart--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-micstart--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-micstart--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-micstart--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "ref-micstop": {
+      "chapter": "reference-m",
+      "title": "MicStop"
+    },
+    "ref-micstop--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-micstop--returns": {
+      "chapter": "reference-m",
+      "title": "Returns"
+    },
+    "ref-micstop--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-micstop--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-micstop--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-micstop--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
+    "ref-micutterance": {
+      "chapter": "reference-m",
+      "title": "MicUtterance"
+    },
+    "ref-micutterance--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-micutterance--returns": {
+      "chapter": "reference-m",
+      "title": "Returns"
+    },
+    "ref-micutterance--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-micutterance--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-micutterance--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-micutterance--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
     "ref-mid": {
       "chapter": "reference-m",
       "title": "Mid"
@@ -12998,6 +13806,30 @@
       "title": "Example"
     },
     "ref-pointentity--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-polygon": {
+      "chapter": "reference-p",
+      "title": "Polygon"
+    },
+    "ref-polygon--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-polygon--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-polygon--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-polygon--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-polygon--see-also": {
       "chapter": "reference-p",
       "title": "See also"
     },
@@ -14529,6 +15361,30 @@
       "chapter": "reference-s",
       "title": "See also"
     },
+    "ref-setimagepixels": {
+      "chapter": "reference-s",
+      "title": "SetImagePixels"
+    },
+    "ref-setimagepixels--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-setimagepixels--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-setimagepixels--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-setimagepixels--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-setimagepixels--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
     "ref-setpixel": {
       "chapter": "reference-s",
       "title": "SetPixel"
@@ -14702,6 +15558,34 @@
       "title": "Example"
     },
     "ref-simdactive--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-similarity": {
+      "chapter": "reference-s",
+      "title": "Similarity"
+    },
+    "ref-similarity--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-similarity--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-similarity--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-similarity--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-similarity--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-similarity--see-also": {
       "chapter": "reference-s",
       "title": "See also"
     },
@@ -15054,6 +15938,34 @@
       "title": "Example"
     },
     "ref-soundposition--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-soundsamples": {
+      "chapter": "reference-s",
+      "title": "SoundSamples"
+    },
+    "ref-soundsamples--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-soundsamples--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-soundsamples--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-soundsamples--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-soundsamples--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-soundsamples--see-also": {
       "chapter": "reference-s",
       "title": "See also"
     },
@@ -15578,6 +16490,86 @@
       "title": "Example"
     },
     "cls-stack-push--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-startembed": {
+      "chapter": "reference-s",
+      "title": "StartEmbed"
+    },
+    "ref-startembed--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-startembed--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-startembed--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-startembed--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-startembed--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-startembed--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-startextract": {
+      "chapter": "reference-s",
+      "title": "StartExtract"
+    },
+    "ref-startextract--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-startextract--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-startextract--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-startextract--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-startextract--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-startextract--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-startunderstand": {
+      "chapter": "reference-s",
+      "title": "StartUnderstand"
+    },
+    "ref-startunderstand--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-startunderstand--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-startunderstand--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-startunderstand--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-startunderstand--see-also": {
       "chapter": "reference-s",
       "title": "See also"
     },
@@ -16461,6 +17453,58 @@
       "chapter": "reference-t",
       "title": "See also"
     },
+    "ref-tool": {
+      "chapter": "reference-t",
+      "title": "Tool"
+    },
+    "ref-tool--parameters": {
+      "chapter": "reference-t",
+      "title": "Parameters"
+    },
+    "ref-tool--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "ref-tool--errors": {
+      "chapter": "reference-t",
+      "title": "Errors"
+    },
+    "ref-tool--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "ref-tool--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "cls-toolcall": {
+      "chapter": "reference-t",
+      "title": "ToolCall"
+    },
+    "cls-toolcall--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "cls-toolcall--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "cls-toolcall-name": {
+      "chapter": "reference-t",
+      "title": "ToolCall.Name"
+    },
+    "cls-toolcall-name--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "cls-toolcall-arguments": {
+      "chapter": "reference-t",
+      "title": "ToolCall.Arguments"
+    },
+    "cls-toolcall-arguments--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
     "ref-touchcount": {
       "chapter": "reference-t",
       "title": "TouchCount"
@@ -16818,6 +17862,106 @@
       "title": "Example"
     },
     "ref-ucase--see-also": {
+      "chapter": "reference-u",
+      "title": "See also"
+    },
+    "ref-understand": {
+      "chapter": "reference-u",
+      "title": "Understand"
+    },
+    "ref-understand--parameters": {
+      "chapter": "reference-u",
+      "title": "Parameters"
+    },
+    "ref-understand--returns": {
+      "chapter": "reference-u",
+      "title": "Returns"
+    },
+    "ref-understand--errors": {
+      "chapter": "reference-u",
+      "title": "Errors"
+    },
+    "ref-understand--remarks": {
+      "chapter": "reference-u",
+      "title": "Remarks"
+    },
+    "ref-understand--example": {
+      "chapter": "reference-u",
+      "title": "Example"
+    },
+    "ref-understand--see-also": {
+      "chapter": "reference-u",
+      "title": "See also"
+    },
+    "cls-understanding": {
+      "chapter": "reference-u",
+      "title": "Understanding"
+    },
+    "cls-understanding--remarks": {
+      "chapter": "reference-u",
+      "title": "Remarks"
+    },
+    "cls-understanding--example": {
+      "chapter": "reference-u",
+      "title": "Example"
+    },
+    "cls-understanding--see-also": {
+      "chapter": "reference-u",
+      "title": "See also"
+    },
+    "cls-understanding-new": {
+      "chapter": "reference-u",
+      "title": "Understanding.New"
+    },
+    "cls-understanding-new--example": {
+      "chapter": "reference-u",
+      "title": "Example"
+    },
+    "cls-understanding-new--see-also": {
+      "chapter": "reference-u",
+      "title": "See also"
+    },
+    "cls-understanding-calls": {
+      "chapter": "reference-u",
+      "title": "Understanding.Calls"
+    },
+    "cls-understanding-calls--example": {
+      "chapter": "reference-u",
+      "title": "Example"
+    },
+    "cls-understanding-calls--see-also": {
+      "chapter": "reference-u",
+      "title": "See also"
+    },
+    "cls-understanding-rejected": {
+      "chapter": "reference-u",
+      "title": "Understanding.Rejected"
+    },
+    "cls-understanding-rejected--example": {
+      "chapter": "reference-u",
+      "title": "Example"
+    },
+    "cls-understanding-rejected--see-also": {
+      "chapter": "reference-u",
+      "title": "See also"
+    },
+    "cls-understanding-confidence": {
+      "chapter": "reference-u",
+      "title": "Understanding.Confidence"
+    },
+    "cls-understanding-confidence--see-also": {
+      "chapter": "reference-u",
+      "title": "See also"
+    },
+    "cls-understanding-reason": {
+      "chapter": "reference-u",
+      "title": "Understanding.Reason"
+    },
+    "cls-understanding-reason--example": {
+      "chapter": "reference-u",
+      "title": "Example"
+    },
+    "cls-understanding-reason--see-also": {
       "chapter": "reference-u",
       "title": "See also"
     },
@@ -17518,6 +18662,34 @@
       "title": "Example"
     },
     "ref-wend--see-also": {
+      "chapter": "reference-w",
+      "title": "See also"
+    },
+    "ref-when": {
+      "chapter": "reference-w",
+      "title": "When"
+    },
+    "ref-when--parameters": {
+      "chapter": "reference-w",
+      "title": "Parameters"
+    },
+    "ref-when--returns": {
+      "chapter": "reference-w",
+      "title": "Returns"
+    },
+    "ref-when--errors": {
+      "chapter": "reference-w",
+      "title": "Errors"
+    },
+    "ref-when--remarks": {
+      "chapter": "reference-w",
+      "title": "Remarks"
+    },
+    "ref-when--example": {
+      "chapter": "reference-w",
+      "title": "Example"
+    },
+    "ref-when--see-also": {
       "chapter": "reference-w",
       "title": "See also"
     },
@@ -19641,6 +20813,126 @@
       "chapter": "compile-errors",
       "title": "Fix"
     },
+    "wb-2610": {
+      "chapter": "compile-errors",
+      "title": "WB2610"
+    },
+    "wb-2610--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2610--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2611": {
+      "chapter": "compile-errors",
+      "title": "WB2611"
+    },
+    "wb-2611--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2611--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2612": {
+      "chapter": "compile-errors",
+      "title": "WB2612"
+    },
+    "wb-2612--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2612--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2613": {
+      "chapter": "compile-errors",
+      "title": "WB2613"
+    },
+    "wb-2613--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2613--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2614": {
+      "chapter": "compile-errors",
+      "title": "WB2614"
+    },
+    "wb-2614--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2614--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2615": {
+      "chapter": "compile-errors",
+      "title": "WB2615"
+    },
+    "wb-2615--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2615--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2616": {
+      "chapter": "compile-errors",
+      "title": "WB2616"
+    },
+    "wb-2616--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2616--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2617": {
+      "chapter": "compile-errors",
+      "title": "WB2617"
+    },
+    "wb-2617--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2617--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2618": {
+      "chapter": "compile-errors",
+      "title": "WB2618"
+    },
+    "wb-2618--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2618--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-2619": {
+      "chapter": "compile-errors",
+      "title": "WB2619"
+    },
+    "wb-2619--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-2619--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
     "wb-3001": {
       "chapter": "compile-errors",
       "title": "WB3001"
@@ -19698,6 +20990,30 @@
       "title": "Cause"
     },
     "wb-3204--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-3205": {
+      "chapter": "compile-errors",
+      "title": "WB3205"
+    },
+    "wb-3205--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-3205--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-3206": {
+      "chapter": "compile-errors",
+      "title": "WB3206"
+    },
+    "wb-3206--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-3206--fix": {
       "chapter": "compile-errors",
       "title": "Fix"
     },
@@ -20317,6 +21633,42 @@
       "chapter": "runtime-errors",
       "title": "Fix"
     },
+    "rt-92": {
+      "chapter": "runtime-errors",
+      "title": "92 · AI model not available"
+    },
+    "rt-92--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-92--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
+    "rt-93": {
+      "chapter": "runtime-errors",
+      "title": "93 · AI request failed"
+    },
+    "rt-93--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-93--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
+    "rt-94": {
+      "chapter": "runtime-errors",
+      "title": "94 · AI job was cancelled"
+    },
+    "rt-94--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-94--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
     "rt-1000": {
       "chapter": "runtime-errors",
       "title": "1000 · Unhandled exception"
@@ -20570,6 +21922,12 @@
     "addtriangle": "ref-addtriangle",
     "addvertex": "ref-addvertex",
     "agentask": "ref-agentask",
+    "aiconfidence": "ref-aiconfidence",
+    "aicontext": "ref-aicontext",
+    "aiprogress": "ref-aiprogress",
+    "aiready": "ref-aiready",
+    "aireason": "ref-aireason",
+    "aiwait": "ref-aiwait",
     "and": "ref-and",
     "andalso": "ref-andalso",
     "animate": "ref-animate",
@@ -20603,6 +21961,14 @@
     "camerapick": "ref-camerapick",
     "cameraproject": "ref-cameraproject",
     "camerarange": "ref-camerarange",
+    "camframe": "ref-camframe",
+    "camheight": "ref-camheight",
+    "camimage": "ref-camimage",
+    "camoff": "ref-camoff",
+    "camon": "ref-camon",
+    "camrequest": "ref-camrequest",
+    "camsnapshot": "ref-camsnapshot",
+    "camwidth": "ref-camwidth",
     "case": "ref-case",
     "catch": "ref-catch",
     "cbyte": "ref-cbyte",
@@ -20689,6 +22055,7 @@
     "ellipse": "ref-ellipse",
     "else": "ref-else",
     "elseif": "ref-elseif",
+    "embed": "ref-embed",
     "emitburst": "ref-emitburst",
     "emitsound": "ref-emitsound",
     "emitterlook": "ref-emitterlook",
@@ -20763,6 +22130,7 @@
     "exception.new": "cls-exception-new",
     "exit": "ref-exit",
     "exp": "ref-exp",
+    "extract": "ref-extract",
     "false": "ref-false",
     "fileappend": "ref-fileappend",
     "filedelete": "ref-filedelete",
@@ -20772,6 +22140,7 @@
     "filereadbytes": "ref-filereadbytes",
     "filewrite": "ref-filewrite",
     "filewritebytes": "ref-filewritebytes",
+    "fillpolygon": "ref-fillpolygon",
     "finally": "ref-finally",
     "findchild": "ref-findchild",
     "fix": "ref-fix",
@@ -20811,6 +22180,7 @@
     "httpstatus": "ref-httpstatus",
     "if": "ref-if",
     "imageheight": "ref-imageheight",
+    "imagepixels": "ref-imagepixels",
     "imagewidth": "ref-imagewidth",
     "imp": "ref-imp",
     "implements": "ref-implements",
@@ -20825,6 +22195,13 @@
     "interface": "ref-interface",
     "is": "ref-is",
     "isnot": "ref-isnot",
+    "job": "cls-job",
+    "job.cancel": "cls-job-cancel",
+    "job.done": "cls-job-done",
+    "job.new": "cls-job-new",
+    "job.result": "cls-job-result",
+    "job.success": "cls-job-success",
+    "job.wait": "cls-job-wait",
     "joyaxis": "ref-joyaxis",
     "joycount": "ref-joycount",
     "joydown": "ref-joydown",
@@ -21016,6 +22393,14 @@
     "mesh.triangle": "cls-mesh-triangle",
     "mesh.vertex": "cls-mesh-vertex",
     "miclevel": "ref-miclevel",
+    "micoff": "ref-micoff",
+    "micon": "ref-micon",
+    "micrecord": "ref-micrecord",
+    "micrequest": "ref-micrequest",
+    "micsamples": "ref-micsamples",
+    "micstart": "ref-micstart",
+    "micstop": "ref-micstop",
+    "micutterance": "ref-micutterance",
     "mid": "ref-mid",
     "mid$": "ref-mid",
     "midimessage": "ref-midimessage",
@@ -21058,6 +22443,7 @@
     "playsound": "ref-playsound",
     "point": "ref-point",
     "pointentity": "ref-pointentity",
+    "polygon": "ref-polygon",
     "positionentity": "ref-positionentity",
     "preserve": "ref-preserve",
     "preset": "ref-preset",
@@ -21112,6 +22498,9 @@
     "rt81": "rt-81",
     "rt9": "rt-9",
     "rt91": "rt-91",
+    "rt92": "rt-92",
+    "rt93": "rt-93",
+    "rt94": "rt-94",
     "rtrim": "ref-rtrim",
     "rtrim$": "ref-rtrim",
     "runtimeerror": "cls-runtimeerror",
@@ -21146,6 +22535,7 @@
     "setblend": "ref-setblend",
     "setfps": "ref-setfps",
     "setframes": "ref-setframes",
+    "setimagepixels": "ref-setimagepixels",
     "setpixel": "ref-setpixel",
     "setvelocity": "ref-setvelocity",
     "sgn": "ref-sgn",
@@ -21153,6 +22543,7 @@
     "short": "ref-short",
     "showentity": "ref-showentity",
     "simdactive": "ref-simdactive",
+    "similarity": "ref-similarity",
     "sin": "ref-sin",
     "single": "ref-single",
     "sleep": "ref-sleep",
@@ -21166,6 +22557,7 @@
     "soundlistener": "ref-soundlistener",
     "soundplaying": "ref-soundplaying",
     "soundposition": "ref-soundposition",
+    "soundsamples": "ref-soundsamples",
     "space": "ref-space",
     "space$": "ref-space",
     "speak": "ref-speak",
@@ -21226,6 +22618,9 @@
     "stack.peek": "cls-stack-peek",
     "stack.pop": "cls-stack-pop",
     "stack.push": "cls-stack-push",
+    "startembed": "ref-startembed",
+    "startextract": "ref-startextract",
+    "startunderstand": "ref-startunderstand",
     "static": "ref-static",
     "step": "ref-step",
     "stop": "ref-stop",
@@ -21269,6 +22664,10 @@
     "throw": "ref-throw",
     "timer": "ref-timer",
     "to": "ref-to",
+    "tool": "ref-tool",
+    "toolcall": "cls-toolcall",
+    "toolcall.arguments": "cls-toolcall-arguments",
+    "toolcall.name": "cls-toolcall-name",
     "touchcount": "ref-touchcount",
     "touchx": "ref-touchx",
     "touchy": "ref-touchy",
@@ -21285,6 +22684,13 @@
     "ubound": "ref-ubound",
     "ucase": "ref-ucase",
     "ucase$": "ref-ucase",
+    "understand": "ref-understand",
+    "understanding": "cls-understanding",
+    "understanding.calls": "cls-understanding-calls",
+    "understanding.confidence": "cls-understanding-confidence",
+    "understanding.new": "cls-understanding-new",
+    "understanding.reason": "cls-understanding-reason",
+    "understanding.rejected": "cls-understanding-rejected",
     "until": "ref-until",
     "urldecode": "ref-urldecode",
     "urlencode": "ref-urlencode",
@@ -21436,11 +22842,23 @@
     "wb2607": "wb-2607",
     "wb2608": "wb-2608",
     "wb2609": "wb-2609",
+    "wb2610": "wb-2610",
+    "wb2611": "wb-2611",
+    "wb2612": "wb-2612",
+    "wb2613": "wb-2613",
+    "wb2614": "wb-2614",
+    "wb2615": "wb-2615",
+    "wb2616": "wb-2616",
+    "wb2617": "wb-2617",
+    "wb2618": "wb-2618",
+    "wb2619": "wb-2619",
     "wb3001": "wb-3001",
     "wb3002": "wb-3002",
     "wb3003": "wb-3003",
     "wb3101": "wb-3101",
     "wb3204": "wb-3204",
+    "wb3205": "wb-3205",
+    "wb3206": "wb-3206",
     "wb4001": "wb-4001",
     "wb4002": "wb-4002",
     "wb4003": "wb-4003",
@@ -21471,6 +22889,7 @@
     "wb9002": "wb-9002",
     "wb9003": "wb-9003",
     "wend": "ref-wend",
+    "when": "ref-when",
     "while": "ref-while",
     "width": "ref-width",
     "worldbloom": "ref-worldbloom",

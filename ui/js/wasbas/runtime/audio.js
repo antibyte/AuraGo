@@ -86,10 +86,15 @@
 
     // addSound registers a decoded sound for the runner's LoadSound and returns the new handle (null buffer:
     // the runner has no audio device, so the sound is silent).
-    s.addSound = function (buffer) {
+    // pcm is the sound's 16 kHz mono Float32Array (plan C6) or null; a decoded buffer may carry it as wbPcm.
+    s.addSound = function (buffer, pcm) {
       const id = s.nextSound++;
-      sounds.set(id, { buffer: buffer || null });
+      sounds.set(id, { buffer: buffer || null, pcm: pcm || (buffer && buffer.wbPcm) || null });
       return id;
+    };
+    // clip registers a recorded clip (a microphone recording) as a sound.
+    s.clip = function (pcm) {
+      return s.addSound(dev ? dev.bufferFromPCM(pcm) : null, pcm);
     };
     // The headless LoadSound (P6 Part 0 §4.2): with an asset loader (host.assetBytes) a sound that exists gets a
     // silent handle, as Go's LoadSound with an asset loader does; otherwise the fetch raises 53.
@@ -99,7 +104,7 @@
         R.assetMissing(host, request);
         return;
       }
-      host.result.i32 = s.addSound(null);
+      host.result.i32 = s.addSound(null, R.wav16k(bytes));
     };
 
     def('load_sound', 'st', function (path, stmt) {
@@ -128,7 +133,17 @@
     });
     def('sound_playing', 'i', snd => dev?.voice?.(snd) ? -1 : 0);
     def('sound_position', 'i', snd => dev?.voice?.(snd)?.position() || 0);
-    def('sound_duration', 'i', snd => sounds.get(snd)?.buffer?.duration || 0);
+    def('sound_duration', 'i', function (snd) {
+      const sound = sounds.get(snd);
+      if (!sound) return 0;
+      if (sound.buffer) return sound.buffer.duration || 0;
+      return sound.pcm ? sound.pcm.length / 16000 : 0;
+    });
+    def('sound_samples', 'it', function (snd, stmt) {
+      const sound = sounds.get(snd);
+      if (!sound || !sound.pcm) throw new R.WasBasRuntimeError(5, stmt);
+      return host.writeStr(R.blob.samples(sound.pcm));
+    });
     def('stop_sound', 'i', function (snd) {
       if (!sounds.has(snd)) return 5;
       if (dev) dev.stopOwner(snd);
@@ -365,10 +380,22 @@
       level: level,
       decodeSound: function (bytes) {
         ensure();
+        // The 16 kHz PCM is computed before decodeAudioData detaches the bytes and rides on the buffer.
+        const pcm = R.wav16k(bytes);
         return soundDuration(bytes).then(function (seconds) {
           if (!isFinite(seconds) || seconds <= 0 || seconds > SOUND_SECONDS_MAX) throw new Error('sound length out of range');
           return ctx.decodeAudioData(bytes);
+        }).then(function (buffer) {
+          if (pcm) buffer.wbPcm = pcm;
+          return buffer;
         });
+      },
+      // bufferFromPCM is an AudioBuffer at 16000 Hz holding mono Float32 pcm (a microphone clip).
+      bufferFromPCM: function (pcm) {
+        ensure();
+        const buffer = ctx.createBuffer(1, Math.max(1, pcm.length), 16000);
+        buffer.copyToChannel(pcm, 0);
+        return buffer;
       },
       // play starts a voice; VOICES_MAX covers every voice. spatial ({entity, loop, position}, P6 EmitSound) routes it
       // through an HRTF PannerNode instead of the stereo panner, loops it when asked and ties it to its entity.

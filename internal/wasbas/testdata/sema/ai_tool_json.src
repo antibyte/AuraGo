@@ -1,0 +1,28 @@
+Enum Dir
+    North
+    South
+End Enum
+' A parcel to send. Fields come from the sentence.
+' weight [0 To 50]: kilograms
+' city: the destination
+Type Parcel
+    City As String
+    Weight As Single
+    Express As Boolean
+    Where As Dir
+End Type
+' Opens a door or a box. Also: öffne, aufmachen.
+Tool Sub Open(target As String) When "öffne", "open"
+    Print target
+End Sub
+' Sets the ship's speed.
+' warp [0 To 9]: the warp factor the speaker names
+Tool Sub Speed(warp As Integer)
+End Sub
+' Walks somewhere.
+' dir: the direction to walk
+' steps [0.5 To 12]: how far
+Tool Sub Walk(dir As Dir, Optional steps As Double = 1) When "go", "walk to", "c++"
+End Sub
+Tool Sub Quiet(loud As Boolean)
+End Sub

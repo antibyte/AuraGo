@@ -858,6 +858,297 @@ Click again, hide the browser tab or stop the run to end sharing.</p>
 <h4 id="ref-miclevel--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-soundlevel" data-anchor="ref-soundlevel">SoundLevel</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-micoff">
+<h2 id="ref-micoff">MicOff</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Sound</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>MicOff</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Turns the microphone off for this run. <a class="wbm-xref" href="#ref-micon" data-anchor="ref-micon">MicOn</a> returns False afterwards. A <a class="wbm-xref" href="#ref-micrecord" data-anchor="ref-micrecord">MicRecord</a> that is still waiting ends early and returns the sound recorded so far. The player can turn the microphone on again from the toolbar.</p>
+<h4 id="ref-micoff--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-micoff--errors">Errors</h4>
+<p>None. Calling <code>MicOff</code> when the microphone is already off does nothing.</p>
+<h4 id="ref-micoff--remarks">Remarks</h4>
+<ul>
+<li>A microphone the player turned off or denied stays off for the rest of the run, as <a class="wbm-xref" href="#ref-micrequest" data-anchor="ref-micrequest">MicRequest</a> describes.</li>
+</ul>
+<h4 id="ref-micoff--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' MicOff is safe without a microphone</span>
+<span class="hl-fn">MicOff</span>
+<span class="hl-kw">If</span> <span class="hl-fn">MicOn</span>() <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;microphone on&quot;</span>
+<span class="hl-kw">Else</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;microphone off&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+<pre class="wbm-output">microphone off</pre>
+</figure>
+<h4 id="ref-micoff--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-micon" data-anchor="ref-micon">MicOn</a> · <a class="wbm-xref" href="#ref-micrequest" data-anchor="ref-micrequest">MicRequest</a> · <a class="wbm-xref" href="#ref-micrecord" data-anchor="ref-micrecord">MicRecord</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-micon">
+<h2 id="ref-micon">MicOn</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Sound</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>MicOn As Boolean</code></td><td><code>Boolean</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns True while the microphone delivers sound.</p>
+<h4 id="ref-micon--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-micon--returns">Returns</h4>
+<p>A <code>Boolean</code>. It is False until <a class="wbm-xref" href="#ref-micrequest" data-anchor="ref-micrequest">MicRequest</a> has been allowed, after <a class="wbm-xref" href="#ref-micoff" data-anchor="ref-micoff">MicOff</a>, and when there is no microphone.</p>
+<h4 id="ref-micon--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-micon--remarks">Remarks</h4>
+<ul>
+<li>Use <code>MicOn</code> to check the microphone before a recording. A recording that starts while the microphone is off returns 0.</li>
+</ul>
+<h4 id="ref-micon--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">If</span> <span class="hl-fn">MicOn</span>() <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;listening&quot;</span>
+<span class="hl-kw">Else</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;silent&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+<pre class="wbm-output">silent</pre>
+</figure>
+<h4 id="ref-micon--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-micrequest" data-anchor="ref-micrequest">MicRequest</a> · <a class="wbm-xref" href="#ref-micoff" data-anchor="ref-micoff">MicOff</a> · <a class="wbm-xref" href="#ref-miclevel" data-anchor="ref-miclevel">MicLevel</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-micrecord">
+<h2 id="ref-micrecord">MicRecord</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Sound</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>MicRecord(seconds As Double) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Records the next <em>seconds</em> of sound and returns the recording as a clip, a sound handle. The program waits until the recording has its full length, and then goes on.</p>
+<h4 id="ref-micrecord--parameters">Parameters</h4>
+<ul>
+<li><em>seconds</em> — the length of the recording, as a <code>Double</code> from 0.1 to 30.</li>
+</ul>
+<h4 id="ref-micrecord--returns">Returns</h4>
+<p>An <code>Integer</code>: the handle of the clip, or 0 when the microphone is off. If the player turns the microphone off during the recording, the clip holds the sound recorded so far.</p>
+<h4 id="ref-micrecord--errors">Errors</h4>
+<p>Runtime error 5 (Illegal function call) when <em>seconds</em> is below 0.1, above 30 or not a number.</p>
+<h4 id="ref-micrecord--remarks">Remarks</h4>
+<ul>
+<li>A clip is a sound. <a class="wbm-xref" href="#ref-playsound" data-anchor="ref-playsound">PlaySound</a> plays it and <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> releases it.</li>
+<li>The clip is mono, at 16 kHz. Sound stays on this device.</li>
+<li><a class="wbm-xref" href="#ref-micstart" data-anchor="ref-micstart">MicStart</a> and <a class="wbm-xref" href="#ref-micstop" data-anchor="ref-micstop">MicStop</a> make a recording of unknown length, and <a class="wbm-xref" href="#ref-micutterance" data-anchor="ref-micutterance">MicUtterance</a> returns the next spoken phrase.</li>
+</ul>
+<h4 id="ref-micrecord--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Without a microphone MicRecord gives 0 and no clip</span>
+<span class="hl-kw">Dim</span> clip <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">MicRecord</span>(<span class="hl-num">2</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;clip: &quot;</span> <span class="hl-op">&amp;</span> clip</code></pre>
+<pre class="wbm-output">clip: 0</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-m-22" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example M.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A recording lasts from 0.1 to 30 seconds</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">MicRecord</span>(<span class="hl-num">0.05</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-micrecord--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-micstop" data-anchor="ref-micstop">MicStop</a> · <a class="wbm-xref" href="#ref-micutterance" data-anchor="ref-micutterance">MicUtterance</a> · <a class="wbm-xref" href="#ref-playsound" data-anchor="ref-playsound">PlaySound</a> · <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-micrequest">
+<h2 id="ref-micrequest">MicRequest</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Sound</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>MicRequest As Boolean</code></td><td><code>Boolean</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Asks for the microphone through the consent bar of the desktop. The program waits for the player's answer, and it gets True when the microphone is on.</p>
+<h4 id="ref-micrequest--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-micrequest--returns">Returns</h4>
+<p>A <code>Boolean</code>: True when the microphone is on. False when there is no microphone, when the player denied it, or when the player turned it off earlier in this run.</p>
+<h4 id="ref-micrequest--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-micrequest--remarks">Remarks</h4>
+<ul>
+<li>The consent bar shows the question. Allow turns the microphone on, and Deny or Escape refuses it. A microphone that was denied or turned off gives False for later requests in the same run, without another bar.</li>
+<li>The consent text says that sound stays on this device.</li>
+<li>The microphone can be turned on from the toolbar even after a denial in the same run.</li>
+</ul>
+<h4 id="ref-micrequest--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-23" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Without a microphone the request is False</span>
+<span class="hl-kw">If</span> <span class="hl-fn">MicRequest</span>() <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;microphone on&quot;</span>
+<span class="hl-kw">Else</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;no microphone&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+<pre class="wbm-output">no microphone</pre>
+</figure>
+<h4 id="ref-micrequest--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-micon" data-anchor="ref-micon">MicOn</a> · <a class="wbm-xref" href="#ref-micrecord" data-anchor="ref-micrecord">MicRecord</a> · <a class="wbm-xref" href="#ref-camrequest" data-anchor="ref-camrequest">CamRequest</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-micsamples">
+<h2 id="ref-micsamples">MicSamples</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">MicSamples(count)</pre>
+<p>Returns the most recent <em>count</em> microphone samples as a <code>Single()</code> array. The first sample has index 0 and the last one has index <em>count</em> − 1. Samples that were not recorded yet are 0. <code>MicSamples</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-micsamples--parameters">Parameters</h4>
+<ul>
+<li><em>count</em> — the number of samples, from 1 to 16000 (one second at 16 kHz), as an <code>Integer</code>.</li>
+</ul>
+<h4 id="ref-micsamples--returns">Returns</h4>
+<p>A <code>Single()</code> array with <em>count</em> values from index 0.</p>
+<h4 id="ref-micsamples--errors">Errors</h4>
+<p>Runtime error 5 (Illegal function call) when <em>count</em> is outside 1 to 16000.</p>
+<h4 id="ref-micsamples--remarks">Remarks</h4>
+<ul>
+<li>The samples come from the same recent sound as <a class="wbm-xref" href="#ref-micstop" data-anchor="ref-micstop">MicStop</a>, and they are mono at 16 kHz.</li>
+<li>Without a microphone every sample is 0.</li>
+</ul>
+<h4 id="ref-micsamples--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-24" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Without a microphone the samples are silence</span>
+<span class="hl-kw">Dim</span> wave() <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> MicSamples(<span class="hl-num">160</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;samples: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">UBound</span>(wave) <span class="hl-op">+</span> <span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;first: &quot;</span> <span class="hl-op">&amp;</span> wave(<span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output">samples: 160
+first: 0</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-m-25" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example M.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The count must be at least 1</span>
+<span class="hl-kw">Dim</span> wave() <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> MicSamples(<span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">UBound</span>(wave)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-micsamples--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-micrecord" data-anchor="ref-micrecord">MicRecord</a> · <a class="wbm-xref" href="#ref-micutterance" data-anchor="ref-micutterance">MicUtterance</a> · <a class="wbm-xref" href="#ref-soundsamples" data-anchor="ref-soundsamples">SoundSamples</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-micstart">
+<h2 id="ref-micstart">MicStart</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Sound</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>MicStart</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Marks the start of a free recording. <a class="wbm-xref" href="#ref-micstop" data-anchor="ref-micstop">MicStop</a> ends the recording and returns the sound from this mark to the time of the call.</p>
+<h4 id="ref-micstart--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-micstart--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-micstart--remarks">Remarks</h4>
+<ul>
+<li>A free recording keeps at most the last 30 seconds. A longer recording starts 30 seconds before the call to <a class="wbm-xref" href="#ref-micstop" data-anchor="ref-micstop">MicStop</a>.</li>
+<li>Call <code>MicStart</code> again to move the mark.</li>
+</ul>
+<h4 id="ref-micstart--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-26" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Start a free recording, then stop it</span>
+<span class="hl-fn">MicStart</span>
+<span class="hl-kw">Dim</span> take <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">MicStop</span>()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;take: &quot;</span> <span class="hl-op">&amp;</span> take</code></pre>
+<pre class="wbm-output">take: 0</pre>
+</figure>
+<h4 id="ref-micstart--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-micstop" data-anchor="ref-micstop">MicStop</a> · <a class="wbm-xref" href="#ref-micrecord" data-anchor="ref-micrecord">MicRecord</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-micstop">
+<h2 id="ref-micstop">MicStop</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Sound</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>MicStop As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the sound from the <a class="wbm-xref" href="#ref-micstart" data-anchor="ref-micstart">MicStart</a> mark up to now as a clip, and ends the free recording. Returns 0 when there is no mark.</p>
+<h4 id="ref-micstop--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-micstop--returns">Returns</h4>
+<p>An <code>Integer</code>: the handle of the clip, or 0 when <a class="wbm-xref" href="#ref-micstart" data-anchor="ref-micstart">MicStart</a> was not called.</p>
+<h4 id="ref-micstop--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-micstop--remarks">Remarks</h4>
+<ul>
+<li>The clip is at most the last 30 seconds of sound.</li>
+<li><a class="wbm-xref" href="#ref-playsound" data-anchor="ref-playsound">PlaySound</a> plays the clip and <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> releases it.</li>
+</ul>
+<h4 id="ref-micstop--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-27" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.27</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' MicStop without a mark gives 0</span>
+<span class="hl-kw">Dim</span> take <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">MicStop</span>()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;take: &quot;</span> <span class="hl-op">&amp;</span> take</code></pre>
+<pre class="wbm-output">take: 0</pre>
+</figure>
+<h4 id="ref-micstop--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-micstart" data-anchor="ref-micstart">MicStart</a> · <a class="wbm-xref" href="#ref-micrecord" data-anchor="ref-micrecord">MicRecord</a> · <a class="wbm-xref" href="#ref-playsound" data-anchor="ref-playsound">PlaySound</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-micutterance">
+<h2 id="ref-micutterance">MicUtterance</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Sound</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>MicUtterance As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the next finished spoken phrase as a clip, or 0 when no phrase is waiting. It never waits, so call it in each pass of a loop.</p>
+<h4 id="ref-micutterance--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-micutterance--returns">Returns</h4>
+<p>An <code>Integer</code>: the handle of the clip, or 0.</p>
+<h4 id="ref-micutterance--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-micutterance--remarks">Remarks</h4>
+<ul>
+<li>A phrase starts when speech is heard and ends after about 0.6 seconds of quiet. A phrase longer than 15 seconds is cut into several clips.</li>
+<li>Up to four finished phrases wait for the program. When a fifth one finishes, the oldest waiting phrase is dropped.</li>
+<li>The phrase is a clip, so <a class="wbm-xref" href="#ref-playsound" data-anchor="ref-playsound">PlaySound</a> and <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> work on it.</li>
+</ul>
+<h4 id="ref-micutterance--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-28" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.28</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Without a microphone no phrase is ready</span>
+<span class="hl-kw">Dim</span> phrase <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">MicUtterance</span>()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;phrase: &quot;</span> <span class="hl-op">&amp;</span> phrase</code></pre>
+<pre class="wbm-output">phrase: 0</pre>
+</figure>
+<h4 id="ref-micutterance--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-micrecord" data-anchor="ref-micrecord">MicRecord</a> · <a class="wbm-xref" href="#ref-micstart" data-anchor="ref-micstart">MicStart</a> · <a class="wbm-xref" href="#ref-playsound" data-anchor="ref-playsound">PlaySound</a> · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-mid">
 <h2 id="ref-mid">Mid</h2>
 <div class="wbm-sig">
@@ -898,8 +1189,8 @@ past the end raises runtime error <a class="wbm-xref" href="#rt-5" data-anchor="
 <li><a class="wbm-xref" href="#strings" data-anchor="strings">strings</a> describes the string functions together, and <a class="wbm-xref" href="#ref-right" data-anchor="ref-right">Right</a> gives the characters at the end of a string.</li>
 </ul>
 <h4 id="ref-mid--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-19" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-29" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.29</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mid takes a part of a string; the length is optional</span>
 <span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;WasBas&quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Mid</span>(word, <span class="hl-num">1</span>, <span class="hl-num">3</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
@@ -909,16 +1200,16 @@ past the end raises runtime error <a class="wbm-xref" href="#rt-5" data-anchor="
 [Bas]
 []</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-m-20" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example M.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-30" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example M.30</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A start position of 0 is below the first position</span>
 <span class="hl-kw">Dim</span> text <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;abc&quot;</span>
 <span class="hl-kw">Dim</span> start <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">Mid</span>(text, start)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
-<figure class="wbm-example" data-example="reference-m-21" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-31" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.31</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' In QB mode, MID$ at the start of a statement overwrites characters in place</span>
 s$ <span class="hl-op">=</span> <span class="hl-str">&quot;abcdef&quot;</span>
@@ -957,8 +1248,8 @@ aXYdLO</pre>
 <h4 id="ref-midimessage--remarks">Remarks</h4>
 <p>The low four status bits select channels 1 to 16. The synth handles notes, velocity, program families, pitch bend, volume, pan, expression, sustain and reset controls. Channel 10 plays drums. No MIDI device is required.</p>
 <h4 id="ref-midimessage--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-22" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-32" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.32</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-fn">MidiMessage</span> <span class="hl-num">&amp;HC0</span>, <span class="hl-num">4</span>
 <span class="hl-fn">MidiMessage</span> <span class="hl-num">&amp;H90</span>, <span class="hl-num">60</span>, <span class="hl-num">100</span>
 <span class="hl-fn">Sleep</span> <span class="hl-num">300</span>
@@ -993,8 +1284,8 @@ aXYdLO</pre>
 elapsed time within one run.</li>
 </ul>
 <h4 id="ref-millisecs--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-23" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-33" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.33</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The clock is never negative, and each reading is in milliseconds</span>
 <span class="hl-kw">Dim</span> start <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">Millisecs</span>()
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;clock is not negative: &quot;</span> <span class="hl-op">&amp;</span> (start <span class="hl-op">&gt;=</span> <span class="hl-num">0</span>)
@@ -1037,8 +1328,8 @@ accepts it.</p>
 <li><code>Min</code> compares the values and does not change them.</li>
 </ul>
 <h4 id="ref-min--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-24" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-34" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.34</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Min picks the smaller price of two shops</span>
 <span class="hl-kw">Dim</span> shopA <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">4.5</span>
 <span class="hl-kw">Dim</span> shopB <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">3.75</span>
@@ -1077,8 +1368,8 @@ first, and the result is a <code>Long</code>.</p>
 <li><a class="wbm-xref" href="#operators" data-anchor="operators">operators</a> lists the precedence of all operators.</li>
 </ul>
 <h4 id="ref-mod--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-25" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-35" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.35</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mod gives the remainder; its sign follows the first operand</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;17 Mod 5 = &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-num">17</span> <span class="hl-kw">Mod</span> <span class="hl-num">5</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;-17 Mod 5 = &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-op">-</span><span class="hl-num">17</span> <span class="hl-kw">Mod</span> <span class="hl-num">5</span>)
@@ -1089,8 +1380,8 @@ first, and the result is a <code>Long</code>.</p>
 17 Mod -5 = 2
 17 \ 5 = 3</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-m-26" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example M.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-36" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example M.36</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A zero divisor is a division by zero, also for Long numbers</span>
 <span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">7</span>
 <span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
@@ -1123,8 +1414,8 @@ first, and the result is a <code>Long</code>.</p>
 <h4 id="ref-modorder--remarks">Remarks</h4>
 <p>An order identifies a position in the song. Several positions can refer to the same pattern.</p>
 <h4 id="ref-modorder--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-27" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.27</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-37" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.37</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> song <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadMod</span>(<span class="hl-str">&quot;assets/copper-bars.mod&quot;</span>)
 <span class="hl-fn">PlaySound</span> song
 <span class="hl-fn">Sleep</span> <span class="hl-num">500</span>
@@ -1156,8 +1447,8 @@ first, and the result is a <code>Long</code>.</p>
 <h4 id="ref-modrow--remarks">Remarks</h4>
 <p>Read the newest voice. A pattern can jump or loop, so check both its order and its row to detect a transition.</p>
 <h4 id="ref-modrow--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-28" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.28</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-38" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.38</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> song <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadMod</span>(<span class="hl-str">&quot;assets/copper-bars.mod&quot;</span>)
 <span class="hl-fn">PlaySound</span> song
 <span class="hl-fn">Sleep</span> <span class="hl-num">500</span>
@@ -1194,8 +1485,8 @@ outside 1 to 3 gives <code>False</code>.</li>
 <li>The mouse and the keyboard are described in <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a>, with <a class="wbm-xref" href="#ref-keydown" data-anchor="ref-keydown">KeyDown</a> for the keys.</li>
 </ul>
 <h4 id="ref-mousedown--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-29" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.29</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-39" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.39</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A headless run has no pointer, so no button is held</span>
 <span class="hl-kw">If</span> <span class="hl-fn">MouseDown</span>(<span class="hl-num">1</span>) <span class="hl-kw">Then</span>
     <span class="hl-kw">Print</span> <span class="hl-str">&quot;left button down&quot;</span>
@@ -1238,8 +1529,8 @@ button is held.</li>
 <li>In a run without a pointer, <code>MouseHit</code> always gives <code>False</code>.</li>
 </ul>
 <h4 id="ref-mousehit--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-30" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.30</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-40" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.40</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' No press happens in a headless run, so MouseHit stays False</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;press seen: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">MouseHit</span>(<span class="hl-num">1</span>)</code></pre>
 <pre class="wbm-output">press seen: False</pre>
@@ -1273,8 +1564,8 @@ can be passed to them as it is.</li>
 <li><a class="wbm-xref" href="#ref-mousey" data-anchor="ref-mousey">MouseY</a> gives the y position. The two are read together to find where the pointer is.</li>
 </ul>
 <h4 id="ref-mousex--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-31" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.31</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-41" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.41</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The pointer position in a run without a pointer</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;pointer x: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">MouseX</span>()
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;pointer y: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">MouseY</span>()</code></pre>
@@ -1308,8 +1599,8 @@ pointer y: 0</pre>
 <li>In a run without a pointer, such as the handbook's checks, <code>MouseY()</code> is 0.</li>
 </ul>
 <h4 id="ref-mousey--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-32" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.32</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-42" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.42</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A position is one x and one y value, both in pixels</span>
 <span class="hl-kw">Dim</span> px <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">MouseX</span>()
 <span class="hl-kw">Dim</span> py <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">MouseY</span>()
@@ -1345,8 +1636,8 @@ subtracts it from the new one.</li>
 <li>In a run without a wheel, such as the handbook's checks, the value stays at 0.</li>
 </ul>
 <h4 id="ref-mousez--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-33" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.33</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-43" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.43</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Keep the last reading to get the change since the last frame</span>
 <span class="hl-kw">Dim</span> last <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
 <span class="hl-kw">Dim</span> now <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">MouseZ</span>()
@@ -1386,8 +1677,8 @@ moves forward, since every entity faces -Z.</li>
 <li>The interpreter and the Node model mode compute the move exactly as the browser does.</li>
 </ul>
 <h4 id="ref-moveentity--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-34" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.34</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-44" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.44</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Turned to a yaw of 90 degrees, moving along -Z goes along -X in the world</span>
 <span class="hl-kw">Dim</span> tank <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
 <span class="hl-fn">RotateEntity</span> tank, <span class="hl-num">0</span>, <span class="hl-num">90</span>, <span class="hl-num">0</span>
@@ -1425,8 +1716,8 @@ is how a replaced method can still use the original result.</li>
 <li><a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> describes classes that inherit from other classes, and <a class="wbm-xref" href="#ref-me" data-anchor="ref-me">Me</a> names the current object.</li>
 </ul>
 <h4 id="ref-mybase--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-35" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.35</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-45" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.45</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The derived class calls the base constructor and the base method</span>
 <span class="hl-kw">Class</span> Animal
     Public Name <span class="hl-kw">As</span> <span class="hl-type">String</span>

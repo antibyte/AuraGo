@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
-import { bulletHit, bulletStep } from '../ui/js/desktop/apps/voxel-territory/bullet-response.js';
-import { viewHit } from '../ui/js/desktop/apps/voxel-territory/hit-reaction.js';
+import { bulletHit, bulletPass, bulletStep } from '../ui/js/desktop/apps/voxel-territory/bullet-response.js';
+import { damageOpacity, stepView, viewHit } from '../ui/js/desktop/apps/voxel-territory/hit-reaction.js';
 import { createMatch, fire, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { STEP } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
@@ -24,6 +24,35 @@ function range() {
 
 function ballistics() {
     const { g, shooter, victim } = range();
+    const pass = (z, length, y = 1) => bulletPass(victim, -58, y, z, 1, 0, 0, length);
+    assert.ok(pass(0.499, 4) > 0 && pass(-0.499, 4) < 0);
+    assert.equal(pass(0.5, 4), undefined);
+    assert.equal(pass(0.1, 1.99), undefined, 'stopped by cover');
+    assert.equal(pass(0, 4, 2.26), undefined, 'overhead');
+    const miss = range();
+    miss.shooter.x += 0.46;
+    miss.shooter.pitch = 0;
+    fire(miss.g, miss.shooter);
+    assert.ok(miss.g.events.some(e => e.type === 'shot' && e.pass != null));
+    assert.equal(miss.victim.hp, 100);
+    for (const hp of [0, 6, 100]) assert.equal(damageOpacity({ hp }, 4, 3, false), 0);
+    for (const hp of [1, 5]) {
+        const critical = { hp, hit: 2 };
+        const peak = damageOpacity(critical, 3.34, 1, false);
+        assert.ok(peak > 0.35 && peak > damageOpacity(critical, 3.95, 1, false));
+        assert.ok(damageOpacity(critical, 3.34, 1, true) < 0.2);
+        assert.equal(damageOpacity(critical, 2, 1, false), 0.82);
+    }
+    const hurt = { hit: 4 };
+    assert.equal(damageOpacity(hurt, 4, 3, false), 0.82);
+    assert.equal(damageOpacity(hurt, 4.1, 4.05, false), 0, 'old hit after changing POV');
+    assert.equal(damageOpacity(hurt, 4.31, 3, false), 0);
+    assert.equal(damageOpacity(null, 4, 3, false), 0);
+    assert.ok(damageOpacity(hurt, 4, 3, true) < 0.25);
+    const gait = { speed: 4, air: 0, crouch: 0, prone: 0, aid: 0, step: 1, support: 1, bob: 1 };
+    const sprint = stepView({ ...gait, speed: 9 });
+    assert.ok(sprint.side > stepView(gait).side && Math.abs(sprint.roll) < 0.004);
+    assert.ok(!stepView({ ...gait, air: 1 }).roll);
     const team = shooter.team;
     victim.shield = 11;
     fire(g, shooter);
@@ -41,9 +70,9 @@ function ballistics() {
     assert.ok(!shooter.bullet);
     const angles = [victim.pitch, victim.yaw];
     const peak = viewHit(victim, 10.023);
-    assert.ok(peak.yaw < -0.003 && Math.abs(peak.roll) < 0.008);
+    assert.ok(peak.yaw < -0.006 && Math.abs(peak.roll) < 0.012);
     assert.equal(viewHit({ ...victim, yaw: Math.PI }, 10.023).yaw, -peak.yaw);
-    assert.equal(viewHit(victim, 10.16), null);
+    assert.equal(viewHit(victim, 10.2), null);
     assert.deepEqual(angles, [victim.pitch, victim.yaw]);
     shooter.hp = 0;
     for (let i = 0; i < 12; i++) step(g);

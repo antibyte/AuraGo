@@ -471,6 +471,7 @@ function useFakeDom() {
     },
   };
   const doc = {
+    addEventListener() {}, removeEventListener() {},
     createElement(tag) {
       const el = { tag, className: '', src: '', attributes: {}, posted: [], removed: false, focused: 0 };
       el.setAttribute = (name, value) => {
@@ -497,8 +498,7 @@ function useFakeDom() {
   globalThis.window = win;
   globalThis.document = doc;
   if (!runnerIDE) {
-    const filename = path.join(REPO_ROOT, 'ui', 'js', 'desktop', 'apps', 'wasbas', 'wasbas-run.js');
-    vm.runInThisContext(readFileSync(filename, 'utf8'), { filename });
+    for (const name of ['wasbas-devices.js', 'wasbas-run.js']) vm.runInThisContext(readFileSync(path.join(REPO_ROOT, 'ui', 'js', 'desktop', 'apps', 'wasbas', name), 'utf8'), { filename: name });
     runnerIDE = win.WasBasIDE;
   }
   const deliver = (source, data) => {

@@ -50,6 +50,12 @@ func RuntimeMessage(number int) string {
 		return "Deadlock"
 	case 91:
 		return "Object variable not set"
+	case 92:
+		return "AI model not available"
+	case 93:
+		return "AI request failed"
+	case 94:
+		return "AI job was cancelled"
 	case 1000:
 		return "Unhandled exception"
 	}

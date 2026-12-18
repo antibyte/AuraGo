@@ -52,6 +52,38 @@ var uses = map[string]string{
 		"cam.Position(0, 1, 5)\n" +
 		"cam.Render()\n" +
 		"Print box.WorldX(); lamp.Handle\n",
+	"media": "Dim pix(,) As Integer = ImagePixels(1)\n" +
+		"SetImagePixels 1, pix\n" +
+		"Dim pts(2) As Vec2\n" +
+		"Polygon pts, &HFF0000\n" +
+		"FillPolygon pts, &H00FF00\n" +
+		"Dim m() As Single = MicSamples(160)\n" +
+		"Dim s() As Single = SoundSamples(1)\n" +
+		"Print UBound(m); UBound(s); UBound(pix, 1)\n",
+	"ai": "' Opens a door.\n" +
+		"Tool Sub Open(target As String) When \"open\"\n" +
+		"    Print target\n" +
+		"End Sub\n" +
+		"' Tool Sub Shut: closes a door.\n" +
+		"Tool Sub Shut(target As String)\n" +
+		"End Sub\n" +
+		"Type Parcel\n" +
+		"    Name As String\n" +
+		"    Weight As Integer\n" +
+		"End Type\n" +
+		"Dim u As Understanding = Understand(\"open the door\")\n" +
+		"Dim v As Understanding = Understand(\"open the door\", Open, Shut)\n" +
+		"Dim j As Job(Of Understanding) = StartUnderstand(\"open\", Open)\n" +
+		"Dim p As Parcel\n" +
+		"Dim ok As Boolean = Extract(\"a box of 3 kg\", p)\n" +
+		"Dim q As Job(Of Parcel) = StartExtract(\"a box\", p)\n" +
+		"Dim a() As Single = Embed(\"hello\")\n" +
+		"Dim e As Job(Of Single()) = StartEmbed(\"hello\")\n" +
+		"Dim tc As ToolCall = u.Calls(0)\n" +
+		"Print tc.Name; tc.Arguments; u.Rejected; v.Confidence; u.Reason; j.Done; q.Result.Name; ok\n" +
+		"Print Similarity(a, e.Result); AiConfidence(); AiReason(); j.Success\n" +
+		"j.Wait()\n" +
+		"j.Cancel()\n",
 	"qb": "'$DIALECT: QB\n" +
 		"CLS\n" +
 		"COLOR 20, 1\n" +
@@ -133,6 +165,8 @@ func TestInclusionScan(t *testing.T) {
 			"        Set(x As Integer)\n            v = x\n        End Set\n    End Property\nEnd Class\n" +
 			"Dim b As Box = New Box()\nb.Value = 2\nPrint b.Value\n", "main"},
 		{"Dim v As Vec2 = Vec2(1, 2)\nPrint v.X\n", "@prelude/vec main"},
+		// A name that the program declares itself is no mention of the ai module (H11).
+		{"Dim job As Integer = 3\nPrint job\n", "main"},
 	}
 	for _, tc := range cases {
 		res := sema.CheckSource("main.bas", tc.src, sema.DefaultOptions())

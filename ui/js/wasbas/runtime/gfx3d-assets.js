@@ -284,6 +284,22 @@
     return tex;
   }
 
+  // textureFromCanvas wraps a canvas that the caller keeps redrawing (the live camera image); the caller sets
+  // needsUpdate after each draw. Row 0 of the canvas is the image top, like textureFromRGBA.
+  function textureFromCanvas(canvas) {
+    const THREE = globalThis.WasBasThree;
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.magFilter = THREE.LinearFilter;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.generateMipmaps = true;
+    tex.anisotropy = ANISOTROPY;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
   function findChild(rec, name) {
     const want = String(name).toLowerCase();
     if (!want) return null;
@@ -352,6 +368,7 @@
   R.g3dAssets = {
     parseMesh: parseMesh,
     textureFromRGBA: textureFromRGBA,
+    textureFromCanvas: textureFromCanvas,
     findChild: findChild,
     animate: animate,
     clipCount: clipCount,

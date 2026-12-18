@@ -3,6 +3,15 @@ import { visible, clear, floorAt } from './world.js';
 import { seconds } from './fieldwork.js';
 import { known } from './devices.js';
 
+// Scouts and engineers evaluate the same two shooting positions per floor.
+export function firingPosition(w, s, o, y, side) {
+    const axis = Math.abs(o.x - s.x) > Math.abs(o.z - s.z);
+    const x = s.x + (axis ? Math.sign(o.x - s.x) * (s.w / 2 - 0.62) : side * s.w * 0.22);
+    const z = s.z + (axis ? side * s.d * 0.22 : Math.sign(o.z - s.z) * (s.d / 2 - 0.62));
+    if (floorAt(w, x, z, y) < y - 0.1 || !clear(w, x, z, y)) return;
+    return { x, y, z, height: 1.75 };
+}
+
 // Choose an actual platform edge or window with a view onto this stage.
 // Returning to the ground also goes through the ladder, without teleporting.
 function outlook(g, a) {
@@ -14,13 +23,10 @@ function outlook(g, a) {
         for (const lift of s.roof && !s.roof.gaps ? [s.lift, s.roof] : [s.lift]) {
             const travel = dist(a, lift);
             if (travel > 29) continue;
-            const axis = Math.abs(o.x - s.x) > Math.abs(o.z - s.z);
             for (const y of lift.levels.slice().reverse())
                 for (const k of [-1, 1]) {
-                    const x = s.x + (axis ? Math.sign(o.x - s.x) * (s.w / 2 - 0.62) : k * s.w * 0.22);
-                    const z = s.z + (axis ? k * s.d * 0.22 : Math.sign(o.z - s.z) * (s.d / 2 - 0.62));
-                    const target = { x, y, z, height: 1.75 };
-                    if (floorAt(g.world, x, z, y) < y - 0.1 || !clear(g.world, x, z, y)) continue;
+                    const target = firingPosition(g.world, s, o, y, k);
+                    if (!target) continue;
                     const score = travel + Math.abs(dist(o, target) - 18) - y * 0.55;
                     if (score < price && visible(g.world, target, { ...o, y: o.y ?? 0, height: 1.7 })) {
                         best = { ...target, lift };
@@ -153,6 +159,9 @@ export function avoid(g, a, dx, dz) {
         if (m.kind !== 'mine' || Math.abs(m.y - a.y) > 0.62 || !known(a, m)) continue;
         const d = dist(m, a);
         const own = m.team === a.team;
+        // A friendly mine cannot trigger on us. In a narrow pocket the
+        // ordinary avoidance tangent may be the very wall we are escaping.
+        if (own && a.recover) continue;
         if (d > (own ? 2.15 : 2.75)) continue;
         const x = (a.x - m.x) / (d || 1),
             z = (a.z - m.z) / (d || 1);

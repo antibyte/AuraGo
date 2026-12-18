@@ -4,13 +4,13 @@ import { tryLedgeFall, ledgeStep } from './ledge.js';
 import { trackContact } from './overrun.js';
 import { spaceStep, waitForRungs } from './spacing.js';
 import { pressureStep } from './pressure.js';
-import { bulletHit, bulletStep } from './bullet-response.js';
+import { bulletHit, bulletStep, bulletPass } from './bullet-response.js';
 import { crawlTick } from './crawl.js';
 import { kernel } from './physics.js';
 import { teamSizeOf, missionMinutes, roles, STEP, rank, random, clamp, dist, wrap, spawns, arena, PANZER_SECONDS } from './maps.js';
 import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible, withinReach, onStreet } from './world.js';
 import { placeConvoy, separateConvoy } from './convoy.js';
-import { startLeg, escortStep, depotStep, serviceVehicle, vehicleAccess } from './escort.js';
+import { startLeg, escortStep, depotStep, serviceVehicle, vehicleAccess, missionRadio } from './escort.js';
 import { changeUniform, expose } from './scouting.js';
 import { boostMedic } from './tactics.js';
 import { heatTick } from './heat.js';
@@ -480,6 +480,11 @@ export function fire(g, a, spread = 0, intended, zoom = false) {
         impactCover(g, impact, contact, dx, dy, dz, gun.power, a);
     }
     const canHit = victim && (g.friendly || victim.team !== a.team);
+    const listener = g.actors[g.player];
+    if (listener?.human && listener.hp && listener !== a && listener !== victim) {
+        const pan = bulletPass(listener, a.x, ey, a.z, dx, dy, dz, range);
+        if (pan != null) contact.pass = pan;
+    }
     event(g, 'shot', a, zone, { ...contact, slot: a.slot, mounted: !!a.mounted, hit: !!canHit,
         helmetHit: !!(canHit && zone === 'head' && victim.helmet), victim: canHit ? victim.id : undefined });
     if (!canHit) return;
@@ -614,7 +619,7 @@ function control(g, p, c) {
     const height = p.prone ? 0.68 : p.crouched || c.duck ? 1.18 : 1.75;
     if (height < p.height || clear(g.world, p.x, p.z, p.y, 0.34, height)) p.height = height;
     const detach = p.climbing && (c.jump || c.left || c.right);
-    if (!c.up && !c.down) p.detached = false;
+    if ((!c.up && !c.down) || (!p.vy && !p.climbing && !c.left && !c.right)) p.detached = false;
     if (detach) {
         // Keep a held direction from catching the very next rung on the way down.
         p.detached = true;
@@ -796,7 +801,11 @@ export function step(g, c = {}) {
     g.tick++;
     g.time = g.tick * STEP;
     gunTick(g);
-    if (g.tick === (g.duration - 60) * 120) event(g, 'radio', g.actors[g.player], 'last');
+    // A stopwatch target can be a fractional second. Compare integer ticks
+    // and let both factions hear HQ, even while watching a teammate.
+    const left = Math.round(g.duration / STEP) - g.tick;
+    if (left === 60 * 120) event(g, 'radio', g.actors[g.player], 'last');
+    if (left === 30 * 120) missionRadio(g, 'thirty', 'thirty');
     if (g.time >= g.duration) {
         if (g.mode === 'panzerfaust') {
             const [blue, red] = g.score;
@@ -900,6 +909,10 @@ export function snapshot(g, cutOffset = 0) {
         y: a.y,
         z: a.z,
         yaw: a.climbing && !a.human ? a.ladderYaw : a.yaw,
+        // The head starts orienting just before the shoulders. Send only the
+        // original sound bearing, never the source actor or its new position.
+        listenYaw: a.listen && g.time >= a.listen.from - 0.07 && g.time < a.listen.until && !a.target
+            ? a.listen.yaw : undefined,
         pitch: a.pitch,
         hp: a.hp,
         max: a.max,
@@ -915,6 +928,10 @@ export function snapshot(g, cutOffset = 0) {
         loft: a.loft,
         scan: a.id === g.player ? a.scan : 0,
         climbing: a.climbing,
+        // Project the landing surface only during a genuine descent.
+        // Ordinary jumps, stair steps and controlled ladder travel stay quiet.
+        plunge: !!(a.hp && !a.climbing && !a.shock && a.vy < -3.4 &&
+            a.apex - floorAt(g.world, a.x, a.z, a.y, false, 0.34) >= 3.25),
         ladderYaw: a.ladderYaw,
         ladder: a.climbing && a.rungs ? ladderLayout(a.rungs) : undefined,
         lean: a.lean,

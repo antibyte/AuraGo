@@ -316,6 +316,10 @@ func (c *checker) namedType(tr *ast.TypeRef) types.Type {
 		}
 		return nil
 	}
+	if sym.Kind == SymType && sym.Module.isPrelude() && sym.Module.Name == "ai" && c.qbAt(tr.S) {
+		c.report("WB4103", tr.Name.S, "feature", tr.Name.Name)
+		return nil
+	}
 	c.info.Uses[tr.Name] = sym
 	return sym.Type
 }

@@ -497,11 +497,28 @@ const (
 func (w *threadWalk) call(call *Call, span source.Span, acc int) {
 	switch call.Kind {
 	case CallUser:
+		if w.c.mediaProc(call.Proc) {
+			w.find("WB2603", spanNode{span}, "'"+call.Proc.Name+"' is used here", "proc", w.rootName(), "builtin", call.Proc.Name)
+			return
+		}
+		if w.c.aiProc(call.Proc) {
+			name := aiPublicName(call.Proc)
+			w.find("WB2603", spanNode{span}, "'"+name+"' is used here", "proc", w.rootName(), "builtin", name)
+			return
+		}
 		w.follow(call.Proc, span)
 	case CallBuiltin:
 		w.builtin(call, span)
 	case CallMethod, CallCtor:
 		if call.Member == nil {
+			return
+		}
+		if w.c.aiJobMember(call.Member) {
+			name := call.Member.Name
+			if name == "New" {
+				name = "Job"
+			}
+			w.find("WB2603", spanNode{span}, "'"+name+"' is used here", "proc", w.rootName(), "builtin", name)
 			return
 		}
 		w.member(call.Member, acc, span)

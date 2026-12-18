@@ -823,12 +823,15 @@ DRAW "BM150,150 C14 U15 R10 D15"
 
 {{signatures DrawImage}}
 
-Draws the whole image *img* with its top left corner at *x*, *y*. The image keeps its transparent pixels, so the
-background shows through them.
+Draws the whole image *img*. `DrawImage img, x, y` puts its top left corner at *x*, *y* and draws it at its own size.
+`DrawImage img, x, y, width, height` scales the whole image into the rectangle that starts at *x*, *y* and is *width*
+pixels wide and *height* pixels high. The image keeps its transparent pixels, so the background shows through them.
 
 #### Parameters
-- *img* — the handle of the image, from [[CreateImage]] or [[LoadImage]].
+- *img* — the handle of the image, from [[CreateImage]], [[LoadImage]], [[CamImage]] or [[CamSnapshot]].
 - *x*, *y* — the top left corner in pixels, as `Double` values. They are world units while a [[Camera]] is on.
+- *width*, *height* — the size of the rectangle in pixels, as `Double` values. A width or height of 0 or less draws
+  nothing.
 
 #### Errors
 - Runtime error [[rt5]] (Illegal function call) when *img* is not the handle of a live image.
@@ -837,8 +840,10 @@ background shows through them.
 - `DrawImage` always draws the whole image. To draw one frame of a sheet of frames, use [[DrawSprite]].
 - Like every drawing command, `DrawImage` paints the frame that is being drawn. The picture reaches the screen with
   the next [[Flip]], as described there.
-- To turn or scale an image, use [[DrawSprite]], which takes an angle and a scale.
+- To turn an image, use [[DrawSprite]], which takes an angle and a scale. The form with *width* and *height* scales
+  without turning.
 - The chapter [[images]] covers images, and [[drawing-commands]] lists the other drawing commands.
+- [[ImagePixels]] reads every pixel of an image, and [[CamImage]] is the live picture from the camera.
 
 #### Example
 ```basic graphics title="DrawImage draws a whole image"
@@ -868,8 +873,22 @@ DrawImage 99, 0, 0
 Print "not reached"
 ```
 
+With four numbers after the handle, the image is scaled into a rectangle. This example stretches a 4 by 2 image over
+120 by 60 pixels:
+
+```basic graphics title="DrawImage with a size"
+' A 4 by 2 image stretched over a 120 by 60 rectangle
+Screen 320, 180
+Cls RGB(16, 32, 64)
+Dim band As Integer = CreateImage(4, 2)
+SetPixel band, 0, 0, RGB(255, 200, 0)
+SetPixel band, 3, 1, RGB(200, 60, 200)
+DrawImage band, 100, 60, 120, 60
+Flip
+```
+
 #### See also
-[[DrawSprite]] · [[CreateImage]] · [[LoadImage]] · [[SetPixel]] · [[images]]
+[[DrawSprite]] · [[CreateImage]] · [[LoadImage]] · [[SetPixel]] · [[ImagePixels]] · [[images]]
 
 ## DrawSprite {#ref-drawsprite}
 

@@ -119,6 +119,9 @@ type checker struct {
 
 	// Thread state: the thread start being checked (threads.go).
 	threadState
+
+	// AI state: the Understand tool sets and record schemas (ai_calls.go).
+	ai aiState
 }
 
 func newChecker(opts Options) *checker {

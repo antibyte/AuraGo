@@ -85,6 +85,20 @@ func (p *parser) parseStmt() ast.Stmt {
 			}
 			return f
 		}
+		if p.toolAhead() {
+			if p.singleLine > 0 {
+				p.errorAt(t.Span, "WB1027", "kind", "Sub")
+				p.skipToEOS()
+				return p.bad(t)
+			}
+			tool := p.next()
+			p.toolTok = &tool
+			s := stmtParsers[p.kind()](p)
+			if d, ok := s.(*ast.ProcDecl); ok {
+				d.S.Start = tool.Span.Start
+			}
+			return s
+		}
 		if p.threadStart() {
 			return p.parseThreadStmt()
 		}
@@ -96,6 +110,13 @@ func (p *parser) parseStmt() ast.Stmt {
 	p.errorAt(t.Span, "WB1011", "found", describe(t))
 	p.skipToEOS()
 	return p.bad(t)
+}
+
+// toolAhead reports "Tool Sub" or "Tool Function": the contextual word Tool
+// (no suffix) directly in front of Sub or Function. Every other use of Tool
+// stays an ordinary name.
+func (p *parser) toolAhead() bool {
+	return isWord(p.cur(), "tool") && (p.peekKind(1) == lexer.SUB || p.peekKind(1) == lexer.FUNCTION)
 }
 
 // threadStart reports "Thread <name>": the contextual word Thread (no suffix)

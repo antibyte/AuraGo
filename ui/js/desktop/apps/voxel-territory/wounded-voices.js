@@ -1,6 +1,10 @@
 // Presentation only. Replayed snapshots, paused frames and local sound settings
 // must never consume random numbers from the simulation or alert a bot.
-export const painTakes = 16;
+const shared = 16;
+export const painTakes = shared + 4;
+export const painName = (take, team) => take <= shared ? String(take) : (team ? 'de-' : 'en-') + take;
+export const painFiles = Array.from({ length: painTakes }, (_, i) =>
+    i < shared ? [String(i + 1)] : [painName(i + 1, 0), painName(i + 1, 1)]).flat();
 
 export function woundedVoices(context, bus, buffer, random = Math.random) {
     const heard = new Map(), bag = [];
@@ -14,6 +18,7 @@ export function woundedVoices(context, bus, buffer, random = Math.random) {
     }
 
     function stop() {
+        voice?.cancel?.();
         if (voice?.source) {
             const now = context.currentTime;
             voice.level.setTargetAtTime(0, now, 0.012);
@@ -31,10 +36,10 @@ export function woundedVoices(context, bus, buffer, random = Math.random) {
     function load(pending) {
         pending.data = undefined;
         pending.take = take(pending.take);
-        buffer('pain/' + pending.take).then(data => { pending.data = data; }, () => { pending.data = null; });
+        buffer('pain/' + painName(pending.take, pending.team)).then(data => { pending.data = data; }, () => { pending.data = null; });
     }
 
-    function update(s, listener, tunnel, radioUntil) {
+    function update(s, listener, tunnel, radioUntil, subtitle, volume = 1) {
         const { time, actors } = s;
         if (leg !== s.leg || time < last) {
             reset();
@@ -80,7 +85,7 @@ export function woundedVoices(context, bus, buffer, random = Math.random) {
             // never reserves the channel during this extra breathing space.
             const pause = nearest < 5 ? 0 : 0.23 + nearest * 0.03;
             if (!candidate || (quietUntil && time < quietUntil + pause)) return;
-            voice = { id: candidate.id, at: candidate.painAt, queued: time, retries: 2 };
+            voice = { id: candidate.id, team: candidate.team, at: candidate.painAt, queued: time, retries: 2 };
             load(voice);
             return;
         }
@@ -119,6 +124,7 @@ export function woundedVoices(context, bus, buffer, random = Math.random) {
             source.onended = () => {
                 source.disconnect();
                 if (voice?.source === source) {
+                    voice.cancel?.();
                     voice = null;
                     quietUntil = last + 0.85;
                 }
@@ -130,6 +136,25 @@ export function woundedVoices(context, bus, buffer, random = Math.random) {
         } else {
             voice.level.setTargetAtTime(level * Math.min(1, (current.down - time) / 0.28), now, 0.045);
             voice.pan.setTargetAtTime(pan, now, 0.045);
+        }
+        // A faint cry can carry further than intelligible speech. Check
+        // the current listener on every frame, including spectator changes.
+        // Hysteresis prevents flicker while hovering near the cutoff.
+        if (voice.take !== 17 && voice.take !== 18) return;
+        const mixed = level * volume * Math.min(1, (current.down - time) / 0.28);
+        const clear = !separated && distance <= (voice.captioned ? 9 : 8) &&
+            mixed >= (voice.captioned ? 0.078 : 0.095);
+        if (!clear && voice.captioned) {
+            voice.cancel?.();
+            voice.cancel = null;
+            voice.captioned = false;
+        }
+        const remaining = voice.data.duration - (time - voice.started);
+        if (clear && !voice.captioned && subtitle && remaining >= 0.55) {
+            voice.captioned = true;
+            const cancel = subtitle({ type: 'pain', time, duration: remaining,
+                path: voice.take === 17 ? 'pain-help' : 'pain-die' });
+            if (typeof cancel === 'function') voice.cancel = cancel;
         }
     }
 

@@ -8,6 +8,7 @@ import { checkContact } from './test-voxel-territory-contact.mjs';
 import { checkCrawling } from './test-voxel-territory-crawl.mjs';
 import { checkCasualties } from './test-voxel-territory-casualties.mjs';
 import { checkBullets } from './test-voxel-territory-bullets.mjs';
+import { checkRetention } from './test-voxel-territory-retention.mjs';
 import { readFileSync } from 'node:fs';
 import { Matrix4, PerspectiveCamera, PointLight, Box3, Raycaster, Vector3, Scene, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { undergroundView } from '../ui/js/desktop/apps/voxel-territory/underground.js';
@@ -48,7 +49,9 @@ import { createAudio } from '../ui/js/desktop/apps/voxel-territory/audio.js';
 import { programme, runningTime } from '../ui/js/desktop/apps/voxel-territory/briefing.js';
 import { radioClips, radioPadding } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
 import { distantLayers } from '../ui/js/desktop/apps/voxel-territory/horizon.js';
-import { painTakes, woundedVoices } from '../ui/js/desktop/apps/voxel-territory/wounded-voices.js';
+import { heartbeat } from '../ui/js/desktop/apps/voxel-territory/heartbeat.js';
+import { fieldVoices } from '../ui/js/desktop/apps/voxel-territory/field-voices.js';
+import { painFiles, painName, painTakes, woundedVoices } from '../ui/js/desktop/apps/voxel-territory/wounded-voices.js';
 import { cameraPulse, fallingPlaster } from '../ui/js/desktop/apps/voxel-territory/concussion.js';
 import { createMatch, fire, snapshot, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
 
@@ -1005,6 +1008,23 @@ function locomotion() {
         pivoted ||= !!raised.length;
     }
     assert.ok(pivoted);
+    for (const sign of [-1, 1]) {
+        const model = kit.soldier(0, 0, 0);
+        const neck = model.body.children[2];
+        const yaw = sign * (Math.PI - 0.1);
+        const listenYaw = -sign * (Math.PI - 0.52);
+        const hold = t => model.update({ ...pose, yaw, listenYaw }, t, false, plane);
+        model.update({ ...pose, yaw }, 0, false, plane);
+        for (let i = 1; i <= 7; i++) hold(i / 60);
+        const angle = neck.rotation.y;
+        assert.ok(angle * sign < -0.4 && Math.abs(angle) < 0.88, 'turn neck toward footstep across yaw seam');
+        assert.equal(hold(7 / 60).dt, 0);
+        assert.equal(neck.rotation.y, angle);
+        for (let i = 8; i <= 32; i++) model.update({ ...pose, yaw }, i / 60, false, plane);
+        assert.ok(Math.abs(neck.rotation.y) < 0.25, 'release sound bearing');
+        model.update({ ...pose, yaw, listenYaw }, 0.55, false, plane, undefined, true);
+        assert.ok(Math.abs(neck.rotation.y) < 0.001, 'reduced motion');
+    }
     sample(3, {}, plane, true);
     const still = position(head);
     for (let i = 1; i <= 60; i++) sample(3 + i / 60, {}, plane, true);
@@ -1253,7 +1273,10 @@ async function checkWoundedAudio(played) {
     audio.dispose();
     audio = createAudio(path => path, settings);
     audio.start(0);
-    assert.equal(painTakes, 16);
+    assert.equal(painTakes, 20);
+    assert.equal(new Set(painFiles).size, 24);
+    for (const team of [0, 1]) for (let n = 17; n <= 20; n++)
+        assert.equal(painName(n, team), (team ? 'de-' : 'en-') + n);
     for (let i = 0; i <= painTakes; i++) {
         const time = 80 + i * 31;
         down(self, time);
@@ -1278,7 +1301,7 @@ async function checkWoundedAudio(played) {
     }
     const names = voices().map(n => n.buffer.path);
     assert.deepEqual(new Set(names.slice(4, 4 + painTakes)),
-        new Set(Array.from({ length: painTakes }, (_, i) => 'pain/' + (i + 1) + '.ogg')));
+        new Set(Array.from({ length: painTakes }, (_, i) => 'pain/' + painName(i + 1, 0) + '.ogg')));
     assert.ok(names.slice(4).every((file, i, run) => file !== run[i - 1]));
     audio.dispose();
     assert.ok(voices().at(-1).stopped);
@@ -1335,7 +1358,39 @@ async function background(context, played) {
     layers.clear();
 }
 
+async function audiblePleas(context, played) {
+    for (const [take, phrase] of [[17, 'pain-help'], [18, 'pain-die']]) {
+        const a = { id: 0, team: 0, hp: 0, painAt: 4, down: 30, x: 0, y: 0, z: 0 };
+        const frame = { time: 4, actors: [a], leg: 0 };
+        const voices = woundedVoices(context, context.destination, async () => ({ duration: 3 }),
+            () => (take - 0.5) / painTakes);
+        let text, remaining;
+        const caption = e => {
+            text = e.path;
+            remaining = e.duration;
+            return () => { text = null; };
+        };
+        async function hear(distance, volume = 0.7, y = 0) {
+            frame.time += 0.1;
+            voices.update(frame, { x: distance, z: 0, y, yaw: 0 }, true, 0, caption, volume);
+            await Promise.resolve();
+            return text;
+        }
+        assert.ok(!await hear(16));
+        assert.ok(!await hear(16), 'barely audible source produced a distant caption');
+        assert.equal(await hear(4), phrase);
+        assert.ok(remaining < 3);
+        assert.ok(!await hear(13), 'caption stayed after the viewer moved away');
+        assert.ok(!await hear(1, 0.7, -3), 'caption passed through tunnel ceiling');
+        assert.ok(!await hear(1, 0.01), 'inaudible master level');
+        assert.equal(await hear(2), phrase);
+        voices.reset();
+        assert.ok(!text);
+    }
+}
+
 async function voiceRaces(context, played) {
+    await audiblePleas(context, played);
     const sources = played.length, clips = [];
     const lead = { id: 0, x: 0, y: 0, z: 0, yaw: 0, hp: 100 };
     const remote = { id: 1, x: 12, y: 0, z: 0, hp: 0, down: 30, painAt: 6 };
@@ -1412,6 +1467,18 @@ async function actionSounds(played) {
         p.climbing = false;
         assert.deepEqual(await hear(), ['foley/kit.ogg']);
         const shot = { ...p, type: 'shot', tx: 1, ty: 1, tz: 2, surface: 'wall' };
+        p.human = true;
+        const incoming = { ...shot, id: 1, victim: 0, surface: null, slot: 0 };
+        const hits = new Set();
+        for (let i = 0; i < 3; i++)
+            for (const clip of await hear(incoming)) if (clip.startsWith('foley/body-hit-')) hits.add(clip);
+        assert.equal(hits.size, 3, 'personal body sounds did not rotate');
+        const near = { ...incoming, victim: undefined, pass: 0.4 };
+        const flyby = 'foley/bullet-pass.ogg';
+        assert.equal((await hear(near, near)).filter(c => c === flyby).length, 1);
+        assert.ok(!(await hear({ ...near, id: 0 })).includes(flyby));
+        p.human = false;
+        assert.ok(!(await hear(near)).includes(flyby), 'spectator heard private near miss');
         const impact = await hear(shot, shot);
         for (const id of ['brass', 'chip']) assert.equal(impact.filter(path => path === 'foley/' + id + '.ogg').length, 1);
         assert.ok((await hear({ ...shot, cut: 'cracked' })).includes('foley/glass-chip.ogg'));
@@ -1477,6 +1544,86 @@ async function actionSounds(played) {
     }
 }
 
+function criticalAudio(context, played) {
+    const start = played.length, heart = heartbeat(context, context.destination);
+    const a = { hp: 6, id: 2, life: 3, hit: 8 };
+    heart.update(a, 8);
+    assert.equal(played.length, start);
+    a.hp = 5;
+    heart.update(a, 8);
+    heart.update(a, 8.04);
+    assert.equal(played.length, start + 1);
+    const first = played.at(-1), samples = first.buffer.getChannelData(0);
+    assert.ok(first.loop && samples.some(v => v > 0.15) && samples.every(v => Math.abs(v) < 1));
+    assert.equal(samples.at(-1), 0);
+    a.hp = 6;
+    heart.update(a, 8.1);
+    assert.ok(first.stopped);
+    a.hp = 1;
+    heart.update(a, 8.15);
+    heart.update(null, 8.2);
+    assert.ok(played.at(-1).stopped);
+    heart.update(a, 8.25);
+    a.hp = 0;
+    heart.update(a, 8.3);
+    assert.ok(played.at(-1).stopped);
+    played.length = start;
+}
+
+async function localVoices(context, played) {
+    criticalAudio(context, played);
+    const a = { id: 0, hp: 100, life: 3, team: 1, x: 0, y: 0, z: 0 };
+    const ear = { x: 1.5, y: 0, z: 0, yaw: 0 }, s = { actors: [a], time: 0 };
+    const offset = played.length, lines = [];
+    let roll = 0.30;
+    const field = fieldVoices(context, context.destination, async path => ({ path, duration: 1 }), () => roll);
+    const step = async () => {
+        s.time += 0.05;
+        field.update(s, ear, e => { lines.push(e.path); });
+        await Promise.resolve();
+    };
+    a.work = { kind: 'syringe', left: 3.5, patient: 5 };
+    await step();
+    roll = 0.29;
+    await step();
+    assert.equal(played.length, offset, 'no repeat rolls within the same treatment');
+    a.work.patient = 6;
+    await step();
+    await step();
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /^medic\/de-/);
+    ear.x = 2.86;
+    await step();
+    assert.ok(played.at(-1).stopped);
+    a.team = 0;
+    a.work.patient = 7;
+    await step();
+    assert.equal(lines.length, 1);
+    ear.x = 1;
+    a.work.patient = 8;
+    await step();
+    assert.match(lines.at(-1), /^medic\/en-/);
+    a.work = null;
+    a.plunge = true;
+    await step();
+    await step();
+    assert.match(played.at(-1).buffer.path, /^pain\/fall-/);
+    a.plunge = false;
+    await step();
+    assert.ok(played.at(-1).stopped);
+    const takes = new Set();
+    for (let i = 0; i < 10; i++) {
+        a.fall = { launch: { riseAt: s.time } };
+        await step();
+        await step();
+        takes.add(played.at(-1).buffer.path);
+    }
+    assert.equal(takes.size, 10);
+    assert.equal(played.length, offset + 13);
+    field.reset();
+    played.length = offset;
+}
+
 async function physicalAudio(played) {
     const audio = createAudio(path => path, { volume: 0.7 });
     const fetched = [], original = globalThis.fetch;
@@ -1495,7 +1642,8 @@ async function physicalAudio(played) {
         };
         audio.start(2);
         await flush();
-        assert.equal(new Set(fetched.filter(path => path.startsWith('pain/'))).size, painTakes);
+        assert.deepEqual(new Set(fetched.filter(path => path.startsWith('pain/'))),
+            new Set([...painFiles, 'fall-1', 'fall-2', 'fall-3'].map(name => 'pain/' + name + '.ogg')));
         audio.consume([blast, blast, { type: 'timber', x: 3, y: 0, z: 2 },
             ...['ammo', 'health'].map(code => ({ ...actors[1], type: 'skill', code }))], s, world);
         await flush();
@@ -1557,7 +1705,7 @@ async function sound() {
         } }, Q: {}, frequency: param(), pan: param(), playbackRate: param(), threshold: {}, ratio: {},
         connect(n) { this.next = n; return n; },
         disconnect() {},
-        start(at = 0, offset = 0) { this.at = at; this.offset = offset; played.push(this); },
+        start(at = 0, offset = 0, duration) { this.at = at; this.offset = offset; this.duration = duration; played.push(this); },
         stop(at) { this.stopped = true; this.until = at; },
     });
     const context = {
@@ -1656,6 +1804,27 @@ async function sound() {
             await new Promise(resolve => setImmediate(resolve));
             return played.slice(start);
         };
+        const stab = { type: 'swing', id: 1, x: 0, y: 0, z: 0, victim: 0, tx: 0, ty: 1, tz: 1, hit: true };
+        const cries = async e => (await hear([e])).filter(n => n.buffer.path?.startsWith('pain/'));
+        assert.deepEqual(await cries({ ...stab, hit: false }), [], 'blocked swing');
+        assert.deepEqual(await cries({ ...stab, z: 12, tz: 13 }), [], 'distant knife');
+        const grunts = [];
+        for (let i = 0; i < 8; i++) {
+            const local = i % 2;
+            const voices = await cries(local ? { ...stab, id: 0, victim: 1, z: 1, tz: 0 } : stab);
+            assert.equal(voices.length, 1);
+            const [n] = voices;
+            assert.ok(n.offset > 0 && n.duration >= 0.35 && n.duration < 0.53);
+            assert.ok(n.at > 0.065 && n.at < 0.12);
+            assert.ok(local ? n.next.pan.value === 0 : n.next.pan.value > 0.6);
+            assert.equal(n.next.next.gain.ramps.at(-1)[0], 0);
+            assert.notEqual(label(n), grunts.at(-1));
+            grunts.push(label(n));
+            n.stop();
+            n.onended();
+        }
+        assert.equal(new Set(grunts.slice(0, 4)).size, 4);
+        assert.deepEqual(new Set(grunts.slice(4)), new Set(grunts.slice(0, 4)));
         const spawn = { type: 'action', code: 'deploy', id: 1, x: 0, y: 0, z: 0 };
         assert.deepEqual((await hear([spawn])).map(label), ['foley/draw.ogg', 'foley/latch.ogg']);
         assert.deepEqual(await hear([{ ...spawn, id: 0 }]), []);
@@ -1879,7 +2048,8 @@ async function sound() {
         const previousDurations = globalThis.VT_RADIO_SECONDS;
         const previousSpeech = globalThis.VT_SPEECH_SECONDS;
         try {
-            const clips = ['en-medic', 'en-contact', 'de-medic', 'en-tank-repair', 'de-tank-stop'].flatMap(radioClips);
+            const clips = ['en-medic', 'en-contact', 'de-medic', 'en-tank-repair', 'de-tank-stop',
+                'en-thirty', 'de-thirty'].flatMap(radioClips);
             globalThis.VT_RADIO_SECONDS = Object.fromEntries(clips.map((id, i) => [id, 1.1 + (i % 4) * 0.21]));
             const captions = [];
             const message = (code, time) => ({ type: 'radio', code, time });
@@ -1958,6 +2128,29 @@ async function sound() {
                 for (const i of [0, 4]) assert.deepEqual(new Set(names.slice(i, i + 4)), files);
                 assert.ok(names.every((file, i) => file !== names[i - 1]));
             }
+            for (const team of [0, 1]) for (const code of ['thirty', 'win', 'defeat']) {
+                const id = (team ? 'de-' : 'en-') + code;
+                const takes = [];
+                for (let i = 0; i < 10; i++) {
+                    const start = played.length, time = 200 + i * 7;
+                    let clip;
+                    if (code === 'thirty') {
+                        const heard = [];
+                        calls.consume([{ ...message('medic', time), team }, { ...report(team, code), time }],
+                            { ...sample, time, camera: { ...listener, team } }, world,
+                            (e, wait) => heard.push([e.clip, wait]));
+                        [clip] = heard.at(-1);
+                        assert.equal(heard.at(-1)[1], 0);
+                    } else clip = calls.end(code === 'win' ? team : 1 - team, team);
+                    await flush();
+                    const speech = played.slice(start).map(label).filter(n => n.startsWith('radio/'));
+                    assert.deepEqual(speech, ['radio/' + clip + '.ogg']);
+                    assert.notEqual(clip, takes.at(-1));
+                    takes.push(clip);
+                }
+                const expected = new Set(['', '-2', '-3', '-4', '-5'].map(suffix => id + suffix));
+                for (const i of [0, 5]) assert.deepEqual(new Set(takes.slice(i, i + 5)), expected);
+            }
             calls.dispose();
         } finally {
             if (previousSpeech === undefined) delete globalThis.VT_SPEECH_SECONDS;
@@ -2027,6 +2220,7 @@ async function sound() {
         checkMechanical();
         await checkWoundedAudio(played);
         await voiceRaces(context, played);
+        await localVoices(context, played);
         await physicalAudio(played);
         await actionSounds(played);
         await background(context, played);
@@ -2043,7 +2237,8 @@ async function sound() {
 function observerFlight() {
     const s = snapshot(createMatch({botsOnly:true}));
     const original = JSON.stringify(s);
-    const controls = observerControls();
+    const eye = { x: 14.13, z: 1.75, y: 6.32, yaw: -1.32, pitch: 0.24 };
+    const controls = observerControls(() => eye);
     const origin = {...controls.view(s,0).camera};
     controls.key(s,'up',true);
     controls.key(s,'jump',true);
@@ -2060,12 +2255,19 @@ function observerFlight() {
     assert.equal(followed.camera,null);
     assert.equal(followed.team,1);
     assert.ok(controls.following());
+    controls.key(s,'use',true);
+    assert.deepEqual(controls.view(s,1030).camera,before,'interact recalls the parked camera');
+    controls.key(s,'use',true);
+    assert.equal(controls.view(s,1060).player,15);
     controls.key(s,'flight',true);
     assert.ok(!controls.following());
-    assert.deepEqual(controls.view(s,1100).camera,before);
+    assert.deepEqual(controls.view(s,1100).camera,eye,'Space preserves the rendered eye');
+    assert.notEqual(controls.view(s).camera,eye);
+    controls.key(s,'jump',false);
     controls.key(s,'use',true);
     controls.key(s,'jump',true);
-    assert.deepEqual(controls.view(s,1150).camera,before);
+    const detached = controls.view(s,1150).camera;
+    assert.equal(detached.y, s.actors[15].y + 0.9 * s.actors[15].height);
     controls.key(s,'use',true);
     assert.equal(controls.view(s,1200).player,15);
     assert.equal(JSON.stringify(s),original,'watching modified a snapshot');
@@ -2073,7 +2275,7 @@ function observerFlight() {
     s.actors[0].hp=0;
     assert.equal(controls.view(s,1300).player,1);
     for(const a of s.actors) a.hp=0;
-    assert.deepEqual(controls.view(s,1400).camera,before);
+    assert.deepEqual(controls.view(s,1400).camera,detached);
     s.leg++;
     assert.deepEqual(controls.view(s,1500).camera,origin);
 
@@ -2094,6 +2296,14 @@ function observerFlight() {
         pilot.key(s, 'jump', true);
         for (let i=17;i<=25;i++) pilot.view(s,100*i);
         assert.ok(camera.y>0, 'free camera cannot exit');
+        const bot = s.actors[0];
+        Object.assign(bot, { x: via.x, y: -3.8, z: via.z, lean: 0, climbing: true, height: 1.75 });
+        pilot.watch(s, 0);
+        pilot.key(s, 'flight', true);
+        const released = { ...pilot.view(s, 2600).camera };
+        assert.equal(released.y, bot.y + bot.height * 0.9);
+        assert.equal(released.x, via.x);
+        assert.deepEqual(pilot.view(s, 2700).camera, released, 'no ascent on detach');
     }
 
     const motion=playback();
@@ -2719,6 +2929,7 @@ function concussion() {
 }
 
 export async function checkPresentation() {
+    checkRetention();
     checkBullets();
     concussion();
     checkInstruments();

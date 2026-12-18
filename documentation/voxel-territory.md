@@ -30,11 +30,11 @@ Friendly fire starts enabled. The stamp on the map gives your team's assignment.
 | Campaign | Site | Minutes | Objectives in order |
 | --- | --- | ---: | --- |
 | Sandsturm | Hafenfeuer | 21 | Port office, bridge, cargo escort |
-| Sandsturm | Frostpass | 5½ (8 × 8), 6 (16 × 16) | Mountain tunnel, depot gate, fuel tanks |
+| Sandsturm | Frostpass | 5¾ (8 × 8), 6 (16 × 16) | Mountain tunnel, depot gate, fuel tanks |
 | Sandsturm | Sternwarte | 20 | Entrance, cable, signal transmission |
 | Winterlinie | Regental | 18 | Power, locks, convoy crossing |
 | Winterlinie | Gießerei 7 | 21 | Workshop, crane, cargo escort |
-| Winterlinie | Letzte Bergfahrt | 23 | Valley station, cable, evacuation |
+| Winterlinie | Letzte Bergfahrt | 22 (8 × 8), 23 (16 × 16) | Valley station, cable, evacuation |
 | Winterlinie | Salzpfanne | 16 | Pumps, waterworks, transport escort |
 
 Attackers must complete all three objectives before time expires. Defenders win on time. Move into the yellow ring to claim ground or accompany a moving objective. Hold **F** for work, transmission and evacuation. Construction needs an engineer. Opponents slow progress inside the ring. Static tasks retain completed quarters. The second objective opens a passage, updating the bot routes. A separate flag can move the attacking team's initial deployment forward.
@@ -68,7 +68,7 @@ Press **G** to see groups on the observer map. Hover over a name to highlight th
 | Default | Camera control |
 | --- | --- |
 | Mouse and W A S D | Look and fly in any direction |
-| Space and Ctrl | Rise and descend in free flight. Space also returns you to free flight from a bot view. |
+| Space and Ctrl | Rise and descend in free flight. When following a bot, press Space to detach at the same eye position and viewing direction. Press again to rise. |
 | Shift | Fly at double speed |
 | Left and right clicks or mouse wheel | Cycle through living bots on both teams |
 | F or Enter | Toggle between the last free camera position and first-person view |
@@ -92,7 +92,7 @@ The camera switches to another living bot when the one you follow falls. With no
 | F or Enter | Interact with an object or teammate, or hold to take a uniform as a scout. |
 | R, X | Reload, class shortcut |
 | G or M | Open the tactical map. Click a base symbol to choose deployment, or another location to send two teammates. |
-| V | Ask for a medic, supplies, a regroup or help at the objective |
+| V, then 1–4 | Radio a medic (1), request supplies (2), regroup here (3) or call for help at the objective (4). Click or use the number row or keypad. In Panzerfaust, 1 is the only call and means regroup here. |
 | L | Choose the next class and main base preference, applied on deployment |
 | Tab | View team scores and individual stats |
 | Esc | Pause, change settings, toggle full screen or return to the menu |
@@ -133,6 +133,10 @@ After a revival, characters brace themselves, gather their feet and stand up fro
 
 The game uses an embedded WebAssembly module for bot routes, structural connections, loads within damaged parts and the constraints that hold moving bodies together. It works offline. If your browser blocks WebAssembly, the game runs the equivalent JavaScript calculations. The game selects WebGPU when the browser provides a suitable hardware adapter. If initialization fails or the device becomes unavailable mid-match, the game switches to WebGL 2 and keeps the current round running. The active renderer appears under **Settings → Graphics**.
 
+Enable **Comic book style** in Settings for dark outlines, stepped lighting, diagonal hatching and printed dots. The setting is saved separately from graphics quality. Both WebGPU and WebGL 2 draw the scene and weapon in ink while keeping the interface sharp. The default look stays available by switching it off.
+
+Occasional gusts move snow, sand, dust or spray along exposed ground. Reduced motion disables these gusts. Falling masonry kicks up more dust. A loose slab must have a grounded support path to stay in place.
+
 New profiles start with **Automatic · 50 FPS** and Ultra effects wherever supported. Select it in **Settings → Graphics** to enable it for an existing profile. The game keeps your previous manual setting until you change it.
 
 Enable **Show FPS** in Settings to see the measured frame rate below the round timer during play and spectating. It appears after the first sample on any quality setting. The counter is off by default and the game remembers your choice.
@@ -167,7 +171,7 @@ The numbers in the class panel select items. Left click activates the selected i
 | Field support | Compact automatic | Binoculars | Ammo pack | Binoculars and air support |
 | Scout | Scoped rifle | Smoke | Remote charge, then trigger | Binoculars |
 
-All five classes carry a knife on **1**. The first-person swing and the animation on another player share a clock. A swing consumes no ammunition. Only a nearby character in front of you can be hit, and solid cover stops the swing.
+All five classes carry a knife on **1**. The first-person swing and the animation on another player share a clock. A swing consumes no ammunition. Only a nearby character in front of you can be hit, and solid cover stops the swing. A short cry from the target confirms damage.
 
 In class-based modes, soldiers start with three mortar rounds. Select **6** to see a gold landing marker and its distance. The marker follows the same arc as the in-game projectile, including intervening scenery. The HUD reports a blocked path if the arc cannot start. A launch costs 60% of the class bar before upgrades.
 
@@ -179,6 +183,8 @@ You can hear airstrikes anywhere on the map. A bomb within 60 metres muffles the
 
 Every district has worn tracks, broken stretches of paving with exposed soil and grassy verges. Their colours also appear on the map. With the engineer's **7** selected, look down to see the placement brackets. Green means the position is available. Red means the surface, space or charge prevents placement. Stone, intact paving, stairs and upper storeys stay hard. A rejected click preserves your charge. Each team can have ten active mines.
 
+If a pressure mine clicks and hisses beneath you, stop moving. You can wait on it indefinitely. Taking another step, jumping or losing contact sets it off. A nearby engineer can disarm a revealed mine while you stand still.
+
 Turquoise flags identify your team's mines on the ground and map. Enemy mines have no public marker until a scout centres one in the binocular view (**B**) and finishes the scan. Losing sight, including in smoke, interrupts it. A completed scan adds a red flag for the scout's entire team. Level four battle sense only provides a private nearby outline. Bot engineers use the same ground and placement checks. Bots steer around friendly and identified enemy flags. Engineers can clear revealed devices with their class tool. A new match or the next stopwatch leg resets all devices.
 
 ### Team movement and cover
@@ -189,7 +195,7 @@ On equally short routes, bots favour cells away from recent casualties and teamm
 
 Bots identify opponents inside their field of view up to 150 metres away in daylight. In **Hafenfeuer**, **Gießerei 7** and the tunnels the limit is 75 metres. A hit or a map marker can never reveal someone behind a bot. Smoke and solid cover still block sight.
 
-A bot travelling alone can turn toward footsteps up to eight metres away. Walls muffle the steps and a nearby living teammate within eight metres keeps the bot from repeatedly turning around. The bot remembers only the direction of the sound. A Covert Ops scout moving at crouch speed or slower can approach quietly but remains visible.
+Bots with no living teammate within 20 metres turn their heads toward enemy footsteps less than six metres away. They notice a Covert Ops scout moving at crouch speed or slower only within two metres by sound. Walls muffle distant steps. A sound tells a bot which way to look. It still needs to see you to identify you.
 
 Cracking masonry warns the whole group. Bots in the path of falling material try to get up and sprint to a clear spot on their own floor. An intact intermediate floor can protect someone below. The same rules work with the game muted and in Spectate.
 
@@ -203,7 +209,7 @@ Bots slow down near a crowded goal and take a short detour around a wagon or tan
 
 Gold ladder symbols on **G** lead to two lookout towers and two tall houses per map. Inside each house, a corner ladder serves three upper floors. Outside, a steel ladder with yellow grips leads straight to the flat roof, 12.8 metres above the street. To climb down, return to the striped plate between the grips and hold **S**.
 
-Stand between the rails, face the front of the ladder and walk straight ahead (**W**) to climb. You can run past it from the side or behind without grabbing it. Once on the rungs, use the mouse to look around freely. You and the bots climb at 1.55 metres per second and descend at 1.8 metres per second. Hold **S** to descend. Releasing both keys pauses on the rungs. Each landing gives you a moment to step off before you climb further. Strafe or jump to let go mid-climb. When a ladder breaks, anyone on it falls and bots abandon that route. Its symbol disappears from the map. Interior and exterior ladders can break independently.
+Face the ladder and walk or sprint toward the rungs (**W**). You can approach at an angle or start right against the ladder. Its back blocks you until you go around to the front. Strafing past it leaves you in control. Once on the rungs, use the mouse to look around freely. You and the bots climb at 1.55 metres per second and descend at 1.8 metres per second. Hold **S** to descend. Releasing both keys pauses on the rungs. Each landing gives you a moment to step off before you climb further. Strafe or jump to let go mid-climb. When a ladder breaks, anyone on it falls and bots abandon that route. Its symbol disappears from the map. Interior and exterior ladders can break independently.
 
 You can jump onto a roof parapet or an open windowsill. Your character ducks under the lintel automatically and stands again when there is room. The steps in the landscape are walkable. Contour lines identify raised ground. Mortar impacts leave stepped depressions in the street or hillside that you can walk through.
 
@@ -261,6 +267,10 @@ The health and stamina bars are separate. Sprinting and jumping spend stamina. C
 
 Each medic adds ten team health points, up to 125 before skill bonuses. Damage depends on the selected item, range and hit zone. Leg hits do less damage. Head hits apply double damage with a minimum of 50 points. The first hit on a helmet reduces that value by 20% before temporary protection. A medic regenerates three points per second below regular health and two per second up to 112% of it. Other classes need a pack.
 
+At **1 to 5 HP**, a soft heartbeat accompanies a slow red pulse at the screen edges. Reduced motion keeps a steady tint. Healing above five, going down or entering free flight stops the warning. In spectator view it follows the soldier you are watching.
+
+A hard fall has a distinct landing sound. Longer drops can trigger one of three screams. Knocked-down soldiers make a brief, quiet effort as they get up. Medics sometimes reassure the person they are treating. Their words carry less than three metres. Subtitles for a wounded soldier’s pleas follow the current listener and clear when the voice becomes too faint.
+
 At zero health, you and the bots normally have 30 seconds for a medic to revive you. A lethal throw very close to a powerful explosion can cause immediate death. A separated voxel limb or head and the additional blood spray appear only with reduced motion off. Use **V** to call for help. A red cross marks a teammate who can be revived. Further damage can finish a casualty sooner. To give up, press the jump key (**Space** by default).
 
 Death or giving up starts a personal ten-second countdown. Watch a living teammate during the wait. Left and right clicks switch to the next or previous teammate. The view switches automatically when that teammate falls. Last team standing keeps the single-life rule, so there is no surrender or respawn.
@@ -276,7 +286,7 @@ Each site has five supply racks and two additional first-aid bags. Follow the gr
 - Engineers select **5** and hold the left button to build a command post or repair a stopped transport. A working post speeds up class recharge for its team. Enemy engineers and scouts can disable it. Defenders can interrupt an escort. Only engineers can repair and defuse. Repairs take six seconds for a wagon and eight for a tank. With **5**, hold the left button for 2.5 seconds to clear a known mine or seven seconds for a charge. To arm a timed charge, select **6** and hold the left button for seven seconds. The 12-second countdown starts when arming finishes.
 - A scout can select **6** and click once to place a remote charge on clear ground. Release the button and click again to detonate. The indicator shows whether the site is clear and how long you need to wait. Before upgrades, smoke costs half the class bar and a remote charge needs three quarters.
 - Scouts have smoke on **5**. The cloud spreads and blocks bot vision even at close range. It keeps spreading as it thins over the last 4.5 seconds and clears ten seconds after impact. Bots can see through the thinner edges first. You can still collect supplies inside it. All graphics presets show volumetric smoke.
-- To take a uniform as a scout, stay beside a fallen opponent and hold **F** or **Enter** for 1.8 seconds. You can do this during the revival window and until the opponent returns. Only one scout can take each uniform. The fallen opponent remains in light-coloured boxer shorts until revival or respawn, warning teammates that a scout may be nearby. Enemies see the fallen player's name, team colours and class outfit. Your teammates still see you. You keep your own skills and equipment.
+- To take a uniform as a scout, stay beside a fallen opponent and hold **F** or **Enter** for 1.8 seconds. You can do this during the revival window and until the opponent returns. Only one scout can take each uniform. The fallen opponent remains in light-coloured boxer shorts until revival or respawn, warning teammates that a scout may be nearby. Enemies see the fallen player's name, team colours and class outfit. Your teammates see the stolen outfit with a small turquoise mask above your head when they have a clear view. You keep your own skills and equipment.
 - Firing, using offensive explosives or going down ends the disguise. A knife swing or smoke cloud preserves it. Enemy scouts can expose a disguise with **X** or a click in binocular view (**B**). They need a clear view of the disguised character in front of them. A successful reveal marks the character for four seconds. Bot scouts check their field of view automatically.
 - Soldiers can brace for five seconds with **X**.
 - Press **Tab** to see class skills, light weapons and battle sense. Upgrades unlock at 20, 50, 90 and 140 XP. Giving a teammate a pack awards one point on pickup. Reviving a teammate awards four. Medic upgrades improve starting supplies, reduce pack cost, restore full regular health on revive, then unlock adrenaline with **5** twice and a click. It spends a syringe and a full charge for ten seconds of protection and unlimited stamina.
@@ -284,6 +294,12 @@ Each site has five supply racks and two additional first-aid bags. Follow the gr
 Each player and bot has two hand grenades per mission in class-based modes. Ammunition packs, revivals, respawns, changing class and the return leg in Stopwatch leave your remaining count unchanged. Bots save them for groups, entrenched enemies and contested objectives. When one lands, listen for a nearby warning and move behind solid cover or out of range.
 
 If the escort tank or wagon breaks down, attackers hear a repair order and defenders hear a call to prevent repairs. Arming a charge at the active fuel depot prompts attackers to guard it and defenders to defuse it. Charges elsewhere stay off the mission channel.
+
+Select a class in the briefing to see its duties above the equipment list.
+
+An engineer can attack a tower or building after a recent team sighting of an elevated enemy or multiple enemies inside. If a group is spotted nearby, the engineer can also deny them a perch with a clear shot at the objective. The engineer approaches a pillar or interior supporting wall, checks teammates are clear, arms a charge and withdraws. Close threats and incoming fire take priority over starting work. The resulting damage depends on the surviving supports. On Frostpass the attackers reserve their tool charge during the final 35% of the tank approach, the last third of the round and the depot assault.
+
+Bots caught between rubble and cover check their footing and try a short local route. On an upper floor they seek an intact ladder. If the descent is gone, they can change firing position without walking off the edge.
 
 In class-based modes, bots switch between the knife, primary and sidearm, reload during lulls and use grenades and class equipment when conditions allow. Soldiers can select the mortar. Scouts seek uniforms, crouch to take them and hold their fire while disguised. Other bots drop existing targets as soon as the uniform changes. They check visible obstructions and nearby teammates before committing to an action. Engineers and scouts can open blocked routes. Bots avoid fire, give way to teammates and react to visible threats near the objective.
 
@@ -320,11 +336,15 @@ Distant explosions, short bursts of gunfire and propeller aircraft occasionally 
 
 Tiny blood voxels trickle from a hit and follow the affected body part as a character falls or crawls. Healing and revival clear the marks. Reduced motion keeps the spreading stain and omits the moving drop.
 
-While waiting for a medic, you and nearby bots may occasionally gasp or cry out. Sixteen male vocal takes, including two intense screams and quieter whimpers, play in shuffled order. Only one voice plays at a time within 23 metres of the listener. The first call can come about 1.55 to 3 seconds after the soldier goes down. Close calls take priority. Distant calls leave longer pauses between them. The sound follows the character as you move or switch cameras and fades on revival or death. The volume drops slightly at distances under three metres.
+Walking introduces a slight roll and head movement, increasing at a sprint. Your first-person view and the soldier you follow as a spectator share the hit reaction and 300 ms red edge pulse. The free camera stays steady. Body hits rotate through three short thuds. Only the player hears a close miss within half a metre.
+
+Visible bodies and settled fragments can remain after the simulation releases them. Turning away frees them. Picking up a pack still removes it immediately. An expired pack leaves an empty pouch until it leaves the frame.
+
+While waiting for a medic, you and nearby bots may occasionally gasp or cry out. Each team shuffles twenty male performances. Sixteen cries and whimpers are shared. Two pleas for help and two choking sounds are specific to each team. Only one voice plays at a time within 23 metres of the listener. The first call can come about 1.55 to 3 seconds after the soldier goes down. Close calls take priority. Distant calls leave longer pauses between them. The sound follows the character as you move or switch cameras and fades on revival or death. The volume drops slightly at distances under three metres.
 
 An available opposing bot within five metres can hear a cry and turn towards it. Only one bot responds. It needs a clear view and walks up before using a randomly chosen knife or pistol. A successful action ends the revive window without adding another kill. Smoke, displacement or a timely revival can interrupt the approach. Local audio settings and the spectator camera have no effect on these decisions.
 
-The Allies speak English and the Axis speak German. A chat area shows up to three recent radio messages in your selected language with the speaker's name. Tunnel dialogue and nearby grenade warnings appear as centred subtitles. Captions work even at zero volume. Nearby soldiers shout grenade warnings in four different voices per side. You hear all four in random order before any repeats. Each of the 21 tactical messages has four male performances per language. The radio cycles through all four before repeating. A narrow handset filter, a switch click and a burst of static mark the transmission. The static recedes under the words. The rest of the mix drops briefly during a call. A team reports a contact at most once every 35 seconds, after at least 12 seconds without another sighting. Renewing a mark still updates the map. Each side also has ten occasional remarks. The first can play after 55–95 seconds. Each one leaves at least 85 seconds before the next, and a tactical call can interrupt it.
+The Allies speak English and the Axis speak German. A chat area shows up to three recent radio messages in your selected language with the speaker's name. Tunnel dialogue and nearby grenade warnings appear as centred subtitles. Captions work even at zero volume. Nearby soldiers shout grenade warnings in four different voices per side. You hear all four in random order before any repeats. Headquarters interrupts routine traffic when 30 seconds remain. If the mission ends early, you hear the result immediately. The warning, victory and defeat each have five male performances per language. The other 19 tactical messages each have four. The radio cycles through every recording of a message before repeating it. A narrow handset filter, a switch click and a burst of static mark the transmission. The static recedes under the words. The rest of the mix drops briefly during a call. A team reports a contact at most once every 35 seconds, after at least 12 seconds without another sighting. Renewing a mark still updates the map. Each side also has twenty occasional remarks. The first can play after 55–95 seconds. Each one leaves at least 85 seconds before the next, and a tactical call can interrupt it.
 
 Near the middle of the crypt and the factory maze, listen for a nearby bot speaking without a handset. Each route has six possible lines in each language, including one specific to that tunnel.
 
@@ -332,7 +352,7 @@ In both underground routes and the Frostpass mountain tunnels, bots interrupt th
 
 The sound of a passing rocket follows its flight. A smoke canister hisses at the landing point. Listen for falling plaster, bullet impacts on different materials, cartridge cases, ladder rungs, clothing and heavy breathing after a sprint. Equipment, first aid, engineering work and the command map have separate cues. Tank tracks and wagon wheels follow the vehicle and fade when it stops.
 
-All 350 clips play locally. The Panzerfaust plays a shoulder launch recording at the muzzle and a separate explosion at the impact point. Hand grenades use two landing sounds and four explosion recordings. The game plays each recording once in random order at its original speed, then reshuffles without repeating the last sound. The mortar impact uses [Explosion](https://pixabay.com/sound-effects/film-special-effects-explosion-6055/) and the smoke grenade uses [Gas Grenade](https://pixabay.com/sound-effects/film-special-effects-gas-grenade-95255/) from Pixabay. Ten effects use CC0 recordings. ElevenLabs generated 332 recordings, including 48 urgent orders for damaged vehicles and armed depot charges, the eight grenade warnings, the Panzerfaust impact, other voices and score. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
+All 431 clips play locally. The Panzerfaust plays a shoulder launch recording at the muzzle and a separate explosion at the impact point. Hand grenades use two landing sounds and four explosion recordings. The game plays each recording once in random order at its original speed, then reshuffles without repeating the last sound. The mortar impact uses [Explosion](https://pixabay.com/sound-effects/film-special-effects-explosion-6055/) and the smoke grenade uses [Gas Grenade](https://pixabay.com/sound-effects/film-special-effects-gas-grenade-95255/) from Pixabay. Ten effects use CC0 recordings. ElevenLabs generated 413 recordings, including 30 closing calls, 48 urgent orders for damaged vehicles and armed depot charges, the eight grenade warnings, the Panzerfaust impact, other voices and score. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
 
 ## Build and verification
 

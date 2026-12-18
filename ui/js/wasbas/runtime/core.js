@@ -48,6 +48,9 @@
     [80, 'Thread was cancelled'],
     [81, 'Deadlock'],
     [91, 'Object variable not set'],
+    [92, 'AI model not available'],
+    [93, 'AI request failed'],
+    [94, 'AI job was cancelled'],
     [1000, 'Unhandled exception'],
   ]);
 
@@ -299,6 +302,168 @@
     return full.indexOf('wb_g3d.') === 0 || full.indexOf('wb_phys.') === 0 || full === 'wb_snd.emit_sound';
   }
 
+  // Media blobs (plan C5) and 16 kHz PCM (plan C6). Identical to Go host/blob.go and host/wav16k.go. A blob is a
+  // String whose UTF-16 units carry a serialized array: an i32 is 2 units (low first), an f64 is 4 units, an f32
+  // travels as its i32 bit pattern.
+  const BLOB_MAX = 1 << 24;
+  const f64Scratch = new DataView(new ArrayBuffer(8));
+
+  function unitsToString(units) {
+    let text = '';
+    for (let i = 0; i < units.length; i += CHUNK) {
+      text += String.fromCharCode.apply(null, units.subarray(i, Math.min(units.length, i + CHUNK)));
+    }
+    return text;
+  }
+
+  function blobI32(s, at) {
+    return (s.charCodeAt(at) | (s.charCodeAt(at + 1) << 16)) | 0;
+  }
+
+  function putBlobI32(units, at, v) {
+    units[at] = v & 0xffff;
+    units[at + 1] = (v >>> 16) & 0xffff;
+  }
+
+  // pixelsBlob(w, h, Int32Array of w*h values) is a rank 2 blob with both lower bounds 0.
+  function pixelsBlob(w, h, data) {
+    const units = new Uint16Array(10 + 2 * data.length);
+    putBlobI32(units, 0, 2);
+    putBlobI32(units, 4, h);
+    putBlobI32(units, 8, w);
+    for (let i = 0; i < data.length; i++) putBlobI32(units, 10 + 2 * i, data[i]);
+    return unitsToString(units);
+  }
+
+  // samplesBlob(Float32Array) is a rank 1 blob with lower bound 0.
+  function samplesBlob(samples) {
+    const units = new Uint16Array(6 + 2 * samples.length);
+    putBlobI32(units, 0, 1);
+    putBlobI32(units, 4, samples.length);
+    const bits = new Int32Array(samples.buffer, samples.byteOffset, samples.length);
+    for (let i = 0; i < samples.length; i++) putBlobI32(units, 6 + 2 * i, bits[i]);
+    return unitsToString(units);
+  }
+
+  // readPixels returns {w, h, data: Int32Array} (the raw values), or null unless the blob is rank 2 with both
+  // lower bounds 0 and an exact length.
+  function readPixels(s) {
+    if (typeof s !== 'string' || s.length < 10 || blobI32(s, 0) !== 2 || blobI32(s, 2) !== 0 || blobI32(s, 6) !== 0) return null;
+    const h = blobI32(s, 4);
+    const w = blobI32(s, 8);
+    if (h < 0 || w < 0 || h * w > BLOB_MAX || s.length !== 10 + 2 * h * w) return null;
+    const data = new Int32Array(h * w);
+    for (let i = 0; i < data.length; i++) data[i] = blobI32(s, 10 + 2 * i);
+    return { w: w, h: h, data: data };
+  }
+
+  // readPoints returns Float64Array(2n) of x0, y0, x1, y1, ... or null. The lower bound may be anything.
+  function readPoints(s) {
+    if (typeof s !== 'string' || s.length < 6 || blobI32(s, 0) !== 1) return null;
+    const n = blobI32(s, 4);
+    if (n < 0 || n > BLOB_MAX || s.length !== 6 + 8 * n) return null;
+    const out = new Float64Array(2 * n);
+    for (let i = 0; i < out.length; i++) {
+      for (let k = 0; k < 4; k++) f64Scratch.setUint16(2 * k, s.charCodeAt(6 + 4 * i + k), true);
+      out[i] = f64Scratch.getFloat64(0, true);
+    }
+    return out;
+  }
+
+  // blobCount is n for a rank 1 blob (length 6+2n or 6+8n), h*w for a rank 2 blob and -1 for a malformed one.
+  function blobCount(s) {
+    if (typeof s !== 'string' || s.length < 2) return -1;
+    const rank = blobI32(s, 0);
+    if (rank === 1) {
+      if (s.length < 6) return -1;
+      const n = blobI32(s, 4);
+      if (n < 0 || n > BLOB_MAX) return -1;
+      return s.length === 6 + 2 * n || s.length === 6 + 8 * n ? n : -1;
+    }
+    if (rank === 2) {
+      const px = readPixels(s);
+      return px ? px.data.length : -1;
+    }
+    return -1;
+  }
+
+  // wavSample is one sample of a chunk of data at byte offset o, as a float64.
+  function wavSample(dv, tag, bits, o) {
+    if (tag === 3) return dv.getFloat32(o, true);
+    if (bits === 8) return (dv.getUint8(o) - 128) / 128;
+    if (bits === 16) return dv.getInt16(o, true) / 32768;
+    if (bits === 24) return (((dv.getUint8(o) << 8) | (dv.getUint8(o + 1) << 16) | (dv.getUint8(o + 2) << 24)) >> 8) / 8388608;
+    return dv.getInt32(o, true) / 2147483648;
+  }
+
+  // wav16k decodes a RIFF/WAVE file to mono Float32 PCM at 16 kHz, or null for anything unusable (plan C6).
+  function wav16k(bytes) {
+    if (!bytes) return null;
+    const u8 = bytes instanceof Uint8Array ? bytes : bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : ArrayBuffer.isView(bytes) ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : null;
+    if (!u8 || u8.length < 12) return null;
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    const tag4 = function (p) {
+      return String.fromCharCode(u8[p], u8[p + 1], u8[p + 2], u8[p + 3]);
+    };
+    if (tag4(0) !== 'RIFF' || tag4(8) !== 'WAVE') return null;
+    let fmtAt = -1;
+    let fmtLen = 0;
+    let dataAt = -1;
+    let dataLen = 0;
+    for (let p = 12; p + 8 <= u8.length && !(fmtAt >= 0 && dataAt >= 0);) {
+      const id = tag4(p);
+      const size = dv.getUint32(p + 4, true);
+      const start = p + 8;
+      const len = Math.min(size, u8.length - start);
+      if (id === 'fmt ' && fmtAt < 0) {
+        fmtAt = start;
+        fmtLen = len;
+      } else if (id === 'data' && dataAt < 0) {
+        dataAt = start;
+        dataLen = len;
+      }
+      const next = start + size + (size & 1);
+      if (next > u8.length) break;
+      p = next;
+    }
+    if (fmtAt < 0 || dataAt < 0 || fmtLen < 16) return null;
+    let tag = dv.getUint16(fmtAt, true);
+    const channels = dv.getUint16(fmtAt + 2, true);
+    const rate = dv.getUint32(fmtAt + 4, true);
+    const bits = dv.getUint16(fmtAt + 14, true);
+    if (tag === 0xfffe) {
+      if (fmtLen < 26) return null;
+      tag = dv.getUint16(fmtAt + 24, true);
+    }
+    if (channels < 1 || channels > 8 || rate < 1000 || rate > 192000) return null;
+    if (!((tag === 1 && (bits === 8 || bits === 16 || bits === 24 || bits === 32)) || (tag === 3 && bits === 32))) return null;
+    const width = bits >> 3;
+    const block = channels * width;
+    const frames = Math.floor(dataLen / block);
+    if (frames > 120 * rate) return null;
+    const mono = new Float64Array(frames);
+    for (let i = 0; i < frames; i++) {
+      let sum = 0;
+      for (let c = 0; c < channels; c++) sum += wavSample(dv, tag, bits, dataAt + (i * channels + c) * width);
+      mono[i] = sum / channels;
+    }
+    if (rate === 16000) return Float32Array.from(mono);
+    const nOut = Math.floor(frames * 16000 / rate);
+    const out = new Float32Array(nOut);
+    for (let i = 0; i < nOut; i++) {
+      const pos = (i * rate) / 16000;
+      const j = Math.floor(pos);
+      const f = pos - j;
+      const a = mono[j];
+      const b = mono[Math.min(j + 1, frames - 1)];
+      out[i] = a + (b - a) * f;
+    }
+    return out;
+  }
+
+  // LOG_COUNT lists the blob arguments the command log keeps as an element count: import -> argument position.
+  const LOG_COUNT = { 'wb_gfx.polygon': 0, 'wb_gfx.set_image_pixels': 1 };
+
   // record logs one call: a count for every import of wb_gfx, wb_in and wb_snd, and the last 64 calls of wb_gfx
   // and wb_snd with their BASIC-visible arguments. The statement id (letter t) is left out.
   function record(host, full, keepLast, sig, args) {
@@ -307,9 +472,14 @@
     if (!keepLast) return;
     const logged = [];
     const round = roundsF64(full);
+    const countAt = Object.prototype.hasOwnProperty.call(LOG_COUNT, full) ? LOG_COUNT[full] : -1;
     for (let i = 0; i < sig.length; i++) {
       const letter = sig.charCodeAt(i);
       if (letter === 116) continue;
+      if (i === countAt) {
+        logged.push(blobCount(args[i]));
+        continue;
+      }
       const value = round && letter === 100 && Number.isFinite(args[i]) ? Math.floor(args[i] * 1e6 + 0.5) / 1e6 : args[i];
       logged.push(logValue(letter, value));
     }
@@ -329,7 +499,7 @@
     if (!table) throw new Error('wasbas: unknown import module ' + module);
     const call = sig.indexOf('t') < 0 ? fn : stmtGuard(host, fn);
     // Never copy document contents, URLs, request headers or messages into the command trace.
-    const trace = host.recordCommands && module !== 'wb_data' && module !== 'wb_net' && module !== 'wb_speech' && module !== 'wb_host' && module !== 'wb_par';
+    const trace = host.recordCommands && module !== 'wb_data' && module !== 'wb_net' && module !== 'wb_speech' && module !== 'wb_host' && module !== 'wb_par' && module !== 'wb_mic' && module !== 'wb_cam' && module !== 'wb_ai';
     if (!trace && sig.indexOf('s') < 0) {
       table[name] = call;
       return;
@@ -420,6 +590,18 @@
     wb_par: {
       requires: [], vendor: [],
       runtime: [{ file: 'par.js', realOnly: false }],
+    },
+    wb_mic: {
+      requires: [], vendor: [],
+      runtime: [{ file: 'mic.js', realOnly: false }],
+    },
+    wb_cam: {
+      requires: [], vendor: [],
+      runtime: [{ file: 'cam.js', realOnly: false }],
+    },
+    wb_ai: {
+      requires: [], vendor: [],
+      runtime: [{ file: 'ai.js', realOnly: false }],
     },
     wb_g3d: {
       requires: [],
@@ -764,6 +946,8 @@
   R.parseVal = parseVal;
   R.wellFormed = wellFormed;
   R.mathPow = goPow;
+  R.blob = { pixels: pixelsBlob, samples: samplesBlob, readPixels: readPixels, readPoints: readPoints, count: blobCount };
+  R.wav16k = wav16k;
   R.createHost = createHost;
   R.importModules = importModules;
   R.ON_DEMAND = ON_DEMAND;

@@ -4,19 +4,26 @@ import { fallMotion, heading } from './fall.js';
 
 // All randomness is cosmetic. Derive trajectories once from world coordinates,
 // then sample on the match clock so pauses and graphics switches preserve motion.
-function spray(world, target, time, x, y, z, fromX, fromZ, fragment = 0) {
+function spray(world, target, time, x, y, z, fromX, fromZ, fragment = 0, blade = false) {
     const rnd = random(Math.floor(x * 307 + z * 557 + time * 120));
     const direction = Math.atan2(fromZ - z, fromX - x);
+    // A melee trace ends inside the torso. Start at the near surface
+    // and let a few fine drops break sideways across the silhouette.
+    if (blade) {
+        const reach = Math.min(0.27, Math.hypot(fromX - x, fromZ - z) * 0.53);
+        x += Math.cos(direction) * reach;
+        z += Math.sin(direction) * reach;
+    }
     const floor = floorAt(world, x, z, y);
     const drops = [];
-    for (let i = 0; i < (fragment ? 76 : 15); i++) {
-        const angle = direction + (rnd() - 0.5) * (fragment ? 6.28 : 3.3);
-        const speed = 0.45 + rnd() * (fragment ? 4.8 : 2.2);
+    for (let i = 0; i < (fragment ? 76 : blade ? 9 : 15); i++) {
+        const angle = direction + (blade ? (i % 2 ? 0.72 : -0.72) : 0) + (rnd() - 0.5) * (fragment ? 6.28 : 3.3);
+        const speed = (blade ? 0.86 : 0.45) + rnd() * (fragment ? 4.8 : 2.2);
         drops.push({
             vx: Math.cos(angle) * speed,
             vz: Math.sin(angle) * speed,
             vy: rnd() * (fragment ? 5.2 : 2.6) - 0.42,
-            size: 0.022 + rnd() * (fragment ? 0.05 : 0.029),
+            size: blade ? 0.016 + rnd() * 0.016 : 0.022 + rnd() * (fragment ? 0.05 : 0.029),
             color: [0x8a090f, 0xcb171b, 0x990711, 0xed3630][i % 4],
         });
     }
@@ -169,24 +176,39 @@ function stain(world, a, motion, ground) {
             tiles.push({ x: px, y: surface + 0.007 + rnd() * 0.002, z: pz, floor: y,
                 size, color, step: Math.ceil(radial * 8) });
         }
-    return { life: a.life, hit: a.hit, overrun: track?.at, tiles, cuts: world.cuts.length };
+    return { x, y: motion.floor, z, life: a.life, hit: a.hit, overrun: track?.at, tiles, cuts: world.cuts.length };
 }
 
-export function impactEffects(world, pool, voxel, history) {
+export function impactEffects(world, pool, voxel, history, stones) {
     const drops = pool(16 * 76),
-        stains = pool(maxActors * 225),
+        stains = pool(maxActors * 450),
         rubble = pool(4 * 236);
     drops.name = 'Blood droplets';
     stains.name = 'Blood pools';
     rubble.name = 'Masonry fragments';
     const ground = (x, z, y) => floorAt(world, x, z, y);
-    const patches = new Map();
+    const patches = history.patches ??= new Map(), old = history.oldPatches ??= [];
+    let restored = patches.size + old.length > 0;
     let { sprays = [], showers = [] } = history;
     function pools(actors, t, reduced) {
-        let dirty = false;
+        let dirty = restored;
+        restored = false;
+        for (let i = old.length - 1; i >= 0; i--) {
+            const p = old[i];
+            if (!history.inView?.(p.x, p.y, p.z, p.overrun ? 2.5 : 1.05)) {
+                old.splice(i, 1);
+                dirty = true;
+            } else if (p.cuts !== world.cuts.length) {
+                p.cuts = world.cuts.length;
+                p.tiles = p.tiles.filter(tile => Math.abs(ground(tile.x, tile.z, tile.floor) - tile.floor) < 0.01);
+                dirty = true;
+            }
+        }
         for (const a of actors) {
             let patch = patches.get(a.id);
             const track = a.fall?.overrun, edge = a.fall?.ledge;
+            if (patch && (patch.life !== a.life || (!a.hp && (!a.fall || t - (track?.at ?? a.hit) > 40))) &&
+                history.inView?.(patch.x, patch.y, patch.z, patch.overrun ? 2.5 : 1.05)) old.push(patch);
             if (a.hp || !a.fall || t - (track?.at ?? a.hit) > 40 || (edge && !edge.released)) {
                 if (patches.delete(a.id)) dirty = true;
                 continue;
@@ -214,7 +236,7 @@ export function impactEffects(world, pool, voxel, history) {
         }
         if (!dirty) return;
         stains.count = 0;
-        for (const { tiles, step } of patches.values())
+        for (const { tiles, step } of [...patches.values(), ...old])
             for (const cell of tiles) {
                 if (cell.step <= step) voxel(stains, cell.x, cell.y, cell.z, cell.size, 0.012, cell.size, cell.color);
             }
@@ -228,6 +250,7 @@ export function impactEffects(world, pool, voxel, history) {
     return (s, t, events, reset, reduced) => {
         if (reset) {
             patches.clear();
+            old.length = 0;
             stains.count = 0;
             sprays = [];
             showers = [];
@@ -244,7 +267,7 @@ export function impactEffects(world, pool, voxel, history) {
         } else
             for (const e of events) {
                 if ((e.type === 'shot' || e.type === 'swing') && e.hit)
-                    sprays.push(spray(world, e.victim, e.time, e.tx, e.ty, e.tz, e.x, e.z));
+                    sprays.push(spray(world, e.victim, e.time, e.tx, e.ty, e.tz, e.x, e.z, 0, e.type === 'swing'));
                 if (e.type === 'crush') sprays.push(spray(world, e.id, e.time, e.tx, e.ty, e.tz, e.x, e.z));
                 if (e.type === 'overrun') {
                     const x = e.x - e.side * e.dz * 0.24, z = e.z + e.side * e.dx * 0.24;
@@ -259,7 +282,7 @@ export function impactEffects(world, pool, voxel, history) {
                 }
             }
         sprays = sprays.filter((p) => t - p.time < 0.44).slice(-16);
-        showers = showers.filter((p) => t - p.time < 2.1).slice(-4);
+        showers = showers.filter((p) => t - p.time < 2.1).slice(0, 4);
         Object.assign(history, { sprays, showers });
         for (const p of sprays) {
             if (s.player === p.target || t < p.time) continue;
@@ -274,6 +297,7 @@ export function impactEffects(world, pool, voxel, history) {
         for (const p of showers) {
             const age = Math.max(0, t - p.time);
             for (const b of p.stones) {
+                if (b.retained) continue;
                 trajectory(world, b, age);
                 let i = b.path.length - 1;
                 while (i && b.path[i].at > age) i--;
@@ -293,6 +317,10 @@ export function impactEffects(world, pool, voxel, history) {
                     b.color,
                     leg.angle + leg.spin * dt,
                 );
+                if (stones && leg.resting && !b.checked) {
+                    b.checked = true;
+                    b.retained = stones.keep(rubble);
+                }
             }
         }
         upload(drops);

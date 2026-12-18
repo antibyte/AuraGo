@@ -292,15 +292,17 @@ export function approach(w, a, forward, manual) {
     if (a.y < -0.06) return 0;
     const facing = (l) => {
         if (!reachable(a, l)) return false;
-        // The reach box also covers the walkway above and the space behind
-        // the rungs. Enter only through the front, between the two rails.
+        // l.x is where the climber's boots go, up to 48 cm in front of the
+        // visible rungs. Test the walking line against the actual ladder.
         const { x, rail, facing } = ladderLayout(l), z = l.z - a.z;
-        if (Math.abs(z) > rail || cos * facing < alignment) return false;
-        if (forward < 0) return l.levels.some(y => Math.abs(a.y - y) < 0.15);
-        const gap = (l.x - a.x) * facing;
-        if (gap < -0.1 || (a.y < 0.08 && gap > 0.38)) return false;
-        const dx = x - a.x;
-        return cos * dx + sin * z > Math.hypot(dx, z) * 0.56 && (a.y < l.levels.at(-1) - 0.001 || a.topOut === l);
+        const toward = cos * facing;
+        if (forward < 0) return toward >= alignment && Math.abs(z) <= rail &&
+            l.levels.some(y => Math.abs(a.y - y) < 0.15);
+        if (a.y >= l.levels.at(-1) - 0.001 && a.topOut !== l) return false;
+        const gap = (x - a.x) * facing;
+        if (toward < (manual ? 0.32 : 0.5) || gap < -0.09 || Math.abs(z) > rail + 0.18) return false;
+        if (gap > 0.8 && !l.levels.some(y => Math.abs(a.y - y) < 0.15)) return false;
+        return Math.abs(z - sin * Math.max(0, gap) / toward) <= rail + 0.08;
     };
     return w.access.some(facing) || w.ladders.some(facing) ? forward : 0;
 }

@@ -86,6 +86,12 @@ Private Function __RuntimeText(number As Integer) As String
             Return "Deadlock"
         Case 91
             Return "Object variable not set"
+        Case 92
+            Return "AI model not available"
+        Case 93
+            Return "AI request failed"
+        Case 94
+            Return "AI job was cancelled"
         Case 1000
             Return "Unhandled exception"
     End Select

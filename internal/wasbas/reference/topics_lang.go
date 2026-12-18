@@ -327,6 +327,64 @@ Dim b = Thread CountPrimes(5001, 10000)
 Print "primes up to 10000:"; a.Result + b.Result
 `,
 	},
+		{
+			ID:       "devices",
+			Title:    "Microphone, camera, pixels and polygons",
+			Keywords: []string{"MicRequest", "MicOn", "MicOff", "MicRecord", "MicStart", "MicStop", "MicUtterance", "MicSamples", "CamRequest", "CamOn", "CamOff", "CamImage", "CamFrame", "CamSnapshot", "CamWidth", "CamHeight", "ImagePixels", "SetImagePixels", "Polygon", "FillPolygon", "SoundSamples"},
+			Body: "MicRequest asks for the microphone through the consent bar, and CamRequest does the same for the camera. The player answers Allow or Deny. A device the player turns off, or denies, answers False for the rest of the run without another bar. Without a device the request is False.\n" +
+				"MicRecord(seconds) records 0.1 to 30 seconds and returns a clip that PlaySound can play. MicStart and MicStop mark a free recording, MicUtterance returns the next finished phrase without waiting, and MicSamples(count) reads recent samples as Single values at 16 kHz.\n" +
+				"CamImage() is the live camera image: one handle for the whole run, black 640 by 480 until the first frame. CamSnapshot copies it into a new image. Sound and pictures stay on this device.\n" +
+				"ImagePixels(img) returns every pixel as an Integer array indexed (row, column), with -1 for a transparent pixel. SetImagePixels writes the array back and needs the same size. Polygon and FillPolygon draw points from an array of Vec2, at most 4096. SoundSamples(sound) reads a loaded WAV file.",
+			Example: `' Ask for the microphone and the camera. Without them both take the False path.
+If MicRequest() Then
+    Dim clip As Integer = MicRecord(1)
+    Print "clip "; clip
+Else
+    Print "no microphone"
+End If
+If CamRequest(320, 240) Then
+    Print "camera on"
+Else
+    Print "no camera"
+End If
+' Pixels and polygons work on any image, with or without devices
+Dim pic As Integer = CreateImage(4, 3)
+Dim pix(,) As Integer = ImagePixels(pic)
+pix(1, 2) = RGB(0, 255, 0)
+SetImagePixels pic, pix
+Print "rows:"; UBound(pix, 1) + 1; " columns:"; UBound(pix, 2) + 1
+Dim tri(2) As Vec2
+tri(0) = Vec2(10, 10)
+tri(1) = Vec2(60, 10)
+tri(2) = Vec2(35, 50)
+Screen 80, 60
+Cls RGB(16, 24, 48)
+FillPolygon tri, RGB(255, 200, 0)
+DrawImage pic, 0, 0, 40, 30
+Flip
+`,
+		},
+		{
+			ID:       "ai",
+			Title:    "AI models: readiness, Understand, Extract and Embed",
+			Keywords: []string{"AiWait", "AiReady", "AiProgress", "AiContext", "AiConfidence", "AiReason", "Understand", "StartUnderstand", "Extract", "StartExtract", "Embed", "StartEmbed", "Similarity", "Job", "Understanding", "ToolCall", "Tool"},
+			Body: "AiWait waits until the AI models that the program needs are loaded. It returns False when a model is not available, and AiReady checks without waiting. A call that needs a model that is not available raises error 92, and AiReason tells why.\n" +
+				"Understand lets the model choose Tool Subs for a text and runs the chosen ones, once every check of each call has passed. The model never writes reply text. Extract fills a record from a complete sentence with literal values. Embed and Similarity rank a text against short English theme descriptions. They are weak for German, and for comparing texts with each other. Confidence is for display only.\n" +
+				"Tool declares a Sub that the model may choose, and When gives it trigger words. Describe the tool in the comment above it, with the words that users write.",
+			Example: `' Without a model the readiness check says no, and an Embed call raises error 92.
+If AiWait() Then
+    Print "ready"
+Else
+    Print "no model"
+End If
+Try
+    Dim v() As Single = Embed("bread with rye flour")
+    Print "vector " & UBound(v)
+Catch e As RuntimeError
+    Print "error " & e.Number & " " & AiReason()
+End Try
+`,
+		},
 }
 
 // topics lists every topic in reference order: the P1 to P3 topics of

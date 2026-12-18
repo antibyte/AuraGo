@@ -49,6 +49,8 @@ type Options struct {
 	// it posted ParWorkerLife messages (0: it lives on).
 	ParSpawnLimit int
 	ParWorkerLife int
+	// AI is the engine behind the wb_ai rows; nil means none (every job is unavailable).
+	AI AI
 }
 
 // RuntimeError is a BASIC runtime error that stopped the program.
@@ -84,7 +86,7 @@ type Result struct {
 	QBFrame       host.QBFrame
 }
 
-var runtimeMessages = map[int]string{3: "Return without GoSub", 4: "Out of DATA", 5: "Illegal function call", 6: "Overflow", 7: "Out of memory", 9: "Subscript out of range", 11: "Division by zero", 13: "Type mismatch", 20: "Resume without error", 28: "Out of stack space", 52: "Bad file name or number", 53: "File not found", 54: "Bad file mode", 55: "File already open", 61: "Disk full", 62: "Input past end of file", 64: "Bad file name", 67: "Too many files", 73: "Advanced feature unavailable", 80: "Thread was cancelled", 81: "Deadlock", 91: "Object variable not set", 1000: "Unhandled exception"}
+var runtimeMessages = map[int]string{3: "Return without GoSub", 4: "Out of DATA", 5: "Illegal function call", 6: "Overflow", 7: "Out of memory", 9: "Subscript out of range", 11: "Division by zero", 13: "Type mismatch", 20: "Resume without error", 28: "Out of stack space", 52: "Bad file name or number", 53: "File not found", 54: "Bad file mode", 55: "File already open", 61: "Disk full", 62: "Input past end of file", 64: "Bad file name", 67: "Too many files", 73: "Advanced feature unavailable", 80: "Thread was cancelled", 81: "Deadlock", 91: "Object variable not set", 92: "AI model not available", 93: "AI request failed", 94: "AI job was cancelled", 1000: "Unhandled exception"}
 
 // runtimeMessage mirrors diag.RuntimeMessage (interp may not import diag).
 func runtimeMessage(n int) string {
@@ -170,6 +172,8 @@ type interp struct {
 	par    *parSched
 	pin    *parInst
 	qStart int64
+
+	aiSt *aiState // wb_ai jobs (ai.go)
 }
 
 func newInterp(ctx context.Context, m *ir.Module, opts Options) (*interp, error) {

@@ -52,7 +52,7 @@ export function blast(g, p) {
         return Math.hypot(x - p.x, z - p.z, y - p.y) <= range * 0.41 && endpoint(w, p, x, y, z);
     });
     const objects = underground || p.kind === 'mine' ? [] : exposedProps(w, p, range * 0.55, endpoint);
-    const masonry = objects.length || underground || p.kind === 'launcher' || p.kind === 'mortar' || p.kind === 'fuel' || p.kind === 'support'
+    const masonry = objects.length || underground || p.kind === 'bomb' || p.kind === 'launcher' || p.kind === 'mortar' || p.kind === 'fuel' || p.kind === 'support'
         ? { first: w.cuts.length } : null;
     const strikes = [];
     const source = { x: p.x, y: p.y, z: p.z, radius: range, code: p.kind };
@@ -227,7 +227,7 @@ function takedown(g, a) {
 }
 // The preview and the action query the identical contact point, including
 // short placement against cover. No hidden opposing device affects this result.
-function groundContact(g, a) {
+export function groundContact(g, a) {
     const w = g.world,
         dx = Math.cos(a.yaw),
         dz = Math.sin(a.yaw);
@@ -527,6 +527,30 @@ export function projectileTick(g, dt = 0) {
     }
 }
 
+// A live mine latches to the first boot. Allow a short braking distance,
+// then measure the next step from where the soldier actually stopped.
+function releasesMine(g, m) {
+    const p = m.pressure;
+    if (!p) {
+        const a = g.actors.find(b => b.hp && b.team !== m.team && b.shield <= g.time &&
+            Math.abs(b.y - m.y) < 0.58 && dist(b, m) < 1.07 && withinReach(g.world, b, m));
+        if (a) {
+            m.pressure = { id: a.id, life: a.life, x: a.x, z: a.z, lastX: a.x, lastZ: a.z };
+            event(g, 'action', a, 'mine-pressure', { x: m.x, y: m.y, z: m.z });
+        }
+        return false;
+    }
+    const a = g.actors[p.id];
+    if (!a?.hp || a.life !== p.life || Math.abs(a.y - m.y) > 0.64) return true;
+    const travel = dist(a, p);
+    if (travel > 1.55 || (travel > 0.32 && dist(a, m) > 1.18)) return true;
+    if (p.stop) return dist(a, p.stop) > 0.14;
+    if (Math.hypot(a.x - p.lastX, a.z - p.lastZ) < 0.009) p.stop = { x: a.x, z: a.z };
+    p.lastX = a.x;
+    p.lastZ = a.z;
+    return false;
+}
+
 export function equipmentTick(g, dt) {
     if (g.flights?.length) flightTick(g, blast);
     if (g.world.reactions.length) reactions(g);
@@ -561,19 +585,7 @@ export function equipmentTick(g, dt) {
     for (const a of g.actors) if (a.hp && (a.role === 2 || a.role === 4)) inspect(g, a, dt);
     for (let i = g.devices.length - 1; i >= 0; i--) {
         const m = g.devices[i];
-        const contact =
-            m.kind === 'mine' &&
-            m.live <= g.time &&
-            g.actors.some(
-                (b) =>
-                    b.hp &&
-                    b.team !== m.team &&
-                    b.shield <= g.time &&
-                    Math.abs(b.y - m.y) < 0.58 &&
-                    dist(b, m) < 1.07 &&
-                    withinReach(g.world, b, m),
-            );
-        if (m.until > g.time && !contact) continue;
+        if (m.kind === 'mine' ? m.live > g.time || !releasesMine(g, m) : m.until > g.time) continue;
         g.devices.splice(i, 1);
         blast(g, m);
     }

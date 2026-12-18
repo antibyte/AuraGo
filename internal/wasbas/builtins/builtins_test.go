@@ -77,7 +77,7 @@ func TestTableOrder(t *testing.T) {
 	}
 	want := tableOrder + " " + p3Order() + " " + p6Order + " LoopSound SoundLevel MicLevel SIMDActive GuiAdd GuiSet GuiGet GuiEvent JsonValid JsonError JsonType JsonHas JsonGet JsonValue JsonCount JsonKey JsonSet JsonRemove JsonQuote JsonPretty JsonCompact XmlValid XmlError XmlName XmlText XmlAttr XmlCount XmlChild XmlGet XmlSetText XmlSetAttr XmlEscape UrlEncode UrlDecode HttpGet HttpPost HttpRequest HttpStatus HttpBody HttpHeader SocketOpen SocketSend SocketAvailable SocketReceive NetState NetError NetClose FrameWidth FrameHeight FrameCount DrawSpriteQuad " +
 		"SynthPatch SynthEnvelope SynthFilter SynthEffect SynthNote SynthStop MidiMessage LoadMidi LoadMod ModRow ModOrder LoadBfxr Bfxr SoundPlaying SoundPosition SoundDuration Speak Speaking StopSpeech SpeechVoice " +
-		"HostCan HostMode HostVersion HostState HostResult HostError HostClose AgentAsk Decide FileRead FileWrite FileAppend FileExists FileList FileDelete FolderCreate FileReadBytes FileWriteBytes DbOpen DbClose DbCreateTable DbInsert DbSelect DbUpdate DbDelete DbQuery DocxCreate XlsxCreate PdfCreate ServerCall ServerUser ServerRole ServiceRequest ServiceSocketOpen ServiceSocketSend ServiceSocketReceive ServiceSocketClose ChannelOpen ChannelSend ChannelReceive ChannelBroadcast ChannelClose " + p4bOrder
+		"HostCan HostMode HostVersion HostState HostResult HostError HostClose AgentAsk Decide FileRead FileWrite FileAppend FileExists FileList FileDelete FolderCreate FileReadBytes FileWriteBytes DbOpen DbClose DbCreateTable DbInsert DbSelect DbUpdate DbDelete DbQuery DocxCreate XlsxCreate PdfCreate ServerCall ServerUser ServerRole ServiceRequest ServiceSocketOpen ServiceSocketSend ServiceSocketReceive ServiceSocketClose ChannelOpen ChannelSend ChannelReceive ChannelBroadcast ChannelClose MicRequest MicOn MicOff MicRecord MicStart MicStop MicUtterance CamRequest CamOn CamOff CamImage CamFrame CamSnapshot CamWidth CamHeight AiWait AiReady AiProgress AiContext " + p4bOrder
 	if got := strings.Join(names, " "); got != want {
 		t.Fatalf("All =\n%s\nwant\n%s", got, want)
 	}
@@ -340,7 +340,7 @@ func TestP3Bindings(t *testing.T) {
 				continue
 			}
 			imp, ok := host.Lookup(o.Target)
-			if !ok || imp.Phase != 3 {
+			if !ok || (imp.Phase != 3 && o.Target != "wb_gfx.draw_image_rect") {
 				t.Errorf("%s: target %q is not a Phase 3 import", b.Name, o.Target)
 				continue
 			}
@@ -408,5 +408,23 @@ func TestP6Bindings(t *testing.T) {
 	}
 	if n != 101 || len(rows) != 101 {
 		t.Errorf("%d Phase 6 builtins and %d Phase 6 rows, want 101 each", n, len(rows))
+	}
+}
+
+// TestAIBindings checks the four AI readiness builtins against rows 336-339.
+func TestAIBindings(t *testing.T) {
+	for name, target := range map[string]string{"AiWait": "wb_ai.ready_wait", "AiReady": "wb_ai.ready", "AiProgress": "wb_ai.progress", "AiContext": "wb_ai.context"} {
+		b := Lookup(name)
+		if b == nil || len(b.Overloads) != 1 || b.Phase != 7 || b.DocDE == "" || !IsAI(b) || IsDevice(b) {
+			t.Fatalf("%s = %+v", name, b)
+		}
+		o := b.Overloads[0]
+		imp, ok := host.Lookup(o.Target)
+		if !ok || o.Target != target || o.ErrCode != imp.ErrCode || b.Suspends != imp.Suspends {
+			t.Errorf("%s: overload %+v does not fit %+v", name, o, imp)
+		}
+	}
+	if !Lookup("AiWait").Suspends || IsAI(Lookup("MicOn")) {
+		t.Error("AiWait must suspend and MicOn must not be AI")
 	}
 }

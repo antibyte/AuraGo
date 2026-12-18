@@ -278,3 +278,27 @@ func TestParallelForAndThread(t *testing.T) {
 	)
 	expectFormat(t, "parallel for", in, want)
 }
+
+func TestToolSubAndWhen(t *testing.T) {
+	in := lines(
+		"Tool Sub Open(target As String) When \"open\", \"close\"",
+		"Print target",
+		"End Sub",
+		"Class Door",
+		"Public Tool Sub Knock()",
+		"Print 1",
+		"End Sub",
+		"End Class",
+	)
+	want := lines(
+		"Tool Sub Open(target As String) When \"open\", \"close\"",
+		"    Print target",
+		"End Sub",
+		"Class Door",
+		"    Public Tool Sub Knock()",
+		"        Print 1",
+		"    End Sub",
+		"End Class",
+	)
+	expectFormat(t, "tool sub", in, want)
+}

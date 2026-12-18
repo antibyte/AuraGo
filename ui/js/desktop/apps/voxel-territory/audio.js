@@ -11,12 +11,22 @@ import { structureSound } from './collapse-sound.js';
 import { groundSurface, stepBuffer, stepCue } from './footsteps.js';
 import { radioChatter } from './radio-chatter.js';
 import { tunnelLines, tunnelVoices } from './tunnel-voices.js';
-import { painTakes, woundedVoices } from './wounded-voices.js';
+import { fieldVoices } from './field-voices.js';
+import { heartbeat } from './heartbeat.js';
+import { painFiles, woundedVoices } from './wounded-voices.js';
 import { scoreFilm } from './film-sound.js';
 
 // Audio is unlocked by a user gesture and scoped to one window.
 const headroom = 3;
 const grenadeReport = 'foley/hand-grenade';
+// Isolated attacks from the preloaded male performances. Keep the next
+// breath out of the cue and leave room for the next swing at 530 ms.
+const knifeGrunts = [
+    { path: 'pain/2', offset: 0.533, duration: 0.48, level: 0.92 },
+    { path: 'pain/4', offset: 0.829, duration: 0.376, level: 1.03 },
+    { path: 'pain/10', offset: 0.038, duration: 0.51, level: 0.8 },
+    { path: 'pain/15', offset: 3.138, duration: 0.437, level: 1.1 },
+];
 const grenadeGain = 0.8;
 const theme = 'music/theme';
 const outdoors = ['sea', 'wind', 'ridge', 'rain', 'works', 'rail', 'frost'];
@@ -55,6 +65,8 @@ export function createAudio(asset, options) {
         horizon,
         effects,
         radio,
+        heart,
+        field,
         wounded,
         tools,
         below = false,
@@ -68,6 +80,7 @@ export function createAudio(asset, options) {
     let panelTimer, line, radioTeam;
     const chooseRadio = radioRotation();
     const chooseGrenade = takeRotation(grenadeReport);
+    const chooseGrunt = takeRotation(knifeGrunts);
     const steps = new Uint32Array(maxActors);
     const cache = new Map();
     const pool = (limit) => Object.assign(new Set(), { limit });
@@ -78,7 +91,7 @@ export function createAudio(asset, options) {
     const active = pool(24), personal = pool(16), feedback = pool(10);
     const nearby = pool(24), distant = pool(24);
     const impacts = pool(26), masonry = pool(20), chips = pool(4), score = pool(4);
-    const packs = pool(6), fractures = pool(6), pressure = pool(2);
+    const packs = pool(6), fractures = pool(6), pressure = pool(2), grunts = pool(4);
     const airstrikes = pool(60);
     function unlock() {
         if (dead || !window.AudioContext) return;
@@ -113,6 +126,8 @@ export function createAudio(asset, options) {
             });
             close.oversample = '2x';
             close.connect(effects);
+            heart = heartbeat(context, effects);
+            field = fieldVoices(context, effects, buffer);
             wounded = woundedVoices(context, ears.world, buffer);
             volume();
         }
@@ -124,6 +139,8 @@ export function createAudio(asset, options) {
             ears.clear();
             mechanics.reset();
             actions.reset();
+            heart?.stop();
+            field?.reset();
             stopSpeech();
             tools?.stop();
             beds?.clearSmoke();
@@ -172,7 +189,9 @@ export function createAudio(asset, options) {
         for (const source of speech) source.stop();
         speech.clear();
     }
-    async function play(path, amount, pan = 0, repeat = false, delay = 0, rate = 1, room = false, own = false, channel = active) {
+    async function play(clip, amount, pan = 0, repeat = false, delay = 0, rate = 1, room = false, own = false, channel = active) {
+        const excerpt = typeof clip === 'string' ? null : clip;
+        let path = excerpt ? excerpt.path : clip;
         // Keep priority for local feedback, distant reports, impacts and the
         // score even when 32 actors produce events in the same worker tick.
         const voices = repeat || path.startsWith('music/') ? score : own ? (channel === details ? handling : personal) : channel;
@@ -220,7 +239,15 @@ export function createAudio(asset, options) {
             source.disconnect();
             if (voices === speech && speaker === line) stopSpeech();
         };
-        source.start(context.currentTime + delay);
+        const at = context.currentTime + delay;
+        if (excerpt) {
+            const level = gain.gain.value * excerpt.level;
+            gain.gain.setValueAtTime(0, at);
+            gain.gain.linearRampToValueAtTime(level, at + 0.004);
+            gain.gain.setValueAtTime(level, at + excerpt.duration - 0.038);
+            gain.gain.linearRampToValueAtTime(0, at + excerpt.duration);
+            source.start(at, excerpt.offset, excerpt.duration);
+        } else source.start(at);
         if (repeat) {
             loop = source;
             if (path === theme) titleLevel = gain.gain;
@@ -237,12 +264,14 @@ export function createAudio(asset, options) {
         actions.reset();
         mechanics.reset();
         tools?.stop();
+        heart?.stop();
+        field?.reset();
         wounded?.reset();
         radio?.clear();
         beds?.clear();
         horizon?.clear();
         for (const voices of [active, personal, feedback, nearby, distant, impacts, masonry, chips, speech, warnings, score,
-            packs, fractures, pressure, airstrikes, details, handling, controls]) {
+            packs, fractures, pressure, grunts, airstrikes, details, handling, controls]) {
             for (const source of voices) {
                 if (fade && source === loop && titleLevel) {
                     const now = context.currentTime;
@@ -269,6 +298,8 @@ export function createAudio(asset, options) {
         unlock();
         steps.fill(0);
         leg = undefined;
+        heart?.stop();
+        field?.reset();
         wounded?.reset();
         if (context) for (const surface of [groundSurface(index), 'wood'])
             for (let take = 0; take < 4; take++) buffer('steps/' + surface + take);
@@ -279,6 +310,9 @@ export function createAudio(asset, options) {
         buffer('foley/mortar-impact');
         buffer('foley/grenade-impact');
         buffer('foley/grenade-soft');
+        buffer('foley/mine-pressure');
+        buffer('foley/fall-thud');
+        for (let n = 1; n <= 3; n++) buffer('pain/fall-' + n);
         for (const lang of ['en', 'de']) for (const clip of fourTakes('warning/' + lang + '-grenade')) buffer(clip);
         for (const name of ['ratchet', 'handsaw', 'hammer']) buffer('foley/' + name);
         buffer('foley/rocket-launch');
@@ -291,15 +325,22 @@ export function createAudio(asset, options) {
             for (const lang of ['en', 'de']) for (const clip of tunnelLines) buffer('tunnel/' + lang + '-' + clip);
         for (const id of ['tick', 'tock', 'release', 'seat', 'slide']) buffer('mechanical/' + id);
         for (const lang of ['en', 'de']) for (const clip of radioClips(lang + '-start')) buffer('radio/' + clip);
-        for (let i = 1; i <= painTakes; i++) buffer('pain/' + i);
+        for (const id of painFiles) buffer('pain/' + id);
+        for (const clip of ['body-hit-1', 'body-hit-2', 'body-hit-3', 'bullet-pass']) buffer('foley/' + clip);
     }
     function consume(events, s, world, subtitle) {
         const p = s.camera ?? s.actors[s.player];
         if (leg !== s.leg || radioTeam !== p.team) {
             ears?.clear();
             radioTeam = p.team;
+            if (context && !dead && options.volume && radioTeam != null) {
+                for (const code of ['thirty', 'win', 'defeat'])
+                    buffer('radio/' + chooseRadio.peek((radioTeam ? 'de-' : 'en-') + code));
+            }
             leg = s.leg;
             actions.reset();
+            heart?.stop();
+            field?.reset();
             stopSpeech();
             mechanics.reset();
             banter.reset();
@@ -448,13 +489,26 @@ export function createAudio(asset, options) {
                     play(clip, gain * 0.64, pan, false, 0, 1, indoor, false, impacts);
                 }
             } else if (e.type === 'land' && dist < 12) {
-                play('foley/stone2', gain * 0.61, pan, false, 0, 0.68, indoor);
+                play('foley/fall-thud', gain * 0.85, pan, false, 0, 1, indoor, false, impacts);
                 if (e.id === s.player) play('foley/hit', 0.49, 0, false, 0.038, 0.74);
             } else if (e.type === 'uniform' && (e.id === p.id || (e.code === 'exposed' && e.source === p.id))) {
                 play('foley/click', 0.37, 0, false, 0, e.code === 'exposed' ? 0.81 : 1.26);
-            } else if (e.type === 'swing' && dist < 10) {
-                play('foley/whip', gain * 0.42, pan);
-                if (e.hit) play('foley/hit', gain * 0.48, pan, false, 0.065, 0.83);
+            } else if (e.type === 'swing') {
+                if (dist < 10) {
+                    play('foley/whip', gain * 0.42, pan);
+                    if (e.hit) play('foley/hit', gain * 0.48, pan, false, 0.065, 0.83);
+                }
+                // A swing can meet a protected teammate. Only confirmed damage
+                // gets a voice, positioned at the victim's point of contact.
+                if (e.hit) {
+                    const x = e.tx - p.x, z = e.tz - p.z;
+                    const d = Math.hypot(x, z, e.ty - (p.y ?? 0) - (s.camera ? 0 : 1));
+                    if (d < 12 && options.volume) {
+                        const side = (z * Math.cos(p.yaw) - x * Math.sin(p.yaw)) / (d + 0.5);
+                        const level = reportGain(d, acrossFloor, 0.93, 3.5) * Math.min(1, (12 - d) / 3);
+                        play(chooseGrunt(), level, side, false, 0.08, 1, false, false, grunts);
+                    }
+                }
             } else if (e.type === 'shot' && dist < reportRange) {
                 const own = e.id === s.player;
                 const clip = e.mounted ? 2 : s.actors[e.id].role % 3;
@@ -473,7 +527,8 @@ export function createAudio(asset, options) {
                 if (e.hit && own) play(e.helmetHit ? 'foley/helmet' : 'foley/shot-hit',
                     e.helmetHit ? 0.28 : e.code === 'head' ? 0.26 : 0.2, 0, false, 0.025,
                     e.code === 'head' ? 1.19 : 0.94, false, false, feedback);
-                if (Math.hypot(e.tx - p.x, e.tz - p.z) < 4) play('foley/crack', 0.29, -pan);
+                if ((e.victim == null || e.victim !== p.id) && e.pass == null && Math.hypot(e.tx - p.x, e.tz - p.z) < 4)
+                    play('foley/crack', 0.29, -pan);
                 if (world.site.water && e.tz >= world.site.water && e.ty < 0.5) play('foley/splash', 0.18, pan);
             } else if (e.type === 'foot' && dist < 10) {
                 const cue = stepCue(s.actors[e.id], s.index, steps[e.id]++, e.y);
@@ -487,6 +542,8 @@ export function createAudio(asset, options) {
         }
         if (thump > 0) play('foley/pressure', thump * 1.28, 0, false, 0, 1, false, false, pressure);
         const audible = options.volume && !dead && context?.state === 'running';
+        heart?.update(audible && !s.camera ? p : null, s.time, s.viewSince);
+        if (audible) field.update(s, p, subtitle);
         if (audible) actions.update(s, p, world, events, indoor, (path, gain, pan, delay, rate, room, own) =>
             play(path, gain, pan, false, delay, rate, room, own, details));
         if (audible || subtitle) {
@@ -538,7 +595,7 @@ export function createAudio(asset, options) {
             }
             if (!audible) return;
             const occupied = Math.max(warningUntil, radioUntil, asideUntil);
-            wounded.update(s, p, world.tunnel, speech.size ? Math.max(occupied, s.time + 0.1) : occupied);
+            wounded.update(s, p, world.tunnel, speech.size ? Math.max(occupied, s.time + 0.1) : occupied, subtitle, options.volume);
             horizon.update(s, p, inside, indoor, occupied);
         }
     }
@@ -575,6 +632,7 @@ export function createAudio(asset, options) {
         pause(value, panel) {
             if (!context || dead) return;
             clearTimeout(panelTimer);
+            if (value) heart?.stop();
             if (value && panel && options.volume && context.state === 'running') {
                 // Allow the paper or clasp to finish while the worker is paused.
                 const map = panel === 'map' || panel === 'scores';

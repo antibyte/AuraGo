@@ -3,7 +3,7 @@ import { fourTakes } from '../ui/js/desktop/apps/voxel-territory/audio-takes.js'
 import { missionCalls, radioClips } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
 import { chatterClip, chatterCodes } from '../ui/js/desktop/apps/voxel-territory/radio-chatter.js';
 import { tunnelLines } from '../ui/js/desktop/apps/voxel-territory/tunnel-voices.js';
-import { painTakes } from '../ui/js/desktop/apps/voxel-territory/wounded-voices.js';
+import { painFiles } from '../ui/js/desktop/apps/voxel-territory/wounded-voices.js';
 import { build } from 'esbuild';
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -45,7 +45,7 @@ const supplied = {
     'foley/mortar-impact': [6055, '0fa67c8726d997c3f20fe3c0269ce6d1c4d71d2996163d083bb6d8658aca84e9'],
     'foley/gas-grenade': [95255, 'db3f346476802061aebf3bcb2310689c3561e287b2e8ace6cea7ccb8c059621e'],
 };
-const calls = 'start medic supply here help yes no done lost revived thanks win defeat last contact'.split(' ').concat(missionCalls);
+const calls = 'start medic supply here help yes no done lost revived thanks win defeat last thirty contact'.split(' ').concat(missionCalls);
 const tracks = {
     tunnel: ['de', 'en'].flatMap(lang => tunnelLines.map(code => lang + '-' + code)),
     warning: ['de', 'en'].flatMap(lang => fourTakes(lang + '-grenade')),
@@ -57,7 +57,8 @@ const tracks = {
         ...fourTakes('hand-grenade'),
         'projector grenade-impact grenade-soft mortar-impact gas-grenade rocket-launch rocket-impact',
         ...Object.keys(originals),
-        'ratchet handsaw hammer helmet',
+        'ratchet handsaw hammer helmet mine-pressure fall-thud',
+        'body-hit-1 body-hit-2 body-hit-3 bullet-pass',
         'trunk-snap pressure pack-ammo pack-medical',
         'kit draw rung body brass chip deflect glass-chip plaster pin vent flyby',
         'pliers first-aid syringe tracks wheels winded map-fold latch',
@@ -69,7 +70,8 @@ const tracks = {
     ].join(' ').split(' '),
     briefing: ['de', 'en'].flatMap(lang => Array.from({ length: 9 }, (_, i) => lang + '-' + i)),
     music: ['theme', 'dawn', 'iron', 'briefing'],
-    pain: Array.from({ length: painTakes }, (_, i) => String(i + 1)),
+    pain: [...painFiles, ...Array.from({ length: 10 }, (_, i) => 'rise-' + (i + 1)), 'fall-1', 'fall-2', 'fall-3'],
+    medic: ['en', 'de'].flatMap(lang => Array.from({ length: 10 }, (_, i) => lang + '-' + (i + 1))),
 };
 if (Object.keys(mixes).length !== Object.values(tracks).flat().length)
     throw Error('Unexpected Voxel Territory audio catalog size');
@@ -114,7 +116,7 @@ for (const [area, names] of Object.entries(tracks)) {
         if (info?.sha256 !== sha256 || !(info.duration_seconds > 0) || !(info.peak_4x > 0 && info.peak_4x <= 0.9) ||
             info.master_sha256 !== (external ? external[1] : digest(await fs.readFile(library + master))))
             throw Error('Source manifest mismatch: ' + path);
-        if (area === 'radio' || area === 'pain' || area === 'tunnel' || area === 'warning' || area === 'briefing') {
+        if (area === 'radio' || area === 'pain' || area === 'medic' || area === 'tunnel' || area === 'warning' || area === 'briefing') {
             if (!info.voice_id || info.gender !== 'male') throw Error('Missing male performance: ' + path);
             if (info.channels !== 1 || performances.has(info.master_sha256) || performances.has(sha256))
                 throw Error('Expected a distinct mono voice: ' + path);

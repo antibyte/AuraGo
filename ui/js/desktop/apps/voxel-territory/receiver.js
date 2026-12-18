@@ -1,6 +1,11 @@
 import { fourTakes, takeRotation } from './audio-takes.js';
 
-export const radioClips = fourTakes;
+// The deadline and both outcomes have a fifth reading in each language.
+export function radioClips(id) {
+    const clips = fourTakes(id);
+    if (/-(thirty|win|defeat)$/.test(id)) clips.push(id + '-5');
+    return clips;
+}
 export const missionCalls = ['tank-repair', 'tank-stop', 'wagon-repair', 'wagon-stop', 'depot-guard', 'depot-defuse'];
 const lead = 0.095, tail = 0.222;
 export const radioPadding = lead + tail;
@@ -9,10 +14,19 @@ export const radioPadding = lead + tail;
 // presentation consumes this randomness, never a simulation or bot.
 export function radioRotation(random = Math.random) {
     const groups = new Map();
-    return id => {
-        if (!groups.has(id)) groups.set(id, takeRotation(id, random));
-        return groups.get(id)();
+    function choose(id) {
+        const clip = choose.peek(id);
+        groups.get(id).next = null;
+        return clip;
+    }
+    // Load deadline and result lines ahead of time. A replay, a switch of
+    // faction or an early win must not consume any unheard recordings.
+    choose.peek = id => {
+        if (!groups.has(id)) groups.set(id, { pick: takeRotation(radioClips(id), random) });
+        const group = groups.get(id);
+        return group.next ??= group.pick();
     };
+    return choose;
 }
 
 // The handset filter is baked into the voice. Open the carrier before the

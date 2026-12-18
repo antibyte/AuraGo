@@ -9,8 +9,14 @@ import (
 
 func TestRegistryTable(t *testing.T) {
 	want := []string{"print_str", "print_zone", "cls", "locate", "color", "width", "input_line", "inkey", "sleep", "timer", "slice", "rt_error", "end", "math_sin", "math_cos", "math_tan", "math_atan", "math_exp", "math_log", "math_pow", "fmt_f64", "fmt_f32", "parse_f64", "res_i32", "res_f64", "res_str"}
-	if len(Registry) != 315 {
-		t.Fatalf("Registry has %d rows, want 315", len(Registry))
+	if len(Registry) != 348 {
+		t.Fatalf("Registry has %d rows, want 348", len(Registry))
+	}
+	if free, ok := Lookup("wb_ai.free"); !ok || index["wb_ai.free"] != 347 || IdxAiFree != 347 || FirstAI != 336 || free.Module != "wb_ai" {
+		t.Errorf("wb_ai.free = %+v (index %d)", free, index["wb_ai.free"])
+	}
+	if cam, ok := Lookup("wb_cam.height"); !ok || index["wb_cam.height"] != 335 || IdxCamHeight != 335 || FirstMedia != 315 || cam.Module != "wb_cam" {
+		t.Errorf("wb_cam.height = %+v (index %d)", cam, index["wb_cam.height"])
 	}
 	if wait, ok := Lookup("wb_par.wait"); !ok || !wait.Suspends || index["wb_par.wait"] != 312 || IdxParWait != 312 || FirstPar != 307 {
 		t.Errorf("wb_par.wait = %+v (index %d)", wait, index["wb_par.wait"])

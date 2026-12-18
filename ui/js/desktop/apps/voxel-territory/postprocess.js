@@ -333,7 +333,7 @@ export function lens(renderer) {
         colourPass = pass(grade);
     const plane = new T.Mesh(quad, shadowPass);
     plane.frustumCulled = false;
-    const draw = (scene, camera) => {
+    const draw = (scene, camera, output = null) => {
         const { width: w, height: h } = renderer.domElement;
         if (main.width !== w || main.height !== h) {
             main.setSize(w, h);
@@ -350,7 +350,7 @@ export function lens(renderer) {
         renderer.setRenderTarget(mask);
         plane.material = shadowPass;
         renderer.render(plane, cam);
-        renderer.setRenderTarget(null);
+        renderer.setRenderTarget(output);
         renderer.clear();
         plane.material = colourPass;
         renderer.render(plane, cam);

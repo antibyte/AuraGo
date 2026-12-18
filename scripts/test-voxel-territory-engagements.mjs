@@ -3,6 +3,7 @@ import { approach, climbAccess } from '../ui/js/desktop/apps/voxel-territory/lan
 import { createMatch, fire, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { breath } from '../ui/js/desktop/apps/voxel-territory/marksmanship.js';
 import { contactZone } from '../ui/js/desktop/apps/voxel-territory/rules.js';
+import { ladderLayout } from '../ui/js/desktop/apps/voxel-territory/rungs.js';
 import { steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
 import { revive } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
 import { focusHeight } from '../ui/js/desktop/apps/voxel-territory/world.js';
@@ -90,6 +91,35 @@ function burst() {
 function ladder() {
     const [g, a] = setup(0);
     const w = g.world;
+    // Sandstorm, first watchtower outside the cathedral. Approach the drawn
+    // ladder, including from inside the old blind zone past the boot anchor.
+    const tower = w.structures.find(s => s.tower && s !== w.cathedral.tower).lift;
+    const face = ladderLayout(tower);
+    for (const [gap, side, yaw] of [[0.1, 0.12, 0], [1, 0.5, 0], [0.55, -0.55, Math.PI / 4],
+        [0.55, 0.55, -Math.PI / 4]]) {
+        Object.assign(a, { x: face.x - gap, z: face.z + side, y: 0, vy: 0, apex: 0, yaw,
+            energy: 1, rungs: null, climbing: false });
+        for (let n = 0; n < 65; n++) {
+            const { x, z } = a;
+            step(g, { up: true, sprint: true });
+            assert.ok(a.x < face.x && Math.hypot(a.x - x, a.z - z) <= 8.6 / 120 + 1e-8);
+            assert.ok(Math.cos(a.yaw - yaw) > 0.999999);
+        }
+        assert.ok(a.rungs === tower && a.y > 0.48, 'missed the watchtower ladder');
+    }
+    // A lateral correction must not leave the held forward key disabled.
+    Object.assign(a, { x: face.x - 0.42, y: 0, apex: 0, z: face.z, vy: 0, yaw: 0 });
+    for (let n = 0; n < 8; n++) step(g, { up: true, right: true, sprint: true });
+    assert.ok(a.x < face.x && !a.climbing);
+    for (let n = 0; n < 12; n++) step(g, { up: true });
+    assert.ok(a.rungs === tower);
+    Object.assign(a, { x: face.x + 0.8, z: face.z, y: 0, vy: 0, apex: 0, yaw: Math.PI, rungs: null, climbing: false });
+    for (let n = 0; n < 25; n++) step(g, { up: true, sprint: true });
+    assert.ok(a.x > face.x && !a.climbing, 'walked through the back of the ladder');
+    tower.gaps = [[0, face.top]];
+    for (let n = 0; n < 15; n++) step(g, { up: true, sprint: true });
+    assert.ok(a.x < face.x && !a.climbing, 'destroyed ladder still blocks the player');
+    delete tower.gaps;
     const rail = w.ladders[0];
     // Run under the walkway and out past the back of the ladder, then
     // across its face. Neither trajectory should give control to the rail.

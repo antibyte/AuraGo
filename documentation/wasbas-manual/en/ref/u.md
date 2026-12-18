@@ -112,6 +112,201 @@ müde becomes MÜDE
 #### See also
 [[LCase]] · [[Len]] · [[Trim]] · [[strings]]
 
+## Understand {#ref-understand}
+
+*Function*
+
+```syntax
+Understand(text As String [, tool, tool …]) As Understanding
+```
+
+Lets the model choose Tool Subs for the text and runs the chosen ones. Without tool names, every Tool Sub of the program is offered. With tool names, only those Tool Subs are offered for this call, which is the tool set. The model never writes reply text. It only chooses tools and fills in their arguments.
+
+#### Parameters
+- *text* — what the player said, 1 to 4000 UTF-16 units.
+- *tool* — the names of Tool Subs of the program, written as names and not as expressions.
+
+#### Returns
+An [[Understanding]]: the calls that ran, the number of calls that were refused or withheld, the engine's confidence and the reason when no call ran.
+
+#### Errors
+- [[rt92]] when no model is available and [[rt93]] when the engine fails. [[AiReason]] gives the reason.
+- [[rt5]] for an empty text or one over 4000 units.
+- WB2613 at compile time when the program has no Tool Sub, WB2612 when a name is not a Tool Sub and WB2617 when an argument is not a name. WB3206 is a warning above five tools.
+
+#### Remarks
+- **How a call runs.** Each call of the model is checked against the JSON of its tool before anything runs. A call with an unknown tool, a wrong type, a whole number with a fraction, a value out of range, an enum value that is no member, a missing required parameter or an unknown argument is refused. Refused calls are counted in [[Understanding.Rejected]]. The calls that pass run in the order the model gave them, in the main program. No Tool Sub runs before every check of its own call has passed.
+- **Keep the tool sets small.** Use three to five distinct tools for one situation, and switch the set per scene by naming different tools at each call. In the measurements, three distinct tools were right in 5 of 5 sentences. Five, eight and twelve tools with one generic `use` tool were right in 1, 1 and 2 of 5.
+- **English is more reliable than German.** On a 20-sentence adventure parser, plain descriptions were right for 55 % of the English sentences and for 25 % of the German ones. With synonym lists and trigger words it was 90 % and 70 %. German tool names did not help.
+- **Compound commands are missed.** A sentence such as `take the lamp and go north` often gives only one of its two calls. Split the sentence yourself and call `Understand` once per part.
+- **Trigger words** (see [[When]]) make the model choose the tool that owns them, even when its argument is weak. Use verbs or phrases that one tool owns, never a noun that another tool needs.
+- **Confidence is for display.** The engine itself withholds calls it doubts, and they count in [[Understanding.Rejected]]. The program has no threshold setting. Show [[AiConfidence]] if you like, and do not use it to filter calls.
+- **Every call starts a new conversation**, so calls do not influence each other.
+
+#### Example
+```basic
+' Opens a door or a box. Also: open, öffne, aufmachen.
+Tool Sub Open(target As String)
+    Print "open " & target
+End Sub
+Try
+    Dim u As Understanding = Understand("open the door", Open)
+    Print "no error"
+Catch e As RuntimeError
+    Print "understand " & e.Number & " " & AiReason()
+End Try
+```
+```output
+understand 92 missing
+```
+
+A program with two tool sets names the tools of each scene at its call sites:
+
+```basic no-run
+' Takes an item. Also: grab, pick up, nimm.
+Tool Sub Take(item As String) When "take", "grab", "pick up", "nimm"
+    Print "take " & item
+End Sub
+' Looks at something. Also: look, see, schau.
+Tool Sub Look(target As String)
+    Print "look " & target
+End Sub
+Dim u As Understanding
+u = Understand("take the lantern", Take)
+Print u.Calls.Count
+```
+
+#### See also
+[[Understanding]] · [[StartUnderstand]] · [[When]] · [[Tool]] · [[AiConfidence]]
+
+## Understanding {#cls-understanding}
+
+*Class*
+
+```syntax
+Dim *name* As Understanding
+```
+
+The result of [[Understand]]: the calls that ran, the number of calls that were refused or withheld, the engine's confidence and the reason when no call ran.
+
+#### Remarks
+- Reading the members does not call the model again.
+
+#### Example
+```basic
+Dim u As New Understanding()
+Print "calls " & u.Calls.Count & ", rejected " & u.Rejected
+```
+```output
+calls 0, rejected 0
+```
+
+#### See also
+[[Understand]] · [[ToolCall]] · [[AiConfidence]]
+
+### Understanding.New {#cls-understanding-new}
+
+```syntax
+Dim *name* As New Understanding()
+```
+
+The constructor. It sets [[Understanding.Calls]] to an empty list. [[Understand]] returns finished results, so a program rarely calls it.
+
+#### Example
+```basic
+Dim u As New Understanding()
+Print "confidence " & u.Confidence
+```
+```output
+confidence 0
+```
+
+#### See also
+[[Understanding]]
+
+### Understanding.Calls {#cls-understanding-calls}
+
+```syntax
+*result*.Calls
+```
+
+A `List(Of ToolCall)` of the calls that ran, in the order that the model gave them. Each item has the [[ToolCall.Name]] and the [[ToolCall.Arguments]] of the call.
+
+#### Example
+```basic no-run
+' Looks at something. Also: look, see, schau.
+Tool Sub Look(target As String)
+    Print "look " & target
+End Sub
+Dim u As Understanding
+u = Understand("look at the door", Look)
+For Each c In u.Calls
+    Print c.Name & ": " & c.Arguments
+Next
+```
+
+#### See also
+[[ToolCall]] · [[Understanding.Rejected]]
+
+### Understanding.Rejected {#cls-understanding-rejected}
+
+```syntax
+*result*.Rejected
+```
+
+An `Integer`: the calls that the engine withheld, plus the calls that the checks of [[Understand]] refused.
+
+#### Example
+```basic no-run
+' Looks at something. Also: look, see, schau.
+Tool Sub Look(target As String)
+    Print "look " & target
+End Sub
+Dim u As Understanding
+u = Understand("look at the door", Look)
+Print u.Rejected & " refused or withheld"
+```
+
+#### See also
+[[Understanding.Calls]] · [[Understanding.Reason]]
+
+### Understanding.Confidence {#cls-understanding-confidence}
+
+```syntax
+*result*.Confidence
+```
+
+A `Double` that the engine gave with the answer. It is for display only. [[AiConfidence]] gives the same value for the last finished call.
+
+#### See also
+[[AiConfidence]] · [[Understanding.Reason]]
+
+### Understanding.Reason {#cls-understanding-reason}
+
+```syntax
+*result*.Reason
+```
+
+A `String` that says why no call ran:
+- `""` when at least one call ran;
+- `refused: <text>` for the first refused call;
+- `withheld` when only withheld calls came back;
+- `no call` when the model gave neither a call nor a withheld one.
+
+#### Example
+```basic no-run
+' Looks at something. Also: look, see, schau.
+Tool Sub Look(target As String)
+    Print "look " & target
+End Sub
+Dim u As Understanding
+u = Understand("look at the door", Look)
+If u.Reason <> "" Then Print "no call: " & u.Reason
+```
+
+#### See also
+[[Understanding.Rejected]] · [[AiReason]]
+
 ## Until {#ref-until}
 
 *Keyword*

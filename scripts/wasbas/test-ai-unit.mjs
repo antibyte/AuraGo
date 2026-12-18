@@ -1,0 +1,582 @@
+// Unit tests for the WasBas AI runtime (plan S2-T08): ai.js with a fake Worker, the scripted engine, the engine
+// worker's createEngine with a fake Cactus, and the runner hook. No engine and no model file is needed.
+// The shared canonical vectors are internal/wasbas/testdata/ai/vectors.json.
+// Run: node scripts/wasbas/test-ai-unit.mjs
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { loadRuntime, REPO_ROOT, RUNTIME_DIR } from './node-host.mjs';
+
+const R = loadRuntime();
+for (const name of ['ai.js', 'screen-view.js', 'runner.js']) {
+  const file = path.join(RUNTIME_DIR, name);
+  vm.runInThisContext(readFileSync(file, 'utf8'), { filename: file });
+}
+R.loadedScripts.add('runtime/ai.js');
+// ai-worker.js is a classic script that exports through module.exports; the repository is type module, so it is
+// evaluated with its own module object.
+const workerFile = path.join(RUNTIME_DIR, 'ai-worker.js');
+const workerModule = { exports: {} };
+vm.runInThisContext('(function (module) {' + readFileSync(workerFile, 'utf8') + '\n})', { filename: workerFile })(workerModule);
+const worker = workerModule.exports;
+
+const checks = [];
+function check(name, fn) {
+  checks.push({ name, fn });
+}
+
+// A fake Worker records what the runner posts and lets the test answer as the engine worker would.
+class FakeWorker {
+  constructor(url) {
+    this.url = url;
+    this.posted = [];
+    this.terminated = false;
+    FakeWorker.all.push(this);
+  }
+  postMessage(msg) {
+    this.posted.push(msg);
+  }
+  terminate() {
+    this.terminated = true;
+  }
+  emit(data) {
+    this.onmessage({ data });
+  }
+}
+FakeWorker.all = [];
+globalThis.Worker = FakeWorker;
+const blobs = [];
+const revoked = [];
+URL.createObjectURL = (blob) => {
+  blobs.push(blob);
+  return 'blob:fake/' + blobs.length;
+};
+URL.revokeObjectURL = (url) => revoked.push(url);
+
+// moduleWith builds a wasm module that only imports wb_ai functions, enough for WebAssembly.Module.imports.
+function moduleBytes(names) {
+  const enc = new TextEncoder();
+  const str = (s) => [s.length, ...enc.encode(s)];
+  const entries = names.flatMap((n) => [...str('wb_ai'), ...str(n), 0, 0]);
+  const imports = [names.length, ...entries];
+  return Uint8Array.from([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, 1, 4, 1, 0x60, 0, 0, 2, imports.length, ...imports]);
+}
+const moduleWith = (names) => new WebAssembly.Module(moduleBytes(names));
+
+const SCRIPT_BASE = 'https://host.example/js/wasbas/runtime/';
+
+// newAi creates a host with ai.js installed. Strings cross the import boundary as table indexes: readStr and
+// writeStr are replaced, which is all the wrapper of defineImport needs.
+function newAi(options) {
+  const o = Object.assign({ imports: ['complete', 'embed', 'ready_wait'], script: null, device: true }, options || {});
+  const sent = [];
+  const table = [''];
+  const host = R.createHost({
+    wasmModule: o.imports.length ? moduleWith(o.imports) : undefined,
+    aiScript: o.script,
+    device: o.device ? (msg) => sent.push(msg) : undefined,
+    scriptBase: SCRIPT_BASE,
+  });
+  host.readStr = (p) => table[p];
+  let last = '';
+  host.writeStr = (v) => {
+    last = String(v);
+    return last.length;
+  };
+  const imp = host.imports.wb_ai;
+  const S = (text) => {
+    table.push(text);
+    return table.length - 1;
+  };
+  const t = {
+    host,
+    imp,
+    sent,
+    complete: (text, tools = '[]') => imp.complete(S(text), 1, S(tools), 1, 7),
+    embed: (text) => imp.embed(S(text), 1, 7),
+    context: (text) => imp.context(S(text), 1),
+    result: (id) => (imp.result(id), last),
+    error: (id) => (imp.error(id), last),
+    wait: (req) => {
+      const got = [];
+      host.awaiters.ai(req, (v) => got.push(v));
+      return got;
+    },
+    worker: () => FakeWorker.all.at(-1),
+  };
+  return t;
+}
+
+const toolAnswer = '{"function_calls":[{"name":"Open","arguments":{"target":"door"}}],"suppressed_calls":[],"confidence":0.7}';
+
+check('without an engine every job is unavailable with "missing" and readiness is 0', () => {
+  const t = newAi({ device: false });
+  assert.equal(t.imp.ready(), 0);
+  assert.equal(t.imp.progress(), 0);
+  const id = t.complete('open the door');
+  assert.equal(t.imp.state(id), 4);
+  assert.equal(t.error(id), 'missing');
+  assert.equal(t.result(id), '');
+  t.imp.ready_wait();
+  assert.equal(t.host.pending.kind, 'ai');
+  t.host.performers.ai(t.host.pending);
+  assert.equal(t.host.result.i32, 0);
+  assert.equal(t.sent.length, 0);
+});
+
+check('a program that needs no model has progress 1, and no provider means not ready', () => {
+  const t = newAi({ imports: ['ready_wait'], device: false });
+  assert.equal(t.imp.ready(), 0);
+  assert.equal(t.imp.progress(), 1);
+  t.imp.ready_wait();
+  t.host.performers.ai(t.host.pending);
+  assert.equal(t.host.result.i32, 0);
+  const s = newAi({ imports: ['ready_wait'], device: false, script: { answers: [] } });
+  assert.equal(s.imp.ready(), -1);
+});
+
+check('a host without the compiled module stays inert', () => {
+  const t = newAi({ imports: [] });
+  assert.equal(t.sent.length, 0);
+  assert.equal(t.imp.state(1), -1);
+});
+
+check('scripted engine: text, vector, error, restarted error, mismatch and exhaustion', () => {
+  const vector = [0.5, -0.25, 0, 1];
+  const t = newAi({ device: false, script: { answers: [{ text: toolAnswer }, { vector }, { error: 'boom' }, { error: 'x', restarted: true }, { text: 'late' }, { vector: [1] }] } });
+  assert.equal(t.imp.ready(), -1);
+  assert.equal(t.imp.progress(), 1);
+  t.host.performers.ai({ kind: 'ai', op: 'ready' });
+  assert.equal(t.host.result.i32, -1);
+  const a = t.complete('open it');
+  assert.equal(t.imp.state(a), 2);
+  assert.equal(t.result(a), toolAnswer);
+  const b = t.embed('hello');
+  assert.equal(t.imp.state(b), 2);
+  assert.equal(t.result(b), R.blob.samples(Float32Array.from(vector)));
+  const c = t.complete('x');
+  assert.equal(t.imp.state(c), 3);
+  assert.equal(t.error(c), 'boom');
+  assert.equal(t.result(c), '');
+  const d = t.complete('y');
+  assert.equal(t.imp.state(d), 3);
+  assert.equal(t.error(d), 'engine restarted');
+  const e = t.embed('z');
+  assert.equal(t.imp.state(e), 3);
+  assert.equal(t.error(e), 'script', 'a text answer for an embed job');
+  assert.equal(t.imp.state(t.embed('w')), 2, 'a vector of one value is fine');
+  const g = t.complete('more');
+  assert.equal(t.imp.state(g), 3);
+  assert.equal(t.error(g), 'script', 'the list is spent');
+});
+
+check('scripted vectors are converted to float32', () => {
+  const t = newAi({ device: false, script: { answers: [{ vector: [0.1, 0.2] }] } });
+  const id = t.embed('v');
+  assert.equal(t.result(id), R.blob.samples(new Float32Array([Math.fround(0.1), Math.fround(0.2)])));
+});
+
+check('jobs: ids are never reused, free gives -1, 64 live jobs then error 7, cancel keeps finished jobs', () => {
+  const answers = Array.from({ length: 70 }, () => ({ text: '{}' }));
+  const t = newAi({ device: false, script: { answers } });
+  const ids = [];
+  for (let i = 0; i < 64; i++) ids.push(t.complete('t' + i));
+  assert.deepEqual(ids.slice(0, 3), [1, 2, 3]);
+  assert.throws(() => t.complete('one more'), (e) => e instanceof R.WasBasRuntimeError && e.number === 7);
+  t.imp.cancel(ids[0]);
+  assert.equal(t.imp.state(ids[0]), 2, 'a finished job is unchanged');
+  t.imp.free(ids[0]);
+  assert.equal(t.imp.state(ids[0]), -1);
+  assert.equal(t.result(ids[0]), '');
+  assert.equal(t.complete('again'), 65);
+  t.imp.free(ids[1]);
+  assert.throws(() => t.complete(''), (e) => e.number === 5);
+  assert.throws(() => t.complete('x'.repeat(4001)), (e) => e.number === 5);
+});
+
+check('context: 5 above 4000 units, else stored for later jobs', () => {
+  const t = newAi();
+  assert.equal(t.context('x'.repeat(4001)), 5);
+  assert.equal(t.context('date: today'), 0);
+  assert.equal(t.context(''), 0);
+});
+
+check('worker: the status line, queue order, context capture and cancel of a queued job', async () => {
+  const t = newAi();
+  assert.deepEqual(t.sent, [{ type: 'wb:ai-status', state: 'loading', busy: false }]);
+  assert.equal(t.imp.ready(), 0);
+  const a = t.complete('one');
+  assert.equal(t.imp.state(a), 0);
+  t.context('facts');
+  t.host.aiDev.message({ type: 'wb:ai-engine', wasm: new ArrayBuffer(8) });
+  const w = t.worker();
+  assert.equal(w.posted[0].type, 'init');
+  assert.equal(w.posted[0].wasm.byteLength, 8);
+  const body = await blobs.at(-1).text();
+  assert.equal(body, 'importScripts("https://host.example/js/vendor/wasbas/cactus.js", "' + SCRIPT_BASE + 'ai-worker.js");\n');
+  t.host.aiDev.message({ type: 'wb:ai-model', name: 'needle3', bytes: new ArrayBuffer(16) });
+  assert.equal(w.posted[1].type, 'load');
+  assert.equal(w.posted[1].name, 'needle3');
+  w.emit({ type: 'ready' });
+  assert.equal(w.posted.length, 2, 'no job before the model is loaded');
+  w.emit({ type: 'loaded', name: 'needle3' });
+  assert.equal(t.imp.ready(), -1);
+  assert.equal(w.posted[2].type, 'job');
+  assert.deepEqual([w.posted[2].id, w.posted[2].kind, w.posted[2].text, w.posted[2].tools, w.posted[2].system], [1, 'complete', 'one', '[]', '']);
+  assert.equal(t.imp.state(a), 1);
+  const b = t.complete('two', '[{"name":"x"}]');
+  const c = t.embed('three');
+  assert.equal(w.posted.length, 3, 'one job at a time');
+  assert.deepEqual([t.imp.state(b), t.imp.state(c)], [0, 0]);
+  t.imp.cancel(c);
+  assert.equal(t.imp.state(c), 5);
+  assert.equal(t.error(c), '');
+  w.emit({ type: 'done', id: 1, result: toolAnswer });
+  assert.equal(t.imp.state(a), 2);
+  assert.equal(t.result(a), toolAnswer);
+  assert.equal(w.posted[3].id, 2);
+  assert.equal(w.posted[3].system, 'facts', 'the job captured the context at start');
+  assert.equal(w.posted[3].tools, '[{"name":"x"}]');
+  w.emit({ type: 'done', id: 2, result: '{}' });
+  assert.equal(w.posted.length, 4, 'the cancelled job never reaches the worker');
+  assert.deepEqual(t.sent.map((m) => m.state + (m.busy ? '!' : '')), ['loading', 'ready!', 'ready']);
+});
+
+check('worker: cancel of the running job drops its answer; restarted error is 93 and the next job runs; embed blob', () => {
+  const t = newAi();
+  t.host.aiDev.message({ type: 'wb:ai-engine', wasm: new ArrayBuffer(8) });
+  t.host.aiDev.message({ type: 'wb:ai-model', name: 'needle3', bytes: new ArrayBuffer(16) });
+  const w = t.worker();
+  w.emit({ type: 'loaded', name: 'needle3' });
+  const a = t.complete('a');
+  const b = t.complete('b');
+  t.imp.cancel(a);
+  assert.equal(t.imp.state(a), 5);
+  assert.equal(w.posted.at(-1).type, 'cancel');
+  assert.equal(w.posted.filter((m) => m.type === 'job').length, 1, 'b waits until the worker answers');
+  w.emit({ type: 'done', id: 1, result: '{"late":true}' });
+  assert.equal(t.imp.state(a), 5);
+  assert.equal(t.result(a), '');
+  assert.equal(t.imp.state(b), 1);
+  w.emit({ type: 'error', id: 2, text: 'anything', restarted: true });
+  assert.equal(t.imp.state(b), 3);
+  assert.equal(t.error(b), 'engine restarted');
+  const c = t.embed('v');
+  assert.equal(t.imp.state(c), 1);
+  const vec = Float32Array.from([0.25, -1, 3]);
+  w.emit({ type: 'done', id: 3, result: vec });
+  assert.equal(t.imp.state(c), 2);
+  assert.equal(t.result(c), R.blob.samples(Float32Array.from([0.25, -1, 3])));
+  const d = t.complete('d');
+  w.emit({ type: 'error', id: 4, text: 'x'.repeat(300), restarted: false });
+  assert.equal(t.error(d).length, 200);
+  const e = t.embed('e');
+  w.emit({ type: 'done', id: 5, result: 'not a vector' });
+  assert.equal(t.imp.state(e), 3, 'a wrong result kind fails the job');
+});
+
+check('worker: a declined model makes jobs unavailable, readiness 0 and wakes ready_wait', () => {
+  const t = newAi();
+  const got = t.wait({ kind: 'ai', op: 'ready' });
+  const a = t.complete('queued');
+  assert.deepEqual(got, []);
+  t.host.aiDev.message({ type: 'wb:ai-model', name: 'needle3', error: 'declined' });
+  assert.deepEqual(got, [0]);
+  assert.equal(t.imp.state(a), 4);
+  assert.equal(t.error(a), 'declined');
+  assert.equal(t.imp.ready(), 0);
+  const b = t.complete('later');
+  assert.equal(t.imp.state(b), 4);
+  assert.equal(t.error(b), 'declined');
+  assert.deepEqual(t.wait({ kind: 'ai', op: 'ready' }), [0]);
+  assert.deepEqual(t.sent.map((m) => m.state), ['loading', 'failed']);
+});
+
+check('worker: ready_wait waits for the model and a block 1 wait for the job', () => {
+  const t = newAi();
+  t.host.aiDev.message({ type: 'wb:ai-engine', wasm: new ArrayBuffer(8) });
+  t.host.aiDev.message({ type: 'wb:ai-model', name: 'needle3', bytes: new ArrayBuffer(16) });
+  const w = t.worker();
+  const ready = t.wait({ kind: 'ai', op: 'ready' });
+  assert.deepEqual(ready, []);
+  w.emit({ type: 'loaded', name: 'needle3' });
+  assert.deepEqual(ready, [-1]);
+  assert.equal(t.host.result.i32, -1);
+  const a = t.complete('a');
+  assert.deepEqual(t.wait({ kind: 'ai', op: 'wait', job: a, block: 0 }), [0]);
+  const pending = t.wait({ kind: 'ai', op: 'wait', job: a, block: 1 });
+  assert.deepEqual(pending, []);
+  w.emit({ type: 'done', id: 1, result: '{}' });
+  assert.deepEqual(pending, [0]);
+  assert.deepEqual(t.wait({ kind: 'ai', op: 'wait', job: a, block: 1 }), [0]);
+  assert.deepEqual(t.wait({ kind: 'ai', op: 'wait', job: 99, block: 1 }), [0], 'an unknown job never blocks');
+});
+
+check('worker: progress follows the parent and stays below 1 until the models are loaded', () => {
+  const t = newAi();
+  assert.equal(t.imp.progress(), 0);
+  t.host.aiDev.message({ type: 'wb:ai-progress', loaded: 5, total: 10 });
+  assert.equal(t.imp.progress(), 0.5);
+  t.host.aiDev.message({ type: 'wb:ai-progress', loaded: 10, total: 10 });
+  assert.equal(t.imp.progress(), 0.99);
+  t.host.aiDev.message({ type: 'wb:ai-engine', wasm: new ArrayBuffer(8) });
+  t.worker().emit({ type: 'loaded', name: 'needle3' });
+  assert.equal(t.imp.progress(), 1);
+});
+
+check('worker: failures of the worker itself fail the models', () => {
+  const t = newAi();
+  t.host.aiDev.message({ type: 'wb:ai-engine', wasm: new ArrayBuffer(8) });
+  const w = t.worker();
+  const a = t.complete('a');
+  w.emit({ type: 'failed', name: '', text: 'boot failed' });
+  assert.equal(t.imp.state(a), 4);
+  assert.equal(t.error(a), 'failed');
+  assert.equal(t.imp.ready(), 0);
+  assert.equal(t.sent.at(-1).state, 'failed');
+});
+
+check('invalid parent messages are dropped', () => {
+  const t = newAi();
+  const before = FakeWorker.all.length;
+  const M = (m) => t.host.aiDev.message(m);
+  for (const wasm of ['text', new Uint8Array(8), new ArrayBuffer(0), new ArrayBuffer(64 * 1024 * 1024 + 1), null]) M({ type: 'wb:ai-engine', wasm });
+  assert.equal(FakeWorker.all.length, before, 'no worker for a bad engine');
+  M(null);
+  M('wb:ai-engine');
+  M({ type: 'wb:ai-unknown' });
+  M({ type: 'wb:ai-engine', wasm: new ArrayBuffer(8) });
+  const w = t.worker();
+  assert.equal(FakeWorker.all.length, before + 1);
+  M({ type: 'wb:ai-engine', wasm: new ArrayBuffer(8) });
+  assert.equal(FakeWorker.all.length, before + 1, 'a second engine is ignored');
+  const bad = [
+    { name: 'evil', bytes: new ArrayBuffer(4) },
+    { name: 'whistle', bytes: new ArrayBuffer(4) },
+    { name: 'needle3', bytes: new Uint8Array(4) },
+    { name: 'needle3', bytes: new ArrayBuffer(0) },
+    { name: 'needle3', bytes: new ArrayBuffer(4), error: 'declined' },
+    { name: 'needle3', error: 'because' },
+    { name: 'needle3', error: 5 },
+    { name: 'needle3' },
+    { name: 7, bytes: new ArrayBuffer(4) },
+  ];
+  for (const m of bad) M({ type: 'wb:ai-model', ...m });
+  assert.equal(w.posted.filter((m) => m.type === 'load').length, 0);
+  assert.equal(t.imp.ready(), 0, 'still loading, not failed');
+  assert.equal(t.sent.length, 1);
+  for (const p of [{ loaded: -1, total: 5 }, { loaded: 6, total: 5 }, { loaded: 1.5, total: 5 }, { loaded: '1', total: 5 }, { loaded: NaN, total: 5 }, { loaded: 1, total: Infinity }, {}]) M({ type: 'wb:ai-progress', ...p });
+  assert.equal(t.imp.progress(), 0);
+  M({ type: 'wb:ai-model', name: 'needle3', bytes: new ArrayBuffer(4) });
+  assert.equal(w.posted.filter((m) => m.type === 'load').length, 1);
+  M({ type: 'wb:ai-model', name: 'needle3', bytes: new ArrayBuffer(4) });
+  w.emit({ type: 'loaded', name: 'needle3' });
+  M({ type: 'wb:ai-model', name: 'needle3', error: 'declined' });
+  assert.equal(t.imp.ready(), -1, 'a loaded model cannot be taken back');
+  w.emit(null);
+  w.emit({ type: 'loaded', name: 'whistle' });
+  w.emit({ type: 'done', id: 'x', result: 1 });
+});
+
+check('a model that arrives before the engine waits for it', () => {
+  const t = newAi();
+  t.host.aiDev.message({ type: 'wb:ai-model', name: 'needle3', bytes: new ArrayBuffer(4) });
+  t.host.aiDev.message({ type: 'wb:ai-engine', wasm: new ArrayBuffer(8) });
+  assert.deepEqual(t.worker().posted.map((m) => m.type), ['init', 'load']);
+});
+
+check('the run end terminates the worker, drops the jobs and chains the other dispose hook', () => {
+  const t = newAi();
+  let other = 0;
+  t.host.parDispose = () => other++;
+  t.host.aiDev.message({ type: 'wb:ai-engine', wasm: new ArrayBuffer(8) });
+  const w = t.worker();
+  const a = t.complete('a');
+  const url = w.url;
+  t.host.parDispose();
+  assert.equal(w.terminated, true);
+  assert.ok(revoked.includes(url));
+  assert.equal(other, 1);
+  assert.equal(t.imp.state(a), -1);
+  t.host.parDispose();
+  assert.equal(other, 2);
+  t.host.aiDev.message({ type: 'wb:ai-engine', wasm: new ArrayBuffer(8) });
+  assert.equal(FakeWorker.all.at(-1), w, 'no worker after the end');
+});
+
+check('a parent without Worker support gives "no engine"', () => {
+  const real = globalThis.Worker;
+  delete globalThis.Worker;
+  try {
+    const t = newAi();
+    assert.equal(t.imp.state(t.complete('a')), 4);
+    assert.equal(t.error(1), 'no engine');
+    assert.equal(t.sent.at(-1).state, 'failed');
+  } finally {
+    globalThis.Worker = real;
+  }
+});
+
+// The runner session suspends on kind 'ai', routes wb:ai-* messages and compiles the module for ai.js.
+check('runner: ready_wait suspends on the ai awaiter and resumes when the model is loaded', async () => {
+  const env = { posted: [], ticks: [], waits: [], frames: [], clock: 0 };
+  const later = (list) => (fn) => {
+    const entry = { fn, cancelled: false };
+    list.push(entry);
+    return () => {
+      entry.cancelled = true;
+    };
+  };
+  env.post = (msg) => env.posted.push(msg);
+  env.now = () => env.clock;
+  env.localSeconds = () => 0;
+  env.view = { render() {} };
+  env.wait = (ms, fn) => later(env.waits)(fn);
+  env.tick = later(env.ticks);
+  env.frame = later(env.frames);
+  env.focus = () => {};
+  env.scriptBase = SCRIPT_BASE;
+  env.loadScripts = async () => {};
+  let results = null;
+  env.instantiate = async (module, imports) => ({
+    exports: {
+      memory: new WebAssembly.Memory({ initial: 1 }),
+      wb_set_fuel() {},
+      wb_main() {
+        imports.wb_ai.ready_wait();
+        return 1;
+      },
+      wb_resume() {
+        results = imports.wb.res_i32();
+        return 0;
+      },
+    },
+  });
+  const session = R.createRunnerSession(env);
+  const wasm = moduleBytes(['ready_wait', 'complete']).buffer;
+  await session.handle({ type: 'wb:run', runId: 'r1', wasm, debugMap: {}, profile: 'ide', fuel: 1000 });
+  const statuses = () => env.posted.filter((m) => m.type === 'wb:ai-status');
+  assert.deepEqual(statuses(), [{ type: 'wb:ai-status', runId: 'r1', state: 'loading', busy: false }]);
+  assert.equal(results, null, 'the program waits for the model');
+  const before = FakeWorker.all.length;
+  await session.handle({ type: 'wb:ai-engine', runId: 'other', wasm: new ArrayBuffer(8) });
+  assert.equal(FakeWorker.all.length, before, 'a message of another run is dropped');
+  await session.handle({ type: 'wb:ai-engine', runId: 'r1', wasm: new ArrayBuffer(8) });
+  await session.handle({ type: 'wb:ai-model', runId: 'r1', name: 'needle3', bytes: new ArrayBuffer(8) });
+  FakeWorker.all.at(-1).emit({ type: 'loaded', name: 'needle3' });
+  assert.equal(results, -1);
+  assert.equal(statuses().at(-1).state, 'ready');
+  const exit = env.posted.find((m) => m.type === 'wb:exit');
+  assert.equal(exit.status, 'done');
+  assert.equal(FakeWorker.all.at(-1).terminated, true, 'the run end terminates the worker');
+});
+
+// canonical() against the shared vectors.
+check('canonical drops timing keys at any depth and keeps order and text', () => {
+  const vectors = JSON.parse(readFileSync(path.join(REPO_ROOT, 'internal', 'wasbas', 'testdata', 'ai', 'vectors.json'), 'utf8'));
+  assert.equal(vectors.canonical.length, 4);
+  for (const v of vectors.canonical) assert.equal(worker.canonical(v.in), v.out);
+});
+
+// createEngine with a fake Cactus: call sequence, init cache, restart.
+function fakeCactus(log, options) {
+  const o = Object.assign({ abortInit: 0, abortLoad: 0 }, options || {});
+  let instances = 0;
+  return async () => {
+    const id = ++instances;
+    log.push('boot ' + id);
+    const heap = new Uint8Array(1 << 20);
+    let top = 16;
+    const cstr = (p) => {
+      let e = p;
+      while (heap[e]) e++;
+      return new TextDecoder().decode(heap.subarray(p, e));
+    };
+    const put = (p, text) => {
+      const b = new TextEncoder().encode(text);
+      heap.set(b, p);
+      heap[p + b.length] = 0;
+    };
+    return {
+      HEAPU8: heap,
+      _malloc(n) {
+        const p = (top + 7) & ~7;
+        top = p + n + 8;
+        return p;
+      },
+      _free() {},
+      UTF8ToString: cstr,
+      _cactus_last_error: () => 0,
+      _cactus_load(p, len) {
+        assert.equal(typeof len, 'bigint', 'the length is a BigInt');
+        log.push('load ' + id + ' ' + len);
+        if (o.abortLoad === id) throw new WebAssembly.RuntimeError('unreachable');
+        return 0;
+      },
+      _cactus_init(a, b) {
+        log.push('init ' + id + ' ' + (a ? cstr(a) : 'null') + ' | ' + (b ? cstr(b) : 'null'));
+        if (o.abortInit === id) throw new WebAssembly.RuntimeError('unreachable');
+        return 0;
+      },
+      _cactus_reset() {
+        log.push('reset ' + id);
+      },
+      _cactus_complete(input, a, b, max, out) {
+        log.push('complete ' + id + ' ' + cstr(input) + ' ' + max);
+        put(out, '{"function_calls":[],"total_time_ms":5.5,"decode_tps":9}');
+        return 0;
+      },
+      _cactus_embed(a, b, c, out, dim) {
+        if (!out) return 3;
+        new Float32Array(heap.buffer, out, dim).set([1, 2, 3]);
+        return 0;
+      },
+    };
+  };
+}
+const wasmBytes = new Uint8Array([0, 0x61, 0x73, 0x6d]);
+
+check('createEngine: call sequence, empty system as null, init cache and canonical text', async () => {
+  const log = [];
+  const e = await worker.createEngine(fakeCactus(log), wasmBytes);
+  await e.load('needle3', new Uint8Array(10));
+  assert.equal(await e.complete('', '[t]', 'hi'), '{"function_calls":[]}');
+  await e.complete('', '[t]', 'again');
+  await e.complete('sys', '[t]', 'third');
+  assert.deepEqual(log, ['boot 1', 'load 1 10', 'init 1 null | [t]', 'reset 1', 'complete 1 hi 256', 'reset 1', 'complete 1 again 256', 'init 1 sys | [t]', 'reset 1', 'complete 1 third 256']);
+  const v = await e.embed('x');
+  assert.deepEqual(Array.from(v), [1, 2, 3]);
+  assert.equal(log.at(-1), 'complete 1 third 256', 'embed needs no init or reset');
+});
+
+check('createEngine: an abort restarts from the kept bytes, fails the job and continues', async () => {
+  const log = [];
+  const e = await worker.createEngine(fakeCactus(log, { abortInit: 1 }), wasmBytes);
+  await e.load('needle3', new Uint8Array(10));
+  await assert.rejects(e.complete('s', '[bad', 'hi'), (err) => err.restarted === true && err.text === 'engine restarted' && err.failed.length === 0);
+  assert.deepEqual(log, ['boot 1', 'load 1 10', 'init 1 s | [bad', 'boot 2', 'load 2 10']);
+  assert.equal(await e.complete('s', '[ok]', 'again'), '{"function_calls":[]}');
+  assert.deepEqual(log.slice(5), ['init 2 s | [ok]', 'reset 2', 'complete 2 again 256']);
+});
+
+check('createEngine: a second abort while reloading marks the models failed', async () => {
+  const log = [];
+  const e = await worker.createEngine(fakeCactus(log, { abortInit: 1, abortLoad: 2 }), wasmBytes);
+  await e.load('needle3', new Uint8Array(10));
+  await assert.rejects(e.complete('s', 't', 'hi'), (err) => err.restarted === true && err.failed.join() === 'needle3');
+  await assert.rejects(e.complete('s', 't', 'hi'), (err) => err.restarted === false && err.text === 'no engine');
+});
+
+let failed = 0;
+for (const c of checks) {
+  try {
+    await c.fn();
+    console.log('ok   ' + c.name);
+  } catch (err) {
+    failed++;
+    console.error('FAIL ' + c.name + ': ' + (err && err.stack ? err.stack : err));
+  }
+}
+if (failed) process.exit(1);
+console.log('wasbas ai unit: ' + checks.length + ' checks passed');

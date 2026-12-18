@@ -36,6 +36,7 @@ export function defaults() {
             friendly: true,
             hdFace: false,
             showFps: false,
+            comic: false,
             keys: { ...bindings },
         },
         campaign: null,
@@ -79,7 +80,7 @@ export async function profile() {
                 )
                     initial.options[id] = value;
             }
-            for (const id of ['friendly', 'reduced', 'hdFace', 'showFps'])
+            for (const id of ['friendly', 'reduced', 'hdFace', 'showFps', 'comic'])
                 if (typeof options[id] === 'boolean') initial.options[id] = options[id];
             // Migrate old defaults without losing remapped controls or duplicating a key.
             const savedKeys = options.keys || {};

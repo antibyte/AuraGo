@@ -819,6 +819,93 @@ Wed is later
 #### See also
 [[For]] · [[Dim]] · [[ReDim]] · [[Select]] · [[arrays]] · [[control-flow]]
 
+## Tool {#ref-tool}
+
+```syntax
+[Public] Tool Sub *name*(*parameters*) [When *words*]
+```
+
+`Tool` marks a module-level Sub as a tool that the model can choose with [[Understand]]. A Tool Sub may be Public or Private, like any Sub. The model fills in its parameters from the text, and the Sub runs only when a call from the model passes every check. `Tool` is a contextual word: anywhere else it is an ordinary name, so a variable called `tool` keeps working.
+
+#### Parameters
+- *name* — the name of the tool. Two tools may not share a name, whatever the capitals (WB2616).
+- *parameters* — the arguments the model fills in. Their types are `String`, `Boolean`, `Byte`, `SByte`, `Short`, `UShort`, `Integer`, `Long`, `Single`, `Double` and `Enum`. Arrays, objects, `ByRef`, `ParamArray` and generic types are not allowed (WB2611). `Optional` with a default makes a parameter optional for the model.
+- *words* — the trigger words of [[When]].
+
+#### Remarks
+- **The description** is the block of comment lines directly above the `Tool Sub` line. A blank line ends the block. A line such as `' item: the thing to pick up` describes the parameter `item`, and every other line describes the tool. Without a description the compiler warns (WB3205).
+- **Terse descriptions work best.** One sentence, then an `Also:` list of the words that users write, in each language the program expects. Do not add rules or example values. They leak into the answers, and long rule lists gave worse results in the measurements.
+- **Give every number a range.** A line such as `' warp [0 To 9]: the warp factor` declares the range of the parameter. The model's value outside the range is refused, and the program falls back. A range needs a number parameter and a lower bound that is not above the upper one (WB2615).
+- **Enum parameters** take the member names, ignoring case. The model copies enum values from words of the text, so members should be words that users write. Words in other languages are reached only in some cases. A program that expects German uses a `String` parameter and its own table.
+- **QB mode** has no `Tool`: the compiler reports WB4103.
+
+#### Errors
+- WB2610 when `Tool` is put before something other than a module-level Sub.
+- WB2611, WB2615, WB2616, WB2618 and WB2619 for the declaration rules above and for [[When]].
+- WB3205 (a warning) when the description is missing.
+
+#### Example
+```basic no-run
+' Takes an item. Also: grab, pick up, nimm.
+' item: the thing to pick up, in the player's words
+Tool Sub Take(item As String) When "take", "grab", "pick up", "nimm"
+    Print "take " & item
+End Sub
+' Sets the ship's speed. Also: warp, speed, Geschwindigkeit.
+' warp [0 To 9]: the warp factor the speaker names
+Tool Sub Speed(warp As Integer)
+    Print "speed " & warp
+End Sub
+```
+
+#### See also
+[[When]] · [[Understand]] · [[ToolCall]] · [[WB2610]] · [[WB3205]]
+
+## ToolCall {#cls-toolcall}
+
+*Class*
+
+```syntax
+Dim *name* As ToolCall
+```
+
+One call of a Tool Sub that [[Understand]] ran. The items of [[Understanding.Calls]] are `ToolCall` objects. The prelude makes them, so a program reads them and does not change them.
+
+#### Example
+```basic no-run
+Tool Sub Take(item As String)
+    Print "take " & item
+End Sub
+Dim u As Understanding
+u = Understand("take the lantern", Take)
+If u.Calls.Count > 0 Then Print u.Calls.Item(0).Arguments
+```
+
+#### See also
+[[Understanding.Calls]] · [[ToolCall.Name]] · [[ToolCall.Arguments]]
+
+### ToolCall.Name {#cls-toolcall-name}
+
+```syntax
+*call*.Name
+```
+
+A `String`: the name of the Tool Sub as it is declared, with the capitals of the declaration.
+
+#### See also
+[[ToolCall.Arguments]] · [[Tool]]
+
+### ToolCall.Arguments {#cls-toolcall-arguments}
+
+```syntax
+*call*.Arguments
+```
+
+A `String` that reads like the call: `item = "lantern"`. Text values are in quotes, enum values are written as member names, booleans as `True` or `False`, and several arguments are separated by `, `. The arguments are sorted by parameter name, whatever the order of the parameters in the Sub or of the keys in the model's answer.
+
+#### See also
+[[ToolCall.Name]] · [[Understanding.Calls]]
+
 ## TouchCount {#ref-touchcount}
 
 {{signatures TouchCount}}

@@ -108,7 +108,7 @@ export function rubbleMesh(batch, a, site, gate = false) {
     }
 }
 
-export function fallingMasonry(pool, history, world) {
+export function fallingMasonry(pool, history, world, stones) {
     const mesh = pool(4608);
     mesh.name = 'Falling masonry';
     mesh.castShadow = mesh.receiveShadow = true;
@@ -131,15 +131,15 @@ export function fallingMasonry(pool, history, world) {
                     .filter(p => p.energy > 0.035).slice(0, e.whole ? 6 : 2) : [];
                 falls.push({ time: e.time, duration, whole: e.whole, chunks, rigid, impacts });
                 if (e.type === 'collapse') dust.push({ x: e.x, y: e.y + 0.6, z: e.z, time: e.time,
-                    scale: e.whole ? 0.72 : 0.41 });
+                    scale: e.whole ? 0.88 : 0.5 });
             }
-            if (e.type === 'settle') dust.push({ ...e, scale: e.whole ? 1.07 : e.code === 'timber' ? 0.43 : 0.84 });
+            if (e.type === 'settle') dust.push({ ...e, scale: e.whole ? 1.29 : e.code === 'timber' ? 0.43 : 1.01 });
         }
         for (const fall of falls) for (const p of fall.impacts) {
             if (p.emitted || t < fall.time + p.at) continue;
             p.emitted = true;
             dust.push({ x: p.x, y: p.y + 0.12, z: p.z, time: fall.time + p.at,
-                scale: Math.min(1.16, 0.31 + Math.cbrt(p.energy) * 0.32) });
+                scale: Math.min(1.38, 0.38 + Math.cbrt(p.energy) * 0.38) });
         }
         while (dust.length && (dust.length > 8 || t - dust[0].time > 1.74)) dust.shift();
         while (falls.length && (falls.length > 6 || t - falls[0].time > falls[0].duration + 1.15)) falls.shift();
@@ -150,7 +150,7 @@ export function fallingMasonry(pool, history, world) {
             for (const fall of falls) {
                 if (mesh.count === mesh.instanceMatrix.count) break draw;
                 const b = fall.chunks[i];
-                if (!b) continue;
+                if (!b || b.retained) continue;
                 const age = Math.max(0, t - fall.time - b.delay);
                 const bounce = Math.max(0, age - b.impact);
                 // Keep heavy courses on the ground until their rubble is visible.
@@ -158,7 +158,8 @@ export function fallingMasonry(pool, history, world) {
                 const rest = b.rigid ? 0.62 : Math.min(0.52, 0.12 + Math.cbrt(b.w * b.h * b.d) * 0.42);
                 const bury = fall.whole && !b.rigid && b.floor - b.h / 2 < 0.02
                     ? Math.max(rest, fall.duration - b.delay - b.impact + 0.06) : rest;
-                const scale = 1 - clamp((bounce - bury) * 3.4, 0, 1);
+                const settle = stones && bounce >= bury && !b.checked && Math.max(b.w, b.h, b.d) < 1.25;
+                const scale = settle ? 1 : 1 - clamp((bounce - bury) * 3.4, 0, 1);
                 if (!scale) continue;
                 const rebound = Math.min(2.15, b.impact * (1.46 + 0.54 * Math.abs(b.spin)));
                 const y = bounce ? b.floor + Math.max(0, bounce * (rebound - fallRate * bounce)) : b.y - fallRate * age ** 2;
@@ -173,6 +174,10 @@ export function fallingMasonry(pool, history, world) {
                 dummy.updateMatrix();
                 mesh.setMatrixAt(mesh.count, dummy.matrix);
                 mesh.setColorAt(mesh.count++, tint.set(b.color));
+                if (settle) {
+                    b.checked = true;
+                    b.retained = stones.keep(mesh);
+                }
             }
         }
         if (mesh.count) {

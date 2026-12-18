@@ -103,6 +103,10 @@ export function excavation(world, Batch, scene, material) {
             return;
         }
         const course = cut[7] === FALL && world.frames[cut[9]];
+        // A support can be cut flush to a panel without intersecting the
+        // panel itself. Queue the owner even if the spatial query misses it.
+        const member = world.frames[world.walls[owner]?.member];
+        if (member && (cut[7] === 0 || cut[7] === 2 || cut[7] === FALL)) inspect.set(member, masonry);
         const surface = visibleCut(world, cut);
         if (surface !== cut) {
             cut = surface;
@@ -163,7 +167,7 @@ export function excavation(world, Batch, scene, material) {
                 const current = changed.get(e);
                 if (current?.length === 0) continue;
                 if (e.box.branches) crowns.set(e.box.branches, masonry);
-                if (e.box.frame && (cut[7] === FALL || cut[7] === 2)) inspect.set(e.box.frame, masonry);
+                if (e.box.frame && (cut[7] === FALL || cut[7] === 2 || cut[7] === 0)) inspect.set(e.box.frame, masonry);
                 const pieces = current || [e.box.slice(0, 6)];
                 // Only material actually present before this cut can shed fragments.
                 // Keep position and colour local to the renderer, off the worker channel.
@@ -314,7 +318,7 @@ export function excavation(world, Batch, scene, material) {
     }
     function flush() {
         for (const [frame, hit] of inspect) {
-            for (const [e, loose] of looseTrim(frame, members.get(frame))) discard(e, hit, loose);
+            for (const [e, loose] of looseTrim(frame, members.get(frame), world)) discard(e, hit, loose);
         }
         inspect.clear();
         // Mesh overhangs (fenders, rails, board ends) extend past the

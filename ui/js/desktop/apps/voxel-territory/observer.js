@@ -3,10 +3,11 @@ import { passages, opening, below, bed } from './passages.js';
 import { gear } from './loadout.js';
 
 // One camera per window, independent of the worker and of the normal respawn view.
-export function observerControls() {
+export function observerControls(readEye) {
     const held = new Set();
     let camera,
         selected = -1,
+        rendered = -1,
         last = -1,
         leg,
         previous;
@@ -29,6 +30,16 @@ export function observerControls() {
     }
     function key(s, action, down) {
         if (down && selected >= 0 && (action === 'flight' || action === 'jump')) {
+            // Detach at the interpolated eye, including lean, stance and
+            // treatment. A new selection may not have had its first frame yet.
+            const eye = selected === rendered && readEye?.();
+            const a = s.actors[selected];
+            camera = eye ? { ...eye } : {
+                x: a.x - Math.sin(a.yaw) * (a.lean || 0),
+                y: a.y + a.height * 0.9,
+                z: a.z + Math.cos(a.yaw) * (a.lean || 0),
+                yaw: a.yaw, pitch: a.pitch,
+            };
             stop();
             selected = -1;
         } else if (action === 'use' && down) {
@@ -101,13 +112,16 @@ export function observerControls() {
         if (!camera || leg !== s.leg) {
             leg = s.leg;
             stop();
-            selected = last = -1;
+            rendered = selected = last = -1;
             const x = -57,
                 z = 5;
             camera = { x, y: 9.6, z, yaw: Math.atan2(s.objective.z - z, s.objective.x - x), pitch: -0.51 };
         }
         if (selected >= 0 && !s.actors[selected].hp) cycle(s, 1);
-        if (selected < 0 && now !== undefined) fly(now, s.index);
+        if (now !== undefined) {
+            rendered = selected;
+            if (selected < 0) fly(now, s.index);
+        }
         const actor = s.actors[selected];
         return { ...s, player: selected, watching: selected, camera: actor ? null : camera, team: actor?.team ?? 0 };
     }

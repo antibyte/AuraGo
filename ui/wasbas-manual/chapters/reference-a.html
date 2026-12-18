@@ -331,6 +331,203 @@ and 1, 1 is the top right corner.</li>
 <h4 id="ref-agentask--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-hostcan" data-anchor="ref-hostcan">HostCan</a> · <a class="wbm-xref" href="#ref-hoststate" data-anchor="ref-hoststate">HostState</a> · <a class="wbm-xref" href="#ref-hostresult" data-anchor="ref-hostresult">HostResult</a> · <a class="wbm-xref" href="#ref-hosterror" data-anchor="ref-hosterror">HostError</a> · <a class="wbm-xref" href="#ref-hostclose" data-anchor="ref-hostclose">HostClose</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-aiconfidence">
+<h2 id="ref-aiconfidence">AiConfidence</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">AiConfidence()</pre>
+<p>Returns the confidence that the engine gave for the last <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> or <a class="wbm-xref" href="#ref-extract" data-anchor="ref-extract">Extract</a> call that finished. It is for display only. A program shows it and does not use it to decide anything.</p>
+<h4 id="ref-aiconfidence--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-aiconfidence--returns">Returns</h4>
+<p>A <code>Double</code>. It is 0 after a call that failed and when the engine gave no confidence.</p>
+<h4 id="ref-aiconfidence--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-aiconfidence--remarks">Remarks</h4>
+<ul>
+<li>In the measurements, right answers had confidences from 0.02 to 0.88 and wrong answers reached 0.61. No threshold separates them, and the program has no threshold setting.</li>
+<li>The value belongs to the last call that finished. Read it straight after that call.</li>
+</ul>
+<h4 id="ref-aiconfidence--example">Example</h4>
+<figure class="wbm-example" data-example="reference-a-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Without a model no call finishes, so the confidence is 0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;confidence &quot;</span> <span class="hl-op">&amp;</span> AiConfidence()</code></pre>
+<pre class="wbm-output">confidence 0</pre>
+</figure>
+<h4 id="ref-aiconfidence--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> · <a class="wbm-xref" href="#cls-understanding" data-anchor="cls-understanding">Understanding</a> · <a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-aicontext">
+<h2 id="ref-aicontext">AiContext</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>AiContext text As String</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Sets facts that the later <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> and <a class="wbm-xref" href="#ref-extract" data-anchor="ref-extract">Extract</a> calls get, such as the date. An empty text removes them.</p>
+<h4 id="ref-aicontext--parameters">Parameters</h4>
+<ul>
+<li><em>text</em> — the facts as a <code>String</code>, for example <code>&quot;Today is Friday, 18 December 2026.&quot;</code>. At most 4000 UTF-16 units. <code>&quot;&quot;</code> removes the facts.</li>
+</ul>
+<h4 id="ref-aicontext--returns">Returns</h4>
+<p>Nothing.</p>
+<h4 id="ref-aicontext--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>text</em> is longer than 4000 units.</p>
+<h4 id="ref-aicontext--remarks">Remarks</h4>
+<ul>
+<li>A job keeps the facts that were set when it started. A later <code>AiContext</code> does not change a job that is already running.</li>
+<li>The facts are context for the model. They are not a script: the model reads them while it chooses a tool.</li>
+</ul>
+<h4 id="ref-aicontext--example">Example</h4>
+<figure class="wbm-example" data-example="reference-a-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">AiContext</span> <span class="hl-str">&quot;Today is Friday, 18 December 2026.&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;context set&quot;</span></code></pre>
+<pre class="wbm-output">context set</pre>
+</figure>
+<h4 id="ref-aicontext--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> · <a class="wbm-xref" href="#ref-extract" data-anchor="ref-extract">Extract</a> · <a class="wbm-xref" href="#ref-aiready" data-anchor="ref-aiready">AiReady</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-aiprogress">
+<h2 id="ref-aiprogress">AiProgress</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>AiProgress As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns how far the loading of the AI models that this program needs has come, from 0 to 1.</p>
+<h4 id="ref-aiprogress--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-aiprogress--returns">Returns</h4>
+<p>A <code>Double</code> from 0 to 1. It is 1 when the program needs no model.</p>
+<h4 id="ref-aiprogress--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-aiprogress--remarks">Remarks</h4>
+<ul>
+<li>The value counts the bytes of all needed models together. The IDE shows the same progress in its model line.</li>
+<li>Without an engine, the value stays at 0 while a call needs a model.</li>
+</ul>
+<h4 id="ref-aiprogress--example">Example</h4>
+<figure class="wbm-example" data-example="reference-a-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A program that calls no model needs nothing to load</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Progress: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">AiProgress</span>()</code></pre>
+<pre class="wbm-output">Progress: 1</pre>
+</figure>
+<h4 id="ref-aiprogress--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-aiwait" data-anchor="ref-aiwait">AiWait</a> · <a class="wbm-xref" href="#ref-aiready" data-anchor="ref-aiready">AiReady</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-aiready">
+<h2 id="ref-aiready">AiReady</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>AiReady As Boolean</code></td><td><code>Boolean</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns True when every AI model that this program needs is loaded.</p>
+<h4 id="ref-aiready--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-aiready--returns">Returns</h4>
+<p>A <code>Boolean</code>. Without an engine it is False, also for a program that needs no model.</p>
+<h4 id="ref-aiready--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-aiready--remarks">Remarks</h4>
+<ul>
+<li><code>AiReady</code> only checks. <a class="wbm-xref" href="#ref-aiwait" data-anchor="ref-aiwait">AiWait</a> waits until the answer is known.</li>
+</ul>
+<h4 id="ref-aiready--example">Example</h4>
+<figure class="wbm-example" data-example="reference-a-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Without an engine nothing is ready</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">AiReady</span>()</code></pre>
+<pre class="wbm-output">False</pre>
+</figure>
+<h4 id="ref-aiready--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-aiwait" data-anchor="ref-aiwait">AiWait</a> · <a class="wbm-xref" href="#ref-aiprogress" data-anchor="ref-aiprogress">AiProgress</a> · <a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-aireason">
+<h2 id="ref-aireason">AiReason</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">AiReason()</pre>
+<p>Returns the reason of the last <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> or <a class="wbm-xref" href="#ref-extract" data-anchor="ref-extract">Extract</a> call that finished, or of the last job that failed.</p>
+<h4 id="ref-aireason--returns">Returns</h4>
+<p>A <code>String</code>. The reasons are:</p>
+<ul>
+<li>after <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a>: <code>&quot;&quot;</code> when at least one call ran, <code>refused: &lt;text&gt;</code> for the first refused call, <code>withheld</code> when only suppressed calls came back, and <code>no call</code> otherwise (see <a class="wbm-xref" href="#cls-understanding-reason" data-anchor="cls-understanding-reason">Understanding.Reason</a>);</li>
+<li>after <a class="wbm-xref" href="#ref-extract" data-anchor="ref-extract">Extract</a>: <code>no record</code>, <code>not grounded: &lt;fields&gt;</code> when the model could not ground a field in the text, or <code>negated request</code>;</li>
+<li>error 92: <code>missing</code>, <code>declined</code>, <code>offline</code>, <code>checksum</code>, <code>network</code>, <code>failed</code> or <code>no engine</code>;</li>
+<li>error 93: <code>engine restarted</code>, or the engine's own text cut to 200 characters.</li>
+</ul>
+<h4 id="ref-aireason--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-aireason--remarks">Remarks</h4>
+<ul>
+<li>Each finished call replaces the reason. Read it right after the call that failed.</li>
+</ul>
+<h4 id="ref-aireason--example">Example</h4>
+<figure class="wbm-example" data-example="reference-a-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Try</span>
+    <span class="hl-kw">Dim</span> v() <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> Embed(<span class="hl-str">&quot;bread with rye flour&quot;</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;vector &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">UBound</span>(v)
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;error &quot;</span> <span class="hl-op">&amp;</span> e.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> AiReason()
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">error 92 missing</pre>
+</figure>
+<h4 id="ref-aireason--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-aiconfidence" data-anchor="ref-aiconfidence">AiConfidence</a> · <a class="wbm-xref" href="#cls-understanding-reason" data-anchor="cls-understanding-reason">Understanding.Reason</a> · <a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a> · <a class="wbm-xref" href="#rt-93" data-anchor="rt-93">rt93</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-aiwait">
+<h2 id="ref-aiwait">AiWait</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Host</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>AiWait As Boolean</code></td><td><code>Boolean</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Waits until the AI models that this program needs are loaded. It returns True when all of them are loaded and False when one is not available. Without an engine it returns False at once.</p>
+<h4 id="ref-aiwait--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-aiwait--returns">Returns</h4>
+<p>A <code>Boolean</code>: True when every needed model is loaded.</p>
+<h4 id="ref-aiwait--errors">Errors</h4>
+<p>None. A model that cannot be loaded gives False, and no error is raised here. The next model call raises <a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a> instead.</p>
+<h4 id="ref-aiwait--remarks">Remarks</h4>
+<ul>
+<li>Loading starts with the run. In the IDE a model is downloaded only after the player agrees.</li>
+<li><code>AiWait</code> waits while a model is still loading. It does not stop the program.</li>
+<li><a class="wbm-xref" href="#ref-aiready" data-anchor="ref-aiready">AiReady</a> checks without waiting, and <a class="wbm-xref" href="#ref-aiprogress" data-anchor="ref-aiprogress">AiProgress</a> reports how far the loading has come.</li>
+</ul>
+<h4 id="ref-aiwait--example">Example</h4>
+<figure class="wbm-example" data-example="reference-a-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Without a model AiWait returns False at once</span>
+<span class="hl-kw">If</span> <span class="hl-fn">AiWait</span>() <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;ready&quot;</span>
+<span class="hl-kw">Else</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;no model&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+<pre class="wbm-output">no model</pre>
+</figure>
+<h4 id="ref-aiwait--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-aiready" data-anchor="ref-aiready">AiReady</a> · <a class="wbm-xref" href="#ref-aiprogress" data-anchor="ref-aiprogress">AiProgress</a> · <a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a> · <a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-and">
 <h2 id="ref-and">And</h2>
 <p><em>Operator</em></p>
@@ -359,8 +556,8 @@ The chapter <a class="wbm-xref" href="#operators" data-anchor="operators">operat
 <li>Both sides of <code>And</code> are always evaluated. <a class="wbm-xref" href="#ref-andalso" data-anchor="ref-andalso">AndAlso</a> skips the right side when the left side is <code>False</code>.</li>
 </ul>
 <h4 id="ref-and--example">Example</h4>
-<figure class="wbm-example" data-example="reference-a-11" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' And on Booleans is logical; on whole numbers it works bit by bit</span>
 <span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>
 <span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">False</span>
@@ -403,8 +600,8 @@ changes it only in that case.</li>
 <li>Use <a class="wbm-xref" href="#ref-and" data-anchor="ref-and">And</a> when both sides must be evaluated, or when the operands are whole numbers.</li>
 </ul>
 <h4 id="ref-andalso--example">Example</h4>
-<figure class="wbm-example" data-example="reference-a-12" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' AndAlso does not divide by a zero divisor, because the left side is False</span>
 <span class="hl-kw">Dim</span> divisors(<span class="hl-num">1</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 divisors(<span class="hl-num">0</span>) <span class="hl-op">=</span> <span class="hl-num">4</span>
@@ -461,8 +658,8 @@ the copy's own clips do not move it. Load the model a second time for a second a
 <li>The interpreter and the Node model mode check the arguments but play nothing.</li>
 </ul>
 <h4 id="ref-animate--example">Example</h4>
-<figure class="wbm-example" data-example="reference-a-13" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A primitive has no clips: AnimationCount is 0 and Animate ignores clip 0</span>
 <span class="hl-kw">Dim</span> cube <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;clips: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">AnimationCount</span>(cube)
@@ -471,8 +668,8 @@ the copy's own clips do not move it. Load the model a second time for a second a
 <pre class="wbm-output">clips: 0
 nothing to play</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-a-14" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-20" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Play the first clip of a model at half speed</span>
 <span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
 <span class="hl-fn">PositionEntity</span> cam, <span class="hl-num">0</span>, <span class="hl-num">1.5</span>, <span class="hl-num">4</span>
@@ -517,8 +714,8 @@ nothing to play</pre>
 <li>In the interpreter and the Node model mode <code>AnimationCount</code> is always 0, since they do not read model files.</li>
 </ul>
 <h4 id="ref-animationcount--example">Example</h4>
-<figure class="wbm-example" data-example="reference-a-15" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A pivot and a cube have no clips</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;pivot: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">AnimationCount</span>(<span class="hl-fn">CreatePivot</span>()) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, cube: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">AnimationCount</span>(<span class="hl-fn">CreateCube</span>())</code></pre>
 <pre class="wbm-output">pivot: 0, cube: 0</pre>
@@ -558,8 +755,8 @@ body of 5 kg.</li>
 <li>In the interpreter and the Node model mode the push has no effect. They only check that the entity has a body.</li>
 </ul>
 <h4 id="ref-applyimpulse--example">Example</h4>
-<figure class="wbm-example" data-example="reference-a-16" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-22" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Press Space to make the ball jump</span>
 <span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
 <span class="hl-fn">PositionEntity</span> cam, <span class="hl-num">0</span>, <span class="hl-num">3</span>, <span class="hl-num">8</span>
@@ -579,8 +776,8 @@ body of 5 kg.</li>
     <span class="hl-fn">Flip</span>
 <span class="hl-kw">Loop</span></code></pre>
 </figure>
-<figure class="wbm-example" data-example="reference-a-17" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-23" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The cube has no body to push</span>
 <span class="hl-kw">Dim</span> cube <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
 <span class="hl-fn">ApplyImpulse</span> cube, <span class="hl-num">0</span>, <span class="hl-num">5</span>, <span class="hl-num">0</span></code></pre>
@@ -620,8 +817,8 @@ initializer: <code>Dim n = 5</code> is an <code>Integer</code>, and <code>Dim s 
 The chapter <a class="wbm-xref" href="#variables" data-anchor="variables">variables</a> explains the conversions.</li>
 </ul>
 <h4 id="ref-as--example">Example</h4>
-<figure class="wbm-example" data-example="reference-a-18" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-24" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' As gives a variable, a parameter and a result their types</span>
 <span class="hl-kw">Function</span> Area(w <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, h <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">Return</span> w <span class="hl-op">*</span> h
@@ -667,8 +864,8 @@ them, which is the high surrogate.</li>
 <li><code>Asc</code> reads the code of one character. To find the position of a character in a string, use <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a>.</li>
 </ul>
 <h4 id="ref-asc--example">Example</h4>
-<figure class="wbm-example" data-example="reference-a-19" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-25" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Asc gives the code of the first character; Chr turns a code back into a character</span>
 <span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;Basic&quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;first code: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Asc</span>(word)
@@ -678,8 +875,8 @@ them, which is the high surrogate.</li>
 letter 3 code: 115
 back again: B</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-a-20" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-26" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example A.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Asc needs one character to read, and an empty string has none</span>
 <span class="hl-kw">Dim</span> empty <span class="hl-kw">As</span> <span class="hl-type">String</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;code: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Asc</span>(empty)</code></pre>
@@ -717,8 +914,8 @@ is about -1.5708 and 1.5708.</p>
 functions fit together.</li>
 </ul>
 <h4 id="ref-atn--example">Example</h4>
-<figure class="wbm-example" data-example="reference-a-21" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-a-27" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.27</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Four times Atn(1) is pi; a 45 degree slope comes out of Atn(1) too</span>
 <span class="hl-kw">Dim</span> pi <span class="hl-kw">As</span> <span class="hl-type">Double</span>
 pi <span class="hl-op">=</span> <span class="hl-num">4</span> <span class="hl-op">*</span> <span class="hl-fn">Atn</span>(<span class="hl-num">1</span>)

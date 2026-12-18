@@ -328,7 +328,8 @@ export const sites = [
     },
     {
         name: 'Letzte Bergfahrt',
-        time: 23,
+        time: 22,
+        time16: 23,
         sky: 0x697f97,
         fog: 0xcbd6de,
         sun: 0xffeed9,
@@ -388,7 +389,7 @@ export const sites = [
     },
     {
         name: 'Frostpass',
-        time: 5.5,
+        time: 5.75,
         time16: 6,
         sky: 0x394d70,
         fog: 0xa5bacd,

@@ -1,5 +1,9 @@
 # Field radio
 
+Twenty quiet medic lines in `medic/` were generated with ElevenLabs
+Eleven v4. Ten lines in each language use the male voices from the
+objective orders below. These performances play without radio processing.
+
 48 objective radio performances were generated with ElevenLabs Eleven v4 for Voxel Territory.
 Each tank, railcar and fuel depot order has four readings per language.
 Marek, Christoph, Christian Plasa and Hans voice the German orders.
@@ -10,14 +14,18 @@ Marek, Christian Plasa, Hans and Christoph shout “Granate!” in German.
 Harry, Callum, Adam and Chris shout “Grenade!” in English. These voices
 play at the caller’s position without the radio filter.
 
-120 tactical radio performances generated with ElevenLabs Eleven v4 for Voxel Territory.
+30 closing radio performances were generated with ElevenLabs Eleven v4.
+The objective cast recorded five readings each for the 30-second warning,
+victory and defeat in both German and English.
+
+104 tactical radio performances generated with ElevenLabs Eleven v4 for Voxel Territory.
 The English cast uses Callum, Daniel and Harry. The German cast uses Christoph,
-Hinnerk and Marek. Each side has fifteen messages with localized captions
+Hinnerk and Marek. Each side has thirteen messages with localized captions
 and four different readings of each message.
 
-Another 20 original radio asides and 26 local tunnel lines were made with
-ElevenLabs for this game. The English voices are Callum, Roger and Harry.
-The German voices are Marek, Christian and Christoph. Tunnel lines play
+Another 40 original radio asides and 26 local tunnel lines were made with
+ElevenLabs for this game. The English voices are Callum, Roger, Harry, Adam and Chris.
+The German voices are Marek, Christian Plasa, Christoph and Hans. Tunnel lines play
 in the world without a radio filter.
 
 The radio mix combines narrow-band speech and microphone saturation with

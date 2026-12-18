@@ -450,6 +450,20 @@
     line-height: 1.34;
     color: #ddd6bf;
 }
+.vt-game .vt-roleTask {
+    display: block;
+    color: #f2e7c9;
+    font-size: 1.12em;
+    font-weight: 600;
+    margin-bottom: 0.3em;
+    padding-left: 0.62em;
+    border-left: 2px solid var(--brass);
+    text-wrap: pretty;
+}
+.vt-game .vt-roles + .vt-roleDesc {
+    color: #c6bea4;
+    font-size: clamp(13px, 1cqw, 17px);
+}
 .vt-game .vt-toggles {
     align-items: center;
     justify-content: space-between;
@@ -707,6 +721,20 @@
 .vt-game .vt-bind:hover {
     background: #b89a56;
     color: #202720;
+}
+.vt-game .vt-dialog [data-radio-key] {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: start;
+}
+.vt-game .vt-radioKey {
+    flex: 0 0 1.45em;
+    border: 1px solid currentColor;
+    text-align: center;
+    font: inherit;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
 }
 .vt-game .vt-heading {
     font:
@@ -982,9 +1010,9 @@
         0 0 9px #000;
 }
 .vt-game .vt-observer,
-.vt-game .vt-observing > div:not(.vt-objective, .vt-meter, .vt-timer, .vt-vitals, .vt-comms, .vt-dialogue),
+.vt-game .vt-observing > div:not(.vt-objective, .vt-meter, .vt-timer, .vt-vitals, .vt-comms, .vt-dialogue, .vt-flash),
 .vt-game .vt-observing .vt-comms :is(.vt-gain,.vt-aid),
-.vt-game .vt-observing > .vt-tag {
+.vt-game .vt-observing > .vt-tag:not(.vt-infiltrator) {
     display: none;
 }
 .vt-game .vt-observing .vt-observer {
@@ -1392,7 +1420,7 @@
     pointer-events: none;
     opacity: 0;
     background: radial-gradient(ellipse 66% 66% at center,
-        #e4141000 0% 34%, #ec171342 58%, #db100caa 76%, #a70703dc 100%);
+        #e4141000 0% 34%, #ec17134d 58%, #df100cc0 76%, #af0703e8 100%);
 }
 .vt-game .vt-scope::before {
     content: '';
@@ -1479,6 +1507,23 @@
     color: #b6ffe6;
     background: linear-gradient(90deg, transparent, #092420d6 20% 80%, transparent);
     padding: .2em 2em;
+}
+.vt-game .vt-infiltrator {
+    width: clamp(22px, 1.75cqw, 32px);
+    aspect-ratio: 1;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    background: #0b211fe8;
+    box-shadow: 0 1px 5px #000b;
+}
+.vt-game .vt-infiltrator::before {
+    content: '';
+    display: block;
+    margin: 18% 9% 0;
+    height: 66%;
+    background: radial-gradient(ellipse 14% 12% at 27% 47%, #0b211f 85%, transparent 100%),
+        radial-gradient(ellipse 14% 12% at 73% 47%, #0b211f 85%, transparent 100%), currentColor;
+    clip-path: polygon(0 10%, 50% 24%, 100% 10%, 90% 68%, 64% 85%, 50% 68%, 36% 85%, 10% 68%);
 }
 .vt-game .vt-tag {
     position: absolute;

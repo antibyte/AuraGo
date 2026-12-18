@@ -1,8 +1,10 @@
 // Team colour and pacing live in the presentation layer. A deferral never
 // reserves airtime or creates a worker event. Keep each side's bag across maps.
 export const chatterCodes = [
-    ['pie', 'mud', 'coffee', 'brooklyn', 'boys', 'home', 'round', 'tough', 'ball', 'parade'],
-    ['bier', 'mutter', 'gulasch', 'bahn', 'jungs', 'kamerad', 'feierabend', 'stur', 'urlaub', 'zirkus'],
+    ['pie', 'mud', 'coffee', 'brooklyn', 'boys', 'home', 'round', 'tough', 'ball', 'parade',
+        'socks', 'eddie', 'fifty', 'promise', 'letter', 'lucky', 'dance', 'tin', 'brother', 'taxi'],
+    ['bier', 'mutter', 'gulasch', 'bahn', 'jungs', 'kamerad', 'feierabend', 'stur', 'urlaub', 'zirkus',
+        'helm', 'otto', 'ordnung', 'heimweg', 'post', 'keller', 'lied', 'stiefel', 'hand', 'walzer'],
 ];
 
 export function chatterClip(team, code) {

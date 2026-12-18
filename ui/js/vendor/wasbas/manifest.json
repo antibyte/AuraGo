@@ -2,14 +2,23 @@
   "three": "0.187.0",
   "rapier": "0.21.0",
   "esbuild": "0.28.2",
+  "cactus": "4.2.2",
   "files": {
     "bfxr.iife.js": {
       "bytes": 35129,
       "sha256": "e36e69246fe8a7b3404799f2454a15b1f45a42ef5fe12928af14a486b59956f2"
     },
     "LICENSES.txt": {
-      "bytes": 28638,
-      "sha256": "58e4c38af1a56101e701d15c9762959d4e1110de3ead866391f0715930dedf99"
+      "bytes": 40170,
+      "sha256": "9cfa18218fe4c68781353a8df7df870e5fd83ae6c75b0674a389c6e8b27ba1ea"
+    },
+    "cactus.js": {
+      "bytes": 62319,
+      "sha256": "5c86183d227d5a4a82f7cc80079fff3d85543841c7086a357953218a4a7f0912"
+    },
+    "cactus.wasm": {
+      "bytes": 1409412,
+      "sha256": "97e7cd983709da956bd9a9baf53ca452d4c82c78a128ca04ec5676310e554b39"
     },
     "openmpt.iife.js": {
       "bytes": 2092122,

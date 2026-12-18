@@ -171,6 +171,42 @@ go
 #### See also
 [[While]] · [[Do]] · [[Exit]] · [[Continue]] · [[loops]]
 
+## When {#ref-when}
+
+```syntax
+Tool Sub *name*(*parameters*) When "*word*", "*word*", …
+```
+
+`When` gives a [[Tool]] its trigger words. They follow the parameter list, or the name when the Tool Sub has no parameters. The list holds one or more String literals, separated by commas.
+
+#### Parameters
+- *word* — a plain word or phrase, never a regular expression. It is a literal: no constant and no expression. After trimming it has 1 to 40 characters and is not blank. A Tool Sub has at most 24 words.
+
+#### Returns
+Nothing. The words are used by [[Understand]] when it offers the tools.
+
+#### Errors
+- WB2618 for a word that is not a literal of 1 to 40 characters, and for more than 24 words.
+- WB2619 for `When` on a Sub that is not a Tool Sub.
+
+#### Remarks
+- **Matching** is case-insensitive and starts at a word start. It has no end anchor, so a stem matches its forms: `hol` matches `hole`, `holst` and also `Holz`. Write the full word where that matters.
+- **Letters with capitals**, such as `ö`, match in both cases, so `öffne` also matches `Öffne`.
+- **A match narrows the choice** to the tools whose words matched, and the model then has to make a call. The call goes ahead even when its confidence is low or its argument is weak. A match does not guarantee a call in every case, and a negated request such as `don't take it` is still withheld.
+- **Choose words that one tool owns**: verbs or phrases. A noun that another tool needs makes the wrong tool match.
+- **QB mode** has no `When`: the compiler reports WB4103.
+
+#### Example
+```basic no-run
+' Opens a door or a box. Also: open, öffne, aufmachen.
+Tool Sub Open(target As String) When "open", "öffne", "aufmachen"
+    Print "open " & target
+End Sub
+```
+
+#### See also
+[[Tool]] · [[Understand]] · [[WB2618]] · [[WB2619]]
+
 ## While … Wend {#ref-while}
 
 *Statement*

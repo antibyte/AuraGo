@@ -29,6 +29,9 @@
   const PROFILES = ['debug', 'ide', 'release'];
   const ASSET_TIMEOUT_MS = 30000;
   const ASSET_REQ_MAX = 2147483647;
+  const DEVICE_STATES = ['on', 'off', 'denied', 'unavailable'];
+  const MIC_CHUNK_MAX = 4800;
+  const CAM_SIDE_MAX = 2048;
   const ASSET_MAX_BYTES = 16 * 1024 * 1024;
   const ASSET_ERRORS = ['not_found', 'too_large', 'bad_path', 'no_project', 'network'];
   // STORE_POST_MS is the shortest time between two wb:store posts at yields (P4c Part K, J.10).
@@ -87,8 +90,27 @@
     if (typeof msg.runId !== 'string' || msg.runId.length === 0 || msg.runId.length > RUN_ID_MAX) return null;
     if (msg.type === 'wb:stop' || msg.type === 'wb:focus') return { type: msg.type, runId: msg.runId };
     if (msg.type === 'wb:asset') return checkAssetMessage(msg);
+    if (msg.type.indexOf('wb:ai-') === 0) return msg; // ai.js checks the fields
     if ((msg.type === 'wb:net-result' || msg.type === 'wb:host-result') && isPlainObject(msg.result) && Number.isInteger(msg.result.id)) {
       return { type: msg.type, runId: msg.runId, result: msg.result };
+    }
+    if (msg.type === 'wb:device' && (msg.kind === 'mic' || msg.kind === 'cam') && DEVICE_STATES.indexOf(msg.state) >= 0) {
+      return { type: msg.type, runId: msg.runId, kind: msg.kind, state: msg.state };
+    }
+    if (msg.type === 'wb:mic') {
+      const samples = msg.samples;
+      if (!(samples instanceof Float32Array) || samples.length < 1 || samples.length > MIC_CHUNK_MAX) return null;
+      return { type: msg.type, runId: msg.runId, samples: samples };
+    }
+    if (msg.type === 'wb:cam') {
+      const frame = msg.frame;
+      const ok = frame && typeof frame === 'object' && Number.isInteger(msg.width) && Number.isInteger(msg.height) &&
+        msg.width >= 1 && msg.width <= CAM_SIDE_MAX && msg.height >= 1 && msg.height <= CAM_SIDE_MAX;
+      if (!ok) {
+        if (frame && typeof frame.close === 'function') frame.close();
+        return null;
+      }
+      return { type: msg.type, runId: msg.runId, frame: frame, width: msg.width, height: msg.height };
     }
     if (msg.type === 'wb:levels') {
       const levels = msg.levels;
@@ -445,6 +467,11 @@
       } else if (request.kind === 'input') {
         r.input = { text: '', cursor: 0 };
         setState(r, 'input');
+      } else if ((request.kind === 'mic' || request.kind === 'cam' || request.kind === 'ai') && r.host.awaiters && typeof r.host.awaiters[request.kind] === 'function') {
+        // A device request waits for the consent bar or the recording (mic.js, cam.js). The awaiter stores the answer
+        // in host.result.i32; a synchronous answer resumes on the next tick, so a loop cannot grow the stack.
+        r.host.pending = null;
+        awaitDevice(r, request);
       } else if (request.kind === 'par' && r.host.parAwait) {
         // Worker messages wake the run (par.js); block 0 waits one tick.
         r.cancel = r.host.parAwait(request, env.tick, function () {
@@ -457,6 +484,25 @@
           resume(r);
         });
       }
+    }
+
+    function awaitDevice(r, request) {
+      let sync = true;
+      let fired = false;
+      const wake = function () {
+        r.cancel = null;
+        resume(r);
+      };
+      r.cancel = function () {
+        fired = true;
+      };
+      r.host.awaiters[request.kind](request, function () {
+        if (fired) return;
+        fired = true;
+        if (sync) r.cancel = env.tick(wake);
+        else wake();
+      });
+      sync = false;
     }
 
     // resume continues the program. An Input line is pushed into host.stdin, so host.perform() does the P1
@@ -563,11 +609,20 @@
         fail(null);
         return;
       }
+      // A sound's 16 kHz PCM (plan C6) is computed before decodeAudioData detaches the bytes.
+      let pcm = null;
+      if (!kind && request.type !== 'image') {
+        try {
+          pcm = R.wav16k(msg.bytes);
+        } catch (err) {
+          pcm = null;
+        }
+      }
       decodeAsset(kind, request.type, msg.bytes).then(function (decoded) {
         if (run !== r || r.ended) return;
         try {
           if (kind) host.result.i32 = kind.add(decoded, request.stmt);
-          else host.result.i32 = request.type === 'image' ? host.gfx.addImage(decoded.width, decoded.height, decoded.data, request.stmt) : host.snd.addSound(decoded);
+          else host.result.i32 = request.type === 'image' ? host.gfx.addImage(decoded.width, decoded.height, decoded.data, request.stmt) : host.snd.addSound(decoded, pcm);
         } catch (err) {
           fail(err);
           return;
@@ -623,9 +678,9 @@
         }
         setState(r, 'running');
       }
-      // A module with wb_par is compiled here, so its worker instances can share the Module (par.js).
+      // A module with wb_par or wb_ai is compiled here: threads share the Module (par.js), ai.js reads its imports.
       let wasmModule = null;
-      if (modules.indexOf('wb_par') >= 0) {
+      if (modules.indexOf('wb_par') >= 0 || modules.indexOf('wb_ai') >= 0) {
         try {
           wasmModule = await WebAssembly.compile(msg.wasm);
         } catch (err) {
@@ -652,6 +707,7 @@
           audioDevice: env.audioDevice || null,
           gamepads: env.gamepads || null,
           store: msg.store,
+          device: msg => post({ ...msg, runId: r.id }),
         });
       } catch (err) {
         // run is already r and wb:started was posted, so a failing installer must end the run (P6 Part A security review).
@@ -707,9 +763,28 @@
         if (run && run.id === msg.runId && !run.ended) run.host?.networkReply?.(msg.result);
         return undefined;
       }
+      if (msg.type.indexOf('wb:ai-') === 0) {
+        if (run && run.id === msg.runId && !run.ended && run.host && run.host.aiDev) run.host.aiDev.message(msg);
+        return undefined;
+      }
       if (msg.type === 'wb:levels') {
         const r = run;
         if (r && r.id === msg.runId && !r.ended && r.host && r.host.snd) r.host.snd.mic = msg.levels;
+        return undefined;
+      }
+      if (msg.type === 'wb:device' || msg.type === 'wb:mic' || msg.type === 'wb:cam') {
+        const r = run;
+        const live = r && r.id === msg.runId && !r.ended && r.host;
+        if (msg.type === 'wb:cam') {
+          if (live && r.host.camDev) r.host.camDev.frame(msg.frame, msg.width, msg.height);
+          else if (typeof msg.frame.close === 'function') msg.frame.close();
+        } else if (live) {
+          const dev = msg.kind === 'cam' ? r.host.camDev : r.host.micDev;
+          if (msg.type === 'wb:device') {
+            if (dev) dev.state(msg.state);
+          }
+          else if (msg.type === 'wb:mic' && r.host.micDev) r.host.micDev.push(msg.samples);
+        }
         return undefined;
       }
       if (msg.type === 'wb:asset') {

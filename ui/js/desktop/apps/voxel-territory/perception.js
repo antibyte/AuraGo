@@ -1,7 +1,9 @@
 import { wrap } from './maps.js';
 import { focusHeight, visible, withinReach } from './world.js';
 
-const earshot = 8;
+const teamRadius = 20;
+const stepRange = 6;
+const quietRange = 2;
 const halfView = 1.35;
 
 // Keep optical identification separate from hearing and from the geometry
@@ -37,7 +39,7 @@ export function seesEnemy(g, a, b) {
 
 function accompanied(g, a) {
     return g.actors.some(b => b !== a && b.team === a.team && b.hp &&
-        (b.x - a.x) ** 2 + (b.z - a.z) ** 2 + (b.y - a.y) ** 2 <= earshot ** 2);
+        (b.x - a.x) ** 2 + (b.z - a.z) ** 2 + (b.y - a.y) ** 2 <= teamRadius ** 2);
 }
 
 // Accumulate ground travel in the worker. Muting the mixer, pausing a
@@ -49,15 +51,15 @@ export function groundStep(g, source, travel) {
     if (source.footPhase < 1) return;
     source.footPhase %= 1;
     // A crouched scout moves at 3 m/s. Quiet movement never hides a visible body.
-    if (source.role === 4 && source.speed <= 3.01) return;
+    const quiet = source.role === 4 && source.speed <= 3.01;
     for (const a of g.actors) {
         if (a.human || !a.hp || a.team === source.team || a.target || a.crossing || a.climbing ||
             a.using || a.escape || a.listenAfter > g.time) continue;
         const dx = source.x - a.x, dz = source.z - a.z, dy = source.y - a.y;
         const d2 = dx * dx + dz * dz + dy * dy;
-        if (d2 > earshot ** 2 || (a.y < -1) !== (source.y < -1)) continue;
+        if (d2 >= stepRange ** 2 || (quiet && d2 > quietRange ** 2) || (a.y < -1) !== (source.y < -1)) continue;
         const yaw = Math.atan2(dz, dx);
-        if (Math.abs(wrap(yaw - a.yaw)) < 0.55 || accompanied(g, a)) continue;
+        if (Math.abs(wrap(yaw - a.yaw)) < 0.07 || accompanied(g, a)) continue;
         // A wall muffles distant steps. Smoke alone does not stop sound.
         if (d2 > 4 ** 2 && !withinReach(g.world, a, source)) continue;
         // Store only the bearing at contact, never an identity or a live position.

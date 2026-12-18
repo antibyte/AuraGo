@@ -185,7 +185,7 @@ func wasbasReviewImports(imports []string) []string {
 	review := []string{}
 	for _, name := range imports {
 		module, _, _ := strings.Cut(name, ".")
-		if module == "wb_host" || module == "wb_net" || module == "wb_io" ||
+		if module == "wb_host" || module == "wb_net" || module == "wb_io" || module == "wb_mic" || module == "wb_cam" ||
 			name == "wb_speech.speak" || name == "wb_snd.mic_level" {
 			review = append(review, wasbasReviewName(name))
 		}

@@ -111,6 +111,11 @@ func (fs *fnState) preludeIntrinsic(c *sema.Call) (*ir.Value, types.Type) {
 	case "__parcores", "__parspawn", "__parpost", "__parrecv", "__parfrom", "__parwait", "__parkill", "__parstat",
 		"__parencode", "__pardecode", "__parraise", "__pardispatch", "__parfork":
 		return fs.parIntrinsic(c, name)
+	case "__mediapolygon", "__mediaimagepixels", "__mediasetimagepixels", "__mediasoundsamples", "__mediamicsamples":
+		return fs.mediaIntrinsic(c, name)
+	case "__aicomplete", "__aiembed", "__aiwait", "__aistate", "__airaw", "__aierror", "__aicancel", "__aifree",
+		"__aitools", "__airun", "__aischema", "__airesult":
+		return fs.aiIntrinsic(c, name)
 	default:
 		panic(internalf("unknown prelude intrinsic %q", name))
 	}

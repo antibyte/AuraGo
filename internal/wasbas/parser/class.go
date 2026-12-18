@@ -268,6 +268,10 @@ func (p *parser) member(ml *memberList) {
 	switch {
 	case k.Kind == lexer.SUB || k.Kind == lexer.FUNCTION:
 		p.memberProc(ml, mods, t.Span.Start)
+	case p.toolAhead():
+		tool := p.next()
+		p.toolTok = &tool
+		p.memberProc(ml, mods, t.Span.Start)
 	case k.Kind == lexer.DIM || k.Kind == lexer.IDENT:
 		p.memberFields(ml, mods)
 	case k.Kind == lexer.PROPERTY:

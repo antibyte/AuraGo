@@ -1,0 +1,14 @@
+take lantern
+1 0 []
+Take: item = "lantern"
+conf 0.75
+0 1 [refused: Go: steps out of range]
+conf 0.5
+0 1 [withheld]
+caught 93 engine restarted 0
+talk Anna about weather
+1 0 []
+person = "Anna"
+go 1 2
+Go: steps = 2, way = South
+0 0 [no call]

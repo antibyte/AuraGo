@@ -63,7 +63,7 @@ function fieldRadio(team) {
     s.time = 73;
     const clips = new Set();
     let last = 0;
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 20; i++) {
         const a = radio.update(s, ear);
         assert.ok(a && a.id !== last && !s.actors[a.id].human);
         assert.ok(a.clip.startsWith(team ? 'de-aside-' : 'en-aside-'));
@@ -73,7 +73,7 @@ function fieldRadio(team) {
         assert.equal(radio.update(s, ear), undefined);
         s.time++;
     }
-    assert.equal(clips.size, 10);
+    assert.equal(clips.size, 20);
     s.remaining = 12;
     assert.equal(radio.update(s, ear), undefined);
 }

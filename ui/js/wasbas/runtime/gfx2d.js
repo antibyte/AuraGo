@@ -15,6 +15,7 @@
   const SCREEN_MIN = 16;
   const SIDE_MAX = 2048;
   const IMAGES_MAX = 1024;
+  const POLYGON_MAX = 4096;
   const FRAME_DT = 1 / 60;
   const ACC_MAX = 0.25;
   const STEP_EPS = 1e-9;
@@ -83,12 +84,39 @@
       return id;
     }
 
-    // sync uploads changed pixels to the device before an image is drawn.
+    // sync uploads changed pixels to the device before an image is drawn. A live image with a fresh camera frame
+    // uploads the bitmap and keeps its pixels stale until something reads them (materialize).
     function sync(im) {
       if (!im.dirty) return;
-      dev.upload(im.token, im.pixels, im.w, im.h);
+      if (im.bitmap && im.stale) dev.uploadBitmap(im.token, im.bitmap, im.w, im.h);
+      else dev.upload(im.token, im.pixels, im.w, im.h);
       im.dirty = false;
     }
+
+    // materialize makes the pixel mirror of an image match its latest camera frame. Without a bitmap or a device
+    // it does nothing.
+    function materialize(im) {
+      if (!im.stale) return;
+      if (!im.bitmap || !dev) {
+        im.stale = false;
+        return;
+      }
+      im.pixels = dev.readBitmap(im.bitmap, im.w, im.h);
+      im.stale = false;
+    }
+    g.materialize = materialize;
+
+    // addLiveImage creates the live camera image (plan G18): 640 x 480, opaque black, the next image handle. It is
+    // error 7 at the image limit.
+    g.liveHandle = 0;
+    g.addLiveImage = function (stmt) {
+      if (g.liveHandle !== 0 && images.has(g.liveHandle)) return g.liveHandle;
+      if (images.size >= IMAGES_MAX) throw new R.WasBasRuntimeError(7, stmt);
+      const id = addPixels(START_W, 480, new Int32Array(START_W * 480));
+      images.get(id).live = true;
+      g.liveHandle = id;
+      return id;
+    };
 
     // addImage registers a decoded image for the runner's LoadImage (§7.2, §7.7). rgba is laid out as
     // getImageData returns it; alpha >= 128 is opaque (P3-7). A side outside 1…2048 or missing pixels is
@@ -177,6 +205,22 @@
       g.open = true;
       if (dev && finite2(x1, y1) && finite2(x2, y2) && finite2(x3, y3)) dev.triangle(x1, y1, x2, y2, x3, y3, color & RGB_MASK, filled !== 0);
     });
+    def('polygon', 'sii', function (blob, color, filled) {
+      g.open = true;
+      const xy = R.blob.readPoints(blob);
+      if (!xy || xy.length > 2 * POLYGON_MAX) return 5;
+      const n = xy.length / 2;
+      if (n < 3 || !dev) return 0;
+      const xs = new Array(n);
+      const ys = new Array(n);
+      for (let i = 0; i < n; i++) {
+        if (!finite2(xy[2 * i], xy[2 * i + 1])) return 0;
+        xs[i] = xy[2 * i];
+        ys[i] = xy[2 * i + 1];
+      }
+      dev.polygon(xs, ys, color & RGB_MASK, filled !== 0);
+      return 0;
+    });
     def('line_width', 'd', function (w) {
       g.lineWidth = w !== w ? 1 : clamp(w, 0.1, 64);
       style();
@@ -222,9 +266,27 @@
     });
     def('free_image', 'i', function (img) {
       const im = images.get(img);
-      if (!im) return 5;
+      if (!im || im.live) return 5;
       images.delete(img);
       if (dev) dev.freeImage(im.token);
+      return 0;
+    });
+    def('image_pixels', 'it', function (img, stmt) {
+      const im = images.get(img);
+      if (!im) throw new R.WasBasRuntimeError(5, stmt);
+      materialize(im);
+      return host.writeStr(R.blob.pixels(im.w, im.h, im.pixels));
+    });
+    def('set_image_pixels', 'is', function (img, blob) {
+      const im = images.get(img);
+      if (!im) return 5;
+      const px = R.blob.readPixels(blob);
+      if (!px || px.w !== im.w || px.h !== im.h) return 5;
+      const data = px.data;
+      for (let i = 0; i < data.length; i++) data[i] = data[i] < 0 ? -1 : data[i] & RGB_MASK;
+      im.pixels = data;
+      im.stale = false;
+      im.dirty = true;
       return 0;
     });
     def('image_width', 'it', function (img, stmt) {
@@ -275,6 +337,16 @@
       }
       return 0;
     });
+    def('draw_image_rect', 'idddd', function (img, x, y, w, h) {
+      g.open = true;
+      const im = images.get(img);
+      if (!im) return 5;
+      if (dev && finite2(x, y) && finite2(w, h) && w > 0 && h > 0) {
+        sync(im);
+        dev.drawImageRect(im.token, x, y, w, h);
+      }
+      return 0;
+    });
     def('draw_sprite', 'iddddi', function (img, x, y, angle, scale, frame) {
       g.open = true;
       const im = images.get(img);
@@ -289,6 +361,7 @@
       const im = images.get(img);
       if (!im) return 5;
       if (x >= 0 && x < im.w && y >= 0 && y < im.h) {
+        materialize(im);
         im.pixels[y * im.w + x] = color < 0 ? -1 : color & RGB_MASK;
         im.dirty = true;
       }
@@ -298,6 +371,7 @@
       const im = images.get(img);
       if (!im) throw new R.WasBasRuntimeError(5, stmt);
       if (x < 0 || x >= im.w || y < 0 || y >= im.h) return -1;
+      materialize(im);
       return im.pixels[y * im.w + x];
     });
     def('flip', '', function () {
@@ -348,6 +422,7 @@
     let fillRgb = -1;
     let strokeRgb = -1;
     let font = '';
+    let scratch = null;
 
     function css(rgb) {
       return '#' + (0x1000000 | rgb).toString(16).slice(1);
@@ -510,6 +585,47 @@
       drawImage: function (c, x, y) {
         if (!world()) return;
         ctx.drawImage(c, x, y);
+      },
+      // drawImageRect draws the whole image c scaled into the rectangle (x, y, rw, rh) under the camera.
+      drawImageRect: function (c, x, y, rw, rh) {
+        if (!world()) return;
+        ctx.drawImage(c, x, y, rw, rh);
+      },
+      // polygon fills (nonzero rule) or strokes the closed path through (xs[i], ys[i]) under the camera.
+      polygon: function (xs, ys, rgb, filled) {
+        if (!world()) return;
+        ctx.beginPath();
+        ctx.moveTo(xs[0], ys[0]);
+        for (let i = 1; i < xs.length; i++) ctx.lineTo(xs[i], ys[i]);
+        ctx.closePath();
+        if (filled) {
+          fill(rgb);
+          ctx.fill('nonzero');
+        } else {
+          stroke(rgb);
+          ctx.stroke();
+        }
+      },
+      // uploadBitmap paints a camera frame into the image canvas, scaled to iw x ih.
+      uploadBitmap: function (c, bitmap, iw, ih) {
+        const x = c.getContext('2d');
+        x.globalCompositeOperation = 'copy';
+        x.drawImage(bitmap, 0, 0, iw, ih);
+        x.globalCompositeOperation = 'source-over';
+      },
+      // readBitmap returns the pixels (RGB) of a frame scaled to iw x ih.
+      readBitmap: function (bitmap, iw, ih) {
+        if (!scratch) scratch = doc.createElement('canvas');
+        scratch.width = iw;
+        scratch.height = ih;
+        const x = scratch.getContext('2d', { willReadFrequently: true });
+        x.imageSmoothingEnabled = false;
+        x.globalCompositeOperation = 'copy';
+        x.drawImage(bitmap, 0, 0, iw, ih);
+        const d = x.getImageData(0, 0, iw, ih).data;
+        const out = new Int32Array(iw * ih);
+        for (let i = 0, j = 0; i < out.length; i++, j += 4) out[i] = (d[j] << 16) | (d[j + 1] << 8) | d[j + 2];
+        return out;
       },
       // Match the A-C diagonal and UVs used by WebGL and Sprite2D.Hits.
       // Keep ordinary rotation, scale and shear on a single unclipped blit.

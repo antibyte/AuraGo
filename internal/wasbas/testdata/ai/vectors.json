@@ -1,0 +1,20 @@
+{
+  "canonical": [
+    {
+      "in": "{\"function_calls\":[{\"name\":\"a\",\"arguments\":{\"x\":1}}],\"confidence\":0.5,\"total_time_ms\":12.5,\"stats\":{\"prefill_tps\":100,\"decode_tps\":50,\"ram_usage_mb\":300,\"keep\":1,\"inner\":[{\"pass_ms\":3,\"v\":2}]}}",
+      "out": "{\"function_calls\":[{\"name\":\"a\",\"arguments\":{\"x\":1}}],\"confidence\":0.5,\"stats\":{\"keep\":1,\"inner\":[{\"v\":2}]}}"
+    },
+    {
+      "in": "{\"function_calls\":[],\"suppressed_calls\":[],\"confidence\":0.25}",
+      "out": "{\"function_calls\":[],\"suppressed_calls\":[],\"confidence\":0.25}"
+    },
+    {
+      "in": "{\"z\":1,\"a\":2,\"m\":{\"y\":true,\"b\":null},\"decode_seconds\":9,\"list\":[3,2,1]}",
+      "out": "{\"z\":1,\"a\":2,\"m\":{\"y\":true,\"b\":null},\"list\":[3,2,1]}"
+    },
+    {
+      "in": "{\"function_calls\":[{\"name\":\"öffne\",\"arguments\":{\"target\":\"Tür € 😀\"}}],\"elapsed_ms\":3,\"ttft_ms\":1}",
+      "out": "{\"function_calls\":[{\"name\":\"öffne\",\"arguments\":{\"target\":\"Tür € 😀\"}}]}"
+    }
+  ]
+}

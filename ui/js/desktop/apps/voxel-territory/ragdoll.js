@@ -298,13 +298,35 @@ function settleBridge(b) {
     return step > 0.002;
 }
 
+// Bleed off relative limb motion, never the translation of the body.
+// This keeps a rocket's throw intact and suppresses alternating impulses
+// from neighbouring contact planes in a crater.
+function dampJoints(b) {
+    if (b.pivot) return;
+    const v = b.velocity;
+    for (let axis = 0; axis < 3; axis++) {
+        const centre = (v[axis] + v[axis + 10] + v[axis + 20] + v[axis + 30]) * 0.25;
+        for (let i = axis; i < b.joints * 10; i += 10) {
+            if (!b.p[i - axis + 3]) continue;
+            v[i] += (centre - v[i]) * (i < 70 ? 0.018 : 0.038);
+        }
+    }
+}
+
 function advanceBody(b, until, floor, map) {
     const frame = Math.max(0, (until - b.start) / dt);
     while (!b.sleeping && b.tick < frame) {
         if (b.pivot) pivot(b, b.start + (b.tick + 1) * dt);
         const tipping = b.support && settleBridge(b);
-        simulate(b, floor, map, 9, 0.13);
+        dampJoints(b);
+        simulate(b, floor, map, 9, 0.075);
         solveLimbs(b);
+        // Smooth rotations at the fixed 60 Hz solver rate. The render
+        // interpolation remains identical at 30 Hz, 144 Hz and late entry.
+        for (const frame of b.frames) {
+            frame.q.slerp(frame.last, 0.26);
+            frame.bend += (frame.lastBend - frame.bend) * 0.26;
+        }
         const steps = b.tick - b.woke;
         b.still = steps >= 45 && !tipping && atRest(b) ? b.still + 1 : 0;
         b.sleeping = b.still >= 9 || steps >= 240;

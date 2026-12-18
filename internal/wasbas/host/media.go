@@ -57,6 +57,8 @@ type Media struct {
 	images     map[int32]*mediaImage
 	lastImage  int32
 	sounds     map[int32]bool
+	soundPaths map[int32]string
+	liveImg    int32
 	lastSound  int32
 	allocBytes int64
 
@@ -254,6 +256,9 @@ func (md *Media) FreeImage(id int32) int32 {
 	if md.liveImage(id) == nil {
 		return 5
 	}
+	if id == md.liveImg {
+		return 5
+	}
 	delete(md.images, id)
 	return 0
 }
@@ -445,7 +450,12 @@ func (md *Media) LoadSound(path string) (int32, int32) {
 	if _, ok := md.asset(path); !ok {
 		return 0, 53
 	}
-	return md.NewSound(), 0
+	id := md.NewSound()
+	if md.soundPaths == nil {
+		md.soundPaths = map[int32]string{}
+	}
+	md.soundPaths[id] = path
+	return id, 0
 }
 
 // NewSound reserves a silent handle for a file or a generated effect.
@@ -468,6 +478,7 @@ func (md *Media) FreeSound(id int32) int32 {
 		return 5
 	}
 	delete(md.sounds, id)
+	delete(md.soundPaths, id)
 	return 0
 }
 

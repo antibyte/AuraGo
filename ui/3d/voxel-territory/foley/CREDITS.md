@@ -1,5 +1,9 @@
 # Voxel Territory sound design
 
+Three body impacts and the short bullet pass were generated for Voxel
+Territory with ElevenLabs Text to Sound v3. Each impact also mixes a
+quiet lead from the pass recording.
+
 The original foley pack and the two layered blasts use CC0 1.0 recordings.
 https://creativecommons.org/publicdomain/zero/1.0/
 
@@ -40,3 +44,6 @@ on Pixabay under the [Pixabay Content License](https://pixabay.com/service/licen
 The soft grenade landing, Panzerfaust impact (take 5, concrete), remaining effects and location
 recordings were generated for this game with ElevenLabs Text to Sound v3. Outdoor and underground soundscapes
 are stereo loops. The game positions mono effects around the listener.
+
+The hard fall and mechanical mine switch use ElevenLabs Text to Sound v3.
+A brief filtered air release follows the switch click.

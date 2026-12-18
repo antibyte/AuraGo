@@ -17,10 +17,11 @@
     }
     const runner = window.WasBasIDE.createRunner({
         host: byId('stage'), embedded: data, assetRoot: () => data.storage, t,
-        micButton: byId('mic'),
+        micButton: byId('mic'), camButton: byId('cam'), native: data.native === true,
         onShortcut: key => key === 'Shift+F5' ? runner.stop() : play(),
         onStoreError: () => warn('store_failed'),
         onMicError: () => warn('mic_failed'),
+        onCamError: () => warn('cam_failed'),
         onAudioBlocked: () => { if (!notice.textContent) warn('audio_blocked'); },
         onStatus(state) {
             stop.disabled = state === 'idle';

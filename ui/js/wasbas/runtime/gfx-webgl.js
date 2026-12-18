@@ -94,6 +94,78 @@
     return n < SEGMENTS_MIN ? SEGMENTS_MIN : n > SEGMENTS_MAX ? SEGMENTS_MAX : n;
   }
 
+  // earClip triangulates the simple polygon (xs, ys) by ear clipping and returns the corner indices of the
+  // triangles into the cleaned point list as {xs, ys, tris}: repeated neighbours and a closing duplicate are
+  // dropped, fewer than 3 points give no triangles, and the order is made counter-clockwise (positive shoelace
+  // area). A polygon that crosses itself has no ears left at some point: the rest is drawn as a fan, so the
+  // result there depends on the renderer (documented).
+  function earClip(xs, ys) {
+    const px = [];
+    const py = [];
+    for (let i = 0; i < xs.length; i++) {
+      if (px.length > 0 && px[px.length - 1] === xs[i] && py[py.length - 1] === ys[i]) continue;
+      px.push(xs[i]);
+      py.push(ys[i]);
+    }
+    while (px.length > 1 && px[0] === px[px.length - 1] && py[0] === py[py.length - 1]) {
+      px.pop();
+      py.pop();
+    }
+    const n = px.length;
+    if (n < 3) return { xs: px, ys: py, tris: [] };
+    let area = 0;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      area += px[i] * py[j] - px[j] * py[i];
+    }
+    if (area < 0) {
+      px.reverse();
+      py.reverse();
+    }
+    const cross = function (a, b, c) {
+      return (px[b] - px[a]) * (py[c] - py[a]) - (py[b] - py[a]) * (px[c] - px[a]);
+    };
+    const inside = function (p, a, b, c) {
+      if ((px[p] === px[a] && py[p] === py[a]) || (px[p] === px[b] && py[p] === py[b]) || (px[p] === px[c] && py[p] === py[c])) return false;
+      return cross(a, b, p) >= 0 && cross(b, c, p) >= 0 && cross(c, a, p) >= 0;
+    };
+    const idx = [];
+    for (let i = 0; i < n; i++) idx.push(i);
+    const tris = [];
+    let start = 0;
+    while (idx.length > 3) {
+      const len = idx.length;
+      let found = -1;
+      for (let k = 0; k < len && found < 0; k++) {
+        const i = (start + k) % len;
+        const a = idx[(i + len - 1) % len];
+        const b = idx[i];
+        const c = idx[(i + 1) % len];
+        if (!(cross(a, b, c) > 0)) continue;
+        let ear = true;
+        for (let m = 0; m < len; m++) {
+          const p = idx[m];
+          if (p !== a && p !== b && p !== c && inside(p, a, b, c)) {
+            ear = false;
+            break;
+          }
+        }
+        if (ear) {
+          tris.push(a, b, c);
+          found = i;
+        }
+      }
+      if (found < 0) {
+        for (let k = 1; k + 1 < len; k++) tris.push(idx[0], idx[k], idx[k + 1]);
+        return { xs: px, ys: py, tris: tris };
+      }
+      idx.splice(found, 1);
+      start = found % idx.length;
+    }
+    tris.push(idx[0], idx[1], idx[2]);
+    return { xs: px, ys: py, tris: tris };
+  }
+
   function createWebGLDevice(canvas) {
     let gl = null;
     try {
@@ -406,6 +478,17 @@
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, token.w, token.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, scratch.subarray(0, n * 4));
     }
 
+    // storeBitmap fills token's texture from its camera frame. A closed or unusable bitmap leaves the texture as it is.
+    function storeBitmap(token) {
+      if (!token.held.tex) token.held.tex = texture(gl.NEAREST);
+      gl.bindTexture(gl.TEXTURE_2D, token.held.tex);
+      try {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, token.bitmap);
+      } catch (err) {
+        token.bitmap = null;
+      }
+    }
+
     // trimGlyphs deletes the oldest glyph textures, never keep, while the cache is over GLYPHS_MAX entries or
     // GLYPH_TEXELS texels. A batch that may use one of them is drawn first.
     function trimGlyphs(keep) {
@@ -475,7 +558,8 @@
             continue;
           }
           token.held.tex = null;
-          if (token.pixels) store(token);
+          if (token.bitmap) storeBitmap(token);
+          else if (token.pixels) store(token);
         }
         lost = false;
       } catch (err) {
@@ -587,6 +671,26 @@
           segment(m, x3, y3, x1, y1, lineWidth, col);
         }
       },
+      // polygon fills by ear clipping (in the same triangle path as triangle) or strokes the closed outline.
+      polygon: function (xs, ys, rgb, filled) {
+        const m = shape(6 * xs.length);
+        if (!m) return;
+        const col = premul(rgb, alpha);
+        if (filled) {
+          const c = earClip(xs, ys);
+          for (let i = 0; i < c.tris.length; i += 3) {
+            const a = c.tris[i];
+            const b = c.tris[i + 1];
+            const d = c.tris[i + 2];
+            tri(m, c.xs[a], c.ys[a], c.xs[b], c.ys[b], c.xs[d], c.ys[d], col);
+          }
+        } else if (!outline(m, xs, ys, lineWidth / 2, col)) {
+          for (let i = 0; i < xs.length; i++) {
+            const j = (i + 1) % xs.length;
+            segment(m, xs[i], ys[i], xs[j], ys[j], lineWidth, col);
+          }
+        }
+      },
       // text draws the glyph texture with its top left GLYPH_PAD pixels before (x, y), under the camera (P3-6).
       text: function (x, y, text, rgb, size) {
         if (skip || lost || !text) return;
@@ -601,13 +705,34 @@
       // upload keeps the pixel mirror (RGB or -1) for restores and fills the texture: opaque or fully transparent.
       upload: function (token, pixels, iw, ih) {
         token.pixels = pixels;
+        token.bitmap = null;
         token.w = iw;
         token.h = ih;
         if (!lost) store(token);
       },
+      // uploadBitmap fills the texture from a camera frame (opaque RGB). The bitmap is kept for a context restore
+      // and the pixel mirror is dropped until the next upload.
+      uploadBitmap: function (token, bitmap, iw, ih) {
+        if (token === batchTex) flush();
+        token.pixels = null;
+        token.bitmap = bitmap;
+        token.w = iw;
+        token.h = ih;
+        if (!lost) storeBitmap(token);
+      },
+      // readBitmap reads a frame back through a Canvas2D scratch canvas (the 2D device's reader).
+      readBitmap: function (bitmap, iw, ih) {
+        if (!decoder) decoder = R.createCanvasDevice(doc.createElement('canvas'));
+        return decoder.readBitmap(bitmap, iw, ih);
+      },
       drawImage: function (token, x, y) {
         if (skip || !begin(token, 6)) return;
         box(matrix || IDENTITY, x, y, x + token.w, y + token.h, 0, 0, 1, 1, tint);
+      },
+      // drawImageRect draws the whole image scaled into the rectangle (x, y, rw, rh).
+      drawImageRect: function (token, x, y, rw, rh) {
+        if (skip || !begin(token, 6)) return;
+        box(matrix || IDENTITY, x, y, x + rw, y + rh, 0, 0, 1, 1, tint);
       },
       // A warped sprite shares the regular texture batch and camera.
       spriteQuad: function (token, sx, sy, sw, sh, ax, ay, bx, by, cx, cy, dx, dy) {
@@ -643,6 +768,7 @@
         if (finals) finals.unregister(token);
         release(token.held);
         token.pixels = null;
+        token.bitmap = null;
       },
       // present draws the batch, resolves the multisampled back buffer and blits it to the canvas.
       present: function () {
@@ -739,6 +865,7 @@
     return { device: R.createCanvasDevice(target), kind: '2d', canvas: target };
   }
 
+  R.earClip = earClip;
   R.createWebGLDevice = createWebGLDevice;
   R.createGfxDevice = createGfxDevice;
 })();

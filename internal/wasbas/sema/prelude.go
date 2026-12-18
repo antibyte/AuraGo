@@ -43,6 +43,7 @@ func (m *Module) isPrelude() bool { return m != nil && strings.HasPrefix(m.Key, 
 // "__" are reserved for the prelude: WB2001 in user code.
 func (c *checker) preludeModules(files []*ast.File) []*Module {
 	idents, exc := c.scanIdents(files, true)
+	declared := declaredNames(files)
 	qb, needs := hasQBFile(files), qbNeeds(files)
 	if c.fs == nil {
 		return nil
@@ -52,7 +53,7 @@ func (c *checker) preludeModules(files []*ast.File) []*Module {
 	for changed := true; changed; {
 		changed = false
 		for i, pm := range all {
-			need := mentions(pm, idents, exc) || (qb && pm.AnyQB) || needs&pm.Need != 0
+			need := mentions(pm, idents, exc, declared) || (qb && pm.AnyQB) || needs&pm.Need != 0
 			if parsed[i] != nil || !need {
 				continue
 			}
@@ -133,17 +134,58 @@ func (c *checker) scanIdents(files []*ast.File, user bool) (map[string]bool, boo
 }
 
 // mentions reports whether prelude module pm is needed: one of its Public
-// names is among idents, or it is the exceptions module and exc is set.
-func mentions(pm prelude.Module, idents map[string]bool, exc bool) bool {
+// names is among idents, or it is the exceptions module and exc is set. For
+// the module ai only, a name that a user file declares itself (declared) is no
+// mention, so a program's own variable "job" does not pull the module in.
+func mentions(pm prelude.Module, idents map[string]bool, exc bool, declared map[string]bool) bool {
 	if exc && pm.Name == "exceptions" {
 		return true
 	}
 	for _, n := range pm.Names {
+		if pm.Name == "ai" && declared[fold(n)] {
+			continue
+		}
 		if idents[fold(n)] {
 			return true
 		}
 	}
 	return false
+}
+
+// declaredNames collects the case-folded names that the user files declare
+// themselves: procedures, types, classes, interfaces, enums, constants,
+// variables and fields at any level (H11 of the AI plan).
+func declaredNames(files []*ast.File) map[string]bool {
+	out := map[string]bool{}
+	add := func(id *ast.Ident) {
+		if id != nil {
+			out[fold(id.Name)] = true
+		}
+	}
+	for _, f := range files {
+		ast.Inspect(f, func(n ast.Node) bool {
+			switch n := n.(type) {
+			case *ast.ProcDecl:
+				add(n.Name)
+			case *ast.TypeDecl:
+				add(n.Name)
+			case *ast.ClassDecl:
+				add(n.Name)
+			case *ast.InterfaceDecl:
+				add(n.Name)
+			case *ast.EnumDecl:
+				add(n.Name)
+			case *ast.ConstItem:
+				add(n.Name)
+			case *ast.DimVar:
+				add(n.Name)
+			case *ast.FieldDecl:
+				add(n.Name)
+			}
+			return true
+		})
+	}
+	return out
 }
 
 // hasQBFile reports a user file in the QB dialect; the program then needs the
@@ -262,6 +304,28 @@ var intrinsics = map[string]struct {
 	"__parraise":    {3, types.TVoid},
 	"__pardispatch": {1, types.TString},
 	"__parfork":     {1, types.TLong},
+
+	// The media intrinsics (AI and media plan 1, contract C3).
+	"__mediapolygon":        {3, types.TVoid},
+	"__mediaimagepixels":    {1, types.TString},
+	"__mediasetimagepixels": {2, types.TVoid},
+	"__mediasoundsamples":   {1, types.TString},
+	"__mediamicsamples":     {1, types.TString},
+
+	// The AI intrinsics (AI plan 2, contract K4). __AiResult has the type of
+	// its sample; the entry is a placeholder.
+	"__aicomplete": {2, types.TInteger},
+	"__aiembed":    {1, types.TInteger},
+	"__aiwait":     {2, types.TVoid},
+	"__aistate":    {1, types.TInteger},
+	"__airaw":      {1, types.TString},
+	"__aierror":    {1, types.TString},
+	"__aicancel":   {1, types.TVoid},
+	"__aifree":     {1, types.TVoid},
+	"__aitools":    {1, types.TString},
+	"__airun":      {2, types.TInteger},
+	"__aischema":   {1, types.TString},
+	"__airesult":   {3, types.TVoid},
 }
 
 // intrinsicExpr checks "__Name(args)" in an expression of a prelude file. Like
@@ -315,6 +379,7 @@ func (c *checker) intrinsic(node ast.Node, id *ast.Ident, args []ast.Expr, inExp
 		ok = !bad(t)
 	}
 	result := spec.result
+	var dec *AiDecode
 	switch fold(id.Name) {
 	case "__equals":
 		ok = c.coerce(args[1], c.expr(args[1]), t, ctxConvert) && ok
@@ -347,15 +412,47 @@ func (c *checker) intrinsic(node ast.Node, id *ast.Ident, args []ast.Expr, inExp
 		// __ParDecode(sample As T, blob As String, pos As Integer) As T.
 		ok = c.parArgs(args, t, t, types.TString, types.TInteger) && ok
 		result = t
+	case "__mediapolygon":
+		ok = c.parArgs(args, t, types.TString, types.TInteger, types.TInteger) && ok
+	case "__mediaimagepixels", "__mediasoundsamples", "__mediamicsamples":
+		ok = c.parArgs(args, t, types.TInteger) && ok
+	case "__mediasetimagepixels":
+		ok = c.parArgs(args, t, types.TInteger, types.TString) && ok
+	case "__aicomplete":
+		ok = c.parArgs(args, t, types.TString, types.TString) && ok
+	case "__aiembed":
+		ok = c.parArgs(args, t, types.TString) && ok
+	case "__aiwait":
+		ok = c.parArgs(args, t, types.TInteger, types.TInteger) && ok
+	case "__airun":
+		ok = c.parArgs(args, t, types.TInteger, types.TString) && ok
+	case "__aistate", "__airaw", "__aierror", "__aicancel", "__aifree", "__aitools":
+		ok = c.parArgs(args, t, types.TInteger) && ok
+	case "__aischema":
+		// __AiSchema(sample As T) As String: T is a record Type (WB2614).
+		if ok {
+			if dec = c.aiSample(args[0], t, true); dec == nil {
+				ok = false
+			}
+		}
+	case "__airesult":
+		// __AiResult(sample As T, job As Integer, k As Integer) As T.
+		ok = c.parArgs(args, t, t, types.TInteger, types.TInteger) && ok
+		if ok {
+			if dec = c.aiSample(args[0], t, false); dec == nil {
+				ok = false
+			}
+		}
+		result = t
 	default:
-		// __ParWait, __ParKill and __ParFork take one Integer.
+		// __ParWait,__ParKill and __ParFork take one Integer.
 		ok = c.coerce(args[0], t, types.TInteger, ctxConvert)
 	}
 	if !ok {
 		return nil
 	}
 	n := len(args)
-	c.info.Calls[node] = &Call{Kind: CallIntrinsic, Args: args, Defaults: make([]*types.ConstValue, n), ByRefOut: make([]bool, n), Result: result}
+	c.info.Calls[node] = &Call{Kind: CallIntrinsic, Args: args, Defaults: make([]*types.ConstValue, n), ByRefOut: make([]bool, n), Result: result, Ai: dec}
 	if inExpr && result.Kind() == types.Void {
 		c.report("WB2005", id.S, "name", id.Name)
 		return nil

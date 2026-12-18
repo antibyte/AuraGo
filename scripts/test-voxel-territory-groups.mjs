@@ -5,7 +5,12 @@ import { coordinate, routePreference } from '../ui/js/desktop/apps/voxel-territo
 import { vergeGoal } from '../ui/js/desktop/apps/voxel-territory/tactics.js';
 import { observerControls } from '../ui/js/desktop/apps/voxel-territory/observer.js';
 import { clear, field, nearest } from '../ui/js/desktop/apps/voxel-territory/world.js';
-import { think } from '../ui/js/desktop/apps/voxel-territory/squad.js';
+import { steer, think } from '../ui/js/desktop/apps/voxel-territory/squad.js';
+import { canSabotage, demolitionGoal, reserveCharge } from '../ui/js/desktop/apps/voxel-territory/demolition.js';
+import { descent, detour, freeFeet } from '../ui/js/desktop/apps/voxel-territory/detour.js';
+import { blast } from '../ui/js/desktop/apps/voxel-territory/devices.js';
+import { structureTick } from '../ui/js/desktop/apps/voxel-territory/collapse.js';
+import { avoid } from '../ui/js/desktop/apps/voxel-territory/vantage.js';
 
 function rosters() {
     for (const index of sites.keys()) {
@@ -59,7 +64,9 @@ function rosters() {
         assert.ok(game.actors.every(a => a.goal && (mode === 'survival' || a.slot === 5)));
     }
     assert.equal(createMatch({ teamSize: 12 }).teamSize, 8);
-    assert.equal(createMatch({ index: 6, teamSize: 8 }).duration, 330);
+    assert.equal(createMatch({ index: 5, teamSize: 8 }).duration, 1320);
+    assert.equal(createMatch({ index: 5, teamSize: 16 }).duration, 1380);
+    assert.equal(createMatch({ index: 6, teamSize: 8 }).duration, 345);
     assert.equal(createMatch({ index: 6, teamSize: 16 }).duration, 360);
 }
 
@@ -135,7 +142,109 @@ function teamwork(teamSize) {
     assert.equal(routePreference(g, a), undefined);
 }
 
+function trappedWalkers() {
+    const g = createMatch({ index: 1, teamSize: 16, botsOnly: true, seed: 1000 });
+    const a = g.actors[12], w = g.world;
+    for (const b of g.actors) if (b !== a) b.hp = 0;
+    const s = w.structures.find(s => s.roof);
+    Object.assign(a, { x: s.x, z: s.z, y: s.roof.levels[0], vy: 0 });
+    descent(w, a);
+    assert.ok(a.perch?.returning && a.perch.lift === s.roof);
+    a.perch = null;
+    s.roof.gaps = [[1, 2]];
+    descent(w, a);
+    assert.ok(!a.perch, 'reused severed ladder');
+    a.recover = detour(g, a, g.objective);
+    assert.ok(a.recover && a.recover.y === a.y, 'no safe lateral move on isolated roof');
+    g.devices = [{ kind: 'mine', team: a.team, x: a.x + 0.9, y: a.y, z: a.z }];
+    assert.deepEqual(avoid(g, a, 1, 0), [1, 0]);
+    Object.assign(a, { x: s.x - 3, z: s.z - s.d / 2 + 0.45, y: 0, height: 1.75 });
+    assert.ok(!clear(w, a.x, a.z, a.y, 0.34));
+    assert.ok(freeFeet(g, a) && clear(w, a.x, a.z, a.y, 0.34, a.height));
+    assert.ok(a.z > s.z - s.d / 2, 'escaped through solid wall');
+
+    // At an inside corner each first step runs along the other wall.
+    // The regular 34 cm movement radius fits with just 5 mm to spare.
+    Object.assign(a, { x: s.x, z: s.z, y: 0 });
+    const corner = [
+        { x0: a.x - 1, x1: a.x - 0.345, z0: a.z - 1, z1: a.z + 2, y: 0, h: 2 },
+        { z0: a.z - 1, z1: a.z - 0.345, x0: a.x - 1, x1: a.x + 2, y: 0, h: 2 },
+    ];
+    w.bins = w.bins.map(() => corner);
+    const step = detour(g, a, g.objective);
+    assert.ok(step && (step.x > a.x || step.z > a.z), 'pinned in a walkable corner');
+}
+
+function engineerRaids() {
+    {
+        const g = createMatch({ index: 2, teamSize: 16, botsOnly: true, seed: 1000 });
+        for (const b of g.actors) b.hp = b.down = 0;
+        const a = g.actors.find(b => b.role === 2);
+        const s = g.world.structures.find(s => s.tower);
+        const ally = g.actors.find(b => b !== a && b.team === a.team);
+        Object.assign(a, { hp: 100, charge: 1, deviceAt: 0, x: s.x, z: s.z, y: 0, shield: 0 });
+        g.contacts = [[], []];
+        const contacts = g.contacts[a.team];
+        g.time = 44;
+        contacts.push({ x: s.x + 6, z: s.z, y: 0, at: 44 });
+        assert.ok(!demolitionGoal(g, a), 'single passer-by');
+        contacts.push({ x: s.x + 7, z: s.z, y: 0, at: 44 });
+        Object.assign(ally, { x: s.x, z: s.z, y: s.levels[0], hp: 100 });
+        g.time += 2;
+        assert.ok(!demolitionGoal(g, a), 'friendly sniper above');
+        ally.hp = 0;
+        g.time += 2;
+        assert.equal(demolitionGoal(g, a)?.s, s, 'enemy group near a commanding tower');
+    }
+    for (const tower of [true, false]) {
+        const g = createMatch({ index: 0, teamSize: 16, botsOnly: true, seed: 1000 });
+        for (const b of g.actors) b.hp = b.down = 0;
+        const a = g.actors.find(b => b.role === 2);
+        const s = g.world.structures.find(s => !!s.tower === tower);
+        Object.assign(a, { hp: 100, charge: 1, deviceAt: 0, x: s.x, z: s.z, y: 0, shield: 0, scan: 0 });
+        g.time = 42;
+        g.tick = 5040;
+        g.contacts = [[], []];
+        const enemy = g.actors.find(b => b.team !== a.team);
+        const contact = { x: s.x, z: s.z, y: s.levels[0], at: 20 };
+        g.contacts[a.team][enemy.id] = contact;
+        assert.ok(!demolitionGoal(g, a), 'old sighting');
+        a.assessAt = 0;
+        contact.at = g.time;
+        const plan = demolitionGoal(g, a);
+        assert.equal(plan?.s, s);
+        for (let i = 0; i < 420 && !g.devices.length; i++) {
+            if (!(i % 6)) think(g, a);
+            steer(g, a, 1 / 30);
+            g.time += 1 / 30;
+            g.tick += 4;
+        }
+        const bomb = g.devices[0];
+        assert.equal(bomb?.kind, 'bomb');
+        assert.ok(!bomb.depot && a.retreat && g.time > 49 && !canSabotage(g, a));
+        g.time = bomb.until;
+        blast(g, bomb);
+        structureTick(g);
+        assert.ok(s.parts.some(b => b.solids?.length || b.gone), 'no structural damage');
+        assert.ok(g.world.falling.length, 'no detached pieces');
+    }
+    const g = createMatch({ index: 6, botsOnly: true });
+    const a = g.actors.find(b => b.team === g.attack && b.role === 2);
+    assert.equal(reserveCharge(g, a), false);
+    g.stage = 1;
+    g.progress = 0.75;
+    assert.ok(reserveCharge(g, a));
+    g.progress = 0;
+    g.time = g.duration * 0.8;
+    assert.ok(reserveCharge(g, a) && !demolitionGoal(g, a));
+    g.objective.kind = 'demolish';
+    g.time = 1;
+    assert.ok(reserveCharge(g, a));
+}
+
 export function checkGroups() {
+    trappedWalkers();
+    engineerRaids();
     rosters();
     teamwork(8);
     teamwork(16);

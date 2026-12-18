@@ -118,6 +118,7 @@ function classify(R, err, debugMap, out) {
 // before createHost, and a load failure stops the run as trap "load: <file>: <reason>". Option assets ({path:
 // Uint8Array}) is the headless asset store (host.assetBytes); g3dModel (default true) is the 3D model mode of §6.3,
 // false loads the real three scene, the loaders and Rapier. A performer that returns a Promise is awaited.
+// S2-T08: option aiScript ({answers: [...]}, the parsed NAME.ai.json) is the scripted AI engine of ai.js.
 export async function runModule(input, opts = {}) {
   const R = loadRuntime();
   const fuel = opts.fuel > 0 ? opts.fuel : HARNESS_FUEL;
@@ -159,6 +160,7 @@ export async function runModule(input, opts = {}) {
     assets: assets ? (p) => (Object.prototype.hasOwnProperty.call(assets, p) ? assets[p] : null) : null,
     g3dModel,
     wasmModule: module,
+    aiScript: opts.aiScript || null,
   });
   const out = { stop: 'done', exitCode: 0, stdout: '', screen: '', error: null, yields: 0, slices: 0, frames: 0, commands: { counts: {}, last: [] }, assetsMissing: [], pix: '' };
   let flush = null;

@@ -60,6 +60,10 @@ func logArgs(idx int, args []any) []any {
 		case int64:
 			out[i] = int64(int32(v))
 		case *strObj:
+			if at, ok := logCount[host.Registry[idx].Module+"."+host.Registry[idx].Name]; ok && at == i {
+				out[i] = int64(host.BlobCount(v.u))
+				continue
+			}
 			out[i] = host.UTF8(v.u[:min(len(v.u), logUnits)])
 		default:
 			out[i] = a

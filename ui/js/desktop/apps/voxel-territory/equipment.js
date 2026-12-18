@@ -3,6 +3,7 @@ import { gear } from './loadout.js';
 import { Batch } from './scenery.js';
 import { provisions } from './supplies.js';
 import { clamp, arena } from './maps.js';
+import { floorAt } from './world.js';
 
 const olive = 0x5d6243,
     edge = 0x252f2c,
@@ -65,7 +66,7 @@ function model(build) {
     return mesh;
 }
 
-export function fieldStores(scene, index) {
+export function fieldStores(scene, index, history = {}, world) {
     const { packs, post } = provisions(index);
     const healthRack = new T.Group(), ammoRack = new T.Group();
     scene.add(healthRack, ammoRack);
@@ -127,8 +128,45 @@ export function fieldStores(scene, index) {
         scene.add(items);
         groups[name] = items;
     }
+    // Timed-out supply bags leave only flattened, unmarked canvas. Real
+    // pickups are immediate and the worker still owns stock and expiry.
+    const empty = model(box => pouch((...v) => {
+        if (v[6] !== teal && v[6] !== gold) box(...v);
+    }, false));
+    const canvas = new T.InstancedMesh(empty.geometry, empty.material, 384);
+    canvas.name = 'Empty pouches';
+    canvas.frustumCulled = false;
+    scene.add(canvas);
+    const bags = history.bags ??= [];
     const dummy = new T.Object3D();
     return (s, t) => {
+        if (!s.packs || t < history.bagTime) bags.length = 0;
+        const previous = history.lastPacks;
+        if (s.packs && previous && t >= history.bagTime && s.packs !== previous && history.inView) {
+            for (const p of previous) {
+                if (p.owner < 0 || p.expires > t || bags.length >= canvas.instanceMatrix.count ||
+                    !history.inView(p.x, p.y + 0.15, p.z, 0.39) ||
+                    s.packs.some(b => b.owner === p.owner && b.born === p.born)) continue;
+                bags.push({ x: p.x, y: p.y, z: p.z, at: t });
+            }
+        }
+        history.lastPacks = s.packs;
+        history.bagTime = t;
+        canvas.count = 0;
+        for (let i = bags.length - 1; i >= 0; i--) {
+            const { x, y, z, at } = bags[i];
+            if (!history.inView(x, y + 0.15, z, 0.39) || Math.abs(floorAt(world, x, z, y) - y) > 0.08) {
+                bags.splice(i, 1);
+                continue;
+            }
+            dummy.position.set(x, y + 0.018, z);
+            dummy.rotation.set(0, x * 2.7, 0);
+            dummy.scale.y = 1 - 0.74 * clamp((t - at) / 0.65, 0, 1);
+            dummy.updateMatrix();
+            canvas.setMatrixAt(canvas.count++, dummy.matrix);
+        }
+        if (canvas.count) canvas.instanceMatrix.needsUpdate = true;
+        dummy.scale.y = 1;
         const owner = s.post?.owner;
         signal.material.color.set(owner === 0 ? 0xffbd63 : owner === 1 ? 0x68b4ff : 0x988d79);
         radio.visible = signal.visible = !arena(s.mode);

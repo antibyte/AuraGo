@@ -7,8 +7,9 @@
     const VENDOR = '/js/vendor/wasbas/';
     const BASE = ['core', 'console', 'gfx2d', 'gfx-webgl', 'input', 'audio', 'qb-screen', 'storage', 'screen-view'];
     const RUN_LABELS = ['idle', 'building', 'running', 'sleeping', 'input', 'waiting_key', 'loading',
-        'done', 'stopped', 'error', 'trap', 'ready_timeout', 'audio_blocked', 'store_failed', 'mic_failed', 'threads', 'threads_stopped'];
-    const TOOL_LABELS = ['restart', 'stop', 'fullscreen', 'mic', 'mic_off', 'mic_on', 'mic_pending'];
+        'done', 'stopped', 'error', 'trap', 'ready_timeout', 'audio_blocked', 'store_failed', 'mic_failed', 'cam_failed', 'threads', 'threads_stopped'];
+    const TOOL_LABELS = ['restart', 'stop', 'fullscreen', 'mic', 'mic_off', 'mic_on', 'mic_pending', 'cam', 'cam_off', 'cam_on', 'cam_pending'];
+    const CONSENT_LABELS = ['mic', 'cam', 'allow', 'deny'];
     const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; " +
         "frame-src about:; connect-src data: blob:; media-src data: blob:; img-src data: blob:; base-uri 'none'; form-action 'none'";
     // Only programs with threads may start blob: Workers; every other export keeps POLICY unchanged.
@@ -127,6 +128,8 @@
         if (uses('wb_synth') || uses('wb_midi')) extra.push('synth-dsp', 'synth');
         if (uses('wb_midi')) extra.push('midi');
         if (uses('wb_speech')) extra.push('speech');
+        if (uses('wb_mic')) extra.push('mic');
+        if (uses('wb_cam')) extra.push('cam');
         if (uses('wb_mod')) {
             vendor.push('openmpt.iife');
             extra.push('mod');
@@ -153,7 +156,7 @@
             const mark = preload ? '\n;WasBasRuntime.loadedScripts.add("' + folder + '/' + file + '");' : '';
             return inline(code + mark);
         }
-        const [css, scripts, bridge, player, style, licenses, transport] = await Promise.all([
+        const [css, scripts, devices, bridge, player, style, licenses, transport] = await Promise.all([
             Promise.all([source('/css/wasbas-runner.css'), forms ? source('/css/wasbas-forms.css') : '']).then(parts => parts.join('\n')),
             Promise.all([
                 ...BASE.map(name => script(name, 'runtime')),
@@ -166,6 +169,7 @@
                 ...(threads ? [script('par', 'runtime', true)] : []),
                 script('runner', 'runtime')
             ]),
+            source('/js/desktop/apps/wasbas/wasbas-devices.js'),
             source('/js/desktop/apps/wasbas/wasbas-run.js'),
             source('/js/wasbas/standalone.js'),
             source('/css/wasbas-standalone.css'),
@@ -179,7 +183,7 @@
         const doc = '<!doctype html><html data-wb-parent="*"' + (native ? ' data-wb-native' : '') + '><head><meta charset="utf-8">' +
             '<meta http-equiv="Content-Security-Policy" content="' + policyFor(threads) + '"><style>' + css +
             '</style>' + scripts.join('') + workers + '</head><body><div id="wb-screen" class="wb-screen" tabindex="0"></div></body></html>';
-        return { doc, bridge, player, style, licenses, transport, threads };
+        return { doc, devices, bridge, player, style, licenses, transport, threads };
     }
 
     function application(title, lang, data, resources, t, esc) {
@@ -191,6 +195,7 @@
             policy = policy.replace('connect-src data:', "connect-src 'self' data:");
             labels['wasbas.toolbar.logout'] = t('wasbas.export.logout');
         }
+        for (const key of CONSENT_LABELS) labels['wasbas.consent.' + key] = t('wasbas.consent.' + key);
         if (resources.transport) {
             for (const key of ['title','scope','cookies','allow','deny']) labels['wasbas.network.' + key] = t('wasbas.network.' + key);
         }
@@ -200,9 +205,9 @@
             storage: 'wasbas.app.' + crypto.getRandomValues(new Uint32Array(4)).join('-')
         }).replace(/</g, '\\u003c');
         function button(id, action) {
-            return '<button id="' + id + '"' + (id === 'mic' ? ' hidden' : '') + '>' + esc(labels['wasbas.toolbar.' + action]) + '</button>';
+            return '<button id="' + id + '"' + (id === 'mic' || id === 'cam' ? ' hidden' : '') + '>' + esc(labels['wasbas.toolbar.' + action]) + '</button>';
         }
-        const controls = '<nav>' + button('mic', 'mic') + button('restart', 'restart') +
+        const controls = '<nav>' + button('mic', 'mic') + button('cam', 'cam') + button('restart', 'restart') +
             button('stop', 'stop') + button('full', 'fullscreen') + (data.backend ? button('logout', 'logout') : '') + '</nav>';
         const toolbar = data.native
             ? '<details><summary><span id="status"></span></summary>' + controls + '</details>'
@@ -215,7 +220,7 @@
             '<!-- WasBas runtime · AuraGo · GPL-3.0 · https://github.com/antibyte/AuraGo -->',
             toolbar, '<div role="status" id="notice"></div><main id="stage"></main>',
             '<script type="application/json" id="package">', payload, '</script>',
-            inline(resources.bridge), inline(resources.player), '</body></html>'
+            inline(resources.devices), inline(resources.bridge), inline(resources.player), '</body></html>'
         ], { type: 'text/html;charset=utf-8' });
     }
 

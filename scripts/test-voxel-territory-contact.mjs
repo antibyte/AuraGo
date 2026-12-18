@@ -211,6 +211,9 @@ function climbingContact() {
     const kit = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
     const rig = kit.soldier(0, 0, 0), palm = new Vector3();
     const gloves = rig.root.children[0].children.slice(3, 5).map(node => node.children[0].children[0]);
+    const first = kit.soldier(0, 0, 0, true), check = new Vector3();
+    const [, foreLeft, handLeft, foreRight, handRight, upperLeft, upperRight] = first.body.children;
+    const arms = [[upperLeft, foreLeft, handLeft], [upperRight, foreRight, handRight]];
     const sides = new Set();
     for (const index of [0, 1, 3]) {
         const g = createMatch({ index, botsOnly: true }), w = g.world, a = g.actors[0];
@@ -231,6 +234,20 @@ function climbingContact() {
                     assert.equal(Math.sign(Math.cos(pose.yaw)), Math.sign(rail.x - x));
                     rig.update(pose, ++g.tick / 30, false);
                     rig.root.updateMatrixWorld(true);
+                    first.update(pose, g.tick / 30, false);
+                    first.root.position.set(pose.x, pose.y + pose.height * 0.9, pose.z);
+                    first.root.rotation.set(pose.pitch, -pose.yaw - Math.PI / 2, 0, 'YXZ');
+                    first.root.updateMatrixWorld(true);
+                    for (const [j, [upper, fore, hand]] of arms.entries()) {
+                        assert.ok(upper.visible && fore.visible && hand.visible);
+                        check.set(0, -0.28, 0).applyMatrix4(upper.matrixWorld);
+                        assert.ok(check.distanceTo(palm.setFromMatrixPosition(fore.matrixWorld)) < 1e-5, 'elbow gap');
+                        check.set(0, -0.26, 0).applyMatrix4(fore.matrixWorld);
+                        assert.ok(check.distanceTo(palm.setFromMatrixPosition(hand.matrixWorld)) < 1e-5, 'wrist gap');
+                        check.set(0, -0.05, 0).applyMatrix4(hand.matrixWorld);
+                        palm.set(0, -0.05, 0).applyMatrix4(gloves[j].matrixWorld);
+                        assert.ok(check.distanceTo(palm) < 1e-5, 'view and world grips disagree');
+                    }
                     const touching = gloves.some(glove => {
                         palm.set(0, -0.05, 0).applyMatrix4(glove.matrixWorld);
                         const across = Math.abs(palm.z - rail.z);
@@ -247,6 +264,8 @@ function climbingContact() {
                     samples++;
                 }
                 assert.ok(samples > 15 && !a.climbing);
+                first.update(snapshot(g).actors[0], ++g.tick / 30, false);
+                assert.ok(first.prop.visible && !upperLeft.visible && !upperRight.visible);
                 // The descent can start 12 cm below the rim. The last step releases the gloves.
                 const speed = dir > 0 ? 1.55 : 1.8;
                 assert.ok((samples + 1) * speed / 30 + 0.121 >= top - start);

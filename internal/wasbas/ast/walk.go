@@ -72,6 +72,7 @@ func Inspect(n Node, f func(Node) bool) {
 		each(n.TypeParams, f)
 		each(n.Params, f)
 		Inspect(n.Result, f)
+		each(n.Triggers, f)
 		each(n.Body, f)
 	case *Param:
 		Inspect(n.Name, f)

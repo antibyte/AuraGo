@@ -116,7 +116,7 @@ def master(path, clips, supplied=None):
     if "cc0_id" in take:
         return original_effect(take)
     x = read_master(path, clips, supplied)
-    music, speech = area == "music", area in ("radio", "pain", "tunnel", "briefing", "warning")
+    music, speech = area == "music", area in ("radio", "pain", "tunnel", "briefing", "warning", "medic")
     mono_loops = ("static", "fire", "motor", "prop", "ratchet", "handsaw", "hammer", "tracks", "wheels", "projector")
     if path == "music/briefing":
         # Enter on the downbeat of the second variation, retaining the complete
@@ -128,6 +128,26 @@ def master(path, clips, supplied=None):
     elif x.shape[1] == 1:
         x = np.repeat(x, 2, axis=1)
     x = filter_band(x, 72 if speech else 25, "highpass")
+    # The raw performances include multiple efforts. Keep a single breath
+    # per recovery and a single sustained cry per fall.
+    if area == "pain" and name.startswith("rise-"):
+        end = (0.66, 0.96, 1.0, 1.2, 1.05, 1.38, 0.95, 1.16, 0.94, 0.67)[int(name[5:]) - 1]
+        x = x[:round(RATE * end)]
+    if path == "pain/fall-1":
+        x = x[round(RATE * 1.19):]
+    if path == "pain/fall-3":
+        x = x[:round(RATE * 1.48)]
+    if name == "mine-pressure":
+        # Follow the mechanical snap with a short, band-limited air release.
+        x = trim(x, False)[:round(0.35 * RATE)]
+        air = np.random.default_rng(814).standard_normal(round(0.54 * RATE))
+        air = filter_band(filter_band(air, 2600, "highpass"), 7800, "lowpass")
+        air *= 0.18 * np.max(np.abs(x)) / np.max(np.abs(air))
+        t = np.linspace(0, 1, len(air))
+        air *= np.minimum(1, t * 18) * (1 - t) ** 1.5
+        offset = round(0.072 * RATE)
+        x = np.pad(x, (0, offset + len(air) - len(x)))
+        x[offset:] += air
     # Only the old Pixabay blast has a silent tail. Preserve the full grenade decay.
     if name == "mortar-impact":
         x = x[:round(RATE * 1.94)]
@@ -162,6 +182,18 @@ def master(path, clips, supplied=None):
             x = trim(x, speech)
         if name == "helmet":
             x = x[:round(RATE * 0.19)]
+        if name == "bullet-pass":
+            x = trim(filter_band(x, 7900, "lowpass"), False)[:round(RATE * 0.175)]
+        if name.startswith("body-hit-"):
+            # Keep a soft air lead just ahead of the padded impact, even on a
+            # close hit where the separate near-miss cue must stay silent.
+            thud = trim(filter_band(x, 1550, "lowpass"), False)[:round(RATE * 0.21)]
+            air = read_master("foley/bullet-pass", clips).mean(axis=1)
+            air = trim(filter_band(air, 6300, "lowpass"), False)[:round(RATE * 0.11)]
+            air *= 0.075 * np.max(np.abs(thud)) / np.max(np.abs(air))
+            air *= np.sin(np.linspace(0, np.pi, len(air))) ** 2
+            x = np.pad(thud, (round(RATE * 0.043), 0))
+            x[:len(air)] += air
         if area == "radio":
             if path == "radio/de-medic-4":
                 # Restore the missing initial S of "Sanitäter" from the same
@@ -190,13 +222,15 @@ def master(path, clips, supplied=None):
     pad = max(0, RATE // 2 - len(x))
     measured = np.pad(x, [(0, pad)] + [(0, 0)] * (x.ndim - 1))
     level = pyln.Meter(RATE).integrated_loudness(measured)
-    target = {"music": -17, "pain": -21, "radio": -17, "warning": -15}.get(area, -21 if distant or take.get("loop") else -18)
+    target = {"music": -17, "pain": -21, "medic": -22, "radio": -17, "warning": -15}.get(area, -21 if distant or take.get("loop") else -18)
     if path in GRENADES or name in ("mortar-impact", "rocket-launch", "rocket-impact"):
         target = -16
     if name == "gas-grenade":
         target = -21
     if name == "impact":
         target = -15.5
+    if name.startswith("body-hit-") or name == "bullet-pass":
+        target = -21 if name != "bullet-pass" else -25
     x *= min(10 ** ((target - level) / 20), 1.65 / np.max(np.abs(x)))
     # Smooth just the upper excursions, leaving quiet ambience intact.
     hot = np.abs(x) > 0.49

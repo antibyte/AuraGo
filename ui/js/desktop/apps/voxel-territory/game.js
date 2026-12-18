@@ -65,6 +65,9 @@ export async function mountGame(host, ctx) {
         mode = 'menu',
         motion = playback(),
         watching = -1,
+        drawnTick = -1,
+        lastSubject = -1,
+        viewSince = 0,
         observer = null,
         outro = null,
         intermission = null,
@@ -79,6 +82,7 @@ export async function mountGame(host, ctx) {
         dead = false,
         pointerWanted = false,
         pointerBound = false,
+        relockAfterExit = false,
         attempt = 0;
     const send = (kind, data = {}) => worker?.postMessage({ kind, ...data });
     const on = (target, type, fn, options = {}) => target.addEventListener(type, fn, { ...options, signal });
@@ -87,6 +91,7 @@ export async function mountGame(host, ctx) {
         observer?.stop();
         view.suspend();
         zoom = false;
+        relockAfterExit = false;
         pointerWanted = false;
         attempt++;
         if (document.pointerLockElement === canvas) document.exitPointerLock();
@@ -101,6 +106,8 @@ export async function mountGame(host, ctx) {
         canvas.focus({ preventScroll: true });
         send('pause', { paused: false });
         if (document.pointerLockElement !== canvas) capture();
+        // A fast V + digit can beat the asynchronous exit requested by stopInput.
+        else if (!pointerWanted) relockAfterExit = true;
     }
     function capture() {
         pointerWanted = true;
@@ -226,7 +233,7 @@ export async function mountGame(host, ctx) {
         } else launch(store.data.campaign);
     }
     function launch(saved, spectate = false) {
-        observer = spectate ? observerControls() : null;
+        observer = spectate ? observerControls(view.eye) : null;
         const valid = saved?.xp ? saved : null;
         if (valid)
             Object.assign(m, {
@@ -243,6 +250,7 @@ export async function mountGame(host, ctx) {
         watching = -1;
         motion = playback();
         let cuts = [];
+        drawnTick = -1;
         ended = false;
         pending = [];
         hud.reset();
@@ -255,6 +263,7 @@ export async function mountGame(host, ctx) {
                 hud.reset();
                 pending = [];
                 cuts = [];
+                drawnTick = -1;
                 watching = -1;
                 zoom = false;
             }
@@ -349,6 +358,9 @@ export async function mountGame(host, ctx) {
         if (document.pointerLockElement === canvas) {
             if (!pointerWanted) document.exitPointerLock();
             else pointerBound = true;
+        } else if (relockAfterExit && mode === 'play') {
+            relockAfterExit = pointerBound = false;
+            capture();
         } else if (pointerBound) {
             pointerBound = false;
             if (mode === 'play' && pointerWanted) show('pause');
@@ -379,6 +391,14 @@ export async function mountGame(host, ctx) {
             e.preventDefault();
             if (mode === 'play') show('pause');
             else if (mode !== 'pause') show('pause');
+            return;
+        }
+        const radioKey = mode === 'radio' && /^(?:Digit|Numpad)(\d)$/.exec(e.code);
+        if (radioKey) {
+            if (e.altKey || e.ctrlKey || e.metaKey) return;
+            e.stopPropagation();
+            e.preventDefault();
+            if (down && !e.repeat) layer.querySelector('[data-radio-key="' + radioKey[1] + '"]')?.click();
             return;
         }
         const action = observer?.following() && e.code === 'Space' ? 'flight' :
@@ -551,6 +571,11 @@ export async function mountGame(host, ctx) {
             const sample = motion.sample(now);
             const s = observer ? observer.view(sample, now) : sample;
             if (!observer) s.watching = watching;
+            if (s.watching !== lastSubject || s.time < viewSince) {
+                lastSubject = s.watching;
+                viewSince = s.watching >= 0 ? s.time : 0;
+            }
+            s.viewSince = viewSince;
             const pov = watching < 0 ? s : { ...s, player: watching };
             const contacts = view.draw(
                 pov,
@@ -561,6 +586,10 @@ export async function mountGame(host, ctx) {
                 zoom || pov.actors[pov.player]?.slot === 7,
             );
             events.push(...contacts);
+            if (!observer && drawnTick !== s.tick) {
+                drawnTick = s.tick;
+                send('presented', { tick: s.tick, leg: s.leg });
+            }
             frames++;
             sound.consume(events, pov, view.world(), hud.caption);
             hud.update(s, view, zoom, events);
