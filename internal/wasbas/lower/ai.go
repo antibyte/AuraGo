@@ -54,6 +54,14 @@ func (fs *fnState) aiIntrinsic(c *sema.Call, name string) (*ir.Value, types.Type
 	case "__aiembed":
 		intrinsicArgs(c, name, 1)
 		return fs.host("wb_ai.embed", arg(0, types.TString), fs.stmtVal()), types.TInteger
+	case "__aitranscribe", "__aidescribe":
+		intrinsicArgs(c, name, 2)
+		handle, opts := arg(0, types.TInteger), arg(1, types.TString)
+		row := "wb_ai.transcribe"
+		if name == "__aidescribe" {
+			row = "wb_ai.describe"
+		}
+		return fs.host(row, handle, opts, fs.stmtVal()), types.TInteger
 	case "__aiwait":
 		intrinsicArgs(c, name, 2)
 		job, block := arg(0, types.TInteger), arg(1, types.TInteger)
@@ -109,7 +117,7 @@ func (fs *fnState) aiResult(c *sema.Call, name string) (*ir.Value, types.Type) {
 	switch c.Ai.Kind {
 	case sema.AiDecodeVector:
 		return fs.decTop(fs.rt("rt_rd_new", raw, fs.i32(0)), t), t
-	case sema.AiDecodeUnderstanding:
+	case sema.AiDecodeUnderstanding, sema.AiDecodeTranscript, sema.AiDecodeScene:
 		return fs.callFunc(fs.aiProcFunc(c.Ai.Proc), raw, k), t
 	case sema.AiDecodeRecord:
 		st, ok := t.(*types.StructType)

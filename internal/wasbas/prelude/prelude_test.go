@@ -79,6 +79,8 @@ var uses = map[string]string{
 		"Dim q As Job(Of Parcel) = StartExtract(\"a box\", p)\n" +
 		"Dim a() As Single = Embed(\"hello\")\n" +
 		"Dim e As Job(Of Single()) = StartEmbed(\"hello\")\n" +
+		"Dim tr As Transcript = Transcribe(1, \"en\")\nPrint tr.Text\n" +
+		"Dim sc As Scene = Describe(1, \"objects,text\")\nPrint sc.Style\n" +
 		"Dim tc As ToolCall = u.Calls(0)\n" +
 		"Print tc.Name; tc.Arguments; u.Rejected; v.Confidence; u.Reason; j.Done; q.Result.Name; ok\n" +
 		"Print Similarity(a, e.Result); AiConfidence(); AiReason(); j.Success\n" +

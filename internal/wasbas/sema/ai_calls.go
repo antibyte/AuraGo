@@ -27,6 +27,8 @@ const (
 	AiDecodeUnderstanding                         // the Understanding class of the ai module
 	AiDecodeRecord                                // a record Type that Extract fills
 	AiSchemaOf                                    // __AiSchema: the schema constant of a record Type
+	AiDecodeTranscript                            // the Transcript class of the ai module
+	AiDecodeScene                                 // the Scene class of the ai module
 )
 
 // AiDecode is recorded on the Call of __AiResult and __AiSchema. Proc is the
@@ -228,9 +230,20 @@ func (c *checker) aiSample(x ast.Expr, t types.Type, schema bool) *AiDecode {
 			dec = &AiDecode{Kind: AiDecodeVector}
 		}
 	case *types.ClassType:
-		if !schema && tt.Name == "Understanding" && tt.Module == "@ai" {
-			if p := c.preludeProc("ai", "__AiUnderstandDecode"); p != nil {
-				dec = &AiDecode{Kind: AiDecodeUnderstanding, Proc: p}
+		if !schema && tt.Module == "@ai" {
+			switch tt.Name {
+			case "Understanding":
+				if p := c.preludeProc("ai", "__AiUnderstandDecode"); p != nil {
+					dec = &AiDecode{Kind: AiDecodeUnderstanding, Proc: p}
+				}
+			case "Transcript":
+				if p := c.preludeProc("ai", "__AiTranscriptDecode"); p != nil {
+					dec = &AiDecode{Kind: AiDecodeTranscript, Proc: p}
+				}
+			case "Scene":
+				if p := c.preludeProc("ai", "__AiSceneDecode"); p != nil {
+					dec = &AiDecode{Kind: AiDecodeScene, Proc: p}
+				}
 			}
 		}
 	}

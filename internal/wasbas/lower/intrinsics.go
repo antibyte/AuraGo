@@ -113,7 +113,7 @@ func (fs *fnState) preludeIntrinsic(c *sema.Call) (*ir.Value, types.Type) {
 		return fs.parIntrinsic(c, name)
 	case "__mediapolygon", "__mediaimagepixels", "__mediasetimagepixels", "__mediasoundsamples", "__mediamicsamples":
 		return fs.mediaIntrinsic(c, name)
-	case "__aicomplete", "__aiembed", "__aiwait", "__aistate", "__airaw", "__aierror", "__aicancel", "__aifree",
+	case "__aicomplete", "__aiembed", "__aitranscribe", "__aidescribe", "__aiwait", "__aistate", "__airaw", "__aierror", "__aicancel", "__aifree",
 		"__aitools", "__airun", "__aischema", "__airesult":
 		return fs.aiIntrinsic(c, name)
 	default:

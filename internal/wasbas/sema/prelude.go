@@ -314,18 +314,20 @@ var intrinsics = map[string]struct {
 
 	// The AI intrinsics (AI plan 2, contract K4). __AiResult has the type of
 	// its sample; the entry is a placeholder.
-	"__aicomplete": {2, types.TInteger},
-	"__aiembed":    {1, types.TInteger},
-	"__aiwait":     {2, types.TVoid},
-	"__aistate":    {1, types.TInteger},
-	"__airaw":      {1, types.TString},
-	"__aierror":    {1, types.TString},
-	"__aicancel":   {1, types.TVoid},
-	"__aifree":     {1, types.TVoid},
-	"__aitools":    {1, types.TString},
-	"__airun":      {2, types.TInteger},
-	"__aischema":   {1, types.TString},
-	"__airesult":   {3, types.TVoid},
+	"__aicomplete":   {2, types.TInteger},
+	"__aiembed":      {1, types.TInteger},
+	"__aitranscribe": {2, types.TInteger},
+	"__aidescribe":   {2, types.TInteger},
+	"__aiwait":       {2, types.TVoid},
+	"__aistate":      {1, types.TInteger},
+	"__airaw":        {1, types.TString},
+	"__aierror":      {1, types.TString},
+	"__aicancel":     {1, types.TVoid},
+	"__aifree":       {1, types.TVoid},
+	"__aitools":      {1, types.TString},
+	"__airun":        {2, types.TInteger},
+	"__aischema":     {1, types.TString},
+	"__airesult":     {3, types.TVoid},
 }
 
 // intrinsicExpr checks "__Name(args)" in an expression of a prelude file. Like
@@ -422,6 +424,8 @@ func (c *checker) intrinsic(node ast.Node, id *ast.Ident, args []ast.Expr, inExp
 		ok = c.parArgs(args, t, types.TString, types.TString) && ok
 	case "__aiembed":
 		ok = c.parArgs(args, t, types.TString) && ok
+	case "__aitranscribe", "__aidescribe":
+		ok = c.parArgs(args, t, types.TInteger, types.TString) && ok
 	case "__aiwait":
 		ok = c.parArgs(args, t, types.TInteger, types.TInteger) && ok
 	case "__airun":

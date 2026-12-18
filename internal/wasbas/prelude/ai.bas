@@ -30,8 +30,67 @@ Public Class Understanding
     End Sub
 End Class
 
+' Word is one recognised word of a Transcript: its text, the start and finish
+' in seconds and the engine's probability. Everything in it is model output:
+' data to show, never to run.
+Public Class Word
+    Public Text As String
+    Public Start As Double
+    Public Finish As Double
+    Public Probability As Double
+End Class
+
+' Transcript is the result of Transcribe: the text, the language the engine
+' heard and its words.
+Public Class Transcript
+    Public Text As String
+    Public Language As String
+    Public Words As List(Of Word)
+
+    Public Sub New()
+        Words = New List(Of Word)()
+    End Sub
+End Class
+
+' SceneObject is one object of a Scene: its name, its box in pixels of the
+' image, the score, the main colour and the outline as pixel points.
+Public Class SceneObject
+    Public Name As String
+    Public X As Integer
+    Public Y As Integer
+    Public Width As Integer
+    Public Height As Integer
+    Public Score As Double
+    Public Color As String
+    Public Outline() As Vec2
+End Class
+
+' SceneText is one piece of text that the engine read in the image.
+Public Class SceneText
+    Public Text As String
+    Public X As Integer
+    Public Y As Integer
+    Public Width As Integer
+    Public Height As Integer
+    Public Score As Double
+End Class
+
+' Scene is the result of Describe: the objects, the texts, the background and
+' the style of the image.
+Public Class Scene
+    Public Objects As List(Of SceneObject)
+    Public Texts As List(Of SceneText)
+    Public Background As String
+    Public Style As String
+
+    Public Sub New()
+        Objects = New List(Of SceneObject)()
+        Texts = New List(Of SceneText)()
+    End Sub
+End Class
+
 ' Job is a model call that runs in the background. T is Understanding, a Type
-' that Extract fills, or Single() for Embed. States of the host job: 0 queued,
+' that Extract fills, Single() for Embed, a Transcript or a Scene. States of the host job: 0 queued,
 ' 1 running, 2 done, 3 failed, 4 unavailable, 5 cancelled, -1 unknown.
 Public Class Job(Of T)
     Private __id As Integer
@@ -174,6 +233,98 @@ Public Function StartEmbed(text As String) As Job(Of Single())
     __AiCheckText(text)
     Dim sample() As Single
     Return New Job(Of Single())(__AiEmbed(text), -1, sample)
+End Function
+
+' Transcribe turns the speech of a sound into a Transcript (whistle). The
+' language is "" for automatic or one of en de fr es it nl pl; the keywords
+' are a hint for rare words.
+Public Function Transcribe(sound As Integer, Optional language As String = "", Optional keywords As String = "") As Transcript
+    Return StartTranscribe(sound, language, keywords).Result
+End Function
+
+Public Function StartTranscribe(sound As Integer, Optional language As String = "", Optional keywords As String = "") As Job(Of Transcript)
+    Dim lang As String = __AiLang(language)
+    If Len(keywords) > 4000 Then __Raise(5)
+    Dim opts As String = "{""language"":" & JsonQuote(lang) & ",""keywords"":" & JsonQuote(keywords) & "}"
+    Dim sample As Transcript
+    Return New Job(Of Transcript)(__AiTranscribe(sound, opts), 0, sample)
+End Function
+
+' Describe lets mirage describe an image as a Scene. parts picks from
+' objects, text and scene, separated by commas.
+Public Function Describe(image As Integer, Optional parts As String = "objects,text,scene", Optional language As String = "") As Scene
+    Return StartDescribe(image, parts, language).Result
+End Function
+
+Public Function StartDescribe(image As Integer, Optional parts As String = "objects,text,scene", Optional language As String = "") As Job(Of Scene)
+    Dim lang As String = __AiLang(language)
+    Dim sections As String = __AiParts(parts)
+    Dim opts As String = "{""language"":" & JsonQuote(lang)
+    If sections <> "" Then opts = opts & ",""sections"":" & sections
+    opts = opts & "}"
+    Dim w As Integer = ImageWidth(image)
+    Dim h As Integer = ImageHeight(image)
+    Dim sample As Scene
+    Return New Job(Of Scene)(__AiDescribe(image, opts), w * 4096 + h, sample)
+End Function
+
+' __AiLang returns the language code: "" or one of the seven; else error 5.
+Private Function __AiLang(language As String) As String
+    Dim l As String = LCase(Trim(language))
+    Select Case l
+        Case "", "en", "de", "fr", "es", "it", "nl", "pl"
+            Return l
+    End Select
+    __Raise(5)
+    Return ""
+End Function
+
+' __AiParts checks the parts list of Describe (objects, text, scene; no repeat,
+' at least one). It returns the sections JSON array in engine order, or "" when
+' all three are named.
+Private Function __AiParts(parts As String) As String
+    Dim rest As String = parts
+    Dim item As String
+    Dim at As Integer
+    Dim hasO As Boolean
+    Dim hasT As Boolean
+    Dim hasS As Boolean
+    Do
+        at = InStr(rest, ",")
+        If at > 0 Then
+            item = Left(rest, at - 1)
+            rest = Mid(rest, at + 1)
+        Else
+            item = rest
+            rest = ""
+        End If
+        Select Case LCase(Trim(item))
+            Case "objects"
+                If hasO Then __Raise(5)
+                hasO = True
+            Case "text"
+                If hasT Then __Raise(5)
+                hasT = True
+            Case "scene"
+                If hasS Then __Raise(5)
+                hasS = True
+            Case Else
+                __Raise(5)
+        End Select
+        If at = 0 Then Exit Do
+    Loop
+    If hasO AndAlso hasT AndAlso hasS Then Return ""
+    Dim out As String
+    If hasO Then out = """objects"""
+    If hasT Then
+        If out <> "" Then out = out & ","
+        out = out & """text"""
+    End If
+    If hasS Then
+        If out <> "" Then out = out & ","
+        out = out & """scene"""
+    End If
+    Return "[" & out & "]"
 End Function
 
 ' Similarity is the cosine of two vectors of equal length; a zero vector gives 0.
@@ -450,4 +601,131 @@ Private Function __AiExtractArgs(raw As String, schema As String) As String
     __aiReason = ""
     __aiOk = True
     Return values & "}"
+End Function
+
+' __AiStr returns the string at ptr of doc, or "" when it is missing or no
+' string. The engine's texts are only ever stored, never run.
+Private Function __AiStr(doc As String, ptr As String) As String
+    If JsonType(doc, ptr) <> "string" Then Return ""
+    Return JsonGet(doc, ptr)
+End Function
+
+' __AiTranscriptDecode turns the engine's answer of a speech job into a
+' Transcript.
+Private Function __AiTranscriptDecode(raw As String, k As Integer) As Transcript
+    Dim t As New Transcript()
+    Dim i As Integer
+    Dim d As String
+    Dim w As Word
+    Dim sum As Double
+    t.Text = Trim(__AiStr(raw, "/text"))
+    t.Language = __AiStr(raw, "/language")
+    Dim n As Integer = JsonCount(raw, "/words")
+    For i = 0 To n - 1
+        d = JsonValue(raw, "/words/" & i)
+        w = New Word()
+        w.Text = Trim(__AiStr(d, "/word"))
+        w.Start = Val(JsonGet(d, "/start"))
+        w.Finish = Val(JsonGet(d, "/end"))
+        w.Probability = Val(JsonGet(d, "/probability"))
+        sum = sum + w.Probability
+        t.Words.Add(w)
+    Next
+    If n > 0 Then __aiConf = sum / n Else __aiConf = 0
+    __aiReason = ""
+    __aiOk = True
+    Return t
+End Function
+
+' __AiPx maps a coordinate g of the engine's 0 to 1000 grid to pixels of a side
+' n, rounded and kept inside 0 to n.
+Private Function __AiPx(g As Double, n As Integer) As Integer
+    Dim d As Double = g * n / 1000 + 0.5
+    If d < 0 Then Return 0
+    If d > n Then Return n
+    Return Int(d)
+End Function
+
+' __AiSceneDecode turns the engine's answer of a vision job into a Scene. k is
+' width * 4096 + height of the image.
+Private Function __AiSceneDecode(raw As String, k As Integer) As Scene
+    Dim sc As New Scene()
+    Dim w As Integer = k \ 4096
+    Dim h As Integer = k Mod 4096
+    Dim i As Integer
+    Dim j As Integer
+    Dim d As String
+    Dim m As String
+    Dim base As String
+    Dim o As SceneObject
+    Dim tx As SceneText
+    Dim sum As Double
+    Dim x1 As Double
+    Dim y1 As Double
+    Dim x2 As Double
+    Dim y2 As Double
+    Dim pc As Integer
+    Dim pts() As Vec2
+    Dim n As Integer = JsonCount(raw, "/objects")
+    For i = 0 To n - 1
+        d = JsonValue(raw, "/objects/" & i)
+        o = New SceneObject()
+        x1 = Val(JsonGet(d, "/bbox/0"))
+        y1 = Val(JsonGet(d, "/bbox/1"))
+        x2 = Val(JsonGet(d, "/bbox/2"))
+        y2 = Val(JsonGet(d, "/bbox/3"))
+        o.X = __AiPx(x1, w)
+        o.Y = __AiPx(y1, h)
+        o.Width = __AiPx(x2, w) - o.X
+        o.Height = __AiPx(y2, h) - o.Y
+        If o.Width < 0 Then o.Width = 0
+        If o.Height < 0 Then o.Height = 0
+        o.Name = __AiStr(d, "/name")
+        o.Score = Val(JsonGet(d, "/score"))
+        o.Color = __AiStr(d, "/description/color")
+        sum = sum + o.Score
+        base = ""
+        If JsonType(d, "/mask/0") = "number" Then
+            base = "/mask"
+        ElseIf JsonType(d, "/mask/0") = "array" Then
+            base = "/mask/0"
+        End If
+        If base <> "" Then
+            m = JsonValue(d, base)
+            pc = JsonCount(m, "") \ 2
+            If pc > 4096 Then pc = 4096
+            If pc > 0 Then
+                ReDim pts(pc - 1)
+                For j = 0 To pc - 1
+                    pts(j) = Vec2(Val(JsonGet(m, "/" & (2 * j))) * w / 1000, Val(JsonGet(m, "/" & (2 * j + 1))) * h / 1000)
+                Next
+                o.Outline = pts
+            End If
+        End If
+        sc.Objects.Add(o)
+    Next
+    Dim nt As Integer = JsonCount(raw, "/text")
+    For i = 0 To nt - 1
+        d = JsonValue(raw, "/text/" & i)
+        tx = New SceneText()
+        x1 = Val(JsonGet(d, "/bbox/0"))
+        y1 = Val(JsonGet(d, "/bbox/1"))
+        x2 = Val(JsonGet(d, "/bbox/2"))
+        y2 = Val(JsonGet(d, "/bbox/3"))
+        tx.X = __AiPx(x1, w)
+        tx.Y = __AiPx(y1, h)
+        tx.Width = __AiPx(x2, w) - tx.X
+        tx.Height = __AiPx(y2, h) - tx.Y
+        If tx.Width < 0 Then tx.Width = 0
+        If tx.Height < 0 Then tx.Height = 0
+        tx.Text = __AiStr(d, "/string")
+        tx.Score = Val(JsonGet(d, "/score"))
+        sc.Texts.Add(tx)
+    Next
+    sc.Background = __AiStr(raw, "/scene/background")
+    sc.Style = __AiStr(raw, "/scene/style")
+    If n > 0 Then __aiConf = sum / n Else __aiConf = 0
+    __aiReason = ""
+    __aiOk = True
+    Return sc
 End Function

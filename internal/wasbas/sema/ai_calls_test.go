@@ -58,3 +58,35 @@ func TestUnderstandSets(t *testing.T) {
 		t.Errorf("decoders: %v records %d", kinds, len(ai.Records))
 	}
 }
+
+// TestAiSpeechVisionDecoders checks that Transcribe and Describe record their
+// decoders, and that a Job of another T still gives WB2614.
+func TestAiSpeechVisionDecoders(t *testing.T) {
+	src := "Dim a As Transcript = Transcribe(1, \"en\")\n" +
+		"Dim b As Job(Of Scene) = StartDescribe(1)\n" +
+		"Dim c As Scene = b.Result\n" +
+		"Print a.Text; a.Words.Count; c.Style\n"
+	res := CheckSource("main.bas", src, DefaultOptions())
+	for _, d := range res.Diags {
+		if d.Severity == 1 {
+			t.Fatalf("diagnostic %s %s", d.Code, d.Message)
+		}
+	}
+	kinds := map[AiDecodeKind]int{}
+	for _, call := range res.Info.Calls {
+		if call.Ai != nil {
+			kinds[call.Ai.Kind]++
+		}
+	}
+	if kinds[AiDecodeTranscript] == 0 || kinds[AiDecodeScene] == 0 {
+		t.Errorf("decoders: %v", kinds)
+	}
+	bad := CheckSource("main.bas", "Dim j As Job(Of Integer) = New Job(Of Integer)(1, 0, 0)\nPrint j.Result\n", DefaultOptions())
+	found := false
+	for _, d := range bad.Diags {
+		found = found || d.Code == "WB2614"
+	}
+	if !found {
+		t.Errorf("Job(Of Integer): no WB2614 in %v", bad.Diags)
+	}
+}
