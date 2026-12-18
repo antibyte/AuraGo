@@ -209,16 +209,22 @@ export function blastVolumes(scene, world, field, ultra) {
             mesh.position.set(e.x, e.y, e.z);
             u.seed.value.set(e.x * 0.21, e.z * 0.37, e.time % 17);
             const heavy = e.code === 'support';
-            const build = heavy ? 1 - 0.92 * Math.exp(-age * 2.2) : 1;
+            const build = heavy ? 1 - 0.92 * Math.exp(-age * 3.8) : 1;
             u.opacity.value = 1.32 * (1 - age / 1.74) ** 2 * build;
             u.age.value = u.clock.value = age;
             for (let j = 0; j < puffs; j++) {
                 const angle = j * 2.4 + e.x + e.z;
                 const f = ((j * 17) % 13) / 13;
-                const r = scale * (1.84 + 3.63 * f) * (1 - Math.exp(-age * (heavy ? 8.6 : 5.2)));
-                const h = age * (0.27 + f * 0.79) + 0.1 + (heavy && j % 3 === 0 ? 2.8 * age * (1.74 - age) : 0);
+                // Split the same puff budget between a fast ground surge and
+                // slower, rising jets of dirt. Both renderers use these bounds.
+                const jet = heavy && j % 3 === 0;
+                const surge = heavy && !jet;
+                const r = scale * (1.84 + 3.63 * f) * (1 - Math.exp(-age * (surge ? 11 : heavy ? 6 : 5.2)))
+                    * (surge ? 1.18 : jet ? 0.87 : 1);
+                const arc = jet ? scale * (2.1 + 1.6 * f) * age * (1.74 - age) : 0;
+                const h = age * (0.27 + f * 0.79) * (surge ? 0.55 : 1) + 0.1 + arc;
                 const radius = scale * (0.31 + Math.sqrt(age) * (1.76 + f * 0.61));
-                const extent = radius * (j % 3 ? 0.47 : 0.82);
+                const extent = radius * (jet ? 1.06 : surge ? 0.36 : j % 3 ? 0.47 : 0.82);
                 const lift = e.ceiling === undefined ? h : Math.min(h, e.ceiling - e.y - extent);
                 matrix.makeScale(radius, extent, radius * 0.94);
                 matrix.setPosition(Math.cos(angle) * r, lift, Math.sin(angle) * r);
@@ -252,7 +258,7 @@ export function blastVolumes(scene, world, field, ultra) {
                 u.opacity.value = 1.95 * f;
             } else {
                 blastCloud(e, age, cloud);
-                if (!reduced && e.code === 'support') u.flash.value += 1.42 * Math.exp(-age * 5.2);
+                if (!reduced && e.code === 'support') u.flash.value += 1.6 * Math.exp(-age * 4.2);
                 if (!reduced && age < 1.74 && e.y < 1.8) grit(e, age, cloud.scale);
                 mesh.position.set(cloud.x, cloud.y, cloud.z);
                 mesh.scale.set(cloud.width, cloud.height, cloud.width * 0.96);

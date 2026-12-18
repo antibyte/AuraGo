@@ -244,6 +244,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   the shot ray at 120 Hz. Keep mounted and climbing characters anchored.
   `hit-reaction.js` drives the struck side of the rig and a short view twitch.
   Leave actual aim untouched and suppress both animations in reduced motion.
+  `recovery.js` layers a short upper-body flinch onto the solved casualty pose
+  for each distinct downed bullet hit, including the final one. Keep the
+  support solver, score, revive window and reduced motion unaffected.
   `recovery.js` layers
   breathing and four help gestures onto resting, revivable bodies. On revival
   or recovery from a knockdown,
@@ -300,6 +303,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Keep blast centres and extents aligned with bot visibility via `heat.js`. Preserve
   transmittance in HDR alpha so hidden edges stay hidden after compositing.
   `aftermath.js` reserves two local blast lights (four at high detail).
+  Give airstrikes a longer light tail, low dust front and rising hot jets
+  within the existing plume pool. Keep their extra gain before the limiter.
   Prioritize active flashes in the WebGPU lamp list. Share the strongest
   outdoor airstrike bounce across both renderers, suppress it in reduced
   motion and reset the pool on replay, expiry or return to the menu.
@@ -790,7 +795,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Keep sheltered floors dry and wet soil rough with a faint grazing sheen.
   Keep depth-based reflections on wet paving, flat roofs and water in Ultra. Blend into
   world-space radiance and sky where the depth buffer has no reliable hit.
+  Keep the two-metre cut lookup separate from the six-metre patch groups.
+  Preserve per-box offsets in excavation batches. Restrict draws to the
+  remaining index interval and pack surviving patches in exact-size buffers.
   On WebGPU High and Ultra, integrate depth-clipped smoke before tracing.
+  Bound each plume by its projected ellipsoid. Only Auto may temporarily
+  switch dense, slow smoke to quarter resolution. Share its texture between
+  reflections and composition and restore half resolution after recovery.
   Combine screen hits with voxel traversal, nearby lights and reprojection.
   Invalidate history on cuts, quality and map changes, large jumps and resize.
   Keep smoke visible inside a cloud and in all viewing directions on every tier.

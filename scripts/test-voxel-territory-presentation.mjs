@@ -26,7 +26,7 @@ import { damagedFront, fracture } from '../ui/js/desktop/apps/voxel-territory/ru
 import { conflagration } from '../ui/js/desktop/apps/voxel-territory/fires.js';
 import { blastCloud, heatTick, ignite } from '../ui/js/desktop/apps/voxel-territory/heat.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
-import { AUTO, ULTRA, graphicsControl } from '../ui/js/desktop/apps/voxel-territory/graphics.js';
+import { AUTO, ULTRA, graphicsControl, smokeBudget } from '../ui/js/desktop/apps/voxel-territory/graphics.js';
 import { frontage } from '../ui/js/desktop/apps/voxel-territory/district.js';
 import { landmarkDetail } from '../ui/js/desktop/apps/voxel-territory/landmarks.js';
 import { observerControls } from '../ui/js/desktop/apps/voxel-territory/observer.js';
@@ -863,8 +863,13 @@ function effects() {
     assert.deepEqual(active().map(m => m.position.x).sort((a,b) => a - b), [-16, 16]);
     assert.ok(active().every(m => m.distance > 100 && m.intensity > 1500));
     assert.ok(scene.userData.blastBounce > 1 && scene.userData.blastBounce < 3);
-    assert.ok(volume.material.uniforms.flash.value > 2);
-    render(s, 40.06, [], false, true);
+    assert.ok(volume.material.uniforms.flash.value > 2.2);
+    render(s, 40.36, [], false);
+    assert.ok(active().every(m => m.intensity > 650), 'missing reflection after the first flash');
+    const jets = dust.instanceMatrix.array, stride = dust.material.defines.INTERVALS * 16;
+    assert.ok(jets[13] > 1.8 && jets[stride + 13] < 0.4, 'airstrike needs rising jets and low dust');
+    assert.ok(volume.material.uniforms.flash.value > 1.3);
+    render(s, 40.36, [], false, true);
     assert.equal(scene.userData.blastBounce, 0);
     assert.ok(active().every(m => m.intensity <= 42));
     render(s, 41.5, [], false);
@@ -1996,7 +2001,8 @@ async function sound() {
             assert.ok(busy.some(n => label(n) === 'foley/' + name + '.ogg'), 'silent collapse ' + name);
         const far = await hear([boomAt('support', 145)]);
         assert.deepEqual(far.map(label), nearBlast, 'map-wide report lost under load');
-        assert.ok(far[0].next.frequency.value <= 3000 && far[0].next.next.next.gain.value > 0.6);
+        assert.ok(far[0].next.frequency.value <= 3000);
+        assert.ok(Math.abs(far[0].next.next.next.gain.value - 2 * (0.32 + 0.81 / Math.hypot(1, 145 / 37))) < 0.01);
         await hear([{ ...boomAt('support', 60), y: 1 }]);
         assert.equal(tones.length, 0, 'hearing effect outside the 3D radius');
         const strike = await hear([boomAt('support', 60)]);
@@ -2447,8 +2453,43 @@ function cameras() {
     smooth.push(snapshot(g), g.tick / 0.12);
     assert.equal(smooth.sample(g.tick / 0.12).actors[1].height, 1.75, 'stale stance after a discontinuity');
 }
+function smokePressure() {
+    const budget = smokeBudget(), eye = {x: 0, y: 1, z: 0};
+    const plumes = Array.from({length: 32}, () => [0, 1, -3, 0, 2, 3, 2]);
+    let t = 0;
+    const frame = (dt, ms = dt, auto = true) => budget(t += dt, ms, auto, plumes, eye);
+    for (let n = 0; n < 8; n++) assert.equal(frame(16), false);
+    assert.equal(frame(90), false, 'one upload stall changed the smoke pass');
+    assert.equal(frame(16), false);
+    for (let n = 0; n < 8; n++) assert.equal(frame(70, 10), false, 'idle GPU on a capped display');
+    for (let n = 0; n < 3; n++) assert.equal(frame(70), false);
+    assert.equal(frame(70), true, 'dense smoke at 14 FPS kept full cost');
+    assert.equal(frame(16), true);
+    for (let n = 0; n < 60; n++) frame(16);
+    assert.equal(frame(16), false, 'smoke did not recover');
+    for (let n = 0; n < 12; n++) {
+        frame(33, 42);
+        frame(12, 38);
+    }
+    assert.equal(frame(33, 42), true, 'paired WebGPU submissions hid sustained pressure');
+    for (let n = 0; n < 8; n++) assert.equal(frame(70, 70, false), false, 'manual quality changed');
+    eye.z = 100;
+    for (let n = 0; n < 8; n++) assert.equal(frame(70), false, 'distant smoke reduced quality');
+}
 function meshCuts() {
     const scene = new Scene(), material = new MeshBasicMaterial();
+    const patches = new Scene(), base = new Scene();
+    for (const [target, group] of [[base, new Batch()], [patches, new Batch(null, null, 2)]]) {
+        group.box(1, 0.1, 1, 0.2, 0.4, 0.6, 0x7d6146, 0.7);
+        group.box(3, 1, 1, 0.4, 1, 2, 0x888888);
+        group.finish(target, material);
+    }
+    const regular = base.children[0].geometry, packed = patches.children[0].geometry;
+    for (const name of ['position', 'color', 'normal'])
+        assert.deepEqual(packed.attributes[name].array, regular.attributes[name].array, name);
+    assert.deepEqual(packed.index.array, regular.index.array);
+    regular.dispose();
+    packed.dispose();
     const w = createMatch({index: 0}).world;
     const carving = excavation(w, Batch);
     const b = new Batch(null, carving);
@@ -2484,8 +2525,19 @@ function meshCuts() {
     assert.ok(original.slice(0, 36).every(n => n === 0));
     assert.ok(original.slice(36).every(n => n >= 24));
     assert.equal(scene.children[1].geometry.index.count, 5 * 36);
+    assert.deepEqual(geometry.drawRange, {start: 36, count: 36});
     carving.sync(log);
     assert.equal(w.cuts.length, 1);
+    const remnant = scene.children[1];
+    log.push([...log[0]]);
+    carving.sync(log);
+    assert.equal(scene.children[1], remnant, 'a strike through empty space rebuilt a surviving patch');
+    log.push([3, 0, 0, 5, 2, 2, -1, 2]);
+    carving.sync(log);
+    assert.equal(geometry.drawRange.count, 0, 'spent batch still submitted to the shadow and colour passes');
+    assert.equal(scene.children[1], remnant, 'removing an intact neighbour reuploaded an unrelated patch');
+    assert.ok(original.every(n => n === 0));
+    assert.equal(carving.surface(4, 1, 0), 0);
     log.push([0, 0, 0, 2, 2, 2, -1, 2]);
     carving.sync(log);
     assert.equal(scene.children.length, 1);
@@ -3000,6 +3052,7 @@ export async function checkPresentation() {
     severedChassis();
     cameras();
     observerFlight();
+    smokePressure();
     meshCuts();
     tunnelDamage();
     graphics();

@@ -18,9 +18,13 @@ export function excavation(world, Batch, scene, material) {
     }
     const tiles = new Map(),
         dirty = new Set();
-    function visit(box, fn) {
-        for (let i = Math.floor(box[0] / 6); i <= Math.floor(box[3] / 6); i++)
-            for (let j = Math.floor(box[2] / 6); j <= Math.floor(box[5] / 6); j++) fn(i * 512 + j);
+    // Keep the search cells smaller than the draw batches. A single
+    // airstrike can cut every window in the district at once.
+    const tile = x => Math.floor(x / 2);
+    function visit(box, fn, pad = 0) {
+        const right = tile(box[3] + pad), far = tile(box[5] + pad);
+        for (let i = tile(box[0] - pad); i <= right; i++)
+            for (let j = tile(box[2] - pad); j <= far; j++) fn(i * 512 + j);
     }
     function register(mesh, boxes) {
         const groups = new Map();
@@ -51,21 +55,37 @@ export function excavation(world, Batch, scene, material) {
             visit(box, (id) => {
                 if (!tiles.has(id)) tiles.set(id, []);
                 tiles.get(id).push(entry);
-            });
+            }, 0.17); // Include projecting faces within the placement tolerance of a scar.
         }
     }
     function replace(e, pieces) {
-        const { mesh, changed } = e.group;
-        if (!changed.has(e)) {
-            const index = mesh.geometry.index;
+        const group = e.group, { mesh, changed } = group;
+        if (e.empty) return;
+        const first = !changed.has(e);
+        if (first) {
+            const geometry = mesh.geometry, index = geometry.index;
             index.array.fill(0, e.i * 36, (e.i + 1) * 36);
             index.addUpdateRange(e.i * 36, 36);
             index.needsUpdate = true;
+            // Keep stable per-box offsets for future cuts. Both renderers
+            // can skip cleared prefixes, suffixes and fully spent heaps.
+            let start = geometry.drawRange.start, end = Math.min(index.count, start + geometry.drawRange.count);
+            while (start < end && !index.array[start + 2]) start += 36;
+            while (end > start && !index.array[end - 1]) end -= 36;
+            geometry.setDrawRange(start, end - start);
         }
         changed.set(e, pieces);
-        dirty.add(e.group);
+        // Scars and support checks need the empty records. They never
+        // contribute to a replacement mesh or need a second upload.
+        if (!pieces.length) {
+            e.empty = true;
+            if (first) return;
+            group.live.delete(e);
+        } else (group.live ??= new Set()).add(e);
+        dirty.add(group);
     }
     function discard(e, masonry, loose) {
+        if (e.empty) return;
         const kept = [];
         for (const p of e.group.changed.get(e) || [e.box]) {
             if (loose && !loose.has(p)) kept.push(p);
@@ -138,7 +158,10 @@ export function excavation(world, Batch, scene, material) {
         visit(cut, (id) => {
             const entries = tiles.get(id);
             if (!entries) return;
+            let live = 0;
             for (const e of entries) {
+                if (e.empty) continue;
+                entries[live++] = e;
                 // A floor cut can touch a buried wall footing. Only its own
                 // solid can lose backing, while surface trim follows any cut.
                 if (course && e.box.frame !== course && !e.box.cable?.includes(course)) continue;
@@ -165,7 +188,7 @@ export function excavation(world, Batch, scene, material) {
                 }
                 const { mesh, changed } = e.group;
                 const current = changed.get(e);
-                if (current?.length === 0) continue;
+                if (current && !current.some(piece => overlaps(piece, cut))) continue;
                 if (e.box.branches) crowns.set(e.box.branches, masonry);
                 if (e.box.frame && (cut[7] === FALL || cut[7] === 2 || cut[7] === 0)) inspect.set(e.box.frame, masonry);
                 const pieces = current || [e.box.slice(0, 6)];
@@ -192,18 +215,22 @@ export function excavation(world, Batch, scene, material) {
                 replace(e, subtract(pieces, cut));
                 if (loose && piles.has(owner)) disturbed.set(owner, masonry);
             }
+            entries.length = live;
         });
     }
-    function refresh({ mesh, changed, patches }) {
+    function refresh({ mesh, changed, live, patches }) {
         const parent = mesh.parent;
         for (const m of patches) {
             parent.remove(m);
             m.geometry.dispose();
         }
         patches.length = 0;
-        const batch = new Batch();
-        for (const [e, pieces] of changed) {
-            for (const b of pieces) {
+        if (!live.size) return;
+        let count = 0;
+        for (const e of live) count += changed.get(e).length;
+        const batch = new Batch(null, null, count);
+        for (const e of live) {
+            for (const b of changed.get(e)) {
                 const w = b[3] - b[0],
                     h = b[4] - b[1],
                     d = b[5] - b[2];
@@ -365,7 +392,7 @@ export function excavation(world, Batch, scene, material) {
     // Resolve the visible top of paving and steps above the smooth walking
     // surface. Only query the local tile when a floor effect is created.
     function surface(x, z, y) {
-        const entries = tiles.get(Math.floor(x / 6) * 512 + Math.floor(z / 6));
+        const entries = tiles.get(tile(x) * 512 + tile(z));
         let top = y;
         if (!entries) return top;
         function consider(b) {
@@ -392,7 +419,7 @@ export function excavation(world, Batch, scene, material) {
     // Project once on the current render mesh. Keep the entry so later
     // cuts can invalidate that exact face without scanning the tile again.
     function face(p, axis, sign, owner, tolerance) {
-        const entries = tiles.get(Math.floor(p[0] / 6) * 512 + Math.floor(p[2] / 6));
+        const entries = tiles.get(tile(p[0]) * 512 + tile(p[2]));
         if (!entries) return;
         const u = (axis + 1) % 3, v = (axis + 2) % 3, n = axis + (sign > 0 ? 3 : 0);
         let best, depth = -Infinity;

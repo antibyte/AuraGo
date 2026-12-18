@@ -54,6 +54,56 @@ function reach(body, limb, goal, weight, tilt = body.quaternion) {
 
 const vertical = new Vector3(), spine = new Vector3(), side = new Vector3();
 const forward = new Vector3(), lift = new Quaternion();
+
+// Only confirmed hits on an already wounded actor carry the "down" zone.
+// The last one can end the revive window before the renderer sees it.
+export function woundedHit(rig, a, time, events, reduced) {
+    let hits = rig.flinches;
+    if (hits && (hits.life !== a.life || hits.hit !== a.hit || time < hits.time || a.hp || reduced))
+        hits = rig.flinches = null;
+    if (a.hp || reduced || !a.fall || a.fall.overrun) return;
+    const duration = 0.19;
+    if (events) for (const e of events) {
+        if (e.type !== 'shot' || e.code !== 'down' || !e.hit || e.victim !== a.id ||
+            e.time < a.hit || time - e.time >= duration) continue;
+        hits ??= rig.flinches = { life: a.life, hit: a.hit, shots: [] };
+        if (hits.shots.some(s => s.at === e.time && s.id === e.id)) continue;
+        const x = e.tx - e.x, z = e.tz - e.z;
+        const length = Math.max(0.01, Math.hypot(x, z));
+        hits.shots.push({ at: e.time, id: e.id, x: x / length, z: z / length });
+    }
+    if (!hits) return;
+    hits.time = time;
+    // Sample on the match clock, including events queued ahead of the
+    // interpolated frame. A burst can overlap without building up velocity.
+    along.set(0, 0, 0);
+    for (let i = hits.shots.length - 1; i >= 0; i--) {
+        const shot = hits.shots[i], age = time - shot.at;
+        if (age >= duration) {
+            hits.shots.splice(i, 1);
+            continue;
+        }
+        const w = pulse(age, 0, 0.036, 0.036, duration);
+        along.x += shot.x * w;
+        along.y += w;
+        along.z += shot.z * w;
+    }
+    if (!hits.shots.length) rig.flinches = null;
+    if (!along.y) return;
+    const { body, root } = rig;
+    const weight = Math.min(1.25, along.y);
+    along.multiplyScalar(weight / along.y).applyQuaternion(inverse.copy(root.quaternion).invert());
+    // Pivot at the hips, with a small upward reflex even on a vertical
+    // shot. Leave loose gear, joint velocities and stacked supports alone.
+    spine.copy(up).applyQuaternion(body.quaternion);
+    axis.crossVectors(spine, along);
+    const angle = axis.length() * (rig.fall ? 0.044 : 0.025);
+    if (angle < 1e-6) return;
+    itemInRoot(rig);
+    body.quaternion.premultiply(lift.setFromAxisAngle(axis.normalize(), angle));
+    attachItem(rig);
+}
+
 export function woundedMotion(rig, a, time) {
     const { fall, root, body, head, limbs } = rig;
     if (a.hp || !(a.down > time) || !fall) return;

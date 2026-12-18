@@ -29,7 +29,10 @@ function blastLights(scene, ultra) {
             const scale = e.radius / 5.6;
             const flash = Math.exp(-age * (air ? 8 : 13));
             const ember = (1 - age / duration) ** 2;
-            const power = (air ? 2180 : 470 * scale * scale) * (0.62 * flash + 0.38 * ember);
+            // Hold the local reflection as the fireball rolls upwards. Keep the
+            // initial flash and the sky bounce bounded even during a salvo.
+            const afterglow = air && !reduced ? 0.22 * (1 - flash) * ember : 0;
+            const power = (air ? 2180 : 470 * scale * scale) * (0.62 * flash + 0.38 * ember + afterglow);
             const intensity = reduced ? Math.min(42, power * 0.06) : power;
             const y = Math.min(e.ceiling ?? Infinity, e.y + (air ? 3.8 : 1.03 * scale) + age * scale);
             const d2 = ((eye.x ?? 0) - e.x) ** 2 + ((eye.y ?? 0) - y) ** 2 + ((eye.z ?? 0) - e.z) ** 2;
@@ -82,7 +85,7 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
             const angle = (jet ? (i % 7) * 2.39996 + 0.12 * Math.sin(i) : i * 2.39996) + seed;
             const variation = ((i * 17) % 43) / 43;
             const spark = i % 3 !== 0;
-            const speed = scale * (4.9 + 12.8 * variation) * (spark ? 1 : 0.79);
+            const speed = scale * (4.9 + 12.8 * variation) * (spark ? 1 : 0.79) * (jet ? 1.13 : 1);
             const up = jet ? 0.56 + 0.42 * ((i * 7) % 31) / 31 : 0.14 + (0.84 * ((i * 7) % 31)) / 31;
             const horizontal = speed * Math.sqrt(1 - up * up);
             const vy = speed * up * (jet ? 0.82 : 0.65) + 1.68;
@@ -92,7 +95,7 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
             const size = (spark ? 0.048 : 0.096 + (i % 5) * 0.033) * scale * (1 - time / life);
             const metal = fuel && !spark;
             for (let j = 0; j < (spark && ultra ? 3 : 1); j++) {
-                const f = time - j * 0.008;
+                const f = time - j * (jet ? 0.012 : 0.008);
                 const y = e.y + 0.16 + f * (vy - 6.45 * f);
                 if (f < 0 || y < ground + 0.02 || y > ceiling) break;
                 const r = (horizontal * f) / (1 + 0.58 * f);

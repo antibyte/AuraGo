@@ -723,7 +723,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         if (gpu) {
             try {
                 gpu.draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot.texture, post?.uniforms,
-                    reduced ? 0 : t, level, scale, started, options.comic);
+                    reduced ? 0 : t, level, scale, started, options.comic, options.quality === AUTO);
             } catch (error) {
                 webgl(error);
             }

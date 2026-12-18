@@ -10,7 +10,7 @@ import { movement, ease } from './motion.js';
 import { bodyHit } from './hit-reaction.js';
 import { heldItem, swingPose } from './equipment.js';
 import { footwork } from './footwork.js';
-import { startRise, woundedMotion } from './recovery.js';
+import { startRise, woundedHit, woundedMotion } from './recovery.js';
 import { crawlPose } from './crawl-pose.js';
 
 function partGeometry(data, palette) {
@@ -729,6 +729,7 @@ export function armory(kit) {
             if (taken) prop.visible = false;
             fragment(a, time, ground, reduced, world);
             if (fallen) bodies?.place(rig, a, time);
+            if (rig.flinches || (fallen && events?.length)) woundedHit(rig, a, time, events, reduced);
             if (a.fall?.overrun) {
                 const t = reduced ? 1 : clamp((time - a.fall.overrun.at) / 0.34, 0, 1);
                 root.scale.y = 1 - 0.78 * t * t * (3 - 2 * t);

@@ -2,6 +2,7 @@ import { Color, Matrix4, Vector3 } from 'three';
 import { bindings, pipelines } from './gpu-pipelines.js';
 import { drawLists, meshCache } from './gpu-batches.js';
 import { mapTextures, targets } from './gpu-targets.js';
+import { smokeBudget } from './graphics.js';
 
 import { comicGPU } from './comic.js';
 
@@ -123,10 +124,12 @@ export function nativeRenderer(canvas, { device, format, pipes, adapter, error }
     // Bound the queue on high-refresh screens. Leave input, events and
     // motion sampling in the game loop until another frame can be submitted.
     let pending = 0, millis = 0, completed = 0, stalled, comic;
-    function draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot, post, time, quality, scale, started, illustrated) {
+    let budget = smokeBudget();
+    function draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot, post, time, quality, scale, started, illustrated, automatic) {
         if (error() || stalled) throw Error(error() || stalled);
         const w = canvas.width, h = canvas.height;
         if (map !== world) {
+            budget = smokeBudget();
             textures?.dispose();
             map = world;
             textures = mapTextures(device, world.exposure.texture, post, soot, pipes);
@@ -210,7 +213,8 @@ export function nativeRenderer(canvas, { device, format, pipes, adapter, error }
         }
         solid.end();
 
-        const mist = begin([colour(buffer.smoke)]);
+        const compact = budget(started, millis, automatic, items.volumes, eye);
+        const mist = begin([colour(compact ? buffer.compactSmoke : buffer.smoke)]);
         volumeCount = items.volumes.length;
         if (volumeCount) {
             mist.setPipeline(pipes.smoke);
@@ -218,7 +222,7 @@ export function nativeRenderer(canvas, { device, format, pipes, adapter, error }
             mist.draw(4, volumeCount);
         }
         mist.end();
-        const current = groups.groupsFor[serial % 2];
+        const current = (compact ? groups.compactGroups : groups.groupsFor)[serial % 2];
         if (quality >= 2) {
             const bounce = encoder.beginComputePass();
             bounce.setPipeline(pipes.transport);

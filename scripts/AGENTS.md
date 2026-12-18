@@ -94,7 +94,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `test-voxel-territory-grenades.mjs` covers mission stock, selective throws,
   warning relay, bot evasion, wagon sabotage and non-objective charges.
   `test-voxel-territory-bullets.mjs` checks shot direction, collision, localized
-  hit reactions and the return to steady aim.
+  hit reactions, repeated casualty flinches and the return to steady aim.
+  In the presentation checks, exercise dense smoke slowdown and recovery,
+  spent mesh ranges, repeated cuts and the airstrike gain and light tail.
   Verify the dedicated Panzerfaust impact at close and long range, separately from launch.
   Verify cloud position, elapsed playback and
   teardown separately from MG overheating.

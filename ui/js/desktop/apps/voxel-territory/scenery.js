@@ -103,17 +103,45 @@ for (let axis = 0; axis < 3; axis++) {
     }
 }
 
+// Patch boxes arrive in bursts. Keep typed writes separate from the
+// growing arrays used to build the map so both loops stay monomorphic.
+function packPatch({p, c, i}, n, x, y, z, rx, ry, rz, tint, shade) {
+    let k = n * 72;
+    const red = tint.r, green = tint.g, blue = tint.b;
+    for (let j = 0; j < corners.length; j += 3) {
+        const py = y + ry * corners[j + 1], ny = normals[j + 1];
+        const ao = shade * (ny < 0 ? 0.58 : ny === 0 && py < 0.35 ? 0.65 : 1);
+        p[k] = x + rx * corners[j];
+        p[k + 1] = py;
+        p[k + 2] = z + rz * corners[j + 2];
+        c[k] = red * ao;
+        c[k + 1] = green * ao;
+        c[k + 2] = blue * ao;
+        k += 3;
+    }
+    const offset = n * faces.length, base = n * 24;
+    for (let j = 0; j < faces.length; j++) i[offset + j] = base + faces[j];
+}
+
 export class Batch {
-    constructor(field = null, carving = null) {
+    constructor(field = null, carving = null, patchSize = 0) {
         this.carving = carving;
         this.field = field;
         this.cells = new Map();
         this.palette = new Map();
+        // A cut group is already spatially partitioned and its exact size
+        // is known. Write straight into the final buffers during a salvo.
+        if (patchSize) {
+            const Index = patchSize * 24 > 65535 ? Uint32Array : Uint16Array;
+            this.patch = { p: new Float32Array(patchSize * 72), c: new Float32Array(patchSize * 72),
+                i: new Index(patchSize * 36), count: 0 };
+            this.cells.set(0, this.patch);
+        }
     }
     box(x, y, z, w, h, d, color, shade = 1, solidId, mount) {
         this.field?.matter(x, y, z, w, h, d, color, shade);
         const id = (Math.floor(x / 20) + 50) * 128 + Math.floor(z / 20);
-        let b = this.cells.get(id);
+        let b = this.patch || this.cells.get(id);
         if (!b) {
             b = { p: [], c: [], i: [] };
             this.cells.set(id, b);
@@ -136,8 +164,9 @@ export class Batch {
             if (this.cable) box.cable = this.cable;
             (b.boxes ??= []).push(box);
         }
-        const base = b.p.length / 3;
         if (w <= 0 || h <= 0 || d <= 0) b.irregular = true;
+        if (this.patch) return packPatch(b, b.count++, x, y, z, rx, ry, rz, tint, shade);
+        const base = b.p.length / 3;
         for (let j = 0; j < corners.length; j += 3) {
             const py = y + ry * corners[j + 1], ny = normals[j + 1];
             b.p.push(x + rx * corners[j], py, z + rz * corners[j + 2]);
@@ -149,9 +178,10 @@ export class Batch {
     finish(parent, material, shadow = true) {
         for (const b of this.cells.values()) {
             const geo = new T.BufferGeometry();
-            geo.setAttribute('position', new T.Float32BufferAttribute(b.p, 3));
-            geo.setAttribute('color', new T.Float32BufferAttribute(b.c, 3));
-            geo.setIndex(b.i);
+            const Attribute = this.patch ? T.BufferAttribute : T.Float32BufferAttribute;
+            geo.setAttribute('position', new Attribute(b.p, 3));
+            geo.setAttribute('color', new Attribute(b.c, 3));
+            geo.setIndex(this.patch ? new T.BufferAttribute(b.i, 1) : b.i);
             if (b.irregular) geo.computeVertexNormals();
             else {
                 const n = new Float32Array(b.p.length);
@@ -166,6 +196,7 @@ export class Batch {
             this.carving?.register(mesh, b.boxes);
         }
         this.cells.clear();
+        this.patch = null;
         // Batches reused later for destructible cover must not occlude the light field.
         this.field = null;
     }

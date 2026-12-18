@@ -21,11 +21,15 @@ export function targets(device, w, h, quality, scale) {
     const rw = quality < 2 ? 1 : Math.ceil(w / divisor);
     const rh = quality < 2 ? 1 : Math.ceil(h / divisor);
     const shadow = [1, 1024, 1536, 2048][quality];
+    let compact;
     return {
         depth: add('Depth', 'depth32float'), lit: add('Direct light', 'rgba16float'),
         material: add('Normal and reflectance', 'rgba8unorm'),
         shadow: add('Sun', 'depth32float', [shadow, shadow]),
         smoke: add('Atmosphere', 'rgba16float', [Math.ceil(w / 2), Math.ceil(h / 2)]),
+        get compactSmoke() {
+            return compact ??= add('Atmosphere (dense)', 'rgba16float', [Math.ceil(w / 4), Math.ceil(h / 4)]);
+        },
         traces: [0, 1].map(() => add('Bounce history', 'rgba16float', [rw, rh], GPUTextureUsage.STORAGE_BINDING)),
         w, h, rw, rh, quality, dispose() { for (const t of resources) t.destroy(); },
     };
@@ -75,15 +79,17 @@ export function mapTextures(device, atlas, post, soot, pipes) {
         sync() { bounce.sync(); char.sync(); uploadGround(); },
         bind(target) {
             groups.clear();
-            const groupsFor = [0, 1].map(i => {
-                const { lit, material, depth, traces, smoke } = target;
+            const makeGroups = smoke => [0, 1].map(i => {
+                const { lit, material, depth, traces } = target;
                 return {
                     trace: bindings(device, pipes.trace, [lit, material, depth, bounce.view, traces[1 - i], traces[i], smoke, linear]),
                     resolve: bindings(device, pipes.resolve, [lit, depth, traces[i], smoke, linear, field.view, material]),
                 };
             });
+            let compact;
             return {
-                groupsFor,
+                groupsFor: makeGroups(target.smoke),
+                get compactGroups() { return compact ??= makeGroups(target.compactSmoke); },
                 veil: bindings(device, pipes.veil, [target.depth, turbulence.view, repeat, field.view, linear]),
                 material(map) {
                     if (!groups.has(map)) groups.set(map, bindings(device, pipes.scene,

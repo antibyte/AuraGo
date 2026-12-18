@@ -138,8 +138,43 @@ function poses() {
     kit.dispose();
 }
 
+function woundedShots() {
+    const { g, shooter, victim } = range();
+    Object.assign(victim, { hp: 0, down: 36, hitAt: 6, integrity: 40, fall: { from: 0, speed: 0, vy: 0 } });
+    shooter.pitch = Math.atan2(0.19 - shooter.height * 0.9, 4);
+    const kit = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
+    const actor = () => snapshot(g).actors[victim.id];
+    const idle = kit.soldier(0, 0, 0), hit = kit.soldier(0, 0, 0);
+    const head = rig => rig.body.children[2].getWorldPosition(new Vector3());
+    function delta(a, t, events, reduced = false) {
+        idle.update(a, t, false, () => 0, undefined, reduced);
+        hit.update(a, t, false, () => 0, undefined, reduced, null, events);
+        assert.ok(idle.root.position.distanceTo(hit.root.position) < 1e-8, 'hit displaced support');
+        return head(hit).distanceTo(head(idle));
+    }
+    delta(actor(), 9.9, []);
+    for (let i = 0; i < 3; i++) {
+        g.time = 10 + i * 0.42;
+        fire(g, shooter);
+        const shot = g.events.find(e => e.type === 'shot');
+        assert.ok(shot.hit && shot.victim === victim.id && shot.code === 'down');
+        const a = actor();
+        assert.equal(a.hit, 6);
+        assert.equal(a.down, i < 2 ? 36 : 0);
+        assert.equal(delta(a, g.time - 0.01, [shot]), 0, 'queued hit played early');
+        const kick = delta(a, g.time + 0.036, []);
+        assert.ok(kick > 0.012 && kick < 0.043, 'missing or excessive flinch ' + kick);
+        assert.ok(Math.abs(delta(a, g.time + 0.036, [shot]) - kick) < 1e-7, 'one shot counted twice');
+        assert.ok(delta(a, g.time + 0.2, []) < 1e-7, 'flinch left pose drift');
+        assert.equal(delta(a, g.time + 0.25, [{ ...shot, time: g.time + 0.22, victim: shooter.id }]), 0);
+        assert.equal(delta(a, g.time + 0.28, [{ ...shot, time: g.time + 0.25 }], true), 0);
+    }
+    kit.dispose();
+}
+
 export function checkBullets() {
     ballistics();
     shove();
     poses();
+    woundedShots();
 }

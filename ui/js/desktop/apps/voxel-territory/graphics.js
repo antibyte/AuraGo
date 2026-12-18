@@ -18,6 +18,33 @@ const steps = [
 ];
 const firstClassic = steps.findIndex((step) => step.level !== ULTRA);
 
+// Reduce only the atmosphere pass during a dense, slow barrage. Ignore a
+// single upload stall and allow brief gaps between impacts without toggling.
+export function smokeBudget() {
+    let previous, debt = 0, until = 0;
+    const target = 1000 / TARGET_FPS;
+    return (now, ms, automatic, clouds, eye) => {
+        const dt = now - previous;
+        previous = now;
+        if (!automatic || dt > 500 || !clouds.length) {
+            debt = until = 0;
+            return false;
+        }
+        let load = 0;
+        for (const c of clouds) {
+            const d2 = (c[0] - eye.x) ** 2 + (c[1] - eye.y) ** 2 + (c[2] - eye.z) ** 2;
+            load += Math.min(1, c[5] * Math.max(c[4], c[6]) / Math.max(0.01, d2));
+            if (load >= 1.5) break;
+        }
+        // Two submissions can finish together. Account for the time lost
+        // across the pair instead of resetting on its one fast frame.
+        if (load < 1.5 || !(ms > target) || !(dt > 0)) debt = 0;
+        else debt = Math.max(0, Math.min(40, debt + Math.min(12, dt - target)));
+        if (debt >= 40) until = now + 900;
+        return now < until && load >= 0.6;
+    };
+}
+
 export function graphicsControl(ultraAvailable, software = false) {
     const standard = ultraAvailable ? 1 : firstClassic;
     const initial = software ? (ultraAvailable ? firstClassic - 1 : steps.length - 1) : standard;

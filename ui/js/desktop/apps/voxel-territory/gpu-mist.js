@@ -19,15 +19,23 @@ fn corner(i:u32) -> vec2f {
 @vertex fn bounds(@builtin(vertex_index) i:u32,@builtin(instance_index) index:u32) -> Rect {
     let c=clouds[index];
     let h=f.vp*vec4f(c.center.xyz,1);
-    let extent=c.extent.xyz;
-    let r=max(max(extent.x,extent.z),extent.y)*1.19;
+    // Project the ellipsoid, including the 1.18 density envelope. A
+    // bounding sphere around flat dust used to shade most of the screen.
+    let extent=c.extent.xyz*1.19;
+    let rows=transpose(f.vp);
+    let x=rows[0].xyz*extent;
+    let y=rows[1].xyz*extent;
+    let w=rows[3].xyz*extent;
+    let rw=length(w);
     let xy=corner(i);
     var ndc=xy;
-    if(h.w>r){
-        let s=h.xy/h.w;
-        let halfSize=(f.size.zw+abs(s))*r/(h.w-r);
-        ndc=clamp(s+xy*halfSize,vec2f(-1),vec2f(1));
-    }else if(h.w< -r){ndc=vec2f(-1);}
+    if(h.w>rw+0.001){
+        // Tangent planes in clip space solve |x - u*w|² = (h.x - u*h.w)².
+        let a=h.w*h.w-dot(w,w);
+        let b=h.xy*h.w-vec2f(dot(x,w),dot(y,w));
+        let d=h.xy*h.xy-vec2f(dot(x,x),dot(y,y));
+        ndc=clamp((b+xy*sqrt(max(vec2f(0.),b*b-a*d)))/a,vec2f(-1),vec2f(1));
+    }else if(h.w< -rw){ndc=vec2f(-1);}
     return Rect(vec4f(ndc,0,1),ndc*vec2f(0.5,-0.5)+0.5,index);
 }
 fn curl(q:vec3f) -> f32 { return textureSampleLevel(turbulence,repeatNoise,q,0.).r; }

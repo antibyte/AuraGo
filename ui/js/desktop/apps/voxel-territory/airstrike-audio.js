@@ -5,7 +5,8 @@ export function airstrikeReport(e, distance, pan, sheltered, emit) {
     const level = (0.32 + 0.81 * near) * (sheltered ? 0.7 : 1);
     const side = pan * (0.58 + 0.28 * near);
     const pitch = 1 + 0.047 * Math.sin(e.x * 2.71 + e.z * 1.36);
-    emit('blast-heavy', level * 1.68, side, 0, 0.86 * pitch);
+    // About 1.5 dB more presence through the existing peak limiter.
+    emit('blast-heavy', level * 2, side, 0, 0.86 * pitch);
 }
 
 function hold(param, time) {
