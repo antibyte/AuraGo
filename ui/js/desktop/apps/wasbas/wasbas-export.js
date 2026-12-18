@@ -533,6 +533,8 @@
                     }
                     const scalar = await compile(false);
                     if (!scalar) return;
+                    // Stage 4 packs the models; until then a program that uses them cannot leave the IDE (§12).
+                    if (scalar.imports.some(name => name.startsWith('wb_ai.'))) throw new Error(t('wasbas.export.ai_later'));
                     const vector = IDE.supportsSIMD() ? await compile(true) : scalar;
                     if (!vector) return;
                     const simd = scalar.wasm_b64 === vector.wasm_b64 ? null : vector;

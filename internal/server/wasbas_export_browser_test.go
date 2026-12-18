@@ -165,4 +165,22 @@ Print "</script><script>window.injected = true</script>"
 			t.Fatal("the export page must hold a #cam button")
 		}
 	})
+
+	// Programs that use the AI models cannot be exported until stage 4: the dialog shows the refusal text and
+	// no file is produced.
+	t.Run("ai", func(t *testing.T) {
+		click("view-code")
+		wbnbSetText(t, page, "ai program", "Print AiReady()\n")
+		before := page.MustEval(`()=>downloads.length`).Int()
+		click("export")
+		page.MustEval(`()=>document.querySelector('.wb-export input').value='AiRefused'`)
+		click("download")
+		wbnbWait(t, page, "the refusal text is shown", `()=>{
+			const status=document.querySelector('.wb-export [data-error="true"]');
+			return !!status && status.textContent.length>0 && !status.textContent.includes('wasbas.export.ai_later');
+		}`)
+		if page.MustEval(`()=>downloads.length`).Int() != before || page.MustEval(`()=>downloads.some(d=>d.name==='AiRefused.html')`).Bool() {
+			t.Fatal("an AI program must not produce an export file")
+		}
+	})
 }
