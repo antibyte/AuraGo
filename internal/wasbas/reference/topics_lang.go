@@ -297,6 +297,36 @@ Catch ex As Exception
 End Try
 `,
 	},
+	{
+		ID:       "threads",
+		Title:    "Threads, channels and Parallel For",
+		Keywords: []string{"Thread", "Parallel For", "Parallel", "Channel", "WaitAll", "WaitAny", "CpuCount", "UseCores", "ThreadError"},
+		Body: "Thread Name(args) starts a function on a worker and gives a Thread(Of R) handle at once; a Sub starts the same way as a statement. Result waits for the thread and returns its value; a failure in the thread is raised there as a ThreadError.\n" +
+			"Done is True when the thread finished, failed or was cancelled. Wait blocks until then and never raises; Cancel stops the thread (Result then raises error 80). WaitAll and WaitAny take several handles. A Channel(Of T) has Send, Receive and Available; a Receive that can never be served ends the program with error 81.\n" +
+			"A thread works on copies of its arguments, the module-level variables it reads and its result, and may not write module-level variables (WB2602). Only the main program may draw, play sound, read input, use files or the network, call Sleep or Timer, or End (WB2603). Print works in a thread. CpuCount() gives the cores, UseCores n caps them.\n" +
+			"Parallel For v = a To b ... Next runs iterations on workers. The body may write its own variables, inner loop counters, reductions such as s += e or s = Max(s, e) on a variable it reads nowhere else, and elements a(v, ...) whose first index is v. Any other write, Exit For and Return are errors.",
+		Example: `' A thread works on copies and hands its result back with Result.
+Function CountPrimes(lo As Long, hi As Long) As Long
+    Dim total As Long
+    Dim n As Long
+    Dim d As Long
+    Dim prime As Boolean
+    For n = lo To hi
+        prime = n > 1
+        d = 2
+        Do While prime And d * d <= n
+            If n Mod d = 0 Then prime = False
+            d += 1
+        Loop
+        If prime Then total += 1
+    Next
+    Return total
+End Function
+Dim a = Thread CountPrimes(1, 5000)
+Dim b = Thread CountPrimes(5001, 10000)
+Print "primes up to 10000:"; a.Result + b.Result
+`,
+	},
 }
 
 // topics lists every topic in reference order: the P1 to P3 topics of

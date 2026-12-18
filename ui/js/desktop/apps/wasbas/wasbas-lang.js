@@ -38,6 +38,8 @@
         'common', 'swap', 'mid$', 'write', 'system', 'key', 'sound', 'play', 'screen', 'pset', 'preset', 'circle',
         'paint', 'draw', 'palette', 'open', 'close', 'kill', 'wait']);
     const QB_DIALECT_RE = /^[ \t]*' *\$dialect[ \t]*:[ \t]*qb[ \t]*$/i;
+    const THREAD_START_RE = /^[ \t]+(?:\p{L}|_[\p{L}\p{Nd}_])/u;
+    const PARALLEL_FOR_RE = /^[ \t]+for(?![\p{L}\p{Nd}_])/iu;
     const BOM = String.fromCodePoint(0xFEFF);
 
     function list(value) {
@@ -120,6 +122,14 @@
             state.prev = lower;
             state.defNext = defines;
             return lower === 'true' || lower === 'false' ? 'bool' : 'keyword';
+        }
+        // Thread (before a name) and Parallel (before For) are contextual words, not reserved ones.
+        const context = lower === 'thread' ? THREAD_START_RE : lower === 'parallel' ? PARALLEL_FOR_RE : null;
+        if (context && !state.afterDot && !state.defNext && !state.qb && stream.match(context, false)
+            && !(lower === 'thread' && /^[ \t]+(?:as|is|isnot|and|or|xor|mod|to|step|then)(?![\p{L}\p{Nd}_])/iu.test(stream.string.slice(stream.pos)))) {
+            settle(state);
+            state.prev = lower;
+            return 'keyword';
         }
         let suffixed = '';
         const next = stream.peek();
