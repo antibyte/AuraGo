@@ -2785,7 +2785,7 @@ j.Wait()
 <h2 id="ref-startunderstand">StartUnderstand</h2>
 <p><em>Function</em></p>
 <pre class="wbm-syntax">StartUnderstand(text As String <span class="wbm-opt">[, tool, tool …]</span>) As Job(Of Understanding)</pre>
-<p>The background form of <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a>, with the same tool names. It returns a <a class="wbm-xref" href="#cls-job" data-anchor="cls-job">Job</a> whose result is an <a class="wbm-xref" href="#cls-understanding" data-anchor="cls-understanding">Understanding</a>.</p>
+<p>The background form of <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a>, with the same tool names and the same limit of 8 Tool Sub calls per answer. It returns a <a class="wbm-xref" href="#cls-job" data-anchor="cls-job">Job</a> whose result is an <a class="wbm-xref" href="#cls-understanding" data-anchor="cls-understanding">Understanding</a>.</p>
 <h4 id="ref-startunderstand--parameters">Parameters</h4>
 <ul>
 <li><em>text</em> — the words to understand, 1 to 4000 UTF-16 units.</li>

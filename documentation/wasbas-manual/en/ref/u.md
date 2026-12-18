@@ -135,7 +135,8 @@ An [[Understanding]]: the calls that ran, the number of calls that were refused 
 - WB2613 at compile time when the program has no Tool Sub, WB2612 when a name is not a Tool Sub and WB2617 when an argument is not a name. WB3206 is a warning above five tools.
 
 #### Remarks
-- **How a call runs.** Each call of the model is checked against the JSON of its tool before anything runs. A call with an unknown tool, a wrong type, a whole number with a fraction, a value out of range, an enum value that is no member, a missing required parameter or an unknown argument is refused. Refused calls are counted in [[Understanding.Rejected]]. The calls that pass run in the order the model gave them, in the main program. No Tool Sub runs before every check of its own call has passed.
+- **How a call runs.** Each call of the model is checked against the JSON of its tool before anything runs. A call with an unknown tool, a wrong type, a whole number with a fraction, a value out of range, an enum value that is no member, a missing required parameter or an unknown argument is refused. Refused calls are counted in [[Understanding.Rejected]]. The calls that pass run in the order the model gave them, in the main program. No Tool Sub runs before every check of its own call has passed. A tool or argument name from the model's answer is cut to 40 characters in the refusal text, and control characters in it are replaced.
+- **Limit.** One answer of the model runs at most 8 Tool Sub calls. Further calls in the same answer are not run; they are counted in [[Understanding.Rejected]].
 - **Keep the tool sets small.** Use three to five distinct tools for one situation, and switch the set per scene by naming different tools at each call. In the measurements, three distinct tools were right in 5 of 5 sentences. Five, eight and twelve tools with one generic `use` tool were right in 1, 1 and 2 of 5.
 - **English is more reliable than German.** On a 20-sentence adventure parser, plain descriptions were right for 55 % of the English sentences and for 25 % of the German ones. With synonym lists and trigger words it was 90 % and 70 %. German tool names did not help.
 - **Compound commands are missed.** A sentence such as `take the lamp and go north` often gives only one of its two calls. Split the sentence yourself and call `Understand` once per part.
@@ -254,7 +255,7 @@ Next
 *result*.Rejected
 ```
 
-An `Integer`: the calls that the engine withheld, plus the calls that the checks of [[Understand]] refused.
+An `Integer`: the calls that the engine withheld, plus the calls that the checks of [[Understand]] refused, and the calls beyond the limit of 8 in one answer.
 
 #### Example
 ```basic no-run

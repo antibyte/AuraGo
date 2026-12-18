@@ -742,7 +742,7 @@ Print c.Count
 {{runtime 92}}
 
 #### Cause
-A call that needs an AI model cannot run, because the model is not loaded or cannot be loaded. The calls are [[Understand]], [[Extract]], [[Embed]] and the [[Job.Result]] of their jobs. [[AiReason]] gives the reason: `missing` (the model is not in the store), `declined` (the player said no for this run), `offline` (there is no network to download it), `checksum` (the file does not match its pinned SHA-256), `network`, `failed` (the model did not load) or `no engine` (this run has no engine). [[Job.Done]], [[Job.Wait]] and [[Job.Success]] do not raise this error.
+A call that needs an AI model cannot run, because the model is not loaded or cannot be loaded. The calls are [[Understand]], [[Extract]], [[Embed]] and the [[Job.Result]] of their jobs. [[AiReason]] gives the reason: `missing` (the model is not in the store), `declined` (the player chose **Not now** or Escape for this run, or the program was stopped or started again while the question was open), `offline` (there is no network to download it), `checksum` (the file does not match its pinned SHA-256), `network`, `failed` (the model did not load) or `no engine` (this run has no engine). [[Job.Done]], [[Job.Wait]] and [[Job.Success]] do not raise this error.
 
 ```basic runtime-error=92 title="A call without a model"
 ' Opens a door or a box.
@@ -776,7 +776,7 @@ no model, use the menu
 {{runtime 93}}
 
 #### Cause
-The engine answered with an error, or it was restarted while the job ran. The job fails, and every read of its [[Job.Result]] raises this error. [[AiReason]] gives the reason: `engine restarted` after a restart of the engine, or the engine's own text cut to 200 characters. A program without a model does not see this error. Its calls raise [[rt92]] instead.
+The engine answered with an error, or it was restarted while the job ran. The job fails, and every read of its [[Job.Result]] raises this error. [[AiReason]] gives the reason: `engine restarted` after a restart of the engine, or the engine's own text cut to 200 characters. After three engine failures in a row with no finished job in between, the engine is stopped for the rest of the run: AI calls raise error 93, and [[AiReason]] returns `engine stopped after repeated failures`. A program without a model does not see this error. Its calls raise [[rt92]] instead.
 
 ```basic no-run title="Catch a failed call"
 ' Opens a door or a box.
@@ -792,7 +792,7 @@ End Try
 ```
 
 #### Fix
-Catch the error and go on with a plain answer. After a restart the engine reloads its models, so a later call can work again.
+Catch the error and go on with a plain answer. After a restart the engine reloads its models, so a later call can work again. After repeated failures the engine stays stopped until the run ends.
 
 ## 94 · AI job was cancelled {#rt-94}
 

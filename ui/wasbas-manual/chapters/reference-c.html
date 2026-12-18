@@ -883,7 +883,7 @@ size: 640 by 480</pre>
 <li>The live image takes the size of each frame, so it can be smaller than 640 by 480. Read <a class="wbm-xref" href="#ref-camwidth" data-anchor="ref-camwidth">CamWidth</a> and <a class="wbm-xref" href="#ref-camheight" data-anchor="ref-camheight">CamHeight</a> for its size.</li>
 <li>Native shells have no camera, and the request gives False there.</li>
 <li>The chapter <a class="wbm-xref" href="#images" data-anchor="images">images</a> covers images, and <a class="wbm-xref" href="#ref-camimage" data-anchor="ref-camimage">CamImage</a> gives the live picture.</li>
-<li>When the program can also send data out of the browser tab, for example over the network, the consent bar says so in one extra line.</li>
+<li>The consent bar adds one extra line when the program also uses a network function, or a function that talks to the AuraGo server (for example files, database, documents, agent, services, channels), unless the program runs as a standalone export without a server; or <a class="wbm-xref" href="#ref-speak" data-anchor="ref-speak">Speak</a>, when the server's speech service makes the spoken text and not the browser's own voices. Programs that only use the local AI models do not get the line.</li>
 </ul>
 <h4 id="ref-camrequest--example">Example</h4>
 <figure class="wbm-example" data-example="reference-c-26" data-mode="run">

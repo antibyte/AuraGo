@@ -468,7 +468,7 @@ and 1, 1 is the top right corner.</li>
 <li>after <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a>: <code>&quot;&quot;</code> when at least one call ran, <code>refused: &lt;text&gt;</code> for the first refused call, <code>withheld</code> when only suppressed calls came back, and <code>no call</code> otherwise (see <a class="wbm-xref" href="#cls-understanding-reason" data-anchor="cls-understanding-reason">Understanding.Reason</a>);</li>
 <li>after <a class="wbm-xref" href="#ref-extract" data-anchor="ref-extract">Extract</a>: <code>no record</code>, <code>not grounded: &lt;fields&gt;</code> when the model could not ground a field in the text, or <code>negated request</code>;</li>
 <li>error 92: <code>missing</code>, <code>declined</code>, <code>offline</code>, <code>checksum</code>, <code>network</code>, <code>failed</code> or <code>no engine</code>;</li>
-<li>error 93: <code>engine restarted</code>, or the engine's own text cut to 200 characters.</li>
+<li>error 93: <code>engine restarted</code>, <code>engine stopped after repeated failures</code>, or the engine's own text cut to 200 characters.</li>
 </ul>
 <h4 id="ref-aireason--errors">Errors</h4>
 <p>None.</p>
@@ -510,7 +510,8 @@ and 1, 1 is the top right corner.</li>
 <p>None. A model that cannot be loaded gives False, and no error is raised here. The next model call raises <a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a> instead.</p>
 <h4 id="ref-aiwait--remarks">Remarks</h4>
 <ul>
-<li>Loading starts with the run. In the IDE a model is downloaded only after the player agrees.</li>
+<li>Loading starts with the run. In the IDE a model is downloaded only after the player agrees. The question for a model that is not on the server yet appears once per run. <strong>Download</strong> starts the download and shows its progress. <strong>Not now</strong>, Escape, or stopping or starting the program while the question is open lets the run go on without the model, so calls that need it raise <a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a>. The next run asks again, also after a failed download. After a finished download the question does not come back.</li>
+<li>AI models also load when the IDE is opened over a plain <code>http://</code> address in the local network.</li>
 <li><code>AiWait</code> waits while a model is still loading. It does not stop the program.</li>
 <li><a class="wbm-xref" href="#ref-aiready" data-anchor="ref-aiready">AiReady</a> checks without waiting, and <a class="wbm-xref" href="#ref-aiprogress" data-anchor="ref-aiprogress">AiProgress</a> reports how far the loading has come.</li>
 </ul>

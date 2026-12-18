@@ -2917,7 +2917,7 @@ Print o.Item
 StartUnderstand(text As String [, tool, tool …]) As Job(Of Understanding)
 ```
 
-The background form of [[Understand]], with the same tool names. It returns a [[Job]] whose result is an [[Understanding]].
+The background form of [[Understand]], with the same tool names and the same limit of 8 Tool Sub calls per answer. It returns a [[Job]] whose result is an [[Understanding]].
 
 #### Parameters
 - *text* — the words to understand, 1 to 4000 UTF-16 units.

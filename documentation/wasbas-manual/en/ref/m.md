@@ -1074,7 +1074,7 @@ None.
 
 #### Remarks
 - The consent bar shows the question. Allow turns the microphone on, and Deny or Escape refuses it. A microphone that was denied or turned off gives False for later requests in the same run, without another bar.
-- The consent text says that sound stays on this device. When the program can also send data out of the browser tab, for example over the network, the bar adds one line that says so.
+- The consent text says that sound stays on this device. The consent bar adds one extra line when the program also uses a network function, or a function that talks to the AuraGo server (for example files, database, documents, agent, services, channels), unless the program runs as a standalone export without a server; or [[Speak]], when the server's speech service makes the spoken text and not the browser's own voices. Programs that only use the local AI models do not get the line.
 - The microphone can be turned on from the toolbar even after a denial in the same run.
 
 #### Example

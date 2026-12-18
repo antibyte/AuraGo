@@ -7871,7 +7871,7 @@
       "kind": "ref",
       "title": "AiReason",
       "text": "Function Returns the reason of the last Understand or Extract call that finished, or of the last job that failed. A String. The reasons are: after Understand: \"\" when at least one call ran, refused: <text> for the first refused call, withheld when only suppressed calls came back, and no call otherw…",
-      "words": "otherwise see understanding record not grounded fields model could ground field in negated request error 92 missing declined offline checksum network engine 93 restarted s own cut to 200 characters none each replaces read it right aiconfidence rt92 rt93"
+      "words": "otherwise see understanding record not grounded fields model could ground field in negated request error 92 missing declined offline checksum network engine 93 restarted stopped repeated failures s own cut to 200 characters none each replaces read it right aiconfidence rt92 rt93"
     },
     {
       "id": "ref-aiwait",
@@ -7879,7 +7879,7 @@
       "kind": "ref",
       "title": "AiWait",
       "text": "Waits until the AI models that this program needs are loaded. It returns True when all of them are loaded and False when one is not available. Without an engine it returns False at once. None. A Boolean: True when every needed model is loaded. None. A model that cannot be loaded gives False, and no…",
-      "words": "error raised here next call raises rt92 instead loading starts with run in ide downloaded only after player agrees while still does stop aiready checks waiting aiprogress reports how far has come aireason"
+      "words": "error raised here next call raises rt92 instead loading starts with run in ide downloaded only after player agrees question for on server yet appears per download shows its progress now escape or stopping starting while open lets go so calls need raise asks again also failed finished does come back load opened over plain http address local network still stop aiready checks waiting aiprogress reports how far has aireason"
     },
     {
       "id": "ref-and",
@@ -8207,7 +8207,7 @@
       "kind": "ref",
       "title": "CamRequest",
       "text": "Asks for the camera through the consent bar of the desktop. Each frame is scaled down to fit into width by height pixels, keeping its proportions. The program waits for the player's answer, and it gets True when the camera is on. width — the largest width of a frame, from 16 to 1280, as an Integer.…",
-      "words": "optional default 640 960 480 boolean false there no denies or has turned off earlier in this run runtime error 5 illegal function call outside 7 out memory live image cannot be created because already holds 1024 images shows question allow lets start deny escape refuses that denied gives later requests same without another never enlarged with size 1920 1080 frames 360 takes so can smaller than read camwidth camheight native shells have request chapter covers camimage picture also send data browser tab example over network says one extra line camon camsnapshot micrequest"
+      "words": "optional default 640 960 480 boolean false there no denies or has turned off earlier in this run runtime error 5 illegal function call outside 7 out memory live image cannot be created because already holds 1024 images shows question allow lets start deny escape refuses that denied gives later requests same without another never enlarged with size 1920 1080 frames 360 takes so can smaller than read camwidth camheight native shells have request chapter covers camimage picture adds one extra line also uses network talks aurago server example files database documents agent services channels unless runs standalone export speak speech service makes spoken text not browser own voices programs only use local ai models do get camon camsnapshot micrequest"
     },
     {
       "id": "ref-camsnapshot",
@@ -10999,7 +10999,7 @@
       "kind": "ref",
       "title": "MicRequest",
       "text": "Asks for the microphone through the consent bar of the desktop. The program waits for the player's answer, and it gets True when the microphone is on. None. A Boolean: True when the microphone is on. False when there is no microphone, when the player denied it, or when the player turned it off earl…",
-      "words": "earlier in this run shows question allow turns deny escape refuses that was gives later requests same without another text says sound stays device can also send data out browser tab example over network adds one line so be from toolbar even after denial micon micrecord camrequest"
+      "words": "earlier in this run shows question allow turns deny escape refuses that was gives later requests same without another text says sound stays device adds one extra line also uses network function talks to aurago server example files database documents agent services channels unless runs as standalone export speak speech service makes spoken not browser own voices programs only use local ai models do get can be from toolbar even after denial micon micrecord camrequest"
     },
     {
       "id": "ref-micsamples",
@@ -12598,8 +12598,8 @@
       "chapter": "reference-s",
       "kind": "ref",
       "title": "StartUnderstand",
-      "text": "Function The background form of Understand, with the same tool names. It returns a Job whose result is an Understanding. text — the words to understand, 1 to 4000 UTF-16 units. tool — the names of the Tool Subs of this call. Without names, every Tool Sub of the program is offered. A Job(Of Understa…",
-      "words": "rt5 for empty or one over wb2612 wb2613 wb2617 and wb3206 at compile time as"
+      "text": "Function The background form of Understand, with the same tool names and the same limit of 8 Tool Sub calls per answer. It returns a Job whose result is an Understanding. text — the words to understand, 1 to 4000 UTF-16 units. tool — the names of the Tool Subs of this call. Without names, every Too…",
+      "words": "program offered rt5 for empty or one over wb2612 wb2613 wb2617 wb3206 at compile time as"
     },
     {
       "id": "ref-static",
@@ -13095,7 +13095,7 @@
       "kind": "ref",
       "title": "Understand",
       "text": "Function Lets the model choose Tool Subs for the text and runs the chosen ones. Without tool names, every Tool Sub of the program is offered. With tool names, only those Tool Subs are offered for this call, which is the tool set. The model never writes reply text. It only chooses tools and fills in…",
-      "words": "their arguments what player said 1 to 4000 utf 16 units written as not expressions an understanding calls that ran number were refused or withheld engine s confidence reason when no rt92 available rt93 fails aireason gives rt5 empty one over wb2613 at compile time has wb2612 a name wb2617 argument wb3206 warning above five how each checked against json its before anything unknown wrong type whole fraction value out range enum member missing required parameter counted rejected pass run order gave them main check own passed keep sets small use three distinct situation switch per scene by naming different measurements right 5 sentences eight twelve generic 2 english more reliable than german on 20 sentence adventure parser plain descriptions 55 25 synonym lists trigger words was 90 70 did help compound commands missed such take lamp go north often two split yourself once part see make owns even weak verbs phrases noun another needs display itself withholds doubts they count threshold setting show aiconfidence if you like do filter starts new conversation so influence other sites startunderstand"
+      "words": "their arguments what player said 1 to 4000 utf 16 units written as not expressions an understanding calls that ran number were refused or withheld engine s confidence reason when no rt92 available rt93 fails aireason gives rt5 empty one over wb2613 at compile time has wb2612 a name wb2617 argument wb3206 warning above five how each checked against json its before anything unknown wrong type whole fraction value out range enum member missing required parameter counted rejected pass run order gave them main check own passed from answer cut 40 characters refusal control replaced limit most 8 further same they keep sets small use three distinct situation switch per scene by naming different measurements right 5 sentences eight twelve generic 2 english more reliable than german on 20 sentence adventure parser plain descriptions 55 25 synonym lists trigger words was 90 70 did help compound commands missed such take lamp go north often two split yourself once part see make owns even weak verbs phrases noun another needs display itself withholds doubts count threshold setting show aiconfidence if you like do filter starts new conversation so influence other sites startunderstand"
     },
     {
       "id": "cls-understanding",
@@ -13126,7 +13126,7 @@
       "chapter": "reference-u",
       "kind": "cls",
       "title": "Understanding.Rejected",
-      "text": "An Integer: the calls that the engine withheld, plus the calls that the checks of Understand refused. Understanding.Calls · Understanding.Reason",
+      "text": "An Integer: the calls that the engine withheld, plus the calls that the checks of Understand refused, and the calls beyond the limit of 8 in one answer. Understanding.Calls · Understanding.Reason",
       "words": ""
     },
     {
@@ -15198,16 +15198,16 @@
       "chapter": "runtime-errors",
       "kind": "rt",
       "title": "92 · AI model not available",
-      "text": "A call that needs an AI model cannot run, because the model is not loaded or cannot be loaded. The calls are Understand, Extract, Embed and the Job.Result of their jobs. AiReason gives the reason: missing (the model is not in the store), declined (the player said no for this run), offline (there is…",
-      "words": "network to download it checksum file does match its pinned sha 256 failed did load engine has done wait success do raise error check first take another path when ready aiwait waits models returns false one"
+      "text": "A call that needs an AI model cannot run, because the model is not loaded or cannot be loaded. The calls are Understand, Extract, Embed and the Job.Result of their jobs. AiReason gives the reason: missing (the model is not in the store), declined (the player chose Not now or Escape for this run, or…",
+      "words": "program was stopped started again while question open offline there no network to download it checksum file does match its pinned sha 256 failed did load engine has done wait success do raise error check first take another path when ready aiwait waits models returns false one"
     },
     {
       "id": "rt-93",
       "chapter": "runtime-errors",
       "kind": "rt",
       "title": "93 · AI request failed",
-      "text": "The engine answered with an error, or it was restarted while the job ran. The job fails, and every read of its Job.Result raises this error. AiReason gives the reason: engine restarted after a restart of the engine, or the engine's own text cut to 200 characters. A program without a model does not…",
-      "words": "see calls raise rt92 instead catch go on plain answer reloads models so later call can work again"
+      "text": "The engine answered with an error, or it was restarted while the job ran. The job fails, and every read of its Job.Result raises this error. AiReason gives the reason: engine restarted after a restart of the engine, or the engine's own text cut to 200 characters. After three engine failures in a ro…",
+      "words": "row no finished between is stopped for rest run calls raise returns repeated program without model does not see rt92 instead catch go on plain answer reloads models so later call can work again stays until ends"
     },
     {
       "id": "rt-94",

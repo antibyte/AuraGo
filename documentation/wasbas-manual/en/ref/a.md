@@ -429,7 +429,7 @@ A `String`. The reasons are:
 - after [[Understand]]: `""` when at least one call ran, `refused: <text>` for the first refused call, `withheld` when only suppressed calls came back, and `no call` otherwise (see [[Understanding.Reason]]);
 - after [[Extract]]: `no record`, `not grounded: <fields>` when the model could not ground a field in the text, or `negated request`;
 - error 92: `missing`, `declined`, `offline`, `checksum`, `network`, `failed` or `no engine`;
-- error 93: `engine restarted`, or the engine's own text cut to 200 characters.
+- error 93: `engine restarted`, `engine stopped after repeated failures`, or the engine's own text cut to 200 characters.
 
 #### Errors
 None.
@@ -469,7 +469,8 @@ A `Boolean`: True when every needed model is loaded.
 None. A model that cannot be loaded gives False, and no error is raised here. The next model call raises [[rt92]] instead.
 
 #### Remarks
-- Loading starts with the run. In the IDE a model is downloaded only after the player agrees.
+- Loading starts with the run. In the IDE a model is downloaded only after the player agrees. The question for a model that is not on the server yet appears once per run. **Download** starts the download and shows its progress. **Not now**, Escape, or stopping or starting the program while the question is open lets the run go on without the model, so calls that need it raise [[rt92]]. The next run asks again, also after a failed download. After a finished download the question does not come back.
+- AI models also load when the IDE is opened over a plain `http://` address in the local network.
 - `AiWait` waits while a model is still loading. It does not stop the program.
 - [[AiReady]] checks without waiting, and [[AiProgress]] reports how far the loading has come.
 

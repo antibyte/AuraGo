@@ -818,7 +818,7 @@ A `Boolean`: True when the camera is on. False when there is no camera, when the
 - The live image takes the size of each frame, so it can be smaller than 640 by 480. Read [[CamWidth]] and [[CamHeight]] for its size.
 - Native shells have no camera, and the request gives False there.
 - The chapter [[images]] covers images, and [[CamImage]] gives the live picture.
-- When the program can also send data out of the browser tab, for example over the network, the consent bar says so in one extra line.
+- The consent bar adds one extra line when the program also uses a network function, or a function that talks to the AuraGo server (for example files, database, documents, agent, services, channels), unless the program runs as a standalone export without a server; or [[Speak]], when the server's speech service makes the spoken text and not the browser's own voices. Programs that only use the local AI models do not get the line.
 
 #### Example
 ```basic
