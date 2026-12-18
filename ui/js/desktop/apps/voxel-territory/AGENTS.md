@@ -187,7 +187,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   with `vantage.js`. Require a reachable interior footing, teammates clear
   and seven seconds of work. Reserve charge through the final approach
   and late game on demolition missions. Only depot plants trigger radio.
-  `loadout.js` defines inventory and reload rules. `devices.js` owns the match-local effects,
+  `loadout.js` defines inventory and reload rules. Resupply reloads an empty
+  selected firearm. Show rounds loaded / magazine size and a separate +reserve
+  in `signals.js`, including for sidearms and followed players.
+  `devices.js` owns the match-local effects,
   queued crate breaks and drum chains, team marks and the player-filtered view of equipment. `vantage.js` selects bot observation points.
   `tactics.js` chooses bot equipment and shares medic boosts with player controls.
   Aim before firing so the actual throw follows the trajectory checked for allies.
@@ -543,7 +546,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   widens the cone only for rapid MG fire. Apply a repeatable stance-dependent
   kick to handheld player aim at the fixed simulation step. Preserve mouse
   corrections through recovery. Keep the engineer's carbine rise visible in
-  zoom, increasing with quick follow-up shots. `squad.js` chooses short bursts
+  zoom, increasing with quick follow-up shots. The scoped scout rifle peaks
+  near 3° standing, 2.3° crouched and 1.65° prone. Apply the extra rise
+  vertically after tracing the shot, without increasing horizontal drift.
+  `squad.js` chooses short bursts
   for visible groups and rechecks the target with each shot. Follow the
   medic's bent posture in `rules.js` and `world.js` during treatment.
 - Give a human target a small advantage on Easy and Normal. Add 80/50 ms

@@ -3,12 +3,19 @@ import { chargeTimes } from './rules.js';
 import { costFor } from './devices.js';
 import { seconds } from './fieldwork.js';
 import { reachablePack } from './supplies.js';
+import { profile } from './loadout.js';
 import { plantRadius } from './escort.js';
 import { visible } from './world.js';
 
 const percent = n => Math.floor(clamp(n, 0, 1) * 100 + 1e-8) + '%';
 const remaining = n => Math.max(0, Math.ceil(n)) + ' s';
 const hold = (tr, key) => tr('holdKey').replace('{key}', key);
+
+export function ammoReadout(a) {
+    if (a.mounted) return '∞';
+    const pistol = a.slot === 2;
+    return (pistol ? a.pistol : a.ammo) + '/' + profile(a).clip + '  +' + (pistol ? a.spare : a.reserve);
+}
 
 // Wagon progress weights waypoints equally, even on routes with unequal legs.
 function secondsLeft(s, rate) {

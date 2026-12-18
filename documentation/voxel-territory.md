@@ -104,7 +104,7 @@ The camera switches to another living bot when the one you follow falls. With no
 | Tab | View team scores and individual stats |
 | Esc | Pause, change settings, toggle full screen or return to the menu |
 
-Handheld weapons lift your aim and pull sideways in a repeating pattern during a burst. Counter it with the mouse, fire shorter bursts, or steady the weapon by aiming, crouching or lying down. The scout’s scope sways with each breath. Lie down to steady it. Both machine guns lose accuracy during sustained fire. Bots fire short bursts when opponents cluster in their sights.
+Handheld weapons lift your aim and pull sideways in a repeating pattern during a burst. Counter it with the mouse, fire shorter bursts, or steady the weapon by aiming, crouching or lying down. The scout’s scope sways with each breath. Firing through it lifts your view sharply after the shot. Lying down steadies your breath and nearly halves the rise. Both machine guns lose accuracy during sustained fire. Bots fire short bursts when opponents cluster in their sights.
 
 Hafenfeuer, Salzpfanne and Regental each have a fixed heavy machine gun overlooking the approach to the second objective. Approach it and press **F** (Use) to take the grips. Aim with the mouse, fire with the left button and press **F** again to step away. Both teams can use it. It has its own ammunition and a limited field of fire. After five seconds of continuous fire the barrel hisses and the gun locks for five seconds. Short bursts leave time for cooling. Changing gunners preserves the heat.
 
@@ -169,6 +169,8 @@ Nearby mortar and airstrike impacts briefly shake your view. Reduced motion disa
 ### Class equipment
 
 The numbers in the class panel select items. Left click activates the selected item. Equipment, charge and ammunition are separate. The sidearm and primary keep independent magazines when you switch.
+
+The ammunition display shows rounds loaded, magazine size and spare rounds. For example, **36/36  +0** means one full magazine with no spare rounds. Picking up an ammo pack automatically reloads an empty primary or pistol if you have it in hand.
 
 If you select an empty grenade or explosive slot, you hear a short blip and see a message while your current weapon stays in hand. The mouse wheel skips these slots. Smoke, timed charges and remote charges become available again when your class bar reaches the displayed threshold. You can still trigger a remote charge you already placed.
 

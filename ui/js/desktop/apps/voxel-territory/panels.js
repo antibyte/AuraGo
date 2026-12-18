@@ -1,6 +1,6 @@
 import { captions, speechKey } from './captions.js';
 import { primary, items, gear } from './loadout.js';
-import { progressLine, objectiveHint, chargeHint, combatCues, aidHint, repairMarkers } from './signals.js';
+import { progressLine, objectiveHint, chargeHint, combatCues, aidHint, repairMarkers, ammoReadout } from './signals.js';
 import { mineLimit, costFor } from './devices.js';
 import { chapterStart, missions, roles, sites, teams, teamSizes, missionMinutes, clamp, rank, wrap, dist, spawns, arena, PANZER_SECONDS } from './maps.js';
 import { teamTags } from './team-tags.js';
@@ -798,7 +798,7 @@ export function createHud(root, tr, opts, portraits, kit) {
                   ? num + '  ' + tool + (item === 'mine' ? '   ◈ ' + count : count !== null ? '  ×' + count : '')
                   : a.reload
                     ? tr('reload') + '…'
-                    : tr(item) + '   ' + (a.slot === 2 ? a.pistol + ' / ' + a.spare : a.ammo + ' / ' + a.reserve),
+                    : tr(item) + '   ' + ammoReadout(a),
         );
         labels.count.hidden = !self.hp;
         const slots = specialties(a.role, tr);

@@ -95,5 +95,5 @@ export function resupply(a, p) {
         a.shells = Math.min(3, a.shells + 1);
     }
     a.syringes = Math.min(a.limit, a.syringes + 1);
-    if (!a.ammo && a.slot === 3) reload(a);
+    if (!a.mounted && ((a.slot === 3 && !a.ammo) || (a.slot === 2 && !a.pistol))) reload(a);
 }

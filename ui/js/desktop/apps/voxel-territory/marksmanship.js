@@ -39,9 +39,15 @@ export function impulse(a, gun, time, zoom) {
         ? (zoom ? 0.91 : 1) * (a.prone ? 0.43 : a.height < 1.5 ? 0.72 : 1)
         : (zoom ? 0.66 : 1) * (a.prone ? 0.29 : a.height < 1.5 ? 0.64 : 1);
     const climb = carbine ? Math.min(3, r.round) * 0.15 : Math.min(5, r.round) * 0.065;
-    const kick = rise[gun.key] * Math.PI / 180 * scale * (1 + climb);
-    r.dx += kick * drift[r.round % drift.length];
-    r.dy += kick;
+    const radians = (1 + climb) * Math.PI / 180;
+    const kick = rise[gun.key] * scale;
+    // At 4x magnification the rifle should lift decisively even on a rest.
+    // Preserve the smaller lateral drift and the unscoped impulse.
+    const vertical = zoom && gun.key === 'scope'
+        ? (a.prone ? 1.8 : a.height < 1.5 ? 2.5 : 3.3)
+        : kick;
+    r.dx += radians * kick * drift[r.round % drift.length];
+    r.dy += radians * vertical;
     r.rest = time + Math.min(0.18, gun.delay + 0.04);
 }
 

@@ -7,13 +7,13 @@ import { suffer } from '../ui/js/desktop/apps/voxel-territory/rules.js';
 import { equipmentTick, previewLanding } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { placeConvoy } from '../ui/js/desktop/apps/voxel-territory/convoy.js';
 import { fieldStores } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
-import { provisions } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
+import { dropPack, provisions } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { drawLists } from '../ui/js/desktop/apps/voxel-territory/gpu-batches.js';
 import { uniformInstances } from '../ui/js/desktop/apps/voxel-territory/webgl-units.js';
 import { AUTO, graphicsControl, ULTRA } from '../ui/js/desktop/apps/voxel-territory/graphics.js';
 import { bindings } from '../ui/js/desktop/apps/voxel-territory/store.js';
-import { aidHint, chargeHint, combatCues, objectiveHint, progressLine, repairMarkers } from '../ui/js/desktop/apps/voxel-territory/signals.js';
+import { aidHint, ammoReadout, chargeHint, combatCues, objectiveHint, progressLine, repairMarkers } from '../ui/js/desktop/apps/voxel-territory/signals.js';
 
 const tr = name => name === 'holdKey' ? 'Hold {key}' : name;
 function fixture(role, index = 0) {
@@ -75,6 +75,21 @@ function controls() {
     assert.ok(aimed > Math.PI / 180 && aimed < carbine(false));
     const kneeling = carbine(true, { toggleDuck: true });
     assert.ok(kneeling < aimed && carbine(true, { prone: true }) < kneeling);
+    for (const [stance, degrees] of [[{}, 3.02], [{ toggleDuck: true }, 2.29], [{ prone: true }, 1.65]]) {
+        const { g, p, advance } = fixture(4);
+        advance(1, stance);
+        advance(1, { shoot: true, zoom: true });
+        assert.equal(p.pitch, 0, 'rifle lifted before the shot left');
+        advance(8, { zoom: true });
+        const view = snapshot(g).actors[0];
+        assert.ok(Math.abs(view.pitch * 180 / Math.PI - degrees) < 0.06, 'scoped rifle rise');
+        assert.ok(Math.abs(view.yaw) < 0.002, 'excessive horizontal recoil');
+        advance(1, { zoom: true, lookX: 0.07, lookY: -0.035 });
+        advance(54, { zoom: true });
+        assert.ok(Math.abs(p.pitch + 0.035) < 0.0016, 'unsettled at the next shot');
+        advance(85);
+        assert.ok(Math.abs(p.yaw - 0.07) < 0.0001 && Math.abs(p.pitch + 0.035) < 0.0001);
+    }
     const standing = burst({}, false);
     assert.equal(standing, burst({}, false), 'spray is not repeatable');
     assert.ok(burst({ toggleDuck: true }, false) < standing);
@@ -281,6 +296,38 @@ function objectives() {
     assert.match(flag(), /contested/);
 }
 
+function resupplyFeedback() {
+    for (const [role, slot, clip, extra] of [
+        [0, 3, 60, false], [1, 3, 36, false], [2, 3, 20, true],
+        [3, 3, 36, true], [4, 3, 10, false], [4, 2, 8, false], [0, 2, 8, true],
+    ]) {
+        const { g, p, advance } = fixture(role);
+        const read = () => ammoReadout(snapshot(g).actors[0]);
+        Object.assign(p, { slot, ammo: 0, reserve: 0, pistol: 0, spare: 0 });
+        assert.equal(read(), '0/' + clip + '  +0');
+        const supplier = g.actors[1];
+        Object.assign(supplier, { x: p.x - 1, y: p.y, z: p.z, hp: 100, role: 3, charge: 1, skillAt: 0 });
+        supplier.xp[3] = extra ? 20 : 0;
+        g.packs = [];
+        assert.ok(dropPack(g, supplier, p));
+        supplier.hp = 0;
+        advance(60);
+        assert.ok(p.reload > 0);
+        assert.equal(p.received.ammo, clip * (extra ? 2 : 1));
+        advance(250);
+        const reserve = extra ? clip : 0;
+        assert.equal(read(), clip + '/' + clip + '  +' + reserve);
+        advance(1, { shoot: true });
+        assert.equal(read(), (clip - 1) + '/' + clip + '  +' + reserve);
+        if (extra) {
+            advance(1, { reload: true });
+            advance(250);
+            assert.equal(read(), clip + '/' + clip + '  +' + (reserve - 1));
+        }
+    }
+    assert.equal(ammoReadout({ mounted: true }), '∞');
+}
+
 function packsAndFeedback() {
     const { g, p, advance } = fixture(0);
     const bag = { ...g.packs[0], x: -54.25, z: 0 };
@@ -394,6 +441,7 @@ export function checkFeedback() {
     explosives();
     grenadeContacts();
     objectives();
+    resupplyFeedback();
     packsAndFeedback();
     batching();
     console.log('Crouch, recoil, charges, repair, pickups, respawn, HUD and draw batching passed');

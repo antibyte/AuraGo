@@ -285,13 +285,16 @@ export function collect(g) {
             owner = g.actors[p.owner];
         const before = a.hp,
             stock = a.reserve,
+            spare = a.spare,
             syringes = a.syringes;
         if (p.kind === 'health') a.hp = Math.min(a.max, a.hp + 20);
         else {
             resupply(a, p);
         }
         a.pickupAt = g.time + 0.18;
-        a.received = { time: g.time, hp: a.hp - before, ammo: a.reserve - stock, syringes: a.syringes - syringes };
+        const primaryGain = a.reserve - stock, pistolGain = a.spare - spare;
+        const ammo = a.slot === 2 ? pistolGain || primaryGain : primaryGain || pistolGain;
+        a.received = { time: g.time, hp: a.hp - before, ammo, syringes: a.syringes - syringes };
         event(g, 'pickup', a, p.kind);
         if (owner) {
             if (owner.team === a.team && owner !== a) {
