@@ -93,11 +93,11 @@ Public Sub DrawGlows(ft As Integer, theme As Integer)
     Dim t As Integer, m As Double, b As Double
     For t = 0 To NTH - 1
         Project sunX(t), sunY(t), sunZ(t)
-        If pjOk Then
-            m = Metre(sunX(t), sunY(t), sunZ(t))
+        If pjOk AndAlso (focus < 0 OrElse t = focus) Then
+            m = Metre(sunX(t), sunY(t), sunZ(t)) * 2.1
             b = 0
-            If t = theme Then b = 1.5 * (0.5 + 0.5 * Sin(ft * 0.25))
-            Glow pjx, pjy, m * 2.1, sunCol(t), b
+            If t = focus Then b = 0.8 * (0.5 + 0.5 * Sin(ft * 0.25)): m = Min(m, 70)
+            Glow pjx, pjy, m, sunCol(t), b
         End If
     Next
 End Sub
@@ -108,7 +108,7 @@ Public Sub DrawSuns(n As Integer, ft As Integer, theme As Integer)
     For t = 0 To NTH - 1
         Project sunX(t), sunY(t), sunZ(t)
         lw(t) = 0
-        If pjOk AndAlso pjx > 10 AndAlso pjx < SW - 10 AndAlso pjy > 50 AndAlso pjy < SH - 10 Then
+        If pjOk AndAlso (focus < 0 OrElse t = focus) AndAlso pjx > 10 AndAlso pjx < SW - 10 AndAlso pjy > 50 AndAlso pjy < SH - 10 Then
             c = 0
             For i = 0 To n - 1
                 If placed(i) = 1 AndAlso sunOf(i) = t Then c = c + 1
@@ -136,12 +136,12 @@ Public Sub DrawProgress(done As Integer, total As Integer, text As String)
     Rect x + 16, SH - 70, CInt((w - 32) * done / Max(1, total)), 6, &H7AE8FF
 End Sub
 
-' DrawCard is the selected note: its text and six bars, one per sun (the membership, no percentages).
+' DrawCard is the selected note: its text and six bars, one per sun (shares of the pull, adding up to 100%).
 Public Sub DrawCard(i As Integer, ft As Integer)
     Dim t As Integer, nl As Integer, k As Integer, y As Integer, h As Integer, v As Double, c As Integer, w As Integer
     Dim x As Integer = 12, cw As Integer = 300, lab As String
     nl = Wrap(noteText(i), 36, 4)
-    h = 54 + nl * 18 + 8 + NTH * 21 + 12
+    h = 54 + nl * 18 + 8 + NTH * 21 + 30
     Dim y0 As Integer = 96
     c = &HDDE4FF
     If sunOf(i) >= 0 Then c = sunCol(sunOf(i))
@@ -156,16 +156,17 @@ Public Sub DrawCard(i As Integer, ft As Integer)
     Next
     y = y + 8
     For t = 0 To NTH - 1
-        v = Sqr(wt(i * NTH + t))
+        v = wt(i * NTH + t)
         Say x + 14, y, thName(t), sunCol(t), 11
         Rect x + 108, y + 2, 170, 8, &H161C3A
-        w = Max(2, CInt(170 * v))
+        w = Max(1, CInt(170 * v))
         Rect x + 108, y + 2, w, 8, sunCol(t)
         SetAlpha 0.3
         Rect x + 108, y + 2, w, 2, &HFFFFFF
         SetAlpha 1
         y = y + 21
     Next
+    Say x + 14, y, "bars: shares of the pull, not a certainty", DIMINK, 10
     Project cx(i), cy(i), cz(i)
     If pjOk Then
         SetAlpha 0.5

@@ -4,6 +4,8 @@
 ' mouse picking line up with the 3D picture without asking the renderer.
 Import Notes
 Import Galaxy
+Import Layout
+Import Map
 Import Map
 Public Const SW = 800
 Public Const SH = 600
@@ -18,7 +20,7 @@ Public Dim sunX(NTH - 1) As Double, sunY(NTH - 1) As Double, sunZ(NTH - 1) As Do
 Public Dim autoSpin As Boolean = True
 Dim star(MAXN - 1) As Integer, bornF(MAXN - 1) As Integer
 Dim orx(MAXN - 1) As Double, ory(MAXN - 1) As Double, orz(MAXN - 1) As Double
-Dim tgx(MAXN - 1) As Double, tgy(MAXN - 1) As Double, tgz(MAXN - 1) As Double
+Public Dim focus As Integer = -1
 Dim core(NTH - 1) As Integer, halo(NTH - 1) As Integer
 Dim cyaw As Double = 0.6, cpit As Double = 0.34, cdist As Double = 17, ctx As Double, cty As Double, ctz As Double
 Dim gyaw As Double = 0.6, gpit As Double = 0.34, gdist As Double = 17, gtx As Double, gty As Double, gtz As Double
@@ -115,7 +117,7 @@ Public Sub BuildWorld()
     HideEntity pulseRing
     For k = 0 To 2
         hitPivot(k) = CreatePivot()
-        Ring hitPivot(k), 0.95, RGB(255, 225, 120)
+        Ring hitPivot(k), 0.8, RGB(255, 225, 120)
         HideEntity hitPivot(k)
     Next
 End Sub
@@ -175,12 +177,21 @@ End Sub
 Public Sub PlaceStar(i As Integer, ft As Integer, delay As Integer)
     If star(i) = 0 Then SpawnStar i
     orx(i) = cx(i): ory(i) = cy(i): orz(i) = cz(i)
-    tgx(i) = SUNR * px(i): tgy(i) = SUNR * py(i): tgz(i) = SUNR * pz(i)
+    LayoutNote i
     bornF(i) = ft + delay
     placed(i) = 1
     EntityColor star(i), MixColor(i)
     EntityEmissive star(i), MixColor(i), 1.05
 End Sub
+
+' IsHit tells whether note i is one of the three search hits shown.
+Function IsHit(i As Integer) As Boolean
+    Dim k As Integer
+    For k = 0 To hitN - 1
+        If hitIdx(k) = i Then Return True
+    Next
+    Return False
+End Function
 
 ' StarFrame moves every star: pale sparks swirl round the core while the notes embed, and placed stars fly out
 ' along an ease-out curve and then breathe a little.
@@ -199,6 +210,7 @@ Public Sub StarFrame(ft As Integer, n As Integer, selected As Integer, progress 
                 cx(i) = orx(i) + (tgx(i) - orx(i)) * e: cy(i) = ory(i) + (tgy(i) - ory(i)) * e: cz(i) = orz(i) + (tgz(i) - orz(i)) * e
                 s = 0.3 * (1 + 0.14 * Sin(ft * 0.11 + i * 1.7))
                 If i = selected Then s = 0.42
+                If focus >= 0 Then s = s * 0.6: If IsHit(i) Then s = 0.4
                 If u < 1 Then s = s * (0.5 + 0.5 * e)
                 ScaleEntity star(i), s, s, s
             End If
@@ -211,7 +223,7 @@ End Sub
 
 ' Marks shows the selection ring, the rings of the top hits and the pulsing ring of the detected sun.
 Public Sub Marks(ft As Integer, selected As Integer, hitsOn As Boolean, theme As Integer)
-    Dim k As Integer, p As Double, t As Integer
+    Dim k As Integer, p As Double, t As Integer, q As Double
     If selected >= 0 Then
         ShowEntity selPivot
         PositionEntity selPivot, cx(selected), cy(selected), cz(selected)
@@ -230,10 +242,16 @@ Public Sub Marks(ft As Integer, selected As Integer, hitsOn As Boolean, theme As
             HideEntity hitPivot(k)
         End If
     Next
+    ' while a search is shown only the detected sun keeps its glow; the others are dimmed so no sun is cut by the frame
+    focus = -1
+    If hitsOn Then focus = theme
     For t = 0 To NTH - 1
-        p = HALOR
-        If hitsOn AndAlso t = theme Then p = HALOR + 0.6 * (0.5 + 0.5 * Sin(ft * 0.25))
+        p = HALOR: q = 0.6
+        If focus >= 0 Then q = 0.22
+        If t = focus Then p = HALOR + 0.25 * (0.5 + 0.5 * Sin(ft * 0.25)): q = 0.42
         ScaleEntity halo(t), p, p, p
+        ScaleEntity core(t), q, q, q
+        If focus >= 0 AndAlso t <> focus Then HideEntity halo(t) Else ShowEntity halo(t)
     Next
     If hitsOn AndAlso theme >= 0 Then
         ShowEntity pulseRing

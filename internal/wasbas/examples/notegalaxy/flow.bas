@@ -6,6 +6,7 @@ Import Galaxy
 Import Map
 Import Words
 Import Scene
+Import Layout
 Public Dim ft As Integer, stage As Integer, aiOff As Boolean, nReady As Integer, refitAt As Integer
 Public Dim pend As Job(Of Single()), pendKind As Integer, pendNote As Integer
 Public Dim sel As Integer = -1, hitsOn As Boolean, query As String
@@ -32,7 +33,7 @@ End Sub
 Public Sub Choose(i As Integer)
     sel = i
     hitsOn = False
-    If i >= 0 Then CameraGoal YawNow(), 0.34, 15, SUNR * px(i), SUNR * py(i), SUNR * pz(i)
+    If i >= 0 Then CameraGoal YawNow(), 0.34, 15, tgx(i), tgy(i), tgz(i)
 End Sub
 
 Public Sub StepNote(d As Integer)
@@ -86,12 +87,14 @@ Public Sub ShowHits()
     If hitN = 0 Then Exit Sub
     hitsOn = True: sel = -1
     For k = 0 To hitN - 1
-        x = x + SUNR * px(hitIdx(k)) / hitN: y = y + SUNR * py(hitIdx(k)) / hitN: z = z + SUNR * pz(hitIdx(k)) / hitN
+        x = x + tgx(hitIdx(k)) / hitN: y = y + tgy(hitIdx(k)) / hitN: z = z + tgz(hitIdx(k)) / hitN
     Next
+    ' the view looks at the hits, shifted a little towards their sun so that the sun stays in the picture
+    If detTheme >= 0 Then x = x * 0.7 + sunX(detTheme) * 0.3: y = y * 0.7 + sunY(detTheme) * 0.3: z = z * 0.7 + sunZ(detTheme) * 0.3
     For k = 0 To hitN - 1
-        r = Max(r, Sqr(Sq(SUNR * px(hitIdx(k)) - x) + Sq(SUNR * py(hitIdx(k)) - y) + Sq(SUNR * pz(hitIdx(k)) - z)))
+        r = Max(r, Sqr(Sq(tgx(hitIdx(k)) - x) + Sq(tgy(hitIdx(k)) - y) + Sq(tgz(hitIdx(k)) - z)))
     Next
-    CameraGoal YawNow(), 0.3, Max(13, 10 + r * 1.3), x, y, z
+    CameraGoal YawNow(), 0.3, Max(12, 8.5 + r * 1.5), x, y, z
     If detTheme >= 0 Then th = LCase(thName(detTheme))
     Print "SEARCH " & query & " | " & hitIdx(0) & " " & hitIdx(1) & " " & hitIdx(2) & " | theme " & th
 End Sub
@@ -118,6 +121,7 @@ Public Sub PumpPending()
         Notify "The model could not read that (error " & e.Number & ")."
     End Try
     pendKind = 0
+    noticeT = 0
 End Sub
 
 Public Sub Pick(mx As Integer, my As Integer)
