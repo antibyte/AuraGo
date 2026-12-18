@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"aurago/internal/config"
 	"aurago/internal/security"
 	"aurago/internal/wasbas/service"
 	"aurago/internal/wbapp"
@@ -98,6 +99,62 @@ func wasbasRuntime(ctx context.Context, dir, target string, network bool) ([]byt
 	}
 	return data, nil
 }
+
+const wasbasExportModelsLimit = 256
+
+var errWasBasModelMissing = errors.New("model_missing")
+
+// validWasBasExportModels parses the "models" part: a JSON array of 1 to 3 unique
+// catalogue names. Nothing is opened here; a name never becomes a path by itself.
+func validWasBasExportModels(raw []byte, out *[]string) bool {
+	var list []string
+	if json.Unmarshal(raw, &list) != nil || len(list) < 1 || len(list) > 3 {
+		return false
+	}
+	seen := map[string]bool{}
+	for _, name := range list {
+		if _, ok := wbapp.ModelLookup(name); !ok || seen[name] {
+			return false
+		}
+		seen[name] = true
+	}
+	*out = list
+	return true
+}
+
+// wasbasExportModelBytes returns the exact pinned bytes of one model: the test seam, else the
+// verified store file. A wrong size or digest counts as missing.
+func (s *Server) wasbasExportModelBytes(cfg *config.Config, name string) ([]byte, error) {
+	pin, ok := wbapp.ModelLookup(name)
+	if !ok {
+		return nil, errWasBasModelMissing
+	}
+	var data []byte
+	if s.wasbasExportModel != nil {
+		var e error
+		if data, e = s.wasbasExportModel(name); e != nil {
+			return nil, errWasBasModelMissing
+		}
+	} else {
+		store := s.wasbasModelStore(cfg.Directories.DataDir)
+		if store == nil {
+			return nil, errWasBasModelMissing
+		}
+		f, e := store.Open(name)
+		if e != nil {
+			return nil, errWasBasModelMissing
+		}
+		defer f.Close()
+		if data, e = io.ReadAll(io.LimitReader(f, pin.Size+1)); e != nil {
+			return nil, errWasBasModelMissing
+		}
+	}
+	if int64(len(data)) != pin.Size || wbapp.Digest(data) != pin.SHA256 {
+		return nil, errWasBasModelMissing
+	}
+	return data, nil
+}
+
 func handleWasBasExport(s *Server) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !wasbasHostAllowed(s, w, r) || !checkDesktopOperation(s, w, r, desktopWrite) {
@@ -143,18 +200,46 @@ func handleWasBasExport(s *Server) http.HandlerFunc {
 			return
 		}
 		page := read("page", wbapp.MaxPage)
-		if _, e = reader.NextPart(); e != io.EOF {
-			writeWasBasError(w, 400, "invalid_export", "")
-			return
+		var names []string
+		part, e := reader.NextPart()
+		if e == nil {
+			// The optional part "models" follows the page.
+			if part.FormName() != "models" {
+				writeWasBasError(w, 400, "invalid_export", "")
+				return
+			}
+			raw, re := io.ReadAll(io.LimitReader(part, wasbasExportModelsLimit+1))
+			if re != nil || len(raw) > wasbasExportModelsLimit || !validWasBasExportModels(raw, &names) {
+				writeWasBasError(w, 400, "invalid_models", "")
+				return
+			}
+			_, e = reader.NextPart()
 		}
-		pack, e := wbapp.Pack(page, d)
-		if e != nil {
-			writeWasBasError(w, 400, "invalid_package", "")
+		if e != io.EOF {
+			writeWasBasError(w, 400, "invalid_export", "")
 			return
 		}
 		cfg := s.ConfigSnapshot()
 		if cfg == nil || !cfg.VirtualDesktop.Enabled {
 			w.WriteHeader(403)
+			return
+		}
+		var modelFiles []wbapp.ModelFile
+		for _, name := range names {
+			data, e := s.wasbasExportModelBytes(cfg, name)
+			if e != nil {
+				body, _ := json.Marshal(map[string]string{"error": "model_missing", "name": name})
+				w.Header().Set("Content-Type", "application/json; charset=utf-8")
+				w.Header().Set("Cache-Control", "no-store")
+				w.WriteHeader(409)
+				_, _ = w.Write(body)
+				return
+			}
+			modelFiles = append(modelFiles, wbapp.ModelFile{Name: name, Data: data})
+		}
+		pack, e := wbapp.PackModels(page, d, modelFiles)
+		if e != nil {
+			writeWasBasError(w, 400, "invalid_package", "")
 			return
 		}
 		binary, e := wasbasRuntime(r.Context(), cfg.Directories.DataDir, target, cfg.Agent.AllowNetworkRequests)

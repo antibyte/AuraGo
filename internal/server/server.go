@@ -371,6 +371,7 @@ type Server struct {
 	desktopClosed             bool // shutdown closed Desktop storage; guarded by DesktopMu
 	desktopRuns               desktopRunRegistry
 	wasbasModelFetch          models.Fetcher // test seam for the WasBas model download; nil = public client
+	wasbasExportModel         func(name string) ([]byte, error) // test seam for WasBas backend exports; nil reads the model store
 	wasbasModels              wasbasModelStore
 	systemGuard               systemGuardRuntime
 	dockerTerminalRuns        desktopRunRegistry
