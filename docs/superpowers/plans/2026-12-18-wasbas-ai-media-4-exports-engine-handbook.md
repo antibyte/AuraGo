@@ -1763,3 +1763,29 @@ Decisions for S4-T06 to S4-T10:
 5. **Compilation.** Compiling `cactus.wasm` takes about 1 s cold; the compiled module kept for the life of the process is enough. No compilation cache directory.
 6. **Concurrency.** Two instances of one compiled module ran jobs on two goroutines without interference. The plan's single slot stays, because of memory.
 7. `C:\disposable\wasbas\cactus\dl\models\en5.wav` exists now (S3-T11 copied it).
+
+### Limits fixed after S4-T07 (binding; replaces the numbers of X9, X11, X12, S4-T08 and S4-T10)
+
+**Measured** (S4-T07, commit 919dcdd1e, real needle3, two runs on a 16-core desktop that was not idle; `C:/disposable/wasbas/cactus/work/S4-T07/timings.txt`), in milliseconds:
+
+| step | NoInterrupt | interruptible |
+|---|---|---|
+| first compile | 799 / 634 | 747 / 630 |
+| load needle3 | 111 / 88 | 273 / 261 |
+| init | 3581 / 3175 | 19676 / 21599 |
+| Q1 | 1033 / 978 | 7085 / 8015 |
+| embed | 271 / 237 | 1588 / 1627 |
+
+The interruptible mode is about six times slower. Its first call (init + Q1) takes about 28 s here; a machine three times slower needs about 85 s for it and about 22 s for each further call. The Go answers are byte-identical to the Node reference in both modes; the minimum anchor cosine is 1.000000000; a real deadline kill returns 93 `time limit` after 500 ms and the provider answers again; a real abort gives `engine restarted` and, after three in a row, `engine stopped after repeated failures`.
+
+**The numbers.**
+- `cactus.CallLimit` = 150 s (was 60 s). S4-T09 changes the constant as its first step.
+- interp: `aiCallLimit` = 150 s; `aiRunBudget` (the default of `Options.AIBudget`) = 300 s.
+- service: `maxAIBudget` = 300 s.
+- tool: the run context grows by 300 s when a provider is set.
+- `wasbas-dev run`: `--ai-budget-ms` 0 means 300000.
+- The tests of S4-T08 use their own small numbers and stay as written.
+
+**Modes, unchanged.** The agent's `wasbas` tool uses the interruptible mode: a call in a server process must be stoppable, and the tool must not leave a goroutine that burns a core. `wasbas-dev run --models` uses `cactus.NewProviderWith(engine, store, cactus.Options{NoInterrupt: true})` (S4-T10 step 3 is corrected by this line). The cost of this choice — an agent run with AI is about six times slower than the same program in the browser or in `wasbas-dev` — and the alternative (the fast mode in the server, where a call that never returns would hold one core and keep the engine `busy` until the server restarts) go into the final report as a decision for the user; the mode is chosen in one place, `wasbasAI`.
+
+**Gate of S4-T09.** S4-T09 starts now: it lives in `internal/wasbas/cactus` only and mirrors the worker calls (bdef66af2) and the reference keys (c95b770bc), which are built and tested. If stage 3's review changes the worker calls, S4-T22 follows. S4-T08 and S4-T10 keep their gates (the stage-3 core review may still touch `interp/ai.go`).
