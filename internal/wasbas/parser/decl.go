@@ -254,6 +254,9 @@ func parseProc(p *parser) ast.Stmt { return p.procDecl(false) }
 func (p *parser) procDecl(abstract bool) *ast.ProcDecl {
 	t := p.next()
 	d := &ast.ProcDecl{Function: t.Kind == lexer.FUNCTION}
+	if p.toolTok != nil {
+		d.Tool, d.ToolSpan, p.toolTok = true, p.toolTok.Span, nil
+	}
 	kind, name := ast.BlockSub, "Sub"
 	if d.Function {
 		kind, name = ast.BlockFunction, "Function"
@@ -289,6 +292,16 @@ func (p *parser) procDecl(abstract bool) *ast.ProcDecl {
 	}
 	if p.qb && p.got(lexer.STATIC) {
 		d.Static = true
+	}
+	if isWord(p.cur(), "when") {
+		w := p.next()
+		for {
+			d.Triggers = append(d.Triggers, p.parseExpr())
+			if !p.got(lexer.COMMA) {
+				break
+			}
+		}
+		d.WhenSpan = p.span(w.Span.Start)
 	}
 	d.HeaderSpan = p.span(t.Span.Start)
 	p.handles()

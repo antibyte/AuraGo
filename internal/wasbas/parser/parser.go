@@ -41,13 +41,14 @@ type parser struct {
 	exprDepth  int
 	limitHit   bool
 	seenCode   bool
-	codeSeen   bool   // a statement other than Option/Import has started (labels count)
-	outerDepth int    // open blocks of the procedures around a multi-line lambda body
-	container  string // WB1031 container text of the member list being parsed; "" outside
-	qb         bool   // a QB file (P4b-3): qb_stmt.go and qb_decl.go apply
-	optionBase int    // the first OPTION BASE value plus one; 0 before it (A4)
-	qbNeeds    uint32 // the QBNeed bits the QB statements of this file set (P4c)
-	ownThread  bool   // the file declares its own Sub or Function Thread, so Thread is no contextual word
+	codeSeen   bool         // a statement other than Option/Import has started (labels count)
+	outerDepth int          // open blocks of the procedures around a multi-line lambda body
+	container  string       // WB1031 container text of the member list being parsed; "" outside
+	qb         bool         // a QB file (P4b-3): qb_stmt.go and qb_decl.go apply
+	optionBase int          // the first OPTION BASE value plus one; 0 before it (A4)
+	qbNeeds    uint32       // the QBNeed bits the QB statements of this file set (P4c)
+	toolTok    *lexer.Token // a consumed "Tool" word that the next procDecl takes
+	ownThread  bool         // the file declares its own Sub or Function Thread, so Thread is no contextual word
 }
 
 // ParseFile parses one file. It always returns a non-nil *ast.File (with BadStmt/BadExpr

@@ -149,6 +149,10 @@ type ProcDecl struct {
 	Abstract   bool   // no body: interface member or MustOverride
 	Static     bool   // QB: SUB or FUNCTION ... STATIC
 	DefFn      bool   // QB: a single-line DEF FN; Body is one ReturnStmt
+	Tool       bool   // "Tool Sub" or "Tool Function": an AI tool
+	ToolSpan   source.Span
+	Triggers   []Expr // "When" trigger words of a Tool, at least one when WhenSpan is set
+	WhenSpan   source.Span
 }
 
 // Param is one procedure or lambda parameter; Array marks "a()" / "m(,)" with

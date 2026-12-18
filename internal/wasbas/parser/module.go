@@ -53,9 +53,14 @@ func (p *parser) parseModifier() (ast.Stmt, bool) {
 	}
 	next := p.peekKind(1)
 	short := false
+	tool := p.pos+1 < len(p.toks) && isWord(p.toks[p.pos+1], "tool") && (p.peekKind(2) == lexer.SUB || p.peekKind(2) == lexer.FUNCTION)
 	switch next {
 	case lexer.DIM, lexer.CONST, lexer.SUB, lexer.FUNCTION, lexer.TYPE:
 	case lexer.IDENT:
+		if tool {
+			next = p.peekKind(2)
+			break
+		}
 		if !p.shortDimAhead() {
 			return nil, false
 		}
@@ -77,6 +82,10 @@ func (p *parser) parseModifier() (ast.Stmt, bool) {
 		}
 	}
 	var s ast.Stmt
+	if tool {
+		tt := p.next()
+		p.toolTok = &tt
+	}
 	if short {
 		s = p.parseShortDim(t)
 	} else {

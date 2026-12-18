@@ -1,0 +1,139 @@
+File @1:1-26:1
+  Body:
+    ProcDecl @2:1-4:8 tool=true
+      Name:
+        Ident @2:10-2:15 name="Plain"
+      Params:
+        Param @2:16-2:27
+          Name:
+            Ident @2:16-2:17 name="a"
+          Type:
+            TypeRef @2:21-2:27
+              Name:
+                Ident @2:21-2:27 name="String"
+      Body:
+        PrintStmt @3:5-3:12
+          Items:
+            PrintItem @3:11-3:12
+              Value:
+                Ident @3:11-3:12 name="a"
+    ProcDecl @5:1-7:8 tool=true
+      Name:
+        Ident @5:10-5:14 name="Open"
+      Params:
+        Param @5:15-5:31
+          Name:
+            Ident @5:15-5:21 name="target"
+          Type:
+            TypeRef @5:25-5:31
+              Name:
+                Ident @5:25-5:31 name="String"
+      Body:
+        PrintStmt @6:5-6:17
+          Items:
+            PrintItem @6:11-6:17
+              Value:
+                Ident @6:11-6:17 name="target"
+      Triggers:
+        StringLit @5:38-5:45 value="öffne"
+        StringLit @5:47-5:53 value="open"
+    ProcDecl @8:1-10:8 public=true tool=true
+      Name:
+        Ident @8:17-8:21 name="Take"
+      Params:
+        Param @8:22-8:36
+          Name:
+            Ident @8:22-8:26 name="item"
+          Type:
+            TypeRef @8:30-8:36
+              Name:
+                Ident @8:30-8:36 name="String"
+      Body:
+        PrintStmt @9:5-9:15
+          Items:
+            PrintItem @9:11-9:15
+              Value:
+                Ident @9:11-9:15 name="item"
+      Triggers:
+        StringLit @8:43-8:49 value="take"
+        StringLit @8:51-8:60 value="pick up"
+    ProcDecl @11:1-13:13 function=true tool=true
+      Name:
+        Ident @11:15-11:18 name="Ask"
+      Params:
+        Param @11:19-11:30
+          Name:
+            Ident @11:19-11:20 name="q"
+          Type:
+            TypeRef @11:24-11:30
+              Name:
+                Ident @11:24-11:30 name="String"
+      Result:
+        TypeRef @11:35-11:41
+          Name:
+            Ident @11:35-11:41 name="String"
+      Body:
+        ReturnStmt @12:5-12:13
+          Value:
+            Ident @12:12-12:13 name="q"
+      Triggers:
+        StringLit @11:47-11:52 value="ask"
+    ClassDecl @14:1-20:10
+      Name:
+        Ident @14:7-14:11 name="Door"
+      Members:
+        ProcDecl @15:5-17:12 mods="Public" tool=true
+          Name:
+            Ident @15:21-15:26 name="Knock"
+          Params:
+            Param @15:27-15:43
+              Name:
+                Ident @15:27-15:32 name="times"
+              Type:
+                TypeRef @15:36-15:43
+                  Name:
+                    Ident @15:36-15:43 name="Integer"
+          Body:
+            PrintStmt @16:9-16:20
+              Items:
+                PrintItem @16:15-16:20
+                  Value:
+                    Ident @16:15-16:20 name="times"
+          Triggers:
+            StringLit @15:50-15:57 value="knock"
+        ProcDecl @18:5-19:12 tool=true
+          Name:
+            Ident @18:14-18:18 name="Hide"
+    ProcDecl @21:1-23:8
+      Name:
+        Ident @21:5-21:9 name="Tool"
+      Params:
+        Param @21:10-21:22
+          Name:
+            Ident @21:10-21:11 name="x"
+          Type:
+            TypeRef @21:15-21:22
+              Name:
+                Ident @21:15-21:22 name="Integer"
+      Body:
+        PrintStmt @22:5-22:12
+          Items:
+            PrintItem @22:11-22:12
+              Value:
+                Ident @22:11-22:12 name="x"
+    DimStmt @24:1-24:24
+      Vars:
+        DimVar @24:5-24:24
+          Name:
+            Ident @24:5-24:9 name="when"
+          Type:
+            TypeRef @24:13-24:20
+              Name:
+                Ident @24:13-24:20 name="Integer"
+          Init:
+            IntLit @24:23-24:24 value=3 text="3"
+    CallStmt @25:1-25:11
+      Name:
+        Ident @25:1-25:5 name="Tool"
+      Args:
+        Ident @25:6-25:10 name="when"

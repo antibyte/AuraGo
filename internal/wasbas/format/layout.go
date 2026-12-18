@@ -375,6 +375,10 @@ func skipMods(ts []lexer.Token, i int) int {
 	for j < len(ts) && isModWord(ts[j]) {
 		j++
 	}
+	if j+1 < len(ts) && ts[j].Kind == lexer.IDENT && ts[j].Suffix == 0 && strings.EqualFold(ts[j].Text, "tool") &&
+		(ts[j+1].Kind == lexer.SUB || ts[j+1].Kind == lexer.FUNCTION) {
+		j++
+	}
 	if j == i || j == len(ts) {
 		return i
 	}
