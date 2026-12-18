@@ -206,6 +206,7 @@ Private Class __ParTab
     Public ch() As __ParChan
     Public pc() As Integer
     Public lw As __ParLoop
+    Public act As Integer
 
     Public Sub New()
         cap = 15
@@ -299,7 +300,11 @@ End Class
 ' __ParLoop is the state of one Parallel For, held by its site: the chunks, their
 ' replies and failures. mode 1 sends the chunks to loop workers (pool slots whose
 ' pt is -1), mode 0 runs them in order on this instance. At most one loop with
-' mode 1 exists at a time; ParTab.lw points to it so replies can be routed.
+' mode 1 exists at a time; ParTab.lw points to it so replies can be routed. ParTab.act
+' counts the inline chunks of such a loop that are running on this instance: a loop
+' opened inside one of them runs inline and leaves the state of the outer loop alone.
+' act0 is that count when the loop was opened; __ThrLoopAbort puts it back when an error
+' leaves the loop.
 Private Class __ParLoop
     Public mode As Integer
     Public n As Integer
@@ -308,6 +313,7 @@ Private Class __ParLoop
     Public nxt As Integer
     Public done As Integer
     Public fail As Integer
+    Public act0 As Integer
     Public st() As Integer
     Public res() As String
     Public msg() As String
@@ -329,7 +335,8 @@ Private Class __ParLoop
 End Class
 
 ' __ParChan is one channel queue: V-shaped values, oldest first, and on main the
-' workers whose Receive waits for a value, oldest first.
+' receivers that wait for a value, oldest first. Worker 0 stands for main itself: a value
+' that is due to it lands in mail, and mw is 1 while main's request is queued.
 Private Class __ParChan
     Public id As Integer
     Public q() As String
@@ -338,6 +345,9 @@ Private Class __ParChan
     Public cw() As Integer
     Public wh As Integer
     Public wn As Integer
+
+    Public mail As String
+    Public mw As Integer
 
     Public Sub New()
         ReDim q(7)
@@ -521,10 +531,17 @@ Private Sub __ThrRoute(t As __ParTab, m As String, w As Integer)
     End If
 End Sub
 
-' __ChanPut hands blob to the oldest waiting worker, or queues it.
+' __ChanPut hands blob to the oldest waiting receiver, or queues it.
 Private Sub __ChanPut(c As __ParChan, blob As String)
+    Dim w As Integer
     If c.wn > c.wh Then
-        __ParPost c.PopWaiter(), blob
+        w = c.PopWaiter()
+        If w = 0 Then
+            c.mail = blob
+            c.mw = 0
+        Else
+            __ParPost w, blob
+        End If
     Else
         c.Push blob
     End If
@@ -567,16 +584,29 @@ Private Sub __ChanFile(t As __ParTab, m As String)
 End Sub
 
 ' __ChanTake is Channel.Receive: it returns the V message of the next value. Main
-' keeps pumping other messages while it waits; a worker asks main and waits.
+' queues itself among the waiting receivers and keeps pumping other messages while it
+' waits; a worker asks main and waits.
 Private Function __ChanTake(id As Integer) As String
     Dim t As __ParTab = __ThrTab()
     Dim c As __ParChan = t.Chan(id)
+    Dim blob As String
     If __parSelf = 0 Then
-        Do While c.qn = c.qh
-            If __ThrPumpN() = 0 Then
-                If c.qn = c.qh Then __ParWait(1)
+        If c.mail = "" AndAlso c.qn = c.qh Then
+            If c.mw = 0 Then
+                c.PushWaiter 0
+                c.mw = 1
             End If
-        Loop
+            Do While c.mail = ""
+                If __ThrPumpN() = 0 Then
+                    If c.mail = "" Then __ParWait(1)
+                End If
+            Loop
+        End If
+        If c.mail <> "" Then
+            blob = c.mail
+            c.mail = ""
+            Return blob
+        End If
     ElseIf c.qn = c.qh Then
         __ParPost 0, "Q" & __ParEncode(id) & __ParEncode(1)
         Do While c.qn = c.qh
@@ -595,8 +625,9 @@ Private Function __ChanAvail(id As Integer) As Boolean
     Dim m As String
     If c.qn > c.qh Then Return True
     If __parSelf = 0 Then
+        If c.mail <> "" Then Return True
         If __ThrPumpN() = 0 Then __ParWait(0)
-        Return c.qn > c.qh
+        Return c.qn > c.qh OrElse c.mail <> ""
     End If
     __ParPost 0, "Q" & __ParEncode(id) & __ParEncode(0)
     Do
@@ -731,11 +762,15 @@ Private Function __ThrLoopOpen(kind As Integer, chunks As Integer) As __ParLoop
     Dim t As __ParTab = __ThrTab()
     Dim lp As __ParLoop = New __ParLoop(chunks, kind)
     Dim want As Integer
+    lp.act0 = t.act
     If __parSelf > 0 Then Return lp
+    ' Inside an inline chunk of a loop with workers the outer loop is active: this one
+    ' runs inline and does not touch its state.
+    If t.act > 0 Then Return lp
     want = Min(chunks, __ThrUsable())
     If want < 2 Then Return lp
     ' No loop with workers can be running here, so a state that is left is stale
-    ' (an error went through the loop): free its workers.
+    ' (an error went through the loop and __ThrLoopAbort did not see it): free its workers.
     If Not (t.lw Is Nothing) Then __ThrLoopRelease(t)
     If __ThrLoopGrow(t, want) = 0 Then Return lp
     lp.mode = 1
@@ -836,7 +871,11 @@ Private Function __ThrLoopWorkers(t As __ParTab) As Integer
 End Function
 
 ' __ThrLoopHere runs the next chunk on this instance when no worker is left for it.
+' No loop worker exists at that point, so no lower chunk is still out and a chunk that
+' fails here is the lowest failing one: its error goes up at once, and the site calls
+' __ThrLoopAbort on its way out.
 Private Sub __ThrLoopHere(lp As __ParLoop)
+    Dim t As __ParTab = __ThrTab()
     Dim c As Integer = lp.nxt
     Dim m As String
     lp.nxt += 1
@@ -845,7 +884,9 @@ Private Sub __ThrLoopHere(lp As __ParLoop)
     Else
         m = lp.msg(c)
         lp.msg(c) = ""
+        t.act += 1
         lp.res(c) = __ParDispatch(Left(m, 1) & __ParEncode(-1) & Mid(m, 2))
+        t.act -= 1
         lp.st(c) = 2
     End If
     lp.done += 1
@@ -913,6 +954,14 @@ End Sub
 Private Function __ThrLoopResult(lp As __ParLoop, chunk As Integer) As String
     Return lp.res(chunk)
 End Function
+
+' __ThrLoopAbort is called by the site when an error leaves the loop: it puts the count of
+' running inline chunks back and frees the loop state when this loop still holds it.
+Private Sub __ThrLoopAbort(lp As __ParLoop)
+    Dim t As __ParTab = __ThrTab()
+    t.act = lp.act0
+    If t.lw Is lp Then __ThrLoopRelease(t)
+End Sub
 
 ' __ThrLoopClose gives the loop workers back to the pool.
 Private Sub __ThrLoopClose(lp As __ParLoop)

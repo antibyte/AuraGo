@@ -182,6 +182,78 @@ func (fs *fnState) clampI32(v *ir.Value) *ir.Value {
 // parSel is select over i64 values.
 func (fs *fnState) parSel(c, a, b *ir.Value) *ir.Value { return fs.v(ir.OpSelect, ir.I64, c, a, b) }
 
+// udiv is the unsigned 64-bit quotient a / b for b != 0, built from the signed operations: a
+// divisor of 2^63 or more gives 0 or 1, a dividend of 2^63 or more is halved first and its
+// quotient corrected by one step.
+func (fs *fnState) udiv(a, b *ir.Value) *ir.Value {
+	zero, one := fs.i64(0), fs.i64(1)
+	bigB := fs.v(ir.OpLt, ir.I32, b, zero)
+	bigA := fs.v(ir.OpLt, ir.I32, a, zero)
+	bs := fs.parSel(bigB, one, b)
+	half := fs.parSel(bigA, fs.v(ir.OpShrU, ir.I64, a, one), a)
+	q0 := fs.v(ir.OpDivS, ir.I64, half, bs)
+	q1 := fs.parSel(bigA, fs.v(ir.OpAdd, ir.I64, q0, q0), q0)
+	rem := fs.v(ir.OpSub, ir.I64, a, fs.v(ir.OpMul, ir.I64, q1, bs))
+	q2 := fs.v(ir.OpAdd, ir.I64, q1, fs.parSel(fs.v(ir.OpGeU, ir.I32, rem, bs), one, zero))
+	return fs.parSel(bigB, fs.parSel(fs.v(ir.OpGeU, ir.I32, a, b), one, zero), q2)
+}
+
+// rngFuncs are $par_rng_save() -> state and $par_rng_load(state): the random state of the
+// instance as a string, empty when the program draws no random numbers (fillRngFuncs).
+func (l *lowerer) rngFuncs() (save, load *ir.Func) {
+	save = l.newGen("$par_rng_save", nil, []ir.Type{ir.Ref(l.str)})
+	load = l.newGen("$par_rng_load", []ir.Type{ir.Ref(l.str)}, nil)
+	return save, load
+}
+
+// rngStateGlobals are the globals of the random generator that exist in this module.
+func (l *lowerer) rngStateGlobals() []*ir.Global {
+	var out []*ir.Global
+	if l.usesRNG() {
+		for _, g := range []string{"$rt_rng0", "$rt_rng1", "$rt_rng2", "$rt_rng3", "$rt_rnd_last"} {
+			if gl := l.globalNamed(g); gl != nil {
+				out = append(out, gl)
+			}
+		}
+	}
+	return out
+}
+
+// fillRngFuncs builds the bodies of the two functions of rngFuncs.
+func (l *lowerer) fillRngFuncs() {
+	save, load := l.rngFuncs()
+	gl := l.rngStateGlobals()
+	l.fillFunc(save, func(fs *fnState) {
+		if len(gl) == 0 {
+			fs.cur().SetReturn(fs.strConst(""))
+			return
+		}
+		sb := fs.rt("rt_sb_new", fs.strConst(""))
+		for _, g := range gl {
+			v := fs.gget(g)
+			if g.Type.Kind == ir.KF64 {
+				fs.rt("rt_sb_add_i64", sb, fs.v(ir.OpBits, ir.I64, v))
+			} else {
+				fs.rt("rt_sb_add_i32", sb, v)
+			}
+		}
+		fs.cur().SetReturn(fs.rt("rt_sb_str", sb))
+	})
+	l.fillFunc(load, func(fs *fnState) {
+		if len(gl) > 0 {
+			rd := fs.rt("rt_rd_new", load.Entry().Params[0], fs.i32(0))
+			for _, g := range gl {
+				if g.Type.Kind == ir.KF64 {
+					fs.gset(g, fs.v(ir.OpBits, ir.F64, fs.rt("rt_rd_i64", rd)))
+				} else {
+					fs.gset(g, fs.rt("rt_rd_i32", rd))
+				}
+			}
+		}
+		fs.cur().SetReturn()
+	})
+}
+
 // parallelFor lowers "Parallel For" at its site (plan T14, "Site").
 func (fs *fnState) parallelFor(s *ast.ForStmt, k *sema.ParKind) {
 	l := fs.l
@@ -210,19 +282,44 @@ func (fs *fnState) parallelFor(s *ast.ForStmt, k *sema.ParKind) {
 	fs.raise(fs.i32(5))
 	fs.start(stepOK)
 
-	// n iterations, K = min(n, 64) chunks.
+	// n iterations, K = min(n, 64) chunks. The distance of the bounds is an unsigned 64-bit
+	// value (a wrapping subtraction is exact for it) and so is the size of the step, so the
+	// count is right for every pair of bounds and every step; more than 2^63-1 iterations
+	// raise error 6.
 	down := fs.v(ir.OpLt, ir.I32, step64, fs.i64(0))
+	empty := fs.v(ir.OpSelect, ir.I32, down, fs.v(ir.OpLt, ir.I32, start64, end64), fs.v(ir.OpLt, ir.I32, end64, start64))
 	diff := fs.parSel(down, fs.v(ir.OpSub, ir.I64, start64, end64), fs.v(ir.OpSub, ir.I64, end64, start64))
 	astep := fs.parSel(down, fs.v(ir.OpNeg, ir.I64, step64), step64)
-	empty := fs.v(ir.OpLt, ir.I32, diff, fs.i64(0))
-	count := fs.v(ir.OpAdd, ir.I64, fs.v(ir.OpDivS, ir.I64, diff, astep), fs.i64(1))
-	n := fs.parSel(empty, fs.i64(0), count)
+	quot := fs.udiv(diff, astep)
+	tooMany, sizeOK := fs.f.NewBlock(), fs.f.NewBlock()
+	over := fs.v(ir.OpOr, ir.I32, fs.v(ir.OpLt, ir.I32, quot, fs.i64(0)), fs.v(ir.OpEq, ir.I32, quot, fs.i64(math.MaxInt64)))
+	fs.branch(fs.v(ir.OpSelect, ir.I32, empty, fs.i32(0), over), tooMany, sizeOK)
+	fs.start(tooMany)
+	fs.raise(fs.i32(6))
+	fs.start(sizeOK)
+	n := fs.parSel(empty, fs.i64(0), fs.v(ir.OpAdd, ir.I64, quot, fs.i64(1)))
 	chunks := fs.parSel(fs.v(ir.OpLt, ir.I32, n, fs.i64(64)), n, fs.i64(64))
 	kn := fs.v(ir.OpWrap, ir.I32, chunks)
 
 	run, skip, join := fs.f.NewBlock(), fs.f.NewBlock(), fs.f.NewBlock()
 	fs.branch(fs.v(ir.OpEq, ir.I32, n, fs.i64(0)), skip, run)
 	fs.start(run)
+
+	// An inline chunk decodes the snapshot into the module-level variables like a worker does:
+	// the originals are kept here and put back before the results are merged and when an error
+	// leaves the loop. The random state of this instance is kept the same way.
+	origs := make([]*ir.Value, len(plan.reads))
+	for i, s := range plan.reads {
+		origs[i] = fs.load(s)
+	}
+	rngSave, rngLoad := l.rngFuncs()
+	rng := fs.callFunc(rngSave)
+	restore := func() {
+		for i, s := range plan.reads {
+			fs.store(s, origs[i])
+		}
+		fs.callFunc(rngLoad, rng)
+	}
 
 	args := []*ir.Value{start64, step64}
 	for _, c := range plan.caps {
@@ -231,12 +328,24 @@ func (fs *fnState) parallelFor(s *ast.ForStmt, k *sema.ParKind) {
 	caps := fs.callFunc(plan.start, args...)
 	open := l.preludeFunc("threads", "__ThrLoopOpen")
 	lp := fs.callFunc(open, fs.i32(int64(k.K)), kn)
+	var handler *ir.Block
+	if fs.exc != nil {
+		handler = fs.f.NewBlock()
+		fs.exc.targets = append(fs.exc.targets, handler)
+	}
 
 	chunkF := l.preludeFunc("threads", "__ThrLoopChunk")
 	fs.loopN(kn, func(c *ir.Value) {
 		c64 := fs.v(ir.OpExtendS, ir.I64, c)
-		lo := fs.v(ir.OpDivS, ir.I64, fs.v(ir.OpMul, ir.I64, c64, n), chunks)
-		hi := fs.v(ir.OpSub, ir.I64, fs.v(ir.OpDivS, ir.I64, fs.v(ir.OpMul, ir.I64, fs.v(ir.OpAdd, ir.I64, c64, fs.i64(1)), n), chunks), fs.i64(1))
+		// lo and hi are floor(c*n/K) and floor((c+1)*n/K)-1 without the product c*n, which
+		// can overflow: n = a*K + r.
+		a, r := fs.v(ir.OpDivS, ir.I64, n, chunks), fs.v(ir.OpRemS, ir.I64, n, chunks)
+		bound := func(k *ir.Value) *ir.Value {
+			whole := fs.v(ir.OpMul, ir.I64, k, a)
+			return fs.v(ir.OpAdd, ir.I64, whole, fs.v(ir.OpDivS, ir.I64, fs.v(ir.OpMul, ir.I64, k, r), chunks))
+		}
+		lo := bound(c64)
+		hi := fs.v(ir.OpSub, ir.I64, bound(fs.v(ir.OpAdd, ir.I64, c64, fs.i64(1))), fs.i64(1))
 		first := fs.v(ir.OpAdd, ir.I64, start64, fs.v(ir.OpMul, ir.I64, lo, step64))
 		last := fs.v(ir.OpAdd, ir.I64, start64, fs.v(ir.OpMul, ir.I64, hi, step64))
 		asc := fs.v(ir.OpLt, ir.I32, first, last)
@@ -258,6 +367,10 @@ func (fs *fnState) parallelFor(s *ast.ForStmt, k *sema.ParKind) {
 		fs.callFunc(chunkF, lp, c, fs.rt("rt_sb_str", sb))
 	})
 	fs.callFunc(l.preludeFunc("threads", "__ThrLoopWait"), lp)
+	if handler != nil {
+		fs.exc.targets = fs.exc.targets[:len(fs.exc.targets)-1]
+	}
+	restore()
 
 	resultF := l.preludeFunc("threads", "__ThrLoopResult")
 	fs.loopN(kn, func(c *ir.Value) {
@@ -273,6 +386,20 @@ func (fs *fnState) parallelFor(s *ast.ForStmt, k *sema.ParKind) {
 	})
 	fs.callFunc(l.preludeFunc("threads", "__ThrLoopClose"), lp)
 	fs.jump(join)
+
+	if handler != nil && len(handler.Preds) > 0 {
+		// An error left the loop: the instance gets its module-level variables and its random
+		// state back and the scheduler drops the loop state, then the error goes on. $wb_exc is
+		// null while this runs, so the calls do not take the error for their own.
+		fs.start(handler)
+		x := fs.l.exc
+		e := fs.gget(x.global)
+		fs.gset(x.global, fs.null(x.exc))
+		restore()
+		fs.callFunc(l.preludeFunc("threads", "__ThrLoopAbort"), lp)
+		fs.gset(x.global, e)
+		fs.jump(fs.raiseTarget())
+	}
 
 	fs.start(skip)
 	fs.jump(join)
@@ -424,9 +551,10 @@ func (l *lowerer) globalNamed(name string) *ir.Global {
 
 // fillLoopRun builds $par_run_<k>(rd, inline) -> reply for a loop kind. rd stands at unit 3 of
 // the C message (after self): loop, chunk, lo, hi, seed, the captures string (start, step, the
-// captures, the snapshot) and the slices. A worker (inline 0) stores the snapshot into the
-// globals; an inline run (self -1) keeps the globals and the random state of its instance. The
-// reply is "D", loop, chunk, the reductions and the written rows.
+// captures, the snapshot) and the slices. A chunk starts from the snapshot on every instance:
+// it stores the snapshot into the globals, so what the body changes through calls is a copy.
+// An inline run (self -1) leaves the originals to its site, which puts them back (parallelFor).
+// The reply is "D", loop, chunk, the reductions and the written rows. inline is not used.
 func (l *lowerer) fillLoopRun(k *sema.ParKind) {
 	plan := l.parPlanOf(k)
 	name := "$par_run_" + strconv.Itoa(k.K)
@@ -436,7 +564,7 @@ func (l *lowerer) fillLoopRun(k *sema.ParKind) {
 		rtlib.Require(l.m, "rt_rnd_set")
 	}
 	l.fillFunc(f, func(fs *fnState) {
-		rd, inline := f.Entry().Params[0], f.Entry().Params[1]
+		rd := f.Entry().Params[0]
 		loop := fs.rt("rt_rd_i32", rd)
 		chunk := fs.rt("rt_rd_i32", rd)
 		lo := fs.rt("rt_rd_i64", rd)
@@ -445,15 +573,7 @@ func (l *lowerer) fillLoopRun(k *sema.ParKind) {
 		n := fs.rt("rt_rd_i32", rd)
 		pos0 := fs.rt("rt_rd_pos", rd)
 		buf := fs.sget(rtlib.RDType(l.m), rd, 0)
-		var saved []*ir.Value
-		var rngGlobals []*ir.Global
 		if rng {
-			for _, g := range []string{"$rt_rng0", "$rt_rng1", "$rt_rng2", "$rt_rng3", "$rt_rnd_last"} {
-				if gl := l.globalNamed(g); gl != nil {
-					rngGlobals = append(rngGlobals, gl)
-					saved = append(saved, fs.gget(gl))
-				}
-			}
 			fs.rt("rt_rnd_set", seed)
 		}
 		start := fs.rt("rt_rd_i64", rd)
@@ -462,14 +582,9 @@ func (l *lowerer) fillLoopRun(k *sema.ParKind) {
 		for _, s := range plan.caps {
 			args = append(args, fs.decTop(rd, s.Type))
 		}
-		snap, after := fs.f.NewBlock(), fs.f.NewBlock()
-		fs.branch(fs.v(ir.OpEq, ir.I32, inline, fs.i32(0)), snap, after)
-		fs.start(snap)
 		for _, s := range plan.reads {
 			fs.store(s, fs.decTop(rd, s.Type))
 		}
-		fs.jump(after)
-		fs.start(after)
 		rows := fs.rt("rt_rd_new", buf, fs.v(ir.OpAdd, ir.I32, pos0, n))
 		for _, a := range k.Arrays {
 			args = append(args, fs.decTop(rows, a.Type))
@@ -480,16 +595,6 @@ func (l *lowerer) fillLoopRun(k *sema.ParKind) {
 		fs.rt("rt_sb_add_i32", sb, chunk)
 		args = append(args, sb)
 		fs.callFunc(plan.body, args...)
-		if rng {
-			back, join := fs.f.NewBlock(), fs.f.NewBlock()
-			fs.branch(fs.v(ir.OpNe, ir.I32, inline, fs.i32(0)), back, join)
-			fs.start(back)
-			for i, gl := range rngGlobals {
-				fs.gset(gl, saved[i])
-			}
-			fs.jump(join)
-			fs.start(join)
-		}
 		fs.cur().SetReturn(fs.rt("rt_sb_str", sb))
 	})
 }

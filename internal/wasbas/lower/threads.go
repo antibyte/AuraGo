@@ -170,6 +170,9 @@ func (l *lowerer) fillThreads() {
 		l.fillStart(k)
 		l.fillRun(k)
 	}
+	if l.gen["$par_rng_save"] != nil {
+		l.fillRngFuncs()
+	}
 	l.fillDispatch(kinds)
 	l.fillRoot()
 }
