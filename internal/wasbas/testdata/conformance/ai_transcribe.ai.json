@@ -1,0 +1,6 @@
+{"answers": [
+  {"text": "{\"text\":\"  Hello world again \",\"language\":\"en\",\"words\":[{\"word\":\"   Hello\",\"start\":0.125,\"end\":0.5,\"probability\":0.75},{\"word\":\"world\",\"start\":0.5,\"end\":0.875,\"probability\":0.5},{\"word\":\" again \",\"start\":1,\"end\":1.5,\"probability\":0.25}]}"},
+  {"text": "{\"text\":\"zweites\",\"language\":\"de\",\"words\":[{\"word\":\"zweites\",\"start\":0,\"end\":0.25,\"probability\":1}]}"},
+  {"text": "{\"text\":\"\",\"language\":\"\",\"words\":[]}"},
+  {"error": "boom", "restarted": true}
+]}
