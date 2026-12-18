@@ -15,7 +15,7 @@ import (
 )
 
 // Prefixes are the area prefixes; every case name starts with one of them.
-var Prefixes = []string{"fmt_", "num_", "str_", "ctl_", "proc_", "arr_", "type_", "io_", "data_", "rnd_", "math_", "err_", "yield_", "cls_", "fn_", "gen_", "exc_", "qb_", "qbc_", "opt_", "g3d_", "thread_", "parallel_"}
+var Prefixes = []string{"fmt_", "num_", "str_", "ctl_", "proc_", "arr_", "type_", "io_", "data_", "rnd_", "math_", "err_", "yield_", "cls_", "fn_", "gen_", "exc_", "qb_", "qbc_", "opt_", "g3d_", "thread_", "parallel_", "media_"}
 
 var (
 	nameRE      = regexp.MustCompile(`^[a-z][a-z0-9_]{2,47}$`)
@@ -41,7 +41,20 @@ type Case struct {
 	ExitCode int
 	Stop     string // "done" | "error" | "input_exhausted" | "step_limit" (Endless)
 	Endless  bool
-	MaxSteps int64 // 0 = default
+	MaxSteps int64             // 0 = default
+	Assets   map[string][]byte // "assets/NAME.wav" → bytes of the NAME.wav sidecar; nil without one
+}
+
+// AssetLoader returns a loader over the case assets for interp.Options.Assets,
+// or nil when the case has none.
+func (c *Case) AssetLoader() func(string) ([]byte, bool) {
+	if len(c.Assets) == 0 {
+		return nil
+	}
+	return func(p string) ([]byte, bool) {
+		b, ok := c.Assets[p]
+		return b, ok
+	}
 }
 
 // Outcome is what a runner observed for one case.
@@ -119,9 +132,9 @@ func Load(dir string) ([]*Case, error) {
 		switch ext := filepath.Ext(n); ext {
 		case ".bas":
 			names = append(names, strings.TrimSuffix(n, ext))
-		case ".out", ".in", ".screen", ".pix":
+		case ".out", ".in", ".screen", ".pix", ".wav":
 		default:
-			problems = append(problems, n+": unexpected file (allowed: .bas .out .in .screen .pix)")
+			problems = append(problems, n+": unexpected file (allowed: .bas .out .in .screen .pix .wav)")
 			continue
 		}
 		present[n] = true
@@ -205,6 +218,13 @@ func loadCase(dir, name string, present map[string]bool) (*Case, error) {
 		}
 		hash := strings.TrimSuffix(text, "\n")
 		c.Pix = &hash
+	}
+	if present[name+".wav"] {
+		b, err := os.ReadFile(filepath.Join(dir, name+".wav"))
+		if err != nil {
+			return nil, err
+		}
+		c.Assets = map[string][]byte{"assets/" + name + ".wav": b}
 	}
 	if c.Error != nil {
 		if n := lineCount(src); c.Error.Line > n {

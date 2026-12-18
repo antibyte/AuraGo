@@ -147,6 +147,9 @@ func runCaseWith(t *testing.T, c *Case, spec runSpec, maxSteps int64, co compile
 		return
 	}
 	opts := interp.Options{Stdin: c.Stdin, Keys: c.Keys, MaxSteps: maxSteps}
+	if ld := c.AssetLoader(); ld != nil {
+		opts.Assets = ld
+	}
 	if spec.level == ir.L2 {
 		opts.Fuel = runnerFuel
 		opts.Chaos = spec.chaos

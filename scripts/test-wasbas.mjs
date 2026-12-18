@@ -140,6 +140,9 @@ async function runSuite(suiteDir, failures) {
       }
       const module = await WebAssembly.compile(bytes);
       const base = { stdin: c.stdin, keys: c.keys, fuel: manifest.fuel, debugMap };
+      if (c.assets) {
+        base.assets = Object.fromEntries(Object.entries(c.assets).map(([p, b64]) => [p, new Uint8Array(Buffer.from(b64, 'base64'))]));
+      }
       if (c.endless) {
         const r = await runModule(module, { ...base, stopAfterYields: 3 });
         runs++;

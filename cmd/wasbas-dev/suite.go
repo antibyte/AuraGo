@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"fmt"
 	"io"
 	"os"
@@ -41,6 +42,7 @@ type suiteCase struct {
 	MaxSteps int64                 `json:"max_steps"`
 	Expect   suiteOutcome          `json:"expect"`
 	Interp   *suiteOutcome         `json:"interp"`
+	Assets   map[string]string     `json:"assets,omitempty"` // path → base64 bytes
 	Builds   map[string]suiteBuild `json:"builds"`
 }
 
@@ -175,6 +177,12 @@ func buildCase(c *conformance.Case, outDir string, profiles []ir.Profile, passLi
 	if c.Error != nil {
 		sc.Expect.Error = &suiteError{Number: c.Error.Number, Line: c.Error.Line}
 	}
+	if len(c.Assets) > 0 {
+		sc.Assets = map[string]string{}
+		for p, b := range c.Assets {
+			sc.Assets[p] = base64.StdEncoding.EncodeToString(b)
+		}
+	}
 	sc.Builds = map[string]suiteBuild{}
 	ok := true
 	if !c.Endless {
@@ -188,7 +196,7 @@ func buildCase(c *conformance.Case, outDir string, profiles []ir.Profile, passLi
 			printDiags(stderr, res.FileSet, res.Diagnostics)
 			ok = false
 		} else {
-			r := interp.Run(ctx, res.Module, interp.Options{Stdin: c.Stdin, Keys: c.Keys, MaxSteps: c.MaxSteps})
+			r := interp.Run(ctx, res.Module, interp.Options{Stdin: c.Stdin, Keys: c.Keys, MaxSteps: c.MaxSteps, Assets: c.AssetLoader()})
 			screen, pix := r.Screen, r.PixelHash
 			sc.Interp = &suiteOutcome{Stop: string(r.Stop), ExitCode: r.ExitCode, Stdout: r.Stdout, Screen: &screen, Pix: &pix}
 			if r.Error != nil {
