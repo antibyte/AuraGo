@@ -14,6 +14,7 @@
   const PCM_MAX = 1920000; // 120 s at 16 kHz
   const IMAGE_SIDE = 512;
   const TEXT_IN = 4000; // longest keyword, language or options text, in UTF-16 units
+  const LANGS = ['', 'en', 'de', 'fr', 'es', 'it', 'nl', 'pl']; // the same list as ai.js and the Go host
   const MAX_TOKENS = 256;
   const MAX_ABORTS = 3;
   const STOPPED_TEXT = 'engine stopped after repeated failures';
@@ -39,9 +40,14 @@
     return JSON.stringify(dropTiming(JSON.parse(text)));
   }
 
-  // optText: an optional string input (null, undefined or a string of at most TEXT_IN units).
+  // optText: an optional string input (null, undefined or a string of at most TEXT_IN units without a NUL character:
+  // a C string would end there).
   function optText(v) {
-    return v === null || v === undefined || (typeof v === 'string' && v.length <= TEXT_IN);
+    return v === null || v === undefined || (typeof v === 'string' && v.length <= TEXT_IN && v.indexOf('\x00') < 0);
+  }
+  // optLang: no language (null, undefined) or one of the fixed codes.
+  function optLang(v) {
+    return v === null || v === undefined || (typeof v === 'string' && LANGS.indexOf(v) >= 0);
   }
 
   function message(err) {
@@ -273,7 +279,7 @@
       // transcribe and describe check their input here, the last line of defence: the runner sits beside program code.
       // Neither call touches the init cache or cactus_reset (probe: the complete state is unchanged after both).
       async transcribe(pcm, language, keywords) {
-        if (!(pcm instanceof Float32Array) || pcm.length < 1 || pcm.length > PCM_MAX || !optText(language) || !optText(keywords)) throw fail('bad input');
+        if (!(pcm instanceof Float32Array) || pcm.length < 1 || pcm.length > PCM_MAX || !optLang(language) || !optText(keywords)) throw fail('bad input');
         ready();
         return media('transcribe', (alloc, out, cap) => {
           const p = alloc(M._malloc(pcm.length * 4));
@@ -286,7 +292,7 @@
       },
       async describe(rgb, width, height, options, language) {
         const side = (n) => Number.isInteger(n) && n >= 1 && n <= IMAGE_SIDE;
-        if (!(rgb instanceof Uint8Array) || !side(width) || !side(height) || rgb.length !== width * height * 3 || typeof options !== 'string' || options.length > TEXT_IN || !optText(language)) throw fail('bad input');
+        if (!(rgb instanceof Uint8Array) || !side(width) || !side(height) || rgb.length !== width * height * 3 || typeof options !== 'string' || options.length > TEXT_IN || options.indexOf('\x00') >= 0 || !optLang(language)) throw fail('bad input');
         ready();
         return media('describe', (alloc, out, cap) => {
           const p = alloc(M._malloc(rgb.length));
@@ -352,8 +358,10 @@
             post({ type: 'done', id: m.id, result: await engine.transcribe(m.pcm, m.language, m.keywords) });
           } else if (m.kind === 'describe') {
             post({ type: 'done', id: m.id, result: await engine.describe(m.rgb, m.width, m.height, m.options, m.language) });
-          } else {
+          } else if (m.kind === 'complete') {
             post({ type: 'done', id: m.id, result: await engine.complete(m.system || '', m.tools || '', m.text) });
+          } else {
+            post({ type: 'error', id: m.id, text: 'unknown job kind', restarted: false });
           }
         } catch (err) {
           post({ type: 'error', id: m.id, text: message(err), restarted: !!(err && err.restarted) });
