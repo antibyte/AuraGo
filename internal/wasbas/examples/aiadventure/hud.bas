@@ -70,13 +70,13 @@ End Sub
 ' DrawLog shows the last eight lines; the newest are still being typed.
 Public Sub DrawLog(ft As Integer, thinking As Boolean)
     Dim i As Integer, k As Integer, y As Integer, v As Integer, last As Integer = logN - 1, first As Integer
-    If thinking Then first = Max(0, logN - 7) Else first = Max(0, logN - 8)
+    If thinking Then first = Max(0, logN - 6) Else first = Max(0, logN - 7)
     Dim col As Integer, row As Integer
     TextSize 13
     For i = first To last
         k = i Mod LOGKEEP
         row = i - first
-        y = 305 + row * 17
+        y = 308 + row * 17
         v = Min(Len(logT(k)), shown - logO(k))
         Select Case logK(k)
             Case 1
@@ -97,7 +97,7 @@ Public Sub DrawLog(ft As Integer, thinking As Boolean)
     If thinking Then
         row = logN - first
         For i = 0 To 2
-            Circle 32 + i * 14, 311 + row * 17 + CInt(Sin(ft * 0.45 + i * 1.1) * 3), 2.6, &H5A3E22
+            Circle 32 + i * 14, 314 + row * 17 + CInt(Sin(ft * 0.45 + i * 1.1) * 3), 2.6, &H5A3E22
         Next
     End If
 End Sub

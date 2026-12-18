@@ -30,7 +30,7 @@ Public Sub LensBegin(part As String)
         lensN = lensN + 1
     End If
     e = lensN - 1
-    If Len(s) > 29 Then s = Left(s, 28) & "~"
+    If Len(s) > 84 Then s = Left(s, 83) & "…"
     lTxt(e) = s: lCls(e) = "": lSrc(e) = 0: lChip(e) = "": lMore(e) = 0: lRes(e) = ""
     Do While s <> ""
         at = InStr(1, s, " ")
@@ -62,17 +62,27 @@ Function WordInk(c As String) As Integer
     Return &H9A8E72
 End Function
 
-Sub DrawWords(x As Integer, y As Integer, s As String, cls As String)
-    Dim at As Integer, w As String, i As Integer = 1, cx As Integer = x
+' DrawWords writes the sentence word by word in the colours of lCls, wrapped at 29 letters over at most maxLines
+' lines; what does not fit ends with an ellipsis. It returns the number of lines used.
+Function DrawWords(x As Integer, y As Integer, s As String, cls As String, maxLines As Integer) As Integer
+    Dim at As Integer, w As String, i As Integer = 1, col As Integer, ln As Integer = 1
     TextSize 11
     Do While s <> ""
         at = InStr(1, s, " ")
         If at = 0 Then w = s: s = "" Else w = Left(s, at - 1): s = Mid(s, at + 1)
-        DrawText cx, y, w, WordInk(Mid(cls, i, 1))
-        cx = cx + CInt((Len(w) + 1) * 6.6)
+        If col > 0 AndAlso col + Len(w) > 29 Then
+            If ln >= maxLines Then
+                DrawText x + CInt(col * 6.6), y + (ln - 1) * 13, "…", &H9A8E72
+                Return ln
+            End If
+            ln = ln + 1: col = 0
+        End If
+        DrawText x + CInt(col * 6.6), y + (ln - 1) * 13, w, WordInk(Mid(cls, i, 1))
+        col = col + Len(w) + 1
         i = i + 1
     Loop
-End Sub
+    Return ln
+End Function
 
 Function SrcText(src As Integer, busy As Boolean, ft As Integer) As String
     If busy Then Return "AI " & Left("...", 1 + (ft \ 4) Mod 3)
@@ -115,14 +125,19 @@ Public Sub DrawLens(ft As Integer, busy As Boolean)
     Else
         Chip x0 + 58, y0 + 30, "-", &H9A8E72, &H1E1A14, 11
     End If
+    Dim n As Integer, ml As Integer = 1
+    If lensN = 1 Then ml = 3
+    y = y0 + 52
     For e = 0 To lensN - 1
-        y = y0 + 52 + e * 44
-        DrawWords x0 + 10, y, lTxt(e), lCls(e)
+        n = DrawWords(x0 + 10, y, lTxt(e), lCls(e), ml)
+        y = y + n * 13 + 1
         If lChip(e) <> "" Then
-            w = Chip(x0 + 10, y + 14, lChip(e), &H8DF0C0, &H0B2A20, 10)
-            If lMore(e) > 0 Then TextSize 10: DrawText x0 + 10 + w + 4, y + 18, "+" & lMore(e), &H8DF0C0
+            w = Chip(x0 + 10, y, lChip(e), &H8DF0C0, &H0B2A20, 10)
+            If lMore(e) > 0 Then TextSize 10: DrawText x0 + 10 + w + 4, y + 4, "+" & lMore(e), &H8DF0C0
+            y = y + 19
         End If
-        If lRes(e) <> "" Then TextSize 10: DrawText x0 + 10, y + 33, "= " & lRes(e), &HB8A878
+        If lRes(e) <> "" Then TextSize 10: DrawText x0 + 10, y, "= " & lRes(e), &HB8A878: y = y + 12
+        y = y + 6
     Next
     TextSize 10
     If lensN = 0 Then
@@ -149,7 +164,7 @@ Public Sub DrawLens(ft As Integer, busy As Boolean)
 End Sub
 
 ' DrawChips puts the scene, the deeds and the model state on the painting.
-Public Sub DrawChips(ft As Integer, modelReady As Boolean, progress As Double)
+Public Sub DrawChips(ft As Integer, modelReady As Boolean, progress As Double, asked As Boolean)
     Dim s As String, w As Integer, y As Integer = 8
     If scene = 1 Then s = "THE HALL" Else s = "THE TAVERN"
     Chip 10, y, s & "  DEEDS " & Deeds() & "/4", &HFFE8B0, &H241808, 11
@@ -163,6 +178,14 @@ Public Sub DrawChips(ft As Integer, modelReady As Boolean, progress As Double)
         w = CInt(Len(s) * 6.6) + 12
         Chip 630 - w, y, s, &H8DF0C0, &H0B2A20, 11
         Circle 630 - w + 7, y + 10, 2.5, &H8DF0C0
+    ElseIf Not asked Then
+        s = "AI ON DEMAND"
+        w = CInt(Len(s) * 6.6) + 12
+        Chip 630 - w, y, s, &HB8B0A0, &H1E1A14, 11
+    ElseIf progress <= 0 Then
+        s = "AI WAITING"
+        w = CInt(Len(s) * 6.6) + 12
+        Chip 630 - w, y, s, &H7AE8FF, &H08303C, 11
     Else
         s = "AI LOADING " & CInt(progress * 100) & "%"
         w = CInt(Len(s) * 6.6) + 12

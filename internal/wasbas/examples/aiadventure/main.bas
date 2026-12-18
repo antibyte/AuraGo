@@ -20,7 +20,7 @@ SetFPS 30
 Dim inp As String, ft As Integer, np As Integer, pi As Integer
 Dim job As Job(Of Understanding)
 Dim u As Understanding
-Dim thinking As Boolean, thinkF As Integer, helpOn As Boolean
+Dim asked As Boolean, thinking As Boolean, thinkF As Integer, helpOn As Boolean
 Dim hist(7) As String, histN As Integer, histPos As Integer
 
 ' Compact shortens a tool call's readable arguments for a chip: item="coin", person="innkeeper" -> item=coin,person=innkeeper.
@@ -60,6 +60,7 @@ Sub StartPart(p As String)
     ' The tool set of the scene: three distinct tools are right far more often than many.
     If scene = 1 Then job = StartUnderstand(p, Go, Take, Look) Else job = StartUnderstand(p, Talk, Give, Go)
     thinking = True
+    asked = True
     thinkF = 0
 End Sub
 
@@ -198,7 +199,7 @@ Do
         Rect 0, 0, 640, 288, &H000000
         SetAlpha 1
     End If
-    DrawChips ft, AiReady() AndAlso Not aiOff, AiProgress()
+    DrawChips ft, AiReady() AndAlso Not aiOff, AiProgress(), asked
     DrawBase
     DrawLog ft, thinking
     DrawInput inp, ft, Not thinking AndAlso pi >= np
