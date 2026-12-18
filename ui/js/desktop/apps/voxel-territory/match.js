@@ -737,7 +737,7 @@ function objectiveTick(g, dt) {
     o.working = work > 0;
     const power = clamp((work > 0 ? Math.sqrt(work) : 0) / (1 + enemies * 0.8), 0, 1.8);
     // Each site's objective clock accounts for travel time and contested work.
-    const pacing = [4.65, 4.75, 4.0, 5.35, 4.05, 7.05][g.index];
+    const pacing = [4.65, 4.75, 4.0, 4.5, 4.05, 5.95][g.index];
     if (g.world.pass) {
         if (!(o.tank ? escortStep(g, dt, blast) : depotStep(g, dt, activate, blast))) return;
         g.progress = 1;

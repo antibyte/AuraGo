@@ -170,6 +170,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   changes and exposure. Use the same rules in the HUD, player actions and AI.
   `heat.js` simulates exposure, debris fires and avoidance independently of the GPU.
   `match.js` owns the match clock, formats, objectives and seeded state.
+  Compare attack wins on the same seeds after changes to weapon timing.
+  Tune site-specific objective progress in `objectiveTick` independently of
+  round length and class action durations.
   `rules.js` owns health, hit zones, casualties, skill tracks and scoring.
   `fieldwork.js` owns class action durations, target locks and progress snapshots.
   Include the patient ID only during syringe work. Keep one active medic per
