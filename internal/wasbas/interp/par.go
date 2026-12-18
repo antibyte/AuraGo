@@ -1,6 +1,8 @@
 package interp
 
 import (
+	"sort"
+
 	"aurago/internal/wasbas/host"
 	"aurago/internal/wasbas/ir"
 )
@@ -49,7 +51,7 @@ type parMsg struct {
 	u    []uint16
 }
 
-// parInst is one instance; insts[id] of its scheduler.
+// parInst is one instance of its scheduler.
 type parInst struct {
 	id       int
 	it       *interp
@@ -68,12 +70,35 @@ func (in *parInst) ready() bool {
 	return in.state == parReady || (in.state == parBlocked && len(in.q) > 0)
 }
 
-// parSched is the scheduler shared by all instances of a run.
+// parSched is the scheduler shared by all instances of a run. live holds main and every
+// instance that has not ended, ordered by id; ended instances leave it, so the scans of spawn
+// and pick stay short however many threads a program has started. Ids ascend and are never
+// reused (nextID).
 type parSched struct {
 	mc       *host.Machine
-	insts    []*parInst
+	live     []*parInst
+	nextID   int
+	gone     []chan struct{} // exited channels of ended instances whose goroutine may still be unwinding
 	fatal    *stopSignal
 	stopping bool
+}
+
+// find returns the live instance with the given id, or nil.
+func (s *parSched) find(id int) *parInst {
+	i := sort.Search(len(s.live), func(i int) bool { return s.live[i].id >= id })
+	if i < len(s.live) && s.live[i].id == id {
+		return s.live[i]
+	}
+	return nil
+}
+
+// retire takes an ended instance out of live; shutdown still waits for its goroutine.
+func (s *parSched) retire(in *parInst) {
+	i := sort.Search(len(s.live), func(i int) bool { return s.live[i].id >= in.id })
+	if i < len(s.live) && s.live[i] == in {
+		s.live = append(s.live[:i], s.live[i+1:]...)
+	}
+	s.gone = append(s.gone, in.exited)
 }
 
 // self returns the scheduler and the calling instance, creating them for main on first use.
@@ -81,7 +106,7 @@ func (it *interp) self() (*parSched, *parInst) {
 	if it.par == nil {
 		s := &parSched{mc: it.mc}
 		in := &parInst{id: 0, it: it, wake: make(chan struct{}, 1), exited: make(chan struct{})}
-		s.insts = []*parInst{in}
+		s.live, s.nextID = []*parInst{in}, 1
 		it.par, it.pin = s, in
 	}
 	return it.par, it.pin
@@ -144,16 +169,21 @@ func (it *interp) parSpawn() int {
 	if it.m.ParRoot() == nil {
 		return 0
 	}
-	live := 0
-	for _, in := range s.insts[1:] {
-		if in.state != parDone {
-			live++
-		}
-	}
-	if live >= parMaxLive {
+	if len(s.live)-1 >= parMaxLive {
 		return 0
 	}
-	id := len(s.insts)
+	// Forget the goroutines that have unwound by now.
+	kept := s.gone[:0]
+	for _, ch := range s.gone {
+		select {
+		case <-ch:
+		default:
+			kept = append(kept, ch)
+		}
+	}
+	s.gone = kept
+	id := s.nextID
+	s.nextID++
 	c := *it
 	c.par, c.opts = s, it.opts
 	c.opts.Seed = it.opts.Seed ^ (uint64(id) * chaosStream)
@@ -163,7 +193,7 @@ func (it *interp) parSpawn() int {
 	c.gui = guiState{}
 	in := &parInst{id: id, it: &c, wake: make(chan struct{}, 1), exited: make(chan struct{})}
 	c.pin = in
-	s.insts = append(s.insts, in)
+	s.live = append(s.live, in)
 	go s.runWorker(in)
 	return id
 }
@@ -201,9 +231,10 @@ func parI32(u []uint16, v int32) []uint16 {
 
 // finish ends worker in, which holds the baton, after its root stopped with sig.
 func (s *parSched) finish(in *parInst, sig *stopSignal) {
-	main := s.insts[0]
+	main := s.live[0]
 	in.state = parDone
 	in.q = nil
+	s.retire(in)
 	if sig != nil && sig.reason != StopError && sig.reason != StopDone {
 		s.fatal = sig
 		s.hand(in, main)
@@ -229,11 +260,13 @@ func (s *parSched) finish(in *parInst, sig *stopSignal) {
 	s.hand(in, next)
 }
 
-// pick returns the next ready instance after in, cycling by id, or nil.
+// pick returns the next ready instance after in, cycling by id, or nil. in may have ended
+// and left live already.
 func (s *parSched) pick(in *parInst) *parInst {
-	n := len(s.insts)
-	for k := 1; k < n; k++ {
-		if c := s.insts[(in.id+k)%n]; c.ready() {
+	n := len(s.live)
+	start := sort.Search(n, func(i int) bool { return s.live[i].id > in.id })
+	for k := 0; k < n; k++ {
+		if c := s.live[(start+k)%n]; c != in && c.ready() {
 			return c
 		}
 	}
@@ -269,10 +302,11 @@ func (s *parSched) park(in *parInst) {
 }
 
 func (s *parSched) post(from *parInst, to int, u []uint16) {
-	if to < 0 || to >= len(s.insts) || s.insts[to].state == parDone {
+	t := s.find(to)
+	if t == nil {
 		return
 	}
-	s.insts[to].q = append(s.insts[to].q, parMsg{from: from.id, u: append([]uint16(nil), u...)})
+	t.q = append(t.q, parMsg{from: from.id, u: append([]uint16(nil), u...)})
 }
 
 func (s *parSched) wait0(in *parInst) {
@@ -291,7 +325,7 @@ func (s *parSched) wait1(in *parInst) {
 				in.state = parReady
 				in.it.raise(81, in.waitStmt)
 			}
-			main := s.insts[0]
+			main := s.live[0]
 			main.deadlock = true
 			s.hand(in, main)
 			s.park(in)
@@ -315,14 +349,15 @@ func (it *interp) parYield() {
 }
 
 func (s *parSched) kill(self *parInst, w int) {
-	if w <= 0 || w >= len(s.insts) || w == self.id {
+	if w <= 0 || w == self.id {
 		return
 	}
-	t := s.insts[w]
-	if t.state == parDone {
+	t := s.find(w)
+	if t == nil {
 		return
 	}
 	t.state, t.killed, t.q = parDone, true, nil
+	s.retire(t)
 	select {
 	case t.wake <- struct{}{}:
 	default:
@@ -337,12 +372,15 @@ func (it *interp) parShutdown() {
 		return
 	}
 	s.stopping = true
-	for _, in := range s.insts[1:] {
+	for _, in := range s.live[1:] {
 		in.killed = true
 		select {
 		case in.wake <- struct{}{}:
 		default:
 		}
 		<-in.exited
+	}
+	for _, ch := range s.gone {
+		<-ch
 	}
 }
