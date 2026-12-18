@@ -90,6 +90,7 @@ func collect() []*Builtin {
 	all = append(all, studioBuiltins()...)
 	all = append(all, serviceBuiltins()...)
 	all = append(all, mediaBuiltins()...)
+	all = append(all, aiBuiltins()...)
 	all = append(all, qbBuiltins()...)
 	attachQBLists(all)
 	return all
