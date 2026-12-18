@@ -1,15 +1,20 @@
 ' main.bas - Note Galaxy. Every note becomes a vector of 3072 numbers (StartEmbed), the numbers are reduced and
 ' compared with six anchor texts (galaxy.bas), and the notes fly to their place around six suns (scene.bas).
 ' The 54 embeddings (6 anchors + 48 notes) are Jobs that run in the background: the suns are on screen at once and
-' the program polls Job.Done, one job per frame at most. When the model is missing, the first Result raises error 92,
-' the banner says so, and the notes are placed by keyword match instead: the picture and the keys stay the same.
-' Output: BUILD <ms> when the map is placed, SEARCH <query> | <i> <j> <k> | theme <t> for each search, and the M key.
+' the program polls Job.Done every frame and reads every job that has finished. Each note shows up as a lit star on an
+' outer ring the moment its vector arrives; after the fit the stars fly to their places. When the model is missing, the
+' first Result raises error 92, the banner says so, and the notes are placed by keyword match instead: the picture and
+' the keys stay the same.
+' Output: BUILD <ms> when the map is placed, SEARCH <query> | <up to three hit numbers> | theme <t> for each search, and the M key.
 Import Notes
 Import Galaxy
 Import Map
 Import Words
 Import Scene
+Import Camera
 Import Hud
+Import Marks
+Import Help
 Import Flow
 Import Keys
 
@@ -66,7 +71,7 @@ Sub Collect()
         End Try
         If Not ok Then Fail 93: Exit Sub
         StartClock
-        If got >= NTH Then SpawnStar got - NTH
+        If got >= NTH Then SpawnStar got - NTH: ShowRail
         got = got + 1
     Loop
     If got >= total Then stage = 1
@@ -75,17 +80,24 @@ End Sub
 ' Build fits the map to the 48 notes and sends every star to its place (or, without the model, places by keyword).
 Sub Build()
     Dim i As Integer
+    HideRail
     If aiOff Then
         For i = 0 To nNotes - 1
             PlaceKeyword i
         Next
+        For i = 0 To nNotes - 1
+            PlaceStar i, ft, i * 2
+        Next
     Else
         Fit nNotes
         PlaceAll nNotes
+        ' with the model all stars fly to their places within about 1.5 seconds: a short stagger, then 28 frames each
+        flyNow = 28
+        For i = 0 To nNotes - 1
+            PlaceStar i, ft, (i * 2) \ 5
+        Next
+        flyNow = 48
     End If
-    For i = 0 To nNotes - 1
-        PlaceStar i, ft, i * 2
-    Next
     nReady = nNotes
     refitAt = nNotes + nNotes \ 2
     Print "BUILD " & (Millisecs() - t0)
@@ -110,14 +122,16 @@ Do
     Draw3D ft
     If hitsOn Then themeArg = detTheme Else themeArg = -1
     DrawGlows ft, themeArg
-    DrawSuns nNotes, ft, themeArg
+    If stage = 2 AndAlso hitsOn Then DrawHitMarks ft
+    If stage = 0 Then DrawArrivals ft, got - NTH
+    If stage = 2 Then DrawArrivals ft, nNotes
+    DrawSuns nNotes, ft, themeArg, sel, hitsOn
     DrawTitle nNotes, nReady
     DrawModel AiReady() AndAlso Not aiOff, AiProgress(), asked, banner
     If stage = 0 AndAlso got < NTH Then DrawProgress got, total, "Reading the six anchor texts ..."
     If stage = 0 AndAlso got >= NTH Then DrawProgress got, total, "Embedding notes " & (got - NTH) & "/" & nNotes
     If stage = 1 Then DrawProgress nNotes, nNotes, "Placing the notes on the map ..."
     If stage = 2 Then
-        If hitsOn Then DrawHitMarks ft
         If hitsOn Then DrawHits query, detTheme, ft, sel
         If sel >= 0 Then DrawCard sel, ft
     End If
@@ -179,7 +193,7 @@ Data 2, "She won gold in the hundred metre sprint"
 Data 3, "Write lyrics for the ballad and record a rough demo"
 Data 4, "Deploy the container to the server and check the logs"
 Data 5, "Check in at the airport two hours before boarding"
-' The six suns: name, anchor text (the pattern the probe measured best: "Notes about X: five plain keywords."), and the
+' The six suns: name, anchor text (the pattern the probe measured best: "Notes about X: a short list of plain keywords."), and the
 ' word starts that the keyword fallback looks for. A keyword ending in a space must be a whole word.
 Data "COOKING", "Notes about cooking: recipes, food, kitchen, baking, ingredients.", "recipe,cook,bak,kitchen,food,ingredient,dough,simmer,roast,whisk,knead,marinat,sauce,soup,dinner,lunch,breakfast,oven,flour,sugar,salt,pepper,garlic,onion,chef,knife,spoon,dish,salad,pudding,dessert,boil,fry"
 Data "SPACE", "Notes about space: astronomy, planets, stars, rockets, telescopes.", "space,astro,planet,star ,stars,rocket,telescope,galax,moon,mars,jupiter,saturn,orbit,comet,eclipse,black hole,solar,cosmo,asteroid,nebula,universe,satellite,lunar,meteor,venus,milky"

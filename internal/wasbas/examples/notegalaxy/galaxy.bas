@@ -1,7 +1,9 @@
 ' galaxy.bas - the recipe that turns embeddings into a map, step by step. The model gives every text a vector of
 ' 3072 numbers. Fit follows the measured recipe: centre on the mean, keep the 16 strongest directions (PCA, through
 ' the n x n Gram matrix and the Jacobi eigen solver of jacobi.bas), scale each by variance^0.25, and compare every
-' note with six anchor texts, one per sun (map.bas places the notes). Without a model, words.bas does the job with word lists.
+' note with six anchor texts, one per sun: the dot product of the two reduced vectors, z-scored over the whole table and
+' turned into shares by a softmax (map.bas places the notes with them; search ranks with Similarity). Without a model,
+' words.bas does the job with word lists.
 Import Notes
 Import Jacobi
 Public Const DIMV = 3072

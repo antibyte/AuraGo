@@ -4,6 +4,7 @@ Import Galaxy
 Import Words
 Import Scene
 Import Flow
+Import Camera
 Dim wasDown As Boolean, moved As Integer, lastZ As Integer, lastMX As Integer, lastMY As Integer, held As String
 
 ' NextKey returns the next key. Keys typed while the map is still being built wait in "held" (help works at once),

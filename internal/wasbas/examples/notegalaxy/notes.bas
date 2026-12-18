@@ -6,6 +6,7 @@ Public Const NTH = 6
 Public Const NBUNDLE = 48
 Public Dim noteText(MAXN - 1) As String
 Public Dim noteMeant(MAXN - 1) As Integer
+Public Dim noteKey(MAXN - 1) As Boolean
 Public Dim nNotes As Integer
 Public Dim anchorText(NTH - 1) As String
 Public Dim thName(NTH - 1) As String

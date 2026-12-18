@@ -20,7 +20,7 @@ SetFPS 30
 Dim inp As String, ft As Integer, np As Integer, pi As Integer
 Dim job As Job(Of Understanding)
 Dim u As Understanding
-Dim asked As Boolean, thinking As Boolean, thinkF As Integer, helpOn As Boolean
+Dim asked As Boolean, thinking As Boolean, thinkF As Integer, helpOn As Boolean, stopped As Boolean
 Dim hist(7) As String, histN As Integer, histPos As Integer
 
 ' Compact shortens a tool call's readable arguments for a chip: item="coin", person="innkeeper" -> item=coin,person=innkeeper.
@@ -64,6 +64,7 @@ Sub StartPart(p As String)
     thinking = True
     asked = True
     thinkF = 0
+    stopped = False
 End Sub
 
 ' FinishAi reads the answer. Reading Result runs the Tool Subs of the calls the model made and the checks passed.
@@ -77,7 +78,13 @@ Sub FinishAi(p As String)
             If Not aiOff Then Say "AI model not available: classic parser.", 2
             aiOff = True
         Else
-            Say "The AI parser stumbled (" & AiReason() & "); the classic parser takes over.", 2
+            If stopped Then
+                Say "The AI parser took too long and was stopped; the classic parser takes over.", 2
+            ElseIf AiReason() = "" Then
+                Say "The AI parser failed; the classic parser takes over.", 2
+            Else
+                Say "The AI parser stumbled (" & AiReason() & "); the classic parser takes over.", 2
+            End If
         End If
     End Try
     If ok Then
@@ -86,6 +93,10 @@ Sub FinishAi(p As String)
         If u.Calls.Count > 0 Then LensChip LCase(u.Calls.Item(0).Name) & "(" & Compact(u.Calls.Item(0).Arguments) & ")", u.Calls.Count - 1
     End If
     handled = actLog <> ""
+    If Not handled AndAlso ok AndAlso u.Calls.Count > 0 Then
+        ' the model made a call and nothing happened: the scene check did not find the words, or the call was refused
+        If unres Then LensDrop "not in this scene" Else LensDrop "refused before it ran"
+    End If
     If Not handled Then
         unres = False
         handled = Classic(p, False)
@@ -99,7 +110,7 @@ Sub Pump()
     Do
         If thinking Then
             thinkF = thinkF + 1
-            If thinkF > 1800 Then job.Cancel
+            If thinkF > 1800 Then stopped = True: job.Cancel
             If thinkF < 2 OrElse Not job.Done Then Exit Sub
             FinishAi parts(pi)
             thinking = False

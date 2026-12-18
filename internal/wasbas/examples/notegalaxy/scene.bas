@@ -1,31 +1,24 @@
 ' scene.bas - the 3D picture: deep space with a spiral of dust, six glowing suns on an octahedron, one small star per
-' note coloured by the mix of suns it belongs to, and an orbit camera that eases towards wherever it is sent.
-' Project computes where a world point lands on the screen with the same camera maths, so the labels and the
-' mouse picking line up with the 3D picture without asking the renderer.
+' note coloured by the mix of suns it belongs to. The orbit camera is in camera.bas.
 Import Notes
 Import Galaxy
 Import Layout
 Import Map
-Import Map
-Public Const SW = 800
-Public Const SH = 600
-Const FOVD = 50
-Const FLY = 48
+Import Camera
 Const HALOR = 1.2
-Public Dim cam As Integer
-Public Dim pjx As Double, pjy As Double, pjOk As Boolean
+Const RINGR = 7.5
+Const ARRIVE = 16
+Public Dim flyNow As Integer = 48
 Public Dim cx(MAXN - 1) As Double, cy(MAXN - 1) As Double, cz(MAXN - 1) As Double
 Public Dim placed(MAXN - 1) As Integer
 Public Dim sunX(NTH - 1) As Double, sunY(NTH - 1) As Double, sunZ(NTH - 1) As Double
-Public Dim autoSpin As Boolean = True
-Dim star(MAXN - 1) As Integer, bornF(MAXN - 1) As Integer
+Dim star(MAXN - 1) As Integer
+Public Dim bornF(MAXN - 1) As Integer
+Dim flen(MAXN - 1) As Integer, ringFly(MAXN - 1) As Boolean
+Dim nowF As Integer, rail As Integer
 Dim orx(MAXN - 1) As Double, ory(MAXN - 1) As Double, orz(MAXN - 1) As Double
 Public Dim focus As Integer = -1
 Dim core(NTH - 1) As Integer, halo(NTH - 1) As Integer
-Dim cyaw As Double = 0.6, cpit As Double = 0.34, cdist As Double = 17, ctx As Double, cty As Double, ctz As Double
-Dim gyaw As Double = 0.6, gpit As Double = 0.34, gdist As Double = 17, gtx As Double, gty As Double, gtz As Double
-Dim camX As Double, camY As Double, camZ As Double, fx As Double, fy As Double, fz As Double
-Dim rx As Double, rz As Double, ux As Double, uy As Double, uz As Double
 Dim fill As Integer, pulseRing As Integer, selPivot As Integer, hitPivot(2) As Integer, coreOrb As Integer
 Dim dust As Integer, glit As Integer, farStars As Integer, tilt As Integer
 
@@ -52,6 +45,16 @@ Function Ring(parent As Integer, size As Double, col As Integer) As Integer
     ScaleEntity e, size, size, size
     EntityColor e, col
     EntityEmissive e, col, 2.2
+    EntityParent e, parent, False
+    Return e
+End Function
+
+' ThinRing is the ring of the search hits: a thin line, so the star inside stays visible.
+Function ThinRing(parent As Integer, size As Double, col As Integer) As Integer
+    Dim e As Integer = CreateTorus(0.025, 40)
+    ScaleEntity e, size, size, size
+    EntityColor e, col
+    EntityEmissive e, col, 1.5
     EntityParent e, parent, False
     Return e
 End Function
@@ -109,6 +112,13 @@ Public Sub BuildWorld()
         v = 60 + CInt(Rnd01(k, 11) * 150)
         AddPoint farStars, Cos(a) * Sqr(1 - r * r) * 120, r * 120, Sin(a) * Sqr(1 - r * r) * 120, RGB(v, v, Min(255, v + 40))
     Next
+    ' the outer ring where the notes appear while their vectors arrive: a faint dotted track, shown by ShowRail
+    rail = CreatePoints(2.4)
+    For k = 0 To 179
+        a = k * 6.28318 / 180
+        AddPoint rail, Cos(a) * RINGR, 0, Sin(a) * RINGR, RGB(70, 90, 170 + (k Mod 3) * 25)
+    Next
+    HideEntity rail
     selPivot = CreatePivot()
     Ring selPivot, 0.9, RGB(255, 255, 255)
     HideEntity selPivot
@@ -117,59 +127,26 @@ Public Sub BuildWorld()
     HideEntity pulseRing
     For k = 0 To 2
         hitPivot(k) = CreatePivot()
-        Ring hitPivot(k), 0.8, RGB(255, 225, 120)
+        ThinRing hitPivot(k), 0.8, RGB(255, 225, 120)
         HideEntity hitPivot(k)
     Next
 End Sub
 
-' CameraGoal sends the camera: yaw and pitch in radians, distance, and the point it looks at.
-Public Sub CameraGoal(yaw As Double, pit As Double, dist As Double, x As Double, y As Double, z As Double)
-    gyaw = yaw: gpit = pit: gdist = dist: gtx = x: gty = y: gtz = z
+Public Sub ShowRail()
+    ShowEntity rail
 End Sub
 
-Public Sub CameraHome()
-    CameraGoal gyaw, 0.34, 17, 0, 0, 0
+Public Sub HideRail()
+    HideEntity rail
 End Sub
 
-Public Sub CameraDrag(dx As Double, dy As Double, dz As Double)
-    gyaw = gyaw - dx * 0.008: cyaw = cyaw - dx * 0.008
-    gpit = Max(-1.3, Min(1.3, gpit + dy * 0.008)): cpit = Max(-1.3, Min(1.3, cpit + dy * 0.008))
-    gdist = Max(6, Min(34, gdist - dz * 1.2))
-End Sub
-
-' MoveCamera eases the camera towards its goal and works out the view vectors that Project uses.
-Public Sub MoveCamera(shift As Double)
-    Dim k As Double = 0.075, hy As Double
-    If autoSpin Then gyaw = gyaw + 0.004: cyaw = cyaw + 0.004
-    cyaw = cyaw + (gyaw - cyaw) * k: cpit = cpit + (gpit - cpit) * k: cdist = cdist + (gdist - cdist) * k
-    ctx = ctx + (gtx - ctx) * k: cty = cty + (gty - cty) * k: ctz = ctz + (gtz - ctz) * k
-    hy = Cos(cpit)
-    fx = -Sin(cyaw) * hy: fy = -Sin(cpit): fz = -Cos(cyaw) * hy
-    rx = Cos(cyaw): rz = -Sin(cyaw)
-    ux = -rz * fy: uy = rz * fx - rx * fz: uz = rx * fy
-    ' shift slides the picture sideways on the screen, to make room for a card
-    camX = ctx - fx * cdist - rx * shift: camY = cty - fy * cdist: camZ = ctz - fz * cdist - rz * shift
-    PositionEntity cam, camX, camY, camZ
-    LookAt cam, camX + fx, camY + fy, camZ + fz
-End Sub
-
-' Project turns a world point into screen pixels (pjx, pjy); pjOk is False behind the camera.
-Public Sub Project(x As Double, y As Double, z As Double)
-    Dim dx As Double = x - camX, dy As Double = y - camY, dz As Double = z - camZ
-    Dim zc As Double = dx * fx + dy * fy + dz * fz, sc As Double
-    If zc < 0.2 Then pjOk = False: Exit Sub
-    sc = (SH / 2) / Tan(FOVD * 3.14159 / 360)
-    pjx = SW / 2 + (dx * rx + dz * rz) / zc * sc
-    pjy = SH / 2 - (dx * ux + dy * uy + dz * uz) / zc * sc
-    pjOk = True
-End Sub
-
-' SpawnStar creates the star of note i; until the map is fitted it drifts around the core as a pale spark.
+' SpawnStar creates the star of note i; until the map is fitted it waits as a lit star on the outer ring, where it
+' appears with a flash the moment its vector arrives (StarFrame draws it).
 Public Sub SpawnStar(i As Integer)
     star(i) = CreateSphere(10)
     EntityColor star(i), RGB(200, 210, 255)
     EntityEmissive star(i), RGB(200, 210, 255), 0.8
-    bornF(i) = 0
+    bornF(i) = nowF
     placed(i) = 0
 End Sub
 
@@ -177,6 +154,8 @@ End Sub
 Public Sub PlaceStar(i As Integer, ft As Integer, delay As Integer)
     If star(i) = 0 Then SpawnStar i
     orx(i) = cx(i): ory(i) = cy(i): orz(i) = cz(i)
+    ringFly(i) = (placed(i) = 0 AndAlso Sqr(orx(i) * orx(i) + orz(i) * orz(i)) > 3)
+    flen(i) = flyNow
     LayoutNote i
     bornF(i) = ft + delay
     placed(i) = 1
@@ -193,25 +172,37 @@ Function IsHit(i As Integer) As Boolean
     Return False
 End Function
 
-' StarFrame moves every star: pale sparks swirl round the core while the notes embed, and placed stars fly out
-' along an ease-out curve and then breathe a little.
+' StarFrame moves every star: a note waits as a lit star on the outer ring (it drops in from outside with a flash) while
+' the others embed; placed stars fly to their place (a curve through the air from the ring, an ease-out line from the
+' core or from where they were) and then breathe a little.
 Public Sub StarFrame(ft As Integer, n As Integer, selected As Integer, progress As Double)
-    Dim i As Integer, u As Double, e As Double, s As Double, a As Double
+    Dim i As Integer, u As Double, e As Double, s As Double, a As Double, w As Double, x As Double, z As Double
+    nowF = ft
     For i = 0 To n - 1
         If star(i) <> 0 Then
             If placed(i) = 0 Then
-                a = ft * 0.05 + i * 2.399
-                s = 1.1 + 0.5 * Sin(ft * 0.03 + i)
-                cx(i) = Cos(a) * s: cy(i) = Sin(a * 0.7 + i) * 0.5: cz(i) = Sin(a) * s
-                ScaleEntity star(i), 0.1, 0.1, 0.1
+                a = i * 2.399
+                u = Min(1, (ft - bornF(i)) / ARRIVE)
+                w = (1 - u) * (1 - u)
+                s = RINGR + 3 * w
+                cx(i) = Cos(a) * s: cy(i) = 0.45 * Sin(a * 2 + ft * 0.03): cz(i) = Sin(a) * s
+                s = 0.3 * (1 + 0.14 * Sin(ft * 0.11 + i * 1.7)) * (1 + 1.6 * w)
+                ScaleEntity star(i), s, s, s
+                If ft - bornF(i) <= ARRIVE Then EntityEmissive star(i), RGB(200, 210, 255), 0.8 + 2.2 * w
             Else
-                u = Max(0, Min(1, (ft - bornF(i)) / FLY))
-                e = 1 - (1 - u) * (1 - u) * (1 - u)
+                u = Max(0, Min(1, (ft - bornF(i)) / flen(i)))
+                If ringFly(i) Then e = u * u * (3 - 2 * u) Else e = 1 - (1 - u) * (1 - u) * (1 - u)
                 cx(i) = orx(i) + (tgx(i) - orx(i)) * e: cy(i) = ory(i) + (tgy(i) - ory(i)) * e: cz(i) = orz(i) + (tgz(i) - orz(i)) * e
+                If ringFly(i) Then
+                    ' a gentle spiral inwards: turn the point about the vertical axis, more in the middle of the flight
+                    w = 1.1 * e * (1 - e)
+                    x = cx(i) * Cos(w) + cz(i) * Sin(w): z = cz(i) * Cos(w) - cx(i) * Sin(w)
+                    cx(i) = x: cz(i) = z
+                End If
                 s = 0.3 * (1 + 0.14 * Sin(ft * 0.11 + i * 1.7))
                 If i = selected Then s = 0.42
                 If focus >= 0 Then s = s * 0.6: If IsHit(i) Then s = 0.4
-                If u < 1 Then s = s * (0.5 + 0.5 * e)
+                If u < 1 AndAlso Not ringFly(i) Then s = s * (0.5 + 0.5 * e)
                 ScaleEntity star(i), s, s, s
             End If
             PositionEntity star(i), cx(i), cy(i), cz(i)
@@ -272,17 +263,6 @@ Public Sub Draw3D(ft As Integer)
     RotateEntity glit, 0, ft * 0.05, 0
     RenderWorld cam
 End Sub
-
-' Metre returns how many pixels one metre is wide at a world point (for the glow around the suns).
-Public Function Metre(x As Double, y As Double, z As Double) As Double
-    Dim zc As Double = (x - camX) * fx + (y - camY) * fy + (z - camZ) * fz
-    If zc < 0.2 Then Return 0
-    Return (SH / 2) / Tan(FOVD * 3.14159 / 360) / zc
-End Function
-
-Public Function YawNow() As Double
-    Return gyaw
-End Function
 
 Public Function Sq(x As Double) As Double
     Return x * x

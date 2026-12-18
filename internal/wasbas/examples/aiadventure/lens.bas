@@ -16,6 +16,7 @@ Dim lSrc(1) As Integer
 Dim lChip(1) As String
 Dim lMore(1) As Integer
 Dim lRes(1) As String
+Dim lDrop(1) As String
 
 Public Sub LensClear()
     lensN = 0: lRej = 0: lConf = 0: lWhy = ""
@@ -25,13 +26,13 @@ End Sub
 Public Sub LensBegin(part As String)
     Dim e As Integer, s As String = Trim(part), w As String, at As Integer
     If lensN = 2 Then
-        lTxt(0) = lTxt(1): lCls(0) = lCls(1): lSrc(0) = lSrc(1): lChip(0) = lChip(1): lMore(0) = lMore(1): lRes(0) = lRes(1)
+        lTxt(0) = lTxt(1): lCls(0) = lCls(1): lSrc(0) = lSrc(1): lChip(0) = lChip(1): lMore(0) = lMore(1): lRes(0) = lRes(1): lDrop(0) = lDrop(1)
     Else
         lensN = lensN + 1
     End If
     e = lensN - 1
     If Len(s) > 84 Then s = Left(s, 83) & "…"
-    lTxt(e) = s: lCls(e) = "": lSrc(e) = 0: lChip(e) = "": lMore(e) = 0: lRes(e) = ""
+    lTxt(e) = s: lCls(e) = "": lSrc(e) = 0: lChip(e) = "": lMore(e) = 0: lRes(e) = "": lDrop(e) = ""
     Do While s <> ""
         at = InStr(1, s, " ")
         If at = 0 Then w = s: s = "" Else w = Left(s, at - 1): s = Mid(s, at + 1)
@@ -43,6 +44,12 @@ End Sub
 ' LensChip sets the call chip of the newest entry (more = how many further calls ran).
 Public Sub LensChip(chip As String, more As Integer)
     lChip(lensN - 1) = chip: lMore(lensN - 1) = more
+End Sub
+
+' LensDrop marks the call chip of the newest entry as dropped: the model made a call, but it did nothing. why is the
+' short reason shown under the chip.
+Public Sub LensDrop(why As String)
+    lDrop(lensN - 1) = why
 End Sub
 
 ' LensDone sets the source (1 verb table, 2 AI, 3 AI, then the table) and the resolved actions.
@@ -125,18 +132,37 @@ Public Sub DrawLens(ft As Integer, busy As Boolean)
     Else
         Chip x0 + 58, y0 + 30, "-", &H9A8E72, &H1E1A14, 11
     End If
-    Dim n As Integer, ml As Integer = 1
+    Dim n As Integer, ml As Integer = 1, ct As String, room As Integer, rs As String
     If lensN = 1 Then ml = 3
     y = y0 + 52
     For e = 0 To lensN - 1
         n = DrawWords(x0 + 10, y, lTxt(e), lCls(e), ml)
         y = y + n * 13 + 1
         If lChip(e) <> "" Then
-            w = Chip(x0 + 10, y, lChip(e), &H8DF0C0, &H0B2A20, 10)
+            ' the chip must stay inside the panel (194 pixels, 6 per letter and 14 of plate): longer calls end with an ellipsis
+            ct = lChip(e)
+            room = 30
+            If lMore(e) > 0 Then room = 25
+            If Len(ct) > room Then ct = Left(ct, room - 1) & "…"
+            If lDrop(e) <> "" Then
+                w = Chip(x0 + 10, y, ct, &HB0A47E, &H17120D, 10)
+            Else
+                w = Chip(x0 + 10, y, ct, &H8DF0C0, &H0B2A20, 10)
+            End If
             If lMore(e) > 0 Then TextSize 10: DrawText x0 + 10 + w + 4, y + 4, "+" & lMore(e), &H8DF0C0
             y = y + 19
+            ' a dropped call is dimmed and says why (the newest entry); the older one marks it in its result line
+            If lDrop(e) <> "" AndAlso e = lensN - 1 Then TextSize 10: DrawText x0 + 10, y, "dropped: " & lDrop(e), &HD89070: y = y + 12
         End If
-        If lRes(e) <> "" Then TextSize 10: DrawText x0 + 10, y, "= " & lRes(e), &HB8A878: y = y + 12
+        rs = lRes(e)
+        If lDrop(e) <> "" Then
+            If rs = "" Then rs = "nothing matched"
+            If e < lensN - 1 Then rs = "(dropped) " & rs
+        End If
+        If rs <> "" Then
+            If Len(rs) > 30 Then rs = Left(rs, 29) & "…"
+            TextSize 10: DrawText x0 + 10, y, "= " & rs, &HB8A878: y = y + 12
+        End If
         y = y + 6
     Next
     TextSize 10

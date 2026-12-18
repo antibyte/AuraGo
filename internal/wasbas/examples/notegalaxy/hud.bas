@@ -4,8 +4,9 @@ Import Notes
 Import Galaxy
 Import Map
 Import Scene
-Const INK = &HEEF2FF
-Const DIMINK = &HA8B4D8
+Import Camera
+Public Const INK = &HEEF2FF
+Public Const DIMINK = &HA8B4D8
 
 ' Chip draws a label on an opaque dark plate with a thin outline in the ink colour; it returns the width.
 Public Function Chip(x As Integer, y As Integer, text As String, ink As Integer, bg As Integer, sz As Integer) As Integer
@@ -20,9 +21,8 @@ Public Function Chip(x As Integer, y As Integer, text As String, ink As Integer,
     Return w
 End Function
 
-' Plate is a larger translucent panel for the cards.
-Sub Plate(x As Integer, y As Integer, w As Integer, h As Integer, edge As Integer)
-    SetAlpha 0.9
+' Plate is a larger panel for the cards. It is opaque: nothing behind it may be read through the bars and the text.
+Public Sub Plate(x As Integer, y As Integer, w As Integer, h As Integer, edge As Integer)
     Rect x, y, w, h, &H090C1C
     SetAlpha 0.7
     Rect x, y, w, h, edge, False
@@ -31,7 +31,7 @@ Sub Plate(x As Integer, y As Integer, w As Integer, h As Integer, edge As Intege
     SetAlpha 1
 End Sub
 
-Sub Say(x As Integer, y As Integer, text As String, ink As Integer, sz As Integer)
+Public Sub Say(x As Integer, y As Integer, text As String, ink As Integer, sz As Integer)
     TextSize sz
     SetAlpha 0.5
     DrawText x + 1, y + 1, text, &H000000
@@ -76,7 +76,7 @@ Public Sub DrawTitle(n As Integer, fitted As Integer)
 End Sub
 
 ' Glow paints a soft additive halo: stacked translucent discs, brightest in the middle.
-Sub Glow(x As Double, y As Double, r As Double, col As Integer, boost As Double)
+Public Sub Glow(x As Double, y As Double, r As Double, col As Integer, boost As Double)
     Dim k As Integer, a As Double
     SetBlend 1
     For k = 1 To 20
@@ -102,9 +102,51 @@ Public Sub DrawGlows(ft As Integer, theme As Integer)
     Next
 End Sub
 
-Public Sub DrawSuns(n As Integer, ft As Integer, theme As Integer)
-    Dim t As Integer, i As Integer, c As Integer, x As Integer, y As Integer, s As String, w As Integer, u As Integer
+' The label obstacles of the frame: the card or the search panel and the rings of the hits. A sun label is never drawn
+' across one of them.
+Dim obx0(7) As Integer, oby0(7) As Integer, obx1(7) As Integer, oby1(7) As Integer, nOb As Integer
+
+Sub AddOb(x0 As Integer, y0 As Integer, x1 As Integer, y1 As Integer)
+    If nOb > 7 Then Exit Sub
+    obx0(nOb) = x0: oby0(nOb) = y0: obx1(nOb) = x1: oby1(nOb) = y1
+    nOb = nOb + 1
+End Sub
+
+' CardH is the height of the card of note i (DrawCard and the label obstacles use the same number).
+Function CardH(i As Integer) As Integer
+    Dim nl As Integer = Wrap(noteText(i), 36, 4)
+    Return 54 + nl * 18 + 8 + NTH * 21 + 30
+End Function
+
+' LabelFree tells whether a label of width w at (x, y) touches no obstacle and none of the first n labels already placed.
+Function LabelFree(x As Integer, y As Integer, w As Integer, lx() As Integer, ly() As Integer, lw() As Integer, n As Integer) As Boolean
+    Dim k As Integer
+    For k = 0 To nOb - 1
+        If x < obx1(k) AndAlso x + w > obx0(k) AndAlso y < oby1(k) AndAlso y + 24 > oby0(k) Then Return False
+    Next
+    For k = 0 To n - 1
+        If lw(k) > 0 AndAlso x < lx(k) + lw(k) + 4 AndAlso x + w + 4 > lx(k) AndAlso y < ly(k) + 26 AndAlso y + 26 > ly(k) Then Return False
+    Next
+    Return True
+End Function
+
+' DrawSuns puts a label on each sun, with the number of notes that belong to it. A label that would touch another label,
+' the key bar, the card, the search panel or a hit ring is moved to the next free spot (above, below, beside the sun);
+' with a card or a search panel open a sun that has no free spot goes without a label (the detected sun of a search
+' always keeps one).
+Public Sub DrawSuns(n As Integer, ft As Integer, theme As Integer, selected As Integer, hits As Boolean)
+    Dim t As Integer, i As Integer, c As Integer, x As Integer, y As Integer, s As String, w As Integer, k As Integer
+    Dim cxo(11) As Integer, cyo(11) As Integer, found As Boolean, px0 As Integer, py0 As Integer
     Dim lx(NTH - 1) As Integer, ly(NTH - 1) As Integer, lw(NTH - 1) As Integer
+    nOb = 0
+    If selected >= 0 Then AddOb 12, 96, 316, 96 + CardH(selected) + 4
+    If hits Then
+        AddOb 12, 96, 316, 96 + 36 + 34 + 26 + hitN * 56 + 10 + 4
+        For k = 0 To hitN - 1
+            Project cx(hitIdx(k)), cy(hitIdx(k)), cz(hitIdx(k))
+            If pjOk Then AddOb CInt(pjx) - 34, CInt(pjy) - 34, CInt(pjx) + 34, CInt(pjy) + 28
+        Next
+    End If
     For t = 0 To NTH - 1
         Project sunX(t), sunY(t), sunZ(t)
         lw(t) = 0
@@ -115,14 +157,36 @@ Public Sub DrawSuns(n As Integer, ft As Integer, theme As Integer)
             Next
             s = thName(t) & "  " & c
             w = CInt(Len(s) * 7.2) + 14
-            x = Max(6, Min(SW - w - 6, CInt(pjx) - w \ 2))
-            y = Max(60, Min(SH - 60, CInt(pjy) - 46))
-            For u = 0 To t - 1
-                If lw(u) > 0 AndAlso Abs(lx(u) - x) < Max(lw(u), w) AndAlso Abs(ly(u) - y) < 24 Then y = ly(u) + 26
+            px0 = CInt(pjx): py0 = CInt(pjy)
+            ' the spots, in order of preference: above, below, further above, further below, beside the sun
+            cxo(0) = -w \ 2: cyo(0) = -46
+            cxo(1) = -w \ 2: cyo(1) = 28
+            cxo(2) = -w \ 2: cyo(2) = -72
+            cxo(3) = -w \ 2: cyo(3) = 54
+            cxo(4) = 34: cyo(4) = -12
+            cxo(5) = -w - 34: cyo(5) = -12
+            cxo(6) = 34: cyo(6) = -40
+            cxo(7) = -w - 34: cyo(7) = -40
+            cxo(8) = 34: cyo(8) = 16
+            cxo(9) = -w - 34: cyo(9) = 16
+            cxo(10) = -w \ 2: cyo(10) = -98
+            cxo(11) = -w \ 2: cyo(11) = 80
+            found = False
+            For k = 0 To 11
+                x = Max(6, Min(SW - w - 6, px0 + cxo(k)))
+                y = Max(60, Min(SH - 60, py0 + cyo(k)))
+                If LabelFree(x, y, w, lx, ly, lw, t) Then found = True: Exit For
             Next
-            lx(t) = x: ly(t) = y: lw(t) = w
-            Chip x, y, s, sunCol(t), &H090C1C, 12
-            If theme = t Then Rect x, y + 21, w, 2, sunCol(t)
+            If Not found AndAlso (nOb = 0 OrElse t = focus) Then
+                x = Max(6, Min(SW - w - 6, px0 + cxo(0)))
+                y = Max(60, Min(SH - 60, py0 + cyo(0)))
+                found = True
+            End If
+            If found Then
+                lx(t) = x: ly(t) = y: lw(t) = w
+                Chip x, y, s, sunCol(t), &H090C1C, 12
+                If theme = t Then Rect x, y + 21, w, 2, sunCol(t)
+            End If
         End If
     Next
 End Sub
@@ -141,7 +205,7 @@ Public Sub DrawCard(i As Integer, ft As Integer)
     Dim t As Integer, nl As Integer, k As Integer, y As Integer, h As Integer, v As Double, c As Integer, w As Integer
     Dim x As Integer = 12, cw As Integer = 300, lab As String
     nl = Wrap(noteText(i), 36, 4)
-    h = 54 + nl * 18 + 8 + NTH * 21 + 30
+    h = CardH(i)
     Dim y0 As Integer = 96
     c = &HDDE4FF
     If sunOf(i) >= 0 Then c = sunCol(sunOf(i))
@@ -166,69 +230,17 @@ Public Sub DrawCard(i As Integer, ft As Integer)
         SetAlpha 1
         y = y + 21
     Next
-    Say x + 14, y, "bars: shares of the pull, not a certainty", DIMINK, 10
+    If noteKey(i) Then
+        Say x + 14, y, "placed by keyword match: the model could not read it", &HFFC860, 10
+    Else
+        Say x + 14, y, "bars: shares of the pull, not a certainty", DIMINK, 10
+    End If
     Project cx(i), cy(i), cz(i)
     If pjOk Then
         SetAlpha 0.5
         Line CInt(pjx), CInt(pjy), x + cw, y0 + 38, c
         SetAlpha 1
     End If
-End Sub
-
-' DrawHits lists the three best matches of a search and names the sun the query itself points at.
-Public Sub DrawHits(q As String, theme As Integer, ft As Integer, selected As Integer)
-    Dim k As Integer, nl As Integer, j As Integer, y As Integer, x As Integer = 12, c As Integer, h As Integer, m As Integer
-    Dim y0 As Integer = 96, lab As String
-    nl = Wrap(q, 36, 2)
-    h = 36 + nl * 17 + 26 + hitN * 56 + 10
-    Plate x, y0, 300, h, &HFFE070
-    Say x + 14, y0 + 10, "SEARCH", DIMINK, 11
-    y = y0 + 28
-    For k = 0 To nl - 1
-        lab = wrapT(k)
-        If k = 0 Then lab = Chr(34) & lab
-        If k = nl - 1 Then lab = lab & Chr(34)
-        Say x + 14, y, lab, INK, 13
-        y = y + 17
-    Next
-    If theme >= 0 Then
-        Say x + 14, y + 4, "detected theme  " & thName(theme), sunCol(theme), 12
-    Else
-        Say x + 14, y + 4, "no theme word found", DIMINK, 12
-    End If
-    y = y + 28
-    For k = 0 To hitN - 1
-        j = hitIdx(k)
-        c = &HFFE070
-        If j = selected Then c = &HFFFFFF
-        Circle x + 24, y + 12, 9, &H241C08
-        Circle x + 24, y + 12, 9, c, False
-        Say x + 20, y + 5, "" & (k + 1), c, 12
-        nl = Wrap(noteText(j), 30, 3)
-        For m = 0 To nl - 1
-            Say x + 44, y + m * 16, wrapT(m), INK, 12
-        Next
-        y = y + 56
-    Next
-End Sub
-
-' DrawHitMarks numbers the three best matches on the stars themselves, so the list and the picture belong together.
-Public Sub DrawHitMarks(ft As Integer)
-    Dim k As Integer, j As Integer, r As Double
-    For k = 0 To hitN - 1
-        j = hitIdx(k)
-        Project cx(j), cy(j), cz(j)
-        If pjOk Then
-            r = 13 + 2 * Sin(ft * 0.3 + k)
-            SetAlpha 0.85
-            Circle pjx, pjy, r, &HFFE070, False
-            Circle pjx, pjy, r + 1, &H241C08, False
-            SetAlpha 1
-            Circle pjx + r * 0.7, pjy - r * 0.7, 7, &H241C08
-            Circle pjx + r * 0.7, pjy - r * 0.7, 7, &HFFE070, False
-            Say CInt(pjx + r * 0.7) - 3, CInt(pjy - r * 0.7) - 6, "" & (k + 1), &HFFE070, 11
-        End If
-    Next
 End Sub
 
 Public Sub DrawInput(label As String, text As String, ft As Integer)
@@ -253,26 +265,4 @@ Public Sub DrawNotice(text As String)
     Dim w As Integer = CInt(Len(text) * 6.6) + 14, x As Integer
     x = (SW - w) \ 2
     Chip x, 70, text, &HFFE070, &H2A2208, 11
-End Sub
-
-' DrawHelp covers the picture with the how-it-works page; it also says what to expect and what not to.
-Public Sub DrawHelp(real As Boolean)
-    Dim i As Integer, y As Integer = 74, t() As String
-    SetAlpha 0.82
-    Rect 0, 0, SW, SH, &H000000
-    SetAlpha 1
-    Plate 70, 30, 660, 540, &H7A8AD0
-    Say 96, 46, "NOTE GALAXY", &HFFFFFF, 20
-    t = {"Every note is turned into 3072 numbers by an AI model (needle3). The program", "centres them, keeps their 16 strongest directions and compares each note with", "six anchor texts, one per sun. The closer a note is to an anchor, the closer it", "sits to that sun. Search embeds your words the same way and flies to the top 3.", "", "ARROWS / TAB select a note       click a star, drag to turn, wheel to zoom", "/ search the notes               N add a note of your own", "M measure (prints to the output)   Space stops the slow turn   H closes this page", "", "WHAT TO EXPECT", "English works best. In a quick test about 7 of 10 English notes landed at the", "sun they were written for. German is much less reliable.", "The groups are tendencies around the suns, not clean clusters.", "A note about anything else lands at the nearest sun.", "The map shifts when it is refitted after you add many notes; the suns stay.", "Search is the stronger half. Each new note takes a moment to embed.", "", "WITHOUT THE MODEL", "Notes are placed by keyword match and search counts shared words. The", "picture is the same, but it only knows the words in its own lists."}
-    For i = 0 To 19
-        If t(i) = "WHAT TO EXPECT" OrElse t(i) = "WITHOUT THE MODEL" Then
-            Say 96, y, t(i), &HFFD070, 13
-        ElseIf i >= 5 AndAlso i <= 7 Then
-            Say 96, y, t(i), &H9AE8FF, 13
-        Else
-            Say 96, y, t(i), INK, 13
-        End If
-        y = y + 21
-    Next
-    Say 96, 540, "Press any key to close.", DIMINK, 12
 End Sub

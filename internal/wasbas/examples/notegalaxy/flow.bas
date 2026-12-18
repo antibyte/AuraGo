@@ -7,6 +7,7 @@ Import Map
 Import Words
 Import Scene
 Import Layout
+Import Camera
 Public Dim ft As Integer, stage As Integer, aiOff As Boolean, nReady As Integer, refitAt As Integer
 Public Dim pend As Job(Of Single()), pendKind As Integer, pendNote As Integer
 Public Dim sel As Integer = -1, hitsOn As Boolean, query As String
@@ -24,6 +25,7 @@ Public Sub Refit()
     Fit nReady
     PlaceAll nReady
     For i = 0 To nReady - 1
+        If noteKey(i) Then PlaceKeyword i
         PlaceStar i, ft, 0
     Next
     refitAt = nReady + nReady \ 2
@@ -57,7 +59,7 @@ End Sub
 Public Sub SubmitNote(text As String)
     Dim i As Integer = nNotes
     If i >= MAXN Then Notify "The galaxy is full (" & MAXN & " notes).": Exit Sub
-    noteText(i) = text: noteMeant(i) = -1
+    noteText(i) = text: noteMeant(i) = -1: noteKey(i) = False
     nNotes = nNotes + 1
     SpawnStar i
     If aiOff Then
@@ -83,7 +85,7 @@ Public Sub SubmitQuery(text As String)
 End Sub
 
 Public Sub ShowHits()
-    Dim k As Integer, x As Double, y As Double, z As Double, r As Double, th As String = "none"
+    Dim k As Integer, x As Double, y As Double, z As Double, r As Double, th As String = "none", hl As String
     If hitN = 0 Then Exit Sub
     hitsOn = True: sel = -1
     For k = 0 To hitN - 1
@@ -96,32 +98,60 @@ Public Sub ShowHits()
     Next
     CameraGoal YawNow(), 0.3, Max(12, 8.5 + r * 1.5), x, y, z
     If detTheme >= 0 Then th = LCase(thName(detTheme))
-    Print "SEARCH " & query & " | " & hitIdx(0) & " " & hitIdx(1) & " " & hitIdx(2) & " | theme " & th
+    ' only the hits that exist are printed (with fewer than three notes there are fewer than three hits)
+    hl = "" & hitIdx(0)
+    For k = 1 To hitN - 1
+        hl = hl & " " & hitIdx(k)
+    Next
+    Print "SEARCH " & query & " | " & hl & " | theme " & th
+End Sub
+
+' KeywordNote places note i by keyword match because the model could not read it, and the card says so. A copy of the
+' mean vector fills its row, so a later refit does not see an outlier; the refit places the note by keywords again.
+Sub KeywordNote(i As Integer, why As String)
+    Dim d As Integer, r As Integer, s As Double
+    If nReady > 0 Then
+        For d = 0 To DIMV - 1
+            s = 0
+            For r = 0 To nReady - 1
+                s = s + raw((NTH + r) * DIMV + d)
+            Next
+            raw((NTH + i) * DIMV + d) = CSng(s / nReady)
+        Next
+    End If
+    PlaceKeyword i
+    noteKey(i) = True
+    PlaceStar i, ft, 0
+    nReady = nNotes
+    Choose i
+    Notify "The model could not read your note (" & why & "): placed by keyword match."
 End Sub
 
 ' PumpPending finishes the note or search that is being embedded.
 Public Sub PumpPending()
-    Dim v() As Single
+    Dim v() As Single, kind As Integer = pendKind
     If pendKind = 0 Then Exit Sub
     If Not pend.Done Then Exit Sub
+    pendKind = 0
+    noticeT = 0
     Try
         v = pend.Result
-        If pendKind = 1 Then
+        If kind = 1 Then
             If StoreVec(NTH + pendNote, v) Then
                 AddNote pendNote
                 PlaceStar pendNote, ft, 0
                 nReady = nNotes
                 Choose pendNote
                 If nReady >= refitAt Then Refit
+            Else
+                KeywordNote pendNote, "unexpected answer"
             End If
         Else
-            If StoreVec(QROW, v) Then Search nReady: ShowHits
+            If StoreVec(QROW, v) Then Search nReady: ShowHits Else Notify "The model could not read that search."
         End If
     Catch e As RuntimeError
-        Notify "The model could not read that (error " & e.Number & ")."
+        If kind = 1 Then KeywordNote pendNote, "error " & e.Number Else Notify "The model could not read that (error " & e.Number & ")."
     End Try
-    pendKind = 0
-    noticeT = 0
 End Sub
 
 Public Sub Pick(mx As Integer, my As Integer)
