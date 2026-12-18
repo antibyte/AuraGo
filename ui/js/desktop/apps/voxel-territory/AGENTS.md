@@ -45,6 +45,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   sight extends the 4.2 second hold. Release a visibly downed target after
   0.45 seconds and resume the saved trip when the passage is clear. Keep
   ordinary sight, disguise, fire discipline and emergency evacuation checks.
+  Align both stair rails with the tunnel lining. Test both edges in each
+  direction at player and bot rates without jumping.
   Keep the openings in the pavement and sight slab identical. Connect separate
   route layers only at the two landings. `underground.js` draws wells, stairs,
   vaults and local lighting. Restore street lights on exit and hold the flames
@@ -162,6 +164,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `loadout.js` defines inventory and reload rules. `devices.js` owns the match-local effects,
   queued crate breaks and drum chains, team marks and the player-filtered view of equipment. `vantage.js` selects bot observation points.
   `tactics.js` chooses bot equipment and shares medic boosts with player controls.
+  Aim before firing so the actual throw follows the trajectory checked for allies.
   `scouting.js` owns uniform eligibility, uninterrupted interaction, identity
   changes and exposure. Use the same rules in the HUD, player actions and AI.
   `heat.js` simulates exposure, debris fires and avoidance independently of the GPU.
@@ -264,7 +267,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   1 m separation, a grenade gives a short knockdown. End pressure at 10 m.
   Draw a survivor's 700–1500 ms rest at ground contact followed by a
   1.65–2.05 s rise. Synchronize control, clearance, pose and camera to that
-  clock. Slide grounded casualties less and preserve kill, revival and respawn state.
+  clock. A hand grenade kills exposed actors less than 1 m away, including
+  the thrower and revivable casualties. Respect spawn protection and friendly
+  fire settings. Slide grounded casualties less and never repeat kill credit or reset
+  an existing respawn deadline.
   For an already lethal throw within 2.2 m with power ≥115 and travel ≥1.25 m,
   select immediate death and one separated part on a deterministic 30% roll.
   `fragment.js` animates a shared-kit copy outside the pose solver. Restore
@@ -368,12 +374,14 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Select the brief metal cue from the pre-damage
   helmet state. Use quieter hit feedback on a separate channel.
   Preload all four hand grenade reports. Play one immediately at normal speed
-  per audible ground or air burst. Use `audio-takes.js` for independent shuffled
+  per audible ground or air burst. Scale grenade report and pressure gain by 0.8.
+  Use `audio-takes.js` for independent shuffled
   cycles for grenades and each radio call, without repeats across cycle boundaries.
   Keep the 1.94-second Pixabay mortar impact at its original pitch and the launcher report separate. Reserve
-  the short CC0 blast for mines. Play the supplied landing rattle once on a
-  downward hand or smoke grenade contact, never for trajectory previews or
-  air bursts. Keep the landing at normal speed. Track the gas hiss once per smoke cloud in
+  the short CC0 blast for mines. On the first downward hand grenade contact
+  play `grenade-soft` on loose terrain and the supplied rattle on hard surfaces.
+  Keep the rattle for smoke grenade landings. Play landing sounds at normal
+  speed. Never cue them on previews or air bursts. Track the gas hiss once per smoke cloud in
   `ambience.js`, seeking by cloud age for late listeners. Keep the existing
   vent for MG overheating. Filter distant or obstructed blasts without a second onset,
   metallic overlays or the 92 ms room return.
@@ -393,9 +401,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   camera switch, pause, leg reset or closure.
   `mechanical.js` follows armed and reload clocks in snapshots. Alternate
   local ticks below 5.5 m. Mix three reload cues with cached metal and
-  switch recordings and discard pending phases on interruption. Mix quiet
-  ratchet, saw and hammer loops together only during active engineering repairs.
-  Track the worker within 13 m, cancelling late decodes and fading on interruption.
+  switch recordings and discard pending phases on interruption. Preload and mix
+  ratchet, saw and hammer in sync only during active engineering repairs.
+  Prioritize the listener's own repair, otherwise the most audible worker within
+  13 m. Cancel late decodes and fade on interruption.
   `wounded-voices.js` consumes each `painAt` cue at most once and plays a
   single positional voice from sixteen preloaded, locally shuffled takes.
   Commit a cue and its take only on playback. Retry failed decodes and give
@@ -549,6 +558,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and obstruction checks in the simulation for both teams. Bots use the same
   actions and consumables as players. Preview trajectories with the simulation's
   collision routine without applying effects or advancing the random stream.
+  `grenade.js` shares hand grenade bounces and surface checks with the bot
+  preview. Run at 30 Hz relative to release. Detonate after three seconds
+  of match time, even in flight. Impacts never reset or shorten the fuse.
 - In class modes keep the knife on 1 and the soldier mortar on 6. Share swing
   timing across first-person and world rigs. Use one fixed-step arc for the marker
   and live projectile. Preserve inventory and charge on a rejected action.
@@ -807,7 +819,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   match after the smoke views so gameplay cannot advance past the input checks.
   Surveys, benchmarks and native pointer checks keep their full graphics settings.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 293 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 294 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

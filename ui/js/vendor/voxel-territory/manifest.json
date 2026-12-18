@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1082528,
-      "sha256": "27042a410d78b4f9a08e0886ab074c5ddb4821d858c1007c77dd6a9ff8db3914"
+      "bytes": 1082804,
+      "sha256": "33ebb798aeb18c900c9cc0195ed16499e0a8869cbf7218bfaffb6aaba0695e11"
     },
     "simulation.js": {
-      "bytes": 226168,
-      "sha256": "f66c5e9db48046499048ff1e79f79c6586b91b1501382a43fafaaa2676d12357"
+      "bytes": 227802,
+      "sha256": "277b953508c1931c5bb5552938d4741946a62ff5f238ec478b8ac9e10cdda78a"
     }
   },
   "audio": {
@@ -791,6 +791,10 @@
     "foley/grenade-impact.ogg": {
       "bytes": 29427,
       "sha256": "7c6a94204eb3ae00bff053b0092e3436506774230d142e433e242d283f236d87"
+    },
+    "foley/grenade-soft.ogg": {
+      "bytes": 12009,
+      "sha256": "38dc77628c26a06f6be1c1328f7dd8adc377afc7fb179de34683a2158b5b016a"
     },
     "foley/hammer.ogg": {
       "bytes": 44091,

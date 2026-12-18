@@ -1678,15 +1678,20 @@ async function sound() {
         delete world.tunnel;
         const [launch] = await hear([{ ...shot(0), type: 'launch', z: 50 }]);
         assert.ok(launch.next.next.gain.value > 0.29);
-        const landing = await hear([{ type: 'blast', code: 'grenade', x: 0, y: 0, z: 5, groundImpact: true }]);
-        assert.equal(landing.length, 2);
-        assert.deepEqual(layers([landing[0]]), [['foley/grenade-impact.ogg', 0, 1]]);
+        const touch = { type: 'action', code: 'grenade-land', x: 0, y: 0, z: 5, groundImpact: true };
+        const landing = await hear([touch]);
+        assert.deepEqual(layers(landing), [['foley/grenade-impact.ogg', 0, 1]]);
         assert.ok(landing[0].next.pan.value > 0);
+        assert.deepEqual(layers(await hear([{ ...touch, soft: true }])), [['foley/grenade-soft.ogg', 0, 1]]);
+        assert.deepEqual(layers(await hear([{ ...touch, code: 'vent' }])), layers(landing));
         const engineer = actors[0];
         Object.assign(engineer, { role: 2, hp: 100, life: 4, y: 0, z: 2, work: { kind: 'repair', left: 3 } });
+        const otherWorker = { ...engineer, id: 2, z: 25 };
+        scene.actors = [otherWorker, actors[1], engineer];
         const tools = await hear([]);
+        scene.actors = actors;
         assert.deepEqual(tools.map(label), ['foley/ratchet.ogg', 'foley/handsaw.ogg', 'foley/hammer.ogg']);
-        assert.ok(tools.every(n => n.loop && n.at === tools[0].at && n.next.gain.value <= 0.12));
+        assert.ok(tools.every(n => n.loop && n.at === tools[0].at && n.next.gain.value >= 0.24 && n.next.gain.value <= 0.4));
         const level = tools[0].next.next.gain, loud = level.target;
         engineer.z = 9;
         assert.deepEqual(await hear([]), []);
@@ -1704,7 +1709,8 @@ async function sound() {
         Object.assign(engineer, { role: 0, z: 0 });
         const boomAt = (code, x) => ({ type: 'blast', code, x, y: 0, z: 0 });
         // A ground hit and subsequent air bursts share a single rotation, even in a batch.
-        const grenades = [landing[1]];
+        const grenades = await hear([boomAt('grenade', 3)]);
+        assert.equal(grenades.length, 1);
         const variants = ['', '-2', '-3', '-4'].map(take => 'foley/hand-grenade' + take + '.ogg');
         for (const count of [3, 1, 3, 4]) {
             const reports = await hear(Array.from({ length: count }, () => boomAt('grenade', 3)));
@@ -1717,6 +1723,7 @@ async function sound() {
         }
         for (const n of grenades) {
             assert.equal(n.at, 0, 'grenade report delayed');
+            assert.ok(Math.abs(n.next.next.gain.value - 0.94 * 0.8 / Math.hypot(1, 3 / 13)) < 1e-6);
             assert.equal(n.playbackRate.value, 1, 'grenade pitch changed');
         }
         const nearBlast = blast.map(label);

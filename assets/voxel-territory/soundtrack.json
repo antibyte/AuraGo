@@ -3291,6 +3291,16 @@
     "channels": 1,
     "peak_4x": 0.81653
   },
+  "foley/grenade-soft": {
+    "model": "eleven_text_to_sound_v3",
+    "generation_id": "TNK9E0uSow8BjlE2237b",
+    "prompt": "One palm-sized heavy iron ball landing on soft damp soil, a short muted low thud with a brief gritty dirt scuff, close dry outdoor foley.",
+    "master_sha256": "1bc0734638636e56828d82e28e814c8f75259c51b67ec23e2e901227fa33a788",
+    "sha256": "38dc77628c26a06f6be1c1328f7dd8adc377afc7fb179de34683a2158b5b016a",
+    "duration_seconds": 1.1683,
+    "channels": 1,
+    "peak_4x": 0.84306
+  },
   "foley/grenade-impact": {
     "title": "Hand grenade ground impact",
     "source": "Supplied for Voxel Territory",

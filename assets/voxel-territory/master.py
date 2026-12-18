@@ -22,7 +22,7 @@ BOOTS = ("stone", "wood", "sand", "snow")
 PERCUSSIVE = ("glass", "whip", "impact", "smash", "hit", "switch", "metal", "click",
               "helmet", "pressure", "trunk-snap", "pack-", "kit", "draw", "rung", "body",
               "brass", "chip", "deflect", "glass-chip", "plaster", "pin", "vent", "flyby",
-              "pliers", "first-aid", "syringe", "winded", "map-fold", "latch", *BOOTS)
+              "pliers", "first-aid", "syringe", "winded", "map-fold", "latch", "grenade-soft", *BOOTS)
 
 
 def filter_band(x, frequency, mode, order=2):
@@ -138,6 +138,9 @@ def master(path, clips, supplied=None):
         # The shoulder launch starts at 0.647 s. Leave its attack intact
         # and end after the echo recedes into the recording's noise floor.
         x = x[round(RATE * 0.635):round(RATE * 4.65)]
+    elif name == "grenade-soft":
+        # Soft ground absorbs the bright snap. Retain the low thud and dirt scuff.
+        x = filter_band(x, 1550, "lowpass")
     elif name == "grenade-impact":
         # Cue the first clink on contact. Keep the rattle and last tap, then
         # leave out the recording's long bed of background noise.

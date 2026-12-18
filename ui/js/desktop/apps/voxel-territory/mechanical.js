@@ -102,7 +102,7 @@ export function mechanicalCues() {
 // Only the active engineer owns this loop. Start the three layers on the
 // same audio sample, including after a cold decode, and move them together.
 export function repairTools(context, output, buffer) {
-    const layers = [['ratchet', 0.115], ['handsaw', 0.074], ['hammer', 0.082]];
+    const layers = [['ratchet', 0.39], ['handsaw', 0.25], ['hammer', 0.31]];
     let job;
     function stop() {
         if (!job) return;
@@ -134,16 +134,28 @@ export function repairTools(context, output, buffer) {
         return task;
     }
     function update(s, ear, tunnel) {
-        const a = s.actors.find(a => a.hp && a.role === 2 && a.work?.kind === 'repair' && a.work.left > 0);
+        // A distant job must not mute a closer one. Prefer our own tools
+        // and avoid restarting the loops when two workers are equally close.
+        let a, d, level, best = 0;
+        for (const worker of s.actors) {
+            if (!worker.hp || worker.role !== 2 || worker.work?.kind !== 'repair' || !(worker.work.left > 0)) continue;
+            const distance = Math.hypot(worker.x - ear.x, (worker.y ?? 0) - (ear.y ?? 0), worker.z - ear.z);
+            if (distance >= 13) continue;
+            const muffled = tunnel && (worker.y < -1) !== (ear.y < -1);
+            const gain = (muffled ? 0.14 : 1) * (1 - distance / 13) ** 1.5;
+            const score = worker === ear ? 2 : gain * (job?.id === worker.id ? 1.08 : 1);
+            if (score <= best) continue;
+            a = worker;
+            best = score;
+            d = distance;
+            level = gain;
+        }
         if (!a) return stop();
         const dx = a.x - ear.x, dz = a.z - ear.z;
-        const d = Math.hypot(dx, (a.y ?? 0) - (ear.y ?? 0), dz);
-        if (d >= 13) return stop();
         if (job?.id !== a.id || job.life !== a.life) {
             stop();
             job = start(a);
         }
-        const level = (tunnel && (a.y < -1) !== (ear.y < -1) ? 0.14 : 1) * (1 - d / 13) ** 1.5;
         const pan = (dz * Math.cos(ear.yaw) - dx * Math.sin(ear.yaw)) / (d + 0.5);
         if (job.level === undefined || Math.abs(level - job.level) > 0.002)
             job.gain.setTargetAtTime(job.level = level, context.currentTime, 0.034);

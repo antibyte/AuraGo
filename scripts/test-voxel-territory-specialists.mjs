@@ -916,7 +916,11 @@ function equipmentDecisions() {
         else assert.equal(g.shells[0]?.kind,key);
         assert.equal(gear(snapshot(g).actors[0]),role === 3 ? 'binoculars' : key);
         assert.equal(useEquipment(g,p),false,'ignored cooldown');
-        if(key==='grenade')assert.equal(p.grenades,role===1?0:3);
+        if (key === 'grenade') {
+            assert.equal(p.grenades, role === 1 ? 0 : 3);
+            assert.equal(g.shells[0].vy, Math.sin(p.pitch) * 16 + 3.1, 'bot ignored the preview pitch');
+            assert.equal(g.shells[0].until - g.time, 3);
+        }
         if(key==='launcher')assert.equal(p.rockets,2);
     }
     const {g,p}=setup(0);

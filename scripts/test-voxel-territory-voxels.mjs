@@ -208,6 +208,40 @@ function recovery() {
     assert.ok(!victim.a.shock && !victim.a.fall.slide);
 }
 
+function grenadeRange() {
+    const { a, g, fire } = fixture();
+    Object.assign(a, { role: 1, braced: 20, hp: 156 });
+    g.friendly = false;
+    const ally = Object.assign(g.actors[1], { x: a.x, y: 0, z: a.z, shield: 0 });
+    const enemy = Object.assign(g.actors[g.actors.length - 1], { x: a.x, y: 0, z: a.z, shield: 0 });
+    fire('grenade', 0.999);
+    for (const victim of [a, enemy]) {
+        assert.equal(victim.hp, 0);
+        assert.equal(victim.down, 0);
+        assert.equal(victim.respawn, g.time + 10);
+        assert.ok(victim.fall.launch && !victim.fall.fragment);
+    }
+    assert.ok(ally.hp && !ally.shock);
+    assert.equal(a.kills, 1);
+    g.time += 2;
+    fire('grenade', 0.2);
+    assert.equal(a.respawn, 10);
+    assert.equal(a.deaths, 1);
+    assert.equal(a.kills, 1);
+
+    const edge = fixture();
+    edge.a.hp = 80;
+    edge.fire('grenade', 1);
+    assert.ok(edge.a.down && !edge.a.respawn, 'one metre still allows a revive');
+    edge.fire('grenade', 0.9);
+    assert.ok(!edge.a.down && edge.a.respawn && edge.a.deaths === 1);
+
+    const cover = fixture();
+    cover.g.world.box(cover.a.x - 0.42, cover.a.z, 0.14, 2, 2, 'rock');
+    cover.fire('grenade', 0.85);
+    assert.equal(cover.a.hp, 120, 'fatal through cover');
+}
+
 function lethalThrow() {
     const { g, a } = fixture();
     const parts = new Map(), original = { ...a };
@@ -334,6 +368,7 @@ export function checkVoxels() {
     bonds();
     shelter();
     trajectories();
+    grenadeRange();
     lethalThrow();
     recovery();
     knockdownTiming();

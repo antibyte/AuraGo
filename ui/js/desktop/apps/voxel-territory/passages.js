@@ -149,6 +149,7 @@ export function passagePlan(index, box) {
     }
     for (const args of plan.chambers) room(...args);
     const tiles = Array.from(cells.values());
+    const wallDepth = 0.55, offsetFromEdge = 0.185;
     for (const { x, z } of tiles) {
         for (const [dx, dz] of [
             [-1, 0],
@@ -163,8 +164,8 @@ export function passagePlan(index, box) {
             const right = cells.has(key(x + dz, z + dx)) ? 0 : 0.46;
             const offset = (right - left) / 2, span = 1 + left + right;
             const body = box(
-                wx + dx * 0.185 + dz * offset, wz + dz * 0.185 + dx * offset,
-                dx ? 0.55 : span, dz ? 0.55 : span, 4, 'tunnel', bed,
+                wx + dx * offsetFromEdge + dz * offset, wz + dz * offsetFromEdge + dx * offset,
+                dx ? wallDepth : span, dz ? wallDepth : span, 4, 'tunnel', bed,
             );
             line(body, dx ? 0 : 2, -dx || -dz, 0.375, 0.61);
             walls.push({ x: wx, z: wz, dx, dz, body });
@@ -172,8 +173,11 @@ export function passagePlan(index, box) {
     }
     for (const p of plan.ports) {
         const { x, z, side, half, well } = p;
+        // Match the stair rail's inside face to the lining below. Otherwise a
+        // descending shoulder can enter a 9 cm lip before the floor snap.
+        const inset = well ? 0 : wallDepth / 2 - offsetFromEdge;
         for (const sign of [-1, 1]) {
-            box(x, z + sign * 1.63, half * 2 + 0.52, 0.26, 0.86, 'tunnel');
+            box(x, z + sign * (1.63 - inset / 2), half * 2 + 0.52, 0.26 + inset, 0.86, 'tunnel');
             if (well) box(x + side * 1.62, z + sign * 1.19, 0.26, 1, 0.86, 'tunnel');
         }
         box(x - side * (half + 0.13), z, 0.26, 3, 0.86, 'tunnel');

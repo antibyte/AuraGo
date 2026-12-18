@@ -120,9 +120,13 @@ function ranged(g, a, b, d) {
         return false;
     if (screen && g.world.smoke.some((f) => dist(f, landing) < 6)) return false;
     if (g.shells.some((s) => s.team === a.team && s.kind === item)) return false;
-    if (!attempt(g, a, item, item === 'grenade' ? 4 : 5, item === 'grenade' ? 18 : 12)) return false;
+    // Activation reads the thrower's current pitch. Use the same aim that
+    // cleared the teammate check, including the grenade's last bounce.
+    const previous = a.pitch;
     a.pitch = pitch;
-    return true;
+    if (attempt(g, a, item, item === 'grenade' ? 4 : 5, item === 'grenade' ? 18 : 12)) return true;
+    a.pitch = previous;
+    return false;
 }
 
 // Place equipment only when the bot can see an intact obstruction in

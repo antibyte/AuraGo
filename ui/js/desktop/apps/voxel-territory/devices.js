@@ -1,3 +1,4 @@
+import { bounce, fuse, interval } from './grenade.js';
 import { gunBlast } from './placement.js';
 import { pressure, pressureRadius, airRadius, slideBody } from './pressure.js';
 import { hold, seconds } from './fieldwork.js';
@@ -61,7 +62,6 @@ export function blast(g, p) {
         ? { first: w.cuts.length } : null;
     const strikes = [];
     const source = { x: p.x, y: p.y, z: p.z, radius: range, code: p.kind };
-    if (p.groundImpact) source.groundImpact = true;
     if (p.kind === 'launcher' && p.born !== undefined)
         source.flight = { vx: p.vx, vy: p.vy, vz: p.vz, born: p.born, owner: p.owner };
     if (underground && !opening(w.tunnel, p.x, p.z)) source.ceiling = vaultBottom;
@@ -384,7 +384,8 @@ function velocity(p, a, item, pitch, time) {
     p.vz = Math.sin(a.yaw) * speed * Math.cos(pitch);
     p.vy = Math.sin(pitch) * speed + (item === 'launcher' ? 0 : 3.1);
     p.born = time;
-    p.until = time + 3;
+    p.until = time + (item === 'grenade' ? fuse : 3);
+    if (item === 'grenade') p.nextStep = time + interval;
 }
 
 // Test a proposed action on a private copy using the actual game collisions.
@@ -392,6 +393,14 @@ function velocity(p, a, item, pitch, time) {
 export function previewLanding(g, a, kind, pitch) {
     const p = { x: a.x, z: a.z, kind, owner: a.id };
     velocity(p, a, kind, pitch, g.time);
+    if (kind === 'grenade') {
+        for (let i = 0; i < fuse / interval; i++) {
+            bounce(g.world, p);
+            if (Math.abs(p.x) > 60 || Math.abs(p.z) > 40) return null;
+            if (!p.vx && !p.vy && !p.vz) break;
+        }
+        return p;
+    }
     for (let i = 0; i < 90; i++) {
         if (advance(g, p, 1 / 30, true)) return p.landed ? p : null;
     }
@@ -410,7 +419,7 @@ function advance(g, p, dt, preview = false) {
         dx = p.vx / v,
         dy = p.vy / v,
         dz = p.vz / v;
-    const contact = !preview && dy < 0 && (p.kind === 'grenade' || p.kind === 'smoke') ? {} : null;
+    const contact = !preview && dy < 0 && p.kind === 'smoke' ? {} : null;
     let d = trace(g.world, p.x, p.y, p.z, dx, dy, dz, v * dt, contact);
     if (p.kind === 'launcher') {
         for (const b of g.actors) {
@@ -501,10 +510,31 @@ function inspect(g, a, dt) {
     points(g, a, engineer ? 4 : 3);
     event(g, 'skill', a, engineer ? 'tool' : 'spot');
 }
+// Grenades use a 30 Hz clock relative to release, even between equipment ticks.
+// The fixed deadline never moves on contact, on a bounce or when the thrower dies.
+export function projectileTick(g, dt = 0) {
+    for (let i = g.shells.length - 1; i >= 0; i--) {
+        const p = g.shells[i];
+        if (p.kind !== 'grenade') {
+            if (dt && advance(g, p, dt)) g.shells.splice(i, 1);
+            continue;
+        }
+        if (g.time + 1e-8 < p.nextStep && g.time + 1e-8 < p.until) continue;
+        const contact = bounce(g.world, p);
+        p.nextStep += interval;
+        if (contact) event(g, 'action', g.actors[p.owner], 'grenade-land', contact);
+        if (Math.abs(p.x) > 60 || Math.abs(p.z) > 40) g.shells.splice(i, 1);
+        else if (g.time + 1e-8 >= p.until) {
+            g.shells.splice(i, 1);
+            blast(g, p);
+        }
+    }
+}
+
 export function equipmentTick(g, dt) {
     if (g.flights?.length) flightTick(g, blast);
     if (g.world.reactions.length) reactions(g);
-    for (let i = g.shells.length - 1; i >= 0; i--) if (advance(g, g.shells[i], dt)) g.shells.splice(i, 1);
+    projectileTick(g, dt);
     structureTick(g);
     const blasts = g.world.blasts;
     for (let i = blasts.length - 1; i >= 0; i--) {

@@ -107,9 +107,9 @@ export function damage(g, b, attacker, zone, range) {
     suffer(g, b, attacker, loss, head, attacker);
 }
 
-export function suffer(g, b, attacker, loss, head, source) {
+export function suffer(g, b, attacker, loss, head, source, fatal = false) {
     if (b.braced > g.time) loss *= b.role === 1 ? 0.5 : 0.65;
-    const amount = Math.round(loss);
+    const amount = fatal ? b.hp : Math.round(loss);
     if (amount <= 0) return;
     b.hp = Math.max(0, b.hp - amount);
     b.hitAt = g.time;
@@ -121,7 +121,10 @@ export function suffer(g, b, attacker, loss, head, source) {
         b.taken = attacker.dealt = true;
         if (head) attacker.heads++;
     }
-    if (!b.hp) incapacitate(g, b, attacker, head);
+    if (!b.hp) {
+        incapacitate(g, b, attacker, head);
+        if (fatal) joinWave(g, b);
+    }
 }
 
 // Bent medics lean well beyond the upright cylinder. Sweep overlapping

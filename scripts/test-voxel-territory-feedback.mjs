@@ -16,8 +16,8 @@ import { bindings } from '../ui/js/desktop/apps/voxel-territory/store.js';
 import { aidHint, chargeHint, combatCues, objectiveHint, progressLine, repairMarkers } from '../ui/js/desktop/apps/voxel-territory/signals.js';
 
 const tr = name => name === 'holdKey' ? 'Hold {key}' : name;
-function fixture(role) {
-    const g = createMatch({ role });
+function fixture(role, index = 0) {
+    const g = createMatch({ role, index });
     const p = g.actors[0];
     for (const other of g.actors.slice(1)) other.hp = other.down = other.respawn = 0;
     Object.assign(p, { x: -56, y: 0, z: 0, yaw: 0, pitch: 0, shield: 0 });
@@ -106,10 +106,72 @@ function grenadeContacts() {
     const smoke = land('smoke', 0.1, -6, 3);
     assert.equal(smoke.length, 1);
     assert.equal(smoke[0].code, 'vent');
-    const grenade = land('grenade', 0.1, -6, 3);
-    assert.equal(grenade.length, 1);
-    assert.equal(grenade[0].code, 'grenade');
-    assert.equal(grenade[0].x, -56);
+    // Release on each of the four possible phases of the 30 Hz equipment tick.
+    for (const [phase, index] of [0, 1, 5, 4].entries()) {
+        const { g, p, advance } = fixture(0, index);
+        advance(phase);
+        p.pitch = -0.8;
+        const expected = previewLanding(g, p, 'grenade', p.pitch);
+        advance(1, { slot: 4, shoot: true });
+        const release = g.time;
+        advance(359);
+        const contacts = g.events.filter(e => e.groundImpact);
+        assert.equal(contacts.length, 1, 'landing played again on a bounce');
+        const [hit] = contacts;
+        assert.equal(hit.code, 'grenade-land');
+        assert.equal(hit.soft, index === 1 || index === 5);
+        assert.ok(hit.time > release && hit.time < release + 0.5);
+        assert.equal(g.shells.length, 1);
+        assert.ok(!g.events.some(e => e.type === 'blast'));
+        advance(4);
+        const reports = g.events.filter(e => e.type === 'blast' && e.code === 'grenade');
+        assert.equal(reports.length, 1);
+        const [report] = reports;
+        assert.ok(Math.abs(report.time - release - 3) < 1e-8);
+        assert.ok(!report.groundImpact && !g.shells.length);
+        assert.equal(report.x, expected.x);
+        assert.equal(report.y, expected.y);
+        assert.ok(hit.soft ? report.x - hit.x < 0.1 : report.x - hit.x > 0.4);
+    }
+
+    // A wall hit cannot trigger a ground sound or detonate the grenade.
+    const wall = fixture(0);
+    wall.g.world.box(-54, 0, 0.25, 4, 4, 'wall');
+    wall.advance(1, { slot: 4, shoot: true });
+    wall.advance(20);
+    assert.ok(wall.g.shells[0].vx < 0);
+    assert.ok(!wall.g.events.some(e => e.groundImpact || e.type === 'blast'));
+    wall.advance(340);
+    assert.equal(wall.g.events.filter(e => e.groundImpact).length, 1);
+    assert.equal(wall.g.events.filter(e => e.type === 'blast').length, 1);
+
+    // Keep an elevated solid hard on snow, then remove it under the resting grenade.
+    const roof = fixture(0, 5);
+    const slab = roof.g.world.box(-53, 0, 5, 3, 0.2, 'loft', 0.4);
+    roof.p.pitch = -0.8;
+    roof.advance(1, { slot: 4, shoot: true });
+    roof.advance(160);
+    assert.equal(roof.g.events.find(e => e.groundImpact)?.soft, false);
+    assert.ok(roof.g.shells[0].y > 0.6);
+    slab.gone = true;
+    roof.advance(200);
+    assert.ok(roof.g.events.find(e => e.type === 'blast').y < 0.1);
+    assert.equal(roof.g.events.filter(e => e.groundImpact).length, 1);
+
+    const feet = fixture(0);
+    feet.p.pitch = -1.42;
+    feet.advance(1, { slot: 4, shoot: true });
+    feet.advance(359);
+    assert.ok(feet.p.hp > 0);
+    feet.advance(1);
+    assert.ok(!feet.p.hp && !feet.p.down && feet.p.respawn > feet.g.time, 'own grenade at feet left a revive window');
+
+    const air = fixture(0);
+    air.advance(1, { slot: 4, shoot: true });
+    Object.assign(air.g.shells[0], { y: 30, vy: 19, vx: 0 });
+    air.advance(360);
+    assert.ok(air.g.events.find(e => e.type === 'blast').y > 1);
+    assert.ok(!air.g.events.some(e => e.groundImpact));
 }
 
 function objectives() {
@@ -136,10 +198,12 @@ function objectives() {
     assert.match(hint(), /Hold F/);
     advance(180, { use: true });
     assert.ok(o.broken && o.service > 0 && o.service < 1);
+    assert.equal(snapshot(g).actors[0].work?.kind, 'repair');
     assert.ok(update() && tags[0].lastChild.textContent === '25%');
     const saved = o.service;
     advance(60);
     assert.equal(o.service, saved);
+    assert.equal(snapshot(g).actors[0].work, null);
     advance(546, { use: true });
     assert.ok(!o.broken && o.x > -53 && o.rate > 0);
     assert.ok(!update() && tags[0].hidden, 'vehicle marker remained after repair');

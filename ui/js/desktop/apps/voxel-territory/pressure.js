@@ -11,12 +11,14 @@ export const airRadius = 50;
 const intensity = (p, d) => p.kind === 'support' ? clamp(1 - d / airRadius, 0, 1)
     : clamp((pressureRadius - d) / (pressureRadius - 1), 0, 1.08);
 const gravity = 18;
+const fatalGrenade = (p, d) => p.kind === 'grenade' && d < 1;
 
 // Ground contact dissipates most of a second pulse. The remaining
 // horizontal momentum is spent against friction, with only a short hop.
-// Keep the original hit and life clocks so this can never award a kill,
-// reset a revive timer or start the death animation a second time.
+// A point-blank grenade can end a revive window. Never award a second
+// kill, reset a respawn clock or restart the death animation.
 export function slideBody(g, a, p, d) {
+    if (a.down && fatalGrenade(p, d) && (g.friendly || p.owner === a.id || p.team !== a.team)) joinWave(g, a);
     if (p.kind === 'support' && a.shock?.topple && !a.shock.slide && !a.shock.landed) return;
     const exposure = intensity(p, d);
     const reach = 0.32 * travel[p.kind] * exposure ** 2;
@@ -42,7 +44,7 @@ export function pressure(g, a, owner, p, range, power, d) {
     // Keep the original close damage. The outer wave decays continuously
     // all the way to the cutoff, even for effects with a small visual radius.
     const loss = power * (0.84 * clamp((range - d) / (range - 1), 0, 1) + 0.16 * exposure ** 2);
-    suffer(g, a, owner, Math.max(1, loss), false, p);
+    suffer(g, a, owner, Math.max(1, loss), false, p, fatalGrenade(p, d));
     const dist = travel[p.kind] * exposure ** 2;
     if (p.kind === 'support' && a.shock?.remaining > dist) return;
     const topple = !a.hp || a.fall?.launch || dist >= 0.19;
@@ -57,8 +59,8 @@ export function pressure(g, a, owner, p, range, power, d) {
     if (!topple) return;
     const launch = { at: g.time, x: a.x, y: a.y, z: a.z, vx, vy, vz, height: a.height };
     a.fall = { from: a.hitYaw, speed: a.speed, using: a.using, launch };
-    // Only an already lethal, close, high-energy throw can end a life
-    // outright. Keep the outcome stable across renderers and observers.
+    // Only a lethal high-energy throw can detach a limb. Keep the
+    // outcome stable across renderers and observers.
     if (!a.hp && power >= 115 && d <= 2.2 && dist >= 1.25 && p.kind !== 'mine') {
         const roll = random(g.seed ^ Math.imul(g.tick + 1, 0x85ebca6b) ^ Math.imul(a.id + 1, 0x7f4a7c15));
         if (roll() < 0.3) {

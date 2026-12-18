@@ -18,10 +18,11 @@ Maintain offline source material and reproducible preparation for the original g
   face. Keep the 16 crops aligned with `instruments.js`. See [portraits.md](portraits.md)
   for the generation prompt and row order.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
-- `masters/` contains the 275 selected ElevenLabs MP3 deliveries. `soundtrack.json`
+- `masters/` contains the 276 selected ElevenLabs MP3 deliveries. `soundtrack.json`
   records prompts, models, generation and voice IDs, source and encoded hashes,
   channel counts, peaks and exact durations. `master.py` prepares the local Ogg pack.
   Trim the leading silence on the pressure hit, trunk fracture and both pack throws.
+  Trim the `foley/grenade-soft` onset and roll off above 1550 Hz to retain the soil scuff.
   For `foley/rocket-impact`, keep the fifth take and skip its 48 ms lead
   before the first pressure transient. Preserve the second pulse and full decay.
   Keep nine male narrations per language in `masters/briefing/`. Preserve

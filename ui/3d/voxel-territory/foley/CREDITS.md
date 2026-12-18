@@ -37,6 +37,6 @@ on Pixabay under the [Pixabay Content License](https://pixabay.com/service/licen
 - Mortar impact — [Explosion by FlashTrauma (Freesound)](https://pixabay.com/sound-effects/film-special-effects-explosion-6055/)
 - Smoke grenade — [Gas Grenade by Themiwa100 (Freesound)](https://pixabay.com/sound-effects/film-special-effects-gas-grenade-95255/)
 
-The Panzerfaust impact (take 5, concrete), remaining effects and location
+The soft grenade landing, Panzerfaust impact (take 5, concrete), remaining effects and location
 recordings were generated for this game with ElevenLabs Text to Sound v3. Outdoor and underground soundscapes
 are stereo loops. The game positions mono effects around the listener.

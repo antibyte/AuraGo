@@ -37,7 +37,7 @@ import { seconds, workView } from './fieldwork.js';
 import { climbAccess, approach } from './landscape.js';
 import { ladderLayout } from './rungs.js';
 import { loadout, profile, slots, finishReload, reload, LAUNCH_INTERVAL } from './loadout.js';
-import { activate, blast, equipmentView, equipmentTick, impactCover } from './devices.js';
+import { activate, blast, equipmentView, equipmentTick, projectileTick, impactCover } from './devices.js';
 const names = [
     ['Rook', 'Moss', 'Pierce', 'Hollis', 'Cass', 'Ward', 'Ash', 'Byrd',
         'Reed', 'Doyle', 'Walsh', 'Hale', 'Finch', 'Stone', 'Pike', 'Lane'],
@@ -852,6 +852,7 @@ export function step(g, c = {}) {
         if (a.role === 4) changeUniform(g, a, dt, a.using && (a.human ? c.use && !c.shoot : a.job === 'uniform'));
     }
     if (g.tick % 4 === 0) equipmentTick(g, 4 * STEP);
+    else if (g.shells.length) projectileTick(g);
     if (g.tick % 10 === 0) heatTick(g);
     if (g.tick % 6 === 0) {
         collect(g);

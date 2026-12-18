@@ -280,7 +280,7 @@ await start();window.loaded=true;
             const files=Object.keys(audio);
             const beds=new Set('sea wind ridge rain works rail frost crypt passage'.split(' ').map(id=>'foley/'+id+'.ogg'));
             const grenades=['','-2','-3','-4'].map(take=>'foley/hand-grenade'+take+'.ogg');
-            const distinct=[...grenades,'foley/grenade-impact.ogg','foley/mortar-impact.ogg','foley/blast-dry.ogg',
+            const distinct=[...grenades,'foley/grenade-impact.ogg','foley/grenade-soft.ogg','foley/mortar-impact.ogg','foley/blast-dry.ogg',
                 'foley/rocket-launch.ogg','foley/rocket-impact.ogg','foley/blast-heavy.ogg'];
             if(!distinct.every(path=>audio[path])||new Set(distinct.map(path=>audio[path].sha256)).size!==distinct.length)
                 throw Error('missing or duplicate launch, impact or explosion sound');
@@ -339,8 +339,8 @@ await start();window.loaded=true;
             }
             return files.length;
         }`).Int()
-		if decoded != 293 {
-			t.Fatalf("expected 293 audio clips, got %d", decoded)
+		if decoded != 294 {
+			t.Fatalf("expected 294 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}

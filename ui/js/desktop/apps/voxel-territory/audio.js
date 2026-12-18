@@ -17,6 +17,7 @@ import { scoreFilm } from './film-sound.js';
 // Audio is unlocked by a user gesture and scoped to one window.
 const headroom = 3;
 const grenadeReport = 'foley/hand-grenade';
+const grenadeGain = 0.8;
 const theme = 'music/theme';
 const outdoors = ['sea', 'wind', 'ridge', 'rain', 'works', 'rail', 'frost'];
 const outdoorGain = 0.41;
@@ -276,6 +277,8 @@ export function createAudio(asset, options) {
         for (const clip of fourTakes(grenadeReport)) buffer(clip);
         buffer('foley/mortar-impact');
         buffer('foley/grenade-impact');
+        buffer('foley/grenade-soft');
+        for (const name of ['ratchet', 'handsaw', 'hammer']) buffer('foley/' + name);
         buffer('foley/rocket-launch');
         buffer('foley/rocket-impact');
         buffer('foley/gas-grenade');
@@ -332,11 +335,11 @@ export function createAudio(asset, options) {
             const pan = (dz * Math.cos(p.yaw) - dx * Math.sin(p.yaw)) / (dist + 0.5);
             const acrossFloor = world.tunnel && e.y < -1 !== inside;
             const gain = (acrossFloor ? 0.16 : 1) / (1 + dist * 0.17);
-            // The landing recording contains the entire rattle. Cue it
-            // once at the impact point, including for a thrown smoke can.
-            const clink = e.groundImpact && dist < 24;
-            if (clink) play('foley/grenade-impact', reportGain(dist, acrossFloor, 0.88, 8) * Math.min(1, (24 - dist) / 6),
-                pan, false, 0, 1, blastFilter(dist, indoor, acrossFloor), false, details);
+            if (e.groundImpact && dist < 24) {
+                const landing = e.soft ? 'foley/grenade-soft' : 'foley/grenade-impact';
+                play(landing, reportGain(dist, acrossFloor, 0.88, 8) * Math.min(1, (24 - dist) / 6),
+                    pan, false, 0, 1, blastFilter(dist, indoor, acrossFloor), false, details);
+            }
             if (e.type === 'action' && e.code === 'deploy' && e.id === p.id && !s.camera && !s.botsOnly) {
                 play('foley/draw', 0.58, 0, false, 0, 0.88, false, true, details);
                 play('foley/latch', 0.52, 0, false, 0.17, 1.22, false, true, details);
@@ -372,7 +375,7 @@ export function createAudio(asset, options) {
                     if (hit) {
                         const distance = Math.hypot(hit.x - e.x, hit.y - e.y, hit.z - e.z);
                         const reach = e.code === 'support' ? 50 : 10;
-                        const weight = e.code === 'grenade' || e.code === 'mine' ? 0.62 : 1;
+                        const weight = e.code === 'grenade' ? 0.62 * grenadeGain : e.code === 'mine' ? 0.62 : 1;
                         thump = Math.max(thump, weight * Math.max(0, 1 - distance / reach));
                     }
                     if (e.code === 'support') {
@@ -387,7 +390,7 @@ export function createAudio(asset, options) {
                     }
                     if (e.code === 'grenade' || e.code === 'mortar') {
                         const mortar = e.code === 'mortar';
-                        const level = reportGain(dist, acrossFloor, mortar ? 1.04 : 0.94, mortar ? 20 : 13);
+                        const level = reportGain(dist, acrossFloor, mortar ? 1.04 : 0.94 * grenadeGain, mortar ? 20 : 13);
                         play(mortar ? 'foley/mortar-impact' : grenadeReport, level, pan, false, 0, 1,
                             blastFilter(dist, indoor, acrossFloor), false, impacts);
                         continue;
