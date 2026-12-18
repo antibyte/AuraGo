@@ -329,7 +329,7 @@
     if (!table) throw new Error('wasbas: unknown import module ' + module);
     const call = sig.indexOf('t') < 0 ? fn : stmtGuard(host, fn);
     // Never copy document contents, URLs, request headers or messages into the command trace.
-    const trace = host.recordCommands && module !== 'wb_data' && module !== 'wb_net' && module !== 'wb_speech' && module !== 'wb_host';
+    const trace = host.recordCommands && module !== 'wb_data' && module !== 'wb_net' && module !== 'wb_speech' && module !== 'wb_host' && module !== 'wb_par';
     if (!trace && sig.indexOf('s') < 0) {
       table[name] = call;
       return;
@@ -416,6 +416,10 @@
     wb_speech: {
       requires: [], vendor: [],
       runtime: [{ file: 'speech.js', realOnly: false }],
+    },
+    wb_par: {
+      requires: [], vendor: [],
+      runtime: [{ file: 'par.js', realOnly: false }],
     },
     wb_g3d: {
       requires: [],
@@ -577,6 +581,7 @@
       assetKinds: {},
       assetBytes: typeof opts.assets === 'function' ? opts.assets : null,
       g3dModel: opts.g3dModel === true,
+      wasmModule: opts.wasmModule || null,
     };
     host.imports = { wb: host.wb, wb_gfx: {}, wb_in: {}, wb_snd: {}, wb_g3d: {}, wb_phys: {} };
 

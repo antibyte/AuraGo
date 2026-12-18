@@ -101,6 +101,28 @@ func TestStore(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestThreadsRejectedInServerActions(t *testing.T) {
+	t.Skip("needs T8")
+	_, e := Compile(t.Context(), []service.File{
+		{Path: "wasbas.json", Text: `{"entry":"src/main.bas","backend":{"actions":{"act":{"function":"Act","fields":{}}}}}`},
+		{Path: "src/main.bas", Text: "Print 42\n"},
+		{Path: "server/api.bas", Text: `Function Twice(n As Integer) As Integer
+ Return n * 2
+End Function
+Function Act(payload As String) As String
+ Dim t = Thread Twice(2)
+ Return "{}"
+End Function
+`}})
+	if e == nil {
+		t.Fatal("Compile accepted a thread in a server action")
+	}
+	if !strings.Contains(e.Error(), "threads are not available in server actions") || strings.Contains(e.Error(), "forbidden server import") {
+		t.Fatalf("unexpected error: %v", e)
+	}
+}
+
 func TestServerFunctionAndArchive(t *testing.T) {
 	d, e := Compile(t.Context(), []service.File{
 		{Path: "wasbas.json", Text: `{"entry":"src/main.bas","backend":{"actions":{"score":{"function":"AddScore","fields":{"points":"number"}}}}}`},

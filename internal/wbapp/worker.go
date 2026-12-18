@@ -50,7 +50,10 @@ func runWorker(in io.Reader, out io.Writer) error {
 		return denied
 	}
 	m, e := ir.DecodeImage(job.Image)
-	if e != nil || !safeModule(m) {
+	if e != nil {
+		return denied
+	}
+	if ok, _ := safeModule(m); !ok {
 		return denied
 	}
 	if job.Check {

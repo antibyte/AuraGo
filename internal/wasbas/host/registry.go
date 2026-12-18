@@ -31,7 +31,7 @@ type Import struct {
 }
 
 // Registry is exactly the Part 0 §4.7 table, in order (index = row number - 1).
-var Registry = append([]Import{
+var Registry = append(append([]Import{
 	{Module: "wb", Name: "print_str", Params: []ValType{VStr}, JSFile: "console.js", Phase: 1, Doc: "Screen `print(text)` (§6.5) and append to the stdout stream"},
 	{Module: "wb", Name: "print_zone", JSFile: "console.js", Phase: 1, Doc: "Zone advance (§6.5); its spaces or `\"\x5cn\"` also go to the stream"},
 	{Module: "wb", Name: "cls", JSFile: "console.js", Phase: 1, Doc: "Clear, cursor 1,1"},
@@ -311,7 +311,7 @@ var Registry = append([]Import{
 	{Module: "wb_speech", Name: "speaking", Results: []ValType{VI32}, JSFile: "speech.js", Phase: 7, Doc: "True while a spoken line is queued or playing."},
 	{Module: "wb_speech", Name: "stop_speech", JSFile: "speech.js", Phase: 7, Doc: "Stops speech and clears the queue."},
 	{Module: "wb_speech", Name: "speech_voice", Params: []ValType{VI32}, Results: []ValType{VStr}, JSFile: "speech.js", Phase: 7, Doc: "Returns a local voice name by zero-based index or an empty string."},
-}, serviceImports()...)
+}, serviceImports()...), parImports...)
 
 // Registry indexes of the imports the Go machine dispatches on.
 const (
@@ -604,6 +604,33 @@ const (
 	IdxStopSpeech
 	IdxSpeechVoice
 )
+
+// FirstPar is the registry index of the first wb_par row; the thread rows follow the service rows.
+const FirstPar = 307
+
+// Registry indexes of the wb_par rows (threads, channels and Parallel For).
+const (
+	IdxParCores = FirstPar + iota
+	IdxParSpawn
+	IdxParPost
+	IdxParRecv
+	IdxParFrom
+	IdxParWait
+	IdxParKill
+	IdxParStat
+)
+
+// parImports are the eight wb_par rows appended after the service rows. Messages are opaque String blobs.
+var parImports = []Import{
+	{Module: "wb_par", Name: "cores", Results: []ValType{VI32}, JSFile: "par.js", Phase: 7, Doc: "Returns the number of cores threads may use."},
+	{Module: "wb_par", Name: "spawn", Results: []ValType{VI32}, JSFile: "par.js", Phase: 7, Doc: "Starts a worker instance and returns its id, or 0 when none is possible."},
+	{Module: "wb_par", Name: "post", Params: []ValType{VI32, VStr}, JSFile: "par.js", Phase: 7, Doc: "Posts a message blob to an instance; 0 from a worker is the main program."},
+	{Module: "wb_par", Name: "recv", Results: []ValType{VStr}, JSFile: "par.js", Phase: 7, Doc: "Returns the next message for the calling instance, or an empty string."},
+	{Module: "wb_par", Name: "from", Results: []ValType{VI32}, JSFile: "par.js", Phase: 7, Doc: "Returns the sender of the last received message; 0 is the main program."},
+	{Module: "wb_par", Name: "wait", Params: []ValType{VI32}, Suspends: true, JSFile: "par.js", Phase: 7, Doc: "With 1 returns when the caller has a message; with 0 yields one turn."},
+	{Module: "wb_par", Name: "kill", Params: []ValType{VI32}, JSFile: "par.js", Phase: 7, Doc: "Terminates a worker and drops its messages."},
+	{Module: "wb_par", Name: "stat", Params: []ValType{VI32, VI32}, JSFile: "par.js", Phase: 7, Doc: "Reports the running and the total thread count to the host."},
+}
 
 var index = func() map[string]int {
 	ix := make(map[string]int, len(Registry))

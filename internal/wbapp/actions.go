@@ -78,8 +78,8 @@ func Compile(ctx context.Context, files []service.File) (Definition, error) {
 		if r.Module == nil {
 			return Definition{}, fmt.Errorf("cannot compile %s: %v", name, r.Diagnostics)
 		}
-		if !safeModule(r.Module) {
-			return Definition{}, fmt.Errorf("forbidden server import in %s", name)
+		if ok, reason := safeModule(r.Module); !ok {
+			return Definition{}, fmt.Errorf("%s in %s", reason, name)
 		}
 		image, e := ir.EncodeImage(r.Module)
 		if e != nil {
@@ -112,22 +112,29 @@ func (a Action) validGrants() bool {
 	return true
 }
 
-func safeModule(m *ir.Module) bool {
+// safeModule reports whether a server image only imports the allowed host modules. A false result carries the reason.
+// A wb_par import (threads) is named first, so the author sees why instead of a generic refusal.
+func safeModule(m *ir.Module) (bool, string) {
+	for _, h := range m.Hosts {
+		if h.Module == "wb_par" {
+			return false, "threads are not available in server actions"
+		}
+	}
 	for _, h := range m.Hosts {
 		if h.Registry < 0 || h.Registry >= len(host.Registry) {
-			return false
+			return false, "forbidden server import"
 		}
 		ref := host.Registry[h.Registry]
 		if ref.Name != h.Name || ref.Module != h.Module || len(h.Params) != len(ref.Params) || len(h.Results) != len(ref.Results) {
-			return false
+			return false, "forbidden server import"
 		}
 		switch h.Module {
 		case "wb", "wb_host", "wb_data":
 		default:
-			return false
+			return false, "forbidden server import"
 		}
 	}
-	return true
+	return true, ""
 }
 func (a Action) accepts(raw string) bool {
 	var input map[string]any
