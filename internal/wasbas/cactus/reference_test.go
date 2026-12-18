@@ -32,6 +32,57 @@ type referenceFile struct {
 		Dim  int    `json:"dim"`
 		B64  string `json:"b64"`
 	} `json:"anchors"`
+	En5 struct {
+		Canonical string `json:"canonical"`
+	} `json:"en5"`
+	Synth struct {
+		Options   string `json:"options"`
+		Canonical string `json:"canonical"`
+	} `json:"synth"`
+}
+
+// wavToF32 reads a 16-bit mono 16 kHz WAV as float32 samples (sample / 32768), as wavToF32 of ai-reference.mjs does.
+func wavToF32(b []byte) ([]float32, error) {
+	var data []byte
+	var ch, bits uint16
+	var rate uint32
+	haveFmt := false
+	for at := 12; at+8 <= len(b); {
+		id, sz := string(b[at:at+4]), int(binary.LittleEndian.Uint32(b[at+4:]))
+		if id == "fmt " && at+8+16 <= len(b) {
+			ch, rate, bits = binary.LittleEndian.Uint16(b[at+10:]), binary.LittleEndian.Uint32(b[at+12:]), binary.LittleEndian.Uint16(b[at+22:])
+			haveFmt = true
+		}
+		if id == "data" {
+			data = b[at+8 : min(at+8+sz, len(b))]
+		}
+		at += 8 + sz + sz&1
+	}
+	if !haveFmt || data == nil || bits != 16 || ch != 1 || rate != 16000 {
+		return nil, fmt.Errorf("unexpected wav format: fmt %v channels %d rate %d bits %d", haveFmt, ch, rate, bits)
+	}
+	out := make([]float32, len(data)/2)
+	for i := range out {
+		out[i] = float32(int16(binary.LittleEndian.Uint16(data[i*2:]))) / 32768
+	}
+	return out, nil
+}
+
+// synthImage is the synthetic picture of ai-reference.mjs: 256x256, a red box, otherwise (x, y, (x+y)>>1).
+func synthImage() (rgb []byte, w, h int) {
+	w, h = 256, 256
+	rgb = make([]byte, w*h*3)
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			i := (y*w + x) * 3
+			if x >= 64 && x < 192 && y >= 96 && y < 160 {
+				rgb[i], rgb[i+1], rgb[i+2] = 255, 0, 0
+			} else {
+				rgb[i], rgb[i+1], rgb[i+2] = byte(x), byte(y), byte((x+y)>>1)
+			}
+		}
+	}
+	return rgb, w, h
 }
 
 // badTools holds an invalid trigger pattern: cactus_init throws a C++ exception, which aborts (same as ai-reference.mjs).
@@ -124,6 +175,16 @@ func TestReferenceModels(t *testing.T) {
 	}
 	noop := func(context.Context, *instance) error { return nil }
 
+	// The speech and vision checks need whistle, mirage and en5.wav next to needle3.
+	var en5PCM []float32
+	synthRGB, synthW, synthH := synthImage()
+	mediaReady := store.Status("whistle").State == "ready" && store.Status("mirage").State == "ready"
+	if wav, err := os.ReadFile(filepath.Join(dir, "en5.wav")); err != nil {
+		mediaReady = false
+	} else if en5PCM, err = wavToF32(wav); err != nil {
+		t.Fatal(err)
+	}
+
 	// Timings come first: the first compile of each mode happens once per process.
 	t.Run("timings", func(t *testing.T) {
 		l := &timingLog{t: t}
@@ -190,6 +251,40 @@ func TestReferenceModels(t *testing.T) {
 				p.Close()
 				t.Fatalf("%s embed: %v", mode.name, rerr)
 			}
+			if mediaReady {
+				l.add(mode.name, "load whistle", ms(func() { rerr = p.run(ctx, "whistle", noop) }))
+				if rerr != nil {
+					p.Close()
+					t.Fatalf("%s load whistle: %v", mode.name, rerr)
+				}
+				l.add(mode.name, "load mirage", ms(func() { rerr = p.run(ctx, "mirage", noop) }))
+				if rerr != nil {
+					p.Close()
+					t.Fatalf("%s load mirage: %v", mode.name, rerr)
+				}
+				var got string
+				l.add(mode.name, "transcribe en5", ms(func() { got, rerr = p.Transcribe(ctx, en5PCM, "", "") }))
+				if rerr != nil {
+					p.Close()
+					t.Fatalf("%s transcribe: %v", mode.name, rerr)
+				}
+				if got != ref.En5.Canonical {
+					p.Close()
+					t.Fatalf("%s transcribe differs: %s", mode.name, firstDiff(got, ref.En5.Canonical))
+				}
+				l.add(mode.name, "describe synth", ms(func() { got, rerr = p.Describe(ctx, synthRGB, synthW, synthH, ref.Synth.Options, "") }))
+				if rerr != nil {
+					p.Close()
+					t.Fatalf("%s describe: %v", mode.name, rerr)
+				}
+				if got != ref.Synth.Canonical {
+					p.Close()
+					t.Fatalf("%s describe differs: %s", mode.name, firstDiff(got, ref.Synth.Canonical))
+				}
+				row := fmt.Sprintf("%-12s %-24s %8d pages", mode.name, "wasm memory", p.inst.memory().Size()/65536)
+				l.rows = append(l.rows, row)
+				t.Log(row)
+			}
 			p.Close()
 		}
 		if path := os.Getenv("WASBAS_AI_TIMINGS"); path != "" {
@@ -238,6 +333,32 @@ func TestReferenceModels(t *testing.T) {
 			}
 		}
 		t.Logf("%d anchors, minimum cosine %.9f", len(ref.Anchors), min)
+	})
+
+	t.Run("en5", func(t *testing.T) {
+		if !mediaReady {
+			t.Skip("whistle, mirage or en5.wav is missing")
+		}
+		got, err := p.Transcribe(ctx, en5PCM, "", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != ref.En5.Canonical {
+			t.Fatalf("transcript differs from the reference: %s", firstDiff(got, ref.En5.Canonical))
+		}
+	})
+
+	t.Run("synth", func(t *testing.T) {
+		if !mediaReady {
+			t.Skip("whistle, mirage or en5.wav is missing")
+		}
+		got, err := p.Describe(ctx, synthRGB, synthW, synthH, ref.Synth.Options, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != ref.Synth.Canonical {
+			t.Fatalf("description differs from the reference: %s", firstDiff(got, ref.Synth.Canonical))
+		}
 	})
 
 	t.Run("restart", func(t *testing.T) {

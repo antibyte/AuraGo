@@ -3,9 +3,11 @@ package cactus
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"runtime/debug"
 	"sync"
@@ -508,14 +510,131 @@ func (p *Provider) Embed(ctx context.Context, text string) ([]float32, error) {
 	return vec, nil
 }
 
-// Transcribe is not built yet (S4-T09).
-func (p *Provider) Transcribe(ctx context.Context, pcm []float32, language, keywords string) (string, error) {
-	return "", &interp.AIError{Code: 93, Detail: "not built"}
+// Input limits of the media calls (the same numbers as ai-worker.js).
+const (
+	maxPCM    = 1920000 // 120 s at 16 kHz
+	maxSide   = 512     // longest side of a picture
+	maxTextIn = 4000    // longest language, keyword or options text, in UTF-16 units
+)
+
+// textOK checks an optional text input: at most maxTextIn UTF-16 units and no NUL (a C string would end there).
+func textOK(s string) bool {
+	n := 0
+	for _, r := range s {
+		if r == 0 {
+			return false
+		}
+		n++
+		if r > 0xFFFF {
+			n++
+		}
+		if n > maxTextIn {
+			return false
+		}
+	}
+	return true
 }
 
-// Describe is not built yet (S4-T09).
+// media runs one transcribe or describe call of the model. call allocates its inputs, runs the export with the
+// output buffer and returns the engine's code. The answer is read bounded and made canonical, like ai-worker.js media.
+func (p *Provider) media(ctx context.Context, model, what string, call func(ctx context.Context, in *instance, out uint32) (uint64, error)) (string, error) {
+	var answer string
+	err := p.run(ctx, model, func(ctx context.Context, in *instance) error {
+		out, err := in.malloc(ctx, MediaOutCap)
+		if err != nil {
+			return err
+		}
+		view, err := in.view(out, MediaOutCap)
+		if err != nil {
+			return err
+		}
+		view[0] = 0
+		r, err := call(ctx, in, out)
+		if err != nil {
+			return err
+		}
+		if i32(r) < 0 {
+			return aiErr(93, orText(in.lastError(ctx), what+" failed"))
+		}
+		raw, err := in.cString(out, MediaOutCap)
+		if err != nil {
+			return err
+		}
+		c, cerr := Canonical(raw)
+		if cerr != nil {
+			return aiErr(93, "unreadable answer")
+		}
+		answer = c
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	return answer, nil
+}
+
+// Transcribe turns mono 16 kHz PCM into the canonical transcript of model whistle. It mirrors ai-worker.js
+// transcribe; an empty language or keyword string is the null pointer. A refused input is 93 "bad input" and never
+// reaches the engine.
+func (p *Provider) Transcribe(ctx context.Context, pcm []float32, language, keywords string) (string, error) {
+	if len(pcm) < 1 || len(pcm) > maxPCM || !textOK(language) || !textOK(keywords) {
+		return "", aiErr(93, "bad input")
+	}
+	return p.media(ctx, "whistle", "transcribe", func(ctx context.Context, in *instance, out uint32) (uint64, error) {
+		n := uint32(len(pcm))
+		ptr, err := in.malloc(ctx, uint64(n)*4)
+		if err != nil {
+			return 0, err
+		}
+		b, err := in.view(ptr, n*4)
+		if err != nil {
+			return 0, err
+		}
+		for i, v := range pcm {
+			binary.LittleEndian.PutUint32(b[i*4:], math.Float32bits(v))
+		}
+		lang, err := in.putString(ctx, language)
+		if err != nil {
+			return 0, err
+		}
+		kw, err := in.putString(ctx, keywords)
+		if err != nil {
+			return 0, err
+		}
+		return in.call(ctx, xTranscr, uint64(ptr), uint64(n), uint64(lang), uint64(kw), 1, uint64(out), MediaOutCap)
+	})
+}
+
+// Describe returns the canonical description of an RGB picture from model mirage. It mirrors ai-worker.js describe;
+// the options are always a real string ("{}" when empty), an empty language is the null pointer. A refused input is 93
+// "bad input" and never reaches the engine.
 func (p *Provider) Describe(ctx context.Context, rgb []byte, w, h int, options, language string) (string, error) {
-	return "", &interp.AIError{Code: 93, Detail: "not built"}
+	if w < 1 || w > maxSide || h < 1 || h > maxSide || len(rgb) != w*h*3 || !textOK(options) || !textOK(language) {
+		return "", aiErr(93, "bad input")
+	}
+	if options == "" {
+		options = "{}"
+	}
+	return p.media(ctx, "mirage", "describe", func(ctx context.Context, in *instance, out uint32) (uint64, error) {
+		ptr, err := in.malloc(ctx, uint64(len(rgb)))
+		if err != nil {
+			return 0, err
+		}
+		b, err := in.view(ptr, uint32(len(rgb)))
+		if err != nil {
+			return 0, err
+		}
+		copy(b, rgb)
+		opt, err := in.putString(ctx, options)
+		if err != nil {
+			return 0, err
+		}
+		lang, err := in.putString(ctx, language)
+		if err != nil {
+			return 0, err
+		}
+		return in.call(ctx, xDescribe, uint64(ptr), uint64(w), uint64(h), uint64(opt), uint64(lang), 0, uint64(out), MediaOutCap)
+	})
 }
 
 func orText(s, fallback string) string {

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -87,13 +88,71 @@ func TestCloseIdempotent(t *testing.T) {
 	NewProvider(nil, nil).Close() // never used
 }
 
-func TestUnbuiltMedia(t *testing.T) {
+// TestMediaInputChecks: a refused input is 93 "bad input" and never reaches the engine (the provider has no engine, so
+// an input that passes the checks would fail with 92 "no engine" instead).
+func TestMediaInputChecks(t *testing.T) {
 	p := NewProvider(nil, nil)
 	defer p.Close()
-	_, err := p.Transcribe(context.Background(), []float32{0}, "", "")
-	wantAIError(t, err, 93, "not built")
-	_, err = p.Describe(context.Background(), []byte{0, 0, 0}, 1, 1, "{}", "")
-	wantAIError(t, err, 93, "not built")
+	ctx := context.Background()
+	long := strings.Repeat("a", maxTextIn+1)
+	pairs := strings.Repeat("\U0001F600", maxTextIn/2+1) // 2 UTF-16 units each
+	for name, c := range map[string]struct {
+		pcm        []float32
+		lang, keys string
+		ok         bool
+	}{
+		"nil":          {nil, "", "", false},
+		"empty":        {[]float32{}, "", "", false},
+		"one":          {[]float32{0}, "", "", true},
+		"max":          {make([]float32, maxPCM), "", "", true},
+		"over max":     {make([]float32, maxPCM+1), "", "", false},
+		"text max":     {[]float32{0}, long[:maxTextIn], long[:maxTextIn], true},
+		"language":     {[]float32{0}, long, "", false},
+		"keywords":     {[]float32{0}, "", long, false},
+		"surrogates":   {[]float32{0}, pairs, "", false},
+		"language NUL": {[]float32{0}, "e\x00n", "", false},
+		"keywords NUL": {[]float32{0}, "", "a\x00b", false},
+	} {
+		_, err := p.Transcribe(ctx, c.pcm, c.lang, c.keys)
+		if c.ok {
+			wantAIError(t, err, 92, "no engine")
+		} else {
+			wantAIError(t, err, 93, "bad input")
+		}
+		_ = name
+	}
+	px := func(w, h int) []byte { return make([]byte, w*h*3) }
+	for name, c := range map[string]struct {
+		rgb        []byte
+		w, h       int
+		opts, lang string
+		ok         bool
+	}{
+		"one pixel":    {px(1, 1), 1, 1, "{}", "", true},
+		"empty opts":   {px(1, 1), 1, 1, "", "", true},
+		"max":          {px(512, 512), 512, 512, "{}", "", true},
+		"wide":         {px(513, 1), 513, 1, "{}", "", false},
+		"tall":         {px(1, 513), 1, 513, "{}", "", false},
+		"zero width":   {nil, 0, 4, "{}", "", false},
+		"zero height":  {nil, 4, 0, "{}", "", false},
+		"negative":     {px(1, 1), -1, 1, "{}", "", false},
+		"short":        {px(2, 2)[:11], 2, 2, "{}", "", false},
+		"long":         {append(px(2, 2), 0), 2, 2, "{}", "", false},
+		"nil":          {nil, 1, 1, "{}", "", false},
+		"overflow":     {px(1, 1), 1 << 62, 1 << 62, "{}", "", false},
+		"options":      {px(1, 1), 1, 1, long, "", false},
+		"language":     {px(1, 1), 1, 1, "{}", long, false},
+		"options NUL":  {px(1, 1), 1, 1, "{\x00}", "", false},
+		"language NUL": {px(1, 1), 1, 1, "{}", "e\x00", false},
+	} {
+		_, err := p.Describe(ctx, c.rgb, c.w, c.h, c.opts, c.lang)
+		if c.ok {
+			wantAIError(t, err, 92, "no engine")
+		} else {
+			wantAIError(t, err, 93, "bad input")
+		}
+		_ = name
+	}
 }
 
 type fakeStore struct {

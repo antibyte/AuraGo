@@ -27,11 +27,11 @@ import (
 
 // Limits (X9 of the stage 4 plan).
 const (
-	MemoryPages = 8192             // 512 MiB; the module declares 258..32768 pages
-	CallLimit   = 60 * time.Second // per provider call (interp enforces it; a backstop in the interruptible mode)
-	SlotWait    = 10 * time.Second // how long a provider waits for the one engine slot
-	OutCap      = 65536            // complete
-	MediaOutCap = 262144           // transcribe, describe
+	MemoryPages = 8192              // 512 MiB; the module declares 258..32768 pages
+	CallLimit   = 150 * time.Second // per provider call (interp enforces it; a backstop in the interruptible mode)
+	SlotWait    = 10 * time.Second  // how long a provider waits for the one engine slot
+	OutCap      = 65536             // complete
+	MediaOutCap = 262144            // transcribe, describe
 	MaxTokens   = 256
 	MaxAborts   = 3
 
