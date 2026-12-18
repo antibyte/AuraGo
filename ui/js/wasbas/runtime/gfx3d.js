@@ -623,6 +623,17 @@
       if (!im) fail(5, stmt);
       g.textureRoom(stmt);
       if (g.model) return g.addTexture(null, im.w, im.h, false);
+      if (im.live && typeof document !== 'undefined') {
+        // the live camera image keeps its texture current: cam.js redraws texCanvas on every frame
+        if (!im.texCanvas) im.texCanvas = document.createElement('canvas');
+        im.texCanvas.width = im.w;
+        im.texCanvas.height = im.h;
+        const cx = im.texCanvas.getContext('2d');
+        if (im.bitmap) cx.drawImage(im.bitmap, 0, 0, im.w, im.h);
+        const live = R.g3dAssets.textureFromCanvas(im.texCanvas);
+        (im.textures = im.textures || []).push(live);
+        return g.addTexture(live, im.w, im.h, false);
+      }
       const px = g.imageRGBA(im);
       return g.addTexture(R.g3dAssets.textureFromRGBA(im.w, im.h, px.rgba), im.w, im.h, px.alpha);
     });
@@ -636,6 +647,8 @@
       const g = scene();
       const t = g.textures.get(tex);
       if (!t) fail(5, stmt);
+      const liveImg = host.gfx && host.gfx.liveHandle ? host.gfx.images.get(host.gfx.liveHandle) : null;
+      if (liveImg && liveImg.textures) liveImg.textures = liveImg.textures.filter((x) => x !== t.tex);
       g.freeTexture(t);
     });
 

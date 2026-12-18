@@ -1,4 +1,4 @@
-// Unit tests for the WasBas device runtimes (plan S1-T10: microphone; the camera part follows in T11).
+// Unit tests for the WasBas device runtimes (plan S1-T10: microphone; camera: S1-T11).
 // Run: node scripts/wasbas/test-devices-unit.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,6 +9,8 @@ import { loadRuntime, RUNTIME_DIR } from './node-host.mjs';
 const R = loadRuntime();
 const file = path.join(RUNTIME_DIR, 'mic.js');
 vm.runInThisContext(readFileSync(file, 'utf8'), { filename: file });
+const camFile = path.join(RUNTIME_DIR, 'cam.js');
+vm.runInThisContext(readFileSync(camFile, 'utf8'), { filename: camFile });
 
 const checks = [];
 function check(name, fn) {
@@ -120,6 +122,80 @@ check('request, record and denial follow the parent state', () => {
   assert.equal(got[4], 0);
   m.host.performers.mic();
   assert.equal(m.host.result.i32, 0);
+});
+
+function newCam() {
+  const sent = [];
+  const host = R.createHost({ device: (msg) => sent.push(msg) });
+  host.memory = new WebAssembly.Memory({ initial: 1 });
+  return { host, imp: host.imports.wb_cam, gfx: host.imports.wb_gfx, sent };
+}
+const bitmap = (w, h) => ({ width: w, height: h, closed: false, close() { this.closed = true; } });
+
+check('CamImage is stable and snapshot gives a new handle', () => {
+  const { host, imp } = newCam();
+  const live = imp.image(1);
+  assert.ok(live > 0);
+  assert.equal(imp.image(1), live);
+  assert.equal(imp.width(), 640);
+  assert.equal(imp.height(), 480);
+  const snap = imp.snapshot(1);
+  assert.ok(snap > 0 && snap !== live);
+  assert.equal(host.gfx.images.get(snap).w, 640);
+});
+
+check('frames close the old bitmap and the size follows', () => {
+  const { host, imp, sent } = newCam();
+  host.camDev.frame(bitmap(1, 1), 1, 1); // no live image yet: closed and acknowledged
+  assert.deepEqual(sent, [{ type: 'wb:cam-ack' }]);
+  imp.image(1);
+  const a = bitmap(320, 240);
+  const b = bitmap(160, 120);
+  host.camDev.frame(a, 320, 240);
+  assert.equal(a.closed, false);
+  host.camDev.frame(b, 160, 120);
+  assert.equal(a.closed, true);
+  assert.equal(imp.frame(), 2);
+  assert.equal(imp.width(), 160);
+  assert.equal(imp.height(), 120);
+  const im = host.gfx.images.get(imp.image(1));
+  assert.ok(im.stale && im.dirty && im.pixels.length === 160 * 120);
+  assert.equal(sent.filter((m) => m.type === 'wb:cam-ack').length, 3);
+});
+
+check('the live image cannot be freed', () => {
+  const { host, imp } = newCam();
+  const live = imp.image(1);
+  assert.equal(host.imports.wb_gfx.free_image(live), 5);
+});
+
+check('request checks the box, asks once and follows the parent', () => {
+  const { host, imp, sent } = newCam();
+  assert.throws(() => imp.request(8, 480, 1), (e) => e.number === 5);
+  assert.throws(() => imp.request(640, 961, 1), (e) => e.number === 5);
+  const got = [];
+  imp.request(320, 240, 1);
+  assert.equal(host.pending.width, 320);
+  host.awaiters.cam(host.pending, (v) => got.push(v));
+  assert.deepEqual(sent, [{ type: 'wb:device-request', kind: 'cam', width: 320, height: 240 }]);
+  host.camDev.state('on');
+  assert.deepEqual(got, [-1]);
+  assert.equal(imp.state(), -1);
+  host.awaiters.cam({ kind: 'cam', op: 'request', width: 320, height: 240 }, (v) => got.push(v));
+  assert.equal(got[1], -1);
+  assert.equal(sent.length, 1);
+  imp.off();
+  assert.equal(sent.at(-1).type, 'wb:device-release');
+  assert.equal(imp.state(), 0);
+  host.camDev.state('denied');
+  host.awaiters.cam({ kind: 'cam', op: 'request', width: 320, height: 240 }, (v) => got.push(v));
+  assert.equal(got[2], 0);
+});
+
+check('headless CamRequest is 0', () => {
+  const { host } = newCam();
+  host.performers.cam();
+  assert.equal(host.result.i32, 0);
 });
 
 let failed = 0;

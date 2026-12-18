@@ -24,6 +24,7 @@ const BUDGET_FILES = [
   path.join(ROOT, 'scripts', 'wasbas', 'test-media-unit.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-devices-unit.mjs'),
   path.join(RUNTIME_DIR, 'mic.js'),
+  path.join(RUNTIME_DIR, 'cam.js'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-editor-unit.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'feature-probe.mjs'),
   path.join(RUNTIME_DIR, 'screen-view.js'),
