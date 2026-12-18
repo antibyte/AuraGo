@@ -73,7 +73,7 @@ type Module struct {
 	// wb_par_resume), or nil. It is unexported, so the image format does not carry it.
 	parRoot *Func
 
-	strIndex  map[string]int
+	strIndex   map[string]int
 	strIndexed int
 }
 

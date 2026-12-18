@@ -38,7 +38,7 @@ func pruneUnreachable(m *ir.Module) {
 		}
 	}
 	mark(m.Entry)
-	mark(m.QBFlush) // the wb_qb_flush export is a root too (P4c)
+	mark(m.QBFlush)   // the wb_qb_flush export is a root too (P4c)
 	mark(m.ParRoot()) // so is $par_root, behind wb_par_worker and wb_par_resume
 	for len(work) > 0 {
 		f := work[len(work)-1]
