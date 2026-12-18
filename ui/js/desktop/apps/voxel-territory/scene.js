@@ -746,6 +746,10 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
     }
     return {
         draw, project, dispose, world: () => world,
+        eye() {
+            const { x, y, z } = camera.position;
+            return { x, y, z, yaw: -camera.rotation.y - Math.PI / 2, pitch: camera.rotation.x };
+        },
         ready: () => !gpu || gpu.ready(),
         frameRate: () => graphics.frameRate(),
         suspend() { graphics.suspend(); gpu?.reset(); },

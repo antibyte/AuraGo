@@ -42,6 +42,8 @@ export function movement() {
                 vz: 0,
                 speed: 0,
                 turn: 0,
+                attention: 0,
+                gaze: 0,
                 nod: 0,
                 brake: 0,
                 curve: 0,
@@ -105,6 +107,12 @@ export function movement() {
         m.curve = mix(m.curve, clamp((lateral + m.vx * sin - m.vz * cos) * 0.34, -1, 1), relax(11));
         m.turn = mix(m.turn, clamp(wrap(a.yaw - m.yaw) * inv, -6, 6), relax(15));
         m.nod = mix(m.nod, clamp((a.pitch - m.pitch) * inv, -4, 4), relax(15));
+        // A brief glance leads the turn. Use the same signed short arc as
+        // steering, even for a footstep directly behind the listener.
+        const listening = a.listenYaw != null && !a.climbing && !a.using && !a.mounted;
+        m.attention = reduced ? 0 : mix(m.attention, listening ? 1 : 0, relax(listening ? 18 : 6));
+        const leadYaw = listening ? -clamp(wrap(a.listenYaw - a.yaw), -0.62, 0.62) : -0.024 * m.turn;
+        m.gaze = reduced ? 0 : mix(m.gaze, leadYaw, relax(listening ? 18 : 11));
         m.vx = mix(m.vx, vx, relax(24));
         m.vz = mix(m.vz, vz, relax(24));
         m.speed = Math.hypot(m.vx, m.vz);

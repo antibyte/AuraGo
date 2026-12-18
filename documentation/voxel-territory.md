@@ -30,7 +30,7 @@ Friendly fire starts enabled. The stamp on the map gives your team's assignment.
 | Campaign | Site | Minutes | Objectives in order |
 | --- | --- | ---: | --- |
 | Sandsturm | Hafenfeuer | 21 | Port office, bridge, cargo escort |
-| Sandsturm | Frostpass | 5½ (8 × 8), 6 (16 × 16) | Mountain tunnel, depot gate, fuel tanks |
+| Sandsturm | Frostpass | 5¾ (8 × 8), 6 (16 × 16) | Mountain tunnel, depot gate, fuel tanks |
 | Sandsturm | Sternwarte | 20 | Entrance, cable, signal transmission |
 | Winterlinie | Regental | 18 | Power, locks, convoy crossing |
 | Winterlinie | Gießerei 7 | 21 | Workshop, crane, cargo escort |
@@ -68,7 +68,7 @@ Press **G** to see groups on the observer map. Hover over a name to highlight th
 | Default | Camera control |
 | --- | --- |
 | Mouse and W A S D | Look and fly in any direction |
-| Space and Ctrl | Rise and descend in free flight. Space also returns you to free flight from a bot view. |
+| Space and Ctrl | Rise and descend in free flight. When following a bot, press Space to detach at the same eye position and viewing direction. Press again to rise. |
 | Shift | Fly at double speed |
 | Left and right clicks or mouse wheel | Cycle through living bots on both teams |
 | F or Enter | Toggle between the last free camera position and first-person view |
@@ -92,7 +92,7 @@ The camera switches to another living bot when the one you follow falls. With no
 | F or Enter | Interact with an object or teammate, or hold to take a uniform as a scout. |
 | R, X | Reload, class shortcut |
 | G or M | Open the tactical map. Click a base symbol to choose deployment, or another location to send two teammates. |
-| V | Ask for a medic, supplies, a regroup or help at the objective |
+| V, then 1–4 | Radio a medic (1), request supplies (2), regroup here (3) or call for help at the objective (4). Click or use the number row or keypad. In Panzerfaust, 1 is the only call and means regroup here. |
 | L | Choose the next class and main base preference, applied on deployment |
 | Tab | View team scores and individual stats |
 | Esc | Pause, change settings, toggle full screen or return to the menu |
@@ -167,7 +167,7 @@ The numbers in the class panel select items. Left click activates the selected i
 | Field support | Compact automatic | Binoculars | Ammo pack | Binoculars and air support |
 | Scout | Scoped rifle | Smoke | Remote charge, then trigger | Binoculars |
 
-All five classes carry a knife on **1**. The first-person swing and the animation on another player share a clock. A swing consumes no ammunition. Only a nearby character in front of you can be hit, and solid cover stops the swing.
+All five classes carry a knife on **1**. The first-person swing and the animation on another player share a clock. A swing consumes no ammunition. Only a nearby character in front of you can be hit, and solid cover stops the swing. A short cry from the target confirms damage.
 
 In class-based modes, soldiers start with three mortar rounds. Select **6** to see a gold landing marker and its distance. The marker follows the same arc as the in-game projectile, including intervening scenery. The HUD reports a blocked path if the arc cannot start. A launch costs 60% of the class bar before upgrades.
 
@@ -189,7 +189,7 @@ On equally short routes, bots favour cells away from recent casualties and teamm
 
 Bots identify opponents inside their field of view up to 150 metres away in daylight. In **Hafenfeuer**, **Gießerei 7** and the tunnels the limit is 75 metres. A hit or a map marker can never reveal someone behind a bot. Smoke and solid cover still block sight.
 
-A bot travelling alone can turn toward footsteps up to eight metres away. Walls muffle the steps and a nearby living teammate within eight metres keeps the bot from repeatedly turning around. The bot remembers only the direction of the sound. A Covert Ops scout moving at crouch speed or slower can approach quietly but remains visible.
+Bots with no living teammate within 20 metres turn their heads toward enemy footsteps less than six metres away. They notice a Covert Ops scout moving at crouch speed or slower only within two metres by sound. Walls muffle distant steps. A sound tells a bot which way to look. It still needs to see you to identify you.
 
 Cracking masonry warns the whole group. Bots in the path of falling material try to get up and sprint to a clear spot on their own floor. An intact intermediate floor can protect someone below. The same rules work with the game muted and in Spectate.
 

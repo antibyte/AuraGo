@@ -708,6 +708,20 @@
     background: #b89a56;
     color: #202720;
 }
+.vt-game .vt-dialog [data-radio-key] {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: start;
+}
+.vt-game .vt-radioKey {
+    flex: 0 0 1.45em;
+    border: 1px solid currentColor;
+    text-align: center;
+    font: inherit;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+}
 .vt-game .vt-heading {
     font:
         36px/1 VTHead,

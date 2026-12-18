@@ -53,6 +53,7 @@ if(window.GPUAdapter){
 // cover actual cloud lifetime, surrender, revival and respawn ticks.
 window.Worker=class extends Worker {
     postMessage(data,...rest){
+        if(window.radioTest && ['order','slot'].includes(data.kind))radioTest.push(data.code || data.kind);
         if(data.kind==='start'){
             window.lastDeployment=data.options;
             this.observing=!!data.options.botsOnly;
@@ -511,8 +512,21 @@ await start();window.loaded=true;
 	page.Timeout(10 * time.Second).MustWait(`()=>vt().mode==='play'&&vt().order?.ids.length===2`)
 	page.MustEval(`()=>key('KeyV')`)
 	page.MustWait(`()=>vt().mode==='radio'`)
-	page.MustEval(`()=>click('.vt-modal button')`)
-	page.Timeout(10 * time.Second).MustWait(`()=>vt().order?.code==='medic'`)
+	page.MustEval(`()=>{
+        window.radioTest=[];
+        const digits=()=>Array.from(document.querySelectorAll('.vt-modal kbd'),k=>k.textContent).join('');
+        key('Digit5');key('Digit5',false);
+        if(digits()!=='1234') throw Error('radio shortcuts or invalid choice');
+        click('.vt-modal button',3);
+        for(const code of ['Digit3','Numpad2','Digit1']){
+            key('KeyV');key(code);
+            window.dispatchEvent(new KeyboardEvent('keydown',{code,repeat:true}));
+            key(code,false);key('KeyV',false);
+        }
+        if(radioTest.join()!=='help,here,supply,medic')throw Error('wrong radio or weapon command '+radioTest);
+        delete window.radioTest;
+    }`)
+	page.Timeout(10 * time.Second).MustWait(`()=>vt().mode==='play'&&vt().order?.code==='medic'`)
 	page.MustEval(`()=>{window.casualty='hit'}`)
 	page.Timeout(10 * time.Second).MustWait(`()=>{
         const arc=document.querySelector('.vt-bearing');
@@ -668,6 +682,10 @@ await start();window.loaded=true;
 	page.MustEval(`()=>{key('Escape');click('.vt-modal button',4);click('.vt-option',4);click('.vt-launch')}`)
 	page.Timeout(12 * time.Second).MustWait(`()=>vt().rules==='panzerfaust'&&vt().tick>10&&
         vt().player?.slot===5&&vt().player.role===0&&/Panzerfaust\s*∞/.test(document.querySelector('.vt-count').textContent)`)
+	page.MustEval(`()=>{key('KeyV');key('Digit2');
+        if(document.querySelectorAll('.vt-modal kbd').length!==1)throw Error('launcher radio');
+        key('Digit1');key('Digit1',false);key('KeyV',false)}`)
+	page.Timeout(inputTimeout).MustWait(`()=>vt().mode==='play'&&vt().order?.code==='here'&&vt().player.slot===5`)
 	page.MustEval(`()=>{for(const k of ['Digit1','Digit4','KeyL','KeyR']){key(k);key(k,false)}
         document.querySelector('.vt-canvas').dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0}))}`)
 	page.Timeout(inputTimeout).MustWait(`()=>vt().player.shot>=0&&vt().player.slot===5&&vt().player.charge<1`)
@@ -694,8 +712,11 @@ await start();window.loaded=true;
 	page.MustEval(`()=>cycle(2)`)
 	page.Timeout(10 * time.Second).MustWait(`()=>vt().watching===31&&document.querySelector('.vt-identity').textContent.includes('Kern')`)
 	shot("bot-view")
-	page.MustEval(`()=>{key('Space');key('Space',false)}`)
-	page.Timeout(10 * time.Second).MustWait(`()=>vt().watching===-1&&vt().camera?.x===freeEye.x`)
+	page.MustEval(`()=>{window.detachFrom=watchedRoster[vt().watching];key('Space');key('Space',false)}`)
+	page.Timeout(10 * time.Second).MustWait(`()=>{
+        const {watching,camera:c}=vt(), a=detachFrom;
+        return watching===-1&&c&&Math.hypot(c.x-a.x,c.y-a.y-a.height*.9,c.z-a.z)<3&&c.x!==freeEye.x;
+    }`)
 	page.MustEval(`()=>{key('KeyF');key('KeyF',false);key('Tab')}`)
 	page.MustWait(`()=>vt().watching===31&&document.querySelectorAll('.vt-score').length===32`)
 	page.MustEval(`()=>{key('Tab');key('KeyG');click('.vt-fullmap')}`)

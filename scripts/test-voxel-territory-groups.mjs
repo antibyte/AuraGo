@@ -59,7 +59,7 @@ function rosters() {
         assert.ok(game.actors.every(a => a.goal && (mode === 'survival' || a.slot === 5)));
     }
     assert.equal(createMatch({ teamSize: 12 }).teamSize, 8);
-    assert.equal(createMatch({ index: 6, teamSize: 8 }).duration, 330);
+    assert.equal(createMatch({ index: 6, teamSize: 8 }).duration, 345);
     assert.equal(createMatch({ index: 6, teamSize: 16 }).duration, 360);
 }
 

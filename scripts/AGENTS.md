@@ -182,13 +182,16 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Count trio advances with a stationary
   partner separately in the long run.
   Teamplay runs `test-voxel-territory-perception.mjs` for personal sight,
-  light and dark range limits, isolated listeners, quiet scouts, reactions
+  light and dark range limits, the 20 m team radius, the 6 m step cutoff
+  and 2 m quiet scout limit, reactions
   behind smoke and group escape from falling walls. The collapse suite
   verifies escape on a higher floor with a protected bot beneath it.
   Check the 5 m wounded cue, single responder, both actions, cleared goals
   and approach cancellation on sight loss, displacement and revival.
   In the presentation suite check footfall variation, eased reversals,
   held crouch transitions and positional voice levels at 0, 1.5 and 3 m.
+  Check neck turns across the yaw seam, matching first-person and world
+  grips on ladders, camera detachment and the four knife reactions.
   Sample actual cover at shot time, stationary partners and prone shots.
   Reject two living prone bots on one side or a sliding sentry.
   Check flanks against a stationary actor on the street and through each tunnel

@@ -388,7 +388,7 @@ export const sites = [
     },
     {
         name: 'Frostpass',
-        time: 5.5,
+        time: 5.75,
         time16: 6,
         sky: 0x394d70,
         fog: 0xa5bacd,

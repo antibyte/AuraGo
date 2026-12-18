@@ -79,6 +79,7 @@ export async function mountGame(host, ctx) {
         dead = false,
         pointerWanted = false,
         pointerBound = false,
+        relockAfterExit = false,
         attempt = 0;
     const send = (kind, data = {}) => worker?.postMessage({ kind, ...data });
     const on = (target, type, fn, options = {}) => target.addEventListener(type, fn, { ...options, signal });
@@ -87,6 +88,7 @@ export async function mountGame(host, ctx) {
         observer?.stop();
         view.suspend();
         zoom = false;
+        relockAfterExit = false;
         pointerWanted = false;
         attempt++;
         if (document.pointerLockElement === canvas) document.exitPointerLock();
@@ -101,6 +103,8 @@ export async function mountGame(host, ctx) {
         canvas.focus({ preventScroll: true });
         send('pause', { paused: false });
         if (document.pointerLockElement !== canvas) capture();
+        // A fast V + digit can beat the asynchronous exit requested by stopInput.
+        else if (!pointerWanted) relockAfterExit = true;
     }
     function capture() {
         pointerWanted = true;
@@ -226,7 +230,7 @@ export async function mountGame(host, ctx) {
         } else launch(store.data.campaign);
     }
     function launch(saved, spectate = false) {
-        observer = spectate ? observerControls() : null;
+        observer = spectate ? observerControls(view.eye) : null;
         const valid = saved?.xp ? saved : null;
         if (valid)
             Object.assign(m, {
@@ -349,6 +353,9 @@ export async function mountGame(host, ctx) {
         if (document.pointerLockElement === canvas) {
             if (!pointerWanted) document.exitPointerLock();
             else pointerBound = true;
+        } else if (relockAfterExit && mode === 'play') {
+            relockAfterExit = pointerBound = false;
+            capture();
         } else if (pointerBound) {
             pointerBound = false;
             if (mode === 'play' && pointerWanted) show('pause');
@@ -379,6 +386,14 @@ export async function mountGame(host, ctx) {
             e.preventDefault();
             if (mode === 'play') show('pause');
             else if (mode !== 'pause') show('pause');
+            return;
+        }
+        const radioKey = mode === 'radio' && /^(?:Digit|Numpad)(\d)$/.exec(e.code);
+        if (radioKey) {
+            if (e.altKey || e.ctrlKey || e.metaKey) return;
+            e.stopPropagation();
+            e.preventDefault();
+            if (down && !e.repeat) layer.querySelector('[data-radio-key="' + radioKey[1] + '"]')?.click();
             return;
         }
         const action = observer?.following() && e.code === 'Space' ? 'flight' :

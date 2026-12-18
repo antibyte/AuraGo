@@ -900,6 +900,10 @@ export function snapshot(g, cutOffset = 0) {
         y: a.y,
         z: a.z,
         yaw: a.climbing && !a.human ? a.ladderYaw : a.yaw,
+        // The head starts orienting just before the shoulders. Send only the
+        // original sound bearing, never the source actor or its new position.
+        listenYaw: a.listen && g.time >= a.listen.from - 0.07 && g.time < a.listen.until && !a.target
+            ? a.listen.yaw : undefined,
         pitch: a.pitch,
         hp: a.hp,
         max: a.max,

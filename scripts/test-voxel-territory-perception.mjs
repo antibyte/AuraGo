@@ -67,25 +67,44 @@ function eyes() {
 
 function ears() {
     const emit = (g, b) => groundStep(g, b, 0.95);
+    const isolated = () => {
+        const p = pair();
+        p.b.x = p.a.x - 5.99;
+        return p;
+    };
     for (const edit of [
-        ({ b }) => b.x -= 0.001,
+        ({ a, b }) => b.x = a.x - 6,
         ({ b }) => b.y = 1,
         ({ b }) => b.vy = 0.5,
         ({ b }) => b.prone = true,
         ({ b }) => b.speed = 0,
         ({ b }) => b.team = 0,
         ({ a }) => a.human = true,
-        ({ mate, a }) => Object.assign(mate, { hp: 1, x: a.x + 8, y: 0, z: a.z }),
+        ({ mate, a }) => Object.assign(mate, { hp: 1, x: a.x + 20, y: 0, z: a.z }),
+        ({ a, b }) => Object.assign(b, { role: 4, speed: 3, x: a.x - 2.001 }),
+        ({ a, b }) => Object.assign(b, { x: a.x - 1, y: -2 }),
     ]) {
-        const p = pair();
+        const p = isolated();
         edit(p);
         emit(p.g, p.b);
         assert.equal(p.a.listen, null, String(edit));
     }
-    const { g, b, a, mate } = pair();
+    for (const role of [2, 4]) {
+        const { g, b, a, mate } = isolated();
+        Object.assign(mate, { hp: 80, x: a.x, z: a.z + 20.01, y: 0 });
+        Object.assign(b, { role, speed: 3, x: a.x, z: a.z + (role === 4 ? 2 : 5.99) });
+        emit(g, b);
+        assert.equal(a.listen?.yaw, Math.PI / 2);
+        assert.equal(snapshot(g).actors[a.id].listenYaw, undefined);
+        g.time += 0.08;
+        b.z -= 10;
+        assert.equal(snapshot(g).actors[a.id].listenYaw, Math.PI / 2);
+        assert.equal(a.yaw, 0);
+    }
+    const { g, b, a, mate } = isolated();
     Object.assign(mate, { x: a.x, z: a.z + 1, y: 0, down: 15 });
     emit(g, b);
-    assert.ok(a.listen, '8 m inclusive, downed ally cannot keep watch');
+    assert.ok(a.listen, 'downed ally cannot keep watch');
     mate.hp = 80;
     steer(g, a, 1 / 30);
     assert.equal(a.listen, null, 'teammate joined during reaction');
@@ -95,7 +114,7 @@ function ears() {
 
     for (const [role, speed, audible] of [[4, 3, false], [4, 5.8, true], [2, 3, true]]) {
         const { g, a, b } = pair();
-        Object.assign(b, { role, human: true, height: speed === 3 ? 1.18 : 1.75, x: -55.4 });
+        Object.assign(b, { role, human: true, height: speed === 3 ? 1.18 : 1.75, x: -53.4 });
         for (let i = 0; i < 24; i++) move(g, b, speed, 0, 1 / 120);
         assert.equal(!!a.listen, audible);
         assert.equal(a.target, null);

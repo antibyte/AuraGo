@@ -1005,6 +1005,23 @@ function locomotion() {
         pivoted ||= !!raised.length;
     }
     assert.ok(pivoted);
+    for (const sign of [-1, 1]) {
+        const model = kit.soldier(0, 0, 0);
+        const neck = model.body.children[2];
+        const yaw = sign * (Math.PI - 0.1);
+        const listenYaw = -sign * (Math.PI - 0.52);
+        const hold = t => model.update({ ...pose, yaw, listenYaw }, t, false, plane);
+        model.update({ ...pose, yaw }, 0, false, plane);
+        for (let i = 1; i <= 7; i++) hold(i / 60);
+        const angle = neck.rotation.y;
+        assert.ok(angle * sign < -0.4 && Math.abs(angle) < 0.88, 'turn neck toward footstep across yaw seam');
+        assert.equal(hold(7 / 60).dt, 0);
+        assert.equal(neck.rotation.y, angle);
+        for (let i = 8; i <= 32; i++) model.update({ ...pose, yaw }, i / 60, false, plane);
+        assert.ok(Math.abs(neck.rotation.y) < 0.25, 'release sound bearing');
+        model.update({ ...pose, yaw, listenYaw }, 0.55, false, plane, undefined, true);
+        assert.ok(Math.abs(neck.rotation.y) < 0.001, 'reduced motion');
+    }
     sample(3, {}, plane, true);
     const still = position(head);
     for (let i = 1; i <= 60; i++) sample(3 + i / 60, {}, plane, true);
@@ -1557,7 +1574,7 @@ async function sound() {
         } }, Q: {}, frequency: param(), pan: param(), playbackRate: param(), threshold: {}, ratio: {},
         connect(n) { this.next = n; return n; },
         disconnect() {},
-        start(at = 0, offset = 0) { this.at = at; this.offset = offset; played.push(this); },
+        start(at = 0, offset = 0, duration) { this.at = at; this.offset = offset; this.duration = duration; played.push(this); },
         stop(at) { this.stopped = true; this.until = at; },
     });
     const context = {
@@ -1656,6 +1673,27 @@ async function sound() {
             await new Promise(resolve => setImmediate(resolve));
             return played.slice(start);
         };
+        const stab = { type: 'swing', id: 1, x: 0, y: 0, z: 0, victim: 0, tx: 0, ty: 1, tz: 1, hit: true };
+        const cries = async e => (await hear([e])).filter(n => n.buffer.path?.startsWith('pain/'));
+        assert.deepEqual(await cries({ ...stab, hit: false }), [], 'blocked swing');
+        assert.deepEqual(await cries({ ...stab, z: 12, tz: 13 }), [], 'distant knife');
+        const grunts = [];
+        for (let i = 0; i < 8; i++) {
+            const local = i % 2;
+            const voices = await cries(local ? { ...stab, id: 0, victim: 1, z: 1, tz: 0 } : stab);
+            assert.equal(voices.length, 1);
+            const [n] = voices;
+            assert.ok(n.offset > 0 && n.duration >= 0.35 && n.duration < 0.53);
+            assert.ok(n.at > 0.065 && n.at < 0.12);
+            assert.ok(local ? n.next.pan.value === 0 : n.next.pan.value > 0.6);
+            assert.equal(n.next.next.gain.ramps.at(-1)[0], 0);
+            assert.notEqual(label(n), grunts.at(-1));
+            grunts.push(label(n));
+            n.stop();
+            n.onended();
+        }
+        assert.equal(new Set(grunts.slice(0, 4)).size, 4);
+        assert.deepEqual(new Set(grunts.slice(4)), new Set(grunts.slice(0, 4)));
         const spawn = { type: 'action', code: 'deploy', id: 1, x: 0, y: 0, z: 0 };
         assert.deepEqual((await hear([spawn])).map(label), ['foley/draw.ogg', 'foley/latch.ogg']);
         assert.deepEqual(await hear([{ ...spawn, id: 0 }]), []);
@@ -2043,7 +2081,8 @@ async function sound() {
 function observerFlight() {
     const s = snapshot(createMatch({botsOnly:true}));
     const original = JSON.stringify(s);
-    const controls = observerControls();
+    const eye = { x: 14.13, z: 1.75, y: 6.32, yaw: -1.32, pitch: 0.24 };
+    const controls = observerControls(() => eye);
     const origin = {...controls.view(s,0).camera};
     controls.key(s,'up',true);
     controls.key(s,'jump',true);
@@ -2060,12 +2099,19 @@ function observerFlight() {
     assert.equal(followed.camera,null);
     assert.equal(followed.team,1);
     assert.ok(controls.following());
+    controls.key(s,'use',true);
+    assert.deepEqual(controls.view(s,1030).camera,before,'interact recalls the parked camera');
+    controls.key(s,'use',true);
+    assert.equal(controls.view(s,1060).player,15);
     controls.key(s,'flight',true);
     assert.ok(!controls.following());
-    assert.deepEqual(controls.view(s,1100).camera,before);
+    assert.deepEqual(controls.view(s,1100).camera,eye,'Space preserves the rendered eye');
+    assert.notEqual(controls.view(s).camera,eye);
+    controls.key(s,'jump',false);
     controls.key(s,'use',true);
     controls.key(s,'jump',true);
-    assert.deepEqual(controls.view(s,1150).camera,before);
+    const detached = controls.view(s,1150).camera;
+    assert.equal(detached.y, s.actors[15].y + 0.9 * s.actors[15].height);
     controls.key(s,'use',true);
     assert.equal(controls.view(s,1200).player,15);
     assert.equal(JSON.stringify(s),original,'watching modified a snapshot');
@@ -2073,7 +2119,7 @@ function observerFlight() {
     s.actors[0].hp=0;
     assert.equal(controls.view(s,1300).player,1);
     for(const a of s.actors) a.hp=0;
-    assert.deepEqual(controls.view(s,1400).camera,before);
+    assert.deepEqual(controls.view(s,1400).camera,detached);
     s.leg++;
     assert.deepEqual(controls.view(s,1500).camera,origin);
 
@@ -2094,6 +2140,14 @@ function observerFlight() {
         pilot.key(s, 'jump', true);
         for (let i=17;i<=25;i++) pilot.view(s,100*i);
         assert.ok(camera.y>0, 'free camera cannot exit');
+        const bot = s.actors[0];
+        Object.assign(bot, { x: via.x, y: -3.8, z: via.z, lean: 0, climbing: true, height: 1.75 });
+        pilot.watch(s, 0);
+        pilot.key(s, 'flight', true);
+        const released = { ...pilot.view(s, 2600).camera };
+        assert.equal(released.y, bot.y + bot.height * 0.9);
+        assert.equal(released.x, via.x);
+        assert.deepEqual(pilot.view(s, 2700).camera, released, 'no ascent on detach');
     }
 
     const motion=playback();

@@ -465,8 +465,15 @@ export function createPanels(root, tr, actions, profile) {
                 panel.append(layout);
             } else panel.append(legend);
         } else if (which === 'radio') {
-            for (const code of panzer ? ['here'] : ['medic', 'supply', 'here', 'help'])
-                add('call_' + code, () => actions.order(code));
+            const calls = panzer ? ['here'] : ['medic', 'supply', 'here', 'help'];
+            calls.forEach((code, index) => {
+                const digit = String(index + 1);
+                const call = button(tr('call_' + code), () => actions.order(code), 'option');
+                call.dataset.radioKey = digit;
+                call.setAttribute('aria-keyshortcuts', digit);
+                call.prepend(el('kbd', 'radioKey', digit));
+                panel.append(call);
+            });
         } else if (which === 'classes' && !panzer) {
             const base = el('input');
             base.type = 'checkbox';

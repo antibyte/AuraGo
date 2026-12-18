@@ -141,16 +141,20 @@ function bend(first, second, drop, reach, l1, l2, direction) {
     first.rotation.set(phi + direction * Math.acos(clamp((d * d + l1 * l1 - l2 * l2) / (2 * d * l1), -1, 1)), 0, 0);
     second.rotation.set(-direction * Math.acos(clamp((d * d - l1 * l1 - l2 * l2) / (2 * l1 * l2), -1, 1)), 0, 0);
 }
-function climbPose(rig, a) {
-    const { root, body, head, limbs, prop } = rig;
-    prop.visible = false;
+function ladderTorso(body, a) {
     const l = a.ladder;
     const sway = 0.03 * Math.sin((a.y * Math.PI) / (l?.pitch ?? (a.ladderYaw ? 0.29 : 0.28)));
     const lip = l ? ease(a.y - l.top, -0.5, 0) : 0;
-    root.position.set(a.x, a.y, a.z);
-    root.rotation.set(0, l ? -l.facing * Math.PI / 2 : -a.ladderYaw - Math.PI / 2, 0, 'YXZ');
     body.position.set(sway, 0.893 - lip * 0.15, -0.035);
     body.rotation.set(-0.13 - lip * 0.18, 0, -sway * 0.65);
+    return sway;
+}
+function climbPose(rig, a) {
+    const { root, body, head, limbs, prop } = rig;
+    prop.visible = false;
+    const l = a.ladder, sway = ladderTorso(body, a);
+    root.position.set(a.x, a.y, a.z);
+    root.rotation.set(0, l ? -l.facing * Math.PI / 2 : -a.ladderYaw - Math.PI / 2, 0, 'YXZ');
     head.rotation.set(0.19, sway, 0);
     for (const { sign, thigh, leg, boot, upper, arm } of limbs) {
         boot.position.set(0, -0.43, 0);
@@ -166,16 +170,25 @@ function climbPose(rig, a) {
         reachArm(upper, arm, sign, 0.31);
     }
 }
+const climbingChest = new T.Object3D();
 function climbingHands(arms, a) {
-    for (const { sign, hand, cuff } of arms) {
+    ladderTorso(climbingChest, a);
+    const chest = climbingChest.quaternion;
+    for (const { sign, hand, cuff, upper } of arms) {
         const g = grip(a, sign, true);
-        const x = g.x * 0.76,
-            y = (g.y - 1.551) * 0.6 - 0.046,
-            z = -0.477 - g.reach * 0.354;
-        hand.position.set(x, y, z);
-        hand.rotation.set(1.23, 0, sign * 0.15);
-        cuff.position.set(x + sign * 0.07, y - 0.266, z + 0.113);
-        cuff.rotation.set(2.71, 0, -sign * 0.251);
+        upper.position.set(sign * 0.23, 0.47, 0);
+        wrist.set(g.x, g.y, -g.reach).sub(climbingChest.position)
+            .applyQuaternion(parentInverse.copy(chest).invert());
+        reachArm(upper, cuff, sign, 0.31);
+        // The view model keeps the three meshes as siblings for weapon
+        // poses. Flatten the articulated arm into eye space for climbing.
+        upper.position.applyQuaternion(chest).add(climbingChest.position);
+        upper.position.y -= a.height * 0.9;
+        upper.quaternion.premultiply(chest);
+        cuff.position.set(0, -0.28, 0).applyQuaternion(upper.quaternion).add(upper.position);
+        cuff.quaternion.premultiply(upper.quaternion);
+        hand.position.set(0, -0.26, 0).applyQuaternion(cuff.quaternion).add(cuff.position);
+        hand.quaternion.copy(cuff.quaternion);
     }
 }
 
@@ -222,7 +235,9 @@ function alive(rig, a, m, ground, reduced, clear) {
     const glance =
         ease(beat, 0.8, 1.04) * (1 - ease(beat, 1.72, 2.4)) -
         0.63 * ease(beat, 4.35, 4.58) * (1 - ease(beat, 5.08, 5.77));
-    const look = quiet * (0.28 * glance + 0.021 * Math.sin(still * 1.26)) * (1 - loading);
+    const scanning = quiet * (1 - m.attention) * (1 - ease(Math.abs(turn), 0.15, 1.7));
+    const look = scanning * (0.28 * glance + 0.021 * Math.sin(still * 1.26)) * (1 - loading);
+    const gaze = m.gaze * (1 - 0.68 * prone) * (1 - m.aid) * (1 - 0.65 * m.aim);
     const lean = clamp((a.lean || 0) * 0.75, -0.28, 0.28);
     const pitch = clamp(a.pitch, -1.05, 1.05);
     const forward = m.forward * move;
@@ -253,8 +268,8 @@ function alive(rig, a, m, ground, reduced, clear) {
             -0.86,
             1.52,
         ),
-        m.twist - twist + look - 0.018 * turn,
-        -0.75 * roll + 0.012 * inhale,
+        clamp(m.twist - twist + look + gaze, -0.88, 0.88),
+        -0.75 * roll + 0.012 * inhale + 0.065 * gaze,
         'YXZ',
     );
     if (aid) {
@@ -330,6 +345,7 @@ const target = new T.Quaternion(),
 function hands(rig, a, m, reduced) {
     const { body, prop, sleeves } = rig;
     prop.visible = !a.climbing && !a.mounted;
+    for (const sleeve of sleeves) sleeve.upper.visible = !!a.climbing && !a.mounted;
     if (a.mounted) {
         body.position.set(0, 0, 0);
         body.rotation.set(0, 0, 0);
@@ -631,6 +647,10 @@ export function armory(kit) {
                 const hand = add(body, 'hand', sign * 0.042, -0.028, sign < 0 ? -0.26 : -0.06);
                 hand.rotation.x = 1.08;
                 sleeves.push({ sign, hand, cuff });
+            }
+            for (const sleeve of sleeves) {
+                sleeve.upper = add(body, 'upper');
+                sleeve.upper.visible = false;
             }
         }
         const regular = prop.geometry;

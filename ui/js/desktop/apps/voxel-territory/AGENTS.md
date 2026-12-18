@@ -29,6 +29,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   snapshot with rung positions, rail widths and return grips. Face bots toward
   the rungs in both directions. Keep a palm planted through each arm transfer
   and slide the hands onto the return grips at roof and well exits.
+  Share the torso lean and two-link reach in world and first-person views.
+  Keep the upper arms connected to the cuffs and gloves through the full climb.
   Share the 1.55 m/s ascent, 1.8 m/s descent and 2.1 m/s rim crossing between
   player and bots, including well shafts.
   `ladder-damage.js` severs exterior rails where brackets or the landing fail.
@@ -346,6 +348,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and fade the sprite during combat.
   Keep toggle crouch (C), held crouch (Ctrl) and prone (physical Z) separately
   rebindable. Label physical keys with the keyboard layout where available.
+  Number only available radio commands in display order. While radio is open,
+  top-row and keypad digits activate the corresponding button once per press.
+  Preserve the mouse and weapon bindings outside the panel.
   Styles live in
   `ui/css/desktop-app-voxel-territory.css`. `store.js` owns the local profile.
   `equipment.js` renders held tools, racks and drops from the same supply layouts.
@@ -421,6 +426,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   cues from settled, revivable actors. Recheck eligibility after decoding,
   soften the first three metres, attenuate across floors, duck under radio
   and fade on revival or death.
+  On a damaging knife hit, play one of four short excerpts of the pain
+  recordings at the victim. Shuffle separately from the wounded voice and
+  finish before the next swing. Misses and protected teammates get no cry.
   Play a pressure thump only for a recorded strike on the current listener.
   Separate the two pack throws from pickup and the trunk fracture from landing.
   `concussion.js` drives short first-person offsets without modifying aim.
@@ -440,7 +448,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   team size separately in options and checkpoints. New games default to 16 per
   team unless a valid preference exists. Checkpoints missing a team size retain
   8. Keep the size for both stopwatch legs. Use `missionMinutes` for the briefing and
-  the first mission clock, including the longer 16 × 16 Frostpass round.
+  the first mission clock. Frostpass allows 5:45 for 8 × 8 and 6:00 for 16 × 16.
   Publish snapshots and drain events once per message. Rebuild routes on gate changes and breaches.
 - Check bot sight on acquisition, tracking, scout marking and equipment use.
   Require a personal view inside the cone and within 150 m in light or 75 m
@@ -450,10 +458,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   declining density in both renderers. Over the final 4.5 seconds, accumulate
   the remaining haze along each sight line across clouds on both teams.
   Preserve solid contact checks for pickups, radio work and devices inside smoke.
-- Derive footstep contacts from ground travel in the simulation. Only a bot
-  without a living teammate within 8 m turns toward footsteps up to 8 m away.
-  Remember a brief bearing with a cooldown. Never identify an actor by sound.
-  Scouts at crouch speed or slower remain quiet and visible in clear sight.
+- Derive footstep contacts from ground travel in the simulation. Only bots
+  without a living teammate within 20 m react to enemy steps closer than 6 m.
+  Hear scouts at crouch speed or slower only within 2 m. Preserve visibility,
+  wall damping, tunnel separation and cooldown. Remember a brief bearing,
+  never an identity. Lead the shoulder turn with the head on the pose clock.
 - `marksmanship.js` shares scope sway between view and shot direction and
   widens the cone only for rapid MG fire. Apply a repeatable stance-dependent
   kick to handheld player aim at the fixed simulation step. Preserve mouse
@@ -567,9 +576,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Keep the local identity, input and simulation clock independent of the camera.
   Spectate is local and read-only. Keep camera controls out of the worker and
   reject commands in bot-only matches. Never update campaign progress or player
-  stats when observing. Allow cycling living bots on either team, preserving the
-  last free-flight position and respecting custom movement and interact bindings.
-  Space also leaves a bot view directly and remains ascent in default free flight.
+  stats when observing. Allow cycling living bots on either team. Interact
+  recalls the parked camera. Space detaches at the rendered eyes and direction
+  of the watched bot. Require a fresh press for ascent and respect custom bindings.
   On the paused observer map, preview active groups and select a living
   member locally. Keep the watched name first and mark the moving turn separately.
 - Pack effects and credit require a valid pickup. Keep charge, inventory, range
