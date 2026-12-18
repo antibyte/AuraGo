@@ -6,18 +6,22 @@ import (
 	"io"
 	"math"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
+	"aurago/internal/wasbas/cactus"
 	"aurago/internal/wasbas/compiler"
+	"aurago/internal/wasbas/host"
 	"aurago/internal/wasbas/interp"
 	"aurago/internal/wasbas/ir"
+	"aurago/internal/wasbas/models"
 )
 
 func init() {
 	register("build", "--profile debug|ide|release -o OUT.wasm [--map OUT.map.json] [--passes LIST] [--pgo FILE] PATH", cmdBuild)
-	register("run", "[--level 0|1|2] [--profile debug|ide|release] [--passes LIST] [--pgo-out FILE] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--json] PATH", cmdRun)
+	register("run", "[--level 0|1|2] [--profile debug|ide|release] [--passes LIST] [--pgo-out FILE] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--models DIR] [--engine FILE] [--ai-budget-ms N] [--json] PATH", cmdRun)
 }
 
 func cmdBuild(args []string, stdout, stderr io.Writer) int {
@@ -93,6 +97,9 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 	fuel := fl.Int("fuel", 1000000, "fuel refill at level 2")
 	maxSteps := fl.Int64("max-steps", 0, "step limit (0 = interpreter default)")
 	timeoutMs := fl.Int64("timeout-ms", 0, "wall-clock limit in ms (0 = interpreter default)")
+	modelsDir := fl.String("models", "", "directory with the on-device model files (needle3.cact, whistle.cact, mirage.cact); a running model call cannot be interrupted except by ending the process")
+	enginePath := fl.String("engine", "ui/js/vendor/wasbas/cactus.wasm", "Cactus engine file for --models (must be the pinned cactus.wasm)")
+	aiBudgetMs := fl.Int64("ai-budget-ms", 0, "total time of the model calls of the run in ms (0 = 300000)")
 	asJSON := fl.Bool("json", false, "print the result as JSON")
 	pgoOut := fl.String("pgo-out", "", "write a call profile on successful completion (level 0 only)")
 	passList := fl.String("passes", "", "optimizer pass list (see wasbas-dev passes)")
@@ -121,6 +128,29 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "run: --fuel must be in 1..2147483647; --max-steps and --timeout-ms must not be negative")
 		return exitUsage
 	}
+	if *aiBudgetMs < 0 {
+		fmt.Fprintln(stderr, "run: --ai-budget-ms must not be negative")
+		return exitUsage
+	}
+	var ai *cactus.Provider
+	if *modelsDir != "" {
+		if !cactus.Supported() {
+			fmt.Fprintln(stderr, "run: --models needs an amd64 or arm64 build")
+			return exitUsage
+		}
+		engine, err := os.ReadFile(*enginePath)
+		if err != nil {
+			fmt.Fprintf(stderr, "run: --engine: %v\n", err)
+			return exitUsage
+		}
+		if err := cactus.CheckEngine(engine); err != nil {
+			fmt.Fprintln(stderr, "run: --engine is not the pinned cactus.wasm")
+			return exitUsage
+		}
+		// The developer's own process: Ctrl-C ends it, so the fast mode that cannot interrupt a running call is fine.
+		ai = cactus.NewProviderWith(engine, models.NewStore(*modelsDir, noFetch), cactus.Options{NoInterrupt: true})
+		defer ai.Close()
+	}
 	var stdin []string
 	if *stdinPath != "" {
 		data, err := os.ReadFile(*stdinPath)
@@ -139,9 +169,13 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 	if res.Module == nil {
 		return moduleExit(res.Diagnostics)
 	}
-	opts := interp.Options{Stdin: stdin, Keys: *keys, Chaos: chaos, Seed: seed, Fuel: int32(*fuel), MaxSteps: *maxSteps, Timeout: time.Duration(*timeoutMs) * time.Millisecond}
+	opts := interp.Options{Stdin: stdin, Keys: *keys, Chaos: chaos, Seed: seed, Fuel: int32(*fuel), MaxSteps: *maxSteps, Timeout: time.Duration(*timeoutMs) * time.Millisecond, Assets: projectAssets(path)}
 	if *pgoOut != "" {
 		opts.CallCounts = make(map[string]uint64)
+	}
+	if ai != nil {
+		opts.AI = ai
+		opts.AIBudget = time.Duration(*aiBudgetMs) * time.Millisecond
 	}
 	r := interp.Run(context.Background(), res.Module, opts)
 	if *pgoOut != "" && r.Stop == interp.StopDone {
@@ -159,6 +193,33 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 		reportRun(stdout, stderr, res.Module, p.Entry, r)
 	}
 	return stopExit(r.Stop)
+}
+
+// projectAssets loads "assets/..." files from the folder of the program (or the project folder itself), so that
+// programs with LoadSound and LoadImage run from the command line. It returns nil when there is no assets folder.
+func projectAssets(path string) host.AssetLoader {
+	dir := path
+	if fi, err := os.Stat(path); err == nil && !fi.IsDir() {
+		dir = filepath.Dir(path)
+	}
+	if fi, err := os.Stat(filepath.Join(dir, "assets")); err != nil || !fi.IsDir() {
+		return nil
+	}
+	return func(p string) ([]byte, bool) {
+		if !host.ValidAssetPath(p) {
+			return nil, false
+		}
+		data, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(p)))
+		if err != nil || len(data) > 64<<20 {
+			return nil, false
+		}
+		return data, true
+	}
+}
+
+// noFetch is the model store's download function: the developer CLI never downloads models either.
+func noFetch(context.Context, string) (io.ReadCloser, error) {
+	return nil, fmt.Errorf("wasbas-dev never downloads models; put the files into --models")
 }
 
 // inputLines splits stdin text like a conformance .in file: CRLF → LF, one trailing "\n"

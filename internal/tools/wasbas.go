@@ -6,24 +6,33 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"io/fs"
+	"log/slog"
 	"path"
+	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
 	"aurago/internal/config"
+	"aurago/internal/wasbas/cactus"
 	"aurago/internal/wasbas/host"
+	"aurago/internal/wasbas/interp"
+	"aurago/internal/wasbas/models"
 	"aurago/internal/wasbas/reference"
 	"aurago/internal/wasbas/service"
+	"aurago/internal/webassets"
 )
 
 // The wasbas tool checks and runs WasBas BASIC programs headless (interpreter L1 through internal/wasbas/service),
 // searches the language reference, saves .bas files below WasBas/ in the desktop workspace and opens them in the
 // WasBas app. check, run and docs on inline code are pure computation; path reads need the desktop, save and open
-// also its write gates (Part 0 P2-23, wasbas_workspace.go). Of WasBas, the tools package imports only service,
-// reference and host (Part 0 section 3; host for the P3 key, asset and command log types), so project and diagnostic
-// values are used through the service results.
+// also its write gates (Part 0 P2-23, wasbas_workspace.go). Of WasBas, the tools package imports service, reference
+// and host (Part 0 section 3; host for the P3 key, asset and command log types), so project and diagnostic values are
+// used through the service results; interp, cactus and models only for the on-device AI provider of a run (wasbasAI).
 
 // Answer budget: the agent's inline floor (used when the caller passes none), the slack kept free for the wrapper the
 // agent puts around an answer, and the smallest budget the answers are shaped for.
@@ -316,9 +325,17 @@ func wasbasRun(ctx context.Context, cfg *config.Config, req WasBasRequest, budge
 	if req.TimeoutMs > 0 {
 		timeout = time.Duration(min(req.TimeoutMs, wasbasMaxTimeoutMs)) * time.Millisecond
 	}
-	rctx, cancel := context.WithTimeout(ctx, timeout+wasbasRunSlack)
+	// The AI provider (nil without ready models) is closed when the run ends, also on a panic or a cancelled context.
+	// Its calls get their own time on top of the program's: the context grows by the AI budget.
+	ai := wasbasAI(cfg)
+	var aiTime time.Duration
+	if ai != nil {
+		defer ai.Close()
+		aiTime = wasbasAIBudget
+	}
+	rctx, cancel := context.WithTimeout(ctx, timeout+wasbasRunSlack+aiTime)
 	defer cancel()
-	resp := service.Run(rctx, p, service.RunOptions{Stdin: req.Stdin, Keys: req.Keys, MaxSteps: max(req.MaxSteps, 0), Timeout: timeout, StartMs: wasbasStartMs(req.Seed), MaxFrames: frames, KeyEvents: events, Assets: assets})
+	resp := service.Run(rctx, p, service.RunOptions{Stdin: req.Stdin, Keys: req.Keys, MaxSteps: max(req.MaxSteps, 0), Timeout: timeout, StartMs: wasbasStartMs(req.Seed), MaxFrames: frames, KeyEvents: events, Assets: assets, AI: ai})
 	if resp.Status == "busy" {
 		return wasbasFailure("error", "busy", "Both WasBas run slots are busy; try again in a moment.")
 	}
@@ -369,6 +386,56 @@ func wasbasRun(ctx context.Context, cfg *config.Config, req WasBasRequest, budge
 	diagLimit := func(n int) func() { return func() { keep = min(keep, n) } }
 	lastLimit := func(n int) func() { return func() { lastKeep = min(lastKeep, n) } }
 	return wasbasFit(budget, build, diagLimit(10), cut(6<<10, 2<<10), lastLimit(32), cut(3<<10, 1<<10), lastLimit(16), cut(1536, 512), func() { showScreen = false }, lastLimit(8), cut(768, 256), diagLimit(3), lastLimit(4), cut(256, 128), cut(0, 0), diagLimit(0), lastLimit(0), func() { missingKeep = min(missingKeep, 1) }, func() { showCommands = false })
+}
+
+// wasbasAIBudget is the time the AI calls of one run may use in total (service caps it at the same number); the run
+// context grows by it when a provider is set.
+const wasbasAIBudget = 300 * time.Second
+
+// wasbasEngine holds the Cactus engine bytes of the binary's own embedded assets, read once.
+var wasbasEngine struct {
+	once sync.Once
+	wasm []byte
+	err  error
+}
+
+// wasbasNoFetch is the model store's download function: the interpreter never downloads a model.
+func wasbasNoFetch(context.Context, string) (io.ReadCloser, error) {
+	return nil, errors.New("wasbas: the interpreter never downloads models")
+}
+
+// wasbasAI returns the on-device model provider for one run, or nil. A provider exists only when the platform can run
+// the engine, the embedded engine file passes the pinned check, there is a data directory and the model store below
+// it already holds a ready model. The provider is the interruptible one (a call in the server process must be
+// stoppable); the caller closes it. The result is a nil interface, never a typed nil pointer.
+func wasbasAI(cfg *config.Config) interp.AI {
+	if cfg == nil || cfg.Directories.DataDir == "" || !cactus.Supported() {
+		return nil
+	}
+	store := models.NewStore(filepath.Join(cfg.Directories.DataDir, "wasbas-models"), wasbasNoFetch)
+	ready := false
+	for _, st := range store.StatusAll() {
+		if st.State == "ready" {
+			ready = true
+			break
+		}
+	}
+	if !ready {
+		return nil
+	}
+	wasbasEngine.once.Do(func() {
+		wasbasEngine.wasm, wasbasEngine.err = fs.ReadFile(webassets.Namespace("ui"), "js/vendor/wasbas/cactus.wasm")
+		if wasbasEngine.err == nil {
+			wasbasEngine.err = cactus.CheckEngine(wasbasEngine.wasm)
+		}
+		if wasbasEngine.err != nil {
+			slog.Warn("WasBas on-device models are off: the engine file is unusable", "error", wasbasEngine.err)
+		}
+	})
+	if wasbasEngine.err != nil {
+		return nil
+	}
+	return cactus.NewProvider(wasbasEngine.wasm, store)
 }
 
 // wasbasRunMedia checks frames and key_events before anything is read or compiled (P3 Part 0 section 10):
