@@ -1736,3 +1736,30 @@ Added by the coordinator on 2026-12-18 after reading the plan.
 **Measurement files.** Each screenshot test writes its own files into `WASBAS_SHOTS_DIR` (34db306fd): `mirrors-measure.txt`, `adventure-measure.txt`, `galaxy-measure.txt`. New tests of this stage do the same with their own prefix.
 
 **Security.** The security review of stage 2 left one decision to this stage: the bound on the session copy of the models (G10 decides it; S4-T21 checks it). Model output that reaches the agent through the `wasbas` tool (G21) is a finding for the review, not a reason to skip the Go engine.
+
+### Added after the probes S4-T02 and S4-T03 (binding)
+
+**S4-T02 (browser probe, `C:/disposable/wasbas/cactus/work/S4-T02/REPORT.md`).** A single HTML page with all three models and the engine embedded is 100,377,951 bytes; Chrome 159 reaches `DOMContentLoaded` in 0.7 s from `file://` and about 2 s from `http://127.0.0.1`, decodes and verifies all three models in about 0.2 s (`Uint8Array.fromBase64` + `crypto.subtle`), and needs about 0.2 GB more memory. O2 is closed: `embed` stays for single HTML, with no cap.
+
+**Correction of G9, G12 and G22.** Chrome `file://` pages DO have CacheStorage. It persists across restarts and is ONE bucket shared by every local HTML file (an entry written by one file was read by another file). Therefore:
+- Detection by trial (G9) stays; nothing may assume "no cache on `file://`".
+- Verifying every cache hit against the pinned size and SHA-256 before use is a security rule, not an optimisation: any other local page can write into that cache. A hit that fails the check is deleted and fetched again; it never reaches the engine. S4-T12 tests exactly this (a poisoned entry), and S4-T21 checks it.
+- The note `wasbas.models.no_cache` is shown only when the trial fails (for example on a plain-HTTP LAN page, which has neither `caches` nor `crypto.subtle`).
+- The default mode stays `embed` (O1), for these reasons: it works offline, in every browser, without a request to a third party and without a question at start. The sentence "an HTML file opened from disk has no cache" must not appear in any text or comment.
+
+**S4-T03 (wazero probe, `C:/disposable/wasbas/cactus/work/S4-T03/REPORT.md`).** One instance with all three models peaks at 3879 pages (242 MiB) of wasm memory; `MemoryPages = 8192` stays (O6 is closed, no change). The process working set peaks near 0.9 GiB per instance, because wazero keeps the memory in the Go heap and `memory.grow` copies it. After `Close` and a GC the working set stays at about 840 MiB; `debug.FreeOSMemory()` brings it back to about 23 MiB.
+
+Decisions for S4-T06 to S4-T10:
+1. **Releasing memory.** `Provider.Close()` calls `debug.FreeOSMemory()` once after it closed an instance that had a model loaded. Not after single calls and not in the restart path.
+2. **Error shapes (measured).**
+   - Deadline: `*sys.ExitError`, `ExitCode() == sys.ExitCodeDeadlineExceeded` (0xefffffff), `errors.Is(err, context.DeadlineExceeded)` is true, the module is closed. A cancelled context gives `sys.ExitCodeContextCanceled` (0xffffffff).
+   - Abort (a C++ throw through import `a`): a plain error ("C++ exception thrown … (recovered by wazero)"), NOT an `ExitError`, and `mod.IsClosed()` is FALSE. The instance still answers but its state is undefined: the provider closes it itself on every error that is not a deadline or cancel, as `guarded` in S4-T06 says. A test asserts that the instance was closed.
+3. **The cost of interruption.** `WithCloseOnContextDone(true)` made needle3 about four times slower in a same-minute comparison under load (init 54–57 s against 14.5 s; Q1 16–24 s against 3.3–5.2 s). It is still required wherever a call must be stoppable. So the provider has two modes:
+   - `type Options struct{ NoInterrupt bool }` and `func NewProviderWith(engine []byte, store Store, o Options) *Provider`; `NewProvider(engine, store)` is `NewProviderWith(engine, store, Options{})`, the interruptible mode.
+   - The process-wide state holds one lazily built runtime and compiled module per mode; a process that uses one mode builds only that one. The slot is shared by both modes.
+   - With `NoInterrupt` the runtime is built without `WithCloseOnContextDone`. A running engine call cannot be stopped; the provider checks its context before every engine call and returns 93 `time limit` when the context is done.
+   - Who uses which: the agent's `wasbas` tool (a server process) ALWAYS uses the interruptible mode. `wasbas-dev run --models` uses `NoInterrupt` (the developer's own process, which Ctrl-C ends) and says so in its help text. `TestReferenceModels` compares bytes in `NoInterrupt` mode and, in one further subtest, runs Q1 in the interruptible mode (same canonical bytes) and one call with a 500 ms deadline (93 `time limit`, a following call answers again).
+4. **Limits are provisional.** `CallLimit = 60 s` and the run budget of 120 s (X11) were chosen before this measurement; a first call includes instantiate, load and init. S4-T07 logs quiet-machine timings for instantiate, load, init, Q1 and embed in BOTH modes and writes them to `C:/disposable/wasbas/cactus/work/S4-T07/timings.txt`. The coordinator fixes the numbers of X11 before S4-T08 starts.
+5. **Compilation.** Compiling `cactus.wasm` takes about 1 s cold; the compiled module kept for the life of the process is enough. No compilation cache directory.
+6. **Concurrency.** Two instances of one compiled module ran jobs on two goroutines without interference. The plan's single slot stays, because of memory.
+7. `C:\disposable\wasbas\cactus\dl\models\en5.wav` exists now (S3-T11 copied it).
