@@ -4,7 +4,7 @@ import { createMatch, fire, step } from '../ui/js/desktop/apps/voxel-territory/m
 import { breath } from '../ui/js/desktop/apps/voxel-territory/marksmanship.js';
 import { contactZone } from '../ui/js/desktop/apps/voxel-territory/rules.js';
 import { ladderLayout } from '../ui/js/desktop/apps/voxel-territory/rungs.js';
-import { steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
+import { steer, think } from '../ui/js/desktop/apps/voxel-territory/squad.js';
 import { revive } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
 import { focusHeight } from '../ui/js/desktop/apps/voxel-territory/world.js';
 
@@ -66,6 +66,41 @@ function marksmanship() {
     assert.ok(Math.abs(Math.atan2(round.tz - sniper.z, round.tx - sniper.x) - sniper.yaw - offset.yaw) < 1e-6);
     sniper.height = 0.5;
     assert.ok(Math.abs(breath(sniper, s.time).yaw) < Math.abs(offset.yaw) * 0.1);
+}
+
+function duel(difficulty, botsOnly) {
+    // The same roster slot can be a human or a watched bot.
+    const g = createMatch({ difficulty, botsOnly, team: difficulty % 2, teamSize: 8 });
+    g.time = 10;
+    for (const actor of g.actors) actor.hp = actor.shield = 0;
+    const target = g.actors[g.player], bot = g.actors.find(a => a.team !== target.team);
+    Object.assign(target, { x: -56, y: 0, z: 7, hp: 100 });
+    Object.assign(bot, { x: -56, y: 0, z: 0, yaw: Math.PI / 2, hp: 100, focus: 0.5, charge: 0 });
+    think(g, bot);
+    assert.equal(bot.target, target);
+    const ready = bot.ready;
+    g.time += 0.2;
+    think(g, bot);
+    assert.equal(bot.ready, ready, 'tracking a visible target restarted the reaction delay');
+    Object.assign(bot, { goal: { x: bot.x, z: bot.z }, job: 'guard', slot: 3, pitch: -0.07 });
+    g.random = () => 0.85;
+    g.time = ready - 1 / 30;
+    steer(g, bot, 1 / 30);
+    assert.ok(bot.lastShot < 10, 'bot fired before acquiring the target');
+    g.time = ready;
+    steer(g, bot, 1 / 30);
+    const shot = g.events.find(e => e.type === 'shot');
+    assert.equal(shot?.time, ready);
+    return { delay: Math.round((ready - 10) * 1000), error: Math.abs(Math.atan2(shot.tx + 56, shot.tz)) };
+}
+
+function difficultyLevels() {
+    for (const [level, baseline, extra, spread] of [[0, 515, 80, 1.06], [1, 385, 50, 1.03], [2, 255, 0, 1]]) {
+        const peer = duel(level, true), player = duel(level, false);
+        assert.equal(peer.delay, baseline);
+        assert.equal(player.delay, baseline + extra);
+        assert.ok(Math.abs(player.error / peer.error - spread) < 1e-6);
+    }
 }
 
 function burst() {
@@ -176,6 +211,7 @@ function ladder() {
 export function checkEngagements() {
     aid();
     marksmanship();
+    difficultyLevels();
     burst();
     ladder();
 }

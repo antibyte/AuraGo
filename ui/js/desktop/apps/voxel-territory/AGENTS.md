@@ -539,6 +539,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   zoom, increasing with quick follow-up shots. `squad.js` chooses short bursts
   for visible groups and rechecks the target with each shot. Follow the
   medic's bent posture in `rules.js` and `world.js` during treatment.
+- Give a human target a small advantage on Easy and Normal. Add 80/50 ms
+  respectively to the bot's reaction on acquiring a new target and widen
+  its firearm spread by 6/3%. Keep Hard, bot duels, Spectate, player
+  accuracy, hit volumes and damage unchanged.
 - Schedule wounded voices in match time on a separate random stream. Muting,
   decoding, radio priority and observer position cannot affect bot decisions.
   An available enemy bot within 5 m may turn to the cue. Require personal

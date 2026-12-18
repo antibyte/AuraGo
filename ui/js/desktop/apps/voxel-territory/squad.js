@@ -4,6 +4,7 @@ import { crossingRoute, flankOrder, sighting } from './flank.js';
 import { dist, wrap, clamp, arena } from './maps.js';
 import { clear, visible, nearest, onStreet, point, nextStep, cell, field, floorAt, focusHeight, trace } from './world.js';
 import { ability, move, fire } from './match.js';
+import { botAimAdjustment } from './marksmanship.js';
 import { chooseWeapon, useEquipment, vergeGoal, watchForThrow } from './tactics.js';
 import { station, platformStep, deckStep, avoid } from './vantage.js';
 import { primary } from './loadout.js';
@@ -55,7 +56,10 @@ function perceive(g, a) {
             }
         }
     }
-    if (best !== a.target) a.ready = g.time + 0.22 + 0.33 * (1 - a.focus) + 0.13 * (1 - g.difficulty);
+    if (best !== a.target) {
+        a.ready = g.time + 0.22 + 0.33 * (1 - a.focus) + 0.13 * (1 - g.difficulty);
+        a.ready += botAimAdjustment(best, g.difficulty).delay;
+    }
     a.target = best;
     watchForThrow(g, a, best);
     if (best) {

@@ -133,7 +133,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   of the 16-per-side menu default. Pass 16 for 32-actor self-play. Check each
   briefing flight for clearance, loop continuity and reduced motion.
   `test-voxel-territory-engagements.mjs` checks medic hit volumes, scoped aim,
-  burst accuracy, target loss, ladder separation above tunnels, running
+  reaction time and shot spread against a human and a watched bot at all
+  three difficulties, burst accuracy, target loss, ladder separation above tunnels, running
   past ladders and free aim on the rungs. The specialist suite checks each
   map's ladder approaches and landings for position and heading jumps.
   `test-voxel-territory-feedback.mjs` checks stance changes, recoil and recovery,

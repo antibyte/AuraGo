@@ -1,5 +1,17 @@
 import { clamp, wrap } from './maps.js';
 
+// Adjust the intended duel before tracing the shot. Stray rounds still hit normally.
+const unmodified = { delay: 0, spread: 1 };
+const againstPlayer = [
+    { delay: 0.08, spread: 1.06 },
+    { delay: 0.05, spread: 1.03 },
+    unmodified,
+];
+
+export function botAimAdjustment(target, difficulty) {
+    return target?.human ? againstPlayer[difficulty] ?? unmodified : unmodified;
+}
+
 // The camera and the simulation sample the same breath. Keep the input
 // angles untouched, otherwise mouse motion would integrate the sway.
 export function breath(a, time) {

@@ -1,5 +1,5 @@
 import { emplacement, gunTick, gunView, leaveGun, operate } from './placement.js';
-import { breath, bloom, impulse, recoverAim } from './marksmanship.js';
+import { breath, bloom, botAimAdjustment, impulse, recoverAim } from './marksmanship.js';
 import { tryLedgeFall, ledgeStep } from './ledge.js';
 import { trackContact } from './overrun.js';
 import { spaceStep, waitForRungs } from './spacing.js';
@@ -444,6 +444,7 @@ export function fire(g, a, spread = 0, intended, zoom = false) {
     const sway = zoom && gun.key === 'scope' ? breath(a, g.time) : null;
     const heat = bloom(a, gun, g.time);
     if (spread) spread = spread * gun.spread * (1 + 0.09 * heat) + heat * 0.002;
+    if (!a.human) spread *= botAimAdjustment(a.target, g.difficulty).spread;
     if (rank(a.xp[ACCURACY]) >= 3) spread *= 0.65;
     const yaw = a.yaw + (sway?.yaw ?? 0) + (g.random() - 0.5) * spread,
         pitch = a.pitch + (sway?.pitch ?? 0) + (g.random() - 0.5) * spread;
