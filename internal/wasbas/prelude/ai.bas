@@ -646,6 +646,19 @@ Private Function __AiPx(g As Double, n As Integer) As Integer
     Return Int(d)
 End Function
 
+' __AiOutline builds the outline of one object from the flat pairs of m. It owns
+' its array: a field shares the array it is assigned from, so every object needs
+' a fresh one.
+Private Function __AiOutline(m As String, pc As Integer, w As Integer, h As Integer) As Vec2()
+    Dim pts() As Vec2
+    Dim j As Integer
+    ReDim pts(pc - 1)
+    For j = 0 To pc - 1
+        pts(j) = Vec2(Val(JsonGet(m, "/" & (2 * j))) * w / 1000, Val(JsonGet(m, "/" & (2 * j + 1))) * h / 1000)
+    Next
+    Return pts
+End Function
+
 ' __AiSceneDecode turns the engine's answer of a vision job into a Scene. k is
 ' width * 4096 + height of the image.
 Private Function __AiSceneDecode(raw As String, k As Integer) As Scene
@@ -665,7 +678,6 @@ Private Function __AiSceneDecode(raw As String, k As Integer) As Scene
     Dim x2 As Double
     Dim y2 As Double
     Dim pc As Integer
-    Dim pts() As Vec2
     Dim n As Integer = JsonCount(raw, "/objects")
     For i = 0 To n - 1
         d = JsonValue(raw, "/objects/" & i)
@@ -694,13 +706,7 @@ Private Function __AiSceneDecode(raw As String, k As Integer) As Scene
             m = JsonValue(d, base)
             pc = JsonCount(m, "") \ 2
             If pc > 4096 Then pc = 4096
-            If pc > 0 Then
-                ReDim pts(pc - 1)
-                For j = 0 To pc - 1
-                    pts(j) = Vec2(Val(JsonGet(m, "/" & (2 * j))) * w / 1000, Val(JsonGet(m, "/" & (2 * j + 1))) * h / 1000)
-                Next
-                o.Outline = pts
-            End If
+            If pc > 0 Then o.Outline = __AiOutline(m, pc, w, h)
         End If
         sc.Objects.Add(o)
     Next
