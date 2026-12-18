@@ -1,5 +1,6 @@
 import { clear, floorAt } from './world.js';
 import { arena, sites } from './maps.js';
+import { personnel } from './personnel.js';
 
 // Use the game's articulated actors on short, preflighted tracks. No worker
 // input, simulated kills or tactical contacts are created for the film.
@@ -32,7 +33,7 @@ export function stagedSquad(group, rig, floor, room) {
                 track.push({ x: px, z: pz, y });
             }
             if (track.length < 25) continue;
-            const model = rig.soldier(s.attack, role, i);
+            const model = rig.soldier(s.attack, role, personnel(s.index, s.attack)[i].appearance);
             group.add(model.root);
             actors.push({ a, model, track, yaw: using ? -0.25 : tank ? -0.17 : 0 });
         }

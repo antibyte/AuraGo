@@ -39,12 +39,8 @@ import { climbAccess, approach } from './landscape.js';
 import { ladderLayout } from './rungs.js';
 import { loadout, profile, slots, finishReload, reload, LAUNCH_INTERVAL } from './loadout.js';
 import { activate, blast, equipmentView, equipmentTick, projectileTick, impactCover, unavailable } from './devices.js';
-const names = [
-    ['Rook', 'Moss', 'Pierce', 'Hollis', 'Cass', 'Ward', 'Ash', 'Byrd',
-        'Reed', 'Doyle', 'Walsh', 'Hale', 'Finch', 'Stone', 'Pike', 'Lane'],
-    ['Hahn', 'Linde', 'Bauer', 'Berg', 'Kraus', 'Fuchs', 'Winter', 'Eck',
-        'Beck', 'Dietz', 'Voss', 'Haas', 'Roth', 'Stark', 'Wolff', 'Kern'],
-];
+import { personnel } from './personnel.js';
+
 const roster = [0, 1, 2, 3, 4, 0, 1, 2];
 export function createMatch({
     index = 0,
@@ -114,9 +110,11 @@ export function createMatch({
     for (let id = 0; id < 2 * teamSize; id++) {
         const side = Math.floor(id / teamSize), position = id % teamSize;
         const player = id === g.player && !botsOnly;
+        const member = personnel(index, side)[position];
         const a = {
             id,
-            name: names[side][position],
+            name: member.name,
+            appearance: member.appearance,
             team: side,
             launcherOnly,
             // Mission stock belongs to the player, independent of deaths and class changes.
@@ -912,6 +910,7 @@ export function snapshot(g, cutOffset = 0) {
     const actors = g.actors.map((a) => ({
         id: a.id,
         name: a.name,
+        appearance: a.appearance,
         team: a.team,
         role: a.role,
         x: a.x,

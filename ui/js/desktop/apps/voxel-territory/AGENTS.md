@@ -385,6 +385,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   of opponents seen by a teammate within 30 seconds. Keep each report fixed
   until another visual observation. Expire it on respawn or leg change.
   Only neutral free flight and the paused observer overview show both sides.
+  `personnel.js` assigns a name and appearance per site, team and squad slot.
+  Keep the Italian-led Libyan detachment on the three North African sites and
+  the individual reservist in the second Axis squad at Gießerei 7. These
+  fictional assignments never change abilities or AI. Preserve the same face
+  in the briefing, field and voxel HUD through class changes and uniform theft.
   `instruments.js` defaults to the team head from the soldier kit via
   `field-portrait.js`. Keep the HD `portraits.webp` option, four wound states,
   helmet loss, blinks and flinches. Reduced motion keeps the still poses.

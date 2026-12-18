@@ -453,7 +453,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         if (!gpu) renderer.shadowMap.enabled = quality !== 0;
     }
     function display(old, team, role, variation, first = false) {
-        if (old && old.team === team && old.role === role) return old;
+        if (old && old.team === team && old.role === role && old.variation === variation) return old;
         if (old) overlay.remove(old.root);
         const actor = rig.soldier(team, role, variation, first);
         overlay.add(actor.root);
@@ -558,7 +558,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                 impactShake = lightFlash = lamp.intensity = 0;
                 if (post) rim.color.setHex(0xa8d7fc);
             } else {
-                arms = display(arms, p.hp && p.disguise > s.time ? 1 - p.team : p.team, p.role, 0, true);
+                arms = display(arms, p.hp && p.disguise > s.time ? 1 - p.team : p.team, p.role, p.appearance ?? 0, true);
                 // Only a spectator follows the medic's gaze. Never steer a player's camera.
                 const watching = s.watching >= 0;
                 const gait = arms.update(p, s.time, zoom, floor, room, reduced, world, events,
@@ -656,9 +656,10 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                 const masked = a.hp && a.disguise > s.time;
                 const uniform = masked ? 1 - a.team : a.team;
                 const outfit = masked ? (a.coverRole ?? a.role) : a.role;
-                if (!model || model.role !== outfit || model.team !== uniform) {
+                const variation = a.appearance ?? 0;
+                if (!model || model.role !== outfit || model.team !== uniform || model.variation !== variation) {
                     if (model) unitRoot.remove(model.root);
-                    units[a.id] = model = rig.soldier(uniform, outfit, a.id % 3);
+                    units[a.id] = model = rig.soldier(uniform, outfit, variation);
                     unitRoot.add(model.root);
                 }
                 // The observer can lean into a neighbour or enter a model in

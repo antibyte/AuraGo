@@ -27,6 +27,13 @@ Choose **Single map** to play only the selected site. **Stopwatch** runs two leg
 
 Friendly fire starts enabled. The stamp on the map gives your team's assignment. Both sides include teammates controlled by the local simulation.
 
+The fictional Axis roster varies by location. Hafenfeuer, Salzpfanne and
+Sternwarte feature an Italian-led Libyan detachment. At Gießerei 7 a Black
+German reservist joins the second squad in 16v16. These are individual
+characters with the same class rules as their teammates. The default voxel
+portrait follows the soldier's face, even under a stolen helmet. The optional
+HD portrait uses a single illustrated character.
+
 | Campaign | Site | Minutes | Objectives in order |
 | --- | --- | ---: | --- |
 | Sandsturm | Hafenfeuer | 21 | Port office, bridge, cargo escort |

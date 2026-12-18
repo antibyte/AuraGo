@@ -43,7 +43,7 @@ export function instruments(root, el, atlas, kit) {
         root.hidden = !a;
         if (!a) return;
         const frame = faceFrame(a, time, reduced);
-        const next = [frame, a.id, a.team, a.role, hd].join('/');
+        const next = [frame, a.id, a.team, a.role, a.appearance, hd].join('/');
         if (next !== portrait) {
             portrait = next;
             face.classList.toggle('vt-pixels', !hd);

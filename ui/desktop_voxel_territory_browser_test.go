@@ -806,7 +806,8 @@ await start();window.loaded=true;
             key('KeyV');key('KeyL');key('Digit4');key('KeyR');cycle(0)}`)
 	page.Timeout(10 * time.Second).MustWait(`()=>vt().watching===0&&!vt().camera&&document.querySelector('.vt-identity').textContent.includes('Rook')`)
 	page.MustEval(`()=>cycle(2)`)
-	page.Timeout(10 * time.Second).MustWait(`()=>vt().watching===31&&document.querySelector('.vt-identity').textContent.includes('Kern')`)
+	page.Timeout(10 * time.Second).MustWait(`()=>vt().watching===31&&watchedRoster[31]?.name&&
+            document.querySelector('.vt-identity').textContent.includes(watchedRoster[31].name)`)
 	shot("bot-view")
 	page.MustEval(`()=>{window.detachFrom=watchedRoster[vt().watching];key('Space');key('Space',false)}`)
 	page.Timeout(10 * time.Second).MustWait(`()=>{

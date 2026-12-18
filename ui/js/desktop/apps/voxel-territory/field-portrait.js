@@ -1,5 +1,18 @@
 // The profile and the field model share palette indices and the centimetre kit.
+// Face mesh (moustache, clean-shaven or beard), skin and hair.
+const faces = [
+    [0, 0xd09b77, 0x453123],
+    [1, 0x935e46, 0x372520],
+    [2, 0xe0b28a, 0x805034],
+    [1, 0xdfb394, 0x856445],
+    [1, 0xc48e69, 0x3c2b21],
+    [0, 0x87513b, 0x291e1a],
+    [2, 0xb77b55, 0x372720],
+];
+export const facePart = variation => 'face' + faces[variation][0];
+
 export function uniformColors(team, role, variation) {
+    const [, skin, hair] = faces[variation];
     return [
         team ? 0x667984 : 0xaa9965,
         team ? 0x354249 : 0x5e6449,
@@ -7,8 +20,8 @@ export function uniformColors(team, role, variation) {
         0x815938,
         0xd3a34b,
         0x503329,
-        [0xd09b77, 0x935e46, 0xe0b28a][variation],
-        [0x453123, 0x372520, 0x805034][variation],
+        skin,
+        hair,
         0x171d1e,
         team ? 0x43535c : 0x636e46,
         team ? 0x859e9f : 0xc2aa74,
@@ -28,7 +41,7 @@ function shade(rgb, amount) {
 // Rasterize just the front faces of the kit on a 39-cell grid. The depth
 // differences give the brim, nose, jaw and cheekbones their edge lighting.
 export function paintHead(ink, kit, a, frame) {
-    const variation = a.id % 3, colors = uniformColors(a.team, a.role, variation);
+    const variation = a.appearance ?? 0, colors = uniformColors(a.team, a.role, variation);
     const hurt = frame % 4, blink = frame & 4;
     const depth = new Int16Array(39 * 39).fill(100);
     const material = new Int8Array(depth.length);
@@ -45,7 +58,7 @@ export function paintHead(ink, kit, a, frame) {
             }
         }
     }
-    layer('face' + variation, 0);
+    layer(facePart(variation), 0);
     if (a.helmet) layer('helmet' + a.team, a.team ? 2 : 0);
     const block = (x, y, w, h, color) => {
         ink.fillStyle = color;

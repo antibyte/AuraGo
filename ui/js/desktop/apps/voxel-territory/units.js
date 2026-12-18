@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { uniformColors } from './field-portrait.js';
+import { facePart, uniformColors } from './field-portrait.js';
 import { gunGrip } from './heavy-mg-view.js';
 import { clamp } from './maps.js';
 import { detachedPart } from './fragment.js';
@@ -625,7 +625,7 @@ export function armory(kit) {
             add(body, 'torso');
             pack = add(body, 'pack' + role);
             head = group(body, 0, 0.52, -0.035);
-            add(head, 'face' + variation);
+            add(head, facePart(variation));
             helmet = add(head, 'helmet' + team);
             for (const sign of [-1, 1]) {
                 const thigh = add(root, 'thigh', sign * 0.108, 0.89, 0);
@@ -737,7 +737,7 @@ export function armory(kit) {
             }
             return finish ? null : m;
         };
-        return { root, body, prop, skin, update, team, role };
+        return { root, body, prop, skin, update, team, role, variation };
     }
     return {
         soldier,

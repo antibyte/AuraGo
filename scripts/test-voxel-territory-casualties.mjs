@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { createMatch, snapshot } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
+import { paintHead } from '../ui/js/desktop/apps/voxel-territory/field-portrait.js';
+import { personnel } from '../ui/js/desktop/apps/voxel-territory/personnel.js';
+import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { bodyContacts } from '../ui/js/desktop/apps/voxel-territory/body-contact.js';
 import { changeUniform } from '../ui/js/desktop/apps/voxel-territory/scouting.js';
 
@@ -10,13 +13,43 @@ const flat = () => 0;
 const room = () => true;
 const chest = model => model.body.localToWorld(new Vector3(0, 0.27, 0));
 
+function casting(kit, data) {
+    const portraits = new Map(), models = new Map();
+    for (const index of sites.keys()) {
+        const axis = personnel(index, 1);
+        assert.equal(new Set(axis.map(member => member.name)).size, 16);
+        assert.deepEqual(axis.filter(m => !personnel(6, 1).includes(m)).map(m => m.name),
+            index < 3 ? ['Rossi', 'Idris', 'Salim', 'Faraj'] : index === 4 ? ['Weber'] : []);
+        for (const { appearance } of axis) {
+            if (portraits.has(appearance)) continue;
+            const ink = { colors: [], fillRect() { this.colors.push(this.fillStyle); } };
+            paintHead(ink, data, { id: 8, team: 1, role: 0, helmet: false, appearance }, 0);
+            portraits.set(appearance, ink.colors.join('/'));
+            const face = team => kit.soldier(team, 0, appearance).body.children[2].children[0].geometry;
+            models.set(appearance, face(1));
+            assert.equal(face(0), face(1), 'disguise changed the face');
+        }
+    }
+    assert.equal(new Set(portraits.values()).size, portraits.size, 'HUD ignored a different face at the same ID');
+    assert.equal(new Set(models.values()).size, portraits.size, 'uniform cache conflated faces');
+    for (const teamSize of [8, 16]) {
+        const s = snapshot(createMatch({ index: 1, teamSize, botsOnly: true }));
+        for (const a of s.actors) {
+            const { name, appearance } = personnel(s.index, a.team)[a.id % teamSize];
+            assert.equal(a.name, name);
+            assert.equal(a.appearance, appearance);
+        }
+    }
+}
+
 function outfit(kit, team, role) {
     const g = createMatch({ index: 0, role: 4, team: 1 - team });
     const scout = Object.assign(g.actors[g.player], { x: -56, y: 0, z: 0 });
-    const source = Object.assign(g.actors[team * g.teamSize], {
+    const source = Object.assign(g.actors[team * g.teamSize + 5], {
         x: -55, y: 0, z: 0, role, hp: 0, hitAt: 0, down: 30, fall: { from: 0, speed: 0 },
     });
-    const model = kit.soldier(team, role, role % 3);
+    const model = kit.soldier(team, role, source.appearance);
+    const original = scout.appearance;
     const { body, skin, prop } = model;
     const [, pack, head] = body.children;
     const helmet = head.children[1];
@@ -31,6 +64,8 @@ function outfit(kit, team, role) {
     const before = chest(model);
     changeUniform(g, scout, 0.01, true);
     show(2);
+    assert.equal(scout.coverName, source.name);
+    assert.equal(snapshot(g).actors[scout.id].appearance, original);
     assert.ok(!pack.visible && !helmet.visible && !prop.visible);
     assert.ok(before.distanceTo(chest(model)) < 0.001, 'theft reset the pose');
     for (let i = 0; i < skin.length; i++) {
@@ -126,7 +161,9 @@ function crossedBodies(kit, base) {
 }
 
 export function checkCasualties() {
-    const kit = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
+    const data = JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json'));
+    const kit = armory(data);
+    casting(kit, data);
     const base = snapshot(createMatch({ index: 1 })).actors[1];
     for (const team of [0, 1]) for (let role = 0; role < 5; role++) outfit(kit, team, role);
     for (const hz of [30, 60, 144]) contact(kit, base, false, false, hz);
