@@ -311,6 +311,21 @@ var intrinsics = map[string]struct {
 	"__mediasetimagepixels": {2, types.TVoid},
 	"__mediasoundsamples":   {1, types.TString},
 	"__mediamicsamples":     {1, types.TString},
+
+	// The AI intrinsics (AI plan 2, contract K4). __AiResult has the type of
+	// its sample; the entry is a placeholder.
+	"__aicomplete": {2, types.TInteger},
+	"__aiembed":    {1, types.TInteger},
+	"__aiwait":     {2, types.TVoid},
+	"__aistate":    {1, types.TInteger},
+	"__airaw":      {1, types.TString},
+	"__aierror":    {1, types.TString},
+	"__aicancel":   {1, types.TVoid},
+	"__aifree":     {1, types.TVoid},
+	"__aitools":    {1, types.TString},
+	"__airun":      {2, types.TInteger},
+	"__aischema":   {1, types.TString},
+	"__airesult":   {3, types.TVoid},
 }
 
 // intrinsicExpr checks "__Name(args)" in an expression of a prelude file. Like
@@ -364,6 +379,7 @@ func (c *checker) intrinsic(node ast.Node, id *ast.Ident, args []ast.Expr, inExp
 		ok = !bad(t)
 	}
 	result := spec.result
+	var dec *AiDecode
 	switch fold(id.Name) {
 	case "__equals":
 		ok = c.coerce(args[1], c.expr(args[1]), t, ctxConvert) && ok
@@ -402,6 +418,32 @@ func (c *checker) intrinsic(node ast.Node, id *ast.Ident, args []ast.Expr, inExp
 		ok = c.parArgs(args, t, types.TInteger) && ok
 	case "__mediasetimagepixels":
 		ok = c.parArgs(args, t, types.TInteger, types.TString) && ok
+	case "__aicomplete":
+		ok = c.parArgs(args, t, types.TString, types.TString) && ok
+	case "__aiembed":
+		ok = c.parArgs(args, t, types.TString) && ok
+	case "__aiwait":
+		ok = c.parArgs(args, t, types.TInteger, types.TInteger) && ok
+	case "__airun":
+		ok = c.parArgs(args, t, types.TInteger, types.TString) && ok
+	case "__aistate", "__airaw", "__aierror", "__aicancel", "__aifree", "__aitools":
+		ok = c.parArgs(args, t, types.TInteger) && ok
+	case "__aischema":
+		// __AiSchema(sample As T) As String: T is a record Type (WB2614).
+		if ok {
+			if dec = c.aiSample(args[0], t, true); dec == nil {
+				ok = false
+			}
+		}
+	case "__airesult":
+		// __AiResult(sample As T, job As Integer, k As Integer) As T.
+		ok = c.parArgs(args, t, t, types.TInteger, types.TInteger) && ok
+		if ok {
+			if dec = c.aiSample(args[0], t, false); dec == nil {
+				ok = false
+			}
+		}
+		result = t
 	default:
 		// __ParWait,__ParKill and __ParFork take one Integer.
 		ok = c.coerce(args[0], t, types.TInteger, ctxConvert)
@@ -410,7 +452,7 @@ func (c *checker) intrinsic(node ast.Node, id *ast.Ident, args []ast.Expr, inExp
 		return nil
 	}
 	n := len(args)
-	c.info.Calls[node] = &Call{Kind: CallIntrinsic, Args: args, Defaults: make([]*types.ConstValue, n), ByRefOut: make([]bool, n), Result: result}
+	c.info.Calls[node] = &Call{Kind: CallIntrinsic, Args: args, Defaults: make([]*types.ConstValue, n), ByRefOut: make([]bool, n), Result: result, Ai: dec}
 	if inExpr && result.Kind() == types.Void {
 		c.report("WB2005", id.S, "name", id.Name)
 		return nil

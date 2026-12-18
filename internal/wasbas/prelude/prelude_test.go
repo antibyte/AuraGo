@@ -60,6 +60,30 @@ var uses = map[string]string{
 		"Dim m() As Single = MicSamples(160)\n" +
 		"Dim s() As Single = SoundSamples(1)\n" +
 		"Print UBound(m); UBound(s); UBound(pix, 1)\n",
+	"ai": "' Opens a door.\n" +
+		"Tool Sub Open(target As String) When \"open\"\n" +
+		"    Print target\n" +
+		"End Sub\n" +
+		"' Tool Sub Shut: closes a door.\n" +
+		"Tool Sub Shut(target As String)\n" +
+		"End Sub\n" +
+		"Type Parcel\n" +
+		"    Name As String\n" +
+		"    Weight As Integer\n" +
+		"End Type\n" +
+		"Dim u As Understanding = Understand(\"open the door\")\n" +
+		"Dim v As Understanding = Understand(\"open the door\", Open, Shut)\n" +
+		"Dim j As Job(Of Understanding) = StartUnderstand(\"open\", Open)\n" +
+		"Dim p As Parcel\n" +
+		"Dim ok As Boolean = Extract(\"a box of 3 kg\", p)\n" +
+		"Dim q As Job(Of Parcel) = StartExtract(\"a box\", p)\n" +
+		"Dim a() As Single = Embed(\"hello\")\n" +
+		"Dim e As Job(Of Single()) = StartEmbed(\"hello\")\n" +
+		"Dim tc As ToolCall = u.Calls(0)\n" +
+		"Print tc.Name; tc.Arguments; u.Rejected; v.Confidence; u.Reason; j.Done; q.Result.Name; ok\n" +
+		"Print Similarity(a, e.Result); AiConfidence(); AiReason(); j.Success\n" +
+		"j.Wait()\n" +
+		"j.Cancel()\n",
 	"qb": "'$DIALECT: QB\n" +
 		"CLS\n" +
 		"COLOR 20, 1\n" +

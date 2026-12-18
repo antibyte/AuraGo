@@ -123,6 +123,7 @@ type Call struct {
 	Pack       bool          // the last (ParamArray) parameter receives a new array of Packed
 	Packed     []ast.Expr    // the packed ParamArray elements, each converted to the element type
 	Extra      []ast.Expr    // BindPrelude: QB arguments beyond the procedure's parameters; evaluated and dropped
+	Ai         *AiDecode     // CallIntrinsic __AiResult and __AiSchema: the decoder or the record schema (K6)
 }
 
 // IndexInfo describes an array element access; every subscript carries Convert

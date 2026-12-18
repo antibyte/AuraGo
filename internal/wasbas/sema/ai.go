@@ -58,6 +58,8 @@ type AiInfo struct {
 	Tools   []*AiTool
 	Sets    [][]int
 	SetJSON []string
+	// Records holds the schema of each record Type that Extract fills.
+	Records map[*types.StructType]*AiRecord
 }
 
 // aiTools is the finisher of the Tool Sub checks: the declaration rules, the
@@ -124,6 +126,7 @@ func (c *checker) aiTools() {
 		info.Sets[0] = append(info.Sets[0], i+1)
 	}
 	info.SetJSON = []string{toolsJSON(info.Tools)}
+	c.aiAttach(info)
 	c.prog.Ai = info
 }
 

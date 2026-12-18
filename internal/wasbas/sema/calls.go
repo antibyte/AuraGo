@@ -207,7 +207,11 @@ func (c *checker) call(node ast.Node, name *ast.Ident, sym *Symbol, args []ast.E
 			c.exprs(args)
 			return nil
 		}
-		res = c.procCall(name, sym, args)
+		if r, handled := c.aiUnderstand(name, sym, args); handled {
+			res = r
+		} else {
+			res = c.procCall(name, sym, args)
+		}
 	case sym.Kind == SymBuiltin && (sym.Builtin.Kind == builtins.FuncKind || sym.Builtin.Kind == builtins.SubKind):
 		res = c.builtinCall(name, sym.Builtin, args)
 	case sym.Kind == SymBuiltin && c.qbSpecial(name, sym.Builtin):
