@@ -918,4 +918,24 @@
 
     IDE.supportsSIMD = supportsSIMD;
     IDE.createRunner = createRunner;
+
+    // createThreadStatus(root, node, t) shows "Threads: running/total" in the status bar node while threads run (C11)
+    // and marks the app root with the mode that runs them. show(info) takes a wb:threads payload; sync(state) follows
+    // the run state: idle and building clear the threads, any other state shows the last payload again.
+    function createThreadStatus(root, node, t) {
+        let last = null;
+        function show(info) {
+            last = info;
+            if (!info) {
+                delete root.dataset.threadsMode;
+            } else if (info.running > 0 && node.dataset.state === 'running') {
+                node.textContent = t('wasbas.run.threads', { running: info.running, total: info.total });
+                root.dataset.threadsMode = info.mode;
+            } else {
+                node.textContent = t('wasbas.run.' + node.dataset.state);
+            }
+        }
+        return { show, sync: value => show(value === 'idle' || value === 'building' ? null : last) };
+    }
+    IDE.createThreadStatus = createThreadStatus;
 })();
