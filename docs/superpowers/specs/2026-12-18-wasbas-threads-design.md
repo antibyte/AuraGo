@@ -367,7 +367,7 @@ Lower generates `$enc_<key>` and `$dec_<key>` per static type, next to the `$cop
 | WB2608 | Parallel For: the loop variable must be Integer or Long |
 | WB2609 | Parallel For: '{arr}' is written, so it may only be used as '{arr}({var}, …)' |
 
-- All are errors. They are reported at the `Thread` or `Parallel For` site, with Related entries pointing at the offending statement and the call chain.
+- All are errors. WB2601–WB2605 are reported at the `Thread` word (at the `Parallel` word when a loop body calls offending code), with Related entries pointing at the offending statement and the call chain. WB2606, WB2607 and WB2609 are reported at the offending place inside the loop body, one per place, with a Related entry at the `Parallel` word. WB2608 is reported at the `Parallel` word.
 - They come from sema, so the live checker shows them (`service/service.go:105-116`).
 - `Read`/`Restore` in thread code use WB2603. Lambdas in a `Parallel For` body use WB2606.
 
