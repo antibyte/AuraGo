@@ -159,7 +159,7 @@ func TestReferenceModels(t *testing.T) {
 		t.Fatal(err)
 	}
 	if st := store.Status("needle3"); st.State != "ready" {
-		t.Skipf("needle3 is not ready in %s: %+v", dir, st)
+		t.Fatalf("WASBAS_AI_MODELS is set but needle3 is not ready in %s: %+v", dir, st)
 	}
 	ctx := context.Background()
 	q1 := func(p *Provider) (string, error) { return p.Complete(ctx, ref.Q1.System, ref.Q1.Tools, ref.Q1.Text) }
@@ -323,7 +323,7 @@ func TestReferenceModels(t *testing.T) {
 
 	t.Run("en5", func(t *testing.T) {
 		if !mediaReady {
-			t.Skip("whistle, mirage or en5.wav is missing")
+			t.Fatal("WASBAS_AI_MODELS is set but whistle, mirage or en5.wav is missing")
 		}
 		got, err := p.Transcribe(ctx, en5PCM, "", "")
 		if err != nil {
@@ -336,7 +336,7 @@ func TestReferenceModels(t *testing.T) {
 
 	t.Run("synth", func(t *testing.T) {
 		if !mediaReady {
-			t.Skip("whistle, mirage or en5.wav is missing")
+			t.Fatal("WASBAS_AI_MODELS is set but whistle, mirage or en5.wav is missing")
 		}
 		got, err := p.Describe(ctx, synthRGB, synthW, synthH, ref.Synth.Options, "")
 		if err != nil {

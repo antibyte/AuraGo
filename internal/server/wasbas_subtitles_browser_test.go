@@ -170,7 +170,7 @@ func wbsubModelFetch(t *testing.T, folder string) func(ctx context.Context, url 
 // measure.txt goes to WASBAS_SHOTS_DIR. Gated by AURAGO_RUN_BROWSER_SMOKE=1 and WASBAS_SHOTS_DIR; the model part also
 // needs WASBAS_AI_MODELS with whistle.cact:
 //
-//	AURAGO_RUN_BROWSER_SMOKE=1 WASBAS_SHOTS_DIR=C:/disposable/wasbas/cactus/shots/subtitles WASBAS_AI_MODELS=C:/disposable/wasbas/cactus/dl/models go test ./internal/server/... -count=1 -timeout 30m -run '(?i)TestWasBasSubtitlesShots'
+//	AURAGO_RUN_BROWSER_SMOKE=1 WASBAS_SHOTS_DIR=<shots-dir> WASBAS_AI_MODELS=<models-dir> go test ./internal/server/... -count=1 -timeout 30m -run '(?i)TestWasBasSubtitlesShots'
 func TestWasBasSubtitlesShots(t *testing.T) {
 	if os.Getenv("AURAGO_RUN_BROWSER_SMOKE") != "1" {
 		t.Skip("set AURAGO_RUN_BROWSER_SMOKE=1 to run the WasBas Subtitle Studio browser test")
@@ -216,7 +216,7 @@ func TestWasBasSubtitlesShots(t *testing.T) {
 			t.Skip("set WASBAS_AI_MODELS to a folder with whistle.cact to run the real model")
 		}
 		if _, err := os.Stat(filepath.Join(folder, "whistle.cact")); err != nil {
-			t.Skipf("no weights: %v", err)
+			t.Fatalf("WASBAS_AI_MODELS is set but whistle.cact is missing: %v", err)
 		}
 		refs := wbsubClip(t)
 		clipEn, err := filepath.Abs(filepath.Join("..", "wasbas", "examples", "subtitles", "assets", "clip-en.wav"))
@@ -375,6 +375,7 @@ func TestWasBasSubtitlesShots(t *testing.T) {
 		wbadvShot(t, page, dir, "sub-mic-3-you")
 		if micWords < 0 {
 			fmt.Fprintf(&b, "\nmicrophone: no TRANSCRIBE you line\n")
+			t.Errorf("the microphone recording produced no TRANSCRIBE line for you")
 		}
 		if err := os.WriteFile(filepath.Join(dir, "measure.txt"), []byte(b.String()), 0o644); err != nil {
 			t.Fatal(err)
