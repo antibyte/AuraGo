@@ -938,12 +938,12 @@
     wb.end = function (code) {
       throw new WasBasExit(code | 0);
     };
-    wb.math_sin = function (x) { return Math.sin(x); };
-    wb.math_cos = function (x) { return Math.cos(x); };
-    wb.math_tan = function (x) { return Math.tan(x); };
-    wb.math_atan = function (x) { return Math.atan(x); };
-    wb.math_exp = function (x) { return Math.exp(x); };
-    wb.math_log = function (x) { return Math.log(x); };
+    wb.math_sin = Math.sin;
+    wb.math_cos = Math.cos;
+    wb.math_tan = Math.tan;
+    wb.math_atan = Math.atan;
+    wb.math_exp = Math.exp;
+    wb.math_log = Math.log;
     wb.math_pow = goPow;
     wb.fmt_f64 = function (x) {
       return host.writeStr(formatDouble(x));
