@@ -520,6 +520,7 @@
   "wasbas.export.models_embed_only": "Skrivebords- og Android-apper har alltid med modellene.",
   "wasbas.export.models_too_big": "Med AI-modellene ville denne appen blitt omtrent {size}. En skrivebords- eller Android-app kan være maks 128 MiB. Velg et annet format.",
   "wasbas.export.models_declined": "Eksporten trenger AI-modellene på denne serveren. Last dem ned, eller velg «Last ned fra huggingface.co ved første start».",
+  "wasbas.export.models_declined_native": "Eksporten trenger AI-modellene på denne serveren. Last dem ned. En skrivebords- eller Android-app har alltid modellene sine med seg.",
   "wasbas.export.models_missing": "AI-modellen {name} finnes ikke på denne AuraGo-serveren.",
   "wasbas.models.remote_notice": "Denne appen bruker AI-modellen {name} ({size}). Laste ned fra huggingface.co? Filen kontrolleres før bruk.",
   "wasbas.models.remote_offline": "Ingen forbindelse til huggingface.co: AI-modellen {name} kunne ikke lastes.",

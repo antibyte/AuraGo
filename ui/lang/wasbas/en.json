@@ -520,6 +520,7 @@
   "wasbas.export.models_embed_only": "Desktop and Android apps always include the models.",
   "wasbas.export.models_too_big": "With the AI models this app would be about {size}. A desktop or Android app can be at most 128 MiB. Choose another format.",
   "wasbas.export.models_declined": "The export needs the AI models on this server. Download them, or choose “Download from huggingface.co on first start”.",
+  "wasbas.export.models_declined_native": "The export needs the AI models on this server. Download them. A desktop or Android app always carries its models inside.",
   "wasbas.export.models_missing": "The AI model {name} is not on this AuraGo server.",
   "wasbas.models.remote_notice": "This app uses the AI model {name} ({size}). Download it from huggingface.co? The file is checked before use.",
   "wasbas.models.remote_offline": "No connection to huggingface.co: the AI model {name} could not be loaded.",

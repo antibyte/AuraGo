@@ -520,6 +520,7 @@
   "wasbas.export.models_embed_only": "Aplikacje na komputer i Androida zawsze zawierają modele.",
   "wasbas.export.models_too_big": "Z modelami AI ta aplikacja miałaby około {size}. Aplikacja na komputer lub Androida może mieć najwyżej 128 MiB. Wybierz inny format.",
   "wasbas.export.models_declined": "Eksport wymaga modeli AI na tym serwerze. Pobierz je albo wybierz „Pobierz z huggingface.co przy pierwszym uruchomieniu”.",
+  "wasbas.export.models_declined_native": "Eksport wymaga modeli AI na tym serwerze. Pobierz je. Aplikacja na komputer lub Androida zawsze zawiera swoje modele w sobie.",
   "wasbas.export.models_missing": "Modelu AI {name} nie ma na tym serwerze AuraGo.",
   "wasbas.models.remote_notice": "Ta aplikacja używa modelu AI {name} ({size}). Pobrać go z huggingface.co? Plik jest sprawdzany przed użyciem.",
   "wasbas.models.remote_offline": "Brak połączenia z huggingface.co: nie udało się wczytać modelu AI {name}.",

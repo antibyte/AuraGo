@@ -668,7 +668,7 @@
                     const need = util.requiredModels(scalar.imports);
                     const modelMode = !need.length ? '' : native ? 'embed' : find('[name=wb-models]:checked').value;
                     if (need.length && !util.modelModes(native ? 'native' : backend ? 'backend' : 'html').includes(modelMode)) {
-                        throw new Error(t('wasbas.export.models_declined'));
+                        throw new Error(t(native ? 'wasbas.export.models_declined_native' : 'wasbas.export.models_declined'));
                     }
                     if (native && need.length && util.embedEstimate(need, selectedBytes()) > util.NATIVE_MAX) {
                         throw new Error(t('wasbas.export.models_too_big', { size: mb(util.embedEstimate(need, selectedBytes())) }));
@@ -690,7 +690,7 @@
                             progress: n => setStatus(t('wasbas.models.progress', { percent: Math.floor(100 * n / size) })) });
                         if (!got.ok) {
                             signal.throwIfAborted();
-                            throw new Error(t(got.reason === 'declined' ? 'wasbas.export.models_declined' : 'wasbas.models.failed', { name: model }));
+                            throw new Error(t(got.reason === 'declined' ? (native ? 'wasbas.export.models_declined_native' : 'wasbas.export.models_declined') : 'wasbas.models.failed', { name: model }));
                         }
                         if (!backend) embedded[model] = await util.toBase64(new Uint8Array(got.bytes));
                     }

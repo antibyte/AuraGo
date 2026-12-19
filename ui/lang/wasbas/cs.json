@@ -520,6 +520,7 @@
   "wasbas.export.models_embed_only": "Aplikace pro počítač a Android modely vždy obsahují.",
   "wasbas.export.models_too_big": "S modely AI by tato aplikace měla zhruba {size}. Aplikace pro počítač nebo Android může mít nejvýše 128 MiB. Zvol jiný formát.",
   "wasbas.export.models_declined": "Export potřebuje modely AI na tomto serveru. Stáhni je, nebo zvol „Při prvním spuštění stáhnout z huggingface.co“.",
+  "wasbas.export.models_declined_native": "Export potřebuje modely AI na tomto serveru. Stáhni je. Desktopová nebo Android aplikace má své modely vždy v sobě.",
   "wasbas.export.models_missing": "Model AI {name} není na tomto serveru AuraGo.",
   "wasbas.models.remote_notice": "Tato aplikace používá model AI {name} ({size}). Stáhnout z huggingface.co? Soubor se před použitím ověří.",
   "wasbas.models.remote_offline": "Bez spojení s huggingface.co: model AI {name} se nepodařilo načíst.",

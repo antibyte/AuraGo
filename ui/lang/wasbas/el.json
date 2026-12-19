@@ -520,6 +520,7 @@
   "wasbas.export.models_embed_only": "Οι εφαρμογές για υπολογιστή και Android περιλαμβάνουν πάντα τα μοντέλα.",
   "wasbas.export.models_too_big": "Με τα μοντέλα AI αυτή η εφαρμογή θα είχε μέγεθος περίπου {size}. Μια εφαρμογή για υπολογιστή ή Android μπορεί να έχει το πολύ 128 MiB. Επίλεξε άλλη μορφή.",
   "wasbas.export.models_declined": "Η εξαγωγή χρειάζεται τα μοντέλα AI σε αυτόν τον διακομιστή. Κατέβασέ τα ή επίλεξε «Λήψη από το huggingface.co στην πρώτη εκκίνηση».",
+  "wasbas.export.models_declined_native": "Η εξαγωγή χρειάζεται τα μοντέλα AI σε αυτόν τον διακομιστή. Κατέβασέ τα. Μια εφαρμογή επιφάνειας εργασίας ή Android περιέχει πάντα τα μοντέλα της μέσα της.",
   "wasbas.export.models_missing": "Το μοντέλο AI {name} δεν υπάρχει σε αυτόν τον διακομιστή AuraGo.",
   "wasbas.models.remote_notice": "Αυτή η εφαρμογή χρησιμοποιεί το μοντέλο AI {name} ({size}). Λήψη από το huggingface.co; Το αρχείο ελέγχεται πριν από τη χρήση.",
   "wasbas.models.remote_offline": "Χωρίς σύνδεση με το huggingface.co: το μοντέλο AI {name} δεν φορτώθηκε.",

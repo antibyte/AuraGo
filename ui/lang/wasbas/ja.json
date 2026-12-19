@@ -520,6 +520,7 @@
   "wasbas.export.models_embed_only": "デスクトップアプリと Android アプリには常にモデルが含まれます。",
   "wasbas.export.models_too_big": "AI モデルを含めると、このアプリは約 {size} になります。デスクトップアプリまたは Android アプリは最大 128 MiB です。別の形式を選んでください。",
   "wasbas.export.models_declined": "書き出しには、このサーバー上の AI モデルが必要です。ダウンロードするか、「初回起動時に huggingface.co からダウンロード」を選んでください。",
+  "wasbas.export.models_declined_native": "書き出しには、このサーバー上の AI モデルが必要です。ダウンロードしてください。デスクトップアプリと Android アプリには、モデルが常に同梱されます。",
   "wasbas.export.models_missing": "AI モデル {name} はこの AuraGo サーバーにありません。",
   "wasbas.models.remote_notice": "このアプリは AI モデル {name} ({size}) を使います。huggingface.co からダウンロードしますか? ファイルは使用前に検証されます。",
   "wasbas.models.remote_offline": "huggingface.co に接続できません。AI モデル {name} を読み込めませんでした。",

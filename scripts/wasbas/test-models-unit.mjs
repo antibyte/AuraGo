@@ -434,6 +434,68 @@ test('the model line asks with two buttons and only a trusted click agrees', asy
   delete globalThis.Element;
 });
 
+test('C-F1: a later question keeps the earlier declined model on the line', async () => {
+  class El {
+    constructor() { this.children = []; this.dataset = {}; this.attrs = {}; this.parentNode = null; this.hidden = false; this.textContent = ''; }
+    setAttribute(k, v) { this.attrs[k] = v; }
+    append(...els) { for (const e of els) this.appendChild(e); }
+    appendChild(e) { e.parentNode = this; this.children.push(e); return e; }
+    insertBefore(e) { return this.appendChild(e); }
+    addEventListener() {}
+    remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(c => c !== this); this.parentNode = null; }
+    focus() {}
+    querySelector() { return null; }
+  }
+  globalThis.document = { createElement: () => new El() };
+  const host = new El();
+  const node = host.appendChild(new El());
+  const line = IDE.createModelStatus(host, node, (k, v) => k.replace('wasbas.models.', '') + ' ' + (v && v.name || ''));
+  const chip = host.children.find(c => c !== node);
+  line.show('declined', { name: 'needle3' });
+  const q = line.ask('whistle', MODELS.models.whistle.size);
+  assert.equal(chip.textContent, 'declined needle3', 'the question does not drop the earlier entry');
+  line.clear();
+  assert.equal(await q, false);
+  assert.equal(chip.hidden, true, 'a plain clear still empties the line for the next run');
+  delete globalThis.document;
+});
+
+test('S-F7: a throwing digest fails that model only', async () => {
+  const MIRAGE = MODELS.models.mirage;
+  const sub = {
+    async digest(alg, buf) {
+      const v = new Uint8Array(buf);
+      if (v[0] === 9) throw new Error('digest rejected');
+      return hexBytes(buf.byteLength === WASM.size ? WASM.sha256 : NEEDLE.sha256).buffer;
+    },
+  };
+  const status = { show() {}, clear() {}, ask: async () => true };
+  const api = async () => ({ downloads: true, models: [{ name: 'mirage', state: 'ready' }, { name: 'needle3', state: 'ready' }] });
+  const doFetch = async url => ({ status: 200, arrayBuffer: async () => bytesOf(url.includes('cactus.wasm') ? WASM.size : url.includes('mirage') ? MIRAGE.size : NEEDLE.size, url.includes('mirage') ? 9 : 1) });
+  const source = IDE.createModelSource({ api, t: k => k, status, fetch: doFetch, subtle: sub, pollMs: 0 });
+  const posted = [];
+  await source.start(['wb_ai.describe', 'wb_ai.complete'], 'run-f7', m => posted.push(m));
+  assert.deepEqual(posted.filter(m => m.type === 'wb:ai-model').map(m => [m.name, m.error || 'bytes']), [['needle3', 'bytes'], ['mirage', 'checksum']]);
+});
+
+test('S-F8: a body that cannot stream is checked by its announced length before it is read', async () => {
+  let read = 0;
+  const run = async headers => {
+    const doFetch = async url => url.includes('cactus.wasm')
+      ? { status: 200, arrayBuffer: async () => bytesOf(WASM.size, 1) }
+      : { status: 200, headers, arrayBuffer: async () => { read++; return bytesOf(NEEDLE.size, 1); } };
+    const source = IDE.createModelSource({ api: async () => ({}), t: k => k, status: { show() {}, clear() {} }, fetch: doFetch, subtle, backend: true });
+    const posted = [];
+    await source.start(['wb_ai.complete'], 'run-f8', m => posted.push(m));
+    return posted.filter(m => m.type === 'wb:ai-model').map(m => m.error || 'bytes');
+  };
+  assert.deepEqual(await run({ get: () => String(NEEDLE.size + 1) }), ['checksum']);
+  assert.deepEqual(await run(undefined), ['network']);
+  assert.equal(read, 0, 'nothing was read for either refusal');
+  assert.deepEqual(await run({ get: () => String(NEEDLE.size) }), ['bytes']);
+  assert.equal(read, 1);
+});
+
 let failed = 0;
 for (const [name, fn] of tests) {
   try {

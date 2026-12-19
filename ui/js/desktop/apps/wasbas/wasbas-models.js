@@ -131,6 +131,12 @@
     async function readBounded(res, size, onBytes) {
         const body = res && res.body;
         if (!body || typeof body.getReader !== 'function') {
+            // Without a stream the whole body is held in memory: the announced length is checked first, and a body
+            // without a usable length is refused.
+            const head = res.headers && typeof res.headers.get === 'function' ? res.headers.get('content-length') : null;
+            const announced = head !== null && /^\d+$/.test(String(head).trim()) ? Number(head) : -1;
+            if (announced < 0) return { reason: 'network' };
+            if (announced > size) return { reason: 'checksum' };
             const buf = await res.arrayBuffer();
             if (buf.byteLength > size) return { reason: 'checksum' };
             if (buf.byteLength < size) return { reason: 'network' };
@@ -243,6 +249,15 @@
         return hex === sha;
     }
 
+    // A throw from verify (a rejected digest) counts as a failed check for that model, never as a failure of the run.
+    async function verified(buffer, sha, subtle) {
+        try {
+            return await verify(buffer, sha, subtle);
+        } catch (err) {
+            return false;
+        }
+    }
+
     async function getBytes(doFetch, url, signal) {
         const res = await doFetch(url, { credentials: 'same-origin', cache: 'no-store', signal });
         if (!res || res.status !== 200) return null;
@@ -341,7 +356,7 @@
         }
         if (!live()) return stale;
         if (!bytes) return bad('network');
-        if (bytes.byteLength !== model.size || !await verify(bytes, model.sha256, o.subtle)) return bad('checksum');
+        if (bytes.byteLength !== model.size || !await verified(bytes, model.sha256, o.subtle)) return bad('checksum');
         return { ok: true, bytes };
     }
 
@@ -390,7 +405,7 @@
             } catch (err) {
                 bytes = null;
             }
-            if (bytes && bytes.byteLength === model.size && await verify(bytes, model.sha256, subtle)) return bytes;
+            if (bytes && bytes.byteLength === model.size && await verified(bytes, model.sha256, subtle)) return bytes;
             try { await store.delete(key); } catch (err) { /* the entry stays; it is checked again next time */ }
             return null;
         }
@@ -486,7 +501,7 @@
                 }
                 if (!live()) return { ok: false, reason: null };
                 if (!got.bytes) return { ok: false, reason: got.reason, line: got.reason === 'network' ? 'remote_offline' : undefined };
-                if (!await verify(got.bytes, model.sha256, subtle)) return { ok: false, reason: 'checksum' };
+                if (!await verified(got.bytes, model.sha256, subtle)) return { ok: false, reason: 'checksum' };
                 return { ok: true, bytes: got.bytes };
             };
             // The portable server of an exported app serves its pack models itself; nothing is asked.
@@ -508,7 +523,7 @@
                 }
                 if (!live()) return { ok: false, reason: null };
                 if (!got.bytes) return { ok: false, reason: got.reason };
-                if (!await verify(got.bytes, model.sha256, subtle)) return { ok: false, reason: 'checksum' };
+                if (!await verified(got.bytes, model.sha256, subtle)) return { ok: false, reason: 'checksum' };
                 return { ok: true, bytes: got.bytes };
             };
             // 2. The models, one after the other: a question is awaited before the next model starts, so two
@@ -522,7 +537,7 @@
                     const view = decodeBase64(pageText('wb-model-' + name), model.size);
                     if (!view) return fail(name, 'missing');
                     const buf = view.buffer;
-                    if (!await verify(buf, model.sha256, subtle)) return fail(name, 'checksum');
+                    if (!await verified(buf, model.sha256, subtle)) return fail(name, 'checksum');
                     if (!live()) return;
                     loaded[name] = sizes[name];
                     post({ type: 'wb:ai-model', name, bytes: buf }, undefined, true);
@@ -664,7 +679,8 @@
                 else chip.style.removeProperty('--wb-model-pct');
             }
         }
-        function clear() {
+        // clear(keepProblems): a new question keeps the models already named; only a new run drops them.
+        function clear(keepProblems) {
             if (bar) {
                 bar.remove();
                 bar = null;
@@ -675,7 +691,7 @@
                 settle(false); // a cleared question counts as "not in this run"
             }
             state = '';
-            problems.clear();
+            if (!keepProblems) problems.clear();
             noteText = '';
             last = ['', null];
             chip.textContent = '';
@@ -683,13 +699,14 @@
             chip.hidden = true;
             delete chip.dataset.state;
             if (chip.style) chip.style.removeProperty('--wb-model-pct');
+            if (keepProblems && problems.size > 0) show('', null);
         }
         function note(key) {
             noteText = tr(key);
             show(last[0], last[1]);
         }
         function ask(name, size, key) {
-            clear();
+            clear(true);
             return new Promise(resolve => {
                 pending = resolve;
                 const el = bar = document.createElement('div');

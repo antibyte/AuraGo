@@ -520,6 +520,7 @@
   "wasbas.export.models_embed_only": "Desktop- und Android-Apps enthalten die Modelle immer.",
   "wasbas.export.models_too_big": "Mit den KI-Modellen wäre diese App etwa {size} groß. Eine Desktop- oder Android-App darf höchstens 128 MiB groß sein. Wähle ein anderes Format.",
   "wasbas.export.models_declined": "Der Export braucht die KI-Modelle auf diesem Server. Lade sie herunter oder wähle „Beim ersten Start von huggingface.co laden“.",
+  "wasbas.export.models_declined_native": "Der Export braucht die KI-Modelle auf diesem Server. Lade sie herunter. Eine Desktop- oder Android-App trägt ihre Modelle immer in sich.",
   "wasbas.export.models_missing": "Das KI-Modell {name} liegt nicht auf diesem AuraGo-Server.",
   "wasbas.models.remote_notice": "Diese App nutzt das KI-Modell {name} ({size}). Von huggingface.co herunterladen? Die Datei wird vor der Nutzung geprüft.",
   "wasbas.models.remote_offline": "Keine Verbindung zu huggingface.co: Das KI-Modell {name} konnte nicht geladen werden.",
