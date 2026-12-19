@@ -4,7 +4,7 @@
    text. The picture is one stage (nodes as buttons over one SVG with the edges) that pans and zooms; geometry is inline, colour never is. */
 .dm-section[data-section-body="map"] { display: flex; flex-direction: column; overflow: hidden; }
 .dm-map { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
-.dm-mp { --mp-line: color-mix(in srgb, var(--vd-text) 30%, transparent); --mp-lit: var(--vd-accent); position: relative; display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }
+.dm-mp { --mp-line: color-mix(in srgb, var(--vd-text) 30%, transparent); --mp-lit: var(--dm-data); position: relative; display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }
 .dm-mp[data-locked="1"] { height: clamp(360px, 56vh, 620px); flex: 0 0 auto; border: 1px solid var(--dm-line); border-radius: var(--ds-radius-md); overflow: hidden; }
 
 /* Bar: breadcrumb with back button and host picker on the left, zoom tools on the right */
@@ -32,28 +32,29 @@
 
 /* Viewport: dotted background that follows the pan and zoom */
 .dm-mp-view { position: relative; flex: 1 1 auto; min-height: 200px; overflow: hidden; touch-action: none; cursor: grab; user-select: none; background-color: color-mix(in srgb, var(--vd-text) 3%, var(--dm-card));
-    background-image: radial-gradient(circle, color-mix(in srgb, var(--vd-text) 20%, transparent) 1px, transparent 1.6px); background-size: calc(24px * var(--mp-k, 1)) calc(24px * var(--mp-k, 1)); background-position: var(--mp-x, 0) var(--mp-y, 0); }
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--vd-text) calc(13% * var(--mp-dots, 1)), transparent) 1px, transparent 1.6px); background-size: calc(24px * var(--mp-k, 1)) calc(24px * var(--mp-k, 1)); background-position: var(--mp-x, 0) var(--mp-y, 0); }
 .dm-mp-view.is-panning { cursor: grabbing; }
 .dm-mp-stage { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
 .dm-mp-edges { position: absolute; top: 0; left: 0; overflow: visible; pointer-events: none; }
 .dm-mp-nodes { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 
-/* Edges: calm lines with a dot on each side port; the lit path is accent, the rest steps back */
+/* Edges: calm lines with a dot on each side port; the lit path is the data hue (accent orange reads like an error), the rest steps back */
 .dm-mp-link path { fill: none; stroke: var(--mp-line); stroke-width: 1.6; stroke-linecap: round; }
 .dm-mp-link[data-kind="dep"] path { stroke-dasharray: 2 5; }
 .dm-mp-link circle { fill: var(--dm-card); stroke: var(--mp-line); stroke-width: 1.4; }
 .dm-mp-link.is-lit path { stroke: var(--mp-lit); stroke-width: 2.6; stroke-dasharray: none; }
 .dm-mp-link.is-lit circle { fill: var(--mp-lit); stroke: var(--mp-lit); }
 .dm-mp-link.is-faded { opacity: .12; }
-.dm-mp-view[data-lit] .dm-mp-link:not(.is-lit) { opacity: .16; }
-.dm-mp-view[data-lit] .dm-mp-node:not(.is-lit), .dm-mp-view[data-lit] .dm-mp-block { opacity: .34; }
+.dm-mp-view[data-lit] .dm-mp-link:not(.is-lit) { opacity: .22; }
+.dm-mp-view[data-lit] .dm-mp-node:not(.is-lit), .dm-mp-view[data-lit] .dm-mp-block { opacity: .35; }
 
 /* Nodes */
 .dm-mp-node { position: absolute; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-content: center; align-items: center; column-gap: 8px; margin: 0; padding: 8px 12px 14px; overflow: hidden; border: 1px solid var(--vd-mat-card-border, var(--dm-line)); border-radius: var(--vd-mat-card-radius, var(--ds-radius-md)); background: var(--vd-mat-card, var(--dm-card)); box-shadow: 0 1px 2px color-mix(in srgb, var(--vd-text) 12%, transparent); color: inherit; text-align: left; cursor: pointer; }
-.dm-mp-node:hover { border-color: color-mix(in srgb, var(--vd-accent) 55%, var(--dm-line)); }
+.dm-mp-node:hover { border-color: color-mix(in srgb, var(--mp-lit) 55%, var(--dm-line)); }
+.dm-mp-node:focus-visible { outline: 2px solid var(--vd-accent); outline-offset: 2px; }
 .dm-mp-node.is-lit { border-color: color-mix(in srgb, var(--mp-lit) 70%, var(--dm-line)); }
 .dm-mp-node.is-selected { box-shadow: 0 0 0 2px var(--vd-accent); }
-.dm-mp-node.is-pinned { border-color: var(--vd-accent); }
+.dm-mp-node.is-pinned { border-color: var(--mp-lit); box-shadow: 0 0 0 1px var(--mp-lit); }
 .dm-mp-node.is-faded { opacity: .3; }
 .dm-mp-node[data-tone="warn"] { box-shadow: inset 3px 0 0 var(--dm-warn), 0 1px 2px color-mix(in srgb, var(--vd-text) 12%, transparent); }
 .dm-mp-node[data-tone="bad"] { box-shadow: inset 3px 0 0 var(--dm-bad), 0 1px 2px color-mix(in srgb, var(--vd-text) 12%, transparent); }
@@ -93,12 +94,20 @@
 .dm-mp-block { position: absolute; display: flex; align-items: center; gap: var(--ds-space-2); height: 28px; color: var(--vd-theme-muted); font-size: 13px; font-weight: 600; }
 .dm-mp-block-count { padding: 0 7px; border-radius: var(--ds-radius-full); background: color-mix(in srgb, var(--vd-text) 10%, transparent); font-size: 12px; font-variant-numeric: tabular-nums; }
 
-/* Port clusters: chips, links where an address exists */
-.dm-mp-node[data-kind="port"] { display: flex; flex-wrap: wrap; align-content: center; gap: 4px; padding: 6px 8px; border-style: solid; border-color: var(--dm-line); border-radius: var(--ds-radius-md); background: color-mix(in srgb, var(--vd-text) 4%, var(--dm-card)); box-shadow: none; cursor: default; }
-.dm-mp-chip { display: inline-flex; align-items: center; max-width: 100%; height: 22px; padding: 0 8px; overflow: hidden; border: 1px solid var(--dm-line); border-radius: var(--ds-radius-full); background: var(--dm-card); font-size: 12.5px; font-variant-numeric: tabular-nums; line-height: 1; text-overflow: ellipsis; white-space: nowrap; }
-.dm-mp-chip.is-link { border-color: color-mix(in srgb, var(--dm-link) 45%, var(--dm-line)); color: var(--dm-link); font-weight: 600; text-decoration: none; cursor: pointer; }
-.dm-mp-chip.is-link:hover { background: color-mix(in srgb, var(--dm-link) 12%, var(--dm-card)); text-decoration: underline; }
+/* Port clusters: a box as wide as its chips (two columns at most), flush towards its owner; chips are neutral, accent only on hover and focus */
+.dm-mp-node[data-kind="port"] { display: grid; grid-template-columns: repeat(var(--mp-cols, 2), auto); align-content: center; justify-content: end; gap: 4px; padding: 6px 8px; border-style: solid; border-color: var(--dm-line); border-radius: var(--ds-radius-md); background: color-mix(in srgb, var(--vd-text) 4%, var(--dm-card)); box-shadow: none; cursor: default; }
+.dm-mp-chip { display: inline-flex; align-items: center; justify-content: center; max-width: 100%; height: 22px; padding: 0 8px; overflow: hidden; border: 1px solid var(--dm-line); border-radius: var(--ds-radius-full); background: var(--dm-card); color: inherit; font-size: 12.5px; font-variant-numeric: tabular-nums; line-height: 1; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.dm-mp-chip.is-link { font-weight: 600; cursor: pointer; }
+.dm-mp-chip.is-link:hover, .dm-mp-chip.is-link:focus-visible { border-color: var(--vd-accent); background: color-mix(in srgb, var(--vd-accent) 12%, var(--dm-card)); outline: none; }
 .dm-mp-chip.is-more { color: var(--vd-theme-muted); }
+.dm-mp-chips { display: flex; grid-column: 1 / -1; gap: 4px; min-width: 0; margin-top: 4px; }
+.dm-mp-chips .dm-mp-chip { flex: 0 1 auto; height: 20px; padding: 0 7px; font-size: 12px; }
+.dm-mp-node[data-chips="1"] { align-content: center; row-gap: 0; padding-bottom: 8px; }
+.dm-mp-node[data-chips="1"][data-compact="1"] { padding: 6px 10px 8px; }
+.dm-mp-node[data-chips="1"] .dm-mp-meter { display: none; }
+.dm-mp-shared { display: inline-grid; place-items: center; color: var(--vd-theme-muted); }
+.dm-mp-shared .dm-glyph { width: 14px; height: 14px; }
+.dm-mp-node[data-kind="network"][data-shared="1"] { grid-template-columns: 20px minmax(0, 1fr) auto; }
 
 /* States and notices over the viewport */
 .dm-mp-state { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--ds-space-4); }
@@ -111,6 +120,25 @@
 .dm-mp-notice { position: absolute; top: var(--ds-space-3); left: var(--ds-space-3); max-width: calc(100% - 24px); margin: 0; padding: 4px 12px; border: 1px solid var(--dm-line); border-radius: var(--ds-radius-full); background: var(--dm-card); color: var(--vd-theme-muted); font-size: 13px; pointer-events: none; }
 .dm-mp-loads { position: absolute; bottom: 0; left: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
 .dm-mp-loads > span { display: inline-block; width: 1px; height: 1px; }
+
+/* Soft edge fades where the picture goes on, and the minimap (hidden while everything is in view) */
+.dm-mp-view { --mp-bg: color-mix(in srgb, var(--vd-text) 3%, var(--dm-card)); }
+.dm-mp-fades { position: absolute; inset: 0; pointer-events: none; }
+.dm-mp-fades i { position: absolute; display: none; }
+.dm-mp-fades i[data-e="t"], .dm-mp-fades i[data-e="b"] { right: 0; left: 0; height: 36px; }
+.dm-mp-fades i[data-e="l"], .dm-mp-fades i[data-e="r"] { top: 0; bottom: 0; width: 36px; }
+.dm-mp-fades i[data-e="t"] { top: 0; background: linear-gradient(to bottom, var(--mp-bg), transparent); }
+.dm-mp-fades i[data-e="b"] { bottom: 0; background: linear-gradient(to top, var(--mp-bg), transparent); }
+.dm-mp-fades i[data-e="l"] { left: 0; background: linear-gradient(to right, var(--mp-bg), transparent); }
+.dm-mp-fades i[data-e="r"] { right: 0; background: linear-gradient(to left, var(--mp-bg), transparent); }
+.dm-mp-view[data-more*="t"] i[data-e="t"], .dm-mp-view[data-more*="b"] i[data-e="b"], .dm-mp-view[data-more*="l"] i[data-e="l"], .dm-mp-view[data-more*="r"] i[data-e="r"] { display: block; }
+.dm-mp-mini { position: absolute; right: var(--ds-space-3); bottom: var(--ds-space-3); z-index: 2; padding: 3px; box-sizing: content-box; border: 1px solid var(--dm-line); border-radius: var(--ds-radius-sm); background: color-mix(in srgb, var(--dm-card) 88%, transparent); box-shadow: 0 2px 8px color-mix(in srgb, var(--vd-text) 14%, transparent); cursor: crosshair; touch-action: none; }
+.dm-mp-mini[hidden] { display: none; }
+.dm-mp-mini svg { display: block; width: 100%; height: 100%; overflow: hidden; }
+.dm-mp-mini-nodes rect { fill: color-mix(in srgb, var(--vd-text) 30%, transparent); }
+.dm-mp-mini-nodes rect.is-warn { fill: var(--dm-warn); }
+.dm-mp-mini-nodes rect.is-bad { fill: var(--dm-bad); }
+.dm-mp-mini-view { fill: color-mix(in srgb, var(--dm-data) 14%, transparent); stroke: var(--dm-data); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 
 /* Legend: the kinds in one line, plus the hint */
 .dm-mp-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-1) var(--ds-space-4); min-width: 0; padding: var(--ds-space-2) var(--ds-space-3); border-top: 1px solid var(--dm-line); background: var(--vd-mat-side, var(--vd-theme-panel-bg)); color: var(--vd-theme-muted); font-size: 13px; }

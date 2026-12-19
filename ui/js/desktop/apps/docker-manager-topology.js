@@ -16,8 +16,8 @@
 
     const BUILTIN_NETWORKS = new Set(['bridge', 'host', 'none']);
     const DEPENDS_LABEL = 'com.docker.compose.depends_on', SERVICE_LABEL = 'com.docker.compose.service';
-    const MAX_STORAGE = 24, MAX_PORT_CHIPS = 4, DEFAULT_FOLD_AFTER = 120, FOLD_MIN = 3;
-    const PAD = 28, COL_GAP = 120, ROW_GAP = 14, COMPACT_GAP = 12, BLOCK_GAP = 72, CHIP_GAP = 10, NARROW = 560;
+    const MAX_STORAGE = 24, MAX_PORT_CHIPS = 4, DEFAULT_FOLD_AFTER = 120, FOLD_MIN = 3, PORT_BLOCK_MIN = 10, INLINE_CHIPS = 3, LANE = 8;
+    const PAD = 28, COL_GAP = 120, ROW_GAP = 14, COMPACT_GAP = 12, BLOCK_GAP = 72, CHIP_GAP = 10, NARROW = 560, CHIP_ROW = 28, MIN_K = 0.7, MIN_K_NARROW = 0.6;
     // Node sizes (w x h). A port cluster's height follows its chips (portHeight).
     const SIZES = { stack: [232, 62], single: [232, 62], service: [232, 62], volume: [204, 40], bind: [204, 40], network: [184, 38], port: [148, 36], fold: [208, 44], compact: [208, 44] };
 
@@ -83,6 +83,16 @@
         return out.sort((a, b) => a.public_port - b.public_port);
     }
     const networksOf = containers => [...new Set(containers.flatMap(c => array(c.networks).map(text).filter(Boolean)))].sort();
+    // A port cluster is as wide as its chips (two columns of at most two rows): the chip width follows the digits of the label.
+    const chipLabel = p => text(p && p.public_port) + (p && p.protocol && p.protocol !== 'tcp' ? '/' + p.protocol : '');
+    const chipWidth = label => Math.round(label.length * 7.4 + 20);
+    function portWidth(ports) {
+        const items = ports.slice(0, MAX_PORT_CHIPS).map(p => chipWidth(chipLabel(p)));
+        if (ports.length > MAX_PORT_CHIPS) items.push(chipWidth('+' + (ports.length - MAX_PORT_CHIPS)));
+        const cols = [0, 0];
+        items.forEach((w, i) => { cols[i % 2] = Math.max(cols[i % 2], w); });
+        return Math.max(52, cols[0] + (cols[1] ? cols[1] + 4 : 0) + 18);
+    }
     const portHeight = count => { const shown = Math.min(count, MAX_PORT_CHIPS), items = shown + (count > MAX_PORT_CHIPS ? 1 : 0), rows = Math.max(1, Math.ceil(items / 2)); return 14 + rows * 26 - 4; };
 
     function addNode(graph, node) { graph.nodes.push(node); graph.index[node.id] = node; return node; }
@@ -97,7 +107,7 @@
 
     function portNode(graph, owner, ports, col) {
         if (!ports.length) return;
-        const node = addNode(graph, { id: 'p:' + owner.id, kind: 'port', label: ports.map(p => p.public_port).join(' '), ports, col, tone: 'idle', owner: owner.id, h: portHeight(ports.length) });
+        const node = addNode(graph, { id: 'p:' + owner.id, kind: 'port', label: ports.map(p => p.public_port).join(' '), ports, col, tone: 'idle', owner: owner.id, h: portHeight(ports.length), w: portWidth(ports) });
         owner.portNode = node.id;
         addEdge(graph, node.id, owner.id, 'port');
     }
@@ -160,6 +170,9 @@
         for (const node of members) for (const net of node.networks) if (!BUILTIN_NETWORKS.has(net)) { if (!byNetwork.has(net)) byNetwork.set(net, []); byNetwork.get(net).push(node); }
         const shared = new Map([...byNetwork].filter(([, list]) => list.length >= 2));
         for (const node of members) node.linked = node.ports.length > 0 || node.networks.some(n => shared.has(n));
+        // Many owners that have only ports and no shared network: a compact block of cards with their port chips inside, not a tall column of port boxes.
+        const portOnly = members.filter(n => n.ports.length > 0 && !n.networks.some(x => shared.has(x)));
+        if (portOnly.length >= PORT_BLOCK_MIN) for (const node of portOnly) { node.linked = false; node.inlinePorts = true; }
         for (const node of members) {
             node.col = 1;
             node.compact = !node.linked;
@@ -197,6 +210,14 @@
         graph.hostId = hostId;
         graph.name = name;
         const stack = o.stack || {};
+        // The other owners on the host (stacks by project, singles by name) per network, for "also in ..." on the network chips.
+        const alsoIn = new Map();
+        for (const c of array(o.others)) {
+            if (!c || typeof c !== 'object') continue;
+            const owner = text(c.compose_project) || nameOf(c);
+            if (!owner || owner === name) continue;
+            for (const net of array(c.networks).map(text)) if (net && !BUILTIN_NETWORKS.has(net)) { if (!alsoIn.has(net)) alsoIn.set(net, new Set()); alsoIn.get(net).add(owner); }
+        }
         const byService = new Map();
         for (const c of containers) { const s = serviceOf(c) || nameOf(c); if (!byService.has(s)) byService.set(s, []); byService.get(s).push(c); }
         const declared = new Map(array(stack.service_list).map(s => [text(s && s.name), s]).filter(([n]) => n));
@@ -255,7 +276,8 @@
         graph.storageMore = Math.max(0, storageList.length - MAX_STORAGE);
         for (const [net, ids] of [...nets].sort((a, b) => byText(a[0], b[0]))) {
             const id = 'n:' + net;
-            addNode(graph, { id, kind: 'network', label: net, lane: 'top', tone: 'idle', count: ids.length, col: 0, search: lower(net), order: 0 });
+            const also = alsoIn.has(net) ? [...alsoIn.get(net)].sort((a, b) => byText(lower(a), lower(b))) : [];
+            addNode(graph, { id, kind: 'network', label: net, lane: 'top', tone: 'idle', count: ids.length, col: 0, search: lower(net), order: 0, alsoIn: also });
             for (const sid of ids) addEdge(graph, id, sid, 'member', true);
         }
         return finish(graph);
@@ -304,9 +326,10 @@
     // ---- layout -----------------------------------------------------------------------------------------------------
 
     const sizeOf = node => {
+        if (node.kind === 'virtual') return [LANE, LANE];
         const base = SIZES[node.compact ? (node.kind === 'fold' ? 'fold' : 'compact') : node.kind] || SIZES.stack;
-        if (node.kind === 'port') return [base[0], node.h || base[1]];
-        if (node.kind === 'network' && node.lane === 'top') return [Math.max(96, Math.min(220, Math.round(text(node.label).length * 8.2 + 96))), 32];
+        if (node.kind === 'port') return [node.w || base[0], node.h || base[1]];
+        if (node.kind === 'network' && node.lane === 'top') return [Math.max(96, Math.min(244, Math.round(text(node.label).length * 8.2 + 96 + (node.alsoIn && node.alsoIn.length ? 22 : 0)))), 32];
         return base;
     };
 
@@ -344,45 +367,76 @@
         if (width > 0 && width < NARROW) return build(graph, size, true);
         const wide = build(graph, size, false);
         if (!(width > 0 && height > 0)) return wide;
-        const tall = build(graph, size, true), scale = r => Math.min(1, (width - 40) / r.width, (height - 40) / r.height);
+        const tall = build(graph, size, true), scale = r => Math.min(1, (width - 40) / r.width, (height - 40) / r.height), kmin = MIN_K;
+        // The reading view never goes below kmin, so the orientation that spills less over the viewport wins (sideways spill counts triple: the wheel scrolls vertically).
+        const spill = r => { const k = Math.min(1, Math.max(scale(r), kmin)); return Math.max(0, r.width * k - (width - 40)) * 3 + Math.max(0, r.height * k - (height - 40)); };
+        const sw = spill(wide), st = spill(tall);
+        if (sw > 0 || st > 0) return st + 40 < sw ? tall : wide;
         return scale(tall) > scale(wide) * 1.25 ? tall : wide;
     }
 
     function build(graph, size, vertical) {
         const g = graph || { level: 'host', nodes: [], edges: [] };
+        const viewW = Number(size && size.width) || 0, viewH = Number(size && size.height) || 0;
+        // A narrow host level keeps the port chips inside the cards of their owners instead of a column of their own.
+        const narrowHost = g.level === 'host' && viewW > 0 && viewW < NARROW;
+        const virt = new Map();
+        const nodeOf = id => virt.get(id) || g.index[id];
+        const inlineOwners = new Set(narrowHost ? g.nodes.filter(n => n.kind === 'port' && g.index[n.owner]).map(n => n.owner) : []);
         // L = axis of the columns (x, or y when vertical), O = axis inside a column.
-        const sz = node => { const [w, h] = sizeOf(node); return vertical ? { l: h, o: w, w, h } : { l: w, o: h, w, h }; };
+        const sz = node => {
+            const [w, h0] = sizeOf(node), h = inlineOwners.has(node.id) ? h0 + CHIP_ROW : h0;
+            return vertical ? { l: h, o: w, w, h } : { l: w, o: h, w, h };
+        };
         const top = g.nodes.filter(n => n.lane === 'top').sort(cmpLabel);
         const compact = g.nodes.filter(n => n.compact && n.lane !== 'top').sort((a, b) => (a.order - b.order) || cmpLabel(a, b));
         const compactIds = new Set(compact.map(n => n.id));
-        const main = g.nodes.filter(n => n.lane !== 'top' && !compactIds.has(n.id));
+        const main = g.nodes.filter(n => n.lane !== 'top' && !compactIds.has(n.id) && !(narrowHost && n.kind === 'port'));
         const placed = new Map();
 
-        // Columns (collapsed: empty ones vanish), order by barycentre.
+        // Columns (collapsed: empty ones vanish).
         const colKeys = [...new Set(main.map(n => n.col))].sort((a, b) => a - b);
         const columns = colKeys.map(k => main.filter(n => n.col === k).sort((a, b) => (a.order - b.order) || cmpLabel(a, b)).map(n => n.id));
-        const adj = new Map();
         const inMain = new Set(main.map(n => n.id));
+        // Routed lanes: an edge that skips columns gets one virtual node (a thin lane) in every column it crosses, so that it passes between the cards.
+        const colOf = new Map();
+        columns.forEach((col, i) => col.forEach(id => colOf.set(id, i)));
+        const routes = new Map();
+        const adj = new Map();
+        const link = (x, y) => {
+            if (!adj.has(x)) adj.set(x, []);
+            if (!adj.has(y)) adj.set(y, []);
+            adj.get(x).push(y);
+            adj.get(y).push(x);
+        };
         for (const e of g.edges) {
-            if (!inMain.has(e.from) || !inMain.has(e.to)) continue;
-            if (!adj.has(e.from)) adj.set(e.from, []);
-            if (!adj.has(e.to)) adj.set(e.to, []);
-            adj.get(e.from).push(e.to);
-            adj.get(e.to).push(e.from);
+            if (e.hidden || !inMain.has(e.from) || !inMain.has(e.to)) continue;
+            const a = colOf.get(e.from), b = colOf.get(e.to), chain = [e.from];
+            if (b > a) for (let ci = a + 1; ci < b; ci++) {
+                const id = 'v:' + e.id + '@' + ci;
+                virt.set(id, { id, kind: 'virtual', edge: e.id });
+                columns[ci].push(id);
+                colOf.set(id, ci);
+                chain.push(id);
+            }
+            chain.push(e.to);
+            routes.set(e.id, chain);
+            for (let i = 0; i + 1 < chain.length; i++) link(chain[i], chain[i + 1]);
         }
         barycentreOrder(columns, adj, null, 4);
 
         // Row thickness: a node and its port cluster share a slot; the anchor column is the fullest one that is not the ports.
         const portOf = new Map(main.filter(n => n.kind === 'port').map(n => [n.owner, n]));
         let anchor = 0, best = -1;
-        columns.forEach((col, i) => { const count = col.filter(id => g.index[id].kind !== 'port').length; if (count > best) { best = count; anchor = i; } });
+        columns.forEach((col, i) => { const count = col.filter(id => { const k = nodeOf(id).kind; return k !== 'port' && k !== 'virtual'; }).length; if (count > best) { best = count; anchor = i; } });
         const pos = new Map();
-        const centreOf = id => pos.get(id) + sz(g.index[id]).o / 2;
+        const szId = id => sz(nodeOf(id));
+        const centreOf = id => pos.get(id) + szId(id).o / 2;
         const gap = vertical ? 28 : ROW_GAP;
         // Anchor column packed in order, each slot as thick as the node or its port cluster.
         let cursor = 0;
         for (const id of columns[anchor] || []) {
-            const node = g.index[id], own = sz(node).o, port = portOf.get(id), slot = Math.max(own, port ? sz(port).o : 0);
+            const own = szId(id).o, port = portOf.get(id), slot = Math.max(own, port ? sz(port).o : 0);
             pos.set(id, cursor + (slot - own) / 2);
             if (port) pos.set(port.id, cursor + (slot - sz(port).o) / 2);
             cursor += slot + gap;
@@ -391,9 +445,9 @@
             const col = columns[ci];
             let floor = -Infinity;
             for (const id of col) {
-                const node = g.index[id], own = sz(node).o;
+                const node = nodeOf(id), own = szId(id).o;
                 let want;
-                if (node.kind === 'port' && pos.has(node.owner)) want = pos.get(node.owner) + sz(g.index[node.owner]).o / 2 - own / 2;
+                if (node.kind === 'port' && pos.has(node.owner)) want = pos.get(node.owner) + szId(node.owner).o / 2 - own / 2;
                 else {
                     const near = (adj.get(id) || []).filter(n => ref.has(n) && pos.has(n));
                     want = near.length ? near.reduce((s, n) => s + centreOf(n), 0) / near.length - own / 2 : (floor === -Infinity ? 0 : floor);
@@ -411,11 +465,11 @@
         // A second pass from the right pulls a column back up when it drifted below what it is connected to; a last sweep per column keeps
         // the order and the gaps (nothing overlaps), and the port clusters follow their owners again.
         for (let ci = columns.length - 2; ci >= 0; ci--) {
-            if (ci === anchor || columns[ci].some(id => g.index[id].kind === 'port')) continue;
+            if (ci === anchor || columns[ci].some(id => nodeOf(id).kind === 'port')) continue;
             const ref = new Set(columns[ci + 1]);
             let ceiling = Infinity;
             for (let k = columns[ci].length - 1; k >= 0; k--) {
-                const id = columns[ci][k], own = sz(g.index[id]).o, near = (adj.get(id) || []).filter(n => ref.has(n) && pos.has(n));
+                const id = columns[ci][k], own = szId(id).o, near = (adj.get(id) || []).filter(n => ref.has(n) && pos.has(n));
                 if (near.length) {
                     const want = near.reduce((sum, n) => sum + centreOf(n), 0) / near.length - own / 2;
                     if (want < pos.get(id)) pos.set(id, Math.min(want, ceiling - own));
@@ -423,17 +477,17 @@
                 ceiling = pos.get(id) - gap;
             }
             let floor = -Infinity;
-            for (const id of columns[ci]) { const v = Math.max(pos.get(id), floor); pos.set(id, v); floor = v + sz(g.index[id]).o + gap; }
+            for (const id of columns[ci]) { const v = Math.max(pos.get(id), floor); pos.set(id, v); floor = v + szId(id).o + gap; }
         }
-        columns.forEach((col, ci) => { if (col.some(id => g.index[id].kind === 'port')) settle(ci, new Set()); });
+        columns.forEach((col, ci) => { if (col.some(id => nodeOf(id).kind === 'port')) settle(ci, new Set()); });
         let minO = Infinity, maxO = -Infinity;
-        for (const id of pos.keys()) { const v = pos.get(id); minO = Math.min(minO, v); maxO = Math.max(maxO, v + sz(g.index[id]).o); }
+        for (const id of pos.keys()) { const v = pos.get(id); minO = Math.min(minO, v); maxO = Math.max(maxO, v + szId(id).o); }
         if (!Number.isFinite(minO)) { minO = 0; maxO = 0; }
         // Column offsets along L.
         const colL = [];
         let lcur = 0;
-        columns.forEach((col, i) => {
-            const thick = col.reduce((m, id) => Math.max(m, sz(g.index[id]).l), 0);
+        columns.forEach(col => {
+            const thick = col.reduce((m, id) => Math.max(m, szId(id).l), 0);
             colL.push({ at: lcur, thick });
             lcur += thick + (vertical ? 76 : COL_GAP);
         });
@@ -457,27 +511,33 @@
         const mainTop = PAD + topH;
         for (const [ci, col] of columns.entries()) {
             for (const id of col) {
-                const node = g.index[id], s = sz(node), l = colL[ci].at + (colL[ci].thick - s.l) / 2, o = pos.get(id) - minO;
+                const node = nodeOf(id);
+                if (node.kind === 'virtual') continue;
+                // Port clusters sit flush towards their owners (the end of the column), everything else is centred in its column.
+                const s = sz(node), l = colL[ci].at + (node.kind === 'port' ? colL[ci].thick - s.l : (colL[ci].thick - s.l) / 2), o = pos.get(id) - minO;
                 const x = vertical ? originO + o : originL + l, y = vertical ? mainTop + l : mainTop + o;
-                placed.set(id, { id, x: Math.round(x), y: Math.round(y), w: s.w, h: s.h });
+                const p = { id, x: Math.round(x), y: Math.round(y), w: s.w, h: s.h };
+                if (inlineOwners.has(id)) p.chips = true;
+                placed.set(id, p);
             }
         }
         let bodyW = vertical ? mainO : mainL, bodyH = vertical ? mainL : mainO;
-        // The compact block: nodes without links in a grid, below the picture or (when that fits the viewport better) beside it.
+        // The compact blocks: nodes without links in a grid, below the picture or (when that fits the viewport better) beside it. Cards that carry
+        // their port chips inside form a block of their own, always below.
         const blocks = [];
-        if (compact.length) {
-            const cw = SIZES.compact[0], ch = SIZES.compact[1], headH = 32, cell = cw + COMPACT_GAP, rowH = ch + COMPACT_GAP;
-            const viewW = Number(size && size.width) || 0, viewH = Number(size && size.height) || 0;
+        const plain = compact.filter(n => !(n.ports && n.ports.length)), withPorts = compact.filter(n => n.ports && n.ports.length);
+        const cw = SIZES.compact[0], ch = SIZES.compact[1], headH = 32, cell = cw + COMPACT_GAP, rowH = ch + COMPACT_GAP;
+        const gridW = (cols, w) => cols * (w + COMPACT_GAP) - COMPACT_GAP, gridH = (rows, h) => headH + rows * (h + COMPACT_GAP) - COMPACT_GAP;
+        if (plain.length && !withPorts.length) {
             const below = { perRow: Math.max(1, Math.floor((Math.max(bodyW, 3 * cw + 2 * COMPACT_GAP) + COMPACT_GAP) / cell)) };
-            below.cols = Math.min(below.perRow, compact.length);
-            below.rows = Math.ceil(compact.length / below.perRow);
-            const gridW = cols => cols * cell - COMPACT_GAP, gridH = rows => headH + rows * rowH - COMPACT_GAP;
-            const belowW = Math.max(bodyW, gridW(below.cols)), belowH = columns.length ? bodyH + BLOCK_GAP + gridH(below.rows) : gridH(below.rows);
+            below.cols = Math.min(below.perRow, plain.length);
+            below.rows = Math.ceil(plain.length / below.perRow);
+            const belowW = Math.max(bodyW, gridW(below.cols, cw)), belowH = columns.length ? bodyH + BLOCK_GAP + gridH(below.rows, ch) : gridH(below.rows, ch);
             // Beside the picture: as many columns as the height of the picture needs (one to three).
             const fitRows = Math.max(1, Math.floor((bodyH - headH + COMPACT_GAP) / rowH));
-            const sideCols = Math.max(1, Math.min(3, Math.ceil(compact.length / fitRows)));
-            const sideRows = Math.ceil(compact.length / sideCols);
-            const sideW = bodyW + BLOCK_GAP * 0.75 + gridW(sideCols), sideH = Math.max(bodyH, gridH(sideRows));
+            const sideCols = Math.max(1, Math.min(3, Math.ceil(plain.length / fitRows)));
+            const sideRows = Math.ceil(plain.length / sideCols);
+            const sideW = bodyW + BLOCK_GAP * 0.75 + gridW(sideCols, cw), sideH = Math.max(bodyH, gridH(sideRows, ch));
             let beside = false;
             if (columns.length && !vertical && viewW > 0 && viewH > 0) {
                 const kBelow = Math.min(1, (viewW - 40) / (belowW + 2 * PAD), (viewH - 40) / (belowH + 2 * PAD + topH)), kSide = Math.min(1, (viewW - 40) / (sideW + 2 * PAD), (viewH - 40) / (sideH + 2 * PAD + topH));
@@ -485,28 +545,51 @@
             }
             if (beside) {
                 const x0 = PAD + bodyW + BLOCK_GAP * 0.75, y0 = mainTop;
-                compact.forEach((node, i) => { placed.set(node.id, { id: node.id, x: x0 + (i % sideCols) * cell, y: y0 + headH + Math.floor(i / sideCols) * rowH, w: cw, h: ch }); });
-                blocks.push({ id: 'compact', x: x0, y: y0, w: gridW(Math.min(sideCols, compact.length)), h: gridH(sideRows), count: compact.length });
-                bodyW = bodyW + BLOCK_GAP * 0.75 + gridW(Math.min(sideCols, compact.length));
-                bodyH = Math.max(bodyH, gridH(sideRows));
+                plain.forEach((node, i) => { placed.set(node.id, { id: node.id, x: x0 + (i % sideCols) * cell, y: y0 + headH + Math.floor(i / sideCols) * rowH, w: cw, h: ch }); });
+                blocks.push({ id: 'compact', x: x0, y: y0, w: gridW(Math.min(sideCols, plain.length), cw), h: gridH(sideRows, ch), count: plain.length });
+                bodyW = bodyW + BLOCK_GAP * 0.75 + gridW(Math.min(sideCols, plain.length), cw);
+                bodyH = Math.max(bodyH, gridH(sideRows, ch));
             } else {
                 const startY = mainTop + (columns.length ? bodyH + BLOCK_GAP : 0);
-                compact.forEach((node, i) => { placed.set(node.id, { id: node.id, x: PAD + (i % below.perRow) * cell, y: startY + headH + Math.floor(i / below.perRow) * rowH, w: cw, h: ch }); });
-                blocks.push({ id: 'compact', x: PAD, y: startY, w: gridW(below.cols), h: gridH(below.rows), count: compact.length });
+                plain.forEach((node, i) => { placed.set(node.id, { id: node.id, x: PAD + (i % below.perRow) * cell, y: startY + headH + Math.floor(i / below.perRow) * rowH, w: cw, h: ch }); });
+                blocks.push({ id: 'compact', x: PAD, y: startY, w: gridW(below.cols, cw), h: gridH(below.rows, ch), count: plain.length });
                 bodyW = belowW;
-                bodyH = startY + gridH(below.rows) - mainTop;
+                bodyH = startY + gridH(below.rows, ch) - mainTop;
+            }
+        } else if (compact.length) {
+            const kMin = viewW > 0 && viewW < NARROW ? MIN_K_NARROW : MIN_K;
+            const groups = [{ id: 'ports', list: withPorts, w: SIZES.stack[0], h: SIZES.stack[1] + CHIP_ROW - 8, chips: true }, { id: 'compact', list: plain, w: cw, h: ch, chips: false }].filter(x => x.list.length);
+            let y = mainTop + (columns.length ? bodyH + BLOCK_GAP : 0);
+            for (const grp of groups) {
+                const step = grp.w + COMPACT_GAP, want = Math.max(bodyW, viewW > 0 ? viewW / kMin - 2 * PAD : 3 * step);
+                const perRow = Math.max(1, Math.min(8, Math.floor((want + COMPACT_GAP) / step))), cols = Math.min(perRow, grp.list.length), rows = Math.ceil(grp.list.length / perRow);
+                grp.list.forEach((node, i) => {
+                    const p = { id: node.id, x: PAD + (i % perRow) * step, y: y + headH + Math.floor(i / perRow) * (grp.h + COMPACT_GAP), w: grp.w, h: grp.h };
+                    if (grp.chips) p.chips = true;
+                    placed.set(node.id, p);
+                });
+                blocks.push({ id: grp.id, x: PAD, y, w: gridW(cols, grp.w), h: gridH(rows, grp.h), count: grp.list.length });
+                bodyW = Math.max(bodyW, gridW(cols, grp.w));
+                y += gridH(rows, grp.h) + BLOCK_GAP * 0.6;
+                bodyH = y - BLOCK_GAP * 0.6 - mainTop;
             }
         }
         for (const node of g.nodes) if (placed.has(node.id)) out.push(placed.get(node.id));
         const totalW = PAD * 2 + Math.max(bodyW, top.length ? topWidth : 0), totalH = mainTop + bodyH + PAD;
 
-        // Edges: cubic curves between the sides of the nodes; the attachment points of one side are spread along it.
+        // Edges: smooth paths between the sides of the nodes; the attachment points of one side are spread along it. An edge that crosses columns runs
+        // straight through each crossed column on its lane and curves only in the gaps between the columns, so it never passes behind a card.
+        const Lbase = vertical ? mainTop : originL, Obase = vertical ? originO : mainTop;
+        const colStart = ci => Lbase + colL[ci].at, colEnd = ci => colStart(ci) + colL[ci].thick;
+        const lane = new Map();
+        for (const id of virt.keys()) lane.set(id, Obase + pos.get(id) - minO + LANE / 2);
         const sides = new Map();
         const visible = g.edges.filter(e => placed.has(e.from) && placed.has(e.to));
-        const centre = id => { const p = placed.get(id); return vertical ? p.x + p.w / 2 : p.y + p.h / 2; };
+        const centre = id => { if (lane.has(id)) return lane.get(id); const p = placed.get(id); return vertical ? p.x + p.w / 2 : p.y + p.h / 2; };
         for (const e of visible) {
             if (e.hidden) continue;
-            for (const [id, side, other] of [[e.from, 'out', e.to], [e.to, 'in', e.from]]) {
+            const route = routes.get(e.id) || [e.from, e.to];
+            for (const [id, side, other] of [[e.from, 'out', route[1]], [e.to, 'in', route[route.length - 2]]]) {
                 const key = id + '|' + side;
                 if (!sides.has(key)) sides.set(key, []);
                 sides.get(key).push({ edge: e, other });
@@ -522,16 +605,27 @@
         const edgesOut = visible.map(e => {
             const a = placed.get(e.from), b = placed.get(e.to);
             if (e.hidden) return { id: e.id, from: e.from, to: e.to, kind: e.kind, hidden: true, path: '', x1: 0, y1: 0, x2: 0, y2: 0 };
-            const so = attach.get(e.id + '|out'), si = attach.get(e.id + '|in');
-            let x1, y1, x2, y2, path;
-            if (vertical) {
-                x1 = a.x + so; y1 = a.y + a.h; x2 = b.x + si; y2 = b.y;
-                const dy = Math.max(32, Math.abs(y2 - y1) * 0.5);
-                path = 'M' + r(x1) + ' ' + r(y1) + 'C' + r(x1) + ' ' + r(y1 + dy) + ' ' + r(x2) + ' ' + r(y2 - dy) + ' ' + r(x2) + ' ' + r(y2);
+            const so = attach.get(e.id + '|out'), si = attach.get(e.id + '|in'), route = routes.get(e.id);
+            const oa = (vertical ? a.x : a.y) + so, ob = (vertical ? b.x : b.y) + si, la = vertical ? a.y + a.h : a.x + a.w, lb = vertical ? b.y : b.x;
+            const pt = (l, o) => (vertical ? r(o) + ' ' + r(l) : r(l) + ' ' + r(o));
+            const x1 = vertical ? oa : la, y1 = vertical ? la : oa, x2 = vertical ? ob : lb, y2 = vertical ? lb : ob;
+            let path;
+            if (route && colOf.has(e.from) && colOf.has(e.to) && colOf.get(e.to) > colOf.get(e.from)) {
+                let pl = la, po = oa;
+                path = 'M' + pt(pl, po);
+                const run = l => { if (l > pl + 0.5) { path += 'L' + pt(l, po); pl = l; } };
+                const hop = (nl, no) => { const mid = (nl - pl) / 2; path += 'C' + pt(pl + mid, po) + ' ' + pt(nl - mid, no) + ' ' + pt(nl, no); pl = nl; po = no; };
+                run(colEnd(colOf.get(e.from)));
+                for (let i = 1; i < route.length - 1; i++) {
+                    const ci = colOf.get(route[i]);
+                    hop(colStart(ci), lane.get(route[i]));
+                    run(colEnd(ci));
+                }
+                hop(colStart(colOf.get(e.to)), ob);
+                run(lb);
             } else {
-                x1 = a.x + a.w; y1 = a.y + so; x2 = b.x; y2 = b.y + si;
-                const dx = Math.max(40, Math.abs(x2 - x1) * 0.5);
-                path = 'M' + r(x1) + ' ' + r(y1) + 'C' + r(x1 + dx) + ' ' + r(y1) + ' ' + r(x2 - dx) + ' ' + r(y2) + ' ' + r(x2) + ' ' + r(y2);
+                const d = Math.max(vertical ? 32 : 40, Math.abs(lb - la) * 0.5);
+                path = 'M' + pt(la, oa) + 'C' + pt(la + d, oa) + ' ' + pt(lb - d, ob) + ' ' + pt(lb, ob);
             }
             return { id: e.id, from: e.from, to: e.to, kind: e.kind, hidden: false, path, x1: r(x1), y1: r(y1), x2: r(x2), y2: r(y2) };
         });
@@ -539,5 +633,5 @@
     }
     const r = n => Math.round(n * 10) / 10;
 
-    window.DockerManagerTopology = { hostGraph, stackGraph, layout, neighbours, BUILTIN_NETWORKS, SIZES, NARROW };
+    window.DockerManagerTopology = { hostGraph, stackGraph, layout, neighbours, BUILTIN_NETWORKS, SIZES, NARROW, MIN_K, MIN_K_NARROW, INLINE_CHIPS, CHIP_ROW };
 })();

@@ -7,7 +7,7 @@
 (function () {
     'use strict';
 
-    const K_MIN = 0.1, K_MAX = 2.5, FIT_FLOOR = 0.2, FIT_MARGIN = 20, MAX_LOADS = 50, NARROW = 560;
+    const K_MIN = 0.1, K_MAX = 2.5, FIT_FLOOR = 0.2, FIT_MARGIN = 20, READ_MARGIN = 16, MAX_LOADS = 50, NARROW = 560, MINI_W = 150, MINI_H = 100, INLINE_CHIPS = 3;
     const KIND_GLYPH = { stack: 'stacks', single: 'box', service: 'box', network: 'networks', volume: 'volumes', bind: 'folder', fold: 'containers', port: 'link' };
     const KIND_LABEL = { stack: 'map_legend_stack', single: 'map_legend_container', service: 'map_kind_service', network: 'map_legend_network', volume: 'map_legend_volume', bind: 'map_legend_bind', fold: 'map_legend_container', port: 'map_legend_port' };
     const HOST_LEGEND = ['port', 'stack', 'single', 'network'], STACK_LEGEND = ['port', 'service', 'volume', 'bind', 'network'];
@@ -25,7 +25,7 @@
         };
         const lifetime = new AbortController(), signal = lifetime.signal;
         let frame = null, el = null, observer = null, fitFrame = 0, statFrame = 0, unsubscribe = null, disposed = false;
-        let barEl, crumbsEl, toolsEl, viewEl, stageEl, svgEl, nodesEl, stateEl, noticeEl, legendEl, loadsEl, liveEl;
+        let barEl, crumbsEl, toolsEl, viewEl, stageEl, svgEl, nodesEl, stateEl, noticeEl, legendEl, loadsEl, liveEl, miniEl, miniNodesEl, miniViewEl;
 
         // ---- frame --------------------------------------------------------------------------------------------------
 
@@ -39,6 +39,8 @@
                 + '<button type="button" class="dm-mp-tool" data-mp-act="zoom-in" aria-label="' + esc(t('map_zoom_in')) + '" data-tip="' + esc(t('map_zoom_in')) + '">' + glyph('plus') + '</button>'
                 + '<button type="button" class="dm-mp-tool" data-mp-act="fit" aria-label="' + esc(t('map_fit')) + '" data-tip="' + esc(t('map_fit')) + '">' + glyph('fit') + '</button></div></div>'
                 + '<div class="dm-mp-view" role="group" aria-label="' + esc(t('map_label')) + '" aria-describedby="' + helpId + '"><div class="dm-mp-stage"><svg class="dm-mp-edges" aria-hidden="true" focusable="false"></svg><div class="dm-mp-nodes"></div></div>'
+                + '<div class="dm-mp-fades" aria-hidden="true"><i data-e="t"></i><i data-e="b"></i><i data-e="l"></i><i data-e="r"></i></div>'
+                + '<div class="dm-mp-mini" hidden aria-hidden="true"><svg focusable="false"><g class="dm-mp-mini-nodes"></g><rect class="dm-mp-mini-view"/></svg></div>'
                 + '<div class="dm-mp-state" hidden></div><p class="dm-mp-notice" role="status" hidden></p><div class="dm-mp-loads" aria-hidden="true"></div><span class="dm-sr-only" id="' + helpId + '">' + esc(t('map_help')) + '</span><span class="dm-sr-only" role="status" data-mp-live></span></div>'
                 + '<div class="dm-mp-legend"></div></div>';
             frame = root.firstElementChild;
@@ -46,6 +48,7 @@
             viewEl = frame.querySelector('.dm-mp-view'); stageEl = frame.querySelector('.dm-mp-stage'); svgEl = frame.querySelector('.dm-mp-edges'); nodesEl = frame.querySelector('.dm-mp-nodes');
             stateEl = frame.querySelector('.dm-mp-state'); noticeEl = frame.querySelector('.dm-mp-notice'); legendEl = frame.querySelector('.dm-mp-legend'); loadsEl = frame.querySelector('.dm-mp-loads');
             liveEl = frame.querySelector('[data-mp-live]');
+            miniEl = frame.querySelector('.dm-mp-mini'); miniNodesEl = frame.querySelector('.dm-mp-mini-nodes'); miniViewEl = frame.querySelector('.dm-mp-mini-view');
             if (locked) crumbsEl.hidden = true;
             wire();
         }
@@ -58,17 +61,57 @@
             viewEl.style.setProperty('--mp-k', String(Math.round(v.k * 1000) / 1000));
             viewEl.style.setProperty('--mp-x', Math.round(v.x) + 'px');
             viewEl.style.setProperty('--mp-y', Math.round(v.y) + 'px');
+            // The dots fade out at low zoom instead of getting dense.
+            viewEl.style.setProperty('--mp-dots', String(Math.round(Math.max(0, Math.min(1, (v.k - 0.3) / 0.4)) * 100) / 100));
+            paintChrome();
         };
+        // Soft edge fades where the picture goes on, and the minimap (hidden when everything is in view).
+        function paintChrome() {
+            const lay = c.lay, v = c.view, vw = viewEl.clientWidth, vh = viewEl.clientHeight;
+            if (!lay || !vw || !vh || !miniEl) return;
+            const w = lay.width * v.k, h = lay.height * v.k, eps = 6;
+            const more = (v.y < -eps ? 't' : '') + (v.y + h > vh + eps ? 'b' : '') + (v.x < -eps ? 'l' : '') + (v.x + w > vw + eps ? 'r' : '');
+            if (more) viewEl.setAttribute('data-more', more); else viewEl.removeAttribute('data-more');
+            const hide = !more && c.lay.nodes.length > 0 || !c.lay.nodes.length;
+            if (miniEl.hidden !== hide) miniEl.hidden = hide;
+            if (hide) return;
+            miniViewEl.setAttribute('x', String(Math.round(-v.x / v.k)));
+            miniViewEl.setAttribute('y', String(Math.round(-v.y / v.k)));
+            miniViewEl.setAttribute('width', String(Math.round(vw / v.k)));
+            miniViewEl.setAttribute('height', String(Math.round(vh / v.k)));
+        }
+        // The reading view: never smaller than 0.7 (0.6 in a narrow window). A picture that does not fit starts top-centred with a small margin.
         function fit() {
+            const lay = c.lay, vw = viewEl.clientWidth, vh = viewEl.clientHeight;
+            if (!lay || !vw || !vh) { c.needFit = true; return; }
+            const kfit = Math.min((vw - FIT_MARGIN * 2) / lay.width, (vh - FIT_MARGIN * 2) / lay.height), kmin = vw <= NARROW ? (T.MIN_K_NARROW || 0.6) : (T.MIN_K || 0.7);
+            const k = Math.min(1, Math.max(kfit, kmin));
+            c.view.k = k;
+            c.view.x = lay.width * k <= vw - READ_MARGIN * 2 ? (vw - lay.width * k) / 2 : READ_MARGIN;
+            c.view.y = lay.height * k <= vh - READ_MARGIN * 2 ? (vh - lay.height * k) / 2 : READ_MARGIN;
+            c.view.user = false;
+            c.needFit = false;
+            applyView();
+        }
+        // "Fit": everything in view, as small as it must be.
+        function fitAll() {
             const lay = c.lay, vw = viewEl.clientWidth, vh = viewEl.clientHeight;
             if (!lay || !vw || !vh) { c.needFit = true; return; }
             const kfit = Math.min((vw - FIT_MARGIN * 2) / lay.width, (vh - FIT_MARGIN * 2) / lay.height), k = Math.min(1, Math.max(kfit, Math.min(FIT_FLOOR, 1)));
             c.view.k = k;
             c.view.x = lay.width * k <= vw - FIT_MARGIN * 2 ? (vw - lay.width * k) / 2 : FIT_MARGIN;
             c.view.y = lay.height * k <= vh - FIT_MARGIN * 2 ? (vh - lay.height * k) / 2 : FIT_MARGIN;
-            c.view.user = false;
+            c.view.user = k < Math.min(1, Math.max(kfit, vw <= NARROW ? (T.MIN_K_NARROW || 0.6) : (T.MIN_K || 0.7)));
             c.needFit = false;
             applyView();
+        }
+        // The picture cannot be pushed out of the viewport: a margin of it always stays in view.
+        function clampView() {
+            const lay = c.lay, v = c.view, vw = viewEl.clientWidth, vh = viewEl.clientHeight;
+            if (!lay || !vw || !vh) return;
+            const keep = 80, axis = (at, content, room) => (content > room - READ_MARGIN * 2 ? Math.max(room - content - READ_MARGIN, Math.min(READ_MARGIN, at)) : Math.max(keep - content, Math.min(room - keep, at)));
+            v.x = axis(v.x, lay.width * v.k, vw);
+            v.y = axis(v.y, lay.height * v.k, vh);
         }
         function zoomAt(factor, px, py) {
             const v = c.view, k = Math.max(K_MIN, Math.min(K_MAX, v.k * factor));
@@ -120,7 +163,7 @@
             const entry = hostEntry(host.id), containers = entry && Array.isArray(entry.containers) ? entry.containers : [], listing = stackListing(host.id) || {};
             if (c.stackName || ctx.locked) {
                 const name = ctx.locked ? ctx.locked.name : c.stackName;
-                return T.stackGraph({ hostId: host.id, name, containers: containers.filter(x => x && x.compose_project === name), stack: ctx.locked ? ctx.locked.detail : (listing.stacks || []).find(s => s.name === name) || null });
+                return T.stackGraph({ hostId: host.id, name, containers: containers.filter(x => x && x.compose_project === name), others: containers.filter(x => x && x.compose_project !== name), stack: ctx.locked ? ctx.locked.detail : (listing.stacks || []).find(s => s.name === name) || null });
             }
             return T.hostGraph({ hostId: host.id, containers, stacks: listing.stacks, external: listing.external });
         }
@@ -206,24 +249,59 @@
             return head + ' ' + (conn.length ? t('map_aria_links', { names }) : t('map_aria_alone'));
         }
 
+        // One chip per published port: a link where an address exists (cluster boxes), plain text inside a card. The tooltip says protocol and target.
+        const chipTip = (l, port) => t('map_tip_port', { proto: String(l.protocol || 'tcp').toUpperCase(), port: l.label, target: port && port.private_port ? port.private_port : l.label });
+        function chipsHtml(n, limit, plain) {
+            const links = portLinks(n), shown = links.slice(0, limit), more = links.length - shown.length;
+            return shown.map(l => {
+                const text = l.label + (l.protocol && l.protocol !== 'tcp' ? '/' + l.protocol : ''), port = n.ports.find(x => String(x.public_port) === String(l.label) && (x.protocol || 'tcp') === (l.protocol || 'tcp')), tip = chipTip(l, port);
+                return l.url && !plain ? '<a class="dm-mp-chip is-link" href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer" tabindex="-1" data-tip="' + esc(tip + '\n' + t('map_port_open', { port: l.label })) + '">' + esc(text) + '</a>'
+                    : '<span class="dm-mp-chip" data-tip="' + esc(tip) + '">' + esc(text) + '</span>';
+            }).join('') + (more > 0 ? '<span class="dm-mp-chip is-more">' + esc(t('map_more', { n: more })) + '</span>' : '');
+        }
+        const alsoText = n => {
+            const names = n.alsoIn || [];
+            return names.length ? t('map_also_in', { names: names.slice(0, 4).join(', ') + (names.length > 4 ? ' ' + t('map_more', { n: names.length - 4 }) : '') }) : '';
+        };
+
         function nodeHtml(n, p) {
-            const style = 'left:' + p.x + 'px;top:' + p.y + 'px;width:' + p.w + 'px;height:' + p.h + 'px', label = esc(nodeLabel(n));
+            const style = 'left:' + p.x + 'px;top:' + p.y + 'px;width:' + p.w + 'px;height:' + p.h + 'px', also = alsoText(n);
+            const label = esc(nodeLabel(n) + (also ? ' ' + also + '.' : ''));
             if (n.kind === 'port') {
-                const links = portLinks(n), shown = links.slice(0, 4), more = links.length - shown.length;
-                const chips = shown.map(l => {
-                    const text = l.label + (l.protocol && l.protocol !== 'tcp' ? '/' + l.protocol : '');
-                    return l.url ? '<a class="dm-mp-chip is-link" href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer" tabindex="-1" data-tip="' + esc(t('map_port_open', { port: l.label })) + '">' + esc(text) + '</a>'
-                        : '<span class="dm-mp-chip" data-tip="' + esc(t('port_not_linked')) + '">' + esc(text) + '</span>';
-                }).join('') + (more > 0 ? '<span class="dm-mp-chip is-more">' + esc(t('map_more', { n: more })) + '</span>' : '');
-                return '<div class="dm-mp-node" data-node="' + esc(n.id) + '" data-kind="port" role="group" tabindex="-1" aria-label="' + label + '" style="' + style + '">' + chips + '</div>';
+                const count = Math.min(n.ports.length, 4) + (n.ports.length > 4 ? 1 : 0);
+                return '<div class="dm-mp-node" data-node="' + esc(n.id) + '" data-kind="port" role="group" tabindex="-1" aria-label="' + label + '" data-tip-cb="' + uid + '-node" style="' + style + ';--mp-cols:' + (count > 1 ? 2 : 1) + '">' + chipsHtml(n, 4, false) + '</div>';
             }
             const name = nameOf(n), sub = n.kind === 'network' ? String(n.count) : subText(n), stopped = (n.kind === 'stack' || n.kind === 'single' || n.kind === 'service') && !n.running;
-            const tip = n.kind === 'volume' || n.kind === 'bind' ? [n.ref].concat(n.dest || []).join('\n') : name.length > 20 || sub.length > 26 ? name + (sub ? ' · ' + sub : '') : '';
-            const meter = n.kind === 'stack' || n.kind === 'single' || n.kind === 'service' ? '<span class="dm-mp-meter" aria-hidden="true"><i></i></span>' : '';
+            const known = n.kind === 'stack' || n.kind === 'single' || n.kind === 'service';
+            const tip = n.kind === 'volume' || n.kind === 'bind' ? [n.ref].concat(n.dest || []).join('\n') : n.kind === 'network' ? [name, also].filter(Boolean).join('\n') : !known && (name.length > 20 || sub.length > 26) ? name + (sub ? ' · ' + sub : '') : '';
+            const meter = known ? '<span class="dm-mp-meter" aria-hidden="true"><i></i></span>' : '';
+            const chips = p.chips && n.ports && n.ports.length ? '<span class="dm-mp-chips">' + chipsHtml(n, INLINE_CHIPS, true) + '</span>' : '';
+            const shared = n.kind === 'network' && also ? '<span class="dm-mp-shared" aria-hidden="true">' + glyph('link') + '</span>' : '';
             return '<button type="button" class="dm-mp-node" data-node="' + esc(n.id) + '" data-kind="' + n.kind + '" data-tone="' + esc(n.tone || 'idle') + '"' + (stopped ? ' data-stopped="1"' : '') + (n.compact ? ' data-compact="1"' : '')
-                + (n.draft ? ' data-draft="1"' : '') + (n.missing ? ' data-missing="1"' : '') + ' tabindex="-1" aria-label="' + label + '"' + (tip ? ' data-tip="' + esc(tip) + '"' : '') + ' style="' + style + '">'
+                + (n.draft ? ' data-draft="1"' : '') + (n.missing ? ' data-missing="1"' : '') + (chips ? ' data-chips="1"' : '') + (shared ? ' data-shared="1"' : '') + ' tabindex="-1" aria-label="' + label + '"'
+                + (known ? ' data-tip-cb="' + uid + '-node"' : tip ? ' data-tip="' + esc(tip) + '"' : '') + ' style="' + style + '">'
                 + '<span class="dm-mp-ico">' + glyph(KIND_GLYPH[n.kind]) + '</span><span class="dm-mp-txt"><span class="dm-mp-name">' + esc(name) + '</span>' + (sub ? '<span class="dm-mp-sub' + (n.problem ? ' is-problem' : '') + '">' + esc(sub) + '</span>' : '') + '</span>'
-                + markOf(n.tone) + meter + '</button>';
+                + markOf(n.tone) + shared + chips + meter + '</button>';
+        }
+
+        // The hover summary of a node, for the shared tooltip: stack or container: name, state, load; port cluster: protocol and target of every port.
+        function nodeTip(id) {
+            const n = !disposed && c.graph && c.graph.index[id];
+            if (!n) return '';
+            if (n.kind === 'port') return n.ports.slice(0, 8).map(port => t('map_tip_port', { proto: String(port.protocol || 'tcp').toUpperCase(), port: port.public_port, target: port.private_port || port.public_port })).join('\n');
+            const lines = [nameOf(n)];
+            const sub = subText(n);
+            if (sub) lines.push(sub);
+            const m = c.meters.get(id);
+            if (m && deps.charts) {
+                let cpu = 0, mem = 0, sampled = false;
+                for (const k of m.keys) {
+                    const at = k.indexOf('/'), ring = store.liveRing(k.slice(0, at), k.slice(at + 1)), last = ring && ring[ring.length - 1];
+                    if (last && Number.isFinite(Number(last.cpu))) { cpu += Number(last.cpu); mem += Number(last.mem) || 0; sampled = true; }
+                }
+                lines.push(sampled ? t('ovw_tip_load', { cpu: deps.charts.percent(cpu, deps.lang), mem: deps.charts.bytes(mem, deps.lang) }) : t('ovw_tip_nodata'));
+            }
+            return lines.join('\n');
         }
 
         function render() {
@@ -239,7 +317,7 @@
             }
             const placed = new Map(lay.nodes.map(p => [p.id, p]));
             const html = g.nodes.filter(n => placed.has(n.id)).map(n => nodeHtml(n, placed.get(n.id))).join('');
-            const blocks = lay.blocks.map(b => '<div class="dm-mp-block" style="left:' + b.x + 'px;top:' + b.y + 'px;width:' + b.w + 'px"><span class="dm-mp-block-title">' + esc(t('map_compact')) + '</span><span class="dm-mp-block-count">' + b.count + '</span></div>').join('');
+            const blocks = lay.blocks.map(b => '<div class="dm-mp-block" style="left:' + b.x + 'px;top:' + b.y + 'px;width:' + b.w + 'px"><span class="dm-mp-block-title">' + esc(t(b.id === 'ports' ? 'map_ports_only' : 'map_compact')) + '</span><span class="dm-mp-block-count">' + b.count + '</span></div>').join('');
             const edges = lay.edges.filter(e => !e.hidden).map(e => '<g class="dm-mp-link" data-edge="' + esc(e.id) + '" data-kind="' + e.kind + '"><path d="' + e.path + '"/><circle cx="' + e.x1 + '" cy="' + e.y1 + '" r="3.5"/><circle cx="' + e.x2 + '" cy="' + e.y2 + '" r="3.5"/></g>').join('');
             const loads = locked ? loadIdsFlat().map(k => '<span data-load="' + esc(k) + '"></span>').join('') : '';
             const sig = lay.width + 'x' + lay.height + '|' + html + blocks + edges + '|' + loads;
@@ -254,6 +332,7 @@
                 svgEl.setAttribute('height', String(lay.height));
                 svgEl.innerHTML = edges;
                 nodesEl.innerHTML = blocks + html;
+                paintMini(lay, g);
                 loadsEl.innerHTML = loads;
                 c.nodeEls = new Map([...nodesEl.querySelectorAll('[data-node]')].map(x => [x.dataset.node, x]));
                 c.edgeEls = new Map([...svgEl.querySelectorAll('[data-edge]')].map(x => [x.dataset.edge, x]));
@@ -278,6 +357,16 @@
             if (sizeChanged) { c.size = { w: lay.width, h: lay.height }; if (!c.view.user) c.needFit = true; }
             paintLegend();
             c.ids = lay.nodes.map(p => p.id);
+        }
+
+        // The minimap: one rectangle per node, the frame of the viewport is moved by applyView.
+        function paintMini(lay, g) {
+            const s = Math.min(Math.min(MINI_W, (viewEl.clientWidth || MINI_W) * 0.17) / lay.width, Math.min(MINI_H, (viewEl.clientHeight || MINI_H) * 0.22) / lay.height, 1);
+            miniEl.style.width = Math.max(24, Math.round(lay.width * s)) + 'px';
+            miniEl.style.height = Math.max(16, Math.round(lay.height * s)) + 'px';
+            const svg = miniEl.firstElementChild;
+            svg.setAttribute('viewBox', '0 0 ' + lay.width + ' ' + lay.height);
+            miniNodesEl.innerHTML = lay.nodes.map(p => { const n = g.index[p.id], tone = n && (n.tone === 'bad' || n.tone === 'warn') ? ' class="is-' + n.tone + '"' : ''; return '<rect x="' + p.x + '" y="' + p.y + '" width="' + p.w + '" height="' + p.h + '"' + tone + '/>'; }).join('');
         }
 
         function chooseActive() {
@@ -481,6 +570,8 @@
             if (n.kind === 'stack') { drill(n.label, viaKeyboard); return; }
             if (n.kind === 'single' || n.kind === 'service') { if (n.key && deps.openDetail) deps.openDetail(n.key, 'overview', true); return; }
             if (n.kind === 'fold') { if (deps.setFilter) deps.setFilter('stopped'); if (deps.setSection) deps.setSection('containers'); return; }
+            // A network chip that other stacks share leads to the host level with that network lit.
+            if (n.kind === 'network' && n.alsoIn && n.alsoIn.length && !locked && c.stackName) { c.stackName = ''; c.refs = null; c.view.user = false; c.needFit = true; c.active = ''; c.pinned = id; if (c.ctx) update(c.ctx); return; }
             c.pinned = c.pinned === id ? '' : id;
             decorate();
             reapplyLit();
@@ -491,7 +582,7 @@
                 case 'back': back(); break;
                 case 'zoom-in': zoomCentre(1.25); break;
                 case 'zoom-out': zoomCentre(0.8); break;
-                case 'fit': fit(); break;
+                case 'fit': fitAll(); break;
                 case 'host': if (c.host && button.dataset.hostId !== c.host.id) { deps.setPref && deps.setPref('map.host', button.dataset.hostId); c.stackName = ''; c.host = null; c.refs = null; if (c.ctx) update(c.ctx); } break;
                 case 'open-stack': if (c.host && c.stackName && deps.openStack) deps.openStack(c.host.id + '/' + c.stackName, 'overview', true); break;
                 case 'retry': if (c.host && deps.retryHost) deps.retryHost(c.host.id); break;
@@ -533,7 +624,7 @@
             if (!inView) return false;
             if (key === '+' || key === '=') { zoomCentre(1.25); return take(); }
             if (key === '-' || key === '_') { zoomCentre(0.8); return take(); }
-            if (key === '0') { fit(); return take(); }
+            if (key === '0') { fitAll(); return take(); }
             const dir = { ArrowRight: 'right', ArrowLeft: 'left', ArrowDown: 'down', ArrowUp: 'up' }[key];
             if (dir && node) { const next = nearest(node.dataset.node, dir); if (next) focusNode(next); return take(); }
             if ((key === 'Enter' || key === ' ') && node && node.dataset.kind === 'port') {
@@ -592,6 +683,7 @@
                     let dx = event.deltaX * unit, dy = event.deltaY * unit;
                     if (event.shiftKey && !dx) { dx = dy; dy = 0; }
                     c.view.x -= dx; c.view.y -= dy; c.view.user = true;
+                    clampView();
                     applyView();
                 }
             }, { signal, passive: false });
@@ -642,6 +734,48 @@
             viewEl.addEventListener('pointerup', end, opts);
             viewEl.addEventListener('pointercancel', end, opts);
             viewEl.addEventListener('lostpointercapture', end, opts);
+
+            // The minimap: click or drag moves the view (the centre of the viewport goes to the point).
+            let miniDrag = false;
+            const miniTo = event => {
+                const lay = c.lay, box = miniEl.getBoundingClientRect();
+                if (!lay || !box.width) return;
+                const v = c.view, sx = (event.clientX - box.left) / box.width * lay.width, sy = (event.clientY - box.top) / box.height * lay.height;
+                v.x = viewEl.clientWidth / 2 - sx * v.k;
+                v.y = viewEl.clientHeight / 2 - sy * v.k;
+                v.user = true;
+                clampView();
+                applyView();
+            };
+            miniEl.addEventListener('pointerdown', event => {
+                event.stopPropagation();
+                if (event.pointerType === 'mouse' && event.button !== 0) return;
+                miniDrag = true;
+                try { miniEl.setPointerCapture(event.pointerId); } catch (error) { /* the pointer is gone */ }
+                miniTo(event);
+            }, opts);
+            miniEl.addEventListener('pointermove', event => { if (miniDrag) { event.stopPropagation(); miniTo(event); } }, opts);
+            const miniEnd = event => { if (!miniDrag) return; miniDrag = false; try { miniEl.releasePointerCapture(event.pointerId); } catch (error) { /* released */ } };
+            miniEl.addEventListener('pointerup', miniEnd, opts);
+            miniEl.addEventListener('pointercancel', miniEnd, opts);
+            miniEl.addEventListener('click', event => event.stopPropagation(), opts);
+            // The summary of a node in the shared tooltip.
+            if (deps.tip && typeof deps.tip.on === 'function') deps.tip.on(uid + '-node', node => nodeTip(node.dataset.node));
+            // Escape while a tooltip that the pointer opened is showing: the shell's tooltip would eat the key, so the map takes it first (one press goes back).
+            window.addEventListener('keydown', event => {
+                if (disposed || event.key !== 'Escape' || event.defaultPrevented || !frame.isConnected || event.altKey || event.ctrlKey || event.metaKey) return;
+                const tipEl = deps.root && deps.root.querySelector ? deps.root.querySelector('.dm-tooltip') : null;
+                if (!tipEl || tipEl.hidden || !tipEl.id || !frame.querySelector('[aria-describedby="' + tipEl.id + '"]')) return;
+                const target = event.target;
+                if (target && target.closest && target.closest('[role="dialog"], [aria-modal="true"], dialog')) return;
+                const focused = document.activeElement;
+                if (focused && frame.contains(focused) && focused.matches && focused.matches(':focus-visible') && focused.closest('[data-tip], [data-tip-cb]')) return;
+                if (!c.pinned && (locked || !c.stackName)) return;
+                tipEl.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+                if (c.pinned) { c.pinned = ''; decorate(); reapplyLit(); } else back();
+                event.preventDefault();
+                event.stopPropagation();
+            }, { signal, capture: true });
 
             if (typeof ResizeObserver === 'function') { observer = new ResizeObserver(scheduleFit); observer.observe(viewEl); }
             if (locked && store && typeof store.onStats === 'function') {

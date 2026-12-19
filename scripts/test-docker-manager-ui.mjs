@@ -2701,7 +2701,15 @@ const full = {};
         age_: ['days', 'hours', 'minutes', 'seconds'],
         age_u_: ['seconds', 'minutes', 'hours', 'days', 'weeks', 'months', 'years'].flatMap(unit => ['one', 'few', 'other'].map(form => unit + '_' + form)),
         status_age_: ['up', 'exited', 'restarting'],
-        nav_: ['images', 'volumes', 'networks'],
+        nav_: ['overview', 'map', 'stacks', 'containers', 'images', 'volumes', 'networks'],
+        palette_group_: ['app', 'containers', 'hosts', 'sections', 'stacks'],
+        ovw_seg_: ['images', 'containers', 'volumes', 'cache'],
+        ovw_why_: ['crashed', 'restarting', 'unhealthy', 'dead'],
+        res_col_: ['name', 'size', 'used', 'age', 'created', 'driver', 'subnets', 'host', 'actions'],
+        res_clean_: ['images', 'volumes', 'networks'],
+        res_empty_: ['images', 'volumes', 'networks'],
+        res_filter_: ['all', 'used', 'unused'],
+        map_legend_: ['stack', 'container', 'network', 'port', 'volume', 'bind'],
         svc_state_: [...sm.SERVICE_STATES],
         svc_health_: ['healthy', 'unhealthy', 'starting', 'none'],
         op_kind_: [...sm.OP_KINDS],
@@ -2959,6 +2967,91 @@ const full = {};
     const fast = bl.nodes;
     for (let i = 0; i < fast.length; i++) for (let j = i + 1; j < fast.length; j++) if (Math.abs(fast[i].y - fast[j].y) < 200) assert.ok(!overlap(fast[i], fast[j]), 'big layout: ' + fast[i].id + ' overlaps ' + fast[j].id);
     eq(plain(T.layout(bg, { width: 1400 })), plain(bl), 'big layout is deterministic');
+}
+
+// ---- topology polish (agent P2): routed lanes, port blocks, inline chips, shared network names ---------------------------------------------
+{
+    const T = window.DockerManagerTopology;
+    const svc = (project, service, extra = {}) => container(project + '-' + service, { compose_project: project, compose_service: service, labels: { 'com.docker.compose.service': service, ...(extra.deps ? { 'com.docker.compose.depends_on': extra.deps } : {}) }, networks: [project + '_default'], ...extra.c });
+    // every sample point of every drawn edge stays out of the cards that are not its ends
+    const sample = path => {
+        const parts = path.match(/[MLC][^MLC]*/g) || [], pts = [];
+        let cx = 0, cy = 0;
+        for (const part of parts) {
+            const n = part.slice(1).trim().split(/[\s,]+/).map(Number);
+            if (part[0] === 'M') { cx = n[0]; cy = n[1]; pts.push([cx, cy]); } else if (part[0] === 'L') {
+                for (let i = 1; i <= 8; i++) pts.push([cx + (n[0] - cx) * i / 8, cy + (n[1] - cy) * i / 8]);
+                cx = n[0]; cy = n[1];
+            } else {
+                for (let i = 1; i <= 24; i++) {
+                    const k = i / 24, m = 1 - k, f = [m * m * m, 3 * m * m * k, 3 * m * k * k, k * k * k];
+                    pts.push([f[0] * cx + f[1] * n[0] + f[2] * n[2] + f[3] * n[4], f[0] * cy + f[1] * n[1] + f[2] * n[3] + f[3] * n[5]]);
+                }
+                cx = n[4]; cy = n[5];
+            }
+        }
+        return pts;
+    };
+    const clear = (graph, size, label) => {
+        const lay = T.layout(graph, size);
+        for (const e of lay.edges) {
+            if (e.hidden) continue;
+            for (const [x, y] of sample(e.path)) for (const n of lay.nodes) {
+                if (n.id === e.from || n.id === e.to) continue;
+                assert.ok(!(x > n.x + 0.5 && x < n.x + n.w - 0.5 && y > n.y + 0.5 && y < n.y + n.h - 0.5), label + ': edge ' + e.id + ' runs behind ' + n.id);
+            }
+        }
+        return lay;
+    };
+    const shop = [
+        svc('shop', 'web', { deps: 'db:service_healthy:false,cache:service_started:false', c: { ports: [{ ip: '0.0.0.0', public: 8080, private: 80, type: 'tcp' }], mounts: [{ type: 'volume', name: 'shop_assets', destination: '/a' }, { type: 'bind', source: '/srv/shop', destination: '/s' }] } }),
+        svc('shop', 'db', { c: { mounts: [{ type: 'volume', name: 'shop_pg', destination: '/var/lib/postgresql' }] } }),
+        svc('shop', 'cache', {}),
+        svc('shop', 'worker', { deps: 'cache:service_started:false', c: { mounts: [{ type: 'volume', name: 'shop_assets', destination: '/a' }] } })
+    ];
+    const sg = T.stackGraph({ hostId: 'local', name: 'shop', containers: shop, stack: {} });
+    const lanes = T.layout(sg, { width: 1100, height: 700, orientation: 'h' });
+    assert.ok(lanes.edges.some(e => e.id === 'e:svc:web>vol:shop_assets' && /L/.test(e.path)), 'an edge past a column runs straight through it on its lane');
+    clear(sg, { width: 1100, height: 700, orientation: 'h' }, 'demo stack, left to right');
+    clear(sg, { width: 420 }, 'demo stack, top down');
+    {
+        let seed = 11;
+        const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+        for (let round = 0; round < 40; round++) {
+            const count = 2 + rnd(8), names = Array.from({ length: count }, (_, i) => 's' + i), list = [];
+            for (const name of names) {
+                const deps = names.filter(other => other > name && rnd(3) === 0).map(other => other + ':service_started:false').join(',');
+                list.push(svc('rnd', name, { deps, c: { ports: rnd(2) ? [{ ip: '0.0.0.0', public: 8000 + rnd(900), private: 80, type: 'tcp' }] : [], mounts: Array.from({ length: rnd(4) }, () => ({ type: rnd(2) ? 'volume' : 'bind', name: 'v' + rnd(5), source: '/srv/p' + rnd(5), destination: '/d' })) } }));
+            }
+            const graph = T.stackGraph({ hostId: 'local', name: 'rnd', containers: list, stack: {} });
+            clear(graph, { width: 1100, height: 600, orientation: 'h' }, 'random stack ' + round + ' (h)');
+            clear(graph, { width: 400 }, 'random stack ' + round + ' (v)');
+        }
+    }
+    // host level: many owners with only ports -> one block of cards with the chips inside, no port boxes; narrow: chips inside every card
+    const stacks = [], boxes = [];
+    for (let i = 0; i < 14; i++) {
+        const name = 'app' + String(i).padStart(2, '0');
+        stacks.push({ name, status: 'running', services: { total: 1, running: 1 }, ports: [] });
+        boxes.push(svc(name, 'web', { c: { ports: [{ ip: '0.0.0.0', public: 9000 + i, private: 80, type: 'tcp' }, { ip: '0.0.0.0', public: 9100 + i, private: 81, type: 'udp' }] } }));
+    }
+    boxes.push(svc('edge', 'proxy', { c: { networks: ['edge_default', 'proxy'], ports: [{ ip: '0.0.0.0', public: 443, private: 443, type: 'tcp' }] } }), svc('blog', 'web', { c: { networks: ['blog_default', 'proxy'] } }));
+    stacks.push({ name: 'edge', status: 'running', services: { total: 1, running: 1 }, ports: [] }, { name: 'blog', status: 'running', services: { total: 1, running: 1 }, ports: [] });
+    const hg = T.hostGraph({ hostId: 'local', containers: boxes, stacks, external: [] });
+    assert.ok(!hg.nodes.some(n => n.kind === 'port' && n.owner === 's:app00') && hg.index['s:app00'].compact && hg.index['s:app00'].inlinePorts, 'port-only stacks leave the column and carry their chips');
+    assert.ok(hg.index['p:s:edge'], 'a stack with a shared network keeps its port box');
+    const wide = T.layout(hg, { width: 1400, height: 800 }), block = wide.blocks.find(b => b.id === 'ports');
+    assert.ok(block && block.count === 14 && wide.nodes.filter(n => n.chips).length === 14, 'one ports block holding the 14 cards');
+    const rows = new Set(wide.nodes.filter(n => n.chips).map(n => n.y));
+    assert.ok(rows.size <= 3, 'the block is a few rows, not a tall column (' + rows.size + ' rows)');
+    assert.ok(wide.nodes.find(n => n.id === 'p:s:edge').w < 200, 'a port box is sized to its chips');
+    const narrow = T.layout(T.hostGraph({ hostId: 'local', containers: boxes.slice(14), stacks: stacks.slice(14), external: [] }), { width: 420, height: 700 });
+    assert.ok(narrow.nodes.find(n => n.id === 's:edge').chips && !narrow.nodes.some(n => n.id.startsWith('p:')), 'narrow host level: chips inside the cards, no port column');
+    const nb = T.layout(hg, { width: 420, height: 700 });
+    assert.ok(nb.blocks.find(b => b.id === 'ports').w <= 2 * 244, 'narrow: the block has two columns at most');
+    // shared network names at stack level
+    const withOthers = T.stackGraph({ hostId: 'local', name: 'shop', containers: shop.map(c => ({ ...c, networks: ['shop_default', 'proxy'] })), others: [container('traefik', { networks: ['proxy'] }), svc('gitea', 'app', { c: { networks: ['proxy', 'gitea_default'] } })], stack: {} });
+    eq([withOthers.index['n:proxy'].alsoIn, withOthers.index['n:shop_default'].alsoIn], [['gitea', 'traefik'], []], 'a shared network knows the other owners');
 }
 
 // ---- overview: the activity feed drops the stop that repeats a die and the die that repeats a clean stop ------------------------------------
