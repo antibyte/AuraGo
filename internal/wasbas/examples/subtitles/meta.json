@@ -1,0 +1,13 @@
+{
+  "id": "subtitles",
+  "order": 52,
+  "tags": ["ai", "devices"],
+  "title": {
+    "en": "Subtitle Studio",
+    "de": "Untertitel-Studio"
+  },
+  "description": {
+    "en": "Seven short readings in seven languages with karaoke subtitles: the word that is sounding glows, over a timeline with the sound wave, the words and a playhead. The prepared subtitles come from the speech model whistle, matched to the printed text, so the demo is complete without a model. With the model, T and A transcribe the clips and a Compare panel shows how close the heard words are (in the probe: all seven languages found, median word error 18 %, worst clip 29 %; real voices can be misheard). R records your own voice and transcribes it afterwards: there is no live transcription. The recordings are public-domain LibriVox readings.",
+    "de": "Sieben kurze Lesungen in sieben Sprachen mit Karaoke-Untertiteln: Das Wort, das gerade klingt, leuchtet, über einer Zeitleiste mit Klangkurve, Wörtern und Abspielmarke. Die vorbereiteten Untertitel stammen vom Sprachmodell whistle und sind dem gedruckten Text zugeordnet, die Demo ist also auch ohne Modell vollständig. Mit dem Modell transkribieren T und A die Clips, und ein Vergleichsfeld zeigt, wie nah die erkannten Wörter dran sind (in der Messung: alle sieben Sprachen erkannt, Wortfehlerrate im Median 18 %, schlechtester Clip 29 %; echte Stimmen können falsch verstanden werden). R nimmt Deine eigene Stimme auf und transkribiert sie danach: es gibt keine Live-Transkription. Die Aufnahmen sind gemeinfreie LibriVox-Lesungen."
+  }
+}
