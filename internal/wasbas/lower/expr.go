@@ -139,6 +139,9 @@ func (fs *fnState) binary(op ast.BinaryOp, a *ir.Value, at types.Type, b *ir.Val
 	case ast.BinConcat:
 		return fs.rt("rt_str_concat", fs.toStr(a, at), fs.toStr(b, bt)), types.TString
 	case ast.BinPow:
+		if r, ok := fs.powConst(a, at, b); ok {
+			return r, types.TDouble
+		}
 		return fs.rt("rt_pow", fs.convert(a, at, types.TDouble), fs.convert(b, bt, types.TDouble)), types.TDouble
 	case ast.BinAdd, ast.BinSub, ast.BinMul:
 		if op == ast.BinAdd && at.Kind() == types.String {
