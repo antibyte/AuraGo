@@ -168,7 +168,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   all maps. `test-voxel-territory-rendering.mjs` checks transparent draws,
   transform invalidation, vertex ranges and asynchronous profile cleanup.
   `test-voxel-territory-fixtures.mjs` checks shot and blast damage,
-  relighting, glass sound rotation and receiver range and cancellation.
+  relighting, glass sound rotation, receiver gain at interaction distance,
+  the four-metre cutoff and cancellation.
   Run all three before the presentation suite and match workers.
   The offline suite also runs `test-voxel-territory-presentation.mjs`, `test-voxel-territory-rules.mjs`,
   `test-voxel-territory-specialists.mjs`, `test-voxel-territory-teamplay.mjs` and
@@ -179,7 +180,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Check drum chains, staged crate openings, soot persistence and row replay,
   partial 2D and 3D uploads, debris trajectories across frame rates, volumetric
   fire and the recovery of bot sight after a blast. Verify overlapping local
-  flashes, airstrike bounce and reduced motion, distant reports, the 60 m
+  flashes, airstrike bounce and reduced motion, distant reports, the 45 m
   hearing boundary, repeated impacts, listener changes and tunnel entry and exit.
   Check planted feet, step sounds, changes of direction, slope travel and
   landings on the rendered joints in the presentation suite. Sample all four
@@ -216,7 +217,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `test-voxel-territory-scars.mjs` for cut replay and mark support on
   solid faces and moving gates. It also runs `test-voxel-territory-contact.mjs`
   for track motion, vehicle detours, mill and crowd contact and rendered
-  climbing contacts.
+  climbing contacts. Compare first-person and world grips through both
+  well descents, including the turn, a pause and mouse input.
   `test-voxel-territory-crawl.mjs` checks the four wounded gaits against
   simulation travel, planted joints, interruptions and casualty deadlines.
   Count trio advances with a stationary

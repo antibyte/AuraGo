@@ -214,6 +214,38 @@ function climbingContact() {
     const first = kit.soldier(0, 0, 0, true), check = new Vector3();
     const [, foreLeft, handLeft, foreRight, handRight, upperLeft, upperRight] = first.body.children;
     const arms = [[upperLeft, foreLeft, handLeft], [upperRight, foreRight, handRight]];
+    function checkGrips(pose, time) {
+        const rail = pose.ladder;
+        rig.update(pose, time, false);
+        rig.root.updateMatrixWorld(true);
+        first.update(pose, time, false);
+        first.root.position.set(pose.x, pose.y + pose.height * 0.9, pose.z);
+        first.root.rotation.set(pose.pitch, -pose.yaw - Math.PI / 2, 0, 'YXZ');
+        first.root.updateMatrixWorld(true);
+        for (const [j, [upper, fore, hand]] of arms.entries()) {
+            assert.ok(upper.visible && fore.visible && hand.visible);
+            check.set(0, -0.28, 0).applyMatrix4(upper.matrixWorld);
+            assert.ok(check.distanceTo(palm.setFromMatrixPosition(fore.matrixWorld)) < 1e-5, 'elbow gap');
+            check.set(0, -0.26, 0).applyMatrix4(fore.matrixWorld);
+            assert.ok(check.distanceTo(palm.setFromMatrixPosition(hand.matrixWorld)) < 1e-5, 'wrist gap');
+            check.set(0, -0.05, 0).applyMatrix4(hand.matrixWorld);
+            palm.set(0, -0.05, 0).applyMatrix4(gloves[j].matrixWorld);
+            assert.ok(check.distanceTo(palm) < 1e-5, 'view and world grips disagree');
+        }
+        const touching = gloves.some(glove => {
+            palm.set(0, -0.05, 0).applyMatrix4(glove.matrixWorld);
+            const across = Math.abs(palm.z - rail.z);
+            const along = (palm.x - rail.x) * rail.facing;
+            if (along > 0.002 && along <= rail.returnLength + 0.002)
+                return Math.abs(across - rail.rail) < 0.002 && Math.abs(palm.y - rail.top - 0.94) < 0.02;
+            if (Math.abs(along) > 0.002) return false;
+            if (Math.abs(across - rail.rail) < 0.002 && palm.y <= rail.top + 1) return true;
+            const rung = Math.round((palm.y - rail.first) / rail.pitch);
+            return across <= rail.rail && rung >= 0 && rung < rail.count &&
+                Math.abs(palm.y - rail.first - rung * rail.pitch) < 0.002;
+        });
+        assert.ok(touching, 'both hands free at height ' + pose.y);
+    }
     const sides = new Set();
     for (const index of [0, 1, 3]) {
         const g = createMatch({ index, botsOnly: true }), w = g.world, a = g.actors[0];
@@ -230,37 +262,9 @@ function climbingContact() {
                 for (let i = 0; i < 30 * (1 + (top - start) / 1.5); i++) {
                     move(g, a, 0, 0, 1 / 30, dir);
                     if (!a.climbing) break;
-                    const pose = snapshot(g).actors[0], rail = pose.ladder;
-                    assert.equal(Math.sign(Math.cos(pose.yaw)), Math.sign(rail.x - x));
-                    rig.update(pose, ++g.tick / 30, false);
-                    rig.root.updateMatrixWorld(true);
-                    first.update(pose, g.tick / 30, false);
-                    first.root.position.set(pose.x, pose.y + pose.height * 0.9, pose.z);
-                    first.root.rotation.set(pose.pitch, -pose.yaw - Math.PI / 2, 0, 'YXZ');
-                    first.root.updateMatrixWorld(true);
-                    for (const [j, [upper, fore, hand]] of arms.entries()) {
-                        assert.ok(upper.visible && fore.visible && hand.visible);
-                        check.set(0, -0.28, 0).applyMatrix4(upper.matrixWorld);
-                        assert.ok(check.distanceTo(palm.setFromMatrixPosition(fore.matrixWorld)) < 1e-5, 'elbow gap');
-                        check.set(0, -0.26, 0).applyMatrix4(fore.matrixWorld);
-                        assert.ok(check.distanceTo(palm.setFromMatrixPosition(hand.matrixWorld)) < 1e-5, 'wrist gap');
-                        check.set(0, -0.05, 0).applyMatrix4(hand.matrixWorld);
-                        palm.set(0, -0.05, 0).applyMatrix4(gloves[j].matrixWorld);
-                        assert.ok(check.distanceTo(palm) < 1e-5, 'view and world grips disagree');
-                    }
-                    const touching = gloves.some(glove => {
-                        palm.set(0, -0.05, 0).applyMatrix4(glove.matrixWorld);
-                        const across = Math.abs(palm.z - rail.z);
-                        const along = (palm.x - rail.x) * rail.facing;
-                        if (along > 0.002 && along <= rail.returnLength + 0.002)
-                            return Math.abs(across - rail.rail) < 0.002 && Math.abs(palm.y - top - 0.94) < 0.02;
-                        if (Math.abs(along) > 0.002) return false;
-                        if (Math.abs(across - rail.rail) < 0.002 && palm.y <= top + 1) return true;
-                        const rung = Math.round((palm.y - rail.first) / rail.pitch);
-                        return across <= rail.rail && rung >= 0 && rung < rail.count &&
-                            Math.abs(palm.y - rail.first - rung * rail.pitch) < 0.002;
-                    });
-                    assert.ok(touching, 'both hands free at height ' + a.y + ' on map ' + index);
+                    const pose = snapshot(g).actors[0];
+                    assert.equal(Math.sign(Math.cos(pose.yaw)), Math.sign(pose.ladder.x - x));
+                    checkGrips(pose, ++g.tick / 30);
                     samples++;
                 }
                 assert.ok(samples > 15 && !a.climbing);
@@ -273,6 +277,36 @@ function climbingContact() {
         }
     }
     assert.equal(sides.size, 2);
+    // Human controls attach from the opposite heading to the one used
+    // by bots. Compare actual palms in both views, including the rim.
+    const g = createMatch({ index: 0 }), player = g.actors[g.player];
+    for (const other of g.actors) if (other !== player) Object.assign(other, { hp: 0, respawn: 999 });
+    for (const port of g.world.tunnel.ports) {
+        const yaw = port.side < 0 ? 0 : Math.PI;
+        Object.assign(player, { x: port.x + 2.02 * port.side, z: port.z, y: 0, yaw, pitch: 0.1 });
+        let looked = false, facing = 0;
+        for (let i = 0; i < 510 && player.y > bed; i++) {
+            const before = player.yaw;
+            step(g, { up: true });
+            assert.ok(Math.cos(player.yaw - before) > 0.995, 'abrupt turn at the well');
+            if (!player.climbing) continue;
+            const pose = snapshot(g).actors[g.player];
+            checkGrips(pose, g.time);
+            if (player.y < -0.1 && player.y > bed + 0.85) {
+                assert.ok(Math.cos(pose.yaw - (looked ? 0.23 : 0)) * port.side > 0.99999, 'back to the ladder');
+                facing++;
+            }
+            if (!looked && player.y < -1) {
+                const y = player.y;
+                step(g, { lookX: 0.23 });
+                assert.equal(player.y, y);
+                checkGrips(snapshot(g).actors[g.player], g.time);
+                looked = true;
+            }
+        }
+        assert.ok(facing > 200 && !player.climbing && player.y === bed);
+        assert.ok(Math.cos(player.yaw - yaw - 0.23) > 0.99999, 'lost mouse input on exit');
+    }
     kit.dispose();
 }
 

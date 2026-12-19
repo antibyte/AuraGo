@@ -1,4 +1,5 @@
 import { bed } from './passages.js';
+import { wrap } from './maps.js';
 import { snowSlopes } from './frostpass.js';
 import { ladderLayout } from './rungs.js';
 
@@ -334,15 +335,14 @@ function climbWell(a, p, climb, dt) {
     const up = climb > 0;
     a.rungs = p;
     a.vy = 0;
-    // The camera can follow forward input over the rim. A descending bot
-    // backs down the same rungs it faced on ascent.
-    a.ladderYaw = p.side * (a.human ? a.wellDirection : 1) < 0 ? Math.PI : 0;
+    // The grip frame always faces the rungs, even when W means down.
+    a.ladderYaw = p.side < 0 ? Math.PI : 0;
     const d = (a.x - p.x) * p.side;
     if (a.human) {
         const x = a.y > -0.04 && d >= 0.9 ? a.x : p.x + p.side * 0.9;
         if (a.x !== x || a.z !== p.z) {
             transfer(a, x, p.z, dt);
-            return true;
+            return;
         }
     }
     a.z = p.z;
@@ -351,15 +351,32 @@ function climbWell(a, p, climb, dt) {
     if (a.y > -0.04 && (up ? a.human || d < 2 : d > 0.91)) {
         a.x = p.x + p.side * Math.max(0.9, Math.min(2, d + Math.sign(climb) * rimSpeed * dt));
         a.apex = a.y = up ? -0.025 : 0;
-        if (!up || (a.x - p.x) * p.side < 1.999) return true;
+        if (!up || (a.x - p.x) * p.side < 1.999) return;
     } else {
         a.x = p.x + p.side * 0.9;
         a.apex = a.y = Math.max(bed, Math.min(-0.025, a.y + Math.sign(climb) * dt * rungSpeed(climb)));
-        if (up || a.y > bed) return true;
+        if (up || a.y > bed) return;
     }
     a.apex = a.y = up ? 0 : bed;
     a.rungs = a.way = a.crossing = a.recover = null;
-    return true;
+}
+
+// A forward descent starts with the player's back to the ladder. Add only
+// the turn made this tick so looking around, stopping and reversing still work.
+function turnOnWell(a, well, attaching, dt) {
+    if (attaching) {
+        a.wellTurn = a.wellDirection < 0 ? { arc: wrap(a.ladderYaw - a.yaw), phase: 0 } : null;
+    }
+    const turn = a.wellTurn;
+    if (!turn) return;
+    const inset = 2 - (a.x - well.x) * well.side;
+    // Turn on the rim, then face down the passage as the boots reach the
+    // floor. Bound the entry rate even when catching a rung mid-shaft.
+    const next = Math.max(0, Math.min(1, inset, (a.y - bed) / 0.8, turn.phase + dt / 0.42));
+    const ease = t => t * t * (3 - 2 * t);
+    a.yaw = wrap(a.yaw + turn.arc * (ease(next) - ease(turn.phase)));
+    turn.phase = next;
+    if (!a.rungs) a.wellTurn = null;
 }
 
 export function climbAccess(w, a, climb, dt) {
@@ -371,7 +388,12 @@ export function climbAccess(w, a, climb, dt) {
         return false;
     }
     const well = a.crossing?.ladder?.well ? a.crossing.ladder : a.rungs?.well ? a.rungs : a.human && wellAt(w, a);
-    if (well && (climb > 0 ? a.y < 0 || a.rungs === well : a.y > bed)) return climbWell(a, well, climb, dt);
+    if (well && (climb > 0 ? a.y < 0 || a.rungs === well : a.y > bed)) {
+        const attaching = a.rungs !== well;
+        climbWell(a, well, climb, dt);
+        if (a.human) turnOnWell(a, well, attaching, dt);
+        return true;
+    }
     if (a.human && a.topOut && climb > 0 && reachable(a, a.topOut)) return true;
     a.topOut = null;
     if (a.human && a.landingDelay > 0 && a.lastClimb === climb && reachable(a, a.landingAt)) {

@@ -28,8 +28,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Keep one exterior ladder on each of the two tall houses per map. Share the
   corner, top landing and opening between bot navigation, collision, the map
   and `landview.js`. `rungs.js` supplies both the mesh builders and the climbing
-  snapshot with rung positions, rail widths and return grips. Face bots toward
-  the rungs in both directions. Keep a palm planted through each arm transfer
+  snapshot with rung positions, rail widths and return grips. Face climbers
+  toward the rungs in both directions. Keep a palm planted through each arm transfer
   and slide the hands onto the return grips at roof and well exits.
   Share the torso lean and two-link reach in world and first-person views.
   Keep the upper arms connected to the cuffs and gloves through the full climb.
@@ -481,13 +481,14 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   vent for MG overheating. Filter distant or obstructed blasts without a second onset,
   metallic overlays or the 92 ms room return.
   `airstrike-audio.js` reserves a map-wide report under the same master
-  volume and limiter. Within 60 m in 3D, refresh one ten-second hearing
+  volume and limiter. Within 45 m in 3D, refresh one ten-second hearing
   envelope per outdoor listener. Clear it on entering either underground route
   or any Frostpass passage. Keep the report audible without starting a new
   tone inside. Keep this independent of the 50 m pressure test.
   Clear the tone and filters on mute, listener change and scene reset.
   `post-radio.js` plays the 10-second receiver loop at neutral and owned
-  command posts within 4 m of the listening camera. Cancel pending playback
+  command posts within 4 m of the listening camera. Preload it at round start
+  and keep it audible above the outdoor bed near the set. Cancel pending playback
   on exit and mute. Rotate the five bulb pops without immediate repeats.
   `audio.js` owns gesture-gated playback, mixing and cleanup. `footsteps.js`
   aligns recorded boot contacts, matches their energy and varies the sound
@@ -635,7 +636,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   rungs, even close to the rails or approaching diagonally in a sprint.
   Intact rungs block walking through from either side. Passing behind a
   ladder, strafing or backing across a landing must leave the player in control.
-  Keep mouse aim independent of the grip direction. Bound horizontal travel
+  On forward well entry, turn toward the rungs over the rim and back toward
+  the passage at the bottom. Preserve mouse input throughout and retrace
+  the turn on reversal. Keep free aim on all ladders. Bound horizontal travel
   onto rungs and landings to walking speed. Use the same height-driven rung pitch
   for figures and first-person hands. Stop on release and dismount on solid floor.
   Track the apex through a drop and reset it on the ladder or at contact.

@@ -43,8 +43,10 @@ export function postReceiver(context, output, buffer) {
         const d = Math.hypot(dx, dy, dz);
         if (!(d < 4)) return stop();
         phase = s.time;
-        const t = d / 4;
-        level = 0.34 * (1 - t * t * (3 - 2 * t));
+        // Keep the receiver audible over the map bed at the interaction
+        // distance. Fade the last two metres smoothly to the same cutoff.
+        const t = Math.max(0, (d - 2) / 2);
+        level = 1.12 * (1 - 0.025 * d) * (1 - t * t * (3 - 2 * t));
         side = (dz * Math.cos(ear.yaw) - dx * Math.sin(ear.yaw)) / (0.45 + d);
         const now = context.currentTime;
         if (source) {

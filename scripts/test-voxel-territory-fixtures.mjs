@@ -57,7 +57,13 @@ async function rangeAndCancellation() {
     await Promise.resolve();
     assert.deepEqual(started, [[true, 3]]);
     const gain = levels[0], close = gain.value;
-    assert.ok(close > 0 && pan.value < 0);
+    assert.ok(close >= 1 && pan.value < 0);
+    ear.z = 2.55;
+    tick();
+    assert.ok(gain.value >= 0.8 && gain.value < close, 'static buried by the outdoor ambience');
+    ear.z = 3.99;
+    tick();
+    assert.ok(gain.value > 0 && gain.value < 0.001, 'hard edge at four metres');
     ear.z = -3;
     tick();
     assert.ok(pan.value > 0 && gain.value < close);

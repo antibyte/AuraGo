@@ -336,7 +336,7 @@ export function createAudio(asset, options) {
         buffer('foley/gas-grenade');
         for (const id of ['hit', 'helmet', 'static', 'switch', 'fall', 'rubble', 'impact']) buffer('foley/' + id);
         for (const id of ['pressure', 'trunk-snap', 'pack-medical', 'pack-ammo']) buffer('foley/' + id);
-        for (const id of ['kit', 'draw', 'body', 'rung', 'brass', 'chip', 'pin', 'map-fold', 'latch']) buffer('foley/' + id);
+        for (const id of ['kit', 'draw', 'body', 'rung', 'brass', 'chip', 'pin', 'map-fold', 'latch', 'post-radio']) buffer('foley/' + id);
         if (index === 0 || index === 4 || index === 6)
             for (const lang of ['en', 'de']) for (const clip of tunnelLines) buffer('tunnel/' + lang + '-' + clip);
         for (const id of ['tick', 'tock', 'release', 'seat', 'slide']) buffer('mechanical/' + id);
@@ -475,7 +475,7 @@ export function createAudio(asset, options) {
                             airstrikeReport(e, distance, pan, acrossFloor, (name, level, side, delay, rate) =>
                                 play('foley/' + name, level, side, false, delay, rate,
                                     blastFilter(distance, indoor, acrossFloor), false, airstrikes));
-                            if (!inside && distance <= 60) ears.deafen();
+                            if (!inside && distance <= 45) ears.deafen();
                         }
                         continue;
                     }

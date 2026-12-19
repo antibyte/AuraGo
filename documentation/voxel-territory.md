@@ -192,7 +192,7 @@ As field support, press **B** or **5** for binoculars. Point at a visible surfac
 
 The aircraft reaches the drop zone ten seconds after marking. Four to six bombs fall across a 30-metre circle. Each impact breaks all remaining window panes within 100 metres. The pressure wave extends 50 metres in the open. On level ground, the maximum throw of ten metres falls to 2.5 metres at 25 metres. Walls can block the wave. Street craters reach 1.5 metres deep, or 0.625 metres above underground passages to preserve the tunnel lining.
 
-You can hear airstrikes anywhere on the map. A bomb within 60 metres muffles the surroundings and leaves a fading ring in your ears. Normal hearing returns ten seconds after the last nearby impact or immediately when you enter a tunnel. Inside, you still hear the bombs without the ringing. A wall can protect you from the pressure wave while the blast still affects your hearing.
+You can hear airstrikes anywhere on the map. A bomb within 45 metres muffles the surroundings and leaves a fading ring in your ears. Normal hearing returns ten seconds after the last nearby impact or immediately when you enter a tunnel. Inside, you still hear the bombs without the ringing. A wall can protect you from the pressure wave while the blast still affects your hearing.
 
 Every district has worn tracks, broken stretches of paving with exposed soil and grassy verges. Their colours also appear on the map. With the engineer's **7** selected, look down to see the placement brackets. Green means the position is available. Red means the surface, space or charge prevents placement. Stone, intact paving, stairs and upper storeys stay hard. A rejected click preserves your charge. Each team can have ten active mines.
 
@@ -230,7 +230,7 @@ On **Sandsturm → Hafenfeuer**, look for the twin copper roofs between the port
 
 ### Underground routes
 
-On **Sandsturm → Hafenfeuer**, look for the gold rings on **G**. Each marks a well. Walk forward through the gap between the brass grips to descend. Release the key to pause. At the other end of the torchlit crypt, face the rungs and walk forward to climb out.
+On **Sandsturm → Hafenfeuer**, look for the gold rings on **G**. Each marks a well. Walk forward between the brass grips to descend. You turn to face the ladder and turn back toward the passage at the bottom. You can look around with the mouse. Release the key to pause. At the other end of the torchlit crypt, face the rungs and walk forward to climb out.
 
 On **Winterlinie → Gießerei 7**, the gold stair symbols mark two open stairwells with amber rails. Follow the service corridors between the northwest and southeast districts. The passages loop around five junctions and include dead ends.
 
@@ -372,7 +372,7 @@ In both underground routes and the Frostpass mountain tunnels, bots interrupt th
 
 The sound of a passing rocket follows its flight. A smoke canister hisses at the landing point. Listen for falling plaster, bullet impacts on different materials, cartridge cases, ladder rungs, clothing and heavy breathing after a sprint. Equipment, first aid, engineering work and the command map have separate cues. Tank tracks and wagon wheels follow the vehicle and fade when it stops.
 
-Command posts emit faint radio static, tuning whistles and Morse signals within four metres, even before capture. The receiver plays a ten-second loop.
+At a command post you can hear radio static, tuning whistles and Morse signals even before capture. The ten-second loop fades out between two and four metres.
 
 A bullet through the glass of an electric lamp breaks it. A blast within three metres can do the same if the lamp is exposed. Glass flies, the light goes out and the damaged fitting stays dark for the round.
 

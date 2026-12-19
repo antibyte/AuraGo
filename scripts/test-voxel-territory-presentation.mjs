@@ -2062,9 +2062,11 @@ async function sound() {
         assert.deepEqual(far.map(label), nearBlast, 'map-wide report lost under load');
         assert.ok(far[0].next.frequency.value <= 3000);
         assert.ok(Math.abs(far[0].next.next.next.gain.value - 2 * (0.32 + 0.81 / Math.hypot(1, 145 / 37))) < 0.01);
-        await hear([{ ...boomAt('support', 60), y: 1 }]);
+        const outside = await hear([boomAt('support', 55)]);
+        assert.deepEqual(outside.map(label), nearBlast, 'missing report beyond the ringing radius');
+        await hear([{ ...boomAt('support', 45), y: 1 }]);
         assert.equal(tones.length, 0, 'hearing effect outside the 3D radius');
-        const strike = await hear([boomAt('support', 60)]);
+        const strike = await hear([boomAt('support', 45)]);
         assert.equal(tones.length, 1);
         assert.equal(tones[0].until, 10);
         assert.ok(strike[0].next.next.next.gain.value > far[0].next.next.next.gain.value);
