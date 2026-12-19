@@ -15,10 +15,12 @@ import (
 
 // passCtx is what a pass sees besides the function.
 type passCtx struct {
-	ctx context.Context
-	m   *ir.Module
-	o   Options
-	eff *analysis.Effects // nil until effects() is called; reset before every pass run
+	ctx          context.Context
+	m            *ir.Module
+	o            Options
+	eff          *analysis.Effects       // nil until effects() is called; reset before every pass run
+	inlineGrowth map[*ir.Func]int        // shared by both inlining rounds of a profiled build
+	exactI32     map[*ir.Value]*ir.Value // i32 to Single conversions proven lossless by range
 
 	// Skip bookkeeping: a (pass, function) pair that reported no change is not run again until
 	// the function changed, or, for an effects pass, until the effects answers changed.
@@ -158,6 +160,14 @@ func RunContext(ctx context.Context, m *ir.Module, o Options) error {
 // fixpoint loop ran.
 func pipeline(ctx context.Context, m *ir.Module, o Options) (int, error) {
 	pc := &passCtx{ctx: ctx, m: m, o: o, ver: map[*ir.Func]uint64{}, clean: map[cleanKey]cleanStamp{}}
+	// After simplification a call's original exception test may no longer be
+	// visible. Leave catchable programs on the original inline path.
+	if o.Inline && o.Specialize && o.Profile != nil && len(o.Profile.Hot) != 0 && !sbCatchable(m) {
+		pc.inlineGrowth = make(map[*ir.Func]int)
+		if o.Range {
+			pc.exactI32 = make(map[*ir.Value]*ir.Value)
+		}
+	}
 	early := []pass{
 		{name: "promote", on: o.Promote, run: promote, effects: true},
 		{name: "strchar", on: o.StrChar, run: strChar},
@@ -177,6 +187,7 @@ func pipeline(ctx context.Context, m *ir.Module, o Options) (int, error) {
 		{name: "simplifycfg", on: o.SimplifyCFG, run: func(_ *passCtx, f *ir.Func) bool { return simplifyCFG(f) }},
 	}
 	late := []pass{
+		{name: "inline", on: pc.inlineGrowth != nil, module: specializeHotCalls},
 		{name: "strbuild", on: o.StrBuild, run: strBuild},
 		{name: "unroll", on: o.Unroll, run: unroll},
 	}

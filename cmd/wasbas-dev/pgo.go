@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
@@ -8,6 +9,8 @@ import (
 	"os"
 
 	"aurago/internal/wasbas/compiler"
+	"aurago/internal/wasbas/host"
+	"aurago/internal/wasbas/interp"
 	"aurago/internal/wasbas/ir"
 	"aurago/internal/wasbas/opt"
 	"aurago/internal/wasbas/project"
@@ -42,6 +45,57 @@ func writePGO(path string, p *project.Project, counts map[string]uint64) error {
 	return os.WriteFile(path, append(data, '\n'), 0600)
 }
 
+func readProfileFile(path string) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, maxProfileBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(data) > maxProfileBytes {
+		return nil, fmt.Errorf("profile input exceeds %d bytes", maxProfileBytes)
+	}
+	return data, nil
+}
+
+// loadPGOScenario accepts gallery inputs. Only the CLI controls the execution
+// budgets. A fixture's max_steps is for the optimized gallery test, not L0.
+func loadPGOScenario(path string, opts *interp.Options) error {
+	data, err := readProfileFile(path)
+	if err != nil {
+		return err
+	}
+	var script *struct {
+		Stdin     []string        `json:"stdin"`
+		Keys      string          `json:"keys"`
+		Frames    int             `json:"frames"`
+		KeyEvents []host.KeyEvent `json:"key_events"`
+		MaxSteps  int64           `json:"max_steps"`
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&script); err != nil {
+		return err
+	}
+	if script == nil || dec.Decode(new(any)) != io.EOF {
+		return fmt.Errorf("expected a single scenario object")
+	}
+	if script.Frames < 0 || script.Frames > 6000 || script.Frames == 0 && len(script.KeyEvents) != 0 {
+		return fmt.Errorf("frames must be in 0..6000 and positive for key events")
+	}
+	for i, e := range script.KeyEvents {
+		if _, ok := host.KeyCode(e.Key); !ok || e.Frame < 0 || e.Hold < 0 {
+			return fmt.Errorf("invalid key event %d", i)
+		}
+	}
+	opts.Stdin, opts.Keys = script.Stdin, script.Keys
+	opts.MaxFrames, opts.KeyEvents = script.Frames, script.KeyEvents
+	return nil
+}
+
 func applyPGO(path string, p *project.Project, prof ir.Profile, options *compiler.Options) error {
 	if prof != ir.ProfileRelease {
 		return fmt.Errorf("requires --profile release")
@@ -53,17 +107,9 @@ func applyPGO(path string, p *project.Project, prof ir.Profile, options *compile
 	if !options.Passes.Inline {
 		return fmt.Errorf("requires the inline pass")
 	}
-	f, err := os.Open(path)
+	data, err := readProfileFile(path)
 	if err != nil {
 		return err
-	}
-	defer f.Close()
-	data, err := io.ReadAll(io.LimitReader(f, maxProfileBytes+1))
-	if err != nil {
-		return err
-	}
-	if len(data) > maxProfileBytes {
-		return fmt.Errorf("call profile exceeds %d bytes", maxProfileBytes)
 	}
 	var profile callProfile
 	if err := json.Unmarshal(data, &profile); err != nil {

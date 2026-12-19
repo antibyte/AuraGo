@@ -21,7 +21,7 @@ import (
 
 func init() {
 	register("build", "--profile debug|ide|release -o OUT.wasm [--map OUT.map.json] [--passes LIST] [--pgo FILE] PATH", cmdBuild)
-	register("run", "[--level 0|1|2] [--profile debug|ide|release] [--passes LIST] [--pgo-out FILE] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--models DIR] [--engine FILE] [--ai-budget-ms N] [--json] PATH", cmdRun)
+	register("run", "[--level 0|1|2] [--profile debug|ide|release] [--passes LIST] [--pgo-out FILE] [--pgo-scenario FILE] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--models DIR] [--engine FILE] [--ai-budget-ms N] [--json] PATH", cmdRun)
 }
 
 func cmdBuild(args []string, stdout, stderr io.Writer) int {
@@ -102,6 +102,7 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 	aiBudgetMs := fl.Int64("ai-budget-ms", 0, "total time of the model calls of the run in ms (0 = 300000)")
 	asJSON := fl.Bool("json", false, "print the result as JSON")
 	pgoOut := fl.String("pgo-out", "", "write a call profile on successful completion (level 0 only)")
+	scenario := fl.String("pgo-scenario", "", "headless inputs and frame limit for --pgo-out (gallery expect.json format)")
 	passList := fl.String("passes", "", "optimizer pass list (see wasbas-dev passes)")
 	path, code := onePath(fl, args, stderr)
 	if code != exitOK {
@@ -170,6 +171,16 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 		return moduleExit(res.Diagnostics)
 	}
 	opts := interp.Options{Stdin: stdin, Keys: *keys, Chaos: chaos, Seed: seed, Fuel: int32(*fuel), MaxSteps: *maxSteps, Timeout: time.Duration(*timeoutMs) * time.Millisecond, Assets: projectAssets(path)}
+	if *scenario != "" {
+		if *pgoOut == "" || *stdinPath != "" || *keys != "" {
+			fmt.Fprintln(stderr, "run: --pgo-scenario requires --pgo-out and supplies its own stdin and keys")
+			return exitUsage
+		}
+		if err := loadPGOScenario(*scenario, &opts); err != nil {
+			fmt.Fprintf(stderr, "run: --pgo-scenario: %v\n", err)
+			return exitUsage
+		}
+	}
 	if *pgoOut != "" {
 		opts.CallCounts = make(map[string]uint64)
 	}
@@ -178,7 +189,8 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 		opts.AIBudget = time.Duration(*aiBudgetMs) * time.Millisecond
 	}
 	r := interp.Run(context.Background(), res.Module, opts)
-	if *pgoOut != "" && r.Stop == interp.StopDone {
+	frameGoal := opts.MaxFrames > 0 && r.Stop == interp.StopFrameLimit && r.Frames == opts.MaxFrames
+	if *pgoOut != "" && (frameGoal || opts.MaxFrames == 0 && r.Stop == interp.StopDone) {
 		if err := writePGO(*pgoOut, p, opts.CallCounts); err != nil {
 			fmt.Fprintf(stderr, "run: --pgo-out: %v\n", err)
 			return exitUsage
@@ -191,6 +203,13 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 		}
 	} else {
 		reportRun(stdout, stderr, res.Module, p.Entry, r)
+	}
+	if frameGoal {
+		return exitOK
+	}
+	if opts.MaxFrames > 0 && r.Stop == interp.StopDone {
+		fmt.Fprintln(stderr, "run: program ended before the requested frame limit")
+		return exitStopped
 	}
 	return stopExit(r.Stop)
 }

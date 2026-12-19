@@ -164,7 +164,7 @@ Run `go run ./cmd/wasbas-dev <command>`. `PATH` is a `.bas` file or a project di
 |---|---|
 | `check [--json] PATH` | Diagnostics; `--json` adds the symbol index |
 | `build --profile P -o OUT.wasm [--map OUT.map.json] [--passes LIST] [--pgo FILE] PATH` | Writes the module and its debug map. Release can use a matching call profile. |
-| `run [--level 0\|1\|2] [--profile P] [--passes LIST] [--pgo-out FILE] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--models DIR] [--engine FILE] [--ai-budget-ms N] [--json] PATH` | Runs the interpreter. Level 0 can record user function calls before inlining. `--models DIR` gives the programs' `wb_ai` jobs the on-device engine with the models in `DIR` (amd64 or arm64 only). `--engine FILE` names the Cactus engine, which must be the pinned `cactus.wasm` and defaults to `ui/js/vendor/wasbas/cactus.wasm` relative to the working directory. `--ai-budget-ms N` is the model time of the run, 0 meaning 300000. See Who gets a provider below. |
+| `run [--level 0\|1\|2] [--profile P] [--passes LIST] [--pgo-out FILE] [--pgo-scenario FILE] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--models DIR] [--engine FILE] [--ai-budget-ms N] [--json] PATH` | Runs the interpreter. Level 0 can record user function calls before inlining. `--models DIR` gives the programs' `wb_ai` jobs the on-device engine with the models in `DIR` (amd64 or arm64 only). `--engine FILE` names the Cactus engine, which must be the pinned `cactus.wasm` and defaults to `ui/js/vendor/wasbas/cactus.wasm` relative to the working directory. `--ai-budget-ms N` is the model time of the run, 0 meaning 300000. See Who gets a provider below. |
 | `ir [--level 0\|1\|2] [--profile P] [--passes LIST] [--func NAME] PATH` | Prints the IR text |
 | `dump [--tokens \| --ast] PATH` | Prints the tokens or the syntax tree |
 | `build-suite --out DIR [--suite DIR] [--profiles LIST] [--filter REGEX] [--passes LIST]` | Builds the conformance corpus and the interpreter reference for the Node harness |
@@ -1003,7 +1003,7 @@ For a CPU-only comparison run `node scripts/wasbas/bench-pulse.mjs`. It compiles
 
 Host rows 194–197 add `wb_snd.loop_sound`, `wb_snd.sound_level`, `wb_snd.mic_level` and `wb_gfx.simd_active`. Loops share the existing voice pool and stop on program exit. Both meters provide RMS and peak FFT bins in three bands split at 250 Hz and 2500 Hz. They use 1,024 samples and a smoothed −78 to −12 dB scale for the frequency bands. The desktop requests microphone access only after a trusted toolbar click. The sandbox receives four quantized values per update through `wb:levels` with the current run ID. A null payload clears the readings. Neither the microphone stream nor individual samples leave the desktop. Programs can store the levels they receive. Headless runs return 0 for output and −1 for the microphone.
 
-### Optional profile-guided inlining
+### Optional profile-guided specialization
 
 Run a representative workload locally and use its profile on an unchanged project.
 
@@ -1012,7 +1012,30 @@ wasbas-dev run --level 0 --pgo-out calls.json main.bas
 wasbas-dev build --profile release --pgo calls.json -o app.wasm main.bas
 ```
 
-The first command writes a version, source digest and user function call counts only after successful completion. The second requires Release with `inline` enabled. A source change invalidates the profile. Functions with at least 32 calls and at least 5% of the busiest function's count receive extra inlining budget. Constant arguments raise the allowed size instead of lowering a cost: each constant argument adds 8 to a credit that is capped at half the budget, so a call above the plain budget is still inlined when its size fits budget plus credit. Inlining then exposes the constant arguments to constant propagation and branch folding. The extra budget applies to nonrecursive leaf functions without loops. The caller growth limit remains 2,000 IR values. Compare measured runs and module sizes on your workload before shipping a profiled build.
+The first command records user function entry counts with a version and source digest. It does not record inputs, arguments, output or source text. The second requires Release with `inline` enabled. Changing the source or entry invalidates the profile. A normal build never records or loads a profile automatically.
+
+A function is hot when it has at least 32 entries and at least 5% of the busiest function's count. The first inline round grants eligible leaf functions extra budget. After constant propagation and range analysis, the compiler revisits surviving calls. It can remove a parameter when all direct callers pass the same numeric literal. It compares floating-point bits so positive and negative zero stay distinct. With `range` enabled it can also pass an Integer directly when every caller converts it exactly to Single or Double and the callee uses the value only to convert it back to Integer. For Single the full proven interval must fit within ±16,777,216. Unseen branches are included in both proofs.
+
+The second round skips catchable programs, recursive callees and exported entry points. Both rounds share the 2,000-value growth limit per caller. The second round limits duplication of each leaf across the module because a function count does not identify which call sites are hot.
+
+#### Profiling interactive programs
+
+For games and other frame loops, pass a local scenario in the gallery's `expect.json` format. For example, from the repository root with `wasbas-dev` on PATH, run the following commands.
+
+```sh
+wasbas-dev run --level 0 --pgo-out calls.json --pgo-scenario internal/wasbas/examples/qb-plasma/expect.json --max-steps 800000000 --timeout-ms 60000 internal/wasbas/examples/qb-plasma
+wasbas-dev build --profile release --pgo calls.json -o plasma.wasm internal/wasbas/examples/qb-plasma
+```
+
+The optional fields are `stdin` (array of lines), `keys` (InKey queue), `frames` (0–6,000) and `key_events` (objects with `frame`, `key` and `hold`). Key events require a positive frame limit. A scenario supplies its own inputs and cannot be combined with `--stdin` or `--keys`. The interpreter takes its execution limits from the CLI. The gallery's `max_steps` field belongs to its optimized L1 tests.
+
+Without a positive frame limit, profiling requires a normal completion. With a limit, the next Flip after the requested frames ends the sample successfully with `frame_limit`. Early termination, runtime errors, step limits and timeouts do not publish partial profiles.
+
+#### Comparing the gallery
+
+Run `node scripts/wasbas/bench-pgo.mjs` to profile all demos, or append demo IDs such as `qb-plasma qb-tunnel`. Supply `--baseline /path/to/previous/wasbas-dev` to compare both compilers with and without the same call profiles. The script prints timings to stderr and writes JSON to stdout. Each group of labels sharing a byte-identical module gets one set of samples.
+
+The harness checks the gallery outputs, screens and graphics command logs before timing. Each fresh instance runs the same inputs and frame script. After seven warm-ups it interleaves 31 samples per distinct module by default. `--runs` accepts an odd number of at least three. Timings cover Wasm execution, host calls and resumes. They exclude profiling, builds, instantiation, command recording and browser rendering. Check actual device frame rates separately.
 
 ### Code generation round 2 (2026-12-19)
 

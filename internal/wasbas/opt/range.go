@@ -566,6 +566,15 @@ func (s *rangeState) value(v *ir.Value) {
 		s.base[v] = s.eval(v)
 	}
 	switch {
+	case v.Op == ir.OpI2F && s.pc.exactI32 != nil && v.Type.Kind == ir.KF32 && v.Args[0].Type.Kind == ir.KI32:
+		// Record the proof here, while loop bounds dominate this conversion.
+		// A later rewrite must still use the same integer source.
+		x, _ := s.iv(v.Args[0])
+		if x.lo >= -(1<<24) && x.hi <= 1<<24 {
+			s.pc.exactI32[v] = v.Args[0]
+		} else {
+			delete(s.pc.exactI32, v)
+		}
 	case v.Op == ir.OpDivS || v.Op == ir.OpRemS:
 		if d, ok := rangeConstOK(v.Args[1]); ok && d > 1 && d&(d-1) == 0 {
 			if x, ok := s.iv(v.Args[0]); ok && x.lo >= 0 {
@@ -578,6 +587,13 @@ func (s *rangeState) value(v *ir.Value) {
 		}
 		if v.Op == ir.OpCheckNull && len(v.Args) > 0 {
 			s.markNonNull(v.Args[0])
+		}
+		if v.Op == ir.OpCheckNarrow && s.pc.exactI32 != nil && !s.catchable {
+			// A successful narrowing check also bounds a later i2f. Keep
+			// the fact scoped to instructions dominated by this check.
+			lo, hi := ir.NarrowKind(v.AuxInt).Range()
+			x, _ := s.iv(v.Args[0])
+			s.refine(v.Args[0], rangeIv{max(x.lo, lo), min(x.hi, hi)})
 		}
 	case s.rangeIsDim(v):
 		s.refineDim(v)

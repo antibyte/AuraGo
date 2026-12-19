@@ -104,6 +104,7 @@ function classify(R, err, debugMap, out) {
 // runModule runs a module (bytes or WebAssembly.Module). Options: stdin, keys,
 // fuel = 10000, chaosSeed = null, stopAfterYields = null, maxYields = 100000, debugMap;
 // P3: maxFrames = 0 (no limit), keyEvents = [] (an unknown key name throws before the run),
+// measureExecution adds executionMs for wb_main, resumes and host work before finish().
 // recordCommands = false. Result: {stop, exitCode, stdout, screen, error: {number, stmt, line} |
 // null, yields, slices, frames, commands: {counts, last}, assetsMissing}, plus detail for a trap.
 // P4a: error.message holds the exception message of an uncaught error 1000; it is absent otherwise.
@@ -164,7 +165,9 @@ export async function runModule(input, opts = {}) {
   });
   const out = { stop: 'done', exitCode: 0, stdout: '', screen: '', error: null, yields: 0, slices: 0, frames: 0, commands: { counts: {}, last: [] }, assetsMissing: [], pix: '' };
   let flush = null;
+  let started;
   const finish = () => {
+    if (started !== undefined) out.executionMs = performance.now() - started;
     if (flush && out.stop !== 'trap') {
       try {
         flush();
@@ -208,6 +211,7 @@ export async function runModule(input, opts = {}) {
       throw new Error('module ABI version ' + ex.wb_abi_version() + ', runtime ' + R.ABI_VERSION);
     }
     ex.wb_set_fuel(fuel);
+    if (opts.measureExecution) started = performance.now();
     let status = ex.wb_main();
     while (status === 1) {
       out.yields++;

@@ -39,6 +39,8 @@ type inliner struct {
 	info       map[*ir.Func]*inlineInfo
 	specialize bool
 	profile    *CallProfile
+	growth     map[*ir.Func]int
+	late       bool
 }
 
 // inline copies small callees into their callers (section 5.7). Callers are visited in the
@@ -46,12 +48,20 @@ type inliner struct {
 // functions that lost their callers are removed, so that the second promote only counts reachable
 // functions (resume would prune them later anyway).
 func inline(pc *passCtx) bool {
+	return runInliner(pc, false)
+}
+
+func runInliner(pc *passCtx, late bool) bool {
 	in := &inliner{m: pc.m, calls: analysis.Calls(pc.m), exc: inlineExcGlobal(pc.m), budget: pc.o.InlineBudget, single: pc.o.InlineSingle, info: map[*ir.Func]*inlineInfo{}}
 	in.specialize, in.profile = pc.o.Specialize, pc.o.Profile
+	in.growth, in.late = pc.inlineGrowth, late
 	if in.budget == 0 {
 		in.budget = inlineDefaultBudget
 	}
 	changed := false
+	if late {
+		changed = in.specializeParameters(pc)
+	}
 	for _, scc := range in.calls.SCCs {
 		for _, f := range scc {
 			if pc.ctx != nil && pc.ctx.Err() != nil {
@@ -113,10 +123,16 @@ func (in *inliner) takes(f *ir.Func, v *ir.Value) (*inlineInfo, bool) {
 	if g == nil || g == f || g == in.m.Entry || g == in.m.QBFlush || g == in.m.ParRoot() || in.calls.Recursive[g] || len(g.Blocks) == 0 {
 		return nil, false
 	}
+	if in.late && (g.Kind != ir.FuncUser || !in.profile.Hot[g.Name] || f.Kind != ir.FuncMain && f.Kind != ir.FuncUser) {
+		return nil, false
+	}
 	x := in.measure(g)
 	// rtlib and generated code get no fuel checks (resume/fuel.go fuelled), so no cycle goes there.
 	if x.never || (x.loops && f.Kind != ir.FuncUser && f.Kind != ir.FuncMain) {
 		return nil, false
+	}
+	if in.late {
+		return x, in.hotSite(x, v)
 	}
 	if x.size <= in.budget || (in.single > 0 && in.calls.Sites[g] == 1 && x.size <= in.single) {
 		return x, true
@@ -144,7 +160,7 @@ func (in *inliner) takes(f *ir.Func, v *ir.Value) (*inlineInfo, bool) {
 // walked: their calls were already decided in the callee.
 func (in *inliner) into(f *ir.Func) bool {
 	ext := inlineExtracts(f)
-	grown := 0
+	grown := in.growth[f]
 	changed := false
 walk:
 	for _, b := range append([]*ir.Block(nil), f.Blocks...) {
@@ -168,6 +184,9 @@ walk:
 		}
 	}
 	if changed {
+		if in.growth != nil {
+			in.growth[f] = grown
+		}
 		f.RemoveUnreachable()
 	}
 	return changed
