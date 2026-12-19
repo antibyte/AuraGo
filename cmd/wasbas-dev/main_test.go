@@ -437,7 +437,11 @@ func TestPassesCommandAndFlag(t *testing.T) {
 	row := func(a, b, c string) string { return fmt.Sprintf("%-12s %-17s %s\n", a, b, c) }
 	want := row("PASS", "PROFILES", "DESCRIPTION")
 	for _, p := range opt.Passes {
-		want += row(p.Name, "ide,release", p.Desc)
+		profiles := "ide,release"
+		if p.Name == "selfinline" {
+			profiles = "release"
+		}
+		want += row(p.Name, profiles, p.Desc)
 	}
 	want += row("fuelthin", "debug,ide", "no fuel check in short counted loops; the enclosing check pays their trips")
 	want += row("packed", "debug,ide,release", "Byte, SByte, Short, UShort and Boolean arrays store 8 or 16 bits per element")
