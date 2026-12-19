@@ -50,7 +50,7 @@ A time outside the range from 0.1 to 30 seconds raises runtime error 5. With the
 
 ## Utterances
 
-While the microphone is on, it keeps a ring of the last 30 seconds of sound and listens for phrases. No other statement is needed to start the listening. [[MicUtterance]] gives the next finished phrase as a clip. A phrase starts when speech is heard and ends after about 0.6 seconds of quiet, and a phrase that runs longer than 15 seconds is cut into several clips. Up to four finished phrases wait for the program. A fifth phrase drops the oldest one.
+While the microphone is on, it keeps a ring of the last 30 seconds of sound and listens for phrases. No other statement is needed to start the listening. [[MicUtterance]] gives the next finished phrase as a clip. A phrase starts when speech is heard and ends after about 0.6 seconds of quiet, and a phrase that runs longer than 15 seconds is cut into several clips. Up to four finished phrases wait for the program. A fifth phrase drops the oldest one. The finder measures the quiet level of the room as it listens: when the room gets quieter, it follows at once, and when the room gets louder, it follows slowly. Steady noise such as a fan is tolerated. Music or other people talking in the room can keep a phrase open until it is cut at 15 seconds, a sudden new noise can come out as one false phrase, and a word spoken at the very moment the microphone turns on can be lost.
 
 [[MicUtterance]] never waits. When no phrase is ready, it gives 0, so a loop can check it on every pass.
 
