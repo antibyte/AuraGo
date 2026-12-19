@@ -571,6 +571,7 @@
             if (state.disposed) return;
             state.playing = !!playing;
             state.status = status || (state.playing ? 'playing' : 'paused');
+            if (state.visualizer) state.visualizer.setPlaying(state.playing);
             if (els.play) {
                 els.play.innerHTML = icon(state.playing ? 'pause' : 'play');
                 els.play.setAttribute('aria-label', t(state.playing ? 'desktop.audio_player_pause' : 'desktop.audio_player_play'));
@@ -619,6 +620,8 @@
 
         function loadTrack(index, autoplay) {
             if (index < 0 || index >= state.tracks.length) return;
+            const previousRow = els.queue.children[state.index];
+            if (previousRow) previousRow.classList.remove('is-current');
             state.index = index;
             setPlaying(false, 'buffering');
             const track = state.tracks[index];
@@ -626,7 +629,10 @@
             audio.playbackRate = state.speed;
             audio.load();
             renderMeta();
-            renderQueue();
+            const row = els.queue.children[index];
+            row.classList.add('is-current');
+            row.querySelector('.vd-player-queue-mark').appendChild(queueMeter);
+            row.scrollIntoView({ block: 'nearest' });
             loadTags(track);
             if (autoplay) play().catch(() => {});
         }
@@ -776,30 +782,23 @@
             }
         }
 
+        // The folder owns the rows. Only the current row needs a live meter.
+        const queueMeter = document.createElement('span');
+        queueMeter.className = 'vd-player-eq';
+        queueMeter.setAttribute('aria-hidden', 'true');
+        queueMeter.innerHTML = '<span></span><span></span><span></span>';
+
         function renderQueue() {
-            // One parse for the whole playlist. Building the list entry by
-            // entry costs one HTML parse per track, which stalls the desktop
-            // for seconds when the library is large.
-            const rows = [];
-            state.tracks.forEach((track, index) => {
-                const title = track.title || stripExtension(track.name);
-                const meta = [track.artist, track.album].filter(Boolean).join(' · ');
-                const current = index === state.index ? ' is-current' : '';
-                rows.push(`<li class="vd-player-queue-item${current}" data-index="${index}"><button type="button" class="vd-player-queue-btn" data-select="${index}">
+            els.queue.innerHTML = state.tracks.map((track, index) =>
+                `<li class="vd-player-queue-item" data-index="${index}"><button type="button" class="vd-player-queue-btn" data-select="${index}">
           <span class="vd-player-queue-mark">
             <span class="vd-player-queue-index">${index + 1}</span>
-            <span class="vd-player-eq" aria-hidden="true"><span></span><span></span><span></span></span>
           </span>
           <span class="vd-player-queue-text">
-            <span class="vd-player-track-name">${esc(title)}</span>
-            ${meta ? `<span class="vd-player-queue-meta">${esc(meta)}</span>` : ''}
+            <span class="vd-player-track-name">${esc(stripExtension(track.name))}</span>
           </span>
-          <span class="vd-player-queue-duration">${track.duration ? esc(formatTime(track.duration)) : ''}</span>
-        </button></li>`);
-            });
-            els.queue.innerHTML = rows.join('');
-            const active = els.queue.querySelector('.is-current');
-            if (active && typeof active.scrollIntoView === 'function') active.scrollIntoView({ block: 'nearest' });
+          <span class="vd-player-queue-duration"></span>
+        </button></li>`).join('');
             els.queueFoot.textContent = state.tracks.length
                 ? t('desktop.audio_player_queue_count', { count: state.tracks.length })
                 : t('desktop.audio_player_queue_empty');
@@ -811,15 +810,24 @@
             const controller = typeof AbortController === 'function' ? new AbortController() : null;
             state.tagAbort = controller;
             const result = await window.AudioPlayerTags.read(track.url, { signal: controller ? controller.signal : undefined }).catch(() => null);
-            if (state.disposed || state.tagAbort !== controller) return;
+            if (state.disposed || state.tagAbort !== controller || currentTrack() !== track) return;
             const tags = (result && result.tags) || {};
             if (tags.title) track.title = tags.title;
             if (tags.artist) track.artist = tags.artist;
             if (tags.album) track.album = tags.album;
             if (tags.year && !track.year) track.year = tags.year;
             if (result && result.picture && !track.picture) track.picture = result.picture;
+            const row = els.queue.children[state.index];
+            if (track.title) row.querySelector('.vd-player-track-name').textContent = track.title;
+            const meta = [track.artist, track.album].filter(Boolean).join(' · ');
+            if (meta) {
+                const text = row.querySelector('.vd-player-queue-text');
+                const detail = text.querySelector('.vd-player-queue-meta') || document.createElement('span');
+                detail.className = 'vd-player-queue-meta';
+                detail.textContent = meta;
+                if (!detail.parentNode) text.appendChild(detail);
+            }
             renderMeta();
-            renderQueue();
             updateMediaSession();
         }
 
@@ -829,10 +837,14 @@
             const ratio = duration > 0 ? Math.min(1, position / duration) : 0;
             els.fill.style.width = (ratio * 100).toFixed(2) + '%';
             els.knob.style.left = (ratio * 100).toFixed(2) + '%';
-            els.current.textContent = formatTime(position);
-            els.duration.textContent = formatTime(duration);
-            els.seek.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
-            els.seek.setAttribute('aria-valuetext', formatTime(position) + ' / ' + formatTime(duration));
+            const currentTime = formatTime(position);
+            const totalTime = formatTime(duration);
+            if (els.current.textContent !== currentTime) els.current.textContent = currentTime;
+            if (els.duration.textContent !== totalTime) els.duration.textContent = totalTime;
+            const percent = String(Math.round(ratio * 100));
+            const label = currentTime + ' / ' + totalTime;
+            if (els.seek.getAttribute('aria-valuenow') !== percent) els.seek.setAttribute('aria-valuenow', percent);
+            if (els.seek.getAttribute('aria-valuetext') !== label) els.seek.setAttribute('aria-valuetext', label);
             if (duration > 0) {
                 let buffered = 0;
                 try {
@@ -845,7 +857,7 @@
             const track = currentTrack();
             if (track && duration > 0 && !track.duration) {
                 track.duration = duration;
-                renderQueue();
+                els.queue.children[state.index].querySelector('.vd-player-queue-duration').textContent = totalTime;
             }
         }
 
@@ -912,6 +924,7 @@
             } catch (_) {
                 files = [];
             }
+            if (state.disposed) return;
             const tracks = files
                 .filter(file => file && file.type === 'file' && isAudioName(file.name))
                 .map(file => ({
@@ -937,13 +950,11 @@
             renderQueue();
             if (index >= 0) loadTrack(index, !!focusPath);
             else {
-                state.playing = false;
-                state.status = 'idle';
                 audio.pause();
                 audio.removeAttribute('src');
                 audio.load();
                 renderMeta();
-                updateMediaSession();
+                setPlaying(false, 'idle');
             }
         }
 

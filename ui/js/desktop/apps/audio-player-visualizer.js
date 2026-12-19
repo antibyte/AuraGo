@@ -16,22 +16,17 @@
     // Frame budget. The stage is soft glow art: its cost is fill rate, so the
     // backing store is capped by pixel count instead of following the screen's
     // pixel ratio (a maximized player on a HiDPI screen was 7+ megapixels per
-    // frame and stalled the whole desktop). The loop is paced by time, so a
-    // 120/144 Hz screen does not double the work, and drops to a slow tick
-    // while nothing is playing.
+    // frame and stalled the whole desktop). Leave room for other windows even
+    // when the display refreshes much faster than the spectrum needs to.
     const MAX_BACKING_PIXELS = 1200000;
     const MAX_PIXEL_RATIO = 1.5;
-    const ACTIVE_FRAME_MS = 1000 / 60;
-    const SLOW_FRAME_MS = 1000 / 30;
-    const IDLE_FRAME_MS = 1000 / 12;
-    const STATIC_FRAME_MS = 500;
+    const ACTIVE_FRAME_MS = 1000 / 30;
+    const SLOW_FRAME_MS = 1000 / 15;
+    const IDLE_FRAME_MS = 1000 / 10;
     const IDLE_AFTER_FRAMES = 45;
-    // Canvas work is recorded in JS and rasterized later, so the time spent
-    // inside the draw calls says little. The real signal is the frame interval:
-    // if the desktop no longer delivers ~60 fps while the stage paints, the
-    // stage steps down to 30 fps and tries 60 again after a while.
-    const BEHIND_FRAME_MS = 24;
-    const RETRY_FAST_MS = 12000;
+    // Rasterization happens after JS. Back off on sustained frame delays and
+    // retry only when the size or renderer changes, never on a periodic timer.
+    const BEHIND_FRAME_MS = 48;
 
     function clamp(value, min, max) {
         return Math.max(min, Math.min(max, value));
@@ -258,6 +253,7 @@
         const context = canvas.getContext('2d');
         if (!context) return null;
         const opts = options || {};
+        const playerWindow = canvas.closest('.vd-window');
         const mediaQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
 
         // The shell switches its animations off with data-animations="false".
@@ -309,6 +305,7 @@
             sentBass: -1,
             reduced: !motionAllowed(),
             destroyed: false,
+            stopped: false,
             visible: true,
             cacheKey: '',
             cache: {},
@@ -321,8 +318,7 @@
             lastRender: 0,
             quietFrames: 0,
             frameGap: 0,
-            slow: false,
-            slowSince: 0
+            slow: false
         };
 
         function seedPools() {
@@ -399,10 +395,13 @@
         }
 
         function onMotionChange() {
-            state.reduced = !motionAllowed();
+            const reduced = !motionAllowed();
+            if (state.reduced === reduced) return;
+            state.reduced = reduced;
             seedPools();
             state.transition = 1;
             state.cacheKey = '';
+            invalidate();
         }
 
         if (mediaQuery && typeof mediaQuery.addEventListener === 'function') {
@@ -417,14 +416,15 @@
         if (motionObserver) motionObserver.observe(document.body, { attributes: true, attributeFilter: ['data-animations'] });
 
         function resize() {
-            if (state.destroyed) return;
-            const rect = canvas.getBoundingClientRect();
-            const width = Math.max(1, Math.round(rect.width || canvas.clientWidth || 320));
-            const height = Math.max(1, Math.round(rect.height || canvas.clientHeight || 180));
+            // Opening/minimizing transforms do not change the layout size.
+            const width = canvas.clientWidth;
+            const height = canvas.clientHeight;
+            if (!width || !height) return false;
             let ratio = Math.min(MAX_PIXEL_RATIO, Math.max(1, window.devicePixelRatio || 1));
             if (width * height * ratio * ratio > MAX_BACKING_PIXELS) {
                 ratio = Math.sqrt(MAX_BACKING_PIXELS / (width * height));
             }
+            if (state.width === width && state.height === height && state.ratio === ratio) return true;
             state.ratio = ratio;
             state.width = width;
             state.height = height;
@@ -432,15 +432,14 @@
             canvas.height = Math.round(height * ratio);
             context.setTransform(ratio, 0, 0, ratio, 0, 0);
             state.cacheKey = '';
+            state.slow = false;
+            state.frameGap = 0;
+            return true;
         }
 
         function queueResize() {
-            if (state.resizeQueued || state.destroyed) return;
             state.resizeQueued = true;
-            window.requestAnimationFrame(() => {
-                state.resizeQueued = false;
-                resize();
-            });
+            requestFrame();
         }
 
         function analyser() {
@@ -449,7 +448,7 @@
 
         function publishEnergy() {
             if (typeof opts.onEnergy !== 'function') return;
-            if (state.reduced) {
+            if (state.reduced || !state.playing) {
                 if (state.sentBass !== 0) {
                     state.sentBass = 0;
                     opts.onEnergy(0, 0);
@@ -1645,128 +1644,139 @@
             }
         }
 
-        // How long to wait between two painted frames. Playing music gets up
-        // to 60 fps (30 when painting has proven slow on this machine); a
-        // silent or paused stage only needs a slow idle tick, and a reduced
-        // motion stage barely changes at all.
         function frameInterval() {
-            if (state.quietFrames >= IDLE_AFTER_FRAMES) {
-                return state.reduced ? STATIC_FRAME_MS : IDLE_FRAME_MS;
-            }
+            if (state.quietFrames >= IDLE_AFTER_FRAMES) return IDLE_FRAME_MS;
+            if (playerWindow && (!playerWindow.classList.contains('active') ||
+                playerWindow.classList.contains('dragging') || playerWindow.classList.contains('resizing'))) return IDLE_FRAME_MS;
             return state.slow ? SLOW_FRAME_MS : ACTIVE_FRAME_MS;
         }
 
+        function canPaint() {
+            return !state.destroyed && !state.stopped && state.visible && !document.hidden;
+        }
+
+        function requestFrame() {
+            if (!state.handle && canPaint()) state.handle = window.requestAnimationFrame(frame);
+        }
+
+        // Even a static spectrum needs a fresh frame after a theme, cover,
+        // size or mode change. All invalidations share the playback callback.
+        function invalidate() {
+            state.lastRender = 0;
+            requestFrame();
+        }
+
         function frame(now) {
-            if (state.destroyed) return;
-            state.handle = window.requestAnimationFrame(frame);
-            if (!state.visible) return;
+            state.handle = 0;
+            if (!canPaint()) return;
+            const animate = state.playing && !state.reduced;
             const time = typeof now === 'number' ? now : performance.now();
-            // A small tolerance keeps a 60 Hz screen from skipping every
-            // other frame because of rAF jitter.
             const interval = frameInterval();
-            if (state.lastRender && time - state.lastRender < interval - 2) return;
+            if (animate && state.lastRender && time - state.lastRender < interval - 2) {
+                requestFrame();
+                return;
+            }
+            if (state.resizeQueued) {
+                if (!resize()) return;
+                state.resizeQueued = false;
+            }
             const gap = state.lastRender ? time - state.lastRender : interval;
             state.lastRender = time;
-            if (interval === ACTIVE_FRAME_MS && gap < 250) {
+            if (animate && interval === ACTIVE_FRAME_MS && gap < 250) {
                 state.frameGap = state.frameGap ? state.frameGap * 0.9 + gap * 0.1 : gap;
-                if (state.frameGap > BEHIND_FRAME_MS) {
-                    state.slow = true;
-                    state.slowSince = time;
-                    state.frameGap = 0;
-                }
-            } else if (state.slow && time - state.slowSince > RETRY_FAST_MS) {
-                state.slow = false;
-                state.frameGap = 0;
+                if (state.frameGap > BEHIND_FRAME_MS) state.slow = true;
             }
-            // At the 30 fps fallback the motion advances two steps per painted
-            // frame, so rotation and drift keep their speed.
-            const steps = state.slow && state.quietFrames < IDLE_AFTER_FRAMES ? 2 : 1;
+            // Preserve the original 60 Hz motion speed in the foreground.
+            if (!animate) state.transition = 1;
+            const steps = !animate || interval === IDLE_FRAME_MS ? 1 : state.slow ? 4 : 2;
             for (let s = 0; s < steps; s++) {
                 state.frame += 1;
                 updateMotionPools();
             }
-            const active = readLevels();
-            if (active) {
-                state.playing = true;
-                state.quietFrames = 0;
-            } else if (state.quietFrames < IDLE_AFTER_FRAMES) {
-                state.quietFrames += 1;
-            }
+            state.quietFrames = readLevels() ? 0 : state.quietFrames + 1;
             renderCurrentMode();
             publishEnergy();
+            if (animate) requestFrame();
         }
 
         function start() {
-            if (state.destroyed || state.handle) return;
-            resize();
-            state.lastRender = 0;
-            state.handle = window.requestAnimationFrame(frame);
+            state.stopped = false;
+            queueResize();
         }
 
-        function stop() {
+        function cancelFrame() {
             if (state.handle) window.cancelAnimationFrame(state.handle);
             state.handle = 0;
         }
 
-        const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => queueResize()) : null;
+        function stop() {
+            state.stopped = true;
+            cancelFrame();
+        }
+
+        const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(queueResize) : null;
         if (observer) observer.observe(canvas);
         window.addEventListener('resize', queueResize);
 
         const visibilityObserver = (typeof IntersectionObserver === 'function' && canvas)
             ? new IntersectionObserver(entries => {
-                for (const entry of entries) {
-                    state.visible = entry.isIntersecting !== false;
-                }
+                state.visible = entries[entries.length - 1].isIntersecting;
+                onVisibility();
             }, { threshold: 0.02 })
             : null;
         if (visibilityObserver) visibilityObserver.observe(canvas);
 
         function onVisibility() {
-            if (document.hidden) {
-                for (let i = 0; i < state.peaks.length; i++) state.peaks[i] *= 0.9;
-            }
+            if (!canPaint()) return cancelFrame();
+            state.lastRender = 0;
+            queueResize();
         }
 
         document.addEventListener('visibilitychange', onVisibility);
 
-        resize();
         start();
+
+        function setMode(mode) {
+            if (state.mode === mode || MODES.indexOf(mode) < 0) return;
+            state.mode = mode;
+            state.transition = 0.15;
+            state.slow = false;
+            state.frameGap = 0;
+            invalidate();
+        }
 
         return {
             mode() { return state.mode; },
-            setMode(mode) {
-                if (MODES.indexOf(mode) < 0) return;
-                if (state.mode !== mode) {
-                    state.mode = mode;
-                    state.transition = state.reduced ? 1 : 0.15;
-                    state.cacheKey = '';
-                    if (state.width > 1 && state.height > 1) renderCurrentMode();
-                }
+            setPlaying(playing) {
+                if (state.playing === playing) return;
+                state.playing = playing;
+                state.quietFrames = 0;
+                invalidate();
             },
+            setMode,
             cycleMode() {
-                const nextMode = MODES[(MODES.indexOf(state.mode) + 1) % MODES.length];
-                state.mode = nextMode;
-                state.transition = state.reduced ? 1 : 0.15;
-                state.cacheKey = '';
-                if (state.width > 1 && state.height > 1) renderCurrentMode();
+                setMode(MODES[(MODES.indexOf(state.mode) + 1) % MODES.length]);
                 return state.mode;
             },
             setPalette(palette) {
                 if (!palette) return;
                 state.palette = Object.assign({}, state.palette, palette);
                 state.cacheKey = '';
+                invalidate();
             },
             setCoverColor(r, g, b) {
                 state.coverLocked = true;
                 state.isLight = detectLightScheme(opts.root || canvas);
                 state.palette = buildHarmonizedPalette(r, g, b, state.palette.muted, state.isLight);
                 state.cacheKey = '';
+                invalidate();
             },
             clearCoverColor() {
                 state.coverLocked = false;
                 state.isLight = detectLightScheme(opts.root || canvas);
                 state.palette = readPalette(opts.root || canvas);
                 state.cacheKey = '';
+                invalidate();
             },
             refreshPalette() {
                 state.isLight = detectLightScheme(opts.root || canvas);
@@ -1776,8 +1786,9 @@
                     state.palette = readPalette(opts.root || canvas);
                 }
                 state.cacheKey = '';
+                invalidate();
             },
-            resize,
+            resize: queueResize,
             stop,
             start,
             destroy() {

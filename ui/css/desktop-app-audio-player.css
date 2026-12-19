@@ -257,6 +257,10 @@
     display: flex;
     align-items: center;
     gap: 12px;
+    /* Keep timeupdate layout inside the seek row, away from the playlist.
+       Allow the seek tooltip to extend beyond the row. */
+    height: 28px;
+    contain: layout size;
 }
 
 .vd-player-time {
@@ -521,7 +525,12 @@
     scrollbar-width: thin;
 }
 
-.vd-player-queue-item { margin: 0 0 2px; }
+.vd-player-queue-item {
+    margin: 0 0 2px;
+    content-visibility: auto;
+    /* One title line until the measured height (including tags) is known. */
+    contain-intrinsic-block-size: auto 37px;
+}
 
 .vd-player-queue-mark {
     display: grid;
@@ -1015,5 +1024,5 @@
     .vd-player-eq-dot,
     .vd-player-eqpanel-status { transition: none; }
     .vd-player-btn--play,
-    .vd-player-eq span { animation: none; }
+    .vd-player-eq span { animation: none !important; }
 }

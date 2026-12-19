@@ -13,12 +13,13 @@ import (
 	"time"
 
 	"aurago/internal/desktop"
+	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/launcher"
+	"github.com/go-rod/rod/lib/proto"
 )
 
-// The music player must open as a normal desktop window with a live
-// visualizer, not as a fullscreen overlay.
-func TestDesktopAudioPlayerWindowBrowser(t *testing.T) {
+func newDesktopAudioPlayerPage(t *testing.T) *rod.Page {
+	t.Helper()
 	requirePrecisionBrowserSmoke(t)
 	html := regexp.MustCompile(`(?s)<script\b[^>]*>.*?</script>`).ReplaceAllString(readDesktopAssetText(t, "desktop.html"), "")
 	html = regexp.MustCompile(`\{\{[^}]*\}\}`).ReplaceAllString(html, "")
@@ -28,7 +29,7 @@ func TestDesktopAudioPlayerWindowBrowser(t *testing.T) {
 	if cut < 0 {
 		t.Fatal("desktop startup seam missing")
 	}
-	shell = shell[:cut] + `window.aurora={state,loadIconManifest,applyDesktopSettings,renderIcons,renderStartApps,renderStartButtonIcon,wireShellChromeControls,bindViewportMetrics,handleDesktopKeydown,closeContextMenu,openApp,closeWindow,focusWindow};})();`
+	shell = shell[:cut] + `window.aurora={state,loadIconManifest,applyDesktopSettings,renderIcons,renderStartApps,renderStartButtonIcon,wireShellChromeControls,bindViewportMetrics,handleDesktopKeydown,closeContextMenu,openApp,closeWindow,minimizeWindow,focusWindow};})();`
 
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServer(http.FS(Content)))
@@ -42,17 +43,23 @@ func TestDesktopAudioPlayerWindowBrowser(t *testing.T) {
 	})
 	mux.HandleFunc("/fixture-apps", func(w http.ResponseWriter, r *http.Request) { json.NewEncoder(w).Encode(desktop.BuiltinApps()) })
 	server := httptest.NewServer(mux)
-	defer server.Close()
+	t.Cleanup(server.Close)
 
 	// A synthetic click is not a user gesture, so Chrome would block playback.
 	browser := newSmokeBrowserWith(t, func(l *launcher.Launcher) {
 		l.Set("autoplay-policy", "no-user-gesture-required")
 	})
 	page := browser.MustPage(server.URL + "/fixture").Timeout(40 * time.Second)
-	defer page.Close()
+	t.Cleanup(func() { _ = page.Close() })
 	page.MustWaitLoad()
 	page.MustEval(`async()=>{await fixtureReady;await AuraDesktopModules.loadAppAssets('audio-player');}`)
+	return page
+}
 
+// The music player must open as a normal desktop window with a live
+// visualizer, not as a fullscreen overlay.
+func TestDesktopAudioPlayerWindowBrowser(t *testing.T) {
+	page := newDesktopAudioPlayerPage(t)
 	for _, viewport := range [][2]int{{1366, 900}, {390, 667}} {
 		page.MustSetViewport(viewport[0], viewport[1], 1, false)
 		page.MustEval(`async()=>{
@@ -289,4 +296,94 @@ func TestDesktopAudioPlayerWindowBrowser(t *testing.T) {
 	if errors := page.MustEval(`()=>JSON.stringify(fixtureErrors)`).Str(); errors != "[]" {
 		t.Fatal(errors)
 	}
+}
+
+// Count DOM replacements and actual canvas paints instead of depending on the
+// speed of the CI runner. Use the full folder limit and real audio playback.
+func TestDesktopAudioPlayerQueueAndVisualizerBrowser(t *testing.T) {
+	page := newDesktopAudioPlayerPage(t)
+	page.MustSetViewport(1366, 900, 1, false)
+	if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: "no-preference"}}}).Call(page); err != nil {
+		t.Fatal(err)
+	}
+	page.MustEval(`()=>{
+		const fetch = window.fetch;
+		window.musicFiles = Array.from({length:500}, (_,i)=>({
+			name:'Track '+i+'.mp3',path:'Music/'+i+'.mp3',type:'file',web_path:'/img/audio/galaga.mp3'
+		}));
+		window.fetch = (url,options)=>String(url).startsWith('/api/desktop/files?path=Music')
+			? Promise.resolve(reply({files:musicFiles})) : fetch(url,options);
+		window.AudioPlayerTags = {read:async()=>({tags:{title:'Track <title>', artist:'Test artist'}})};
+		document.body.dataset.animations='true';
+		aurora.openApp('audio-player',{path:'Music/0.mp3'});
+	}`)
+	page.MustWait(`()=>document.querySelector('.vd-player.is-playing audio')?.currentTime>0`)
+	page.MustEval(`async()=>{
+		const root=document.querySelector('.vd-player');
+		const list=root.querySelector('[data-queue]');
+		const rows=Array.from(list.children);
+		const audio=root.querySelector('audio');
+		const ctx=root.querySelector('canvas').getContext('2d');
+		const clear=ctx.clearRect.bind(ctx);
+		let paints=0;
+		ctx.clearRect=(...args)=>{paints++;clear(...args);};
+		const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+		const until=async(test,message)=>{
+			const deadline=performance.now()+5000;
+			while(!test()){
+				if(performance.now()>deadline)throw Error(message);
+				await frame();
+			}
+		};
+		const quiet=async label=>{
+			await frame();await frame();await frame();
+			const before=paints;
+			for(let i=0;i<12;i++)await frame();
+			if(paints!==before)throw Error(label+' still paints the spectrum');
+		};
+		const live=async label=>{
+			const before=paints;
+			await until(()=>paints>=before+3,label+' did not animate');
+		};
+		if(rows.length!==500)throw Error('missing playlist entries');
+		const timeline=getComputedStyle(root.querySelector('.vd-player-timeline'));
+		if(!timeline.contain.includes('layout')||!timeline.contain.includes('size'))throw Error('time updates can reflow the playlist');
+		await live('playing');
+		rows[499].querySelector('button').click();
+		await until(()=>list.querySelector('.is-current .vd-player-queue-duration')?.textContent &&
+			list.querySelector('.is-current .vd-player-queue-meta')?.textContent==='Test artist' && !audio.paused,'last track did not load');
+		if(!rows[499].classList.contains('is-current')||list.querySelectorAll('.is-current').length!==1||
+			rows[499].querySelector('.vd-player-track-name').textContent!=='Track <title>'||list.scrollTop<=0)throw Error('wrong active track');
+		if(rows.some((row,i)=>row!==list.children[i]))throw Error('playback rebuilt the queue');
+		if(list.querySelectorAll('.vd-player-eq').length!==1)throw Error('each track has its own meter');
+		audio.pause();
+		await until(()=>!root.classList.contains('is-playing'),'pause was ignored');
+		await quiet('paused');
+		const before=paints;
+		root.querySelector('[data-visualizer-mode]').click();
+		await until(()=>paints>before,'paused mode change did not repaint');
+		await quiet('static preview');
+		await audio.play();
+		await live('resumed');
+		document.body.dataset.animations='false';
+		await quiet('disabled animations');
+		document.body.dataset.animations='true';
+		await live('enabled animations');
+		const [id]=AudioPlayerApp.instances.keys();
+		aurora.minimizeWindow(id);
+		await until(()=>!root.getClientRects().length,'window did not minimize');
+		const position=audio.currentTime;
+		await quiet('minimized');
+		await until(()=>audio.currentTime>position,'minimizing stopped playback');
+		aurora.focusWindow(id);
+		await live('restored');
+		musicFiles.length=0;
+		root.querySelector('[data-reload]').click();
+		await until(()=>list.children.length===0 && audio.paused,'empty folder kept playing');
+		await quiet('empty folder');
+		aurora.closeWindow(id);
+		await until(()=>!AudioPlayerApp.instances.size,'player did not dispose');
+		await quiet('disposed');
+		if(fixtureErrors.length)throw Error(JSON.stringify(fixtureErrors));
+	}`)
 }
