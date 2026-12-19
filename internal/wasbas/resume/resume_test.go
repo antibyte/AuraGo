@@ -356,19 +356,20 @@ func TestLowerProfiles(t *testing.T) {
 	}
 }
 
+// A, B and E are recursive and small, so each also has a resume function with the same name.
 func TestLowerResumableSets(t *testing.T) {
 	m := callGraphModule()
 	if err := Lower(m, Options{Profile: ir.ProfileRelease}); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := resumableNames(m), []string{"$main", "A", "B"}; !reflect.DeepEqual(got, want) {
+	if got, want := resumableNames(m), []string{"$main", "A", "B", "A", "B"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("release resumable = %v, want %v", got, want)
 	}
 	m = callGraphModule()
 	if err := Lower(m, Options{Profile: ir.ProfileDebug}); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := resumableNames(m), []string{"$main", "A", "B", "C", "E"}; !reflect.DeepEqual(got, want) {
+	if got, want := resumableNames(m), []string{"$main", "A", "B", "C", "E", "A", "B", "E"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("debug resumable = %v, want %v", got, want)
 	}
 	if m.Profile != ir.ProfileDebug {

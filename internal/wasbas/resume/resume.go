@@ -63,6 +63,7 @@ func LowerContext(ctx context.Context, m *ir.Module, o Options) error {
 		}
 	}
 	ms := maySuspend(m, g)
+	split := hotSplitCandidates(m, g)
 	if m.QBFlush != nil && ms[m.QBFlush.Index] {
 		return fmt.Errorf("resume: %s may suspend; the QB flush must not", m.QBFlush.Name)
 	}
@@ -75,6 +76,11 @@ func LowerContext(ctx context.Context, m *ir.Module, o Options) error {
 		}
 		if err := rewriteFunc(m, f, ms, o.Loops); err != nil {
 			return fmt.Errorf("resume: %s: %v", f.Name, err)
+		}
+	}
+	for _, f := range append([]*ir.Func(nil), m.Funcs...) {
+		if split[f] && ms[f.Index] {
+			hotSplit(m, f)
 		}
 	}
 	if err := ctx.Err(); err != nil {
