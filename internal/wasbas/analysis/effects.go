@@ -373,14 +373,21 @@ func Speculable(v *ir.Value) bool {
 	return true
 }
 
-// NonNull lists the refs of f that cannot be null: StructNew, DataNew and ConstStr results, and
-// block params all of whose incoming args are non-null (cycles count as non-null).
-func NonNull(f *ir.Func) map[*ir.Value]bool {
+// NonNull lists the refs of f that cannot be null: StructNew, DataNew and ConstStr results,
+// array header refs (see arrayRefNonNull) and block params all of whose incoming args are
+// non-null (cycles count as non-null). catchable is true for a module with the exception global
+// "$wb_exc": there a throwing callee returns a null ref until the caller's exception test.
+func NonNull(f *ir.Func, catchable bool) map[*ir.Value]bool {
 	nn := map[*ir.Value]bool{}
 	in := map[*ir.Value][]*ir.Value{}
+	for _, p := range f.Entry().Params {
+		if isArrayRef(p.Type) {
+			nn[p] = true
+		}
+	}
 	for _, b := range f.Blocks {
 		for _, v := range b.Values {
-			if v.Op == ir.OpStructNew || v.Op == ir.OpDataNew || v.Op == ir.OpConstStr {
+			if v.Op == ir.OpStructNew || v.Op == ir.OpDataNew || v.Op == ir.OpConstStr || arrayRefNonNull(v, catchable) {
 				nn[v] = true
 			}
 		}
@@ -429,6 +436,28 @@ func NonNull(f *ir.Func) map[*ir.Value]bool {
 		work = append(work, feeds[p]...)
 	}
 	return nn
+}
+
+func isArrayRef(t ir.Type) bool {
+	return t.Kind == ir.KRef && t.Heap != nil && t.Heap.Kind == ir.HArray
+}
+
+// arrayRefNonNull: lowering never stores a null array header (every variable, global, TYPE or class
+// field and array element starts as an empty array, Nothing and Erase assign one, ReDim and Erase
+// change the header in place), and an array argument is never a call result before the exception
+// test. The one null is the result of a callee that threw, in a catchable module; field 0 of a
+// header, its data, is always allocated.
+func arrayRefNonNull(v *ir.Value, catchable bool) bool {
+	switch v.Op {
+	case ir.OpGlobalGet, ir.OpStructGet, ir.OpDataGet:
+		if isArrayRef(v.Type) {
+			return true
+		}
+		return v.Op == ir.OpStructGet && v.AuxInt == 0 && v.Heap != nil && v.Heap.Kind == ir.HArray
+	case ir.OpCall, ir.OpExtract:
+		return !catchable && isArrayRef(v.Type)
+	}
+	return false
 }
 
 // CanonField returns the heap type that owns field index field of h: for a class, the topmost

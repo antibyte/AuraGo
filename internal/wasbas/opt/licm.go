@@ -46,7 +46,7 @@ func licmLoop(fo *analysis.Forest, h *ir.Block) *analysis.Loop {
 	return nil
 }
 
-// licmState is one run of licm over one function; nn caches analysis.NonNull(f).
+// licmState is one run of licm over one function; nn caches analysis.NonNull(f, catchable).
 type licmState struct {
 	pc *passCtx
 	f  *ir.Func
@@ -133,7 +133,7 @@ func (ls *licmState) collect(fo *analysis.Forest, l *analysis.Loop) []*ir.Value 
 // If (TestNull r).
 func (ls *licmState) nonNull(fo *analysis.Forest, l *analysis.Loop, r *ir.Value) bool {
 	if ls.nn == nil {
-		ls.nn = analysis.NonNull(ls.f)
+		ls.nn = analysis.NonNull(ls.f, sbCatchable(ls.pc.m))
 	}
 	if ls.nn[r] {
 		return true

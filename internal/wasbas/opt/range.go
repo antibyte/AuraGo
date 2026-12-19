@@ -1071,7 +1071,7 @@ func (s *rangeState) iv(v *ir.Value) (rangeIv, bool) {
 // nnMap is analysis.NonNull(f), computed on first use.
 func (s *rangeState) nnMap() map[*ir.Value]bool {
 	if s.nn == nil {
-		s.nn = analysis.NonNull(s.f)
+		s.nn = analysis.NonNull(s.f, sbCatchable(s.pc.m))
 	}
 	return s.nn
 }
