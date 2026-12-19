@@ -111,3 +111,49 @@ func TestStrBuildSlice(t *testing.T) {
 		t.Fatalf("calls %v: want $rt_sb_add_slice and $rt_str_code_at, and no $rt_str_mid3 or $rt_str_asc:\n%s", calls, ir.Print(m))
 	}
 }
+
+// strCharSrc compares Mid$(s, i, 1) through one variable, with a constant, with "" and with
+// another Mid$; keep also stores the value, so its Mid$ stays a string.
+const strCharSrc = "Function Pick(s As String, i As Integer) As Integer\n  Dim c As String = Mid$(s, i, 1)\n  If c = \"a\" Then\n    Pick = 1\n  ElseIf c < \"a\" Then\n    Pick = 2\n  ElseIf c = \"\" Then\n    Pick = 3\n  Else\n    Pick = 4\n  End If\nEnd Function\nFunction Keep(s As String, i As Integer) As String\n  Dim c As String = Mid$(s, i, 1)\n  If c = \"a\" Then Keep = \"A\"\n  Keep = Keep + c\nEnd Function\nPrint Pick(\"ab!\", 1); Pick(\"ab!\", 2); Pick(\"ab!\", 3); Pick(\"ab!\", 4); Keep(\"ab\", 1); Keep(\"ab\", 9)\n"
+
+// TestStrChar: Pick has no string left (one $rt_str_code_or and no $rt_str_mid3, eq or cmp), Keep
+// still calls $rt_str_mid3 because its value is stored, the program prints what it printed with
+// the pass off, and a catchable program is left alone.
+func TestStrChar(t *testing.T) {
+	run := func(o Options) (*ir.Module, string) {
+		o.Inline = false // keep Pick and Keep as functions
+		m := lowerSrc(t, strCharSrc)
+		if err := Run(m, o); err != nil {
+			t.Fatal(err)
+		}
+		r := interp.Run(context.Background(), m, interp.Options{})
+		if r.Stop != interp.StopDone {
+			t.Fatalf("run: %s %s", r.Stop, r.Internal)
+		}
+		return m, r.Stdout
+	}
+	on := DefaultOptions()
+	off := on
+	off.StrChar = false
+	m, got := run(on)
+	_, want := run(off)
+	if got != want || got == "" {
+		t.Fatalf("output %q, want %q", got, want)
+	}
+	pick, keep := m.FuncByName("Pick"), m.FuncByName("Keep")
+	if strBuildCalls(pick, "$rt_str_code_or") != 1 || strBuildCalls(pick, "$rt_str_mid3")+strBuildCalls(pick, "$rt_str_eq")+strBuildCalls(pick, "$rt_str_cmp") != 0 {
+		t.Errorf("Pick must use one code_or and no string call:\n%s", ir.PrintFunc(m, pick))
+	}
+	if strBuildCalls(keep, "$rt_str_code_or") != 0 || strBuildCalls(keep, "$rt_str_mid3") == 0 {
+		t.Errorf("Keep must keep its Mid$:\n%s", ir.PrintFunc(m, keep))
+	}
+	mc := lowerSrc(t, "Sub F(s As String)\n  Try\n    If Mid$(s, 1, 1) = \"a\" Then Print 1\n  Catch e As Exception\n    Print 2\n  End Try\nEnd Sub\nF \"a\"\n")
+	o := on
+	o.Inline = false
+	if err := Run(mc, o); err != nil {
+		t.Fatal(err)
+	}
+	if strBuildCalls(mc.FuncByName("F"), "$rt_str_code_or") != 0 {
+		t.Errorf("a catchable program must keep Mid$:\n%s", ir.PrintFunc(mc, mc.FuncByName("F")))
+	}
+}

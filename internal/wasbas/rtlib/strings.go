@@ -21,6 +21,7 @@ func init() {
 	register("rt_str_chr", "ii>s", buildChr)
 	register("rt_str_asc", "si>i", buildAsc)
 	register("rt_str_code_at", "sii>i", buildCodeAt)
+	register("rt_str_code_or", "sii>i", buildCodeOr)
 	register("rt_str_string_n", "iii>s", buildStringN)
 	register("rt_str_string_s", "isi>s", buildStringS)
 	register("rt_str_space", "ii>s", buildSpace)
@@ -222,6 +223,18 @@ func buildCodeAt(g *fn) {
 	g.raiseIf(g.cmp(ir.OpLt, k, g.i32(1)), 5, stmt)
 	g.raiseIf(g.cmp(ir.OpGt, k, g.slen(s)), 5, stmt)
 	g.ret(g.sget(s, g.sub(k, g.i32(1))))
+}
+
+// buildCodeOr: rt_str_code_or(s, k, stmt) stands for Mid$(s, k, 1) in a comparison: it raises 5 at
+// stmt for k < 1 like rt_str_mid3, returns -1 where Mid$ gives "" (k > len(s)), and else the code
+// unit at the 1-based position k. The strchar pass uses it.
+func buildCodeOr(g *fn) {
+	s, k, stmt := g.p(0), g.p(1), g.p(2)
+	g.raiseIf(g.cmp(ir.OpLt, k, g.i32(1)), 5, stmt)
+	r := g.ifElse(g.cmp(ir.OpGt, k, g.slen(s)), []ir.Type{ir.I32},
+		func() vals { return vals{g.i32(-1)} },
+		func() vals { return vals{g.sget(s, g.sub(k, g.i32(1)))} })
+	g.ret(r[0])
 }
 
 func buildStringN(g *fn) {

@@ -160,6 +160,7 @@ func pipeline(ctx context.Context, m *ir.Module, o Options) (int, error) {
 	pc := &passCtx{ctx: ctx, m: m, o: o, ver: map[*ir.Func]uint64{}, clean: map[cleanKey]cleanStamp{}}
 	early := []pass{
 		{name: "promote", on: o.Promote, run: promote, effects: true},
+		{name: "strchar", on: o.StrChar, run: strChar},
 		{name: "inline", on: o.Inline, module: inline},
 		{name: "promote", on: o.Promote, run: promote, effects: true},
 	}

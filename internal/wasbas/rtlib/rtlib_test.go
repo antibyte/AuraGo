@@ -274,6 +274,8 @@ func TestStringFunctionsRun(t *testing.T) {
 	add(p.call("rt_str_eq", s("xyz"), s("xyw")), "0")
 	add(p.call("rt_str_eq", s("xy"), s("xyz")), "0")
 	add(p.call("rt_str_eq", s(""), s("")), "1")
+	add(p.call("rt_str_code_or", s("abc"), i(2), st), "98")
+	add(p.call("rt_str_code_or", s("abc"), i(4), st), "-1")
 	add(p.call("rt_str_cmp", s("a"), s("b")), "-1")
 	add(p.call("rt_str_cmp", s("b"), s("ab")), "1")
 	add(i(-42), "-42")

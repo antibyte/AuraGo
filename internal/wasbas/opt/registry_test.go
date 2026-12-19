@@ -43,7 +43,7 @@ func TestParsePasses(t *testing.T) {
 			t.Errorf("ParsePasses(%q) = %+v, %v; want %+v", c.spec, got, err, c.want)
 		}
 	}
-	const want = `unknown pass "bogus" (valid: constfold, copyprop, dce, simplifycfg, promote, sccp, gvn, licm, range, strbuild, inline, unroll, sra, default, none, all)`
+	const want = `unknown pass "bogus" (valid: constfold, copyprop, dce, simplifycfg, promote, sccp, gvn, licm, range, strbuild, inline, unroll, sra, strchar, default, none, all)`
 	if _, err := ParsePasses("gvn,bogus", base); err == nil || err.Error() != want {
 		t.Errorf("unknown pass: got %v", err)
 	}
@@ -51,14 +51,17 @@ func TestParsePasses(t *testing.T) {
 
 // TestProfileSets pins the table order, the Field accessors and the pass sets of P5-6.
 func TestProfileSets(t *testing.T) {
-	names := []string{"constfold", "copyprop", "dce", "simplifycfg", "promote", "sccp", "gvn", "licm", "range", "strbuild", "inline", "unroll", "sra"}
+	names := []string{"constfold", "copyprop", "dce", "simplifycfg", "promote", "sccp", "gvn", "licm", "range", "strbuild", "inline", "unroll", "sra", "strchar"}
 	if got := passNames(); !slices.Equal(got, names) {
 		t.Fatalf("pass names %v", got)
+	}
+	if p, _ := passByName("strchar"); p.Desc != "compare Mid$(s, k, 1) with one-character constants as code units, without the string" {
+		t.Errorf("strchar row: %q", p.Desc)
 	}
 	if p, _ := passByName("sra"); p.Desc != "scalar replacement of TYPE values that do not escape; their fields become SSA values" {
 		t.Errorf("sra row: %q", p.Desc)
 	}
-	all := Options{ConstFold: true, CopyProp: true, DCE: true, SimplifyCFG: true, Promote: true, SCCP: true, GVN: true, LICM: true, Range: true, StrBuild: true, Inline: true, Unroll: true, SRA: true}
+	all := Options{ConstFold: true, CopyProp: true, DCE: true, SimplifyCFG: true, Promote: true, SCCP: true, GVN: true, LICM: true, Range: true, StrBuild: true, Inline: true, Unroll: true, SRA: true, StrChar: true}
 	var viaFields Options
 	setAllPasses(&viaFields, true)
 	if viaFields != all {

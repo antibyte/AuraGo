@@ -11,6 +11,7 @@ import (
 type Options struct {
 	ConstFold, CopyProp, DCE, SimplifyCFG                     bool
 	Promote, SCCP, GVN, LICM, Range, StrBuild, Inline, Unroll bool
+	StrChar                                                   bool
 
 	// SRA is scalar replacement of TYPE values (P5b-2); it runs in the fixpoint after copyprop.
 	SRA bool
@@ -29,7 +30,7 @@ type Pass struct {
 }
 
 // Passes is the pass table, in this order: constfold, copyprop, dce, simplifycfg, promote, sccp,
-// gvn, licm, range, strbuild, inline, unroll, sra. It is the only source of pass names.
+// gvn, licm, range, strbuild, inline, unroll, sra, strchar. It is the only source of pass names.
 var Passes = []Pass{
 	{Name: "constfold", Desc: "fold constant operations, passing checks and constant branches", Field: func(o *Options) *bool { return &o.ConstFold }},
 	{Name: "copyprop", Desc: "replace copies and trivial block parameters", Field: func(o *Options) *bool { return &o.CopyProp }},
@@ -44,6 +45,7 @@ var Passes = []Pass{
 	{Name: "inline", Desc: "inline small non-recursive functions and specialize constant and profiled release calls", Field: func(o *Options) *bool { return &o.Inline }},
 	{Name: "unroll", Desc: "fully unroll innermost loops with at most 8 iterations", Field: func(o *Options) *bool { return &o.Unroll }},
 	{Name: "sra", Desc: "scalar replacement of TYPE values that do not escape; their fields become SSA values", Field: func(o *Options) *bool { return &o.SRA }},
+	{Name: "strchar", Desc: "compare Mid$(s, k, 1) with one-character constants as code units, without the string", Field: func(o *Options) *bool { return &o.StrChar }},
 }
 
 // DefaultOptions returns ForProfile(ir.ProfileIDERun).
