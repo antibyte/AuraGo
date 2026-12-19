@@ -13,9 +13,16 @@ const eligible = a => a && !a.gone && !a.parent?.gone && !a.lining && !exempt.ha
 const stone = [790, 6500], timber = [620, 4800], metal = [990, 8800], core = [2520, 20800];
 
 function contact(a, b) {
-    return a[0] <= b[3] + 0.021 && a[3] >= b[0] - 0.021 &&
-        a[1] <= b[4] + 0.021 && a[4] >= b[1] - 0.021 &&
-        a[2] <= b[5] + 0.021 && a[5] >= b[2] - 0.021;
+    // Mortar can bridge one seam. An edge or a corner has no bearing area,
+    // even if rounding both boxes would map it to the same lattice cell.
+    let seam = false;
+    for (let k = 0; k < 3; k++) {
+        const overlap = Math.min(a[k + 3], b[k + 3]) - Math.max(a[k], b[k]);
+        if (overlap > 1e-7) continue;
+        if (seam || overlap < -0.021) return false;
+        seam = true;
+    }
+    return true;
 }
 
 // A lattice never holds a double-counted overlap. Scope a vehicle or
@@ -98,8 +105,7 @@ export function voxelFailure(w, a, backend) {
         const far = Math.min(size[2], Math.max(z + 1, coord(b[5], 2)));
         return [x, y, z, right, top, far];
     }
-    function paint(b, pad) {
-        const [x, y, z, right, top, far] = raster(b);
+    function paint([x, y, z, right, top, far], pad) {
         for (let j = y; j < top; j++) for (let k = z; k < far; k++) {
             const i = layer * (j + 1) + row * (k + 1) + x + 1;
             if (pad) {
@@ -107,7 +113,7 @@ export function voxelFailure(w, a, backend) {
             } else cells.fill(1, i, i + right - x);
         }
     }
-    for (const b of solid) paint(b, false);
+    for (const b of solid) paint(raster(b), false);
     if (box[1] < 0.021) {
         // Street props have no buried foundation. Only pin occupied cells
         // still touching paving, even when the blast missed the prop itself.
@@ -128,7 +134,18 @@ export function voxelFailure(w, a, backend) {
         for (const b of p.solids || [bounds(p)]) {
             if (b[1] >= box[4] - 0.02 || !contact(b, box)) continue;
             if (a.kind === 'furniture' && b[1] >= box[1]) continue;
-            paint(b, true);
+            // Test the surviving solids, not the pre-cut envelope. Project
+            // only the shared face onto occupied cells of that particular solid.
+            const face = raster(b);
+            for (const piece of solid) {
+                if (!contact(b, piece) || b[1] >= piece[4] - 1e-7) continue;
+                const span = raster(piece);
+                for (let k = 0; k < 3; k++) {
+                    span[k] = Math.min(span[k + 3] - 1, Math.max(span[k], face[k]));
+                    span[k + 3] = Math.max(span[k] + 1, Math.min(span[k + 3], face[k + 3]));
+                }
+                paint(span, true);
+            }
         }
     }
     const [compression, bending] = a.assembly ? (a.assembly.wood ? timber : metal) :

@@ -40,13 +40,13 @@ export async function pipelines(device, format) {
         alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
     } });
     const transparent = [blend(hdr), { ...normal, writeMask: 0 }];
-    function render(module, resources, vs, fs, targets, topology = 'triangle-list', write = true) {
+    function render(module, resources, vs, fs, targets, topology = 'triangle-list', write = true, both = false) {
         const shadow = vs === 'shadow';
         const descriptor = {
             label: vs + '/' + fs,
             layout: layout(resources),
             vertex: { module, entryPoint: vs, buffers: module === main ? [vertexLayout] : [] },
-            primitive: { topology, cullMode: module === main && topology === 'triangle-list' ? 'back' : 'none' },
+            primitive: { topology, cullMode: !both && module === main && topology === 'triangle-list' ? 'back' : 'none' },
         };
         if (fs) descriptor.fragment = { module, entryPoint: fs, targets };
         if (module === main || module === spray) descriptor.depthStencil = {
@@ -59,6 +59,11 @@ export async function pipelines(device, format) {
         shadow: render(main, null, 'shadow'),
         world: render(main, scene, 'mesh', 'shade', [hdr, normal]),
         glass: render(main, scene, 'mesh', 'shade', transparent, 'triangle-list', false),
+        glassBoth: render(main, scene, 'mesh', 'shade', transparent, 'triangle-list', false, true),
+        additive: render(main, scene, 'mesh', 'shade', [{ ...hdr, blend: {
+            color: { srcFactor: 'src-alpha', dstFactor: 'one' },
+            alpha: { srcFactor: 'zero', dstFactor: 'one' },
+        } }, transparent[1]], 'triangle-list', false),
         lines: render(main, scene, 'mesh', 'shade', transparent, 'line-list', false),
         overlay: render(main, null, 'mesh', 'hands', [screen]),
         particles: render(spray, null, 'sprite', 'glow', transparent, 'triangle-strip', false),

@@ -49,10 +49,15 @@ export async function profile() {
     try {
         db = await new Promise((ok, no) => {
             const r = indexedDB.open('aurago.voxel-territory', 1);
+            let blocked = false;
             r.onupgradeneeded = () => r.result.createObjectStore('state');
-            r.onsuccess = () => ok(r.result);
+            // A blocked request can still succeed after we chose session storage.
+            r.onsuccess = () => blocked ? r.result.close() : ok(r.result);
             r.onerror = no;
-            r.onblocked = no;
+            r.onblocked = error => {
+                blocked = true;
+                no(error);
+            };
         });
         const saved = await new Promise((ok, no) => {
             const r = db.transaction('state').objectStore('state').get('profile');
@@ -143,6 +148,7 @@ export async function profile() {
         },
         close() {
             db?.close();
+            db = null;
         },
     };
 }

@@ -95,9 +95,14 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   constraint passes to the embedded Rust module in `physics-data.js`. Keep a
   JavaScript equivalent for blocked WebAssembly or oversized inputs. Cache
   the graph by `w.links` identity and copy results out of shared work areas.
+  Damage replaces solid lists or retires colliders. Refresh affected tiles
+  and neighbours synchronously on both layers. Keep up to 64 recently used
+  fields while routes are unchanged. Rebuild fully on gate and ladder changes.
   `voxel-failure.js` wakes cut solids and adjoining supports in edit order.
   Paving cuts also wake crates and street assemblies. Pin their base cells to
   surviving ground only. Check mesh overhangs across batches in `excavation.js`.
+  Allow mortar tolerance on one axis only. Anchor a surviving solid where
+  the other two axes overlap, never across an edge, corner or earlier cut.
   Keep intact geometry asleep. Rasterize one member or street assembly at a
   time at 1/8 m pitch. `lattice.js` and the WASM kernel share six face bonds,
   integer load splitting, compression and bending limits, and a second
@@ -116,7 +121,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   towers, raised walkways, gate assemblies and landmarks. `collapse.js` schedules
   partial and full failures, breaks adjoining windows and places solid cover
   at ground contact. `falling-blocks.js` shares debris motion with the view
-  and resolves swept contacts with actors in the simulation.
+  and resolves swept contacts with actors in the simulation. Skip undersized
+  chips before tracing in the worker. Charge only the strongest impact per
+  wave and life, topping up earlier damage without repeating a contact cue.
   Raised walkways need a connected load path from the high end of the stair
   through the planks to both grounded uprights. Neither rails nor ladders
   bear weight. Recheck lost footing after pavement edits. Use the same
@@ -298,7 +305,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   for native ground, soot and radiance uploads. New devices, resets and missed
   edits require a full copy. Preserve WebGL texture updates. Reuse draw records
   only after submission and copy instance matrices directly only for an identity
-  world transform. `gpu-pipelines.js` owns bindings and render/compute layouts.
+  world transform. Skip stable transforms only on continuously visible
+  branches with unchanged ancestry. Pack the active unindexed vertex range.
+  Sort alpha surfaces and surviving window boxes back to front within each
+  render order. Keep cutouts, additive draws and volumetric effects separate.
+  `gpu-pipelines.js` owns bindings and render/compute layouts.
   Keep WGSL in `gpu-common.js`, `gpu-surfaces.js`, `gpu-mist.js`, `gpu-rays.js` and
   `gpu-compose.js`. Share scene data, event clocks, cuts and the light bake across
   backends. Keep the WebGPU path independent of a WebGL context.
@@ -363,7 +374,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `dynamics.js` sweeps contact radii at 60 Hz. Respect street risers,
   bound passive joint motion and keep overlap corrections from adding energy.
   Keep loose gear outside the joint energy calculation. Wake resting bodies on
-  support loss or exposed impacts. Preserve the authored fall in reduced motion
+  floor or lateral support loss, gate changes affecting a joint or exposed
+  impacts. Preserve the authored fall in reduced motion
   except when another body supports the joints.
   `tumbling.js` applies the same solver to at most 32 large fragments in the
   view after the initial impact. Keep crush damage, permanent rubble,
@@ -544,6 +556,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   declining density in both renderers. Over the final 4.5 seconds, accumulate
   the remaining haze along each sight line across clouds on both teams.
   Preserve solid contact checks for pickups, radio work and devices inside smoke.
+  Eligible users on opposite teams contest a command post even when one
+  side owns it. Defenders alone never dismantle their own post.
 - Derive footstep contacts from ground travel in the simulation. Only bots
   without a living teammate within 20 m react to enemy steps closer than 6 m.
   Hear scouts at crouch speed or slower only within 2 m. Preserve visibility,
@@ -636,6 +650,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   close audio and storage and release GPU resources when the window closes.
 - Store settings, aggregate stats and the campaign mission checkpoint locally in
   IndexedDB `aurago.voxel-territory`. Storage denial leaves the session playable.
+  Close late opens on cancelled or failed loads, even after a blocked request.
   Translate every key in the sixteen desktop dictionaries, including captions.
 - Keep quality IDs 0–2 for existing manual choices, 3 for Ultra and 4 for Automatic
   (new profile default). Persist only the choice. Sample active gameplay at the real
@@ -906,6 +921,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   the displayed eye with the worker heading after a synthetic cursor warp.
   Check crouch bindings, spray recovery, charge prompts, repair and escort
   resumption, health pickup, deployment and both render paths in the feedback suite.
+  Compare local routing with a full rebuild after overlapping blasts.
+  Check opposite WebGPU views of tinted panes, including a cut in a batch.
   The rule checks cover hit zones, shared supplies, revival and respawn deadlines,
   class progression, mobility, vehicle repair, launcher-only inventory, scoring
   and format transitions. Check prop cut replay, fire, low cover, route changes,

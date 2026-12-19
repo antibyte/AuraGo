@@ -321,6 +321,10 @@ if (!isMainThread) {
 } else {
     const { checkPhysics } = await import('./test-voxel-territory-physics.mjs');
     checkPhysics();
+    const { checkIntegrity } = await import('./test-voxel-territory-integrity.mjs');
+    checkIntegrity();
+    const { checkRendering } = await import('./test-voxel-territory-rendering.mjs');
+    await checkRendering();
     const { checkPresentation } = await import('./test-voxel-territory-presentation.mjs');
     await checkPresentation();
     const { checkTeamRules } = await import('./test-voxel-territory-rules.mjs');

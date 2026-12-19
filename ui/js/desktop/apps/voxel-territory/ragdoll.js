@@ -139,6 +139,8 @@ function release(rig, a, stamp, pose, floor, world) {
     body.start = body.release = stamp;
     body.woke = 0;
     body.cuts = world.map?.cuts.length;
+    body.broken = world.map?.broken?.length;
+    body.open = world.map?.open;
     return body;
 }
 
@@ -359,7 +361,10 @@ export function ragdoll(rig, a, time, ground, clear, map, pose, events) {
         }
     }
     const contact = rig.support || floor;
-    if (b.cuts !== map?.cuts.length || b.support !== rig.support?.revision) {
+    if (b.cuts !== map?.cuts.length || b.support !== rig.support?.revision ||
+        b.broken !== map?.broken?.length || b.open !== map?.open) {
+        b.broken = map?.broken?.length;
+        b.open = map?.open;
         b.cuts = map?.cuts.length;
         b.support = rig.support?.revision;
         if (b.sleeping && contactsChanged(b, contact, map)) {

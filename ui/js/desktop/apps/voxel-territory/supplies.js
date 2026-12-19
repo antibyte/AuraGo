@@ -312,14 +312,15 @@ export function postTick(g, dt) {
     let team = -1,
         worker = null;
     for (const a of g.actors) {
-        if (!a.hp || !a.using || a.team === p.owner || Math.abs(a.y) > 1 || dist(a, p) > 2.6) continue;
+        if (!a.hp || !a.using || Math.abs(a.y) > 1 || dist(a, p) > 2.6) continue;
         if (a.role !== 2 && !(p.owner !== -1 && a.role === 4)) continue;
         if (!withinReach(g.world, a, p)) continue;
         if (worker && a.team !== team) return;
         team = a.team;
         worker = a;
     }
-    if (!worker || (p.team !== team && p.progress > 0)) {
+    // Active defenders contest sabotage, but cannot dismantle their own post.
+    if (!worker || team === p.owner || (p.team !== team && p.progress > 0)) {
         p.progress = Math.max(0, p.progress - dt * 0.25);
         return;
     }

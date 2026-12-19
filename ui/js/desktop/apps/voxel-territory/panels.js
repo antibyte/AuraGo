@@ -869,7 +869,8 @@ export function createHud(root, tr, opts, portraits, kit) {
         if (a.hp && !survival && !panzer) {
             action = objectiveHint(s, a, d, tr, key('use'), task);
             if (dist(a, post) < 2.6 && Math.abs(a.y) < 1 && withinReach(view.world(), a, post)) {
-                const canAct = post.owner !== a.team && (a.role === 2 || (a.role === 4 && post.owner !== -1));
+                const canAct = (a.role === 2 || (a.role === 4 && post.owner !== -1)) &&
+                    (post.owner !== a.team || post.progress > 0);
                 action =
                     (canAct ? command + '  ' : '') +
                     tr('post') +

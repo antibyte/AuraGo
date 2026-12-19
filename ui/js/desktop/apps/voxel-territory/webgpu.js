@@ -86,10 +86,11 @@ function frameBuffers(device, layout) {
     };
 }
 
-function submitMeshes(pass, jobs, pipeline, material, lines) {
+function submitMeshes(pass, jobs, pipeline, material, alpha) {
     let lastPipeline, lastGroup;
     for (const item of jobs) {
-        const next = item.lines && lines ? lines : pipeline;
+        const next = !alpha ? pipeline : item.lines ? alpha.lines : item.additive ? alpha.additive :
+            item.doubleSided ? alpha.glassBoth : pipeline;
         if (lastPipeline !== next) {
             pass.setPipeline(next);
             lastPipeline = next;
@@ -206,7 +207,7 @@ export function nativeRenderer(canvas, { device, format, pipes, adapter, error }
         }
         const solid = begin([colour(buffer.lit), colour(buffer.material)], depth(buffer.depth));
         submitMeshes(solid, items.solid, pipes.world, groups.material);
-        submitMeshes(solid, items.transparent, pipes.glass, groups.material, pipes.lines);
+        submitMeshes(solid, items.transparent, pipes.glass, groups.material, pipes);
         if (items.sprites) {
             solid.setPipeline(pipes.particles);
             solid.draw(4, items.sprites, 0, items.first);

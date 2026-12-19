@@ -155,6 +155,7 @@ function atmosphere(w, scene, post) {
                   depthWrite: false,
               }),
           );
+    let lastTime, lastX, lastZ, lastCut;
     weather.frustumCulled = false;
     scene.add(weather);
     const water = [];
@@ -191,7 +192,12 @@ function atmosphere(w, scene, post) {
     return (time, dt, camera, events, reduced, stage) => {
         weather.visible = !reduced && camera.position.y >= 0;
         // Wrap around the observer, but keep the wind and drops fixed in world space.
-        if (!reduced) {
+        if (weather.visible && (lastTime !== time || lastX !== camera.position.x ||
+            lastZ !== camera.position.z || lastCut !== w.cuts.length)) {
+            lastTime = time;
+            lastX = camera.position.x;
+            lastZ = camera.position.z;
+            lastCut = w.cuts.length;
             let next = 0;
             const dx = (rain ? 3 : 1.3) * time;
             const dy = (rain ? -23 : snow ? -2.8 : ember ? 1.6 : -0.32) * time;
@@ -213,7 +219,12 @@ function atmosphere(w, scene, post) {
                 }
             }
             geo.setDrawRange(0, next / 3);
-            geo.attributes.position.needsUpdate = true;
+            const position = geo.attributes.position;
+            position.clearUpdateRanges();
+            if (next) {
+                position.addUpdateRange(0, next);
+                position.needsUpdate = true;
+            }
         }
         for (const [i, n] of water.entries()) {
             n.position.y =

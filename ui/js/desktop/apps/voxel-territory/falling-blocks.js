@@ -7,8 +7,11 @@ import { event, suffer } from './rules.js';
 // The worker uses solid sections and the view uses their detailed surfaces.
 // Both sample the same velocity field, independent of mesh order and quality.
 export const fallRate = 5.6;
-export function fallingBlocks(world, e, pieces, limit = Infinity) {
+export function fallingBlocks(world, e, pieces, limit = Infinity, structural = false) {
     const blocks = [];
+    // The view still draws every chip. The simulation only needs trajectories
+    // of pieces heavy enough to cause damage or to become permanent cover.
+    const minVolume = structural ? (e.pitch ? 0.001 : 0.004) : 0.00006;
     // The overturning moment picks the leading edge. A frame losing all
     // feet together pancakes inward, a one-sided failure topples outwards.
     const ux = e.ux ?? (e.n ? 0 : e.side), uz = e.uz ?? (e.n ? e.side : 0);
@@ -19,7 +22,7 @@ export function fallingBlocks(world, e, pieces, limit = Infinity) {
     for (const [x0, y0, z0, x1, y1, z1, color] of pieces) {
         const nx = Math.ceil((x1 - x0) / size), ny = Math.ceil((y1 - y0) / size), nz = Math.ceil((z1 - z0) / size);
         const w = (x1 - x0) / nx, h = (y1 - y0) / ny, d = (z1 - z0) / nz;
-        if (w * h * d < 0.00006) continue;
+        if (w * h * d < minVolume) continue;
         for (let i = 0; i < nx; i++)
             for (let j = 0; j < ny; j++)
                 for (let k = 0; k < nz; k++) {
@@ -45,7 +48,9 @@ export function fallingBlocks(world, e, pieces, limit = Infinity) {
                         vx: e.whole ? ux * speed - uz * lateral : e.n ? lateral : speed,
                         vz: e.whole ? uz * speed + ux * lateral : e.n ? speed : lateral,
                     };
+                    if (structural && !world.paving && y - h / 2 <= fallRate * 0.23 ** 2) continue;
                     block.impact = landing(world, block);
+                    if (structural && block.impact <= 0.23) continue;
                     block.floor = y - fallRate * block.impact ** 2;
                     blocks.push(block);
                 }
@@ -108,12 +113,9 @@ export function landingPatches(blocks, pitch = 2.15) {
 }
 
 export function startFall(g, f, pieces) {
-    const blocks = fallingBlocks(g.world, f, pieces);
-    // Only structural material can injure an actor. A decorative chip, dust
-    // or a stationary piece is harmless. No particle data goes over the wire.
-    f.blocks = blocks.filter(b => b.impact > 0.23 && b.w * b.h * b.d >= (f.pitch ? 0.001 : 0.004));
+    f.blocks = fallingBlocks(g.world, f, pieces, Infinity, true);
     f.impacts = floorImpacts(f.blocks);
-    f.contacts = new Set();
+    f.contacts = new Map();
     f.started = f.checked = g.time;
     for (const b of f.blocks) f.land = Math.max(f.land, g.time + b.delay + b.impact);
 }
@@ -123,7 +125,10 @@ export function fallingContacts(g, f) {
     const from = f.checked - f.started, to = g.time - f.started;
     f.checked = g.time;
     for (const a of g.actors) {
-        if (!a.hp || a.shield > g.time || f.contacts.has(a.id)) continue;
+        if (!a.hp || a.shield > g.time) continue;
+        let hit = f.contacts.get(a.id);
+        if (hit && hit.life !== a.life) hit = null;
+        if (hit?.paid === 180) continue;
         let loss = 0, source;
         const top = a.y + a.height;
         for (const b of f.blocks) {
@@ -135,11 +140,16 @@ export function fallingContacts(g, f) {
             const x = b.x + b.vx * t, z = b.z + b.vz * t;
             const dx = Math.max(0, Math.abs(x - a.x) - b.w / 2);
             const dz = Math.max(0, Math.abs(z - a.z) - b.d / 2);
-            if (dx * dx + dz * dz > 0.34 ** 2) continue;
+            if (dx * dx + dz * dz > 0.34 ** 2 || hit?.pieces.has(b)) continue;
             const y = b.y - fallRate * t * t;
             const reach = Math.hypot(x - a.x, y - top, z - a.z);
             if (reach > 0.01 && trace(g.world, a.x, top, a.z, (x - a.x) / reach,
                 (y - top) / reach, (z - a.z) / reach, reach) < reach - 0.01) continue;
+            if (!hit) {
+                hit = { life: a.life, paid: 0, pieces: new Set() };
+                f.contacts.set(a.id, hit);
+            }
+            hit.pieces.add(b);
             const damage = Math.min(180, 118 * Math.sqrt(b.w * b.h * b.d * fallRate) * t);
             if (damage > loss) {
                 loss = damage;
@@ -147,8 +157,10 @@ export function fallingContacts(g, f) {
             }
         }
         if (!source) continue;
-        f.contacts.add(a.id);
-        suffer(g, a, null, loss, false, source);
-        event(g, 'crush', a, '', { x: source.x, z: source.z, tx: a.x, ty: top, tz: a.z });
+        // One impact cue per wave. A later slab can still raise the total
+        // to its own damage, even when a much smaller chip arrived first.
+        const paid = hit.paid;
+        hit.paid = suffer(g, a, null, loss, false, source, false, paid);
+        if (!paid && hit.paid) event(g, 'crush', a, '', { x: source.x, z: source.z, tx: a.x, ty: top, tz: a.z });
     }
 }

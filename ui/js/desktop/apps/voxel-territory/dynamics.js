@@ -23,14 +23,25 @@ export function bodyFrom(points, radii, weights) {
 // during motion, including furniture and segments of a damaged wall.
 export function contactsChanged(body, floorAt, world) {
     const { p, radii } = body;
+    let changed = false;
+    const eps = 1e-5;
     for (let i = 0; i < p.length; i += 10) {
+        // A fixed pivot uses its own position as bounds. The ledge
+        // release wakes it separately when the supporting sill breaks.
+        if (p[i + 3] === 0) continue;
         const x = p[i], y = p[i + 1], z = p[i + 2];
-        const lower = p[i + 4];
+        const lower = p[i + 4], left = p[i + 5], right = p[i + 6];
+        const near = p[i + 7], far = p[i + 8], top = p[i + 9];
         contacts(world, p, i, radii[i / 10], floorAt(x, z, y, radii[i / 10]), null, body.joints);
-        if (Math.abs(lower - p[i + 4]) > 0.02 || x < p[i + 5] || x > p[i + 6] ||
-            z < p[i + 7] || z > p[i + 8] || y > p[i + 9]) return true;
+        if (Math.abs(lower - p[i + 4]) > 0.02 || x < p[i + 5] - eps || x > p[i + 6] + eps ||
+            z < p[i + 7] - eps || z > p[i + 8] + eps || y > p[i + 9] + eps ||
+            (Math.abs(x - left) < eps && left - p[i + 5] > eps) ||
+            (Math.abs(x - right) < eps && p[i + 6] - right > eps) ||
+            (Math.abs(z - near) < eps && near - p[i + 7] > eps) ||
+            (Math.abs(z - far) < eps && p[i + 8] - far > eps) ||
+            (Math.abs(y - top) < eps && p[i + 9] - top > eps)) changed = true;
     }
-    return false;
+    return changed;
 }
 
 export function atRest({ p, last }) {
@@ -55,6 +66,18 @@ function clip(p, i, r, x0, y0, z0, x1, y1, z1, old) {
     x1 += r;
     y1 += r;
     z1 += r;
+    // A settled joint touches the face exactly. Preserve that plane on
+    // refresh, or even an unrelated edit would look like a lost support.
+    if (y > y0 && y < y1 && z > z0 && z < z1) {
+        if (x <= x0 && x >= x0 - 1e-5) p[i + 6] = Math.min(p[i + 6], x0);
+        if (x >= x1 && x <= x1 + 1e-5) p[i + 5] = Math.max(p[i + 5], x1);
+    }
+    if (x > x0 && x < x1 && y > y0 && y < y1) {
+        if (z <= z0 && z >= z0 - 1e-5) p[i + 8] = Math.min(p[i + 8], z0);
+        if (z >= z1 && z <= z1 + 1e-5) p[i + 7] = Math.max(p[i + 7], z1);
+    }
+    if (x > x0 && x < x1 && z > z0 && z < z1 && y <= y0 && y >= y0 - 1e-5)
+        p[i + 9] = Math.min(p[i + 9], y0);
     if ((ox <= x0 && x <= x0) || (ox >= x1 && x >= x1) ||
         (oy <= y0 && y <= y0) || (oy >= y1 && y >= y1) ||
         (oz <= z0 && z <= z0) || (oz >= z1 && z >= z1)) return;

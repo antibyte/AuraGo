@@ -196,7 +196,7 @@ await start();window.loaded=true;
 		})
 		mux.HandleFunc("/depth-three.js", func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "text/javascript")
-			fmt.Fprint(w, `export const {Color,Matrix4,Vector3,Frustum,Sphere,Data3DTexture,RedFormat,LinearFilter,RepeatWrapping}=window.THREE;`)
+			fmt.Fprint(w, `export const {AdditiveBlending,DoubleSide,Color,Matrix4,Vector3,Frustum,Sphere,Data3DTexture,RedFormat,LinearFilter,RepeatWrapping}=window.THREE;`)
 		})
 		page.MustNavigate(server.URL + "/depth-test")
 		page.MustWaitLoad()
@@ -237,11 +237,29 @@ await start();window.loaded=true;
                         await gpu.device.queue.onSubmittedWorkDone();
                     }
                 }
+                // The nearer translucent pane must dominate the centre
+                // pixel from either side. Move only the camera between draws.
+                plate.position.set(0,0,0);
+                plate.rotation.y=0;
+                for(const pane of [front,back]){
+                    pane.scale.setScalar(6);
+                    pane.position.z=pane===front?1:-1;
+                    Object.assign(pane.material,{side:T.DoubleSide,transparent:true,opacity:.65,depthWrite:false});
+                }
+                for(const side of [-1,1,-1]){
+                    camera.position.set(0,0,side*3);
+                    camera.lookAt(plate.position);
+                    engine.draw(scene,camera,overlay,hud,sun,{intensity:0},null,world,null,null,0,0,1,performance.now());
+                    read.drawImage(view,0,0);
+                    const [r,g]=read.getImageData(96,96,1,1).data;
+                    if((g-r)*side<15)throw Error('wrong alpha order '+side+' '+[r,g]);
+                    await gpu.device.queue.onSubmittedWorkDone();
+                }
                 if(gpu.error())throw Error(gpu.error());
             } finally {engine.dispose()}
             return true;
         }`)
-		t.Log("Verified moving WebGPU views of coplanar faces and distant millimetre relief")
+		t.Log("Verified WebGPU alpha order from both sides, coplanar faces and distant millimetre relief")
 	}
 	page.MustNavigate(server.URL + "/fixture")
 	page.MustWait(`()=>window.loaded`)

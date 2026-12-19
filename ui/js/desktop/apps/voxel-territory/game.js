@@ -17,31 +17,45 @@ import { printFilm } from './film-print.js';
 
 const anthemSeconds = 15;
 
+export async function loadResources(asset, signal) {
+    const posters = new Image(), newspapers = new Image(), portraits = new Image();
+    posters.src = asset('posters.webp');
+    newspapers.src = asset('newspapers.webp');
+    portraits.src = asset('portraits.webp');
+    const opening = profile();
+    // An asset may reject before IndexedDB has opened. Close even a late
+    // result without delaying the error or blocking a new window's retry.
+    const release = () => opening.then(store => store.close(), () => {});
+    signal.addEventListener('abort', release, { once: true });
+    try {
+        const [store, kit] = await Promise.all([
+            opening,
+            fetch(asset('kit.json'), { signal }).then((r) => {
+                if (!r.ok) throw Error('Missing figure kit');
+                return r.json();
+            }),
+            posters.decode(), newspapers.decode(), portraits.decode(),
+        ]);
+        const native = await prepareWebGPU(signal);
+        if (!signal.aborted) return { kit, store, posters, newspapers, portraits, native };
+        native?.device.destroy();
+        store.close();
+    } catch (error) {
+        release();
+        throw error;
+    } finally {
+        signal.removeEventListener('abort', release);
+    }
+}
+
 export async function mountGame(host, ctx) {
     const prefix = 'voxel_territory.';
     const tr = (k) => ctx.t(prefix + k);
     const asset = (path) => ctx.assetURL('/3d/voxel-territory/' + path);
     const { signal } = ctx;
-    const posters = new Image(), newspapers = new Image(), portraits = new Image();
-    posters.src = asset('posters.webp');
-    newspapers.src = asset('newspapers.webp');
-    portraits.src = asset('portraits.webp');
-    const [kit, store] = await Promise.all([
-        fetch(asset('kit.json'), { signal }).then((r) => {
-            if (!r.ok) throw Error('Missing figure kit');
-            return r.json();
-        }),
-        profile(),
-        posters.decode(),
-        newspapers.decode(),
-        portraits.decode(),
-    ]);
-    const native = await prepareWebGPU(signal);
-    if (signal.aborted) {
-        native?.device.destroy();
-        store.close();
-        return;
-    }
+    const resources = await loadResources(asset, signal);
+    if (!resources) return;
+    const { kit, store, posters, newspapers, portraits, native } = resources;
     const game = el('section', 'game'),
         canvas = el('canvas', 'canvas'),
         hudRoot = el('div', 'hud'),

@@ -436,7 +436,7 @@ export function structureTick(g) {
         }
     }
     if (!changed) return;
-    rebuild(w);
+    rebuild(w, true);
     for (const a of g.actors) {
         a.way = a.recover = null;
         const p = a.perch;

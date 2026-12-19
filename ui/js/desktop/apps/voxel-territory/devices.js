@@ -139,7 +139,7 @@ function breakCover(g, destroyed, opened = false) {
         w.broken.push(b.id);
         if (b.decor?.model !== 'snowman') ignite(w, b, g.time);
     }
-    rebuild(w);
+    rebuild(w, true);
     for (const b of g.actors) b.way = null;
 }
 // Use the simulation clock for secondary events, including in bot-only play.

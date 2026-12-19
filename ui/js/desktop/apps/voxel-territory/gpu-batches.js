@@ -1,4 +1,4 @@
-import { Frustum, Matrix4, Sphere, Vector3 } from 'three';
+import { AdditiveBlending, DoubleSide, Frustum, Matrix4, Sphere, Vector3 } from 'three';
 
 // Static and cut meshes live until their original geometry is retired.
 // Position, signed normal, linear tint and UV fit into 24 bytes per vertex.
@@ -9,11 +9,11 @@ export const vertexLayout = { arrayStride: 24, attributes: [
     { shaderLocation: 3, offset: 20, format: 'unorm16x2' },
 ] };
 
-function pack(geometry, array) {
+function pack(geometry, array, start, end) {
     const { position, normal, color, uv } = geometry.attributes;
     const p = position.array, n = normal?.array, rgb = color?.array, tex = uv?.array;
     const floats = new Float32Array(array), words = new Uint32Array(array);
-    for (let i = 0, j = 0, k = 0; i < position.count; i++, j += 3, k += 6) {
+    for (let i = start, j = start * 3, k = start * 6; i < end; i++, j += 3, k += 6) {
         floats[k] = p[j];
         floats[k + 1] = p[j + 1];
         floats[k + 2] = p[j + 2];
@@ -30,12 +30,16 @@ export function meshCache(device, usage = GPUBufferUsage) {
     const records = new Map();
     function get(geometry) {
         const pos = geometry.attributes.position;
+        // Indexed ranges count indices, not vertices. Only contiguous,
+        // unindexed streams such as rain can safely skip their unused tail.
+        const start = geometry.index ? 0 : geometry.drawRange.start;
+        const end = geometry.index ? pos.count : Math.min(pos.count, start + geometry.drawRange.count);
         let record = records.get(geometry);
         if (!record) {
             const size = pos.count * 24;
             const vertices = device.createBuffer({ size, usage: usage.VERTEX | usage.COPY_DST,
                 mappedAtCreation: true });
-            pack(geometry, vertices.getMappedRange());
+            pack(geometry, vertices.getMappedRange(), start, end);
             vertices.unmap();
             let indices, format;
             const data = geometry.index?.array;
@@ -54,13 +58,15 @@ export function meshCache(device, usage = GPUBufferUsage) {
                 geometry.removeEventListener('dispose', drop);
             }
             geometry.addEventListener('dispose', drop);
-            record = { vertices, indices, format, drop, version: pos.version, indexVersion: geometry.index?.version };
+            record = { vertices, indices, format, drop, start, end, version: pos.version, indexVersion: geometry.index?.version };
             records.set(geometry, record);
-        } else if (record.version !== pos.version) {
-            record.version = pos.version;
+        } else if (end > start && (record.version !== pos.version || start < record.start || end > record.end)) {
             const bytes = record.bytes ??= new ArrayBuffer(pos.count * 24);
-            pack(geometry, bytes);
-            device.queue.writeBuffer(record.vertices, 0, bytes);
+            pack(geometry, bytes, start, end);
+            device.queue.writeBuffer(record.vertices, start * 24, bytes, start * 24, (end - start) * 24);
+            record.start = start;
+            record.end = end;
+            record.version = pos.version;
         }
         // Excavation removes each original box by clearing its 36 indices.
         // Upload the changed span once for both the shadow and colour pass.
@@ -139,6 +145,99 @@ export function drawLists(cache) {
         v[4] = w; v[5] = h; v[6] = d; v[7] = opacity;
         v[8] = age; v[9] = steam; v[10] = flash;
         lists.volumes.push(v);
+    }
+    // Scene traversal is parent-first. Cache local transforms only while
+    // a branch stays visible and attached to the same parent. A changed
+    // parent forces every child, including manually composed matrices.
+    const poses = new WeakMap();
+    let frame = 0;
+    function visit(node, hud, mat, moved) {
+        if (!node.visible) return;
+        const { position: p, quaternion: q, scale: s, children } = node;
+        if (!children.length && !node.isPointLight &&
+            (!node.material?.visible || (node.isInstancedMesh && !node.count))) return;
+        if (!moved && node.matrixAutoUpdate && node.matrixWorldAutoUpdate) {
+            let pose = poses.get(node);
+            if (!pose) {
+                pose = { p: p.clone(), q: q.clone(), s: s.clone() };
+                poses.set(node, pose);
+            }
+            moved = node.matrixWorldNeedsUpdate || pose.frame !== frame - 1 || pose.parent !== node.parent ||
+                !p.equals(pose.p) || !q.equals(pose.q) || !s.equals(pose.s);
+            pose.frame = frame;
+            if (moved) {
+                pose.parent = node.parent;
+                pose.p.copy(p);
+                pose.q.copy(q);
+                pose.s.copy(s);
+            }
+        } else moved = true;
+        if (moved) node.updateWorldMatrix(false, false, true);
+        collect(node, hud, mat);
+        for (let i = 0; i < children.length; i++) visit(children[i], hud, mat, moved);
+    }
+    const paneBounds = new WeakMap();
+    let projection, depthAxis;
+    function alpha(item, node, center) {
+        const m = node.material;
+        item.order = node.renderOrder;
+        item.sequence = lists.transparent.length;
+        item.additive = m.blending === AdditiveBlending;
+        item.doubleSided = m.side === DoubleSide;
+        // Perspective clip W is forward distance. Orthographic cameras
+        // instead have constant W and monotonically increasing clip Z.
+        const v = projection, k = depthAxis;
+        item.depth = v[k] * center.x + v[k + 4] * center.y + v[k + 8] * center.z + v[k + 12];
+        lists.transparent.push(item);
+    }
+    function translucent(item, node) {
+        const g = node.geometry, pos = g.attributes.position;
+        // Each facade batch packs one box per pane. Preserve its immutable
+        // index offsets for excavation. Cleared boxes must never reappear.
+        if (node.material.userData.windowGlass && !node.isInstancedMesh && g.index &&
+            g.index.count * 2 === pos.count * 3 && item.offset % 36 === 0 && item.length % 36 === 0) {
+            let panes = paneBounds.get(g);
+            if (!panes || panes.version !== pos.version) {
+                panes = { version: pos.version, boxes: [] };
+                for (let j = 0; j < pos.count; j += 24) {
+                    const lo = new Vector3(Infinity, Infinity, Infinity), hi = new Vector3(-Infinity, -Infinity, -Infinity);
+                    for (let n = j; n < j + 24; n++) {
+                        point.fromBufferAttribute(pos, n);
+                        lo.min(point);
+                        hi.max(point);
+                    }
+                    const radius = lo.distanceTo(hi) / 2;
+                    panes.boxes.push(new Sphere(lo.lerp(hi, 0.5), radius));
+                }
+                paneBounds.set(g, panes);
+            }
+            for (let j = item.offset; j < item.offset + item.length; j += 36) {
+                if (!g.index.array[j + 2]) continue;
+                bounds.copy(panes.boxes[j / 36]).applyMatrix4(node.matrixWorld);
+                if (node.frustumCulled && !camera.intersectsSphere(bounds)) continue;
+                const pane = Object.assign(items[itemCount++] ??= {}, item);
+                pane.offset = j;
+                pane.length = 36;
+                alpha(pane, node, bounds.center);
+            }
+            return;
+        }
+        if (node.isInstancedMesh && (node.instanceColor || node.material.userData.windowGlass)) {
+            if (!g.boundingSphere) g.computeBoundingSphere();
+            for (let j = 0; j < item.instances; j++) {
+                node.getMatrixAt(j, transform);
+                point.copy(g.boundingSphere.center).applyMatrix4(transform).applyMatrix4(node.matrixWorld);
+                const one = Object.assign(items[itemCount++] ??= {}, item);
+                one.start += j;
+                one.instances = 1;
+                alpha(one, node, point);
+            }
+            return;
+        }
+        // Single-colour ripples and exhaust retain a single instanced draw.
+        const source = node.isInstancedMesh ? node : g;
+        if (!source.boundingSphere) source.computeBoundingSphere();
+        alpha(item, node, point.copy(source.boundingSphere.center).applyMatrix4(node.matrixWorld));
     }
     function collect(node, hud, mat) {
         if (node.isPointLight) {
@@ -232,7 +331,11 @@ export function drawLists(cache) {
         item.offset = g.drawRange.start;
         item.length = Math.min((g.index?.count ?? g.attributes.position.count) - item.offset, g.drawRange.count);
         if (cast) lists.shade.push(item);
-        if (visible) (hud ? lists.hands : m.transparent ? lists.transparent : lists.solid).push(item);
+        if (visible) {
+            if (hud) lists.hands.push(item);
+            else if (!m.transparent || (m.depthWrite && m.alphaTest && m.opacity === 1)) lists.solid.push(item);
+            else translucent(item, node);
+        }
         const kind = m.userData.windowGlass ? 4 : m.map ? 2 : m.isMeshPhongMaterial ? 3 : m === mat || u?.bulbs ? 1 : 0;
         const c = m.color, e = m.emissive, rgb = node.instanceColor?.array;
         // Street effects already carry world-space matrices. Bypass the
@@ -262,21 +365,18 @@ export function drawLists(cache) {
     return (scene, overlay, world, mat, vp, lightVP, eye, t) => {
         for (const list of Object.values(lists)) if (Array.isArray(list)) list.length = 0;
         spriteCounts[0] = spriteCounts[1] = itemCount = count = 0;
+        projection = vp.elements;
+        depthAxis = projection[15] === 0 ? 3 : 2;
         camera.setFromProjectionMatrix(vp);
         shadow.setFromProjectionMatrix(lightVP);
         batches.clear();
         used = 0;
-        // Parents are visited before their children. Leave hidden trees
-        // untouched and refresh them immediately on the frame they return.
-        scene.traverseVisible(node => {
-            node.updateWorldMatrix(false, false, true);
-            collect(node, false, mat);
-        });
+        frame++;
+        visit(scene, false, mat, false);
         flushUniforms();
-        overlay.traverseVisible(node => {
-            node.updateWorldMatrix(false, false, true);
-            collect(node, true, mat);
-        });
+        visit(overlay, true, mat, false);
+        lists.transparent.sort((a, b) => a.order - b.order || a.additive - b.additive ||
+            (!a.additive && b.depth - a.depth) || a.sequence - b.sequence);
         for (const fire of world.openings) {
             const { x, y, z, size: r, nx, nz, steam } = fire;
             if (!steam) cloud(2, x + nx * r * 0.56, y + r * 0.88, z + nz * r * 0.56, r, r * 1.47, r, 1.8);

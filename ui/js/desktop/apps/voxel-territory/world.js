@@ -407,53 +407,97 @@ function lineClear(w, a, b, sight) {
         }
     return trace(w, a.x, a.y + a.height * 0.9, a.z, dx / d, dy / d, dz / d, d, null, sight) >= d - 0.02;
 }
-export function rebuild(w) {
-    w.fields.clear();
-    const walk = (w.walk = new Uint8Array(w.tunnel ? 2 * layer : layer));
-    const level = (w.level = new Float32Array(walk.length));
-    for (let i = 0; i < layer; i++) {
-        const { x, z } = point(i);
-        const y = (level[i] = floorAt(w, x, z, ceiling, true));
-        walk[i] = +(!(w.tunnel && opening(w.tunnel, x, z)) && clear(w, x, z, y, 0.45));
+// Damage replaces a solid list or retires a collider. Keep the last shape
+// for each stable wall serial. This also catches new rubble, lost parents
+// and several overlapping edits before the same routing pass.
+function changedTiles(w, local) {
+    const shapes = w.routeShapes ??= [];
+    const dirty = local && w.routeOpen === w.open && w.routeLadders === w.ladders &&
+        w.routePaved === !!w.paving ? new Set() : null;
+    w.routeOpen = w.open;
+    w.routeLadders = w.ladders;
+    w.routePaved = !!w.paving;
+    for (const a of w.walls) {
+        const shape = a.gone || a.parent?.gone ? null : a.solids || a;
+        if (shapes[a.serial] === shape) continue;
+        shapes[a.serial] = shape;
+        if (!dirty) continue;
+        for (let z = Math.max(-40, Math.ceil(a.z0 - 1)); z <= Math.min(40, a.z1 + 1); z++)
+            for (let x = Math.max(-60, Math.ceil(a.x0 - 1)); x <= Math.min(60, a.x1 + 1); x++)
+                dirty.add(cell(x, z));
     }
-    // A lower node may share coordinates with a completely unrelated street.
-    // Only the two landings join the layers, including after a gate rebuild.
+    return dirty;
+}
+
+export function rebuild(w, local = false) {
+    const dirty = changedTiles(w, local);
+    if (dirty && !dirty.size) return;
+    const walk = dirty ? w.walk.slice() : new Uint8Array(w.tunnel ? 2 * layer : layer);
+    const level = dirty ? w.level.slice() : new Float32Array(walk.length);
+    const affected = dirty && new Set();
+    function update(i, y, open) {
+        if (dirty && walk[i] === +open && level[i] === Math.fround(y)) return;
+        walk[i] = +open;
+        level[i] = y;
+        // A diagonal can also change when either orthogonal neighbour closes.
+        if (affected) for (let j = i - WIDTH; j <= i + WIDTH; j += WIDTH)
+            for (let k = j - 1; k <= j + 1; k++) if (k >= 0 && k < walk.length) affected.add(k);
+    }
+    function street(i) {
+        const { x, z } = point(i);
+        const y = floorAt(w, x, z, ceiling, true);
+        update(i, y, !(w.tunnel && opening(w.tunnel, x, z)) && clear(w, x, z, y, 0.45));
+    }
+    if (dirty) for (const i of dirty) street(i);
+    else for (let i = 0; i < layer; i++) street(i);
     if (w.tunnel) {
         for (const { x, z } of w.tunnel.tiles) {
+            if (dirty && !dirty.has(cell(x, z))) continue;
             if (w.tunnel.ports.some((p) => !p.well && (x - p.x) * p.side >= 4)) continue;
-            const i = layer + cell(x, z);
-            level[i] = below(opening(w.tunnel, x, z), x);
-            walk[i] = +clear(w, x, z, level[i], 0.38);
+            const y = Math.fround(below(opening(w.tunnel, x, z), x));
+            update(layer + cell(x, z), y, clear(w, x, z, y, 0.38));
         }
     }
-    w.links = Array.from(walk, () => []);
-    for (let i = 0; i < walk.length; i++)
-        if (walk[i]) {
-            for (const k of [-1, 1, -WIDTH, WIDTH]) {
-                if (walk[i + k] && Math.abs(level[i] - level[i + k]) < (i >= layer ? 0.61 : 0.6))
-                    w.links[i].push(i + k);
-            }
-            for (const a of [-1, 1])
-                for (const b of [-WIDTH, WIDTH]) {
-                    if (walk[i + a] && walk[i + b] && walk[i + a + b] && Math.abs(level[i] - level[i + a + b]) < 0.45)
-                        w.links[i].push(i + a + b);
-                }
-        }
-    for (const p of w.tunnel?.ports || []) {
+    if (affected && !affected.size) return;
+    if (affected) for (const p of w.tunnel?.ports || []) {
         const top = cell(p.x + p.side * Math.ceil(p.half), p.z);
         const foot = top - p.side + layer;
-        if (walk[top] && walk[foot]) {
-            w.links[top].push(foot);
-            w.links[foot].push(top);
+        if (affected.has(top) || affected.has(foot)) {
+            affected.add(top);
+            affected.add(foot);
         }
+    }
+    w.walk = walk;
+    w.level = level;
+    w.fields.clear();
+    // A changed graph needs a fresh identity for the WASM upload and local
+    // detours. Share untouched rows, never mutate an older graph's edges.
+    const links = w.links = affected ? w.links.slice() : new Array(walk.length);
+    function connect(i) {
+        const row = links[i] = [];
+        if (!walk[i]) return;
+        for (const k of [-1, 1, -WIDTH, WIDTH])
+            if (walk[i + k] && Math.abs(level[i] - level[i + k]) < (i >= layer ? 0.61 : 0.6)) row.push(i + k);
+        for (const a of [-1, 1])
+            for (const b of [-WIDTH, WIDTH])
+                if (walk[i + a] && walk[i + b] && walk[i + a + b] && Math.abs(level[i] - level[i + a + b]) < 0.45)
+                    row.push(i + a + b);
+    }
+    if (affected) for (const i of affected) connect(i);
+    else for (let i = 0; i < walk.length; i++) connect(i);
+    function join(i, j) {
+        if (!walk[i] || !walk[j]) return;
+        if (!affected || affected.has(i)) links[i].push(j);
+        if (!affected || affected.has(j)) links[j].push(i);
+    }
+    for (const p of w.tunnel?.ports || []) {
+        const top = cell(p.x + p.side * Math.ceil(p.half), p.z);
+        join(top, top - p.side + layer);
     }
     for (const ladder of w.ladders) {
         const i = cell(ladder.x, ladder.z);
         for (let a = i - 1; a <= i + 1; a++)
-            if (walk[a] && walk[a + 1] && Math.abs(level[a] - level[a + 1]) > 2) {
-                w.links[a].push(a + 1);
-                w.links[a + 1].push(a);
-            }
+            if (Math.abs(level[a] - level[a + 1]) > 2) join(a, a + 1);
     }
 }
 // A step down into damaged paving stays on the street navigation layer,
@@ -478,7 +522,14 @@ export function nearest(w, x, z, y = 0) {
 export function field(w, target) {
     const goal = nearest(w, target.x, target.z, target.y);
     const cached = w.fields.get(goal);
-    if (cached) return cached;
+    if (cached) {
+        // Keep shared objectives ahead of one-off pursuit targets when full.
+        if (w.fields.size >= 64) {
+            w.fields.delete(goal);
+            w.fields.set(goal, cached);
+        }
+        return cached;
+    }
     const costs = routeField(w.links, goal) || walkCosts(w, goal);
     if (w.fields.size >= 64) w.fields.delete(w.fields.keys().next().value);
     w.fields.set(goal, costs);
