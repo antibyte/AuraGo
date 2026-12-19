@@ -85,7 +85,11 @@ func (fs *fnState) selectStmt(s *ast.SelectStmt) {
 	subj, st := fs.exprT(s.Subject)
 	done := fs.f.NewBlock()
 	fs.push(ast.BlockSelect, done, nil)
-	for _, cl := range s.Cases {
+	cases := s.Cases
+	if p := fs.planSwitch(s, st); p != nil {
+		cases = fs.switchStmt(s, p, subj, id, done)
+	}
+	for _, cl := range cases {
 		fs.sid = id
 		if cl.Else {
 			fs.stmts(cl.Body)
