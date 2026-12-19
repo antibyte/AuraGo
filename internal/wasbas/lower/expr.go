@@ -206,16 +206,43 @@ func intOf(t types.Type) types.Type {
 	return t
 }
 
-// compare returns a Boolean (-1/0); strings compare ordinally through rt_str_cmp.
+// compare returns a Boolean (-1/0); strings compare ordinally through rt_str_cmp, and = and <>
+// through rt_str_eq (reference test, then length, then units).
 func (fs *fnState) compare(op ir.Op, a *ir.Value, at types.Type, b *ir.Value, bt types.Type) *ir.Value {
 	var c *ir.Value
 	if at.Kind() == types.String {
-		c = fs.v(op, ir.I32, fs.rt("rt_str_cmp", a, b), fs.i32(0))
+		c = fs.strCompare(op, a, b)
 	} else {
 		t := types.Promote(intOf(at), intOf(bt))
 		c = fs.v(op, ir.I32, fs.convert(a, at, t), fs.convert(b, bt, t))
 	}
 	return fs.v(ir.OpNeg, ir.I32, c)
+}
+
+// strCompare is the 0/1 result of a String comparison. An operand that is the constant "" turns
+// = and <> into a length test.
+func (fs *fnState) strCompare(op ir.Op, a, b *ir.Value) *ir.Value {
+	if op != ir.OpEq && op != ir.OpNe {
+		return fs.v(op, ir.I32, fs.rt("rt_str_cmp", a, b), fs.i32(0))
+	}
+	var r *ir.Value
+	switch {
+	case fs.emptyStr(b):
+		r = fs.v(ir.OpEq, ir.I32, fs.dop(ir.OpDataLen, ir.I32, fs.l.str, a), fs.i32(0))
+	case fs.emptyStr(a):
+		r = fs.v(ir.OpEq, ir.I32, fs.dop(ir.OpDataLen, ir.I32, fs.l.str, b), fs.i32(0))
+	default:
+		r = fs.rt("rt_str_eq", a, b)
+	}
+	if op == ir.OpNe {
+		return fs.v(ir.OpEq, ir.I32, r, fs.i32(0))
+	}
+	return r
+}
+
+// emptyStr reports whether v is the constant "".
+func (fs *fnState) emptyStr(v *ir.Value) bool {
+	return v.Op == ir.OpConstStr && len(fs.l.m.Strings[v.AuxInt]) == 0
 }
 
 // logic lowers And/Or/Xor/Eqv/Imp: Boolean when both sides are Boolean, else on the promoted integer type.

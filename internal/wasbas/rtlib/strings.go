@@ -50,7 +50,10 @@ func buildEq(g *fn) {
 			})
 		return vals{vs[1]}
 	}
-	r := g.ifElse(g.cmp(ir.OpNe, la, lb), []ir.Type{ir.I32}, func() vals { return vals{g.i32(0)} }, sameLen)
+	byLen := func() vals {
+		return g.ifElse(g.cmp(ir.OpNe, la, lb), []ir.Type{ir.I32}, func() vals { return vals{g.i32(0)} }, sameLen)
+	}
+	r := g.ifElse(g.cmp(ir.OpRefEq, a, b), []ir.Type{ir.I32}, func() vals { return vals{g.i32(1)} }, byLen)
 	g.ret(r[0])
 }
 
