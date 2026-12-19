@@ -576,6 +576,66 @@ func wbxShot(t *testing.T, page *rod.Page, name string) string {
 	return path
 }
 
+// wbxLayout checks the geometry of an exported page whose model line shows text: the line is a pill inside the top bar
+// (the header, or the summary of a native page) and the stage keeps the rest of the page, so the program is not
+// squeezed into a thumbnail. The thresholds are loose: the stage must be at least 60 % of the viewport high (50 % when
+// narrow) and as wide as the viewport; the picture inside it is limited by its aspect ratio only.
+func wbxLayout(t *testing.T, page *rod.Page, what string) {
+	t.Helper()
+	raw := page.MustEval(`()=>{
+		const box=e=>{if(!e)return null;const r=e.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom,w:r.width,h:r.height};};
+		const bar=document.querySelector('header')||document.querySelector('summary');
+		const chip=document.querySelector('.wb-model-status');
+		const stage=document.querySelector('#stage iframe')||document.getElementById('stage');
+		const buttons=[...document.querySelectorAll('header button, nav button')].filter(b=>!b.hidden).map(b=>box(b));
+		return JSON.stringify({vw:innerWidth,vh:innerHeight,bar:box(bar),chip:box(chip),hidden:chip?chip.hidden:true,text:chip?chip.textContent:'',title:chip?chip.title:'',stage:box(stage),buttons,
+			scrollW:document.documentElement.scrollWidth});
+	}`).String()
+	var g struct {
+		VW, VH  float64
+		Bar     *struct{ L, T, R, B, W, H float64 }
+		Chip    *struct{ L, T, R, B, W, H float64 }
+		Hidden  bool
+		Text    string
+		Title   string
+		Stage   *struct{ L, T, R, B, W, H float64 }
+		Buttons []struct{ L, T, R, B, W, H float64 }
+		ScrollW float64
+	}
+	if err := json.Unmarshal([]byte(raw), &g); err != nil {
+		t.Fatal(err)
+	}
+	if g.Bar == nil || g.Chip == nil || g.Stage == nil || g.Hidden || g.Text == "" {
+		t.Fatalf("%s: no visible model line in the top bar: %s", what, raw)
+	}
+	const slack = 1.5
+	if g.Chip.L < g.Bar.L-slack || g.Chip.R > g.Bar.R+slack || g.Chip.T < g.Bar.T-slack || g.Chip.B > g.Bar.B+slack {
+		t.Errorf("%s: the model line %+v lies outside the top bar %+v", what, *g.Chip, *g.Bar)
+	}
+	if g.Chip.H > 40 {
+		t.Errorf("%s: the model line is %.0f px high, want a compact pill", what, g.Chip.H)
+	}
+	minH := 0.6
+	if g.VW < 500 {
+		minH = 0.5
+	}
+	if g.Stage.H < minH*g.VH || g.Stage.W < 0.95*g.VW {
+		t.Errorf("%s: the stage is %.0fx%.0f in a %.0fx%.0f page (%+v)", what, g.Stage.W, g.Stage.H, g.VW, g.VH, *g.Stage)
+	}
+	if g.Stage.T < g.Bar.B-slack {
+		t.Errorf("%s: the stage starts at %.0f, inside the top bar (ends at %.0f)", what, g.Stage.T, g.Bar.B)
+	}
+	for _, b := range g.Buttons {
+		if b.R > g.VW+slack || b.L < -slack {
+			t.Errorf("%s: a button at %+v is outside the %.0f px page", what, b, g.VW)
+		}
+	}
+	if g.ScrollW > g.VW+slack {
+		t.Errorf("%s: the page scrolls sideways (%.0f > %.0f)", what, g.ScrollW, g.VW)
+	}
+	t.Logf("%s: line %q (%.0fx%.0f) in bar %.0fx%.0f, stage %.0fx%.0f of %.0fx%.0f", what, g.Text, g.Chip.W, g.Chip.H, g.Bar.W, g.Bar.H, g.Stage.W, g.Stage.H, g.VW, g.VH)
+}
+
 func wbxFileURL(path string) string {
 	return (&url.URL{Scheme: "file", Path: "/" + strings.TrimPrefix(filepath.ToSlash(path), "/")}).String()
 }
@@ -944,6 +1004,13 @@ func TestWasBasAIExportBrowser(t *testing.T) {
 		seen := wbxWatch(t, page, "ready and one job", 5*time.Minute, false, func(s wbxSeen) bool { return s.ready() && s.busyCycle() })
 		ready := time.Since(start)
 		wbxShot(t, page, "embed-file")
+		wbxLayout(t, page, "embed-file ready")
+		// A phone: the pill may take its own row in the top bar, the buttons stay reachable, the stage keeps the page.
+		page.MustSetViewport(375, 700, 1, false)
+		time.Sleep(400 * time.Millisecond)
+		wbxLayout(t, page, "embed-file ready at 375 px")
+		wbxShot(t, page, "embed-file-375")
+		page.MustSetViewport(1280, 900, 1, false)
 		if seen.failed() {
 			t.Errorf("a failed status: %v chips %s", seen.Status, seen.states())
 		}
@@ -1180,9 +1247,11 @@ func TestWasBasAIExportBrowser(t *testing.T) {
 		if !strings.Contains(seen.BarText, "huggingface.co") {
 			t.Errorf("the question reads %q", seen.BarText)
 		}
+		wbxShot(t, page, "remote-file-question")
 		wbxClickAct(t, page, "models", "deny")
 		seen = wbxWatch(t, page, "the declined state", time.Minute, false, func(s wbxSeen) bool { return s.hasChip("declined") })
 		wbxShot(t, page, "remote-file-declined")
+		wbxLayout(t, page, "remote-file declined")
 		t.Logf("declined line: %q", seen.ChipText)
 		// Restart: the decline held for that run only; the question comes again.
 		page.MustEval(`()=>document.getElementById('restart').click()`)
@@ -1197,6 +1266,21 @@ func TestWasBasAIExportBrowser(t *testing.T) {
 		}
 		hf.setClicked(true)
 		wbxClickAct(t, page, "models", "allow")
+		// Catch a loading line with progress if the download is slow enough to be seen (not an error when it is not).
+		for end := time.Now().Add(20 * time.Second); time.Now().Before(end); time.Sleep(100 * time.Millisecond) {
+			state := ""
+			_ = rod.Try(func() {
+				state = page.Timeout(5 * time.Second).MustEval(`()=>{const c=document.querySelector('.wb-model-status');return c&&!c.hidden?(c.dataset.state||''):''}`).String()
+			})
+			if state == "progress" {
+				wbxShot(t, page, "remote-file-loading")
+				wbxLayout(t, page, "remote-file loading")
+				break
+			}
+			if state == "ready" || state == "failed" {
+				break
+			}
+		}
 		seen = wbxWatch(t, page, "ready after allow", 5*time.Minute, false, func(s wbxSeen) bool { return s.readyFrom(from) && s.busyCycleFrom(from) || s.failedFrom(from) })
 		if seen.failedFrom(from) {
 			t.Fatalf("the download failed: chips %s %q", seen.states(), seen.ChipText)

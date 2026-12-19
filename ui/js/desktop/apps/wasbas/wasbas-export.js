@@ -17,6 +17,27 @@
         "frame-src about:; connect-src data: blob:; media-src data: blob:; img-src data: blob:; base-uri 'none'; form-action 'none'";
     // Only programs with threads or AI models may start blob: Workers; every other export keeps POLICY unchanged.
     const policyFor = threads => threads ? POLICY.replace('base-uri', 'worker-src blob:; base-uri') : POLICY;
+    // The model line of an AI export is a pill in the top bar (the desktop look, with fixed colours): the player puts it
+    // right after the run status, inside the header (inside the summary of a native page). Only AI exports carry this.
+    const MODEL_LINE_STYLE = [
+        '.wb-model-status { --wb-line: #3a485e; --wb-ok: #7fdca4; --wb-warn: #ffd08a; --wb-err: #ff9d9d; --wb-info: #9dcaff; position: relative; display: inline-block; box-sizing: content-box; flex: 0 1 auto; width: 250px; max-width: 28vw; min-width: 0; height: 22px; margin-inline-start: .45rem; padding: 0 9px 0 22px; overflow: hidden; vertical-align: middle; border: 1px solid var(--wb-line); border-radius: 999px; background: color-mix(in srgb, #abbcd2 7%, transparent); color: #abbcd2; font-size: 12px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }',
+        '.wb-model-status[hidden] { display: none; }',
+        '.wb-model-status::before { content: ""; position: absolute; left: 9px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: currentColor; }',
+        '.wb-model-status[data-state="progress"] { color: #edf2fb; border-color: color-mix(in srgb, var(--wb-info) 35%, var(--wb-line)); }',
+        '.wb-model-status[data-state="progress"]::before { background: var(--wb-info); }',
+        '.wb-model-status[data-state="progress"]::after { content: ""; position: absolute; left: 0; bottom: 0; width: var(--wb-model-pct, 0%); height: 2px; background: var(--wb-info); }',
+        '.wb-model-status[data-state="ready"] { color: var(--wb-ok); border-color: color-mix(in srgb, var(--wb-ok) 40%, var(--wb-line)); background: color-mix(in srgb, var(--wb-ok) 9%, transparent); }',
+        '.wb-model-status[data-state="working"]::before { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 28%, transparent); }',
+        '.wb-model-status[data-state="working"] { color: var(--wb-info); border-color: color-mix(in srgb, var(--wb-info) 45%, var(--wb-line)); background: color-mix(in srgb, var(--wb-info) 14%, transparent); }',
+        '.wb-model-status[data-state="failed"] { color: var(--wb-err); border-color: color-mix(in srgb, var(--wb-err) 40%, var(--wb-line)); background: color-mix(in srgb, var(--wb-err) 9%, transparent); }',
+        '.wb-model-status[data-state="offline"] { color: var(--wb-warn); border-color: color-mix(in srgb, var(--wb-warn) 40%, var(--wb-line)); background: color-mix(in srgb, var(--wb-warn) 9%, transparent); }',
+        '.wb-model-status[data-state="declined"] { border-style: dashed; }',
+        '.wb-model-status[data-state="declined"]::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }',
+        '.native .wb-model-status { max-width: 60vw; }',
+        '@media (max-width: 680px) { header .wb-model-status { flex: 1 1 100%; width: auto; max-width: none; margin-inline-start: 0; } }',
+        '@media (prefers-reduced-motion: no-preference) { .wb-model-status[data-state="progress"]::after { transition: width .3s ease; } }'
+    ].join('\n');
+    const PLAYER_MODEL_ANCHOR = 'createModelStatus(document.body, notice, t)';
 
     // The server still authorizes each operation independently. This list is
     // advisory and never grants permissions to a downloaded program.
@@ -253,11 +274,16 @@
         const toolbar = data.native
             ? '<details><summary><span id="status"></span></summary>' + controls + '</details>'
             : '<header><strong>' + esc(title) + '</strong><span id="status"></span>' + controls + '</header>';
+        let player = resources.player;
+        if (resources.ai) {
+            if (!player.includes(PLAYER_MODEL_ANCHOR)) throw new Error('model line anchor');
+            player = player.replace(PLAYER_MODEL_ANCHOR, 'createModelStatus(document.body, status, t)');
+        }
         return new Blob([
             '<!doctype html><html lang="', esc(lang), '"><head><meta charset="utf-8">',
             '<meta name="viewport" content="width=device-width,initial-scale=1">',
             '<meta http-equiv="Content-Security-Policy" content="', policy, '">',
-            '<title>', esc(title), '</title><style>', resources.style, '</style></head><body', data.native ? ' class="native"' : '', '>',
+            '<title>', esc(title), '</title><style>', resources.style, resources.ai ? '\n' + MODEL_LINE_STYLE : '', '</style></head><body', data.native ? ' class="native"' : '', '>',
             '<!-- WasBas runtime · AuraGo · GPL-3.0 · https://github.com/antibyte/AuraGo -->',
             toolbar, '<div role="status" id="notice"></div><main id="stage"></main>',
             '<script type="application/json" id="package">', payload, '</script>',
@@ -265,7 +291,7 @@
             ...(resources.ai ? (data.models || []).filter(m => m.mode === 'embed' && typeof embedded[m.name] === 'string')
                 .flatMap(m => modelElement('wb-model-' + m.name, embedded[m.name])) : []),
             inline(resources.devices), resources.ai ? inline(resources.modelsScript) : '',
-            inline(resources.bridge), inline(resources.player), '</body></html>'
+            inline(resources.bridge), inline(player), '</body></html>'
         ], { type: 'text/html;charset=utf-8' });
     }
 
