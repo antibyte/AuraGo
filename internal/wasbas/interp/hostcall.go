@@ -84,6 +84,9 @@ func (it *interp) hostCall(mc *host.Machine, h *ir.HostImport, args []any) []any
 	if h.Module == "wb_host" {
 		return it.serviceCall(h, args)
 	}
+	if it.pin != nil && it.pin.id != 0 && refusedInThread(h.Module) {
+		it.raise(73, -1)
+	}
 	switch h.Registry {
 	case host.IdxPrintStr:
 		it.hostErr(mc.Print(args[0].(*strObj).u))

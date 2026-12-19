@@ -532,12 +532,13 @@ func TestAICallTimeoutIsTimeLimit(t *testing.T) {
 	}
 }
 
-func TestAIThreadInstanceNoProvider(t *testing.T) {
+// TestThreadInstanceRefusesAIMedia: inside a thread instance a call of wb_ai, wb_mic or wb_cam raises error 73 like
+// the browser's worker stub, and the provider is never reached; the main instance still answers.
+func TestThreadInstanceRefusesAIMedia(t *testing.T) {
 	m := &ir.Module{}
 	f := &ir.Func{}
 	m.Funcs = []*ir.Func{f}
 	m.SetParRoot(f)
-	m.Hosts = append(m.Hosts, &ir.HostImport{Registry: host.IdxAiComplete, Module: "wb_ai"})
 	p := &fakeAI{avail: true, text: "{}"}
 	it := &interp{ctx: context.Background(), m: m, opts: Options{AI: p}.withDefaults()}
 	defer it.parShutdown()
@@ -549,12 +550,33 @@ func TestAIThreadInstanceNoProvider(t *testing.T) {
 	if c.opts.AI != nil || c.aiReady() {
 		t.Fatal("a thread instance must see no provider")
 	}
-	rig := &aiRig{it: c}
-	j := rig.complete("x")
-	if rig.state(j) != 4 || rig.errText(j) != "missing" || len(p.systems) != 0 {
-		t.Fatalf("instance job: state %d reason %q, provider calls %d", rig.state(j), rig.errText(j), len(p.systems))
+	rows := []struct {
+		name string
+		h    *ir.HostImport
+		args []any
+	}{
+		{"ai", &ir.HostImport{Registry: host.IdxAiComplete, Module: "wb_ai"}, []any{&strObj{u: host.UTF16("x")}, &strObj{u: host.UTF16("[]")}, int64(3)}},
+		{"mic", &ir.HostImport{Module: "wb_mic", Name: "state"}, nil},
+		{"cam", &ir.HostImport{Module: "wb_cam", Name: "state"}, nil},
 	}
-	if it.aiSt != nil && len(it.aiSt.jobs) != 0 {
-		t.Fatal("the instance must not share the main job table")
+	for _, r := range rows {
+		t.Run(r.name, func(t *testing.T) {
+			defer func() {
+				sig, ok := recover().(stopSignal)
+				if !ok || sig.reason != StopError || sig.err == nil || sig.err.Number != 73 || sig.err.Message != "Advanced feature unavailable" {
+					t.Fatalf("recovered %+v, want runtime error 73", sig)
+				}
+			}()
+			c.hostCall(nil, r.h, r.args)
+			t.Fatal("the call returned")
+		})
+	}
+	if len(p.systems) != 0 || (it.aiSt != nil && len(it.aiSt.jobs) != 0) {
+		t.Fatal("the provider or the main job table was reached")
+	}
+	// The main instance is not refused: its AI row answers.
+	rig := &aiRig{it: it}
+	if j := rig.complete("x"); rig.state(j) == 4 && rig.errText(j) == "missing" {
+		t.Fatal("the main instance lost its provider")
 	}
 }
