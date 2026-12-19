@@ -142,3 +142,54 @@ func TestInclusionDeclared(t *testing.T) {
 		}
 	}
 }
+
+// TestToolSubReservedNames checks that a Tool Sub reports the same parse
+// diagnostic as a plain Sub when a parameter or the procedure itself is named
+// with a reserved word, instead of ending in WB9001.
+func TestToolSubReservedNames(t *testing.T) {
+	for _, tc := range []struct{ name, tool, plain string }{
+		{"parameter on", "Tool Sub F(room As String, on As Boolean)\nEnd Sub\n", "Sub F(room As String, on As Boolean)\nEnd Sub\n"},
+		{"parameter Then", "Tool Sub F(Then As Boolean)\nEnd Sub\n", "Sub F(Then As Boolean)\nEnd Sub\n"},
+		{"procedure name Step", "Tool Sub Step(a As String)\nEnd Sub\n", "Sub Step(a As String)\nEnd Sub\n"},
+		{"procedure name Print", "Tool Sub Print()\nEnd Sub\n", "Sub Print()\nEnd Sub\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			want := ""
+			for _, d := range CheckSource("main.bas", tc.plain, DefaultOptions()).Diags {
+				if d.Severity == 1 {
+					want += string(d.Code) + " "
+				}
+			}
+			if want == "" {
+				t.Fatal("the plain Sub gives no error")
+			}
+			got := ""
+			for _, d := range CheckSource("main.bas", tc.tool, DefaultOptions()).Diags {
+				if d.Severity == 1 {
+					got += string(d.Code) + " "
+				}
+			}
+			if got != want {
+				t.Errorf("Tool Sub errors %q, plain Sub errors %q", got, want)
+			}
+		})
+	}
+}
+
+// TestToolSubAcceptedWordParams checks that words a plain Sub accepts as
+// parameter names (Error, Resume) also reach the tool description.
+func TestToolSubAcceptedWordParams(t *testing.T) {
+	res := CheckSource("main.bas", "' Lights a room.\nTool Sub Light(room As String, error As Boolean, resume As Boolean)\nEnd Sub\n", DefaultOptions())
+	for _, d := range res.Diags {
+		if d.Severity == 1 {
+			t.Fatalf("diagnostic %s %s", d.Code, d.Message)
+		}
+	}
+	ai := res.Program.Ai
+	if ai == nil || len(ai.Tools) != 1 || len(ai.Tools[0].Params) != 3 || ai.Tools[0].Params[1].Name != "error" || ai.Tools[0].Params[2].Type != "boolean" {
+		t.Fatalf("tool info: %+v", ai)
+	}
+	if !strings.Contains(ai.SetJSON[0], `"error"`) {
+		t.Errorf("tool JSON lacks the parameter: %s", ai.SetJSON[0])
+	}
+}

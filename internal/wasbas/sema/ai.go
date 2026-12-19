@@ -95,6 +95,10 @@ func (c *checker) aiTools() {
 			return true
 		})
 		for _, d := range decls {
+			if d.Name == nil {
+				// The parser already reported the missing name (WB1010).
+				continue
+			}
 			if c.qbAt(d.S) {
 				// Tool and When are not part of QB (spec 2.11).
 				if d.Tool {
@@ -171,6 +175,9 @@ func (c *checker) toolDecl(d *ast.ProcDecl, proc *Proc) *AiTool {
 	}
 	generic := len(d.TypeParams) > 0
 	for i, p := range d.Params {
+		if p.Name == nil {
+			continue // the parser reported the missing parameter name (WB1010)
+		}
 		ap := AiParam{Name: p.Name.Name, Optional: p.Optional, Desc: pdesc[fold(p.Name.Name)]}
 		var pt types.Type
 		if proc != nil && len(proc.Params) == len(d.Params) {
