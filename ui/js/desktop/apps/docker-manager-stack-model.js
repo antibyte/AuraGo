@@ -62,6 +62,15 @@
 
     const stackStatusId = stack => (STACK_STATUSES.includes(stack && stack.status) ? stack.status : 'stopped');
     const stackTone = stack => STACK_TONE[stackStatusId(stack)];
+    // One tone rule for a stack everywhere (Stacks section and overview): the tone of each container in order (a stack without containers: its services as
+    // idle segments), and the tone the stack shows as a whole, its own status tone raised to red as soon as one container failed.
+    function serviceTones(found, stack) {
+        const total = Math.max(found.length, stack.services.total), tones = found.slice();
+        while (tones.length < total) tones.push('idle');
+        if (!found.length) for (let i = 0; i < Math.min(stack.services.running, total); i += 1) tones[i] = 'ok';
+        return tones;
+    }
+    const shownTone = (stack, tones) => (tones.includes('bad') ? 'bad' : stackTone(stack));
 
     function stackRows(hosts, byHost, scope) {
         const rows = [];
@@ -539,7 +548,7 @@
     window.DockerManagerStackModel = {
         SECTIONS, STACK_TABS, PROJECT_TABS, STACK_STATUSES, STACK_TONE, OP_KINDS, OP_STATES, ACTIVE_STATES, OP_TONE, SERVICE_STATES, LINT_CODES, VOLUME_KINDS, CONVERT_WARNINGS,
         OUTPUT_CAP, OP_FOR_ACTION,
-        validateName, sanitizeName, firstServiceName, stackStatusId, stackTone, stackRows, externalRows, singleContainerRows, matchesStackQuery, stackGroups,
+        validateName, sanitizeName, firstServiceName, stackStatusId, stackTone, serviceTones, shownTone, stackRows, externalRows, singleContainerRows, matchesStackQuery, stackGroups,
         hostStacksState, stackCounts, primaryAction, stackActions, serviceTone, serviceStateId, linkAddress, portLinks, age, formatBytes, clock, elapsed,
         diagnosticFile, severityOf, sortDiagnostics, splitDiagnostics, lintCounts, worstSeverity, diagnosticText, lineIndex, lineRange, storageGroups, randomFixes,
         envHas, appendEnvVariable, randomValue, classifyDroppedFile, lineDiff, diffChanged, collapseDiff, fuzzyScore, rankItems, highlight, paletteItems,

@@ -33,7 +33,7 @@
         const plural = (() => { try { return new Intl.PluralRules(lang); } catch (error) { return new Intl.PluralRules(); } })();
         const num = value => nf.format(value);
         const glyph = views.glyph;
-        const memos = { facts: model.memo(), att: model.memo(), fleet: model.memo(), stacks: model.memo(), storage: model.memo(), events: model.memo(), keys: model.memo() };
+        const memos = { facts: model.memo(), att: model.memo(), fleet: model.memo(), stacks: model.memo(), storage: model.memo(), events: model.memo(), keys: model.memo(), ptones: model.memo() };
         const ac = new AbortController();
         const bound = new WeakSet();
         // What patch() and live() work on: the last snapshot, the indexes of the live slots (rebuilt only when the markup was replaced).
@@ -120,23 +120,24 @@
         const dash = '–';
 
         function kpiHtml(snap, f, att, storage) {
-            const bad = att.some(item => item.key && item.tone === 'bad'), tone = f.problem > 0 ? (bad ? 'bad' : 'warn') : '';
+            // The tile counts what the attention list shows (containers, unreachable hosts, failed operations), so the number and the list agree.
+            const bad = att.some(item => item.tone === 'bad'), tone = att.length > 0 ? (bad ? 'bad' : 'warn') : '';
             const running = '<button type="button" class="dm-tile dm-ov-tile" data-ov-tile="running" data-action="ov-go" data-go="running" data-focus-id="ovt:running">' + tileLabel(t('filter_running'), 'play')
                 + '<span class="dm-ov-big"><span class="dm-tile-value">' + esc(num(f.running)) + '</span><span class="dm-ov-of">/ ' + esc(num(f.total)) + '</span></span>'
                 + '<span class="dm-tile-sub">' + esc(!f.total ? t('empty_title') : f.stopped > 0 ? t('ovw_running_sub', { count: num(f.stopped) }) : t('ovw_running_all')) + '</span>'
                 + '<span class="dm-ov-bar">' + charts.segments([{ id: 'running', value: f.running }, { id: 'other', value: Math.max(0, f.total - f.running - f.stopped) }, { id: 'stopped', value: f.stopped }], { total: f.total, height: 6, label: t('count_running_total', { running: f.running, total: f.total }) }) + '</span></button>';
             const problems = '<button type="button" class="dm-tile dm-ov-tile" data-ov-tile="problems"' + (tone ? ' data-tone="' + tone + '"' : '') + ' data-action="ov-go" data-go="problem" data-focus-id="ovt:problem">'
-                + tileLabel(t('filter_problem'), f.problem > 0 ? (bad ? 'xcircle' : 'warning') : 'checkcircle')
-                + '<span class="dm-ov-big"><span class="dm-tile-value">' + esc(num(f.problem)) + '</span></span>'
-                + '<span class="dm-tile-sub">' + esc(!f.total ? t('ov_none') : f.problem > 0 ? t('ovw_problems_look') : t('ovw_problems_ok')) + '</span>' + breakdown(att) + '</button>';
+                + tileLabel(t('filter_problem'), att.length > 0 ? (bad ? 'xcircle' : 'warning') : 'checkcircle')
+                + '<span class="dm-ov-big"><span class="dm-tile-value">' + esc(num(att.length)) + '</span></span>'
+                + '<span class="dm-tile-sub">' + esc(att.length > 0 ? t('ovw_problems_look') : !f.total ? t('ov_none') : t('ovw_problems_ok')) + '</span>' + breakdown(att) + '</button>';
             return '<div class="dm-ov-kpis">' + running + problems + loadTile('cpu', snap) + loadTile('mem', snap) + storageTile(storage) + '</div>';
         }
 
         // How the problems split: "2 Crashed", "1 Restarting" ... (only the kinds that occur).
         function breakdown(att) {
             const count = {};
-            for (const item of att) if (item.key) count[item.kind] = (count[item.kind] || 0) + 1;
-            const label = { crashed: t('ovw_kind_crashed'), restarting: t('status_restarting'), unhealthy: t('status_unhealthy'), dead: t('status_dead') };
+            for (const item of att) if (item.key || item.kind === 'host_unreachable') count[item.kind] = (count[item.kind] || 0) + 1;
+            const label = { crashed: t('ovw_kind_crashed'), restarting: t('status_restarting'), unhealthy: t('status_unhealthy'), dead: t('status_dead'), host_unreachable: t('ovw_kind_hosts_down') };
             const parts = Object.keys(label).filter(kind => count[kind]).map(kind => '<span class="dm-ov-bd"><b>' + esc(num(count[kind])) + '</b> ' + esc(label[kind]) + '</span>');
             return parts.length ? '<span class="dm-ov-breakdown">' + parts.join('') + '</span>' : '';
         }
@@ -163,8 +164,9 @@
                 + '<span class="dm-ov-big"><span class="dm-tile-value">' + esc(storage ? charts.bytes(storage.total, lang) : dash) + '</span></span>' + bar + '<span class="dm-tile-sub">' + esc(sub) + '</span></button>';
         }
 
-        function actionButton(action, label, glyphName, attrs, focusId, aria) {
-            return '<button type="button" class="dm-btn dm-ov-act" data-action="' + action + '" ' + attrs + ' data-tip="' + esc(label) + '" data-focus-id="' + esc(focusId) + '" aria-label="' + esc(aria) + '">' + glyph(glyphName) + '<span>' + esc(label) + '</span></button>';
+        // The lead action (start, restart, retry, prepare) shows glyph and label; the others are icon-only with a tooltip (all of them below 400 px, in CSS).
+        function actionButton(action, label, glyphName, attrs, focusId, aria, lead) {
+            return '<button type="button" class="dm-btn dm-ov-act' + (lead ? ' is-lead' : '') + '" data-action="' + action + '" ' + attrs + ' data-tip="' + esc(label) + '" data-focus-id="' + esc(focusId) + '" aria-label="' + esc(aria) + '">' + glyph(glyphName) + '<span>' + esc(label) + '</span></button>';
         }
         function attentionRow(item, snap) {
             const key = esc(item.key), hostAttr = 'data-host-id="' + esc(item.hostId) + '"', host = snap.hosts.find(h => h.id === item.hostId);
@@ -183,10 +185,10 @@
                 if (action === 'logs' && item.key) acts.push(actionButton('logs', t('action_logs'), 'logs', 'data-row-key="' + key + '"', 'attact:' + item.key + ':logs', t('row_action_label', { action: t('action_logs'), name: item.name })));
                 else if ((action === 'start' || action === 'restart') && item.key && snap.canMutate) {
                     const busy = state.busy.has(item.key), glyphName = action === 'start' ? 'play' : 'restart';
-                    acts.push(actionButton('act', t('action_' + action), glyphName, 'data-act="' + action + '" data-row-key="' + key + '"' + (busy ? ' disabled aria-busy="true"' : ''), 'attact:' + item.key + ':' + action, t('row_action_label', { action: t('action_' + action), name: item.name })));
-                } else if (action === 'retry' && !item.key && item.kind === 'host_unreachable') acts.push(actionButton('retry-host', t('banner_retry'), 'refresh', hostAttr, 'attact:' + item.id + ':retry', t('banner_retry') + ' ' + item.name));
+                    acts.push(actionButton('act', t('action_' + action), glyphName, 'data-act="' + action + '" data-row-key="' + key + '"' + (busy ? ' disabled aria-busy="true"' : ''), 'attact:' + item.key + ':' + action, t('row_action_label', { action: t('action_' + action), name: item.name }), true));
+                } else if (action === 'retry' && !item.key && item.kind === 'host_unreachable') acts.push(actionButton('retry-host', t('banner_retry'), 'refresh', hostAttr, 'attact:' + item.id + ':retry', t('banner_retry') + ' ' + item.name, true));
                 else if (action === 'edit' && snap.canEditHosts && host && !host.builtin) acts.push(actionButton('edit-host', t('host_edit'), 'edit', hostAttr, 'attact:' + item.id + ':edit', t('host_edit_title') + ' ' + item.name));
-                else if (action === 'prepare' && snap.canMutate) acts.push(actionButton('prepare-host', t('prepare_button'), 'deploy', hostAttr, 'attact:' + item.id + ':prep', t('prepare_button') + ' ' + item.name));
+                else if (action === 'prepare' && snap.canMutate) acts.push(actionButton('prepare-host', t('prepare_button'), 'deploy', hostAttr, 'attact:' + item.id + ':prep', t('prepare_button') + ' ' + item.name, true));
                 else if (action === 'open' && stackKey) acts.push(actionButton('open-stack', label, 'stacks', 'data-stack-key="' + esc(stackKey) + '"', 'attact:' + item.id + ':open', label + ' ' + item.name));
             }
             return '<li class="dm-ov-arow" data-tone="' + esc(item.tone) + '" data-kind="' + esc(item.kind) + '">' + views.mark(item.tone) + '<div class="dm-ov-abody"><div class="dm-ov-aline">' + name + chip + (item.age ? '<span class="dm-ov-age" data-aid="' + esc(item.id) + '"></span>' : '') + '</div>'
@@ -223,28 +225,44 @@
                 + '<span class="dm-fleg-item"><span class="dm-fcell is-legend" data-state="stopped"></span>' + esc(t('filter_stopped')) + '</span>'
                 + '<span class="dm-fleg-item"><span class="dm-fcell is-legend" data-state="paused">' + glyph('pause') + '</span>' + esc(t('status_paused')) + '</span>'
                 + '<span class="dm-fleg-item"><span class="dm-fcell is-legend" data-state="problem" data-tone="warn">' + glyph('warning') + '</span>' + esc(t('ovw_leg_problem')) + '</span></div>';
-            const body = groups ? '<div class="dm-fleet" data-fleet>' + groups + more + '</div>' : '<p class="dm-ov-quiet">' + esc(t('empty_title')) + '</p>';
+            const body = groups ? '<div class="dm-fleet" data-fleet>' + groups + more + '</div>' : '<p class="dm-ov-quiet">' + esc(allDown(snap) ? t('ovw_down_nodata') : t('empty_title')) + '</p>';
             return '<section class="dm-card dm-ov-fleet" aria-labelledby="' + deps.uid + '-ov-fleet"><header class="dm-ov-head"><h3 id="' + deps.uid + '-ov-fleet">' + esc(t('nav_containers')) + '</h3><span class="dm-ov-sub">'
                 + esc(t('count_running_total', { running: f.running, total: f.total })) + '</span></header>' + body + (groups ? legend : '') + '</section>';
         }
 
+        // "host|compose project" -> the tone of each of its containers (the Stacks section reads the same containers the same way).
+        const projectTones = snap => memos.ptones([snap.rows], () => {
+            const index = new Map();
+            for (const r of snap.rows) {
+                const project = r.c && r.c.compose_project;
+                if (!project) continue;
+                const key = r.hostId + '|' + project;
+                if (!index.has(key)) index.set(key, []);
+                index.get(key).push(model.statusOf(r.c).tone);
+            }
+            return index;
+        });
+        // Every host in scope failed: there is nothing to list, and "no stacks" or "no containers" would be a statement about hosts we could not ask.
+        const allDown = snap => snap.scopeHosts.length > 0 && snap.scopeHosts.every(host => model.hostHealth(host, state.byHost[host.id]).state === 'error');
         function stackCard(row, snap) {
-            const external = !row.stack, s = Object.assign({ services: { total: 0, running: 0 }, ports: [], container_ids: [] }, row.stack || row.project), status = sm.stackStatusId(s), total = Math.min(SERVICES_MAX, s.services.total), on = Math.min(total, s.services.running);
-            const segs = Array.from({ length: total }, (x, index) => '<span class="dm-ov-svc" data-on="' + (index < on ? 1 : 0) + '"></span>').join('');
+            const external = !row.stack, s = Object.assign({ services: { total: 0, running: 0 }, ports: [], container_ids: [] }, row.stack || row.project), status = sm.stackStatusId(s);
+            const found = (projectTones(snap).get(row.hostId + '|' + s.name) || []), tones = sm.serviceTones(found, s), tone = sm.shownTone(s, tones);
+            const segs = tones.slice(0, SERVICES_MAX).map(item => '<i data-tone="' + item + '"></i>').join('');
             const op = !external && s.operation && s.operation.kind ? t('op_kind_' + s.operation.kind) : '';
             const word = op || (status === 'running' ? '' : t('stack_status_' + status));
-            const mark = !op && status === 'error' ? glyph('xcircle') : !op && status === 'partial' ? glyph('warning') : '';
+            const mark = !op && (status === 'error' || tone === 'bad') ? glyph('xcircle') : !op && status === 'partial' ? glyph('warning') : '';
             const sub = s.services.total ? t('count_running_total', { running: s.services.running, total: s.services.total }) : t('stack_no_services');
             const ids = (Array.isArray(s.container_ids) ? s.container_ids : []).map(id => String(id).slice(0, 12)).join(',');
-            return '<article class="dm-card dm-ov-stack" data-ov-stack="' + esc(row.key) + '" data-host="' + esc(row.hostId) + '" data-ids="' + esc(ids) + '" data-tone="' + sm.stackTone(s) + '"' + (op ? ' data-busy="true"' : '') + '>'
+            return '<article class="dm-card dm-ov-stack" data-ov-stack="' + esc(row.key) + '" data-host="' + esc(row.hostId) + '" data-ids="' + esc(ids) + '" data-tone="' + tone + '"' + (op ? ' data-busy="true"' : '') + '>'
                 + '<button type="button" class="dm-ov-stack-main" data-action="' + (external ? 'open-project' : 'open-stack') + '" data-stack-key="' + esc(row.key) + '" data-host-id="' + esc(row.hostId) + '" data-project="' + esc(s.name) + '" data-focus-id="ovs:' + esc(row.key) + '" aria-label="' + esc(s.name + ', ' + sub) + '">'
                 + '<span class="dm-ov-stack-head"><span class="dm-ov-stack-name">' + esc(s.name) + '</span>' + (snap.multi ? views.chip(row.hostName, model.colorOf(row.hostColor)) : '') + (word ? '<span class="dm-ov-stack-status' + (op ? ' is-op' : '') + '">' + mark + esc(word) + '</span>' : '') + '</span>'
-                + '<span class="dm-ov-svcs" aria-hidden="true">' + segs + '</span>'
+                + '<span class="dm-ov-svcs dm-sbar" aria-hidden="true">' + segs + '</span>'
                 + '<span class="dm-ov-stack-figs"><span class="dm-ov-fig"><span class="dm-ov-fig-l">' + esc(t('gauge_cpu')) + '</span><span class="dm-ov-fig-v" data-ov-scpu>' + dash + '</span></span>'
-                + '<span class="dm-ov-fig"><span class="dm-ov-fig-l">' + esc(t('gauge_ram')) + '</span><span class="dm-ov-fig-v" data-ov-smem>' + dash + '</span></span><span class="dm-ov-spark" data-series="cpu" data-ov-schart></span></span></button></article>';
+                + '<span class="dm-ov-fig"><span class="dm-ov-fig-l">' + esc(t('col_ram')) + '</span><span class="dm-ov-fig-v" data-ov-smem>' + dash + '</span></span><span class="dm-ov-spark" data-series="cpu" data-ov-schart></span></span></button></article>';
         }
         function stacksBlock(snap, data) {
             if (!data.total) {
+                if (allDown(snap)) return '<section class="dm-card dm-ov-stacks-empty"><span class="dm-ov-quiet">' + esc(t('ovw_down_nodata')) + '</span></section>';
                 if (!snap.canMutate) return '';
                 return '<section class="dm-card dm-ov-stacks-empty"><span class="dm-ov-quiet">' + esc(t('empty_stacks_title')) + '</span><button type="button" class="dm-btn" data-action="new-stack" data-focus-id="ov-new-stack">' + glyph('plus') + '<span>' + esc(t('new_stack')) + '</span></button></section>';
             }

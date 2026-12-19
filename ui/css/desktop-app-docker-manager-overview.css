@@ -124,10 +124,6 @@ button.dm-ov-aname:hover { text-decoration: underline; text-underline-offset: 2p
 .dm-ov-stack[data-tone="warn"] .dm-ov-stack-status { color: var(--dm-warn-text); }
 .dm-ov-stack[data-tone="bad"] .dm-ov-stack-status { color: var(--dm-bad-text); }
 .dm-ov-svcs { display: flex; gap: 3px; height: 6px; }
-.dm-ov-svc { flex: 1 1 0; min-width: 4px; max-width: 32px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--vd-text) 14%, var(--dm-card)); }
-.dm-ov-svc[data-on="1"] { background: color-mix(in srgb, var(--vd-text) 52%, var(--dm-card)); }
-.dm-ov-stack[data-tone="warn"] .dm-ov-svc[data-on="0"] { background: color-mix(in srgb, var(--dm-warn) 60%, var(--dm-card)); }
-.dm-ov-stack[data-tone="bad"] .dm-ov-svc[data-on="0"] { background: color-mix(in srgb, var(--dm-bad) 60%, var(--dm-card)); }
 .dm-ov-stack-figs { display: flex; align-items: flex-end; gap: 14px; min-height: 32px; }
 .dm-ov-fig { display: grid; min-width: 0; }
 .dm-ov-fig-l { color: var(--vd-theme-muted); font-size: 12px; }
@@ -195,7 +191,9 @@ button.dm-ov-ev:hover { background: var(--vd-mat-hover, var(--vd-theme-control-h
 .dm-app[data-section="overview"] .dm-toolbar [data-action="cleanup"] { display: none; }
 
 .dm-ov-fleet { display: flex; flex-direction: column; }
-@container dma (max-width: 540px) {
-    .dm-ov-act { width: 30px; padding: 0; }
-    .dm-ov-act > span { display: none; }
+.dm-ov-act:not(.is-lead) { width: 30px; padding: 0; }
+.dm-ov-act:not(.is-lead) > span { display: none; }
+@container dma (max-width: 400px) {
+    .dm-ov-act.is-lead { width: 30px; padding: 0; }
+    .dm-ov-act.is-lead > span { display: none; }
 }

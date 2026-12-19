@@ -2712,6 +2712,22 @@ const full = {};
         const source = read('ui/js/desktop/apps/' + file);
         for (const match of source.matchAll(/(?<![\w.])t\(\s*'([a-zA-Z0-9_]+)'/g)) used.add(prefix + match[1]);
         for (const match of source.matchAll(/\bdt\(\s*'(desktop\.[a-z_]+)'/g)) used.add(match[1]);
+        // t(cond ? 'a' : 'b'): the first argument is cut at its top-level comma and, when it is a conditional, every literal after the "?" is a key.
+        for (const match of source.matchAll(/(?<![\w.])t\(/g)) {
+            let depth = 1, at = match.index + match[0].length, quote = '', arg = '';
+            for (; at < source.length && depth > 0; at++) {
+                const ch = source[at];
+                if (quote) { arg += ch; if (ch === '\\') arg += source[++at]; else if (ch === quote) quote = ''; continue; }
+                if (ch === "'" || ch === '"' || ch === '`') quote = ch;
+                else if (ch === '(' || ch === '[' || ch === '{') depth++;
+                else if (ch === ')' || ch === ']' || ch === '}') { depth--; if (depth === 0) break; }
+                else if (ch === ',' && depth === 1) break;
+                arg += ch;
+            }
+            const q = arg.indexOf('?');
+            if (q < 0 || arg.includes('?.') || /^\s*'[^']*'\s*\+/.test(arg)) continue; // a prefix plus a computed part is a family, registered below
+            for (const lit of arg.slice(q).matchAll(/(?<![=!]=?\s*)'([a-z][a-z0-9_]+)'/g)) if (!lit[1].endsWith('_')) used.add(prefix + lit[1]);
+        }
     }
     // Keys the code builds from a prefix, taken from the lists that drive them. The prefix-only matches above are removed.
     for (const key of [...used]) if (key.endsWith('_')) used.delete(key);

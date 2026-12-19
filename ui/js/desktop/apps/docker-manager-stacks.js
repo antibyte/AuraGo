@@ -96,12 +96,9 @@
         // status tone, raised to red as soon as one of its containers failed, so the segment, the edge and the state word never disagree.
         function serviceTones(snap, row, s) {
             const found = (projectIndex(snap.rows || []).get(row.hostId + '|' + s.name) || []).map(item => model.statusOf(item.c).tone);
-            const total = Math.max(found.length, s.services.total), tones = found.slice();
-            while (tones.length < total) tones.push('idle');
-            if (!found.length) for (let i = 0; i < Math.min(s.services.running, total); i += 1) tones[i] = 'ok';
-            return tones;
+            return sm.serviceTones(found, s);
         }
-        const shownTone = (s, tones) => (tones.includes('bad') ? 'bad' : sm.stackTone(s));
+        const shownTone = sm.shownTone;
         function serviceBar(tones) {
             return '<span class="dm-sbar" aria-hidden="true">' + tones.slice(0, 12).map(tone => '<i data-tone="' + tone + '"></i>').join('') + '</span>';
         }
