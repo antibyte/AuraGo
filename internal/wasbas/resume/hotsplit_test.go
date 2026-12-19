@@ -1,10 +1,12 @@
 package resume
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"aurago/internal/wasbas/interp"
 	"aurago/internal/wasbas/ir"
 )
 
@@ -69,13 +71,42 @@ func TestHotSplit(t *testing.T) {
 	if count(hot, ir.OpLoadFrame) != 0 || count(cold, ir.OpLoadFrame) != 1 {
 		t.Errorf("frame.load: hot %d, resume %d", count(hot, ir.OpLoadFrame), count(cold, ir.OpLoadFrame))
 	}
-	for _, f := range fib {
+	// Rewind calls (state blocks) enter the resume function; every other call enters the hot one,
+	// except the one call of the hot function's rewind entry.
+	for _, f := range m.Funcs {
 		for _, b := range f.Blocks {
 			for _, v := range b.Values {
-				if v.Op == ir.OpCall && v.Func == cold && f == cold {
-					t.Errorf("the resume function calls itself instead of the hot function")
+				if v.Op != ir.OpCall || v.Func.Name != "Fib" {
+					continue
+				}
+				switch {
+				case b.ResumeState >= 0 && v.Func != cold:
+					t.Errorf("%s: a state block calls the hot function", f.Name)
+				case b.ResumeState < 0 && v.Func == cold && f != hot:
+					t.Errorf("%s: a call outside the state blocks enters the resume function", f.Name)
 				}
 			}
 		}
+	}
+}
+
+const hotDeepSrc = `Function Down(n As Integer) As Integer
+    If n = 0 Then Return 0
+    Return 1 + Down(n - 1)
+End Function
+Print Down(6000)
+`
+
+// TestHotSplitDeepRewind: a recursion that suspends several times while it is deep rewinds with
+// one frame per level, so a depth that works without the split still works.
+func TestHotSplitDeepRewind(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "deep.bas")
+	if err := os.WriteFile(path, []byte(hotDeepSrc), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	m := compileL2(t, path, ir.ProfileIDERun)
+	got := interp.Run(context.Background(), m, interp.Options{Chaos: true, Seed: 1, Fuel: 500})
+	if got.Stop != interp.StopDone || got.Stdout != " 6000\n" || got.Suspends < 2 {
+		t.Fatalf("stop %s error %+v stdout %q suspends %d", got.Stop, got.Error, got.Stdout, got.Suspends)
 	}
 }

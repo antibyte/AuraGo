@@ -78,11 +78,13 @@ func LowerContext(ctx context.Context, m *ir.Module, o Options) error {
 			return fmt.Errorf("resume: %s: %v", f.Name, err)
 		}
 	}
+	clone := map[*ir.Func]*ir.Func{}
 	for _, f := range append([]*ir.Func(nil), m.Funcs...) {
 		if split[f] && ms[f.Index] {
-			hotSplit(m, f)
+			clone[f] = hotSplit(m, f)
 		}
 	}
+	retargetRewind(m, clone)
 	if err := ctx.Err(); err != nil {
 		return err
 	}

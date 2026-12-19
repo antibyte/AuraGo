@@ -32,9 +32,10 @@ func hotSplitCandidates(m *ir.Module, g *callGraph) map[*ir.Func]bool {
 // hotSplit takes the rewritten function f apart. A resume function with f's name, signature,
 // frame type and state numbers gets the complete L2 body, including the rewind dispatch. In f the
 // rewind entry becomes a call of that function, and the dispatch and the state blocks go, so the
-// code a call runs through when nothing suspends is small. Calls of both stay calls of f. A state
+// code a call runs through when nothing suspends is small. Calls in the body of either stay calls of
+// f; retargetRewind then sends the calls of the state blocks to the resume functions. A state
 // block that is left behind as an empty stub keeps the verifier's rule of one block per state.
-func hotSplit(m *ir.Module, f *ir.Func) {
+func hotSplit(m *ir.Module, f *ir.Func) *ir.Func {
 	g := cloneFunc(m, f)
 	entry := f.Blocks[0]
 	call := ir.Edge{To: f.NewBlock()}
@@ -63,6 +64,25 @@ func hotSplit(m *ir.Module, f *ir.Func) {
 		b.SetUnreachable()
 	}
 	f.ComputePreds()
+	return g
+}
+
+// retargetRewind makes every call in a state block of any function enter the resume function of a
+// split callee, so a rewind goes through one frame per recursion level. Calls outside state blocks
+// keep the hot function.
+func retargetRewind(m *ir.Module, clone map[*ir.Func]*ir.Func) {
+	for _, f := range m.Funcs {
+		for _, b := range f.Blocks {
+			if b.ResumeState < 0 {
+				continue
+			}
+			for _, v := range b.Values {
+				if c := clone[v.Func]; v.Op == ir.OpCall && c != nil {
+					v.Func = c
+				}
+			}
+		}
+	}
 }
 
 // callType is the result type of a call of f.
