@@ -1,38 +1,39 @@
-/* Docker Manager app: the composition root. It builds the skeleton (rail, toolbar, banners, the Stacks list and the stack
-   pane, the container table and its drawer, the new-stack view, the progress drawer, the dialog host), wires the store to the
-   views, keeps the focus across repaints and owns the keyboard handling, the context menus, the window menus, the file drop
-   and the toasts. Pure logic lives in docker-manager-model.js and -stack-model.js, requests and polling in -store.js, markup
-   in -views.js and -stacks.js, the editors in -editor.js, the progress drawer in -ops.js, the command palette in -palette.js,
-   the new-stack flow in -newstack.js and the dialogs in -dialogs.js. The live parts: -live.js (the stream client, held by the store),
-   -charts.js (sparklines and gauges), -logs.js and -terminal.js (the follow panels) and -panes.js, which mounts those panels in the
-   container drawer, the stack pane and the external project pane and fills the load cells in place. */
+/* Docker Manager app: the composition root. It wires the store to the views and the section objects, keeps the focus across repaints and owns
+   the painting of the container table, the Stacks list, the drawer, the stack pane and the operations bar, the actions that touch containers and
+   stacks, the command palette and the file drop. The chrome (skeleton markup, narrow bar, window and context menus, toasts, tooltip, keyboard
+   handling of the lists, saved prefs) lives in -shell.js. Pure logic lives in -model.js, -stack-model.js and -insight.js, requests and polling
+   in -store.js, markup in -views.js and -stacks.js, the editors in -editor.js, the progress drawer in -ops.js, the command palette in -palette.js,
+   the new-stack flow in -newstack.js and the dialogs in -dialogs.js. The live parts: -live.js (the stream client, held by the store), -charts.js
+   (sparklines, gauges, area charts), -logs.js and -terminal.js (the follow panels) and -panes.js, which mounts those panels (and the stack map) in
+   the container drawer, the stack pane and the external project pane and fills the load cells in place.
+   Sections: overview, map, images, volumes and networks are section objects (-overview.js, -map.js, -resources.js):
+   {id, html(snap), patch(el, snap), live(el, keys), loads(el), action(name, el, event), key(event), dispose()}. The root gives each one a mount
+   [data-section-body="<id>"], inserts html() only when it changed (the focus stays), calls patch() on every paint and live() when stats arrive, merges
+   loads() into the stats subscription and offers every data-action it does not know to the active section. Stacks and Containers are painted here. */
 (function () {
     'use strict';
 
-    const PREFS_KEY = 'docker-manager.ui.v1';
     const instances = new Map(), warned = new Set();
+    // The sections in which the stack pane can show (it is covered in the others, as before for Containers).
+    const PANE_SECTIONS = ['overview', 'map', 'stacks'];
     function dispose(id) { instances.get(id)?.(); instances.delete(id); }
-
-    function loadPrefs(model, sm) {
-        const fallback = { scope: 'all', filter: 'all', collapsed: [], section: 'stacks' };
-        try {
-            const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
-            return {
-                scope: typeof saved.scope === 'string' && saved.scope ? saved.scope : 'all',
-                filter: model.STATE_FILTERS.includes(saved.filter) ? saved.filter : 'all',
-                collapsed: Array.isArray(saved.collapsed) ? saved.collapsed.filter(key => typeof key === 'string').slice(0, 200) : [],
-                section: sm.SECTIONS.includes(saved.section) ? saved.section : 'stacks'
-            };
-        } catch (error) { return fallback; }
+    // The containers whose stats the window asks for: the load cells on screen and the ones a section wants, at most 50 per host.
+    function mergeLoads(...lists) {
+        const out = {};
+        for (const list of lists) for (const host of Object.keys(list || {})) {
+            const ids = out[host] || (out[host] = []);
+            for (const containerId of list[host]) if (ids.length < 50 && !ids.includes(containerId)) ids.push(containerId);
+        }
+        return out;
     }
-    function savePrefs(prefs) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (error) { /* storage may be blocked */ } }
 
     function render(host, id, ctx) {
         dispose(id);
         const w = window;
         const model = w.DockerManagerModel, sm = w.DockerManagerStackModel, Views = w.DockerManagerViews, Stacks = w.DockerManagerStacks, Editor = w.DockerManagerEditor, Ops = w.DockerManagerOps;
         const Palette = w.DockerManagerPalette, NewStack = w.DockerManagerNewStack, Dialogs = w.DockerManagerDialogs, Store = w.DockerManagerStore, Groups = w.DockerManagerGroups;
-        const Logs = w.DockerManagerLogs, Terminal = w.DockerManagerTerminal, Panes = w.DockerManagerPanes, charts = w.DockerManagerCharts;
+        const Logs = w.DockerManagerLogs, Terminal = w.DockerManagerTerminal, Panes = w.DockerManagerPanes, charts = w.DockerManagerCharts, insight = w.DockerManagerInsight, topology = w.DockerManagerTopology;
+        const Shell = w.DockerManagerShell, Overview = w.DockerManagerOverview, Containers = w.DockerManagerContainers, MapSection = w.DockerManagerMap, Resources = w.DockerManagerResources;
         const esc = ctx.esc;
         // A missing key shows its own name and is reported once, never a misleading label.
         const t = (key, vars) => {
@@ -43,86 +44,43 @@
         const dt = (key, vars) => ctx.t(key, vars);
         const lang = document.documentElement.lang || 'en';
         const uid = 'dm-' + String(id).replace(/[^\w-]/g, '-');
-        const prefs = loadPrefs(model, sm);
+        const views = Views.create({ t, esc, model, stackModel: sm, charts, groups: Groups, lang, uid, insight });
+        const shell = Shell.create({ t, dt, esc, views, model, stackModel: sm, uid });
+        const prefs = shell.loadPrefs();
         const lifetime = new AbortController(), signal = lifetime.signal;
         const store = Store.create({ api: ctx.api, readonly: !!ctx.readonly, scope: prefs.scope, section: prefs.section });
         const state = store.state;
-        const views = Views.create({ t, esc, model, stackModel: sm, charts, groups: Groups, lang, uid });
         const stacks = Stacks.create({ t, esc, model, stackModel: sm, views, groups: Groups, uid });
         const ui = { query: '', filter: prefs.filter, section: prefs.section, collapsed: new Set(prefs.collapsed), activeKey: '', stackNav: '', rail: '', railCounts: [], gauges: '', banners: '', rows: new Map(), grp: Groups.state(), layout: [], moreFocus: null, empty: '', drawerTop: '', drawerBody: '', list: '', top: '', overview: '', shellKey: '', ops: '', menus: '',
-            focusDrawer: false, focusStack: false, pendingFocus: '', opener: '', stackOpener: '', mark: null, count: '' };
-        let disposed = false, frame = 0, announceTimer = 0, prefsTimer = 0, lastCount = '', liveFrame = 0, loadFrame = 0, gaugeFrame = 0;
-        const dirtyLoads = new Set();
-        const toastTimers = new Map();
+            focusDrawer: false, focusStack: false, pendingFocus: '', opener: '', stackOpener: '', mark: null, count: '', extra: prefs.extra, sectionHtml: {}, narrow: '' };
+        let disposed = false, frame = 0, prefsTimer = 0, lastCount = '', liveFrame = 0, loadFrame = 0, gaugeFrame = 0;
+        const dirtyLoads = new Set(), dirtyHosts = new Set();
+        // The section objects of the cockpit (overview, map, images, volumes, networks), filled in below; -containers.js adds helpers for the table and the drawer.
+        const sections = {};
+        let containers = null;
 
         // ---- skeleton --------------------------------------------------------------------------------------------
 
-        const filterButtons = model.STATE_FILTERS.map(name => '<button type="button" class="dm-filter" data-filter="' + name + '" aria-pressed="false"><span>' + esc(t('filter_' + name)) + '</span><span class="dm-filter-count" data-count="' + name + '">0</span></button>').join('');
-        const columns = ['status', 'name', 'image', 'ports', 'load'].map(name => '<th scope="col" role="columnheader" class="dm-col-' + name + '">' + esc(t('col_' + name)) + '</th>').join('')
-            + '<th scope="col" role="columnheader" class="dm-col-actions"><span class="dm-sr-only">' + esc(t('col_actions')) + '</span></th>';
         host.replaceChildren();
-        host.innerHTML = '<div class="dm-app" data-dm-app data-drawer-state="closed" data-section="' + ui.section + '"><div class="dm-shell">'
-            + '<aside class="dm-rail" aria-label="' + esc(t('rail_label')) + '"><div class="dm-rail-body" data-rail></div><div class="dm-rail-gauges" data-rail-gauges></div></aside>'
-            + '<section class="dm-main" aria-label="' + esc(t('nav_stacks')) + '" data-main>'
-            + '<div class="dm-toolbar"><div class="dm-search">' + views.glyph('search') + '<input type="search" class="dm-search-input" data-search autocomplete="off" spellcheck="false" placeholder="' + esc(t('search_placeholder')) + '" aria-label="' + esc(t('search_label')) + '"></div>'
-            + '<button type="button" class="dm-btn is-primary" data-action="new-stack" data-new-stack data-focus-id="new-stack">' + views.glyph('plus') + '<span>' + esc(t('new_stack')) + '</span></button>'
-            + '<button type="button" class="dm-btn" data-action="cleanup" data-focus-id="cleanup">' + views.glyph('trash') + '<span>' + esc(t('cleanup_title')) + '</span></button>'
-            + '<div class="dm-filters" role="group" aria-label="' + esc(t('filter_group')) + '" data-filters>' + filterButtons + '</div>'
-            + '<span class="dm-result-count" data-result-count></span><span class="dm-readonly-chip" data-readonly-chip hidden>' + esc(t('readonly_chip')) + '</span>'
-            + '<button type="button" class="dm-icon-btn" data-action="palette" data-focus-id="palette" aria-label="' + esc(t('palette_button')) + '" title="' + esc(t('palette_button')) + ' (Ctrl+K)">' + views.glyph('command') + '</button>'
-            + '<button type="button" class="dm-icon-btn" data-action="refresh" data-refresh aria-label="' + esc(t('refresh')) + '" title="' + esc(t('refresh')) + '">' + views.glyph('refresh') + '</button></div>'
-            + '<div class="dm-banners" data-banners></div>'
-            + '<div class="dm-content"><div class="dm-table-scroll" data-table-scroll>'
-            + '<table class="dm-table" role="treegrid" aria-label="' + esc(t('nav_containers')) + '" data-table hidden><thead><tr role="row">' + columns + '</tr></thead><tbody data-tbody></tbody></table>'
-            + '<div class="dm-empty" data-empty hidden></div></div>'
-            + '<div class="dm-stack-scroll" data-stack-scroll hidden><div class="dm-stack-list" data-stack-list aria-label="' + esc(t('nav_stacks')) + '"></div></div>'
-            + '<section class="dm-drawer" data-drawer aria-labelledby="' + uid + '-drawer-title" hidden><div data-drawer-top></div><div data-drawer-body></div>'
-            + '<div class="dm-drawer-live" data-drawer-live hidden>' + ['logs', 'terminal'].map(tab => '<div role="tabpanel" id="' + uid + '-tabpanel-' + tab + '" aria-labelledby="' + uid + '-tab-' + tab + '" data-live-panel="' + tab + '" hidden></div>').join('') + '</div></section>'
-            + '<section class="dm-stackpane" data-stack-pane aria-labelledby="' + uid + '-stack-title" hidden><div data-stack-top></div><div class="dm-sd-body" data-stack-shell></div></section>'
-            + '<section class="dm-ns-wrap" data-newstack hidden></section></div>'
-            + '<section class="dm-ops" data-ops aria-label="' + esc(t('ops_label')) + '"></section></section></div>'
-            + '<dialog class="dm-dialog" data-dialog aria-labelledby="' + uid + '-dialog-title"><button type="button" class="dm-icon-btn dm-dialog-close" data-dialog-dismiss aria-label="' + esc(dt('desktop.close')) + '">' + views.glyph('close') + '</button><div data-dialog-content></div></dialog>'
-            + '<div class="dm-toasts" data-toasts></div><div class="dm-sr-only" role="status" aria-live="polite" data-live></div></div>';
+        host.innerHTML = shell.skeleton(ui.section);
         const root = host.querySelector('[data-dm-app]');
         const q = selector => root.querySelector(selector);
         const railEl = q('[data-rail]'), gaugesEl = q('[data-rail-gauges]'), drawerTopEl = q('[data-drawer-top]'), drawerBodyEl = q('[data-drawer-body]'), drawerLiveEl = q('[data-drawer-live]'), searchEl = q('[data-search]'), bannersEl = q('[data-banners]'), scrollEl = q('[data-table-scroll]'), tableEl = q('[data-table]'), tbodyEl = q('[data-tbody]');
-        const emptyEl = q('[data-empty]'), drawerEl = q('[data-drawer]'), toastsEl = q('[data-toasts]'), liveEl = q('[data-live]'), refreshEl = q('[data-refresh]');
-        const countEl = q('[data-result-count]'), readonlyEl = q('[data-readonly-chip]'), mainEl = q('[data-main]'), filtersEl = q('[data-filters]'), newStackBtn = q('[data-new-stack]');
+        const emptyEl = q('[data-empty]'), drawerEl = q('[data-drawer]'), toastsEl = q('[data-toasts]'), liveEl = q('[data-live]'), refreshEl = q('[data-refresh]'), narrowEl = q('[data-narrow]');
+        const countEl = q('[data-result-count]'), readonlyEl = q('[data-readonly-chip]'), mainEl = q('[data-main]'), filtersEl = q('[data-filters]'), newStackBtn = q('[data-new-stack]'), searchBoxEl = searchEl.closest('.dm-search');
         const stackScrollEl = q('[data-stack-scroll]'), stackListEl = q('[data-stack-list]'), paneEl = q('[data-stack-pane]'), topEl = q('[data-stack-top]'), shellEl = q('[data-stack-shell]');
         const newstackEl = q('[data-newstack]'), opsEl = q('[data-ops]'), dialogEl = q('[data-dialog]');
+        const sectionEls = new Map([...root.querySelectorAll('[data-section-body]')].map(el => [el.dataset.sectionBody, el]));
+        const tip = shell.tooltip(root, { signal });
 
         // ---- helpers ---------------------------------------------------------------------------------------------
 
-        function announce(text) {
-            if (disposed || !text) return;
-            clearTimeout(announceTimer);
-            announceTimer = setTimeout(() => { if (!disposed) liveEl.textContent = text; }, 150);
-        }
-        function removeToast(el) {
-            clearTimeout(toastTimers.get(el));
-            toastTimers.delete(el);
-            el.remove();
-        }
-        function toast(message, tone) {
-            if (disposed || !message) return;
-            const el = document.createElement('div');
-            el.className = 'dm-toast';
-            el.dataset.tone = tone || 'info';
-            el.setAttribute('role', tone === 'error' ? 'alert' : 'status');
-            el.textContent = message;
-            // A modal dialog sits in the top layer above the app, so toasts raised while it is open go inside it.
-            const place = dialogs.isOpen() ? dialogEl : root;
-            if (toastsEl.parentNode !== place) place.append(toastsEl);
-            toastsEl.append(el);
-            while (toastsEl.children.length > 3) removeToast(toastsEl.firstElementChild);
-            toastTimers.set(el, setTimeout(() => removeToast(el), tone === 'error' ? 8000 : 4000));
-        }
-        // ...and back into the app when the dialog closes, so the toasts raised meanwhile do not stay hidden in a closed dialog.
-        dialogEl.addEventListener('close', () => { if (toastsEl.parentNode !== root) root.append(toastsEl); }, { signal });
-        const currentPrefs = () => ({ scope: state.scope, filter: ui.filter, collapsed: [...ui.collapsed].slice(0, 200), section: ui.section });
+        const toaster = shell.toaster({ root, toastsEl, dialogEl, liveEl, signal, isDialogOpen: () => dialogs.isOpen() });
+        const toast = toaster.toast, announce = toaster.announce;
+        const currentPrefs = () => ({ scope: state.scope, filter: ui.filter, collapsed: [...ui.collapsed].slice(0, 200), section: ui.section, extra: ui.extra });
         function savePrefsSoon() {
             clearTimeout(prefsTimer);
-            prefsTimer = setTimeout(() => savePrefs(currentPrefs()), 300);
+            prefsTimer = setTimeout(() => shell.savePrefs(currentPrefs()), 300);
         }
         // Keeps the focus on the same control when a part of the app is repainted (controls carry data-focus-id). Focus that survived the
         // repaint (the element is still in the page and still focused) is left alone: focus() forces a synchronous style and layout pass,
@@ -157,7 +115,7 @@
             t, esc, views, diagnose: path => store.diagnose(path),
             confirmProtected: (target, info) => dialogs.confirm({ title: t('protected_confirm_title'), message: t('term_protected_body', { name: target.label }), note: views.protectedLabelText(info && info.owner) || views.protectedText(target.c), confirmLabel: t('term_open'), danger: true })
         });
-        const panes = Panes.create({ t, model, charts, logs, terminal, store, findRow, lang });
+        const panes = Panes.create({ t, model, charts, logs, terminal, store, findRow, lang, mapMount: (el, opts) => (sections.map && sections.map.mount ? sections.map.mount(el, opts) : null) });
         const editorFactory = Editor.create({ t, esc, stackModel: sm, views, uid });
         const ops = Ops.create({ t, esc, model, stackModel: sm, views, store, toast, announce, uid });
         const palette = Palette.create({ t, esc, stackModel: sm, views, root, uid });
@@ -235,51 +193,30 @@
         }
 
         // The roving tab stop: one row (and its buttons) is in the tab order. Only what differs is written.
-        function applyRoving() {
-            const items = tbodyEl.querySelectorAll('[data-nav-key]');
-            if (!items.length) return;
-            let active = items[0];
-            for (const el of items) if (el.dataset.navKey === ui.activeKey) { active = el; break; }
-            ui.activeKey = active.dataset.navKey;
-            for (const el of items) {
-                const index = el === active ? 0 : -1;
-                if (el.tabIndex === index) continue;
-                el.tabIndex = index;
-                for (const button of el.querySelectorAll('[data-row-btn]')) button.tabIndex = index;
-            }
-        }
-        function applyStackRoving() {
-            const items = stackListEl.querySelectorAll('[data-snav]');
-            if (!items.length) return;
-            let active = items[0];
-            for (const el of items) if (el.dataset.snav === ui.stackNav) { active = el; break; }
-            ui.stackNav = active.dataset.snav;
-            for (const el of items) {
-                const index = el === active ? 0 : -1;
-                if (el.tabIndex !== index) el.tabIndex = index;
-            }
-        }
+        const applyRoving = () => { ui.activeKey = shell.roving(tbodyEl, 'data-nav-key', ui.activeKey, '[data-row-btn]'); };
+        const applyStackRoving = () => { ui.stackNav = shell.roving(stackListEl, 'data-snav', ui.stackNav); };
 
         function paintToolbar(snap) {
-            const stacksView = ui.section === 'stacks';
+            const view = ui.section, stacksView = view === 'stacks', containersView = view === 'containers', searchable = view !== 'overview' && view !== 'map';
             for (const button of root.querySelectorAll('[data-filter]')) button.setAttribute('aria-pressed', String(button.dataset.filter === ui.filter));
             for (const el of root.querySelectorAll('[data-count]')) el.textContent = String(snap.counts[el.dataset.count]);
-            filtersEl.hidden = stacksView;
+            filtersEl.hidden = !containersView;
             newStackBtn.hidden = !stacksView;
             newStackBtn.disabled = !snap.canMutate;
+            searchBoxEl.hidden = !searchable;
             const g = snap.sgroups;
             const text = stacksView ? (snap.state.hostsLoaded ? t('count_stacks', { shown: g.stacks.length + g.external.length, total: snap.stackCounts.total }) : '')
-                : snap.rows.length || snap.state.hostsLoaded ? t('count_containers', { shown: snap.visible.length, total: snap.rows.length }) : '';
+                : containersView ? (snap.rows.length || snap.state.hostsLoaded ? t('count_containers', { shown: snap.visible.length, total: snap.rows.length }) : '') : '';
             countEl.textContent = text;
             readonlyEl.hidden = snap.canMutate;
             readonlyEl.title = snap.state.dockerReadonly ? t('readonly_note') : t('readonly_desktop');
             const busy = store.pending();
             refreshEl.classList.toggle('is-spinning', busy);
             refreshEl.setAttribute('aria-busy', String(busy));
-            mainEl.setAttribute('aria-label', t(stacksView ? 'nav_stacks' : 'nav_containers'));
-            searchEl.placeholder = stacksView ? t('search_placeholder_stacks') : t('search_placeholder');
-            searchEl.setAttribute('aria-label', stacksView ? t('search_label_stacks') : t('search_label'));
-            if (text && text !== lastCount && (ui.query || (!stacksView && ui.filter !== 'all'))) announce(text);
+            mainEl.setAttribute('aria-label', t('nav_' + view));
+            searchEl.placeholder = stacksView ? t('search_placeholder_stacks') : containersView ? t('search_placeholder') : t('search_placeholder_section');
+            searchEl.setAttribute('aria-label', stacksView ? t('search_label_stacks') : containersView ? t('search_label') : t('search_label_section'));
+            if (text && text !== lastCount && (ui.query || (containersView && ui.filter !== 'all'))) announce(text);
             lastCount = text;
         }
 
@@ -332,7 +269,7 @@
         // The pane of the open stack: header and tabs repaint when their markup changes; the panels (and the editors in them)
         // are built once per opened stack and only shown or hidden afterwards.
         function paintStackPane(snap) {
-            const stack = state.stack, project = state.project, covered = !!state.detail || ui.section !== 'stacks' || newStack.isOpen(), show = !!stack && !covered;
+            const stack = state.stack, project = state.project, covered = !!state.detail || !PANE_SECTIONS.includes(ui.section) || newStack.isOpen(), show = !!stack && !covered;
             paneEl.hidden = !(stack || project) || covered;
             if (!project) panes.project(shellEl, null, false);
             if (project) { paintProjectPane(snap, !covered && state.visible); return; }
@@ -402,7 +339,8 @@
         }
 
         function paintGauges(snap) {
-            const html = views.railGauges(snap);
+            // The overview shows the same figures larger.
+            const html = ui.section === 'overview' ? '' : views.railGauges(snap);
             if (html !== ui.gauges) { ui.gauges = html; keepFocus(gaugesEl, () => { gaugesEl.innerHTML = html; }); }
         }
 
@@ -411,7 +349,9 @@
             if (disposed || liveFrame) return;
             liveFrame = requestAnimationFrame(() => {
                 liveFrame = 0;
-                if (!disposed) store.setLiveStats(panes.visibleLoads([{ root: tbodyEl, viewport: scrollEl }, { root: shellEl, viewport: paneEl }]));
+                if (disposed) return;
+                const current = sections[ui.section], mount = sectionEls.get(ui.section);
+                store.setLiveStats(mergeLoads(panes.visibleLoads([{ root: tbodyEl, viewport: scrollEl }, { root: shellEl, viewport: paneEl }]), current && current.loads && mount && !mount.hidden ? current.loads(mount) : null));
             });
         }
 
@@ -426,6 +366,8 @@
                     el.scrollTop = !kept || kept.bottom ? el.scrollHeight : kept.top;
                 }
             }
+            // No operation at all: no bar. As soon as one exists the bar is there in full height.
+            opsEl.hidden = !state.ops.length;
             root.dataset.opsOpen = String(ops.isOpen());
             if (store.activeOps().length) ops.startTicker(opsEl);
         }
@@ -433,7 +375,7 @@
         function paint() {
             frame = 0;
             if (disposed) return;
-            const snap = snapshot(), creating = newStack.isOpen(), stacksView = ui.section === 'stacks';
+            const snap = snapshot(), creating = newStack.isOpen(), view = ui.section;
             ui.layout = Groups.layout(snap);
             root.dataset.readonly = String(!snap.canMutate);
             root.dataset.multi = String(snap.multi);
@@ -443,11 +385,14 @@
             paintRail(snap);
             paintGauges(snap);
             paintToolbar(snap);
+            const narrowHtml = shell.narrowBar(snap);
+            if (narrowHtml !== ui.narrow) { ui.narrow = narrowHtml; keepFocus(narrowEl, () => { narrowEl.innerHTML = narrowHtml; }); }
             const bannerHtml = state.disabled ? '' : views.banners(snap);
             if (bannerHtml !== ui.banners) { ui.banners = bannerHtml; keepFocus(bannersEl, () => { bannersEl.innerHTML = bannerHtml; }); }
-            scrollEl.hidden = stacksView || creating;
-            stackScrollEl.hidden = !stacksView || creating;
-            if (stacksView) paintStacks(snap); else paintContainers(snap);
+            scrollEl.hidden = view !== 'containers' || creating;
+            stackScrollEl.hidden = view !== 'stacks' || creating;
+            for (const [name, el] of sectionEls) el.hidden = name !== view || creating;
+            if (view === 'stacks') paintStacks(snap); else if (view === 'containers') paintContainers(snap); else paintSection(snap);
             paintDrawer(snap);
             root.dataset.drawerState = state.detail && !creating ? 'open' : 'closed';
             paintStackPane(snap);
@@ -456,26 +401,24 @@
             const menuSig = ui.section + '|' + ui.filter + '|' + snap.canEditHosts + '|' + snap.canMutate;
             if (menuSig !== ui.menus) { ui.menus = menuSig; syncMenus(); }
         }
+        // A section object paints into its mount: the markup only when it changed (the focus stays), the numbers in place.
+        function paintSection(snap) {
+            const section = sections[ui.section], el = sectionEls.get(ui.section);
+            if (!section || !el) return;
+            const html = section.html(snap);
+            if (html !== ui.sectionHtml[ui.section]) { ui.sectionHtml[ui.section] = html; keepFocus(el, () => { el.innerHTML = html; }); }
+            if (section.patch) section.patch(el, snap);
+        }
         function schedulePaint() {
             if (disposed || frame) return;
             frame = requestAnimationFrame(paint);
         }
 
         function syncMenus() {
-            const mutate = store.canMutate();
-            ctx.setWindowMenus?.(id, [{ id: 'docker-manager', label: dt('desktop.app_docker_manager'), items: [
-                { label: t('refresh'), icon: 'refresh', action: () => void store.refresh({ force: true }) },
-                { label: t('new_stack'), icon: 'plus', disabled: !mutate, action: () => void openNewStack() },
-                { label: t('palette_button'), action: () => openPalette() },
-                { type: 'separator' },
-                { label: t('manage_hosts'), icon: 'server', action: () => dialogs.openHosts() },
-                { label: t('cleanup_title'), icon: 'trash', action: () => dialogs.openCleanup() },
-                { label: t('host_add'), disabled: !store.canEditHosts(), action: () => dialogs.openHostForm(null) },
-                { type: 'separator' },
-                ...sm.SECTIONS.map(name => ({ label: t('nav_' + name), checked: ui.section === name, action: () => void setSection(name) })),
-                { type: 'separator' },
-                ...model.STATE_FILTERS.map(name => ({ label: t('filter_' + name), checked: ui.filter === name, action: () => setFilter(name) }))
-            ] }]);
+            ctx.setWindowMenus?.(id, shell.windowMenus({
+                section: ui.section, filter: ui.filter, canMutate: store.canMutate(), canEditHosts: store.canEditHosts(),
+                go: { refresh: () => void store.refresh({ force: true }), newStack: () => void openNewStack(), palette: openPalette, hosts: () => dialogs.openHosts(), cleanup: () => dialogs.openCleanup(), addHost: () => dialogs.openHostForm(null), section: name => void setSection(name), filter: setFilter }
+            }));
         }
 
         // ---- sections, hosts, filters ----------------------------------------------------------------------------
@@ -494,6 +437,7 @@
             savePrefsSoon();
             schedulePaint();
         }
+        function setQuery(query) { ui.query = String(query || ''); searchEl.value = ui.query; schedulePaint(); }
         async function pickHost(hostId) {
             if (state.detail && hostId !== 'all' && state.detail.hostId !== hostId) store.closeDetail();
             if (state.stack && hostId !== 'all' && state.stack.hostId !== hostId) { if (!await leaveStack()) return; store.closeStack(); }
@@ -625,22 +569,7 @@
         function showRowMenu(key, x, y) {
             const row = findRow(key);
             if (!row || typeof ctx.showContextMenu !== 'function') return;
-            const actions = model.actionsFor(row.c, !store.canMutate());
-            const glyphKey = { start: 'run', unpause: 'run', stop: 'stop', restart: 'refresh', kill: 'x' };
-            const entry = (action, danger) => ({ label: views.actionLabel(action), icon: glyphKey[action], action: () => void performAction(key, action), danger: !!danger });
-            const items = [
-                { label: t('action_open_details'), icon: 'info', action: () => openDetail(key, 'overview', true) },
-                { label: t('action_logs'), icon: 'terminal', action: () => openDetail(key, 'logs', true) },
-                { label: t('action_inspect'), icon: 'info', action: () => openDetail(key, 'inspect', true) }
-            ];
-            if (store.canMutate() && model.terminalState(row.c) === 'ok') items.splice(2, 0, { label: t('tab_terminal'), icon: 'terminal', action: () => openDetail(key, 'terminal', true) });
-            const mutating = [];
-            if (actions.toggle) mutating.push(entry(actions.toggle));
-            if (actions.restart) mutating.push(entry('restart'));
-            for (const action of actions.menu) mutating.push(entry(action, action === 'kill'));
-            if (actions.remove) mutating.push({ label: views.actionLabel('remove'), icon: 'trash', action: () => void removeRow(key) });
-            if (mutating.length) items.push({ separator: true }, ...mutating);
-            ctx.showContextMenu(x, y, items);
+            ctx.showContextMenu(x, y, shell.rowMenu(row, { canMutate: store.canMutate(), open: tab => openDetail(key, tab, true), act: action => void performAction(key, action), remove: () => void removeRow(key) }));
         }
 
         // ---- stacks ----------------------------------------------------------------------------------------------
@@ -714,23 +643,10 @@
             schedulePaint();
         }
 
-        function stackMenuItems(key) {
-            const ref = stackRef(key);
-            if (!ref) return [];
-            const items = [{ label: t('action_open_details'), icon: 'info', action: () => void openStack(key, 'overview', true) }, { label: t('stab_logs'), icon: 'terminal', action: () => void openStack(key, 'logs', true) }];
-            if (!store.canMutate()) return items;
-            const a = sm.stackActions(ref);
-            items.push({ separator: true }, { label: t('action_' + a.primary), icon: 'run', action: () => void stackOp(key, a.primary) });
-            if (a.restart) items.push({ label: t('action_restart'), icon: 'refresh', action: () => void stackOp(key, 'restart') });
-            if (a.stop) items.push({ label: t('action_stop'), icon: 'stop', action: () => void stackOp(key, 'stop') });
-            if (a.pull) items.push({ label: t('action_pull'), icon: 'refresh', action: () => void stackOp(key, 'pull') });
-            if (a.down) items.push({ label: t('action_down'), icon: 'stop', action: () => void stackOp(key, 'down') }, { label: t('action_down_volumes'), icon: 'trash', danger: true, action: () => void stackOp(key, 'down_volumes') });
-            items.push({ separator: true }, { label: t('action_delete'), icon: 'trash', danger: true, action: () => void stackOp(key, 'delete') });
-            return items;
-        }
         function showStackMenu(key, x, y) {
-            const items = stackMenuItems(key);
-            if (items.length && typeof ctx.showContextMenu === 'function') ctx.showContextMenu(x, y, items);
+            const ref = stackRef(key);
+            if (!ref || typeof ctx.showContextMenu !== 'function') return;
+            ctx.showContextMenu(x, y, shell.stackMenu(ref, { canMutate: store.canMutate(), open: tab => void openStack(key, tab, true), op: action => void stackOp(key, action) }));
         }
 
         async function projectAction(hostId, project, action) {
@@ -770,7 +686,8 @@
                 return sm.paletteItems({
                     hosts: state.hosts, stackRows: sm.stackRows(state.hosts, state.stacks, state.scope), multi: state.scope === 'all' && state.hosts.length > 1, hostStates, scope: state.scope,
                     canMutate: store.canMutate(), label: (action, params) => t('palette_' + action, params),
-                    logs: true, canTerminal: store.canMutate(), containers: model.buildRows(state.hosts, state.byHost, state.scope)
+                    logs: true, canTerminal: store.canMutate(), containers: model.buildRows(state.hosts, state.byHost, state.scope),
+                    sections: sm.SECTIONS, sectionLabel: name => t('nav_' + name)
                 });
             }, runCommand);
         }
@@ -785,30 +702,16 @@
                 case 'prepare': void ops.prepare(item.hostId); break;
                 case 'switch_host': case 'switch_all': void pickHost(item.hostId); break;
                 case 'refresh': void store.refresh({ force: true }); break;
+                case 'goto': setSection(item.section); break;
                 default: break;
             }
         }
 
-        // Files dragged from the computer onto the window become the compose file and the .env of a new stack. Other drags
-        // (and every drag in a read-only window) are left to the desktop.
-        const hasFiles = event => !!event.dataTransfer && Array.from(event.dataTransfer.types || []).includes('Files');
-        root.addEventListener('dragover', event => {
-            if (!hasFiles(event) || !store.canMutate()) return;
-            event.preventDefault();
-            event.stopPropagation();
-            event.dataTransfer.dropEffect = 'copy';
-            root.dataset.dropping = 'true';
-        }, { signal });
-        root.addEventListener('dragleave', event => { if (!root.contains(event.relatedTarget)) delete root.dataset.dropping; }, { signal });
-        root.addEventListener('drop', async event => {
-            if (!hasFiles(event) || !store.canMutate()) return;
-            event.preventDefault();
-            event.stopPropagation();
-            delete root.dataset.dropping;
-            const files = Array.from(event.dataTransfer.files || []);
+        // Files dragged from the computer onto the window become the compose file and the .env of a new stack.
+        shell.wireDrop({ root, signal, canDrop: () => store.canMutate(), onFiles: async files => {
             if (!newStack.isOpen()) await openNewStack();
             if (newStack.isOpen() && !disposed) await newStack.acceptFiles(files);
-        }, { signal });
+        } });
 
         // ---- events ----------------------------------------------------------------------------------------------
 
@@ -831,7 +734,7 @@
                 case 'tab': store.setDetailTab(el.dataset.tab); break;
                 case 'copy-inspect': if (state.detail && state.detail.inspect.status === 'ok') void copyText(JSON.stringify(state.detail.inspect.data, null, 2)); break;
                 case 'retry-host': void retryHost(el.dataset.hostId); break;
-                case 'edit-host': { const target = state.hosts.find(item => item.id === el.dataset.hostId); if (target) dialogs.openHostForm(target); break; }
+                case 'edit-host': editHost(el.dataset.hostId); break;
                 case 'clear-filters': ui.query = ''; searchEl.value = ''; ui.filter = 'all'; savePrefsSoon(); schedulePaint(); break;
                 case 'open-settings': window.open('/config#docker', '_blank', 'noopener'); break;
                 case 'new-stack': void openNewStack(); break;
@@ -864,9 +767,15 @@
                     if (entry) void showErrorLine(entry);
                     break;
                 }
-                default: break;
+                // Everything else belongs to the active section, then to the helpers of the container table and drawer.
+                default: {
+                    const current = sections[ui.section];
+                    if (!(current && current.action && current.action(el.dataset.action, el, event)) && containers && containers.action) containers.action(el.dataset.action, el, event);
+                    break;
+                }
             }
         }
+        function editHost(hostId) { const target = state.hosts.find(item => item.id === hostId); if (target) dialogs.openHostForm(target); }
 
         // A failed operation names a line of the compose file: reopen the stack on the Compose tab with that line marked. That
         // replaces the open stack, so another stack with unsaved drafts is left only when the admin agrees.
@@ -907,94 +816,11 @@
             if (nav && nav.dataset.snav !== ui.stackNav) { ui.stackNav = nav.dataset.snav; applyStackRoving(); }
         }, { signal });
 
-        function moveFocus(to) {
-            const items = [...tbodyEl.querySelectorAll('[data-nav-key]')];
-            const target = items[Math.max(0, Math.min(items.length - 1, to))];
-            if (target) target.focus();
-        }
-        scrollEl.addEventListener('keydown', event => {
-            const nav = event.target.closest('[data-nav-key]');
-            if (!nav || event.ctrlKey || event.metaKey || event.altKey) return;
-            const items = [...tbodyEl.querySelectorAll('[data-nav-key]')], index = items.indexOf(nav);
-            const onControl = event.target !== nav;
-            const isGroup = nav.classList.contains('dm-group-row'), isRow = nav.classList.contains('dm-row'), expanded = nav.getAttribute('aria-expanded') === 'true';
-            switch (event.key) {
-                case 'ArrowDown': event.preventDefault(); moveFocus(index + 1); break;
-                case 'ArrowUp': event.preventDefault(); moveFocus(index - 1); break;
-                case 'Home': event.preventDefault(); moveFocus(0); break;
-                case 'End': event.preventDefault(); moveFocus(items.length - 1); break;
-                case 'ArrowRight': if (isGroup && !onControl) { event.preventDefault(); if (!expanded) toggleGroup(nav.dataset.groupKey); } break;
-                case 'ArrowLeft':
-                    if (isGroup && !onControl) { event.preventDefault(); if (expanded) toggleGroup(nav.dataset.groupKey); }
-                    else if (isRow && !onControl) {
-                        const group = items.slice(0, index).reverse().find(el => el.classList.contains('dm-group-row'));
-                        if (group) { event.preventDefault(); group.focus(); }
-                    }
-                    break;
-                case 'Enter': case ' ':
-                    if (onControl) break;
-                    event.preventDefault();
-                    if (isGroup) toggleGroup(nav.dataset.groupKey); else if (isRow) openDetail(nav.dataset.rowKey, undefined, true); else showMore(nav.dataset.navKey.slice('more:'.length));
-                    break;
-                case 'Delete': if (isRow) { event.preventDefault(); void removeRow(nav.dataset.rowKey); } break;
-                case 'ContextMenu': case 'F10':
-                    if (event.key === 'F10' && !event.shiftKey) break;
-                    if (isRow) { event.preventDefault(); const rect = nav.getBoundingClientRect(); showRowMenu(nav.dataset.rowKey, rect.left + 24, rect.bottom - 4); }
-                    break;
-                default: break;
-            }
-        }, { signal });
-
-        // The stack list: arrows move between the rows (Enter and Space click the focused button), the menu key opens the row menu.
-        stackListEl.addEventListener('keydown', event => {
-            const nav = event.target.closest('[data-snav]');
-            if (!nav || event.ctrlKey || event.metaKey || event.altKey) return;
-            const items = [...stackListEl.querySelectorAll('[data-snav]')], index = items.indexOf(nav);
-            const to = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: items.length - 1 }[event.key];
-            if (to !== undefined) { event.preventDefault(); items[Math.max(0, Math.min(items.length - 1, to))]?.focus(); return; }
-            // An image group opens with Right and closes with Left; Left on one of its members goes back to the group.
-            if ((event.key === 'ArrowRight' || event.key === 'ArrowLeft') && nav.dataset.groupKey) {
-                event.preventDefault();
-                if ((nav.getAttribute('aria-expanded') === 'true') === (event.key === 'ArrowLeft')) toggleGroup(nav.dataset.groupKey);
-                return;
-            }
-            if (event.key === 'ArrowLeft' && nav.closest('ul.is-nested')) {
-                event.preventDefault();
-                nav.closest('ul.is-nested').parentElement.querySelector(':scope > [data-snav]')?.focus();
-                return;
-            }
-            if ((event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) && nav.dataset.stackKey) {
-                event.preventDefault();
-                const rect = nav.getBoundingClientRect();
-                showStackMenu(nav.dataset.stackKey, rect.left + 24, rect.bottom - 4);
-            }
-        }, { signal });
-
-        railEl.addEventListener('keydown', event => {
-            const option = event.target.closest('[role="option"]');
-            if (!option) return;
-            const options = [...railEl.querySelectorAll('[role="option"]')], index = options.indexOf(option);
-            const to = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: options.length - 1 }[event.key];
-            if (to === undefined) return;
-            event.preventDefault();
-            const target = options[Math.max(0, Math.min(options.length - 1, to))];
-            if (target && target !== option) { void pickHost(target.dataset.hostId); requestAnimationFrame(() => railEl.querySelector('[data-focus-id="host:' + CSS.escape(target.dataset.hostId) + '"]')?.focus()); }
-        }, { signal });
-
-        function tabKeys(container, setTab) {
-            container.addEventListener('keydown', event => {
-                const tab = event.target.closest('[role="tab"]');
-                if (!tab || !container.contains(tab)) return;
-                const tabs = [...tab.parentElement.querySelectorAll('[role="tab"]')], index = tabs.indexOf(tab);
-                const to = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
-                if (to === undefined) return;
-                event.preventDefault();
-                setTab(tabs[to].dataset.tab);
-                requestAnimationFrame(() => container.querySelector('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true }));
-            }, { signal });
-        }
-        tabKeys(drawerEl, tab => store.setDetailTab(tab));
-        tabKeys(topEl, tab => (state.project ? store.setProjectTab(tab) : store.setStackTab(tab)));
+        shell.wireKeys({
+            signal, scrollEl, tbodyEl, stackListEl, railEl, drawerEl, topEl,
+            go: { toggleGroup, openDetail, showMore, removeRow: key => void removeRow(key), rowMenu: showRowMenu, stackMenu: showStackMenu, pickHost: hostId => void pickHost(hostId), detailTab: tab => store.setDetailTab(tab), stackTab: tab => (state.project ? store.setProjectTab(tab) : store.setStackTab(tab)) }
+        });
+        root.addEventListener('change', event => { const select = event.target.closest('[data-host-select]'); if (select) void pickHost(select.value); }, { signal });
 
         // Ctrl/Cmd+K belongs to the app while the focus is inside it: the desktop's Spotlight listens on the document, so the
         // event is stopped here. Escape closes the innermost thing: the drawer of operations, the new-stack view, a pane.
@@ -1005,6 +831,10 @@
                 openPalette();
                 return;
             }
+            // A section (or the container helpers) may take its own keys while the focus is inside it.
+            const current = sections[ui.section], mount = sectionEls.get(ui.section);
+            if (current && current.key && mount && !mount.hidden && mount.contains(event.target) && current.key(event)) return;
+            if (containers && containers.key && containers.key(event)) return;
             const inEditor = !!event.target.closest?.('.dm-ed-surface');
             if (event.key === 'Escape' && !dialogs.isOpen()) {
                 if (ops.isOpen() && opsEl.contains(event.target)) { event.preventDefault(); event.stopPropagation(); ops.setOpen(false); schedulePaint(); requestAnimationFrame(() => opsEl.querySelector('[data-action="ops-toggle"]')?.focus()); return; }
@@ -1017,18 +847,25 @@
             if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !isTextField(event.target) && !dialogs.isOpen()) { event.preventDefault(); searchEl.focus(); }
         }, { signal });
 
-        if (typeof ctx.wireContextMenuBoundary === 'function') {
-            ctx.wireContextMenuBoundary(root, {
-                onContextMenu: event => {
-                    const stackNode = event.target.closest('[data-stack-key].dm-srow-main');
-                    if (stackNode) { showStackMenu(stackNode.dataset.stackKey, event.clientX, event.clientY); return true; }
-                    const node = event.target.closest('.dm-row');
-                    if (!node) return false;
-                    showRowMenu(node.dataset.rowKey, event.clientX, event.clientY);
-                    return true;
-                }
-            });
-        }
+        shell.wireContext(ctx, root, { rowMenu: showRowMenu, stackMenu: showStackMenu });
+
+        // ---- sections --------------------------------------------------------------------------------------------
+
+        // What a section object gets in create(deps): the translators, the helpers, the store and its state, the shared tooltip and the actions
+        // of the app (open a drawer or a stack, switch section, host or filter, containers and stacks actions, cleanup, hosts). pref/setPref keep
+        // small values (a view mode, a sort) in the saved window state.
+        const sectionDeps = {
+            t, dt, esc, lang, uid, model, stackModel: sm, views, charts, insight, topology, groups: Groups, store, state, tip, toast, announce, root, findRow, hostOf,
+            canMutate: () => store.canMutate(), canEditHosts: () => store.canEditHosts(), repaint: schedulePaint,
+            setSection, setFilter, setQuery, pickHost, openDetail, openStack, performAction, removeRow, stackOp, copyText, openNewStack, retryHost, editHost,
+            openHosts: () => dialogs.openHosts(), prepareHost: hostId => ops.prepare(hostId), openCleanup: options => dialogs.openCleanup(options),
+            pref: (key, fallback) => (Object.prototype.hasOwnProperty.call(ui.extra, key) ? ui.extra[key] : fallback),
+            setPref: (key, value) => { ui.extra[key] = value; savePrefsSoon(); }
+        };
+        if (Containers) containers = Containers.create(sectionDeps);
+        if (Overview) sections.overview = Overview.create(sectionDeps);
+        if (MapSection) sections.map = MapSection.create(sectionDeps);
+        if (Resources) Object.assign(sections, Resources.create(sectionDeps));
 
         // ---- start -----------------------------------------------------------------------------------------------
 
@@ -1041,13 +878,25 @@
                 loadFrame = 0;
                 const keys = new Set(dirtyLoads);
                 dirtyLoads.clear();
-                // Only these three hold load cells: the table, the open stack or project and the container drawer.
-                if (!disposed) for (const scope of [tbodyEl, shellEl, drawerBodyEl]) panes.patchLoads(scope, keys);
+                if (disposed) return;
+                // Only these three hold load cells: the table, the open stack or project and the container drawer; a section patches its own.
+                for (const scope of [tbodyEl, shellEl, drawerBodyEl]) panes.patchLoads(scope, keys);
+                const current = sections[ui.section], mount = sectionEls.get(ui.section);
+                if (current && current.live && mount && !mount.hidden) current.live(mount, keys);
             });
         });
-        const unsubscribeHostStats = store.onHostStats(() => {
+        // Host stats: the keys a section's live() gets for them are "host:<hostId>".
+        const unsubscribeHostStats = store.onHostStats(hostId => {
+            dirtyHosts.add('host:' + hostId);
             if (gaugeFrame) return;
-            gaugeFrame = requestAnimationFrame(() => { gaugeFrame = 0; if (!disposed) paintGauges(Object.assign(liveInfo(), { state, hosts: state.hosts })); });
+            gaugeFrame = requestAnimationFrame(() => {
+                gaugeFrame = 0;
+                if (disposed) return;
+                paintGauges(Object.assign(liveInfo(), { state, hosts: state.hosts }));
+                const keys = new Set(dirtyHosts), current = sections[ui.section], mount = sectionEls.get(ui.section);
+                dirtyHosts.clear();
+                if (current && current.live && mount && !mount.hidden) current.live(mount, keys);
+            });
         });
         scrollEl.addEventListener('scroll', scheduleLive, { passive: true, signal });
         shellEl.addEventListener('scroll', scheduleLive, { passive: true, capture: true, signal });
@@ -1063,10 +912,12 @@
             cancelAnimationFrame(liveFrame);
             cancelAnimationFrame(loadFrame);
             cancelAnimationFrame(gaugeFrame);
-            clearTimeout(announceTimer);
             clearTimeout(prefsTimer);
-            savePrefs(currentPrefs());
-            for (const el of [...toastTimers.keys()]) removeToast(el);
+            shell.savePrefs(currentPrefs());
+            toaster.dispose();
+            tip.dispose();
+            for (const section of Object.values(sections)) if (section && section.dispose) section.dispose();
+            if (containers && containers.dispose) containers.dispose();
             unsubscribe();
             unsubscribeStats();
             unsubscribeHostStats();
