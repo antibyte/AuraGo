@@ -210,7 +210,10 @@ func PackModels(page []byte, d Definition, files []ModelFile) ([]byte, error) {
 	return out.Bytes(), nil
 }
 func LoadPackage(data []byte, expected string) (*Package, error) {
-	if len(data) > MaxArchive || expected == "" || Digest(data) != expected {
+	if len(data) > MaxArchive {
+		return nil, fmt.Errorf("package too large: %d bytes, the limit is %d bytes", len(data), MaxArchive)
+	}
+	if expected == "" || Digest(data) != expected {
 		return nil, fmt.Errorf("package SHA-256 mismatch")
 	}
 	archive, e := zip.NewReader(bytes.NewReader(data), int64(len(data)))

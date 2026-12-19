@@ -25,6 +25,9 @@ var wasbasRuntimePins string
 var wbTarget = regexp.MustCompile("^(windows|darwin|linux)_(amd64|arm64)$")
 var wbVersion = regexp.MustCompile("^v?[a-zA-Z0-9][a-zA-Z0-9_.-]{0,80}$")
 var wbExportSlot = make(chan struct{}, 1)
+
+// wasbasExportReadTimeout bounds the whole request body read while the export slot is held (a variable for tests).
+var wasbasExportReadTimeout = 10 * time.Minute
 var errWBRuntime = errors.New("runtime_unavailable")
 
 func wasbasRuntime(ctx context.Context, dir, target string, network bool) ([]byte, error) {
@@ -167,6 +170,8 @@ func handleWasBasExport(s *Server) http.HandlerFunc {
 			writeWasBasError(w, 429, "busy", "")
 			return
 		}
+		// The slot is held while the body is read: a trickled upload must not hold it for ever.
+		_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(wasbasExportReadTimeout))
 		target := r.URL.Query().Get("target")
 		if r.URL.Query().Get("format") == "native" {
 			serveWasBasNative(w, r, target)
