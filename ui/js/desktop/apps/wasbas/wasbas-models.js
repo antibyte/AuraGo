@@ -132,8 +132,13 @@
         const body = res && res.body;
         if (!body || typeof body.getReader !== 'function') {
             // Without a stream the whole body is held in memory: the announced length is checked first, and a body
-            // without a usable length is refused.
-            const head = res.headers && typeof res.headers.get === 'function' ? res.headers.get('content-length') : null;
+            // without a usable length is refused. arrayBuffer() decodes a compressed body first, so any
+            // content-encoding other than identity is refused, as is an answer that is missing altogether.
+            const headers = res && res.headers && typeof res.headers.get === 'function' ? res.headers : null;
+            if (!headers) return { reason: 'network' };
+            const coding = headers.get('content-encoding');
+            if (coding && String(coding).trim().toLowerCase() !== 'identity') return { reason: 'network' };
+            const head = headers.get('content-length');
             const announced = head !== null && /^\d+$/.test(String(head).trim()) ? Number(head) : -1;
             if (announced < 0) return { reason: 'network' };
             if (announced > size) return { reason: 'checksum' };
@@ -258,10 +263,12 @@
         }
     }
 
-    async function getBytes(doFetch, url, signal) {
+    // getBytes → {bytes} | {reason} | null: it reads at most size bytes (the pinned size); more is 'checksum', fewer or an
+    // unusable body is 'network', a failed request is null.
+    async function getBytes(doFetch, url, signal, size) {
         const res = await doFetch(url, { credentials: 'same-origin', cache: 'no-store', signal });
         if (!res || res.status !== 200) return null;
-        return res.arrayBuffer();
+        return readBounded(res, size);
     }
 
     // askOnce asks the user once per attempt: the question of a model is shared by the callers of one run, a yes covers
@@ -348,15 +355,16 @@
         }
         if (!live()) return stale;
         if (!o.bytes) return { ok: true };
-        let bytes;
+        let got;
         try {
-            bytes = await getBytes(doFetch, FILE_URL + encodeURIComponent(name), signal);
+            got = await getBytes(doFetch, FILE_URL + encodeURIComponent(name), signal, model.size);
         } catch (err) {
-            bytes = null;
+            got = null;
         }
         if (!live()) return stale;
-        if (!bytes) return bad('network');
-        if (bytes.byteLength !== model.size || !await verified(bytes, model.sha256, o.subtle)) return bad('checksum');
+        if (!got || got.reason === 'network') return bad('network');
+        const bytes = got.bytes;
+        if (!bytes || bytes.byteLength !== model.size || !await verified(bytes, model.sha256, o.subtle)) return bad('checksum');
         return { ok: true, bytes };
     }
 
@@ -459,7 +467,8 @@
                         const view = decodeBase64(pageText('wb-engine'), pin.size);
                         bytes = view ? view.buffer : null;
                     } else {
-                        bytes = await getBytes(doFetch, WASM_URL, signal);
+                        const got = await getBytes(doFetch, WASM_URL, signal, pin.size);
+                        bytes = got && got.bytes ? got.bytes : null;
                     }
                     if (!bytes || bytes.byteLength !== pin.size || !await verify(bytes, pin.sha256, subtle)) throw new Error('engine');
                     cache.set('engine', bytes);

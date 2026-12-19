@@ -50,8 +50,8 @@ function harness({ downloads = true, answer = true, good = true, listStates } = 
   };
   const doFetch = async url => {
     calls.fetch.push(url);
-    if (url === '/js/vendor/wasbas/cactus.wasm') return { status: 200, arrayBuffer: async () => bytesOf(WASM.size, 1) };
-    if (url.startsWith('/api/wasbas/models/file?name=needle3')) return { status: 200, arrayBuffer: async () => bytesOf(NEEDLE.size, good ? 1 : 2) };
+    if (url === '/js/vendor/wasbas/cactus.wasm') return okBody(() => bytesOf(WASM.size, 1));
+    if (url.startsWith('/api/wasbas/models/file?name=needle3')) return okBody(() => bytesOf(NEEDLE.size, good ? 1 : 2));
     return { status: 404 };
   };
   const status = {
@@ -66,6 +66,11 @@ function harness({ downloads = true, answer = true, good = true, listStates } = 
     return posted;
   };
   return { calls, source, run, rewind: () => { listN = 0; } };
+}
+
+// A same-origin answer with an announced length, as the model store requires it.
+function okBody(make) {
+  return { status: 200, headers: { get: k => (k === 'content-length' ? String(make().byteLength) : null) }, arrayBuffer: async () => make() };
 }
 
 const tests = [];
@@ -92,7 +97,7 @@ test('two models ask twice, in order and one at a time; a declined whistle fails
     if (url === '/api/wasbas/models/download') { downloaded.add(JSON.parse(opts.body).name); return { started: true }; }
     return { downloads: true, models: ['needle3', 'whistle'].map(name => ({ name, state: downloaded.has(name) ? 'ready' : 'missing' })) };
   };
-  const doFetch = async url => ({ status: 200, arrayBuffer: async () => bytesOf(url.includes('cactus.wasm') ? WASM.size : NEEDLE.size, 1) });
+  const doFetch = async url => (okBody(() => bytesOf(url.includes('cactus.wasm') ? WASM.size : NEEDLE.size, 1)));
   const source = IDE.createModelSource({ api, t: k => k, status, fetch: doFetch, subtle: sub, pollMs: 0 });
   const posted = [];
   const done = source.start(['wb_ai.transcribe', 'wb_ai.complete'], 'run-2m', m => posted.push(m));
@@ -112,7 +117,7 @@ test('a declined first model does not stop the second question', async () => {
   const asks = [];
   const status = { show() {}, clear() {}, ask: async name => { asks.push(name); return false; } };
   const api = async () => ({ downloads: true, models: [] });
-  const doFetch = async () => ({ status: 200, arrayBuffer: async () => bytesOf(WASM.size, 1) });
+  const doFetch = async () => (okBody(() => bytesOf(WASM.size, 1)));
   const source = IDE.createModelSource({ api, t: k => k, status, fetch: doFetch, subtle, pollMs: 0 });
   const posted = [];
   await source.start(['wb_ai.describe', 'wb_ai.complete'], 'run-3', m => posted.push(m));
@@ -150,7 +155,7 @@ test('verify and the model source work through the fallback when crypto.subtle i
   const wasm = Uint8Array.from({ length: WASM.size }, (_, i) => i & 255);
   const calls = [];
   const api = async url => ({ downloads: true, models: [] });
-  const doFetch = async url => { calls.push(url); return { status: 200, arrayBuffer: async () => wasm.buffer.slice(0) }; };
+  const doFetch = async url => { calls.push(url); return okBody(() => wasm.buffer.slice(0)); };
   const source = IDE.createModelSource({ api, t: k => k, status: { show() {}, ask: async () => false, clear() {} }, fetch: doFetch, subtle: 'js', pollMs: 0 });
   const posted = [];
   await source.start(['wb_ai.complete'], 'run-js', m => posted.push(m));
@@ -207,7 +212,7 @@ test('a question cleared by stop or re-run is not in this run and the next run a
     if (url === '/api/wasbas/models/download') return { started: true };
     return { downloads: true, models: [{ name: 'needle3', state: calls.asks >= 3 ? 'ready' : 'missing' }] };
   };
-  const doFetch = async url => url.includes('cactus.wasm') ? { status: 200, arrayBuffer: async () => bytesOf(WASM.size, 1) } : { status: 200, arrayBuffer: async () => bytesOf(NEEDLE.size, 1) };
+  const doFetch = async url => url.includes('cactus.wasm') ? okBody(() => bytesOf(WASM.size, 1)) : okBody(() => bytesOf(NEEDLE.size, 1));
   const source = IDE.createModelSource({ api, t: k => k, status, fetch: doFetch, subtle, pollMs: 0 });
   const posted = [];
   const first = source.start(['wb_ai.complete'], 'run-1', m => posted.push(m));
@@ -278,7 +283,7 @@ test('C1: needle3 declined and mirage failing its checksum name both models', as
   const status = { show: (state, info) => shown.push([state, info.name]), clear() {}, ask: async name => name !== 'needle3' };
   const sub = { async digest(alg, buf) { const v = new Uint8Array(buf); return hexBytes(v[0] === 1 && buf.byteLength === WASM.size ? WASM.sha256 : '00'.repeat(32)).buffer; } };
   const api = async url => (url === '/api/wasbas/models/download' ? { started: true } : { downloads: true, models: [{ name: 'mirage', state: 'ready' }, { name: 'needle3', state: 'missing' }] });
-  const doFetch = async url => ({ status: 200, arrayBuffer: async () => bytesOf(url.includes('cactus.wasm') ? WASM.size : MIRAGE.size, 1) });
+  const doFetch = async url => (okBody(() => bytesOf(url.includes('cactus.wasm') ? WASM.size : MIRAGE.size, 1)));
   const source = IDE.createModelSource({ api, t: k => k, status, fetch: doFetch, subtle: sub, pollMs: 0 });
   const posted = [];
   await source.start(['wb_ai.describe', 'wb_ai.complete'], 'run-c1', m => posted.push(m));
@@ -308,7 +313,7 @@ test('S3: a yes covers one attempt: stop during the download, the next run asks 
     if (url === '/api/wasbas/models/download') { downloading = true; return { started: true }; }
     return { downloads: true, models: [{ name: 'needle3', state: downloading ? 'downloading' : 'missing', loaded: 10 }] };
   };
-  const doFetch = async () => ({ status: 200, arrayBuffer: async () => bytesOf(WASM.size, 1) });
+  const doFetch = async () => (okBody(() => bytesOf(WASM.size, 1)));
   const source = IDE.createModelSource({ api, t: k => k, status, fetch: doFetch, subtle, pollMs: 5 });
   const first = source.start(['wb_ai.complete'], 'run-s3a', () => {});
   await new Promise(r => setTimeout(r, 40));
@@ -471,7 +476,7 @@ test('S-F7: a throwing digest fails that model only', async () => {
   };
   const status = { show() {}, clear() {}, ask: async () => true };
   const api = async () => ({ downloads: true, models: [{ name: 'mirage', state: 'ready' }, { name: 'needle3', state: 'ready' }] });
-  const doFetch = async url => ({ status: 200, arrayBuffer: async () => bytesOf(url.includes('cactus.wasm') ? WASM.size : url.includes('mirage') ? MIRAGE.size : NEEDLE.size, url.includes('mirage') ? 9 : 1) });
+  const doFetch = async url => (okBody(() => bytesOf(url.includes('cactus.wasm') ? WASM.size : url.includes('mirage') ? MIRAGE.size : NEEDLE.size, url.includes('mirage') ? 9 : 1)));
   const source = IDE.createModelSource({ api, t: k => k, status, fetch: doFetch, subtle: sub, pollMs: 0 });
   const posted = [];
   await source.start(['wb_ai.describe', 'wb_ai.complete'], 'run-f7', m => posted.push(m));
@@ -482,18 +487,66 @@ test('S-F8: a body that cannot stream is checked by its announced length before 
   let read = 0;
   const run = async headers => {
     const doFetch = async url => url.includes('cactus.wasm')
-      ? { status: 200, arrayBuffer: async () => bytesOf(WASM.size, 1) }
+      ? okBody(() => bytesOf(WASM.size, 1))
       : { status: 200, headers, arrayBuffer: async () => { read++; return bytesOf(NEEDLE.size, 1); } };
     const source = IDE.createModelSource({ api: async () => ({}), t: k => k, status: { show() {}, clear() {} }, fetch: doFetch, subtle, backend: true });
     const posted = [];
     await source.start(['wb_ai.complete'], 'run-f8', m => posted.push(m));
     return posted.filter(m => m.type === 'wb:ai-model').map(m => m.error || 'bytes');
   };
-  assert.deepEqual(await run({ get: () => String(NEEDLE.size + 1) }), ['checksum']);
+  assert.deepEqual(await run({ get: k => (k === 'content-length' ? String(NEEDLE.size + 1) : null) }), ['checksum']);
   assert.deepEqual(await run(undefined), ['network']);
   assert.equal(read, 0, 'nothing was read for either refusal');
-  assert.deepEqual(await run({ get: () => String(NEEDLE.size) }), ['bytes']);
+  assert.deepEqual(await run({ get: k => (k === 'content-length' ? String(NEEDLE.size) : null) }), ['bytes']);
   assert.equal(read, 1);
+});
+
+test('DS-F3: a compressed or missing answer without a stream is refused before it is decoded', async () => {
+  let read = 0;
+  const run = async make => {
+    const doFetch = async url => url.includes('cactus.wasm')
+      ? okBody(() => bytesOf(WASM.size, 1))
+      : make(() => { read++; return bytesOf(NEEDLE.size, 1); });
+    const source = IDE.createModelSource({ api: async () => ({}), t: k => k, status: { show() {}, clear() {} }, fetch: doFetch, subtle, backend: true });
+    const posted = [];
+    await source.start(['wb_ai.complete'], 'run-f3', m => posted.push(m));
+    return posted.filter(m => m.type === 'wb:ai-model').map(m => m.error || 'bytes');
+  };
+  const headers = h => ({ get: k => h[k] === undefined ? null : h[k] });
+  const answer = h => get => ({ status: 200, headers: headers(h), arrayBuffer: async () => get() });
+  assert.deepEqual(await run(answer({ 'content-length': String(NEEDLE.size), 'content-encoding': 'gzip' })), ['network']);
+  assert.equal(read, 0, 'a compressed body is never decoded');
+  assert.deepEqual(await run(answer({ 'content-length': String(NEEDLE.size), 'content-encoding': 'identity' })), ['bytes']);
+});
+
+test('DS-F3: the file route and the engine route stop at the pinned size', async () => {
+  const stream = (size, extra) => {
+    let sent = 0;
+    return {
+      status: 200,
+      headers: { get: () => null },
+      body: { getReader: () => ({ read: async () => {
+        if (sent >= size + extra) return { done: true };
+        const n = Math.min(65536, size + extra - sent);
+        sent += n;
+        return { done: false, value: new Uint8Array(n) };
+      }, cancel: async () => { sent = Infinity; } }) },
+    };
+  };
+  const run = async extra => {
+    const doFetch = async url => url.includes('cactus.wasm') ? okBody(() => bytesOf(WASM.size, 1)) : stream(NEEDLE.size, extra);
+    const source = IDE.createModelSource({ api: async () => ({}), t: k => k, status: { show() {}, clear() {} }, fetch: doFetch, subtle, backend: true });
+    const posted = [];
+    await source.start(['wb_ai.complete'], 'run-f3b', m => posted.push(m));
+    return posted.filter(m => m.type === 'wb:ai-model').map(m => m.error || 'bytes');
+  };
+  assert.deepEqual(await run(1), ['checksum'], 'one byte over the pinned size is refused');
+  assert.deepEqual(await run(-1), ['network'], 'a short body is a network failure');
+  const engineFetch = async () => stream(WASM.size, 1);
+  const source = IDE.createModelSource({ api: async () => ({}), t: k => k, status: { show() {}, clear() {} }, fetch: engineFetch, subtle, backend: true });
+  const posted = [];
+  await source.start(['wb_ai.complete'], 'run-f3c', m => posted.push(m));
+  assert.ok(posted.some(m => m.type === 'wb:ai-model' && m.error === 'failed'), 'an oversized engine fails the run');
 });
 
 let failed = 0;
