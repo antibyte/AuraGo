@@ -72,27 +72,28 @@ type rangeCond struct {
 // value at its own block. ref, nonNull and facts are scoped to the dominator subtree of the
 // block that made them. pinned holds the overflow checks an induction variable relies on.
 type rangeState struct {
-	pc      *passCtx
-	f       *ir.Func
-	dom     *ir.DomTree
-	heads   map[*ir.Block]*analysis.Loop
-	preds   map[*ir.Block][]rangeEdge
-	edges   map[rangeEdge][]rangeIv
-	base    map[*ir.Value]rangeIv
-	ref     map[*ir.Value]rangeIv
-	nonNull map[*ir.Value]bool
-	nn      map[*ir.Value]bool
-	undo    []rangeUndo
-	facts   []rangeFact
-	lins    map[*ir.Value]*rangeLin
-	pairs   map[*ir.Value]*ir.Value
-	paired  map[*ir.Block]bool
-	pinned  map[*ir.Value]bool
-	drop    map[*ir.Value]bool
-	konst   map[*ir.Value]bool
-	folds   []rangeFold
-	conds   []rangeCond
-	reduce  map[*ir.Value]bool
+	pc        *passCtx
+	f         *ir.Func
+	dom       *ir.DomTree
+	heads     map[*ir.Block]*analysis.Loop
+	preds     map[*ir.Block][]rangeEdge
+	edges     map[rangeEdge][]rangeIv
+	base      map[*ir.Value]rangeIv
+	ref       map[*ir.Value]rangeIv
+	nonNull   map[*ir.Value]bool
+	nn        map[*ir.Value]bool
+	undo      []rangeUndo
+	facts     []rangeFact
+	lins      map[*ir.Value]*rangeLin
+	catchable bool
+	pairs     map[*ir.Value]*ir.Value
+	paired    map[*ir.Block]bool
+	pinned    map[*ir.Value]bool
+	drop      map[*ir.Value]bool
+	konst     map[*ir.Value]bool
+	folds     []rangeFold
+	conds     []rangeCond
+	reduce    map[*ir.Value]bool
 }
 
 // rangeChecks removes checks that cannot fail and folds integer compares and branch conditions
@@ -114,6 +115,7 @@ func rangeChecks(pc *passCtx, f *ir.Func) bool {
 	s.ref = map[*ir.Value]rangeIv{}
 	s.nonNull = map[*ir.Value]bool{}
 	s.lins = map[*ir.Value]*rangeLin{}
+	s.catchable = sbCatchable(pc.m)
 	s.pairs = map[*ir.Value]*ir.Value{}
 	s.paired = map[*ir.Block]bool{}
 	s.pinned = map[*ir.Value]bool{}
@@ -576,6 +578,8 @@ func (s *rangeState) value(v *ir.Value) {
 		if v.Op == ir.OpCheckNull && len(v.Args) > 0 {
 			s.markNonNull(v.Args[0])
 		}
+	case s.rangeIsDim(v):
+		s.refineDim(v)
 	case v.Op >= ir.OpTestBounds && v.Op <= ir.OpTestNarrow:
 		c, _ := ir.CheckOf(v.Op)
 		if !s.pinned[v] && s.proven(c, v.AuxInt, v.Args) {
@@ -714,6 +718,10 @@ func (s *rangeState) linAt(v *ir.Value, depth int) *rangeLin {
 			l = rangeSum(s.linAt(v.Args[0], depth+1), 1, s.linAt(v.Args[1], depth+1), -1)
 		case ir.OpNeg:
 			l = rangeSum(s.linAt(v.Args[0], depth+1), -1, nil, 0)
+		case ir.OpCall:
+			if s.rangeIsDim(v) {
+				l = s.dimLin(v, depth)
+			}
 		case ir.OpMul:
 			if k, ok := rangeConstOK(v.Args[1]); ok {
 				l = rangeSum(s.linAt(v.Args[0], depth+1), k, nil, 0)

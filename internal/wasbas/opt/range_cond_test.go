@@ -99,3 +99,30 @@ Print F(3)
 		})
 	}
 }
+
+// $rt_arr_dim returns ub - lb + 1 exactly, or fails (fatally outside Try), so Dim a(n - 1) with a
+// loop to n - 1 needs no check, a loop to n keeps it, and a catchable program gets no refinement.
+func TestRangeDimLength(t *testing.T) {
+	loop := func(dim, to string) string {
+		return "Function F(n As Integer) As Integer\n  Dim a(" + dim + ") As Integer\n  Dim i As Integer\n  Dim s As Integer = 0\n" +
+			"  For i = " + to + "\n    a(i) = i\n    s += a(i)\n  Next\n  Return s\nEnd Function\nPrint F(10)\n"
+	}
+	try := "Try\n  Print F(3)\nCatch e As RuntimeError\n  Print e.Number\nEnd Try\n"
+	for _, c := range []struct {
+		name, src string
+		want      int
+	}{
+		{"n-1 to n-1", loop("n - 1", "0 To n - 1"), 0},
+		{"n to n", loop("n", "0 To n"), 0},
+		{"1 to n", loop("1 To n", "1 To n"), 0},
+		{"n-1 to n", loop("n - 1", "0 To n"), 1},
+		{"1 to n, loop from 0", loop("1 To n", "0 To n"), 1},
+		{"catchable", loop("n - 1", "0 To n - 1") + try, 1},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if n := rangeFuncBounds(t, c.src, "F"); n != c.want {
+				t.Fatalf("%d bounds checks left, want %d", n, c.want)
+			}
+		})
+	}
+}
