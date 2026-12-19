@@ -148,10 +148,10 @@ End Sub
 ' DrawCompare is the Compare panel: how close the AI words are to the prepared ones. The probability is a display
 ' value only, never a filter.
 Public Sub DrawCompare(c As Integer, aiOff As Boolean)
-    Dim k As Integer, s As String, pair As String, x As Integer = FX, y As Integer = 424
-    Plate x, y, 440, 108, colM(c)
-    Say x + 10, y + 7, "COMPARE", colA(c), 15
-    Say x + 100, y + 7, "prepared subtitles and AI words", &H8FA0D8, 15
+    Dim k As Integer, s As String, pair As String, s2 As String, x As Integer = FX, y As Integer = 420
+    Plate x, y, 440, 112, colM(c)
+    Say x + 10, y + 5, "COMPARE", colA(c), 15
+    Say x + 100, y + 5, "prepared subtitles and AI words", &H8FA0D8, 15
     If aState(c) <> 3 Then
         If aiOff Then
             Say x + 10, y + 34, "AI model not available: prepared subtitles", &HFFC860, 15
@@ -166,22 +166,27 @@ Public Sub DrawCompare(c As Integer, aiOff As Boolean)
         Say x + 10, y + 54, "Your recording has no printed text to compare with.", &H9AA6D0, 15
         Exit Sub
     End If
-    Say x + 10, y + 31, "Word match " & CInt(aMatch(c)) & " %   Offset " & CInt(aOff(c)) & " ms   Language " & aLang(c), &HDDE4F8, 15
-    Say x + 10, y + 51, "Probability " & CInt(aProb(c) * 100) / 100, &HDDE4F8, 15
-    Rect x + 190, y + 55, 110, 8, &H1A2240
-    Rect x + 190, y + 55, CInt(110 * Clamp01(aProb(c))), 8, &H8DF0C0
-    Say x + 310, y + 51, "display only", &H9AA6D0, 15
+    Say x + 10, y + 24, "Word match " & CInt(aMatch(c)) & " %   Offset " & CInt(aOff(c)) & " ms   Language " & aLang(c), &HDDE4F8, 15
+    Say x + 10, y + 42, "Probability " & CInt(aProb(c) * 100) / 100, &HDDE4F8, 15
+    Rect x + 190, y + 46, 110, 8, &H1A2240
+    Rect x + 190, y + 46, CInt(110 * Clamp01(aProb(c))), 8, &H8DF0C0
+    Say x + 310, y + 42, "display only", &H9AA6D0, 15
     If nDiff(c) = 0 Then
-        Say x + 10, y + 74, "No differing words.", &H8DF0C0, 15
+        Say x + 10, y + 63, "No differing words.", &H8DF0C0, 15
         Exit Sub
     End If
-    Say x + 10, y + 71, "Differs (printed -> heard)", &H9AA6D0, 15
-    s = ""
+    Say x + 10, y + 60, "Differs (printed -> heard)", &H9AA6D0, 15
+    s = "": s2 = ""
     For k = 0 To nDiff(c) - 1
         pair = dRef(c * 4 + k) & " -> " & dHyp(c * 4 + k)
-        If Len(s) + Len(pair) + 2 > 46 Then Exit For
-        If Len(s) > 0 Then s = s & "  "
-        s = s & pair
+        If s2 = "" AndAlso Len(s) + Len(pair) + 2 <= 46 Then
+            If Len(s) > 0 Then s = s & "  "
+            s = s & pair
+        ElseIf Len(s2) + Len(pair) + 2 <= 46 Then
+            If Len(s2) > 0 Then s2 = s2 & "  "
+            s2 = s2 & pair
+        End If
     Next
-    Say x + 10, y + 89, s, &HFFBE46, 15
+    Say x + 10, y + 77, s, &HFFBE46, 15
+    Say x + 10, y + 94, s2, &HFFBE46, 15
 End Sub

@@ -38,6 +38,22 @@ Public Sub BuildWave(c As Integer)
     Next
 End Sub
 
+' Level is the loudness of the clip around time pt (0 to 1), read from the stored waveform, so it needs no audio output.
+Public Function Level(c As Integer, pt As Double) As Double
+    Dim i As Integer, i0 As Integer, n As Integer, sum As Double, k As Integer
+    If Not wvOk(c) OrElse cDur(c) <= 0 Then Return 0
+    i0 = CInt(pt / cDur(c) * COLS)
+    For i = i0 - 4 To i0 + 4
+        If i >= 0 AndAlso i < COLS Then
+            k = c * COLS + i
+            sum = sum + (wvHi(k) - wvLo(k)) / 2
+            n = n + 1
+        End If
+    Next
+    If n = 0 Then Return 0
+    Return Clamp01(sum / n * 1.8)
+End Function
+
 Sub Block(x0 As Double, x1 As Double, y As Integer, col As Integer, a As Double, txt As String, ink As Integer)
     Dim w As Double = Max(2, x1 - x0 - 1)
     SetAlpha a

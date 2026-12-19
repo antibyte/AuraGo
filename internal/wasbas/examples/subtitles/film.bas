@@ -46,9 +46,9 @@ End Sub
 Sub Glow(x As Double, y As Double, r As Double, col As Integer, a As Double)
     Dim k As Integer
     SetBlend 1
-    For k = 1 To 12
-        SetAlpha a * (1 + (12 - k) / 5)
-        Circle x, y, r * k / 12, col
+    For k = 1 To 24
+        SetAlpha a * 0.5 * (1 + (24 - k) / 9)
+        Circle x, y, r * k / 24, col
     Next
     SetBlend 0
     SetAlpha 1
@@ -66,16 +66,18 @@ Sub Ridge(c As Integer, k As Integer, t As Double, base As Double, amp As Double
 End Sub
 
 Sub Aurora(c As Integer, t As Double)
-    Dim r As Integer, x As Integer, y As Double, h As Double, cols(2) As Integer
+    Dim r As Integer, x As Integer, y As Double, h As Double, cols(2) As Integer, l As Integer, f As Double
     cols(0) = colA(c): cols(1) = RGB(60, 200, 215): cols(2) = RGB(150, 120, 255)
     SetBlend 1
     For r = 0 To 2
         For x = 0 To FW - 1 Step 6
             y = FY + 50 + r * 30 + 26 * Sin(x * 0.011 + t * (0.45 + r * 0.17) + r * 2.1) + 14 * Sin(x * 0.027 - t * 0.6 + r)
-            h = 48 + 20 * Sin(x * 0.02 + t * 0.8 + r * 1.3)
-            SetAlpha 0.05
-            Rect FX + x, y, 6, h, cols(r)
-            Rect FX + x, y + h * 0.35, 6, h * 0.3, cols(r)
+            h = (48 + 20 * Sin(x * 0.02 + t * 0.8 + r * 1.3)) * (0.8 + 0.7 * vox)
+            SetAlpha 0.018 + 0.016 * vox
+            For l = 0 To 4
+                f = 1 - l * 0.2
+                Rect FX + x, CInt(y + h * (1 - f) / 2), 6, CInt(h * f), cols(r)
+            Next
         Next
     Next
     SetBlend 0
@@ -83,7 +85,7 @@ Sub Aurora(c As Integer, t As Double)
 End Sub
 
 Sub Mountains(c As Integer, t As Double)
-    Glow FX + 575, FY + 82, 90, colA(c), 0.012
+    Glow FX + 575, FY + 82, 90 + 45 * vox, colA(c), 0.012 * (1 + 2.5 * vox)
     SetAlpha 1
     Circle FX + 575, FY + 82, 21, RGB(236, 230, 255)
     Circle FX + 567, FY + 76, 4, RGB(205, 198, 235)
@@ -95,12 +97,12 @@ End Sub
 
 Sub Petals(c As Integer, t As Double)
     Dim i As Integer, x As Double, y As Double, r As Double
-    Glow FX + 560, FY + 70, 150, colM(c), 0.012
+    Glow FX + 560, FY + 70, 150, colM(c), 0.012 * (1 + 2 * vox)
     For i = 0 To 31
         x = FX + Hsh(i, 1, 4) * FW \ 255 + 22 * Sin(t * 0.5 + i)
         y = FY + FH + 20 - CInt(Hsh(i, 0, 6) * 7 + t * (14 + Hsh(i, 3, 6) \ 12)) Mod (FH + 40)
-        r = 5 + Hsh(i, 2, 4) \ 14
-        SetAlpha 0.1
+        r = (5 + Hsh(i, 2, 4) \ 14) * (1 + 0.3 * vox)
+        SetAlpha 0.1 + 0.1 * vox
         Circle x, y, r, colA(c)
         SetAlpha 0.3
         Circle x, y, r, colA(c), False
@@ -114,7 +116,7 @@ Sub Abyss(c As Integer, t As Double)
     For s = 0 To 4
         x0 = FX + 70 + s * 150 + 34 * Sin(t * 0.3 + s)
         x1 = x0 + 150 + 40 * Sin(t * 0.2 + s * 2)
-        SetAlpha 0.05
+        SetAlpha 0.04 + 0.07 * vox
         Triangle x0, FY, x0 + 46, FY, x1, FY + FH, colA(c)
         Triangle x0, FY, x1, FY + FH, x1 - 70, FY + FH, colA(c)
     Next
@@ -130,7 +132,7 @@ End Sub
 
 Sub Tuscany(c As Integer, t As Double)
     Dim i As Integer, x As Double, y As Double
-    Glow FX + 470, FY + 150 + 4 * Sin(t * 0.4), 150, colA(c), 0.01
+    Glow FX + 470, FY + 150 + 4 * Sin(t * 0.4), 150 + 60 * vox, colA(c), 0.01 * (1 + vox)
     SetAlpha 1
     Circle FX + 470, FY + 150 + 4 * Sin(t * 0.4), 40, RGB(255, 214, 150)
     Ridge c, 0, t, 78, 18, RGB(120, 50, 22)
@@ -152,10 +154,10 @@ Sub Ripples(c As Integer, t As Double)
     Rect FX, FY + 140, FW, FH - 140, colM(c)
     For i = 0 To 6
         p = t * 0.22 + i * 0.143 - Int(t * 0.22 + i * 0.143)
-        rx = 14 + p * 190
-        SetAlpha 0.8 * (1 - p)
+        rx = (14 + p * 190) * (1 + 0.3 * vox)
+        SetAlpha 0.8 * (1 - p) * (0.55 + 0.9 * vox)
         Ellipse FX + 90 + Hsh(i, 3, 3) * 560 \ 255, FY + 160 + Hsh(i, 4, 3) * 70 \ 255, rx, rx * 0.26, colA(c), False
-        SetAlpha 0.4 * (1 - p)
+        SetAlpha 0.4 * (1 - p) * (0.55 + 0.9 * vox)
         Ellipse FX + 90 + Hsh(i, 3, 3) * 560 \ 255, FY + 160 + Hsh(i, 4, 3) * 70 \ 255, rx * 0.8, rx * 0.2, colA(c), False
     Next
     SetAlpha 1
@@ -165,7 +167,7 @@ Sub Lamps(c As Integer, t As Double)
     Dim i As Integer, x As Double, y As Double, f As Double
     For i = 0 To 4
         x = FX + 70 + i * 150
-        f = 1 + 0.12 * Sin(t * 3 + i * 2) + 0.08 * Sin(t * 7.3 + i)
+        f = 1 + 0.12 * Sin(t * 3 + i * 2) + 0.08 * Sin(t * 7.3 + i) + 0.4 * vox
         Glow x, FY + 120, 72 * f, colA(c), 0.016
         SetAlpha 1
         Rect x - 2, FY + 126, 4, FH - 126, RGB(30, 22, 10)
@@ -182,11 +184,11 @@ End Sub
 
 Sub Rings(c As Integer, t As Double)
     Dim i As Integer, p As Double
-    Glow FX + FW / 2, FY + 120, 120, colM(c), 0.012
+    Glow FX + FW / 2, FY + 120, 120 + 50 * vox, colM(c), 0.012 * (1 + 2 * vox)
     For i = 0 To 4
         p = t * 0.3 + i * 0.2 - Int(t * 0.3 + i * 0.2)
-        SetAlpha 0.45 * (1 - p)
-        Circle FX + FW / 2, FY + 120, 20 + p * 190, colA(c), False
+        SetAlpha 0 + (0.35 + 0.6 * vox) * (1 - p)
+        Circle FX + FW / 2, FY + 120, (20 + p * 190) * (1 + 0.25 * vox), colA(c), False
     Next
     SetAlpha 1
 End Sub
@@ -237,7 +239,7 @@ End Function
 ' DrawSubs writes the page that is sounding at time pt. The page fades in shortly before its first word.
 Public Sub DrawSubs(c As Integer, pt As Double)
     Dim n As Integer = DN(c), i As Integer, cur As Integer, pg As Integer, first As Integer, pa As Double, swT As Double, s2 As Double
-    Dim x As Double, y As Double, l As Integer, lit As Double, g As Double, bump As Double, age As Double, sz As Integer, lines As Integer
+    Dim x As Double, y As Double, l As Integer, lit As Double, g As Double, bump As Double, age As Double, sz As Integer, lines As Integer, k As Integer
     If n = 0 Then Exit Sub
     swT = DS(c, 0) - 0.3
     For i = 1 To n - 1
@@ -269,10 +271,10 @@ Public Sub DrawSubs(c As Integer, pt As Double)
             bump = 0
             If age < 0.22 Then bump = Sin(age / 0.22 * PI)
             SetBlend 1
-            SetAlpha 0.2 * g * pa
-            Ellipse x + l * CW / 2, y + 13, l * CW / 2 + 16, 19, colA(c)
-            SetAlpha 0.16 * g * pa
-            Ellipse x + l * CW / 2, y + 13, l * CW / 2 + 26, 25, colA(c)
+            SetAlpha 0.035 * g * pa
+            For k = 0 To 9
+                Ellipse x + l * CW / 2, y + 13, l * CW / 2 + 28 - k * 2.4, 27 - k * 1.9, colA(c)
+            Next
             SetBlend 0
             sz = 26 + CInt(3 * bump)
             TextSize sz

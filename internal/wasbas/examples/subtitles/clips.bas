@@ -23,8 +23,9 @@ Public Dim aP(MAXC * MAXW - 1) As Double, aBad(MAXC * MAXW - 1) As Boolean
 Public Dim aMs(MAXC - 1) As Integer, aMatch(MAXC - 1) As Double, aWer(MAXC - 1) As Double, aOff(MAXC - 1) As Double
 Public Dim aProb(MAXC - 1) As Double, nDiff(MAXC - 1) As Integer
 Public Dim dRef(MAXC * 4 - 1) As String, dHyp(MAXC * 4 - 1) As String
+Public Dim vox As Double
 Public Dim colA(MAXC - 1) As Integer, colM(MAXC - 1) As Integer, colD(MAXC - 1) As Integer
-Dim tmpR(2 * MAXW) As String, tmpH(2 * MAXW) As String
+Dim tmpR(2 * MAXW) As String, tmpH(2 * MAXW) As String, pr(2 * MAXW) As String, ph(2 * MAXW) As String
 
 ' LoadClips reads the Data rows: the clip count, then per clip a header and its words (text, start ms, finish ms).
 Public Sub LoadClips()
@@ -121,6 +122,31 @@ Function Similar(a As String, b As String) As Boolean
     Return Left(a, 2) = Left(b, 2) OrElse InStr(1, a, b) > 0 OrElse InStr(1, b, a) > 0
 End Function
 
+' JoinPairs fills the differing pairs of a card in text order and joins the ones that only differ by a blank:
+' "w nocy -> wnocy" (glued) and "beetgenomen -> beet genomen" (split). The error counts are not touched.
+Sub JoinPairs(c As Integer, nt As Integer)
+    Dim k As Integer, n As Integer, a As String, b As String, x As String, y As String, r As String, h As String, two As Boolean
+    Do While k < nt AndAlso n < 4
+        r = pr(k): h = ph(k): two = False
+        If k + 1 < nt Then
+            a = pr(k): b = pr(k + 1): x = ph(k): y = ph(k + 1)
+            If x = "-" AndAlso y <> "-" AndAlso a & b = y Then
+                r = a & " " & b: h = y: two = True
+            ElseIf y = "-" AndAlso x <> "-" AndAlso a & b = x Then
+                r = a & " " & b: h = x: two = True
+            ElseIf a = "-" AndAlso b <> "-" AndAlso x & y = b Then
+                r = b: h = x & " " & y: two = True
+            ElseIf b = "-" AndAlso a <> "-" AndAlso x & y = a Then
+                r = a: h = x & " " & y: two = True
+            End If
+        End If
+        dRef(c * 4 + n) = r: dHyp(c * 4 + n) = h
+        n = n + 1
+        If two Then k = k + 2 Else k = k + 1
+    Loop
+    nDiff(c) = n
+End Sub
+
 ' Compare aligns the folded words the model heard with the prepared words (word edit distance) and fills the
 ' Compare panel: match, mean start offset, mean probability and up to four differing pairs (printed -> heard).
 Public Sub Compare(c As Integer)
@@ -177,11 +203,10 @@ Public Sub Compare(c As Integer)
             j = j - 1
         End If
     Loop
-    nDiff(c) = Min(4, nt)
-    For k = 0 To nDiff(c) - 1
-        dRef(c * 4 + k) = tmpR(nt - 1 - k)
-        dHyp(c * 4 + k) = tmpH(nt - 1 - k)
+    For k = 0 To nt - 1
+        pr(k) = tmpR(nt - 1 - k): ph(k) = tmpH(nt - 1 - k)
     Next
+    JoinPairs c, nt
     If nr > 0 Then aWer(c) = (sub1 + del + ins) * 100 / nr Else aWer(c) = 0
     aMatch(c) = Max(0, 100 - aWer(c))
     If offN > 0 Then aOff(c) = offSum / offN * 1000 Else aOff(c) = 0

@@ -7,7 +7,7 @@ Import Panel
 Import Work
 Import Help
 Public Dim sel As Integer, pt As Double, playing As Boolean, touring As Boolean = True, gap As Double, hinted As Boolean
-Public Dim tt As Double, dt As Double, helpOn As Boolean, nCards As Integer
+Public Dim tt As Double, dt As Double, helpOn As Boolean, nCards As Integer, recording As Boolean, recSec As Double
 
 Public Sub StopPlay()
     If playing AndAlso cSnd(sel) <> 0 Then StopSound cSnd(sel)
@@ -50,12 +50,12 @@ Public Sub DrawAll()
     SetBlend 0
     SetAlpha 1
     Cls &H05070E
-    DrawBackdrop sel, tt
+    If recording Then DrawBackdrop YOU, tt Else DrawBackdrop sel, tt
     Rect 0, 0, 960, FY, &H05070E
     Rect 0, 0, FX, 540, &H05070E
     Rect FX + FW, 0, 12, 540, &H05070E
     Rect FX, FY + FH, FW, 8, &H05070E
-    DrawSubs sel, pt
+    If recording Then DrawRec Else DrawSubs sel, pt
     DrawBadge sel, touring
     DrawModel AiReady() AndAlso Not aiOff, AiProgress(), asked, banner
     DrawLane sel, pt, tt
@@ -80,18 +80,23 @@ Public Sub AskAi(all As Boolean)
     If added Then Notify "Transcribing with the AI model ...", tt
 End Sub
 
-' RecordYou asks for the microphone, records six seconds (the call waits) and queues the recording as the card "You".
+' RecordYou asks for the microphone and starts a recording that runs on the demo's clock (MicStart and MicStop do
+' not wait), so the picture keeps moving: a countdown ring, a level meter and voice rings that follow MicLevel.
 Public Sub RecordYou()
-    Dim h As Integer
     If Not MicRequest() Then
         Notify "Microphone not available", tt
         Exit Sub
     End If
     StopPlay
-    Notify "Recording for 6 seconds - speak now", tt
-    DrawAll
-    Flip
-    h = MicRecord(6)
+    MicStart
+    recording = True: recSec = 0
+    Notify "Recording - speak now (R or Space stops)", tt
+End Sub
+
+' FinishRec stops the recording and queues it as the card "You".
+Public Sub FinishRec()
+    Dim h As Integer = MicStop()
+    recording = False
     MicOff
     If h = 0 Then
         Notify "Microphone not available", tt
@@ -99,11 +104,31 @@ Public Sub RecordYou()
     End If
     cSnd(YOU) = h
     cDur(YOU) = SoundDuration(h)
-    If cDur(YOU) < 1 Then cDur(YOU) = 6
+    If cDur(YOU) < 1 Then cDur(YOU) = Max(1, recSec)
     aState(YOU) = 0: aN(YOU) = 0
     nCards = YOU + 1
     Pick YOU
     If aiOff OrElse Not Enqueue(YOU) Then Notify "Recorded. No AI model to transcribe it", tt
+End Sub
+
+' DrawRec paints the recording overlay on the film: the ring runs down six seconds, the bar shows MicLevel.
+Sub DrawRec()
+    Dim k As Integer, a As Double, cx As Double = FX + FW / 2, cy As Double = FY + 128, w As Integer
+    LineWidth 5
+    For k = 0 To 59
+        a = -1.5708 + k * 0.10472
+        If k < 60 - recSec * 10 Then SetAlpha 0.95 Else SetAlpha 0.18
+        Line cx + 66 * Cos(a), cy + 66 * Sin(a), cx + 66 * Cos(a + 0.09), cy + 66 * Sin(a + 0.09), &HFF6A7A
+    Next
+    LineWidth 1
+    SetAlpha 1
+    Say CInt(cx) - 54, CInt(cy) - 20, "REC", &HFF6A7A, 28
+    Say CInt(cx) - 40, CInt(cy) + 12, Str(CInt(Max(0, 6 - recSec) * 10) / 10) & " s", &HFFFFFF, 20
+    w = CInt(240 * Clamp01(vox))
+    Rect cx - 120, FY + 222, 240, 12, &H0A0E1C
+    Rect cx - 120, FY + 222, w, 12, &H8DF0C0
+    Rect cx - 120, FY + 222, 240, 12, &H3A4580, False
+    Say CInt(cx) - 120, FY + 238, "level (from the microphone)", &H9AA6D0, 15
 End Sub
 
 Public Sub ReadKeys()
@@ -122,6 +147,10 @@ Public Sub ReadKeys()
     touring = False
     If helpOn Then
         helpOn = False
+        Exit Sub
+    End If
+    If recording Then
+        If kR OrElse kSp Then FinishRec
         Exit Sub
     End If
     If kUp Then Pick sel - 1
@@ -146,10 +175,23 @@ End Sub
 
 ' Tick runs the logic of one frame: keys, the job pump, the playhead and the tour.
 Public Sub Tick()
+    Dim target As Double
     dt = Min(0.1, DeltaTime())
     tt = tt + dt
     ReadKeys
+    If recording Then
+        recSec = recSec + dt
+        If recSec >= 6 Then FinishRec
+    End If
     Pump
+    target = 0
+    If recording Then
+        target = Clamp01(Max(0, MicLevel()) * 3)
+    ElseIf playing Then
+        BuildWave sel
+        target = Level(sel, pt)
+    End If
+    vox = vox + (target - vox) * 0.22
     If fresh >= 0 Then
         If fresh = sel Then Layout sel
         fresh = -1
