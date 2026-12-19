@@ -258,7 +258,7 @@
                 const gid = uid + '-banner-group', names = failed.map(item => item.host.name).join(', ');
                 out.push('<section class="dm-banner is-slim is-group" data-tone="bad" aria-labelledby="' + esc(gid) + '"><div class="dm-hline"><span class="dm-banner-icon">' + glyph('warning') + '</span><h3 class="dm-hline-title" id="' + esc(gid) + '">' + esc(t('banner_many', { count: failed.length })) + '</h3>'
                     + '<span class="dm-hline-reason" title="' + esc(names) + '">' + esc(names) + '</span><span class="dm-hline-actions"><button type="button" class="dm-btn is-small is-quiet" data-action="toggle-banners" data-focus-id="banner-group" aria-expanded="' + bannerUi.open + '">'
-                    + glyph('chevron', 'dm-chevron') + '<span>' + esc(t(bannerUi.open ? 'banner_hide' : 'banner_list')) + '</span></button></span></div>'
+                    + glyph('chevron', 'dm-chevron') + '<span>' + esc(bannerUi.open ? t('banner_hide') : t('banner_list')) + '</span></button></span></div>'
                     + (bannerUi.open ? '<ul class="dm-hlist">' + failed.map(item => '<li>' + bannerLine(snap, item.host, item.health, item.stale, 'span') + '</li>').join('') + '</ul>' : '') + '</section>');
             }
             // A host whose events cannot be followed is polled every few seconds instead; say so, without blocking anything. A host that

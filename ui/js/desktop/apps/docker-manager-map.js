@@ -794,6 +794,7 @@
             cancelAnimationFrame(fitFrame);
             cancelAnimationFrame(statFrame);
             if (unsubscribe) unsubscribe();
+            if (deps.tip && typeof deps.tip.off === 'function') deps.tip.off(uid + '-node');
             if (frame && frame.parentNode) frame.remove();
         }
 

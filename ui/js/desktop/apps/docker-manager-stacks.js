@@ -414,18 +414,15 @@
 
         const known = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
         const rings = (hostId, ids) => insight.sumRings(ids.map(id => ringOf(hostId, id)));
+        // A cheap signature of the rings of a stack (last sample time and length per container): nothing is summed while it is unchanged.
+        const ringSig = (hostId, ids) => ids.map(id => { const ring = ringOf(hostId, id), last = ring[ring.length - 1]; return last ? last.t + '.' + ring.length : '0'; }).join(',');
         const idsOf = el => String(el.dataset.ringIds || '').split(',').filter(Boolean);
         function patchFigure(el) {
-            const ids = idsOf(el), sum = ids.length ? rings(el.dataset.stackRing, ids) : [], last = sum[sum.length - 1], sig = last ? last.t + ':' + sum.length + ':' + ids.length : 'none';
+            const ids = idsOf(el), sig = ids.length ? ringSig(el.dataset.stackRing, ids) : 'none';
             if (el.dataset.sig === sig) return;
             el.dataset.sig = sig;
+            const sum = ids.length ? rings(el.dataset.stackRing, ids) : [], last = sum[sum.length - 1];
             const cpu = last ? charts.percent(last.cpu, lang) : '–', mem = last ? charts.bytes(last.mem, lang) : '–';
-            if (el.dataset.ringStyle === 'card') {
-                const cpuList = charts.series(sum, 'cpu');
-                el.innerHTML = '<span class="dm-sfig is-cpu"><b>' + esc(cpu) + '</b><span>' + esc(t('chart_cpu')) + '</span></span><span class="dm-sfig-curve">'
-                    + (last ? charts.sparkline(cpuList, { width: 120, height: 24, max: Math.max(10, ...cpuList.filter(known)), window: 60 }) : '') + '</span><span class="dm-sfig is-mem"><b>' + esc(mem) + '</b><span>' + esc(t('col_ram')) + '</span></span>';
-                return;
-            }
             if (el.dataset.ringStyle === 'card') {
                 const cpuList = charts.series(sum, 'cpu');
                 el.innerHTML = '<span class="dm-sfig is-cpu"><b>' + esc(cpu) + '</b><span>' + esc(t('chart_cpu')) + '</span></span><span class="dm-sfig-curve">'
@@ -438,9 +435,10 @@
                 + '<span class="dm-sfig"><b>' + esc(mem) + '</b><span>' + esc(t('col_mem')) + '</span></span>';
         }
         function patchTotals(box) {
-            const ids = idsOf(box), sum = rings(box.dataset.host, ids), last = sum[sum.length - 1], sig = last ? last.t + ':' + sum.length : 'none';
+            const ids = idsOf(box), sig = ids.length ? ringSig(box.dataset.host, ids) : 'none';
             if (box.dataset.sig === sig) return;
             box.dataset.sig = sig;
+            const sum = ids.length ? rings(box.dataset.host, ids) : [], last = sum[sum.length - 1];
             if (!last) return;
             const rate = window.DockerManagerContainers.rateSeries, times = sum.map(point => point.t), rx = rate(sum, 'net_rx'), tx = rate(sum, 'net_tx');
             const lastOf = list => { for (let i = list.length - 1; i >= 0; i -= 1) if (known(list[i])) return list[i]; return null; };

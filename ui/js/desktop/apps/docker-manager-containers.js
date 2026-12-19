@@ -46,7 +46,7 @@
     function create(deps) {
         const { t, esc, model, views, store, state, root, toast, announce, charts, lang, repaint, pref, setPref, findRow } = deps;
         const lifetime = new AbortController(), signal = lifetime.signal;
-        const ui = { sel: new Set(), anchor: '', sort: null, group: pref(PREF_GROUP, '1') !== '0', ver: 0, freezeUntil: 0, bump: 0, run: null, hover: null, rows: [], disposed: false };
+        const ui = { sel: new Set(), anchor: '', frozen: null, visibleKeys: null, sort: null, group: pref(PREF_GROUP, '1') !== '0', ver: 0, freezeUntil: 0, bump: 0, run: null, hover: null, rows: [], disposed: false };
         const loadSort = () => !!ui.sort && LOAD_SORTS.includes(ui.sort.key);
         const id12 = row => String(row.c.id).slice(0, 12);
         const label = action => views.actionLabel(action);
@@ -66,16 +66,20 @@
         }
         // The groups of the table for the filtered rows: grouped by compose project or one flat list, sorted inside the groups. Called inside the
         // memo of the root, so it runs when the data, the sort, the grouping or the frozen version change, never for a paint alone.
+        // The CPU / memory values of a sort stay frozen (ui.frozen) until the sort is chosen again, the refresh button is pressed or a fresh sample
+        // arrives inside the first 2.5 s; a listing reload keeps them, and a container without a value goes last.
         function arrange(rows, o) {
             ui.rows = rows;
-            return model.arrangeRows(rows, { group: ui.group, sort: ui.sort, values: loadSort() ? readValues(rows) : null, multiHost: o.multi, hostOrder: o.hostOrder });
+            if (!loadSort()) ui.frozen = null;
+            else if (!ui.frozen) ui.frozen = readValues(rows);
+            return model.arrangeRows(rows, { group: ui.group, sort: ui.sort, values: loadSort() ? ui.frozen : null, multiHost: o.multi, hostOrder: o.hostOrder });
         }
         function openFreeze() { ui.freezeUntil = Date.now() + FREEZE_MS; }
-        function refreshFrozen() { if (!loadSort()) return; ui.ver += 1; openFreeze(); repaint(); }
+        function refreshFrozen() { if (!loadSort()) return; ui.frozen = null; ui.ver += 1; openFreeze(); repaint(); }
         // While the window is open each batch of fresh samples re-reads the values once (at most every 350 ms).
         const unsubscribe = store.onStats(() => {
             if (!loadSort() || ui.bump || Date.now() > ui.freezeUntil) return;
-            ui.bump = setTimeout(() => { ui.bump = 0; if (ui.disposed) return; ui.ver += 1; repaint(); }, 350);
+            ui.bump = setTimeout(() => { ui.bump = 0; if (ui.disposed) return; ui.frozen = null; ui.ver += 1; repaint(); }, 350);
         });
 
         // The containers whose stats this module wants: the open drawer's container first, then (sorting by CPU or memory) the first 50 running
@@ -117,12 +121,31 @@
             announce(t('selected_count', { count: ui.sel.size }));
             repaint();
         }
-        function clearSelection() { if (ui.run) return; ui.sel.clear(); ui.anchor = ''; announce(t('selected_count', { count: 0 })); repaint(); }
+        function clearSelection() { if (ui.run) return; ui.sel.clear(); ui.anchor = ''; announce(t('selected_count', { count: 0 })); repaint(); settleFocus(); }
+        // Keeps only the selected rows that are part of the current view; the new count is announced when it changed.
         function prune(rows) {
+            ui.visibleKeys = null;
             if (!ui.sel.size) return;
-            const keys = new Set(rows.map(row => row.key));
+            const keys = ui.visibleKeys = new Set(rows.map(row => row.key)), before = ui.sel.size;
             for (const key of [...ui.sel]) if (!keys.has(key)) ui.sel.delete(key);
+            if (ui.sel.size !== before) { if (!ui.sel.size) ui.anchor = ''; announce(t('selected_count', { count: ui.sel.size })); settleFocus(); }
         }
+        // The selection bar replaces the filters; when it goes away the focus must not fall to the page: it moves to the first selected row
+        // that is still there, or to the group-by switch.
+        function settleFocus() {
+            if (typeof requestAnimationFrame !== 'function') return;
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                if (ui.disposed) return;
+                const active = document.activeElement;
+                if (active && active !== document.body && root.contains(active) && active.isConnected) return;
+                let target = null;
+                for (const key of ui.sel) { const tr = root.querySelector('tr.dm-row[data-row-key="' + CSS.escape(key) + '"]'); if (tr) { target = tr.querySelector('input[data-action="select-row"], [data-row-btn]') || tr; break; } }
+                if (!target) target = root.querySelector('[data-focus-id="groupby"]');
+                if (target && target.focus) target.focus({ preventScroll: true });
+            }));
+        }
+        // The selected rows that are in the current view right now (the same set the bulk buttons and the bar count).
+        const selectedRows = () => [...ui.sel].filter(key => !ui.visibleKeys || ui.visibleKeys.has(key)).map(findRow).filter(Boolean);
         function extras(canMutate) {
             if (!canMutate && ui.sel.size) ui.sel.clear();
             return { sel: ui.sel, canSelect: canMutate, sort: ui.sort };
@@ -141,11 +164,23 @@
 
         async function bulk(action) {
             if (ui.run || !store.canMutate()) return;
-            const rows = [...ui.sel].map(findRow).filter(Boolean), plan = model.bulkPlan(rows, action);
+            const rows = selectedRows(), plan = model.bulkPlan(rows, action);
             let targets = plan.run.slice();
-            if (plan.protectedRows.length) {
-                const names = plan.protectedRows.map(row => model.containerName(row.c)).join(', ');
-                const include = await deps.confirm({ title: t('protected_confirm_title'), message: t('bulk_protected_body', { names, action: label(action) }), confirmLabel: t('bulk_protected_include', { action: label(action) }), danger: true });
+            const names = list => list.map(row => model.containerName(row.c));
+            // One dialog. Stop and Restart of several containers ask first (title: action and count, up to 8 names, then "+N"); the protected ones are
+            // named in the same dialog and left out. Only protected containers: the dialog asks for them explicitly.
+            if (targets.length && (action !== 'start') && targets.length + plan.protectedRows.length > 1) {
+                const list = names(targets), shown = list.slice(0, 8).join(', ') + (list.length > 8 ? ' ' + t('bulk_confirm_more', { count: list.length - 8 }) : '');
+                const note = plan.protectedRows.length ? t('bulk_confirm_left_out', { names: names(plan.protectedRows).join(', ') }) : '';
+                const ok = await deps.confirm({ title: t('bulk_confirm_title', { action: label(action), count: targets.length }), message: shown, note, confirmLabel: t('bulk_confirm_label', { action: label(action), count: targets.length }), danger: true });
+                if (ui.disposed) return;
+                if (!ok) return;
+            } else if (!targets.length && plan.protectedRows.length) {
+                const include = await deps.confirm({ title: t('protected_confirm_title'), message: t('bulk_protected_body', { names: names(plan.protectedRows).join(', '), action: label(action) }), confirmLabel: t('bulk_protected_include', { action: label(action) }), danger: true });
+                if (ui.disposed) return;
+                if (include) targets = plan.protectedRows.slice();
+            } else if (plan.protectedRows.length) {
+                const include = await deps.confirm({ title: t('protected_confirm_title'), message: t('bulk_protected_body', { names: names(plan.protectedRows).join(', '), action: label(action) }), confirmLabel: t('bulk_protected_include', { action: label(action) }), danger: true });
                 if (ui.disposed) return;
                 if (include) targets = targets.concat(plan.protectedRows);
             }
@@ -169,12 +204,13 @@
             toast(message, run.failed.length ? 'error' : 'success');
             announce(message);
             repaint();
+            settleFocus();
         }
 
         // ---- toolbar -----------------------------------------------------------------------------------------------------
 
         function selbar() {
-            const rows = [...ui.sel].map(findRow).filter(Boolean), run = ui.run;
+            const rows = selectedRows(), run = ui.run;
             const count = action => { const plan = model.bulkPlan(rows, action); return plan.run.length + plan.protectedRows.length; };
             const button = (action, glyphName) => '<button type="button" class="dm-btn" data-action="bulk" data-bulk="' + action + '" data-focus-id="bulk:' + action + '" aria-label="' + esc(label(action)) + '" title="' + esc(label(action)) + '"' + (run || !count(action) ? ' disabled' : '') + '>' + views.glyph(glyphName) + '<span>' + esc(label(action)) + '</span></button>';
             const progress = run ? '<span class="dm-selbar-progress" role="status"><span>' + esc(t('bulk_progress', { action: label(run.action), done: run.done, total: run.total })) + '</span><progress class="dm-progress" max="' + run.total + '" value="' + run.done + '"></progress></span>' : '';
@@ -277,6 +313,7 @@
             switch (name) {
                 case 'sort':
                     ui.sort = model.nextSort(ui.sort, el.dataset.sort);
+                    ui.frozen = null;
                     ui.ver += 1;
                     if (loadSort()) openFreeze();
                     repaint();

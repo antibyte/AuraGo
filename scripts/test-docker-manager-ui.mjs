@@ -2089,6 +2089,9 @@ console.log('docker-manager ui tests: model and store ok');
     eq(I.storage(null).known, false, 'no df, no figures');
     const folded = I.foldEvents([{ host: 'l', id: 'a', name: 'web', action: 'die', t: 5, exit_code: 1 }, { host: 'l', id: 'a', name: 'web', action: 'die', t: 4, exit_code: 1 }, { host: 'l', id: 'b', name: 'db', action: 'start', t: 3 }]);
     eq(folded.map(item => [item.name, item.action, item.count]), [['web', 'die', 2], ['db', 'start', 1]], 'repeated events of one container fold into one line with a count');
+    const useRow = key => ({ key, hostId: 'l', c: { id: key, names: [key], state: 'running', image_id: 'img1', mounts: [{ type: 'volume', name: 'v1' }, { type: 'volume', name: 'v1' }], networks: ['n1'] } });
+    const used = I.usage([useRow('l/a'), useRow('l/a'), useRow('l/b')], { images: { l: {} }, volumes: { l: {} }, networks: { l: {} } }, 'volumes');
+    eq([used.volumes['l/v1'].map(item => item.key), Object.keys(used.images), Object.keys(used.networks)], [['l/a', 'l/b'], [], []], 'usage dedupes a container that lists a volume twice and computes only the kind asked for');
     const sums = I.sumRings([[{ t: 1000, cpu: 10, mem: 5 }, { t: 4000, cpu: 20, mem: 5 }], [{ t: 1000, cpu: 1, mem: 1 }]]);
     eq(sums.map(point => [point.t, point.cpu, point.mem]), [[0, 11, 6], [3000, 21, 6]], 'rings add up per 3 second bucket, a silent ring carries its last value');
     const many = Array.from({ length: 500 }, (_, index) => container('c' + index, { id: String(index).padStart(12, '0') }));
@@ -2182,6 +2185,40 @@ const full = {};
     assert.equal(typeof full.DockerManagerApp.dispose, 'function');
     assert.equal(typeof full.DockerManagerViews.create, 'function');
     assert.equal(typeof full.DockerManagerDialogs.create, 'function');
+}
+
+// ---- containers: the selection follows the view, the CPU / memory sort values stay frozen, the map's tooltip callback is removed ----------
+{
+    const rings = { 'l/aaa': [{ t: 1, cpu: 5, mem: 1 }], 'l/bbb': [{ t: 1, cpu: 40, mem: 1 }] };
+    const mkRow = (id, name) => ({ key: 'l/' + id, hostId: 'l', hostName: 'l', c: { id, names: ['/' + name], state: 'running', status: 'Up 1 hour', image: 'x' } });
+    const announced = [];
+    const base = {
+        t: key => key, esc: value => String(value), model: full.DockerManagerModel, views: { actionLabel: a => a }, charts: full.DockerManagerCharts, lang: 'en', state: { hosts: [], byHost: {}, stacks: {} },
+        root: { addEventListener() {}, contains: () => false, querySelector: () => null, querySelectorAll: () => [] }, toast() {}, announce: text => announced.push(text), repaint() {},
+        pref: (key, fallback) => (key === 'containers.group' ? '0' : fallback), setPref() {}, findRow: () => null,
+        store: { canMutate: () => true, onStats: () => () => {}, liveRing: (host, id) => rings[host + '/' + id] || [] }
+    };
+    const c = full.DockerManagerContainers.create(base);
+    const rowsAll = [mkRow('aaa', 'a'), mkRow('bbb', 'b'), mkRow('ccc', 'c')];
+    c.toggleSelect('l/aaa', false); c.toggleSelect('l/bbb', false);
+    c.prune([rowsAll[0], rowsAll[2]]);
+    eq([...c.extras(true).sel], ['l/aaa'], 'a selected container that the search or filter hides leaves the selection');
+    assert.ok(announced.some(text => text.includes('selected_count')), 'the new count is announced');
+    c.action('sort', { dataset: { sort: 'cpu' } });
+    const order = () => c.arrange(rowsAll.slice(0, 2), { multi: false, hostOrder: ['l'] })[0].rows.map(row => row.c.id).join();
+    eq(order(), 'bbb,aaa', 'the sort reads the rings when it is chosen');
+    rings['l/aaa'] = [{ t: 2, cpu: 90, mem: 1 }];
+    eq(order(), 'bbb,aaa', 'a later listing reload keeps the frozen values');
+    c.refreshFrozen();
+    eq(order(), 'aaa,bbb', 'the refresh button reads them again');
+    c.dispose();
+    const calls = [];
+    const tipEls = [];
+    const tipRoot = { addEventListener() {}, contains: () => false, append: el => tipEls.push(el), getBoundingClientRect: () => ({}) };
+    const shellSrc = read('ui/js/desktop/apps/docker-manager-shell.js'), mapSrc = read('ui/js/desktop/apps/docker-manager-map.js');
+    assert.ok(/off\(name\)\s*\{\s*callbacks\.delete\(name\)/.test(shellSrc), 'the tooltip can drop a callback');
+    assert.ok(/tip\.off\(uid \+ '-node'\)/.test(mapSrc), 'the map drops its tooltip callback when it is disposed');
+    void calls; void tipRoot;
 }
 
 // ---- the stack builders: the rail names the sections, the list groups the rows, user data never reaches the markup unescaped -----

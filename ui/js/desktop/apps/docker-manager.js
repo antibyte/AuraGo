@@ -93,6 +93,8 @@
             const find = value => container.querySelector('[data-focus-id="' + CSS.escape(value) + '"]');
             let next = find(focusId);
             if (!next && focusId.startsWith('act:')) next = find('row:' + focusId.slice(4, focusId.lastIndexOf(':')));
+            // The selection bar is gone (Clear, a finished run): the focus goes to the group-by switch.
+            if (!next && focusId.startsWith('bulk:')) next = find('groupby');
             next?.focus({ preventScroll: true });
         }
         function restoreFocus(target) {
@@ -162,7 +164,6 @@
             const hostKey = JSON.stringify(hosts.map(item => [item.id, item.name, item.color]));
             const rows = memos.rows([hostKey, state.scope].concat(scopeHosts.map(item => state.byHost[item.id]?.containers)), () => model.buildRows(hosts, state.byHost, state.scope));
             const multi = state.scope === 'all' && hosts.length > 1;
-            if (containers) containers.prune(rows);
             const view = memos.view([rows, ui.query, ui.filter, multi, hostKey, ui.section === 'containers', containers ? containers.sig() : ''], () => {
                 const visible = model.filterRows(rows, { query: ui.query, filter: ui.filter }), order = { multi, multiHost: multi, hostOrder: hosts.map(item => item.id) };
                 // Grouping by stack and the sort of the table belong to -containers.js; without it the plain groups.
@@ -179,6 +180,8 @@
                 })
                 : { stacks: [], external: [], singles: [] };
             const visible = view.visible, groups = view.groups;
+            // The selection only holds rows of the current view (rows in collapsed groups or behind "show more" are in view.visible and stay).
+            if (containers && ui.section === 'containers') containers.prune(visible);
             const hostStates = {}, stackOps = {}, prepareActive = {};
             for (const item of scopeHosts) hostStates[item.id] = sm.hostStacksState(state.stacks[item.id]);
             for (const entry of state.ops) {
@@ -912,8 +915,7 @@
                 // Only these three hold load cells: the table, the open stack or project and the container drawer; a section patches its own.
                 for (const scope of [tbodyEl, shellEl, drawerBodyEl]) panes.patchLoads(scope, keys);
                 if (containers) containers.live(drawerBodyEl, keys);
-                stacks.patch(stackListEl);
-                stacks.patch(shellEl);
+                if (ui.section === 'stacks') { stacks.patch(stackListEl); stacks.patch(shellEl); }
                 const current = sections[ui.section], mount = sectionEls.get(ui.section);
                 if (current && current.live && mount && !mount.hidden) current.live(mount, keys);
             });

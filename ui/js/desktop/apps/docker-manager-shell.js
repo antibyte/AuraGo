@@ -232,6 +232,7 @@
             root.addEventListener('keydown', event => { if (event.key === 'Escape' && !el.hidden) { event.preventDefault(); event.stopPropagation(); hide(); } }, { capture: true, signal });
             return {
                 on(name, fn) { callbacks.set(name, fn); },
+                off(name) { callbacks.delete(name); },
                 show, hide,
                 refresh(node) { if (target === node && !el.hidden) { const text = textOf(node); if (text) { el.textContent = text; place(); } else hide(); } },
                 isShown: () => !el.hidden, dispose() { hide(); el.remove(); }

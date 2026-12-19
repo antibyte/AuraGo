@@ -122,7 +122,7 @@
         }
         const memMeter = (points, host) => {
             const last = points[points.length - 1], share = memoryShare(points, host);
-            const tip = share.max > 0 ? t(share.own ? 'mem_bar_limit' : 'mem_bar_host', { max: charts.bytes(share.max, lang) }) : '';
+            const max = charts.bytes(share.max, lang), tip = share.max > 0 ? (share.own ? t('mem_bar_limit', { max }) : t('mem_bar_host', { max })) : '';
             return '<span class="dm-meter-tip"' + (tip ? ' title="' + tip.replace(/"/g, '&quot;') + '"' : '') + '>' + charts.meter(last.mem, share.max, { unit: 'bytes', lang, minFill: 5 }) + '</span>';
         };
         function fillOne(el, points, kind, host) {
