@@ -48,7 +48,7 @@ func TestDesktopDockerManagerCleanupBrowser(t *testing.T) {
 		"/api/docker-manager/": fixture, base + "local/cleanup/preview": preview,
 		base + "h_nas/cleanup/preview": preview, base + "h_nas/cleanup": apply,
 	}).CancelTimeout().Timeout(time.Minute)
-	page.MustEval(`()=>auditTest.openApp('docker-manager')`)
+	page.MustEval(`()=>{localStorage.setItem('docker-manager.ui.v1',JSON.stringify({section:'stacks'}));return auditTest.openApp('docker-manager')}`)
 	page.MustWait(`()=>!!document.querySelector('[data-action="pick-host"][data-host-id="h_nas"]')`)
 	click := func(selector string) { page.MustEval(`s=>document.querySelector(s).click()`, selector) }
 	selectValue := func(selector, value string) {

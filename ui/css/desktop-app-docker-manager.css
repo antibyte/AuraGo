@@ -318,6 +318,8 @@
     .dm-shell { grid-template-columns: minmax(0, 1fr); }
     .dm-rail { display: none; }
     .dm-narrow { display: block; }
+    .dm-banner:not(.is-compact) { grid-template-columns: auto minmax(0, 1fr); }
+    .dm-banner:not(.is-compact) .dm-banner-actions { grid-column: 1 / -1; }
     .dm-drawer { position: absolute; inset: 0 0 0 auto; z-index: 20; width: min(100%, 460px); box-shadow: var(--vd-theme-shadow-modal); }
     .dm-fact { grid-template-columns: 96px minmax(0, 1fr); }
 }

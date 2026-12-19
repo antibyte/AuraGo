@@ -470,7 +470,7 @@
             };
         }
 
-        return { glyph, dot, mark, statusAge, chip, statusLabel, actionLabel, reasonText, protectedText, protectedLabelText, errorText, stripAnsi, rail, railParts, railGauges, banners, tbody, tbodyItems, imageSummary, imageTone, moreText, gate, empty, drawer, diffHtml, keyOf, TABS };
+        return { glyph, dot, mark, statusAge, NAV_GLYPH, chip, statusLabel, actionLabel, reasonText, protectedText, protectedLabelText, errorText, stripAnsi, rail, railParts, railGauges, banners, tbody, tbodyItems, imageSummary, imageTone, moreText, gate, empty, drawer, diffHtml, keyOf, TABS };
     }
 
     window.DockerManagerViews = { create, TABS, LIVE_TABS, ACTION_GLYPH, NAV_GLYPH, GLYPHS };

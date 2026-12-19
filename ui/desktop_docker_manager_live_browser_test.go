@@ -396,7 +396,7 @@ func dockerManagerLiveApp(t *testing.T, fixture *dockerManagerFixture) *rod.Page
 	fixture.protectedDB, fixture.legacyContainers = true, true
 	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{"/api/docker-manager/": fixture})
 	page.MustEval(`()=>{const f=document.createElement('iframe');f.hidden=true;document.body.append(f);window.WebSocket=f.contentWindow.WebSocket}`)
-	page.MustEval(`()=>auditTest.openApp('docker-manager')`)
+	page.MustEval(`()=>{localStorage.setItem('docker-manager.ui.v1',JSON.stringify({section:'stacks'}));return auditTest.openApp('docker-manager')}`)
 	return page
 }
 

@@ -50,7 +50,7 @@ func TestDesktopDockerManagerScaleBrowser(t *testing.T) {
 	fixture := &dockerManagerScaleFixture{dockerManagerFixture: newDockerManagerFixture()}
 	fixture.setLocal(dockerManagerScaleContainers(49, 3251))
 	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{"/api/docker-manager/": fixture})
-	page.MustEval(`()=>auditTest.openApp('docker-manager')`)
+	page.MustEval(`()=>{localStorage.setItem('docker-manager.ui.v1',JSON.stringify({section:'stacks'}));return auditTest.openApp('docker-manager')}`)
 	dockerManagerWaitFor(t, "the stream subscription", func() bool { return strings.Contains(fixture.lastSubscription(), `"hosts":["local","h_nas","h_edge"]`) })
 	count := func(script string) int { return page.MustEval(script).Int() }
 	must := func(what, script string) {
