@@ -7,7 +7,6 @@
 (function () {
     'use strict';
 
-    const PORTS_SHOWN = 3;
     const FILE_NAMES = { compose: 'compose.yaml', env: '.env' };
 
     function create(deps) {
@@ -30,25 +29,14 @@
             return '<button type="button" class="dm-icon-btn' + (x.danger ? ' is-danger' : '') + '" data-action="' + action + '"' + (attrs || '') + ' data-focus-id="' + esc(x.focus || action)
                 + '" aria-label="' + esc(label) + '" title="' + esc(label) + '"' + (x.disabled ? ' disabled' : '') + (x.busy ? ' aria-busy="true"' : '') + '>' + glyph(glyphName) + '</button>';
         };
+        // An icon button that shows its label as well when the pane is wide enough (>= 560 px, see the stylesheet); the name stays in aria-label.
+        const adaptiveButton = (action, label, shortLabel, glyphName, attrs, o) => iconButton(action, label, glyphName, attrs, o).replace('class="dm-icon-btn', 'class="dm-icon-btn dm-labeled').replace('</button>', '<span class="dm-btn-label">' + esc(shortLabel) + '</span></button>');
         const opBadge = op => (op ? '<span class="dm-opbadge" role="status"><span class="dm-spinner is-small" aria-hidden="true"></span>' + esc(t('op_kind_' + op.kind)) + '</span>' : '');
         const spinner = () => '<div class="dm-empty-inner is-loading" role="status"><span class="dm-spinner" aria-hidden="true"></span><p>' + esc(t('loading')) + '</p></div>';
 
         function ageText(created, now) {
             const age = sm.age(created, now);
             return age ? t('stack_up', { age: t('age_' + age.unit, { count: age.n }) }) : '';
-        }
-
-        // Published ports in a list row: plain labels (the row is a button; the links live in the detail pane).
-        function portChips(ports) {
-            const seen = new Set(), labels = [];
-            for (const port of (Array.isArray(ports) ? ports : [])) {
-                const published = port && Number(port.public_port);
-                if (published && !seen.has(published)) { seen.add(published); labels.push(published); }
-            }
-            labels.sort((a, b) => a - b);
-            if (!labels.length) return '';
-            const shown = labels.slice(0, PORTS_SHOWN).map(label => '<span class="dm-port">' + label + '</span>').join('');
-            return '<span class="dm-srow-ports">' + shown + (labels.length > PORTS_SHOWN ? '<span class="dm-port is-more" title="' + esc(labels.slice(PORTS_SHOWN).join(', ')) + '">+' + (labels.length - PORTS_SHOWN) + '</span>' : '') + '</span>';
         }
 
         // ---- host cards --------------------------------------------------------------------------------------------------
@@ -104,50 +92,57 @@
             }
             return index;
         }
-        // One segment per container (at most 12), each in the tone of its status; a stack that is not created shows its services as empty segments.
-        function serviceBar(snap, row, s) {
+        // The tone of each container of a stack (a stack that is not created: its services as empty segments), and the tone the stack shows as a whole: its own
+        // status tone, raised to red as soon as one of its containers failed, so the segment, the edge and the state word never disagree.
+        function serviceTones(snap, row, s) {
             const found = (projectIndex(snap.rows || []).get(row.hostId + '|' + s.name) || []).map(item => model.statusOf(item.c).tone);
             const total = Math.max(found.length, s.services.total), tones = found.slice();
             while (tones.length < total) tones.push('idle');
             if (!found.length) for (let i = 0; i < Math.min(s.services.running, total); i += 1) tones[i] = 'ok';
+            return tones;
+        }
+        const shownTone = (s, tones) => (tones.includes('bad') ? 'bad' : sm.stackTone(s));
+        function serviceBar(tones) {
             return '<span class="dm-sbar" aria-hidden="true">' + tones.slice(0, 12).map(tone => '<i data-tone="' + tone + '"></i>').join('') + '</span>';
         }
         const countText = s => (s.services.total ? t('count_running_total', { running: s.services.running, total: s.services.total }) : t('stack_no_services'));
 
         function stackRow(snap, row) {
-            const s = Object.assign({ services: { total: 0, running: 0 }, ports: [] }, row.stack), tone = sm.stackTone(s), open = !!(snap.state.stack && snap.state.stack.key === row.key && !snap.state.detail);
+            const s = Object.assign({ services: { total: 0, running: 0 }, ports: [] }, row.stack), tone = shownTone(s, serviceTones(snap, row, s)), open = !!(snap.state.stack && snap.state.stack.key === row.key && !snap.state.detail);
             const op = s.operation && sm.isActiveState(s.operation.state) ? s.operation : null;
-            const sub = [statusText(s), countText(s)].join(' · ');
+            // A running stack is the normal case: only its count says more; any other state is named first.
+            const sub = (sm.stackStatusId(s) === 'running' ? [countText(s)] : [statusText(s), countText(s)]).join(' · ');
             return '<li class="dm-srow" data-tone="' + tone + '"' + staleAttr(snap, row.hostId) + '><button type="button" class="dm-srow-main" data-action="open-stack" data-stack-key="' + esc(row.key) + '" data-snav="' + esc(row.key) + '" data-focus-id="srow:' + esc(row.key)
                 + '" tabindex="-1"' + (open ? ' aria-current="true"' : '') + '>' + dot(tone) + '<span class="dm-srow-text"><span class="dm-name-line"><span class="dm-name">' + esc(s.name) + '</span>' + (snap.multi ? chip(row.hostName, model.colorOf(row.hostColor)) : '')
-                + '</span><span class="dm-sub">' + esc(sub) + '</span></span>' + figures(row.hostId, s, 'list') + portChips(s.ports) + opBadge(op) + '</button></li>';
+                + '</span><span class="dm-sub">' + esc(sub) + '</span></span>' + figures(row.hostId, s, 'list') + opBadge(op) + '</button>' + stackPortLinks(snap, row.hostId, s.ports, true) + '</li>';
         }
 
         // The ports of a stack as links where the host has an address a browser can use (the same rule as the service lines of the pane).
-        function stackPortLinks(snap, hostId, ports) {
+        // quiet = a list row: the links are no tab stops of their own (the keyboard reaches them in the pane).
+        function stackPortLinks(snap, hostId, ports, quiet) {
             const host = snap.hosts.find(item => item.id === hostId) || {}, links = sm.portLinks(ports, sm.linkAddress(host, snap.pageHost));
             if (!links.length) return '';
             const shown = links.slice(0, 4), rest = links.length - shown.length;
-            return '<span class="dm-scard-ports">' + shown.map(link => (link.url
-                ? '<a class="dm-port dm-portlink" href="' + esc(link.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(link.url) + '">' + esc(link.label) + '</a>'
+            return '<span class="dm-scard-ports' + (quiet ? ' is-row' : '') + '">' + shown.map(link => (link.url
+                ? '<a class="dm-port dm-portlink" href="' + esc(link.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(link.url) + '"' + (quiet ? ' tabindex="-1"' : '') + '>' + esc(link.label) + glyph('external', 'dm-port-ext') + '</a>'
                 : '<span class="dm-port" title="' + esc(t('port_not_linked')) + '">' + esc(link.label) + '</span>')).join('') + (rest > 0 ? '<span class="dm-port is-more" title="' + esc(links.slice(4).map(link => link.label).join(', ')) + '">+' + rest + '</span>' : '') + '</span>';
         }
 
         // The card of a stack: name, host, a word for any state but "running", the service bar, CPU and memory, the ports as links. The whole card opens the stack.
         function stackCard(snap, row) {
-            const s = Object.assign({ services: { total: 0, running: 0 }, ports: [] }, row.stack), tone = sm.stackTone(s), status = sm.stackStatusId(s), open = !!(snap.state.stack && snap.state.stack.key === row.key && !snap.state.detail);
+            const s = Object.assign({ services: { total: 0, running: 0 }, ports: [] }, row.stack), tones = serviceTones(snap, row, s), tone = shownTone(s, tones), status = sm.stackStatusId(s), open = !!(snap.state.stack && snap.state.stack.key === row.key && !snap.state.detail);
             const op = s.operation && sm.isActiveState(s.operation.state) ? s.operation : null, attrs = ' data-stack-key="' + esc(row.key) + '"';
             return '<li class="dm-srow dm-scard" data-tone="' + tone + '"' + staleAttr(snap, row.hostId) + attrs + '><button type="button" class="dm-srow-main dm-scard-main" data-action="open-stack"' + attrs + ' data-snav="' + esc(row.key) + '" data-focus-id="srow:' + esc(row.key)
                 + '" tabindex="-1"' + (open ? ' aria-current="true"' : '') + '><span class="dm-scard-head">' + dot(tone) + '<span class="dm-name">' + esc(s.name) + '</span>' + (snap.multi ? chip(row.hostName, model.colorOf(row.hostColor)) : '')
-                + (status !== 'running' ? '<span class="dm-scard-state" data-tone="' + tone + '">' + esc(statusText(s)) + '</span>' : '') + '</span>' + serviceBar(snap, row, s)
+                + (status !== 'running' ? '<span class="dm-scard-state" data-tone="' + tone + '">' + esc(statusText(s)) + '</span>' : '') + '</span>' + serviceBar(tones)
                 + '<span class="dm-scard-count">' + esc(countText(s)) + '</span>' + figures(row.hostId, s, 'card') + '</button>'
                 + '<span class="dm-scard-foot">' + stackPortLinks(snap, row.hostId, s.ports) + opBadge(op) + '</span>'
                 + iconButton('stack-more', t('action_more') + ': ' + s.name, 'more', attrs, { focus: 'smore2:' + row.key }).replace('class="dm-icon-btn', 'class="dm-icon-btn dm-scard-more') + '</li>';
         }
 
         function externalRow(snap, row) {
-            const p = Object.assign({ services: { total: 0, running: 0 }, ports: [] }, row.project), tone = sm.stackTone(p), busy = snap.state.busy.has(row.key);
-            const sub = [statusText(p), t('count_running_total', { running: p.services.running, total: p.services.total }), p.working_dir].filter(Boolean).join(' · ');
+            const p = Object.assign({ services: { total: 0, running: 0 }, ports: [] }, row.project), tone = shownTone(p, serviceTones(snap, { hostId: row.hostId }, { name: p.name, services: p.services })), busy = snap.state.busy.has(row.key);
+            const sub = (sm.stackStatusId(p) === 'running' ? [] : [statusText(p)]).concat(t('count_running_total', { running: p.services.running, total: p.services.total })).join(' · ');
             const attrs = ' data-host-id="' + esc(row.hostId) + '" data-project="' + esc(p.name) + '"';
             const actions = snap.canMutate ? '<div class="dm-srow-actions" role="group" aria-label="' + esc(t('row_actions_label', { name: p.name })) + '">'
                 + iconButton('project-action', t('action_start') + ': ' + p.name, 'play', attrs + ' data-act="start"', { focus: 'xp:' + row.key + ':start', disabled: busy })
@@ -156,7 +151,7 @@
             return '<li class="dm-srow" data-tone="' + tone + '"' + staleAttr(snap, row.hostId) + '><button type="button" class="dm-srow-main" data-action="open-project" data-host-id="' + esc(row.hostId) + '" data-project="' + esc(p.name) + '" data-snav="' + esc(row.key) + '" data-focus-id="srow:' + esc(row.key) + '" tabindex="-1"'
                 + (snap.state.project && snap.state.project.key === row.key && !snap.state.detail ? ' aria-current="true"' : '') + '>'
                 + dot(tone) + '<span class="dm-srow-text"><span class="dm-name-line"><span class="dm-name">' + esc(p.name) + '</span>' + (snap.multi ? chip(row.hostName, model.colorOf(row.hostColor)) : '')
-                + '</span><span class="dm-sub" title="' + esc(p.working_dir) + '">' + esc(sub) + '</span></span>' + figures(row.hostId, p, 'list') + portChips(p.ports) + '</button>' + actions + '</li>';
+                + '</span><span class="dm-sub" title="' + esc(p.working_dir) + '">' + esc(sub) + '</span></span>' + figures(row.hostId, p, 'list') + '</button>' + stackPortLinks(snap, row.hostId, p.ports, true) + actions + '</li>';
         }
 
         function singleRow(snap, row) {
@@ -165,7 +160,7 @@
             return '<li class="dm-srow" data-tone="' + status.tone + '"><button type="button" class="dm-srow-main" data-action="open-container" data-row-key="' + esc(row.key) + '" data-snav="c:' + esc(row.key) + '" data-focus-id="srow:c:' + esc(row.key) + '" tabindex="-1"'
                 + (snap.state.detail && snap.state.detail.key === row.key ? ' aria-current="true"' : '') + '>' + dot(status.tone) + '<span class="dm-srow-text"><span class="dm-name-line"><span class="dm-name">' + esc(name) + '</span>'
                 + (lock ? '<span class="dm-lock" role="img" aria-label="' + esc(views.protectedText(c)) + '" title="' + esc(views.protectedText(c)) + '">' + glyph('lock') + '</span>' : '') + (snap.multi ? chip(row.hostName, row.hostColor) : '')
-                + '</span><span class="dm-sub">' + esc(sub) + '</span></span></button></li>';
+                + '</span><span class="dm-sub">' + esc(sub) + '</span></span>' + (['running', 'unhealthy', 'starting'].includes(status.id) ? figures(row.hostId, { container_ids: [c.id] }, 'list') : '') + '</button></li>';
         }
 
         // "Show 200 more (N hidden)" at the end of a bounded list; a list item of its own so that the arrow keys reach it.
@@ -222,7 +217,8 @@
             // Every section shows at most 200 entries (snap.limit), the single containers of one image fold into a group (snap.open).
             const view = snap.groupView || Groups.view(Groups.state(), false);
             const bounded = (key, rows, render) => { const shownRows = Groups.page(rows, key, view.limit); return shownRows.items.map(render).concat(shownRows.more ? [moreRow(shownRows.more)] : []); };
-            const asCards = pref('stacks.view', 'cards') !== 'list';
+            // While the stack pane is open the left side is the compact list, whatever the Cards / List switch says.
+            const asCards = pref('stacks.view', 'cards') !== 'list' && !((snap.state.stack || snap.state.project) && !snap.state.detail);
             if (g.stacks.length) parts.push(group('stacks', t('group_stacks'), g.stacks.length, bounded('sec:stacks', g.stacks, row => (asCards ? stackCard(snap, row) : stackRow(snap, row))), asCards ? ' is-cards' : ''));
             if (g.external.length) parts.push(group('external', t('group_external'), g.external.length, bounded('sec:external', g.external, row => externalRow(snap, row))));
             if (g.singles.length) parts.push(group('singles', t('group_single'), g.singles.length, singleItems(snap, g, view)));
@@ -249,7 +245,7 @@
             const health = service.health ? ' · ' + t('svc_health_' + (['healthy', 'unhealthy', 'starting'].includes(service.health) ? service.health : 'none')) : '';
             const links = sm.portLinks(service.ports, sm.linkAddress(host, snap.pageHost));
             const ports = links.length ? '<span class="dm-svc-ports">' + links.map(link => (link.url
-                ? '<a class="dm-portlink" href="' + esc(link.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(link.url) + '">' + esc(link.label) + '</a>'
+                ? '<a class="dm-port dm-portlink" href="' + esc(link.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(link.url) + '">' + esc(link.label) + glyph('external', 'dm-port-ext') + '</a>'
                 : '<span class="dm-port" title="' + esc(t('port_not_linked')) + '">' + esc(link.label) + '</span>')).join('') + '</span>' : '';
             // The service's container id may be the full one; the container list, the stream and its rings use the 12-character id.
             const cid = String(service.container_id || '').slice(0, 12);
@@ -261,8 +257,9 @@
         }
 
         function tile(id, label) {
-            return '<figure class="dm-dchart" data-dchart="' + id + '"><figcaption><span class="dm-dchart-label">' + esc(label) + '</span><span class="dm-dchart-value" data-dchart-value>–</span></figcaption>'
-                + '<div class="dm-dchart-plot" data-dchart-plot><span data-dchart-svg></span></div></figure>';
+            const two = id === 'net';
+            return '<figure class="dm-dchart" data-dchart="' + id + '"><figcaption><span class="dm-dchart-label">' + esc(label) + '</span><span class="dm-dchart-value" data-dchart-value' + (two ? ' hidden' : '') + '>–</span></figcaption>'
+                + '<div class="dm-dchart-plot" data-dchart-plot><span data-dchart-svg></span></div>' + (two ? '<span class="dm-dchart-legend" data-dchart-legend></span>' : '') + '</figure>';
         }
         // The small total charts of the pane (CPU, memory, network of all containers of the stack), filled in place by patch().
         function totals(hostId, ids) {
@@ -316,8 +313,8 @@
             const attrs = ' data-stack-key="' + esc(stack.key) + '"';
             // The primary action comes first and is the only filled button; restart and stop are icons beside it, the rest sits in "more".
             const buttons = can ? button('stack-op', t('action_' + actions.primary), { primary: true, glyph: actions.primary === 'update' ? 'refresh' : 'deploy', attrs: attrs + ' data-op="' + actions.primary + '"', focus: 'sd:primary', disabled: busy, busy })
-                + iconButton('stack-op', t('action_restart') + ': ' + stack.name, 'restart', attrs + ' data-op="restart"', { focus: 'sd:restart', disabled: busy || !actions.restart })
-                + iconButton('stack-op', t('action_stop') + ': ' + stack.name, 'stop', attrs + ' data-op="stop"', { focus: 'sd:stop', disabled: busy || !actions.stop })
+                + adaptiveButton('stack-op', t('action_restart') + ': ' + stack.name, t('action_restart'), 'restart', attrs + ' data-op="restart"', { focus: 'sd:restart', disabled: busy || !actions.restart })
+                + adaptiveButton('stack-op', t('action_stop') + ': ' + stack.name, t('action_stop'), 'stop', attrs + ' data-op="stop"', { focus: 'sd:stop', disabled: busy || !actions.stop })
                 + iconButton('stack-more', t('action_more'), 'more', attrs, { focus: 'sd:more' }) : '';
             const meta = [detail ? detail.dir : '', detail ? uptimeOf(snap, stack, detail) : ''].filter(Boolean).join(' · ');
             const tabs = sm.STACK_TABS.map(tab => '<button type="button" role="tab" class="dm-tab" id="' + uid + '-stab-' + tab + '" data-action="stack-tab" data-tab="' + tab + '" data-focus-id="stab:' + tab + '" aria-selected="' + (stack.tab === tab)
@@ -364,9 +361,9 @@
             const p = projectOf(snap, project), summary = p || { status: 'stopped' }, status = sm.stackStatusId(summary), tone = sm.STACK_TONE[status];
             const host = snap.hosts.find(item => item.id === project.hostId) || { id: project.hostId, name: project.hostId };
             const attrs = ' data-host-id="' + esc(project.hostId) + '" data-project="' + esc(project.name) + '"', busy = snap.state.busy.has(project.key);
-            const buttons = snap.canMutate && p ? iconButton('project-action', t('action_start') + ': ' + project.name, 'play', attrs + ' data-act="start"', { focus: 'pd:start', disabled: busy })
-                + iconButton('project-action', t('action_stop') + ': ' + project.name, 'stop', attrs + ' data-act="stop"', { focus: 'pd:stop', disabled: busy })
-                + iconButton('project-action', t('action_restart') + ': ' + project.name, 'restart', attrs + ' data-act="restart"', { focus: 'pd:restart', disabled: busy }) : '';
+            const buttons = snap.canMutate && p ? adaptiveButton('project-action', t('action_start') + ': ' + project.name, t('action_start'), 'play', attrs + ' data-act="start"', { focus: 'pd:start', disabled: busy })
+                + adaptiveButton('project-action', t('action_stop') + ': ' + project.name, t('action_stop'), 'stop', attrs + ' data-act="stop"', { focus: 'pd:stop', disabled: busy })
+                + adaptiveButton('project-action', t('action_restart') + ': ' + project.name, t('action_restart'), 'restart', attrs + ' data-act="restart"', { focus: 'pd:restart', disabled: busy }) : '';
             const tabs = sm.PROJECT_TABS.map(tab => '<button type="button" role="tab" class="dm-tab" id="' + uid + '-ptab-' + tab + '" data-action="project-tab" data-tab="' + tab + '" data-focus-id="ptab:' + tab + '" aria-selected="' + (project.tab === tab)
                 + '" aria-controls="' + uid + '-ppanel-' + tab + '" tabindex="' + (project.tab === tab ? '0' : '-1') + '">' + esc(t('stab_' + tab)) + '</button>').join('');
             return '<header class="dm-sd-head"><div class="dm-sd-line"><div class="dm-sd-title">' + dot(tone) + '<h2 id="' + uid + '-stack-title">' + esc(project.name) + '</h2>' + chip(host.name, model.colorOf(host.color))
@@ -383,7 +380,8 @@
 
         function projectRow(snap, project, c) {
             const status = model.statusOf(c), name = model.containerName(c), key = project.hostId + '/' + model.containerId(c);
-            const ports = model.portItems(c.ports).filter(item => item.published).map(item => '<span class="dm-port">' + esc(item.label) + '</span>').join('');
+            const address = views.hostLink(snap, project.hostId);
+            const ports = model.portItems(c.ports).filter(item => item.published).map(item => views.portChip(item, address, false)).join('');
             const load = status.tone === 'ok' ? '<span class="dm-svc-load" data-load="' + esc(project.hostId + '/' + String(c.id).slice(0, 12)) + '"></span>' : '';
             return '<li class="dm-svc" data-tone="' + status.tone + '">' + dot(status.tone) + '<div class="dm-svc-text"><span class="dm-name">' + esc(name) + '</span><span class="dm-sub" title="' + esc(c.image) + '">'
                 + esc([views.statusLabel(status), c.compose_service, model.shortImage(c.image)].filter(Boolean).join(' · ')) + '</span></div>' + load + (ports ? '<span class="dm-svc-ports">' + ports + '</span>' : '')
@@ -422,6 +420,18 @@
             if (el.dataset.sig === sig) return;
             el.dataset.sig = sig;
             const cpu = last ? charts.percent(last.cpu, lang) : '–', mem = last ? charts.bytes(last.mem, lang) : '–';
+            if (el.dataset.ringStyle === 'card') {
+                const cpuList = charts.series(sum, 'cpu');
+                el.innerHTML = '<span class="dm-sfig is-cpu"><b>' + esc(cpu) + '</b><span>' + esc(t('chart_cpu')) + '</span></span><span class="dm-sfig-curve">'
+                    + (last ? charts.sparkline(cpuList, { width: 120, height: 24, max: Math.max(10, ...cpuList.filter(known)), window: 60 }) : '') + '</span><span class="dm-sfig is-mem"><b>' + esc(mem) + '</b><span>' + esc(t('col_ram')) + '</span></span>';
+                return;
+            }
+            if (el.dataset.ringStyle === 'card') {
+                const cpuList = charts.series(sum, 'cpu');
+                el.innerHTML = '<span class="dm-sfig is-cpu"><b>' + esc(cpu) + '</b><span>' + esc(t('chart_cpu')) + '</span></span><span class="dm-sfig-curve">'
+                    + (last ? charts.sparkline(cpuList, { width: 120, height: 24, max: Math.max(10, ...cpuList.filter(known)), window: 60 }) : '') + '</span><span class="dm-sfig is-mem"><b>' + esc(mem) + '</b><span>' + esc(t('col_ram')) + '</span></span>';
+                return;
+            }
             if (el.dataset.ringStyle === 'list') { el.innerHTML = '<span class="dm-sfig" title="' + esc(t('chart_cpu')) + '">' + esc(cpu) + '</span><span class="dm-sfig" title="' + esc(t('chart_mem')) + '">' + esc(mem) + '</span>'; return; }
             const cpuSeries = charts.series(sum, 'cpu');
             el.innerHTML = '<span class="dm-sfig"><b>' + esc(cpu) + '</b><span>' + esc(t('chart_cpu')) + '</span>' + (last ? charts.sparkline(cpuSeries, { width: 64, height: 18, max: Math.max(10, ...cpuSeries.filter(known)), window: 60 }) : '') + '</span>'
@@ -435,10 +445,10 @@
             const rate = window.DockerManagerContainers.rateSeries, times = sum.map(point => point.t), rx = rate(sum, 'net_rx'), tx = rate(sum, 'net_tx');
             const lastOf = list => { for (let i = list.length - 1; i >= 0; i -= 1) if (known(list[i])) return list[i]; return null; };
             const rateText = value => (known(value) ? charts.bytes(value, lang) + '/s' : '–');
-            const draw = (id, svg, value) => { const tileEl = box.querySelector('[data-dchart="' + id + '"]'); tileEl.querySelector('[data-dchart-svg]').innerHTML = svg; tileEl.querySelector('[data-dchart-value]').textContent = value; };
+            const draw = (id, svg, value, legend) => { const tileEl = box.querySelector('[data-dchart="' + id + '"]'); tileEl.querySelector('[data-dchart-svg]').innerHTML = svg; tileEl.querySelector('[data-dchart-value]').textContent = value; const slot = tileEl.querySelector('[data-dchart-legend]'); if (slot) slot.innerHTML = legend || ''; };
             draw('cpu', charts.areaChart(charts.series(sum, 'cpu'), { series: 'cpu', unit: 'percent', window: 60, times, height: 56, grid: 2, floor: 10, label: t('chart_cpu') }), charts.percent(last.cpu, lang));
-            draw('mem', charts.areaChart(charts.series(sum, 'mem'), { series: 'mem', unit: 'bytes', window: 60, times, height: 56, grid: 2, label: t('chart_mem') }), charts.bytes(last.mem, lang));
-            draw('net', charts.areaChart(rx, { series: 'rx', unit: 'rate', window: 60, times, height: 56, grid: 2, second: tx, label: t('chart_net') }), t('chart_in_out', { a: rateText(lastOf(rx)), b: rateText(lastOf(tx)) }));
+            draw('mem', charts.areaChart(charts.series(sum, 'mem'), Object.assign({ series: 'mem', unit: 'bytes', window: 60, times, height: 56, grid: 2, label: t('chart_mem') }, charts.memoryScale(charts.series(sum, 'mem')))), charts.bytes(last.mem, lang));
+            draw('net', charts.areaChart(rx, { series: 'rx', unit: 'rate', window: 60, times, height: 56, grid: 2, second: tx, label: t('chart_net') }), '', charts.legend([{ line: 'solid', text: t('chart_in') + ' ' + rateText(lastOf(rx)) }, { line: 'dashed', text: t('chart_out') + ' ' + rateText(lastOf(tx)) }]));
         }
         // Writes the numbers and curves into the placeholders of the stack list and of the open pane (every one when the markup was just replaced).
         function patch(rootEl) {

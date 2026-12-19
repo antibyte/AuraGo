@@ -90,6 +90,9 @@
                     if (state.scope !== 'all' && host.id !== state.scope) continue;
                     const listing = state.stacks[host.id] && state.stacks[host.id].listing;
                     if (listing) for (const item of [].concat(listing.stacks || [], listing.external || [])) for (const id of (item.container_ids || [])) add(host.id, String(id).slice(0, 12));
+                    // The single containers of the list show their figures too.
+                    const entry = state.byHost[host.id];
+                    if (entry && Array.isArray(entry.containers)) for (const c of entry.containers) if (c && !c.compose_project && String(c.state).toLowerCase() === 'running') add(host.id, String(c.id).slice(0, 12));
                 }
             }
             return out;
@@ -111,9 +114,10 @@
             if (!store.canMutate() || ui.run) return;
             const keys = domKeys(), all = keys.length > 0 && keys.every(key => ui.sel.has(key));
             for (const key of keys) { if (all) ui.sel.delete(key); else ui.sel.add(key); }
+            announce(t('selected_count', { count: ui.sel.size }));
             repaint();
         }
-        function clearSelection() { if (ui.run) return; ui.sel.clear(); ui.anchor = ''; repaint(); }
+        function clearSelection() { if (ui.run) return; ui.sel.clear(); ui.anchor = ''; announce(t('selected_count', { count: 0 })); repaint(); }
         function prune(rows) {
             if (!ui.sel.size) return;
             const keys = new Set(rows.map(row => row.key));
@@ -172,21 +176,21 @@
         function selbar() {
             const rows = [...ui.sel].map(findRow).filter(Boolean), run = ui.run;
             const count = action => { const plan = model.bulkPlan(rows, action); return plan.run.length + plan.protectedRows.length; };
-            const button = (action, glyphName) => '<button type="button" class="dm-btn" data-action="bulk" data-bulk="' + action + '" data-focus-id="bulk:' + action + '"' + (run || !count(action) ? ' disabled' : '') + '>' + views.glyph(glyphName) + '<span>' + esc(label(action)) + '</span></button>';
+            const button = (action, glyphName) => '<button type="button" class="dm-btn" data-action="bulk" data-bulk="' + action + '" data-focus-id="bulk:' + action + '" aria-label="' + esc(label(action)) + '" title="' + esc(label(action)) + '"' + (run || !count(action) ? ' disabled' : '') + '>' + views.glyph(glyphName) + '<span>' + esc(label(action)) + '</span></button>';
             const progress = run ? '<span class="dm-selbar-progress" role="status"><span>' + esc(t('bulk_progress', { action: label(run.action), done: run.done, total: run.total })) + '</span><progress class="dm-progress" max="' + run.total + '" value="' + run.done + '"></progress></span>' : '';
             return '<div class="dm-selbar" role="group" aria-label="' + esc(t('selection_label')) + '"><strong class="dm-selbar-count">' + esc(t('selected_count', { count: ui.sel.size })) + '</strong>'
                 + button('start', 'play') + button('stop', 'stop') + button('restart', 'restart')
-                + '<button type="button" class="dm-btn" data-action="bulk-clear" data-focus-id="bulk:clear"' + (run ? ' disabled' : '') + '>' + views.glyph('close') + '<span>' + esc(t('selection_clear')) + '</span></button>' + progress + '</div>';
+                + '<button type="button" class="dm-btn" data-action="bulk-clear" data-focus-id="bulk:clear" aria-label="' + esc(t('selection_clear')) + '" title="' + esc(t('selection_clear')) + '"' + (run ? ' disabled' : '') + '>' + views.glyph('close') + '<span>' + esc(t('selection_clear')) + '</span></button>' + progress + '</div>';
         }
         // What sits in the toolbar next to the filters: the selection bar (Containers, with a selection), the grouping switch (Containers) or the Cards / List switch (Stacks).
         function toolbar(snap) {
             if (snap.section === 'containers') {
                 if (ui.sel.size && snap.canMutate) return selbar();
-                return '<button type="button" class="dm-btn dm-toggle" data-action="toggle-groupby" data-focus-id="groupby" aria-pressed="' + ui.group + '">' + views.glyph('stacks') + '<span>' + esc(t('group_by_stack')) + '</span></button>';
+                return '<button type="button" class="dm-btn dm-toggle" data-action="toggle-groupby" data-focus-id="groupby" aria-pressed="' + ui.group + '" aria-label="' + esc(t('group_by_stack')) + '" title="' + esc(t('group_by_stack')) + '">' + views.glyph('stacks') + '<span>' + esc(t('group_by_stack')) + '</span></button>';
             }
             if (snap.section === 'stacks') {
                 const view = pref(PREF_VIEW, 'cards') === 'list' ? 'list' : 'cards';
-                const item = (name, glyphName, text) => '<button type="button" data-action="stack-view" data-view="' + name + '" data-focus-id="sview:' + name + '" aria-pressed="' + (view === name) + '" title="' + esc(text) + '">' + views.glyph(glyphName) + '<span>' + esc(text) + '</span></button>';
+                const item = (name, glyphName, text) => '<button type="button" data-action="stack-view" data-view="' + name + '" data-focus-id="sview:' + name + '" aria-pressed="' + (view === name) + '" aria-label="' + esc(text) + '" title="' + esc(text) + '">' + views.glyph(glyphName) + '<span>' + esc(text) + '</span></button>';
                 return '<div class="dm-segmented" role="group" aria-label="' + esc(t('view_label')) + '">' + item('cards', 'grid', t('view_cards')) + item('list', 'list', t('view_list')) + '</div>';
             }
             return '';
@@ -204,17 +208,30 @@
         }
         const lastKnown = list => { for (let i = list.length - 1; i >= 0; i -= 1) if (list[i] !== null && list[i] !== undefined) return list[i]; return null; };
 
+        // The ring reports the cgroup limit, which is the host's memory when the container has none of its own: only a lower limit counts.
+        function ownLimit(limit, hostId) {
+            const stats = hostId && typeof store.liveHostStats === 'function' ? store.liveHostStats(hostId) : null, total = stats && stats.mem_total > 0 ? stats.mem_total : 0;
+            return limit && total && limit < total * 0.97 ? limit : null;
+        }
         function patchCharts(box, points) {
             const last = points[points.length - 1], sig2 = last ? last.t + ':' + points.length : '';
             if (box.dataset.sig === sig2) return;
             box.dataset.sig = sig2;
             if (!last) return;
-            const data = chartData(points);
+            const data = chartData(points), hostId = box.dataset.dkey.slice(0, box.dataset.dkey.indexOf('/'));
+            data.mem.limit = ownLimit(data.mem.limit, hostId);
             for (const tile of box.querySelectorAll('[data-dchart]')) {
-                const id = tile.dataset.dchart, item = data[id], title = tile.querySelector('.dm-dchart-label').textContent;
-                const svg = charts.areaChart(item.main, { series: item.series, unit: item.unit, window: 60, times: data.times, height: 64, grid: 2, second: item.second, limit: item.limit && item.limit <= 6 * Math.max(1, ...item.main.filter(v => v !== null)) ? item.limit : null, floor: id === 'cpu' ? 10 : 0, label: title });
+                const id = tile.dataset.dchart, item = data[id], title = tile.querySelector('.dm-dchart-label').textContent, known2 = item.main.filter(v => v !== null);
+                const withLimit = !!item.limit && item.limit <= 6 * Math.max(1, ...known2);
+                const scale = id === 'mem' && !withLimit ? charts.memoryScale(known2) : {};
+                const svg = charts.areaChart(item.main, Object.assign({ series: item.series, unit: item.unit, window: 60, times: data.times, height: 64, grid: 2, second: item.second, limit: withLimit ? item.limit : null, floor: id === 'cpu' ? 10 : 0, label: title }, scale));
                 tile.querySelector('[data-dchart-svg]').innerHTML = svg;
                 tile.querySelector('[data-dchart-value]').textContent = valueText(id, data, lastKnown);
+                const legend = tile.querySelector('[data-dchart-legend]');
+                if (legend) {
+                    const names = id === 'net' ? [t('chart_in'), t('chart_out')] : [t('chart_read'), t('chart_write')];
+                    legend.innerHTML = charts.legend([{ line: 'solid', text: names[0] + ' ' + rateText(lastKnown(item.main)) }, { line: 'dashed', text: names[1] + ' ' + rateText(lastKnown(item.second)) }]);
+                }
             }
         }
         // Fills the charts of the open container; keys = the "host/id" keys with new stats (null: whatever is there).
@@ -242,7 +259,8 @@
             const fmt = value => (value === null ? '–' : hit.unit === 'percent' ? charts.percent(value, lang) : hit.unit === 'bytes' ? charts.bytes(value, lang) : rateText(value));
             const parts = id === 'net' || id === 'disk' ? (id === 'net' ? t('chart_in_out', { a: fmt(hit.value), b: fmt(hit.second) }) : t('chart_read_write', { a: fmt(hit.value), b: fmt(hit.second) })) : fmt(hit.value);
             const when = hit.t ? new Date(hit.t).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
-            tip.textContent = (when ? when + ' · ' : '') + parts;
+            const range = id === 'mem' && hit.min > 0 ? ' · ' + t('chart_minmax', { min: fmt(hit.min), max: fmt(hit.max) }) : '';
+            tip.textContent = (when ? when + ' · ' : '') + parts + range;
             plot.style.setProperty('--x', String(Math.round(hit.x * 1000) / 10));
             plot.dataset.side = hit.x > 0.55 ? 'left' : 'right';
             cross.hidden = false;

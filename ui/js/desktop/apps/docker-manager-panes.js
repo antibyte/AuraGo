@@ -97,17 +97,27 @@
         // ---- load cells --------------------------------------------------------------------------------------------------
 
         // A cell with data-load-kind="cpu" or "mem" (the table's own columns) shows one number and one curve; any other cell shows both lines.
-        function fillOne(el, points, kind) {
+        // Memory is the number and a thin meter: the share of the container's own limit, or of the host's memory when it has none.
+        function memoryShare(points, host) {
+            const last = points[points.length - 1], stats = host && typeof store.liveHostStats === 'function' ? store.liveHostStats(host) : null;
+            const limit = last && last.mem_limit > 0 ? last.mem_limit : 0, total = stats && stats.mem_total > 0 ? stats.mem_total : 0;
+            return limit > 0 && (!total || limit < total * 0.97) ? limit : total;
+        }
+        function fillOne(el, points, kind, host) {
+            if (kind === 'mem') {
+                const last = points[points.length - 1];
+                return '<span class="dm-load-line"><span class="dm-load-val">' + charts.bytes(last.mem, lang) + '</span>' + charts.meter(last.mem, memoryShare(points, host), { unit: 'bytes', lang }) + '</span>';
+            }
             const list = charts.series(points, kind), slots = Math.min(60, Math.max(points.length, 10));
             const peak = Math.max(0, ...list.filter(value => value !== null)), max = kind === 'cpu' ? Math.max(10, peak) : peak * 1.6 || undefined, last = points[points.length - 1];
             return '<span class="dm-load-line"><span class="dm-load-val">' + (kind === 'cpu' ? charts.percent(last.cpu, lang) : charts.bytes(last.mem, lang)) + '</span>' + charts.sparkline(list, { width: 56, height: 18, max, window: slots }) + '</span>';
         }
-        function fill(el, points) {
+        function fill(el, points, host) {
             const last = points[points.length - 1], sig = last ? last.t + ':' + points.length : '';
             if (el.dataset.sig === sig) return;
             el.dataset.sig = sig;
             const kind = el.dataset.loadKind;
-            el.innerHTML = last ? (kind === 'cpu' || kind === 'mem' ? fillOne(el, points, kind) : charts.loadCell(points, { lang })) : '';
+            el.innerHTML = last ? (kind === 'cpu' || kind === 'mem' ? fillOne(el, points, kind, host) : charts.loadCell(points, { lang })) : '';
             el.title = last ? t('stat_title', {
                 cpu: charts.percent(last.cpu, lang), mem: charts.bytes(last.mem, lang), rx: charts.bytes(charts.rate(points, 'net_rx'), lang), tx: charts.bytes(charts.rate(points, 'net_tx'), lang)
             }) : '';
@@ -120,7 +130,7 @@
                 const key = el.dataset.load;
                 if (keys && !keys.has(key)) continue;
                 const part = splitKey(key);
-                fill(el, store.liveRing(part.host, part.id));
+                fill(el, store.liveRing(part.host, part.id), part.host);
             }
         }
 

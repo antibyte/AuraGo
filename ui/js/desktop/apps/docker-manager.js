@@ -52,7 +52,7 @@
         const state = store.state;
         const stacks = Stacks.create({ t, esc, model, stackModel: sm, views, groups: Groups, uid, insight, charts, lang, ring: (host, id) => store.liveRing(host, id), pref: (key, fallback) => (Object.prototype.hasOwnProperty.call(ui.extra, key) ? ui.extra[key] : fallback) });
         const ui = { query: '', filter: prefs.filter, section: prefs.section, collapsed: new Set(prefs.collapsed), activeKey: '', stackNav: '', rail: '', railCounts: [], gauges: '', banners: '', rows: new Map(), grp: Groups.state(), layout: [], moreFocus: null, empty: '', drawerTop: '', drawerBody: '', list: '', top: '', overview: '', shellKey: '', ops: '', menus: '',
-            focusDrawer: false, focusStack: false, pendingFocus: '', opener: '', stackOpener: '', mark: null, count: '', extra: prefs.extra, sectionHtml: {}, narrow: '', tbx: '', head: '' };
+            focusDrawer: false, focusStack: false, pendingFocus: '', opener: '', stackOpener: '', mark: null, count: '', extra: prefs.extra, sectionHtml: {}, narrow: '', tbx: '', head: '', barAt: '' };
         let disposed = false, frame = 0, prefsTimer = 0, lastCount = '', liveFrame = 0, loadFrame = 0, gaugeFrame = 0;
         const dirtyLoads = new Set(), dirtyHosts = new Set();
         // The section objects of the cockpit (overview, map, images, volumes, networks), filled in below; -containers.js adds helpers for the table and the drawer.
@@ -67,7 +67,7 @@
         const q = selector => root.querySelector(selector);
         const railEl = q('[data-rail]'), gaugesEl = q('[data-rail-gauges]'), drawerTopEl = q('[data-drawer-top]'), drawerBodyEl = q('[data-drawer-body]'), drawerLiveEl = q('[data-drawer-live]'), searchEl = q('[data-search]'), bannersEl = q('[data-banners]'), scrollEl = q('[data-table-scroll]'), tableEl = q('[data-table]'), tbodyEl = q('[data-tbody]');
         const emptyEl = q('[data-empty]'), drawerEl = q('[data-drawer]'), toastsEl = q('[data-toasts]'), liveEl = q('[data-live]'), refreshEl = q('[data-refresh]'), narrowEl = q('[data-narrow]');
-        const countEl = q('[data-result-count]'), readonlyEl = q('[data-readonly-chip]'), mainEl = q('[data-main]'), filtersEl = q('[data-filters]'), newStackBtn = q('[data-new-stack]'), searchBoxEl = searchEl.closest('.dm-search');
+        const countEl = q('[data-result-count]'), readonlyEl = q('[data-readonly-chip]'), mainEl = q('[data-main]'), filtersEl = q('[data-filters]'), newStackBtn = q('[data-new-stack]'), cleanupBtn = q('[data-action="cleanup"]'), searchBoxEl = searchEl.closest('.dm-search');
         const stackScrollEl = q('[data-stack-scroll]'), stackListEl = q('[data-stack-list]'), paneEl = q('[data-stack-pane]'), topEl = q('[data-stack-top]'), shellEl = q('[data-stack-shell]');
         const newstackEl = q('[data-newstack]'), opsEl = q('[data-ops]'), dialogEl = q('[data-dialog]'), toolbarExtraEl = q('[data-toolbar-extra]'), theadRowEl = q('[data-table] thead tr');
         const sectionEls = new Map([...root.querySelectorAll('[data-section-body]')].map(el => [el.dataset.sectionBody, el]));
@@ -208,6 +208,9 @@
             // The overview offers New stack too (it opens the Stacks section); the cleanup button is hidden there by the overview stylesheet.
             newStackBtn.hidden = !(stacksView || view === 'overview');
             newStackBtn.disabled = !snap.canMutate;
+            // Overview, map, images, volumes and networks bring their own cleanup entry; the global button stays on stacks and containers.
+            cleanupBtn.hidden = !(stacksView || containersView);
+            root.dataset.selecting = String(containersView && !!containers && containers.hasSelection() && snap.canMutate);
             searchBoxEl.hidden = !searchable;
             const g = snap.sgroups;
             const text = stacksView ? (snap.state.hostsLoaded ? t('count_stacks', { shown: g.stacks.length + g.external.length, total: snap.stackCounts.total }) : '')
@@ -397,7 +400,12 @@
             paintGauges(snap);
             paintToolbar(snap);
             const narrowHtml = shell.narrowBar(snap);
-            if (narrowHtml !== ui.narrow) { ui.narrow = narrowHtml; keepFocus(narrowEl, () => { narrowEl.innerHTML = narrowHtml; }); }
+            if (narrowHtml !== ui.narrow) { ui.narrow = narrowHtml; ui.barAt = ''; keepFocus(narrowEl, () => { narrowEl.innerHTML = narrowHtml; }); }
+            // The section bar scrolls the active section into view (once per section, when the bar is on screen).
+            if (ui.barAt !== view) {
+                const bar = narrowEl.querySelector('.dm-sectionbar'), current = bar && bar.querySelector('[aria-current="page"]');
+                if (bar && current && bar.clientWidth > 0) { ui.barAt = view; bar.scrollLeft = Math.max(0, current.offsetLeft - (bar.clientWidth - current.offsetWidth) / 2); }
+            }
             const bannerHtml = state.disabled ? '' : views.banners(snap);
             if (bannerHtml !== ui.banners) { ui.banners = bannerHtml; keepFocus(bannersEl, () => { bannersEl.innerHTML = bannerHtml; }); }
             scrollEl.hidden = view !== 'containers' || creating;
@@ -749,6 +757,8 @@
                 case 'tab': store.setDetailTab(el.dataset.tab); break;
                 case 'copy-inspect': if (state.detail && state.detail.inspect.status === 'ok') void copyText(JSON.stringify(state.detail.inspect.data, null, 2)); break;
                 case 'retry-host': void retryHost(el.dataset.hostId); break;
+                case 'toggle-banners': views.bannerUi.open = !views.bannerUi.open; schedulePaint(); break;
+                case 'toggle-banner-details': { const set = views.bannerUi.details; if (set.has(el.dataset.hostId)) set.delete(el.dataset.hostId); else set.add(el.dataset.hostId); schedulePaint(); break; }
                 case 'edit-host': editHost(el.dataset.hostId); break;
                 case 'clear-filters': ui.query = ''; searchEl.value = ''; ui.filter = 'all'; savePrefsSoon(); schedulePaint(); break;
                 case 'open-settings': window.open('/config#docker', '_blank', 'noopener'); break;
@@ -924,6 +934,12 @@
         scrollEl.addEventListener('scroll', scheduleLive, { passive: true, signal });
         shellEl.addEventListener('scroll', scheduleLive, { passive: true, capture: true, signal });
         searchEl.value = ui.query;
+        // The section bar scrolls its active button into view as soon as the window is narrow enough to show it.
+        if (typeof ResizeObserver === 'function') {
+            const barWatch = new ResizeObserver(() => { if (ui.barAt !== ui.section && narrowEl.clientWidth > 0) schedulePaint(); });
+            barWatch.observe(narrowEl);
+            signal.addEventListener('abort', () => barWatch.disconnect());
+        }
         paint();
         store.attach({ root, win: host.closest('.vd-window') });
 

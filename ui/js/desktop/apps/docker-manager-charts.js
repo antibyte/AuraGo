@@ -148,8 +148,10 @@
         const present = main.concat(second).filter(value => value !== null);
         let max = Number(opt.max);
         if (!(max > 0)) max = niceMax(Math.max.apply(null, present.concat([Number(opt.floor) || 0, limit || 0])));
+        // min: the value at the bottom edge (default 0). A chart that shows movement in a narrow band (memory) lifts it; the hover says so.
+        const low = Number(opt.min) > 0 && Number(opt.min) < max ? Number(opt.min) : 0;
         const x = slot => round(margin + slot * (width - 2 * margin) / (slots - 1));
-        const y = value => round(height - margin - Math.min(value, max) / max * (height - 2 * margin));
+        const y = value => round(height - margin - Math.max(0, Math.min(value - low, max - low)) / (max - low) * (height - 2 * margin));
         const runsOf = (list, offset) => {
             const runs = [];
             let run = [];
@@ -164,7 +166,7 @@
         let grid = '';
         for (let i = 0; i <= gridCount; i += 1) { const gy = round(margin + i * (height - 2 * margin) / (gridCount + 1)); grid += 'M0 ' + gy + 'H' + width; }
         const label = String(opt.label || ''), series = ['cpu', 'mem', 'rx', 'tx', 'disk'].includes(opt.series) ? opt.series : '';
-        const data = ' data-slots="' + slots + '" data-offset="' + offsetMain + '" data-offset2="' + offsetSecond + '" data-max="' + round(max) + '" data-values="' + csv(main) + '"'
+        const data = ' data-slots="' + slots + '" data-offset="' + offsetMain + '" data-offset2="' + offsetSecond + '" data-max="' + round(max) + '"' + (low > 0 ? ' data-min="' + round(low) + '"' : '') + ' data-values="' + csv(main) + '"'
             + (second.length ? ' data-second="' + csv(second) + '"' : '') + (times.length ? ' data-times="' + times.map(value => (Number.isFinite(value) ? Math.round(value) : '')).join(',') + '"' : '')
             + (limit !== null ? ' data-limit="' + round(limit) + '"' : '') + (opt.unit ? ' data-unit="' + attr(opt.unit) + '"' : '');
         return '<svg class="dm-area' + (runs.length || runs2.length ? '' : ' is-empty') + '"' + (series ? ' data-series="' + series + '"' : '') + data + ' viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="none" focusable="false"'
@@ -185,7 +187,7 @@
         const slot = Math.round(at * (slots - 1)), values = parseCsv(d.values), second = parseCsv(d.second), times = parseCsv(d.times);
         const pick = (list, offset) => { const index = slot - (Number(offset) || 0); return index >= 0 && index < list.length && list[index] !== null && Number.isFinite(list[index]) ? list[index] : null; };
         const stamp = pick(times, d.offset);
-        return { slot, x: slot / (slots - 1), value: pick(values, d.offset), second: pick(second, d.offset2), t: stamp, max: Number(d.max) || 0, limit: d.limit === undefined ? null : Number(d.limit), unit: String(d.unit || '') };
+        return { slot, x: slot / (slots - 1), value: pick(values, d.offset), second: pick(second, d.offset2), t: stamp, max: Number(d.max) || 0, min: Number(d.min) || 0, limit: d.limit === undefined ? null : Number(d.limit), unit: String(d.unit || '') };
     }
 
     // A stacked bar of parts (storage by kind) as an SVG, in steps of one hue (data-step 0..3 per part, in order). parts = [{id, value, label, text}];
@@ -222,5 +224,22 @@
             + (ok && ratio > 0 ? '<rect class="dm-meter-fill" data-heat="' + step + '" width="' + round(Math.max(1.5, ratio * 100)) + '" height="6"/>' : '') + '</svg></span>';
     }
 
-    window.DockerManagerCharts = { bytes, percent, series, rate, sparkline, gauge, loadCell, areaChart, areaHover, segments, meter, niceMax };
+    // The scale of a series that moves in a narrow band (memory): [min, max] with the low end lifted off zero, at least 6 % of the peak wide, so a
+    // wiggle of 2 MB does not look like a mountain and a steady climb is not flattened. {} (the chart's own zero based scale) without values.
+    function memoryScale(values) {
+        const list = (Array.isArray(values) ? values : []).filter(value => known(value));
+        if (!list.length) return {};
+        const hi = Math.max.apply(null, list);
+        let lo = Math.min.apply(null, list), top = hi;
+        const span = hi - lo, minSpan = hi * 0.06;
+        if (span < minSpan) { const mid = (hi + lo) / 2; lo = mid - minSpan / 2; top = mid + minSpan / 2; } else { const pad = span * 0.15; lo -= pad; top += pad; }
+        return lo > 0 ? { min: lo, max: top } : { max: top };
+    }
+
+    // A small legend: items = [{line: 'solid'|'dashed', text}], each entry one nowrap line with a swatch that repeats the line style of the chart.
+    function legend(items) {
+        return (Array.isArray(items) ? items : []).map(item => '<span class="dm-leg" data-line="' + (item.line === 'dashed' ? 'dashed' : 'solid') + '"><i class="dm-leg-swatch" aria-hidden="true"></i><span class="dm-leg-text">' + attr(item.text) + '</span></span>').join('');
+    }
+
+    window.DockerManagerCharts = { legend, memoryScale, bytes, percent, series, rate, sparkline, gauge, loadCell, areaChart, areaHover, segments, meter, niceMax };
 })();
