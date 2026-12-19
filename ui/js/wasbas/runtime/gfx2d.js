@@ -151,8 +151,35 @@
       g.acc = Math.min(g.acc + dt, ACC_MAX);
       if (headless && host.input) host.input.script(g.frames);
     };
+    // imageSize reads the pixel size from the header of a PNG or JPEG file, or null for anything else. The
+    // headless host has no decoder, so it only needs the size.
+    function imageSize(b) {
+      if (b.length > 24 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) {
+        return { w: ((b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19]) >>> 0, h: ((b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23]) >>> 0 };
+      }
+      if (b.length > 4 && b[0] === 0xff && b[1] === 0xd8) {
+        let i = 2;
+        while (i + 9 < b.length) {
+          if (b[i] !== 0xff) return null;
+          const m = b[i + 1];
+          if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { w: (b[i + 7] << 8) | b[i + 8], h: (b[i + 5] << 8) | b[i + 6] };
+          i += 2 + ((b[i + 2] << 8) | b[i + 3]);
+        }
+      }
+      return null;
+    }
+    // The headless LoadImage: with an asset loader (host.assetBytes) a PNG or JPEG that exists gets an opaque black
+    // image of its size (no decoder here, so the pixels are not the file's); otherwise the fetch raises 53.
     host.assetPerformers.image = function (request) {
-      R.assetMissing(host, request);
+      const bytes = typeof host.assetBytes === 'function' ? host.assetBytes(request.path) : null;
+      const size = bytes ? imageSize(bytes) : null;
+      if (!size) {
+        R.assetMissing(host, request);
+        return;
+      }
+      const rgba = new Uint8Array(size.w * size.h * 4);
+      for (let i = 3; i < rgba.length; i += 4) rgba[i] = 255;
+      host.result.i32 = g.addImage(size.w, size.h, rgba, request.stmt);
     };
 
     if (dev) {

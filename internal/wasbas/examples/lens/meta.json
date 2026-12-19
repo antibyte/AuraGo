@@ -1,0 +1,13 @@
+{
+  "id": "lens",
+  "order": 53,
+  "tags": ["ai", "devices"],
+  "title": {
+    "en": "Lens",
+    "de": "Linse"
+  },
+  "description": {
+    "en": "Reads signs and shows what a vision model thinks it sees. Two signs come first, because the model reads large printed text well: the words are typed out in a READ panel, with a box around each line. Six photos follow, where it names things roughly: outlines draw themselves in under the label \"what the model thinks\", the names are guesses and sometimes confidently wrong, and the score slider only hides entries. The prepared results are the model's own saved answers, so the demo is complete without a model; with the model, ENTER describes the picture again, and the camera takes snapshots. The pictures are CC0 photos from Wikimedia Commons.",
+    "de": "Liest Schilder und zeigt, was ein Bildmodell zu sehen meint. Zuerst kommen zwei Schilder, denn das Modell liest große gedruckte Schrift gut: Die Wörter werden in einem READ-Feld Buchstabe für Buchstabe getippt, mit einem Rahmen um jede Zeile. Danach folgen sechs Fotos, auf denen es Dinge nur grob benennt: Umrisse zeichnen sich unter der Überschrift \"What the model thinks\" (im Programm englisch) ein, die Namen sind Vermutungen und manchmal sicher falsch, und der Punkteregler blendet nur Einträge aus. Die vorbereiteten Ergebnisse sind die gespeicherten Antworten des Modells, die Demo ist also auch ohne Modell vollständig; mit dem Modell beschreibt ENTER das Bild neu, und die Kamera macht Schnappschüsse. Die Bilder sind CC0-Fotos von Wikimedia Commons."
+  }
+}
