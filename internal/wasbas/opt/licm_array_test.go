@@ -8,11 +8,11 @@ import (
 )
 
 // licmHeaderLoads counts the struct.get values inside loops of fn after licm.
-func licmHeaderLoads(t *testing.T, src, fn string) int {
+func licmHeaderLoads(t *testing.T, src, fn string, params bool) int {
 	t.Helper()
 	m := lowerSrc(t, src)
 	o := BaseOptions()
-	o.LICM = true
+	o.LICM, o.HoistParams = true, params
 	if err := Run(m, o); err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +56,7 @@ End Function
 Print SumP(g, 3); SumG(3)
 `
 	for _, fn := range []string{"SumP", "SumG"} {
-		if n := licmHeaderLoads(t, sum, fn); n != 0 {
+		if n := licmHeaderLoads(t, sum, fn, true); n != 0 {
 			t.Errorf("%s: %d header loads stay in the loop", fn, n)
 		}
 	}
@@ -73,7 +73,7 @@ End Function
 Dim b(3) As Integer
 Print F(b, 2)
 `
-	if n := licmHeaderLoads(t, redim, "F"); n == 0 {
+	if n := licmHeaderLoads(t, redim, "F", true); n == 0 {
 		t.Error("header loads of an array that ReDim changes in the loop were hoisted")
 	}
 }
@@ -97,7 +97,7 @@ Use
 	}{{"plain", body, true}, {"catchable", body + "Try\n Use\nCatch e As RuntimeError\n Print 1\nEnd Try\n", false}} {
 		m := lowerSrc(t, c.src)
 		f := m.FuncByName("Use")
-		nn := analysis.NonNull(f, sbCatchable(m))
+		nn := analysis.NonNull(f, sbCatchable(m), true)
 		got := false
 		for _, b := range f.Blocks {
 			for _, v := range b.Values {
@@ -109,5 +109,34 @@ Use
 		if got != c.want {
 			t.Errorf("%s: call result non-null = %v, want %v\n%s", c.name, got, c.want, ir.PrintFunc(m, f))
 		}
+	}
+}
+
+// Without HoistParams (IDE-Run) the header loads of an array parameter stay in the loop; those of a module array still leave it.
+func TestLICMParamHeadersOnlyWithHoistParams(t *testing.T) {
+	const src = `Dim g(9) As Integer
+Function SumP(a() As Integer, n As Integer) As Integer
+  Dim s As Integer = 0
+  Dim i As Integer
+  For i = 0 To n
+    s = s + a(i)
+  Next
+  Return s
+End Function
+Function SumG(n As Integer) As Integer
+  Dim s As Integer = 0
+  Dim i As Integer
+  For i = 0 To n
+    s = s + g(i)
+  Next
+  Return s
+End Function
+Print SumP(g, 3); SumG(3)
+`
+	if n := licmHeaderLoads(t, src, "SumP", false); n == 0 {
+		t.Error("parameter headers were hoisted without HoistParams")
+	}
+	if n := licmHeaderLoads(t, src, "SumG", false); n != 0 {
+		t.Errorf("module array headers: %d loads stay in the loop", n)
 	}
 }

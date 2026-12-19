@@ -377,11 +377,12 @@ func Speculable(v *ir.Value) bool {
 // array header refs (see arrayRefNonNull) and block params all of whose incoming args are
 // non-null (cycles count as non-null). catchable is true for a module with the exception global
 // "$wb_exc": there a throwing callee returns a null ref until the caller's exception test.
-func NonNull(f *ir.Func, catchable bool) map[*ir.Value]bool {
+// params adds the array params of the entry block.
+func NonNull(f *ir.Func, catchable, params bool) map[*ir.Value]bool {
 	nn := map[*ir.Value]bool{}
 	in := map[*ir.Value][]*ir.Value{}
 	for _, p := range f.Entry().Params {
-		if isArrayRef(p.Type) {
+		if params && isArrayRef(p.Type) {
 			nn[p] = true
 		}
 	}

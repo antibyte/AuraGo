@@ -19,6 +19,10 @@ type Options struct {
 	// SelfInline copies small directly recursive functions into themselves (Release only: IDE-Run measured no gain).
 	SelfInline bool
 
+	// HoistParams lets LICM hoist the header loads of array parameters (Release only: in IDE-Run the loaded
+	// values stay live across the fuel check of a short loop and heapsort measured 2-5% slower).
+	HoistParams bool
+
 	InlineBudget int          // base callee cost in IR values, 0 means 30
 	InlineSingle int          // largest callee with exactly one call site in the module; 0 turns the rule off
 	Specialize   bool         // price constant arguments and hot functions in Release
@@ -72,6 +76,7 @@ func ForProfile(p ir.Profile) Options {
 	if p == ir.ProfileRelease {
 		o.InlineBudget, o.InlineSingle = 60, 200
 		o.Specialize = true
+		o.HoistParams = true
 	} else {
 		o.InlineBudget = 30
 		o.SelfInline = false

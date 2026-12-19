@@ -133,7 +133,7 @@ func (ls *licmState) collect(fo *analysis.Forest, l *analysis.Loop) []*ir.Value 
 // If (TestNull r).
 func (ls *licmState) nonNull(fo *analysis.Forest, l *analysis.Loop, r *ir.Value) bool {
 	if ls.nn == nil {
-		ls.nn = analysis.NonNull(ls.f, sbCatchable(ls.pc.m))
+		ls.nn = analysis.NonNull(ls.f, sbCatchable(ls.pc.m), ls.pc.o.HoistParams)
 	}
 	if ls.nn[r] {
 		return true
