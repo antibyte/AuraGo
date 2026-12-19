@@ -6,6 +6,7 @@ import { chapterStart, missions, roles, sites, teams, teamSizes, missionMinutes,
 import { teamTags } from './team-tags.js';
 import { damageOpacity } from './hit-reaction.js';
 import { instruments } from './instruments.js';
+import { promotionNotice, scoreRank } from './promotions.js';
 import { compass } from './compass.js';
 import { observerStrip } from './observer.js';
 import { RESPAWN_DELAY } from './rules.js';
@@ -213,7 +214,23 @@ export function createPanels(root, tr, actions, profile) {
             row.append(el('span', 'label', tr(id)), input);
             panel.append(row);
         }
-        panel.append(el('h3', 'sub', tr('controls')));
+        const reset = el('div', 'rankReset');
+        const clear = button(tr('resetRanks'), () => {
+            const cancel = button(tr('back'), () => {
+                reset.replaceChildren(clear);
+                clear.focus();
+            }, 'option');
+            const confirm = button(tr('resetRanks'), () => {
+                actions.resetRanks();
+                const done = el('span', 'hint', tr('ranksReset'));
+                done.setAttribute('role', 'status');
+                reset.replaceChildren(done);
+            }, 'option');
+            reset.replaceChildren(el('p', 'hint', tr('resetRanksPrompt')), cancel, confirm);
+            cancel.focus();
+        }, 'option');
+        reset.append(clear);
+        panel.append(reset, el('h3', 'sub', tr('controls')));
         const keys = el('div', 'keys');
         for (const name of Object.keys(bindings)) {
             const key = button(
@@ -502,6 +519,7 @@ export function createPanels(root, tr, actions, profile) {
         } else if (which === 'scores') {
             if (!s.botsOnly && !arena(s.mode)) {
                 const skills = el('div', 'skills');
+                skills.append(scoreRank(el, s.team, s.xp));
                 [...roles, 'accuracy', 'sense'].forEach((key, i) =>
                     skills.append(el('span', '', tr(key) + '  ' + s.xp[i] + '  ' + '★'.repeat(rank(s.xp[i])))),
                 );
@@ -675,6 +693,7 @@ export function createHud(root, tr, opts, portraits, kit) {
     const comms = el('div', 'comms');
     comms.append(labels.radioText, labels.gain, labels.aid);
     root.append(comms);
+    const promotion = promotionNotice(root, el, tr);
     const updateObserver = observerStrip(root, el, tr);
     const map = el('canvas', 'mini');
     const updateMap = compass(map);
@@ -731,6 +750,7 @@ export function createHud(root, tr, opts, portraits, kit) {
         const replacingMarker = repairs.update(s, view, s.actors[subject]);
         labels.marker.hidden = survival || panzer || replacingMarker;
         speech.draw(s, subject);
+        promotion.update(s, events, opts.reduced);
         updateMap(subject === s.player ? s : { ...s, player: subject });
         const actor = s.actors[subject];
         updateInstruments(actor, s.time, opts.reduced, survival || panzer, opts.hdFace);
@@ -987,12 +1007,14 @@ export function createHud(root, tr, opts, portraits, kit) {
     return {
         update,
         caption: speech.add,
+        clearPromotion: promotion.reset,
         reset() {
             labels.flash.style.opacity = '0';
             empty = null;
             tags.reset();
             next = 0;
             speech.reset();
+            promotion.reset();
             cues.reset();
             repairs.reset();
         },

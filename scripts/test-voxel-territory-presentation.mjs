@@ -1923,6 +1923,14 @@ async function sound() {
             await new Promise(resolve => setImmediate(resolve));
             return played.slice(start);
         };
+        const dry = { type: 'action', code: 'dry-fire', id: 1 };
+        const promoted = { type: 'promotion', code: 0, id: 1, team: 0, stars: 1, grade: 1 };
+        assert.deepEqual((await hear([dry, promoted, promoted])).map(label),
+            ['foley/dry-fire.ogg', 'music/promotion.ogg']);
+        assert.deepEqual(await hear([{ ...dry, id: 0 }, { ...promoted, id: 0 }]), []);
+        scene.botsOnly = true;
+        assert.deepEqual(await hear([dry, promoted]), []);
+        scene.botsOnly = false;
         const stab = { type: 'swing', id: 1, x: 0, y: 0, z: 0, victim: 0, tx: 0, ty: 1, tz: 1, hit: true };
         const cries = async e => (await hear([e])).filter(n => n.buffer.path?.startsWith('pain/'));
         assert.deepEqual(await cries({ ...stab, hit: false }), [], 'blocked swing');

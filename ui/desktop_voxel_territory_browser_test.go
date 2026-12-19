@@ -74,6 +74,7 @@ window.Worker=class extends Worker {
     constructor(...args){
         super(...args);
         this.addEventListener('message',({data:s})=>{
+            window.liveXP=s.xp;
             if(s.botsOnly){window.liveGroups=s.groups;window.watchedRoster=s.actors}
             if(window.finishRound && s.tick>0) {
                 Object.assign(s,window.finishRound);
@@ -380,6 +381,10 @@ await start();window.loaded=true;
                         !samples.subarray(0,720).some(v=>Math.abs(v)>.15)))throw Error('late or truncated rocket impact');
                     if(grenades.includes(path)&&(clip.duration<5.9||clip.duration>6.001||
                         !samples.subarray(0,960).some(v=>Math.abs(v)>.15)))throw Error('late or truncated grenade '+path);
+                    if(path==='foley/dry-fire.ogg'&&(clip.duration>.2||!samples.subarray(0,1200).some(v=>Math.abs(v)>.12)))
+                        throw Error('late or repeated trigger click');
+                    if(path==='music/promotion.ogg'&&(clip.duration<2||clip.duration>3.2))
+                        throw Error('incomplete or overlong promotion cue');
                     if(path==='foley/helmet.ogg'&&clip.duration>.25)throw Error('long helmet cue');
                     if(beds.has(path)&&(clip.duration<15||Math.abs(samples[0]-samples.at(-1))>.065))
                         throw Error('broken ambience seam '+path);
@@ -394,8 +399,8 @@ await start();window.loaded=true;
             }));
             return files.length;
         }`).Int()
-		if decoded != 453 {
-			t.Fatalf("expected 453 audio clips, got %d", decoded)
+		if decoded != 455 {
+			t.Fatalf("expected 455 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}
@@ -952,6 +957,29 @@ await start();window.loaded=true;
         lastDeployment.xp.join(',')==='0,0,57,0,0,11,6'`).Bool() {
 		t.Fatal("automatic campaign advance lost the player's team, size, class or XP")
 	}
+	page.MustEval(`()=>{window.finishRound={events:[{type:'promotion',id:vt().player.id,team:0,grade:2,code:2,stars:2}]}}`)
+	page.Timeout(10 * time.Second).MustWait(`()=>!!document.querySelector('.vt-promotion:not([hidden]) svg')`)
+	if !page.MustEval(`()=>{const line=document.querySelector('.vt-promotionText span');
+        if(!line?.textContent.includes('befördert'))return false;
+        const range=document.createRange();
+        for(const word of ['befördert','promoted']){
+            line.textContent=word;
+            range.selectNodeContents(line);
+            if(range.getClientRects().length!==1)return false;
+        }
+        return true}`).Bool() {
+		t.Fatal("promotion split a word across lines")
+	}
+	page.MustEval(`()=>{key('Escape');click('.vt-modal button',2);click('.vt-rankReset button');click('.vt-rankReset button')}`)
+	if !page.MustEval(`()=>liveXP[2]>=57&&document.querySelectorAll('.vt-rankReset button').length===1`).Bool() {
+		t.Fatal("cancelling the rank reset changed the campaign")
+	}
+	page.MustEval(`()=>{click('.vt-rankReset button');click('.vt-rankReset button',1)}`)
+	page.Timeout(5 * time.Second).MustWait(`()=>liveXP.every(x=>x===0)&&vt().index===6&&
+        document.querySelector('.vt-promotion').hidden&&!!document.querySelector('.vt-rankReset [role=status]')`)
+	page.MustEval(`()=>{click('.vt-launch');click('.vt-modal button')}`)
+	page.MustWait(`()=>vt().mode==='play'`)
+	t.Log("Verified promotion layout and confirmed rank reset in a paused campaign")
 	page.MustEval(`()=>{window.finishRound={winner:0}}`)
 	page.MustWait(`()=>vt().mode==='result'`)
 	page.MustEval(`()=>click('.vt-result .vt-launch')`)

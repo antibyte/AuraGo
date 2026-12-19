@@ -50,5 +50,5 @@ The soft grenade landing, Panzerfaust impact (take 5, concrete), remaining effec
 recordings were generated for this game with ElevenLabs Text to Sound v3. Outdoor and underground soundscapes
 are stereo loops. The game positions mono effects around the listener.
 
-The hard fall and mechanical mine switch use ElevenLabs Text to Sound v3.
+The dry trigger click, hard fall and mechanical mine switch use ElevenLabs Text to Sound v3.
 A brief filtered air release follows the switch click.

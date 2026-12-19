@@ -1,4 +1,4 @@
-import { createMatch, step, snapshot, giveOrder } from './match.js';
+import { createMatch, step, snapshot, giveOrder, resetRanks } from './match.js';
 import { simulationClock } from './simulation-clock.js';
 import { controlQueue } from './player-input.js';
 const clock = simulationClock();
@@ -36,6 +36,9 @@ self.onmessage = ({ data }) => {
     } else if (!game || game.botsOnly) {
         // Observers may start or pause but never act for any roster slot.
         return;
+    } else if (data.kind === 'resetRanks' && paused) {
+        resetRanks(game);
+        publish();
     } else if (data.kind === 'presented') {
         clock.presented(game, data.tick, data.leg);
     } else if (game.mode === 'panzerfaust' && (data.kind === 'role' || data.kind === 'slot')) {
@@ -90,8 +93,11 @@ setInterval(() => {
     // it compiles a shader or rebuilds a damaged block. Cuts and events
     // stay in the simulation until the next complete snapshot.
     if (outstanding && game.winner === -1 && game.events.length < 80) return;
+    publish();
+}, 1000 / 60);
+function publish() {
     outstanding++;
     published = game.tick;
     postMessage(snapshot(game, cutOffset));
     cutOffset = game.world.cuts.length;
-}, 1000 / 60);
+}

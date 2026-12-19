@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1127816,
-      "sha256": "f34854b5cdae98d075324fa4c4e604ad3d1d8760d4c1612e76bbec6ba189a267"
+      "bytes": 1132213,
+      "sha256": "e19e0c2d6ca69e1253fb39fc844748ab752751e22619df5c0306620a3429b87a"
     },
     "simulation.js": {
-      "bytes": 244791,
-      "sha256": "30f5bb7ee48afdb47230af4a04f9f46ab43cb7980de0268143e895aa773e73d8"
+      "bytes": 245375,
+      "sha256": "29afdd7551325466baa04f4cd23f74216ddfcd70892b3de73e0f878310c8dbfb"
     }
   },
   "audio": {
@@ -1160,6 +1160,10 @@
       "bytes": 9309,
       "sha256": "3956c50e0f3b03d964197f5bc3da51e1818f779127fd193ec37b407bb3f0f300"
     },
+    "foley/dry-fire.ogg": {
+      "bytes": 5403,
+      "sha256": "7b5ca318181121ab677aaaed7707d493867d402ed1316b293fa943db8de45f1a"
+    },
     "foley/fall-thud.ogg": {
       "bytes": 10856,
       "sha256": "f66e99d969595fe532b33a1ed6f766ec8159ea7e9f49d8f0c083195f6277e640"
@@ -1559,6 +1563,10 @@
     "music/iron.ogg": {
       "bytes": 250669,
       "sha256": "0285ef63f27ab40a39a53a68885872611e06d210188acb0ab498707fd9bfc124"
+    },
+    "music/promotion.ogg": {
+      "bytes": 61771,
+      "sha256": "257ebbd2166e9c1e3b59598a8275252e44e317a893092a1dffb74c4ebde97068"
     },
     "music/theme.ogg": {
       "bytes": 4247614,

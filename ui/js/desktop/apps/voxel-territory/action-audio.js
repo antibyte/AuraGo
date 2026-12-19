@@ -6,7 +6,6 @@ const gestures = {
     'mine-pressure': ['mine-pressure', 0.96, 7, 1],
     jump: ['kit', 0.19, 6, 1.14],
     land: ['body', 0.26, 10, 1.25],
-    empty: ['switch', 0.38, 4, 0.81],
     revive: ['syringe', 0.36, 7, 0.93],
     mount: ['latch', 0.39, 8, 0.81],
     overheat: ['vent', 0.83, 22, 1.12],

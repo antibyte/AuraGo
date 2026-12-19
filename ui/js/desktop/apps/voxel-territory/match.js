@@ -38,7 +38,7 @@ import { seconds, workView } from './fieldwork.js';
 
 import { climbAccess, approach } from './landscape.js';
 import { ladderLayout } from './rungs.js';
-import { loadout, profile, slots, finishReload, reload, LAUNCH_INTERVAL } from './loadout.js';
+import { loadout, primary, profile, slots, finishReload, reload, LAUNCH_INTERVAL } from './loadout.js';
 import { activate, blast, equipmentView, equipmentTick, projectileTick, impactCover, unavailable } from './devices.js';
 import { personnel } from './personnel.js';
 
@@ -170,6 +170,26 @@ function deploymentCell(g, a, x, z, sign) {
         for (const next of g.world.links[cell]) if (g.world.level[next] >= -0.3) cells.add(next);
     }
     return point(start);
+}
+// The human shares the campaign XP array. Remove earned bonuses without
+// respawning, replenishing equipment or touching other match statistics.
+export function resetRanks(g) {
+    if (g.botsOnly || arena(g.mode)) return;
+    const a = g.actors[g.player];
+    g.xp.fill(0);
+    a.points = 0;
+    a.dealt = a.taken = a.frag = false;
+    a.review = g.time + 30;
+    health(g, a);
+    a.capacity = primary[a.role].clip * 3;
+    a.reserve = Math.min(a.reserve, a.capacity);
+    if (a.role === 1) {
+        a.limit = 10;
+        a.syringes = Math.min(a.syringes, a.limit);
+        a.braced = 0;
+    }
+    if (!slots(a.role, a.xp).includes(a.slot)) a.slot = 3;
+    g.events = g.events.filter(e => e.type !== 'promotion');
 }
 function spawn(g, a) {
     const forward = a.team === g.attack,
@@ -433,9 +453,10 @@ export function fire(g, a, spread = 0, intended, zoom = false) {
     if (a.mounted && (g.gun.user !== a.id || g.tick < g.gun.unlock)) return;
     if (!a.mounted && !(a.slot === 2 ? a.pistol : a.ammo)) {
         reload(a);
-        if (a.human && !a.reload && !(a.dryAt > g.time)) {
-            a.dryAt = g.time + 0.4;
-            event(g, 'action', a, 'empty');
+        if (a.human && !a.reload && !a.releaseFire) {
+            // One hammer fall per pull, even on an automatic weapon.
+            a.releaseFire = true;
+            event(g, 'action', a, 'dry-fire');
         }
         return;
     }

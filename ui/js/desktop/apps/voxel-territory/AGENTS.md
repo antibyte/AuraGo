@@ -650,6 +650,16 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Preserve both sides, five classes, campaign and single-map objectives, two-leg
   stopwatch and single-life rounds. Keep the two shared XP tracks after the five
   class tracks. Older checkpoints start the shared tracks at zero.
+- Each newly earned human skill star advances the sum of all seven tracks.
+  `promotions.js` maps grades 0–28 to faction titles and insignia. Show the
+  current grade on Tab and a 3.2-second HUD citation on award. Keep words
+  whole and the notice layout independent of the victory card. Play one
+  promotion cue per snapshot, never for a loaded checkpoint or a bot.
+  A confirmed rank reset clears the saved XP and paused player's stars and
+  bonuses. Preserve the campaign map, settings, statistics and current stock
+  within the new limits. Spectators cannot reset a bot.
+- On an empty pistol or primary with no reserve, click once per trigger
+  press for the local player. Keep automatic reload and item warnings distinct.
 - `panzerfaust` uses five-minute rounds on any site. Compare team kills at
   timeout and preserve ties. Keep objectives, class changes, XP and ammunition
   pickups out of this mode. Give every actor only slot 5 with unlimited
@@ -1018,7 +1028,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Add `AURAGO_VT_COMIC=1` to check the comic pass in play, including
   recovery from native device loss and saved settings on reopen.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 453 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 455 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

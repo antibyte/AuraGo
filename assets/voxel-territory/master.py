@@ -231,6 +231,9 @@ def master(path, clips, supplied=None):
             x[:len(air)] += air
         elif speech or path in GRENADES or name.startswith(PERCUSSIVE):
             x = trim(x, speech)
+        if name == "dry-fire":
+            # Keep the sear and hammer together, excluding the later release.
+            x = trim(x, False)[:round(RATE * 0.18)]
         if name == "helmet":
             x = x[:round(RATE * 0.19)]
         if name == "bullet-pass":

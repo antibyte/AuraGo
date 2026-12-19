@@ -5841,5 +5841,26 @@
     "duration_seconds": 1.118,
     "channels": 1,
     "peak_4x": 0.78745
+  },
+  "foley/dry-fire": {
+    "model": "eleven_text_to_sound_v3",
+    "prompt": "One single dry-fire click of an unloaded vintage service pistol. Close-miked isolated professional Foley. Immediate crisp steel sear snap and a tiny muted hammer clack, a single compact 120 millisecond mechanical tick, then silence. No gunshot, no bolt movement, no magazine, no rattle, no background or reverb.",
+    "master_sha256": "e2091114d9ebd26ca0a36b44269feece1ed5fa9c6e9cbf14ae0cab5cec7f99e5",
+    "sha256": "7b5ca318181121ab677aaaed7707d493867d402ed1316b293fa943db8de45f1a",
+    "duration_seconds": 0.18,
+    "channels": 1,
+    "peak_4x": 0.86446
+  },
+  "music/promotion": {
+    "model": "eleven_music_v2_5",
+    "prompt": "Exactly one very short complete military field promotion sting, instrumental. Instant entrance, a bright three-note ascending bugle salute in B flat major, one tight marching snare flourish underneath, warm supporting horns. Land on the final brilliant brass chord by the second second. Let it ring and decay naturally to silence. Proud 1940s live army brass band, crisp clean recording, no vocals, no ambience, no synths. A self-contained cadence, no repetition.",
+    "instrumental": true,
+    "title": "Field Salute",
+    "generation_id": "g4Bf0WfbwSmY6qXyw5yo",
+    "master_sha256": "f30810b8fbde9d0383ebd7ef441f36dc519630b07338fae6cdc70b2021eb8990",
+    "sha256": "257ebbd2166e9c1e3b59598a8275252e44e317a893092a1dffb74c4ebde97068",
+    "duration_seconds": 3.0302,
+    "channels": 2,
+    "peak_4x": 0.48383
   }
 }

@@ -58,7 +58,7 @@ const tracks = {
         'projector grenade-impact grenade-soft mortar-impact gas-grenade rocket-launch rocket-impact',
         ...Object.keys(originals),
         'ratchet handsaw hammer helmet mine-pressure fall-thud',
-        ...bodyHits, 'bullet-pass', ...bulbs, 'post-radio',
+        ...bodyHits, 'bullet-pass', ...bulbs, 'post-radio', 'dry-fire',
         'trunk-snap pressure pack-ammo pack-medical',
         'kit draw rung body brass chip deflect glass-chip plaster pin vent flyby',
         'pliers first-aid syringe tracks wheels winded map-fold latch',
@@ -69,7 +69,7 @@ const tracks = {
         'far-booms far-rumble far-bursts far-echo far-flight far-formation',
     ].join(' ').split(' '),
     briefing: ['de', 'en'].flatMap(lang => Array.from({ length: 9 }, (_, i) => lang + '-' + i)),
-    music: ['theme', 'dawn', 'iron', 'briefing'],
+    music: ['theme', 'dawn', 'iron', 'briefing', 'promotion'],
     pain: [...painFiles, ...hitVoices, ...Array.from({ length: 10 }, (_, i) => 'rise-' + (i + 1)), 'fall-1', 'fall-2', 'fall-3'],
     medic: ['en', 'de'].flatMap(lang => Array.from({ length: 10 }, (_, i) => lang + '-' + (i + 1))),
 };
@@ -130,8 +130,12 @@ for (const [area, names] of Object.entries(tracks)) {
             performances.add(info.master_sha256).add(sha256);
         }
         if (area === 'music' && (!info.instrumental || info.channels !== 2 ||
-            info.duration_seconds < (id === 'music/theme' ? 200 : 14)))
+            info.duration_seconds < (id === 'music/theme' ? 200 : id === 'music/promotion' ? 2 : 14)))
             throw Error('Incomplete stereo score: ' + path);
+        if (id === 'music/promotion' && info.duration_seconds > 3.2)
+            throw Error('Promotion cue must end with the badge');
+        if (id === 'foley/dry-fire' && (info.channels !== 1 || info.duration_seconds > 0.2))
+            throw Error('Expected a single short trigger click');
         if (area === 'radio') durations[file.slice(0, -4)] = info.duration_seconds;
         if (area === 'tunnel' || area === 'briefing' || area === 'warning') speech[id] = info.duration_seconds;
         manifest.audio[path] = { bytes: bytes.length, sha256 };

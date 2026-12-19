@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { BoxGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, Scene, Vector3 } from 'three';
-import { createMatch, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { createMatch, resetRanks, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { rankName } from '../ui/js/desktop/apps/voxel-territory/promotions.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
-import { suffer } from '../ui/js/desktop/apps/voxel-territory/rules.js';
+import { points, serviceGrade, suffer } from '../ui/js/desktop/apps/voxel-territory/rules.js';
 import { equipmentTick, previewLanding } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { placeConvoy } from '../ui/js/desktop/apps/voxel-territory/convoy.js';
 import { fieldStores } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
@@ -23,6 +24,68 @@ function fixture(role, index = 0) {
     Object.assign(p, { x: -56, y: 0, z: 0, yaw: 0, pitch: 0, shield: 0 });
     const advance = (n, input = {}) => { for (let i = 0; i < n; i++) step(g, input); };
     return { g, p, advance };
+}
+
+function triggerAndPromotions() {
+    for (const slot of [2, 3]) {
+        const { g, p, advance } = fixture(2);
+        Object.assign(p, { slot, ammo: 0, pistol: 0, reserve: 0, spare: 0, next: 0, reload: 0 });
+        const clicks = () => g.events.filter(e => e.type === 'action' && e.code === 'dry-fire').length;
+        advance(4, { shoot: true });
+        assert.equal(clicks(), 1);
+        advance(1);
+        advance(1, { shoot: true });
+        assert.equal(clicks(), 2, 'second trigger pull throttled');
+        advance(100, { shoot: true });
+        assert.equal(clicks(), 2, 'holding the trigger repeated a click');
+        assert.ok(!g.events.some(e => e.type === 'shot'));
+        advance(1);
+        p.reserve = p.spare = 8;
+        advance(1, { shoot: true });
+        assert.ok(p.reload > 0 && clicks() === 2, 'dry click instead of normal reload');
+    }
+    for (const team of [0, 1]) {
+        const g = createMatch({ team, index: 0, xp: [19, 0, 0, 0, 0, 0, 0] });
+        const p = g.actors[g.player], titles = new Set([rankName(team, 0)]);
+        points(g, g.actors.find(a => !a.human), 20);
+        assert.ok(!g.events.some(e => e.type === 'promotion'));
+        let grade = 0;
+        for (let skill = 0; skill < 7; skill++) {
+            let stars = 0;
+            for (const target of [20, 50, 90, 140]) {
+                points(g, p, target - p.xp[skill], skill);
+                const e = g.events.at(-1);
+                assert.equal(e.type, 'promotion');
+                assert.deepEqual([e.id, e.team, e.code, e.stars, e.grade], [p.id, team, skill, ++stars, ++grade]);
+                assert.equal(serviceGrade(g.xp), grade);
+                titles.add(rankName(team, grade));
+                points(g, p, 1, skill);
+                assert.equal(g.events.at(-1), e, 'announced XP below the next threshold');
+            }
+        }
+        assert.equal(titles.size, 29);
+        const resume = createMatch({ team, role: 1, index: 1, xp: g.xp });
+        assert.ok(!resume.events.some(e => e.type === 'promotion'), 'replayed a saved promotion');
+        assert.equal(serviceGrade(resume.xp), 28);
+        const medic = resume.actors[resume.player], bot = resume.actors.find(a => !a.human);
+        const max = medic.max;
+        Object.assign(medic, { slot: 8, braced: 42, grenades: 0, kills: 4, reserve: 3, dealt: true });
+        points(resume, bot, 20);
+        resetRanks(resume);
+        assert.equal(serviceGrade(resume.xp), 0);
+        assert.equal(serviceGrade(medic.xp), 0);
+        assert.equal(serviceGrade(bot.xp), 1);
+        assert.ok(medic.max < max && medic.hp <= medic.max && !medic.dealt);
+        assert.deepEqual([medic.slot, medic.braced, medic.limit, medic.syringes], [3, 0, 10, 10]);
+        assert.deepEqual([medic.grenades, medic.kills, medic.reserve], [0, 4, 3]);
+        resetRanks(g);
+        assert.equal(g.events.some(e => e.type === 'promotion'), false);
+        assert.equal(p.points, 0);
+        points(g, p, 20);
+        assert.equal(g.events.at(-1).grade, 1);
+    }
+    assert.equal(rankName(0, 28), 'General of the Army');
+    assert.equal(rankName(1, 28), 'Generalfeldmarschall');
 }
 
 function controls() {
@@ -437,6 +500,7 @@ function batching() {
 }
 
 export function checkFeedback() {
+    triggerAndPromotions();
     controls();
     explosives();
     grenadeContacts();

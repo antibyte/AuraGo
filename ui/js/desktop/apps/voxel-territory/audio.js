@@ -325,6 +325,8 @@ export function createAudio(asset, options) {
         for (const clip of fourTakes(grenadeReport)) buffer(clip);
         buffer('foley/mortar-impact');
         buffer('foley/grenade-impact');
+        buffer('foley/dry-fire');
+        buffer('music/promotion');
         buffer('foley/grenade-soft');
         buffer('foley/mine-pressure');
         buffer('foley/fall-thud');
@@ -391,8 +393,18 @@ export function createAudio(asset, options) {
         }
         const indoor =
             inside || world.site.blocks.some(([x, z, w, d]) => Math.abs(p.x - x) < w / 2 && Math.abs(p.z - z) < d / 2);
-        let thump = 0, warning;
+        let thump = 0, warning, promoted = false;
         for (const e of events) {
+            if (e.type === 'promotion' || (e.type === 'action' && e.code === 'dry-fire')) {
+                if (!s.camera && !s.botsOnly && e.id === s.player) {
+                    if (e.type === 'action') play('foley/dry-fire', 0.78, 0, false, 0, 1, false, true, details);
+                    else if (!promoted) {
+                        play('music/promotion', 0.42);
+                        promoted = true;
+                    }
+                }
+                continue;
+            }
             if (e.type === 'empty') {
                 if (!s.camera && !s.botsOnly && e.id === s.player)
                     play('empty', 0.32, 0, false, 0, 1, false, false, controls);

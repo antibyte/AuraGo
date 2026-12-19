@@ -15,10 +15,17 @@ export function event(g, type, a, code = '', extra = {}) {
         g.events.push({ type, code, id: a.id, x: a.x, y: a.y, z: a.z, team: a.team, time: g.time, ...extra });
 }
 
+// Include all five classes and both shared tracks, independent of loadout.
+export const serviceGrade = xp => xp.reduce((sum, value) => sum + rank(value), 0);
+
 export function points(g, a, amount, skill = a.role) {
     if (arena(g.mode)) return;
+    const before = a.xp[skill];
     a.points += amount;
-    a.xp[skill] = Math.max(0, a.xp[skill] + amount);
+    a.xp[skill] = Math.max(0, before + amount);
+    if (a.human && rank(a.xp[skill]) > rank(before)) {
+        event(g, 'promotion', a, skill, { stars: rank(a.xp[skill]), grade: serviceGrade(a.xp) });
+    }
 }
 
 export function health(g, a) {

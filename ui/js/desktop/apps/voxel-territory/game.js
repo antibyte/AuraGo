@@ -385,6 +385,17 @@ export async function mountGame(host, ctx) {
             },
             play,
             settings,
+            resetRanks() {
+                if (store.data.campaign) {
+                    store.data.campaign.xp.fill(0);
+                    store.save();
+                }
+                if (state && !observer) {
+                    pending = pending.filter(e => e.type !== 'promotion');
+                    hud.clearPromotion();
+                    send('resetRanks');
+                }
+            },
             volume: sound.volume,
             graphics: view.graphics,
             classes: () => show('classes'),
