@@ -209,12 +209,68 @@ func projectAssets(path string) host.AssetLoader {
 		if !host.ValidAssetPath(p) {
 			return nil, false
 		}
-		data, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(p)))
-		if err != nil || len(data) > 64<<20 {
+		return readProjectAsset(dir, p)
+	}
+}
+
+const maxProjectAsset = 64 << 20
+
+// readProjectAsset reads one validated asset path below dir. It refuses links (symbolic links and junctions) in any
+// part of the path, anything but a regular file, reserved Windows device names (with or without an extension), and
+// files over 64 MiB; the size is taken from the open file and the read is bounded by it.
+func readProjectAsset(dir, p string) ([]byte, bool) {
+	cur := dir
+	segs := strings.Split(p, "/")
+	for i, seg := range segs {
+		if reservedDeviceName(seg) {
 			return nil, false
 		}
-		return data, true
+		cur = filepath.Join(cur, seg)
+		fi, err := os.Lstat(cur)
+		if err != nil {
+			return nil, false
+		}
+		if i < len(segs)-1 && fi.Mode()&(os.ModeSymlink|os.ModeIrregular) == 0 && fi.IsDir() {
+			continue
+		}
+		if i == len(segs)-1 && fi.Mode().IsRegular() {
+			break
+		}
+		return nil, false
 	}
+	f, err := os.Open(cur)
+	if err != nil {
+		return nil, false
+	}
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil || !fi.Mode().IsRegular() || fi.Size() > maxProjectAsset {
+		return nil, false
+	}
+	data, err := io.ReadAll(io.LimitReader(f, fi.Size()+1))
+	if err != nil || int64(len(data)) > fi.Size() {
+		return nil, false
+	}
+	return data, true
+}
+
+// reservedDeviceName reports whether a path segment names a Windows device (CON, PRN, AUX, NUL, COM1-9, LPT1-9,
+// CONIN$, CONOUT$), with or without an extension and with trailing dots or spaces. It applies on every system so
+// that a project behaves the same everywhere.
+func reservedDeviceName(seg string) bool {
+	base := seg
+	if i := strings.IndexByte(base, '.'); i >= 0 {
+		base = base[:i]
+	}
+	base = strings.ToUpper(strings.TrimRight(base, " "))
+	switch base {
+	case "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$":
+		return true
+	}
+	if len(base) == 4 && (strings.HasPrefix(base, "COM") || strings.HasPrefix(base, "LPT")) && base[3] >= '1' && base[3] <= '9' {
+		return true
+	}
+	return false
 }
 
 // noFetch is the model store's download function: the developer CLI never downloads models either.
