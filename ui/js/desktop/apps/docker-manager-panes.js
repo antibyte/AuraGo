@@ -98,15 +98,42 @@
 
         // A cell with data-load-kind="cpu" or "mem" (the table's own columns) shows one number and one curve; any other cell shows both lines.
         // Memory is the number and a thin meter: the share of the container's own limit, or of the host's memory when it has none.
+        // A container with its own limit below the host's memory shows the share of that limit; every other one the share of the largest container memory on
+        // its host, rounded up to a stable step (niceMax) so the bars do not jitter. The largest value per host is cached for 2 s.
+        const peaks = new Map();
+        function hostPeak(host) {
+            const now = Date.now(), cached = peaks.get(host);
+            if (cached && now - cached.at < 2000) return cached.value;
+            const entry = store.state && store.state.byHost ? store.state.byHost[host] : null;
+            let top = 0;
+            for (const c of (entry && Array.isArray(entry.containers) ? entry.containers : [])) {
+                const ring = store.liveRing(host, String(c.id).slice(0, 12)), last = ring[ring.length - 1];
+                if (last && last.mem > top) top = last.mem;
+            }
+            const value = top > 0 ? charts.niceMax(top) : 0;
+            peaks.set(host, { at: now, value });
+            return value;
+        }
         function memoryShare(points, host) {
             const last = points[points.length - 1], stats = host && typeof store.liveHostStats === 'function' ? store.liveHostStats(host) : null;
             const limit = last && last.mem_limit > 0 ? last.mem_limit : 0, total = stats && stats.mem_total > 0 ? stats.mem_total : 0;
-            return limit > 0 && (!total || limit < total * 0.97) ? limit : total;
+            if (limit > 0 && (!total || limit < total * 0.97)) return { max: limit, own: true };
+            return { max: Math.max(hostPeak(host), last ? last.mem : 0), own: false };
         }
+        const memMeter = (points, host) => {
+            const last = points[points.length - 1], share = memoryShare(points, host);
+            const tip = share.max > 0 ? t(share.own ? 'mem_bar_limit' : 'mem_bar_host', { max: charts.bytes(share.max, lang) }) : '';
+            return '<span class="dm-meter-tip"' + (tip ? ' title="' + tip.replace(/"/g, '&quot;') + '"' : '') + '>' + charts.meter(last.mem, share.max, { unit: 'bytes', lang, minFill: 5 }) + '</span>';
+        };
         function fillOne(el, points, kind, host) {
+            if (kind === 'svc') {
+                const last = points[points.length - 1], list = charts.series(points, 'cpu'), slots = Math.min(60, Math.max(points.length, 10));
+                return '<span class="dm-load-line"><span class="dm-load-val">' + charts.percent(last.cpu, lang) + '</span>' + charts.sparkline(list, { width: 56, height: 14, max: Math.max(10, ...list.filter(v => v !== null)), window: slots }) + '</span>'
+                    + '<span class="dm-load-line"><span class="dm-load-val">' + charts.bytes(last.mem, lang) + '</span>' + memMeter(points, host) + '</span>';
+            }
             if (kind === 'mem') {
                 const last = points[points.length - 1];
-                return '<span class="dm-load-line"><span class="dm-load-val">' + charts.bytes(last.mem, lang) + '</span>' + charts.meter(last.mem, memoryShare(points, host), { unit: 'bytes', lang }) + '</span>';
+                return '<span class="dm-load-line"><span class="dm-load-val">' + charts.bytes(last.mem, lang) + '</span>' + memMeter(points, host) + '</span>';
             }
             const list = charts.series(points, kind), slots = Math.min(60, Math.max(points.length, 10));
             const peak = Math.max(0, ...list.filter(value => value !== null)), max = kind === 'cpu' ? Math.max(10, peak) : peak * 1.6 || undefined, last = points[points.length - 1];
@@ -117,7 +144,7 @@
             if (el.dataset.sig === sig) return;
             el.dataset.sig = sig;
             const kind = el.dataset.loadKind;
-            el.innerHTML = last ? (kind === 'cpu' || kind === 'mem' ? fillOne(el, points, kind, host) : charts.loadCell(points, { lang })) : '';
+            el.innerHTML = last ? (kind === 'cpu' || kind === 'mem' || kind === 'svc' ? fillOne(el, points, kind, host) : charts.loadCell(points, { lang })) : '';
             el.title = last ? t('stat_title', {
                 cpu: charts.percent(last.cpu, lang), mem: charts.bytes(last.mem, lang), rx: charts.bytes(charts.rate(points, 'net_rx'), lang), tx: charts.bytes(charts.rate(points, 'net_tx'), lang)
             }) : '';

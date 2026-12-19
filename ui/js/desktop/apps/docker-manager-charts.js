@@ -221,7 +221,7 @@
         const label = String(opt.label || '');
         const a11y = ok ? ' role="meter" aria-label="' + attr(label) + '" aria-valuemin="0" aria-valuemax="' + round(m) + '" aria-valuenow="' + round(v) + '" aria-valuetext="' + attr(text) + '"' : '';
         return '<span class="dm-meter"' + a11y + '><svg class="dm-meter-bar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="dm-meter-track" width="100" height="6"/>'
-            + (ok && ratio > 0 ? '<rect class="dm-meter-fill" data-heat="' + step + '" width="' + round(Math.max(1.5, ratio * 100)) + '" height="6"/>' : '') + '</svg></span>';
+            + (ok && ratio > 0 ? '<rect class="dm-meter-fill" data-heat="' + step + '" width="' + round(Math.max(Number(opt.minFill) || 1.5, ratio * 100)) + '" height="6"/>' : '') + '</svg></span>';
     }
 
     // The scale of a series that moves in a narrow band (memory): [min, max] with the low end lifted off zero, at least 6 % of the peak wide, so a

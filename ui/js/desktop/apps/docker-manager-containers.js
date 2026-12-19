@@ -189,8 +189,10 @@
                 return '<button type="button" class="dm-btn dm-toggle" data-action="toggle-groupby" data-focus-id="groupby" aria-pressed="' + ui.group + '" aria-label="' + esc(t('group_by_stack')) + '" title="' + esc(t('group_by_stack')) + '">' + views.glyph('stacks') + '<span>' + esc(t('group_by_stack')) + '</span></button>';
             }
             if (snap.section === 'stacks') {
-                const view = pref(PREF_VIEW, 'cards') === 'list' ? 'list' : 'cards';
-                const item = (name, glyphName, text) => '<button type="button" data-action="stack-view" data-view="' + name + '" data-focus-id="sview:' + name + '" aria-pressed="' + (view === name) + '" aria-label="' + esc(text) + '" title="' + esc(text) + '">' + views.glyph(glyphName) + '<span>' + esc(text) + '</span></button>';
+                // An open stack pane forces the list: the toggle then shows what is really displayed, and is disabled with the reason as tooltip.
+                const forced = !!(state.stack || state.project) && !state.detail;
+                const view = forced || pref(PREF_VIEW, 'cards') === 'list' ? 'list' : 'cards';
+                const item = (name, glyphName, text) => '<button type="button" data-action="stack-view" data-view="' + name + '" data-focus-id="sview:' + name + '" aria-pressed="' + (view === name) + '" aria-label="' + esc(text) + '" title="' + esc(forced ? t('view_forced') : text) + '"' + (forced ? ' disabled' : '') + '>' + views.glyph(glyphName) + '<span>' + esc(text) + '</span></button>';
                 return '<div class="dm-segmented" role="group" aria-label="' + esc(t('view_label')) + '">' + item('cards', 'grid', t('view_cards')) + item('list', 'list', t('view_list')) + '</div>';
             }
             return '';

@@ -242,7 +242,7 @@
         function serviceRow(snap, hostId, service, host) {
             const tone = sm.serviceTone(service), state = sm.serviceStateId(service);
             const exit = state === 'exited' && service.exit_code != null ? ' · ' + t('svc_exit', { code: service.exit_code }) : '';
-            const health = service.health ? ' · ' + t('svc_health_' + (['healthy', 'unhealthy', 'starting'].includes(service.health) ? service.health : 'none')) : '';
+            const health = service.health && service.health !== 'healthy' ? ' · ' + t('svc_health_' + (['unhealthy', 'starting'].includes(service.health) ? service.health : 'none')) : '';
             const links = sm.portLinks(service.ports, sm.linkAddress(host, snap.pageHost));
             const ports = links.length ? '<span class="dm-svc-ports">' + links.map(link => (link.url
                 ? '<a class="dm-port dm-portlink" href="' + esc(link.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(link.url) + '">' + esc(link.label) + glyph('external', 'dm-port-ext') + '</a>'
@@ -251,7 +251,7 @@
             const cid = String(service.container_id || '').slice(0, 12);
             const open = cid && snap.state.byHost[hostId] && snap.state.byHost[hostId].containers.some(c => c && String(c.id).slice(0, 12) === cid)
                 ? iconButton('open-service-container', t('svc_open_container', { name: service.name }), 'inspect', ' data-container-id="' + esc(cid) + '"', { focus: 'svc:' + service.name }) : '';
-            const load = cid && state === 'running' ? '<span class="dm-svc-load" data-load="' + esc(hostId + '/' + cid) + '"></span>' : '';
+            const load = cid && state === 'running' ? '<span class="dm-svc-load" data-load="' + esc(hostId + '/' + cid) + '" data-load-kind="svc"></span>' : '';
             return '<li class="dm-svc" data-tone="' + tone + '">' + dot(tone) + '<div class="dm-svc-text"><span class="dm-name">' + esc(service.name) + '</span><span class="dm-sub" title="' + esc(service.image) + '">'
                 + esc([t('svc_state_' + state) + health + exit, model.shortImage(service.image)].filter(Boolean).join(' · ')) + '</span></div>' + load + ports + open + '</li>';
         }
@@ -382,7 +382,7 @@
             const status = model.statusOf(c), name = model.containerName(c), key = project.hostId + '/' + model.containerId(c);
             const address = views.hostLink(snap, project.hostId);
             const ports = model.portItems(c.ports).filter(item => item.published).map(item => views.portChip(item, address, false)).join('');
-            const load = status.tone === 'ok' ? '<span class="dm-svc-load" data-load="' + esc(project.hostId + '/' + String(c.id).slice(0, 12)) + '"></span>' : '';
+            const load = status.tone === 'ok' ? '<span class="dm-svc-load" data-load="' + esc(project.hostId + '/' + String(c.id).slice(0, 12)) + '" data-load-kind="svc"></span>' : '';
             return '<li class="dm-svc" data-tone="' + status.tone + '">' + dot(status.tone) + '<div class="dm-svc-text"><span class="dm-name">' + esc(name) + '</span><span class="dm-sub" title="' + esc(c.image) + '">'
                 + esc([views.statusLabel(status), c.compose_service, model.shortImage(c.image)].filter(Boolean).join(' · ')) + '</span></div>' + load + (ports ? '<span class="dm-svc-ports">' + ports + '</span>' : '')
                 + iconButton('open-container', t('svc_open_container', { name }), 'inspect', ' data-row-key="' + esc(key) + '"', { focus: 'pc:' + c.id }) + '</li>';

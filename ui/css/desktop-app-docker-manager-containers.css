@@ -41,7 +41,8 @@
 .dm-cell-mem { --dm-spark: var(--dm-s-mem); }
 .dm-cell-cpu .dm-load-line, .dm-cell-mem .dm-load-line { gap: 8px; }
 .dm-cell-cpu .dm-load-val, .dm-cell-mem .dm-load-val { flex: 0 0 52px; min-width: 52px; color: var(--vd-text); font-size: 13px; text-align: right; }
-.dm-cell-mem .dm-meter { flex: 0 0 44px; width: 44px; }
+.dm-meter-tip { display: block; flex: 0 0 44px; width: 44px; }
+.dm-cell-mem .dm-meter { width: 100%; }
 .dm-cell-mem .dm-meter-bar { height: 4px; }
 /* Numeric heads end where their numbers end: the label is right-aligned over the 52 px value box, the sort arrow sits before it. */
 .dm-table thead :is(.dm-col-cpu, .dm-col-mem) .dm-sortbtn { flex-direction: row-reverse; justify-content: flex-start; width: 52px; }
@@ -139,7 +140,7 @@
 .dm-sbar > i[data-tone="bad"] { background: var(--dm-bad); }
 .dm-scard-count { color: var(--vd-theme-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 /* The figures of a card: CPU value + label, the curve across the remaining width, memory value + label; both values sit on one baseline. */
-.dm-sfigs.is-card { display: grid; grid-template-columns: auto minmax(48px, 1fr) auto; align-items: end; column-gap: var(--ds-space-4); min-height: 36px; margin-top: 2px; }
+.dm-sfigs.is-card { margin-right: -30px; display: grid; grid-template-columns: auto minmax(48px, 1fr) auto; align-items: end; column-gap: var(--ds-space-4); min-height: 36px; margin-top: 2px; }
 .dm-sfigs.is-card .dm-sfig { display: grid; justify-items: start; }
 .dm-sfigs.is-card .dm-sfig.is-mem { justify-items: end; text-align: right; }
 .dm-sfigs.is-card .dm-sfig > b { font-size: 15px; font-weight: 650; line-height: 1.25; font-variant-numeric: tabular-nums; }
@@ -247,3 +248,14 @@
     .dm-icon-btn.dm-labeled { display: inline-flex; align-items: center; gap: 6px; width: auto; min-height: 34px; padding: 0 12px; border-color: var(--vd-mat-btn-border, var(--vd-theme-border)); background: var(--vd-mat-btn, var(--vd-theme-control-bg)); font-weight: 600; white-space: nowrap; }
     .dm-icon-btn.dm-labeled .dm-btn-label { display: inline; }
 }
+.dm-svc-load { min-width: 132px; gap: 2px; }
+.dm-svc-load .dm-load-val { flex: 0 0 52px; text-align: right; font-size: 13px; color: var(--vd-text); }
+.dm-svc-load .dm-meter-tip { flex: 0 0 56px; width: 56px; }
+.dm-svc-load .dm-meter-bar { height: 4px; }
+.dm-svc-load .dm-load-line:nth-child(2) { --dm-spark: var(--dm-s-mem); }
+
+/* A hidden select column (narrow or read-only table): the sticky head keeps its background across the full width and leaves no gutter. */
+@container dmt (max-width: 560px) {
+    .dm-table thead th.dm-col-select { width: 0; padding: 0; border-width: 0; }
+}
+.dm-app[data-readonly="true"] .dm-table thead th.dm-col-select { width: 0; padding: 0; border-width: 0; }
