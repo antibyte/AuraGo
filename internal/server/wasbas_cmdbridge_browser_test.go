@@ -24,7 +24,8 @@ import (
 
 // wbbCase is one line of testdata/wasbas_ai/bridge_bench.json: the 44 main lines and 8 held-back lines of the probe's
 // p3-data.mjs (ships renamed to the six of the demo) and the 16 probe orders of cmd.json (set "probe", with the clip
-// they were spoken from). Expect is one action id per part: course:<n>, speed:<n>, shields:<n>, hail:<ship id>.
+// they were spoken from), plus the 10 lines of set "numwords" (a number word line must give the whole number: "and" and
+// "und" inside a number do not cut the order). Expect is one action id per part: course:<n>, speed:<n>, shields:<n>, hail:<ship id>.
 type wbbCase struct {
 	Set      string   `json:"set"`
 	Lang     string   `json:"lang"`
@@ -55,8 +56,8 @@ func wbbLoad(t *testing.T) []wbbCase {
 	for _, c := range cases {
 		n[c.Set]++
 	}
-	if n["main"] != 44 || n["held"] != 8 || n["probe"] != 16 {
-		t.Fatalf("the bench has %v, want main 44, held 8, probe 16", n)
+	if n["main"] != 44 || n["held"] != 8 || n["probe"] != 16 || n["numwords"] != 10 {
+		t.Fatalf("the bench has %v, want main 44, held 8, probe 16, numwords 10", n)
 	}
 	return cases
 }
@@ -366,10 +367,16 @@ func wbbIframeKeys(page *rod.Page) string {
 //	          question, whistle, SAID and the action; then the confirm switch with a heard line in the input line.
 //	voice-de  the same with WASBAS_BRIDGE_CLIP_DE (information only, not a pass condition).
 //
-// measure.txt goes to WASBAS_SHOTS_DIR. Gated by AURAGO_RUN_BROWSER_SMOKE=1 and WASBAS_SHOTS_DIR; the model parts also
-// need WASBAS_AI_MODELS with needle3.cact and whistle.cact:
+// measure.txt in WASBAS_SHOTS_DIR is written fresh by every run. Gated by AURAGO_RUN_BROWSER_SMOKE=1 and WASBAS_SHOTS_DIR.
+// WASBAS_AI_MODELS names a folder with needle3.cact and whistle.cact; when it is set and a weight file is missing the test
+// fails (it does not skip). The voice steps run only when their clip variable is set, so the exit run must set
+// WASBAS_BRIDGE_CLIP (English clip, optional _WANT = expected action, default course:270) and the two German variables
+// WASBAS_BRIDGE_CLIP_DE (the German clip, used by the steps voice-de and voice-de-hint). A clip needs about 2 s of silence
+// before and after the phrase: Chrome plays the fake capture file in a loop, and the runtime ends a phrase only after 30
+// quiet blocks (0.6 s) or 15 s, so a clip without a pause never ends a phrase (the noise floor is not the cause: it drops at
+// once on a quieter block).
 //
-//	AURAGO_RUN_BROWSER_SMOKE=1 WASBAS_SHOTS_DIR=C:/disposable/wasbas/cactus/shots/cmdbridge WASBAS_AI_MODELS=C:/disposable/wasbas/cactus/dl/models go test ./internal/server/... -count=1 -timeout 30m -run '(?i)TestWasBasCmdBridgeShots'
+//	AURAGO_RUN_BROWSER_SMOKE=1 WASBAS_SHOTS_DIR=<shots-dir> WASBAS_AI_MODELS=<models-dir> WASBAS_BRIDGE_CLIP=<clips-dir>/en1-padded.wav WASBAS_BRIDGE_CLIP_DE=<clips-dir>/de7-padded.wav go test ./internal/server/... -count=1 -timeout 39m -run '(?i)TestWasBasCmdBridgeShots'
 func TestWasBasCmdBridgeShots(t *testing.T) {
 	if os.Getenv("AURAGO_RUN_BROWSER_SMOKE") != "1" {
 		t.Skip("set AURAGO_RUN_BROWSER_SMOKE=1 to run the WasBas Command Bridge browser test")
@@ -380,11 +387,12 @@ func TestWasBasCmdBridgeShots(t *testing.T) {
 	}
 	quiet := &wbaiShots{dir: "", seen: map[string]bool{}}
 	var report strings.Builder
+	var saved []byte // measure.txt is rewritten from this on every save, so a run starts a fresh file
 	fmt.Fprintf(&report, "Command Bridge, Chrome with the real models (measured %s)\n\n", time.Now().Format("2006-01-02 15:04:05"))
 	save := func() {
 		_ = os.MkdirAll(dir, 0o755)
-		old, _ := os.ReadFile(filepath.Join(dir, "measure.txt"))
-		_ = os.WriteFile(filepath.Join(dir, "measure.txt"), append(old, []byte(report.String())...), 0o644)
+		saved = append(saved, report.String()...)
+		_ = os.WriteFile(filepath.Join(dir, "measure.txt"), saved, 0o644)
 		report.Reset()
 	}
 	defer save()
@@ -527,7 +535,7 @@ func TestWasBasCmdBridgeShots(t *testing.T) {
 	for _, f := range []string{"needle3.cact", "whistle.cact"} {
 		if have {
 			if _, err := os.Stat(filepath.Join(folder, f)); err != nil {
-				have = false
+				t.Fatalf("WASBAS_AI_MODELS is set but %s is missing in %s", f, folder)
 			}
 		}
 	}
@@ -555,13 +563,15 @@ func TestWasBasCmdBridgeShots(t *testing.T) {
 		time.Sleep(600 * time.Millisecond)
 
 		var all []wbbRow
-		var main, held, probe []wbbCase
+		var main, held, probe, numw []wbbCase
 		for _, c := range cases {
 			switch c.Set {
 			case "main":
 				main = append(main, c)
 			case "held":
 				held = append(held, c)
+			case "numwords":
+				numw = append(numw, c)
 			default:
 				probe = append(probe, c)
 			}
@@ -571,7 +581,8 @@ func TestWasBasCmdBridgeShots(t *testing.T) {
 		wbadvShot(t, page, dir, "bridge-model-4-dry-bench")
 		heldRows := wbbRun(t, page, held, limit)
 		probeRows := wbbRun(t, page, probe, limit)
-		all = append(append(append(all, mainRows...), heldRows...), probeRows...)
+		numRows := wbbRun(t, page, numw, limit)
+		all = append(append(append(append(all, mainRows...), heldRows...), probeRows...), numRows...)
 
 		tb := wbbCount(append(append([]wbbRow{}, mainRows...), heldRows...))
 		tm := wbbCount(mainRows)
@@ -585,6 +596,11 @@ func TestWasBasCmdBridgeShots(t *testing.T) {
 		fmt.Fprintf(&report, "  verb-table parts right %d/%d (all)\n", tm.VerbRight+th.VerbRight+tp.VerbRight, tm.VerbParts+th.VerbParts+tp.VerbParts)
 		fmt.Fprintf(&report, "  mean seconds per typed AI line after the first: %.2f over %d lines (<= 1.5); first AI bench line %.2f s\n", tm.mean(), len(tm.AfterFirst), tm.FirstAI)
 		fmt.Fprintf(&report, "  16 probe orders typed: fully right %d/16 (>= 15), right tool %d/16\n", tp.Full, tp.Tool)
+		tn := wbbCount(numRows)
+		fmt.Fprintf(&report, "  number word lines (\"and\"/\"und\" inside a number): fully right %d/%d (all)\n", tn.Full, tn.N)
+		if tn.Full < tn.N {
+			t.Errorf("number word lines fully right %d/%d", tn.Full, tn.N)
+		}
 		fmt.Fprintf(&report, "\nLINES THAT MISSED:\n%s\n", wbbFail(all))
 		if tm.Tool < 38 {
 			t.Errorf("right tool %d/44, plan >= 38", tm.Tool)

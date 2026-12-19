@@ -693,5 +693,108 @@
   "heldBack": false,
   "set": "probe",
   "clip": "en8.wav"
+ },
+ {
+  "lang": "en",
+  "kind": "plain",
+  "text": "course two hundred and seventy",
+  "expect": [
+   "course:270"
+  ],
+  "heldBack": false,
+  "set": "numwords"
+ },
+ {
+  "lang": "en",
+  "kind": "plain",
+  "text": "set the course to one hundred and eighty",
+  "expect": [
+   "course:180"
+  ],
+  "heldBack": false,
+  "set": "numwords"
+ },
+ {
+  "lang": "en",
+  "kind": "plain",
+  "text": "heading three hundred and five",
+  "expect": [
+   "course:305"
+  ],
+  "heldBack": false,
+  "set": "numwords"
+ },
+ {
+  "lang": "en",
+  "kind": "plain",
+  "text": "course 90 and warp 5",
+  "expect": [
+   "course:90",
+   "speed:5"
+  ],
+  "heldBack": false,
+  "set": "numwords"
+ },
+ {
+  "lang": "en",
+  "kind": "plain",
+  "text": "warp five and course two hundred and ten",
+  "expect": [
+   "speed:5",
+   "course:210"
+  ],
+  "heldBack": false,
+  "set": "numwords"
+ },
+ {
+  "lang": "de",
+  "kind": "plain",
+  "text": "kurs zweihundert und siebzig",
+  "expect": [
+   "course:270"
+  ],
+  "heldBack": false,
+  "set": "numwords"
+ },
+ {
+  "lang": "de",
+  "kind": "plain",
+  "text": "kurs sieben und zwanzig",
+  "expect": [
+   "course:27"
+  ],
+  "heldBack": false,
+  "set": "numwords"
+ },
+ {
+  "lang": "de",
+  "kind": "plain",
+  "text": "setze den kurs auf einhundert und achtzig",
+  "expect": [
+   "course:180"
+  ],
+  "heldBack": false,
+  "set": "numwords"
+ },
+ {
+  "lang": "de",
+  "kind": "plain",
+  "text": "kurs 90 und warp 5",
+  "expect": [
+   "course:90",
+   "speed:5"
+  ],
+  "heldBack": false,
+  "set": "numwords"
+ },
+ {
+  "lang": "de",
+  "kind": "plain",
+  "text": "schilde auf fünf und sechzig prozent",
+  "expect": [
+   "shields:65"
+  ],
+  "heldBack": false,
+  "set": "numwords"
  }
 ]
