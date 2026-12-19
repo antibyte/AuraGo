@@ -728,15 +728,16 @@ f% <span class="hl-op">=</span> <span class="hl-fn">FREEFILE</span></code></pre>
 <p class="wbm-template">Advanced feature unavailable</p>
 </div>
 <h4 id="rt-73--cause">Cause</h4>
-<p>The browser cannot run a 3D feature that the program uses. The message names the cause:</p>
+<p>The browser cannot run a 3D feature that the program uses, and a thread may not make some calls. For a 3D feature the message names the cause:</p>
 <ul>
 <li><code>3D graphics need WebGL2</code> — the graphics screen runs without WebGL2. The first 3D builtin that the program calls
 raises 73.</li>
 <li><code>glTF extension &lt;name&gt; is not supported</code> — <a class="wbm-xref" href="#ref-loadmesh" data-anchor="ref-loadmesh">LoadMesh</a> got a model that requires an extension WasBas does not
 have, such as Draco or KTX2 compression.</li>
 <li><code>external glTF files are not supported</code> — a <code>.gltf</code> file refers to other files for its buffers or images.</li>
+<li>An AI, microphone or camera call inside a <a class="wbm-xref" href="#threads" data-anchor="threads">Thread</a> — these calls raise 73 in a thread, in the browser and in the Go interpreter.</li>
 </ul>
-<p>The interpreter and the Node model mode never raise 73, so the checker cannot show it. The next program raises it in a
+<p>The interpreter and the Node model mode never raise the 3D causes above, so the checker cannot show them. The next program raises it in a
 browser without WebGL2:</p>
 <figure class="wbm-example" data-example="runtime-errors-31" data-mode="no-run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.31</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -916,7 +917,7 @@ property or a method, of such a variable. It also happens when <code>Throw</code
 <td>93</td>
 <td><code>engine stopped after repeated failures</code></td>
 <td>Three engine failures in a row stopped the engine for the rest of the run.</td>
-<td>Go interpreter</td>
+<td>browser, Go interpreter</td>
 </tr>
 <tr>
 <td>93</td>
@@ -928,6 +929,30 @@ property or a method, of such a variable. It also happens when <code>Throw</code
 <td>93</td>
 <td><code>time limit</code></td>
 <td>The model time of the run (300 seconds) or the limit of one model call (150 seconds) is spent.</td>
+<td>Go interpreter</td>
+</tr>
+<tr>
+<td>93</td>
+<td><code>unreadable answer</code></td>
+<td>The engine returned an answer that the runtime could not read.</td>
+<td>browser, Go interpreter</td>
+</tr>
+<tr>
+<td>93</td>
+<td><code>out of memory</code></td>
+<td>The engine could not get the memory that a call needed.</td>
+<td>browser, Go interpreter</td>
+</tr>
+<tr>
+<td>93</td>
+<td><code>bad input</code></td>
+<td>The runtime refused the input before the engine ran: a sound with no samples or with more than 120 seconds, a picture with a side over 512 pixels or with the wrong amount of pixel data, or a language, keyword or options text of more than 4000 units or with a NUL character.</td>
+<td>browser, Go interpreter</td>
+</tr>
+<tr>
+<td>93</td>
+<td><code>engine failed</code></td>
+<td>The Go provider failed in a way that is not an engine error, for example a panic. A panic gives <code>engine failed:</code> followed by the panic value.</td>
 <td>Go interpreter</td>
 </tr>
 </tbody>
@@ -971,7 +996,7 @@ Tool <span class="hl-kw">Sub</span> Open(target <span class="hl-kw">As</span> <s
 <p class="wbm-template">AI request failed</p>
 </div>
 <h4 id="rt-93--cause">Cause</h4>
-<p>The engine answered with an error, or it was restarted while the job ran. The job fails, and every read of its <a class="wbm-xref" href="#cls-job-result" data-anchor="cls-job-result">Job.Result</a> raises this error. <a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a> gives the reason: <code>engine restarted</code> after a restart of the engine, or the engine's own text cut to 200 characters. In an agent run and in <code>wasbas-dev run</code> there are three more reasons. After three engine failures in a row with no finished job in between, the engine is stopped for the rest of the run: AI calls raise error 93, and <a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a> returns <code>engine stopped after repeated failures</code>. <code>busy</code> means that another run holds the one engine of the server and this run waited 10 seconds for it. <code>time limit</code> means that the model time of the run (300 seconds) or the limit of one model call (150 seconds) is spent. A program without a model does not see this error. Its calls raise <a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a> instead.</p>
+<p>The engine answered with an error, or it was restarted while the job ran. The job fails, and every read of its <a class="wbm-xref" href="#cls-job-result" data-anchor="cls-job-result">Job.Result</a> raises this error. <a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a> gives the reason: <code>engine restarted</code> after a restart of the engine, or the engine's own text cut to 200 characters. The engine can stop in the browser and in the Go interpreter. After three engine failures in a row with no finished job in between, the engine is stopped for the rest of the run: AI calls raise error 93, and <a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a> returns <code>engine stopped after repeated failures</code>. In an agent run and in <code>wasbas-dev run</code> two more reasons occur. <code>busy</code> means that another run holds the one engine of the server and this run waited 10 seconds for it. <code>time limit</code> means that the model time of the run (300 seconds) or the limit of one model call (150 seconds) is spent. A program without a model does not see this error. Its calls raise <a class="wbm-xref" href="#rt-92" data-anchor="rt-92">rt92</a> instead.</p>
 <figure class="wbm-example" data-example="runtime-errors-40" data-mode="no-run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Catch a failed call</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Opens a door or a box.</span>

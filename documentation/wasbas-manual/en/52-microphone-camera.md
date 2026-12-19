@@ -70,6 +70,8 @@ End If
 
 Chapter [[ai-models]] explains [[Transcribe]]. Its results need a model, so check [[AiReady]] first.
 
+Two demos in the example library use the microphone with the speech model. "Subtitle Studio" (order 52) records a short voice clip with [[MicStart]] and [[MicStop]] and transcribes it. "Command Bridge" (order 54) takes spoken orders with [[MicRequest]] and [[MicUtterance]], and it shows each heard line as text in its log. Both explain in chapter [[ai-models]] what they show and what they do without a model or a microphone.
+
 ## Samples
 
 [[MicSamples]] copies the most recent samples into an array of [[Single]] values. It takes the number of samples, from 1 to 16000. A count outside the range raises runtime error 5. Without a microphone the array holds zeros.
@@ -111,6 +113,8 @@ Print UBound(px, 1) & " " & UBound(px, 2) & " " & px(0, 0) & " " & px(479, 639)
 ```
 
 [[FreeImage]] on the live picture raises runtime error 5. The live picture belongs to the camera, so keep the handle and free only the snapshots that you make yourself.
+
+The demo "Lens" (order 53 in the example library) takes its pictures from this camera. Its `SPACE` key makes a snapshot with [[CamSnapshot]] and sends it to the vision model, as chapter [[ai-models]] describes. Without a camera the demo says so and keeps its prepared pictures.
 
 ## Pixels
 
@@ -202,7 +206,9 @@ False False
 
 [[MicRecord]] raises runtime error 5 only for a time outside the range. A missing device gives 0, so test the result before you use the clip, and tell the player what is missing.
 
-The demo "Hall of Mirrors" (order 49 in the example library) bends the camera picture through six mirrors. The demo asks for the camera when it starts, and the C key turns the camera on and off. Without a camera, a chrome ball and a walking silhouette play the part, so the demo still runs.
+Inside a [[threads|Thread]], a microphone or camera call raises runtime error [[rt73]], "Advanced feature unavailable", in the browser and in the Go interpreter. Make these calls in the main program.
+
+The demo "Hall of Mirrors" (order 49 in the example library) bends the camera picture through six mirrors. The demo asks for the camera once, right after it has drawn its first picture, and the C key turns the camera on and off. Without a camera, a chrome ball and a walking silhouette play the part, so the demo still runs.
 
 ## In exported apps
 

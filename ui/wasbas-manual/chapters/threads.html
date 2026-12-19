@@ -481,6 +481,7 @@ all cores 5050</pre>
 <li>In a <code>Parallel For</code> body, a read of an array that the body writes, under another name, sees the values from before the loop. The result is the same on every run, but it is not what a sequential loop gives.</li>
 <li>An integer sum in a <code>Parallel For</code> loop can overflow where the same sum in a sequential loop would overflow in the middle of the loop, and so raise error 6. The chunked loop does not overflow in the same way.</li>
 <li>There are no locks, no shared memory, and no way to close a channel. A function value cannot be copied to a thread.</li>
+<li>An AI call, a microphone call or a camera call inside a thread raises runtime error <a class="wbm-xref" href="#rt-73" data-anchor="rt-73">rt73</a>, &quot;Advanced feature unavailable&quot;, in the browser and in the Go interpreter. Chapters <a class="wbm-xref" href="#ai-models" data-anchor="ai-models">ai-models</a> and <a class="wbm-xref" href="#microphone-camera" data-anchor="microphone-camera">microphone-camera</a> describe these calls.</li>
 <li>In the in-thread mode, a thread that loops for a long time without any call that waits can keep the other threads from running.</li>
 </ul>
 <h2 id="threads--exports-and-browsers-without-workers">Exports and browsers without workers</h2>

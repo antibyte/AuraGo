@@ -521,6 +521,7 @@ The random numbers of each thread and each chunk come from their own stream, so 
 - In a `Parallel For` body, a read of an array that the body writes, under another name, sees the values from before the loop. The result is the same on every run, but it is not what a sequential loop gives.
 - An integer sum in a `Parallel For` loop can overflow where the same sum in a sequential loop would overflow in the middle of the loop, and so raise error 6. The chunked loop does not overflow in the same way.
 - There are no locks, no shared memory, and no way to close a channel. A function value cannot be copied to a thread.
+- An AI call, a microphone call or a camera call inside a thread raises runtime error [[rt73]], "Advanced feature unavailable", in the browser and in the Go interpreter. Chapters [[ai-models]] and [[microphone-camera]] describe these calls.
 - In the in-thread mode, a thread that loops for a long time without any call that waits can keep the other threads from running.
 
 ## Exports and browsers without workers

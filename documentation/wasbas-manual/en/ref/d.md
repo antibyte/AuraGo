@@ -488,7 +488,7 @@ Lets the model mirage describe a picture as a [[Scene]]: its objects with boxes,
 
 #### Parameters
 - *image* — the handle of an image: from [[LoadImage]], [[CreateImage]] or [[CamImage]], which is the live camera picture.
-- *parts* — the parts to describe, separated by commas: `objects`, `text` and `scene`. The default is `"objects,text,scene"`. A name may appear only once, and at least one name is needed. Upper case and spaces around the names do not matter.
+- *parts* — the parts to describe, separated by commas: `objects`, `text` and `scene`. The default is `"objects,text,scene"`. A name may appear only once, and at least one name is needed. The names may come in any order, and upper case, lower case and spaces around the names do not matter.
 - *language* — `""` for automatic, or one of `en`, `de`, `fr`, `es`, `it`, `nl` or `pl`. The code is passed to the engine with the picture.
 
 #### Returns

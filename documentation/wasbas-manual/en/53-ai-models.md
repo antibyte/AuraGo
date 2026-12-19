@@ -24,9 +24,9 @@ A program can ask whether the models are ready:
 
 - [[AiWait]] waits until the models are ready or one of them is not available. It returns True when they are ready.
 - [[AiReady]] gives True when the models are ready now, without waiting.
-- [[AiProgress]] gives the loading progress from 0 to 1.
+- [[AiProgress]] gives the loading progress from 0 to 1. It is 1 when the program needs no model or when the models are ready, and below 1 otherwise. In a browser the value in between follows the download and stays below 1 until the models are ready. In the Go interpreter it is 0 while a model is missing, because that interpreter never downloads. The number in a browser program can lag a little behind the download display of the page.
 
-The model line next to the run status shows the state of the models. "Loading AI models … {percent} %" appears while a model loads. "AI ready" appears when the models are ready, and "AI working" appears while a job runs. A model that cannot be used gets the line "AI model {name} is not available."
+The model line next to the run status shows the state of the models. "Loading AI models … {percent} %" appears while a model loads. "AI ready" appears when the models are ready, and "AI working" appears while a job runs. A model that cannot be used gets the line "AI model {name} is not available." On a desktop or Android app the model line sits inside the status line at the bottom of the window, because such an app has no top bar.
 
 Without a model, every AI call raises runtime error 92, and the jobs of the program end as unavailable. The next example shows that behaviour, and it runs without any model:
 
@@ -83,7 +83,7 @@ In the IDE, the AuraGo server keeps the model files. When a program needs a mode
 - An accepted question covers one attempt. A download that fails does not count as accepted, so the next run asks again.
 - After a finished download, the question does not come back.
 
-The model line names every model that is not available and gives the reason. A model that the player declined reads "AI model {name} is off for this run." When the server does not allow downloads and the model is missing, the line reads "No network: place {name}.cact in the data directory under wasbas-models."
+The model line names every model that is not available and gives the reason. A later question does not remove the names already on the line: a model that failed, was declined or was offline earlier in the run stays named until the run ends. A model that the player declined reads "AI model {name} is off for this run." When the server does not allow downloads and the model is missing, the line reads "No network: place {name}.cact in the data directory under wasbas-models."
 
 ## Jobs
 
@@ -130,6 +130,8 @@ Trigger words are words that you attach to a tool with [[When]], so that the mod
 Give [[Understand]] only the tools that fit the current scene, by naming them: `Understand(text, Light, Open)`. A set of three to five tools gives the most reliable choices. A large set mixes up tools that sound alike.
 
 The reference for [[Understand]] measures the effect of the wording. In English, a plain sentence matched the right tool 55 percent of the time, and 90 percent with synonyms and trigger words. In German the figures were 25 and 70 percent. Compound commands, such as "open the door and turn on the light", were often missed, so split them into two sentences.
+
+The demo "Command Bridge" (order 54 in the example library) is a starship bridge that you steer by typing or speaking. Four `Tool Sub`s, `Course`, `Speed` (the warp), `Shields` and `Hail`, are the tools that [[StartUnderstand]] chooses from when the exact verb table does not read a line. Every value that the model suggests is checked before the ship moves, and a refusal says why in the log. Try `course 270`, `warp 5`, `shields 80`, `hail the nautilus`, or the German `kurs 270 und warp 3`; English and German both work. In the measurement, 16 of 16 typed orders were fully right, against 13 of 16 spoken orders, in a preliminary study with synthetic voices only. Real voices, noise and accents were not measured. Without a model the demo says that the AI model is not available and the verb table reads every line, and without a microphone it says that the microphone is not available and typing stays.
 
 ## Understand with Calls, Rejected and "Confidence is not a filter"
 
@@ -203,11 +205,13 @@ Print t.Text
 
 A program that defines its own class named `Transcript` keeps its class. Then `Dim t As Transcript = Transcribe(clip)` fails with compile error WB2104, while `Print Transcribe(clip).Text` still compiles, because the result is not stored in a variable of that name. Give your own class another name.
 
-In an agent run, and in `wasbas-dev run --models`, [[Transcribe]] works for a sound file that the program loaded with [[LoadSound]], when the whistle model is in the model store of the server. It fails with runtime error 5 for a clip from [[MicRecord]], because there is no microphone and [[MicRecord]] gives 0. Chapter [[microphone-camera]] describes the microphone.
+The demo "Subtitle Studio" (order 52 in the example library) uses [[StartTranscribe]] with the speech model to transcribe seven short public-domain readings, in English, German, French, Spanish, Italian, Dutch and Polish. Its Compare panel shows how close the heard words are to the prepared text: the word match, the detected language and up to four differing words. Press `T` to transcribe a clip and `A` to transcribe all of them. `R` records your own voice for 6 seconds with [[MicStart]] and [[MicStop]] and transcribes it afterwards, because speech is not transcribed live. The seven recordings are human readers from the LibriVox project, in the public domain. In the measurement, one test run in Chrome with the real speech model, the language was found for 7 of 7 clips, and the word match was between 71 and 100 percent, depending on the language. Other voices, noise and accents can be misheard more often. Without a model a chip says so and the prepared subtitles go on, and without a microphone `R` says so.
+
+In an agent run, and in `wasbas-dev run --models`, [[Transcribe]] works for a sound file that the program loaded with [[LoadSound]], when the whistle model is in the model store of the server. The file must be a WAV file with PCM or floating-point sound and at most 120 seconds, and the program must be able to find it as an asset. Any other sound handle raises runtime error 5, as does a WAV file that is empty, too long or unreadable. A clip from [[MicRecord]] fails the same way, because there is no microphone and [[MicRecord]] gives the handle 0. Chapter [[microphone-camera]] describes the microphone.
 
 ## Describe
 
-[[Describe]] reads a picture with the mirage model and returns a [[Scene]]. The second argument chooses the parts to find, separated by commas: `objects`, `text` and `scene`. Name at least one part, and do not repeat a part. A bad list of parts, a handle that is not an image and a language that is not in the list raise runtime error 5. No picture is refused for its size. When the longer side of the picture is more than 512 pixels, the model gets a smaller copy whose longer side is 512 pixels. The results still refer to the original picture.
+[[Describe]] reads a picture with the mirage model and returns a [[Scene]]. The second argument chooses the parts to find, separated by commas: `objects`, `text` and `scene`. Name at least one part, and do not repeat a part. The parts may come in any order and in upper or lower case, so `"text,OBJECTS"` asks for the same parts as `"objects,text"`. A bad list of parts, a handle that is not an image and a language that is not in the list raise runtime error 5. No picture is refused for its size. When the longer side of the picture is more than 512 pixels, the model gets a smaller copy whose longer side is 512 pixels. The results still refer to the original picture.
 
 A [[Scene]] has `Objects`, `Texts`, `Background` and `Style`. Each [[SceneObject]] has a `Name`, a box (`X`, `Y`, `Width` and `Height`), a `Score`, a `Color` and an `Outline` of [[Vec2]] points. Each [[SceneText]] has a `Text`, a box and a `Score`. The boxes and outlines are in pixels of the picture that you gave to [[Describe]]. The model itself answers on a grid from 0 to 1000 for each side, and WasBas converts the grid values to pixels. A scene keeps at most 256 objects and at most 256 texts, and an outline has at most 4096 points.
 
@@ -216,6 +220,8 @@ Dim img As Integer = CamSnapshot()
 Dim s As Scene = Describe(img, "objects,text")
 Print s.Background
 ```
+
+The demo "Lens" (order 53 in the example library) reads eight pictures, two signs and six photographs, with [[StartDescribe]], one job at a time. Printed text on the signs is read reliably and typed into a READ panel line by line, while the object names on the photographs are guesses, which is why the panel is headed "what the model thinks". A score slider only hides entries, and keys `1`, `2` and `3` show the layers for objects, text and scene. In the measurement, both signs were read word for word, about four in ten object names on the six photographs were right, about four in ten were vague and about two in ten were wrong, and handwriting was not read. Press `C` to use the camera, and `SPACE` to take a snapshot and describe it. Without a model a chip says so and the prepared answers stay, and without a camera `C` says so.
 
 ## Limits
 
@@ -231,6 +237,8 @@ Print s.Background
 | Time for one model call (agent run and `wasbas-dev run`) | 150 seconds | 93 "time limit" |
 | Model time for one run (agent run and `wasbas-dev run`) | 300 seconds | 93 "time limit" |
 
+Inside a [[threads|Thread]], an AI call raises runtime error [[rt73]], "Advanced feature unavailable", in the browser and in the Go interpreter. Every AI call counts, including [[AiReady]] and [[AiWait]]. The microphone and camera calls of chapter [[microphone-camera]] raise the same error in a thread. Make these calls in the main program, and give the thread only the results.
+
 A browser sets no time limit for a model call. The two time limits belong to the Go interpreter, which runs the programs of an agent run and of `wasbas-dev run`. The model time of such a run counts the time of its model calls, and the time limit of the program itself does not count it. A run that has spent its model time gets runtime error 93 with the reason `time limit` from every later model call. A call that runs into the limit of 150 seconds also gets `time limit`. The option `--ai-budget-ms` of `wasbas-dev run` changes the model time of a run, and 0 means the 300 seconds.
 
 In a browser the engine belongs to the page. In an agent run, one engine serves the whole AuraGo server process. A run that wants the engine while another run holds it waits up to 10 seconds, and then every model call of that run gets runtime error 93 with the reason `busy`.
@@ -241,22 +249,22 @@ Model calls in an agent run are slower than in a browser. Appendix B lists the r
 
 Text, sound and pictures that a model reads stay on the device of the player in a browser. A model file is downloaded only after the player has agreed: in the IDE the AuraGo server downloads it from huggingface.co after the question, and an exported app that downloads its models asks before it does. An app that includes its models, or that gets them from its own server, sends no request to huggingface.co. The consent bar tells the player what stays on the device for the microphone and the camera.
 
-In an agent run, the models run in the engine of the AuraGo server. The model store of the server holds the files, and the interpreter never downloads them. A model that is not in that store is not used, and a call that needs it raises runtime error 92 with the reason `missing`. The developer tool `wasbas-dev run --models DIR` reads the three files from a folder in the same way and never downloads them. In that tool a running model call cannot be interrupted except by ending the process.
+In an agent run, the models run in the engine of the AuraGo server. A run that a remote agent starts over A2A gets no models, and its AI calls raise runtime error 92 with the reason `missing`. The model store of the server holds the files, and the interpreter never downloads them. A model that is not in that store is not used, and a call that needs it raises runtime error 92 with the reason `missing`. The developer tool `wasbas-dev run --models DIR` reads the three files from a folder in the same way and never downloads them. In that tool a running model call cannot be interrupted except by ending the process.
 
 ## In exported apps
 
 An export dialog for a program with AI calls lists the models that the program needs under **AI models**. A standalone HTML app and a backend app get two choices:
 
-- **Include in the app (works offline, larger file).** The models are packed into the app. The app works offline, in every browser, and sends no request to another company's server. The app asks no question. The AuraGo server must hold the model files for this, because the export copies them from its model store. When the server does not have a model, the export asks the question "Download {name} ({size}) from huggingface.co?" first, and a backend export stops with "The AI model {name} is not on this AuraGo server." when the file is missing.
+- **Include in the app (works offline, larger file).** The models are packed into the app. The app works offline, in every browser, and sends no request to another company's server. The app asks no question. The AuraGo server must hold the model files for this, because the export copies them from its model store. When the server does not have a model, the export asks the question "Download {name} ({size}) from huggingface.co?" first. This holds for a backend export too. The text "The AI model {name} is not on this AuraGo server." appears only when the server loses the file after the question and before the export is sent.
 - **Download from huggingface.co on first start.** The app is smaller. On first start the app asks first and names the model, its size and the host: "This app uses the AI model {name} ({size}). Download it from huggingface.co? The file is checked before use." A failed connection gives "No connection to huggingface.co: the AI model {name} could not be loaded."
 
-Packing the models is the default. The export dialog says "The export will be about {size}." for the total. A desktop or Android app always includes the models, and the dialog offers no choice. The dialog estimates the size of the app, and it blocks the export when the estimate is above 128 MiB: "With the AI models this app would be about {size}. A desktop or Android app can be at most 128 MiB. Choose another format."
+Packing the models is the default. The export dialog says "The export will be about {size}." for the total. A desktop or Android app always includes the models. The dialog shows the download choice disabled. If the player declines a model that the server does not hold, the export stops with a message that says the export needs the AI models on this server, and that a desktop or Android app always carries its models inside. The dialog estimates the size of the app, and it blocks the export when the estimate is above 128 MiB: "With the AI models this app would be about {size}. A desktop or Android app can be at most 128 MiB. Choose another format."
 
 A third case is the install on the AuraGo desktop. An app that is installed there uses the models of this AuraGo server, and the dialog says "The app uses the models of this AuraGo server." The app then loads its models in the same way as in the IDE.
 
 A backend app that includes its models carries them in its package and serves them itself, as described in chapter [[host-release]]. The app asks no question in that case.
 
-Every stored model is checked against its size and its checksum before it is used. A stored file that does not match is deleted and downloaded again. If the browser gives the page no storage for models, the model line says so: "This page cannot keep AI models. The next start downloads them again." The next start then asks and downloads again; an app that gets its models from its own server downloads them again without a question. A page that is opened from disk is checked in the same way as any other page, and it keeps its models when the browser gives it storage.
+Every stored model is checked against its size and its checksum before it is used. A stored file that does not match is deleted and downloaded again. On a page that downloads its models, and on an app with its own server (a backend app), the model line says so when the browser gives the page no storage for models: "This page cannot keep AI models. The next start downloads them again." The next start then asks and downloads again; an app that gets its models from its own server downloads them again without a question. A page that is opened from disk is checked in the same way as any other page, and it keeps its models when the browser gives it storage.
 
 A page on plain HTTP, such as a page on a local network, is not a secure context, so the browser gives it no built-in checksum function. The page then checks the SHA-256 checksum with a routine of its own, which takes a little longer.
 

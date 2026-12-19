@@ -16359,7 +16359,7 @@
       "id": "threads-21",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 538,
+      "line": 539,
       "title": "Thread in a QB file",
       "files": [
         {
@@ -16447,7 +16447,7 @@
       "id": "microphone-camera-4",
       "chapter": "microphone-camera",
       "source": "en/52-microphone-camera.md",
-      "line": 79,
+      "line": 81,
       "title": "Samples without a microphone",
       "files": [
         {
@@ -16469,7 +16469,7 @@
       "id": "microphone-camera-5",
       "chapter": "microphone-camera",
       "source": "en/52-microphone-camera.md",
-      "line": 102,
+      "line": 104,
       "title": "Size of the live picture",
       "files": [
         {
@@ -16491,7 +16491,7 @@
       "id": "microphone-camera-6",
       "chapter": "microphone-camera",
       "source": "en/52-microphone-camera.md",
-      "line": 121,
+      "line": 125,
       "title": "Set and read pixels",
       "files": [
         {
@@ -16513,7 +16513,7 @@
       "id": "microphone-camera-7",
       "chapter": "microphone-camera",
       "source": "en/52-microphone-camera.md",
-      "line": 153,
+      "line": 157,
       "title": "Fill a square and test the limit",
       "files": [
         {
@@ -16535,7 +16535,7 @@
       "id": "microphone-camera-8",
       "chapter": "microphone-camera",
       "source": "en/52-microphone-camera.md",
-      "line": 191,
+      "line": 195,
       "title": "Without a microphone",
       "files": [
         {
@@ -16623,7 +16623,7 @@
       "id": "ai-models-4",
       "chapter": "ai-models",
       "source": "en/53-ai-models.md",
-      "line": 161,
+      "line": 163,
       "title": "Fill a record from a sentence",
       "files": [
         {
@@ -16645,7 +16645,7 @@
       "id": "ai-models-5",
       "chapter": "ai-models",
       "source": "en/53-ai-models.md",
-      "line": 183,
+      "line": 185,
       "title": "Rank a note against two themes",
       "files": [
         {
@@ -16667,7 +16667,7 @@
       "id": "ai-models-6",
       "chapter": "ai-models",
       "source": "en/53-ai-models.md",
-      "line": 198,
+      "line": 200,
       "title": "Transcribe a recording",
       "files": [
         {
@@ -16689,7 +16689,7 @@
       "id": "ai-models-7",
       "chapter": "ai-models",
       "source": "en/53-ai-models.md",
-      "line": 214,
+      "line": 218,
       "title": "Describe a picture",
       "files": [
         {
@@ -42941,7 +42941,7 @@
       "id": "runtime-errors-31",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 624,
+      "line": 625,
       "title": "Example B.31",
       "files": [
         {
@@ -42963,7 +42963,7 @@
       "id": "runtime-errors-32",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 644,
+      "line": 645,
       "title": "Reading the result of a cancelled thread",
       "files": [
         {
@@ -42985,7 +42985,7 @@
       "id": "runtime-errors-33",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 661,
+      "line": 662,
       "title": "Wait for the thread, then read its result",
       "files": [
         {
@@ -43007,7 +43007,7 @@
       "id": "runtime-errors-34",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 683,
+      "line": 684,
       "title": "A Receive that no thread answers",
       "files": [
         {
@@ -43029,7 +43029,7 @@
       "id": "runtime-errors-35",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 698,
+      "line": 699,
       "title": "Send the value before it is received",
       "files": [
         {
@@ -43051,7 +43051,7 @@
       "id": "runtime-errors-36",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 716,
+      "line": 717,
       "title": "Example B.36",
       "files": [
         {
@@ -43073,7 +43073,7 @@
       "id": "runtime-errors-37",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 728,
+      "line": 729,
       "title": "Example B.37",
       "files": [
         {
@@ -43095,7 +43095,7 @@
       "id": "runtime-errors-38",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 765,
+      "line": 770,
       "title": "A call without a model",
       "files": [
         {
@@ -43117,7 +43117,7 @@
       "id": "runtime-errors-39",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 781,
+      "line": 786,
       "title": "Check the model before the call",
       "files": [
         {
@@ -43139,7 +43139,7 @@
       "id": "runtime-errors-40",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 799,
+      "line": 804,
       "title": "Catch a failed call",
       "files": [
         {
@@ -43161,7 +43161,7 @@
       "id": "runtime-errors-41",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 822,
+      "line": 827,
       "title": "Read the result of a cancelled job",
       "files": [
         {
@@ -43183,7 +43183,7 @@
       "id": "runtime-errors-42",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 845,
+      "line": 850,
       "title": "Example B.42",
       "files": [
         {
@@ -43205,7 +43205,7 @@
       "id": "runtime-errors-43",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 852,
+      "line": 857,
       "title": "Example B.43",
       "files": [
         {

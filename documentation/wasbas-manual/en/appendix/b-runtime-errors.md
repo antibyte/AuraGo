@@ -611,14 +611,15 @@ Close the files that the program no longer needs with [[Close]].
 {{runtime 73}}
 
 #### Cause
-The browser cannot run a 3D feature that the program uses. The message names the cause:
+The browser cannot run a 3D feature that the program uses, and a thread may not make some calls. For a 3D feature the message names the cause:
 - `3D graphics need WebGL2` — the graphics screen runs without WebGL2. The first 3D builtin that the program calls
   raises 73.
 - `glTF extension <name> is not supported` — [[LoadMesh]] got a model that requires an extension WasBas does not
   have, such as Draco or KTX2 compression.
 - `external glTF files are not supported` — a `.gltf` file refers to other files for its buffers or images.
+- An AI, microphone or camera call inside a [[threads|Thread]] — these calls raise 73 in a thread, in the browser and in the Go interpreter.
 
-The interpreter and the Node model mode never raise 73, so the checker cannot show it. The next program raises it in a
+The interpreter and the Node model mode never raise the 3D causes above, so the checker cannot show them. The next program raises it in a
 browser without WebGL2:
 
 ```basic no-run
@@ -751,9 +752,13 @@ Print c.Count
 | 92 | `failed` | The model did not load. | browser, Go interpreter |
 | 92 | `no engine` | This run has no engine. | browser, Go interpreter |
 | 93 | `engine restarted` | The engine was restarted while the job ran. | browser, Go interpreter |
-| 93 | `engine stopped after repeated failures` | Three engine failures in a row stopped the engine for the rest of the run. | Go interpreter |
+| 93 | `engine stopped after repeated failures` | Three engine failures in a row stopped the engine for the rest of the run. | browser, Go interpreter |
 | 93 | `busy` | Another run holds the one engine of the server, and this run waited 10 seconds without getting it. | Go interpreter |
 | 93 | `time limit` | The model time of the run (300 seconds) or the limit of one model call (150 seconds) is spent. | Go interpreter |
+| 93 | `unreadable answer` | The engine returned an answer that the runtime could not read. | browser, Go interpreter |
+| 93 | `out of memory` | The engine could not get the memory that a call needed. | browser, Go interpreter |
+| 93 | `bad input` | The runtime refused the input before the engine ran: a sound with no samples or with more than 120 seconds, a picture with a side over 512 pixels or with the wrong amount of pixel data, or a language, keyword or options text of more than 4000 units or with a NUL character. | browser, Go interpreter |
+| 93 | `engine failed` | The Go provider failed in a way that is not an engine error, for example a panic. A panic gives `engine failed:` followed by the panic value. | Go interpreter |
 
 ## 92 · AI model not available {#rt-92}
 
@@ -794,7 +799,7 @@ no model, use the menu
 {{runtime 93}}
 
 #### Cause
-The engine answered with an error, or it was restarted while the job ran. The job fails, and every read of its [[Job.Result]] raises this error. [[AiReason]] gives the reason: `engine restarted` after a restart of the engine, or the engine's own text cut to 200 characters. In an agent run and in `wasbas-dev run` there are three more reasons. After three engine failures in a row with no finished job in between, the engine is stopped for the rest of the run: AI calls raise error 93, and [[AiReason]] returns `engine stopped after repeated failures`. `busy` means that another run holds the one engine of the server and this run waited 10 seconds for it. `time limit` means that the model time of the run (300 seconds) or the limit of one model call (150 seconds) is spent. A program without a model does not see this error. Its calls raise [[rt92]] instead.
+The engine answered with an error, or it was restarted while the job ran. The job fails, and every read of its [[Job.Result]] raises this error. [[AiReason]] gives the reason: `engine restarted` after a restart of the engine, or the engine's own text cut to 200 characters. The engine can stop in the browser and in the Go interpreter. After three engine failures in a row with no finished job in between, the engine is stopped for the rest of the run: AI calls raise error 93, and [[AiReason]] returns `engine stopped after repeated failures`. In an agent run and in `wasbas-dev run` two more reasons occur. `busy` means that another run holds the one engine of the server and this run waited 10 seconds for it. `time limit` means that the model time of the run (300 seconds) or the limit of one model call (150 seconds) is spent. A program without a model does not see this error. Its calls raise [[rt92]] instead.
 
 ```basic no-run title="Catch a failed call"
 ' Opens a door or a box.
