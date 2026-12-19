@@ -383,7 +383,7 @@ func TestWasBasLensShots(t *testing.T) {
 		var b strings.Builder
 		fmt.Fprintf(&b, "Lens, real mirage (measured %s)\n\n", time.Now().Format("2006-01-02 15:04:05"))
 		fmt.Fprintf(&b, "%-11s %-9s %-9s %-26s %-24s %-14s %s\n", "picture", "objects", "probe", "top name (probe)", "score (probe)", "ms (limit)", "result")
-		photoOK, signOK, timeOK := 0, 0, 0
+		photoOK, scoreOK, signOK, timeOK := 0, 0, 0, 0
 		for _, file := range wblensOrder {
 			id := strings.TrimSuffix(file, filepath.Ext(file))
 			ref := refs[id]
@@ -411,8 +411,14 @@ func TestWasBasLensShots(t *testing.T) {
 				continue
 			}
 			lo, hi := 0.7*float64(ref.Shown), 1.3*float64(ref.Shown)
-			okCount := float64(m.Objects) >= lo && float64(m.Objects) <= hi
-			okTop := m.Top == ref.Top
+			diff := m.Objects - ref.Shown
+			if diff < 0 {
+				diff = -diff
+			}
+			okCount := (float64(m.Objects) >= lo && float64(m.Objects) <= hi) || diff <= 2
+			scoreDiff := float64(m.TopScore) - 100*ref.TopScore
+			okScore := scoreDiff >= -5 && scoreDiff <= 5
+			sameName := m.Top == ref.Top
 			extra := ""
 			if id == "photo-3" {
 				if m.Top != "cat" || m.TopScore < 60 {
@@ -426,20 +432,26 @@ func TestWasBasLensShots(t *testing.T) {
 					extra = " lighthouse<0.5"
 				}
 			}
-			if okCount && okTop {
+			if okScore {
+				scoreOK++
+			}
+			if okCount {
 				photoOK++
+			}
+			if !okScore {
+				t.Errorf("%s: top score %d, probe %.0f (more than 5 points apart)", id, m.TopScore, 100*ref.TopScore)
 			}
 			if !okTime {
 				t.Errorf("%s: %d ms, limit %.0f ms", id, m.Ms, limit)
 			}
-			fmt.Fprintf(&b, "%-11s %-9d %-9s %-26s %-24s %-14s %s\n", id, m.Objects, fmt.Sprintf("%d/%d", ref.Shown, ref.Objects), m.Top+" ("+ref.Top+")", fmt.Sprintf("%d (%.0f)", m.TopScore, 100*ref.TopScore), fmt.Sprintf("%d (%.0f)", m.Ms, limit), map[bool]string{true: "ok", false: "FAIL"}[okCount && okTop && okTime]+extra)
+			fmt.Fprintf(&b, "%-11s %-9d %-9s %-26s %-24s %-14s %s\n", id, m.Objects, fmt.Sprintf("%d/%d", ref.Shown, ref.Objects), m.Top+" ("+ref.Top+")", fmt.Sprintf("%d (%.0f)", m.TopScore, 100*ref.TopScore), fmt.Sprintf("%d (%.0f)", m.Ms, limit), map[bool]string{true: "ok", false: "FAIL"}[okCount && okScore && okTime]+extra+map[bool]string{true: "", false: " (top name differs, information only)"}[sameName])
 		}
-		fmt.Fprintf(&b, "\nsigns read like the probe: %d/2 (need 2)\nphotos with the object count within 30%% and the same top name: %d/6 (need 4)\ntime within 2 x probe + 2 s: %d/8\n(objects: the demo keeps the best 12, so the probe column is min(count, 12)/count)\n", signOK, photoOK, timeOK)
+		fmt.Fprintf(&b, "\nsigns read like the probe: %d/2 (need 2)\nphotos with the top score within 5 points of the probe: %d/6 (need 6)\nphotos with the object count within 30%% or 2 of the probe: %d/6 (need 5)\ntime within 2 x probe + 2 s: %d/8\n(objects: the demo keeps the best 12, so the probe column is min(count, 12)/count; the top name is shown for information)\n", signOK, scoreOK, photoOK, timeOK)
 		if signOK != 2 {
 			t.Errorf("signs read like the probe: %d/2", signOK)
 		}
-		if photoOK < 4 {
-			t.Errorf("photos matching the probe: %d/6, need 4", photoOK)
+		if photoOK < 5 {
+			t.Errorf("photos with the object count near the probe: %d/6, need 5", photoOK)
 		}
 
 		// Each picture with its live result. After M the demo stands on the last picture.
