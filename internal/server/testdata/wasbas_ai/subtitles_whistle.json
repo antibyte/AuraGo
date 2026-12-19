@@ -1,0 +1,51 @@
+[
+ {
+  "lang": "en",
+  "text": "She was with a fair young man, and they stood talking together in low, strange voices.",
+  "detected": "en",
+  "wer": 0,
+  "warm_ms": 814
+ },
+ {
+  "lang": "de",
+  "text": "Wie froh bin ich, dass ich weg bin? Besterfreund. Was ist das Herz des Menschen?",
+  "detected": "de",
+  "wer": 18.75,
+  "warm_ms": 1209
+ },
+ {
+  "lang": "fr",
+  "text": "Il était une fois une petite fille de village, la plus jolie qu'on est suivante.",
+  "detected": "fr",
+  "wer": 18.75,
+  "warm_ms": 1191
+ },
+ {
+  "lang": "es",
+  "text": "En cuanto a relegarlo a la esfera de las fábulas, preciso era renunciar a ella.",
+  "detected": "es",
+  "wer": 6.67,
+  "warm_ms": 1294
+ },
+ {
+  "lang": "it",
+  "text": "No ragazzi, avete sbagliato. C'era una volta un pezzo di legno.",
+  "detected": "it",
+  "wer": 0,
+  "warm_ms": 1117
+ },
+ {
+  "lang": "nl",
+  "text": "Ik ben ook eens zo beet genomen en had toen heel wat werk met mijn jongen, want ze waren bang voor het water.",
+  "detected": "nl",
+  "wer": 18.18,
+  "warm_ms": 1172
+ },
+ {
+  "lang": "pl",
+  "text": "W dzień służył gością przy bufecie i prowadził rachunki, a wnocy uczuł się.",
+  "detected": "pl",
+  "wer": 28.57,
+  "warm_ms": 1601
+ }
+]

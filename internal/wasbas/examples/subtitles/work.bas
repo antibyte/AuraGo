@@ -82,7 +82,7 @@ Sub Store(c As Integer, t As Transcript, ms As Integer)
     aState(c) = 3
     fresh = c
     If c = YOU Then
-        Print "TRANSCRIBE you ms=" & ms & " detected=" & aLang(c) & " words=" & n
+        Print "TRANSCRIBE you ms=" & ms & " detected=" & aLang(c) & " words=" & n & " text=" & aFull(c)
     Else
         Print "TRANSCRIBE " & cLang(c) & " ms=" & ms & " detected=" & aLang(c) & " words=" & n & " match=" & CInt(aMatch(c))
         If aLang(c) = cLang(c) Then m = 1

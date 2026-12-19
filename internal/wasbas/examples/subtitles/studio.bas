@@ -90,7 +90,6 @@ Public Sub RecordYou()
     StopPlay
     MicStart
     recording = True: recSec = 0
-    Notify "Recording - speak now (R or Space stops)", tt
 End Sub
 
 ' FinishRec stops the recording and queues it as the card "You".
@@ -128,7 +127,7 @@ Sub DrawRec()
     Rect cx - 120, FY + 222, 240, 12, &H0A0E1C
     Rect cx - 120, FY + 222, w, 12, &H8DF0C0
     Rect cx - 120, FY + 222, 240, 12, &H3A4580, False
-    Say CInt(cx) - 120, FY + 238, "level (from the microphone)", &H9AA6D0, 15
+    Say CInt(cx) - 120, FY + 238, "microphone level - R or Space stops", &H9AA6D0, 15
 End Sub
 
 Public Sub ReadKeys()
