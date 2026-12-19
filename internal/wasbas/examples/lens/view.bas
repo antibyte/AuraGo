@@ -41,18 +41,18 @@ Sub PlaceTag(i As Integer, k As Integer)
     tgX(i) = x: tgY(i) = y: tgOK(i) = ok
 End Sub
 
-' NudgeDot moves a numbered dot to the right, then down, until it sits on no name tag.
+' NudgeDot moves a numbered dot down until it keeps a clear gap to every name tag.
 Sub NudgeDot(i As Integer, nv As Integer)
     Dim j As Integer, n As Integer, hit As Boolean
     Do
         hit = False
         For j = 0 To nv - 1
-            If tgOK(j) AndAlso dtX(i) + 11 > tgX(j) AndAlso dtX(i) - 11 < tgX(j) + tgW(j) AndAlso dtY(i) + 11 > tgY(j) AndAlso dtY(i) - 11 < tgY(j) + 24 Then hit = True
+            If tgOK(j) AndAlso dtX(i) + 16 > tgX(j) AndAlso dtX(i) - 16 < tgX(j) + tgW(j) AndAlso dtY(i) + 16 > tgY(j) AndAlso dtY(i) - 16 < tgY(j) + 24 Then hit = True
         Next
         If Not hit Then Exit Do
-        dtY(i) = dtY(i) + 13
+        dtY(i) = dtY(i) + 8
         n = n + 1
-    Loop While n < 8 AndAlso dtY(i) < PBY + PBH - 12
+    Loop While n < 14 AndAlso dtY(i) < PBY + PBH - 12
 End Sub
 
 ' Relayout places the name tags: at most MAXTAG of the best visible objects and the picked one, each at the top left of
@@ -93,7 +93,15 @@ Sub DrawTextBoxes()
     typ = Typed()
     For i = 0 To tCnt(sel) - 1
         k = sel * MAXT + i
-        If typ > tOff(k) Then
+        If tUn(k) AndAlso tt > t0 + 0.8 Then
+            age = tt - (t0 + 0.8)
+            a = EaseOut(age / 0.3)
+            x = CInt(gx + tX(k) * gs) - 3: y = CInt(gy + tY(k) * gs) - 3
+            w = CInt(tW(k) * gs) + 6: h = CInt(tH(k) * gs) + 6
+            SetAlpha a * 0.5
+            Rect x, y, w, h, DIM1, False
+            SetAlpha 1
+        ElseIf Not tUn(k) AndAlso typ > tOff(k) Then
             age = tt - (t0 + 0.5 + tOff(k) / CPS)
             a = EaseOut(age / 0.3)
             act = (i = tCnt(sel) - 1 OrElse typ <= tOff(k + 1)) AndAlso typ < Len(rd(sel))

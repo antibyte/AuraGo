@@ -19,7 +19,7 @@ Public Const PBH = 364
 Public Const RX = 738
 Public Const RW = 214
 Public Dim pFile(CAMS) As String, pW(CAMS) As Integer, pH(CAMS) As Integer, pImg(CAMS) As Integer
-Public Dim oCnt(CAMS) As Integer, tCnt(CAMS) As Integer, scBg(CAMS) As String, scSty(CAMS) As String, rd(CAMS) As String
+Public Dim oCnt(CAMS) As Integer, tCnt(CAMS) As Integer, scBg(CAMS) As String, scSty(CAMS) As String, rd(CAMS) As String, rdU(CAMS) As String
 Public Dim srcO(CAMS) As Integer, srcT(CAMS) As Integer, srcS(CAMS) As Integer, liveMs(CAMS) As Integer
 Public Dim oName((CAMS + 1) * MAXO - 1) As String, oCol((CAMS + 1) * MAXO - 1) As String
 Public Dim oX((CAMS + 1) * MAXO - 1) As Integer, oY((CAMS + 1) * MAXO - 1) As Integer
@@ -29,7 +29,7 @@ Public Dim opX((CAMS + 1) * MAXO * MAXPT - 1) As Integer, opY((CAMS + 1) * MAXO 
 Public Dim tTxt((CAMS + 1) * MAXT - 1) As String
 Public Dim tX((CAMS + 1) * MAXT - 1) As Integer, tY((CAMS + 1) * MAXT - 1) As Integer
 Public Dim tW((CAMS + 1) * MAXT - 1) As Integer, tH((CAMS + 1) * MAXT - 1) As Integer
-Public Dim tSc((CAMS + 1) * MAXT - 1) As Integer, tOff((CAMS + 1) * MAXT - 1) As Integer
+Public Dim tSc((CAMS + 1) * MAXT - 1) As Integer, tOff((CAMS + 1) * MAXT - 1) As Integer, tUn((CAMS + 1) * MAXT - 1) As Boolean
 ' The state of the screen: the picture on show, the layers, the score slider (percent) and the clock.
 Public Dim sel As Integer, selObj As Integer = -1, lyO As Boolean = True, lyT As Boolean = True, lyS As Boolean = True
 Public Dim thr As Integer = 40, tt As Double, t0 As Double, pickT As Double, dirty As Boolean = True
@@ -94,21 +94,40 @@ Sub ParseOutline(k As Integer, s As String)
     oPn(k) = n
 End Sub
 
-' BuildRead joins the text items of a slot in the model's order. An item that ends in "-" is joined with the next item
-' without a space and without its hyphen (the demo's own rule, with a range check). tOff is where each item starts.
+' Unclear says whether a text item looks like noise rather than reading: fewer than three letters, or a digit inside a
+' word. The model's scores do not separate the two (the sign lines score 0.34 to 0.66, the market noise 0.38 to 0.40).
+Public Function Unclear(t As String) As Boolean
+    Dim i As Integer, c As Integer, lt As Integer, dg As Integer
+    For i = 1 To Len(t)
+        c = Asc(Mid(t, i, 1))
+        If (c >= 65 AndAlso c <= 90) OrElse (c >= 97 AndAlso c <= 122) OrElse c >= 192 Then lt = lt + 1
+        If c >= 48 AndAlso c <= 57 Then dg = dg + 1
+    Next
+    Return lt < 3 OrElse (dg > 0 AndAlso lt > 0)
+End Function
+
+' BuildRead joins the clear text items of a slot in the model's order (rd). An item that ends in "-" is joined with the
+' next item without a space and without its hyphen (the demo's own rule, with a range check). Unclear items are kept
+' apart (rdU, tUn) and never stand in the READ text. tOff is where each clear item starts.
 Public Sub BuildRead(s As Integer)
-    Dim r As String = "", i As Integer, t As String
+    Dim r As String = "", u As String = "", i As Integer, t As String, k As Integer
     For i = 0 To tCnt(s) - 1
-        t = tTxt(s * MAXT + i)
-        tOff(s * MAXT + i) = Len(r)
-        If i + 1 < tCnt(s) AndAlso Len(t) > 1 AndAlso Right(t, 1) = "-" Then
+        k = s * MAXT + i
+        t = tTxt(k)
+        tUn(k) = Unclear(t)
+        tOff(k) = Len(r)
+        If tUn(k) Then
+            If u <> "" Then u = u & " "
+            u = u & t
+        ElseIf i + 1 < tCnt(s) AndAlso Len(t) > 1 AndAlso Right(t, 1) = "-" Then
             r = r & Left(t, Len(t) - 1)
         Else
             r = r & t
             If i + 1 < tCnt(s) Then r = r & " "
         End If
     Next
-    rd(s) = Left(r, 150)
+    rd(s) = Left(Trim(r), 150)
+    rdU(s) = Left(u, 60)
 End Sub
 
 ' LoadData reads the prepared results: the picture count, then per picture a header, its objects, its texts and the scene.

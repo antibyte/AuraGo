@@ -17,7 +17,7 @@ Public Sub DrawHelp()
     t(8) = "wrong, some of them with a high score. Scores are display only and do not tell right from"
     t(9) = "wrong. The slider (key S, or click it) only hides entries below the value, from 0.30 to"
     t(10) = "0.90, and starts at 0.40. Counts are not exact. Small things, screenshots and drawings"
-    t(11) = "are weak, and handwriting is not read: the price signs of the market come back as noise."
+    t(11) = "are weak. Handwriting is not read: the market signs come back as noise, shown dimmed as unclear."
     t(12) = "PREPARED RESULTS"
     t(13) = "The pictures start with the model's own saved answers, so Lens works without a model. They"
     t(14) = "show at most 12 things per picture, the 12 with the highest scores. On the two signs the"

@@ -127,6 +127,9 @@ Public Sub Pump()
         If measuring Then
             mMs(s) = ms
             Print "M " & pFile(s) & " ms=" & ms & " objects=" & oCnt(s) & " strong=" & Strong(s) & " texts=" & tCnt(s)
+            For k = 0 To oCnt(s) - 1
+                Print "ENTRY " & pFile(s) & " " & oSc(s * MAXO + k) & " " & oName(s * MAXO + k)
+            Next
             If qn = 0 Then FinishMeasure
         End If
     Catch e As RuntimeError

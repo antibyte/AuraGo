@@ -30,14 +30,23 @@ Public Sub Scan(a As Double, frac As Double)
         Line gx, y, gx + gw, y, AC
     Next
     y = gy + gh * frac
-    For k = 0 To 9
-        If y - k * 5 >= gy Then
-            SetAlpha a * 0.16 * (10 - k) / 10
-            Rect gx, y - k * 5 - 4, gw, 5, AC
+    For k = 0 To 27
+        If y - k * 3 >= gy Then
+            SetAlpha a * 0.2 * (28 - k) * (28 - k) / 784
+            Rect gx, y - k * 3 - 3, gw, 3, AC
         End If
     Next
+    For k = 1 To 6
+        If y + k * 3 <= gy + gh Then
+            SetAlpha a * 0.1 * (7 - k) / 6
+            Rect gx, y + k * 3 - 1, gw, 3, AC
+        End If
+    Next
+    LineWidth 5
+    SetAlpha a * 0.18
+    Line gx, y, gx + gw, y, AC
     LineWidth 2
-    SetAlpha a * 0.95
+    SetAlpha a * 0.7
     Line gx, y, gx + gw, y, &HC8F8FF
     LineWidth 1
     SetBlend 0

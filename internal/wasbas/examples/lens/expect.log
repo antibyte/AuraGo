@@ -1,6 +1,6 @@
 {
   "frames": 130,
-  "counts": {"wb_gfx.circle":1923,"wb_gfx.clear":131,"wb_gfx.delta_time":131,"wb_gfx.draw_image_rect":1179,"wb_gfx.draw_text":11859,"wb_gfx.flip":131,"wb_gfx.image_height":1,"wb_gfx.image_width":1,"wb_gfx.line":19073,"wb_gfx.line_width":1449,"wb_gfx.load_image":8,"wb_gfx.millisecs":2,"wb_gfx.polygon":75,"wb_gfx.rect":8513,"wb_gfx.screen":1,"wb_gfx.set_alpha":29795,"wb_gfx.set_blend":955,"wb_gfx.set_fps":1,"wb_gfx.text_size":6334,"wb_gfx.triangle":131,"wb_in.key_hit":2096,"wb_in.mouse_hit":131,"wb_in.mouse_x":131,"wb_in.mouse_y":131},
+  "counts": {"wb_gfx.circle":1923,"wb_gfx.clear":131,"wb_gfx.delta_time":131,"wb_gfx.draw_image_rect":1179,"wb_gfx.draw_text":11859,"wb_gfx.flip":131,"wb_gfx.image_height":1,"wb_gfx.image_width":1,"wb_gfx.line":19166,"wb_gfx.line_width":1542,"wb_gfx.load_image":8,"wb_gfx.millisecs":2,"wb_gfx.polygon":75,"wb_gfx.rect":9886,"wb_gfx.screen":1,"wb_gfx.set_alpha":31261,"wb_gfx.set_blend":955,"wb_gfx.set_fps":1,"wb_gfx.text_size":6334,"wb_gfx.triangle":131,"wb_in.key_hit":2096,"wb_in.mouse_hit":131,"wb_in.mouse_x":131,"wb_in.mouse_y":131},
   "last": [
     {"name":"wb_gfx.text_size","args":[14]},
     {"name":"wb_gfx.set_alpha","args":[0.5]},

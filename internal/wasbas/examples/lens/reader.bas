@@ -56,6 +56,11 @@ Public Sub DrawRead()
         Say LX + 82, 488, "Text layer off (press 2)", DIM1, 18
         Exit Sub
     End If
+    If s = "" AndAlso rdU(sel) <> "" Then
+        Say LX + 82, 478, "unclear - the model's guess, not read text:", DIM1, 14
+        Say LX + 82, 497, rdU(sel), DIM1, 20
+        Exit Sub
+    End If
     If s = "" Then
         If sel = CAMS AndAlso srcT(sel) = 0 Then
             Say LX + 82, 488, "SPACE takes a snapshot, ENTER reads it", DIM1, 18
@@ -81,4 +86,5 @@ Public Sub DrawRead()
             SetAlpha 1
         End If
     Next
+    If rdU(sel) <> "" AndAlso wn = 1 AndAlso typ >= Len(s) Then Say LX + LW - 12 - CInt(Len(rdU(sel)) * 7.8) - 62, 507, "unclear: " & rdU(sel), DIM1, 13
 End Sub
