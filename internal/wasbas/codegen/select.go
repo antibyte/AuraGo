@@ -480,6 +480,9 @@ func (fc *fctx) overflowCond(v *ir.Value) {
 	}
 	switch ir.ArithKind(v.AuxInt) {
 	case ir.ArithAdd, ir.ArithSub:
+		if fc.addSubConstCond(v, k) {
+			break
+		}
 		y := v.Args[1]
 		t := fc.temp(fc.g.valType(x.Type), 0)
 		fc.get(x)
@@ -521,28 +524,7 @@ func (fc *fctx) overflowCond(v *ir.Value) {
 			a.Op(wasm.OpI64Ne)
 			break
 		}
-		fc.get(x)
-		a.Op(wasm.OpI64Eqz)
-		a.If(wasm.BlockOf(wasm.I32))
-		a.I32Const(0)
-		a.Else()
-		fc.get(x)
-		a.I64Const(-1)
-		a.Op(wasm.OpI64Eq)
-		a.If(wasm.BlockOf(wasm.I32))
-		fc.get(y)
-		a.I64Const(math.MinInt64)
-		a.Op(wasm.OpI64Eq)
-		a.Else()
-		fc.get(x)
-		fc.get(y)
-		a.Op(wasm.OpI64Mul)
-		fc.get(x)
-		a.Op(wasm.OpI64DivS)
-		fc.get(y)
-		a.Op(wasm.OpI64Ne)
-		a.End()
-		a.End()
+		fc.mulOverflow64Cond(x, y)
 	case ir.ArithDivS:
 		fc.get(x)
 		fc.iconst(k, minInt(k))
