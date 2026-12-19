@@ -25,14 +25,3 @@ b0():
   v1: ref $str = const.str #1
   call.host wb.print_str(v1)
   return
-
-func @Show() -> () kind=user
-b0():
-  stmt #0
-  stmt #1
-  stmt #2
-  v0: ref $str = const.str #0
-  call.host wb.print_str(v0)
-  v1: ref $str = const.str #1
-  call.host wb.print_str(v1)
-  return

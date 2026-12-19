@@ -33,7 +33,9 @@ Print Nine()
 // (9 trips) keeps its loop (P5 Part 0 §11 D5).
 func TestUnrollShortLoops(t *testing.T) {
 	m := lowerSrc(t, unrollSrc)
-	if err := Run(m, DefaultOptions()); err != nil {
+	o := DefaultOptions()
+	o.Inline = false // the inlined Four and Nine would be pruned
+	if err := Run(m, o); err != nil {
 		t.Fatal(err)
 	}
 	four, nine := m.FuncByName("Four"), m.FuncByName("Nine")

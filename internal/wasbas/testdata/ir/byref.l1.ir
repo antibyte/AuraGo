@@ -27,10 +27,3 @@ b0():
   v1: ref $str = const.str #1
   call.host wb.print_str(v1)
   return
-
-func @Twice(i32) -> (i32) kind=user
-b0(v0: i32):
-  stmt #0
-  v1: i32 = const.i32 2
-  v2: i32 = mul v0, v1
-  return v2

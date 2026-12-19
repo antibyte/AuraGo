@@ -42,8 +42,9 @@ type inliner struct {
 }
 
 // inline copies small callees into their callers (section 5.7). Callers are visited in the
-// callees-first SCC order of the call graph, call sites in block and value order. Functions are
-// never removed or renumbered; resume prunes the ones that lost their callers.
+// callees-first SCC order of the call graph, call sites in block and value order. At the end the
+// functions that lost their callers are removed, so that the second promote only counts reachable
+// functions (resume would prune them later anyway).
 func inline(pc *passCtx) bool {
 	in := &inliner{m: pc.m, calls: analysis.Calls(pc.m), exc: inlineExcGlobal(pc.m), budget: pc.o.InlineBudget, single: pc.o.InlineSingle, info: map[*ir.Func]*inlineInfo{}}
 	in.specialize, in.profile = pc.o.Specialize, pc.o.Profile
@@ -60,6 +61,9 @@ func inline(pc *passCtx) bool {
 				changed = true
 			}
 		}
+	}
+	if pc.m.Entry != nil && analysis.PruneUnreachable(pc.m) {
+		changed = true
 	}
 	return changed
 }

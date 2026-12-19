@@ -233,7 +233,9 @@ const foldSrc = "Sub Show()\n  Dim x As Integer = 2 * 3 + 1\n  If x > 5 Then\n  
 
 func TestRunOnLoweredPrograms(t *testing.T) {
 	m := lowerSrc(t, foldSrc)
-	if err := Run(m, DefaultOptions()); err != nil {
+	o := DefaultOptions()
+	o.Inline = false // the inlined Show would be pruned
+	if err := Run(m, o); err != nil {
 		t.Fatal(err)
 	}
 	if m.Level != ir.L1 {

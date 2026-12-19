@@ -175,68 +175,6 @@ b18(v62: i32):
   v63: i32 = neg v62
   if v63 then b4() else b3()
 
-func @Animal.Noise(ref $C_Animal) -> (ref $str) kind=user
-b0(v0: ref $C_Animal):
-  stmt #0
-  v1: ref $str = const.str #7
-  return v1
-
-func @Animal.Name(ref $C_Animal) -> (ref $str) kind=user
-b0(v0: ref $C_Animal):
-  stmt #1
-  v1: ref $str = const.str #8
-  return v1
-
-func @Animal.New(ref $C_Animal) -> () kind=user
-b0(v0: ref $C_Animal):
-  return
-
-func @Dog.Noise(ref $C_Dog) -> (ref $str) kind=user
-b0(v0: ref $C_Dog):
-  stmt #2
-  v1: ref $str = const.str #9
-  return v1
-
-func @Dog.New(ref $C_Dog) -> () kind=user
-b0(v0: ref $C_Dog):
-  return
-
-func @Cat.Noise(ref $C_Cat) -> (ref $str) kind=user
-b0(v0: ref $C_Cat):
-  stmt #3
-  v1: ref $str = const.str #10
-  return v1
-
-func @Cat.New(ref $C_Cat) -> () kind=user
-b0(v0: ref $C_Cat):
-  return
-
-func @$new_C_Dog() -> (ref $C_Dog) kind=gen
-b0():
-  v0: i32 = const.i32 1
-  v1: i32 = const.i32 0
-  v2: ref $C_Dog = struct.new $C_Dog(v0, v1)
-  return v2
-
-func @$virt_Animal.Noise(ref $C_Animal) -> (ref $str) kind=gen
-b0(v0: ref $C_Animal):
-  v1: i32 = struct.get $Object.cid v0
-  switch v1 [b2(), b3(), b4()] default b1()
-b1():
-  unreachable
-b2():
-  stmt #0
-  v2: ref $str = const.str #7
-  return v2
-b3():
-  stmt #2
-  v3: ref $str = const.str #9
-  return v3
-b4():
-  stmt #3
-  v4: ref $str = const.str #10
-  return v4
-
 func @$rt_str_concat(ref $str, ref $str) -> (ref $str) kind=rtlib
 b0(v0: ref $str, v1: ref $str):
   v2: i32 = data.len $str v0
@@ -259,42 +197,6 @@ b2():
   v13: i32 = const.i32 0
   data.copy $str v10, v2, v1, v13, v3
   return v10
-
-func @$iface_INamed.Name(ref $Object) -> (ref $str) kind=gen
-b0(v0: ref $Object):
-  v1: i32 = struct.get $Object.cid v0
-  switch v1 [b2(), b2(), b2()] default b1()
-b1():
-  unreachable
-b2():
-  stmt #1
-  v2: ref $str = const.str #8
-  return v2
-
-func @$isa_INamed(i32) -> (i32) kind=gen
-b0(v0: i32):
-  switch v0 [b1(), b1(), b1()] default b2()
-b1():
-  v1: i32 = const.i32 1
-  return v1
-b2():
-  v2: i32 = const.i32 0
-  return v2
-
-func @$rt_str_bool(i32) -> (ref $str) kind=rtlib
-b0(v0: i32):
-  v1: i32 = const.i32 0
-  v2: i32 = ne v0, v1
-  v3: ref $str = const.str #5
-  v4: ref $str = const.str #6
-  v5: ref $str = select v2, v3, v4
-  return v5
-
-func @$rt_str_i32(i32) -> (ref $str) kind=rtlib
-b0(v0: i32):
-  v1: i64 = extend.s v0
-  v2: ref $str = call @$rt_str_i64(v1)
-  return v2
 
 func @$rt_str_i64(i64) -> (ref $str) kind=rtlib
 b0(v0: i64):

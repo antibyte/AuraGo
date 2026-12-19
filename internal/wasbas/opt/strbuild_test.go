@@ -42,7 +42,9 @@ func strBuildCalls(f *ir.Func, name string) int {
 // $rt_str_concat (P5 Part 0 §11 D3).
 func TestStrBuildLoop(t *testing.T) {
 	m := lowerSrc(t, strBuildSrc)
-	if err := Run(m, DefaultOptions()); err != nil {
+	o := DefaultOptions()
+	o.Inline = false // the inlined Build would be pruned
+	if err := Run(m, o); err != nil {
 		t.Fatal(err)
 	}
 	f := m.FuncByName("Build")

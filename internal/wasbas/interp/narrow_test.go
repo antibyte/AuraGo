@@ -50,7 +50,9 @@ func TestNarrowKinds(t *testing.T) {
 	if n := strings.Count(ir.Print(m), "check.narrow.s16 "); n != 3 {
 		t.Fatalf("before opt: %d check.narrow.s16, want 3", n)
 	}
-	if err := opt.Run(m, opt.DefaultOptions()); err != nil {
+	o := opt.DefaultOptions()
+	o.Inline = false // the hand-built functions have no caller and inline would prune them
+	if err := opt.Run(m, o); err != nil {
 		t.Fatal(err)
 	}
 	text := ir.Print(m)

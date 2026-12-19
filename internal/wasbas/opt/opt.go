@@ -161,6 +161,7 @@ func pipeline(ctx context.Context, m *ir.Module, o Options) (int, error) {
 	early := []pass{
 		{name: "promote", on: o.Promote, run: promote, effects: true},
 		{name: "inline", on: o.Inline, module: inline},
+		{name: "promote", on: o.Promote, run: promote, effects: true},
 	}
 	fix := []pass{
 		{name: "sccp", on: o.SCCP, run: sccp},

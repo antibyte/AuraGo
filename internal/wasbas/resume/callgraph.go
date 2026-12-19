@@ -3,7 +3,10 @@
 // unwind/rewind rewrite of Part 0 section 5.4.
 package resume
 
-import "aurago/internal/wasbas/ir"
+import (
+	"aurago/internal/wasbas/analysis"
+	"aurago/internal/wasbas/ir"
+)
 
 // callGraph is the direct call graph of a module. WasBas emits no indirect calls: virtual
 // and interface calls (P4a) go through the generated $virt_/$iface_ dispatchers, and
@@ -25,41 +28,8 @@ func renumber(m *ir.Module) {
 	}
 }
 
-// pruneUnreachable removes every function that m.Entry, m.QBFlush and m.ParRoot() cannot
-// reach through direct calls and renumbers the rest.
-func pruneUnreachable(m *ir.Module) {
-	renumber(m)
-	reach := make([]bool, len(m.Funcs))
-	var work []*ir.Func
-	mark := func(f *ir.Func) {
-		if f != nil && !reach[f.Index] {
-			reach[f.Index] = true
-			work = append(work, f)
-		}
-	}
-	mark(m.Entry)
-	mark(m.QBFlush)   // the wb_qb_flush export is a root too (P4c)
-	mark(m.ParRoot()) // so is $par_root, behind wb_par_worker and wb_par_resume
-	for len(work) > 0 {
-		f := work[len(work)-1]
-		work = work[:len(work)-1]
-		for _, b := range f.Blocks {
-			for _, v := range b.Values {
-				if v.Op == ir.OpCall {
-					mark(v.Func)
-				}
-			}
-		}
-	}
-	var kept []*ir.Func
-	for _, f := range m.Funcs {
-		if reach[f.Index] {
-			kept = append(kept, f)
-		}
-	}
-	m.Funcs = kept
-	renumber(m)
-}
+// pruneUnreachable removes every function that the entry points cannot reach.
+func pruneUnreachable(m *ir.Module) { analysis.PruneUnreachable(m) }
 
 func buildCallGraph(m *ir.Module) *callGraph {
 	renumber(m)
