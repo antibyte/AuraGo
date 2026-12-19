@@ -1,0 +1,697 @@
+[
+ {
+  "lang": "de",
+  "kind": "plain",
+  "text": "Kurs 270",
+  "expect": [
+   "course:270"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "plain",
+  "text": "Schilde auf 80 Prozent",
+  "expect": [
+   "shields:80"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "plain",
+  "text": "Warp 5",
+  "expect": [
+   "speed:5"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "plain",
+  "text": "rufe die Aurora",
+  "expect": [
+   "hail:aurora"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "plain",
+  "text": "Kurs 90 setzen",
+  "expect": [
+   "course:90"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "plain",
+  "text": "Warp 9",
+  "expect": [
+   "speed:9"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "plain",
+  "text": "Schilde 100",
+  "expect": [
+   "shields:100"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "plain",
+  "text": "Rufe die Polaris",
+  "expect": [
+   "hail:polaris"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "natural",
+  "text": "Bring uns auf Warp sieben",
+  "expect": [
+   "speed:7"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "natural",
+  "text": "Setze Kurs auf 180 Grad",
+  "expect": [
+   "course:180"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "natural",
+  "text": "Wir müssen die Schilde auf 50 Prozent hochfahren",
+  "expect": [
+   "shields:50"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "natural",
+  "text": "Öffne einen Kanal zur Meridian",
+  "expect": [
+   "hail:meridian"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "natural",
+  "text": "Können wir bitte mit Warp drei fliegen",
+  "expect": [
+   "speed:3"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "natural",
+  "text": "Ändere den Kurs auf 045",
+  "expect": [
+   "course:45"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "words",
+  "text": "Kurs zweihundertsiebzig",
+  "expect": [
+   "course:270"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "words",
+  "text": "Schilde auf fünfzig Prozent",
+  "expect": [
+   "shields:50"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "words",
+  "text": "Warp acht",
+  "expect": [
+   "speed:8"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "words",
+  "text": "Kurs dreihundertfünfzig",
+  "expect": [
+   "course:350"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "compound",
+  "text": "Schilde auf 100 und Kurs 45",
+  "expect": [
+   "shields:100",
+   "course:45"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "compound",
+  "text": "Warp 6 und rufe die Aurora",
+  "expect": [
+   "speed:6",
+   "hail:aurora"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "compound",
+  "text": "Kurs 180 und Warp 2",
+  "expect": [
+   "course:180",
+   "speed:2"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "compound",
+  "text": "Schilde auf 75 Prozent und Warp vier",
+  "expect": [
+   "shields:75",
+   "speed:4"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "none",
+  "text": "Wie wird das Wetter?",
+  "expect": [],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "none",
+  "text": "Wer hat das Schiff gebaut?",
+  "expect": [],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "en",
+  "kind": "plain",
+  "text": "Course 270",
+  "expect": [
+   "course:270"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "en",
+  "kind": "plain",
+  "text": "Shields at 80 percent",
+  "expect": [
+   "shields:80"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "en",
+  "kind": "plain",
+  "text": "Warp 5",
+  "expect": [
+   "speed:5"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "en",
+  "kind": "plain",
+  "text": "Hail the Aurora",
+  "expect": [
+   "hail:aurora"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "en",
+  "kind": "natural",
+  "text": "set a course for heading ninety",
+  "expect": [
+   "course:90"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "en",
+  "kind": "natural",
+  "text": "take us to warp seven",
+  "expect": [
+   "speed:7"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "en",
+  "kind": "natural",
+  "text": "raise the shields to 60 percent please",
+  "expect": [
+   "shields:60"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "en",
+  "kind": "natural",
+  "text": "open a channel to the Meridian",
+  "expect": [
+   "hail:meridian"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "en",
+  "kind": "compound",
+  "text": "Shields to 100 and course 45",
+  "expect": [
+   "shields:100",
+   "course:45"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "en",
+  "kind": "compound",
+  "text": "warp three and hail the Polaris",
+  "expect": [
+   "speed:3",
+   "hail:polaris"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "en",
+  "kind": "none",
+  "text": "What is the capital of France?",
+  "expect": [],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "en",
+  "kind": "none",
+  "text": "Tell me a joke",
+  "expect": [],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "speech",
+  "text": "warp fünf",
+  "expect": [
+   "speed:5"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "speech",
+  "text": "schilde achtzig prozent",
+  "expect": [
+   "shields:80"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "speech",
+  "text": "kurs zwei sieben null",
+  "expect": [
+   "course:270"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "speech",
+  "text": "kurs neunzig",
+  "expect": [
+   "course:90"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "speech",
+  "text": "rufe die aurora",
+  "expect": [
+   "hail:aurora"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "en",
+  "kind": "speech",
+  "text": "warp three",
+  "expect": [
+   "speed:3"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "en",
+  "kind": "speech",
+  "text": "shields fifty percent",
+  "expect": [
+   "shields:50"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "en",
+  "kind": "speech",
+  "text": "course one eighty",
+  "expect": [
+   "course:180"
+  ],
+  "heldBack": false,
+  "set": "main"
+ },
+ {
+  "lang": "de",
+  "kind": "plain",
+  "text": "Kurs 135",
+  "expect": [
+   "course:135"
+  ],
+  "heldBack": true,
+  "set": "held"
+ },
+ {
+  "lang": "de",
+  "kind": "plain",
+  "text": "Schilde auf 20 Prozent",
+  "expect": [
+   "shields:20"
+  ],
+  "heldBack": true,
+  "set": "held"
+ },
+ {
+  "lang": "de",
+  "kind": "plain",
+  "text": "Rufe die Nautilus",
+  "expect": [
+   "hail:nautilus"
+  ],
+  "heldBack": true,
+  "set": "held"
+ },
+ {
+  "lang": "de",
+  "kind": "compound",
+  "text": "Warp vier und Kurs 300",
+  "expect": [
+   "speed:4",
+   "course:300"
+  ],
+  "heldBack": true,
+  "set": "held"
+ },
+ {
+  "lang": "en",
+  "kind": "natural",
+  "text": "raise shields to ninety percent",
+  "expect": [
+   "shields:90"
+  ],
+  "heldBack": true,
+  "set": "held"
+ },
+ {
+  "lang": "en",
+  "kind": "plain",
+  "text": "hail the Endeavour",
+  "expect": [
+   "hail:endeavour"
+  ],
+  "heldBack": true,
+  "set": "held"
+ },
+ {
+  "lang": "en",
+  "kind": "natural",
+  "text": "set course to 200",
+  "expect": [
+   "course:200"
+  ],
+  "heldBack": true,
+  "set": "held"
+ },
+ {
+  "lang": "en",
+  "kind": "none",
+  "text": "Do you like pizza?",
+  "expect": [],
+  "heldBack": true,
+  "set": "held"
+ },
+ {
+  "lang": "de",
+  "kind": "plain",
+  "text": "Kurs 270",
+  "expect": [
+   "course:270"
+  ],
+  "heldBack": false,
+  "set": "probe",
+  "clip": "de1.wav"
+ },
+ {
+  "lang": "de",
+  "kind": "plain",
+  "text": "Schilde auf 80 Prozent",
+  "expect": [
+   "shields:80"
+  ],
+  "heldBack": false,
+  "set": "probe",
+  "clip": "de2.wav"
+ },
+ {
+  "lang": "de",
+  "kind": "hail",
+  "text": "Rufe die Aurora",
+  "expect": [
+   "hail:aurora"
+  ],
+  "heldBack": false,
+  "set": "probe",
+  "clip": "de3.wav"
+ },
+ {
+  "lang": "de",
+  "kind": "natural",
+  "text": "Bring uns auf Warp sieben",
+  "expect": [
+   "speed:7"
+  ],
+  "heldBack": false,
+  "set": "probe",
+  "clip": "de4.wav"
+ },
+ {
+  "lang": "de",
+  "kind": "hail",
+  "text": "Öffne einen Kanal zur Polaris",
+  "expect": [
+   "hail:polaris"
+  ],
+  "heldBack": false,
+  "set": "probe",
+  "clip": "de5.wav"
+ },
+ {
+  "lang": "de",
+  "kind": "words",
+  "text": "Kurs zweihundertsiebzig",
+  "expect": [
+   "course:270"
+  ],
+  "heldBack": false,
+  "set": "probe",
+  "clip": "de6.wav"
+ },
+ {
+  "lang": "de",
+  "kind": "digits",
+  "text": "Kurs zwei sieben null",
+  "expect": [
+   "course:270"
+  ],
+  "heldBack": false,
+  "set": "probe",
+  "clip": "de7.wav"
+ },
+ {
+  "lang": "de",
+  "kind": "compound",
+  "text": "Warp sechs und rufe die Meridian",
+  "expect": [
+   "speed:6",
+   "hail:meridian"
+  ],
+  "heldBack": false,
+  "set": "probe",
+  "clip": "de8.wav"
+ },
+ {
+  "lang": "en",
+  "kind": "plain",
+  "text": "Course 270",
+  "expect": [
+   "course:270"
+  ],
+  "heldBack": false,
+  "set": "probe",
+  "clip": "en1.wav"
+ },
+ {
+  "lang": "en",
+  "kind": "plain",
+  "text": "Shields at 80 percent",
+  "expect": [
+   "shields:80"
+  ],
+  "heldBack": false,
+  "set": "probe",
+  "clip": "en2.wav"
+ },
+ {
+  "lang": "en",
+  "kind": "hail",
+  "text": "Hail the Polaris",
+  "expect": [
+   "hail:polaris"
+  ],
+  "heldBack": false,
+  "set": "probe",
+  "clip": "en3.wav"
+ },
+ {
+  "lang": "en",
+  "kind": "natural",
+  "text": "Take us to warp seven",
+  "expect": [
+   "speed:7"
+  ],
+  "heldBack": false,
+  "set": "probe",
+  "clip": "en4.wav"
+ },
+ {
+  "lang": "en",
+  "kind": "hail",
+  "text": "Open a channel to the Meridian",
+  "expect": [
+   "hail:meridian"
+  ],
+  "heldBack": false,
+  "set": "probe",
+  "clip": "en5.wav"
+ },
+ {
+  "lang": "en",
+  "kind": "digits",
+  "text": "Set course two seven zero",
+  "expect": [
+   "course:270"
+  ],
+  "heldBack": false,
+  "set": "probe",
+  "clip": "en6.wav"
+ },
+ {
+  "lang": "en",
+  "kind": "words",
+  "text": "Course one eighty",
+  "expect": [
+   "course:180"
+  ],
+  "heldBack": false,
+  "set": "probe",
+  "clip": "en7.wav"
+ },
+ {
+  "lang": "en",
+  "kind": "compound",
+  "text": "Warp three and hail the Aurora",
+  "expect": [
+   "speed:3",
+   "hail:aurora"
+  ],
+  "heldBack": false,
+  "set": "probe",
+  "clip": "en8.wav"
+ }
+]
