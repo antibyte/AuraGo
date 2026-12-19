@@ -1,7 +1,8 @@
 import { AdditiveBlending, DoubleSide, Frustum, Matrix4, Sphere, Vector3 } from 'three';
 
 // Static and cut meshes live until their original geometry is retired.
-// Position, signed normal, linear tint and UV fit into 24 bytes per vertex.
+// Position, signed normal, linear RGB, surface ID and UV fit into 24 bytes.
+// Opacity lives in the instance buffer and never shares the surface byte.
 export const vertexLayout = { arrayStride: 24, attributes: [
     { shaderLocation: 0, offset: 0, format: 'float32x3' },
     { shaderLocation: 1, offset: 12, format: 'snorm8x4' },
@@ -10,7 +11,8 @@ export const vertexLayout = { arrayStride: 24, attributes: [
 ] };
 
 function pack(geometry, array, start, end) {
-    const { position, normal, color, uv } = geometry.attributes;
+    const { position, normal, color, uv, vtSurface } = geometry.attributes;
+    const finish = vtSurface?.array;
     const p = position.array, n = normal?.array, rgb = color?.array, tex = uv?.array;
     const floats = new Float32Array(array), words = new Uint32Array(array);
     for (let i = start, j = start * 3, k = start * 6; i < end; i++, j += 3, k += 6) {
@@ -22,6 +24,7 @@ function pack(geometry, array, start, end) {
         words[k + 4] = rgb ? Math.min(255, Math.round(rgb[j] * 127.5)) |
             (Math.min(255, Math.round(rgb[j + 1] * 127.5)) << 8) |
             (Math.min(255, Math.round(rgb[j + 2] * 127.5)) << 16) : 0x808080;
+        if (finish) words[k + 4] |= finish[i] << 24;
         words[k + 5] = tex ? Math.round(tex[2 * i] * 65535) | (Math.round(tex[2 * i + 1] * 65535) << 16) : 0;
     }
 }
@@ -92,7 +95,7 @@ export function meshCache(device, usage = GPUBufferUsage) {
 export function drawLists(cache) {
     const camera = new Frustum(), shadow = new Frustum(), bounds = new Sphere();
     const identity = new Matrix4(), transform = new Matrix4(), point = new Vector3();
-    const lists = { solid: [], shade: [], transparent: [], hands: [], lamps: [], volumes: [] };
+    const lists = { solid: [], occluders: [], shade: [], transparent: [], hands: [], lamps: [], volumes: [] };
     // The renderer consumes each list before the next gather. Reuse its
     // short-lived records even when all 32 kits and the weather are visible.
     const sprites = [[], []], spriteCounts = [0, 0], clouds = [], items = [];
@@ -114,7 +117,10 @@ export function drawLists(cache) {
             item.instances = nodes.length;
             item.record = cache.get(nodes[0].geometry);
             item.length = nodes[0].geometry.index.count;
-            if (group.mask & 1) lists.solid.push(item);
+            if (group.mask & 1) {
+                lists.solid.push(item);
+                lists.occluders.push(item);
+            }
             if (group.mask & 2) lists.shade.push(item);
             for (const node of nodes) {
                 const k = next();
@@ -333,8 +339,12 @@ export function drawLists(cache) {
         if (cast) lists.shade.push(item);
         if (visible) {
             if (hud) lists.hands.push(item);
-            else if (!m.transparent || (m.depthWrite && m.alphaTest && m.opacity === 1)) lists.solid.push(item);
-            else translucent(item, node);
+            else if (!m.transparent || (m.depthWrite && m.alphaTest && m.opacity === 1)) {
+                lists.solid.push(item);
+                // Only geometry guaranteed to cover every rasterised pixel
+                // can hide fragments. Printed cutouts need their alpha test.
+                if (!m.map && !m.alphaTest && !item.lines) lists.occluders.push(item);
+            } else translucent(item, node);
         }
         const kind = m.userData.windowGlass ? 4 : m.map ? 2 : m.isMeshPhongMaterial ? 3 : m === mat || u?.bulbs ? 1 : 0;
         const c = m.color, e = m.emissive, rgb = node.instanceColor?.array;

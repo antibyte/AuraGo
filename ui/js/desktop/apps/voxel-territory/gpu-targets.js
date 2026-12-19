@@ -23,6 +23,7 @@ export function targets(device, w, h, quality, scale) {
     const shadow = [1, 1024, 1536, 2048][quality];
     let compact;
     return {
+        front: add('Opaque visibility', 'depth32float'),
         depth: add('Depth', 'depth32float'), lit: add('Direct light', 'rgba16float'),
         material: add('Normal and reflectance', 'rgba8unorm'),
         shadow: add('Sun', 'depth32float', [shadow, shadow]),
@@ -93,7 +94,7 @@ export function mapTextures(device, atlas, post, soot, pipes) {
                 veil: bindings(device, pipes.veil, [target.depth, turbulence.view, repeat, field.view, linear]),
                 material(map) {
                     if (!groups.has(map)) groups.set(map, bindings(device, pipes.scene,
-                        [linear, target.shadow, shadow, field.view, char.view, ground.view, print(map), bounce.view]));
+                        [linear, target.shadow, shadow, field.view, char.view, ground.view, print(map), bounce.view, target.front]));
                     return groups.get(map);
                 },
             };

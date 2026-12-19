@@ -2,6 +2,7 @@ import { bulb } from './lamp-damage.js';
 import * as T from 'three';
 import { random } from './maps.js';
 import { bed, opening, vaultBottom } from './passages.js';
+import { finishDetail, finishVertex } from './surface-light.js';
 import { sootShader } from './soot.js';
 import { ladderLayout } from './rungs.js';
 
@@ -74,8 +75,10 @@ function stoneMaterial(crypt, lamps, mouths, soot) {
             drift: { value: 0 },
         },
         vertexShader: `
+            ${finishVertex}
             varying vec3 tint,wn,wp;
             void main(){
+                vtInitFinish();
                 tint=color;
                 wp=position;
                 wn=normal;
@@ -84,6 +87,7 @@ function stoneMaterial(crypt, lamps, mouths, soot) {
         `,
         fragmentShader: `
             ${sootShader}
+            ${finishDetail}
             varying vec3 tint,wn,wp;
             uniform vec4 bulbs[6];
             uniform vec2 shafts[2];
@@ -100,6 +104,10 @@ function stoneMaterial(crypt, lamps, mouths, soot) {
                 float grit=hash(floor(wp*16.));
                 float veins=hash(floor(wp*4.));
                 float damp=smoothstep(.35,.76,grit*.33+veins*.67)*max(0.,n.y);
+                vec3 size=fwidth(vtLocal);
+                vec2 relief=vtRelief(vtLocal,vtFinish.w,max(size.x,max(size.y,size.z)));
+                float rough=clamp(vtFinish.x+relief.y-.25*damp,.2,1.);
+                float exponent=vtFinish.z>0.?mix(87.,11.,rough):27.;
                 for(int i=0;i<6;i++) {
                     vec3 l=bulbs[i].xyz-wp;
                     float r=dot(l,l);
@@ -107,13 +115,13 @@ function stoneMaterial(crypt, lamps, mouths, soot) {
                     float power=bulbs[i].w*(1.-smoothstep(10.,35.,r))/(.64+r);
                     vec3 lit=key*power;
                     diff+=lit*(.175+.825*max(0.,dot(n,l)));
-                    gloss+=lit*pow(max(0.,dot(n,normalize(l+view))),27.)*(.018+damp*.26);
+                    gloss+=lit*pow(max(0.,dot(n,normalize(l+view))),exponent)*(.018+.041*vtFinish.z+damp*.26);
                 }
                 for(int i=0;i<2;i++){
                     vec2 offset=(wp.xz-shafts[i])*vec2(.52+fire*.48,1.);
                     diff+=vec3(.28,.45,.65)*exp(-dot(offset,offset)*.18)*(.84+n.y*.55);
                 }
-                vec3 c=tint*diff*(.69+.38*grit+.29*veins)+gloss;
+                vec3 c=tint*diff*relief.x*(.69+.38*grit+.29*veins)+gloss;
                 c*=.74+.26*smoothstep(-4.81,-4.43,wp.y+max(n.y,0.));
                 c=mix(c,vtStain(c,wp,n,grit,veins),.86);
                 float range=length(cameraPosition-wp);

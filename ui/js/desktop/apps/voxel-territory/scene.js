@@ -334,7 +334,8 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
     key.position.set(3, 5, 4);
     overlay.add(key);
     const rim = new T.DirectionalLight(0x9fe0ff, 2.5);
-    rim.position.set(-2, 3, -4);
+    const rimBase = new T.Vector3(-2, 3, -4), inverseLook = new T.Quaternion();
+    rim.position.copy(rimBase);
     overlay.add(rim);
     const lamp = new T.PointLight(0xffaf4f, 0, 2);
     overlay.add(lamp);
@@ -767,6 +768,9 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
             instances.restore();
         }
         renderer.clearDepth();
+        // Match the camera-relative rim of the WebGPU hand pass.
+        rim.position.subVectors(sun.position, sun.target.position).normalize()
+            .applyQuaternion(inverseLook.copy(camera.quaternion).invert()).multiplyScalar(2).add(rimBase);
         renderer.render(overlay, hud);
         comic?.finish();
         return contacts;

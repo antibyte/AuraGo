@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { kitFinish } from './surface-materials.js';
+import { applyFinish } from './surface-light.js';
 import { facePart, uniformColors } from './field-portrait.js';
 import { gunGrip } from './heavy-mg-view.js';
 import { clamp } from './maps.js';
@@ -13,7 +15,8 @@ import { footwork } from './footwork.js';
 import { startRise, woundedHit, woundedMotion } from './recovery.js';
 import { crawlPose } from './crawl-pose.js';
 
-function partGeometry(data, palette) {
+function partGeometry(data, palette, name) {
+    const tags = new Uint8Array(data.length / 2);
     const positions = [],
         colors = [],
         indices = [];
@@ -26,6 +29,7 @@ function partGeometry(data, palette) {
             w = data[i + 5],
             h = data[i + 6];
         const c = palette[data[i + 7]];
+        tags.fill(kitFinish(name, data[i + 7]), i / 2, i / 2 + 4);
         const first = positions.length / 3,
             brightness = (axis === 1 && sign === -1 ? 0.67 : 1) * (0.965 + 0.07 * Math.sin(i * 12));
         for (const [u, v] of [
@@ -45,6 +49,7 @@ function partGeometry(data, palette) {
     }
     const geo = new T.BufferGeometry();
     geo.setIndex(indices);
+    geo.setAttribute('vtSurface', new T.BufferAttribute(tags, 1));
     geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
     geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
     geo.computeVertexNormals();
@@ -194,18 +199,14 @@ function climbingHands(arms, a) {
 
 // Grain follows the articulated parts even when they rotate.
 function unitGrain(shader) {
-    shader.vertexShader =
-        'varying vec3 localPos;\n' +
-        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nlocalPos=position;');
-    shader.fragmentShader =
-        'varying vec3 localPos;\n' +
-        shader.fragmentShader.replace(
-            '#include <color_fragment>',
-            `#include <color_fragment>
-        vec3 cell=floor(localPos*52.);
+    applyFinish(shader);
+    shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        vec3 cell=floor(vtLocal*52.);
         float wear=fract(sin(dot(cell,vec3(14.31,7.991,69.17)))*131.5);
         diffuseColor.rgb*=.87+.23*wear;`,
-        );
+    );
 }
 
 // The gaze leads a turn, the shoulders follow, and the pelvis can keep
@@ -561,6 +562,7 @@ export function armory(kit) {
     }
     const cache = new Map(),
         material = new T.MeshLambertMaterial({ vertexColors: true });
+    material.onBeforeCompile = applyFinish;
     const group = (parent, x = 0, y = 0, z = 0) => {
         const node = new T.Group();
         node.position.set(x, y, z);
@@ -576,7 +578,7 @@ export function armory(kit) {
             const key = partKey(name, colors);
             let geo = cache.get(key);
             if (!geo) {
-                geo = partGeometry(kit.parts[name], palette);
+                geo = partGeometry(kit.parts[name], palette, name);
                 // The 1 cm glove and 2 cm sleeve grids share several wrist
                 // planes. Inset the leather and stagger the end caps without
                 // moving the joint used for grips or the climbing solver.
@@ -613,7 +615,7 @@ export function armory(kit) {
                 }
                 const part = name === 'hand' ? name : 'bare-' + name;
                 const key = 'bare/' + variation + '/' + name;
-                if (!cache.has(key)) cache.set(key, partGeometry(kit.parts[part], bare));
+                if (!cache.has(key)) cache.set(key, partGeometry(kit.parts[part], bare, part));
                 node.geometry = cache.get(key);
             }
         }
@@ -742,7 +744,7 @@ export function armory(kit) {
     return {
         soldier,
         detail(enabled) {
-            const shader = enabled ? unitGrain : T.Material.prototype.onBeforeCompile;
+            const shader = enabled ? unitGrain : applyFinish;
             if (material.onBeforeCompile === shader) return;
             material.onBeforeCompile = shader;
             material.needsUpdate = true;

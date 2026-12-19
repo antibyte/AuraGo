@@ -205,6 +205,11 @@ export function nativeRenderer(canvas, { device, format, pipes, adapter, error }
             submitMeshes(shadows, items.shade, pipes.shadow);
             shadows.end();
         }
+        // Use the live index ranges and instance transforms, including cuts
+        // made this frame. Keep the final corrected depth for the other passes.
+        const front = begin([], depth(buffer.front));
+        submitMeshes(front, items.occluders, pipes.front);
+        front.end();
         const solid = begin([colour(buffer.lit), colour(buffer.material)], depth(buffer.depth));
         submitMeshes(solid, items.solid, pipes.world, groups.material);
         submitMeshes(solid, items.transparent, pipes.glass, groups.material, pipes);

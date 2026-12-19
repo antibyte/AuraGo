@@ -324,6 +324,16 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   The orthographic sun map retains forward depth. Match depth reconstruction,
   ray comparisons, sprites and sky tests to their respective projection.
   Use a shared plane equation on flat voxel faces and keep grain in part space.
+  `surface-materials.js` owns the finish IDs, palette, grain axes and kit slots.
+  Preserve the source finish through damage. Expose bright steel only on new
+  cut faces. Keep one unnormalised byte per vertex in `vtSurface` and pack
+  it into tint.w on WebGPU. Opacity stays on the instance. Keep the 24-byte
+  stride and shared batches. Match the WebGPU light response in `surface-light.js`
+  for WebGL, including the tunnel and first-person pass. Local highlights
+  must not increase the reflection tracing mask.
+  The WebGPU depth prepass reuses opaque draw ranges and skips cutouts and
+  glass. Keep the conservative reverse-Z margin for both faces. Use corrected
+  main-pass depth for all subsequent effects.
   `vegetation.js` supplies Ultra foliage. `plumes.js` integrates fire, smoke
   and dust through 3D volumes on every tier, including the overhead spectator view.
   `smoke.js` draws depth-tested grenade volumes and shares its turbulence texture.

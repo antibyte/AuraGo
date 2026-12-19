@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { gear } from './loadout.js';
+import { Finish } from './surface-materials.js';
+import { applyFinish } from './surface-light.js';
 import { Batch } from './scenery.js';
 import { provisions } from './supplies.js';
 import { clamp, arena } from './maps.js';
@@ -56,11 +58,17 @@ function aidTool(box, role, stim) {
 }
 
 // One mesh per item design. Keep all faces in one Batch cell, then centre it.
-function model(build) {
+function model(build, painted = false) {
     const b = new Batch(),
         root = new T.Group();
-    build((x, y, z, ...args) => b.box(x + 2, y, z + 2, ...args));
-    b.finish(root, new T.MeshLambertMaterial({ vertexColors: true, emissive: 0x151613 }), false);
+    build((x, y, z, w, h, d, color, shade) => {
+        // Olive is also the fabric swatch on pouches and satchels.
+        const finish = painted && color === olive ? Finish.enamel : undefined;
+        b.box(x + 2, y, z + 2, w, h, d, color, shade, undefined, undefined, finish);
+    });
+    const material = new T.MeshLambertMaterial({ vertexColors: true, emissive: 0x151613 });
+    material.onBeforeCompile = applyFinish;
+    b.finish(root, material, false);
     const mesh = root.children[0];
     mesh.geometry.translate(-2, 0, -2);
     return mesh;
@@ -274,7 +282,7 @@ function gadget(box, key) {
 }
 
 export function heldItem(key) {
-    return model((box) => gadget(box, key));
+    return model((box) => gadget(box, key), key !== 'satchel');
 }
 
 // The first-person overlay and the character rig sample a single action clock.

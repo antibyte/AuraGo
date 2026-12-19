@@ -1,3 +1,4 @@
+import { finishLookup } from './surface-materials.js';
 import { common } from './gpu-common.js';
 import { east, gateX, west } from './frostpass.js';
 
@@ -12,6 +13,11 @@ export const surfaces = common + /* wgsl */ `
 @group(1) @binding(5) var paving: texture_2d<f32>;
 @group(1) @binding(6) var paint: texture_2d<f32>;
 @group(1) @binding(7) var radiance: texture_3d<f32>;
+@group(1) @binding(8) var front: texture_depth_2d;
+
+@vertex fn visibleDepth(@location(0) p: vec3f, @builtin(instance_index) i: u32) -> @builtin(position) vec4f {
+    return f.vp*(objects[i].model*vec4f(p,1));
+}
 
 struct Vertex {
     @location(0) pos: vec3f, @location(1) normal: vec4f,
@@ -23,7 +29,52 @@ struct Varying {
     @location(2) tint: vec4f, @location(3) uv: vec2f,
     @location(4) @interpolate(flat) index: u32,
     @location(5) local: vec3f,
-    @location(6) @interpolate(flat) plane: vec3f
+    @location(6) @interpolate(flat) plane: vec3f,
+    @location(7) @interpolate(flat) finish: vec4f
+}
+${finishLookup(true)}
+// Match the WebGL surface response. Only the opaque light pass uses this
+// lobe. It never schedules a ray or replaces the water / wet paving mask.
+fn relief(p: vec3f, pattern: f32, footprint: f32) -> vec2f {
+    let fade=1.-smoothstep(.012,.065,footprint);
+    if(pattern==0. || fade<=0.){return vec2f(1,0);}
+    let fleck=hash(floor(p*32.))-.5;
+    let fine=1.-smoothstep(.005,.028,footprint);
+    var v: f32;
+    if(pattern<=6.){
+        let axis=(i32(pattern)-1)%3;
+        var q=select(select(p.zxy,p.yzx,axis==1),p,axis==0);
+        if(pattern>3.){q*=2.6;}
+        let cut=dot(q.yz,vec2f(1.,.79))+.018*sin(q.y*13.+q.z*24.)+.009*sin(q.x*5.7+q.y*8.)+.003*sin(q.x*13.+q.z*16.);
+        let rings=sin(cut*94.+1.2*sin(cut*34.));
+        let pores=hash(floor(vec3f(q.x*3.,cut*98.,q.z*4.)))-.5;
+        v=(.096*rings+fine*(.19*pores+.055*fleck))*select(1.,.86,pattern>3.);
+    }else{
+        let chip=hash(floor(p*12.))-.5;
+        if(pattern==7.){v=.098*sin(49.*p.y+1.23*sin(dot(p.xz,vec2f(2.4,3.8))))+.11*chip+.16*fleck*fine;}
+        else if(pattern==8.){v=.11*chip+fine*(.09*fleck-.19*step(.40,fleck));}
+        else if(pattern==9.){v=.13*chip+fine*(.26*fleck+.22*step(.36,fleck)-.14*step(fleck,-.32));}
+        else if(pattern==10.){v=.21*chip+fine*(.16*fleck-.18*step(.38,fleck));}
+        else if(pattern==11.){v=.08*sin(p.y*109.+chip)+.14*chip+.10*fleck*fine;}
+        else{v=.18*chip+fine*(.17*fleck-.26*step(.42,fleck));}
+    }
+    return vec2f(1,0)+vec2f(1.,-.51)*v*fade;
+}
+fn lobe(rgb: vec3f, metal: f32, weight: f32, rough: f32) -> vec4f {
+    let slope=4./(rough*rough*(.6+rough));
+    let f0=mix(vec3f(.055),.10+.47*sqrt(max(vec3f(0),rgb)),metal)*weight*(1.55-rough);
+    return vec4f(f0,slope);
+}
+fn glint(response: vec4f, n: vec3f, eye: vec3f, dir: vec3f) -> vec3f {
+    let nh=clamp(dot(n,normalize(eye+dir)),0.,1.);
+    let k=1./(1.+response.w*(1.-nh*nh));
+    return response.rgb*(max(0.,dot(n,dir))*k*k);
+}
+fn sheen(response: vec4f, finish: vec4f, n: vec3f, eye: vec3f) -> vec3f {
+    let grazing=1.-clamp(dot(n,eye),0.,1.);
+    let band=(reflect(-eye,n).y-.32)/(.055+.25*finish.x);
+    let horizon=(1.-finish.x)/(1.+band*band);
+    return response.rgb*(.075+.36*grazing*grazing+.74*horizon)+.048*finish.z*grazing*grazing;
 }
 @vertex fn shadow(@location(0) p: vec3f, @builtin(instance_index) i: u32) -> @builtin(position) vec4f {
     return clip(f.shadow*objects[i].model*vec4f(p,1));
@@ -38,6 +89,7 @@ struct Varying {
     let scale=max(vec3f(dot(r[0],r[0]),dot(r[1],r[1]),dot(r[2],r[2])),vec3f(0.0000001));
     out.n=normalize(r*(v.normal.xyz/scale));
     out.tint=vec4f(v.tint.rgb*2.*o.tint.rgb,o.tint.a);
+    out.finish=vtProfile(i32(round(v.tint.a*255.)));
     out.uv=v.uv;
     // Keep wear on the moving part. Sample just inside the voxel so the
     // normal coordinate never straddles a cell boundary during interpolation.
@@ -95,6 +147,10 @@ struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f, @builtin
     let p=v.p; let n=normalize(v.n); let view=p-f.eye.xyz;
     let dist=length(view);
     let footprint=fwidth(v.local)*12.;
+    // Writing corrected depth prevents hardware early Z. Reject hidden
+    // fragments before noise, lighting and texture reads. Leave more than
+    // twice the 0.3% plane tolerance for coincident faces and thin layers.
+    if(textureLoad(front,vec2i(v.pos.xy),0)>v.pos.z*1.008){discard;}
     let detail=1.-smoothstep(0.65,1.25,max(footprint.x,max(footprint.y,footprint.z)));
     let fine=mix(0.5,hash(floor(v.local*12.)),detail);
     let grain=hash(floor(v.local*3.));
@@ -171,6 +227,16 @@ struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f, @builtin
             reflectivity=f.weather.x*(0.18+0.63*smoothstep(0.29,0.73,low))*select(0.36,1.,p.y<0.16);
         }
     }else if(kind==2){reflectivity=o.params.z;}
+    let finished=v.finish.z>0. && o.params.y==0. && (kind==1 || kind==0);
+    var response=vec4f(0);
+    if(finished){
+        let wear=relief(v.local,v.finish.w,max(footprint.x,max(footprint.y,footprint.z))/12.);
+        albedo*=wear.x;
+        let wet=clamp(reflectivity*.75,0.,.36);
+        let rough=clamp(v.finish.x+wear.y-wet,.2,1.);
+        response=lobe(albedo,v.finish.y,v.finish.z,rough);
+        albedo*=1.-.24*v.finish.y;
+    }
     var light=f.ambient.rgb*(0.84+0.21*n.y);
     let coord=grid(p+n*0.41);
     if(f.counts.y>=2. && inGrid(coord)){
@@ -179,17 +245,22 @@ struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f, @builtin
     }
     let underground=p.y< -0.5 && !water;
     if(underground){light=vec3f(0.084,0.113,0.142);}
+    let eye=-view/max(.0001,dist);
+    var specular=vec3f(0);
+    if(finished){specular=light*sheen(response,v.finish,n,eye);}
     let ndl=max(0.,dot(n,f.sun.xyz));
     if(!underground && ndl>0.){
-        light+=ndl*f.sunTint.rgb*f.sun.w*shadowAt(p,n);
+        let solar=f.sunTint.rgb*f.sun.w*shadowAt(p,n);
+        light+=ndl*solar;
+        if(finished){specular+=solar*glint(response,n,eye,f.sun.xyz);}
     }
-    var specular=vec3f(0);
     for(var i=0u;i<u32(f.counts.x);i++){
         let l=f.lights[i];let delta=l.p.xyz-p;
         if(dot(delta,delta)>=l.p.w*l.p.w){continue;}
         let dir=normalize(delta);
         let lit=l.rgb.rgb*attenuation(delta,l.p.w)*visibility(p,n,delta);
         light+=lit*max(0.,dot(dir,n));
+        if(finished){specular+=lit*glint(response,n,eye,dir);}
         if(reflectivity>0.01){
             specular+=lit*pow(max(0.,dot(reflect(normalize(view),n),dir)),select(48.,10.,reflectivity<0.035))*reflectivity;
         }
@@ -210,11 +281,27 @@ struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f, @builtin
 struct Hands { @location(0) colour: vec4f, @builtin(frag_depth) z:f32 }
 @fragment fn hands(v: Varying) -> Hands {
     let n=normalize(v.n);
-    let lit=0.49+0.69*max(0.,dot(n,normalize(vec3f(3,5,4))))+0.61*max(0.,dot(n,normalize(vec3f(-2,3,-4))));
+    let key=normalize(vec3f(3,5,4));
+    // The view model has its own projection. Rotate the edge light with
+    // the camera so the reflection slides across the receiver during turns.
+    let sunView=f.vp*vec4f(f.sun.xyz,0.);
+    let rim=normalize(vec3f(-2,3,-4)+2.*vec3f(sunView.xy/f.size.zw,-sunView.w));
+    let lit=0.49+0.69*max(0.,dot(n,key))+0.61*max(0.,dot(n,rim));
     let flicker=f.flash.rgb*attenuation(v.p-vec3f(0.23,0.05,-0.8),2.);
     let o=objects[v.index];
     let l=mix(vec3f(lit)*mix(vec3f(1.,0.97,0.9),vec3f(0.66,0.8,1.),f.sky.w)+flicker,vec3f(1),o.params.y);
-    let colour=grade((v.tint.rgb*l+o.emission.rgb)*(0.94+0.12*hash(floor(v.local*95.))));
+    let footprint=fwidth(v.local);
+    var rgb=v.tint.rgb*l;
+    if(v.finish.z>0. && o.params.y==0.){
+        let eye=normalize(-v.p);
+        let wear=relief(v.local,v.finish.w,max(footprint.x,max(footprint.y,footprint.z)));
+        let response=lobe(v.tint.rgb*wear.x,v.finish.y,v.finish.z,clamp(v.finish.x+wear.y,.2,1.));
+        rgb*=wear.x*(1.-.24*v.finish.y);
+        rgb+=.52*sheen(response,v.finish,n,eye);
+        rgb+=vec3f(.77,.63,.48)*glint(response,n,eye,key)+vec3f(.42,.64,.79)*glint(response,n,eye,rim);
+        if(f.flash.r>0.){rgb+=flicker*glint(response,n,eye,normalize(vec3f(.23,.05,-.8)-v.p));}
+    }
+    let colour=grade((rgb+o.emission.rgb)*(0.94+0.12*hash(floor(v.local*95.))));
     return Hands(vec4f(colour,v.tint.a),surfaceDepth(v));
 }
 `;

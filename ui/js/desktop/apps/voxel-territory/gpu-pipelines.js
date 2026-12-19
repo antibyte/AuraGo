@@ -28,7 +28,7 @@ export async function pipelines(device, format) {
             return entry;
         }) });
     }
-    const scene = group(['filter', 'depth', 'compare', '3d', '3d', '2d', '2d', '3d']);
+    const scene = group(['filter', 'depth', 'compare', '3d', '3d', '2d', '2d', '3d', 'depth']);
     const trace = group(['2d', '2d', 'depth', '3d', '2d', 'write', '2d', 'filter'], COMPUTE);
     const veil = group(['depth', '3d', 'filter', '3d', 'filter']);
     const resolve = group(['2d', 'depth', '2d', '2d', 'filter', '3d', '2d']);
@@ -57,6 +57,7 @@ export async function pipelines(device, format) {
     }
     const jobs = {
         shadow: render(main, null, 'shadow'),
+        front: render(main, null, 'visibleDepth'),
         world: render(main, scene, 'mesh', 'shade', [hdr, normal]),
         glass: render(main, scene, 'mesh', 'shade', transparent, 'triangle-list', false),
         glassBoth: render(main, scene, 'mesh', 'shade', transparent, 'triangle-list', false, true),

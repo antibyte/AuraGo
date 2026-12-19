@@ -1,3 +1,5 @@
+import { boxFinish, patchFinish } from './surface-materials.js';
+import { applyFinish } from './surface-light.js';
 import { bulb } from './lamp-damage.js';
 import * as T from 'three';
 import { landmarkDetail, telescope, blades } from './landmarks.js';
@@ -31,6 +33,7 @@ export function masonry(ultra = false, index = 0, atlas) {
     m.addEventListener('dispose', () => surface.dispose());
     m.onBeforeCompile = (shader) => {
         surfaceCoordinates(shader);
+        applyFinish(shader);
         shader.uniforms.vtGround = { value: surface };
         shader.fragmentShader =
             'uniform sampler2D vtGround;\n' +
@@ -52,7 +55,7 @@ export function masonry(ultra = false, index = 0, atlas) {
             #endif
             vec2 tile=vec2(vtPoint.x+vtPoint.z,vtPoint.y)*vec2(1.38,3.8);
             tile.x+=.5*mod(floor(tile.y),2.);
-            if(vtPoint.y>0.02&&vtPoint.y<1.38)patina*=.85+.15*step(.048,min(fract(tile.x),fract(tile.y)));
+            if(vtFinish.z==0.&&vtPoint.y>0.02&&vtPoint.y<1.38)patina*=.85+.15*step(.048,min(fract(tile.x),fract(tile.y)));
             if(vtPoint.y>=-.01&&vtPoint.y<.021) {
                 vec4 surface=texture(vtGround,vtPoint.xz/vec2(120.,80.)+.5);
                 if (mod(floor(255.*surface.a+.5),4.)>0.) {
@@ -135,16 +138,16 @@ export class Batch {
         if (patchSize) {
             const Index = patchSize * 24 > 65535 ? Uint32Array : Uint16Array;
             this.patch = { p: new Float32Array(patchSize * 72), c: new Float32Array(patchSize * 72),
-                i: new Index(patchSize * 36), count: 0 };
+                i: new Index(patchSize * 36), tags: new Uint8Array(patchSize * 24), count: 0 };
             this.cells.set(0, this.patch);
         }
     }
-    box(x, y, z, w, h, d, color, shade = 1, solidId, mount) {
+    box(x, y, z, w, h, d, color, shade = 1, solidId, mount, finish = boxFinish(color, w, h, d)) {
         this.field?.matter(x, y, z, w, h, d, color, shade);
         const id = (Math.floor(x / 20) + 50) * 128 + Math.floor(z / 20);
         let b = this.patch || this.cells.get(id);
         if (!b) {
-            b = { p: [], c: [], i: [] };
+            b = { p: [], c: [], i: [], tags: [] };
             this.cells.set(id, b);
         }
         let tint = this.palette.get(color);
@@ -158,6 +161,7 @@ export class Batch {
             box = [x - rx, y - ry, z - rz, x + rx, y + ry, z + rz, color, shade];
             if (solidId !== undefined) box.push(solidId);
             if (mount) box.mount = mount;
+            box.finish = finish;
             if (this.decor) box[9] = true;
             if (this.branches) box.branches = this.branches;
             if (this.underbrush && box[1] < 1.1) box.underbrush = true;
@@ -167,7 +171,11 @@ export class Batch {
             (b.boxes ??= []).push(box);
         }
         if (w <= 0 || h <= 0 || d <= 0) b.irregular = true;
-        if (this.patch) return packPatch(b, b.count++, x, y, z, rx, ry, rz, tint, shade);
+        if (this.patch) {
+            b.tags.fill(finish, b.count * 24, b.count * 24 + 24);
+            return packPatch(b, b.count++, x, y, z, rx, ry, rz, tint, shade);
+        }
+        b.tags.push(finish);
         const base = b.p.length / 3;
         for (let j = 0; j < corners.length; j += 3) {
             const py = y + ry * corners[j + 1], ny = normals[j + 1];
@@ -178,12 +186,23 @@ export class Batch {
         for (let j = 0; j < faces.length; j++) b.i.push(base + faces[j]);
         return box;
     }
+    cut(source, piece, color, soil) {
+        const w = piece[3] - piece[0], h = piece[4] - piece[1], d = piece[5] - piece[2];
+        const id = soil ? 0 : source.finish ?? 0;
+        const b = this.patch, n = b.count;
+        this.box(piece[0] + w * 0.5, piece[1] + h * 0.5, piece[2] + d * 0.5,
+            w, h, d, color, source[7], undefined, undefined, id);
+        patchFinish(b.tags, n * 24, id, source, piece);
+    }
     finish(parent, material, shadow = true) {
         for (const b of this.cells.values()) {
             const geo = new T.BufferGeometry();
             const Attribute = this.patch ? T.BufferAttribute : T.Float32BufferAttribute;
             geo.setAttribute('position', new Attribute(b.p, 3));
             geo.setAttribute('color', new Attribute(b.c, 3));
+            const tags = this.patch ? b.tags : new Uint8Array(b.tags.length * 24);
+            if (!this.patch) for (let j = 0; j < b.tags.length; j++) tags.fill(b.tags[j], j * 24, j * 24 + 24);
+            geo.setAttribute('vtSurface', new T.BufferAttribute(tags, 1));
             geo.setIndex(this.patch ? new T.BufferAttribute(b.i, 1) : b.i);
             if (b.irregular) geo.computeVertexNormals();
             else {

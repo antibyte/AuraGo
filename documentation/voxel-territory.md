@@ -142,6 +142,8 @@ After a revival, characters brace themselves, gather their feet and stand up fro
 
 The game uses an embedded WebAssembly module for bot routes, structural connections, loads within damaged parts and the constraints that hold moving bodies together. It works offline. If your browser blocks WebAssembly, the game runs the equivalent JavaScript calculations. The game selects WebGPU when the browser provides a suitable hardware adapter. If initialization fails or the device becomes unavailable mid-match, the game switches to WebGL 2 and keeps the current round running. The active renderer appears under **Settings → Graphics**.
 
+Wood grain follows each board and stays aligned when a blast breaks it. Oiled stocks catch a broader highlight than polished steel. Sandstone has visible layers, limestone has small pits and granite has brighter mineral flecks. Leather boots, painted helmets and weapon parts pick up light as you move. These materials work on WebGPU and WebGL 2 at every graphics setting.
+
 Enable **Comic book style** in Settings for dark outlines, stepped lighting, diagonal hatching and printed dots. The setting is saved separately from graphics quality. Both WebGPU and WebGL 2 draw the scene and weapon in ink while keeping the interface sharp. The default look stays available by switching it off.
 
 Occasional gusts move snow, sand, dust or spray along exposed ground. Reduced motion disables these gusts. Falling masonry kicks up more dust. A loose slab must have a grounded support path to stay in place.

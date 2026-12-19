@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide,
     Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene } from 'three';
 import { drawLists, meshCache } from '../ui/js/desktop/apps/voxel-territory/gpu-batches.js';
+import { Finish, kitFinish } from '../ui/js/desktop/apps/voxel-territory/surface-materials.js';
 import { Batch } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { loadResources } from '../ui/js/desktop/apps/voxel-territory/game.js';
 
@@ -29,11 +30,21 @@ function alphaOrder() {
         return gather(scene, overlay, { openings: [] }, null, vp, vp, camera.position, 0);
     }
     for (const z of [-3, 3, -3]) {
-        const { solid, transparent } = draw(z);
+        const { solid, transparent, occluders } = draw(z);
+        assert.equal(occluders.length, 0, 'alpha-tested signs must not occlude their holes');
         assert.equal(solid[0].record, decal.geometry);
         const expected = z > 0 ? [b, c, a] : [a, b, c];
         assert.deepEqual(transparent.map(i => i.record.id), [...expected, additive, layer].map(m => m.geometry.id));
     }
+    const opaque = new Mesh(new BoxGeometry(), new MeshBasicMaterial());
+    scene.add(opaque);
+    const frame = draw();
+    assert.equal(frame.occluders.length, 1);
+    assert.equal(frame.occluders[0], frame.solid.find(item => item.record === opaque.geometry));
+    opaque.visible = false;
+    assert.equal(draw().occluders.length, 0);
+    opaque.geometry.dispose();
+    opaque.material.dispose();
     scene.clear();
     const batch = new Batch();
     const glass = a.material;
@@ -79,6 +90,61 @@ function alphaOrder() {
     draw();
     assert.equal(b.matrixWorld.elements[13], 0);
     assert.equal(b.matrixWorld.elements[0], 0.4);
+}
+
+function materialFaces() {
+    const F = Finish;
+    // Unrelated swatches, soles and facial details sharing a kit slot
+    // must not take the finish of a rifle, a boot or a metal button.
+    assert.equal(kitFinish('boot', 5), F.leather);
+    assert.equal(kitFinish('boot', 8), F.plain);
+    assert.equal(kitFinish('bare-boot', 6), F.plain);
+    assert.equal(kitFinish('face0', 5), F.plain);
+    assert.equal(kitFinish('prop2', 8), F.blued);
+    assert.equal(kitFinish('prop2', 15), F.walnutZ);
+    assert.equal(kitFinish('prop2', 4), F.brass);
+    const root = new Group(), batch = new Batch(null, { register() {} });
+    const plank = batch.box(3, 1, 2, 4, 1, 1, 0x805136);
+    const rail = batch.box(3, 2, 2, 4, 1, 1, 0x47565a);
+    batch.box(3, 3, 2, 1, 4, 1, 0x805136);
+    batch.box(3, 4, 2, 1, 1, 4, 0x805136);
+    batch.box(3, 5, 2, 1, 1, 1, 0x93806d);
+    batch.box(3, 6, 2, 1, 1, 1, 0xe9cd9f);
+    batch.box(3, 7, 2, 1, 1, 1, 0xdec197);
+    batch.box(3, 8, 2, 1, 1, 1, 0x88503a);
+    batch.box(3, 9, 2, 1, 1, 1, 0x123456);
+    const material = new MeshBasicMaterial();
+    batch.finish(root, material);
+    assert.equal(root.children.length, 1, 'different finishes must still share a draw');
+    const original = root.children[0].geometry;
+    const ids = [F.timberX, F.iron, F.timberY, F.timberZ, F.granite, F.limestone, F.sandstone, F.brick, F.plain];
+    assert.deepEqual([...original.attributes.vtSurface.array], ids.flatMap(id => Array(24).fill(id)));
+    const patch = new Batch(null, null, 2);
+    for (const box of [plank, rail]) {
+        const remnant = box.slice(0, 6);
+        remnant[3] = remnant[0] + 0.1;
+        patch.cut(box, remnant, box[6], false);
+    }
+    patch.finish(root, material);
+    const cut = root.children[1].geometry, tags = cut.attributes.vtSurface.array;
+    assert.ok(tags.slice(0, 24).every(id => id === F.timberX), 'cut changed the grain direction');
+    assert.ok(tags.slice(24).every((id, i) => id === (i >= 4 && i < 8 ? F.steel : F.iron)));
+    const cache = meshCache({
+        createBuffer({ size }) {
+            const bytes = new ArrayBuffer(size);
+            return { getMappedRange: () => bytes, unmap() {}, destroy() {} };
+        },
+    }, { VERTEX: 1, INDEX: 2, COPY_DST: 4 });
+    for (const geometry of [original, cut, new BoxGeometry()]) {
+        const data = new Uint8Array(cache.get(geometry).vertices.getMappedRange());
+        assert.equal(data.length, geometry.attributes.position.count * 24);
+        for (let i = 0; i < geometry.attributes.position.count; i++) {
+            assert.equal(data[i * 24 + 19], geometry.attributes.vtSurface?.getX(i) ?? 0);
+        }
+        geometry.dispose();
+    }
+    cache.dispose();
+    material.dispose();
 }
 
 function uploads() {
@@ -184,5 +250,6 @@ async function startup() {
 export async function checkRendering() {
     alphaOrder();
     uploads();
+    materialFaces();
     await startup();
 }

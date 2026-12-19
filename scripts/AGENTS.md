@@ -13,6 +13,7 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 - `generate-acestep-manifest.py` preserves separately reviewed Flash Q4 pins.
   Its offline check matches the audio.cpp revision to the Vulkan Dockerfile.
   The image workflow supplies the signed digest. See `../internal/acestep/AGENTS.md`.
+- `test-chess-engine.mjs` (`npm run test:chess-engine`) pins the Stockfish worker bridge: supersede/timeout `stop` and stale-bestmove ordering, worker failure rejection and respawn, new-game reset and disposal.
 
 - `wasbas/build-examples.py` packs the offline WasBas gallery into a sorted ZIP with fixed metadata. Regenerate and verify it as described in `../internal/wasbas/AGENTS.md`.
 - `build-ecalc-catalog.py` stores the sorted catalog YAML with fixed ZIP metadata and compresses the archive with XZ. Regenerate and verify it as described in `../internal/ecalc/AGENTS.md`.
@@ -168,7 +169,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `test-voxel-territory-integrity.mjs` covers partial bearings, contact
   release, damage order, post contests and incremental route parity on
   all maps. `test-voxel-territory-rendering.mjs` checks transparent draws,
-  transform invalidation, vertex ranges and asynchronous profile cleanup.
+  occluder exclusion for cutouts, transform invalidation, vertex ranges,
+  packed material IDs, grain continuity
+  after cuts, exposed metal faces and asynchronous profile cleanup.
   `test-voxel-territory-fixtures.mjs` checks shot and blast damage,
   relighting, glass sound rotation, receiver gain at interaction distance,
   the four-metre cutoff and cancellation.

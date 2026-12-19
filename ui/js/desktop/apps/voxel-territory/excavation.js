@@ -233,12 +233,9 @@ export function excavation(world, Batch, scene, material) {
         const batch = new Batch(null, null, count);
         for (const e of live) {
             for (const b of changed.get(e)) {
-                const w = b[3] - b[0],
-                    h = b[4] - b[1],
-                    d = b[5] - b[2];
                 const soil = e.box[1] === -0.8 && e.box[4] === 0 && b[4] < 0;
                 const color = soil ? (b[4] < -0.15 ? 0x47372e : 0x705543) : e.box[6];
-                batch.box(b[0] + w * 0.5, b[1] + h * 0.5, b[2] + d * 0.5, w, h, d, color, e.box[7]);
+                batch.cut(e.box, b, color, soil);
             }
         }
         const start = parent.children.length;

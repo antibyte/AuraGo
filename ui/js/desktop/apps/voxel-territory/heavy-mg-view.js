@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { applyFinish } from './surface-light.js';
 import { Batch } from './scenery.js';
 
 // Match both arm poses to the moving butterfly grips. Aim pivots about
@@ -27,7 +28,9 @@ export function mountedWeapon(scene, world) {
     function build(group, draw) {
         const batch = new Batch();
         draw((x, y, z, ...p) => batch.box(x + 4, y, z + 4, ...p));
-        batch.finish(group, new T.MeshLambertMaterial({ vertexColors: true, emissive: 0x101212 }));
+        const material = new T.MeshLambertMaterial({ vertexColors: true, emissive: 0x101212 });
+        material.onBeforeCompile = applyFinish;
+        batch.finish(group, material);
         const mesh = group.children.at(-1);
         mesh.geometry.translate(-4, 0, -4);
         return mesh;
