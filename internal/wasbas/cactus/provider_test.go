@@ -113,13 +113,14 @@ func TestMediaInputChecks(t *testing.T) {
 		"language NUL": {[]float32{0}, "e\x00n", "", false},
 		"keywords NUL": {[]float32{0}, "", "a\x00b", false},
 	} {
-		_, err := p.Transcribe(ctx, c.pcm, c.lang, c.keys)
-		if c.ok {
-			wantAIError(t, err, 92, "no engine")
-		} else {
-			wantAIError(t, err, 93, "bad input")
-		}
-		_ = name
+		t.Run("transcribe "+name, func(t *testing.T) {
+			_, err := p.Transcribe(ctx, c.pcm, c.lang, c.keys)
+			if c.ok {
+				wantAIError(t, err, 92, "no engine")
+			} else {
+				wantAIError(t, err, 93, "bad input")
+			}
+		})
 	}
 	px := func(w, h int) []byte { return make([]byte, w*h*3) }
 	for name, c := range map[string]struct {
@@ -145,13 +146,14 @@ func TestMediaInputChecks(t *testing.T) {
 		"options NUL":  {px(1, 1), 1, 1, "{\x00}", "", false},
 		"language NUL": {px(1, 1), 1, 1, "{}", "e\x00", false},
 	} {
-		_, err := p.Describe(ctx, c.rgb, c.w, c.h, c.opts, c.lang)
-		if c.ok {
-			wantAIError(t, err, 92, "no engine")
-		} else {
-			wantAIError(t, err, 93, "bad input")
-		}
-		_ = name
+		t.Run("describe "+name, func(t *testing.T) {
+			_, err := p.Describe(ctx, c.rgb, c.w, c.h, c.opts, c.lang)
+			if c.ok {
+				wantAIError(t, err, 92, "no engine")
+			} else {
+				wantAIError(t, err, 93, "bad input")
+			}
+		})
 	}
 }
 

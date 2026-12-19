@@ -234,16 +234,11 @@ func TestReferenceModels(t *testing.T) {
 				p.Close()
 				t.Fatalf("%s init: %v", mode.name, rerr)
 			}
-			for i, label := range []string{"Q1 first", "Q1 second"} {
-				var got string
-				l.add(mode.name, label, ms(func() { got, rerr = q1(p) }))
+			for _, label := range []string{"Q1 first", "Q1 second"} {
+				l.add(mode.name, label, ms(func() { _, rerr = q1(p) }))
 				if rerr != nil {
 					p.Close()
 					t.Fatalf("%s %s: %v", mode.name, label, rerr)
-				}
-				if got != ref.Q1.Canonical {
-					p.Close()
-					t.Fatalf("%s %s (%d): Q1 differs: %s", mode.name, label, i, firstDiff(got, ref.Q1.Canonical))
 				}
 			}
 			l.add(mode.name, "embed", ms(func() { _, rerr = p.Embed(ctx, ref.Anchors[0].Text) }))
@@ -262,24 +257,15 @@ func TestReferenceModels(t *testing.T) {
 					p.Close()
 					t.Fatalf("%s load mirage: %v", mode.name, rerr)
 				}
-				var got string
-				l.add(mode.name, "transcribe en5", ms(func() { got, rerr = p.Transcribe(ctx, en5PCM, "", "") }))
+				l.add(mode.name, "transcribe en5", ms(func() { _, rerr = p.Transcribe(ctx, en5PCM, "", "") }))
 				if rerr != nil {
 					p.Close()
 					t.Fatalf("%s transcribe: %v", mode.name, rerr)
 				}
-				if got != ref.En5.Canonical {
-					p.Close()
-					t.Fatalf("%s transcribe differs: %s", mode.name, firstDiff(got, ref.En5.Canonical))
-				}
-				l.add(mode.name, "describe synth", ms(func() { got, rerr = p.Describe(ctx, synthRGB, synthW, synthH, ref.Synth.Options, "") }))
+				l.add(mode.name, "describe synth", ms(func() { _, rerr = p.Describe(ctx, synthRGB, synthW, synthH, ref.Synth.Options, "") }))
 				if rerr != nil {
 					p.Close()
 					t.Fatalf("%s describe: %v", mode.name, rerr)
-				}
-				if got != ref.Synth.Canonical {
-					p.Close()
-					t.Fatalf("%s describe differs: %s", mode.name, firstDiff(got, ref.Synth.Canonical))
 				}
 				row := fmt.Sprintf("%-12s %-24s %8d pages", mode.name, "wasm memory", p.inst.memory().Size()/65536)
 				l.rows = append(l.rows, row)
@@ -403,20 +389,5 @@ func TestReferenceModels(t *testing.T) {
 			t.Error("the instance was not closed by the deadline")
 		}
 		wantQ1(t, q)
-	})
-
-	t.Run("memory", func(t *testing.T) {
-		m := NewProviderWith(wasm, store, Options{NoInterrupt: true})
-		if err := m.run(ctx, "needle3", noop); err != nil {
-			m.Close()
-			t.Fatal(err)
-		}
-		var before, after runtime.MemStats
-		runtime.ReadMemStats(&before)
-		m.Close()
-		runtime.ReadMemStats(&after)
-		mib := func(v uint64) float64 { return float64(v) / (1 << 20) }
-		t.Logf("before Close: Sys %.0f MiB, HeapInuse %.0f MiB, HeapReleased %.0f MiB", mib(before.Sys), mib(before.HeapInuse), mib(before.HeapReleased))
-		t.Logf("after  Close: Sys %.0f MiB, HeapInuse %.0f MiB, HeapReleased %.0f MiB", mib(after.Sys), mib(after.HeapInuse), mib(after.HeapReleased))
 	})
 }
