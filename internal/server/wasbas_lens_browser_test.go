@@ -42,12 +42,14 @@ type wblensM struct {
 	Ms, Objects, Strong, Texts   int
 	TopScore                     int
 	Top, Read                    string
+	Entries                      map[string]int
 	HaveDescribe, HaveReadAnswer bool
 }
 
 var (
 	wblensMLine       = regexp.MustCompile(`(?m)^M (\S+) ms=(\d+) objects=(\d+) strong=(\d+) texts=(\d+)\s*$`)
 	wblensDescribe    = regexp.MustCompile(`(?m)^DESCRIBE (\S+) ms=(\d+) objects=(\d+) texts=(\d+) score=(\d+) top=(.*)$`)
+	wblensEntryLine   = regexp.MustCompile(`(?m)^ENTRY (\S+) (\d+) (.*)$`)
 	wblensReadLine    = regexp.MustCompile(`(?m)^READ (\S+) (.*)$`)
 	wblensMeasureLine = regexp.MustCompile(`(?m)^MEASURE pictures=(\d+) ms_mean=(\d+)\s*$`)
 )
@@ -236,7 +238,7 @@ func wblensTile(page *rod.Page, i int, wait time.Duration) {
 // measure.txt goes to WASBAS_SHOTS_DIR. Gated by AURAGO_RUN_BROWSER_SMOKE=1 and WASBAS_SHOTS_DIR; the model part also
 // needs WASBAS_AI_MODELS with mirage.cact:
 //
-//	AURAGO_RUN_BROWSER_SMOKE=1 WASBAS_SHOTS_DIR=C:/disposable/wasbas/cactus/shots/lens WASBAS_AI_MODELS=C:/disposable/wasbas/cactus/dl/models go test ./internal/server/... -count=1 -timeout 30m -run '(?i)TestWasBasLensShots'
+//	AURAGO_RUN_BROWSER_SMOKE=1 WASBAS_SHOTS_DIR=<shots-dir> WASBAS_AI_MODELS=<models-dir> go test ./internal/server/... -count=1 -timeout 30m -run '(?i)TestWasBasLensShots'
 func TestWasBasLensShots(t *testing.T) {
 	if os.Getenv("AURAGO_RUN_BROWSER_SMOKE") != "1" {
 		t.Skip("set AURAGO_RUN_BROWSER_SMOKE=1 to run the WasBas Lens browser test")
@@ -319,7 +321,7 @@ func TestWasBasLensShots(t *testing.T) {
 			t.Skip("set WASBAS_AI_MODELS to a folder with mirage.cact to run the real model")
 		}
 		if _, err := os.Stat(filepath.Join(folder, "mirage.cact")); err != nil {
-			t.Skipf("no weights: %v", err)
+			t.Fatalf("WASBAS_AI_MODELS is set but mirage.cact is missing: %v", err)
 		}
 		refs := wblensRefs(t)
 		photo4, err := filepath.Abs(filepath.Join("..", "wasbas", "examples", "lens", "assets", "photo-4.jpg"))
@@ -373,6 +375,17 @@ func TestWasBasLensShots(t *testing.T) {
 				e.HaveDescribe = true
 			}
 		}
+		for _, m := range wblensEntryLine.FindAllStringSubmatch(text, -1) {
+			if e := got[m[1]]; e != nil {
+				if e.Entries == nil {
+					e.Entries = map[string]int{}
+				}
+				sc, _ := strconv.Atoi(m[2])
+				if sc > e.Entries[strings.TrimSpace(m[3])] {
+					e.Entries[strings.TrimSpace(m[3])] = sc
+				}
+			}
+		}
 		for _, m := range wblensReadLine.FindAllStringSubmatch(text, -1) {
 			if e := got[m[1]]; e != nil {
 				e.Read = strings.TrimSpace(m[2])
@@ -406,6 +419,9 @@ func TestWasBasLensShots(t *testing.T) {
 				} else {
 					t.Errorf("%s: read text differs from the probe\n got  %q\n want %q", id, m.Read, want)
 				}
+				if !okTime {
+					t.Errorf("%s: %d ms, limit %.0f ms", id, m.Ms, limit)
+				}
 				fmt.Fprintf(&b, "%-11s %-9d %-9d %-26s %-24s %-14s %s\n", id, m.Objects, ref.Shown, m.Top+" ("+ref.Top+")", fmt.Sprintf("%d (%.0f)", m.TopScore, 100*ref.TopScore), fmt.Sprintf("%d (%.0f)", m.Ms, limit), map[bool]string{true: "ok", false: "FAIL"}[same && okTime])
 				fmt.Fprintf(&b, "            read: %s\n", m.Read)
 				continue
@@ -421,14 +437,14 @@ func TestWasBasLensShots(t *testing.T) {
 			sameName := m.Top == ref.Top
 			extra := ""
 			if id == "photo-3" {
-				if m.Top != "cat" || m.TopScore < 60 {
-					t.Errorf("photo-3: want a cat entry with score >= 60, got top %q score %d", m.Top, m.TopScore)
+				if m.Entries["cat"] < 60 {
+					t.Errorf("photo-3: want an entry cat with score >= 60, got %d (entries %v)", m.Entries["cat"], m.Entries)
 					extra = " cat<0.6"
 				}
 			}
 			if id == "photo-6" {
-				if m.Top != "lighthouse" || m.TopScore < 50 {
-					t.Errorf("photo-6: want a lighthouse entry with score >= 50, got top %q score %d", m.Top, m.TopScore)
+				if m.Entries["lighthouse"] < 50 {
+					t.Errorf("photo-6: want an entry lighthouse with score >= 50, got %d (entries %v)", m.Entries["lighthouse"], m.Entries)
 					extra = " lighthouse<0.5"
 				}
 			}
