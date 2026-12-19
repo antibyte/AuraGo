@@ -4,7 +4,7 @@
    text. The picture is one stage (nodes as buttons over one SVG with the edges) that pans and zooms; geometry is inline, colour never is. */
 .dm-section[data-section-body="map"] { display: flex; flex-direction: column; overflow: hidden; }
 .dm-map { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
-.dm-mp { --mp-line: color-mix(in srgb, var(--vd-text) 30%, transparent); --mp-lit: var(--dm-data); position: relative; display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }
+.dm-mp { --mp-pill-text: color-mix(in srgb, var(--vd-theme-muted) 45%, var(--vd-text)); --mp-line: color-mix(in srgb, var(--vd-text) 30%, transparent); --mp-lit: var(--dm-data); position: relative; display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }
 .dm-mp[data-locked="1"] { height: clamp(360px, 56vh, 620px); flex: 0 0 auto; border: 1px solid var(--dm-line); border-radius: var(--ds-radius-md); overflow: hidden; }
 
 /* Bar: breadcrumb with back button and host picker on the left, zoom tools on the right */
@@ -81,7 +81,7 @@
 .dm-mp-node[data-kind="network"] { grid-template-columns: 20px minmax(0, 1fr) auto; padding: 0 12px 0 10px; border-color: var(--dm-outline); border-radius: var(--ds-radius-full); background: color-mix(in srgb, var(--vd-text) 7%, var(--dm-card)); box-shadow: none; }
 .dm-mp-node[data-kind="network"] .dm-mp-txt { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .dm-mp-node[data-kind="network"] .dm-mp-name { flex: 0 1 auto; font-weight: 600; }
-.dm-mp-node[data-kind="network"] .dm-mp-sub { flex: 0 0 auto; padding: 0 6px; border-radius: var(--ds-radius-full); background: color-mix(in srgb, var(--vd-text) 10%, transparent); font-size: 12px; }
+.dm-mp-node[data-kind="network"] .dm-mp-sub { flex: 0 0 auto; padding: 0 6px; border-radius: var(--ds-radius-full); background: color-mix(in srgb, var(--vd-text) 10%, transparent); color: var(--mp-pill-text); font-size: 12px; }
 .dm-mp-node[data-kind="network"] .dm-mp-ico { color: var(--vd-text); }
 .dm-mp-node[data-kind="volume"], .dm-mp-node[data-kind="bind"] { padding: 0 12px 0 10px; border-color: color-mix(in srgb, var(--dm-data) 40%, var(--dm-line)); background: color-mix(in srgb, var(--dm-data) 7%, var(--dm-card)); box-shadow: none; }
 .dm-mp-node[data-kind="bind"] { border-radius: var(--ds-radius-sm); border-style: dashed; }
@@ -92,7 +92,7 @@
 .dm-mp-node[data-compact="1"] .dm-mp-meter { display: none; }
 .dm-mp-node[data-kind="fold"] { border-style: dashed; }
 .dm-mp-block { position: absolute; display: flex; align-items: center; gap: var(--ds-space-2); height: 28px; color: var(--vd-theme-muted); font-size: 13px; font-weight: 600; }
-.dm-mp-block-count { padding: 0 7px; border-radius: var(--ds-radius-full); background: color-mix(in srgb, var(--vd-text) 10%, transparent); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dm-mp-block-count { padding: 0 7px; border-radius: var(--ds-radius-full); background: color-mix(in srgb, var(--vd-text) 10%, transparent); color: var(--mp-pill-text); font-size: 12px; font-variant-numeric: tabular-nums; }
 
 /* Port clusters: a box as wide as its chips (two columns at most), flush towards its owner; chips are neutral, accent only on hover and focus */
 .dm-mp-node[data-kind="port"] { display: grid; grid-template-columns: repeat(var(--mp-cols, 2), auto); align-content: center; justify-content: end; gap: 4px; padding: 6px 8px; border-style: solid; border-color: var(--dm-line); border-radius: var(--ds-radius-md); background: color-mix(in srgb, var(--vd-text) 4%, var(--dm-card)); box-shadow: none; cursor: default; }

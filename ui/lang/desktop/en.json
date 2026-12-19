@@ -14042,6 +14042,7 @@
   "docker_manager.map_compact": "Without connections",
   "docker_manager.ovw_down_nodata": "No data while no host is reachable",
   "docker_manager.ovw_kind_hosts_down": "hosts unreachable",
+  "docker_manager.ovw_kind_hosts_down_one": "host unreachable",
   "game_maker.check_help_outcome_goal": "The win arrived while goals were still open.",
   "game_maker.check_prompt_outcome_goal": "Win only after every required goal is complete.",
   "game_maker.check_help_outcome_lives": "The win was shown with no lives left.",

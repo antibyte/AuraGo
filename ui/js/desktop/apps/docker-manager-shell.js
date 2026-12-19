@@ -44,6 +44,8 @@
         function skeleton(section) {
             const filterButtons = model.STATE_FILTERS.map(name => '<button type="button" class="dm-filter" data-filter="' + name + '" aria-pressed="false"><span>' + esc(t('filter_' + name)) + '</span><span class="dm-filter-count" data-count="' + name + '">0</span></button>').join('');
             const columns = views.headRow({ canSelect: false, sort: null });
+            // One <col> per column: the narrow table collapses whole columns through these (visibility: collapse), not through rules on every cell.
+            const colgroup = '<colgroup>' + ['select', 'status', 'name', 'image', 'ports', 'cpu', 'mem', 'actions'].map(name => '<col class="dm-col-' + name + '">').join('') + '</colgroup>';
             const mounts = MOUNT_SECTIONS.filter(name => sm.SECTIONS.includes(name)).map(name => '<div class="dm-section" data-section-body="' + name + '" hidden></div>').join('');
             return '<div class="dm-app" data-dm-app data-drawer-state="closed" data-section="' + esc(section) + '"><div class="dm-shell">'
                 + '<aside class="dm-rail" aria-label="' + esc(t('rail_label')) + '"><div class="dm-rail-body" data-rail></div><div class="dm-rail-gauges" data-rail-gauges></div></aside>'
@@ -58,7 +60,7 @@
                 + '<button type="button" class="dm-icon-btn" data-action="refresh" data-refresh aria-label="' + esc(t('refresh')) + '" title="' + esc(t('refresh')) + '">' + views.glyph('refresh') + '</button></div>'
                 + '<div class="dm-banners" data-banners></div>'
                 + '<div class="dm-content"><div class="dm-table-scroll" data-table-scroll>'
-                + '<table class="dm-table" role="treegrid" aria-label="' + esc(t('nav_containers')) + '" data-table hidden><thead><tr role="row">' + columns + '</tr></thead><tbody data-tbody></tbody></table>'
+                + '<table class="dm-table" role="treegrid" aria-label="' + esc(t('nav_containers')) + '" data-table hidden>' + colgroup + '<thead><tr role="row">' + columns + '</tr></thead><tbody data-tbody></tbody></table>'
                 + '<div class="dm-empty" data-empty hidden></div></div>'
                 + '<div class="dm-stack-scroll" data-stack-scroll hidden><div class="dm-stack-list" data-stack-list aria-label="' + esc(t('nav_stacks')) + '"></div></div>'
                 + mounts

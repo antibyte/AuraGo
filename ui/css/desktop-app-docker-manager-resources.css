@@ -127,3 +127,4 @@ button.dm-ub:hover { background: var(--vd-mat-btn-hover, var(--vd-theme-control-
     body:not([data-animations="false"]) .dm-res-table tbody tr, body:not([data-animations="false"]) .dm-ub { transition: background-color .12s ease; }
     @keyframes dm-skel-pulse { 50% { opacity: .5; } }
 }
+.dm-res-quiet { margin: 0; padding: var(--ds-space-6) var(--ds-space-4); color: var(--vd-theme-muted); text-align: center; }

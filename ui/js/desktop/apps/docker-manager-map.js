@@ -7,7 +7,7 @@
 (function () {
     'use strict';
 
-    const K_MIN = 0.1, K_MAX = 2.5, FIT_FLOOR = 0.2, FIT_MARGIN = 20, READ_MARGIN = 16, MAX_LOADS = 50, NARROW = 560, MINI_W = 150, MINI_H = 100, INLINE_CHIPS = 3;
+    const K_MIN = 0.1, K_MAX = 2.5, FIT_FLOOR = 0.2, FIT_MARGIN = 20, READ_MARGIN = 16, READ_K = 0.9, MAX_LOADS = 50, NARROW = 560, MINI_W = 150, MINI_H = 100, INLINE_CHIPS = 3;
     const KIND_GLYPH = { stack: 'stacks', single: 'box', service: 'box', network: 'networks', volume: 'volumes', bind: 'folder', fold: 'containers', port: 'link' };
     const KIND_LABEL = { stack: 'map_legend_stack', single: 'map_legend_container', service: 'map_kind_service', network: 'map_legend_network', volume: 'map_legend_volume', bind: 'map_legend_bind', fold: 'map_legend_container', port: 'map_legend_port' };
     const HOST_LEGEND = ['port', 'stack', 'single', 'network'], STACK_LEGEND = ['port', 'service', 'volume', 'bind', 'network'];
@@ -55,6 +55,13 @@
 
         // ---- view: pan, zoom, fit -----------------------------------------------------------------------------------
 
+        // The size of the view, read once and kept until the view reports a new size (scheduleFit): a read after the nodes were written would force
+        // a layout of every node (130 ms with 3,000 containers) each time.
+        let boxW = 0, boxH = 0;
+        const vsize = () => {
+            if (!boxW || !boxH) { boxW = viewEl.clientWidth; boxH = viewEl.clientHeight; }
+            return { w: boxW, h: boxH };
+        };
         const applyView = () => {
             const v = c.view;
             stageEl.style.transform = 'translate(' + Math.round(v.x * 10) / 10 + 'px,' + Math.round(v.y * 10) / 10 + 'px) scale(' + Math.round(v.k * 1000) / 1000 + ')';
@@ -67,7 +74,7 @@
         };
         // Soft edge fades where the picture goes on, and the minimap (hidden when everything is in view).
         function paintChrome() {
-            const lay = c.lay, v = c.view, vw = viewEl.clientWidth, vh = viewEl.clientHeight;
+            const lay = c.lay, v = c.view, { w: vw, h: vh } = vsize();
             if (!lay || !vw || !vh || !miniEl) return;
             const w = lay.width * v.k, h = lay.height * v.k, eps = 6;
             const more = (v.y < -eps ? 't' : '') + (v.y + h > vh + eps ? 'b' : '') + (v.x < -eps ? 'l' : '') + (v.x + w > vw + eps ? 'r' : '');
@@ -80,12 +87,17 @@
             miniViewEl.setAttribute('width', String(Math.round(vw / v.k)));
             miniViewEl.setAttribute('height', String(Math.round(vh / v.k)));
         }
-        // The reading view: never smaller than 0.7 (0.6 in a narrow window). A picture that does not fit starts top-centred with a small margin.
-        function fit() {
-            const lay = c.lay, vw = viewEl.clientWidth, vh = viewEl.clientHeight;
-            if (!lay || !vw || !vh) { c.needFit = true; return; }
+        // The zoom the map starts at: everything in view when that is a reading size, else the reading floor. The floor is 0.9 (12.5 px text shows at
+        // 11 px or more) while the picture is that wide for the window; the width wins below it, never under 0.7 (0.6 in a narrow window).
+        function startK(lay, vw, vh) {
             const kfit = Math.min((vw - FIT_MARGIN * 2) / lay.width, (vh - FIT_MARGIN * 2) / lay.height), kmin = vw <= NARROW ? (T.MIN_K_NARROW || 0.6) : (T.MIN_K || 0.7);
-            const k = Math.min(1, Math.max(kfit, kmin));
+            return Math.min(1, Math.max(kfit, kmin, Math.min(READ_K, (vw - FIT_MARGIN * 2) / lay.width)));
+        }
+        // The reading view. A picture that does not fit starts top-centred with a small margin.
+        function fit() {
+            const lay = c.lay, { w: vw, h: vh } = vsize();
+            if (!lay || !vw || !vh) { c.needFit = true; return; }
+            const k = startK(lay, vw, vh);
             c.view.k = k;
             c.view.x = lay.width * k <= vw - READ_MARGIN * 2 ? (vw - lay.width * k) / 2 : READ_MARGIN;
             c.view.y = lay.height * k <= vh - READ_MARGIN * 2 ? (vh - lay.height * k) / 2 : READ_MARGIN;
@@ -95,19 +107,19 @@
         }
         // "Fit": everything in view, as small as it must be.
         function fitAll() {
-            const lay = c.lay, vw = viewEl.clientWidth, vh = viewEl.clientHeight;
+            const lay = c.lay, { w: vw, h: vh } = vsize();
             if (!lay || !vw || !vh) { c.needFit = true; return; }
             const kfit = Math.min((vw - FIT_MARGIN * 2) / lay.width, (vh - FIT_MARGIN * 2) / lay.height), k = Math.min(1, Math.max(kfit, Math.min(FIT_FLOOR, 1)));
             c.view.k = k;
             c.view.x = lay.width * k <= vw - FIT_MARGIN * 2 ? (vw - lay.width * k) / 2 : FIT_MARGIN;
             c.view.y = lay.height * k <= vh - FIT_MARGIN * 2 ? (vh - lay.height * k) / 2 : FIT_MARGIN;
-            c.view.user = k < Math.min(1, Math.max(kfit, vw <= NARROW ? (T.MIN_K_NARROW || 0.6) : (T.MIN_K || 0.7)));
+            c.view.user = k < startK(lay, vw, vh);
             c.needFit = false;
             applyView();
         }
         // The picture cannot be pushed out of the viewport: a margin of it always stays in view.
         function clampView() {
-            const lay = c.lay, v = c.view, vw = viewEl.clientWidth, vh = viewEl.clientHeight;
+            const lay = c.lay, v = c.view, { w: vw, h: vh } = vsize();
             if (!lay || !vw || !vh) return;
             const keep = 80, axis = (at, content, room) => (content > room - READ_MARGIN * 2 ? Math.max(room - content - READ_MARGIN, Math.min(READ_MARGIN, at)) : Math.max(keep - content, Math.min(room - keep, at)));
             v.x = axis(v.x, lay.width * v.k, vw);
@@ -122,14 +134,15 @@
             v.user = true;
             applyView();
         }
-        const zoomCentre = factor => zoomAt(factor, viewEl.clientWidth / 2, viewEl.clientHeight / 2);
+        const zoomCentre = factor => { const size = vsize(); zoomAt(factor, size.w / 2, size.h / 2); };
         function scheduleFit() {
+            boxW = boxH = 0;
             if (fitFrame || disposed) return;
             fitFrame = requestAnimationFrame(() => {
                 fitFrame = 0;
                 if (disposed) return;
                 // The stack level runs top-down in a narrow column: a width across that line lays the picture out again.
-                const mustFlip = c.graph && c.graph.level === 'stack' && viewEl.clientWidth && viewEl.clientWidth < NARROW && c.orient !== 'v';
+                const mustFlip = c.graph && c.graph.level === 'stack' && vsize().w && vsize().w < NARROW && c.orient !== 'v';
                 if (c.graph && (mustFlip || !c.view.user)) { layoutAndRender(); return; }
                 if (c.needFit) fit();
             });
@@ -137,7 +150,7 @@
         function ensureVisible(id) {
             const p = c.lay && c.lay.nodes.find(n => n.id === id);
             if (!p) return;
-            const v = c.view, vw = viewEl.clientWidth, vh = viewEl.clientHeight, m = 24;
+            const v = c.view, { w: vw, h: vh } = vsize(), m = 24;
             const l = p.x * v.k + v.x, r = (p.x + p.w) * v.k + v.x, tp = p.y * v.k + v.y, b = (p.y + p.h) * v.k + v.y;
             let dx = 0, dy = 0;
             if (l < m) dx = m - l; else if (r > vw - m) dx = vw - m - r;
@@ -200,8 +213,8 @@
 
         function layoutAndRender() {
             if (!c.graph) return;
-            const width = viewEl.clientWidth || 0;
-            c.lay = T.layout(c.graph, { width, height: viewEl.clientHeight || 0 });
+            const size = vsize();
+            c.lay = T.layout(c.graph, { width: size.w || 0, height: size.h || 0 });
             c.orient = c.lay.orientation;
             render();
             if (c.needFit || !c.view.user) fit(); else applyView();
@@ -361,7 +374,7 @@
 
         // The minimap: one rectangle per node, the frame of the viewport is moved by applyView.
         function paintMini(lay, g) {
-            const s = Math.min(Math.min(MINI_W, (viewEl.clientWidth || MINI_W) * 0.17) / lay.width, Math.min(MINI_H, (viewEl.clientHeight || MINI_H) * 0.22) / lay.height, 1);
+            const s = Math.min(Math.min(MINI_W, (vsize().w || MINI_W) * 0.17) / lay.width, Math.min(MINI_H, (vsize().h || MINI_H) * 0.22) / lay.height, 1);
             miniEl.style.width = Math.max(24, Math.round(lay.width * s)) + 'px';
             miniEl.style.height = Math.max(16, Math.round(lay.height * s)) + 'px';
             const svg = miniEl.firstElementChild;

@@ -298,11 +298,11 @@
             return out.length ? '<div class="dm-res-notes">' + out.join('') + '</div>' : '';
         }
 
-        function toolbar(counts, shownCount, total, actionable) {
+        function toolbar(counts, shownCount, total, actionable, down) {
             const chips = FILTERS.map(name => '<button type="button" class="dm-filter" data-action="res-filter" data-res-filter="' + name + '" aria-pressed="' + (ui.filter === name) + '" data-focus-id="rfilter:' + name + '"><span>'
                 + esc(t('res_filter_' + name)) + '</span><span class="dm-filter-count">' + counts[name] + '</span></button>').join('');
             const count = total > shownCount ? t('res_showing', { shown: shownCount, total }) : t('res_total_items', { count: total });
-            const clean = store.canMutate() ? '<button type="button" class="dm-btn" data-action="res-cleanup" data-focus-id="rcleanup"' + (actionable ? '' : ' data-quiet="true"') + '>' + glyph('trash') + '<span>' + esc(t('res_clean_' + kind)) + '</span></button>' : '';
+            const clean = store.canMutate() ? '<button type="button" class="dm-btn" data-action="res-cleanup" data-focus-id="rcleanup"' + (down ? ' disabled' : actionable ? '' : ' data-quiet="true"') + '>' + glyph('trash') + '<span>' + esc(t('res_clean_' + kind)) + '</span></button>' : '';
             return '<div class="dm-res-bar"><div class="dm-filters" role="group" aria-label="' + attr(t('res_filter_label')) + '">' + chips + '</div><span class="dm-res-count" role="status">' + esc(count) + '</span><span class="dm-spacer"></span>' + clean + '</div>';
         }
 
@@ -326,6 +326,8 @@
             const hosts = snap.scopeHosts;
             if (!hosts.length) return frame(panel(kind, t('res_empty_' + kind), ''));
             const all = collect(snap), multi = snap.multi;
+            // Every host in scope is unreachable or failed to answer: the banners say why, the page says there is nothing to show (and nothing to clean up).
+            const down = hosts.every(host => model.hostHealth(host, state.byHost[host.id]).state === 'error' || !!(state.resources[kind][host.id] && state.resources[kind][host.id].error));
             const pending = hosts.some(host => { const entry = state.resources[kind][host.id]; return !entry || (entry.loading && !entry.items.length && !entry.at); });
             const header = kind === 'networks' ? '' : storageHeader(snap);
             const { shown, counts } = filtered(all, snap.query);
@@ -333,14 +335,14 @@
             let body;
             if (!all.length) {
                 const failed = hosts.every(host => { const entry = state.resources[kind][host.id]; return entry && entry.error; });
-                body = pending ? skeleton(multi) : failed ? '' : panel(kind, t('res_empty_' + kind), '');
+                body = pending && !down ? skeleton(multi) : down ? '<p class="dm-res-quiet">' + esc(t('ovw_down_nodata')) + '</p>' : failed ? '' : panel(kind, t('res_empty_' + kind), '');
             } else if (!list.length) {
                 body = panel('search', t('no_match_title'), t('no_match_body'), '<button type="button" class="dm-btn" data-action="res-clear" data-focus-id="rclear"><span>' + esc(t('clear_filters')) + '</span></button>');
             } else {
                 const limit = Math.min(ui.limit, list.length);
                 body = table(list, limit, multi) + (list.length > limit ? '<div class="dm-res-more"><button type="button" class="dm-btn" data-action="res-more" data-focus-id="rmore"><span>' + esc(t('res_more', { count: Math.min(PAGE, list.length - limit) })) + '</span></button></div>' : '');
             }
-            return frame(header + toolbar(counts, Math.min(ui.limit, list.length), list.length, counts.unused > 0) + notices(snap) + body);
+            return frame(header + toolbar(counts, Math.min(ui.limit, list.length), list.length, counts.unused > 0, down && !all.length) + notices(snap) + body);
         }
 
         // ---- actions ---------------------------------------------------------------------------------------------------------

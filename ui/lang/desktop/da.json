@@ -14040,6 +14040,7 @@
   "docker_manager.map_compact": "Uden forbindelser",
   "docker_manager.ovw_down_nodata": "Ingen data, så længe ingen vært kan nås",
   "docker_manager.ovw_kind_hosts_down": "værter kan ikke nås",
+  "docker_manager.ovw_kind_hosts_down_one": "vært kan ikke nås",
   "game_maker.check_help_outcome_goal": "Sejren kom, selvom der stadig var mål tilbage.",
   "game_maker.check_prompt_outcome_goal": "Sejren må først komme, når alle krævede mål er nået.",
   "game_maker.check_help_outcome_lives": "Sejren blev vist, selvom der ikke var liv tilbage.",

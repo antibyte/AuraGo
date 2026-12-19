@@ -14040,6 +14040,7 @@
   "docker_manager.map_compact": "接続なし",
   "docker_manager.ovw_down_nodata": "到達できるホストがない間はデータがありません",
   "docker_manager.ovw_kind_hosts_down": "ホストに到達できません",
+  "docker_manager.ovw_kind_hosts_down_one": "ホストに到達できません",
   "game_maker.check_help_outcome_goal": "目標が残っているのに勝利になりました。",
   "game_maker.check_prompt_outcome_goal": "必要な目標がすべて終わってから勝利にしてください。",
   "game_maker.check_help_outcome_lives": "残機がないのに勝利が表示されました。",

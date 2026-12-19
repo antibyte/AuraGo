@@ -137,7 +137,7 @@
         function breakdown(att) {
             const count = {};
             for (const item of att) if (item.key || item.kind === 'host_unreachable') count[item.kind] = (count[item.kind] || 0) + 1;
-            const label = { crashed: t('ovw_kind_crashed'), restarting: t('status_restarting'), unhealthy: t('status_unhealthy'), dead: t('status_dead'), host_unreachable: t('ovw_kind_hosts_down') };
+            const label = { crashed: t('ovw_kind_crashed'), restarting: t('status_restarting'), unhealthy: t('status_unhealthy'), dead: t('status_dead'), host_unreachable: t(plural.select(count.host_unreachable || 0) === 'one' ? 'ovw_kind_hosts_down_one' : 'ovw_kind_hosts_down') };
             const parts = Object.keys(label).filter(kind => count[kind]).map(kind => '<span class="dm-ov-bd"><b>' + esc(num(count[kind])) + '</b> ' + esc(label[kind]) + '</span>');
             return parts.length ? '<span class="dm-ov-breakdown">' + parts.join('') + '</span>' : '';
         }

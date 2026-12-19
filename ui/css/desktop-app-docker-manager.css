@@ -68,7 +68,7 @@
 .dm-icon-btn.is-danger:hover:not(:disabled) { color: var(--dm-bad-text); }
 .dm-link-btn { display: flex; align-items: center; gap: var(--ds-space-2); width: 100%; min-height: 38px; padding: 0 var(--ds-space-2); border: 1px solid transparent; border-radius: var(--ds-radius-sm); background: transparent; color: var(--dm-link); font-weight: 600; text-align: left; cursor: pointer; }
 .dm-link-btn:hover { background: var(--vd-mat-hover, var(--vd-theme-control-hover)); }
-.dm-row > .dm-cell-actions { padding-right: var(--ds-space-2); }
+.dm-row > .dm-cell-actions { padding-left: var(--dm-act-pad, var(--ds-space-3)); padding-right: var(--dm-act-pad, var(--ds-space-2)); }
 .dm-icon-slot { display: inline-block; flex: 0 0 auto; width: 32px; height: 32px; }
 @media (pointer: coarse) { .dm-col-actions { width: 204px; } .dm-col-select { width: 52px; } .dm-icon-btn, .dm-icon-slot { width: 44px; height: 44px; } .dm-btn, .dm-filter, .dm-host-btn, .dm-link-btn, .dm-nav-btn, .dm-sectionbtn, .dm-select, .dm-segmented > button { min-height: 44px; } }
 
@@ -166,7 +166,7 @@
 .dm-cell-status .dm-dot { margin-right: var(--ds-space-2); }
 .dm-status { display: inline-grid; max-width: calc(100% - 20px); }
 .dm-status-text { font-weight: 600; }
-.dm-status-sub { overflow: hidden; color: var(--vd-theme-muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.dm-status-sub { display: var(--dm-sub-display, inline); overflow: hidden; color: var(--vd-theme-muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .dm-cell-name { min-width: 0; }
 .dm-name-line { display: flex; align-items: center; gap: var(--ds-space-2); min-width: 0; }
 .dm-name { overflow: hidden; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
@@ -353,22 +353,30 @@
 .dm-toast[data-tone="success"] { border-left-color: var(--dm-ok); }
 .dm-toast[data-tone="error"] { border-left-color: var(--dm-bad); }
 
-/* The table adapts to its own width (the drawer takes part of it): Image goes first, then Ports, then the status sub-line.
-   A column is squeezed to zero width instead of display: none, because the group rows span all five columns. */
+/* The table adapts to its own width (the drawer takes part of it): Image goes first, then Ports, then Memory and the select column, then the status
+   sub-line, the CPU curve and all but the "more" button. A column is collapsed through its <col> (visibility: collapse; width 0 so that a percentage
+   width does not keep the room), which keeps the group rows that span all columns working. No container rule matches an element of a row on
+   purpose: that makes the browser restyle every row on each layout of the table (about 1 s at 650 rows). Where a row element has to change at the
+   narrowest width, the table sets a custom property there and the row element reads it. */
 .dm-table-scroll { container: dmt / inline-size; }
 @container dmt (max-width: 1180px) {
-    .dm-table .dm-col-image, .dm-table .dm-cell-image { width: 0; padding: 0; border-width: 0; overflow: hidden; visibility: hidden; }
+    .dm-table col.dm-col-image { width: 0; visibility: collapse; }
 }
 @container dmt (max-width: 940px) {
-    .dm-table .dm-col-ports, .dm-table .dm-cell-ports { width: 0; padding: 0; border-width: 0; overflow: hidden; visibility: hidden; }
+    .dm-table col.dm-col-ports { width: 0; visibility: collapse; }
 }
 @container dmt (max-width: 720px) {
-    .dm-table .dm-col-mem, .dm-table .dm-cell-mem { width: 0; padding: 0; border-width: 0; overflow: hidden; visibility: hidden; }
+    .dm-table col.dm-col-mem { width: 0; visibility: collapse; }
 }
 @container dmt (max-width: 560px) {
-    .dm-table .dm-col-select, .dm-table .dm-cell-select { width: 0; padding: 0; border-width: 0; overflow: hidden; visibility: hidden; }
-    .dm-col-status { width: 120px; }
-    .dm-status-sub { display: none; }
+    .dm-table { --dm-sub-display: none; --dm-spark-display: none; --dm-act-display: none; --dm-act-pad: 0px; }
+    .dm-table col.dm-col-select { width: 0; visibility: collapse; }
+    .dm-table col.dm-col-status { width: 96px; }
+    .dm-table col.dm-col-cpu { width: 84px; }
+    .dm-table col.dm-col-actions { width: 48px; }
+    .dm-table thead th.dm-col-status { width: 96px; }
+    .dm-table thead th.dm-col-cpu { width: 84px; }
+    .dm-table thead th.dm-col-actions { width: 48px; }
 }
 
 /* Narrow windows (<= 820 px): the rail is replaced by one row (host select, Manage hosts) and a scrollable section bar; the drawer and the stack pane

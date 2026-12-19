@@ -14040,6 +14040,7 @@
   "docker_manager.map_compact": "Utan kopplingar",
   "docker_manager.ovw_down_nodata": "Inga data så länge ingen värd är nåbar",
   "docker_manager.ovw_kind_hosts_down": "värdar onåbara",
+  "docker_manager.ovw_kind_hosts_down_one": "värd onåbar",
   "game_maker.check_help_outcome_goal": "Vinsten kom fast mål fortfarande var öppna.",
   "game_maker.check_prompt_outcome_goal": "Vinsten får komma först när alla krävda mål är klara.",
   "game_maker.check_help_outcome_lives": "Vinsten visades utan liv kvar.",

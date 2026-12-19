@@ -14040,6 +14040,7 @@
   "docker_manager.map_compact": "बिना कनेक्शन",
   "docker_manager.ovw_down_nodata": "कोई होस्ट पहुँच में न होने तक कोई डेटा नहीं",
   "docker_manager.ovw_kind_hosts_down": "होस्ट पहुँच से बाहर",
+  "docker_manager.ovw_kind_hosts_down_one": "होस्ट पहुँच से बाहर",
   "game_maker.check_help_outcome_goal": "जीत तब दिखी जब लक्ष्य अभी बाकी थे।",
   "game_maker.check_prompt_outcome_goal": "जीत तभी आए जब हर माँगा गया लक्ष्य पूरा हो।",
   "game_maker.check_help_outcome_lives": "जीत तब दिखी जब जानें खत्म हो चुकी थीं।",

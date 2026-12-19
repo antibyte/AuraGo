@@ -14040,6 +14040,7 @@
   "docker_manager.map_compact": "Χωρίς συνδέσεις",
   "docker_manager.ovw_down_nodata": "Καμία πληροφορία όσο κανένας κεντρικός υπολογιστής δεν είναι προσβάσιμος",
   "docker_manager.ovw_kind_hosts_down": "κεντρικοί υπολογιστές μη προσβάσιμοι",
+  "docker_manager.ovw_kind_hosts_down_one": "κεντρικός υπολογιστής μη προσβάσιμος",
   "game_maker.check_help_outcome_goal": "Η νίκη ήρθε ενώ έμεναν ακόμα στόχοι.",
   "game_maker.check_prompt_outcome_goal": "Η νίκη επιτρέπεται μόνο όταν ολοκληρωθούν όλοι οι απαιτούμενοι στόχοι.",
   "game_maker.check_help_outcome_lives": "Η νίκη φάνηκε ενώ δεν έμεναν ζωές.",

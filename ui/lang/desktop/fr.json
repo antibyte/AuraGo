@@ -14040,6 +14040,7 @@
   "docker_manager.map_compact": "Sans liens",
   "docker_manager.ovw_down_nodata": "Aucune donnée tant qu'aucun hôte n'est joignable",
   "docker_manager.ovw_kind_hosts_down": "hôtes injoignables",
+  "docker_manager.ovw_kind_hosts_down_one": "hôte injoignable",
   "game_maker.check_help_outcome_goal": "La victoire est arrivée alors que des objectifs restaient ouverts.",
   "game_maker.check_prompt_outcome_goal": "La victoire n'arrive qu'une fois tous les objectifs exigés remplis.",
   "game_maker.check_help_outcome_lives": "La victoire s'est affichée sans vie restante.",

@@ -14040,6 +14040,7 @@
   "docker_manager.map_compact": "Sin conexiones",
   "docker_manager.ovw_down_nodata": "Sin datos mientras ningún host esté accesible",
   "docker_manager.ovw_kind_hosts_down": "hosts inaccesibles",
+  "docker_manager.ovw_kind_hosts_down_one": "host inaccesible",
   "game_maker.check_help_outcome_goal": "La victoria llegó con objetivos todavía abiertos.",
   "game_maker.check_prompt_outcome_goal": "La victoria solo puede llegar cuando todos los objetivos exigidos estén cumplidos.",
   "game_maker.check_help_outcome_lives": "La victoria se mostró sin vidas restantes.",

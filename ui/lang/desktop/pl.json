@@ -14040,6 +14040,7 @@
   "docker_manager.map_compact": "Bez połączeń",
   "docker_manager.ovw_down_nodata": "Brak danych, dopóki żaden host nie jest osiągalny",
   "docker_manager.ovw_kind_hosts_down": "hostów nieosiągalnych",
+  "docker_manager.ovw_kind_hosts_down_one": "host nieosiągalny",
   "game_maker.check_help_outcome_goal": "Wygrana pojawiła się, choć cele były jeszcze otwarte.",
   "game_maker.check_prompt_outcome_goal": "Wygrana może nadejść dopiero po spełnieniu wszystkich wymaganych celów.",
   "game_maker.check_help_outcome_lives": "Wygrana pokazała się bez pozostałych żyć.",

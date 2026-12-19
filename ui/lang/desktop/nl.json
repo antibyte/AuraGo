@@ -14040,6 +14040,7 @@
   "docker_manager.map_compact": "Zonder verbindingen",
   "docker_manager.ovw_down_nodata": "Geen gegevens zolang geen host bereikbaar is",
   "docker_manager.ovw_kind_hosts_down": "hosts onbereikbaar",
+  "docker_manager.ovw_kind_hosts_down_one": "host onbereikbaar",
   "game_maker.check_help_outcome_goal": "De winst kwam terwijl er nog doelen openstonden.",
   "game_maker.check_prompt_outcome_goal": "Winst mag pas komen als alle gevraagde doelen gehaald zijn.",
   "game_maker.check_help_outcome_lives": "De winst verscheen zonder levens over.",

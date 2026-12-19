@@ -205,15 +205,11 @@
     body:not([data-animations="false"]) .dm-scard, body:not([data-animations="false"]) .dm-linkbtn { transition: background-color .12s ease, border-color .12s ease; }
 }
 
-/* Narrow table (at most 560 px): name, state and CPU stay; the row actions shrink to the "more" button, which opens the same menu */
-@container dmt (max-width: 560px) {
-    .dm-table .dm-col-status { width: 96px; }
-    .dm-table .dm-col-cpu { width: 84px; }
-    .dm-table .dm-col-actions { width: 48px; }
-    .dm-cell-cpu .dm-spark { display: none; }
-    .dm-row .dm-actions > :not([data-action="more"]) { display: none; }
-    .dm-row > .dm-cell-actions { padding-left: 0; padding-right: 0; }
-}
+/* Narrow table (at most 560 px): name, state and CPU stay; the row actions shrink to the "more" button, which opens the same menu.
+   The rows read the custom properties the table sets in its container rule (see desktop-app-docker-manager.css). */
+.dm-cell-cpu .dm-spark { display: var(--dm-spark-display, block); }
+.dm-actions > .dm-icon-btn:not([data-action="more"]) { display: var(--dm-act-display, inline-grid); }
+.dm-actions > .dm-icon-slot { display: var(--dm-act-display, inline-block); }
 
 /* Polish round 1: slim host banners, a calm toolbar while selecting, the chart legend and the labelled pane buttons. */
 .dm-banner.is-slim { display: block; margin: var(--ds-space-2) var(--ds-space-3) 0; padding: 0; overflow: hidden; }

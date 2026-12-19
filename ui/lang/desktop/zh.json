@@ -14040,6 +14040,7 @@
   "docker_manager.map_compact": "无连接",
   "docker_manager.ovw_down_nodata": "没有可连接的主机时无数据",
   "docker_manager.ovw_kind_hosts_down": "个主机无法连接",
+  "docker_manager.ovw_kind_hosts_down_one": "个主机无法连接",
   "game_maker.check_help_outcome_goal": "目标还没完成就显示了胜利。",
   "game_maker.check_prompt_outcome_goal": "所有要求的目标完成之后才能胜利。",
   "game_maker.check_help_outcome_lives": "没有生命时仍然显示了胜利。",

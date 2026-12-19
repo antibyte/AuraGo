@@ -14040,6 +14040,7 @@
   "docker_manager.map_compact": "Uten forbindelser",
   "docker_manager.ovw_down_nodata": "Ingen data så lenge ingen vert er tilgjengelig",
   "docker_manager.ovw_kind_hosts_down": "verter utilgjengelige",
+  "docker_manager.ovw_kind_hosts_down_one": "vert utilgjengelig",
   "game_maker.check_help_outcome_goal": "Seieren kom mens mål fortsatt var åpne.",
   "game_maker.check_prompt_outcome_goal": "Seieren kan først komme når alle krevde mål er fullført.",
   "game_maker.check_help_outcome_lives": "Seieren ble vist uten liv igjen.",

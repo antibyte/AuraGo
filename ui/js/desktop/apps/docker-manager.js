@@ -407,7 +407,7 @@
             // The section bar scrolls the active section into view (once per section, when the bar is on screen).
             if (ui.barAt !== view) {
                 const bar = narrowEl.querySelector('.dm-sectionbar'), current = bar && bar.querySelector('[aria-current="page"]');
-                if (bar && current && bar.clientWidth > 0) { ui.barAt = view; bar.scrollLeft = Math.max(0, current.offsetLeft - (bar.clientWidth - current.offsetWidth) / 2); }
+                if (bar && current && ui.narrowShown) { ui.barAt = view; bar.scrollLeft = Math.max(0, current.offsetLeft - (bar.clientWidth - current.offsetWidth) / 2); }
             }
             const bannerHtml = state.disabled ? '' : views.banners(snap);
             if (bannerHtml !== ui.banners) { ui.banners = bannerHtml; keepFocus(bannersEl, () => { bannersEl.innerHTML = bannerHtml; }); }
@@ -938,7 +938,7 @@
         searchEl.value = ui.query;
         // The section bar scrolls its active button into view as soon as the window is narrow enough to show it.
         if (typeof ResizeObserver === 'function') {
-            const barWatch = new ResizeObserver(() => { if (ui.barAt !== ui.section && narrowEl.clientWidth > 0) schedulePaint(); });
+            const barWatch = new ResizeObserver(() => { ui.narrowShown = narrowEl.clientWidth > 0; if (ui.narrowShown && ui.barAt !== ui.section) schedulePaint(); });
             barWatch.observe(narrowEl);
             signal.addEventListener('abort', () => barWatch.disconnect());
         }

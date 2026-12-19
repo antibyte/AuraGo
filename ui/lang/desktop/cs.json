@@ -14040,6 +14040,7 @@
   "docker_manager.map_compact": "Bez spojení",
   "docker_manager.ovw_down_nodata": "Žádná data, dokud není dostupný žádný hostitel",
   "docker_manager.ovw_kind_hosts_down": "hostitelů nedostupných",
+  "docker_manager.ovw_kind_hosts_down_one": "hostitel nedostupný",
   "game_maker.check_help_outcome_goal": "Výhra přišla, i když cíle ještě zůstaly otevřené.",
   "game_maker.check_prompt_outcome_goal": "Výhra smí přijít až po splnění všech požadovaných cílů.",
   "game_maker.check_help_outcome_lives": "Výhra se ukázala, i když už nezbývaly životy.",
