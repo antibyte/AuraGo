@@ -205,7 +205,7 @@ Public Sub Tick()
         If aiOff Then Notify "No AI model here - the prepared results stay" Else Notify banner
     End If
     If fresh >= 0 Then
-        If measuring AndAlso fresh <> sel Then Pick fresh
+        If (measuring OrElse mDone) AndAlso fresh <> sel Then Pick fresh
         If fresh = sel Then
             Restart True
             dirty = True
@@ -213,6 +213,7 @@ Public Sub Tick()
         End If
         fresh = -1
         noteT = 0
+        mDone = False
     End If
     If autoOn Then
         If CamOn() AndAlso running < 0 AndAlso Not aiOff AndAlso Not measuring AndAlso sel = CAMS AndAlso tt - lastDone > 0.8 Then SnapShot

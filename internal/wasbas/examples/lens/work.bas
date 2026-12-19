@@ -4,7 +4,7 @@
 ' replaces only the parts that were asked for. Model output is display text: Store copies it, clamped to the picture.
 Import Store
 Public Dim running As Integer = -1, aiOff As Boolean, asked As Boolean, banner As String, descLang As String = ""
-Public Dim camMode As Boolean, snapImg As Integer, snapOn As Boolean, autoOn As Boolean, measuring As Boolean
+Public Dim camMode As Boolean, snapImg As Integer, snapOn As Boolean, autoOn As Boolean, measuring As Boolean, mDone As Boolean
 Public Dim fresh As Integer = -1, lastDone As Double
 Dim job As Job(Of Scene)
 Dim jO As Boolean, jT As Boolean, jS As Boolean, jT0 As Integer
@@ -78,6 +78,11 @@ Function TopName(s As Integer) As String
     Return "-"
 End Function
 
+Function TopScore(s As Integer) As Integer
+    If oCnt(s) > 0 Then Return oSc(s * MAXO)
+    Return 0
+End Function
+
 Sub FinishMeasure()
     Dim p As Integer, sum As Integer, i As Integer, t As String
     For p = 0 To NP - 1
@@ -91,7 +96,7 @@ Sub FinishMeasure()
         sum = sum + mMs(p)
     Next
     Print "MEASURE pictures=" & NP & " ms_mean=" & sum \ NP
-    measuring = False
+    measuring = False: mDone = True
 End Sub
 
 ' Pump runs every frame: it starts the next queued picture and collects a finished job.
@@ -118,7 +123,7 @@ Public Sub Pump()
         fresh = s
         lastDone = tt
         If Not aiOff Then banner = ""
-        Print "DESCRIBE " & pFile(s) & " ms=" & ms & " objects=" & oCnt(s) & " texts=" & tCnt(s) & " top=" & TopName(s)
+        Print "DESCRIBE " & pFile(s) & " ms=" & ms & " objects=" & oCnt(s) & " texts=" & tCnt(s) & " score=" & TopScore(s) & " top=" & TopName(s)
         If measuring Then
             mMs(s) = ms
             Print "M " & pFile(s) & " ms=" & ms & " objects=" & oCnt(s) & " strong=" & Strong(s) & " texts=" & tCnt(s)

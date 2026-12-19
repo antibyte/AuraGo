@@ -15,8 +15,8 @@ Public Sub DrawNote()
     If a <= 0 OrElse note = "" Then Exit Sub
     w = CInt(Len(note) * 9) + 24
     SetAlpha a
-    Plate LX + (LW - w) \ 2, LY + 54, w, 30, AC
-    Say LX + (LW - w) \ 2 + 12, LY + 61, note, &HFFFFFF, 15
+    Plate LX + (LW - w) \ 2, LY + LH - 76, w, 30, AC
+    Say LX + (LW - w) \ 2 + 12, LY + LH - 69, note, &HFFFFFF, 15
     SetAlpha 1
 End Sub
 
