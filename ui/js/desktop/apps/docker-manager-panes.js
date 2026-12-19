@@ -16,13 +16,15 @@
 
     function create(deps) {
         const { t, model, charts, logs, terminal, store, findRow, lang } = deps;
+        // The map of the stack pane: deps.mapMount(el, {hostId, stack, name, key}) -> {update(opts), dispose()} (docker-manager-map.js); optional.
+        const mapMount = typeof deps.mapMount === 'function' ? deps.mapMount : null;
         const helpers = window.DockerManagerTerminal;
         const slots = new Map();
 
         function slotFor(name, key) {
             let slot = slots.get(name);
             if (slot && slot.key !== key) { release(name); slot = null; }
-            if (!slot) { slot = { key, logs: null, terminal: null, logsEl: null, terminalEl: null }; slots.set(name, slot); }
+            if (!slot) { slot = { key, logs: null, terminal: null, logsEl: null, terminalEl: null, map: null, mapEl: null }; slots.set(name, slot); }
             return slot;
         }
         function release(name) {
@@ -30,6 +32,7 @@
             if (!slot) return;
             slot.logs?.dispose();
             slot.terminal?.dispose();
+            slot.map?.dispose();
             slots.delete(name);
         }
 
@@ -39,8 +42,10 @@
             const slot = slotFor(name, key);
             if (slot.logs && slot.logsEl !== mounts.logs) { slot.logs.dispose(); slot.logs = null; }
             if (slot.terminal && slot.terminalEl !== mounts.terminal) { slot.terminal.dispose(); slot.terminal = null; }
+            if (slot.map && slot.mapEl !== mounts.map) { slot.map.dispose(); slot.map = null; }
             if (tab === 'logs' && !slot.logs && mounts.logs) { slot.logs = make.logs(mounts.logs); slot.logsEl = mounts.logs; }
             if (tab === 'terminal' && !slot.terminal && mounts.terminal) { slot.terminal = make.terminal(mounts.terminal, focus); slot.terminalEl = mounts.terminal; }
+            if (tab === 'map' && !slot.map && mounts.map && make.map) { slot.map = make.map(mounts.map); slot.mapEl = mounts.map; }
             slot.logs?.setActive(tab === 'logs');
             slot.terminal?.setActive(tab === 'terminal');
             if (tab === 'terminal' && focus) slot.terminal?.focus();
@@ -70,12 +75,14 @@
         function stack(shellEl, current, shown, focus) {
             if (!current || current.status !== 'ok' || !current.detail) { release('stack'); return; }
             const services = (Array.isArray(current.detail.service_list) ? current.detail.service_list : []).map(service => service.name).filter(Boolean);
-            const mounts = { logs: shellEl.querySelector('[data-mount="logs"]'), terminal: shellEl.querySelector('[data-mount="terminal"]') };
+            const mounts = { logs: shellEl.querySelector('[data-mount="logs"]'), terminal: shellEl.querySelector('[data-mount="terminal"]'), map: shellEl.querySelector('[data-mount="map"]') };
             const containers = () => { const entry = store.state.byHost[current.hostId]; return entry ? entry.containers : []; };
             const slot = sync('stack', current.key, shown ? current.tab : '', mounts, {
                 logs: makeLogs({ kind: 'stack', hostId: current.hostId, name: current.name, label: current.name }, services),
-                terminal: makeTerminal(current.hostId, () => { const now = store.state.stack; return now && now.key === current.key && now.detail ? helpers.stackTargets(now.detail, containers()) : []; })
+                terminal: makeTerminal(current.hostId, () => { const now = store.state.stack; return now && now.key === current.key && now.detail ? helpers.stackTargets(now.detail, containers()) : []; }),
+                map: mapMount ? el => mapMount(el, { hostId: current.hostId, stack: current.detail, name: current.name, key: current.key }) : null
             }, focus);
+            slot.map?.update({ hostId: current.hostId, stack: current.detail, name: current.name, key: current.key });
             slot.logs?.update({ services });
             slot.terminal?.update();
         }

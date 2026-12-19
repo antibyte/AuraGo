@@ -1,0 +1,3 @@
+/* Docker Manager overview: overview section: KPI tiles, needs attention, fleet grid, stack cards, activity. Same rules as desktop-app-docker-manager.css (tokens only, no hex colours,
+   motion only inside @media (prefers-reduced-motion: no-preference) on body:not([data-animations="false"]) selectors); scripts/test-docker-manager-ui.mjs
+   guards every desktop-app-docker-manager*.css file. Empty until the overview task fills it. */

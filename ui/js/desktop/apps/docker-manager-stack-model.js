@@ -6,8 +6,8 @@
 (function () {
     'use strict';
 
-    const SECTIONS = ['stacks', 'containers'];
-    const STACK_TABS = ['overview', 'compose', 'env', 'logs', 'terminal'];
+    const SECTIONS = ['overview', 'map', 'stacks', 'containers', 'images', 'volumes', 'networks'];
+    const STACK_TABS = ['overview', 'map', 'compose', 'env', 'logs', 'terminal'];
     const PROJECT_TABS = ['overview', 'logs'];
     const STACK_STATUSES = ['running', 'partial', 'stopped', 'error', 'draft'];
     const STACK_TONE = { running: 'ok', partial: 'warn', error: 'bad', stopped: 'idle', draft: 'idle' };
@@ -462,6 +462,8 @@
         }
         if (d.scope !== 'all' && objects(d.hosts).length > 1) add('switch:all', 'switch_all', {}, { hostId: 'all' });
         add('refresh', 'refresh', {});
+        // "Go to <section>" for every section (d.sections = the ids, d.sectionLabel(id) = the translated name).
+        for (const section of array(d.sections)) add('goto:' + section, 'goto', { section: d.sectionLabel ? d.sectionLabel(section) : section }, { section });
         for (const row of objects(d.containers)) {
             const c = row.c || {}, own = array(c.names)[0] || c.id, name = text(d.multi ? own + ' (' + row.hostName + ')' : own).replace(/^\//, '');
             const extra = { rowKey: row.key, hostId: row.hostId };

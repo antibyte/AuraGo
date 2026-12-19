@@ -36,8 +36,33 @@
         link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
         folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
         command: '<path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z"/>',
-        file: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>'
+        file: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>',
+        trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+        overview: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/>',
+        map: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.3 6.4l7.3 1.2M7.2 8.2l3.7 7.7M16.8 10.3l-3.7 5.7"/>',
+        images: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/>',
+        volumes: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+        networks: '<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v4M12 11.5H5.5v5M12 11.5h6.5v5"/>',
+        grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
+        list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+        activity: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+        cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+        memory: '<rect x="3" y="8" width="18" height="8" rx="1.5"/><path d="M7 8v8M12 8v8M17 8v8M6 19v-3M18 19v-3"/>',
+        alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01"/>',
+        xcircle: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+        checkcircle: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
+        minus: '<path d="M5 12h14"/>',
+        fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+        sortup: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+        sortdown: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+        filter: '<path d="M3 5h18l-7 8v6l-4-2v-4z"/>',
+        external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+        clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        box: '<path d="M12 3l9 4.5v9L12 21l-9-4.5v-9z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/>'
     };
+    // The sections of the app, in the order of the rail, with their glyph.
+    const NAV_GLYPH = { overview: 'overview', map: 'map', stacks: 'stacks', containers: 'containers', images: 'images', volumes: 'volumes', networks: 'networks' };
+    const COUNTLESS = ['overview', 'map'];
     const ACTION_GLYPH = { start: 'play', unpause: 'play', stop: 'stop', restart: 'restart', pause: 'pause', kill: 'kill', remove: 'remove' };
     const ERROR_KEYS = ['read_only', 'container_not_found', 'invalid_host', 'network', 'timeout', 'forbidden', 'host_not_prepared', 'api_too_old', 'stacks_unavailable',
         'stack_name_invalid', 'stack_not_found', 'stack_exists', 'operation_in_progress', 'file_too_large', 'runner_image_missing', 'stacks_dir_unavailable', 'convert_failed', 'revision_conflict',
@@ -66,6 +91,27 @@
         const dot = tone => '<span class="dm-dot" data-tone="' + esc(tone) + '" aria-hidden="true"></span>';
         const chip = (name, color) => '<span class="dm-chip" data-host-color="' + esc(color) + '"><span class="dm-chip-dot" aria-hidden="true"></span>' + esc(name) + '</span>';
         const keyOf = row => row.key;
+        const insight = deps.insight || window.DockerManagerInsight;
+        const plural = (() => { try { return new Intl.PluralRules(lang); } catch (error) { return new Intl.PluralRules(); } })();
+        // The tone of a row as a mark: a dot for the calm states, a glyph (triangle, crossed circle) for warn and bad, so colour never stands alone.
+        const mark = tone => (tone === 'warn' || tone === 'bad'
+            ? '<span class="dm-dot has-glyph" data-tone="' + esc(tone) + '" aria-hidden="true">' + glyph(tone === 'bad' ? 'xcircle' : 'warning') + '</span>' : dot(tone));
+
+        // "8 days", "1 hour", "under 1 s": the age of a statusAge() result in words (the wording per unit and plural form is a translation).
+        function ageWords(info) {
+            if (info.less) return t('age_less');
+            const form = plural.select(info.n), words = t('age_u_' + info.unit + '_' + (form === 'one' || form === 'few' ? form : 'other'), { count: num(info.n) });
+            return info.about ? t('age_about', { age: words }) : words;
+        }
+        // The status line of Docker ("Up 8 days (healthy)", "Exited (137) 3 minutes ago") in the user's language: "seit 8 Tagen", "beendet (137) vor 3 Minuten".
+        // Text that is not of that kind ("Created", "Dead", an engine we do not know) is shown as it is.
+        function statusAge(status) {
+            const raw = String(status == null ? '' : status), info = insight.statusAge(raw);
+            if (!info) return raw;
+            const age = ageWords(info), code = info.code === null ? '' : String(info.code);
+            const head = info.phase === 'up' ? t('status_age_up', { age }) : t(info.phase === 'exited' ? 'status_age_exited' : 'status_age_restarting', { code, age });
+            return info.health === 'healthy' ? head + ' · ' + t('status_age_healthy') : head;
+        }
 
         function statusLabel(status) {
             return status.id === 'exited' ? t('status_exited_code', { code: status.code }) : t('status_' + status.id);
@@ -105,6 +151,21 @@
             return slot('dm-host-sub', t('count_running_total', model.hostCounts(host.id, { [host.id]: entry })));
         }
 
+        const stackModelSections = () => (deps.stackModel || window.DockerManagerStackModel).SECTIONS;
+        // The number next to a section: stacks and containers as before; images and volumes from the loaded lists, else from Docker's disk usage; networks from
+        // the loaded lists. '' while nothing is known (an empty slot is not shown).
+        function sectionCount(snap, section, totals) {
+            if (section === 'stacks') return snap.stackCounts.total;
+            if (section === 'containers') return totals.total;
+            const s = snap.state, ids = s.scope === 'all' ? snap.hosts.map(host => host.id) : [s.scope];
+            let sum = 0, any = false;
+            for (const id of ids) {
+                const listed = s.resources && s.resources[section] && s.resources[section][id], df = s.df && s.df[id] && s.df[id].df;
+                if (listed && listed.items && !listed.error) { sum += listed.items.length; any = true; } else if (df && df[section] && Number.isFinite(df[section].count)) { sum += df[section].count; any = true; }
+            }
+            return any ? sum : '';
+        }
+
         // {html, counts}: the rail markup with empty count slots, and the text of every slot.
         function railParts(snap) {
             const s = snap.state, scope = s.scope, totals = model.totalCounts(snap.hosts, s.byHost), counts = [];
@@ -121,11 +182,12 @@
                 const entry = s.byHost[host.id], health = model.hostHealth(host, entry);
                 items.push(option(host.id, model.colorOf(host.color), host.name, host.name + ' · ' + model.hostAddress(host), hostLine(host, entry, health, slot), health.tone, t('host_' + health.state)));
             }
-            const navButton = (section, glyphName, label, count) => '<button type="button" class="dm-nav-btn" data-action="pick-section" data-section="' + section + '" data-focus-id="nav:' + section + '"'
-                + (snap.section === section ? ' aria-current="page"' : '') + '>' + glyph(glyphName) + '<span class="dm-nav-label">' + esc(label) + '</span>' + slot('dm-count', count) + '</button>';
+            const navButton = section => '<button type="button" class="dm-nav-btn" data-action="pick-section" data-section="' + section + '" data-focus-id="nav:' + section + '"'
+                + (snap.section === section ? ' aria-current="page"' : '') + '>' + glyph(NAV_GLYPH[section]) + '<span class="dm-nav-label">' + esc(t('nav_' + section)) + '</span>'
+                + (COUNTLESS.includes(section) ? '' : slot('dm-count', sectionCount(snap, section, totals))) + '</button>';
             const html = '<div class="dm-rail-section"><h2 class="dm-rail-title" id="' + uid + '-hosts">' + esc(t('hosts_heading')) + '</h2>'
                 + '<div class="dm-hosts" role="listbox" aria-labelledby="' + uid + '-hosts" data-host-list>' + items.join('') + '</div></div>'
-                + '<nav class="dm-nav" aria-label="' + esc(t('nav_label')) + '">' + navButton('stacks', 'stacks', t('nav_stacks'), snap.stackCounts.total) + navButton('containers', 'containers', t('nav_containers'), totals.total) + '</nav>'
+                + '<nav class="dm-nav" aria-label="' + esc(t('nav_label')) + '">' + stackModelSections().map(navButton).join('') + '</nav>'
                 + '<div class="dm-rail-foot"><button type="button" class="dm-link-btn" data-action="manage-hosts" data-focus-id="manage">' + glyph('server') + '<span>' + esc(t('manage_hosts')) + '</span></button></div>';
             return { html, counts };
         }
@@ -169,7 +231,8 @@
 
         function banners(snap) {
             const out = [];
-            for (const host of snap.scopeHosts) {
+            // The overview lists unreachable hosts in its "needs attention" list instead.
+            for (const host of snap.section === 'overview' ? [] : snap.scopeHosts) {
                 const entry = snap.state.byHost[host.id], health = model.hostHealth(host, entry);
                 if (health.state !== 'error') continue;
                 const stale = entry && entry.containers && entry.containers.length > 0;
@@ -226,7 +289,7 @@
             buttons.push(iconButton('more', '', t('action_more'), 'more', { key: r.key, name, busy: false, focus: 'act:' + esc(r.key) + ':more' }));
             return '<tr class="dm-row" role="row" data-nav-key="' + esc(r.key) + '" data-row-key="' + esc(r.key) + '" data-focus-id="row:' + esc(r.key) + '" data-tone="' + status.tone + '" aria-level="'
                 + (level || (snap.headers ? 2 : 1)) + '" aria-selected="' + open + '" aria-busy="' + busy + '" tabindex="-1">'
-                + '<td role="gridcell" class="dm-cell-status">' + dot(status.tone) + '<span class="dm-status"><span class="dm-status-text">' + esc(statusLabel(status)) + '</span><span class="dm-status-sub">' + esc(c.status) + '</span></span></td>'
+                + '<td role="gridcell" class="dm-cell-status">' + mark(status.tone) + '<span class="dm-status"><span class="dm-status-text">' + esc(statusLabel(status)) + '</span><span class="dm-status-sub">' + esc(statusAge(c.status)) + '</span></span></td>'
                 + '<td role="gridcell" class="dm-cell-name"><span class="dm-name-line"><span class="dm-name">' + esc(name) + '</span>' + lock + (snap.multi ? chip(r.hostName, r.hostColor) : '') + '</span><span class="dm-sub">' + esc(sub) + '</span></td>'
                 + '<td role="gridcell" class="dm-cell-image"><span class="dm-image" title="' + esc(c.image) + '">' + esc(model.shortImage(c.image)) + '</span></td>'
                 + '<td role="gridcell" class="dm-cell-ports">' + portsCell(c) + '</td>'
@@ -346,7 +409,7 @@
         function overview(r) {
             const c = r.c, status = model.statusOf(c), note = protectedText(c);
             const facts = [
-                fact(t('ov_state'), dot(status.tone) + '<span class="dm-fact-state">' + esc(statusLabel(status)) + '</span> <span class="dm-muted">' + esc(c.status) + '</span>'),
+                fact(t('ov_state'), mark(status.tone) + '<span class="dm-fact-state">' + esc(statusLabel(status)) + '</span> <span class="dm-muted">' + esc(statusAge(c.status)) + '</span>'),
                 fact(t('ov_host'), chip(r.hostName, r.hostColor)),
                 fact(t('col_image'), esc(c.image)),
                 fact(t('ov_id'), esc(c.id)),
@@ -407,8 +470,8 @@
             };
         }
 
-        return { glyph, dot, chip, statusLabel, actionLabel, reasonText, protectedText, protectedLabelText, errorText, stripAnsi, rail, railParts, railGauges, banners, tbody, tbodyItems, imageSummary, imageTone, moreText, gate, empty, drawer, diffHtml, keyOf, TABS };
+        return { glyph, dot, mark, statusAge, chip, statusLabel, actionLabel, reasonText, protectedText, protectedLabelText, errorText, stripAnsi, rail, railParts, railGauges, banners, tbody, tbodyItems, imageSummary, imageTone, moreText, gate, empty, drawer, diffHtml, keyOf, TABS };
     }
 
-    window.DockerManagerViews = { create, TABS, LIVE_TABS, ACTION_GLYPH };
+    window.DockerManagerViews = { create, TABS, LIVE_TABS, ACTION_GLYPH, NAV_GLYPH, GLYPHS };
 })();

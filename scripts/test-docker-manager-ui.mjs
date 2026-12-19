@@ -6,7 +6,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 
 const root = path.resolve(import.meta.dirname, '..');
-const files = ['docker-manager-model.js', 'docker-manager-stack-model.js', 'docker-manager-groups.js', 'docker-manager-charts.js', 'docker-manager-store.js', 'docker-manager-live.js', 'docker-manager-logs.js', 'docker-manager-terminal.js'];
+const files = ['docker-manager-model.js', 'docker-manager-stack-model.js', 'docker-manager-groups.js', 'docker-manager-charts.js', 'docker-manager-insight.js', 'docker-manager-topology.js', 'docker-manager-store.js', 'docker-manager-live.js', 'docker-manager-logs.js', 'docker-manager-terminal.js'];
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const plain = value => JSON.parse(JSON.stringify(value));
 // The modules run in their own vm realm, so arrays and objects they return are compared as plain JSON.
@@ -789,7 +789,7 @@ const opFixture = (extra = {}) => ({ id: 'op_a1', host_id: 'local', stack: 'shop
 }
 
 {
-    // the Stacks section loads the listings with the containers; the Containers section leaves the lister alone
+    // the stacks are listed once at the start (the overview and the sidebar count need them); only the Stacks, Map and Overview sections poll them again
     const api = fakeApi({
         ['GET ' + B + '/hosts']: { hosts: [hostA] }, ['GET ' + B + '/hosts/local/containers']: { containers: [] }, ['GET ' + B + '/hosts/local/stacks']: listingBody([]),
         ['GET ' + B + '/operations']: { operations: [opFixture({ state: 'running' })] }, ['GET ' + B + '/operations/op_a1/stream']: {}
@@ -798,18 +798,18 @@ const opFixture = (extra = {}) => ({ id: 'op_a1', host_id: 'local', stack: 'shop
     FakeEventSource.all = [];
     store.setVisible(true);
     await tick(); await tick(); await tick(); await tick();
-    assert.equal(api.count('GET ' + B + '/hosts/local/stacks'), 0, 'the Containers section does not list stacks');
+    assert.equal(api.count('GET ' + B + '/hosts/local/stacks'), 1, 'the stacks are listed once at the start, whatever the section');
     assert.equal(api.calls.find(call => call.key === 'GET ' + B + '/operations').url, B + '/operations?active=1', 'opening the window asks for the operations that run on the engine');
     assert.equal(store.state.ops.length, 1, 'a running operation found on the engine joins the drawer');
     assert.equal(FakeEventSource.all.length, 1, 'and its stream is followed');
     store.setSection('stacks');
     await tick(); await tick();
-    assert.equal(api.count('GET ' + B + '/hosts/local/stacks'), 1, 'switching to the Stacks section lists the stacks');
+    assert.equal(api.count('GET ' + B + '/hosts/local/stacks'), 2, 'switching to the Stacks section lists the stacks again');
     store.setSection('nonsense');
     assert.equal(store.state.section, 'stacks');
     assert.equal(store.pollOnce(), true);
     await tick(); await tick();
-    assert.equal(api.count('GET ' + B + '/hosts/local/stacks'), 2, 'the poll lists the stacks again');
+    assert.equal(api.count('GET ' + B + '/hosts/local/stacks'), 3, 'the poll lists the stacks again');
     store.dispose();
     assert.equal(FakeEventSource.all[0].closed, true, 'closing the window closes the streams');
 }
@@ -1362,7 +1362,8 @@ const point = (t, cpu = 1, mem = 100) => ({ t, cpu, mem, mem_limit: 1000, net_rx
 {
     const web = container('web'), stopped = container('old', { state: 'exited', status: 'Exited (0) 1 hour ago' }), helper = container('aurago-dm-op-1', { aurago_helper: 'runner', protected_owner: 'docker_manager' });
     eq([model.terminalState(web), model.terminalState(stopped), model.terminalState(helper), model.terminalState(null)], ['ok', 'not_running', 'helper', 'not_running'], 'a shell needs a running container that is no helper');
-    eq(sm.STACK_TABS, ['overview', 'compose', 'env', 'logs', 'terminal']);
+    eq(sm.STACK_TABS, ['overview', 'map', 'compose', 'env', 'logs', 'terminal']);
+    eq(sm.SECTIONS, ['overview', 'map', 'stacks', 'containers', 'images', 'volumes', 'networks']);
     eq(sm.PROJECT_TABS, ['overview', 'logs']);
     eq([model.reasonCode('host_not_found'), model.reasonCode('weird'), model.REASONS.includes('host_not_found')], ['host_not_found', 'unknown', true], 'a host deleted while it was watched has its own reason');
     const hs = [{ id: 'local', name: 'Local' }];
@@ -2059,9 +2060,41 @@ const point = (t, cpu = 1, mem = 100) => ({ t, cpu, mem, mem_limit: 1000, net_rx
 
 console.log('docker-manager ui tests: model and store ok');
 
+// ---- insight (pure cockpit logic) and the new chart parts -----------------------------------------------------------------
+{
+    const I = window.DockerManagerInsight, C = window.DockerManagerCharts;
+    assert.ok(I, 'the insight module publishes its global');
+    eq([I.statusAge('Up 8 days'), I.statusAge('Exited (137) 3 minutes ago'), I.statusAge('Up About an hour (healthy)'), I.statusAge('Up Less than a second'), I.statusAge('weird')].map(x => x && [x.phase, x.n, x.unit, x.code, x.health, x.about, x.less]),
+        [['up', 8, 'days', null, '', false, false], ['exited', 3, 'minutes', 137, '', false, false], ['up', 1, 'hours', null, 'healthy', true, false], ['up', 0, 'seconds', null, '', false, true], null], 'the raw Docker status turns into a phase, a number and a unit');
+    eq([0, 0.5, 3, 10, 30, 60, 99, null].map(value => I.heat(value)), [0, 0, 1, 2, 3, 4, 5, null], 'heat steps of one hue');
+    const store = I.storage({ images: { size: 300, reclaimable: 100, count: 3, active: 2 }, containers: { size: 50, count: 2, active: 2 }, volumes: { size: 100, reclaimable: 10, count: 1, active: 1 }, build_cache: { size: 50, reclaimable: 50, count: 1, active: 0 }, total: 500 });
+    eq([store.known, store.total, store.reclaimable, store.parts.map(part => part.id + ':' + part.share)], [true, 500, 160, ['images:0.6', 'containers:0.1', 'volumes:0.2', 'cache:0.1']], 'the storage split');
+    eq(I.storage(null).known, false, 'no df, no figures');
+    const folded = I.foldEvents([{ host: 'l', id: 'a', name: 'web', action: 'die', t: 5, exit_code: 1 }, { host: 'l', id: 'a', name: 'web', action: 'die', t: 4, exit_code: 1 }, { host: 'l', id: 'b', name: 'db', action: 'start', t: 3 }]);
+    eq(folded.map(item => [item.name, item.action, item.count]), [['web', 'die', 2], ['db', 'start', 1]], 'repeated events of one container fold into one line with a count');
+    const sums = I.sumRings([[{ t: 1000, cpu: 10, mem: 5 }, { t: 4000, cpu: 20, mem: 5 }], [{ t: 1000, cpu: 1, mem: 1 }]]);
+    eq(sums.map(point => [point.t, point.cpu, point.mem]), [[0, 11, 6], [3000, 21, 6]], 'rings add up per 3 second bucket, a silent ring carries its last value');
+    const many = Array.from({ length: 500 }, (_, index) => container('c' + index, { id: String(index).padStart(12, '0') }));
+    const rows = model.buildRows([hostA], { local: { containers: many } }, 'local');
+    const fleet = I.fleet(rows, { multi: false, hostOrder: ['local'], ring: () => [] });
+    assert.ok(fleet.shown <= I.FLEET_TOTAL_MAX && fleet.total === 500 && fleet.hidden === fleet.total - fleet.shown, 'the fleet grid caps its cells and counts the rest');
+    const area = C.areaChart([1, 2, 3, 4], { series: 'cpu', label: 'CPU' });
+    assert.ok(/class="dm-area"[^>]*data-series="cpu"/.test(area) && area.includes('dm-area-line'), 'the area chart draws a line in its series');
+    assert.ok(C.areaChart([], { series: 'mem' }).includes('is-empty'), 'an empty series draws an empty chart');
+    assert.ok(C.segments([{ id: 'images', value: 3, label: 'Images', text: '3 B' }, { id: 'volumes', value: 1, label: 'Volumes', text: '1 B' }], { total: 4 }).includes('data-seg="images"'), 'the stacked bar has one segment per part');
+    assert.ok(/role="meter"/.test(C.meter(50, 100, { label: 'x', text: '50%' })), 'a meter says what it measures');
+    // the store keeps the live events (newest first) and loads the resource lists on request
+    const api = fakeApi({ ['GET ' + B + '/hosts']: { hosts: [hostA] }, ['GET ' + B + '/hosts/local/containers']: { containers: [] }, ['GET ' + B + '/hosts/local/images']: { images: [{ id: 'sha256:aaa', tags: ['nginx:1'] }] }, ['GET ' + B + '/hosts/local/volumes']: { volumes: [] } });
+    const resourceStore = Store.create({ api, live: false });
+    await resourceStore.loadResources('images', 'local');
+    await resourceStore.loadResources('volumes', 'local');
+    eq([resourceStore.state.resources.images.local.items.length, resourceStore.state.events, api.calls.find(call => call.key === 'GET ' + B + '/hosts/local/volumes').url], [1, [], B + '/hosts/local/volumes?sizes=1'], 'resources load per host and kind, volumes ask for their sizes');
+    resourceStore.dispose();
+}
+
 // ---- stylesheet rules (same contract as the Infra guard: tokens only, gated motion) --------------------------------------
 {
-    const css = read('ui/css/desktop-app-docker-manager.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const css = fs.readdirSync(path.join(root, 'ui/css')).filter(name => /^desktop-app-docker-manager.*\\.css$/.test(name)).map(name => read('ui/css/' + name)).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
     const stripMixes = value => value.replace(/color-mix\((?:[^()]|\([^()]*\))*\)/g, 'color-mix()');
     const NAMED = /(^|[\s,(])(white|black|red|green|blue|gray|grey|silver|orange|yellow|purple|pink|navy|teal|maroon|olive|lime|aqua|fuchsia)(?=$|[\s,)!;])/i;
     const COLOR_PROPS = /^(color|background|background-color|border|border-(top|right|bottom|left)|border(-(top|right|bottom|left))?-color|outline|outline-color|fill|stroke|box-shadow|text-shadow|caret-color|accent-color|text-decoration-color|column-rule)$/;
@@ -2115,7 +2148,7 @@ console.log('docker-manager ui tests: model and store ok');
 }
 
 // ---- load contract: every module, each under 1100 lines, none touches the DOM at load, each publishes its global ----------
-const uiFiles = ['docker-manager-views.js', 'docker-manager-stacks.js', 'docker-manager-editor.js', 'docker-manager-ops.js', 'docker-manager-logs.js', 'docker-manager-terminal.js', 'docker-manager-panes.js', 'docker-manager-palette.js', 'docker-manager-dialogs.js', 'docker-manager-newstack.js', 'docker-manager.js'];
+const uiFiles = ['docker-manager-views.js', 'docker-manager-stacks.js', 'docker-manager-editor.js', 'docker-manager-ops.js', 'docker-manager-logs.js', 'docker-manager-terminal.js', 'docker-manager-panes.js', 'docker-manager-palette.js', 'docker-manager-dialogs.js', 'docker-manager-newstack.js', 'docker-manager-overview.js', 'docker-manager-containers.js', 'docker-manager-map.js', 'docker-manager-resources.js', 'docker-manager-shell.js', 'docker-manager.js'];
 const full = {};
 {
     const all = [...files, ...uiFiles];
@@ -2649,12 +2682,15 @@ const full = {};
         stack_status_: [...sm.STACK_STATUSES],
         stab_: [...sm.STACK_TABS],
         age_: ['days', 'hours', 'minutes', 'seconds'],
+        age_u_: ['seconds', 'minutes', 'hours', 'days', 'weeks', 'months', 'years'].flatMap(unit => ['one', 'few', 'other'].map(form => unit + '_' + form)),
+        status_age_: ['up', 'exited', 'restarting'],
+        nav_: ['images', 'volumes', 'networks'],
         svc_state_: [...sm.SERVICE_STATES],
         svc_health_: ['healthy', 'unhealthy', 'starting', 'none'],
         op_kind_: [...sm.OP_KINDS],
         lint_: [...sm.LINT_CODES, 'sev_error', 'sev_warning', 'sev_hint'],
         op_state_: [...sm.OP_STATES],
-        palette_: ['open', 'deploy', 'update', 'restart', 'stop', 'new_stack', 'prepare', 'switch_host', 'switch_all', 'refresh', 'logs', 'terminal'],
+        palette_: ['open', 'deploy', 'update', 'restart', 'stop', 'new_stack', 'prepare', 'switch_host', 'switch_all', 'refresh', 'logs', 'terminal', 'goto'],
         sv_name_: ['empty', 'invalid', 'taken'],
         convert_: [...sm.CONVERT_WARNINGS],
         preview_kind_: [...sm.VOLUME_KINDS],

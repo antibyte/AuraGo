@@ -248,6 +248,7 @@
                 + '<button type="button" class="dm-btn is-primary" data-action="save-deploy" data-file="' + file + '" data-focus-id="savedeploy:' + file + '" disabled>' + glyph('deploy') + '<span>' + esc(t('editor_save_deploy')) + '</span></button></div>';
             const panel = (tab, inner, hidden) => '<div role="tabpanel" class="dm-sd-panel" id="' + uid + '-spanel-' + tab + '" aria-labelledby="' + uid + '-stab-' + tab + '" data-panel="' + tab + '"' + (hidden ? ' hidden' : '') + '>' + inner + '</div>';
             return panel('overview', '<div class="dm-sd-overview" data-stack-overview></div>', stack.tab !== 'overview')
+                + panel('map', '<div class="dm-mount" data-mount="map"></div>', stack.tab !== 'map')
                 + panel('compose', bar('compose') + '<div class="dm-ed-surface" data-ed-surface="compose"></div>', stack.tab !== 'compose')
                 + panel('env', '<p class="dm-hint dm-env-note" data-env-note></p>' + bar('env') + '<div class="dm-ed-surface" data-ed-surface="env"></div>', stack.tab !== 'env')
                 + panel('logs', '<div class="dm-mount" data-mount="logs"></div>', stack.tab !== 'logs')

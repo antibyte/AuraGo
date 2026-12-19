@@ -16,7 +16,10 @@
    paused or whose stream is down goes back to the 5 s poll. Stats and host stats never go
    through emit(): they reach the app by their own listeners, which patch cells in place. The app tells the store which
    containers are on screen (setLiveStats); the store adds the hosts in scope and the host whose gauges show. The open
-   external project (state.project), the disk usage of the selected host (state.df) and the terminal diagnosis live here too. */
+   external project (state.project), the disk usage of the hosts (state.df) and the terminal diagnosis live here too.
+   Cockpit data: state.events (the last 120 container events of the stream, newest first), state.resources[kind][hostId] (images, volumes,
+   networks lists with loadResources / ensureResources), a ring of 60 host stats per host (hostRing), and the stack listings of every host
+   in scope from the start, so the rail can count stacks before the Stacks section is opened. */
 (function () {
     'use strict';
 
@@ -37,6 +40,13 @@
     const STACK_TIMEOUT_MS = 50000;
     const RECONNECT_MS = [1000, 2000, 4000, 8000, 15000];
     const KEEP_FINISHED = 12;
+    const EVENTS_MAX = 120, HOST_RING = 60, RESOURCES_MS = 60000;
+    // The container events worth a line in the activity feed (exec, attach, rename and the like are left out).
+    const FEED_ACTIONS = ['start', 'stop', 'die', 'oom', 'restart', 'health_status', 'create', 'destroy'];
+    const RESOURCE_KINDS = ['images', 'volumes', 'networks'];
+    // The sections that show stack data (cards, attention, map) poll the stack listings too; the Containers section leaves the lister container alone.
+    const STACK_SECTIONS = ['overview', 'map', 'stacks'];
+    const DF_SECTIONS = ['overview', 'images', 'volumes'];
     const enc = encodeURIComponent;
 
     function create(options) {
@@ -57,8 +67,9 @@
             scope: typeof opts.scope === 'string' && opts.scope ? opts.scope : 'all', byHost: {}, detail: null, busy: new Set(),
             section: stackModel.SECTIONS.includes(opts.section) ? opts.section : 'stacks', stacks: {}, stack: null, ops: [],
             readonly: !!opts.readonly, dockerReadonly: false, project: null, df: {}, live: { connected: false, failed: false },
-            visible: false, disposed: false, lastRefreshAt: 0, hostsAt: 0
+            visible: false, disposed: false, lastRefreshAt: 0, hostsAt: 0, events: [], resources: { images: {}, volumes: {}, networks: {} }
         };
+        const hostRings = new Map();
         const inflight = new Map();
         const controllers = new Map();
         const sequence = new Map();
@@ -158,6 +169,7 @@
                     const ids = new Set(state.hosts.map(host => host.id));
                     for (const id of Object.keys(state.byHost)) if (!ids.has(id)) delete state.byHost[id];
                     for (const id of Object.keys(state.stacks)) if (!ids.has(id)) delete state.stacks[id];
+                    for (const kind of RESOURCE_KINDS) for (const id of Object.keys(state.resources[kind])) if (!ids.has(id)) delete state.resources[kind][id];
                     if (state.stack && !ids.has(state.stack.hostId)) closeStack();
                     if (state.project && !ids.has(state.project.hostId)) closeProject();
                     if (state.scope !== 'all' && !ids.has(state.scope)) state.scope = 'all';
@@ -212,18 +224,31 @@
             if (state.disposed || state.disabled) return;
             const ids = scopeIds(), force = !!(o && o.force);
             const jobs = ids.map(loadContainers);
-            if (state.section === 'stacks') for (const id of ids) jobs.push(loadStacks(id, force));
-            if (state.scope !== 'all' && dfStale(state.scope)) jobs.push(loadDf(state.scope));
+            for (const id of ids) if (wantsStacks() || !state.stacks[id]) jobs.push(loadStacks(id, force && wantsStacks()));
+            for (const id of dfIds()) if (force || dfStale(id)) jobs.push(loadDf(id));
+            for (const kind of resourceKinds()) for (const id of ids) jobs.push(force || !resourceFresh(kind, id) ? loadResources(kind, id) : null);
             jobs.push(loadActiveOperations());
             await Promise.all(jobs);
             state.lastRefreshAt = Date.now();
             emit();
         }
 
+        const wantsStacks = () => STACK_SECTIONS.includes(state.section);
+        // The hosts whose Docker disk usage is wanted: every reachable host in scope on the overview, images and volumes sections, else the one host of the gauges.
+        function dfIds() {
+            const ids = scopeIds().filter(id => {
+                const host = state.hosts.find(item => item.id === id);
+                return DF_SECTIONS.includes(state.section) && (!host || model.hostHealth(host, state.byHost[id]).state !== 'error');
+            });
+            return ids.length || state.scope === 'all' ? ids : [state.scope];
+        }
+        const resourceKinds = () => (RESOURCE_KINDS.includes(state.section) ? [state.section] : []);
+        const resourceFresh = (kind, hostId) => { const entry = state.resources[kind][hostId]; return !!entry && !entry.error && Date.now() - entry.at < RESOURCES_MS; };
         function loadScope() {
-            const jobs = scopeIds().map(loadContainers);
-            if (state.section === 'stacks') for (const id of scopeIds()) jobs.push(loadStacks(id));
-            if (state.scope !== 'all' && dfStale(state.scope)) jobs.push(loadDf(state.scope));
+            const ids = scopeIds(), jobs = ids.map(loadContainers);
+            for (const id of ids) if (wantsStacks() || !state.stacks[id]) jobs.push(loadStacks(id));
+            for (const id of dfIds()) if (dfStale(id)) jobs.push(loadDf(id));
+            for (const kind of resourceKinds()) jobs.push(ensureResources(kind, ids));
             return Promise.all(jobs);
         }
         function setScope(scope) {
@@ -238,6 +263,7 @@
         function setSection(section) {
             if (!stackModel.SECTIONS.includes(section) || section === state.section) return;
             state.section = section;
+            syncLive();
             emit();
             if (state.visible) void loadScope();
         }
@@ -259,11 +285,11 @@
             const ids = scopeIds(), jobs = [];
             for (const id of ids) if (stale(state.byHost[id] && state.byHost[id].at, id)) jobs.push(loadContainers(id));
             if (!ids.length || ids.some(id => liveStatus(id) !== 'live') || Date.now() - state.hostsAt >= LIVE_POLL_MS - POLL_MS / 2) jobs.push(loadHosts());
-            if (state.section === 'stacks') {
+            if (wantsStacks()) {
                 for (const id of ids) if (stale(state.stacks[id] && state.stacks[id].at, id)) jobs.push(loadStacks(id));
                 if (state.stack && stale(state.stack.at, state.stack.hostId)) jobs.push(loadStack(true));
             }
-            if (state.scope !== 'all' && dfStale(state.scope)) jobs.push(loadDf(state.scope));
+            for (const id of dfIds()) if (dfStale(id)) jobs.push(loadDf(id));
             void Promise.all(jobs);
             return true;
         }
@@ -431,9 +457,10 @@
             } finally {
                 if (!state.disposed) {
                     void loadDf(hostId, { refresh: true });
+                    if (RESOURCE_KINDS.includes(kind)) void loadResources(kind, hostId);
                     if (kind === 'containers') {
                         void reloadContainers(hostId);
-                        if (state.section === 'stacks') void loadStacks(hostId, true);
+                        if (wantsStacks()) void loadStacks(hostId, true);
                     }
                 }
             }
@@ -453,7 +480,7 @@
                 delete state.byHost[body.host.id];
                 delete state.stacks[body.host.id];
                 void loadContainers(body.host.id);
-                if (state.section === 'stacks') void loadStacks(body.host.id, true);
+                void loadStacks(body.host.id, true);
             }
             emit();
             return body.host;
@@ -463,6 +490,8 @@
             state.hosts = state.hosts.filter(host => host.id !== id);
             delete state.byHost[id];
             delete state.stacks[id];
+            hostRings.delete(id);
+            for (const kind of RESOURCE_KINDS) delete state.resources[kind][id];
             if (state.scope === id) state.scope = 'all';
             if (state.detail && state.detail.hostId === id) closeDetail();
             if (state.stack && state.stack.hostId === id) closeStack();
@@ -483,7 +512,7 @@
             mergeHost(body.host);
             if (body.host) {
                 void loadContainers(body.host.id);
-                if (state.section === 'stacks') void loadStacks(body.host.id);
+                void loadStacks(body.host.id);
             }
             emit();
             return body.host;
@@ -643,11 +672,21 @@
                     emit();
                 },
                 onStatus() { emit(); },
-                onEvent(event) { if (event && event.type === 'container') queueReload(event.host, event.project, false); },
+                onEvent(event) {
+                    if (!event) return;
+                    if (event.type === 'container') { noteEvent(event); queueReload(event.host, event.project, false); }
+                    else if (RESOURCE_KINDS.includes(String(event.type) + 's') && state.resources[event.type + 's'][event.host]) void loadResources(event.type + 's', event.host);
+                },
                 onResync(event) { if (event) queueReload(event.host, '', true); },
                 onOperation(host, operation) { trackOperation(operation); },
                 onStats(host, id, points) { for (const listener of [...statsListeners]) listener(host, id, points); },
-                onHostStats(host, data) { for (const listener of [...hostStatsListeners]) listener(host, data); }
+                onHostStats(host, data) {
+                    const ring = hostRings.get(host) || [];
+                    ring.push({ t: Number(data.t) || Date.now(), cpu: data.cpu, ncpu: data.ncpu, mem_used: data.mem_used, mem_total: data.mem_total, running: data.running, sampled: data.sampled, partial: !!data.partial });
+                    if (ring.length > HOST_RING) ring.splice(0, ring.length - HOST_RING);
+                    hostRings.set(host, ring);
+                    for (const listener of [...hostStatsListeners]) listener(host, data);
+                }
             }, opts.liveOptions || {}));
         }
 
@@ -668,7 +707,8 @@
             if (!live) return;
             const ids = scopeIds(), stats = {};
             for (const id of ids) if (wantStats[id] && wantStats[id].length) stats[id] = wantStats[id];
-            live.setWant({ hosts: ids, stats, hostStats: state.scope !== 'all' && ids.includes(state.scope) ? [state.scope] : [] });
+            // Host stats: every host in scope while the overview shows (its meters), else the one host of the rail gauges.
+            live.setWant({ hosts: ids, stats, hostStats: state.section === 'overview' ? ids : state.scope !== 'all' && ids.includes(state.scope) ? [state.scope] : [] });
         }
         // byHost = {host: [container id]}: the running containers whose rows or service lines are on screen.
         function setLiveStats(byHost) {
@@ -714,13 +754,49 @@
                     return state.disposed ? false : start();
                 };
                 const jobs = [afterRunning('c:' + hostId, () => { run.last = clock(); return reloadContainers(hostId); })];
-                if (state.section === 'stacks' && entry.stacks) jobs.push(afterRunning('s:' + hostId, () => loadStacks(hostId)));
+                if (wantsStacks() && entry.stacks) jobs.push(afterRunning('s:' + hostId, () => loadStacks(hostId)));
                 if (state.stack && state.stack.hostId === hostId && (entry.all || entry.projects.has(state.stack.name))) jobs.push(loadStack(true));
                 await Promise.all(jobs);
             } finally {
                 run.busy = false;
                 if (!state.disposed && reloads.has(hostId)) armReload(hostId);
             }
+        }
+
+        // ---- activity feed and resource lists ----------------------------------------------------------------------------------------
+
+        // A container event of the stream, newest first, at most 120. Only the actions of the activity feed are kept.
+        function noteEvent(event) {
+            const action = String(event.action || ''), base = action.startsWith('health_status') ? 'health_status' : action;
+            if (!FEED_ACTIONS.includes(base)) return;
+            state.events.unshift(Object.assign({}, event, { action: base, health: event.health || (action.includes(':') ? action.slice(action.indexOf(':') + 1).trim() : ''), t: Number(event.t) || Date.now() }));
+            if (state.events.length > EVENTS_MAX) state.events.length = EVENTS_MAX;
+            emit();
+        }
+
+        // kind: images | volumes | networks. state.resources[kind][hostId] = {items, loading, error, at}; a failed read keeps the last items. Volumes come with their sizes.
+        function loadResources(kind, hostId) {
+            if (!RESOURCE_KINDS.includes(kind) || !hostId) return Promise.resolve(false);
+            return once('r:' + kind + ':' + hostId, async () => {
+                const previous = state.resources[kind][hostId];
+                state.resources[kind][hostId] = { items: previous ? previous.items : [], loading: true, error: null, at: previous ? previous.at : 0 };
+                emit();
+                try {
+                    const body = await request('/hosts/' + enc(hostId) + '/' + kind + (kind === 'volumes' ? '?sizes=1' : ''), { timeout: DF_TIMEOUT_MS }, 'r:' + kind + ':' + hostId);
+                    if (state.disposed || !state.resources[kind][hostId]) return false;
+                    state.resources[kind][hostId] = { items: list(body[kind]), loading: false, error: null, at: Date.now() };
+                    return true;
+                } catch (error) {
+                    const info = noteError(error);
+                    if (state.disposed || !state.resources[kind][hostId]) return false;
+                    state.resources[kind][hostId] = Object.assign({}, state.resources[kind][hostId], { loading: false, error: info || state.resources[kind][hostId].error });
+                    return false;
+                } finally { emit(); }
+            });
+        }
+        // Loads the lists of the hosts that have none yet (or an old one); the section calls it when it opens.
+        function ensureResources(kind, hostIds) {
+            return Promise.all(hostIds.filter(id => !resourceFresh(kind, id) && !(state.resources[kind][id] && state.resources[kind][id].loading)).map(id => loadResources(kind, id)));
         }
 
         const dfStale = hostId => { const entry = state.df[hostId]; return !entry || (!entry.busy && Date.now() - (entry.at || 0) >= DF_MS); };
@@ -977,12 +1053,14 @@
             doneListeners.clear();
             statsListeners.clear();
             hostStatsListeners.clear();
+            hostRings.clear();
         }
 
         return {
             state, subscribe, attach, setVisible, setScope, setSection, refresh, loadHosts, loadContainers, reloadContainers, pollOnce, pending,
             act, remove, openDetail, closeDetail, setDetailTab, loadInspect, canMutate, canEditHosts,
             liveStatus, setLiveStats, loadDf, diagnose, diagnoseTerminal, openProject, closeProject, setProjectTab, scopeIds,
+            loadResources, ensureResources, hostRing: host => hostRings.get(host) || [],
             liveRing: (host, id) => (live ? live.ring(host, id) : []), liveHostStats: host => (live ? live.hostStats(host) : null), liveRejected: () => (live ? live.rejected() : []),
             onStats: listener => { statsListeners.add(listener); return () => statsListeners.delete(listener); },
             onHostStats: listener => { hostStatsListeners.add(listener); return () => hostStatsListeners.delete(listener); },

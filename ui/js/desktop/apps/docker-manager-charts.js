@@ -1,6 +1,6 @@
 /* Docker Manager charts: pure functions that return SVG or HTML strings for the live numbers (sparklines, gauges, byte and
    percent text). A classic script (window.DockerManagerCharts) with no DOM work at load, so that
-   scripts/test-docker-manager-ui.mjs can run it in a Node vm. Nothing here knows a colour: the shapes carry classes and
+   scripts/test-docker-manager-ui.mjs can run it in a Node vm. The cockpit charts (areaChart, areaHover, segments, meter) sit at the end. Nothing here knows a colour: the shapes carry classes and
    data-level attributes and docker-manager's stylesheet paints them from theme tokens. Unknown values (-1 from the
    server, NaN, null) are gaps in a sparkline and an en dash in text. */
 (function () {
@@ -120,5 +120,107 @@
             + line(bytes(last.mem, opt.lang), sparkline(mem, { width: 56, height: 16, window: slots }));
     }
 
-    window.DockerManagerCharts = { bytes, percent, series, rate, sparkline, gauge, loadCell };
+    // ---- cockpit charts ----------------------------------------------------------------------------------------------------------
+
+    // The smallest "nice" ceiling (1, 2, 2.5, 5, 10 times a power of ten) that holds `value`.
+    function niceMax(value) {
+        if (!(value > 0)) return 1;
+        const power = Math.pow(10, Math.floor(Math.log10(value))), unit = value / power;
+        return (unit <= 1 ? 1 : unit <= 2 ? 2 : unit <= 2.5 ? 2.5 : unit <= 5 ? 5 : 10) * power;
+    }
+    const csv = list => list.map(value => (value === null ? '' : String(Math.round(value * 1000) / 1000))).join(',');
+    const parseCsv = value => (typeof value === 'string' && value !== '' ? value.split(',').map(item => (item === '' ? null : Number(item))) : []);
+    const cleanSeries = list => (Array.isArray(list) ? list : []).map(value => (known(num(value)) ? num(value) : null));
+
+    // An area chart as an SVG string that scales with its box (viewBox, non-scaling strokes). `values` is the main series (a filled area with a
+    // line); null, NaN and negative values are gaps. opts: width/height (the viewBox, default 240x72), window (slots; series are right aligned in
+    // them, default as many as the longest series), max (the ceiling; default a nice number above the data, the limit and `floor`), floor (the
+    // lowest ceiling, e.g. 10 so an idle CPU stays flat), limit (a dashed horizontal line, e.g. the memory limit, part of the scale), second
+    // (a second series drawn as a dashed line, e.g. network out), grid (number of horizontal grid lines, default 3), series (cpu|mem|rx|tx|disk: the
+    // colour comes from data-series in the stylesheet), label (the accessible name; without it the chart is decorative), times (one timestamp per
+    // value, for the hover), unit (percent|bytes|rate, for the hover text). Everything the hover needs sits in data-* attributes
+    // (data-values, data-second, data-times, data-slots, data-offset, data-max, data-limit, data-unit): see areaHover().
+    function areaChart(values, o) {
+        const opt = o || {}, width = Number(opt.width) || 240, height = Number(opt.height) || 72, margin = 2;
+        const main = cleanSeries(values), second = cleanSeries(opt.second), times = Array.isArray(opt.times) ? opt.times.map(Number) : [];
+        const limit = known(num(opt.limit)) && num(opt.limit) > 0 ? num(opt.limit) : null;
+        const slots = Math.max(Number(opt.window) || 0, main.length, second.length, 2), offsetMain = slots - main.length, offsetSecond = slots - second.length;
+        const present = main.concat(second).filter(value => value !== null);
+        let max = Number(opt.max);
+        if (!(max > 0)) max = niceMax(Math.max.apply(null, present.concat([Number(opt.floor) || 0, limit || 0])));
+        const x = slot => round(margin + slot * (width - 2 * margin) / (slots - 1));
+        const y = value => round(height - margin - Math.min(value, max) / max * (height - 2 * margin));
+        const runsOf = (list, offset) => {
+            const runs = [];
+            let run = [];
+            list.forEach((value, index) => { if (value === null) { if (run.length) runs.push(run); run = []; } else run.push([x(offset + index), y(value)]); });
+            if (run.length) runs.push(run);
+            return runs;
+        };
+        const lineOf = runs => runs.map(part => 'M' + part.map(point => point[0] + ' ' + point[1]).join('L') + (part.length === 1 ? 'L' + part[0][0] + ' ' + part[0][1] : '')).join('');
+        const base = round(height - margin), runs = runsOf(main, offsetMain), runs2 = runsOf(second, offsetSecond);
+        const area = runs.filter(part => part.length > 1).map(part => 'M' + part[0][0] + ' ' + base + 'L' + part.map(point => point[0] + ' ' + point[1]).join('L') + 'L' + part[part.length - 1][0] + ' ' + base + 'Z').join('');
+        const gridCount = opt.grid === undefined ? 3 : Math.max(0, Math.min(8, Number(opt.grid) || 0));
+        let grid = '';
+        for (let i = 0; i <= gridCount; i += 1) { const gy = round(margin + i * (height - 2 * margin) / (gridCount + 1)); grid += 'M0 ' + gy + 'H' + width; }
+        const label = String(opt.label || ''), series = ['cpu', 'mem', 'rx', 'tx', 'disk'].includes(opt.series) ? opt.series : '';
+        const data = ' data-slots="' + slots + '" data-offset="' + offsetMain + '" data-offset2="' + offsetSecond + '" data-max="' + round(max) + '" data-values="' + csv(main) + '"'
+            + (second.length ? ' data-second="' + csv(second) + '"' : '') + (times.length ? ' data-times="' + times.map(value => (Number.isFinite(value) ? Math.round(value) : '')).join(',') + '"' : '')
+            + (limit !== null ? ' data-limit="' + round(limit) + '"' : '') + (opt.unit ? ' data-unit="' + attr(opt.unit) + '"' : '');
+        return '<svg class="dm-area' + (runs.length || runs2.length ? '' : ' is-empty') + '"' + (series ? ' data-series="' + series + '"' : '') + data + ' viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="none" focusable="false"'
+            + (label ? ' role="img" aria-label="' + attr(label) + '"' : ' aria-hidden="true"') + '>'
+            + (gridCount ? '<path class="dm-area-grid" d="' + grid + '"/>' : '')
+            + (limit !== null ? '<path class="dm-area-limit" d="M0 ' + y(limit) + 'H' + width + '"/>' : '')
+            + (area ? '<path class="dm-area-fill" d="' + area + '"/>' : '')
+            + (runs.length ? '<path class="dm-area-line" d="' + lineOf(runs) + '"/>' : '')
+            + (runs2.length ? '<path class="dm-area-second" d="' + lineOf(runs2) + '"/>' : '')
+            + '</svg>';
+    }
+
+    // What a hover crosshair shows. `data` is the dataset of an areaChart SVG (or an object with the same keys, strings), `fraction` the pointer
+    // position across the chart (0 = left edge, 1 = right edge). -> {slot, x (0..1, where to draw the line), value, second, t, max, limit, unit};
+    // value, second and t are null where the series has no sample at that slot.
+    function areaHover(data, fraction) {
+        const d = data || {}, slots = Math.max(2, Number(d.slots) || 2), at = Math.max(0, Math.min(1, Number(fraction) || 0));
+        const slot = Math.round(at * (slots - 1)), values = parseCsv(d.values), second = parseCsv(d.second), times = parseCsv(d.times);
+        const pick = (list, offset) => { const index = slot - (Number(offset) || 0); return index >= 0 && index < list.length && list[index] !== null && Number.isFinite(list[index]) ? list[index] : null; };
+        const stamp = pick(times, d.offset);
+        return { slot, x: slot / (slots - 1), value: pick(values, d.offset), second: pick(second, d.offset2), t: stamp, max: Number(d.max) || 0, limit: d.limit === undefined ? null : Number(d.limit), unit: String(d.unit || '') };
+    }
+
+    // A stacked bar of parts (storage by kind) as an SVG, in steps of one hue (data-step 0..3 per part, in order). parts = [{id, value, label, text}];
+    // opts: total (default the sum), label (accessible name), legend (true: a list with swatch, label and text under the bar), height (default 8).
+    // Parts with no size are left out; the bar is only the track when nothing is known.
+    function segments(parts, o) {
+        const opt = o || {}, height = Number(opt.height) || 8, list = (Array.isArray(parts) ? parts : []).map((part, index) => ({ part, index, value: known(num(part && part.value)) ? num(part.value) : 0 }));
+        const sum = list.reduce((total, item) => total + item.value, 0), total = Number(opt.total) > 0 ? Number(opt.total) : sum;
+        let at = 0, rects = '';
+        for (const item of list) {
+            if (!(item.value > 0) || !(total > 0)) continue;
+            const w = Math.max(0.6, item.value / total * 100);
+            rects += '<rect class="dm-seg" data-seg="' + attr(item.part.id) + '" data-step="' + Math.min(3, item.index) + '" x="' + round(at) + '" y="0" width="' + round(Math.max(0.2, w - 0.4)) + '" height="' + height + '"/>';
+            at += w;
+        }
+        const label = String(opt.label || '');
+        const bar = '<svg class="dm-segs" viewBox="0 0 100 ' + height + '" preserveAspectRatio="none" focusable="false"' + (label ? ' role="img" aria-label="' + attr(label) + '"' : ' aria-hidden="true"') + '><rect class="dm-segs-track" width="100" height="' + height + '"/>' + rects + '</svg>';
+        if (!opt.legend) return bar;
+        return '<div class="dm-segs-wrap">' + bar + '<ul class="dm-segs-legend">' + list.map(item => '<li data-seg="' + attr(item.part.id) + '" data-step="' + Math.min(3, item.index) + '"><span class="dm-segs-swatch" aria-hidden="true"></span>'
+            + '<span class="dm-segs-name">' + attr(item.part.label) + '</span><span class="dm-segs-val">' + attr(item.part.text) + '</span></li>').join('') + '</ul></div>';
+    }
+
+    // A thin horizontal meter (a host's CPU or memory, a volume's size next to the biggest one). value/max in the same unit; `max` <= 0 or an
+    // unknown value gives an empty track without role. opts: label (accessible name), text (the value as text; default per unit), unit
+    // (percent|bytes), lang. The fill carries data-heat 0..5 (one hue, darker = fuller), never a status colour.
+    function meter(value, max, o) {
+        const opt = o || {}, v = known(num(value)) ? num(value) : NaN, m = Number(max), ok = Number.isFinite(v) && m > 0;
+        const ratio = ok ? Math.min(1, v / m) : 0, step = ratio < 0.05 ? 0 : ratio < 0.2 ? 1 : ratio < 0.4 ? 2 : ratio < 0.6 ? 3 : ratio < 0.8 ? 4 : 5;
+        let text = opt.text != null ? String(opt.text) : '';
+        if (!text) text = !Number.isFinite(v) ? DASH : opt.unit === 'bytes' ? bytes(v, opt.lang) : opt.unit === 'percent' ? percent(v, opt.lang) : fixed(v, 0, opt.lang);
+        const label = String(opt.label || '');
+        const a11y = ok ? ' role="meter" aria-label="' + attr(label) + '" aria-valuemin="0" aria-valuemax="' + round(m) + '" aria-valuenow="' + round(v) + '" aria-valuetext="' + attr(text) + '"' : '';
+        return '<span class="dm-meter"' + a11y + '><svg class="dm-meter-bar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="dm-meter-track" width="100" height="6"/>'
+            + (ok && ratio > 0 ? '<rect class="dm-meter-fill" data-heat="' + step + '" width="' + round(Math.max(1.5, ratio * 100)) + '" height="6"/>' : '') + '</svg></span>';
+    }
+
+    window.DockerManagerCharts = { bytes, percent, series, rate, sparkline, gauge, loadCell, areaChart, areaHover, segments, meter, niceMax };
 })();
