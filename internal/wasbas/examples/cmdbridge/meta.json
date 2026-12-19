@@ -1,0 +1,13 @@
+{
+  "id": "cmdbridge",
+  "order": 54,
+  "tags": ["ai", "graphics"],
+  "title": {
+    "en": "Command Bridge",
+    "de": "Kommandobrücke"
+  },
+  "description": {
+    "en": "Steer a starship by typing or speaking: course, warp, shields and a hail change a 3D bridge view within a second, and a hailed ship flies in and answers on a comm panel. Typed orders are the reliable way and the verb table plays the whole demo without a model: the AI model reads free sentences, and every value it suggests is checked first (course 0 to 359, warp 0 to 9, shields 0 to 100, a hail only for a ship on the list), a refusal says why in the log. The microphone is optional: spoken orders work for plain orders and number words, but ship names and German digit by digit numbers are often misheard (in the probe 13 of 16 spoken orders were fully right against 16 of 16 typed, with synthetic voices only). English and German both work.",
+    "de": "Steuere ein Raumschiff per Tastatur oder Sprache: Kurs, Warp, Schilde und ein Funkruf verändern die 3D-Brücke binnen einer Sekunde, ein gerufenes Schiff fliegt heran und antwortet auf einem Funkfeld. Getippte Befehle sind der verlässliche Weg, und die Verbtabelle spielt die ganze Demo ohne Modell: Das KI-Modell liest freie Sätze, und jeder Wert, den es vorschlägt, wird zuerst geprüft (Kurs 0 bis 359, Warp 0 bis 9, Schilde 0 bis 100, ein Ruf nur an ein Schiff der Liste); eine Ablehnung nennt im Protokoll den Grund. Das Mikrofon ist optional: Gesprochen klappen einfache Befehle und Zahlwörter, Schiffsnamen und deutsche Ziffer-für-Ziffer-Zahlen werden aber oft falsch verstanden (in der Messung waren 13 von 16 gesprochenen Befehlen ganz richtig gegen 16 von 16 getippte, nur mit synthetischen Stimmen). Englisch und Deutsch funktionieren."
+  }
+}

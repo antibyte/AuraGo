@@ -1,0 +1,8 @@
+> course 270 | verb | course:270
+> warp 5 | verb | speed:5
+> schilde 80 | verb | shields:80
+> rufe die Polaris | verb | hail:polaris
+> kurs 270 | verb | course:270
+> warp 3 | verb | speed:3
+> please take us somewhere nice | none | none
+dry > hail the Nautilus | verb | hail:nautilus
