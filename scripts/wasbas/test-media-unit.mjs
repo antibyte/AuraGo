@@ -130,6 +130,34 @@ check('command log keeps blob arguments as counts and skips wb_mic', () => {
   assert.equal(host.commands.counts['wb_mic.state'], undefined);
 });
 
+check('the headless image performer checks the header and the side limit before it allocates', () => {
+  const png = (w, h, sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], tag = 'IHDR') => {
+    const b = new Uint8Array(33);
+    b.set(sig, 0);
+    b.set([0, 0, 0, 13], 8);
+    b.set([...tag].map((c) => c.charCodeAt(0)), 12);
+    b.set([w >>> 24, (w >>> 16) & 255, (w >>> 8) & 255, w & 255, h >>> 24, (h >>> 16) & 255, (h >>> 8) & 255, h & 255], 16);
+    return b;
+  };
+  const files = { 'assets/ok.png': png(3, 2), 'assets/huge.png': png(65535, 65535), 'assets/wide.png': png(2049, 1), 'assets/sig.png': png(3, 2, [0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0]), 'assets/tag.png': png(3, 2, undefined, 'IDAT') };
+  const host = R.createHost({ assets: (p) => files[p] || null });
+  host.bind({ memory: new WebAssembly.Memory({ initial: 1, maximum: 16 }) });
+  R.modules.gfx2d(host, {});
+  const load = (path) => {
+    host.result.error = null;
+    host.result.i32 = 0;
+    host.performers.asset({ kind: 'asset', type: 'image', path, stmt: 1 });
+  };
+  load('assets/ok.png');
+  assert.ok(host.result.i32 > 0 && !host.result.error);
+  assert.equal(host.imports.wb_gfx.image_width(host.result.i32, 0), 3);
+  for (const bad of ['huge', 'wide', 'sig', 'tag']) {
+    load(`assets/${bad}.png`);
+    assert.equal(host.result.error && host.result.error.number, 53, bad);
+  }
+  assert.deepEqual(host.assetsMissing.sort(), ['assets/huge.png', 'assets/sig.png', 'assets/tag.png', 'assets/wide.png']);
+});
+
 check('headless pixels, polygon and scaled image rows', () => {
   const host = R.createHost({});
   host.bind({ memory: new WebAssembly.Memory({ initial: 1, maximum: 16 }) });
