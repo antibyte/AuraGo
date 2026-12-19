@@ -21,6 +21,9 @@ import (
 type VirtualDesktopExecution struct {
 	Output string
 	Event  *desktop.Event
+	// ModelText is set by a wasbas run in which an on-device model answered: Output is then already wrapped as external
+	// data and the dispatcher marks the session as having read untrusted content.
+	ModelText bool
 }
 
 var virtualDesktopWidgetIDSanitizer = regexp.MustCompile(`[^a-z0-9_-]+`)

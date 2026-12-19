@@ -18,7 +18,14 @@ func dispatchWasBas(ctx context.Context, tc ToolCall, dc *DispatchContext) strin
 	if dc.Logger != nil {
 		dc.Logger.Info("LLM requested WasBas", "operation", req.Operation, "path", req.Path)
 	}
+	// A remote A2A peer's run gets no on-device models: its AI jobs answer as when none is installed.
+	req.NoAI = isA2ARun(dc)
 	exec := tools.ExecuteWasBas(ctx, dc.Cfg, req)
+	// A run in which a model answered carries text that a model read from a picture or a sound of the project: the
+	// tool already wrapped it as external data, and the session counts as having read untrusted content.
+	if exec.ModelText {
+		modelIsolatedBodies.noteExternalContact(dc.SessionID)
+	}
 	if exec.Event != nil && dc.Broker != nil {
 		payload, err := json.Marshal(struct {
 			Type    string         `json:"type"`

@@ -14,10 +14,12 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
 	"aurago/internal/config"
+	"aurago/internal/security"
 	"aurago/internal/wasbas/cactus"
 	"aurago/internal/wasbas/host"
 	"aurago/internal/wasbas/interp"
@@ -93,6 +95,9 @@ type WasBasRequest struct {
 	Query        string
 	Limit        int
 	OutputBudget int
+	// NoAI runs the program without the on-device models (a run for a remote A2A peer): its AI jobs answer as when no
+	// model is installed.
+	NoAI bool
 }
 
 // WasBasKeyEvent is one scripted key press of a run (P3 Part 0 sections 7.6 and 10). Key is a key name such as right,
@@ -327,11 +332,17 @@ func wasbasRun(ctx context.Context, cfg *config.Config, req WasBasRequest, budge
 	}
 	// The AI provider (nil without ready models) is closed when the run ends, also on a panic or a cancelled context.
 	// Its calls get their own time on top of the program's: the context grows by the AI budget.
-	ai := wasbasAI(cfg)
+	var ai interp.AI
+	var answers *wasbasAIAnswers
+	if !req.NoAI {
+		ai = WasBasNewAI(cfg)
+	}
 	var aiTime time.Duration
 	if ai != nil {
 		defer ai.Close()
 		aiTime = wasbasAIBudget
+		answers = &wasbasAIAnswers{AI: ai}
+		ai = answers
 	}
 	rctx, cancel := context.WithTimeout(ctx, timeout+wasbasRunSlack+aiTime)
 	defer cancel()
@@ -385,7 +396,11 @@ func wasbasRun(ctx context.Context, cfg *config.Config, req WasBasRequest, budge
 	cut := func(h, t int) func() { return func() { head, tail = min(head, h), min(tail, t) } }
 	diagLimit := func(n int) func() { return func() { keep = min(keep, n) } }
 	lastLimit := func(n int) func() { return func() { lastKeep = min(lastKeep, n) } }
-	return wasbasFit(budget, build, diagLimit(10), cut(6<<10, 2<<10), lastLimit(32), cut(3<<10, 1<<10), lastLimit(16), cut(1536, 512), func() { showScreen = false }, lastLimit(8), cut(768, 256), diagLimit(3), lastLimit(4), cut(256, 128), cut(0, 0), diagLimit(0), lastLimit(0), func() { missingKeep = min(missingKeep, 1) }, func() { showCommands = false })
+	fit := wasbasFit
+	if answers.answered() {
+		fit = wasbasFitIsolated
+	}
+	return fit(budget, build, diagLimit(10), cut(6<<10, 2<<10), lastLimit(32), cut(3<<10, 1<<10), lastLimit(16), cut(1536, 512), func() { showScreen = false }, lastLimit(8), cut(768, 256), diagLimit(3), lastLimit(4), cut(256, 128), cut(0, 0), diagLimit(0), lastLimit(0), func() { missingKeep = min(missingKeep, 1) }, func() { showCommands = false })
 }
 
 // wasbasAIBudget is the time the AI calls of one run may use in total (service caps it at the same number); the run
@@ -437,6 +452,53 @@ func wasbasAI(cfg *config.Config) interp.AI {
 	}
 	return cactus.NewProvider(wasbasEngine.wasm, store)
 }
+
+// WasBasNewAI is the provider source of a run: wasbasAI. Tests (also of the agent package) replace it with a scripted
+// provider so that no model file is loaded.
+var WasBasNewAI = wasbasAI
+
+// wasbasAIAnswers wraps the provider of a run and counts the calls that returned text of a model (complete, transcribe,
+// describe). A run with no such answer is not changed in any way. Embed returns numbers only and is not counted. A
+// call may come from a job on another goroutine, hence the atomic counter.
+type wasbasAIAnswers struct {
+	interp.AI
+	n atomic.Int64
+}
+
+func (a *wasbasAIAnswers) Complete(ctx context.Context, system, tools, text string) (string, error) {
+	out, err := a.AI.Complete(ctx, system, tools, text)
+	if err == nil {
+		a.n.Add(1)
+	}
+	return out, err
+}
+
+func (a *wasbasAIAnswers) Transcribe(ctx context.Context, pcm []float32, language, keywords string) (string, error) {
+	out, err := a.AI.Transcribe(ctx, pcm, language, keywords)
+	if err == nil {
+		a.n.Add(1)
+	}
+	return out, err
+}
+
+func (a *wasbasAIAnswers) Describe(ctx context.Context, rgb []byte, w, h int, options, language string) (string, error) {
+	out, err := a.AI.Describe(ctx, rgb, w, h, options, language)
+	if err == nil {
+		a.n.Add(1)
+	}
+	return out, err
+}
+
+// Reason forwards the optional interp.AIReasoner of the wrapped provider (an empty answer means "missing").
+func (a *wasbasAIAnswers) Reason(model string) string {
+	if r, ok := a.AI.(interp.AIReasoner); ok {
+		return r.Reason(model)
+	}
+	return ""
+}
+
+// answered reports that a model returned text during the run; a nil receiver (no provider) is false.
+func (a *wasbasAIAnswers) answered() bool { return a != nil && a.n.Load() > 0 }
 
 // wasbasRunMedia checks frames and key_events before anything is read or compiled (P3 Part 0 section 10):
 //   - frames: below 0 is invalid, 0 means the default 300, and more than 6000 counts as 6000;
@@ -659,6 +721,22 @@ func wasbasFit(budget int, build func() any, steps ...func()) VirtualDesktopExec
 		out = wasbasEncode(build())
 	}
 	return VirtualDesktopExecution{Output: out}
+}
+
+// wasbasFitIsolated is wasbasFit for a run in which a model answered: the whole answer is wrapped as external data
+// (the program's output may carry text that a model read from a picture or a sound), and the size check counts the
+// wrapper, whose escaping makes the text longer. The result says that model text is in it.
+func wasbasFitIsolated(budget int, build func() any, steps ...func()) VirtualDesktopExecution {
+	wrap := func() string { return security.IsolateExternalData(wasbasEncode(build())) }
+	out := wrap()
+	for _, step := range steps {
+		if len(out) <= budget {
+			break
+		}
+		step()
+		out = wrap()
+	}
+	return VirtualDesktopExecution{Output: out, ModelText: true}
 }
 
 type wasbasFailureOut struct {
