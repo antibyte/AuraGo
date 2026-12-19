@@ -24,6 +24,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -280,6 +281,7 @@ type wbxPayload struct {
 	Scalar struct {
 		Imports []string `json:"imports"`
 	} `json:"scalar"`
+	Assets   map[string]string `json:"assets"`
 	Document string            `json:"document"`
 	Labels   map[string]string `json:"labels"`
 	Backend  bool              `json:"backend"`
@@ -982,6 +984,55 @@ func TestWasBasAIExportBrowser(t *testing.T) {
 				shared[id+"|embed"] = exp
 			}
 			wbxReport(t, "payloads "+id, "html %s, ai=%v", exp.mb(), ai)
+		}
+		// The stage 3 demos: the page carries exactly the models the demo needs, and its assets.
+		for _, d := range []struct {
+			id     string
+			models []string
+			assets int
+			exts   []string
+		}{
+			{"subtitles", []string{"whistle"}, 7, []string{".wav"}},
+			{"lens", []string{"mirage"}, 8, []string{".png", ".jpg", ".jpeg"}},
+			{"cmdbridge", []string{"needle3", "whistle"}, 0, nil},
+		} {
+			ide.openExample(t, d.id)
+			exp := wbxExport(t, ide, sink, wbxExportOpts{Name: "payload-" + d.id, Mode: "embed", WantModel: true})
+			wbxCheckPayload(t, page, exp, true, "embed")
+			shared[d.id+"|embed"] = exp
+			data, err := os.ReadFile(exp.Path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			p := wbxParse(t, data)
+			var got, floor []string
+			var minSize int64
+			for _, m := range p.Models {
+				got = append(got, m.Name)
+				minSize += m.Size
+			}
+			floor = append(floor, d.models...)
+			sort.Strings(got)
+			sort.Strings(floor)
+			if strings.Join(got, ",") != strings.Join(floor, ",") {
+				t.Errorf("%s carries the models %v, want exactly %v", d.id, got, floor)
+			}
+			if exp.Size <= minSize {
+				t.Errorf("%s: the page is %d bytes, not above its models (%d bytes)", d.id, exp.Size, minSize)
+			}
+			if len(p.Assets) != d.assets {
+				t.Errorf("%s carries %d assets, want %d", d.id, len(p.Assets), d.assets)
+			}
+			for name := range p.Assets {
+				ok := false
+				for _, e := range d.exts {
+					ok = ok || strings.HasSuffix(strings.ToLower(name), e)
+				}
+				if !ok {
+					t.Errorf("%s: unexpected asset %q (want one of %v)", d.id, name, d.exts)
+				}
+			}
+			wbxReport(t, "payloads "+d.id, "html %s (%d bytes), models %v, %d assets", exp.mb(), exp.Size, got, len(p.Assets))
 		}
 		wbxNoPageErrors(t, page)
 	})
