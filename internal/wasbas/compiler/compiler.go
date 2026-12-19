@@ -123,12 +123,12 @@ type IRResult struct {
 	Diagnostics []diag.Diagnostic
 }
 
-// Options override the profile defaults of IR and Build. The zero value keeps them. The four
-// toggles (P5b-1) are on when nil and off when they point to false; toggleOn reads them.
+// Options override the profile defaults of IR and Build. The zero value keeps them.
+// Toggles are on when nil and off when they point to false.
 type Options struct {
 	Passes      *opt.Options // optimizer pass set; ignored for the Debug profile at L2, which never optimizes
 	FuelThin    *bool        // fuel-check thinning for Debug and IDE-Run; nil = on
-	Packed      *bool        // 8- and 16-bit storage for Byte, SByte, Short, UShort and Boolean arrays (lower.Options.Packed); nil = on
+	Packed      *bool        // small integer arrays and range-proven private Integer storage in Release
 	ResumeLoops *bool        // reducible resumable loops (resume.Options.Loops); nil = on
 	Peephole    *bool        // wasm peepholes (codegen.Options.Peephole); nil = on
 	Literals    *bool        // cache short string literals in IDE and Release
@@ -283,13 +283,15 @@ func runStages(ctx context.Context, p *project.Project, level ir.Level, profile 
 // it is the Release set for Release and the IDE-Run set otherwise. At L2 it is the set of the
 // profile, which runStages has already mapped from ProfileNone to IDE-Run.
 func passSet(level ir.Level, profile ir.Profile, o Options) opt.Options {
-	if o.Passes != nil {
-		return *o.Passes
-	}
 	if level == ir.L1 && profile != ir.ProfileRelease {
-		return opt.ForProfile(ir.ProfileIDERun)
+		profile = ir.ProfileIDERun
 	}
-	return opt.ForProfile(profile)
+	set := opt.ForProfile(profile)
+	if o.Passes != nil {
+		set = *o.Passes
+	}
+	set.PackArrays = set.PackArrays && profile == ir.ProfileRelease && toggleOn(o.Packed)
+	return set
 }
 
 // runBuild runs the L2 pipeline, then emits, validates and size-checks the module.

@@ -2,17 +2,19 @@ package codegen
 
 import (
 	"math"
+	"slices"
 
 	"aurago/internal/wasbas/analysis"
 	"aurago/internal/wasbas/ir"
 )
 
-// unitLoop is a canonical, positive-trip i32 For loop. End is exclusive,
-// including when the source spelled the upper bound inclusively.
+// unitLoop is an ascending i32 For loop. A static end is exclusive.
+// A dynamic limit is inclusive and may give an empty traversal.
 type unitLoop struct {
 	loop                   *analysis.Loop
 	iv, next               *ir.Value
 	start, end             int32
+	limit                  *ir.Value
 	pre, body, latch, exit *ir.Block
 }
 
@@ -20,8 +22,16 @@ type arrayKernel struct {
 	span        *unitLoop
 	outer       *unitLoop
 	store, load *ir.Value
-	ops         []*ir.Value // ordered arithmetic chain, accumulator always on the left
-	fused       bool        // a preceding kernel already emitted these updates
+	ops         []arrayOp
+	inputs      int  // per-element operands independent of the recurrence
+	fused       bool // a preceding kernel already emitted these updates
+}
+
+type arrayOp struct {
+	op      ir.Op
+	other   *ir.Value // nil for a square
+	left    bool      // other is on the left of the accumulator
+	indexed bool      // other depends on read-only elements at this index
 }
 
 func (fc *fctx) arrayKernels() map[*ir.Block]*arrayKernel {
@@ -39,13 +49,17 @@ func (fc *fctx) arrayKernels() map[*ir.Block]*arrayKernel {
 	}
 	loops := make(map[*analysis.Loop]*unitLoop)
 	plans := make(map[*ir.Block]*arrayKernel)
+	// A failed dimension call can return to a handler with an unspecified
+	// result. Only use its postcondition when failure stops execution.
+	dynamic := fc.g != nil && !slices.ContainsFunc(fc.g.m.Globals, func(g *ir.Global) bool { return g.Name == "$wb_exc" })
 	for _, l := range fo.Loops {
 		u := matchUnitLoop(l, preds)
-		if u == nil {
+		if u == nil || u.limit != nil && !dynamic {
 			continue
 		}
 		loops[l] = u
-		if len(l.Header.Params) != 1 || len(l.Blocks) != 2 || u.body != u.latch || u.start < 0 || u.end-u.start < 8 {
+		if len(l.Header.Params) != 1 || len(l.Blocks) != 2 || u.body != u.latch || u.start < 0 ||
+			u.limit == nil && u.end-u.start < 8 {
 			continue
 		}
 		k := matchArrayBody(u)
@@ -55,7 +69,8 @@ func (fc *fctx) arrayKernels() map[*ir.Block]*arrayKernel {
 		if parent := loops[l.Parent]; parent != nil && k.canInterchange(parent) {
 			k.outer = parent
 			plans[parent.loop.Header] = k
-		} else {
+		} else if len(k.ops) == 0 || k.inputs == 0 && u.limit == nil {
+			// Packing additional inputs pays off only across repetitions.
 			plans[l.Header] = k
 		}
 	}
@@ -86,7 +101,7 @@ func matchUnitLoop(l *analysis.Loop, preds map[*ir.Block][]*ir.Block) *unitLoop 
 		return nil
 	}
 	c := h.Term.Cond
-	if c.Op != ir.OpGt || c.Args[1].Op != ir.OpConstI32 {
+	if c.Op != ir.OpGt || !invariant(c.Args[1], l) {
 		return nil
 	}
 	iv := c.Args[0]
@@ -110,12 +125,19 @@ func matchUnitLoop(l *analysis.Loop, preds map[*ir.Block][]*ir.Block) *unitLoop 
 		next.Args[1].Op != ir.OpConstI32 || int32(next.Args[1].AuxInt) != 1 {
 		return nil
 	}
-	lo, hi := int32(start.AuxInt), int32(c.Args[1].AuxInt)
+	u := &unitLoop{loop: l, iv: iv, next: next, start: int32(start.AuxInt),
+		pre: pre, body: h.Term.Succs[1].To, latch: latch, exit: h.Term.Succs[0].To}
+	if c.Args[1].Op != ir.OpConstI32 {
+		u.limit = c.Args[1]
+		return u
+	}
+	hi := int32(c.Args[1].AuxInt)
 	// An overflowing increment can wrap or raise. Never replace such a loop.
-	if hi == math.MaxInt32 || lo > hi || int64(hi)-int64(lo)+1 > math.MaxInt32 {
+	if hi == math.MaxInt32 || u.start > hi || int64(hi)-int64(u.start)+1 > math.MaxInt32 {
 		return nil
 	}
-	return &unitLoop{l, iv, next, lo, hi + 1, pre, h.Term.Succs[1].To, latch, h.Term.Succs[0].To}
+	u.end = hi + 1
+	return u
 }
 
 func numericConst(v *ir.Value) bool {
@@ -130,17 +152,24 @@ func invariant(v *ir.Value, l *analysis.Loop) bool {
 	return numericConst(v) || !l.Contains(v.Block)
 }
 
-// A fresh fixed-size backing store proves non-nullness and the entire
-// interval, even if a different pass is disabled. Array operations never
-// cross a remaining check, call, aliasing write or observable side effect.
+// A fresh backing store proves non-nullness and the entire interval.
+// A successful rt_arr_dim(0, limit) returns exactly limit+1 in [0, MaxLen],
+// so the last increment cannot wrap. Require the same SSA limit on each array.
 func (u *unitLoop) covers(data *ir.Value) bool {
-	return data.Op == ir.OpDataNew && !u.loop.Contains(data.Block) &&
-		data.Args[0].Op == ir.OpConstI32 && int32(data.Args[0].AuxInt) >= u.end
+	if data.Op != ir.OpDataNew || u.loop.Contains(data.Block) {
+		return false
+	}
+	n := data.Args[0]
+	if u.limit == nil {
+		return n.Op == ir.OpConstI32 && int32(n.AuxInt) >= u.end
+	}
+	return n.Op == ir.OpCall && n.Func.Kind == ir.FuncRtlib && n.Func.Name == "$rt_arr_dim" &&
+		n.Args[0].Op == ir.OpConstI32 && n.Args[0].AuxInt == 0 && n.Args[1] == u.limit
 }
 
 func matchArrayBody(u *unitLoop) *arrayKernel {
 	k := &arrayKernel{span: u}
-	var acc *ir.Value
+	arithmetic := 0
 	for _, v := range u.body.Values {
 		if v == u.next || v.Op == ir.OpStmtMark || numericConst(v) {
 			continue
@@ -150,28 +179,16 @@ func matchArrayBody(u *unitLoop) *arrayKernel {
 		}
 		switch v.Op {
 		case ir.OpDataGet:
-			if acc != nil || !u.covers(v.Args[0]) || v.Args[1] != u.iv {
+			if !u.covers(v.Args[0]) || v.Args[1] != u.iv {
 				return nil
 			}
-			k.load, acc = v, v
 		case ir.OpAdd, ir.OpSub, ir.OpMul:
-			// A repeated SSA operand is the current element itself. Its
-			// square has no dependence on a different lane or iteration.
-			if acc == nil || v.Args[0] != acc || len(k.ops) >= 4 ||
-				!square(v) && !invariant(v.Args[1], u.loop) {
+			arithmetic++
+			if arithmetic > 4 {
 				return nil
 			}
-			k.ops = append(k.ops, v)
-			acc = v
 		case ir.OpDataSet:
 			if !u.covers(v.Args[0]) || v.Args[1] != u.iv || v.Heap.Kind != ir.HData {
-				return nil
-			}
-			if acc == nil {
-				if !invariant(v.Args[2], u.loop) || !v.Args[2].Type.IsInt() && !v.Args[2].Type.IsFloat() {
-					return nil
-				}
-			} else if v.Args[2] != acc || k.load.Heap != v.Heap {
 				return nil
 			}
 			k.store = v
@@ -182,12 +199,73 @@ func matchArrayBody(u *unitLoop) *arrayKernel {
 	if k.store == nil {
 		return nil
 	}
-	if len(k.ops) > 0 {
-		if packed, _ := packedRead(k.store.Heap); packed || k.store.Args[0] != k.load.Args[0] || acc.Type.Kind == ir.KI64 {
-			return nil
-		}
+	x := k.store.Args[2]
+	switch {
+	case invariant(x, u.loop) && (x.Type.IsInt() || x.Type.IsFloat()):
+		return k // fill
+	case x.Block == u.body && x.Op == ir.OpDataGet && x.Heap == k.store.Heap:
+		k.load = x
+		return k // copy
+	}
+	if packed, _ := packedRead(k.store.Heap); packed || x.Type.Kind == ir.KI64 || !k.recurrence(x) {
+		return nil
 	}
 	return k
+}
+
+// Follow the value written back to the same element. Only one side may
+// depend on that element, except for a square of the current accumulator.
+// The body scan above bounds recursion and proves every load in bounds.
+func (k *arrayKernel) recurrence(x *ir.Value) bool {
+	if x.Block != k.span.body || x == k.span.next {
+		return false
+	}
+	if x.Op == ir.OpDataGet {
+		k.load = x
+		return x.Args[0] == k.store.Args[0]
+	}
+	if x.Op != ir.OpAdd && x.Op != ir.OpSub && x.Op != ir.OpMul {
+		return false
+	}
+	a, b := x.Args[0], x.Args[1]
+	op := arrayOp{op: x.Op}
+	if x.Op != ir.OpMul || a != b {
+		if !k.readOnly(b) {
+			a, b = b, a
+			op.left = true
+			if !k.readOnly(b) {
+				return false
+			}
+		}
+		op.other = b
+		op.indexed = !invariant(b, k.span.loop)
+		if op.indexed {
+			k.inputs++
+		}
+	}
+	if !k.recurrence(a) {
+		return false
+	}
+	k.ops = append(k.ops, op)
+	return true
+}
+
+// Distinct data.new values are distinct allocations. An index-dependent
+// operand may read them but never the destination or the counter itself.
+func (k *arrayKernel) readOnly(v *ir.Value) bool {
+	if invariant(v, k.span.loop) {
+		return true
+	}
+	if v.Block != k.span.body || v == k.span.next {
+		return false
+	}
+	switch v.Op {
+	case ir.OpDataGet:
+		return v.Heap == k.store.Heap && v.Args[0] != k.store.Args[0]
+	case ir.OpAdd, ir.OpSub, ir.OpMul:
+		return k.readOnly(v.Args[0]) && k.readOnly(v.Args[1])
+	}
+	return false
 }
 
 func constantBridge(b *ir.Block) bool {
@@ -207,8 +285,8 @@ func constantBridge(b *ir.Block) bool {
 // recurrence, with the original operation and rounding order.
 func (k *arrayKernel) canInterchange(o *unitLoop) bool {
 	u := k.span
-	if len(k.ops) == 0 || len(o.loop.Blocks) != 5 || o.end-o.start < 2 ||
-		o.body != u.pre || !constantBridge(u.pre) || u.exit != o.latch || o.loop.Contains(k.load.Args[0].Block) {
+	if o.limit != nil || len(o.loop.Blocks) != 5 || o.end-o.start < 2 ||
+		o.body != u.pre || !constantBridge(u.pre) || u.exit != o.latch || o.loop.Contains(k.store.Args[0].Block) {
 		return false
 	}
 	// If the inner counter is read after the outer loop, SSA carries its
@@ -224,29 +302,30 @@ func (k *arrayKernel) canInterchange(o *unitLoop) bool {
 			return false
 		}
 	}
-	for _, v := range k.ops {
-		if !square(v) && !invariant(v.Args[1], o.loop) {
-			return false
+	// No operand may change with the outer counter, including a leaf
+	// of a compound input such as scale(i) * factor.
+	for _, v := range u.body.Values {
+		for _, x := range v.Args {
+			if !u.loop.Contains(x.Block) && !invariant(x, o.loop) {
+				return false
+			}
 		}
 	}
 	return true
 }
 
-func square(v *ir.Value) bool {
-	return v.Op == ir.OpMul && v.Args[0] == v.Args[1]
-}
-
 func (k *arrayKernel) canFuse(other *arrayKernel, bridge *ir.Block) bool {
 	if other == k || other.outer != nil || other.fused || len(other.ops) == 0 || other.span.pre != bridge ||
+		k.span.limit != nil || other.span.limit != nil ||
 		other.span.start != k.span.start || other.span.end != k.span.end || other.store.Args[0] != k.store.Args[0] ||
 		len(k.ops)+len(other.ops) > 4 {
 		return false
 	}
 	for _, op := range other.ops {
-		if square(op) {
+		if op.other == nil {
 			continue
 		}
-		rhs := op.Args[1]
+		rhs := op.other
 		if !numericConst(rhs) && (rhs.Block == bridge || k.span.loop.Contains(rhs.Block)) {
 			return false
 		}

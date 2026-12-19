@@ -23,6 +23,9 @@ type Options struct {
 	// values stay live across the fuel check of a short loop and heapsort measured 2-5% slower).
 	HoistParams bool
 
+	// PackArrays lets range narrow private Integer buffers in Release.
+	PackArrays bool
+
 	InlineBudget int          // base callee cost in IR values, 0 means 30
 	InlineSingle int          // largest callee with exactly one call site in the module; 0 turns the rule off
 	Specialize   bool         // price constant arguments and hot functions in Release
@@ -77,6 +80,7 @@ func ForProfile(p ir.Profile) Options {
 		o.InlineBudget, o.InlineSingle = 60, 200
 		o.Specialize = true
 		o.HoistParams = true
+		o.PackArrays = true
 	} else {
 		o.InlineBudget = 30
 		o.SelfInline = false

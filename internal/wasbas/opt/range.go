@@ -131,7 +131,8 @@ func rangeChecks(pc *passCtx, f *ir.Func) bool {
 		}
 	}
 	s.walk()
-	return s.apply()
+	packed := pc.o.PackArrays && s.packPrivateArrays()
+	return s.apply() || packed
 }
 
 // walk visits the dominator tree depth first with the children in reverse postorder, so every

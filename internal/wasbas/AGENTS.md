@@ -20,6 +20,8 @@ Compile BASIC projects to validated WebAssembly with a scalar interpreter as the
 - Keep L0 executable before optimization and L1/L2 independently verifiable. Preserve checked errors, evaluation order, UTF-16 semantics, statement locations and Debug/IDE fuel and resume behavior.
 - Lower verifies L0 and Resume verifies L2 before returning. Report IR failures as WB9002 with the producing stage. Keep the optimizer's pass checks and validate the encoded Wasm. Reuse reverse postorder only while the graph is unchanged.
 - Optimize array traversals only for proven, independent Release loops. Keep scalar tails in bounds and preserve live counters. Use fixed-width SIMD only in function bodies with local vector registers. Keep signatures, storage and the runtime ABI scalar. The server requires an explicit client capability. The CLI can opt out with `--passes default,-simd`.
+- Release array updates may cache read-only elements only from distinct, fresh backing stores at the same index. Dynamic spans require a successful `$rt_arr_dim(0, limit)` with the same SSA limit and no catchable failures. Test empty spans, scalar tails, operand order and final counters.
+- Release range packing requires a private Integer backing store of at least 1,024 elements and a proven initialization and write range. Preserve the `packed` and `range` opt-outs. Keep constant Integer division and remainder exact at both signed limits and preserve their separate error checks.
 - Treat offline call profiles as profitability hints for the matching project. Preserve recursion, exception, fuel and caller growth limits. Keep profiling local and opt-in.
 - Keep compiler options, the CLI pass table, the server build route, `wasbas-run.js` and documentation consistent. Validate every generated module.
 - `SIMDActive()` reports emitted vector code. Export the immutable `wb_simd` marker only for a queried, vectorized module. Keep the PULSE 128 kernel eligible across inlining and resume lowering. Its audio comes from two CC0 edits of yd's Galactic Temple, sourced from the Minigolf music pack.
@@ -64,6 +66,7 @@ Compile BASIC projects to validated WebAssembly with a scalar interpreter as the
 
 - `go test ./internal/wasbas/... ./cmd/wasbas-dev` and `npm run test:wasbas` cover compiler, interpreter, runtime, gallery and Wasm execution.
 - `npm run bench:wasbas -- --go --runs 5` checks benchmark outputs and reports execution times and compiler throughput.
+- `node scripts/wasbas/bench-release.mjs` checks the sieve, signed division and fixed and dynamic array updates against JavaScript, with interleaved Release variants. Keep timing gates out of tests.
 - Use `BenchmarkBuildIDE10k`, `BenchmarkCompilerAdmission`, `BenchmarkCompilerStages` and `BenchmarkWasBasService` with `-benchmem` to separate admission, pipeline work and JSON encoding. Compare stage output with the public compiler on both gen10k and PULSE.
 - `TestPulseRelease` checks both builds of the real gallery project. Run `node scripts/wasbas/bench-pulse.mjs` to compare its field calculation with scalar Wasm and a Float32 JavaScript loop. Run `npm run test:wasbas-manual` after rebuilding the handbook.
 - For browser or service changes run `go test ./internal/server ./ui -run WasBas` with `AURAGO_RUN_BROWSER_SMOKE=1` and Chrome.

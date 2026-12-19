@@ -181,7 +181,9 @@ func (fc *fctx) value(v *ir.Value) {
 			a.Op(wasm.OpF64Neg)
 		}
 	case ir.OpDivS:
-		fc.divS(v)
+		if !fc.constantDivMod(v) {
+			fc.divS(v)
+		}
 	case ir.OpNot:
 		k := kidx(v.Type)
 		fc.get(v.Args[0])
@@ -337,6 +339,9 @@ func (fc *fctx) value(v *ir.Value) {
 			if v.Op == ir.OpMul && k < 2 && g.o.Peephole && fc.shiftMul(v, k) {
 				break
 			}
+			if v.Op == ir.OpRemS && fc.constantDivMod(v) {
+				break
+			}
 			fc.args(v)
 			a.Op(ops[k])
 			break
@@ -371,6 +376,48 @@ func (fc *fctx) shiftMul(v *ir.Value, k int) bool {
 		}
 	}
 	return false
+}
+
+// For a non-power-of-two divisor d, m = ceil(2^s / |d|) fits in 32
+// unsigned bits. The error in x*m/2^s is strictly less than 1/|d|.
+// The signed shift therefore gives the quotient for positive x and one
+// below it for negative x, including exact multiples. Checks are separate.
+func (fc *fctx) constantDivMod(v *ir.Value) bool {
+	if !fc.g.o.Peephole || fc.g.o.Profile != ir.ProfileRelease || v.Args[1].Op != ir.OpConstI32 {
+		return false
+	}
+	x, d := v.Args[0], int64(int32(v.Args[1].AuxInt))
+	mag := max(d, -d)
+	if mag == 0 || mag&(mag-1) == 0 {
+		return false
+	}
+	shift := 31 + bits.Len64(uint64(mag))
+	mult := ((int64(1) << shift) + mag - 1) / mag
+	a := &fc.a
+	if v.Op == ir.OpRemS {
+		fc.get(x)
+	} else if d < 0 {
+		a.I32Const(0)
+	}
+	fc.get(x)
+	a.Op(wasm.OpI64ExtendI32S)
+	a.I64Const(mult)
+	a.Op(wasm.OpI64Mul)
+	a.I64Const(int64(shift))
+	a.Op(wasm.OpI64ShrS)
+	a.Op(wasm.OpI32WrapI64)
+	fc.get(x)
+	a.I32Const(31)
+	a.Op(wasm.OpI32ShrU)
+	a.Op(wasm.OpI32Add)
+	if v.Op == ir.OpRemS {
+		a.I32Const(int32(mag))
+		a.Op(wasm.OpI32Mul)
+		a.Op(wasm.OpI32Sub)
+	} else if d < 0 {
+		a.Op(wasm.OpI32Sub)
+	}
+	return true
 }
 
 // divS: b == -1 gives the wrapping 0 - a (never traps); otherwise div_s.

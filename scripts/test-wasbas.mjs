@@ -331,6 +331,73 @@ async function runDropStage(exe, tmp, failures) {
 // Check every element, including the scalar tail and untouched endpoints.
 async function runOptimizerCases(exe, tmp, failures) {
   const cases = {
+    divmod: `Sub Quotients(x As Integer)
+${[3, -7, 10, -37, 65535, 1073741825, -2147483647].map(d =>
+    ` Print x \\ (${d}), x Mod (${d})`).join('\n')}
+End Sub
+${['-2147483647 - 1', -2147483647, -2147483646, -1073741825, -65535, -38, -37, -36, -1,
+    0, 1, 6, 7, 8, 65535, 1073741825, 2147483646, 2147483647].map(x => 'Quotients ' + x).join('\n')}
+`,
+    integerStorage: `Dim a(2047), b(2047), c(2047), d(2047), e(2047) As Integer
+Dim i As Integer
+For i = 0 To 2047
+ a(i) = i Mod 256
+ b(i) = (i Mod 256) - 128
+ c(i) = 65535
+ d(i) = -32768
+ e(i) = 1
+Next
+d(255) = 32767
+e(2047) = 65536
+For i = 0 To 2047 Step 255
+ Print a(i), b(i), c(i), d(i), e(i)
+Next
+Print a(2047), b(2047), c(2047), d(2047), e(2047)
+`,
+    dynamicBulk: `Sub CopyRange(n As Integer)
+ Dim a(n), b(n) As Integer
+ Dim i, r As Integer
+ For r = 5 To 17
+  For i = 3 To n
+   a(i) = 42
+  Next
+ Next
+ Print r, i
+ For r = 9 To 37
+  For i = 2 To n
+   b(i) = a(i)
+  Next
+ Next
+ Print r, i
+ For i = 0 To n
+  Print b(i)
+ Next
+End Sub
+CopyRange -1
+CopyRange 0
+CopyRange 2
+CopyRange 35
+`,
+    dynamicUpdate: `Sub UpdateValues(n As Integer)
+ Dim a(n), b(n), c(n) As Integer
+ Dim i, r As Integer
+ For i = 0 To n
+  a(i) = i - 42
+  b(i) = 3 * i
+  c(i) = i + 2
+ Next
+ For r = 5 To 17
+  For i = 2 To n
+   a(i) = b(i) - (c(i) - a(i) * 3)
+  Next
+ Next
+ Print r, i
+ For i = 0 To n
+  Print a(i)
+ Next
+End Sub
+${[-1, 0, 1, 2, 8, 16, 17, 18, 33, 99].map(n => 'UpdateValues ' + n).join('\n')}
+`,
     square: `Dim a(84) As Single
 Dim i, r As Integer
 For i = 0 To 84
@@ -437,6 +504,28 @@ Print 1.0 / a(0), a(1), a(2), 1.0 / a(66)
       ' Return x\nEnd Function\nDim i, n As Integer\nFor i = 0 To 65\n n = Mix(i) + Mix(n)\nNext\nPrint n\n',
   };
   for (const [type, expr] of [['Integer', 'a(i) * 2 - 1'], ['Single', 'a(i) * CSng(1.013) + CSng(0.13)'], ['Double', 'a(i) * 1.013 - 0.13']]) {
+    const update = {
+      Integer: 'a(i) * b(i) + c(i)',
+      Single: 'b(i) - a(i) * a(i)',
+      Double: 'a(i) + b(i) * c(i)',
+    }[type];
+    cases['inputs' + type] = `Dim a(84), b(84), c(84) As ${type}
+Dim i, r As Integer
+For i = 0 To 84
+ a(i) = i Mod 2
+ b(i) = i Mod 3
+ c(i) = i - 20
+Next
+For r = 1 To 17
+ For i = 1 To 83
+  a(i) = ${update}
+ Next
+Next
+Print i, r
+For i = 0 To 84
+ Print a(i)
+Next
+`;
     cases[type] = `Dim a(84) As ${type}
 Dim i, r As Integer
 For i = 0 To 84

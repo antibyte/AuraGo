@@ -34,29 +34,72 @@ func (fc *fctx) emitArrayKernel(k *arrayKernel) {
 	switch {
 	case k.fused:
 	case len(k.ops) == 0:
-		h := fc.heapIdx(k.store)
-		fc.get(k.store.Args[0])
-		a.I32Const(u.start)
-		if k.load == nil {
-			fc.kernelOperand(k.store.Args[2])
-			a.I32Const(u.end - u.start)
-			a.ArrayFill(h)
-		} else {
-			fc.get(k.load.Args[0])
-			a.I32Const(u.start)
-			a.I32Const(u.end - u.start)
-			a.ArrayCopy(h, h)
-		}
+		fc.emitBulk(k)
 	default:
 		fc.emitUpdates(k)
 	}
-	a.I32Const(u.end)
+	fc.finalIndex(u)
 	a.LocalSet(fc.local[u.iv])
 	for _, p := range u.loop.Header.Params {
 		if p != u.iv {
-			a.I32Const(k.span.end)
+			fc.finalIndex(k.span)
 			a.LocalSet(fc.local[p])
 		}
+	}
+}
+
+// An empty For loop leaves the counter at its initial value.
+func (fc *fctx) finalIndex(u *unitLoop) {
+	a := &fc.a
+	if u.limit == nil {
+		a.I32Const(u.end)
+		return
+	}
+	fc.get(u.limit)
+	a.I32Const(1)
+	a.Op(wasm.OpI32Add)
+	if u.start > 0 {
+		a.I32Const(u.start)
+		fc.get(u.limit)
+		a.I32Const(u.start)
+		a.Op(wasm.OpI32GeS)
+		a.Select()
+	}
+}
+
+// Invariant fills and copies have the same effect on every repetition.
+// Skip empty ranges entirely: even a zero-length bulk op checks its offset.
+func (fc *fctx) emitBulk(k *arrayKernel) {
+	u, a := k.span, &fc.a
+	if u.limit != nil {
+		fc.get(u.limit)
+		a.I32Const(u.start)
+		a.Op(wasm.OpI32GeS)
+		a.If(wasm.BlockEmpty)
+	}
+	h := fc.heapIdx(k.store)
+	fc.get(k.store.Args[0])
+	a.I32Const(u.start)
+	if k.load == nil {
+		fc.kernelOperand(k.store.Args[2])
+	} else {
+		fc.get(k.load.Args[0])
+		a.I32Const(u.start)
+	}
+	if u.limit == nil {
+		a.I32Const(u.end - u.start)
+	} else {
+		fc.get(u.limit)
+		a.I32Const(1 - u.start)
+		a.Op(wasm.OpI32Add)
+	}
+	if k.load == nil {
+		a.ArrayFill(h)
+	} else {
+		a.ArrayCopy(h, h)
+	}
+	if u.limit != nil {
+		a.End()
 	}
 }
 
@@ -87,14 +130,22 @@ func (fc *fctx) emitUpdates(k *arrayKernel) {
 	// GC arrays have no vector load. Amortize packing over multiple
 	// traversals. Extra independent recurrences hide arithmetic latency.
 	vec := vectorOps{lanes: 1}
-	if fc.g.o.SIMD && repeats >= 8 && n >= 16 {
+	if fc.g.o.SIMD && repeats >= 8 && (u.limit != nil || n >= 16) {
 		vec = vectorFor(k.load.Type)
 	}
 	groups := 4
-	if repeats >= 8 && n >= 64 && len(k.ops) <= 2 {
+	if k.inputs >= 3 {
+		groups = 2
+	} else if k.inputs == 0 && repeats >= 8 && n >= 64 && len(k.ops) <= 2 {
 		groups = 8
 	}
 	width := int32(groups) * vec.lanes
+	if u.limit != nil {
+		// The scalar group resumes at the first unprocessed index.
+		fc.emitGroups(k, vec, u.start, 0, groups, repeats)
+		fc.emitGroups(k, vectorOps{lanes: 1}, 0, 0, 1, repeats)
+		return
+	}
 	split := u.end - n%width
 	fc.emitGroups(k, vec, u.start, split, groups, repeats)
 	if split != u.end {
@@ -115,31 +166,52 @@ func (fc *fctx) emitGroups(k *arrayKernel, vec vectorOps, start, end int32, grou
 	if vector {
 		fc.g.vectorized = true
 		t = wasm.V128
-		for i, op := range k.ops {
-			if square(op) {
-				continue
-			}
-			fc.kernelOperand(op.Args[1])
-			a.SIMD(vec.splat)
-			a.LocalSet(fc.temp(t, 2+groups+i))
-		}
 	}
 	acc := func(j int) uint32 { return fc.temp(t, 2+j) }
-	address := func(j int, lane int32) {
-		fc.get(data)
+	// Each read-only element expression occupies one register per group.
+	// All groups share a splat for a uniform operand.
+	base := make([]int, len(k.ops))
+	next := 2 + groups
+	for i, op := range k.ops {
+		base[i] = next
+		switch {
+		case op.indexed:
+			next += groups
+		case vector && op.other != nil:
+			fc.kernelOperand(op.other)
+			a.SIMD(vec.splat)
+			a.LocalSet(fc.temp(t, next))
+			next++
+		}
+	}
+	address := func(src *ir.Value, j int, lane int32) {
+		fc.get(src)
 		a.LocalGet(idx)
 		if offset := int32(j)*vec.lanes + lane; offset > 0 {
 			a.I32Const(offset)
 			a.Op(wasm.OpI32Add)
 		}
 	}
-	a.I32Const(start)
-	a.LocalSet(idx)
-	a.Loop(wasm.BlockEmpty)
-	for j := 0; j < groups; j++ {
-		for lane := int32(0); lane < vec.lanes; lane++ {
-			address(j, lane)
+	// Compute read-only inputs once per lane. All operands have the
+	// destination element type. Keep scalar rounding at each operation.
+	var element func(*ir.Value, int, int32)
+	element = func(v *ir.Value, j int, lane int32) {
+		switch {
+		case invariant(v, k.span.loop):
+			fc.kernelOperand(v)
+		case v.Op == ir.OpDataGet:
+			address(v.Args[0], j, lane)
 			a.ArrayGet(h)
+		default:
+			element(v.Args[0], j, lane)
+			element(v.Args[1], j, lane)
+			ops, _ := binOpcode(v.Op)
+			a.Op(ops[kidx(v.Type)])
+		}
+	}
+	load := func(v *ir.Value, j int, local uint32) {
+		for lane := int32(0); lane < vec.lanes; lane++ {
+			element(v, j, lane)
 			if vector {
 				if lane == 0 {
 					a.SIMD(vec.splat)
@@ -148,7 +220,37 @@ func (fc *fctx) emitGroups(k *arrayKernel, vec vectorOps, start, end int32, grou
 				}
 			}
 		}
-		a.LocalSet(acc(j))
+		a.LocalSet(local)
+	}
+	width := int32(groups) * vec.lanes
+	limit := k.span.limit
+	// The limit is at least -1. Subtracting a group width cannot
+	// underflow, even for an empty array or a very large start.
+	hasGroup := func() {
+		a.LocalGet(idx)
+		fc.get(limit)
+		if width > 1 {
+			a.I32Const(width - 1)
+			a.Op(wasm.OpI32Sub)
+		}
+		a.Op(wasm.OpI32LeS)
+	}
+	if limit == nil || width > 1 {
+		a.I32Const(start)
+		a.LocalSet(idx)
+	}
+	if limit != nil {
+		hasGroup()
+		a.If(wasm.BlockEmpty)
+	}
+	a.Loop(wasm.BlockEmpty)
+	for j := 0; j < groups; j++ {
+		load(k.load, j, acc(j))
+		for i, op := range k.ops {
+			if op.indexed {
+				load(op.other, j, fc.temp(t, base[i]+j))
+			}
+		}
 	}
 	if repeats > 1 {
 		a.I32Const(repeats)
@@ -156,35 +258,7 @@ func (fc *fctx) emitGroups(k *arrayKernel, vec vectorOps, start, end int32, grou
 		a.Loop(wasm.BlockEmpty)
 	}
 	for j := 0; j < groups; j++ {
-		a.LocalGet(acc(j))
-		for i, op := range k.ops {
-			if square(op) {
-				// After a preceding operation (including a fused traversal)
-				// the current element is on the stack, not in acc yet.
-				if i != 0 {
-					a.LocalTee(acc(j))
-				}
-				a.LocalGet(acc(j))
-			} else if vector {
-				a.LocalGet(fc.temp(t, 2+groups+i))
-			} else {
-				fc.kernelOperand(op.Args[1])
-			}
-			if vector {
-				switch op.Op {
-				case ir.OpAdd:
-					a.SIMD(vec.add)
-				case ir.OpSub:
-					a.SIMD(vec.sub)
-				case ir.OpMul:
-					a.SIMD(vec.mul)
-				}
-			} else {
-				ops, _ := binOpcode(op.Op)
-				a.Op(ops[kidx(op.Type)])
-			}
-		}
-		a.LocalSet(acc(j))
+		fc.emitArrayStep(k, vec, t, base, j, acc(j))
 	}
 	if repeats > 1 {
 		a.LocalGet(counter)
@@ -196,7 +270,7 @@ func (fc *fctx) emitGroups(k *arrayKernel, vec vectorOps, start, end int32, grou
 	}
 	for j := 0; j < groups; j++ {
 		for lane := int32(0); lane < vec.lanes; lane++ {
-			address(j, lane)
+			address(data, j, lane)
 			a.LocalGet(acc(j))
 			if vector {
 				a.SIMDLane(vec.extract, byte(lane))
@@ -205,11 +279,68 @@ func (fc *fctx) emitGroups(k *arrayKernel, vec vectorOps, start, end int32, grou
 		}
 	}
 	a.LocalGet(idx)
-	a.I32Const(int32(groups) * vec.lanes)
+	a.I32Const(width)
 	a.Op(wasm.OpI32Add)
-	a.LocalTee(idx)
-	a.I32Const(end)
-	a.Op(wasm.OpI32LtS)
+	if limit == nil {
+		a.LocalTee(idx)
+		a.I32Const(end)
+		a.Op(wasm.OpI32LtS)
+	} else {
+		a.LocalSet(idx)
+		hasGroup()
+	}
 	a.BrIf(0)
 	a.End()
+	if limit != nil {
+		a.End()
+	}
+}
+
+// emitArrayStep applies the same ordered recurrence to a scalar or vector.
+func (fc *fctx) emitArrayStep(k *arrayKernel, vec vectorOps, t wasm.ValType, base []int, group int, acc uint32) {
+	a := &fc.a
+	operand := func(i int) {
+		step := k.ops[i]
+		switch {
+		case step.indexed:
+			a.LocalGet(fc.temp(t, base[i]+group))
+		case vec.lanes > 1:
+			a.LocalGet(fc.temp(t, base[i]))
+		default:
+			fc.kernelOperand(step.other)
+		}
+	}
+	// Stack left operands in reverse order so even nested subtraction
+	// keeps the original operand order without a temporary.
+	for i := len(k.ops) - 1; i >= 0; i-- {
+		if k.ops[i].left {
+			operand(i)
+		}
+	}
+	a.LocalGet(acc)
+	for i, step := range k.ops {
+		if step.other == nil {
+			// A square after another operation needs the current result.
+			if i != 0 {
+				a.LocalTee(acc)
+			}
+			a.LocalGet(acc)
+		} else if !step.left {
+			operand(i)
+		}
+		if vec.lanes == 1 {
+			ops, _ := binOpcode(step.op)
+			a.Op(ops[kidx(k.load.Type)])
+			continue
+		}
+		switch step.op {
+		case ir.OpAdd:
+			a.SIMD(vec.add)
+		case ir.OpSub:
+			a.SIMD(vec.sub)
+		case ir.OpMul:
+			a.SIMD(vec.mul)
+		}
+	}
+	a.LocalSet(acc)
 }

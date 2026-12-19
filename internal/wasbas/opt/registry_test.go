@@ -70,6 +70,7 @@ func TestProfileSets(t *testing.T) {
 	release, ide := all, all
 	release.InlineBudget, release.InlineSingle = 60, 200
 	release.Specialize, release.HoistParams = true, true
+	release.PackArrays = true
 	ide.InlineBudget = 30
 	ide.SelfInline = false
 	if ForProfile(ir.ProfileDebug) != (Options{}) {

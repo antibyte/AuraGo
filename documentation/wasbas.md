@@ -187,7 +187,7 @@ Exit codes:
 - A name that `wasbas-dev passes` lists turns that pass on; `-name` turns it off.
 - `wasbas-dev passes` lists seven compiler toggles after the IR passes.
   - `fuelthin` thins fuel checks in Debug and IDE-Run.
-  - `packed` stores Byte, SByte, Short, UShort and Boolean array elements in 8 or 16 bits.
+  - `packed` stores Byte, SByte, Short, UShort and Boolean array elements in 8 or 16 bits. Release can also pack private Integer arrays when `range` proves that every value fits.
   - `resumeloops` keeps resumable loops reducible with loop-safe resume entries and rematerialized constants.
   - `peephole` folds redundant copies, branch negations, adjacent local stores and loads, and arithmetic on integer constants.
   - `literals` reuses short string literals inside IDE-Run and Release loops.
@@ -969,9 +969,29 @@ The target from the design spec is at least 30M IR ops/s. Measured 2026-12-05 on
 
 Choose **Release** in the IDE. Before sending `POST /api/wasbas/build` the IDE validates a small WebAssembly module with `i32x4.splat`. It sends `"simd": true` only on success. Requests without that capability use scalar code. The CLI enables SIMD by default in Release. For a portable scalar build use `wasbas-dev build --profile release --passes default,-simd -o app.wasm main.bas`.
 
-The compiler recognizes ascending unit-step loops over a fixed backing array when it can prove the entire interval is valid. Matching fills and same-index copies become `array.fill` and `array.copy`. Adjacent arithmetic updates to the same range can share a traversal. For repeated independent updates such as `a(i) = a(i) * factor + bias`, Release keeps multiple elements in registers across repetitions. It preserves the order of arithmetic within each element. It uses four Integer or Single lanes or two Double lanes for sufficiently large loops and handles leftover elements with scalar instructions. The GC arrays stay in place. A loop with carried data dependencies, unresolved checks, calls or resumable execution retains the ordinary path. Use `--passes default,-arrayloops` to compare.
+The compiler recognizes ascending unit-step loops over a fresh backing array when it can prove the entire interval is valid. Matching fills and same-index copies become `array.fill` and `array.copy`. Adjacent arithmetic updates to the same range can share a traversal. For repeated independent updates such as `a(i) = a(i) * factor + bias`, Release keeps multiple elements in registers across repetitions. It preserves the order of arithmetic within each element. It uses four Integer or Single lanes or two Double lanes for sufficiently large loops and handles leftover elements with scalar instructions. The GC arrays stay in place. A loop with carried data dependencies, unresolved checks, calls or resumable execution retains the ordinary path. Use `--passes default,-arrayloops` to compare.
 
 The range pass turns division and remainder by positive powers of two into shifts and masks for proven nonnegative dividends. Signed division still rounds toward zero. Overflow checks remain separate. The emitter places single-use numeric constants at their use sites, keeps eligible intermediate values on the operand stack and combines adjacent `local.set` and `local.get` at instruction boundaries. Short immutable string literals in loops are cached lazily per activation, up to 32 entries of at most 256 UTF-16 units. `InStr` has a direct search for a single UTF-16 unit.
+
+### Release array and arithmetic optimizations
+
+- A loop like `For i = 1 To n` can use an array allocated with `Dim a(n)` even when the caller provides `n`. The compiler requires the same upper bound for every participating zero-based allocation and a successful dimension check. Programs with catchable errors retain the ordinary dynamic loop. A zero-trip loop leaves its counter at the starting value.
+- Repeating `a(i) = a(i) * b(i) + c(i)` can keep all three elements in registers. Each input must use a separate backing store from the destination and remain read-only during the loop. The compiler preserves subtraction order and rounds each Single operation separately. A repeated invariant fill or copy needs only one traversal. Compare with `--passes default,-arrayloops` and `--passes default,-simd`.
+- For a private Integer buffer of at least 1,024 elements, the range pass checks initialization and every write. If all values fit, the compiler uses signed or unsigned 8- or 16-bit storage and extends reads back to Integer. An escaping reference, unknown write range or direct copy to another array keeps the original width. Compare with `--passes default,-packed`.
+- For Integer division and `Mod` with a constant divisor whose absolute value is greater than one and not a power of two, Release uses a widened multiply, shift and sign correction. The quotient rounds toward zero and the remainder keeps the dividend's sign. Division by zero and checked overflow still use their original error paths. Compare with `--passes default,-peephole`.
+
+Run `node scripts/wasbas/bench-release.mjs` to compare each optimization with its disabled variant. The script checks every result against an independent JavaScript implementation and times only the Wasm entry point. It reports module bytes and median milliseconds across 15 interleaved runs after five warm-ups. The toggles disable whole groups of optimizations. Results depend on the engine, machine and workload.
+
+For a direct comparison, run `node scripts/wasbas/bench-release.mjs --baseline /path/to/previous/wasbas-dev`. Both compilers build the same four inputs with `--profile release --passes default`. The table compares commit `67c1d6ec9` with these optimizations on an i7-11700B running Node 24.11.1 (V8 13.6). Each median covers 21 interleaved calls after five warm-ups per build. Compilation and instantiation are excluded. The array tests repeat a multiply and add 1,024 times over 32,770 Single elements. The dynamic case also runs a second call with 500 elements.
+
+| Workload | Previous ms | Optimized ms | Speedup | Wasm bytes, previous → optimized |
+| --- | ---: | ---: | ---: | ---: |
+| Prime sieve | 91.467 | 61.277 | 1.49× | 1,363 → 1,366 |
+| Signed division and remainder | 52.703 | 41.969 | 1.26× | 1,383 → 1,419 |
+| Fixed array bounds | 49.265 | 5.943 | 8.29× | 1,302 → 2,324 |
+| Dynamic array bounds | 56.650 | 6.313 | 8.97× | 1,375 → 2,415 |
+
+The larger modules include unrolled vector code and scalar tails. The speedups apply to these loops on this engine.
 
 ### PULSE 128 and live audio
 
