@@ -456,7 +456,7 @@ func TestPassesCommandAndFlag(t *testing.T) {
 	path := program(t, "Print 1 + 2\n")
 	out := filepath.Join(t.TempDir(), "out.wasm")
 	code, _, stderr = runCLI(t, "build", "--profile", "ide", "-o", out, "--passes", "bogus", path)
-	if want := "build: --passes: unknown pass \"bogus\" (valid: constfold, copyprop, dce, simplifycfg, promote, sccp, gvn, licm, range, strbuild, inline, unroll, sra, strchar, fuelthin, packed, resumeloops, peephole, literals, arrayloops, simd, default, none, all)\n"; code != 2 || stderr != want {
+	if want := "build: --passes: unknown pass \"bogus\" (valid: constfold, copyprop, dce, simplifycfg, promote, sccp, gvn, licm, range, strbuild, inline, unroll, sra, strchar, selfinline, fuelthin, packed, resumeloops, peephole, literals, arrayloops, simd, default, none, all)\n"; code != 2 || stderr != want {
 		t.Fatalf("build --passes bogus: exit %d, stderr %q", code, stderr)
 	}
 	code, _, stderr = runCLI(t, "build", "--profile", "ide", "-o", out, "--passes", "-packed,-resumeloops,-peephole", path)

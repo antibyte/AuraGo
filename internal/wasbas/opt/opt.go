@@ -162,6 +162,7 @@ func pipeline(ctx context.Context, m *ir.Module, o Options) (int, error) {
 		{name: "promote", on: o.Promote, run: promote, effects: true},
 		{name: "strchar", on: o.StrChar, run: strChar},
 		{name: "inline", on: o.Inline, module: inline},
+		{name: "selfinline", on: o.SelfInline, module: selfInline},
 		{name: "promote", on: o.Promote, run: promote, effects: true},
 	}
 	fix := []pass{

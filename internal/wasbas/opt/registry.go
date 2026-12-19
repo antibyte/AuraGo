@@ -16,6 +16,9 @@ type Options struct {
 	// SRA is scalar replacement of TYPE values (P5b-2); it runs in the fixpoint after copyprop.
 	SRA bool
 
+	// SelfInline copies small directly recursive functions into themselves (Release only: IDE-Run measured no gain).
+	SelfInline bool
+
 	InlineBudget int          // base callee cost in IR values, 0 means 30
 	InlineSingle int          // largest callee with exactly one call site in the module; 0 turns the rule off
 	Specialize   bool         // price constant arguments and hot functions in Release
@@ -30,7 +33,7 @@ type Pass struct {
 }
 
 // Passes is the pass table, in this order: constfold, copyprop, dce, simplifycfg, promote, sccp,
-// gvn, licm, range, strbuild, inline, unroll, sra, strchar. It is the only source of pass names.
+// gvn, licm, range, strbuild, inline, unroll, sra, strchar, selfinline. It is the only source of pass names.
 var Passes = []Pass{
 	{Name: "constfold", Desc: "fold constant operations, passing checks and constant branches", Field: func(o *Options) *bool { return &o.ConstFold }},
 	{Name: "copyprop", Desc: "replace copies and trivial block parameters", Field: func(o *Options) *bool { return &o.CopyProp }},
@@ -46,6 +49,7 @@ var Passes = []Pass{
 	{Name: "unroll", Desc: "fully unroll innermost loops with at most 8 iterations", Field: func(o *Options) *bool { return &o.Unroll }},
 	{Name: "sra", Desc: "scalar replacement of TYPE values that do not escape; their fields become SSA values", Field: func(o *Options) *bool { return &o.SRA }},
 	{Name: "strchar", Desc: "compare Mid$(s, k, 1) with one-character constants as code units, without the string", Field: func(o *Options) *bool { return &o.StrChar }},
+	{Name: "selfinline", Desc: "copy small, directly recursive functions into themselves for a bounded number of levels", Field: func(o *Options) *bool { return &o.SelfInline }},
 }
 
 // DefaultOptions returns ForProfile(ir.ProfileIDERun).
@@ -57,7 +61,7 @@ func BaseOptions() Options {
 }
 
 // ForProfile returns the pass set of profile p (P5-6): no pass for Debug; every pass with the
-// inline budgets 60 and 200 for Release; every pass with the inline budget 30 for IDE-Run,
+// inline budgets 60 and 200 for Release; every pass with the inline budget 30 and no selfinline for IDE-Run,
 // ProfileNone and any other value.
 func ForProfile(p ir.Profile) Options {
 	if p == ir.ProfileDebug {
@@ -70,6 +74,7 @@ func ForProfile(p ir.Profile) Options {
 		o.Specialize = true
 	} else {
 		o.InlineBudget = 30
+		o.SelfInline = false
 	}
 	return o
 }
