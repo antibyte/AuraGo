@@ -42,7 +42,7 @@ these blasts. Source credits are in `foley/CREDITS.md`.
 - Keep nine mono `briefing/` narrations per language (seven maps and two
   alternative rule sets), credited in `radio/LICENSE.md`. Ship a stereo
   `music/briefing.ogg` and a looping mono `foley/projector.ogg`.
-- Ship 447 clips, including ten CC0 effects, 429 ElevenLabs recordings
+- Ship 453 clips, including ten CC0 effects, 435 ElevenLabs recordings
   (including four distinct male grenade shouts per language in `warning/` and
   48 urgent mission reports in `radio/`), with voice credits in `radio/LICENSE.md`,
   six supplied effects for the launcher, four hand grenade blasts and landing,
@@ -53,6 +53,8 @@ these blasts. Source credits are in `foley/CREDITS.md`.
   `music/dawn.ogg` and `music/iron.ogg`, seven outdoor and two indoor beds in
   stereo. Verify the coda and quiet loop boundary. Keep positional effects
   and voices mono, including the six distant `foley/far-*.ogg` one-shots.
+  Keep `foley/post-radio.ogg` gapless at 10 seconds and ship all five
+  `foley/bulb-1.ogg` through `foley/bulb-5.ogg` one-shots.
   Keep the mono ElevenLabs `grenade-soft` thud separate from the supplied hard landing.
   Keep the ElevenLabs `rocket-impact` separate from `rocket-launch` and `blast-heavy`.
   Keep the trunk fracture, pressure hit and two pack throws distinct and mono.

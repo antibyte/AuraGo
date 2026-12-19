@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1123701,
-      "sha256": "6a5c3a354c8c09cc6475f843fcc6eeb182eccdfe301f1cee8c8d5a7d5c644b1a"
+      "bytes": 1127775,
+      "sha256": "21bb8967d4108bd022840c99cceccd13057945ea3e46a90c505bb43a5e4c45aa"
     },
     "simulation.js": {
-      "bytes": 244489,
-      "sha256": "86d2fabe8f6131385e0533e02855559e88370f5b0e93ed19f59808115859b8c3"
+      "bytes": 244494,
+      "sha256": "5e432b23210b37f2a8cb90113b7cc53baf87c77be648093f6af55a9990608c44"
     }
   },
   "audio": {
@@ -1112,6 +1112,26 @@
       "bytes": 10920,
       "sha256": "e2eb7a8c860b18ab16d012001f18339478f9d9c7eddfb6d08d0545f31f687c04"
     },
+    "foley/bulb-1.ogg": {
+      "bytes": 13074,
+      "sha256": "cedd5c171c6d13091d8042589c14b699f45eb169bfc03c6de04dc95d0b2291f8"
+    },
+    "foley/bulb-2.ogg": {
+      "bytes": 10394,
+      "sha256": "9af584d9e9b680e1fa84541d7e07385c83236ec109cc45569eb033ae1b206309"
+    },
+    "foley/bulb-3.ogg": {
+      "bytes": 13137,
+      "sha256": "c03ea5624a4920f0a7922f6d09f42ab76187d4eb1a62432caacc6b83787c6ad0"
+    },
+    "foley/bulb-4.ogg": {
+      "bytes": 11966,
+      "sha256": "384dc0b72a2707997dbf50ffe68afd29b4e99bda461a40db9789ea87ef323870"
+    },
+    "foley/bulb-5.ogg": {
+      "bytes": 13668,
+      "sha256": "f0ccea752f38eeed83c080556080723aa0e84892a5f26ccf3b34ce967138cbe6"
+    },
     "foley/bullet-pass.ogg": {
       "bytes": 5203,
       "sha256": "73362df1a9406bc2790d3ca910ec14e0864873232383541df96ad12dc10bdf5d"
@@ -1295,6 +1315,10 @@
     "foley/pliers.ogg": {
       "bytes": 7353,
       "sha256": "2b6784aae2566fe6e95d82352995991a66bb5e744950c989c0c841b51425df58"
+    },
+    "foley/post-radio.ogg": {
+      "bytes": 81015,
+      "sha256": "8d518301a4871234f280792d53e7edd6f021ae3e4770cdfcafe48633de775b62"
     },
     "foley/pressure.ogg": {
       "bytes": 9765,

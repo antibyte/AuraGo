@@ -1,6 +1,7 @@
 import { mechanicalBuffer, mechanicalCues, repairTools } from './mechanical.js';
 import { actionAudio } from './action-audio.js';
-import { bodyHits, fourTakes, hitVoices, takeRotation } from './audio-takes.js';
+import { postReceiver } from './post-radio.js';
+import { bodyHits, bulbs, fourTakes, hitVoices, takeRotation } from './audio-takes.js';
 import { airstrikeReport, hearing } from './airstrike-audio.js';
 import { maxActors } from './maps.js';
 import { distantLayers } from './horizon.js';
@@ -69,6 +70,7 @@ export function createAudio(asset, options) {
         field,
         wounded,
         tools,
+        receiverSet,
         below = false,
         selected = '',
         generation = 0,
@@ -80,6 +82,7 @@ export function createAudio(asset, options) {
     let panelTimer, line, radioTeam;
     const chooseRadio = radioRotation();
     const chooseGrenade = takeRotation(grenadeReport);
+    const chooseBulb = takeRotation(bulbs);
     const chooseGrunt = takeRotation(knifeGrunts);
     const steps = new Uint32Array(maxActors);
     const cache = new Map();
@@ -102,6 +105,7 @@ export function createAudio(asset, options) {
             effects = context.createGain();
             effects.connect(ears.world);
             tools = repairTools(context, effects, buffer);
+            receiverSet = postReceiver(context, effects, buffer);
             beds = ambience(context, effects, buffer);
             horizon = distantLayers(context, effects, buffer);
             radio = receiver(context, ears.world, effects, buffer);
@@ -143,6 +147,7 @@ export function createAudio(asset, options) {
             field?.reset();
             stopSpeech();
             tools?.stop();
+            receiverSet?.stop();
             beds?.clearSmoke();
             wounded.reset();
             horizon.clear();
@@ -274,6 +279,7 @@ export function createAudio(asset, options) {
         actions.reset();
         mechanics.reset();
         tools?.stop();
+        receiverSet?.stop();
         heart?.stop();
         field?.reset();
         wounded?.reset();
@@ -337,7 +343,7 @@ export function createAudio(asset, options) {
         for (const lang of ['en', 'de']) for (const clip of radioClips(lang + '-start')) buffer('radio/' + clip);
         for (const id of painFiles) buffer('pain/' + id);
         for (const id of hitVoices) buffer('pain/' + id);
-        for (const clip of [...bodyHits, 'bullet-pass']) buffer('foley/' + clip);
+        for (const clip of [...bulbs, ...bodyHits, 'bullet-pass']) buffer('foley/' + clip);
     }
     function consume(events, s, world, subtitle) {
         const p = s.camera ?? s.actors[s.player];
@@ -381,6 +387,7 @@ export function createAudio(asset, options) {
             beds.update(s, p, world, inside, play);
             mechanics.update(s, p, play);
             tools.update(s, p, world.tunnel);
+            receiverSet.update(s, p);
         }
         const indoor =
             inside || world.site.blocks.some(([x, z, w, d]) => Math.abs(p.x - x) < w / 2 && Math.abs(p.z - z) < d / 2);
@@ -397,6 +404,12 @@ export function createAudio(asset, options) {
             const pan = (dz * Math.cos(p.yaw) - dx * Math.sin(p.yaw)) / (dist + 0.5);
             const acrossFloor = world.tunnel && e.y < -1 !== inside;
             const gain = (acrossFloor ? 0.16 : 1) / (1 + dist * 0.17);
+            if (e.type === 'bulb') {
+                const d = Math.hypot(dx, dz, e.y - p.y - (s.camera ? 0 : (p.height ?? 1.7) * 0.9));
+                if (d < 21 && options.volume)
+                    play('foley/' + chooseBulb(), gain * 0.93 * (1 - d / 21), pan, false, 0, 1, indoor, false, fractures);
+                continue;
+            }
             if (e.type === 'shout' && e.code === 'grenade') {
                 const distance = Math.hypot(dx, dz, (e.y ?? 0) - (p.y ?? 0));
                 if (distance < 24 && !acrossFloor && s.time >= warningUntil) {

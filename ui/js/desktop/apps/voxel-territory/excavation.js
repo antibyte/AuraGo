@@ -26,6 +26,7 @@ export function excavation(world, Batch, scene, material) {
         for (let i = tile(box[0] - pad); i <= right; i++)
             for (let j = tile(box[2] - pad); j <= far; j++) fn(i * 512 + j);
     }
+    const bulbs = new Set();
     function register(mesh, boxes) {
         const groups = new Map();
         for (let i = 0; i < boxes.length; i++) {
@@ -38,6 +39,7 @@ export function excavation(world, Batch, scene, material) {
                 groups.set(key, group);
             }
             const entry = { box, group, i };
+            if (box.bulb) bulbs.add(entry);
             if (box.frame) attach(members, box.frame, entry);
             if (box.mount) attach(mounts, box.mount, entry);
             const pile = world.walls[box[8]];
@@ -442,5 +444,23 @@ export function excavation(world, Batch, scene, material) {
         }
         return best;
     }
-    return { register, sync, surface, face, detachPanels };
+    // Leave an asymmetric, blackened glass rim in the original fitting.
+    // These fragments stay in its cut group and follow any later collapse.
+    function shatter(entry) {
+        const b = entry.box, pieces = [];
+        const wide = b[3] - b[0] > b[5] - b[2] ? 0 : 2;
+        for (const part of entry.group.changed.get(entry) || [b]) {
+            for (const side of [0, 1]) {
+                const stub = part.slice(0, 6);
+                const length = part[wide + 3] - part[wide];
+                if (side) stub[wide] += length * 0.73;
+                else stub[wide + 3] -= length * 0.81;
+                stub[4] -= (part[4] - part[1]) * (side ? 0.52 : 0.17);
+                pieces.push(stub);
+            }
+        }
+        b[6] = 0x282522;
+        replace(entry, pieces);
+    }
+    return { register, sync, surface, face, detachPanels, bulbs, shatter, flush };
 }

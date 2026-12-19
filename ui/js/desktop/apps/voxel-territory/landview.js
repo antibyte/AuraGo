@@ -1,3 +1,4 @@
+import { bulb } from './lamp-damage.js';
 import * as T from 'three';
 import { snowman } from './snowman.js';
 import { streetscape } from './streetview.js';
@@ -42,7 +43,7 @@ function roofAccess(l, solid, lit) {
         B(post, top + 0.49, edge, 0.114, 0.94, 0.114, dark);
         B(post, top + 0.125, edge, 0.27, 0.12, 0.21, brass);
         for (const h of [1.32, top + 0.64]) B(rail, h, edge, 0.129, 0.54, 0.128, paint);
-        for (const h of [1.12, top + 0.8]) L(rail, h, edge, 0.132, 0.072, 0.131, 0xffdb81);
+        for (const h of [1.12, top + 0.8]) bulb(L(rail, h, edge, 0.132, 0.072, 0.131, 0xffdb81));
     }
     for (let i = 0; i < count; i++) {
         const h = first + i * pitch;
@@ -88,7 +89,7 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
     const B = (...v) => land.box(...v);
     const L = (...v) => {
         land.field?.emission?.(...v);
-        lit.box(...v);
+        return lit.box(...v);
     };
     const snow = w.site.mood === 'snow',
         sand = w.index < 3;
@@ -168,11 +169,10 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
         for (let i = 0; i < ladder.count; i++)
             B(ladder.x, ladder.first + i * ladder.pitch, lift.z, 0.105, 0.072, 1, brass, 1, lift.tag);
         for (const h of [0, ...levels]) {
-            L(lift.x + 0.464, h + 0.83, lift.z, 0.12, 0.064, 0.88, 0xffcb71, 1, lift.tag);
+            bulb(L(lift.x + 0.464, h + 0.83, lift.z, 0.12, 0.064, 0.88, 0xffcb71, 1, lift.tag));
             if (!tower) {
                 B(x, h + 2.94, z, 0.75, 0.115, 0.48, dark);
-                L(x, h + 2.855, z, 0.54, 0.106, 0.29, 0xffcf81);
-                lamps.push([x, h + 2.58, z]);
+                bulb(L(x, h + 2.855, z, 0.54, 0.106, 0.29, 0xffcf81), [x, h + 2.58, z], lamps);
                 // A stripe per storey, visible on the inside return.
                 for (let i = 0; i < Math.round(h / storey); i++)
                     B(lift.x + 0.83, h + 0.28 + i * 0.15, lift.z, 0.16, 0.089, 0.51, brass);
@@ -241,9 +241,8 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
         if (tower) {
             B(x - 1.94, top + 1.2, z - 1.94, 0.09, 2.45, 0.09, dark);
             B(x - 1.94, top + 2.45, z - 1.94, 0.29, 0.084, 0.29, dark);
-            L(x - 1.94, top + 2.59, z - 1.94, 0.19, 0.215, 0.19, 0xffb755);
+            bulb(L(x - 1.94, top + 2.59, z - 1.94, 0.19, 0.215, 0.19, 0xffb755), [x - 1.94, top + 2.58, z - 1.94], lamps);
             B(x - 1.94, top + 2.72, z - 1.94, 0.26, 0.061, 0.26, dark);
-            lamps.push([x - 1.94, top + 2.58, z - 1.94]);
         } else {
             roofAccess(s.roof, B, L);
             const c = s.chimney;

@@ -2883,7 +2883,13 @@ function cathedralVisit() {
         assert.ok(clear(w, c.x + d * (lift.x - c.x), lift.z), 'blocked ladder approach');
     }
     const parts = [], lights = [], lamps = [];
-    cathedralView(c, (...b) => parts.push(b), (...b) => lights.push(b), lamps);
+    cathedralView(c, (...b) => parts.push(b), (...b) => {
+        lights.push(b);
+        return b;
+    }, lamps);
+    const sconces = lights.filter(b => b.bulb);
+    assert.equal(sconces.length, 8);
+    assert.equal(sconces.filter(b => lamps.includes(b.bulb.source)).length, 4);
     assert.ok(lights.length && lamps.length);
     const strips = lights.filter(b => Math.abs(b[1] - (c.top - 3.17)) < 0.001 && b[4] > 2.5);
     assert.equal(strips.length, 2 * 4 * 3 * 3);

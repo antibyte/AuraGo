@@ -82,8 +82,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
   The normal build needs no Rust installation. Hash the portrait and two print atlases
-  and the figure kit and embed all four in the offline preview. Verify the 447
-  outputs against `assets/voxel-territory/soundtrack.json`. Check the 429
+  and the figure kit and embed all four in the offline preview. Verify the 453
+  outputs against `assets/voxel-territory/soundtrack.json`. Check the 435
   ElevenLabs masters, eight original CC0 effects, two rendered outdoor blast mixes
   and eight supplied mono clips for four hand grenade blasts, landing, launcher,
   mortar impact and smoke. Check immediate normal-speed grenade playback, all
@@ -167,7 +167,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   release, damage order, post contests and incremental route parity on
   all maps. `test-voxel-territory-rendering.mjs` checks transparent draws,
   transform invalidation, vertex ranges and asynchronous profile cleanup.
-  Run both before the presentation suite and match workers.
+  `test-voxel-territory-fixtures.mjs` checks shot and blast damage,
+  relighting, glass sound rotation and receiver range and cancellation.
+  Run all three before the presentation suite and match workers.
   The offline suite also runs `test-voxel-territory-presentation.mjs`, `test-voxel-territory-rules.mjs`,
   `test-voxel-territory-specialists.mjs`, `test-voxel-territory-teamplay.mjs` and
   `test-voxel-territory-frostpass.mjs` once before the match workers for presentation,

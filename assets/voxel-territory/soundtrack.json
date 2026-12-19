@@ -5786,5 +5786,60 @@
     "duration_seconds": 0.328,
     "channels": 1,
     "peak_4x": 0.58062
+  },
+  "foley/post-radio": {
+    "model": "eleven_text_to_sound_v3",
+    "prompt": "A single 1940s shortwave field radio receiver, the sound from its little paper speaker close up. Continuous soft dry analog radio static, fine grain, intermittent faint scratchy crackle. A brief gently sliding heterodyne tuning whistle now and then, very short isolated bursts of Morse code beeping through the hiss. Uneven, sparse, realistic. No voices, no speech, no music, no footsteps. Seamless steady noise floor.",
+    "loop": true,
+    "master_sha256": "9824b563957dfe6ea0ac94a7bb360e3f809d9b8fc86d114cf0577317296ceaa5",
+    "sha256": "8d518301a4871234f280792d53e7edd6f021ae3e4770cdfcafe48633de775b62",
+    "duration_seconds": 10.0,
+    "channels": 1,
+    "peak_4x": 0.85986
+  },
+  "foley/bulb-1": {
+    "model": "eleven_text_to_sound_v3",
+    "prompt": "Single small lit incandescent light bulb shatters in a close dry Foley booth. Immediate crisp glass pop, fragile high brittle tinkling splinters scatter briefly then die away. Thin glass only. No gunfire, no music, no room reverb.",
+    "master_sha256": "b6370fc50f0c338047aab61aad78a8c1bb5073ae599303291dfd55024510ae6e",
+    "sha256": "cedd5c171c6d13091d8042589c14b699f45eb169bfc03c6de04dc95d0b2291f8",
+    "duration_seconds": 1.0,
+    "channels": 1,
+    "peak_4x": 0.87322
+  },
+  "foley/bulb-2": {
+    "model": "eleven_text_to_sound_v3",
+    "prompt": "Breaking glass! One fragile little lightbulb POPS sharply, shatters in a split second. Shower of glass shards. Centered dry close-up sound effect. Silent background.",
+    "master_sha256": "e55f0461f89be7462e722f2900e7042895aadcc0872a26abaa642e94e95e47b9",
+    "sha256": "9af584d9e9b680e1fa84541d7e07385c83236ec109cc45569eb033ae1b206309",
+    "duration_seconds": 0.8,
+    "channels": 1,
+    "peak_4x": 0.88411
+  },
+  "foley/bulb-3": {
+    "model": "eleven_text_to_sound_v3",
+    "prompt": "A lightbulb shatters. Sudden loud brittle glass pop and scattering broken glass crystals chime on a tile floor. Very close and distinct, realistic compact shattering glass sound effect.",
+    "master_sha256": "938ea8b551df5ddc9f6ace3007fc136640df9ecc0b1a054696b5c9297a9adcbc",
+    "sha256": "c03ea5624a4920f0a7922f6d09f42ab76187d4eb1a62432caacc6b83787c6ad0",
+    "duration_seconds": 1.04,
+    "channels": 1,
+    "peak_4x": 0.79985
+  },
+  "foley/bulb-4": {
+    "model": "eleven_text_to_sound_v3",
+    "prompt": "A small clear glass light bulb smashed in a single instant. Sharp glassy crack, a little tinkling shower of thin fragments bouncing quickly. Very short, dry, detailed high frequency texture, no heavy debris, no background, no gunshot.",
+    "master_sha256": "d42d361ddf681945250940087da9302304b897cc1272944aaaaebbd73b6d677c",
+    "sha256": "384dc0b72a2707997dbf50ffe68afd29b4e99bda461a40db9789ea87ef323870",
+    "duration_seconds": 0.92,
+    "channels": 1,
+    "peak_4x": 0.86311
+  },
+  "foley/bulb-5": {
+    "model": "eleven_text_to_sound_v3",
+    "prompt": "One frosted incandescent bulb breaking very close to the microphone. Glass shell pops with a bright delicate clink at the onset. A brief faint electrical fizz, fine splintering glass trails off with two little tinkles. Natural, isolated, no music or ambience.",
+    "master_sha256": "3ead0572cd08cc37e3e97503285a2a6814b6a2c9bb59ff81090c47391ff562fd",
+    "sha256": "f0ccea752f38eeed83c080556080723aa0e84892a5f26ccf3b34ce967138cbe6",
+    "duration_seconds": 1.118,
+    "channels": 1,
+    "peak_4x": 0.78745
   }
 }

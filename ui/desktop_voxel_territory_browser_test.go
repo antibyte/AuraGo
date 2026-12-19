@@ -370,6 +370,8 @@ await start();window.loaded=true;
                     const samples=clip.getChannelData(ch);
                     if(!samples.every(v=>Number.isFinite(v)&&Math.abs(v)<1)||!samples.some(v=>Math.abs(v)>.035))
                         throw Error('silent or clipped channel '+path);
+                    if(path==='foley/post-radio.ogg'&&(Math.abs(clip.duration-10)>.002||Math.abs(samples[0]-samples.at(-1))>.065))
+                        throw Error('field radio loop duration or seam');
                     if(tools.includes(path)&&(clip.duration<4||Math.abs(samples[0]-samples.at(-1))>.065))
                         throw Error('broken repair loop '+path);
                     if(path==='foley/rocket-launch.ogg'&&!samples.subarray(0,2400).some(v=>Math.abs(v)>.15))
@@ -392,8 +394,8 @@ await start();window.loaded=true;
             }));
             return files.length;
         }`).Int()
-		if decoded != 447 {
-			t.Fatalf("expected 447 audio clips, got %d", decoded)
+		if decoded != 453 {
+			t.Fatalf("expected 453 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}

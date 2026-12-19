@@ -40,6 +40,28 @@ def sustain(x, seconds):
     return np.concatenate([x[n:-n], seam])
 
 
+def field_receiver(x):
+    # Blend the receiver noise through the splice, then restore the exact
+    # period. Key a quiet callsign over it, with rounded edges like a valve set.
+    x = signal.resample(sustain(filter_band(x, (225, 4900), "bandpass"), 0.095), RATE * 10)
+    rms = np.sqrt(np.mean(x ** 2))
+    t = np.arange(len(x)) / RATE
+    for start, frequency, drift in ((0.95, 1370, -1170), (6.14, 920, 820)):
+        u = t - start
+        x += 0.47 * rms * np.exp(-((u - 0.23) / 0.132) ** 2) * np.sin(2 * np.pi * u * (frequency + drift * u / 2))
+    unit = 0.071
+    for start, code, hz in ((2.54, "...- -", 753), (7.39, "-.-", 794)):
+        for symbol in code:
+            if symbol == " ":
+                start += 2 * unit
+                continue
+            length = unit if symbol == "." else 3 * unit
+            i, n = round(start * RATE), round(length * RATE)
+            x[i:i+n] += 1.17 * rms * signal.windows.tukey(n, 0.014 / length) * np.sin(2 * np.pi * hz * t[i:i+n])
+            start += length + unit
+    return x
+
+
 def trim(x, speech):
     # Find energy in short blocks to retain the leading consonant or first impact.
     step = RATE // 500
@@ -117,7 +139,7 @@ def master(path, clips, supplied=None):
         return original_effect(take)
     x = read_master(path, clips, supplied)
     music, speech = area == "music", area in ("radio", "pain", "tunnel", "briefing", "warning", "medic")
-    mono_loops = ("static", "fire", "motor", "prop", "ratchet", "handsaw", "hammer", "tracks", "wheels", "projector")
+    mono_loops = ("static", "fire", "motor", "prop", "ratchet", "handsaw", "hammer", "tracks", "wheels", "projector", "post-radio")
     if path == "music/briefing":
         # Enter on the downbeat of the second variation, retaining the complete
         # brass cadence and the acoustic decay of the last chord.
@@ -182,6 +204,15 @@ def master(path, clips, supplied=None):
             # Isolate a single reflex, before the next breath or second sound.
             start, end = take["cut_ms"]
             x = x[round(RATE * start / 1000):round(RATE * end / 1000)]
+        elif name.startswith("bulb-"):
+            x = trim(filter_band(x, 245, "highpass"), False)
+            if name in ("bulb-1", "bulb-2"):
+                # Give the two fine fragment showers a short vacuum pop.
+                pop = read_master("foley/bulb-5", clips).mean(axis=1)
+                pop = trim(filter_band(pop, 330, "highpass"), False)[:round(0.083 * RATE)]
+                pop = signal.resample(pop, round(len(pop) * (0.82 if name == "bulb-1" else 0.94)))
+                pop *= np.linspace(1, 0, len(pop)) ** 1.4
+                x[:len(pop)] += pop * (1.3 * np.max(np.abs(x)) / np.max(np.abs(pop)))
         elif name.startswith("body-hit-"):
             # Cut each delivery just before the first tight cloth snap. The
             # fourth take has a long scrape before the jacket finally tears.
@@ -216,7 +247,9 @@ def master(path, clips, supplied=None):
                 x[:n] = onset[-n:] * (1 - fade) + x[:n] * fade
                 x = np.concatenate([onset[:-n], x])
             x = voice(x)
-    if take.get("loop"):
+    if name == "post-radio":
+        x = field_receiver(x)
+    elif take.get("loop"):
         x = sustain(x, 0.65 if stereo else 0.31)
     else:
         tail = (1.3 if name == "theme" else 0.75) if music else 0.038
@@ -237,6 +270,8 @@ def master(path, clips, supplied=None):
         target = -16
     if name == "gas-grenade":
         target = -21
+    if name.startswith("bulb-"):
+        target = -19
     if name == "impact":
         target = -15.5
     if name.startswith("body-hit-") or name == "bullet-pass":

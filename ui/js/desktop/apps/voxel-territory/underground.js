@@ -1,3 +1,4 @@
+import { bulb } from './lamp-damage.js';
 import * as T from 'three';
 import { random } from './maps.js';
 import { bed, opening, vaultBottom } from './passages.js';
@@ -160,7 +161,7 @@ function entrance(p, B, L) {
             for (let i = 0; i < 5; i++) B(x - 3.9 + i * 1.95, 1, z + s * 1.63, 0.09, 0.54, 0.09, iron);
             B(x, 1.29, z + s * 1.63, 8, 0.068, 0.084, 0xd78d29);
             B(x + side * 3.82, 1.32, z + s * 1.63, 0.22, 0.91, 0.2, iron);
-            L(x + side * 3.82, 1.63, z + s * 1.63, 0.228, 0.226, 0.208, 0x9deffd);
+            bulb(L(x + side * 3.82, 1.63, z + s * 1.63, 0.228, 0.226, 0.208, 0x9deffd));
             for (let i = 0; i < 8; i++) {
                 B(x - 3.5 + i, 0.49, z + s * 1.45, 0.84, 0.121, 0.07, 0xecc362);
                 B(x - 3.5 + i, 0.28, z + s * 1.45, 0.122, 0.18, 0.07, 0x353432);
@@ -198,7 +199,7 @@ function entrance(p, B, L) {
             const height = y - bed + 0.22;
             B(cx, y - height / 2, z, 1 / 3, height, 3, 0x847d72, i % 2 ? 0.89 : 1);
             B(cx - side * 0.13, y + 0.004, z, 0.052, 0.012, 2.87, i % 3 ? 0x4b4945 : 0xffc14c);
-            if (i % 4 === 0) for (const s of signs) L(cx, y + 0.16, z + s * 1.385, 0.27, 0.078, 0.07, 0x93d2dc);
+            if (i % 4 === 0) for (const s of signs) bulb(L(cx, y + 0.16, z + s * 1.385, 0.27, 0.078, 0.07, 0x93d2dc));
         }
     }
 }
@@ -317,7 +318,7 @@ function pipes(t, B, L) {
             }
             if (Math.hypot(u - x, v - z) > 4 && !opening(t, u, v)) {
                 B(u, -1.159, v, 0.96, 0.23, 0.412, iron);
-                for (const s of signs) L(u, -1.287, v + s * 0.089, 0.86, 0.077, 0.063, 0xa6e6ff);
+                for (const s of signs) bulb(L(u, -1.287, v + s * 0.089, 0.86, 0.077, 0.063, 0xa6e6ff));
             }
         }
     }
@@ -424,7 +425,7 @@ export function undergroundView(world, scene, masonry, light, spots, Batch, soot
                 lit(0, 2.09, 0.435, 0.16, 0.104, 0.168, 0xffc63a);
             } else {
                 b(0, h, 0.19, 0.89, 0.316, 0.171, iron);
-                lit(0, h, 0.302, 0.777, 0.173, 0.084, 0xafe6eb);
+                bulb(lit(0, h, 0.302, 0.777, 0.173, 0.084, 0xafe6eb), lamps.at(-1));
                 for (let j = -2; j <= 2; j++) b(j * 0.155, h, 0.352, 0.026, 0.267, 0.026, iron);
             }
         } else if (crypt) {
@@ -500,6 +501,11 @@ export function undergroundView(world, scene, masonry, light, spots, Batch, soot
                     lamps.splice(i, 1);
                     closest.splice(closest.indexOf(p), 1);
                 }
+            }
+            for (let i = lamps.length - 1; i >= 0; i--) {
+                if (!lamps[i].broken) continue;
+                closest.splice(closest.indexOf(lamps[i]), 1);
+                lamps.splice(i, 1);
             }
             if (lamps.length !== fixtures.count) {
                 fixtures.refresh();

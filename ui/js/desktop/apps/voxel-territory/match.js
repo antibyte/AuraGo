@@ -485,7 +485,7 @@ export function fire(g, a, spread = 0, intended, zoom = false) {
         const pan = bulletPass(listener, a.x, ey, a.z, dx, dy, dz, range);
         if (pan != null) contact.pass = pan;
     }
-    event(g, 'shot', a, zone, { ...contact, slot: a.slot, mounted: !!a.mounted, hit: !!canHit,
+    event(g, 'shot', a, zone, { ...contact, ey, slot: a.slot, mounted: !!a.mounted, hit: !!canHit,
         helmetHit: !!(canHit && zone === 'head' && victim.helmet), victim: canHit ? victim.id : undefined });
     if (!canHit) return;
     if (victim.hp) {

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { fixtureDamage } from './lamp-damage.js';
 import { comicGL } from './comic.js';
 import { breath } from './marksmanship.js';
 import { sites, random, clamp, arena } from './maps.js';
@@ -444,6 +445,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         });
         underground = world.tunnel && undergroundView(world, scene, mat, light, spots, Batch, soot.texture);
         world.lights = lights;
+        world.damageFixtures = fixtureDamage(world, history, post?.uniforms.bounce.value);
     }
     function resize(quality, ratio) {
         const w = Math.max(2, canvas.clientWidth),
@@ -502,6 +504,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         );
         resize(level, scale);
         const reset =
+            (history?.brokenBulbs?.size > 0 && (menu || s.time < history.sootTime)) ||
             (world?.cuts.length > 0 && (menu || s.cuts?.length < world.cuts.length)) ||
             (world?.broken.length > 0 && (menu || s.broken?.length < world.broken.length)) ||
             (!menu && world?.leg !== undefined && s.leg !== world.leg);
@@ -513,11 +516,16 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         world.leg = s.leg;
         // Longer sight lines in the aerial shots. The match can reuse this scene.
         scene.fog.density = scene.userData.density * (menu ? 0.78 : 1);
-        if (!menu && s.cuts?.length > world.cuts.length) {
+        const edited = !menu && s.cuts?.length > world.cuts.length;
+        if (edited) {
             world.prints(s.cuts, world.cuts.length);
             if (post) cutBounce(post.uniforms.bounce.value, s.cuts, world.cuts.length, world);
             world.carving.sync(s.cuts, options.reduced ? [] : events);
             world.exposure.sync();
+        }
+        if (!menu) {
+            world.damageFixtures(events, edited, contacts);
+            if (contacts.length) events = events.concat(contacts);
         }
         const barrel = gunView(s, menu, options.reduced);
         const free = !menu && !!s.camera;

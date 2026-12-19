@@ -1,3 +1,4 @@
+import { bulb } from './lamp-damage.js';
 import { random } from './maps.js';
 
 const limestone = 0xe9cd9f,
@@ -19,7 +20,11 @@ export function cathedralView(c, solid, lit, lamps) {
     const { x, z, half, end, eaves, top, tower } = c;
     const B = (u, y, v, ...args) => solid(x + u, y, z + v, ...args);
     const L = (u, y, v, ...args) => lit(x + u, y, z + v, ...args);
-    const lamp = (u, y, v) => lamps.push([x + u, y, z + v]);
+    const lamp = (u, y, v) => {
+        const point = [x + u, y, z + v];
+        lamps.push(point);
+        return point;
+    };
     const rnd = random(4183);
     for (const b of c.stone) solid(b.x, b.y + b.h / 2, b.z, b.w, b.h, b.d, b.kind === 'rail' ? ochre : limestone);
     for (const b of c.roofs) {
@@ -299,9 +304,9 @@ function nave(c, B, L, lamp, rnd) {
     for (const k of sides)
         for (const v of [-6.4, -2.13, 2.13, 6.4]) {
             B(k * 2.65, 2.45, v, 0.27, 0.15, 0.24, bronze);
-            B(k * 2.54, 2.7, v, 0.26, 0.52, 0.27, bronze);
-            L(k * 2.53, 2.72, v, 0.27, 0.29, 0.28, 0xffbd63);
-            if (Math.abs(v) > 5) lamp(k * 1.94, 3.34, v);
+            B(k * 2.635, 2.7, v, 0.075, 0.52, 0.27, bronze);
+            bulb(L(k * 2.53, 2.72, v, 0.27, 0.29, 0.28, 0xffbd63),
+                Math.abs(v) > 5 ? lamp(k * 1.94, 3.34, v) : null);
         }
 
     // Side chapel with a gilded retable, a linen altar cloth and votives.

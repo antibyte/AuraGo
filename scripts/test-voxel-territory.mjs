@@ -325,6 +325,8 @@ if (!isMainThread) {
     checkIntegrity();
     const { checkRendering } = await import('./test-voxel-territory-rendering.mjs');
     await checkRendering();
+    const { checkFixtures } = await import('./test-voxel-territory-fixtures.mjs');
+    await checkFixtures();
     const { checkPresentation } = await import('./test-voxel-territory-presentation.mjs');
     await checkPresentation();
     const { checkTeamRules } = await import('./test-voxel-territory-rules.mjs');

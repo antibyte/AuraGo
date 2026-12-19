@@ -181,22 +181,23 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
                 const distance = b => (b.tx - eye.x) ** 2 + (b.tz - eye.z) ** 2;
                 splinters.push(...e.panes.slice().sort((a, b) => distance(b) - distance(a)).slice(-8));
             }
-            if (e.cut === 'shattered' || e.cut === 'cracked') splinters.push(e);
+            if (e.type === 'bulb' || e.cut === 'shattered' || e.cut === 'cracked') splinters.push(e);
         }
         splinters = splinters.filter((e) => t - e.time < 1.38).slice(-8);
         if (!reduced)
             for (const e of splinters) {
                 const age = Math.max(0, t - e.time);
-                for (let j = 0; j < (e.cut === 'shattered' ? 35 : 6); j++) {
+                const bulb = e.type === 'bulb';
+                for (let j = 0; j < (bulb ? 12 : e.cut === 'shattered' ? 35 : 6); j++) {
                     const angle = j * 2.39996;
                     const depth = e.facing * (0.18 + age * (0.55 + (j % 8) * 0.21));
                     const lateral = Math.cos(angle) * (0.06 + age * 1.95 + (e.width || 0) * 0.41);
                     const y = e.ty + Math.sin(angle * 2) * (e.height || 0) * 0.42 +
                         age * (1.9 + Math.sin(angle) * 2.1) - 5.9 * age * age;
-                    if (y < 0.03) continue;
-                    const size = (e.width ? 0.044 : 0.025) + (j % 4) * 0.009;
+                    if (y < (bulb && e.ty < 0 ? e.ty - 2.65 : 0.03)) continue;
+                    const size = bulb ? 0.016 + (j % 4) * 0.005 : (e.width ? 0.044 : 0.025) + (j % 4) * 0.009;
                     voxel(
-                        j % 3 ? solid : lights,
+                        (bulb ? age > 0.09 || j % 3 : j % 3) ? solid : lights,
                         e.tx + (e.axis ? lateral : depth),
                         y,
                         e.tz + (e.axis ? depth : lateral),

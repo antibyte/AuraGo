@@ -1,3 +1,4 @@
+import { bulb } from './lamp-damage.js';
 // Parked props use the same local coordinates and quarter turns as streetPlan.
 // Tag each assembly so a cut affects its own trim, wheels and lights together.
 const rubber = 0x232827,
@@ -20,7 +21,7 @@ export function streetscape(obj, site, land, lit) {
     function B(u, y, v, w, h, d, c, light = 1, glow = false) {
         const along = sign * u,
             across = sign * v;
-        (glow ? lit : land).box(
+        const box = (glow ? lit : land).box(
             x + (turn ? -across : along),
             y,
             z + (turn ? along : across),
@@ -31,6 +32,7 @@ export function streetscape(obj, site, land, lit) {
             light,
             obj.owner,
         );
+        if (glow) bulb(box);
     }
     function wheel(u, y, v, r, heavy = false) {
         const out = Math.sign(v);

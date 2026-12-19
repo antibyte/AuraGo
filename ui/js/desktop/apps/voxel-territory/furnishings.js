@@ -1,3 +1,4 @@
+import { bulb } from './lamp-damage.js';
 import { random } from './maps.js';
 import { household, machine, cabinet, dispensary } from './interior.js';
 import { civilian } from './civilian.js';
@@ -67,7 +68,7 @@ function writingDesk(B, L, wood, cloth, job) {
     B(-0.575, 1.178, -0.067, 0.047, 0.04, 0.147, brass);
     B(-0.575, 1.208, 0.037, 0.293, 0.058, 0.12, 0x46956b, 1.3);
     B(-0.575, 1.152, 0.037, 0.348, 0.078, 0.178, 0x286650, 1.4);
-    L(-0.575, 1.105, 0.037, 0.318, 0.028, 0.145, 0xffd489);
+    bulb(L(-0.575, 1.105, 0.037, 0.318, 0.028, 0.145, 0xffd489));
 }
 
 function bookcase(B, wood, rnd) {

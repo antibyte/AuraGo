@@ -1,3 +1,4 @@
+import { bulb } from './lamp-damage.js';
 import * as T from 'three';
 import { track } from './convoy.js';
 import { random, arena } from './maps.js';
@@ -63,7 +64,7 @@ export function passScenery(w, B, L, lamps) {
             B(x + side * 0.82, height + 0.75, z, 0.15, 0.86, 2.25, steel);
             for (const s of both) {
                 B(x + side * 0.93, height + 0.75, z + s * 0.49, 0.09, 0.47, 0.36, dark);
-                L(x + side * 1.01, height + 0.75, z + s * 0.49, 0.12, 0.26, 0.22, 0xff9928);
+                bulb(L(x + side * 1.01, height + 0.75, z + s * 0.49, 0.12, 0.26, 0.22, 0xff9928));
             }
             for (let j = 0; j < width * 3; j++) {
                 const l = 0.08 + rnd() ** 3 * 0.54;
@@ -90,14 +91,12 @@ export function passScenery(w, B, L, lamps) {
             }
             if ((x - west - 1.5) % 5 === 0) {
                 B(x, height - 0.14, z, 0.59, 0.24, 1.32, dark);
-                L(x, height - 0.305, z, 0.43, 0.13, 1.18, lamp);
-                lamps.push([x, treadHeight(x) + height - 0.65, z]);
+                bulb(L(x, height - 0.305, z, 0.43, 0.13, 1.18, lamp), [x, treadHeight(x) + height - 0.65, z], lamps);
             }
         }
     }
     for (const z of [3, 9]) {
-        L(crosscut, treadHeight(crosscut) + 3.04, z, 0.89, 0.18, 0.24, lamp);
-        lamps.push([crosscut, treadHeight(crosscut) + 2.8, z]);
+        bulb(L(crosscut, treadHeight(crosscut) + 3.04, z, 0.89, 0.18, 0.24, lamp), [crosscut, treadHeight(crosscut) + 2.8, z], lamps);
     }
     // Paired recessed tread marks and staggered lumps of compacted snow.
     for (const [,,,path] of w.site.route) {
@@ -139,8 +138,7 @@ export function passScenery(w, B, L, lamps) {
         B(gx, 3.5, gz + s * 5.12, 2.45, 7, 1.24, 0x637277);
         B(gx, 7.09, gz + s * 5.12, 2.64, 0.18, 1.42, snow);
         B(gx - 1.33, 5.14, gz + s * 5.12, 0.39, 0.85, 0.76, dark);
-        L(gx - 1.55, 5.16, gz + s * 5.12, 0.2, 0.49, 0.48, lamp);
-        lamps.push([gx - 1.97, 5, gz + s * 5.12]);
+        bulb(L(gx - 1.55, 5.16, gz + s * 5.12, 0.2, 0.49, 0.48, lamp), [gx - 1.97, 5, gz + s * 5.12], lamps);
     }
     B(gx, 6.93, gz, 2.24, 0.66, 10.1, steel);
     B(gx, 7.31, gz, 2.42, 0.16, 10, snow);

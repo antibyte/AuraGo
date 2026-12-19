@@ -1,5 +1,5 @@
 import './build-voxel-territory-physics.mjs';
-import { bodyHits, fourTakes, hitVoices } from '../ui/js/desktop/apps/voxel-territory/audio-takes.js';
+import { bodyHits, bulbs, fourTakes, hitVoices } from '../ui/js/desktop/apps/voxel-territory/audio-takes.js';
 import { missionCalls, radioClips } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
 import { chatterClip, chatterCodes } from '../ui/js/desktop/apps/voxel-territory/radio-chatter.js';
 import { tunnelLines } from '../ui/js/desktop/apps/voxel-territory/tunnel-voices.js';
@@ -58,7 +58,7 @@ const tracks = {
         'projector grenade-impact grenade-soft mortar-impact gas-grenade rocket-launch rocket-impact',
         ...Object.keys(originals),
         'ratchet handsaw hammer helmet mine-pressure fall-thud',
-        ...bodyHits, 'bullet-pass',
+        ...bodyHits, 'bullet-pass', ...bulbs, 'post-radio',
         'trunk-snap pressure pack-ammo pack-medical',
         'kit draw rung body brass chip deflect glass-chip plaster pin vent flyby',
         'pliers first-aid syringe tracks wheels winded map-fold latch',
@@ -78,6 +78,7 @@ if (Object.keys(mixes).length !== Object.values(tracks).flat().length)
 const durations = {}, speech = {};
 const performances = new Set(), grenadeTakes = new Set();
 manifest.audio = {};
+const bulbTakes = new Set();
 for (const [area, names] of Object.entries(tracks)) {
     const files = (await fs.readdir(root + area)).filter((n) => n.endsWith('.ogg')).sort();
     if (
@@ -108,6 +109,12 @@ for (const [area, names] of Object.entries(tracks)) {
         if (external?.[0] && (info.pixabay_id !== external[0] || info.license !== 'Pixabay Content License' ||
             !info.source.endsWith('-' + external[0] + '/')))
             throw Error('Missing Pixabay provenance: ' + path);
+        if (id === 'foley/post-radio' && (!info?.loop || info.channels !== 1 || info.duration_seconds !== 10))
+            throw Error('Expected a ten-second mono field receiver loop');
+        if (area === 'foley' && bulbs.includes(file.slice(0, -4)) &&
+            (info?.channels !== 1 || info.loop || bulbTakes.has(sha256) || info.duration_seconds > 1.3))
+            throw Error('Invalid or duplicate bulb take: ' + path);
+        if (id.startsWith('foley/bulb-')) bulbTakes.add(sha256);
         if (id.startsWith('foley/hand-grenade')) {
             if (!external || info.pixabay_id || info.duration_seconds < 5.9 || info.duration_seconds > 6 ||
                 grenadeTakes.has(sha256)) throw Error('Invalid or duplicate hand grenade take: ' + path);

@@ -1,5 +1,10 @@
 # Voxel Territory sound design
 
+The field radio bed and five breaking light bulb recordings were generated
+for Voxel Territory with ElevenLabs Text to Sound v3. The ten-second loop
+adds Morse signals and tuning whistles. Two glass takes mix in the short
+pop from the fifth recording.
+
 Five cloth impacts and the short bullet pass were generated for Voxel
 Territory with ElevenLabs Text to Sound v3. Each impact also mixes a
 quiet lead from the pass recording.

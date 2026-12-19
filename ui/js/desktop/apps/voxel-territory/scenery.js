@@ -1,3 +1,4 @@
+import { bulb } from './lamp-damage.js';
 import * as T from 'three';
 import { landmarkDetail, telescope, blades } from './landmarks.js';
 import { frontage, verge, ridge } from './district.js';
@@ -152,8 +153,9 @@ export class Batch {
             this.palette.set(color, tint);
         }
         const rx = w / 2, ry = h / 2, rz = d / 2;
+        let box;
         if (this.carving) {
-            const box = [x - rx, y - ry, z - rz, x + rx, y + ry, z + rz, color, shade];
+            box = [x - rx, y - ry, z - rz, x + rx, y + ry, z + rz, color, shade];
             if (solidId !== undefined) box.push(solidId);
             if (mount) box.mount = mount;
             if (this.decor) box[9] = true;
@@ -174,6 +176,7 @@ export class Batch {
             b.c.push(tint.r * ao, tint.g * ao, tint.b * ao);
         }
         for (let j = 0; j < faces.length; j++) b.i.push(base + faces[j]);
+        return box;
     }
     finish(parent, material, shadow = true) {
         for (const b of this.cells.values()) {
@@ -231,7 +234,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
     const B = (...v) => land.box(...v);
     const L = (...v) => {
         land.field?.emission?.(...v);
-        lit.box(...v);
+        return lit.box(...v);
     };
     // Thick footings, passing doorways, shutters, cornices and rooflines.
     for (const [i, [x, z, wid, dep, h]] of site.blocks.entries()) {
@@ -250,7 +253,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
                     depth = axis ? wid : dep;
                 const face = (u, y, v, a, b, c, color, glow = false, shade = 1) => {
                     const off = side * (depth / 2 + v);
-                    (glow ? L : B)(
+                    return (glow ? L : B)(
                         x + (axis ? off : u),
                         y,
                         z + (axis ? u : off),
@@ -374,12 +377,11 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
                 }
                 if ((axis === 0 && side === 1) || (axis === 1 && side === -1)) {
                     face(1.95, 2.55, 0.41, 0.3, 0.58, 0.46, iron);
-                    face(1.95, 2.56, 0.63, 0.24, 0.42, 0.18, 0xffdb94, true);
-                    lamps.push([
+                    bulb(face(1.95, 2.56, 0.63, 0.24, 0.42, 0.18, 0xffdb94, true), [
                         x + (axis ? side * (depth / 2 + 0.68) : 1.95),
                         2.55,
                         z + (axis ? 1.95 : side * (depth / 2 + 0.68)),
-                    ]);
+                    ], lamps);
                 }
             }
         B(x, 3.38, z, wid, 0.18, dep, wood);
@@ -442,8 +444,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
             B(x + wid / 2 - 0.23, 0.59, z + (side * (dep + 3)) / 4, 0.09, 1.18, (dep - 3) / 2, trim);
         }
         B(x, 2.98, z, 0.08, 0.56, 0.08, iron);
-        L(x, 2.68, z, 0.48, 0.17, 0.48, 0xffd697);
-        lamps.push([x, 2.63, z]);
+        bulb(L(x, 2.68, z, 0.48, 0.17, 0.48, 0xffd697), [x, 2.63, z], lamps);
     }
     land.frame = lit.frame = null;
     land.decor = true;
@@ -628,7 +629,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
         for (const s of [-1, 1]) {
             B(gx, 2.35, gz + s * 4.82, 0.7, 4.7, 0.64, iron);
             B(gx, 4.65, gz + s * 4.82, 0.85, 0.23, 0.92, brass);
-            L(gx, 4.95, gz + s * 4.82, 0.38, 0.48, 0.42, 0xff983d);
+            bulb(L(gx, 4.95, gz + s * 4.82, 0.38, 0.48, 0.42, 0xff983d));
         }
         B(gx, 4.23, gz, 0.54, 0.52, 10, iron);
     }
@@ -640,10 +641,9 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
             B(x, k * 1.34 + 0.67, z, w, 1.34, w, Math.floor(k / 3) % 2 ? 0xda5831 : 0xe6d6ad);
         }
         B(x, 19, z, 4.8, 0.56, 4.8, iron);
-        L(x, 20.36, z, 2.65, 2.1, 2.65, 0xffedb0);
+        bulb(L(x, 20.36, z, 2.65, 2.1, 2.65, 0xffedb0), [x, 20.5, z], lamps);
         B(x, 21.75, z, 3.9, 0.65, 3.9, 0x9b4835);
         B(x, 22.55, z, 2, 0.97, 2, 0x9b4835);
-        lamps.push([x, 20.5, z]);
     } else if (kind === 'dome') {
         B(x, 6, z, 6, 12, 6, 0xc0ad8e);
         for (let i = 0; i < 22; i++) {

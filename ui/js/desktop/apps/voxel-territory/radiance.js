@@ -78,6 +78,28 @@ export function bounceGrid() {
     return { paint, bake };
 }
 
+// A lamp can share a grid cell with a wall or a nearby window. Only
+// neutralise matching emission and keep the solid coverage for ray tests.
+export function extinguishBounce(texture, box) {
+    const data = texture.image.data;
+    const gain = 0.87 * Math.sqrt(Math.min(31, Math.round(box[7] * 16)) / 16);
+    const color = box[6];
+    const r = Math.min(255, ((color >> 16) & 255) * gain) | 0;
+    const g = Math.min(255, ((color >> 8) & 255) * gain * 0.86) | 0;
+    const b = Math.min(255, (color & 255) * gain * 0.68) | 0;
+    const x0 = Math.max(0, Math.floor(box[0] * P + W / 2)), x1 = Math.min(W, Math.ceil(box[3] * P + W / 2));
+    const y0 = Math.max(0, Math.floor(box[1] * P)), y1 = Math.min(D, Math.ceil(box[4] * P));
+    const z0 = Math.max(0, Math.floor(box[2] * P + H / 2)), z1 = Math.min(H, Math.ceil(box[5] * P + H / 2));
+    let dirty = false;
+    for (let y = y0; y < y1; y++) for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) {
+        const k = 4 * (y * N + z * W + x);
+        if (data[k] !== r || data[k + 1] !== g || data[k + 2] !== b) continue;
+        data.fill(0, k, k + 3);
+        dirty = true;
+    }
+    if (dirty) markRegion(texture, x0, z0, y0, x1, z1, y1);
+}
+
 // Clear windows and breaches once per log update. A small chip or a
 // surface crack leaves the enclosing voxel intact. Replays use this path too.
 export function cutBounce(texture, cuts, first, world) {

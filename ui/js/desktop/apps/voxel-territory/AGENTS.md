@@ -290,6 +290,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   at half the grid resolution per axis. Apply new openings to that volume on
   the same snapshot as the mesh cuts. `postprocess.js` owns WebGL 2 HDR targets,
   cone tracing, depth effects and compositing.
+  `lamp-damage.js` links breakable electric lights to their rendered glass.
+  Use the finite shot segment or an exposed blast within 3 m. Remove
+  point light, emissive geometry and indirect glow together. Persist broken
+  lenses across quality changes without repeating the sound or shards.
   The saved `comic` option defaults off. `comic.js` shares ink contours,
   colour plates, hatching and the dot screen across both backends. Apply it
   after the first-person overlay, before the HTML interface. Release its
@@ -482,6 +486,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   or any Frostpass passage. Keep the report audible without starting a new
   tone inside. Keep this independent of the 50 m pressure test.
   Clear the tone and filters on mute, listener change and scene reset.
+  `post-radio.js` plays the 10-second receiver loop at neutral and owned
+  command posts within 4 m of the listening camera. Cancel pending playback
+  on exit and mute. Rotate the five bulb pops without immediate repeats.
   `audio.js` owns gesture-gated playback, mixing and cleanup. `footsteps.js`
   aligns recorded boot contacts, matches their energy and varies the sound
   independently of left and right. Keep the original buffers for other effects.
@@ -1008,7 +1015,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Add `AURAGO_VT_COMIC=1` to check the comic pass in play, including
   recovery from native device loss and saved settings on reopen.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 447 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 453 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 
