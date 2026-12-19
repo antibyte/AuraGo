@@ -1,9 +1,7 @@
-' bridge.bas - the 3D view of the bridge: a deep star field and four landmarks that sweep by while the ship turns, 72
-' glowing streaks that stretch with the warp factor, a shield bubble that brightens with its percent, and a ship built
-' from primitives that flies in when a channel is opened. The ship itself is only a camera: the bridge looks along its
-' heading, so a new course turns the whole view. Everything eases towards its target; the orders only set the targets.
-' The viewscreen is the upper 372 rows of the 960 x 540 picture (the console covers the rest), so the camera looks 10
-' degrees down: the vanishing point of the streaks then sits in the middle of the viewscreen at row 186.
+' bridge.bas - the 3D view of the bridge: a star field and landmarks that sweep by while the ship turns, glowing streaks that
+' stretch with the warp factor, a shield bubble, and a ship built from primitives that flies in when a channel is opened.
+' The ship is only a camera that looks along its heading; every value eases towards the target an order sets.
+' The viewscreen is the upper 372 rows (the console covers the rest), so the camera looks 10 degrees down.
 Import Words
 Import Ships
 Public Const NSTAR = 120
@@ -12,8 +10,7 @@ Public Const VPY = 186
 Public Dim hdg As Double, hdgT As Double, turnRate As Double
 Public Dim wp As Double, wpT As Double
 Public Dim sh As Double, shT As Double
-Public Dim flashSh As Double, flashWp As Double
-Public Dim hailShip As Integer, hailT As Double
+Public Dim flashSh As Double, flashWp As Double, hailShip As Integer, hailT As Double
 Public Dim brX As Double, brY As Double, brR As Double, brD As Double, brOn As Boolean
 Public Dim clock As Double
 Dim body As Integer, cam As Integer, rig As Integer, dome As Integer, shipG As Integer
@@ -61,6 +58,13 @@ Function Orb(bearing As Double, el As Double, dist As Double, r As Double, col A
     Return e
 End Function
 
+Sub Nebula(bearing As Double, el As Double, dist As Double, r As Double, col As Integer)
+    Dim k As Integer, e As Integer
+    For k = 0 To 8
+        e = Orb(bearing, el, dist, r * (1 - 0.1 * k), 0, col, 0.7, 0.022)
+    Next
+End Sub
+
 ' Gate puts a glowing ring at a bearing, facing the middle: the four compass gates.
 Dim gates(3) As Integer, nGate As Integer
 Sub Gate(bearing As Double, col As Integer, size As Double)
@@ -68,12 +72,11 @@ Sub Gate(bearing As Double, col As Integer, size As Double)
     gates(nGate) = e: nGate = nGate + 1
     PositionEntity e, 95 * Sin(b), 2, -95 * Cos(b)
     ScaleEntity e, size, size, size
-    RotateEntity e, 90, 180 - bearing, 0
+    RotateEntity e, 0, bearing, 0
     EntityColor e, 0
     EntityEmissive e, col, 0.8
 End Sub
 
-' ShowGates hides the four compass gates while a ship is in view, so nothing sits on top of it.
 Sub ShowGates(on1 As Boolean)
     Dim i As Integer
     For i = 0 To 3
@@ -101,19 +104,19 @@ Public Sub BuildWorld()
     e = CreateLight("ambient", RGB(120, 140, 210), 1.3)
     ' landmarks: a ringed gas giant, an ice moon, a sun with a halo and a nebula, each at its own bearing
     e = Orb(35, 9, 170, 30, RGB(222, 150, 96), RGB(70, 34, 14), 1, 1)
-    e = CreateTorus(0.05, 64)
+    e = CreateTorus(0.07, 64)
     PositionEntity e, 170 * Cos(9 * D2R) * Sin(35 * D2R), 170 * Sin(9 * D2R), -170 * Cos(9 * D2R) * Cos(35 * D2R)
-    ScaleEntity e, 120, 120, 120
-    RotateEntity e, 16, 0, 20
+    ScaleEntity e, 120, 120, 5
+    RotateEntity e, 72, 0, 20
     EntityColor e, RGB(235, 205, 160)
     EntityEmissive e, RGB(90, 64, 36), 1
     EntityAlpha e, 0.85
     e = Orb(64, -3, 85, 6, RGB(170, 205, 235), RGB(40, 70, 100), 1, 1)
     e = Orb(305, 12, 260, 15, 0, RGB(255, 236, 190), 3, 1)
     e = Orb(305, 12, 262, 38, 0, RGB(255, 150, 70), 1.2, 0.16)
-    e = Orb(190, 8, 300, 80, 0, RGB(210, 60, 170), 1.1, 0.12)
-    e = Orb(200, 14, 290, 62, 0, RGB(70, 90, 240), 1.3, 0.14)
-    e = Orb(178, 2, 280, 48, 0, RGB(40, 200, 200), 1, 0.12)
+    Nebula 190, 8, 300, 80, RGB(210, 60, 170)
+    Nebula 200, 14, 290, 62, RGB(70, 90, 240)
+    Nebula 178, 2, 280, 48, RGB(40, 200, 200)
     Gate 0, RGB(255, 190, 80), 16
     Gate 90, RGB(80, 220, 255), 11
     Gate 180, RGB(80, 220, 255), 11

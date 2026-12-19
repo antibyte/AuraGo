@@ -29,15 +29,18 @@ Public Sub ToggleVoice()
         voiceOn = False
         micOn = False
         Tell "Voice off. Typing stays.", 0
+        Print "SWITCH voice off"
         Exit Sub
     End If
     If MicRequest() Then
         voiceOn = True
         micOn = True
         micNote = ""
+        Print "SWITCH voice on"
         Tell "Voice on. Speak an order; typed orders stay the reliable way. Ship names and German digit by digit numbers are often misheard.", 0
     Else
         micNote = "Microphone not available"
+        Print "SWITCH voice unavailable"
         Tell "Microphone not available: typing stays.", 0
     End If
 End Sub
@@ -45,14 +48,17 @@ End Sub
 Public Sub CycleHint()
     hintN = (hintN + 1) Mod 3
     Tell "Language hint for the microphone: " & HintName() & ".", 0
+    Print "SWITCH hint " & HintName()
 End Sub
 
 Public Sub ToggleConfirm()
     confirm = Not confirm
     If confirm Then
         Tell "Confirm on: a heard order waits in the input line, Enter runs it.", 0
+        Print "SWITCH confirm on"
     Else
         Tell "Confirm off: a heard order runs at once.", 0
+        Print "SWITCH confirm off"
     End If
 End Sub
 

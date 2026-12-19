@@ -11,7 +11,7 @@ Public Dim np As Integer, pi As Integer
 Public Dim thinking As Boolean, aiOff As Boolean, asked As Boolean, helpOn As Boolean
 Dim job As Job(Of Understanding)
 Dim u As Understanding
-Dim thinkF As Integer, stopped As Boolean, spoken As Boolean, r0 As Integer
+Dim thinkF As Integer, slowF As Integer, stopped As Boolean, spoken As Boolean, r0 As Integer
 
 ' LineBusy is True while a line still has parts to read.
 Public Function LineBusy() As Boolean
@@ -42,10 +42,12 @@ Sub StartPart(p As String)
         If h Then Finish p, 1 Else Finish p, 0
         Exit Sub
     End If
+    curPart = p
     job = StartUnderstand(p, Course, Speed, Shields, Hail)
     thinking = True
     asked = True
     thinkF = 0
+    slowF = 0
     stopped = False
 End Sub
 
@@ -80,6 +82,7 @@ Sub FinishAi(p As String)
     If Not handled Then
         handled = Classic(p, partShip(pi), False)
         If handled Then way = 1 Else way = 0
+        If answered Then way = 2
     End If
     Finish p, way
 End Sub
@@ -89,7 +92,8 @@ Public Sub Pump()
     Do
         If thinking Then
             thinkF = thinkF + 1
-            If thinkF > 1800 Then stopped = True: job.Cancel
+            If AiReady() Then slowF = slowF + 1
+            If slowF > 1800 Then stopped = True: job.Cancel
             If thinkF < 2 OrElse Not job.Done Then Exit Sub
             FinishAi parts(pi)
             thinking = False
@@ -103,6 +107,12 @@ Public Sub Pump()
     Loop
 End Sub
 
+' ShowHelp opens the help page.
+Public Sub ShowHelp()
+    helpOn = True
+    Print "SWITCH help"
+End Sub
+
 ' Meta handles the lines that are no orders: /dry, /help and the three voice switches.
 Sub Meta(t As String)
     Dim c As String = LCase(Trim(t))
@@ -110,7 +120,7 @@ Sub Meta(t As String)
         dry = Not dry
         If dry Then Tell "Dry run: I show what I understood, and nothing happens.", 0 Else Tell "Dry run off: your orders act again.", 0
     ElseIf c = "/help" OrElse c = "h" OrElse c = "?" Then
-        helpOn = True
+        ShowHelp
     ElseIf c = "/voice" OrElse c = "v" Then
         ToggleVoice
     ElseIf c = "/hint" OrElse c = "g" Then

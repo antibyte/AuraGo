@@ -221,7 +221,7 @@ End Function
 ' IsGerman is True when the line holds a word that only German orders use (for the language of the replies).
 Public Function IsGerman(ln As String) As Boolean
     Dim p As String = " " & LCase(ln) & " "
-    Dim w As String = "|kurs|rufe|ruf|schilde|schild|und|die|den|auf|zur|bring|uns|setze|öffne|kanal|bitte|wir|mit|"
+    Dim w As String = "|kurs|rufe|ruf|schilde|schild|und|den|auf|zur|uns|setze|öffne|kanal|bitte|wir|mit|ändere|"
     Dim at As Integer = 2, e As Integer, tok As String
     Do While at <= Len(w)
         e = InStr(at, w, "|")

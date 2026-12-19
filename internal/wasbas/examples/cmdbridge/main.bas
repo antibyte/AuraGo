@@ -95,7 +95,7 @@ Sub ReadKeys()
         ElseIf hit = 3 Then
             ToggleConfirm
         ElseIf hit = 4 Then
-            helpOn = True
+            ShowHelp
         End If
     End If
     Do While n < 8
@@ -133,7 +133,7 @@ Sub ReadKeys()
                         inp = ""
                     End If
                 Case ";"
-                    helpOn = True
+                    ShowHelp
                 Case "<"
                     ToggleVoice
                 Case "="
@@ -152,6 +152,7 @@ Sub Hear()
     Dim h As String = Poll()
     If h <> "" Then
         Tell "SAID " & h, 4
+        Print "SAID " & h
         saidT = h
         saidF = 90
         If confirm Then inp = h Else pendVoice = h

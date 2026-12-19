@@ -132,7 +132,7 @@ Public Sub DrawNet()
             e = ((cx - 480) / 480) ^ 2 + ((cy - 186) / 186) ^ 2
             f = Min(Max((e - 0.12) * 0.9, 0), 1)
             p = 0.5 + 0.5 * Sin(frameNo * 0.045 + ((col * 7 + row * 13) Mod 17))
-            a = k * (0.04 + f * (0.1 + 0.28 * p))
+            a = k * k * (0.07 + f * (0.2 + 0.5 * p))
             If flashSh > 0 Then
                 d = Sqr((cx - 480) ^ 2 + (cy - 186) ^ 2)
                 rr = (1 - flashSh) * 760

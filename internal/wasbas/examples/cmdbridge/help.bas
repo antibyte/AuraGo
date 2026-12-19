@@ -42,10 +42,10 @@ Public Sub DrawHelp()
     y = Head(y, "HOW A LINE IS READ")
     y = Para(y, "The verb table reads exact orders first. Other sentences go to the AI model (needle3) when it is loaded, and a sentence it cannot use goes back to the verb table. Without the model the bridge says AI model not available: classic orders, and the verb table reads everything. Every value is checked before the ship moves (course 0 to 359, warp 0 to 9, shields 0 to 100, a hail only for a listed ship); a refusal says why in the log.", &HDDE6F8)
     y = Head(y, "VOICE")
-    y = Para(y, "F2 turns the microphone on. Typed orders are the reliable way. Spoken orders work for plain orders and number words; ship names and German digit by digit numbers are often misheard. In the probe 13 of 16 spoken orders were fully right against 16 of 16 typed, measured with synthetic voices only: real voices, noise and accents were not measured.", &HDDE6F8)
-    y = Para(y, "Heard text shows as SAID in the log. Two repairs apply to heard lines only: kurz is kurs and wort is warp before a number. F3 cycles the language hint (auto, en, de). F4 is the confirm switch: on, a heard order only fills the input line and Enter runs it.", &HDDE6F8)
+    y = Para(y, "The MIC chip (or F2) turns the microphone on. Typed orders are the reliable way. Spoken orders work for plain orders and number words; ship names and German digit by digit numbers are often misheard. In the probe 13 of 16 spoken orders were fully right against 16 of 16 typed, measured with synthetic voices only: real voices, noise and accents were not measured.", &HDDE6F8)
+    y = Para(y, "Heard text shows as SAID in the log. Two repairs apply to heard lines only: kurz is kurs and wort is warp before a number. The HINT chip (F3) cycles the language hint (auto, en, de). The CONFIRM chip (F4) is the confirm switch: on, a heard order only fills the input line and Enter runs it.", &HDDE6F8)
     y = Head(y, "KEYS")
-    y = Para(y, "Enter runs the line, Up and Down recall, Esc clears. /dry shows what was understood and acts on nothing. F1 help, F2 voice, F3 hint, F4 confirm; the lines v, g, k and h do the same. The tour runs until you press a key. The AI confidence meter is for display only.", &H9AE8FF)
+    y = Para(y, "Enter runs the line, Up and Down recall, Esc clears. /dry shows what was understood and acts on nothing. The chips MIC, HINT, CONFIRM and ? below the picture are buttons, and F1 to F4 press them; the lines v, g, k and h do the same. The tour runs until you press a key. The AI confidence meter is for display only.", &H9AE8FF)
     k = y
     Say 40, 514, "Press any key to close.", &H9AA9D0, 14
 End Sub

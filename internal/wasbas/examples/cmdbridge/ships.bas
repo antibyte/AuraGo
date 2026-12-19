@@ -38,7 +38,7 @@ Sub Aurora(g As Integer)
     e = Part(g, 2, 0, 0, 0, 0.95, 0.75, 3.8, 0, 0, 0, HULL, 0)
     e = Part(g, 4, 0, 0, -2.5, 0.75, 1.5, 0.75, -90, 0, 0, HULL, 0)
     e = Part(g, 2, 0, 0.38, -0.9, 0.55, 0.4, 1.0, 0, 0, 0, 0, teal)
-    e = Part(g, 5, 0, 0, 0.5, 2.9, 2.9, 2.9, 90, 0, 0, 0, teal)
+    e = Part(g, 5, 0, 0, 0.5, 2.9, 2.9, 2.9, 0, 0, 0, 0, teal)
     e = Part(g, 1, -0.55, 0.6, 2.1, 0.09, 1.1, 0.9, 0, 0, 32, DARK, 0)
     e = Part(g, 1, 0.55, 0.6, 2.1, 0.09, 1.1, 0.9, 0, 0, -32, DARK, 0)
     Engine g, 0, 0, 3.1, 0.6, teal
@@ -49,7 +49,7 @@ Sub Polaris(g As Integer)
     Dim e As Integer, gold As Integer = &HFFC24A, k As Integer
     e = Part(g, 1, 0, 0, 0, 0.4, 0.4, 6.0, 0, 0, 0, DARK, 0)
     e = Part(g, 2, 0, 0, -2.9, 1.5, 1.5, 1.5, 0, 0, 0, HULL, 0)
-    e = Part(g, 5, 0, 0, 0.2, 4.2, 4.2, 4.2, 90, 0, 0, 0, gold)
+    e = Part(g, 5, 0, 0, 0.2, 4.2, 4.2, 4.2, 0, 0, 0, 0, gold)
     For k = 0 To 3
         e = Part(g, 1, 0, 0, 0.2, 0.08, 4.0, 0.08, 0, 0, k * 45, DARK, 0)
     Next
@@ -89,7 +89,7 @@ Sub Nautilus(g As Integer)
     Next
     e = Part(g, 1, 0, 1.12, 1.1, 0.1, 0.9, 1.7, 0, 0, 0, DARK, 0)
     e = Part(g, 2, 0, 0, -2.75, 0.5, 0.5, 0.35, 0, 0, 0, 0, &HFFE9A8)
-    e = Part(g, 5, 0, 0, -1.6, 2.6, 2.6, 2.6, 90, 0, 0, 0, grn)
+    e = Part(g, 5, 0, 0, -1.6, 2.6, 2.6, 2.6, 0, 0, 0, 0, grn)
     Engine g, 0, 0, 4.0, 0.6, grn
 End Sub
 

@@ -11,7 +11,7 @@ Import Hud
 Public Dim actLog As String
 Public Dim segShip As String
 Public Dim dry As Boolean, lineDe As Boolean
-Public Dim refusedN As Integer
+Public Dim refusedN As Integer, curPart As String
 Dim wk(23) As String
 Dim wn As Integer
 
@@ -45,24 +45,39 @@ Sub Refuse(msg As String)
     Tell msg, 3
 End Sub
 
+' InPart checks a number the model chose against the order: it must be a number that stands in the part (number words were
+' turned into digits before). A model that misreads "045" as 0 or "500" as 5 is not trusted; the verb table reads the part instead.
+Function InPart(n As Integer) As Boolean
+    Dim i As Integer
+    wn = SplitWords(curPart)
+    For i = 0 To wn - 1
+        If IsDigits(wk(i)) AndAlso Val(wk(i)) = n Then Return True
+    Next
+    Return False
+End Function
+
+Sub Misread(n As Integer)
+    Tell Tx("The AI chose " & n & ", which is not in your order; the verb table reads it instead.", "Die KI wählte " & n & ", das steht nicht im Befehl; die Verbtabelle liest ihn stattdessen."), 3
+End Sub
+
 ' ---- the tools: one terse sentence, an "Also:" list in both languages, a range for every number, and trigger words ------------
 
 ' Set the ship course (compass heading in degrees). Also: Kurs, Richtung, heading, bearing, steer, steuern.
 ' heading [0 To 359]: The heading in degrees, from 0 to 359.
 Public Tool Sub Course(heading As Integer) When "kurs", "course", "heading", "bearing", "richtung", "steer", "steuer"
-    DoCourse heading
+    If InPart(heading) Then DoCourse heading Else Misread heading
 End Sub
 
 ' Set the warp speed of the ship. Also: Warp, Geschwindigkeit, speed, fliegen, fly.
 ' warp [0 To 9]: The warp factor, from 0 to 9.
 Public Tool Sub Speed(warp As Integer) When "warp", "speed", "geschwindigkeit"
-    DoSpeed warp
+    If InPart(warp) Then DoSpeed warp Else Misread warp
 End Sub
 
 ' Set the shield power level. Also: Schilde, Schildstärke, Deflektoren, raise shields.
 ' percent [0 To 100]: The shield level in percent, from 0 to 100.
 Public Tool Sub Shields(percent As Integer) When "schild", "shield", "deflektor"
-    DoShields percent
+    If InPart(percent) Then DoShields percent Else Misread percent
 End Sub
 
 ' Open a communication channel to another ship. Also: rufen, rufe, Kanal öffnen, contact, open a channel.
