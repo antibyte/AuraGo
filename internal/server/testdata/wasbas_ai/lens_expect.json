@@ -1,0 +1,10 @@
+[
+  {"file": "sign-1", "objects": 9, "shown": 9, "top": "sign", "top_score": 0.855, "texts": ["WATCH FOR", "FALLING SNOW", "AND ICE"], "ms": 4003},
+  {"file": "sign-2", "objects": 6, "shown": 6, "top": "chalkboard", "top_score": 0.927, "texts": ["Jagdeinrichtung!", "Betreten verboten.", "Der Jagdaufsichts-", "berechtigte"], "ms": 3329},
+  {"file": "photo-3", "objects": 6, "shown": 6, "top": "cat", "top_score": 0.832, "texts": [], "ms": 2053},
+  {"file": "photo-6", "objects": 11, "shown": 11, "top": "lighthouse", "top_score": 0.658, "texts": [], "ms": 3035},
+  {"file": "photo-2", "objects": 10, "shown": 10, "top": "bicycle", "top_score": 0.561, "texts": [], "ms": 2582},
+  {"file": "photo-4", "objects": 11, "shown": 11, "top": "computer monitor", "top_score": 0.715, "texts": [], "ms": 2661},
+  {"file": "photo-1", "objects": 8, "shown": 8, "top": "coffee cup", "top_score": 0.734, "texts": [], "ms": 3238},
+  {"file": "photo-5", "objects": 23, "shown": 12, "top": "fruit bowl", "top_score": 0.585, "texts": ["CtimU1e", "Pe", "t"], "ms": 2971}
+]
