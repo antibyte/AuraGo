@@ -111,8 +111,12 @@ func TestDesktopRadioBrowser(t *testing.T) {
 			t.Fatalf("%s; browser errors: %s", name, page.MustEval(`()=>JSON.stringify(fixtureErrors)`).Str())
 		}
 	}
-	check("initial controls", `()=>!document.querySelector('[data-category="favorites"]').hidden && document.querySelector('[data-action="toggle"]').disabled && fixtureAudio[0].paused`)
-	// Match the supplied image's favorite state for visual comparison.
+	check("preview without autoplay", `()=>!document.querySelector('[data-category="favorites"]').hidden &&
+		!document.querySelector('[data-action="toggle"]').disabled && fixtureAudio[0].paused &&
+		document.querySelector('[data-now-title]').textContent===fixtureStations[0].name &&
+		document.querySelector('[data-channel]').textContent==='01'`)
+	check("faceplate loads", `async()=>{const image=new Image();image.src='/img/radio/boombox.webp';await image.decode();
+		return image.naturalWidth===3*image.naturalHeight && getComputedStyle(document.querySelector('.radio-speaker')).backgroundImage.includes('boombox.webp');}`)
 	page.MustEval(`()=>document.querySelectorAll('.radio-heart').forEach(button=>button.click())`)
 	for _, theme := range []string{"standard", "fruity"} {
 		for _, width := range []int{1424, 960, 390} {
@@ -140,16 +144,49 @@ func TestDesktopRadioBrowser(t *testing.T) {
 			}
 		}
 	}
-	page.MustEval(`()=>{document.body.dataset.theme='standard';document.querySelector('.vd-window').style.width='1320px';}`)
-	page.MustEval(`()=>document.querySelector('.vd-window').style.height='920px'`)
+	page.MustEval(`()=>{document.body.dataset.theme='standard';}`)
+	sizes := [][2]int{{360, 540}, {390, 844}, {768, 650}, {844, 390}, {960, 660}}
+	for _, size := range sizes {
+		width, height := size[0], size[1]
+		page.MustSetViewport(width, height, 1, false)
+		page.MustEval(`()=>{Object.assign(document.querySelector('.vd-window').style,{left:'0',top:'0',width:'100vw',height:'100vh'})}`)
+		check(fmt.Sprintf("controls reachable at %dx%d", width, height), `() => {
+			const list=document.querySelector('.radio-scroll').getBoundingClientRect();
+			const controls=[...document.querySelectorAll('.radio-key,[data-tune],[data-volume],[data-search],.radio-tabs,.radio-category')];
+			return list.height>=115 && list.bottom<=innerHeight+1 && controls.filter(el=>el.offsetWidth).every(el=>{
+				const r=el.getBoundingClientRect();
+				const target=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+				return r.left>=0 && r.right<=innerWidth+1 && r.bottom<=list.top && el.contains(target);
+			});
+		}`)
+		if width == 390 {
+			page.MustEval(`()=>{const picker=document.querySelector('[data-category-picker]');picker.value='jazz';picker.dispatchEvent(new Event('change'));}`)
+			waitForJSBool(t, page, `()=>document.querySelector('[data-category="jazz"]').getAttribute('aria-pressed')==='true' && !!document.querySelector('[data-play-station]')`)
+			check("mobile selection stays silent", `()=>fixtureAudio[0].paused && fixtureRequests.some(r=>r.path.includes('/bytag/jazz'))`)
+		}
+		if width == 960 {
+			check("six stations visible by default", `()=>document.querySelectorAll('.radio-card')[5].getBoundingClientRect().bottom<=document.querySelector('.radio-scroll').getBoundingClientRect().bottom`)
+		}
+	}
+	page.MustSetViewport(1480, 1100, 1, false)
+	page.MustEval(`()=>{Object.assign(document.querySelector('.vd-window').style,{width:'1320px',height:'920px'})}`)
 	page.MustElement("[data-category='favorites']").MustClick()
-	check("empty favorites", `()=>!!document.querySelector('.radio-empty') && document.querySelector('[data-tune]').disabled`)
+	check("empty favorites", `()=>!!document.querySelector('.radio-empty') && document.querySelector('[data-tune]').disabled &&
+		document.querySelector('[data-action="toggle"]').disabled && document.querySelector('[data-category-picker]').value==='favorites'`)
 	page.MustElement("[data-category='pop']").MustClick()
 	waitForJSBool(t, page, `()=>document.querySelectorAll('.radio-card').length===6`)
+	page.MustElement("[data-action='favorite-current']").MustClick()
+	check("favorite preview without playback", `()=>fixtureAudio[0].paused && document.querySelector('.radio-heart').getAttribute('aria-pressed')==='true'`)
+	page.MustElement("[data-action='favorite-current']").MustClick()
 	page.MustElement(".radio-heart").MustClick()
 	check("favorite does not play", `()=>fixtureAudio[0].paused && JSON.parse(localStorage.getItem('aurago.radio.favorites.v1')).length===1`)
 	page.MustElement(".radio-heart").MustType(input.Enter)
 	check("keyboard favorite isolated", `()=>fixtureAudio[0].paused && JSON.parse(localStorage.getItem('aurago.radio.favorites.v1')).length===0`)
+	page.MustElement("[data-action='toggle']").MustClick()
+	waitForJSBool(t, page, `()=>!fixtureAudio[0].paused && document.querySelector('[data-now-title]').textContent===fixtureStations[0].name`)
+	page.MustElement("[data-window-menu='playback']").MustClick()
+	page.MustElement("[data-menu-id='playback'] [data-menu-action]").MustClick()
+	check("window menu pauses the transport and both reels", `()=>fixtureAudio[0].paused && [...document.querySelectorAll('.radio-reel')].every(reel=>getComputedStyle(reel).animationName==='none')`)
 	page.MustEval(`()=>{const k=document.querySelector('[data-tune]');for(let i=0;i<12;i++)k.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft'}));}`)
 	check("tuning lower bound", `()=>document.querySelector('.radio-card').classList.contains('selected')`)
 	knob := page.MustEval(`()=>{const r=document.querySelector('[data-tune]').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,r:r.width*.35};}`)
@@ -178,16 +215,35 @@ func TestDesktopRadioBrowser(t *testing.T) {
 	page.MustElement("[data-tune]").MustClick()
 	waitForJSBool(t, page, `()=>!fixtureAudio[0].paused`)
 	check("tuner plays selection", `()=>document.querySelector('[data-now-title]').textContent===fixtureStations[1].name`)
+	check("desktop motion disabled", `()=>[...document.querySelectorAll('.radio-level i,.radio-reel,.radio-eq i')].every(el=>getComputedStyle(el).animationName==='none')`)
+	if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: "no-preference"}}}).Call(page); err != nil {
+		t.Fatal(err)
+	}
+	page.MustEval(`()=>{document.body.dataset.animations='true'}`)
+	check("reels engage on playback", `()=>document.querySelectorAll('.radio-reel').length===2 &&
+		[...document.querySelectorAll('.radio-reel')].every(reel=>getComputedStyle(reel).animationName==='radio-reel')`)
+	if artifacts != "" {
+		for _, size := range sizes {
+			// Leave space for the desktop taskbar outside the captured window.
+			page.MustSetViewport(size[0]+40, size[1]+120, 1, false)
+			page.MustEval(`(width,height)=>{Object.assign(document.querySelector('.vd-window').style,{width:width+'px',height:height+'px'})}`, size[0], size[1])
+			if err := os.WriteFile(filepath.Join(artifacts, fmt.Sprintf("radio-playing-%d.png", size[0])), page.MustElement(".vd-window").MustScreenshot(), 0644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		page.MustSetViewport(1480, 1100, 1, false)
+		page.MustEval(`()=>{Object.assign(document.querySelector('.vd-window').style,{width:'1320px',height:'920px'})}`)
+	}
 	page.MustEval(`()=>{for(let i=0;i<12;i++)document.querySelector('[data-tune]').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}));}`)
 	check("tuning upper bound", `()=>document.querySelectorAll('.radio-card')[5].classList.contains('selected') && document.querySelector('[data-now-title]').textContent===fixtureStations[1].name`)
 	if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: "reduce"}}}).Call(page); err != nil {
 		t.Fatal(err)
 	}
-	check("reduced motion", `()=>[...document.querySelectorAll('.radio-level i')].every(bar=>getComputedStyle(bar).animationName==='none')`)
+	check("reduced motion", `()=>[...document.querySelectorAll('.radio-level i,.radio-reel,.radio-eq i')].every(bar=>getComputedStyle(bar).animationName==='none')`)
 	if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: "no-preference"}}}).Call(page); err != nil {
 		t.Fatal(err)
 	}
-	page.MustEval(`()=>{window.holdStreams=true;document.querySelectorAll('[data-play-station]')[0].click();}`)
+	page.MustEval(`()=>{document.body.dataset.animations='false';window.holdStreams=true;document.querySelectorAll('[data-play-station]')[0].click();}`)
 	waitForJSBool(t, page, `()=>heldStreams.length===1`)
 	page.MustEval(`()=>document.querySelectorAll('[data-play-station]')[2].click()`)
 	waitForJSBool(t, page, `()=>heldStreams.length===2`)
@@ -200,7 +256,7 @@ func TestDesktopRadioBrowser(t *testing.T) {
 	page.MustElement("[data-action='toggle']").MustClick()
 	page.MustElement("[data-action='mute']").MustClick()
 	page.MustEval(`()=>{const v=document.querySelector('[data-volume]');v.value='31';v.dispatchEvent(new Event('input'));}`)
-	check("volume/mute", `()=>fixtureAudio[0].volume===.31 && fixtureAudio[0].muted`)
+	check("volume/mute", `()=>fixtureAudio[0].volume===.31 && fixtureAudio[0].muted && document.querySelector('[data-volume-value]').textContent==='31'`)
 	page.MustElement("[data-action='stop']").MustClick()
 	check("stop", `()=>fixtureAudio[0].paused && !fixtureAudio[0].src`)
 	page.MustElement("[data-action='toggle']").MustClick()

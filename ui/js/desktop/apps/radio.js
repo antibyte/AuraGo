@@ -20,7 +20,17 @@
         const ctx = context || {};
         const esc = ctx.esc || escapeHTML;
         const t = ctx.t || ((key, fallback) => fallback || key);
-        const radioIcon = (key, cls = '') => `<img class="radio-icon ${cls}" src="/img/papirus/icons/${key}.svg" alt="" draggable="false">`;
+        const icons = {
+            search: '<circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/>',
+            play: '<path fill="currentColor" d="M6 4v16l14-8z"/>',
+            pause: '<path fill="currentColor" d="M6 4h4v16H6zm8 0h4v16h-4z"/>',
+            stop: '<rect fill="currentColor" x="5" y="5" width="14" height="14" rx=".7"/>',
+            heart: '<path d="M12 21 3.8 13C-2 6.7 6.5-.7 12 5.9 17.5-.7 26 6.7 20.2 13Z"/>',
+            sound: '<path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
+            muted: '<path d="M3 9h4l5-4v14l-5-4H3zm13 0 6 6m0-6-6 6"/>',
+            signal: '<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4 0a6 6 0 0 0 0-8.4M5 5a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14"/>'
+        };
+        const radioIcon = key => `<svg class="radio-icon radio-icon-${key}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icons[key]}</svg>`;
         const audio = new Audio();
         const mediaOwner = {};
         audio.preload = 'none';
@@ -48,53 +58,68 @@
         audio.volume = state.volume;
 
         host.innerHTML = `<div class="radio-app" data-radio-app="${esc(windowId)}">
-                <div class="radio-hero">
-                    <div class="radio-brand">
-                        <div class="radio-kicker">FM / INTERNET</div>
-                        <h2>${esc(t('desktop.app_radio'))}</h2>
-                        <div class="radio-brand-motto">MUSIC CONNECTS PEOPLE</div>
-                    </div>
-                    <div class="radio-tuner">
-                        <div class="radio-dial" aria-hidden="true">
-                            <div class="radio-lamps"><span>STEREO <i data-live-lamp></i></span><span>ON AIR <i data-live-lamp></i></span></div>
-                            <div class="radio-scale"><div class="radio-frequencies"><span>FM</span><span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108</span><span>MHz</span></div><div class="radio-ticks"></div><div class="radio-scale-web"><span>WEB</span><span>STATIONS</span></div><div class="radio-needle" data-needle></div></div>
-                        </div>
-                    <label class="radio-search">
-                        ${radioIcon('search')}
-                        <input type="search" data-search aria-label="${esc(t('desktop.radio_search_placeholder'))}" autocomplete="off" spellcheck="false" placeholder="${esc(t('desktop.radio_search_placeholder'))}" inputmode="search" enterkeyhint="search" autocapitalize="off">
-                    </label>
-                    </div>
-                    <div class="radio-tuning-control"><button class="radio-knob" type="button" data-tune aria-label="${esc(t('desktop.radio_tune'))}" aria-describedby="radio-tune-${esc(windowId)}"><img src="/img/radio/knob.webp" alt="" draggable="false"></button><span class="radio-tuning-caption" aria-hidden="true">TUNING</span><span class="radio-sr-only" id="radio-tune-${esc(windowId)}">${esc(t('desktop.radio_tune_hint'))}</span></div>
+            <div class="radio-player" data-player>
+                <div class="radio-speaker radio-left" aria-hidden="true"></div>
+                <div class="radio-brand" aria-hidden="true">
+                    <b>AURAGO</b><span>RX-85</span>
+                    <span class="radio-lamp"><i data-live-lamp></i>STEREO</span>
                 </div>
-                <div class="radio-presets"><div class="radio-tabs" role="group" aria-label="${esc(t('desktop.radio_categories'))}" data-tabs></div><div class="radio-preset-label" aria-hidden="true">PRESETS<small>GOOD MUSIC<br>ALWAYS ON <i></i></small></div></div>
+                <div class="radio-glass">
+                    <div class="radio-dial" aria-hidden="true">
+                        <div class="radio-frequencies"><span>FM</span><span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108</span><span>MHz</span></div>
+                        <div class="radio-needle" data-needle></div>
+                    </div>
+                    <div class="radio-now" aria-live="polite">
+                        <strong data-now-title></strong>
+                        <span data-now-meta></span>
+                    </div>
+                    <div class="radio-meters" aria-hidden="true">
+                        <span>L</span><span class="radio-level"><i></i></span>
+                        <span>R</span><span class="radio-level"><i></i></span>
+                    </div>
+                </div>
+                <div class="radio-cassette" aria-hidden="true">
+                    <i class="radio-reel"></i><i class="radio-reel"></i>
+                </div>
+                <div class="radio-controls">
+                    <label class="radio-volume-label">
+                        <span>${esc(t('desktop.radio_volume'))}</span><span data-volume-value aria-hidden="true">72</span>
+                        <input class="radio-volume" type="range" min="0" max="100" value="72" data-volume>
+                    </label>
+                    <div class="radio-keys">
+                        <button class="radio-key" type="button" data-action="toggle" aria-label="${esc(t('desktop.radio_play'))}">${radioIcon('play')}${radioIcon('pause')}</button>
+                        <button class="radio-key" type="button" data-action="stop" aria-label="${esc(t('desktop.radio_stop'))}" title="${esc(t('desktop.radio_stop'))}">${radioIcon('stop')}</button>
+                        <button class="radio-key" type="button" data-action="favorite-current" aria-label="${esc(t('desktop.radio_add_favorite'))}">${radioIcon('heart')}</button>
+                        <button class="radio-key" type="button" data-action="mute" aria-label="${esc(t('desktop.radio_mute'))}">${radioIcon('sound')}${radioIcon('muted')}</button>
+                    </div>
+                    <div class="radio-tuning-control">
+                        <button class="radio-knob" type="button" data-tune aria-label="${esc(t('desktop.radio_tune'))}" title="${esc(t('desktop.radio_tune_hint'))}" aria-describedby="radio-tune-${esc(windowId)}">
+                            <img src="/img/radio/knob.webp" alt="" draggable="false">
+                        </button>
+                        <span aria-hidden="true">CH <b data-channel>–</b></span>
+                        <span class="radio-sr-only" id="radio-tune-${esc(windowId)}">${esc(t('desktop.radio_tune_hint'))}</span>
+                    </div>
+                </div>
+                <div class="radio-speaker radio-right" aria-hidden="true"></div>
+            </div>
+            <div class="radio-presets">
+                <label class="radio-search">
+                    ${radioIcon('search')}
+                    <input type="search" data-search aria-label="${esc(t('desktop.radio_search_placeholder'))}" autocomplete="off" spellcheck="false" placeholder="${esc(t('desktop.radio_search_placeholder'))}" inputmode="search" enterkeyhint="search" autocapitalize="off">
+                </label>
+                <div class="radio-tabs" role="group" aria-label="${esc(t('desktop.radio_categories'))}" data-tabs></div>
+                <select class="radio-category" aria-label="${esc(t('desktop.radio_categories'))}" data-category-picker></select>
+            </div>
             <div class="radio-scroll">
                 <div class="radio-status" data-status role="status" hidden></div>
                 <div class="radio-grid" data-grid></div>
-            </div>
-            <div class="radio-player" data-player>
-                <div class="radio-player-display">
-                <button class="radio-player-button" type="button" data-action="toggle" aria-label="${esc(t('desktop.radio_play'))}"><img class="radio-playback-art" src="/img/radio/music-note.webp" alt="" draggable="false"></button>
-                <div class="radio-now">
-                    <span class="radio-now-label">${esc(t('desktop.radio_now_playing'))}</span>
-                    <strong data-now-title>${esc(t('desktop.radio_no_station'))}</strong>
-                    <span data-now-meta></span>
-                    <div class="radio-level" aria-hidden="true">${'<i></i>'.repeat(24)}</div>
-                </div>
-                <div class="radio-player-lamps" aria-hidden="true"><span><i data-live-lamp></i> STEREO</span><span><i></i> FM</span><span><i data-live-lamp></i> WEB</span><span><i></i> HI-FI</span></div>
-                </div>
-                <div class="radio-player-controls">
-                <button class="radio-icon-button" type="button" data-action="favorite-current" aria-label="${esc(t('desktop.radio_add_favorite'))}">${radioIcon('heart')}</button>
-                <button class="radio-icon-button" type="button" data-action="mute" aria-label="${esc(t('desktop.radio_mute'))}">${radioIcon('audio')}</button>
-                <label class="radio-volume-label"><span>${esc(t('desktop.radio_volume'))}</span><input class="radio-volume" type="range" min="0" max="100" value="72" data-volume><span class="radio-volume-extents" aria-hidden="true"><span>MIN</span><span>MAX</span></span></label>
-                <button class="radio-icon-button" type="button" data-action="stop" aria-label="${esc(t('desktop.radio_stop'))}">${radioIcon('stop')}</button>
-                </div>
-                <div class="radio-footer" aria-hidden="true"><span>HIGH FIDELITY INTERNET RADIO</span><img src="/img/radio/signature.webp" alt=""></div>
             </div>
             <div class="radio-toast" data-toast role="status" hidden></div>
         </div>`;
 
         const searchInput = host.querySelector('[data-search]');
         const tabs = host.querySelector('[data-tabs]');
+        const categoryPicker = host.querySelector('[data-category-picker]');
         const grid = host.querySelector('[data-grid]');
         const status = host.querySelector('[data-status]');
         const toast = host.querySelector('[data-toast]');
@@ -127,9 +152,23 @@
         }
 
         function renderTabs() {
-            tabs.innerHTML = categoryList().map(cat => `<button class="radio-tab ${state.activeCategory === cat.id ? 'active' : ''}" type="button" aria-pressed="${state.activeCategory === cat.id}" data-category="${esc(cat.id)}">${esc(t(cat.label, cat.fallback))}</button>`).join('');
+            if (!tabs.children.length) {
+                categoryList().forEach(cat => {
+                    const label = t(cat.label, cat.fallback);
+                    const button = document.createElement('button');
+                    button.className = 'radio-tab';
+                    button.type = 'button';
+                    button.dataset.category = cat.id;
+                    button.textContent = label;
+                    button.addEventListener('click', () => switchCategory(cat.id));
+                    tabs.append(button);
+                    categoryPicker.add(new Option(label, cat.id));
+                });
+                categoryPicker.addEventListener('change', () => switchCategory(categoryPicker.value));
+            }
+            categoryPicker.value = state.activeCategory;
             tabs.querySelectorAll('[data-category]').forEach(btn => {
-                btn.addEventListener('click', () => switchCategory(btn.dataset.category));
+                btn.setAttribute('aria-pressed', String(state.activeCategory === btn.dataset.category));
             });
         }
 
@@ -137,6 +176,7 @@
             if (disposed) return;
             tuner.disabled = state.loading || !state.stations.length;
             if (state.loading) {
+                if (!state.current) updateDisplay();
                 status.hidden = false;
                 status.textContent = t('desktop.radio_loading');
                 grid.innerHTML = Array.from({ length: 6 }).map(() => '<article class="radio-card radio-skeleton" aria-hidden="true"></article>').join('');
@@ -145,7 +185,7 @@
             status.hidden = !state.error;
             status.textContent = state.error || '';
             if (!state.stations.length) {
-                grid.innerHTML = `<div class="radio-empty">${radioIcon('radio')}<strong>${esc(t(state.activeCategory === 'favorites' && !state.search ? 'desktop.radio_empty_favorites' : 'desktop.radio_no_results'))}</strong></div>`;
+                grid.innerHTML = state.error ? '' : `<div class="radio-empty">${radioIcon('signal')}<strong>${esc(t(state.activeCategory === 'favorites' && !state.search ? 'desktop.radio_empty_favorites' : 'desktop.radio_no_results'))}</strong></div>`;
                 updateTuner();
                 return;
             }
@@ -180,34 +220,34 @@
         }
 
         function stationCard(station, index) {
-            const id = station.stationuuid || station.url_resolved || station.name;
-            const active = state.current && stationKey(state.current) === stationKey(station);
+            const id = stationKey(station);
+            const active = state.current && stationKey(state.current) === id;
             const favorite = isFavorite(station);
             const bitrate = station.bitrate ? t('desktop.radio_kbps').replace('{{bitrate}}', station.bitrate) : '';
             const clicks = station.clickcount ? t('desktop.radio_listeners').replace('{{count}}', compactNumber(station.clickcount, t)) : '';
             const country = clean(station.countrycode || '');
             const favicon = clean(station.favicon || '');
             return `<article class="radio-card ${active ? 'active' : ''} ${active && state.playing ? 'playing' : ''}">
-                <span class="radio-card-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
                 <button type="button" class="radio-station" data-play-station="${esc(id)}" aria-label="${esc(t('desktop.radio_play'))} ${esc(station.name || '')}">
-                <span class="radio-art">
-                    ${favicon ? `<img data-favicon src="${esc(favicon)}" alt="">` : ''}
-                    <span data-favicon-fallback ${favicon ? 'hidden' : ''}>${radioIcon('radio')}</span>
-                </span>
-                <span class="radio-card-body">
-                    <strong class="radio-station-name" title="${esc(station.name || '')}">${esc(station.name || t('desktop.app_radio'))}</strong>
-                    <span class="radio-station-meta">${esc([country, station.codec, bitrate].filter(Boolean).join(' · '))}</span>
-                    <span class="radio-level" aria-hidden="true">${'<i></i>'.repeat(20)}</span>
-                    <span class="radio-card-meta" title="${esc(clicks)}">${esc(t('desktop.radio_popular'))}</span>
-                </span>
+                    <span class="radio-card-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
+                    <span class="radio-art" aria-hidden="true">
+                        ${favicon ? `<img data-favicon src="${esc(favicon)}" alt="" loading="lazy">` : ''}
+                        <span data-favicon-fallback ${favicon ? 'hidden' : ''}>${radioIcon('signal')}</span>
+                        ${radioIcon('play')}
+                        <span class="radio-eq"><i></i><i></i><i></i><i></i></span>
+                    </span>
+                    <span class="radio-card-body">
+                        <strong class="radio-station-name" title="${esc(station.name || '')}">${esc(station.name || t('desktop.app_radio'))}</strong>
+                        <span class="radio-station-meta">${esc([country, station.codec, bitrate, clicks].filter(Boolean).join(' · '))}</span>
+                    </span>
                 </button>
                 <button class="radio-heart ${favorite ? 'active' : ''}" type="button" data-action="favorite" data-station-id="${esc(id)}" aria-pressed="${favorite}" aria-label="${esc(favorite ? t('desktop.radio_remove_favorite') : t('desktop.radio_add_favorite'))}">${radioIcon('heart')}</button>
             </article>`;
         }
 
         function findStation(id) {
-            return state.stations.find(station => (station.stationuuid || station.url_resolved || station.name) === id)
-                || state.favorites.find(station => (station.stationuuid || station.url_resolved || station.name) === id);
+            return state.stations.find(station => stationKey(station) === id)
+                || state.favorites.find(station => stationKey(station) === id);
         }
 
         function switchCategory(category) {
@@ -219,7 +259,7 @@
             loadActive();
         }
 
-        function setWindowMenus() {
+        function setWindowMenus(station, favorite) {
             if (typeof ctx.setWindowMenus !== 'function') return;
             ctx.setWindowMenus(windowId, [
                 {
@@ -233,10 +273,10 @@
                     id: 'playback',
                     labelKey: 'desktop.menu_playback',
                     items: [
-                        { id: 'play-pause', labelKey: 'desktop.menu_play_pause', icon: 'audio', disabled: !state.current, action: () => toggleBtn.click() },
+                        { id: 'play-pause', labelKey: 'desktop.menu_play_pause', icon: 'audio', disabled: !station, action: () => toggleBtn.click() },
                         { id: 'stop', labelKey: 'desktop.radio_stop', icon: 'stop', disabled: !state.current, action: stopPlayback },
                         { id: 'mute', labelKey: 'desktop.menu_mute', icon: 'audio', checked: state.muted, action: () => muteBtn.click() },
-                        { id: 'favorite', labelKey: 'desktop.menu_favorite', icon: 'heart', disabled: !state.current, checked: state.current && isFavorite(state.current), action: () => favoriteCurrentBtn.click() }
+                        { id: 'favorite', labelKey: 'desktop.menu_favorite', icon: 'heart', disabled: !station, checked: favorite, action: () => favoriteCurrentBtn.click() }
                     ]
                 }
             ]);
@@ -327,27 +367,21 @@
         function updatePlayer() {
             if (disposed) return;
             const current = state.current;
-            nowTitle.textContent = current ? current.name : t('desktop.radio_no_station');
-            nowMeta.textContent = current ? [clean(current.countrycode || ''), clean(current.codec || ''), current.bitrate ? t('desktop.radio_kbps').replace('{{bitrate}}', current.bitrate) : ''].filter(Boolean).join(' · ') : '';
             toggleBtn.classList.toggle('active', state.playing);
             toggleBtn.setAttribute('aria-label', state.playing ? t('desktop.radio_pause') : t('desktop.radio_play'));
             toggleBtn.setAttribute('title', state.playing ? t('desktop.radio_pause') : t('desktop.radio_play'));
             toggleBtn.setAttribute('aria-pressed', String(state.playing));
-            toggleBtn.disabled = !current;
             muteBtn.classList.toggle('active', state.muted);
             muteBtn.setAttribute('aria-label', state.muted ? t('desktop.radio_unmute') : t('desktop.radio_mute'));
-            favoriteCurrentBtn.classList.toggle('active', current && isFavorite(current));
-            favoriteCurrentBtn.disabled = !current;
-            favoriteCurrentBtn.setAttribute('aria-pressed', String(!!current && isFavorite(current)));
-            favoriteCurrentBtn.setAttribute('aria-label', t(current && isFavorite(current) ? 'desktop.radio_remove_favorite' : 'desktop.radio_add_favorite'));
             muteBtn.setAttribute('aria-pressed', String(state.muted));
+            muteBtn.title = muteBtn.getAttribute('aria-label');
             host.querySelector('.radio-app').classList.toggle('playing', state.playing);
             host.querySelectorAll('[data-live-lamp]').forEach(lamp => lamp.classList.toggle('lit', state.playing));
             grid.querySelectorAll('.radio-card').forEach(card => {
                 const button = card.querySelector('[data-play-station]');
                 card.classList.toggle('playing', !!button && state.playing && !!current && button.dataset.playStation === stationKey(current));
             });
-            setWindowMenus();
+            updateDisplay(true);
         }
 
         function toggleFavorite(station) {
@@ -361,9 +395,8 @@
             }
             saveFavorites(state.favorites);
             if (state.activeCategory === 'favorites' && !state.search) state.stations = state.favorites.slice();
-            renderTabs();
             renderGrid();
-            updatePlayer();
+            if (state.current) updateDisplay();
         }
 
         function isFavorite(station) {
@@ -407,7 +440,11 @@
             }).catch(() => { if (!disposed && revision === playbackRevision) showToast(t('desktop.radio_error')); });
         }
         toggleBtn.addEventListener('click', () => {
-            if (!state.current) return;
+            if (!state.current) {
+                const station = displayedStation();
+                if (station) playStation(station);
+                return;
+            }
             if (audio.paused) {
                 resumePlayback();
             } else {
@@ -425,10 +462,12 @@
             updatePlayer();
         });
         favoriteCurrentBtn.addEventListener('click', () => {
-            if (state.current) toggleFavorite(state.current);
+            const station = displayedStation();
+            if (station) toggleFavorite(station);
         });
         volume.addEventListener('input', () => {
             state.volume = Number(volume.value) / 100;
+            host.querySelector('[data-volume-value]').textContent = volume.value;
             audio.volume = state.volume;
         });
         audio.addEventListener('pause', () => { state.playing = false; updatePlayer(); }, { signal: listeners.signal });
@@ -450,13 +489,41 @@
             stopPlayback();
         });
 
+        // The display, Play and Favorite share one target, even before the first stream.
+        function displayedStation() {
+            return state.current || (state.loading ? null : state.stations[selectedIndex]);
+        }
+
+        function updateDisplay(refreshMenus = false) {
+            const station = displayedStation();
+            const title = station?.name || t('desktop.radio_no_station');
+            const label = state.playing ? t('desktop.radio_now_playing') : !state.current ? t('desktop.radio_tune') : '';
+            const bitrate = station?.bitrate ? t('desktop.radio_kbps').replace('{{bitrate}}', station.bitrate) : '';
+            const meta = station ? [label, station.countrycode, station.codec, bitrate].filter(Boolean).join(' · ') : '';
+            if (nowTitle.textContent !== title) nowTitle.textContent = nowTitle.title = title;
+            if (nowMeta.textContent !== meta) nowMeta.textContent = meta;
+
+            const favorite = !!station && isFavorite(station);
+            const disabled = !station;
+            const changed = toggleBtn.disabled !== disabled || favoriteCurrentBtn.classList.contains('active') !== favorite;
+            toggleBtn.disabled = disabled;
+            favoriteCurrentBtn.disabled = disabled;
+            favoriteCurrentBtn.classList.toggle('active', favorite);
+            favoriteCurrentBtn.setAttribute('aria-pressed', String(favorite));
+            favoriteCurrentBtn.title = t(favorite ? 'desktop.radio_remove_favorite' : 'desktop.radio_add_favorite');
+            favoriteCurrentBtn.setAttribute('aria-label', favoriteCurrentBtn.title);
+            if (refreshMenus || changed) setWindowMenus(station, favorite);
+        }
+
         function updateTuner(scroll = false) {
             selectedIndex = Math.max(0, Math.min(selectedIndex, state.stations.length - 1));
             const station = state.stations[selectedIndex];
             const fraction = state.stations.length > 1 ? selectedIndex / (state.stations.length - 1) : 0.5;
             host.querySelector('[data-needle]').style.left = (12 + fraction * 76) + '%';
-            tuner.querySelector('img').style.transform = `rotate(${-135 + fraction * 270}deg)`;
+            tuner.style.setProperty('--radio-angle', `${-135 + fraction * 270}deg`);
+            host.querySelector('[data-channel]').textContent = station ? String(selectedIndex + 1).padStart(2, '0') : '–';
             tuner.setAttribute('aria-label', t('desktop.radio_tune') + (station ? ': ' + station.name : ''));
+            if (!state.current) updateDisplay();
             grid.querySelectorAll('.radio-card').forEach((card, index) => {
                 card.classList.toggle('selected', index === selectedIndex);
                 if (index === selectedIndex && scroll) card.scrollIntoView({ block: 'nearest', inline: 'nearest' });

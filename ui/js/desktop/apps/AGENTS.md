@@ -4641,13 +4641,17 @@ buttons and menu popovers remain excluded from those gestures.
 - Log Viewer level colors and log-line semantics stay readable; toolbar,
   sidebar, and pane chrome use theme tokens. System Info gauge and chart
   accents may stay.
-- Radio owns a theme-independent wood/champagne-metal receiver skin, including
-  the existing window chrome scoped to `.vd-window[data-app-id="radio"]`.
-  Material assets live under `ui/img/radio/`; retain real shell menus/resize
-  handlers. Tuning selects current results without playing until activation.
-  Late catalog/stream results and disposal must not resume playback. Favorites
-  remain available when empty; meters animate only during playback and respect
-  reduced motion. Verify with `TestDesktopRadioBrowser`.
+- Radio keeps its compact 1980s stereo boombox independent of Desktop themes.
+  Scope chrome to `.vd-window[data-app-id="radio"]` and retain shell menus and
+  resize handlers. `radio.css` positions the speakers, cassette and spindles
+  from the three-panel 3:1 `ui/img/radio/boombox.webp` (original ImageGen art).
+  Keep presets and the narrow-window picker in sync, including empty favorites.
+  Tuning only selects. Before the first stream, Play and Favorite act on the
+  previewed station. Afterward they follow the current stream and pressing
+  the tuner activates a selection. Late catalog/stream results and disposal
+  must not resume playback. Animate reels and decorative meters only during
+  playback and honor reduced motion. Verify `TestDesktopRadioBrowser` at
+  360 × 540 and check six visible stations at the 960 × 660 default.
 - RTL-SDR owns a theme-independent graphite receiver skin scoped under
   `.sdr-app` with local `--sdr-*` tokens and its own label/display faces. Keep
   all `.sdr-*` out of the theme bridge; the shell window chrome stays native.
