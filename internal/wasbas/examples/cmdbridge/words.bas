@@ -101,6 +101,31 @@ Sub Digits()
     Loop
 End Sub
 
+' JoinAnd keeps "and"/"und" that sit inside a number word from cutting the order: "two hundred and seventy" loses its "and" and
+' "sieben und zwanzig" becomes one word. Only number words join; typed digits never do ("course 90 and warp 5" stays two parts).
+Sub JoinAnd()
+    Dim i As Integer, o As Integer, a As Integer, b As Integer, l As String
+    i = 0
+    Do While i < nTk
+        l = LCase(tk(i))
+        If (l = "and" OrElse l = "und") AndAlso o > 0 AndAlso i + 1 < nTk Then
+            a = NumTok(tk(o - 1))
+            b = NumTok(tk(i + 1))
+            If a >= 100 AndAlso a Mod 100 = 0 AndAlso b >= 1 AndAlso b < 100 Then
+                i = i + 1
+            ElseIf l = "und" AndAlso a >= 1 AndAlso a <= 9 AndAlso b >= 20 AndAlso b Mod 10 = 0 Then
+                tk(o - 1) = LCase(tk(o - 1)) & "und" & LCase(tk(i + 1))
+                i = i + 2
+            Else
+                tk(o) = tk(i): o = o + 1: i = i + 1
+            End If
+        Else
+            tk(o) = tk(i): o = o + 1: i = i + 1
+        End If
+    Loop
+    nTk = o
+End Sub
+
 ' HeardAs is the repair table of spoken lines: "kurz" is "kurs" and "wort" is "warp", only when a number follows.
 Sub HeardAs()
     Dim i As Integer, w As String
@@ -176,6 +201,7 @@ Public Function Prepare(ln As String, spoken As Boolean) As Integer
     Dim i As Integer, lo As Integer, n As Integer, hailW As Boolean, k As Integer, cut As Integer, s As String, l As String
     nTk = Clean(ln)
     If nTk = 0 Then Return 0
+    JoinAnd
     Digits
     If spoken Then HeardAs
     i = 0

@@ -58,29 +58,13 @@ Function Orb(bearing As Double, el As Double, dist As Double, r As Double, col A
     Return e
 End Function
 
-Sub Nebula(bearing As Double, el As Double, dist As Double, r As Double, col As Integer)
-    Dim k As Integer, e As Integer
-    For k = 0 To 8
-        e = Orb(bearing, el, dist, r * (1 - 0.1 * k), 0, col, 0.7, 0.022)
-    Next
-End Sub
-
-' Gate puts a glowing ring at a bearing, facing the middle: the four compass gates.
-Dim gates(3) As Integer, nGate As Integer
-Sub Gate(bearing As Double, col As Integer, size As Double)
-    Dim e As Integer = CreateTorus(0.022, 48), b As Double = bearing * D2R
-    gates(nGate) = e: nGate = nGate + 1
-    PositionEntity e, 95 * Sin(b), 2, -95 * Cos(b)
-    ScaleEntity e, size, size, size
-    RotateEntity e, 0, bearing, 0
-    EntityColor e, 0
-    EntityEmissive e, col, 0.8
-End Sub
-
-Sub ShowGates(on1 As Boolean)
-    Dim i As Integer
-    For i = 0 To 3
-        If on1 Then ShowEntity gates(i) Else HideEntity gates(i)
+' Dust is a soft cloud made of many faint points (no shape has an edge); the density falls off from the middle.
+Sub Dust(bearing As Double, el As Double, dist As Double, r As Double, cr As Integer, cg As Integer, cb As Integer, n As Integer)
+    Dim k As Integer, e As Integer = CreatePoints(2.4), b As Double = bearing * D2R, v As Double = el * D2R, f As Double
+    Dim x As Double = dist * Cos(v) * Sin(b), y As Double = dist * Sin(v), z As Double = -dist * Cos(v) * Cos(b)
+    For k = 1 To n
+        f = 0.15 + 0.5 * Rand01()
+        AddPoint e, x + r * (Rand01() + Rand01() + Rand01() - 1.5), y + r * 0.8 * (Rand01() + Rand01() + Rand01() - 1.5), z + r * (Rand01() + Rand01() + Rand01() - 1.5), RGB(CInt(cr * f), CInt(cg * f), CInt(cb * f))
     Next
 End Sub
 
@@ -88,7 +72,7 @@ End Sub
 Public Sub BuildWorld()
     Dim i As Integer, e As Integer, st As Integer, a As Double, r As Double, c As Integer
     body = CreatePivot()
-    cam = CreateCamera(60)
+    cam = CreateCamera(46)
     EntityParent cam, body, False
     CameraRange cam, 0.1, 1200
     rig = CreatePivot()
@@ -103,9 +87,9 @@ Public Sub BuildWorld()
     RotateEntity e, -8, 160, 0
     e = CreateLight("ambient", RGB(120, 140, 210), 1.3)
     ' landmarks: a ringed gas giant, an ice moon, a sun with a halo and a nebula, each at its own bearing
-    e = Orb(35, 9, 170, 30, RGB(222, 150, 96), RGB(70, 34, 14), 1, 1)
+    e = Orb(22, 9, 170, 30, RGB(222, 150, 96), RGB(70, 34, 14), 1, 1)
     e = CreateTorus(0.07, 64)
-    PositionEntity e, 170 * Cos(9 * D2R) * Sin(35 * D2R), 170 * Sin(9 * D2R), -170 * Cos(9 * D2R) * Cos(35 * D2R)
+    PositionEntity e, 170 * Cos(9 * D2R) * Sin(22 * D2R), 170 * Sin(9 * D2R), -170 * Cos(9 * D2R) * Cos(22 * D2R)
     ScaleEntity e, 120, 120, 5
     RotateEntity e, 72, 0, 20
     EntityColor e, RGB(235, 205, 160)
@@ -113,14 +97,10 @@ Public Sub BuildWorld()
     EntityAlpha e, 0.85
     e = Orb(64, -3, 85, 6, RGB(170, 205, 235), RGB(40, 70, 100), 1, 1)
     e = Orb(305, 12, 260, 15, 0, RGB(255, 236, 190), 3, 1)
-    e = Orb(305, 12, 262, 38, 0, RGB(255, 150, 70), 1.2, 0.16)
-    Nebula 190, 8, 300, 80, RGB(210, 60, 170)
-    Nebula 200, 14, 290, 62, RGB(70, 90, 240)
-    Nebula 178, 2, 280, 48, RGB(40, 200, 200)
-    Gate 0, RGB(255, 190, 80), 16
-    Gate 90, RGB(80, 220, 255), 11
-    Gate 180, RGB(80, 220, 255), 11
-    Gate 270, RGB(80, 220, 255), 11
+    Dust 305, 12, 262, 70, 255, 150, 70, 500
+    Dust 190, 8, 300, 90, 210, 60, 170, 450
+    Dust 200, 14, 290, 70, 70, 90, 240, 400
+    Dust 178, 2, 280, 55, 40, 200, 200, 350
     For st = 0 To 1
         e = CreatePoints(1.8 + st * 1.2)
         For i = 1 To 380 - st * 220
@@ -194,25 +174,23 @@ Sub MoveShip(dt As Double)
     Dim t As Double = hailT, x As Double, y As Double, z As Double, yaw As Double, p As Double
     Dim tin As Double = 1.7, tout As Double = 9, tleave As Double = 2.1, q As Double
     If hailShip = 0 Then Exit Sub
-    ShowGates False
     hailT = hailT + dt
     t = hailT
     If t < tin Then
         q = EaseOut(t / tin)
-        x = 46 - 41 * q: y = 16 - 15 * q: z = -140 + 118 * q
+        x = 46 - 40 * q: y = 16 - 15 * q: z = -140 + 114 * q
         yaw = 156 + 70 * q: p = -8 * (1 - q)
     ElseIf t < tout Then
         q = t - tin
-        x = 5 + 0.5 * Sin(q * 0.9): y = 1 + 0.35 * Sin(q * 1.3): z = -22 + 0.8 * Sin(q * 0.6)
+        x = 6 + 0.5 * Sin(q * 0.9): y = 1 + 0.35 * Sin(q * 1.3): z = -26 + 0.8 * Sin(q * 0.6)
         yaw = -134 + 8 * Sin(q * 0.5): p = 3 * Sin(q * 0.8)
     ElseIf t < tout + tleave Then
         q = EaseIn((t - tout) / tleave)
-        x = 5 + 40 * q: y = 1 + 16 * q: z = -22 - 178 * q
+        x = 6 + 40 * q: y = 1 + 16 * q: z = -26 - 174 * q
         yaw = -134 - 70 * q: p = 12 * q
     Else
         FreeEntity shipG
         shipG = 0: hailShip = 0: brOn = False
-        ShowGates True
         Exit Sub
     End If
     PositionEntity shipG, x, y, z
@@ -254,7 +232,7 @@ Public Sub StepWorld(dt As Double)
     ' the camera: pitched down, a gentle sway, a bank in the turns and a tremble at high warp
     camPitch = -10 + 0.35 * Sin(clock * 0.7) + wp * 0.03 * Sin(clock * 41)
     camRoll = 0.5 * Sin(clock * 0.45) + Min(Max(turnRate * 0.07, -4), 4) + wp * 0.03 * Sin(clock * 37)
-    camFov = 60 + wp * 1.7 + flashWp * 3
+    camFov = 46 + wp * 1.1 + flashWp * 3
     RotateEntity body, 0, -hdg, 0
     RotateEntity cam, camPitch, 0, camRoll
     CameraFOV cam, camFov

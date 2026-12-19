@@ -155,9 +155,9 @@ Public Sub DrawWarpFx()
     Dim i As Integer, k As Double = wp / 9
     If k > 0.02 Then
         SetBlend 1
-        For i = 1 To 7
-            SetAlpha 0.03 * k
-            Ellipse VPX, VPY, i * i * 7 * (0.5 + k), i * i * 4.2 * (0.5 + k), RGB(120, 170, 255)
+        For i = 1 To 24
+            SetAlpha 0.007 * k
+            Ellipse VPX, VPY, i * 16 * (0.5 + k), i * 16 * (0.5 + k), RGB(120, 170, 255)
         Next
         SetBlend 0
     End If

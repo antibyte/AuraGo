@@ -56,6 +56,42 @@ Function InPart(n As Integer) As Boolean
     Return False
 End Function
 
+' ToolWords is the set of tools (1 course, 2 speed, 4 shields, 8 hail) whose trigger words stand in the part; 0 when it has none.
+Function ToolWords() As Integer
+    Dim i As Integer, w As String, m As Integer
+    wn = SplitWords(curPart)
+    For i = 0 To wn - 1
+        w = LCase(wk(i))
+        If StartsAny(w, "|kurs|course|heading|bearing|richtung|steer|steuer|") Then m = m Or 1
+        If StartsAny(w, "|warp|speed|geschwindigkeit|") Then m = m Or 2
+        If StartsAny(w, "|schild|shield|deflektor|") Then m = m Or 4
+        If StartsAny(w, "|rufe|ruf|hail|kanal|channel|kontakt|contact|funk|") Then m = m Or 8
+    Next
+    Return m
+End Function
+
+Function StartsAny(w As String, list As String) As Boolean
+    Dim at As Integer = 2, e As Integer, tok As String
+    Do While at <= Len(list)
+        e = InStr(at, list, "|")
+        If e = 0 Then Exit Do
+        tok = Mid(list, at, e - at)
+        If Left(w, Len(tok)) = tok Then Return True
+        at = e + 1
+    Loop
+    Return False
+End Function
+
+' ToolOk is False when the part names a tool word and the model called another tool: its answer is not trusted then.
+Function ToolOk(t As Integer) As Boolean
+    Dim m As Integer = ToolWords()
+    If m <> 0 AndAlso (m And t) = 0 Then
+        Tell Tx("The AI picked another tool than your words name; the verb table reads it instead.", "Die KI wählte ein anderes Werkzeug als deine Worte nennen; die Verbtabelle liest es stattdessen."), 3
+        Return False
+    End If
+    Return True
+End Function
+
 Sub Misread(n As Integer)
     Tell Tx("The AI chose " & n & ", which is not in your order; the verb table reads it instead.", "Die KI wählte " & n & ", das steht nicht im Befehl; die Verbtabelle liest ihn stattdessen."), 3
 End Sub
@@ -65,25 +101,28 @@ End Sub
 ' Set the ship course (compass heading in degrees). Also: Kurs, Richtung, heading, bearing, steer, steuern.
 ' heading [0 To 359]: The heading in degrees, from 0 to 359.
 Public Tool Sub Course(heading As Integer) When "kurs", "course", "heading", "bearing", "richtung", "steer", "steuer"
+    If Not ToolOk(1) Then Exit Sub
     If InPart(heading) Then DoCourse heading Else Misread heading
 End Sub
 
 ' Set the warp speed of the ship. Also: Warp, Geschwindigkeit, speed, fliegen, fly.
 ' warp [0 To 9]: The warp factor, from 0 to 9.
 Public Tool Sub Speed(warp As Integer) When "warp", "speed", "geschwindigkeit"
+    If Not ToolOk(2) Then Exit Sub
     If InPart(warp) Then DoSpeed warp Else Misread warp
 End Sub
 
 ' Set the shield power level. Also: Schilde, Schildstärke, Deflektoren, raise shields.
 ' percent [0 To 100]: The shield level in percent, from 0 to 100.
 Public Tool Sub Shields(percent As Integer) When "schild", "shield", "deflektor"
+    If Not ToolOk(4) Then Exit Sub
     If InPart(percent) Then DoShields percent Else Misread percent
 End Sub
 
 ' Open a communication channel to another ship. Also: rufen, rufe, Kanal öffnen, contact, open a channel.
 ' ship: The name of the ship, as written.
 Public Tool Sub Hail(ship As String) When "rufe", "ruf", "hail", "kanal", "channel", "kontakt", "contact", "funk"
-    DoHail ship
+    If ToolOk(8) Then DoHail ship
 End Sub
 
 ' ---- the checked actions -----------------------------------------------------------------------------------------------------

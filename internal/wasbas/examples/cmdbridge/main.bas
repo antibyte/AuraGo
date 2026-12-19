@@ -21,7 +21,7 @@ SetFPS 60
 Dim inp As String, ft As Integer, dt As Double
 Dim hist(7) As String, histN As Integer, histPos As Integer
 Dim touring As Boolean = True, tourI As Integer, tourNext As Integer = 40, tourPos As Integer, tourTxt As String, tourWait As Integer
-Dim pendVoice As String
+Dim pendVoice As String, heardInp As Boolean
 
 ' TourText is the n-th typed order of the self-running tour.
 Function TourText(n As Integer) As String
@@ -67,8 +67,9 @@ End Sub
 
 ' Enter keeps the line in the history and sends it.
 Sub Enter()
-    Dim t As String = Trim(inp), i As Integer
+    Dim t As String = Trim(inp), i As Integer, heard As Boolean = heardInp
     inp = ""
+    heardInp = False
     If t = "" Then Exit Sub
     histN = Min(histN + 1, 8)
     For i = 7 To 1 Step -1
@@ -76,7 +77,7 @@ Sub Enter()
     Next
     hist(0) = t
     histPos = -1
-    Submit t, False
+    Submit t, heard
 End Sub
 
 ' ReadKeys is a one-line editor on InKey: Enter sends, Backspace and Esc edit, Up and Down recall, F1 to F4 are the switches.
@@ -116,15 +117,19 @@ Sub ReadKeys()
             Enter
             Exit Do
         ElseIf c = 8 Then
+            heardInp = False
             If Len(inp) > 0 Then inp = Left(inp, Len(inp) - 1)
         ElseIf c = 27 Then
             inp = ""
+            heardInp = False
         ElseIf c = 0 Then
             ch = InKey
             Select Case ch
                 Case "H"
+                    heardInp = False
                     If histPos < histN - 1 Then histPos = histPos + 1: inp = hist(histPos)
                 Case "P"
+                    heardInp = False
                     If histPos > 0 Then
                         histPos = histPos - 1
                         inp = hist(histPos)
@@ -142,6 +147,7 @@ Sub ReadKeys()
                     ToggleConfirm
             End Select
         ElseIf c >= 32 AndAlso Len(inp) < 120 Then
+            heardInp = False
             inp = inp & ch
         End If
     Loop
@@ -155,7 +161,18 @@ Sub Hear()
         Print "SAID " & h
         saidT = h
         saidF = 90
-        If confirm Then inp = h Else pendVoice = h
+        If confirm Then
+            If inp = "" OrElse heardInp Then
+                inp = h
+                heardInp = True
+            Else
+                Tell "Your draft stays in the input line; the heard text is in this log only.", 0
+            End If
+        ElseIf pendVoice = "" Then
+            pendVoice = h
+        Else
+            Tell "The bridge was busy and did not take that phrase: please say it again.", 3
+        End If
     End If
     If pendVoice <> "" AndAlso Not LineBusy() Then
         Submit pendVoice, True
