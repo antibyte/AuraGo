@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"aurago/internal/wasbas/models"
@@ -114,6 +115,17 @@ func TestWasBasExportModels(t *testing.T) {
 		app, e := wbapp.LoadPackage(pack, rr.Header().Get("X-WasBas-SHA256"))
 		if e != nil || !bytes.Equal(app.Models["needle3"], needle) || len(app.Models) != 1 {
 			t.Fatal("model not in the package", e)
+		}
+	})
+	t.Run("an archive over the limit is 413 and names size and limit", func(t *testing.T) {
+		keep := wasbasExportArchiveLimit
+		wasbasExportArchiveLimit = 64
+		defer func() { wasbasExportArchiveLimit = keep }()
+		rr := post(page("host", "needle3"), `["needle3"]`)
+		var b struct{ Error, Message string }
+		json.Unmarshal(rr.Body.Bytes(), &b)
+		if rr.Code != 413 || b.Error != "package_too_large" || !strings.HasPrefix(b.Message, "package too large: ") || !strings.HasSuffix(b.Message, ", the limit is 64 bytes") {
+			t.Fatalf("got %d %s", rr.Code, rr.Body.String())
 		}
 	})
 	t.Run("two models keep the order of the list", func(t *testing.T) {

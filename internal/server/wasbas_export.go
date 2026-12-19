@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"maps"
 	"net/http"
@@ -28,6 +29,9 @@ var wbExportSlot = make(chan struct{}, 1)
 
 // wasbasExportReadTimeout bounds the whole request body read while the export slot is held (a variable for tests).
 var wasbasExportReadTimeout = 10 * time.Minute
+
+// wasbasExportArchiveLimit is the size of app.wbpack that an export may hand out (a variable for tests).
+var wasbasExportArchiveLimit = wbapp.MaxArchive
 var errWBRuntime = errors.New("runtime_unavailable")
 
 func wasbasRuntime(ctx context.Context, dir, target string, network bool) ([]byte, error) {
@@ -171,7 +175,9 @@ func handleWasBasExport(s *Server) http.HandlerFunc {
 			return
 		}
 		// The slot is held while the body is read: a trickled upload must not hold it for ever.
-		_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(wasbasExportReadTimeout))
+		if e := http.NewResponseController(w).SetReadDeadline(time.Now().Add(wasbasExportReadTimeout)); e != nil && s.Logger != nil {
+			s.Logger.Warn("WasBas export: the read deadline could not be set", "error", e)
+		}
 		target := r.URL.Query().Get("target")
 		if r.URL.Query().Get("format") == "native" {
 			serveWasBasNative(w, r, target)
@@ -245,6 +251,11 @@ func handleWasBasExport(s *Server) http.HandlerFunc {
 		pack, e := wbapp.PackModels(page, d, modelFiles)
 		if e != nil {
 			writeWasBasError(w, 400, "invalid_package", "")
+			return
+		}
+		// The server refuses a larger package at start-up (wbapp.LoadPackage): refuse it here, where the user can act.
+		if len(pack) > wasbasExportArchiveLimit {
+			writeWasBasError(w, 413, "package_too_large", fmt.Sprintf("package too large: %d bytes, the limit is %d bytes", len(pack), wasbasExportArchiveLimit))
 			return
 		}
 		binary, e := wasbasRuntime(r.Context(), cfg.Directories.DataDir, target, cfg.Agent.AllowNetworkRequests)
