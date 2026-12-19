@@ -5255,6 +5255,16 @@ buttons and menu popovers remain excluded from those gestures.
   stuck board from stalling the game, and a hidden page never waits. A cheat
   search (Skill Level 20, depth 16) must never start while the engine itself
   searches, and the hint keeps its own token so it never cuts a cheat short.
+- `chess-engine.js` keeps one Stockfish search slot: a superseded or timed-out
+  search is rejected, sent `stop`, and its late `bestmove` is consumed before
+  `pendingSearch` may post the next `position`/`go`; a worker failure rejects
+  ready and search waiters, and the next search respawns it. `newGame` cancels
+  searches, sends `stop`, then `ucinewgame`. `strengthDepth` maps the 1..20
+  slider to depth 3..15; normal moves carry a `movetime` cap (5 s, explicit
+  depth analyses 12 s) below the caller's timeout. Stay on
+  `stockfish-19-lite-single` (about 1.8 MB, no cross-origin isolation): the
+  threaded lite build needs COOP/COEP and the full net is about 95 MB. Verify
+  `npm run test:chess-engine` and `go test ./ui -run TestDesktopChessApp`.
 - `chess-3d.js` owns the optional 3D board mode of the Chess app. It renders
   the live position with the original AuraGo piece kit from `/3d/chess/v1/`
   through the vendored global Three.js, GLTFLoader and OrbitControls, and

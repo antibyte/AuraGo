@@ -143,6 +143,9 @@ func TestDesktopChessAppAssetsAreLocalAndLazy(t *testing.T) {
 		"new Worker(workerUrl)",
 		"postMessage('uci')",
 		"postMessage('go depth '",
+		"' movetime '",
+		"postMessage('stop')",
+		"pendingSearch",
 	} {
 		if !strings.Contains(engine, want) {
 			t.Fatalf("desktop chess engine missing marker %q", want)
