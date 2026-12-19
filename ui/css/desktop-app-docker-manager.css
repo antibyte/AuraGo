@@ -156,8 +156,8 @@
 .dm-row > td { background: var(--row-bg); }
 .dm-row:hover > td { background-image: linear-gradient(var(--vd-mat-hover, var(--vd-theme-control-hover)), var(--vd-mat-hover, var(--vd-theme-control-hover))); }
 .dm-row:is([data-tone="warn"], [data-tone="bad"]) { --row-bg: color-mix(in srgb, var(--row-tone) 7%, transparent); }
-.dm-row[data-checked="true"] { --row-bg: color-mix(in srgb, var(--vd-accent) 11%, transparent); }
-.dm-row[aria-selected="true"] { --row-bg: color-mix(in srgb, var(--vd-accent) 15%, transparent); }
+.dm-row[data-checked="true"] { --row-bg: color-mix(in srgb, var(--vd-accent) 8%, transparent); }
+.dm-row[aria-selected="true"] { --row-bg: color-mix(in srgb, var(--vd-accent) 12%, transparent); }
 .dm-row[aria-selected="true"]:is([data-tone="ok"], [data-tone="idle"]) { --row-tone: var(--vd-accent); }
 .dm-row[aria-busy="true"] { opacity: .72; }
 .dm-row:focus-visible, .dm-group-row:focus-visible, .dm-more-row:focus-visible { outline: var(--ds-focus-ring-width) solid var(--ds-color-border-focus); outline-offset: -2px; }

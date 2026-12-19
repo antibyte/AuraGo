@@ -264,21 +264,48 @@
                 + '" aria-label="' + esc(t('row_action_label', { action: label, name: o.name })) + '" title="' + esc(label) + '" tabindex="-1"' + (o.busy ? ' disabled aria-busy="true"' : '') + '>' + glyph(glyphName) + '</button>';
         }
 
-        function portsCell(container) {
+        const COLS = 8;
+        const loopback = ip => ip === '127.0.0.1' || ip === '::1' || /^127\./.test(String(ip || ''));
+        // The address a browser can use for a host ('' when none): the page's own host name for the local engine, else the host's address.
+        function hostLink(snap, hostId) {
+            const host = (snap.hosts || []).find(item => item.id === hostId);
+            return host ? (deps.stackModel || window.DockerManagerStackModel).linkAddress(host, snap.pageHost) : '';
+        }
+        // The address of a published TCP port, or '' (UDP, bound to the engine host's loopback, or no address known).
+        function portUrl(item, address) {
+            if (!item.published || item.type !== 'tcp' || !address || loopback(item.ip)) return '';
+            return 'http://' + (address.includes(':') && !address.startsWith('[') ? '[' + address + ']' : address) + ':' + item.published;
+        }
+        // One port as a chip: a link where the address is known (new tab), else plain text with the reason in the title. `row` marks it for the roving tab stop of the table.
+        function portChip(item, address, inRow) {
+            const url = portUrl(item, address), label = item.published ? String(item.published) : item.internal + '/' + item.type;
+            if (url) return '<a class="dm-port dm-portlink" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(item.label + ' · ' + url) + '"' + (inRow ? ' data-row-btn tabindex="-1"' : '') + '>' + esc(label) + '</a>';
+            return '<span class="dm-port" title="' + esc(item.label) + '">' + esc(label) + '</span>';
+        }
+        function portsCell(snap, container, address, shown) {
             const items = model.portItems(container.ports);
             if (!items.length) return '<span class="dm-muted" aria-hidden="true">—</span><span class="dm-sr-only">' + esc(t('ov_none')) + '</span>';
-            const shown = items.slice(0, PORTS_SHOWN).map(item => '<span class="dm-port">' + esc(item.label) + '</span>').join('');
-            const rest = items.slice(PORTS_SHOWN);
-            return shown + (rest.length ? '<span class="dm-port is-more" title="' + esc(rest.map(item => item.label).join(', ')) + '">+' + rest.length + '</span>' : '');
+            const limit = shown || PORTS_SHOWN, rest = items.slice(limit);
+            return items.slice(0, limit).map(item => portChip(item, address, !shown)).join('') + (rest.length ? '<span class="dm-port is-more" title="' + esc(rest.map(item => item.label).join(', ')) + '">+' + rest.length + '</span>' : '');
         }
 
-        // level: the aria-level of the row (members of an image group sit one deeper than the rows beside the group).
-        function row(snap, r, level) {
+        // "up 8 days · healthy", or "3 minutes ago" for a container that is not up (the exit code is already in the status word).
+        function statusSub(c) {
+            const info = insight.statusAge(c.status);
+            if (!info) return String(c.status == null ? '' : c.status);
+            if (info.phase !== 'up') return t('age_ago', { age: ageWords(info) });
+            return statusAge(c.status);
+        }
+        const loadCell = (r, kind, on) => '<td role="gridcell" class="dm-cell-' + kind + '"' + (on ? ' data-load="' + esc(r.hostId + '/' + String(r.c.id).slice(0, 12)) + '" data-load-kind="' + kind + '"' : '') + '>' + (on ? '' : '<span class="dm-muted" aria-hidden="true">–</span>') + '</td>';
+
+        // level: the aria-level of the row (members of an image group sit one deeper than the rows beside the group). cx: {addr(hostId)} of this paint.
+        function row(snap, r, level, cx) {
             const c = r.c, status = model.statusOf(c), name = model.containerName(c), id = model.containerId(c);
             const actions = model.actionsFor(c, !snap.canMutate), busy = snap.state.busy.has(r.hostId + '/' + id);
-            const open = !!(snap.state.detail && snap.state.detail.key === r.key);
+            const open = !!(snap.state.detail && snap.state.detail.key === r.key), checked = !!(snap.sel && snap.sel.has(r.key));
             const sub = [c.compose_service, c.id].filter(Boolean).join(' · ');
             const lock = model.isProtected(c) ? '<span class="dm-lock" role="img" aria-label="' + esc(protectedText(c)) + '" title="' + esc(protectedText(c)) + '">' + glyph('lock') + '</span>' : '';
+            const live = status.id === 'running' || status.id === 'unhealthy' || status.id === 'starting';
             // Empty slots keep the four buttons of every row in the same columns.
             const slot = '<span class="dm-icon-slot" aria-hidden="true"></span>', buttons = [];
             buttons.push(actions.toggle
@@ -287,22 +314,41 @@
             buttons.push(!actions.restart ? slot : iconButton('act', ' data-act="restart"', actionLabel('restart'), 'restart', { key: r.key, name, busy, focus: 'act:' + esc(r.key) + ':restart' }));
             buttons.push(iconButton('logs', '', t('action_logs'), 'logs', { key: r.key, name, busy: false, focus: 'act:' + esc(r.key) + ':logs' }));
             buttons.push(iconButton('more', '', t('action_more'), 'more', { key: r.key, name, busy: false, focus: 'act:' + esc(r.key) + ':more' }));
-            return '<tr class="dm-row" role="row" data-nav-key="' + esc(r.key) + '" data-row-key="' + esc(r.key) + '" data-focus-id="row:' + esc(r.key) + '" data-tone="' + status.tone + '" aria-level="'
-                + (level || (snap.headers ? 2 : 1)) + '" aria-selected="' + open + '" aria-busy="' + busy + '" tabindex="-1">'
-                + '<td role="gridcell" class="dm-cell-status">' + mark(status.tone) + '<span class="dm-status"><span class="dm-status-text">' + esc(statusLabel(status)) + '</span><span class="dm-status-sub">' + esc(statusAge(c.status)) + '</span></span></td>'
-                + '<td role="gridcell" class="dm-cell-name"><span class="dm-name-line"><span class="dm-name">' + esc(name) + '</span>' + lock + (snap.multi ? chip(r.hostName, r.hostColor) : '') + '</span><span class="dm-sub">' + esc(sub) + '</span></td>'
+            const select = snap.canSelect
+                ? '<td role="gridcell" class="dm-cell-select" data-action="select-row" data-row-key="' + esc(r.key) + '"><input type="checkbox" class="dm-check-box" data-action="select-row" data-row-key="' + esc(r.key) + '" data-row-btn data-focus-id="sel:' + esc(r.key)
+                    + '" tabindex="-1" aria-label="' + esc(t('select_row', { name })) + '"' + (checked ? ' checked' : '') + '></td>'
+                : '<td role="gridcell" class="dm-cell-select"></td>';
+            return '<tr class="dm-row" role="row" data-nav-key="' + esc(r.key) + '" data-row-key="' + esc(r.key) + '" data-focus-id="row:' + esc(r.key) + '" data-tone="' + status.tone + '" data-checked="' + checked + '" aria-level="'
+                + (level || (snap.headers ? 2 : 1)) + '" aria-selected="' + open + '" aria-busy="' + busy + '" tabindex="-1">' + select
+                + '<td role="gridcell" class="dm-cell-status">' + mark(status.tone) + '<span class="dm-status"><span class="dm-status-text">' + esc(statusLabel(status)) + '</span><span class="dm-status-sub">' + esc(statusSub(c)) + '</span></span></td>'
+                + '<td role="gridcell" class="dm-cell-name"><span class="dm-name-line"><span class="dm-name" title="' + esc(name) + '">' + esc(name) + '</span>' + lock + (snap.multi ? chip(r.hostName, r.hostColor) : '') + '</span><span class="dm-sub">' + esc(sub) + '</span></td>'
                 + '<td role="gridcell" class="dm-cell-image"><span class="dm-image" title="' + esc(c.image) + '">' + esc(model.shortImage(c.image)) + '</span></td>'
-                + '<td role="gridcell" class="dm-cell-ports">' + portsCell(c) + '</td>'
-                + '<td role="gridcell" class="dm-cell-load"' + (status.id === 'running' || status.id === 'unhealthy' || status.id === 'starting' ? ' data-load="' + esc(r.hostId + '/' + String(c.id).slice(0, 12)) + '"' : '') + '></td>'
+                + '<td role="gridcell" class="dm-cell-ports"><span class="dm-ports">' + portsCell(snap, c, cx ? cx.addr(r.hostId) : '') + '</span></td>'
+                + loadCell(r, 'cpu', live) + loadCell(r, 'mem', live)
                 + '<td role="gridcell" class="dm-cell-actions"><div class="dm-actions" role="group" aria-label="' + esc(t('row_actions_label', { name })) + '">' + buttons.join('') + '</div></td></tr>';
         }
+
+        // The head of the table: the select-all box, the five sortable columns as header buttons (aria-sort on the cell) and the actions column.
+        function headRow(snap) {
+            const sort = snap.sort || null;
+            const th = (name, label, sortable) => {
+                const active = !!sort && sort.key === name;
+                return '<th scope="col" role="columnheader" class="dm-col-' + name + '"' + (sortable ? ' aria-sort="' + (active ? (sort.dir === 'desc' ? 'descending' : 'ascending') : 'none') + '"' : '') + '>'
+                    + (sortable ? '<button type="button" class="dm-sortbtn" data-action="sort" data-sort="' + name + '" data-focus-id="sort:' + name + '" title="' + esc(t('sort_by', { column: label })) + '"><span>' + esc(label) + '</span>'
+                        + glyph(active && sort.dir === 'desc' ? 'sortdown' : 'sortup') + '</button>' : esc(label)) + '</th>';
+            };
+            const select = '<th scope="col" role="columnheader" class="dm-col-select">' + (snap.canSelect ? '<input type="checkbox" class="dm-check-box" data-action="select-all" data-focus-id="select-all" aria-label="' + esc(t('select_all')) + '" title="' + esc(t('select_all')) + '">' : '') + '</th>';
+            return select + th('status', t('col_status'), true) + th('name', t('col_name'), true) + th('image', t('col_image'), true) + th('ports', t('col_ports'), false) + th('cpu', t('col_cpu'), true) + th('mem', t('col_mem'), true)
+                + '<th scope="col" role="columnheader" class="dm-col-actions"><span class="dm-sr-only">' + esc(t('col_actions')) + '</span></th>';
+        }
+
 
         function groupRow(snap, group, collapsed) {
             const name = group.kind === 'project' ? group.project : t('group_single');
             const counts = group.counts;
             const text = t('count_running_total', { running: counts.running, total: counts.total }) + (counts.problem ? ' · ' + t('group_problems', { count: counts.problem }) : '');
             return '<tr class="dm-group-row" role="row" data-nav-key="g:' + esc(group.key) + '" data-group-key="' + esc(group.key) + '" data-focus-id="group:' + esc(group.key) + '" data-action="toggle-group" aria-level="1" aria-expanded="' + !collapsed + '" tabindex="-1">'
-                + '<td role="gridcell" colspan="6"><span class="dm-group-main">' + glyph('chevron', 'dm-chevron') + (group.kind === 'project' ? dot(group.tone) : '') + '<strong class="dm-group-name">' + esc(name) + '</strong>'
+                + '<td role="gridcell" colspan="8"><span class="dm-group-main">' + glyph('chevron', 'dm-chevron') + (group.kind === 'project' ? dot(group.tone) : '') + '<strong class="dm-group-name">' + esc(name) + '</strong>'
                 + (snap.multi && group.kind === 'project' ? chip(group.hostName, group.hostColor) : '') + '<span class="dm-group-count">' + esc(text) + '</span></span></td></tr>';
         }
 
@@ -321,13 +367,13 @@
         function imageRow(snap, item, level) {
             const group = item.group, name = model.shortImage(group.image) || '—';
             return '<tr class="dm-group-row dm-image-row" role="row" data-nav-key="g:' + esc(group.key) + '" data-group-key="' + esc(group.key) + '" data-focus-id="group:' + esc(group.key) + '" data-action="toggle-group" aria-level="'
-                + level + '" aria-expanded="' + item.open + '" tabindex="-1"><td role="gridcell" colspan="6"><span class="dm-group-main">' + glyph('chevron', 'dm-chevron') + dot(imageTone(group))
+                + level + '" aria-expanded="' + item.open + '" tabindex="-1"><td role="gridcell" colspan="8"><span class="dm-group-main">' + glyph('chevron', 'dm-chevron') + dot(imageTone(group))
                 + '<strong class="dm-group-name" title="' + esc(group.image) + '">' + esc(name) + '</strong><span class="dm-group-count">' + esc(imageSummary(snap, group)) + '</span></span></td></tr>';
         }
 
         // "Show 200 more (3,057 hidden)": a row of its own, so the keyboard reaches it like any other row of the treegrid.
         function moreRow(more, level) {
-            return '<tr class="dm-more-row" role="row" data-nav-key="more:' + esc(more.key) + '" data-focus-id="morerow:' + esc(more.key) + '" aria-level="' + level + '" tabindex="-1"><td role="gridcell" colspan="6">'
+            return '<tr class="dm-more-row" role="row" data-nav-key="more:' + esc(more.key) + '" data-focus-id="morerow:' + esc(more.key) + '" aria-level="' + level + '" tabindex="-1"><td role="gridcell" colspan="8">'
                 + '<button type="button" class="dm-btn" data-action="show-more" data-more-key="' + esc(more.key) + '" data-row-btn data-focus-id="more:' + esc(more.key) + '" tabindex="-1">' + esc(moreText(more)) + '</button></td></tr>';
         }
 
@@ -335,7 +381,8 @@
         // 200 entries (snap.limit) and ends with a "show more" row. snap.open(key) says whether an image group is open. The app
         // patches the table from this list, row by row.
         function tbodyItems(snap) {
-            const items = [], headers = snap.headers, base = headers ? 2 : 1;
+            const items = [], headers = snap.headers, base = headers ? 2 : 1, addrs = new Map();
+            const cx = { addr: hostId => { if (!addrs.has(hostId)) addrs.set(hostId, hostLink(snap, hostId)); return addrs.get(hostId); } };
             const view = snap.groupView || Groups.view(Groups.state(), false);
             const more = (entry, level) => items.push({ key: 'more:' + entry.key, html: moreRow(entry, level) });
             for (const group of snap.groups) {
@@ -344,9 +391,9 @@
                 if (collapsed) continue;
                 const shown = Groups.plan(group.entries || Groups.entries(group.rows), group.key, view);
                 for (const item of shown.items) {
-                    if (item.type === 'row') { items.push({ key: item.row.key, html: row(snap, item.row, base) }); continue; }
+                    if (item.type === 'row') { items.push({ key: item.row.key, html: row(snap, item.row, base, cx) }); continue; }
                     items.push({ key: 'g:' + item.group.key, html: imageRow(snap, item, base) });
-                    for (const member of item.members) items.push({ key: member.key, html: row(snap, member, base + 1) });
+                    for (const member of item.members) items.push({ key: member.key, html: row(snap, member, base + 1, cx) });
                     if (item.more) more(item.more, base + 1);
                 }
                 if (shown.more) more(shown.more, base);
@@ -373,12 +420,21 @@
             return '';
         }
 
-        // '' when the table has rows. Unreachable hosts are explained by their banners, so an all-unreachable scope shows no extra message.
+        // Every host in scope failed and there is nothing to show from before: one clear message with a retry (the banners above name each host).
+        function allFailed(snap) {
+            const s = snap.state, hosts = snap.scopeHosts || [];
+            if (!hosts.length || (snap.rows && snap.rows.length) || !hosts.every(host => s.byHost[host.id] && model.hostHealth(host, s.byHost[host.id]).state === 'error')) return '';
+            return panel('warning', hosts.length > 1 ? t('all_failed_title') : t('one_failed_title'), hosts.length > 1 ? t('all_failed_body') : t('one_failed_body'), actionButton('refresh', t('banner_retry'), true));
+        }
+
+        // '' when the table has rows. Unreachable hosts are explained by their banners; when every host in scope failed a message with a retry button stands in.
         function empty(snap) {
             const s = snap.state, gated = gate(snap);
             if (gated) return gated;
             if (snap.visible.length) return '';
             if (snap.rows.length === 0) {
+                const failed = allFailed(snap);
+                if (failed) return failed;
                 if (snap.scopeHosts.some(host => !s.byHost[host.id])) return '<div class="dm-empty-inner is-loading" role="status"><span class="dm-spinner" aria-hidden="true"></span><p>' + esc(t('loading')) + '</p></div>';
                 if (snap.scopeHosts.every(host => !(s.byHost[host.id] && s.byHost[host.id].loaded))) return '';
                 return panel('containers', t('empty_title'), snap.multi ? t('empty_all_body') : t('empty_body'));
@@ -404,24 +460,79 @@
 
         function fact(label, html) { return '<div class="dm-fact"><dt>' + esc(label) + '</dt><dd>' + html + '</dd></div>'; }
         const none = () => '<span class="dm-muted">' + esc(t('ov_none')) + '</span>';
-        const list = items => (items.length ? '<ul class="dm-fact-list">' + items.map(item => '<li>' + esc(item) + '</li>').join('') + '</ul>' : none());
+        const copyBtn = (value, label) => '<button type="button" class="dm-icon-btn dm-copy" data-action="copy-text" data-copy="' + esc(value) + '" aria-label="' + esc(t('copy_value', { value: label || value })) + '" title="' + esc(t('copy')) + '">' + glyph('copy') + '</button>';
 
-        function overview(r) {
-            const c = r.c, status = model.statusOf(c), note = protectedText(c);
-            const facts = [
-                fact(t('ov_state'), mark(status.tone) + '<span class="dm-fact-state">' + esc(statusLabel(status)) + '</span> <span class="dm-muted">' + esc(statusAge(c.status)) + '</span>'),
-                fact(t('ov_host'), chip(r.hostName, r.hostColor)),
-                fact(t('col_image'), esc(c.image)),
-                fact(t('ov_id'), esc(c.id)),
-                fact(t('ov_created'), esc(model.formatCreated(c.created, lang)))
-            ];
-            if (c.compose_project) facts.push(fact(t('ov_project'), esc(c.compose_project)));
-            if (c.compose_service) facts.push(fact(t('ov_service'), esc(c.compose_service)));
+        // "Running · up 6 days · healthy" / "Exited (137) · 3 minutes ago": the state in words with its age.
+        function statusLine(c) {
+            const status = model.statusOf(c), sub = statusSub(c);
+            return statusLabel(status) + (sub && sub !== statusLabel(status) ? ' · ' + sub : '');
+        }
+
+        function mountKind(mount) { const type = String(mount && mount.type || '').toLowerCase(); return ['volume', 'bind', 'tmpfs'].includes(type) ? type : 'other'; }
+        // The mounts by kind (volumes, bind mounts, tmpfs), each as "source → destination" with a copy button for the source.
+        function mountsHtml(c) {
+            const groups = {};
+            for (const mount of (Array.isArray(c.mounts) ? c.mounts : [])) (groups[mountKind(mount)] || (groups[mountKind(mount)] = [])).push(mount);
+            const kinds = ['volume', 'bind', 'tmpfs', 'other'].filter(kind => groups[kind]);
+            if (!kinds.length) return none();
+            return kinds.map(kind => '<div class="dm-mounts-kind"><h4>' + esc(kind === 'volume' ? t('mount_kind_volume') : kind === 'bind' ? t('mount_kind_bind') : kind === 'tmpfs' ? t('mount_kind_tmpfs') : t('mount_kind_other')) + '<span class="dm-count">' + groups[kind].length + '</span></h4><ul class="dm-mount-list">'
+                + groups[kind].map(mount => {
+                    const from = String(mount.name || mount.source || mount.destination || ''), to = String(mount.destination || '');
+                    return '<li><span class="dm-mount-path"><code title="' + esc(from) + '">' + esc(from) + '</code>' + (to && to !== from ? '<span aria-hidden="true">→</span><code title="' + esc(to) + '">' + esc(to) + '</code>' : '') + '</span>' + copyBtn(from) + '</li>';
+                }).join('') + '</ul></div>').join('');
+        }
+
+        // The compose project of a container as a button that opens the stack (managed) or the project pane (external); plain text when the listing does not know it.
+        function stackLink(snap, r) {
+            const c = r.c, project = String(c.compose_project || '');
+            if (!project) return none();
+            const entry = snap.state.stacks && snap.state.stacks[r.hostId], listing = entry && entry.listing, text = project + (c.compose_service ? ' · ' + c.compose_service : '');
+            const known = name => listing && (Array.isArray(listing[name]) ? listing[name] : []).some(item => item && item.name === project);
+            const managed = known('stacks'), external = !managed && known('external');
+            if (!managed && !external) return esc(text);
+            return '<button type="button" class="dm-linkbtn" data-action="' + (managed ? 'drawer-open-stack' : 'drawer-open-project') + '" data-stack-key="' + esc(r.hostId + '/' + project) + '" data-host-id="' + esc(r.hostId) + '" data-project="' + esc(project)
+                + '" data-focus-id="d:stack">' + glyph('stacks') + '<span>' + esc(text) + '</span></button>';
+        }
+
+        // Stack, ports (links where an address is known), networks, mounts by kind.
+        function connections(snap, r) {
+            const c = r.c, address = hostLink(snap, r.hostId), items = model.portItems(c.ports), networks = Array.isArray(c.networks) ? c.networks : [];
+            const line = (label, html) => '<div class="dm-conn"><dt>' + esc(label) + '</dt><dd>' + html + '</dd></div>';
+            return '<section class="dm-dsec" aria-labelledby="' + uid + '-conn"><h3 id="' + uid + '-conn">' + esc(t('connections')) + '</h3><dl class="dm-conns">'
+                + line(t('ov_stack'), stackLink(snap, r))
+                + line(t('col_ports'), items.length ? '<span class="dm-port-row">' + items.map(item => portChip(item, address, false)).join('') + '</span>' : none())
+                + line(t('ov_networks'), networks.length ? '<span class="dm-port-row">' + networks.map(name => '<span class="dm-port">' + esc(name) + '</span>').join('') + '</span>' : none())
+                + line(t('ov_mounts'), mountsHtml(c)) + '</dl></section>';
+        }
+
+        function chartTile(id, label) {
+            return '<figure class="dm-dchart" data-dchart="' + id + '"><figcaption><span class="dm-dchart-label">' + esc(label) + '</span><span class="dm-dchart-value" data-dchart-value>–</span></figcaption>'
+                + '<div class="dm-dchart-plot" data-dchart-plot><span data-dchart-svg></span><span class="dm-dchart-cross" data-dchart-cross hidden></span><span class="dm-dchart-tip" data-dchart-tip hidden></span></div></figure>';
+        }
+        // The four charts; docker-manager-containers.js fills them in place from the live ring of the container.
+        function chartBlock(r) {
+            return '<section class="dm-dcharts" data-dcharts data-dkey="' + esc(r.hostId + '/' + String(r.c.id).slice(0, 12)) + '" aria-label="' + esc(t('charts_label')) + '">'
+                + chartTile('cpu', t('chart_cpu')) + chartTile('mem', t('chart_mem')) + chartTile('net', t('chart_net')) + chartTile('disk', t('chart_disk')) + '</section>';
+        }
+
+        // A container that is not running shows how it ended and what to do about it instead of empty charts.
+        function stoppedNotice(snap, r, status) {
+            const c = r.c, actions = model.actionsFor(c, !snap.canMutate), busy = snap.state.busy.has(r.hostId + '/' + model.containerId(c)), info = insight.statusAge(c.status);
+            const age = info && info.phase !== 'up' ? t('age_ago', { age: ageWords(info) }) : '';
+            const tone = status.tone === 'bad' || status.tone === 'warn' ? status.tone : 'idle';
+            const toggle = actions.toggle && actions.toggle !== 'stop' ? '<button type="button" class="dm-btn is-primary" data-action="act" data-act="' + actions.toggle + '" data-row-key="' + esc(r.key) + '" data-focus-id="d:n-' + actions.toggle + '"'
+                + (busy ? ' disabled aria-busy="true"' : '') + '>' + glyph(ACTION_GLYPH[actions.toggle]) + '<span>' + esc(actionLabel(actions.toggle)) + '</span></button>' : '';
+            return '<div class="dm-stopped" data-tone="' + tone + '" role="status"><span class="dm-stopped-mark">' + glyph(tone === 'bad' ? 'xcircle' : tone === 'warn' ? 'warning' : 'pause') + '</span>'
+                + '<div class="dm-stopped-text"><strong>' + esc(statusLabel(status)) + '</strong>' + (age ? '<span>' + esc(age) + '</span>' : '') + '<span class="dm-muted">' + esc(t('stopped_hint')) + '</span></div>'
+                + '<div class="dm-stopped-actions">' + toggle + '<button type="button" class="dm-btn" data-action="logs" data-row-key="' + esc(r.key) + '" data-focus-id="d:n-logs">' + glyph('logs') + '<span>' + esc(t('action_logs')) + '</span></button></div></div>';
+        }
+
+        function overview(snap, r) {
+            const c = r.c, status = model.statusOf(c), note = protectedText(c), charted = ['running', 'unhealthy', 'starting'].includes(status.id);
+            const facts = [fact(t('ov_host'), chip(r.hostName, r.hostColor)), fact(t('col_image'), '<span class="dm-image-full">' + esc(c.image) + '</span>'), fact(t('ov_id'), '<span class="dm-id">' + esc(String(c.id).slice(0, 12)) + copyBtn(model.containerId(c), String(c.id).slice(0, 12)) + '</span>'), fact(t('ov_created'), esc(model.formatCreated(c.created, lang)))];
             if (c.compose_working_dir) facts.push(fact(t('ov_workdir'), esc(c.compose_working_dir)));
-            facts.push(fact(t('col_ports'), list(model.portItems(c.ports).map(item => item.label))));
-            facts.push(fact(t('ov_networks'), list(Array.isArray(c.networks) ? c.networks : [])));
-            facts.push(fact(t('ov_mounts'), list((Array.isArray(c.mounts) ? c.mounts : []).map(model.mountLabel))));
-            return (note ? '<p class="dm-note">' + glyph('lock') + '<span>' + esc(note) + '</span></p>' : '') + '<dl class="dm-facts">' + facts.join('') + '</dl>';
+            return (note ? '<p class="dm-note">' + glyph('lock') + '<span>' + esc(note) + '</span></p>' : '') + (charted ? chartBlock(r) : stoppedNotice(snap, r, status)) + connections(snap, r)
+                + '<section class="dm-dsec" aria-labelledby="' + uid + '-facts"><h3 id="' + uid + '-facts">' + esc(t('facts')) + '</h3><dl class="dm-facts is-compact">' + facts.join('') + '</dl></section>';
         }
 
         function copyButton(action) {
@@ -437,17 +548,17 @@
             return '<div class="dm-panel-tools">' + copyButton('copy-inspect') + '</div>' + body;
         }
 
+        // Start or Stop, Restart and a "more" menu (pause, kill, remove, inspect, copy the id: the menu of the row).
         function drawerActions(snap, r) {
             const actions = model.actionsFor(r.c, !snap.canMutate), name = model.containerName(r.c);
-            if (!actions.toggle && !actions.restart && !actions.menu.length && !actions.remove) return '';
             const busy = snap.state.busy.has(r.hostId + '/' + model.containerId(r.c));
-            const button = (action, act, label, glyphName, danger) => '<button type="button" class="dm-btn' + (danger ? ' is-danger' : '') + '" data-action="' + action + '"' + (act ? ' data-act="' + act + '"' : '')
-                + ' data-row-key="' + esc(r.key) + '" data-focus-id="d:' + (act || action) + '"' + (busy ? ' disabled aria-busy="true"' : '') + ' aria-label="' + esc(t('row_action_label', { action: label, name })) + '">' + glyph(glyphName) + '<span>' + esc(label) + '</span></button>';
+            const button = (act, label, glyphName, primary) => '<button type="button" class="dm-btn' + (primary ? ' is-primary' : '') + '" data-action="act" data-act="' + act + '" data-row-key="' + esc(r.key) + '" data-focus-id="d:' + act + '"'
+                + (busy ? ' disabled aria-busy="true"' : '') + ' aria-label="' + esc(t('row_action_label', { action: label, name })) + '">' + glyph(glyphName) + '<span>' + esc(label) + '</span></button>';
             const out = [];
-            if (actions.toggle) out.push(button('act', actions.toggle, actionLabel(actions.toggle), ACTION_GLYPH[actions.toggle], false));
-            if (actions.restart) out.push(button('act', 'restart', actionLabel('restart'), 'restart', false));
-            for (const action of actions.menu) out.push(button('act', action, actionLabel(action), ACTION_GLYPH[action], action === 'kill'));
-            if (actions.remove) out.push(button('remove', '', actionLabel('remove'), 'remove', true));
+            if (actions.toggle) out.push(button(actions.toggle, actionLabel(actions.toggle), ACTION_GLYPH[actions.toggle], actions.toggle !== 'stop'));
+            if (actions.restart) out.push(button('restart', actionLabel('restart'), 'restart', false));
+            out.push('<span class="dm-spacer"></span><button type="button" class="dm-btn dm-more-btn" data-action="more" data-row-key="' + esc(r.key) + '" data-focus-id="d:more" aria-haspopup="menu" aria-label="' + esc(t('row_action_label', { action: t('action_more'), name })) + '">'
+                + glyph('more') + '<span>' + esc(t('action_more_short')) + '</span></button>');
             return '<div class="dm-drawer-actions">' + out.join('') + '</div>';
         }
 
@@ -458,10 +569,11 @@
             const live = LIVE_TABS.includes(detail.tab) ? detail.tab : '', shown = live || (detail.tab === 'inspect' ? 'inspect' : 'overview');
             const tabs = TABS.map(tab => '<button type="button" role="tab" class="dm-tab" id="' + uid + '-tab-' + tab + '" data-action="tab" data-tab="' + tab + '" data-focus-id="tab:' + tab + '" aria-selected="' + (shown === tab)
                 + '" aria-controls="' + uid + '-tabpanel-' + tab + '" tabindex="' + (shown === tab ? '0' : '-1') + '">' + esc(t('tab_' + tab)) + '</button>').join('');
-            const body = live ? '' : shown === 'inspect' ? inspectPanel(detail) : overview(r);
-            const top = '<header class="dm-drawer-head"><div class="dm-drawer-title">' + dot(status.tone) + '<h2 id="' + uid + '-drawer-title">' + esc(name) + '</h2></div>'
+            const body = live ? '' : shown === 'inspect' ? inspectPanel(detail) : overview(snap, r);
+            const lock = model.isProtected(c) ? '<span class="dm-lock" role="img" aria-label="' + esc(protectedText(c)) + '" title="' + esc(protectedText(c)) + '">' + glyph('lock') + '</span>' : '';
+            const top = '<header class="dm-drawer-head"><div class="dm-drawer-title">' + mark(status.tone) + '<h2 id="' + uid + '-drawer-title" title="' + esc(name) + '">' + esc(name) + '</h2>' + lock + '</div>'
                 + '<button type="button" class="dm-icon-btn" data-action="close-detail" data-focus-id="close-detail" aria-label="' + esc(t('drawer_close')) + '" title="' + esc(t('drawer_close')) + '">' + glyph('close') + '</button></header>'
-                + '<p class="dm-drawer-sub">' + esc(statusLabel(status)) + ' · ' + esc(model.shortImage(c.image)) + '</p>'
+                + '<p class="dm-drawer-sub" data-tone="' + status.tone + '">' + esc(statusLine(c)) + '</p><p class="dm-drawer-image" title="' + esc(c.image) + '">' + esc(model.shortImage(c.image)) + '</p>'
                 + drawerActions(snap, r)
                 + '<div class="dm-tabs" role="tablist" aria-label="' + esc(t('tabs_label')) + '">' + tabs + '</div>';
             return {
@@ -470,7 +582,8 @@
             };
         }
 
-        return { glyph, dot, mark, statusAge, NAV_GLYPH, chip, statusLabel, actionLabel, reasonText, protectedText, protectedLabelText, errorText, stripAnsi, rail, railParts, railGauges, banners, tbody, tbodyItems, imageSummary, imageTone, moreText, gate, empty, drawer, diffHtml, keyOf, TABS };
+
+        return { glyph, dot, mark, statusAge, NAV_GLYPH, chip, statusLabel, actionLabel, reasonText, protectedText, protectedLabelText, errorText, stripAnsi, rail, railParts, railGauges, banners, tbody, tbodyItems, imageSummary, imageTone, moreText, gate, empty, allFailed, drawer, diffHtml, keyOf, TABS, ageWords, headRow, portChip, portsCell, hostLink, statusSub, statusLine, copyBtn, panel, actionButton };
     }
 
     window.DockerManagerViews = { create, TABS, LIVE_TABS, ACTION_GLYPH, NAV_GLYPH, GLYPHS };

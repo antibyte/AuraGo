@@ -150,7 +150,7 @@
             const label = (published ? published + '→' : '') + internal + '/' + type;
             if (seen.has(label)) continue;
             seen.add(label);
-            items.push({ label, published, internal, type });
+            items.push({ label, published, internal, type, ip: text(port.ip) });
         }
         items.sort((a, b) => (b.published ? 1 : 0) - (a.published ? 1 : 0) || (a.published || a.internal) - (b.published || b.internal));
         return items;
@@ -446,7 +446,77 @@
         return { code, message: text(body.message || e.message), reason: text(body.reason), owner: text(body.owner), field: text(body.field), status, data: body };
     }
 
+    // ---- sorting, grouping switch and selection of the container table -------------------------------------------------------
+
+    const SORT_KEYS = ['status', 'name', 'image', 'cpu', 'mem'];
+    // The direction of the first click: problems first, A to Z, and the heaviest first for the two load columns.
+    const SORT_FIRST_DIR = { status: 'asc', name: 'asc', image: 'asc', cpu: 'desc', mem: 'desc' };
+
+    // Header click: another column starts with its first direction, the same column reverses, the third click returns to the default order (null).
+    function nextSort(current, key) {
+        if (!SORT_KEYS.includes(key)) return current || null;
+        if (!current || current.key !== key) return { key, dir: SORT_FIRST_DIR[key] };
+        return current.dir === SORT_FIRST_DIR[key] ? { key, dir: current.dir === 'asc' ? 'desc' : 'asc' } : null;
+    }
+
+    // 0 = needs a look (bad), 1 = warn, 2 = running, 3 = stopped or idle.
+    const statusRank = container => { const tone = statusOf(container).tone; return tone === 'bad' ? 0 : tone === 'warn' ? 1 : tone === 'ok' ? 2 : 3; };
+
+    // A sorted copy of rows. sort = {key, dir}; values = Map(row key -> number) for cpu and mem (frozen by the caller, so rows never move under the
+    // pointer). Rows without a value come last in name order, whatever the direction.
+    function sortRows(rows, sort, values) {
+        const list = array(rows).slice();
+        if (!sort || !SORT_KEYS.includes(sort.key)) return list;
+        const sign = sort.dir === 'desc' ? -1 : 1, byName = (a, b) => compareText(containerName(a.c), containerName(b.c)) || compareText(a.hostName, b.hostName);
+        const load = sort.key === 'cpu' || sort.key === 'mem', get = row => { const v = values && values.get(row.key); return typeof v === 'number' && Number.isFinite(v) ? v : null; };
+        list.sort((a, b) => {
+            if (load) {
+                const x = get(a), y = get(b);
+                if (x === null || y === null) return x === y ? byName(a, b) : x === null ? 1 : -1;
+                return sign * (x - y) || byName(a, b);
+            }
+            if (sort.key === 'status') return sign * (statusRank(a.c) - statusRank(b.c)) || byName(a, b);
+            if (sort.key === 'image') return sign * compareText(shortImage(a.c.image), shortImage(b.c.image)) || byName(a, b);
+            return sign * compareText(containerName(a.c), containerName(b.c)) || compareText(a.hostName, b.hostName);
+        });
+        return list;
+    }
+
+    // The groups of the table. group=false puts every row in one list (no headers); a sort orders the rows inside each group.
+    function arrangeRows(rows, o) {
+        const opt = o || {};
+        let groups;
+        if (opt.group === false) {
+            const all = array(rows).slice();
+            groups = all.length ? [{ key: 's:all', kind: 'single', project: '', hostId: '', hostName: '', hostColor: '', rows: all, counts: groupCounts(all), tone: 'idle' }] : [];
+            if (!opt.sort) all.sort((a, b) => compareText(containerName(a.c), containerName(b.c)) || compareText(a.hostName, b.hostName));
+        } else groups = groupRows(rows, opt);
+        if (opt.sort) for (const group of groups) group.rows = sortRows(group.rows, opt.sort, opt.values);
+        return groups;
+    }
+
+    // The keys from `anchor` to `target` (both included) in display order; just the target when the anchor is not in the list.
+    function rangeKeys(order, anchor, target) {
+        const list = array(order), a = list.indexOf(anchor), b = list.indexOf(target);
+        if (b < 0) return [];
+        if (a < 0) return [target];
+        return list.slice(Math.min(a, b), Math.max(a, b) + 1);
+    }
+
+    // Which rows a bulk action reaches: {run: [rows], protectedRows: [rows], skipped: n}. Start needs a stopped container, stop and restart a running one.
+    function bulkPlan(rows, action) {
+        const run = [], protectedRows = [];
+        let skipped = 0;
+        for (const row of array(rows)) {
+            const a = actionsFor(row.c, false), ok = action === 'restart' ? a.restart : a.toggle === action;
+            if (!ok) { skipped += 1; continue; }
+            (needsProtectedConfirm(row.c, action) ? protectedRows : run).push(row);
+        }
+        return { run, protectedRows, skipped };
+    }
+
     window.DockerManagerModel = {
+        SORT_KEYS, SORT_FIRST_DIR, nextSort, statusRank, sortRows, arrangeRows, rangeKeys, bulkPlan,
         HOST_COLORS, HOST_KINDS, DEFAULT_PORTS, STATE_FILTERS, ACTIONS, REASONS, NEST_METHODS, DEFAULT_STACKS_DIR, DEFAULT_SOCKET, TONE_RANK,
         colorOf, compareText, memo, exitCode, containerId, containerName, protectedReason, isProtected, needsProtectedConfirm, problemOf, statusOf, stateGroup,
         matchesFilter, actionsFor, terminalState, portItems, shortImage, formatCreated, mountLabel, buildRows, matchesQuery, filterRows, counts, groupRows,

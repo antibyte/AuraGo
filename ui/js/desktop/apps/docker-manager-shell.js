@@ -43,8 +43,7 @@
 
         function skeleton(section) {
             const filterButtons = model.STATE_FILTERS.map(name => '<button type="button" class="dm-filter" data-filter="' + name + '" aria-pressed="false"><span>' + esc(t('filter_' + name)) + '</span><span class="dm-filter-count" data-count="' + name + '">0</span></button>').join('');
-            const columns = ['status', 'name', 'image', 'ports', 'load'].map(name => '<th scope="col" role="columnheader" class="dm-col-' + name + '">' + esc(t('col_' + name)) + '</th>').join('')
-                + '<th scope="col" role="columnheader" class="dm-col-actions"><span class="dm-sr-only">' + esc(t('col_actions')) + '</span></th>';
+            const columns = views.headRow({ canSelect: false, sort: null });
             const mounts = MOUNT_SECTIONS.filter(name => sm.SECTIONS.includes(name)).map(name => '<div class="dm-section" data-section-body="' + name + '" hidden></div>').join('');
             return '<div class="dm-app" data-dm-app data-drawer-state="closed" data-section="' + esc(section) + '"><div class="dm-shell">'
                 + '<aside class="dm-rail" aria-label="' + esc(t('rail_label')) + '"><div class="dm-rail-body" data-rail></div><div class="dm-rail-gauges" data-rail-gauges></div></aside>'
@@ -53,7 +52,7 @@
                 + '<div class="dm-toolbar"><div class="dm-search">' + views.glyph('search') + '<input type="search" class="dm-search-input" data-search autocomplete="off" spellcheck="false" placeholder="' + esc(t('search_placeholder')) + '" aria-label="' + esc(t('search_label')) + '"></div>'
                 + '<button type="button" class="dm-btn is-primary" data-action="new-stack" data-new-stack data-focus-id="new-stack">' + views.glyph('plus') + '<span>' + esc(t('new_stack')) + '</span></button>'
                 + '<button type="button" class="dm-btn" data-action="cleanup" data-focus-id="cleanup">' + views.glyph('trash') + '<span>' + esc(t('cleanup_title')) + '</span></button>'
-                + '<div class="dm-filters" role="group" aria-label="' + esc(t('filter_group')) + '" data-filters>' + filterButtons + '</div>'
+                + '<div class="dm-filters" role="group" aria-label="' + esc(t('filter_group')) + '" data-filters>' + filterButtons + '</div><div class="dm-toolbar-extra" data-toolbar-extra></div>'
                 + '<span class="dm-result-count" data-result-count></span><span class="dm-readonly-chip" data-readonly-chip hidden>' + esc(t('readonly_chip')) + '</span>'
                 + '<button type="button" class="dm-icon-btn" data-action="palette" data-focus-id="palette" aria-label="' + esc(t('palette_button')) + '" title="' + esc(t('palette_button')) + ' (Ctrl+K)">' + views.glyph('command') + '</button>'
                 + '<button type="button" class="dm-icon-btn" data-action="refresh" data-refresh aria-label="' + esc(t('refresh')) + '" title="' + esc(t('refresh')) + '">' + views.glyph('refresh') + '</button></div>'
@@ -121,6 +120,7 @@
             for (const action of actions.menu) mutating.push(entry(action, action === 'kill'));
             if (actions.remove) mutating.push({ label: views.actionLabel('remove'), icon: 'trash', action: o.remove });
             if (mutating.length) items.push({ separator: true }, ...mutating);
+            if (o.copyId) items.push({ separator: true }, { label: t('copy_id'), icon: 'info', action: o.copyId });
             return items;
         }
 
@@ -272,6 +272,8 @@
                     case 'Enter': case ' ':
                         if (onControl) break;
                         event.preventDefault();
+                        // Space on a container row selects it (Shift: a range); Enter opens it. Where selecting is off (read-only) Space opens it as before.
+                        if (event.key === ' ' && isRow && go.toggleSelect && go.toggleSelect(nav.dataset.rowKey, event.shiftKey)) break;
                         if (isGroup) go.toggleGroup(nav.dataset.groupKey); else if (isRow) go.openDetail(nav.dataset.rowKey, undefined, true); else go.showMore(nav.dataset.navKey.slice('more:'.length));
                         break;
                     case 'Delete': if (isRow) { event.preventDefault(); go.removeRow(nav.dataset.rowKey); } break;

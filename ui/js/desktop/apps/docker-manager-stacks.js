@@ -13,6 +13,9 @@
     function create(deps) {
         const { t, esc, model, stackModel, views, uid } = deps;
         const { glyph, dot, chip } = views;
+        const insight = deps.insight || window.DockerManagerInsight, charts = deps.charts || window.DockerManagerCharts, lang = deps.lang;
+        const pref = typeof deps.pref === 'function' ? deps.pref : (key, fallback) => fallback;
+        const ringOf = typeof deps.ring === 'function' ? deps.ring : () => [];
         const sm = stackModel;
         const Groups = deps.groups || window.DockerManagerGroups;
 
@@ -78,13 +81,68 @@
         // The rows of a host whose last listing failed are what it showed before: greyed out.
         const staleAttr = (snap, hostId) => (snap.state.stacks[hostId] && snap.state.stacks[hostId].error ? ' data-stale="true"' : '');
 
+        // The CPU and memory of a stack are the sum of the rings of its containers; the cell is a placeholder that patch() fills in place.
+        function figures(hostId, item, style) {
+            const ids = (Array.isArray(item.container_ids) ? item.container_ids : []).map(id => String(id).slice(0, 12)).filter(Boolean);
+            return '<span class="dm-sfigs is-' + style + '" data-stack-ring="' + esc(hostId) + '" data-ring-ids="' + esc(ids.join(',')) + '" data-ring-style="' + style + '"></span>';
+        }
+        // The containers of each stack by "host|project", built once per list of rows.
+        const indexes = new WeakMap();
+        function projectIndex(rows) {
+            let index = indexes.get(rows);
+            if (!index) {
+                index = new Map();
+                for (const row of rows) {
+                    const project = row.c && row.c.compose_project;
+                    if (!project) continue;
+                    const key = row.hostId + '|' + project;
+                    if (!index.has(key)) index.set(key, []);
+                    index.get(key).push(row);
+                }
+                for (const list of index.values()) list.sort((a, b) => model.compareText(a.c.compose_service || model.containerName(a.c), b.c.compose_service || model.containerName(b.c)));
+                indexes.set(rows, index);
+            }
+            return index;
+        }
+        // One segment per container (at most 12), each in the tone of its status; a stack that is not created shows its services as empty segments.
+        function serviceBar(snap, row, s) {
+            const found = (projectIndex(snap.rows || []).get(row.hostId + '|' + s.name) || []).map(item => model.statusOf(item.c).tone);
+            const total = Math.max(found.length, s.services.total), tones = found.slice();
+            while (tones.length < total) tones.push('idle');
+            if (!found.length) for (let i = 0; i < Math.min(s.services.running, total); i += 1) tones[i] = 'ok';
+            return '<span class="dm-sbar" aria-hidden="true">' + tones.slice(0, 12).map(tone => '<i data-tone="' + tone + '"></i>').join('') + '</span>';
+        }
+        const countText = s => (s.services.total ? t('count_running_total', { running: s.services.running, total: s.services.total }) : t('stack_no_services'));
+
         function stackRow(snap, row) {
             const s = Object.assign({ services: { total: 0, running: 0 }, ports: [] }, row.stack), tone = sm.stackTone(s), open = !!(snap.state.stack && snap.state.stack.key === row.key && !snap.state.detail);
             const op = s.operation && sm.isActiveState(s.operation.state) ? s.operation : null;
-            const sub = [statusText(s), s.services.total ? t('count_running_total', { running: s.services.running, total: s.services.total }) : t('stack_no_services')].join(' · ');
+            const sub = [statusText(s), countText(s)].join(' · ');
             return '<li class="dm-srow" data-tone="' + tone + '"' + staleAttr(snap, row.hostId) + '><button type="button" class="dm-srow-main" data-action="open-stack" data-stack-key="' + esc(row.key) + '" data-snav="' + esc(row.key) + '" data-focus-id="srow:' + esc(row.key)
                 + '" tabindex="-1"' + (open ? ' aria-current="true"' : '') + '>' + dot(tone) + '<span class="dm-srow-text"><span class="dm-name-line"><span class="dm-name">' + esc(s.name) + '</span>' + (snap.multi ? chip(row.hostName, model.colorOf(row.hostColor)) : '')
-                + '</span><span class="dm-sub">' + esc(sub) + '</span></span>' + portChips(s.ports) + opBadge(op) + '</button></li>';
+                + '</span><span class="dm-sub">' + esc(sub) + '</span></span>' + figures(row.hostId, s, 'list') + portChips(s.ports) + opBadge(op) + '</button></li>';
+        }
+
+        // The ports of a stack as links where the host has an address a browser can use (the same rule as the service lines of the pane).
+        function stackPortLinks(snap, hostId, ports) {
+            const host = snap.hosts.find(item => item.id === hostId) || {}, links = sm.portLinks(ports, sm.linkAddress(host, snap.pageHost));
+            if (!links.length) return '';
+            const shown = links.slice(0, 4), rest = links.length - shown.length;
+            return '<span class="dm-scard-ports">' + shown.map(link => (link.url
+                ? '<a class="dm-port dm-portlink" href="' + esc(link.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(link.url) + '">' + esc(link.label) + '</a>'
+                : '<span class="dm-port" title="' + esc(t('port_not_linked')) + '">' + esc(link.label) + '</span>')).join('') + (rest > 0 ? '<span class="dm-port is-more" title="' + esc(links.slice(4).map(link => link.label).join(', ')) + '">+' + rest + '</span>' : '') + '</span>';
+        }
+
+        // The card of a stack: name, host, a word for any state but "running", the service bar, CPU and memory, the ports as links. The whole card opens the stack.
+        function stackCard(snap, row) {
+            const s = Object.assign({ services: { total: 0, running: 0 }, ports: [] }, row.stack), tone = sm.stackTone(s), status = sm.stackStatusId(s), open = !!(snap.state.stack && snap.state.stack.key === row.key && !snap.state.detail);
+            const op = s.operation && sm.isActiveState(s.operation.state) ? s.operation : null, attrs = ' data-stack-key="' + esc(row.key) + '"';
+            return '<li class="dm-srow dm-scard" data-tone="' + tone + '"' + staleAttr(snap, row.hostId) + attrs + '><button type="button" class="dm-srow-main dm-scard-main" data-action="open-stack"' + attrs + ' data-snav="' + esc(row.key) + '" data-focus-id="srow:' + esc(row.key)
+                + '" tabindex="-1"' + (open ? ' aria-current="true"' : '') + '><span class="dm-scard-head">' + dot(tone) + '<span class="dm-name">' + esc(s.name) + '</span>' + (snap.multi ? chip(row.hostName, model.colorOf(row.hostColor)) : '')
+                + (status !== 'running' ? '<span class="dm-scard-state" data-tone="' + tone + '">' + esc(statusText(s)) + '</span>' : '') + '</span>' + serviceBar(snap, row, s)
+                + '<span class="dm-scard-count">' + esc(countText(s)) + '</span>' + figures(row.hostId, s, 'card') + '</button>'
+                + '<span class="dm-scard-foot">' + stackPortLinks(snap, row.hostId, s.ports) + opBadge(op) + '</span>'
+                + iconButton('stack-more', t('action_more') + ': ' + s.name, 'more', attrs, { focus: 'smore2:' + row.key }).replace('class="dm-icon-btn', 'class="dm-icon-btn dm-scard-more') + '</li>';
         }
 
         function externalRow(snap, row) {
@@ -98,7 +156,7 @@
             return '<li class="dm-srow" data-tone="' + tone + '"' + staleAttr(snap, row.hostId) + '><button type="button" class="dm-srow-main" data-action="open-project" data-host-id="' + esc(row.hostId) + '" data-project="' + esc(p.name) + '" data-snav="' + esc(row.key) + '" data-focus-id="srow:' + esc(row.key) + '" tabindex="-1"'
                 + (snap.state.project && snap.state.project.key === row.key && !snap.state.detail ? ' aria-current="true"' : '') + '>'
                 + dot(tone) + '<span class="dm-srow-text"><span class="dm-name-line"><span class="dm-name">' + esc(p.name) + '</span>' + (snap.multi ? chip(row.hostName, model.colorOf(row.hostColor)) : '')
-                + '</span><span class="dm-sub" title="' + esc(p.working_dir) + '">' + esc(sub) + '</span></span>' + portChips(p.ports) + '</button>' + actions + '</li>';
+                + '</span><span class="dm-sub" title="' + esc(p.working_dir) + '">' + esc(sub) + '</span></span>' + figures(row.hostId, p, 'list') + portChips(p.ports) + '</button>' + actions + '</li>';
         }
 
         function singleRow(snap, row) {
@@ -134,9 +192,9 @@
             return out;
         }
 
-        function group(key, title, count, items) {
+        function group(key, title, count, items, extra) {
             const id = uid + '-g-' + key;
-            return '<section class="dm-sgroup" data-sgroup="' + key + '" aria-labelledby="' + id + '"><h3 class="dm-sgroup-title" id="' + id + '">' + esc(title) + '<span class="dm-count">' + count + '</span></h3><ul class="dm-slist">' + items.join('') + '</ul></section>';
+            return '<section class="dm-sgroup" data-sgroup="' + key + '" aria-labelledby="' + id + '"><h3 class="dm-sgroup-title" id="' + id + '">' + esc(title) + '<span class="dm-count">' + count + '</span></h3><ul class="dm-slist' + (extra || '') + '">' + items.join('') + '</ul></section>';
         }
 
         function ignoredNote(snap) {
@@ -164,11 +222,14 @@
             // Every section shows at most 200 entries (snap.limit), the single containers of one image fold into a group (snap.open).
             const view = snap.groupView || Groups.view(Groups.state(), false);
             const bounded = (key, rows, render) => { const shownRows = Groups.page(rows, key, view.limit); return shownRows.items.map(render).concat(shownRows.more ? [moreRow(shownRows.more)] : []); };
-            if (g.stacks.length) parts.push(group('stacks', t('group_stacks'), g.stacks.length, bounded('sec:stacks', g.stacks, row => stackRow(snap, row))));
+            const asCards = pref('stacks.view', 'cards') !== 'list';
+            if (g.stacks.length) parts.push(group('stacks', t('group_stacks'), g.stacks.length, bounded('sec:stacks', g.stacks, row => (asCards ? stackCard(snap, row) : stackRow(snap, row))), asCards ? ' is-cards' : ''));
             if (g.external.length) parts.push(group('external', t('group_external'), g.external.length, bounded('sec:external', g.external, row => externalRow(snap, row))));
             if (g.singles.length) parts.push(group('singles', t('group_single'), g.singles.length, singleItems(snap, g, view)));
             const listed = snap.scopeHosts.length > 0 && snap.scopeHosts.every(host => snap.hostStates[host.id] === 'ok');
             if (!shown && !cards.length) {
+                const failed = views.allFailed(snap);
+                if (failed) return failed;
                 if (loading || !snap.state.hostsLoaded) return spinner();
                 if (snap.query) return '<div class="dm-empty-inner">' + glyph('search', 'dm-empty-glyph') + '<h3>' + esc(t('no_match_title')) + '</h3><p>' + esc(t('no_match_body')) + '</p>' + button('clear-filters', t('clear_filters'), {}) + '</div>';
                 if (listed) return '<div class="dm-empty-inner">' + glyph('stacks', 'dm-empty-glyph') + '<h3>' + esc(t('empty_stacks_title')) + '</h3><p>' + esc(t('empty_stacks_body')) + '</p>'
@@ -199,12 +260,39 @@
                 + esc([t('svc_state_' + state) + health + exit, model.shortImage(service.image)].filter(Boolean).join(' · ')) + '</span></div>' + load + ports + open + '</li>';
         }
 
+        function tile(id, label) {
+            return '<figure class="dm-dchart" data-dchart="' + id + '"><figcaption><span class="dm-dchart-label">' + esc(label) + '</span><span class="dm-dchart-value" data-dchart-value>–</span></figcaption>'
+                + '<div class="dm-dchart-plot" data-dchart-plot><span data-dchart-svg></span></div></figure>';
+        }
+        // The small total charts of the pane (CPU, memory, network of all containers of the stack), filled in place by patch().
+        function totals(hostId, ids) {
+            return '<section class="dm-dcharts is-stack" data-stack-total data-host="' + esc(hostId) + '" data-ring-ids="' + esc(ids.join(',')) + '" aria-label="' + esc(t('charts_label')) + '">'
+                + tile('cpu', t('chart_cpu')) + tile('mem', t('chart_mem')) + tile('net', t('chart_net')) + '</section>';
+        }
+
+        // The real uptime of a stack: the age of its youngest running container (the stack folder's creation says nothing about it). null when nothing runs.
+        const UNIT_SECONDS = { seconds: 1, minutes: 60, hours: 3600, days: 86400, weeks: 604800, months: 2592000, years: 31536000 };
+        function uptimeOf(snap, stack, detail) {
+            const entry = snap.state.byHost[stack.hostId], ids = new Set((Array.isArray(detail.service_list) ? detail.service_list : []).map(service => String(service.container_id || '').slice(0, 12)).filter(Boolean));
+            let best = null;
+            for (const c of (entry && Array.isArray(entry.containers) ? entry.containers : [])) {
+                if (!c || String(c.state).toLowerCase() !== 'running' || !(ids.has(String(c.id).slice(0, 12)) || c.compose_project === stack.name)) continue;
+                const info = insight.statusAge(c.status);
+                if (!info || info.phase !== 'up') continue;
+                const seconds = info.less ? 0 : info.n * (UNIT_SECONDS[info.unit] || 1);
+                if (!best || seconds < best.seconds) best = { seconds, info };
+            }
+            return best ? t('stack_up', { age: views.ageWords(best.info) }) : '';
+        }
+
         function overview(snap) {
             const stack = snap.state.stack, detail = stack && stack.detail;
             if (!detail) return '';
             const host = snap.hosts.find(item => item.id === stack.hostId) || {};
             const services = Array.isArray(detail.service_list) ? detail.service_list : [];
             const parts = [];
+            const ids = services.map(service => String(service.container_id || '').slice(0, 12)).filter(Boolean);
+            if (ids.length) parts.push(totals(stack.hostId, ids));
             if (detail.parse_error) parts.push('<p class="dm-note">' + glyph('warning') + '<span>' + esc(t('parse_error', { message: detail.parse_error })) + '</span></p>');
             if (!services.length) parts.push('<p class="dm-muted">' + esc(sm.stackStatusId(detail) === 'draft' ? t('overview_draft') : t('overview_no_services')) + '</p>');
             else parts.push('<ul class="dm-svclist" aria-label="' + esc(t('overview_services')) + '">' + services.map(service => serviceRow(snap, stack.hostId, service, host)).join('') + '</ul>');
@@ -226,17 +314,19 @@
             const op = snap.stackOps[stack.key] || null, busy = !!op;
             const can = snap.canMutate && !!detail;
             const attrs = ' data-stack-key="' + esc(stack.key) + '"';
-            const buttons = can ? iconButton('stack-op', t('action_restart') + ': ' + stack.name, 'restart', attrs + ' data-op="restart"', { focus: 'sd:restart', disabled: busy || !actions.restart })
+            // The primary action comes first and is the only filled button; restart and stop are icons beside it, the rest sits in "more".
+            const buttons = can ? button('stack-op', t('action_' + actions.primary), { primary: true, glyph: actions.primary === 'update' ? 'refresh' : 'deploy', attrs: attrs + ' data-op="' + actions.primary + '"', focus: 'sd:primary', disabled: busy, busy })
+                + iconButton('stack-op', t('action_restart') + ': ' + stack.name, 'restart', attrs + ' data-op="restart"', { focus: 'sd:restart', disabled: busy || !actions.restart })
                 + iconButton('stack-op', t('action_stop') + ': ' + stack.name, 'stop', attrs + ' data-op="stop"', { focus: 'sd:stop', disabled: busy || !actions.stop })
-                + button('stack-op', t('action_' + actions.primary), { primary: true, glyph: actions.primary === 'update' ? 'refresh' : 'deploy', attrs: attrs + ' data-op="' + actions.primary + '"', focus: 'sd:primary', disabled: busy, busy })
                 + iconButton('stack-more', t('action_more'), 'more', attrs, { focus: 'sd:more' }) : '';
-            const meta = [detail ? detail.dir : '', detail ? ageText(detail.created, snap.now) : ''].filter(Boolean).join(' · ');
+            const meta = [detail ? detail.dir : '', detail ? uptimeOf(snap, stack, detail) : ''].filter(Boolean).join(' · ');
             const tabs = sm.STACK_TABS.map(tab => '<button type="button" role="tab" class="dm-tab" id="' + uid + '-stab-' + tab + '" data-action="stack-tab" data-tab="' + tab + '" data-focus-id="stab:' + tab + '" aria-selected="' + (stack.tab === tab)
                 + '" aria-controls="' + uid + '-spanel-' + tab + '" tabindex="' + (stack.tab === tab ? '0' : '-1') + '">' + esc(t('stab_' + tab)) + (snap.dirty[tab] ? '<span class="dm-dirty" aria-hidden="true">●</span><span class="dm-sr-only">' + esc(t('unsaved')) + '</span>' : '') + '</button>').join('');
-            return '<header class="dm-sd-head"><div class="dm-sd-title">' + dot(busy ? 'info' : tone) + '<h2 id="' + uid + '-stack-title">' + esc(stack.name) + '</h2>' + chip(host.name, model.colorOf(host.color))
-                + '<span class="dm-sd-status">' + esc(statusText(summary)) + '</span>' + opBadge(op && op.op) + '</div>'
-                + '<div class="dm-sd-actions">' + buttons + iconButton('close-stack', t('drawer_close'), 'close', '', { focus: 'sd:close' }) + '</div>'
-                + (meta ? '<p class="dm-sd-meta" title="' + esc(meta) + '">' + esc(meta) + '</p>' : '') + '</header>'
+            return '<header class="dm-sd-head"><div class="dm-sd-line"><div class="dm-sd-title">' + dot(busy ? 'info' : tone) + '<h2 id="' + uid + '-stack-title">' + esc(stack.name) + '</h2>' + chip(host.name, model.colorOf(host.color))
+                + '<span class="dm-sd-status" data-tone="' + tone + '">' + esc(statusText(summary)) + '</span>' + opBadge(op && op.op) + '</div>'
+                + iconButton('close-stack', t('drawer_close'), 'close', '', { focus: 'sd:close' }) + '</div>'
+                + (meta ? '<p class="dm-sd-meta" title="' + esc(meta) + '">' + esc(meta) + '</p>' : '')
+                + (buttons ? '<div class="dm-sd-actions">' + buttons + '</div>' : '') + '</header>'
                 + '<div class="dm-tabs" role="tablist" aria-label="' + esc(t('tabs_label')) + '">' + tabs + '</div>';
         }
 
@@ -279,10 +369,10 @@
                 + iconButton('project-action', t('action_restart') + ': ' + project.name, 'restart', attrs + ' data-act="restart"', { focus: 'pd:restart', disabled: busy }) : '';
             const tabs = sm.PROJECT_TABS.map(tab => '<button type="button" role="tab" class="dm-tab" id="' + uid + '-ptab-' + tab + '" data-action="project-tab" data-tab="' + tab + '" data-focus-id="ptab:' + tab + '" aria-selected="' + (project.tab === tab)
                 + '" aria-controls="' + uid + '-ppanel-' + tab + '" tabindex="' + (project.tab === tab ? '0' : '-1') + '">' + esc(t('stab_' + tab)) + '</button>').join('');
-            return '<header class="dm-sd-head"><div class="dm-sd-title">' + dot(tone) + '<h2 id="' + uid + '-stack-title">' + esc(project.name) + '</h2>' + chip(host.name, model.colorOf(host.color))
-                + '<span class="dm-sd-status">' + esc(p ? statusText(summary) : t('project_gone')) + '</span></div>'
-                + '<div class="dm-sd-actions">' + buttons + iconButton('close-project', t('drawer_close'), 'close', '', { focus: 'pd:close' }) + '</div>'
-                + (p && p.working_dir ? '<p class="dm-sd-meta" title="' + esc(p.working_dir) + '">' + esc(p.working_dir) + '</p>' : '') + '</header>'
+            return '<header class="dm-sd-head"><div class="dm-sd-line"><div class="dm-sd-title">' + dot(tone) + '<h2 id="' + uid + '-stack-title">' + esc(project.name) + '</h2>' + chip(host.name, model.colorOf(host.color))
+                + '<span class="dm-sd-status" data-tone="' + tone + '">' + esc(p ? statusText(summary) : t('project_gone')) + '</span></div>' + iconButton('close-project', t('drawer_close'), 'close', '', { focus: 'pd:close' }) + '</div>'
+                + (p && p.working_dir ? '<p class="dm-sd-meta" title="' + esc(p.working_dir) + '">' + esc(p.working_dir) + '</p>' : '')
+                + (buttons ? '<div class="dm-sd-actions">' + buttons + '</div>' : '') + '</header>'
                 + '<div class="dm-tabs" role="tablist" aria-label="' + esc(t('tabs_label')) + '">' + tabs + '</div>';
         }
 
@@ -315,14 +405,48 @@
         function problem(snap) {
             const stack = snap.state.stack;
             if (!stack || stack.status === 'ok') return '';
-            const head2 = '<header class="dm-sd-head"><div class="dm-sd-title"><h2 id="' + uid + '-stack-title">' + esc(stack.name) + '</h2></div><div class="dm-sd-actions">' + iconButton('close-stack', t('drawer_close'), 'close', '', { focus: 'sd:close' }) + '</div></header>';
+            const head2 = '<header class="dm-sd-head"><div class="dm-sd-line"><div class="dm-sd-title"><h2 id="' + uid + '-stack-title">' + esc(stack.name) + '</h2></div>' + iconButton('close-stack', t('drawer_close'), 'close', '', { focus: 'sd:close' }) + '</div></header>';
             if (stack.status === 'loading') return head2 + spinner();
             const gone = stack.error && stack.error.code === 'stack_not_found';
             return head2 + '<div class="dm-empty-inner"><p class="dm-error" role="alert">' + esc(gone ? t('stack_gone') : t('stack_load_failed') + ' ' + views.errorText(stack.error)) + '</p>'
                 + (gone ? '' : button('retry-stack', t('banner_retry'), { glyph: 'refresh' })) + '</div>';
         }
 
-        return { list, head, shell, overview, problem, statusText, ageText, projectOf, projectContainers, projectHead, projectShell, projectOverview };
+        // ---- live figures --------------------------------------------------------------------------------------------------
+
+        const known = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+        const rings = (hostId, ids) => insight.sumRings(ids.map(id => ringOf(hostId, id)));
+        const idsOf = el => String(el.dataset.ringIds || '').split(',').filter(Boolean);
+        function patchFigure(el) {
+            const ids = idsOf(el), sum = ids.length ? rings(el.dataset.stackRing, ids) : [], last = sum[sum.length - 1], sig = last ? last.t + ':' + sum.length + ':' + ids.length : 'none';
+            if (el.dataset.sig === sig) return;
+            el.dataset.sig = sig;
+            const cpu = last ? charts.percent(last.cpu, lang) : '–', mem = last ? charts.bytes(last.mem, lang) : '–';
+            if (el.dataset.ringStyle === 'list') { el.innerHTML = '<span class="dm-sfig" title="' + esc(t('chart_cpu')) + '">' + esc(cpu) + '</span><span class="dm-sfig" title="' + esc(t('chart_mem')) + '">' + esc(mem) + '</span>'; return; }
+            const cpuSeries = charts.series(sum, 'cpu');
+            el.innerHTML = '<span class="dm-sfig"><b>' + esc(cpu) + '</b><span>' + esc(t('chart_cpu')) + '</span>' + (last ? charts.sparkline(cpuSeries, { width: 64, height: 18, max: Math.max(10, ...cpuSeries.filter(known)), window: 60 }) : '') + '</span>'
+                + '<span class="dm-sfig"><b>' + esc(mem) + '</b><span>' + esc(t('col_mem')) + '</span></span>';
+        }
+        function patchTotals(box) {
+            const ids = idsOf(box), sum = rings(box.dataset.host, ids), last = sum[sum.length - 1], sig = last ? last.t + ':' + sum.length : 'none';
+            if (box.dataset.sig === sig) return;
+            box.dataset.sig = sig;
+            if (!last) return;
+            const rate = window.DockerManagerContainers.rateSeries, times = sum.map(point => point.t), rx = rate(sum, 'net_rx'), tx = rate(sum, 'net_tx');
+            const lastOf = list => { for (let i = list.length - 1; i >= 0; i -= 1) if (known(list[i])) return list[i]; return null; };
+            const rateText = value => (known(value) ? charts.bytes(value, lang) + '/s' : '–');
+            const draw = (id, svg, value) => { const tileEl = box.querySelector('[data-dchart="' + id + '"]'); tileEl.querySelector('[data-dchart-svg]').innerHTML = svg; tileEl.querySelector('[data-dchart-value]').textContent = value; };
+            draw('cpu', charts.areaChart(charts.series(sum, 'cpu'), { series: 'cpu', unit: 'percent', window: 60, times, height: 56, grid: 2, floor: 10, label: t('chart_cpu') }), charts.percent(last.cpu, lang));
+            draw('mem', charts.areaChart(charts.series(sum, 'mem'), { series: 'mem', unit: 'bytes', window: 60, times, height: 56, grid: 2, label: t('chart_mem') }), charts.bytes(last.mem, lang));
+            draw('net', charts.areaChart(rx, { series: 'rx', unit: 'rate', window: 60, times, height: 56, grid: 2, second: tx, label: t('chart_net') }), t('chart_in_out', { a: rateText(lastOf(rx)), b: rateText(lastOf(tx)) }));
+        }
+        // Writes the numbers and curves into the placeholders of the stack list and of the open pane (every one when the markup was just replaced).
+        function patch(rootEl) {
+            for (const el of rootEl.querySelectorAll('[data-stack-ring]')) patchFigure(el);
+            for (const el of rootEl.querySelectorAll('[data-stack-total]')) patchTotals(el);
+        }
+
+        return { patch, list, head, shell, overview, problem, statusText, ageText, projectOf, projectContainers, projectHead, projectShell, projectOverview };
     }
 
     window.DockerManagerStacks = { create, FILE_NAMES };

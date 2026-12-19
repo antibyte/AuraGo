@@ -96,11 +96,18 @@
 
         // ---- load cells --------------------------------------------------------------------------------------------------
 
+        // A cell with data-load-kind="cpu" or "mem" (the table's own columns) shows one number and one curve; any other cell shows both lines.
+        function fillOne(el, points, kind) {
+            const list = charts.series(points, kind), slots = Math.min(60, Math.max(points.length, 10));
+            const peak = Math.max(0, ...list.filter(value => value !== null)), max = kind === 'cpu' ? Math.max(10, peak) : peak * 1.6 || undefined, last = points[points.length - 1];
+            return '<span class="dm-load-line"><span class="dm-load-val">' + (kind === 'cpu' ? charts.percent(last.cpu, lang) : charts.bytes(last.mem, lang)) + '</span>' + charts.sparkline(list, { width: 56, height: 18, max, window: slots }) + '</span>';
+        }
         function fill(el, points) {
             const last = points[points.length - 1], sig = last ? last.t + ':' + points.length : '';
             if (el.dataset.sig === sig) return;
             el.dataset.sig = sig;
-            el.innerHTML = last ? charts.loadCell(points, { lang }) : '';
+            const kind = el.dataset.loadKind;
+            el.innerHTML = last ? (kind === 'cpu' || kind === 'mem' ? fillOne(el, points, kind) : charts.loadCell(points, { lang })) : '';
             el.title = last ? t('stat_title', {
                 cpu: charts.percent(last.cpu, lang), mem: charts.bytes(last.mem, lang), rx: charts.bytes(charts.rate(points, 'net_rx'), lang), tx: charts.bytes(charts.rate(points, 'net_tx'), lang)
             }) : '';

@@ -2058,6 +2058,23 @@ const point = (t, cpu = 1, mem = 100) => ({ t, cpu, mem, mem_limit: 1000, net_rx
     }
 }
 
+// containers: sorting, range selection and the bulk plan (pure logic)
+{
+    let s = null;
+    s = model.nextSort(s, 'cpu'); assert.ok(s.key === 'cpu' && s.dir === 'desc', 'a load column starts with the highest first');
+    s = model.nextSort(s, 'cpu'); assert.equal(s.dir, 'asc', 'the second click reverses');
+    assert.equal(model.nextSort(s, 'cpu'), null, 'the third click returns to the default order');
+    { const n = model.nextSort({ key: 'cpu', dir: 'asc' }, 'name'); assert.ok(n.key === 'name' && n.dir === 'asc', 'a new column gets its own first direction'); }
+    const mk = (id, name, state) => ({ key: 'l/' + id, hostName: 'l', c: { id, names: ['/' + name], state, status: state === 'running' ? 'Up 1 hour' : 'Exited (0) 1 hour ago', image: 'x' } });
+    const rows = [mk('a1', 'bravo', 'running'), mk('b2', 'alpha', 'running'), mk('c3', 'charlie', 'exited')];
+    const byCpu = model.sortRows(rows, { key: 'cpu', dir: 'desc' }, new Map([['l/a1', 5], ['l/b2', 40]]));
+    assert.equal(byCpu.map(r => r.c.id).join(), 'b2,a1,c3', 'rows without a value come last');
+    assert.equal(model.rangeKeys(['k1', 'k2', 'k3', 'k4'], 'k2', 'k4').join(), 'k2,k3,k4', 'a Shift range runs from the anchor to the target');
+    assert.equal(model.rangeKeys(['k1', 'k2'], 'gone', 'k2').join(), 'k2', 'without an anchor only the target is taken');
+    const plan = model.bulkPlan(rows, 'stop');
+    assert.equal(plan.run.length + plan.protectedRows.length, 2, 'stop applies to the two running containers');
+    assert.equal(plan.skipped, 1, 'the stopped one is left out');
+}
 console.log('docker-manager ui tests: model and store ok');
 
 // ---- insight (pure cockpit logic) and the new chart parts -----------------------------------------------------------------

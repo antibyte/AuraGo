@@ -50,7 +50,9 @@
     // `created` (seconds) of the group. Longer than a page, the list is ranked (see ranked()).
     function entries(rows, options) {
         const list = array(rows), o = options || {};
-        if (!o.image) return ranked(asRows(list));
+        // keepOrder: the admin sorted the table, so a long list keeps that order (the cap then hides the end of the sort, not the stopped rows).
+        const rank = o.keepOrder ? rows2 => rows2 : ranked;
+        if (!o.image) return rank(asRows(list));
         const model = window.DockerManagerModel, min = o.min > 1 ? o.min : MIN_GROUP, buckets = new Map();
         for (const row of list) {
             if (!row || !groupable(row.c)) continue;
@@ -60,7 +62,7 @@
             bucket.rows.push(row);
         }
         const groups = [...buckets.values()].filter(bucket => bucket.rows.length >= min);
-        if (!groups.length) return ranked(asRows(list));
+        if (!groups.length) return rank(asRows(list));
         const taken = new Set();
         for (const group of groups) {
             let problem = 0, newest = 0;
@@ -73,7 +75,7 @@
             group.newest = newest;
         }
         groups.sort((a, b) => model.compareText(model.shortImage(a.image), model.shortImage(b.image)) || model.compareText(a.image, b.image));
-        return ranked(asRows(list.filter(row => !taken.has(row))).concat(groups));
+        return rank(asRows(list.filter(row => !taken.has(row))).concat(groups));
     }
 
     const moreOf = (key, hidden) => (hidden > 0 ? { key, hidden, count: Math.min(PAGE, hidden) } : null);
