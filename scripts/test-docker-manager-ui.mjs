@@ -2242,10 +2242,10 @@ const full = {};
     // the table: running containers get an empty load placeholder (filled in place), stopped ones an empty cell, group rows span six columns
     const groups = model2.groupRows(rows, { multiHost: true, hostOrder: ['local', 'h_nas'] });
     const body = views.tbody(Object.assign({}, snapBase, { groups, headers: true }));
-    assert.ok(body.includes('class="dm-cell-load" data-load="local/' + web.id + '"></td>'), 'a running container has a load placeholder keyed by host and short id');
-    assert.equal((body.match(/data-load=/g) || []).length, 3, 'only the running containers have one');
-    assert.ok(body.includes('colspan="6"') && !body.includes('colspan="5"'), 'group rows span all six columns');
-    assert.ok(!/<td[^>]*class="dm-cell-load"[^>]*>[^<]+</.test(body), 'the markup of the table never holds numbers: they are patched in place');
+    assert.ok(body.includes('class="dm-cell-cpu" data-load="local/' + web.id.slice(0, 12) + '" data-load-kind="cpu"></td>') && body.includes('class="dm-cell-mem" data-load="local/' + web.id.slice(0, 12) + '" data-load-kind="mem"></td>'), 'a running container has a CPU and a memory placeholder keyed by host and short id');
+    assert.equal((body.match(/data-load=/g) || []).length, 6, 'only the running containers have them (two cells each)');
+    assert.ok(body.includes('colspan="8"') && !body.includes('colspan="6"'), 'group rows span all eight columns');
+    assert.ok(!/<td[^>]*class="dm-cell-(cpu|mem)"[^>]*data-load[^>]*>[^<]+</.test(body), 'the markup of the table never holds numbers: they are patched in place');
 
     // the drawer: top and body apart; the follow tabs have no body
     const drawerSnap = tab => Object.assign({}, snapBase, { state: Object.assign({}, snapBase.state, { detail: { key: rows[0].key, hostId: 'local', id: web.full_id, tab, inspect: { status: 'idle', data: null, error: null } } }) });
@@ -2911,6 +2911,20 @@ const full = {};
     assert.equal(lay2.orientation + lay3.orientation, 'hv', 'a narrow stack column runs top-down');
     const draft = T.stackGraph({ hostId: 'local', name: 'x', containers: [], stack: { service_list: [{ name: 'api', image: 'a:1', state: 'missing' }, { name: 'db', image: 'b:1', state: 'missing' }] } });
     assert.ok(draft.draft && draft.nodes.filter(n => n.kind === 'service' && n.missing).length === 2, 'a draft stack shows its services as not running');
+    // many random stacks (seeded): services with random depends_on, ports, networks and volumes never overlap, in both orientations
+    {
+        let seed = 7;
+        const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+        for (let round = 0; round < 40; round++) {
+            const count = 1 + rnd(9), names = Array.from({ length: count }, (_, i) => 's' + i), list = [];
+            for (const name of names) {
+                const deps = names.filter(other => other !== name && rnd(4) === 0).map(other => other + ':service_started:false').join(',');
+                list.push(svc('rnd', name, { deps, c: { state: rnd(5) === 0 ? 'exited' : 'running', status: 'Up', networks: ['rnd_default', 'net' + rnd(3)], ports: rnd(2) ? [{ ip: '0.0.0.0', public: 8000 + rnd(900), private: 80, type: 'tcp' }] : [], mounts: Array.from({ length: rnd(4) }, () => ({ type: rnd(2) ? 'volume' : 'bind', name: 'v' + rnd(5), source: '/srv/p' + rnd(5), destination: '/d' })) } }));
+            }
+            const graph = T.stackGraph({ hostId: 'local', name: 'rnd', containers: list, stack: {} });
+            for (const width of [400, 1100]) checkLayout(graph, { width, height: 600 }, 'random stack ' + round + ' at ' + width);
+        }
+    }
     // scale: 150 stacks and 400 containers
     const many = [], bigListing = { stacks: [], external: [] };
     for (let i = 0; i < 150; i++) {

@@ -1,3 +1,137 @@
 /* Docker Manager map: map section and the map tab of the stack pane. Same rules as desktop-app-docker-manager.css (tokens only, no hex colours,
    motion only inside @media (prefers-reduced-motion: no-preference) on body:not([data-animations="false"]) selectors); scripts/test-docker-manager-ui.mjs
-   guards every desktop-app-docker-manager*.css file. Empty until the map task fills it. */
+   guards every desktop-app-docker-manager*.css file. Calm by default: a node is a neutral card, only warn and bad carry an edge, a glyph and coloured
+   text. The picture is one stage (nodes as buttons over one SVG with the edges) that pans and zooms; geometry is inline, colour never is. */
+.dm-section[data-section-body="map"] { display: flex; flex-direction: column; overflow: hidden; }
+.dm-map { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
+.dm-mp { --mp-line: color-mix(in srgb, var(--vd-text) 30%, transparent); --mp-lit: var(--vd-accent); position: relative; display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }
+.dm-mp[data-locked="1"] { height: clamp(360px, 56vh, 620px); flex: 0 0 auto; border: 1px solid var(--dm-line); border-radius: var(--ds-radius-md); overflow: hidden; }
+
+/* Bar: breadcrumb with back button and host picker on the left, zoom tools on the right */
+.dm-mp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2) var(--ds-space-3); min-width: 0; padding: var(--ds-space-2) var(--ds-space-3); border-bottom: 1px solid var(--dm-line); background: var(--vd-mat-side, var(--vd-theme-panel-bg)); }
+.dm-mp-crumbs { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2); min-width: 0; }
+.dm-mp-crumbs:empty { display: none; }
+.dm-mp-back { display: inline-grid; place-items: center; flex: 0 0 auto; width: 32px; height: 32px; padding: 0; border: 1px solid var(--vd-mat-btn-border, var(--vd-theme-border)); border-radius: var(--ds-radius-sm); background: var(--vd-mat-btn, var(--vd-theme-control-bg)); cursor: pointer; }
+.dm-mp-back:hover { background: var(--vd-mat-btn-hover, var(--vd-theme-control-hover)); }
+.dm-mp-back-glyph { transform: rotate(180deg); }
+.dm-mp-host { flex: 0 0 auto; padding: 3px 10px 3px 8px; font-weight: 600; }
+.dm-mp-hosts { max-width: 100%; overflow-x: auto; scrollbar-width: thin; }
+.dm-mp-hosts > button { display: inline-flex; align-items: center; gap: 6px; }
+.dm-mp-hostwarn { width: 14px; height: 14px; color: var(--dm-warn-text); }
+.dm-mp-sep { color: var(--vd-theme-muted); font-size: 18px; line-height: 1; }
+.dm-mp-stackname { min-width: 0; overflow: hidden; font-size: 15px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.dm-mp-tools { display: flex; flex: 0 0 auto; align-items: center; gap: var(--ds-space-1); margin-left: auto; }
+.dm-mp-tool { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; height: 32px; padding: 0 8px; border: 1px solid var(--vd-mat-btn-border, var(--vd-theme-border)); border-radius: var(--ds-radius-sm); background: var(--vd-mat-btn, var(--vd-theme-control-bg)); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.dm-mp-tool:hover { background: var(--vd-mat-btn-hover, var(--vd-theme-control-hover)); }
+.dm-mp-tool.is-text { padding: 0 12px; margin-right: var(--ds-space-2); }
+@media (pointer: coarse) { .dm-mp-tool, .dm-mp-back { min-width: 44px; height: 44px; } }
+
+/* In the stack pane there is no breadcrumb: the zoom tools float over the picture, and a state (loading, empty) needs no tools or legend */
+.dm-mp[data-locked="1"] .dm-mp-bar { position: absolute; top: var(--ds-space-2); right: var(--ds-space-2); z-index: 2; padding: 0; border: 0; background: transparent; }
+.dm-mp:is([data-state="loading"], [data-state="error"], [data-state="empty"], [data-state="draft"]) .dm-mp-legend, .dm-mp:is([data-state="loading"], [data-state="error"], [data-state="empty"], [data-state="draft"]) .dm-mp-tool:not(.is-text) { display: none; }
+
+/* Viewport: dotted background that follows the pan and zoom */
+.dm-mp-view { position: relative; flex: 1 1 auto; min-height: 200px; overflow: hidden; touch-action: none; cursor: grab; user-select: none; background-color: color-mix(in srgb, var(--vd-text) 3%, var(--dm-card));
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--vd-text) 20%, transparent) 1px, transparent 1.6px); background-size: calc(24px * var(--mp-k, 1)) calc(24px * var(--mp-k, 1)); background-position: var(--mp-x, 0) var(--mp-y, 0); }
+.dm-mp-view.is-panning { cursor: grabbing; }
+.dm-mp-stage { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+.dm-mp-edges { position: absolute; top: 0; left: 0; overflow: visible; pointer-events: none; }
+.dm-mp-nodes { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+/* Edges: calm lines with a dot on each side port; the lit path is accent, the rest steps back */
+.dm-mp-link path { fill: none; stroke: var(--mp-line); stroke-width: 1.6; stroke-linecap: round; }
+.dm-mp-link[data-kind="dep"] path { stroke-dasharray: 2 5; }
+.dm-mp-link circle { fill: var(--dm-card); stroke: var(--mp-line); stroke-width: 1.4; }
+.dm-mp-link.is-lit path { stroke: var(--mp-lit); stroke-width: 2.6; stroke-dasharray: none; }
+.dm-mp-link.is-lit circle { fill: var(--mp-lit); stroke: var(--mp-lit); }
+.dm-mp-link.is-faded { opacity: .12; }
+.dm-mp-view[data-lit] .dm-mp-link:not(.is-lit) { opacity: .16; }
+.dm-mp-view[data-lit] .dm-mp-node:not(.is-lit), .dm-mp-view[data-lit] .dm-mp-block { opacity: .34; }
+
+/* Nodes */
+.dm-mp-node { position: absolute; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-content: center; align-items: center; column-gap: 8px; margin: 0; padding: 8px 12px 14px; overflow: hidden; border: 1px solid var(--vd-mat-card-border, var(--dm-line)); border-radius: var(--vd-mat-card-radius, var(--ds-radius-md)); background: var(--vd-mat-card, var(--dm-card)); box-shadow: 0 1px 2px color-mix(in srgb, var(--vd-text) 12%, transparent); color: inherit; text-align: left; cursor: pointer; }
+.dm-mp-node:hover { border-color: color-mix(in srgb, var(--vd-accent) 55%, var(--dm-line)); }
+.dm-mp-node.is-lit { border-color: color-mix(in srgb, var(--mp-lit) 70%, var(--dm-line)); }
+.dm-mp-node.is-selected { box-shadow: 0 0 0 2px var(--vd-accent); }
+.dm-mp-node.is-pinned { border-color: var(--vd-accent); }
+.dm-mp-node.is-faded { opacity: .3; }
+.dm-mp-node[data-tone="warn"] { box-shadow: inset 3px 0 0 var(--dm-warn), 0 1px 2px color-mix(in srgb, var(--vd-text) 12%, transparent); }
+.dm-mp-node[data-tone="bad"] { box-shadow: inset 3px 0 0 var(--dm-bad), 0 1px 2px color-mix(in srgb, var(--vd-text) 12%, transparent); }
+.dm-mp-node.is-selected[data-tone="warn"], .dm-mp-node.is-selected[data-tone="bad"] { box-shadow: 0 0 0 2px var(--vd-accent); }
+.dm-mp-node[data-stopped="1"] { border-style: dashed; border-color: var(--dm-outline); background: color-mix(in srgb, var(--dm-card) 70%, transparent); box-shadow: none; }
+.dm-mp-node[data-stopped="1"] .dm-mp-name { color: var(--vd-theme-muted); font-weight: 600; }
+.dm-mp-node[data-missing="1"] { border-style: dotted; }
+.dm-mp-ico { display: inline-grid; place-items: center; color: var(--vd-theme-muted); }
+.dm-mp-ico .dm-glyph { width: 18px; height: 18px; }
+.dm-mp-txt { display: grid; min-width: 0; gap: 1px; }
+.dm-mp-name { overflow: hidden; font-size: 14px; font-weight: 650; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.dm-mp-sub { overflow: hidden; color: var(--vd-theme-muted); font-size: 12.5px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dm-mp-sub.is-problem { font-weight: 600; }
+.dm-mp-node[data-tone="warn"] .dm-mp-sub.is-problem, .dm-mp-mark[data-tone="warn"] { color: var(--dm-warn-text); }
+.dm-mp-node[data-tone="bad"] .dm-mp-sub.is-problem, .dm-mp-mark[data-tone="bad"] { color: var(--dm-bad-text); }
+.dm-mp-mark { display: inline-grid; place-items: center; }
+.dm-mp-mark .dm-glyph { width: 17px; height: 17px; }
+.dm-mp-meter { position: absolute; right: 12px; bottom: 8px; left: 12px; height: 3px; overflow: hidden; border-radius: var(--ds-radius-full); background: color-mix(in srgb, var(--vd-text) 12%, transparent); }
+.dm-mp-meter i { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--dm-heat, var(--dm-data)); }
+.dm-mp-node[data-stopped="1"] .dm-mp-meter { display: none; }
+.dm-mp-node[data-stopped="1"] { padding-bottom: 8px; }
+
+/* Kinds: networks are pills, storage is flat, compact nodes are small cards */
+.dm-mp-node[data-kind="network"] { grid-template-columns: 20px minmax(0, 1fr) auto; padding: 0 12px 0 10px; border-color: var(--dm-outline); border-radius: var(--ds-radius-full); background: color-mix(in srgb, var(--vd-text) 7%, var(--dm-card)); box-shadow: none; }
+.dm-mp-node[data-kind="network"] .dm-mp-txt { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.dm-mp-node[data-kind="network"] .dm-mp-name { flex: 0 1 auto; font-weight: 600; }
+.dm-mp-node[data-kind="network"] .dm-mp-sub { flex: 0 0 auto; padding: 0 6px; border-radius: var(--ds-radius-full); background: color-mix(in srgb, var(--vd-text) 10%, transparent); font-size: 12px; }
+.dm-mp-node[data-kind="network"] .dm-mp-ico { color: var(--vd-text); }
+.dm-mp-node[data-kind="volume"], .dm-mp-node[data-kind="bind"] { padding: 0 12px 0 10px; border-color: color-mix(in srgb, var(--dm-data) 40%, var(--dm-line)); background: color-mix(in srgb, var(--dm-data) 7%, var(--dm-card)); box-shadow: none; }
+.dm-mp-node[data-kind="bind"] { border-radius: var(--ds-radius-sm); border-style: dashed; }
+.dm-mp-node[data-kind="volume"] .dm-mp-name, .dm-mp-node[data-kind="bind"] .dm-mp-name { font-size: 13.5px; font-weight: 600; }
+.dm-mp-node[data-compact="1"] { padding: 4px 10px; }
+.dm-mp-node[data-compact="1"] .dm-mp-name { font-size: 13.5px; }
+.dm-mp-node[data-compact="1"] .dm-mp-sub { font-size: 12px; }
+.dm-mp-node[data-compact="1"] .dm-mp-meter { display: none; }
+.dm-mp-node[data-kind="fold"] { border-style: dashed; }
+.dm-mp-block { position: absolute; display: flex; align-items: center; gap: var(--ds-space-2); height: 28px; color: var(--vd-theme-muted); font-size: 13px; font-weight: 600; }
+.dm-mp-block-count { padding: 0 7px; border-radius: var(--ds-radius-full); background: color-mix(in srgb, var(--vd-text) 10%, transparent); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* Port clusters: chips, links where an address exists */
+.dm-mp-node[data-kind="port"] { display: flex; flex-wrap: wrap; align-content: center; gap: 4px; padding: 6px 8px; border-style: solid; border-color: var(--dm-line); border-radius: var(--ds-radius-md); background: color-mix(in srgb, var(--vd-text) 4%, var(--dm-card)); box-shadow: none; cursor: default; }
+.dm-mp-chip { display: inline-flex; align-items: center; max-width: 100%; height: 22px; padding: 0 8px; overflow: hidden; border: 1px solid var(--dm-line); border-radius: var(--ds-radius-full); background: var(--dm-card); font-size: 12.5px; font-variant-numeric: tabular-nums; line-height: 1; text-overflow: ellipsis; white-space: nowrap; }
+.dm-mp-chip.is-link { border-color: color-mix(in srgb, var(--dm-link) 45%, var(--dm-line)); color: var(--dm-link); font-weight: 600; text-decoration: none; cursor: pointer; }
+.dm-mp-chip.is-link:hover { background: color-mix(in srgb, var(--dm-link) 12%, var(--dm-card)); text-decoration: underline; }
+.dm-mp-chip.is-more { color: var(--vd-theme-muted); }
+
+/* States and notices over the viewport */
+.dm-mp-state { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--ds-space-4); }
+.dm-mp-state-inner { display: grid; justify-items: center; gap: var(--ds-space-2); max-width: 380px; text-align: center; }
+.dm-mp-state-inner h3 { margin: 0; font-size: 16px; font-weight: 650; }
+.dm-mp-state-inner p { margin: 0; color: var(--vd-theme-muted); }
+.dm-mp-state-glyph { width: 40px; height: 40px; color: var(--vd-theme-muted); stroke-width: 1.5; }
+.dm-mp-state-inner[data-tone="bad"] .dm-mp-state-glyph { color: var(--dm-bad-text); }
+.dm-mp-state-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ds-space-2); margin-top: var(--ds-space-2); }
+.dm-mp-notice { position: absolute; top: var(--ds-space-3); left: var(--ds-space-3); max-width: calc(100% - 24px); margin: 0; padding: 4px 12px; border: 1px solid var(--dm-line); border-radius: var(--ds-radius-full); background: var(--dm-card); color: var(--vd-theme-muted); font-size: 13px; pointer-events: none; }
+.dm-mp-loads { position: absolute; bottom: 0; left: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+.dm-mp-loads > span { display: inline-block; width: 1px; height: 1px; }
+
+/* Legend: the kinds in one line, plus the hint */
+.dm-mp-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-1) var(--ds-space-4); min-width: 0; padding: var(--ds-space-2) var(--ds-space-3); border-top: 1px solid var(--dm-line); background: var(--vd-mat-side, var(--vd-theme-panel-bg)); color: var(--vd-theme-muted); font-size: 13px; }
+.dm-mp-kinds { display: flex; flex-wrap: wrap; gap: var(--ds-space-1) var(--ds-space-4); margin: 0; padding: 0; list-style: none; }
+.dm-mp-kinds li { display: inline-flex; align-items: center; gap: 6px; }
+.dm-mp-kinds .dm-glyph { width: 15px; height: 15px; }
+.dm-mp-hint { margin-left: auto; }
+@container dm (max-width: 700px) { .dm-mp-hint { display: none; } }
+
+/* Narrow windows: the bar stacks, the open-stack button keeps its icon only */
+@container dm (max-width: 560px) {
+    .dm-mp-bar { padding: var(--ds-space-2); }
+    .dm-mp-tool.is-text span { display: none; }
+    .dm-mp-legend, .dm-mp-kinds { gap: 2px 12px; font-size: 12px; }
+    .dm-mp-tool.is-text { padding: 0 8px; }
+}
+
+/* Motion: only the lit path flows (dashes along the edge) and the CPU meters ease. Without motion the lit path is simply drawn stronger. */
+@media (prefers-reduced-motion: no-preference) {
+    body:not([data-animations="false"]) .dm-mp-link.is-lit path { stroke-dasharray: 8 6; animation: dm-mp-flow .7s linear infinite; }
+    body:not([data-animations="false"]) .dm-mp-node, body:not([data-animations="false"]) .dm-mp-link, body:not([data-animations="false"]) .dm-mp-block { transition: opacity .14s ease, border-color .14s ease; }
+    body:not([data-animations="false"]) .dm-mp-meter i { transition: width .4s ease; }
+    @keyframes dm-mp-flow { to { stroke-dashoffset: -14; } }
+}
