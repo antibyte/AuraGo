@@ -58,6 +58,13 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 - Load `gui.js`, `data.js` and `net.js` after storage in the WasBas Node host. Keep property defaults, form theme names, invalid-theme errors and the headless close event aligned with the interpreter. Verify the frozen module list, window ownership, independent radio groups and per-form limits in `node scripts/wasbas/test-runtime-unit.mjs`. Test offline networking and bounded document parsing through `data_web_documents` without fetching external resources. Use `node scripts/wasbas/test-editor-unit.mjs` for multi-form round trips and event generation.
 - `wasbas/test-live-audio.mjs` uses simulated media devices from the runner unit suite. Keep microphone tests independent of hardware and permissions. `node scripts/wasbas/bench-pulse.mjs` compiles the gallery's own engine twice and validates every measurement against the JavaScript checksum.
 - `build-wasbas-vendor.mjs` also vendors the pinned Cactus 4.2.2 engine for the AI models: `cactus.js`, `cactus.wasm` and `cactus-LICENSE.txt` in `ui/js/vendor/wasbas/`. It checks their size and SHA-256 against the pinned download record and lists them in `manifest.json`. Keep the pins in step with `internal/wasbas/models` and check them with `npm run check:wasbas-vendor`.
+- The Cactus pins are the `CACTUS` constant of `build-wasbas-vendor.mjs`: version 4.2.2, the Cactus-Compute/cactus revision, and the size and SHA-256 of `cactus.js` and `cactus.wasm`. The model pins are in `internal/wasbas/models/catalog.go`. `wasbas-models.js` repeats the catalogue between its `MODELS-BEGIN` and `MODELS-END` markers, and `internal/wasbas/models/mirror_test.go` checks that copy. Change them together.
+- `wasbas/ai-reference.mjs` (`npm run test:wasbas-ai`) is the opt-in real-model check. It runs the Cactus engine as WebAssembly in Node under `--permission` and compares the needle3 anchors and the `en5` (whistle) and `synth` (mirage) keys with `internal/wasbas/testdata/ai/reference.json`. `--write` stores the anchors on the first run. It needs `WASBAS_AI_MODELS` and is not part of `npm run test:wasbas`.
+- Four offline unit scripts run in `npm run test:wasbas` through `scripts/test-wasbas.mjs`. Each also runs alone with `node`:
+  - `wasbas/test-models-unit.mjs` proves the parent model source and model line of `wasbas-models.js`: required models in catalogue order, questions in order, decline and consent per attempt, checksum failures, session reuse and stop. It uses a fake api, fetch and subtle.
+  - `wasbas/test-models-export-unit.mjs` proves the modes `embed`, `remote` and host with a backend on a dummy catalogue: the bounded read, the cache and its poisoned-hit rule, the `no_cache` note, the session bound, and stop aborting every read.
+  - `wasbas/test-ai-unit.mjs` proves `ai.js` (states, queue, reasons, per-model failure, bad input) and `createEngine` in `ai-worker.js` with a fake Cactus (restarts, the three-abort stop, transcribe and describe calls).
+  - `wasbas/test-media-unit.mjs` proves the blob layouts, the 16 kHz WAV reader, the sound samples and the shared `downscale` vectors of `internal/wasbas/testdata/media/vectors.json`.
 - `build-wasbas-vendor.mjs` embeds the tracked libopenmpt engine and Tracker ABI, includes the reviewed Bfxr DSP and writes `LICENSES.txt` for 3D and music exports. Verify with `npm run check:wasbas-vendor`. Recreate Night Train and Copper Bars with `node scripts/wasbas/make-music.mjs`. `test-studio.mjs` checks the real decoders, MIDI timing and local speech lifecycle offline as part of `npm run test:wasbas`.
 - Regenerate the original Phase Rift assets with `node scripts/wasbas/make-phaserift-art.mjs` (Chrome and the browser sidecar's Playwright Core or `AURAGO_PLAYWRIGHT`) and `node scripts/wasbas/make-phaserift-music.mjs`. Only the generated GLBs and MOD ship with the example. Check playback with `node scripts/wasbas/test-studio.mjs`.
 
@@ -156,6 +163,11 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   roof cracks on short bearings, thin props, shelter,
   pressure, recovery and casualty slides. Use `--bench-physics` for paired
   CPU timings outside the pass/fail checks.
+  `test-voxel-territory-integrity.mjs` covers partial bearings, contact
+  release, damage order, post contests and incremental route parity on
+  all maps. `test-voxel-territory-rendering.mjs` checks transparent draws,
+  transform invalidation, vertex ranges and asynchronous profile cleanup.
+  Run both before the presentation suite and match workers.
   The offline suite also runs `test-voxel-territory-presentation.mjs`, `test-voxel-territory-rules.mjs`,
   `test-voxel-territory-specialists.mjs`, `test-voxel-territory-teamplay.mjs` and
   `test-voxel-territory-frostpass.mjs` once before the match workers for presentation,

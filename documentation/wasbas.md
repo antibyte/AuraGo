@@ -40,7 +40,7 @@ The export includes the sandboxed runtime and selected visible files from the pr
 
 The parent creates an opaque sandbox with a local runner document. It handles restart, stop, full screen and opt-in microphone levels. The application stores new saves in browser storage under a random key per export. Local-file storage, microphone access and audio activation depend on browser settings. No AuraGo service is needed to play a downloaded program.
 
-The export policy adds `worker-src blob:` only for a program that imports `wb_par`, which is the host module of threads (see Threads below). Other exports keep the policy unchanged, so a program without threads gets no permission to start workers.
+The export policy adds `worker-src blob:` only for a program that imports `wb_par`, which is the host module of threads (see Threads below), or `wb_ai`, the host module of the AI models (see Export of programs with AI models). Other exports keep the policy unchanged, so a program without threads or models gets no permission to start workers.
 
 ## Native app export
 
@@ -164,7 +164,7 @@ Run `go run ./cmd/wasbas-dev <command>`. `PATH` is a `.bas` file or a project di
 |---|---|
 | `check [--json] PATH` | Diagnostics; `--json` adds the symbol index |
 | `build --profile P -o OUT.wasm [--map OUT.map.json] [--passes LIST] [--pgo FILE] PATH` | Writes the module and its debug map. Release can use a matching call profile. |
-| `run [--level 0\|1\|2] [--profile P] [--passes LIST] [--pgo-out FILE] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--json] PATH` | Runs the interpreter. Level 0 can record user function calls before inlining. |
+| `run [--level 0\|1\|2] [--profile P] [--passes LIST] [--pgo-out FILE] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--models DIR] [--engine FILE] [--ai-budget-ms N] [--json] PATH` | Runs the interpreter. Level 0 can record user function calls before inlining. `--models DIR` gives the programs' `wb_ai` jobs the on-device engine with the models in `DIR` (amd64 or arm64 only). `--engine FILE` names the Cactus engine, which must be the pinned `cactus.wasm` and defaults to `ui/js/vendor/wasbas/cactus.wasm` relative to the working directory. `--ai-budget-ms N` is the model time of the run, 0 meaning 300000. See Who gets a provider below. |
 | `ir [--level 0\|1\|2] [--profile P] [--passes LIST] [--func NAME] PATH` | Prints the IR text |
 | `dump [--tokens \| --ast] PATH` | Prints the tokens or the syntax tree |
 | `build-suite --out DIR [--suite DIR] [--profiles LIST] [--filter REGEX] [--passes LIST]` | Builds the conformance corpus and the interpreter reference for the Node harness |
@@ -631,7 +631,7 @@ Threads use the host module `wb_par`. Its functions are rows 307 to 314 of the h
 | 313 | `kill` | `(worker i32)` | Terminates a worker and drops its messages. |
 | 314 | `stat` | `(running i32, total i32)` | Reports the running and the total thread count to the host. |
 
-**Export policy.** A standalone HTML export of a program that imports `wb_par` adds `worker-src blob:` to its content security policy, and the worker scripts are inline. The sentence in Standalone browser applications above gives the rule. Other exports keep the policy unchanged.
+**Export policy.** A standalone HTML export of a program that imports `wb_par` or `wb_ai` adds `worker-src blob:` to its content security policy, and the worker scripts are inline. The sentence in Standalone browser applications above gives the rule. Other exports keep the policy unchanged.
 
 ### Microphone and camera (wb_mic, wb_cam)
 
@@ -710,7 +710,7 @@ The AI functions use the host module `wb_ai`. Its functions are rows 336 to 349 
 | 348 | `wb_ai.transcribe` | (sound, options JSON, stmt) → i32 | Starts a speech job on a sound and returns its id. Error 5 for a sound without samples, above 120 s, or bad options. Error 7 when 64 jobs are live. |
 | 349 | `wb_ai.describe` | (image, options JSON, stmt) → i32 | Starts a vision job on an image and returns its id. Error 5 for an invalid image or bad options. Error 7 when 64 jobs are live. |
 
-The rows never enter the command trace or the Go command log. An empty text, or one over 4000 units, is checked in BASIC before a job starts and gives error 5. The language, keywords and parts of the speech and vision procedures are checked in BASIC too, before their rows, and raise error 5 at the call. The Go interpreter and the Node runtime have no engine in this stage: with no engine every job is unavailable (state 4, error 92), and only the conformance tests supply scripted answers. `scripts/wasbas/ai-reference.mjs` runs the real engine in Node and compares its output with the canonical output of the probe.
+The rows never enter the command trace or the Go command log. An empty text, or one over 4000 units, is checked in BASIC before a job starts and gives error 5. The language, keywords and parts of the speech and vision procedures are checked in BASIC too, before their rows, and raise error 5 at the call. The Node runtime has no engine of its own: with no engine every job is unavailable (state 4, error 92), and only the conformance tests supply scripted answers. The Go interpreter has a provider only when its caller passes one (see Go engine below). `scripts/wasbas/ai-reference.mjs` runs the real engine in Node and compares its output with the canonical output of the probe.
 
 **Jobs.** A run has at most 64 live job ids, numbered from 1 and never reused. A job captures the context text of `AiContext` when it starts. Jobs run one at a time, in start order. A failed job (state 3) raises error 93, an unavailable one (state 4) raises 92 and a cancelled one (state 5) raises 94. The reasons come from `wb_ai.error`:
 - for 92 in the browser: `missing`, `declined`, `offline`, `checksum`, `network`, `failed` or `no engine`. The Go interpreter gives `missing`, `checksum`, `failed` or `no engine`, from the optional interface `interp.AIReasoner` (`Reason(model string) string` in `interp/ai.go`). An empty answer, or a provider without the method, gives `missing`. `cactus.Provider` implements it in `cactus/provider.go`;
@@ -729,7 +729,7 @@ Cancel removes a queued job and makes it 5. A running job becomes 5 and its answ
 | `wb:ai-model` | parent → runner | `name` (needle3, whistle or mirage) and either `bytes`, a verified copy of the model file, or `error`, one of the texts of error 92. |
 | `wb:ai-progress` | parent → runner | `loaded` and `total`, whole numbers with 0 ≤ `loaded` ≤ `total`. |
 
-The runner drops anything else. A `wasm` or `bytes` value is an ArrayBuffer of 1 byte to 64 MiB. Today the runtime module `ui/js/wasbas/runtime/ai.js` receives and checks these messages and posts `wb:ai-status`. The parent side is `ui/js/desktop/apps/wasbas/wasbas-models.js`, loaded before `wasbas-run.js` in the IDE and the player (not in exports). It starts on the first `wb:ai-status` of a run, so the runner never has to buffer early messages. It reads the models the program needs from the build's host imports (`wb_ai.complete` and `wb_ai.embed` need needle3, `wb_ai.transcribe` needs whistle and `wb_ai.describe` needs mirage) and then does this: it fetches `/js/vendor/wasbas/cactus.wasm` from its own origin, checks size and SHA-256 against its engine pin, and posts `wb:ai-engine`. For each needed model it reads `GET /api/wasbas/models`. A ready model is read from `GET /api/wasbas/models/file?name=`. A missing model is downloaded only after the user's consent: the model line (a status chip next to the run status, with `role="status"`) shows a bar with Download and Not now, and only a real click or key of the user counts (a script cannot click for them). The answer is kept per model for the session. Download then goes through `POST /api/wasbas/models/download`, and the parent polls the list every 500 ms and posts `wb:ai-progress` with the loaded and total bytes over all needed models. The URL always comes from the catalogue by name: nothing a runner message says selects a URL. The bytes are checked against the catalogue SHA-256 before the parent posts `wb:ai-model` with a copy. A failure posts `error` with one of the texts of error 92: `declined` after Not now, `offline` when the server has downloads off (the line then names the file to place by hand), `missing` when the server refuses the download, `network`, `checksum` or `failed`. Verified bytes stay in memory for the session, so a second run fetches nothing. The line shows progress, `AI working`, `AI ready` or the failure, and a new run or a stop clears it.
+The runner drops anything else. A `wasm` or `bytes` value is an ArrayBuffer of 1 byte to 64 MiB. Today the runtime module `ui/js/wasbas/runtime/ai.js` receives and checks these messages and posts `wb:ai-status`. The parent side is `ui/js/desktop/apps/wasbas/wasbas-models.js`, loaded before `wasbas-run.js` in the IDE and the player; an AI export inlines the same file (see Export of programs with AI models). It starts on the first `wb:ai-status` of a run, so the runner never has to buffer early messages. It reads the models the program needs from the build's host imports (`wb_ai.complete` and `wb_ai.embed` need needle3, `wb_ai.transcribe` needs whistle and `wb_ai.describe` needs mirage) and then does this: it fetches `/js/vendor/wasbas/cactus.wasm` from its own origin, checks size and SHA-256 against its engine pin, and posts `wb:ai-engine`. For each needed model it reads `GET /api/wasbas/models`. A ready model is read from `GET /api/wasbas/models/file?name=`. A missing model is downloaded only after the user's consent: the model line (a status chip next to the run status, with `role="status"`) shows a bar with Download and Not now, and only a real click or key of the user counts (a script cannot click for them). The answer is kept per model for the session. Download then goes through `POST /api/wasbas/models/download`, and the parent polls the list every 500 ms and posts `wb:ai-progress` with the loaded and total bytes over all needed models. The URL always comes from the catalogue by name: nothing a runner message says selects a URL. The bytes are checked against the catalogue SHA-256 before the parent posts `wb:ai-model` with a copy. A failure posts `error` with one of the texts of error 92: `declined` after Not now, `offline` when the server has downloads off (the line then names the file to place by hand), `missing` when the server refuses the download, `network`, `checksum` or `failed`. Verified bytes stay in memory for the session, so a second run fetches nothing. The line shows progress, `AI working`, `AI ready` or the failure, and a new run or a stop clears it.
 
 **Model line and questions.** The model line names every model that is not available and the reason for each, in catalogue order, so one model's state never hides another model's failure. The runtime posts one `wb:ai-status` for each failed model, with its `name`. The text `wasbas.models.declined` carries the model name. An accepted question covers one attempt. A decline holds for the run only, so the next run asks again. No question is asked while a run is stopping, and Stop stops the model source.
 
@@ -784,7 +784,132 @@ The worker checks both kinds again, because it sits beside program code. A value
 | Engine text output | 64 KiB | |
 | Model file | the catalogue size, at most 64 MiB | |
 
-The engine needs WebAssembly SIMD. A browser without SIMD reports the model as failed. The engine and the model bytes stay in the memory of the browser run. The Go interpreter has no engine in this stage, and the checks against a real model run only when `WASBAS_AI_MODELS` is set.
+The engine needs WebAssembly SIMD. A browser without SIMD reports the model as failed. The engine and the model bytes stay in the memory of the browser run. The Go side has an engine only through the agent tool and `wasbas-dev run --models` (see Go engine below), and the checks against a real model run only when `WASBAS_AI_MODELS` is set.
+
+### Export of programs with AI models
+
+A program that imports `wb_ai` needs the Cactus engine and one to three models: needle3 (text and embeddings), whistle (speech) and mirage (pictures). When the export dialog opens, a quiet build of the program tells it which models the program needs, and the dialog shows their total size before anything is exported. The page's `package` payload lists them, in catalogue order, with the size and digest copied from the catalogue:
+
+```json
+"models": [{"name": "needle3", "size": 35335380, "sha256": "c9d915ec…", "mode": "embed"}]
+```
+
+The field exists only for builds that import `wb_ai`. All entries share one mode. Each export kind offers these modes:
+
+| Export | Modes offered | Where the model bytes are |
+| --- | --- | --- |
+| Single HTML | `embed` (default), `remote` | `embed`: base64 text in the page. `remote`: downloaded from Hugging Face on the first start, after a question. |
+| Desktop or Android app | `embed` only | As `embed`. The dialog blocks the export when the estimate is above 128 MiB. |
+| Application with backend (ZIP) | `remote`, or `host` (shown as embed) | `host`: `models/<name>.cact` entries of the pack, served by the app's own server. `remote` as above. |
+| Install in AuraGo | none | No page payload. The installed app uses the models of the server (host mode). |
+
+For `embed` the dialog takes each model from the server's store with the same question as in the IDE, and reads the verified bytes. A backend export only needs the server to hold the file, because the server copies it into the pack. A single HTML file with all three models is about 100 MB. In the S4-T02 browser probe (Chrome 159) it reached `DOMContentLoaded` in 0.7 s from `file://`, and verified all three models in about 0.2 s. The default is `embed` because it works offline, in every browser, without a request to a third party and without a question at start.
+
+**Page layout.** In an AI build the page holds, after the `package` script and before the inline scripts, the element `wb-engine` (base64 of `cactus.wasm`, 1,409,412 bytes). For `embed` it also holds one `wb-model-<name>` element per model. The base64 alphabet has no `<`, so no element can end early, and no code evaluates the text. Each element is its own Blob part, so no 100 MB string is built. The runner document carries `WasBasRuntime.aiWorkerSources` with `cactus.js` and `ai-worker.js`. The inline scripts run in this order: devices, models (`wasbas-models.js`, AI builds only), bridge, player (`standalone.js`). `standalone.js` gives the model source the mode of the first model in the payload:
+
+| Mode | Where a model comes from | Question | Kept in the session | Browser cache |
+| --- | --- | --- | --- | --- |
+| `embed` | The page element, decoded and checked on each run | No | No | No |
+| `host`, plain (IDE, installed app) | The session, the cache, then the server list, download and `GET /api/wasbas/models/file` | Yes, through the server's store | Yes | Yes |
+| `host` with `backend` (portable server) | The session, the cache, then `GET /wb/models/<name>` | No | Yes | Yes |
+| `remote` | The session, the cache, then the pinned Hugging Face URL | Yes (`wasbas.models.remote_notice`) | Yes | Yes |
+
+**Rules a change must keep.**
+
+- **Checked before use.** Size and SHA-256 are compared with the pin before any byte reaches the engine or the cache: the engine (page element or vendor file), each embedded element, each network body and each cache hit. A network body longer than the pin ends as `checksum`, a shorter one as `network`. Every cache hit is checked against size and SHA-256 before use. A hit that fails the check is deleted and counts as a miss, so a poisoned entry never reaches the engine.
+- **Nothing from a Hugging Face host before the click.** After a bad cache hit the source goes the normal way for its mode, so `remote` still asks first: nothing is requested from a huggingface host before the person has clicked the question in that page load. `remote` asks before it requests the first byte. A yes covers one attempt, a decline holds for the run, and the next run asks again. Once a model is verified in the session or in the cache, later runs use that copy and ask nothing. The URL is built from the catalogue name (`remoteURL`). A runner message cannot select a URL.
+- **Content security policy.** AI builds get `worker-src blob:` in the page and in the runner document (`threads || ai`). `connect-src` gets the three host patterns of `REMOTE_HOSTS` (`https://huggingface.co https://*.huggingface.co https://*.hf.co`) only in `remote` mode and only in the page policy. The runner document never names them. A transport page already allows `https:`, so it is not widened.
+- **The server checks too.** The pack check applies the model rules to every backend page, not only the dialog: at most three entries, catalogue names, unique, pinned size and SHA-256, one shared mode, `embed` only for native pages and `remote` or `host` for backend pages.
+
+**The remote fetch.** The request is `fetch(url, { mode: 'cors', credentials: 'omit', redirect: 'follow', referrerPolicy: 'no-referrer', signal })`. The S4-T01 check found one redirect from `huggingface.co` to a `*.hf.co` CDN host, with CORS answers for a `null` origin. The request is a simple CORS request: no custom headers and no credentials. The fetch sets no `cache` option, on purpose: with `cache: 'no-store'` the browser adds `Cache-Control` and `Pragma` request headers, and this request must carry no extra headers. So the browser's HTTP cache applies to it, and the copy the page trusts is the verified one in CacheStorage. Every read of the model source uses one abort signal per run, and Stop aborts it.
+
+**Pages opened from disk.** In Chrome a page opened from disk (`file://`) has CacheStorage like any other origin. The storage persists across restarts, and every local HTML file shares one bucket, so an entry written by one local page is found by another. That is why every hit is verified, and why the cache is found by trial (`caches.open` inside a `try`) and never from the page address. A plain-HTTP LAN page has neither `caches` nor `crypto.subtle`. The cache is `wasbas-models-v1`, with the key `https://wasbas-models.invalid/<sha256>` and a `Response` holding the verified bytes. Write failures are ignored. The note `wasbas.models.no_cache` appears only when the trial fails and the page has just downloaded a model, because then the next start downloads it again.
+
+**The pack and the server.** A ZIP backend stores each model as `models/<name>.cact` (stored, not compressed, mode 0600), listed in `manifest.json` with its digest. The manifest version stays 1, and a pack is at most 232 MiB. The loader accepts a model entry only with a catalogue name, the stored method, the pinned size, and a digest that equals both the manifest and the pin. Each violation is the generic `denied` error. `Package.Models` holds zero-copy slices of the archive.
+
+`POST /api/wasbas/export?target=…` takes the multipart parts `files`, `page` and, for a backend export with `embed`, `models` directly after `page`. `models` is a JSON array of one to three unique catalogue names.
+
+| Answer | Cause |
+| --- | --- |
+| 400 `invalid_models` | The `models` part is not such an array. |
+| 409 `model_missing`, with `name` | The model is not in the store, or its size or digest is wrong. |
+| 400 `invalid_package` | The pack check refused the page or the models, for example a host entry without its file. |
+
+The server reads each model from `<DataDir>/wasbas-models` and checks it again. It never takes a path from the request.
+
+The exported app's server answers `GET` and `HEAD` `/wb/models/<name>` after its session check (401 without a session). Only names in the pack's models are served; other names get 404. The response has `Content-Type: application/octet-stream`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, and `ETag` set to the pinned SHA-256. The write deadline is ten minutes, so the general server timeout does not cut a slow transfer.
+
+### Go engine (`internal/wasbas/cactus`)
+
+`cactus.Provider` runs the pinned Cactus 4.2.2 engine as WebAssembly under wazero (compiler mode) and implements `interp.AI` and `interp.AIReasoner`. It runs only on amd64 and arm64. The engine bytes are checked against the pin (size and SHA-256) before anything is compiled.
+
+The provider has two modes, chosen when it is made:
+
+| Mode | Constructor | Used by | A running engine call |
+| --- | --- | --- | --- |
+| Interruptible | `NewProvider(engine, store)` | the agent tool | A deadline or a cancel closes the instance during the call, and the call answers 93 `time limit`. |
+| `NoInterrupt` | `NewProviderWith(engine, store, Options{NoInterrupt: true})` | `wasbas-dev run --models` | A running engine call cannot be stopped. The context is checked only before each engine call, and an engine call that has started runs to its end. A provider call is a few engine calls (a completion is init, reset, complete): if the deadline passes during the last one, the answer is kept; if it passes earlier, the next engine call finds the context done and the provider call answers 93 `time limit`. |
+
+Only the interruptible mode can stop a call, so a server process uses it. It is also the only mode in which the provider adds its own `CallLimit` (150 s, the same number as `aiCallLimit`) to the call context, as a backstop. In `NoInterrupt` the limit comes from the interpreter's context alone, and it is only looked at between engine calls. The interruptible runtime is built with `WithCloseOnContextDone`, which makes the engine several times slower. Each mode builds one runtime and one compiled module on first use and keeps them for the life of the process, which is the compile cache. A process that uses one mode builds only that one. The two modes share the engine slot.
+
+Measured timings, 2026-12-18 (23:39 local time) on the development machine (16 cores, one run each, milliseconds, S4-T09 timings file):
+
+| Step | NoInterrupt | Interruptible |
+| --- | --- | --- |
+| First compile | 1132 | 914 |
+| Instantiate | 2 | 7 |
+| Load needle3 | 165 | 335 |
+| Init (needle3) | 3928 | 23944 |
+| Q1, first call | 1121 | 7844 |
+| Q1, second call | 1205 | 7202 |
+| Embed | 365 | 1730 |
+| Load whistle | 93 | 199 |
+| Load mirage | 147 | 480 |
+| Transcribe en5 (3.9 s) | 1053 | 5293 |
+| Describe, synthetic 256 × 256 picture | 3668 | 28767 |
+
+For the same calls the interruptible mode took 4.7 to 7.8 times as long. The first call (init and Q1) took about 5 s in `NoInterrupt` and about 32 s in the interruptible mode. Wasm memory peaked at 3879 pages (242 MiB) with all three models and the describe call, below `MemoryPages` (8192 pages, 512 MiB).
+
+Process memory costs more than wasm memory. In the wazero probe (S4-T03, measured with every core busy), one instance with all three models peaked near 0.9 GiB of working set, because wazero keeps linear memory in the Go heap and `memory.grow` copies it. After `Close` and a garbage collection the working set stayed near 840 MiB, and `debug.FreeOSMemory()` brought it back to about 23 MiB. `Provider.Close` calls `debug.FreeOSMemory()` once when the instance had a model loaded. Only `Close` calls it: the restart paths do not. When a provider drops an instance (a deadline, an abort), the closed instance's memory is left to the Go garbage collector. In the S4-T03 probe the working set fell from 905 to 302 MiB after a deadline kill, before the new instance was made, and `FreeOSMemory` was not needed for that.
+**The engine slot.** One slot per process is shared by both modes. A provider takes it at its first call and keeps it until `Close`. A call that cannot take it within `SlotWait` (10 s) answers 93 `busy`, and that provider answers `busy` on every later call. Two agent runs that use models therefore never run their engine calls in parallel. A second run waits up to 10 s for the slot, which is released when the first run's provider is closed, and fails with `busy` if the first run still holds it.
+
+**Restart rule.**
+
+- A deadline or a cancel in the interruptible mode: wazero closes the module. The provider drops the instance and does not count an abort. The call answers `time limit`. The next call instantiates, reloads the models the provider had, and runs init again, so it costs about as much as the first call in the table above.
+- An abort: an engine call throws (a C++ exception through import `a`) or traps. wazero then reports a plain error and leaves the module open with undefined state, so the provider closes it itself, counts the abort and makes a new instance. The models are reloaded from the store, and the running job fails with 93 `engine restarted`. A model that fails to reload is marked failed for this provider. A second abort during the reload fails the models that are not loaded yet.
+- A Go panic outside an engine call (an engine call that panics is turned into an abort by `call`): `run` recovers it, drops the instance and answers 93 `engine failed: <panic value>`. It counts no abort and starts no restart at once; the next call makes a new instance and reloads the models. An error that is neither an interpreter error nor an engine call error answers 93 `engine failed` the same way.
+- Three aborts in a row, with no finished call between, answer 93 `engine stopped after repeated failures`. The provider stays stopped until `Close`. A finished call resets the count.
+
+**Input, output and reasons.**
+
+- Refused before the engine, as 93 `bad input`: transcribe with no samples or more than 1,920,000 (120 s at 16 kHz); a language, keyword or options text over 4000 UTF-16 units or containing NUL; describe with a side outside 1 to 512, or with `len(rgb)` not equal to `w × h × 3`.
+- The interpreter builds the describe options (`{}` or `{"sections":[...]}`). An empty options string is sent as `{}`.
+- Output limits: 65,536 bytes for `complete` and 262,144 bytes for transcribe and describe. `complete` uses at most 256 tokens. Answers pass through `Canonical`, the form that the Node reference also compares, with the timing fields removed.
+- `Reason(model)` answers `missing` (no store, or the model is not in it), `checksum` (the file failed the hash at load, which is kept for the provider, or the store itself reports a checksum failure), `failed` (a load failed or the model failed earlier), or `no engine` (unsupported platform, engine bytes refused, or a closed provider). Go never gives `declined` or `offline`; those are browser reasons.
+- The model file is copied into engine memory while it is hashed. A file that does not match its pin is never loaded.
+
+`TestReferenceModels` in `internal/wasbas/cactus` compares the Go answers with the Node reference. It needs the model folder in `WASBAS_AI_MODELS` and skips without it.
+
+### Time budget for model calls
+
+- Each call may take 150 s (`aiCallLimit`). A run has 300 s of model time in total (`aiRunBudget`, the default of `Options.AIBudget`; 0 means 300 s). The service caps `AIBudget` at the same 300 s (`maxAIBudget`).
+- A call runs under the context `min(150 s, budget left)`. Its duration is added to the run's spent time and to its deadline (`it.deadline`), so model time does not count against the program's own `Timeout`. The deadline moves by exactly the time the call took.
+- Each AI row counts as one step more than its call instruction, so a loop of them stays inside the step limit.
+- A spent budget ends the job as state 3 with reason `time limit` (error 93), without calling the provider. A call that reaches its own 150 s limit while the run is alive also reports `time limit`. A cancelled run keeps the provider's own error.
+- In `NoInterrupt` mode the limit cannot stop a running engine call. The provider looks at the context before each engine call only, so a provider call that overruns during its last engine call returns its answer, and one that overruns earlier answers `time limit` at its next engine call. The time is charged to the run budget in both cases, and once the budget is spent the next job answers as above without calling the provider. In the interruptible mode the context ends the running call: the instance is closed and the call answers `time limit`.
+- Thread instances other than main get no provider. A model job in a thread ends unavailable with reason `missing`. When the baton passes from one thread to another, the receiving instance takes the deadline of the main instance (`live[0]`), which alone moves it, together with the step and heap counters.
+- The agent tool sets the run's context to its own timeout, plus the run slack, plus 300 s, when a provider is set.
+
+### Who gets a provider
+
+The interpreter has no models of its own. A provider reaches a run from one of two callers.
+
+- **The agent's `wasbas` tool** (`wasbasAI` in `internal/tools/wasbas.go`). A provider is made when the platform supports the engine, the engine embedded in the binary passes `CheckEngine`, the data directory is set, and the store `<DataDir>/wasbas-models` holds at least one ready model. The provider then answers per model, and the models that are not ready stay unavailable. The tool uses the interruptible mode and closes the provider when the run ends, also after a panic or a cancel. The interpreter never downloads: the store gets a fetch function that refuses. There is no configuration switch. Tool runs share the two run slots of the service (`runSlots`) with every WasBas run.
+- **`wasbas-dev run --models DIR`** (`cmd/wasbas-dev/build.go`). The provider uses `NoInterrupt`, because the developer's own process ends with Ctrl+C. `--engine FILE` must pass `CheckEngine`. `--ai-budget-ms N` is the model time of the run (0 means 300000; a negative value is refused). Models come from `DIR` only, and nothing is downloaded. The command also loads `assets/` beside the program, so `LoadSound` and `LoadImage` work from the command line.
+
+Without a provider a model job ends in state 4 with error 92 and reason `missing`.
+
+Program output reaches the agent only as the program's own output: stdout, the screen and error text. AI rows never enter the command log. A program that prints model text therefore hands that text to the agent. This is a known point for the security review.
 
 ### Feature probes
 
