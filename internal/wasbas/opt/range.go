@@ -456,6 +456,16 @@ func (s *rangeState) rels(c *ir.Value, truth bool, depth int, out []rangeFact) [
 		case k.lo == 0 && k.hi == 0:
 			return s.rels(c.Args[2], truth, depth+1, out)
 		}
+	case ir.OpNeg:
+		// -x != 0 exactly when x != 0, also at -2^31, where -x wraps to x itself.
+		if rangeInt(c.Type) {
+			return s.rels(c.Args[0], truth, depth+1, out)
+		}
+	case ir.OpNot:
+		// ^x is 0 exactly when x == -1, so for x in [-1, 0] it is non-zero exactly when x == 0.
+		if x, ok := s.iv(c.Args[0]); ok && rangeBool(x) {
+			return s.rels(c.Args[0], !truth, depth+1, out)
+		}
 	case ir.OpAnd:
 		if truth {
 			out = s.rels(c.Args[0], true, depth+1, out)
@@ -470,6 +480,10 @@ func (s *rangeState) rels(c *ir.Value, truth bool, depth int, out []rangeFact) [
 		x, y := c.Args[0], c.Args[1]
 		if !rangeInt(x.Type) {
 			break
+		}
+		if z, k := rangeConstOK(y); k && z == 0 && (c.Op == ir.OpEq || c.Op == ir.OpNe) {
+			// x != 0 and x == 0 are exact, so a condition inside x gives its facts too.
+			out = s.rels(x, truth == (c.Op == ir.OpNe), depth+1, out)
 		}
 		op := c.Op
 		if !truth {
@@ -941,9 +955,23 @@ func (s *rangeState) eval(v *ir.Value) rangeIv {
 		}
 	case ir.OpNeg:
 		return fit(rangeNeg(arg(0)))
+	case ir.OpOr, ir.OpXor:
+		// Bitwise on all-zero and all-one words stays all-zero or all-one: Boolean values 0 / -1.
+		if x, y := arg(0), arg(1); rangeBool(x) && rangeBool(y) {
+			if v.Op == ir.OpOr {
+				return rangeIv{min(x.lo, y.lo), min(x.hi, y.hi)}
+			}
+			return rangeIv{-1, 0}
+		}
+	case ir.OpNot:
+		if x := arg(0); rangeBool(x) {
+			return rangeIv{-x.hi - 1, -x.lo - 1}
+		}
 	case ir.OpAnd:
 		x, y := arg(0), arg(1)
 		switch {
+		case rangeBool(x) && rangeBool(y):
+			return rangeIv{max(x.lo, y.lo), max(x.hi, y.hi)}
 		case x.lo >= 0 && y.lo >= 0:
 			return rangeIv{0, min(x.hi, y.hi)}
 		case x.lo >= 0:
@@ -1077,6 +1105,9 @@ func rangeCmp(v *ir.Value) bool {
 func rangeLowerBound(v *ir.Value) bool {
 	return v.Op == ir.OpStructGet && v.Heap != nil && v.Heap.Kind == ir.HArray && v.AuxInt%2 == 1 && len(v.Args) == 1
 }
+
+// rangeBool: every value in r is 0 or -1.
+func rangeBool(r rangeIv) bool { return r.lo >= -1 && r.hi <= 0 }
 
 func rangeInt(t ir.Type) bool { return t.Kind == ir.KI32 || t.Kind == ir.KI64 }
 
