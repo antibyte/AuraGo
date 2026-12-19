@@ -1,0 +1,176 @@
+<article class="wbm-chapter" data-chapter="microphone-camera" data-part="advanced">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 52</p><h1 id="microphone-camera">Microphone and camera</h1><p class="wbm-chapter-summary">Ask the player for the microphone or the camera, record sound clips and utterances, read samples and live pictures, work with pixels and polygons, and handle a program whose device is missing or refused.</p></header>
+<p>A program can hear and see. It asks the player first, it records a short clip or a stream of phrases, and it reads the camera as a picture that updates on every frame. The sound and the pictures stay on the device of the player, and the program can go on when a device is missing.</p>
+<p>This chapter covers the microphone and camera statements, the pixel and polygon procedures that work on the pictures they produce, and what a program sees when the player says no. Chapter <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a> explains sound clips in general, and chapter <a class="wbm-xref" href="#camera" data-anchor="camera">camera</a> introduces the camera with a first example. Chapter <a class="wbm-xref" href="#ai-models" data-anchor="ai-models">ai-models</a> shows how to turn a recording into words with <a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a> and how to describe a picture with <a class="wbm-xref" href="#ref-describe" data-anchor="ref-describe">Describe</a>.</p>
+<h2 id="microphone-camera--consent">Consent</h2>
+<p>A program never gets the microphone or the camera without asking. When it calls <a class="wbm-xref" href="#ref-micrequest" data-anchor="ref-micrequest">MicRequest</a> or <a class="wbm-xref" href="#ref-camrequest" data-anchor="ref-camrequest">CamRequest</a>, a consent bar appears above the program:</p>
+<ul>
+<li>For the microphone the bar says &quot;This program asks for the microphone. Sound stays on this device.&quot; with the buttons <strong>Allow</strong> and <strong>Deny</strong>.</li>
+<li>For the camera the bar says &quot;This program asks for the camera. Pictures stay on this device.&quot; with the same buttons.</li>
+<li>A program that can also send data out of the page, for example through network functions or functions that talk to the AuraGo server, adds the line &quot;This program can also send data over the network.&quot; A program that only uses the on-device AI models does not get the line.</li>
+</ul>
+<p><strong>Deny</strong> is the focused button, so Enter denies. Escape also means Deny. When the player denies a device, the request answers False and later requests of the same run answer False without a new bar. The next run asks again.</p>
+<p>The toolbar has a microphone button and a camera button. The microphone button appears for a program that uses the microphone statements of this chapter or reads <a class="wbm-xref" href="#ref-miclevel" data-anchor="ref-miclevel">MicLevel</a>, and the camera button appears for a program that uses the camera statements. A click on a button that is on switches the device off and denies it for the rest of the run. A click on a button that is off turns the device on again, also after a denial. Only the player's own click counts, and a program cannot press the button for the player.</p>
+<p>A page that is not a secure context, such as a page served over plain HTTP from another computer, cannot use the devices. The request answers False and no bar appears.</p>
+<p>Ask first, and then act on the answer:</p>
+<figure class="wbm-example" data-example="microphone-camera-1" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Ask for the microphone</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">If</span> <span class="hl-fn">MicRequest</span>() <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;listening&quot;</span>
+<span class="hl-kw">Else</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;no microphone&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+</figure>
+<h2 id="microphone-camera--clips">Clips</h2>
+<p>A clip is a short recording. <a class="wbm-xref" href="#ref-micrequest" data-anchor="ref-micrequest">MicRequest</a> asks the player and turns the microphone on when the answer is Allow. <a class="wbm-xref" href="#ref-micon" data-anchor="ref-micon">MicOn</a> only tells whether the microphone is on, and <a class="wbm-xref" href="#ref-micoff" data-anchor="ref-micoff">MicOff</a> turns it off for the rest of the run. <a class="wbm-xref" href="#ref-micrecord" data-anchor="ref-micrecord">MicRecord</a> records for the given number of seconds, from 0.1 to 30. It waits for the recording to end and then returns a handle to the clip, which you can play with <a class="wbm-xref" href="#ref-playsound" data-anchor="ref-playsound">PlaySound</a> or pass to <a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a>. The clip has 16 kHz mono sound.</p>
+<figure class="wbm-example" data-example="microphone-camera-2" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Record two seconds</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">If</span> <span class="hl-fn">MicRequest</span>() <span class="hl-kw">Then</span>
+    <span class="hl-kw">Dim</span> clip <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">MicRecord</span>(<span class="hl-num">2</span>)
+    <span class="hl-fn">MicOff</span>
+    <span class="hl-fn">PlaySound</span> clip
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+</figure>
+<p>A time outside the range from 0.1 to 30 seconds raises runtime error 5. With the microphone off, <a class="wbm-xref" href="#ref-micrecord" data-anchor="ref-micrecord">MicRecord</a> returns 0 at once and records nothing.</p>
+<p><a class="wbm-xref" href="#ref-micstart" data-anchor="ref-micstart">MicStart</a> and <a class="wbm-xref" href="#ref-micstop" data-anchor="ref-micstop">MicStop</a> make a recording of unknown length. <a class="wbm-xref" href="#ref-micstart" data-anchor="ref-micstart">MicStart</a> sets a mark, and <a class="wbm-xref" href="#ref-micstop" data-anchor="ref-micstop">MicStop</a> returns the sound from the mark to now as a clip. It keeps at most the last 30 seconds. Without a mark, <a class="wbm-xref" href="#ref-micstop" data-anchor="ref-micstop">MicStop</a> returns 0.</p>
+<h2 id="microphone-camera--utterances">Utterances</h2>
+<p>While the microphone is on, it keeps a ring of the last 30 seconds of sound and listens for phrases. No other statement is needed to start the listening. <a class="wbm-xref" href="#ref-micutterance" data-anchor="ref-micutterance">MicUtterance</a> gives the next finished phrase as a clip. A phrase starts when speech is heard and ends after about 0.6 seconds of quiet, and a phrase that runs longer than 15 seconds is cut into several clips. Up to four finished phrases wait for the program. A fifth phrase drops the oldest one.</p>
+<p><a class="wbm-xref" href="#ref-micutterance" data-anchor="ref-micutterance">MicUtterance</a> never waits. When no phrase is ready, it gives 0, so a loop can check it on every pass.</p>
+<figure class="wbm-example" data-example="microphone-camera-3" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Take the phrases as they finish</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">If</span> <span class="hl-fn">MicRequest</span>() <span class="hl-kw">Then</span>
+    <span class="hl-kw">Dim</span> clip <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Do</span>
+        clip <span class="hl-op">=</span> <span class="hl-fn">MicUtterance</span>()
+        <span class="hl-kw">If</span> clip <span class="hl-op">&lt;&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span>
+            <span class="hl-kw">Print</span> Transcribe(clip).Text
+        <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+        <span class="hl-fn">Sleep</span> <span class="hl-num">100</span>
+    <span class="hl-kw">Loop</span> <span class="hl-kw">Until</span> <span class="hl-fn">InKey</span>() <span class="hl-op">=</span> <span class="hl-str">&quot;q&quot;</span>
+    <span class="hl-fn">MicOff</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+</figure>
+<p>Chapter <a class="wbm-xref" href="#ai-models" data-anchor="ai-models">ai-models</a> explains <a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a>. Its results need a model, so check <a class="wbm-xref" href="#ref-aiready" data-anchor="ref-aiready">AiReady</a> first.</p>
+<h2 id="microphone-camera--samples">Samples</h2>
+<p><a class="wbm-xref" href="#ref-micsamples" data-anchor="ref-micsamples">MicSamples</a> copies the most recent samples into an array of <a class="wbm-xref" href="#ref-single" data-anchor="ref-single">Single</a> values. It takes the number of samples, from 1 to 16000. A count outside the range raises runtime error 5. Without a microphone the array holds zeros.</p>
+<p><a class="wbm-xref" href="#ref-miclevel" data-anchor="ref-miclevel">MicLevel</a> gives the loudness of the microphone as a number from 0 to 1. It returns -1 when the program has no microphone to read.</p>
+<figure class="wbm-example" data-example="microphone-camera-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Samples without a microphone</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> m() <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> MicSamples(<span class="hl-num">4</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">UBound</span>(m) <span class="hl-op">-</span> <span class="hl-fn">LBound</span>(m) <span class="hl-op">+</span> <span class="hl-num">1</span> <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> m(<span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> m(<span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> m(<span class="hl-num">2</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> m(<span class="hl-num">3</span>)
+<span class="hl-kw">Try</span>
+    m <span class="hl-op">=</span> MicSamples(<span class="hl-num">0</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;no error&quot;</span>
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;samples &quot;</span> <span class="hl-op">&amp;</span> e.Number
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">4 0 0 0 0
+samples 5</pre>
+</figure>
+<h2 id="microphone-camera--live-image">Live image</h2>
+<p><a class="wbm-xref" href="#ref-camrequest" data-anchor="ref-camrequest">CamRequest</a> asks for the camera with an optional width and height. The width must lie between 16 and 1280 and the height between 16 and 960. A size outside the range raises runtime error 5. The default is 640 by 480. A frame is scaled down to fit into that size, and it is never enlarged. When the player allows the camera, the camera starts. <a class="wbm-xref" href="#ref-camon" data-anchor="ref-camon">CamOn</a> only tells whether the camera is on, and <a class="wbm-xref" href="#ref-camoff" data-anchor="ref-camoff">CamOff</a> turns it off for the rest of the run.</p>
+<p><a class="wbm-xref" href="#ref-camimage" data-anchor="ref-camimage">CamImage</a> returns the handle of the live picture. It is the same handle every time. Before the first frame arrives, the picture is black and 640 by 480. While the camera is on, the picture updates with each frame and takes the size of the frame. <a class="wbm-xref" href="#ref-camframe" data-anchor="ref-camframe">CamFrame</a> counts the frames that have arrived. <a class="wbm-xref" href="#ref-camwidth" data-anchor="ref-camwidth">CamWidth</a> and <a class="wbm-xref" href="#ref-camheight" data-anchor="ref-camheight">CamHeight</a> give the size of the camera's picture.</p>
+<p>A live picture is a picture like any other, so you can read its pixels and draw it with <a class="wbm-xref" href="#ref-drawimage" data-anchor="ref-drawimage">DrawImage</a>. <a class="wbm-xref" href="#ref-camsnapshot" data-anchor="ref-camsnapshot">CamSnapshot</a> makes a still copy of the current frame, which has its own handle.</p>
+<figure class="wbm-example" data-example="microphone-camera-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Size of the live picture</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CamImage</span>()
+<span class="hl-kw">Print</span> <span class="hl-fn">ImageWidth</span>(cam) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">ImageHeight</span>(cam) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">CamImage</span>() <span class="hl-op">=</span> cam) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CamWidth</span>() <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CamHeight</span>()
+<span class="hl-kw">Dim</span> px(,) <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ImagePixels(cam)
+<span class="hl-kw">Print</span> <span class="hl-fn">UBound</span>(px, <span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">UBound</span>(px, <span class="hl-num">2</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> px(<span class="hl-num">0</span>, <span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> px(<span class="hl-num">479</span>, <span class="hl-num">639</span>)</code></pre>
+<pre class="wbm-output">640 480 True 640 480
+479 639 0 0</pre>
+</figure>
+<p><a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> on the live picture raises runtime error 5. The live picture belongs to the camera, so keep the handle and free only the snapshots that you make yourself.</p>
+<h2 id="microphone-camera--pixels">Pixels</h2>
+<p>Every picture is a grid of pixels. <a class="wbm-xref" href="#ref-imagepixels" data-anchor="ref-imagepixels">ImagePixels</a> copies all pixels of a picture into a two-dimensional array of <a class="wbm-xref" href="#ref-integer" data-anchor="ref-integer">Integer</a> values, one value per pixel. <a class="wbm-xref" href="#ref-setimagepixels" data-anchor="ref-setimagepixels">SetImagePixels</a> writes such an array back to the picture. <a class="wbm-xref" href="#ref-setpixel" data-anchor="ref-setpixel">SetPixel</a> changes one pixel, and <a class="wbm-xref" href="#ref-getpixel" data-anchor="ref-getpixel">GetPixel</a> reads one pixel. A colour is one number.</p>
+<p>A new picture from <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> starts transparent, and <a class="wbm-xref" href="#ref-imagepixels" data-anchor="ref-imagepixels">ImagePixels</a> shows its pixels as -1. An array for <a class="wbm-xref" href="#ref-setimagepixels" data-anchor="ref-setimagepixels">SetImagePixels</a> must have exactly the size of the picture. An array with another size, or an array whose bounds do not start at 0, raises runtime error 5.</p>
+<figure class="wbm-example" data-example="microphone-camera-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Set and read pixels</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">3</span>, <span class="hl-num">2</span>)
+<span class="hl-kw">Dim</span> px(,) <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ImagePixels(img)
+<span class="hl-kw">Print</span> <span class="hl-fn">UBound</span>(px, <span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">UBound</span>(px, <span class="hl-num">2</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">LBound</span>(px, <span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">LBound</span>(px, <span class="hl-num">2</span>)
+<span class="hl-kw">Print</span> px(<span class="hl-num">0</span>, <span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> px(<span class="hl-num">1</span>, <span class="hl-num">2</span>)
+<span class="hl-fn">SetPixel</span> img, <span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">&amp;HFF8000</span>
+<span class="hl-fn">SetPixel</span> img, <span class="hl-num">2</span>, <span class="hl-num">1</span>, <span class="hl-num">5</span>
+px <span class="hl-op">=</span> ImagePixels(img)
+<span class="hl-kw">Print</span> px(<span class="hl-num">0</span>, <span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> px(<span class="hl-num">1</span>, <span class="hl-num">2</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> px(<span class="hl-num">1</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> w(<span class="hl-num">1</span>, <span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+w(<span class="hl-num">0</span>, <span class="hl-num">0</span>) <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">5</span>
+w(<span class="hl-num">0</span>, <span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-num">&amp;H1FF00FF</span>
+w(<span class="hl-num">0</span>, <span class="hl-num">2</span>) <span class="hl-op">=</span> <span class="hl-num">0</span>
+w(<span class="hl-num">1</span>, <span class="hl-num">0</span>) <span class="hl-op">=</span> <span class="hl-num">&amp;H123456</span>
+w(<span class="hl-num">1</span>, <span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">1</span>
+w(<span class="hl-num">1</span>, <span class="hl-num">2</span>) <span class="hl-op">=</span> <span class="hl-num">&amp;HFFFFFF</span>
+SetImagePixels img, w
+<span class="hl-kw">Print</span> <span class="hl-fn">GetPixel</span>(img, <span class="hl-num">0</span>, <span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">GetPixel</span>(img, <span class="hl-num">1</span>, <span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">GetPixel</span>(img, <span class="hl-num">2</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">GetPixel</span>(img, <span class="hl-num">0</span>, <span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">GetPixel</span>(img, <span class="hl-num">1</span>, <span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">GetPixel</span>(img, <span class="hl-num">2</span>, <span class="hl-num">1</span>)</code></pre>
+<pre class="wbm-output">1 2 0 0
+-1 -1
+16744448 5 -1
+-1 16711935 0
+1193046 -1 16777215</pre>
+</figure>
+<h2 id="microphone-camera--polygons">Polygons</h2>
+<p><a class="wbm-xref" href="#ref-fillpolygon" data-anchor="ref-fillpolygon">FillPolygon</a> paints the inside of a polygon, and <a class="wbm-xref" href="#ref-polygon" data-anchor="ref-polygon">Polygon</a> draws its outline. Both take an array of <a class="wbm-xref" href="#cls-vec2" data-anchor="cls-vec2">Vec2</a> values, which are the corners in order, and a colour. The array may use any index range. The polygon may be concave, but its edges must not cross each other, because the two graphics devices may fill crossed edges differently. A polygon with fewer than three points draws nothing. An array with more than 4096 points raises runtime error 5.</p>
+<figure class="wbm-example" data-example="microphone-camera-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Fill a square and test the limit</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">Screen</span> <span class="hl-num">64</span>, <span class="hl-num">48</span>
+<span class="hl-kw">Dim</span> sq(<span class="hl-num">3</span>) <span class="hl-kw">As</span> Vec2
+sq(<span class="hl-num">0</span>) <span class="hl-op">=</span> Vec2(<span class="hl-num">2</span>, <span class="hl-num">2</span>)
+sq(<span class="hl-num">1</span>) <span class="hl-op">=</span> Vec2(<span class="hl-num">30</span>, <span class="hl-num">2</span>)
+sq(<span class="hl-num">2</span>) <span class="hl-op">=</span> Vec2(<span class="hl-num">30</span>, <span class="hl-num">20</span>)
+sq(<span class="hl-num">3</span>) <span class="hl-op">=</span> Vec2(<span class="hl-num">2</span>, <span class="hl-num">20</span>)
+FillPolygon sq, <span class="hl-num">&amp;HFF0000</span>
+Polygon sq, <span class="hl-num">&amp;HFFFFFF</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;square done&quot;</span>
+<span class="hl-kw">Dim</span> big(<span class="hl-num">4096</span>) <span class="hl-kw">As</span> Vec2
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">4096</span>
+    big(i) <span class="hl-op">=</span> Vec2(i <span class="hl-kw">Mod</span> <span class="hl-num">60</span>, i <span class="hl-op">\</span> <span class="hl-num">60</span>)
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Try</span>
+    FillPolygon big, <span class="hl-num">1</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;no error&quot;</span>
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;4097 points &quot;</span> <span class="hl-op">&amp;</span> e.Number
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">square done
+4097 points 5</pre>
+</figure>
+<h2 id="microphone-camera--when-there-is-no-device">When there is no device</h2>
+<p>A device can be missing or refused, and the program must go on in that case. The statements then answer with neutral values:</p>
+<ul>
+<li><a class="wbm-xref" href="#ref-micrequest" data-anchor="ref-micrequest">MicRequest</a> and <a class="wbm-xref" href="#ref-camrequest" data-anchor="ref-camrequest">CamRequest</a> give False when the player denies the device, when no device is found, or when the page is not a secure context.</li>
+<li><a class="wbm-xref" href="#ref-micrecord" data-anchor="ref-micrecord">MicRecord</a> gives 0, and <a class="wbm-xref" href="#ref-micsamples" data-anchor="ref-micsamples">MicSamples</a> gives an array of zeros.</li>
+<li><a class="wbm-xref" href="#ref-miclevel" data-anchor="ref-miclevel">MicLevel</a> gives -1.</li>
+<li><a class="wbm-xref" href="#ref-camimage" data-anchor="ref-camimage">CamImage</a> still gives a picture, so drawing code can run without a camera. The picture stays black until a frame arrives.</li>
+</ul>
+<p>The program below runs without a microphone and shows these neutral values:</p>
+<figure class="wbm-example" data-example="microphone-camera-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Without a microphone</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">MicRequest</span>() <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">MicOn</span>()
+<span class="hl-kw">Print</span> <span class="hl-fn">MicRecord</span>(<span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">MicStop</span>() <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">MicUtterance</span>()
+<span class="hl-kw">Dim</span> m() <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> MicSamples(<span class="hl-num">4</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">UBound</span>(m) <span class="hl-op">-</span> <span class="hl-fn">LBound</span>(m) <span class="hl-op">+</span> <span class="hl-num">1</span> <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> m(<span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> m(<span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> m(<span class="hl-num">2</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> m(<span class="hl-num">3</span>)</code></pre>
+<pre class="wbm-output">False False
+0 0 0
+4 0 0 0 0</pre>
+</figure>
+<p><a class="wbm-xref" href="#ref-micrecord" data-anchor="ref-micrecord">MicRecord</a> raises runtime error 5 only for a time outside the range. A missing device gives 0, so test the result before you use the clip, and tell the player what is missing.</p>
+<p>The demo &quot;Hall of Mirrors&quot; (order 49 in the example library) bends the camera picture through six mirrors. The demo asks for the camera when it starts, and the C key turns the camera on and off. Without a camera, a chrome ball and a walking silhouette play the part, so the demo still runs.</p>
+<h2 id="microphone-camera--in-exported-apps">In exported apps</h2>
+<p>A standalone HTML app uses the same consent bar as the IDE, and its toolbar holds a microphone button and a camera button that stay hidden until the program needs the device. The answer of the player holds for the run. A desktop or Android app differs in two ways:</p>
+<ul>
+<li>A desktop or Android app cannot use the camera. <a class="wbm-xref" href="#ref-camrequest" data-anchor="ref-camrequest">CamRequest</a> gives False at once, and no consent bar appears.</li>
+<li>Whether the window of the app may use the microphone depends on the web view that shows it. This handbook has not verified that for every system, so test the microphone on each system that you support.</li>
+</ul>
+<p>A desktop or Android app has no top bar. Its buttons (microphone, camera, Restart, Stop and Full screen) sit behind the status line at the bottom of the window. Click the status line to expand them. Chapter <a class="wbm-xref" href="#ide" data-anchor="ide">ide</a> describes the export formats.</p>
+<h2 id="microphone-camera--summary">Summary</h2>
+<ul>
+<li>A program asks with <a class="wbm-xref" href="#ref-micrequest" data-anchor="ref-micrequest">MicRequest</a> or <a class="wbm-xref" href="#ref-camrequest" data-anchor="ref-camrequest">CamRequest</a>, and the player answers in a consent bar. Deny holds for the run.</li>
+<li><a class="wbm-xref" href="#ref-micrecord" data-anchor="ref-micrecord">MicRecord</a> makes a clip of 0.1 to 30 seconds. <a class="wbm-xref" href="#ref-micutterance" data-anchor="ref-micutterance">MicUtterance</a> gives a finished phrase and never waits.</li>
+<li><a class="wbm-xref" href="#ref-micsamples" data-anchor="ref-micsamples">MicSamples</a> and <a class="wbm-xref" href="#ref-miclevel" data-anchor="ref-miclevel">MicLevel</a> read the sound. <a class="wbm-xref" href="#ref-camimage" data-anchor="ref-camimage">CamImage</a> gives a live picture, and <a class="wbm-xref" href="#ref-camsnapshot" data-anchor="ref-camsnapshot">CamSnapshot</a> makes a still copy.</li>
+<li>Pixel arrays must match the size of the picture, and a polygon may have at most 4096 points. A wrong size raises runtime error 5.</li>
+<li>A program without a device goes on with the neutral values from the section &quot;When there is no device&quot;.</li>
+</ul>
+</article>

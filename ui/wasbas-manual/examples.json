@@ -27,7 +27,7 @@
       "id": "ide-2",
       "chapter": "ide",
       "source": "en/02-ide.md",
-      "line": 368,
+      "line": 391,
       "title": "Example 2.2",
       "files": [
         {
@@ -49,7 +49,7 @@
       "id": "ide-3",
       "chapter": "ide",
       "source": "en/02-ide.md",
-      "line": 387,
+      "line": 410,
       "title": "Example 2.3",
       "files": [
         {
@@ -71,7 +71,7 @@
       "id": "ide-4",
       "chapter": "ide",
       "source": "en/02-ide.md",
-      "line": 526,
+      "line": 549,
       "title": "A text without its closing quotation mark",
       "files": [
         {
@@ -16374,6 +16374,336 @@
       "frames": 0,
       "output": null,
       "error": "WB4103",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "microphone-camera-1",
+      "chapter": "microphone-camera",
+      "source": "en/52-microphone-camera.md",
+      "line": 27,
+      "title": "Ask for the microphone",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "If MicRequest() Then\n    Print \"listening\"\nElse\n    Print \"no microphone\"\nEnd If\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "microphone-camera-2",
+      "chapter": "microphone-camera",
+      "source": "en/52-microphone-camera.md",
+      "line": 39,
+      "title": "Record two seconds",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "If MicRequest() Then\n    Dim clip As Integer = MicRecord(2)\n    MicOff\n    PlaySound clip\nEnd If\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "microphone-camera-3",
+      "chapter": "microphone-camera",
+      "source": "en/52-microphone-camera.md",
+      "line": 57,
+      "title": "Take the phrases as they finish",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "If MicRequest() Then\n    Dim clip As Integer\n    Do\n        clip = MicUtterance()\n        If clip <> 0 Then\n            Print Transcribe(clip).Text\n        End If\n        Sleep 100\n    Loop Until InKey() = \"q\"\n    MicOff\nEnd If\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "microphone-camera-4",
+      "chapter": "microphone-camera",
+      "source": "en/52-microphone-camera.md",
+      "line": 79,
+      "title": "Samples without a microphone",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim m() As Single = MicSamples(4)\nPrint UBound(m) - LBound(m) + 1 & \" \" & m(0) & \" \" & m(1) & \" \" & m(2) & \" \" & m(3)\nTry\n    m = MicSamples(0)\n    Print \"no error\"\nCatch e As RuntimeError\n    Print \"samples \" & e.Number\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "4 0 0 0 0\nsamples 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "microphone-camera-5",
+      "chapter": "microphone-camera",
+      "source": "en/52-microphone-camera.md",
+      "line": 102,
+      "title": "Size of the live picture",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim cam As Integer = CamImage()\nPrint ImageWidth(cam) & \" \" & ImageHeight(cam) & \" \" & (CamImage() = cam) & \" \" & CamWidth() & \" \" & CamHeight()\nDim px(,) As Integer = ImagePixels(cam)\nPrint UBound(px, 1) & \" \" & UBound(px, 2) & \" \" & px(0, 0) & \" \" & px(479, 639)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "640 480 True 640 480\n479 639 0 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "microphone-camera-6",
+      "chapter": "microphone-camera",
+      "source": "en/52-microphone-camera.md",
+      "line": 121,
+      "title": "Set and read pixels",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim img As Integer = CreateImage(3, 2)\nDim px(,) As Integer = ImagePixels(img)\nPrint UBound(px, 1) & \" \" & UBound(px, 2) & \" \" & LBound(px, 1) & \" \" & LBound(px, 2)\nPrint px(0, 0) & \" \" & px(1, 2)\nSetPixel img, 1, 0, &HFF8000\nSetPixel img, 2, 1, 5\npx = ImagePixels(img)\nPrint px(0, 1) & \" \" & px(1, 2) & \" \" & px(1, 0)\nDim w(1, 2) As Integer\nw(0, 0) = -5\nw(0, 1) = &H1FF00FF\nw(0, 2) = 0\nw(1, 0) = &H123456\nw(1, 1) = -1\nw(1, 2) = &HFFFFFF\nSetImagePixels img, w\nPrint GetPixel(img, 0, 0) & \" \" & GetPixel(img, 1, 0) & \" \" & GetPixel(img, 2, 0)\nPrint GetPixel(img, 0, 1) & \" \" & GetPixel(img, 1, 1) & \" \" & GetPixel(img, 2, 1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "1 2 0 0\n-1 -1\n16744448 5 -1\n-1 16711935 0\n1193046 -1 16777215\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "microphone-camera-7",
+      "chapter": "microphone-camera",
+      "source": "en/52-microphone-camera.md",
+      "line": 153,
+      "title": "Fill a square and test the limit",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Screen 64, 48\nDim sq(3) As Vec2\nsq(0) = Vec2(2, 2)\nsq(1) = Vec2(30, 2)\nsq(2) = Vec2(30, 20)\nsq(3) = Vec2(2, 20)\nFillPolygon sq, &HFF0000\nPolygon sq, &HFFFFFF\nPrint \"square done\"\nDim big(4096) As Vec2\nDim i As Integer\nFor i = 0 To 4096\n    big(i) = Vec2(i Mod 60, i \\ 60)\nNext\nTry\n    FillPolygon big, 1\n    Print \"no error\"\nCatch e As RuntimeError\n    Print \"4097 points \" & e.Number\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "square done\n4097 points 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "microphone-camera-8",
+      "chapter": "microphone-camera",
+      "source": "en/52-microphone-camera.md",
+      "line": 191,
+      "title": "Without a microphone",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print MicRequest() & \" \" & MicOn()\nPrint MicRecord(1) & \" \" & MicStop() & \" \" & MicUtterance()\nDim m() As Single = MicSamples(4)\nPrint UBound(m) - LBound(m) + 1 & \" \" & m(0) & \" \" & m(1) & \" \" & m(2) & \" \" & m(3)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "False False\n0 0 0\n4 0 0 0 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "ai-models-1",
+      "chapter": "ai-models",
+      "source": "en/53-ai-models.md",
+      "line": 33,
+      "title": "A program without a model",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' AI without a provider: readiness is False, every job is unavailable (92) and the text checks still raise 5.\n' Opens a door.\nTool Sub Open(target As String)\n    Print \"open \" & target\nEnd Sub\nPrint AiWait() & \" \" & AiReady() & \" \" & AiProgress()\nTry\n    Dim v() As Single = Embed(\"x\")\n    Print \"no error\"\nCatch e As RuntimeError\n    Print \"embed \" & e.Number & \" \" & AiReason()\nEnd Try\nDim j As Job(Of Single()) = StartEmbed(\"x\")\nPrint j.Done & \" \" & j.Success\nTry\n    Dim w() As Single = j.Result\n    Print \"no error\"\nCatch e As RuntimeError\n    Print \"result \" & e.Number & \" \" & AiReason()\nEnd Try\nTry\n    Dim u() As Single = Embed(\"\")\n    Print \"no error\"\nCatch e As RuntimeError\n    Print \"empty \" & e.Number\nEnd Try\nTry\n    Dim r As Understanding = Understand(\"open the door\", Open)\n    Print \"no error\"\nCatch e As RuntimeError\n    Print \"understand \" & e.Number & \" \" & AiReason()\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "False False 0\nembed 92 missing\nTrue False\nresult 92 missing\nempty 5\nunderstand 92 missing\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "ai-models-2",
+      "chapter": "ai-models",
+      "source": "en/53-ai-models.md",
+      "line": 101,
+      "title": "Wait for an embedding",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim j As Job(Of Single()) = StartEmbed(\"bread with rye flour\")\nj.Wait()\nIf j.Success Then\n    Dim v() As Single = j.Result\n    Print UBound(v) + 1\nEnd If\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "ai-models-3",
+      "chapter": "ai-models",
+      "source": "en/53-ai-models.md",
+      "line": 114,
+      "title": "A tool and a command",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Turns the light of a room on or off.\n' room: the room, such as kitchen or hall\n' lit: True for on, False for off\nTool Sub Light(room As String, lit As Boolean)\n    Print room & \" \" & lit\nEnd Sub\nDim u As Understanding = Understand(\"turn on the kitchen light\", Light)\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "ai-models-4",
+      "chapter": "ai-models",
+      "source": "en/53-ai-models.md",
+      "line": 161,
+      "title": "Fill a record from a sentence",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Type Bread\n    Name As String\n    Weight As Single\n    Sourdough As Boolean\nEnd Type\nDim b As Bread\nIf Extract(\"The rye loaf weighs 1,2 kilograms and it is sourdough.\", b) Then\n    Print b.Name & \" \" & b.Weight & \" \" & b.Sourdough\nEnd If\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "ai-models-5",
+      "chapter": "ai-models",
+      "source": "en/53-ai-models.md",
+      "line": 183,
+      "title": "Rank a note against two themes",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim note() As Single = Embed(\"bread with rye flour\")\nDim cooking() As Single = Embed(\"Notes about cooking: recipes, food, kitchen, baking, ingredients.\")\nDim travel() As Single = Embed(\"Notes about travel: trips, hotels, trains, flights, holidays.\")\nIf Similarity(note, cooking) > Similarity(note, travel) Then Print \"cooking\" Else Print \"travel\"\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "ai-models-6",
+      "chapter": "ai-models",
+      "source": "en/53-ai-models.md",
+      "line": 198,
+      "title": "Transcribe a recording",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim clip As Integer = MicRecord(3)\nDim t As Transcript = Transcribe(clip, \"en\")\nPrint t.Text\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "ai-models-7",
+      "chapter": "ai-models",
+      "source": "en/53-ai-models.md",
+      "line": 214,
+      "title": "Describe a picture",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim img As Integer = CamSnapshot()\nDim s As Scene = Describe(img, \"objects,text\")\nPrint s.Background\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
       "runtimeError": 0,
       "image": ""
     },
@@ -42765,7 +43095,7 @@
       "id": "runtime-errors-38",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 747,
+      "line": 765,
       "title": "A call without a model",
       "files": [
         {
@@ -42787,7 +43117,7 @@
       "id": "runtime-errors-39",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 763,
+      "line": 781,
       "title": "Check the model before the call",
       "files": [
         {
@@ -42809,7 +43139,7 @@
       "id": "runtime-errors-40",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 781,
+      "line": 799,
       "title": "Catch a failed call",
       "files": [
         {
@@ -42831,7 +43161,7 @@
       "id": "runtime-errors-41",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 804,
+      "line": 822,
       "title": "Read the result of a cancelled job",
       "files": [
         {
@@ -42853,7 +43183,7 @@
       "id": "runtime-errors-42",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 827,
+      "line": 845,
       "title": "Example B.42",
       "files": [
         {
@@ -42875,7 +43205,7 @@
       "id": "runtime-errors-43",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 834,
+      "line": 852,
       "title": "Example B.43",
       "files": [
         {

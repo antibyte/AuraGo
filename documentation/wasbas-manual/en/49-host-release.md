@@ -8,6 +8,8 @@ For offline use, choose Standalone HTML or Desktop or Android app. Both formats 
 
 For an application with a backend select Windows, Linux or macOS and AMD64 or ARM64. AuraGo verifies the release binary against the digest built into the signed release. A missing verified binary stops export. Review every selected asset. Anything embedded in client code or assets can be read by a user, including string constants.
 
+A backend application that uses AI models can carry them in its package. When you choose **Include in the app**, the export packs each model as `models/<name>.cact` in the package, and the server of the app serves it at `/wb/models/<name>` to a session of the app only, so the app asks no question. A package may hold at most three models, and the server of the app refuses to load a package that is larger than 232 MiB. When you choose **Download from huggingface.co on first start**, the package holds no model, and the page of the app downloads the model from huggingface.co after the player agrees. Chapter [[ai-models]] describes both modes.
+
 ## First start
 
 1. Extract the executable and `app.wbpack` into their own private directory. Keep both out of any web root. On Unix make the server executable if needed.

@@ -183,6 +183,11 @@
               "level": 2
             },
             {
+              "id": "ide--exporting-a-program-that-uses-ai-models",
+              "title": "Exporting a program that uses AI models",
+              "level": 2
+            },
+            {
               "id": "ide--using-http-websockets-and-structured-data",
               "title": "Using HTTP, WebSockets and structured data",
               "level": 2
@@ -4589,6 +4594,154 @@
             },
             {
               "id": "threads--summary",
+              "title": "Summary",
+              "level": 2
+            }
+          ]
+        },
+        {
+          "id": "microphone-camera",
+          "label": "52",
+          "title": "Microphone and camera",
+          "summary": "Ask the player for the microphone or the camera, record sound clips and utterances, read samples and live pictures, work with pixels and polygons, and handle a program whose device is missing or refused.",
+          "file": "chapters/microphone-camera.html",
+          "sections": [
+            {
+              "id": "microphone-camera--consent",
+              "title": "Consent",
+              "level": 2
+            },
+            {
+              "id": "microphone-camera--clips",
+              "title": "Clips",
+              "level": 2
+            },
+            {
+              "id": "microphone-camera--utterances",
+              "title": "Utterances",
+              "level": 2
+            },
+            {
+              "id": "microphone-camera--samples",
+              "title": "Samples",
+              "level": 2
+            },
+            {
+              "id": "microphone-camera--live-image",
+              "title": "Live image",
+              "level": 2
+            },
+            {
+              "id": "microphone-camera--pixels",
+              "title": "Pixels",
+              "level": 2
+            },
+            {
+              "id": "microphone-camera--polygons",
+              "title": "Polygons",
+              "level": 2
+            },
+            {
+              "id": "microphone-camera--when-there-is-no-device",
+              "title": "When there is no device",
+              "level": 2
+            },
+            {
+              "id": "microphone-camera--in-exported-apps",
+              "title": "In exported apps",
+              "level": 2
+            },
+            {
+              "id": "microphone-camera--summary",
+              "title": "Summary",
+              "level": 2
+            }
+          ]
+        },
+        {
+          "id": "ai-models",
+          "label": "53",
+          "title": "AI models",
+          "summary": "Use the three on-device models for understanding commands, extracting records, comparing text, transcribing speech and describing pictures, and learn their limits, their download rules and how exported apps carry them.",
+          "file": "chapters/ai-models.html",
+          "sections": [
+            {
+              "id": "ai-models--models-and-loading",
+              "title": "Models and loading",
+              "level": 2
+            },
+            {
+              "id": "ai-models--questions-and-the-model-line",
+              "title": "Questions and the model line",
+              "level": 3
+            },
+            {
+              "id": "ai-models--jobs",
+              "title": "Jobs",
+              "level": 2
+            },
+            {
+              "id": "ai-models--tool-sub-and-triggers",
+              "title": "Tool Sub and triggers",
+              "level": 2
+            },
+            {
+              "id": "ai-models--few-tools-per-scene",
+              "title": "Few tools per scene",
+              "level": 2
+            },
+            {
+              "id": "ai-models--understand-with-calls-rejected-and-confidence-is-not-a-filter",
+              "title": "Understand with Calls, Rejected and \"Confidence is not a filter\"",
+              "level": 2
+            },
+            {
+              "id": "ai-models--design-rules",
+              "title": "Design rules",
+              "level": 2
+            },
+            {
+              "id": "ai-models--extract-on-complete-sentences",
+              "title": "Extract on complete sentences",
+              "level": 2
+            },
+            {
+              "id": "ai-models--enum-word-matches",
+              "title": "Enum word matches",
+              "level": 2
+            },
+            {
+              "id": "ai-models--embed-similarity-and-the-note-galaxy-recipe",
+              "title": "Embed, Similarity and the Note Galaxy recipe",
+              "level": 2
+            },
+            {
+              "id": "ai-models--transcribe",
+              "title": "Transcribe",
+              "level": 2
+            },
+            {
+              "id": "ai-models--describe",
+              "title": "Describe",
+              "level": 2
+            },
+            {
+              "id": "ai-models--limits",
+              "title": "Limits",
+              "level": 2
+            },
+            {
+              "id": "ai-models--privacy",
+              "title": "Privacy",
+              "level": 2
+            },
+            {
+              "id": "ai-models--in-exported-apps",
+              "title": "In exported apps",
+              "level": 2
+            },
+            {
+              "id": "ai-models--summary",
               "title": "Summary",
               "level": 2
             }
@@ -10046,6 +10199,11 @@
             {
               "id": "rt-91",
               "title": "91 · Object variable not set",
+              "level": 2
+            },
+            {
+              "id": "runtime-errors--ai-reasons-for-errors-92-and-93",
+              "title": "AI reasons for errors 92 and 93",
               "level": 2
             },
             {

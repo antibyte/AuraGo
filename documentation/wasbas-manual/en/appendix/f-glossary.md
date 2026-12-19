@@ -16,6 +16,8 @@ This glossary lists the terms that the handbook introduces in italics, and a few
 
 **Accumulator.** A variable that collects a result pass by pass, such as a running total. See [[loops]].
 
+**AI model.** A pinned model file that an AI procedure uses. WasBas uses three models: needle3 for understanding, extraction and embeddings, whistle for transcription and mirage for description. See [[ai-models]].
+
 **Alpha.** The transparency of later drawing, where 0 is fully transparent and 1 is fully opaque. See [[drawing-commands]] and [[SetAlpha]].
 
 **Argument.** The value that a caller passes to a procedure for one of its parameters. An argument can be a variable, a literal or an expression. See [[procedures]] and [[Call]].
@@ -80,6 +82,8 @@ This glossary lists the terms that the handbook introduces in italics, and a few
 
 **Condition.** A test that is True or False and decides which branch runs. You write a condition with comparisons, and combine conditions with And, Or and Not. See [[decisions]] and [[If]].
 
+**Consent bar.** The bar above a program that asks the player to allow the microphone or the camera, with the buttons Allow and Deny. Deny holds for the current run, and only the player can turn the device on again from the toolbar. See [[microphone-camera]].
+
 **Constant.** A named value that is declared with [[Const]] and cannot be changed. See [[variables]] and [[Const]].
 
 **Constructor.** The Sub New of a class. WasBas runs it once for every New, after the object exists. See [[classes]] and [[New]].
@@ -105,6 +109,8 @@ This glossary lists the terms that the handbook introduces in italics, and a few
 **Dimension.** The word that gives the statement [[Dim]] its name. Dim creates a variable, and the name is short for dimension. See [[variables]] and [[Dim]].
 
 ## E
+
+**Embedding.** A list of numbers that stands for the meaning of a text, made by [[Embed]]. Similar texts give similar lists, and [[Similarity]] compares two of them. See [[ai-models]].
 
 **Endless loop.** A loop whose condition never changes, so the loop never ends. See [[loops]], [[Do]] and [[While]].
 
@@ -212,6 +218,8 @@ This glossary lists the terms that the handbook introduces in italics, and a few
 
 **Off-by-one error.** A mistake in which a loop runs one pass too many or one pass too few. See [[loops]].
 
+**On-device.** Run on the device of the player, without a server in between. A browser runs the AI models of a program this way, while an agent run runs them in the engine of the AuraGo server. See [[ai-models]].
+
 **Operator.** A symbol that combines values, such as the plus sign. A class or a user-defined type can also get its own operators, which are procedures. See [[variables]], [[operators]] and [[enums-operators]].
 
 **Output block.** The box below an example that shows exactly what the program prints, character for character. See [[welcome]].
@@ -299,6 +307,8 @@ This glossary lists the terms that the handbook introduces in italics, and a few
 **Tone.** A sound that the program makes itself with [[Beep]] or [[Sound]], at a given pitch and for a given time. See [[sound]].
 
 **Touch.** One finger on a touch screen. [[TouchCount]] returns the number of fingers. See [[input-devices]].
+
+**Transcript.** The result of [[Transcribe]]: the text of a recording, its language and its words, each with its start, its end and its probability. See [[ai-models]] and [[Transcript]].
 
 **Type.** The kind of value that a variable may hold, and the amount of memory that the variable needs. See [[variables]], [[types]] and [[Type]].
 

@@ -133,6 +133,10 @@
       "chapter": "ide",
       "title": "Exporting a desktop or Android app"
     },
+    "ide--exporting-a-program-that-uses-ai-models": {
+      "chapter": "ide",
+      "title": "Exporting a program that uses AI models"
+    },
     "ide--using-http-websockets-and-structured-data": {
       "chapter": "ide",
       "title": "Using HTTP, WebSockets and structured data"
@@ -3515,6 +3519,118 @@
     },
     "threads--summary": {
       "chapter": "threads",
+      "title": "Summary"
+    },
+    "microphone-camera": {
+      "chapter": "microphone-camera",
+      "title": "Microphone and camera"
+    },
+    "microphone-camera--consent": {
+      "chapter": "microphone-camera",
+      "title": "Consent"
+    },
+    "microphone-camera--clips": {
+      "chapter": "microphone-camera",
+      "title": "Clips"
+    },
+    "microphone-camera--utterances": {
+      "chapter": "microphone-camera",
+      "title": "Utterances"
+    },
+    "microphone-camera--samples": {
+      "chapter": "microphone-camera",
+      "title": "Samples"
+    },
+    "microphone-camera--live-image": {
+      "chapter": "microphone-camera",
+      "title": "Live image"
+    },
+    "microphone-camera--pixels": {
+      "chapter": "microphone-camera",
+      "title": "Pixels"
+    },
+    "microphone-camera--polygons": {
+      "chapter": "microphone-camera",
+      "title": "Polygons"
+    },
+    "microphone-camera--when-there-is-no-device": {
+      "chapter": "microphone-camera",
+      "title": "When there is no device"
+    },
+    "microphone-camera--in-exported-apps": {
+      "chapter": "microphone-camera",
+      "title": "In exported apps"
+    },
+    "microphone-camera--summary": {
+      "chapter": "microphone-camera",
+      "title": "Summary"
+    },
+    "ai-models": {
+      "chapter": "ai-models",
+      "title": "AI models"
+    },
+    "ai-models--models-and-loading": {
+      "chapter": "ai-models",
+      "title": "Models and loading"
+    },
+    "ai-models--questions-and-the-model-line": {
+      "chapter": "ai-models",
+      "title": "Questions and the model line"
+    },
+    "ai-models--jobs": {
+      "chapter": "ai-models",
+      "title": "Jobs"
+    },
+    "ai-models--tool-sub-and-triggers": {
+      "chapter": "ai-models",
+      "title": "Tool Sub and triggers"
+    },
+    "ai-models--few-tools-per-scene": {
+      "chapter": "ai-models",
+      "title": "Few tools per scene"
+    },
+    "ai-models--understand-with-calls-rejected-and-confidence-is-not-a-filter": {
+      "chapter": "ai-models",
+      "title": "Understand with Calls, Rejected and \"Confidence is not a filter\""
+    },
+    "ai-models--design-rules": {
+      "chapter": "ai-models",
+      "title": "Design rules"
+    },
+    "ai-models--extract-on-complete-sentences": {
+      "chapter": "ai-models",
+      "title": "Extract on complete sentences"
+    },
+    "ai-models--enum-word-matches": {
+      "chapter": "ai-models",
+      "title": "Enum word matches"
+    },
+    "ai-models--embed-similarity-and-the-note-galaxy-recipe": {
+      "chapter": "ai-models",
+      "title": "Embed, Similarity and the Note Galaxy recipe"
+    },
+    "ai-models--transcribe": {
+      "chapter": "ai-models",
+      "title": "Transcribe"
+    },
+    "ai-models--describe": {
+      "chapter": "ai-models",
+      "title": "Describe"
+    },
+    "ai-models--limits": {
+      "chapter": "ai-models",
+      "title": "Limits"
+    },
+    "ai-models--privacy": {
+      "chapter": "ai-models",
+      "title": "Privacy"
+    },
+    "ai-models--in-exported-apps": {
+      "chapter": "ai-models",
+      "title": "In exported apps"
+    },
+    "ai-models--summary": {
+      "chapter": "ai-models",
       "title": "Summary"
     },
     "3d-scenes": {
@@ -22148,6 +22264,10 @@
     "rt-91--fix": {
       "chapter": "runtime-errors",
       "title": "Fix"
+    },
+    "runtime-errors--ai-reasons-for-errors-92-and-93": {
+      "chapter": "runtime-errors",
+      "title": "AI reasons for errors 92 and 93"
     },
     "rt-92": {
       "chapter": "runtime-errors",

@@ -320,7 +320,9 @@ keeps your procedures. The IDE refuses to overwrite a manually modified generate
    If a build fails, check **Problems**, correct the code and try again.
 4. Open the downloaded HTML file in a browser with WebAssembly garbage collection (WasmGC).
    It starts on its own. If you see a sound hint, click inside the program. Use Restart, Stop or Full screen
-   in the top bar. The microphone button appears only for programs that read microphone levels.
+   in the top bar. The microphone button appears only for programs that read microphone levels or use the
+   microphone statements, such as [[MicRequest]] and [[MicRecord]]. The camera button appears only for programs that
+   use the camera statements.
 
 The one HTML file includes the program, its runtime and the selected files. You can use it offline or share it
 without installing AuraGo. A compatible export can choose SIMD automatically when the receiving browser supports it.
@@ -351,6 +353,27 @@ games on disk. Apps work without AuraGo. Use the backend format for projects tha
 
 These are local builds. Windows and macOS may warn about the unidentified publisher.
 For public distribution, use your own signing and release process.
+
+## Exporting a program that uses AI models
+
+A program that calls an AI procedure needs one to three models: needle3 for [[Understand]], [[Extract]] and [[Embed]], whistle for [[Transcribe]], and mirage for [[Describe]]. The export dialog lists the models that the program uses under **AI models**, with their total size in the line "Models: {names} · {size}". Chapter [[ai-models]] describes the models.
+
+The kind of export decides how the models reach the player:
+
+| Export | Include in the app | Download from huggingface.co on first start | Models of this AuraGo server |
+| --- | --- | --- | --- |
+| Standalone HTML | yes, the default | yes | no |
+| Desktop or Android app | yes, always | no | no |
+| Backend app | yes, packed into the package | yes | no |
+| Install on this AuraGo server | no | no | yes, the only choice |
+
+- **Include in the app (works offline, larger file)** packs the models into the export. The app then works offline, in every browser, sends no request to another company's server and asks no question. The export copies the model files from the model store of the AuraGo server. When the server does not hold a model yet, the dialog asks "Download {name} ({size}) from huggingface.co?" first. A backend export stops with "The AI model {name} is not on this AuraGo server." when the file is missing.
+- **Download from huggingface.co on first start** keeps the export small. On first start the app asks before it downloads a model. The question names the model and its size, and it names the host.
+- **The app uses the models of this AuraGo server** is the only choice when you install the program on the AuraGo desktop, and the dialog shows it as a note.
+
+When the models are part of the file, the dialog adds "The export will be about {size}." A desktop or Android app can be at most 128 MiB. The dialog estimates the size of the app, and when the app with the models would be larger, it says "With the AI models this app would be about {size}. A desktop or Android app can be at most 128 MiB. Choose another format." and the export is blocked. Desktop and Android apps always include the models, so choose a standalone HTML or backend export for a program whose app would be too large.
+
+When the models are downloaded on first start, the app asks before it downloads a model. A player who answers **Not now** is not asked again in that run, and the next run asks again. An accepted question covers one download attempt. Every stored model is checked against its size and its checksum before the program uses it. When the browser gives the page no storage for models, the line "This page cannot keep AI models. The next start downloads them again." appears, and the next start asks and downloads again.
 
 ## Using HTTP, WebSockets and structured data
 

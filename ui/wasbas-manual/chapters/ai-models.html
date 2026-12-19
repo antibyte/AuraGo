@@ -1,0 +1,277 @@
+<article class="wbm-chapter" data-chapter="ai-models" data-part="advanced">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 53</p><h1 id="ai-models">AI models</h1><p class="wbm-chapter-summary">Use the three on-device models for understanding commands, extracting records, comparing text, transcribing speech and describing pictures, and learn their limits, their download rules and how exported apps carry them.</p></header>
+<p>A WasBas program can use small AI models. The models run on the device of the player, or in the engine of the AuraGo server for an agent run. They understand a command and choose a tool, fill a record from a sentence, turn text into vectors for comparison, turn speech into words and describe a picture.</p>
+<p>This chapter explains how the models load, how jobs work, how to use <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> with a small set of tools, and where the limits are. It also covers the exported apps. The calls are described in the reference entries, which this chapter does not repeat. Chapter <a class="wbm-xref" href="#microphone-camera" data-anchor="microphone-camera">microphone-camera</a> explains the microphone and the camera that feed <a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a> and <a class="wbm-xref" href="#ref-describe" data-anchor="ref-describe">Describe</a>. Chapter <a class="wbm-xref" href="#host-ai" data-anchor="host-ai">host-ai</a> shows how a backend uses AI calls for its web pages.</p>
+<h2 id="ai-models--models-and-loading">Models and loading</h2>
+<p>There are three models. Each one is a pinned file, and the program needs only the models that its calls use:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Model</th>
+<th>Used by</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>needle3</td>
+<td><a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a>, <a class="wbm-xref" href="#ref-extract" data-anchor="ref-extract">Extract</a>, <a class="wbm-xref" href="#ref-embed" data-anchor="ref-embed">Embed</a> and their <code>Start</code> forms</td>
+<td>35,335,380 bytes</td>
+</tr>
+<tr>
+<td>whistle</td>
+<td><a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a> and <a class="wbm-xref" href="#ref-starttranscribe" data-anchor="ref-starttranscribe">StartTranscribe</a></td>
+<td>16,919,407 bytes</td>
+</tr>
+<tr>
+<td>mirage</td>
+<td><a class="wbm-xref" href="#ref-describe" data-anchor="ref-describe">Describe</a> and <a class="wbm-xref" href="#ref-startdescribe" data-anchor="ref-startdescribe">StartDescribe</a></td>
+<td>21,611,043 bytes</td>
+</tr>
+</tbody>
+</table></div>
+<p>The models run in an engine. Each download is checked against its size and its SHA-256 checksum before use. A model that does not match its checksum is not used.</p>
+<p>A program can ask whether the models are ready:</p>
+<ul>
+<li><a class="wbm-xref" href="#ref-aiwait" data-anchor="ref-aiwait">AiWait</a> waits until the models are ready or one of them is not available. It returns True when they are ready.</li>
+<li><a class="wbm-xref" href="#ref-aiready" data-anchor="ref-aiready">AiReady</a> gives True when the models are ready now, without waiting.</li>
+<li><a class="wbm-xref" href="#ref-aiprogress" data-anchor="ref-aiprogress">AiProgress</a> gives the loading progress from 0 to 1.</li>
+</ul>
+<p>The model line next to the run status shows the state of the models. &quot;Loading AI models … {percent} %&quot; appears while a model loads. &quot;AI ready&quot; appears when the models are ready, and &quot;AI working&quot; appears while a job runs. A model that cannot be used gets the line &quot;AI model {name} is not available.&quot;</p>
+<p>Without a model, every AI call raises runtime error 92, and the jobs of the program end as unavailable. The next example shows that behaviour, and it runs without any model:</p>
+<figure class="wbm-example" data-example="ai-models-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A program without a model</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' AI without a provider: readiness is False, every job is unavailable (92) and the text checks still raise 5.</span>
+<span class="hl-com">' Opens a door.</span>
+Tool <span class="hl-kw">Sub</span> Open(target <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;open &quot;</span> <span class="hl-op">&amp;</span> target
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">AiWait</span>() <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">AiReady</span>() <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">AiProgress</span>()
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Dim</span> v() <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> Embed(<span class="hl-str">&quot;x&quot;</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;no error&quot;</span>
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;embed &quot;</span> <span class="hl-op">&amp;</span> e.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> AiReason()
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">Dim</span> j <span class="hl-kw">As</span> Job(Of <span class="hl-type">Single</span>()) <span class="hl-op">=</span> StartEmbed(<span class="hl-str">&quot;x&quot;</span>)
+<span class="hl-kw">Print</span> j.Done <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> j.Success
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Dim</span> w() <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> j.Result
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;no error&quot;</span>
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;result &quot;</span> <span class="hl-op">&amp;</span> e.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> AiReason()
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Dim</span> u() <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> Embed(<span class="hl-str">&quot;&quot;</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;no error&quot;</span>
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;empty &quot;</span> <span class="hl-op">&amp;</span> e.Number
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Dim</span> r <span class="hl-kw">As</span> Understanding <span class="hl-op">=</span> Understand(<span class="hl-str">&quot;open the door&quot;</span>, Open)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;no error&quot;</span>
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;understand &quot;</span> <span class="hl-op">&amp;</span> e.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> AiReason()
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">False False 0
+embed 92 missing
+True False
+result 92 missing
+empty 5
+understand 92 missing</pre>
+</figure>
+<p><a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a> gives the reason for the last failure. Chapter <a class="wbm-xref" href="#runtime-errors" data-anchor="runtime-errors">runtime-errors</a> lists the reasons for error 92 and error 93. The text check is different: an empty text raises error 5 before any model is needed.</p>
+<h3 id="ai-models--questions-and-the-model-line">Questions and the model line</h3>
+<p>In the IDE, the AuraGo server keeps the model files. When a program needs a model that the server does not hold yet, the player is asked first. The question reads &quot;Download {name} ({size}) from huggingface.co?&quot; and has two buttons, <strong>Download</strong> and <strong>Not now</strong>. <strong>Not now</strong> is the focused button, so Enter declines, and Escape also means <strong>Not now</strong>.</p>
+<ul>
+<li>A model that the player declines stays off for the current run. The next run asks again.</li>
+<li>An accepted question covers one attempt. A download that fails does not count as accepted, so the next run asks again.</li>
+<li>After a finished download, the question does not come back.</li>
+</ul>
+<p>The model line names every model that is not available and gives the reason. A model that the player declined reads &quot;AI model {name} is off for this run.&quot; When the server does not allow downloads and the model is missing, the line reads &quot;No network: place {name}.cact in the data directory under wasbas-models.&quot;</p>
+<h2 id="ai-models--jobs">Jobs</h2>
+<p>Calls that take a long time have a <code>Start</code> form. <a class="wbm-xref" href="#ref-startembed" data-anchor="ref-startembed">StartEmbed</a>, <a class="wbm-xref" href="#ref-startextract" data-anchor="ref-startextract">StartExtract</a>, <a class="wbm-xref" href="#ref-startunderstand" data-anchor="ref-startunderstand">StartUnderstand</a>, <a class="wbm-xref" href="#ref-starttranscribe" data-anchor="ref-starttranscribe">StartTranscribe</a> and <a class="wbm-xref" href="#ref-startdescribe" data-anchor="ref-startdescribe">StartDescribe</a> start the work in the background and return a <a class="wbm-xref" href="#cls-job" data-anchor="cls-job">Job</a> of the result type. The statement does not wait.</p>
+<p>A <a class="wbm-xref" href="#cls-job" data-anchor="cls-job">Job</a> has four members:</p>
+<ul>
+<li><code>Done</code> is True when the job has finished, failed or been cancelled. Reading it never raises an error.</li>
+<li><code>Wait</code> waits until the job has finished. It never raises an error.</li>
+<li><code>Success</code> is True when the job produced a result. It never raises an error.</li>
+<li><code>Result</code> gives the answer. It waits until the job has finished. It raises runtime error 92 when the model is not available, 93 when the job failed, and 94 after <a class="wbm-xref" href="#cls-job-cancel" data-anchor="cls-job-cancel">Job.Cancel</a>.</li>
+</ul>
+<p>A program can hold at most 64 jobs at the same time. A job takes its place when it starts, and it gives the place back when the program reads its <code>Result</code> or its <code>Success</code>. A job that has finished but that nobody has read still holds its place, and <code>Done</code>, <code>Wait</code> and <code>Cancel</code> do not give it back. Starting a 65th job raises runtime error 7. The synchronous calls such as <a class="wbm-xref" href="#ref-embed" data-anchor="ref-embed">Embed</a> read their own result, so they never hold a place.</p>
+<figure class="wbm-example" data-example="ai-models-2" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Wait for an embedding</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> j <span class="hl-kw">As</span> Job(Of <span class="hl-type">Single</span>()) <span class="hl-op">=</span> StartEmbed(<span class="hl-str">&quot;bread with rye flour&quot;</span>)
+j.Wait()
+<span class="hl-kw">If</span> j.Success <span class="hl-kw">Then</span>
+    <span class="hl-kw">Dim</span> v() <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> j.Result
+    <span class="hl-kw">Print</span> <span class="hl-fn">UBound</span>(v) <span class="hl-op">+</span> <span class="hl-num">1</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+</figure>
+<h2 id="ai-models--tool-sub-and-triggers">Tool Sub and triggers</h2>
+<p><a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> reads a sentence and chooses calls to the tools that you name. Without tool names it offers every tool of the program. A tool is a <a class="wbm-xref" href="#ref-sub" data-anchor="ref-sub">Sub</a> that is marked with the word <code>Tool</code>. The comment lines above a <code>Tool Sub</code> describe the tool to the model, and a comment line such as <code>' room: the room, such as kitchen or hall</code> describes the parameter <code>room</code>. A number parameter can have a range, written as <code>' warp [0 To 9]: the warp factor</code>, and a parameter can also be an <a class="wbm-xref" href="#ref-enum" data-anchor="ref-enum">Enum</a>.</p>
+<figure class="wbm-example" data-example="ai-models-3" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A tool and a command</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Turns the light of a room on or off.</span>
+<span class="hl-com">' room: the room, such as kitchen or hall</span>
+<span class="hl-com">' lit: True for on, False for off</span>
+Tool <span class="hl-kw">Sub</span> Light(room <span class="hl-kw">As</span> <span class="hl-type">String</span>, lit <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>)
+    <span class="hl-kw">Print</span> room <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> lit
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> u <span class="hl-kw">As</span> Understanding <span class="hl-op">=</span> Understand(<span class="hl-str">&quot;turn on the kitchen light&quot;</span>, Light)</code></pre>
+</figure>
+<p><a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> returns an <a class="wbm-xref" href="#cls-understanding" data-anchor="cls-understanding">Understanding</a>. Each call that the model chose and that passed its checks is run, in the order of the answer, and appears in <code>Calls</code> as a <a class="wbm-xref" href="#cls-toolcall" data-anchor="cls-toolcall">ToolCall</a> with the name of the tool and its arguments. <code>Rejected</code> counts the calls that were refused or withheld and therefore not run. A call that the model gives after the eighth one is also counted as rejected, because one answer runs at most 8 calls.</p>
+<p>Trigger words are words that you attach to a tool with <a class="wbm-xref" href="#ref-when" data-anchor="ref-when">When</a>, so that the model chooses that tool when the player uses them. The reference measures the effect of trigger words, and the next section shows the figures.</p>
+<h2 id="ai-models--few-tools-per-scene">Few tools per scene</h2>
+<p>Give <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> only the tools that fit the current scene, by naming them: <code>Understand(text, Light, Open)</code>. A set of three to five tools gives the most reliable choices. A large set mixes up tools that sound alike.</p>
+<p>The reference for <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> measures the effect of the wording. In English, a plain sentence matched the right tool 55 percent of the time, and 90 percent with synonyms and trigger words. In German the figures were 25 and 70 percent. Compound commands, such as &quot;open the door and turn on the light&quot;, were often missed, so split them into two sentences.</p>
+<h2 id="ai-models--understand-with-calls-rejected-and-confidence-is-not-a-filter">Understand with Calls, Rejected and &quot;Confidence is not a filter&quot;</h2>
+<p><a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> gives a confidence value through <a class="wbm-xref" href="#ref-aiconfidence" data-anchor="ref-aiconfidence">AiConfidence</a> and a reason through <a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a>. The confidence is for display. The program has no threshold setting, so it is not a filter, and a low value does not mean that the call is wrong. The engine itself holds back calls that it doubts, and they count in <code>Rejected</code>.</p>
+<p><a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> runs the chosen tools itself, after it has checked each call against the description of its tool. A program that acts on the calls should therefore:</p>
+<ul>
+<li>Let each <code>Tool Sub</code> check that its action fits the state of the program, and let the player confirm an action that has an effect.</li>
+<li>Read <code>Rejected</code> and <code>Calls</code>, and tell the player when a command was not understood.</li>
+<li>Never use the confidence to decide whether a call is right. Show it if you like.</li>
+</ul>
+<h2 id="ai-models--design-rules">Design rules</h2>
+<ul>
+<li>Use <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> for commands with a small set of tools, and keep the tools in one scene.</li>
+<li>Give each tool a short description and clear trigger words.</li>
+<li>Split compound commands, and tell the player what the program did.</li>
+<li>Check <a class="wbm-xref" href="#ref-aiwait" data-anchor="ref-aiwait">AiWait</a> or <a class="wbm-xref" href="#ref-aiready" data-anchor="ref-aiready">AiReady</a> before the first call, and give the player a plain menu when the model is missing.</li>
+<li>Keep the text of each call short. The text of an AI call may have 1 to 4000 characters.</li>
+<li>Let each tool check its own action, and do not decide on the confidence alone.</li>
+</ul>
+<h2 id="ai-models--extract-on-complete-sentences">Extract on complete sentences</h2>
+<p><a class="wbm-xref" href="#ref-extract" data-anchor="ref-extract">Extract</a> fills the fields of a record from a sentence. The record is a user <a class="wbm-xref" href="#ref-type" data-anchor="ref-type">Type</a> whose fields are <a class="wbm-xref" href="#ref-string" data-anchor="ref-string">String</a>, <a class="wbm-xref" href="#ref-boolean" data-anchor="ref-boolean">Boolean</a>, whole numbers, <a class="wbm-xref" href="#ref-single" data-anchor="ref-single">Single</a>, <a class="wbm-xref" href="#ref-double" data-anchor="ref-double">Double</a> or an <a class="wbm-xref" href="#ref-enum" data-anchor="ref-enum">Enum</a>. <a class="wbm-xref" href="#ref-extract" data-anchor="ref-extract">Extract</a> returns True when the model gave a record, and it fills only the fields that the text names. It returns False, and leaves the variable unchanged, when no record came back, when a field is not found in the text, or when the request was negated. <a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a> then says why.</p>
+<p>Extract works best on complete sentences with literal values. The reference measured 3 of 12 correct answers on fragments, so write the text as a full sentence. The model may normalise a value: &quot;12,50&quot; can come back as 12.5. Accept the normalised value, or read the original line again.</p>
+<p>An <a class="wbm-xref" href="#ref-enum" data-anchor="ref-enum">Enum</a> field takes a word from the text that matches one of its members. The model does not infer a member that the text does not name.</p>
+<figure class="wbm-example" data-example="ai-models-4" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Fill a record from a sentence</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Type</span> Bread
+    Name <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    Weight <span class="hl-kw">As</span> <span class="hl-type">Single</span>
+    Sourdough <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> Bread
+<span class="hl-kw">If</span> Extract(<span class="hl-str">&quot;The rye loaf weighs 1,2 kilograms and it is sourdough.&quot;</span>, b) <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> b.Name <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> b.Weight <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> b.Sourdough
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+</figure>
+<h2 id="ai-models--enum-word-matches">Enum word matches</h2>
+<p>An <a class="wbm-xref" href="#ref-enum" data-anchor="ref-enum">Enum</a> field takes a word from the text that matches one of its members. The model does not infer a member that the text does not name, so the sentence must contain a word that matches the member that you expect.</p>
+<h2 id="ai-models--embed-similarity-and-the-note-galaxy-recipe">Embed, Similarity and the Note Galaxy recipe</h2>
+<p><a class="wbm-xref" href="#ref-embed" data-anchor="ref-embed">Embed</a> turns a text into a vector of 3072 <a class="wbm-xref" href="#ref-single" data-anchor="ref-single">Single</a> values. The vector is not normalised. The reference measures 13 to 18 milliseconds for each word. <a class="wbm-xref" href="#ref-similarity" data-anchor="ref-similarity">Similarity</a> gives the cosine of two vectors of the same length as a <a class="wbm-xref" href="#ref-double" data-anchor="ref-double">Double</a>. It needs non-empty arrays of equal length, and otherwise it raises runtime error 5. A zero vector gives 0.</p>
+<p>The vectors are meant for ranking a text against a few short English theme descriptions, written like tool descriptions. They are weak for German texts and for comparing two arbitrary texts, so compare the order of the scores and never show them as percentages.</p>
+<figure class="wbm-example" data-example="ai-models-5" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Rank a note against two themes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> note() <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> Embed(<span class="hl-str">&quot;bread with rye flour&quot;</span>)
+<span class="hl-kw">Dim</span> cooking() <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> Embed(<span class="hl-str">&quot;Notes about cooking: recipes, food, kitchen, baking, ingredients.&quot;</span>)
+<span class="hl-kw">Dim</span> travel() <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> Embed(<span class="hl-str">&quot;Notes about travel: trips, hotels, trains, flights, holidays.&quot;</span>)
+<span class="hl-kw">If</span> Similarity(note, cooking) <span class="hl-op">&gt;</span> Similarity(note, travel) <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;cooking&quot;</span> <span class="hl-kw">Else</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;travel&quot;</span></code></pre>
+</figure>
+<p>The demo &quot;Note Galaxy&quot; (order 51 in the example library) follows this recipe. It starts one <a class="wbm-xref" href="#ref-startembed" data-anchor="ref-startembed">StartEmbed</a> job for each of six anchor texts and each of 48 notes, and it polls <a class="wbm-xref" href="#cls-job-done" data-anchor="cls-job-done">Job.Done</a> on every frame. It reads the <code>Result</code> of each job that has finished, and it places each note by comparing its vector with the anchors. A search that the player types is ranked with <a class="wbm-xref" href="#ref-similarity" data-anchor="ref-similarity">Similarity</a>. Without the model, the demo places the notes by keyword match.</p>
+<h2 id="ai-models--transcribe">Transcribe</h2>
+<p><a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a> turns a sound clip into a <a class="wbm-xref" href="#cls-transcript" data-anchor="cls-transcript">Transcript</a> with the whistle model. The clip may be at most 120 seconds long. The language may be an empty text, or one of the codes en, de, fr, es, it, nl or pl. Keywords may be given as a text of at most 4000 units. A bad option raises runtime error 5.</p>
+<p>A <a class="wbm-xref" href="#cls-transcript" data-anchor="cls-transcript">Transcript</a> has the members <code>Text</code>, <code>Language</code> and <code>Words</code>. <code>Words</code> is a list of <a class="wbm-xref" href="#cls-word" data-anchor="cls-word">Word</a> values, and it keeps at most 1024 words. Each <a class="wbm-xref" href="#cls-word" data-anchor="cls-word">Word</a> has <code>Text</code>, <code>Start</code>, <code>Finish</code> and <code>Probability</code>. Silence gives an empty transcript, not an error.</p>
+<figure class="wbm-example" data-example="ai-models-6" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Transcribe a recording</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> clip <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">MicRecord</span>(<span class="hl-num">3</span>)
+<span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> Transcript <span class="hl-op">=</span> Transcribe(clip, <span class="hl-str">&quot;en&quot;</span>)
+<span class="hl-kw">Print</span> t.Text</code></pre>
+</figure>
+<p>A program that defines its own class named <code>Transcript</code> keeps its class. Then <code>Dim t As Transcript = Transcribe(clip)</code> fails with compile error WB2104, while <code>Print Transcribe(clip).Text</code> still compiles, because the result is not stored in a variable of that name. Give your own class another name.</p>
+<p>In an agent run, and in <code>wasbas-dev run --models</code>, <a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a> works for a sound file that the program loaded with <a class="wbm-xref" href="#ref-loadsound" data-anchor="ref-loadsound">LoadSound</a>, when the whistle model is in the model store of the server. It fails with runtime error 5 for a clip from <a class="wbm-xref" href="#ref-micrecord" data-anchor="ref-micrecord">MicRecord</a>, because there is no microphone and <a class="wbm-xref" href="#ref-micrecord" data-anchor="ref-micrecord">MicRecord</a> gives 0. Chapter <a class="wbm-xref" href="#microphone-camera" data-anchor="microphone-camera">microphone-camera</a> describes the microphone.</p>
+<h2 id="ai-models--describe">Describe</h2>
+<p><a class="wbm-xref" href="#ref-describe" data-anchor="ref-describe">Describe</a> reads a picture with the mirage model and returns a <a class="wbm-xref" href="#cls-scene" data-anchor="cls-scene">Scene</a>. The second argument chooses the parts to find, separated by commas: <code>objects</code>, <code>text</code> and <code>scene</code>. Name at least one part, and do not repeat a part. A bad list of parts, a handle that is not an image and a language that is not in the list raise runtime error 5. No picture is refused for its size. When the longer side of the picture is more than 512 pixels, the model gets a smaller copy whose longer side is 512 pixels. The results still refer to the original picture.</p>
+<p>A <a class="wbm-xref" href="#cls-scene" data-anchor="cls-scene">Scene</a> has <code>Objects</code>, <code>Texts</code>, <code>Background</code> and <code>Style</code>. Each <a class="wbm-xref" href="#cls-sceneobject" data-anchor="cls-sceneobject">SceneObject</a> has a <code>Name</code>, a box (<code>X</code>, <code>Y</code>, <code>Width</code> and <code>Height</code>), a <code>Score</code>, a <code>Color</code> and an <code>Outline</code> of <a class="wbm-xref" href="#cls-vec2" data-anchor="cls-vec2">Vec2</a> points. Each <a class="wbm-xref" href="#cls-scenetext" data-anchor="cls-scenetext">SceneText</a> has a <code>Text</code>, a box and a <code>Score</code>. The boxes and outlines are in pixels of the picture that you gave to <a class="wbm-xref" href="#ref-describe" data-anchor="ref-describe">Describe</a>. The model itself answers on a grid from 0 to 1000 for each side, and WasBas converts the grid values to pixels. A scene keeps at most 256 objects and at most 256 texts, and an outline has at most 4096 points.</p>
+<figure class="wbm-example" data-example="ai-models-7" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Describe a picture</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CamSnapshot</span>()
+<span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> Scene <span class="hl-op">=</span> Describe(img, <span class="hl-str">&quot;objects,text&quot;</span>)
+<span class="hl-kw">Print</span> s.Background</code></pre>
+</figure>
+<h2 id="ai-models--limits">Limits</h2>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Limit</th>
+<th>Value</th>
+<th>Error</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Jobs held at the same time</td>
+<td>64</td>
+<td>7 when the 65th job starts</td>
+</tr>
+<tr>
+<td>Calls run by one <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a></td>
+<td>8</td>
+<td>the rest are counted as rejected</td>
+</tr>
+<tr>
+<td>Length of a text argument</td>
+<td>1 to 4000 characters</td>
+<td>5</td>
+</tr>
+<tr>
+<td>Sound for <a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a></td>
+<td>1 sample to 120 seconds</td>
+<td>5</td>
+</tr>
+<tr>
+<td>Words in a <a class="wbm-xref" href="#cls-transcript" data-anchor="cls-transcript">Transcript</a></td>
+<td>1024</td>
+<td>words beyond 1024 are dropped</td>
+</tr>
+<tr>
+<td>Objects and texts in a <a class="wbm-xref" href="#cls-scene" data-anchor="cls-scene">Scene</a></td>
+<td>256 each</td>
+<td>objects and texts beyond 256 are dropped</td>
+</tr>
+<tr>
+<td>Points in an outline</td>
+<td>4096</td>
+<td>points beyond 4096 are dropped</td>
+</tr>
+<tr>
+<td>Time for one model call (agent run and <code>wasbas-dev run</code>)</td>
+<td>150 seconds</td>
+<td>93 &quot;time limit&quot;</td>
+</tr>
+<tr>
+<td>Model time for one run (agent run and <code>wasbas-dev run</code>)</td>
+<td>300 seconds</td>
+<td>93 &quot;time limit&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<p>A browser sets no time limit for a model call. The two time limits belong to the Go interpreter, which runs the programs of an agent run and of <code>wasbas-dev run</code>. The model time of such a run counts the time of its model calls, and the time limit of the program itself does not count it. A run that has spent its model time gets runtime error 93 with the reason <code>time limit</code> from every later model call. A call that runs into the limit of 150 seconds also gets <code>time limit</code>. The option <code>--ai-budget-ms</code> of <code>wasbas-dev run</code> changes the model time of a run, and 0 means the 300 seconds.</p>
+<p>In a browser the engine belongs to the page. In an agent run, one engine serves the whole AuraGo server process. A run that wants the engine while another run holds it waits up to 10 seconds, and then every model call of that run gets runtime error 93 with the reason <code>busy</code>.</p>
+<p>Model calls in an agent run are slower than in a browser. Appendix B lists the reasons that <a class="wbm-xref" href="#ref-aireason" data-anchor="ref-aireason">AiReason</a> gives for errors 92 and 93.</p>
+<h2 id="ai-models--privacy">Privacy</h2>
+<p>Text, sound and pictures that a model reads stay on the device of the player in a browser. A model file is downloaded only after the player has agreed: in the IDE the AuraGo server downloads it from huggingface.co after the question, and an exported app that downloads its models asks before it does. An app that includes its models, or that gets them from its own server, sends no request to huggingface.co. The consent bar tells the player what stays on the device for the microphone and the camera.</p>
+<p>In an agent run, the models run in the engine of the AuraGo server. The model store of the server holds the files, and the interpreter never downloads them. A model that is not in that store is not used, and a call that needs it raises runtime error 92 with the reason <code>missing</code>. The developer tool <code>wasbas-dev run --models DIR</code> reads the three files from a folder in the same way and never downloads them. In that tool a running model call cannot be interrupted except by ending the process.</p>
+<h2 id="ai-models--in-exported-apps">In exported apps</h2>
+<p>An export dialog for a program with AI calls lists the models that the program needs under <strong>AI models</strong>. A standalone HTML app and a backend app get two choices:</p>
+<ul>
+<li><strong>Include in the app (works offline, larger file).</strong> The models are packed into the app. The app works offline, in every browser, and sends no request to another company's server. The app asks no question. The AuraGo server must hold the model files for this, because the export copies them from its model store. When the server does not have a model, the export asks the question &quot;Download {name} ({size}) from huggingface.co?&quot; first, and a backend export stops with &quot;The AI model {name} is not on this AuraGo server.&quot; when the file is missing.</li>
+<li><strong>Download from huggingface.co on first start.</strong> The app is smaller. On first start the app asks first and names the model, its size and the host: &quot;This app uses the AI model {name} ({size}). Download it from huggingface.co? The file is checked before use.&quot; A failed connection gives &quot;No connection to huggingface.co: the AI model {name} could not be loaded.&quot;</li>
+</ul>
+<p>Packing the models is the default. The export dialog says &quot;The export will be about {size}.&quot; for the total. A desktop or Android app always includes the models, and the dialog offers no choice. The dialog estimates the size of the app, and it blocks the export when the estimate is above 128 MiB: &quot;With the AI models this app would be about {size}. A desktop or Android app can be at most 128 MiB. Choose another format.&quot;</p>
+<p>A third case is the install on the AuraGo desktop. An app that is installed there uses the models of this AuraGo server, and the dialog says &quot;The app uses the models of this AuraGo server.&quot; The app then loads its models in the same way as in the IDE.</p>
+<p>A backend app that includes its models carries them in its package and serves them itself, as described in chapter <a class="wbm-xref" href="#host-release" data-anchor="host-release">host-release</a>. The app asks no question in that case.</p>
+<p>Every stored model is checked against its size and its checksum before it is used. A stored file that does not match is deleted and downloaded again. If the browser gives the page no storage for models, the model line says so: &quot;This page cannot keep AI models. The next start downloads them again.&quot; The next start then asks and downloads again; an app that gets its models from its own server downloads them again without a question. A page that is opened from disk is checked in the same way as any other page, and it keeps its models when the browser gives it storage.</p>
+<p>A page on plain HTTP, such as a page on a local network, is not a secure context, so the browser gives it no built-in checksum function. The page then checks the SHA-256 checksum with a routine of its own, which takes a little longer.</p>
+<h2 id="ai-models--summary">Summary</h2>
+<ul>
+<li>Three models serve the calls: needle3 for <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a>, <a class="wbm-xref" href="#ref-extract" data-anchor="ref-extract">Extract</a> and <a class="wbm-xref" href="#ref-embed" data-anchor="ref-embed">Embed</a>, whistle for <a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a>, and mirage for <a class="wbm-xref" href="#ref-describe" data-anchor="ref-describe">Describe</a>.</li>
+<li>Check <a class="wbm-xref" href="#ref-aiwait" data-anchor="ref-aiwait">AiWait</a> or <a class="wbm-xref" href="#ref-aiready" data-anchor="ref-aiready">AiReady</a> first. Without a model every call raises error 92.</li>
+<li>Use <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a> with three to five tools. Let each tool check its action, and never trust the confidence alone.</li>
+<li>Give <a class="wbm-xref" href="#ref-extract" data-anchor="ref-extract">Extract</a> complete sentences, and expect normalised values.</li>
+<li>A player who declines a model is asked again in the next run.</li>
+<li>In an exported app the models are packed into the app or downloaded from huggingface.co on first start. A desktop or Android app always packs them.</li>
+</ul>
+</article>

@@ -737,6 +737,24 @@ Print c.Count
  0
 ```
 
+## AI reasons for errors 92 and 93
+
+[[AiReason]] gives one of these reasons after an AI call raised error 92 or 93. For error 93 the reason can also be a short text of the engine itself, cut to 200 characters. The last column says where the reason occurs: the browser (the IDE and exported apps), or the Go interpreter of an agent run and of `wasbas-dev run`.
+
+| Error | Reason | Meaning | Where |
+| --- | --- | --- | --- |
+| 92 | `missing` | The model is not in the store. | browser, Go interpreter |
+| 92 | `declined` | The player chose **Not now** or Escape, or the question was still open when the run stopped. | browser |
+| 92 | `offline` | The model is not stored, and there is no network to download it. | browser |
+| 92 | `checksum` | The file does not match its pinned SHA-256 checksum. | browser, Go interpreter |
+| 92 | `network` | The download failed. | browser |
+| 92 | `failed` | The model did not load. | browser, Go interpreter |
+| 92 | `no engine` | This run has no engine. | browser, Go interpreter |
+| 93 | `engine restarted` | The engine was restarted while the job ran. | browser, Go interpreter |
+| 93 | `engine stopped after repeated failures` | Three engine failures in a row stopped the engine for the rest of the run. | Go interpreter |
+| 93 | `busy` | Another run holds the one engine of the server, and this run waited 10 seconds without getting it. | Go interpreter |
+| 93 | `time limit` | The model time of the run (300 seconds) or the limit of one model call (150 seconds) is spent. | Go interpreter |
+
 ## 92 · AI model not available {#rt-92}
 
 {{runtime 92}}
@@ -776,7 +794,7 @@ no model, use the menu
 {{runtime 93}}
 
 #### Cause
-The engine answered with an error, or it was restarted while the job ran. The job fails, and every read of its [[Job.Result]] raises this error. [[AiReason]] gives the reason: `engine restarted` after a restart of the engine, or the engine's own text cut to 200 characters. After three engine failures in a row with no finished job in between, the engine is stopped for the rest of the run: AI calls raise error 93, and [[AiReason]] returns `engine stopped after repeated failures`. A program without a model does not see this error. Its calls raise [[rt92]] instead.
+The engine answered with an error, or it was restarted while the job ran. The job fails, and every read of its [[Job.Result]] raises this error. [[AiReason]] gives the reason: `engine restarted` after a restart of the engine, or the engine's own text cut to 200 characters. In an agent run and in `wasbas-dev run` there are three more reasons. After three engine failures in a row with no finished job in between, the engine is stopped for the rest of the run: AI calls raise error 93, and [[AiReason]] returns `engine stopped after repeated failures`. `busy` means that another run holds the one engine of the server and this run waited 10 seconds for it. `time limit` means that the model time of the run (300 seconds) or the limit of one model call (150 seconds) is spent. A program without a model does not see this error. Its calls raise [[rt92]] instead.
 
 ```basic no-run title="Catch a failed call"
 ' Opens a door or a box.

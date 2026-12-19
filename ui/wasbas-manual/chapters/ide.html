@@ -283,7 +283,9 @@ that the program loads selected. Clear the checkboxes for private or unused file
 If a build fails, check <strong>Problems</strong>, correct the code and try again.</li>
 <li>Open the downloaded HTML file in a browser with WebAssembly garbage collection (WasmGC).
 It starts on its own. If you see a sound hint, click inside the program. Use Restart, Stop or Full screen
-in the top bar. The microphone button appears only for programs that read microphone levels.</li>
+in the top bar. The microphone button appears only for programs that read microphone levels or use the
+microphone statements, such as <a class="wbm-xref" href="#ref-micrequest" data-anchor="ref-micrequest">MicRequest</a> and <a class="wbm-xref" href="#ref-micrecord" data-anchor="ref-micrecord">MicRecord</a>. The camera button appears only for programs that
+use the camera statements.</li>
 </ol>
 <p>The one HTML file includes the program, its runtime and the selected files. You can use it offline or share it
 without installing AuraGo. A compatible export can choose SIMD automatically when the receiving browser supports it.
@@ -310,6 +312,52 @@ The compressed player loads into memory. The system may store WebView profiles, 
 games on disk. Apps work without AuraGo. Use the backend format for projects that need server jobs.</p>
 <p>These are local builds. Windows and macOS may warn about the unidentified publisher.
 For public distribution, use your own signing and release process.</p>
+<h2 id="ide--exporting-a-program-that-uses-ai-models">Exporting a program that uses AI models</h2>
+<p>A program that calls an AI procedure needs one to three models: needle3 for <a class="wbm-xref" href="#ref-understand" data-anchor="ref-understand">Understand</a>, <a class="wbm-xref" href="#ref-extract" data-anchor="ref-extract">Extract</a> and <a class="wbm-xref" href="#ref-embed" data-anchor="ref-embed">Embed</a>, whistle for <a class="wbm-xref" href="#ref-transcribe" data-anchor="ref-transcribe">Transcribe</a>, and mirage for <a class="wbm-xref" href="#ref-describe" data-anchor="ref-describe">Describe</a>. The export dialog lists the models that the program uses under <strong>AI models</strong>, with their total size in the line &quot;Models: {names} · {size}&quot;. Chapter <a class="wbm-xref" href="#ai-models" data-anchor="ai-models">ai-models</a> describes the models.</p>
+<p>The kind of export decides how the models reach the player:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Export</th>
+<th>Include in the app</th>
+<th>Download from huggingface.co on first start</th>
+<th>Models of this AuraGo server</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Standalone HTML</td>
+<td>yes, the default</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Desktop or Android app</td>
+<td>yes, always</td>
+<td>no</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Backend app</td>
+<td>yes, packed into the package</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Install on this AuraGo server</td>
+<td>no</td>
+<td>no</td>
+<td>yes, the only choice</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Include in the app (works offline, larger file)</strong> packs the models into the export. The app then works offline, in every browser, sends no request to another company's server and asks no question. The export copies the model files from the model store of the AuraGo server. When the server does not hold a model yet, the dialog asks &quot;Download {name} ({size}) from huggingface.co?&quot; first. A backend export stops with &quot;The AI model {name} is not on this AuraGo server.&quot; when the file is missing.</li>
+<li><strong>Download from huggingface.co on first start</strong> keeps the export small. On first start the app asks before it downloads a model. The question names the model and its size, and it names the host.</li>
+<li><strong>The app uses the models of this AuraGo server</strong> is the only choice when you install the program on the AuraGo desktop, and the dialog shows it as a note.</li>
+</ul>
+<p>When the models are part of the file, the dialog adds &quot;The export will be about {size}.&quot; A desktop or Android app can be at most 128 MiB. The dialog estimates the size of the app, and when the app with the models would be larger, it says &quot;With the AI models this app would be about {size}. A desktop or Android app can be at most 128 MiB. Choose another format.&quot; and the export is blocked. Desktop and Android apps always include the models, so choose a standalone HTML or backend export for a program whose app would be too large.</p>
+<p>When the models are downloaded on first start, the app asks before it downloads a model. A player who answers <strong>Not now</strong> is not asked again in that run, and the next run asks again. An accepted question covers one download attempt. Every stored model is checked against its size and its checksum before the program uses it. When the browser gives the page no storage for models, the line &quot;This page cannot keep AI models. The next start downloads them again.&quot; appears, and the next start asks and downloads again.</p>
 <h2 id="ide--using-http-websockets-and-structured-data">Using HTTP, WebSockets and structured data</h2>
 <p>Open <strong>Network &amp; data</strong> in the example library. JSON Explorer and XML Navigator start with editable
 samples. Change a value, click Inspect, then try another path. To read a live response, check the URL

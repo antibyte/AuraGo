@@ -255,7 +255,7 @@
       "kind": "section",
       "title": "Exporting a browser app",
       "text": "Open a project, then click Export. WasBas takes a copy of the current text of all open project files, including unsaved edits. Your project stays as it was. Enter a file name. Review the files listed under Files to include. Leave sounds, models and other files that the program loads selected. Clear…",
-      "words": "checkboxes for private or unused can be up 16 mib selection total 64 choose standalone html download compiler always builds release version if build fails check problems correct code try again downloaded in with webassembly garbage collection wasmgc starts on its own you see sound hint inside use restart stop full screen top bar microphone button appears only programs read levels one includes runtime offline share without installing aurago compatible simd automatically when receiving supports contains compiled keep basic future anyone embedded constants existing saved games stay each empty store settings may limit local storage access opened from disk"
+      "words": "checkboxes for private or unused can be up 16 mib selection total 64 choose standalone html download compiler always builds release version if build fails check problems correct code try again downloaded in with webassembly garbage collection wasmgc starts on its own you see sound hint inside use restart stop full screen top bar microphone button appears only programs read levels statements such micrequest micrecord camera one includes runtime offline share without installing aurago compatible simd automatically when receiving supports contains compiled keep basic future anyone embedded constants existing saved games stay each empty store settings may limit local storage access opened from disk"
     },
     {
       "id": "ide--exporting-a-desktop-or-android-app",
@@ -264,6 +264,14 @@
       "title": "Exporting a desktop or Android app",
       "text": "Select Desktop or Android app in Export, choose the target system and review the file list. Use AMD64 for Intel or AMD machines and ARM64 for Apple silicon and other 64-bit ARM machines. Android uses one APK for all supported processors. Click Download. You need administrator access and desktop wri…",
       "words": "write permission aurago computer running can any windows opens exe directly with microsoft edge webview2 linux gtk 3 webkitgtk 4 1 extract zip open single executable if extractor lost its permissions mark as properties macos wkwebview application finder webview install on device control each has new id signing key it installs alongside earlier copies starts empty storage an up to date wasmgc support own window without browser toolbar expand bottom status line restart stop enable microphone levels compressed player loads into memory may store profiles caches saved games disk apps work backend format projects that server jobs these are local builds warn about unidentified publisher public distribution your release process"
+    },
+    {
+      "id": "ide--exporting-a-program-that-uses-ai-models",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Exporting a program that uses AI models",
+      "text": "A program that calls an AI procedure needs one to three models: needle3 for Understand, Extract and Embed, whistle for Transcribe, and mirage for Describe. The export dialog lists the models that the program uses under AI models, with their total size in the line \"Models: {names} · {size}\". Chapter…",
+      "words": "describes kind of decides how reach player include app download from huggingface co on first start this aurago server standalone html yes default no desktop or android always backend packed into package install only choice works offline larger file packs then every browser sends request another company s asks question copies model files store when does not hold yet name stops is missing keeps small before it downloads its host you shows as note are part adds will be about can at most 128 mib estimates would says choose format blocked apps so whose too large downloaded who answers now asked again run next accepted covers attempt stored checked against checksum gives page storage cannot keep them appears"
     },
     {
       "id": "ide--using-http-websockets-and-structured-data",
@@ -7032,6 +7040,230 @@
       "title": "Summary",
       "text": "A thread runs a function on a copy of the program. Its result comes back through Result, and its values through a Channel. Done, Wait, Cancel, WaitAll and WaitAny control the threads. Result raises a ThreadError for a failed or cancelled thread. A thread works on copies. A change that it makes to i…",
       "words": "is not seen by main parallel loop in chunks body may write variables inner reductions elements v code module level start use builtins only codes wb2601 wb2609 name rules cpucount gives cores host usecores limits workers results do depend them"
+    },
+    {
+      "id": "microphone-camera",
+      "chapter": "microphone-camera",
+      "kind": "chapter",
+      "title": "Microphone and camera",
+      "text": "Ask the player for the microphone or the camera, record sound clips and utterances, read samples and live pictures, work with pixels and polygons, and handle a program whose device is missing or refused.",
+      "words": ""
+    },
+    {
+      "id": "microphone-camera--consent",
+      "chapter": "microphone-camera",
+      "kind": "section",
+      "title": "Consent",
+      "text": "A program never gets the microphone or the camera without asking. When it calls MicRequest or CamRequest, a consent bar appears above the program: For the microphone the bar says \"This program asks for the microphone. Sound stays on this device.\" with the buttons Allow and Deny. For the camera the…",
+      "words": "pictures stay same that can also send data out of page example through network functions talk to aurago server adds line over only uses ai models does not get is focused button so enter denies escape means player request answers false later requests run answer new next again toolbar has statements chapter reads miclevel click switches off rest turns after denial s own counts cannot press secure context such as served plain http from another computer use devices no ask first then act"
+    },
+    {
+      "id": "microphone-camera--clips",
+      "chapter": "microphone-camera",
+      "kind": "section",
+      "title": "Clips",
+      "text": "A clip is a short recording. MicRequest asks the player and turns the microphone on when the answer is Allow. MicOn only tells whether the microphone is on, and MicOff turns it off for the rest of the run. MicRecord records for the given number of seconds, from 0.1 to 30. It waits for the recording…",
+      "words": "end then returns handle which you can play with playsound or pass transcribe has 16 khz mono sound time outside range raises runtime error 5 at once nothing micstart micstop make unknown length sets mark now as keeps most last without"
+    },
+    {
+      "id": "microphone-camera--utterances",
+      "chapter": "microphone-camera",
+      "kind": "section",
+      "title": "Utterances",
+      "text": "While the microphone is on, it keeps a ring of the last 30 seconds of sound and listens for phrases. No other statement is needed to start the listening. MicUtterance gives the next finished phrase as a clip. A phrase starts when speech is heard and ends after about 0.6 seconds of quiet, and a phra…",
+      "words": "that runs longer than 15 cut into several clips up four wait program fifth drops oldest one never waits ready so loop can check every pass chapter ai models explains transcribe its results need model aiready first"
+    },
+    {
+      "id": "microphone-camera--samples",
+      "chapter": "microphone-camera",
+      "kind": "section",
+      "title": "Samples",
+      "text": "MicSamples copies the most recent samples into an array of Single values. It takes the number of samples, from 1 to 16000. A count outside the range raises runtime error 5. Without a microphone the array holds zeros. MicLevel gives the loudness of the microphone as a number from 0 to 1. It returns…",
+      "words": "when program has no read"
+    },
+    {
+      "id": "microphone-camera--live-image",
+      "chapter": "microphone-camera",
+      "kind": "section",
+      "title": "Live image",
+      "text": "CamRequest asks for the camera with an optional width and height. The width must lie between 16 and 1280 and the height between 16 and 960. A size outside the range raises runtime error 5. The default is 640 by 480. A frame is scaled down to fit into that size, and it is never enlarged. When the pl…",
+      "words": "player allows starts camon only tells whether on camoff turns off rest of run camimage returns handle picture same every time before first arrives black while updates each takes camframe counts frames have arrived camwidth camheight give s like any other so you can read its pixels draw drawimage camsnapshot makes still copy current which has own freeimage belongs keep free snapshots make yourself"
+    },
+    {
+      "id": "microphone-camera--pixels",
+      "chapter": "microphone-camera",
+      "kind": "section",
+      "title": "Pixels",
+      "text": "Every picture is a grid of pixels. ImagePixels copies all pixels of a picture into a two-dimensional array of Integer values, one value per pixel. SetImagePixels writes such an array back to the picture. SetPixel changes one pixel, and GetPixel reads one pixel. A colour is one number. A new picture…",
+      "words": "from createimage starts transparent shows its as 1 for must have exactly size with another or whose bounds do not start at 0 raises runtime error 5"
+    },
+    {
+      "id": "microphone-camera--polygons",
+      "chapter": "microphone-camera",
+      "kind": "section",
+      "title": "Polygons",
+      "text": "FillPolygon paints the inside of a polygon, and Polygon draws its outline. Both take an array of Vec2 values, which are the corners in order, and a colour. The array may use any index range. The polygon may be concave, but its edges must not cross each other, because the two graphics devices may fi…",
+      "words": "fill crossed differently with fewer than three points nothing more 4096 raises runtime error 5"
+    },
+    {
+      "id": "microphone-camera--when-there-is-no-device",
+      "chapter": "microphone-camera",
+      "kind": "section",
+      "title": "When there is no device",
+      "text": "A device can be missing or refused, and the program must go on in that case. The statements then answer with neutral values: MicRequest and CamRequest give False when the player denies the device, when no device is found, or when the page is not a secure context. MicRecord gives 0, and MicSamples g…",
+      "words": "an array of zeros miclevel 1 camimage still picture so drawing code run without camera stays black until frame arrives below runs microphone shows these raises runtime error 5 only for time outside range test result before you use clip tell what demo hall mirrors order 49 example library bends through six asks it starts c key turns off chrome ball walking silhouette play part"
+    },
+    {
+      "id": "microphone-camera--in-exported-apps",
+      "chapter": "microphone-camera",
+      "kind": "section",
+      "title": "In exported apps",
+      "text": "A standalone HTML app uses the same consent bar as the IDE, and its toolbar holds a microphone button and a camera button that stay hidden until the program needs the device. The answer of the player holds for the run. A desktop or Android app differs in two ways: A desktop or Android app cannot us…",
+      "words": "use camrequest gives false at once no appears whether window may depends on web view shows it this handbook has not verified every system so test each you support top buttons restart stop full screen sit behind status line bottom click to expand them chapter describes export formats"
+    },
+    {
+      "id": "microphone-camera--summary",
+      "chapter": "microphone-camera",
+      "kind": "section",
+      "title": "Summary",
+      "text": "A program asks with MicRequest or CamRequest, and the player answers in a consent bar. Deny holds for the run. MicRecord makes a clip of 0.1 to 30 seconds. MicUtterance gives a finished phrase and never waits. MicSamples and MicLevel read the sound. CamImage gives a live picture, and CamSnapshot ma…",
+      "words": "still copy pixel arrays must match size polygon may have at most 4096 points wrong raises runtime error 5 without device goes on neutral values from section when there is no"
+    },
+    {
+      "id": "ai-models",
+      "chapter": "ai-models",
+      "kind": "chapter",
+      "title": "AI models",
+      "text": "Use the three on-device models for understanding commands, extracting records, comparing text, transcribing speech and describing pictures, and learn their limits, their download rules and how exported apps carry them.",
+      "words": ""
+    },
+    {
+      "id": "ai-models--models-and-loading",
+      "chapter": "ai-models",
+      "kind": "section",
+      "title": "Models and loading",
+      "text": "There are three models. Each one is a pinned file, and the program needs only the models that its calls use: Model Used by Size needle3 Understand, Extract, Embed and their Start forms 35,335,380 bytes whistle Transcribe and StartTranscribe 16,919,407 bytes mirage Describe and StartDescribe 21,611,…",
+      "words": "043 run in an engine download checked against sha 256 checksum before does not match can ask whether ready aiwait waits until or of them available it returns true when they aiready gives now without waiting aiprogress progress from 0 to 1 line next status shows state ai percent appears while loads working job runs cannot be gets name every call raises runtime error 92 jobs end as unavailable example behaviour any aireason reason for last failure chapter errors lists reasons 93 text check different empty 5 needed"
+    },
+    {
+      "id": "ai-models--questions-and-the-model-line",
+      "chapter": "ai-models",
+      "kind": "section",
+      "title": "Questions and the model line",
+      "text": "In the IDE, the AuraGo server keeps the model files. When a program needs a model that the server does not hold yet, the player is asked first. The question reads \"Download {name} ({size}) from huggingface.co?\" and has two buttons, Download and Not now. Not now is the focused button, so Enter decli…",
+      "words": "declines escape also means stays off for current run next asks again an accepted covers one attempt fails count as after finished come back names every available gives reason declined ai this allow downloads missing no network place cact data directory under wasbas models"
+    },
+    {
+      "id": "ai-models--jobs",
+      "chapter": "ai-models",
+      "kind": "section",
+      "title": "Jobs",
+      "text": "Calls that take a long time have a Start form. StartEmbed, StartExtract, StartUnderstand, StartTranscribe and StartDescribe start the work in the background and return a Job of the result type. The statement does not wait. A Job has four members: Done is True when the job has finished, failed or be…",
+      "words": "been cancelled reading it never raises an error waits until success produced gives answer runtime 92 model available 93 94 after cancel program can hold at most 64 same takes its place starts back reads but nobody read still holds do give starting 65th 7 synchronous such as embed their own so they"
+    },
+    {
+      "id": "ai-models--tool-sub-and-triggers",
+      "chapter": "ai-models",
+      "kind": "section",
+      "title": "Tool Sub and triggers",
+      "text": "Understand reads a sentence and chooses calls to the tools that you name. Without tool names it offers every tool of the program. A tool is a Sub that is marked with the word Tool. The comment lines above a Tool Sub describe the tool to the model, and a comment line such as ' room: the room, such a…",
+      "words": "kitchen or hall describes parameter number can have range written warp 0 9 factor also be an enum returns understanding each call chose passed its checks run in order answer appears toolcall arguments rejected counts were refused withheld therefore not gives after eighth one counted because runs at most 8 trigger words are attach when so player uses them reference measures effect next section shows figures"
+    },
+    {
+      "id": "ai-models--few-tools-per-scene",
+      "chapter": "ai-models",
+      "kind": "section",
+      "title": "Few tools per scene",
+      "text": "Give Understand only the tools that fit the current scene, by naming them: Understand(text, Light, Open). A set of three to five tools gives the most reliable choices. A large set mixes up tools that sound alike. The reference for Understand measures the effect of the wording. In English, a plain s…",
+      "words": "sentence matched right tool 55 percent time and 90 with synonyms trigger words german figures were 25 70 compound commands such as door turn on often missed so split into two sentences"
+    },
+    {
+      "id": "ai-models--understand-with-calls-rejected-and-confidence-is-not-a-filter",
+      "chapter": "ai-models",
+      "kind": "section",
+      "title": "Understand with Calls, Rejected and \"Confidence is not a filter\"",
+      "text": "Understand gives a confidence value through AiConfidence and a reason through AiReason. The confidence is for display. The program has no threshold setting, so it is not a filter, and a low value does not mean that the call is wrong. The engine itself holds back calls that it doubts, and they count…",
+      "words": "in runs chosen tools after checked each against description of its tool acts on should therefore let sub check action fits state player confirm an effect read tell when command was understood never use to decide whether right show if you like"
+    },
+    {
+      "id": "ai-models--design-rules",
+      "chapter": "ai-models",
+      "kind": "section",
+      "title": "Design rules",
+      "text": "Use Understand for commands with a small set of tools, and keep the tools in one scene. Give each tool a short description and clear trigger words. Split compound commands, and tell the player what the program did. Check AiWait or AiReady before the first call, and give the player a plain menu when…",
+      "words": "model is missing text an ai may have 1 to 4000 characters let its own action do not decide on confidence alone"
+    },
+    {
+      "id": "ai-models--extract-on-complete-sentences",
+      "chapter": "ai-models",
+      "kind": "section",
+      "title": "Extract on complete sentences",
+      "text": "Extract fills the fields of a record from a sentence. The record is a user Type whose fields are String, Boolean, whole numbers, Single, Double or an Enum. Extract returns True when the model gave a record, and it fills only the fields that the text names. It returns False, and leaves the variable…",
+      "words": "unchanged no came back field not found in request was negated aireason then says why works best with literal values reference measured 3 12 correct answers fragments so write as full may normalise value 50 can come 5 accept normalised read original line again takes word matches one its members does infer member name"
+    },
+    {
+      "id": "ai-models--enum-word-matches",
+      "chapter": "ai-models",
+      "kind": "section",
+      "title": "Enum word matches",
+      "text": "An Enum field takes a word from the text that matches one of its members. The model does not infer a member that the text does not name, so the sentence must contain a word that matches the member that you expect.",
+      "words": ""
+    },
+    {
+      "id": "ai-models--embed-similarity-and-the-note-galaxy-recipe",
+      "chapter": "ai-models",
+      "kind": "section",
+      "title": "Embed, Similarity and the Note Galaxy recipe",
+      "text": "Embed turns a text into a vector of 3072 Single values. The vector is not normalised. The reference measures 13 to 18 milliseconds for each word. Similarity gives the cosine of two vectors of the same length as a Double. It needs non-empty arrays of equal length, and otherwise it raises runtime err…",
+      "words": "error 5 zero 0 are meant ranking against few short english theme descriptions written like tool they weak german texts comparing arbitrary so compare order scores never show them percentages demo 51 in example library follows this starts one startembed job six anchor 48 notes polls done on every frame reads result that has finished places by its with anchors search player types ranked without model keyword match"
+    },
+    {
+      "id": "ai-models--transcribe",
+      "chapter": "ai-models",
+      "kind": "section",
+      "title": "Transcribe",
+      "text": "Transcribe turns a sound clip into a Transcript with the whistle model. The clip may be at most 120 seconds long. The language may be an empty text, or one of the codes en, de, fr, es, it, nl or pl. Keywords may be given as a text of at most 4000 units. A bad option raises runtime error 5. A Transc…",
+      "words": "has members and words is list word values keeps 1024 each start finish probability silence gives not program that defines its own class named then dim t fails compile wb2104 while print still compiles because result stored in variable name give your another agent run wasbas dev models works for file loaded loadsound when store server from micrecord there no microphone 0 chapter camera describes"
+    },
+    {
+      "id": "ai-models--describe",
+      "chapter": "ai-models",
+      "kind": "section",
+      "title": "Describe",
+      "text": "Describe reads a picture with the mirage model and returns a Scene. The second argument chooses the parts to find, separated by commas: objects, text and scene. Name at least one part, and do not repeat a part. A bad list of parts, a handle that is not an image and a language that is not in the lis…",
+      "words": "raise runtime error 5 no refused for its size when longer side more than 512 pixels gets smaller copy whose results still refer original has texts background style each sceneobject box x y width height score color outline vec2 points scenetext boxes outlines are you gave itself answers on grid from 0 1000 wasbas converts values keeps most 256 4096"
+    },
+    {
+      "id": "ai-models--limits",
+      "chapter": "ai-models",
+      "kind": "section",
+      "title": "Limits",
+      "text": "Limit Value Error Jobs held at the same time 64 7 when the 65th job starts Calls run by one Understand 8 the rest are counted as rejected Length of a text argument 1 to 4000 characters 5 Sound for Transcribe 1 sample to 120 seconds 5 Words in a Transcript 1024 words beyond 1024 are dropped Objects…",
+      "words": "and texts scene 256 each points an outline 4096 model call agent wasbas dev 150 93 300 browser sets no two belong go interpreter which runs programs such counts its program itself does not count it that has spent gets runtime with reason from every later into also option ai budget ms changes 0 means engine belongs page serves whole aurago server process wants while another holds waits up 10 then busy slower than appendix b lists reasons aireason gives errors 92"
+    },
+    {
+      "id": "ai-models--privacy",
+      "chapter": "ai-models",
+      "kind": "section",
+      "title": "Privacy",
+      "text": "Text, sound and pictures that a model reads stay on the device of the player in a browser. A model file is downloaded only after the player has agreed: in the IDE the AuraGo server downloads it from huggingface.co after the question, and an exported app that downloads its models asks before it does…",
+      "words": "includes or gets them own sends no request to consent bar tells what stays for microphone camera agent run engine store holds files interpreter never not used call needs raises runtime error 92 with reason missing developer tool wasbas dev dir three folder same way running cannot be interrupted except by ending process"
+    },
+    {
+      "id": "ai-models--in-exported-apps",
+      "chapter": "ai-models",
+      "kind": "section",
+      "title": "In exported apps",
+      "text": "An export dialog for a program with AI calls lists the models that the program needs under AI models. A standalone HTML app and a backend app get two choices: Include in the app (works offline, larger file). The models are packed into the app. The app works offline, in every browser, and sends no r…",
+      "words": "request to another company s server asks question aurago must hold model files this because copies them from its store when does not have download name size huggingface co first stops is on missing start smaller names host uses it checked before use failed connection gives could be loaded packing default says will about total desktop or android always includes offers choice estimates of blocks estimate above 128 mib would can at most choose format third case install installed there then loads same way as ide carries package serves itself described chapter release stored against checksum used match deleted downloaded again if page storage line so cannot keep next downloads gets own without opened disk any other keeps plain http such local network secure context built function checks sha 256 routine which takes little longer"
+    },
+    {
+      "id": "ai-models--summary",
+      "chapter": "ai-models",
+      "kind": "section",
+      "title": "Summary",
+      "text": "Three models serve the calls: needle3 for Understand, Extract and Embed, whistle for Transcribe, and mirage for Describe. Check AiWait or AiReady first. Without a model every call raises error 92. Use Understand with three to five tools. Let each tool check its action, and never trust the confidenc…",
+      "words": "confidence alone give complete sentences expect normalised values player who declines is asked again in next run an exported app are packed into downloaded from huggingface co on start desktop android always packs them"
     },
     {
       "id": "3d-scenes",
@@ -15482,6 +15714,14 @@
       "words": "throw with create before using dim c new counter creates in same statement"
     },
     {
+      "id": "runtime-errors--ai-reasons-for-errors-92-and-93",
+      "chapter": "runtime-errors",
+      "kind": "section",
+      "title": "AI reasons for errors 92 and 93",
+      "text": "AiReason gives one of these reasons after an AI call raised error 92 or 93. For error 93 the reason can also be a short text of the engine itself, cut to 200 characters. The last column says where the reason occurs: the browser (the IDE and exported apps), or the Go interpreter of an agent run and…",
+      "words": "wasbas dev meaning missing model is not in store declined player chose now escape question was still open when stopped offline stored there no network download it checksum file does match its pinned sha 256 failed did load this has restarted while job ran repeated failures three row rest busy another holds server waited 10 seconds without getting time limit 300 150 spent"
+    },
+    {
       "id": "rt-92",
       "chapter": "runtime-errors",
       "kind": "rt",
@@ -15494,8 +15734,8 @@
       "chapter": "runtime-errors",
       "kind": "rt",
       "title": "93 · AI request failed",
-      "text": "The engine answered with an error, or it was restarted while the job ran. The job fails, and every read of its Job.Result raises this error. AiReason gives the reason: engine restarted after a restart of the engine, or the engine's own text cut to 200 characters. After three engine failures in a ro…",
-      "words": "row no finished between is stopped for rest run calls raise returns repeated program without model does not see rt92 instead catch go on plain answer reloads models so later call can work again stays until ends"
+      "text": "The engine answered with an error, or it was restarted while the job ran. The job fails, and every read of its Job.Result raises this error. AiReason gives the reason: engine restarted after a restart of the engine, or the engine's own text cut to 200 characters. In an agent run and in wasbas-dev r…",
+      "words": "there are three more reasons failures row no finished between is stopped for rest calls raise returns repeated busy means that another holds one server waited 10 seconds time limit model 300 call 150 spent program without does not see rt92 instead catch go on plain answer reloads models so later can work again stays until ends"
     },
     {
       "id": "rt-94",
@@ -15798,8 +16038,8 @@
       "chapter": "glossary",
       "kind": "section",
       "title": "A",
-      "text": "Access level. The setting of a class member that says where code may use it. The handbook describes the three levels in its chapter on classes. See classes. Accumulator. A variable that collects a result pass by pass, such as a running total. See loops. Alpha. The transparency of later drawing, whe…",
-      "words": "0 is fully transparent and 1 opaque commands setalpha argument value caller passes to procedure for one parameters an can be literal or expression procedures call arithmetic operators symbols calculate with numbers plus sign minus variables array numbered row values type each element number you write parentheses after name index arrays dim redim assignment statement stores equals does not compare two decisions let auto property like field so needs no get set"
+      "text": "Access level. The setting of a class member that says where code may use it. The handbook describes the three levels in its chapter on classes. See classes. Accumulator. A variable that collects a result pass by pass, such as a running total. See loops. AI model. A pinned model file that an AI proc…",
+      "words": "procedure uses wasbas models needle3 for understanding extraction and embeddings whistle transcription mirage description alpha transparency later drawing 0 is fully transparent 1 opaque commands setalpha argument value caller passes to one parameters can be literal or expression procedures call arithmetic operators symbols calculate with numbers plus sign minus variables array numbered row values type each element number you write parentheses after name index arrays dim redim assignment statement stores equals does not compare two decisions let auto property like field so needs no get set"
     },
     {
       "id": "glossary--b",
@@ -15815,7 +16055,7 @@
       "kind": "section",
       "title": "C",
       "text": "Callback. A function value that a procedure receives as a parameter and calls, so that the caller decides what happens. See lambdas. Callback slot. A field of a Sub type in a class. It holds a callback that the class calls when one is set, and the class does nothing while the field is Nothing. See…",
-      "words": "callout box beside text gives short note handbook has four kinds tip warning qbasic welcome camera part graphics maps point world to pixel screen lets be larger than captured variable local or lambda uses lives on for long refers its share cast conversion an object from base derived wasbas offers three casts ctype directcast trycast inheritance character code unit utf 16 encoding most characters take outside first 65 536 codes takes two strings asc chr plan objects describes fields each methods work them classes closure which was written keeps alive counts size string counted units types collection group values operations ships several collections prelude such list map queue stack collider simple shape ball physics engine body made entity s meshes added addbody comment explains program reader starts with apostrophe ide comparison sort items returns integer tells their order compile error compiler finds before form wb followed by digits wb1010 errors condition test true false branch runs you write comparisons combine conditions not decisions if constant named declared const cannot changed variables constructor new once every after exists contact pair bodies began touch during last step collisioncount counter numeric loop current loops cross reference name can look up link"
+      "words": "callout box beside text gives short note handbook has four kinds tip warning qbasic welcome camera part graphics maps point world to pixel screen lets be larger than captured variable local or lambda uses lives on for long refers its share cast conversion an object from base derived wasbas offers three casts ctype directcast trycast inheritance character code unit utf 16 encoding most characters take outside first 65 536 codes takes two strings asc chr plan objects describes fields each methods work them classes closure which was written keeps alive counts size string counted units types collection group values operations ships several collections prelude such list map queue stack collider simple shape ball physics engine body made entity s meshes added addbody comment explains program reader starts with apostrophe ide comparison sort items returns integer tells their order compile error compiler finds before form wb followed by digits wb1010 errors condition test true false branch runs you write comparisons combine conditions not decisions if consent bar above asks player allow microphone buttons deny current run only can turn device again toolbar constant named declared const cannot changed variables constructor new once every after exists contact pair bodies began touch during last step collisioncount counter numeric loop loops cross reference name look up link"
     },
     {
       "id": "glossary--d",
@@ -15830,8 +16070,8 @@
       "chapter": "glossary",
       "kind": "section",
       "title": "E",
-      "text": "Endless loop. A loop whose condition never changes, so the loop never ends. See loops, Do and While. Entity. A thing in a 3D world, such as a camera, a light, a shape, a loaded model or an invisible point that holds other entities. An Integer handle names it. See 3d-scenes and Entity. Entry file. T…",
-      "words": "starts project named s settings ide modules module statements run when program is usually called main bas enumeration set of values declared with enum low medium high can then write name instead bare number enums operators event something happens at one moment key press held state input devices keyhit example short title box around code prints anything followed by output block welcome exception error object raises on purpose throw runtime catches try errors exceptions expression combination variables wasbas works out to value"
+      "text": "Embedding. A list of numbers that stands for the meaning of a text, made by Embed. Similar texts give similar lists, and Similarity compares two of them. See ai-models. Endless loop. A loop whose condition never changes, so the loop never ends. See loops, Do and While. Entity. A thing in a 3D world…",
+      "words": "such as camera light shape loaded model or an invisible point holds other entities integer handle names it scenes entry file starts project named s settings ide modules module statements run when program is usually called main bas enumeration set values declared with enum low medium high can then write name instead bare number enums operators event something happens at one moment key press held state input devices keyhit example short title box around code prints anything followed output block welcome exception error object raises on purpose throw runtime catches try errors exceptions expression combination variables wasbas works out to value"
     },
     {
       "id": "glossary--f",
@@ -15902,8 +16142,8 @@
       "chapter": "glossary",
       "kind": "section",
       "title": "O",
-      "text": "Off-by-one error. A mistake in which a loop runs one pass too many or one pass too few. See loops. Operator. A symbol that combines values, such as the plus sign. A class or a user-defined type can also get its own operators, which are procedures. See variables, operators and enums-operators. Outpu…",
-      "words": "output block box below an example shows exactly what program prints character for welcome override replacement of method base derived is marked overridable overrides inheritance"
+      "text": "Off-by-one error. A mistake in which a loop runs one pass too many or one pass too few. See loops. On-device. Run on the device of the player, without a server in between. A browser runs the AI models of a program this way, while an agent run runs them in the engine of the AuraGo server. See ai-mod…",
+      "words": "operator symbol that combines values such as plus sign class user defined type can also get its own operators are procedures variables and enums output block box below example shows exactly what prints character for welcome override replacement method base derived is marked overridable overrides inheritance"
     },
     {
       "id": "glossary--p",
@@ -15935,7 +16175,7 @@
       "kind": "section",
       "title": "T",
       "text": "Target. The place where a lambda gets its types from, such as a variable declaration with a function type. See lambdas. Text screen. The screen on which the program prints text. It has 25 rows and 80 columns. See ide and Print. Texture. A picture on the faces of a shape. Textures have their own han…",
-      "words": "handles apart entities 3d look loadtexture tone sound that makes itself beep or at given pitch for time touch one finger touchcount returns number fingers input devices kind value may hold amount memory needs variables parameter name generic class procedure writes after in form generics"
+      "words": "handles apart entities 3d look loadtexture tone sound that makes itself beep or at given pitch for time touch one finger touchcount returns number fingers input devices transcript result transcribe recording language words each start end probability ai models kind value may hold amount memory needs variables parameter name generic class procedure writes after in form generics"
     },
     {
       "id": "glossary--u",
