@@ -505,7 +505,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         );
         resize(level, scale);
         const reset =
-            (history?.brokenBulbs?.size > 0 && (menu || s.time < history.sootTime)) ||
+            ((history?.brokenBulbs?.size || history?.brokenRadios?.size) && (menu || s.time < history.sootTime)) ||
             (world?.cuts.length > 0 && (menu || s.cuts?.length < world.cuts.length)) ||
             (world?.broken.length > 0 && (menu || s.broken?.length < world.broken.length)) ||
             (!menu && world?.leg !== undefined && s.leg !== world.leg);

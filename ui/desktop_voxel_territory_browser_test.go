@@ -365,7 +365,8 @@ await start();window.loaded=true;
                     if(clip.duration<0.4||clip.duration>1.5)throw Error('invalid recovery effort '+path);
                 }else if(path.startsWith('pain/')&&(clip.duration<1.2||clip.duration>9))throw Error('invalid voice '+path);
                 if(path.startsWith('medic/')&&clip.duration>3.5)throw Error('medic line outlasts treatment '+path);
-                const stereo=path.startsWith('music/')||beds.has(path);
+                const broadcast=path.startsWith('music/valve-');
+                const stereo=(path.startsWith('music/')&&!broadcast)||beds.has(path);
                 if(clip.duration<.01||clip.numberOfChannels!==(stereo?2:1))throw Error('audio format '+path);
                 for(let ch=0;ch<clip.numberOfChannels;ch++){
                     const samples=clip.getChannelData(ch);
@@ -373,6 +374,8 @@ await start();window.loaded=true;
                         throw Error('silent or clipped channel '+path);
                     if(path==='foley/post-radio.ogg'&&(Math.abs(clip.duration-10)>.002||Math.abs(samples[0]-samples.at(-1))>.065))
                         throw Error('field radio loop duration or seam');
+                    if(broadcast&&(Math.abs(clip.duration-30)>.002||Math.abs(samples[0]-samples.at(-1))>.065))
+                        throw Error('valve radio loop duration or seam '+path);
                     if(tools.includes(path)&&(clip.duration<4||Math.abs(samples[0]-samples.at(-1))>.065))
                         throw Error('broken repair loop '+path);
                     if(path==='foley/rocket-launch.ogg'&&!samples.subarray(0,2400).some(v=>Math.abs(v)>.15))
@@ -399,8 +402,8 @@ await start();window.loaded=true;
             }));
             return files.length;
         }`).Int()
-		if decoded != 455 {
-			t.Fatalf("expected 455 audio clips, got %d", decoded)
+		if decoded != 458 {
+			t.Fatalf("expected 458 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}

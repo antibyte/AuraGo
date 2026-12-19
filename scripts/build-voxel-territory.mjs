@@ -69,7 +69,7 @@ const tracks = {
         'far-booms far-rumble far-bursts far-echo far-flight far-formation',
     ].join(' ').split(' '),
     briefing: ['de', 'en'].flatMap(lang => Array.from({ length: 9 }, (_, i) => lang + '-' + i)),
-    music: ['theme', 'dawn', 'iron', 'briefing', 'promotion'],
+    music: ['theme', 'dawn', 'iron', 'briefing', 'promotion', 'valve-tripoli', 'valve-rhein', 'valve-alpen'],
     pain: [...painFiles, ...hitVoices, ...Array.from({ length: 10 }, (_, i) => 'rise-' + (i + 1)), 'fall-1', 'fall-2', 'fall-3'],
     medic: ['en', 'de'].flatMap(lang => Array.from({ length: 10 }, (_, i) => lang + '-' + (i + 1))),
 };
@@ -78,7 +78,7 @@ if (Object.keys(mixes).length !== Object.values(tracks).flat().length)
 const durations = {}, speech = {};
 const performances = new Set(), grenadeTakes = new Set();
 manifest.audio = {};
-const bulbTakes = new Set();
+const bulbTakes = new Set(), broadcasts = new Set();
 for (const [area, names] of Object.entries(tracks)) {
     const files = (await fs.readdir(root + area)).filter((n) => n.endsWith('.ogg')).sort();
     if (
@@ -129,7 +129,11 @@ for (const [area, names] of Object.entries(tracks)) {
                 throw Error('Expected a distinct mono voice: ' + path);
             performances.add(info.master_sha256).add(sha256);
         }
-        if (area === 'music' && (!info.instrumental || info.channels !== 2 ||
+        if (id.startsWith('music/valve-')) {
+            if (!info.instrumental || !info.loop || info.channels !== 1 || info.duration_seconds !== 30 ||
+                broadcasts.has(sha256)) throw Error('Expected a unique 30-second mono radio loop: ' + path);
+            broadcasts.add(sha256);
+        } else if (area === 'music' && (!info.instrumental || info.channels !== 2 ||
             info.duration_seconds < (id === 'music/theme' ? 200 : id === 'music/promotion' ? 2 : 14)))
             throw Error('Incomplete stereo score: ' + path);
         if (id === 'music/promotion' && info.duration_seconds > 3.2)

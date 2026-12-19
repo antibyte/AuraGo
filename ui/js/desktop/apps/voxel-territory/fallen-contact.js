@@ -1,4 +1,5 @@
 import { clamp } from './maps.js';
+import { forwardLanding, woundPose } from './wound-fall.js';
 import { crawls } from './crawl-pace.js';
 import { clear, floorAt } from './world.js';
 
@@ -43,9 +44,10 @@ export function fallenContact(g, a, b, dx, dy, dz, range) {
     const motion = fallDirection(b), crawl = b.fall?.crawl;
     const { prone, run, side, back } = motion;
     const crawling = crawl && g.time >= crawl.start + crawls[crawl.style].brace * 0.5;
+    const forward = forwardLanding(b.fall);
     let yaw = b.yaw;
     if (crawling) yaw = crawl.yaw;
-    else if (!prone) {
+    else if (!prone && !forward) {
         const ground = (x, z, y) => floorAt(g.world, x, z, y);
         const room = (x, z, y) => clear(g.world, x, z, y, 0.28, 0.55);
         motion.floor = ground(b.x, b.z, b.y);
@@ -65,7 +67,22 @@ export function fallenContact(g, a, b, dx, dy, dz, range) {
 
     // Retain the pelvis/feet target used by nearby bots during a fall.
     volume(0, 0.19, 0, 0.45, 0.24, 0.32);
-    if (crawling) {
+    if (forward) {
+        // Follow the chest until the knees or both boots plant. Then
+        // approximate the short physics handoff in this same local frame.
+        const plan = b.fall.wound;
+        const age = Math.max(0, g.time - b.hitAt);
+        const t = clamp((age - plan.release) / 0.4, 0, 1);
+        const pose = t < 1 && woundPose(plan, Math.min(age, plan.release));
+        const hip = pose ? pose.advance + (forward - pose.advance) * t : forward;
+        const h = pose ? pose.height + (0.21 - pose.height) * t : 0.21;
+        const angle = pose ? pose.lean + (1.51 - pose.lean) * Math.min(1, t * 1.5) : 1.51;
+        const x = Math.sin(angle), y = Math.cos(angle);
+        volume(hip * 0.5, h * 0.5, 0, 0.42, 0.28, 0.29);
+        volume(hip, h, 0, 0.34, 0.23, 0.31);
+        volume(hip + 0.35 * x, h + 0.35 * y, 0, 0.32, 0.27, 0.35);
+        volume(hip + 0.68 * x, h + 0.68 * y, 0, 0.24, 0.24, 0.24);
+    } else if (crawling) {
         const raised = clamp((crawl.end - g.time) / Math.max(0.01, crawl.end - crawl.stop), 0, 1);
         volume(0.18, 0.25 + 0.23 * raised, 0, 0.56, 0.26, 0.33);
         volume(-0.49, 0.17, 0, 0.52, 0.19, 0.3);

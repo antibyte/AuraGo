@@ -40,6 +40,18 @@ def sustain(x, seconds):
     return np.concatenate([x[n:-n], seam])
 
 
+def valve_radio(x):
+    # A small wooden cabinet and a single paper cone. Round loud peaks
+    # before the output filter, keeping the instruments clear of the hiss.
+    x = filter_band(x, (145, 4850), "bandpass", 3)
+    x += 0.32 * filter_band(x, (640, 1340), "bandpass")
+    x = np.tanh(x * (0.25 / np.sqrt(np.mean(x ** 2))))
+    x += 0.003 * np.random.default_rng(1941).standard_normal(len(x))
+    x = filter_band(x, (125, 4400), "bandpass", 3)
+    # Preserve the recorded cadence and downbeat across the tuning gap.
+    return signal.resample(sustain(x, 0.045), RATE * 30)
+
+
 def field_receiver(x):
     # Blend the receiver noise through the splice, then restore the exact
     # period. Key a quiet callsign over it, with rounded edges like a valve set.
@@ -144,7 +156,8 @@ def master(path, clips, supplied=None):
         # Enter on the downbeat of the second variation, retaining the complete
         # brass cadence and the acoustic decay of the last chord.
         x = x[round(18.5 * RATE):]
-    stereo = music or (take.get("loop") and name not in mono_loops)
+    broadcast = path.startswith("music/valve-")
+    stereo = not broadcast and (music or (take.get("loop") and name not in mono_loops))
     if not stereo:
         x = x.mean(axis=1)
     elif x.shape[1] == 1:
@@ -250,7 +263,9 @@ def master(path, clips, supplied=None):
                 x[:n] = onset[-n:] * (1 - fade) + x[:n] * fade
                 x = np.concatenate([onset[:-n], x])
             x = voice(x)
-    if name == "post-radio":
+    if broadcast:
+        x = valve_radio(x)
+    elif name == "post-radio":
         x = field_receiver(x)
     elif take.get("loop"):
         x = sustain(x, 0.65 if stereo else 0.31)
@@ -269,6 +284,8 @@ def master(path, clips, supplied=None):
     measured = np.pad(x, [(0, pad)] + [(0, 0)] * (x.ndim - 1))
     level = pyln.Meter(RATE).integrated_loudness(measured)
     target = {"music": -17, "pain": -21, "medic": -22, "radio": -17, "warning": -15}.get(area, -21 if distant or take.get("loop") else -18)
+    if broadcast:
+        target = -20
     if path in GRENADES or name in ("mortar-impact", "rocket-launch", "rocket-impact"):
         target = -16
     if name == "gas-grenade":

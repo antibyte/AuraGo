@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { clamp } from './maps.js';
 import { fallDirection, heading } from './fallen-contact.js';
+import { woundPose } from './wound-fall.js';
 
 export { heading };
 
@@ -13,12 +14,21 @@ function ease(t, start, end) {
 // Sample from the hit timestamp so pauses, skipped frames and a late first
 // snapshot all produce the same pose. The feet leave the ground after the knees
 // buckle, the shoulders arrive after the pelvis, then the head and hands settle.
-export function fallMotion(a, time, ground) {
+export function fallMotion(a, time, ground, physical = true) {
     const launch = a.fall?.launch;
     const age = Math.max(0, time - (launch?.at ?? a.hit));
     const { prone, run, variation, side, back } = fallDirection(a);
     const floor = ground ? ground(a.x, a.z, a.y) : a.y;
     const y = launch ? a.y : Math.max(floor, a.y + Math.min(0, a.fall?.vy || 0) * age - 9.5 * age * age);
+    const wound = physical && a.fall?.wound;
+    if (wound && !launch && !a.fall.crawl) {
+        const loose = wound.kind === 'loose';
+        const t = age - wound.release;
+        const land = ease(t, loose ? 0.1 : -0.02, loose ? 0.65 : 0.37);
+        const buckle = ease(age, 0.04, wound.kind === 'steps' ? 0.79 : 0.49);
+        return { t: age, y, floor, side: wound.side, prone, back: loose && back, run, variation,
+            buckle, drop: land, land, settle: ease(t, 0.27, 0.64), bounce: 0, wound };
+    }
     const t = age * (a.height < 1.6 ? 1.22 : 1 + run * 0.16) * (0.94 + variation * 0.012);
     const buckle = ease(t, 0.045, 0.45);
     const drop = ease(t, 0.32, 0.68);
@@ -71,6 +81,16 @@ function foldLeg(body, limb, m) {
     const { thigh, leg, boot, sign } = limb;
     const { t, side, back, buckle, drop } = m;
     const lead = sign === side;
+    if (m.wound?.kind === 'loose') {
+        // Start the solver with unlocked knees and the ankles already
+        // inside their contact limits, avoiding a kick from the floor.
+        const f = ease(t, 0, m.wound.release);
+        thigh.position.set(body.position.x + sign * 0.108, body.position.y - 0.015, body.position.z);
+        thigh.rotation.set(mix(thigh.rotation.x, lead ? 0.56 : 0.30, f), 0, sign * 0.045 * f);
+        leg.rotation.set(mix(leg.rotation.x, -0.91, f), 0, 0);
+        boot.rotation.set(-thigh.rotation.x - leg.rotation.x, 0, 0);
+        return;
+    }
     const release = ease(t, lead ? 0.32 : 0.4, lead ? 0.74 : 0.91);
     const blend = ease(t, 0, 0.23);
     const height = body.position.y - 0.015;
@@ -112,12 +132,51 @@ function releaseProp({ body, prop }, { t, prone, side, back }) {
     prop.quaternion.slerp(target, spinTime);
 }
 
+// Solve each leg to its own planted boot. The second knee lags slightly
+// and the trailing foot only lifts after the leading heel has landed.
+function stumble({ body, head, limbs }, m) {
+    const { t, side, wound } = m;
+    const age = Math.min(t, wound.release);
+    const { steps, first, second, sink, tip, wave, advance, height, lean } = woundPose(wound, age);
+    const weight = ease(t, 0, 0.145);
+    body.position.set(-side * wave * 0.045, mix(body.position.y, height, weight), -advance);
+    body.rotation.set(mix(body.rotation.x, -lean, weight), side * wave * 0.12, side * (wave * 0.09 + tip * 0.075));
+    head.rotation.set(mix(head.rotation.x, -0.31 + tip * 0.41, weight), -side * wave * 0.17, side * weight * 0.09);
+    for (const { thigh, leg, boot, sign, upper, arm } of limbs) {
+        const lead = sign === side;
+        const stride = lead ? first : second;
+        const lift = steps ? Math.sin(Math.PI * stride) : 0;
+        const foot = steps ? (lead ? 0.28 : 0.52) * stride : -(lead ? 0.14 : 0.22) * sink;
+        const ankle = 0.065 + 0.092 * lift + (steps ? 0 : 0.071 * sink);
+        const dy = height - 0.015 - ankle, dz = foot - advance;
+        const d = clamp(Math.hypot(dy, dz), 0.27, 0.8299);
+        const hip = Math.atan2(dz, dy) + Math.acos((0.4 ** 2 + d * d - 0.43 ** 2) / (0.8 * d));
+        const knee = Math.acos((0.4 ** 2 + 0.43 ** 2 - d * d) / (2 * 0.4 * 0.43)) - Math.PI;
+        thigh.position.set(body.position.x + sign * 0.108, body.position.y - 0.015, body.position.z);
+        thigh.rotation.set(mix(thigh.rotation.x, hip, weight), 0, sign * 0.05 * weight);
+        leg.rotation.set(mix(leg.rotation.x, knee, weight), 0, 0);
+        boot.rotation.set(clamp(-thigh.rotation.x - leg.rotation.x - lift * 0.38, -0.82, 0.57), 0, 0);
+        // One arm folds in as the other reaches out for balance.
+        const open = lead ? 0.34 + 0.56 * tip : 0.14 + 0.25 * tip;
+        const shoulder = body.position.y + vector.copy(upper.position).applyQuaternion(body.quaternion).y;
+        parent.copy(body.quaternion);
+        const elbow = reach(upper, sign * open, -0.82 + 0.24 * tip, -0.31 + sign * wave * 0.26,
+            0.28, shoulder, weight);
+        reach(arm, sign * (lead ? 0.24 : -0.8), lead ? -0.29 : 0.38 - tip, -0.78, 0.332, elbow, weight);
+    }
+}
+
 export function poseFall(rig, a, motion, ground, clear) {
     const { root, body, limbs, head } = rig;
     const { t, side, prone, back, buckle, drop, land, settle, bounce } = motion;
     const flinch = ease(t, 0, 0.13) * (1 - ease(t, 0.13, 0.43));
     const turn = side * (buckle - settle);
     root.position.y = motion.y;
+    if (motion.wound && motion.wound.kind !== 'loose') {
+        stumble(rig, motion);
+        releaseProp(rig, motion);
+        return;
+    }
     if (prone) {
         // Keep a prone character on the floor, rotating about the hips.
         // A prone figure already spans several steps before release.

@@ -83,8 +83,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
   The normal build needs no Rust installation. Hash the portrait and two print atlases
-  and the figure kit and embed all four in the offline preview. Verify the 455
-  outputs against `assets/voxel-territory/soundtrack.json`. Check the 437
+  and the figure kit and embed all four in the offline preview. Verify the 458
+  outputs against `assets/voxel-territory/soundtrack.json`. Check the 440
   ElevenLabs masters, eight original CC0 effects, two rendered outdoor blast mixes
   and eight supplied mono clips for four hand grenade blasts, landing, launcher,
   mortar impact and smoke. Check immediate normal-speed grenade playback, all
@@ -171,11 +171,16 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   all maps. `test-voxel-territory-rendering.mjs` checks transparent draws,
   occluder exclusion for cutouts, transform invalidation, vertex ranges,
   packed material IDs, grain continuity
-  after cuts, exposed metal faces and asynchronous profile cleanup.
+  after cuts, exposed metal faces, blade and blood tags and asynchronous profile cleanup.
   `test-voxel-territory-fixtures.mjs` checks shot and blast damage,
   relighting, glass sound rotation, receiver gain at interaction distance,
-  the four-metre cutoff and cancellation.
-  Run all three before the presentation suite and match workers.
+  the four-metre command post cutoff and cancellation. Check three-metre
+  radio range across floors, all three regional mono loops, shot and support
+  loss, late decode and replay. The crawl suite checks that overlapping
+  casualties remain at rest while adjacent and separate-storey actors can move.
+  The casualty suite checks hit selection, ground clearance, planted feet,
+  raised torso hit volumes and replay of the three additional wound falls.
+  Run these checks before the presentation suite and match workers.
   The offline suite also runs `test-voxel-territory-presentation.mjs`, `test-voxel-territory-rules.mjs`,
   `test-voxel-territory-specialists.mjs`, `test-voxel-territory-teamplay.mjs` and
   `test-voxel-territory-frostpass.mjs` once before the match workers for presentation,

@@ -263,8 +263,15 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   with a shared 1.1 visual multiplier independent of the physics shove.
   Leave actual aim untouched and suppress both animations in reduced motion.
   `fallen-contact.js` shares fall direction and wall clearance with the rig.
-  Trace bullets against low volumes along the body, including prone and
-  crawling poses. Stop at nearer cover or actors. `recovery.js` adds a 250 ms
+  `wound-fall.js` picks the original fall, a drop to both knees, two bent
+  steps or a free collapse once per upright bullet casualty. Seed it outside
+  the match random stream. Require level clearance for forward poses and
+  preserve the rescue point, revival deadline and priority of ledge and
+  blast physics. Sample planted feet and hand off to the solver at the
+  recorded time. With reduced motion the ordinary pose can settle unaided.
+  Trace bullets against the moving chest and low volumes along the body,
+  including prone and crawling poses. Stop at nearer cover or actors.
+  `recovery.js` adds a 250 ms
   upper-body flinch per downed hit, including the final one. Leave support
   contacts, score, revive timing and reduced motion unaffected. Layer
   breathing and four help gestures onto resting, revivable bodies. On revival
@@ -272,7 +279,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   capture the visible pose and use the shared leg solver for four staggered
   rises. Keep these poses out of the physical state and reduced motion.
   `crawl.js` moves a revivable casualty at most once per injury on a clear,
-  level route away from the impact. Skip the attempt within 18 m of the tank
+  level route away from the impact. Test both bodies' oriented footprints on
+  the same level. While pinned, retry at half-second intervals before starting.
+  If contact interrupts a gait, stop travel and release the pose normally.
+  Skip the attempt within 18 m of the tank
   during an escort. Stop for aid, blocked ground or a new impulse without
   changing casualty deadlines. `overrun.js` checks both moving Frostpass
   belts against grounded casualties using the dimensions shared with the mesh.
@@ -330,7 +340,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   it into tint.w on WebGPU. Opacity stays on the instance. Keep the 24-byte
   stride and shared batches. Match the WebGPU light response in `surface-light.js`
   for WebGL, including the tunnel and first-person pass. Local highlights
-  must not increase the reflection tracing mask.
+  must not increase the reflection tracing mask. Share the gunmetal and
+  polished blade highlights across both backends. Tag wound drops and blood
+  pools explicitly so other red surfaces and debris stay dry.
   The WebGPU depth prepass reuses opaque draw ranges and skips cutouts and
   glass. Keep the conservative reverse-Z margin for both faces. Use corrected
   main-pass depth for all subsequent effects.
@@ -500,6 +512,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   command posts within 4 m of the listening camera. Preload it at round start
   and keep it audible above the outdoor bed near the set. Cancel pending playback
   on exit and mute. Rotate the five bulb pops without immediate repeats.
+  Domestic valve radios share one regional music loop per site. Use the
+  nearest intact set within 3 m in three dimensions. Follow match time and
+  cancel pending playback on exit, destruction, mute or mission end.
+  Register the case, grille, knobs, lit dial and supporting board together
+  in `excavation.js`. `lamp-damage.js` removes only the set on impact
+  or loss of support. Replay outages on quality changes and reset each leg.
   `audio.js` owns gesture-gated playback, mixing and cleanup. `footsteps.js`
   aligns recorded boot contacts, matches their energy and varies the sound
   independently of left and right. Keep the original buffers for other effects.
@@ -1038,7 +1056,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Add `AURAGO_VT_COMIC=1` to check the comic pass in play, including
   recovery from native device loss and saved settings on reopen.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 455 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 458 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

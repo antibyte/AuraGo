@@ -18,10 +18,12 @@ Maintain offline source material and reproducible preparation for the original g
   face. Keep the 16 crops aligned with `instruments.js`. See [portraits.md](portraits.md)
   for the generation prompt and row order.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
-- `masters/` contains 437 ElevenLabs MP3 deliveries, including 48 objective
+- `masters/` contains 440 ElevenLabs MP3 deliveries, including 48 objective
   transmissions, six airstrike warnings and 30 closing calls in `radio/`.
   Keep only the first trigger impulse from `foley/dry-fire.mp3` and preserve
   the stereo cadence of Field Salute in `music/promotion.mp3`.
+  Keep the three original `music/valve-*.mp3` performances full length.
+  `master.py` mixes each through the cabinet filter to a 30-second mono loop.
   Record three distinct airstrike lines with different male voices per side.
   Mix the field radio noise with keyed Morse and tuning whistles in
   `master.py`. Preserve the 10-second seamless loop and five distinct

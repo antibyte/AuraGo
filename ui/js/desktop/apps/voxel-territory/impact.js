@@ -1,6 +1,8 @@
 import { random, clamp, maxActors } from './maps.js';
 import { floorAt, clear, trace } from './world.js';
 import { fallMotion, heading } from './fall.js';
+import { forwardLanding } from './wound-fall.js';
+import { applyFinish, bloodGeometry } from './surface-light.js';
 
 // All randomness is cosmetic. Derive trajectories once from world coordinates,
 // then sample on the match clock so pauses and graphics switches preserve motion.
@@ -145,9 +147,10 @@ function scatter(world, e) {
 // Test every tile at creation so edges stop at walls and platform drops.
 function stain(world, a, motion, ground) {
     const free = (x, z, y) => clear(world, x, z, y, 0.28, 0.55);
-    const yaw = a.yaw - (motion.prone ? 0 : heading(a, motion, ground, free));
+    const forward = forwardLanding(a.fall);
+    const yaw = a.yaw - (motion.prone || forward ? 0 : heading(a, motion, ground, free));
     const track = a.fall.overrun;
-    const offset = track ? 0 : motion.prone ? 1.12 : motion.back ? -0.32 : 0.36;
+    const offset = track ? 0 : forward ? forward + 0.27 : motion.prone ? 1.12 : motion.back ? -0.32 : 0.36;
     const x = a.x + Math.cos(yaw) * offset,
         z = a.z + Math.sin(yaw) * offset;
     const rnd = random(a.id * 5437 + a.deaths * 83);
@@ -185,6 +188,10 @@ export function impactEffects(world, pool, voxel, history, stones) {
         rubble = pool(4 * 236);
     drops.name = 'Blood droplets';
     stains.name = 'Blood pools';
+    // The effect pool shares its default box with debris, steam and sparks.
+    // Give just the two liquid draws their own shared surface.
+    drops.geometry = stains.geometry = bloodGeometry();
+    drops.material.onBeforeCompile = stains.material.onBeforeCompile = applyFinish;
     rubble.name = 'Masonry fragments';
     const ground = (x, z, y) => floorAt(world, x, z, y);
     const patches = history.patches ??= new Map(), old = history.oldPatches ??= [];

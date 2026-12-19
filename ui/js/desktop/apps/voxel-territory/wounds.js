@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { maxActors } from './maps.js';
+import { applyFinish, bloodGeometry } from './surface-light.js';
 
 // Figure parts are quads, with opposite corners at vertices 0 and 2.
 // Project only on impact and when a trickle gains a new voxel. Looking
@@ -66,7 +67,8 @@ function flow(wound, age, down) {
 }
 
 export function woundEffects(parent) {
-    const marks = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshLambertMaterial(), maxActors * 2 * (length + 1));
+    const marks = new T.InstancedMesh(bloodGeometry(), new T.MeshLambertMaterial(), maxActors * 2 * (length + 1));
+    marks.material.onBeforeCompile = applyFinish;
     marks.count = 0;
     marks.name = 'Wound trickles';
     marks.frustumCulled = false;

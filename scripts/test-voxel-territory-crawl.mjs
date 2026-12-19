@@ -168,7 +168,55 @@ function gait(kit, actor, style, angle) {
     return fingerprint;
 }
 
+function stackedCasualties() {
+    const g = createMatch({ index: 6, botsOnly: true, seed: 1234 });
+    const a = g.actors[0], b = g.actors.find(v => v.team !== a.team);
+    g.actors = [a, b];
+    g.time = 7;
+    for (const actor of g.actors) Object.assign(actor, {
+        x: 14, z: -4, y: 0, hp: 0, down: 30, fall: { from: Math.PI }, crawlAt: 7,
+        yaw: 0, hitAt: 0, height: 0.6, tempo: 0.5,
+    });
+    // Perpendicular bodies cross well away from both rescue points.
+    Object.assign(b, { x: 15, z: -4.85, yaw: Math.PI / 2 });
+    for (const actor of g.actors) {
+        crawlTick(g, actor);
+        assert.ok(!actor.fall.crawl && actor.crawlAt > g.time, 'started crawling in a pile');
+        assert.equal(actor.down, 30);
+    }
+    b.down = 0;
+    b.respawn = 15;
+    b.x = a.x;
+    b.z = a.z;
+    g.time = a.crawlAt;
+    crawlTick(g, a);
+    assert.ok(!a.fall.crawl, 'a dead body must also block the roll');
+    for (const shift of [{ y: 3.2 }, { z: -5.1, yaw: 0 }, { hp: 100, fall: null }]) {
+        const free = { ...a };
+        crawlTick({ ...g, time: a.crawlAt, actors: [free, { ...b, ...shift }] }, free);
+        assert.ok(free.fall.crawl, 'separate floor, adjacent lane or standing actor blocked crawling');
+    }
+    // The top actor respawns, then another falls on the moving casualty.
+    g.time = a.crawlAt;
+    g.actors = [a];
+    crawlTick(g, a);
+    const plan = a.fall.crawl;
+    assert.equal(plan.start, g.time);
+    g.time += crawls[plan.style].brace + 0.4;
+    crawlTick(g, a);
+    assert.ok(a.x > 14);
+    const x = a.x;
+    g.actors.push({ ...b, x, hp: 75, fall: { launch: { at: g.time } } });
+    g.time += 1 / 120;
+    g.tick = 8;
+    crawlTick(g, a);
+    assert.ok(!a.crawlAt && a.fall.crawl.stop < g.time && a.fall.crawl.end < plan.end);
+    assert.equal(a.x, x, 'continued moving underneath a fallen soldier');
+    assert.equal(a.down, 30);
+}
+
 export function checkCrawling() {
+    stackedCasualties();
     travel();
     const kit = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
     const actor = snapshot(createMatch({ index: 1 })).actors[1];

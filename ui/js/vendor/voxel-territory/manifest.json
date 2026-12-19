@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1144870,
-      "sha256": "11ab65749a87780bcade1733997513e2ddc9ac084a381f3cb4e93ffc6cbf2ac1"
+      "bytes": 1151900,
+      "sha256": "5d2c6e6a0e607040d49d0b7177471490e301e9a84ade94af6316e8270a567517"
     },
     "simulation.js": {
-      "bytes": 245375,
-      "sha256": "29afdd7551325466baa04f4cd23f74216ddfcd70892b3de73e0f878310c8dbfb"
+      "bytes": 248129,
+      "sha256": "2920258329409653a29d276d078b32178cf10eea57d8857de5dc6339fa2ad5d3"
     }
   },
   "audio": {
@@ -1571,6 +1571,18 @@
     "music/theme.ogg": {
       "bytes": 4247614,
       "sha256": "e7d62bb6bd0e6c024dc002de00897a382909e91ba29ce88a13672dd8e5d4d438"
+    },
+    "music/valve-alpen.ogg": {
+      "bytes": 289615,
+      "sha256": "e604365506295dd04588f73bb4b3b5d95eece6b28899acc0883a9730d4a2073e"
+    },
+    "music/valve-rhein.ogg": {
+      "bytes": 275893,
+      "sha256": "7d4560545460168faa33e0162631c7475318097e83b79f57c2fea136dd31a5e4"
+    },
+    "music/valve-tripoli.ogg": {
+      "bytes": 282941,
+      "sha256": "064a52f0ecbfae4d664349a1fe57d057b9fdf3201f7d25bb44346f4c07aea0e2"
     },
     "pain/1.ogg": {
       "bytes": 15795,

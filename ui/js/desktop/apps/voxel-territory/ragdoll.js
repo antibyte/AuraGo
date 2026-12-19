@@ -98,16 +98,31 @@ function release(rig, a, stamp, pose, floor, world) {
     body.bonds = Float64Array.from(body.bonds);
     body.bind = null;
     const dir = a.fall?.from ?? a.yaw, run = a.fall?.speed || 0;
+    const wound = !launch && !a.fall?.crawl && a.fall?.wound;
     for (let i = 0; i < points.length; i++) {
         const v = points[i].sub(previous[i]).multiplyScalar(1 / dt);
         // Cap animated joint speeds separately from a fall through a floor.
         v.y -= vertical;
         v.clampLength(0, 3.8);
         v.y += vertical;
-        const push = a.fall?.crawl ? 0 : (i >= 7 ? 0.23 : 0.64) * (a.height < 1 ? 0.3 : 1);
-        v.x += 0.12 * run * Math.cos(a.yaw) - push * Math.cos(dir);
-        v.z += 0.12 * run * Math.sin(a.yaw) - push * Math.sin(dir);
-        if (launch) {
+        if (wound?.kind === 'loose') {
+            // Release the limbs at once. Vary the angular impulse around
+            // the hips once per injury, never per frame or per observer.
+            const arm = body.p[i * 10 + 1] - a.y;
+            const spin = arm * (1.46 + 0.24 * wound.spin);
+            const kick = i === 7 || i === 11 ? 1.55 : i === 8 || i === 12 ? 0.65 : 0;
+            const twist = (i === 2 || i === 9 || i === 10 ? -1 : i === 3 || i === 13 || i === 14 ? 1 : 0)
+                * wound.side * 0.42;
+            v.set(spin * Math.cos(wound.angle) + (kick + twist) * Math.cos(a.yaw) - 0.24 * Math.cos(dir),
+                vertical - (i < 2 ? 1.06 : 0.58) + twist,
+                spin * Math.sin(wound.angle) + (kick + twist) * Math.sin(a.yaw) - 0.24 * Math.sin(dir));
+        } else if (wound) {
+            // Keep the momentum of the sampled pose and tip the shoulders
+            // forward over the knees, independent of the incoming shot.
+            const forward = i >= 2 && i <= 6 ? 0.58 : 0;
+            v.x += forward * Math.cos(a.yaw);
+            v.z += forward * Math.sin(a.yaw);
+        } else if (launch) {
             // Differential shoulder and boot velocities rotate the torso
             // while its centre travels with the simulated actor.
             const arm = body.p[i * 10 + 1] - launch.y - 0.87;
@@ -129,10 +144,15 @@ function release(rig, a, stamp, pose, floor, world) {
                 v.z += bend * Math.sin(a.yaw) + spread * Math.cos(a.yaw);
                 v.y += wave * (joint === 3 ? (lead ? 1.8 : -0.68) : joint === 1 && lead ? 1.06 : 0);
             }
+        } else {
+            const push = a.fall?.crawl ? 0 : (i >= 7 ? 0.23 : 0.64) * (a.height < 1 ? 0.3 : 1);
+            v.x += 0.12 * run * Math.cos(a.yaw) - push * Math.cos(dir);
+            v.z += 0.12 * run * Math.sin(a.yaw) - push * Math.sin(dir);
         }
         v.toArray(body.velocity, i * 10);
     }
     if (a.fall?.ledge) body.pivot = { edge: a.fall.ledge, initial: body.p.slice(0, 40) };
+    body.wound = !!wound;
     body.hit = a.hit;
     body.life = a.life;
     body.direction = dir;
@@ -199,11 +219,13 @@ function reactions(rig, a, time, events) {
     const rest = a.fall?.crawl?.end;
     if (!q || q.hit !== a.hit || q.life !== a.life || time < q.time || rest !== q.rest) {
         q = rig.reaction = { hit: a.hit, life: a.life, pending: [], rest,
-            start: rest ?? a.fall?.launch?.at ?? a.hit + (a.height < 1 ? 0.12 : a.height < 1.6 ? 0.32 : 0.41) };
+            start: rest ?? a.fall?.launch?.at ?? a.hit + (a.fall?.wound?.release ??
+                (a.height < 1 ? 0.12 : a.height < 1.6 ? 0.32 : 0.41)) };
     }
     q.time = time;
     const slide = a.fall?.slide;
     if (slide && q.slide !== slide.at && (!rest || slide.at >= rest)) {
+        if (!rest && a.fall.wound) q.start = Math.min(q.start, slide.at);
         q.slide = slide.at;
         q.pending.push({ at: slide.at, slide });
     }

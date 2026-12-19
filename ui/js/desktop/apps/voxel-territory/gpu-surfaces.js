@@ -1,4 +1,4 @@
-import { finishLookup } from './surface-materials.js';
+import { finishHighlights, finishLookup } from './surface-materials.js';
 import { common } from './gpu-common.js';
 import { east, gateX, west } from './frostpass.js';
 
@@ -33,11 +33,12 @@ struct Varying {
     @location(7) @interpolate(flat) finish: vec4f
 }
 ${finishLookup(true)}
+${finishHighlights(true)}
 // Match the WebGL surface response. Only the opaque light pass uses this
 // lobe. It never schedules a ray or replaces the water / wet paving mask.
 fn relief(p: vec3f, pattern: f32, footprint: f32) -> vec2f {
     let fade=1.-smoothstep(.012,.065,footprint);
-    if(pattern==0. || fade<=0.){return vec2f(1,0);}
+    if(pattern<=0. || fade<=0.){return vec2f(1,0);}
     let fleck=hash(floor(p*32.))-.5;
     let fine=1.-smoothstep(.005,.028,footprint);
     var v: f32;
@@ -68,7 +69,8 @@ fn lobe(rgb: vec3f, metal: f32, weight: f32, rough: f32) -> vec4f {
 fn glint(response: vec4f, n: vec3f, eye: vec3f, dir: vec3f) -> vec3f {
     let nh=clamp(dot(n,normalize(eye+dir)),0.,1.);
     let k=1./(1.+response.w*(1.-nh*nh));
-    return response.rgb*(max(0.,dot(n,dir))*k*k);
+    let gain=select(1.,2.55,response.w>42.);
+    return response.rgb*(gain*max(0.,dot(n,dir))*k*k);
 }
 fn sheen(response: vec4f, finish: vec4f, n: vec3f, eye: vec3f) -> vec3f {
     let grazing=1.-clamp(dot(n,eye),0.,1.);
@@ -247,7 +249,10 @@ struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f, @builtin
     if(underground){light=vec3f(0.084,0.113,0.142);}
     let eye=-view/max(.0001,dist);
     var specular=vec3f(0);
-    if(finished){specular=light*sheen(response,v.finish,n,eye);}
+    if(finished){
+        specular=light*sheen(response,v.finish,n,eye);
+        if(v.finish.w<0.){specular=.18*specular+light*vtFilm(reflect(-eye,n),p,response.rgb);}
+    }
     let ndl=max(0.,dot(n,f.sun.xyz));
     if(!underground && ndl>0.){
         let solar=f.sunTint.rgb*f.sun.w*shadowAt(p,n);
@@ -297,6 +302,10 @@ struct Hands { @location(0) colour: vec4f, @builtin(frag_depth) z:f32 }
         let wear=relief(v.local,v.finish.w,max(footprint.x,max(footprint.y,footprint.z)));
         let response=lobe(v.tint.rgb*wear.x,v.finish.y,v.finish.z,clamp(v.finish.x+wear.y,.2,1.));
         rgb*=wear.x*(1.-.24*v.finish.y);
+        if(v.finish.y>=.7){
+            rgb*=1.-.43*v.finish.y;
+            rgb+=.52*response.rgb*vtPolish(reflect(-eye,n),rim,v.finish.xyz);
+        }
         rgb+=.52*sheen(response,v.finish,n,eye);
         rgb+=vec3f(.77,.63,.48)*glint(response,n,eye,key)+vec3f(.42,.64,.79)*glint(response,n,eye,rim);
         if(f.flash.r>0.){rgb+=flicker*glint(response,n,eye,normalize(vec3f(.23,.05,-.8)-v.p));}

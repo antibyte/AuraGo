@@ -116,7 +116,7 @@ export function limitPose({ root, body, head, limbs, fall }, gesture) {
 
 // Recover one bend plane per chain on the fixed physics clock. Keep it
 // continuous through extension, where a wrist alone cannot determine roll.
-export function solveLimbs({ p, frames, pivot }) {
+export function solveLimbs({ p, frames, pivot, wound }) {
     right.fromArray(p, 30).sub(delta.fromArray(p, 20)).normalize();
     up.fromArray(p, 30).add(delta.fromArray(p, 20)).sub(delta.fromArray(p, 0)).sub(delta.fromArray(p, 10));
     back.crossVectors(right, up).normalize();
@@ -175,6 +175,13 @@ export function solveLimbs({ p, frames, pivot }) {
         // Do not feed this correction back into contact velocities.
         angles(delta, q, sign, arm).sub(frame.local).clampLength(0, arm ? 0.153 : 0.112);
         compose(q, frame.local.add(delta));
+        // A knee can fold faster than the hip can turn on a free collapse.
+        // Recheck the sole against its contact plane after limiting travel.
+        // Carry the correction into the next fixed step to avoid alternating poses.
+        if (wound && !arm) {
+            supportChain(q, child, back, target.y, p, k, false, sign, 0.114);
+            angles(frame.local, q, sign, false);
+        }
         q.premultiply(torso);
     }
 }

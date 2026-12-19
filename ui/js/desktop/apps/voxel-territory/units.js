@@ -438,7 +438,8 @@ function casualty(rig, a, time, ground, clear) {
         boot.rotation.set(-thigh.rotation.x - leg.rotation.x, 0, 0);
         poseArm(upper, arm, sign, prop);
     }
-    poseFall(rig, a, fallMotion(a, time, ground), ground, clear);
+    // Without a physics handoff the reduced-motion pose must settle on its own.
+    poseFall(rig, a, fallMotion(a, time, ground, !!rig.reaction), ground, clear);
 }
 
 function afterCrawl(rig, a, time) {

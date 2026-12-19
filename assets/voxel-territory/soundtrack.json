@@ -5862,5 +5862,44 @@
     "duration_seconds": 3.0302,
     "channels": 2,
     "peak_4x": 0.48383
+  },
+  "music/valve-tripoli": {
+    "model": "eleven_music_v2_5",
+    "prompt": "Original instrumental 1940s North African radio dance from a Tripoli café, Libyan malouf flavour. A warm, nimble oud introduces a bittersweet lilting Bayati melody, answered by a single bowed violin with expressive ornaments and delicate qanun runs. Soft riq and hand darbuka, a gentle swaying pulse, lively but intimate. Small acoustic ensemble playing together in one room. No voices, synthesizers, modern production, cinematic strings, noise or effects. Exactly 30 seconds. Start on the melody immediately, two distinct phrases and a short musical turnaround into the opening downbeat, full level to the end. Pure studio recording, no sound effects.",
+    "instrumental": true,
+    "loop": true,
+    "title": "Abend in Tripolis",
+    "generation_id": "p2X9M9Y8brXTxmqlIVLM",
+    "master_sha256": "6b7f3dae43e531cf63a1a0c6b8b47a5aa352349abac62bb7736ef46319f84ffe",
+    "sha256": "064a52f0ecbfae4d664349a1fe57d057b9fdf3201f7d25bb44346f4c07aea0e2",
+    "duration_seconds": 30.0,
+    "channels": 1,
+    "peak_4x": 0.54825
+  },
+  "music/valve-rhein": {
+    "model": "eleven_music_v2_5",
+    "prompt": "Original instrumental German dance orchestra radio foxtrot, 1941, a warm little café by the Rhine. Mellow clarinet opens a memorable jaunty tune, answered by muted brass, an elegant piano fill and a little violin counter-melody, upright bass walking under brushed snare. A touch wistful in the bridge, cheeky on the return. Intimate small floor band, authentic acoustic dynamics, no modern instruments, chatter, crackle, voice or singing. Exactly 30 seconds. Start on the melody immediately, two distinct phrases and a short musical turnaround into the opening downbeat, full level to the end. Pure studio recording, no sound effects.",
+    "instrumental": true,
+    "loop": true,
+    "title": "Rheinpromenade",
+    "generation_id": "ZEkXzmorcl6TbEtgf3f4",
+    "master_sha256": "e8f7211984e804f8c098e1b3890caaab2e4ff4b0bb7a54864c0ff6d80013db5d",
+    "sha256": "7d4560545460168faa33e0162631c7475318097e83b79f57c2fea136dd31a5e4",
+    "duration_seconds": 30.0,
+    "channels": 1,
+    "peak_4x": 0.42898
+  },
+  "music/valve-alpen": {
+    "model": "eleven_music_v2_5",
+    "prompt": "Original instrumental Austrian mountain village radio Ländler of the early 1940s, intimate Alpine parlour ensemble. A swaying three-beat tune on button accordion and singing fiddle, soft plucked zither responses, warm acoustic guitar and light upright bass. Cheerful, with one wistful turn in the middle and a tender return to the opening tune. Natural expressive tempo, no vocals, yodelling, electronic instruments, modern drums, crowd or noise. Exactly 30 seconds. Start on the melody immediately, two distinct phrases and a short musical turnaround into the opening downbeat, full level to the end. Pure studio recording, no sound effects.",
+    "instrumental": true,
+    "loop": true,
+    "title": "Am Pass",
+    "generation_id": "6Vac0dJhC7blgqJBI0L0",
+    "master_sha256": "4a7528ed6048019654552505decff038f7f88ddee89796f6190a4825fbfd9925",
+    "sha256": "e604365506295dd04588f73bb4b3b5d95eece6b28899acc0883a9730d4a2073e",
+    "duration_seconds": 30.0,
+    "channels": 1,
+    "peak_4x": 0.58662
   }
 }

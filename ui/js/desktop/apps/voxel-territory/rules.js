@@ -2,6 +2,7 @@ import { treatment } from './fieldwork.js';
 import { rank, clamp, arena } from './maps.js';
 import { profile } from './loadout.js';
 import { crawlDelay, haltCrawl } from './crawl-pace.js';
+import { woundFall } from './wound-fall.js';
 
 export const ACCURACY = 5,
     SENSE = 6,
@@ -111,7 +112,12 @@ export function damage(g, b, attacker, zone, range) {
         loss = Math.max(50, loss * 2) * (b.helmet ? 0.8 : 1);
         b.helmet = false;
     } else if (zone === 'legs') loss *= 0.72;
+    const upright = b.hp && b.height >= 1.6 && !b.climbing && !b.shock && !b.mounted && Math.abs(b.vy) < 0.25;
     suffer(g, b, attacker, loss, head, attacker);
+    if (upright && !head && !b.hp && b.down) {
+        const plan = woundFall(g, b);
+        if (plan) b.fall.wound = plan;
+    }
 }
 
 export function suffer(g, b, attacker, loss, head, source, fatal = false, paid = 0) {

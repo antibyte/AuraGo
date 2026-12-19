@@ -7,6 +7,7 @@ import { makeWorld } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { Batch, town } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js';
+import { FALL } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { highGround } from '../ui/js/desktop/apps/voxel-territory/landview.js';
 import { undergroundView } from '../ui/js/desktop/apps/voxel-territory/underground.js';
 import { bounceGrid } from '../ui/js/desktop/apps/voxel-territory/radiance.js';
@@ -31,8 +32,9 @@ async function rangeAndCancellation() {
             stop(at) { stopped.push(at); },
         }),
     };
+    let expected = 'foley/post-radio';
     const receiver = postReceiver(context, output, id => {
-        assert.equal(id, 'foley/post-radio');
+        assert.equal(id, expected);
         requests++;
         return new Promise(resolve => { release = resolve; });
     });
@@ -89,6 +91,58 @@ async function rangeAndCancellation() {
     receiver.stop();
     assert.equal(started.length, 2);
     assert.equal(stopped.length, 2);
+    state.post = null;
+    state.mode = 'survival';
+    state.camera = ear;
+    state.time = 68.5;
+    const set = { x: 0, y: 0, z: 0 }, radios = new Map([[set, []]]);
+    const world = { index: 0, carving: { radios } };
+    const listen = () => receiver.update(state, ear, world);
+    expected = 'music/valve-tripoli';
+    ear.y = 3;
+    listen();
+    assert.equal(requests, 2, 'a receiver three metres below the camera was decoded');
+    ear.y = 0;
+    ear.z = -1;
+    listen();
+    radios.clear();
+    listen();
+    release({ duration: 30 });
+    await Promise.resolve();
+    assert.equal(started.length, 2, 'a destroyed receiver started after decode');
+    radios.set(set, []);
+    listen();
+    release({ duration: 30 });
+    await Promise.resolve();
+    assert.deepEqual(started.at(-1), [true, 8.5]);
+    assert.ok(pan.value > 0 && levels.at(-1).value > 0.5);
+    ear.z = 2.99;
+    listen();
+    assert.ok(pan.value < 0 && levels.at(-1).value < 0.001 && levels.at(-1).value > 0);
+    ear.z = 3;
+    listen();
+    assert.equal(stopped.length, 3);
+    state.camera = null;
+    ear.y = -1.53;
+    ear.z = 1;
+    state.time += 2;
+    listen();
+    assert.deepEqual(started.at(-1), [true, 10.5]);
+    for (const [site, station] of ['tripoli', 'tripoli', 'tripoli', 'rhein', 'rhein', 'alpen', 'alpen'].entries()) {
+        world.index = site;
+        const change = expected !== 'music/valve-' + station;
+        expected = 'music/valve-' + station;
+        const before = requests;
+        listen();
+        assert.equal(requests - before, Number(change));
+        if (change) {
+            release({ duration: 30 });
+            await Promise.resolve();
+        }
+    }
+    radios.clear();
+    listen();
+    assert.equal(stopped.length, started.length, 'the last destroyed set is still playing');
     const next = takeRotation(bulbs);
     let last;
     for (let i = 0; i < 10; i++) {
@@ -156,7 +210,7 @@ function authoredLights() {
         const entries = [...w.carving.bulbs], cues = [];
         assert.ok(entries.length > 10, 'missing lamps on ' + sites[index].name);
         assert.ok(!entries.some(e => e.box[6] === 0xff8a30 && e.box[1] > 22), 'chimney heat is not glass');
-        const update = fixtureDamage(w, {}, null);
+        const history = {}, update = fixtureDamage(w, history, null);
         const shots = entries.map(({ box: b }) => {
             const x = (b[0] + b[3]) / 2, z = (b[2] + b[5]) / 2;
             return { type: 'shot', time: 5, x, ey: b[1] - 0.01, z, tx: x, ty: b[4], tz: z };
@@ -168,6 +222,35 @@ function authoredLights() {
             if (src) assert.ok(Array.isArray(src) ? !w.lights.includes(src) : src.broken);
         }
         if (index === 4) assert.ok(cues.some(c => c.y < -1), 'no foundry tunnel bulbs');
+        const radios = w.carving.radios;
+        assert.ok(radios.size >= 2, 'missing sideboard sets on ' + sites[index].name);
+        const [[set, parts], [other, remaining]] = radios;
+        const original = radios.size;
+        assert.equal(parts.length, 14, 'case, top, woven grille, tuning scale, knobs and supporting board');
+        const through = { type: 'shot', time: 6, x: set.x - 1, ey: set.y, z: set.z,
+            tx: set.x + 1, ty: set.y, tz: set.z };
+        update([{ ...through, tx: set.x - 0.5 }, { ...set, type: 'blast', code: 'smoke' }], false, cues);
+        assert.ok(radios.has(set), 'a blocked shot or smoke damaged the radio');
+        update([through, through], false, cues);
+        assert.equal(radios.size, original - 1);
+        assert.ok(history.brokenRadios.has(set.key));
+        for (const entry of parts) assert.equal(!!entry.empty, !entry.box.radioStand);
+        const frame = w.frames.indexOf(remaining[0].box.frame);
+        assert.ok(frame >= 0);
+        const { x, z } = other, top = remaining.find(e => e.box.radioStand).box[4];
+        // Lose only the supporting board, without intersecting the set.
+        w.carving.sync([[x - 0.9, top - 0.08, z - 0.9, x + 0.9, top, z + 0.9, -1, FALL, 0, frame]]);
+        update([], true, cues);
+        assert.ok(!radios.has(other), 'receiver survived loss of support');
+        assert.ok(remaining.every(e => e.box.radioStand || e.empty));
+        if (index === 0) {
+            const rebuilt = makeWorld(index);
+            rebuilt.carving = excavation(rebuilt, Batch, scene, mat);
+            rebuilt.lights = town(rebuilt, scene, mat, light);
+            assert.equal(rebuilt.carving.radios.size, original);
+            fixtureDamage(rebuilt, history, null);
+            assert.equal(rebuilt.carving.radios.size, radios.size, 'quality switch restored broken receivers');
+        }
         scene.traverse(n => n.geometry?.dispose());
         mat.dispose();
         light.dispose();
@@ -178,5 +261,5 @@ export async function checkFixtures() {
     await rangeAndCancellation();
     fixtures();
     authoredLights();
-    console.log('Command post range, lamp hits, blast occlusion, relighting and sound rotation passed');
+    console.log('Command post and domestic radio range, regional loops, fixture hits, collapse and replay passed');
 }

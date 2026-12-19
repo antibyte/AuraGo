@@ -95,19 +95,29 @@ function bookcase(B, wood, rnd) {
 
 function sideboard(B, L, wood) {
     B(0, 0.411, 0, 1.43, 0.788, 0.484, wood);
-    B(0, 0.806, 0, 1.48, 0.068, 0.54, honey);
+    const stand = B(0, 0.806, 0, 1.48, 0.068, 0.54, honey);
     for (const k of [-1, 1]) {
         B(0.343 * k, 0.421, 0.245, 0.657, 0.617, 0.036, dark);
         B(0.343 * k, 0.421, 0.264, 0.547, 0.51, 0.024, wood);
         B(0.083 * k, 0.486, 0.277, 0.055, 0.057, 0.05, brass);
     }
     // Valve radio, woven grille, tuning scale and a small potted plant.
-    B(-0.234, 1.026, -0.008, 0.678, 0.372, 0.273, 0x5c3122);
-    B(-0.234, 1.235, -0.008, 0.605, 0.048, 0.263, walnut);
-    B(-0.234, 1.076, 0.137, 0.563, 0.216, 0.024, 0xcaa776);
-    for (let i = -3; i <= 3; i++) B(-0.234 + i * 0.076, 1.076, 0.154, 0.028, 0.215, 0.02, walnut);
-    L(-0.234, 0.914, 0.133, 0.275, 0.048, 0.014, 0xffbc53);
-    for (const k of [-1, 1]) B(-0.234 + k * 0.244, 0.914, 0.15, 0.058, 0.063, 0.051, metal);
+    const body = B(-0.234, 1.026, -0.008, 0.678, 0.372, 0.273, 0x5c3122);
+    const parts = [body, B(-0.234, 1.235, -0.008, 0.605, 0.048, 0.263, walnut),
+        B(-0.234, 1.076, 0.137, 0.563, 0.216, 0.024, 0xcaa776)];
+    for (let i = -3; i <= 3; i++) parts.push(B(-0.234 + i * 0.076, 1.076, 0.154, 0.028, 0.215, 0.02, walnut));
+    const dial = L(-0.234, 0.914, 0.133, 0.275, 0.048, 0.014, 0xffbc53);
+    parts.push(dial);
+    for (const k of [-1, 1]) parts.push(B(-0.234 + k * 0.244, 0.914, 0.15, 0.058, 0.063, 0.051, metal));
+    // Both batches share one world-space source, including the luminous dial.
+    if (Array.isArray(body)) {
+        const radio = { x: (body[0] + body[3]) / 2, y: (body[1] + body[4]) / 2,
+            z: (body[2] + body[5]) / 2, key: body.slice(0, 6).join(',') };
+        for (const part of parts) if (Array.isArray(part)) part.radio = radio;
+        if (Array.isArray(dial)) dial.dial = true;
+        stand.radio = radio;
+        stand.radioStand = true;
+    }
     B(0.46, 0.939, 0, 0.186, 0.202, 0.19, 0xac5d38);
     B(0.46, 1.04, 0, 0.231, 0.048, 0.229, 0xd68b55);
     for (let i = 0; i < 8; i++) {

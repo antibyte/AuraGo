@@ -3,6 +3,8 @@ import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, 
     Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene } from 'three';
 import { drawLists, meshCache } from '../ui/js/desktop/apps/voxel-territory/gpu-batches.js';
 import { Finish, kitFinish } from '../ui/js/desktop/apps/voxel-territory/surface-materials.js';
+import { bloodGeometry } from '../ui/js/desktop/apps/voxel-territory/surface-light.js';
+import { heldItem } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
 import { Batch } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { loadResources } from '../ui/js/desktop/apps/voxel-territory/game.js';
 
@@ -94,6 +96,11 @@ function alphaOrder() {
 
 function materialFaces() {
     const F = Finish;
+    const knife = heldItem('knife'), blood = bloodGeometry();
+    const tagsUsed = new Set(knife.geometry.attributes.vtSurface.array);
+    for (const id of [F.leather, F.blued, F.brass, F.blade]) assert.ok(tagsUsed.has(id));
+    assert.ok(!tagsUsed.has(F.blood));
+    assert.ok(blood.attributes.vtSurface.array.every(id => id === F.blood));
     // Unrelated swatches, soles and facial details sharing a kit slot
     // must not take the finish of a rifle, a boot or a metal button.
     assert.equal(kitFinish('boot', 5), F.leather);
@@ -135,7 +142,7 @@ function materialFaces() {
             return { getMappedRange: () => bytes, unmap() {}, destroy() {} };
         },
     }, { VERTEX: 1, INDEX: 2, COPY_DST: 4 });
-    for (const geometry of [original, cut, new BoxGeometry()]) {
+    for (const geometry of [original, cut, knife.geometry, blood, new BoxGeometry()]) {
         const data = new Uint8Array(cache.get(geometry).vertices.getMappedRange());
         assert.equal(data.length, geometry.attributes.position.count * 24);
         for (let i = 0; i < geometry.attributes.position.count; i++) {
@@ -144,6 +151,7 @@ function materialFaces() {
         geometry.dispose();
     }
     cache.dispose();
+    knife.material.dispose();
     material.dispose();
 }
 

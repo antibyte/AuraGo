@@ -8,6 +8,9 @@ import { personnel } from '../ui/js/desktop/apps/voxel-territory/personnel.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { bodyContacts } from '../ui/js/desktop/apps/voxel-territory/body-contact.js';
 import { changeUniform } from '../ui/js/desktop/apps/voxel-territory/scouting.js';
+import { damage } from '../ui/js/desktop/apps/voxel-territory/rules.js';
+import { fallenContact } from '../ui/js/desktop/apps/voxel-territory/fallen-contact.js';
+import { woundFall } from '../ui/js/desktop/apps/voxel-territory/wound-fall.js';
 
 const flat = () => 0;
 const room = () => true;
@@ -160,10 +163,84 @@ function crossedBodies(kit, base) {
     assert.ok(top.limbs.every(l => height(l.boot) < height(top.head) + 0.32), 'inverted resting pose');
 }
 
+function checkWoundFalls(kit) {
+    const g = createMatch({ index: 6, botsOnly: true, seed: 1234 });
+    const [a, enemy] = g.actors;
+    Object.assign(a, { x: 14, y: 0, z: -4, yaw: 0, pitch: 0, height: 1.75, vy: 0 });
+    Object.assign(enemy, { x: 20, y: 0, z: -4, team: 1 - a.team });
+    g.actors = [a, enemy];
+    const rolls = new Map();
+    for (let tick = 0; tick < 96; tick++) {
+        g.tick = tick;
+        const plan = woundFall(g, a);
+        assert.deepEqual(woundFall(g, a), plan, 'fall depends on observer timing');
+        const kind = plan?.kind ?? 'original';
+        if (!rolls.has(kind)) rolls.set(kind, tick);
+    }
+    assert.deepEqual([...rolls.keys()].sort(), ['knees', 'loose', 'original', 'steps']);
+    const pos = n => n.getWorldPosition(new Vector3());
+    for (const [kind, tick] of rolls) {
+        g.tick = tick;
+        const victim = { ...a, hp: 1 };
+        g.actors[0] = victim;
+        damage(g, victim, enemy, 'body', 6);
+        assert.equal(victim.down, g.time + 30);
+        assert.equal(victim.fall.wound?.kind ?? 'original', kind);
+        if (kind === 'original') continue;
+        const b = snapshot(g).actors[0];
+        const render = (m, time, quiet = false) => m.update(b, time, false, flat, room, quiet, null, []);
+        const model = kit.soldier(0, 0, 1);
+        const [body, left, right] = model.root.children;
+        if (kind !== 'loose') {
+            enemy.x = a.x + 0.9;
+            assert.equal(woundFall(g, victim), undefined, 'stepped through a nearby soldier');
+            enemy.x = 20;
+            assert.equal(woundFall(g, { ...victim, y: 2 }), undefined, 'stepped off a ledge');
+            if (kind === 'knees') {
+                render(model, 0.58);
+                for (const leg of [left, right]) assert.ok(pos(leg.children[0]).y < 0.17);
+                assert.ok(pos(body).y > 0.49 && pos(body).y < 0.56);
+            } else {
+                const boots = [left, right].map(n => n.children[0].children[0]);
+                if (b.fall.wound.side === 1) boots.reverse();
+                render(model, 0.38);
+                const first = pos(boots[0]);
+                assert.ok(first.x > a.x + 0.25 && pos(boots[1]).x < a.x + 0.02);
+                assert.ok(pos(body.children[2]).x > pos(body).x + 0.23);
+                render(model, 0.73);
+                assert.ok(Math.abs(pos(boots[0]).x - first.x) < 0.01 && pos(boots[1]).x > a.x + 0.5);
+            }
+            const c = chest(model);
+            const shooter = { x: c.x, y: 0, z: a.z - 3, height: c.y / 0.9 };
+            const probe = time => fallenContact({ ...g, time }, shooter, victim, 0, 0, 1, 5);
+            assert.ok(probe(kind === 'steps' ? 0.73 : 0.58), 'missed raised torso');
+            assert.ok(!probe(2), 'high hit volume remained after landing');
+        }
+        render(model, 2.5);
+        const rest = chest(model);
+        assert.ok(rest.y < 0.57 && (kind === 'loose' || rest.x > a.x + 0.78), kind + ' did not land');
+        for (const hz of [30, 144]) {
+            const replay = kit.soldier(0, 0, 1);
+            for (let i = 0; i <= 2.5 * hz; i++) render(replay, i / hz);
+            assert.ok(chest(replay).distanceTo(rest) < 0.01, kind + ' changed with frame rate');
+        }
+        const quiet = kit.soldier(0, 0, 1);
+        render(quiet, 2.5, true);
+        assert.ok(chest(quiet).y < 0.5, 'reduced motion left a soldier kneeling');
+    }
+    g.tick = rolls.get('steps');
+    for (const change of [{ height: 0.58 }, { vy: -5 }, { climbing: true }]) {
+        const victim = { ...a, hp: 1, ...change };
+        damage(g, victim, enemy, 'body', 6);
+        assert.ok(!victim.fall.wound);
+    }
+}
+
 export function checkCasualties() {
     const data = JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json'));
     const kit = armory(data);
     casting(kit, data);
+    checkWoundFalls(kit);
     const base = snapshot(createMatch({ index: 1 })).actors[1];
     for (const team of [0, 1]) for (let role = 0; role < 5; role++) outfit(kit, team, role);
     for (const hz of [30, 60, 144]) contact(kit, base, false, false, hz);

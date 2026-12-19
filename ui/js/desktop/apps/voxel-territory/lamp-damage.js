@@ -10,7 +10,7 @@ export function bulb(box, source = null, lights = null) {
 }
 
 // The worker has already stopped this shot at a wall, terrain or a body.
-// A thin glass cover can break along that segment without stopping a bullet.
+// Small breakable fittings can be hit anywhere along that segment.
 function crosses(b, e) {
     let lo = 0, hi = 1;
     for (let k = 0; k < 3; k++) {
@@ -38,12 +38,33 @@ function exposed(world, b, e) {
     return d < 0.06 || trace(world, e.x, e.y, e.z, dx / d, dy / d, dz / d, d) >= d - 0.04;
 }
 
+function lostRadioPart(entry, radio) {
+    if (entry.empty) return true;
+    const { box, group } = entry, pieces = group.changed.get(entry);
+    if (!pieces) return false;
+    // Chipping a corner of the cabinet need not take down its receiver.
+    return !box.radioStand || !pieces.some(b => b[0] <= radio.x && b[3] >= radio.x &&
+        b[2] <= radio.z && b[5] >= radio.z && b[4] >= box[4] - 0.01);
+}
+
 // Outages are presentation state, like soot. Keep just stable bounds across
 // renderer/quality changes. A replay must not replay the pop or the shards.
 export function fixtureDamage(world, history, bounce) {
     const broken = history.brokenBulbs ??= new Set();
+    const silent = history.brokenRadios ??= new Set();
+    const radios = world.carving.radios;
     const fixtures = world.carving.bulbs;
     let dirty = false;
+    function breakRadio(radio, parts) {
+        silent.add(radio.key);
+        radios.delete(radio);
+        for (const entry of parts) {
+            if (entry.box.radioStand) continue;
+            if (bounce && entry.box.dial) extinguishBounce(bounce, entry.box);
+            world.carving.discard(entry);
+        }
+        dirty = true;
+    }
     function breakGlass(entry, hit, events) {
         const b = entry.box, source = b.bulb.source;
         broken.add(entry.key);
@@ -73,11 +94,16 @@ export function fixtureDamage(world, history, bounce) {
             fixtures.delete(entry);
         }
     }
+    for (const [radio, parts] of radios) if (silent.has(radio.key)) breakRadio(radio, parts);
     finish();
     return (events, edits, cues) => {
         for (const e of events) {
             const shot = e.type === 'shot' && Number.isFinite(e.ey);
             if (!shot && (e.type !== 'blast' || e.code === 'smoke')) continue;
+            for (const [radio, parts] of radios) {
+                if (parts.some(({ box }) => !box.radioStand && (shot ? crosses(box, e) : exposed(world, box, e))))
+                    breakRadio(radio, parts);
+            }
             for (const entry of fixtures) {
                 if (shot ? crosses(entry.box, e) : exposed(world, entry.box, e)) {
                     breakGlass(entry, e, cues);
@@ -90,6 +116,9 @@ export function fixtureDamage(world, history, bounce) {
             if (!entry.empty && !entry.group.changed.has(entry)) continue;
             breakGlass(entry);
             fixtures.delete(entry);
+        }
+        if (edits) for (const [radio, parts] of radios) {
+            if (parts.some(entry => lostRadioPart(entry, radio))) breakRadio(radio, parts);
         }
         finish();
     };

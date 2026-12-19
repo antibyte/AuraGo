@@ -389,7 +389,7 @@ export function createAudio(asset, options) {
             beds.update(s, p, world, inside, play);
             mechanics.update(s, p, play);
             tools.update(s, p, world.tunnel);
-            receiverSet.update(s, p);
+            receiverSet.update(s, p, world);
         }
         const indoor =
             inside || world.site.blocks.some(([x, z, w, d]) => Math.abs(p.x - x) < w / 2 && Math.abs(p.z - z) < d / 2);

@@ -26,7 +26,7 @@ export function excavation(world, Batch, scene, material) {
         for (let i = tile(box[0] - pad); i <= right; i++)
             for (let j = tile(box[2] - pad); j <= far; j++) fn(i * 512 + j);
     }
-    const bulbs = new Set();
+    const bulbs = new Set(), radios = new Map();
     function register(mesh, boxes) {
         const groups = new Map();
         for (let i = 0; i < boxes.length; i++) {
@@ -40,6 +40,7 @@ export function excavation(world, Batch, scene, material) {
             }
             const entry = { box, group, i };
             if (box.bulb) bulbs.add(entry);
+            if (box.radio) attach(radios, box.radio, entry);
             if (box.frame) attach(members, box.frame, entry);
             if (box.mount) attach(mounts, box.mount, entry);
             const pile = world.walls[box[8]];
@@ -459,5 +460,5 @@ export function excavation(world, Batch, scene, material) {
         b[6] = 0x282522;
         replace(entry, pieces);
     }
-    return { register, sync, surface, face, detachPanels, bulbs, shatter, flush };
+    return { register, sync, surface, face, detachPanels, bulbs, radios, discard, shatter, flush };
 }

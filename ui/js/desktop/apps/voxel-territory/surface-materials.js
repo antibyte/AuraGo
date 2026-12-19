@@ -4,10 +4,12 @@ export const Finish = Object.freeze({
     plain: 0, timberX: 1, timberY: 2, timberZ: 3, walnutX: 4, walnutY: 5, walnutZ: 6,
     sandstone: 7, limestone: 8, granite: 9, brick: 10, slate: 11,
     leather: 12, blued: 13, steel: 14, brass: 15, enamel: 16, iron: 17, basalt: 18,
+    blade: 19, blood: 20,
 });
 const F = Finish;
 
 // Perceptual roughness, metallic fraction, specular weight, grain pattern.
+// A negative pattern selects a wet film instead of pigment relief.
 // Zero leaves existing paint, cloth, skin, rubber, terrain and FX alone.
 const profiles = [
     [1, 0, 0, 0],
@@ -15,8 +17,9 @@ const profiles = [
     ...[4, 5, 6].map(axis => [0.48, 0, 0.78, axis]),
     [0.94, 0, 0.27, 7], [0.76, 0, 0.47, 8], [0.57, 0.06, 0.67, 9],
     [0.89, 0, 0.34, 10], [0.63, 0.04, 0.59, 11],
-    [0.44, 0, 0.96, 0], [0.36, 0.72, 0.85, 0], [0.25, 0.88, 0.94, 0],
+    [0.44, 0, 0.96, 0], [0.29, 0.72, 1.12, 0], [0.24, 0.88, 1.05, 0],
     [0.30, 0.81, 0.82, 0], [0.54, 0.14, 0.70, 0], [0.61, 0.56, 0.68, 0], [0.71, 0.05, 0.48, 12],
+    [0.20, 1, 1.29, 0], [0.22, 0, 1.85, -1],
 ];
 
 export function finishLookup(wgsl) {
@@ -25,6 +28,41 @@ export function finishLookup(wgsl) {
     const value = row => vec + '(' + row.map(v => v.toFixed(2)).join(',') + ')';
     const cases = profiles.slice(1).map((row, i) => 'case ' + (i + 1) + ': { return ' + value(row) + '; }');
     return signature + ' { switch(id){\n' + cases.join('\n') + '\ndefault: { return ' + value(profiles[0]) + '; } } }\n';
+}
+
+// Analytic reflections shared by the hand pass and wet particles. Project
+// the view ray onto a narrow bright sky band with a softer shoulder. The
+// sun-relative rim moves it during turns, even on a flat receiver. No clock,
+// added light, texture lookup or screen reflection ray is needed.
+export function finishHighlights(wgsl) {
+    const v = wgsl ? 'vec3f' : 'vec3', f = wgsl ? 'let' : 'float';
+    const noise = wgsl ? 'noise' : 'vtNoise';
+    const signature = (name, args) => wgsl
+        ? `fn ${name}(${args.map(a => a + ': vec3f').join(', ')}) -> vec3f`
+        : `vec3 ${name}(${args.map(a => 'vec3 ' + a).join(', ')})`;
+    return `
+${signature('vtPolish', ['r', 'rim', 'finish'])} {
+    ${f} shift=.25*(rim.x+.35)-.14*(rim.z+.64);
+    if(finish.y==1.) {
+        ${f} d=(dot(r,${v}(-.64,.62,-.46))-.78-.72*shift)/.033;
+        ${f} band=1./(1.+d*d);
+        return ${v}(.78,.93,1.)*(1.55*band+5.4*band*band*band);
+    }
+    ${f} d=(abs(r.y+.29*r.x)-.32-shift)/(.012+.085*finish.x);
+    ${f} band=1./(1.+d*d);
+    ${f} sky=smoothstep(-.2,.2,r.y);
+    return ${v}(.68,.86,1.)*(.54+sky)*(.67*band+1.68*band*band*band);
+}
+// Use continuous world coordinates so neighbouring stain tiles share a
+// reflection, including at the boundary between two terrain cells.
+${signature('vtFilm', ['r', 'p', 'f0'])} {
+    ${f} ripple=.14*(${noise}(p.xz*7.3)-.5)+.058*(${noise}(p.zx*19.7)-.5);
+    ${f} edge=(r.y+.14*r.x-.36+ripple)/.022;
+    ${f} high=(.35*r.x+.47*r.z+.65*r.y-.74+ripple)/.024;
+    ${f} band=max(1./(1.+edge*edge),.86/(1.+high*high));
+    return f0*(${v}(1.,.51,.44)*(.09+.56*band)+3.6*band*band*band);
+}
+`;
 }
 
 // Explicit swatches from the scenery, joinery and equipment palettes. No
@@ -52,7 +90,8 @@ register(F.basalt, 0x494647, 0x313d4b);
 register(F.iron, 0x47565a, 0x344040, 0x343838, 0x40525c, 0x444749, 0x475354, 0x343b3c, 0x3c3935);
 register(F.brass, 0xcb934b, 0xc89248, 0xc38d49, 0xc49953, 0xd79c49, 0xd79c4f, 0xc9974e, 0x98603a,
     0xb38a51, 0x9a7848, 0xffbb4a, 0xd1a34b, 0x955121);
-register(F.steel, 0x899490, 0x899899, 0xe4eeed, 0xaab8b8, 0xf6f7ed, 0x707877);
+register(F.steel, 0x899490, 0x707877);
+register(F.blade, 0x899899, 0xe4eeed, 0xaab8b8, 0xf6f7ed);
 register(F.blued, 0x353c3d, 0x1c2221, 0x323837, 0x536060, 0x252f2c, 0x526266, 0x303934, 0x46514b);
 register(F.leather, 0x784934, 0x432d24);
 register(F.enamel, 0x687467, 0x85805b, 0x897d48, 0xb6a066, 0xba9e66, 0x626044);
