@@ -204,14 +204,14 @@ Debug at level 2 never optimizes, so only the toggles matter there. Level 0 runs
 
 | | Debug | IDE-Run | Release |
 |---|---|---|---|
-| IR | L0, then resume | L1 (all passes, inline ≤ 30), then resume | L1 (all passes, base inline budget 60, specialized leaf ≤ 120, single call ≤ 200), then resume |
+| IR | L0, then resume | L1 (all passes except selfinline, inline ≤ 30), then resume | L1 (all passes, base inline budget 60, specialized leaf ≤ 120, single call ≤ 200), then resume |
 | Fuel checks | yes | yes | no |
 | Fuel | local counter, thinning | local counter, thinning | none |
 | Name section | yes | yes | no |
 | Debug map | full P1 map | full P1 map | full P1 map |
 | Semantics | identical | identical | identical |
 
-- **Passes.** `wasbas-dev passes` lists the optimizer passes and the profiles that run them. The inline limits count the IR values of the callee: IDE-Run inlines a callee of at most 30 values; Release inlines one of at most 60 values, or of at most 200 values when the module calls it from one place only. Recursive functions are never inlined. Debug runs no optimizer. At level 1, `wasbas-dev ir` and `run` use the Release set with `--profile release` and the IDE-Run set otherwise.
+- **Passes.** `wasbas-dev passes` lists the optimizer passes and the profiles that run them. The inline limits count the IR values of the callee: IDE-Run inlines a callee of at most 30 values; Release inlines one of at most 60 values, or of at most 200 values when the module calls it from one place only. `inline` never inlines a recursive function. Release also runs `selfinline`, which copies a small, directly recursive function (at most 30 body values) into itself for two levels; IDE-Run does not. After `inline` removes the functions that no entry point reaches, a second `promote` also turns a module variable that only inlined code used into a local value. `strchar` (Release and IDE-Run) reads `Mid$(s, k, 1)` as a code unit when the result is only compared with a one-character value or passed to `Len`. Debug runs no optimizer. At level 1, `wasbas-dev ir` and `run` use the Release set with `--profile release` and the IDE-Run set otherwise.
 - **Fuel.** A function that checks fuel keeps the counter in a wasm local. It loads `$wb_fuel` on entry and after every call, and stores it back before every call and return. An innermost counted loop with a constant trip count of at most 256 and no calls has no fuel check of its own: the check of the enclosing loop, or one check after the loop, pays for its iterations (`fuelthin`, on by default). When a back-edge check runs out, it calls `wb.slice` from a wrapper block in front of the loop header, so the loop body itself contains no call (`resumeloops`).
 - **Resumable loops.** A function that can suspend, for example with `Sleep` or `Flip`, re-enters a loop after a resume only through the loop header: every header on the way to the resume point gets a route parameter that leads the restore there. The function stays reducible, so codegen keeps one wasm loop per loop nest, and constants are rebuilt after each resume point instead of being saved in the frame (`resumeloops`, on in every profile). A function whose `GOTO`s already make it irreducible keeps the old resume entries.
 
@@ -993,6 +993,41 @@ wasbas-dev build --profile release --pgo calls.json -o app.wasm main.bas
 ```
 
 The first command writes a version, source digest and user function call counts only after successful completion. The second requires Release with `inline` enabled. A source change invalidates the profile. Functions with at least 32 calls and at least 5% of the busiest function's count receive extra inlining budget. Constant arguments raise the allowed size instead of lowering a cost: each constant argument adds 8 to a credit that is capped at half the budget, so a call above the plain budget is still inlined when its size fits budget plus credit. Inlining then exposes the constant arguments to constant propagation and branch folding. The extra budget applies to nonrecursive leaf functions without loops. The caller growth limit remains 2,000 IR values. Compare measured runs and module sizes on your workload before shipping a profiled build.
+
+### Code generation round 2 (2026-12-19)
+
+This round changes the base commit 9d90e8d96:
+
+- **Promotion after inlining.** `inline` removes the functions that no entry point reaches, and `promote` runs again after it. A module variable that only inlined Subs used becomes a local value, so `s = s + x` on it uses the string builder.
+- **`strchar`** (Release and IDE-Run). `Mid$(s, k, 1)` is read as a code unit, without a string, when its result is only compared with a one-character constant (or with another such value) or passed to `Len`. `Asc(Mid$(…))` was already a code-unit read in `strbuild`.
+- **String equality.** `=`, `<>`, `Select Case` and Map keys call `rt_str_eq`. It tests the reference first, then the length, then the units. Ordering comparisons keep `rt_str_cmp`.
+- **Range facts.** `range` reads `Not`, negated integers and the conditions of `If` and `Do While`. In a program without `Try` or `On Error`, a successful `Dim a(n - 1)` gives its exact length, which bounds the loop index.
+- **Array headers.** Header loads of arrays (globals, fields and elements) are hoisted out of loops. Those of array parameters are hoisted only in Release: in IDE-Run the loaded values stay live across the fuel check of short loops, and heapsort measured up to 8% slower.
+- **`Select Case`.** An Integer `Select Case` with at least four distinct constant values, a span of at most 1024 and at least half of the span in use becomes a jump table (`br_table`). Other items keep the compare chain.
+- **Powers and overflow checks.** `x ^ 2`, `x ^ 3` and `x ^ 4` with a constant exponent are multiplications in lowering, in the order that `rt_pow` uses, so the result is bit-identical. A constant addend or subtrahend needs one compare for its overflow check. A 64-bit multiplication whose operands both fit in 32 bits skips the division test.
+- **Math.** Sin, Cos, Tan, Atn, Exp and Log are imported as the JavaScript `Math` functions (`math_sin` to `math_log`, `runtime/core.js`) without wrappers.
+- **Recursion.** Release runs `selfinline` (see Passes). A small, loop-free recursive function that may suspend is split into a hot function and a resume function that holds the rewind code. Calls that do not suspend run the smaller hot function. Debug and IDE-Run give a recursive function an entry fuel check, which makes it suspendable, so the split applies there. In Release only a function that really suspends is split.
+
+Times are in ms, old build → new build, on Node v24.11.1 and an 11th Gen Intel i7-11700B. Each value is the best of 21 interleaved runs. The math row is the best of 3 alternating runs of 5, because its gain comes from the runtime and not from the module.
+
+| Kernel | Release | IDE-Run |
+|---|---|---|
+| Text scan with `Mid$` (strscan) | 22.3 → 9.0 | 26.9 → 9.8 |
+| Compare `Mid$` with a variable (v_midvar) | 73.8 → 11.6 | 111.4 → 13.2 |
+| Build a module string in a Sub (strbuildmod) | 7.1 → 0.2 | 7.8 → 0.2 |
+| Sin and Cos (math) | 26.6 → 14.4 | 27.5 → 15.2 |
+| `x ^ 2` (pow) | 11.1 → 7.8 | 17.2 → 7.6 |
+| Select Case with 16 cases (select) | 28.3 → 20.3 | 34.2 → 25.4 |
+| Long multiplication with overflow check (lmul) | 32.1 → 27.4 | 33.7 → 27.1 |
+| Long addition with overflow check (addc) | 76.4 → 67.1 | 79.8 → 69.6 |
+| fib | 28.1 → 19.5 | 175.6 → 48.6 |
+| tak | 31.7 → 19.1 | 174.3 → 56.9 |
+| hanoi | 33.5 → 33.5 | 194.1 → 63.4 |
+| Game of Life (life) | 27.4 → 22.0 | 22.5 → 21.0 |
+
+The seven kernels of `npm run bench:wasbas` are unchanged within noise. `mandelbrot`, `sieve`, `sievefn` and `strings` compile to identical bytes. `hello.bas` stays at 724 B in Release. The compile times of this round are 43.8 ms for `Check` and 346.9 ms for the Release build of the 10,000-line program; the Compile time section below keeps the 2026-12-11 values.
+
+Tried and not kept, because nothing measurable was gained: algebraic identities in `constfold`, a 32-bit `Str$`, self-inlining in IDE-Run, a fuel counter without a cached local, and a bounds check written so that V8 can merge it with its own. The companion builder for module strings was not built (risk).
 
 ### Historical baseline
 
