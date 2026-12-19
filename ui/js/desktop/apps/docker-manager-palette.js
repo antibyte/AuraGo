@@ -1,6 +1,8 @@
 /* Docker Manager command palette: Ctrl/Cmd+K (or the toolbar button) opens a list of commands built from the current
    data: open a stack, deploy/update/restart/stop it, new stack on a host, switch to a host, prepare a host. Typing narrows
-   the list (every word must match, a hit at the start of a word ranks higher); arrow keys move, Enter runs, Escape closes.
+   the list (every word must match, a hit at the start of a word ranks higher); arrow keys move, Enter runs, Escape closes. The results
+   are grouped (stacks, containers, hosts, sections, the app itself) with a glyph per command; the best group comes first, and without a
+   query every group shows its first few commands, so containers and sections are visible too.
    A classic script (window.DockerManagerPalette) with no DOM work at load. The palette is a combobox with a listbox
    (aria-activedescendant), not a native dialog, so it sits inside the app; docker-manager.js decides what a command does
    and refuses to open the palette while a dialog is open. */
@@ -14,14 +16,37 @@
 
         const isOpen = () => !!panel;
         const optionId = i => uid + '-palette-opt-' + i;
+        const GROUP = { open: 'stacks', logs: 'stacks', deploy: 'stacks', update: 'stacks', restart: 'stacks', stop: 'stacks', new_stack: 'hosts', prepare: 'hosts', switch_host: 'hosts', switch_all: 'hosts',
+            refresh: 'app', goto: 'sections', logs_container: 'containers', terminal: 'containers' };
+        const ACTION_GLYPH = { open: 'stacks', logs: 'logs', logs_container: 'logs', terminal: 'command', deploy: 'deploy', update: 'download', restart: 'restart', stop: 'stop', new_stack: 'plus', prepare: 'server',
+            switch_host: 'server', switch_all: 'server', refresh: 'refresh' };
+        const EMPTY_PER_GROUP = 6, MAX_RESULTS = 40;
+        const glyphOf = item => (item.action === 'goto' ? ((window.DockerManagerViews && window.DockerManagerViews.NAV_GLYPH) || {})[item.section] || 'overview' : ACTION_GLYPH[item.action] || 'command');
+        const groupOf = item => GROUP[item.action] || 'app';
+
+        // Ranked results, then grouped: groups appear in the order of their best match and keep the ranking inside. Without a query every
+        // group is cut to its first few commands (the list is then an overview, not a wall).
+        function arrange(query) {
+            const ranked = sm.rankItems(items, query, query.trim() ? MAX_RESULTS : 400), order = [], groups = new Map();
+            for (const item of ranked) {
+                const id = groupOf(item);
+                if (!groups.has(id)) { groups.set(id, []); order.push(id); }
+                if (query.trim() || groups.get(id).length < EMPTY_PER_GROUP) groups.get(id).push(item);
+            }
+            return order.map(id => ({ id, items: groups.get(id) }));
+        }
 
         function render() {
-            const query = input.value;
-            results = sm.rankItems(items, query, 40);
+            const query = input.value, groups = arrange(query);
+            results = groups.flatMap(group => group.items);
             index = Math.min(index, Math.max(0, results.length - 1));
-            listEl.innerHTML = results.length ? results.map((item, i) => '<li class="dm-palette-item" role="option" id="' + optionId(i) + '" data-index="' + i + '" aria-selected="' + (i === index) + '">'
-                + sm.highlight(item.label, query).map(part => (part.hit ? '<mark>' + esc(part.text) + '</mark>' : esc(part.text))).join('') + '</li>').join('')
-                : '<li class="dm-palette-empty" role="presentation">' + esc(t('palette_empty')) + '</li>';
+            let at = 0;
+            listEl.innerHTML = results.length ? groups.map(group => '<li class="dm-palette-group" role="presentation" data-group="' + group.id + '">' + esc(t('palette_group_' + group.id)) + '</li>' + group.items.map(item => {
+                const i = at++;
+                return '<li class="dm-palette-item" role="option" id="' + optionId(i) + '" data-index="' + i + '" data-action-kind="' + esc(item.action) + '" aria-selected="' + (i === index) + '">' + views.glyph(glyphOf(item))
+                    + '<span class="dm-palette-label">' + sm.highlight(item.label, query).map(part => (part.hit ? '<mark>' + esc(part.text) + '</mark>' : esc(part.text))).join('') + '</span><kbd class="dm-kbd dm-palette-enter" aria-hidden="true">\u21b5</kbd></li>';
+            }).join('')).join('')
+                : '<li class="dm-palette-empty" role="presentation">' + views.glyph('search') + '<span>' + esc(t('palette_empty')) + '</span></li>';
             input.setAttribute('aria-activedescendant', results.length ? optionId(index) : '');
             liveEl.textContent = results.length ? t('palette_count', { count: results.length }) : t('palette_empty');
             listEl.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
@@ -56,6 +81,7 @@
                 + '<div class="dm-palette-input">' + views.glyph('command') + '<input type="text" class="dm-palette-field" role="combobox" aria-expanded="true" aria-controls="' + listId + '" aria-autocomplete="list" aria-activedescendant=""'
                 + ' autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="' + esc(t('palette_placeholder')) + '" aria-label="' + esc(t('palette_title')) + '"><kbd class="dm-kbd">Esc</kbd></div>'
                 + '<ul class="dm-palette-list" role="listbox" id="' + listId + '" aria-label="' + esc(t('palette_title')) + '"></ul>'
+                + '<div class="dm-palette-foot" aria-hidden="true"><span><kbd class="dm-kbd">\u2191</kbd><kbd class="dm-kbd">\u2193</kbd> ' + esc(t('palette_hint_nav')) + '</span><span><kbd class="dm-kbd">\u21b5</kbd> ' + esc(t('palette_hint_run')) + '</span><span><kbd class="dm-kbd">Esc</kbd> ' + esc(t('palette_hint_close')) + '</span></div>'
                 + '<div class="dm-sr-only" role="status" aria-live="polite" data-palette-live></div></div>';
             root.append(panel);
             input = panel.querySelector('input');

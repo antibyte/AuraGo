@@ -1,3 +1,129 @@
 /* Docker Manager resources: images, volumes and networks sections. Same rules as desktop-app-docker-manager.css (tokens only, no hex colours,
    motion only inside @media (prefers-reduced-motion: no-preference) on body:not([data-animations="false"]) selectors); scripts/test-docker-manager-ui.mjs
-   guards every desktop-app-docker-manager*.css file. Empty until the resources task fills it. */
+   guards every desktop-app-docker-manager*.css file. Calm by default: rows are neutral, only the notices carry a tone; the size bars are steps of one hue. */
+.dm-section:is([data-section-body="images"], [data-section-body="volumes"], [data-section-body="networks"]) { container: dmr / inline-size; }
+.dm-res { display: grid; align-content: start; gap: var(--ds-space-3); min-width: 0; padding: var(--ds-space-3); }
+
+/* Storage header */
+.dm-res-store { display: grid; gap: var(--ds-space-3); padding: var(--ds-space-3) var(--ds-space-4); }
+.dm-res-store-head { display: flex; align-items: center; gap: var(--ds-space-2); }
+.dm-res-store-head h3 { flex: 1; margin: 0; color: var(--vd-theme-muted); font-size: 13px; font-weight: 600; }
+.dm-res-store-figures { display: flex; flex-wrap: wrap; gap: var(--ds-space-2) var(--ds-space-6); }
+.dm-res-fig { display: grid; gap: 2px; min-width: 0; }
+.dm-res-fig-val { font-size: 26px; font-weight: 650; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.dm-res-fig-label { color: var(--vd-theme-muted); font-size: 13px; }
+.dm-res-fig:not(:first-child) .dm-res-fig-val { font-size: 20px; }
+.dm-res-store .dm-segs-wrap { display: grid; }
+.dm-res-store .dm-segs { height: 10px; }
+.dm-res-store .dm-segs-legend { gap: 4px var(--ds-space-4); margin-top: var(--ds-space-3); }
+.dm-res-store .dm-segs-legend li { gap: 6px; }
+.dm-res-store .dm-segs-name { color: var(--vd-text); }
+.dm-res-store[data-own="images"] [data-seg="images"] .dm-segs-name, .dm-res-store[data-own="volumes"] [data-seg="volumes"] .dm-segs-name { font-weight: 650; }
+.dm-res-store-skel { display: grid; gap: var(--ds-space-2); }
+.dm-res-note-inline { display: flex; align-items: center; gap: var(--ds-space-2); margin: 0; color: var(--dm-warn-text); font-size: 13px; }
+
+/* Toolbar of the section */
+.dm-res-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2) var(--ds-space-3); }
+.dm-res-count { color: var(--vd-theme-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.dm-res-bar .dm-btn[data-quiet="true"] { color: var(--vd-theme-muted); }
+
+/* Notices per host */
+.dm-res-notes { display: grid; gap: var(--ds-space-2); }
+.dm-res-note { --dm-note-tone: var(--dm-warn); display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2) var(--ds-space-3); padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--dm-note-tone) 50%, var(--dm-line)); border-radius: var(--vd-mat-card-radius, var(--ds-radius-md)); background: color-mix(in srgb, var(--dm-note-tone) 9%, var(--dm-card)); }
+.dm-res-note[data-tone="bad"] { --dm-note-tone: var(--dm-bad); }
+.dm-res-note[data-tone="info"] { --dm-note-tone: var(--dm-info); }
+.dm-res-note > .dm-glyph { color: var(--dm-note-tone); }
+.dm-res-note > span:not(.dm-spinner) { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.dm-res-note .dm-btn { min-height: 30px; }
+
+/* Table */
+.dm-res-tablewrap { min-width: 0; overflow: clip; border: 1px solid var(--vd-mat-card-border, var(--dm-line)); border-radius: var(--vd-mat-card-radius, var(--ds-radius-md)); background: var(--vd-mat-card, var(--dm-card)); box-shadow: var(--vd-mat-card-shadow, none); }
+.dm-res-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.dm-res-table thead th { height: 38px; padding: 0 var(--ds-space-3); overflow: hidden; border-bottom: 1px solid var(--dm-line); background: var(--vd-mat-bar-color, color-mix(in srgb, var(--vd-theme-control-bg) 60%, var(--dm-card))); color: var(--vd-theme-muted); font-family: var(--vd-mat-label-font, inherit); font-size: 13px; font-weight: 600; letter-spacing: var(--vd-mat-label-tracking, normal); text-align: left; text-overflow: ellipsis; text-transform: var(--vd-mat-label-transform, none); white-space: nowrap; }
+.dm-res-table thead th[aria-sort="ascending"], .dm-res-table thead th[aria-sort="descending"] { color: var(--vd-text); }
+.dm-res-table .dm-rc { padding: 10px var(--ds-space-3); overflow: hidden; vertical-align: middle; }
+.dm-res-table tbody .dm-rc { border-bottom: 1px solid color-mix(in srgb, var(--dm-line) 70%, transparent); }
+.dm-res-table tbody tr:last-child .dm-rc { border-bottom: 0; }
+.dm-res-table tbody tr:hover { background: var(--vd-mat-hover, var(--vd-theme-control-hover)); }
+.dm-rc-size { width: 148px; }
+.dm-rc-used { width: 27%; }
+.dm-rc-age, .dm-rc-driver { width: 112px; }
+.dm-rc-subnets { width: 200px; }
+.dm-rc-host { width: 128px; }
+.dm-rc-act { width: 84px; }
+.dm-res-table[data-kind="networks"] .dm-rc-act { width: 84px; }
+
+.dm-rname { display: grid; gap: 2px; min-width: 0; }
+.dm-rname-line { display: flex; align-items: center; gap: var(--ds-space-2); min-width: 0; }
+.dm-rname-sub { display: flex; align-items: center; gap: 4px; min-width: 0; color: var(--vd-theme-muted); font-size: 13px; }
+.dm-rname-sub code, .dm-subnet { overflow: hidden; font: 12.5px/1.4 var(--dm-mono); text-overflow: ellipsis; white-space: nowrap; }
+.dm-rtitle { min-width: 0; overflow: hidden; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.dm-rtitle.is-hash { font-family: var(--dm-mono); font-size: 13px; }
+.dm-img-name { display: inline-flex; align-items: baseline; min-width: 0; overflow: hidden; white-space: nowrap; }
+.dm-img-reg { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--vd-theme-muted); font-weight: 500; text-overflow: ellipsis; }
+.dm-img-repo { flex: 0 1 auto; min-width: 0; overflow: hidden; font-weight: 650; text-overflow: ellipsis; }
+.dm-img-tag { flex: 0 0 auto; margin-left: 6px; padding: 0 7px; border: 1px solid var(--vd-theme-border); border-radius: var(--ds-radius-xs); background: var(--vd-theme-control-bg); font: 12.5px/1.5 var(--dm-mono); }
+.dm-img-more, .dm-ub.is-more { flex: 0 0 auto; padding: 0 7px; border: 1px solid var(--vd-theme-border); border-radius: var(--ds-radius-full); color: var(--vd-theme-muted); font-size: 13px; font-variant-numeric: tabular-nums; cursor: default; }
+.dm-rmount { min-width: 0; }
+.dm-rhost-narrow { display: none; color: var(--vd-theme-muted); font-size: 13px; }
+.dm-res-badge { flex: 0 0 auto; padding: 0 8px; border: 1px solid var(--vd-theme-border); border-radius: var(--ds-radius-full); background: var(--vd-theme-control-bg); color: var(--vd-theme-muted); font-size: 13px; font-weight: 500; line-height: 1.5; white-space: nowrap; }
+.dm-res-badge[data-tone="quiet"] { border-style: dashed; background: transparent; }
+.dm-icon-btn.is-mini { width: 24px; height: 24px; border-radius: var(--ds-radius-xs); color: var(--vd-theme-muted); }
+.dm-icon-btn.is-mini .dm-glyph { width: 14px; height: 14px; }
+.dm-ractions { display: flex; justify-content: flex-end; gap: 2px; }
+
+.dm-res-size { display: grid; gap: 4px; min-width: 0; }
+.dm-res-size-val { font-variant-numeric: tabular-nums; font-weight: 600; }
+.dm-res-size .dm-meter-bar { height: 4px; }
+.dm-res-age { color: var(--vd-theme-muted); white-space: nowrap; }
+
+/* "Used by" chips: a container, a glyph only when it is not healthy, at most three and then +N */
+.dm-ubs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.dm-ub { display: inline-flex; align-items: center; gap: 4px; max-width: 160px; min-height: 24px; padding: 0 9px; border: 1px solid var(--vd-mat-btn-border, var(--vd-theme-border)); border-radius: var(--ds-radius-full); background: var(--vd-mat-btn, var(--vd-theme-control-bg)); color: var(--vd-text); font-size: 13px; line-height: 1.4; }
+button.dm-ub { cursor: pointer; }
+button.dm-ub:hover { background: var(--vd-mat-btn-hover, var(--vd-theme-control-hover)); }
+.dm-ub.is-plain { cursor: default; }
+.dm-ub-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-ub .dm-dot.has-glyph, .dm-ub .dm-dot.has-glyph .dm-glyph { width: 14px; height: 14px; }
+.dm-subnet { display: inline-block; max-width: 100%; margin-right: 4px; padding: 0 7px; border: 1px solid var(--vd-theme-border); border-radius: var(--ds-radius-xs); background: var(--vd-theme-control-bg); }
+
+/* Empty, loading, more */
+.dm-res-empty { display: grid; place-items: center; min-height: 220px; padding: var(--ds-space-5); border: 1px dashed var(--dm-line); border-radius: var(--vd-mat-card-radius, var(--ds-radius-md)); }
+.dm-res-more { display: flex; justify-content: center; }
+.dm-skel { display: block; width: 60%; height: 10px; border-radius: var(--ds-radius-full); background: color-mix(in srgb, var(--vd-text) 10%, var(--dm-card)); }
+.dm-skel.is-wide { width: 72%; height: 12px; }
+.dm-skel.is-thin { width: 38%; height: 8px; margin-top: 8px; }
+.dm-skel.is-big { width: 140px; height: 28px; }
+.dm-skel.is-bar { width: 100%; height: 10px; }
+.dm-res-table.is-skeleton .dm-rc { padding: 14px var(--ds-space-3); }
+
+/* Narrow: the section's own width decides (the drawer takes part of it). Name, size and the actions stay. */
+@container dmr (max-width: 940px) {
+    .dm-rc-age, .dm-rc-subnets { display: none; }
+    .dm-res-table[data-kind="volumes"] .dm-rc-driver { display: none; }
+    .dm-rc-used { width: 36%; }
+}
+@container dmr (max-width: 680px) {
+    .dm-rc-host { display: none; }
+    .dm-rc-driver { display: none; }
+    .dm-rhost-narrow { display: block; }
+    .dm-rc-used { width: 34%; }
+}
+@container dmr (max-width: 520px) {
+    .dm-rc-used { display: none; }
+    .dm-rc-size { width: 104px; }
+    .dm-rc-act { width: 56px; }
+    .dm-res { padding: var(--ds-space-2); }
+    .dm-res-store { padding: var(--ds-space-3); }
+    .dm-res-fig-val { font-size: 22px; }
+    .dm-res-fig:not(:first-child) .dm-res-fig-val { font-size: 18px; }
+    .dm-res-count { display: none; }
+    .dm-res-table .dm-rc { padding-inline: var(--ds-space-2); }
+}
+@media (pointer: coarse) { .dm-icon-btn.is-mini { width: 44px; height: 44px; } .dm-ub { min-height: 36px; } .dm-res-table thead th { height: 44px; } }
+
+@media (prefers-reduced-motion: no-preference) {
+    body:not([data-animations="false"]) .dm-skel { animation: dm-skel-pulse 1.4s ease-in-out infinite; }
+    body:not([data-animations="false"]) .dm-res-table tbody tr, body:not([data-animations="false"]) .dm-ub { transition: background-color .12s ease; }
+    @keyframes dm-skel-pulse { 50% { opacity: .5; } }
+}

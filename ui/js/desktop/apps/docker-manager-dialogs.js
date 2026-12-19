@@ -33,7 +33,7 @@
             // Listeners go on the per-paint view element, which the next paint replaces together with them.
             const body = content.querySelector('[data-view]');
             view.bind?.(body);
-            const first = body.querySelector('[data-autofocus]') || body.querySelector('input:not([type="hidden"]):not([type="radio"]), select, textarea, button');
+            const want = view.focus ? view.focus() : '', first = (want && body.querySelector(want)) || body.querySelector('[data-autofocus]') || body.querySelector('input:not([type="hidden"]):not([type="radio"]), select, textarea, button');
             first?.focus({ preventScroll: true });
         }
         function push(view) {
@@ -120,8 +120,9 @@
                 const settle = value => { if (!settled) { settled = true; resolve(value); } };
                 push({
                     title: o.title,
-                    html: () => '<p class="dm-dialog-copy">' + esc(o.message) + '</p>'
-                        + (o.note ? '<p class="dm-note">' + views.glyph('lock') + '<span>' + esc(o.note) + '</span></p>' : '')
+                    // A destructive question carries a warning glyph in a tinted round badge, a neutral one an info glyph.
+                    html: () => '<div class="dm-confirm"><span class="dm-confirm-icon" data-tone="' + (o.danger ? 'danger' : 'info') + '" aria-hidden="true">' + views.glyph(o.danger ? 'warning' : 'inspect') + '</span><div class="dm-confirm-body"><p class="dm-dialog-copy">' + esc(o.message) + '</p>'
+                        + (o.note ? '<p class="dm-note">' + views.glyph('lock') + '<span>' + esc(o.note) + '</span></p>' : '') + '</div></div>'
                         + actions('', button('no', dt('desktop.cancel'), { auto: true }) + button('yes', o.confirmLabel, { primary: !o.danger, danger: !!o.danger })),
                     bind(c) {
                         c.querySelector('[data-dact="no"]').addEventListener('click', () => { settle(false); pop(false); });
@@ -141,65 +142,137 @@
             });
         }
 
-        function openCleanup() {
+        // The cleanup dialog. options = {kind, hostId, select: [id or name]}: opens on that category and host and, once its list is there,
+        // preselects the items that match (an unused row of a section starts it that way). What may be removed is still decided by the list the
+        // server sends and by the confirmations below: a volume still needs its name typed, and an item the list does not contain cannot be picked.
+        function openCleanup(options) {
+            const opt = options || {};
             const hosts = store.state.hosts.length ? store.state.hosts : [{ id: 'local', name: 'Local' }];
+            const KINDS = ['images', 'containers', 'networks', 'volumes'];
             const kinds = { images: t('cleanup_images'), containers: t('cleanup_containers'), networks: t('cleanup_networks'), volumes: t('cleanup_volumes') };
             const hints = { images: t('cleanup_images_hint'), containers: t('cleanup_containers_hint'), networks: '', volumes: t('cleanup_volumes_hint') };
-            let hostId = hosts.find(h => h.id === store.state.scope)?.id || hosts[0].id;
-            let kind = 'images', items = [], results = null, error = '', busy = '', page = 0, generation = 0, limit = 200;
-            const pageSize = 50, selection = new Map();
+            // The tabs carry the short section names; the full wording ("Unused images") is their tooltip and the list's hint.
+            const tabNames = { images: t('nav_images'), containers: t('nav_containers'), networks: t('nav_networks'), volumes: t('nav_volumes') };
+            const KIND_GLYPH = { images: 'images', containers: 'containers', networks: 'networks', volumes: 'volumes' };
+            let hostId = (hosts.find(h => h.id === opt.hostId) || hosts.find(h => h.id === store.state.scope) || hosts[0]).id;
+            let kind = KINDS.includes(opt.kind) ? opt.kind : 'images', results = null, busy = '', page = 0, generation = 0, focusNext = '', notFound = false;
+            let pendingSelect = Array.isArray(opt.select) && opt.select.length ? opt.select.map(String) : null;
+            const pageSize = 50, selection = new Map(), previews = {};
             const hostName = () => hosts.find(h => h.id === hostId).name;
             const size = n => window.DockerManagerCharts.bytes(n, document.documentElement.lang);
+            const current = () => previews[kind] || { status: 'idle', items: [], limit: 200, error: '' };
+            const itemsOf = () => current().items;
+            const limitOf = () => current().limit;
             const selectOption = (value, name, selected) => '<option value="' + esc(value) + '"' + (value === selected ? ' selected' : '') + '>' + esc(name) + '</option>';
-            const field = (label, key, options) => '<label class="dm-field"><span>' + esc(label) + '</span><select data-cleanup-' + key + (busy === 'apply' ? ' disabled' : '') + '>' + options + '</select></label>';
-            const pickedSize = () => {
-                const known = [...selection.keys()].map(item => item.size).filter(n => n >= 0);
-                return known.length ? size(known.reduce((a, b) => a + b, 0)) : '—';
-            };
-            const note = () => t('cleanup_selection', { count: selection.size, size: pickedSize() });
-            const canApply = () => store.canMutate() && !busy && !results && !error && selection.size > 0 &&
+            const known = list => list.map(item => item.size).filter(n => n >= 0);
+            const sumOf = list => known(list).reduce((a, b) => a + b, 0);
+            const pickedItems = () => [...selection.keys()];
+            const canApply = () => store.canMutate() && !busy && !results && current().status === 'ok' && selection.size > 0 &&
                 (kind !== 'volumes' || [...selection].every(([item, typed]) => typed === item.id));
+
+            // Image names read as registry/path in muted type, then the repository, then the tag as a small pill; everything else is text.
+            function nameHtml(item) {
+                if (kind !== 'images') return '<span class="dm-cl-title">' + esc(item.name) + '</span>';
+                const resources = window.DockerManagerResources;
+                if (/^<none>/.test(item.name) || !resources) return '<span class="dm-cl-title">' + esc(/^<none>/.test(item.name) ? t('res_untagged') : item.name) + '</span>' + (/^<none>/.test(item.name) ? '<code class="dm-cl-sub">' + esc(String(item.id).replace(/^sha256:/, '').slice(0, 12)) + '</code>' : '');
+                const parts = resources.splitImage(item.name);
+                return '<span class="dm-cl-title">' + (parts.path ? '<span class="dm-img-reg">' + esc(parts.path) + '</span>' : '') + '<span class="dm-img-repo">' + esc(parts.repo) + '</span>' + (parts.tag ? '<span class="dm-img-tag">' + esc(parts.tag) + '</span>' : '') + '</span>';
+            }
             function listRow(item, index) {
                 const checked = selection.has(item);
-                return '<li class="dm-cleanup-row"><label><input type="checkbox" data-pick="' + index + '"' + (checked ? ' checked' : '')
-                    + (!store.canMutate() || (!checked && selection.size >= limit) ? ' disabled' : '') + '><span>' + esc(item.name) + '</span>'
-                    + (item.size >= 0 ? '<small>' + esc(size(item.size)) + '</small>' : '') + '</label>'
-                    + (kind === 'volumes' ? '<label class="dm-field"' + (checked ? '' : ' hidden') + '><span>' + esc(t('delete_type', { name: item.id })) + '</span><input autocomplete="off" data-volume-name="' + index + '" value="' + esc(selection.get(item) || '') + '"></label>' : '') + '</li>';
+                return '<li class="dm-cleanup-row dm-cl-row' + (checked ? ' is-picked' : '') + '"><label><input type="checkbox" data-pick="' + index + '"' + (checked ? ' checked' : '')
+                    + (!store.canMutate() || (!checked && selection.size >= limitOf()) ? ' disabled' : '') + '><span class="dm-cl-name">' + nameHtml(item) + '</span>'
+                    + (item.size >= 0 ? '<small class="dm-cl-size">' + esc(size(item.size)) + '</small>' : '<small class="dm-cl-size dm-muted">–</small>') + '</label>'
+                    + (kind === 'volumes' ? '<label class="dm-field dm-cl-confirm"' + (checked ? '' : ' hidden') + '><span>' + esc(t('delete_type', { name: item.id })) + '</span><input autocomplete="off" spellcheck="false" data-volume-name="' + index + '" value="' + esc(selection.get(item) || '') + '"></label>' : '') + '</li>';
             }
+            function tabHtml(k) {
+                const p = previews[k], on = k === kind;
+                let meta = '';
+                if (p && p.status === 'ok') meta = p.items.length ? p.items.length + (known(p.items).length ? ' · ' + size(sumOf(p.items)) : '') : '0';
+                else if (p && p.status === 'error') meta = '–';
+                else meta = '…';
+                return '<button type="button" role="tab" class="dm-cl-tab" data-cleanup-kind="' + k + '" data-focus-id="ck:' + k + '" title="' + esc(kinds[k]) + '" aria-selected="' + on + '" tabindex="' + (on ? '0' : '-1') + '"' + (busy === 'apply' ? ' disabled' : '') + '>'
+                    + views.glyph(KIND_GLYPH[k]) + '<span class="dm-cl-tab-text"><span class="dm-cl-tab-name">' + esc(tabNames[k]) + '</span><span class="dm-cl-tab-meta">' + esc(meta) + '</span></span></button>';
+            }
+            const tabsHtml = () => KINDS.map(tabHtml).join('');
+            // What the pick frees: the known sizes added up; items of unknown size are counted on their own, never guessed.
+            function totalHtml() {
+                const picked = pickedItems(), unknown = picked.filter(item => !(item.size >= 0)).length;
+                const sub = !picked.length ? t('cleanup_pick_hint') : unknown ? t('cleanup_total_unknown', { count: picked.length, unknown }) : t('cleanup_total_count', { count: picked.length });
+                return '<span class="dm-cl-total-label"><strong>' + esc(t('cleanup_frees')) + '</strong><span data-selection>' + esc(sub) + '</span></span><span class="dm-cl-total-size' + (picked.length ? '' : ' is-empty') + '">' + esc(picked.length ? (known(picked).length ? size(sumOf(picked)) : '–') : '–') + '</span>';
+            }
+            const skeletonRows = () => '<ul class="dm-cleanup-list dm-cl-skel" role="status" aria-label="' + esc(t('loading')) + '">' + '<li><span class="dm-skel is-wide"></span></li>'.repeat(5) + '</ul>';
             const outcome = { removed: t('diff_removed'), skipped: t('cleanup_skipped'), failed: t('cleanup_failed') };
+            const outcomeGlyph = { removed: 'check', skipped: 'minus', failed: 'xcircle' };
+            function resultHtml() {
+                const names = new Map(itemsOf().map(item => [item.id, item])), count = state => results.filter(r => r.state === state).length;
+                const freed = results.filter(r => r.state === 'removed').map(r => names.get(r.id)).filter(Boolean);
+                const bad = results.length - count('removed');
+                return '<div class="dm-cl-summary" data-tone="' + (bad ? 'warn' : 'ok') + '" role="status"><span class="dm-cl-summary-icon">' + views.glyph(bad ? 'warning' : 'checkcircle') + '</span><div><strong>'
+                    + esc(t('cleanup_result', { removed: count('removed'), total: results.length })) + '</strong><span>' + esc(known(freed).length ? t('cleanup_freed', { size: size(sumOf(freed)) }) : t('cleanup_freed_unknown')) + '</span></div></div>'
+                    + '<ul class="dm-cleanup-list dm-cl-results">' + results.map(r => '<li class="dm-cl-result" data-state="' + esc(r.state) + '"><span class="dm-cl-result-mark">' + views.glyph(outcomeGlyph[r.state] || 'xcircle') + '</span><strong>' + esc((names.get(r.id) || {}).name || r.id) + '</strong><span class="dm-cl-result-word">' + esc(outcome[r.state] || outcome.failed) + '</span>'
+                        + (r.message ? '<div class="dm-hint">' + esc(r.message) + '</div>' : '') + '</li>').join('') + '</ul>';
+            }
             function body() {
-                if (busy) return '<p role="status">' + esc(busy === 'apply' ? t('cleanup_working') : t('loading')) + '</p>';
-                if (error) return '<p class="dm-form-error" role="alert">' + esc(error) + '</p>';
-                if (results) {
-                    const names = new Map(items.map(item => [item.id, item.name]));
-                    return '<p role="status">' + esc(t('cleanup_result', { removed: results.filter(r => r.state === 'removed').length, total: results.length })) + '</p><ul class="dm-cleanup-list">'
-                        + results.map(r => '<li><strong>' + esc(names.get(r.id) || r.id) + '</strong> · ' + esc(outcome[r.state] || outcome.failed)
-                            + (r.message ? '<div class="dm-hint">' + esc(r.message) + '</div>' : '') + '</li>').join('') + '</ul>';
-                }
-                if (!items.length) return '<p role="status">' + esc(t('cleanup_empty')) + '</p>';
+                if (busy === 'apply') return '<p role="status" class="dm-cl-working"><span class="dm-spinner is-small" aria-hidden="true"></span> ' + esc(t('cleanup_working')) + '</p>';
+                const p = current();
+                if (p.status === 'idle' || p.status === 'loading') return skeletonRows();
+                if (p.status === 'error') return '<p class="dm-form-error" role="alert">' + esc(p.error) + '</p>';
+                if (results) return resultHtml();
+                const items = p.items;
+                if (!items.length) return '<div class="dm-cl-empty" role="status">' + views.glyph('checkcircle') + '<span>' + esc(t('cleanup_empty')) + '</span></div>';
                 const start = page * pageSize, end = Math.min(items.length, start + pageSize);
-                return (hints[kind] ? '<p class="dm-dialog-copy">' + esc(hints[kind]) + '</p>' : '')
-                    + (kind === 'images' && store.canMutate() ? '<label class="dm-check"><input type="checkbox" data-cleanup-page><span>' + esc(t('cleanup_select_page')) + '</span></label>' : '')
+                return (hints[kind] ? '<p class="dm-cl-hint">' + views.glyph('inspect') + '<span>' + esc(hints[kind]) + '</span></p>' : '')
+                    + (notFound ? '<p class="dm-note" role="status">' + views.glyph('lock') + '<span>' + esc(t('cleanup_not_listed')) + '</span></p>' : '')
+                    + (kind === 'images' && store.canMutate() ? '<label class="dm-check dm-cl-all"><input type="checkbox" data-cleanup-page><span>' + esc(t('cleanup_select_page')) + '</span></label>' : '')
                     + '<ul class="dm-cleanup-list">' + items.slice(start, end).map((item, i) => listRow(item, start + i)).join('') + '</ul>'
-                    + (items.length > pageSize ? '<div class="dm-dialog-actions">' + button('prev', dt('desktop.cal_previous'), { disabled: page === 0 })
+                    + (items.length > pageSize ? '<div class="dm-dialog-actions dm-cl-pager">' + button('prev', dt('desktop.cal_previous'), { disabled: page === 0 })
                         + '<span>' + (start + 1) + '–' + end + ' / ' + items.length + '</span>' + button('next', dt('desktop.cal_next'), { disabled: end === items.length }) + '</div>' : '')
-                    + (store.canMutate() ? '<p class="dm-hint" role="status" data-selection>' + esc(note()) + '</p>' : '<p class="dm-note">' + esc(t('readonly_chip')) + '</p>');
+                    + (store.canMutate() ? '' : '<p class="dm-note">' + esc(t('readonly_chip')) + '</p>');
             }
             const repaint = () => { if (top() === view) paint(); };
+            // The tabs show the size of every category; their numbers arrive one by one without touching the list (the focus and what was typed stay).
+            const repaintTabs = () => refreshPart(view, '[data-cl-tabs]', tabsHtml());
+            function applyPendingSelect() {
+                if (!pendingSelect) return;
+                const wanted = pendingSelect, items = itemsOf();
+                pendingSelect = null;
+                const normal = value => String(value).replace(/^sha256:/, '');
+                const hit = items.findIndex(item => wanted.some(w => item.id === w || (kind !== 'volumes' && normal(item.id) === normal(w)) || (kind !== 'volumes' && normal(w).length >= 12 && normal(item.id).startsWith(normal(w)))));
+                for (const item of items) if (wanted.some(w => item.id === w || (kind !== 'volumes' && (normal(item.id) === normal(w) || (normal(w).length >= 12 && normal(item.id).startsWith(normal(w))))))) selection.set(item, '');
+                notFound = hit < 0;
+                if (hit >= 0) { page = Math.floor(hit / pageSize); focusNext = kind === 'volumes' ? '.dm-cl-confirm:not([hidden]) input' : '[data-pick]:checked'; }
+            }
+            async function load(k, request) {
+                previews[k] = { status: 'loading', items: [], limit: 200, error: '' };
+                try {
+                    const data = await store.previewCleanup(hostId, k);
+                    if (generation !== request) return;
+                    previews[k] = { status: 'ok', items: data.items, limit: data.limit, error: '' };
+                    if (k === kind) applyPendingSelect();
+                } catch (e) {
+                    if (generation === request) previews[k] = { status: 'error', items: [], limit: 200, error: views.errorText(e.dm) };
+                } finally {
+                    if (generation === request) { if (k === kind) repaint(); else repaintTabs(); }
+                }
+            }
+            // The list of the shown category first, then the others for the sizes in the tabs.
             async function preview() {
                 const request = ++generation;
                 selection.clear();
-                items = []; results = null; error = ''; busy = 'preview'; page = 0;
+                results = null; busy = ''; page = 0; notFound = false;
+                for (const k of KINDS) previews[k] = { status: k === kind ? 'loading' : 'idle', items: [], limit: 200, error: '' };
                 repaint();
-                try {
-                    const data = await store.previewCleanup(hostId, kind);
-                    if (generation !== request) return;
-                    items = data.items; limit = data.limit;
-                } catch (e) {
-                    if (generation === request) error = views.errorText(e.dm);
-                } finally {
-                    if (generation === request) { busy = ''; repaint(); }
-                }
+                await load(kind, request);
+                if (generation === request) await Promise.all(KINDS.filter(k => k !== kind).map(k => load(k, request)));
+            }
+            // One category again (after a result, a failed read or a tab that has not loaded yet): the others keep what they have.
+            function reloadKind() {
+                selection.clear();
+                results = null; busy = ''; page = 0; notFound = false;
+                previews[kind] = { status: 'loading', items: [], limit: 200, error: '' };
+                repaint();
+                void load(kind, generation);
             }
             async function apply() {
                 if (!canApply()) return;
@@ -212,8 +285,8 @@
                     results = data.results;
                     if (top() !== view) toast(t('cleanup_result', { removed: results.filter(r => r.state === 'removed').length, total: results.length }));
                 } catch (e) {
-                    error = views.errorText(e.dm);
-                    if (top() !== view) toast(error, 'error');
+                    previews[kind] = Object.assign({}, current(), { status: 'error', error: views.errorText(e.dm) });
+                    if (top() !== view) toast(previews[kind].error, 'error');
                 } finally { selection.clear(); busy = ''; repaint(); }
             }
             let writable = store.canMutate();
@@ -222,15 +295,35 @@
             });
             const view = {
                 title: t('cleanup_title'), wide: true,
-                html: () => '<div class="dm-cleanup-fields">' + field(t('ns_host'), 'host', hosts.map(h => selectOption(h.id, h.name, hostId)).join(''))
-                    + field(t('cleanup_category'), 'kind', Object.entries(kinds).map(([k, label]) => selectOption(k, label, kind)).join('')) + '</div>' + body()
-                    + actions(button('refresh', t('refresh'), { disabled: !!busy }), button('close', dt('desktop.close'))
-                        + (store.canMutate() && !results && !error ? button('apply', t('action_remove'), { danger: true, disabled: !canApply() }) : '')),
+                focus: () => { const want = focusNext || '[data-cleanup-kind][aria-selected="true"]'; focusNext = ''; return want; },
+                html: () => '<div class="dm-cleanup-fields"><label class="dm-field dm-cl-host"><span>' + esc(t('ns_host')) + '</span><select data-cleanup-host' + (busy === 'apply' ? ' disabled' : '') + '>' + hosts.map(h => selectOption(h.id, h.name, hostId)).join('') + '</select></label></div>'
+                    + '<div class="dm-cl-tabs" role="tablist" aria-label="' + esc(t('cleanup_category')) + '" data-cl-tabs>' + tabsHtml() + '</div>'
+                    + '<div class="dm-cl-body" role="tabpanel">' + body() + '</div>'
+                    + (store.canMutate() && !results && current().status === 'ok' && itemsOf().length ? '<div class="dm-cl-total" data-cl-total>' + totalHtml() + '</div>' : '')
+                    + actions(button('refresh', t('refresh'), { disabled: busy === 'apply' || current().status === 'loading', glyph: 'refresh' }), button('close', dt('desktop.close'))
+                        + (results ? button('again', t('cleanup_again'), { primary: true }) : '')
+                        + (store.canMutate() && !results && current().status !== 'error' ? button('apply', t('action_remove'), { danger: true, disabled: !canApply(), glyph: 'trash' }) : '')),
                 bind(c) {
                     c.querySelector('[data-cleanup-host]').onchange = e => { hostId = e.target.value; void preview(); };
-                    c.querySelector('[data-cleanup-kind]').onchange = e => { kind = e.target.value; void preview(); };
+                    const tabList = c.querySelector('[data-cl-tabs]');
+                    const pick = tab => {
+                        if (!tab || busy === 'apply' || tab.dataset.cleanupKind === kind) return;
+                        kind = tab.dataset.cleanupKind;
+                        selection.clear(); results = null; page = 0; notFound = false;
+                        if (!previews[kind] || previews[kind].status === 'idle' || previews[kind].status === 'error') reloadKind(); else repaint();
+                    };
+                    tabList.onclick = e => pick(e.target.closest('[data-cleanup-kind]'));
+                    tabList.onkeydown = e => {
+                        const tabs = [...tabList.querySelectorAll('[data-cleanup-kind]')], at = tabs.indexOf(e.target.closest('[data-cleanup-kind]'));
+                        const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[e.key];
+                        if (at < 0 || to === undefined) return;
+                        e.preventDefault();
+                        pick(tabs[(to + tabs.length) % tabs.length]);
+                    };
                     c.querySelector('[data-dact="refresh"]').onclick = () => void preview();
                     c.querySelector('[data-dact="close"]').onclick = () => pop(false);
+                    const again = c.querySelector('[data-dact="again"]');
+                    if (again) again.onclick = () => reloadKind();
                     const applyButton = c.querySelector('[data-dact="apply"]');
                     if (applyButton) applyButton.onclick = () => void apply();
                     const boxes = [...c.querySelectorAll('[data-pick]')], pageBox = c.querySelector('[data-cleanup-page]');
@@ -239,27 +332,28 @@
                             applyButton.disabled = !canApply();
                             applyButton.removeAttribute('aria-busy');
                         }
-                        const summary = c.querySelector('[data-selection]');
-                        if (summary) summary.textContent = note();
+                        const total = c.querySelector('[data-cl-total]');
+                        if (total) total.innerHTML = totalHtml();
                         for (const box of boxes) {
-                            box.checked = selection.has(items[box.dataset.pick]);
-                            box.disabled = !writable || (!box.checked && selection.size >= limit);
+                            box.checked = selection.has(itemsOf()[box.dataset.pick]);
+                            box.disabled = !writable || (!box.checked && selection.size >= limitOf());
+                            box.closest('.dm-cl-row')?.classList.toggle('is-picked', box.checked);
                         }
                         if (pageBox) {
                             pageBox.checked = boxes.every(box => box.checked);
                             pageBox.indeterminate = !pageBox.checked && boxes.some(box => box.checked);
-                            pageBox.disabled = !pageBox.checked && selection.size + boxes.filter(box => !box.checked).length > limit;
+                            pageBox.disabled = !pageBox.checked && selection.size + boxes.filter(box => !box.checked).length > limitOf();
                         }
                     };
                     if (pageBox) pageBox.onchange = () => {
                         for (const box of boxes) {
-                            const item = items[box.dataset.pick];
+                            const item = itemsOf()[box.dataset.pick];
                             if (pageBox.checked) selection.set(item, ''); else selection.delete(item);
                         }
                         syncSelection();
                     };
                     for (const box of boxes) box.onchange = () => {
-                        const i = box.dataset.pick, item = items[i], input = c.querySelector('[data-volume-name="' + i + '"]');
+                        const i = box.dataset.pick, item = itemsOf()[i], input = c.querySelector('[data-volume-name="' + i + '"]');
                         if (box.checked) selection.set(item, ''); else selection.delete(item);
                         if (input) {
                             input.value = '';
@@ -269,7 +363,7 @@
                         syncSelection();
                     };
                     c.querySelectorAll('[data-volume-name]').forEach(input => { input.oninput = () => {
-                        selection.set(items[input.dataset.volumeName], input.value);
+                        selection.set(itemsOf()[input.dataset.volumeName], input.value);
                         if (applyButton) applyButton.disabled = !canApply();
                     }; });
                     syncSelection();
@@ -426,7 +520,7 @@
             if (status.engine_version) meta.push(t('host_engine', { version: status.engine_version }));
             const badges = (host.builtin ? badge(t('host_builtin')) : '') + (host.plaintext ? badge(t('host_plain_badge'), 'warn') : '') + (host.secret_set ? badge(t('host_secret_set')) : '');
             const busy = testing.has(host.id);
-            return '<li class="dm-hostrow" data-host-id="' + esc(host.id) + '"><span class="dm-swatch" data-host-color="' + esc(model.colorOf(host.color)) + '" aria-hidden="true"></span>'
+            return '<li class="dm-hostrow" data-host-id="' + esc(host.id) + '" data-tone="' + esc(health.tone === 'bad' || health.tone === 'warn' ? health.tone : '') + '"><span class="dm-swatch" data-host-color="' + esc(model.colorOf(host.color)) + '" aria-hidden="true"></span>'
                 + '<div class="dm-hostrow-main"><div class="dm-hostrow-name"><strong>' + esc(host.name) + '</strong>' + badges + '</div>'
                 + '<div class="dm-hostrow-sub">' + esc(meta.join(' · ')) + '</div>'
                 + '<div class="dm-hostrow-status">' + views.dot(health.tone) + '<span' + (health.message ? ' title="' + esc(health.message) + '"' : '') + '>' + esc(word) + '</span></div></div>'

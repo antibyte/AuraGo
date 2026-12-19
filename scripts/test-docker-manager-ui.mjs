@@ -2869,4 +2869,94 @@ const full = {};
     assert.ok(views.tbody({ groups, headers: false, collapsed: new Set(), state: { busy: new Set(), detail: null }, canMutate: true, multi: false }).length > 0);
 }
 
+// ---- topology: the map graph and its layout (agent C) ---------------------------------------------------------------------
+{
+    const T = window.DockerManagerTopology;
+    const svc = (project, service, extra = {}) => container(project + '-' + service, { compose_project: project, compose_service: service, labels: { 'com.docker.compose.service': service, ...(extra.deps ? { 'com.docker.compose.depends_on': extra.deps } : {}) }, networks: [project + '_default'], ...extra.c });
+    const demo = [
+        svc('shop', 'web', { deps: 'db:service_healthy:false,cache:service_started:false', c: { ports: [{ ip: '0.0.0.0', public: 8080, private: 80, type: 'tcp' }], networks: ['shop_default', 'proxy'], mounts: [{ type: 'volume', name: 'shop_assets', destination: '/a' }, { type: 'bind', source: '/srv/shop', destination: '/s' }] } }),
+        svc('shop', 'db', { c: { mounts: [{ type: 'volume', name: 'shop_pg', destination: '/var/lib/postgresql' }] } }),
+        svc('shop', 'cache', {}),
+        svc('wiki', 'app', { deps: 'db:service_started:false', c: { networks: ['wiki_default', 'proxy'], ports: [{ ip: '0.0.0.0', public: 3000, private: 3000, type: 'tcp' }] } }),
+        svc('wiki', 'db', { c: { state: 'exited', status: 'Exited (1) 2 minutes ago' } }),
+        container('traefik', { networks: ['proxy'], ports: [{ ip: '0.0.0.0', public: 443, private: 443, type: 'tcp' }] }),
+        container('alone', { networks: ['bridge'] })
+    ];
+    const listing = { stacks: [{ name: 'shop', status: 'running', services: { total: 3, running: 3 }, ports: [] }, { name: 'wiki', status: 'partial', services: { total: 2, running: 1 }, ports: [] }, { name: 'draft1', status: 'draft', services: { total: 0, running: 0 }, ports: [] }], external: [] };
+    const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    const checkLayout = (graph, size, label) => {
+        const lay = T.layout(graph, size), ids = new Set(graph.nodes.map(n => n.id));
+        eq(lay.nodes.length, graph.nodes.length, label + ': every node is placed');
+        for (let i = 0; i < lay.nodes.length; i++) for (let j = i + 1; j < lay.nodes.length; j++) assert.ok(!overlap(lay.nodes[i], lay.nodes[j]), label + ': ' + lay.nodes[i].id + ' overlaps ' + lay.nodes[j].id);
+        for (const n of lay.nodes) assert.ok(n.x >= 0 && n.y >= 0 && n.x + n.w <= lay.width && n.y + n.h <= lay.height, label + ': ' + n.id + ' lies inside the picture');
+        for (const e of lay.edges) assert.ok(ids.has(e.from) && ids.has(e.to), label + ': edge ' + e.id + ' has existing ends');
+        eq(plain(T.layout(graph, size)), plain(lay), label + ': deterministic');
+        return lay;
+    };
+    const hg = T.hostGraph({ hostId: 'local', containers: demo, stacks: listing.stacks, external: listing.external });
+    const kinds = id => hg.index[id] && hg.index[id].kind;
+    eq([kinds('s:shop'), kinds('s:wiki'), kinds('c:traefik'.padEnd(2 + 64, '0')), kinds('n:proxy'), kinds('n:bridge'), kinds('n:shop_default')], ['stack', 'stack', 'single', 'network', undefined, undefined], 'host graph: stacks, singles, shared networks only (built-in and private ones are not links)');
+    assert.ok(hg.index['s:draft1'].compact && hg.index['s:draft1'].draft, 'a draft stack goes to the compact block');
+    assert.ok(hg.index['c:' + 'alone'.padEnd(64, '0')].compact, 'a single without ports or shared networks goes to the compact block');
+    assert.ok(hg.edges.some(e => e.from === 's:shop' && e.to === 'n:proxy') && hg.edges.some(e => e.from === 'p:s:shop' && e.to === 's:shop'), 'edges: stack to network, port cluster to stack');
+    const lay1 = checkLayout(hg, { width: 1200 }, 'host layout');
+    assert.ok(lay1.blocks.length === 1 && lay1.blocks[0].count === 2, 'one compact block');
+    const path = T.neighbours(hg, 'n:proxy');
+    assert.ok(['n:proxy', 's:shop', 's:wiki', 'p:s:shop', 'p:s:wiki'].every(id => path.nodes.includes(id)) && !path.nodes.includes('s:draft1'), 'neighbours of a network: its stacks and their ports');
+    const sg = T.stackGraph({ hostId: 'local', name: 'shop', containers: demo.filter(c => c.compose_project === 'shop'), stack: {} });
+    eq([sg.index['svc:web'].col, sg.index['svc:db'].col, sg.index['svc:cache'].col, sg.index['vol:shop_pg'].col, sg.index['bind:/srv/shop'].kind], [1, 2, 2, 3, 'bind'], 'stack graph: columns by dependency depth, volumes behind the last service');
+    assert.ok(sg.edges.some(e => e.from === 'svc:web' && e.to === 'svc:db' && e.kind === 'dep') && sg.edges.some(e => e.from === 'n:proxy' && e.to === 'svc:web' && e.hidden), 'dependency edges are drawn, network members are hidden edges');
+    const lay2 = checkLayout(sg, { width: 1000 }, 'stack layout');
+    const lay3 = checkLayout(sg, { width: 420 }, 'narrow stack layout');
+    assert.equal(lay2.orientation + lay3.orientation, 'hv', 'a narrow stack column runs top-down');
+    const draft = T.stackGraph({ hostId: 'local', name: 'x', containers: [], stack: { service_list: [{ name: 'api', image: 'a:1', state: 'missing' }, { name: 'db', image: 'b:1', state: 'missing' }] } });
+    assert.ok(draft.draft && draft.nodes.filter(n => n.kind === 'service' && n.missing).length === 2, 'a draft stack shows its services as not running');
+    // scale: 150 stacks and 400 containers
+    const many = [], bigListing = { stacks: [], external: [] };
+    for (let i = 0; i < 150; i++) {
+        const name = 'stack' + String(i).padStart(3, '0');
+        bigListing.stacks.push({ name, status: 'running', services: { total: 2, running: 2 }, ports: [] });
+        many.push(svc(name, 'web', { c: { networks: [name + '_default', 'net' + (i % 9)], ports: i % 3 === 0 ? [{ ip: '0.0.0.0', public: 9000 + i, private: 80, type: 'tcp' }] : [] } }), svc(name, 'db', {}));
+    }
+    for (let i = 0; i < 100; i++) many.push(container('job' + i, { state: 'exited', status: 'Exited (0) 1 hour ago' }));
+    const t0 = performance.now();
+    const bg = T.hostGraph({ hostId: 'local', containers: many, stacks: bigListing.stacks, external: [] });
+    const bl = T.layout(bg, { width: 1400 });
+    const took = performance.now() - t0;
+    assert.ok(took < 50, 'a 150-stack graph builds and lays out in ' + Math.round(took) + ' ms, want under 50');
+    assert.ok(bg.folded === 100 && bg.index['f:stopped'], 'above 120 nodes the stopped singles fold into one node');
+    const fast = bl.nodes;
+    for (let i = 0; i < fast.length; i++) for (let j = i + 1; j < fast.length; j++) if (Math.abs(fast[i].y - fast[j].y) < 200) assert.ok(!overlap(fast[i], fast[j]), 'big layout: ' + fast[i].id + ' overlaps ' + fast[j].id);
+    eq(plain(T.layout(bg, { width: 1400 })), plain(bl), 'big layout is deterministic');
+}
+
+// ---- overview: the activity feed drops the stop that repeats a die and the die that repeats a clean stop ------------------------------------
+{
+    const O = full.DockerManagerOverview;
+    assert.equal(typeof O.create, 'function');
+    const ev = (action, t, extra = {}) => ({ host: 'local', short_id: 'abc', name: 'web', action, t, ...extra });
+    // newest first: stop (0 ms), die code 137 (200 ms ago) -> only the die stays; stop after a clean die -> only the stop stays
+    eq(O.tidyEvents([ev('stop', 5000), ev('die', 4800, { exit_code: 137 })]).map(e => e.action), ['die'], 'a die with an error code replaces the stop after it');
+    eq(O.tidyEvents([ev('stop', 5000), ev('die', 4800, { exit_code: 0 })]).map(e => e.action), ['stop'], 'a clean die folds into the stop');
+    eq(O.tidyEvents([ev('stop', 20000), ev('die', 4800, { exit_code: 137 })]).map(e => e.action), ['stop', 'die'], 'events far apart stay');
+    eq(O.tidyEvents([ev('stop', 5000, { short_id: 'other' }), ev('die', 4900, { exit_code: 1 })]).map(e => e.action), ['stop', 'die'], 'another container keeps its stop');
+    eq(O.tidyEvents(null), [], 'no list, no events');
+}
+
+// ---- resources: image names, long volume names and ages -------------------------------------------------------------------------
+{
+    const sandbox = { window: {}, console, Intl, Map, Set, JSON, Math, Date };
+    vm.runInNewContext(read('ui/js/desktop/apps/docker-manager-resources.js'), sandbox);
+    const R = sandbox.window.DockerManagerResources;
+    eq(R.splitImage('ghcr.io/immich-app/immich-server:v1.118.2'), { path: 'ghcr.io/immich-app/', repo: 'immich-server', tag: 'v1.118.2' }, 'registry, repository and tag are split');
+    eq(R.splitImage('localhost:5000/app'), { path: 'localhost:5000/', repo: 'app', tag: '' }, 'a registry port is not a tag');
+    eq(R.splitImage('nginx@sha256:0123456789abcdef').tag, 'sha256:01234567', 'a digest stands in for a missing tag');
+    const hash = 'a'.repeat(64);
+    assert.equal(R.shorten(hash), 'aaaaaaaa…aaaaaa', 'an anonymous volume name is cut in the middle');
+    assert.equal(R.shorten('nextcloud_data'), 'nextcloud_data', 'a normal name stays');
+    eq(R.ageUnit(30), { unit: 'seconds', n: 30 }, 'seconds');
+    eq(R.ageUnit(2 * 86400 + 5), { unit: 'days', n: 2 }, 'days');
+    eq(R.ageUnit(70 * 86400), { unit: 'months', n: 2 }, 'months');
+}
+
 console.log('docker-manager ui tests: stylesheet, load contract and translations ok');

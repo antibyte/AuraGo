@@ -50,9 +50,9 @@
         const lifetime = new AbortController(), signal = lifetime.signal;
         const store = Store.create({ api: ctx.api, readonly: !!ctx.readonly, scope: prefs.scope, section: prefs.section });
         const state = store.state;
-        const stacks = Stacks.create({ t, esc, model, stackModel: sm, views, groups: Groups, uid });
+        const stacks = Stacks.create({ t, esc, model, stackModel: sm, views, groups: Groups, uid, insight, charts, lang, ring: (host, id) => store.liveRing(host, id), pref: (key, fallback) => (Object.prototype.hasOwnProperty.call(ui.extra, key) ? ui.extra[key] : fallback) });
         const ui = { query: '', filter: prefs.filter, section: prefs.section, collapsed: new Set(prefs.collapsed), activeKey: '', stackNav: '', rail: '', railCounts: [], gauges: '', banners: '', rows: new Map(), grp: Groups.state(), layout: [], moreFocus: null, empty: '', drawerTop: '', drawerBody: '', list: '', top: '', overview: '', shellKey: '', ops: '', menus: '',
-            focusDrawer: false, focusStack: false, pendingFocus: '', opener: '', stackOpener: '', mark: null, count: '', extra: prefs.extra, sectionHtml: {}, narrow: '' };
+            focusDrawer: false, focusStack: false, pendingFocus: '', opener: '', stackOpener: '', mark: null, count: '', extra: prefs.extra, sectionHtml: {}, narrow: '', tbx: '', head: '' };
         let disposed = false, frame = 0, prefsTimer = 0, lastCount = '', liveFrame = 0, loadFrame = 0, gaugeFrame = 0;
         const dirtyLoads = new Set(), dirtyHosts = new Set();
         // The section objects of the cockpit (overview, map, images, volumes, networks), filled in below; -containers.js adds helpers for the table and the drawer.
@@ -69,7 +69,7 @@
         const emptyEl = q('[data-empty]'), drawerEl = q('[data-drawer]'), toastsEl = q('[data-toasts]'), liveEl = q('[data-live]'), refreshEl = q('[data-refresh]'), narrowEl = q('[data-narrow]');
         const countEl = q('[data-result-count]'), readonlyEl = q('[data-readonly-chip]'), mainEl = q('[data-main]'), filtersEl = q('[data-filters]'), newStackBtn = q('[data-new-stack]'), searchBoxEl = searchEl.closest('.dm-search');
         const stackScrollEl = q('[data-stack-scroll]'), stackListEl = q('[data-stack-list]'), paneEl = q('[data-stack-pane]'), topEl = q('[data-stack-top]'), shellEl = q('[data-stack-shell]');
-        const newstackEl = q('[data-newstack]'), opsEl = q('[data-ops]'), dialogEl = q('[data-dialog]');
+        const newstackEl = q('[data-newstack]'), opsEl = q('[data-ops]'), dialogEl = q('[data-dialog]'), toolbarExtraEl = q('[data-toolbar-extra]'), theadRowEl = q('[data-table] thead tr');
         const sectionEls = new Map([...root.querySelectorAll('[data-section-body]')].map(el => [el.dataset.sectionBody, el]));
         const tip = shell.tooltip(root, { signal });
 
@@ -162,11 +162,13 @@
             const hostKey = JSON.stringify(hosts.map(item => [item.id, item.name, item.color]));
             const rows = memos.rows([hostKey, state.scope].concat(scopeHosts.map(item => state.byHost[item.id]?.containers)), () => model.buildRows(hosts, state.byHost, state.scope));
             const multi = state.scope === 'all' && hosts.length > 1;
-            const view = memos.view([rows, ui.query, ui.filter, multi, hostKey, ui.section === 'containers'], () => {
-                const visible = model.filterRows(rows, { query: ui.query, filter: ui.filter });
-                const groups = ui.section === 'containers' ? model.groupRows(visible, { multiHost: multi, hostOrder: hosts.map(item => item.id) }) : [];
+            if (containers) containers.prune(rows);
+            const view = memos.view([rows, ui.query, ui.filter, multi, hostKey, ui.section === 'containers', containers ? containers.sig() : ''], () => {
+                const visible = model.filterRows(rows, { query: ui.query, filter: ui.filter }), order = { multi, multiHost: multi, hostOrder: hosts.map(item => item.id) };
+                // Grouping by stack and the sort of the table belong to -containers.js; without it the plain groups.
+                const groups = ui.section === 'containers' ? (containers ? containers.arrange(visible, order) : model.groupRows(visible, order)) : [];
                 // The stopped single containers of one image fold into a group entry (docker-manager-groups.js).
-                for (const group of groups) group.entries = Groups.entries(group.rows, { image: group.kind === 'single' });
+                for (const group of groups) group.entries = Groups.entries(group.rows, { image: group.kind === 'single', keepOrder: !!(containers && containers.sorted()) });
                 return { visible, groups };
             });
             const sgroups = ui.section === 'stacks'
@@ -189,7 +191,7 @@
                 canMutate: store.canMutate(), canEditHosts: store.canEditHosts(), section: ui.section, query: ui.query, hostStates, stackOps, prepareActive,
                 sgroups, stackCounts: sm.stackCounts(hosts, state.stacks, state.scope), groupView,
                 dirty: workbench.dirtyState(), pageHost: window.location.hostname, now: Date.now()
-            });
+            }, containers ? containers.extras(store.canMutate()) : {});
         }
 
         // The roving tab stop: one row (and its buttons) is in the tab order. Only what differs is written.
@@ -197,11 +199,14 @@
         const applyStackRoving = () => { ui.stackNav = shell.roving(stackListEl, 'data-snav', ui.stackNav); };
 
         function paintToolbar(snap) {
-            const view = ui.section, stacksView = view === 'stacks', containersView = view === 'containers', searchable = view !== 'overview' && view !== 'map';
+            const view = ui.section, stacksView = view === 'stacks', containersView = view === 'containers', searchable = view !== 'overview';
             for (const button of root.querySelectorAll('[data-filter]')) button.setAttribute('aria-pressed', String(button.dataset.filter === ui.filter));
             for (const el of root.querySelectorAll('[data-count]')) el.textContent = String(snap.counts[el.dataset.count]);
-            filtersEl.hidden = !containersView;
-            newStackBtn.hidden = !stacksView;
+            filtersEl.hidden = !containersView || !!(containers && containers.hasSelection() && snap.canMutate);
+            const extraHtml = containers ? containers.toolbar(snap) : '';
+            if (extraHtml !== ui.tbx) { ui.tbx = extraHtml; keepFocus(toolbarExtraEl, () => { toolbarExtraEl.innerHTML = extraHtml; }); }
+            // The overview offers New stack too (it opens the Stacks section); the cleanup button is hidden there by the overview stylesheet.
+            newStackBtn.hidden = !(stacksView || view === 'overview');
             newStackBtn.disabled = !snap.canMutate;
             searchBoxEl.hidden = !searchable;
             const g = snap.sgroups;
@@ -236,6 +241,7 @@
             const opening = drawerEl.hidden;
             if (parts.top !== ui.drawerTop) { ui.drawerTop = parts.top; keepFocus(drawerTopEl, () => { drawerTopEl.innerHTML = parts.top; }); }
             if (parts.body !== ui.drawerBody) { ui.drawerBody = parts.body; keepFocus(drawerBodyEl, () => { drawerBodyEl.innerHTML = parts.body; }); panes.patchLoads(drawerBodyEl); }
+            if (containers) containers.live(drawerBodyEl, null);
             drawerBodyEl.hidden = !!parts.live;
             drawerLiveEl.hidden = !parts.live;
             drawerEl.hidden = !!newStack.isOpen();
@@ -251,7 +257,10 @@
             const emptyHtml = views.empty(snap);
             const items = emptyHtml || !snap.visible.length ? [] : views.tbodyItems(snap);
             let changed = false;
+            const headHtml = containers ? containers.head(snap) : '';
+            if (headHtml && headHtml !== ui.head) { ui.head = headHtml; keepFocus(theadRowEl, () => { theadRowEl.innerHTML = headHtml; }); }
             keepFocus(tbodyEl, () => { changed = panes.patchRows(tbodyEl, items, ui.rows); });
+            if (containers) containers.syncHead(theadRowEl);
             if (changed) { applyRoving(); panes.patchLoads(tbodyEl); }
             tableEl.hidden = !items.length;
             if (emptyHtml !== ui.empty) { ui.empty = emptyHtml; keepFocus(emptyEl, () => { emptyEl.innerHTML = emptyHtml; }); }
@@ -263,6 +272,7 @@
         function paintStacks(snap) {
             const html = views.gate(snap) || stacks.list(snap);
             if (html !== ui.list) { ui.list = html; keepFocus(stackListEl, () => { stackListEl.innerHTML = html; }); applyStackRoving(); }
+            stacks.patch(stackListEl);
             settleMoreFocus(true);
         }
 
@@ -297,6 +307,7 @@
             if (headHtml !== ui.top) { ui.top = headHtml; keepFocus(topEl, () => { topEl.innerHTML = headHtml; }); }
             const overviewEl = shellEl.querySelector('[data-stack-overview]'), overviewHtml = stacks.overview(snap);
             if (overviewEl && overviewHtml !== ui.overview) { ui.overview = overviewHtml; keepFocus(overviewEl, () => { overviewEl.innerHTML = overviewHtml; }); panes.patchLoads(overviewEl); }
+            if (overviewEl) stacks.patch(overviewEl);
             for (const panel of shellEl.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== stack.tab;
             if (show) workbench.showTab(stack.tab);
             panes.stack(shellEl, stack, show && state.visible, ui.focusStack && stack.tab === 'terminal');
@@ -351,7 +362,7 @@
                 liveFrame = 0;
                 if (disposed) return;
                 const current = sections[ui.section], mount = sectionEls.get(ui.section);
-                store.setLiveStats(mergeLoads(panes.visibleLoads([{ root: tbodyEl, viewport: scrollEl }, { root: shellEl, viewport: paneEl }]), current && current.loads && mount && !mount.hidden ? current.loads(mount) : null));
+                store.setLiveStats(mergeLoads(containers ? containers.loads() : null, panes.visibleLoads([{ root: tbodyEl, viewport: scrollEl }, { root: shellEl, viewport: paneEl }]), current && current.loads && mount && !mount.hidden ? current.loads(mount) : null));
             });
         }
 
@@ -367,7 +378,7 @@
                 }
             }
             // No operation at all: no bar. As soon as one exists the bar is there in full height.
-            opsEl.hidden = !state.ops.length;
+            opsEl.hidden = !ops.hasEntries();
             root.dataset.opsOpen = String(ops.isOpen());
             if (store.activeOps().length) ops.startTicker(opsEl);
         }
@@ -395,6 +406,7 @@
             if (view === 'stacks') paintStacks(snap); else if (view === 'containers') paintContainers(snap); else paintSection(snap);
             paintDrawer(snap);
             root.dataset.drawerState = state.detail && !creating ? 'open' : 'closed';
+            root.dataset.stackpane = String(!!(state.stack || state.project) && !state.detail && PANE_SECTIONS.includes(ui.section) && !creating);
             paintStackPane(snap);
             paintOps(snap);
             scheduleLive();
@@ -489,6 +501,9 @@
         // or it sits behind "show more") its group row or the show-more control; else the search box.
         function closeTarget(key) {
             const inStacks = ui.section === 'stacks', quote = value => CSS.escape(value);
+            // A section with its own cells (the overview grid) keeps the focus on the cell the drawer was opened from.
+            const cell = !inStacks && ui.section !== 'containers' ? sectionEls.get(ui.section)?.querySelector('[data-focus-id="cell:' + quote(key) + '"]') : null;
+            if (cell) return cell;
             const row = inStacks ? stackListEl.querySelector('[data-action="open-container"][data-row-key="' + quote(key) + '"]') : rowEl(key);
             if (row) return row;
             const at = Groups.locate(ui.layout, key);
@@ -569,7 +584,7 @@
         function showRowMenu(key, x, y) {
             const row = findRow(key);
             if (!row || typeof ctx.showContextMenu !== 'function') return;
-            ctx.showContextMenu(x, y, shell.rowMenu(row, { canMutate: store.canMutate(), open: tab => openDetail(key, tab, true), act: action => void performAction(key, action), remove: () => void removeRow(key) }));
+            ctx.showContextMenu(x, y, shell.rowMenu(row, { canMutate: store.canMutate(), open: tab => openDetail(key, tab, true), act: action => void performAction(key, action), remove: () => void removeRow(key), copyId: () => void copyText(model.containerId(row.c)) }));
         }
 
         // ---- stacks ----------------------------------------------------------------------------------------------
@@ -722,7 +737,7 @@
                 case 'pick-section': setSection(el.dataset.section); break;
                 case 'manage-hosts': dialogs.openHosts(); break;
                 case 'cleanup': dialogs.openCleanup(); break;
-                case 'refresh': void store.refresh({ force: true }); break;
+                case 'refresh': void store.refresh({ force: true }); if (containers) containers.refreshFrozen(); break;
                 case 'toggle-group': toggleGroup(el.dataset.groupKey); break;
                 case 'show-more': showMore(el.dataset.moreKey); break;
                 case 'act': void performAction(key, el.dataset.act); break;
@@ -762,6 +777,8 @@
                 }
                 case 'ops-toggle': ops.setOpen(!ops.isOpen()); schedulePaint(); break;
                 case 'op-output': ops.toggleOutput(el.dataset.opId); schedulePaint(); break;
+                case 'op-dismiss': ops.dismiss(el.dataset.opId); schedulePaint(); break;
+                case 'ops-dismiss-done': ops.dismissFinished(); schedulePaint(); break;
                 case 'op-goto-line': {
                     const entry = state.ops.find(item => item.id === el.dataset.opId);
                     if (entry) void showErrorLine(entry);
@@ -805,6 +822,9 @@
             if (filter) { setFilter(filter.dataset.filter); return; }
             const rowNode = event.target.closest('.dm-row');
             if (rowNode && !event.target.closest('button, a, input, select, summary')) openDetail(rowNode.dataset.rowKey, undefined, false);
+            // A stack card opens as a whole (its buttons and port links keep their own clicks).
+            const card = event.target.closest('.dm-scard');
+            if (card && !event.target.closest('button, a, input, select, summary')) void openStack(card.dataset.stackKey, 'overview', false);
         }, { signal });
         searchEl.addEventListener('input', () => { ui.query = searchEl.value; schedulePaint(); }, { signal });
         tbodyEl.addEventListener('focusin', event => {
@@ -818,7 +838,7 @@
 
         shell.wireKeys({
             signal, scrollEl, tbodyEl, stackListEl, railEl, drawerEl, topEl,
-            go: { toggleGroup, openDetail, showMore, removeRow: key => void removeRow(key), rowMenu: showRowMenu, stackMenu: showStackMenu, pickHost: hostId => void pickHost(hostId), detailTab: tab => store.setDetailTab(tab), stackTab: tab => (state.project ? store.setProjectTab(tab) : store.setStackTab(tab)) }
+            go: { toggleGroup, toggleSelect: (key, shift) => !!containers && containers.toggleSelect(key, shift), openDetail, showMore, removeRow: key => void removeRow(key), rowMenu: showRowMenu, stackMenu: showStackMenu, pickHost: hostId => void pickHost(hostId), detailTab: tab => store.setDetailTab(tab), stackTab: tab => (state.project ? store.setProjectTab(tab) : store.setStackTab(tab)) }
         });
         root.addEventListener('change', event => { const select = event.target.closest('[data-host-select]'); if (select) void pickHost(select.value); }, { signal });
 
@@ -857,7 +877,7 @@
         const sectionDeps = {
             t, dt, esc, lang, uid, model, stackModel: sm, views, charts, insight, topology, groups: Groups, store, state, tip, toast, announce, root, findRow, hostOf,
             canMutate: () => store.canMutate(), canEditHosts: () => store.canEditHosts(), repaint: schedulePaint,
-            setSection, setFilter, setQuery, pickHost, openDetail, openStack, performAction, removeRow, stackOp, copyText, openNewStack, retryHost, editHost,
+            setSection, setFilter, setQuery, pickHost, openDetail, openStack, openProject, confirm: o => dialogs.confirm(o), performAction, removeRow, stackOp, copyText, openNewStack, retryHost, editHost,
             openHosts: () => dialogs.openHosts(), prepareHost: hostId => ops.prepare(hostId), openCleanup: options => dialogs.openCleanup(options),
             pref: (key, fallback) => (Object.prototype.hasOwnProperty.call(ui.extra, key) ? ui.extra[key] : fallback),
             setPref: (key, value) => { ui.extra[key] = value; savePrefsSoon(); }
@@ -881,6 +901,9 @@
                 if (disposed) return;
                 // Only these three hold load cells: the table, the open stack or project and the container drawer; a section patches its own.
                 for (const scope of [tbodyEl, shellEl, drawerBodyEl]) panes.patchLoads(scope, keys);
+                if (containers) containers.live(drawerBodyEl, keys);
+                stacks.patch(stackListEl);
+                stacks.patch(shellEl);
                 const current = sections[ui.section], mount = sectionEls.get(ui.section);
                 if (current && current.live && mount && !mount.hidden) current.live(mount, keys);
             });
