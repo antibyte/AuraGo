@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"aurago/internal/dockerhost"
 	"aurago/internal/dockerutil"
@@ -71,6 +72,17 @@ func (dm *dmRequest) listVolumes(ctx context.Context, client *dockerutil.Client)
 	}
 	if containers, listErr := dockerhost.ListContainers(ctx, client); listErr == nil {
 		dockerhost.Annotate(containers, nil, volumes, nil)
+	}
+	// ?sizes=1 adds the size of every volume the engine reports (system/df, at most 5 s); a volume without a known size has no "size".
+	if dmTruthy(dm.r.URL.Query().Get("sizes")) && len(volumes) > 0 {
+		sizeCtx, stop := context.WithTimeout(ctx, 5*time.Second)
+		sizes := dockerhost.CleanupSizeHints(sizeCtx, client, "volumes")
+		stop()
+		for i := range volumes {
+			if size, found := sizes[volumes[i].Name]; found && size >= 0 {
+				volumes[i].Size = &size
+			}
+		}
 	}
 	dmWriteOK(dm.w, http.StatusOK, dmFields{"volumes": volumes})
 }

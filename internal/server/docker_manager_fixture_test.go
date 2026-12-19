@@ -101,6 +101,8 @@ func (e *dmFakeEngine) serve(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`[{"Id":"sha256:img1","RepoTags":["nginx:1.27"],"Size":1000,"Created":1700000000},{"Id":"sha256:img2","RepoTags":["ruview:1"],"Size":2000,"Created":1700000100},{"Id":"sha256:old","RepoTags":null,"Size":300,"Created":1600000000}]`))
 	case path == "/volumes":
 		_, _ = w.Write([]byte(`{"Volumes":[{"Name":"data","Driver":"local","Mountpoint":"/var/lib/docker/volumes/data/_data","CreatedAt":"2026-10-01T00:00:00Z","Labels":null},{"Name":"idle","Driver":"local","Mountpoint":"/var/lib/docker/volumes/idle/_data","CreatedAt":"2026-10-02T00:00:00Z","Labels":null}],"Warnings":null}`))
+	case path == "/system/df":
+		_, _ = w.Write([]byte(`{"Volumes":[{"Name":"data","UsageData":{"Size":4096}},{"Name":"idle","UsageData":{"Size":-1}}]}`))
 	case path == "/networks":
 		_, _ = w.Write([]byte(`[{"Id":"n1","Name":"bridge","Driver":"bridge","Scope":"local","IPAM":{"Config":[{"Subnet":"172.17.0.0/16"}]}},{"Id":"n2","Name":"appnet","Driver":"bridge","Scope":"local","IPAM":{"Config":[{"Subnet":"172.20.0.0/16"}]}},{"Id":"n3","Name":"idle","Driver":"bridge","Scope":"local","IPAM":{"Config":[]}}]`))
 	default:

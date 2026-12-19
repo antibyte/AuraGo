@@ -512,6 +512,7 @@ type VolumeSummary struct {
 	CreatedAt  string            `json:"created_at,omitempty"`
 	Labels     map[string]string `json:"labels,omitempty"`
 	UsedBy     []string          `json:"used_by"` // container names, computed by Annotate
+	Size       *int64            `json:"size,omitempty"` // bytes, only when the caller asked for sizes and the engine knows them
 }
 
 // NetworkSummary is one row of the network list.
