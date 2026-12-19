@@ -424,8 +424,9 @@ func TestDesktopDockerManagerLiveBrowser(t *testing.T) {
 		sub := fixture.lastSubscription()
 		return strings.Contains(sub, `"stats":{"local":[`) && strings.Contains(sub, `"localshop-we"`) && !strings.Contains(sub, `"localtools00"`)
 	})
-	const cell = `document.querySelector('.dm-cell-load[data-load="local/localshop-we"]')`
-	page.MustWait(`()=>{const c=` + cell + `;return !!c && c.querySelectorAll('svg.dm-spark').length===2 && c.textContent.includes('12%') && /CPU|12%/.test(c.title)}`)
+	// CPU and memory are columns of their own: a number and one curve for the CPU, a number and a meter for the memory.
+	const cell = `document.querySelector('.dm-cell-cpu[data-load="local/localshop-we"]')`
+	page.MustWait(`()=>{const c=` + cell + `;const m=document.querySelector('.dm-cell-mem[data-load="local/localshop-we"]');return !!c && c.querySelectorAll('svg.dm-spark').length===1 && c.textContent.includes('12%') && /CPU|12%/.test(c.title) && !!m && /MB|GB/.test(m.textContent)}`)
 	if !strings.Contains(page.MustEval(`()=>`+cell+`.title`).String(), "CPU 12%") {
 		t.Fatalf("title of the load cell = %q, want CPU, memory and network rate", page.MustEval(`()=>`+cell+`.title`).String())
 	}
@@ -448,7 +449,7 @@ func TestDesktopDockerManagerLiveBrowser(t *testing.T) {
 		t.Fatalf("the list took %s to follow an event, want well under the 5 s poll", took)
 	}
 	// ...and its load cell is gone with its subscription
-	page.MustWait(`()=>!document.querySelector('.dm-cell-load[data-load="local/localshop-we"]')`)
+	page.MustWait(`()=>!document.querySelector('.dm-cell-cpu[data-load="local/localshop-we"]')`)
 
 	// a paused host gets a polite banner, and loses it when it is live again
 	fixture.setHostStatus("local", "paused")
@@ -603,7 +604,7 @@ func TestDesktopDockerManagerFollowBrowser(t *testing.T) {
 	page.MustEval(`()=>document.querySelector('[data-action="pick-section"][data-section="stacks"]').click()`)
 	page.MustEval(`()=>document.querySelector('.dm-srow-main[data-stack-key="local/shop"]').click()`)
 	page.MustWait(`()=>!document.querySelector('[data-stack-pane]').hidden && document.querySelectorAll('.dm-svc').length===2`)
-	page.MustWait(`()=>document.querySelectorAll('[data-stack-pane] .dm-svc-load svg.dm-spark').length===2`)
+	page.MustWait(`()=>document.querySelectorAll('[data-stack-pane] .dm-svc-load svg.dm-spark').length===1`)
 	page.MustEval(`()=>document.querySelector('[data-action="stack-tab"][data-tab="logs"]').click()`)
 	page.MustWait(`()=>{const p=document.querySelector('[data-panel="logs"]');return !p.hidden && p.querySelectorAll('[data-lp-chip]').length===2 && p.querySelectorAll('.dm-ll .dm-ll-svc').length===3 && !!p.querySelector('.dm-lp-notice[data-code="not_followed"]')}`)
 	page.MustEval(`()=>document.querySelector('[data-panel="logs"] [data-lp-chip="db"]').click()`)
@@ -621,7 +622,7 @@ func TestDesktopDockerManagerFollowBrowser(t *testing.T) {
 	// ---- external project: its containers, a load placeholder, its logs
 	page.MustEval(`()=>document.querySelector('[data-action="open-project"][data-project="legacy"]').click()`)
 	page.MustWait(`()=>!document.querySelector('[data-stack-pane]').hidden && document.querySelectorAll('[data-project-overview] .dm-svc').length===1`)
-	page.MustWait(`()=>document.querySelectorAll('[data-project-overview] .dm-svc-load svg.dm-spark').length===2`)
+	page.MustWait(`()=>document.querySelectorAll('[data-project-overview] .dm-svc-load svg.dm-spark').length===1`)
 	if got := page.MustEval(`()=>[...document.querySelectorAll('[data-stack-pane] [role="tab"]')].map(t=>t.dataset.tab).join(',')`).String(); got != "overview,logs" {
 		t.Fatalf("project tabs = %q, want overview,logs", got)
 	}

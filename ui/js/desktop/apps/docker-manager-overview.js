@@ -39,7 +39,7 @@
         // What patch() and live() work on: the last snapshot, the indexes of the live slots (rebuilt only when the markup was replaced).
         let cur = null, seq = 0, lastHtml = '', htmlMode = 'single', lastAtt = [], lastEvents = [];
         let indexed = -1, cells = [], bySid = new Map(), cards = [], cardsBySid = new Map(), cellOrder = new Map(), loadsCache = null, prevSig = new Map();
-        let activeKey = '', hoverCell = null, cross = null, timer = 0, mount = null;
+        let activeKey = '', hoverCell = null, cross = null, timer = 0, mount = null, observer = null, seen = new Set(), seenTimer = 0;
         const ui = { allAtt: false, allEvents: false };
 
         // ---- small helpers -------------------------------------------------------------------------------------------------
@@ -93,8 +93,10 @@
         function stacksOf(snap, att) {
             return memos.stacks([att, state.scope].concat(snap.scopeHosts.map(host => state.stacks[host.id] && state.stacks[host.id].listing)), () => {
                 const problem = new Set(att.filter(item => item.key && item.stack).map(item => item.hostId + '/' + item.stack));
-                const rows = sm.stackRows(snap.hosts, state.stacks, state.scope).map(row => ({ row, rank: problem.has(row.key) || row.stack.status === 'error' || row.stack.status === 'partial' ? 0 : 1 }));
-                rows.sort((a, b) => a.rank - b.rank || model.compareText(a.row.stack.name, b.row.stack.name) || model.compareText(a.row.hostName, b.row.hostName));
+                // Managed stacks and external compose projects count and show alike (the rail counts both).
+                const entryOf = row => row.stack || row.project;
+                const rows = sm.stackRows(snap.hosts, state.stacks, state.scope).concat(sm.externalRows(snap.hosts, state.stacks, state.scope)).map(row => ({ row, rank: problem.has(row.key) || entryOf(row).status === 'error' || entryOf(row).status === 'partial' ? 0 : 1 }));
+                rows.sort((a, b) => a.rank - b.rank || model.compareText(entryOf(a.row).name, entryOf(b.row).name) || model.compareText(a.row.hostName, b.row.hostName));
                 return { total: rows.length, list: rows.slice(0, STACKS_MAX).map(item => item.row) };
             });
         }
@@ -162,7 +164,7 @@
         }
 
         function actionButton(action, label, glyphName, attrs, focusId, aria) {
-            return '<button type="button" class="dm-btn dm-ov-act" data-action="' + action + '" ' + attrs + ' data-focus-id="' + esc(focusId) + '" aria-label="' + esc(aria) + '">' + glyph(glyphName) + '<span>' + esc(label) + '</span></button>';
+            return '<button type="button" class="dm-btn dm-ov-act" data-action="' + action + '" ' + attrs + ' data-tip="' + esc(label) + '" data-focus-id="' + esc(focusId) + '" aria-label="' + esc(aria) + '">' + glyph(glyphName) + '<span>' + esc(label) + '</span></button>';
         }
         function attentionRow(item, snap) {
             const key = esc(item.key), hostAttr = 'data-host-id="' + esc(item.hostId) + '"', host = snap.hosts.find(h => h.id === item.hostId);
@@ -198,10 +200,15 @@
                 + '<ul class="dm-ov-alist">' + shown.map(item => attentionRow(item, snap)).join('') + '</ul>' + toggle + '</section>';
         }
 
+        // A small host-coloured dot with the host name as tooltip and for screen readers: calmer than a chip on every group.
+        const hostDot = (name, color) => '<span class="dm-fgroup-host" data-tip="' + esc(name) + '"><span class="dm-chip-dot" data-host-color="' + esc(model.colorOf(color)) + '" aria-hidden="true"></span><span class="dm-sr-only">' + esc(name) + '</span></span>';
+        // More than 50 running containers on one host: the stats stream covers 50 per host, the others have no value ("Ohne Messwert", not "Noch keine Daten").
+        const overCap = snap => { const n = new Map(); for (const row of snap.rows) if (model.matchesFilter(row.c, 'running')) n.set(row.hostId, (n.get(row.hostId) || 0) + 1); return [...n.values()].some(count => count > 50); };
+
         function fleetCard(snap, data, f) {
             const { fleet, labels } = data;
             const groups = fleet.groups.map(group => {
-                const head = '<div class="dm-fgroup-head"><span class="dm-fgroup-name">' + esc(group.kind === 'project' ? group.project : t('group_single')) + '</span>' + (snap.multi && group.kind === 'project' && group.hostName ? views.chip(group.hostName, group.hostColor) : '') + '</div>';
+                const head = '<div class="dm-fgroup-head"><span class="dm-fgroup-name">' + esc(group.kind === 'project' ? group.project : t('group_single')) + '</span>' + (snap.multi && group.kind === 'project' && group.hostName ? hostDot(group.hostName, group.hostColor) : '') + '</div>';
                 const list = group.cells.map(cell => {
                     const info = labels.get(cell.key) || { name: cell.name, status: '' }, label = info.name + (info.status ? ', ' + info.status : '');
                     return '<button type="button" class="dm-fcell" data-ov-cell data-action="ov-cell" data-row-key="' + esc(cell.key) + '" data-host="' + esc(cell.hostId) + '" data-cid="' + esc(cell.id) + '" data-state="' + cell.state + '" data-tone="' + esc(cell.tone) + '" tabindex="-1" data-focus-id="cell:' + esc(cell.key) + '" data-tip-cb="ov-cell" aria-label="' + esc(label) + '">'
@@ -212,25 +219,25 @@
             const more = fleet.hidden > 0 ? '<div class="dm-fgroup"><div class="dm-fgroup-head"><span class="dm-fgroup-name">&nbsp;</span></div><div class="dm-fcells"><button type="button" class="dm-fcell is-more" data-action="ov-containers" data-focus-id="ov-fleet-more" aria-label="' + esc(t('ovw_fleet_more', { count: num(fleet.hidden) })) + '">+' + esc(num(fleet.hidden)) + '</button></div></div>' : '';
             const legend = '<div class="dm-fleg" aria-label="' + esc(t('ovw_heat_label')) + '"><span class="dm-fleg-heat"><span class="dm-fleg-text">' + esc(t('ovw_heat_idle')) + '</span>'
                 + HEAT_RANGES.map((range, step) => '<span class="dm-fcell is-legend" data-state="run" data-heat="' + step + '" data-tip="' + esc(t('ovw_heat_tip', { range })) + '"></span>').join('') + '<span class="dm-fleg-text">' + esc(t('ovw_heat_busy')) + '</span></span>'
-                + '<span class="dm-fleg-item"><span class="dm-fcell is-legend" data-state="run"></span>' + esc(t('ovw_leg_nodata')) + '</span>'
+                + '<span class="dm-fleg-item"><span class="dm-fcell is-legend" data-state="run"></span>' + esc(overCap(snap) ? t('ovw_leg_nomeasure') : t('ovw_leg_nodata')) + '</span>'
                 + '<span class="dm-fleg-item"><span class="dm-fcell is-legend" data-state="stopped"></span>' + esc(t('filter_stopped')) + '</span>'
                 + '<span class="dm-fleg-item"><span class="dm-fcell is-legend" data-state="paused">' + glyph('pause') + '</span>' + esc(t('status_paused')) + '</span>'
                 + '<span class="dm-fleg-item"><span class="dm-fcell is-legend" data-state="problem" data-tone="warn">' + glyph('warning') + '</span>' + esc(t('ovw_leg_problem')) + '</span></div>';
             const body = groups ? '<div class="dm-fleet" data-fleet>' + groups + more + '</div>' : '<p class="dm-ov-quiet">' + esc(t('empty_title')) + '</p>';
             return '<section class="dm-card dm-ov-fleet" aria-labelledby="' + deps.uid + '-ov-fleet"><header class="dm-ov-head"><h3 id="' + deps.uid + '-ov-fleet">' + esc(t('nav_containers')) + '</h3><span class="dm-ov-sub">'
-                + esc(t('count_running_total', { running: f.running, total: f.total })) + '</span></header>' + body + legend + '</section>';
+                + esc(t('count_running_total', { running: f.running, total: f.total })) + '</span></header>' + body + (groups ? legend : '') + '</section>';
         }
 
         function stackCard(row, snap) {
-            const s = Object.assign({ services: { total: 0, running: 0 }, ports: [], container_ids: [] }, row.stack), status = sm.stackStatusId(s), total = Math.min(SERVICES_MAX, s.services.total), on = Math.min(total, s.services.running);
+            const external = !row.stack, s = Object.assign({ services: { total: 0, running: 0 }, ports: [], container_ids: [] }, row.stack || row.project), status = sm.stackStatusId(s), total = Math.min(SERVICES_MAX, s.services.total), on = Math.min(total, s.services.running);
             const segs = Array.from({ length: total }, (x, index) => '<span class="dm-ov-svc" data-on="' + (index < on ? 1 : 0) + '"></span>').join('');
-            const op = s.operation && s.operation.kind ? t('op_kind_' + s.operation.kind) : '';
+            const op = !external && s.operation && s.operation.kind ? t('op_kind_' + s.operation.kind) : '';
             const word = op || (status === 'running' ? '' : t('stack_status_' + status));
             const mark = !op && status === 'error' ? glyph('xcircle') : !op && status === 'partial' ? glyph('warning') : '';
             const sub = s.services.total ? t('count_running_total', { running: s.services.running, total: s.services.total }) : t('stack_no_services');
             const ids = (Array.isArray(s.container_ids) ? s.container_ids : []).map(id => String(id).slice(0, 12)).join(',');
             return '<article class="dm-card dm-ov-stack" data-ov-stack="' + esc(row.key) + '" data-host="' + esc(row.hostId) + '" data-ids="' + esc(ids) + '" data-tone="' + sm.stackTone(s) + '"' + (op ? ' data-busy="true"' : '') + '>'
-                + '<button type="button" class="dm-ov-stack-main" data-action="open-stack" data-stack-key="' + esc(row.key) + '" data-focus-id="ovs:' + esc(row.key) + '" aria-label="' + esc(s.name + ', ' + sub) + '">'
+                + '<button type="button" class="dm-ov-stack-main" data-action="' + (external ? 'open-project' : 'open-stack') + '" data-stack-key="' + esc(row.key) + '" data-host-id="' + esc(row.hostId) + '" data-project="' + esc(s.name) + '" data-focus-id="ovs:' + esc(row.key) + '" aria-label="' + esc(s.name + ', ' + sub) + '">'
                 + '<span class="dm-ov-stack-head"><span class="dm-ov-stack-name">' + esc(s.name) + '</span>' + (snap.multi ? views.chip(row.hostName, model.colorOf(row.hostColor)) : '') + (word ? '<span class="dm-ov-stack-status' + (op ? ' is-op' : '') + '">' + mark + esc(word) + '</span>' : '') + '</span>'
                 + '<span class="dm-ov-svcs" aria-hidden="true">' + segs + '</span>'
                 + '<span class="dm-ov-stack-figs"><span class="dm-ov-fig"><span class="dm-ov-fig-l">' + esc(t('gauge_cpu')) + '</span><span class="dm-ov-fig-v" data-ov-scpu>' + dash + '</span></span>'
@@ -267,7 +274,7 @@
             const lines = shown.map(event => {
                 const line = eventLine(event, snap), rowKey = keys.get(event.host + '/' + event.id) || '', host = snap.hosts.find(h => h.id === event.host);
                 const inner = '<span class="dm-ov-evglyph"' + (line.tone ? ' data-tone="' + line.tone + '"' : '') + '>' + glyph(line.glyphKey) + '</span><span class="dm-ov-evtext">' + esc(line.text) + (event.count > 1 ? ' <span class="dm-ov-evn">' + esc(t('ovw_ev_times', { count: num(event.count) })) + '</span>' : '') + '</span>'
-                    + (snap.multi && host ? views.chip(host.name, model.colorOf(host.color)) : '<span></span>') + '<time class="dm-ov-evtime" data-ts="' + event.t + '"></time>';
+                    + (snap.multi && host ? views.chip(host.name, model.colorOf(host.color)) : '') + '<time class="dm-ov-evtime" data-ts="' + event.t + '"></time>';
                 return '<li>' + (rowKey ? '<button type="button" class="dm-ov-ev" data-action="open-container" data-row-key="' + esc(rowKey) + '" data-focus-id="ev:' + esc(event.key) + '">' + inner + '</button>' : '<div class="dm-ov-ev">' + inner + '</div>') + '</li>';
             }).join('');
             const toggle = events.length > EVENTS_SHOWN ? '<button type="button" class="dm-link-btn dm-ov-more" data-action="ov-act-toggle" data-focus-id="ov-act-toggle">' + esc(ui.allEvents ? t('ovw_show_less') : t('ovw_show_all', { count: num(events.length) })) + '</button>' : '';
@@ -275,8 +282,26 @@
                 + (events.length ? '<ul class="dm-ov-evlist">' + lines + '</ul>' + toggle : '<p class="dm-ov-quiet">' + esc(t('ovw_act_empty')) + '</p>') + '</section>';
         }
 
+        // html() is called on every paint of the app: while none of the inputs it reads changed (by identity), the previous string comes back.
+        let htmlDeps = null, htmlOut = '';
+        function inputsOf(snap) {
+            const s = snap.state, list = [snap.rows, snap.hosts, snap.scopeHosts, snap.multi, snap.canMutate, snap.canEditHosts, s.disabled, s.hostsLoaded, s.hostsFailed, state.scope, state.events[0], state.events.length, ui.allAtt, ui.allEvents, lang,
+                state.ops.filter(entry => entry.op && entry.op.state === 'failed').map(entry => entry.op.id).join(','), [...state.busy].join(',')];
+            for (const host of snap.scopeHosts) {
+                const entry = state.byHost[host.id], listing = state.stacks[host.id], df = state.df[host.id];
+                list.push(entry, listing, listing && listing.listing, listing && listing.error, df, df && df.df, host.status, entry && entry.error);
+            }
+            return list;
+        }
         function html(snap) {
             cur = snap;
+            const inputs = inputsOf(snap);
+            if (htmlDeps && htmlDeps.length === inputs.length && htmlDeps.every((value, index) => value === inputs[index])) return htmlOut;
+            htmlOut = build(snap);
+            htmlDeps = inputs;
+            return htmlOut;
+        }
+        function build(snap) {
             const s = snap.state;
             if (s.disabled || (!s.hostsLoaded && s.hostsFailed)) return commit('<div class="dm-ov dm-ov-gate">' + views.gate(snap) + '</div>');
             if (!s.hostsLoaded || (!snap.rows.length && snap.scopeHosts.some(host => !s.byHost[host.id]))) return commit(skeleton());
@@ -303,8 +328,9 @@
             indexed = seq;
             delete el.dataset.hostSig;
             cells = []; bySid = new Map(); cellOrder = new Map(); cards = []; cardsBySid = new Map(); loadsCache = null;
+            watchGroups(el);
             for (const node of el.querySelectorAll('[data-ov-cell]')) {
-                const o = { el: node, host: node.dataset.host, id: node.dataset.cid, key: node.dataset.rowKey, run: node.dataset.state === 'run', sig: node.dataset.state + '/' + node.dataset.tone, heat: '' };
+                const o = { el: node, group: node.closest('.dm-fgroup'), host: node.dataset.host, id: node.dataset.cid, key: node.dataset.rowKey, run: node.dataset.state === 'run', sig: node.dataset.state + '/' + node.dataset.tone, heat: '' };
                 cellOrder.set(node, cells.length);
                 cells.push(o);
                 bySid.set(o.host + '/' + o.id, o);
@@ -326,6 +352,27 @@
             if (active) { active.el.tabIndex = 0; activeKey = active.key; }
         }
 
+        // Which groups of the grid are on screen (the grid scrolls inside its card, the page scrolls around it): one observer entry per group, not a rect per cell.
+        // loads() asks for the cells of those groups first; a change is reported (debounced) after the scrolling has stopped.
+        function watchGroups(el) {
+            if (observer) observer.disconnect();
+            observer = null;
+            seen = new Set();
+            if (typeof IntersectionObserver !== 'function') return;
+            observer = new IntersectionObserver(entries => {
+                let changed = false;
+                for (const entry of entries) {
+                    if (entry.isIntersecting === seen.has(entry.target)) continue;
+                    changed = true;
+                    if (entry.isIntersecting) seen.add(entry.target); else seen.delete(entry.target);
+                }
+                if (!changed) return;
+                clearTimeout(seenTimer);
+                seenTimer = setTimeout(() => { loadsCache = null; deps.repaint(); }, 150);
+            });
+            for (const group of el.querySelectorAll('.dm-fgroup')) observer.observe(group);
+        }
+
         function paintCell(o) {
             if (!o.run) return;
             const ring = store.liveRing(o.host, o.id), point = last(ring), step = point && isOk(point.cpu) ? insight.heat(point.cpu) : null, value = step === null ? '' : String(step);
@@ -345,9 +392,14 @@
         }
 
         const hostLast = hostId => { const ring = store.hostRing(hostId); return { ring, point: last(ring) || store.liveHostStats(hostId) }; };
-        const curveHtml = (ring, kind) => charts.areaChart(ring.map(p => (kind === 'cpu' ? (isOk(p.cpu) ? p.cpu : null) : (isOk(p.mem_used) ? p.mem_used : null))), kind === 'cpu'
-            ? { width: 240, height: 64, window: Math.max(2, ring.length), floor: 10, grid: 0, series: 'cpu', unit: 'percent', times: ring.map(p => p.t) }
-            : { width: 240, height: 64, window: Math.max(2, ring.length), max: (last(ring) && last(ring).mem_total) || undefined, grid: 0, series: 'mem', unit: 'bytes', times: ring.map(p => p.t) });
+        // The curve always spans the whole tile: the samples stretch over the width (one sample is drawn as a flat line); the faint baseline of the CSS stays under it.
+        function curveHtml(ring, kind) {
+            const list = ring.length === 1 ? [ring[0], ring[0]] : ring, window = Math.max(2, list.length);
+            const values = list.map(p => (kind === 'cpu' ? (isOk(p.cpu) ? p.cpu : null) : (isOk(p.mem_used) ? p.mem_used : null))), times = list.map(p => p.t);
+            return charts.areaChart(values, kind === 'cpu'
+                ? { width: 240, height: 64, window, floor: 10, grid: 0, series: 'cpu', unit: 'percent', times }
+                : { width: 240, height: 64, window, max: (last(ring) && last(ring).mem_total) || undefined, grid: 0, series: 'mem', unit: 'bytes', times });
+        }
         function paintHosts(el, only) {
             if (!cur) return;
             if (htmlMode === 'single') {
@@ -376,11 +428,22 @@
                 const hostId = row.dataset.ovHrow;
                 if (only && !only.has(hostId)) continue;
                 const { point } = hostLast(hostId), kind = row.closest('[data-ov-tile]').dataset.ovTile, name = row.querySelector('.dm-ov-hname').textContent;
+                // A host that does not answer has no current values (what the ring still holds is stale): "No data" instead of meters.
+                const host = cur.scopeHosts.find(item => item.id === hostId), failed = !!host && model.hostHealth(host, state.byHost[hostId]).state === 'error';
+                if (failed) {
+                    if (row.dataset.sig === 'f') continue;
+                    row.dataset.sig = 'f';
+                    row.querySelector('[data-ov-hmeter]').innerHTML = '<span class="dm-ov-nodata">' + esc(t('ovw_no_data')) + '</span>';
+                    row.querySelector('[data-ov-hval]').hidden = true;
+                    row.removeAttribute('data-tip');
+                    continue;
+                }
                 const ok = kind === 'cpu' ? point && isOk(point.cpu) : point && point.mem_total > 0 && isOk(point.mem_used);
                 const percent = ok ? (kind === 'cpu' ? point.cpu : point.mem_used / point.mem_total * 100) : -1;
                 const text = ok ? charts.percent(percent, lang) : dash, sig = ok ? point.t + ':' + text : 'x';
                 if (row.dataset.sig === sig) continue;
                 row.dataset.sig = sig;
+                row.querySelector('[data-ov-hval]').hidden = false;
                 row.querySelector('[data-ov-hmeter]').innerHTML = charts.meter(percent, 100, { unit: 'percent', label: name + ' ' + (kind === 'cpu' ? t('gauge_cpu') : t('gauge_ram')), text });
                 setText(row.querySelector('[data-ov-hval]'), text);
                 if (kind === 'mem' && ok) row.dataset.tip = charts.bytes(point.mem_used, lang) + ' / ' + charts.bytes(point.mem_total, lang); else row.removeAttribute('data-tip');
@@ -425,11 +488,12 @@
             if (hoverCell && hoverCell.isConnected && keys.has(hoverCell.dataset.host + '/' + hoverCell.dataset.cid)) tip.refresh(hoverCell);
         }
 
-        // The containers whose stats the overview wants: the ones of the stack cards first (their curves), then the running cells in grid order.
+        // The containers whose stats the overview wants: the ones of the stack cards first (their curves), then the running cells that are on screen, then the rest in grid order.
         function loads() {
             if (loadsCache && loadsCache.seq === seq) return loadsCache.value;
             const out = {}, add = (host, id) => { const list = out[host] || (out[host] = []); if (list.length < 50 && !list.includes(id)) list.push(id); };
             for (const card of cards) for (const id of card.ids) if (bySid.has(card.host + '/' + id)) add(card.host, id);
+            for (const o of cells) if (o.run && seen.has(o.group)) add(o.host, o.id);
             for (const o of cells) if (o.run) add(o.host, o.id);
             loadsCache = { seq, value: out };
             return out;
@@ -541,6 +605,9 @@
         function dispose() {
             ac.abort();
             clearInterval(timer);
+            clearTimeout(seenTimer);
+            if (observer) observer.disconnect();
+            observer = null;
             timer = 0;
             mount = null;
             cross = null;

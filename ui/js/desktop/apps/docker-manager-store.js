@@ -675,7 +675,7 @@
                 onEvent(event) {
                     if (!event) return;
                     if (event.type === 'container') { noteEvent(event); queueReload(event.host, event.project, false); }
-                    else if (RESOURCE_KINDS.includes(String(event.type) + 's') && state.resources[event.type + 's'][event.host]) void loadResources(event.type + 's', event.host);
+                    else if (RESOURCE_KINDS.includes(String(event.type) + 's') && state.resources[event.type + 's'][event.host]) queueResources(event.type + 's', event.host);
                 },
                 onResync(event) { if (event) queueReload(event.host, '', true); },
                 onOperation(host, operation) { trackOperation(operation); },
@@ -775,16 +775,32 @@
         }
 
         // kind: images | volumes | networks. state.resources[kind][hostId] = {items, loading, error, at}; a failed read keeps the last items. Volumes come with their sizes.
-        function loadResources(kind, hostId) {
+        // Event reloads of a list: at most one per reloadSpacing (the last event of a burst still leads to one), and volume sizes (they cost a system/df
+        // on the daemon) are asked for at most every 60 s per host; in between the last known size of each volume stays.
+        const resQueue = new Map(), sizeAt = new Map(), sizeMemo = new Map();
+        function queueResources(kind, hostId) {
+            const key = kind + ':' + hostId, entry = resQueue.get(key) || { timer: 0, last: 0 };
+            resQueue.set(key, entry);
+            if (entry.timer) return;
+            entry.timer = setT(() => { entry.timer = 0; if (state.disposed) return; entry.last = clock(); void loadResources(kind, hostId, { quiet: true }); }, Math.max(reloadDelay, entry.last + reloadSpacing - clock()));
+        }
+        function loadResources(kind, hostId, o) {
             if (!RESOURCE_KINDS.includes(kind) || !hostId) return Promise.resolve(false);
+            const sizes = kind === 'volumes' && !(o && o.quiet && clock() - (sizeAt.get(hostId) || 0) < 60000);
             return once('r:' + kind + ':' + hostId, async () => {
                 const previous = state.resources[kind][hostId];
                 state.resources[kind][hostId] = { items: previous ? previous.items : [], loading: true, error: null, at: previous ? previous.at : 0 };
                 emit();
                 try {
-                    const body = await request('/hosts/' + enc(hostId) + '/' + kind + (kind === 'volumes' ? '?sizes=1' : ''), { timeout: DF_TIMEOUT_MS }, 'r:' + kind + ':' + hostId);
+                    const body = await request('/hosts/' + enc(hostId) + '/' + kind + (sizes ? '?sizes=1' : ''), { timeout: DF_TIMEOUT_MS }, 'r:' + kind + ':' + hostId);
                     if (state.disposed || !state.resources[kind][hostId]) return false;
-                    state.resources[kind][hostId] = { items: list(body[kind]), loading: false, error: null, at: Date.now() };
+                    let items = list(body[kind]);
+                    if (kind === 'volumes') {
+                        const memo = sizeMemo.get(hostId) || new Map();
+                        if (sizes) { sizeAt.set(hostId, clock()); memo.clear(); for (const v of items) if (v && Number.isFinite(v.size)) memo.set(v.name, v.size); sizeMemo.set(hostId, memo); }
+                        else items = items.map(v => (v && v.size === undefined && memo.has(v.name) ? Object.assign({}, v, { size: memo.get(v.name) }) : v));
+                    }
+                    state.resources[kind][hostId] = { items, loading: false, error: null, at: Date.now() };
                     return true;
                 } catch (error) {
                     const info = noteError(error);

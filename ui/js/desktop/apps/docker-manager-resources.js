@@ -82,7 +82,7 @@
         function collect(snap) {
             const hosts = snap.scopeHosts, entries = hosts.map(host => state.resources[kind][host.id]);
             return memo.items([snap.rows, snap.hosts, state.scope, snap.multi].concat(entries), () => {
-                const usage = insight.usage(snap.rows, state.resources)[kind], items = [];
+                const usage = insight.usage(snap.rows, state.resources, kind)[kind], items = [];
                 hosts.forEach((host, index) => {
                     const entry = entries[index];
                     if (!entry) return;
@@ -256,6 +256,8 @@
         function storageHeader(snap) {
             // An unreachable host has its own banner and no numbers to wait for.
             const hosts = snap.scopeHosts.filter(host => model.hostHealth(host, state.byHost[host.id]).state !== 'error');
+            // Every host in scope failed: the banners say it, the card has nothing to wait for and goes away.
+            if (!hosts.length) return '';
             const entries = hosts.map(host => state.df[host.id]);
             const withData = entries.filter(entry => entry && entry.df), missing = hosts.length - withData.length;
             const busy = entries.some(entry => !entry || entry.busy || entry.status === 'loading');
@@ -304,7 +306,20 @@
             return '<div class="dm-res-bar"><div class="dm-filters" role="group" aria-label="' + attr(t('res_filter_label')) + '">' + chips + '</div><span class="dm-res-count" role="status">' + esc(count) + '</span><span class="dm-spacer"></span>' + clean + '</div>';
         }
 
+        // html() runs on every paint of the app: while none of its inputs changed (by identity), the previous string comes back and nothing is rebuilt or sorted.
+        let htmlDeps = null, htmlOut = '';
         function html(snap) {
+            const s = snap.state, inputs = [snap.rows, snap.hosts, snap.scopeHosts, snap.multi, snap.query, snap.canMutate, s.disabled, s.hostsLoaded, s.hostsFailed, state.scope, ui.filter, ui.key, ui.dir, ui.limit, lang, [...state.busy].join(','), Math.floor(Date.now() / 60000)];
+            for (const host of snap.scopeHosts) {
+                const df = state.df[host.id];
+                inputs.push(state.resources[kind][host.id], state.byHost[host.id], host.status, df, df && df.df);
+            }
+            if (htmlDeps && htmlDeps.length === inputs.length && htmlDeps.every((value, index) => value === inputs[index])) return htmlOut;
+            htmlOut = build(snap);
+            htmlDeps = inputs;
+            return htmlOut;
+        }
+        function build(snap) {
             const gated = views.gate(snap);
             const frame = inner => '<div class="dm-res" data-kind="' + kind + '">' + inner + '</div>';
             if (gated) return frame('<div class="dm-res-empty">' + gated + '</div>');

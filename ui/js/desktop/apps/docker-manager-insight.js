@@ -228,19 +228,23 @@
     // Which containers use which image, volume and network. rows = model.buildRows rows; resources = state.resources
     // ({images: {host: {items}}, ...}; only the hosts that are loaded). Keys: "host/<image id>" and "host/<volume or network name>".
     // Every value is a list of {key, name, tone, state}, sorted by name. A resource nobody uses has no entry.
-    function usage(rows, resources) {
-        const m = model(), out = { images: {}, volumes: {}, networks: {} };
+    // `only` (images|volumes|networks) computes just that kind; the other two stay empty.
+    function usage(rows, resources, only) {
+        const m = model(), out = { images: {}, volumes: {}, networks: {} }, seen = new Map();
+        const want = kind => !only || only === kind;
         const add = (kind, host, id, row) => {
             if (!id) return;
-            const key = host + '/' + id, list = out[kind][key] || (out[kind][key] = []);
-            if (!list.some(item => item.key === row.key)) list.push({ key: row.key, name: m.containerName(row.c), tone: m.statusOf(row.c).tone, state: lower(row.c.state) });
+            const key = host + '/' + id, list = out[kind][key] || (out[kind][key] = []), mark = kind + '\u0000' + key + '\u0000' + row.key;
+            if (seen.has(mark)) return;
+            seen.set(mark, true);
+            list.push({ key: row.key, name: m.containerName(row.c), tone: m.statusOf(row.c).tone, state: lower(row.c.state) });
         };
         const loaded = kind => (resources && resources[kind]) || {};
         for (const row of array(rows)) {
             const c = row.c || {}, host = row.hostId;
-            if (loaded('images')[host]) add('images', host, text(c.image_id), row);
-            if (loaded('volumes')[host]) for (const mount of array(c.mounts)) if (lower(mount && mount.type) === 'volume') add('volumes', host, text(mount.name), row);
-            if (loaded('networks')[host]) for (const name of array(c.networks)) add('networks', host, text(name), row);
+            if (want('images') && loaded('images')[host]) add('images', host, text(c.image_id), row);
+            if (want('volumes') && loaded('volumes')[host]) for (const mount of array(c.mounts)) if (lower(mount && mount.type) === 'volume') add('volumes', host, text(mount.name), row);
+            if (want('networks') && loaded('networks')[host]) for (const name of array(c.networks)) add('networks', host, text(name), row);
         }
         for (const kind of Object.keys(out)) for (const list of Object.values(out[kind])) list.sort((a, b) => m.compareText(a.name, b.name));
         return out;

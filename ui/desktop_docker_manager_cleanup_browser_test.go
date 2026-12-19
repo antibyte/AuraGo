@@ -49,13 +49,13 @@ func TestDesktopDockerManagerCleanupBrowser(t *testing.T) {
 		base + "h_nas/cleanup/preview": preview, base + "h_nas/cleanup": apply,
 	}).CancelTimeout().Timeout(time.Minute)
 	page.MustEval(`()=>{localStorage.setItem('docker-manager.ui.v1',JSON.stringify({section:'stacks'}));return auditTest.openApp('docker-manager')}`)
-	page.MustWait(`()=>!!document.querySelector('[data-action="pick-host"][data-host-id="h_nas"]')`)
+	page.MustWait(`()=>!!document.querySelector('.dm-host-btn[data-host-id="h_nas"]')`)
 	click := func(selector string) { page.MustEval(`s=>document.querySelector(s).click()`, selector) }
 	selectValue := func(selector, value string) {
 		page.MustEval(`(s,v)=>{const e=document.querySelector(s);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))}`, selector, value)
 	}
 	click(`[data-action="cleanup"]`)
-	page.MustWait(`()=>document.querySelector('.dm-cleanup-list')?.textContent.includes('unused:1')`)
+	page.MustWait(`()=>/unused\s*1/.test(document.querySelector('.dm-cleanup-list')?.textContent||'')`)
 	if !page.MustEval(`()=>document.querySelector('[data-dact="apply"]').disabled && !document.querySelector('[data-pick]').checked`).Bool() {
 		t.Fatal("preview preselected items or enabled deletion")
 	}
@@ -63,7 +63,7 @@ func TestDesktopDockerManagerCleanupBrowser(t *testing.T) {
 	page.MustWait(`()=>!document.querySelector('[data-dact="apply"]').disabled`)
 	selectValue(`[data-cleanup-host]`, "h_nas")
 	page.MustWait(`()=>!!document.querySelector('[data-pick]') && !document.querySelector('[data-pick]').checked`)
-	selectValue(`[data-cleanup-kind]`, "volumes")
+	click(`[data-cleanup-kind="volumes"][role="tab"]`)
 	page.MustWait(`()=>document.querySelector('.dm-cleanup-list')?.textContent.includes('archive')`)
 	click(`[data-pick]`)
 	if !page.MustEval(`()=>document.querySelector('[data-dact="apply"]').disabled`).Bool() {

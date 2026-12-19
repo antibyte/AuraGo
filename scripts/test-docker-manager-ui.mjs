@@ -2746,7 +2746,7 @@ const full = {};
         res_clean_: ['images', 'volumes', 'networks'],
         res_empty_: ['images', 'volumes', 'networks'],
         res_filter_: ['all', 'used', 'unused'],
-        map_legend_: ['stack', 'container', 'network', 'port', 'volume', 'bind'],
+        map_kind_: ['service'], map_legend_: ['stack', 'container', 'network', 'port', 'volume', 'bind'],
         svc_state_: [...sm.SERVICE_STATES],
         svc_health_: ['healthy', 'unhealthy', 'starting', 'none'],
         op_kind_: [...sm.OP_KINDS],
@@ -2865,7 +2865,7 @@ const full = {};
             state: Object.assign({}, snapFor(false).state, { byHost: { local: { containers: listed, loaded: true } } }), rows: rows2, visible: rows2, groups: groups2, groupView: G.view(fresh, false),
 
         });
-        const rendered = items => items.filter(item => item.key.startsWith('local/')).map(item => (item.html.match(/class="dm-name">([^<]+)</) || [])[1]);
+        const rendered = items => items.filter(item => item.key.startsWith('local/')).map(item => (item.html.match(/class="dm-name"[^>]*>([^<]+)</) || [])[1]);
 
         // the table: 43 leading rows are the running and the failed ones, then 157 stopped ones, then "show more" with 93 hidden
         const tableItems = views.tbodyItems(baseSnap), names2 = rendered(tableItems);

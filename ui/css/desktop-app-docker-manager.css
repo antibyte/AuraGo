@@ -495,7 +495,7 @@
 .dm-ops-pct { min-width: 34px; color: var(--vd-theme-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .dm-ops-chevron { transform: rotate(-90deg); color: var(--vd-theme-muted); }
 .dm-ops-bar[aria-expanded="true"] .dm-ops-chevron { transform: rotate(90deg); }
-.dm-ops-body { max-height: min(46vh, 400px); overflow: auto; padding: 0 var(--ds-space-3) var(--ds-space-3); }
+.dm-ops-body { max-height: min(40vh, 320px); overflow: auto; padding: 0 var(--ds-space-3) var(--ds-space-3); }
 .dm-ops-tools { display: flex; justify-content: flex-end; margin-bottom: var(--ds-space-2); }
 .dm-ops-tools .dm-btn { min-height: 30px; }
 .dm-ops-empty { margin: var(--ds-space-2) 0 0; }

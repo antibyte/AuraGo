@@ -626,6 +626,9 @@ func TestDesktopDockerManagerBrowser(t *testing.T) {
 	page.MustWait(`()=>document.querySelector('[data-stack-pane] h2')?.textContent==='shop' && document.querySelectorAll('[data-stack-pane] .dm-svc').length===2`)
 	page.MustEval(`()=>document.querySelector('[data-action="stack-tab"][data-tab="compose"]').click()`)
 	page.MustWait(`()=>!!document.querySelector('[data-ed-surface="compose"] .cm-editor') && document.querySelector('[data-ed-surface="compose"] .cm-content').textContent.includes('nginx')`)
+	// The open operations drawer takes up to 320 px of the window: fold it away before the editor is used again.
+	page.MustEval(`()=>{if(!document.querySelector('[data-ops] .dm-ops-body').hidden)document.querySelector('[data-action="ops-toggle"]').click()}`)
+	page.MustWait(`()=>document.querySelector('[data-ops] .dm-ops-body').hidden`)
 	page.MustElement(`[data-ed-surface="compose"] .cm-content`).MustClick()
 	page.MustInsertText("# keep me\n")
 	page.MustWait(`()=>!document.querySelector('[data-action="save-file"][data-file="compose"]').disabled`)
@@ -791,8 +794,9 @@ func TestDesktopDockerManagerBrowser(t *testing.T) {
 	if got := page.MustEval(`()=>[...document.querySelectorAll('.dm-group-row .dm-group-name')].slice(0,2).map(e=>e.textContent).join(',')`).String(); got != "media,shop" {
 		t.Fatalf("project groups = %q, want media,shop", got)
 	}
-	if got := page.MustEval(`()=>document.querySelectorAll('.dm-row .dm-chip').length`).Int(); got != 5 {
-		t.Fatalf("host chips = %d, want one per row", got)
+	// A group header names the host once for its rows; a single container carries its own chip.
+	if got := page.MustEval(`()=>document.querySelectorAll('.dm-group-row .dm-chip, .dm-row .dm-chip').length`).Int(); got != 4 {
+		t.Fatalf("host chips = %d, want one per project group and one per single container", got)
 	}
 	if page.MustEval(`()=>[...document.querySelectorAll('.dm-row')].find(r=>r.querySelector('.dm-name').textContent==='shop-db').dataset.tone`).String() != "warn" {
 		t.Fatal("an unhealthy container must be amber")
@@ -983,7 +987,10 @@ func TestDesktopDockerManagerBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	page.MustWait(`()=>!document.querySelector('[data-drawer]').hidden`)
-	page.MustEval(`()=>document.querySelector('[data-drawer] [data-action="remove"]').click()`)
+	// Remove sits in the "more" menu of the drawer (before "copy id").
+	page.MustEval(`()=>document.querySelector('[data-drawer] [data-action="more"]').click()`)
+	page.MustWait(`()=>document.querySelectorAll('.vd-context-menu [data-context-action]').length>=3`)
+	page.MustEval(`()=>[...document.querySelectorAll('.vd-context-menu [data-context-action]')].find(i=>/Entfernen/.test(i.textContent)).click()`)
 	page.MustWait(`()=>!!document.querySelector('dialog[open] [data-dact="yes"]')`)
 	page.MustEval(`()=>document.querySelector('dialog[open] [data-dact="yes"]').click()`)
 	page.MustWait(`()=>{const n=document.querySelector('dialog[open] .dm-note');return !!n&&/ruview/.test(n.textContent)}`)
