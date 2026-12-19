@@ -101,6 +101,8 @@ Public Sub FinishRec()
         Notify "Microphone not available", tt
         Exit Sub
     End If
+    ' The earlier recording is freed first, unless its transcription is running right now.
+    If cSnd(YOU) <> 0 AndAlso aState(YOU) <> 2 Then FreeSound cSnd(YOU)
     cSnd(YOU) = h
     cDur(YOU) = SoundDuration(h)
     If cDur(YOU) < 1 Then cDur(YOU) = Max(1, recSec)

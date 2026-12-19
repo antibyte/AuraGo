@@ -122,9 +122,12 @@ Public Sub StartMeasure()
     Dim c As Integer
     measuring = True
     For c = 0 To nClips - 1
-        mHit(c) = False: mWer(c) = 0
-        aState(c) = 0
-        Enqueue c
+        ' The card that is running keeps its job: resetting it would queue it a second time.
+        If aState(c) <> 2 Then
+            mHit(c) = False: mWer(c) = 0
+            aState(c) = 0
+            Enqueue c
+        End If
     Next
 End Sub
 
