@@ -405,9 +405,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   bodies as support for later joints, even when hidden by the camera.
   Include temporary knockdowns. Sample rounded pads with the contacting joint
   radius and allow loaded limbs to slide off steep sides before sleeping.
-  Freeze resting contacts during gestures. Recheck support after movement,
-  theft, removal and revival. Never write these poses into match positions.
-  Choose a free hand for help gestures and fade the gesture on support loss.
+  Sample the passive pose before gestures. Suppress breathing and help gestures
+  for both sides of a loaded contact and fade them back after separation.
+  Recheck support after movement, theft, removal and revival. Never write
+  these poses into match positions. Choose a free hand for unpinned gestures.
+  Once the trunk is supported on uneven ground or another soldier, settle
+  the visible limb chains under gravity within the same joint limits. Check
+  midpoints as well as tips and resume motion from the settled contacts.
   Queue impulses by match time,
   test occlusion per joint and discard the queue and body on revival.
   `dynamics.js` sweeps contact radii at 60 Hz. Respect street risers,
@@ -1061,7 +1065,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   changes, retained XP, observer isolation, single maps and the final mission.
   Include wound attachment and cleanup.
   Check adjacent rescues, handover, outfit changes and loss of support
-  under stacked bodies, including late observers and reduced motion.
+  under stacked bodies, including late observers and reduced motion. Check
+  free hands and feet over an edge, supported limbs and pinned gestures.
   Verify actual use of every weapon category across the self-play sample.
   Verify bot crossings in both underground districts during self-play.
   Inspect the 30 Hz reversal count and longest climb alongside the win rates.

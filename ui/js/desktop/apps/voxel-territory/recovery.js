@@ -123,7 +123,11 @@ export function woundedMotion(rig, a, time) {
     const cycle = Math.floor(age / period);
     const style = (seed + cycle) & 3;
     const t = (age - cycle * period - 0.38 - 0.25 * seed) / (1 + style * 0.09);
-    const fade = blend * ease(age, 0, 0.64) * ease(a.down - time, 0, 0.6);
+    // The lower body is drawn first. Keep its idle motion quiet through
+    // the next sample and ease it back in once the weight has gone.
+    const unloaded = fall.pinnedAt === undefined ? 1 : ease(time - fall.pinnedAt, 0.12, 0.55);
+    if (!unloaded) return;
+    const fade = unloaded * blend * ease(age, 0, 0.64) * ease(a.down - time, 0, 0.6);
     const breath = (0.53 - 0.47 * Math.cos(3.2 * age + 0.3 * Math.sin(age))) * fade;
     const brace = pulse(t, 0.04, 0.79, 1.33, 2.45) * fade;
     const look = pulse(t, 0, 0.52, 1.48, 2.36) * fade;
@@ -281,7 +285,9 @@ function foldedLeg(limb, saved, profile, back, t, weight, ground, delta) {
     const margin = weight * ease(t, 0, 0.19);
     aboveFloor(thigh, null, 0.4, ground + 0.112 * margin - thigh.position.y,
         saved.kneeTrack, delta * (1 + 4 * ease(t, 0.44, 0.8)));
-    const follow = delta * (10.4 + 9.6 * ease(t, 0.46, 0.94));
+    // A hanging foot travels the combined arc of thigh and shin as the
+    // hips rise. Ease both segments into the gather before taking a step.
+    const follow = delta * (9 + 1.4 * ease(t, 0.15, 0.42) + 9.6 * ease(t, 0.46, 0.94));
     saved.femur.rotateTowards(thigh.quaternion, follow);
     thigh.quaternion.copy(saved.femur);
     const kneeY = thigh.position.y + 0.4 * axis.copy(down).applyQuaternion(thigh.quaternion).y;

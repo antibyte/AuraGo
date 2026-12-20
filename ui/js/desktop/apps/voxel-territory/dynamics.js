@@ -170,6 +170,19 @@ function contacts(w, p, i, r, floor, old, joints) {
     p[i + 9] = Math.max(p[i + 4], p[i + 9]);
 }
 
+// Test a rendered joint against furniture and broken slabs as well as the
+// floor. Only the accepted resting position becomes a new solver point.
+const probe = new Float64Array(10);
+export function clearance(world, floorAt, x, y, z, radius, out = probe, i = 0) {
+    const height = floorAt(x, z, y, radius);
+    if (!world && out === probe) return y - height - radius;
+    out[i] = x;
+    out[i + 1] = y;
+    out[i + 2] = z;
+    contacts(world, out, i, radius, height, null, true);
+    return Math.min(y - out[i + 4], x - out[i + 5], out[i + 6] - x, z - out[i + 7], out[i + 8] - z, out[i + 9] - y);
+}
+
 // A tightly folded limb can have two valid hinge solutions. Keep the
 // solve near the previous one, with room for incoming motion plus a small
 // correction. These temporary bounds are not physical contact planes.

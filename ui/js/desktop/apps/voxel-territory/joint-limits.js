@@ -1,5 +1,6 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { clamp } from './maps.js';
+import { clearance } from './dynamics.js';
 
 // Local -Y runs along a bone. Its swing lives in the XZ tangent plane,
 // independently of the twist around the bone. The available sideways
@@ -184,4 +185,113 @@ export function solveLimbs({ p, frames, pivot, wound }) {
         }
         q.premultiply(torso);
     }
+}
+
+// Projecting a particle chain into a legal bend plane can move the actual
+// glove or boot well away from its particle. Once the trunk is supported,
+// let gravity act on the two visible links in their remaining degrees of
+// freedom. Keep the trunk fixed so the load cannot excite the body below.
+const trial = new Quaternion(), best = new Quaternion(), local = new Quaternion();
+const hingePos = new Vector3(), tip = new Vector3(), offset = new Vector3();
+const hips = new Vector3(), opposite = new Vector3();
+const dof = [xAxis, yAxis, new Vector3(0, 0, 1)];
+
+function links(q, bend, arm) {
+    hingePos.copy(down).applyQuaternion(q).multiplyScalar(arm ? 0.28 : 0.4).add(target);
+    tip.set(0, -Math.cos(bend), (arm ? -1 : 1) * Math.sin(bend)).applyQuaternion(q)
+        .multiplyScalar(arm ? 0.332 : 0.43).add(hingePos);
+}
+
+function energy(q, bend, arm, bare, floor, map) {
+    const r = arm ? (bare ? 0.065 : 0.089) : (bare ? 0.083 : 0.109);
+    const distal = arm ? 0.078 : bare ? 0.089 : 0.137;
+    links(q, bend, arm);
+    // Sample the lengths too. A thigh may be draped across a chest with
+    // the knee and the ankle both outside the supporting silhouette.
+    offset.lerpVectors(target, hingePos, 0.56);
+    const a = Math.min(0, clearance(map, floor, offset.x, offset.y, offset.z, r));
+    const b = Math.min(0, clearance(map, floor, hingePos.x, hingePos.y, hingePos.z, r));
+    offset.lerpVectors(hingePos, tip, 0.49);
+    const c = Math.min(0, clearance(map, floor, offset.x, offset.y, offset.z, r * 0.86));
+    const d = Math.min(0, clearance(map, floor, tip.x, tip.y, tip.z, distal));
+    // Keep a relaxing arm outside the torso and preserve clearance between
+    // the two extremities when gravity pulls them into the same gap.
+    const separation = Math.min(0, tip.distanceTo(opposite) - (arm ? 0.155 : 0.196));
+    let chest = 0;
+    if (arm) {
+        offset.copy(tip).sub(hips).applyQuaternion(inverse);
+        chest = Math.min(0, Math.max(Math.abs(offset.x) - 0.241, Math.abs(offset.z) - 0.185,
+            Math.abs(offset.y - 0.26) - 0.335));
+    }
+    // Gravitational potential at the two centres of mass, plus soft contact
+    // and a weak restoring torque towards a relaxed, slightly bent joint.
+    return hingePos.y * 0.57 + tip.y * 0.43 + 95 * (a * a + b * b + c * c + d * d) +
+        45 * (separation * separation + chest * chest) +
+        (arm ? 0.021 : 0.046) * (bend - (arm ? 0.24 : 0.14)) ** 2;
+}
+
+export function settleLimbs(body, floor, map) {
+    const { p, frames, radii } = body;
+    hips.fromArray(p, 0).lerp(delta.fromArray(p, 10), 0.5);
+    right.fromArray(p, 30).sub(delta.fromArray(p, 20)).normalize();
+    up.fromArray(p, 30).add(delta.fromArray(p, 20)).sub(delta.fromArray(p, 0)).sub(delta.fromArray(p, 10)).normalize();
+    back.crossVectors(right, up).normalize();
+    right.crossVectors(up, back);
+    torso.setFromRotationMatrix(basis.makeBasis(right, up, back));
+    inverse.copy(torso).invert();
+    let active = false;
+    for (let i = 0; i < frames.length; i++) {
+        const f = frames[i], arm = i & 1, side = i >> 1, sign = side ? 1 : -1;
+        f.last.copy(f.q);
+        f.lastBend = f.bend;
+        if (f.settled) continue;
+        const other = frames[i ^ 2];
+        target.fromArray(p, (1 - side + 2 * arm) * 10);
+        links(other.q, other.bend, arm);
+        opposite.copy(tip);
+        target.fromArray(p, (side + 2 * arm) * 10);
+        local.multiplyQuaternions(inverse, f.q);
+        const step = f.step ?? 0.068;
+        let score = energy(f.q, f.bend, arm, !radii[5], floor, map);
+        let bend = f.bend;
+        best.copy(f.q);
+        // Take just one bounded downhill step per physics tick. Resolving
+        // swing, axial rotation and flexion separately preserves the hinge.
+        for (let j = 0; j < 4; j++) for (let dir = -1; dir <= 1; dir += 2) {
+            let flex = f.bend;
+            if (j === 3) {
+                flex = clamp(flex + dir * step, 0, arm ? elbow : knee);
+                trial.copy(f.q);
+            } else {
+                trial.setFromAxisAngle(dof[j], dir * step).multiply(local);
+                constrain(trial, arm, sign);
+                trial.premultiply(torso);
+            }
+            const cost = energy(trial, flex, arm, !radii[5], floor, map);
+            if (cost < score - 0.00005) {
+                score = cost;
+                best.copy(trial);
+                bend = flex;
+            }
+        }
+        if (bend === f.bend && best.equals(f.q)) {
+            f.step = step * 0.5;
+            f.settled = f.step < 0.008;
+        } else {
+            f.bend = bend;
+            f.q.copy(best);
+            angles(f.local, local.multiplyQuaternions(inverse, f.q), sign, arm);
+        }
+        if (!f.settled && body.settling > 1) {
+            active = true;
+        } else {
+            // A blast or the loss of the support must restart at the visible
+            // elbow, hand, knee and ankle, even if they slid off a shoulder.
+            const j = 7 + side * 4 + arm * 2;
+            links(f.q, f.bend, arm);
+            clearance(map, floor, hingePos.x, hingePos.y, hingePos.z, radii[j], p, j * 10);
+            clearance(map, floor, tip.x, tip.y, tip.z, radii[j + 1], p, (j + 1) * 10);
+        }
+    }
+    return active;
 }

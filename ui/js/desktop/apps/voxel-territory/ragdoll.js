@@ -2,7 +2,7 @@ import { Matrix4, Quaternion, Vector3 } from 'three';
 import { atRest, bodyFrom, contactsChanged, dt, simulate, sampleBody } from './dynamics.js';
 import { clamp } from './maps.js';
 import { pivot } from './edge-pose.js';
-import { solveLimbs, limitPose } from './joint-limits.js';
+import { solveLimbs, limitPose, settleLimbs } from './joint-limits.js';
 import { trace } from './world.js';
 
 // World-space articulated body. The shoulders and pelvis form a rigid
@@ -285,6 +285,7 @@ function wake(b, time) {
         b.start = time - b.tick * dt;
     }
     b.sleeping = false;
+    b.settling = 0;
     b.woke = b.tick;
     b.still = 0;
 }
@@ -337,9 +338,39 @@ function dampJoints(b) {
     }
 }
 
+// On rounded shoulders a knee can keep swapping contact normals while the
+// trunk has stopped. Measure drift over a quarter second, not just between
+// adjacent samples. Only hand off after several points actually bear weight.
+function loadedRest(b, steps) {
+    if (!b.support || b.pivot || steps < 75 || steps % 15) return false;
+    const { p } = b;
+    const last = b.trunk ??= new Float64Array(12);
+    let contacts = 0, drift = 0;
+    for (let j = 0; j < b.joints; j++) {
+        const i = j * 10;
+        if (p[i + 1] <= p[i + 4] + 0.005) contacts++;
+        if (j >= 4) continue;
+        for (let k = 0; k < 3; k++) {
+            drift += (last[j * 3 + k] - p[i + k]) ** 2;
+            last[j * 3 + k] = p[i + k];
+        }
+    }
+    const quiet = b.measured === b.tick - 15 && steps > 75 && contacts >= 3 && drift < 4 * 0.048 ** 2;
+    b.measured = b.tick;
+    return quiet;
+}
+
 function advanceBody(b, until, floor, map) {
     const frame = Math.max(0, (until - b.start) / dt);
     while (!b.sleeping && b.tick < frame) {
+        if (b.settling) {
+            b.tick++;
+            if (settleLimbs(b, floor, map) && --b.settling) continue;
+            b.settling = 0;
+            b.sleeping = true;
+            b.room = [armRoom(b.p, 90, floor), armRoom(b.p, 130, floor)];
+            break;
+        }
         if (b.pivot) pivot(b, b.start + (b.tick + 1) * dt);
         const tipping = b.support && settleBridge(b);
         dampJoints(b);
@@ -353,8 +384,26 @@ function advanceBody(b, until, floor, map) {
         }
         const steps = b.tick - b.woke;
         b.still = steps >= 45 && !tipping && atRest(b) ? b.still + 1 : 0;
-        b.sleeping = b.still >= 9 || steps >= 240;
-        if (b.sleeping) b.room = [armRoom(b.p, 90, floor), armRoom(b.p, 130, floor)];
+        b.sleeping = b.still >= 9 || steps >= 240 || (!tipping && loadedRest(b, steps));
+        if (!b.sleeping) continue;
+        // A flat floor needs no second solve. A pile, a stair or a torn
+        // floor can leave an entire segment hanging beyond its support.
+        let low = Infinity, high = -Infinity;
+        for (let j = 0; j < b.joints; j++) if (b.radii[j]) {
+            const level = b.p[j * 10 + 4] - b.radii[j];
+            low = Math.min(low, level);
+            high = Math.max(high, level);
+        }
+        if (!b.pivot && high - low > 0.075) {
+            b.settling = 48;
+            b.sleeping = false;
+            b.velocity.fill(0);
+            b.last.set(b.p);
+            for (const f of b.frames) {
+                f.step = 0.068;
+                f.settled = !f.local;
+            }
+        } else b.room = [armRoom(b.p, 90, floor), armRoom(b.p, 130, floor)];
     }
     return b.sleeping ? 1 : clamp(1 + frame - b.tick, 0, 1);
 }
@@ -377,7 +426,7 @@ export function ragdoll(rig, a, time, ground, clear, map, pose, events) {
     b.terrain = map?.paving ? floor : null;
     if (!a.hp && a.uniformTaken && b.radii !== bareRadii) {
         b.radii = bareRadii;
-        if (b.sleeping) {
+        if (b.sleeping || b.settling) {
             b.velocity.fill(0);
             wake(b, time);
         }
@@ -389,7 +438,7 @@ export function ragdoll(rig, a, time, ground, clear, map, pose, events) {
         b.open = map?.open;
         b.cuts = map?.cuts.length;
         b.support = rig.support?.revision;
-        if (b.sleeping && contactsChanged(b, contact, map)) {
+        if ((b.sleeping || b.settling) && contactsChanged(b, contact, map)) {
             b.velocity.fill(0);
             wake(b, time);
         }

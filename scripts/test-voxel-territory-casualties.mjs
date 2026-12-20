@@ -148,10 +148,10 @@ function crossedBodies(kit, base) {
     });
     const models = actors.map(a => kit.soldier(0, a.id, a.id % 3));
     const place = stack.place;
-    let top;
+    const rigs = [];
     stack.place = (rig, actor, time) => {
         place(rig, actor, time);
-        if (actor.id === 3) top = rig;
+        rigs[actor.id - 1] = rig;
     };
     for (let frame = 0; frame <= 300; frame++) {
         const t = frame / 60;
@@ -159,8 +159,55 @@ function crossedBodies(kit, base) {
             models[a.id - 1].update(a, t, false, flat, room, false, null, [], undefined, stack);
     }
     const height = node => node.getWorldPosition(new Vector3()).y;
+    const top = rigs[2];
     assert.ok(top.fall.sleeping && height(top.body) > 0.6, 'third casualty lost its support');
     assert.ok(top.limbs.every(l => height(l.boot) < height(top.head) + 0.32), 'inverted resting pose');
+    const palm = l => l.arm.localToWorld(new Vector3(0, -0.332, 0));
+    for (const [i, l] of top.limbs.entries()) {
+        const glove = palm(l), boot = l.boot.getWorldPosition(new Vector3());
+        assert.ok(height(l.upper) - glove.y > 0.21, 'unsupported hand stayed raised');
+        assert.ok(height(l.thigh) - boot.y > 0.36, 'unsupported boot stayed raised');
+        const tip = new Vector3();
+        assert.ok(boot.distanceTo(tip.fromArray(top.fall.p, 80 + 40 * i)) < 0.02, 'ankle contact detached');
+        assert.ok(glove.distanceTo(tip.fromArray(top.fall.p, 100 + 40 * i)) < 0.02, 'hand contact detached');
+    }
+
+    // Cover a full help cycle, both the load and the shoulders underneath.
+    const still = rigs.map(r => r.limbs.map(palm));
+    let reach = 0;
+    for (let frame = 301; frame <= 1260; frame++) {
+        const t = frame / 60, loaded = t < 13;
+        for (const a of stack.order(loaded ? actors : [actors[0]])) {
+            const i = a.id - 1;
+            models[i].update(a, t, false, flat, room, false, null, [], undefined, stack);
+            for (const [side, limb] of rigs[i].limbs.entries()) {
+                const hand = palm(limb);
+                if (loaded) assert.ok(hand.distanceTo(still[i][side]) < 0.001, 'help gesture through a pile');
+                else reach = Math.max(reach, hand.y);
+            }
+        }
+    }
+    assert.ok(reach > 0.45, 'clearing a pinned soldier did not restore help gestures');
+}
+
+function overhang(kit, base, hz) {
+    const floor = (x, z) => z > 0 ? 0 : -1;
+    const stack = bodyContacts(floor);
+    const model = kit.soldier(0, 1, 1);
+    const actor = { ...base, id: 1, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, height: 1.75,
+        hp: 0, hit: 0, life: 1, down: 0, fall: { from: 0, speed: 0 } };
+    const actors = [actor];
+    for (let frame = 0; frame <= hz * 5; frame++) {
+        stack.order(actors);
+        model.update(actor, frame / hz, false, floor, room, false, null, [], undefined, stack);
+    }
+    const hands = model.body.children.slice(3, 5).map(upper =>
+        upper.children[0].localToWorld(new Vector3(0, -0.332, 0)).y);
+    const feet = model.root.children.slice(1, 3).map(thigh =>
+        thigh.children[0].children[0].getWorldPosition(new Vector3()).y);
+    assert.ok(chest(model).y > 0.18, 'trunk slipped through the edge');
+    assert.ok(hands[0] < -0.23 && feet[0] < -0.4, 'free limbs did not hang over the edge at ' + hz);
+    assert.ok(hands[1] > 0.045 && feet[1] > 0.1, 'supported side sank into the ledge');
 }
 
 function checkWoundFalls(kit) {
@@ -243,7 +290,10 @@ export function checkCasualties() {
     checkWoundFalls(kit);
     const base = snapshot(createMatch({ index: 1 })).actors[1];
     for (const team of [0, 1]) for (let role = 0; role < 5; role++) outfit(kit, team, role);
-    for (const hz of [30, 60, 144]) contact(kit, base, false, false, hz);
+    for (const hz of [30, 60, 144]) {
+        contact(kit, base, false, false, hz);
+        overhang(kit, base, hz);
+    }
     contact(kit, base, false, true, 60);
     contact(kit, base, true, false, 60);
     for (const reduced of [true, false]) heap(kit, base, reduced);

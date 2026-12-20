@@ -44,6 +44,24 @@ function sample(shape, rig) {
     }
 }
 
+// A broad-phase neighbour can be several metres away. Only actual contact
+// between the rounded surfaces pins the two soldiers. Include a small
+// clothing allowance so a resting joint does not alternate between states.
+function touching(a, b) {
+    if (Math.abs(a.x - b.x) > a.reach + b.reach || Math.abs(a.z - b.z) > a.reach + b.reach) return false;
+    for (let i = 0; i < a.count; i++) {
+        const p = a.pads[i];
+        for (let j = 0; j < b.count; j++) {
+            const q = b.pads[j];
+            const h = p.depth + q.depth + 0.036, dy = p.y - q.y;
+            if (Math.abs(dy) > h) continue;
+            const r = p.radius + q.radius;
+            if ((p.x - q.x) ** 2 + (p.z - q.z) ** 2 <= r * r * (1 - dy * dy / (h * h))) return true;
+        }
+    }
+    return false;
+}
+
 export function bodyContacts(ground) {
     const ordered = [], placed = [], nearby = [];
     let revision = 0;
@@ -109,7 +127,7 @@ export function bodyContacts(ground) {
 
     function place(rig, a, time) {
         if (!fallen(a) || time - stamp(a) < 0.23 || a.fall?.overrun || (a.fall?.ledge && !a.fall.ledge.released)) return;
-        const shape = rig.contactShape ??= { pads: [] };
+        const shape = rig.contactShape ??= { pads: [], contacts: [] };
         // Freeze the load surface at rest so breathing and calls for help
         // cannot repeatedly wake a second ragdoll lying across the chest.
         const rest = rig.fall?.sleeping ? rig.fall : null;
@@ -153,6 +171,20 @@ export function bodyContacts(ground) {
             }
             shape.previousCount = shape.count;
             if (moved) shape.revision = ++revision;
+        }
+        // Cache resting pairs, including the empty set. When a lower body
+        // moves or disappears its revision changes even for a sleeping load.
+        const key = nearby.length ? surface.revision : '';
+        if (shape.key !== key || shape.checked !== shape.revision) {
+            shape.contacts.length = 0;
+            for (const lower of nearby) if (touching(shape, lower)) shape.contacts.push(lower);
+            shape.key = key;
+            shape.checked = shape.revision;
+        }
+        shape.fall = rig.fall;
+        for (const lower of shape.contacts) {
+            if (lower.fall) lower.fall.pinnedAt = time;
+            if (rig.fall) rig.fall.pinnedAt = time;
         }
         placed.push(shape);
     }

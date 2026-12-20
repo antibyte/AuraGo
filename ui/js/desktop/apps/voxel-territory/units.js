@@ -476,7 +476,6 @@ function crawling(rig, a, time, ground, clear, reduced, world, events) {
     if (reduced || time < c.end) return crawlPose(rig, a, Math.min(time, c.end), reduced);
     const resting = { ...a, fall: { from: c.yaw, crawl: c, slide: a.fall.slide } };
     ragdoll(rig, resting, time, ground, clear, world, afterCrawl, events);
-    woundedMotion(rig, a, time);
 }
 
 // Interpolate between two different joint solutions only at a change of
@@ -735,7 +734,6 @@ export function armory(kit) {
                     casualty(rig, a.fall?.launch ? { ...a, height: a.fall.launch.height } : a, time, ground, clear);
                 } else {
                     ragdoll(rig, a, time, ground, clear, world, casualty, events);
-                    if (!reduced && !a.fall.overrun && (!a.fall.ledge || a.fall.ledge.released)) woundedMotion(rig, a, time);
                 }
             } else {
                 rig.fall = null;
@@ -752,6 +750,10 @@ export function armory(kit) {
             if (taken) prop.visible = false;
             fragment(a, time, ground, reduced, world);
             if (fallen) bodies?.place(rig, a, time);
+            // Only the passive skeleton carries weight. A call for help must
+            // never lift another soldier or penetrate the body above it.
+            if (fallen && !reduced && rig.fall && !a.fall?.overrun && (!a.fall?.ledge || a.fall.ledge.released))
+                woundedMotion(rig, a, time);
             if (rig.flinches || (fallen && events?.length)) woundedHit(rig, a, time, events, reduced);
             if (a.fall?.overrun) {
                 const t = reduced ? 1 : clamp((time - a.fall.overrun.at) / 0.34, 0, 1);
