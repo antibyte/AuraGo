@@ -1662,6 +1662,67 @@
         0 1px 3px #000,
         0 0 3px #000;
 }
+.vt-game .vt-tag.vt-underAid {
+    transform: translate(-50%, max(12px, 1.65cqh));
+}
+/* Keep the insignia legible on both bright snow and shadowed uniforms. */
+.vt-game .vt-aidMark {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    width: clamp(20px, 2.85cqh, 32px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #092421ed;
+    color: #83f7d1;
+    border: 1px solid currentColor;
+    box-shadow: 0 0 0 1px #0b100fee, 0 2px 5px #000c;
+}
+.vt-game .vt-aidMark::before {
+    content: '';
+    position: absolute;
+    inset: 18%;
+    background: currentColor;
+    clip-path: polygon(33% 0, 67% 0, 67% 33%, 100% 33%, 100% 67%, 67% 67%,
+        67% 100%, 33% 100%, 33% 67%, 0 67%, 0 33%, 33% 33%);
+}
+.vt-game .vt-aidMark:is(.vt-revive, .vt-request) {
+    width: clamp(24px, 3.45cqh, 38px);
+    border-width: 2px;
+    z-index: 1;
+}
+.vt-game .vt-aidMark.vt-revive {
+    background: #b62519;
+    color: #fff7df;
+}
+.vt-game .vt-aidMark.vt-rounds {
+    color: #ffda7c;
+    background: #271d0ef2;
+}
+.vt-game .vt-rounds::before {
+    inset: 18% 15%;
+    background: #ffda7c;
+    clip-path: polygon(0 100%, 0 27%, 12% 4%, 25% 27%, 25% 100%, 37% 100%, 37% 23%,
+        50% 0, 63% 23%, 63% 100%, 75% 100%, 75% 27%, 88% 4%, 100% 27%, 100% 100%);
+}
+.vt-game .vt-aidMark.vt-alsoHurt {
+    color: #83f7d1;
+    border-color: #ffda7c;
+    font: bold clamp(14px, 2cqh, 22px)/1.5 sans-serif;
+    text-indent: -1.12em;
+    text-shadow: 0 0 2px #001914, 0 1px 3px #000;
+}
+.vt-game .vt-aidMark.vt-besideMask { transform: translate(68%, -50%); }
+.vt-game .vt-aidMark.vt-besideMask.vt-alsoHurt { transform: translate(125%, -50%); }
+.vt-game .vt-aidMark.vt-request::after {
+    content: '';
+    position: absolute;
+    inset: 4% -58% 4% 103%;
+    background: radial-gradient(circle at 0 50%, transparent 0 24%, #fff6cf 26% 36%,
+        transparent 38% 51%, #fff6cf 53% 63%, transparent 65%);
+    clip-path: polygon(4% 50%, 96% 0, 100% 0, 100% 100%, 96% 100%);
+    filter: drop-shadow(0 1px 1px #000) drop-shadow(0 0 1px #000);
+}
 @container vt (max-height: 810px) {
     .vt-game .vt-sheet { gap: 1.1cqh; padding-block: 2cqh; }
     .vt-game .vt-brand { gap: 6px; margin-block: 0 0.5cqh; }

@@ -58,5 +58,6 @@ export function captions(log, dialogue, el, tr) {
         log.replaceChildren();
         dialogue.textContent = '';
     }
-    return { add, draw, reset };
+    // Tags share the radio log's timing, team filter and HQ interruptions.
+    return { add, draw, reset, get transmissions() { return messages; } };
 }

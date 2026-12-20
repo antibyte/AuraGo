@@ -432,6 +432,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `panels.js` owns menus and HUD. `captions.js` selects the same translated
   take as the mixer. Keep up to three recent team radio calls with speaker names.
   Give nearby speech a separate centred subtitle and cancel it with the voice.
+  `team-tags.js` gives medics a mint cross below base health and a red
+  revival badge during the rescue window. Show the real team's medic and
+  ammo calls with radio waves from transmission start until receipt, life
+  change or log expiry. Prioritize visible patients over ordinary names,
+  preserve uniform badges and keep neutral free flight clear.
   Keep captions available with muted audio. `insignia.js` draws the stencil
   title and class badges. `newsreel.js` supplies the film grain, a twelve-frame
   print wear atlas shared by lobby and briefing, and one looping
@@ -492,6 +497,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `radio-chatter.js` rotates twenty incidental calls per side without replacement.
   Start after 55–95 s, then wait 85–145 s or longer. Use living bots, keep
   tactical calls and captions first and avoid speech across team switches.
+  On a quiet channel, a nearby bot can also ask for medical help or a
+  resupply if a specialist is alive. Space requests by 22–32 seconds,
+  wait 65 seconds per caller and preserve human orders and simulation RNG.
   `tunnel-voices.js` plays nearby world speech around the midpoint once per
   crossing, five shared lines plus one for the crypt or maze per language.
   A local fight replaces those asides with alternating, unfiltered German

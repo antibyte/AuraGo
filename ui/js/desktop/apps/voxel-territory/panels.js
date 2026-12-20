@@ -759,7 +759,7 @@ export function createHud(root, tr, opts, portraits, kit) {
         const actor = s.actors[subject];
         updateInstruments(actor, s.time, opts.reduced, survival || panzer, opts.hdFace);
         const cameraActor = actor && (actor.hp || actor.down || s.watching >= 0) ? actor : null;
-        tags.update(s, view, cameraActor);
+        tags.update(s, view, cameraActor, speech.transmissions);
         labels.flash.style.opacity = String(damageOpacity(cameraActor, s.time, s.viewSince, opts.reduced));
         if (s.botsOnly) {
             root.classList.remove('vt-watching', 'vt-optics', 'vt-scope');

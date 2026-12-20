@@ -2,6 +2,26 @@ import { maxActors } from './maps.js';
 import { looksFriendly } from './scouting.js';
 import { visible } from './world.js';
 
+// A pickup can be followed by another one before the call leaves the log.
+// Retire that specific transmission permanently, even while looking away.
+function currentCalls(s, messages, calls, done) {
+    calls.fill(null);
+    for (const q of messages) {
+        if (q.code !== 'medic' && q.code !== 'supply') continue;
+        const b = s.actors[q.id];
+        if (!b || b.team !== q.team || done.has(q) || q.until <= s.time) continue;
+        const pack = b.received;
+        const served = pack && pack.time >= q.time &&
+            (q.code === 'medic' ? pack.hp : pack.ammo || pack.syringes);
+        if (served || (q.life != null && q.life !== b.life) ||
+            (q.casualty != null && q.casualty !== !b.hp) || (!b.hp && !(b.down > s.time))) {
+            done.add(q);
+            continue;
+        }
+        if (q.from <= s.time && (b.hp || q.code === 'medic')) calls[q.id] = q.code;
+    }
+}
+
 export function teamTags(root, el, tr) {
     const onScreen = new Uint8Array(maxActors);
     const tags = Array.from({ length: maxActors }, () => {
@@ -10,50 +30,92 @@ export function teamTags(root, el, tr) {
         tag.hidden = true;
         return tag;
     });
-    function update(s, view, a) {
-        const medic = a?.role === 1;
+    // Independent of the uniform badge, so a disguised ally can still ask
+    // for supplies. Keep the nodes pooled across views and respawns.
+    const marks = Array.from({ length: maxActors }, () => {
+        const mark = el('small', 'aidMark');
+        root.append(mark);
+        mark.hidden = true;
+        return mark;
+    });
+    const calls = new Array(maxActors), done = new WeakSet(), priority = [], ordinary = [];
+    function update(s, view, a, messages = []) {
+        const medic = a?.role === 1 && s.mode !== 'panzerfaust';
         // Cull tags in screen space before ray tests. Leave the objective,
         // minimap, side roster and reticle unobstructed in a full match.
         onScreen.fill(0);
+        currentCalls(s, messages, calls, done);
+        priority.length = ordinary.length = 0;
+        if (a && !s.camera) {
+            for (const b of s.actors) {
+                if (b.id === a.id) continue;
+                const hurt = b.hp ? b.hp < (b.base ?? b.max) : b.down > s.time;
+                if (b.team === a.team && (calls[b.id] || (medic && hurt))) priority.push(b);
+                else ordinary.push(b);
+            }
+        }
         const placed = [];
-        for (const actor of s.actors) {
-            if (!a) break;
-            if (actor.id === a.id) continue;
+        for (let i = 0; i < priority.length + ordinary.length; i++) {
+            const aid = i < priority.length;
+            const actor = aid ? priority[i] : ordinary[i - priority.length];
             const friendly = looksFriendly(a, actor, s.time);
             const masked = friendly && actor.team !== a.team;
             const ally = actor.team === a.team && actor.hp > 0 && actor.disguise > s.time;
             const revealed = !friendly && actor.hp > 0 && actor.exposedUntil > s.time;
             const badge = ally || revealed;
-            if (s.botsOnly && !badge) continue;
+            if (s.botsOnly && !badge && !aid) continue;
             if ((!friendly && !(actor.mark > s.time)) || (!actor.hp && (!friendly || actor.down <= s.time))) continue;
             const tag = tags[actor.id];
             let pos = view.project(actor.x, actor.y + (actor.hp ? actor.height + 0.29 : 0.66), actor.z);
             // At inspection distance the top of the head can be outside
             // binocular view. Anchor to a visible part of the upper body.
-            if (revealed && (!pos || pos[1] < 0.04)) {
+            if ((revealed || aid) && (!pos || pos[1] < 0.04)) {
                 const body = view.project(actor.x, actor.y + actor.height * 0.9, actor.z) ??
                     view.project(actor.x, actor.y + actor.height * 0.62, actor.z);
                 if (body) pos = [body[0], Math.max(0.15, body[1] - 0.09)];
             }
             if (!pos) continue;
             const [x, top] = pos;
-            const y = revealed && Math.abs(x - 0.5) < 0.04 && Math.abs(top - 0.5) < 0.055 ? 0.445 : top;
-            if (badge) {
+            let y = (revealed || aid) && Math.abs(x - 0.5) < 0.04 && Math.abs(top - 0.5) < 0.055 ? 0.445 : top;
+            if (badge || aid) {
                 if (x < 0.02 || x > 0.98 || y < 0.025 || y > 0.96 || !visible(view.world(), a, actor)) continue;
             } else if (x < 0.02 || x > 0.98 || y < 0.035 || y > 0.86 ||
                 (x > 0.2 && x < 0.8 && y < 0.13) || (x > 0.74 && y < 0.31) ||
                 (x < 0.14 && y < (s.teamSize === 16 ? 0.7 : 0.43))) continue;
-            const nearby = friendly && x > 0.065 && x < 0.935 && Math.hypot(a.x - actor.x, a.z - actor.z) < 5;
-            const half = nearby ? (medic ? 0.056 : 0.036) : 0.012;
-            if (!badge && ((Math.abs(x - 0.5) < half + 0.012 && Math.abs(y - 0.5) < 0.036) ||
+            const nearby = !s.botsOnly && friendly && x > 0.065 && x < 0.935 && Math.hypot(a.x - actor.x, a.z - actor.z) < 5;
+            const half = nearby ? (medic ? 0.056 : 0.036) : aid ? 0.02 : 0.012;
+            if (!badge && !aid && ((Math.abs(x - 0.5) < half + 0.012 && Math.abs(y - 0.5) < 0.036) ||
                 placed.some(p => Math.abs(x - p.x) < half + p.half && Math.abs(y - p.y) < 0.033) ||
                 !visible(view.world(), a, actor))) continue;
+            if (aid) {
+                // Keep both crosses visible on stacked patients. Never discard a
+                // support request just because a name or the reticle overlaps it.
+                for (let j = 0; j < 3 && y > 0.09 &&
+                    placed.some(p => Math.abs(x - p.x) < 0.03 && Math.abs(y - p.y) < 0.044); j++) y -= 0.05;
+                const mark = marks[actor.id], call = calls[actor.id];
+                const kind = !actor.hp ? 'revive' : call === 'supply' ? 'rounds' : 'heal';
+                const both = kind === 'rounds' && medic && actor.hp < (actor.base ?? actor.max);
+                const style = 'vt-aidMark vt-' + kind + (call ? ' vt-request' : '') +
+                    (ally ? ' vt-besideMask' : '') + (both ? ' vt-alsoHurt' : '');
+                if (mark.className !== style || mark.caller !== actor.name) {
+                    mark.className = style;
+                    mark.caller = actor.name;
+                    mark.textContent = both ? '✚' : '';
+                    const key = call ? 'call_' + call : actor.hp ? 'health' : 'downed';
+                    mark.title = actor.name + ' · ' + tr(key);
+                }
+                mark.style.left = x * 100 + '%';
+                mark.style.top = y * 100 + '%';
+                onScreen[actor.id] = 2;
+            }
             placed.push({ x, y, half });
+            if (aid && !badge && !nearby) continue;
+            tag.classList.toggle('vt-underAid', aid && !badge);
             tag.classList.toggle('vt-infiltrator', ally);
             tag.classList.toggle('vt-unmasked', revealed);
             if (badge) tag.title = tr(revealed ? 'exposed' : 'disguise') + ' · ' + actor.name;
             else if (tag.title) tag.removeAttribute('title');
-            const name = badge ? '' : actor.hp ? (friendly ? (medic && actor.hp < actor.max ? '✚' : '▾') : '◆') : '✚';
+            const name = badge || aid ? '' : actor.hp ? (friendly ? '▾' : '◆') : '✚';
             const caption = name +
                 (nearby && !ally
                     ? ' ' +
@@ -64,13 +126,17 @@ export function teamTags(root, el, tr) {
             tag.style.left = x * 100 + '%';
             tag.style.top = y * 100 + '%';
             tag.style.color = friendly ? (actor.hp ? '#99e3d2' : '#ff6151') : '#ff6e54';
-            onScreen[actor.id] = 1;
+            onScreen[actor.id] |= 1;
         }
-        for (let i = 0; i < tags.length; i++)
-            if (tags[i].hidden === !!onScreen[i]) tags[i].hidden = !onScreen[i];
+        for (let i = 0; i < tags.length; i++) {
+            const hideTag = !(onScreen[i] & 1), hideMark = !(onScreen[i] & 2);
+            if (tags[i].hidden !== hideTag) tags[i].hidden = hideTag;
+            if (marks[i].hidden !== hideMark) marks[i].hidden = hideMark;
+        }
     }
     function reset() {
         for (const tag of tags) tag.hidden = true;
+        for (const mark of marks) mark.hidden = true;
     }
     return { update, reset };
 }

@@ -136,7 +136,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   posture, gaze, hand reach and return to idle.
   The offline
   `test-voxel-territory-retention.mjs` checks the camera, supported and airborne respawn poses,
-  empty bags, landed debris and both team-specific uniform markers. Test
+  empty bags, landed debris, both uniform markers, stacked medic badges
+  and team radio requests through delivery, respawn and spectator changes. Test
   close-range exposure, smoke, elevation, ordinary spotting and bot fire
   discipline with handheld and mounted guns in the specialist suite. Exercise
   blocked walkers, severed ladders, tactical plants and charge reserves in
