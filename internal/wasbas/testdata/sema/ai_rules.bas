@@ -29,3 +29,8 @@ Dim t2 = Thread Embeds(1) ' expect: WB2603 @28:10
 Dim t3 = Thread Waits(1) ' expect: WB2603 @29:10
 Dim t4 = Thread Readies(1) ' expect: WB2603 @30:10
 Dim t5 = Thread Sims(1)
+Function ReadsModel(n As Integer) As Integer
+    If LlmReady() Then Return 1
+    Return n
+End Function
+Dim t6 = Thread ReadsModel(1) ' expect: WB2603 @36:10

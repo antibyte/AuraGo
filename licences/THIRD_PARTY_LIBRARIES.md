@@ -399,6 +399,10 @@ Not third-party, listed for completeness:
 
 ---
 
+### WasBas GGUF inference
+
+The browser player uses wllama 4.1.0, llama.cpp and @noble/hashes 1.8.0. See [the runtime and optional model notices](THIRD_PARTY_NOTICES.md#wasbas-gguf-inference).
+
 ### WasBas native exports
 
 The embedded Windows launcher templates carry the [Microsoft.Web.WebView2 1.0.4370.26](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4370.26) static loader (BSD-3-Clause) and the [zlib 1.4](https://www.zlib.net/) decompressor (Zlib). See [the notices](THIRD_PARTY_NOTICES.md#wasbas-native-exports). The WebView engines are system dependencies.

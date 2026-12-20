@@ -311,6 +311,55 @@ func TestWasBasAIBrowser(t *testing.T) {
 	}
 	shots := &wbaiShots{dir: os.Getenv("WASBAS_SHOTS_DIR"), seen: map[string]bool{}}
 
+	t.Run("gguf", func(t *testing.T) {
+		s := wbaiServer(t, func(context.Context, string) (io.ReadCloser, error) {
+			t.Error("GGUF must not use the server model store")
+			return nil, io.ErrUnexpectedEOF
+		})
+		const program = `If LlmLoad() Then
+    Print LlmBackend()
+    Print LlmGenerate("What is the capital of Germany?", 32, 0, "Answer briefly.")
+    LlmUnload
+Else
+    Print LlmError()
+End If`
+		page := wbaiOpen(t, s, "localgguf", program)
+		waitForPicker := func() *rod.Element {
+			t.Helper()
+			wbaiWatch(t, page, shots, "GGUF source picker", time.Minute, func(state, _ string) bool { return state == "ask" })
+			bar := page.MustElement(wbnbWin + ` .wb-consent[data-kind="models"]`)
+			if !strings.Contains(bar.MustText(), "LFM3-1.7B-Q4_K_M.gguf") {
+				t.Fatal("expected pinned GGUF name in the download question")
+			}
+			return bar.MustElement(`input[accept=".gguf"]`)
+		}
+		waitForPicker()
+		wbdevBar(t, page, "models", "deny")
+		if out := wbaiOutput(t, page, 1); !strings.Contains(out, "declined") {
+			t.Fatalf("declined GGUF output = %q", out)
+		}
+		invalid := filepath.Join(t.TempDir(), "invalid.gguf")
+		if err := os.WriteFile(invalid, make([]byte, 32), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		wbnbClick(t, page, "restart after declining", wbnbWin+` [data-wb="run"]`)
+		waitForPicker().MustSetFiles(invalid)
+		if out := wbaiOutput(t, page, 2); !strings.Contains(out, "invalid GGUF") {
+			t.Fatalf("invalid GGUF output = %q", out)
+		}
+		// Optional real-model acceptance. Never trigger a download in browser CI.
+		if path := os.Getenv("WASBAS_GGUF_TEST_MODEL"); path != "" {
+			wbnbClick(t, page, "restart with local weights", wbnbWin+` [data-wb="run"]`)
+			waitForPicker().MustSetFiles(path)
+			wbaiWatch(t, page, shots, "GGUF completion", 2*time.Minute, func(state, _ string) bool { return state == "" })
+			out := wbaiOutput(t, page, 3)
+			if (!strings.Contains(out, "WebGPU") && !strings.Contains(out, "WASM")) || !strings.Contains(out, "Berlin") {
+				t.Fatalf("unexpected local GGUF output = %q", out)
+			}
+			t.Logf("GGUF browser result: %s", wbaiFlat(out))
+		}
+	})
+
 	t.Run("ask-decline", func(t *testing.T) {
 		s := wbaiServer(t, func(ctx context.Context, url string) (io.ReadCloser, error) {
 			t.Errorf("the model was fetched after Not now: %s", url)

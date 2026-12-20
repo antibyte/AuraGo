@@ -1,6 +1,6 @@
 <article class="wbm-chapter" data-chapter="reference-l" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference L</p><h1 id="reference-l">LBound to LTrim</h1><p class="wbm-chapter-summary">The keywords, builtins and the classes Light and List from LBound to LTrim, with their forms, rules and examples.</p></header>
-<p>This part of the reference covers every keyword, builtin and prelude class whose name starts with L. The classes <code>Light</code>
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference L</p><h1 id="reference-l">LBound to LTrim</h1><p class="wbm-chapter-summary">The keywords, builtins, language model commands and the classes Light and List from LBound to LTrim, with their forms, rules and examples.</p></header>
+<p>This part of the reference covers every keyword, builtin and prelude class whose name starts with L. It also covers the local GGUF functions. The classes <code>Light</code>
 and <code>List</code> have their own entries, and one heading for each of their members. Each entry gives the form, the rules and
 an example.</p>
 <section class="wbm-entry" data-anchor="ref-lbound">
@@ -1208,6 +1208,270 @@ list still holds 4</pre>
 <p><a class="wbm-xref" href="#cls-list-sort" data-anchor="cls-list-sort">List.Sort</a> · <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a> · <a class="wbm-xref" href="#cls-list" data-anchor="cls-list">List</a></p>
 </section>
 </section>
+<section class="wbm-entry" data-anchor="ref-llmbackend">
+<h2 id="ref-llmbackend">LlmBackend</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">LlmBackend()</pre>
+<p>Reports the engine in use for this run.</p>
+<h4 id="ref-llmbackend--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-llmbackend--returns">Returns</h4>
+<p>A <code>String</code> containing <code>WebGPU</code> when layers were offloaded, <code>WASM</code> for CPU inference, or <code>&quot;&quot;</code> before a successful load.</p>
+<h4 id="ref-llmbackend--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-llmbackend--remarks">Remarks</h4>
+<p>Read it after <a class="wbm-xref" href="#ref-llmload" data-anchor="ref-llmload">LlmLoad</a> or when <a class="wbm-xref" href="#ref-llmready" data-anchor="ref-llmready">LlmReady</a> becomes true. A GPU run can still perform some operations on the CPU.</p>
+<h4 id="ref-llmbackend--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-40" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.40</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">If</span> LlmLoad() <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> LlmBackend()</code></pre>
+</figure>
+<h4 id="ref-llmbackend--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-llmready" data-anchor="ref-llmready">LlmReady</a> · <a class="wbm-xref" href="#ai-models" data-anchor="ai-models">ai-models</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-llmbusy">
+<h2 id="ref-llmbusy">LlmBusy</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">LlmBusy()</pre>
+<p>Tests whether a model is being loaded or a reply is being generated.</p>
+<h4 id="ref-llmbusy--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-llmbusy--returns">Returns</h4>
+<p>A <code>Boolean</code>. It stays true while the source chooser is open.</p>
+<h4 id="ref-llmbusy--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-llmbusy--remarks">Remarks</h4>
+<p>Use <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> or <a class="wbm-xref" href="#ref-sleep" data-anchor="ref-sleep">Sleep</a> inside polling loops so that the browser can deliver updates.</p>
+<h4 id="ref-llmbusy--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-41" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.41</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">If</span> LlmBusy() <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> LlmText()</code></pre>
+</figure>
+<h4 id="ref-llmbusy--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-llmcancel" data-anchor="ref-llmcancel">LlmCancel</a> · <a class="wbm-xref" href="#ai-models" data-anchor="ai-models">ai-models</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-llmcancel">
+<h2 id="ref-llmcancel">LlmCancel</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">LlmCancel</pre>
+<p>Cancels an active load or answer.</p>
+<h4 id="ref-llmcancel--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-llmcancel--returns">Returns</h4>
+<p>Nothing.</p>
+<h4 id="ref-llmcancel--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-llmcancel--remarks">Remarks</h4>
+<p>Cancelling generation keeps the model and the partial <a class="wbm-xref" href="#ref-llmtext" data-anchor="ref-llmtext">LlmText</a>. Cancelling a load drops the new session. Cancelling an idle session has no effect.</p>
+<h4 id="ref-llmcancel--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-42" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.42</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">If</span> LlmBusy() <span class="hl-kw">Then</span> LlmCancel</code></pre>
+</figure>
+<h4 id="ref-llmcancel--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-llmunload" data-anchor="ref-llmunload">LlmUnload</a> · <a class="wbm-xref" href="#ai-models" data-anchor="ai-models">ai-models</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-llmerror">
+<h2 id="ref-llmerror">LlmError</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">LlmError()</pre>
+<p>Reads the most recent session error.</p>
+<h4 id="ref-llmerror--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-llmerror--returns">Returns</h4>
+<p>A <code>String</code>. An empty result means there is no reported error.</p>
+<h4 id="ref-llmerror--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-llmerror--remarks">Remarks</h4>
+<p>Reasons include <code>declined</code>, <code>cancelled</code>, <code>no engine</code>, <code>invalid source</code>, <code>invalid GGUF</code>, <code>network</code>, <code>checksum</code>, <code>load failed</code>, <code>not loaded</code>, <code>invalid input</code>, <code>empty response</code>, <code>output limit</code> and <code>generation failed</code>. Starting a new operation clears the previous result.</p>
+<h4 id="ref-llmerror--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-43" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.43</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">If</span> <span class="hl-kw">Not</span> LlmLoad() <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> LlmError()</code></pre>
+</figure>
+<h4 id="ref-llmerror--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-llmload" data-anchor="ref-llmload">LlmLoad</a> · <a class="wbm-xref" href="#ai-models" data-anchor="ai-models">ai-models</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-llmgenerate">
+<h2 id="ref-llmgenerate">LlmGenerate</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">LlmGenerate(prompt <span class="wbm-opt">[, maxTokens <span class="wbm-opt">[, temperature <span class="wbm-opt">[, instruction <span class="wbm-opt">[, jsonMode]</span>]</span>]</span>]</span>)</pre>
+<p>Generates one reply and waits while the browser works.</p>
+<h4 id="ref-llmgenerate--parameters">Parameters</h4>
+<ul>
+<li><em>prompt</em> is a nonempty string, up to 8000 UTF-16 units.</li>
+<li><em>maxTokens</em> is an integer from 1 to 1024, default 128.</li>
+<li><em>temperature</em> is a number from 0 to 2, default 0.6. Use 0 for greedy selection.</li>
+<li><em>instruction</em> is an optional system message, up to 2000 UTF-16 units.</li>
+<li><em>jsonMode</em> defaults to False. True requests a JSON object.</li>
+</ul>
+<h4 id="ref-llmgenerate--returns">Returns</h4>
+<p>A <code>String</code> containing the answer so far, or <code>&quot;&quot;</code> if the request was refused.</p>
+<h4 id="ref-llmgenerate--errors">Errors</h4>
+<p>A busy session refuses a second operation and leaves the first one running. Other failures are reported by <a class="wbm-xref" href="#ref-llmerror" data-anchor="ref-llmerror">LlmError</a>.</p>
+<h4 id="ref-llmgenerate--remarks">Remarks</h4>
+<p>Check <a class="wbm-xref" href="#ref-llmerror" data-anchor="ref-llmerror">LlmError</a> and validate structured output with <a class="wbm-xref" href="#ref-jsonvalid" data-anchor="ref-jsonvalid">JsonValid</a> and <a class="wbm-xref" href="#ref-jsonhas" data-anchor="ref-jsonhas">JsonHas</a>. The token limit can cut off a JSON object. Use <a class="wbm-xref" href="#ref-llmstart" data-anchor="ref-llmstart">LlmStart</a> for animations.</p>
+<h4 id="ref-llmgenerate--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-44" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.44</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">If</span> LlmLoad() <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> LlmGenerate(<span class="hl-str">&quot;Name a moon of Mars.&quot;</span>, <span class="hl-num">24</span>, <span class="hl-num">0</span>)</code></pre>
+</figure>
+<h4 id="ref-llmgenerate--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-llmtext" data-anchor="ref-llmtext">LlmText</a> · <a class="wbm-xref" href="#ai-models" data-anchor="ai-models">ai-models</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-llmload">
+<h2 id="ref-llmload">LlmLoad</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">LlmLoad(<span class="wbm-opt">[source]</span>)</pre>
+<p>Loads a GGUF language model in the browser and waits for the result.</p>
+<h4 id="ref-llmload--parameters">Parameters</h4>
+<p>The optional string <em>source</em> is <code>&quot;auto&quot;</code> for a choice, <code>&quot;local&quot;</code> for the file picker, or <code>&quot;hf&quot;</code> for LiquidAI LFM3 1.7B Q4_K_M. The repository name <code>&quot;LiquidAI/LFM3-1.7B-GGUF&quot;</code> also selects the pinned download. The default is <code>&quot;auto&quot;</code>.</p>
+<h4 id="ref-llmload--returns">Returns</h4>
+<p>A <code>Boolean</code> indicating success.</p>
+<h4 id="ref-llmload--errors">Errors</h4>
+<p>A busy session refuses a second operation and leaves the first one running. Other failures are reported by <a class="wbm-xref" href="#ref-llmerror" data-anchor="ref-llmerror">LlmError</a>.</p>
+<h4 id="ref-llmload--remarks">Remarks</h4>
+<p>A new load releases the old session. A click is required to download or select a file. The browser checks the pinned download on every read. See <a class="wbm-xref" href="#ai-models" data-anchor="ai-models">ai-models</a> for device and memory limits.</p>
+<h4 id="ref-llmload--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-45" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.45</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">If</span> LlmLoad(<span class="hl-str">&quot;local&quot;</span>) <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> LlmBackend()</code></pre>
+</figure>
+<h4 id="ref-llmload--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-llmstartload" data-anchor="ref-llmstartload">LlmStartLoad</a> · <a class="wbm-xref" href="#ai-models" data-anchor="ai-models">ai-models</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-llmprogress">
+<h2 id="ref-llmprogress">LlmProgress</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">LlmProgress()</pre>
+<p>Reports loading progress for the current model.</p>
+<h4 id="ref-llmprogress--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-llmprogress--returns">Returns</h4>
+<p>A <code>Double</code> between 0 and 1.</p>
+<h4 id="ref-llmprogress--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-llmprogress--remarks">Remarks</h4>
+<p>The transfer accounts for up to 90 percent. A local file skips this step. Initialization finishes at 1. This value does not measure generated tokens.</p>
+<h4 id="ref-llmprogress--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-46" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.46</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(LlmProgress() <span class="hl-op">*</span> <span class="hl-num">100</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;%&quot;</span></code></pre>
+</figure>
+<h4 id="ref-llmprogress--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-llmready" data-anchor="ref-llmready">LlmReady</a> · <a class="wbm-xref" href="#ai-models" data-anchor="ai-models">ai-models</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-llmready">
+<h2 id="ref-llmready">LlmReady</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">LlmReady()</pre>
+<p>Checks whether the session holds a loaded model.</p>
+<h4 id="ref-llmready--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-llmready--returns">Returns</h4>
+<p>A <code>Boolean</code>. A loaded model remains ready during generation.</p>
+<h4 id="ref-llmready--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-llmready--remarks">Remarks</h4>
+<p>Check <a class="wbm-xref" href="#ref-llmbusy" data-anchor="ref-llmbusy">LlmBusy</a> as well before sending a new prompt.</p>
+<h4 id="ref-llmready--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-47" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.47</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">If</span> LlmReady() <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> LlmBackend()</code></pre>
+</figure>
+<h4 id="ref-llmready--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-llmload" data-anchor="ref-llmload">LlmLoad</a> · <a class="wbm-xref" href="#ai-models" data-anchor="ai-models">ai-models</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-llmstart">
+<h2 id="ref-llmstart">LlmStart</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">LlmStart(prompt <span class="wbm-opt">[, maxTokens <span class="wbm-opt">[, temperature <span class="wbm-opt">[, instruction <span class="wbm-opt">[, jsonMode]</span>]</span>]</span>]</span>)</pre>
+<p>Starts one streaming reply and returns immediately.</p>
+<h4 id="ref-llmstart--parameters">Parameters</h4>
+<ul>
+<li><em>prompt</em> is a nonempty string, up to 8000 UTF-16 units.</li>
+<li><em>maxTokens</em> is an integer from 1 to 1024, default 128.</li>
+<li><em>temperature</em> is a number from 0 to 2, default 0.6. Use 0 for greedy selection.</li>
+<li><em>instruction</em> is an optional system message, up to 2000 UTF-16 units.</li>
+<li><em>jsonMode</em> defaults to False. True requests a JSON object.</li>
+</ul>
+<h4 id="ref-llmstart--returns">Returns</h4>
+<p>A <code>Boolean</code> indicating whether the request started.</p>
+<h4 id="ref-llmstart--errors">Errors</h4>
+<p>A busy session refuses a second operation and leaves the first one running. Other failures are reported by <a class="wbm-xref" href="#ref-llmerror" data-anchor="ref-llmerror">LlmError</a>.</p>
+<h4 id="ref-llmstart--remarks">Remarks</h4>
+<p>Poll <a class="wbm-xref" href="#ref-llmtext" data-anchor="ref-llmtext">LlmText</a> for the full text so far. The answer replaces the previous one. Only the supplied instruction and prompt are used, so keep any conversation history in BASIC.</p>
+<h4 id="ref-llmstart--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-48" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.48</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">If</span> LlmReady() <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> LlmStart(<span class="hl-str">&quot;Invent a star name.&quot;</span>)</code></pre>
+</figure>
+<h4 id="ref-llmstart--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-llmgenerate" data-anchor="ref-llmgenerate">LlmGenerate</a> · <a class="wbm-xref" href="#ai-models" data-anchor="ai-models">ai-models</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-llmstartload">
+<h2 id="ref-llmstartload">LlmStartLoad</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">LlmStartLoad(<span class="wbm-opt">[source]</span>)</pre>
+<p>Requests a model without blocking the frame loop.</p>
+<h4 id="ref-llmstartload--parameters">Parameters</h4>
+<p>The optional string <em>source</em> is <code>&quot;auto&quot;</code> for a choice, <code>&quot;local&quot;</code> for the file picker, or <code>&quot;hf&quot;</code> for LiquidAI LFM3 1.7B Q4_K_M. The repository name <code>&quot;LiquidAI/LFM3-1.7B-GGUF&quot;</code> also selects the pinned download. The default is <code>&quot;auto&quot;</code>.</p>
+<h4 id="ref-llmstartload--returns">Returns</h4>
+<p>A <code>Boolean</code> indicating whether loading started.</p>
+<h4 id="ref-llmstartload--errors">Errors</h4>
+<p>A busy session refuses a second operation and leaves the first one running. Other failures are reported by <a class="wbm-xref" href="#ref-llmerror" data-anchor="ref-llmerror">LlmError</a>.</p>
+<h4 id="ref-llmstartload--remarks">Remarks</h4>
+<p>Poll <a class="wbm-xref" href="#ref-llmprogress" data-anchor="ref-llmprogress">LlmProgress</a> while <a class="wbm-xref" href="#ref-llmbusy" data-anchor="ref-llmbusy">LlmBusy</a> is true. When it becomes false, read <a class="wbm-xref" href="#ref-llmready" data-anchor="ref-llmready">LlmReady</a> and <a class="wbm-xref" href="#ref-llmerror" data-anchor="ref-llmerror">LlmError</a>.</p>
+<h4 id="ref-llmstartload--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-49" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.49</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">If</span> LlmStartLoad() <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;Waiting for a model&quot;</span></code></pre>
+</figure>
+<h4 id="ref-llmstartload--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-llmload" data-anchor="ref-llmload">LlmLoad</a> · <a class="wbm-xref" href="#ai-models" data-anchor="ai-models">ai-models</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-llmtext">
+<h2 id="ref-llmtext">LlmText</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">LlmText()</pre>
+<p>Returns the current reply, including streamed partial text.</p>
+<h4 id="ref-llmtext--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-llmtext--returns">Returns</h4>
+<p>A <code>String</code>, initially empty.</p>
+<h4 id="ref-llmtext--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-llmtext--remarks">Remarks</h4>
+<p>Replace the displayed text on each poll. Treat generated material as untrusted text. Do not execute it or pass it directly to a service.</p>
+<h4 id="ref-llmtext--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-50" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.50</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">If</span> <span class="hl-kw">Not</span> LlmBusy() <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> LlmText()</code></pre>
+</figure>
+<h4 id="ref-llmtext--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-llmstart" data-anchor="ref-llmstart">LlmStart</a> · <a class="wbm-xref" href="#ai-models" data-anchor="ai-models">ai-models</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-llmunload">
+<h2 id="ref-llmunload">LlmUnload</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">LlmUnload</pre>
+<p>Stops pending work and releases the model, worker, output and session status.</p>
+<h4 id="ref-llmunload--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-llmunload--returns">Returns</h4>
+<p>Nothing.</p>
+<h4 id="ref-llmunload--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-llmunload--remarks">Remarks</h4>
+<p>The player also releases the session at program exit. A verified download may remain in the browser cache. A local file must be selected again.</p>
+<h4 id="ref-llmunload--example">Example</h4>
+<figure class="wbm-example" data-example="reference-l-51" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.51</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code>LlmUnload</code></pre>
+</figure>
+<h4 id="ref-llmunload--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-llmcancel" data-anchor="ref-llmcancel">LlmCancel</a> · <a class="wbm-xref" href="#ai-models" data-anchor="ai-models">ai-models</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-loadbfxr">
 <h2 id="ref-loadbfxr">LoadBfxr</h2>
 <div class="wbm-sig">
@@ -1231,8 +1495,8 @@ list still holds 4</pre>
 <h4 id="ref-loadbfxr--remarks">Remarks</h4>
 <p>Use one Bfxr patch per file. Save the JSON export, compact Bfxr string or complete bfxr.net share link as text. The player renders it locally once on load.</p>
 <h4 id="ref-loadbfxr--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-40" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.40</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-52" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.52</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> fx <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadBfxr</span>(<span class="hl-str">&quot;assets/comet.bfxr&quot;</span>)
 <span class="hl-fn">PlaySound</span> fx</code></pre>
 </figure>
@@ -1268,8 +1532,8 @@ the agent's <code>run</code>, starts with an empty store.</li>
 <li><a class="wbm-xref" href="#ref-savedata" data-anchor="ref-savedata">SaveData</a> describes the store and its limit.</li>
 </ul>
 <h4 id="ref-loaddata--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-41" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.41</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-53" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.53</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Count the runs; in the IDE the count goes up from run to run</span>
 <span class="hl-kw">Dim</span> runs <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CInt</span>(<span class="hl-fn">Val</span>(<span class="hl-fn">LoadData</span>(<span class="hl-str">&quot;runs&quot;</span>))) <span class="hl-op">+</span> <span class="hl-num">1</span>
 <span class="hl-fn">SaveData</span> <span class="hl-str">&quot;runs&quot;</span>, <span class="hl-fn">Str</span>(runs)
@@ -1314,16 +1578,16 @@ a dot or ends with a dot or a space.</li>
 <li>The images are described in <a class="wbm-xref" href="#images" data-anchor="images">images</a>.</li>
 </ul>
 <h4 id="ref-loadimage--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-42" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example L.42</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-54" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example L.54</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A missing file gives runtime error 53</span>
 <span class="hl-kw">Dim</span> hero <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span class="hl-str">&quot;assets/no-such-picture.png&quot;</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;loaded &quot;</span> <span class="hl-op">&amp;</span> hero</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">Error 53</a>: File not found.</p>
 </figure>
 <p>A path that does not start with <code>assets/</code> gives runtime error 52:</p>
-<figure class="wbm-example" data-example="reference-l-43" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example L.43</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-55" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example L.55</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> hero <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadImage</span>(<span class="hl-str">&quot;hero.png&quot;</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;loaded &quot;</span> <span class="hl-op">&amp;</span> hero</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-52" data-anchor="rt-52">Error 52</a>: Bad file name or number.</p>
@@ -1380,22 +1644,22 @@ runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> there.
 parts or clips. The handbook's checker has no asset files, so every load stops with 53 there.</li>
 </ul>
 <h4 id="ref-loadmesh--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-44" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.44</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-56" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.56</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Load a ship, turn its front to -Z and play its first clip</span>
 <span class="hl-kw">Dim</span> ship <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadMesh</span>(<span class="hl-str">&quot;assets/ship.glb&quot;</span>)
 <span class="hl-fn">TurnEntity</span> ship, <span class="hl-num">0</span>, <span class="hl-num">180</span>, <span class="hl-num">0</span>
 <span class="hl-kw">If</span> <span class="hl-fn">AnimationCount</span>(ship) <span class="hl-op">&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-fn">Animate</span> ship, <span class="hl-num">0</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;ship &quot;</span> <span class="hl-op">&amp;</span> ship <span class="hl-op">&amp;</span> <span class="hl-str">&quot; has &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">AnimationCount</span>(ship) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; clips&quot;</span></code></pre>
 </figure>
-<figure class="wbm-example" data-example="reference-l-45" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example L.45</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-57" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example L.57</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The checker has no asset files, so the file is not found</span>
 <span class="hl-kw">Dim</span> ship <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadMesh</span>(<span class="hl-str">&quot;assets/ship.glb&quot;</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">Error 53</a>: File not found.</p>
 </figure>
-<figure class="wbm-example" data-example="reference-l-46" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example L.46</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-58" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example L.58</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' An asset name starts with assets/</span>
 <span class="hl-kw">Dim</span> ship <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadMesh</span>(<span class="hl-str">&quot;ship.glb&quot;</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-52" data-anchor="rt-52">Error 52</a>: Bad file name or number.</p>
@@ -1426,8 +1690,8 @@ parts or clips. The handbook's checker has no asset files, so every load stops w
 <h4 id="ref-loadmidi--remarks">Remarks</h4>
 <p>Night Train includes a multitrack score. The player follows tempo changes and uses its own synth bank. A pitch change also changes playback speed.</p>
 <h4 id="ref-loadmidi--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-47" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.47</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-59" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.59</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> song <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadMidi</span>(<span class="hl-str">&quot;assets/night-train.mid&quot;</span>)
 <span class="hl-fn">LoopSound</span> song, <span class="hl-num">0.7</span>
 <span class="hl-fn">Sleep</span> <span class="hl-num">5000</span>
@@ -1459,8 +1723,8 @@ parts or clips. The handbook's checker has no asset files, so every load stops w
 <h4 id="ref-loadmod--remarks">Remarks</h4>
 <p>Try the file in Copper Tide. The player renders patterns and samples as it goes. Query the order and row for visual cues.</p>
 <h4 id="ref-loadmod--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-48" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.48</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-60" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.60</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> song <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadMod</span>(<span class="hl-str">&quot;assets/copper-bars.mod&quot;</span>)
 <span class="hl-fn">PlaySound</span> song, <span class="hl-num">0.6</span></code></pre>
 </figure>
@@ -1500,8 +1764,8 @@ a dot or ends with a dot or a space.</li>
 <li>The sound system is described in <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a>.</li>
 </ul>
 <h4 id="ref-loadsound--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-49" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example L.49</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-61" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example L.61</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A missing file gives runtime error 53</span>
 <span class="hl-kw">Dim</span> hit <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/no-such-sound.wav&quot;</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;loaded &quot;</span> <span class="hl-op">&amp;</span> hit</code></pre>
@@ -1548,14 +1812,14 @@ surface.</li>
 handbook's checker has no asset files, so every load stops with 53 there.</li>
 </ul>
 <h4 id="ref-loadtexture--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-50" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example L.50</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-62" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example L.62</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The checker has no asset files, so the file is not found</span>
 <span class="hl-kw">Dim</span> wood <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadTexture</span>(<span class="hl-str">&quot;assets/wood.png&quot;</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-53" data-anchor="rt-53">Error 53</a>: File not found.</p>
 </figure>
-<figure class="wbm-example" data-example="reference-l-51" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.51</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-63" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.63</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A wooden floor, its texture repeated 10 times each way</span>
 <span class="hl-kw">Dim</span> wood <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadTexture</span>(<span class="hl-str">&quot;assets/wood.png&quot;</span>)
 <span class="hl-fn">TextureRepeat</span> wood, <span class="hl-num">10</span>, <span class="hl-num">10</span>
@@ -1595,16 +1859,16 @@ cursor is.</li>
 <li>The screen is described in <a class="wbm-xref" href="#screen" data-anchor="screen">screen</a>.</li>
 </ul>
 <h4 id="ref-locate--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-52" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.52</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-64" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.64</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Locate moves the cursor; the text is printed where the cursor is</span>
 <span class="hl-fn">Locate</span> <span class="hl-num">3</span>, <span class="hl-num">10</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;here&quot;</span></code></pre>
 <pre class="wbm-output">here</pre>
 </figure>
 <p>A row outside the screen raises runtime error 5:</p>
-<figure class="wbm-example" data-example="reference-l-53" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example L.53</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-65" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example L.65</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-fn">Locate</span> <span class="hl-num">0</span>, <span class="hl-num">1</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;never&quot;</span></code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
@@ -1633,8 +1897,8 @@ the length includes the text written so far.</p>
 <li><code>PRINT #</code> ends a line with one character, LF. QBasic writes CR and LF, so its lengths are larger by one per line.</li>
 </ul>
 <h4 id="ref-lof--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-54" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.54</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-66" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.66</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' Two lines of 3 characters plus their line ends make 8</span>
 OPEN <span class="hl-str">&quot;n.txt&quot;</span> <span class="hl-kw">FOR</span> OUTPUT <span class="hl-kw">AS</span> #<span class="hl-num">1</span>
@@ -1673,8 +1937,8 @@ CLOSE #<span class="hl-num">1</span></code></pre>
 <li>For a logarithm to another base, divide by the logarithm of that base: <code>Log(x) / Log(10)</code> is the base-10 logarithm.</li>
 </ul>
 <h4 id="ref-log--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-55" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.55</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-67" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.67</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Log is the natural logarithm; Log(1) is 0</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;Log(1) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Log</span>(<span class="hl-num">1</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;Log(10) to three places: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Int</span>(<span class="hl-fn">Log</span>(<span class="hl-num">10</span>) <span class="hl-op">*</span> <span class="hl-num">1000</span>) <span class="hl-op">/</span> <span class="hl-num">1000</span>
@@ -1684,8 +1948,8 @@ Log(10) to three places: 2.302
 Log(Exp(3)) rounds to 3</pre>
 </figure>
 <p>A value of zero has no logarithm:</p>
-<figure class="wbm-example" data-example="reference-l-56" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example L.56</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-68" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example L.68</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">Log</span>(<span class="hl-num">0</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
@@ -1708,8 +1972,8 @@ other form.</li>
 6 (Overflow).</li>
 </ul>
 <h4 id="ref-long--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-57" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.57</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-69" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.69</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Long holds values beyond the Integer range</span>
 <span class="hl-kw">Dim</span> big <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">3000000000</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;double: &quot;</span> <span class="hl-op">&amp;</span> big <span class="hl-op">*</span> <span class="hl-num">2</span>
@@ -1753,8 +2017,8 @@ entity.</li>
 <li>The interpreter and the Node model mode compute the rotation exactly as the browser does.</li>
 </ul>
 <h4 id="ref-lookat--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-58" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.58</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-70" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.70</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A camera up and in front of the origin looks down at it</span>
 <span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
 <span class="hl-fn">PositionEntity</span> cam, <span class="hl-num">0</span>, <span class="hl-num">5</span>, <span class="hl-num">5</span>
@@ -1792,8 +2056,8 @@ before each pass, so it may not run at all.</li>
 <li>Compile error WB1014 when a <code>Loop</code> has no open <code>Do</code>.</li>
 </ul>
 <h4 id="ref-loop--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-59" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.59</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-71" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.71</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The test after Loop runs at the bottom, so the body always runs once</span>
 <span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Do</span>
@@ -1832,8 +2096,8 @@ pass 3</pre>
 <p>Each call starts a voice in the shared pool of 32. The oldest voice can be displaced.
 <a class="wbm-xref" href="#ref-stopsound" data-anchor="ref-stopsound">StopSound</a>, <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> and the end of the run stop loops. Use a file with matching ends.</p>
 <h4 id="ref-loopsound--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-60" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.60</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-72" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.72</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Use the file in the PULSE 128 example.</span>
 <span class="hl-kw">Dim</span> track <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/halo.wav&quot;</span>)
 <span class="hl-fn">LoopSound</span> track, <span class="hl-num">0.7</span>
@@ -1869,8 +2133,8 @@ pass 3</pre>
 <li>The trailing spaces at the end stay. <a class="wbm-xref" href="#ref-rtrim" data-anchor="ref-rtrim">RTrim</a> removes them, and <a class="wbm-xref" href="#ref-trim" data-anchor="ref-trim">Trim</a> removes both kinds.</li>
 </ul>
 <h4 id="ref-ltrim--example">Example</h4>
-<figure class="wbm-example" data-example="reference-l-61" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.61</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-l-73" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.73</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' LTrim removes the spaces at the start only</span>
 <span class="hl-kw">Dim</span> padded <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;   WasBas   &quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">LTrim</span>(padded) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>

@@ -503,6 +503,8 @@
   "wasbas.group.network": "Netwerk en gegevens",
   "wasbas.group.devices": "AI en apparaten",
   "wasbas.models.ask": "{name} ({size}) downloaden van huggingface.co?",
+  "wasbas.models.local_gguf": "Kies een lokaal GGUF-model (maximaal 2 GB). Het bestand blijft op je apparaat.",
+  "wasbas.models.open_gguf": "GGUF openen",
   "wasbas.models.download": "Downloaden",
   "wasbas.models.not_now": "Nu niet",
   "wasbas.models.progress": "AI-modellen laden … {percent} %",

@@ -673,6 +673,7 @@
                 else if (next === 'ready') text = tr('wasbas.models.ready');
                 else if (bad) text = tr('wasbas.models.' + next, { name: i.name });
                 else state = '';
+                if (i.backend) text += ' · ' + i.backend;
             }
             if (noteText) {
                 text = text ? text + ' \u00b7 ' + noteText : noteText;
@@ -714,7 +715,7 @@
             noteText = tr(key);
             show(last[0], last[1]);
         }
-        function ask(name, size, key) {
+        function ask(name, size, key, source) {
             clear(true);
             return new Promise(resolve => {
                 pending = resolve;
@@ -726,6 +727,7 @@
                 text.className = 'wb-consent-text';
                 text.id = 'wb-consent-models-text';
                 text.textContent = tr(ASK_KEYS.includes(key) ? key : ASK_KEYS[0], { name, size: Math.round(size / 1048576) + ' MB' });
+                if (source === 'local') text.textContent = tr('wasbas.models.local_gguf');
                 el.setAttribute('aria-labelledby', text.id);
                 const yes = document.createElement('button');
                 yes.type = 'button';
@@ -737,7 +739,22 @@
                 no.className = 'wb-btn wb-consent-btn';
                 no.dataset.act = 'deny';
                 no.textContent = tr('wasbas.models.not_now');
-                el.append(text, yes, no);
+                el.append(text);
+                if (source !== 'local') el.append(yes);
+                if (source === 'local' || source === 'auto') {
+                    const input = document.createElement('input');
+                    input.type = 'file';
+                    input.accept = '.gguf';
+                    input.hidden = true;
+                    input.addEventListener('change', () => { if (input.files[0]) answer(input.files[0]); });
+                    const local = document.createElement('button');
+                    local.type = 'button';
+                    local.className = 'wb-btn wb-consent-btn';
+                    local.textContent = tr('wasbas.models.open_gguf');
+                    local.addEventListener('click', event => { if (event.isTrusted) input.click(); });
+                    el.append(local, input);
+                }
+                el.append(no);
                 const answer = value => {
                     if (bar !== el) return;
                     el.remove();

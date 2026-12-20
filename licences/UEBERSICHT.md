@@ -140,6 +140,7 @@ AuraGo-eigene Oberflächen ohne Fremdcode stehen hier nicht.
 
 | Fläche | Fremdprojekt | Lizenz |
 | --- | --- | --- |
+| WasBas GGUF | wllama 4.1.0, llama.cpp, @noble/hashes 1.8.0 | MIT. Optionales Modell LFM3 1.7B Q4_K_M von LiquidAI unter LFM 1.0. Siehe `THIRD_PARTY_NOTICES.md`. |
 | WasBas-Export für Windows | Microsoft.Web.WebView2 1.0.4370.26 (statischer Loader), zlib 1.4 | BSD-3-Clause, Zlib. Hinweise im Systemmenü der EXE und in `THIRD_PARTY_NOTICES.md`. |
 | Schach | chess.js 1.4.0, cm-chessboard 8.15.8, Stockfish 19.0.2 | BSD-2-Clause, MIT, GPL-3.0 |
 | Terminal, Code Studio, Retro-Net | xterm.js 6, Fit- und WebGL-Addon | MIT |

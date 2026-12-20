@@ -7134,16 +7134,24 @@
       "chapter": "ai-models",
       "kind": "chapter",
       "title": "AI models",
-      "text": "Use the three on-device models for understanding commands, extracting records, comparing text, transcribing speech and describing pictures, and learn their limits, their download rules and how exported apps carry them.",
+      "text": "Generate text from a GGUF model or use the three smaller on-device models for understanding commands, extracting records, comparing text, transcribing speech and describing pictures, and learn their limits, their download rules and how exported apps carry them.",
       "words": ""
+    },
+    {
+      "id": "ai-models--generating-text-with-a-local-gguf-model",
+      "chapter": "ai-models",
+      "kind": "section",
+      "title": "Generating text with a local GGUF model",
+      "text": "Use LlmLoad for free-form text generation. Choose a GGUF file on your device or approve a direct Hugging Face download of LiquidAI LFM3 1.7B Q4_K_M (1.10 GB). The download includes only the model. The player runs inference in a local WebAssembly worker and tries WebGPU first. LlmBackend reports the…",
+      "words": "active path https localhost gives browser best chance to hf question offers just pinned verified copy may be reused from cache picker opens select trusted single up 2 gib supported architecture chat template weights context runtime buffers all need space tested uses 2048 tokens shared between formatted prompt answer an animated app call llmstartload once llmprogress llmbusy drawing loop llmready is true llmstart redraw llmtext each frame one session handles request at time llmcancel stops work llmunload releases program exit also it try light carry previous into conversation nightwire interview witnesses wildtype turn json object flower ask fields you instruction pass as last argument llmgenerate check returned value before using token limit can truncate reply sessions run including standalone html players exports files prompts stay basic cannot supply url these commands headless return no engine without opening contacting server smaller models below separate job queue"
     },
     {
       "id": "ai-models--models-and-loading",
       "chapter": "ai-models",
       "kind": "section",
       "title": "Models and loading",
-      "text": "There are three models. Each one is a pinned file, and the program needs only the models that its calls use: Model Used by Size needle3 Understand, Extract, Embed and their Start forms 35,335,380 bytes whistle Transcribe and StartTranscribe 16,919,407 bytes mirage Describe and StartDescribe 21,611,…",
-      "words": "043 run in an engine download checked against sha 256 checksum before does not match can ask whether ready aiwait waits until or of them available it returns true when they aiready gives now without waiting aiprogress progress from 0 to 1 no below otherwise browser value between follows stays go interpreter while missing because never downloads number lag little behind display page line next status shows state ai percent appears loads working job runs cannot be gets name on desktop android app sits inside at bottom window such has top bar every call raises runtime error 92 jobs end as unavailable example behaviour any aireason reason for last failure chapter errors lists reasons 93 text check different empty 5 needed"
+      "text": "There are three task models. Each one is a pinned file, and the program needs only the models that its calls use: Model Used by Size needle3 Understand, Extract, Embed and their Start forms 35,335,380 bytes whistle Transcribe and StartTranscribe 16,919,407 bytes mirage Describe and StartDescribe 21…",
+      "words": "611 043 run in an engine download checked against sha 256 checksum before does not match can ask whether ready aiwait waits until or of them available it returns true when they aiready gives now without waiting aiprogress progress from 0 to 1 no below otherwise browser value between follows stays go interpreter while missing because never downloads number lag little behind display page line next status shows state ai percent appears loads working job runs cannot be gets name on desktop android app sits inside at bottom window such has top bar every call raises runtime error 92 jobs end as unavailable example behaviour any aireason reason for last failure chapter errors lists reasons 93 text check different empty 5 needed"
     },
     {
       "id": "ai-models--questions-and-the-model-line",
@@ -7254,8 +7262,8 @@
       "chapter": "ai-models",
       "kind": "section",
       "title": "In exported apps",
-      "text": "An export dialog for a program with AI calls lists the models that the program needs under AI models. A standalone HTML app and a backend app get two choices: Include in the app (works offline, larger file). The models are packed into the app. The app works offline, in every browser, and sends no r…",
-      "words": "request to another company s server asks question aurago must hold model files this because copies them from its store when does not have download name size huggingface co first holds too text is on appears only loses after before sent start smaller names host uses it checked use failed connection gives could be loaded packing default says will about total desktop or android always includes shows choice disabled if player declines stops message carries inside estimates of blocks estimate above 128 mib would can at most choose format third case install installed there then loads same way as ide package serves itself described chapter release stored against checksum used match deleted downloaded again page downloads own line so storage cannot keep next gets without opened disk any other keeps plain http such local network secure context built function checks sha 256 routine which takes little longer"
+      "text": "An export dialog for a program with task model calls lists the models that the program needs under AI models. A standalone HTML app and a backend app get two choices: Include in the app (works offline, larger file). The models are packed into the app. The app works offline, in every browser, and se…",
+      "words": "sends no request to another company s server asks question aurago must hold files this because copies them from its store when does not have download name size huggingface co first holds too text is on appears only loses after before sent start smaller names host uses it checked use failed connection gives could be loaded packing default says will about total three desktop or android always includes shows choice disabled if player declines stops message carries inside estimates of blocks estimate above 128 mib would can at most choose format third case install installed there then loads same way as ide package serves itself described chapter release stored against checksum used match deleted downloaded again page downloads own line so storage cannot keep next gets without opened disk any other keeps plain http such local network secure context built function checks sha 256 routine which takes little longer"
     },
     {
       "id": "ai-models--summary",
@@ -7263,7 +7271,7 @@
       "kind": "section",
       "title": "Summary",
       "text": "Three models serve the calls: needle3 for Understand, Extract and Embed, whistle for Transcribe, and mirage for Describe. Check AiWait or AiReady first. Without a model every call raises error 92. Use Understand with three to five tools. Let each tool check its action, and never trust the confidenc…",
-      "words": "confidence alone give complete sentences expect normalised values player who declines is asked again in next run an exported app are packed into downloaded from huggingface co on start desktop android always packs them"
+      "words": "confidence alone give complete sentences expect normalised values player who declines is asked again in next run exports bundle gguf engine supplies weights locally approves checked download task have separate packing options"
     },
     {
       "id": "3d-scenes",
@@ -10510,7 +10518,7 @@
       "chapter": "reference-l",
       "kind": "chapter",
       "title": "LBound to LTrim",
-      "text": "The keywords, builtins and the classes Light and List from LBound to LTrim, with their forms, rules and examples.",
+      "text": "The keywords, builtins, language model commands and the classes Light and List from LBound to LTrim, with their forms, rules and examples.",
       "words": ""
     },
     {
@@ -10776,6 +10784,102 @@
       "title": "List.ToArray",
       "text": "Copies the items into a new array. An array of type T with the items in order. Its lower bound is 0, and its upper bound is Count - 1. An empty list gives an empty array, with upper bound -1. The array is a copy. Changing it does not change the list, and changing the list does not change the array.…",
       "words": "arrays are described sort"
+    },
+    {
+      "id": "ref-llmbackend",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LlmBackend",
+      "text": "Function Reports the engine in use for this run. None. A String containing WebGPU when layers were offloaded, WASM for CPU inference, or \"\" before a successful load. None. Read it after LlmLoad or when LlmReady becomes true. A GPU run can still perform some operations on the CPU. LlmReady · ai-mode…",
+      "words": "models"
+    },
+    {
+      "id": "ref-llmbusy",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LlmBusy",
+      "text": "Function Tests whether a model is being loaded or a reply is being generated. None. A Boolean. It stays true while the source chooser is open. None. Use Flip or Sleep inside polling loops so that the browser can deliver updates. LlmCancel · ai-models",
+      "words": ""
+    },
+    {
+      "id": "ref-llmcancel",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LlmCancel",
+      "text": "Statement Cancels an active load or answer. None. Nothing. None. Cancelling generation keeps the model and the partial LlmText. Cancelling a load drops the new session. Cancelling an idle session has no effect. LlmUnload · ai-models",
+      "words": ""
+    },
+    {
+      "id": "ref-llmerror",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LlmError",
+      "text": "Function Reads the most recent session error. None. A String. An empty result means there is no reported error. None. Reasons include declined, cancelled, no engine, invalid source, invalid GGUF, network, checksum, load failed, not loaded, invalid input, empty response, output limit and generation…",
+      "words": "starting new operation clears previous llmload ai models"
+    },
+    {
+      "id": "ref-llmgenerate",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LlmGenerate",
+      "text": "Function Generates one reply and waits while the browser works. prompt is a nonempty string, up to 8000 UTF-16 units. maxTokens is an integer from 1 to 1024, default 128. temperature is a number from 0 to 2, default 0.6. Use 0 for greedy selection. instruction is an optional system message, up to 2…",
+      "words": "2000 jsonmode defaults false true requests json object containing answer so far or if request was refused busy session refuses second operation leaves first running other failures are reported by llmerror check validate structured output with jsonvalid jsonhas token limit can cut off llmstart animations llmtext ai models"
+    },
+    {
+      "id": "ref-llmload",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LlmLoad",
+      "text": "Function Loads a GGUF language model in the browser and waits for the result. The optional string source is \"auto\" for a choice, \"local\" for the file picker, or \"hf\" for LiquidAI LFM3 1.7B Q4_K_M. The repository name \"LiquidAI/LFM3-1.7B-GGUF\" also selects the pinned download. The default is \"auto\".…",
+      "words": "boolean indicating success busy session refuses second operation leaves first one running other failures are reported by llmerror new load releases old click required to select checks on every read see ai models device memory limits llmstartload"
+    },
+    {
+      "id": "ref-llmprogress",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LlmProgress",
+      "text": "Function Reports loading progress for the current model. None. A Double between 0 and 1. None. The transfer accounts for up to 90 percent. A local file skips this step. Initialization finishes at 1. This value does not measure generated tokens. LlmReady · ai-models",
+      "words": ""
+    },
+    {
+      "id": "ref-llmready",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LlmReady",
+      "text": "Function Checks whether the session holds a loaded model. None. A Boolean. A loaded model remains ready during generation. None. Check LlmBusy as well before sending a new prompt. LlmLoad · ai-models",
+      "words": ""
+    },
+    {
+      "id": "ref-llmstart",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LlmStart",
+      "text": "Function Starts one streaming reply and returns immediately. prompt is a nonempty string, up to 8000 UTF-16 units. maxTokens is an integer from 1 to 1024, default 128. temperature is a number from 0 to 2, default 0.6. Use 0 for greedy selection. instruction is an optional system message, up to 2000…",
+      "words": "jsonmode defaults false true requests json object boolean indicating whether the request started busy session refuses second operation leaves first running other failures are reported by llmerror poll llmtext full text so far answer replaces previous only supplied used keep any conversation history in basic llmgenerate ai models"
+    },
+    {
+      "id": "ref-llmstartload",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LlmStartLoad",
+      "text": "Function Requests a model without blocking the frame loop. The optional string source is \"auto\" for a choice, \"local\" for the file picker, or \"hf\" for LiquidAI LFM3 1.7B Q4_K_M. The repository name \"LiquidAI/LFM3-1.7B-GGUF\" also selects the pinned download. The default is \"auto\". A Boolean indicati…",
+      "words": "indicating whether loading started busy session refuses second operation and leaves first one running other failures are reported by llmerror poll llmprogress while llmbusy true when it becomes false read llmready llmload ai models"
+    },
+    {
+      "id": "ref-llmtext",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LlmText",
+      "text": "Function Returns the current reply, including streamed partial text. None. A String, initially empty. None. Replace the displayed text on each poll. Treat generated material as untrusted text. Do not execute it or pass it directly to a service. LlmStart · ai-models",
+      "words": ""
+    },
+    {
+      "id": "ref-llmunload",
+      "chapter": "reference-l",
+      "kind": "ref",
+      "title": "LlmUnload",
+      "text": "Statement Stops pending work and releases the model, worker, output and session status. None. Nothing. None. The player also releases the session at program exit. A verified download may remain in the browser cache. A local file must be selected again. LlmCancel · ai-models",
+      "words": ""
     },
     {
       "id": "ref-loadbfxr",

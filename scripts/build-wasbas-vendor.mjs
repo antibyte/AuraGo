@@ -6,11 +6,12 @@
 // - rapier.iife.js (global WasBasRapier): @dimforge/rapier3d-compat. Its init() decodes the wasm the package embeds
 //   as base64 and instantiates it from those bytes. The fetch and new URL fallbacks of the wasm-bindgen glue run only
 //   when init gets no bytes, which never happens, so esbuild needs no define and the runner CSP nothing new;
+// - wllama.iife.js, wllama.wasm and gguf-download.iife.js: the browser GGUF runtime and verified download worker;
 // - cactus.js and cactus.wasm: the pinned Cactus 4.2.2 WebAssembly engine, copied byte for byte and checked here;
 // plus manifest.json (pins; bytes and SHA-256 per file) and LICENSES.txt. No bundle reads document.currentScript, so
 // scripts/wasbas/node-host.mjs loads them with vm. Any installed version other than the pins is refused.
 // Run: npm run build:wasbas-vendor (writes), npm run check:wasbas-vendor (--check: rebuilds in memory and compares
-// all five files byte for byte; exit 1 on any difference). Both print one line.
+// all outputs byte for byte and exits with status 1 on any difference). Both print one line.
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -19,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = path.join(ROOT, 'ui', 'js', 'vendor', 'wasbas');
 const CHECK = process.argv.includes('--check');
-const PINS = { three: '0.187.0', rapier: '0.21.0', esbuild: '0.28.2' };
+const PINS = { three: '0.187.0', rapier: '0.21.0', esbuild: '0.28.2', wllama: '4.1.0', hashes: '1.8.0' };
 // Cactus engine files are vendored as they are; size and SHA-256 come from the pinned download record.
 const CACTUS = {
   version: '4.2.2',
@@ -29,9 +30,11 @@ const CACTUS = {
     'cactus.wasm': { bytes: 1409412, sha256: '97e7cd983709da956bd9a9baf53ca452d4c82c78a128ca04ec5676310e554b39' },
   },
 };
-const PACKAGES = { three: 'three', rapier: '@dimforge/rapier3d-compat', esbuild: 'esbuild' };
+const PACKAGES = { three: 'three', rapier: '@dimforge/rapier3d-compat', esbuild: 'esbuild', wllama: '@wllama/wllama', hashes: '@noble/hashes' };
 // A bundle over its cap means that an unexpected dependency came in.
 const CAPS = { 'three-core.iife.js': 1.25 * 1024 * 1024, 'three-loaders.iife.js': 512 * 1024, 'rapier.iife.js': 6 * 1024 * 1024 };
+CAPS['gguf-download.iife.js'] = 16 * 1024;
+CAPS['wllama.iife.js'] = 150 * 1024;
 const FENCE = '`'.repeat(3);
 const CORE_ENTRY = [
   "export * from 'three';",
@@ -132,6 +135,24 @@ async function bundle(file, globalName, contents, plugins) {
 const core = await bundle('three-core.iife.js', 'WasBasThree', CORE_ENTRY, []);
 const loaders = await bundle('three-loaders.iife.js', 'WasBasThreeLoaders', LOADERS_ENTRY, [sharedThree]);
 const rapier = await bundle('rapier.iife.js', 'WasBasRapier', RAPIER_ENTRY, []);
+// Chrome rejects module workers created from a file: page's opaque blob origin.
+// The single-thread engine worker has no imports. Keep modules on HTTP(S) and free its object URL on both paths.
+const workerSetup = {
+  name: 'wasbas-wllama-worker',
+  setup(builder) {
+    builder.onLoad({ filter: /[\\/]@wllama[\\/]wllama[\\/]esm[\\/]index\.js$/ }, async ({ path }) => {
+      const code = await readFile(path, 'utf8');
+      const marker = 'return new Worker(workerURL, { type: "module" });';
+      if (code.split(marker).length !== 2) fail('review wllama worker setup before updating');
+      return { contents: code.replace(marker, `try {
+        return new Worker(workerURL, { type: location.protocol === "file:" ? "classic" : "module" });
+      } finally { URL.revokeObjectURL(workerURL); }`) };
+    });
+  }
+};
+const wllama = await bundle('wllama.iife.js', undefined, "import { Wllama } from '@wllama/wllama'; globalThis.WasBasWllama = Wllama;", [workerSetup]);
+const gguf = await bundle('gguf-download.iife.js', undefined, "import './ui/js/wasbas/gguf-download.js';", []);
+const wasm = await readFile(path.join(ROOT, 'node_modules/@wllama/wllama/esm/wasm/wllama.wasm'));
 if (loaders.inputs.some((input) => input.includes('node_modules/three/build/'))) fail('three-loaders.iife.js holds a second copy of three');
 if (!rapier.data.includes('AGFzbQ')) fail('rapier.iife.js does not embed its wasm');
 
@@ -162,6 +183,15 @@ const licenses = [
   '# WasBas vendor licenses',
   '',
   'Built offline by `scripts/build-wasbas-vendor.mjs` from pinned packages and repository sources.',
+  '',
+  '## wllama and llama.cpp (wllama.iife.js and wllama.wasm)',
+  await packageText('@wllama/wllama/LICENCE'),
+  '',
+  'llama.cpp (MIT) Copyright (c) 2023-2026 The ggml authors',
+  MIT_TERMS,
+  '',
+  '## @noble/hashes (gguf-download.iife.js)',
+  await packageText('@noble/hashes/LICENSE'),
   '',
   '## Bfxr 1.0.4 (MIT with Apache-2.0 SfxrSynth portions)',
   '',
@@ -213,6 +243,9 @@ const licenses = [
 ].join('\n');
 
 const outputs = new Map([
+  ['wllama.wasm', wasm],
+  ['wllama.iife.js', wllama.data],
+  ['gguf-download.iife.js', gguf.data],
   ['openmpt.iife.js', openmpt],
   ['three-core.iife.js', core.data],
   ['three-loaders.iife.js', loaders.data],

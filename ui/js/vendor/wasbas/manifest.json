@@ -2,6 +2,8 @@
   "three": "0.187.0",
   "rapier": "0.21.0",
   "esbuild": "0.28.2",
+  "wllama": "4.1.0",
+  "hashes": "1.8.0",
   "cactus": "4.2.2",
   "files": {
     "bfxr.iife.js": {
@@ -9,8 +11,8 @@
       "sha256": "e36e69246fe8a7b3404799f2454a15b1f45a42ef5fe12928af14a486b59956f2"
     },
     "LICENSES.txt": {
-      "bytes": 40170,
-      "sha256": "9cfa18218fe4c68781353a8df7df870e5fd83ae6c75b0674a389c6e8b27ba1ea"
+      "bytes": 43533,
+      "sha256": "4d5fa91374eb1bcc1ed4af74bfaec952dba5b28c44b35edded6f71245c3e0691"
     },
     "cactus.js": {
       "bytes": 62319,
@@ -19,6 +21,10 @@
     "cactus.wasm": {
       "bytes": 1409412,
       "sha256": "97e7cd983709da956bd9a9baf53ca452d4c82c78a128ca04ec5676310e554b39"
+    },
+    "gguf-download.iife.js": {
+      "bytes": 5946,
+      "sha256": "21af4c81cee07a892ece8029a11315d9de3a1ec7b1a408cc8546a0f934a0e848"
     },
     "openmpt.iife.js": {
       "bytes": 2092122,
@@ -35,6 +41,14 @@
     "three-loaders.iife.js": {
       "bytes": 107441,
       "sha256": "1d2d813034c9ed7ff392fa79b61118af60728849d1cb3c3e87b07daf2b044f02"
+    },
+    "wllama.iife.js": {
+      "bytes": 104074,
+      "sha256": "c5f91b3544fa625887bcf7039f798b321c20210c47735029d12e399156d32e6e"
+    },
+    "wllama.wasm": {
+      "bytes": 10126184,
+      "sha256": "4479bbad00e1d88b434c846313ceac3e47b4fb96107e691546e78ea3d99f62f5"
     }
   }
 }

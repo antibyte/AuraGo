@@ -503,6 +503,8 @@
   "wasbas.group.network": "नेटवर्क और डेटा",
   "wasbas.group.devices": "एआई और उपकरण",
   "wasbas.models.ask": "{name} ({size}) huggingface.co से डाउनलोड करें?",
+  "wasbas.models.local_gguf": "कोई स्थानीय GGUF मॉडल चुनें (अधिकतम 2 GB)। फ़ाइल आपके डिवाइस पर ही रहती है।",
+  "wasbas.models.open_gguf": "GGUF खोलें",
   "wasbas.models.download": "डाउनलोड करें",
   "wasbas.models.not_now": "अभी नहीं",
   "wasbas.models.progress": "AI मॉडल लोड हो रहे हैं … {percent} %",

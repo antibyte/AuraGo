@@ -1,0 +1,16 @@
+{
+  "id": "nightwire",
+  "order": 56,
+  "tags": [
+    "ai",
+    "graphics"
+  ],
+  "title": {
+    "en": "Nightwire",
+    "de": "Nightwire"
+  },
+  "description": {
+    "en": "Follow the yellow scarf across a neon railway station. Interview three witnesses with 1–3, then press Space and identify the train. Uses a local GGUF or the optional LFM3 Q4 download (1.1 GB).",
+    "de": "Folge dem gelben Schal durch einen Bahnhof im Neonlicht. Befrage drei Zeugen mit 1–3 und wähle nach einem Druck auf die Leertaste den richtigen Zug. Nutze eine lokale GGUF-Datei oder lade LFM3 Q4 (1,1 GB)."
+  }
+}

@@ -503,6 +503,8 @@
   "wasbas.group.network": "Síť a data",
   "wasbas.group.devices": "AI a zařízení",
   "wasbas.models.ask": "Stáhnout {name} ({size}) z huggingface.co?",
+  "wasbas.models.local_gguf": "Vyber místní model GGUF (do 2 GB). Soubor zůstane ve tvém zařízení.",
+  "wasbas.models.open_gguf": "Otevřít GGUF",
   "wasbas.models.download": "Stáhnout",
   "wasbas.models.not_now": "Teď ne",
   "wasbas.models.progress": "Načítání modelů AI … {percent} %",

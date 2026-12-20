@@ -94,6 +94,12 @@ recrypted standard mod, SHA-256 6355b5f14fc2ebfe7ed9e6e42208f97817f96c5e30ed42fd
 It is shipped by the project owner's decision of 2026-11-20, with provenance as
 documented in OpenRB-338 `assets/README.md`. The panel images are not displayed.
 
+## WasBas GGUF inference
+
+WasBas ships [wllama 4.1.0](https://www.npmjs.com/package/@wllama/wllama/v/4.1.0) with the llama.cpp WebAssembly engine and @noble/hashes 1.8.0 under MIT. Their copyright and license texts ship in `ui/js/vendor/wasbas/LICENSES.txt` and in GGUF players. The worker bootstrap supports local files and releases its object URL.
+
+[LiquidAI LFM3 1.7B Q4_K_M](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF) is an optional player download subject to LiquidAI's LFM 1.0 terms. No model weights are distributed with AuraGo.
+
 ## WasBas native exports
 
 The Windows app templates embed the static loader from [Microsoft.Web.WebView2 1.0.4370.26](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4370.26) and the decompression subset of zlib 1.4 from [libz-sys 1.1.33](https://crates.io/crates/libz-sys/1.1.33). The EXE includes the upstream [WebView2 license](texts/WebView2-LICENSE.txt), [SDK notices](texts/WebView2-NOTICE.txt) and [zlib license](texts/wasbas-zlib-LICENSE.txt) in its WasBas system menu item. The other targets use system libraries. Browser engines are supplied by the device.

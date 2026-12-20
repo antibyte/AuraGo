@@ -503,6 +503,8 @@
   "wasbas.group.network": "Δίκτυο και δεδομένα",
   "wasbas.group.devices": "ΑΙ και συσκευές",
   "wasbas.models.ask": "Λήψη του {name} ({size}) από το huggingface.co;",
+  "wasbas.models.local_gguf": "Επίλεξε τοπικό μοντέλο GGUF (έως 2 GB). Το αρχείο παραμένει στη συσκευή σου.",
+  "wasbas.models.open_gguf": "Άνοιγμα GGUF",
   "wasbas.models.download": "Λήψη",
   "wasbas.models.not_now": "Όχι τώρα",
   "wasbas.models.progress": "Φόρτωση μοντέλων AI … {percent} %",

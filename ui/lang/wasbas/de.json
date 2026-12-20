@@ -503,6 +503,8 @@
   "wasbas.group.network": "Netzwerk & Daten",
   "wasbas.group.devices": "KI & Geräte",
   "wasbas.models.ask": "{name} ({size}) von huggingface.co laden?",
+  "wasbas.models.local_gguf": "Wähle ein lokales GGUF-Modell (max. 2 GB). Die Datei bleibt auf Deinem Gerät.",
+  "wasbas.models.open_gguf": "GGUF öffnen",
   "wasbas.models.download": "Laden",
   "wasbas.models.not_now": "Jetzt nicht",
   "wasbas.models.progress": "KI-Modelle werden geladen … {percent} %",

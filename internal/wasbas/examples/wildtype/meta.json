@@ -1,0 +1,16 @@
+{
+  "id": "wildtype",
+  "order": 57,
+  "tags": [
+    "ai",
+    "graphics"
+  ],
+  "title": {
+    "en": "Wildtype",
+    "de": "Wildtype"
+  },
+  "description": {
+    "en": "Describe an imaginary habitat or press 1–3. A local language model returns a botanical field note in JSON. The text shapes the animated flower. Use a local GGUF or download LFM3 Q4 (1.1 GB).",
+    "de": "Beschreibe einen erfundenen Lebensraum oder drücke 1–3. Das lokale Sprachmodell liefert eine botanische Feldnotiz als JSON. Der Text bestimmt die Form der animierten Blume. Nutze eine lokale GGUF-Datei oder lade LFM3 Q4 (1,1 GB)."
+  }
+}

@@ -9,6 +9,19 @@ import (
 	"testing"
 )
 
+func TestWasBasGGUFWorkerPolicy(t *testing.T) {
+	const worker = "/js/vendor/wasbas/gguf-download.iife.js"
+	handler := securityHeadersMiddleware(http.NotFoundHandler(), false, false)
+	for _, path := range []string{worker, "/", worker + ".map", "/api/desktop/wasbas/runner", "/js/wasbas/runtime/ai.js"} {
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		csp := rec.Header().Get("Content-Security-Policy")
+		if strings.Contains(csp, "huggingface.co") != (path == worker) || (path == worker && !strings.HasPrefix(csp, "default-src 'none'; connect-src https://huggingface.co ")) {
+			t.Errorf("%s unexpected policy %q", path, csp)
+		}
+	}
+}
+
 func TestSecurityHeadersAllowEmbedsForYouTubeAndDesktopStoreApps(t *testing.T) {
 	handler := securityHeadersMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)

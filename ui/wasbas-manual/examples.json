@@ -16557,7 +16557,29 @@
       "id": "ai-models-1",
       "chapter": "ai-models",
       "source": "en/53-ai-models.md",
-      "line": 33,
+      "line": 15,
+      "title": "Example 53.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "If LlmLoad() Then\n    Print LlmBackend()\n    Print LlmGenerate(\"Give a research vessel a memorable name.\", 36, 0.6)\n    If LlmError() <> \"\" Then Print LlmError()\n    LlmUnload\nElse\n    Print LlmError()\nEnd If\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "ai-models-2",
+      "chapter": "ai-models",
+      "source": "en/53-ai-models.md",
+      "line": 56,
       "title": "A program without a model",
       "files": [
         {
@@ -16576,10 +16598,10 @@
       "image": ""
     },
     {
-      "id": "ai-models-2",
+      "id": "ai-models-3",
       "chapter": "ai-models",
       "source": "en/53-ai-models.md",
-      "line": 101,
+      "line": 124,
       "title": "Wait for an embedding",
       "files": [
         {
@@ -16598,10 +16620,10 @@
       "image": ""
     },
     {
-      "id": "ai-models-3",
+      "id": "ai-models-4",
       "chapter": "ai-models",
       "source": "en/53-ai-models.md",
-      "line": 114,
+      "line": 137,
       "title": "A tool and a command",
       "files": [
         {
@@ -16620,10 +16642,10 @@
       "image": ""
     },
     {
-      "id": "ai-models-4",
+      "id": "ai-models-5",
       "chapter": "ai-models",
       "source": "en/53-ai-models.md",
-      "line": 163,
+      "line": 186,
       "title": "Fill a record from a sentence",
       "files": [
         {
@@ -16642,10 +16664,10 @@
       "image": ""
     },
     {
-      "id": "ai-models-5",
+      "id": "ai-models-6",
       "chapter": "ai-models",
       "source": "en/53-ai-models.md",
-      "line": 185,
+      "line": 208,
       "title": "Rank a note against two themes",
       "files": [
         {
@@ -16664,10 +16686,10 @@
       "image": ""
     },
     {
-      "id": "ai-models-6",
+      "id": "ai-models-7",
       "chapter": "ai-models",
       "source": "en/53-ai-models.md",
-      "line": 200,
+      "line": 223,
       "title": "Transcribe a recording",
       "files": [
         {
@@ -16686,10 +16708,10 @@
       "image": ""
     },
     {
-      "id": "ai-models-7",
+      "id": "ai-models-8",
       "chapter": "ai-models",
       "source": "en/53-ai-models.md",
-      "line": 218,
+      "line": 241,
       "title": "Describe a picture",
       "files": [
         {
@@ -26369,8 +26391,272 @@
       "id": "reference-l-40",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1211,
+      "line": 1215,
       "title": "Example L.40",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "If LlmLoad() Then Print LlmBackend()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-41",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1245,
+      "title": "Example L.41",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "If LlmBusy() Then Print LlmText()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-42",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1275,
+      "title": "Example L.42",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "If LlmBusy() Then LlmCancel\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-43",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1305,
+      "title": "Example L.43",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "If Not LlmLoad() Then Print LlmError()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-44",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1339,
+      "title": "Example L.44",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "If LlmLoad() Then Print LlmGenerate(\"Name a moon of Mars.\", 24, 0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-45",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1369,
+      "title": "Example L.45",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "If LlmLoad(\"local\") Then Print LlmBackend()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-46",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1399,
+      "title": "Example L.46",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print CInt(LlmProgress() * 100) & \"%\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-47",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1429,
+      "title": "Example L.47",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "If LlmReady() Then Print LlmBackend()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-48",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1463,
+      "title": "Example L.48",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "If LlmReady() Then Print LlmStart(\"Invent a star name.\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-49",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1493,
+      "title": "Example L.49",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "If LlmStartLoad() Then Print \"Waiting for a model\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-50",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1523,
+      "title": "Example L.50",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "If Not LlmBusy() Then Print LlmText()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-51",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1553,
+      "title": "Example L.51",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "LlmUnload\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-l-52",
+      "chapter": "reference-l",
+      "source": "en/ref/l.md",
+      "line": 1579,
+      "title": "Example L.52",
       "files": [
         {
           "name": "main.bas",
@@ -26388,11 +26674,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-41",
+      "id": "reference-l-53",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1240,
-      "title": "Example L.41",
+      "line": 1608,
+      "title": "Example L.53",
       "files": [
         {
           "name": "main.bas",
@@ -26410,11 +26696,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-42",
+      "id": "reference-l-54",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1280,
-      "title": "Example L.42",
+      "line": 1648,
+      "title": "Example L.54",
       "files": [
         {
           "name": "main.bas",
@@ -26432,11 +26718,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-43",
+      "id": "reference-l-55",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1288,
-      "title": "Example L.43",
+      "line": 1656,
+      "title": "Example L.55",
       "files": [
         {
           "name": "main.bas",
@@ -26454,11 +26740,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-44",
+      "id": "reference-l-56",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1334,
-      "title": "Example L.44",
+      "line": 1702,
+      "title": "Example L.56",
       "files": [
         {
           "name": "main.bas",
@@ -26476,11 +26762,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-45",
+      "id": "reference-l-57",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1342,
-      "title": "Example L.45",
+      "line": 1710,
+      "title": "Example L.57",
       "files": [
         {
           "name": "main.bas",
@@ -26498,11 +26784,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-46",
+      "id": "reference-l-58",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1347,
-      "title": "Example L.46",
+      "line": 1715,
+      "title": "Example L.58",
       "files": [
         {
           "name": "main.bas",
@@ -26520,11 +26806,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-47",
+      "id": "reference-l-59",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1374,
-      "title": "Example L.47",
+      "line": 1742,
+      "title": "Example L.59",
       "files": [
         {
           "name": "main.bas",
@@ -26542,11 +26828,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-48",
+      "id": "reference-l-60",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1403,
-      "title": "Example L.48",
+      "line": 1771,
+      "title": "Example L.60",
       "files": [
         {
           "name": "main.bas",
@@ -26564,11 +26850,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-49",
+      "id": "reference-l-61",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1436,
-      "title": "Example L.49",
+      "line": 1804,
+      "title": "Example L.61",
       "files": [
         {
           "name": "main.bas",
@@ -26586,11 +26872,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-50",
+      "id": "reference-l-62",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1475,
-      "title": "Example L.50",
+      "line": 1843,
+      "title": "Example L.62",
       "files": [
         {
           "name": "main.bas",
@@ -26608,11 +26894,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-51",
+      "id": "reference-l-63",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1480,
-      "title": "Example L.51",
+      "line": 1848,
+      "title": "Example L.63",
       "files": [
         {
           "name": "main.bas",
@@ -26630,11 +26916,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-52",
+      "id": "reference-l-64",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1514,
-      "title": "Example L.52",
+      "line": 1882,
+      "title": "Example L.64",
       "files": [
         {
           "name": "main.bas",
@@ -26652,11 +26938,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-53",
+      "id": "reference-l-65",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1525,
-      "title": "Example L.53",
+      "line": 1893,
+      "title": "Example L.65",
       "files": [
         {
           "name": "main.bas",
@@ -26674,11 +26960,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-54",
+      "id": "reference-l-66",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1557,
-      "title": "Example L.54",
+      "line": 1925,
+      "title": "Example L.66",
       "files": [
         {
           "name": "main.bas",
@@ -26696,11 +26982,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-55",
+      "id": "reference-l-67",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1593,
-      "title": "Example L.55",
+      "line": 1961,
+      "title": "Example L.67",
       "files": [
         {
           "name": "main.bas",
@@ -26718,11 +27004,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-56",
+      "id": "reference-l-68",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1607,
-      "title": "Example L.56",
+      "line": 1975,
+      "title": "Example L.68",
       "files": [
         {
           "name": "main.bas",
@@ -26740,11 +27026,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-57",
+      "id": "reference-l-69",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1634,
-      "title": "Example L.57",
+      "line": 2002,
+      "title": "Example L.69",
       "files": [
         {
           "name": "main.bas",
@@ -26762,11 +27048,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-58",
+      "id": "reference-l-70",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1672,
-      "title": "Example L.58",
+      "line": 2040,
+      "title": "Example L.70",
       "files": [
         {
           "name": "main.bas",
@@ -26784,11 +27070,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-59",
+      "id": "reference-l-71",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1716,
-      "title": "Example L.59",
+      "line": 2084,
+      "title": "Example L.71",
       "files": [
         {
           "name": "main.bas",
@@ -26806,11 +27092,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-60",
+      "id": "reference-l-72",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1753,
-      "title": "Example L.60",
+      "line": 2121,
+      "title": "Example L.72",
       "files": [
         {
           "name": "main.bas",
@@ -26828,11 +27114,11 @@
       "image": ""
     },
     {
-      "id": "reference-l-61",
+      "id": "reference-l-73",
       "chapter": "reference-l",
       "source": "en/ref/l.md",
-      "line": 1784,
-      "title": "Example L.61",
+      "line": 2152,
+      "title": "Example L.73",
       "files": [
         {
           "name": "main.bas",

@@ -503,6 +503,8 @@
   "wasbas.group.network": "Sieć i dane",
   "wasbas.group.devices": "SI i urządzenia",
   "wasbas.models.ask": "Pobrać {name} ({size}) z huggingface.co?",
+  "wasbas.models.local_gguf": "Wybierz lokalny model GGUF (do 2 GB). Plik pozostanie na Twoim urządzeniu.",
+  "wasbas.models.open_gguf": "Otwórz GGUF",
   "wasbas.models.download": "Pobierz",
   "wasbas.models.not_now": "Nie teraz",
   "wasbas.models.progress": "Wczytywanie modeli AI … {percent} %",

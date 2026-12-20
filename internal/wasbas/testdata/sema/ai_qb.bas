@@ -11,3 +11,4 @@ Tool SUB Open (item$) ' expect: WB4103 @10:1
 END SUB
 SUB Plain (item$) When "x" ' expect: WB4103 @12:19
 END SUB
+x = LlmReady() ' expect: WB4103 @14:5

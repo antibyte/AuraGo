@@ -2449,6 +2449,10 @@ func securityHeadersMiddleware(next http.Handler, tlsActive, behindProxy bool) h
 			"frame-src 'self' http: https:; " +
 			"frame-ancestors 'none'; " +
 			"base-uri 'self';"
+		// Only the dedicated, fixed-source GGUF download worker may contact Hugging Face.
+		if path == "/js/vendor/wasbas/gguf-download.iife.js" {
+			csp = "default-src 'none'; connect-src https://huggingface.co https://*.huggingface.co https://*.hf.co; frame-ancestors 'none'; base-uri 'none'"
+		}
 		w.Header().Set("Content-Security-Policy", csp)
 		if path == "/" {
 			// Measure the main UI's remaining inline usage without breaking legacy controls.

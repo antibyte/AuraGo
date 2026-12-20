@@ -1,0 +1,16 @@
+{
+  "id": "firstlight",
+  "order": 55,
+  "tags": [
+    "ai",
+    "graphics"
+  ],
+  "title": {
+    "en": "First Light",
+    "de": "First Light"
+  },
+  "description": {
+    "en": "Make first contact with a sentient ocean under the ice. Ask your own questions or choose 1–3. The last exchange travels with the next signal. Uses a local GGUF or the optional LFM3 Q4 download (1.1 GB).",
+    "de": "Nimm Kontakt mit einem lebenden Ozean unter dem Eis auf. Tippe eigene Fragen oder drücke 1–3. Das letzte Gespräch fließt in die nächste Antwort ein. Nutze eine lokale GGUF-Datei oder lade LFM3 Q4 (1,1 GB)."
+  }
+}

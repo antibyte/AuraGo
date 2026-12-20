@@ -133,6 +133,16 @@
             case 'wb:cam-ack':
             case 'wb:mic-ack':
                 return isInt(msg.seq) && msg.seq >= 1 && msg.seq <= SEQ_MAX ? Object.assign(base, { seq: msg.seq }) : null;
+            case 'wb:ai-llm': {
+                const { op, id, value, instruction, tokens, temperature } = msg;
+                if (!Number.isSafeInteger(id) || id < 1) return null;
+                if (op === 'cancel' || op === 'unload') return { ...base, op, id };
+                if (op === 'load' && ['auto', 'hf', 'local'].includes(value)) return { ...base, op, id, value };
+                if (op !== 'start' || typeof value !== 'string' || value.length > 8000 || !value.trim() ||
+                    typeof instruction !== 'string' || instruction.length > 2000 ||
+                    !isInt(tokens) || tokens < 1 || tokens > 1024 || !Number.isFinite(temperature) || temperature < 0 || temperature > 2) return null;
+                return { ...base, op, id, value, instruction, tokens, temperature, json: msg.json === true };
+            }
             case 'wb:ai-status':
                 if (AI_STATES.indexOf(msg.state) < 0 || typeof msg.busy !== 'boolean') return null;
                 if (msg.name === undefined) return Object.assign(base, { state: msg.state, busy: msg.busy });
@@ -437,6 +447,33 @@
         const models = IDE.createModelSource ? IDE.createModelSource({ api, t, status: modelLine, ...(o.modelSource || {}) }) : null;
         let runImports = [];
         let aiRunId = '';
+        let taskLoads = null;
+        let llm = null;
+        let llmSerial = 0;
+        function stopLLM() {
+            llmSerial++;
+            llm?.dispose();
+            llm = null;
+        }
+        async function llmRequest(msg) {
+            if (!runImports.includes('wb_ai.llm') || stopping || msg.id <= llmSerial) return;
+            llmSerial = msg.id;
+            const active = () => running && !disposed && !stopping && currentRunId === msg.runId;
+            const reply = (id, fields) => {
+                if (active() && id === llmSerial) post({ type: 'wb:ai-llm', runId: msg.runId, id, ...fields });
+            };
+            try {
+                // The task models share this consent bar. Let an existing question finish first.
+                if (msg.op === 'load' && taskLoads) await taskLoads;
+                if (!active() || msg.id !== llmSerial) return;
+                if (!IDE.createLLM && !o.embedded) await import('/js/desktop/apps/wasbas/wasbas-llm.js');
+                if (!active() || msg.id !== llmSerial) return;
+                llm ||= IDE.createLLM(modelLine, reply);
+                llm.request(msg);
+            } catch {
+                reply(msg.id, { done: true, error: 'no engine' });
+            }
+        }
         // Without a model source every model the program needs is answered "no engine", so its jobs end in state 4.
         const AI_IMPORT_MODEL = { 'wb_ai.complete': 'needle3', 'wb_ai.embed': 'needle3', 'wb_ai.transcribe': 'whistle', 'wb_ai.describe': 'mirage' };
         function aiStatus(msg) {
@@ -454,7 +491,7 @@
             }
             if (aiRunId !== msg.runId) {
                 aiRunId = msg.runId;
-                models.start(runImports, msg.runId, (m, transfer) => {
+                taskLoads = models.start(runImports, msg.runId, (m, transfer) => {
                     if (running && currentRunId === msg.runId) post(Object.assign({}, m, { runId: msg.runId }), transfer);
                 });
             }
@@ -533,6 +570,7 @@
             devices.reset();
             closeDevicePort();
             if (models) models.stop();
+            stopLLM();
             modelLine.clear();
             running = false;
             building = false;
@@ -593,6 +631,7 @@
             } else if (msg.type === 'wb:cam-ack') devices.ack(msg.seq);
             else if (msg.type === 'wb:mic-ack') devices.ackStream(msg.seq);
             else if (msg.type === 'wb:ai-status') aiStatus(msg);
+            else if (msg.type === 'wb:ai-llm') llmRequest(msg);
             else if (msg.type === 'wb:asset-request') answerAsset(msg.runId, msg.reqId, msg.path).catch((err) => console.error('wasbas runner: asset reply failed', err));
             else if (msg.type === 'wb:audio-blocked' && audioBlockedRunId !== msg.runId) {
                 audioBlockedRunId = msg.runId;
@@ -819,6 +858,8 @@
             devices.enable(resp.imports, !!hostInfo && hostInfo.mode === 'aurago' && Array.isArray(hostInfo.capabilities) && hostInfo.capabilities.includes('speech')); // speech goes to the server
             runImports = Array.isArray(resp.imports) ? resp.imports : [];
             aiRunId = '';
+            taskLoads = null;
+            llmSerial = 0;
             modelLine.clear();
             const debugMap = isObject(resp.debug_map) ? resp.debug_map : {};
             const profile = PROFILES.indexOf(resp.profile) >= 0 ? resp.profile : req.profile;
@@ -837,6 +878,7 @@
             if (disposed) return Promise.resolve();
             devices.reset();
             if (models) models.stop();
+            stopLLM();
             if (stopping) return stopping.promise;
             if (!running) {
                 if (building) {
@@ -890,6 +932,7 @@
             closeNetwork();
             devices.dispose();
             if (models) models.stop();
+            stopLLM();
             if (running) post({ type: 'wb:stop', runId: currentRunId });
             disposed = true;
             seq++;

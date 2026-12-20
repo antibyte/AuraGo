@@ -365,6 +365,21 @@ Flip
 `,
 	},
 	{
+		ID:       "llm",
+		Title:    "Local language models and streaming GGUF inference",
+		Keywords: []string{"LlmLoad", "LlmStartLoad", "LlmReady", "LlmBusy", "LlmProgress", "LlmBackend", "LlmStart", "LlmGenerate", "LlmText", "LlmError", "LlmCancel", "LlmUnload"},
+		Body: "LlmLoad() asks for a local GGUF file or the checked LiquidAI LFM3 1.7B Q4_K_M download (1.10 GB). Use \"local\" or \"hf\" to offer just one source. Inference runs in the browser. LlmBackend() reports WebGPU or WASM. Headless runs return False and LlmError() reports no engine.\n" +
+			"LlmGenerate(prompt, maxTokens, temperature, instruction, jsonMode) returns the answer. Only prompt is required. Defaults are 128 tokens, 0.6, an empty system message and False. With True, request a JSON object and validate it before use.\n" +
+			"For animations call LlmStartLoad and poll LlmProgress. Once LlmReady is true call LlmStart with the same arguments as LlmGenerate. Read LlmText while LlmBusy, yielding with Flip or Sleep. LlmCancel stops work and LlmUnload releases the model.",
+		Example: `If LlmLoad() Then
+    Print LlmGenerate("Name an imaginary ocean.", 24)
+    LlmUnload
+Else
+    Print LlmError()
+End If
+`,
+	},
+	{
 		ID:       "ai",
 		Title:    "AI models: readiness, Understand, Extract and Embed",
 		Keywords: []string{"AiWait", "AiReady", "AiProgress", "AiContext", "AiConfidence", "AiReason", "Understand", "StartUnderstand", "Extract", "StartExtract", "Embed", "StartEmbed", "Similarity", "Job", "Understanding", "ToolCall", "Tool"},

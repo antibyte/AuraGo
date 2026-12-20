@@ -19,9 +19,10 @@ const (
 	IdxAiFree
 	IdxAiTranscribe
 	IdxAiDescribe
+	IdxAiLlm
 )
 
-// aiImports are the 14 AI rows appended after the media rows. Blobs are opaque String values.
+// aiImports follow the media rows. Blobs are opaque String values.
 var aiImports = []Import{
 	{Module: "wb_ai", Name: "ready_wait", Results: []ValType{VI32}, Suspends: true, Fetch: "res_i32", JSFile: "ai.js", Phase: 7, Doc: "Waits until every model the program needs is loaded (-1) or one failed (0)."},
 	{Module: "wb_ai", Name: "ready", Results: []ValType{VI32}, JSFile: "ai.js", Phase: 7, Doc: "Returns -1 when every needed model is loaded, else 0."},
@@ -37,4 +38,5 @@ var aiImports = []Import{
 	{Module: "wb_ai", Name: "free", Params: []ValType{VI32}, JSFile: "ai.js", Phase: 7, Doc: "Drops a job id; later calls with it see state -1."},
 	{Module: "wb_ai", Name: "transcribe", Params: []ValType{VI32, VStr, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "ai.js", Phase: 7, Doc: "Starts a speech job on a sound with 16 kHz PCM and an options JSON; returns its id. 5 for a sound without PCM, above 120 s, or bad options; 7 when 64 jobs are live."},
 	{Module: "wb_ai", Name: "describe", Params: []ValType{VI32, VStr, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "ai.js", Phase: 7, Doc: "Starts a vision job on an image and an options JSON; returns its id. 5 for an invalid image or bad options; 7 when 64 jobs are live."},
+	{Module: "wb_ai", Name: "llm", Params: []ValType{VStr, VStr, VStr, VI32, VF64}, Results: []ValType{VStr}, JSFile: "ai.js", Phase: 7, Doc: "Controls one browser GGUF session: operation, source or prompt, system, token limit, temperature. Returns status or generated text."},
 }

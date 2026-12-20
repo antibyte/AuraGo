@@ -47,6 +47,9 @@ func (fs *fnState) aiIntrinsic(c *sema.Call, name string) (*ir.Value, types.Type
 		return fs.convert(v, vt, t)
 	}
 	switch name {
+	case "__aillm":
+		intrinsicArgs(c, name, 5)
+		return fs.host("wb_ai.llm", arg(0, types.TString), arg(1, types.TString), arg(2, types.TString), arg(3, types.TInteger), arg(4, types.TDouble)), types.TString
 	case "__aicomplete":
 		intrinsicArgs(c, name, 2)
 		text, tools := arg(0, types.TString), arg(1, types.TString)

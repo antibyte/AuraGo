@@ -503,6 +503,8 @@
   "wasbas.group.network": "Netværk og data",
   "wasbas.group.devices": "AI og enheder",
   "wasbas.models.ask": "Hent {name} ({size}) fra huggingface.co?",
+  "wasbas.models.local_gguf": "Vælg en lokal GGUF-model (op til 2 GB). Filen bliver på din enhed.",
+  "wasbas.models.open_gguf": "Åbn GGUF",
   "wasbas.models.download": "Hent",
   "wasbas.models.not_now": "Ikke nu",
   "wasbas.models.progress": "Indlæser AI-modeller … {percent} %",

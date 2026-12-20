@@ -128,6 +128,64 @@
     let scriptAt = 0;
     let held = []; // models that arrived before the engine
 
+    // GGUF weights never cross the sandbox boundary. A serial also invalidates late replies after cancel.
+    let serial = 0;
+    let operation = '';
+    let backend = '';
+    let output = '';
+    let failure = '';
+    let progress = 0;
+    function llm(op, value, instruction, tokens, temperature) {
+      const json = op === 'json';
+      if (json) op = 'start';
+      switch (op) {
+        case 'ready': return backend ? '1' : '';
+        case 'busy': return operation ? '1' : '';
+        case 'backend': return backend;
+        case 'progress': return String(progress);
+        case 'error': return failure;
+        case 'text': return output;
+        case 'unload':
+        case 'cancel':
+          if (op === 'cancel' && !operation) return '';
+          if (op === 'unload') { backend = output = ''; progress = 0; }
+          if (!backend) progress = 0;
+          failure = op === 'cancel' ? 'cancelled' : '';
+          operation = '';
+          post({ type: 'wb:ai-llm', op, id: ++serial });
+          return '';
+        case 'load':
+        case 'start':
+          if (operation) return '';
+          failure = output = '';
+          if (!send) failure = 'no engine';
+          else if (op === 'load') {
+            value = value.trim().toLowerCase();
+            if (value === 'liquidai/lfm3-1.7b-gguf') value = 'hf';
+            if (!['auto', 'hf', 'local'].includes(value)) failure = 'invalid source';
+            else { backend = ''; progress = 0; }
+          } else if (!backend) failure = 'not loaded';
+          else if (!value.trim() || value.length > 8000 || instruction.length > 2000 ||
+              tokens < 1 || tokens > 1024 || !(temperature >= 0 && temperature <= 2)) failure = 'invalid input';
+          if (failure) return '';
+          operation = op;
+          post({ type: 'wb:ai-llm', op, id: ++serial, value, instruction, tokens, temperature, json });
+          return '1';
+        default: return '';
+      }
+    }
+
+    function llmReply(msg) {
+      if (!operation || msg.id !== serial) return;
+      if (operation === 'load' && msg.progress >= 0 && msg.progress <= 1) progress = Number(msg.progress);
+      if (operation === 'start' && typeof msg.text === 'string') output = msg.text.slice(0, 65536);
+      if (msg.backend === 'WebGPU' || msg.backend === 'WASM') backend = msg.backend;
+      if (!msg.done) return;
+      failure = typeof msg.error === 'string' ? cutReason(msg.error) : '';
+      if (operation === 'load') progress = backend ? 1 : 0;
+      operation = '';
+    }
+
     function post(msg) {
       if (send) send(msg);
     }
@@ -442,7 +500,9 @@
     host.aiDev = {
       message(msg) {
         if (disposed || !msg || typeof msg !== 'object') return;
-        if (msg.type === 'wb:ai-engine') {
+        if (msg.type === 'wb:ai-llm') {
+          llmReply(msg);
+        } else if (msg.type === 'wb:ai-engine') {
           if (mode === 'worker' && !worker && isBuffer(msg.wasm, 1)) startWorker(msg.wasm);
         } else if (msg.type === 'wb:ai-model') {
           const m = typeof msg.name === 'string' && MODEL_NAMES.indexOf(msg.name) >= 0 ? models.get(msg.name) : null;
@@ -501,6 +561,7 @@
     def('embed', 'st', (text, stmt) => startJob('embed', text, '', stmt));
     def('transcribe', 'ist', startTranscribe);
     def('describe', 'ist', startDescribe);
+    def('llm', 'sssid', (...args) => host.writeStr(llm(...args)));
     def('wait', 'ii', function (job, block) {
       host.pending = { kind: 'ai', op: 'wait', job, block: block === 1 ? 1 : 0 };
       return 1;

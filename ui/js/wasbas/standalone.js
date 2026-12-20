@@ -9,7 +9,7 @@
     const notice = byId('notice');
     // An AI export names its models in the payload; the mode (embed, remote or host) decides where the bytes come from.
     const ai = Array.isArray(data.models) && data.models.length > 0;
-    const modelStatus = ai && window.WasBasIDE.createModelStatus ? window.WasBasIDE.createModelStatus(document.body, notice, t) : undefined;
+    const modelStatus = (ai || window.WasBasIDE.createLLM) && window.WasBasIDE.createModelStatus ? window.WasBasIDE.createModelStatus(document.body, notice, t) : undefined;
     let hint = 0;
     function warn(key) {
         clearTimeout(hint);

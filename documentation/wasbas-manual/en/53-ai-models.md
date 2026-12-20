@@ -1,16 +1,39 @@
 ---
 id: ai-models
 title: AI models
-summary: Use the three on-device models for understanding commands, extracting records, comparing text, transcribing speech and describing pictures, and learn their limits, their download rules and how exported apps carry them.
+summary: Generate text from a GGUF model or use the three smaller on-device models for understanding commands, extracting records, comparing text, transcribing speech and describing pictures, and learn their limits, their download rules and how exported apps carry them.
 ---
 
 A WasBas program can use small AI models. The models run on the device of the player, or in the engine of the AuraGo server for an agent run. They understand a command and choose a tool, fill a record from a sentence, turn text into vectors for comparison, turn speech into words and describe a picture.
 
 This chapter explains how the models load, how jobs work, how to use [[Understand]] with a small set of tools, and where the limits are. It also covers the exported apps. The calls are described in the reference entries, which this chapter does not repeat. Chapter [[microphone-camera]] explains the microphone and the camera that feed [[Transcribe]] and [[Describe]]. Chapter [[host-ai]] shows how a backend uses AI calls for its web pages.
 
+## Generating text with a local GGUF model
+
+Use [[LlmLoad]] for free-form text generation. Choose a GGUF file on your device or approve a direct Hugging Face download of LiquidAI LFM3 1.7B Q4_K_M (1.10 GB). The download includes only the model. The player runs inference in a local WebAssembly worker and tries WebGPU first. [[LlmBackend]] reports the active path. HTTPS or localhost gives the browser the best chance to use WebGPU.
+
+```basic
+If LlmLoad() Then
+    Print LlmBackend()
+    Print LlmGenerate("Give a research vessel a memorable name.", 36, 0.6)
+    If LlmError() <> "" Then Print LlmError()
+    LlmUnload
+Else
+    Print LlmError()
+End If
+```
+
+With `"hf"` the question offers just the pinned download. A verified copy may be reused from the browser cache. With `"local"` only the file picker opens. Select a trusted single-file GGUF up to 2 GiB with a supported architecture and chat template. Model weights, context and runtime buffers all need space on your device. The tested model uses a context of 2048 tokens shared between the formatted prompt and the answer.
+
+For an animated app, call [[LlmStartLoad]] once and use [[LlmProgress]] and [[LlmBusy]] in the drawing loop. Once [[LlmReady]] is true, call [[LlmStart]] and redraw [[LlmText]] on each frame. One session handles one request at a time. [[LlmCancel]] stops work. [[LlmUnload]] releases the model. Program exit also releases it.
+
+Try **First Light** to carry the previous answer into a conversation, **Nightwire** to interview witnesses, and **Wildtype** to turn a JSON object into a flower. Ask for the fields you need in the instruction and pass True as the last argument to [[LlmGenerate]] or [[LlmStart]]. Check the returned text and each value before using it. A token limit can truncate a reply.
+
+GGUF sessions run in the browser, including standalone HTML players. Exports carry the runtime and ask the player to choose the weights at run time. Local files and prompts stay on the device. BASIC cannot supply a URL or a file path to these commands. Headless runs return `no engine` without opening a picker or contacting a server. The smaller models below use a separate job queue.
+
 ## Models and loading
 
-There are three models. Each one is a pinned file, and the program needs only the models that its calls use:
+There are three task models. Each one is a pinned file, and the program needs only the models that its calls use:
 
 | Model | Used by | Size |
 | --- | --- | --- |
@@ -253,12 +276,12 @@ In an agent run, the models run in the engine of the AuraGo server. A run that a
 
 ## In exported apps
 
-An export dialog for a program with AI calls lists the models that the program needs under **AI models**. A standalone HTML app and a backend app get two choices:
+An export dialog for a program with task model calls lists the models that the program needs under **AI models**. A standalone HTML app and a backend app get two choices:
 
 - **Include in the app (works offline, larger file).** The models are packed into the app. The app works offline, in every browser, and sends no request to another company's server. The app asks no question. The AuraGo server must hold the model files for this, because the export copies them from its model store. When the server does not have a model, the export asks the question "Download {name} ({size}) from huggingface.co?" first. This holds for a backend export too. The text "The AI model {name} is not on this AuraGo server." appears only when the server loses the file after the question and before the export is sent.
 - **Download from huggingface.co on first start.** The app is smaller. On first start the app asks first and names the model, its size and the host: "This app uses the AI model {name} ({size}). Download it from huggingface.co? The file is checked before use." A failed connection gives "No connection to huggingface.co: the AI model {name} could not be loaded."
 
-Packing the models is the default. The export dialog says "The export will be about {size}." for the total. A desktop or Android app always includes the models. The dialog shows the download choice disabled. If the player declines a model that the server does not hold, the export stops with a message that says the export needs the AI models on this server, and that a desktop or Android app always carries its models inside. The dialog estimates the size of the app, and it blocks the export when the estimate is above 128 MiB: "With the AI models this app would be about {size}. A desktop or Android app can be at most 128 MiB. Choose another format."
+Packing the models is the default. The export dialog says "The export will be about {size}." for the total. For the three task models, a desktop or Android app always includes the models. The dialog shows the download choice disabled. If the player declines a model that the server does not hold, the export stops with a message that says the export needs the AI models on this server, and that a desktop or Android app always carries its models inside. The dialog estimates the size of the app, and it blocks the export when the estimate is above 128 MiB: "With the AI models this app would be about {size}. A desktop or Android app can be at most 128 MiB. Choose another format."
 
 A third case is the install on the AuraGo desktop. An app that is installed there uses the models of this AuraGo server, and the dialog says "The app uses the models of this AuraGo server." The app then loads its models in the same way as in the IDE.
 
@@ -275,4 +298,4 @@ A page on plain HTTP, such as a page on a local network, is not a secure context
 - Use [[Understand]] with three to five tools. Let each tool check its action, and never trust the confidence alone.
 - Give [[Extract]] complete sentences, and expect normalised values.
 - A player who declines a model is asked again in the next run.
-- In an exported app the models are packed into the app or downloaded from huggingface.co on first start. A desktop or Android app always packs them.
+- Exports bundle the GGUF engine. The player supplies the weights locally or approves a checked download. The three task models have separate packing options.

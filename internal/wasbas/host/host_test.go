@@ -9,8 +9,8 @@ import (
 
 func TestRegistryTable(t *testing.T) {
 	want := []string{"print_str", "print_zone", "cls", "locate", "color", "width", "input_line", "inkey", "sleep", "timer", "slice", "rt_error", "end", "math_sin", "math_cos", "math_tan", "math_atan", "math_exp", "math_log", "math_pow", "fmt_f64", "fmt_f32", "parse_f64", "res_i32", "res_f64", "res_str"}
-	if len(Registry) != 350 {
-		t.Fatalf("Registry has %d rows, want 350", len(Registry))
+	if len(Registry) != 351 || IdxAiLlm != 350 || index["wb_ai.llm"] != IdxAiLlm {
+		t.Fatalf("Registry has %d rows, want 351 ending in wb_ai.llm", len(Registry))
 	}
 	if d, ok := Lookup("wb_ai.describe"); !ok || index["wb_ai.describe"] != 349 || IdxAiDescribe != 349 || IdxAiTranscribe != 348 || index["wb_ai.transcribe"] != 348 || !d.Stmt {
 		t.Errorf("wb_ai.describe = %+v (index %d)", d, index["wb_ai.describe"])

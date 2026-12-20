@@ -142,7 +142,7 @@ func mentions(pm prelude.Module, idents map[string]bool, exc bool, declared map[
 		return true
 	}
 	for _, n := range pm.Names {
-		if pm.Name == "ai" && declared[fold(n)] {
+		if (pm.Name == "ai" || pm.Name == "llm") && declared[fold(n)] {
 			continue
 		}
 		if idents[fold(n)] {
@@ -315,6 +315,7 @@ var intrinsics = map[string]struct {
 	// The AI intrinsics (AI plan 2, contract K4). __AiResult has the type of
 	// its sample; the entry is a placeholder.
 	"__aicomplete":   {2, types.TInteger},
+	"__aillm":        {5, types.TString},
 	"__aiembed":      {1, types.TInteger},
 	"__aitranscribe": {2, types.TInteger},
 	"__aidescribe":   {2, types.TInteger},
@@ -420,6 +421,8 @@ func (c *checker) intrinsic(node ast.Node, id *ast.Ident, args []ast.Expr, inExp
 		ok = c.parArgs(args, t, types.TInteger) && ok
 	case "__mediasetimagepixels":
 		ok = c.parArgs(args, t, types.TInteger, types.TString) && ok
+	case "__aillm":
+		ok = c.parArgs(args, t, types.TString, types.TString, types.TString, types.TInteger, types.TDouble) && ok
 	case "__aicomplete":
 		ok = c.parArgs(args, t, types.TString, types.TString) && ok
 	case "__aiembed":

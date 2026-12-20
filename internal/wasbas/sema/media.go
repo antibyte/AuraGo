@@ -13,16 +13,16 @@ func (c *checker) mediaProc(p *Proc) bool {
 	return p != nil && p.Module.isPrelude() && p.Module.Name == "media"
 }
 
-// aiProc reports whether p is a procedure declared in the ai prelude module
-// (@prelude/ai.bas) that threads may not call: every procedure except the pure
+// aiProc reports whether p is a procedure in the ai or llm prelude that
+// threads may not call: every procedure except the pure
 // Similarity. The rewritten __AiUnderstand and __AiStartUnderstand count too.
 func (c *checker) aiProc(p *Proc) bool {
 	return c.aiModuleProc(p) && fold(p.Name) != "similarity"
 }
 
-// aiModuleProc reports whether p is declared in @prelude/ai.bas.
+// aiModuleProc reports whether p is declared by either AI prelude.
 func (c *checker) aiModuleProc(p *Proc) bool {
-	return p != nil && p.Module.isPrelude() && p.Module.Name == "ai"
+	return p != nil && p.Module.isPrelude() && (p.Module.Name == "ai" || p.Module.Name == "llm")
 }
 
 // aiPublicName is the name the user wrote for a call of p: the Private

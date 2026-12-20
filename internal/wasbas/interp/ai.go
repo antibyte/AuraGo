@@ -79,12 +79,13 @@ type aiJob struct {
 // aiState is the job table of a run. Jobs finish when they start, so queued and
 // running are never observed; cancel keeps the K2 rules anyway.
 type aiState struct {
-	context string
-	jobs    map[int32]*aiJob
-	next    int32
-	scanned bool
-	needed  []string
-	spent   time.Duration // provider time used so far (aiTimed)
+	llmError string
+	context  string
+	jobs     map[int32]*aiJob
+	next     int32
+	scanned  bool
+	needed   []string
+	spent    time.Duration // provider time used so far (aiTimed)
 }
 
 func (it *interp) ai() *aiState {
@@ -148,12 +149,26 @@ func boolI32(b bool) int64 {
 // The AI rows never enter the command log. mc may be nil in tests; the rows
 // that read a sound or an image then raise 5.
 func (it *interp) aiCall(mc *host.Machine, h *ir.HostImport, args []any) ([]any, bool) {
-	if h.Registry < host.IdxAiReadyWait || h.Registry > host.IdxAiDescribe {
+	if h.Registry < host.IdxAiReadyWait || h.Registry > host.IdxAiLlm {
 		return nil, false
 	}
 	it.steps++ // an AI row is one step more than its call instruction, so a loop of them stays inside the step limit
 	s := it.ai()
 	switch h.Registry {
+	case host.IdxAiLlm:
+		// Browser-only. Never fetch, read a path, forward prompts or wait in the reference machine.
+		var reply string
+		switch host.UTF8(argU16(args, 0)) {
+		case "load", "start", "json":
+			s.llmError = "no engine"
+		case "unload":
+			s.llmError = ""
+		case "error":
+			reply = s.llmError
+		case "progress":
+			reply = "0"
+		}
+		return []any{it.newStr(host.UTF16(reply))}, true
 	case host.IdxAiReadyWait, host.IdxAiReady:
 		return []any{boolI32(it.aiReady())}, true
 	case host.IdxAiProgress:

@@ -3569,6 +3569,10 @@
       "chapter": "ai-models",
       "title": "AI models"
     },
+    "ai-models--generating-text-with-a-local-gguf-model": {
+      "chapter": "ai-models",
+      "title": "Generating text with a local GGUF model"
+    },
     "ai-models--models-and-loading": {
       "chapter": "ai-models",
       "title": "Models and loading"
@@ -11658,6 +11662,342 @@
       "title": "Example"
     },
     "cls-list-toarray--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-llmbackend": {
+      "chapter": "reference-l",
+      "title": "LlmBackend"
+    },
+    "ref-llmbackend--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-llmbackend--returns": {
+      "chapter": "reference-l",
+      "title": "Returns"
+    },
+    "ref-llmbackend--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-llmbackend--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-llmbackend--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-llmbackend--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-llmbusy": {
+      "chapter": "reference-l",
+      "title": "LlmBusy"
+    },
+    "ref-llmbusy--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-llmbusy--returns": {
+      "chapter": "reference-l",
+      "title": "Returns"
+    },
+    "ref-llmbusy--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-llmbusy--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-llmbusy--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-llmbusy--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-llmcancel": {
+      "chapter": "reference-l",
+      "title": "LlmCancel"
+    },
+    "ref-llmcancel--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-llmcancel--returns": {
+      "chapter": "reference-l",
+      "title": "Returns"
+    },
+    "ref-llmcancel--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-llmcancel--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-llmcancel--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-llmcancel--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-llmerror": {
+      "chapter": "reference-l",
+      "title": "LlmError"
+    },
+    "ref-llmerror--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-llmerror--returns": {
+      "chapter": "reference-l",
+      "title": "Returns"
+    },
+    "ref-llmerror--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-llmerror--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-llmerror--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-llmerror--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-llmgenerate": {
+      "chapter": "reference-l",
+      "title": "LlmGenerate"
+    },
+    "ref-llmgenerate--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-llmgenerate--returns": {
+      "chapter": "reference-l",
+      "title": "Returns"
+    },
+    "ref-llmgenerate--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-llmgenerate--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-llmgenerate--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-llmgenerate--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-llmload": {
+      "chapter": "reference-l",
+      "title": "LlmLoad"
+    },
+    "ref-llmload--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-llmload--returns": {
+      "chapter": "reference-l",
+      "title": "Returns"
+    },
+    "ref-llmload--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-llmload--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-llmload--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-llmload--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-llmprogress": {
+      "chapter": "reference-l",
+      "title": "LlmProgress"
+    },
+    "ref-llmprogress--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-llmprogress--returns": {
+      "chapter": "reference-l",
+      "title": "Returns"
+    },
+    "ref-llmprogress--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-llmprogress--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-llmprogress--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-llmprogress--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-llmready": {
+      "chapter": "reference-l",
+      "title": "LlmReady"
+    },
+    "ref-llmready--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-llmready--returns": {
+      "chapter": "reference-l",
+      "title": "Returns"
+    },
+    "ref-llmready--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-llmready--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-llmready--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-llmready--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-llmstart": {
+      "chapter": "reference-l",
+      "title": "LlmStart"
+    },
+    "ref-llmstart--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-llmstart--returns": {
+      "chapter": "reference-l",
+      "title": "Returns"
+    },
+    "ref-llmstart--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-llmstart--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-llmstart--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-llmstart--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-llmstartload": {
+      "chapter": "reference-l",
+      "title": "LlmStartLoad"
+    },
+    "ref-llmstartload--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-llmstartload--returns": {
+      "chapter": "reference-l",
+      "title": "Returns"
+    },
+    "ref-llmstartload--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-llmstartload--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-llmstartload--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-llmstartload--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-llmtext": {
+      "chapter": "reference-l",
+      "title": "LlmText"
+    },
+    "ref-llmtext--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-llmtext--returns": {
+      "chapter": "reference-l",
+      "title": "Returns"
+    },
+    "ref-llmtext--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-llmtext--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-llmtext--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-llmtext--see-also": {
+      "chapter": "reference-l",
+      "title": "See also"
+    },
+    "ref-llmunload": {
+      "chapter": "reference-l",
+      "title": "LlmUnload"
+    },
+    "ref-llmunload--parameters": {
+      "chapter": "reference-l",
+      "title": "Parameters"
+    },
+    "ref-llmunload--returns": {
+      "chapter": "reference-l",
+      "title": "Returns"
+    },
+    "ref-llmunload--errors": {
+      "chapter": "reference-l",
+      "title": "Errors"
+    },
+    "ref-llmunload--remarks": {
+      "chapter": "reference-l",
+      "title": "Remarks"
+    },
+    "ref-llmunload--example": {
+      "chapter": "reference-l",
+      "title": "Example"
+    },
+    "ref-llmunload--see-also": {
       "chapter": "reference-l",
       "title": "See also"
     },
@@ -22976,6 +23316,18 @@
     "list.removeat": "cls-list-removeat",
     "list.sort": "cls-list-sort",
     "list.toarray": "cls-list-toarray",
+    "llmbackend": "ref-llmbackend",
+    "llmbusy": "ref-llmbusy",
+    "llmcancel": "ref-llmcancel",
+    "llmerror": "ref-llmerror",
+    "llmgenerate": "ref-llmgenerate",
+    "llmload": "ref-llmload",
+    "llmprogress": "ref-llmprogress",
+    "llmready": "ref-llmready",
+    "llmstart": "ref-llmstart",
+    "llmstartload": "ref-llmstartload",
+    "llmtext": "ref-llmtext",
+    "llmunload": "ref-llmunload",
     "loadbfxr": "ref-loadbfxr",
     "loaddata": "ref-loaddata",
     "loadimage": "ref-loadimage",

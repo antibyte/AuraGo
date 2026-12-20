@@ -503,6 +503,8 @@
   "wasbas.group.network": "Nettverk og data",
   "wasbas.group.devices": "KI og enheter",
   "wasbas.models.ask": "Laste ned {name} ({size}) fra huggingface.co?",
+  "wasbas.models.local_gguf": "Velg en lokal GGUF-modell (opptil 2 GB). Filen blir på enheten din.",
+  "wasbas.models.open_gguf": "Åpne GGUF",
   "wasbas.models.download": "Last ned",
   "wasbas.models.not_now": "Ikke nå",
   "wasbas.models.progress": "Laster AI-modeller … {percent} %",

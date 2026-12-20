@@ -154,7 +154,9 @@
         if (uses('wb_speech')) extra.push('speech');
         if (uses('wb_mic')) extra.push('mic');
         if (uses('wb_cam')) extra.push('cam');
-        const ai = uses('wb_ai');
+        const llm = imports.includes('wb_ai.llm');
+        const cactus = imports.some(name => name.startsWith('wb_ai.') && name !== 'wb_ai.llm');
+        const ai = llm || cactus;
         if (ai) extra.push('ai');
         if (uses('wb_mod')) {
             vendor.push('openmpt.iife');
@@ -208,15 +210,26 @@
             source('/js/desktop/apps/wasbas/wasbas-run.js'),
             source('/js/wasbas/standalone.js'),
             source('/css/wasbas-standalone.css'),
-            vendor.length ? source(VENDOR + 'LICENSES.txt') : '',
+            vendor.length || llm ? source(VENDOR + 'LICENSES.txt') : '',
             net ? script('transport', 'runtime') : '',
-            ai ? Promise.all([engineFile('cactus.js', signal), engineFile('cactus.wasm', signal),
+            cactus ? Promise.all([engineFile('cactus.js', signal), engineFile('cactus.wasm', signal),
                 source(RUNTIME + 'ai-worker.js'), source('/js/desktop/apps/wasbas/wasbas-models.js')]) : null
         ]);
         let engineB64 = '';
         let aiWorkers = '';
         let modelsScript = '';
-        if (ai) {
+        let llmScript = '';
+        if (llm) {
+            const [glue, adapter, worker, wasm] = await Promise.all([
+                source(VENDOR + 'wllama.iife.js'), source('/js/desktop/apps/wasbas/wasbas-llm.js'),
+                source(VENDOR + 'gguf-download.iife.js'), read(VENDOR + 'wllama.wasm', signal).then(response => response.arrayBuffer())
+            ]);
+            if (!await IDE.modelsUtil.verify(wasm, '4479bbad00e1d88b434c846313ceac3e47b4fb96107e691546e78ea3d99f62f5')) throw new Error('wllama.wasm');
+            llmScript = modelElement('wb-llm-wasm', await IDE.modelsUtil.toBase64(new Uint8Array(wasm))).join('') +
+                inline(glue) + inline('WasBasIDE.llmDownloadSource = ' + JSON.stringify(worker) + ';') + inline(adapter);
+            if (!cactus) modelsScript = await source('/js/desktop/apps/wasbas/wasbas-models.js');
+        }
+        if (cactus) {
             const [glue, wasm, worker, models] = engine;
             engineB64 = await IDE.modelsUtil.toBase64(new Uint8Array(wasm));
             modelsScript = models;
@@ -231,7 +244,7 @@
         const doc = '<!doctype html><html data-wb-parent="*"' + (native ? ' data-wb-native' : '') + '><head><meta charset="utf-8">' +
             '<meta http-equiv="Content-Security-Policy" content="' + policyFor(threads || ai) + '"><style>' + css +
             '</style>' + scripts.join('') + workers + aiWorkers + '</head><body><div id="wb-screen" class="wb-screen" tabindex="0"></div></body></html>';
-        return { doc, devices, bridge, player, style, licenses, transport, threads, ai, engineB64, modelsScript };
+        return { doc, devices, bridge, player, style, licenses, transport, threads, ai, engineB64, modelsScript, llmScript };
     }
 
     // A model element holds base64 text in a non-executing script element: the alphabet has no "<", so nothing can end
@@ -251,12 +264,12 @@
             policy = policy.replace('connect-src data:', "connect-src 'self' data:");
             labels['wasbas.toolbar.logout'] = t('wasbas.export.logout');
         }
-        // Only the remote mode may reach huggingface.co; a transport page already allows https:. The embed mode
-        // keeps the policy as tight as before: its models are page text.
-        if (resources.ai && data.models?.[0]?.mode === 'remote' && !resources.transport) {
+        // The GGUF picker offers the pinned Hugging Face model even in a standalone player.
+        if ((resources.llmScript || data.models?.[0]?.mode === 'remote') && !resources.transport) {
             policy = policy.replace(/(connect-src [^;]*?blob:)/, (_, head) => head + ' ' + IDE.modelsUtil.REMOTE_HOSTS);
         }
-        if (resources.ai) for (const key of MODEL_LABELS) labels['wasbas.models.' + key] = t('wasbas.models.' + key);
+        if (resources.llmScript) for (const key of ['local_gguf', 'open_gguf']) labels['wasbas.models.' + key] = t('wasbas.models.' + key);
+        if (resources.ai) for (const key of MODEL_LABELS) labels['wasbas.models.' + key] = t('wasbas.models.' + key, { name: '{name}', size: '{size}', percent: '{percent}' });
         for (const key of CONSENT_LABELS) labels['wasbas.consent.' + key] = t('wasbas.consent.' + key);
         if (resources.transport) {
             for (const key of ['title','scope','cookies','allow','deny']) labels['wasbas.network.' + key] = t('wasbas.network.' + key);
@@ -287,10 +300,10 @@
             '<!-- WasBas runtime · AuraGo · GPL-3.0 · https://github.com/antibyte/AuraGo -->',
             toolbar, '<div role="status" id="notice"></div><main id="stage"></main>',
             '<script type="application/json" id="package">', payload, '</script>',
-            ...(resources.ai ? modelElement('wb-engine', resources.engineB64) : []),
+            ...(resources.engineB64 ? modelElement('wb-engine', resources.engineB64) : []),
             ...(resources.ai ? (data.models || []).filter(m => m.mode === 'embed' && typeof embedded[m.name] === 'string')
                 .flatMap(m => modelElement('wb-model-' + m.name, embedded[m.name])) : []),
-            inline(resources.devices), resources.ai ? inline(resources.modelsScript) : '',
+            inline(resources.devices), resources.ai ? inline(resources.modelsScript) : '', resources.llmScript,
             inline(resources.bridge), inline(player), '</body></html>'
         ], { type: 'text/html;charset=utf-8' });
     }

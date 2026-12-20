@@ -531,6 +531,9 @@ P4c adds QBasic's graphics, sound and file statements to QB files. For programme
     - `assets/photo-5.jpg` - "Fruit stall at the Saúde street market, São Paulo", Wilfredo Rodríguez (Wilfredor), CC0, https://commons.wikimedia.org/wiki/File:Fruit_stall_at_the_Sa%C3%BAde_street_market,_S%C3%A3o_Paulo.jpg
     - `assets/photo-6.jpg` - "Portland Head Lighthouse in October", JaqNotJill, CC0, https://commons.wikimedia.org/wiki/File:Portland_Head_Lighthouse_in_October.jpeg
   - 54, Command Bridge (`cmdbridge`): a 3D starship bridge at 960 x 540 that you steer by typing or speaking. Four orders change the view within a second: `course 270` (0 to 359), `warp 5` (0 to 9, the stars stretch into streaks), `shields 80` (0 to 100, a shield bubble) and `hail the nautilus` (a ship flies in and answers on a comm panel; Aurora, Polaris, Meridian, Nautilus, Endeavour, Kestrel). English and German work, orders can be joined with and/und/then, number words work, also with "and" inside them ("course two hundred and seventy", "kurs zwei sieben null"). The exact verb table reads a line first, the AI model (`StartUnderstand` with four `Tool Sub`s) reads free sentences, and every value is checked before anything moves; a refusal says why in the log. A model answer that names a number not in the order, or picks a tool that contradicts the order's own word, is refused, and the verb table reads the order. `/dry` shows what was understood and acts on nothing. The microphone is optional (`MicRequest`, `StartTranscribe`; the chips on the viewscreen and F2 to F4 switch it, the hint language and confirm mode). With confirm on, a heard line only fills an empty input line or replaces an earlier heard line, never a typed draft, and it never acts as a switch. With confirm off, a phrase heard while the bridge is busy and another heard phrase already waits is answered with a request to say it again. Typed orders are the reliable way: in the speech probe 13 of 16 spoken orders were fully right against 16 of 16 typed, with synthetic voices only, and ship names and German digit by digit numbers are often misheard. Without the model a banner says so (error 92) and the verb tables read everything, so the test records that path. The tour starts by itself until the first key press. No media files.
+  - 55, First Light (`firstlight`) carries one exchange into the next message and streams the reply from an ocean beneath the ice.
+  - 56, Nightwire (`nightwire`) interviews three witnesses at a rainy station. BASIC owns the timetable and checks the chosen route.
+  - 57, Wildtype (`wildtype`) asks for a JSON field note and draws a flower from validated text and a bounded seed.
 - **Known limits.**
   - **Lost changes.** Up to 500 ms of the last changes are lost when the runner page is replaced during a run: Stop of a release loop that never yields, closing the window, or a new run.
   - **Lone surrogates** become U+FFFD on the server.
@@ -707,9 +710,28 @@ The microphone and the camera use the host modules `wb_mic` and `wb_cam`. Their 
   - ignores everything after the number. More than six exponent digits saturate to 999999.
 - Cross-check: `wasbas-dev numcorpus` writes 10,500 doubles, 8,400 singles and 2,100 `Val` inputs (fixed edge cases plus seeded random values, seed 1). `npm run test:wasbas` compares every entry with the JS functions bit for bit, at least 21,000 values per run.
 
-### AI models (wb_ai)
+### Browser language models (wb_ai.llm)
 
-The AI functions use the host module `wb_ai`. Its functions are rows 336 to 349 of the host registry. `FirstAI` is 336 in `internal/wasbas/host/registry_ai.go`, and the rows stay aligned with `builtins/ai.go` (the readiness builtins), `interp/ai.go`, `runtime/ai.js` and `runtime/ai-worker.js`. The language side is in the handbook reference entries (`AiWait`, `Understand`, `Extract`, `Embed`, `Transcribe`, `Describe`, `Job` and `Tool`, and the classes `Transcript`, `Word`, `Scene`, `SceneObject` and `SceneText`) and in the F1 topics `ai`, `speech` and `vision`. The prelude module `ai` (`prelude/ai.bas`) holds `Understand`, `Extract`, `Embed`, `Similarity`, `Transcribe`, `Describe`, the `Job(Of T)` class, the `Understanding` and `ToolCall` classes, and the result classes `Transcript`, `Word`, `Scene`, `SceneObject` and `SceneText`. The four procedures `Transcribe`, `StartTranscribe`, `Describe` and `StartDescribe` are Names of the module; the result classes are not, so a program gets them only through those procedures. The module reaches the host only through the `__Ai…` intrinsics.
+`prelude/llm.bas` is compiled on demand. A run owns one session in the trusted player. The Wasm program exchanges bounded strings and sampling parameters with the player through `runtime/ai.js` and `wasbas-run.js`. It cannot pass a path, URL, credentials or executable model output. `wasbas-llm.js` drives wllama 4.1.0 in a worker. llama.cpp loads the model and computes the reply using WebAssembly and WebGPU. If GPU initialization fails, the player retries on CPU WASM and reports the active backend. Use a current browser on HTTPS or localhost for WebGPU.
+
+```basic
+If LlmLoad() Then
+    Print LlmBackend()
+    Print LlmGenerate("Give me a name for a lunar hotel.", 40, 0.6)
+Else
+    Print LlmError()
+End If
+LlmUnload
+```
+
+- `LlmLoad("hf")` requests consent for [LiquidAI LFM3 1.7B Q4_K_M](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/blob/cd0c74c575b5c416f3011b5b4c298077f26ca8c2/LFM3-1.7B-Q4_K_M.gguf). The download worker reads exactly 1,099,627,808 bytes and checks SHA-256 `3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4` on both network and browser cache reads. The browser connects to Hugging Face without credentials. Weights never enter the WasBas project, the AuraGo server store or the exported HTML.
+- `LlmLoad("local")` offers a trusted local file picker. Choose a single GGUF v2 or v3 file up to 2 GiB with a compatible architecture and chat template. This is a format check. Only use trusted files. The default `"auto"` offers both sources. A user decision is required for every load.
+- Use `LlmStartLoad`, `LlmProgress`, `LlmReady`, `LlmStart`, `LlmBusy` and `LlmText` in a frame loop. Yield with `Flip` or `Sleep`. Pass prompt, token limit (1–1024), temperature (0–2), system instruction and an optional Boolean for JSON object generation. The defaults are 128, 0.6, an empty instruction and plain text. Formatted input and output share the 2048-token context. Validate every generated value. A busy session refuses overlapping work. `LlmCancel` preserves partial output. Unload or end the run to release resources.
+- Browser inference is independent of task models and agent runs. Go and Node return `no engine` without starting I/O. Standalone HTML includes the GGUF runtime only if the program imports it. For local checks, open the gallery examples and choose the same GGUF twice across runs. Verify partial text, a second request, cancel, stop, denied consent and the backend readout. Run `npm run check:wasbas-vendor` after changing the runtime or source pin. With `AURAGO_RUN_BROWSER_SMOKE=1`, point `WASBAS_GGUF_TEST_MODEL` at the local LFM3 Q4_K_M file and run `go test ./internal/server -run '^TestWasBasAIBrowser$/^gguf$' -count=1 -v` to check the IDE without downloading weights.
+
+### Task AI models (wb_ai)
+
+The task AI functions use the host module `wb_ai`. Its functions are rows 336 to 349 of the host registry. `FirstAI` is 336 in `internal/wasbas/host/registry_ai.go`, and the rows stay aligned with `builtins/ai.go` (the readiness builtins), `interp/ai.go`, `runtime/ai.js` and `runtime/ai-worker.js`. The language side is in the handbook reference entries (`AiWait`, `Understand`, `Extract`, `Embed`, `Transcribe`, `Describe`, `Job` and `Tool`, and the classes `Transcript`, `Word`, `Scene`, `SceneObject` and `SceneText`) and in the F1 topics `ai`, `speech` and `vision`. The prelude module `ai` (`prelude/ai.bas`) holds `Understand`, `Extract`, `Embed`, `Similarity`, `Transcribe`, `Describe`, the `Job(Of T)` class, the `Understanding` and `ToolCall` classes, and the result classes `Transcript`, `Word`, `Scene`, `SceneObject` and `SceneText`. The four procedures `Transcribe`, `StartTranscribe`, `Describe` and `StartDescribe` are Names of the module; the result classes are not, so a program gets them only through those procedures. The module reaches the host only through the `__Ai…` intrinsics.
 
 | Row | Function | Parameters and results | Meaning |
 |---|---|---|---|
@@ -727,6 +749,7 @@ The AI functions use the host module `wb_ai`. Its functions are rows 336 to 349 
 | 347 | `wb_ai.free` | (job) | Drops a job id. Later calls with it see state -1. |
 | 348 | `wb_ai.transcribe` | (sound, options JSON, stmt) → i32 | Starts a speech job on a sound and returns its id. Error 5 for a sound without samples, above 120 s, or bad options. Error 7 when 64 jobs are live. |
 | 349 | `wb_ai.describe` | (image, options JSON, stmt) → i32 | Starts a vision job on an image and returns its id. Error 5 for an invalid image or bad options. Error 7 when 64 jobs are live. |
+| 350 | `wb_ai.llm` | (operation, text, instruction, tokens, temperature) → string | Controls the separate GGUF session described above. |
 
 The rows never enter the command trace or the Go command log. An empty text, or one over 4000 units, is checked in BASIC before a job starts and gives error 5. The language, keywords and parts of the speech and vision procedures are checked in BASIC too, before their rows, and raise error 5 at the call. The Node runtime has no engine of its own: with no engine every job is unavailable (state 4, error 92), and only the conformance tests supply scripted answers. The Go interpreter has a provider only when its caller passes one (see Go engine below). `scripts/wasbas/ai-reference.mjs` runs the real engine in Node and compares its output with the canonical output of the probe.
 
@@ -806,7 +829,7 @@ The engine needs WebAssembly SIMD. A browser without SIMD reports the model as f
 
 ### Export of programs with AI models
 
-A program that imports `wb_ai` needs the Cactus engine and one to three models: needle3 (text and embeddings), whistle (speech) and mirage (pictures). When the export dialog opens, a quiet build of the program tells it which models the program needs, and the dialog shows their total size before anything is exported. The page's `package` payload lists them, in catalogue order, with the size and digest copied from the catalogue:
+A program using task model jobs needs the Cactus engine and one to three models: needle3 (text and embeddings), whistle (speech) and mirage (pictures). When the export dialog opens, a quiet build of the program tells it which models the program needs, and the dialog shows their total size before anything is exported. The page's `package` payload lists them, in catalogue order, with the size and digest copied from the catalogue:
 
 ```json
 "models": [{"name": "needle3", "size": 35335380, "sha256": "c9d915ec…", "mode": "embed"}]

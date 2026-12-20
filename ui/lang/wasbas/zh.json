@@ -503,6 +503,8 @@
   "wasbas.group.network": "网络与数据",
   "wasbas.group.devices": "AI 与设备",
   "wasbas.models.ask": "从 huggingface.co 下载 {name} ({size}) 吗?",
+  "wasbas.models.local_gguf": "请选择本地 GGUF 模型（最大 2 GB）。文件会保留在你的设备上。",
+  "wasbas.models.open_gguf": "打开 GGUF",
   "wasbas.models.download": "下载",
   "wasbas.models.not_now": "暂不",
   "wasbas.models.progress": "正在加载 AI 模型 … {percent} %",

@@ -104,10 +104,114 @@ function newAi(options) {
       return got;
     },
     worker: () => FakeWorker.all.at(-1),
+    llm: (op, value, tokens, temp) => (imp.llm(S(op), 1, S(value), 1, S(''), 1, tokens, temp), last),
     S,
   };
   return t;
 }
+
+check('GGUF requests stay local to the active run and stream text until cancel or unload', () => {
+  const t = newAi({ imports: ['llm'] });
+  const call = (op, value = '', tokens = 32, temperature = 0.3) => t.llm(op, value, tokens, temperature);
+  const respond = fields => t.host.aiDev.message({ type: 'wb:ai-llm', ...fields });
+  assert.equal(call('start', 'hello'), '');
+  assert.equal(call('error'), 'not loaded');
+  assert.equal(call('load', 'https://example.org/model.gguf'), '');
+  assert.equal(call('error'), 'invalid source');
+  assert.equal(t.sent.length, 0);
+  assert.equal(call('load', 'LiquidAI/LFM3-1.7B-GGUF'), '1');
+  assert.equal(t.sent.at(-1).value, 'hf');
+  const id = t.sent.at(-1).id;
+  assert.equal(call('busy'), '1');
+  assert.equal(call('load', 'auto'), '');
+  respond({ id, progress: 0.48 });
+  assert.equal(call('progress'), '0.48');
+  respond({ id, done: true, backend: 'WebGPU' });
+  assert.equal(call('backend'), 'WebGPU');
+  assert.equal(call('progress'), '1');
+  for (const bad of [[''], ['x'.repeat(8001)], ['ask', 0], ['ask', 1025], ['ask', 32, NaN]]) {
+    assert.equal(call('start', ...bad), '');
+    assert.equal(call('error'), 'invalid input');
+  }
+  assert.equal(call('json', 'botany'), '1');
+  assert.equal(t.sent.at(-1).json, true);
+  respond({ id: id + 1, text: '{"name":' });
+  assert.equal(call('text'), '{"name":');
+  call('cancel');
+  assert.equal(call('busy'), '');
+  assert.equal(call('error'), 'cancelled');
+  assert.equal(call('ready'), '1');
+  assert.equal(call('start', 'again'), '1');
+  respond({ id: id + 1, text: 'stale', done: true });
+  assert.equal(call('text'), '');
+  assert.equal(call('busy'), '1');
+  respond({ id: t.sent.at(-1).id, text: 'Berlin', done: true });
+  assert.equal(call('text'), 'Berlin');
+  assert.equal(call('error'), '');
+  call('unload');
+  assert.equal(call('ready') + call('backend') + call('text'), '');
+  assert.equal(call('load', 'local'), '1');
+  respond({ id: t.sent.at(-1).id, error: 'declined', done: true });
+  assert.equal(call('error'), 'declined');
+  assert.equal(call('ready'), '');
+});
+
+check('GGUF parent retries CPU, uses the chosen file, stops generation and releases the worker', async () => {
+  const calls = [], replies = [], pending = new Map(), attempts = [];
+  let exits = 0, selection;
+  const ide = { modelsUtil: { decodeBase64: () => new Uint8Array(4) } };
+  class Engine {
+    setCompat(value) { assert.equal(value, null); }
+    getLoadedContextInfo() { return { metadata: { 'general.architecture': 'lfm3' } }; }
+    async tokenize(tag) { return tag === '<think>' ? [42] : [1, 2]; }
+    async loadModel([file], config) {
+      assert.equal(file, selection);
+      attempts.push(config.n_gpu_layers);
+      if (config.n_gpu_layers) throw Error('no GPU adapter');
+    }
+    async *createChatCompletion(opts) {
+      calls.push(opts);
+      yield { choices: [{ delta: { content: 'one' } }] };
+      if (calls.length === 1) await new Promise(resolve => opts.abortSignal.addEventListener('abort', resolve));
+      yield { choices: [{ delta: { content: 'two' } }] };
+    }
+    async exit() { exits++; }
+  }
+  const browser = {
+    window: { WasBasIDE: ide }, WasBasWllama: Engine, document: { getElementById: () => ({ textContent: '' }) },
+    URL, Blob, navigator: { gpu: {} }, WebAssembly: { Suspending: true }, AbortController
+  };
+  vm.runInNewContext(readFileSync(path.join(REPO_ROOT, 'ui/js/desktop/apps/wasbas/wasbas-llm.js'), 'utf8'), browser);
+  const session = ide.createLLM({ show() {}, clear() {}, ask: async () => selection }, (id, fields) => {
+    replies.push({ id, ...fields });
+    if (fields.done || fields.text === 'one' && id === 4) pending.get(id)?.(fields);
+  });
+  const request = (id, op, args) => new Promise(resolve => {
+    pending.set(id, resolve);
+    session.request({ id, op, value: 'local', ...args });
+  });
+  selection = false;
+  assert.equal((await request(1, 'load')).error, 'declined');
+  selection = new File([new Uint8Array(32)], 'invalid.gguf');
+  assert.equal((await request(2, 'load')).error, 'invalid GGUF');
+  assert.equal(attempts.length, 0);
+  selection = new File(['GGUF', new Uint8Array([3, 0, 0, 0]), new Uint8Array(32)], 'test.gguf');
+  assert.equal((await request(3, 'load')).backend, 'WASM');
+  assert.deepEqual(attempts, [9999, 0]);
+  assert.equal((await request(4, 'start', { value: 'hi' })).text, 'one');
+  session.request({ id: 5, op: 'cancel' });
+  assert.equal(calls[0].abortSignal.aborted, true);
+  await request(6, 'start', { value: 'next', instruction: 'brief', tokens: 80, temperature: 0.1, json: true });
+  assert.equal(calls[1].messages[0].content, 'brief');
+  assert.equal(calls[1].messages[1].content, 'next');
+  assert.equal(calls[1].response_format.type, 'json_object');
+  assert.equal(JSON.stringify(calls[1].logit_bias), '[[42,false]]');
+  assert.equal(calls[1].max_tokens, 80);
+  assert.equal(replies.filter(r => r.id === 4).length, 1);
+  assert.equal(replies.at(-2).text, 'onetwo');
+  session.dispose();
+  assert.equal(exits, 2);
+});
 
 const toolAnswer = '{"function_calls":[{"name":"Open","arguments":{"target":"door"}}],"suppressed_calls":[],"confidence":0.7}';
 

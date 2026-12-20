@@ -1,10 +1,10 @@
 ---
 id: reference-l
 title: LBound to LTrim
-summary: The keywords, builtins and the classes Light and List from LBound to LTrim, with their forms, rules and examples.
+summary: The keywords, builtins, language model commands and the classes Light and List from LBound to LTrim, with their forms, rules and examples.
 ---
 
-This part of the reference covers every keyword, builtin and prelude class whose name starts with L. The classes `Light`
+This part of the reference covers every keyword, builtin and prelude class whose name starts with L. It also covers the local GGUF functions. The classes `Light`
 and `List` have their own entries, and one heading for each of their members. Each entry gives the form, the rules and
 an example.
 
@@ -1188,6 +1188,374 @@ list still holds 4
 
 #### See also
 [[List.Sort]] · [[arrays]] · [[List]]
+
+## LlmBackend {#ref-llmbackend}
+
+*Function*
+
+```syntax
+LlmBackend()
+```
+
+Reports the engine in use for this run.
+
+#### Parameters
+None.
+
+#### Returns
+A `String` containing `WebGPU` when layers were offloaded, `WASM` for CPU inference, or `""` before a successful load.
+
+#### Errors
+None.
+
+#### Remarks
+Read it after [[LlmLoad]] or when [[LlmReady]] becomes true. A GPU run can still perform some operations on the CPU.
+
+#### Example
+```basic
+If LlmLoad() Then Print LlmBackend()
+```
+
+#### See also
+[[LlmReady]] · [[ai-models]]
+
+## LlmBusy {#ref-llmbusy}
+
+*Function*
+
+```syntax
+LlmBusy()
+```
+
+Tests whether a model is being loaded or a reply is being generated.
+
+#### Parameters
+None.
+
+#### Returns
+A `Boolean`. It stays true while the source chooser is open.
+
+#### Errors
+None.
+
+#### Remarks
+Use [[Flip]] or [[Sleep]] inside polling loops so that the browser can deliver updates.
+
+#### Example
+```basic
+If LlmBusy() Then Print LlmText()
+```
+
+#### See also
+[[LlmCancel]] · [[ai-models]]
+
+## LlmCancel {#ref-llmcancel}
+
+*Statement*
+
+```syntax
+LlmCancel
+```
+
+Cancels an active load or answer.
+
+#### Parameters
+None.
+
+#### Returns
+Nothing.
+
+#### Errors
+None.
+
+#### Remarks
+Cancelling generation keeps the model and the partial [[LlmText]]. Cancelling a load drops the new session. Cancelling an idle session has no effect.
+
+#### Example
+```basic
+If LlmBusy() Then LlmCancel
+```
+
+#### See also
+[[LlmUnload]] · [[ai-models]]
+
+## LlmError {#ref-llmerror}
+
+*Function*
+
+```syntax
+LlmError()
+```
+
+Reads the most recent session error.
+
+#### Parameters
+None.
+
+#### Returns
+A `String`. An empty result means there is no reported error.
+
+#### Errors
+None.
+
+#### Remarks
+Reasons include `declined`, `cancelled`, `no engine`, `invalid source`, `invalid GGUF`, `network`, `checksum`, `load failed`, `not loaded`, `invalid input`, `empty response`, `output limit` and `generation failed`. Starting a new operation clears the previous result.
+
+#### Example
+```basic
+If Not LlmLoad() Then Print LlmError()
+```
+
+#### See also
+[[LlmLoad]] · [[ai-models]]
+
+## LlmGenerate {#ref-llmgenerate}
+
+*Function*
+
+```syntax
+LlmGenerate(prompt [, maxTokens [, temperature [, instruction [, jsonMode]]]])
+```
+
+Generates one reply and waits while the browser works.
+
+#### Parameters
+- *prompt* is a nonempty string, up to 8000 UTF-16 units.
+- *maxTokens* is an integer from 1 to 1024, default 128.
+- *temperature* is a number from 0 to 2, default 0.6. Use 0 for greedy selection.
+- *instruction* is an optional system message, up to 2000 UTF-16 units.
+- *jsonMode* defaults to False. True requests a JSON object.
+
+#### Returns
+A `String` containing the answer so far, or `""` if the request was refused.
+
+#### Errors
+A busy session refuses a second operation and leaves the first one running. Other failures are reported by [[LlmError]].
+
+#### Remarks
+Check [[LlmError]] and validate structured output with [[JsonValid]] and [[JsonHas]]. The token limit can cut off a JSON object. Use [[LlmStart]] for animations.
+
+#### Example
+```basic
+If LlmLoad() Then Print LlmGenerate("Name a moon of Mars.", 24, 0)
+```
+
+#### See also
+[[LlmText]] · [[ai-models]]
+
+## LlmLoad {#ref-llmload}
+
+*Function*
+
+```syntax
+LlmLoad([source])
+```
+
+Loads a GGUF language model in the browser and waits for the result.
+
+#### Parameters
+The optional string *source* is `"auto"` for a choice, `"local"` for the file picker, or `"hf"` for LiquidAI LFM3 1.7B Q4_K_M. The repository name `"LiquidAI/LFM3-1.7B-GGUF"` also selects the pinned download. The default is `"auto"`.
+
+#### Returns
+A `Boolean` indicating success.
+
+#### Errors
+A busy session refuses a second operation and leaves the first one running. Other failures are reported by [[LlmError]].
+
+#### Remarks
+A new load releases the old session. A click is required to download or select a file. The browser checks the pinned download on every read. See [[ai-models]] for device and memory limits.
+
+#### Example
+```basic
+If LlmLoad("local") Then Print LlmBackend()
+```
+
+#### See also
+[[LlmStartLoad]] · [[ai-models]]
+
+## LlmProgress {#ref-llmprogress}
+
+*Function*
+
+```syntax
+LlmProgress()
+```
+
+Reports loading progress for the current model.
+
+#### Parameters
+None.
+
+#### Returns
+A `Double` between 0 and 1.
+
+#### Errors
+None.
+
+#### Remarks
+The transfer accounts for up to 90 percent. A local file skips this step. Initialization finishes at 1. This value does not measure generated tokens.
+
+#### Example
+```basic
+Print CInt(LlmProgress() * 100) & "%"
+```
+
+#### See also
+[[LlmReady]] · [[ai-models]]
+
+## LlmReady {#ref-llmready}
+
+*Function*
+
+```syntax
+LlmReady()
+```
+
+Checks whether the session holds a loaded model.
+
+#### Parameters
+None.
+
+#### Returns
+A `Boolean`. A loaded model remains ready during generation.
+
+#### Errors
+None.
+
+#### Remarks
+Check [[LlmBusy]] as well before sending a new prompt.
+
+#### Example
+```basic
+If LlmReady() Then Print LlmBackend()
+```
+
+#### See also
+[[LlmLoad]] · [[ai-models]]
+
+## LlmStart {#ref-llmstart}
+
+*Function*
+
+```syntax
+LlmStart(prompt [, maxTokens [, temperature [, instruction [, jsonMode]]]])
+```
+
+Starts one streaming reply and returns immediately.
+
+#### Parameters
+- *prompt* is a nonempty string, up to 8000 UTF-16 units.
+- *maxTokens* is an integer from 1 to 1024, default 128.
+- *temperature* is a number from 0 to 2, default 0.6. Use 0 for greedy selection.
+- *instruction* is an optional system message, up to 2000 UTF-16 units.
+- *jsonMode* defaults to False. True requests a JSON object.
+
+#### Returns
+A `Boolean` indicating whether the request started.
+
+#### Errors
+A busy session refuses a second operation and leaves the first one running. Other failures are reported by [[LlmError]].
+
+#### Remarks
+Poll [[LlmText]] for the full text so far. The answer replaces the previous one. Only the supplied instruction and prompt are used, so keep any conversation history in BASIC.
+
+#### Example
+```basic
+If LlmReady() Then Print LlmStart("Invent a star name.")
+```
+
+#### See also
+[[LlmGenerate]] · [[ai-models]]
+
+## LlmStartLoad {#ref-llmstartload}
+
+*Function*
+
+```syntax
+LlmStartLoad([source])
+```
+
+Requests a model without blocking the frame loop.
+
+#### Parameters
+The optional string *source* is `"auto"` for a choice, `"local"` for the file picker, or `"hf"` for LiquidAI LFM3 1.7B Q4_K_M. The repository name `"LiquidAI/LFM3-1.7B-GGUF"` also selects the pinned download. The default is `"auto"`.
+
+#### Returns
+A `Boolean` indicating whether loading started.
+
+#### Errors
+A busy session refuses a second operation and leaves the first one running. Other failures are reported by [[LlmError]].
+
+#### Remarks
+Poll [[LlmProgress]] while [[LlmBusy]] is true. When it becomes false, read [[LlmReady]] and [[LlmError]].
+
+#### Example
+```basic
+If LlmStartLoad() Then Print "Waiting for a model"
+```
+
+#### See also
+[[LlmLoad]] · [[ai-models]]
+
+## LlmText {#ref-llmtext}
+
+*Function*
+
+```syntax
+LlmText()
+```
+
+Returns the current reply, including streamed partial text.
+
+#### Parameters
+None.
+
+#### Returns
+A `String`, initially empty.
+
+#### Errors
+None.
+
+#### Remarks
+Replace the displayed text on each poll. Treat generated material as untrusted text. Do not execute it or pass it directly to a service.
+
+#### Example
+```basic
+If Not LlmBusy() Then Print LlmText()
+```
+
+#### See also
+[[LlmStart]] · [[ai-models]]
+
+## LlmUnload {#ref-llmunload}
+
+*Statement*
+
+```syntax
+LlmUnload
+```
+
+Stops pending work and releases the model, worker, output and session status.
+
+#### Parameters
+None.
+
+#### Returns
+Nothing.
+
+#### Errors
+None.
+
+#### Remarks
+The player also releases the session at program exit. A verified download may remain in the browser cache. A local file must be selected again.
+
+#### Example
+```basic
+LlmUnload
+```
+
+#### See also
+[[LlmCancel]] · [[ai-models]]
 
 ## LoadBfxr {#ref-loadbfxr}
 

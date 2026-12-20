@@ -4662,9 +4662,14 @@
           "id": "ai-models",
           "label": "53",
           "title": "AI models",
-          "summary": "Use the three on-device models for understanding commands, extracting records, comparing text, transcribing speech and describing pictures, and learn their limits, their download rules and how exported apps carry them.",
+          "summary": "Generate text from a GGUF model or use the three smaller on-device models for understanding commands, extracting records, comparing text, transcribing speech and describing pictures, and learn their limits, their download rules and how exported apps carry them.",
           "file": "chapters/ai-models.html",
           "sections": [
+            {
+              "id": "ai-models--generating-text-with-a-local-gguf-model",
+              "title": "Generating text with a local GGUF model",
+              "level": 2
+            },
             {
               "id": "ai-models--models-and-loading",
               "title": "Models and loading",
@@ -6884,7 +6889,7 @@
           "id": "reference-l",
           "label": "Reference L",
           "title": "LBound to LTrim",
-          "summary": "The keywords, builtins and the classes Light and List from LBound to LTrim, with their forms, rules and examples.",
+          "summary": "The keywords, builtins, language model commands and the classes Light and List from LBound to LTrim, with their forms, rules and examples.",
           "file": "chapters/reference-l.html",
           "sections": [
             {
@@ -7051,6 +7056,66 @@
               "id": "cls-list-toarray",
               "title": "List.ToArray",
               "level": 3
+            },
+            {
+              "id": "ref-llmbackend",
+              "title": "LlmBackend",
+              "level": 2
+            },
+            {
+              "id": "ref-llmbusy",
+              "title": "LlmBusy",
+              "level": 2
+            },
+            {
+              "id": "ref-llmcancel",
+              "title": "LlmCancel",
+              "level": 2
+            },
+            {
+              "id": "ref-llmerror",
+              "title": "LlmError",
+              "level": 2
+            },
+            {
+              "id": "ref-llmgenerate",
+              "title": "LlmGenerate",
+              "level": 2
+            },
+            {
+              "id": "ref-llmload",
+              "title": "LlmLoad",
+              "level": 2
+            },
+            {
+              "id": "ref-llmprogress",
+              "title": "LlmProgress",
+              "level": 2
+            },
+            {
+              "id": "ref-llmready",
+              "title": "LlmReady",
+              "level": 2
+            },
+            {
+              "id": "ref-llmstart",
+              "title": "LlmStart",
+              "level": 2
+            },
+            {
+              "id": "ref-llmstartload",
+              "title": "LlmStartLoad",
+              "level": 2
+            },
+            {
+              "id": "ref-llmtext",
+              "title": "LlmText",
+              "level": 2
+            },
+            {
+              "id": "ref-llmunload",
+              "title": "LlmUnload",
+              "level": 2
             },
             {
               "id": "ref-loadbfxr",
