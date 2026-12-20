@@ -593,7 +593,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   same floor and listener distance (8 m in, 9 m out), including changes of
   spectator camera. Clear captions on cancellation.
   `field-voices.js` owns the three fall cries, ten quiet recovery efforts
-  and ten reassuring lines per team. Roll once per treatment at 30%, with
+  and ten reassuring lines per team. Use the same 3 m projected drop for
+  free falls and ragdolls, including shoved bots and airborne revivable
+  casualties. Play one cry within 26 m until landing. Keep dead bodies,
+  low knockdowns and ladder travel silent. Exercise real snapshots in the
+  presentation suite. Roll once per treatment at 30%, with
   a 2.85 m range. Use 1.32 gain before distance falloff for treatment only and
   taper it smoothly beyond 1.6 m. Fade on interruption, mute, landing or leaving earshot.
   Play eight shuffled hit reflexes from

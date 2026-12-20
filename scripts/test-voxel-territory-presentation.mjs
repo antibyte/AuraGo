@@ -56,7 +56,8 @@ import { heartbeat } from '../ui/js/desktop/apps/voxel-territory/heartbeat.js';
 import { fieldVoices } from '../ui/js/desktop/apps/voxel-territory/field-voices.js';
 import { painFiles, painName, painTakes, woundedVoices } from '../ui/js/desktop/apps/voxel-territory/wounded-voices.js';
 import { cameraPulse, fallingPlaster } from '../ui/js/desktop/apps/voxel-territory/concussion.js';
-import { createMatch, fire, snapshot, ability } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { createMatch, fire, snapshot, ability, step as matchStep } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { shove } from '../ui/js/desktop/apps/voxel-territory/shove.js';
 
 function cameraDepth() {
     // Match the world and first-person cameras, including a rotated, off-centre view.
@@ -1669,7 +1670,57 @@ function criticalAudio(context, played) {
     played.length = start;
 }
 
+// Feed the audio layer real simulation frames. A manually set plunge flag
+// alone cannot catch a missing cue during a physics-driven fall.
+async function fallCries(context, played) {
+    const field = fieldVoices(context, context.destination, async path => ({ path, duration: 2 }));
+    const offset = played.length, takes = new Set();
+    const g = createMatch({ index: 0, teamSize: 8 });
+    const p = g.actors[g.player], bot = g.actors[8];
+    for (const actor of g.actors) actor.hp = 0;
+    for (const kind of ['rail', 'sill', 'storey', 'short', 'level', 'dead']) {
+        const wall = g.world.walls.find(b => b.kind === (kind === 'dead' ? 'rail' : kind) &&
+            b.y > 2 && b.w > b.d && b.z === (kind === 'sill' ? -16 : -3.9));
+        const x = wall ? wall.x + (kind === 'sill' ? wall.w * 0.34 : 0) : -56;
+        const y = wall?.y ?? (kind === 'storey' ? 3.2 : kind === 'short' ? 1.5 : 0);
+        const z = wall ? wall.z - wall.d / 2 - 0.38 : 0;
+        const pose = { x, y, z, apex: y, vy: 0, hp: 100, height: 1.75, shield: 0, down: 0,
+            shock: null, fall: null, respawn: 0, next: 0, climbing: false, prone: false };
+        Object.assign(bot, pose, { yaw: -Math.PI / 2 });
+        Object.assign(p, pose, { z: z - 1.1, yaw: Math.PI / 2 });
+        if (wall || kind === 'level') assert.ok(shove(g, p) && bot.shock);
+        p.hp = 0;
+        if (kind === 'sill' || kind === 'dead') {
+            bot.hp = 0;
+            bot.down = kind === 'sill' ? g.time + 30 : 0;
+        }
+        const start = played.length;
+        for (let i = 0; i < 215; i++) {
+            matchStep(g);
+            if (i % 4) continue;
+            const s = snapshot(g), b = s.actors[bot.id];
+            if (kind === 'sill') s.camera = { x, y, z: z + 4, yaw: 0 };
+            const ear = s.camera ?? (kind === 'rail' ? b : s.actors[p.id]);
+            field.update(s, ear);
+            await Promise.resolve();
+            const voice = played.at(-1);
+            if (played.length > start && voice.buffer.path.startsWith('pain/fall-') && !voice.stopped)
+                assert.ok(b.y > 0 && b.y < y + 1.5);
+        }
+        const cries = played.slice(start).filter(n => n.buffer.path.startsWith('pain/fall-'));
+        assert.equal(cries.length, +['rail', 'sill', 'storey'].includes(kind), kind);
+        if (cries.length) {
+            assert.ok(cries[0].stopped && cries[0].next.gain.value > 0, kind + ' landing');
+            takes.add(cries[0].buffer.path);
+        }
+    }
+    assert.equal(takes.size, 3);
+    field.reset();
+    played.length = offset;
+}
+
 async function localVoices(context, played) {
+    await fallCries(context, played);
     criticalAudio(context, played);
     const a = { id: 0, hp: 100, life: 3, team: 1, x: 0, y: 0, z: 0 };
     const ear = { x: 1.5, y: 0, z: 0, yaw: 0 }, s = { actors: [a], time: 0 };

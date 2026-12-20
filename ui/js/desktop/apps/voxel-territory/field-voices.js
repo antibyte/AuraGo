@@ -52,7 +52,7 @@ export function fieldVoices(context, bus, buffer, random = Math.random) {
         if (!spatial(v, a, ear)) return;
         const previous = active.get(a.id);
         if (previous) stop(previous);
-        if (active.size >= 4 && !(kind === 'hit' && a === ear)) return;
+        if (active.size >= 4 && !(a === ear && (kind === 'hit' || kind === 'fall'))) return;
         if (kind === 'hit') path = 'pain/' + reflex();
         active.set(a.id, v);
         buffer(path).then(data => {
@@ -85,12 +85,12 @@ export function fieldVoices(context, bus, buffer, random = Math.random) {
         tunnel = hasTunnel;
         for (const v of active.values()) {
             const a = s.actors[v.id];
-            if (!a || (!a.hp && v.kind !== 'hit') || a.life !== v.life || !spatial(v, a, ear) ||
+            if (!a || a.life !== v.life || (v.kind === 'fall' ? !a.plunge : !a.hp && v.kind !== 'hit') ||
                 (v.kind === 'medic' && (a.work?.kind !== 'syringe' || a.work.patient !== v.patient)) ||
-                (v.kind === 'fall' && !a.plunge)) stop(v);
+                !spatial(v, a, ear)) stop(v);
         }
         for (const a of s.actors) {
-            if (!a?.hp) {
+            if (!a?.hp && !a?.plunge) {
                 if (a) states.delete(a.id);
                 continue;
             }
@@ -101,6 +101,7 @@ export function fieldVoices(context, bus, buffer, random = Math.random) {
             }
             if (a.plunge && !state.falling) say(a, ear, 'fall', 'pain/fall-' + cry(), 0.69, 26);
             state.falling = a.plunge;
+            if (a.plunge) continue;
             const rise = a.fall?.launch?.riseAt;
             if (rise != null && s.time >= rise && state.rise !== rise) {
                 state.rise = rise;
@@ -121,7 +122,7 @@ export function fieldVoices(context, bus, buffer, random = Math.random) {
         for (const e of events) {
             if (e.type !== 'shot' || !e.hit || e.code === 'down' || e.time < s.viewSince || last - e.time > 0.25) continue;
             const a = s.actors[e.victim];
-            if (!a) continue;
+            if (!a || a.plunge) continue;
             const state = states.get(a.id) ?? { life: a.life };
             if (e.time - (state.lastHit ?? -1) < 0.36) continue;
             state.lastHit = e.time;

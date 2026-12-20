@@ -957,10 +957,11 @@ export function snapshot(g, cutOffset = 0) {
         loft: a.loft,
         scan: a.id === g.player ? a.scan : 0,
         climbing: a.climbing,
-        // Project the landing surface only during a genuine descent.
-        // Ordinary jumps, stair steps and controlled ladder travel stay quiet.
-        plunge: !!(a.hp && !a.climbing && !a.shock && a.vy < -3.4 &&
-            a.apex - floorAt(g.world, a.x, a.z, a.y, false, 0.34) >= 3.25),
+        // A shove or blast transfers the descent to pressureStep. Include
+        // moving casualties, but never a dead body or a frozen hit velocity.
+        // A full storey is 3.2 m. Short hops and controlled climbs stay quiet.
+        plunge: !!(a.vy < -2.6 && !a.climbing && (a.hp || (a.down > g.time && a.shock?.topple)) &&
+            a.apex - floorAt(g.world, a.x, a.z, a.y, false, 0.34) >= 3),
         ladderYaw: a.ladderYaw,
         ladder: a.climbing && a.rungs ? ladderLayout(a.rungs) : undefined,
         lean: a.lean,
