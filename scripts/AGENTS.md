@@ -137,7 +137,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   The offline
   `test-voxel-territory-retention.mjs` checks the camera, supported and airborne respawn poses,
   empty bags, landed debris, both uniform markers, stacked medic badges
-  and team radio requests through delivery, respawn and spectator changes. Test
+  and shared compass signals through radio delivery, smoke, respawn and
+  spectator changes. `test-voxel-territory-bullets.mjs` bounds walking
+  and sprint camera motion and checks suppression during aid and flight. Test
   close-range exposure, smoke, elevation, ordinary spotting and bot fire
   discipline with handheld and mounted guns in the specialist suite. Exercise
   blocked walkers, severed ladders, tactical plants and charge reserves in
@@ -158,7 +160,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   clocks, landing patches, localized map and campaign titles, timed film
   cues and localized radio and dialogue in all sixteen desktop languages.
   `test-voxel-territory-fieldwork.mjs` checks medic approach, exclusive treatment and handover, timed class actions, round
-  limits, the moving aircraft and drops, pressure travel, the 30 m damaged-wall
+  limits, the moving aircraft and drops, friendly evacuation through the
+  last overlapping strike, pressure travel, the 30 m damaged-wall
   boundary, overlapping waves, replay, glass and crater depth.
   `test-voxel-territory-physics.mjs` verifies JavaScript parity, load transfer,
   upper-storey failure and replay, impact timing, continuous contacts,

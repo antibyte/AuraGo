@@ -16,7 +16,7 @@ import { routePreference } from './groups.js';
 import { teamGoal, posture, approachStep, ridgePost } from './teamplay.js';
 import { inView, listenYaw, seesEnemy, reportContact } from './perception.js';
 import { crewGun, leaveGun } from './placement.js';
-import { evacuate } from './evacuation.js';
+import { evacuate, strikeRefuge } from './evacuation.js';
 import { investigating, investigate } from './pain.js';
 import { crossesConvoy, insideConvoy } from './convoy.js';
 import { defendTunnel } from './tunnel-defense.js';
@@ -146,6 +146,24 @@ export function think(g, a) {
     if ((g.world.falling.length || a.escape || a.grenadeUntil > g.time) && evacuate(g, a)) return;
     // Finish the crossing before accepting an interaction that stops movement.
     if (a.climbing && a.crossing) return;
+    const refuge = g.flights.length && strikeRefuge(g, a);
+    if (refuge) {
+        leaveGun(g, a);
+        a.task = a.focusMine = a.plan = a.pair = a.listen = null;
+        a.scan = 0;
+        a.using = a.prone = false;
+        if (a.y >= 3) {
+            descent(g.world, a);
+            if (a.perch) a.perch.returning = true;
+        } else a.perch = null;
+        if (a.goal !== refuge) a.way = a.recover = a.convoyPath = null;
+        a.job = 'airCover';
+        a.goal = refuge;
+        if (dist(a, refuge) < 1.5) perceive(g, a);
+        else a.target = null;
+        checkProgress(g, a, refuge);
+        return;
+    }
     if (a.task || (a.scan && a.role === 2)) return;
     perceive(g, a);
     if (a.mounted) return;
@@ -413,6 +431,10 @@ export function think(g, a) {
             a.showUntil = g.time + 0.45;
         }
     }
+    checkProgress(g, a, pos, watch, goal);
+}
+
+function checkProgress(g, a, pos, watch, goal) {
     if (a.crossing) return;
     if (a.timeCheck === undefined || a.timeCheck <= g.time) {
         const stalled = Math.hypot(a.x - a.lastX, a.z - a.lastZ) < 0.5 &&
@@ -620,7 +642,7 @@ export function steer(g, a, dt) {
         walk(g, a, x * speed, z * speed, dt);
         return;
     }
-    if (crewGun(g, a, dt, fire)) return;
+    if (a.job !== 'airCover' && crewGun(g, a, dt, fire)) return;
     if (a.task || (a.role === 2 && a.scan)) {
         const task = a.task;
         const depot = task?.target === g.objective;
@@ -714,7 +736,7 @@ export function steer(g, a, dt) {
     // actual sentry order locks the feet and occupies the prone slot.
     a.prone = desired < 1 && a.height < 1;
     if (a.prone) a.strideX = a.strideZ = 0;
-    a.using = !defense && (
+    a.using = a.job !== 'airCover' && !defense && (
         !!changing ||
         (a.job === 'plant' && dist(a, g.objective) < 3) ||
         (['repair', 'disable'].includes(a.job) && dist(a, g.objective) < (g.objective.tank ? 3.65 : 2.9)) ||

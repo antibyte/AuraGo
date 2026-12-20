@@ -1,5 +1,5 @@
 import { mapView } from './command-map.js';
-import { arena } from './maps.js';
+import { arena, maxActors } from './maps.js';
 
 export const compassAngle = yaw => -Math.PI / 2 - yaw;
 const tau = Math.PI * 2;
@@ -38,6 +38,105 @@ function bezel() {
     return layer;
 }
 
+// Stamp upright symbols over the rotating plan. Cache the few combinations
+// of patient, equipment and radio states independently of the map bearing.
+function aidStamp({ kind, call, both }) {
+    const layer = document.createElement('canvas');
+    layer.width = layer.height = 80;
+    const c = layer.getContext('2d');
+    c.translate(40, 40);
+    const ammo = kind === 'rounds', down = kind === 'revive';
+    const ink = ammo ? '#ffda7c' : down ? '#fff7df' : '#83f7d1';
+    const radius = down || call ? 18 : 15;
+    circle(c, radius + 3, '#121915');
+    circle(c, radius, down ? '#b62519' : ammo ? '#271d0e' : '#092421', 2, ink);
+    c.fillStyle = ink;
+    if (ammo) {
+        for (const x of [-8, 0, 8]) {
+            c.beginPath();
+            c.moveTo(x - 3, 10);
+            c.lineTo(x - 3, -6);
+            c.lineTo(x, -11);
+            c.lineTo(x + 3, -6);
+            c.lineTo(x + 3, 10);
+            c.fill();
+        }
+    } else {
+        c.fillRect(-11, -4, 22, 8);
+        c.fillRect(-4, -11, 8, 22);
+    }
+    if (call) {
+        c.beginPath();
+        for (const r of [12, 21]) {
+            c.moveTo(14 + r * Math.cos(0.65), -r * Math.sin(0.65));
+            c.arc(14, 0, r, -0.65, 0.65);
+        }
+        c.lineWidth = 8;
+        c.strokeStyle = '#211c13';
+        c.stroke();
+        c.lineWidth = 4;
+        c.strokeStyle = '#fff6cf';
+        c.stroke();
+    }
+    if (both) {
+        c.translate(-18, 12);
+        circle(c, 11, '#092421', 2, '#83f7d1');
+        c.fillStyle = '#83f7d1';
+        c.fillRect(-8, -3, 16, 6);
+        c.fillRect(-3, -8, 6, 16);
+    }
+    return layer;
+}
+
+function drawSignals(c, stamps, positions, signals, p, angle) {
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    let used = 0;
+    // Keep requests and revives above minor injuries in a crowded squad.
+    for (let pass = 0; pass < 3; pass++) for (const signal of signals) {
+        const { actor, kind, call, both } = signal;
+        const priority = call ? 2 : kind === 'revive' ? 1 : 0;
+        if (priority !== pass || (actor.y < -0.3) !== (p.y < -0.3)) continue;
+        const dx = (actor.x - p.x) * 8, dz = (actor.z - p.z) * 8;
+        const d = Math.hypot(dx, dz);
+        const x = d ? (dx * cos - dz * sin) / d : 0;
+        const y = d ? (dx * sin + dz * cos) / d : -1;
+        let r = Math.max(39, Math.min(d, ring - 31));
+        if (d > ring) {
+            if (call) r -= 18 * Math.max(0, Math.min(1, (x - 0.7) * 5)); // Room for radio waves.
+            c.beginPath();
+            c.moveTo(x * ring, y * ring);
+            c.lineTo(x * (ring - 18) - y * 12, y * (ring - 18) + x * 12);
+            c.lineTo(x * (ring - 18) + y * 12, y * (ring - 18) - x * 12);
+            c.closePath();
+            c.lineWidth = 4;
+            c.strokeStyle = '#201e14';
+            c.stroke();
+            c.fillStyle = '#fff6cf';
+            c.fill();
+        }
+        // Stagger a stack along its bearing. Do not scatter patients onto
+        // adjacent streets or cover the player arrow at treatment distance.
+        const anchor = r;
+        let best = -1;
+        for (let step = 0; step < 3; step++) {
+            const at = anchor + (step === 0 ? 0 : step === 1 ? 29 : -29);
+            if (at < 39 || at > ring - 31) continue;
+            let gap = 24 ** 2;
+            for (let i = 0; i < used; i += 2)
+                gap = Math.min(gap, (positions[i] - x * at) ** 2 + (positions[i + 1] - y * at) ** 2);
+            if (gap > best) {
+                best = gap;
+                r = at;
+            }
+            if (gap === 24 ** 2) break;
+        }
+        positions[used++] = x * r;
+        positions[used++] = y * r;
+        const key = both ? 'both' : call ? kind + 'Call' : kind;
+        c.drawImage(stamps[key] ??= aidStamp(signal), x * r - 40, y * r - 40);
+    }
+}
+
 // Cache the plan at 8 pixels/metre. Only the transform, heading and needles
 // follow the camera at display rate, independent of the worker tick rate.
 export function compass(canvas) {
@@ -47,7 +146,9 @@ export function compass(canvas) {
     plan.width = 960;
     plan.height = 640;
     let next = -1, previous, expires = Infinity, painted = -1, yaw, x, z;
-    return s => {
+    const stamps = {};
+    const positions = new Float32Array(maxActors * 2);
+    return (s, signals) => {
         const p = s.camera ?? s.actors[s.player];
         const angle = compassAngle(p.yaw);
         const key = [s.index, s.leg, s.player, s.team, p.y < -0.3].join('/');
@@ -84,6 +185,7 @@ export function compass(canvas) {
             }
         }
         c.restore();
+        if (signals?.length) drawSignals(c, stamps, positions, signals, p, angle);
         c.drawImage(frame, -256, -256);
         c.textAlign = 'center';
         c.textBaseline = 'middle';

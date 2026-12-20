@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
+import { steer, think } from '../ui/js/desktop/apps/voxel-territory/squad.js';
+import { strikeRefuge } from '../ui/js/desktop/apps/voxel-territory/evacuation.js';
 import { revive } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
 import { createMatch, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { activate, blast, equipmentTick } from '../ui/js/desktop/apps/voxel-territory/devices.js';
@@ -246,6 +247,45 @@ function sortie(size) {
     assert.equal(snapshot(g).remainingCalls, 0);
 }
 
+function raidWarning() {
+    const [g, caller] = fixture(3, 0, 16);
+    step(g, { slot: 9 });
+    step(g, { shoot: true });
+    const f = g.flights[0];
+    const bot = Object.assign(g.actors[1], { x: -55, y: 0, z: 1, hp: 100, prone: true, height: 0.68 });
+    const foe = Object.assign(g.actors[16], { x: -55, y: 0, z: 2, hp: 100 });
+    assert.ok(!strikeRefuge(g, caller) && !strikeRefuge(g, foe), 'human or opponent got the bot order');
+    assert.ok(!strikeRefuge(g, { ...bot, y: -4 }), 'evacuated a protected tunnel');
+    assert.ok(!strikeRefuge(g, { ...bot, x: 45 }), 'distant teammate interrupted');
+    assert.ok(strikeRefuge(g, { ...bot, x: f.x + 26, z: f.z, strideX: -5 }), 'missed approaching walker');
+    foe.hp = 0;
+    const distance = p => Math.hypot(p.x - f.x, p.z - f.z);
+    for (let frame = 0; frame < 300; frame++) {
+        g.tick += 4;
+        g.time += 1 / 30;
+        if (!(frame % 6)) think(g, bot);
+        steer(g, bot, 1 / 30);
+        assert.equal(bot.job, 'airCover');
+        if (frame >= 255) assert.ok(distance(bot) > 25, 'failed to leave the footprint or walked back in');
+    }
+    assert.ok(!bot.prone && !bot.using);
+    // The last bomb is still falling. A second order near the original
+    // refuge has to supersede the first exit without losing either warning.
+    for (const b of f.bombs.slice(0, -1)) b.spent = true;
+    think(g, bot);
+    assert.equal(bot.job, 'airCover');
+    const second = { team: bot.team, x: bot.x, z: bot.z, bombs: [{}] };
+    g.flights.push(second);
+    think(g, bot);
+    assert.ok(distance(bot.goal) >= 30 && Math.hypot(bot.goal.x - second.x, bot.goal.z - second.z) >= 30);
+    f.bombs.at(-1).spent = true;
+    think(g, bot);
+    assert.equal(bot.job, 'airCover');
+    second.bombs[0].spent = true;
+    think(g, bot);
+    assert.notEqual(bot.job, 'airCover', 'lingering plane blocked the mission');
+}
+
 function weakenedWalls() {
     for (const [kind, distance, damage, falls] of [
         ['support', 30, 'chip', true], ['support', 30.01, 'chip', false],
@@ -312,5 +352,6 @@ export function checkFieldwork() {
     wave();
     sortie(8);
     sortie(16);
+    raidWarning();
     console.log('Timed work, strike quotas, aircraft, pressure, glass and crater checks passed');
 }

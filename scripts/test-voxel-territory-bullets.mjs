@@ -53,9 +53,12 @@ function ballistics() {
     assert.equal(damageOpacity(null, 4, 3, false), 0);
     assert.ok(damageOpacity(hurt, 4, 3, true) < 0.25);
     const gait = { speed: 4, air: 0, crouch: 0, prone: 0, aid: 0, step: 1, support: 1, bob: 1 };
-    const sprint = stepView({ ...gait, speed: 9 });
-    assert.ok(sprint.side > stepView(gait).side && Math.abs(sprint.roll) < 0.004);
-    assert.ok(!stepView({ ...gait, air: 1 }).roll);
+    const walk = stepView(gait), sprint = stepView({ ...gait, speed: 9 });
+    assert.ok(walk.side > 0.005 && sprint.side > walk.side && sprint.side < 0.011);
+    assert.ok(walk.roll < -0.002 && sprint.roll < walk.roll && Math.abs(sprint.roll) < Math.PI / 720);
+    assert.ok(sprint.pitch > walk.pitch && sprint.pitch < 0.0016);
+    for (const pose of ['air', 'prone', 'aid'])
+        assert.ok(Object.values(stepView({ ...gait, [pose]: 1 })).every(v => v === 0));
     const team = shooter.team;
     victim.shield = 11;
     fire(g, shooter);

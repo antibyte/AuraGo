@@ -1,7 +1,64 @@
-import { clear, floorAt, withinReach, visible } from './world.js';
+import { clear, floorAt, withinReach, visible, nearest, onStreet, point, WIDTH, HEIGHT } from './world.js';
 import { event } from './rules.js';
 import { endpoint, pressureRadius } from './pressure.js';
 import { inView } from './perception.js';
+
+// The radio gives the aim point, never the individual bomb coordinates.
+// Clear the 15 m scatter and 10 m direct blast, then allow room to brake.
+const warningRange = 25, refugeRange = 30;
+const exits = new WeakMap();
+
+function clearance(p, flights) {
+    let d = Infinity;
+    for (const f of flights) d = Math.min(d, (p.x - f.x) ** 2 + (p.z - f.z) ** 2);
+    return d;
+}
+
+// Flood inward from the safe perimeter once per team and street graph.
+// Each threatened cell inherits a reachable exit, even at a map edge or
+// behind a wall. Do not send a surface squad down a tunnel to escape.
+function raidExits(w, flights) {
+    const first = flights[0], saved = exits.get(first);
+    if (saved?.links === w.links && saved.other === flights[1]) return saved.goals;
+    const goals = new Int32Array(WIDTH * HEIGHT).fill(-1);
+    const queue = new Int32Array(goals.length);
+    let end = 0;
+    for (let i = 0; i < goals.length; i++) {
+        if (!w.walk[i]) continue;
+        const d = clearance(point(i), flights);
+        if (d < refugeRange ** 2) continue;
+        goals[i] = i;
+        if (d <= (refugeRange + 2) ** 2) queue[end++] = i;
+    }
+    for (let j = 0; j < end; j++) {
+        const i = queue[j];
+        for (const k of w.links[i]) {
+            if (k >= goals.length || goals[k] !== -1) continue;
+            goals[k] = goals[i];
+            queue[end++] = k;
+        }
+    }
+    exits.set(first, { links: w.links, other: flights[1], goals });
+    return goals;
+}
+
+export function strikeRefuge(g, a) {
+    const w = g.world;
+    if (a.human || !a.hp || a.crossing || a.climbing || (a.y < 0 && !onStreet(w, a))) return;
+    const flights = g.flights.filter(f => f.team === a.team && f.bombs.some(b => !b.spent));
+    if (!flights.length) return;
+    const continuing = a.job === 'airCover';
+    const range = clearance(a, flights);
+    // Intercept inbound walkers during the warning, and keep the chosen
+    // exit until the last impact even though the aircraft lingers.
+    if (range > (refugeRange + 3) ** 2 || (!continuing && range > warningRange ** 2 &&
+        clearance({ x: a.x + a.strideX * 0.4, z: a.z + a.strideZ * 0.4 }, flights) > warningRange ** 2)) return;
+    const goals = raidExits(w, flights);
+    if (continuing && a.goal?.exits === goals) return a.goal;
+    const i = goals[nearest(w, a.x, a.z)];
+    if (i < 0) return;
+    return { ...point(i), y: w.level[i], exits: goals };
+}
 
 // A soft landing is harder to hear. Anyone who hears the warning can
 // react outside their own hearing range, but never through a solid floor.

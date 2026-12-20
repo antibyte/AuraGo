@@ -5,7 +5,7 @@ import { heartTint } from './heartbeat.js';
 // or accumulated camera angles, so stopping also settles the horizon.
 export function stepView(gait) {
     const sprint = ease(gait.speed, 5, 8.4);
-    const load = (1 - gait.air) * (1 - gait.prone) * (1 - gait.aid) * (1 - 0.5 * gait.crouch);
+    const load = 1.15 * (1 - gait.air) * (1 - gait.prone) * (1 - gait.aid) * (1 - 0.5 * gait.crouch);
     return {
         side: gait.step * load * (0.0045 + 0.0045 * sprint),
         roll: -gait.support * load * (0.0019 + 0.0018 * sprint),

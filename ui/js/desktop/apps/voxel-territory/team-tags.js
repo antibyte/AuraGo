@@ -39,6 +39,7 @@ export function teamTags(root, el, tr) {
         return mark;
     });
     const calls = new Array(maxActors), done = new WeakSet(), priority = [], ordinary = [];
+    const signals = Array.from({ length: maxActors }, () => ({}));
     function update(s, view, a, messages = []) {
         const medic = a?.role === 1 && s.mode !== 'panzerfaust';
         // Cull tags in screen space before ray tests. Leave the objective,
@@ -49,15 +50,26 @@ export function teamTags(root, el, tr) {
         if (a && !s.camera) {
             for (const b of s.actors) {
                 if (b.id === a.id) continue;
-                const hurt = b.hp ? b.hp < (b.base ?? b.max) : b.down > s.time;
-                if (b.team === a.team && (calls[b.id] || (medic && hurt))) priority.push(b);
-                else ordinary.push(b);
+                const call = calls[b.id];
+                const hurt = medic && (b.hp ? b.hp < (b.base ?? b.max) : b.down > s.time);
+                if (b.team !== a.team || (!call && !hurt)) {
+                    ordinary.push(b);
+                    continue;
+                }
+                // The compass uses the same pooled signals before any sight
+                // or screen-space culling, including calls behind the viewer.
+                const signal = signals[b.id];
+                signal.actor = b;
+                signal.call = call;
+                signal.kind = !b.hp ? 'revive' : call === 'supply' ? 'rounds' : 'heal';
+                signal.both = call === 'supply' && hurt;
+                priority.push(signal);
             }
         }
         const placed = [];
         for (let i = 0; i < priority.length + ordinary.length; i++) {
             const aid = i < priority.length;
-            const actor = aid ? priority[i] : ordinary[i - priority.length];
+            const actor = aid ? priority[i].actor : ordinary[i - priority.length];
             const friendly = looksFriendly(a, actor, s.time);
             const masked = friendly && actor.team !== a.team;
             const ally = actor.team === a.team && actor.hp > 0 && actor.disguise > s.time;
@@ -92,9 +104,7 @@ export function teamTags(root, el, tr) {
                 // support request just because a name or the reticle overlaps it.
                 for (let j = 0; j < 3 && y > 0.09 &&
                     placed.some(p => Math.abs(x - p.x) < 0.03 && Math.abs(y - p.y) < 0.044); j++) y -= 0.05;
-                const mark = marks[actor.id], call = calls[actor.id];
-                const kind = !actor.hp ? 'revive' : call === 'supply' ? 'rounds' : 'heal';
-                const both = kind === 'rounds' && medic && actor.hp < (actor.base ?? actor.max);
+                const mark = marks[actor.id], { call, kind, both } = priority[i];
                 const style = 'vt-aidMark vt-' + kind + (call ? ' vt-request' : '') +
                     (ally ? ' vt-besideMask' : '') + (both ? ' vt-alsoHurt' : '');
                 if (mark.className !== style || mark.caller !== actor.name) {
@@ -133,6 +143,7 @@ export function teamTags(root, el, tr) {
             if (tags[i].hidden !== hideTag) tags[i].hidden = hideTag;
             if (marks[i].hidden !== hideMark) marks[i].hidden = hideMark;
         }
+        return priority;
     }
     function reset() {
         for (const tag of tags) tag.hidden = true;

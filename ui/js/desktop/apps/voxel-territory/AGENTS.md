@@ -236,7 +236,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   checks the view cone and listens for ground contacts. `pain.js` schedules
   seeded cries, chooses one available listener and manages its approach.
   `evacuation.js` evaluates immediate exits from a structural failure on
-  the current floor. `teamplay.js` chooses short paths to cover and assigns
+  the current floor. For confirmed friendly airstrikes, route exposed bots
+  out of the 25 m warning area to reachable cells at least 30 m from all
+  active friendly marks. Use the aim points only. Prioritize local grenade
+  and collapse escapes, preserve ladder crossings and protected tunnels,
+  and release the order after the last impact. Reuse exits per street graph.
+  `teamplay.js` chooses short paths to cover and assigns
   sentries. `groups.js` owns pair and trio membership, movement turns and
   short-lived route preferences around teammates and recent casualties.
   `flank.js` groups sightings of a held position and assigns a covered observer
@@ -436,7 +441,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   revival badge during the rescue window. Show the real team's medic and
   ammo calls with radio waves from transmission start until receipt, life
   change or log expiry. Prioritize visible patients over ordinary names,
-  preserve uniform badges and keep neutral free flight clear.
+  preserve uniform badges and keep neutral free flight clear. Share the
+  same signals with `compass.js` before sight culling. Keep the badges
+  upright on the viewer's map layer, with bearings for distant requests.
   Keep captions available with muted audio. `insignia.js` draws the stencil
   title and class badges. `newsreel.js` supplies the film grain, a twelve-frame
   print wear atlas shared by lobby and briefing, and one looping
@@ -682,7 +689,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   turns and stops. A held pose cannot advance a step or replay its sound.
   Deliver alternating foot cues from the rendered gait to the mixer once
   per frame. Keep gait sampling independent of the worker's fixed step.
-  Reduced motion suppresses idle drift, hand sway and camera bob.
+  Reduced motion suppresses idle drift, hand sway and camera bob. Keep
+  `stepView` tied to foot contacts, below a quarter degree of sprint roll
+  and absent during zoom, climbing and mounted fire.
 - Keep the mill's rotating envelope in `world.js` aligned with `machinery`.
   Block movement, routes and rays until the landmark falls. `spacing.js`
   projects strides against occupied bodies and queues climbers. Respect
