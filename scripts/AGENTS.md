@@ -211,7 +211,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   heading, contact expiry, local tunnel dialogue and occasional radio traffic.
   `test-voxel-territory-casualties.mjs` checks stolen outfits for both teams,
   stacked poses, pinned gestures, free and supported limbs over a ledge at
-  three frame rates, reduced motion and support loss.
+  three frame rates, reduced motion, bounded late-view replays, distant
+  terrain edits and support loss.
   It runs `test-voxel-territory-collapse.mjs` to compare
   damaged supports, window edges and rubble with scene rays, player footing,
   bot paths, crouched cover and replay after a graphics change. Check

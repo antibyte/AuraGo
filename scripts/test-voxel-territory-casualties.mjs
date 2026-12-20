@@ -283,6 +283,46 @@ function checkWoundFalls(kit) {
     }
 }
 
+// A late view must not simulate an entire squad's fall histories in one
+// frame. Count work directly rather than timing the machine running CI.
+function replayLoad(kit, base) {
+    const map = { cuts: [], bins: [] };
+    let floor = 3.2, probes = 0;
+    const ground = () => { probes++; return floor; };
+    const stack = bodyContacts(ground), place = stack.place, rigs = [];
+    stack.place = (rig, actor, time) => {
+        rigs[actor.id] = rig;
+        place(rig, actor, time);
+    };
+    const actors = Array.from({ length: 8 }, (_, id) => ({
+        ...base, id, x: id * 4, y: floor, z: 0, yaw: 0, pitch: 0, height: 1.75,
+        hp: 0, hit: 0, life: 1, down: 0, fall: { from: 0, speed: 0 },
+    }));
+    const models = actors.map(() => kit.soldier(0, 1, 1));
+    function draw(time, list = actors) {
+        for (const a of stack.order(list))
+            models[a.id].update(a, time, false, ground, room, false, map, [], undefined, stack);
+    }
+    for (let frame = 0; frame < 4; frame++) {
+        draw(6 + frame / 60);
+        assert.equal(rigs.filter(r => r.fall?.sleeping).length, 2 * (frame + 1), 'unbounded or stalled replay');
+        assert.ok(models.every(m => chest(m).y < floor + 0.6), 'late casualty appeared upright');
+    }
+    const a = actors[0];
+    const resting = chest(models[0]);
+    probes = 0;
+    map.cuts.push([48, -1, 0, 49, 1, 1, -1, 6]);
+    draw(6.1);
+    assert.equal(probes, 0, 'distant hit woke the resting squad');
+    assert.ok(resting.distanceTo(chest(models[0])) < 1e-6);
+    floor = 0;
+    map.cuts.push([-2, 3, -2, 2, 3.3, 2, 0, 4]);
+    draw(6.2, [a]);
+    draw(7.7, [a]);
+    assert.ok(chest(models[0]).y < 0.65, 'cached pose floated above a broken floor');
+    assert.equal(a.y, 3.2);
+}
+
 export function checkCasualties() {
     const data = JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json'));
     const kit = armory(data);
@@ -298,5 +338,6 @@ export function checkCasualties() {
     contact(kit, base, true, false, 60);
     for (const reduced of [true, false]) heap(kit, base, reduced);
     crossedBodies(kit, base);
+    replayLoad(kit, base);
     kit.dispose();
 }

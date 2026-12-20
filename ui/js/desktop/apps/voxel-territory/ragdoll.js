@@ -2,6 +2,7 @@ import { Matrix4, Quaternion, Vector3 } from 'three';
 import { atRest, bodyFrom, contactsChanged, dt, simulate, sampleBody } from './dynamics.js';
 import { clamp } from './maps.js';
 import { pivot } from './edge-pose.js';
+import { FRAME, TREE } from './erosion.js';
 import { solveLimbs, limitPose, settleLimbs } from './joint-limits.js';
 import { trace } from './world.js';
 
@@ -408,6 +409,69 @@ function advanceBody(b, until, floor, map) {
     return b.sleeping ? 1 : clamp(1 + frame - b.tick, 0, 1);
 }
 
+// Most shots change a different street. A local cut can affect the body,
+// the loose weapon or a nearby rubble footing. Whole structures and
+// unknown edits still get a full support check.
+function nearbyCut(b, cuts) {
+    if (!cuts || !(b.cuts < cuts.length) || cuts.length - b.cuts > 48) return true;
+    const p = b.p;
+    let left = Infinity, right = -Infinity, near = Infinity, far = -Infinity;
+    for (let i = 0; i < p.length; i += 10) {
+        left = Math.min(left, p[i]);
+        right = Math.max(right, p[i]);
+        near = Math.min(near, p[i + 2]);
+        far = Math.max(far, p[i + 2]);
+    }
+    for (let i = b.cuts; i < cuts.length; i++) {
+        const c = cuts[i];
+        if (!c || c[7] === FRAME || c[7] === TREE ||
+            !(c[3] < left - 2 || c[0] > right + 2 || c[5] < near - 2 || c[2] > far + 2)) return true;
+    }
+    return false;
+}
+
+// Keep the passive pose, before breathing, rescue gestures or hit flinches.
+// The same nodes can receive a new overlay every frame without re-running
+// the fall animation, wall search and joint projection underneath it.
+function restPose(rig, b, restore) {
+    const nodes = rig.poseNodes ??= [rig.root, rig.body, rig.head, rig.pack, rig.prop,
+        ...rig.limbs.flatMap(l => [l.thigh, l.leg, l.boot, l.upper, l.arm])];
+    const values = b.restPose ??= new Float64Array(nodes.length * 7);
+    for (let j = 0; j < nodes.length; j++) {
+        const node = nodes[j], i = j * 7;
+        if (restore) {
+            node.position.fromArray(values, i);
+            node.quaternion.fromArray(values, i + 3);
+        } else {
+            node.position.toArray(values, i);
+            node.quaternion.toArray(values, i + 3);
+        }
+    }
+    if (restore) rig.prop.visible = b.propVisible;
+    else {
+        b.propVisible = rig.prop.visible;
+        b.poseTick = b.tick;
+    }
+}
+
+// On a late first snapshot many casualties can each owe hundreds of fixed
+// steps. Bring the oldest ones up to date first, in small batches per view.
+// The others already have an authored lying pose which bodyContacts seats
+// on the lower bodies. Never delay a fresh hit, launch, ledge or crawl.
+const replays = new WeakMap();
+function deferReplay(map, time) {
+    let batch = replays.get(map);
+    if (!batch) {
+        batch = { time, count: 0 };
+        replays.set(map, batch);
+    }
+    if (batch.time !== time) {
+        batch.time = time;
+        batch.count = 0;
+    }
+    return ++batch.count > 2;
+}
+
 export function ragdoll(rig, a, time, ground, clear, map, pose, events) {
     const floor = ground || flat;
     const { start, pending } = reactions(rig, a, time, events);
@@ -417,8 +481,14 @@ export function ragdoll(rig, a, time, ground, clear, map, pose, events) {
     }
     let b = rig.fall;
     if (!b || b.hit !== a.hit || b.life !== a.life || b.direction !== (a.fall?.from ?? a.yaw) ||
-        b.release !== start || time < b.time)
+        b.release !== start || time < b.time) {
+        if (map && time - start > 1.4 && !a.hp && !a.fall?.launch && !a.fall?.ledge && !a.fall?.crawl &&
+            !pending.length && deferReplay(map, time)) {
+            rig.fall = null;
+            return pose(rig, a, time, ground, clear);
+        }
         b = rig.fall = release(rig, a, start, pose, floor, { map, clear });
+    }
     if (b.pivot) {
         const edge = b.pivot.edge = a.fall.ledge;
         if (b.sleeping && edge.drop && time >= edge.drop) wake(b, edge.drop);
@@ -432,13 +502,14 @@ export function ragdoll(rig, a, time, ground, clear, map, pose, events) {
         }
     }
     const contact = rig.support || floor;
-    if (b.cuts !== map?.cuts.length || b.support !== rig.support?.revision ||
-        b.broken !== map?.broken?.length || b.open !== map?.open) {
+    const moved = b.support !== rig.support?.revision || b.broken !== map?.broken?.length || b.open !== map?.open;
+    if (moved || b.cuts !== map?.cuts.length) {
+        const recheck = (b.sleeping || b.settling) && (moved || nearbyCut(b, map?.cuts));
         b.broken = map?.broken?.length;
         b.open = map?.open;
         b.cuts = map?.cuts.length;
         b.support = rig.support?.revision;
-        if ((b.sleeping || b.settling) && contactsChanged(b, contact, map)) {
+        if (recheck && contactsChanged(b, contact, map)) {
             b.velocity.fill(0);
             wake(b, time);
         }
@@ -450,12 +521,15 @@ export function ragdoll(rig, a, time, ground, clear, map, pose, events) {
     }
     b.time = time;
     const alpha = advanceBody(b, time, contact, map);
+    const rest = b.sleeping && !a.fall?.launch && !b.pivot && time - start >= 1.4;
+    if (rest && b.poseTick === b.tick) return restPose(rig, b, true);
     sampleBody(b, sample, alpha);
     pose(rig, a.fall?.launch ? { ...a, height: a.fall.launch.height } : a,
         a.fall?.ledge ? start : time, ground, clear);
     const t = clamp((time - start) / (start < a.hit + 0.12 ? 0.12 : 0.22), 0, 1);
     fit(rig, t * t * (3 - 2 * t), alpha);
     limitPose(rig);
+    if (rest) restPose(rig, b, false);
 }
 
 const flat = () => 0;

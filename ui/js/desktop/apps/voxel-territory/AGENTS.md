@@ -412,6 +412,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Once the trunk is supported on uneven ground or another soldier, settle
   the visible limb chains under gravity within the same joint limits. Check
   midpoints as well as tips and resume motion from the settled contacts.
+  Prune limb trials only when the minimum possible energy already loses.
+  Cache a sleeping skeleton before gesture overlays. Distant cuts can skip
+  contact refresh, but lost supports, gate changes and whole structure
+  removal still require checks. For a late view, replay at most two old,
+  passive falls per snapshot and seat the others in their authored pose
+  while waiting. Keep fresh hits and airborne reactions immediate.
   Queue impulses by match time,
   test occlusion per joint and discard the queue and body on revival.
   `dynamics.js` sweeps contact radii at 60 Hz. Respect street risers,

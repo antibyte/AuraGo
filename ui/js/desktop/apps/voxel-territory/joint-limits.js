@@ -202,18 +202,14 @@ function links(q, bend, arm) {
         .multiplyScalar(arm ? 0.332 : 0.43).add(hingePos);
 }
 
-function energy(q, bend, arm, bare, floor, map) {
+function energy(q, bend, arm, bare, floor, map, limit) {
     const r = arm ? (bare ? 0.065 : 0.089) : (bare ? 0.083 : 0.109);
     const distal = arm ? 0.078 : bare ? 0.089 : 0.137;
     links(q, bend, arm);
-    // Sample the lengths too. A thigh may be draped across a chest with
-    // the knee and the ankle both outside the supporting silhouette.
-    offset.lerpVectors(target, hingePos, 0.56);
-    const a = Math.min(0, clearance(map, floor, offset.x, offset.y, offset.z, r));
-    const b = Math.min(0, clearance(map, floor, hingePos.x, hingePos.y, hingePos.z, r));
-    offset.lerpVectors(hingePos, tip, 0.49);
-    const c = Math.min(0, clearance(map, floor, offset.x, offset.y, offset.z, r * 0.86));
-    const d = Math.min(0, clearance(map, floor, tip.x, tip.y, tip.z, distal));
+    // Every contact penalty is non-negative. Discard a trial as soon as
+    // its lower bound loses, before scanning terrain, rubble or body pads.
+    const height = hingePos.y * 0.57 + tip.y * 0.43;
+    if (height >= limit) return Infinity;
     // Keep a relaxing arm outside the torso and preserve clearance between
     // the two extremities when gravity pulls them into the same gap.
     const separation = Math.min(0, tip.distanceTo(opposite) - (arm ? 0.155 : 0.196));
@@ -223,11 +219,19 @@ function energy(q, bend, arm, bare, floor, map) {
         chest = Math.min(0, Math.max(Math.abs(offset.x) - 0.241, Math.abs(offset.z) - 0.185,
             Math.abs(offset.y - 0.26) - 0.335));
     }
-    // Gravitational potential at the two centres of mass, plus soft contact
-    // and a weak restoring torque towards a relaxed, slightly bent joint.
-    return hingePos.y * 0.57 + tip.y * 0.43 + 95 * (a * a + b * b + c * c + d * d) +
-        45 * (separation * separation + chest * chest) +
-        (arm ? 0.021 : 0.046) * (bend - (arm ? 0.24 : 0.14)) ** 2;
+    const self = 45 * (separation * separation + chest * chest);
+    const flex = (arm ? 0.021 : 0.046) * (bend - (arm ? 0.24 : 0.14)) ** 2;
+    if (height + self + flex >= limit) return Infinity;
+    const d = Math.min(0, clearance(map, floor, tip.x, tip.y, tip.z, distal));
+    if (height + 95 * d * d + self + flex >= limit) return Infinity;
+    const b = Math.min(0, clearance(map, floor, hingePos.x, hingePos.y, hingePos.z, r));
+    if (height + 95 * (b * b + d * d) + self + flex >= limit) return Infinity;
+    // A thigh can still bridge a shoulder with both ends clear.
+    offset.lerpVectors(target, hingePos, 0.56);
+    const a = Math.min(0, clearance(map, floor, offset.x, offset.y, offset.z, r));
+    offset.lerpVectors(hingePos, tip, 0.49);
+    const c = Math.min(0, clearance(map, floor, offset.x, offset.y, offset.z, r * 0.86));
+    return height + 95 * (a * a + b * b + c * c + d * d) + self + flex;
 }
 
 export function settleLimbs(body, floor, map) {
@@ -252,7 +256,7 @@ export function settleLimbs(body, floor, map) {
         target.fromArray(p, (side + 2 * arm) * 10);
         local.multiplyQuaternions(inverse, f.q);
         const step = f.step ?? 0.068;
-        let score = energy(f.q, f.bend, arm, !radii[5], floor, map);
+        let score = energy(f.q, f.bend, arm, !radii[5], floor, map, Infinity);
         let bend = f.bend;
         best.copy(f.q);
         // Take just one bounded downhill step per physics tick. Resolving
@@ -267,7 +271,7 @@ export function settleLimbs(body, floor, map) {
                 constrain(trial, arm, sign);
                 trial.premultiply(torso);
             }
-            const cost = energy(trial, flex, arm, !radii[5], floor, map);
+            const cost = energy(trial, flex, arm, !radii[5], floor, map, score - 0.00005);
             if (cost < score - 0.00005) {
                 score = cost;
                 best.copy(trial);
