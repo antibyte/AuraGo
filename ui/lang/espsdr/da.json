@@ -11,6 +11,7 @@
   "espsdr.raw": "Uændret",
   "espsdr.fill": "Udfyld DC-hul",
   "espsdr.offset": "Forskyd oscillator",
+  "espsdr.offsetUnavailable": "Forskydning af oscillatoren er ikke mulig på denne frekvens. Spektret vises, som det er.",
   "espsdr.gain": "Modtagerforstærkning",
   "espsdr.manual": "Manuel",
   "espsdr.index": "Forstærkningsindeks",
@@ -57,6 +58,7 @@
   "espsdr.integrity": "Firmwarepakken mangler eller er beskadiget.",
   "espsdr.small": "Ikke nok flashhukommelse.",
   "espsdr.crystal": "C2-firmwaren kræver en krystal på 26 MHz.",
+  "espsdr.nogain": "Denne firmware har ingen forstærkningsstyring. Installér ESP-SDR-firmwaren.",
   "espsdr.upgrade": "Tjek firmwaren. En opdatering er tilgængelig eller den installerede version er ukendt.",
   "espsdr.offband": "Uden for det normale bånd kan den viste frekvens afvige fra modtagelsen.",
   "espsdr.clipping": "Overstyring. Sænk forstærkningen."

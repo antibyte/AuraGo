@@ -11,6 +11,7 @@
   "espsdr.raw": "Unverändert",
   "espsdr.fill": "DC-Lücke füllen",
   "espsdr.offset": "Oszillator versetzen",
+  "espsdr.offsetUnavailable": "Ein Versatz des Oszillators ist bei dieser Frequenz nicht möglich. Das Spektrum wird unverändert angezeigt.",
   "espsdr.gain": "Empfangsverstärkung",
   "espsdr.manual": "Manuell",
   "espsdr.index": "Verstärkungsindex",
@@ -57,6 +58,7 @@
   "espsdr.integrity": "Firmwarepaket fehlt oder ist beschädigt.",
   "espsdr.small": "Der Flash-Speicher ist zu klein.",
   "espsdr.crystal": "Die C2-Firmware benötigt einen 26-MHz-Quarz.",
+  "espsdr.nogain": "Diese Firmware hat keine Verstärkungsregelung. Installiere die ESP-SDR-Firmware.",
   "espsdr.upgrade": "Prüfe die Firmware. Eine neuere Version ist verfügbar oder die installierte Version ist unbekannt.",
   "espsdr.offband": "Außerhalb des üblichen Bands kann die angezeigte Frequenz vom Empfang abweichen.",
   "espsdr.clipping": "Übersteuerung. Verringere die Verstärkung."

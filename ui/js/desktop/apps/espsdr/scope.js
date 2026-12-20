@@ -202,9 +202,11 @@
         }
         for (const canvas of [water, spectrum]) {
             canvas.addEventListener('wheel', event => {
-                if (event.ctrlKey || !config) return;
+                if (!config) return;
                 event.preventDefault();
-                zoom(position(event.clientX, canvas.getBoundingClientRect()), scale * (event.deltaY < 0 ? 0.8 : 1.25));
+                // Trackpad pinch arrives as ctrl+wheel with small deltas; zoom the plots instead of the page.
+                const factor = event.ctrlKey ? Math.exp(event.deltaY * 0.01) : event.deltaY < 0 ? 0.8 : 1.25;
+                zoom(position(event.clientX, canvas.getBoundingClientRect()), scale * factor);
             }, { passive: false, signal });
             canvas.addEventListener('pointerdown', event => {
                 if (event.button !== 0 || !config) return;

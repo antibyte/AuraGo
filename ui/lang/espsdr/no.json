@@ -11,6 +11,7 @@
   "espsdr.raw": "Uendret",
   "espsdr.fill": "Fyll DC-hull",
   "espsdr.offset": "Forskyv oscillator",
+  "espsdr.offsetUnavailable": "Forskyvning av oscillatoren er ikke mulig på denne frekvensen. Spekteret vises som det er.",
   "espsdr.gain": "Mottakerforsterkning",
   "espsdr.manual": "Manuell",
   "espsdr.index": "Forsterkningsindeks",
@@ -57,6 +58,7 @@
   "espsdr.integrity": "Fastvarepakken mangler eller er skadet.",
   "espsdr.small": "For lite flashminne.",
   "espsdr.crystal": "C2-fastvaren krever en krystall på 26 MHz.",
+  "espsdr.nogain": "Denne fastvaren har ingen forsterkningsstyring. Installer ESP-SDR-fastvaren.",
   "espsdr.upgrade": "Sjekk fastvaren. Det finnes en oppdatering eller versjonen er ukjent.",
   "espsdr.offband": "Utenfor det vanlige båndet kan vist frekvens avvike fra mottaket.",
   "espsdr.clipping": "Overstyring. Reduser forsterkningen."

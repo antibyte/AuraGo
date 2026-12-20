@@ -11,6 +11,7 @@
   "espsdr.raw": "原样显示",
   "espsdr.fill": "填补直流空隙",
   "espsdr.offset": "偏移本振",
+  "espsdr.offsetUnavailable": "当前频率无法偏移本振。频谱按原样显示。",
   "espsdr.gain": "接收增益",
   "espsdr.manual": "手动",
   "espsdr.index": "增益索引",
@@ -57,6 +58,7 @@
   "espsdr.integrity": "固件包缺失或损坏。",
   "espsdr.small": "闪存容量不足。",
   "espsdr.crystal": "C2 固件需要 26 MHz 晶振。",
+  "espsdr.nogain": "此固件没有增益控制。请安装 ESP-SDR 固件。",
   "espsdr.upgrade": "请检查固件。有可用更新或无法确定已安装的版本。",
   "espsdr.offband": "在常用频段以外，显示的频率可能与接收频率不同。",
   "espsdr.clipping": "信号削波，请降低增益。"

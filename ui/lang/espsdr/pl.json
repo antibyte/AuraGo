@@ -11,6 +11,7 @@
   "espsdr.raw": "Bez zmian",
   "espsdr.fill": "Wypełnij lukę DC",
   "espsdr.offset": "Przesuń oscylator",
+  "espsdr.offsetUnavailable": "Przesunięcie oscylatora nie jest możliwe przy tej częstotliwości. Widmo jest pokazywane bez zmian.",
   "espsdr.gain": "Wzmocnienie odbiornika",
   "espsdr.manual": "Ręczne",
   "espsdr.index": "Indeks wzmocnienia",
@@ -57,6 +58,7 @@
   "espsdr.integrity": "Brak pakietu oprogramowania lub jest uszkodzony.",
   "espsdr.small": "Za mało pamięci flash.",
   "espsdr.crystal": "Oprogramowanie C2 wymaga kwarcu 26 MHz.",
+  "espsdr.nogain": "To oprogramowanie nie ma regulacji wzmocnienia. Zainstaluj oprogramowanie ESP-SDR.",
   "espsdr.upgrade": "Sprawdź oprogramowanie. Jest dostępna aktualizacja lub wersja jest nieznana.",
   "espsdr.offband": "Poza typowym pasmem wyświetlana częstotliwość może różnić się od odbieranej.",
   "espsdr.clipping": "Przesterowanie. Zmniejsz wzmocnienie."

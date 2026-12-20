@@ -11,6 +11,7 @@
   "espsdr.raw": "Signal brut",
   "espsdr.fill": "Combler le creux CC",
   "espsdr.offset": "Décaler l’oscillateur",
+  "espsdr.offsetUnavailable": "Le décalage de l’oscillateur est impossible à cette fréquence. Le spectre est affiché tel quel.",
   "espsdr.gain": "Gain de réception",
   "espsdr.manual": "Manuel",
   "espsdr.index": "Indice de gain",
@@ -57,6 +58,7 @@
   "espsdr.integrity": "Micrologiciel absent ou endommagé.",
   "espsdr.small": "Mémoire flash insuffisante.",
   "espsdr.crystal": "Le C2 nécessite un quartz de 26 MHz.",
+  "espsdr.nogain": "Ce micrologiciel n’a pas de réglage de gain. Installez le micrologiciel ESP-SDR.",
   "espsdr.upgrade": "Vérifiez le micrologiciel. Une mise à jour est disponible ou la version installée est inconnue.",
   "espsdr.offband": "Hors de la bande habituelle, la fréquence affichée peut différer de la réception.",
   "espsdr.clipping": "Saturation. Réduisez le gain."

@@ -11,6 +11,7 @@
   "espsdr.raw": "Invariato",
   "espsdr.fill": "Riempi il vuoto CC",
   "espsdr.offset": "Sposta oscillatore",
+  "espsdr.offsetUnavailable": "Lo spostamento dell’oscillatore non è possibile a questa frequenza. Lo spettro viene mostrato così com’è.",
   "espsdr.gain": "Guadagno RX",
   "espsdr.manual": "Manuale",
   "espsdr.index": "Indice di guadagno",
@@ -57,6 +58,7 @@
   "espsdr.integrity": "Firmware assente o danneggiato.",
   "espsdr.small": "Memoria flash insufficiente.",
   "espsdr.crystal": "Il firmware C2 richiede un quarzo da 26 MHz.",
+  "espsdr.nogain": "Questo firmware non ha il controllo del guadagno. Installa il firmware ESP-SDR.",
   "espsdr.upgrade": "Controlla il firmware. È disponibile un aggiornamento o la versione installata è sconosciuta.",
   "espsdr.offband": "Fuori dalla banda abituale la frequenza indicata può differire da quella ricevuta.",
   "espsdr.clipping": "Saturazione. Riduci il guadagno."

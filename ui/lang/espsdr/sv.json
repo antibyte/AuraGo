@@ -11,6 +11,7 @@
   "espsdr.raw": "Oförändrad",
   "espsdr.fill": "Fyll DC-luckan",
   "espsdr.offset": "Förskjut oscillatorn",
+  "espsdr.offsetUnavailable": "Förskjutning av oscillatorn är inte möjlig på denna frekvens. Spektrumet visas som det är.",
   "espsdr.gain": "Mottagarförstärkning",
   "espsdr.manual": "Manuell",
   "espsdr.index": "Förstärkningsindex",
@@ -57,6 +58,7 @@
   "espsdr.integrity": "Paketet med fast programvara saknas eller är skadat.",
   "espsdr.small": "Otillräckligt flashminne.",
   "espsdr.crystal": "C2 kräver en kristall på 26 MHz.",
+  "espsdr.nogain": "Denna fasta programvara har ingen förstärkningsstyrning. Installera ESP-SDR-programvaran.",
   "espsdr.upgrade": "Kontrollera den fasta programvaran. Det finns en uppdatering eller så är versionen okänd.",
   "espsdr.offband": "Utanför det vanliga bandet kan den visade frekvensen avvika från mottagningen.",
   "espsdr.clipping": "Överstyrning. Sänk förstärkningen."

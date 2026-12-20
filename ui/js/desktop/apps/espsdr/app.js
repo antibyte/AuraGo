@@ -11,13 +11,24 @@
         const ui = E.panel(host, t, tf);
         const scope = E.scope(ui, tune, signal);
         let rx, session = 0, busy = false, ended = false, paused = false, spec = false, agc = true;
-        let message = '', upgrade = false, flash, readyToConnect = false, confirm;
+        let message = '', offsetHint = '', upgrade = false, flash, readyToConnect = false, confirm;
         let lastPrint = 0, count = 0, start = 0;
         const listen = (element, type, fn) => element.addEventListener(type, fn, { signal });
+        const within = (promise, ms) => new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error('Command timed out')), ms);
+            promise.then(resolve, reject).finally(() => clearTimeout(timer));
+        });
         const reason = transport => ended || signal.aborted ? 'unavailable'
             : TF.availability({ transport }, context.getBootstrap());
         const denied = () => reason(ui.api.value);
         const radio = () => rx?.radio;
+        // DC avoidance shifts the LO by one channel step; only offer it where the shifted frequency is valid.
+        const offsetFor = (tuned, rate) => {
+            const r = radio();
+            if (!r) return null;
+            const delta = rate >= 40000000 ? 5 : 2;
+            return [tuned - delta, tuned + delta].find(f => r.validFrequency(f)) ?? null;
+        };
         const errorText = code => ['integrity','small','crystal','readonly','unsupported'].includes(code)
             ? t(code) : tf('error.' + code);
         const preferred = /Android/i.test(navigator.userAgent) ? 'usb' : 'serial';
@@ -26,9 +37,7 @@
 
         function config() {
             const tuned = +ui.frequency.value || 2412, rate = +ui.rate.value;
-            const delta = rate >= 40000000 ? 5 : 2;
-            const frequency = ui.dc.value === 'offset' && radio()
-                ? [tuned - delta, tuned + delta].find(f => radio().validFrequency(f)) ?? tuned : tuned;
+            const frequency = ui.dc.value === 'offset' ? offsetFor(tuned, rate) ?? tuned : tuned;
             return {
                 tuned, frequency, rate, c5: radio()?.family === 'C5',
                 dc: ui.dc.value, fft: +ui.fft.value, bits: +ui.bits.value,
@@ -38,6 +47,19 @@
         }
         function configure(preserve = false) {
             if (rx && (busy || denied())) return;
+            // On-chip spectra keep their DC bins; browser-side I/Q spectra are always DC-free.
+            if (!spec && ui.dc.value === 'fill') ui.dc.value = 'raw';
+            const r = radio();
+            const offsetOk = !!r && offsetFor(+ui.frequency.value || 2412, +ui.rate.value) !== null;
+            ui.dc.querySelector('option[value="offset"]').disabled = !!r && !offsetOk;
+            if (r && ui.dc.value === 'offset' && !offsetOk) {
+                ui.dc.value = 'raw';
+                message = offsetHint = t('offsetUnavailable');
+                state();
+            } else if (offsetHint && message === offsetHint) {
+                message = offsetHint = '';
+                state();
+            }
             const c = config();
             ui.gainText.textContent = c.gain;
             ui.center.textContent = c.tuned.toFixed(3) + ' MHz';
@@ -62,7 +84,8 @@
             const r = radio(), policy = denied();
             const locked = busy || !!policy || !ui.overlay.hidden;
             ui.root.classList.toggle('is-online', !!r && !paused && !busy);
-            ui.connect.disabled = locked;
+            // A command that cannot finish must never lock the window: Disconnect stays available while busy.
+            ui.connect.disabled = !!policy || !ui.overlay.hidden || (busy && !r);
             ui.clear.disabled = busy || !ui.overlay.hidden;
             ui.firmware.disabled = locked;
             ui.api.disabled = busy || !!r || !ui.overlay.hidden;
@@ -133,7 +156,9 @@
         }
 
         async function connect() {
-            if (busy || denied() || !ui.overlay.hidden) return;
+            if (denied() || !ui.overlay.hidden) return;
+            // Release a receiver whose command or handshake is still pending instead of waiting for it.
+            if (busy) return rx ? disconnect(true) : undefined;
             if (rx) return disconnect(false);
             const token = ++session;
             busy = true;
@@ -151,6 +176,7 @@
                 await current.open();
                 if (token !== session || denied()) return;
                 const r = current.radio;
+                if (!r.hasGain) return disconnect(false, t('nogain'));
                 agc = r.hasHardwareAgc;
                 spec = !!r.canStreamSpectrum;
                 E.profile(ui, r, t);
@@ -183,7 +209,7 @@
             busy = true;
             state();
             try {
-                await current.pause();
+                await within(current.pause(), 10000);
                 if (current !== rx || denied()) return;
                 await action(current.radio);
                 if (current !== rx) return;
@@ -276,11 +302,14 @@
             ui.next.disabled = false;
             ui.next.textContent = tf('choose');
             ui.cancel.textContent = tf('cancel');
+            ui.cancel.disabled = false;
             ui.flashStatus.textContent = '';
             state();
             ui.next.focus();
         });
         function cancel() {
+            // Stopping a write in flight can leave an incomplete image; only offer cancellation before it starts.
+            if (flash && ui.cancel.disabled) return;
             if (flash) flash.abort(new TF.FlashError('cancelled'));
             else dismiss();
         }
@@ -291,7 +320,9 @@
                 event.preventDefault();
                 const buttons = [ui.consent, ui.cancel, ui.next].filter(el => !el.disabled && el.getClientRects().length);
                 const index = buttons.indexOf(document.activeElement);
-                buttons[(index + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length]?.focus();
+                const next = index < 0 ? (event.shiftKey ? buttons.length - 1 : 0)
+                    : (index + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
+                buttons[next]?.focus();
             }
         });
         listen(ui.consent, 'change', () => { ui.next.disabled = !ui.consent.checked; });
@@ -322,6 +353,7 @@
                         ui.flashStatus.textContent = tf('stage.' + stage);
                         ui.progress.hidden = !total;
                         if (total) ui.progress.value = done / total;
+                        if (stage === 'write') ui.cancel.disabled = true;
                     },
                     consent(variant, size) {
                         ui.review.hidden = false;
@@ -350,6 +382,7 @@
                 ui.review.hidden = ui.progress.hidden = true;
                 ui.next.textContent = readyToConnect ? t('connect') : tf('choose');
                 ui.cancel.textContent = t('close');
+                ui.cancel.disabled = false;
                 ui.next.disabled = !!denied();
                 if (!ui.overlay.hidden) ui.cancel.focus();
             }

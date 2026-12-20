@@ -11,6 +11,7 @@
   "espsdr.raw": "Sin cambios",
   "espsdr.fill": "Rellenar hueco de CC",
   "espsdr.offset": "Desplazar oscilador",
+  "espsdr.offsetUnavailable": "El desplazamiento del oscilador no es posible a esta frecuencia. El espectro se muestra tal cual.",
   "espsdr.gain": "Ganancia de recepción",
   "espsdr.manual": "Manual",
   "espsdr.index": "Índice de ganancia",
@@ -57,6 +58,7 @@
   "espsdr.integrity": "Falta el firmware o está dañado.",
   "espsdr.small": "Memoria flash insuficiente.",
   "espsdr.crystal": "El firmware C2 requiere un cristal de 26 MHz.",
+  "espsdr.nogain": "Este firmware no tiene control de ganancia. Instala el firmware ESP-SDR.",
   "espsdr.upgrade": "Comprueba el firmware. Hay una actualización o se desconoce la versión instalada.",
   "espsdr.offband": "Fuera de la banda habitual, la frecuencia mostrada puede diferir de la recibida.",
   "espsdr.clipping": "Saturación. Reduce la ganancia."

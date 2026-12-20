@@ -13,6 +13,7 @@ Run the ESP-SDR spectrum and waterfall receiver and its firmware installer in on
 
 - Require a secure, writable top-level Desktop and the live browser grant for the selected transport. Use an explicit chooser. Keep identifiers, samples and GPIO state in the browser. Stop on disconnect, revoked access, session end or window disposal.
 - Allow only reported pins after opt-in on this connection. Leave the channel grid off initially. Drain spectrum streaming before any new radio command. Bound the worker backlog and discard old configuration epochs.
+- Never let a pending command lock the window: Disconnect stays available while busy, the stream stop is bounded, and firmware without gain control is refused with a notice. Lock Cancel and Escape from the first write until verification ends.
 - Release the receiver before flashing. Verify the pinned manifest and all three parts for the detected target. Require explicit destructive consent while the same TurboFlash job holds the device. Never retry a write automatically.
 - Ship only the ten burst targets. Keep the stream-only S31 variant separate. Preserve local sources, licenses, transport restrictions and all sixteen locales.
 

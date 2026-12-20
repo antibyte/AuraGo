@@ -11,6 +11,7 @@
   "espsdr.raw": "Ongewijzigd",
   "espsdr.fill": "DC-gat opvullen",
   "espsdr.offset": "Oscillator verschuiven",
+  "espsdr.offsetUnavailable": "De oscillator verschuiven is niet mogelijk op deze frequentie. Het spectrum wordt ongewijzigd getoond.",
   "espsdr.gain": "Ontvangstversterking",
   "espsdr.manual": "Handmatig",
   "espsdr.index": "Versterkingsindex",
@@ -57,6 +58,7 @@
   "espsdr.integrity": "Firmwarepakket ontbreekt of is beschadigd.",
   "espsdr.small": "Onvoldoende flashgeheugen.",
   "espsdr.crystal": "De C2-firmware vereist een kristal van 26 MHz.",
+  "espsdr.nogain": "Deze firmware heeft geen versterkingsregeling. Installeer de ESP-SDR-firmware.",
   "espsdr.upgrade": "Controleer de firmware. Er is een update of de geïnstalleerde versie is onbekend.",
   "espsdr.offband": "Buiten de gebruikelijke band kan de getoonde frequentie afwijken van de ontvangst.",
   "espsdr.clipping": "Oversturing. Verlaag de versterking."

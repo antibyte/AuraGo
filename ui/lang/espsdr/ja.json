@@ -11,6 +11,7 @@
   "espsdr.raw": "そのまま表示",
   "espsdr.fill": "DC成分を補間",
   "espsdr.offset": "局部発振器をシフト",
+  "espsdr.offsetUnavailable": "この周波数では局部発振器をシフトできません。スペクトラムはそのまま表示します。",
   "espsdr.gain": "受信ゲイン",
   "espsdr.manual": "手動",
   "espsdr.index": "ゲイン指数",
@@ -57,6 +58,7 @@
   "espsdr.integrity": "ファームウェアがないか破損しています。",
   "espsdr.small": "フラッシュ容量が不足しています。",
   "espsdr.crystal": "C2には26 MHzの水晶振動子が必要です。",
+  "espsdr.nogain": "このファームウェアにはゲイン制御がありません。ESP-SDRファームウェアをインストールしてください。",
   "espsdr.upgrade": "更新があるか、現在のバージョンが不明です。ファームウェアを確認してください。",
   "espsdr.offband": "通常の帯域外では表示周波数と受信周波数が異なる場合があります。",
   "espsdr.clipping": "信号が飽和しています。ゲインを下げてください。"

@@ -11,6 +11,7 @@
   "espsdr.raw": "Beze změny",
   "espsdr.fill": "Vyplnit mezeru DC",
   "espsdr.offset": "Posunout oscilátor",
+  "espsdr.offsetUnavailable": "Posun oscilátoru na této frekvenci není možný. Spektrum se zobrazuje beze změny.",
   "espsdr.gain": "Zesílení příjmu",
   "espsdr.manual": "Ruční",
   "espsdr.index": "Index zesílení",
@@ -57,6 +58,7 @@
   "espsdr.integrity": "Balíček firmwaru chybí nebo je poškozený.",
   "espsdr.small": "Nedostatek paměti flash.",
   "espsdr.crystal": "Firmware C2 vyžaduje krystal 26 MHz.",
+  "espsdr.nogain": "Tento firmware nemá řízení zesílení. Nainstaluj firmware ESP-SDR.",
   "espsdr.upgrade": "Zkontroluj firmware. Je dostupná aktualizace nebo je verze neznámá.",
   "espsdr.offband": "Mimo běžné pásmo se může zobrazená frekvence lišit od příjmu.",
   "espsdr.clipping": "Přebuzení. Sniž zesílení."

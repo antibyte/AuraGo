@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/go-rod/rod"
 )
 
 func TestDesktopESPSDRBrowser(t *testing.T) {
@@ -146,4 +148,168 @@ func TestDesktopESPSDRBrowser(t *testing.T) {
 	check(`espBoard.closed && !el('connect').disabled && el('empty').hidden===false && !fixtureErrors.length`)
 	page.MustEval(`()=>auditTest.openApp('turboflash')`)
 	check(`document.querySelector('.tf-board') && AuraTurboFlash.avrDrivers?.stk1 && !fixtureErrors.length`)
+}
+
+// espsdrEdgePage opens the ESPSDR window against the protocol fixture. useBoard()
+// swaps the simulated firmware, and until() polls an expression with its own
+// attempt budget for the cases that wait longer than the default check.
+func espsdrEdgePage(t *testing.T) (*rod.Page, func(string, int)) {
+	t.Helper()
+	words := map[string]string{}
+	for _, section := range []string{"espsdr", "turboflash"} {
+		if err := json.Unmarshal([]byte(readDesktopAssetText(t, "lang/"+section+"/de.json")), &words); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const fixture = "/testdata/espsdr-fixture.mjs"
+	module := readDesktopAssetText(t, fixture[1:])
+	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{
+		"/api/i18n": http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(map[string]any{"data": words})
+		}),
+		fixture: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/javascript")
+			fmt.Fprint(w, module)
+		}),
+	})
+	page.MustSetViewport(1440, 980, 1, false)
+	page.MustEval(`async words=>{
+		Object.assign(fixtureWords, words);
+		const {board}=await import('/testdata/espsdr-fixture.mjs');
+		const serial=new EventTarget();
+		serial.requestPort=async()=>window.espBoard;
+		Object.defineProperty(navigator,'serial',{configurable:true,value:serial});
+		Object.defineProperty(navigator,'usb',{configurable:true,value:new EventTarget()});
+		window.el=key=>document.querySelector('.espsdr [data-el="'+key+'"]');
+		window.useBoard=(...args)=>(window.espBoard=board(...args));
+		window.espBoard=board();
+		window.policy=enabled=>{
+			Object.assign(auditTest.state.bootstrap,{serial_browser_enabled:enabled,usb_browser_enabled:false,readonly:false});
+			document.dispatchEvent(new CustomEvent('aurago:desktop-policy'));
+		};
+		policy(false);
+		auditTest.openApp('espsdr');
+	}`, words)
+	until := func(expression string, attempts int) {
+		t.Helper()
+		for i := 0; i < attempts; i++ {
+			if page.MustEval("()=>Boolean(" + expression + ")").Bool() {
+				return
+			}
+			time.Sleep(60 * time.Millisecond)
+		}
+		t.Fatal(expression, page.MustEval(`()=>JSON.stringify([fixtureErrors,document.querySelector('.espsdr')?.innerText,espBoard?.commands.slice(-15)])`).Str())
+	}
+	return page, until
+}
+
+func TestDesktopESPSDREdgeCases(t *testing.T) {
+	page, until := espsdrEdgePage(t)
+	check := func(expression string) { until(expression, 200) }
+
+	check(`el('connect')?.disabled && el('firmware').disabled && el('spectrum').width>300`)
+
+	// Firmware without gain control is refused once, with an explanation instead of a connect loop.
+	page.MustEval(`()=>{useBoard('C5',true,{noGain:true});policy(true);el('connect').click()}`)
+	check(`espBoard.closed && el('status').textContent===fixtureWords['espsdr.idle'] && el('chip').textContent==='' &&
+		el('notice').textContent===fixtureWords['espsdr.nogain'] && !el('notice').hidden && !el('connect').disabled &&
+		espBoard.commands.includes('RELEASE') && !espBoard.commands.some(s=>/^(CAP16|CAP20|SPEC )/.test(s))`)
+
+	// A board without extended tuning can only shift the LO inside its channel grid.
+	page.MustEval(`()=>{useBoard('C3',true,{legacyTune:true});el('connect').click()}`)
+	check(`!espBoard.closed && el('chip').textContent==='ESP32-C3' && el('empty').hidden`)
+	page.MustEval(`()=>{el('dc').value='offset';el('dc').dispatchEvent(new Event('change'))}`)
+	check(`espBoard.commands.includes('FREQ 2417') && !el('dc').querySelector('option[value="offset"]').disabled`)
+	page.MustEval(`()=>{el('frequency').value='2484';el('frequency').dispatchEvent(new Event('change'))}`)
+	check(`espBoard.commands.includes('FREQ 2484') && el('dc').value==='raw' &&
+		el('dc').querySelector('option[value="offset"]').disabled &&
+		el('notice').textContent===fixtureWords['espsdr.offsetUnavailable']`)
+	page.MustEval(`()=>{el('frequency').value='2412';el('frequency').dispatchEvent(new Event('change'))}`)
+	check(`!el('dc').querySelector('option[value="offset"]').disabled && el('dc').value==='raw' &&
+		el('notice').textContent!==fixtureWords['espsdr.offsetUnavailable']`)
+
+	// A trackpad pinch arrives as ctrl+wheel and has to zoom the plots instead of the page.
+	page.MustEval(`()=>{
+		const canvas=el('spectrum'), rect=canvas.getBoundingClientRect();
+		canvas.dispatchEvent(new WheelEvent('wheel',{clientX:rect.left+rect.width/2,deltaY:-100}));
+	}`)
+	check(`el('measure').textContent.includes('Δ 64 MHz')`)
+	page.MustEval(`()=>{
+		const canvas=el('spectrum'), rect=canvas.getBoundingClientRect();
+		window.pinch=new WheelEvent('wheel',{clientX:rect.left+rect.width/2,deltaY:-1,ctrlKey:true,cancelable:true});
+		canvas.dispatchEvent(window.pinch);
+	}`)
+	check(`(()=>window.pinch.defaultPrevented && parseFloat(el('measure').textContent.split('Δ ')[1])<64)()`)
+
+	// Browser-side I/Q spectra are always DC-free, so filling the center bins is not offered there.
+	page.MustEval(`()=>{el('dc').value='fill';el('dc').dispatchEvent(new Event('change'))}`)
+	check(`el('dc').value==='fill' && !el('dc').querySelector('option[value="fill"]').disabled`)
+	page.MustEval(`()=>el('iq').click()`)
+	check(`el('dc').value==='raw' && el('dc').querySelector('option[value="fill"]').disabled &&
+		el('speed').textContent.includes('kS/s')`)
+
+	// Shift+Tab from outside the dialog has to land on the last button, not the one before it.
+	page.MustEval(`()=>el('firmware').click()`)
+	check(`!el('overlay').hidden && espBoard.closed && !el('cancel').disabled && !el('next').disabled`)
+	page.MustEval(`()=>{
+		document.activeElement.blur();
+		el('overlay').dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',shiftKey:true,bubbles:true}));
+	}`)
+	check(`document.activeElement===el('next')`)
+	page.MustEval(`()=>el('overlay').dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true}))`)
+	check(`document.activeElement===el('cancel')`)
+
+	// Cancelling a write in flight could leave an incomplete image, so the dialog locks it.
+	page.MustEval(`()=>{
+		window.programs=0;
+		const target=AuraTurboFlash.profiles.find(p=>p.id==='esp32-c5');
+		AuraTurboFlash.openESP=async(profile,port,job)=>{
+			job.defer(()=>{});
+			return {
+				profile:target,capacity:4*1024*1024,read:async(_,n)=>new Uint8Array(n),
+				program:()=>{programs++;return new Promise(resolve=>{window.finishWrite=resolve});},
+				verify:async()=>{},finish:async()=>{}
+			};
+		};
+		el('next').click();
+	}`)
+	check(`!el('review').hidden && el('images').children.length===3 && !programs && !el('cancel').disabled`)
+	page.MustEval(`()=>{el('consent').click();el('next').click()}`)
+	check(`programs===1 && el('cancel').disabled && el('flashStatus').textContent===fixtureWords['turboflash.stage.write']`)
+	page.MustEval(`()=>{
+		el('cancel').click();
+		el('overlay').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+	}`)
+	check(`programs===1 && el('cancel').disabled && !el('overlay').hidden &&
+		el('flashStatus').textContent===fixtureWords['turboflash.stage.write']`)
+	page.MustEval(`()=>finishWrite()`)
+	check(`el('flashStatus').textContent===fixtureWords['turboflash.result.ok'] && !el('cancel').disabled && !el('overlay').hidden`)
+	page.MustEval(`()=>el('cancel').click()`)
+	check(`el('overlay').hidden && !fixtureErrors.length`)
+}
+
+// A board that never acknowledges the stream stop used to lock the window forever.
+func TestDesktopESPSDRStuckCommandBrowser(t *testing.T) {
+	page, until := espsdrEdgePage(t)
+	check := func(expression string) { until(expression, 200) }
+
+	check(`el('connect')?.disabled && el('firmware').disabled`)
+	page.MustEval(`()=>{useBoard('C5',true,{ignoreStop:true});policy(true);el('connect').click()}`)
+	check(`!espBoard.closed && el('chip').textContent==='ESP32-C5' && el('empty').hidden`)
+
+	// The pending command keeps the window busy, but Disconnect stays available and releases the receiver.
+	page.MustEval(`()=>{el('gpio').open=true;el('enablePins').click();el('pins').querySelectorAll('button')[2].click()}`)
+	check(`el('status').textContent===fixtureWords['espsdr.busy'] && !el('connect').disabled && el('controls').disabled &&
+		!espBoard.commands.includes('GPIO 2 1')`)
+	page.MustEval(`()=>el('connect').click()`)
+	check(`espBoard.closed && el('status').textContent===fixtureWords['espsdr.idle'] && !el('connect').disabled`)
+
+	// Without that click the stop phase is bounded and releases the receiver with a failure notice.
+	page.MustEval(`()=>el('connect').click()`)
+	check(`!espBoard.closed && el('empty').hidden`)
+	page.MustEval(`()=>{el('gpio').open=true;el('enablePins').click();el('pins').querySelectorAll('button')[2].click()}`)
+	check(`el('status').textContent===fixtureWords['espsdr.busy'] && !el('connect').disabled`)
+	until(`espBoard.closed && el('status').textContent===fixtureWords['espsdr.idle'] &&
+		el('notice').textContent===fixtureWords['espsdr.failed'] && !fixtureErrors.length`, 250)
 }

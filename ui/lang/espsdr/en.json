@@ -11,6 +11,7 @@
   "espsdr.raw": "Show as is",
   "espsdr.fill": "Fill DC bins",
   "espsdr.offset": "Offset LO",
+  "espsdr.offsetUnavailable": "The LO offset is not possible at this frequency. Showing the spectrum as is.",
   "espsdr.gain": "RX gain",
   "espsdr.manual": "Manual",
   "espsdr.index": "Gain index",
@@ -57,6 +58,7 @@
   "espsdr.integrity": "Firmware package missing or damaged.",
   "espsdr.small": "Insufficient flash capacity.",
   "espsdr.crystal": "C2 firmware requires a 26 MHz crystal.",
+  "espsdr.nogain": "This firmware has no gain control. Install ESP-SDR firmware.",
   "espsdr.upgrade": "Check the firmware. A newer build is available or the installed version is unknown.",
   "espsdr.offband": "Outside the usual band the displayed frequency may differ from reception.",
   "espsdr.clipping": "Clipping. Lower the gain."

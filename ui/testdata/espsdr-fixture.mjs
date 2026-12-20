@@ -1,5 +1,5 @@
 // Deterministic protocol-6 burst device. The spectrum is synthetic test data only.
-export function board(family = 'C5', spectrum = true) {
+export function board(family = 'C5', spectrum = true, options = {}) {
     const commands = [];
     let incoming, timer, frequency = 2412, tick = 0;
     const push = value => incoming.enqueue(typeof value === 'string' ? new TextEncoder().encode(value + '\n') : value);
@@ -28,14 +28,16 @@ export function board(family = 'C5', spectrum = true) {
         switch (key) {
         case 'SYNC': return push(command);
         case 'INFO': return push(family + 'SDR 6 burst 4096');
-        case 'CAPS': return push('CAPS SERIALLEASE HWAGC GAIN TUNEEXT RXLIMITS GPIO VERSION UARTBAUD' + (spectrum ? ' SPEC SPECN SPECCAPS' : ''));
+        case 'CAPS': return push('CAPS SERIALLEASE' + (options.noGain ? '' : ' HWAGC GAIN') + (options.legacyTune ? '' : ' TUNEEXT') +
+            ' RXLIMITS GPIO VERSION UARTBAUD' + (spectrum ? ' SPEC SPECN SPECCAPS' : ''));
         case 'VERSION?': return push('VERSION ' + JSON.stringify({
             revision: 'abcdeff', build_date: '2026-10-17', build_timestamp: '2026-10-17T14:00:00Z',
             profile: family === 'ESP32' ? 'esp32' : 'esp32' + family.toLowerCase()
         }));
         case 'TRANSPORT?': return push('TRANSPORT USB 0');
         case 'RANGE?': return push('RANGE 100 6000 1');
-        case 'LIMITS?': return push('LIMITS {"gain":[0,80,1],"bandwidth":[13,54,1,20],"rates":[80000000,40000000],"bits":[8,10]}');
+        case 'LIMITS?': return push('LIMITS {"gain":' + (options.noGain ? '[0,0,1]' : '[0,80,1]') +
+            ',"bandwidth":[13,54,1,20],"rates":[80000000,40000000],"bits":[8,10]}');
         case 'GPIO?': return push('GPIO 2:Z 9:0');
         case 'GPIO': return push('OK ' + command);
         case 'SPECINFO?': return push('SPECINFO {"continuous":true,"transports":["USB"],"profiles":[[80000000,0,1024,1,1],[40000000,1,1024,1,1]]}');
@@ -46,6 +48,8 @@ export function board(family = 'C5', spectrum = true) {
             timer = setInterval(() => push(frame()), 14);
             return;
         case '':
+            // A board that never acknowledges the stop command keeps streaming.
+            if (options.ignoreStop) return;
             clearInterval(timer);
             return push('SPECEND 0 0 0 0 0 0 0 0 0 0 0 0');
         case 'CAP16':

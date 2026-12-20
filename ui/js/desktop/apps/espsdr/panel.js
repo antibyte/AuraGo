@@ -129,6 +129,8 @@
         ui.iq.setAttribute('aria-pressed', !spec);
         ui.bitsGroup.hidden = spec;
         ui.detGroup.hidden = ui.rowGroup.hidden = !spec;
+        // Browser-side I/Q spectra are always DC-free, so filling the center bins has no effect there.
+        ui.dc.querySelector('option[value="fill"]').disabled = !spec;
         const rates = radio.rxRates.filter(rate => !spec || radio.spectrumProfiles(rate).length);
         options(ui.rate, rates, +ui.rate.value, r => {
             const rate = +(r / 1e6).toFixed(3);
