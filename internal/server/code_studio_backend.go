@@ -63,6 +63,7 @@ type codeStudioLSPCapabilities struct {
 	Python     bool `json:"python"`
 	TypeScript bool `json:"typescript"`
 	CPP        bool `json:"cpp"`
+	WasBas     bool `json:"wasbas"`
 }
 
 type codeStudioCapabilities struct {

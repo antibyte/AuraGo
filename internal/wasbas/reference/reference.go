@@ -158,6 +158,17 @@ func signatures(b *builtins.Builtin) []signature {
 	return out
 }
 
+// SignatureLabels returns the signature labels of b in registry order: the
+// labels of the document's signatures. The result is never nil.
+func SignatureLabels(b *builtins.Builtin) []string {
+	sigs := signatures(b)
+	out := make([]string, 0, len(sigs))
+	for _, s := range sigs {
+		out = append(out, s.Label)
+	}
+	return out
+}
+
 // overloadSignature builds the signature of one function or sub overload:
 // "Name(p As T, ...) As R", "Name As R" without parameters, or "Name p As T, ..."
 // for a sub. An optional parameter is "p As T = d", an any-array parameter "a()".

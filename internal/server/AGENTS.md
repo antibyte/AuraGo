@@ -740,6 +740,15 @@ Server-owned HTTP and cross-component integration contracts.
   `code-studio`. Never claim a Code Studio file is unreachable because of the
   `/workspace` prefix; no separate filesystem route replaces the desktop file
   tools. Verify `TestBuildDesktopAgentPromptMapsCodeStudioWorkspacePaths`.
+- Code Studio language servers are `gopls`, `typescript-language-server`,
+  `pyright-langserver`, `clangd` and `wasbas-lsp` (`codeStudioLSPServerFor`,
+  language `wasbas` for `.bas`). The SSH capability probe reports
+  `lsp.wasbas`, and the runtime acceptance script runs `wasbas-dev run
+  hello.bas` and `wasbas-lsp --version` in the managed image, which builds
+  both tools in its own stage (`deploy/docker/AGENTS.md`). An installation
+  without WasBas sources builds the image without that stage. Verify
+  `go test ./internal/server -run 'CodeStudio|WasBas' -count=1`; Security
+  Gates repeats both tool checks inside the image.
 
 ### Forma Studio and owner chat
 

@@ -1,8 +1,8 @@
     // IDE package 1A: Format Document (A6) and the save actions of the editor settings.
     // Go runs gofmt in the container and JavaScript/TypeScript the TypeScript formatter of the container; both read
-    // the text from stdin through /api/code-studio/exec. JSON is formatted in the browser. Other languages have no
-    // formatter in the image and get a notice. A result is applied as one CodeMirror transaction with its own undo
-    // step, and only when the text changed.
+    // the text from stdin through /api/code-studio/exec. JSON is formatted in the browser and WasBas by its language
+    // server (wasbas-lsp, textDocument/formatting). Other languages have no formatter in the image and get a notice.
+    // A result is applied as one CodeMirror transaction with its own undo step, and only when the text changed.
     const FORMAT_SCRIPT_EXTENSIONS = ['js', 'mjs', 'cjs', 'jsx', 'ts', 'tsx'];
 
     // Runs inside the container as: sh -c FORMAT_TS_SHELL cs-format <script> <options>. NODE_PATH points node at the
@@ -51,6 +51,7 @@
         const language = tab.language || languageForPath(tab.path);
         if (language === 'go') return 'gofmt';
         if (language === 'json') return 'json';
+        if (language === 'wasbas') return 'wasbas';
         if (['javascript', 'jsx', 'typescript', 'tsx'].includes(language)) return 'typescript';
         return '';
     }
@@ -78,9 +79,51 @@
         };
     }
 
+    // LSP positions count UTF-16 code units, like JavaScript string offsets.
+    function offsetAtLspPosition(text, position) {
+        const line = Math.max(0, Math.floor(Number(position && position.line)) || 0);
+        const character = Math.max(0, Math.floor(Number(position && position.character)) || 0);
+        let start = 0;
+        for (let i = 0; i < line; i += 1) {
+            const next = text.indexOf('\n', start);
+            if (next === -1) return text.length;
+            start = next + 1;
+        }
+        const end = text.indexOf('\n', start);
+        return Math.min(start + character, end === -1 ? text.length : end);
+    }
+
+    // The edits of textDocument/formatting, applied from the end so that earlier offsets stay valid.
+    function applyLspTextEdits(text, edits) {
+        const ranges = (Array.isArray(edits) ? edits : [])
+            .filter(edit => edit && edit.range && edit.range.start && edit.range.end)
+            .map(edit => ({
+                from: offsetAtLspPosition(text, edit.range.start),
+                to: offsetAtLspPosition(text, edit.range.end),
+                insert: String(edit.newText == null ? '' : edit.newText)
+            }))
+            .sort((a, b) => b.from - a.from || b.to - a.to);
+        let output = text;
+        for (const range of ranges) output = output.slice(0, range.from) + range.insert + output.slice(range.to);
+        return output;
+    }
+
     // Returns { text } or { error }.
     async function runFormatter(kind, tab, text) {
         const settings = editorSettings();
+        if (kind === 'wasbas') {
+            // The WasBas formatter lives in the language server (wasbas-lsp), which answers with text edits.
+            let edits;
+            try {
+                edits = await lspRequest('wasbas', 'textDocument/formatting', {
+                    textDocument: { uri: LSP_PROTOCOL.uriForPath(tab.path) },
+                    options: { tabSize: settings.tabSize, insertSpaces: settings.insertSpaces }
+                }, 15000);
+            } catch (err) {
+                return { error: 'wasbas-lsp: ' + (err && err.message ? err.message : String(err)) };
+            }
+            return { text: applyLspTextEdits(text, edits) };
+        }
         if (kind === 'json') {
             try {
                 return { text: formatJsonText(text, settings) };

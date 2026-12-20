@@ -11,7 +11,7 @@
 
     const LSP_ACT_TIMEOUT_MS = 15000;
     // Problems published by a language server carry the server's name as their source (lsp.js, spec section 3).
-    const LSP_ACT_SOURCES = new Set(['gopls', 'typescript', 'pyright', 'clangd']);
+    const LSP_ACT_SOURCES = new Set(['gopls', 'typescript', 'pyright', 'clangd', 'wasbas']);
     const LSP_ACT_SEVERITY = { error: 1, warning: 2, info: 3 };
     const LSP_ACT_INVALID_TEXT = String.fromCharCode(0xfffd);
     const LSP_ACT_PREVIEW_FILES = 60;

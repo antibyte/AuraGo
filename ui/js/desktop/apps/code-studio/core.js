@@ -322,6 +322,7 @@
             tsx: 'javascript',
             python: 'python',
             go: 'go',
+            wasbas: 'code',
             c: 'code',
             rust: 'code',
             json: 'json',
@@ -2166,7 +2167,7 @@
         const name = String(path || '').split('/').pop();
         if (/^dockerfile(\.|$)/i.test(name) || /\.dockerfile$/i.test(name)) return 'dockerfile';
         const ext = String(path || '').split('.').pop().toLowerCase();
-        return ({ js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'jsx', ts: 'typescript', tsx: 'tsx', py: 'python', go: 'go', c: 'c', h: 'c', rs: 'rust', json: 'json', html: 'html', htm: 'html', css: 'css', md: 'markdown', yml: 'yaml', yaml: 'yaml', sql: 'sql', java: 'java', php: 'php', xml: 'xml', svg: 'xml', sh: 'shell', bash: 'shell', toml: 'toml' })[ext] || '';
+        return ({ js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'jsx', ts: 'typescript', tsx: 'tsx', py: 'python', go: 'go', bas: 'wasbas', c: 'c', h: 'c', rs: 'rust', json: 'json', html: 'html', htm: 'html', css: 'css', md: 'markdown', yml: 'yaml', yaml: 'yaml', sql: 'sql', java: 'java', php: 'php', xml: 'xml', svg: 'xml', sh: 'shell', bash: 'shell', toml: 'toml' })[ext] || '';
     }
 
     function languageExtension(cm, language) {
@@ -2216,6 +2217,7 @@
         const lang = languageForPath(path);
         if (lang === 'go') return 'go run ' + quoted;
         if (lang === 'python') return 'python3 ' + quoted;
+        if (lang === 'wasbas') return 'wasbas-dev run ' + quoted;
         if (ext === 'js' || ext === 'mjs' || ext === 'cjs') return 'node ' + quoted;
         if (ext === 'jsx' || ext === 'ts' || ext === 'tsx') return 'tsx ' + quoted;
         if (ext === 'c') {
@@ -2233,7 +2235,7 @@
 
     function fileIcon(name) {
         const lang = languageForPath(name);
-        return ({ javascript: 'JS', jsx: 'JS', typescript: 'TS', tsx: 'TS', python: 'PY', go: 'GO', c: 'C', rust: 'RS', json: '{}', html: '<>', css: '#', markdown: 'MD' })[lang] || '\u2022';
+        return ({ javascript: 'JS', jsx: 'JS', typescript: 'TS', tsx: 'TS', python: 'PY', go: 'GO', wasbas: 'BAS', c: 'C', rust: 'RS', json: '{}', html: '<>', css: '#', markdown: 'MD' })[lang] || '\u2022';
     }
 
     // Diff and commit tabs show git data, not a file: they are never saved, run, persisted,

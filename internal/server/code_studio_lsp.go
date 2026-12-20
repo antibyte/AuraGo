@@ -23,7 +23,7 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-// Code Studio LSP bridge. GET /api/code-studio/lsp?lang=go|typescript|python|cpp
+// Code Studio LSP bridge. GET /api/code-studio/lsp?lang=go|typescript|python|cpp|wasbas
 // upgrades to a WebSocket and pipes it to one language server, a non-TTY exec
 // in the Code Studio container. The page only names a language; the command
 // comes from a fixed table. Every text frame carries one JSON-RPC message in
@@ -223,6 +223,9 @@ func codeStudioLSPServerFor(lang string) (codeStudioLSPServer, bool) {
 	case "cpp":
 		// No background index: clangd never writes .cache/clangd into the project.
 		return codeStudioLSPServer{Lang: lang, Binary: "clangd", Command: []string{"clangd", "--background-index=false"}}, true
+	case "wasbas":
+		// wasbas-lsp speaks the base protocol on stdin and stdout; its log goes to stderr.
+		return codeStudioLSPServer{Lang: lang, Binary: "wasbas-lsp", Command: []string{"wasbas-lsp"}}, true
 	}
 	return codeStudioLSPServer{}, false
 }
@@ -463,7 +466,7 @@ func codeStudioLSPCloseReason(reason string) string {
 	return cut
 }
 
-// handleLSP is GET /api/code-studio/lsp?lang=go|typescript|python|cpp, a
+// handleLSP is GET /api/code-studio/lsp?lang=go|typescript|python|cpp|wasbas, a
 // WebSocket to one language server in the Code Studio container. The gate
 // chain is handleTerminal's, in the same order. Step 1 names the execute
 // operation explicitly: requirePermission derives the operation from the

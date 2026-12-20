@@ -370,6 +370,9 @@
         // A project wide check is preferred when the project marker matches the open file.
         if (lang === 'go' && has('go.mod')) return { command: 'go build ./...', source: 'go build' };
         if (lang === 'rust' && has('Cargo.toml')) return { command: 'cargo check --message-format short', source: 'cargo check' };
+        // A WasBas project is the workspace directory with its .bas files and an optional wasbas.json. The checker loads
+        // the whole directory, so its paths are workspace relative like those of the other project wide checks.
+        if (lang === 'wasbas' && path) return { command: 'wasbas-dev check .', source: 'wasbas-dev' };
         // Otherwise check the open file with the toolchain that understands it.
         if (ext === 'ts' || ext === 'tsx') return { command: typescriptCheckCommand(path), source: 'tsc' };
         if (lang === 'go' && path) return { command: `go vet ${shellQuotePath(path)}`, source: 'go vet' };
@@ -384,6 +387,7 @@
         if (has('tsconfig.json')) return { command: typescriptCheckCommand(''), source: 'tsc' };
         if (has('requirements.txt') || has('pyproject.toml')) return { command: 'python3 -m compileall -q .', source: 'compileall' };
         if (has('package.json')) return { command: 'npm test --silent', source: 'npm test' };
+        if (has('wasbas.json')) return { command: 'wasbas-dev check .', source: 'wasbas-dev' };
         return null;
     }
 
@@ -416,6 +420,13 @@
             let match = /^(.*?):(\d+):(\d+):\s*(error|warning|note|info)\s*:\s*(.*)$/i.exec(line);
             if (match) {
                 push(match[1], Number(match[2]), Number(match[3]), match[4].toLowerCase() === 'note' ? 'info' : match[4].toLowerCase(), match[5]);
+                continue;
+            }
+            // path:line:col: severity CODE: message, or "severity CODE: message" without a location   (wasbas-dev check)
+            match = /^(?:(.*?):(\d+):(\d+):\s*)?(error|warning|info|hint)\s+(WB\d{4}):\s*(.*)$/i.exec(line);
+            if (match) {
+                const severity = match[4].toLowerCase() === 'hint' ? 'info' : match[4].toLowerCase();
+                push(match[1] || '', Number(match[2] || 1), Number(match[3] || 1), severity, match[5] + ': ' + match[6]);
                 continue;
             }
             // file:line:col: message              (go build, go vet)

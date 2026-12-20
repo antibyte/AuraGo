@@ -89,7 +89,7 @@ func codeStudioSSHCommandLine(script string) string { return "sh -c " + shellQuo
 const codeStudioCapabilitiesScript = `printf 'os=%s\n' "$(uname -s 2>/dev/null)"
 printf 'arch=%s\n' "$(uname -m 2>/dev/null)"
 printf 'shell=%s\n' "${SHELL:-}"
-for t in git grep gofmt gopls pyright-langserver typescript-language-server clangd python3; do
+for t in git grep gofmt gopls pyright-langserver typescript-language-server clangd wasbas-lsp python3; do
   if command -v "$t" >/dev/null 2>&1; then printf 'has=%s\n' "$t"; fi
 done`
 
@@ -125,6 +125,8 @@ func parseCodeStudioCapabilities(output string, now time.Time) codeStudioCapabil
 				caps.LSP.TypeScript = true
 			case "clangd":
 				caps.LSP.CPP = true
+			case "wasbas-lsp":
+				caps.LSP.WasBas = true
 			}
 		}
 	}

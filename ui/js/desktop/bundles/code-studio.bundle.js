@@ -327,6 +327,7 @@
             tsx: 'javascript',
             python: 'python',
             go: 'go',
+            wasbas: 'code',
             c: 'code',
             rust: 'code',
             json: 'json',
@@ -2171,7 +2172,7 @@
         const name = String(path || '').split('/').pop();
         if (/^dockerfile(\.|$)/i.test(name) || /\.dockerfile$/i.test(name)) return 'dockerfile';
         const ext = String(path || '').split('.').pop().toLowerCase();
-        return ({ js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'jsx', ts: 'typescript', tsx: 'tsx', py: 'python', go: 'go', c: 'c', h: 'c', rs: 'rust', json: 'json', html: 'html', htm: 'html', css: 'css', md: 'markdown', yml: 'yaml', yaml: 'yaml', sql: 'sql', java: 'java', php: 'php', xml: 'xml', svg: 'xml', sh: 'shell', bash: 'shell', toml: 'toml' })[ext] || '';
+        return ({ js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'jsx', ts: 'typescript', tsx: 'tsx', py: 'python', go: 'go', bas: 'wasbas', c: 'c', h: 'c', rs: 'rust', json: 'json', html: 'html', htm: 'html', css: 'css', md: 'markdown', yml: 'yaml', yaml: 'yaml', sql: 'sql', java: 'java', php: 'php', xml: 'xml', svg: 'xml', sh: 'shell', bash: 'shell', toml: 'toml' })[ext] || '';
     }
 
     function languageExtension(cm, language) {
@@ -2221,6 +2222,7 @@
         const lang = languageForPath(path);
         if (lang === 'go') return 'go run ' + quoted;
         if (lang === 'python') return 'python3 ' + quoted;
+        if (lang === 'wasbas') return 'wasbas-dev run ' + quoted;
         if (ext === 'js' || ext === 'mjs' || ext === 'cjs') return 'node ' + quoted;
         if (ext === 'jsx' || ext === 'ts' || ext === 'tsx') return 'tsx ' + quoted;
         if (ext === 'c') {
@@ -2238,7 +2240,7 @@
 
     function fileIcon(name) {
         const lang = languageForPath(name);
-        return ({ javascript: 'JS', jsx: 'JS', typescript: 'TS', tsx: 'TS', python: 'PY', go: 'GO', c: 'C', rust: 'RS', json: '{}', html: '<>', css: '#', markdown: 'MD' })[lang] || '\u2022';
+        return ({ javascript: 'JS', jsx: 'JS', typescript: 'TS', tsx: 'TS', python: 'PY', go: 'GO', wasbas: 'BAS', c: 'C', rust: 'RS', json: '{}', html: '<>', css: '#', markdown: 'MD' })[lang] || '\u2022';
     }
 
     // Diff and commit tabs show git data, not a file: they are never saved, run, persisted,
@@ -4527,6 +4529,9 @@
         // A project wide check is preferred when the project marker matches the open file.
         if (lang === 'go' && has('go.mod')) return { command: 'go build ./...', source: 'go build' };
         if (lang === 'rust' && has('Cargo.toml')) return { command: 'cargo check --message-format short', source: 'cargo check' };
+        // A WasBas project is the workspace directory with its .bas files and an optional wasbas.json. The checker loads
+        // the whole directory, so its paths are workspace relative like those of the other project wide checks.
+        if (lang === 'wasbas' && path) return { command: 'wasbas-dev check .', source: 'wasbas-dev' };
         // Otherwise check the open file with the toolchain that understands it.
         if (ext === 'ts' || ext === 'tsx') return { command: typescriptCheckCommand(path), source: 'tsc' };
         if (lang === 'go' && path) return { command: `go vet ${shellQuotePath(path)}`, source: 'go vet' };
@@ -4541,6 +4546,7 @@
         if (has('tsconfig.json')) return { command: typescriptCheckCommand(''), source: 'tsc' };
         if (has('requirements.txt') || has('pyproject.toml')) return { command: 'python3 -m compileall -q .', source: 'compileall' };
         if (has('package.json')) return { command: 'npm test --silent', source: 'npm test' };
+        if (has('wasbas.json')) return { command: 'wasbas-dev check .', source: 'wasbas-dev' };
         return null;
     }
 
@@ -4573,6 +4579,13 @@
             let match = /^(.*?):(\d+):(\d+):\s*(error|warning|note|info)\s*:\s*(.*)$/i.exec(line);
             if (match) {
                 push(match[1], Number(match[2]), Number(match[3]), match[4].toLowerCase() === 'note' ? 'info' : match[4].toLowerCase(), match[5]);
+                continue;
+            }
+            // path:line:col: severity CODE: message, or "severity CODE: message" without a location   (wasbas-dev check)
+            match = /^(?:(.*?):(\d+):(\d+):\s*)?(error|warning|info|hint)\s+(WB\d{4}):\s*(.*)$/i.exec(line);
+            if (match) {
+                const severity = match[4].toLowerCase() === 'hint' ? 'info' : match[4].toLowerCase();
+                push(match[1] || '', Number(match[2] || 1), Number(match[3] || 1), severity, match[5] + ': ' + match[6]);
                 continue;
             }
             // file:line:col: message              (go build, go vet)
@@ -5087,6 +5100,13 @@
             { kind: 'function', regex: /^\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+([A-Za-z_][\w]*)/ },
             { kind: 'type', regex: /^\s*(?:pub(?:\([^)]*\))?\s+)?(?:struct|enum|trait|type)\s+([A-Za-z_][\w]*)/ },
             { kind: 'type', regex: /^\s*impl(?:<[^>]*>)?\s+([A-Za-z_][\w]*)/ }
+        ],
+        // WasBas is case insensitive; a declaration may carry Shared or Static in front of it.
+        wasbas: [
+            { kind: 'function', regex: /^\s*(?:(?:Shared|Static)\s+)?(?:Function|Sub|Property|Operator)\s+([A-Za-z_][\w]*)/i },
+            { kind: 'class', regex: /^\s*(?:(?:Shared|Static)\s+)?Class\s+([A-Za-z_][\w]*)/i },
+            { kind: 'type', regex: /^\s*(?:(?:Shared|Static)\s+)?(?:Interface|Enum|Type)\s+([A-Za-z_][\w]*)/i },
+            { kind: 'variable', regex: /^\s*(?:(?:Shared|Static)\s+)?(?:Const|Dim)\s+([A-Za-z_][\w]*)/i }
         ],
         json: [
             { kind: 'variable', regex: /^\s*"([^"]+)"\s*:/ }
@@ -8128,9 +8148,9 @@
 /* ui/js/desktop/apps/code-studio/format.js */
     // IDE package 1A: Format Document (A6) and the save actions of the editor settings.
     // Go runs gofmt in the container and JavaScript/TypeScript the TypeScript formatter of the container; both read
-    // the text from stdin through /api/code-studio/exec. JSON is formatted in the browser. Other languages have no
-    // formatter in the image and get a notice. A result is applied as one CodeMirror transaction with its own undo
-    // step, and only when the text changed.
+    // the text from stdin through /api/code-studio/exec. JSON is formatted in the browser and WasBas by its language
+    // server (wasbas-lsp, textDocument/formatting). Other languages have no formatter in the image and get a notice.
+    // A result is applied as one CodeMirror transaction with its own undo step, and only when the text changed.
     const FORMAT_SCRIPT_EXTENSIONS = ['js', 'mjs', 'cjs', 'jsx', 'ts', 'tsx'];
 
     // Runs inside the container as: sh -c FORMAT_TS_SHELL cs-format <script> <options>. NODE_PATH points node at the
@@ -8179,6 +8199,7 @@
         const language = tab.language || languageForPath(tab.path);
         if (language === 'go') return 'gofmt';
         if (language === 'json') return 'json';
+        if (language === 'wasbas') return 'wasbas';
         if (['javascript', 'jsx', 'typescript', 'tsx'].includes(language)) return 'typescript';
         return '';
     }
@@ -8206,9 +8227,51 @@
         };
     }
 
+    // LSP positions count UTF-16 code units, like JavaScript string offsets.
+    function offsetAtLspPosition(text, position) {
+        const line = Math.max(0, Math.floor(Number(position && position.line)) || 0);
+        const character = Math.max(0, Math.floor(Number(position && position.character)) || 0);
+        let start = 0;
+        for (let i = 0; i < line; i += 1) {
+            const next = text.indexOf('\n', start);
+            if (next === -1) return text.length;
+            start = next + 1;
+        }
+        const end = text.indexOf('\n', start);
+        return Math.min(start + character, end === -1 ? text.length : end);
+    }
+
+    // The edits of textDocument/formatting, applied from the end so that earlier offsets stay valid.
+    function applyLspTextEdits(text, edits) {
+        const ranges = (Array.isArray(edits) ? edits : [])
+            .filter(edit => edit && edit.range && edit.range.start && edit.range.end)
+            .map(edit => ({
+                from: offsetAtLspPosition(text, edit.range.start),
+                to: offsetAtLspPosition(text, edit.range.end),
+                insert: String(edit.newText == null ? '' : edit.newText)
+            }))
+            .sort((a, b) => b.from - a.from || b.to - a.to);
+        let output = text;
+        for (const range of ranges) output = output.slice(0, range.from) + range.insert + output.slice(range.to);
+        return output;
+    }
+
     // Returns { text } or { error }.
     async function runFormatter(kind, tab, text) {
         const settings = editorSettings();
+        if (kind === 'wasbas') {
+            // The WasBas formatter lives in the language server (wasbas-lsp), which answers with text edits.
+            let edits;
+            try {
+                edits = await lspRequest('wasbas', 'textDocument/formatting', {
+                    textDocument: { uri: LSP_PROTOCOL.uriForPath(tab.path) },
+                    options: { tabSize: settings.tabSize, insertSpaces: settings.insertSpaces }
+                }, 15000);
+            } catch (err) {
+                return { error: 'wasbas-lsp: ' + (err && err.message ? err.message : String(err)) };
+            }
+            return { text: applyLspTextEdits(text, edits) };
+        }
         if (kind === 'json') {
             try {
                 return { text: formatJsonText(text, settings) };
@@ -10290,23 +10353,25 @@
     'use strict';
 
     var ROOT_URI = 'file:///workspace';
-    var LANGUAGES = ['go', 'typescript', 'python', 'cpp'];
+    var LANGUAGES = ['go', 'typescript', 'python', 'cpp', 'wasbas'];
     // One problem source per server, distinct from the container checks (go build, tsc, py_compile, gcc, ...).
-    var SOURCES = { go: 'gopls', typescript: 'typescript', python: 'pyright', cpp: 'clangd' };
+    var SOURCES = { go: 'gopls', typescript: 'typescript', python: 'pyright', cpp: 'clangd', wasbas: 'wasbas' };
     // The executables the bridge probes; they match codeStudioLSPServerFor (code_studio_lsp.go).
-    var BINARIES = { go: 'gopls', typescript: 'typescript-language-server', python: 'pyright-langserver', cpp: 'clangd' };
+    var BINARIES = { go: 'gopls', typescript: 'typescript-language-server', python: 'pyright-langserver', cpp: 'clangd', wasbas: 'wasbas-lsp' };
     var LANGUAGE_BY_EXTENSION = {
         go: 'go',
         ts: 'typescript', tsx: 'typescript', js: 'typescript', jsx: 'typescript', mjs: 'typescript', cjs: 'typescript',
         py: 'python',
-        c: 'cpp', cc: 'cpp', cpp: 'cpp', cxx: 'cpp', h: 'cpp', hpp: 'cpp'
+        c: 'cpp', cc: 'cpp', cpp: 'cpp', cxx: 'cpp', h: 'cpp', hpp: 'cpp',
+        bas: 'wasbas'
     };
     // LSP language IDs. typescript-language-server takes the script kind (TS, TSX, JS, JSX) from them.
     var LANGUAGE_ID_BY_EXTENSION = {
         go: 'go',
         ts: 'typescript', tsx: 'typescriptreact', js: 'javascript', jsx: 'javascriptreact', mjs: 'javascript', cjs: 'javascript',
         py: 'python',
-        c: 'c', h: 'c', cc: 'cpp', cpp: 'cpp', cxx: 'cpp', hpp: 'cpp'
+        c: 'c', h: 'c', cc: 'cpp', cpp: 'cpp', cxx: 'cpp', hpp: 'cpp',
+        bas: 'wasbas'
     };
     // LSP DiagnosticSeverity 1 Error, 2 Warning, 3 Information, 4 Hint; the Problems panel knows error, warning, info.
     var SEVERITIES = { 1: 'error', 2: 'warning', 3: 'info', 4: 'info' };
@@ -10450,7 +10515,7 @@
     return {
         ROOT_URI: ROOT_URI,
         LANGUAGES: LANGUAGES.slice(),
-        SOURCES: { go: SOURCES.go, typescript: SOURCES.typescript, python: SOURCES.python, cpp: SOURCES.cpp },
+        SOURCES: { go: SOURCES.go, typescript: SOURCES.typescript, python: SOURCES.python, cpp: SOURCES.cpp, wasbas: SOURCES.wasbas },
         languageForPath: languageForPath,
         languageIdForPath: languageIdForPath,
         sourceForLanguage: sourceForLanguage,
@@ -10487,8 +10552,8 @@
     // the only one declared here is the contract array lspActionExtensionFactories.
 
     const LSP_PROTOCOL = window.CodeStudioLSPProtocol;
-    const LSP_LANGUAGES = ['go', 'typescript', 'python', 'cpp'];
-    const LSP_SERVER_NAMES = { go: 'gopls', typescript: 'TypeScript', python: 'Pyright', cpp: 'clangd' };
+    const LSP_LANGUAGES = ['go', 'typescript', 'python', 'cpp', 'wasbas'];
+    const LSP_SERVER_NAMES = { go: 'gopls', typescript: 'TypeScript', python: 'Pyright', cpp: 'clangd', wasbas: 'WasBas' };
     // Default budget of lspRequest (hover- and completion-sized requests of plan 2c).
     const LSP_REQUEST_TIMEOUT_MS = 3000;
     // The LSPClient's own timeout: 15 s, so references and rename of plan 2c survive. It also covers initialize on a
@@ -11870,7 +11935,7 @@
 
     const LSP_ACT_TIMEOUT_MS = 15000;
     // Problems published by a language server carry the server's name as their source (lsp.js, spec section 3).
-    const LSP_ACT_SOURCES = new Set(['gopls', 'typescript', 'pyright', 'clangd']);
+    const LSP_ACT_SOURCES = new Set(['gopls', 'typescript', 'pyright', 'clangd', 'wasbas']);
     const LSP_ACT_SEVERITY = { error: 1, warning: 2, info: 3 };
     const LSP_ACT_INVALID_TEXT = String.fromCharCode(0xfffd);
     const LSP_ACT_PREVIEW_FILES = 60;

@@ -1,7 +1,64 @@
+ARG GO_VERSION=1.27.5
+
+# WasBas tools: wasbas-dev (check, run) and wasbas-lsp (the language server)
+# are built from the AuraGo sources of the build context. A release install
+# ships deploy/ only; buildDefaultImage then removes the lines between the two
+# marker comments and builds the image without the tools.
+# >>> wasbas-tools
+FROM node:22-bookworm-slim AS wasbas-tools
+ARG TARGETARCH
+ARG GO_VERSION
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+    && rm -rf /var/lib/apt/lists/*
+RUN set -eux; \
+    case "$TARGETARCH" in \
+        amd64) go_arch="amd64" ;; \
+        arm64) go_arch="arm64" ;; \
+        *) echo "unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-${go_arch}.tar.gz" -o /tmp/go.tgz; \
+    rm -rf /usr/local/go; \
+    tar -C /usr/local -xzf /tmp/go.tgz; \
+    rm -f /tmp/go.tgz
+ENV PATH=/usr/local/go/bin:$PATH
+ENV GOTOOLCHAIN=local
+ENV CGO_ENABLED=0
+WORKDIR /src
+COPY go.mod go.sum ./
+COPY cmd/wasbas-dev/ ./cmd/wasbas-dev/
+COPY cmd/wasbas-lsp/ ./cmd/wasbas-lsp/
+COPY internal/wasbas/ ./internal/wasbas/
+COPY internal/bluetooth/ ./internal/bluetooth/
+COPY internal/budget/ ./internal/budget/
+COPY internal/chunking/ ./internal/chunking/
+COPY internal/config/ ./internal/config/
+COPY internal/dbutil/ ./internal/dbutil/
+COPY internal/dockerutil/ ./internal/dockerutil/
+COPY internal/fileutil/ ./internal/fileutil/
+COPY internal/httporigin/ ./internal/httporigin/
+COPY internal/i18n/ ./internal/i18n/
+COPY internal/kgquality/ ./internal/kgquality/
+COPY internal/llm/ ./internal/llm/
+COPY internal/meshcore/ ./internal/meshcore/
+COPY internal/networkshares/ ./internal/networkshares/
+COPY internal/providerutil/ ./internal/providerutil/
+COPY internal/sandbox/ ./internal/sandbox/
+COPY internal/security/ ./internal/security/
+COPY internal/serialutil/ ./internal/serialutil/
+COPY internal/sudoticket/ ./internal/sudoticket/
+COPY internal/uid/ ./internal/uid/
+RUN go build -trimpath -ldflags="-s -w" -o /out/wasbas-dev ./cmd/wasbas-dev \
+    && go build -trimpath -ldflags="-s -w" -o /out/wasbas-lsp ./cmd/wasbas-lsp
+# <<< wasbas-tools
+
 FROM node:22-bookworm-slim
 
 ARG TARGETARCH
-ARG GO_VERSION=1.27.5
+ARG GO_VERSION
 # Language servers for Code Studio code intelligence (LSP). Change a version
 # only together with a local build and TestCodeStudioLSPRealImage.
 ARG GOPLS_VERSION=v0.24.0
@@ -46,6 +103,10 @@ RUN set -eux; \
     rm -f /tmp/go.tgz
 
 ENV PATH=/usr/local/go/bin:$PATH
+
+# >>> wasbas-tools
+COPY --from=wasbas-tools /out/wasbas-dev /out/wasbas-lsp /usr/local/bin/
+# <<< wasbas-tools
 
 # gopls is built with the image's own Go: GOTOOLCHAIN=local never fetches
 # another toolchain. Build and module caches stay in /tmp/gopls-build and are

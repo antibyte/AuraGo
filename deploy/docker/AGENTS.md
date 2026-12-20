@@ -26,6 +26,7 @@ This folder owns the Ansible, Browser Automation and browser-egress Dockerfiles,
   settings in existing deployments. Read external key files as the container UID
   and report access errors without printing the key.
 - The entrypoint preserves /app/data/.env and queries the backend loader through `config-merger -data-dir <config>` before Vault setup. Check vault.bin in that resolved directory; a missing original key refuses startup, including nested/custom Egg data directories. The query performs no state initialization or writes.
+- `Dockerfile.code-studio` builds `wasbas-dev` and `wasbas-lsp` in a `wasbas-tools` stage between the `# >>> wasbas-tools` and `# <<< wasbas-tools` markers and copies both into `/usr/local/bin`. The stage copies exactly `codeStudioWasBasSourceDirs` (`internal/server/code_studio_wasbas_image.go`) and installs Go itself. The Engine strips the marked stage when an installation has no WasBas sources and refuses unbalanced markers.
 
 ## Work Guidance
 

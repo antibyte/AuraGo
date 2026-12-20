@@ -10,23 +10,25 @@
     'use strict';
 
     var ROOT_URI = 'file:///workspace';
-    var LANGUAGES = ['go', 'typescript', 'python', 'cpp'];
+    var LANGUAGES = ['go', 'typescript', 'python', 'cpp', 'wasbas'];
     // One problem source per server, distinct from the container checks (go build, tsc, py_compile, gcc, ...).
-    var SOURCES = { go: 'gopls', typescript: 'typescript', python: 'pyright', cpp: 'clangd' };
+    var SOURCES = { go: 'gopls', typescript: 'typescript', python: 'pyright', cpp: 'clangd', wasbas: 'wasbas' };
     // The executables the bridge probes; they match codeStudioLSPServerFor (code_studio_lsp.go).
-    var BINARIES = { go: 'gopls', typescript: 'typescript-language-server', python: 'pyright-langserver', cpp: 'clangd' };
+    var BINARIES = { go: 'gopls', typescript: 'typescript-language-server', python: 'pyright-langserver', cpp: 'clangd', wasbas: 'wasbas-lsp' };
     var LANGUAGE_BY_EXTENSION = {
         go: 'go',
         ts: 'typescript', tsx: 'typescript', js: 'typescript', jsx: 'typescript', mjs: 'typescript', cjs: 'typescript',
         py: 'python',
-        c: 'cpp', cc: 'cpp', cpp: 'cpp', cxx: 'cpp', h: 'cpp', hpp: 'cpp'
+        c: 'cpp', cc: 'cpp', cpp: 'cpp', cxx: 'cpp', h: 'cpp', hpp: 'cpp',
+        bas: 'wasbas'
     };
     // LSP language IDs. typescript-language-server takes the script kind (TS, TSX, JS, JSX) from them.
     var LANGUAGE_ID_BY_EXTENSION = {
         go: 'go',
         ts: 'typescript', tsx: 'typescriptreact', js: 'javascript', jsx: 'javascriptreact', mjs: 'javascript', cjs: 'javascript',
         py: 'python',
-        c: 'c', h: 'c', cc: 'cpp', cpp: 'cpp', cxx: 'cpp', hpp: 'cpp'
+        c: 'c', h: 'c', cc: 'cpp', cpp: 'cpp', cxx: 'cpp', hpp: 'cpp',
+        bas: 'wasbas'
     };
     // LSP DiagnosticSeverity 1 Error, 2 Warning, 3 Information, 4 Hint; the Problems panel knows error, warning, info.
     var SEVERITIES = { 1: 'error', 2: 'warning', 3: 'info', 4: 'info' };
@@ -170,7 +172,7 @@
     return {
         ROOT_URI: ROOT_URI,
         LANGUAGES: LANGUAGES.slice(),
-        SOURCES: { go: SOURCES.go, typescript: SOURCES.typescript, python: SOURCES.python, cpp: SOURCES.cpp },
+        SOURCES: { go: SOURCES.go, typescript: SOURCES.typescript, python: SOURCES.python, cpp: SOURCES.cpp, wasbas: SOURCES.wasbas },
         languageForPath: languageForPath,
         languageIdForPath: languageIdForPath,
         sourceForLanguage: sourceForLanguage,

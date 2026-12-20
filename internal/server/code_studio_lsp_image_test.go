@@ -56,9 +56,15 @@ var codeStudioLSPSamples = []codeStudioLSPSample{
 			"/workspace/clsp/main.c": "/* Adds two numbers. */\nint add(int a, int b) {\n    return a + b;\n}\n\nint main(void) {\n    return add(1, 2) == 3 ? 0 : 1;\n}\n",
 		},
 	},
+	{
+		lang: "wasbas", languageID: "wasbas", path: "/workspace/wasbaslsp/main.bas", needle: "Greeting(", want: "Greeting",
+		files: map[string]string{
+			"/workspace/wasbaslsp/main.bas": "Function Greeting(name As String) As String\n    Return \"hello \" & name\nEnd Function\n\nPrint Greeting(\"lsp\")\n",
+		},
+	},
 }
 
-// TestCodeStudioLSPRealImage drives the four language servers of a locally
+// TestCodeStudioLSPRealImage drives the five language servers of a locally
 // built Code Studio image through the real bridge and the real Docker
 // adapter. It is opt-in: AURAGO_LSP_IMAGE names the image, for example
 // aurago-code-studio:lsp-dev. AURAGO_LSP_DOCKER_HOST overrides the bridge's
@@ -283,7 +289,7 @@ func codeStudioLSPLeftovers(comms string) []string {
 	for _, line := range strings.Split(comms, "\n") {
 		comm := strings.TrimSpace(line)
 		switch {
-		case comm == "gopls", comm == "go", comm == "node", strings.HasPrefix(comm, "clangd"),
+		case comm == "gopls", comm == "go", comm == "node", comm == "wasbas-lsp", strings.HasPrefix(comm, "clangd"),
 			strings.HasPrefix(comm, "typescript"), strings.HasPrefix(comm, "pyright"), strings.HasPrefix(comm, "tsserver"):
 			left = append(left, comm)
 		}

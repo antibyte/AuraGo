@@ -40,6 +40,13 @@
             { kind: 'type', regex: /^\s*(?:pub(?:\([^)]*\))?\s+)?(?:struct|enum|trait|type)\s+([A-Za-z_][\w]*)/ },
             { kind: 'type', regex: /^\s*impl(?:<[^>]*>)?\s+([A-Za-z_][\w]*)/ }
         ],
+        // WasBas is case insensitive; a declaration may carry Shared or Static in front of it.
+        wasbas: [
+            { kind: 'function', regex: /^\s*(?:(?:Shared|Static)\s+)?(?:Function|Sub|Property|Operator)\s+([A-Za-z_][\w]*)/i },
+            { kind: 'class', regex: /^\s*(?:(?:Shared|Static)\s+)?Class\s+([A-Za-z_][\w]*)/i },
+            { kind: 'type', regex: /^\s*(?:(?:Shared|Static)\s+)?(?:Interface|Enum|Type)\s+([A-Za-z_][\w]*)/i },
+            { kind: 'variable', regex: /^\s*(?:(?:Shared|Static)\s+)?(?:Const|Dim)\s+([A-Za-z_][\w]*)/i }
+        ],
         json: [
             { kind: 'variable', regex: /^\s*"([^"]+)"\s*:/ }
         ],

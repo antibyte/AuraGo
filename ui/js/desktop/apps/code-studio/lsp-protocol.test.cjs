@@ -35,15 +35,17 @@ function fakeText(content) {
     };
 }
 
-test('languageForPath maps the four servers and nothing else', () => {
+test('languageForPath maps the five servers and nothing else', () => {
     assert.equal(P.languageForPath('/workspace/cmd/main.go'), 'go');
     for (const ext of ['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs']) assert.equal(P.languageForPath('/workspace/web/app.' + ext), 'typescript');
     assert.equal(P.languageForPath('/workspace/tool.PY'), 'python');
     for (const ext of ['c', 'cc', 'cpp', 'cxx', 'h', 'hpp']) assert.equal(P.languageForPath('/workspace/src/x.' + ext), 'cpp');
+    assert.equal(P.languageForPath('/workspace/game.bas'), 'wasbas');
+    assert.equal(P.languageForPath('/workspace/GAME.BAS'), 'wasbas');
     for (const name of ['/workspace/README.md', '/workspace/Makefile', '/workspace/.bashrc', '/workspace/lib.rs', '', null]) {
         assert.equal(P.languageForPath(name), null, String(name));
     }
-    assert.deepEqual(json(P.LANGUAGES), ['go', 'typescript', 'python', 'cpp']);
+    assert.deepEqual(json(P.LANGUAGES), ['go', 'typescript', 'python', 'cpp', 'wasbas']);
     assert.equal(P.ROOT_URI, 'file:///workspace');
 });
 
@@ -56,9 +58,10 @@ test('languageIdForPath and sourceForLanguage', () => {
     assert.equal(P.languageIdForPath('/workspace/a.py'), 'python');
     assert.equal(P.languageIdForPath('/workspace/a.h'), 'c');
     assert.equal(P.languageIdForPath('/workspace/a.hpp'), 'cpp');
+    assert.equal(P.languageIdForPath('/workspace/a.bas'), 'wasbas');
     assert.equal(P.languageIdForPath('/workspace/a.txt'), null);
-    assert.deepEqual(['go', 'typescript', 'python', 'cpp'].map(P.sourceForLanguage), ['gopls', 'typescript', 'pyright', 'clangd']);
-    assert.deepEqual(json(P.SOURCES), { go: 'gopls', typescript: 'typescript', python: 'pyright', cpp: 'clangd' });
+    assert.deepEqual(['go', 'typescript', 'python', 'cpp', 'wasbas'].map(P.sourceForLanguage), ['gopls', 'typescript', 'pyright', 'clangd', 'wasbas']);
+    assert.deepEqual(json(P.SOURCES), { go: 'gopls', typescript: 'typescript', python: 'pyright', cpp: 'clangd', wasbas: 'wasbas' });
     assert.equal(P.sourceForLanguage('rust'), '');
 });
 
@@ -137,5 +140,6 @@ test('binaryForLanguage names the server binary the bridge probes', () => {
     assert.equal(P.binaryForLanguage('typescript'), 'typescript-language-server');
     assert.equal(P.binaryForLanguage('python'), 'pyright-langserver');
     assert.equal(P.binaryForLanguage('cpp'), 'clangd');
+    assert.equal(P.binaryForLanguage('wasbas'), 'wasbas-lsp');
     assert.equal(P.binaryForLanguage('rust'), '');
 });

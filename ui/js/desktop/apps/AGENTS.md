@@ -6181,6 +6181,19 @@ registration lives in `internal/desktop/types.go`.
   JavaScript rules with JSX and adds the TypeScript `interface`, `type` and
   `enum` declarations for TypeScript and TSX.
   Verify `TestDesktopCodeStudioNode`.
+- WasBas is a first-class language in Code Studio. `languageForPath` returns
+  `wasbas` for `.bas` (no CodeMirror mode), Run writes `wasbas-dev run
+  '<path>'` and the project check runs `wasbas-dev check .` (source
+  `wasbas-dev`; its `path:line:col: severity CODE: message` and location-less
+  `severity CODE: message` lines become problems). The outline reads
+  `Function`, `Sub`, `Property`, `Operator`, `Class`, `Interface`, `Enum`,
+  `Type`, `Const` and `Dim` declarations with an optional `Shared` or
+  `Static`. Format Document asks the language server
+  (`textDocument/formatting`) because the image ships no WasBas formatter
+  binary. `lsp-protocol.js` lists five servers (source `wasbas`, binary
+  `wasbas-lsp`), `lsp.js` starts them and `lsp-actions.js` takes quick fixes
+  from them. Verify `node --test
+  ui/js/desktop/apps/code-studio/lsp-protocol.test.cjs`.
 - System World loads `sysworld-data.js`, `sysworld-hud.js`, `sysworld-controls.js`,
   then `sysworld.js`.
   The first two expose `window.SysWorld.data/createHud`; the entry owns per-window

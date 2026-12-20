@@ -6,7 +6,7 @@ Compile BASIC projects to validated WebAssembly with a scalar interpreter as the
 
 ## Ownership
 
-- `compiler` orchestrates checking, lowering, optimization, resume lowering, code generation and validation. `service` adapts results for the server. `cmd/wasbas-dev` owns the local CLI.
+- `compiler` orchestrates checking, lowering, optimization, resume lowering, code generation and validation. `service` adapts results for the server. `cmd/wasbas-dev` owns the local CLI. `lsp` serves the Language Server Protocol from the same compiler facts and `cmd/wasbas-lsp` is its stdio entry point.
 - `analysis`, `ir` and `opt` own facts, verifiers and transformation passes. `codegen` selects WebAssembly instructions. `wasm` owns binary encoding, decoding and validation. `interp` executes scalar IR and `rtlib` builds runtime helpers.
 - `examples` and `testdata` own the gallery, reference programs and goldens. Keep the 57 gallery IDs and order aligned with metadata and the IDE categories. GUI examples use the designer's checksummed source format and the `gui` tag. Test headless termination and the live forms in Chrome. See `documentation/wasbas.md` for CLI flags, profiles, runtime behavior and benchmarks.
 
@@ -66,7 +66,7 @@ Compile BASIC projects to validated WebAssembly with a scalar interpreter as the
 
 - `TestEmbeddedGalleryMatchesSources` verifies every source path and payload and rejects missing or extra entries. `TestDemos` exercises the gallery.
 
-- `go test ./internal/wasbas/... ./cmd/wasbas-dev` and `npm run test:wasbas` cover compiler, interpreter, runtime, gallery and Wasm execution.
+- `go test ./internal/wasbas/... ./cmd/wasbas-dev ./cmd/wasbas-lsp` and `npm run test:wasbas` cover compiler, interpreter, runtime, gallery and Wasm execution.
 - `npm run bench:wasbas -- --go --runs 5` checks benchmark outputs and reports execution times and compiler throughput.
 - `node scripts/wasbas/bench-release.mjs` checks the sieve, signed division and fixed and dynamic array updates against JavaScript, with interleaved Release variants. Keep timing gates out of tests.
 - `node scripts/wasbas/bench-pgo.mjs [--baseline PATH] [--runs 31] [demo ...]` records L0 profiles from gallery fixtures, validates Release variants against the goldens and times execution with the Node host. Group byte-identical modules. Report ordinary Release and previous profiled builds separately. Headless measurements exclude browser rendering.
@@ -88,3 +88,4 @@ Compile BASIC projects to validated WebAssembly with a scalar interpreter as the
 ## Child DOX Index
 
 - [c64rom/AGENTS.md](c64rom/AGENTS.md) owns the replacement firmware, reference tests and ROM build.
+- [lsp/AGENTS.md](lsp/AGENTS.md) owns the language server, its protocol contracts and the `cmd/wasbas-lsp` entry point.

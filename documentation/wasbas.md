@@ -133,6 +133,14 @@ To try private software, save a copy of the project and edit `src/payload.bas`. 
 
 The [6502 reference](https://www.pagetable.com/c64ref/6502/) and the C64-Wiki pages on the [memory map](https://www.c64-wiki.com/wiki/Memory_Map), [CIA](https://www.c64-wiki.com/wiki/CIA) and [SID](https://www.c64-wiki.com/wiki/SID) explain the hardware behind the example.
 
+## Code Studio
+
+Code Studio edits and runs WasBas sources in its container workspace. The managed image ships `wasbas-dev` and the language server `wasbas-lsp`; an image built from an installation without the WasBas sources has neither. An SSH workspace needs both tools on the host.
+
+Open a `.bas` file to get diagnostics, completion, hover, go to definition, find references, the document outline, quick fixes and Format Document from `wasbas-lsp`. The server checks the project of the workspace, so a finding without a location, such as a missing entry file, stays in the problem list. Format Document returns no edit for a file with syntax errors, a QB file or an already formatted file.
+
+**Run** (F5) saves the file and runs `wasbas-dev run <file>` in the terminal; the program's output goes to stdout and its diagnostics to stderr. The project check of the Problems panel runs `wasbas-dev check .` and lists every finding as `path:line:col: severity CODE: message`, or `severity CODE: message` for a finding without a location. The language server and the project check report the same diagnostics.
+
 ## Internals
 
 ### Pipeline

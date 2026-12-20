@@ -202,9 +202,21 @@ func (a codeStudioDockerAdapter) buildDefaultImage(ctx context.Context, image st
 	if err != nil {
 		return fmt.Errorf("read code studio Dockerfile %s: %w", dockerfile, err)
 	}
+	files, haveSources := codeStudioWasBasBuildContext(".")
+	if !haveSources {
+		// A release install ships deploy/ only: build without the WasBas tools.
+		stripped, ok := stripCodeStudioWasBasStage(content)
+		if !ok {
+			return fmt.Errorf("code studio Dockerfile %s has unbalanced %s markers", dockerfile, codeStudioWasBasStageStart)
+		}
+		content = stripped
+		if a.logger != nil {
+			a.logger.Info("Building the Code Studio image without the WasBas tools: the AuraGo sources are not part of this installation", "image", image)
+		}
+	}
 	buildCtx, cancel := context.WithTimeout(ctx, 30*time.Minute)
 	defer cancel()
-	if err := tools.BuildImageWait(buildCtx, a.cfg, image, "Dockerfile", content, map[string]string{"TARGETARCH": codeStudioDockerTargetArch()}, a.logger); err != nil {
+	if err := tools.BuildImageContextWait(buildCtx, a.cfg, image, "Dockerfile", content, files, map[string]string{"TARGETARCH": codeStudioDockerTargetArch()}, a.logger); err != nil {
 		return fmt.Errorf("docker API build failed: %w", err)
 	}
 	if a.logger != nil {

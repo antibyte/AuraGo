@@ -20,8 +20,8 @@
     // the only one declared here is the contract array lspActionExtensionFactories.
 
     const LSP_PROTOCOL = window.CodeStudioLSPProtocol;
-    const LSP_LANGUAGES = ['go', 'typescript', 'python', 'cpp'];
-    const LSP_SERVER_NAMES = { go: 'gopls', typescript: 'TypeScript', python: 'Pyright', cpp: 'clangd' };
+    const LSP_LANGUAGES = ['go', 'typescript', 'python', 'cpp', 'wasbas'];
+    const LSP_SERVER_NAMES = { go: 'gopls', typescript: 'TypeScript', python: 'Pyright', cpp: 'clangd', wasbas: 'WasBas' };
     // Default budget of lspRequest (hover- and completion-sized requests of plan 2c).
     const LSP_REQUEST_TIMEOUT_MS = 3000;
     // The LSPClient's own timeout: 15 s, so references and rename of plan 2c survive. It also covers initialize on a
