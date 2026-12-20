@@ -210,7 +210,15 @@ for role in range(5):
     shape((0,2,-5),(4.5,2,1),4)
     shape((0,-5,-16),(4,1,3),13)
     if role==4:
-        shape((0,8,-19),(3,3,10),14,2.6)
+        # Hollow optic. Keep a 4 cm aperture for the two transparent
+        # lenses in rifle-optics.js. Only the rings catch a brighter edge.
+        for z in range(-28, -10):
+            for x in range(-3, 3):
+                for y in range(5, 11):
+                    dx, dy = abs(x + 0.5), abs(y - 7.5)
+                    if max(dx, dy) < 2 or dx + dy > 4:
+                        continue
+                    vox[x, y, z] = 2 if z in (-28, -27, -12, -11) else 14
     if role==0:
         shape((0,-6,-16),(6,7,7),14,2.5)
     bake('prop'+str(role))

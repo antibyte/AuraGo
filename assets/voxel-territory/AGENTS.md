@@ -18,6 +18,8 @@ Maintain offline source material and reproducible preparation for the original g
   face. Keep the 16 crops aligned with `instruments.js`. See [portraits.md](portraits.md)
   for the generation prompt and row order.
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
+  Keep the scout optic hollow with a 4 cm aperture centred 8 cm above the rifle.
+  Match its end rings at −28 cm and −10 cm to the inset glass in `rifle-optics.js`.
 - `masters/` contains 440 ElevenLabs MP3 deliveries, including 48 objective
   transmissions, six airstrike warnings and 30 closing calls in `radio/`.
   Keep only the first trigger impulse from `foley/dry-fire.mp3` and preserve

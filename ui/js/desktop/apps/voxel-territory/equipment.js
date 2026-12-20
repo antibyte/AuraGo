@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { gear } from './loadout.js';
-import { Finish } from './surface-materials.js';
+import { Finish, Gunmetal } from './surface-materials.js';
 import { applyFinish } from './surface-light.js';
 import { Batch } from './scenery.js';
 import { provisions } from './supplies.js';
@@ -204,7 +204,7 @@ export function fieldStores(scene, index, history = {}, world) {
 }
 
 function gadget(box, key) {
-    const dark = 0x323837,
+    const dark = key === 'pistol' || key === 'mortar' ? Gunmetal.barrel : 0x323837,
         leather = 0x784934;
     if (key === 'knife') {
         // Stepped silhouette and a bright bevel that catches the rim light.
@@ -221,10 +221,10 @@ function gadget(box, key) {
             box(0, -0.003 + i * 0.004 - h / 2, -0.428 - i * 0.017, 0.022, 0.009, 0.018, 0xf6f7ed);
         }
     } else if (key === 'mortar') {
-        const barrel = 0x46514b;
+        const barrel = Gunmetal.receiver;
         for (let i = -3; i <= 3; i++) {
             const width = [0.22, 0.21, 0.177, 0.118][Math.abs(i)];
-            box(0, 0.029 * i, -0.232, width, 0.03, 0.87, i > 1 ? 0x687467 : barrel);
+            box(0, 0.029 * i, -0.232, width, 0.03, 0.87, i > 1 ? Gunmetal.edge : barrel);
             for (const z of [0.11, -0.16, -0.601])
                 box(0, i * 0.033, z, width + 0.027, 0.034, 0.058, z === -0.16 ? 0x9a7848 : dark);
         }
@@ -255,11 +255,11 @@ function gadget(box, key) {
         for (let i = 0; i < 4; i++) box(0.003, 0.088, 0.08 - i * 0.038, i === 1 ? 0.06 : 0.082, 0.005, 0.01, enamel);
     } else if (key === 'pistol') {
         box(0, 0.03, 0, 0.082, 0.08, 0.356, dark);
-        box(0, 0.064, -0.01, 0.079, 0.047, 0.336, 0x536060);
+        box(0, 0.064, -0.01, 0.079, 0.047, 0.336, Gunmetal.receiver);
         box(0, -0.076, 0.071, 0.074, 0.183, 0.105, leather);
-        for (let i = 0; i < 6; i++) box(0, 0.065, 0.09 + i * 0.009, 0.083, 0.045, 0.004, edge);
-        for (const k of [-1, 1]) box(k * 0.025, 0.095, 0.113, 0.021, 0.022, 0.03, edge);
-        box(0, 0.099, -0.145, 0.015, 0.022, 0.02, edge);
+        for (let i = 0; i < 6; i++) box(0, 0.065, 0.09 + i * 0.009, 0.083, 0.045, 0.004, Gunmetal.edge);
+        for (const k of [-1, 1]) box(k * 0.025, 0.095, 0.113, 0.021, 0.022, 0.03, Gunmetal.edge);
+        box(0, 0.099, -0.145, 0.015, 0.022, 0.02, Gunmetal.edge);
     } else if (key === 'mine') {
         for (let i = 0; i < 3; i++) box(0, 0.059, 0, 0.313 - i * 0.05, 0.101, 0.21 + i * 0.05, olive);
         box(0, 0.122, 0, 0.206, 0.032, 0.205, 0x787955);

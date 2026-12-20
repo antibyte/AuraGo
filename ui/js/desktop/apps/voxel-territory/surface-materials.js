@@ -7,6 +7,7 @@ export const Finish = Object.freeze({
     blade: 19, blood: 20,
 });
 const F = Finish;
+export const Gunmetal = Object.freeze({ receiver: 0x171b1f, barrel: 0x0d1013, edge: 0x262b30 });
 
 // Perceptual roughness, metallic fraction, specular weight, grain pattern.
 // A negative pattern selects a wet film instead of pigment relief.
@@ -17,7 +18,7 @@ const profiles = [
     ...[4, 5, 6].map(axis => [0.48, 0, 0.78, axis]),
     [0.94, 0, 0.27, 7], [0.76, 0, 0.47, 8], [0.57, 0.06, 0.67, 9],
     [0.89, 0, 0.34, 10], [0.63, 0.04, 0.59, 11],
-    [0.44, 0, 0.96, 0], [0.29, 0.72, 1.12, 0], [0.24, 0.88, 1.05, 0],
+    [0.44, 0, 0.96, 0], [0.29, 0.72, 0.30, 0], [0.24, 0.88, 1.05, 0],
     [0.30, 0.81, 0.82, 0], [0.54, 0.14, 0.70, 0], [0.61, 0.56, 0.68, 0], [0.71, 0.05, 0.48, 12],
     [0.20, 1, 1.29, 0], [0.22, 0, 1.85, -1],
 ];
@@ -92,7 +93,7 @@ register(F.brass, 0xcb934b, 0xc89248, 0xc38d49, 0xc49953, 0xd79c49, 0xd79c4f, 0x
     0xb38a51, 0x9a7848, 0xffbb4a, 0xd1a34b, 0x955121);
 register(F.steel, 0x899490, 0x707877);
 register(F.blade, 0x899899, 0xe4eeed, 0xaab8b8, 0xf6f7ed);
-register(F.blued, 0x353c3d, 0x1c2221, 0x323837, 0x536060, 0x252f2c, 0x526266, 0x303934, 0x46514b);
+register(F.blued, ...Object.values(Gunmetal), 0x353c3d, 0x1c2221, 0x323837, 0x536060, 0x252f2c, 0x526266, 0x303934, 0x46514b);
 register(F.leather, 0x784934, 0x432d24);
 register(F.enamel, 0x687467, 0x85805b, 0x897d48, 0xb6a066, 0xba9e66, 0x626044);
 
@@ -119,7 +120,7 @@ export function kitFinish(part, slot) {
         if (slot === 15) return F.walnutZ;
         if (slot === 4) return F.brass;
         if (slot === 13) return F.enamel;
-        return slot === 2 ? F.steel : F.blued;
+        return F.blued;
     }
     if (part.startsWith('helmet') && slot === 9) return F.enamel;
     if (part === 'torso' && slot === 4) return F.brass;

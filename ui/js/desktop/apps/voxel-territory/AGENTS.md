@@ -179,7 +179,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and retain the spreading stain.
   `retention.js` tests bounds against the active camera after zoom and pose.
   Keep retired bodies, old stains, empty timed-out pouches, settled small
-  stones and surface scars in view. Recheck support after cuts, recycle
+  stones and surface scars in view. Reject airborne poses at retirement,
+  even on the first frame of a cut. Recheck support after cuts, recycle
   off screen and reset between rounds. Keep retained visuals out of AI,
   physics and pickups. Revivals and real interactions take effect immediately.
   `impact.js` places droplets and blood pools. Trace debris from the materials
@@ -341,7 +342,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   stride and shared batches. Match the WebGPU light response in `surface-light.js`
   for WebGL, including the tunnel and first-person pass. Local highlights
   must not increase the reflection tracing mask. Share the gunmetal and
-  polished blade highlights across both backends. Tag wound drops and blood
+  polished blade highlights across both backends. Keep blued barrels and
+  receivers nearly black. Override shared palette slots only on weapons.
+  `rifle-optics.js` seats translucent blue glass inside the hollow scout
+  optic. Keep the glass on the weapon pivot outside opaque instancing and
+  blend the first-person pass. Tag wound drops and blood
   pools explicitly so other red surfaces and debris stay dry.
   The WebGPU depth prepass reuses opaque draw ranges and skips cutouts and
   glass. Keep the conservative reverse-Z margin for both faces. Use corrected
@@ -670,6 +675,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   onto rungs and landings to walking speed. Use the same height-driven rung pitch
   for figures and first-person hands. Stop on release and dismount on solid floor.
   Track the apex through a drop and reset it on the ladder or at contact.
+  In `squad.js`, check bot support before stationary actions and route waits.
+  Step back onto a reachable rim or fall with normal landing damage after
+  a floor or tower gives way. Preserve attached climbers on intact ladders.
   Use the horizontal body radius for landing on parapets and sills, including
   surviving sections after a cut. Allow a short crouch under a window lintel
   only once the player clears the sill. Keep the standing clearance check.
@@ -785,8 +793,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Share two calls across both teams per round. Use simulation time for the
   ten-second approach and four to six drops in a 30 m diameter. Each impact
   checks current cover, cuts paving, bursts remaining glass within 100 m and
-  applies up to 10 m of travel with quadratic falloff over 50 m. Preserve the
-  lining above tunnels and keep depressions on the surface navigation layer.
+  applies up to 10 m of travel with quadratic falloff over 50 m. In `collapse.js`,
+  measure the 30 m structural wave to prior masonry cuts in three dimensions.
+  Ignore glass-only hits and intact walls. Delay release by travel time and
+  share the existing facade fall, full-frame cancellation, debris and replay.
+  Preserve the lining above tunnels and keep depressions on the surface navigation layer.
 - A scout can take one uniform per fallen opponent in 1.8 seconds until revival
   or respawn. Record the source life and copy the name and class. Clear hostile
   targets on completion. Render the stolen uniform for everyone, including

@@ -562,7 +562,50 @@ function fireBurst(g, a, b, d) {
     return true;
 }
 
+// A cut can put the centre of a stationary bot over a gap while the
+// collision radius still touches the rim. Normal cliff avoidance vetoes
+// even the first step back. Find a foothold within that same footprint.
+function regainFooting(g, a, dt) {
+    if ((a.rungs && !a.rungs.gaps) || (!a.vy && a.y <= 0)) return false;
+    const w = g.world, { x, y, z } = a;
+    if (!a.vy && floorAt(w, x, z, y) >= y - 0.18) return false;
+    if (a.target && !seesEnemy(g, a, a.target)) a.target = null;
+    leaveGun(g, a);
+    a.task = a.recover = a.way = a.crossing = a.perch = a.landingAt = null;
+    a.scan = a.strideX = a.strideZ = 0;
+    a.using = false;
+    if (!a.vy && floorAt(w, x, z, y, false, 0.34) >= y - 0.18) {
+        let best = Infinity, dx = 0, dz = 0;
+        for (const b of w.bins[cell(x, z)]) {
+            if (b.gone || b.parent?.gone) continue;
+            for (const s of b.solids || [[b.x0, b.y, b.z0, b.x1, b.y + b.h, b.z1]]) {
+                if (Math.abs(s[4] - y) > 0.18 || x < s[0] - 0.34 || x > s[3] + 0.34 ||
+                    z < s[2] - 0.34 || z > s[5] + 0.34) continue;
+                const u = clamp(x, s[0], s[3]), v = clamp(z, s[2], s[5]);
+                const d = Math.hypot(u - x, v - z);
+                if (!d || d >= best || floorAt(w, u, v, y) < y - 0.18) continue;
+                best = d;
+                dx = u - x;
+                dz = v - z;
+            }
+        }
+        if (best < Infinity) {
+            // A surviving post can block the retreat. In that case slide
+            // off the lip rather than balancing against the post forever.
+            const back = clear(w, x + dx, z + dz, y, 0.34, a.height);
+            const speed = back ? Math.min(1 / dt, 2.4 / best) : -1.5 / best;
+            move(g, a, dx * speed, dz * speed, dt);
+            return true;
+        }
+    }
+    // Continue the normal apex, collision and landing damage calculation
+    // even while orders are missing, interrupted or waiting for a ladder.
+    move(g, a, 0, 0, dt);
+    return true;
+}
+
 export function steer(g, a, dt) {
+    if (regainFooting(g, a, dt)) return;
     // Check warnings at the movement rate. The first pieces may already
     // have broken loose by the time the next ordinary decision is due.
     if ((g.world.falling.length || a.escape || a.grenadeUntil > g.time) && evacuate(g, a)) {

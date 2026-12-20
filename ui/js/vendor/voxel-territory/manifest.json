@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1151900,
-      "sha256": "5d2c6e6a0e607040d49d0b7177471490e301e9a84ade94af6316e8270a567517"
+      "bytes": 1152842,
+      "sha256": "2c893957df33a7074963bafbc3401d41059a8cf42b4af0bdc16cefe37b85fb23"
     },
     "simulation.js": {
-      "bytes": 248129,
-      "sha256": "2920258329409653a29d276d078b32178cf10eea57d8857de5dc6339fa2ad5d3"
+      "bytes": 249940,
+      "sha256": "012acfbc596db1efbc66ac9f770705382ae8d15db4948c151f1184bbc8fcf95c"
     }
   },
   "audio": {
@@ -1845,7 +1845,7 @@
       "sha256": "d2c8e9f774d2ec9fc15f5bc3b165a9afa12f912e37b07470138085c83b451c39"
     }
   },
-  "kit": "63fdddaa2b12ca92bb54ffaa2a7e5a27f63c5e72012b615554f7fa64ce946646",
+  "kit": "1e840722b0e31082f87a04a123dc46865b3140781fdb7f0938e6d71d14ae877e",
   "portraits": "5d608c27d36473784a6da086ba3a9ba3716a3ac741434596a2e314dd1bebabee",
   "posters": "17b3c938060781a619ed5a6cbf0b609e3789be14430fadb2c2ddd7e7cdc8b89b",
   "newspapers": "4680a076df6238291c8ef7adf87745bede309a15342eabdb54ce71ba21d29e92"

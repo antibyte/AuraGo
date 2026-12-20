@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { applyFinish } from './surface-light.js';
+import { Gunmetal } from './surface-materials.js';
 import { Batch } from './scenery.js';
 
 // Match both arm poses to the moving butterfly grips. Aim pivots about
@@ -24,7 +25,8 @@ export function mountedWeapon(scene, world) {
     root.name = 'Heavy MG';
     scene.add(root);
     root.add(pivot);
-    const steel = 0x353c3d, edge = 0x707877, black = 0x1c2221, olive = 0x626044;
+    const { receiver: steel, edge, barrel: black } = Gunmetal;
+    const olive = 0x626044;
     function build(group, draw) {
         const batch = new Batch();
         draw((x, y, z, ...p) => batch.box(x + 4, y, z + 4, ...p));

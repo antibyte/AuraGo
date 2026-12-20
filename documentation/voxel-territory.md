@@ -144,7 +144,7 @@ After a revival, characters brace themselves, gather their feet and stand up fro
 
 The game uses an embedded WebAssembly module for bot routes, structural connections, loads within damaged parts and the constraints that hold moving bodies together. It works offline. If your browser blocks WebAssembly, the game runs the equivalent JavaScript calculations. The game selects WebGPU when the browser provides a suitable hardware adapter. If initialization fails or the device becomes unavailable mid-match, the game switches to WebGL 2 and keeps the current round running. The active renderer appears under **Settings → Graphics**.
 
-Wood grain follows each board and stays aligned when a blast breaks it. Oiled stocks catch a broader highlight than polished steel. Sandstone has visible layers, limestone has small pits and granite has brighter mineral flecks. Leather boots and painted helmets pick up light as you move. Gunmetal catches a broad highlight, polished knife blades reflect a sharper strip of light and fresh blood has a wet sheen. These materials work on WebGPU and WebGL 2 at every graphics setting.
+Wood grain follows each board and stays aligned when a blast breaks it. Oiled stocks catch a broader highlight than polished steel. Sandstone has visible layers, limestone has small pits and granite has brighter mineral flecks. Leather boots and painted helmets pick up light as you move. Gun barrels and receivers are nearly black with a soft sheen. The scout rifle has a translucent blue lens. Polished knife blades reflect a sharper strip of light and fresh blood has a wet sheen. These materials work on WebGPU and WebGL 2 at every graphics setting.
 
 Enable **Comic book style** in Settings for dark outlines, stepped lighting, diagonal hatching and printed dots. The setting is saved separately from graphics quality. Both WebGPU and WebGL 2 draw the scene and weapon in ink while keeping the interface sharp. The default look stays available by switching it off.
 
@@ -194,7 +194,9 @@ In class-based modes, soldiers start with three mortar rounds. Select **6** to s
 
 As field support, press **B** or **5** for binoculars. Point at a visible surface under open sky and click. The HUD shows the distance, calls remaining and time to arrival. Both sides share two calls per round, including bots. A new stopwatch leg resets the count. An invalid target costs nothing.
 
-The aircraft reaches the drop zone ten seconds after marking. Four to six bombs fall across a 30-metre circle. Each impact breaks all remaining window panes within 100 metres. The pressure wave extends 50 metres in the open. On level ground, the maximum throw of ten metres falls to 2.5 metres at 25 metres. Walls can block the wave. Street craters reach 1.5 metres deep, or 0.625 metres above underground passages to preserve the tunnel lining.
+The aircraft reaches the drop zone ten seconds after marking. Four to six bombs fall across a 30-metre circle. Each impact breaks all remaining window panes within 100 metres. Within 30 metres of each impact, the pressure wave can bring down sections of walls already damaged by gunfire or explosions. Broken glass alone leaves the masonry standing. Falling debris can injure soldiers and provide cover once it lands.
+
+In the open, soldiers within 50 metres can be knocked off their feet. On level ground, the maximum throw of ten metres falls to 2.5 metres at 25 metres. Walls can shield soldiers from the blast. Street craters reach 1.5 metres deep, or 0.625 metres above underground passages to preserve the tunnel lining.
 
 You can hear airstrikes anywhere on the map. A bomb within 45 metres muffles the surroundings and leaves a fading ring in your ears. Normal hearing returns ten seconds after the last nearby impact or immediately when you enter a tunnel. Inside, you still hear the bombs without the ringing. A wall can protect you from the pressure wave while the blast still affects your hearing.
 

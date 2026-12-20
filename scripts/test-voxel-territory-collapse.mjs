@@ -127,6 +127,44 @@ function floors() {
             assert.equal(floorAt(w, l.exitX ?? l.x - 1.29, l.z, level), level, 'unsupported ladder dismount');
 }
 
+function lostBotFooting() {
+    for (const tower of [false, true]) {
+        const g = match(), w = g.world;
+        const s = w.structures.find(b => b.tower === tower);
+        const x = s.x - 0.85, z = s.z, y = s.levels[tower ? 0 : 1];
+        const a = g.actors[0];
+        const slab = w.frames[s.frame].parts.find(b => b.kind === 'landing' &&
+            b.x0 < x && b.x1 > x && Math.abs(b.y + b.h - y) < 0.01);
+        const cut = (end) => applyCut(w, [x - 0.94, y - 0.23, z - 0.94, end, y + 0.03, z + 0.94, slab.serial, 2]);
+        const reset = () => Object.assign(a, { x, y, z, apex: y, vy: 0, hp: 140,
+            strideX: 0, strideZ: 0, goal: null, perch: { lift: s.lift, x, y, z } });
+        const step = () => { g.time += 1 / 30; steer(g, a, 1 / 30); };
+        // A boot still catches the rim but the centre is over empty space.
+        reset();
+        cut(x + 0.27);
+        assert.ok(floorAt(w, x, z, y) < y - 1);
+        assert.equal(floorAt(w, x, z, y, false, 0.34), y);
+        for (let i = 0; i < 12; i++) step();
+        assert.equal(floorAt(w, a.x, a.z, y), y, 'bot stranded on the edge of a blast hole');
+        assert.ok(a.x > x && a.x < x + 0.55 && a.y === y);
+        // Remove the remaining lip. Waiting for orders, working on a repair
+        // or holding a high position must never suspend gravity.
+        cut(x + 0.94);
+        for (const action of tower ? ['watch'] : ['wait', 'task', 'watch']) {
+            reset();
+            a.task = action === 'task' ? { kind: 'repair', last: g.time } : null;
+            if (action === 'watch') a.goal = a.perch;
+            const before = g.events.filter(e => e.type === 'land').length;
+            step();
+            assert.ok(a.y < y && a.vy < 0 && !a.task && !a.perch, 'missing initial fall for ' + action);
+            for (let i = 0; i < 35 && a.vy; i++) step();
+            assert.equal(a.y, tower ? 0 : s.levels[0]);
+            assert.ok(a.vy === 0 && (tower ? !a.hp && a.down > g.time : a.hp < 140 && a.hp > 0));
+            assert.equal(g.events.filter(e => e.type === 'land').length, before + 1);
+        }
+    }
+}
+
 function blastedWindow() {
     // The lit pane above the Hafenamt straddles the wall and the arch.
     const g = match(), w = g.world, view = makeWorld(0);
@@ -930,6 +968,7 @@ function detachedTrim() {
 }
 
 export function checkCollapse() {
+    lostBotFooting();
     detachedTrim();
     bridgeBearings();
     deepCrater();

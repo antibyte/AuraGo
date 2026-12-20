@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide,
-    Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene } from 'three';
+    Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, Vector3 } from 'three';
+import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
+import { uniformInstances } from '../ui/js/desktop/apps/voxel-territory/webgl-units.js';
 import { drawLists, meshCache } from '../ui/js/desktop/apps/voxel-territory/gpu-batches.js';
 import { Finish, kitFinish } from '../ui/js/desktop/apps/voxel-territory/surface-materials.js';
 import { bloodGeometry } from '../ui/js/desktop/apps/voxel-territory/surface-light.js';
@@ -94,7 +97,45 @@ function alphaOrder() {
     assert.equal(b.matrixWorld.elements[0], 0.4);
 }
 
+function weaponFinishes() {
+    const kit = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
+    const vp = new Matrix4().makeScale(0.01, 0.01, 0.01), gather = drawLists({ get: g => g });
+    for (const first of [true, false]) for (let role = 0; role < 5; role++) {
+        const { prop } = kit.soldier(0, role, 0, first);
+        const lens = prop.getObjectByName('Scope glass');
+        assert.equal(!!lens, role === 4);
+        const receiver = prop.isMesh ? prop : prop.children[0];
+        const { vtSurface, color } = receiver.geometry.attributes;
+        assert.ok(vtSurface.array.includes(Finish.blued));
+        for (let i = 0; i < vtSurface.count; i++) if (vtSurface.getX(i) === Finish.blued)
+            assert.ok(Math.max(color.getX(i), color.getY(i), color.getZ(i)) < 0.032, 'bright gunmetal');
+        if (!lens) continue;
+        const m = lens.material, tint = lens.geometry.attributes.color;
+        assert.ok(m.transparent && !m.depthWrite && m.opacity > 0 && m.opacity < 1);
+        assert.ok(tint.getZ(0) > tint.getX(0));
+        const scene = new Scene(), overlay = new Scene();
+        (first ? overlay : scene).add(prop);
+        prop.position.set(0, 0, 0);
+        prop.updateMatrixWorld(true);
+        for (const sign of [-1, 1]) for (const x of [-0.017, 0.003, 0.017]) {
+            const ray = new Raycaster(new Vector3(x, 0.08, sign < 0 ? 0 : -0.4), new Vector3(0, 0, sign), 0, 0.4);
+            assert.deepEqual(ray.intersectObject(prop).map(hit => hit.object.name), [lens.name], 'blocked scope');
+        }
+        const lists = gather(scene, overlay, { openings: [] }, null, vp, vp, new Vector3(), 1);
+        assert.ok((first ? lists.hands : lists.transparent).some(item => item.record === lens.geometry));
+        if (!first) {
+            const instances = uniformInstances(scene);
+            instances.prepare();
+            assert.ok(!receiver.visible && prop.visible && lens.visible);
+            instances.restore();
+            instances.dispose();
+        }
+    }
+    kit.dispose();
+}
+
 function materialFaces() {
+    weaponFinishes();
     const F = Finish;
     const knife = heldItem('knife'), blood = bloodGeometry();
     const tagsUsed = new Set(knife.geometry.attributes.vtSurface.array);

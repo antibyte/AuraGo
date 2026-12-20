@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
 import { revive } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
 import { createMatch, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
-import { activate, equipmentTick } from '../ui/js/desktop/apps/voxel-territory/devices.js';
+import { activate, blast, equipmentTick } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { pressure, pressureStep } from '../ui/js/desktop/apps/voxel-territory/pressure.js';
 import { airTarget, aircraft } from '../ui/js/desktop/apps/voxel-territory/airstrike.js';
 import { flyover } from '../ui/js/desktop/apps/voxel-territory/flyover.js';
-import { burstGlass, breach, streetHeight } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
-import { trace, floorAt } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { applyCut, burstGlass, breach, chipAt, FALL, streetHeight } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
+import { trace, floorAt, makeWorld } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { Scene, Box3, Vector3 } from 'three';
 
@@ -246,11 +246,69 @@ function sortie(size) {
     assert.equal(snapshot(g).remainingCalls, 0);
 }
 
+function weakenedWalls() {
+    for (const [kind, distance, damage, falls] of [
+        ['support', 30, 'chip', true], ['support', 30.01, 'chip', false],
+        ['support', 18, 'glass', false], ['support', 18, 'intact', false],
+        ['mortar', 18, 'breach', false], ['support', 18, 'breach', true],
+        ['support', 20, 'upstairs', true],
+    ]) {
+        const [g, player] = fixture(3), w = g.world;
+        const upper = damage === 'upstairs';
+        const wall = upper ? w.frames[w.homes[0]].parts.find(a =>
+            a.kind === 'upperWall' && a.y > 4 && a.h > 1 && a.x === -31 && a.z === -32) :
+            w.frames[0].supports.find(a => a.z === -12 && a.x < -48);
+        const x = upper ? wall.x : -52, y = upper ? wall.y + 0.2 : 0.6;
+        const advance = n => {
+            for (let i = 0; i < n; i++) {
+                g.time += 1 / 30;
+                equipmentTick(g, 1 / 30);
+            }
+        };
+        const pane = [...w.facadeGlass].find(([, p]) => p.wall === wall);
+        if (damage === 'glass') {
+            const c = pane[1].bounds;
+            assert.equal(chipAt(w, wall, { tx: (c[0]+c[3])/2, ty: (c[1]+c[4])/2, tz: wall.z1 }, 2, 1), 'cracked');
+        } else if (damage === 'breach') {
+            applyCut(w, [x - 0.4, 0.5, wall.z0, x + 0.4, 1.1, wall.z1, wall.serial, 2]);
+        } else if (damage !== 'intact') {
+            assert.equal(chipAt(w, wall, { tx: x, ty: y, tz: wall.z1 }, 2, 1), 'chip');
+        }
+        advance(6);
+        const pending = () => w.falling.filter(f => f.serial === wall.serial && f.lo !== undefined);
+        assert.equal(pending().length, 0, 'damage was stable before the strike');
+        const bomb = { kind, owner: player.id, team: player.team, x, y, z: wall.z1 + distance };
+        blast(g, bomb);
+        assert.equal(pending().length, Number(falls), [kind, distance, damage].join(' '));
+        if (kind === 'support' && pane) assert.equal(w.glass.get(pane[0]), 2);
+        if (falls) {
+            const f = pending()[0];
+            assert.ok(Math.abs(f.release - g.time - 0.16 - distance / 343) < 1e-6);
+            blast(g, bomb);
+            assert.deepEqual(pending(), [f], 'overlapping pressure waves must not duplicate a fall');
+            advance(5);
+            assert.ok(!f.released && !w.rubble.some(b => Math.abs(b.z - wall.z) < 3));
+        }
+        advance(12);
+        const cuts = w.cuts.filter(c => c[6] === wall.serial && c[7] === FALL);
+        assert.equal(cuts.length > 0, falls);
+        if (!falls) continue;
+        assert.ok(pending()[0].blocks.length > 0, 'real wall mass must enter the debris solver');
+        assert.equal(trace(w, x, upper ? y : 3.8, wall.z + 2, 0, 0, -1, 4), 4);
+        advance(70);
+        const replay = makeWorld(0);
+        for (const cut of w.cuts) applyCut(replay, cut);
+        assert.deepEqual(replay.walls[wall.serial].solids, wall.solids);
+        assert.ok(w.rubble.some(b => Math.abs(b.z - wall.z) < 3 && Math.abs(b.x - x) < 4));
+    }
+}
+
 export function checkFieldwork() {
     attend();
     simultaneousCare();
     work();
     windowsAndGround();
+    weakenedWalls();
     wave();
     sortie(8);
     sortie(16);

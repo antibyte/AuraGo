@@ -33,13 +33,51 @@ function unsupported(a, rows) {
     return best;
 }
 
+const masonry = new Set(['wall', 'lowerWall', 'upperWall', 'sill', 'arch']);
+
+// Inspect the edit log only on aircraft impacts. Measure to the damaged
+// masonry itself, excluding cuts through glazing and the outer render skin.
+export function airstrikePressure(g, p) {
+    const w = g.world, weak = new Map();
+    for (const c of w.cuts) {
+        if (c[7] !== 2 && !(c[7] === 0 && !c[8])) continue;
+        const a = w.walls[c[6]];
+        if (!a || a.failed || a.gone || !a.solids?.length || !masonry.has(a.kind)) continue;
+        const frame = w.frames[a.member];
+        if (frame?.kind !== 'building' || frame.gone || frame.failing) continue;
+        const x0 = Math.max(a.x0, c[0]), x1 = Math.min(a.x1, c[3]);
+        const y0 = Math.max(a.y, c[1]), y1 = Math.min(a.y + a.h, c[4]);
+        const z0 = Math.max(a.z0, c[2]), z1 = Math.min(a.z1, c[5]);
+        if (x1 <= x0 || y1 <= y0 || z1 <= z0) continue;
+        const distance = Math.hypot(Math.max(0, x0 - p.x, p.x - x1),
+            Math.max(0, y0 - p.y, p.y - y1), Math.max(0, z0 - p.z, p.z - z1));
+        if (distance > 30) continue;
+        // Prefer a broad breach over a chip. A closer wave takes more of
+        // the adjacent wall with it, but never the entire undamaged block.
+        const n = a.w < a.d ? 0 : 2, u = 2 - n;
+        const low = n ? x0 : z0, high = n ? x1 : z1;
+        const span = high - low, strength = 1 - distance / 30;
+        const score = span + strength;
+        if (weak.has(a) && weak.get(a).score >= score) continue;
+        const mid = (low + high) / 2, half = 1.15 + strength + span / 2;
+        const center = n ? frame.x : frame.z, extent = (n ? frame.width : frame.depth) / 2;
+        const start = Math.max(center - extent, mid - half), end = Math.min(center + extent, mid + half);
+        const y = Math.max(a.y, Math.min(y0 - 0.35, a.y + a.h - 1.25));
+        if (a.solids.some(b => b[u] < end && b[u + 3] > start && b[4] > y))
+            weak.set(a, { n, u, start, end, y, score, delay: distance / 343 });
+    }
+    // Let lower failures take overlapping upper courses with them.
+    for (const [a, gap] of [...weak].sort((a, b) => a[1].y - b[1].y)) schedule(g, a, gap);
+}
+
 function schedule(g, a, gap) {
     const w = g.world;
-    const [cx, cz, , , h] = w.site.blocks[a.bearing];
+    const block = a.bearing ?? w.frames[a.member].block;
+    const [cx, cz, , , h] = w.site.blocks[block];
     const { n, u } = gap;
     const wall = n ? a.z : a.x, side = Math.sign(wall - (n ? cz : cx));
-    const house = w.structures[w.homes.indexOf(a.bearing)];
-    const church = a.bearing === w.site.cathedral;
+    const house = w.structures[w.homes.indexOf(block)];
+    const church = block === w.site.cathedral;
     const roof = house ? 14.8 : church ? w.cathedral.eaves + 2.8 : h + 4.2;
     let lo = gap.start, hi = gap.end;
     // The internal shaft has independent piers. Exterior ladders rely on the facade.
@@ -57,11 +95,11 @@ function schedule(g, a, gap) {
     const x = n ? mid : wall, z = n ? wall : mid;
     // Several courses of one facade can lose support in the same update.
     if (w.falling.some((f) => f.n === n && f.wall === wall && f.lo < hi && f.hi > lo)) return;
-    const release = g.time + 0.16;
+    const release = g.time + 0.16 + (gap.delay || 0);
     const height = house ? 12.8 : church ? w.cathedral.eaves : h;
     const duration = Math.sqrt((height + 0.6) / 5.6);
     a.failed = true;
-    w.falling.push({ id: -1, team: -1, serial: a.serial, n, u, x, z, y: Math.max(0.35, gap.y),
+    w.falling.push({ id: -1, team: -1, serial: a.serial, block, n, u, x, z, y: Math.max(0.35, gap.y),
         side, wall, lo, hi, roof, release, duration, land: release + duration });
 }
 
@@ -69,7 +107,7 @@ function schedule(g, a, gap) {
 // the fracture. Cut shutters on the outer skin without widening the hole.
 function breakWindows(g, f, lost) {
     const w = g.world, { n, u, side, wall, serial } = f;
-    const i = w.walls[serial].bearing;
+    const i = f.block;
     const [x, z, width, depth, h] = w.site.blocks[i];
     const center = n ? x : z, length = n ? width : depth;
     const shards = [];
@@ -197,8 +235,8 @@ function failFrame(g, frame) {
     frame.failing = true;
     const w = g.world;
     // Unreleased facade pieces now belong to this larger failure.
-    w.falling = w.falling.filter(f => f.released || f.frame || w.walls[f.serial]?.bearing !== frame.block ||
-        frame.block === undefined);
+    if (frame.block !== undefined)
+        w.falling = w.falling.filter(f => f.released || f.block !== frame.block);
     const n = Math.abs(state.x) > Math.abs(state.z) ? 0 : 2;
     const side = Math.sign(n ? state.z : state.x) || (frame.serial % 2 ? 1 : -1);
     const moment = Math.hypot(state.x, state.z);

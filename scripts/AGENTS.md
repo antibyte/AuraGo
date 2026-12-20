@@ -135,7 +135,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Check the rendered window openings on every site and the medic's
   posture, gaze, hand reach and return to idle.
   The offline
-  `test-voxel-territory-retention.mjs` checks the camera, respawn poses,
+  `test-voxel-territory-retention.mjs` checks the camera, supported and airborne respawn poses,
   empty bags, landed debris and both team-specific uniform markers. Test
   close-range exposure, smoke, elevation, ordinary spotting and bot fire
   discipline with handheld and mounted guns in the specialist suite. Exercise
@@ -156,7 +156,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `test-voxel-territory-stations.mjs` checks emplacements, heat and repair
   clocks, landing patches, timed film cues and localized radio and dialogue.
   `test-voxel-territory-fieldwork.mjs` checks medic approach, exclusive treatment and handover, timed class actions, round
-  limits, the moving aircraft and drops, pressure travel, glass and crater depth.
+  limits, the moving aircraft and drops, pressure travel, the 30 m damaged-wall
+  boundary, overlapping waves, replay, glass and crater depth.
   `test-voxel-territory-physics.mjs` verifies JavaScript parity, load transfer,
   upper-storey failure and replay, impact timing, continuous contacts,
   signed bends and articulated falls with secondary impulses and edge release.
@@ -170,7 +171,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   release, damage order, post contests and incremental route parity on
   all maps. `test-voxel-territory-rendering.mjs` checks transparent draws,
   occluder exclusion for cutouts, transform invalidation, vertex ranges,
-  packed material IDs, grain continuity
+  dark weapon finishes, clear optic apertures, packed material IDs, grain continuity
   after cuts, exposed metal faces, blade and blood tags and asynchronous profile cleanup.
   `test-voxel-territory-fixtures.mjs` checks shot and blast damage,
   relighting, glass sound rotation, receiver gain at interaction distance,
@@ -210,7 +211,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   stacked poses at three frame rates, reduced motion and support loss.
   It runs `test-voxel-territory-collapse.mjs` to compare
   damaged supports, window edges and rubble with scene rays, player footing,
-  bot paths, crouched cover and replay after a graphics change.
+  bot paths, crouched cover and replay after a graphics change. Check
+  footing at partial cuts, full drops and tower landings during idle and work.
   Check isolated floor sections, gate post and beam failures, both leaf poses
   and full structural failures across all maps. Cover lost attachment meshes,
   crush damage to humans and bots, escapes and intervening floors.

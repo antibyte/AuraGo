@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { kitFinish } from './surface-materials.js';
+import { Gunmetal, kitFinish } from './surface-materials.js';
+import { scopeGlass } from './rifle-optics.js';
 import { applyFinish } from './surface-light.js';
 import { facePart, uniformColors } from './field-portrait.js';
 import { gunGrip } from './heavy-mg-view.js';
@@ -16,6 +17,13 @@ import { startRise, woundedHit, woundedMotion } from './recovery.js';
 import { crawlPose } from './crawl-pose.js';
 
 function partGeometry(data, palette, name) {
+    if (name.startsWith('prop')) {
+        // These slots are shared with uniforms. Override only the weapon.
+        palette = palette.slice();
+        palette[2] = new T.Color(Gunmetal.edge);
+        palette[8] = new T.Color(Gunmetal.barrel);
+        palette[14] = new T.Color(Gunmetal.receiver);
+    }
     const tags = new Uint8Array(data.length / 2);
     const positions = [],
         colors = [],
@@ -547,6 +555,7 @@ function transitions(rig) {
 }
 
 export function armory(kit) {
+    const glass = scopeGlass();
     // A boot, sleeve or shared helmet needs one GPU mesh for all soldiers
     // using the same actual colours, regardless of class and skin variant.
     const used = new Map();
@@ -656,7 +665,17 @@ export function armory(kit) {
                 sleeve.upper.visible = false;
             }
         }
-        const regular = prop.geometry;
+        const receiver = prop, regular = receiver.geometry;
+        let lens;
+        if (role === 4) {
+            // WebGL hides the source mesh when instancing opaque parts.
+            // Attach the glass alongside it under the same animation pivot.
+            prop = group(body);
+            prop.position.copy(receiver.position);
+            receiver.position.set(0, 0, 0);
+            lens = glass.clone();
+            prop.add(receiver, lens);
+        }
         const rig = { root, body, limbs, head, prop, pack, sleeves };
         const sample = movement();
         const transition = first ? null : transitions(rig);
@@ -684,7 +703,8 @@ export function armory(kit) {
                 mesh.material.dispose();
                 cache.set(item, mesh.geometry.scale(0.8, 0.8, 0.8).translate(0, -0.04, -0.055));
             }
-            prop.geometry = item ? cache.get(item) : regular;
+            receiver.geometry = item ? cache.get(item) : regular;
+            if (lens) lens.visible = !item;
             const launch = a.hp && a.fall?.launch;
             const recovery = launch && time >= launch.riseAt && launch.stance ? launch : undefined;
             if (recovery) {
@@ -753,6 +773,8 @@ export function armory(kit) {
         dispose: () => {
             cache.forEach((g) => g.dispose());
             cache.clear();
+            glass.geometry.dispose();
+            glass.material.dispose();
             material.dispose();
         },
     };

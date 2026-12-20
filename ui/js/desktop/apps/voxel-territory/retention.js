@@ -57,7 +57,11 @@ export function retiredUnits(root, inView) {
         const sphere = box.getBoundingSphere(new Sphere());
         const { x, y, z } = sphere.center;
         if (!inView(x, y, z, sphere.radius)) return;
-        retired.push({ node, sphere, cuts: world.cuts.length, x, z, floor: floorAt(world, x, z, y) });
+        const floor = floorAt(world, x, z, y);
+        // A cut and the next life can arrive together. Do not anchor a
+        // still-falling pose to a different storey several metres below it.
+        if (box.min.y > floor + 0.18) return;
+        retired.push({ node, sphere, cuts: world.cuts.length, x, z, floor });
         units[a.id] = null;
     }
     return { clear, update, release };

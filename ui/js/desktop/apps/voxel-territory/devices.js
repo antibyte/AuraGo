@@ -7,7 +7,7 @@ import { flightTick, flightView, requestFlight } from './airstrike.js';
 import { ignite, blastCloud } from './heat.js';
 import { atDepot, fuseSeconds, missionRadio, objectiveImpact } from './escort.js';
 import { exposedProps, fractureProp } from './object-damage.js';
-import { structureTick } from './collapse.js';
+import { airstrikePressure, structureTick } from './collapse.js';
 import { damageLadders } from './ladder-damage.js';
 import { fell } from './timber.js';
 import { applyCut, chipAt, breach, streetHeight, burstGlass } from './erosion.js';
@@ -103,6 +103,8 @@ export function blast(g, p) {
         else destroyed.push(b);
     }
     if (p.kind === 'support') {
+        // Only damage present before this bomb can start a remote collapse.
+        airstrikePressure(g, p);
         const panes = burstGlass(w, p, g.time);
         if (panes.length) event(g, 'glass', owner, '', { panes });
     }

@@ -25,6 +25,17 @@ export function checkRetention() {
     bodies.update(world);
     assert.equal(node.parent, root, 'visible pose removed on respawn');
 
+    // The collapse can reach the renderer in the same snapshot as the
+    // respawn. A pose in mid-air is never a settled body on the street below.
+    const airborne = node.clone();
+    airborne.position.y = 3.7;
+    root.add(airborne);
+    const falling = { root: airborne, life: 3, corpse: true };
+    const active = [falling];
+    bodies.release(active, { id: 0, life: 4, hp: 100 }, world);
+    assert.ok(active[0] === falling, 'unsupported rig frozen in the scene');
+    root.remove(airborne);
+
     const history = { inView: frame.contains };
     const pool = size => {
         const mesh = new InstancedMesh(node.geometry, node.material, size);

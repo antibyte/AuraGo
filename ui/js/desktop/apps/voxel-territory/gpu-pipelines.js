@@ -66,7 +66,7 @@ export async function pipelines(device, format) {
             alpha: { srcFactor: 'zero', dstFactor: 'one' },
         } }, transparent[1]], 'triangle-list', false),
         lines: render(main, scene, 'mesh', 'shade', transparent, 'line-list', false),
-        overlay: render(main, null, 'mesh', 'hands', [screen]),
+        overlay: render(main, null, 'mesh', 'hands', [blend(screen)]),
         particles: render(spray, null, 'sprite', 'glow', transparent, 'triangle-strip', false),
         flash: render(spray, null, 'sprite', 'glow', [blend(screen)], 'triangle-strip', false),
         smoke: render(volume, veil, 'bounds', 'integrate', [blend(hdr, true)], 'triangle-strip'),
