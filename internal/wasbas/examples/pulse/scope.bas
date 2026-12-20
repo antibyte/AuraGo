@@ -1,5 +1,6 @@
 ' PULSE 128 / the instruments. The readouts sample real time, never target FPS.
 Import engine
+Import quality
 
 Dim names() As String = {"CORONA", "UNDERTOW", "KNOT", "RED SHIFT"}
 Dim white As Integer = &HEEF4FF
@@ -9,7 +10,7 @@ Dim sun As Integer = &HFFA363
 Dim history(95) As Double
 Dim head As Integer
 
-Public Sub Instruments(scene As Integer, age As Double, simd As Boolean, fps As Integer, rate As Integer, tenths As Integer, mic As Double, muted As Boolean, bass As Double, body As Double, air As Double)
+Public Sub Instruments(scene As Integer, age As Double, simd As Boolean, mic As Double, muted As Boolean, bass As Double, body As Double, air As Double)
     Dim i, x, y, ink As Integer
     Dim a, v As Double
     Dim label As String
@@ -52,7 +53,9 @@ Public Sub Instruments(scene As Integer, age As Double, simd As Boolean, fps As 
         DrawText 1138, 35, "LIVE", white
     End If
     TextSize 13
-    DrawText 917, 88, "8,192 x " & banks * 128 & "   /   x^2 - c", soft
+    label = "FIXED"
+    If automatic Then label = "AUTO"
+    DrawText 917, 88, "8,192 x " & banks * 128 & "  /  " & label & " " & banks & "x  " & strands & " STRANDS", soft
     ' Scrolling strip of sound levels. A voice adds a warm marker.
     history(head) = bass * 6 + body * 5 + air * 10 + Max(0.0, mic) * 32
     head = (head + 1) Mod 96

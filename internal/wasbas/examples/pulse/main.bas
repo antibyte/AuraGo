@@ -1,19 +1,19 @@
 ' PULSE 128 / select Release for SIMD. Click inside the picture for sound.
 ' Space throws a shock wave. Drag to rotate. 1-4 select a scene. H hides
-' the instruments, M toggles music, T switches between 1 and 8 banks.
+' the instruments, M toggles music, T cycles automatic, 1 and 8 banks.
 ' Enable the microphone in the IDE toolbar to modulate the field by voice.
 ' Music: two loops cut from Galactic Temple by yd (CC0), 22,050 Hz mono.
 ' https://opengameart.org/content/galactic-temple
 Import engine
+Import quality
 Import light
 Import stage
 Import scope
 
 Dim t, dt, age, kick, bass, midBand, air, voice, mic, spin, pitch, blast As Double
-Dim lastX, lastY, scene, track, songs(1), oldTick, tick, elapsed As Integer
+Dim lastX, lastY, scene, track, songs(1), oldTick, tick, drawMs As Integer
 Dim hidden, muted, dragging, simd As Boolean
 Dim power, bump As Double
-Dim epoch, samples, spent, rate, tenths, fps As Integer
 
 Sub Music()
     If track > 0 Then StopSound track
@@ -43,11 +43,13 @@ Sub Controls()
         Music
     End If
     If KeyHit(KEY_T) Then
-        banks = 9 - banks
-        epoch = tick
-        samples = 0
-        spent = 0
-        fps = 0
+        If automatic Then
+            SelectLoad 1
+        ElseIf banks = 1 Then
+            SelectLoad 8
+        Else
+            SelectLoad 0
+        End If
     End If
     If MouseDown(1) Then
         If dragging Then
@@ -75,10 +77,11 @@ Catch missing As RuntimeError When missing.Number = 53
     muted = True
 End Try
 Music
+' The headless gallery clock stays at zero during setup and simulates 60 Hz.
+If Millisecs() > 0 Then SelectLoad 0 Else SelectLoad 1
 oldTick = Millisecs()
-epoch = oldTick
+tick = oldTick
 Do
-    tick = Millisecs()
     dt = Max(0, Min(0.1, (tick - oldTick) / 1000.0))
     oldTick = tick
     t += dt
@@ -96,20 +99,11 @@ Do
     blast = Max(0.0, blast - dt * 0.86)
     Solve t, Min(1.0, 0.2 + kick * 0.65 + voice)
     Paint scene, t, age, spin, pitch, kick, midBand, air, voice, blast
-    ' Count only completed frames in the reported wall time interval.
-    elapsed = tick - epoch
-    If elapsed >= 800 AndAlso samples > 0 Then
-        fps = CInt(samples * 1000.0 / elapsed)
-        rate = CInt(samples * banks * 1048.576 / elapsed)
-        tenths = CInt(spent * 10.0 / samples)
-        samples = 0
-        spent = 0
-        epoch = tick
-    End If
     If Not hidden Then
-        Instruments scene, age, simd, fps, rate, tenths, mic, muted OrElse track = 0, bass, midBand, air
+        Instruments scene, age, simd, mic, muted OrElse track = 0, bass, midBand, air
     End If
-    samples += 1
-    spent += kernelMs
+    If automatic Then drawMs = Millisecs() - tick
     Flip
+    tick = Millisecs()
+    MeasureFrame tick - oldTick, drawMs
 Loop
