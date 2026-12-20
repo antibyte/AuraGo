@@ -3028,11 +3028,10 @@ function firingEffects() {
     const core = overlay.getObjectByName('vt-flash-core');
     const remote = fx.world.getObjectByName('vt-flash-core');
     const smoke = overlay.getObjectByName('vt-flash-haze');
-    function frame(events, local, reduced = false) {
+    function frame(events, local, reduced = false, model = local ? first : bot) {
         lamp.intensity = 0;
         fx.begin(s, events, reduced);
-        const a = fx.present(p),
-            model = local ? first : bot;
+        const a = fx.present(p);
         model.update(
             a,
             s.time,
@@ -3086,6 +3085,37 @@ function firingEffects() {
         }
     frame([{ ...shot, time: s.time, type: 'swing' }], true);
     assert.ok(!core.visible && !smoke.visible);
+    // The scout's animation pivot groups the opaque receiver and scope glass.
+    // Exercise both the spectator and hand paths across weapon changes.
+    p.role = 4;
+    for (const local of [false, true]) {
+        const scout = rig.soldier(0, p.role, 0, local);
+        const { prop } = scout;
+        const glass = prop.getObjectByName('Scope glass');
+        const receiver = prop.children.find(part => part !== glass);
+        assert.ok(glass && receiver?.isMesh);
+        // The lens may precede the barrel in draw order.
+        prop.children.reverse();
+        for (const slot of [3, 2, 3]) {
+            p.slot = slot;
+            s.time++;
+            const node = frame([{ ...shot, slot, time: s.time }], local, false, scout);
+            const mesh = node === prop ? receiver : node;
+            const cells = local ? core : remote;
+            assert.ok(cells.visible && cells.count > 0);
+            const matrix = new Matrix4();
+            cells.getMatrixAt(0, matrix);
+            const point = mesh.worldToLocal(new Vector3().setFromMatrixPosition(matrix));
+            mesh.geometry.computeBoundingBox();
+            assert.ok(point.z < mesh.geometry.boundingBox.min.z && Math.hypot(point.x, point.y) < 0.06,
+                'scout flash detached from active barrel');
+        }
+    }
+    s.time++;
+    fx.begin(s, [{ ...shot, slot: 3, time: s.time }], false);
+    fx.draw(p, new Scene(), camera);
+    fx.finish();
+    assert.ok(!remote.visible && !core.visible, 'missing weapon emitted a flash');
     rig.dispose();
     for (const group of [fx.world, overlay])
         group.traverse((m) => {

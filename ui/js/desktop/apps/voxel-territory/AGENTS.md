@@ -10,6 +10,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - The sibling window adapter owns asynchronous loading, retry and cancellation per window.
   Explain the selected role above its kit in one or two localised sentences.
   `game.js` owns the lifecycle from menu to results and cleanup.
+  Reserve the next frame before drawing so a single failed effect cannot
+  stop the menu flight when leaving a match. Cancel it on disposal.
   Stop the match at the whistle. `outro.js` moves only presentation copies near the
   final objective or decisive elimination. Keep the closing shot in colour, the
   winner's pennant and compact results at the foot of the screen and the camera
@@ -252,7 +254,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Keep the inset glove and staggered end caps clear of the sleeve planes,
   preserving palm targets and the shared wrist pivot.
   `muzzle.js` draws short flashes, light and fading wisps from new shot and launch
-  events, anchored to the active mesh in either view. Clear them on reset and
+  events, anchored to the active mesh in either view. For grouped weapons
+  use the opaque receiver, never the pivot or glass. Skip a missing barrel.
+  Clear effects on reset and
   reduced motion. Keep the visual follow-through separate from the selected slot.
   `motion.js` derives gait, weight transfer, breathing and contact timing from
   each interpolated pose. `footwork.js` plants the boots in world space and

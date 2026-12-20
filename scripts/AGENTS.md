@@ -197,7 +197,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   landings on the rendered joints in the presentation suite. Sample all four
   rises from both back and front, including a held frame and interrupted
   help gestures. Keep dead and reduced-motion poses still. Check the room layouts,
-  frames and event-driven flashes in both camera views there as well. Verify
+  frames and event-driven flashes in both camera views there as well. Cover
+  the grouped scout rifle, pistol swaps, lens order and a missing barrel. Verify
   both renderers' light volume updates and disposal, GPU cancellation, changed index
   uploads and display-limited quality there. Check depth reconstruction and
   millimetre separation under both camera projections. Check both exterior ladder orientations

@@ -603,6 +603,9 @@ export async function mountGame(host, ctx) {
     let frames = 0;
     function update(now) {
         if (dead) return;
+        // Keep the next frame and menu flight alive if a single effect fails.
+        // dispose() can cancel this reservation, even during the current draw.
+        frame = requestAnimationFrame(update);
         const visible = !document.hidden && focus() && (mode !== 'film' || document.hasFocus());
         if (!visible && active) suspend();
         if (visible && !active && (mode === 'menu' || mode === 'result' || mode === 'film')) sound.pause(false);
@@ -667,7 +670,6 @@ export async function mountGame(host, ctx) {
             sound.consume(events, pov, view.world(), hud.caption);
             hud.update(s, view, zoom, events);
         }
-        frame = requestAnimationFrame(update);
     }
     function dispose() {
         if (dead) return;

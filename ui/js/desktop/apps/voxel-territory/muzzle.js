@@ -189,7 +189,7 @@ export function muzzleEffects(overlay) {
     function draw(a, node, camera, handLight, scoped = false) {
         const e = live.get(a.id);
         if (!e) return;
-        if (!a.hp || a.climbing || a.slot !== e.slot) {
+        if (!node || !a.hp || a.climbing || a.slot !== e.slot) {
             live.delete(a.id);
             return;
         }
@@ -197,9 +197,16 @@ export function muzzleEffects(overlay) {
             age = time - e.start;
         const size = e.slot >= 5 ? 1.49 : e.slot === 2 ? 0.69 : a.role === 0 ? 1.07 : a.role === 4 ? 0.87 : 0.94;
         if (age < e.duration || local !== e.local) {
-            node.updateWorldMatrix(true, false);
-            pos.copy(tip(node.geometry)).applyMatrix4(node.matrixWorld);
-            node.getWorldQuaternion(rotation);
+            // Scoped weapons animate an opaque receiver and translucent glass
+            // on one pivot. The receiver can also swap to a pistol mid-pose.
+            const barrel = node.isMesh ? node : node.children.find(part => part.isMesh && !part.material.transparent);
+            if (!barrel?.geometry?.attributes?.position?.count) {
+                live.delete(a.id);
+                return;
+            }
+            barrel.updateWorldMatrix(true, false);
+            pos.copy(tip(barrel.geometry)).applyMatrix4(barrel.matrixWorld);
+            barrel.getWorldQuaternion(rotation);
             e.pose.compose(pos, rotation, unit);
             e.local = local;
         }
