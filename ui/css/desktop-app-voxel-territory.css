@@ -368,7 +368,7 @@
     color: var(--brass);
     margin-bottom: -0.8cqh;
 }
-.vt-game .vt-operation { font-weight: 400; }
+.vt-game .vt-operation { font-weight: 400; text-transform: uppercase; }
 .vt-game .vt-arrow {
     font: 28px/1 Arial;
     padding: 1px 14px 5px;
@@ -589,9 +589,12 @@
     color: #fff9e6;
     margin: 0.04em 0 0.24em;
     text-transform: uppercase;
+    text-wrap: balance;
     overflow-wrap: anywhere;
     letter-spacing: 0.012em;
 }
+/* The Greek fallback is wider than the condensed title face. */
+.vt-game .vt-mission:lang(el) { font-size: clamp(28px, 3.3cqw, 66px); }
 .vt-game .vt-task {
     display: flex;
     align-items: baseline;
@@ -1711,6 +1714,7 @@
     }
     .vt-game .vt-paper { width: 34%; margin-bottom: 15px; }
     .vt-game .vt-mission { font-size: clamp(27px, 6.9cqw, 42px); }
+    .vt-game .vt-mission:lang(el) { font-size: min(5.3cqw, 40px); }
     .vt-game .vt-kicker { letter-spacing: 0.03em; }
     .vt-game .vt-sheet {
         flex: none;

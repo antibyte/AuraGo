@@ -1,6 +1,6 @@
 import { filmCaption, runningTime } from './briefing.js';
 import { clamp, sites, teams } from './maps.js';
-import { button, el, missionKeys } from './panels.js';
+import { button, el, mapTitle, missionKeys } from './panels.js';
 
 // Draw the etched insignia in film coordinates. All strokes and optical
 // titles share the same gate weave and retain the output display resolution.
@@ -73,9 +73,14 @@ export function printFilm(root, m, reel, tr, reduced, skip, spectator) {
     const arena = reel.id >= 7;
     const steps = missionKeys[m.index].map(tr);
     const rules = reel.id === 8 ? tr('panzerfaustInfo').replace('{players}', 2 * m.teamSize) : tr('survivalInfo');
-    const title = arena ? (reel.id === 7 ? tr('survival') : tr('launcher') + ' ∞') : site.name;
+    const name = mapTitle(m.index, tr);
+    const title = arena ? (reel.id === 7 ? tr('survival') : tr('launcher') + ' ∞') : name;
     const side = spectator ? attack : m.team;
-    const role = arena ? site.name : tr(teams[side]) + '   /   ' + tr(side === attack ? 'attack' : 'defend');
+    const role = arena ? name : tr(teams[side]) + '   /   ' + tr(side === attack ? 'attack' : 'defend');
+    const locale = document.documentElement.lang.split(/[-_]/)[0] || 'de';
+    const heading = name.toLocaleUpperCase(locale);
+    const roleHeading = role.toLocaleUpperCase(locale);
+    const stamp = tr('trainingFilm').toLocaleUpperCase(locale) + '   ·   VT  ' + String(m.index + 1).padStart(2, '0');
     const tasks = arena ? rules : steps.join(' · ');
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', [title, role, tasks].join('. '));
@@ -98,7 +103,6 @@ export function printFilm(root, m, reel, tr, reduced, skip, spectator) {
             if (subtitle.textContent !== cue) subtitle.textContent = cue;
         }
         const opening = shot === 0, finale = shot === 4;
-        const stamp = tr('trainingFilm').toUpperCase() + '   ·   VT  ' + String(m.index + 1).padStart(2, '0');
         const ink = '#f9f6e8';
         c.save();
         c.fillStyle = opening ? 'rgba(0,0,0,.37)' : finale ? 'rgba(0,0,0,.39)' : 'rgba(0,0,0,.04)';
@@ -135,13 +139,13 @@ export function printFilm(root, m, reel, tr, reduced, skip, spectator) {
         if (opening || finale) {
             const length = Math.min(w * 0.72, unit * 1.15);
             wings(c, cx, cy - unit * 0.207, unit * 0.057);
-            text(opening ? stamp : role.toUpperCase(), cx, cy - unit * 0.092, unit * 0.034, mono);
+            text(opening ? stamp : roleHeading, cx, cy - unit * 0.092, unit * 0.034, mono);
             line(cx, cy - unit * 0.053, length, unit * 0.0025);
             if (opening) {
-                text(site.name.toUpperCase(), cx, cy + unit * 0.031, unit * 0.145, 'VTHead, sans-serif', length * 1.04);
+                text(heading, cx, cy + unit * 0.031, unit * 0.145, 'VTHead, sans-serif', length * 1.04);
                 line(cx, cy + unit * 0.12, length, unit * 0.005);
                 line(cx, cy + unit * 0.13, length, unit * 0.0016);
-                text(arena ? title : role.toUpperCase(), cx, cy + unit * 0.188, unit * 0.036, mono);
+                text(arena ? title : roleHeading, cx, cy + unit * 0.188, unit * 0.036, mono);
             } else if (arena || m.mode === 'stopwatch') {
                 lines(arena ? rules : tr('stopwatchInfo'), cy + unit * 0.057, unit * 0.047);
             } else if (side !== attack) {

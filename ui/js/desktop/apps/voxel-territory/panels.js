@@ -48,6 +48,8 @@ export function button(text, action, cls = '', active = false) {
 }
 export const clockText = (seconds) =>
     String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
+// Titles follow stable site IDs, independent of campaign order and film variant.
+export const mapTitle = (index, tr) => tr('mapName' + index);
 export const missionKeys = [
     ['port', 'bridge', 'cargo'],
     ['pumps', 'water', 'transport'],
@@ -301,16 +303,17 @@ export function createPanels(root, tr, actions, profile) {
         mode.classList.add('vt-formats');
         const chapter = el('div', 'chapter');
         const side = chapterStart(m.index);
+        const sandstorm = tr('campaignSandstorm'), winterLine = tr('campaignWinterLine');
         chapter.append(
             button('‹', () => actions.change({ index: 3 - side }), 'arrow'),
-            el('strong', 'operation', side ? 'II  /  WINTERLINIE' : 'I  /  SANDSTURM'),
+            el('strong', 'operation', side ? 'II  /  ' + winterLine : 'I  /  ' + sandstorm),
             button('›', () => actions.change({ index: 3 - side }), 'arrow'),
         );
         const tabs = el('div', 'tabs');
-        const nextChapter = side ? 'Sandsturm' : 'Winterlinie';
+        const nextChapter = side ? sandstorm : winterLine;
         for (const arrow of chapter.querySelectorAll('button')) arrow.setAttribute('aria-label', nextChapter);
         missions(m.index).forEach((i, slot) => {
-            const tab = button(sites[i].name, () => actions.change({ index: i }), 'tab', i === m.index);
+            const tab = button(mapTitle(i, tr), () => actions.change({ index: i }), 'tab', i === m.index);
             tab.prepend(el('span', 'number', '0' + (slot + 1)));
             tab.setAttribute('aria-pressed', String(i === m.index));
             if (i === m.index) tab.append(insignia('star'));
@@ -322,7 +325,8 @@ export function createPanels(root, tr, actions, profile) {
         map.width = 480;
         map.height = 320;
         mapView(map, m.index, null, false, arena(m.mode));
-        map.setAttribute('aria-label', tr('map') + ' · ' + site.name);
+        const name = mapTitle(m.index, tr);
+        map.setAttribute('aria-label', tr('map') + ' · ' + name);
         paper.append(
             map,
             el('span', 'seal', arena(m.mode) ? versus(m.teamSize) : tr(m.team === m.index % 2 ? 'attack' : 'defend')),
@@ -335,7 +339,7 @@ export function createPanels(root, tr, actions, profile) {
                 'kicker',
                 tr(m.index < 3 ? 'africa' : 'europe') + '   /   ' + (Number.isInteger(minutes) ? minutes : clockText(minutes * 60)) + ' MIN',
             ),
-            el('h2', 'mission', site.name),
+            el('h2', 'mission', name),
         );
         const replay = button('▶  ' + tr('showFilm'), actions.film, 'replay');
         orders.querySelector('.vt-kicker').append(replay);
@@ -403,7 +407,7 @@ export function createPanels(root, tr, actions, profile) {
         observe.title = tr('freeFlight') + '  /  ' + tr('botView');
         observe.prepend(insignia('scout'));
         launch.append(observe);
-        if (saved) launch.append(button(tr('resume') + ' · ' + sites[saved.index].name, actions.resume, 'resume'));
+        if (saved) launch.append(button(tr('resume') + ' · ' + mapTitle(saved.index, tr), actions.resume, 'resume'));
         const st = profile.data.stats;
         sheet.append(
             launch,
@@ -559,7 +563,7 @@ export function createPanels(root, tr, actions, profile) {
         panel.setAttribute('aria-label', title);
         const flag = el('div', 'pennon'), words = el('div', 'verdict'), score = el('div', 'finalScore');
         flag.append(insignia(['star', 'soldier', 'wings'][s.winner]));
-        const location = sites[s.index].name + '  /  ' + clockText(s.time);
+        const location = mapTitle(s.index, tr) + '  /  ' + clockText(s.time);
         words.append(el('small', 'dispatch', location), el('h2', 'heading', title));
         score.append(el('small', 'scoreTitle', tr('scores')), el('strong', '', s.score.join(' – ')));
         header.append(flag, words, score);
@@ -592,7 +596,7 @@ export function createPanels(root, tr, actions, profile) {
         if (next !== undefined) {
             const advance = button(tr('next'), actions.advanceCampaign, 'launch');
             timer = el('span', 'countdown', clockText(seconds));
-            advance.append(el('br'), sites[next].name + ' · ', timer);
+            advance.append(el('br'), mapTitle(next, tr) + ' · ', timer);
             actionsRow.append(advance);
         }
         actionsRow.append(button(tr('leave'), actions.leave, 'option'));

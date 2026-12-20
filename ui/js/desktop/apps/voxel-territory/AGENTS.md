@@ -17,6 +17,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   winner's pennant and compact results at the foot of the screen and the camera
   still under reduced motion. Keep antibyte in the AuraGo contributor credits.
 - `maps.js` keeps the seven site IDs stable for checkpoints and geometry. Use
+  `mapTitle(index, tr)` from `panels.js` for the menu, resume, film titles and
+  results. Resolve `mapName0`–`mapName6` by site ID in the selected UI language,
+  even for shared arena reels and English narration. Localize both chapter
+  titles and their navigation labels through the same dictionary. Use
   `missions()` and `nextMission()` for the two itineraries. Frostpass is second in
   Sandsturm and Salzpfanne closes Winterlinie. Selecting a mission keeps the
   chosen format. In Campaign, deploy or spectate from that mission and advance

@@ -154,7 +154,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   charge use, repairs, capture rates, first aid, combat cues, soldier batching,
   world-space and transformed effect instances and draw-list retirement.
   `test-voxel-territory-stations.mjs` checks emplacements, heat and repair
-  clocks, landing patches, timed film cues and localized radio and dialogue.
+  clocks, landing patches, localized map and campaign titles, timed film
+  cues and localized radio and dialogue in all sixteen desktop languages.
   `test-voxel-territory-fieldwork.mjs` checks medic approach, exclusive treatment and handover, timed class actions, round
   limits, the moving aircraft and drops, pressure travel, the 30 m damaged-wall
   boundary, overlapping waves, replay, glass and crater depth.

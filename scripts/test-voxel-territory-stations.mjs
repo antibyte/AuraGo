@@ -7,6 +7,8 @@ import { FRAME } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { fallingMasonry } from '../ui/js/desktop/apps/voxel-territory/collapse-view.js';
 import { captions, speechKey } from '../ui/js/desktop/apps/voxel-territory/captions.js';
 import { programme, filmCaption } from '../ui/js/desktop/apps/voxel-territory/briefing.js';
+import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
+import { mapTitle } from '../ui/js/desktop/apps/voxel-territory/panels.js';
 import { steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
 import { createMatch, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { blast } from '../ui/js/desktop/apps/voxel-territory/devices.js';
@@ -21,6 +23,14 @@ function subtitles() {
     for (const locale of 'cs da de el en es fr hi it ja nl no pl pt sv zh'.split(' ')) {
         const dict = read('ui/lang/desktop/' + locale + '.json');
         const text = id => dict['voxel_territory.' + id];
+        const titles = sites.map((site, index) => {
+            const title = mapTitle(index, text);
+            assert.ok(title?.trim(), locale + ' title for ' + site.name);
+            if (locale === 'de') assert.equal(title, site.name);
+            return title;
+        });
+        assert.equal(new Set(titles).size, sites.length, locale + ' map titles');
+        for (const key of ['campaignSandstorm', 'campaignWinterLine']) assert.ok(text(key)?.trim(), locale + ' ' + key);
         for (const [path, take] of Object.entries(takes)) {
             const [group, id] = path.split('/');
             if (!['radio', 'tunnel'].includes(group)) continue;
