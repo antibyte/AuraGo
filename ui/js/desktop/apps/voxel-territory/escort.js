@@ -3,6 +3,7 @@ import { event, points } from './rules.js';
 import { trace, rebuild } from './world.js';
 import { ignite } from './heat.js';
 import { roadHeight, vessels } from './frostpass.js';
+import { insideConvoy } from './convoy.js';
 import { seconds } from './fieldwork.js';
 
 export const escortRadius = 4.5;
@@ -47,13 +48,27 @@ export function missionRadio(g, order, counter) {
     }
 }
 
+// Test the rotated hull at road height, including the space between tracks.
+// A mine on a different level or beside the vehicle must not fire remotely.
+export function tankOnMine(g, mine) {
+    const o = g.objective, t = g.world.convoy;
+    return o.tank && !o.broken && o.fired === undefined && mine.team !== g.attack && t?.tank &&
+        Math.abs(mine.y - roadHeight(mine.x)) < 0.4 && insideConvoy(t, mine.x, mine.z, mine.y - 0.26, 0.4, 0);
+}
+
 export function objectiveImpact(g, p, owner) {
     const o = g.objective;
     if (o.tank && !o.broken && o.fired === undefined && owner.team !== g.attack &&
-        (p.kind === 'launcher' || p.kind === 'mortar') && dist(o, p) < 6) {
-        const d = hullContact(g.world, p, p.y);
-        if (d === false || d >= 2.8) return;
-        const loss = (p.kind === 'launcher' ? 56 : 43) * clamp((2.8 - d) / 2.25, 0, 1);
+        (p.kind === 'launcher' || p.kind === 'mortar' || p.kind === 'mine') && dist(o, p) < 6) {
+        let loss;
+        if (p.kind === 'mine') {
+            if (!tankOnMine(g, p)) return;
+            loss = hullStrength / 5;
+        } else {
+            const d = hullContact(g.world, p, p.y);
+            if (d === false || d >= 2.8) return;
+            loss = (p.kind === 'launcher' ? 56 : 43) * clamp((2.8 - d) / 2.25, 0, 1);
+        }
         o.integrity = Math.max(0, o.integrity - Math.ceil(loss));
         if (!o.integrity) {
             o.broken = true;

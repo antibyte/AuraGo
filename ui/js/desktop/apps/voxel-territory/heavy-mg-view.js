@@ -80,13 +80,13 @@ export function mountedWeapon(scene, world) {
         }
     });
     const jacket = build(pivot, box => box(0, 0, -0.72, 0.082, 0.082, 0.67, black));
-    const [x, z, yaw] = world.site.emplacement;
+    const [x, z, yaw, y = 0] = world.site.emplacement;
     return (s, menu, reduced) => {
-        const m = s.gun ?? { x, z, yaw, y: 0, pitch: 0, heat: 0 };
+        const m = s.gun ?? { x, z, yaw, y, pitch: 0, heat: 0 };
         const pedestal = world.pedestal;
         root.visible = menu || !!s.gun;
         pedestal.gone = !root.visible;
-        pedestal.h = m.broken ? 1.02 : 1.41;
+        pedestal.h = m.broken ? Math.min(1.02, pedestal.intact) : pedestal.intact;
         pedestal.y = m.y;
         root.position.set(x, m.y, z);
         const actor = s.actors?.[m.user];

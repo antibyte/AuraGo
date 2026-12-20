@@ -187,8 +187,11 @@ export function makeWorld(index, launcherOnly = false) {
         wheel.parent = world.landmark;
     }
     if (site.emplacement) {
-        const [x, z] = site.emplacement;
-        world.pedestal = box(x, z, 0.39, 0.39, 1.41, 'emplacement');
+        const [x, z, , y = 0] = site.emplacement;
+        // The articulated receiver tilts down over the parapet. Only the
+        // stationary lower mount may occlude a downward shot here.
+        world.pedestal = box(x, z, 0.39, 0.39, pass ? 0.92 : 1.41, 'emplacement', y);
+        world.pedestal.intact = world.pedestal.h;
         world.pedestal.gone = launcherOnly;
     }
     rebuild(world);
@@ -454,7 +457,12 @@ export function rebuild(w, local = false) {
         if (affected) for (let j = i - WIDTH; j <= i + WIDTH; j += WIDTH)
             for (let k = j - 1; k <= j + 1; k++) if (k >= 0 && k < walk.length) affected.add(k);
     }
+    // Keep the doorway out of public paths even if an explosion forces
+    // a rebuild in the middle of its opening animation.
+    const shutter = w.pass?.door;
+    const threshold = shutter ? cell(shutter.x, shutter.z) : -1;
     function street(i) {
+        if (i === threshold) return update(i, 0, false);
         const { x, z } = point(i);
         const y = floorAt(w, x, z, ceiling, true);
         update(i, y, !(w.tunnel && opening(w.tunnel, x, z)) && clear(w, x, z, y, 0.45));
@@ -512,6 +520,17 @@ export function rebuild(w, local = false) {
     }
     const lift = w.pass?.lift;
     if (lift && !lift.gaps) join(cell(lift.x, lift.z), cell(lift.wall, lift.z));
+    if (shutter) {
+        // Only two rows change. Give authorised walkers their own shortest
+        // paths and cache, without rebuilding the world for each visitor.
+        const a = threshold - 1, b = threshold + 1;
+        const access = links.slice();
+        if (walk[a] && walk[b] && Math.abs(level[a] - level[b]) < 0.6) {
+            access[a] = [...links[a], b];
+            access[b] = [...links[b], a];
+        }
+        w.pass.patrol = { walk, level, links: access, maxZ: w.maxZ, fields: new Map(), local: true };
+    }
 }
 // A step down into damaged paving stays on the street navigation layer,
 // including the short descent before the actor touches the new surface.
@@ -543,7 +562,7 @@ export function field(w, target) {
         }
         return cached;
     }
-    const costs = routeField(w.links, goal) || walkCosts(w, goal);
+    const costs = (!w.local && routeField(w.links, goal)) || walkCosts(w, goal);
     if (w.fields.size >= 64) w.fields.delete(w.fields.keys().next().value);
     w.fields.set(goal, costs);
     return costs;

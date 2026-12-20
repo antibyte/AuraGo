@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createMatch, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { coordinate, routePreference } from '../ui/js/desktop/apps/voxel-territory/groups.js';
+import { routesFor } from '../ui/js/desktop/apps/voxel-territory/depot.js';
 import { vergeGoal } from '../ui/js/desktop/apps/voxel-territory/tactics.js';
 import { observerControls } from '../ui/js/desktop/apps/voxel-territory/observer.js';
 import { clear, field, nearest } from '../ui/js/desktop/apps/voxel-territory/world.js';
@@ -27,7 +28,7 @@ function rosters() {
             const members = s.actors.filter(a => a.team === team);
             assert.equal(members.length, 16);
             assert.equal(new Set(members.map(a => a.role)).size, 5);
-            const costs = field(g.world, g.objective);
+            const costs = field(routesFor(g, members[0]), g.objective);
             for (const a of members) {
                 assert.ok(clear(g.world, a.x, a.z, a.y));
                 assert.ok(costs[nearest(g.world, a.x, a.z, a.y)], 'unreachable deployment on ' + sites[index].name);

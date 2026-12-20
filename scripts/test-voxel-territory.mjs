@@ -13,6 +13,7 @@ import {
     fire,
 } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { field, nearest, rebuild, clear, floorAt, trace } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { routesFor } from '../ui/js/desktop/apps/voxel-territory/depot.js';
 import { sites, rank, wrap, teamSizes } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { readFileSync } from 'node:fs';
 import { checkFrostpass } from './test-voxel-territory-frostpass.mjs';
@@ -356,9 +357,10 @@ if (!isMainThread) {
                 rebuild(w);
             }
             const [x, z, , ,] = sites[index].route[stage];
-            const costs = field(w, { x, z });
-            for (const a of g.actors)
+            for (const a of g.actors) {
+                const costs = field(routesFor(g, a), { x, z });
                 assert.ok(costs[nearest(w, a.x, a.z)], 'unreachable spawn ' + index + '/' + stage);
+            }
             assert.ok(clear(w, x, z, w.pass ? floorAt(w, x, z, 0, true) : 0), 'blocked goal ' + index + '/' + stage);
         }
         giveOrder(g, 'medic');

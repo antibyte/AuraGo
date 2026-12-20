@@ -192,23 +192,47 @@ export function passScenery(w, B, L, lamps) {
         }
     }
     for (const a of w.pass.walls) {
-        const along = a.w > a.d, size = along ? a.w : a.d;
+        const along = a.x !== gateX && a.w > a.d, size = along ? a.w : a.d;
         const segment = (u, y, width, h, depth, c, tint = 1) =>
             B(a.x + (along ? u : 0), y, a.z + (along ? 0 : u), along ? width : depth, h, along ? depth : width, c, tint);
-        segment(0, 3.3, size, 6.6, 1.58, 0x596369);
+        const low = a.h < 6.6;
+        const height = low ? 6.1 : 6.6;
+        segment(0, height / 2, size, height, 1.58, 0x596369);
         const count = Math.ceil(size / 3.6), span = size / count;
         for (let i = 0; i < count; i++) {
             const pos = (i + 0.5) * span - size / 2;
-            for (let j = 0; j < 5; j++) segment(pos, j * 1.28 + 0.64, span - 0.025, 1.26, 1.61,
+            const course = low ? 1.22 : 1.28;
+            for (let j = 0; j < 5; j++) segment(pos, (j + 0.5) * course, span - 0.025, course - 0.02, 1.61,
                 j ? 0x8c9491 : 0x545e5d, 0.84 + rnd() * 0.16);
+            if (low) continue;
             segment(pos, 3.2, 0.38, 6.4, 2.01, 0x667376);
             segment(pos, 7.12, 0.084, 1.19, 0.079, steel);
+        }
+        if (low) {
+            segment(0, 6.18, size, 0.18, 1.64, steel);
+            segment(0, 6.31, size, 0.08, 1.69, snow);
+            continue;
         }
         segment(0, 6.52, size, 0.25, 1.98, steel);
         segment(0, 6.7, size, 0.15, 2.08, snow);
         // Keep the firing slit along the inner walk free of wire.
         if (along || a.x !== gateX || a.z > 0)
             for (const h of [6.97, 7.28, 7.58]) segment(0, h, size, 0.037, 0.039, dark);
+    }
+    const door = w.pass.door;
+    const { x, z, d, h } = door;
+    B(x, (h + 6.6) / 2, z, 1.6, 6.6 - h, d, 0x646e6e);
+    B(x, h + 0.15, z, 1.92, 0.3, d + 0.48, steel);
+    B(x, 6.52, z, 1.98, 0.25, d, steel);
+    B(x, 6.7, z, 2.08, 0.15, d, snow);
+    for (const side of both) {
+        const rail = z + side * (d / 2 + 0.1);
+        B(x, h / 2, rail, 1.82, h, 0.2, steel);
+        B(x, h / 2, rail, 0.45, h, 0.29, dark);
+        const face = x + side * 0.95;
+        B(face, h + 0.41, z, 0.34, 0.26, 0.72, dark);
+        B(face, h + 0.58, z, 0.55, 0.08, 0.94, snow);
+        bulb(L(face + side * 0.18, h + 0.41, z, 0.09, 0.14, 0.54, lamp), [face + side * 0.5, h, z], lamps);
     }
     const [gx, gz] = w.site.gate;
     for (const s of both) {
@@ -332,7 +356,29 @@ function runningTracks(moving) {
     };
 }
 
+function slidingDoor(root, Batch, mat, { x, z, w, h, d }) {
+    const leaf = new T.Group(), panel = new Batch();
+    leaf.position.set(x, 0, z);
+    panel.box(0, h / 2, 0, w, h, d, 0x384843);
+    for (let j = -5; j <= 5; j++) panel.box(0, h / 2, j * 0.202, w + 0.054, h - 0.06, 0.044, 0x506057);
+    for (const y of [0.23, 1.33, h - 0.16]) {
+        panel.box(0, y, 0, 0.36, 0.23, d, dark);
+        for (const sign of both)
+            for (const u of [0.48, 1.06]) panel.box(0, y, u * sign, 0.392, 0.063, 0.063, 0x818b80);
+    }
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++)
+        panel.box(0, 0.15 + j * 0.053, -1.11 + i * 0.4 + j * 0.05, 0.37, 0.053, 0.19, yellow);
+    for (const s of both) {
+        for (const y of [0.99, 1.17]) panel.box(s * 0.209, y, s * 0.69, 0.14, 0.066, 0.069, steel);
+        panel.box(s * 0.276, 1.08, s * 0.69, 0.065, 0.24, 0.068, 0x978258);
+    }
+    panel.finish(leaf, mat);
+    root.add(leaf);
+    return leaf;
+}
+
 export function passMachinery(w, root, moving, Batch, mat, light) {
+    const leaf = slidingDoor(root, Batch, mat, w.pass.door);
     const tanks = storage(Batch, root, mat, light);
     const machine = new Batch(), lampBatch = new Batch();
     streetscape({ x: 0, z: 0, turn: 0, sign: 1, model: 'tank', i: 1, moving: true }, w.index, machine, lampBatch);
@@ -373,6 +419,8 @@ export function passMachinery(w, root, moving, Batch, mat, light) {
     root.add(fragments);
     return (s, t, reduced) => {
         const o = s.objective;
+        leaf.position.y = w.pass.door.y = s.shutter ?? 0;
+        leaf.visible = leaf.position.y < w.pass.door.h;
         tanks.visible = !o.blown;
         for (const part of w.pass.tanks) part.gone = !!o.blown;
         const vehicle = o.parked || o;

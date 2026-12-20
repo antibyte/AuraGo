@@ -1,4 +1,4 @@
-import { bores, contour, crosscut, east, west, perimeter, vessels, saddle, rampart } from './frostpass.js';
+import { bores, contour, crosscut, east, west, perimeter, vessels, saddle, rampart, wicket } from './frostpass.js';
 import { passages } from './passages.js';
 import { liftTag } from './rungs.js';
 import { facadeLadder, terrainFor } from './landscape.js';
@@ -77,6 +77,8 @@ export function mapView(canvas, index, s, heading = false, skirmish = arena(s?.m
         ctx.fillStyle = heading ? '#d4dade' : '#424847';
         for (const [x, z, width, depth] of perimeter(site.gate))
             ctx.fillRect(x - width / 2, z - depth / 2, width, depth);
+        ctx.fillStyle = '#d7a648';
+        ctx.fillRect(wicket.x - 0.65, wicket.z - wicket.width / 2, 1.3, wicket.width);
         ctx.fillStyle = heading ? '#657681' : '#2b414d';
         ctx.fillRect(west, saddle.z - 1.36, east + saddle.run - west, 2.72);
         const r = rampart;

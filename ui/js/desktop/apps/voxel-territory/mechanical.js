@@ -12,7 +12,40 @@ const profiles = {
         [0.128, 0.74, 780, 0.01], [0.157, 0.31, 1260, 0.009]],
 };
 
+// A steel guide sticks and slips during the 450 ms stroke. The latch
+// releases at the start and the heavier impact lands on the end stop.
+function shutterBuffer(context, opening, metal, latch) {
+    const rate = 48000, buffer = context.createBuffer(1, Math.round(0.89 * rate), rate);
+    const out = buffer.getChannelData(0), rnd = random(opening ? 3169 : 7943);
+    const plate = metal?.getChannelData(0), lock = latch?.getChannelData(0);
+    let phase = 0, drag = 0, slip = 0, peak = 0.01;
+    for (let i = 0; i < out.length; i++) {
+        const t = i / rate, u = Math.min(1, t / 0.45), impact = t - 0.442;
+        const noise = rnd() * 2 - 1;
+        drag += (noise - drag) * 0.18;
+        slip += (drag - slip) * 0.025;
+        const bend = opening ? 735 + 208 * u : 790 - 161 * u;
+        phase += 2 * Math.PI / rate * (bend + 43 * Math.sin(8 * u) + 17 * Math.sin(154 * u) + 208 * slip);
+        const rasp = 0.54 + 0.22 * Math.sin(u * 64) + 0.22 * Math.sin(u * 27 + 0.5);
+        let value = Math.sin(Math.PI * u) ** 0.54 * (drag * 0.24 + slip * 0.92 + rasp *
+            (Math.sin(phase) * 0.143 + Math.sin(2.03 * phase) * 0.069 + Math.sin(3.08 * phase) * 0.036));
+        if (lock) value += (lock[Math.floor(t * latch.sampleRate * 0.77)] || 0) * 0.7 * Math.exp(-t * 13);
+        if (impact >= 0) {
+            const contact = plate?.[Math.floor(impact * metal.sampleRate * (opening ? 0.82 : 0.62))] || 0;
+            value += contact * 0.59 + Math.exp(-impact * 21) *
+                (0.37 * Math.sin(impact * 642) + 0.12 * Math.sin(impact * 2304) + drag * 0.53);
+        }
+        // Short reflections from the two walls of the recessed entrance.
+        value += (out[i - 1559] || 0) * 0.24 + (out[i - 3671] || 0) * 0.18;
+        out[i] = value * Math.min(1, (out.length - i) / 1800);
+        peak = Math.max(peak, Math.abs(out[i]));
+    }
+    for (let i = 0; i < out.length; i++) out[i] *= 0.84 / peak;
+    return buffer;
+}
+
 export function mechanicalBuffer(context, name, metal, latch) {
+    if (name.startsWith('shutter-')) return shutterBuffer(context, name === 'shutter-up', metal, latch);
     const rate = 48000, contacts = profiles[name], clock = contacts.length === 2;
     const buffer = context.createBuffer(1, Math.ceil((contacts.at(-1)[0] + (clock ? 0.065 : 0.22)) * rate), rate);
     const out = buffer.getChannelData(0), rnd = random(contacts[0][2]);

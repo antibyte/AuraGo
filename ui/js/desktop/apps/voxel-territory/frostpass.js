@@ -6,12 +6,14 @@ export const bores = [
 ];
 export const west = -27, east = -7, crosscut = (west + east) / 2;
 export const gateX = 36;
+export const wicket = { x: gateX, z: 18, width: 2.4, height: 2.66 };
 // The notch is north of both bores. No two walkable layers share a route cell.
 export const saddle = { z: -20, half: 3.2, lip: 8, run: 16, tag: -201 };
 export const rampart = {
     x: gateX + 0.8, z: -20.2, width: 2.2, run: 12, end: -1.35, height: 6,
     extension: 2.6, length: 5.5,
 };
+export const overlook = [gateX + 1.18, -4.35, Math.PI - 0.28, rampart.height];
 export const vessels = [[51, 0], [51, 8]];
 export const spur = { x: 13, z: 17, levels: 21, rise: 0.235 };
 const halfCrest = 3, grade = 0.15, steps = 16;
@@ -60,9 +62,14 @@ export function snowSlopes(box, slopes) {
 
 export function perimeter([x, z]) {
     const back = 57.5, north = -21, south = 25;
+    const near = wicket.z - wicket.width / 2, far = wicket.z + wicket.width / 2;
     return [
-        [x, (north + z - 4.5) / 2, 1.6, z - 4.5 - north],
-        [x, (south + z + 4.5) / 2, 1.6, south - z - 4.5],
+        [x, (north - 7) / 2, 1.6, -7 - north],
+        // A low firing embrasure directly in front of the heavy gun.
+        [x, -4.5, 1.6, 5, 6.35],
+        [x, (-2 + z - 4.5) / 2, 1.6, z - 4.5 + 2],
+        [x, (near + z + 4.5) / 2, 1.6, near - z - 4.5],
+        [x, (south + far) / 2, 1.6, south - far],
         [back, (north + south) / 2, 1.6, south - north],
         ...[north, south].map(v => [(back + x) / 2, v, back - x + 1.6, 1.6]),
     ];
@@ -149,12 +156,16 @@ export function passPlan(site, box) {
         [8.6, 10.1, 1.65, 0.91, 3.46], [9.6, 10, 0.61, 0.85, 3.15],
         [21, 21.3, 1.12, 1.74, 3.48], [21.8, 21.6, 0.75, 1.14, 2.95],
     ]) crags.push(box(x, z, w, d, h, 'rock'));
-    for (const args of perimeter(site.gate)) walls.push(box(...args, 6.6, 'perimeter'));
+    for (const [x, z, width, depth, h = 6.6] of perimeter(site.gate))
+        walls.push(box(x, z, width, depth, h, 'perimeter'));
+    const door = box(wicket.x, wicket.z, 0.27, wicket.width, wicket.height, 'shutter');
+    box(wicket.x, wicket.z, 1.6, wicket.width, 6.6 - wicket.height, 'perimeter', wicket.height);
+    door.travel = door.near = door.close = door.direction = door.closeAt = 0;
     for (const [x, z] of vessels) {
         for (let i = -4; i <= 4; i++) {
             const width = Math.sqrt(1 - (i / 4.65) ** 2) * 5.2;
             tanks.push(box(x, z + i * 0.565, width, 0.565, 6.7, 'reservoir'));
         }
     }
-    return { stone, walls, tanks, crags, ...highRoutes(box) };
+    return { stone, walls, tanks, crags, door, ...highRoutes(box) };
 }

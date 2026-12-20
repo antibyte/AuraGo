@@ -84,8 +84,16 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   depot walls, gate and reservoirs. Keep the 43 m approach from the east portal
   to the gate and its 2.4 m descent. The right spur supports a prone lookout
   and a rear foot route. `frostview.js` draws the pass and tank. Share geometry with
-  navigation, shots and the command map. Keep both bores connected and the depot
-  sealed until the gate blast. Open the gate at setup for elimination modes.
+  navigation, shots and the command map. Keep both bores connected. Only the tank
+  breaches the main gate. Open it at setup for elimination modes.
+  Before the breach, deploy one engineer and one gunner per eight defenders
+  inside. Players can choose the depot or the forward position. `depot.js`
+  reserves the balcony gun for a bot until a friendly player approaches.
+  Tunnel combat and evacuation take priority. Give defenders and actively
+  disguised scouts the side door route. Keep its threshold out of public paths,
+  even on a rebuild. The sliding leaf blocks movement and shots at its actual
+  height. Hold it open for two seconds, delay closure while occupied and
+  play one positional mechanical cue per stroke.
   Keep the northern saddle clear of decorative rock. The attackers' west ladder
   uses the shared grips and damage log. Drop its route edge on a break and
   leave the stepped valley descent usable. The inner depot stair turns onto
@@ -95,8 +103,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `snowman.js` draws the breakable prop at the edge of Frostpass. Use the same
   break ID for collision and rubble. Snow does not ignite.
   `escort.js` carries hull integrity between route legs. Require a living attacker
-  within 4.5 m and unobstructed contact for movement. Only opposing launcher and
-  mortar blasts may disable it. Require an attacking engineer to repair it.
+  within 4.5 m and unobstructed contact for movement. Opposing launchers and
+  mortars deal proximity damage. Each live enemy mine under the oriented hull
+  detonates once and removes 20% of maximum integrity. Require an attacking
+  engineer to repair a disabled tank.
   Park the hull at the gate and use a disarmable charge for the final objective.
   Keep escort, repair and demolition available in bot-only matches and both stopwatch legs.
   Share `vehicleAccess` between wagon and tank repairs and the local prompt. Keep
@@ -852,7 +862,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and mine defusal for 2.5 seconds. Only engineers repair and defuse. Keep
   six seconds of work per wagon and eight per tank, independent of boosts.
   Preserve partial vehicle repair work. Start a 12-second fuse after arming.
-  `placement.js` owns fixed guns on Hafenfeuer, Salzpfanne and Regental.
+  `placement.js` owns fixed guns on Hafenfeuer, Salzpfanne, Regental and Frostpass.
   The Use binding toggles a single gunner. Keep the pedestal solid, limit
   traverse and preserve personal stores. Launcher-only mode removes the gun.
   Five seconds of sustained fire locks the weapon for five seconds across

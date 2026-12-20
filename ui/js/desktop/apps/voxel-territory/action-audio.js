@@ -3,6 +3,8 @@ import { bodyHits, takeRotation } from './audio-takes.js';
 // Small world sounds share a bounded secondary channel. Keep their clock
 // and pitch variations out of the simulation and its random stream.
 const gestures = {
+    'shutter-up': ['mechanical/shutter-up', 0.63, 16],
+    'shutter-down': ['mechanical/shutter-down', 0.67, 16],
     'mine-pressure': ['mine-pressure', 0.96, 7, 1],
     jump: ['kit', 0.19, 6, 1.14],
     land: ['body', 0.26, 10, 1.25],
@@ -49,7 +51,8 @@ export function actionAudio() {
             if (level < 0.005) return;
             const variation = ((Math.floor(t * 17) + (p.id ?? 0)) % 7 - 3) * 0.017;
             const pan = (z * cos - x * sin) / (d + 0.65);
-            emit('foley/' + name, level, pan, delay, pitch + variation, indoor, !s.camera && p.id === ear.id && d < 0.6);
+            const path = name.startsWith('mechanical/') ? name : 'foley/' + name;
+            emit(path, level, pan, delay, pitch + variation, indoor, !s.camera && p.id === ear.id && d < 0.6);
             next.set(key, t + gap);
         }
         for (const e of events) {

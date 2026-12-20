@@ -1,4 +1,4 @@
-import { east, gateX, vessels } from './frostpass.js';
+import { east, gateX, vessels, overlook } from './frostpass.js';
 
 // Authored sites, in metres. X runs from the first deployment to the last.
 export const sites = [
@@ -397,6 +397,7 @@ export const sites = [
         ground: 0xd1dde5,
         mood: 'snow',
         depot: true,
+        emplacement: overlook,
         route: [
             [-45, 6, 'escort', [[-45, 6], [-40, 5], [-36, 2], [-31, -3], [-28, -4], [east + 2, -4]]],
             [east + 2, -4, 'escort', [[east + 2, -4], [12, -4], [16, -3], [22, 2], [25, 4], [gateX - 7, 4]]],
@@ -452,9 +453,10 @@ export function spawns(s, team = s.team) {
         attack = team === s.attack;
     const choices = [{ x: attack ? -54 : 51, z: 0, base: true }];
     if (site.depot) {
-        // The depot has no infantry entrance before the shot. Both defender
-        // deployments stay in the valley until the gate is open.
-        if (!attack) return [{ x: s.stage === 2 || arena(s.mode) ? 55 : gateX - 5, z: -3, base: true }];
+        if (!attack) {
+            if (s.stage === 2 || arena(s.mode)) return [{ x: 55, z: -3, base: true }];
+            return [{ x: 53, z: -10, base: true }, { x: gateX - 5, z: -3, base: false }];
+        }
         choices[0].z = 5;
         if (arena(s.mode)) return choices;
         if (s.stage === 2) choices.push({ x: 18, z: -2, base: false });

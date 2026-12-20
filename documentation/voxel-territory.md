@@ -58,7 +58,11 @@ Stay within 4.5 metres of the tank on the attacking side. One living escort with
 
 The depot gate is 43 metres beyond the tunnel exit, 2.4 metres downhill. On the right, a snow-covered rise offers a prone firing position nearly five metres above the depot. Follow the road for the shortest approach or take the longer path around the back of the hill.
 
-Defenders can stop the tank with Panzerfaust or mortar damage. An attacking engineer can hold **F** alongside the disabled tank to repair it. The repair takes eight seconds and retains partial progress. The tank opens the gate automatically at the end of the road and stays there as cover.
+Defenders can stop the tank with a Panzerfaust, a mortar or mines on the road. Each armed defensive mine that the tank drives over takes off 20 percentage points of hull integrity. Five hits disable a full-strength tank. An attacking engineer can hold **F** alongside the disabled tank to repair it. The repair takes eight seconds and retains partial progress. The tank opens the gate automatically at the end of the road and stays there as cover.
+
+Defenders start in the depot or at the forward position in the valley. You can change your next deployment with **L**. Inside the depot, take the stairs along the wall to the balcony. A bot covers the road with the heavy machine gun and will make room when you approach. Press **F** to take over.
+
+The steel side door to the right of the main gate as you approach from the tunnel opens automatically for defenders and scouts in a stolen defender uniform. Anyone can slip through while it is open. It starts closing after two seconds, once the threshold is clear.
 
 A moving track that passes over a wounded character ends the chance of revival. A short cry accompanies the impact. A body already awaiting respawn leaves a mark under the track without another cry or a reset of the respawn timer.
 
@@ -106,7 +110,7 @@ The camera switches to another living bot when the one you follow falls. With no
 
 Handheld weapons lift your aim and pull sideways in a repeating pattern during a burst. Counter it with the mouse, fire shorter bursts, or steady the weapon by aiming, crouching or lying down. The scout’s scope sways with each breath. Firing through it lifts your view sharply after the shot. Lying down steadies your breath and nearly halves the rise. Both machine guns lose accuracy during sustained fire. Bots fire short bursts when opponents cluster in their sights.
 
-Hafenfeuer, Salzpfanne and Regental each have a fixed heavy machine gun overlooking the approach to the second objective. Approach it and press **F** (Use) to take the grips. Aim with the mouse, fire with the left button and press **F** again to step away. Both teams can use it. It has its own ammunition and a limited field of fire. After five seconds of continuous fire the barrel hisses and the gun locks for five seconds. Short bursts leave time for cooling. Changing gunners preserves the heat.
+Hafenfeuer, Salzpfanne and Regental each have a fixed heavy machine gun overlooking the approach to the second objective. On Frostpass the gun overlooks the road to the fuel depot. Approach it and press **F** (Use) to take the grips. Aim with the mouse, fire with the left button and press **F** again to step away. Both teams can use it. It has its own ammunition and a limited field of fire. After five seconds of continuous fire the barrel hisses and the gun locks for five seconds. Short bursts leave time for cooling. Changing gunners preserves the heat.
 
 Panzerfaust, mortar and airstrike blasts can disable an exposed gun. An engineer can hold **F** or use the repair tool beside the wreck for twelve uninterrupted seconds. The launcher-only mode has no emplacements.
 

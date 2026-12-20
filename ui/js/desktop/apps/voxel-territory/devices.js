@@ -5,7 +5,7 @@ import { endpoint, pressure, pressureRadius, airRadius, slideBody } from './pres
 import { hold, seconds } from './fieldwork.js';
 import { flightTick, flightView, requestFlight } from './airstrike.js';
 import { ignite, blastCloud } from './heat.js';
-import { atDepot, fuseSeconds, missionRadio, objectiveImpact } from './escort.js';
+import { atDepot, fuseSeconds, missionRadio, objectiveImpact, tankOnMine } from './escort.js';
 import { exposedProps, fractureProp } from './object-damage.js';
 import { airstrikePressure, structureTick } from './collapse.js';
 import { damageLadders } from './ladder-damage.js';
@@ -202,7 +202,8 @@ export function impactCover(g, hit, contact, dx, dy, dz, power, owner) {
     const b = hit.box;
     const wall = b && hit.distance === hit.range;
     // A stationary decal would float in mid-air when the wagon moves.
-    if (wall && (b.kind === 'convoy' || b.kind === 'emplacement')) return Object.assign(contact, { metal: true });
+    if (wall && (b.kind === 'convoy' || b.kind === 'emplacement' || b.kind === 'shutter'))
+        return Object.assign(contact, { metal: true });
     if (wall && b.fuel) {
         if (!b.gone) detonate(g, b, owner);
         return contact;
@@ -547,6 +548,7 @@ export function projectileTick(g, dt = 0) {
 // A live mine latches to the first boot. Allow a short braking distance,
 // then measure the next step from where the soldier actually stopped.
 function releasesMine(g, m) {
+    if (g.world.pass && tankOnMine(g, m)) return true;
     const p = m.pressure;
     if (!p) {
         const a = g.actors.find(b => b.hp && b.team !== m.team && b.shield <= g.time &&

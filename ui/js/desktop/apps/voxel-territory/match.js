@@ -1,4 +1,5 @@
 import { emplacement, gunTick, gunView, leaveGun, operate } from './placement.js';
+import { shutterTick } from './depot.js';
 import { breath, bloom, botAimAdjustment, impulse, recoverAim } from './marksmanship.js';
 import { tryLedgeFall, ledgeStep } from './ledge.js';
 import { trackContact } from './overrun.js';
@@ -78,7 +79,7 @@ export function createMatch({
         leg: 0,
         seed,
         botsOnly,
-        baseSpawn: false,
+        baseSpawn: !!site.depot && team !== attack && !arena(mode),
         ...provisions(index),
         devices: [],
         flights: [],
@@ -196,7 +197,8 @@ function spawn(g, a) {
     const forward = a.team === g.attack,
         sign = forward ? 1 : -1;
     const locations = spawns(g, a.team);
-    const { x, z } = a.human && g.baseSpawn ? locations[0] : locations.at(-1);
+    const inside = g.world.pass && !forward && (a.id % 8 === 5 || a.id % 8 === 2);
+    const { x, z } = (a.human ? g.baseSpawn : inside) ? locations[0] : locations.at(-1);
     const pos = deploymentCell(g, a, x, z, sign);
     health(g, a);
     const limit = a.role === 1 ? (rank(a.xp[1]) >= 2 ? 12 : 10) : 0;
@@ -826,6 +828,7 @@ export function step(g, c = {}) {
     if (g.winner !== -1) return;
     g.tick++;
     g.time = g.tick * STEP;
+    if (g.world.pass) shutterTick(g);
     gunTick(g);
     // A stopwatch target can be a fractional second. Compare integer ticks
     // and let both factions hear HQ, even while watching a teammate.
@@ -1024,6 +1027,7 @@ export function snapshot(g, cutOffset = 0) {
         cuts: g.world.cuts.slice(cutOffset),
         lostFrames: g.world.frames.filter(f => f.gone).map(f => f.index),
         gateGone: g.world.gate.frame.gone === true,
+        shutter: g.world.pass?.door.y,
         lostLadders: g.world.rungSets.filter(l => l.gaps).map(l => l.tag),
         baseSpawn: g.baseSpawn,
         post: { ...g.post },

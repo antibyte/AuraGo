@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { createMatch, snapshot, step, move } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { west, east, crosscut, gateX, spur, vessels, treadHeight } from '../ui/js/desktop/apps/voxel-territory/frostpass.js';
 import { ridgePost } from '../ui/js/desktop/apps/voxel-territory/teamplay.js';
+import { routesFor } from '../ui/js/desktop/apps/voxel-territory/depot.js';
+import { actionAudio } from '../ui/js/desktop/apps/voxel-territory/action-audio.js';
+import { mechanicalBuffer } from '../ui/js/desktop/apps/voxel-territory/mechanical.js';
 import { sites, spawns, chapterStart, missions, nextMission } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { clear, trace, field, nearest, floorAt, point, cell, nextStep, rebuild } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { approach } from '../ui/js/desktop/apps/voxel-territory/landscape.js';
@@ -51,12 +54,144 @@ function passGeometry() {
     const costs = field(w, g.objective);
     assert.ok(!costs[nearest(w, w.site.route[2][0], 4)], 'bypass into closed depot');
     for (const a of g.actors) for (const p of spawns(g, a.team))
-        assert.ok(costs[nearest(w, p.x, p.z)], 'spawn isolated before breach');
+        assert.ok(field(routesFor(g, a), g.objective)[nearest(w, p.x, p.z)], 'spawn isolated before breach');
     for (const mode of ['survival', 'panzerfaust']) {
         const [arena] = setup({ mode });
         assert.ok(clear(arena.world, ...w.site.gate));
         assert.ok(!arena.world.convoy && !arena.objective.tank);
     }
+}
+
+function depotEntrance() {
+    for (const [team, role, disguise, allowed, side] of [
+        [0, 0, 0, false, -1], [0, 4, 0, false, -1], [0, 2, 20, false, -1],
+        [0, 4, 20, true, -1], [1, 0, 0, true, 1], [1, 2, 0, true, -1],
+    ]) {
+        const [g, p] = setup({ team, role }), w = g.world, d = w.pass.door;
+        const across = () => trace(w, d.x - 2, 1.5, d.z, 1, 0, 0, 4);
+        const reachable = () => field(routesFor(g, p), g.objective)[cell(d.x + 1, d.z)] > 0;
+        assert.ok(across() < 2 && !clear(w, d.x, d.z));
+        Object.assign(p, { x: d.x + 1.7 * side, y: 0, z: d.z, disguise });
+        advance(g, 54);
+        assert.equal(reachable(), allowed);
+        const opening = snapshot(g);
+        assert.equal(opening.shutter, allowed ? d.h : 0);
+        assert.equal(clear(w, d.x, d.z), allowed);
+        if (!allowed) {
+            assert.ok(across() < 2 && !opening.events.some(e => e.code === 'shutter-up'));
+            continue;
+        }
+        assert.equal(across(), 4);
+        rebuild(w);
+        assert.equal(w.open, false);
+        assert.equal(field(w, g.objective)[cell(d.x + 1, d.z)], 0, 'door leaked into public route graph');
+        assert.ok(reachable());
+        if (team === g.attack) {
+            p.disguise = 0;
+            assert.ok(!reachable());
+        }
+        advance(g, 239);
+        assert.equal(d.y, d.h);
+        step(g);
+        assert.ok(d.y < d.h, 'door must start closing after two seconds');
+        advance(g, 54);
+        assert.equal(d.y, 0);
+        assert.ok(across() < 2 && !clear(w, d.x, d.z));
+        const actions = opening.events.concat(snapshot(g).events).filter(e => e.code.startsWith('shutter-'));
+        assert.deepEqual(actions.map(e => e.code), ['shutter-up', 'shutter-down']);
+        const cues = actionAudio(), heard = [];
+        for (const e of actions) {
+            const s = { time: e.time, actors: [] };
+            const hear = path => heard.push(path);
+            cues.update(s, { ...p, x: d.x + 20 }, w, [e], false, hear);
+            cues.update(s, p, w, [e], false, hear);
+        }
+        assert.deepEqual(heard, ['mechanical/shutter-up', 'mechanical/shutter-down']);
+    }
+    for (const sign of [-1, 1]) {
+        const [g, p] = setup({ team: 1 }), d = g.world.pass.door;
+        Object.assign(p, { x: d.x - sign * 2.35, y: 0, z: d.z, yaw: sign === 1 ? 0 : Math.PI });
+        advance(g, 120, { up: true, sprint: true });
+        assert.ok(!p.climbing && sign * (p.x - d.x) > 5, 'door route obstructed by a wall or tower');
+    }
+    const [g, p] = setup({ attack: 1 }), d = g.world.pass.door;
+    Object.assign(p, { x: d.x - 1.4, y: 0, z: d.z });
+    advance(g, 60);
+    assert.equal(d.y, d.h, 'defending team must switch with stopwatch sides');
+    p.x = d.x;
+    advance(g, 360);
+    assert.equal(d.y, d.h, 'closing onto a player');
+    p.x += 3;
+    advance(g, 55);
+    assert.equal(d.y, 0);
+    const ctx = { createBuffer(_, length) {
+        const out = new Float32Array(length);
+        return { getChannelData: () => out };
+    } };
+    for (const name of ['shutter-up', 'shutter-down']) {
+        const samples = mechanicalBuffer(ctx, name).getChannelData(0);
+        assert.ok(samples.every(x => Math.abs(x) <= 0.85));
+        assert.ok(samples.subarray(4000, 20000).some(x => Math.abs(x) > 0.12));
+        assert.ok(samples.subarray(21500).some(x => Math.abs(x) > 0.12));
+    }
+}
+
+function balconyGuard() {
+    for (const teamSize of [8, 16]) {
+        const g = createMatch({ index, teamSize }), p = g.actors[g.player], m = g.gun;
+        const defenders = g.actors.filter(a => a.team !== g.attack);
+        assert.equal(defenders.filter(a => a.x > gateX).length, teamSize / 4);
+        const guard = defenders[5];
+        for (const a of g.actors) if (a !== p && a !== guard) a.hp = a.down = a.respawn = 0;
+        for (let i = 0; i < 15 * 120 && m.user < 0; i++) step(g);
+        assert.equal(m.user, guard.id, 'guard did not climb the stairs and mount the gun');
+        assert.equal(guard.y, 6);
+        Object.assign(p, { x: 20, z: 0, y: 0, shield: 0 });
+        const hp = p.hp;
+        g.events.length = 0;
+        advance(g, 600);
+        assert.ok(guard.mounted && p.hp < hp && g.events.some(e => e.type === 'shot' && e.id === guard.id),
+            'no fire from the balcony onto the approach');
+    }
+    const g = createMatch({ index, team: 1 }), p = g.actors[g.player], m = g.gun;
+    const guard = g.actors[g.teamSize + 5];
+    for (const a of g.actors) if (a !== p && a !== guard) a.hp = a.down = a.respawn = 0;
+    assert.ok(p.x > gateX && g.baseSpawn);
+    advance(g, 1200);
+    assert.equal(m.user, guard.id);
+    Object.assign(p, { x: m.x + 0.82, y: m.y, z: m.z - 1.42 });
+    advance(g, 180);
+    assert.equal(m.user, -1, 'bot did not yield to a nearby defender');
+    step(g, { use: true });
+    assert.equal(m.user, p.id);
+    blast(g, { kind: 'launcher', x: m.x, y: m.y + 1.2, z: m.z, owner: 0, team: 0 });
+    assert.ok(m.broken && !p.mounted && m.y === 6);
+}
+
+function tankMines() {
+    const [g, p] = setup({ team: 1 }), o = g.objective;
+    Object.assign(p, { x: 24, y: 0, z: 4, yaw: 0 });
+    assert.ok(activate(g, p, 'mine'), 'cannot mine the actual approach');
+    const mine = g.devices[0];
+    p.x = 29;
+    Object.assign(o, { x: mine.x, z: mine.z, yaw: Math.PI / 2 });
+    placeConvoy(g.world, o);
+    const inspect = () => equipmentTick(g, 1 / 30);
+    inspect();
+    assert.equal(o.integrity, 100, 'unarmed mine');
+    g.time = mine.live;
+    const beside = { ...mine, x: mine.x + 1.6 }, above = { ...mine, y: 2 };
+    const friendly = { ...mine, owner: 2, team: g.attack };
+    g.devices.push(beside, above, friendly);
+    for (let n = 1; n <= 5; n++) {
+        if (n > 1) g.devices.push({ ...mine, z: mine.z + 1.7 });
+        inspect();
+        inspect();
+        assert.equal(o.integrity, 100 - n * 20);
+        assert.deepEqual(g.devices, [beside, above, friendly]);
+        assert.equal(!!o.broken, n === 5);
+    }
+    assert.deepEqual(g.events.filter(e => e.command).map(e => e.code), ['tank-repair', 'tank-stop']);
 }
 
 function damageAndRepair() {
@@ -354,6 +489,9 @@ function highRoutes() {
 
 export function checkFrostpass() {
     passGeometry();
+    depotEntrance();
+    balconyGuard();
+    tankMines();
     highRoutes();
     valley();
     snowman();

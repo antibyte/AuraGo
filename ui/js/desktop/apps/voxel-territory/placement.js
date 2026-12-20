@@ -3,6 +3,7 @@ import { hold, seconds } from './fieldwork.js';
 import { event } from './rules.js';
 import { floorAt, clear, trace, focusHeight } from './world.js';
 import { seesEnemy } from './perception.js';
+import { yieldGun } from './depot.js';
 
 const period = Math.round(5 / STEP);
 const traverse = 1.08;
@@ -10,7 +11,7 @@ const traverse = 1.08;
 export function emplacement(world) {
     if (!world.pedestal || world.pedestal.gone) return null;
     const [x, z, home] = world.site.emplacement;
-    return { x, z, y: 0, home, yaw: home, pitch: 0, user: -1, heat: 0, unlock: 0, broken: false };
+    return { x, z, y: world.pedestal.y, home, yaw: home, pitch: 0, user: -1, heat: 0, unlock: 0, broken: false };
 }
 
 function exposed(world, from, gun) {
@@ -88,7 +89,7 @@ export function gunBlast(g, p, radius) {
     leaveGun(g, g.actors[m.user]);
     m.broken = true;
     m.heat = m.unlock = 0;
-    g.world.pedestal.h = 1.02;
+    g.world.pedestal.h = Math.min(1.02, g.world.pedestal.intact);
 }
 
 // Heat belongs to the hardware. Changing gunners never clears a lockout.
@@ -107,7 +108,7 @@ function aim(g, a, trigger, fire) {
     const yaw = wrap(m.home + clamp(wrap(a.yaw - m.home), -traverse, traverse));
     if (yaw !== m.yaw) station(g, a, yaw);
     a.yaw = m.yaw;
-    a.pitch = m.pitch = clamp(a.pitch, -0.27, 0.38);
+    a.pitch = m.pitch = clamp(a.pitch, g.world.pass ? -0.54 : -0.27, 0.38);
     if (!trigger || g.tick < m.unlock) return;
     const ticks = a.human ? 1 : 4;
     m.trigger = g.tick + ticks - 1;
@@ -127,7 +128,7 @@ function repair(g, a) {
         m.broken = false;
         m.yaw = m.home;
         m.pitch = 0;
-        g.world.pedestal.h = 1.41;
+        g.world.pedestal.h = g.world.pedestal.intact;
         for (const b of g.actors) if (b.task?.target === m) b.task = null;
         event(g, 'action', a, 'mount');
     }
@@ -160,20 +161,32 @@ export function crewGun(g, a, dt, fire) {
         return true;
     }
     if (a.task?.target === m) a.task = null;
-    if (!a.mounted && (!t || a.role !== 0 || m.user >= 0 || m.broken || m.unlock > g.tick || !reachable(g, a))) return false;
-    const yaw = t && Math.atan2(t.z - m.z, t.x - m.x);
-    const contact = t && t.hp && Math.abs(wrap(yaw - m.home)) <= traverse && seesEnemy(g, a, t);
-    if (!a.mounted && (!contact || !enter(g, a))) return false;
-    if (contact) m.contact = g.time;
-    if (g.time - m.contact > 1.1 || m.unlock > g.tick) {
+    const watch = g.world.pass && a.job === 'gunner' && !g.world.open && a.role === 0;
+    if (g.world.pass && (a.mounted || watch || (t && a.role === 0)) && yieldGun(g, a)) {
         leaveGun(g, a);
         return false;
     }
+    if (!a.mounted && ((!watch && !t) || a.role !== 0 || m.user >= 0 || m.broken || m.unlock > g.tick || !reachable(g, a))) return false;
+    const yaw = t && Math.atan2(t.z - m.z, t.x - m.x);
+    const contact = t && t.hp && Math.abs(wrap(yaw - m.home)) <= traverse && seesEnemy(g, a, t);
+    if (!a.mounted && ((!contact && !watch) || !enter(g, a))) return false;
+    if (contact) m.contact = g.time;
+    if (!watch && (g.time - m.contact > 1.1 || m.unlock > g.tick)) {
+        leaveGun(g, a);
+        return false;
+    }
+    let aligned = false;
     if (contact) {
         a.yaw += clamp(wrap(yaw - a.yaw), -3 * dt, 3 * dt);
         const pitch = Math.atan2(focusHeight(t) - a.y - 1.575, Math.hypot(t.x - a.x, t.z - a.z));
         a.pitch += clamp(pitch - a.pitch, -2 * dt, 2 * dt);
+        aligned = Math.abs(wrap(a.yaw - yaw)) < 0.05 &&
+            (!watch || (g.time >= a.ready && Math.abs(pitch - a.pitch) < 0.055 && pitch >= -0.54));
+    } else if (watch && g.time - m.contact > 0.55) {
+        const scan = m.home + Math.sin(g.time * 0.72) * 0.28;
+        a.yaw += clamp(wrap(scan - a.yaw), -dt, dt);
+        a.pitch += clamp(-0.2 - a.pitch, -dt, dt);
     }
-    aim(g, a, contact && Math.abs(wrap(a.yaw - yaw)) < 0.05, fire);
+    aim(g, a, aligned, fire);
     return true;
 }

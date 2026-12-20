@@ -17,6 +17,7 @@ import { routePreference } from './groups.js';
 import { teamGoal, posture, approachStep, ridgePost } from './teamplay.js';
 import { inView, listenYaw, seesEnemy, reportContact } from './perception.js';
 import { crewGun, leaveGun } from './placement.js';
+import { depotDuty, routesFor } from './depot.js';
 import { evacuate, strikeRefuge } from './evacuation.js';
 import { investigating, investigate } from './pain.js';
 import { crossesConvoy, insideConvoy } from './convoy.js';
@@ -171,6 +172,16 @@ export function think(g, a) {
     if ((g.world.tunnel || g.world.pass) && defendTunnel(g, a)) {
         chooseWeapon(g, a);
         if (a.target && a.defense.phase === 'peek') useEquipment(g, a);
+        return;
+    }
+    if (g.world.pass && depotDuty(g, a)) {
+        const m = g.gun;
+        if (a.job !== 'gunner' || !a.goal) {
+            a.plan = a.pair = a.way = a.recover = a.defense = a.convoyPath = null;
+            a.job = 'gunner';
+            a.goal = { x: Math.round(m.x + 0.84), y: m.y, z: Math.round(m.z) };
+        }
+        checkProgress(g, a, a.goal);
         return;
     }
     if (investigating(g, a)) {
@@ -514,7 +525,7 @@ function route(g, a, goal, dt) {
     const platform = a.perch && platformStep(a, dt);
     if (platform) return platform;
     if (!a.way || dist(a, a.way) < 0.25)
-        a.way = approachStep(g.world, a, goal) || nextStep(g.world, a, goal, routePreference(g, a));
+        a.way = approachStep(g.world, a, goal) || nextStep(routesFor(g, a), a, goal, routePreference(g, a));
     if (g.world.convoy || a.convoyPath) a.way = passVehicle(g.world, a, goal, a.way);
     const k = a.way;
     if (g.world.tunnel && (a.y < 0 && !onStreet(g.world, a)) !== (k.y < 0)) {
