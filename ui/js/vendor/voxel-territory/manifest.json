@@ -3,8 +3,8 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1165660,
-      "sha256": "b6276c6f2f1c4e45bae8a2255ad214ca9fc50eecae372855014c37350211fc0d"
+      "bytes": 1173978,
+      "sha256": "1f5a612e09c874df6d2bc6aec9db4b477cf4999e95d2dd480feba84cb4720358"
     },
     "simulation.js": {
       "bytes": 255329,
@@ -1516,6 +1516,10 @@
       "bytes": 116849,
       "sha256": "97db3038b046c3ac59071caf6c6d711aeaba98d056192a8e26519e73020c33de"
     },
+    "briefing/de-9.ogg": {
+      "bytes": 224925,
+      "sha256": "67de6eb82ac43e43002389c83781770f532bbafd6090f87d45104cf0ddc6a2d5"
+    },
     "briefing/en-0.ogg": {
       "bytes": 105331,
       "sha256": "fcdc9cecf702054368b7794f8f577a9912c2750c512d1a507559daec8c0acd77"
@@ -1552,6 +1556,10 @@
       "bytes": 112219,
       "sha256": "4efeec44f671910916b175e519d64ca081f10f7d535a9fba892a41b1239f6731"
     },
+    "briefing/en-9.ogg": {
+      "bytes": 222059,
+      "sha256": "bece24821752db53c664f56c94046636466cb85fcf6c589271e1292f5a4fde2e"
+    },
     "music/briefing.ogg": {
       "bytes": 257026,
       "sha256": "8ac50713cccf22780d9ff3a54cc8613e9d30f4e65114a29f9586c0edc5a0ba33"
@@ -1571,6 +1579,10 @@
     "music/theme.ogg": {
       "bytes": 4247614,
       "sha256": "e7d62bb6bd0e6c024dc002de00897a382909e91ba29ce88a13672dd8e5d4d438"
+    },
+    "music/training.ogg": {
+      "bytes": 487101,
+      "sha256": "4264a04983fa4e78e2223a24af9f71ffde11f23beba8c8dcfcc0fd637810290c"
     },
     "music/valve-alpen.ogg": {
       "bytes": 289615,

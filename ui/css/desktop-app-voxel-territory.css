@@ -217,6 +217,7 @@
 .vt-game .vt-menuBar {
     grid-area: 1 / 2;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
     gap: 9px;
@@ -251,6 +252,25 @@
     background: #453e2c;
     border-color: var(--brass);
 }
+.vt-game .vt-menuBar .vt-training {
+    margin-inline-end: auto;
+    min-height: 2.75rem;
+    color: #ffe5ac;
+    border-color: #efc579bb;
+    background: #211d12e8;
+}
+.vt-game .vt-training::before {
+    content: '▶';
+    display: grid;
+    place-items: center;
+    width: 1.55em;
+    height: 1.1em;
+    font: .78em/1 sans-serif;
+    border: 2px solid currentColor;
+    border-inline: 3px dotted currentColor;
+    padding-left: .1em;
+}
+.vt-game .vt-training:hover { background: #584321; }
 .vt-game .vt-music::before {
     content: '';
     pointer-events: none;
@@ -1753,8 +1773,12 @@
     .vt-game .vt-briefing { padding-inline: 24px; flex-direction: column-reverse; align-items: flex-start; }
     .vt-game .vt-paper { width: 36%; align-self: flex-end; }
 }
-@container vt (min-width: 761px) and (max-width: 935px) {
+@container vt (max-width: 1150px) {
     .vt-game .vt-music span { display: none; }
+    .vt-game .vt-menuBar { gap: 5px; }
+    .vt-game .vt-menuBar button { padding-inline: 7px; letter-spacing: .03em; }
+}
+@container vt (min-width: 761px) and (max-width: 935px) {
     .vt-game .vt-mission { font-size: 34px; }
 }
 @container vt (max-width: 760px) {
@@ -1791,8 +1815,12 @@
     .vt-game .vt-masthead { max-height: none; }
     .vt-game .vt-tab { padding-block: 9px; }
 }
+@container vt (max-width: 460px) or ((min-width: 761px) and (max-width: 865px)) {
+    .vt-game .vt-menuBar button.vt-gear { font-size: 0; width: 44px; height: 44px; gap: 0; }
+    .vt-game .vt-menuBar .vt-gear svg { width: 18px; height: 18px; }
+}
 @container vt (max-width: 435px) {
-    .vt-game .vt-music span { display: none; }
+    .vt-game .vt-menuBar button { padding-inline: 6px; gap: .4em; }
     .vt-game .vt-formats .vt-option { flex-basis: 31%; }
     .vt-game .vt-roles .vt-option { flex-basis: 30%; }
     .vt-game .vt-seal { font-size: 12px; }

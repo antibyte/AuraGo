@@ -7,7 +7,7 @@ The orchestral score is delivered as stereo Ogg Vorbis.
 - Break of Dawn (15 s) celebrates an Allied victory.
 - Iron and Snow (15 s) celebrates an Axis victory.
 - Field Salute (3 s) marks a new rank in the field.
-- The mission film march (20.3 s) accompanies the narrated briefings.
+- The march accompanies the narrated briefings (20.3 s) and the class training film (38.8 s).
 
 The three regional broadcasts are 30-second mono Ogg Vorbis loops for the wooden radios.
 

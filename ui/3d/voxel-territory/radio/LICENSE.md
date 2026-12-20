@@ -35,5 +35,5 @@ in the world without a radio filter.
 The radio mix combines narrow-band speech and microphone saturation with
 separately generated ElevenLabs receiver static and switch transients. All playback is local.
 
-The 18 mission film narrations in `briefing/` were generated with ElevenLabs
+The 18 mission and two class training narrations in `briefing/` were generated with ElevenLabs
 Eleven v4 using Hans for German and Finley for English.

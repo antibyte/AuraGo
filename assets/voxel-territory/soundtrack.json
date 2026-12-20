@@ -5901,5 +5901,40 @@
     "duration_seconds": 30.0,
     "channels": 1,
     "peak_4x": 0.58662
+  },
+  "briefing/de-9": {
+    "model": "eleven_v4",
+    "generation_id": "rB5XLReUeDqBai3CdGcG",
+    "prompt": "[announcing] Fünf Mann. Ein Auftrag. [commanding] Soldat! Gib mit dem Maschinengewehr Feuerschutz. Für den Panzer nimm die Panzerfaust. [serious] Sanitäter! Erst in Deckung. Dann hol den Kameraden mit der Spritze zurück. [firm] Pionier! Bring den Wagen wieder in Gang. Leg Minen und entschärfe Sprengladungen. [animated] Versorger! Munition nach vorn! Markiere mit dem Fernglas das Ziel für den Luftangriff. [serious] Späher! Finde Minen durchs Fernglas. Die gestohlene Uniform tarnt dich, bis du schießt. [dryly] Und jetzt das Ganze noch einmal. Diesmal mit Gegner.",
+    "voice_id": "4Xg9AicinH9mkjyX3jai",
+    "gender": "male",
+    "master_sha256": "32dfb19bb0835580ac119965c637557f173a8505082c513a5530a3c046fb2c94",
+    "sha256": "67de6eb82ac43e43002389c83781770f532bbafd6090f87d45104cf0ddc6a2d5",
+    "duration_seconds": 30.9038,
+    "channels": 1,
+    "peak_4x": 0.83415
+  },
+  "briefing/en-9": {
+    "model": "eleven_v4",
+    "generation_id": "PXoZsyFiKaMQBNBAj7mR",
+    "prompt": "[announcing] Five men. One mission. [commanding] Soldier! Cover the squad with your machine gun. Save the rocket launcher for the tank. [serious] Medic! Get behind cover. Then use your syringe to get your man back on his feet. [firm] Engineer! Get that truck rolling. Lay mines and defuse enemy charges. [animated] Support! Pass the ammunition! Use your binoculars to call in an air strike. [serious] Scout! Spot mines through your binoculars. A stolen uniform hides you until you fire. [dryly] And now, once more. This time with an enemy.",
+    "voice_id": "fnYMz3F5gMEDGMWcH1ex",
+    "gender": "male",
+    "master_sha256": "897f8fc6a3dcca4f08bde1b28530246a39348f04dcdecc9c3c95181b574d875f",
+    "sha256": "bece24821752db53c664f56c94046636466cb85fcf6c589271e1292f5a4fde2e",
+    "duration_seconds": 29.1421,
+    "channels": 1,
+    "peak_4x": 0.65664
+  },
+  "music/training": {
+    "model": "eleven_music_v2_5",
+    "generation_id": "JApbEwqttOs8eQeUo9EV",
+    "prompt": "Original punchy orchestral 1940s British wartime newsreel march, instrumental, acoustic orchestra, brisk 116 bpm, rousing and slightly wry. Open with a bold two-second brass and snare salute, drop to hushed pizzicato low strings and soft pulsing military side drum under narration, tension building with muted horns. A witty bassoon pickup into a decisive full brass cadence at 19 seconds, final chord rings out.",
+    "instrumental": true,
+    "master_sha256": "0dcf6c6bf79a7241cd5cc497ae86bd1c0546c2872581ab48a4e75e978eb21e6a",
+    "sha256": "4264a04983fa4e78e2223a24af9f71ffde11f23beba8c8dcfcc0fd637810290c",
+    "duration_seconds": 38.8,
+    "channels": 2,
+    "peak_4x": 0.62781
   }
 }

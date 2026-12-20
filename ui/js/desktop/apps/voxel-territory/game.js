@@ -161,8 +161,9 @@ export async function mountGame(host, ctx) {
         }
         lock(true);
     }
-    function screening(replay = false) {
-        const info = programme(m.index, m.mode, document.documentElement.lang);
+    function screening(replay = false, trainingKey) {
+        const info = programme(m.index, trainingKey ? 'training' : m.mode, document.documentElement.lang);
+        if (trainingKey) info.use = trainingKey;
         if (!replay && (store.data.films & info.bit)) {
             sound.start(m.index);
             play();
@@ -183,7 +184,7 @@ export async function mountGame(host, ctx) {
         const { bit, replay } = reel;
         reel = null;
         menuFrame = 0;
-        if (!(store.data.films & bit)) {
+        if (bit && !(store.data.films & bit)) {
             store.data.films |= bit;
             store.save();
         }
@@ -365,6 +366,7 @@ export async function mountGame(host, ctx) {
         {
             launch: () => launch(),
             film: () => screening(true),
+            training: use => screening(true, use),
             observe: () => launch(null, true),
             watch(id) {
                 if (observer?.watch(state, id)) play();
@@ -615,7 +617,7 @@ export async function mountGame(host, ctx) {
             menuFrame = now;
             // First warm the GPU and scene before starting the optical track.
             if (reel.ready) reel.time = reel.clock?.() ?? reel.time + dt;
-            if (reel.time >= runningTime) finishFilm();
+            if (reel.time >= (reel.duration ?? runningTime)) finishFilm();
             else {
                 const shot = filmShot(m, reel, reel.time, opts.reduced);
                 view.draw(shot, opts, reel.time, [], true);

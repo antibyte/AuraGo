@@ -1,11 +1,12 @@
 import { clear, floorAt } from './world.js';
 import { arena, sites } from './maps.js';
 import { personnel } from './personnel.js';
+import { trainingCast } from './training-cast.js';
 
 // Use the game's articulated actors on short, preflighted tracks. No worker
 // input, simulated kills or tactical contacts are created for the film.
 export function stagedSquad(group, rig, floor, room) {
-    let scene, shot, actors, mode;
+    let scene, shot, actors, mode, training;
     function blocking(s, w) {
         const [x, z, kind, path] = sites[s.index].route[s.shot - 1];
         const pass = !!w.pass;
@@ -39,14 +40,18 @@ export function stagedSquad(group, rig, floor, room) {
         }
         return actors;
     }
-    return (s, w, time, reduced) => {
+    function cast(s, w, time, reduced) {
         if (w !== scene || s.shot !== shot || s.mode !== mode) {
             group.clear();
             scene = w;
             shot = s.shot;
             mode = s.mode;
-            actors = blocking(s, w);
+            if (s.training) {
+                training ??= trainingCast(rig, floor, room);
+                training.enter(group, shot);
+            } else actors = blocking(s, w);
         }
+        if (s.training) return training.draw(s, w, time, reduced);
         const t = reduced ? 0 : time;
         for (const { a, model, track, yaw } of actors) {
             const f = s.progress * 24, i = Math.min(23, Math.floor(f));
@@ -55,5 +60,7 @@ export function stagedSquad(group, rig, floor, room) {
             a.yaw = yaw + Math.sin(t * 2.2 + a.id * 2) * (a.using ? 0.04 : 0.22);
             model.update(a, t, false, floor, room, reduced, w, []);
         }
-    };
+    }
+    cast.dispose = dispose => { if (training) dispose(training.props); };
+    return cast;
 }

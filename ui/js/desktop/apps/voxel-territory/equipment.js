@@ -282,6 +282,7 @@ function gadget(box, key) {
 }
 
 export function heldItem(key) {
+    if (key === 'ammo' || key === 'health') return model(box => pouch(box, key === 'health'));
     return model((box) => gadget(box, key), key !== 'satchel');
 }
 

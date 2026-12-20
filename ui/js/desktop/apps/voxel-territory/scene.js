@@ -543,11 +543,16 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                 : zoom
                   ? options.fov * 0.62
                   : options.fov;
+        if (menu && s.training && camera.aspect < 1.3) {
+            // Preserve the horizontal staging of two-person demonstrations.
+            const half = camera.fov * Math.PI / 360;
+            camera.fov = Math.min(93, Math.atan(Math.tan(half) * 1.3 / camera.aspect) * 360 / Math.PI);
+        }
         camera.updateProjectionMatrix();
         const reduced = options.reduced;
         const shake = pulse(s, events, reduced || menu || free || s.aerial);
         flashes.begin(s, events, menu || reduced);
-        extras.visible = menu && !!s.camera && s.shot > 0 && s.shot < 4;
+        extras.visible = menu && !!s.camera && (s.training || (s.shot > 0 && s.shot < 4));
         if (extras.visible) cast(s, world, clock, reduced);
         if (menu) {
             retired.clear();
@@ -782,6 +787,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
     function dispose() {
         retired.clear();
         scene?.remove(unitRoot, extras);
+        cast.dispose(disposeTree);
         extras.clear();
         instances?.dispose();
         comic?.dispose();

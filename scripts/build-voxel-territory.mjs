@@ -68,8 +68,8 @@ const tracks = {
         'wind ridge rain works rail frost crypt passage motor prop fire',
         'far-booms far-rumble far-bursts far-echo far-flight far-formation',
     ].join(' ').split(' '),
-    briefing: ['de', 'en'].flatMap(lang => Array.from({ length: 9 }, (_, i) => lang + '-' + i)),
-    music: ['theme', 'dawn', 'iron', 'briefing', 'promotion', 'valve-tripoli', 'valve-rhein', 'valve-alpen'],
+    briefing: ['de', 'en'].flatMap(lang => Array.from({ length: 10 }, (_, i) => lang + '-' + i)),
+    music: ['theme', 'dawn', 'iron', 'briefing', 'training', 'promotion', 'valve-tripoli', 'valve-rhein', 'valve-alpen'],
     pain: [...painFiles, ...hitVoices, ...Array.from({ length: 10 }, (_, i) => 'rise-' + (i + 1)), 'fall-1', 'fall-2', 'fall-3'],
     medic: ['en', 'de'].flatMap(lang => Array.from({ length: 10 }, (_, i) => lang + '-' + (i + 1))),
 };
@@ -102,7 +102,8 @@ for (const [area, names] of Object.entries(tracks)) {
         if (original && (!input || info?.cc0_id !== original || info.license !== 'CC0-1.0' ||
             info.master_sha256 !== input.inputSha256 || info.channels !== 1))
             throw Error('Missing original CC0 source: ' + path);
-        const master = original ? 'foley/' + input.input : 'masters/' + id + '.mp3';
+        const source = id === 'music/training' ? 'music/briefing' : id;
+        const master = original ? 'foley/' + input.input : 'masters/' + source + '.mp3';
         // Pin external originals separately from the distributable encodes.
         const external = supplied[id];
         if (external && (info?.channels !== 1 || !info.source)) throw Error('Missing supplied audio: ' + path);

@@ -39,10 +39,11 @@ these blasts. Source credits are in `foley/CREDITS.md`.
   switch and body landing in `foley/`. Ship the necessary credits with the files.
 - Ship twenty `radio/en-aside-*` and twenty `radio/de-aside-*` lines,
   plus seven travel and six combat `tunnel/` lines per language. Credit both sets in `radio/LICENSE.md`.
-- Keep nine mono `briefing/` narrations per language (seven maps and two
-  alternative rule sets), credited in `radio/LICENSE.md`. Ship a stereo
-  `music/briefing.ogg` and a looping mono `foley/projector.ogg`.
-- Ship 458 clips, including ten CC0 effects, 440 ElevenLabs recordings
+- Keep ten mono `briefing/` narrations per language (seven maps, two
+  alternative rule sets and the optional class film), credited in `radio/LICENSE.md`.
+  Ship the short and full stereo march as `music/briefing.ogg` and `music/training.ogg`
+  with a looping mono `foley/projector.ogg`.
+- Ship 461 clips, including ten CC0 effects and 443 mixes from 442 ElevenLabs recordings
   (including four distinct male grenade shouts per language in `warning/` and
   48 urgent mission reports in `radio/`), with voice credits in `radio/LICENSE.md`,
   six supplied effects for the launcher, four hand grenade blasts and landing,

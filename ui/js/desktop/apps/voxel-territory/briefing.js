@@ -1,4 +1,5 @@
 import { clamp, sites } from './maps.js';
+import { classReel, classShot } from './training.js';
 
 // Times are pauses in the two original performances, before projection speed.
 const cuts = {
@@ -19,6 +20,7 @@ const speechCuts = [
 ];
 export function filmCaption(reel, time) {
     if (!reel.subtitles || time < reel.lead || time >= reel.speechEnd) return '';
+    if (reel.training) return 'filmLine9_' + (reel.edits.findIndex(t => t > time) - 1);
     const seconds = (time - reel.lead) * reel.rate;
     let cue = 0;
     for (const cut of speechCuts[reel.id]) if (seconds + 1e-8 >= cut) cue++;
@@ -29,6 +31,7 @@ export const runningTime = 20.35;
 export function programme(index, mode, locale) {
     const selected = (locale || 'de').toLowerCase().split(/[-_]/)[0];
     const language = selected === 'de' ? 'de' : 'en';
+    if (mode === 'training') return classReel(language, selected !== language);
     const id = mode === 'survival' ? 7 : mode === 'panzerfaust' ? 8 : index;
     const rate = language === 'en' && (id === 2 || id === 5) ? 0.965 : 0.928;
     const lead = 1.24;
@@ -97,6 +100,7 @@ const shots = [
 ];
 
 export function filmShot(m, reel, time, reduced) {
+    if (reel.training) return classShot(m, reel, time, reduced);
     const { edits } = reel, site = sites[m.index];
     const shot = Math.min(4, edits.filter(cut => time >= cut).length - 1);
     const age = Math.max(0, time - edits[shot]);

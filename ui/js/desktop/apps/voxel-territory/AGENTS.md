@@ -462,7 +462,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Only subtitle a film when the selected base language differs from the voice.
   Time translated `filmLine` cues against narration pauses adjusted for playback
   speed. Use the actual recording duration for the last cue.
-  `film-sound.js` clocks the 20.35-second sequence. Mix speech, orchestra
+  Keep the optional class film separate from the selected mission. The menu
+  opens reel 9 with no seen bit or match worker. Return to the same selection
+  after skip or completion. `training.js` owns the two spoken timelines, cuts,
+  key prompts and effects. `training-cast.js` stages five class demonstrations
+  in the daylight town. Keep the two shots per class aligned with the actual
+  equipment and use the configured interact key for the scout.
+  `film-sound.js` clocks the 20.35-second briefings and 38.85-second class film. Mix speech, orchestra
   and staged effects through one mono optical track with gentle speed drift.
   Keep the clearly audible projector loop separate. Release every source on skip or exit.
   `command-map.js` draws
@@ -1132,7 +1138,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Add `AURAGO_VT_COMIC=1` to check the comic pass in play, including
   recovery from native device loss and saved settings on reopen.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 458 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 461 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

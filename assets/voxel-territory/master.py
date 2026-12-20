@@ -149,7 +149,8 @@ def master(path, clips, supplied=None):
     take = clips[path]
     if "cc0_id" in take:
         return original_effect(take)
-    x = read_master(path, clips, supplied)
+    # The class film uses both variations of the same march.
+    x = read_master("music/briefing" if path == "music/training" else path, clips, supplied)
     music, speech = area == "music", area in ("radio", "pain", "tunnel", "briefing", "warning", "medic")
     mono_loops = ("static", "fire", "motor", "prop", "ratchet", "handsaw", "hammer", "tracks", "wheels", "projector", "post-radio")
     if path == "music/briefing":
@@ -202,7 +203,7 @@ def master(path, clips, supplied=None):
         x = x[round(RATE * 0.192):round(RATE * 2.89)]
     elif name == "gas-grenade":
         x = filter_band(x, 10900, "lowpass")
-    if area == "briefing" or path == "music/briefing":
+    if area == "briefing" or path in ("music/briefing", "music/training"):
         # Optical print transfer. Preserve the low register of the narrator.
         x = filter_band(x, 5650 if speech else 6700, "lowpass", 4)
         if speech:

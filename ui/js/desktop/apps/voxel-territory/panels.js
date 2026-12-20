@@ -277,8 +277,11 @@ export function createPanels(root, tr, actions, profile) {
         music.setAttribute('aria-label', title);
         music.setAttribute('aria-pressed', String(!!m.music));
         const settingsButton = button(tr('settings'), () => actions.settings(), 'gear');
+        settingsButton.title = tr('settings');
         settingsButton.prepend(insignia('gear'));
-        head.append(music, settingsButton);
+        const training = button(tr('trainingFilm'), () => actions.training(keyName(opts.keys.use, tr)), 'training');
+        training.title = roles.map(k => tr(k)).join(' · ');
+        head.append(training, music, settingsButton);
         const panzer = m.mode === 'panzerfaust';
         const versus = size => size + ' × ' + size;
         const size = el('div', 'sizes');

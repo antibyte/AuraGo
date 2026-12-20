@@ -20,7 +20,7 @@ Maintain offline source material and reproducible preparation for the original g
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
   Keep the scout optic hollow with a 4 cm aperture centred 8 cm above the rifle.
   Match its end rings at −28 cm and −10 cm to the inset glass in `rifle-optics.js`.
-- `masters/` contains 440 ElevenLabs MP3 deliveries, including 48 objective
+- `masters/` contains 442 ElevenLabs MP3 deliveries, including 48 objective
   transmissions, six airstrike warnings and 30 closing calls in `radio/`.
   Keep only the first trigger impulse from `foley/dry-fire.mp3` and preserve
   the stereo cadence of Field Salute in `music/promotion.mp3`.
@@ -50,9 +50,10 @@ Maintain offline source material and reproducible preparation for the original g
   Trim the `foley/grenade-soft` onset and roll off above 1550 Hz to retain the soil scuff.
   For `foley/rocket-impact`, keep the fifth take and skip its 48 ms lead
   before the first pressure transient. Preserve the second pulse and full decay.
-  Keep nine male narrations per language in `masters/briefing/`. Preserve
-  the cut points in `briefing.js`, the complete closing chord of the 20.3-second
-  stereo march and the seamless mono projector loop. The runtime applies
+  Keep ten male narrations per language in `masters/briefing/`. Preserve
+  the cut points in `briefing.js` and `training.js`. Master both the 20.3-second
+  mission edit and the full 38.8-second class march from `music/briefing.mp3`.
+  Preserve the closing chord and seamless mono projector loop. The runtime applies
   the optical soundtrack effect to the film mix only.
 - Keep all eight supplied MP3s external. Pass `--hand-grenade FILE1 FILE2 FILE3 FILE4`
   for the four numbered blasts. Trim just the quiet lead on each and preserve

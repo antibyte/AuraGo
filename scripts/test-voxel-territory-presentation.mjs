@@ -49,7 +49,8 @@ import { handTools } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { mechanicalCues } from '../ui/js/desktop/apps/voxel-territory/mechanical.js';
 import { createAudio } from '../ui/js/desktop/apps/voxel-territory/audio.js';
-import { programme, runningTime } from '../ui/js/desktop/apps/voxel-territory/briefing.js';
+import { programme, filmShot, runningTime } from '../ui/js/desktop/apps/voxel-territory/briefing.js';
+import { stagedSquad } from '../ui/js/desktop/apps/voxel-territory/film-squad.js';
 import { radioClips, radioPadding } from '../ui/js/desktop/apps/voxel-territory/receiver.js';
 import { distantLayers } from '../ui/js/desktop/apps/voxel-territory/horizon.js';
 import { heartbeat } from '../ui/js/desktop/apps/voxel-territory/heartbeat.js';
@@ -1830,7 +1831,35 @@ async function physicalAudio(played) {
     }
 }
 
+function checkTrainingCast() {
+    const models = armory(JSON.parse(readFileSync('ui/3d/voxel-territory/kit.json')));
+    const scene = new Scene(), box = new Box3(), world = createMatch({ index: 1 }).world;
+    const cast = stagedSquad(scene, models, () => 0, (x, z, y) => clear(world, x, z, y, 0.28, 0.55));
+    for (const language of ['de', 'en']) for (const reduced of [false, true]) {
+        const reel = programme(6, 'training', language);
+        let low, high;
+        for (let frame = 0; frame < reel.duration * 24; frame++) {
+            const time = frame / 24;
+            const shot = filmShot({}, reel, time, reduced);
+            cast(shot, world, time, reduced);
+            scene.updateMatrixWorld(true);
+            scene.traverseVisible(node => {
+                if (!node.matrixWorld.elements.every(Number.isFinite)) assert.fail('invalid pose at ' + time);
+            });
+            if (shot.shot === 2) {
+                const y = box.setFromObject(scene.children[2]).max.y;
+                if (shot.age < 1) low = y;
+                high = y;
+            }
+        }
+        assert.ok(low < 0.8 && high > 1.5, 'the patient must stand before the cut, reduced=' + reduced);
+    }
+    cast.dispose(props => props.traverse(mesh => { mesh.geometry?.dispose(); mesh.material?.dispose(); }));
+    models.dispose();
+}
+
 async function filmAudio(context, played) {
+    checkTrainingCast();
     const audio = createAudio(path => path, { volume: 0.75 });
     const reel = programme(6, 'objective', 'de');
     const offset = played.length, now = context.currentTime;
@@ -1857,6 +1886,25 @@ async function filmAudio(context, played) {
     audio.start(6);
     assert.equal(clock(), null);
     assert.ok(sources.every(s => s.stopped && s.until === undefined), 'film leaked into deployment');
+    const training = programme(6, 'training', 'en');
+    const mark = played.length, exercise = audio.film(training);
+    assert.equal(exercise(), 0);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(exercise(), 0);
+    const scheduled = played.slice(mark);
+    assert.equal(scheduled.length, 3 + training.effects.length);
+    const [booth, score, voiceOver] = scheduled;
+    assert.equal(voiceOver.buffer.path, 'briefing/en-9.ogg');
+    assert.equal(score.buffer.path ?? score.buffer, 'music/training.ogg');
+    assert.ok(Math.abs(booth.until - score.at - training.duration) < 1e-6);
+    for (const [i, [name, cue]] of training.effects.entries()) {
+        const fx = scheduled[i + 3];
+        assert.equal(fx.buffer.path ?? fx.buffer, 'foley/' + name + '.ogg');
+        assert.ok(Math.abs(fx.at - score.at - cue) < 1e-6 && fx.next.next === voiceOver.next.next);
+    }
+    audio.menu(false, false);
+    assert.equal(exercise(), null);
+    assert.ok(scheduled.every(s => s.stopped), 'training leaked into the menu');
     audio.dispose();
     context.currentTime = now;
 }

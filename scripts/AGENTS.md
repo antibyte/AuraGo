@@ -84,8 +84,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
   The normal build needs no Rust installation. Hash the portrait and two print atlases
-  and the figure kit and embed all four in the offline preview. Verify the 458
-  outputs against `assets/voxel-territory/soundtrack.json`. Check the 440
+  and the figure kit and embed all four in the offline preview. Verify the 461
+  outputs against `assets/voxel-territory/soundtrack.json`. Check the 442
   ElevenLabs masters, eight original CC0 effects, two rendered outdoor blast mixes
   and eight supplied mono clips for four hand grenade blasts, landing, launcher,
   mortar impact and smoke. Check immediate normal-speed grenade playback, all
@@ -132,8 +132,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   hits, pack throws and debris from intact ceilings. Check tunnel defense,
   sight loss and route resumption in both galleries and both mountain bores.
   Exercise alternating speech, physical actions, vehicle loops and cleanup.
-  Check all five briefing shots per map, the duration of all nine narrations
-  per language, the stereo march, independent projector loop, mono film mix
+  Check all five briefing shots per map, the class film's twelve shots and
+  localized cues, all ten narrations per language, both edits of the same
+  stereo march, independent projector loop, mono film mix
   and transition to live play. Test both ends of each raised walkway,
   plank continuity, pavement damage, intact rails and replay after collapse.
   Check the rendered window openings on every site and the medic's

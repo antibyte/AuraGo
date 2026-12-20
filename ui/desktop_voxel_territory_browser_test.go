@@ -326,9 +326,9 @@ await start();window.loaded=true;
                 const [grenade,other]=pair.map(id=>audio['foley/'+id+'.ogg']);
                 if(!grenade||!other||grenade.sha256===other.sha256)throw Error('missing ordnance recording '+pair[0]);
             }
-            if(!audio['foley/projector.ogg']||!audio['music/briefing.ogg'])throw Error('missing film sound');
+            if(!audio['foley/projector.ogg']||!audio['music/briefing.ogg']||!audio['music/training.ogg'])throw Error('missing film sound');
             for(const lang of ['en','de']){
-                for(let id=0;id<9;id++)if(!audio['briefing/'+lang+'-'+id+'.ogg'])throw Error('missing mission film');
+                for(let id=0;id<10;id++)if(!audio['briefing/'+lang+'-'+id+'.ogg'])throw Error('missing film narration');
                 if(files.filter(p=>p.startsWith('tunnel/'+lang+'-')).length!==13 ||
                    files.filter(p=>p.startsWith('tunnel/'+lang+'-fight-')).length!==6)throw Error('missing tunnel voices');
                 const warnings=['','-2','-3','-4'].map(suffix=>audio['warning/'+lang+'-grenade'+suffix+'.ogg']);
@@ -358,7 +358,10 @@ await start();window.loaded=true;
                 const response=await fetch('/3d/voxel-territory/'+path);
                 if(!response.ok)throw Error(path);
                 const clip=await ctx.decodeAudioData(await response.arrayBuffer());
-                if(path.startsWith('briefing/')&&(clip.duration<10||clip.duration>17.6))throw Error('film speech length '+path);
+                if(path.startsWith('briefing/')){
+                    const [min,max]=path.endsWith('-9.ogg')?[26,34]:[10,17.6];
+                    if(clip.duration<min||clip.duration>max)throw Error('film speech length '+path);
+                }
                 if(path.startsWith('pain/hit-')){
                     if(clip.duration<0.18||clip.duration>0.35)throw Error('invalid hit reflex '+path);
                 }else if(path.startsWith('pain/rise-')){
@@ -402,8 +405,8 @@ await start();window.loaded=true;
             }));
             return files.length;
         }`).Int()
-		if decoded != 458 {
-			t.Fatalf("expected 458 audio clips, got %d", decoded)
+		if decoded != 461 {
+			t.Fatalf("expected 461 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}
@@ -799,6 +802,12 @@ await start();window.loaded=true;
 	page.MustEval(`()=>{key('Escape');click('.vt-modal button',4);click('.vt-arrow');click('.vt-tab',1)}`)
 	page.MustWait(`()=>vt().index===6 && document.querySelector('.vt-mission').textContent==='Frostpass'&&document.querySelector('.vt-lobby').dataset.mood==='snow'`)
 	shot("frostpass")
+	page.MustElement(".vt-training").MustClick()
+	page.Timeout(25 * time.Second).MustWait(`()=>vt().film?.voice==='briefing/de-9' && vt().film.time>5 &&
+        vt().film.replay && !vt().worker && !document.querySelector('.vt-filmSubtitle')`)
+	shot("class-film")
+	page.MustElement(".vt-skipFilm").MustClick()
+	page.MustWait(`()=>vt().mode==='menu' && vt().index===6 && !vt().worker`)
 	page.MustElement(".vt-replay").MustClick()
 	page.Timeout(20 * time.Second).MustWait(`()=>vt().film?.replay && vt().film.time>.7 && !vt().worker`)
 	shot("film-replay")

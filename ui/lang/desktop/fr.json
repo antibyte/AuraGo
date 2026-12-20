@@ -1,4 +1,12 @@
 {
+  "voxel_territory.filmLine9_0": "Cinq hommes. Une mission.",
+  "voxel_territory.filmLine9_1": "Soldat ! Couvre les tiens à la mitrailleuse. Garde le lance-roquettes pour le char.",
+  "voxel_territory.filmLine9_2": "Infirmier ! À couvert ! Relève ton camarade avec ta seringue.",
+  "voxel_territory.filmLine9_3": "Sapeur ! Répare le camion. Pose des mines et désamorce les charges ennemies.",
+  "voxel_territory.filmLine9_4": "Soutien ! Fais passer les munitions ! Désigne la cible aux jumelles pour le raid aérien.",
+  "voxel_territory.filmLine9_5": "Éclaireur ! Repère les mines aux jumelles. Un uniforme volé te dissimule tant que tu ne tires pas.",
+  "voxel_territory.filmLine9_6": "On recommence. Cette fois, avec un ennemi.",
+  "voxel_territory.filmLine9_7": "Prêt au combat ?",
   "voxel_territory.trainingFilm": "Film d’instruction",
   "voxel_territory.skipFilm": "Passer",
   "voxel_territory.showFilm": "Voir le film",

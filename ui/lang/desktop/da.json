@@ -1,4 +1,12 @@
 {
+  "voxel_territory.filmLine9_0": "Fem mand. Én mission.",
+  "voxel_territory.filmLine9_1": "Soldat! Giv dækningsild med maskingeværet. Gem raketkasteren til kampvognen.",
+  "voxel_territory.filmLine9_2": "Sanitetssoldat! Søg dækning og få din kammerat på benene med sprøjten.",
+  "voxel_territory.filmLine9_3": "Ingeniør! Reparér lastbilen, læg miner og desarmér fjendens ladninger.",
+  "voxel_territory.filmLine9_4": "Forsyning! Del ammunition ud! Markér målet for luftangrebet med kikkerten.",
+  "voxel_territory.filmLine9_5": "Spejder! Find miner med kikkerten. En stjålen uniform skjuler dig, indtil du skyder.",
+  "voxel_territory.filmLine9_6": "Og nu en gang til. Denne gang med en fjende.",
+  "voxel_territory.filmLine9_7": "Klar til kamp?",
   "voxel_territory.trainingFilm": "Instruktionsfilm",
   "voxel_territory.skipFilm": "Spring over",
   "voxel_territory.showFilm": "Vis film",

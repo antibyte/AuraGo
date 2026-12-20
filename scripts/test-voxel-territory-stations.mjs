@@ -6,7 +6,7 @@ import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js'
 import { FRAME } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { fallingMasonry } from '../ui/js/desktop/apps/voxel-territory/collapse-view.js';
 import { captions, speechKey } from '../ui/js/desktop/apps/voxel-territory/captions.js';
-import { programme, filmCaption } from '../ui/js/desktop/apps/voxel-territory/briefing.js';
+import { programme, filmCaption, filmShot } from '../ui/js/desktop/apps/voxel-territory/briefing.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { mapTitle } from '../ui/js/desktop/apps/voxel-territory/panels.js';
 import { steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
@@ -20,6 +20,7 @@ import { profile } from '../ui/js/desktop/apps/voxel-territory/loadout.js';
 function subtitles() {
     const read = path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url), 'utf8'));
     const takes = read('assets/voxel-territory/soundtrack.json');
+    const trainingGround = createMatch({ index: 1 }).world;
     for (const locale of 'cs da de el en es fr hi it ja nl no pl pt sv zh'.split(' ')) {
         const dict = read('ui/lang/desktop/' + locale + '.json');
         const text = id => dict['voxel_territory.' + id];
@@ -40,18 +41,46 @@ function subtitles() {
             if (id.startsWith(locale + '-'))
                 assert.equal(text(key), (take.text || take.prompt).replace(/\[[^\]]+\] */g, '').trim(), path);
         }
-        for (let id = 0; id < 9; id++) {
-            const reel = programme(id % 7, id === 8 ? 'panzerfaust' : id === 7 ? 'survival' : 'objective', locale + '-XX');
+        for (let id = 0; id < 10; id++) {
+            const mode = id === 9 ? 'training' : id === 8 ? 'panzerfaust' : id === 7 ? 'survival' : 'objective';
+            const reel = programme(id % 7, mode, locale + '-XX');
+            if (id === 9) {
+                assert.equal(reel.bit, 0);
+                assert.ok(text('filmLine9_7') && reel.training);
+                assert.equal(reel.voice, 'briefing/' + (locale === 'de' ? 'de' : 'en') + '-9');
+                const end = reel.lead + takes[reel.voice].duration_seconds / reel.rate;
+                assert.ok(Math.abs(end - reel.speechEnd) < 0.01 && end < reel.duration - 1);
+                assert.ok(Math.abs(takes['music/training'].duration_seconds - reel.duration) < 0.1);
+                if (!reel.subtitles) {
+                    const cuts = [...reel.edits, ...reel.pick].sort((a, b) => a - b);
+                    assert.equal(cuts.length, 13);
+                    for (let i = 1; i < cuts.length; i++) {
+                        const start = cuts[i - 1], span = cuts[i] - start;
+                        assert.ok(span > 1.3);
+                        const still = filmShot({ index: 6 }, reel, start, true);
+                        assert.deepEqual(filmShot({}, reel, start + span - 0.01, true).camera, still.camera);
+                        for (let j = 0; j < 24; j++) {
+                            const frame = filmShot({ index: 6 }, reel, start + j * span / 24, false);
+                            assert.equal(frame.index, trainingGround.index);
+                            const { x, y, z, tx, ty, tz } = frame.camera;
+                            const d = Math.hypot(tx - x, ty - y, tz - z);
+                            const hit = trace(trainingGround, x, y, z, (tx - x) / d, (ty - y) / d, (tz - z) / d, d);
+                            assert.ok(clear(trainingGround, x, z, y - 0.14, 0.13, 0.28) && hit > 0.7 * d,
+                                'obstructed training shot ' + i + '/' + j);
+                        }
+                    }
+                }
+            }
             const cues = new Set();
             assert.equal(filmCaption(reel, 0), '');
-            for (let t = 0; t < 20; t += 0.1) {
+            for (let t = 0; t < (reel.duration ?? 20); t += 0.1) {
                 const key = filmCaption(reel, t);
                 if (key) {
                     assert.ok(text(key), locale + ' ' + key);
                     cues.add(key);
                 }
             }
-            const count = [2, 3, 4, 5, 8].includes(id) ? 6 : 5;
+            const count = id === 9 ? 7 : [2, 3, 4, 5, 8].includes(id) ? 6 : 5;
             assert.equal(cues.size, ['de', 'en'].includes(locale) ? 0 : count);
             assert.equal(filmCaption(reel, reel.speechEnd), '');
         }

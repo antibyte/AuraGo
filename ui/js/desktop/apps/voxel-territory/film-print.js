@@ -1,5 +1,7 @@
 import { filmCaption, runningTime } from './briefing.js';
-import { clamp, sites, teams } from './maps.js';
+import { clamp, roles, sites, teams } from './maps.js';
+import { drill } from './training.js';
+import { insignia } from './insignia.js';
 import { button, el, mapTitle, missionKeys } from './panels.js';
 
 // Draw the etched insignia in film coordinates. All strokes and optical
@@ -62,7 +64,8 @@ export function printFilm(root, m, reel, tr, reduced, skip, spectator) {
     exit.title = tr('space') + '  /  Esc';
     gate.append(canvas, dust, el('div', 'scratches'));
     root.className = 'vt-layer vt-reel' + (reduced ? ' vt-still' : '');
-    const site = sites[m.index], attack = m.index % 2;
+    const training = reel.training, site = sites[training ? 1 : m.index], attack = m.index % 2;
+    const badges = training && roles.map(k => new Path2D(insignia(k).firstChild.getAttribute('d')));
     root.dataset.mood = site.mood;
     root.replaceChildren(gate, exit);
     const subtitle = reel.subtitles && el('div', 'filmSubtitle');
@@ -83,7 +86,7 @@ export function printFilm(root, m, reel, tr, reduced, skip, spectator) {
     const stamp = tr('trainingFilm').toLocaleUpperCase(locale) + '   ·   VT  ' + String(m.index + 1).padStart(2, '0');
     const tasks = arena ? rules : steps.join(' · ');
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', [title, role, tasks].join('. '));
+    canvas.setAttribute('aria-label', training ? [tr('trainingFilm'), ...roles.map(tr)].join('. ') : [title, role, tasks].join('. '));
     return (s, time) => {
         const ratio = Math.min(2, window.devicePixelRatio || 1);
         const w = Math.round(root.clientWidth * ratio), h = Math.round(root.clientHeight * ratio);
@@ -95,14 +98,14 @@ export function printFilm(root, m, reel, tr, reduced, skip, spectator) {
         c.clearRect(0, 0, w, h);
         const unit = Math.min(h, w * 0.75), cx = w / 2, cy = h / 2;
         const margin = Math.min(w * 0.052, unit * 0.095);
-        const bar = clamp((h - w / 1.85) / 2, 0.046 * h, 0.125 * h);
+        const bar = clamp((h - w / 1.85) / 2, 0.046 * h, (training && w < h ? 0.215 : 0.125) * h);
         const { shot, age } = s;
         if (subtitle) {
             const id = filmCaption(reel, time);
             const cue = id ? tr(id) : '';
             if (subtitle.textContent !== cue) subtitle.textContent = cue;
         }
-        const opening = shot === 0, finale = shot === 4;
+        const opening = shot === 0, finale = shot === (training ? 6 : 4);
         const ink = '#f9f6e8';
         c.save();
         c.fillStyle = opening ? 'rgba(0,0,0,.37)' : finale ? 'rgba(0,0,0,.39)' : 'rgba(0,0,0,.04)';
@@ -136,7 +139,79 @@ export function printFilm(root, m, reel, tr, reduced, skip, spectator) {
             text(str.slice(0, p), cx, y - size * 0.6, size);
             text(str.slice(p).trim(), cx, y + size * 0.6, size);
         };
-        if (opening || finale) {
+        if (training) {
+            const badge = (i, x, y, d) => {
+                c.save();
+                c.translate(x - d / 2, y - d / 2);
+                c.scale(d / 24, d / 24);
+                c.fill(badges[i], 'evenodd');
+                c.restore();
+            };
+            const cap = key => tr(key).toLocaleUpperCase(locale);
+            if (opening || finale) {
+                const span = Math.min(w * 0.79, unit * 1.21);
+                wings(c, cx, cy - unit * 0.213, unit * 0.053);
+                text('VOXEL TERRITORY    /    ' + cap('trainingFilm'), cx, cy - unit * 0.11, unit * 0.034, mono, span);
+                line(cx, cy - unit * 0.074, span, unit * 0.003);
+                line(cx, cy + unit * 0.069, span, unit * 0.005);
+                line(cx, cy + unit * 0.08, span, unit * 0.0016);
+                text(opening ? cap('filmLine9_0') : cap('filmLine9_7'), cx, cy, unit * 0.099, undefined, span);
+                for (let i = 0; i < 5; i++) {
+                    if (!reduced && opening && age < 0.38 + i * 0.27) continue;
+                    const x = cx + (i - 2) * span * 0.203;
+                    badge(i, x, cy + unit * 0.151, unit * 0.057);
+                    text(cap(roles[i]), x, cy + unit * 0.216, unit * 0.028, undefined, span * 0.189);
+                }
+            } else {
+                const i = shot - 1;
+                const optics = shot === 4 && s.second || shot === 5 && !s.second;
+                if (optics) {
+                    // Draw one continuous cutout so both eyepieces share the centre.
+                    const rad = Math.min(w * 0.318, (cy - bar) * 0.91);
+                    const offset = rad * 0.55, theta = Math.acos(offset / rad);
+                    c.save();
+                    c.beginPath();
+                    c.rect(0, 0, w, h);
+                    c.moveTo(cx, cy + rad * Math.sin(theta));
+                    c.arc(cx - offset, cy, rad, theta, 2 * Math.PI - theta);
+                    c.arc(cx + offset, cy, rad, Math.PI + theta, 3 * Math.PI - theta);
+                    c.closePath();
+                    c.fillStyle = '#090908ed';
+                    c.fill('evenodd');
+                    c.shadowBlur = 0;
+                    for (let k = -10; k <= 10; k++) {
+                        if (!k) continue;
+                        const x = cx + k * rad * 0.063, height = rad * (k % 5 ? 0.031 : 0.079);
+                        line(x, cy - height / 2, unit * 0.0018, height);
+                    }
+                    line(cx, cy - 1, unit * 0.011, 2);
+                    c.restore();
+                    pencil(c, cx, cy, rad * 0.51, reduced ? 1 : clamp((s.elapsed - 0.49) * 1.68, 0, 1));
+                }
+                const y = bar + unit * 0.073;
+                const tab = Math.min(w * 0.079, unit * 0.089);
+                c.save();
+                c.fillStyle = '#100f0ce0';
+                c.fillRect(margin - tab * 0.39, y - tab * 0.62, tab * 5.85, tab * 1.24);
+                c.restore();
+                for (let n = 0; n < 5; n++) {
+                    c.globalAlpha = n === i ? 1 : 0.39;
+                    badge(n, margin + (n + 0.54) * tab, y, tab * (n === i ? 0.75 : 0.56));
+                }
+                c.globalAlpha = 1;
+                line(margin + (i + 0.54) * tab, y + tab * 0.52, tab * 0.86, unit * 0.004);
+                const baseline = h - bar - (subtitle && w >= h ? 0.226 : 0.106) * unit;
+                const [key, tool] = drill[i][Number(s.second)];
+                const control = key || reel.use;
+                const label = shot === 3 && s.second && s.u < 0.44 ? '7  ' + cap('mine') :
+                    control + '  ' + cap(tool) + (shot === 2 && s.second ? '   ·   ' + (3.5).toLocaleString(locale) + ' s' : '');
+                const width = Math.min(0.82 * w, unit * 0.8);
+                text(['I', 'II', 'III', 'IV', 'V'][i] + '   /   ' + cap(roles[i]), cx, baseline - unit * 0.051,
+                    unit * 0.072, undefined, width);
+                line(cx, baseline, width * 0.72, unit * 0.0025);
+                text(label, cx, baseline + unit * 0.042, unit * (w < h ? 0.044 : 0.033), mono, width);
+            }
+        } else if (opening || finale) {
             const length = Math.min(w * 0.72, unit * 1.15);
             wings(c, cx, cy - unit * 0.207, unit * 0.057);
             text(opening ? stamp : roleHeading, cx, cy - unit * 0.092, unit * 0.034, mono);
@@ -171,7 +246,7 @@ export function printFilm(root, m, reel, tr, reduced, skip, spectator) {
         }
         c.restore();
         // Leader black, splice flashes and a short fade through black into play.
-        const black = Math.max(1 - time * 4.3, 1 - (runningTime - time) * 2.45);
+        const black = Math.max(1 - time * 4.3, 1 - ((reel.duration ?? runningTime) - time) * 2.45);
         if (black > 0) {
             c.fillStyle = 'rgba(6,6,6,' + black + ')';
             c.fillRect(0, 0, w, h);
