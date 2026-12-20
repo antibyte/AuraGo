@@ -229,6 +229,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   attributed to the caller. Queue it even behind a long HQ order.
   `flyover.js` renders those snapshots on both backends. Match its high-altitude
   fog transition to `gpu-compose.js` so descending objects blend into street mist.
+  Keep distant patrols on a separate match-time schedule. Pool at most two
+  unarmed planes, without tactical events, map symbols or AI randomness.
+  Under reduced motion slow their crossing and omit banking and propeller spin.
   `supplies.js` owns racks, packs, revives and radio posts. Match the first-aid
   prompt to the same reach and occlusion checks as Use. Hide each depleted rack
   slot and its supply symbol until it refills. `squad.js`
@@ -400,6 +403,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   load to the pelvis before freeing the shoulders. Carry the first-person eye
   above the rim before lowering it unless motion is reduced. Preserve the inside rescue
   point while caught, release on support loss and score landing damage once.
+  `shove.js` uses the impulse bearing for forced falls over intact lips,
+  independent of the victim's health and gaze. Check the nearest body,
+  contact, spawn protection and friendly fire. Use `pressure.js` for free
+  movement, recovery and landing credit. A shove deals no direct damage.
+  Bots need a confirmed enemy within 1.65 m on high ground and an actual
+  drop along the push. Respect escape, climbing and fieldwork priorities.
   `ragdoll.js` consumes launch or slide once and continues the initial pose
   with 17 weighted points plus loose equipment. `joint-limits.js` solves
   shoulder and hip swing, twist and bend planes in the moving torso frame
@@ -437,7 +446,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `panels.js` owns menus and HUD. `captions.js` selects the same translated
   take as the mixer. Keep up to three recent team radio calls with speaker names.
   Give nearby speech a separate centred subtitle and cancel it with the voice.
-  `team-tags.js` gives medics a mint cross below base health and a red
+  `team-tags.js` gives medics a mint cross at or below half maximum HP and a red
   revival badge during the rescue window. Show the real team's medic and
   ammo calls with radio waves from transmission start until receipt, life
   change or log expiry. Prioritize visible patients over ordinary names,
@@ -483,6 +492,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and fade the sprite during combat.
   Keep toggle crouch (C), held crouch (Ctrl) and prone (physical Z) separately
   rebindable. Label physical keys with the keyboard layout where available.
+  Shove defaults to T. Consume each key press once with a 1.25 s cooldown
+  and share the action time between the first-person and soldier rigs.
   Number only available radio commands in display order. While radio is open,
   top-row and keypad digits activate the corresponding button once per press.
   Keep simulation, frame acknowledgements, HUD, audio and movement live.
@@ -508,8 +519,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `radio-chatter.js` rotates twenty incidental calls per side without replacement.
   Start after 55–95 s, then wait 85–145 s or longer. Use living bots, keep
   tactical calls and captions first and avoid speech across team switches.
-  On a quiet channel, a nearby bot can also ask for medical help or a
-  resupply if a specialist is alive. Space requests by 22–32 seconds,
+  On a quiet channel, a nearby bot can ask a living specialist for supplies
+  or, at 50% HP or less, for medical help. Retire that request on recovery.
+  Preserve downed calls and manual orders. Space requests by 22–32 seconds,
   wait 65 seconds per caller and preserve human orders and simulation RNG.
   `tunnel-voices.js` plays nearby world speech around the midpoint once per
   crossing, five shared lines plus one for the crypt or maze per language.
@@ -865,6 +877,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   deterministic across graphics switches. Clip details to their own surviving
   pieces. Move marks with the gate and retire them on frame loss or depot opening.
   Keep at most 512 marks and update routes on a breach. Respect reduced motion for flashes, debris and shake.
+  `shrapnel.js` traces short rays before a blast opens cover. Recheck
+  the same first faces after the breach and cut at most six surviving cells
+  via `chipAt`. Carry contacts on the blast event for flying splinters and
+  supported scars. Do not generate extra projectile damage or rifle sounds.
   Keep bot-to-bot revivals off the radio. Share a 35-second cooldown for personal revivals.
   Gate contact calls in `match.js` per team and leg. Require 35 seconds between
   announcements and 12 seconds without another successful scan. Keep marks and

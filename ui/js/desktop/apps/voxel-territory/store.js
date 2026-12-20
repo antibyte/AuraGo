@@ -12,6 +12,7 @@ export const bindings = {
     prone: 'KeyZ',
     toggleDuck: 'KeyC',
     use: 'KeyF',
+    shove: 'KeyT',
     skill: 'KeyX',
     leanLeft: 'KeyQ',
     leanRight: 'KeyE',

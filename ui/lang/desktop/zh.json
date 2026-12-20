@@ -181,6 +181,7 @@
   "voxel_territory.readyIn": "距离可用还有",
   "voxel_territory.prone": "卧倒",
   "voxel_territory.use": "互动",
+  "voxel_territory.shove": "推搡",
   "voxel_territory.skill": "兵种技能",
   "voxel_territory.reload": "装填",
   "voxel_territory.map": "地图",

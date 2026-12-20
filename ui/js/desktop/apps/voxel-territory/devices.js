@@ -11,6 +11,7 @@ import { airstrikePressure, structureTick } from './collapse.js';
 import { damageLadders } from './ladder-damage.js';
 import { fell } from './timber.js';
 import { applyCut, chipAt, breach, streetHeight, burstGlass } from './erosion.js';
+import { fragmentRays, chipSurvivors } from './shrapnel.js';
 import { rank, clamp, dist } from './maps.js';
 import { event, points, SENSE } from './rules.js';
 import { gear, items, LAUNCH_INTERVAL } from './loadout.js';
@@ -66,12 +67,12 @@ export function blast(g, p) {
     const objects = underground || p.kind === 'mine' ? [] : exposedProps(w, p, range * 0.55, endpoint);
     const masonry = objects.length || underground || p.kind === 'bomb' || p.kind === 'launcher' || p.kind === 'mortar' || p.kind === 'fuel' || p.kind === 'support'
         ? { first: w.cuts.length } : null;
-    const strikes = [];
+    const strikes = [], splinters = [], rays = fragmentRays(w, p, range);
     const source = { x: p.x, y: p.y, z: p.z, radius: range, code: p.kind };
     if (p.kind === 'launcher' && p.born !== undefined)
         source.flight = { vx: p.vx, vy: p.vy, vz: p.vz, born: p.born, owner: p.owner };
     if (underground && !opening(w.tunnel, p.x, p.z)) source.ceiling = vaultBottom;
-    event(g, 'blast', owner, p.kind, { ...source, masonry, strikes });
+    event(g, 'blast', owner, p.kind, { ...source, masonry, strikes, splinters });
     w.blasts.push(blastCloud(source, 0, { source, born: g.time, until: g.time + 2.35 }));
     for (const b of g.actors) {
         if (b.hp ? b.shield > g.time || (b !== owner && !g.friendly && b.team === p.team) : !b.fall) continue;
@@ -121,6 +122,7 @@ export function blast(g, p) {
         if (!obj.wood && previous < 1.45 && obj.stress >= 1.45)
             ignite(w, { ...root, id: obj.owner, fuel: true }, g.time);
     }
+    chipSurvivors(w, p, rays, splinters);
     damageLadders(g, first, destroyed, p);
     if (masonry) {
         masonry.end = w.cuts.length;

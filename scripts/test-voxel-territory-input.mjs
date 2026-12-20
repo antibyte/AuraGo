@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { createMatch, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { controlQueue, mouseAim } from '../ui/js/desktop/apps/voxel-territory/player-input.js';
 import { simulationClock } from '../ui/js/desktop/apps/voxel-territory/simulation-clock.js';
+import { bindings } from '../ui/js/desktop/apps/voxel-territory/store.js';
+import { steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
+import { shovePose } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
 
 const report = (timeStamp, movementX, movementY = 0) => ({ timeStamp, movementX, movementY });
 
@@ -53,7 +56,64 @@ function cathedralTurn(batch, glitch) {
     return poses;
 }
 
+function closeContact() {
+    assert.equal(bindings.shove, 'KeyT');
+    assert.equal(new Set(Object.values(bindings)).size, Object.keys(bindings).length);
+    const g = createMatch({ index: 0, teamSize: 8, friendly: false });
+    const human = g.actors[g.player], bot = g.actors[8];
+    for (const a of g.actors) a.hp = 0;
+    function pair(a, b, x, y, z) {
+        const pose = { x, y, z, hp: 100, height: 1.75, pitch: 0, vy: 0, apex: y, shield: 0, disguise: 0,
+            next: 0, shovedAt: -5, ready: 0, shock: null, fall: null, prone: false, target: null, goal: null };
+        Object.assign(a, pose, { z: z - 1.1, yaw: Math.PI / 2, target: b });
+        Object.assign(b, pose, { yaw: -Math.PI / 2 });
+    }
+    for (const kind of ['rail', 'sill']) {
+        const wall = g.world.walls.find(b => b.kind === kind && b.y > 2 && b.w > b.d &&
+            b.z === (kind === 'sill' ? -16 : -3.9));
+        const x = wall.x + (kind === 'sill' ? wall.w * 0.34 : 0), z = wall.z - wall.d / 2 - 0.38;
+        for (const [a, b] of [[human, bot], [bot, human]]) {
+            pair(a, b, x, wall.y, z);
+            const keys = { shove: true };
+            if (a.human) {
+                step(g, keys);
+                assert.equal(keys.shove, false);
+            } else steer(g, a, 1 / 30);
+            assert.equal(b.fall?.ledge?.serial, wall.serial, kind + ' not cleared');
+            assert.ok(b.shock?.topple && b.shock.owner === a.id && b.hp === 100);
+            assert.ok(shovePose(a, g.time + 0.13, false) > 0.95);
+            a.hp = 0;
+            for (let i = 0; i < 215; i++) step(g);
+            assert.ok(b.z > wall.z && b.y < wall.y - 1 && b.hp < 100, kind + ' landing');
+        }
+        for (const skip of [{ disguise: g.time + 3 }, { team: bot.team }, { shield: g.time + 2 }, { z: z - 2 }]) {
+            pair(bot, human, x, wall.y, z);
+            Object.assign(human, skip);
+            steer(g, bot, 1 / 30);
+            assert.ok(!human.shock && bot.shovedAt < 0);
+            human.team = g.team;
+        }
+        if (kind === 'sill') {
+            pair(bot, human, wall.x, wall.y, z);
+            steer(g, bot, 1 / 30);
+            assert.ok(!human.shock, 'pushed through the masonry between windows');
+        }
+    }
+    pair(human, bot, -56, 0, 0);
+    bot.team = human.team;
+    step(g, { shove: true });
+    assert.ok(!bot.shock, 'friendly fire off');
+    bot.team = 1 - human.team;
+    step(g, { shove: true });
+    assert.ok(!bot.shock, 'repeat during cooldown');
+    pair(human, bot, -56, 0, 0);
+    step(g, { shove: true });
+    for (let i = 0; i < 60; i++) step(g);
+    assert.ok(bot.z > 1.9 && bot.z < 2.3 && bot.hp === 100, 'clear level shove');
+}
+
 export function checkPlayerInput() {
+    closeContact();
     assert.deepEqual(cathedralTurn(true, true), cathedralTurn(false, false));
     const aim = mouseAim();
     let x = 0, y = 0;

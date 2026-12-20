@@ -66,8 +66,7 @@ export function pressure(g, a, owner, p, range, power, d) {
     a.shock = { vx, vz, until: g.time + airtime, topple, owner: owner.id };
     if (p.kind === 'support') a.shock.remaining = dist;
     if (!topple) return;
-    const launch = { at: g.time, x: a.x, y: a.y, z: a.z, vx, vy, vz, height: a.height };
-    a.fall = { from: a.hitYaw, speed: a.speed, using: a.using, launch };
+    startTumble(g, a, vy, a.hitYaw);
     // Only a lethal high-energy throw can detach a limb. Keep the
     // outcome stable across renderers and observers.
     if (!a.hp && power >= 115 && d <= 2.2 && dist >= 1.25 && p.kind !== 'mine') {
@@ -78,6 +77,14 @@ export function pressure(g, a, owner, p, range, power, d) {
             a.crawlAt = 0;
         }
     }
+}
+
+// Explosions and close contact share the same recovery, clearance and
+// landing damage. A shove carries no blast damage or weapon effects.
+export function startTumble(g, a, vy, from) {
+    const { vx, vz } = a.shock;
+    const launch = { at: g.time, x: a.x, y: a.y, z: a.z, vx, vy, vz, height: a.height };
+    a.fall = { from, speed: a.speed, using: a.using, launch };
     a.apex = Math.max(a.apex ?? a.y, a.y);
     a.vy = vy;
     a.climbing = a.using = a.zoom = a.prone = false;

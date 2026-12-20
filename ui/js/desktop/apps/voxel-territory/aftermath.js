@@ -67,6 +67,32 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
     // Retain visual events across a quality switch. Geometry is rebuilt on first draw.
     let { bursts = [], shards = [], last = 0 } = history;
     let splinters = [];
+    // Draw the hot fleck up to the exact surface, then throw a few cold
+    // chips back along its normal. Share the existing bounded effect pools.
+    function impactsOnWalls(e, age) {
+        for (const hit of e.splinters) {
+            const { tx, ty, tz, facing, axis } = hit;
+            const flight = 0.045 + Math.hypot(tx - e.x, ty - e.y, tz - e.z) / 28;
+            const dt = age - flight;
+            if (dt < 0) {
+                const u = age / flight;
+                voxel(lights, e.x + (tx - e.x) * u, e.y + (ty - e.y) * u, e.z + (tz - e.z) * u,
+                    0.032, 0.041, 0.065, 0xffc678, age * 32);
+                continue;
+            }
+            if (dt > 0.46) continue;
+            const wood = ['crate', 'prop', 'furniture', 'plank'].includes(hit.surface);
+            for (let i = 0; i < 3; i++) {
+                const normal = facing * (0.025 + dt * (0.75 + i * 0.43));
+                const side = dt * Math.sin(tx * 7 + tz * 13 + i * 2.4) * 1.32;
+                const y = ty + dt * (1.66 - i * 0.69 - 8.5 * dt);
+                if (y < (e.ceiling === undefined ? 0 : e.y - 0.3)) continue;
+                const size = (0.052 + 0.012 * i) * (1 - dt / 0.46);
+                voxel(solid, tx + (axis ? side : normal), y, tz + (axis ? normal : side),
+                    size, size * 0.68, size * (wood ? 2 : 1.17), wood ? 0x996039 : i ? 0x807567 : 0xb9a997, dt * 13 + i);
+            }
+        }
+    }
     function burst(e, t, reduced) {
         const age = Math.max(0, t - e.time);
         const scale = e.radius / 5.6;
@@ -74,6 +100,7 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
         const air = e.code === 'support';
         const ceiling = e.ceiling ?? Infinity;
         if (reduced || age > 2.45) return;
+        if (e.splinters?.length && age < 0.71) impactsOnWalls(e, age);
         // Ejecta travel in solid angle, with a different arc and cooling
         // time for each fragment. Short ember trails follow the same arc.
         const seed = e.x * 4 + e.z * 7;
@@ -171,7 +198,11 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
             return;
         }
         for (const e of events) {
-            if (e.type === 'blast') bursts.push(e);
+            if (e.type === 'blast') {
+                bursts.push(e);
+                if (!reduced && e.splinters) for (const h of e.splinters)
+                    if (h.cut !== 'chip') splinters.push({ ...h, time: e.time });
+            }
             if (e.type === 'splinter' && !reduced) shards.push(e);
             if (e.type === 'collapse' && !reduced) splinters.push(...e.panes);
             if (e.type === 'glass' && !reduced) {

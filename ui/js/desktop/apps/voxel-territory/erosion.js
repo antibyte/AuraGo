@@ -635,8 +635,9 @@ const slabs = new Set(['landing', 'loft', 'roof', 'stairs', 'base', 'spire']);
 
 // Through-cuts have stepped edges. They extend through the trim on both
 // faces, and through each adjoining masonry section touched by the opening.
+export const breachRadii = { launcher: 1.88, bomb: 2.17, satchel: 1.67, support: 3.1, grenade: 0.69, mortar: 1.09, fuel: 1.56 };
 export function breach(w, p) {
-    const radius = { launcher: 1.88, bomb: 2.17, satchel: 1.67, support: 3.1, grenade: 0.69, mortar: 1.09, fuel: 1.56 }[p.kind];
+    const radius = breachRadii[p.kind];
     if (!radius) return false;
     if (w.tunnel && p.y < 0 && p.y < streetHeight(w, p.x, p.z) - 0.001) {
         const centre = [p.x, p.y, p.z];

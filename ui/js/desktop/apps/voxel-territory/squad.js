@@ -4,6 +4,7 @@ import { crossingRoute, flankOrder, sighting } from './flank.js';
 import { dist, wrap, clamp, arena } from './maps.js';
 import { clear, visible, nearest, onStreet, point, nextStep, cell, field, floorAt, focusHeight, trace } from './world.js';
 import { ability, move, fire } from './match.js';
+import { shove } from './shove.js';
 import { botAimAdjustment } from './marksmanship.js';
 import { chooseWeapon, useEquipment, vergeGoal, watchForThrow } from './tactics.js';
 import { station, platformStep, deckStep, avoid } from './vantage.js';
@@ -686,6 +687,13 @@ export function steer(g, a, dt) {
     }
     // A new pose must pass the same test as first contact, including on a ladder.
     if (a.target && !seesEnemy(g, a, a.target)) a.target = null;
+    if (a.target && a.y >= 2 && !a.crossing && a.job !== 'airCover' && g.time >= a.ready &&
+        dist(a, a.target) < 1.65 && shove(g, a, a.target)) {
+        a.burst = null;
+        a.strideX = a.strideZ = 0;
+        move(g, a, 0, 0, dt);
+        return;
+    }
     // New orders and path recovery can wait until both feet are on a floor.
     if (a.crossing) {
         move(g, a, 0, 0, dt, Math.sign(a.crossing.level - a.y));

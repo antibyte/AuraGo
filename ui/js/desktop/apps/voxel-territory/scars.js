@@ -116,6 +116,10 @@ export function impactMarks(world, pool, voxel, history) {
             opened !== world.open || gone !== s?.gateGone;
         if (reset) marks = [];
         else for (const e of events) {
+            if (e.type === 'blast' && e.splinters?.length) {
+                for (const hit of e.splinters) if (hit.cut === 'chip') marks.push(hit);
+                dirty = true;
+            }
             if (e.type !== 'shot' || !e.surface || (e.cut && e.cut !== 'chip')) continue;
             marks.push(e);
             dirty = true;

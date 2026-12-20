@@ -98,7 +98,10 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   to its nearby tower and climbs on all seven maps.
   `test-voxel-territory-input.mjs` compares batched and individual steps
   during a sprint reversal, including cursor jumps, intentional fast turns,
-  out-of-order input, pause and releases during a display stall.
+  out-of-order input, pause and releases during a display stall. It also checks
+  human and bot shoves at window openings, blocked bays and tower rails.
+  The fieldwork suite checks unarmed flyovers, blast fragments against
+  surviving cover and replay of their cuts.
   Check joint trunk and crown rebound in the collapse suite. Presentation
   tests cover weather volumes in both draw paths and medic gain at the
   patient's side and at the edge of earshot. Check the private empty-slot
@@ -137,7 +140,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   The offline
   `test-voxel-territory-retention.mjs` checks the camera, supported and airborne respawn poses,
   empty bags, landed debris, both uniform markers, stacked medic badges
-  and shared compass signals through radio delivery, smoke, respawn and
+  and shared compass signals at the 50% threshold, through recovery,
+  radio delivery, smoke, respawn and
   spectator changes. `test-voxel-territory-bullets.mjs` bounds walking
   and sprint camera motion and checks suppression during aid and flight. Test
   close-range exposure, smoke, elevation, ordinary spotting and bot fire

@@ -11,7 +11,7 @@ function part(material, build) {
     return root;
 }
 
-function bomber(scene) {
+function bomber(scene, distant = false) {
     const paint = new T.MeshLambertMaterial({ vertexColors: true });
     // Match the high-altitude haze in gpu-compose.js on the WebGL path.
     // Use world height so the payload fades into the local mist as it falls.
@@ -67,6 +67,8 @@ function bomber(scene) {
         box(-0.45, 0.44, 9.67, 0.24, 0.24, 0.16, 0xff3926);
         box(-0.45, 0.44, -9.67, 0.24, 0.24, 0.16, 0x46ffe0);
     }));
+    scene.add(body);
+    if (distant) return { body, props };
     const shell = part(paint, box => {
         box(0, 0, 0, 0.41, 1.08, 0.41, dark);
         box(0, -0.61, 0, 0.28, 0.19, 0.28, olive);
@@ -75,7 +77,7 @@ function bomber(scene) {
         box(0, 0.54, 0, 0.11, 0.38, 0.73, olive);
     });
     const payload = Array.from({ length: 6 }, (_, i) => i ? shell.clone() : shell);
-    scene.add(body, ...payload);
+    scene.add(...payload);
     return (f, t, reduced) => {
         body.visible = !!f;
         if (f) {
@@ -94,10 +96,38 @@ function bomber(scene) {
     };
 }
 
+// A quiet formation on the far side of the valley. Derive the entire pass
+// from match time so pauses, spectating and frame rate cannot alter tactics.
+function patrol(scene, pair, s, t, reduced) {
+    const map = s?.index ?? 0;
+    const elapsed = t - 32 - map * 3;
+    const round = Math.floor(elapsed / 106);
+    const phase = round * 7 + map * 3 + (s?.leg || 0);
+    const age = (elapsed % 106 - (phase * 11 % 19)) * (reduced ? 0.62 : 1);
+    const active = s && elapsed >= 0 && age > 0 && age < 16;
+    const count = active ? 1 + (phase % 3 === 0 ? 1 : 0) : 0;
+    for (let i = 0; i < Math.max(count, pair.length); i++) {
+        const { body, props } = pair[i] ??= bomber(scene, true);
+        body.visible = i < count;
+        if (!body.visible) continue;
+        const direction = phase % 2 ? -1 : 1;
+        const cross = phase % 4 < 2;
+        const along = direction * ((age - 8) * 20 - i * 10);
+        const offset = (phase % 5 < 3 ? 1 : -1) * (75 + i * 9 + (phase % 4) * 3);
+        const bank = reduced ? 0 : Math.sin(age * 0.41 - i * 0.18);
+        body.position.set(cross ? along : offset, 48 + 1.8 * bank + i * 2, cross ? offset : along);
+        body.rotation.set(0.13 * bank, cross ? (direction > 0 ? 0 : Math.PI) : -direction * Math.PI / 2, 0.025, 'YXZ');
+        body.scale.setScalar(0.43 * Math.min(1, age / 2, (16 - age) / 2));
+        props[0].rotation.x = reduced ? 0 : t * 32;
+        props[1].rotation.x = -props[0].rotation.x;
+    }
+}
+
 export function flyover(scene) {
-    const planes = [];
+    const planes = [], pair = [];
     return (s, t, reduced) => {
         const flights = s?.flights;
+        patrol(scene, pair, s, t, reduced);
         for (let i = 0; i < Math.max(planes.length, flights?.length || 0); i++) {
             const f = flights?.[i];
             if (f && t >= f.arrival - 5) (planes[i] ??= bomber(scene))(f, t, reduced);

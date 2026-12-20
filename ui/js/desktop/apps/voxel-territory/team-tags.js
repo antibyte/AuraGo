@@ -1,4 +1,5 @@
 import { maxActors } from './maps.js';
+import { needsMedic } from './radio-chatter.js';
 import { looksFriendly } from './scouting.js';
 import { visible } from './world.js';
 
@@ -13,7 +14,8 @@ function currentCalls(s, messages, calls, done) {
         const pack = b.received;
         const served = pack && pack.time >= q.time &&
             (q.code === 'medic' ? pack.hp : pack.ammo || pack.syringes);
-        if (served || (q.life != null && q.life !== b.life) ||
+        if (served || (q.code === 'medic' && !b.human && b.hp && !needsMedic(b)) ||
+            (q.life != null && q.life !== b.life) ||
             (q.casualty != null && q.casualty !== !b.hp) || (!b.hp && !(b.down > s.time))) {
             done.add(q);
             continue;
@@ -51,7 +53,7 @@ export function teamTags(root, el, tr) {
             for (const b of s.actors) {
                 if (b.id === a.id) continue;
                 const call = calls[b.id];
-                const hurt = medic && (b.hp ? b.hp < (b.base ?? b.max) : b.down > s.time);
+                const hurt = medic && (b.hp ? needsMedic(b) : b.down > s.time);
                 if (b.team !== a.team || (!call && !hurt)) {
                     ordinary.push(b);
                     continue;

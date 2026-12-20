@@ -492,7 +492,7 @@ export async function mountGame(host, ctx) {
             return;
         }
         if (state?.mode === 'panzerfaust' && action === 'classes') return;
-        if (mode === 'radio' && down && (action === 'use' || action === 'skill' || !state?.actors[state.player].hp)) return;
+        if (mode === 'radio' && down && (['use', 'skill', 'shove'].includes(action) || !state?.actors[state.player].hp)) return;
         if (['map', 'scores', 'radio', 'classes'].includes(action)) {
             if (down) show(action, e);
         } else if (!down || action === 'jump' || state?.actors[state.player].hp) input(e, action, down);

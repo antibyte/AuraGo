@@ -409,7 +409,11 @@ await start();window.loaded=true;
 	}
 	check()
 	page.MustEval(`()=>click('.vt-gear')`)
-	page.Timeout(15 * time.Second).MustWait(`()=>document.querySelectorAll('.vt-bind').length===18`)
+	page.Timeout(15 * time.Second).MustWait(`()=>document.querySelectorAll('.vt-bind').length===19`)
+	if !page.MustEval(`()=>Array.from(document.querySelectorAll('.vt-bind')).some(b=>
+        b.textContent==='T' && b.parentElement.textContent.includes('Schubsen'))`).Bool() {
+		t.Fatal("missing default shove binding")
+	}
 	if !page.MustEval(`()=>{const q=document.querySelector('.vt-quality');
         return document.querySelector('.vt-dialog .vt-hint').textContent.includes(vt().graphics.backend)&&
             document.querySelector('.vt-byline').textContent.includes('AuraGo contributors · antibyte')&&

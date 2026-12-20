@@ -13,6 +13,11 @@ export function chatterClip(team, code) {
     return (team ? 'de' : 'en') + '-aside-' + code;
 }
 
+// Match the health bar, including rank bonuses and the medic's extra HP.
+export function needsMedic(a) {
+    return a.hp > 0 && a.hp * 2 <= (a.max ?? a.base);
+}
+
 // Bots already seek supplies and reserve patients in the simulation. Give
 // a nearby need a voice without replacing the human's order or consuming AI RNG.
 function supportCall(s, ear, cooldown, take) {
@@ -23,7 +28,7 @@ function supportCall(s, ear, cooldown, take) {
         const distance = Math.hypot(a.x - ear.x, a.y - ear.y, a.z - ear.z);
         if (distance > 32) continue;
         const down = !a.hp && a.down > s.time + 4;
-        const hurt = down || (a.hp > 0 && a.hp < a.base * 0.55);
+        const hurt = down || needsMedic(a);
         // Medics start with a single full magazine and no reserve.
         const empty = a.hp > 0 && a.capacity > 0 && a.reserve + a.ammo < a.capacity * 0.15;
         if (!hurt && !empty) continue;

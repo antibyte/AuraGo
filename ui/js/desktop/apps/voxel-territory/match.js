@@ -4,6 +4,7 @@ import { tryLedgeFall, ledgeStep } from './ledge.js';
 import { trackContact } from './overrun.js';
 import { spaceStep, waitForRungs } from './spacing.js';
 import { pressureStep } from './pressure.js';
+import { shove } from './shove.js';
 import { bulletHit, bulletStep, bulletPass } from './bullet-response.js';
 import { fallenContact } from './fallen-contact.js';
 import { crawlTick } from './crawl.js';
@@ -299,6 +300,7 @@ function spawn(g, a) {
         walking: 0,
         alert: 0,
         skillAt: 0,
+        shovedAt: -5,
         boost: 0,
         reserved: 0,
         remember: null,
@@ -675,6 +677,10 @@ function control(g, p, c) {
         return;
     }
     if (!p.hp) return;
+    if (c.shove && shove(g, p)) {
+        c.skill = c.reload = false;
+        return;
+    }
     const axis = p.prone ? 0 : +!!c.leanRight - !!c.leanLeft;
     const lean = p.lean + clamp(axis * 0.39 - p.lean, -3 * STEP, 3 * STEP);
     p.lean = clear(g.world, p.x - sin * lean, p.z + cos * lean, p.y + p.height * 0.75, 0.18, p.height * 0.25)
@@ -856,7 +862,7 @@ export function step(g, c = {}) {
             if (a.human) {
                 c.usePressed = false;
                 if (c.jump && a.down && g.mode !== 'survival') joinWave(g, a);
-                c.jump = c.reload = c.skill = c.toggleDuck = c.prone = false;
+                c.jump = c.reload = c.skill = c.toggleDuck = c.prone = c.shove = false;
                 c.lookX = c.lookY = c.slot = 0;
                 c.shoot = c.zoom = c.use = false;
             }
@@ -881,6 +887,7 @@ export function step(g, c = {}) {
         }
         if (a.human) {
             control(g, a, c);
+            c.shove = false;
             if (a.task && (a.task.target === g.objective ? !a.using : a.task.last !== g.time)) a.task = null;
             if (a.role === 2 && (!a.using || a.slot !== 5)) { a.scan = 0; a.focusMine = null; }
         }
@@ -946,6 +953,7 @@ export function snapshot(g, cutOffset = 0) {
         rockets: a.rockets,
         shells: a.shells,
         swing: a.swing,
+        shovedAt: a.shovedAt,
         loft: a.loft,
         scan: a.id === g.player ? a.scan : 0,
         climbing: a.climbing,

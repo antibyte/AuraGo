@@ -61,7 +61,7 @@ function applyInput(data) {
             if (keys.duck && game.time - lastForward < 0.28) keys.prone = true;
             lastForward = game.time;
         }
-        if (data.down || !['jump', 'prone', 'toggleDuck', 'skill', 'reload'].includes(data.action)) keys[data.action] = data.down;
+        if (data.down || !['jump', 'prone', 'toggleDuck', 'skill', 'reload', 'shove'].includes(data.action)) keys[data.action] = data.down;
     } else if (data.kind === 'look') {
         keys.lookX = (keys.lookX || 0) + data.dx;
         keys.lookY = (keys.lookY || 0) + data.dy;

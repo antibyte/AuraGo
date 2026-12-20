@@ -11,7 +11,7 @@ import { limitPose } from './joint-limits.js';
 import { fallMotion, poseFall } from './fall.js';
 import { movement, ease } from './motion.js';
 import { bodyHit } from './hit-reaction.js';
-import { heldItem, swingPose } from './equipment.js';
+import { heldItem, swingPose, shovePose } from './equipment.js';
 import { footwork } from './footwork.js';
 import { startRise, woundedHit, woundedMotion } from './recovery.js';
 import { crawlPose } from './crawl-pose.js';
@@ -314,6 +314,9 @@ function alive(rig, a, m, ground, reduced, clear) {
         loading * 0.54 - roll * 0.65 - 0.1 * prone,
         'YXZ',
     );
+    const push = shovePose(a, m.time, reduced);
+    prop.position.z -= 0.135 * push;
+    prop.rotation.z += 0.31 * push;
     if (a.slot === 1) {
         const f = swingPose(a, m.time) * (reduced ? 0.22 : 1);
         prop.position.x += 0.093 - 0.195 * f;
@@ -382,6 +385,7 @@ function hands(rig, a, m, reduced) {
     const punch = a.role === 2 && a.slot === 3
         ? Math.pow(kick, 0.72) * (1.14 - 0.25 * aim)
         : kick * (a.role === 0 || a.role === 4 ? 1.15 : 0.94) * (1 - 0.45 * aim);
+    const push = shovePose(a, m.time, reduced);
     const sway = reduced ? 0 : 1 - aim * 0.86;
     const walk = reduced ? 0 : 1 - aim;
     for (const { sign, hand, cuff } of sleeves) {
@@ -407,12 +411,12 @@ function hands(rig, a, m, reduced) {
             sway * (0.003 * inhale - 0.047 * land - 0.004 * m.nod) -
             loading * 0.125 -
             work * 0.09,
-        -0.39 + punch * 0.094 + loading * 0.04 + sway * (m.brake * 0.014 + land * 0.019),
+        -0.39 + punch * 0.094 + loading * 0.04 + sway * (m.brake * 0.014 + land * 0.019) - 0.19 * push,
     );
     body.rotation.set(
         punch * 0.158 - loading * 0.29 - walk * run * 0.1 - sway * (m.nod * 0.013 + land * 0.075),
         0.05 * (1 - aim) + sway * turn * 0.009,
-        -punch * 0.05 - loading * 0.55 - walk * (step * 0.022 + 0.04 * m.side) - sway * 0.011 * turn,
+        0.32 * push - punch * 0.05 - loading * 0.55 - walk * (step * 0.022 + 0.04 * m.side) - sway * 0.011 * turn,
     );
 }
 

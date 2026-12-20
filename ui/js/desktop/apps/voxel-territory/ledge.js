@@ -14,8 +14,9 @@ function supported(w, e) {
     });
 }
 
-export function tryLedgeFall(g, a, attacker) {
-    if (a.hp > 10 || a.y < 2 || a.height < 1.45 || a.prone || a.climbing || a.shock ||
+export function tryLedgeFall(g, a, attacker, shoveYaw) {
+    const forced = shoveYaw !== undefined, yaw = shoveYaw ?? a.yaw;
+    if ((!forced && a.hp > 10) || a.y < 2 || a.height < (forced ? 1.05 : 1.45) || a.prone || a.climbing || a.shock ||
         Math.abs(a.vy) > 0.1) return;
     const w = g.world;
     for (const b of w.bins[cell(a.x, a.z)] || []) {
@@ -24,7 +25,7 @@ export function tryLedgeFall(g, a, attacker) {
         const nx = axis ? Math.sign(b.x - a.x) : 0, nz = axis ? 0 : Math.sign(b.z - a.z);
         const half = (axis ? b.w : b.d) / 2;
         const reach = (b.x - a.x) * nx + (b.z - a.z) * nz;
-        if (reach < half || reach > half + 0.65 || nx * Math.cos(a.yaw) + nz * Math.sin(a.yaw) < 0.54)
+        if (reach < half || reach > half + 0.65 || nx * Math.cos(yaw) + nz * Math.sin(yaw) < (forced ? 0.78 : 0.54))
             continue;
         const along = axis ? Math.abs(a.z - b.z) : Math.abs(a.x - b.x);
         if (along > (axis ? b.d : b.w) / 2 - 0.39) continue;
@@ -36,7 +37,7 @@ export function tryLedgeFall(g, a, attacker) {
         // Never consume the bot's decision stream. For a survivor only a
         // real drop can cause further damage, using the normal landing rule.
         const roll = random(g.seed ^ Math.imul(g.tick + 1, 0x85ebca6b) ^ Math.imul(a.id + 1, 0x27d4eb2d));
-        if (roll() >= 0.43) return;
+        if (!forced && roll() >= 0.43) return;
         const speed = a.fall?.speed ?? a.speed;
         if (a.hp || roll() < 0.42 + Math.min(0.25, speed * 0.05)) edge.drop = g.time + 0.58;
         const launch = { at: g.time, x: a.x, y: a.y, z: a.z, height: a.height, vx: 0, vy: 0, vz: 0 };
@@ -45,7 +46,7 @@ export function tryLedgeFall(g, a, attacker) {
         a.speed = a.vy = a.lean = a.crawlAt = a.strideX = a.strideZ = 0;
         a.using = a.zoom = false;
         a.task = a.rungs = a.crossing = a.way = null;
-        return;
+        return true;
     }
 }
 

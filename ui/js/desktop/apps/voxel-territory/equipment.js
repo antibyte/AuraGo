@@ -291,6 +291,14 @@ export function swingPose(a, time) {
     return Math.sin(Math.PI * Math.pow(t, 0.68));
 }
 
+export function shovePose(a, time, reduced) {
+    const t = (time - a.shovedAt) / 0.42;
+    if (!(t > 0 && t < 1)) return 0;
+    // A quick two-handed extension, then ease the weight back to the shoulder.
+    const reach = t < 0.3 ? t / 0.3 : (1 - t) / 0.7;
+    return reach * reach * (3 - 2 * reach) * (reduced ? 0.2 : 1);
+}
+
 export function handTools(overlay) {
     const hand = new T.Group();
     const items = {
@@ -362,6 +370,10 @@ export function handTools(overlay) {
                 -0.55 + motion * 0.052);
             glove.position.set(0.015, -0.09, 0.042);
         }
+        const push = shovePose(p, time, reduced);
+        hand.position.z -= 0.17 * push;
+        hand.position.x -= 0.06 * push;
+        hand.rotation.z += 0.26 * push;
         return items[name];
     };
 }

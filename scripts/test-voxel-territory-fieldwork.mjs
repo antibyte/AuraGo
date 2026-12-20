@@ -7,6 +7,7 @@ import { activate, blast, equipmentTick } from '../ui/js/desktop/apps/voxel-terr
 import { pressure, pressureStep } from '../ui/js/desktop/apps/voxel-territory/pressure.js';
 import { airTarget, aircraft } from '../ui/js/desktop/apps/voxel-territory/airstrike.js';
 import { flyover } from '../ui/js/desktop/apps/voxel-territory/flyover.js';
+import { fragmentRays, chipSurvivors } from '../ui/js/desktop/apps/voxel-territory/shrapnel.js';
 import { applyCut, burstGlass, breach, chipAt, FALL, streetHeight } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { trace, floorAt, makeWorld } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
@@ -238,6 +239,24 @@ function sortie(size) {
     equipmentTick(g, 1 / 30);
     planes(snapshot(g), g.time, false);
     assert.ok(!g.flights.length && scene.children.every(o => !o.visible));
+    const quiet = snapshot(g), active = () => scene.children.filter(o => o.visible);
+    planes(quiet, 40, false);
+    const patrol = active();
+    assert.equal(patrol.length, 2);
+    assert.ok(patrol.every(o => o.position.y > 44 && Math.abs(o.position.z) > 65));
+    const x = patrol[0].position.x;
+    planes(quiet, 41, false);
+    assert.ok(patrol[0].position.x > x && !quiet.flights.length && g.strikesUsed === 1);
+    planes(quiet, 41, true);
+    const slow = patrol[0].position.x;
+    planes(quiet, 42, true);
+    assert.ok(patrol[0].position.x - slow < 14 && patrol[0].rotation.x === 0);
+    planes(quiet, 60, false);
+    assert.equal(active().length, 0);
+    planes(quiet, 147, false);
+    assert.deepEqual(active(), [patrol[0]]);
+    planes(null, 147, false);
+    assert.equal(active().length, 0);
     const other = g.actors[size + 3];
     Object.assign(other, { x: -56, z: 0, y: 0, hp: 100, human: false, showSlot: 7, showUntil: g.time + 0.5,
         pitch: -0.15, yaw: 0, charge: 1 });
@@ -346,7 +365,41 @@ function weakenedWalls() {
     }
 }
 
+function wallFragments() {
+    const [g, a] = fixture(0), w = g.world;
+    const wall = w.walls.find(b => b.kind === 'wall' && b.w > 2 && b.d < 1);
+    const p = { x: wall.x, y: 1.55, z: wall.z1 + 1.6, owner: a.id, team: a.team, kind: 'grenade' };
+    blast(g, p);
+    const hits = g.events.find(e => e.type === 'blast').splinters;
+    const masonry = hits.filter(h => h.part === wall.serial && h.cut === 'chip');
+    assert.ok(masonry.length >= 2 && hits.length <= 6, 'minor cuts outside the main crater');
+    const mirror = makeWorld(0);
+    for (const cut of w.cuts) applyCut(mirror, cut);
+    for (const h of masonry) {
+        assert.equal(w.cuts[h.cutIndex][6], wall.serial);
+        for (const world of [w, mirror])
+            assert.ok(trace(world, h.tx, h.ty, h.tz + 0.2, 0, 0, -1, 0.5) > 0.31, 'missing replayable chip');
+    }
+
+    // Two parallel panels. Removing the first must not send its hits to
+    // the second one. A surviving prop takes damage on its own surface.
+    const boxes = [1, 2].map((z, serial) => ({ serial, kind: serial ? 'wall' : 'crate', x: 0, y: 0, z,
+        x0: -4, x1: 4, z0: z - 0.2, z1: z + 0.2, d: 0.4, w: 8, h: 5 }));
+    const world = { walls: boxes, bins: Array(121 * 81).fill(boxes), cuts: [] };
+    const point = { x: 0, y: 1.1, z: 0, kind: 'grenade' };
+    const rays = fragmentRays(world, point, 4.8), marks = [];
+    assert.ok(rays.length && rays.every(r => r.part === boxes[0]));
+    boxes[0].gone = true;
+    chipSurvivors(world, point, rays, marks);
+    assert.equal(world.cuts.length, 0);
+    boxes[0].gone = false;
+    chipSurvivors(world, point, rays, marks);
+    assert.ok(marks.length && marks.every(h => h.surface === 'crate' && h.part === 0));
+    assert.equal(fragmentRays(world, { ...point, z: -6 }, 4.8).length, 0);
+}
+
 export function checkFieldwork() {
+    wallFragments();
     attend();
     simultaneousCare();
     work();
