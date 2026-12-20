@@ -7,6 +7,7 @@ import { frontage, verge, ridge } from './district.js';
 import { windowRows } from './erosion.js';
 import { facadeWindows, glazing } from './glazing.js';
 import { cargo as wagonParts, placeConvoy } from './convoy.js';
+import { millrace } from './millrace.js';
 import { grove } from './tree-view.js';
 import { canopy } from './vegetation.js';
 import { damagedFront, burnedWindow, brokenRoof, exposedBrick } from './ruins.js';
@@ -333,7 +334,7 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
                     const off = side * (depth / 2 + 0.295);
                     const sheet = [x + (axis ? off : u), y, z + (axis ? u : off),
                         axis ? 0.055 : 1.13, pane, axis ? 1.13 : 0.055];
-                    glass.box(...sheet, warm ? 0xffc475 : 0x90b9cc);
+                    glass.box(...sheet, warm ? 0xfff2dc : 0x90b9cc);
                     if (warm) land.field?.emission?.(...sheet, 0xffc475, 0.64);
                     face(u, y, 0.34, 0.075, pane + 0.07, 0.1, trim);
                     face(u, y + pane * 0.13, 0.34, 1.2, 0.085, 0.1, trim);
@@ -708,7 +709,19 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
             land.cable = null;
         }
     }
-    landmarkDetail(w, B, L, fires);
+    // The landmark shells are solid. Put a recessed, shaded reveal
+    // behind the translucent pane so it reads as depth through the glass.
+    const windows = new Batch(null, w.carving);
+    windows.frame = w.landmark;
+    landmarkDetail(w, B, L, fires, (x, y, z, width, height, depth) => {
+        const side = width < depth;
+        B(x, y, z, side ? 0.008 : width, height, side ? depth : 0.008, 0x53463c);
+        B(x, y + height * 0.24, z, side ? 0.012 : width, height * 0.52, side ? depth : 0.012, 0x947d66);
+        windows.box(x, y, z, width, height, depth, 0xfff1d8);
+    });
+    const warmGlass = glazing(site);
+    warmGlass.opacity = 0.36;
+    windows.finish(root, warmGlass, false);
     // Keep breakable furniture in the cuttable batch, out of the static light field.
     if (w.cathedral) {
         for (const b of [...w.cathedral.stone, ...w.cathedral.roofs])
@@ -802,6 +815,7 @@ function signals(w, root, mat, lightMat) {
 
 export function machinery(w, root, mat, lightMat) {
     const updateSignals = signals(w, root, mat, lightMat);
+    const water = w.wheel && millrace(root, w.wheel);
     const gate = new T.Group(),
         moving = new T.Group(),
         engine = new T.Group();
@@ -907,7 +921,10 @@ export function machinery(w, root, mat, lightMat) {
             engine.rotation.y = motion * 0.64;
             gate.rotation.y = opened ? Math.PI / 2 : 0;
         }
-        if (type === 'mill') engine.rotation.z = motion * (opened ? 0.59 : 0.16);
+        if (water) {
+            engine.rotation.z = motion * (opened ? 0.59 : 0.16);
+            water(motion, opened, engine.visible);
+        }
         if (type === 'cable') {
             const l = opened ? Math.min(1, state.progress * 1.25) * 32 : 0;
             engine.position.set(x + l, 12.4 + l * 0.18, z + 2);

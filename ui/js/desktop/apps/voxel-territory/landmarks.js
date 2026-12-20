@@ -6,7 +6,7 @@ const iron = 0x344040,
     ivory = 0xead6a7,
     brass = 0xcb934b;
 
-function launch(box, lit, fires, z) {
+function launch(box, lit, fires, z, pane) {
     const x = 2,
         navy = 0x215062,
         rope = 0xb89062;
@@ -45,8 +45,8 @@ function launch(box, lit, fires, z) {
         box(x - 0.61, 2.13, z + s * 1.21, 0.86, 1.87, 0.11, navy);
         box(x - 0.84, 1.9, z + s * 1.31, 0.114, 0.114, 0.12, brass);
         for (let i = -1; i <= 1; i++)
-            lit(x - 0.76 + i * 0.79, 2.53, z + s * 1.263, 0.631, 0.68, 0.039, i === 0 ? 0xf9bd62 : 0xd08b4d);
-        for (let i = -1; i <= 1; i++) lit(x - 0.75 + s * 1.372, 2.55, z + i * 0.74, 0.051, 0.63, 0.574, 0xfcc774);
+            pane(x - 0.76 + i * 0.79, 2.53, z + s * 1.263, 0.631, 0.68, 0.039);
+        for (let i = -1; i <= 1; i++) pane(x - 0.75 + s * 1.372, 2.55, z + i * 0.74, 0.051, 0.63, 0.574);
         lit(x - 1.89, 3.54, z + s * 1.24, 0.17, 0.22, 0.21, s < 0 ? 0x48cb9f : 0xf34827);
     }
     box(x - 0.75, 2.05, z, 2.7, 2.38, 2.42, ivory);
@@ -87,7 +87,7 @@ function gallery(box, x, y, z, width, depth, rail = iron) {
     }
 }
 
-function millhouse(box, lit, x, z) {
+function millhouse(box, pane, x, z) {
     const slate = 0x505c5c;
     for (const s of [-1, 1]) {
         for (const k of [-1, 1]) {
@@ -96,7 +96,7 @@ function millhouse(box, lit, x, z) {
                 const a = x + s * 2.54,
                     b = z + k * 1.16;
                 box(a, y, b, 0.178, 1.81, 1.41, timber);
-                lit(a + s * 0.096, y, b, 0.047, 1.41, 1.08, 0xffb762, 0.73);
+                pane(a + s * 0.096, y, b, 0.047, 1.41, 1.08);
                 box(a + s * 0.15, y, b, 0.082, 1.53, 0.1, timber);
                 box(a + s * 0.15, y + 0.18, b, 0.082, 0.107, 1.14, timber);
                 box(a + s * 0.08, y - 0.922, b, 0.36, 0.127, 1.66, slate);
@@ -114,15 +114,12 @@ function millhouse(box, lit, x, z) {
     box(x + 1.65, 12.12, z + 0.93, 0.87, 0.23, 1.05, slate);
     box(x, 3.4, z - 3.006, 0.77, 0.77, 1.92, iron);
     box(x, 3.4, z - 4.01, 0.41, 0.41, 0.19, brass);
-    // Catch basin just under the moving paddles.
-    box(x, 0.063, z - 3.21, 6.67, 0.113, 1.35, 0x405b60);
-    box(x, 0.122, z - 3.98, 6.72, 0.23, 0.198, slate);
 }
 
-export function landmarkDetail(w, box, lit, fires) {
+export function landmarkDetail(w, box, lit, fires, pane = (...shape) => box(...shape, 0xfff1d8)) {
     const [x, z, type] = w.site.landmark;
     if (type === 'light') {
-        launch(box, lit, fires, w.site.water + 6.6);
+        launch(box, lit, fires, w.site.water + 6.6, pane);
         gallery(box, x, 19.26, z, 2.13, 2.13);
         for (const s of [-1, 1])
             for (const k of [-1, 1]) box(x + s * 1.35, 20.35, z + k * 1.35, 0.17, 2.24, 0.17, iron);
@@ -131,7 +128,7 @@ export function landmarkDetail(w, box, lit, fires) {
         for (let i = 0; i < 5; i++) {
             const l = 2.55 - i * 0.26;
             box(x - l, 2.63 + i * 3.23, z, 0.146, 1.04, 0.71, iron);
-            lit(x - l - 0.085, 2.63 + i * 3.23, z, 0.11, 0.77, 0.44, 0xffd391);
+            pane(x - l - 0.085, 2.63 + i * 3.23, z, 0.11, 0.77, 0.44);
         }
     } else if (type === 'pump') {
         gallery(box, x, 14.01, z, 3.54, 3.54, oxide);
@@ -150,13 +147,13 @@ export function landmarkDetail(w, box, lit, fires) {
             for (let i = -1; i <= 1; i++)
                 for (const y of [5.41, 9.37]) {
                     box(x + s * 3.03, y, z + i * 1.86, 0.22, 2.19, 1.23, iron);
-                    lit(x + s * 3.151, y, z + i * 1.86, 0.048, 1.83, 0.87, 0xffbb60);
+                    pane(x + s * 3.151, y, z + i * 1.86, 0.048, 1.83, 0.87);
                     box(x + s * 3.17, y, z + i * 1.86, 0.09, 0.16, 0.99, brass);
                 }
         }
         box(x, 17.43, z, 0.91, 0.91, 2.71, brass);
     } else if (type === 'mill') {
-        millhouse(box, lit, x, z);
+        millhouse(box, pane, x, z);
         fires.push({ x: x + 1.65, y: 12.21, z: z + 0.93, nx: 0, nz: 0, size: 0.56, steam: true });
     } else if (type === 'forge') {
         for (const y of [8.44, 15.48]) gallery(box, x, y, z, 3.51, 1.35, 0xd18d37);
@@ -180,7 +177,7 @@ export function landmarkDetail(w, box, lit, fires) {
         box(x, 16.28, z, 11.3, 0.28, 1.72, 0xe9edf2);
         for (const s of [-1, 1]) {
             box(x - 2.56, 4.52, z + s * 1.08, 0.24, 1.83, 1.16, timber);
-            lit(x - 2.71, 4.52, z + s * 1.08, 0.09, 1.45, 0.892, 0xffbc68);
+            pane(x - 2.71, 4.52, z + s * 1.08, 0.09, 1.45, 0.892);
             box(x, 15.71, z + s * 1.6, 1.17, 0.27, 2.25, iron);
             for (let i = -1; i <= 1; i++) box(x + i * 0.43, 15.95, z + s * 2, 0.34, 0.47, 0.35, oxide);
         }

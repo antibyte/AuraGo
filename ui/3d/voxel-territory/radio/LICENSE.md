@@ -27,7 +27,7 @@ The English cast uses Callum, Daniel and Harry. The German cast uses Christoph,
 Hinnerk and Marek. Each side has thirteen messages with localized captions
 and four different readings of each message.
 
-Another 40 original radio asides and 26 local tunnel lines were made with
+Another 50 original radio asides and 26 local tunnel lines were made with
 ElevenLabs for this game. The English voices are Callum, Roger, Harry, Adam and Chris.
 The German voices are Marek, Christian Plasa, Christoph and Hans. Tunnel lines play
 in the world without a radio filter.

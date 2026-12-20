@@ -49,6 +49,12 @@ export function fallingBlocks(world, e, pieces, limit = Infinity, structural = f
                         vz: e.whole ? uz * speed + ux * lateral : e.n ? speed : lateral,
                     };
                     if (structural && !world.paving && y - h / 2 <= fallRate * 0.23 ** 2) continue;
+                    // Resolve the blast impulse before testing the curved path against surviving floors.
+                    if (e.blastOrigin) {
+                        const factor = 1.65 / Math.max(0.65, Math.hypot(x - e.x, z - e.z));
+                        block.vx = (x - e.x) * factor;
+                        block.vz = (z - e.z) * factor;
+                    }
                     block.impact = landing(world, block);
                     if (structural && block.impact <= 0.23) continue;
                     block.floor = y - fallRate * block.impact ** 2;

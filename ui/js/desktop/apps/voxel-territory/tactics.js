@@ -1,6 +1,6 @@
 import { endpoint } from './pressure.js';
 import { arena, clamp, dist, rank } from './maps.js';
-import { primary, reload } from './loadout.js';
+import { primary, reload, hasFlame } from './loadout.js';
 import { activate, mineCount, mineLimit, costFor, previewLanding, arcPreview } from './devices.js';
 import { trace, visible, cell } from './world.js';
 import { inView, seesEnemy } from './perception.js';
@@ -16,12 +16,13 @@ export function chooseWeapon(g, a) {
     if (a.launcherOnly || a.reload > 0) return;
     const close = a.target && dist(a, a.target) < 8;
     const pistol = (a.pistol || a.spare) && ((!a.ammo && (!a.reserve || close)) || (a.role === 4 && close && a.pistol));
-    const slot = close && dist(a, a.target) < (a.slot === 1 ? 1.6 : 1.36) ? 1 : pistol ? 2 : 3;
+    const jet = close && hasFlame(a) && a.fuel && dist(a, a.target) < (a.slot === 5 ? 7.9 : 7.2);
+    const slot = jet ? 5 : close && dist(a, a.target) < (a.slot === 1 ? 1.6 : 1.36) ? 1 : pistol ? 2 : 3;
     if (a.slot !== slot) {
         a.slot = slot;
         a.next = Math.max(a.next, g.time + 0.13);
     }
-    if (slot === 1) return;
+    if (slot === 1 || slot === 5) return;
     const rounds = slot === 2 ? a.pistol : a.ammo;
     const capacity = slot === 2 ? 8 : primary[a.role].clip;
     if (!rounds || (!a.target && rounds < capacity * 0.33)) reload(a);
@@ -117,7 +118,7 @@ function ranged(g, a, b, d) {
         )
             return true;
     }
-    const heavy = a.role === 0 && a.rockets && d > 9 && a.charge >= costFor('launcher', rank(a.xp[0]));
+    const heavy = a.role === 0 && !hasFlame(a) && a.rockets && d > 9 && a.charge >= costFor('launcher', rank(a.xp[0]));
     // Let a human field specialist place the last marker. In a bot-only
     // match give the two calls breathing room and avoid friendly clusters.
     if (a.role === 3 && d > 16 && g.strikesUsed < airLimit && g.time >= 25 &&
@@ -263,12 +264,12 @@ function intercept(g, a, o) {
     const fraction = Math.max(0, contact - 0.2) / Math.hypot(d, dy);
     if (!visible(g.world, a, { x: a.x + (o.x - a.x) * fraction, z: a.z + (o.z - a.z) * fraction,
         y: eye + dy * fraction, height: 0 })) return false;
-    if (a.shells && d > 16 && (a.id % 8 === 5 || !a.rockets)) {
+    if (a.shells && d > 16 && (a.id % 8 === 5 || !a.rockets || hasFlame(a))) {
         const spot = arcPreview(g.world, a, b);
         if (spot && dist(spot, b) < 2.8 && spot.y < b.y + 3 && !friendNear(g, a, spot, 5) &&
             attempt(g, a, 'mortar', 6, 9, b)) return true;
     }
-    if (!a.rockets || a.charge < costFor('launcher', rank(a.xp[0]))) return false;
+    if (hasFlame(a) || !a.rockets || a.charge < costFor('launcher', rank(a.xp[0]))) return false;
     const pitch = Math.atan2(dy, d);
     const spot = previewLanding(g, a, 'launcher', pitch);
     if (!spot || dist(spot, o) > 3.2 || friendNear(g, a, spot, 5)) return false;

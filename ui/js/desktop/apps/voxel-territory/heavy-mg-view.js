@@ -90,14 +90,17 @@ export function mountedWeapon(scene, world) {
         pedestal.y = m.y;
         root.position.set(x, m.y, z);
         const actor = s.actors?.[m.user];
+        // Playback interpolates bot poses between worker ticks. Drive the
+        // barrel from the very same pose as the hands and spectator camera.
+        const sight = actor?.mounted && !actor.human ? actor : m;
         const { recoil, elevation } = gunPose(actor, s.time, reduced);
         const dy = m.broken ? 0 : actor ? actor.y - m.y + elevation : 0.84 * Math.tan(m.pitch);
         mount.visible = !m.broken;
         mount.scale.y = 0.94 + dy * 1.65;
         mount.position.y = 0.93 * (1 - mount.scale.y);
-        pivot.position.set(-Math.cos(m.yaw) * recoil, m.broken ? 0.927 : 1.342 + dy,
-            -Math.sin(m.yaw) * recoil);
-        pivot.rotation.set(m.broken ? -0.62 : m.pitch, -m.yaw - Math.PI / 2, m.broken ? 0.83 : 0, 'YXZ');
+        pivot.position.set(-Math.cos(sight.yaw) * recoil, m.broken ? 0.927 : 1.342 + dy,
+            -Math.sin(sight.yaw) * recoil);
+        pivot.rotation.set(m.broken ? -0.62 : sight.pitch, -sight.yaw - Math.PI / 2, m.broken ? 0.83 : 0, 'YXZ');
         jacket.material.emissive.setRGB(0.01 + m.heat ** 3 * 1.75, 0.011 + m.heat ** 4 * 0.095, 0.012);
         weapon.material.color.setHex(m.broken ? 0x524944 : 0xffffff);
         return weapon;

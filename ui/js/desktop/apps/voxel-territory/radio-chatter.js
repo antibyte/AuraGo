@@ -4,9 +4,11 @@ import { radioRotation } from './receiver.js';
 // reserves airtime or creates a worker event. Keep each side's bag across maps.
 export const chatterCodes = [
     ['pie', 'mud', 'coffee', 'brooklyn', 'boys', 'home', 'round', 'tough', 'ball', 'parade',
-        'socks', 'eddie', 'fifty', 'promise', 'letter', 'lucky', 'dance', 'tin', 'brother', 'taxi'],
+        'socks', 'eddie', 'fifty', 'promise', 'letter', 'lucky', 'dance', 'tin', 'brother', 'taxi',
+        'answer', 'empty', 'shaking', 'shoulder', 'sunrise'],
     ['bier', 'mutter', 'gulasch', 'bahn', 'jungs', 'kamerad', 'feierabend', 'stur', 'urlaub', 'zirkus',
-        'helm', 'otto', 'ordnung', 'heimweg', 'post', 'keller', 'lied', 'stiefel', 'hand', 'walzer'],
+        'helm', 'otto', 'ordnung', 'heimweg', 'post', 'keller', 'lied', 'stiefel', 'hand', 'walzer',
+        'fritz', 'stille', 'zittern', 'mut', 'morgen'],
 ];
 
 export function chatterClip(team, code) {

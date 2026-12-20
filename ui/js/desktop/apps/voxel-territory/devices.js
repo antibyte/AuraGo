@@ -14,7 +14,8 @@ import { applyCut, chipAt, breach, streetHeight, burstGlass } from './erosion.js
 import { fragmentRays, chipSurvivors } from './shrapnel.js';
 import { rank, clamp, dist } from './maps.js';
 import { event, points, SENSE } from './rules.js';
-import { gear, items, LAUNCH_INTERVAL } from './loadout.js';
+import { spray } from './flamethrower.js';
+import { gear, items, LAUNCH_INTERVAL, hasFlame } from './loadout.js';
 import { softGround } from './verges.js';
 import { floorAt, rebuild, visible, trace, clear, withinReach } from './world.js';
 import { opening, vaultBottom } from './passages.js';
@@ -66,7 +67,7 @@ export function blast(g, p) {
     });
     const objects = underground || p.kind === 'mine' ? [] : exposedProps(w, p, range * 0.55, endpoint);
     const masonry = objects.length || underground || p.kind === 'bomb' || p.kind === 'launcher' || p.kind === 'mortar' || p.kind === 'fuel' || p.kind === 'support'
-        ? { first: w.cuts.length } : null;
+        ? { first: w.cuts.length, air: p.kind === 'support' } : null;
     const strikes = [], splinters = [], rays = fragmentRays(w, p, range);
     const source = { x: p.x, y: p.y, z: p.z, radius: range, code: p.kind };
     if (p.kind === 'launcher' && p.born !== undefined)
@@ -282,6 +283,8 @@ export function mineSite(g, a) {
 }
 
 export function activate(g, a, item = gear(a), target = null) {
+    if (item === 'flame') return spray(g, a, schedule);
+    if (item === 'launcher' && hasFlame(a)) return false;
     if (a.next > g.time || a.reload || a.hp <= 0 || a.lean || !Object.hasOwn(costs, item)) return false;
     if (a.launcherOnly && (item !== 'launcher' || a.climbing || (a.prone && a.speed > 0))) return false;
     if (item === 'satchel' && takedown(g, a)) return true;

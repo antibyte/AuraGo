@@ -135,7 +135,18 @@ export function mechanicalCues() {
 // Only the active engineer owns this loop. Start the three layers on the
 // same audio sample, including after a cold decode, and move them together.
 export function repairTools(context, output, buffer) {
-    const layers = [['ratchet', 0.39], ['handsaw', 0.25], ['hammer', 0.31]];
+    return equipmentLoop(context, output, buffer, [['ratchet', 0.39], ['handsaw', 0.25], ['hammer', 0.31]],
+        13, a => a.role === 2 && a.work?.kind === 'repair' && a.work.left > 0);
+}
+
+export function jetSound(context, output, buffer) {
+    return equipmentLoop(context, output, buffer, [['flame-jet', 0.66]], 21,
+        (a, time) => a.jet?.until > time);
+}
+
+// Follow only the most audible user of each tool. Switching perspectives,
+// muting or ending a round cancels pending decodes as well as running loops.
+function equipmentLoop(context, output, buffer, layers, radius, working) {
     let job;
     function stop() {
         if (!job) return;
@@ -171,11 +182,11 @@ export function repairTools(context, output, buffer) {
         // and avoid restarting the loops when two workers are equally close.
         let a, d, level, best = 0;
         for (const worker of s.actors) {
-            if (!worker.hp || worker.role !== 2 || worker.work?.kind !== 'repair' || !(worker.work.left > 0)) continue;
+            if (!worker.hp || !working(worker, s.time)) continue;
             const distance = Math.hypot(worker.x - ear.x, (worker.y ?? 0) - (ear.y ?? 0), worker.z - ear.z);
-            if (distance >= 13) continue;
+            if (distance >= radius) continue;
             const muffled = tunnel && (worker.y < -1) !== (ear.y < -1);
-            const gain = (muffled ? 0.14 : 1) * (1 - distance / 13) ** 1.5;
+            const gain = (muffled ? 0.14 : 1) * (1 - distance / radius) ** 1.5;
             const score = worker === ear ? 2 : gain * (job?.id === worker.id ? 1.08 : 1);
             if (score <= best) continue;
             a = worker;

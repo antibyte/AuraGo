@@ -82,7 +82,8 @@ export function heatTick(g) {
             if (!top) f.life = -1;
             f.y = top + 0.075;
         }
-        if (!intensity(f, g.time)) w.debris.splice(i, 1);
+        const host = w.walls[f.ignited];
+        if (host?.gone || host?.solids?.length === 0 || !intensity(f, g.time)) w.debris.splice(i, 1);
     }
     // Overlapping flames count once. Bots also steer around the visible
     // perimeter before it can hurt them, including during spawn protection.

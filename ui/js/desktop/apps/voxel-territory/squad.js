@@ -577,6 +577,7 @@ function walk(g, a, dx, dz, dt) {
 // A fresh sight picture is required for every round. A short cluster
 // in the cone of fire can justify a longer burst than an isolated target.
 function fireBurst(g, a, b, d) {
+    if (a.role === 0 && a.slot === 5 && !a.launcherOnly) return activate(g, a, 'flame');
     fire(g, a, (0.17 - a.focus * 0.055) * (1.2 - g.difficulty * 0.22));
     if (a.lastShot !== g.time || a.slot !== 3 || !a.ammo || !b.hp) return false;
     const heavy = a.role === 0;
@@ -654,7 +655,7 @@ export function steer(g, a, dt) {
         walk(g, a, x * speed, z * speed, dt);
         return;
     }
-    if (a.job !== 'airCover' && crewGun(g, a, dt, fire)) return;
+    if (a.job !== 'airCover' && crewGun(g, a, dt, fire, walk)) return;
     if (a.task || (a.role === 2 && a.scan)) {
         const task = a.task;
         const depot = task?.target === g.objective;
@@ -807,13 +808,13 @@ export function steer(g, a, dt) {
         // interrupt movement immediately.
         const moving = a.speed > 1.2 && dist(a, goal) > 0.55 && dist(a, b) > 6;
         const exposed = a.plan && !a.plan.hide && dist(a, b) > 9;
-        if (!moving && Math.abs(delta) < 0.11 && g.time >= a.ready && g.time >= a.next) {
+        if (!moving && Math.abs(delta) < 0.11 && g.time >= a.ready && g.time + 1e-8 >= a.next) {
             // The view can lag behind a turn beside a corner. Check the
             // actual centre line as well as the ray to the intended target.
             const d = Math.hypot(a.x - b.x, a.z - b.z, dy);
             const c = Math.cos(a.pitch);
             if (
-                trace(g.world, a.x, eye, a.z, Math.cos(a.yaw) * c, Math.sin(a.pitch), Math.sin(a.yaw) * c, d) >=
+                trace(g.world, a.x, eye, a.z, Math.cos(a.yaw) * c, Math.sin(a.pitch), Math.sin(a.yaw) * c, d, null, true) >=
                 d - 0.02
             ) {
                 let blocked = false;

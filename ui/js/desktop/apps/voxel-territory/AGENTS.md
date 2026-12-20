@@ -160,11 +160,18 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   replay or reduced motion. Leave roots in place and settle overlapping boughs
   against current pavement heights. Recheck underbrush, branches and rubble
   after paving cuts. Resolve new pile heights identically on live and replayed cuts.
+  `fallen-foliage.js` projects the same seeded branches for sight and display.
+  Test sight against landed boughs, replay cuts and keep bullet paths independent.
+  `millrace.js` animates the inlet, current and foam with the mill wheel.
+  Keep landmark panes on translucent glass with a warm white backing.
   `projectile-view.js` draws world-space launcher bodies and short exhaust trails.
   Keep first-person parallax local to the view and preserve the worker trajectory.
   `falling-blocks.js` shares the load offset, release wave and landing paths
   between worker and view. Group ground contacts by mass for cuttable cover.
   `collapse-view.js` draws the falling material, impact dust and rubble.
+  Reserve a separate capture budget for airstrike breaches in `excavation.js`.
+  Apply outward velocity before landing tests and keep concurrent falls alive
+  through impact, even when craters and multiple spalls arrive in one frame.
   Prioritize heavy sections before the capture limit and share the draw pool
   across concurrent failures so small details never displace whole facades.
   `excavation.js` rebuilds affected mesh pieces. `trim-support.js` checks
@@ -220,6 +227,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `loadout.js` defines inventory and reload rules. Resupply reloads an empty
   selected firearm. Show rounds loaded / magazine size and a separate +reserve
   in `signals.js`, including for sidearms and followed players.
+  At soldier rank three replace slot 5 with the flamethrower except in
+  launcher-only play. `flamethrower.js` traces an eight-metre stream at 30 Hz,
+  checks each victim's cover and applies 30% of max HP per second before protection.
+  Suppress duplicate surface burns. A tank lasts eight seconds, a pack adds a third.
+  Keep `flame-stream.js`, the positional jet loop and the HUD on the same snapshot.
+  Clear the burnt outfit on spawn and keep burn cries separate from wounded speech.
   `devices.js` owns the match-local effects,
   queued crate breaks and drum chains, team marks and the player-filtered view of equipment. `vantage.js` selects bot observation points.
   `tactics.js` chooses bot equipment and shares medic boosts with player controls.
@@ -542,7 +555,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   rotation across maps, including result calls. Time queued calls and captions
   with the chosen clip duration plus the carrier lead and tail. The static
   should be clearest at both ends and quieter under the words.
-  `radio-chatter.js` rotates twenty incidental calls per side without replacement.
+  `radio-chatter.js` rotates twenty-five incidental calls per side without replacement.
   Start after 55–95 s, then wait 85–145 s or longer. Use living bots, keep
   tactical calls and captions first and avoid speech across team switches.
   On a quiet channel, a nearby bot can ask a living specialist for supplies
@@ -600,7 +613,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   or loss of support. Replay outages on quality changes and reset each leg.
   `audio.js` owns gesture-gated playback, mixing and cleanup. `footsteps.js`
   aligns recorded boot contacts, matches their energy and varies the sound
-  independently of left and right. Keep the original buffers for other effects.
+  independently of left and right. Mix wet mud only on exposed soft ground in rain.
+  Keep the original buffers for other effects.
   `action-audio.js` mixes contacts, movement, kit, work and objective sounds
   separately from gunfire. Use actual hit and landing positions, one shower
   per affected blast and one flyby per passing rocket. Never advertise a
@@ -865,6 +879,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `placement.js` owns fixed guns on Hafenfeuer, Salzpfanne, Regental and Frostpass.
   The Use binding toggles a single gunner. Keep the pedestal solid, limit
   traverse and preserve personal stores. Launcher-only mode removes the gun.
+  Bots walk around the stand to the grips. Limit traverse speed and acceleration
+  on both axes, including scans. Require reaction and steady aim before firing
+  on a new contact. Preserve the player's direct mouse input.
   Five seconds of sustained fire locks the weapon for five seconds across
   gunner changes. Signal heat and venting in the HUD and positional mix.
   Only exposed launcher, mortar and airstrike hits disable a gun. Require
@@ -1160,7 +1177,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Add `AURAGO_VT_COMIC=1` to check the comic pass in play, including
   recovery from native device loss and saved settings on reopen.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 461 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 476 clips and checking voice start and cutoff on the respawn transition.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.
 

@@ -62,7 +62,7 @@ const tracks = {
         'trunk-snap pressure pack-ammo pack-medical',
         'kit draw rung body brass chip deflect glass-chip plaster pin vent flyby',
         'pliers first-aid syringe tracks wheels winded map-fold latch',
-        'click hit metal sand1 sand2 stone1 stone2',
+        'click hit metal sand1 sand2 stone1 stone2 mud1 mud2 flame-jet',
         'snow1 snow2 wood1 wood2 glass smash whip rubble',
         'airfall switch strain timber fall branches impact static sea',
         'wind ridge rain works rail frost crypt passage motor prop fire',
@@ -70,7 +70,8 @@ const tracks = {
     ].join(' ').split(' '),
     briefing: ['de', 'en'].flatMap(lang => Array.from({ length: 10 }, (_, i) => lang + '-' + i)),
     music: ['theme', 'dawn', 'iron', 'briefing', 'training', 'promotion', 'valve-tripoli', 'valve-rhein', 'valve-alpen'],
-    pain: [...painFiles, ...hitVoices, ...Array.from({ length: 10 }, (_, i) => 'rise-' + (i + 1)), 'fall-1', 'fall-2', 'fall-3'],
+    pain: [...painFiles, ...hitVoices, ...Array.from({ length: 10 }, (_, i) => 'rise-' + (i + 1)),
+        'fall-1', 'fall-2', 'fall-3', 'burn-1', 'burn-2'],
     medic: ['en', 'de'].flatMap(lang => Array.from({ length: 10 }, (_, i) => lang + '-' + (i + 1))),
 };
 if (Object.keys(mixes).length !== Object.values(tracks).flat().length)

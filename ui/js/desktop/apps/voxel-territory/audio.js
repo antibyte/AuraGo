@@ -1,4 +1,4 @@
-import { mechanicalBuffer, mechanicalCues, repairTools } from './mechanical.js';
+import { mechanicalBuffer, mechanicalCues, repairTools, jetSound } from './mechanical.js';
 import { actionAudio } from './action-audio.js';
 import { postReceiver } from './post-radio.js';
 import { bodyHits, bulbs, fourTakes, hitVoices, takeRotation } from './audio-takes.js';
@@ -70,7 +70,7 @@ export function createAudio(asset, options) {
         field,
         wounded,
         tools,
-        receiverSet,
+        receiverSet, jet,
         below = false,
         selected = '',
         generation = 0,
@@ -105,6 +105,7 @@ export function createAudio(asset, options) {
             effects = context.createGain();
             effects.connect(ears.world);
             tools = repairTools(context, effects, buffer);
+            jet = jetSound(context, effects, buffer);
             receiverSet = postReceiver(context, effects, buffer);
             beds = ambience(context, effects, buffer);
             horizon = distantLayers(context, effects, buffer);
@@ -147,6 +148,7 @@ export function createAudio(asset, options) {
             field?.reset();
             stopSpeech();
             tools?.stop();
+            jet?.stop();
             receiverSet?.stop();
             beds?.clearSmoke();
             wounded.reset();
@@ -279,6 +281,7 @@ export function createAudio(asset, options) {
         actions.reset();
         mechanics.reset();
         tools?.stop();
+        jet?.stop();
         receiverSet?.stop();
         heart?.stop();
         field?.reset();
@@ -317,7 +320,7 @@ export function createAudio(asset, options) {
         heart?.stop();
         field?.reset();
         wounded?.reset();
-        if (context) for (const surface of [groundSurface(index), 'wood'])
+        if (context) for (const surface of [groundSurface(index), 'wood', 'mud'])
             for (let take = 0; take < 4; take++) buffer('steps/' + surface + take);
         select('foley/' + outdoors[index], true);
         if (!context || !options.volume) return;
@@ -330,6 +333,8 @@ export function createAudio(asset, options) {
         buffer('foley/grenade-soft');
         buffer('foley/mine-pressure');
         buffer('foley/fall-thud');
+        buffer('foley/flame-jet');
+        for (let i = 1; i <= 2; i++) buffer('pain/burn-' + i);
         for (let n = 1; n <= 3; n++) buffer('pain/fall-' + n);
         for (const lang of ['en', 'de']) for (const clip of fourTakes('warning/' + lang + '-grenade')) buffer(clip);
         for (const name of ['ratchet', 'handsaw', 'hammer']) buffer('foley/' + name);
@@ -369,6 +374,7 @@ export function createAudio(asset, options) {
             warnings.clear();
             asideUntil = 0;
             tools?.stop();
+            jet?.stop();
             radioUntil = 0;
             radio?.clear();
         }
@@ -389,6 +395,7 @@ export function createAudio(asset, options) {
             beds.update(s, p, world, inside, play);
             mechanics.update(s, p, play);
             tools.update(s, p, world.tunnel);
+            jet.update(s, p, world.tunnel);
             receiverSet.update(s, p, world);
         }
         const indoor =
@@ -416,6 +423,10 @@ export function createAudio(asset, options) {
             const pan = (dz * Math.cos(p.yaw) - dx * Math.sin(p.yaw)) / (dist + 0.5);
             const acrossFloor = world.tunnel && e.y < -1 !== inside;
             const gain = (acrossFloor ? 0.16 : 1) / (1 + dist * 0.17);
+            if (e.type === 'burn') {
+                if (dist < 24) play('pain/' + e.code, gain * 1.15, pan, false, 0, 1, indoor, false, grunts);
+                continue;
+            }
             if (e.type === 'bulb') {
                 const d = Math.hypot(dx, dz, e.y - p.y - (s.camera ? 0 : (p.height ?? 1.7) * 0.9));
                 if (d < 21 && options.volume)
@@ -574,7 +585,7 @@ export function createAudio(asset, options) {
                     play('foley/crack', 0.29, -pan);
                 if (world.site.water && e.tz >= world.site.water && e.ty < 0.5) play('foley/splash', 0.18, pan);
             } else if (e.type === 'foot' && dist < 10) {
-                const cue = stepCue(s.actors[e.id], s.index, steps[e.id]++, e.y);
+                const cue = stepCue(s.actors[e.id], s.index, steps[e.id]++, e.y, world, e);
                 play(cue.path, gain * cue.level, pan, false, 0, cue.rate);
             } else if (e.type === 'pickup' && e.id === s.player) {
                 play(e.code === 'health' ? 'foley/click' : 'foley/metal', 0.38, 0);

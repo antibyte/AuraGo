@@ -16,7 +16,8 @@ import { footwork } from './footwork.js';
 import { startRise, woundedHit, woundedMotion } from './recovery.js';
 import { crawlPose } from './crawl-pose.js';
 
-function partGeometry(data, palette, name) {
+function partGeometry(data, palette, name, scorched = false) {
+    const raw = scorched && new T.Color(0xb53829), ash = scorched && new T.Color(0x302725);
     if (name.startsWith('prop')) {
         // These slots are shared with uniforms. Override only the weapon.
         palette = palette.slice();
@@ -36,7 +37,12 @@ function partGeometry(data, palette, name) {
             y = data[i + 4],
             w = data[i + 5],
             h = data[i + 6];
-        const c = palette[data[i + 7]];
+        let c = palette[data[i + 7]];
+        if (scorched) {
+            const patch = Math.sin((x + plane) * 0.48) + Math.cos(y * 0.45 + axis);
+            if (data[i + 7] === 6 || (patch > 1 && !name.startsWith('face') && name !== 'boot')) c = raw;
+            else if (patch > -0.44 && !name.startsWith('face')) c = ash;
+        }
         tags.fill(kitFinish(name, data[i + 7]), i / 2, i / 2 + 4);
         const first = positions.length / 3,
             brightness = (axis === 1 && sign === -1 ? 0.67 : 1) * (0.965 + 0.07 * Math.sin(i * 12));
@@ -606,14 +612,15 @@ export function armory(kit) {
             parent.add(node);
             if (!first && !/^(prop|pack|helmet)/.test(name)) {
                 skin.push(node);
-                if (!name.startsWith('face')) outfit.push({ node, name, uniform: geo });
+                outfit.push({ node, name, uniform: geo });
             }
             return node;
         };
         // Swap only the surfaces. The same bones continue the existing
         // fall, breathing, crawl, wounds and eventual recovery.
-        let stripped = false;
-        function changeOutfit(taken) {
+        let stripped = false, charred = false;
+        function changeOutfit(taken, burnt) {
+            charred = burnt;
             stripped = taken;
             pack.visible = !taken;
             const bare = palette.slice();
@@ -622,13 +629,14 @@ export function armory(kit) {
             bare[11] = new T.Color(0x697f82);
             bare[12] = new T.Color(0xf3ecd6);
             for (const { node, name, uniform } of outfit) {
-                if (!taken) {
+                const barePart = taken && !name.startsWith('face');
+                if (!barePart && !burnt) {
                     node.geometry = uniform;
                     continue;
                 }
-                const part = name === 'hand' ? name : 'bare-' + name;
-                const key = 'bare/' + variation + '/' + name;
-                if (!cache.has(key)) cache.set(key, partGeometry(kit.parts[part], bare, part));
+                const part = !barePart || name === 'hand' ? name : 'bare-' + name;
+                const key = burnt ? 'char/' + partKey(part, colors) : 'bare/' + variation + '/' + name;
+                if (!cache.has(key)) cache.set(key, partGeometry(kit.parts[part], barePart ? bare : palette, part, burnt));
                 node.geometry = cache.get(key);
             }
         }
@@ -697,7 +705,7 @@ export function armory(kit) {
                     : a.slot === 2
                       ? 'pistol'
                       : a.role === 0 && a.slot === 5
-                        ? 'launcher'
+                        ? a.flame ? 'flame' : 'launcher'
                         : a.role === 0 && a.slot === 6
                           ? 'mortar'
                           : null;
@@ -724,7 +732,8 @@ export function armory(kit) {
             } else rig.risingFrom = undefined;
             const finish = transition(a, time, reduced, recovery);
             const taken = !a.hp && !!a.uniformTaken;
-            if (taken !== stripped) changeOutfit(taken);
+            const burnt = !a.hp && !!a.charred;
+            if (taken !== stripped || burnt !== charred) changeOutfit(taken, burnt);
             helmet.visible = !taken && a.helmet !== false;
             let m;
             const fallen = !a.hp || a.fall?.launch;

@@ -1,33 +1,8 @@
 import { Group, Vector3 } from 'three';
 import { clamp } from './maps.js';
 import { hinge } from './timber.js';
-import { streetHeight } from './erosion.js';
-
-// When a branch lands, rest the lowest pieces on the present street. Higher
-// pieces keep their natural overlap with a lower bough, or drop to meet it.
-// Bin only the landing footprint. No resting geometry needs a per-frame tick.
-export function settleBranches(world, boxes) {
-    const bins = new Map();
-    boxes.sort((a, b) => a[1] - b[1]);
-    for (const b of boxes) {
-        const x0 = Math.floor(b[0] * 2), x1 = Math.floor(b[3] * 2);
-        const z0 = Math.floor(b[2] * 2), z1 = Math.floor(b[5] * 2);
-        let floor = streetHeight(world, (b[0] + b[3]) / 2, (b[2] + b[5]) / 2);
-        for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
-            const id = x + 512 * z;
-            let near = bins.get(id);
-            if (!near) bins.set(id, near = []);
-            for (const a of near) {
-                if (a[4] > floor && a[0] < b[3] && a[3] > b[0] && a[2] < b[5] && a[5] > b[2])
-                    floor = a[4];
-            }
-            near.push(b);
-        }
-        const drop = Math.max(0, b[1] - floor);
-        b[1] -= drop;
-        b[4] -= drop;
-    }
-}
+import { fallenBranches } from './fallen-foliage.js';
+export { settleBranches } from './fallen-foliage.js';
 
 // The landing cut already owns the wood and its collision. Move its actual
 // meshes about the snapped end so later cuts also remove moving branches.
@@ -113,24 +88,7 @@ export function grove(world, root, material, Batch, ground) {
         const batch = new Batch(null, world.carving);
         batch.decor = true;
         batch.branches = [];
-        const boxes = [];
-        // Project the last quarter turn onto the ground. The underside bends
-        // outwards on contact, while the upper boughs retain their volume.
-        for (const [x, y, z, w, h, d, tone, shade] of tree.crown) {
-            const normal = x * ux + z * uz;
-            const side = (z * ux - x * uz) * (1 + clamp(normal * 0.19, 0, 0.37));
-            const along = extent + (y - a.h) * (extent - 0.56) / length + Math.max(0, normal) * 0.12;
-            const px = a.x + ux * along - uz * side, pz = a.z + uz * along + ux * side;
-            const thick = Math.hypot(w * ux, d * uz);
-            const wide = Math.hypot(w * uz, d * ux);
-            const base = 0.23 - normal * 0.88;
-            const curled = Math.max(0.055, thick * clamp(1.05 - normal, 0.4, 1));
-            const py = Math.max(base, curled * 0.5 + 0.022 + 0.044 * Math.abs(Math.sin(x * 13 + z)));
-            const rx = Math.hypot(h * ux, wide * uz) / 2, rz = Math.hypot(h * uz, wide * ux) / 2;
-            boxes.push([px - rx, py - curled / 2, pz - rz, px + rx, py + curled / 2, pz + rz,
-                tone, (shade ?? 1) * (py < 0.23 ? 0.83 : 1)]);
-        }
-        settleBranches(world, boxes);
+        const boxes = fallenBranches(world, a, tree.crown);
         for (const [x, y, z, right, top, far, tone, shade] of boxes) {
             batch.box((x + right) / 2, (y + top) / 2, (z + far) / 2,
                 right - x, top - y, far - z, tone, shade);

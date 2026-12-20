@@ -1,4 +1,4 @@
-import { resupply } from './loadout.js';
+import { resupply, hasFlame, tankCapacity } from './loadout.js';
 import { hold } from './fieldwork.js';
 import { rank, dist, clamp } from './maps.js';
 import { floorAt, clear, visible, withinReach } from './world.js';
@@ -104,7 +104,7 @@ export function wants(a, kind) {
         : a.reserve < a.capacity ||
               a.syringes < a.limit ||
               a.spare < 24 ||
-              (a.role === 0 && (a.rockets < 3 || a.shells < 3));
+              (a.role === 0 && (a.shells < 3 || (hasFlame(a) ? a.fuel < tankCapacity : a.rockets < 3)));
 }
 
 export function packCost(a) {

@@ -1,5 +1,5 @@
 import { captions, speechKey } from './captions.js';
-import { primary, items, gear } from './loadout.js';
+import { tankCapacity, primary, items, gear } from './loadout.js';
 import { progressLine, objectiveHint, chargeHint, combatCues, aidHint, repairMarkers, ammoReadout } from './signals.js';
 import { mineLimit, costFor } from './devices.js';
 import { chapterStart, missions, roles, sites, teams, teamSizes, missionMinutes, clamp, rank, wrap, dist, spawns, arena, PANZER_SECONDS } from './maps.js';
@@ -59,19 +59,19 @@ export const missionKeys = [
     ['valley', 'cable', 'evacuate'],
     ['passEscort', 'gateEscort', 'fuelDepot'],
 ];
-function specialties(role, tr, menu = false) {
+function specialties(role, tr, menu = false, flame = false) {
     return Object.entries(items[role])
         .filter(([slot]) => slot !== '8' && slot !== '7')
-        .map(([slot, kind]) => (slot === '10' ? '7' : slot) + '  ' + tr(kind))
+        .map(([slot, kind]) => (slot === '10' ? '7' : slot) + '  ' + tr(flame && kind === 'launcher' ? 'flame' : kind))
         .join(menu ? ' · ' : '   ');
 }
-function kitText(role, tr, details = false) {
+function kitText(role, tr, details = false, veteran = false) {
     return [
         '1 ' + tr('knife'),
         '2 ' + tr('pistol'),
         '3 ' + tr(primary[role].key),
         '4 ' + tr('grenade'),
-        details && role === 1 ? '' : specialties(role, tr, true),
+        details && role === 1 ? '' : specialties(role, tr, true, veteran),
         role === 4 ? 'B ' + tr('spot') : role === 3 ? 'B ' + tr('support') : '',
     ]
         .filter(Boolean)
@@ -510,7 +510,7 @@ export function createPanels(root, tr, actions, profile) {
             roles.forEach((role, i) =>
                 panel.append(
                     button(
-                        tr(role) + ' · ' + kitText(i, tr),
+                        tr(role) + ' · ' + kitText(i, tr, false, i === 0 && rank(s.xp[0]) >= 3),
                         () => actions.role(i, base.checked),
                         'option',
                         i === s.role,
@@ -822,13 +822,13 @@ export function createHud(root, tr, opts, portraits, kit) {
                 : panzer
                   ? tool + '  ∞'
                   : tool
-                  ? num + '  ' + tool + (item === 'mine' ? '   ◈ ' + count : count !== null ? '  ×' + count : '')
+                  ? num + '  ' + tool + (item === 'flame' ? '  ' + Math.ceil(100 * a.fuel / tankCapacity) + '%' : item === 'mine' ? '   ◈ ' + count : count !== null ? '  ×' + count : '')
                   : a.reload
                     ? tr('reload') + '…'
                     : tr(item) + '   ' + ammoReadout(a),
         );
         labels.count.hidden = !self.hp;
-        const slots = specialties(a.role, tr);
+        const slots = specialties(a.role, tr, false, a.flame);
         write(
             'ability',
             panzer

@@ -48,7 +48,7 @@ export function objectiveHint(s, a, d, tr, use, task) {
     const o = s.objective, defending = s.team !== s.attack, engineer = a.role === 2;
     const command = hold(tr, use);
     if (o.path && d <= 4.5) {
-        if (o.tank && defending) return tr('launcher') + ' / ' + tr('mortar');
+        if (o.tank && defending) return a.flame ? tr('mortar') : tr('launcher') + ' / ' + tr('mortar');
         if (o.broken || (defending && !(o.protectedUntil > s.time))) {
             if (o.broken && defending) return tr('defend');
             const job = tr(o.broken ? 'repair' : 'sabotage') + '  ' + percent(o.service || 0);

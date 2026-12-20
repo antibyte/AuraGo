@@ -333,7 +333,7 @@ await start();window.loaded=true;
                    files.filter(p=>p.startsWith('tunnel/'+lang+'-fight-')).length!==6)throw Error('missing tunnel voices');
                 const warnings=['','-2','-3','-4'].map(suffix=>audio['warning/'+lang+'-grenade'+suffix+'.ogg']);
                 if(!warnings.every(Boolean)||new Set(warnings.map(w=>w.sha256)).size!==4)throw Error('missing or duplicate grenade warning');
-                if(files.filter(p=>p.startsWith('radio/'+lang+'-aside-')).length!==20)throw Error('missing radio chatter');
+                    if(files.filter(p=>p.startsWith('radio/'+lang+'-aside-')).length!==25)throw Error('missing radio chatter');
                 for(let n=17;n<=20;n++)if(!audio['pain/'+lang+'-'+n+'.ogg'])throw Error('missing wounded voice '+lang+n);
             }
             const tools=['ratchet','handsaw','hammer'].map(id=>'foley/'+id+'.ogg');
@@ -405,8 +405,8 @@ await start();window.loaded=true;
             }));
             return files.length;
         }`).Int()
-		if decoded != 461 {
-			t.Fatalf("expected 461 audio clips, got %d", decoded)
+		if decoded != 476 {
+			t.Fatalf("expected 476 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}

@@ -18,7 +18,10 @@ export const items = [
     { 6: 'ammo', 7: 'binoculars' },
     { 5: 'smoke', 6: 'satchel', 7: 'binoculars' },
 ];
+export const tankCapacity = 240;
+export const hasFlame = a => a.role === 0 && !a.launcherOnly && (a.flame ?? rank(a.xp?.[0]) >= 3);
 export const gear = (a) =>
+    a.slot === 5 && hasFlame(a) ? 'flame' :
     a.slot === 1
         ? 'knife'
         : a.slot === 7
@@ -48,7 +51,9 @@ export function loadout(a, extra) {
         reserve: only ? 0 : clip * (a.role === 1 ? extra : 2 + extra),
         pistol: only ? 0 : 8,
         spare: only ? 0 : 24,
-        rockets: only ? Infinity : a.role === 0 ? 3 : 0,
+        rockets: only ? Infinity : a.role === 0 && !hasFlame(a) ? 3 : 0,
+        fuel: !only && a.role === 0 ? tankCapacity : 0,
+        jet: null, charred: false, heatFraction: 0, cryUntil: 0, flameHit: -1,
         shells: !only && a.role === 0 ? 3 : 0,
         swing: -5,
         loft: -5,
@@ -91,7 +96,8 @@ export function resupply(a, p) {
     a.reserve = Math.min(a.capacity, a.reserve + type.clip * factor);
     a.spare = Math.min(24, a.spare + 8 * factor);
     if (a.role === 0) {
-        a.rockets = Math.min(3, a.rockets + 1);
+        if (hasFlame(a)) a.fuel = Math.min(tankCapacity, a.fuel + tankCapacity / 3);
+        else a.rockets = Math.min(3, a.rockets + 1);
         a.shells = Math.min(3, a.shells + 1);
     }
     a.syringes = Math.min(a.limit, a.syringes + 1);

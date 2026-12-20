@@ -238,6 +238,19 @@ function gadget(box, key) {
         for (let i = 0; i < 5; i++)
             box((i - 2) * 0.016, 0.134 - 0.005 * (i - 2) ** 2, 0.001, 0.012, 0.012, 0.007, gold);
         box(0, 0.089, -0.48, 0.121, 0.023, 0.026, webbing);
+    } else if (key === 'flame') {
+        box(0, 0, -0.07, 0.11, 0.113, 0.48, Gunmetal.receiver);
+        box(0, -0.075, 0.031, 0.068, 0.22, 0.085, leather);
+        box(0, 0.018, -0.44, 0.059, 0.065, 0.52, Gunmetal.barrel);
+        box(0.043, -0.024, -0.46, 0.021, 0.019, 0.43, 0x985e35);
+        for (const z of [-0.22, -0.32, -0.56, -0.65])
+            box(0, 0.012, z, 0.124, 0.126, 0.034, z === -0.32 ? 0xc07e38 : dark);
+        box(0, 0.02, -0.698, 0.087, 0.092, 0.073, 0x251e19);
+        box(0, 0.082, -0.13, 0.075, 0.065, 0.045, 0xad814b);
+        box(0, 0.082, -0.104, 0.055, 0.045, 0.009, enamel);
+        box(-0.006, 0.092, -0.096, 0.009, 0.023, 0.008, 0xbc2817);
+        for (let i = 0; i < 10; i++)
+            box(0.042 + 0.022 * i, -0.055 - 0.13 * Math.sin(i * 0.25), 0.08 + 0.04 * i, 0.048, 0.057, 0.054, edge);
     } else if (key === 'launcher') {
         for (let i = 0; i < 5; i++) {
             const size = 0.165 - 0.017 * Math.abs(i - 2);
@@ -319,6 +332,7 @@ export function handTools(overlay) {
         'bomb',
         'support',
         'launcher',
+        'flame',
         'mortar',
     ])
         items[key] = heldItem(key);
@@ -359,11 +373,11 @@ export function handTools(overlay) {
             hand.rotation.set(0.49 + 0.072 * kick, 0.025, -0.073, 'YXZ');
             glove.position.set(0.028, -0.132, -0.001);
             hand.scale.setScalar(0.82);
-        } else if (name === 'launcher' || name === 'pistol') {
+        } else if (name === 'launcher' || name === 'flame' || name === 'pistol') {
             const kick = clamp(1 - (time - p.shot) * 7, 0, 1);
             // The broad shoulder prop recoils away from the sight line.
             // Keep the emerging projectile clear of the foreground overlay.
-            const heavy = name === 'launcher';
+            const heavy = name !== 'pistol';
             const motion = heavy && reduced ? 0 : kick;
             hand.rotation.set(0.072 + motion * (heavy ? 0.044 : 0.17), heavy ? 0.153 : 0.19, 0.015);
             hand.position.set(heavy ? 0.236 + motion * 0.057 : 0.184,

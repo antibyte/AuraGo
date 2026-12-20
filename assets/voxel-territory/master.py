@@ -18,7 +18,7 @@ DEST = HERE.parents[1] / "ui/3d/voxel-territory"
 CATALOG = HERE / "soundtrack.json"
 RATE = 44100
 GRENADES = ("foley/hand-grenade", "foley/hand-grenade-2", "foley/hand-grenade-3", "foley/hand-grenade-4")
-BOOTS = ("stone", "wood", "sand", "snow")
+BOOTS = ("stone", "wood", "sand", "snow", "mud")
 PERCUSSIVE = ("glass", "whip", "impact", "smash", "hit", "switch", "metal", "click",
               "helmet", "pressure", "trunk-snap", "pack-", "kit", "draw", "rung", "body",
               "brass", "chip", "deflect", "glass-chip", "plaster", "pin", "vent", "flyby",
@@ -152,7 +152,7 @@ def master(path, clips, supplied=None):
     # The class film uses both variations of the same march.
     x = read_master("music/briefing" if path == "music/training" else path, clips, supplied)
     music, speech = area == "music", area in ("radio", "pain", "tunnel", "briefing", "warning", "medic")
-    mono_loops = ("static", "fire", "motor", "prop", "ratchet", "handsaw", "hammer", "tracks", "wheels", "projector", "post-radio")
+    mono_loops = ("static", "fire", "flame-jet", "motor", "prop", "ratchet", "handsaw", "hammer", "tracks", "wheels", "projector", "post-radio")
     if path == "music/briefing":
         # Enter on the downbeat of the second variation, retaining the complete
         # brass cadence and the acoustic decay of the last chord.
@@ -214,7 +214,11 @@ def master(path, clips, supplied=None):
         cutoff = 900 if name in ("far-booms", "far-rumble") else 1850 if aircraft else 2350
         x = filter_band(x, cutoff, "lowpass")
     if not take.get("loop") and not music:
-        if area == "pain" and name.startswith("hit-"):
+        if area == "pain" and name.startswith("burn-"):
+            # Use one sustained effort from each double take, including its release.
+            onset = 0.06 if name == "burn-1" else 1.34
+            x = x[round(RATE * onset):round(RATE * onset) + 2 * RATE]
+        elif area == "pain" and name.startswith("hit-"):
             # Isolate a single reflex, before the next breath or second sound.
             start, end = take["cut_ms"]
             x = x[round(RATE * start / 1000):round(RATE * end / 1000)]

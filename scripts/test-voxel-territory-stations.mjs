@@ -11,11 +11,13 @@ import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { mapTitle } from '../ui/js/desktop/apps/voxel-territory/panels.js';
 import { steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
 import { createMatch, snapshot, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
-import { blast } from '../ui/js/desktop/apps/voxel-territory/devices.js';
+import { activate, blast } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { fallingBlocks, landingPatches } from '../ui/js/desktop/apps/voxel-territory/falling-blocks.js';
 import { mountedWeapon } from '../ui/js/desktop/apps/voxel-territory/heavy-mg-view.js';
 import { clear, trace } from '../ui/js/desktop/apps/voxel-territory/world.js';
-import { profile } from '../ui/js/desktop/apps/voxel-territory/loadout.js';
+import { fell, logPieces } from '../ui/js/desktop/apps/voxel-territory/timber.js';
+import { stepCue } from '../ui/js/desktop/apps/voxel-territory/footsteps.js';
+import { gear, profile, resupply } from '../ui/js/desktop/apps/voxel-territory/loadout.js';
 
 function subtitles() {
     const read = path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url), 'utf8'));
@@ -213,10 +215,35 @@ function gunCrew() {
     Object.assign(other, at(-0.88, 1.16), { role: 0, target: enemy });
     g.tick = 1200;
     g.time = 10;
-    steer(g, a, 1 / 30);
+    const track = () => {
+        const { x, z, yaw, pitch } = a;
+        g.tick += 4;
+        g.time = g.tick / 120;
+        steer(g, a, 1 / 30);
+        assert.ok(Math.hypot(a.x - x, a.z - z) < 0.1);
+        assert.ok(Math.abs(Math.sin(a.yaw - yaw)) < 0.05 && Math.abs(a.pitch - pitch) < 0.041);
+    };
+    for (let i = 0; i < 10; i++) track();
     assert.ok(a.mounted);
     assert.equal(m.user, a.id);
+    assert.equal(enemy.hp, 100, 'take hold before firing');
+    const view = snapshot(g), pose = view.actors[a.id];
+    pose.yaw += 0.035;
+    pose.pitch -= 0.025;
+    const scene = new Scene();
+    mountedWeapon(scene, g.world)(view, false, false);
+    const pivot = scene.getObjectByName('Heavy MG').children[0];
+    assert.equal(pivot.rotation.y, -pose.yaw - Math.PI / 2);
+    assert.equal(pivot.rotation.x, pose.pitch);
+    for (let i = 0; i < 30 && enemy.hp === 100; i++) track();
     assert.ok(enemy.hp <= 66 && enemy.hp > 0, 'heavy damage at close range');
+    const next = g.actors.find(b => b !== enemy && b.team === enemy.team);
+    Object.assign(next, at(6, 3));
+    a.target = next;
+    for (let i = 0; i < 10; i++) track();
+    assert.equal(next.hp, 100, 'do not shoot on target switch');
+    for (let i = 0; i < 40 && next.hp === 100; i++) track();
+    assert.ok(next.hp < 100);
     steer(g, other, 1 / 30);
     assert.ok(!other.mounted && m.user === a.id, 'one gunner at a time');
     a.target = null;
@@ -268,7 +295,84 @@ function fallingMass() {
     assert.deepEqual(landingPatches(blocks.map(b => ({ ...b, floor: 4 }))), []);
 }
 
+function veteranAndCover() {
+    const g = createMatch({ index: 3, role: 0, xp: [90] }), a = g.actors[g.player];
+    const b = g.actors.find(x => x.team !== a.team);
+    Object.assign(a, { slot: 5, x: -48, z: 3, yaw: 0, pitch: -0.078 });
+    Object.assign(b, { shield: 0, x: -44, z: 3, y: 0, hp: 100, max: 100, role: 0, braced: 0 });
+    assert.equal(gear({ ...a, xp: [89] }), 'launcher');
+    assert.equal(gear({ ...a, launcherOnly: true }), 'launcher');
+    assert.equal(gear(snapshot(g).actors[a.id]), 'flame');
+    const spray = ticks => {
+        for (let i = 0; i < ticks; i++) {
+            g.time = ++g.tick / 120;
+            activate(g, a);
+        }
+    };
+    spray(120);
+    assert.equal(b.hp, 70);
+    assert.equal(a.fuel, 210);
+    assert.equal(g.events.filter(e => e.id === b.id && e.type === 'burn').length, 1);
+    spray(300);
+    assert.ok(b.charred && !b.hp && b.respawn);
+    const fuel = a.fuel;
+    resupply(a, { amount: 36 });
+    assert.equal(a.fuel, fuel + 80);
+
+    const w = g.world;
+    const foot = { x: -20, z: 0 };
+    assert.match(stepCue(a, 3, 0, 0, w, foot).path, /^steps\/mud/);
+    const indoor = { exposure: { ceiling: () => 3 } };
+    assert.match(stepCue(a, 3, 0, 0, indoor, foot).path, /^steps\/stone/);
+    assert.match(stepCue(a, 3, 0, 3.2, w, foot).path, /^steps\/wood/);
+
+    fell(g, w.trees[0], 1, 0);
+    logPieces(g, w.falling[0], () => false);
+    const crown = w.crowns[0];
+    const h = crown.boxes.reduce((p, q) => p[4] > q[4] ? p : q);
+    const x = (h[0] + h[3]) / 2, y = (h[1] + h[4]) / 2, z = (h[2] + h[5]) / 2;
+    const ray = sight => trace(w, x - 2, y, z, 1, 0, 0, 4, null, sight);
+    assert.equal(ray(false), 4, 'leaves are soft cover');
+    assert.equal(ray(true), 0, 'a landed crown breaks vision');
+    w.cuts.push([...crown.root.b, -1, 2]);
+    assert.equal(ray(true), 4, 'removing the crown opens the sightline');
+}
+
+function airstrikeFalls() {
+    const g = createMatch({ index: 3 }), view = createMatch({ index: 3 }).world;
+    const scene = new Scene(), material = new MeshLambertMaterial();
+    const carving = excavation(view, Batch, scene, material);
+    const batch = new Batch(null, carving);
+    const frame = batch.frame = view.frames.find(b => b.kind === 'building');
+    const wall = frame.parts.find(b => b.kind === 'wall');
+    for (const b of frame.parts) batch.box(b.x, b.y + b.h / 2, b.z, b.w, b.h, b.d, 0xaabbee, 1, b.serial);
+    batch.finish(scene, material);
+    blast(g, { owner: 0, team: 0, x: wall.x, y: 1, z: wall.z, kind: 'support' });
+    carving.sync(g.world.cuts, g.events);
+    const hit = g.events.find(e => e.type === 'blast');
+    assert.ok(hit.masonry.breach.length > 0);
+    const history = {};
+    let mesh;
+    const draw = fallingMasonry(n => mesh = new InstancedMesh(new BoxGeometry(), material, n), history, view);
+    draw(g.events, 0.1, false);
+    const first = history.falls[0];
+    assert.ok(first.chunks.some(b => b.impact > 0.35 && Number.isFinite(b.floor)));
+    const other = Array.from({ length: 8 }, (_, i) => ({
+        type: 'collapse', x: i, y: 3, z: 0, time: 0.12, duration: 1, n: 0, side: 1,
+        masonry: { pieces: [[i, 3, 0, i + 0.4, 3.5, 0.5, 0x997755]] },
+    }));
+    draw(other, 0.2, false);
+    assert.equal(history.falls.length, 9);
+    assert.equal(history.falls[0], first, 'a later failure must not evict falling material');
+    assert.ok(mesh.count > 8 && mesh.count <= mesh.instanceMatrix.count);
+    draw([], 8, false);
+    assert.equal(mesh.count, 0);
+    assert.equal(history.falls.length, 0);
+}
+
 export function checkStationsAndSpeech() {
+    veteranAndCover();
+    airstrikeFalls();
     subtitles();
     heavyGun();
     gunCrew();

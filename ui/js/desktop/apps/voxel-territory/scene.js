@@ -31,6 +31,7 @@ import { conflagration } from './fires.js';
 import { lens, softwareRenderer, supportsUltra } from './postprocess.js';
 import { gpuLight, nativeRenderer } from './webgpu.js';
 import { fieldStores, handTools } from './equipment.js';
+import { flameStreams } from './flame-stream.js';
 import { flyover } from './flyover.js';
 import { newsreelCamera } from './newsreel.js';
 import { stagedSquad } from './film-squad.js';
@@ -349,7 +350,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         fires,
         sky,
         stage,
-        stores, gunView,
+        stores, gunView, streams,
         planes,
         land,
         underground,
@@ -414,6 +415,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         stage = machinery(world, scene, mat, light);
         stores = fieldStores(scene, index, history, world);
         gunView = mountedWeapon(scene, world);
+        streams = flameStreams(scene);
         planes = flyover(scene);
         weather = atmosphere(world, scene, post);
         const night = index === 0 || index === 4;
@@ -529,6 +531,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
             if (contacts.length) events = events.concat(contacts);
         }
         const barrel = gunView(s, menu, options.reduced);
+        let nozzle;
         const free = !menu && !!s.camera;
         const climbing = !menu && !free && s.actors[s.player].climbing;
         if (climbing) zoom = false;
@@ -652,13 +655,14 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                     'YXZ',
                 );
                 const held = tools(climbing || fall || p.mounted ? null : p, s.time, bob, reduced);
+                if (p.jet) nozzle = held;
                 arms.root.visible = !fall && !held && !!p.hp && !binoculars && !scoped;
                 // World-space grips follow the scene FOV, including during zoom.
                 const ratio = p.mounted || climbing
                     ? Math.tan(hud.fov * Math.PI / 360) / Math.tan(camera.fov * Math.PI / 360) : 1;
                 arms.root.scale.set(ratio, ratio, 1);
                 lamp.position.set(0.23, 0.05, -0.8);
-                lamp.intensity = lightFlash;
+                lamp.intensity = p.jet ? Math.max(lightFlash, 0.74 + 0.08 * Math.sin(s.time * 37)) : lightFlash;
                 if (p.mounted) flashes.draw(p, barrel, camera);
                 else flashes.draw(p, held || arms.prop, camera, lamp, scoped);
                 if (post) rim.color.setHex(lightFlash > 0.08 ? 0xffba70 : 0xa8d7fc);
@@ -706,6 +710,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         }
         wounds.draw(menu ? null : s, units, events, reduced);
         flashes.finish();
+        streams(menu ? null : s, reduced, camera, hud, nozzle, units);
         const t = menu ? clock : s.time;
         const eye = camera.position;
         sky.position.copy(eye);

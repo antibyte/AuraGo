@@ -68,6 +68,8 @@ function enter(g, a) {
     if (m.user >= 0 || m.broken || !reachable(g, a) || !station(g, a, m.yaw)) return false;
     m.user = a.id;
     m.contact = g.time;
+    m.track = undefined;
+    a.strideX = a.strideZ = 0;
     a.stowed = a.slot;
     a.mounted = true;
     a.slot = 3;
@@ -150,7 +152,54 @@ export function operate(g, a, c, fire) {
     return true;
 }
 
-export function crewGun(g, a, dt, fire) {
+// Step around the pedestal to the grips. Approach from either side without
+// cutting through the stand, teleporting across the platform or snapping round.
+function approach(g, a, dt, walk) {
+    const m = g.gun;
+    const bearing = Math.atan2(m.z - a.z, m.x - a.x);
+    const arc = bearing + clamp(wrap(m.yaw - bearing), -0.54, 0.54);
+    const x = m.x - Math.cos(arc) * 0.84 - a.x, z = m.z - Math.sin(arc) * 0.84 - a.z;
+    const approachYaw = wrap(m.yaw - a.yaw);
+    a.yaw = wrap(a.yaw + clamp(approachYaw * 9, -3.4, 3.4) * dt);
+    a.pitch += clamp((m.pitch - a.pitch) * 9, -1.65, 1.65) * dt;
+    const d = Math.hypot(x, z);
+    if (d < 0.055 && Math.abs(approachYaw) < 0.07 && Math.abs(a.pitch - m.pitch) < 0.04) return false;
+    const speed = Math.min(7, 2.45 / d);
+    walk(g, a, x * speed, z * speed, dt);
+    return true;
+}
+
+// Limit angular acceleration as well as speed. A new contact needs time
+// to register, and the gun must actually have settled before the first shot.
+function traverseGun(g, a, dt, t, yaw, watch) {
+    const m = g.gun;
+    const id = t ? t.id : -1;
+    if (m.track === undefined) {
+        m.turn = m.lift = 0;
+        m.settle = g.time + 0.32;
+    }
+    if (m.track !== id) {
+        m.track = id;
+        m.react = g.time + 0.14;
+        m.settle = Math.max(g.time + 0.24, m.settle, a.ready || 0);
+    }
+    const scan = !t && watch && g.time - m.contact > 0.55;
+    const pitch = t ? Math.atan2(focusHeight(t) - a.y - 1.575, Math.hypot(t.x - a.x, t.z - a.z))
+        : scan ? -0.2 : m.pitch;
+    if (!t) yaw = scan ? m.home + Math.sin(g.time * 0.72) * 0.28 : m.yaw;
+    const turn = wrap(yaw - m.yaw), lift = pitch - m.pitch;
+    const follow = g.time < m.react ? 0 : 6.5;
+    m.turn += clamp(clamp(turn * follow, -1.25, 1.25) - m.turn, -5 * dt, 5 * dt);
+    m.lift += clamp(clamp(lift * follow, -0.8, 0.8) - m.lift, -3.6 * dt, 3.6 * dt);
+    a.yaw = m.yaw + m.turn * dt;
+    a.pitch = m.pitch + m.lift * dt;
+    const aligned = t && Math.abs(turn) < 0.046 && Math.abs(lift) < 0.045 &&
+        Math.abs(m.turn) < 0.42 && Math.abs(m.lift) < 0.32 && pitch >= (g.world.pass ? -0.54 : -0.27) && pitch <= 0.38;
+    if (!aligned) m.settle = Math.max(m.settle, g.time + 0.09);
+    return aligned && g.time >= m.settle;
+}
+
+export function crewGun(g, a, dt, fire, walk) {
     const m = g.gun, t = a.target;
     if (!m || a.escape || a.climbing || (a.task && a.task.target !== m)) return false;
     if (m.broken && a.role === 2 && (!t || a.task) && reachable(g, a)) {
@@ -169,24 +218,26 @@ export function crewGun(g, a, dt, fire) {
     if (!a.mounted && ((!watch && !t) || a.role !== 0 || m.user >= 0 || m.broken || m.unlock > g.tick || !reachable(g, a))) return false;
     const yaw = t && Math.atan2(t.z - m.z, t.x - m.x);
     const contact = t && t.hp && Math.abs(wrap(yaw - m.home)) <= traverse && seesEnemy(g, a, t);
-    if (!a.mounted && ((!contact && !watch) || !enter(g, a))) return false;
+    if (!a.mounted) {
+        if (!contact && !watch) return false;
+        // A prone sentry has to rise before taking the first step to the grips.
+        if (a.height < 1.75) {
+            if (!clear(g.world, a.x, a.z, a.y, 0.34, 1.75)) return false;
+            a.crouched = a.prone = false;
+            a.plan = null;
+            a.height = Math.min(1.75, a.height + dt * 3.4);
+            a.strideX = a.strideZ = a.speed = 0;
+            return true;
+        }
+        if (approach(g, a, dt, walk)) return true;
+        if (!enter(g, a)) return false;
+    }
     if (contact) m.contact = g.time;
     if (!watch && (g.time - m.contact > 1.1 || m.unlock > g.tick)) {
         leaveGun(g, a);
         return false;
     }
-    let aligned = false;
-    if (contact) {
-        a.yaw += clamp(wrap(yaw - a.yaw), -3 * dt, 3 * dt);
-        const pitch = Math.atan2(focusHeight(t) - a.y - 1.575, Math.hypot(t.x - a.x, t.z - a.z));
-        a.pitch += clamp(pitch - a.pitch, -2 * dt, 2 * dt);
-        aligned = Math.abs(wrap(a.yaw - yaw)) < 0.05 &&
-            (!watch || (g.time >= a.ready && Math.abs(pitch - a.pitch) < 0.055 && pitch >= -0.54));
-    } else if (watch && g.time - m.contact > 0.55) {
-        const scan = m.home + Math.sin(g.time * 0.72) * 0.28;
-        a.yaw += clamp(wrap(scan - a.yaw), -dt, dt);
-        a.pitch += clamp(-0.2 - a.pitch, -dt, dt);
-    }
+    const aligned = traverseGun(g, a, dt, contact ? t : null, yaw, watch);
     aim(g, a, aligned, fire);
     return true;
 }

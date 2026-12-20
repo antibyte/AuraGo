@@ -40,7 +40,7 @@ import { seconds, workView } from './fieldwork.js';
 
 import { climbAccess, approach } from './landscape.js';
 import { ladderLayout } from './rungs.js';
-import { loadout, primary, profile, slots, finishReload, reload, LAUNCH_INTERVAL } from './loadout.js';
+import { loadout, hasFlame, primary, profile, slots, finishReload, reload, LAUNCH_INTERVAL } from './loadout.js';
 import { activate, blast, equipmentView, equipmentTick, projectileTick, impactCover, unavailable } from './devices.js';
 import { personnel } from './personnel.js';
 
@@ -953,7 +953,11 @@ export function snapshot(g, cutOffset = 0) {
         pistol: a.pistol,
         spare: a.spare,
         grenades: a.grenades,
-        rockets: a.rockets,
+        rockets: hasFlame(a) ? 0 : a.rockets,
+        flame: hasFlame(a),
+        fuel: hasFlame(a) ? a.fuel : undefined,
+        jet: a.hp && a.slot === 5 && a.jet?.until > g.time ? a.jet : undefined,
+        charred: !!a.charred,
         shells: a.shells,
         swing: a.swing,
         shovedAt: a.shovedAt,

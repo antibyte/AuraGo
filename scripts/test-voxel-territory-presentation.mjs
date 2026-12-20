@@ -1813,7 +1813,7 @@ async function physicalAudio(played) {
         audio.start(2);
         await flush();
         assert.deepEqual(new Set(fetched.filter(path => path.startsWith('pain/'))),
-            new Set([...painFiles, 'fall-1', 'fall-2', 'fall-3',
+            new Set([...painFiles, 'fall-1', 'fall-2', 'fall-3', 'burn-1', 'burn-2',
                 ...Array.from({ length: 8 }, (_, i) => 'hit-' + (i + 1))].map(name => 'pain/' + name + '.ogg')));
         audio.consume([blast, blast, { type: 'timber', x: 3, y: 0, z: 2 },
             ...['ammo', 'health'].map(code => ({ ...actors[1], type: 'skill', code }))], s, world);
@@ -1940,7 +1940,7 @@ async function sound() {
             if (data.startsWith('briefing/')) return { path: data, duration: 15.43 };
             if (data.startsWith('pain/')) return { path: data, duration: 3 };
             if (data.startsWith('radio/') || data === 'foley/static.ogg') return { path: data, duration: 1.5 };
-            if (!/^foley\/(stone|sand|wood|snow)/.test(data)) return data;
+            if (!/^foley\/(stone|sand|wood|snow|mud)/.test(data)) return data;
             const buffer = context.createBuffer(1, 24000, 48000);
             buffer.getChannelData(0).fill(data.endsWith('1.ogg') ? 0.18 : 0.045);
             // Preserve the label for non-footstep uses of the same recordings.

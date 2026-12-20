@@ -20,7 +20,7 @@ Maintain offline source material and reproducible preparation for the original g
 - `figures.py` generates the figure kit in Blender. It also supports an editable review scene.
   Keep the scout optic hollow with a 4 cm aperture centred 8 cm above the rifle.
   Match its end rings at −28 cm and −10 cm to the inset glass in `rifle-optics.js`.
-- `masters/` contains 442 ElevenLabs MP3 deliveries, including 48 objective
+- `masters/` contains 457 ElevenLabs MP3 deliveries, including 48 objective
   transmissions, six airstrike warnings and 30 closing calls in `radio/`.
   Keep only the first trigger impulse from `foley/dry-fire.mp3` and preserve
   the stereo cadence of Field Salute in `music/promotion.mp3`.
@@ -95,10 +95,12 @@ single-contact boot sounds. Check the decoded fourfold oversampled peak before
 publishing. Keep four distinct readings per standard tactical message and language, with the
 original filename and suffixes `-2`, `-3` and `-4`. Apply the 435–2680 Hz
 handset filter and microphone saturation only to radio. The runtime adds
-switch clicks and a stronger burst of static around each line. Keep twenty
+switch clicks and a stronger burst of static around each line. Keep twenty-five
 radio asides per side, seven unfiltered travel remarks and six combat taunts
 per language. Master the rail and track loops in mono for positional playback. Keep the two
 additional screams and two whimpers in the same level range as other pain takes.
+Keep both male `burn-*` cries at two seconds, outside the wound rotation.
+Use separate mono mud contacts and a loopable mono flame jet.
 Keep ratchet, handsaw and hammer as synchronized mono loops. Trim the
 helmet transient to 190 ms with its release intact.
 Keep six mono `far-*` takes at a target of −21 LUFS with distance filtering

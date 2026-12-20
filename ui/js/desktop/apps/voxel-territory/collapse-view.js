@@ -108,6 +108,7 @@ export function rubbleMesh(batch, a, site, gate = false) {
     }
 }
 
+const volume = b => (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]);
 export function fallingMasonry(pool, history, world, stones) {
     const mesh = pool(4608);
     mesh.name = 'Falling masonry';
@@ -121,9 +122,19 @@ export function fallingMasonry(pool, history, world, stones) {
             return [];
         }
         const falls = history.falls ??= [], dust = history.dust ??= [];
-        for (const e of events) {
+        // A pressure wave can release many walls and small spalls in one
+        // tick. Budget the blocks, never evict a wall midway through its fall.
+        for (let i = falls.length - 1; i >= 0; i--)
+            if (t - falls[i].time > falls[i].duration + 1.15) falls.splice(i, 1);
+        for (const event of events) {
+            const breach = event.type === 'blast' && event.code === 'support' && event.masonry?.breach;
+            const e = breach ? { ...event, type: 'collapse', blastOrigin: true, duration: 0.1, side: 1, n: 0 } : event;
             if (e.type === 'collapse' || e.type === 'spall') {
-                const chunks = fallingBlocks(world, e, e.masonry.pieces || [], e.whole ? 3800 : 560);
+                const pieces = breach || e.masonry.pieces || [];
+                if (!pieces.length) continue;
+                if (breach || pieces.length > 200) pieces.sort((a, b) => volume(b) - volume(a));
+                const chunks = fallingBlocks(world, e, pieces, e.whole ? 3800 : breach ? 960 : 560);
+                if (!chunks.length) continue;
                 const budget = 32 - falls.reduce((n, f) => n + f.rigid, 0);
                 const rigid = chooseChunks(chunks, Math.min(e.whole ? 20 : 8, Math.max(0, budget)));
                 const duration = chunks.reduce((end, b) => Math.max(end, b.delay + b.impact), e.duration);
@@ -142,7 +153,6 @@ export function fallingMasonry(pool, history, world, stones) {
                 scale: Math.min(1.38, 0.38 + Math.cbrt(p.energy) * 0.38) });
         }
         while (dust.length && (dust.length > 8 || t - dust[0].time > 1.74)) dust.shift();
-        while (falls.length && (falls.length > 6 || t - falls[0].time > falls[0].duration + 1.15)) falls.shift();
         // Interleave the heaviest pieces from concurrent failures so one
         // building cannot consume the entire pool during an airstrike.
         const longest = falls.reduce((n, f) => Math.max(n, f.chunks.length), 0);

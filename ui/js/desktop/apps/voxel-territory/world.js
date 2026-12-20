@@ -11,6 +11,7 @@ import { passPlan } from './frostpass.js';
 import { cathedralPlan } from './cathedral.js';
 import { below, opening, passagePlan } from './passages.js';
 import { roomPlan } from './rooms.js';
+import { foliageBlocks } from './fallen-foliage.js';
 import { streetPlan } from './street.js';
 import { yardPlan } from './yard.js';
 import { landscape, terrainFor, terrace } from './landscape.js';
@@ -308,6 +309,7 @@ export function trace(w, x, y, z, dx, dy, dz, limit, impact = null, sight = fals
     const ax = 1 / (dx || 1e-10),
         az = 1 / (dz || 1e-10),
         ay = 1 / (dy || 1e-10);
+    if (sight && w.crowns && foliageBlocks(w, x, y, z, ax, ay, az, limit)) return 0;
     const test = (a, x, y, z, ax, ay, az) => {
         if (a.gone || a.parent?.gone || (a.kind === 'gate' && w.open) || (a.kind === 'raisedGate' && !w.open)) return;
         const l = (a.x0 - x) * ax,

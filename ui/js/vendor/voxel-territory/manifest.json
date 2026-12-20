@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1182248,
-      "sha256": "5a3325a4cc9fe61a567a49c80a5c0c061200f9bdafcd3a4507e8bb12397cbd36"
+      "bytes": 1189518,
+      "sha256": "7e48cd83c1cdc78f2ae3467cd05c6c04e53732fd534df33b642ad448b0532e4f"
     },
     "simulation.js": {
-      "bytes": 260668,
-      "sha256": "f815d8e807241550375e0f9911e87b2df632de13c12cb302b15a4d127285764f"
+      "bytes": 270077,
+      "sha256": "59c1c11acb986e34ebcb6b3ff8feb2826c7d03384056f6c3e7df656a68076272"
     }
   },
   "audio": {
@@ -172,6 +172,10 @@
       "bytes": 17806,
       "sha256": "f09711f5413a8ba8d2254f198ee2461271dc8f6f8e7c6e0661b0c7401971a198"
     },
+    "radio/de-aside-fritz.ogg": {
+      "bytes": 15715,
+      "sha256": "c16248b0583eb3ebd63b53e2b86ef83b497daf1166a00a4619fe3dce8e4085c1"
+    },
     "radio/de-aside-gulasch.ogg": {
       "bytes": 25654,
       "sha256": "54b0c9bc28c41dbe00f62a06dcc536dc2348f75f931ef7405b8c730b6e1c8d33"
@@ -204,6 +208,14 @@
       "bytes": 23681,
       "sha256": "a0203730555e0d14f2316055423bc7910789adf4bead6acd703b299c56ad60f2"
     },
+    "radio/de-aside-morgen.ogg": {
+      "bytes": 21007,
+      "sha256": "7b789b31fad900ed92d272dc4a8ae7821a393f71ae46f8a0d622c16dc3694aa9"
+    },
+    "radio/de-aside-mut.ogg": {
+      "bytes": 19440,
+      "sha256": "3c0a3c4dbec439e2bb829132321d87a0b175431916036be6e1e9f34be62fee59"
+    },
     "radio/de-aside-mutter.ogg": {
       "bytes": 25456,
       "sha256": "3e450fa90e9adf3e2d74a012a945a5d0f9c3ee591b106c85cae24fcac6311fb0"
@@ -224,6 +236,10 @@
       "bytes": 21173,
       "sha256": "620529f84d8a56be4669a76dfec06dadf417852dc413b8aa3de421c4ceff7fa0"
     },
+    "radio/de-aside-stille.ogg": {
+      "bytes": 24022,
+      "sha256": "7da0d692e5a8eb67fc08bfcf26ff1e8979bd10df768b21dff07a0bd7f0290e11"
+    },
     "radio/de-aside-stur.ogg": {
       "bytes": 16670,
       "sha256": "302c52391e7b8df4e078518bb511fdc88d01343726a357ff194ffac8179c0b89"
@@ -239,6 +255,10 @@
     "radio/de-aside-zirkus.ogg": {
       "bytes": 27762,
       "sha256": "5746ac6d9930dd56b2d81ab0541737b71b31d0878f1b9bceb63a8e14b3812898"
+    },
+    "radio/de-aside-zittern.ogg": {
+      "bytes": 15175,
+      "sha256": "7e8cc15a7b49be3537b9b0788f501a34b6d1ce5060c8876bad193aec982ca954"
     },
     "radio/de-contact-2.ogg": {
       "bytes": 9376,
@@ -616,6 +636,10 @@
       "bytes": 15134,
       "sha256": "efe9942eb140a3372afaedd53b6b2eaeb4dbe36912b0f40b612a329ad7208483"
     },
+    "radio/en-aside-answer.ogg": {
+      "bytes": 17765,
+      "sha256": "80c9257026f9d3db58ca45955d3bb0ba9eae52c9cc30e440a5c5eac2d43b210b"
+    },
     "radio/en-aside-ball.ogg": {
       "bytes": 19136,
       "sha256": "146d4a11b07c1f12d9cd81ba172f3cc86c6e16bea40fecacee8e190e8ebc6fd7"
@@ -643,6 +667,10 @@
     "radio/en-aside-eddie.ogg": {
       "bytes": 12399,
       "sha256": "ad575da4212ede8b8f48629543ea75e95ead81ba36a75852216cf00193566907"
+    },
+    "radio/en-aside-empty.ogg": {
+      "bytes": 22595,
+      "sha256": "4ef31f8b8d8bc8d55b7388981124c30608d38a656737c2ee988861cbef08ff62"
     },
     "radio/en-aside-fifty.ogg": {
       "bytes": 23242,
@@ -680,9 +708,21 @@
       "bytes": 13299,
       "sha256": "40f707a793bda14b822d833f8fbdac1d73d0944fb091508a8374737c8fd3fa90"
     },
+    "radio/en-aside-shaking.ogg": {
+      "bytes": 17377,
+      "sha256": "4c9604eb4717329eebb0a2dda08dccfe2f313cb962ac5b849933942a459881d2"
+    },
+    "radio/en-aside-shoulder.ogg": {
+      "bytes": 18677,
+      "sha256": "486276b50ca3d9b5de861e016b571ebbac245ef747fbc2832ce2a59d6ce81a74"
+    },
     "radio/en-aside-socks.ogg": {
       "bytes": 28055,
       "sha256": "a044ce714c79d28559169ea2a85626593e84e054cceb4deabb8a7ee71a77ceb5"
+    },
+    "radio/en-aside-sunrise.ogg": {
+      "bytes": 20795,
+      "sha256": "2bf55f2bc34b46c230364635de3701625042046efa31d0be8c4ff73c7e70271f"
     },
     "radio/en-aside-taxi.ogg": {
       "bytes": 16500,
@@ -1204,6 +1244,10 @@
       "bytes": 12590,
       "sha256": "20b666cbede5a18436552c819fba90e0e9903cf33731eea76a06bc4231fb6bad"
     },
+    "foley/flame-jet.ogg": {
+      "bytes": 21347,
+      "sha256": "ca62c6859e2c44b8299127d6440b1ebae1d0ff28e59fad52fa1a59739e996794"
+    },
     "foley/flyby.ogg": {
       "bytes": 11330,
       "sha256": "91bd4bda46a9ad3178be280bfc6b1817af258db3a09154b28bc5eee438441c5e"
@@ -1295,6 +1339,14 @@
     "foley/motor.ogg": {
       "bytes": 69245,
       "sha256": "50e29daba969465394e562b60b2828a42ac25b3308f5fdfe60d3c822872cbadf"
+    },
+    "foley/mud1.ogg": {
+      "bytes": 7836,
+      "sha256": "0c48c0ed944a85200fe197373227d63cf97d6301b53ba335565abd78f590c378"
+    },
+    "foley/mud2.ogg": {
+      "bytes": 8324,
+      "sha256": "b7169b52e4be86ce08fba4a1cb2e719433b2f7a1bea886b90ea5a637185bf3ba"
     },
     "foley/pack-ammo.ogg": {
       "bytes": 7270,
@@ -1659,6 +1711,14 @@
     "pain/9.ogg": {
       "bytes": 17408,
       "sha256": "328675cd5501f83b827e634e41108634917326066bb6b3aba9464523bf468381"
+    },
+    "pain/burn-1.ogg": {
+      "bytes": 11689,
+      "sha256": "cecc3327df499afbd45350bfbcfb707f3c3e114d1ee12236f83bbf2f96693fb1"
+    },
+    "pain/burn-2.ogg": {
+      "bytes": 10864,
+      "sha256": "991a6dc792ebfe15fd7436886423a57044f6c568c0d0896e331138fb0c40d72b"
     },
     "pain/de-17.ogg": {
       "bytes": 29538,

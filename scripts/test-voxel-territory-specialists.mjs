@@ -191,6 +191,8 @@ function uniformInLine(mounted) {
     if (mounted) g.gun = {
         x: guard.x - 0.84, y: 0, z: 0, home: Math.PI, yaw: Math.PI, pitch: guard.pitch,
         user: guard.id, heat: 0, unlock: 0, contact: g.time,
+        // Already settled on the target, so only the scout's disguise vetoes the shot.
+        track: target.id, turn: 0, lift: 0, settle: g.time - 1, react: 0,
     };
     const hp = p.hp;
     const shot = () => g.events.find(e => e.type === 'shot' && e.id === guard.id);

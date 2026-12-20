@@ -199,9 +199,13 @@ export function excavation(world, Batch, scene, material) {
                 // Only material actually present before this cut can shed fragments.
                 // Keep position and colour local to the renderer, off the worker channel.
                 if (masonry && (mesh.castShadow || mesh.material.userData.shedsDebris)) {
-                    const piecesRemoved = (masonry.pieces ??= []);
+                    // Airstrike craters often exhaust the debris budget before
+                    // the first wall is visited. Reserve a separate stream for
+                    // solid building faces so they start falling at the cut.
+                    const breach = masonry.air && e.box.frame?.kind === 'building' && cut[7] === 2;
+                    const piecesRemoved = breach ? (masonry.breach ??= []) : (masonry.pieces ??= []);
                     for (const box of pieces) {
-                        if (piecesRemoved.length >= 384) break;
+                        if (piecesRemoved.length >= (breach ? 1400 : 384)) break;
                         if (!overlaps(box, cut)) continue;
                         piecesRemoved.push([
                             Math.max(box[0], cut[0]),

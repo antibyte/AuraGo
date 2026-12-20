@@ -1,4 +1,5 @@
 import { applyCut, bounds, CROWN, RUBBLE, TREE } from './erosion.js';
+import { screenCrown } from './fallen-foliage.js';
 import { random } from './maps.js';
 import { event } from './rules.js';
 import { trace } from './world.js';
@@ -67,5 +68,6 @@ export function logPieces(g, f, vacant) {
     // Transfer the crown to the cuttable scenery at this point in the log.
     // Earlier blasts must not damage foliage that wasn't on the ground yet.
     applyCut(g.world, [...bounds(g.world.walls[f.serial]), f.serial, CROWN]);
+    screenCrown(g.world, g.world.walls[f.serial]);
     event(g, 'settle', f, 'timber', { x: f.x + f.ux * f.extent * 0.7, z: f.z + f.uz * f.extent * 0.7 });
 }

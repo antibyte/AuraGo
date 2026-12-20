@@ -15,3 +15,6 @@ They play separately from the wounded voice rotation.
 Eight male bullet-hit reflexes (`hit-1` through `hit-8`) were generated for
 Voxel Territory with ElevenLabs Eleven v4. Each mono Opus clip contains
 a single unfiltered vocal reaction, separate from knife hits and longer cries.
+
+The two male burn cries (`burn-1` and `burn-2`) were generated for Voxel
+Territory with ElevenLabs Eleven v4 and mastered to two seconds each.

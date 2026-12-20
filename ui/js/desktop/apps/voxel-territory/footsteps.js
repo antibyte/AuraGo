@@ -1,6 +1,8 @@
+import { softGround } from './verges.js';
+
 // Both takes are onset-aligned at mastering. Keep just the contact and its
 // material-specific release when running, without a second heel strike.
-const tails = { stone: 345, wood: 285, sand: 394, snow: 480 };
+const tails = { stone: 345, wood: 285, sand: 394, snow: 480, mud: 421 };
 
 // Keep the same boot on both sides. A little more of the second recording
 // changes the sole texture without changing the heel sound every other step.
@@ -21,7 +23,7 @@ export function stepBuffer(context, surface, take, first, second, sole) {
         low += (x - low) * lowpass;
         const fade = Math.min(1, i / (rate * 0.002), (samples.length - i - 1) / (samples.length * 0.14));
         base += ((heel?.[i] || 0) - base) * body;
-        const y = (low + 0.28 * base) * fade * fade;
+        const y = (low + (surface === 'mud' ? 0.66 : 0.28) * base) * fade * fade;
         samples[i] = y;
         energy += y * y;
         peak = Math.max(peak, Math.abs(y));
@@ -39,8 +41,10 @@ export function groundSurface(index) {
 // Odd-length sequences give each foot every variation over successive cycles.
 const takes = [0, 1, 2, 3, 0, 1, 2, 0, 3];
 const rates = [0.96, 0.987, 0.945, 0.975, 0.992];
-export function stepCue(actor, index, n, y) {
-    const surface = y > 0.4 ? 'wood' : groundSurface(index);
+export function stepCue(actor, index, n, y, world, point = actor) {
+    const muddy = (index === 0 || index === 3 || index === 4) &&
+        softGround(index, point.x, y, point.z) && !(world?.exposure?.ceiling(point.x, point.z) > 0.34);
+    const surface = y > 0.4 ? 'wood' : muddy ? 'mud' : groundSurface(index);
     const speed = Math.min(1, (actor.speed ?? 5.8) / 5.8);
     const soft = actor.height < 1.5;
     const level = soft && actor.role === 4 ? 0.075 : (soft ? 0.16 : 0.21) + 0.09 * speed;
