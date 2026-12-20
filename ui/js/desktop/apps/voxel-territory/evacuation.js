@@ -2,10 +2,11 @@ import { clear, floorAt, withinReach, visible, nearest, onStreet, point, WIDTH, 
 import { event } from './rules.js';
 import { endpoint, pressureRadius } from './pressure.js';
 import { inView } from './perception.js';
+import { payloadPending, warningRange } from './airstrike.js';
 
 // The radio gives the aim point, never the individual bomb coordinates.
 // Clear the 15 m scatter and 10 m direct blast, then allow room to brake.
-const warningRange = 25, refugeRange = 30;
+const refugeRange = warningRange + 5;
 const exits = new WeakMap();
 
 function clearance(p, flights) {
@@ -45,7 +46,7 @@ function raidExits(w, flights) {
 export function strikeRefuge(g, a) {
     const w = g.world;
     if (a.human || !a.hp || a.crossing || a.climbing || (a.y < 0 && !onStreet(w, a))) return;
-    const flights = g.flights.filter(f => f.team === a.team && f.bombs.some(b => !b.spent));
+    const flights = g.flights.filter(f => f.team === a.team && payloadPending(f));
     if (!flights.length) return;
     const continuing = a.job === 'airCover';
     const range = clearance(a, flights);

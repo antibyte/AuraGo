@@ -10,7 +10,8 @@ import { projectileView } from '../ui/js/desktop/apps/voxel-territory/projectile
 import { heatTick } from '../ui/js/desktop/apps/voxel-territory/heat.js';
 import { activate, blast, equipmentTick, impactCover } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { settleBranches } from '../ui/js/desktop/apps/voxel-territory/tree-view.js';
-import { applyCut, chipAt, DECOR, FALL, FRAME, TREE, RUBBLE, LADDER, PAVING } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
+import { applyCut, chipAt, DECOR, FALL, FRAME, TREE, RUBBLE, LADDER, PAVING, HILL } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
+import { spur } from '../ui/js/desktop/apps/voxel-territory/frostpass.js';
 import { excavation } from '../ui/js/desktop/apps/voxel-territory/excavation.js';
 import { bounceGrid, cutBounce } from '../ui/js/desktop/apps/voxel-territory/radiance.js';
 import { fallingMasonry, rubbleMesh } from '../ui/js/desktop/apps/voxel-territory/collapse-view.js';
@@ -967,7 +968,66 @@ function detachedTrim() {
     material.dispose();
 }
 
+function hillCraters() {
+    for (let index = 0; index < 7; index++) {
+        const g = createMatch({ index, botsOnly: true }), w = g.world;
+        const { x, z } = w.pass ? spur : w.slopes[9];
+        const top = floorAt(w, x, z), i = cell(x, z);
+        const strike = kind => blast(g, { x, y: floorAt(w, x, z) + 0.08, z, kind, owner: 0, team: 0 });
+        const ground = () => floorAt(w, x, z);
+        for (let j = 0; j < 3; j++) {
+            const before = ground();
+            strike('mortar');
+            assert.ok(ground() < before - 0.2 && clear(w, x, z, ground()));
+            assert.ok(Math.abs(w.level[i] - ground()) < 1e-5);
+            assert.ok(w.walk[i]);
+        }
+        assert.ok(w.cuts.some(c => c[7] === HILL));
+        const reachable = new Set([i]);
+        for (const n of reachable) {
+            for (const k of w.links[n]) reachable.add(k);
+            if (reachable.size > 200) break;
+        }
+        assert.ok(reachable.size > 200, 'isolated bot in crater on ' + index);
+        const player = { ...g.actors[0], x, z, y: ground(), vy: 0, human: true };
+        for (let j = 0; j < 35; j++) move(g, player, 3, 0, 1 / 30);
+        assert.ok(player.x > x + 3, 'blocked crater exit on ' + index);
+        if (index !== 0 && !w.pass) continue;
+        const scene = new Scene(), view = makeWorld(index);
+        const mat = new MeshLambertMaterial(), light = new MeshBasicMaterial();
+        view.carving = excavation(view, Batch, scene, mat);
+        highGround(view, scene, mat, light, []);
+        // Rebuild a late viewer, then apply a new strike incrementally.
+        for (const live of [false, true]) {
+            if (live) strike(w.pass ? 'support' : 'launcher');
+            view.carving.sync(w.cuts, live ? g.events : []);
+            scene.updateMatrixWorld();
+            const hit = new Raycaster(new Vector3(x, top + 1, z), new Vector3(0, -1, 0), 0, top + 2)
+                .intersectObjects(scene.children, true)[0];
+            assert.ok(Math.abs(hit.point.y - ground()) < 0.001);
+            if (index === 0) {
+                const lip = w.slopes[9].z0 - 0.004;
+                const edge = new Raycaster(new Vector3(x, top + 1, lip), new Vector3(0, -1, 0), 0, top + 2)
+                    .intersectObjects(scene.children, true)[0];
+                assert.ok(Math.abs(edge.point.y - floorAt(w, x, lip)) < 0.001, 'unsupported grass over the crater');
+            }
+            assert.equal(floorAt(view, x, z), ground());
+            for (let dx = -16; dx <= 16; dx++) for (let dz = -16; dz <= 16; dz++) {
+                const u = Math.round(x) + dx / 8, v = Math.round(z) + dz / 8;
+                const contact = {};
+                const surface = top + 1 - trace(view, u, top + 1, v, 0, -1, 0, top + 2, contact);
+                if (contact.box?.kind === 'rock') continue; // Exposed bedrock beside the Frostpass firing position.
+                assert.ok(Math.abs(surface - floorAt(w, u, v)) < 1e-5, 'hill edge at ' + [index, u, v]);
+            }
+        }
+        scene.traverse(m => m.geometry?.dispose());
+        mat.dispose();
+        light.dispose();
+    }
+}
+
 export function checkCollapse() {
+    hillCraters();
     lostBotFooting();
     detachedTrim();
     bridgeBearings();

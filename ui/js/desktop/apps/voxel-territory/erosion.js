@@ -55,7 +55,7 @@ export function visibleCut(w, cut) {
     return surface;
 }
 
-export const FRAME = 9, TREE = 10, DECOR = 11, CROWN = 12;
+export const FRAME = 9, TREE = 10, DECOR = 11, CROWN = 12, HILL = 13;
 export const FALL = 4, RUBBLE = 5, PAVING = 6, LADDER = 7, FRACTURE = 8;
 const brick = new Set(['pillar', 'support', 'rail', 'trim', 'wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'panel', 'plank', 'furniture', 'rubble']);
 const structure = new Set(['wall', 'arch', 'sill', 'upperWall', 'lowerWall', 'furniture', 'landing', 'loft', 'roof', 'rail', 'pillar']);
@@ -157,6 +157,15 @@ export function applyCut(w, c, released) {
         a.solids = [];
     } else if (c[7] === CROWN) {
         w.walls[c[6]].settled = true;
+    } else if (c[7] === HILL) {
+        const a = w.walls[c[6]];
+        // Physics uses overlapping columns from grade. The mesh contains
+        // just the top course. Remove the hidden column with a lost tread
+        // so the lower, independently destructible steps become exposed.
+        const hole = c.slice(0, 6);
+        if (hole[1] <= a.h - (a.course ?? 0.235)) hole[1] = 0;
+        indexHole(a, hole);
+        a.solids = subtract(a.solids || [bounds(a)], hole);
     } else if (c[7] === FRAME) {
         retireFrame(w, w.frames[w.walls[c[6]].frame]);
     } else if (c[7] === FRACTURE) {
@@ -523,6 +532,71 @@ function crater(w, a, centre, radius, kind = 2) {
     }
 }
 
+// Cut one contour at a time. Merge identical neighbours and skip empty
+// rows so a second strike in an existing bowl only logs new damage.
+function scoop(w, a, x, z, radius, bottom) {
+    const pitch = 0.25, rows = Math.floor(radius / pitch);
+    let strip;
+    const emit = () => {
+        if (a.solids && !a.solids.some(b => overlaps(b, strip))) return;
+        // The grass cap and wind-blown snow project beyond the solid.
+        // Take that overhang with the last row of its own course.
+        if (strip[0] <= a.x0) strip[0] = a.x0 - 0.27;
+        if (strip[2] <= a.z0) strip[2] = a.z0 - 0.27;
+        if (strip[3] >= a.x1) strip[3] = a.x1 + 0.27;
+        if (strip[5] >= a.z1) strip[5] = a.z1 + 0.27;
+        applyCut(w, strip);
+    };
+    for (let j = -rows; j <= rows; j++) {
+        const near = z + j * pitch - pitch / 2;
+        if (near >= a.z1 || near + pitch <= a.z0) continue;
+        const span = Math.ceil(Math.sqrt(radius ** 2 - (j * pitch) ** 2) / pitch) * pitch;
+        if (!span || x - span >= a.x1 || x + span <= a.x0) continue;
+        if (strip && strip[0] === x - span && strip[5] === near) {
+            strip[5] += pitch;
+            continue;
+        }
+        if (strip) emit();
+        strip = [x - span, bottom, near, x + span, a.h + 0.16, near + pitch, a.serial, HILL];
+    }
+    if (strip) emit();
+}
+
+function hillCrater(w, p, radius) {
+    // Sample the remaining ground, including previously stripped turf
+    // and the overlapping snow contours at the pass. Allow a side hit.
+    let top = 0, crest = 0, grade = 0;
+    for (const a of w.slopes) {
+        if (p.x < a.x0 - 0.15 || p.x > a.x1 + 0.15 || p.z < a.z0 - 0.15 || p.z > a.z1 + 0.15) continue;
+        crest = Math.max(crest, a.h);
+        if (a.course < 0.2) grade = Math.max(grade, a.h);
+        if (!a.solids) top = Math.max(top, a.h);
+        else for (const b of a.solids)
+            if (p.x >= b[0] && p.x < b[3] && p.z >= b[2] && p.z < b[5]) top = Math.max(top, b[4]);
+    }
+    if (!top || Math.abs(top - p.y) > 0.48) return false;
+    const first = w.cuts.length;
+    const x = Math.round(p.x * 8) / 8, z = Math.round(p.z * 8) / 8;
+    const mouth = p.kind === 'support' ? 3.75 : radius + 0.24;
+    // Widen a previously excavated lip with every deeper step. Capping
+    // that width at the first strike would eventually leave a vertical pit.
+    const opened = Math.ceil((crest - top) / 0.235 - 1e-5);
+    for (const a of w.slopes) {
+        // Keep the tank's graded track shallow enough to bridge on its wheels.
+        const road = a.course < 0.2;
+        const step = a.course ?? 0.235;
+        const level = Math.floor(((road ? Math.max(top, grade) : top) - a.h) / step + 1e-5);
+        const r = mouth - Math.max(-1 - opened, level) * 0.55;
+        if (r < 0.5 || x + r <= a.x0 || x - r >= a.x1 || z + r <= a.z0 || z - r >= a.z1) continue;
+        // Open the centre first. Strip the wider lip down to darker soil
+        // or compacted snow, leaving a stair the next footstep can climb.
+        if (r >= 1.18 && (!road || level <= 0))
+            scoop(w, a, x, z, r - 0.55, a.h - step - 0.04);
+        if (!road || level <= 1) scoop(w, a, x, z, r, a.h - step * 0.46);
+    }
+    return w.cuts.length !== first;
+}
+
 // Cut horizontal courses in plan, independently of their longer axis. A
 // circular hole in a deck must not erase the entire length of a floorboard.
 function punch(w, a, p, radius) {
@@ -580,24 +654,12 @@ export function breach(w, p) {
             applyCut(w, [p.x - r, Math.max(0, p.y - r), p.z - r, p.x + r, p.y + r, p.z + r, -1, DECOR]);
         }
     }
-    let walk = false;
-    if (p.kind === 'mortar' || p.kind === 'launcher' || p.kind === 'support') {
+    let walk = hillCrater(w, p, radius);
+    if (!walk && p.y < 0.55 && (p.kind === 'mortar' || p.kind === 'launcher' || p.kind === 'support')) {
         const footprint = p.kind === 'launcher' ? 1.26 : radius;
         const centre = [p.x, p.y, p.z];
-        // Where the pass road meets the spur, the exposed tread can belong
-        // to either slope regardless of the order in which they were built.
-        let hill;
-        for (const a of w.slopes)
-            if ((!hill || a.h > hill.h) && p.x >= a.x0 && p.x <= a.x1 && p.z >= a.z0 && p.z <= a.z1) hill = a;
-        if (hill && Math.abs(hill.h - p.y) < 0.35) {
-            // Damage the struck tread, keeping the underlying terrace intact.
-            const lining = { axis: 1, sign: 1, depth: hill.course ?? 0.235, trim: 0.15 };
-            crater(w, { ...hill, lining }, centre, footprint);
-            walk = true;
-        } else if (p.y < 0.55) {
-            if (p.kind === 'support') airCrater(w, p);
-            else crater(w, pavement(), centre, footprint, PAVING);
-        }
+        if (p.kind === 'support') airCrater(w, p);
+        else crater(w, pavement(), centre, footprint, PAVING);
     }
     for (const a of w.walls) {
         if (a.gone || a.solids?.length === 0) continue;

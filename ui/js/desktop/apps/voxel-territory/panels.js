@@ -759,7 +759,7 @@ export function createHud(root, tr, opts, portraits, kit) {
         updateInstruments(actor, s.time, opts.reduced, survival || panzer, opts.hdFace);
         const cameraActor = actor && (actor.hp || actor.down || s.watching >= 0) ? actor : null;
         const signals = tags.update(s, view, cameraActor, speech.transmissions);
-        updateMap(subject === s.player ? s : { ...s, player: subject, team: actor.team }, signals);
+        updateMap(subject === s.player ? s : { ...s, player: subject, team: actor.team }, signals, opts.reduced);
         labels.flash.style.opacity = String(damageOpacity(cameraActor, s.time, s.viewSince, opts.reduced));
         if (s.botsOnly) {
             root.classList.remove('vt-watching', 'vt-optics', 'vt-scope');

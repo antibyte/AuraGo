@@ -461,6 +461,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   the round map to face forward. Both maps show allies and the last position
   of opponents seen by a teammate within 30 seconds. Keep each report fixed
   until another visual observation. Expire it on respawn or leg change.
+  From confirmation to last impact, pulse a red circle on the compass at
+  each friendly airstrike mark. Share its 25 m radius with bot evacuation.
+  Use the followed actor's team, hide warnings in neutral flight and keep
+  rings steady with reduced motion. Show no predicted individual drops.
   Only neutral free flight and the paused observer overview show both sides.
   `personnel.js` assigns a name and appearance per site, team and squad slot.
   Keep the Italian-led Libyan detachment on the three North African sites and
@@ -886,7 +890,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   movement, rays and visible earth in sync without connecting to the tunnel
   route layer. Bots keep their partner while crossing a crater and choose
   another stopping point if the planned surface breaks. Use `onStreet` for
-  their street decisions. Hill cuts follow the struck tread. Ladder cuts (kind 7) use
+  their street decisions. Hill cuts (kind 13) follow the remaining surface.
+  Strip turf or snow, then remove whole courses with their hidden column,
+  light and edge detail. Widen the exit on repeat strikes. Limit excavation
+  on the Frostpass tank grade to a shallow tread. Keep ray, footing, route
+  and rendered course boundaries aligned through edit replay.
+  Ladder cuts (kind 7) use
   negative IDs below -1 to remove only the tagged steel and lit grips.
 - Prop fractures (kind 8) share one owner across collision sections and meshes.
   Resolve exposure before removing cover. Cut the struck side first, keep low

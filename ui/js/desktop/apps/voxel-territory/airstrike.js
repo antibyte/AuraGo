@@ -3,6 +3,9 @@ import { clamp } from './maps.js';
 
 export const airLimit = 2;
 const altitude = 34, speed = 19, radius = 15, descent = 1.65;
+// Share the scatter plus direct blast margin, without disclosing drop sites.
+export const warningRange = radius + 10;
+export const payloadPending = f => f.bombs.some(b => !b.spent);
 
 // Use the very same ray for the reticle, the human order and a bot's optics.
 // The small offset puts the marker just outside the surface it struck.
@@ -89,7 +92,8 @@ export function flightView(g, a) {
         remainingCalls: airLimit - g.strikesUsed,
         airMark: optic && g.strikesUsed < airLimit && airTarget(g.world, a) || null,
         flights: g.flights.map(f => ({
-            ...f, bombs: f.bombs.filter(b => !b.spent && g.time >= b.drop).map(b => ({ ...b })),
+            ...f, warningRadius: payloadPending(f) ? warningRange : 0,
+            bombs: f.bombs.filter(b => !b.spent && g.time >= b.drop).map(b => ({ ...b })),
         })),
     };
 }

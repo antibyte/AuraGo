@@ -118,18 +118,21 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
         }
         if (a.kind !== 'hill') continue;
         land.frame = null;
+        // A course owns its surface, edge stones and tufts. The same cut
+        // must not take a bite out of the neighbouring course or structure.
+        const tread = (x, y, z, w, h, d, color, shade) => B(x, y, z, w, h, d, color, shade, a.serial);
         if (a.course) {
             // Tight seams on the cut snow courses. Do not expand adjacent
             // slices into one another or scatter tufts inside the bores.
             const road = a.course < 0.2;
             const shade = road ? 0xb7c9d6 : 0x99aebe;
-            B(a.x, a.h - a.course * 0.66, a.z, a.w, a.course * 0.68, a.d, shade, 0.91 + rand() * 0.12);
-            B(a.x, a.h - a.course * 0.16, a.z, a.w, a.course * 0.32, a.d, grass, 0.95 + rand() * 0.07);
-            if (!road) driftEdges(a, w.slopes, B, rand);
+            tread(a.x, a.h - a.course * 0.66, a.z, a.w, a.course * 0.68, a.d, shade, 0.91 + rand() * 0.12);
+            tread(a.x, a.h - a.course * 0.16, a.z, a.w, a.course * 0.32, a.d, grass, 0.95 + rand() * 0.07);
+            if (!road) driftEdges(a, w.slopes, tread, rand);
             continue;
         }
-        B(a.x, a.h - 0.154, a.z, a.w, 0.238, a.d, sand ? 0x9f754d : 0x786653);
-        B(a.x, a.h - 0.044, a.z, a.w + 0.017, 0.087, a.d + 0.017, grass, 0.88 + rand() * 0.16);
+        tread(a.x, a.h - 0.154, a.z, a.w, 0.238, a.d, sand ? 0x9f754d : 0x786653);
+        tread(a.x, a.h - 0.044, a.z, a.w + 0.017, 0.087, a.d + 0.017, grass, 0.88 + rand() * 0.16);
         // Keep the tread clear. Fine tufts and stone chips break up long terrace edges.
         for (const sign of [-1, 1])
             for (const axis of [0, 1]) {
@@ -138,7 +141,7 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
                     const x = a.x + (axis ? sign * (a.w / 2 - 0.09 - rand() * 0.13) : v * a.w);
                     const z = a.z + (axis ? v * a.d : sign * (a.d / 2 - 0.09 - rand() * 0.13));
                     const h = 0.025 + rand() * 0.125;
-                    B(
+                    tread(
                         x,
                         a.h + h / 2,
                         z,

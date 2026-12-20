@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { faceFrame } from '../ui/js/desktop/apps/voxel-territory/instruments.js';
-import { compassAngle } from '../ui/js/desktop/apps/voxel-territory/compass.js';
+import { compassAngle, raidMask } from '../ui/js/desktop/apps/voxel-territory/compass.js';
 import { createMatch, step } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { incapacitate } from '../ui/js/desktop/apps/voxel-territory/rules.js';
 import { reportContact, mapContacts } from '../ui/js/desktop/apps/voxel-territory/perception.js';
@@ -140,7 +140,24 @@ function exchange() {
     assert.ok(speech.update(s, actors[1], null, false, true).combat);
 }
 
+function airWarnings() {
+    const p = { x: 7, z: 2 };
+    const flights = [{ x: 7, z: -28, team: 0, warningRadius: 25 }, { x: 9, z: 4, team: 1, warningRadius: 25 }];
+    const s = { team: 0, flights };
+    assert.equal(raidMask(s, p), 1, 'near edge of an off-centre mark');
+    assert.equal(raidMask({ ...s, team: 1 }, p), 2);
+    assert.equal(raidMask({ ...s, camera: p }, p), 0);
+    assert.equal(raidMask(s, { x: 7, z: 24 }), 0);
+    flights[1].team = 0;
+    assert.equal(raidMask(s, p), 3);
+    flights[0].warningRadius = 0;
+    assert.equal(raidMask(s, p), 2);
+    flights[1].warningRadius = 0;
+    assert.equal(raidMask(s, p), 0);
+}
+
 export function checkInstruments() {
+    airWarnings();
     exchange();
     instruments();
     for (const team of [0, 1]) {

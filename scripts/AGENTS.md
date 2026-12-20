@@ -160,7 +160,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   clocks, landing patches, localized map and campaign titles, timed film
   cues and localized radio and dialogue in all sixteen desktop languages.
   `test-voxel-territory-fieldwork.mjs` checks medic approach, exclusive treatment and handover, timed class actions, round
-  limits, the moving aircraft and drops, friendly evacuation through the
+  limits, the moving aircraft and drops, warning radius and friendly evacuation through the
   last overlapping strike, pressure travel, the 30 m damaged-wall
   boundary, overlapping waves, replay, glass and crater depth.
   `test-voxel-territory-physics.mjs` verifies JavaScript parity, load transfer,
@@ -212,7 +212,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Compare the rendered tunnel cuts with simulation rays on both sites.
   Check floor and ceiling depth, soot isolation and the exposed wall base.
   The presentation suite runs `test-voxel-territory-instruments.mjs` for face states,
-  heading, contact expiry, local tunnel dialogue and occasional radio traffic.
+  heading, contact expiry, friendly airstrike rings and spectator filtering,
+  local tunnel dialogue and occasional radio traffic.
   `test-voxel-territory-casualties.mjs` checks stolen outfits for both teams,
   stacked poses, pinned gestures, free and supported limbs over a ledge at
   three frame rates, reduced motion, bounded late-view replays, distant
@@ -225,7 +226,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   and full structural failures across all maps. Cover lost attachment meshes,
   crush damage to humans and bots, escapes and intervening floors.
   Verify falling trees, supported fire, structural audio and first-person projectile
-  visibility in the same suite. Check crater depth against scene and simulation rays, severed exterior
+  visibility in the same suite. Check repeated hill impacts, walkable exits,
+  terrain replay, crater depth against scene and simulation rays, severed exterior
   ladders and cancelled climbs there. Exercise jumps onto parapets and
   through window openings with player input in the specialist suite.
   Count matches with a living bot crossing each tunnel in the long run.

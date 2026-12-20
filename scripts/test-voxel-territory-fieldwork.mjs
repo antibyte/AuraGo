@@ -206,6 +206,7 @@ function sortie(size) {
     assert.equal(f.arrival - g.time, 10);
     assert.ok(!g.shells.length && f.bombs.length >= 4 && f.bombs.length <= 6);
     assert.equal(snapshot(g).remainingCalls, 1);
+    assert.equal(snapshot(g).flights[0].warningRadius, 25, 'warn during the entire approach');
     const scene = new Scene(), planes = flyover(scene);
     planes(snapshot(g), f.arrival - 6, false);
     assert.equal(scene.children.length, 0);
@@ -221,6 +222,8 @@ function sortie(size) {
         equipmentTick(g, 1 / 30);
         const view = snapshot(g);
         planes(view, g.time, false);
+        assert.equal(view.flights[0].warningRadius, f.bombs.every(b => b.spent) ? 0 : 25,
+            'clear the warning with the last impact, even while the plane is still visible');
         if (i === -1) assert.equal(view.flights[0].bombs.length, 0);
         if (i === 0) {
             assert.equal(view.flights[0].bombs.length, 1);

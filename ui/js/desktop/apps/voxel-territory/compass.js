@@ -137,6 +137,36 @@ function drawSignals(c, stamps, positions, signals, p, angle) {
     }
 }
 
+// The two aircraft can overlap. A centre beyond the bezel can still put
+// the viewer inside the near edge of a strike.
+export function raidMask(s, p) {
+    if (s.camera || !s.flights?.length) return 0;
+    let mask = 0;
+    for (let i = 0; i < s.flights.length; i++) {
+        const f = s.flights[i];
+        if (f.team === s.team && f.warningRadius > 0 &&
+            (p.x - f.x) ** 2 + (p.z - f.z) ** 2 < (ring / 8 + f.warningRadius) ** 2) mask |= 1 << i;
+    }
+    return mask;
+}
+
+function drawRaids(c, s, p, mask, reduced) {
+    for (let i = 0; i < s.flights.length; i++) {
+        if (!(mask & (1 << i))) continue;
+        const f = s.flights[i], radius = f.warningRadius * 8;
+        c.save();
+        c.translate((f.x - p.x) * 8, (f.z - p.z) * 8);
+        // Pulse only the ink. The boundary stays at the actual warning range.
+        c.globalAlpha = reduced ? 0.9 : 0.64 + 0.36 * Math.cos((s.time - f.arrival) * tau);
+        circle(c, radius, 'rgba(230,24,16,0.22)', 11, '#671c13');
+        c.lineWidth = 7;
+        c.strokeStyle = '#ff3426';
+        c.stroke();
+        circle(c, 9, '#ff3426', 3, '#64180e');
+        c.restore();
+    }
+}
+
 // Cache the plan at 8 pixels/metre. Only the transform, heading and needles
 // follow the camera at display rate, independent of the worker tick rate.
 export function compass(canvas) {
@@ -148,7 +178,8 @@ export function compass(canvas) {
     let next = -1, previous, expires = Infinity, painted = -1, yaw, x, z;
     const stamps = {};
     const positions = new Float32Array(maxActors * 2);
-    return (s, signals) => {
+    let lastRaid = 0, lastPulse = -1;
+    return (s, signals, reduced = false) => {
         const p = s.camera ?? s.actors[s.player];
         const angle = compassAngle(p.yaw);
         const key = [s.index, s.leg, s.player, s.team, p.y < -0.3].join('/');
@@ -160,9 +191,12 @@ export function compass(canvas) {
             for (const r of s.contacts?.[s.team] || [])
                 if (r.at + 30 > s.time) expires = Math.min(expires, r.at + 30);
         }
-        // The plan changes at 8 Hz. Redraw between plan updates only
-        // when the bearing or the player's position has actually changed.
-        if (painted === next && p.yaw === yaw && p.x === x && p.z === z) return;
+        const raids = raidMask(s, p);
+        const pulse = raids && !reduced ? Math.floor(s.time * 24) : -1;
+        if (painted === next && p.yaw === yaw && p.x === x && p.z === z &&
+            raids === lastRaid && pulse === lastPulse) return;
+        lastRaid = raids;
+        lastPulse = pulse;
         painted = next;
         yaw = p.yaw;
         x = p.x;
@@ -175,6 +209,7 @@ export function compass(canvas) {
         c.clip();
         c.rotate(angle);
         c.drawImage(plan, -480 - p.x * 8, -320 - p.z * 8);
+        if (raids) drawRaids(c, s, p, raids, reduced);
         if (!arena(s.mode)) {
             const dx = (s.objective.x - p.x) * 8, dz = (s.objective.z - p.z) * 8;
             if (Math.hypot(dx, dz) > ring - 24) {

@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { random } from './maps.js';
-import { applyCut, visibleCut, overlaps, subtract, RUBBLE, FALL, FRAME, TREE, CROWN, DECOR, PAVING, LADDER, FRACTURE } from './erosion.js';
+import { applyCut, visibleCut, overlaps, subtract, RUBBLE, FALL, FRAME, TREE, CROWN, DECOR, PAVING, HILL, LADDER, FRACTURE } from './erosion.js';
 import { rubbleMesh } from './collapse-view.js';
 import { looseTrim } from './trim-support.js';
 
@@ -182,7 +182,7 @@ export function excavation(world, Batch, scene, material) {
                         continue;
                     }
                 }
-                if (!course && (loose || assembly || cut[7] === LADDER || e.box[8] !== undefined) &&
+                if (!course && (loose || assembly || cut[7] === LADDER || cut[7] === HILL || e.box[8] !== undefined) &&
                     e.box[8] !== owner) continue;
                 if (!overlaps(e.box, cut) || seen.has(e)) continue;
                 seen.add(e);
@@ -211,7 +211,7 @@ export function excavation(world, Batch, scene, material) {
                             Math.min(box[4], cut[4]),
                             Math.min(box[5], cut[5]),
                             e.box[6],
-                            assembly ? (assembly.wood ? 'wood' : 'metal') : cut[7] === PAVING ? 'soil' : 'stone',
+                            assembly ? (assembly.wood ? 'wood' : 'metal') : cut[7] === PAVING || cut[7] === HILL ? 'soil' : 'stone',
                         ]);
                     }
                 }
@@ -330,10 +330,10 @@ export function excavation(world, Batch, scene, material) {
                 }
                 continue;
             }
-            const hit = (kind === 2 || kind === FRAME || kind === DECOR || kind === FALL || kind === PAVING || kind === LADDER || kind === FRACTURE) &&
+            const hit = (kind === 2 || kind === FRAME || kind === DECOR || kind === FALL || kind === PAVING || kind === HILL || kind === LADDER || kind === FRACTURE) &&
                 impacts.find((e) => e.masonry.first <= i && i < e.masonry.end);
             remove(log[i], hit?.masonry);
-            if (scene && kind !== DECOR && kind !== LADDER && kind !== PAVING && (log[i][8] || kind)) glass(log[i]);
+            if (scene && kind !== DECOR && kind !== LADDER && kind !== PAVING && kind !== HILL && (log[i][8] || kind)) glass(log[i]);
         }
         flush();
     }
