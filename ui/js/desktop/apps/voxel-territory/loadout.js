@@ -19,7 +19,7 @@ export const items = [
     { 5: 'smoke', 6: 'satchel', 7: 'binoculars' },
 ];
 export const tankCapacity = 240;
-export const hasFlame = a => a.role === 0 && !a.launcherOnly && (a.flame ?? rank(a.xp?.[0]) >= 3);
+export const hasFlame = a => a.role === 0 && !a.launcherOnly && (a.flame ?? rank(a.xp?.[0]) >= 2);
 export const gear = (a) =>
     a.slot === 5 && hasFlame(a) ? 'flame' :
     a.slot === 1

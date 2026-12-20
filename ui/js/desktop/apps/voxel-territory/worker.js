@@ -9,7 +9,8 @@ let game,
     lastForward = -1,
     cutOffset = 0,
     published = 0,
-    outstanding = 0;
+    outstanding = false,
+    pending = false;
 const controls = controlQueue(applyInput);
 function releaseInput() {
     controls.clear();
@@ -25,10 +26,12 @@ self.onmessage = ({ data }) => {
         releaseInput();
         cutOffset = 0;
         published = 0;
-        outstanding = 1;
-        postMessage(snapshot(game));
+        outstanding = false;
+        publish();
     } else if (data.kind === 'received') {
-        outstanding = Math.max(0, outstanding - 1);
+        outstanding = false;
+        // A winner or paused rank reset may never get another timer tick.
+        if (pending) publish();
     } else if (data.kind === 'pause') {
         paused = data.paused;
         clock.resume(performance.now());
@@ -70,6 +73,13 @@ function applyInput(data) {
 setInterval(() => {
     if (!game || paused || game.winner !== -1) return;
     const now = performance.now();
+    // Leave room for one busy step under the 120-event cap. Discard elapsed
+    // wall time during backpressure instead of replaying stale controls.
+    if (outstanding && game.events.length >= 80) {
+        pending = true;
+        clock.resume(now);
+        return;
+    }
     const ticks = clock.due(game, now);
     // An acknowledgement may arrive while the clock is already at its
     // render limit. Flush the pending pose even without another step.
@@ -88,15 +98,17 @@ setInterval(() => {
         }
         keys.shoot = game.actors[game.player].hp ? held : false;
         tap = false;
+        if (game.winner !== -1 || (outstanding && game.events.length >= 80)) break;
     }
     // Do not fill the UI thread's queue with stale 32-player poses while
     // it compiles a shader or rebuilds a damaged block. Cuts and events
     // stay in the simulation until the next complete snapshot.
-    if (outstanding && game.winner === -1 && game.events.length < 80) return;
     publish();
 }, 1000 / 60);
 function publish() {
-    outstanding++;
+    pending = outstanding;
+    if (pending) return;
+    outstanding = true;
     published = game.tick;
     postMessage(snapshot(game, cutOffset));
     cutOffset = game.world.cuts.length;

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { MeshBasicMaterial, MeshLambertMaterial, PointLight, Scene } from 'three';
 import { bulbs, takeRotation } from '../ui/js/desktop/apps/voxel-territory/audio-takes.js';
 import { postReceiver } from '../ui/js/desktop/apps/voxel-territory/post-radio.js';
-import { bulb, fixtureDamage } from '../ui/js/desktop/apps/voxel-territory/lamp-damage.js';
+import { bulb, fixtureDamage, windowEmission } from '../ui/js/desktop/apps/voxel-territory/lamp-damage.js';
 import { makeWorld } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { Batch, town } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
@@ -257,9 +257,63 @@ function authoredLights() {
     }
 }
 
+function buildingPower() {
+    const root = new Scene(), mat = new MeshLambertMaterial(), light = new MeshBasicMaterial();
+    const log = [], cues = [];
+    function build() {
+        const w = makeWorld(0);
+        w.carving = excavation(w, Batch, root, mat);
+        w.lights = town(w, root, mat, light);
+        const f = w.frames[0], entries = w.carving.circuits.get(f);
+        const lens = entries.find(e => e.box.bulb?.source && Math.abs(e.box[0] - f.x) < 0.3);
+        const pane = entries.find(e => e.box.warmPane && e.box[3] < f.x && e.box[1] < 3);
+        const b = pane.box, grid = bounceGrid();
+        grid.paint((b[0]+b[3])/2, (b[1]+b[4])/2, (b[2]+b[5])/2,
+            b[3]-b[0], b[4]-b[1], b[5]-b[2], ...windowEmission, true);
+        const texture = grid.bake([], true);
+        const update = fixtureDamage(w, {}, texture);
+        function edit(...cuts) {
+            log.push(...cuts);
+            w.carving.sync(log);
+            update([], true, cues);
+        }
+        return { w, f, lens, pane, entries, texture, update, edit };
+    }
+    const { w, f, lens, pane, entries, texture, update, edit } = build();
+    const { x, z, width, depth } = f, side = x + width / 2, back = z - depth / 2;
+    const source = lens.box.bulb.source, colors = lens.group.mesh.geometry.attributes.color;
+    const lightLevel = colors.getX(24 * lens.i), version = texture.version;
+    const slice = (...bounds) => [...bounds, f.serial, FALL, 0, f.index];
+    const notch = slice(side - 0.25, 1, z, side + 0.25, 1.15, z + 0.15);
+    edit(notch, notch);
+    assert.ok(w.lights.includes(source) && entries.every(e => !e.unpowered));
+    edit(slice(side - 0.65, 0, back - 0.25, side + 0.65, 3.2, back + depth + 0.25));
+    assert.ok(!w.lights.includes(source) && lens.unpowered && w.carving.bulbs.has(lens));
+    assert.ok(colors.getX(24 * lens.i) < lightLevel * 0.1 && !lens.empty);
+    assert.ok(pane.unpowered && !pane.empty && texture.version > version, 'indirect window glow remained');
+    assert.ok(entries.some(e => e.box.warmPane && e.box[1] > 4 && !e.unpowered && !e.empty));
+    edit(slice(x - width / 2, 0, back - 0.4, side, 12, back + 0.7));
+    const state = list => list.map(e => e.empty ? 'gone' : e.unpowered ? 'off' : 'on');
+    assert.ok(!state(entries).includes('on'), 'main supply survived severe damage');
+    assert.ok(state(w.carving.circuits.get(w.frames[1])).every(s => s === 'on'));
+    const replay = build();
+    replay.edit();
+    assert.deepEqual(state(replay.entries), state(entries), 'quality change reconnected a circuit');
+    assert.equal(cues.length, 0, 'outage produced false glass sounds');
+    update([{ type: 'shot', x, ey: 2, z, tx: x, ty: 3, tz: z, time: 12 }], false, cues);
+    assert.equal(cues.length, 1, 'a cold bulb must still shatter');
+    assert.ok(!w.carving.bulbs.has(lens));
+    texture.dispose();
+    replay.texture.dispose();
+    root.traverse(n => n.geometry?.dispose());
+    mat.dispose();
+    light.dispose();
+}
+
 export async function checkFixtures() {
     await rangeAndCancellation();
     fixtures();
     authoredLights();
-    console.log('Command post and domestic radio range, regional loops, fixture hits, collapse and replay passed');
+    buildingPower();
+    console.log('Command post, domestic radios, fixture hits, circuit outages, collapse and replay passed');
 }

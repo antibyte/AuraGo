@@ -1017,9 +1017,34 @@ await start();window.loaded=true;
 	if page.MustEval(`()=>!!document.querySelector('.vt-result .vt-launch')`).Bool() {
 		t.Fatal("single map continued into a campaign")
 	}
-	page.MustEval(`()=>{click('.vt-result .vt-option');click('.vt-option',0);click('.vt-launch')}`)
+	page.MustEval(`()=>{click('.vt-result .vt-option');click('.vt-option',0)}`)
+	// Fail at construction, before a Worker can register its error handler.
+	if !page.MustEval(`() => {
+        const Worker = window.Worker;
+        try {
+            window.Worker = class { constructor() { throw new Error('test worker unavailable'); } };
+            click('.vt-launch');
+        } finally { window.Worker = Worker; }
+        return vt().mode === 'menu' && !!document.querySelector('.vt-error');
+    }`).Bool() {
+		t.Fatal("blocked worker did not leave a usable menu")
+	}
+	// A synchronous audio failure must still leave a timed, skippable reel.
+	page.MustEval(`() => {
+        const original = Object.getOwnPropertyDescriptor(window, 'AudioContext');
+        try {
+            Object.defineProperty(window, 'AudioContext', {configurable:true, get() {
+                window.audioRejected = true;
+                throw new Error('test film audio unavailable');
+            }});
+            click('.vt-replay');
+        } finally { Object.defineProperty(window, 'AudioContext', original); }
+    }`)
+	page.Timeout(15 * time.Second).MustWait(`()=>window.audioRejected && vt().film?.time > 0.1`)
+	page.MustEval(`()=>{key('Space');key('Space',false);click('.vt-launch')}`)
 	page.Timeout(15 * time.Second).MustWait(`()=>vt().mode==='play'&&vt().index===0&&vt().tick>5`)
 	check()
+	t.Log("Recovered from blocked worker construction and unavailable film audio")
 	t.Log("Campaign advanced on timeout and click, preserved XP, and stopped at chapter and single-map boundaries")
 	if os.Getenv("AURAGO_VT_POINTER") == "1" {
 		page.MustEval(`()=>{VoxelTerritoryApp.dispose('test');window.native=true;return start()}`)

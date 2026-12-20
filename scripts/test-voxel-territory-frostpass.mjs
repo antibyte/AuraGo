@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { createMatch, snapshot, step, move } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { createMatch, snapshot, step, move, fire } from '../ui/js/desktop/apps/voxel-territory/match.js';
+import { inView } from '../ui/js/desktop/apps/voxel-territory/perception.js';
 import { west, east, crosscut, gateX, spur, vessels, treadHeight } from '../ui/js/desktop/apps/voxel-territory/frostpass.js';
 import { ridgePost } from '../ui/js/desktop/apps/voxel-territory/teamplay.js';
 import { routesFor } from '../ui/js/desktop/apps/voxel-territory/depot.js';
 import { actionAudio } from '../ui/js/desktop/apps/voxel-territory/action-audio.js';
-import { mechanicalBuffer } from '../ui/js/desktop/apps/voxel-territory/mechanical.js';
+import { mechanicalBuffer, armourBuffer, armourTakes } from '../ui/js/desktop/apps/voxel-territory/mechanical.js';
 import { sites, spawns, chapterStart, missions, nextMission } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { clear, trace, field, nearest, floorAt, point, cell, nextStep, rebuild } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { approach } from '../ui/js/desktop/apps/voxel-territory/landscape.js';
@@ -146,7 +147,27 @@ function balconyGuard() {
         for (let i = 0; i < 15 * 120 && m.user < 0; i++) step(g);
         assert.equal(m.user, guard.id, 'guard did not climb the stairs and mount the gun');
         assert.equal(guard.y, 6);
-        Object.assign(p, { x: 20, z: 0, y: 0, shield: 0 });
+        const lane = teamSize === 8 ? -4 : 13;
+        const atExit = distance => {
+            const x = east + distance;
+            Object.assign(p, { x, z: lane, y: treadHeight(x), shield: 0 });
+            g.events.length = 0;
+            advance(g, 150);
+            return g.events.filter(e => e.id === guard.id && e.type === 'shot');
+        };
+        assert.equal(atExit(-2).length, 0);
+        assert.equal(atExit(3).length, 0);
+        assert.ok(!guard.target && !g.contacts?.[guard.team]?.[p.id]);
+        assert.ok(inView(g.world, { ...guard, human: true }, p));
+        assert.ok(!inView(g.world, { ...guard, mounted: false, job: 'gunner' }, p));
+        assert.ok(inView(g.world, { ...guard, mounted: false, job: 'assist' }, p));
+        assert.ok(inView(g.world, guard, { ...p, y: 8 }));
+        assert.ok(atExit(5).length, 'did not engage a clear target beyond the tunnel mouth');
+        const lastReport = g.contacts[guard.team][p.id];
+        assert.equal(atExit(1).length, 0, 'tracked a retreating target back into the tunnel');
+        assert.ok(!guard.target);
+        assert.equal(g.contacts[guard.team][p.id], lastReport);
+        Object.assign(p, { x: 20, z: 0, y: 0, apex: 0, shield: 0, hp: p.max, vy: 0 });
         const hp = p.hp;
         g.events.length = 0;
         advance(g, 600);
@@ -166,6 +187,45 @@ function balconyGuard() {
     assert.equal(m.user, p.id);
     blast(g, { kind: 'launcher', x: m.x, y: m.y + 1.2, z: m.z, owner: 0, team: 0 });
     assert.ok(m.broken && !p.mounted && m.y === 6);
+}
+
+function ricochets() {
+    const [g, p] = setup(), o = g.objective;
+    Object.assign(p, { x: o.x - 5, y: 0, z: o.z, yaw: 0, pitch: -0.1, slot: 3 });
+    g.time = 10;
+    fire(g, p);
+    const hit = g.events.find(e => e.type === 'shot');
+    assert.ok(hit.armour && hit.metal && !hit.hit);
+    assert.equal(o.integrity, 100);
+    const cues = actionAudio(), heard = [];
+    const hear = (path, gain) => {
+        if (path.startsWith('mechanical/armour-') || path === 'foley/deflect') {
+            assert.ok(gain > 0 && gain <= 0.28);
+            heard.push(path);
+        }
+    };
+    const send = (ear, event, time) => cues.update({ time, actors: [] }, ear, g.world, [{ ...event, time }], false, hear);
+    send({ ...p, x: hit.tx - 19 }, hit, 10);
+    assert.equal(heard.length, 0);
+    for (let i = 0; i < 10; i++) send(p, hit, 10 + i * 0.1);
+    assert.equal(heard.length, 10);
+    assert.deepEqual(new Set(heard.slice(0, 5)), new Set(armourTakes));
+    assert.deepEqual(new Set(heard.slice(5)), new Set(armourTakes));
+    assert.notEqual(heard[4], heard[5]);
+    send(p, { ...hit, armour: false }, 12);
+    assert.equal(heard.at(-1), 'foley/deflect');
+    const ctx = { sampleRate: 44100, createBuffer(_, length) {
+        const data = new Float32Array(length);
+        return { sampleRate: this.sampleRate, getChannelData: () => data };
+    } };
+    const clip = ctx.createBuffer(1, 20000);
+    clip.getChannelData().forEach((_, i, arr) => arr[i] = Math.sin(i * 0.23));
+    const lengths = armourTakes.map(name => {
+        const samples = armourBuffer(ctx, name, clip, clip).getChannelData(0);
+        assert.ok(samples.every(x => Math.abs(x) < 0.79) && samples.some(x => x > 0.5));
+        return samples.length;
+    });
+    assert.equal(new Set(lengths).size, 5);
 }
 
 function tankMines() {
@@ -491,6 +551,7 @@ export function checkFrostpass() {
     passGeometry();
     depotEntrance();
     balconyGuard();
+    ricochets();
     tankMines();
     highRoutes();
     valley();

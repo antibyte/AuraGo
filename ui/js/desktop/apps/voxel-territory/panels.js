@@ -1,5 +1,5 @@
 import { captions, speechKey } from './captions.js';
-import { tankCapacity, primary, items, gear } from './loadout.js';
+import { tankCapacity, primary, items, gear, hasFlame } from './loadout.js';
 import { progressLine, objectiveHint, chargeHint, combatCues, aidHint, repairMarkers, ammoReadout } from './signals.js';
 import { mineLimit, costFor } from './devices.js';
 import { chapterStart, missions, roles, sites, teams, teamSizes, missionMinutes, clamp, rank, wrap, dist, spawns, arena, PANZER_SECONDS } from './maps.js';
@@ -510,7 +510,7 @@ export function createPanels(root, tr, actions, profile) {
             roles.forEach((role, i) =>
                 panel.append(
                     button(
-                        tr(role) + ' · ' + kitText(i, tr, false, i === 0 && rank(s.xp[0]) >= 3),
+                        tr(role) + ' · ' + kitText(i, tr, false, hasFlame({ role: i, xp: s.xp, launcherOnly: panzer })),
                         () => actions.role(i, base.checked),
                         'option',
                         i === s.role,

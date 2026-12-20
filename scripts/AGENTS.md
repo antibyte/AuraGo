@@ -153,7 +153,10 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   blocked walkers, severed ladders, tactical plants and charge reserves in
   `test-voxel-territory-groups.mjs`.
   `test-voxel-territory.mjs` accepts a positive integer of rounds per map
-  and an optional team size. Keep its eight-per-side balance baseline independent
+  and runs `test-voxel-territory-audit.mjs` for physical objective access, return
+  ranks, local route changes, facade budgets, replay and worker delivery. Set
+  `AURAGO_VT_BENCH=1` for diagnostic 32-actor tick, snapshot and collapse times.
+  The second argument is the optional team size. Keep the eight-per-side baseline independent
   of the 16-per-side menu default. Pass 16 for 32-actor self-play. Check each
   briefing flight for clearance, loop continuity and reduced motion.
   `test-voxel-territory-engagements.mjs` checks medic hit volumes, scoped aim,
@@ -187,7 +190,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   dark weapon finishes, clear optic apertures, packed material IDs, grain continuity
   after cuts, exposed metal faces, blade and blood tags and asynchronous profile cleanup.
   `test-voxel-territory-fixtures.mjs` checks shot and blast damage,
-  relighting, glass sound rotation, receiver gain at interaction distance,
+  floor and building outages, cold lens hits, relighting, glass sound rotation,
+  receiver gain at interaction distance,
   the four-metre command post cutoff and cancellation. Check three-metre
   radio range across floors, all three regional mono loops, shot and support
   loss, late decode and replay. The crawl suite checks that overlapping
@@ -201,11 +205,18 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   class actions, formats, casualty clocks, free flight, spectator switching, bot
   interpolation, equipment decisions, heat, material loss, team visibility,
   steady arrivals, bot ladder exits, moving cover and smoke lifetime and rendering.
+  Teamplay checks include pacing, expiring team warnings and a four-bot
+  escape from a deep crater with a blocked front route. Mirror the room,
+  stagger the decisions and verify the exit, final goal and shared costs.
   The Frostpass checks walk the saddle and inner depot stair in both directions,
   including bot routes and the broken ladder. Verify both defensive spawns,
-  live balcony fire, side door access and timed closure, and the five mine
-  hits needed to stop a fresh tank. The retention checks compare
+  balcony identification on emergence and retreat at both portals, side
+  door access and timed closure, five armour ricochets and the five mine
+  hits needed to stop a fresh tank. Station checks cover the second soldier
+  star and smoke during the mounted gun cooldown. The retention checks compare
   visible casualty groups and compass signals at the 10 m boundary.
+  Supply tests cover craters, narrow undercuts, relocation and loss of the
+  entire station, including depletion, refills and launcher-only play.
   Check drum chains, staged crate openings, soot persistence and row replay,
   partial 2D and 3D uploads, debris trajectories across frame rates, volumetric
   fire and the recovery of bot sight after a blast. Verify overlapping local

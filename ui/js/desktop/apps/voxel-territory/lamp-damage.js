@@ -1,5 +1,40 @@
 import { trace } from './world.js';
 import { extinguishBounce } from './radiance.js';
+import { storey } from './landscape.js';
+
+export const windowEmission = [0xffc475, 0.64];
+
+// Measure surviving masonry, not impacts. Overlapping blasts cannot be
+// counted twice, and a late observer reconstructs the same lost circuits.
+const wired = new Set(['wall', 'arch', 'lowerWall', 'upperWall', 'sill', 'pillar',
+    'landing', 'loft', 'roof', 'base', 'spire']);
+function outage(frame) {
+    const built = [], lost = [];
+    function accumulate(rows, bottom, top, area) {
+        for (let i = Math.floor(bottom / storey); i * storey < top; i++) {
+            const height = Math.min(top, (i + 1) * storey) - Math.max(bottom, i * storey);
+            rows[i] = (rows[i] || 0) + height * area;
+        }
+    }
+    for (const b of frame.parts) {
+        if (!wired.has(b.kind)) continue;
+        accumulate(built, b.y, b.y + b.h, b.w * b.d);
+        if (!b.gone && !b.solids) continue;
+        accumulate(lost, b.y, b.y + b.h, b.w * b.d);
+        if (!b.gone) for (const s of b.solids)
+            accumulate(lost, s[1], s[4], -(s[3] - s[0]) * (s[5] - s[2]));
+    }
+    let total = 0, missing = 0, floors = 0;
+    for (let i = 0; i < built.length; i++) {
+        if (!built[i]) continue;
+        total += built[i];
+        missing += lost[i] || 0;
+        if (lost[i] >= built[i] * 0.12) floors |= 1 << i;
+    }
+    // A small architectural detail is never a main fuse.
+    if (!total || missing < total * 0.04) return 0;
+    return missing >= total * 0.18 ? -1 : floors;
+}
 
 // Link the authored glass, not a second approximate set of hit boxes.
 // A projected light may sit outside its lens to clear a hood or wall.
@@ -65,14 +100,18 @@ export function fixtureDamage(world, history, bounce) {
         }
         dirty = true;
     }
-    function breakGlass(entry, hit, events) {
-        const b = entry.box, source = b.bulb.source;
-        broken.add(entry.key);
+    function disconnect(entry) {
+        const b = entry.box, source = b.bulb?.source;
         if (Array.isArray(source)) {
             const i = world.lights.indexOf(source);
             if (i !== -1) world.lights.splice(i, 1);
         } else if (source) source.broken = true;
-        if (bounce) extinguishBounce(bounce, b);
+        if (bounce) extinguishBounce(bounce, b.warmPane ? b.slice(0, 6).concat(windowEmission) : b);
+    }
+    function breakGlass(entry, hit, events) {
+        const b = entry.box;
+        broken.add(entry.key);
+        if (!entry.unpowered) disconnect(entry);
         if (!entry.empty) {
             world.carving.shatter(entry);
             dirty = true;
@@ -119,6 +158,25 @@ export function fixtureDamage(world, history, bounce) {
         }
         if (edits) for (const [radio, parts] of radios) {
             if (parts.some(entry => lostRadioPart(entry, radio))) breakRadio(radio, parts);
+        }
+        // Check each edited building once after all its cuts. A power loss
+        // keeps the glass in place, with no shatter cue or flying shards.
+        const { circuits, powerChecks, darken } = world.carving;
+        if (edits && powerChecks.size) {
+            for (const frame of powerChecks) {
+                const mask = outage(frame);
+                if (!mask) continue;
+                for (const entry of circuits.get(frame)) {
+                    if (entry.unpowered || entry.empty || (entry.box.bulb && !fixtures.has(entry))) continue;
+                    const floor = Math.floor((entry.box[1] + entry.box[4]) / (2 * storey));
+                    if (!(mask & (1 << floor))) continue;
+                    disconnect(entry);
+                    entry.unpowered = true;
+                    darken(entry);
+                    dirty = true;
+                }
+            }
+            powerChecks.clear();
         }
         finish();
     };

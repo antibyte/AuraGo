@@ -11,7 +11,7 @@ import { fallenContact } from './fallen-contact.js';
 import { crawlTick } from './crawl.js';
 import { kernel } from './physics.js';
 import { teamSizeOf, missionMinutes, roles, STEP, rank, random, clamp, dist, wrap, spawns, arena, PANZER_SECONDS } from './maps.js';
-import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible, withinReach, onStreet } from './world.js';
+import { makeWorld, rebuild, nearest, point, floorAt, sweep, clear, trace, visible, withinReach, onStreet, flagHeight, atFlag } from './world.js';
 import { placeConvoy, separateConvoy } from './convoy.js';
 import { startLeg, escortStep, depotStep, serviceVehicle, vehicleAccess, missionRadio } from './escort.js';
 import { changeUniform, expose, looksFriendly } from './scouting.js';
@@ -57,7 +57,7 @@ export function createMatch({
     xp = emptySkills(),
     mode = 'objective',
     attack = index % 2,
-} = {}) {
+} = {}, previousActors) {
     const teamSize = teamSizeOf(requestedSize);
     const launcherOnly = mode === 'panzerfaust';
     const world = makeWorld(index, launcherOnly),
@@ -124,7 +124,7 @@ export function createMatch({
             grenades: launcherOnly ? 0 : 2,
             role: launcherOnly ? 0 : player ? role : roster[position % roster.length],
             human: player,
-            xp: player ? g.xp : emptySkills(),
+            xp: player ? g.xp : previousActors?.[id].xp.slice() ?? emptySkills(),
             kills: 0,
             heads: 0,
             deaths: 0,
@@ -296,6 +296,10 @@ function spawn(g, a) {
         lastZ: pos.z,
         way: null,
         recover: null,
+        progress: null,
+        blockedLane: null,
+        diverted: null,
+        lastRecovery: null,
         timeCheck: 0,
         braced: 0,
         prone: false,
@@ -400,7 +404,8 @@ function finish(g, team) {
             seed: g.seed,
             botsOnly: g.botsOnly,
             attack: 1 - g.attack,
-        });
+            xp: g.xp,
+        }, g.actors);
         next.leg = 1;
         next.first = first;
         next.duration = first.time;
@@ -746,16 +751,16 @@ function control(g, p, c) {
     c.reload = c.skill = false;
 }
 function objectiveTick(g, dt) {
-    const o = g.objective,
-        flag = g.world.site.flag;
+    const o = g.objective, flagY = flagHeight(g.world);
     let allies = 0,
         enemies = 0,
         flagForce = 0,
         work = 0;
     for (const a of g.actors) {
         if (!a.hp || (a.y < -0.3 && !onStreet(g.world, a))) continue;
-        if ((a.x - flag[0]) ** 2 + (a.z - flag[1]) ** 2 < 16) flagForce += a.team === g.attack ? 1 : -1;
+        if (atFlag(g.world.site, a, flagY)) flagForce += a.team === g.attack ? 1 : -1;
         if ((a.x - o.x) ** 2 + (a.z - o.z) ** 2 > 4.5 ** 2 || a.y > 2.6) continue;
+        if (o.path && !o.tank && vehicleAccess(g.world, o, a) === 'blocked') continue;
         if (a.team !== g.attack) {
             enemies++;
             continue;
@@ -1060,6 +1065,7 @@ export function snapshot(g, cutOffset = 0) {
         xp: g.xp.slice(),
         role: g.role,
         flag: g.flag,
+        flagY: flagHeight(g.world),
         hitYaw: player.hitYaw,
         directional: player.directional,
         flagTime: g.flagTime, flagForce: g.flagForce,

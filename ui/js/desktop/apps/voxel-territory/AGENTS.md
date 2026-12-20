@@ -119,7 +119,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   the graph by `w.links` identity and copy results out of shared work areas.
   Damage replaces solid lists or retires colliders. Refresh affected tiles
   and neighbours synchronously on both layers. Keep up to 64 recently used
-  fields while routes are unchanged. Rebuild fully on gate and ladder changes.
+  fields while routes are unchanged. On local edits patch the resident WASM
+  graph only when the old identity matches. Retire a cached field if it loses
+  a shortest-path edge or gains a shortcut. Rebuild fully on gate and ladder changes.
   `voxel-failure.js` wakes cut solids and adjoining supports in edit order.
   Paving cuts also wake crates and street assemblies. Pin their base cells to
   surviving ground only. Check mesh overhangs across batches in `excavation.js`.
@@ -218,6 +220,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `detour.js` resolves obstructed feet and routes stalled walkers from their
   actual position. Use intact ladders or supported positions on an isolated
   upper level. Respect deliberate holds, work, enemy mines and prone orders.
+  Detect short loops as well as stationary bots on damaged streets. Share
+  failed approaches only with nearby teammates for eight seconds. Keep the
+  bypass field separate from ordinary routes and respect depot access. Test
+  half-metre steps against the crater surface, keep the escape route over a
+  single descending course and release it on a real fall or stage change.
   `demolition.js` assigns an engineer to an occupied enemy vantage point
   from recent team sightings. A nearby enemy group can justify denying a
   platform with a clear firing lane onto the objective. Share firing positions
@@ -227,7 +234,7 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `loadout.js` defines inventory and reload rules. Resupply reloads an empty
   selected firearm. Show rounds loaded / magazine size and a separate +reserve
   in `signals.js`, including for sidearms and followed players.
-  At soldier rank three replace slot 5 with the flamethrower except in
+  At two soldier stars (50 soldier XP) replace slot 5 with the flamethrower except in
   launcher-only play. `flamethrower.js` traces an eight-metre stream at 30 Hz,
   checks each victim's cover and applies 30% of max HP per second before protection.
   Suppress duplicate surface burns. A tank lasts eight seconds, a pack adds a third.
@@ -263,7 +270,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Under reduced motion slow their crossing and omit banking and propeller spin.
   `supplies.js` owns racks, packs, revives and radio posts. Match the first-aid
   prompt to the same reach and occlusion checks as Use. Hide each depleted rack
-  slot and its supply symbol until it refills. `squad.js`
+  slot and its supply symbol until it refills. After a crater, test the full
+  base against the paving cut index. Move both rack slots to clear level
+  ground 2.5–6 m away without resetting stock. Remove the station for
+  the round if no site fits. Draw cabinets and symbols from the same
+  pack snapshots used for pickups, bot decisions and maps. `squad.js`
   owns utility decisions, sighting selection and movement. `perception.js`
   checks the view cone and listens for ground contacts. `pain.js` schedules
   seeded cries, chooses one available listener and manages its approach.
@@ -276,11 +287,15 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   `teamplay.js` chooses short paths to cover and assigns
   sentries. `groups.js` owns pair and trio membership, movement turns and
   short-lived route preferences around teammates and recent casualties.
+  Measure their falloff in metres (2.6 and 18 respectively). Bind sabotage
+  reports and active reservations to the reported actors' lives.
   `flank.js` groups sightings of a held position and assigns a covered observer
   and a runner. It shares the ordered tunnel waypoints with the regular runner.
-  `worker.js` schedules the simulation. Keep one unacknowledged snapshot in
-  normal play. Accumulate cuts and events until delivery, flushing on a winner
-  or a large event backlog. Keep tap edges across worker intervals.
+  `worker.js` schedules the simulation. Keep at most one unacknowledged snapshot.
+  Stop stepping at 80 queued events while waiting. Flush pending updates on
+  acknowledgement even after pause or victory. Keep tap edges across intervals.
+  Keep the film skippable on audio failure and return to the menu on worker
+  startup failure. Release map caches on close and destroy each GPU device once.
   `game.js` requests unadjusted pointer lock with an ordinary lock fallback.
   `player-input.js` filters isolated mouse jumps before combining device
   samples. Count each movement once. Timestamp look, key, trigger and slot
@@ -350,6 +365,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Use the finite shot segment or an exposed blast within 3 m. Remove
   point light, emissive geometry and indirect glow together. Persist broken
   lenses across quality changes without repeating the sound or shards.
+  At a structural edit, check the affected building once. Cut a floor's
+  circuit at 12% structural volume loss on that floor and at least 4% overall.
+  At 18% overall cut the main supply. Reconstruct outages from surviving solids
+  on replay. Cool intact panes and fittings without shattering them. Retain
+  fire, daylight and unrelated lights. Upload tint changes on both backends.
   The saved `comic` option defaults off. `comic.js` shares ink contours,
   colour plates, hatching and the dot screen across both backends. Apply it
   after the first-person overlay, before the HTML interface. Release its
@@ -621,6 +641,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   hidden mine. Gate track and wagon loops by motion. Drop stale cues on a
   camera switch, pause, leg reset or closure.
   `mechanical.js` follows armed and reload clocks in snapshots. Alternate
+  five quiet armour ricochets at bullet contact points on convoy and
+  scenery tanks. Mix short sections of the existing helmet and deflect
+  recordings on demand and advance the shuffle only on audible hits. Alternate
   local ticks below 5.5 m. Mix three reload cues with cached metal and
   switch recordings and discard pending phases on interruption. Preload and mix
   ratchet, saw and hammer in sync only during active engineering repairs.
@@ -678,8 +701,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   contiguous team slots and the 5 Hz decision cycle for every bot. Remember
   team size separately in options and checkpoints. New games default to 16 per
   team unless a valid preference exists. Checkpoints missing a team size retain
-  8. Keep the size for both stopwatch legs. Use `missionMinutes` for the briefing and
-  the first mission clock. Frostpass allows 5:45 for 8 × 8 and 6:00 for 16 × 16.
+  8. Preserve roster size and each slot's XP before spawning the return leg.
+  Require physical access to escort or contest a wagon. Match flag capture,
+  HUD and banner height to the surviving walkway or ground within one metre.
+  Use `missionMinutes` for the briefing and the first mission clock.
+  Frostpass allows 15 minutes with either team size for the valley crossing,
+  field repairs and depot attack. Keep arena and stopwatch overrides separate.
   Letzte Bergfahrt allows 22:00 for 8 × 8 and 23:00 for 16 × 16.
   Publish snapshots and drain events once per message. Rebuild routes on gate changes and breaches.
 - Check bot sight on acquisition, tracking, scout marking and equipment use.
@@ -882,8 +909,14 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Bots walk around the stand to the grips. Limit traverse speed and acceleration
   on both axes, including scans. Require reaction and steady aim before firing
   on a new contact. Preserve the player's direct mouse input.
+  The Frostpass gunner, including the final two metres to the grips, must
+  wait for infantry to clear either portal by four metres before tracking
+  or reporting them. Keep human gunners
+  and the ridge independent of this limit. Use the same rule on reacquisition.
   Five seconds of sustained fire locks the weapon for five seconds across
   gunner changes. Signal heat and venting in the HUD and positional mix.
+  `muzzle.js` vents short wisps from the current muzzle in world space
+  during cooling, including after dismount. Suppress them in reduced effects.
   Only exposed launcher, mortar and airstrike hits disable a gun. Require
   twelve uninterrupted seconds of engineer work. `heavy-mg-view.js` keeps
   the sights, hot barrel and muzzle aligned with the simulated pivot.
@@ -935,6 +968,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
 - Transfer only new cuts per snapshot. Replay the local log after a quality change
   and reset it for a new leg or match. Keep physical cuts in sync with collisions,
   glass, printed surfaces and bot routes. A normal hit removes a 0.125 m cell.
+  Group the strips of a falling facade in wall order across building boundaries.
+  Release at most two pending facades per equipment step, oldest first. Start
+  their fall clocks at release. Merge repeated shallow chip checks for up to
+  150 ms while applying collision cuts and severed-support tests immediately.
   `glazing.js` cuts the ordinary pane apertures out of the facade. Route exposed
   brick, mortar, plaster and cracks around the entire frame before baking light. Use a light
   tint, grazing reflections and no depth writes in WebGL and WebGPU. Sight
@@ -1136,7 +1173,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   geometry, motion settings, fire lifetimes, climbing, falling, revival, removal of stains with their supporting floor,
   audio priority, automatic startup, pool placement, fragment lifetimes and effects across switches.
   Check clearance and loop continuity across all aerial paths and stationary
-  shots under reduced motion. Check the first full film, replay, skipping,
+  shots under reduced motion. Check recovery after a rejected worker launch
+  and film playback without an audio device. Check the first full film, replay, skipping,
   silent playback and return to the menu. Verify the default 16 per side and removal of
   the film treatment on deployment. Browser checks exercise roster switching,
   the last observer slot and scores for

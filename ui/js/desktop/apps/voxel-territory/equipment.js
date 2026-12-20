@@ -78,22 +78,20 @@ export function fieldStores(scene, index, history = {}, world) {
     const { packs, post } = provisions(index);
     const healthRack = new T.Group(), ammoRack = new T.Group();
     scene.add(healthRack, ammoRack);
-    const stands = { health: new Batch(), ammo: new Batch() };
-    for (const pack of packs) {
-        if (!pack.rack) continue;
-        const { x, z, kind } = pack;
-        const racks = stands[kind];
-        racks.box(x, 0.33, z, 0.48, 0.65, 0.71, edge);
-        racks.box(x, 0.35, z, 0.51, 0.51, 0.65, olive);
-        racks.box(x, 0.642, z, 0.55, 0.055, 0.73, webbing);
-        for (const k of [-1, 1]) {
-            racks.box(x + k * 0.253, 0.32, z, 0.025, 0.36, 0.38, enamel);
-        }
-    }
-    const casing = new T.MeshLambertMaterial({ vertexColors: true });
+    const casing = model(box => {
+        box(0, 0.33, 0, 0.48, 0.65, 0.71, edge);
+        box(0, 0.35, 0, 0.51, 0.51, 0.65, olive);
+        box(0, 0.642, 0, 0.55, 0.055, 0.73, webbing);
+        for (const k of [-1, 1]) box(k * 0.253, 0.32, 0, 0.025, 0.36, 0.38, enamel);
+    });
+    casing.material.emissive.setHex(0);
+    const racks = new T.InstancedMesh(casing.geometry, casing.material, packs.length);
+    racks.name = 'Supply cabinets';
+    racks.frustumCulled = false;
+    racks.castShadow = racks.receiveShadow = true;
+    scene.add(racks);
     const signs = {};
     for (const [kind, stand] of [['health', healthRack], ['ammo', ammoRack]]) {
-        stands[kind].finish(stand, casing);
         // Keep the cabinet, but display its symbol only while it has stock.
         const mark = model(box => {
             const ink = kind === 'health' ? teal : gold;
@@ -179,9 +177,11 @@ export function fieldStores(scene, index, history = {}, world) {
         signal.material.color.set(owner === 0 ? 0xffbd63 : owner === 1 ? 0x68b4ff : 0x988d79);
         radio.visible = signal.visible = !arena(s.mode);
         ammoRack.visible = s.mode !== 'panzerfaust';
-        signs.health.count = signs.ammo.count = groups.ammo.count = groups.health.count = 0;
+        racks.count = signs.health.count = signs.ammo.count = groups.ammo.count = groups.health.count = 0;
         for (const p of s.packs || packs) {
-            if ((!ammoRack.visible && p.kind === 'ammo') || (p.owner === -1 && t < p.ready)) continue;
+            if (!ammoRack.visible && p.kind === 'ammo') continue;
+            if (p.rack) racks.setMatrixAt(racks.count++, dummy.matrix.makeTranslation(p.x, p.y, p.z));
+            if (p.owner === -1 && t < p.ready) continue;
             if (p.rack) {
                 const mark = signs[p.kind];
                 mark.setMatrixAt(mark.count++, dummy.matrix.makeTranslation(p.x, p.y, p.z));
@@ -198,6 +198,7 @@ export function fieldStores(scene, index, history = {}, world) {
             dummy.updateMatrix();
             group.setMatrixAt(group.count++, dummy.matrix);
         }
+        racks.instanceMatrix.needsUpdate = true;
         signs.health.instanceMatrix.needsUpdate = signs.ammo.instanceMatrix.needsUpdate = true;
         groups.health.instanceMatrix.needsUpdate = groups.ammo.instanceMatrix.needsUpdate = true;
     };

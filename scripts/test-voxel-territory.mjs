@@ -344,6 +344,8 @@ if (!isMainThread) {
     checkContent();
     checkControls();
     checkFeedback();
+    const { checkAudit } = await import('./test-voxel-territory-audit.mjs');
+    await checkAudit();
     for (let index = 0; index < sites.length; index++) {
         const g = createMatch({ index });
         const w = g.world;

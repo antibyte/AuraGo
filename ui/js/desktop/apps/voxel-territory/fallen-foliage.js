@@ -54,9 +54,9 @@ export function fallenBranches(world, a, crown) {
 
 // Use the same seeded tree as the renderer, independent of graphics quality.
 // Generate the source shapes once per site, only when a tree actually falls.
-const trees = new Map();
+const trees = new WeakMap();
 function branches(world, trunk) {
-    if (!trees.has(world.index)) {
+    if (!trees.has(world)) {
         const shapes = [];
         let active, layer;
         canopy(world, (x, y, z, w, h, d) => {
@@ -65,9 +65,9 @@ function branches(world, trunk) {
             const a = world.trees[i];
             active = shapes[i] = { x: a.x, z: a.z, boxes: [] };
         }, undefined, key => { layer = key; });
-        trees.set(world.index, shapes);
+        trees.set(world, shapes);
     }
-    return trees.get(world.index)[world.trees.indexOf(trunk)].boxes;
+    return trees.get(world)[world.trees.indexOf(trunk)].boxes;
 }
 
 // Binary bounds keep the per-ray cost small even with many fallen trees.

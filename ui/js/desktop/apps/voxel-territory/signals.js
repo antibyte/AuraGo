@@ -5,7 +5,7 @@ import { seconds } from './fieldwork.js';
 import { reachablePack } from './supplies.js';
 import { profile } from './loadout.js';
 import { plantRadius } from './escort.js';
-import { visible } from './world.js';
+import { visible, atFlag } from './world.js';
 
 const percent = n => Math.floor(clamp(n, 0, 1) * 100 + 1e-8) + '%';
 const remaining = n => Math.max(0, Math.ceil(n)) + ' s';
@@ -56,7 +56,7 @@ export function objectiveHint(s, a, d, tr, use, task) {
             if (s.access !== 'service') return tr(s.access === 'blocked' ? 'clearView' : 'moveCloser') + ' · ' + job;
             return command + ' · ' + job;
         }
-        if (o.tank && s.access === 'blocked') return tr('clearView');
+        if (s.access === 'blocked') return tr('clearView');
         return defending ? tr('defend') : task;
     }
     if (d <= 4.5 && o.kind === 'demolish' && !defending) {
@@ -71,8 +71,7 @@ export function objectiveHint(s, a, d, tr, use, task) {
         if (o.kind !== 'claim') return command + ' · ' + task;
         return o.contested ? tr('contested') : task;
     }
-    const [x, z] = sites[s.index].flag;
-    if ((a.x - x) ** 2 + (a.z - z) ** 2 < 16 && a.y >= -0.3) {
+    if (atFlag(sites[s.index], a, s.flagY ?? 0)) {
         const dir = Math.sign(s.flagForce), target = dir > 0 ? s.attack : 1 - s.attack;
         const flag = '⚑ ' + tr('flagPoint') + ' · ';
         if (!dir) return flag + tr('contested');

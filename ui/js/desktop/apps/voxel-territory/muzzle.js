@@ -22,7 +22,7 @@ function tip(geometry) {
 
 // A solid, stepped incandescent core reads from every angle. The outer
 // glow and fading wisps use soft depth-tested quads in the same pass.
-function emitters(root, limit) {
+function emitters(root, limit, extraHaze = 0) {
     const cells = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial({ toneMapped: false }), limit * 18);
     const halo = new T.InstancedMesh(
         new T.PlaneGeometry(),
@@ -54,7 +54,7 @@ function emitters(root, limit) {
                     #include <colorspace_fragment>
                 }`,
         }),
-        limit * 4,
+        limit * 4 + extraHaze,
     );
     cells.frustumCulled = halo.frustumCulled = false;
     cells.count = halo.count = 0;
@@ -75,6 +75,7 @@ function emitters(root, limit) {
         halo.setMatrixAt(halo.count++, matrix);
     }
     function burst(pose, age, seed, size, duration) {
+        if (halo.count + 4 > halo.instanceMatrix.count || cells.count + 17 > cells.instanceMatrix.count) return;
         const f = age / duration;
         if (f < 1) {
             const scale = size * (1 - 0.62 * f * f);
@@ -121,6 +122,14 @@ function emitters(root, limit) {
         cells,
         halo,
         burst,
+        wisp(origin, age, phase, strength) {
+            const x = age * (0.13 + 0.10 * Math.sin(phase + age * 6));
+            const y = age * (0.68 + 0.09 * Math.cos(phase));
+            const z = age * 0.11 * Math.sin(phase - age * 5);
+            matrix.makeScale(0.104 + age * 0.42, -strength * (1 - age / 0.84) ** 2, 1)
+                .setPosition(origin.x + x, origin.y + y, origin.z + z);
+            halo.setMatrixAt(halo.count++, matrix);
+        },
         clear() {
             cells.count = halo.count = 0;
         },
@@ -137,7 +146,8 @@ function emitters(root, limit) {
 // snapshots so a spectator switch cannot issue a shot or affect the worker.
 export function muzzleEffects(overlay) {
     const world = new T.Group();
-    const field = emitters(world, 16),
+    const steam = Array.from({ length: 8 }, () => ({ origin: new T.Vector3(), birth: -1 }));
+    const field = emitters(world, 16, steam.length),
         hud = emitters(overlay, 1);
     const spill = new T.PointLight(0xffa143, 0, 3.2, 1.5);
     world.add(spill);
@@ -149,16 +159,36 @@ export function muzzleEffects(overlay) {
         index,
         leg,
         closest = Infinity;
-    function begin(s, events, disabled) {
+    function begin(s, events, disabled, barrel) {
         field.clear();
         hud.clear();
         spill.intensity = 0;
         closest = Infinity;
-        if (disabled || s.index !== index || s.leg !== leg || s.time < time) live.clear();
+        const reset = disabled || s.index !== index || s.leg !== leg || s.time < time;
+        if (reset) live.clear();
         index = s.index;
         leg = s.leg;
         time = s.time;
+        // Cooling belongs to the gun, even when the shooter lets go. Detach
+        // each wisp in world space so turning the barrel leaves a rising trail.
+        const vent = !disabled && barrel && !s.gun?.broken && s.gun?.cool > 0;
+        if (reset || !vent) for (const w of steam) w.birth = -1;
         if (disabled) return;
+        if (vent) {
+            const elapsed = 5 - s.gun.cool;
+            const tick = Math.floor(elapsed / 0.11);
+            const current = steam[tick % steam.length];
+            if (current.birth !== tick) {
+                barrel.updateWorldMatrix(true, false);
+                current.origin.copy(tip(barrel.geometry)).applyMatrix4(barrel.matrixWorld);
+                current.birth = tick;
+            }
+            for (const w of steam) {
+                const age = elapsed - w.birth * 0.11;
+                if (w.birth >= 0 && age >= 0 && age < 0.84)
+                    field.wisp(w.origin, age, w.birth * 2.4, 0.34 * (s.gun.cool / 5) ** 0.8);
+            }
+        }
         for (const [id, entry] of live) if (time - entry.start >= 0.245) live.delete(id);
         for (const e of events) {
             let slot;

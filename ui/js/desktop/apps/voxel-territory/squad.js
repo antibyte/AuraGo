@@ -22,7 +22,7 @@ import { evacuate, strikeRefuge } from './evacuation.js';
 import { investigating, investigate } from './pain.js';
 import { crossesConvoy, insideConvoy } from './convoy.js';
 import { defendTunnel } from './tunnel-defense.js';
-import { descent, detour, freeFeet } from './detour.js';
+import { blockedLane, descent, detour, freeFeet } from './detour.js';
 import { canSabotage, demolitionGoal, reserveCharge } from './demolition.js';
 
 // Decisions run at 5 Hz, spread across different simulation ticks. Only the
@@ -449,12 +449,22 @@ export function think(g, a) {
 function checkProgress(g, a, pos, watch, goal) {
     if (a.crossing) return;
     if (a.timeCheck === undefined || a.timeCheck <= g.time) {
-        const stalled = Math.hypot(a.x - a.lastX, a.z - a.lastZ) < 0.5 &&
-            !a.prone && !a.using && !a.task && !a.mounted && a.vy === 0;
-        if (stalled && !freeFeet(g, a) && dist(a, pos) > 1.6 && !(watch && (a.y >= 3 || dist(a, goal) < 1.25))) {
+        const walking = !a.prone && !a.using && !a.task && !a.mounted && a.vy === 0;
+        const stalled = walking && Math.hypot(a.x - a.lastX, a.z - a.lastZ) < 0.5;
+        const seeking = walking && !(stalled && freeFeet(g, a)) && dist(a, pos) > 1.6 &&
+            !(watch && (a.y >= 3 || dist(a, goal) < 1.25));
+        if (!seeking) a.progress = null;
+        const advancing = a.recover?.lane && a.recover !== a.lastRecovery;
+        a.lastRecovery = a.recover;
+        const lane = seeking && (!a.recover || stalled) && !advancing && blockedLane(g, a, pos, stalled);
+        if (seeking && !advancing && (stalled || lane)) {
             a.stuck++;
             a.way = a.convoyPath = null;
-            a.recover = detour(g, a, pos);
+            a.recover = detour(g, a, pos, lane);
+            if (lane) {
+                a.progress = null;
+                a.diverted = lane;
+            }
         } else a.stuck = 0;
         a.timeCheck = g.time + 1.4;
         a.lastX = a.x;
@@ -606,7 +616,11 @@ function regainFooting(g, a, dt) {
     if (!a.vy && floorAt(w, x, z, y) >= y - 0.18) return false;
     if (a.target && !seesEnemy(g, a, a.target)) a.target = null;
     leaveGun(g, a);
-    a.task = a.recover = a.way = a.crossing = a.perch = a.landingAt = null;
+    // A single step down the crater rim briefly has a vertical velocity.
+    // Keep the way out while landing it. Real falls still drop the route.
+    if (!a.recover?.lane || a.vy >= 0 || !onStreet(w, a) || y - floorAt(w, x, z, y) > 0.3)
+        a.recover = null;
+    a.task = a.way = a.crossing = a.perch = a.landingAt = null;
     a.scan = a.strideX = a.strideZ = 0;
     a.using = false;
     if (!a.vy && floorAt(w, x, z, y, false, 0.34) >= y - 0.18) {
@@ -730,6 +744,7 @@ export function steer(g, a, dt) {
         walk(g, a, dx, dz, dt);
         return;
     }
+    if (a.recover?.lane && a.recover.lane.stage !== g.stage) a.recover = null;
     if (a.recover && (g.time >= a.recover.until || Math.abs(a.y - a.recover.y) > 0.45 ||
         dist(a, a.recover) < 0.23 || dist(a, a.goal) < 0.75)) {
         a.recover = g.time < a.recover.until && dist(a, a.recover) < 0.23 && dist(a, a.goal) >= 0.75
@@ -737,10 +752,10 @@ export function steer(g, a, dt) {
         a.way = null;
     }
     const goal = a.recover || a.goal;
-    const holding = a.job === 'cover' && dist(a, goal) < (a.height < 1.6 ? 1.52 : 1.16);
+    const holding = a.job === 'cover' && !a.recover && dist(a, goal) < (a.height < 1.6 ? 1.52 : 1.16);
     const changing = a.job === 'uniform' && uniformSource(g.world, g.actors, a, g.time);
     const defense = a.job === 'defendTunnel' && a.defense;
-    const preparing = a.job === 'breach' && dist(a, goal) < 1.5 && !a.target;
+    const preparing = a.job === 'breach' && !a.recover && dist(a, goal) < 1.5 && !a.target;
     const desired = defense ? (defense.phase === 'peek' && defense.screened ? 1.75 : 1.15) :
         holding || changing || preparing ? 1.15 : posture(g, a);
     // A sighting or a small correction at a waypoint must not cause a

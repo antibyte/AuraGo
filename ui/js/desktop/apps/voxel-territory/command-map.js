@@ -2,12 +2,16 @@ import { bores, contour, crosscut, east, west, perimeter, vessels, saddle, rampa
 import { passages } from './passages.js';
 import { liftTag } from './rungs.js';
 import { facadeLadder, terrainFor } from './landscape.js';
-import { groundMap } from './verges.js';
+import { groundMap, clearGroundMaps } from './verges.js';
 import { sites, spawns, arena } from './maps.js';
 
 // Cache a translucent copy of the exact surface mask, separate from the
 // GPU data. Never copy device positions into this static map layer.
 const groundLayers = [];
+export function clearMapLayers() {
+    groundLayers.length = 0;
+    clearGroundMaps();
+}
 function groundLayer(index) {
     if (groundLayers[index]) return groundLayers[index];
     const { width, height, pixels } = groundMap(index);

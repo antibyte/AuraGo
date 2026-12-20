@@ -9,13 +9,12 @@ export function routePreference(g, a) {
         !['work', 'guard', 'patrol', 'flag'].includes(a.job)) return;
     let nearby;
     for (const b of g.actors) {
-        if (b === a || b.team !== a.team || Math.abs(b.y - a.y) > 0.6 ||
-            Math.abs(b.x - a.x) > 5 || Math.abs(b.z - a.z) > 5) continue;
+        if (b === a || b.team !== a.team || Math.abs(b.y - a.y) > 0.6) continue;
         if (b.hp) {
             if (dist(a, b) > 2.8) continue;
             const p = b.way || b;
             (nearby ??= []).push({ x: p.x, z: p.z, range: 2.6, weight: 0.66 });
-        } else if (b.down > g.time + REVIVE_TIME - 5) {
+        } else if (b.down > g.time + REVIVE_TIME - 5 && dist(a, b) <= 18) {
             (nearby ??= []).push({ x: b.x, z: b.z, range: 18, weight: 0.24 });
         }
     }
@@ -27,7 +26,7 @@ export function routePreference(g, a) {
         let cost = (p.z - a.z) * bias;
         for (const b of nearby) {
             const d2 = (p.x - b.x) ** 2 + (p.z - b.z) ** 2;
-            if (d2 < b.range) cost += (b.range - d2) * b.weight;
+            if (d2 < b.range * b.range) cost += (b.range - Math.sqrt(d2)) * b.weight;
         }
         return cost;
     };

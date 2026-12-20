@@ -5,10 +5,11 @@ import { createMatch, resetRanks, snapshot, step } from '../ui/js/desktop/apps/v
 import { rankName } from '../ui/js/desktop/apps/voxel-territory/promotions.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { points, serviceGrade, suffer } from '../ui/js/desktop/apps/voxel-territory/rules.js';
-import { equipmentTick, previewLanding } from '../ui/js/desktop/apps/voxel-territory/devices.js';
+import { blast, equipmentTick, previewLanding } from '../ui/js/desktop/apps/voxel-territory/devices.js';
+import { applyCut, intactPaving, PAVING } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { placeConvoy } from '../ui/js/desktop/apps/voxel-territory/convoy.js';
 import { fieldStores } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
-import { dropPack, provisions } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
+import { dropPack, provisions, settleSupplies, reachablePack } from '../ui/js/desktop/apps/voxel-territory/supplies.js';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { drawLists } from '../ui/js/desktop/apps/voxel-territory/gpu-batches.js';
 import { uniformInstances } from '../ui/js/desktop/apps/voxel-territory/webgl-units.js';
@@ -391,6 +392,53 @@ function resupplyFeedback() {
     assert.equal(ammoReadout({ mounted: true }), '∞');
 }
 
+function craterSupplies() {
+    for (const mode of ['campaign', 'panzerfaust']) {
+        const g = createMatch({ index: 0, mode });
+        const scene = new Scene(), render = fieldStores(scene, 0);
+        const pack = g.packs[0], ammo = g.packs.find(p => p.station === pack.station && p.kind === 'ammo');
+        const n = g.packs.filter(p => p.rack).length, slots = ammo ? 2 : 1;
+        const hit = { x: pack.x, y: 0, z: pack.z, owner: 0, team: 0, kind: 'support' };
+        pack.ready = 7;
+        blast(g, hit);
+        assert.ok(Math.hypot(pack.x - hit.x, pack.z - hit.z) > 3);
+        assert.ok(!reachablePack(g.world, hit, pack));
+        assert.ok(reachablePack(g.world, { x: pack.x + 0.6, y: 0, z: pack.z, height: 1.75 }, pack));
+        assert.equal(pack.ready, 7);
+        if (ammo) {
+            assert.equal(ammo.x, pack.x);
+            assert.ok(Math.abs(ammo.z - pack.z - 0.74) < 1e-6);
+            assert.equal(ammo.ready, 0);
+        }
+        assert.ok(intactPaving(g.world, pack.x, pack.z, 0.275, 0.365));
+        render(snapshot(g), 1);
+        const racks = scene.getObjectByName('Supply cabinets'), mat = new Matrix4();
+        const mark = scene.getObjectByName('stock-health');
+        assert.equal(racks.count, n);
+        assert.equal(mark.count, 4);
+        racks.getMatrixAt(0, mat);
+        assert.ok(new Vector3().setFromMatrixPosition(mat).distanceTo(pack) < 1e-5);
+        render(snapshot(g), 8);
+        assert.equal(mark.count, 5);
+        mark.getMatrixAt(0, mat);
+        assert.ok(new Vector3().setFromMatrixPosition(mat).distanceTo(pack) < 1e-5);
+        // A thin notch under the edge can miss every sample on the centre line.
+        const { x, z } = pack, w = g.world;
+        const start = w.cuts.length;
+        applyCut(w, [x + 0.24, -0.25, z, x + 0.26, 0.2, z + 0.04, -1, PAVING]);
+        settleSupplies(g, hit, start);
+        assert.ok(Math.hypot(pack.x - x, pack.z - z) > 2);
+        // No dry footprint in range. The empty shells and supply icons vanish together.
+        const next = w.cuts.length;
+        applyCut(w, [pack.x - 7, -0.5, pack.z - 7, pack.x + 7, 0.2, pack.z + 7, -1, PAVING]);
+        settleSupplies(g, hit, next);
+        assert.ok(!g.packs.includes(pack) && !g.packs.includes(ammo));
+        render(snapshot(g), 9);
+        assert.equal(racks.count, n - slots);
+        assert.equal(mark.count, 4);
+    }
+}
+
 function packsAndFeedback() {
     const { g, p, advance } = fixture(0);
     const bag = { ...g.packs[0], x: -54.25, z: 0 };
@@ -507,6 +555,7 @@ export function checkFeedback() {
     objectives();
     resupplyFeedback();
     packsAndFeedback();
+    craterSupplies();
     batching();
     console.log('Crouch, recoil, charges, repair, pickups, respawn, HUD and draw batching passed');
 }

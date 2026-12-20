@@ -222,6 +222,15 @@ function uploads() {
     g.setDrawRange(0, 4400);
     cache.get(g);
     assert.deepEqual(writes, [[0, 0, 52800], [576, 576, 4800], [0, 0, 105600]]);
+    const pane = new BoxGeometry();
+    const tint = new BufferAttribute(new Float32Array(pane.attributes.position.count * 3), 3);
+    pane.setAttribute('color', tint);
+    cache.get(pane);
+    tint.needsUpdate = true;
+    cache.get(pane);
+    cache.get(pane);
+    assert.deepEqual(writes.slice(3), [[0, 0, 24 * 24]], 'one cold-glass upload with unchanged positions');
+    pane.dispose();
     cache.dispose();
 }
 

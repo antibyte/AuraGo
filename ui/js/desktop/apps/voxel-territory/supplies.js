@@ -2,7 +2,8 @@ import { resupply, hasFlame, tankCapacity } from './loadout.js';
 import { hold } from './fieldwork.js';
 import { rank, dist, clamp } from './maps.js';
 import { floorAt, clear, visible, withinReach } from './world.js';
-import { separateConvoy } from './convoy.js';
+import { insideConvoy, separateConvoy } from './convoy.js';
+import { intactPaving, PAVING, streetHeight } from './erosion.js';
 import { event, points } from './rules.js';
 
 // Each site has five supply racks, one radio post and two loose first-aid bags.
@@ -89,12 +90,63 @@ export function provisions(index) {
                 y: 0,
                 height: rack ? 0.82 : 0.24,
                 rack,
+                station: i,
                 ready: 0,
                 owner: -1,
             });
         }
     }
     return { packs, post: { x, z, y: 0, height: 1.3, owner: -1, progress: 0, team: -1 } };
+}
+
+// Search outwards from the original stand, preferring the side away from
+// the impact. Require room to use both slots, not just a solid centre.
+function replacement(g, blast, x, z) {
+    const w = g.world, direction = Math.atan2(z - blast.z, x - blast.x);
+    for (let r = 2.5; r <= 6; r += 0.5) for (let i = 0; i < 16; i++) {
+        const angle = direction + (i % 2 ? i + 1 : -i) * Math.PI / 16;
+        const u = x + r * Math.cos(angle), v = z + r * Math.sin(angle);
+        if (!intactPaving(w, u, v, 0.46, 0.91) || !clear(w, u, v, 0, 0.95) ||
+            insideConvoy(w.convoy, u, v, 0, 1, 0.96)) continue;
+        const near = p => (p.x - u) ** 2 + (p.z - v) ** 2 < 1.65 ** 2;
+        if (near(g.post) || near(g.objective) || Math.hypot(u - w.site.flag[0], v - w.site.flag[1]) < 1.65 ||
+            g.packs.some(near) || g.devices.some(near) || w.ladders.some(near) ||
+            g.actors.some(a => (a.hp || a.down > g.time) && Math.abs(a.y) < 1.8 && near(a)) ||
+            w.site.route.some(([tx, tz]) => (tx - u) ** 2 + (tz - v) ** 2 < 4) ||
+            w.debris.some(near) || w.burning.some(near)) continue;
+        if (floorAt(w, u, v) === 0 && floorAt(w, u, v + 0.75) === 0 && floorAt(w, u, v - 0.75) === 0)
+            return { x: u, z: v };
+    }
+}
+
+export function settleSupplies(g, blast, first) {
+    const w = g.world;
+    if (!w.paving) return;
+    while (first < w.cuts.length && w.cuts[first][7] !== PAVING) first++;
+    if (first === w.cuts.length) return;
+    // All cuts of this blast are now present. Move both slots exactly once,
+    // retaining individual refill timers and any live bot references.
+    for (const p of g.packs) {
+        if (!p.rack) {
+            if (p.y <= 0) p.y = Math.min(p.y, streetHeight(w, p.x, p.z));
+            continue;
+        }
+        if (p.kind !== 'health') continue;
+        const ammo = g.packs.find(q => q.rack && q.station === p.station && q.kind === 'ammo');
+        const z = ammo ? (p.z + ammo.z) / 2 : p.z;
+        if (intactPaving(w, p.x, z, 0.275, ammo ? 0.735 : 0.365)) continue;
+        const spot = replacement(g, blast, p.x, z);
+        if (!spot) {
+            g.packs = g.packs.filter(q => q !== p && q !== ammo);
+            continue;
+        }
+        p.x = spot.x;
+        p.z = spot.z - (ammo ? 0.37 : 0);
+        if (ammo) {
+            ammo.x = spot.x;
+            ammo.z = spot.z + 0.37;
+        }
+    }
 }
 
 export function wants(a, kind) {

@@ -1,4 +1,5 @@
 import { wrap } from './maps.js';
+import { bores, east, overlook, saddle } from './frostpass.js';
 import { focusHeight, visible, withinReach } from './world.js';
 
 const teamRadius = 20;
@@ -9,6 +10,21 @@ const halfView = 1.35;
 // Keep optical identification separate from hearing and from the geometry
 // checks used for navigation, physical interaction and cover tests.
 export function inView(w, a, b) {
+    // At the depot gun a silhouette against either dark portal is not an
+    // identification. Apply this before target selection AND while tracking.
+    // The ridge above, incoming grenades and nearby infantry keep normal sight.
+    if (w.pass && !a.human && b.hp != null && b.y < saddle.lip && b.x < east + 4 &&
+        (a.mounted || (a.job === 'gunner' && a.y >= overlook[3] &&
+            (a.x - overlook[0]) ** 2 + (a.z - overlook[1]) ** 2 < 4))) {
+        // Project targets beyond the far entrance onto the visible portal.
+        // At the near end, allow for someone stepping sideways into daylight.
+        const z = b.x < east ? a.z + (b.z - a.z) * (a.x - east) / (a.x - b.x) : b.z;
+        const out = Math.max(0, b.x - east);
+        for (const bore of bores) {
+            const side = Math.max(0, Math.abs(z - bore.z) - bore.width / 2);
+            if (out * out + side * side < 16) return false;
+        }
+    }
     const dx = b.x - a.x, dz = b.z - a.z, dy = b.y - a.y;
     const dark = w.site.mood === 'night' || w.site.mood === 'ember' || a.y < -1 || b.y < -1;
     const flat = dx * dx + dz * dz;

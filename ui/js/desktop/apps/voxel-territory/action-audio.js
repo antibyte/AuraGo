@@ -1,4 +1,5 @@
 import { bodyHits, takeRotation } from './audio-takes.js';
+import { armourTakes } from './mechanical.js';
 
 // Small world sounds share a bounded secondary channel. Keep their clock
 // and pitch variations out of the simulation and its random stream.
@@ -24,6 +25,7 @@ const metal = new Set(['gate', 'vehicle', 'rail', 'steel', 'tank', 'barrel', 'wa
 
 export function actionAudio() {
     const bodyHit = takeRotation(bodyHits);
+    const ricochet = takeRotation(armourTakes);
     const poses = new Map(), next = new Map(), rockets = new Map();
     let last = -1, listener, stage, point, post, flag, broken;
     function reset() {
@@ -51,7 +53,7 @@ export function actionAudio() {
             if (level < 0.005) return;
             const variation = ((Math.floor(t * 17) + (p.id ?? 0)) % 7 - 3) * 0.017;
             const pan = (z * cos - x * sin) / (d + 0.65);
-            const path = name.startsWith('mechanical/') ? name : 'foley/' + name;
+            const path = name === 'armour' ? ricochet() : name.startsWith('mechanical/') ? name : 'foley/' + name;
             emit(path, level, pan, delay, pitch + variation, indoor, !s.camera && p.id === ear.id && d < 0.6);
             next.set(key, t + gap);
         }
@@ -88,6 +90,8 @@ export function actionAudio() {
                         else if (!(next.get('body-hit') > t))
                             at(ear, bodyHit(), 0.39, 3, 1, 0, 0.055, 'body-hit');
                     } else if (!own) at(end, 'hit', 0.2, 8, 0.87);
+                } else if (e.armour) {
+                    at(end, 'armour', 0.23, 18, 1, 0, 0.065);
                 } else if (e.surface || e.metal) {
                     const clip = e.cut === 'shattered' ? 'glass' : e.cut === 'cracked' ? 'glass-chip' :
                         e.metal || metal.has(e.surface) ? 'deflect' : wood.has(e.surface) ? 'smash' : 'chip';
@@ -156,7 +160,7 @@ export function actionAudio() {
             if (post !== s.post?.owner && s.post) at(s.post, 'latch', 0.36, 10);
             if (flag !== s.flag && world.site.flag) {
                 const [x, z] = world.site.flag;
-                at({ x, z }, 'kit', 0.42, 14, 0.7);
+                at({ x, z, y: s.flagY }, 'kit', 0.42, 14, 0.7);
             }
         }
         stage = s.stage;

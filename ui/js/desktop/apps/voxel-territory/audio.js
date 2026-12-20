@@ -1,4 +1,4 @@
-import { mechanicalBuffer, mechanicalCues, repairTools, jetSound } from './mechanical.js';
+import { armourBuffer, mechanicalBuffer, mechanicalCues, repairTools, jetSound } from './mechanical.js';
 import { actionAudio } from './action-audio.js';
 import { postReceiver } from './post-radio.js';
 import { bodyHits, bulbs, fourTakes, hitVoices, takeRotation } from './audio-takes.js';
@@ -169,6 +169,13 @@ export function createAudio(asset, options) {
                 wave[i] = Math.sin(2 * Math.PI * t * (820 - 2200 * t)) * Math.min(1, t * 250) * (1 - 10 * t) ** 2;
             }
             cache.set(path, Promise.resolve(tone));
+        }
+        if (path.startsWith('mechanical/armour-') && !cache.has(path)) {
+            const layers = [buffer('foley/helmet'), buffer('foley/deflect')];
+            cache.set(path, Promise.all(layers).then(([plate, glance]) => {
+                if (!plate || !glance) cache.delete(path);
+                return dead ? null : armourBuffer(context, path, plate, glance);
+            }));
         }
         if (path.startsWith('mechanical/') && !cache.has(path)) {
             const name = path.slice(11);
@@ -341,7 +348,7 @@ export function createAudio(asset, options) {
         buffer('foley/rocket-launch');
         buffer('foley/rocket-impact');
         buffer('foley/gas-grenade');
-        for (const id of ['hit', 'helmet', 'static', 'switch', 'fall', 'rubble', 'impact']) buffer('foley/' + id);
+        for (const id of ['hit', 'helmet', 'deflect', 'static', 'switch', 'fall', 'rubble', 'impact']) buffer('foley/' + id);
         for (const id of ['pressure', 'trunk-snap', 'pack-medical', 'pack-ammo']) buffer('foley/' + id);
         for (const id of ['kit', 'draw', 'body', 'rung', 'brass', 'chip', 'pin', 'map-fold', 'latch', 'post-radio']) buffer('foley/' + id);
         if (index === 0 || index === 4 || index === 6)

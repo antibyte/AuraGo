@@ -67,8 +67,12 @@ function rosters() {
     assert.equal(createMatch({ teamSize: 12 }).teamSize, 8);
     assert.equal(createMatch({ index: 5, teamSize: 8 }).duration, 1320);
     assert.equal(createMatch({ index: 5, teamSize: 16 }).duration, 1380);
-    assert.equal(createMatch({ index: 6, teamSize: 8 }).duration, 345);
-    assert.equal(createMatch({ index: 6, teamSize: 16 }).duration, 360);
+    for (const teamSize of [8, 16]) {
+        const options = { index: 6, teamSize };
+        assert.equal(createMatch(options).duration, 900);
+        assert.equal(createMatch({ ...options, mode: 'survival' }).duration, 180);
+        assert.equal(createMatch({ ...options, mode: 'panzerfaust' }).duration, 300);
+    }
 }
 
 function teamwork(teamSize) {
@@ -187,15 +191,19 @@ function engineerRaids() {
         g.contacts = [[], []];
         const contacts = g.contacts[a.team];
         g.time = 44;
-        contacts.push({ x: s.x + 6, z: s.z, y: 0, at: 44 });
+        const enemies = g.actors.filter(b => b.team !== a.team);
+        contacts.push({ x: s.x + 6, z: s.z, y: 0, at: 44, id: enemies[0].id, life: enemies[0].life });
         assert.ok(!demolitionGoal(g, a), 'single passer-by');
-        contacts.push({ x: s.x + 7, z: s.z, y: 0, at: 44 });
+        contacts.push({ x: s.x + 7, z: s.z, y: 0, at: 44, id: enemies[1].id, life: enemies[1].life });
         Object.assign(ally, { x: s.x, z: s.z, y: s.levels[0], hp: 100 });
         g.time += 2;
         assert.ok(!demolitionGoal(g, a), 'friendly sniper above');
         ally.hp = 0;
         g.time += 2;
         assert.equal(demolitionGoal(g, a)?.s, s, 'enemy group near a commanding tower');
+        enemies[1].life++;
+        assert.ok(!demolitionGoal(g, a), 'respawn did not cancel the old plan');
+        assert.ok(!s.claimUntil, 'cancelled plan still reserved the tower');
     }
     for (const tower of [true, false]) {
         const g = createMatch({ index: 0, teamSize: 16, botsOnly: true, seed: 1000 });
@@ -207,11 +215,15 @@ function engineerRaids() {
         g.tick = 5040;
         g.contacts = [[], []];
         const enemy = g.actors.find(b => b.team !== a.team);
-        const contact = { x: s.x, z: s.z, y: s.levels[0], at: 20 };
+        const contact = { x: s.x, z: s.z, y: s.levels[0], at: 20, id: enemy.id, life: enemy.life };
         g.contacts[a.team][enemy.id] = contact;
         assert.ok(!demolitionGoal(g, a), 'old sighting');
         a.assessAt = 0;
         contact.at = g.time;
+        enemy.life++;
+        assert.ok(!demolitionGoal(g, a), 'sighting from previous life');
+        a.assessAt = 0;
+        contact.life = enemy.life;
         const plan = demolitionGoal(g, a);
         assert.equal(plan?.s, s);
         for (let i = 0; i < 420 && !g.devices.length; i++) {

@@ -23,26 +23,32 @@ export function gpuLight() {
 // rejected adapter, cancellation or late startup leaves the canvas unbound.
 export async function prepareWebGPU(signal, api = globalThis.navigator?.gpu) {
     if (!api || signal?.aborted) return null;
-    let device, timeout, cancelled = false, fault = null;
+    let device, timeout, cancelled = false, fault = null, destroyed = false;
+    // Timeout, late initialization and fallback share ownership of one device.
+    function destroy() {
+        if (!device || destroyed) return;
+        destroyed = true;
+        device.destroy();
+    }
     const init = async () => {
         const adapter = await api.requestAdapter({ powerPreference: 'high-performance' });
         if (!adapter || cancelled || signal?.aborted || adapter.info?.isFallbackAdapter || adapter.isFallbackAdapter) return null;
         device = await adapter.requestDevice();
-        if (cancelled || signal?.aborted) { device.destroy(); return null; }
+        if (cancelled || signal?.aborted) { destroy(); return null; }
         device.lost.then(info => { fault ??= info.message || info.reason; });
         device.addEventListener('uncapturederror', event => { fault ??= event.error.message; });
         const format = api.getPreferredCanvasFormat();
         const pipes = await pipelines(device, format);
-        if (cancelled || signal?.aborted || fault) { device.destroy(); return null; }
-        return { device, format, pipes, error: () => fault,
+        if (cancelled || signal?.aborted || fault) { destroy(); return null; }
+        return { device, destroy, format, pipes, error: () => fault,
             adapter: [adapter.info?.vendor, adapter.info?.architecture].filter(Boolean).join(' ') || 'WebGPU' };
     };
     try {
         return await Promise.race([init(), new Promise(resolve => {
-            timeout = setTimeout(() => { cancelled = true; device?.destroy(); resolve(null); }, 10000);
+            timeout = setTimeout(() => { cancelled = true; destroy(); resolve(null); }, 10000);
         })]);
     } catch (error) {
-        device?.destroy();
+        destroy();
         console.warn('Voxel Territory WebGPU initialization failed', error.message);
         return null;
     } finally { clearTimeout(timeout); }
@@ -111,7 +117,7 @@ function submitMeshes(pass, jobs, pipeline, material, alpha) {
     }
 }
 
-export function nativeRenderer(canvas, { device, format, pipes, adapter, error }) {
+export function nativeRenderer(canvas, { device, destroy, format, pipes, adapter, error }) {
     const context = canvas.getContext('webgpu');
     if (!context) throw Error('WebGPU presentation is unavailable');
     context.configure({ device, format, alphaMode: 'opaque' });
@@ -286,7 +292,7 @@ export function nativeRenderer(canvas, { device, format, pipes, adapter, error }
             textures?.dispose();
             buffer?.dispose();
             context.unconfigure();
-            device.destroy();
+            destroy();
         },
     };
 }

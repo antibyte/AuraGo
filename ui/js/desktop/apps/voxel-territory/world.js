@@ -1,6 +1,6 @@
 import { treatment } from './fieldwork.js';
 import { ladderLayout, liftTag } from './rungs.js';
-import { routeField } from './physics.js';
+import { routeField, updateRoutes } from './physics.js';
 import { frames } from './stability.js';
 import { solidEntry, streetHeight, windowRows, indexWindows, throughWindow } from './erosion.js';
 import { damagedFront } from './ruins.js';
@@ -490,7 +490,7 @@ export function rebuild(w, local = false) {
     }
     w.walk = walk;
     w.level = level;
-    w.fields.clear();
+    const previous = w.links;
     // A changed graph needs a fresh identity for the WASM upload and local
     // detours. Share untouched rows, never mutate an older graph's edges.
     const links = w.links = affected ? w.links.slice() : new Array(walk.length);
@@ -522,6 +522,21 @@ export function rebuild(w, local = false) {
     }
     const lift = w.pass?.lift;
     if (lift && !lift.gaps) join(cell(lift.x, lift.z), cell(lift.wall, lift.z));
+    if (!affected) w.fields.clear();
+    else {
+        // A removed shortest-path edge or a new shortcut can change any
+        // descendant. Retain a field only if neither is possible anywhere.
+        for (const i of affected) {
+            const old = previous[i], row = links[i];
+            if (row.length === old.length && row.every((v, j) => v === old[j])) continue;
+            const lost = old.filter(j => !row.includes(j)), added = row.filter(j => !old.includes(j));
+            for (const [goal, costs] of w.fields) {
+                if (!walk[goal] || (costs[i] && (lost.some(j => costs[j] === costs[i] + 1) ||
+                    added.some(j => !costs[j] || costs[j] > costs[i] + 1)))) w.fields.delete(goal);
+            }
+        }
+        updateRoutes(previous, links, affected);
+    }
     if (shutter) {
         // Only two rows change. Give authorised walkers their own shortest
         // paths and cache, without rebuilding the world for each visitor.
@@ -541,14 +556,33 @@ export function onStreet(w, p) {
         !(w.tunnel && opening(w.tunnel, p.x, p.z)));
 }
 
+// The foundry flag sits on a destructible walkway. Follow its actual
+// support rather than permanently pinning the capture zone to one storey.
+export function flagHeight(w) {
+    const [x, z] = w.site.flag;
+    return floorAt(w, x, z, ceiling, true);
+}
+export function atFlag(site, a, height) {
+    const [x, z] = site.flag;
+    return Math.abs(a.y - height) <= 1 && (a.x - x) ** 2 + (a.z - z) ** 2 < 16;
+}
+
 export function nearest(w, x, z, y = 0) {
     const offset = w.tunnel && y < -0.01 && (y < -0.8 || opening(w.tunnel, x, z)) ? layer : 0;
     const i = offset + cell(clamp(x, -58, 58), clamp(z, -37, w.maxZ));
     if (w.walk[i]) return i;
+    const column = i % WIDTH;
     for (let r = 1; r < 24; r++)
         for (let d = -r; d <= r; d++) {
-            for (const k of [r + d * WIDTH, -r + d * WIDTH, d + r * WIDTH, d - r * WIDTH])
-                if (i + k >= offset && i + k < offset + layer && w.walk[i + k]) return i + k;
+            const row = i + d * WIDTH;
+            if (row >= offset && row < offset + layer) {
+                if (column + r < WIDTH && w.walk[row + r]) return row + r;
+                if (column >= r && w.walk[row - r]) return row - r;
+            }
+            if (column + d < 0 || column + d >= WIDTH) continue;
+            const next = i + d + r * WIDTH, prev = i + d - r * WIDTH;
+            if (next < offset + layer && w.walk[next]) return next;
+            if (prev >= offset && w.walk[prev]) return prev;
         }
     throw Error('Inaccessible position');
 }

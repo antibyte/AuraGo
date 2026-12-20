@@ -301,9 +301,9 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                 event.preventDefault();
                 canvas.dispatchEvent(new Event('webglcontextlost'));
             });
-            gpu?.dispose();
+            if (gpu) gpu.dispose();
+            else native?.destroy();
             gpu = null;
-            native?.device.destroy();
             post?.dispose();
             post = null;
             rebuildView = true;
@@ -554,7 +554,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         camera.updateProjectionMatrix();
         const reduced = options.reduced;
         const shake = pulse(s, events, reduced || menu || free || s.aerial);
-        flashes.begin(s, events, menu || reduced);
+        flashes.begin(s, events, menu || reduced, barrel);
         extras.visible = menu && !!s.camera && (s.training || (s.shot > 0 && s.shot < 4));
         if (extras.visible) cast(s, world, clock, reduced);
         if (menu) {

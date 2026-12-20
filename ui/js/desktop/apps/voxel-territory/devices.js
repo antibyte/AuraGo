@@ -1,5 +1,6 @@
 import { bounce, fuse, interval } from './grenade.js';
 import { gunBlast } from './placement.js';
+import { settleSupplies } from './supplies.js';
 import { grenadeAlert } from './evacuation.js';
 import { endpoint, pressure, pressureRadius, airRadius, slideBody } from './pressure.js';
 import { hold, seconds } from './fieldwork.js';
@@ -130,6 +131,7 @@ export function blast(g, p) {
         masonry.panels = destroyed.filter((b) => b.kind === 'panel').map((b) => b.id);
     }
     breakCover(g, destroyed, opened);
+    settleSupplies(g, p, first);
     for (const { b, distance } of crates) {
         wearCrate(g, b, owner, p.x, Math.round(2.35 * power * (1 - distance / range)));
     }
@@ -202,6 +204,8 @@ function reactions(g) {
 export function impactCover(g, hit, contact, dx, dy, dz, power, owner) {
     const b = hit.box;
     const wall = b && hit.distance === hit.range;
+    if (wall && (b.kind === 'convoy' ? g.world.convoy?.tank : b.assembly?.model === 'tank'))
+        contact.armour = true;
     // A stationary decal would float in mid-air when the wagon moves.
     if (wall && (b.kind === 'convoy' || b.kind === 'emplacement' || b.kind === 'shutter'))
         return Object.assign(contact, { metal: true });

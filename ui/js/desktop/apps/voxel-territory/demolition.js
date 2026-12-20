@@ -62,13 +62,18 @@ function footing(g, a, s, sight) {
     return best;
 }
 
+// A frozen sighting must never be retargeted to a new life in the same slot.
+const current = (g, c) => c && g.actors[c.id]?.life === c.life && c.life !== undefined;
+const credible = (g, plan) => plan.reports.every(c => current(g, c));
+
 export function demolitionGoal(g, a) {
     if (a.launcherOnly || a.perch || a.crossing || a.avoidFire || a.scan || a.shield > g.time ||
         Math.abs(a.y) > 0.5 || a.deviceAt > g.time || a.charge < costFor('bomb', rank(a.xp[2])) ||
         reserveCharge(g, a) || g.duration - g.time < seconds.bomb + fuseSeconds) return;
     const plan = a.demolition;
     if (plan && plan.life === a.life && plan.stage === g.stage && plan.until > g.time && intact(plan.part) &&
-        !unsafe(g, a, plan.s, plan)) return plan;
+        credible(g, plan) && !unsafe(g, a, plan.s, plan)) return plan;
+    if (plan && plan.s.claimUntil === plan.until + seconds.bomb) plan.s.claimUntil = 0;
     a.demolition = null;
     if (a.assessAt > g.time) return;
     a.assessAt = g.time + 1.1;
@@ -80,11 +85,12 @@ export function demolitionGoal(g, a) {
         if (d > 21 || s.claimUntil > g.time) continue;
         // Use the team's last sighting only. A single passer-by on the
         // ground is not enough to justify abandoning the objective.
-        let sight, threat, nearby = 0, approach;
+        let sight, threat, approach;
+        const nearby = [];
         for (const c of contacts) {
-            if (!c || c.y < -0.5 || g.time - c.at > 10) continue;
+            if (!current(g, c) || c.y < -0.5 || g.time - c.at > 10) continue;
             if (d <= 12 && dist(c, s) <= 11) {
-                nearby++;
+                nearby.push(c);
                 approach = c;
             }
             if (!inside(s, c)) continue;
@@ -94,11 +100,15 @@ export function demolitionGoal(g, a) {
             }
             sight = c;
         }
-        if (!threat && (nearby < 2 || !overlooks(g, s))) continue;
+        if (!threat && (nearby.length < 2 || !overlooks(g, s))) continue;
         const value = d + (threat ? 0 : 6);
         if (value >= score) continue;
         const goal = footing(g, a, s, threat || approach);
-        if (goal) { best = goal; score = value; }
+        if (goal) {
+            goal.reports = threat ? (threat.y >= 3 ? [threat] : [sight, threat]) : nearby.slice(-2);
+            best = goal;
+            score = value;
+        }
     }
     if (best) {
         best.s.claimUntil = best.until + seconds.bomb;
@@ -109,7 +119,7 @@ export function demolitionGoal(g, a) {
 export function canSabotage(g, a) {
     const plan = a.demolition;
     if (!plan || plan.life !== a.life || plan.stage !== g.stage || reserveCharge(g, a) ||
-        !intact(plan.part) || dist(a, plan) > 1.1) return false;
+        !credible(g, plan) || !intact(plan.part) || dist(a, plan) > 1.1) return false;
     const at = groundContact(g, a);
     return at.clearSpot && inside(plan.s, at) && dist(at, plan.part) < 2.12 && !unsafe(g, a, plan.s, at);
 }

@@ -1,5 +1,38 @@
 import { random } from './maps.js';
 
+// Hull strike and receding ricochet. Each mix changes the plate resonance,
+// pitch drop, separation and tail. Render once per take, never per round.
+const armour = [
+    [0.61, 1.16, 0.008, 0.34, 0.21],
+    [0.72, 0.91, 0.016, 0.49, 0.25],
+    [0.54, 1.29, 0.004, 0.42, 0.18],
+    [0.79, 1.04, 0.012, 0.57, 0.28],
+    [0.66, 0.82, 0.006, 0.28, 0.23],
+];
+export const armourTakes = armour.map((_, i) => 'mechanical/armour-' + (i + 1));
+
+export function armourBuffer(context, name, plate, glance) {
+    if (!plate || !glance) return plate || glance;
+    const [pitch, speed, delay, mix, tail] = armour[Number(name.at(-1)) - 1];
+    const rate = context.sampleRate || 48000;
+    const buffer = context.createBuffer(1, Math.round(tail * rate), rate);
+    const out = buffer.getChannelData(0), hit = plate.getChannelData(0), ring = glance.getChannelData(0);
+    function sample(data, index) {
+        const n = Math.floor(index);
+        return n + 1 < data.length ? data[n] + (data[n + 1] - data[n]) * (index - n) : 0;
+    }
+    let peak = 0.01;
+    for (let i = 0; i < out.length; i++) {
+        const t = i / rate, u = t - delay;
+        const contact = sample(hit, t * pitch * plate.sampleRate);
+        const ricochet = u < 0 ? 0 : sample(ring, u * speed * (1 - 0.21 * u / tail) * glance.sampleRate);
+        out[i] = ((1 - mix) * contact + mix * ricochet) * Math.min(1, i / 8, (1 - t / tail) * 2.2);
+        peak = Math.max(peak, Math.abs(out[i]));
+    }
+    for (let i = 0; i < out.length; i++) out[i] *= 0.78 / peak;
+    return buffer;
+}
+
 // Short, dry contacts rendered once per audio context. Each contact has its
 // own noise transient and three independently damped material resonances.
 const profiles = {

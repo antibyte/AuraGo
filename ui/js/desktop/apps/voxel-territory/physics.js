@@ -24,18 +24,30 @@ function instantiate() {
 }
 export const kernel = instantiate();
 
+function uploadRow(k, links, i) {
+    const row = links[i], base = i * 11;
+    if (row.length > 10) return false;
+    k.graph[base] = row.length;
+    for (let j = 0; j < row.length; j++) k.graph[base + j + 1] = row[j];
+    return true;
+}
+
+// Patch only the graph actually resident in WASM. A different match,
+// oversized row or unavailable kernel falls back to the full load below.
+export function updateRoutes(previous, links, changed, k = kernel) {
+    if (!k || k.loaded !== previous || links.length !== previous.length) return;
+    k.loaded = null;
+    for (const i of changed) if (!uploadRow(k, links, i)) return;
+    k.loaded = links;
+}
+
 // Rebuild replaces the graph, including both tunnel layers and ladder edges.
 // Never alias a cached result to the next query's scratch buffer.
 export function routeField(links, goal, k = kernel) {
     if (!k || links.length > k.costs.length) return null;
     if (k.loaded !== links) {
         k.loaded = null;
-        for (let i = 0; i < links.length; i++) {
-            const row = links[i], base = i * 11;
-            if (row.length > 10) return null;
-            k.graph[base] = row.length;
-            for (let j = 0; j < row.length; j++) k.graph[base + j + 1] = row[j];
-        }
+        for (let i = 0; i < links.length; i++) if (!uploadRow(k, links, i)) return null;
         k.loaded = links;
     }
     k.api.routes(links.length, goal);

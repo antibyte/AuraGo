@@ -110,6 +110,9 @@ const density = 6,
     width = 120 * density,
     height = 80 * density;
 const cache = [];
+export function clearGroundMaps() {
+    cache.length = 0;
+}
 export function groundMap(index) {
     if (cache[index]) return cache[index];
     const site = sites[index],

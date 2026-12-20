@@ -136,6 +136,19 @@ export function streetHeight(w, x, z) {
     return y;
 }
 
+// A narrow cut between two sample points can still undercut a rack.
+// Query all half-metre cells touched by its base, then the actual cut edges.
+export function intactPaving(w, x, z, rx, rz) {
+    if (!w.paving) return true;
+    for (let i = Math.floor((x - rx) * 2); i <= (x + rx) * 2; i++)
+        for (let j = Math.floor((z - rz) * 2); j <= (z + rz) * 2; j++) {
+            const cuts = w.paving.holes.get(key(i / 2, -0.01, j / 2));
+            if (cuts) for (const c of cuts)
+                if (c[0] < x + rx && c[3] > x - rx && c[2] < z + rz && c[5] > z - rz) return false;
+        }
+    return true;
+}
+
 // A landed solid can straddle two steps. Keep it as long as it touches
 // the rim, but never let the old street plane serve as a hidden footing.
 export function rubbleSeat(w, x, z, rx, rz) {
@@ -147,9 +160,41 @@ export function rubbleSeat(w, x, z, rx, rz) {
     return y;
 }
 
+export function intersectsPart(a, c) {
+    return a.x0 < c[3] && a.x1 > c[0] && a.z0 < c[5] && a.z1 > c[2] && a.y < c[4] && a.y + a.h > c[1];
+}
+
+// All strips and window reveals of one facade share a broad phase. Preserve
+// wall order, including neighbours, so mass and replay stay deterministic.
+export function fallParts(w, cuts, start, end) {
+    if (start >= end) return [];
+    const box = cuts[start].slice(0, 6);
+    for (let i = start + 1; i < end; i++) {
+        const c = cuts[i];
+        for (let d = 0; d < 3; d++) {
+            box[d] = Math.min(box[d], c[d]);
+            box[d + 3] = Math.max(box[d + 3], c[d + 3]);
+        }
+    }
+    return w.walls.filter(a => !a.gone && intersectsPart(a, box) && structure.has(a.kind));
+}
+
+// Windows may cross the seam between wall volumes. Index the append-only
+// wall list once per world rather than scanning the town for each pane.
+function blockParts(w, block) {
+    const index = w.windowParts ??= { byBlock: new Map(), next: 0 };
+    while (index.next < w.walls.length) {
+        const part = w.walls[index.next++];
+        if (part.block === undefined) continue;
+        if (!index.byBlock.has(part.block)) index.byBlock.set(part.block, []);
+        index.byBlock.get(part.block).push(part);
+    }
+    return index.byBlock.get(block);
+}
+
 // The compact edit log belongs to this match and leg. The worker transfers
 // only its new tail. A rebuilt view can replay the full sequence locally.
-export function applyCut(w, c, released) {
+export function applyCut(w, c, released, candidates) {
     if (c[7] === TREE) {
         const a = w.walls[c[6]];
         a.fall = c[8];
@@ -172,7 +217,7 @@ export function applyCut(w, c, released) {
         // A rendered prop can span several boxes with air between them.
         for (const id of w.walls[c[6]].assembly.sections) {
             const part = w.walls[id];
-            if (!overlaps(bounds(part), c)) continue;
+            if (!intersectsPart(part, c)) continue;
             indexHole(part, c);
             part.solids = subtract(part.solids || [bounds(part)], c);
         }
@@ -208,9 +253,10 @@ export function applyCut(w, c, released) {
         w.rubble.push(b);
     } else if (c[7] === FALL) {
         const owner = w.frames[c[9]];
-        for (const a of owner?.parts || w.walls) {
-            if (a.gone || (!owner && !structure.has(a.kind)) || a.lining || !overlaps(bounds(a), c)) continue;
+        for (const a of owner?.parts || candidates || w.walls) {
+            if (a.gone || a.lining || !intersectsPart(a, c) || (!owner && !structure.has(a.kind))) continue;
             const solids = a.solids || [bounds(a)];
+            if (a.solids && !solids.some(b => overlaps(b, c))) continue;
             if (released) for (const b of solids) {
                 if (!overlaps(b, c)) continue;
                 released.push([Math.max(b[0], c[0]), Math.max(b[1], c[1]), Math.max(b[2], c[2]),
@@ -222,8 +268,8 @@ export function applyCut(w, c, released) {
     } else if (c[7] !== DECOR) {
         const a = w.walls[c[6]];
         if (c[7] === 1 && a?.block !== undefined) {
-            for (const part of w.walls) {
-                if (part.block === a.block && overlaps(bounds(part), c)) indexHole(part, c);
+            for (const part of blockParts(w, a.block)) {
+                if (intersectsPart(part, c)) indexHole(part, c);
             }
         } else if (a) {
             indexHole(a, c);

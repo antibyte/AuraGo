@@ -1,6 +1,6 @@
 import { boxFinish, patchFinish } from './surface-materials.js';
 import { applyFinish } from './surface-light.js';
-import { bulb } from './lamp-damage.js';
+import { bulb, windowEmission } from './lamp-damage.js';
 import * as T from 'three';
 import { landmarkDetail, telescope, blades } from './landmarks.js';
 import { frontage, verge, ridge } from './district.js';
@@ -20,6 +20,7 @@ import { surfaceCoordinates } from './soot.js';
 import { passScenery, passMachinery, depotDoor } from './frostview.js';
 import { east, gateX, west } from './frostpass.js';
 import { ladderLayout } from './rungs.js';
+import { flagHeight } from './world.js';
 
 // Bake static, colour-graded architecture into spatially culled, indexed batches.
 // The shader adds stone, grain and plaster detail on a fixed world-space grid.
@@ -334,8 +335,11 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
                     const off = side * (depth / 2 + 0.295);
                     const sheet = [x + (axis ? off : u), y, z + (axis ? u : off),
                         axis ? 0.055 : 1.13, pane, axis ? 1.13 : 0.055];
-                    glass.box(...sheet, warm ? 0xfff2dc : 0x90b9cc);
-                    if (warm) land.field?.emission?.(...sheet, 0xffc475, 0.64);
+                    const lens = glass.box(...sheet, warm ? 0xfff2dc : 0x90b9cc);
+                    if (warm) {
+                        if (lens) lens.warmPane = true;
+                        land.field?.emission?.(...sheet, ...windowEmission);
+                    }
                     face(u, y, 0.34, 0.075, pane + 0.07, 0.1, trim);
                     face(u, y + pane * 0.13, 0.34, 1.2, 0.085, 0.1, trim);
                     face(u, y - half, 0.3, 1.6, 0.14, 0.42, stone);
@@ -717,7 +721,9 @@ export function town(w, root, mat, lightMat, field = null, fires = []) {
         const side = width < depth;
         B(x, y, z, side ? 0.008 : width, height, side ? depth : 0.008, 0x53463c);
         B(x, y + height * 0.24, z, side ? 0.012 : width, height * 0.52, side ? depth : 0.012, 0x947d66);
-        windows.box(x, y, z, width, height, depth, 0xfff1d8);
+        const lens = windows.box(x, y, z, width, height, depth, 0xfff1d8);
+        // The launch beyond the quay has its own power supply.
+        if (lens && (kind !== 'light' || z < site.water)) lens.warmPane = true;
     });
     const warmGlass = glazing(site);
     warmGlass.opacity = 0.36;
@@ -749,12 +755,12 @@ function signals(w, root, mat, lightMat) {
         if (i % 5 !== 0) rim.box(Math.cos(theta) * 4.38, 0.043, Math.sin(theta) * 4.38, 0.31, 0.012, 0.31, 0xecad43);
     }
     rim.finish(current, lightMat, false);
-    const banner = (x, z) => {
+    const banner = (x, z, parent = root) => {
         const pole = new Batch();
         pole.box(x, 1.87, z, 0.09, 3.74, 0.09, iron);
         pole.box(x, 3.77, z, 0.17, 0.17, 0.17, brass);
         pole.box(x, 0.13, z, 0.44, 0.28, 0.44, stone);
-        pole.finish(root, mat);
+        pole.finish(parent, mat);
         const cloth = new T.Group(),
             squares = new Batch();
         for (let i = 0; i < 12; i++) {
@@ -764,14 +770,16 @@ function signals(w, root, mat, lightMat) {
         }
         const dye = new T.MeshLambertMaterial({ vertexColors: true });
         squares.finish(cloth, dye);
-        root.add(cloth);
+        parent.add(cloth);
         return (side, y, t) => {
             dye.color.set(side === 0 ? 0xe0b459 : side === 1 ? 0x6199ac : 0xf4edc8);
             cloth.position.set(x, y, z);
             cloth.rotation.y = 0.3 * Math.sin(t * 1.6 + x);
         };
     };
-    const flag = banner(...w.site.flag);
+    const flagRoot = new T.Group();
+    root.add(flagRoot);
+    const flag = banner(...w.site.flag, flagRoot);
     const captures = [];
     for (const [i, [x, z, kind]] of w.site.route.entries()) {
         if (kind === 'escort') continue;
@@ -801,6 +809,7 @@ function signals(w, root, mat, lightMat) {
         const o = s.objective;
         current.visible = !!o.kind && s.shot === undefined && !arena(s.mode);
         if (o.kind) current.position.set(o.x, 0, o.z);
+        flagRoot.position.y = s.flagY ?? flagHeight(w);
         flag(s.flag, 3.18, t);
         for (const [i, show] of captures) {
             const progress = i < s.stage ? 1 : i === s.stage ? s.progress : 0;

@@ -14,6 +14,7 @@ import { createMatch, snapshot, step } from '../ui/js/desktop/apps/voxel-territo
 import { activate, blast } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { fallingBlocks, landingPatches } from '../ui/js/desktop/apps/voxel-territory/falling-blocks.js';
 import { mountedWeapon } from '../ui/js/desktop/apps/voxel-territory/heavy-mg-view.js';
+import { muzzleEffects } from '../ui/js/desktop/apps/voxel-territory/muzzle.js';
 import { clear, trace } from '../ui/js/desktop/apps/voxel-territory/world.js';
 import { fell, logPieces } from '../ui/js/desktop/apps/voxel-territory/timber.js';
 import { stepCue } from '../ui/js/desktop/apps/voxel-territory/footsteps.js';
@@ -184,6 +185,22 @@ function heavyGun() {
     step(g, { shoot: true });
     const state = snapshot(g);
     assert.equal(state.gun.cool, 5);
+    const fx = muzzleEffects(new Scene()), render = mountedWeapon(new Scene(), g.world);
+    const haze = fx.world.getObjectByName('vt-flash-haze');
+    const vent = (elapsed, reduced = false, broken = false) => {
+        const view = { ...state, time: state.time + elapsed, gun: { ...state.gun, cool: 5 - elapsed, user: -1, broken } };
+        fx.begin(view, [], reduced, render(view, false, reduced));
+        fx.finish();
+        return haze.count;
+    };
+    assert.equal(vent(0), 1);
+    const first = haze.instanceMatrix.array[13];
+    assert.ok(haze.instanceMatrix.array[5] < 0, 'vent should emit smoke without a flash');
+    assert.equal(vent(0.13), 2);
+    assert.ok(haze.instanceMatrix.array[13] > first, 'smoke did not rise');
+    assert.equal(vent(0.2, true), 0);
+    assert.equal(vent(0.25, false, true), 0);
+    assert.equal(vent(5), 0);
     assert.equal(state.events.filter(e => e.code === 'overheat').length, 1);
     assert.equal(state.events.filter(e => e.mounted).length, 60);
     assert.equal(a.ammo, ammo);
@@ -296,11 +313,13 @@ function fallingMass() {
 }
 
 function veteranAndCover() {
-    const g = createMatch({ index: 3, role: 0, xp: [90] }), a = g.actors[g.player];
+    const g = createMatch({ index: 3, role: 0, xp: [50] }), a = g.actors[g.player];
     const b = g.actors.find(x => x.team !== a.team);
     Object.assign(a, { slot: 5, x: -48, z: 3, yaw: 0, pitch: -0.078 });
     Object.assign(b, { shield: 0, x: -44, z: 3, y: 0, hp: 100, max: 100, role: 0, braced: 0 });
-    assert.equal(gear({ ...a, xp: [89] }), 'launcher');
+    assert.equal(gear({ ...a, xp: [49] }), 'launcher');
+    assert.equal(gear({ ...a, xp: [90] }), 'flame');
+    assert.equal(a.rockets, 0);
     assert.equal(gear({ ...a, launcherOnly: true }), 'launcher');
     assert.equal(gear(snapshot(g).actors[a.id]), 'flame');
     const spray = ticks => {

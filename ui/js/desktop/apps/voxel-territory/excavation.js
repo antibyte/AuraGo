@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { random } from './maps.js';
-import { applyCut, visibleCut, overlaps, subtract, RUBBLE, FALL, FRAME, TREE, CROWN, DECOR, PAVING, HILL, LADDER, FRACTURE } from './erosion.js';
+import { applyCut, fallParts, visibleCut, overlaps, subtract, RUBBLE, FALL, FRAME, TREE, CROWN, DECOR, PAVING, HILL, LADDER, FRACTURE } from './erosion.js';
 import { rubbleMesh } from './collapse-view.js';
 import { looseTrim } from './trim-support.js';
 
@@ -26,7 +26,8 @@ export function excavation(world, Batch, scene, material) {
         for (let i = tile(box[0] - pad); i <= right; i++)
             for (let j = tile(box[2] - pad); j <= far; j++) fn(i * 512 + j);
     }
-    const bulbs = new Set(), radios = new Map();
+    const bulbs = new Set(), radios = new Map(), circuits = new Map(), powerChecks = new Set();
+    let visitId = 0;
     function register(mesh, boxes) {
         const groups = new Map();
         for (let i = 0; i < boxes.length; i++) {
@@ -38,11 +39,16 @@ export function excavation(world, Batch, scene, material) {
                 group = { mesh, changed: new Map(), patches: [] };
                 groups.set(key, group);
             }
-            const entry = { box, group, i };
+            const entry = { box, group, i, visited: 0 };
             if (box.bulb) bulbs.add(entry);
+            if (box.frame && (box.bulb || box.warmPane)) attach(circuits, box.frame, entry);
             if (box.radio) attach(radios, box.radio, entry);
             if (box.frame) attach(members, box.frame, entry);
-            if (box.mount) attach(mounts, box.mount, entry);
+            if (box.mount) {
+                const id = tile(box.mount[0]) * 512 + tile(box.mount[2]);
+                if (!mounts.has(id)) mounts.set(id, new Map());
+                attach(mounts.get(id), box.mount, entry);
+            }
             const pile = world.walls[box[8]];
             const prop = pile?.assembly || box.footing;
             if (prop) {
@@ -142,13 +148,17 @@ export function excavation(world, Batch, scene, material) {
         // A cut may end at the wall face without touching the projecting
         // geometry. Drop the whole fitting when its actual pin is gone.
         if (cut[7] === 2 || cut[7] === FALL || cut[7] === 0) {
-            for (const [at, entries] of mounts) {
-                if (course && entries[0].box.frame !== course) continue;
-                if (at[0] < cut[0] || at[0] > cut[3] || at[1] < cut[1] || at[1] > cut[4] ||
-                    at[2] < cut[2] || at[2] > cut[5]) continue;
-                for (const e of entries) discard(e, masonry);
-                mounts.delete(at);
-            }
+            visit(cut, id => {
+                const pins = mounts.get(id);
+                if (!pins) return;
+                for (const [at, entries] of pins) {
+                    if (course && entries[0].box.frame !== course) continue;
+                    if (at[0] < cut[0] || at[0] > cut[3] || at[1] < cut[1] || at[1] > cut[4] ||
+                        at[2] < cut[2] || at[2] > cut[5]) continue;
+                    for (const e of entries) discard(e, masonry);
+                    pins.delete(at);
+                }
+            });
         }
         const loose = cut[7] !== FALL && world.walls[cut[6]]?.kind === 'rubble';
         if (loose) {
@@ -158,7 +168,7 @@ export function excavation(world, Batch, scene, material) {
             if (a.solids?.length === 0)
                 cut = [a.x0 - 1.6, -0.1, a.z0 - 1.6, a.x1 + 1.6, a.h + 0.4, a.z1 + 1.6, a.serial, cut[7]];
         }
-        const seen = new Set();
+        visitId++;
         visit(cut, (id) => {
             const entries = tiles.get(id);
             if (!entries) return;
@@ -166,6 +176,8 @@ export function excavation(world, Batch, scene, material) {
             for (const e of entries) {
                 if (e.empty) continue;
                 entries[live++] = e;
+                if (e.visited === visitId) continue;
+                e.visited = visitId;
                 // A floor cut can touch a buried wall footing. Only its own
                 // solid can lose backing, while surface trim follows any cut.
                 if (course && e.box.frame !== course && !e.box.cable?.includes(course)) continue;
@@ -184,8 +196,7 @@ export function excavation(world, Batch, scene, material) {
                 }
                 if (!course && (loose || assembly || cut[7] === LADDER || cut[7] === HILL || e.box[8] !== undefined) &&
                     e.box[8] !== owner) continue;
-                if (!overlaps(e.box, cut) || seen.has(e)) continue;
-                seen.add(e);
+                if (!overlaps(e.box, cut)) continue;
                 if (e.box.cable) {
                     sever(e.box.cable);
                     continue;
@@ -305,10 +316,16 @@ export function excavation(world, Batch, scene, material) {
         if (!log || world.cuts.length === log.length) return;
         // Replaying the edit log on a tier change must not replay old blasts.
         const impacts = events.filter((e) => e.masonry);
-        let pile, pileRoot;
+        let pile, pileRoot, parts, end = 0;
         for (let i = world.cuts.length; i < log.length; i++) {
-            applyCut(world, log[i]);
             const kind = log[i][7];
+            if (kind === FALL && log[i][9] === undefined && i >= end) {
+                end = i + 1;
+                while (end < log.length && log[end][7] === FALL && log[end][9] === undefined &&
+                    log[end][6] === log[i][6]) end++;
+                parts = fallParts(world, log, i, end);
+            }
+            applyCut(world, log[i], null, i < end ? parts : undefined);
             if (kind === TREE) continue;
             if (kind === CROWN) {
                 world.landCrown?.(world.walls[log[i][6]]);
@@ -358,6 +375,7 @@ export function excavation(world, Batch, scene, material) {
     }
     function flush() {
         for (const [frame, hit] of inspect) {
+            if (circuits.has(frame)) powerChecks.add(frame);
             for (const [e, loose] of looseTrim(frame, members.get(frame), world)) discard(e, hit, loose);
         }
         inspect.clear();
@@ -464,5 +482,20 @@ export function excavation(world, Batch, scene, material) {
         b[6] = 0x282522;
         replace(entry, pieces);
     }
-    return { register, sync, surface, face, detachPanels, bulbs, radios, discard, shatter, flush };
+    // Keep an unpowered lens intact and targetable. A later cut inherits
+    // the cold tint, even if this pane already consists of several patches.
+    function darken(entry) {
+        const { box, group, i } = entry;
+        box[6] = box.warmPane ? 0x90b9cc : 0x323435;
+        if (group.changed.has(entry)) {
+            dirty.add(group);
+            return;
+        }
+        const color = group.mesh.geometry.attributes.color, tint = new T.Color(box[6]);
+        for (let j = i * 24; j < (i + 1) * 24; j++) color.setXYZ(j, tint.r, tint.g, tint.b);
+        color.addUpdateRange(i * 72, 72);
+        color.needsUpdate = true;
+    }
+    return { register, sync, surface, face, detachPanels, bulbs, radios, discard, shatter, flush,
+        circuits, powerChecks, darken };
 }

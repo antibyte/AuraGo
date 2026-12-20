@@ -37,7 +37,7 @@ HD portrait uses a single illustrated character.
 | Campaign | Site | Minutes | Objectives in order |
 | --- | --- | ---: | --- |
 | Sandsturm | Hafenfeuer | 21 | Port office, bridge, cargo escort |
-| Sandsturm | Frostpass | 5¾ (8 × 8), 6 (16 × 16) | Mountain tunnel, depot gate, fuel tanks |
+| Sandsturm | Frostpass | 15 | Mountain tunnel, depot gate, fuel tanks |
 | Sandsturm | Sternwarte | 20 | Entrance, cable, signal transmission |
 | Winterlinie | Regental | 18 | Power, locks, convoy crossing |
 | Winterlinie | Gießerei 7 | 21 | Workshop, crane, cargo escort |
@@ -48,7 +48,7 @@ Attackers must complete all three objectives before time expires. Defenders win 
 
 The objective strip shows the stage, completion percentage and current rate per second. An up arrow means progress for the attackers. A down arrow means the defenders are pushing it back toward a secured quarter. The estimate assumes the current pace holds. The round clock is the deadline for all remaining objectives. At the forward flag, a local countdown shows how long your team needs to keep the majority.
 
-Stay within 4.5 metres to escort a wagon. If it stops, check the strip for a missing escort or damage. An attacking engineer can move within three metres of the wagon and hold **F** for six seconds to repair it. A wall or another floor blocks repairs. The wagon keeps its repair progress if you step away. A wrench marks a damaged wagon, tank or visible nearby heavy machine gun. It shows the distance, then the percentage repaired, and disappears when repairs finish.
+Stay within 4.5 metres of the wagon with a clear path to its hull to escort or contest it. If it stops, check the strip for a missing escort or damage. An attacking engineer can move within three metres of the wagon and hold **F** for six seconds to repair it. A wall or another floor blocks repairs. The wagon keeps its repair progress if you step away. A wrench marks a damaged wagon, tank or visible nearby heavy machine gun. It shows the distance, then the percentage repaired, and disappears when repairs finish.
 
 ### Frostpass
 
@@ -110,7 +110,7 @@ The camera switches to another living bot when the one you follow falls. With no
 
 Handheld weapons lift your aim and pull sideways in a repeating pattern during a burst. Counter it with the mouse, fire shorter bursts, or steady the weapon by aiming, crouching or lying down. The scout’s scope sways with each breath. Firing through it lifts your view sharply after the shot. Lying down steadies your breath and nearly halves the rise. Both machine guns lose accuracy during sustained fire. Bots fire short bursts when opponents cluster in their sights.
 
-Hafenfeuer, Salzpfanne and Regental each have a fixed heavy machine gun overlooking the approach to the second objective. On Frostpass the gun overlooks the road to the fuel depot. Approach it and press **F** (Use) to take the grips. Aim with the mouse, fire with the left button and press **F** again to step away. Both teams can use it. It has its own ammunition and a limited field of fire. After five seconds of continuous fire the barrel hisses and the gun locks for five seconds. Short bursts leave time for cooling. Changing gunners preserves the heat. Bot gunners step up to the grips and take time to swing the barrel and settle their aim when changing targets.
+Hafenfeuer, Salzpfanne and Regental each have a fixed heavy machine gun overlooking the approach to the second objective. On Frostpass the gun overlooks the road to the fuel depot. Its bot gunner waits until targets have cleared either tunnel exit by four metres to identify them. Approach the gun and press **F** (Use) to take the grips. Aim with the mouse, fire with the left button and press **F** again to step away. Both teams can use it. It has its own ammunition and a limited field of fire. Long bursts spread more, especially at range. After five seconds of continuous fire the barrel hisses, wisps rise from the muzzle and the gun locks for five seconds. Short bursts leave time for cooling. Changing gunners preserves the heat. Bot gunners step up to the grips and take time to swing the barrel and settle their aim when changing targets.
 
 Panzerfaust, mortar and airstrike blasts can disable an exposed gun. An engineer can hold **F** or use the repair tool beside the wreck for twelve uninterrupted seconds. The launcher-only mode has no emplacements.
 
@@ -186,7 +186,7 @@ If you select an empty grenade or explosive slot, you hear a short blip and see 
 
 | Class | 3 | 5 | 6 | 7 |
 | --- | --- | --- | --- | --- |
-| Soldier | Heavy machine gun | Launcher, then flamethrower at three soldier stars | Mortar | Binoculars after the first battle sense upgrade |
+| Soldier | Heavy machine gun | Launcher, then flamethrower at two soldier stars | Mortar | Binoculars after the first battle sense upgrade |
 | Medic | Compact automatic | Syringe | Medipack | Binoculars after the first battle sense upgrade |
 | Engineer | Carbine | Tools | Timed charge | Mine |
 | Field support | Compact automatic | Binoculars | Ammo pack | Binoculars and air support |
@@ -194,7 +194,7 @@ If you select an empty grenade or explosive slot, you hear a short blip and see 
 
 All five classes carry a knife on **1**. The first-person swing and the animation on another player share a clock. A swing consumes no ammunition. Only a nearby character in front of you can be hit, and solid cover stops the swing. A short cry from the target confirms damage.
 
-At three soldier stars (90 soldier XP), press **5** and hold fire to use the flamethrower. The jet reaches eight metres and ignites wood and fuel. One second of direct contact costs an unprotected target 30% of maximum health. A full tank lasts eight seconds and an ammo pack adds a third of a tank. Panzerfaust ∞ keeps its unlimited launchers.
+At two soldier stars (50 soldier XP), press **5** and hold fire to use the flamethrower. The jet reaches eight metres and ignites wood and fuel. One second of direct contact costs an unprotected target 30% of maximum health. A full tank lasts eight seconds and an ammo pack adds a third of a tank. Panzerfaust ∞ keeps its unlimited launchers.
 
 In class-based modes, soldiers start with three mortar rounds. Select **6** to see a gold landing marker and its distance. The marker follows the same arc as the in-game projectile, including intervening scenery. The HUD reports a blocked path if the arc cannot start. A launch costs 60% of the class bar before upgrades.
 
@@ -230,6 +230,8 @@ When an opponent holds a position, one bot can keep watch from cover while anoth
 
 Bots slow down near a crowded goal and take a short detour around a wagon or tank blocking their route. The vehicle remains solid when it stops or turns. On ladders, bots face the rungs in both directions and use the handrails to climb over roof edges and well rims. A change of orders takes effect after they step off.
 
+If rubble traps a squad in a crater, bots look for a climbable edge and can backtrack through a rear exit. They also recognise repeated pacing near a blocked route. For eight seconds, teammates within six metres can use the warning to find another way around the obstruction.
+
 ### Heights and cover
 
 Gold ladder symbols on **G** lead to two lookout towers and two tall houses per map. Inside each house, a corner ladder serves three upper floors. Outside, a steel ladder with yellow grips leads straight to the flat roof, 12.8 metres above the street. To climb down, return to the striped plate between the grips and hold **S**.
@@ -253,6 +255,8 @@ Hits chip the tunnel walls, floors, steps and vaulted ceilings. Blasts tear away
 ### Damage to scenery
 
 Above ground, blasts can punch holes in floors, roofs and raised walkways. A section cut off from its supports falls away. A wide gap in a load-bearing wall can bring down the rooms above it. Windows along the broken edge shatter. If too little support remains or the load shifts too far to one side, the whole structure can collapse. Watchtowers and landmarks can fall too. Losing a gatepost or severing the crossbeam brings the gate down, even when raised. The mission objectives stay active.
+
+Heavy damage can cut power to one floor or the entire building. Lamps go dark and the warm glow fades from the windows. Intact bulbs can still shatter if hit. Daylight and fires can still light a damaged room.
 
 Buildings and landmarks account for the weight and position of remaining material. One-sided damage can leave enough wall area but concentrate too much pressure on one side. The game also checks how much weight the remaining walls support between storeys. Upper floors can break away above an intact ground floor. Heavy debris can punch through the next floor on impact. When supports fail unevenly, the weakened edge falls first. Upper sections travel farther as the frame tips. Fragments that reach the ground raise dust and form cover around their impact points. When a wall, floor, piece of furniture or street object takes damage, the game checks its remaining material in 12.5 cm cells. Adjacent cells share loads through their faces. Thin connections can break under the weight of an overhang and cause further failures. Intact parts sleep and larger falling sections travel in groups to keep the simulation responsive. Up to 32 large fragments can roll and bounce against the surroundings after impact. Smaller debris follows simpler paths. Settled rubble provides the same cover at every graphics setting. Loose stones, branches and undergrowth respond when a new crater removes their support. Fresh rubble settles against the crater floor or rim.
 
@@ -308,7 +312,9 @@ A revive keeps the current class and equipment. Regular deployment restores the 
 
 ### Supplies and teamwork
 
-Each site has five supply racks and two additional first-aid bags. Follow the green crosses and amber bars on the map. Walk over a pack to use it. You can also press **F** within 2.15 metres of a first-aid bag. A full-health message or a refill timer explains why a bag is unavailable. Each rack symbol disappears while its slot is empty. Rack slots replenish independently after eight seconds, loose bags after eighteen. A dropped bag remains for thirty seconds. Both teams and the carrier may collect it. Walls and floors block collection.
+Each site starts with five supply racks and two additional first-aid bags. If a crater undermines a rack, look for its new position up to six metres away on level ground. If no suitable spot remains, the station is lost for the round.
+
+Follow the green crosses and amber bars on the map. Walk over a pack to use it. You can also press **F** within 2.15 metres of a first-aid bag. A full-health message or a refill timer explains why a bag is unavailable. Each rack symbol disappears while its slot is empty. Rack slots replenish independently after eight seconds, loose bags after eighteen. A dropped bag remains for thirty seconds. Both teams and the carrier may collect it. Walls and floors block collection.
 
 - Medics select **6** and click to drop a pack worth 20 health points. Select **5** and hold the left button for 3.5 seconds beside a fallen teammate. Only one medic can treat a casualty at a time. Another medic can help someone nearby or take over after an interruption. Releasing early or losing contact saves the syringe and resets progress. A regular revive restores half the player's ordinary health. Medics start with ten syringes. The revival radio line plays only when you revive someone or receive a revive, at most once every 35 seconds.
 - Support selects **6** and clicks to drop ammunition. A pack adds one primary magazine and sidearm ammunition up to each limit. It replenishes a medic's syringe stock by one and both of the soldier's special ammunition reserves by one each. Both types of bag need half a power bar to deploy. Each spends 25% of a full bar before upgrades.

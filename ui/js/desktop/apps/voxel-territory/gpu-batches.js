@@ -32,7 +32,7 @@ function pack(geometry, array, start, end) {
 export function meshCache(device, usage = GPUBufferUsage) {
     const records = new Map();
     function get(geometry) {
-        const pos = geometry.attributes.position;
+        const pos = geometry.attributes.position, colorVersion = geometry.attributes.color?.version;
         // Indexed ranges count indices, not vertices. Only contiguous,
         // unindexed streams such as rain can safely skip their unused tail.
         const start = geometry.index ? 0 : geometry.drawRange.start;
@@ -61,15 +61,18 @@ export function meshCache(device, usage = GPUBufferUsage) {
                 geometry.removeEventListener('dispose', drop);
             }
             geometry.addEventListener('dispose', drop);
-            record = { vertices, indices, format, drop, start, end, version: pos.version, indexVersion: geometry.index?.version };
+            record = { vertices, indices, format, drop, start, end, colorVersion,
+                version: pos.version, indexVersion: geometry.index?.version };
             records.set(geometry, record);
-        } else if (end > start && (record.version !== pos.version || start < record.start || end > record.end)) {
+        } else if (end > start && (record.version !== pos.version || record.colorVersion !== colorVersion ||
+            start < record.start || end > record.end)) {
             const bytes = record.bytes ??= new ArrayBuffer(pos.count * 24);
             pack(geometry, bytes, start, end);
             device.queue.writeBuffer(record.vertices, start * 24, bytes, start * 24, (end - start) * 24);
             record.start = start;
             record.end = end;
             record.version = pos.version;
+            record.colorVersion = colorVersion;
         }
         // Excavation removes each original box by clearing its 36 indices.
         // Upload the changed span once for both the shadow and colour pass.

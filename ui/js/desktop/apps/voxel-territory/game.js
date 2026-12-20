@@ -14,6 +14,7 @@ import { playback, follow } from './playback.js';
 import { mouseAim } from './player-input.js';
 import { filmShot, programme, runningTime } from './briefing.js';
 import { printFilm } from './film-print.js';
+import { clearMapLayers } from './command-map.js';
 
 const anthemSeconds = 15;
 
@@ -38,7 +39,7 @@ export async function loadResources(asset, signal) {
         ]);
         const native = await prepareWebGPU(signal);
         if (!signal.aborted) return { kit, store, posters, newspapers, portraits, native };
-        native?.device.destroy();
+        native?.destroy();
         store.close();
     } catch (error) {
         release();
@@ -70,7 +71,7 @@ export async function mountGame(host, ctx) {
     try {
         view = createView(canvas, kit, posters, native, newspapers);
     } catch (error) {
-        native?.device.destroy();
+        native?.destroy();
         store.close();
         sound.dispose();
         throw error;
@@ -169,11 +170,17 @@ export async function mountGame(host, ctx) {
             play();
             return;
         }
+        const print = printFilm(layer, m, info, tr, opts.reduced, finishFilm, observer);
+        reel = { ...info, replay, print, time: 0 };
         mode = 'film';
         hudRoot.hidden = true;
         menuFrame = 0;
-        const print = printFilm(layer, m, info, tr, opts.reduced, finishFilm, observer);
-        reel = { ...info, replay, print, time: 0, clock: sound.film(info) };
+        try {
+            reel.clock = sound.film(info);
+        } catch (error) {
+            // A rejected audio device leaves the visual clock and skip button usable.
+            console.warn('Voxel Territory film continuing without audio', error);
+        }
         canvas.focus({ preventScroll: true });
         // The deployment click carries transient activation. The worker has
         // only received start and stays paused until the last frame.
@@ -304,7 +311,20 @@ export async function mountGame(host, ctx) {
         pending = [];
         hud.reset();
         worker?.terminate();
-        const match = new Worker(ctx.assetURL('/js/vendor/voxel-territory/simulation.js'), { type: 'module' });
+        worker = null;
+        function failed() {
+            worker?.terminate();
+            worker = null;
+            menu();
+            layer.prepend(el('p', 'error', tr('error')));
+        }
+        let match;
+        try {
+            match = new Worker(ctx.assetURL('/js/vendor/voxel-territory/simulation.js'), { type: 'module' });
+        } catch {
+            failed();
+            return;
+        }
         worker = match;
         match.onmessage = (e) => {
             if (dead || worker !== match || ended) return;
@@ -329,10 +349,7 @@ export async function mountGame(host, ctx) {
             if (state.winner !== -1) end();
         };
         match.onerror = () => {
-            if (worker === match) {
-                menu();
-                layer.prepend(el('p', 'error', tr('error')));
-            }
+            if (worker === match) failed();
         };
         send('start', {
             options: {
@@ -616,7 +633,14 @@ export async function mountGame(host, ctx) {
             const dt = menuFrame ? (now - menuFrame) / 1000 : 0;
             menuFrame = now;
             // First warm the GPU and scene before starting the optical track.
-            if (reel.ready) reel.time = reel.clock?.() ?? reel.time + dt;
+            if (reel.ready) {
+                try {
+                    reel.time = reel.clock?.() ?? reel.time + dt;
+                } catch {
+                    reel.clock = null;
+                    reel.time += dt;
+                }
+            }
             if (reel.time >= (reel.duration ?? runningTime)) finishFilm();
             else {
                 const shot = filmShot(m, reel, reel.time, opts.reduced);
@@ -683,6 +707,7 @@ export async function mountGame(host, ctx) {
         sound.dispose();
         store.close();
         view.dispose();
+        clearMapLayers();
         game.remove();
     }
     menu();

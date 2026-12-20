@@ -4,7 +4,7 @@ import { detached, stability } from './stability.js';
 import { startFall, fallingContacts, landingPatches } from './falling-blocks.js';
 import { logPieces } from './timber.js';
 import { ignite } from './heat.js';
-import { applyCut, bounds, FALL, FRAME, FRACTURE, TREE, LADDER, PAVING, RUBBLE,
+import { applyCut, bounds, fallParts, intersectsPart, FALL, FRAME, FRACTURE, TREE, LADDER, PAVING, RUBBLE,
     rubbleSeat, solidEntry, windowBay, windowRows } from './erosion.js';
 import { damagedFront } from './ruins.js';
 import { damageLadders, removeLadder } from './ladder-damage.js';
@@ -90,7 +90,7 @@ function schedule(g, a, gap) {
         if (v < (lo + hi) / 2) lo = Math.max(lo, v + 1.14);
         else hi = Math.min(hi, v - 1.14, exit - 0.58);
     }
-    if (hi - lo < 1.35 || (!house && !church && gap.y > h - 1.15)) return;
+    if (hi - lo < 1.35 || gap.y >= roof || (!house && !church && gap.y > h - 1.15)) return;
     const mid = (lo + hi) / 2;
     const x = n ? mid : wall, z = n ? wall : mid;
     // Several courses of one facade can lose support in the same update.
@@ -105,7 +105,7 @@ function schedule(g, a, gap) {
 
 // A torn jamb releases the whole pane, including the part just outside
 // the fracture. Cut shutters on the outer skin without widening the hole.
-function breakWindows(g, f, lost) {
+function breakWindows(g, f, cuts) {
     const w = g.world, { n, u, side, wall, serial } = f;
     const i = f.block;
     const [x, z, width, depth, h] = w.site.blocks[i];
@@ -120,14 +120,14 @@ function breakWindows(g, f, lost) {
         // between two box cuts would otherwise hang in mid-air.
         c[u] = Math.min(v - half, f.hi - 0.4);
         c[u + 3] = Math.max(v + half, f.lo + 0.52);
-        applyCut(w, c, lost);
+        cuts.push(c);
         if (trim) {
             const skin = c.slice();
             skin[n] = wall + (side < 0 ? -0.79 : 0.19);
             skin[n + 3] = wall + (side < 0 ? -0.19 : 0.79);
             skin[u] -= trim;
             skin[u + 3] += trim;
-            applyCut(w, skin, lost);
+            cuts.push(skin);
         }
         if (!glass || w.glass.get(key) >= 2) return;
         w.glass.set(key, 2);
@@ -159,8 +159,8 @@ function breakWindows(g, f, lost) {
 function release(g, f) {
     const w = g.world, { n, u, wall, side } = f;
     const first = w.cuts.length;
-    const lost = [];
-    const panes = breakWindows(g, f, lost);
+    const lost = [], cuts = [];
+    const panes = breakWindows(g, f, cuts);
     // Stagger the fracture line up the wall and take the adjoining edge
     // of each suspended floor with it. The ground and foundations stay put.
     let y = f.y;
@@ -172,9 +172,11 @@ function release(g, f) {
         c[n + 3] = wall + (side > 0 ? 2.06 : inset);
         c[u] = f.lo + ((j * 3 + f.serial) % 5) * 0.122;
         c[u + 3] = f.hi - ((j + f.serial) % 3) * 0.183;
-        applyCut(w, c, lost);
+        cuts.push(c);
         y = c[4];
     }
+    const parts = fallParts(w, cuts, 0, cuts.length);
+    for (const cut of cuts) applyCut(w, cut, lost, parts);
     damageLadders(g, first);
     f.released = true;
     startFall(g, f, lost);
@@ -415,7 +417,7 @@ export function structureTick(g) {
                 changed = true;
         }
     }
-    if (w.checkedCuts < w.cuts.length) {
+    if (w.checkedCuts < w.cuts.length || w.chipped?.size) {
         const begin = w.checkedCuts;
         const touched = new Map(), frames = new Set();
         for (; w.checkedCuts < w.cuts.length; w.checkedCuts++) {
@@ -429,15 +431,26 @@ export function structureTick(g) {
             if (c[7] === FALL && c[9] === undefined) {
                 // Unscoped falls cut every intersected structure, even a
                 // neighbouring platform with a different owner.
-                for (const f of w.frames) if (!f.gone && f.parts.some(b => !b.gone &&
-                    b.x0 < c[3] && b.x1 > c[0] && b.z0 < c[5] && b.z1 > c[2] &&
-                    b.y < c[4] && b.y + b.h > c[1])) frames.add(f);
-            } else if (a?.member !== undefined && c[7] !== 1) frames.add(w.frames[a.member]);
+                for (const f of w.frames) if (!f.gone && !frames.has(f) &&
+                    f.parts.some(b => !b.gone && intersectsPart(b, c))) frames.add(f);
+            } else if (a?.member !== undefined && c[7] !== 1) {
+                const frame = w.frames[a.member];
+                // A burst can chip the same plaster every few ticks. Collision,
+                // severed spans and voxel damage stay immediate. Merge only the
+                // expensive whole-frame rechecks of shallow surface chips.
+                if (c[7] === 0 && g.time < frame.nextChipCheck &&
+                    (c[0] > a.x0 || c[3] < a.x1) && (c[2] > a.z0 || c[5] < a.z1) &&
+                    (c[1] > a.y || c[4] < a.y + a.h)) (w.chipped ??= new Set()).add(frame);
+                else frames.add(frame);
+            }
             if (c[7] === FALL || a?.bearing === undefined || a.failed || a.gone) continue;
             if (!touched.has(a)) touched.set(a, new Set());
             touched.get(a).add((c[1] + c[4]) / 2);
         }
+        if (w.chipped) for (const frame of w.chipped) if (g.time >= frame.nextChipCheck) frames.add(frame);
         for (const frame of frames) {
+            w.chipped?.delete(frame);
+            frame.nextChipCheck = g.time + 0.15;
             failFrame(g, frame);
             if (frame.gone || frame.failing) continue;
             if (shed(g, frame)) {
@@ -453,14 +466,22 @@ export function structureTick(g) {
             const gap = unsupported(a, rows);
             if (gap) schedule(g, a, gap);
         }
-        wakeVoxels(w, begin);
+        if (w.cuts.length > begin) wakeVoxels(w, begin);
     }
     if (fractureTick(g, releaseSections)) changed = true;
+    // Keep each facade's collision changes, falling mass and event atomic.
+    // Spread simultaneous pressure failures across fixed steps, oldest first.
+    const due = w.falling.filter(f => !f.frame && !f.released && g.time >= f.release);
+    const ready = due.length > 2 && due.sort((a, b) => a.release - b.release).slice(0, 2);
     for (let i = w.falling.length - 1; i >= 0; i--) {
         const f = w.falling[i];
         if (!f.released && g.time >= f.release) {
             if (f.frame) dropFrame(g, f);
-            else release(g, f);
+            else {
+                if (ready && !ready.includes(f)) continue;
+                f.land = g.time + f.duration;
+                release(g, f);
+            }
             changed = true;
         }
         if (f.blocks?.length) fallingContacts(g, f);

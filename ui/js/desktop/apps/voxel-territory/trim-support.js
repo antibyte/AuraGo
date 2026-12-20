@@ -48,9 +48,12 @@ export function looseTrim(frame, entries, world, prop = false) {
     }
     for (const a of queue) cells(a, gap, id => {
         const bucket = grid.get(id);
-        if (!bucket) return;
+        if (!bucket?.length) return;
+        // Only neighbours still seeking support need another visit.
+        let live = 0;
         for (const p of bucket) {
             if (p.fixed) continue;
+            bucket[live++] = p;
             const b = p.b;
             if (a[0] > b[3] + gap || b[0] > a[3] + gap || a[1] > b[4] + gap ||
                 b[1] > a[4] + gap || a[2] > b[5] + gap || b[2] > a[5] + gap) continue;
@@ -59,8 +62,10 @@ export function looseTrim(frame, entries, world, prop = false) {
             const z = Math.min(a[5], b[5]) - Math.max(a[2], b[2]);
             if ((x > 0.003) + (y > 0.003) + (z > 0.003) < 2) continue;
             p.fixed = true;
+            live--;
             queue.push(b);
         }
+        bucket.length = live;
     });
     for (const { e, b, fixed } of pieces) {
         if (fixed || !e) continue;

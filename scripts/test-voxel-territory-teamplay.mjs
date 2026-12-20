@@ -1,6 +1,7 @@
 import { completeRevive } from './test-voxel-territory-fieldwork.mjs';
 import assert from 'node:assert/strict';
 import { breach, streetHeight } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
+import { blockedLane } from '../ui/js/desktop/apps/voxel-territory/detour.js';
 import { createMatch, snapshot } from '../ui/js/desktop/apps/voxel-territory/match.js';
 import { crossingRoute } from '../ui/js/desktop/apps/voxel-territory/flank.js';
 import { roadHeight } from '../ui/js/desktop/apps/voxel-territory/frostpass.js';
@@ -9,7 +10,7 @@ import { think, steer } from '../ui/js/desktop/apps/voxel-territory/squad.js';
 import { cover } from '../ui/js/desktop/apps/voxel-territory/teamplay.js';
 import { checkGroups } from './test-voxel-territory-groups.mjs';
 import { checkPerception } from './test-voxel-territory-perception.mjs';
-import { nearest, point, rebuild, trace, visible } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { cell, clear, field, nearest, point, rebuild, trace, visible } from '../ui/js/desktop/apps/voxel-territory/world.js';
 
 // Measure from the actual pose at shot time, independently of any planned cover.
 // Count lower-body protection or a screened crouching position one step away.
@@ -182,6 +183,67 @@ function craterCrossing() {
     assert.equal(streetHeight(g.world, b.plan.spot.x, b.plan.spot.z), 0);
 }
 
+function craterExit() {
+    for (const sign of [1, -1]) {
+        const g = street(3), w = g.world;
+        // The street graph sees a direct route above the sunken obstruction.
+        // At boot height the only way out of the room is behind the group.
+        for (const bin of w.bins) bin.length = 0;
+        w.decks = [];
+        w.structures = [];
+        w.access = [];
+        w.ladders = [];
+        const offset = sign === 1 ? 0 : 0.25;
+        breach(w, { x: offset, z: -offset, y: 0.01, kind: 'support' });
+        for (const z of [-3, 3]) w.box(-3 * sign, z, 10, 0.35, 3, 'wall', -1.6);
+        w.rubble.push(w.box(sign, 0, 0.7, 6, 1.58, 'rubble', -1.6));
+        rebuild(w);
+        const team = [0, 1, 2, 3].map(id => {
+            const a = place(g, id, -1.2 * id * sign, (id ? id % 2 ? 0.6 : -0.6 : 0) - offset);
+            a.y = a.apex = streetHeight(w, a.x, a.z);
+            return a;
+        });
+        assert.equal(team[0].y, -1.5);
+        g.order = { x: 12 * sign, z: 0, ids: team.map(a => a.id), code: 'help' };
+        const costs = field(w, g.order), original = costs.slice(), exited = new Set();
+        assert.ok(costs[cell(sign, 0)] < costs[cell(0, 0)]);
+        for (let frame = 0; frame < 600; frame++) {
+            g.tick += 4;
+            g.time = g.tick / 120;
+            for (const a of team) {
+                const { x, z } = a;
+                if (!frame || (frame + a.id) % 6 === 0) think(g, a);
+                steer(g, a, 1 / 30);
+                assert.ok(Math.hypot(a.x - x, a.z - z) < 0.38, 'jumped through the rubble');
+                assert.ok(clear(w, a.x, a.z, a.y, 0.34, a.height), 'cut through a solid');
+                if (a.x * sign < -8.5 && a.y === 0) exited.add(a);
+            }
+        }
+        assert.equal(exited.size, team.length, 'missed rear exit');
+        assert.ok(team.every(a => dist(a, g.order) < 1.6), 'returned to the blocked doorway');
+        assert.ok(team.some(a => a.diverted && a.diverted !== a.blockedLane), 'ignored team warning');
+        assert.deepEqual(costs, original, 'changed shared routing costs');
+    }
+}
+
+function circling() {
+    const g = street(3), a = place(g, 0, 0, 0), goal = { x: 12, z: 0 };
+    breach(g.world, { x: 3, y: 0.01, z: 0, kind: 'support' });
+    for (const z of [1.1, -1.1, 1.1]) {
+        a.z = z;
+        assert.equal(blockedLane(g, a, goal, false), undefined);
+        g.time += 1.4;
+    }
+    a.z = -1.1;
+    const lane = blockedLane(g, a, goal, false);
+    assert.ok(lane, 'pacing counted as progress');
+    const peer = place(g, 1, -2, 0), enemy = place(g, 8, -2, 0);
+    assert.equal(blockedLane(g, peer, goal, false), lane);
+    assert.equal(blockedLane(g, enemy, goal, false), undefined);
+    g.time = lane.until;
+    assert.equal(blockedLane(g, peer, goal, false), undefined, 'stale warning');
+}
+
 function freshStart() {
     const g = street();
     const a = place(g, 0, -45, -11), medic = place(g, 1, -45, -10);
@@ -341,6 +403,8 @@ export function checkTeamplay() {
     checkPerception();
     checkGroups();
     craterCrossing();
+    craterExit();
+    circling();
     relay();
     guardPost();
     lostCover();
