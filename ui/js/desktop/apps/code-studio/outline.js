@@ -40,12 +40,16 @@
             { kind: 'type', regex: /^\s*(?:pub(?:\([^)]*\))?\s+)?(?:struct|enum|trait|type)\s+([A-Za-z_][\w]*)/ },
             { kind: 'type', regex: /^\s*impl(?:<[^>]*>)?\s+([A-Za-z_][\w]*)/ }
         ],
-        // WasBas is case insensitive; a declaration may carry Shared or Static in front of it.
+        // WasBas is case insensitive. A declaration may carry modifier words in front of it (Public, Shared,
+        // Overridable, ...), a QB declaration may carry Shared behind Dim, an operator is named by its token, and a
+        // field of a type may be written without Dim.
         wasbas: [
-            { kind: 'function', regex: /^\s*(?:(?:Shared|Static)\s+)?(?:Function|Sub|Property|Operator)\s+([A-Za-z_][\w]*)/i },
-            { kind: 'class', regex: /^\s*(?:(?:Shared|Static)\s+)?Class\s+([A-Za-z_][\w]*)/i },
-            { kind: 'type', regex: /^\s*(?:(?:Shared|Static)\s+)?(?:Interface|Enum|Type)\s+([A-Za-z_][\w]*)/i },
-            { kind: 'variable', regex: /^\s*(?:(?:Shared|Static)\s+)?(?:Const|Dim)\s+([A-Za-z_][\w]*)/i }
+            { kind: 'function', regex: /^\s*(?:(?:Public|Private|Protected|Friend|Shared|Static|Overridable|Overrides|MustOverride|NotOverridable|ReadOnly|WriteOnly|Default|Shadows|Overloads|Abstract)\s+)*(?:Tool\s+)?(?:Function|Sub|Property)\s+([A-Za-z_][\w]*)/i },
+            { kind: 'function', regex: /^\s*(?:(?:Public|Private|Protected|Friend|Shared|Static|Overridable|Overrides|MustOverride|NotOverridable|ReadOnly|WriteOnly|Default|Shadows|Overloads|Abstract)\s+)*(?:Tool\s+)?Operator\s+([^\s(]+)/i },
+            { kind: 'class', regex: /^\s*(?:(?:Public|Private|Protected|Friend|Shared|MustInherit|NotInheritable|Abstract|Partial)\s+)*Class\s+([A-Za-z_][\w]*)/i },
+            { kind: 'type', regex: /^\s*(?:(?:Public|Private|Protected|Friend|Shared|MustInherit|NotInheritable|Abstract|Partial)\s+)*(?:Interface|Enum|Type)\s+([A-Za-z_][\w]*)/i },
+            { kind: 'variable', regex: /^\s*(?:(?:Public|Private|Protected|Friend|Shared)\s+)*(?:Const|Dim|Static)\s+(?:Shared\s+)?([A-Za-z_][\w]*)/i },
+            { kind: 'variable', regex: /^\s*(?:Public|Private|Protected)\s+([A-Za-z_][\w]*)\s+As\b/i }
         ],
         json: [
             { kind: 'variable', regex: /^\s*"([^"]+)"\s*:/ }

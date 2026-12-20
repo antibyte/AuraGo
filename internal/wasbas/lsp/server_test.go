@@ -200,6 +200,27 @@ func (s *session) diagnostics(uri string) map[string]any {
 	return nil
 }
 
+// notifications returns the messages the server sent until it stays quiet for d.
+func (s *session) notifications(d time.Duration) []map[string]any {
+	s.t.Helper()
+	var out []map[string]any
+	for {
+		select {
+		case body, ok := <-s.msgs:
+			if !ok {
+				return out
+			}
+			var msg map[string]any
+			if err := json.Unmarshal(body, &msg); err != nil {
+				s.t.Fatalf("message %q: %v", body, err)
+			}
+			out = append(out, msg)
+		case <-time.After(d):
+			return out
+		}
+	}
+}
+
 func diagnosticItems(t *testing.T, params map[string]any) []map[string]any {
 	t.Helper()
 	raw, _ := params["diagnostics"].([]any)
@@ -341,6 +362,30 @@ func TestServerUnknownMethodAndShutdown(t *testing.T) {
 	id = s.request("textDocument/hover", position("file:///workspace/main.bas", 0, 0))
 	if got := s.errorCode(id); got != codeInvalidRequest {
 		t.Errorf("error code after shutdown = %d, want %d", got, codeInvalidRequest)
+	}
+}
+
+// After shutdown the session is over: initialize is refused as well, and a
+// notification changes nothing.
+func TestServerRefusesInitializeAfterShutdown(t *testing.T) {
+	s := newSession(t)
+	s.initialize("")
+	if got := s.result(s.request("shutdown", nil)); got != nil {
+		t.Errorf("shutdown result = %v, want null", got)
+	}
+	id := s.request("initialize", map[string]any{"capabilities": map[string]any{}})
+	if got := s.errorCode(id); got != codeInvalidRequest {
+		t.Errorf("error code of initialize after shutdown = %d, want %d", got, codeInvalidRequest)
+	}
+	s.open("file:///workspace/main.bas", "Print missing\n")
+	for _, msg := range s.notifications(500 * time.Millisecond) {
+		if msg["method"] == "textDocument/publishDiagnostics" {
+			t.Errorf("a notification after shutdown was answered: %v", msg)
+		}
+	}
+	s.notify("exit", nil)
+	if err := s.wait(); err != nil {
+		t.Errorf("Serve() = %v, want nil", err)
 	}
 }
 
@@ -576,6 +621,54 @@ func TestServerChecksUnimportedDocument(t *testing.T) {
 	items := diagnosticItems(t, s.diagnostics(uri))
 	if _, ok := findItem(items, "WB2001"); !ok {
 		t.Fatalf("diagnostics = %+v, want WB2001 for the document no module imports", items)
+	}
+}
+
+// A document no module imports is checked beside the project: the project file
+// keeps its own findings instead of being cleared.
+func TestServerKeepsProjectFindingsBesideUnimportedDocument(t *testing.T) {
+	root := t.TempDir()
+	writeSource(t, root, "main.bas", "Dim total As Integer\ntotal = missing\n")
+	s := newSession(t)
+	s.initialize(root)
+	mainURI := uriFromPath(filepath.Join(root, "main.bas"))
+	notesURI := uriFromPath(filepath.Join(root, "notes.bas"))
+	s.open(notesURI, "Print missing\n")
+
+	var notes, main []map[string]any
+	for _, msg := range s.notifications(2 * time.Second) {
+		if msg["method"] != "textDocument/publishDiagnostics" {
+			continue
+		}
+		params, ok := msg["params"].(map[string]any)
+		if !ok {
+			continue
+		}
+		switch params["uri"] {
+		case notesURI:
+			notes = diagnosticItems(t, params)
+		case mainURI:
+			main = diagnosticItems(t, params)
+			if len(main) == 0 {
+				t.Error("the project file was cleared while an unimported document is open")
+			}
+		}
+	}
+	if _, ok := findItem(notes, "WB2001"); !ok {
+		t.Fatalf("diagnostics of the unimported document = %+v, want WB2001", notes)
+	}
+	if _, ok := findItem(main, "WB2001"); !ok {
+		t.Errorf("diagnostics of the project file = %+v, want WB2001", main)
+	}
+	// Both checks answer requests: the project file from the project, the
+	// unimported document from its own check.
+	symbols, ok := s.result(s.request("textDocument/documentSymbol", textDocument(mainURI))).([]any)
+	if !ok || len(symbols) != 1 {
+		t.Errorf("document symbols of the project file = %v, want one", symbols)
+	}
+	symbols, ok = s.result(s.request("textDocument/documentSymbol", textDocument(notesURI))).([]any)
+	if !ok || len(symbols) != 0 {
+		t.Errorf("document symbols of the unimported document = %v, want none", symbols)
 	}
 }
 

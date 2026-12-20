@@ -135,23 +135,27 @@ func isIdentRune(r rune) bool {
 	return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r)
 }
 
-// isSuffixRune reports whether r is a type suffix of a WasBas name.
-func isSuffixRune(r rune) bool {
+// isSuffixRune reports whether r is a type suffix of a WasBas name: $ % ! #
+// always, and & in a QB file. In a modern file & is the concatenation
+// operator, so prefix&name is two names there and one name in QB.
+func isSuffixRune(r rune, qb bool) bool {
 	switch r {
-	case '$', '%', '!', '#', '&':
+	case '$', '%', '!', '#':
 		return true
+	case '&':
+		return qb
 	}
 	return false
 }
 
 // isIdentName reports whether name is a usable WasBas identifier: identifier
-// runes with at most one type suffix.
-func isIdentName(name string) bool {
+// runes with at most one type suffix of the dialect.
+func isIdentName(name string, qb bool) bool {
 	if name == "" {
 		return false
 	}
 	runes := []rune(name)
-	if isSuffixRune(runes[len(runes)-1]) {
+	if isSuffixRune(runes[len(runes)-1], qb) {
 		runes = runes[:len(runes)-1]
 	}
 	if len(runes) == 0 || unicode.IsDigit(runes[0]) {
@@ -167,7 +171,7 @@ func isIdentName(name string) bool {
 
 // wordStart returns the start of the identifier that ends at or contains
 // offset. A cursor right behind a type suffix belongs to the name before it.
-func wordStart(text string, offset int) int {
+func wordStart(text string, offset int, qb bool) int {
 	start := offset
 	for start > 0 {
 		r, size := utf8.DecodeLastRuneInString(text[:start])
@@ -177,7 +181,7 @@ func wordStart(text string, offset int) int {
 		start -= size
 	}
 	if start == offset && start > 0 {
-		if r, size := utf8.DecodeLastRuneInString(text[:start]); isSuffixRune(r) {
+		if r, size := utf8.DecodeLastRuneInString(text[:start]); isSuffixRune(r, qb) {
 			inner := start - size
 			for inner > 0 {
 				r, size := utf8.DecodeLastRuneInString(text[:inner])
@@ -197,7 +201,7 @@ func wordStart(text string, offset int) int {
 // wordAt returns the byte range of the identifier around offset: the run of
 // identifier runes that touches offset, plus its type suffix. An offset that
 // touches no identifier gives an empty range.
-func wordAt(text string, offset int) (int, int) {
+func wordAt(text string, offset int, qb bool) (int, int) {
 	if offset < 0 {
 		offset = 0
 	}
@@ -207,7 +211,7 @@ func wordAt(text string, offset int) (int, int) {
 	for offset > 0 && offset < len(text) && !utf8.RuneStart(text[offset]) {
 		offset--
 	}
-	start, end := wordStart(text, offset), offset
+	start, end := wordStart(text, offset, qb), offset
 	for end < len(text) {
 		r, size := utf8.DecodeRuneInString(text[end:])
 		if !isIdentRune(r) {
@@ -216,7 +220,7 @@ func wordAt(text string, offset int) (int, int) {
 		end += size
 	}
 	if end < len(text) {
-		if r, size := utf8.DecodeRuneInString(text[end:]); isSuffixRune(r) {
+		if r, size := utf8.DecodeRuneInString(text[end:]); isSuffixRune(r, qb) {
 			end += size
 		}
 	}

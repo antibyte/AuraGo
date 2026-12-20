@@ -172,27 +172,35 @@ func TestWordAt(t *testing.T) {
 		name       string
 		text       string
 		offset     int
+		qb         bool
 		start, end int
 	}{
-		{"inside", "total = 1", 2, 0, 5},
-		{"at the end", "total = 1", 5, 0, 5},
-		{"at the start", "total = 1", 0, 0, 5},
-		{"type suffix", "name$ = \"x\"", 3, 0, 5},
-		{"behind the suffix", "name$ = \"x\"", 5, 0, 5},
-		{"suffix itself", "name$ = \"x\"", 4, 0, 5},
-		{"digits", "x = 42", 5, 4, 6},
-		{"underscore", "_tmp = 1", 2, 0, 4},
-		{"whitespace", "a + b", 3, 3, 3},
-		{"operator", "a + b", 2, 2, 2},
-		{"behind the text", "abc", 99, 0, 3},
-		{"before the text", "abc", -1, 0, 3},
-		{"empty", "", 0, 0, 0},
+		{"inside", "total = 1", 2, false, 0, 5},
+		{"at the end", "total = 1", 5, false, 0, 5},
+		{"at the start", "total = 1", 0, false, 0, 5},
+		{"type suffix", "name$ = \"x\"", 3, false, 0, 5},
+		{"behind the suffix", "name$ = \"x\"", 5, false, 0, 5},
+		{"suffix itself", "name$ = \"x\"", 4, false, 0, 5},
+		{"digits", "x = 42", 5, false, 4, 6},
+		{"underscore", "_tmp = 1", 2, false, 0, 4},
+		{"whitespace", "a + b", 3, false, 3, 3},
+		{"operator", "a + b", 2, false, 2, 2},
+		{"behind the text", "abc", 99, false, 0, 3},
+		{"before the text", "abc", -1, false, 0, 3},
+		{"empty", "", 0, false, 0, 0},
+		// & is the concatenation operator in a modern file and a suffix in QB.
+		{"concat, right operand", "prefix&name", 7, false, 7, 11},
+		{"concat, left operand", "prefix&name", 3, false, 0, 6},
+		{"concat, at the operator", "prefix&name", 6, false, 0, 6},
+		{"QB suffix", "name& = 1", 4, true, 0, 5},
+		{"QB suffix, behind it", "name& = 1", 5, true, 0, 5},
+		{"QB suffix, the name after it", "name& other", 6, true, 6, 11},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			start, end := wordAt(c.text, c.offset)
+			start, end := wordAt(c.text, c.offset, c.qb)
 			if start != c.start || end != c.end {
-				t.Errorf("wordAt(%q, %d) = %d, %d; want %d, %d", c.text, c.offset, start, end, c.start, c.end)
+				t.Errorf("wordAt(%q, %d, qb=%v) = %d, %d; want %d, %d", c.text, c.offset, c.qb, start, end, c.start, c.end)
 			}
 		})
 	}
@@ -203,21 +211,24 @@ func TestWordStart(t *testing.T) {
 		name   string
 		text   string
 		offset int
+		qb     bool
 		want   int
 	}{
-		{"inside", "total", 3, 0},
-		{"end", "total", 5, 0},
-		{"start", "total", 0, 0},
-		{"after a dot", "a.b", 2, 2},
-		{"before the suffix", "name$", 4, 0},
-		{"behind the suffix", "name$", 5, 0},
-		{"behind a space", "x = 1", 1, 0},
-		{"only a suffix", "$", 1, 1},
+		{"inside", "total", 3, false, 0},
+		{"end", "total", 5, false, 0},
+		{"start", "total", 0, false, 0},
+		{"after a dot", "a.b", 2, false, 2},
+		{"before the suffix", "name$", 4, false, 0},
+		{"behind the suffix", "name$", 5, false, 0},
+		{"behind a space", "x = 1", 1, false, 0},
+		{"only a suffix", "$", 1, false, 1},
+		{"behind the concat operator", "prefix&", 7, false, 7},
+		{"behind the QB suffix", "prefix&", 7, true, 0},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := wordStart(c.text, c.offset); got != c.want {
-				t.Errorf("wordStart(%q, %d) = %d, want %d", c.text, c.offset, got, c.want)
+			if got := wordStart(c.text, c.offset, c.qb); got != c.want {
+				t.Errorf("wordStart(%q, %d, qb=%v) = %d, want %d", c.text, c.offset, c.qb, got, c.want)
 			}
 		})
 	}
@@ -226,23 +237,26 @@ func TestWordStart(t *testing.T) {
 func TestIsIdentName(t *testing.T) {
 	cases := []struct {
 		name string
+		qb   bool
 		want bool
 	}{
-		{"total", true},
-		{"name$", true},
-		{"_tmp", true},
-		{"a1", true},
-		{"ä", true},
-		{"", false},
-		{"1a", false},
-		{"$", false},
-		{"a$b", false},
-		{"a b", false},
-		{"a%!", false},
+		{"total", false, true},
+		{"name$", false, true},
+		{"_tmp", false, true},
+		{"a1", false, true},
+		{"ä", false, true},
+		{"", false, false},
+		{"1a", false, false},
+		{"$", false, false},
+		{"a$b", false, false},
+		{"a b", false, false},
+		{"a%!", false, false},
+		{"name&", false, false},
+		{"name&", true, true},
 	}
 	for _, c := range cases {
-		if got := isIdentName(c.name); got != c.want {
-			t.Errorf("isIdentName(%q) = %v, want %v", c.name, got, c.want)
+		if got := isIdentName(c.name, c.qb); got != c.want {
+			t.Errorf("isIdentName(%q, qb=%v) = %v, want %v", c.name, c.qb, got, c.want)
 		}
 	}
 }

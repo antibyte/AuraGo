@@ -77,6 +77,11 @@ type snapshot struct {
 	diags    []diag.Diagnostic
 	uris     map[int]string
 	versions map[int]int
+
+	// solo is the check of the focus document that the project check does not
+	// cover. It travels beside the project check, so the project keeps its own
+	// findings while such a document is edited.
+	solo *snapshot
 }
 
 // analyzer loads the project of a workspace and checks it with the open
@@ -90,7 +95,8 @@ type analyzer struct {
 // so unsaved edits are part of the result. A project checks its entry file
 // and the modules it imports; when the document the user touched last is not
 // among them (no entry file, or a file no module imports), that document is
-// checked alone, so editing it still gives findings.
+// checked alone beside the project, so editing it still gives findings and the
+// project keeps its own.
 func (a *analyzer) analyze(ctx context.Context, docs []*document, focusURI string) *snapshot {
 	p, err := a.loadProject(docs)
 	if err != nil {
@@ -100,11 +106,7 @@ func (a *analyzer) analyze(ctx context.Context, docs []*document, focusURI strin
 	if doc := documentByURI(docs, focusURI); doc != nil {
 		if _, ok := snap.fileID(doc.uri); !ok {
 			a.log.Debug("document is not part of the checked project; checking it alone", "uri", doc.uri)
-			alone := a.check(ctx, project.Single(a.relOf(docs, doc), doc.text), docs)
-			// The project findings without a location (a missing entry file, an
-			// invalid manifest) explain why the document is checked alone.
-			alone.diags = append(alone.diags, globalDiags(snap)...)
-			snap = alone
+			snap.solo = a.check(ctx, project.Single(a.relOf(docs, doc), doc.text), docs)
 		}
 	}
 	return snap
@@ -440,6 +442,23 @@ func (s *snapshot) covers(doc *document) bool {
 	return ok && s.versions[id] == doc.version
 }
 
+// part returns the check that holds uri: the project, or the alone check of
+// the focus document. It returns nil when neither check covers uri.
+func (s *snapshot) part(uri string) *snapshot {
+	if s == nil {
+		return nil
+	}
+	if _, ok := s.fileID(uri); ok {
+		return s
+	}
+	if s.solo != nil {
+		if _, ok := s.solo.fileID(uri); ok {
+			return s.solo
+		}
+	}
+	return nil
+}
+
 // comparePos compares a 1-based line and UTF-16 column with a WasBas position.
 func comparePos(line, col int, p source.Pos) int {
 	switch {
@@ -610,11 +629,12 @@ func (s *snapshot) ownerOf(id int, text string, qualifierStart, qualifierEnd, li
 
 // completion returns the candidates at a byte offset of the text of file id.
 func (s *snapshot) completion(id int, text string, offset int) CompletionList {
-	prefixStart := wordStart(text, offset)
+	qb := s.dialect(id) == source.DialectQB
+	prefixStart := wordStart(text, offset, qb)
 	prefix := strings.ToLower(text[prefixStart:offset])
 	var items []CompletionItem
 	if dot := prefixStart - 1; dot >= 0 && text[dot] == '.' {
-		start := wordStart(text, dot)
+		start := wordStart(text, dot, qb)
 		if start < dot && !startsWithDigit(text, start) {
 			line, _ := lineColAt(text, start)
 			if owner, ok := s.ownerOf(id, text, start, dot, line); ok {
@@ -662,7 +682,7 @@ func (s *snapshot) scopeItems(id int, prefix string) []CompletionItem {
 			continue
 		}
 		for _, name := range append([]string{b.Name}, b.Aliases...) {
-			if isIdentName(name) {
+			if isIdentName(name, qb) {
 				add(builtinItem(b, name))
 			}
 		}
@@ -784,7 +804,7 @@ func symbolKind(kind string) int {
 
 // hover returns the hover of the identifier at a byte offset, or nil.
 func (s *snapshot) hover(id int, text string, offset int) *Hover {
-	start, end := wordAt(text, offset)
+	start, end := wordAt(text, offset, s.dialect(id) == source.DialectQB)
 	if start == end {
 		return nil
 	}
@@ -854,7 +874,7 @@ func (s *snapshot) definition(id int, text string, offset int) *Location {
 
 // declarationAt returns the declaration index of the identifier at a byte offset.
 func (s *snapshot) declarationAt(id int, text string, offset int) (int, bool) {
-	start, end := wordAt(text, offset)
+	start, end := wordAt(text, offset, s.dialect(id) == source.DialectQB)
 	if start == end || s.index == nil {
 		return 0, false
 	}
@@ -918,12 +938,13 @@ func (s *snapshot) documentSymbols(id int) []DocumentSymbol {
 	}
 	var build func(d sema.IndexDecl, depth int) DocumentSymbol
 	build = func(d sema.IndexDecl, depth int) DocumentSymbol {
+		selection := rangeOf(d.Span)
 		sym := DocumentSymbol{
 			Name:           d.Name,
 			Detail:         d.Type,
 			Kind:           symbolKind(d.Kind),
-			Range:          rangeOf(d.Span),
-			SelectionRange: rangeOf(d.Span),
+			Range:          selection,
+			SelectionRange: selection,
 		}
 		if depth >= maxSymbolDepth {
 			return sym
@@ -931,12 +952,37 @@ func (s *snapshot) documentSymbols(id int) []DocumentSymbol {
 		for _, child := range children[d.ID] {
 			sym.Children = append(sym.Children, build(child, depth+1))
 		}
+		// The range of a symbol encloses its name and every child, as the
+		// protocol requires; the selection range stays the name itself.
+		for _, child := range sym.Children {
+			sym.Range = unionRange(sym.Range, child.Range)
+		}
 		return sym
 	}
 	for _, d := range tops {
 		out = append(out, build(d, 0))
 	}
 	return out
+}
+
+// unionRange returns the smallest range that covers a and b.
+func unionRange(a, b Range) Range {
+	out := a
+	if before(b.Start, out.Start) {
+		out.Start = b.Start
+	}
+	if before(out.End, b.End) {
+		out.End = b.End
+	}
+	return out
+}
+
+// before reports whether position a lies before position b.
+func before(a, b Position) bool {
+	if a.Line != b.Line {
+		return a.Line < b.Line
+	}
+	return a.Character < b.Character
 }
 
 // rangeOfOffsets returns the LSP range of a byte range in text.

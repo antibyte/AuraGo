@@ -173,9 +173,34 @@ func TestAnalyzeChecksUnimportedDocumentAlone(t *testing.T) {
 	writeSource(t, root, "main.bas", "Print 1\n")
 	doc := docOf(root, "notes.bas", "Print missing\n")
 	snap := newAnalyzer(root).analyze(context.Background(), []*document{doc}, doc.uri)
-	items := snap.diagnostics(fileIDOf(t, snap, doc))
+	part := snap.part(doc.uri)
+	if part == nil || part == snap {
+		t.Fatalf("part = %v, want the alone check of the document no module imports", part)
+	}
+	items := part.diagnostics(fileIDOf(t, part, doc))
 	if _, ok := findDiagnostic(items, "WB2001"); !ok {
 		t.Fatalf("diagnostics = %+v, want WB2001 for the document no module imports", items)
+	}
+}
+
+func TestAnalyzeKeepsProjectBesideUnimportedDocument(t *testing.T) {
+	root := t.TempDir()
+	writeSource(t, root, "main.bas", "Dim total As Integer\ntotal = missing\n")
+	doc := docOf(root, "notes.bas", "Print 1\n")
+	snap := newAnalyzer(root).analyze(context.Background(), []*document{doc}, doc.uri)
+	if snap.solo == nil {
+		t.Fatal("solo = nil, want the alone check of the unimported document")
+	}
+	mainURI := uriFromPath(filepath.Join(root, "main.bas"))
+	id, ok := snap.fileID(mainURI)
+	if !ok {
+		t.Fatalf("the project check lost %s (uris %v)", mainURI, snap.uris)
+	}
+	if _, ok := findDiagnostic(snap.diagnostics(id), "WB2001"); !ok {
+		t.Errorf("project diagnostics = %+v, want the finding of main.bas", snap.diagnostics(id))
+	}
+	if _, ok := snap.solo.fileID(mainURI); ok {
+		t.Error("the alone check holds a file of the project")
 	}
 }
 
@@ -185,7 +210,11 @@ func TestAnalyzeWithoutEntryKeepsProjectFinding(t *testing.T) {
 	writeSource(t, root, "b.bas", "Print 2\n")
 	doc := docOf(root, "a.bas", "Print missing\n")
 	snap := newAnalyzer(root).analyze(context.Background(), []*document{doc}, doc.uri)
-	items := snap.diagnostics(fileIDOf(t, snap, doc))
+	part := snap.part(doc.uri)
+	if part == nil {
+		t.Fatalf("part = nil, want the alone check of the open document (uris %v)", snap.uris)
+	}
+	items := part.diagnostics(fileIDOf(t, part, doc))
 	if _, ok := findDiagnostic(items, "WB2001"); !ok {
 		t.Fatalf("diagnostics = %+v, want WB2001 for the open document", items)
 	}
@@ -512,6 +541,50 @@ func TestDocumentSymbols(t *testing.T) {
 	}
 	if total, ok := byName["total"]; !ok || total.Kind != symbolVariable {
 		t.Errorf("total = %+v, want a variable", total)
+	}
+	// The range of a symbol encloses its name and every child.
+	for _, sym := range syms {
+		checkRangeContainment(t, sym)
+	}
+	if want := (Range{Start: Position{Line: 0, Character: 5}, End: Position{Line: 1, Character: 8}}); box.Range != want {
+		t.Errorf("range of Box = %+v, want %+v", box.Range, want)
+	}
+}
+
+// checkRangeContainment fails when a symbol range does not enclose its
+// selection range and the ranges of its children.
+func checkRangeContainment(t *testing.T, sym DocumentSymbol) {
+	t.Helper()
+	if before(sym.SelectionRange.Start, sym.Range.Start) || before(sym.Range.End, sym.SelectionRange.End) {
+		t.Errorf("%s: selection range %+v is not inside range %+v", sym.Name, sym.SelectionRange, sym.Range)
+	}
+	for _, child := range sym.Children {
+		if before(child.Range.Start, sym.Range.Start) || before(sym.Range.End, child.Range.End) {
+			t.Errorf("%s: range %+v does not enclose the child %s (%+v)", sym.Name, sym.Range, child.Name, child.Range)
+		}
+		checkRangeContainment(t, child)
+	}
+}
+
+// In a modern file & concatenates two names; only a QB file knows it as a suffix.
+func TestConcatOperatorIsNotASuffix(t *testing.T) {
+	src := "Dim prefix As String = \"p\"\nDim name As String = \"n\"\nPrint prefix&name\n"
+	snap, doc := analyzeSource(t, src)
+	id := fileIDOf(t, snap, doc)
+	at := offsetAt(doc.text, 2, 13) // "Print prefix&|name"
+	if h := snap.hover(id, doc.text, at); h == nil || !strings.Contains(h.Contents.Value, "name As String") {
+		t.Errorf("hover behind the operator = %+v, want the declaration of name", h)
+	}
+	loc := snap.definition(id, doc.text, at)
+	want := &Location{URI: doc.uri, Range: Range{Start: Position{Line: 1, Character: 4}, End: Position{Line: 1, Character: 8}}}
+	if loc == nil || *loc != *want {
+		t.Errorf("definition behind the operator = %+v, want %+v", loc, want)
+	}
+	if h := snap.hover(id, doc.text, offsetAt(doc.text, 2, 8)); h == nil || !strings.Contains(h.Contents.Value, "prefix As String") {
+		t.Errorf("hover of the left operand = %+v, want the declaration of prefix", h)
+	}
+	if items := snap.completion(id, doc.text, at).Items; len(items) == 0 {
+		t.Error("completion behind the operator is empty, want the scope")
 	}
 }
 

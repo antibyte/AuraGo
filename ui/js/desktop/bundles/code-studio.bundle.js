@@ -2216,13 +2216,27 @@
         return streamLanguageCache.get(parser);
     }
 
+    // A WasBas project is the workspace root with its entry file (wasbas.json, src/main.bas or main.bas) and the
+    // modules it imports. Run starts the project when the workspace has such an entry, so that the modules of the
+    // entry resolve; without one it runs the file alone, like the other languages.
+    function wasbasProjectRoot() {
+        const current = normalizeCodeStudioPath(state.currentPath);
+        const root = current === WORKSPACE_ROOT ? state.files : state.treeCache[WORKSPACE_ROOT];
+        const names = (root || []).map(entry => entry.name || '');
+        const src = (state.treeCache[WORKSPACE_ROOT + '/src'] || []).map(entry => entry.name || '');
+        return names.includes('wasbas.json') || names.includes('main.bas') || src.includes('main.bas') ? WORKSPACE_ROOT : '';
+    }
+
     function runCommandFor(path) {
         const quoted = "'" + String(path).replaceAll("'", "'\"'\"'") + "'";
         const ext = String(path || '').split('.').pop().toLowerCase();
         const lang = languageForPath(path);
         if (lang === 'go') return 'go run ' + quoted;
         if (lang === 'python') return 'python3 ' + quoted;
-        if (lang === 'wasbas') return 'wasbas-dev run ' + quoted;
+        if (lang === 'wasbas') {
+            const project = wasbasProjectRoot();
+            return 'wasbas-dev run ' + (project ? "'" + project + "'" : quoted);
+        }
         if (ext === 'js' || ext === 'mjs' || ext === 'cjs') return 'node ' + quoted;
         if (ext === 'jsx' || ext === 'ts' || ext === 'tsx') return 'tsx ' + quoted;
         if (ext === 'c') {
@@ -5101,12 +5115,16 @@
             { kind: 'type', regex: /^\s*(?:pub(?:\([^)]*\))?\s+)?(?:struct|enum|trait|type)\s+([A-Za-z_][\w]*)/ },
             { kind: 'type', regex: /^\s*impl(?:<[^>]*>)?\s+([A-Za-z_][\w]*)/ }
         ],
-        // WasBas is case insensitive; a declaration may carry Shared or Static in front of it.
+        // WasBas is case insensitive. A declaration may carry modifier words in front of it (Public, Shared,
+        // Overridable, ...), a QB declaration may carry Shared behind Dim, an operator is named by its token, and a
+        // field of a type may be written without Dim.
         wasbas: [
-            { kind: 'function', regex: /^\s*(?:(?:Shared|Static)\s+)?(?:Function|Sub|Property|Operator)\s+([A-Za-z_][\w]*)/i },
-            { kind: 'class', regex: /^\s*(?:(?:Shared|Static)\s+)?Class\s+([A-Za-z_][\w]*)/i },
-            { kind: 'type', regex: /^\s*(?:(?:Shared|Static)\s+)?(?:Interface|Enum|Type)\s+([A-Za-z_][\w]*)/i },
-            { kind: 'variable', regex: /^\s*(?:(?:Shared|Static)\s+)?(?:Const|Dim)\s+([A-Za-z_][\w]*)/i }
+            { kind: 'function', regex: /^\s*(?:(?:Public|Private|Protected|Friend|Shared|Static|Overridable|Overrides|MustOverride|NotOverridable|ReadOnly|WriteOnly|Default|Shadows|Overloads|Abstract)\s+)*(?:Tool\s+)?(?:Function|Sub|Property)\s+([A-Za-z_][\w]*)/i },
+            { kind: 'function', regex: /^\s*(?:(?:Public|Private|Protected|Friend|Shared|Static|Overridable|Overrides|MustOverride|NotOverridable|ReadOnly|WriteOnly|Default|Shadows|Overloads|Abstract)\s+)*(?:Tool\s+)?Operator\s+([^\s(]+)/i },
+            { kind: 'class', regex: /^\s*(?:(?:Public|Private|Protected|Friend|Shared|MustInherit|NotInheritable|Abstract|Partial)\s+)*Class\s+([A-Za-z_][\w]*)/i },
+            { kind: 'type', regex: /^\s*(?:(?:Public|Private|Protected|Friend|Shared|MustInherit|NotInheritable|Abstract|Partial)\s+)*(?:Interface|Enum|Type)\s+([A-Za-z_][\w]*)/i },
+            { kind: 'variable', regex: /^\s*(?:(?:Public|Private|Protected|Friend|Shared)\s+)*(?:Const|Dim|Static)\s+(?:Shared\s+)?([A-Za-z_][\w]*)/i },
+            { kind: 'variable', regex: /^\s*(?:Public|Private|Protected)\s+([A-Za-z_][\w]*)\s+As\b/i }
         ],
         json: [
             { kind: 'variable', regex: /^\s*"([^"]+)"\s*:/ }

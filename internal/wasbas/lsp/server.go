@@ -110,6 +110,11 @@ func (s *Server) handle(ctx context.Context, msg *message) {
 
 // handleNotification applies one notification.
 func (s *Server) handleNotification(ctx context.Context, msg *message) {
+	if s.isShuttingDown() {
+		// The session is over: nothing is analysed or published any more.
+		s.log.Debug("notification ignored after shutdown", "method", msg.Method)
+		return
+	}
 	switch msg.Method {
 	case "initialized":
 		// The client is ready for notifications: check the workspace once, so
@@ -135,11 +140,13 @@ func (s *Server) handleNotification(ctx context.Context, msg *message) {
 
 // handleRequest answers one request.
 func (s *Server) handleRequest(ctx context.Context, msg *message) (any, *rpcError) {
+	// After shutdown the session is over: only exit ends it, and no request is
+	// answered any more, initialize included.
+	if s.isShuttingDown() {
+		return nil, &rpcError{Code: codeInvalidRequest, Message: "server is shutting down"}
+	}
 	if msg.Method != "initialize" && !s.isInitialized() {
 		return nil, &rpcError{Code: codeNotInitialized, Message: "server not initialized"}
-	}
-	if msg.Method != "initialize" && s.isShuttingDown() {
-		return nil, &rpcError{Code: codeInvalidRequest, Message: "server is shutting down"}
 	}
 	switch msg.Method {
 	case "initialize":
@@ -578,8 +585,9 @@ func (s *Server) analyzeAndPublish(ctx context.Context) {
 }
 
 // publishLocked returns the publishDiagnostics notifications for a snapshot:
-// every project file whose findings changed, and an empty list for a file that
-// left the project. Findings without a location join the file the user touched
+// every project file whose findings changed, the alone check of a focus
+// document the project does not cover, and an empty list for a file that left
+// both checks. Findings without a location join the file the user touched
 // last.
 func (s *Server) publishLocked(snap *snapshot, docs []*document) []publishDiagnosticsParams {
 	out := []publishDiagnosticsParams{}
@@ -599,16 +607,24 @@ func (s *Server) publishLocked(snap *snapshot, docs []*document) []publishDiagno
 	}
 	focusURI := s.focusLocked(docs)
 	global := snap.globalDiagnostics()
-	for id, uri := range snap.uris {
-		items := snap.diagnostics(id)
-		var version *int
-		if v, ok := snap.versions[id]; ok {
-			version = &v
+	if snap.solo != nil {
+		global = append(global, snap.solo.globalDiagnostics()...)
+	}
+	for _, part := range []*snapshot{snap, snap.solo} {
+		if part == nil {
+			continue
 		}
-		if uri == focusURI && len(global) > 0 {
-			items = append(items, global...)
+		for id, uri := range part.uris {
+			items := part.diagnostics(id)
+			var version *int
+			if v, ok := part.versions[id]; ok {
+				version = &v
+			}
+			if uri == focusURI && len(global) > 0 {
+				items = append(items, global...)
+			}
+			emit(uri, version, items)
 		}
-		emit(uri, version, items)
 	}
 	for uri := range s.published {
 		if !seen[uri] {
@@ -633,7 +649,7 @@ func (s *Server) focusLocked(docs []*document) string {
 	return docs[0].uri
 }
 
-// snapshotFor returns the snapshot and the document of a request.
+// snapshotFor returns the check and the document of a request.
 func (s *Server) snapshotFor(ctx context.Context, uri string) (*snapshot, *document, bool) {
 	s.mu.Lock()
 	doc := s.docs[uri]
@@ -642,13 +658,18 @@ func (s *Server) snapshotFor(ctx context.Context, uri string) (*snapshot, *docum
 	if doc == nil || an == nil {
 		return nil, nil, false
 	}
-	return s.snapshotOf(ctx, uri), doc, true
+	snap := s.snapshotOf(ctx, uri)
+	if snap == nil {
+		return nil, nil, false
+	}
+	return snap, doc, true
 }
 
-// snapshotOf returns a snapshot that covers the document with the given URI:
-// the stored one while it was checked with the document's current version,
-// otherwise an analysis for this request with that document as the focus. A
-// document that is not open is answered from the stored snapshot.
+// snapshotOf returns the check that answers a request about uri: the project,
+// or the alone check of a document no module imports. It is the stored one
+// while it was checked with the document's current version, otherwise an
+// analysis for this request with that document as the focus. A document that
+// is not open is answered from the stored snapshot.
 func (s *Server) snapshotOf(ctx context.Context, uri string) *snapshot {
 	s.mu.Lock()
 	doc := s.docs[uri]
@@ -658,10 +679,15 @@ func (s *Server) snapshotOf(ctx context.Context, uri string) *snapshot {
 	if an == nil {
 		return snap
 	}
-	if snap != nil && (doc == nil || snap.covers(doc)) {
+	if part := snap.part(uri); part != nil && (doc == nil || part.covers(doc)) {
+		return part
+	}
+	if doc == nil {
+		// No check covers a document that is not open: the callers answer from
+		// what the stored snapshot holds, and nothing for a URI it lacks.
 		return snap
 	}
-	return an.analyze(ctx, s.documents(), uri)
+	return an.analyze(ctx, s.documents(), uri).part(uri)
 }
 
 // ---- wire ----

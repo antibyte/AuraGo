@@ -14,9 +14,11 @@ Answer the Language Server Protocol for WasBas sources so an editor gets diagnos
 
 - Advertised capabilities: `textDocumentSync` (open/close, full `change: 1`, `save` without text), `completionProvider` (trigger `.`), `hoverProvider`, `definitionProvider`, `referencesProvider`, `documentSymbolProvider`, `documentFormattingProvider` and `codeActionProvider` (quick fix). There is no signature help and no rename.
 - Positions are LSP positions: zero-based lines and UTF-16 code units. Text lookups (`wordAt`, `lineColAt`) never read at or past the end of the text.
-- Quick fixes travel in `diagnostic.data`; `textDocument/codeAction` uses that data and falls back to the snapshot entry with the same code and start position.
-- Analysis is debounced by 150 ms. A request answers from the stored snapshot when it covers the document version, otherwise from an analysis on demand. `initialized` starts the first project analysis; after `shutdown` every request answers `InvalidRequest`.
-- The project is the workspace root with the open documents as overlay. A focus file the project check does not cover is checked alone; the location-less project findings stay in the snapshot.
+- A name carries at most one type suffix: `$ % ! #` in every file, `&` only in a QB file. In a modern file `&` concatenates two names, so `wordStart`/`wordAt` take the dialect of the file.
+- Quick fixes travel in `diagnostic.data`; `textDocument/codeAction` uses that data and falls back to the snapshot entry with the same code and start position. The compiler attaches no fixes today, so real findings answer with an empty list.
+- A document symbol's `range` encloses its name and every child; `selectionRange` is the name itself.
+- Analysis is debounced by 150 ms. A request answers from the stored snapshot when it covers the document version, otherwise from an analysis on demand. `initialized` starts the first project analysis; after `shutdown` every request answers `InvalidRequest` (initialize included) and notifications are ignored.
+- The project is the workspace root with the open documents as overlay. A focus file the project check does not cover is checked alone beside the project (`snapshot.solo`): the project keeps its own findings, a request is answered from the check that holds the URI, and the location-less findings join the file the user touched last.
 - `textDocument/formatting` returns one edit replacing the whole document, and none for a file with syntax errors, a QB file or an already formatted file.
 - The log carries no document text, prompt or result.
 
