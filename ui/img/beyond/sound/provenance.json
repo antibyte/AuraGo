@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "scope": "Recorded audio used by the Beyond scene sound module",
+  "scope": "CC0 recordings used by Beyond. The separate ElevenLabs catalog is assets/beyond/sound.json.",
   "licensePolicy": "Local CC0-1.0 recordings and documented derivatives only.",
   "sourceCollections": [
     {
       "runtimeRoot": "/3d/system-world/audio/",
       "runtimeManifest": "ui/3d/system-world/audio/manifest.json",
       "sourceManifest": "assets/system-world/audio-sources.json",
-      "usedFiles": ["birds.ogg", "city.ogg", "rain.ogg"],
+      "usedFiles": ["birds.ogg", "city.ogg"],
       "license": "CC0-1.0"
     },
     {

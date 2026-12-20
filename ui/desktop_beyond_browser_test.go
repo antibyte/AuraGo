@@ -1676,7 +1676,8 @@ func TestDesktopBeyondBrowserReadAloud(t *testing.T) {
 	b.fx.release(2)
 	b.wait(15*time.Second, "the first WAV starts playing", `()=>window.__beyondAudio.length===1&&window.__beyondAudio[0].currentTime>0&&!window.__beyondAudio[0].paused`)
 	b.wait(5*time.Second, "reduced motion keeps the overview and speech ducks the studio", `()=>document.querySelector('.by-director').getAttribute('aria-pressed')==='false' &&
-		window.__studioBeds.filter(s=>s.loop&&s.volume>0&&s.volume<0.02).length===2`)
+		window.__studioBeds.filter(s=>s.loop&&s.volume>0&&s.volume<0.02).length===2 &&
+		window.__studioBeds.some(s=>s.src.endsWith('/studio.ogg')&&s.volume>0&&s.volume<.05)`)
 	page.MustElement(".by-read-aloud").MustClick()
 	b.wait(10*time.Second, "toggle pauses the in-flight audio", `()=>window.__beyondAudio[0].paused&&document.querySelector('.by-read-aloud').getAttribute('aria-pressed')==='false'`)
 	b.fx.release(2)
@@ -1704,9 +1705,9 @@ func TestDesktopBeyondBrowserReadAloud(t *testing.T) {
 	page.MustSetViewport(390, 844, 1, true)
 	page.MustEval(`()=>{const a=auditTest;a.refreshSpacesForViewport();a.applyWindowSnap(a.state.windows.get(a.state.activeWindowId).element,'maximize');}`)
 	b.click(".by-mix summary")
-	b.wait(10*time.Second, "all three faders and voice controls fit in portrait", `()=>{const rail=document.querySelector('.by-body');
+	b.wait(10*time.Second, "all four faders and voice controls fit in portrait", `()=>{const rail=document.querySelector('.by-body');
 		const controls=[...document.querySelectorAll('.by-mix input,.by-read-aloud')];
-		return controls.length===4 && rail.scrollWidth<=rail.clientWidth+1 && controls.every(n=>{const r=n.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=390;});}`)
+		return controls.length===5 && rail.scrollWidth<=rail.clientWidth+1 && controls.every(n=>{const r=n.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=390;});}`)
 	b.shot("studio-mixer-portrait")
 	b.check("studio mixer")
 }
@@ -1899,6 +1900,13 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	b.same("the idle Robinson view", `()=>{const v=document.querySelector('.by-robinson');const idle=v.querySelector('.by-hint.by-idle');const bar=v.querySelector('.by-toolbar');const start=bar.querySelector('.by-btn-primary');return JSON.stringify([idle.hidden,idle.textContent,v.querySelector('.by-hud').hidden,start.disabled,start.textContent,v.querySelector('.by-seed').textContent,document.querySelectorAll('.by-tools .by-tool').length,document.querySelectorAll('.by-legend .by-legend-item').length,document.querySelectorAll('.by-places .by-place').length,bar.querySelector('.by-select').options.length,document.querySelectorAll('.by-tempo [data-tempo]').length,bar.querySelector('.by-select').options[0].textContent]);}`,
 		[]any{false, word("desktop.beyond_robinson_idle"), true, false, word("desktop.beyond_start"), "", tools, terrains, 0, len(beyond.Personas) + 1, 3, word("desktop.beyond_robinson_persona_random")})
 	b.shot("robinson-idle-1280x800")
+	page.MustEval(`()=>{const Native=window.Audio;window.restoreIslandAudio=()=>{window.Audio=Native;};window.islandAudio=[];window.islandPlayed=[];
+		window.Audio=function(url){const a=url?new Native(url):new Native();islandAudio.push(a);
+			a.addEventListener('playing',()=>islandPlayed.push(a.src.split('/').pop()),{once:true});return a;};}`)
+	b.click(".by-robinson .by-mix summary")
+	b.wait(5*time.Second, "island mixer before playback", `()=>document.querySelectorAll('.by-mix input').length===3 &&
+		document.querySelector('.by-mix [data-channel="music"]').getBoundingClientRect().width>0 && islandAudio.length===0`)
+	b.click(".by-robinson .by-mix summary")
 
 	// The diary stands above the log; the log, the tool list and the legend are folded, and their titles
 	// are the buttons that open them.
@@ -1918,7 +1926,8 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	page.MustEval(`(id)=>{const s=document.querySelector('.by-robinson .by-select');s.value=id;s.dispatchEvent(new Event('change'));}`, beyondBrowserPersona)
 	// The run is held before the step that beats the fire out, so that the burning tile can be looked at.
 	fx.with(func(f *beyondBrowserFixtures) { f.holdStep = script.fireStep + 1 })
-	b.clickText(".by-robinson .by-toolbar .by-btn-primary", word("desktop.beyond_start"))
+	// Use a trusted pointer gesture so the browser permits audible playback.
+	page.MustElement(".by-robinson .by-toolbar .by-btn-primary").MustClick()
 	b.wait(40*time.Second, "the island", fmt.Sprintf(`()=>document.querySelector('.by-hint.by-idle').hidden&&document.querySelectorAll('.by-places .by-place').length===%d&&document.querySelector('.by-hud-time').textContent!==''&&document.querySelector('.by-run-status').textContent===%s`,
 		len(script.world.Places), js(status("running", ""))))
 	b.same("the seed label", `()=>JSON.stringify(document.querySelector('.by-seed').textContent)`, word("desktop.beyond_robinson_seed")+": "+strconv.FormatUint(script.seed, 10))
@@ -1932,6 +1941,7 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	}
 	b.wait(40*time.Second, "the walk animation", fmt.Sprintf(`()=>window.__byCaps.includes(%s)`, js(word("desktop.beyond_tool_walk_to"))))
 	b.shot("robinson-walking-1280x800")
+	b.wait(10*time.Second, "the island score and surf play together", `()=>['robinson.ogg','surf.ogg'].every(name=>islandPlayed.includes(name))`)
 	b.click(`.by-robinson .by-tempo [data-tempo="4"]`)
 	if !page.MustEval(`()=>document.querySelector('.by-robinson .by-tempo [data-tempo="4"]').getAttribute('aria-pressed')==='true'`).Bool() {
 		t.Fatal("Robinson: the tempo did not switch to 4x")
@@ -2085,6 +2095,15 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	b.same("the controls after the end", `()=>{const bar=document.querySelector('.by-robinson .by-toolbar');const start=bar.querySelector('.by-btn-primary');return JSON.stringify([start.disabled,start.textContent,bar.querySelector('.by-select').disabled]);}`,
 		[]any{false, word("desktop.beyond_start"), false})
 	b.check("Robinson finished")
+	b.wait(10*time.Second, "island sound cleanup", `()=>islandAudio.every(a=>a.paused&&!a.hasAttribute('src'))`)
+	// A step already included in the resync snapshot must never play again.
+	for tool, clip := range map[string]string{robinson.ToolDig: "dig.ogg", robinson.ToolCraft: "craft.ogg", robinson.ToolLightFire: "fire.ogg"} {
+		want := 1
+		if script.stepIndex(tool, true)+1 == resyncAt {
+			want = 0
+		}
+		b.same("live island effect "+clip, fmt.Sprintf(`()=>JSON.stringify(islandPlayed.filter(name=>name===%s).length)`, js(clip)), want)
+	}
 
 	// The steps of the run are counted in the head, and the button fills them up: the run goes on where
 	// it stopped.
@@ -2097,6 +2116,8 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	b.wait(60*time.Second, "the run goes on", fmt.Sprintf(`()=>document.querySelectorAll('.by-log-item').length===%d`, entries+2))
 	b.wait(60*time.Second, "the end of the run again", fmt.Sprintf(`()=>document.querySelector('.by-run-status').textContent===%s`, js(robinsonStatus("finished", "limit"))))
 	b.shot("robinson-refill-1280x800")
+	b.wait(10*time.Second, "refill resumes and releases both loops", `()=>islandAudio.filter(a=>a.loop).length===4 &&
+		islandAudio.every(a=>a.paused&&!a.hasAttribute('src'))`)
 	b.check("Robinson refilled")
 
 	// ---- 4b. The renderer on its own: zoom, pan and what a pointer hits ----
@@ -2728,6 +2749,7 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	b.shot("robinson-settlement-1280x800")
 	page.MustEval(`async()=>{window.__byClose=await auditTest.closeWindow(window.__byWin);}`)
 	b.wait(20*time.Second, "the closed window", `()=>auditTest.state.windows.size===0`)
+	b.wait(5*time.Second, "closing the island releases its audio", `()=>islandAudio.every(a=>a.paused&&!a.hasAttribute('src'))`)
 	b.waitFixture(20*time.Second, "the stop of the closed run", func(f *beyondBrowserFixtures) bool { return f.hasStop(runB) })
 	time.Sleep(500 * time.Millisecond)
 	polls := fx.pollCount(runB)
@@ -2807,9 +2829,12 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	b.card(word("desktop.beyond_home_robinson_title"))
 	b.wait(20*time.Second, "the Robinson view", `()=>!!document.querySelector('.by-robinson')`)
 	b.watch()
+	page.MustEval(`()=>{islandPlayed.length=0;}`)
 	b.clickText(".by-robinson .by-toolbar .by-btn-primary", word("desktop.beyond_start"))
 	scriptC := fx.script(beyondBrowserSeedC)
 	b.wait(120*time.Second, "the reduced-motion island", fmt.Sprintf(`()=>document.querySelector('.by-run-status').textContent===%s`, js(robinsonStatus("finished", "limit"))))
+	b.same("digging plays once without animations", `()=>JSON.stringify(islandPlayed.filter(name=>name==='dig.ogg').length)`, 1)
+	page.MustEval(`()=>window.restoreIslandAudio()`)
 	finalC := scriptC.stateAt(len(scriptC.steps))
 	b.wait(30*time.Second, "the final state", fmt.Sprintf(`()=>document.querySelector('.by-hud-time').textContent===%s&&document.querySelector('.by-hud-hand-items').textContent===%s`,
 		js(beyondBrowserClock(finalC.Clock)), js(fx.hand(t, finalC.Hand))))
@@ -2863,6 +2888,12 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 		t.Fatalf("narrow window: Robinson's journal is clipped or overlaps the island: %s", b.dump())
 	}
 	b.shot("robinson-900x620")
+	b.click(".by-robinson .by-mix summary")
+	b.wait(5*time.Second, "narrow island faders remain reachable", `()=>[...document.querySelectorAll('.by-mix input')].every(el=>{
+		const r=el.getBoundingClientRect();
+		return r.width>0&&r.right<=innerWidth&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el;
+	})`)
+	b.shot("robinson-mixer-900x620")
 	b.check("narrow window")
 
 	// ---- 10. Nothing reached the fixture that it does not know -----------------

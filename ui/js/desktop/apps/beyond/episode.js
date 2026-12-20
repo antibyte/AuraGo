@@ -554,8 +554,8 @@
                 return;
             }
             if (closed) return;
-            sound.setEnabled(true);
             sound.start(isVillage ? 'village' : mission);
+            sound.setEnabled(true);
             if (!isVillage) preview();
             const body = isVillage ? { revision: scene.village.revision } : { cast_id: cast.cast_id, mission };
             body.locale = T.locale();

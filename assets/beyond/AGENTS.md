@@ -1,11 +1,12 @@
-# Beyond Art — Child DOX Contract
+# Beyond Art and Sound — Child DOX Contract
 
 ## Purpose
 
-Original sprite sheets, emblem and icon for the Beyond Desktop app. Pictures in `ui/img/beyond/` are generated with Codex ImageGen, the Codex CLI or Nano Banana from a prompt in this directory and imported by `scripts/build_beyond_art.py`; nothing is copied from a third-party game or asset pack.
+Original artwork and sound for the Beyond Desktop app. Pictures in `ui/img/beyond/` are generated with Codex ImageGen, the Codex CLI or Nano Banana from a prompt in this directory and imported by `scripts/build_beyond_art.py`. Never copy artwork from a third-party game or asset pack.
 
 ## Ownership
 
+- `sound.json` records the ElevenLabs prompts, models, source hashes, edits and shipped hashes of the four scores, surf loop and ten one-shots in `ui/img/beyond/sound/`. Keep the separate CC0 recording inventory in that folder's `provenance.json`. Playback and mixing belong to `ui/js/desktop/apps/beyond/scene-sound.md`.
 - `art/prompts/*.txt`: the prompt of each sheet, one file per sheet id. The import refuses a sheet without its prompt, so the prompt in the repository is the one that produced the committed picture.
 - `art/catalog.json`: the imported sheets with grid, cell size, encoder quality, the prompt, the tool and the SHA-256 of the raw source.
 - `scripts/build_beyond_art.py`: the base pack import, the atlas and provenance writer and the checker. It owns `SPECS` (grid, cell, mode, alpha ramp, WebP quality, byte cap) and `SHEETS` (the order of the catalog).
@@ -17,6 +18,7 @@ Original sprite sheets, emblem and icon for the Beyond Desktop app. Pictures in 
 
 ## Local Contracts
 
+- Supply audio as local Ogg Vorbis. Keep the 48 kHz stereo music loops aligned to whole bars and crossfade the wrap. Check levels, onsets and tails after encoding. Keep raw generations and credentials outside tracked assets. Runtime playback uses no provider service.
 - Sheet ids and their order are fixed: `agent`, `agent-actions`, `objects`, `crafted`, `salvage`, `wreck`, `fire`, `builds`, `camp`, `deco`, `terrain`, `spray`, `coast-beach`, `coast-rocks`, `coast-shallows`, `death`, `corpse`, `blood`, `logo`, `icon`, `stuhkreis-bg`, `robinson-bg`. Adding a sheet means extending `SHEETS` and `SPECS`, the frame tables of `art.js` and the `want` list of `TestBeyondSpriteTables`, and re-running the import.
 - The grid of a sheet is part of its contract: `salvage` holds the eight things of the wreck (4×2), `wreck` the wreck, the shark and its fin (3×1), `builds` the four basic structures (2×2), `terrain` the nine grounds of the island (3×3: deep water, shallow water, sand, grass, jungle, rock, cliff, spring, mountain), `spray` the six frames of the foam that breaks on the shore (3×2), `coast-beach`, `coast-rocks` and `coast-shallows` each hold six curved shoreline strips (3×2: sandy shore edges, rocky ledges/cliff bases, turquoise shoal & foam ribbons), `death` the four frames of the collapse (2×2), `corpse` the eight bodies of the dead castaway, one for every cause of death (4×2: cold, sharks, fire, poison, hunger, thirst, heat, rum) and `blood` the four frames of the blood that spreads where he fell (2×2: a small pool, a wider one, the widest with a bright edge, the same wide pool dried up). A new sprite in one of them needs a new grid and a regenerated sheet, not a stretched cell.
 - The `camp` sheet (3×2) supplies the map and workshop in this order: fish trap, garden, solar still, hammock, fruit ration, fish stew. `robinson-bg` is a single opaque panorama for the idle island view.
@@ -46,6 +48,7 @@ Original sprite sheets, emblem and icon for the Beyond Desktop app. Pictures in 
 
 ## Verification
 
+- `go test ./ui -run TestBeyondSoundAssets -count=1` checks asset names, counts, sizes and hashes. Decode the shipped audio and check the mix with the Beyond browser tests.
 - `py -3.13 scripts/build_beyond_art.py --check` — catalog order, file set, grid sizes, frame counts, byte caps and the total budget.
 - `go test ./ui -run 'TestBeyond' -count=1` — the registration test checks the shipped sheets and the atlas.
 - `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run 'TestDesktopBeyond.*Browser' -count=1` — loads every sheet and draws a frame of each.

@@ -42,10 +42,11 @@
         const st = {
             runId: '', store: null, world: null, queue: null, status: 'idle', reason: '', busy: false,
             disposed: false, raf: 0, tempo: 1, note: '', seed: '', thoughtUntil: 0,
-            steps: 0, budget: 0, zoomed: false, lastAgent: null
+            steps: 0, budget: 0, zoomed: false, lastAgent: null, drainAudio: false
         };
 
         const node = el('div', 'by-robinson');
+        const sound = BY.sceneSound.create();
         const toolbar = el('div', 'by-toolbar');
         const persona = el('select', 'by-select');
         persona.setAttribute('aria-label', T.t('desktop.beyond_robinson_persona'));
@@ -75,6 +76,7 @@
         toolbar.appendChild(newIsland);
         toolbar.appendChild(seedLabel);
         toolbar.appendChild(status);
+        toolbar.appendChild(BY.cinema.mixer(sound, T));
         node.appendChild(toolbar);
 
         const main = el('div', 'by-robin-main');
@@ -185,7 +187,11 @@
                 st.budget = Number(res.value.steps) || st.budget;
                 st.note = T.t('desktop.beyond_robinson_refill_done');
                 // The run went on: the poll starts again.
-                if (res.value.resumed === true && st.store) st.store.resume();
+                if (res.value.resumed === true && st.store) {
+                    st.drainAudio = false;
+                    sound.start('robinson');
+                    st.store.resume();
+                }
                 sync();
             });
         }
@@ -194,6 +200,22 @@
             const doc = root.document;
             if (doc && doc.visibilityState === 'hidden') return false;
             return typeof ctx.isActive !== 'function' || ctx.isActive();
+        }
+
+        function islandEffect(fx) {
+            if (!visible()) return;
+            if (fx.kind === 'walk') {
+                const tile = fx.to;
+                const map = BY.robinsonWorld;
+                const wet = tile && map.terrainAt(st.world, tile.x, tile.y) <= map.TERRAIN.SHALLOW;
+                sound.cue(wet ? 'splash' : 'step');
+            } else if (fx.kind === 'forage' || fx.kind === 'pick_up') {
+                sound.cue('rustle');
+            } else if (fx.kind === 'extinguish') {
+                sound.cue('splash');
+            } else if (fx.kind === 'dig' || fx.kind === 'craft' || fx.kind === 'fire') {
+                sound.cue(fx.kind);
+            }
         }
 
         function updatePanels() {
@@ -207,7 +229,8 @@
             if (st.disposed || !st.world || !st.queue) return;
             // The bubble runs out even when the window is in the background.
             if (st.thoughtUntil && now >= st.thoughtUntil) hideThought();
-            if (visible()) {
+            const showing = visible();
+            if (showing) {
                 st.queue.update(now);
                 renderer.draw(now, st.queue.anim);
                 if (st.world.agent !== st.lastAgent) updatePanels();
@@ -216,6 +239,10 @@
                 if (caption.textContent !== label) caption.textContent = label;
                 if (st.thoughtUntil) placeThought();
                 if (pointer.inside && !pointer.drag) updateTip();
+            }
+            if (st.drainAudio && (!showing || !st.queue.busy())) {
+                sound.stop();
+                st.drainAudio = false;
             }
             st.raf = root.requestAnimationFrame(frame);
         }
@@ -454,7 +481,7 @@
 
         function buildWorld(snapshot) {
             st.world = BY.robinsonWorld.create(snapshot);
-            st.queue = BY.robinsonAnim.create(st.world);
+            st.queue = BY.robinsonAnim.create(st.world, islandEffect);
             st.queue.setTempo(st.tempo);
             st.seed = String(snapshot && snapshot.seed !== undefined ? snapshot.seed : st.world.seed);
             renderer.setWorld(st.world);
@@ -483,6 +510,9 @@
             onStatus: function (status2, reason) {
                 st.status = status2;
                 st.reason = reason;
+                // A final poll may still have queued the last few animations.
+                st.drainAudio = status2 === 'finished' && visible() && !!st.queue?.busy();
+                if (BY.store.TERMINAL[status2] && !st.drainAudio) sound.stop();
                 sync();
             },
             onRebuild: function (snapshot, events) {
@@ -496,6 +526,7 @@
                 sync();
             },
             onError: function (code) {
+                sound.stop();
                 st.status = 'failed';
                 st.reason = '';
                 st.note = errorText(T, { status: 0, code: code });
@@ -505,6 +536,8 @@
 
         function start() {
             if (active() || st.busy) return;
+            st.drainAudio = false;
+            sound.start('robinson');
             st.busy = true;
             st.note = '';
             sync();
@@ -514,6 +547,7 @@
                 st.busy = false;
                 if (st.disposed) return;
                 if (!res.ok || !core.isObj(res.value) || typeof res.value.run_id !== 'string') {
+                    sound.stop();
                     st.note = session.errorText(res);
                     sync();
                     return;
@@ -530,6 +564,7 @@
 
         function stop() {
             if (!st.store) return;
+            sound.stop();
             st.store.stop().then(function (res) {
                 if (st.disposed || res.ok) return;
                 st.note = session.errorText(res);
@@ -546,6 +581,7 @@
         }
         const onVisibility = function () {
             if (visible()) startLoop();
+            else if (st.drainAudio) sound.stop();
         };
         if (root.document && typeof root.document.addEventListener === 'function') {
             root.document.addEventListener('visibilitychange', onVisibility);
@@ -557,6 +593,7 @@
             stop: stop,
             dispose: function () {
                 st.disposed = true;
+                sound.dispose();
                 if (st.raf) root.cancelAnimationFrame(st.raf);
                 st.raf = 0;
                 if (observer) observer.disconnect();

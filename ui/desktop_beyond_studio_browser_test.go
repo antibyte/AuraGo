@@ -35,8 +35,9 @@ func TestDesktopBeyondStudioBrowser(t *testing.T) {
 	b.click(".by-director")
 	p.MustElement(".by-ep-start").MustClick()
 	b.fx.release(1)
-	b.wait(10*time.Second, "studio atmosphere while thinking", `()=>document.querySelector('.by-screen')?.dataset.phase==='thinking' &&
-		studioSound.filter(s=>s.loop&&!s.paused&&s.currentTime>0).length===2`)
+	b.wait(10*time.Second, "studio atmosphere and music while thinking", `()=>document.querySelector('.by-screen')?.dataset.phase==='thinking' &&
+		studioSound.filter(s=>s.loop&&!s.paused&&s.currentTime>0).length===3 &&
+		studioSound.some(s=>s.loop&&s.src.endsWith('/studio.ogg')&&s.volume>0)`)
 	b.fx.release(1)
 	b.wait(10*time.Second, "close-up, reply and broadcast caption", `()=>document.querySelector('.by-screen')?.dataset.phase==='speaking'&&
 		document.querySelector('.by-screen').dataset.seat==='0'&&document.querySelector('.by-caption:not([hidden]) b')?.textContent===document.querySelector('.by-seat.is-active .by-seat-name').textContent&&
@@ -44,7 +45,10 @@ func TestDesktopBeyondStudioBrowser(t *testing.T) {
 	b.shot("on-air")
 	b.click(".by-mix summary")
 	p.MustEval(`()=>{const s=document.querySelector('.by-mix input');s.value=0;s.dispatchEvent(new Event('input'));}`)
-	b.wait(5*time.Second, "ambience fader", `()=>studioSound.filter(s=>s.loop).every(s=>s.volume===0)`)
+	b.wait(5*time.Second, "ambience fader leaves music alone", `()=>studioSound.filter(s=>s.loop&&s.volume>0).length===1 &&
+		studioSound.some(s=>s.src.endsWith('/studio.ogg')&&s.volume>0)`)
+	p.MustEval(`()=>{const s=document.querySelector('.by-mix input[data-channel="music"]');s.value=0;s.dispatchEvent(new Event('input'));}`)
+	b.wait(5*time.Second, "mute music independently", `()=>studioSound.filter(s=>s.loop).every(s=>s.volume===0)`)
 	b.click(".by-mix summary")
 	p.MustSetViewport(390, 844, 1, true)
 	p.MustEval(`()=>{const a=auditTest;a.refreshSpacesForViewport();a.applyWindowSnap(a.state.windows.get(a.state.activeWindowId).element,'maximize');}`)

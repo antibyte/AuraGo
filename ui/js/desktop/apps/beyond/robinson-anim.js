@@ -19,9 +19,8 @@
         return dy > 0 ? 'down' : 'up';
     }
 
-    // create(island) returns the queue. anim is the state the renderer reads; push(event) queues one action;
-    // update(now) advances it; with reduced motion every delta is applied at once.
-    function create(island) {
+    // Effects follow displayed steps, including when a poll delivers multiple actions at once.
+    function create(island, onEffect) {
         const q = {
             items: [], current: null, step: -1, stepStart: 0, tempo: 1, facing: 'down',
             anim: { agent: null, facing: 'down', hidden: new Set(), thrown: null, particles: [], death: null, deathAt: 0 },
@@ -51,6 +50,7 @@
             q.stepStart = now;
             q.tool = item.tool;
             if (typeof step.start === 'function') step.start();
+            if (onEffect) onEffect(step.fx);
         }
 
         function finishItem() {
@@ -241,6 +241,7 @@
                 } else {
                     steps.push({ dur: WAIT_MS, start: function () { pose('stand'); } });
                 }
+                steps[steps.length - 1].fx = e;
             });
             return steps;
         }
@@ -249,7 +250,8 @@
             const data = core.isObj(ev) && core.isObj(ev.data) ? ev.data : {};
             const item = { fx: core.asArray(data.fx), delta: data.world, tool: typeof data.tool === 'string' ? data.tool : '', steps: null };
             if (!item.fx.length || core.reducedMotion()) {
-                // Nothing to show: the delta is all there is.
+                // Reduced motion skips the animation, but still presents live effects.
+                if (onEffect) item.fx.filter(core.isObj).forEach(onEffect);
                 applyItem(item);
                 return;
             }

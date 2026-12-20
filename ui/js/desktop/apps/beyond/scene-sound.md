@@ -1,24 +1,24 @@
 # Beyond scene sound
 
-`scene-sound.js` plays only fixed, same-origin recordings and loops. It does not generate audio or request network sources. The full source links, license records, file hashes, Earshot checks and the three local excerpts are documented in [`ui/img/beyond/sound/provenance.json`](../../../../img/beyond/sound/provenance.json). The source collections remain authoritative for their original archives and processing.
+`scene-sound.js` plays fixed, same-origin assets. The [ElevenLabs catalogue](../../../../../assets/beyond/sound.json) records the prompts, models, edits and hashes for the music, surf and short effects. Generation happens during authoring. Playback never sends data to ElevenLabs. The separate [CC0 recording inventory](../../../../img/beyond/sound/provenance.json) covers the field recordings, original collections and three local excerpts.
 
 ## Playback contract
 
 The module exposes `window.Beyond.sceneSound.create()`, returning:
 
-- `start(scene)` starts the scene's ambience. Call it from a trusted user gesture for audible playback. Valid names are `restaurant`, `kindergarten`, `apartment`, `driving`, `wedding`, `village` and `stuhkreis`. An invalid name stops playback and returns `false`.
-- `finish()` releases the ambience and plays applause once. The studio calls it after the last local line finishes. The opening uses a bell and the summary a paper rustle. Stopping or closing cancels all remaining audio.
-- `setEnabled(bool)`: stop and release all audio when disabled; resume the remembered ambience scene when enabled. Call from the sound toggle's user gesture.
-- `setLevels(ambience, effects)`: independently set ambience and effect gains from 0 to 1. Non-finite or non-number arguments leave that gain unchanged. Returns the resulting gains.
-- `cue(id)`: play one of `step`, `rustle`, `knock`, `clink`, `stumble`, `reveal`, `applause`, `door`, `bell`, `rain`, `splash`, `bird`, `magic`, `success` or `failure`. Returns `false` when disabled, before a scene starts, or for an unknown cue.
-- `duck(bool)`: lower ambience to 32% while true; effect level stays independent.
+- `start(scene)` starts the music and ambience for one of the scenes below. Start from a user gesture. An invalid name stops playback and returns `false`.
+- `stop()` releases all audio and clears the scene. The studio uses `finish()` after the last local line to release the loops and play applause once.
+- `setEnabled(false)` releases all audio but remembers the scene. Select the next scene before enabling sound again.
+- `setLevels(ambience, effects, music)` accepts independent gains from 0 to 1 and returns the resulting gains. Missing or non-finite values leave the corresponding gain unchanged.
+- `cue(id)` plays an effect from the table below. It returns `false` when disabled, before a scene starts or for an unknown cue.
+- `duck(true)` lowers music and ambience to 32% of their selected levels during speech. Effects retain their own level.
 - `dispose()`: stop playback, clear media sources and make the instance inert. The owning Beyond view must call this when it is replaced or disposed.
 
 Scene changes stop the former loops and start the new set. One-shots use fresh media elements so overlapping cues remain possible; at most 12 effect voices are retained. Ended, failed, disabled and disposed elements release their sources. A scene start resets active one-shots. The source URL table is allowlisted in code and rejects any URL outside the same origin.
 
 ## Scene beds and limits
 
-Bed levels below are relative to the independently configurable ambience gain. Every listed loop is from the cited recording packs.
+Each scene also plays a score at half the selected music level. Incognito shares one 24 s score across its five missions. The Oracle uses 28 s, Stuhlkreis 24 s and Robinson 26⅔ s. Bed levels below are relative to the ambience gain.
 
 | Scene | Bed | What the recordings provide | Limit |
 | --- | --- | --- | --- |
@@ -29,25 +29,29 @@ Bed levels below are relative to the independently configurable ambience gain. E
 | `driving` | Car interior at 0.28 | A Mazda idling inside the cabin | Fixed engine speed. |
 | `wedding` | Restaurant at 0.16 and garden birds at 0.13 | A reception with open windows | The cheer is a separate crowd recording. |
 | `village` | City birds at 0.40 and tree wind at 0.28 | A calm rural garden/trees texture | No village conversation, livestock or market ambience. |
+| `robinson` | Surf at 0.45 | Generated 9.8 s breaking-wave loop | Level stays constant across tides. |
 
 The apartment uses the city clip at low gain. Earshot detected a quiet room and crickets with uncertain whole-loop realness (0.728). The restaurant and driving scenes have dedicated CC0 recordings. See the provenance file for sources, loop processing, scores and measurements.
 
 ## Foley cues
 
-| Cue | Recording used |
+| Cue | Source |
 | --- | --- |
-| `step` | Alternating recorded wood steps indoors; stone for kindergarten/driving; sand for village/wedding. |
-| `rustle` | BigSoundBank feet in leaves. |
-| `knock` / `door` | Recorded wood impacts. These are knock-like accents, not a full door opening or latch. |
+| `step` | Alternating recorded wood steps indoors, stone for kindergarten/driving and sand for village/wedding/island. |
+| `rustle` | ElevenLabs coat in Incognito and paper notes in Stuhlkreis. The island and village use recorded leaves. |
+| `knock` / `door` | Recorded wood impacts for knocking and an ElevenLabs latch for village doors. |
 | `clink` | Recorded CC0 metal impact. |
-| `stumble` / `failure` | Recorded impact accent; no voice or synthesized fall effect. |
+| `stumble` / `failure` | ElevenLabs trip for the raccoons, recorded impact for failure. |
 | `reveal` | Recorded Short Whoosh fit. |
 | `applause` | Three-second CC0 teen crowd cheer/applause recording. |
-| `bell` / `success` | CC0 small-bell recording fits. |
-| `rain` | One pass of the 26-second recorded rain excerpt. The apartment loop uses the separately loop-processed CC0 rain file. |
+| `bell` / `success` | ElevenLabs microphone switch when the studio opens. Other bells use CC0 recordings. |
+| `rain` | ElevenLabs 2 s shower. The apartment keeps the CC0 rain loop. |
 | `splash` | Recorded short water splash. |
 | `bird` | 349 ms excerpt from the recorded city-garden bird loop. |
-| `magic` | A recorded whoosh and a recorded bell layered together. |
+| `magic` | ElevenLabs shimmer for village wonders. |
+| `dig` / `craft` / `fire` | ElevenLabs shovel, double wooden tap and lighter strike. |
+
+Robinson dispatches effects at the start of each displayed step. With reduced motion live actions play immediately. Rebuilding the island from a snapshot stays silent. The island releases its loops after the last visible action or immediately on cancellation, failure or disposal.
 
 Source pack details:
 
@@ -58,4 +62,4 @@ Source pack details:
 
 ## Verification
 
-Run `node --check ui/js/desktop/apps/beyond/scene-sound.js`, parse `ui/img/beyond/sound/provenance.json` as JSON, and decode each referenced media file with `ffprobe`. Earshot realness checks for the selected takes and the ambiguous city trims are recorded in the provenance file or their collection metadata.
+Run `node --check ui/js/desktop/apps/beyond/scene-sound.js`, `go test ./ui -run TestBeyondSoundAssets -count=1` and the Beyond browser suite. Probe the files with FFprobe and decode with FFmpeg. Use Earshot to check the levels and cues.

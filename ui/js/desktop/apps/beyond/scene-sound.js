@@ -1,4 +1,4 @@
-/* Local recorded ambience and foley for Beyond scenes. */
+/* Local music, ambience and foley for Beyond scenes. */
 (function (root) {
     'use strict';
 
@@ -9,12 +9,26 @@
     // Every URL is a fixed, same-origin asset. Keep this list aligned with
     // ui/js/desktop/apps/beyond/scene-sound.md and its source manifests.
     const ASSETS = Object.freeze({
+        incognito: '/img/beyond/sound/incognito.ogg',
+        oracle: '/img/beyond/sound/oracle.ogg',
+        studio: '/img/beyond/sound/studio.ogg',
+        robinson: '/img/beyond/sound/robinson.ogg',
+        surf: '/img/beyond/sound/surf.ogg',
+        coat: '/img/beyond/sound/coat.ogg',
+        trip: '/img/beyond/sound/trip.ogg',
+        wonder: '/img/beyond/sound/wonder.ogg',
+        latch: '/img/beyond/sound/latch.ogg',
+        shower: '/img/beyond/sound/shower.ogg',
+        onAir: '/img/beyond/sound/on-air.ogg',
+        notes: '/img/beyond/sound/notes.ogg',
+        dig: '/img/beyond/sound/dig.ogg',
+        craft: '/img/beyond/sound/craft.ogg',
+        fire: '/img/beyond/sound/fire.ogg',
         restaurant: '/img/beyond/sound/restaurant.ogg',
         idle: '/img/beyond/sound/idle.ogg',
         city: '/3d/system-world/audio/city.ogg',
         birds: '/3d/system-world/audio/birds.ogg',
         rainBed: '/3d/voxel-territory/foley/rain.ogg',
-        rainCue: '/3d/system-world/audio/rain.ogg',
         wind: '/3d/voxel-territory/foley/wind.ogg',
         woodStep1: '/3d/voxel-territory/foley/wood1.ogg',
         woodStep2: '/3d/voxel-territory/foley/wood2.ogg',
@@ -40,6 +54,9 @@
     });
 
     const SCENES = Object.freeze({
+        robinson: [
+            { asset: 'surf', gain: 0.45 }
+        ],
         stuhkreis: [
             { asset: 'city', gain: 0.14 },
             { asset: 'restaurant', gain: 0.09 }
@@ -68,6 +85,13 @@
         ]
     });
 
+    // The five Incognito missions share a score, each with its own location recordings.
+    const SCORES = Object.freeze({
+        stuhkreis: 'studio', village: 'oracle', robinson: 'robinson',
+        restaurant: 'incognito', kindergarten: 'incognito', apartment: 'incognito',
+        driving: 'incognito', wedding: 'incognito'
+    });
+
     const FOOTSTEPS = Object.freeze({
         wood: ['woodStep1', 'woodStep2'],
         stone: ['stoneStep1', 'stoneStep2'],
@@ -76,8 +100,6 @@
 
     const CUE_POOLS = Object.freeze({
         knock: ['impactLight1', 'impactLight2', 'impactLight3'],
-        door: ['impactLight2', 'impactLight3', 'impactLight1'],
-        stumble: ['impactHeavy1', 'impactHeavy2', 'impactHeavy3'],
         bell: ['bell1', 'bell2', 'bell3'],
         success: ['bell2', 'bell3', 'bell1'],
         failure: ['impactHeavy2', 'impactHeavy3', 'impactHeavy1']
@@ -95,6 +117,7 @@
         let currentScene = null;
         let ambienceGain = 0.28;
         let effectsGain = 0.55;
+        let musicGain = 0.25;
         let ducked = false;
         let bedAudios = new Map();
         let effectVoices = new Set();
@@ -137,13 +160,14 @@
             } catch (_) { }
         }
 
-        function bedVolume(gain) {
-            return clampGain(ambienceGain * gain * (ducked ? AMBIENCE_DUCK : 1), 0);
+        function bedVolume(spec) {
+            const level = spec.music ? musicGain : ambienceGain;
+            return clampGain(level * spec.gain * (ducked ? AMBIENCE_DUCK : 1), 0);
         }
 
         function updateBedVolumes() {
             bedAudios.forEach(function (entry) {
-                entry.audio.volume = bedVolume(entry.gain);
+                entry.audio.volume = bedVolume(entry.spec);
             });
         }
 
@@ -160,9 +184,9 @@
         function playBed(spec) {
             const audio = newAudio(spec.asset, true);
             if (!audio) return false;
-            const entry = { audio: audio, gain: spec.gain };
+            const entry = { audio: audio, spec: spec };
             bedAudios.set(spec.asset, entry);
-            audio.volume = bedVolume(spec.gain);
+            audio.volume = bedVolume(spec);
             try {
                 const result = audio.play();
                 if (result && typeof result.catch === 'function') {
@@ -186,7 +210,8 @@
         function startBeds() {
             stopBeds();
             if (disposed || !enabled || !currentScene) return;
-            (SCENES[currentScene] || []).forEach(playBed);
+            SCENES[currentScene].forEach(playBed);
+            playBed({ asset: SCORES[currentScene], music: true, gain: 0.5 });
         }
 
         function releaseVoice(voice) {
@@ -227,7 +252,7 @@
         }
 
         function stepAsset() {
-            const material = currentScene === 'village' || currentScene === 'wedding'
+            const material = currentScene === 'village' || currentScene === 'wedding' || currentScene === 'robinson'
                 ? 'sand'
                 : currentScene === 'kindergarten' || currentScene === 'driving'
                     ? 'stone'
@@ -238,35 +263,38 @@
         function cue(id) {
             if (disposed || !enabled || !currentScene || typeof id !== 'string') return false;
             if (id === 'step') return playEffect(stepAsset());
-            if (id === 'rustle') return playEffect('rustle');
-            if (id === 'knock' || id === 'door' || id === 'stumble' ||
-                id === 'bell' || id === 'success' || id === 'failure') {
+            if (id === 'rustle') {
+                if (currentScene === 'stuhkreis') return playEffect('notes');
+                return playEffect(SCORES[currentScene] === 'incognito' ? 'coat' : 'rustle');
+            }
+            if (id === 'bell' && currentScene === 'stuhkreis') return playEffect('onAir');
+            if (id === 'knock' || id === 'bell' || id === 'success' || id === 'failure') {
                 return playEffect(pick(CUE_POOLS[id]));
             }
+            if (id === 'door') return playEffect('latch');
+            if (id === 'stumble') return playEffect('trip');
+            if (id === 'dig' || id === 'craft' || id === 'fire') return playEffect(id);
             if (id === 'clink') return playEffect('metal');
             if (id === 'reveal') return playEffect('whoosh');
             if (id === 'applause') return playEffect('applause');
-            if (id === 'rain') return playEffect('rainCue');
+            if (id === 'rain') return playEffect('shower');
             if (id === 'splash') return playEffect('splash');
             if (id === 'bird') return playEffect('bird');
-            if (id === 'magic') {
-                const whoosh = playEffect('whoosh', 0.72);
-                const bell = playEffect(pick(CUE_POOLS.bell), 0.58);
-                return whoosh || bell;
-            }
+            if (id === 'magic') return playEffect('wonder');
             return false;
+        }
+
+        function stop() {
+            currentScene = null;
+            stopBeds();
+            stopEffects();
         }
 
         function start(scene) {
             if (disposed) return false;
-            if (typeof scene !== 'string' || !Object.prototype.hasOwnProperty.call(SCENES, scene)) {
-                currentScene = null;
-                stopBeds();
-                stopEffects();
-                return false;
-            }
+            stop();
+            if (typeof scene !== 'string' || !Object.prototype.hasOwnProperty.call(SCENES, scene)) return false;
             currentScene = scene;
-            stopEffects();
             startBeds();
             return true;
         }
@@ -290,15 +318,16 @@
             currentScene = null;
         }
 
-        function setLevels(ambience, effects) {
-            if (disposed) return { ambience: ambienceGain, effects: effectsGain };
+        function setLevels(ambience, effects, music) {
+            if (disposed) return { ambience: ambienceGain, effects: effectsGain, music: musicGain };
             ambienceGain = clampGain(ambience, ambienceGain);
             effectsGain = clampGain(effects, effectsGain);
+            musicGain = clampGain(music, musicGain);
             updateBedVolumes();
             effectVoices.forEach(function (voice) {
                 voice.audio.volume = clampGain(effectsGain * voice.gain, 0);
             });
-            return { ambience: ambienceGain, effects: effectsGain };
+            return { ambience: ambienceGain, effects: effectsGain, music: musicGain };
         }
 
         function duck(value) {
@@ -311,14 +340,13 @@
         function dispose() {
             if (disposed) return;
             disposed = true;
-            currentScene = null;
-            stopBeds();
-            stopEffects();
+            stop();
             rotation.clear();
         }
 
         return {
             start: start,
+            stop: stop,
             finish: finish,
             setEnabled: setEnabled,
             cue: cue,

@@ -398,7 +398,19 @@
     --by-faint: #abc4c3;
     --by-stroke: rgba(165, 218, 210, .19);
 }
-.by-app .by-robinson .by-toolbar { gap: 8px; margin-bottom: 10px; }
+.by-app .by-robinson .by-toolbar { position: relative; gap: 8px; margin-bottom: 10px; }
+.by-app .by-robinson .by-mix { margin: 0 0 0 auto; color: var(--by-paper); }
+.by-app .by-robinson .by-mix summary {
+    padding: 7px 12px; color: var(--by-mint); background: var(--by-ink);
+    border: 1px solid var(--by-stroke); border-radius: 8px;
+}
+.by-app .by-robinson .by-mix-levels {
+    position: absolute; top: calc(100% + 4px); right: 0; z-index: 6;
+    box-sizing: border-box; width: min(268px, 100%); padding: 8px 14px;
+    background: var(--by-ink); border: 1px solid var(--by-stroke);
+    border-radius: 10px; box-shadow: 0 8px 24px #0005;
+}
+.by-app .by-robinson .by-mix input { accent-color: var(--by-mint); }
 .by-app .by-robinson .by-select { width: auto; min-width: 128px; max-width: min(230px, 100%); }
 .by-app .by-robinson.is-idle .by-canvas-wrap { cursor: auto; touch-action: auto; }
 .by-app .by-robinson .by-btn-primary, .by-app .by-robinson .by-tempo .is-selected {

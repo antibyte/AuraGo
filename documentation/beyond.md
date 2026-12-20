@@ -6,6 +6,20 @@ tries to make a preposterous prediction come true. **Stuhlkreis** brings four
 personalities together for a late-night debate. **Robinson** strands one agent on an island
 with a lighter and a shovel. All four run on the AuraGo host.
 
+## Music and effects
+
+Open **Sound** in any experiment to adjust **Music**, **Ambience** and
+**Effects** separately. Move a slider to zero to mute that part. Music and
+ambience drop in volume while Phonon reads a line. Stop the run or return
+to the programme to silence playback.
+
+Each experiment has its own short instrumental loop. Listen for the coat
+and stumbles in Incognito, the latch, shower and wonders in the village,
+and the microphone switch and paper notes in Stuhlkreis. Robinson has
+surf, steps and sounds for digging, crafting and lighting a fire.
+The ElevenLabs music and effects ship with the app. Playback needs no
+ElevenLabs account, API key or credits.
+
 ## Enable Beyond
 
 Open **Beyond** from the start menu (category AI). The start page shows the
@@ -105,15 +119,14 @@ Stopping a simulation before the evening save leaves the previous day
 intact. The host can finish while you are still watching the last lines.
 Stopping playback after that point leaves the already saved day intact.
 
-### Camera and sound in both new experiments
+### Camera and speech in Incognito and the Oracle
 
 Drag the stage, zoom with the wheel or the plus and minus buttons, and use
 **1:1** for an overview. Switch the director back on to follow the action.
 Reduced motion starts with a fixed view. Playback speed changes only the
 presentation. The server still applies the same model budget and decisions.
 
-Sound starts with the performance. Adjust the ambience and effects separately
-in the sound panel. With Phonon selected and both voices installed for your
+Sound starts with the performance. With Phonon selected and both voices installed for your
 language, you can turn on spoken lines and adjust the voice mix. Speech is
 local, uses the accepted dialogue and does not add model calls. The transcript
 remains available if a voice cannot play.
@@ -140,7 +153,7 @@ scenes make no model calls.
    motion starts in overview and displays each contribution immediately.
 4. **Speed** (1×, 2×, 4×) controls the typewriter and stage effects. The
    scrolling transcript retains the full text, mood, addressee and summary.
-   Use the sound controls below the stage to mix the room, effects and voice.
+   Use the sound controls below the stage to mix music, room, effects and voice.
 5. **Read aloud** appears when Phonon is selected in Speech Output and the local voices are ready for the discussion language. It reads contributions and the summary in order with the matching bundled voice for each speaker. Turn it off at any time. The browser remembers the setting.
 6. **Stop** ends the discussion and playback. The transcript stays visible.
 

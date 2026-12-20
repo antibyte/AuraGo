@@ -261,12 +261,10 @@
         b.classList.toggle('is-selected', on);
     }
 
-    // Every illustrated stage uses the same camera gestures and sound mix.
+    // Every illustrated stage uses the same camera gestures.
     function controls(canvas, camera, sound, T, onVoice) {
         const label = (id) => T.pick('desktop.beyond_scene_', id);
         let auto = !BY.core.reducedMotion();
-        let ambiance = 0.38,
-            effects = 0.7;
         const follow = control(
             label('director'),
             function () {
@@ -286,31 +284,44 @@
         minus.setAttribute('aria-label', T.t('desktop.beyond_zoom_out'));
         plus.setAttribute('aria-label', T.t('desktop.beyond_zoom_in'));
         const overview = control('1:1', camera.overview);
+        return { minus, overview, plus, follow, mix: mixer(sound, T, onVoice) };
+    }
+
+    // Robinson shares the mixer but has its own map camera.
+    function mixer(sound, T, onVoice) {
+        const label = (id) => T.pick('desktop.beyond_scene_', id);
         const mix = el('details', 'by-mix');
-        mix.append(el('summary', '', label('sound')));
+        const panel = el('div', 'by-mix-levels');
+        mix.append(el('summary', '', label('sound')), panel);
+        const levels = { ambient: 0.4, effects: 0.7, music: 0.25 };
+        function apply() {
+            sound.setLevels(levels.ambient, levels.effects, levels.music);
+        }
         function slider(id, value, fn) {
             const row = el('label', '', label(id));
             const input = el('input');
+            input.dataset.channel = id;
             input.type = 'range';
             input.min = '0';
             input.max = '1';
             input.step = '.05';
             input.value = String(value);
-            input.addEventListener('input', () => {
-                fn(Number(input.value));
-                sound.setLevels(ambiance, effects);
-            });
+            input.addEventListener('input', () => fn(Number(input.value)));
             row.append(input);
-            mix.append(row);
+            panel.append(row);
         }
-        slider('ambient', ambiance, (n) => (ambiance = n));
-        slider('effects', effects, (n) => (effects = n));
+        for (const id of Object.keys(levels)) {
+            slider(id, levels[id], (value) => {
+                levels[id] = value;
+                apply();
+            });
+        }
         if (onVoice) {
             onVoice(0.85);
             slider('voice', 0.85, onVoice);
         }
-        sound.setLevels(ambiance, effects);
-        return { minus, overview, plus, follow, mix };
+        apply();
+        return mix;
     }
-    BY.cinema = { create, control, pressed, controls };
+    BY.cinema = { create, control, pressed, controls, mixer };
 })(window.Beyond);

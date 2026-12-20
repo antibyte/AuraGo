@@ -1,7 +1,9 @@
 package ui
 
 import (
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -200,6 +202,42 @@ func beyondRegWalkCSS(t *testing.T, css string) {
 				t.Errorf("%s: selector %q does not start with .by-app", beyondRegStylesheet, sel)
 			}
 		}
+	}
+}
+
+func TestBeyondSoundAssets(t *testing.T) {
+	var pack struct {
+		Assets []struct {
+			File, Role, SHA256 string
+			Bytes              int
+		}
+	}
+	if err := json.Unmarshal([]byte(beyondRegRead(t, "../assets/beyond/sound.json")), &pack); err != nil {
+		t.Fatal(err)
+	}
+	src := beyondRegRead(t, beyondRegModuleDir+"/scene-sound.js")
+	seen := make(map[string]bool)
+	counts := make(map[string]int)
+	for _, entry := range pack.Assets {
+		if filepath.Base(entry.File) != entry.File || !strings.HasSuffix(entry.File, ".ogg") || seen[entry.File] {
+			t.Fatalf("invalid or duplicate Beyond audio file %q", entry.File)
+		}
+		seen[entry.File] = true
+		counts[entry.Role]++
+		path := beyondRegArtDir + "/sound/" + entry.File
+		if !strings.Contains(src, "'/"+path+"'") {
+			t.Errorf("%s is missing from the sound table", path)
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(b) < 4 || string(b[:4]) != "OggS" || len(b) != entry.Bytes || fmt.Sprintf("%x", sha256.Sum256(b)) != entry.SHA256 {
+			t.Errorf("%s differs from the Beyond sound manifest", path)
+		}
+	}
+	if counts["music"] != 4 || counts["ambience"] != 1 || counts["effect"] != 10 {
+		t.Errorf("unexpected Beyond sound pack contents: %v", counts)
 	}
 }
 

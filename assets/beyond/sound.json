@@ -1,0 +1,371 @@
+{
+  "provider": "ElevenLabs",
+  "directory": "ui/img/beyond/sound",
+  "format": "Stereo Ogg Vorbis, 48000 Hz",
+  "processing": "Music and surf use a cosine/sine wrap crossfade from the end of one cycle into its start, then a cyclic rotation. One-shots use short linear fades. Gain is applied before encoding.",
+  "assets": [
+    {
+      "file": "incognito.ogg",
+      "role": "music",
+      "generation": {
+        "model_id": "music_v2_5",
+        "music_length_ms": 32000,
+        "force_instrumental": true,
+        "prompt": "A playful stealth caper for three tiny bandits in an oversized trench coat. 100 bpm, light swung 4/4. Muted pizzicato double bass on tiptoes, a dry marimba answering in pairs, occasional short and low bass clarinet questions. Staccato, curious, very understated comedy, acoustic small ensemble, room for spoken dialogue. Sparse syncopated motif with little rests. Continuous loopable underscore, start immediately in the groove, same harmony and pulse at both edges, no intro, climax, ending or fade. Instrumental only. No voices or sound effects."
+      },
+      "sourceSha256": "b535b1fc60519161d4601c2726da2d55bd85a63cc7f9febd844d1727d1aa5298",
+      "edit": {
+        "cycleSamples": 1152000,
+        "startSamples": 3120,
+        "wrapCrossfadeSamples": 7440,
+        "rotateLeftSamples": 8499,
+        "gainDb": -5.0,
+        "vorbisQuality": 3.5
+      },
+      "samples": 1152000,
+      "bytes": 331223,
+      "sha256": "18401b20d7efe08366447e34154f360481b4c20207eec5c0a7fd5999adc8f779"
+    },
+    {
+      "file": "oracle.ogg",
+      "role": "music",
+      "generation": {
+        "model_id": "music_v2_5",
+        "music_length_ms": 32000,
+        "force_instrumental": true,
+        "prompt": "An enchanted little Bavarian village at first light, an eccentric fairy tale. Loping chamber folk waltz in 3/4 at 90 bpm, delicately plucked dulcimer, warm viola pedal, soft wooden flute fragments and a hint of celesta. Lilting, rustic magic and gentle mischief, a spacious intimate acoustic sound with plenty of space for dialogue. Continuous loopable underscore, start immediately in the groove, same harmony and pulse at both edges, no intro, climax, ending or fade. Instrumental only. No voices or sound effects."
+      },
+      "sourceSha256": "f014a2c9fdf571b81768da5d18c968090d0b1e5ba0f2a3c2bfb31e78972421d6",
+      "edit": {
+        "cycleSamples": 1344000,
+        "startSamples": 3120,
+        "wrapCrossfadeSamples": 9120,
+        "rotateLeftSamples": 9723,
+        "gainDb": -7.0,
+        "vorbisQuality": 3.5
+      },
+      "samples": 1344000,
+      "bytes": 426217,
+      "sha256": "3fa37ced3f4db87916d1bb2448b5daa8e673c8c9a526b5269f6e12e1ee1eee4c"
+    },
+    {
+      "file": "studio.ogg",
+      "role": "music",
+      "generation": {
+        "model_id": "music_v2_5",
+        "music_length_ms": 32000,
+        "force_instrumental": true,
+        "prompt": "A late-night roundtable talk show overlooking a glittering city. 80 bpm, mellow small-combo instrumental jazz, warm felted electric piano playing airy ninth chords, a relaxed walking upright bass and barely audible brush swirls. Confident, reflective and intimate with long gaps between the piano notes. A very restrained bed under conversation, no lead solo. Continuous loopable underscore, start immediately in the groove, same harmony and pulse at both edges, no intro, climax, ending or fade. Instrumental only. No voices or sound effects."
+      },
+      "sourceSha256": "3b3c78d1fb7dd75b316c1279aa0beff8176492a350e8d3e8ec6d5914f986f2a1",
+      "edit": {
+        "cycleSamples": 1152000,
+        "startSamples": 3840,
+        "wrapCrossfadeSamples": 16800,
+        "rotateLeftSamples": 17601,
+        "gainDb": -2.4,
+        "vorbisQuality": 3.5
+      },
+      "samples": 1152000,
+      "bytes": 316503,
+      "sha256": "f7647f10b412bd1a1d96dd95de0f14ab24f9817fd38a6c1d276e44c977e11688"
+    },
+    {
+      "file": "robinson.ogg",
+      "role": "music",
+      "generation": {
+        "model_id": "music_v2_5",
+        "music_length_ms": 32000,
+        "force_instrumental": true,
+        "prompt": "A lone castaway exploring a sunlit wild island, a glimmer of hope in the solitude. Quiet organic exploration score, 72 bpm in 4/4, gently fingerpicked nylon guitar harmonics, hollow low wooden marimba and distant bowed cello swells. Open fifths in D Dorian, very sparse evolving phrases with breathing space. Restrained, warm and contemplative, no heavy percussion, no waves. Continuous loopable underscore, start immediately in the groove, same harmony and pulse at both edges, no intro, climax, ending or fade. Instrumental only. No voices or sound effects."
+      },
+      "sourceSha256": "0105603ea9ae41f519532a3a550f39d430b8c143cdd08284990265aaac057377",
+      "edit": {
+        "cycleSamples": 1280000,
+        "startSamples": 3840,
+        "wrapCrossfadeSamples": 23040,
+        "rotateLeftSamples": 23939,
+        "gainDb": 0.3,
+        "vorbisQuality": 3.5
+      },
+      "samples": 1280000,
+      "bytes": 364551,
+      "sha256": "5cf0c0e8dfd3103637b02849fcce36d193385c61d19ba0d5f62d63b270409a95"
+    },
+    {
+      "file": "surf.ogg",
+      "role": "ambience",
+      "generation": {
+        "model_id": "eleven_text_to_sound_v3",
+        "duration_seconds": 10,
+        "text": "Continuous gentle small ocean waves washing onto a sheltered sandy beach from a few metres away. Soft rolling foam swells and recedes. Natural spacious field ambience, even level, no birds, no people, no music, no wind.",
+        "loop": true,
+        "prompt_influence": 0.55
+      },
+      "sourceSha256": "a9c9cca59c5be1367fcf3c4ead2de975157cefde2159ca89b5e6e7ea5d9e2cc7",
+      "edit": {
+        "cycleSamples": 470400,
+        "startSamples": 480,
+        "wrapCrossfadeSamples": 8160,
+        "rotateLeftSamples": 8456,
+        "gainDb": 8.0,
+        "vorbisQuality": 4
+      },
+      "samples": 470400,
+      "bytes": 151192,
+      "sha256": "bb15778a41ac9e309c9a888f8e6700c6dd9482353ac0254fb3fa1e7f1904757a"
+    },
+    {
+      "file": "coat.ogg",
+      "role": "effect",
+      "generation": {
+        "model_id": "eleven_text_to_sound_v3",
+        "duration_seconds": 0.8,
+        "text": "One quick close-up swish of a thick cotton trench coat as the lapel is pulled open, fabric flutters then settles, tiny button rattle. Dry natural Foley, start right away, clean quiet tail.",
+        "loop": false,
+        "prompt_influence": 0.55
+      },
+      "sourceSha256": "f80653e2495844607dd33bdb008cb794db3f9fc610ac3024ac3f670fb7af5185",
+      "edit": {
+        "trimSeconds": [
+          0.08,
+          0.65
+        ],
+        "fadeInMs": 2,
+        "fadeOutMs": 35,
+        "gainDb": 2.5,
+        "vorbisQuality": 4
+      },
+      "samples": 27232,
+      "bytes": 13257,
+      "sha256": "3a456f36032b0b6ddbc91f8ddbf9b060b9d584fd2e9086e3527898e08f2a6f69"
+    },
+    {
+      "file": "trip.ogg",
+      "role": "effect",
+      "generation": {
+        "model_id": "eleven_text_to_sound_v3",
+        "duration_seconds": 1.1,
+        "text": "Quick comic stumble: a pair of clumsy leather shoe scuffs on a wood floor followed by a soft padded thump. Single short motion with a clean ending, isolated studio Foley, no voice.",
+        "loop": false,
+        "prompt_influence": 0.55
+      },
+      "sourceSha256": "ade0d3e0893fb1a9a3c083b406c238bdd5af0dd81408bd48a81c730caff65f6a",
+      "edit": {
+        "trimSeconds": [
+          0.085,
+          0.67
+        ],
+        "fadeInMs": 2,
+        "fadeOutMs": 35,
+        "gainDb": -0.9,
+        "vorbisQuality": 4
+      },
+      "samples": 28992,
+      "bytes": 11249,
+      "sha256": "95a62ed3b99b0684facc5e018b40fee04149467a718c599b7f71258ecc6093b9"
+    },
+    {
+      "file": "wonder.ogg",
+      "role": "effect",
+      "generation": {
+        "model_id": "eleven_text_to_sound_v3",
+        "duration_seconds": 1.5,
+        "text": "A miniature magical wish granted: a tiny airy puff opening into a fast ascending shimmer of three delicate glass chimes, warm sparkling tail dying away. Charming and subtle, isolated game sound effect.",
+        "loop": false,
+        "prompt_influence": 0.55
+      },
+      "sourceSha256": "5997b79b16ac4b8af2c7ed6a26ea0a4c5a2e1964d73a27c94154fc68b6c3d9ad",
+      "edit": {
+        "trimSeconds": [
+          0,
+          1.35
+        ],
+        "fadeInMs": 2,
+        "fadeOutMs": 35,
+        "gainDb": -5.5,
+        "vorbisQuality": 4
+      },
+      "samples": 64800,
+      "bytes": 25661,
+      "sha256": "b08c69eb9b3401e53673c23ec561ffa9b7b1c1f306062261df42a4c37fb33e01"
+    },
+    {
+      "file": "latch.ogg",
+      "role": "effect",
+      "generation": {
+        "model_id": "eleven_text_to_sound_v3",
+        "duration_seconds": 0.7,
+        "text": "A single old iron latch on a farmhouse door lifted and released, short metallic click followed by a wooden clack, close and dry, complete and isolated.",
+        "loop": false,
+        "prompt_influence": 0.55
+      },
+      "sourceSha256": "313a80ec6cc7175abe8193f24aff34c451bdace8022b9769d27058589fc4ef48",
+      "edit": {
+        "trimSeconds": [
+          0.126,
+          0.66
+        ],
+        "fadeInMs": 2,
+        "fadeOutMs": 35,
+        "gainDb": 6.4,
+        "vorbisQuality": 4
+      },
+      "samples": 25504,
+      "bytes": 10797,
+      "sha256": "a5f885f0544ec1c9e72edbdcaedbe7f85ad4c8da4cc64ac421d175e3b130ac53"
+    },
+    {
+      "file": "on-air.ogg",
+      "role": "effect",
+      "generation": {
+        "model_id": "eleven_text_to_sound_v3",
+        "duration_seconds": 1.2,
+        "text": "A broadcast microphone switch clicks on followed instantly by a soft resonant two-note electric piano station ident, warm, refined vintage late-night radio, short natural decay. No speech or noise.",
+        "loop": false,
+        "prompt_influence": 0.55
+      },
+      "sourceSha256": "e50d6314bb7119836dc6696c837258ba7c33a884ea4dacd58fd82f1680874ebf",
+      "edit": {
+        "trimSeconds": [
+          0.01,
+          0.56
+        ],
+        "fadeInMs": 2,
+        "fadeOutMs": 35,
+        "gainDb": 1.4,
+        "vorbisQuality": 4
+      },
+      "samples": 26272,
+      "bytes": 12656,
+      "sha256": "636606a820ba96df63d133685cc1bb6d9dc9cd7e7a095b028d4b9df48047cfa3"
+    },
+    {
+      "file": "notes.ogg",
+      "role": "effect",
+      "generation": {
+        "model_id": "eleven_text_to_sound_v3",
+        "duration_seconds": 1.3,
+        "text": "Quiet paper rustling. A small stack of paper notes shuffled and tapped together once by a newsreader, thin loose sheets flutter and settle with soft papery crinkles. Clean isolated close microphone in a silent booth.",
+        "loop": false,
+        "prompt_influence": 0.55
+      },
+      "sourceSha256": "1d8327178f1f582ede4e0c8f94f507a992919cfca6ad791b5f471afd8290a25d",
+      "edit": {
+        "trimSeconds": [
+          0.03,
+          1.27
+        ],
+        "fadeInMs": 2,
+        "fadeOutMs": 35,
+        "gainDb": 14.3,
+        "vorbisQuality": 4
+      },
+      "samples": 59520,
+      "bytes": 19548,
+      "sha256": "12ba3445765afc0c1e94885109d91f4034008245d3a61d140e8f251a19bf57f0"
+    },
+    {
+      "file": "dig.ogg",
+      "role": "effect",
+      "generation": {
+        "model_id": "eleven_text_to_sound_v3",
+        "duration_seconds": 1.05,
+        "text": "Single decisive scoop with a small steel spade in coarse dry sand, scraping crunch followed by a short sprinkle of falling sand. Close and crisp, dry isolated Foley.",
+        "loop": false,
+        "prompt_influence": 0.55
+      },
+      "sourceSha256": "57b3bc5add5b3a26068d3fa92d87250b0987814a7e56bc74dc5ed2af63aa8d57",
+      "edit": {
+        "trimSeconds": [
+          0.04,
+          1.04
+        ],
+        "fadeInMs": 2,
+        "fadeOutMs": 35,
+        "gainDb": 6.9,
+        "vorbisQuality": 4
+      },
+      "samples": 47872,
+      "bytes": 19557,
+      "sha256": "76f755060b34163d0bc67c28c318a5e05808aef934d58644e872fe2d7384bf08"
+    },
+    {
+      "file": "craft.ogg",
+      "role": "effect",
+      "generation": {
+        "model_id": "eleven_text_to_sound_v3",
+        "duration_seconds": 0.9,
+        "text": "Two quick light taps of a small wooden mallet on a hollow driftwood plank while building a shelter. Warm woody knock-knock and brief resonance. Isolated close dry Foley.",
+        "loop": false,
+        "prompt_influence": 0.55
+      },
+      "sourceSha256": "f5901d3093336773b0bddfdc4c713a8c455a6bdb4c9ae1e17c699818e1c95c4f",
+      "edit": {
+        "trimSeconds": [
+          0,
+          0.27
+        ],
+        "fadeInMs": 2,
+        "fadeOutMs": 35,
+        "secondTapMs": 210,
+        "secondTapGain": 0.67,
+        "gainDb": -1.9,
+        "vorbisQuality": 4
+      },
+      "samples": 22912,
+      "bytes": 10203,
+      "sha256": "3c2236c7478ac9ab71bb994fb9ee15ee81c8358830b8224d35a39a1d53f66fff"
+    },
+    {
+      "file": "fire.ogg",
+      "role": "effect",
+      "generation": {
+        "model_id": "eleven_text_to_sound_v3",
+        "duration_seconds": 1.25,
+        "text": "A flint lighter strikes once, followed immediately by a small burst of flame and a brief dry crackle of tinder catching fire, isolated, crisp and intimate.",
+        "loop": false,
+        "prompt_influence": 0.55
+      },
+      "sourceSha256": "65e5ad2b232d7661017cb9c30195f23a48758625b5ada34d1883f66b6ab8e803",
+      "edit": {
+        "trimSeconds": [
+          0,
+          1.22
+        ],
+        "fadeInMs": 2,
+        "fadeOutMs": 35,
+        "gainDb": -2.6,
+        "vorbisQuality": 4
+      },
+      "samples": 58560,
+      "bytes": 20433,
+      "sha256": "862a0d33c650fb7c202ff6448572d4bb546cc83ccd0464994056970635d01e6a"
+    },
+    {
+      "file": "shower.ogg",
+      "role": "effect",
+      "generation": {
+        "model_id": "eleven_text_to_sound_v3",
+        "duration_seconds": 2.1,
+        "text": "A brief sprinkle of summer rain falling on leaves and a village roof. A quick shower of many pattering raindrops, delicate splattering water that quickly dies away. Isolated natural rain, no thunder or music.",
+        "loop": false,
+        "prompt_influence": 0.55
+      },
+      "sourceSha256": "2d7587b07d531ab3202b8051667e7a52fd4930eedc60c5651bf6eb2f2dc93e1f",
+      "edit": {
+        "trimSeconds": [
+          0,
+          2.08
+        ],
+        "fadeInMs": 2,
+        "fadeOutMs": 240,
+        "gainDb": 17.2,
+        "vorbisQuality": 4
+      },
+      "samples": 99840,
+      "bytes": 37071,
+      "sha256": "fec8e6d3c57471f98dbf82839a837867b028a5003e2843381f2842504c2ca3a2"
+    }
+  ]
+}

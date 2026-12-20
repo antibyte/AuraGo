@@ -106,8 +106,9 @@ func TestDesktopBeyondEpisodesBrowser(t *testing.T) {
 	ready()
 	p.MustEval(`data=>{
         const f=episodeTest, NativeAudio=window.Audio;
-        f.audio=[];f.voices=[];
-        window.Audio=function(url){const audio=url?new NativeAudio(url):new NativeAudio();f.audio.push(audio);return audio;};
+        f.audio=[];f.voices=[];f.played=[];
+        window.Audio=function(url){const audio=url?new NativeAudio(url):new NativeAudio();f.audio.push(audio);
+            audio.addEventListener('playing',()=>f.played.push(audio.src.split('/').pop()),{once:true});return audio;};
         Beyond.net.speech=async(id,seq)=>{
             f.voices.push([id,seq]);
             return new Blob([Uint8Array.from(atob(data),s=>s.charCodeAt(0))],{type:'audio/wav'});
@@ -125,15 +126,19 @@ func TestDesktopBeyondEpisodesBrowser(t *testing.T) {
 	b.wait(10*time.Second, "loop, speech and ducking", `()=>{
         const bed=episodeTest.audio.find(a=>a.loop&&a.src.endsWith('/restaurant.ogg'));
         const voice=episodeTest.audio.find(a=>a.src.startsWith('blob:'));
-        return bed&&voice&&!bed.paused&&bed.volume<.05&&!voice.paused&&voice.currentTime>0;
+        const score=episodeTest.audio.find(a=>a.loop&&a.src.endsWith('/incognito.ogg'));
+        return bed&&voice&&score&&!bed.paused&&bed.volume<.05&&!score.paused&&score.volume>0&&score.volume<.05&&
+            !voice.paused&&voice.currentTime>0&&episodeTest.played.includes('trip.ogg');
     }`)
 	b.same("accepted speech sequence", `()=>JSON.stringify(episodeTest.voices)`, [][]any{{"incognito", 3}})
 	b.click(".by-open-coat")
+	b.wait(5*time.Second, "coat movement", `()=>episodeTest.played.includes('coat.ogg')`)
 	b.wait(5*time.Second, "complete subtitle inside the stage", `()=>{const s=document.querySelector('.by-screen').getBoundingClientRect(),c=document.querySelector('.by-caption').getBoundingClientRect();return c.width>0&&c.left>=s.left&&c.right<=s.right;}`)
 	b.wait(5*time.Second, "cutaway", `()=>document.querySelector('.by-open-coat').getAttribute('aria-pressed')==='true' && document.querySelector('.by-mission').disabled`)
 	b.shot("inside")
 	b.click(".by-ep-voice")
-	b.wait(5*time.Second, "stop voice and restore ambience", `()=>episodeTest.audio.find(a=>a.loop).volume>.1&&episodeTest.audio.find(a=>a.src.startsWith('blob:')).paused`)
+	b.wait(5*time.Second, "stop voice and restore ambience and music", `()=>episodeTest.audio.find(a=>a.loop).volume>.1&&
+        episodeTest.audio.find(a=>a.src.endsWith('/incognito.ogg')).volume>.1&&episodeTest.audio.find(a=>a.src.startsWith('blob:')).paused`)
 	p.MustEval(`()=>{episodeTest.finish=true;}`)
 	b.wait(10*time.Second, "raccoon finale", `()=>document.querySelector('.by-finale').textContent.includes('Mission geschafft')&&!document.querySelector('.by-ep-start').disabled`)
 	b.check("five scenes and cutaway")
@@ -148,6 +153,7 @@ func TestDesktopBeyondEpisodesBrowser(t *testing.T) {
 	b.shot("village")
 	b.click(".by-ep-start")
 	b.wait(10*time.Second, "oracle speaks", `()=>episodeTest.body.revision===0&&document.querySelector('.by-new').disabled&&document.querySelector('.by-caption').textContent.includes('Federn')`)
+	b.wait(5*time.Second, "village music and brief shower", `()=>['oracle.ogg','shower.ogg'].every(name=>episodeTest.played.includes(name))`)
 	b.shot("rain")
 	p.MustEval(`()=>{document.querySelector('.by-film').dispatchEvent(new WheelEvent('wheel',{deltaY:-100}));episodeTest.finish=true;}`)
 	b.wait(10*time.Second, "dusk", `()=>document.querySelector('.by-finale').textContent.includes('erfüllt')&&document.querySelector('.by-director').getAttribute('aria-pressed')==='false'&&!document.querySelector('.by-new').disabled`)
