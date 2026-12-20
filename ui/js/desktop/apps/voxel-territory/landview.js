@@ -17,7 +17,7 @@ const dark = 0x343b3c,
     beam = 0x67452e,
     brass = 0xe6a13e,
     cream = 0xf4dab3;
-function roofAccess(l, solid, lit) {
+export function roofAccess(l, solid, lit) {
     const B = (...v) => solid(...v, 1, l.tag);
     const L = (...v) => lit(...v, 1, l.tag);
     const {

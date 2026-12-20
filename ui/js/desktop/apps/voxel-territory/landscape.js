@@ -237,7 +237,15 @@ export function terrace(w, x, z, y, groundOnly = false, radius = 0) {
     const tiles = w.bins[(Math.round(z) + 40) * 121 + Math.round(x) + 60];
     let best = 0;
     if (!tiles) return 0;
+    const balcony = w.pass?.balcony;
+    if (balcony && !groundOnly && y >= balcony.y + balcony.h - 0.15 &&
+        x >= balcony.x0 && x <= balcony.x1 && z >= balcony.z0 && z <= balcony.z1)
+        best = balcony.y + balcony.h;
     for (const b of tiles) {
+        if (b.tread) {
+            if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) best = Math.max(best, b.h);
+            continue;
+        }
         if (b.kind !== 'hill' && (groundOnly || (b.kind !== 'landing' && b.kind !== 'loft' && b.kind !== 'roof' && b.kind !== 'rubble' &&
             b.kind !== 'sill' && b.kind !== 'rail' && b.kind !== 'upperWall'))) continue;
         // A boot can still overlap a narrow parapet after the body centre

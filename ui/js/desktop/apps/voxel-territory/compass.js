@@ -100,7 +100,9 @@ function drawSignals(c, stamps, positions, signals, p, angle) {
         const d = Math.hypot(dx, dz);
         const x = d ? (dx * cos - dz * sin) / d : 0;
         const y = d ? (dx * sin + dz * cos) / d : -1;
-        let r = Math.max(39, Math.min(d, ring - 31));
+        const count = signal.members?.length ?? 0;
+        const edge = count > 1 ? ring - 55 : ring - 31;
+        let r = Math.max(39, Math.min(d, edge));
         if (d > ring) {
             if (call) r -= 18 * Math.max(0, Math.min(1, (x - 0.7) * 5)); // Room for radio waves.
             c.beginPath();
@@ -120,7 +122,7 @@ function drawSignals(c, stamps, positions, signals, p, angle) {
         let best = -1;
         for (let step = 0; step < 3; step++) {
             const at = anchor + (step === 0 ? 0 : step === 1 ? 29 : -29);
-            if (at < 39 || at > ring - 31) continue;
+            if (at < 39 || at > edge) continue;
             let gap = 24 ** 2;
             for (let i = 0; i < used; i += 2)
                 gap = Math.min(gap, (positions[i] - x * at) ** 2 + (positions[i + 1] - y * at) ** 2);
@@ -134,6 +136,15 @@ function drawSignals(c, stamps, positions, signals, p, angle) {
         positions[used++] = y * r;
         const key = both ? 'both' : call ? kind + 'Call' : kind;
         c.drawImage(stamps[key] ??= aidStamp(signal), x * r - 40, y * r - 40);
+        if (count > 1) {
+            c.font = 'bold 29px Arial, sans-serif';
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            c.fillStyle = '#191510';
+            c.fillRect(x * r - 19, y * r + 20, 38, 31);
+            c.fillStyle = '#fff7df';
+            c.fillText(String(count), x * r, y * r + 37);
+        }
     }
 }
 

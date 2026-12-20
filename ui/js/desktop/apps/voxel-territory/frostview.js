@@ -2,12 +2,84 @@ import { bulb } from './lamp-damage.js';
 import * as T from 'three';
 import { track } from './convoy.js';
 import { random, arena } from './maps.js';
-import { bores, crosscut, east, west, vessels, treadHeight } from './frostpass.js';
+import { bores, crosscut, east, west, vessels, treadHeight, saddle, rampart, gateX } from './frostpass.js';
+import { roofAccess } from './landview.js';
 import { streetscape } from './streetview.js';
 
 const snow = 0xe9f3f6, ice = 0xa2becb, shale = 0x4a5562, basalt = 0x313d4b;
 const steel = 0x40525c, dark = 0x202c35, red = 0xa83422, yellow = 0xeaa339, lamp = 0xffce73;
 const both = [-1, 1];
+
+function ridgeTrail(pass, B, L) {
+    const rnd = random(8727);
+    roofAccess(pass.lift, B, L);
+    for (const b of pass.banks) {
+        B(b.x, b.h / 2, b.z, b.w, b.h, b.d, shale, 0.74 + 0.33 * rnd());
+        B(b.x, b.h - 0.11, b.z, b.w + 0.06, 0.25, b.d + 0.15, snow);
+        for (let j = 0; j < 4; j++)
+            B(b.x + rnd() * 1.5 - 0.75, b.h - 0.5 - rnd() * 1.7, b.z, 0.45 + rnd(),
+                0.14 + rnd() * 0.19, b.d + rnd() * 0.2, j === 0 ? ice : basalt);
+    }
+    for (const [i, b] of pass.trail.entries()) {
+        const base = b.x > east ? 0 : saddle.lip - 0.13;
+        if (b.h > base + 0.13)
+            B(b.x, (base + b.h - 0.13) / 2, b.z, b.w, b.h - 0.13 - base, b.d, shale, 0.8 + 0.3 * rnd());
+        B(b.x, b.h - 0.065, b.z, b.w, 0.13, b.d, snow, 0.94 + rnd() * 0.07);
+        const drift = 0.31 * Math.sin(i * 0.29);
+        B(b.x, b.h + 0.003, b.z + drift, b.w, 0.01, 1.24 + rnd() * 0.28, 0xc1d2db, 0.96 + rnd() * 0.08);
+        if (i > 3 && rnd() < 0.77) {
+            const z = b.z + drift + (i % 2 ? 0.15 : -0.15);
+            B(b.x + 0.04, b.h + 0.011, z, 0.17, 0.012, 0.12, ice);
+            B(b.x - 0.12, b.h + 0.011, z, 0.085, 0.012, 0.1, ice);
+        }
+        // Survey poles alternate sides and remain readable against the snow.
+        if (i % 9 === 4) {
+            const z = b.z + (i % 2 ? 1 : -1) * 1.16;
+            B(b.x, b.h + 0.57, z, 0.095, 1.16, 0.095, dark);
+            for (let j = 0; j < 4; j++) B(b.x, b.h + 0.68 + j * 0.17, z, 0.103, 0.17, 0.103, j % 2 ? red : snow);
+        }
+    }
+}
+
+function wallWalk(pass, B) {
+    const r = rampart;
+    const deck = pass.balcony;
+    B(deck.x, deck.y + deck.h / 2, deck.z, deck.w, deck.h, deck.d, steel);
+    for (let i = 0; i < 11; i++) {
+        const z = deck.z0 + (i + 0.5) * deck.d / 11;
+        B(deck.x, r.height + 0.005, z, deck.w, 0.016, deck.d / 11 - 0.014, i % 2 ? 0x757c7a : 0x737875);
+    }
+    for (const z of [deck.z0 + 0.31, deck.z, deck.z1 - 0.31]) {
+        B(deck.x, deck.y - 0.11, z, deck.w, 0.22, 0.18, dark);
+        for (let i = 0; i < 9; i++)
+            B(deck.x0 + 0.12 + i * 0.24, deck.y - 1.74 + i * 0.18, z, 0.28, 0.29, 0.15, steel);
+    }
+    for (const [i, b] of pass.stairs.entries()) {
+        const platform = i === pass.stairs.length - 1;
+        B(b.x, (b.h - 0.16) / 2, b.z, b.w, b.h - 0.16, b.d, 0x585f60, 0.92 + 0.04 * (i % 3));
+        B(b.x, b.h - 0.08, b.z, b.w, 0.16, b.d, 0x999e9b);
+        if (platform) {
+            for (let z = r.z + 0.5; z + 0.5 <= r.end; z++)
+                B(b.x, b.h + 0.005, z, b.w - 0.06, 0.016, 0.97, 0x777e7a, 0.96 + 0.04 * (Math.round(z) & 1));
+            continue;
+        }
+        B(b.x1 - 0.035, b.h + 0.004, b.z, 0.07, 0.014, b.d, i % 4 === 3 ? yellow : ice);
+        B(b.x, b.h + 0.016, b.z0 + 0.24, b.w, 0.04, 0.45, snow);
+        B(b.x, b.h + 0.82, b.z1 - 0.08, b.w, 0.09, 0.09, steel);
+        B(b.x1, b.h + 0.7, b.z1 - 0.08, 0.09, 0.27, 0.09, steel);
+        if (i % 3 === 0) B(b.x, b.h + 0.41, b.z1 - 0.08, 0.09, 0.82, 0.09, dark);
+    }
+    for (const b of pass.rails) {
+        const along = b.d > b.w, count = Math.ceil(Math.max(b.d, b.w) / 1.75);
+        B(b.x, b.y + 0.26, b.z, b.w, 0.52, b.d, steel);
+        B(b.x, b.y + 0.81, b.z, b.w, 0.08, b.d, dark);
+        B(b.x, b.y + 0.867, b.z, b.w, 0.034, b.d, snow);
+        for (let j = 0; j <= count; j++) {
+            const u = j / count - 0.5;
+            B(b.x + (along ? 0 : b.w * u), b.y + 0.42, b.z + (along ? b.d * u : 0), 0.13, 0.84, 0.13, steel);
+        }
+    }
+}
 
 // High alpine rock with wind-scoured faces and overhanging layers of snow.
 // Keep the lower eight metres aligned with the two bored passages.
@@ -16,6 +88,7 @@ export function passScenery(w, B, L, lamps) {
     for (const a of w.pass.stone) B(a.x, a.y + a.h / 2, a.z, a.w, a.h, a.d, basalt);
     for (let i = 0; i < 53; i++) {
         const z = i * 1.6 - 41.6;
+        if (Math.abs(z - saddle.z) < saddle.half) continue;
         const top = 14 + Math.cos(z * 0.21) * 3.2 + 5.2 * Math.abs(Math.sin(z * 0.32)) + rnd() * 2.4;
         for (let layer = 0; layer < 9; layer++) {
             const h = (top - 8) / 9;
@@ -39,6 +112,8 @@ export function passScenery(w, B, L, lamps) {
                 B(x, 0.13 + k * 0.26, z, (4 - k) * 0.46 + rnd() * 0.25, 0.28, 1.65, snow);
         }
     }
+    ridgeTrail(w.pass, B, L);
+    wallWalk(w.pass, B);
     for (const a of w.pass.crags) {
         B(a.x, a.h / 2 - 0.06, a.z, a.w, a.h - 0.12, a.d, shale, 0.76 + rnd() * 0.32);
         B(a.x, a.h - 0.17, a.z, a.w + 0.012, 0.1, a.d + 0.012, basalt);
@@ -131,7 +206,9 @@ export function passScenery(w, B, L, lamps) {
         }
         segment(0, 6.52, size, 0.25, 1.98, steel);
         segment(0, 6.7, size, 0.15, 2.08, snow);
-        for (const h of [6.97, 7.28, 7.58]) segment(0, h, size, 0.037, 0.039, dark);
+        // Keep the firing slit along the inner walk free of wire.
+        if (along || a.x !== gateX || a.z > 0)
+            for (const h of [6.97, 7.28, 7.58]) segment(0, h, size, 0.037, 0.039, dark);
     }
     const [gx, gz] = w.site.gate;
     for (const s of both) {

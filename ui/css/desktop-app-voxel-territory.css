@@ -1715,6 +1715,18 @@
     background: #b62519;
     color: #fff7df;
 }
+.vt-game .vt-aidMark .vt-aidCount {
+    position: absolute;
+    top: calc(100% + 1px);
+    left: 50%;
+    transform: translateX(-50%);
+    min-width: 1.35em;
+    padding: 0 0.22em;
+    border-radius: 0.25em;
+    background: #191510ef;
+    text-align: center;
+    font: bold clamp(14px, 2cqh, 21px)/1.15 sans-serif;
+}
 .vt-game .vt-aidMark.vt-rounds {
     color: #ffda7c;
     background: #271d0ef2;

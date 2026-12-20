@@ -24,6 +24,28 @@ function currentCalls(s, messages, calls, done) {
     }
 }
 
+// Use complete linkage so a line of casualties cannot merge across a street.
+// Keep a real patient's position for projection, bearings and visibility.
+function groupPatients(signals, viewer) {
+    const groups = [];
+    for (const signal of signals) {
+        const p = signal.actor;
+        if (signal.kind !== 'revive' || (p.x - viewer.x) ** 2 + (p.y - viewer.y) ** 2 +
+            (p.z - viewer.z) ** 2 <= 100) {
+            groups.push(signal);
+            continue;
+        }
+        const group = groups.find(g => g.members && g.members.every(({ actor: q }) =>
+            (p.y < -0.3) === (q.y < -0.3) && Math.abs(p.y - q.y) <= 1.35 &&
+            (p.x - q.x) ** 2 + (p.z - q.z) ** 2 <= 16));
+        if (group) {
+            group.members.push(signal);
+            group.call ||= signal.call;
+        } else groups.push({ ...signal, members: [signal] });
+    }
+    return groups;
+}
+
 export function teamTags(root, el, tr) {
     const onScreen = new Uint8Array(maxActors);
     const tags = Array.from({ length: maxActors }, () => {
@@ -68,10 +90,27 @@ export function teamTags(root, el, tr) {
                 priority.push(signal);
             }
         }
+        const mapSignals = medic && priority.length > 1 ? groupPatients(priority, a) : priority;
         const placed = [];
-        for (let i = 0; i < priority.length + ordinary.length; i++) {
-            const aid = i < priority.length;
-            const actor = aid ? priority[i].actor : ordinary[i - priority.length];
+        for (let i = 0; i < mapSignals.length + ordinary.length; i++) {
+            const aid = i < mapSignals.length;
+            const signal = mapSignals[i];
+            let actor = aid ? signal.actor : ordinary[i - mapSignals.length];
+            let count = 0, call = signal?.call;
+            if (signal?.members?.length > 1) {
+                // A hidden group leader must neither erase a visible patient
+                // nor reveal a casualty through a wall or a smoke screen.
+                call = null;
+                for (const member of signal.members) {
+                    const p = member.actor, pos = view.project(p.x, p.y + 0.66, p.z);
+                    if (!pos || pos[0] < 0.02 || pos[0] > 0.98 || pos[1] > 0.96 ||
+                        pos[1] < 0.025 || !visible(view.world(), a, p)) continue;
+                    if (!count) actor = p;
+                    call ||= member.call;
+                    count++;
+                }
+                if (!count) continue;
+            }
             const friendly = looksFriendly(a, actor, s.time);
             const masked = friendly && actor.team !== a.team;
             const ally = actor.team === a.team && actor.hp > 0 && actor.disguise > s.time;
@@ -92,7 +131,7 @@ export function teamTags(root, el, tr) {
             const [x, top] = pos;
             let y = (revealed || aid) && Math.abs(x - 0.5) < 0.04 && Math.abs(top - 0.5) < 0.055 ? 0.445 : top;
             if (badge || aid) {
-                if (x < 0.02 || x > 0.98 || y < 0.025 || y > 0.96 || !visible(view.world(), a, actor)) continue;
+                if (x < 0.02 || x > 0.98 || y < 0.025 || y > 0.96 || (!count && !visible(view.world(), a, actor))) continue;
             } else if (x < 0.02 || x > 0.98 || y < 0.035 || y > 0.86 ||
                 (x > 0.2 && x < 0.8 && y < 0.13) || (x > 0.74 && y < 0.31) ||
                 (x < 0.14 && y < (s.teamSize === 16 ? 0.7 : 0.43))) continue;
@@ -106,13 +145,21 @@ export function teamTags(root, el, tr) {
                 // support request just because a name or the reticle overlaps it.
                 for (let j = 0; j < 3 && y > 0.09 &&
                     placed.some(p => Math.abs(x - p.x) < 0.03 && Math.abs(y - p.y) < 0.044); j++) y -= 0.05;
-                const mark = marks[actor.id], { call, kind, both } = priority[i];
+                const mark = marks[actor.id], { kind, both } = signal;
+                const number = count > 1 ? count : 0;
+                if (number) y = Math.min(y, 0.925);
                 const style = 'vt-aidMark vt-' + kind + (call ? ' vt-request' : '') +
                     (ally ? ' vt-besideMask' : '') + (both ? ' vt-alsoHurt' : '');
-                if (mark.className !== style || mark.caller !== actor.name) {
+                if (mark.className !== style || mark.caller !== actor.name || mark.number !== number) {
                     mark.className = style;
                     mark.caller = actor.name;
+                    mark.number = number;
                     mark.textContent = both ? '✚' : '';
+                    if (number) {
+                        const label = el('b', 'aidCount');
+                        label.textContent = String(number);
+                        mark.append(label);
+                    }
                     const key = call ? 'call_' + call : actor.hp ? 'health' : 'downed';
                     mark.title = actor.name + ' · ' + tr(key);
                 }
@@ -145,7 +192,7 @@ export function teamTags(root, el, tr) {
             if (tags[i].hidden !== hideTag) tags[i].hidden = hideTag;
             if (marks[i].hidden !== hideMark) marks[i].hidden = hideMark;
         }
-        return priority;
+        return mapSignals;
     }
     function reset() {
         for (const tag of tags) tag.hidden = true;

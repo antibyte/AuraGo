@@ -1,4 +1,4 @@
-import { bores, contour, crosscut, east, west, perimeter, vessels } from './frostpass.js';
+import { bores, contour, crosscut, east, west, perimeter, vessels, saddle, rampart } from './frostpass.js';
 import { passages } from './passages.js';
 import { liftTag } from './rungs.js';
 import { facadeLadder, terrainFor } from './landscape.js';
@@ -77,6 +77,18 @@ export function mapView(canvas, index, s, heading = false, skirmish = arena(s?.m
         ctx.fillStyle = heading ? '#d4dade' : '#424847';
         for (const [x, z, width, depth] of perimeter(site.gate))
             ctx.fillRect(x - width / 2, z - depth / 2, width, depth);
+        ctx.fillStyle = heading ? '#657681' : '#2b414d';
+        ctx.fillRect(west, saddle.z - 1.36, east + saddle.run - west, 2.72);
+        const r = rampart;
+        ctx.fillRect(r.x, r.z, r.width, r.end - r.z);
+        ctx.fillRect(r.x + r.width, r.z, r.run, r.width);
+        ctx.fillRect(r.x + r.width, r.end - r.length, r.extension, r.length);
+        ctx.fillStyle = '#ffe5a0';
+        for (let x = west + 1; x < east + saddle.run; x += 2.4)
+            ctx.fillRect(x, saddle.z - 0.26, 1.27, 0.52);
+        for (let x = 0.5; x < r.run; x += 1.25)
+            ctx.fillRect(r.x + r.width + x, r.z + 0.14, 0.32, r.width - 0.28);
+        if (!s?.lostLadders?.includes(saddle.tag)) ladder(west - 1.04, saddle.z);
         if (!s?.objective.blown) for (const [x, z] of vessels) dot(x, z, 2.65, '#863a27');
     }
     const terrain = terrainFor(index);
@@ -257,8 +269,10 @@ export function mapView(canvas, index, s, heading = false, skirmish = arena(s?.m
             }
             ctx.restore();
         }
+        // The rotating medic compass draws its own clustered revival layer.
+        const aidLayer = heading && !overview && s.mode !== 'panzerfaust' && s.actors[s.player]?.role === 1;
         for (const a of s.actors) {
-            if ((a.y < -0.3) !== underground || a.id === s.player || (!overview && a.team !== s.team) || !a.down) continue;
+            if (aidLayer || (a.y < -0.3) !== underground || a.id === s.player || (!overview && a.team !== s.team) || !a.down) continue;
             dot(a.x, a.z, 1.55, '#ac392f');
             ctx.fillStyle = 'white';
             ctx.fillRect(a.x - 1.1, a.z - 0.34, 2.2, 0.68);

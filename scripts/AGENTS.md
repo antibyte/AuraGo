@@ -199,6 +199,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   class actions, formats, casualty clocks, free flight, spectator switching, bot
   interpolation, equipment decisions, heat, material loss, team visibility,
   steady arrivals, bot ladder exits, moving cover and smoke lifetime and rendering.
+  The Frostpass checks walk the saddle and inner depot stair in both directions,
+  including bot routes and the broken ladder. The retention checks compare
+  visible casualty groups and compass signals at the 10 m boundary.
   Check drum chains, staged crate openings, soot persistence and row replay,
   partial 2D and 3D uploads, debris trajectories across frame rates, volumetric
   fire and the recovery of bot sight after a blast. Verify overlapping local

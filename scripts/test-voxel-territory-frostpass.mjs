@@ -3,7 +3,10 @@ import { createMatch, snapshot, step, move } from '../ui/js/desktop/apps/voxel-t
 import { west, east, crosscut, gateX, spur, vessels, treadHeight } from '../ui/js/desktop/apps/voxel-territory/frostpass.js';
 import { ridgePost } from '../ui/js/desktop/apps/voxel-territory/teamplay.js';
 import { sites, spawns, chapterStart, missions, nextMission } from '../ui/js/desktop/apps/voxel-territory/maps.js';
-import { clear, trace, field, nearest, floorAt, point } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { clear, trace, field, nearest, floorAt, point, cell, nextStep, rebuild } from '../ui/js/desktop/apps/voxel-territory/world.js';
+import { approach } from '../ui/js/desktop/apps/voxel-territory/landscape.js';
+import { deckStep } from '../ui/js/desktop/apps/voxel-territory/vantage.js';
+import { damageLadders } from '../ui/js/desktop/apps/voxel-territory/ladder-damage.js';
 import { activate, blast, equipmentTick, impactCover } from '../ui/js/desktop/apps/voxel-territory/devices.js';
 import { escortRadius, repairRadius } from '../ui/js/desktop/apps/voxel-territory/escort.js';
 import { useEquipment } from '../ui/js/desktop/apps/voxel-territory/tactics.js';
@@ -275,8 +278,83 @@ function valley() {
     }
 }
 
+function highRoutes() {
+    const [g, p] = setup(), w = g.world, l = w.pass.lift, hp = p.hp;
+    function start(x, z) {
+        const y = floorAt(w, x, z);
+        Object.assign(p, { x, z, y, apex: y, vy: 0, yaw: 0, landingDelay: 0, topOut: null });
+    }
+    function walk(dx, dz, ticks, forward = 0) {
+        for (let i = 0; i < ticks; i++)
+            move(g, p, dx, dz, 1 / 120, approach(w, p, forward, false));
+        assert.equal(p.hp, hp);
+    }
+    start(west - 2.5, l.z);
+    walk(4, 0, 800, 1);
+    assert.ok(!p.rungs && p.y === 8 && p.x > west);
+    walk(4, 0, 240, 1);
+    assert.ok(p.y > 10 && clear(w, p.x, p.z, p.y));
+    walk(8.6, 0, 390, 1);
+    assert.ok(p.x > 9 && p.y === 0, 'walk down the valley side');
+    start(10, l.z);
+    walk(-4, 0, 1080);
+    assert.equal(p.y, 8, 'east face blocked the final uphill step');
+    walk(-4, 0, 670, -1);
+    assert.ok(p.x < west && !p.rungs && p.y === 0, 'back down the ladder');
+    start(52, -19);
+    walk(-4, 0, 420);
+    assert.equal(p.y, 6);
+    walk(0, 4, 495);
+    assert.ok(p.y === 6 && p.z > -3);
+    assert.equal(trace(w, p.x, p.y + 1.55, p.z, -1, -0.22, 0, 18), 18, 'blocked firing lane');
+    walk(4, 0, 75);
+    assert.ok(p.x > 40.4 && p.y === 6, 'balcony not connected to gallery');
+    assert.equal(floorAt(w, p.x, p.z, 0), 0);
+    assert.ok(clear(w, p.x, p.z, 0), 'ground route sealed under balcony');
+    assert.ok(trace(w, p.x, 1, p.z, 0, 1, 0, 7) < 5, 'projectile passed through deck');
+    walk(-4, 0, 75);
+    walk(0, -4, 495);
+    walk(8.6, 0, 196);
+    assert.ok(p.x > 51 && p.y === 0);
+
+    // Follow actual field waypoints at the lower bot update rate, including
+    // the transition from the horizontal route to the vertical crossing.
+    p.human = false;
+    for (const [x, z, tx, tz] of [[-29, l.z, 10, l.z], [10, l.z, -29, l.z],
+        [52, -19, 38, -3], [38, -3, 52, -19]]) {
+        start(x, z);
+        let way;
+        const distance = q => Math.hypot(p.x - q.x, p.z - q.z);
+        const goal = { x: tx, z: tz };
+        for (let i = 0; i < 700 && distance(goal) > 0.21; i++) {
+            if (p.crossing) {
+                move(g, p, 0, 0, 1 / 30, Math.sign(p.crossing.level - p.y));
+                way = null;
+                continue;
+            }
+            if (!way || distance(way) < 0.25) way = nextStep(w, p, goal);
+            const crossing = deckStep(w, p, way);
+            const scale = 4 / Math.max(distance(way), 0.15);
+            if (crossing) move(g, p, 0, 0, 1 / 30, crossing[2]);
+            else move(g, p, (way.x - p.x) * scale, (way.z - p.z) * scale, 1 / 30);
+        }
+        assert.ok(distance(goal) < 0.22 && p.hp === hp && !p.rungs, 'unreachable elevated route');
+    }
+    const foot = cell(l.x, l.z), top = cell(l.wall, l.z);
+    assert.ok(w.links[foot].includes(top));
+    damageLadders(g, w.cuts.length, [], { x: l.x + 0.48, z: l.z, y: 4 });
+    rebuild(w, true);
+    assert.ok(snapshot(g).lostLadders.includes(l.tag));
+    assert.ok(!w.access.includes(l) && !w.links[foot].includes(top) && !w.links[top].includes(foot));
+    assert.ok(field(w, { x: 10, z: l.z })[top], 'broken ladder trapped a patrol on the mountain');
+    start(west + 0.9, l.z);
+    for (let i = 0; i < 145 && p.hp; i++) move(g, p, -4, 0, 1 / 120);
+    assert.ok(p.hp < hp && p.y === 0, 'leaving the cliff should still cause fall damage');
+}
+
 export function checkFrostpass() {
     passGeometry();
+    highRoutes();
     valley();
     snowman();
     tracks();

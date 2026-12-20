@@ -6,6 +6,12 @@ export const bores = [
 ];
 export const west = -27, east = -7, crosscut = (west + east) / 2;
 export const gateX = 36;
+// The notch is north of both bores. No two walkable layers share a route cell.
+export const saddle = { z: -20, half: 3.2, lip: 8, run: 16, tag: -201 };
+export const rampart = {
+    x: gateX + 0.8, z: -20.2, width: 2.2, run: 12, end: -1.35, height: 6,
+    extension: 2.6, length: 5.5,
+};
 export const vessels = [[51, 0], [51, 8]];
 export const spur = { x: 13, z: 17, levels: 21, rise: 0.235 };
 const halfCrest = 3, grade = 0.15, steps = 16;
@@ -62,6 +68,57 @@ export function perimeter([x, z]) {
     ];
 }
 
+function highRoutes(box) {
+    const { z, lip, half, run, tag } = saddle;
+    const lift = { x: west - 1.04, z, side: -1, wall: west, exitX: west + 0.94, levels: [lip], tag };
+    const trail = [], banks = [], stairs = [], rails = [];
+    // Steps are solid all the way down. The retaining walls and cliff use
+    // their normal material for shots, plus the same step rule as snow.
+    function tread(list, x, z, w, d, h, kind) {
+        const b = box(x, z, w, d, h, kind);
+        b.tread = true;
+        list.push(b);
+    }
+    // Level return grips, ten shallow courses to the crest, then a long
+    // descent cut into the east face. Keep the centre line open both ways.
+    for (let i = 0; i < 40; i++) {
+        const rise = Math.max(0, Math.min(10, i - 3, 36 - i));
+        tread(trail, west + 0.25 + i / 2, z, 0.5, 2 * half, lip + rise * 0.22, 'rock');
+    }
+    // Extend the lip by one course so boots can step up before the body
+    // reaches the vertical end of the underlying eight-metre cliff.
+    for (let i = 0; i < 32; i++) {
+        const t = (i + 0.5) / 32;
+        tread(trail, east + run * t, z, run / 32, 3.2 + 0.42 * Math.cos(t * 9),
+            lip * (1 - i / 32), 'rock');
+    }
+    for (const sign of [-1, 1]) for (let i = 0; i < 10; i++) {
+        const mid = trail[4 * i + 2], depth = 1.29 + sign * Math.sin(i * 0.77) * 0.53;
+        banks.push(box(west + 1 + 2 * i, z + sign * (half - depth / 2), 2, depth,
+            mid.h + 1.8 + 0.83 * Math.sin(i * 1.72 + sign) + 0.9 * Math.sin(i * 0.35), 'rock'));
+    }
+    // The depot stair turns at the north-west corner into a continuous
+    // firing gallery. Its front ends before the gate and stays inside it.
+    const r = rampart, corner = r.x + r.width;
+    for (let i = 0; i < 24; i++) {
+        const x = corner + (23.5 - i) * r.run / 24;
+        tread(stairs, x, r.z + r.width / 2, r.run / 24, r.width, (i + 1) * r.height / 24, 'perimeter');
+        box(x, r.z + r.width - 0.08, r.run / 24, 0.1, 0.09, 'perimeter', stairs[i].h + 0.775);
+    }
+    tread(stairs, r.x + r.width / 2, (r.z + r.end) / 2, r.width, r.end - r.z, r.height, 'perimeter');
+    // Cantilever the lookout over the drum stack. The original ground
+    // route underneath stays open and belongs to the lower navigation layer.
+    const start = r.end - r.length, edge = corner + r.extension;
+    const balcony = box(corner + r.extension / 2, r.end - r.length / 2,
+        r.extension, r.length, 0.3, 'perimeter', r.height - 0.3);
+    rails.push(box(corner - 0.08, (r.z + r.width + start) / 2, 0.16, start - r.z - r.width,
+        0.85, 'perimeter', r.height));
+    rails.push(box(balcony.x, start + 0.08, balcony.w, 0.16, 0.85, 'perimeter', r.height));
+    rails.push(box(edge - 0.08, balcony.z, 0.16, balcony.d, 0.85, 'perimeter', r.height));
+    rails.push(box((r.x + edge) / 2, r.end - 0.08, edge - r.x, 0.16, 0.85, 'perimeter', r.height));
+    return { lift, trail, banks, stairs, rails, balcony };
+}
+
 export function passPlan(site, box) {
     const stone = [], walls = [], tanks = [], crags = [];
     function vault(from, to, z, width, clearance) {
@@ -99,5 +156,5 @@ export function passPlan(site, box) {
             tanks.push(box(x, z + i * 0.565, width, 0.565, 6.7, 'reservoir'));
         }
     }
-    return { stone, walls, tanks, crags };
+    return { stone, walls, tanks, crags, ...highRoutes(box) };
 }

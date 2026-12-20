@@ -99,6 +99,13 @@ function cross(a, ladder, level) {
 
 export function deckStep(w, a, waypoint) {
     if (Math.abs(waypoint.y - a.y) < 1) return null;
+    const lift = w.pass?.lift;
+    if (lift && !lift.gaps && waypoint.z === lift.z && Math.abs(a.z - lift.z) < 0.75) {
+        if (waypoint.x === lift.wall && Math.abs(a.x - lift.x) < 1.32 && a.x < lift.wall - 0.3)
+            return cross(a, lift, lift.levels[0]);
+        if (waypoint.x === Math.round(lift.x) && Math.abs(a.x - lift.wall) < 1.3 && a.y >= lift.levels[0] - 0.1)
+            return cross(a, lift, 0);
+    }
     // A height discontinuity at the end of a walkway is a ladder edge
     // in the route graph. Resolve it in either direction, even on half cells.
     for (const l of w.ladders) {

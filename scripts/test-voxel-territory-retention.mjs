@@ -76,7 +76,7 @@ export function checkRetention() {
     assert.ok(!frame.contains(-52, 1, 0, 0.1), 'zoom not applied');
 
     const tags = [], labels = teamTags({ append(tag) { tags.push(tag); } },
-        () => ({ style: {}, classList: { toggle(name, on) { this[name] = on; } },
+        () => ({ style: {}, append(child) { this.label = child; }, classList: { toggle(name, on) { this[name] = on; } },
             removeAttribute(name) { delete this[name]; } }), k => k);
     const a = { id: 0, x: -56, y: 0, z: 0, height: 1.75, hp: 100, team: 0 };
     const b = { ...a, id: 1, z: 2, disguise: 9 };
@@ -145,6 +145,28 @@ function supportTags(world, tags, labels, view, a, b) {
     const other = tags[maxActors + c.id];
     assert.ok(is('revive') && !other.hidden && mark.style.top !== other.style.top);
     assert.ok(parseFloat(mark.style.top) < 46, 'stack obscured the reticle');
+    const initial = a.z;
+    a.z = b.z - 10;
+    assert.equal(draw().length, 2, 'at ten metres the medic needs individual crosses');
+    a.z -= 0.1;
+    const group = draw();
+    assert.equal(group.length, 1);
+    assert.ok(!mark.hidden && other.hidden && mark.label.textContent === '2');
+    assert.equal(group[0].members.length, 2, 'compass and overhead group disagree');
+    c.y = 3.2;
+    assert.equal(draw().length, 2, 'merged casualties on different floors');
+    c.y = 0;
+    c.z = b.z + 3;
+    const d = { ...c, id: 3, z: c.z + 3 };
+    s.actors.push(d);
+    assert.equal(draw().length, 2, 'chain merged across a street');
+    s.actors.pop();
+    const onlyC = { ...view, project: (x, y, z) => z === c.z ? [0.4, 0.4] : null };
+    assert.equal(labels.update(s, onlyC, a)[0].members.length, 2);
+    assert.ok(mark.hidden && !other.hidden && !other.number, 'offscreen leader hid a patient');
+    c.down = s.time;
+    assert.ok(draw().length === 1 && !mark.number && other.hidden, 'expired group count');
+    a.z = initial;
     s.actors.pop();
     b.down = s.time;
     assert.deepEqual(draw(), []);

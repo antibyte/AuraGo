@@ -173,6 +173,10 @@ export function makeWorld(index, launcherOnly = false) {
         for (const l of frame.access) l.tag ??= liftTag(site, frame.index);
         return frame.access;
     });
+    if (pass) {
+        world.rungSets.push(pass.lift);
+        world.access.push(pass.lift);
+    }
     if (site.landmark[2] === 'mill') {
         // The rim and paddles sweep a drum, including the metal straps.
         // Keep this hull out of the building's bearing/load calculation.
@@ -219,7 +223,7 @@ export function clear(w, x, z, y = 0, r = 0.38, h = 1.77) {
             a.parent?.gone ||
             a.kind === 'trim' ||
             a.kind === 'raisedGate' ||
-            (a.kind === 'hill' && y + 0.295 >= a.h) ||
+            ((a.kind === 'hill' || a.tread) && y + 0.295 >= a.h) ||
             (a.kind === 'gate' && w.open) ||
             a.y >= y + h ||
             a.y + a.h <= y + 0.06
@@ -284,7 +288,12 @@ export function sweep(w, p, dx, dz) {
             p.z = oz;
         }
         const f = floorAt(w, p.x, p.z, p.y, false, 0.34);
-        if (f >= p.y - 0.18 && f <= p.y + 0.3 && p.vy <= 0) {
+        // A sprint can span several courses before gravity catches up.
+        // Follow one descending step only when leaving it with planted feet.
+        const stepDown = w.pass && p.vy === 0 && f < p.y - 0.18 && f >= p.y - 0.255 &&
+            w.bins[cell(ox, oz)].some(b => b.tread && b.h === p.y &&
+                ox >= b.x0 && ox <= b.x1 && oz >= b.z0 && oz <= b.z1);
+        if (stepDown || (f >= p.y - 0.18 && f <= p.y + 0.3 && p.vy <= 0)) {
             p.y = f;
             p.vy = 0;
         }
@@ -413,9 +422,11 @@ function lineClear(w, a, b, sight) {
 function changedTiles(w, local) {
     const shapes = w.routeShapes ??= [];
     const dirty = local && w.routeOpen === w.open && w.routeLadders === w.ladders &&
+        w.routeAccess === w.access &&
         w.routePaved === !!w.paving ? new Set() : null;
     w.routeOpen = w.open;
     w.routeLadders = w.ladders;
+    w.routeAccess = w.access;
     w.routePaved = !!w.paving;
     for (const a of w.walls) {
         const shape = a.gone || a.parent?.gone ? null : a.solids || a;
@@ -499,6 +510,8 @@ export function rebuild(w, local = false) {
         for (let a = i - 1; a <= i + 1; a++)
             if (Math.abs(level[a] - level[a + 1]) > 2) join(a, a + 1);
     }
+    const lift = w.pass?.lift;
+    if (lift && !lift.gaps) join(cell(lift.x, lift.z), cell(lift.wall, lift.z));
 }
 // A step down into damaged paving stays on the street navigation layer,
 // including the short descent before the actor touches the new surface.

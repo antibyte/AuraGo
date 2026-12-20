@@ -86,6 +86,12 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   and a rear foot route. `frostview.js` draws the pass and tank. Share geometry with
   navigation, shots and the command map. Keep both bores connected and the depot
   sealed until the gate blast. Open the gate at setup for elimination modes.
+  Keep the northern saddle clear of decorative rock. The attackers' west ladder
+  uses the shared grips and damage log. Drop its route edge on a break and
+  leave the stepped valley descent usable. The inner depot stair turns onto
+  a six-metre firing walk above the approach. Keep the end balcony open
+  underneath, including after the drums explode. Its parapet and stair rails
+  stay inside the perimeter and must leave the gate and tank route free.
   `snowman.js` draws the breakable prop at the edge of Frostpass. Use the same
   break ID for collision and rubble. Snow does not ignite.
   `escort.js` carries hull integrity between route legs. Require a living attacker
@@ -453,6 +459,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   preserve uniform badges and keep neutral free flight clear. Share the
   same signals with `compass.js` before sight culling. Keep the badges
   upright on the viewer's map layer, with bearings for distant requests.
+  For a medic, group revivable allies beyond 10 m within a 4 m diameter
+  on one level. Show the count below the cross, counting only visible
+  members overhead and the full group on the compass. Keep nearer patients,
+  active soldiers and ammunition requests separate.
   Keep captions available with muted audio. `insignia.js` draws the stencil
   title and class badges. `newsreel.js` supplies the film grain, a twelve-frame
   print wear atlas shared by lobby and briefing, and one looping
@@ -1115,6 +1125,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Check observer input isolation, free flight, both teams and save continuity.
   The survey also selects a live trio member from the paused observer map.
   At 100+ rounds per map the attack win fraction must be 35–65% on every map.
+  Traverse the saddle and depot walk in both directions as player and bot.
+  Check ladder loss, firing lanes, medic grouping and sight filtering.
   Check all four spur approaches, both flanks, prone sight lines, graded tank
   clearance, Frostpass interception, bot stops and repairs, gate opening, defusal,
   both tank explosions and leg reset. Verify the second Sandsturm and fourth
