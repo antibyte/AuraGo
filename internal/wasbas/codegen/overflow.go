@@ -36,7 +36,7 @@ func (fc *fctx) addSubConstCond(v *ir.Value, k int) bool {
 	}
 	min := minInt(k)
 	a := &fc.a
-	fc.get(x)
+	fc.consume(x)
 	switch {
 	case add && c >= 0:
 		fc.iconst(k, max-c)

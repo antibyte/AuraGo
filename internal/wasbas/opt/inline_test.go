@@ -122,3 +122,87 @@ func TestInlinePrunesAndPromotesAgain(t *testing.T) {
 		t.Fatalf("without inline acc stays a global and Add stays:\n%s", ir.Print(m))
 	}
 }
+
+// TestInlineOpRaiseNonCatchable: OpRaise blocks inlining only in catchable modules; when no
+// $wb_exc exists, $rt_sqr and small user helpers with OpRaise inline and keep raising error 5.
+func TestInlineOpRaiseNonCatchable(t *testing.T) {
+	const src = `Print Sqr(9)
+`
+	const badSqr = `Sub Run(x As Double)
+  Print Sqr(x)
+End Sub
+Run -1
+`
+	m := lowerSrc(t, src)
+	if err := Run(m, DefaultOptions()); err != nil {
+		t.Fatal(err)
+	}
+	if m.FuncByName("$rt_sqr") != nil {
+		t.Fatalf("$rt_sqr must be inlined and pruned in a non-catchable module:\n%s", ir.Print(m))
+	}
+	if r := interp.Run(context.Background(), m, interp.Options{}); r.Stop != interp.StopDone || r.Stdout != " 3\n" {
+		t.Fatalf("positive run: %s %q %s", r.Stop, r.Stdout, r.Internal)
+	}
+	bm := lowerSrc(t, badSqr)
+	if err := Run(bm, DefaultOptions()); err != nil {
+		t.Fatal(err)
+	}
+	if r := interp.Run(context.Background(), bm, interp.Options{}); r.Stop != interp.StopError || r.Error == nil || r.Error.Number != 5 {
+		t.Fatalf("sqr(-1): stop=%s err=%+v stdout=%q internal=%s, want StopError 5", r.Stop, r.Error, r.Stdout, r.Internal)
+	}
+
+	buildUserRaise := func(catchable bool, arg int64) *ir.Module {
+		um := newMod()
+		if catchable {
+			um.AddGlobal("$wb_exc", ir.I32)
+		}
+		callee := um.NewFunc("CheckPos", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		cb := callee.Entry()
+		bad, ok := callee.NewBlock(), callee.NewBlock()
+		cb.SetIf(cb.NewValue(ir.OpLt, ir.I32, cb.Params[0], ci(cb, ir.I32, 0)), ir.Edge{To: bad}, ir.Edge{To: ok})
+		bad.NewValue(ir.OpRaise, ir.Void, ci(bad, ir.I32, 5), ci(bad, ir.I32, 0))
+		bad.SetUnreachable()
+		ok.SetReturn(cb.Params[0])
+		mb := um.Entry.Entry()
+		mb.Values = nil
+		call := mb.NewValue(ir.OpCall, ir.I32, ci(mb, ir.I32, arg))
+		call.Func = callee
+		mb.SetReturn()
+		verify(t, um)
+		return um
+	}
+	um := buildUserRaise(false, -1)
+	if err := Run(um, DefaultOptions()); err != nil {
+		t.Fatal(err)
+	}
+	if um.FuncByName("CheckPos") != nil {
+		t.Fatalf("CheckPos must be inlined and pruned when non-catchable:\n%s", ir.Print(um))
+	}
+	if r := interp.Run(context.Background(), um, interp.Options{}); r.Stop != interp.StopError || r.Error == nil || r.Error.Number != 5 {
+		t.Fatalf("CheckPos(-1): stop=%s err=%+v stdout=%q internal=%s, want StopError 5", r.Stop, r.Error, r.Stdout, r.Internal)
+	}
+	cum := buildUserRaise(true, 9)
+	if err := Run(cum, DefaultOptions()); err != nil {
+		t.Fatal(err)
+	}
+	if inlineCallsTo(cum.Entry, "CheckPos") == 0 {
+		t.Fatalf("catchable module must keep CheckPos as a call:\n%s", ir.Print(cum))
+	}
+
+	const catchable = `Try
+  Print Sqr(9)
+Catch
+  Print "caught"
+End Try
+`
+	cm := lowerSrc(t, catchable)
+	if err := Run(cm, DefaultOptions()); err != nil {
+		t.Fatal(err)
+	}
+	if inlineCallsTo(cm.Entry, "$rt_sqr") == 0 {
+		t.Fatalf("catchable module must keep $rt_sqr as a call:\n%s", ir.Print(cm))
+	}
+	if r := interp.Run(context.Background(), cm, interp.Options{}); r.Stop != interp.StopDone || r.Stdout != " 3\n" {
+		t.Fatalf("catchable run: %s %q %s", r.Stop, r.Stdout, r.Internal)
+	}
+}

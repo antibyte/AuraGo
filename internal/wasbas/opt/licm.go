@@ -56,13 +56,16 @@ type licmState struct {
 // collect returns the values of l to hoist, in their original dominance order (l.Blocks is the
 // header, then reverse postorder). A value is invariant when its operands are defined outside l
 // or are invariant, and it is (a) speculable and not a test op, (b) a GlobalGet of a global no
-// loop value writes, or (c) a StructGet or DataLen of a ref known non-null before the loop whose
-// class no loop value writes. Invariant constants move only as operands of a moved value.
+// loop value writes, (c) a StructGet of a ref known non-null before the loop whose class no loop
+// value writes, (d) a DataLen of a ref known non-null before the loop (array length is
+// immutable), or (e) a DataGet whose ref is non-null, whose class no loop value writes, and
+// whose index is provably in bounds before the loop. Invariant constants move only as operands
+// of a moved value.
 func (ls *licmState) collect(fo *analysis.Forest, l *analysis.Loop) []*ir.Value {
 	var eff *analysis.Effects
 	for _, b := range l.Blocks {
 		for _, v := range b.Values {
-			if v.Op == ir.OpGlobalGet || v.Op == ir.OpStructGet || v.Op == ir.OpDataLen {
+			if v.Op == ir.OpGlobalGet || v.Op == ir.OpStructGet || v.Op == ir.OpDataGet {
 				eff = ls.pc.effects()
 			}
 		}
@@ -90,8 +93,16 @@ func (ls *licmState) collect(fo *analysis.Forest, l *analysis.Loop) []*ir.Value 
 				if licmWritten(eff, writers, eff.Read(v)) {
 					continue
 				}
-			case ir.OpStructGet, ir.OpDataLen:
+			case ir.OpStructGet:
 				if !ls.nonNull(fo, l, v.Args[0]) || licmWritten(eff, writers, eff.Read(v)) {
+					continue
+				}
+			case ir.OpDataLen:
+				if !ls.nonNull(fo, l, v.Args[0]) {
+					continue
+				}
+			case ir.OpDataGet:
+				if !ls.nonNull(fo, l, v.Args[0]) || licmWritten(eff, writers, eff.Read(v)) || !ls.inBoundsBeforeLoop(fo, l, v) {
 					continue
 				}
 			default:
@@ -152,6 +163,43 @@ func (ls *licmState) nonNull(fo *analysis.Forest, l *analysis.Loop, r *ir.Value)
 		}
 	}
 	return false
+}
+
+// inBoundsBeforeLoop reports whether data[idx] cannot trap out of bounds when hoisted to the
+// preheader of l.
+func (ls *licmState) inBoundsBeforeLoop(fo *analysis.Forest, l *analysis.Loop, v *ir.Value) bool {
+	data, idx := v.Args[0], v.Args[1]
+	if data.Op == ir.OpDataNew && data.Args[0].Op == ir.OpConstI32 && idx.Op == ir.OpConstI32 && idx.AuxInt >= 0 && idx.AuxInt < data.Args[0].AuxInt {
+		return true
+	}
+	if data.Op == ir.OpConstStr && idx.Op == ir.OpConstI32 && idx.AuxInt >= 0 && idx.AuxInt < int64(len(ls.pc.m.Strings[data.AuxInt])) {
+		return true
+	}
+	if n := ls.pc.arrayBounds().DataLenOf(data); n >= 0 && idx.Op == ir.OpConstI32 && idx.AuxInt >= 0 && idx.AuxInt < int64(n) {
+		return true
+	}
+	if ls.pc.safeData != nil && ls.pc.safeData[ls.f][safeDataKey{val: v, data: data, idx: idx, header: l.Header}] {
+		return true
+	}
+	for d := fo.Dom.Idom(l.Header); d != nil; d = fo.Dom.Idom(d) {
+		for _, u := range d.Values {
+			if (u.Op == ir.OpDataGet || u.Op == ir.OpDataSet) && u.Args[0] == data && licmSameVal(u.Args[1], idx) {
+				return true
+			}
+			if u.Op == ir.OpCheckBounds && licmSameVal(u.Args[0], idx) && licmIsLenOf(u.Args[1], data) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func licmSameVal(a, b *ir.Value) bool {
+	return a == b || (a.Op == ir.OpConstI32 && b.Op == ir.OpConstI32 && a.AuxInt == b.AuxInt)
+}
+
+func licmIsLenOf(n, data *ir.Value) bool {
+	return (n.Op == ir.OpDataLen && n.Args[0] == data) || (data.Op == ir.OpDataNew && licmSameVal(n, data.Args[0]))
 }
 
 // licmOperands reports whether every operand of v is defined outside l or is invariant.

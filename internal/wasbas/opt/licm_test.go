@@ -1,9 +1,11 @@
 package opt
 
 import (
+	"context"
 	"testing"
 
 	"aurago/internal/wasbas/analysis"
+	"aurago/internal/wasbas/interp"
 	"aurago/internal/wasbas/ir"
 )
 
@@ -95,5 +97,218 @@ func TestLoopSimplifySplitsEdges(t *testing.T) {
 	}
 	if _, again := loopSimplify(f, s.loop); again {
 		t.Fatal("a simplified loop must not change again")
+	}
+}
+
+func TestLICMHoistsProvenDataGet(t *testing.T) {
+	t.Run("constant in-bounds DataNew hoists with SCCP and GVN", func(t *testing.T) {
+		m := lowerSrc(t, licmSrc)
+		o := BaseOptions()
+		o.SCCP, o.GVN, o.LICM = true, true, true
+		if err := Run(m, o); err != nil {
+			t.Fatal(err)
+		}
+		f := m.FuncByName("Sum")
+		fo := analysis.Loops(f)
+		for _, b := range f.Blocks {
+			if !fo.Loops[0].Contains(b) {
+				continue
+			}
+			for _, v := range b.Values {
+				if v.Op == ir.OpDataGet {
+					t.Fatalf("proven data.get stayed inside loop:\n%s", ir.PrintFunc(m, f))
+				}
+			}
+		}
+		if r := interp.Run(context.Background(), m, interp.Options{}); r.Stop != interp.StopDone || r.Stdout != " 10\n" {
+			t.Fatalf("run: %s %q %s", r.Stop, r.Stdout, r.Internal)
+		}
+	})
+
+	t.Run("out-of-bounds in zero-trip loop stays inside", func(t *testing.T) {
+		const src = `Function F() As Integer
+  Dim a(9) As Integer
+  Dim s As Integer = 0
+  Dim i As Integer
+  For i = 1 To 0
+    s += a(99)
+  Next
+  Return s
+End Function
+Print F()
+`
+		m := lowerSrc(t, src)
+		o := BaseOptions()
+		o.SCCP, o.LICM = true, true
+		if err := Run(m, o); err != nil {
+			t.Fatal(err)
+		}
+		if r := interp.Run(context.Background(), m, interp.Options{}); r.Stop != interp.StopDone || r.Stdout != " 0\n" {
+			t.Fatalf("zero-trip out-of-bounds loop trapped or miscomputed: %s %q %s", r.Stop, r.Stdout, r.Internal)
+		}
+	})
+
+	t.Run("dominating load hoists read-only DataGet but not written array", func(t *testing.T) {
+		build := func(write bool) (*ir.Module, *ir.Func) {
+			m := newMod()
+			i32d := m.DataType(ir.I32)
+			f := m.NewFunc("F", ir.FuncUser, []ir.Type{ir.Ref(i32d), ir.I32, ir.I32}, []ir.Type{ir.I32})
+			b0, h, body, exit := f.Entry(), f.NewBlock(), f.NewBlock(), f.NewBlock()
+			d, k, n := b0.Params[0], b0.Params[1], b0.Params[2]
+			c0, c1 := ci(b0, ir.I32, 0), ci(b0, ir.I32, 1)
+			b0.NewValue(ir.OpCheckNull, ir.Void, d, c0)
+			pre := b0.NewValue(ir.OpDataGet, ir.I32, d, k)
+			pre.Heap = i32d
+			b0.SetJump(h, c0, pre)
+			i, acc := h.AddParam(ir.I32), h.AddParam(ir.I32)
+			h.SetIf(h.NewValue(ir.OpLt, ir.I32, i, n), ir.Edge{To: body}, ir.Edge{To: exit})
+			if write {
+				st := body.NewValue(ir.OpDataSet, ir.Void, d, i, i)
+				st.Heap = i32d
+			}
+			inLoop := body.NewValue(ir.OpDataGet, ir.I32, d, k)
+			inLoop.Heap = i32d
+			body.SetJump(h, body.NewValue(ir.OpAdd, ir.I32, i, c1), body.NewValue(ir.OpAdd, ir.I32, acc, inLoop))
+			exit.SetReturn(acc)
+			verify(t, m)
+			o := BaseOptions()
+			o.LICM = true
+			if err := Run(m, o); err != nil {
+				t.Fatal(err)
+			}
+			return m, f
+		}
+		countInLoop := func(f *ir.Func) int {
+			fo := analysis.Loops(f)
+			n := 0
+			for _, b := range f.Blocks {
+				if !fo.Loops[0].Contains(b) {
+					continue
+				}
+				for _, v := range b.Values {
+					if v.Op == ir.OpDataGet {
+						n++
+					}
+				}
+			}
+			return n
+		}
+		rm, rf := build(false)
+		if n := countInLoop(rf); n != 0 {
+			t.Fatalf("read-only loop kept %d data.get:\n%s", n, ir.PrintFunc(rm, rf))
+		}
+		wm, wf := build(true)
+		if n := countInLoop(wf); n != 1 {
+			t.Fatalf("written loop kept %d data.get, want 1:\n%s", n, ir.PrintFunc(wm, wf))
+		}
+	})
+
+	t.Run("DataLen hoists out of loop that writes the array", func(t *testing.T) {
+		m := newMod()
+		i32d := m.DataType(ir.I32)
+		f := m.NewFunc("FillLen", ir.FuncUser, []ir.Type{ir.Ref(i32d), ir.I32}, []ir.Type{ir.I32})
+		b0, h, body, exit := f.Entry(), f.NewBlock(), f.NewBlock(), f.NewBlock()
+		d, n := b0.Params[0], b0.Params[1]
+		c0, c1 := ci(b0, ir.I32, 0), ci(b0, ir.I32, 1)
+		b0.NewValue(ir.OpCheckNull, ir.Void, d, c0)
+		b0.SetJump(h, c0, c0)
+		i, acc := h.AddParam(ir.I32), h.AddParam(ir.I32)
+		h.SetIf(h.NewValue(ir.OpLt, ir.I32, i, n), ir.Edge{To: body}, ir.Edge{To: exit})
+		st := body.NewValue(ir.OpDataSet, ir.Void, d, i, i)
+		st.Heap = i32d
+		ln := body.NewValue(ir.OpDataLen, ir.I32, d)
+		ln.Heap = i32d
+		body.SetJump(h, body.NewValue(ir.OpAdd, ir.I32, i, c1), body.NewValue(ir.OpAdd, ir.I32, acc, ln))
+		exit.SetReturn(acc)
+		verify(t, m)
+		o := BaseOptions()
+		o.LICM = true
+		if err := Run(m, o); err != nil {
+			t.Fatal(err)
+		}
+		fo := analysis.Loops(f)
+		for _, b := range f.Blocks {
+			if !fo.Loops[0].Contains(b) {
+				continue
+			}
+			for _, v := range b.Values {
+				if v.Op == ir.OpDataLen {
+					t.Fatalf("data.len stayed inside loop:\n%s", ir.PrintFunc(m, f))
+				}
+			}
+		}
+	})
+}
+
+func TestLICMHoistsNBodyOuterStructAndFields(t *testing.T) {
+	const src = `Type Body
+  x As Double
+  y As Double
+  z As Double
+  vx As Double
+  mass As Double
+End Type
+Dim bodies(4) As Body
+Sub Advance()
+  Dim i As Integer
+  Dim j As Integer
+  Dim dx As Double
+  Dim dy As Double
+  Dim dz As Double
+  For i = 0 To 4
+    For j = i + 1 To 4
+      dx = bodies(i).x - bodies(j).x
+      dy = bodies(i).y - bodies(j).y
+      dz = bodies(i).z - bodies(j).z
+      bodies(i).vx = bodies(i).vx - dx * bodies(j).mass
+      bodies(j).vx = bodies(j).vx + (dx + dy + dz) * bodies(i).mass
+    Next
+  Next
+End Sub
+bodies(0).x = 1
+bodies(0).mass = 2
+bodies(1).x = 3
+bodies(1).mass = 4
+Advance
+Print bodies(0).vx; bodies(1).vx
+`
+	orig := lowerSrc(t, src)
+	want := interp.Run(context.Background(), orig, interp.Options{})
+	m := lowerSrc(t, src)
+	o := DefaultOptions()
+	o.Inline, o.Unroll = false, false
+	if err := Run(m, o); err != nil {
+		t.Fatal(err)
+	}
+	f := m.FuncByName("Advance")
+	fo := analysis.Loops(f)
+	var inner *analysis.Loop
+	for _, l := range fo.Loops {
+		if l.Depth == 2 {
+			inner = l
+		}
+	}
+	if inner == nil {
+		t.Fatalf("expected nested inner loop:\n%s", ir.PrintFunc(m, f))
+	}
+	dataGets, readFields := 0, 0
+	for _, b := range inner.Blocks {
+		for _, v := range b.Values {
+			if v.Op == ir.OpDataGet {
+				dataGets++
+			}
+			// Fields 0 (x), 1 (y), 2 (z) and 4 (mass) are read-only in Step.
+			if v.Op == ir.OpStructGet && v.Heap != nil && v.Heap.Name == "T_Body" && (v.AuxInt == 0 || v.AuxInt == 1 || v.AuxInt == 2 || v.AuxInt == 4) {
+				readFields++
+			}
+		}
+	}
+	// Only bodies(j) and its 4 read fields (x, y, z, mass) should remain in the inner loop.
+	if dataGets != 1 || readFields != 4 {
+		t.Fatalf("inner loop kept dataGets=%d (want 1) readFields=%d (want 4):\n%s", dataGets, readFields, ir.PrintFunc(m, f))
+	}
+	got := interp.Run(context.Background(), m, interp.Options{})
+	if got.Stop != want.Stop || got.Stdout != want.Stdout {
+		t.Fatalf("run = %s %q, want %s %q", got.Stop, got.Stdout, want.Stop, want.Stdout)
 	}
 }

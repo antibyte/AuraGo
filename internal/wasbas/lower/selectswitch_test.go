@@ -32,17 +32,28 @@ func TestSelectCaseSwitch(t *testing.T) {
 		}
 		return out
 	}
+	var opcodeCases, sparseByteCases []string
+	for i := 0; i < 64; i++ {
+		opcodeCases = append(opcodeCases, strconv.Itoa(i*4))
+	}
+	opcodeCases = append(opcodeCases, "254")
+	for i := 0; i < 7; i++ {
+		sparseByteCases = append(sparseByteCases, strconv.Itoa(i*30))
+	}
+	sparseByteCases = append(sparseByteCases, "255")
 	yes := map[string]string{
-		"dense":     selectSrc("Dim x As Integer", "x", c("1", "2", "3", "4")...),
-		"ranges":    selectSrc("Dim x As Integer", "x", c("1 To 3", "5 To 6")...),
-		"duplicate": selectSrc("Dim x As Integer", "x", c("1, 2", "2, 3", "4")...),
-		"prefix":    selectSrc("Dim x As Integer", "x", c("1", "2", "3", "4", "Is > 9", "5")...),
-		"byte":      selectSrc("Dim x As Byte", "x", c("1", "2", "3", "4")...),
+		"dense":       selectSrc("Dim x As Integer", "x", c("1", "2", "3", "4")...),
+		"ranges":      selectSrc("Dim x As Integer", "x", c("1 To 3", "5 To 6")...),
+		"duplicate":   selectSrc("Dim x As Integer", "x", c("1, 2", "2, 3", "4")...),
+		"prefix":      selectSrc("Dim x As Integer", "x", c("1", "2", "3", "4", "Is > 9", "5")...),
+		"byte":        selectSrc("Dim x As Byte", "x", c("1", "2", "3", "4")...),
+		"opcodeTable": selectSrc("Dim x As Integer", "x", c(opcodeCases...)...),
 	}
 	no := map[string]string{
-		"three":     selectSrc("Dim x As Integer", "x", c("1", "2", "3")...),
-		"sparse":    selectSrc("Dim x As Integer", "x", c("1", "3", "5", "50")...),
-		"wide":      selectSrc("Dim x As Integer", "x", c("1", "2", "3", "4000")...),
+		"three":      selectSrc("Dim x As Integer", "x", c("1", "2", "3")...),
+		"sparse":     selectSrc("Dim x As Integer", "x", c("1", "3", "5", "50")...),
+		"sparseByte": selectSrc("Dim x As Integer", "x", c(sparseByteCases...)...),
+		"wide":       selectSrc("Dim x As Integer", "x", c("1", "2", "3", "4000")...),
 		"long":      selectSrc("Dim x As Long", "x", c("1", "2", "3", "4")...),
 		"double":    selectSrc("Dim x As Double", "x", c("1", "2", "3", "4")...),
 		"string":    selectSrc("Dim x As String", "x", c(`"a"`, `"b"`, `"c"`, `"d"`)...),

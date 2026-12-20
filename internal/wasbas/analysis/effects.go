@@ -1,6 +1,10 @@
 package analysis
 
-import "aurago/internal/wasbas/ir"
+import (
+	"strings"
+
+	"aurago/internal/wasbas/ir"
+)
 
 // ClassKind is the kind of a memory alias class.
 type ClassKind uint8
@@ -374,15 +378,15 @@ func Speculable(v *ir.Value) bool {
 }
 
 // NonNull lists the refs of f that cannot be null: StructNew, DataNew and ConstStr results,
-// array header refs (see arrayRefNonNull) and block params all of whose incoming args are
-// non-null (cycles count as non-null). catchable is true for a module with the exception global
-// "$wb_exc": there a throwing callee returns a null ref until the caller's exception test.
-// params adds the array params of the entry block.
+// array header and TYPE struct refs (see arrayRefNonNull) and block params all of whose incoming
+// args are non-null (cycles count as non-null). catchable is true for a module with the exception
+// global "$wb_exc": there a throwing callee returns a null ref until the caller's exception test.
+// params adds the array and TYPE struct params of the entry block.
 func NonNull(f *ir.Func, catchable, params bool) map[*ir.Value]bool {
 	nn := map[*ir.Value]bool{}
 	in := map[*ir.Value][]*ir.Value{}
 	for _, p := range f.Entry().Params {
-		if params && isArrayRef(p.Type) {
+		if params && (isArrayRef(p.Type) || isTypeStructRef(p.Type)) {
 			nn[p] = true
 		}
 	}
@@ -443,20 +447,24 @@ func isArrayRef(t ir.Type) bool {
 	return t.Kind == ir.KRef && t.Heap != nil && t.Heap.Kind == ir.HArray
 }
 
-// arrayRefNonNull: lowering never stores a null array header (every variable, global, TYPE or class
-// field and array element starts as an empty array, Nothing and Erase assign one, ReDim and Erase
-// change the header in place), and an array argument is never a call result before the exception
-// test. The one null is the result of a callee that threw, in a catchable module; field 0 of a
-// header, its data, is always allocated.
+func isTypeStructRef(t ir.Type) bool {
+	return t.Kind == ir.KRef && t.Heap != nil && t.Heap.Kind == ir.HStruct && strings.HasPrefix(t.Heap.Name, "T_")
+}
+
+// arrayRefNonNull: lowering never stores a null array header or TYPE struct (every variable,
+// global, TYPE or class field and array element starts as an empty array or a fresh TYPE value;
+// Nothing and Erase assign one; ReDim and Erase change array headers in place), and such an
+// argument is never a call result before the exception test. The one null is the result of a
+// callee that threw, in a catchable module; field 0 of a header, its data, is always allocated.
 func arrayRefNonNull(v *ir.Value, catchable bool) bool {
 	switch v.Op {
 	case ir.OpGlobalGet, ir.OpStructGet, ir.OpDataGet:
-		if isArrayRef(v.Type) {
+		if isArrayRef(v.Type) || isTypeStructRef(v.Type) {
 			return true
 		}
 		return v.Op == ir.OpStructGet && v.AuxInt == 0 && v.Heap != nil && v.Heap.Kind == ir.HArray
 	case ir.OpCall, ir.OpExtract:
-		return !catchable && isArrayRef(v.Type)
+		return !catchable && (isArrayRef(v.Type) || isTypeStructRef(v.Type))
 	}
 	return false
 }

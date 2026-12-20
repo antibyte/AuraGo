@@ -150,29 +150,34 @@ func (s *structurer) term(x *ir.Block, ri *regionInfo) {
 	case ir.TermJump:
 		s.branch(x, t.Succs[0], ri)
 	case ir.TermIf:
+		if fc.g.o.Peephole {
+			if d0, ok0 := s.directBranch(x, t.Succs[0], ri); ok0 {
+				fc.cond(t.Cond)
+				a.BrIf(d0)
+				fc.setEnd = 0
+				s.branch(x, t.Succs[1], ri)
+				return
+			}
+			if d1, ok1 := s.directBranch(x, t.Succs[1], ri); ok1 {
+				fc.condNot(t.Cond)
+				a.BrIf(d1)
+				fc.setEnd = 0
+				s.branch(x, t.Succs[0], ri)
+				return
+			}
+		}
 		fc.cond(t.Cond)
 		a.If(wasm.BlockEmpty)
+		fc.setEnd = 0
 		s.push(ctxOther, nil)
 		s.branch(x, t.Succs[0], ri)
 		a.Else()
+		fc.setEnd = 0
 		s.branch(x, t.Succs[1], ri)
 		s.end()
+		fc.setEnd = 0
 	case ir.TermSwitch:
-		n := len(t.Succs)
-		for i := 0; i < n; i++ {
-			a.Block(wasm.BlockEmpty)
-			s.push(ctxOther, nil)
-		}
-		fc.get(t.Cond)
-		labels := make([]uint32, n-1)
-		for i := range labels {
-			labels[i] = uint32(i)
-		}
-		a.BrTable(labels, uint32(n-1))
-		for i := 0; i < n; i++ {
-			s.end()
-			s.branch(x, t.Succs[i], ri)
-		}
+		s.switchTerm(x, t, ri)
 	case ir.TermDispatch:
 		s.dispatch(t)
 	case ir.TermReturn:
@@ -182,6 +187,88 @@ func (s *structurer) term(x *ir.Block, ri *regionInfo) {
 	default:
 		fc.fail("b%d has no terminator", x.ID)
 	}
+}
+
+// switchTerm emits br_table with direct labels for enclosing loops/merges with no edge args,
+// and deduplicated wrapper blocks for all remaining distinct target edges.
+func (s *structurer) switchTerm(x *ir.Block, t ir.Terminator, ri *regionInfo) {
+	fc := s.fc
+	a := &fc.a
+	stubOf := make([]int, len(t.Succs))
+	var stubs []ir.Edge
+	for i, e := range t.Succs {
+		direct := len(e.Args) == 0 && s.plan.region[e.To] == ri.entry && (ri.rpo[e.To] <= ri.rpo[x] || ri.merge[e.To])
+		if direct {
+			stubOf[i] = -1
+			continue
+		}
+		idx := -1
+		for j, st := range stubs {
+			if sameSwitchEdge(st, e) {
+				idx = j
+				break
+			}
+		}
+		if idx < 0 {
+			idx = len(stubs)
+			stubs = append(stubs, e)
+		}
+		stubOf[i] = idx
+	}
+	for range stubs {
+		a.Block(wasm.BlockEmpty)
+		s.push(ctxOther, nil)
+	}
+	labelFor := func(i int) uint32 {
+		if stubOf[i] >= 0 {
+			return uint32(stubOf[i])
+		}
+		to := t.Succs[i].To
+		if ri.rpo[to] <= ri.rpo[x] {
+			return s.depth(ctxLoop, to)
+		}
+		return s.depth(ctxBlock, to)
+	}
+	fc.get(t.Cond)
+	n := len(t.Succs)
+	labels := make([]uint32, n-1)
+	for i := range labels {
+		labels[i] = labelFor(i)
+	}
+	a.BrTable(labels, labelFor(n-1))
+	fc.setEnd = 0
+	for _, e := range stubs {
+		s.end()
+		fc.setEnd = 0
+		s.branch(x, e, ri)
+	}
+}
+
+// directBranch returns the branch depth of an arg-free edge targeting an enclosing loop or merge
+// block inside the same region.
+func (s *structurer) directBranch(x *ir.Block, e ir.Edge, ri *regionInfo) (uint32, bool) {
+	if len(e.Args) != 0 || s.plan.region[e.To] != ri.entry {
+		return 0, false
+	}
+	if ri.rpo[e.To] <= ri.rpo[x] {
+		return s.depth(ctxLoop, e.To), true
+	}
+	if ri.merge[e.To] {
+		return s.depth(ctxBlock, e.To), true
+	}
+	return 0, false
+}
+
+func sameSwitchEdge(a, b ir.Edge) bool {
+	if a.To != b.To || len(a.Args) != len(b.Args) {
+		return false
+	}
+	for i := range a.Args {
+		if a.Args[i] != b.Args[i] {
+			return false
+		}
+	}
+	return true
 }
 
 // dispatch jumps to the state region st + 1 through the dispatch loop.

@@ -13,8 +13,9 @@ const (
 )
 
 // inlineInfo is what inline knows about a callee: its size in values, whether it must never be
-// inlined (an OpRaise, a $wb_exc access or an irreducible CFG) and whether it has a cycle. It is
-// measured once, after the callee's own call sites were inlined (callees come first).
+// inlined (an OpRaise in a catchable module or in an allocating non-user helper, a $wb_exc access
+// or an irreducible CFG) and whether it has a cycle. It is measured once, after the callee's own
+// call sites were inlined (callees come first).
 type inlineInfo struct {
 	size  int
 	never bool
@@ -94,6 +95,7 @@ func (in *inliner) measure(g *ir.Func) *inlineInfo {
 		return x
 	}
 	x := &inlineInfo{leaf: true}
+	hasRaise, allocs := false, false
 	for _, b := range g.Blocks {
 		x.size += len(b.Values)
 		for _, v := range b.Values {
@@ -102,12 +104,19 @@ func (in *inliner) measure(g *ir.Func) *inlineInfo {
 				x.marks++
 			case ir.OpCall, ir.OpCallHost:
 				x.leaf = false
+			case ir.OpRaise:
+				hasRaise = true
+			case ir.OpDataNew, ir.OpStructNew:
+				allocs = true
 			}
 			exc := in.exc != nil && v.Global == in.exc && (v.Op == ir.OpGlobalGet || v.Op == ir.OpGlobalSet)
-			if v.Op == ir.OpRaise || exc {
+			if exc {
 				x.never = true
 			}
 		}
+	}
+	if hasRaise && (in.exc != nil || (allocs && g.Kind != ir.FuncUser)) {
+		x.never = true
 	}
 	if !x.never {
 		fo := analysis.Loops(g)
@@ -117,10 +126,24 @@ func (in *inliner) measure(g *ir.Func) *inlineInfo {
 	return x
 }
 
+// inlineKeepRtlib reports rtlib helpers that later passes (sccp, range,
+// strbuild, codegen/array_loops) match by name, so early inlining keeps them
+// as calls.
+func inlineKeepRtlib(g *ir.Func) bool {
+	if g.Kind != ir.FuncRtlib {
+		return false
+	}
+	switch g.Name {
+	case "$rt_arr_dim", "$rt_arr_mul", "$rt_str_concat", "$rt_str_mid3", "$rt_str_asc":
+		return true
+	}
+	return false
+}
+
 // takes reports whether the call v in caller f is inlined, with the callee's facts.
 func (in *inliner) takes(f *ir.Func, v *ir.Value) (*inlineInfo, bool) {
 	g := v.Func
-	if g == nil || g == f || g == in.m.Entry || g == in.m.QBFlush || g == in.m.ParRoot() || in.calls.Recursive[g] || len(g.Blocks) == 0 {
+	if g == nil || g == f || g == in.m.Entry || g == in.m.QBFlush || g == in.m.ParRoot() || in.calls.Recursive[g] || len(g.Blocks) == 0 || inlineKeepRtlib(g) {
 		return nil, false
 	}
 	if in.late && (g.Kind != ir.FuncUser || !in.profile.Hot[g.Name] || f.Kind != ir.FuncMain && f.Kind != ir.FuncUser) {

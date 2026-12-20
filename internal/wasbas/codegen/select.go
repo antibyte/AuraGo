@@ -76,12 +76,9 @@ func unOpcode(op ir.Op) ([2]byte, bool) {
 
 func (fc *fctx) args(v *ir.Value) {
 	for i, x := range v.Args {
-		// This path consumes each argument exactly once. A single-use
-		// first argument from the preceding instruction is still on the
-		// stack if we remove its store. Never cross a statement mark.
-		if i == 0 && fc.setEnd != 0 && fc.setEnd == fc.a.Len() && fc.setValue == x && x.Block == v.Block && fc.uses[x] == 1 {
-			fc.a.Buf = fc.a.Buf[:fc.setStart]
-			fc.setEnd = 0
+		// This path consumes each argument exactly once.
+		if i == 0 {
+			fc.consume(x)
 			continue
 		}
 		fc.get(x)
@@ -150,6 +147,18 @@ func (fc *fctx) pushNumber(v *ir.Value) {
 
 // value emits one IR value and stores its result.
 func (fc *fctx) value(v *ir.Value) {
+	if fc.emitOp(v) {
+		fc.set(v)
+	}
+}
+
+// emitTree emits a treeified pure value and leaves its result on the stack.
+func (fc *fctx) emitTree(v *ir.Value) {
+	fc.emitOp(v)
+}
+
+// emitOp emits the wasm instructions for v, reporting false on failure.
+func (fc *fctx) emitOp(v *ir.Value) bool {
 	a := &fc.a
 	g := fc.g
 	switch v.Op {
@@ -158,13 +167,13 @@ func (fc *fctx) value(v *ir.Value) {
 	case ir.OpConstStr:
 		if v.AuxInt < 0 || int(v.AuxInt) >= len(g.m.Strings) {
 			fc.fail("string #%d out of range", v.AuxInt)
-			return
+			return false
 		}
 		fc.literal(v)
 	case ir.OpConstNull:
 		a.RefNull(wasm.HeapType(fc.heapIdx(v)))
 	case ir.OpCopy:
-		fc.get(v.Args[0])
+		fc.consume(v.Args[0])
 	case ir.OpNeg:
 		k := kidx(v.Type)
 		switch k {
@@ -174,10 +183,10 @@ func (fc *fctx) value(v *ir.Value) {
 			ops, _ := binOpcode(ir.OpSub)
 			a.Op(ops[k])
 		case 2:
-			fc.get(v.Args[0])
+			fc.consume(v.Args[0])
 			a.Op(wasm.OpF32Neg)
 		default:
-			fc.get(v.Args[0])
+			fc.consume(v.Args[0])
 			a.Op(wasm.OpF64Neg)
 		}
 	case ir.OpDivS:
@@ -186,12 +195,12 @@ func (fc *fctx) value(v *ir.Value) {
 		}
 	case ir.OpNot:
 		k := kidx(v.Type)
-		fc.get(v.Args[0])
+		fc.consume(v.Args[0])
 		fc.iconst(k, -1)
 		ops, _ := binOpcode(ir.OpXor)
 		a.Op(ops[k])
 	case ir.OpSelect:
-		fc.get(v.Args[1])
+		fc.consume(v.Args[1])
 		fc.get(v.Args[2])
 		fc.get(v.Args[0])
 		if v.Type.Kind == ir.KRef {
@@ -200,28 +209,28 @@ func (fc *fctx) value(v *ir.Value) {
 			a.Select()
 		}
 	case ir.OpExtendS:
-		fc.get(v.Args[0])
+		fc.consume(v.Args[0])
 		a.Op(wasm.OpI64ExtendI32S)
 	case ir.OpExtendU:
-		fc.get(v.Args[0])
+		fc.consume(v.Args[0])
 		a.Op(wasm.OpI64ExtendI32U)
 	case ir.OpWrap:
-		fc.get(v.Args[0])
+		fc.consume(v.Args[0])
 		a.Op(wasm.OpI32WrapI64)
 	case ir.OpI2F, ir.OpF2F, ir.OpF2I, ir.OpBits:
-		fc.get(v.Args[0])
+		fc.consume(v.Args[0])
 		fc.convert(v.Op, kidx(v.Args[0].Type), kidx(v.Type))
 	case ir.OpCheckBounds:
-		fc.get(v.Args[0])
+		fc.consume(v.Args[0])
 		fc.get(v.Args[1])
 		a.Op(wasm.OpI32GeU)
 		fc.raiseIf(9, v.Args[2])
 	case ir.OpCheckNull:
-		fc.get(v.Args[0])
+		fc.consume(v.Args[0])
 		a.RefIsNull()
 		fc.raiseIf(91, v.Args[1])
 	case ir.OpCheckDivZero:
-		fc.get(v.Args[0])
+		fc.consume(v.Args[0])
 		if kidx(v.Args[0].Type) == 0 {
 			a.Op(wasm.OpI32Eqz)
 		} else {
@@ -251,7 +260,7 @@ func (fc *fctx) value(v *ir.Value) {
 	case ir.OpGlobalGet:
 		a.GlobalGet(uint32(v.Global.Index))
 	case ir.OpGlobalSet:
-		fc.get(v.Args[0])
+		fc.consume(v.Args[0])
 		a.GlobalSet(uint32(v.Global.Index))
 	case ir.OpCall:
 		fc.fuelStore()
@@ -266,24 +275,24 @@ func (fc *fctx) value(v *ir.Value) {
 		ls := fc.tuple[v.Args[0]]
 		if int(v.AuxInt) >= len(ls) {
 			fc.fail("extract of v%d without tuple locals", v.Args[0].ID)
-			return
+			return false
 		}
 		a.LocalGet(ls[v.AuxInt])
 	case ir.OpStructNew:
 		fc.args(v)
 		a.StructNew(fc.heapIdx(v))
 	case ir.OpStructGet:
-		fc.get(v.Args[0])
+		fc.consume(v.Args[0])
 		a.StructGet(fc.heapIdx(v), uint32(v.AuxInt))
 	case ir.OpStructSet:
 		fc.args(v)
 		a.StructSet(fc.heapIdx(v), uint32(v.AuxInt))
 	case ir.OpDataNew:
-		fc.get(v.Args[1])
+		fc.consume(v.Args[1])
 		fc.get(v.Args[0])
 		a.ArrayNew(fc.heapIdx(v))
 	case ir.OpDataLen:
-		fc.get(v.Args[0])
+		fc.consume(v.Args[0])
 		a.ArrayLen()
 	case ir.OpDataGet:
 		fc.args(v)
@@ -334,7 +343,19 @@ func (fc *fctx) value(v *ir.Value) {
 			k := kidx(v.Args[0].Type)
 			if ops[k] == 0 {
 				fc.fail("v%d: %s is not defined for %s", v.ID, v.Op, v.Args[0].Type)
-				return
+				return false
+			}
+			if g.o.Peephole && v.Op == ir.OpEq && k < 2 {
+				if c, ok := constOperand(v.Args[1]); ok && c == 0 {
+					fc.consume(v.Args[0])
+					a.Op(eqzOp(k))
+					break
+				}
+				if c, ok := constOperand(v.Args[0]); ok && c == 0 {
+					fc.consume(v.Args[1])
+					a.Op(eqzOp(k))
+					break
+				}
 			}
 			if v.Op == ir.OpMul && k < 2 && g.o.Peephole && fc.shiftMul(v, k) {
 				break
@@ -342,19 +363,74 @@ func (fc *fctx) value(v *ir.Value) {
 			if v.Op == ir.OpRemS && fc.constantDivMod(v) {
 				break
 			}
+			if g.o.Peephole && fc.setEnd != 0 && fc.setEnd == fc.a.Len() && fc.setValue == v.Args[1] && fc.setValue != v.Args[0] && fc.uses[v.Args[1]] == 1 {
+				if commutesOp(v.Op) {
+					fc.a.Buf = fc.a.Buf[:fc.setStart]
+					fc.setEnd = 0
+					fc.get(v.Args[0])
+					a.Op(ops[k])
+					break
+				}
+				if swapped, ok := swapCmpOp(v.Op); ok {
+					fc.a.Buf = fc.a.Buf[:fc.setStart]
+					fc.setEnd = 0
+					fc.get(v.Args[0])
+					sops, _ := binOpcode(swapped)
+					a.Op(sops[k])
+					break
+				}
+			}
 			fc.args(v)
 			a.Op(ops[k])
 			break
 		}
 		if ops, ok := unOpcode(v.Op); ok && v.Type.IsFloat() {
-			fc.get(v.Args[0])
+			fc.consume(v.Args[0])
 			a.Op(ops[kidx(v.Type)-2])
 			break
 		}
 		fc.fail("v%d: op %s cannot be emitted", v.ID, v.Op)
-		return
+		return false
 	}
-	fc.set(v)
+	return true
+}
+
+func eqzOp(k int) byte {
+	if k == 0 {
+		return wasm.OpI32Eqz
+	}
+	return wasm.OpI64Eqz
+}
+
+func commutesOp(op ir.Op) bool {
+	switch op {
+	case ir.OpAdd, ir.OpMul, ir.OpAnd, ir.OpOr, ir.OpXor, ir.OpEq, ir.OpNe:
+		return true
+	}
+	return false
+}
+
+// swapCmpOp returns the comparison with operands reversed; exact for both ints and IEEE 754 floats.
+func swapCmpOp(op ir.Op) (ir.Op, bool) {
+	switch op {
+	case ir.OpLt:
+		return ir.OpGt, true
+	case ir.OpGt:
+		return ir.OpLt, true
+	case ir.OpLe:
+		return ir.OpGe, true
+	case ir.OpGe:
+		return ir.OpLe, true
+	case ir.OpLtU:
+		return ir.OpGtU, true
+	case ir.OpGtU:
+		return ir.OpLtU, true
+	case ir.OpLeU:
+		return ir.OpGeU, true
+	case ir.OpGeU:
+		return ir.OpLeU, true
+	}
+	return 0, false
 }
 
 // The overflow check, if required, is a separate IR instruction.
@@ -368,7 +444,7 @@ func (fc *fctx) shiftMul(v *ir.Value, k int) bool {
 			m = uint64(uint32(m))
 		}
 		if m > 1 && m&(m-1) == 0 {
-			fc.get(v.Args[1-i])
+			fc.consume(v.Args[1-i])
 			fc.iconst(k, int64(bits.TrailingZeros64(m)))
 			shl, _ := binOpcode(ir.OpShl)
 			fc.a.Op(shl[k])
@@ -558,17 +634,15 @@ func (fc *fctx) overflowCond(v *ir.Value) {
 	case ir.ArithMul:
 		y := v.Args[1]
 		if k == 0 {
-			t := fc.temp(wasm.I64, 0)
 			fc.get(x)
 			a.Op(wasm.OpI64ExtendI32S)
 			fc.get(y)
 			a.Op(wasm.OpI64ExtendI32S)
 			a.Op(wasm.OpI64Mul)
-			a.LocalTee(t)
-			a.LocalGet(t)
-			a.Op(wasm.OpI32WrapI64)
-			a.Op(wasm.OpI64ExtendI32S)
-			a.Op(wasm.OpI64Ne)
+			a.I64Const(1 << 31)
+			a.Op(wasm.OpI64Add)
+			a.I64Const(0xFFFFFFFF)
+			a.Op(wasm.OpI64GtU)
 			break
 		}
 		fc.mulOverflow64Cond(x, y)

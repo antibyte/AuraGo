@@ -1,8 +1,6 @@
 package codegen
 
 import (
-	"math"
-
 	"aurago/internal/wasbas/ir"
 	"aurago/internal/wasbas/wasm"
 )
@@ -17,17 +15,15 @@ func (fc *fctx) narrowCond(v *ir.Value) {
 	x := v.Args[0]
 	k := ir.NarrowKind(v.AuxInt)
 	if k == ir.NarrowI32 {
-		fc.get(x)
-		a.I64Const(math.MinInt32)
-		a.Op(wasm.OpI64LtS)
-		fc.get(x)
-		a.I64Const(math.MaxInt32)
-		a.Op(wasm.OpI64GtS)
-		a.Op(wasm.OpI32Or)
+		fc.consume(x)
+		a.I64Const(1 << 31)
+		a.Op(wasm.OpI64Add)
+		a.I64Const(0xFFFFFFFF)
+		a.Op(wasm.OpI64GtU)
 		return
 	}
 	lo, hi := k.Range()
-	fc.get(x)
+	fc.consume(x)
 	if lo != 0 {
 		a.I32Const(int32(-lo))
 		a.Op(wasm.OpI32Add)

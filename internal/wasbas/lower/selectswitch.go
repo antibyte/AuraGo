@@ -9,8 +9,9 @@ import (
 )
 
 const (
-	switchMinCases = 4    // distinct constant values
-	switchMaxSpan  = 1024 // max - min + 1
+	switchMinCases     = 4    // distinct constant values
+	switchDenseMaxSpan = 256  // compact tables may be 25% dense (e.g. opcode dispatch)
+	switchMaxSpan      = 1024 // max - min + 1
 )
 
 // i32Kind reports the types whose IR value is an i32 holding the integer itself.
@@ -95,7 +96,11 @@ scan:
 		lo, hi = min(lo, v), max(hi, v)
 	}
 	span := hi - lo + 1
-	if span > switchMaxSpan || int64(len(first))*2 < span {
+	maxRatio := int64(2) // >= 50% density for large tables
+	if span <= switchDenseMaxSpan {
+		maxRatio = 4 // >= 25% density for compact (<= 256-entry) tables such as opcode dispatch
+	}
+	if span > switchMaxSpan || int64(len(first))*maxRatio < span {
 		return nil
 	}
 	p := &switchPlan{min: lo, span: span, owner: make([]int, span), cases: n}

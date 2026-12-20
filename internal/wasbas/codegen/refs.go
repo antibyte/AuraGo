@@ -9,7 +9,7 @@ import (
 // needs no instruction: wasm subtyping accepts the operand as it is (Part D change request 4).
 func (fc *fctx) refCast(v *ir.Value) {
 	x := v.Args[0]
-	fc.get(x)
+	fc.consume(x)
 	if h := x.Type.Heap; h != nil && h.DerivesFrom(v.Heap) {
 		return
 	}
@@ -22,14 +22,14 @@ func (fc *fctx) testCond(v *ir.Value) {
 	a := &fc.a
 	switch v.Op {
 	case ir.OpTestBounds:
-		fc.get(v.Args[0])
+		fc.consume(v.Args[0])
 		fc.get(v.Args[1])
 		a.Op(wasm.OpI32GeU)
 	case ir.OpTestNull:
-		fc.get(v.Args[0])
+		fc.consume(v.Args[0])
 		a.RefIsNull()
 	case ir.OpTestDivZero:
-		fc.get(v.Args[0])
+		fc.consume(v.Args[0])
 		if kidx(v.Args[0].Type) == 0 {
 			a.Op(wasm.OpI32Eqz)
 		} else {

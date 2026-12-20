@@ -10,18 +10,25 @@ import (
 // gvnMaxBlocks is the largest function whose loads merge across blocks (P5 Part 0 §5.3).
 const gvnMaxBlocks = 1000
 
-// gvnKey identifies a value up to value numbering: op, result type, Heap, Global, AuxInt, AuxF
-// bits and up to three numbered operands.
+// gvnKey identifies a value up to value numbering: op, result type, Heap, Global, Func, AuxInt,
+// AuxF bits and up to three numbered operands.
 type gvnKey struct {
 	op     ir.Op
 	kind   ir.Kind
 	theap  *ir.HeapType
 	heap   *ir.HeapType
 	global *ir.Global
+	fn     *ir.Func
 	aux    int64
 	auxF   uint64
 	n      int
 	a      [3]*ir.Value
+}
+
+// gvnFold turns v into the constant k after the dominator walk completes.
+type gvnFold struct {
+	v *ir.Value
+	k int64
 }
 
 // gvnLoad is a known memory value: what a load with its key gives, and the class it reads.
@@ -41,19 +48,22 @@ type gvnWriter struct {
 
 // gvnState is one run of gvn over a function.
 type gvnState struct {
-	e       *analysis.Effects
-	f       *ir.Func
-	dom     *ir.DomTree
-	uses    analysis.UseMap
-	preds   map[*ir.Block][]*ir.Block
-	cross   bool
-	consts  map[gvnKey]*ir.Value
-	pure    map[gvnKey]*ir.Value
-	undo    []gvnKey
-	writers map[*ir.Block][]*ir.Value
-	fields  map[analysis.FieldKey]bool
-	dead    map[*ir.Value]bool
-	changed bool
+	e         *analysis.Effects
+	ab        *analysis.ArrayBoundsInfo
+	catchable bool
+	f         *ir.Func
+	dom       *ir.DomTree
+	uses      analysis.UseMap
+	preds     map[*ir.Block][]*ir.Block
+	cross     bool
+	consts    map[gvnKey]*ir.Value
+	pure      map[gvnKey]*ir.Value
+	undo      []gvnKey
+	writers   map[*ir.Block][]*ir.Value
+	fields    map[analysis.FieldKey]bool
+	dead      map[*ir.Value]bool
+	folds     []gvnFold
+	changed   bool
 }
 
 // gvn is global value numbering over the dominator tree (P5 Part 0 §5.3, change requests C3-1
@@ -76,17 +86,19 @@ type gvnState struct {
 // the StructNew operand (the function-wide allocation rule).
 func gvn(pc *passCtx, f *ir.Func) bool {
 	s := &gvnState{
-		e:       pc.effects(),
-		f:       f,
-		dom:     f.Dominators(),
-		uses:    analysis.Uses(f),
-		preds:   map[*ir.Block][]*ir.Block{},
-		cross:   len(f.Blocks) <= gvnMaxBlocks,
-		consts:  map[gvnKey]*ir.Value{},
-		pure:    map[gvnKey]*ir.Value{},
-		writers: map[*ir.Block][]*ir.Value{},
-		fields:  map[analysis.FieldKey]bool{},
-		dead:    map[*ir.Value]bool{},
+		e:         pc.effects(),
+		ab:        pc.arrayBounds(),
+		catchable: sbCatchable(pc.m),
+		f:         f,
+		dom:       f.Dominators(),
+		uses:      analysis.Uses(f),
+		preds:     map[*ir.Block][]*ir.Block{},
+		cross:     len(f.Blocks) <= gvnMaxBlocks,
+		consts:    map[gvnKey]*ir.Value{},
+		pure:      map[gvnKey]*ir.Value{},
+		writers:   map[*ir.Block][]*ir.Value{},
+		fields:    map[analysis.FieldKey]bool{},
+		dead:      map[*ir.Value]bool{},
 	}
 	for _, b := range f.RPO() {
 		for _, e := range b.Term.Succs {
@@ -96,6 +108,13 @@ func gvn(pc *passCtx, f *ir.Func) bool {
 	s.walk(f.Entry(), map[gvnKey]gvnLoad{})
 	if !s.changed {
 		return false
+	}
+	for _, fd := range s.folds {
+		if s.dead[fd.v] {
+			continue
+		}
+		fd.v.Func, fd.v.Heap, fd.v.Global, fd.v.Sym = nil, nil, nil, ""
+		setInt(fd.v, fd.k)
 	}
 	for _, b := range f.Blocks {
 		filterValues(b, func(v *ir.Value) bool { return !s.dead[v] })
@@ -130,6 +149,8 @@ func (s *gvnState) value(v *ir.Value, avail map[gvnKey]gvnLoad) {
 		// copyprop removes copies.
 	case gvnIsCheck(v):
 		s.check(v)
+	case !s.catchable && gvnIsPureDimCall(v):
+		s.dimCall(v)
 	case analysis.Pure(v):
 		s.number(v)
 	default:
@@ -198,6 +219,31 @@ func (s *gvnState) check(v *ir.Value) {
 	s.undo = append(s.undo, k)
 }
 
+// dimCall CSEs $rt_arr_dim(lb, ub, stmt) and $rt_arr_mul(c, n, stmt) in non-catchable modules:
+// a dominating call either halted the program or returned the exact same value for the same (lb, ub).
+func (s *gvnState) dimCall(v *ir.Value) {
+	k := gvnKey{
+		op:   ir.OpCall,
+		fn:   v.Func,
+		kind: v.Type.Kind,
+		n:    2,
+		a:    [3]*ir.Value{s.num(v.Args[0]), s.num(v.Args[1])},
+	}
+	if u := s.pure[k]; u != nil {
+		if u.Type.Equal(v.Type) {
+			s.replace(v, u)
+		}
+		return
+	}
+	s.pure[k] = v
+	s.undo = append(s.undo, k)
+}
+
+func gvnIsPureDimCall(v *ir.Value) bool {
+	return v.Op == ir.OpCall && v.Func != nil && v.Func.Kind == ir.FuncRtlib &&
+		(v.Func.Name == "$rt_arr_dim" || v.Func.Name == "$rt_arr_mul") && len(v.Args) == 3
+}
+
 // replace moves every use of v to u and drops v.
 func (s *gvnState) replace(v, u *ir.Value) {
 	s.uses.Replace(v, u)
@@ -217,7 +263,34 @@ func (s *gvnState) load(v *ir.Value, avail map[gvnKey]gvnLoad) {
 		s.replace(v, x)
 		return
 	}
-	avail[k] = gvnLoad{val: v, class: s.e.Read(v)}
+	if kConst, ok := s.fromArrayBound(v); ok {
+		s.folds = append(s.folds, gvnFold{v: v, k: kConst})
+		s.changed = true
+		avail[k] = gvnLoad{val: v, class: analysis.Class{Kind: analysis.ClassNone}}
+		return
+	}
+	class := s.e.Read(v)
+	if v.Op == ir.OpDataLen {
+		class = analysis.Class{Kind: analysis.ClassNone}
+	}
+	avail[k] = gvnLoad{val: v, class: class}
+}
+
+func (s *gvnState) fromArrayBound(v *ir.Value) (int64, bool) {
+	if s.ab == nil || v.Type.Kind != ir.KI32 {
+		return 0, false
+	}
+	if v.Op == ir.OpStructGet && v.Heap != nil && v.Heap.Kind == ir.HArray && v.AuxInt >= 1 && len(v.Args) == 1 {
+		if b := s.ab.BoundOf(v.Args[0]); b != nil && int(v.AuxInt)-1 < len(b.Fields) {
+			return int64(b.Fields[v.AuxInt-1]), true
+		}
+	}
+	if v.Op == ir.OpDataLen && len(v.Args) == 1 {
+		if n := s.ab.DataLenOf(v.Args[0]); n >= 0 {
+			return int64(n), true
+		}
+	}
+	return 0, false
 }
 
 // loadKey is the key of load v. A field load keys on the canonical field (CanonField), so loads
@@ -228,9 +301,23 @@ func (s *gvnState) loadKey(v *ir.Value) gvnKey {
 		return gvnKey{op: ir.OpGlobalGet, global: v.Global}
 	case ir.OpStructGet:
 		return s.fieldKey(v.Heap, int(v.AuxInt), v.Args[0])
+	case ir.OpDataGet:
+		return s.dataKey(v.Heap, v.Args[0], v.Args[1])
+	case ir.OpDataLen:
+		return s.dataLenKey(v.Heap, v.Args[0])
 	}
 	k, _ := s.keyOf(v, len(v.Args))
 	return k
+}
+
+// dataKey is the key of a load of element idx of data ref data through heap type h.
+func (s *gvnState) dataKey(h *ir.HeapType, data, idx *ir.Value) gvnKey {
+	return gvnKey{op: ir.OpDataGet, heap: h, n: 2, a: [3]*ir.Value{s.num(data), s.num(idx)}}
+}
+
+// dataLenKey is the key of the immutable length of data/string ref data.
+func (s *gvnState) dataLenKey(h *ir.HeapType, data *ir.Value) gvnKey {
+	return gvnKey{op: ir.OpDataLen, heap: h, n: 1, a: [3]*ir.Value{s.num(data)}}
 }
 
 // fieldKey is the key of a load of field k of ref r through heap type h.
@@ -276,6 +363,10 @@ func (s *gvnState) effect(v *ir.Value, avail map[gvnKey]gvnLoad) {
 		}
 		return
 	}
+	if v.Op == ir.OpDataNew {
+		avail[s.dataLenKey(v.Heap, v)] = gvnLoad{val: v.Args[0], class: analysis.Class{Kind: analysis.ClassNone}}
+		return
+	}
 	if !s.e.Writes(v, analysis.Class{Kind: analysis.ClassAny}) {
 		return
 	}
@@ -290,6 +381,14 @@ func (s *gvnState) effect(v *ir.Value, avail map[gvnKey]gvnLoad) {
 	case ir.OpStructSet:
 		k := int(v.AuxInt)
 		avail[s.fieldKey(v.Heap, k, v.Args[0])] = gvnLoad{val: v.Args[1], class: gvnField(v.Heap, k)}
+	case ir.OpDataSet:
+		// Packed arrays and strings truncate i32 on write, so only forward unpacked HData stores.
+		if v.Heap != nil && v.Heap.Kind == ir.HData && v.Heap.Pack == ir.NarrowI32 {
+			avail[s.dataKey(v.Heap, v.Args[0], v.Args[1])] = gvnLoad{
+				val:   v.Args[2],
+				class: analysis.Class{Kind: analysis.ClassData, Heap: v.Heap},
+			}
+		}
 	}
 }
 

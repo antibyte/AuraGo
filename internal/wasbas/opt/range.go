@@ -28,6 +28,11 @@ type rangeFact struct {
 	c    int64
 }
 
+// rangeNE says val(x) != val(y) over the integers.
+type rangeNE struct {
+	x, y *ir.Value
+}
+
 // rangeTerm is c * val(v).
 type rangeTerm struct {
 	v *ir.Value
@@ -56,6 +61,22 @@ type rangeUndo struct {
 	null bool
 }
 
+// rangeFKind is a lower bound on a floating-point value that also rules out NaN.
+type rangeFKind uint8
+
+const (
+	rangeFUnknown rangeFKind = iota
+	rangeFNonNeg             // proven !NaN && >= 0.0 (includes -0.0, +0.0, +Inf)
+	rangeFPos                // proven !NaN && > 0.0  (includes +Inf, excludes +-0.0)
+)
+
+// rangeFUndo restores one scoped float lower-bound refinement.
+type rangeFUndo struct {
+	v   *ir.Value
+	old rangeFKind
+	had bool
+}
+
 // rangeFold turns v into the constant k.
 type rangeFold struct {
 	v *ir.Value
@@ -78,11 +99,15 @@ type rangeState struct {
 	heads     map[*ir.Block]*analysis.Loop
 	preds     map[*ir.Block][]rangeEdge
 	edges     map[rangeEdge][]rangeIv
+	fedges    map[rangeEdge][]rangeFKind
 	base      map[*ir.Value]rangeIv
+	fbase     map[*ir.Value]rangeFKind
 	ref       map[*ir.Value]rangeIv
+	fref      map[*ir.Value]rangeFKind
 	nonNull   map[*ir.Value]bool
 	nn        map[*ir.Value]bool
 	undo      []rangeUndo
+	fundo     []rangeFUndo
 	facts     []rangeFact
 	lins      map[*ir.Value]*rangeLin
 	catchable bool
@@ -94,6 +119,7 @@ type rangeState struct {
 	folds     []rangeFold
 	conds     []rangeCond
 	reduce    map[*ir.Value]bool
+	safe      map[safeDataKey]bool
 }
 
 // rangeChecks removes checks that cannot fail and folds integer compares and branch conditions
@@ -111,8 +137,11 @@ func rangeChecks(pc *passCtx, f *ir.Func) bool {
 	s.heads = map[*ir.Block]*analysis.Loop{}
 	s.preds = map[*ir.Block][]rangeEdge{}
 	s.edges = map[rangeEdge][]rangeIv{}
+	s.fedges = map[rangeEdge][]rangeFKind{}
 	s.base = map[*ir.Value]rangeIv{}
+	s.fbase = map[*ir.Value]rangeFKind{}
 	s.ref = map[*ir.Value]rangeIv{}
+	s.fref = map[*ir.Value]rangeFKind{}
 	s.nonNull = map[*ir.Value]bool{}
 	s.lins = map[*ir.Value]*rangeLin{}
 	s.catchable = sbCatchable(pc.m)
@@ -131,8 +160,29 @@ func rangeChecks(pc *passCtx, f *ir.Func) bool {
 		}
 	}
 	s.walk()
+	safeGrew := false
+	if pc.o.LICM && (len(s.safe) > 0 || len(pc.safeData[f]) > 0) {
+		prev := pc.safeData[f]
+		for k := range s.safe {
+			if !prev[k] {
+				safeGrew = true
+				break
+			}
+		}
+		if safeGrew {
+			delete(pc.clean, cleanKey{"licm", f})
+		}
+		if len(s.safe) > 0 {
+			if pc.safeData == nil {
+				pc.safeData = map[*ir.Func]map[safeDataKey]bool{}
+			}
+			pc.safeData[f] = s.safe
+		} else {
+			delete(pc.safeData, f)
+		}
+	}
 	packed := pc.o.PackArrays && s.packPrivateArrays()
-	return s.apply() || packed
+	return s.apply() || packed || safeGrew
 }
 
 // walk visits the dominator tree depth first with the children in reverse postorder, so every
@@ -142,10 +192,11 @@ func (s *rangeState) walk() {
 		b     *ir.Block
 		kid   int
 		undo  int
+		fundo int
 		facts int
 	}
 	entry := s.f.Entry()
-	stack := []frame{{b: entry, undo: len(s.undo), facts: len(s.facts)}}
+	stack := []frame{{b: entry, undo: len(s.undo), fundo: len(s.fundo), facts: len(s.facts)}}
 	s.enter(entry)
 	for len(stack) > 0 {
 		top := &stack[len(stack)-1]
@@ -153,11 +204,12 @@ func (s *rangeState) walk() {
 		if top.kid < len(kids) {
 			c := kids[top.kid]
 			top.kid++
-			stack = append(stack, frame{b: c, undo: len(s.undo), facts: len(s.facts)})
+			stack = append(stack, frame{b: c, undo: len(s.undo), fundo: len(s.fundo), facts: len(s.facts)})
 			s.enter(c)
 			continue
 		}
 		s.rollback(top.undo)
+		s.rollbackFloat(top.fundo)
 		s.facts = s.facts[:top.facts]
 		stack = stack[:len(stack)-1]
 	}
@@ -168,6 +220,9 @@ func (s *rangeState) walk() {
 func (s *rangeState) enter(b *ir.Block) {
 	switch l := s.heads[b]; {
 	case l != nil:
+		if s.pc.o.LICM {
+			s.recordSafeDataGets(l)
+		}
 		s.header(b, l)
 	case b != s.f.Entry():
 		s.join(b)
@@ -179,13 +234,79 @@ func (s *rangeState) enter(b *ir.Block) {
 	s.exit(b)
 }
 
-// join gives each integer param of b the hull of its incoming arg intervals.
-func (s *rangeState) join(b *ir.Block) {
-	for k, p := range b.Params {
-		if r, ok := s.union(s.preds[b], k); ok && rangeInt(p.Type) {
-			s.base[p] = r
+// recordSafeDataGets records OpDataGet values inside l whose backing store and index are defined
+// outside l and already proven in bounds in the pre-loop dominator scope.
+func (s *rangeState) recordSafeDataGets(l *analysis.Loop) {
+	ab := s.pc.arrayBounds()
+	for _, lb := range l.Blocks {
+		for _, v := range lb.Values {
+			if v.Op != ir.OpDataGet || len(v.Args) != 2 {
+				continue
+			}
+			data, idx := v.Args[0], v.Args[1]
+			if data.Block == nil || l.Contains(data.Block) || !rangeOutside(l, idx) {
+				continue
+			}
+			safe := false
+			switch {
+			case data.Op == ir.OpDataNew && len(data.Args) >= 1:
+				safe = s.inBounds(idx, data.Args[0])
+			case data.Op == ir.OpConstStr && data.AuxInt >= 0 && int(data.AuxInt) < len(s.pc.m.Strings):
+				if i, ok := s.iv(idx); ok && i.lo >= 0 && i.hi < int64(len(s.pc.m.Strings[data.AuxInt])) {
+					safe = true
+				}
+			default:
+				if n := ab.DataLenOf(data); n >= 0 {
+					if i, ok := s.iv(idx); ok && i.lo >= 0 && i.hi < int64(n) {
+						safe = true
+					}
+				}
+			}
+			if safe {
+				if s.safe == nil {
+					s.safe = map[safeDataKey]bool{}
+				}
+				s.safe[safeDataKey{val: v, data: data, idx: idx, header: l.Header}] = true
+			}
 		}
 	}
+}
+
+// join gives each integer param of b the hull of its incoming arg intervals, and each float
+// param the weakest lower bound shared by all incoming args.
+func (s *rangeState) join(b *ir.Block) {
+	for k, p := range b.Params {
+		if rangeInt(p.Type) {
+			if r, ok := s.union(s.preds[b], k); ok {
+				s.base[p] = r
+			}
+		} else if p.Type.IsFloat() {
+			if fk, ok := s.unionFloat(s.preds[b], k); ok && fk != rangeFUnknown {
+				s.fbase[p] = fk
+			}
+		}
+	}
+}
+
+// unionFloat is the weakest float lower bound passed for param k on edges; false when there is no
+// edge or an edge has not been visited.
+func (s *rangeState) unionFloat(edges []rangeEdge, k int) (rangeFKind, bool) {
+	var fk rangeFKind
+	for i, e := range edges {
+		fks, ok := s.fedges[e]
+		if !ok || k >= len(fks) {
+			return rangeFUnknown, false
+		}
+		if i == 0 {
+			fk = fks[k]
+		} else {
+			fk = min(fk, fks[k])
+		}
+		if fk == rangeFUnknown {
+			return rangeFUnknown, true
+		}
+	}
+	return fk, len(edges) > 0
 }
 
 // union is the hull of the intervals that edges pass for param k; false when there is no edge or
@@ -221,6 +342,21 @@ func (s *rangeState) header(h *ir.Block, l *analysis.Loop) {
 	body, truth := s.bodySide(h, l)
 	for pass := 0; pass < 2; pass++ {
 		for k, p := range h.Params {
+			if p.Type.IsFloat() {
+				if pass != 0 {
+					continue
+				}
+				self := true
+				for _, e := range back {
+					self = self && rangeArg(e, k) == p
+				}
+				if self {
+					if fk, ok := s.unionFloat(out, k); ok && fk != rangeFUnknown {
+						s.fbase[p] = fk
+					}
+				}
+				continue
+			}
 			if !rangeInt(p.Type) {
 				continue
 			}
@@ -249,8 +385,16 @@ func (s *rangeState) header(h *ir.Block, l *analysis.Loop) {
 // check guards the add (guard, then pinned). With a single start value st it adds the fact
 // st - p <= 0 (p - st <= 0 when p decreases).
 func (s *rangeState) induction(l *analysis.Loop, p *ir.Value, k int, start rangeIv, out, back []rangeEdge, body *ir.Block, truth bool) {
+	st := rangeArg(out[0], k)
+	for _, e := range out[1:] {
+		if rangeArg(e, k) != st {
+			st = nil
+		}
+	}
 	dir := 0
 	var guards []*ir.Value
+	var eqLim *ir.Value
+	allEqLim := true
 	for _, e := range back {
 		a := rangeArg(e, k)
 		if a == p {
@@ -262,8 +406,18 @@ func (s *rangeState) induction(l *analysis.Loop, p *ir.Value, k int, start range
 		}
 		dir = d
 		if s.bounded(l, p, d, step, e, body, truth) {
+			allEqLim = false
 			continue
 		}
+		if lim := s.boundedNE(l, p, d, step, start, st, e, body, truth); lim != nil {
+			if eqLim == nil {
+				eqLim = lim
+			} else if eqLim != lim {
+				allEqLim = false
+			}
+			continue
+		}
+		allEqLim = false
 		g := s.guard(a)
 		if g == nil {
 			return
@@ -276,24 +430,65 @@ func (s *rangeState) induction(l *analysis.Loop, p *ir.Value, k int, start range
 	for _, g := range guards {
 		s.pinned[g] = true
 	}
-	st := rangeArg(out[0], k)
-	for _, e := range out[1:] {
-		if rangeArg(e, k) != st {
-			st = nil
-		}
-	}
 	lo, hi := rangeFull(p.Type)
 	if dir > 0 {
-		s.base[p] = rangeIv{start.lo, hi}
+		top := hi
+		if allEqLim && eqLim != nil {
+			if yi, ok := s.iv(eqLim); ok && yi.hi < top {
+				top = yi.hi
+			}
+			s.facts = append(s.facts, rangeFact{p, eqLim, 0})
+		}
+		s.base[p] = rangeIv{start.lo, top}
 		if st != nil {
 			s.facts = append(s.facts, rangeFact{st, p, 0})
 		}
 		return
 	}
-	s.base[p] = rangeIv{lo, start.hi}
+	bot := lo
+	if allEqLim && eqLim != nil {
+		if yi, ok := s.iv(eqLim); ok && yi.lo > bot {
+			bot = yi.lo
+		}
+		s.facts = append(s.facts, rangeFact{eqLim, p, 0})
+	}
+	s.base[p] = rangeIv{bot, start.hi}
 	if st != nil {
 		s.facts = append(s.facts, rangeFact{p, st, 0})
 	}
+}
+
+// boundedNE proves that a unit-step induction variable bounded by a header != / == test against a
+// loop-invariant limit y cannot wrap or cross y when start is already on the entering side of y.
+func (s *rangeState) boundedNE(l *analysis.Loop, p *ir.Value, d int, step, start rangeIv, st *ir.Value, e rangeEdge, body *ir.Block, truth bool) *ir.Value {
+	if body == nil || !s.dom.Dominates(body, e.b) {
+		return nil
+	}
+	if (d > 0 && (step.lo != 1 || step.hi != 1)) || (d < 0 && (step.lo != -1 || step.hi != -1)) {
+		return nil
+	}
+	for _, ne := range s.neLimits(l.Header.Term.Cond, truth, 0, nil) {
+		x, y := ne.x, ne.y
+		if y == p {
+			x, y = y, x
+		}
+		if x != p || y == p || !rangeOutside(l, y) || y.Type.Kind != p.Type.Kind {
+			continue
+		}
+		yi, ok := s.iv(y)
+		if d > 0 && ((ok && start.hi <= yi.lo) || (st != nil && s.proveLE(st, y))) {
+			return y
+		}
+		if d < 0 && ((ok && start.lo >= yi.hi) || (st != nil && s.proveLE(y, st))) {
+			return y
+		}
+	}
+	return nil
+}
+
+func (s *rangeState) proveLE(a, b *ir.Value) bool {
+	g := rangeSum(s.form(a), 1, s.form(b), -1)
+	return g != nil && s.prove(g, 0)
 }
 
 // step returns the direction and the step interval of latch arg a for param p.
@@ -440,6 +635,164 @@ func (s *rangeState) branch(b *ir.Block) {
 	for _, r := range s.rels(c, truth, 0, nil) {
 		s.relate(r)
 	}
+	for _, ne := range s.neLimits(c, truth, 0, nil) {
+		_, c1 := rangeConstOK(ne.x)
+		_, c2 := rangeConstOK(ne.y)
+		if c1 && c2 {
+			continue
+		}
+		if s.proveLE(ne.x, ne.y) {
+			s.relate(rangeFact{ne.x, ne.y, -1})
+		} else if s.proveLE(ne.y, ne.x) {
+			s.relate(rangeFact{ne.y, ne.x, -1})
+		}
+	}
+	s.floatBranch(c, truth, 0)
+}
+
+// neLimits appends integer disequalities x != y implied by c != 0 (truth) or c == 0.
+func (s *rangeState) neLimits(c *ir.Value, truth bool, depth int, out []rangeNE) []rangeNE {
+	if c == nil || depth > rangeDepth {
+		return out
+	}
+	switch c.Op {
+	case ir.OpCopy:
+		return s.neLimits(c.Args[0], truth, depth+1, out)
+	case ir.OpSelect:
+		k, _ := s.iv(c.Args[0])
+		switch {
+		case k.lo > 0 || k.hi < 0:
+			return s.neLimits(c.Args[1], truth, depth+1, out)
+		case k.lo == 0 && k.hi == 0:
+			return s.neLimits(c.Args[2], truth, depth+1, out)
+		}
+	case ir.OpNeg:
+		if rangeInt(c.Type) {
+			return s.neLimits(c.Args[0], truth, depth+1, out)
+		}
+	case ir.OpNot:
+		if x, ok := s.iv(c.Args[0]); ok && rangeBool(x) {
+			return s.neLimits(c.Args[0], !truth, depth+1, out)
+		}
+	case ir.OpAnd:
+		if truth {
+			out = s.neLimits(c.Args[0], true, depth+1, out)
+			return s.neLimits(c.Args[1], true, depth+1, out)
+		}
+	case ir.OpOr:
+		if !truth {
+			out = s.neLimits(c.Args[0], false, depth+1, out)
+			return s.neLimits(c.Args[1], false, depth+1, out)
+		}
+	case ir.OpEq, ir.OpNe:
+		x, y := c.Args[0], c.Args[1]
+		if !rangeInt(x.Type) {
+			break
+		}
+		if z, k := rangeConstOK(y); k && z == 0 && (c.Op == ir.OpEq || c.Op == ir.OpNe) {
+			out = s.neLimits(x, truth == (c.Op == ir.OpNe), depth+1, out)
+		}
+		if (c.Op == ir.OpNe && truth) || (c.Op == ir.OpEq && !truth) {
+			out = append(out, rangeNE{x, y})
+		}
+	}
+	return out
+}
+
+// floatBranch applies lower-bound (and non-NaN) facts implied by c != 0 (truth) or c == 0.
+// Under IEEE 754 only the true edge of ordered compares and the false edge of != rule out NaN.
+func (s *rangeState) floatBranch(c *ir.Value, truth bool, depth int) {
+	if c == nil || depth > rangeDepth {
+		return
+	}
+	if r, ok := s.iv(c); ok {
+		switch {
+		case !truth:
+			s.refine(c, rangeIv{max(r.lo, 0), min(r.hi, 0)})
+		case r.lo >= 0:
+			s.refine(c, rangeIv{max(r.lo, 1), r.hi})
+		case r.hi <= 0:
+			s.refine(c, rangeIv{r.lo, min(r.hi, -1)})
+		}
+	}
+	switch c.Op {
+	case ir.OpCopy:
+		s.floatBranch(c.Args[0], truth, depth+1)
+	case ir.OpSelect:
+		k, _ := s.iv(c.Args[0])
+		switch {
+		case k.lo > 0 || k.hi < 0:
+			s.floatBranch(c.Args[1], truth, depth+1)
+		case k.lo == 0 && k.hi == 0:
+			s.floatBranch(c.Args[2], truth, depth+1)
+		}
+	case ir.OpNeg:
+		if rangeInt(c.Type) {
+			s.floatBranch(c.Args[0], truth, depth+1)
+		}
+	case ir.OpNot:
+		if x, ok := s.iv(c.Args[0]); ok && rangeBool(x) {
+			s.floatBranch(c.Args[0], !truth, depth+1)
+		}
+	case ir.OpAnd:
+		if truth {
+			s.floatBranch(c.Args[0], true, depth+1)
+			s.floatBranch(c.Args[1], true, depth+1)
+		}
+	case ir.OpOr:
+		if !truth {
+			s.floatBranch(c.Args[0], false, depth+1)
+			s.floatBranch(c.Args[1], false, depth+1)
+		}
+	case ir.OpEq, ir.OpNe, ir.OpLt, ir.OpLe, ir.OpGt, ir.OpGe:
+		if len(c.Args) != 2 {
+			return
+		}
+		x, y := c.Args[0], c.Args[1]
+		if rangeInt(x.Type) {
+			if z, k := rangeConstOK(y); k && z == 0 && (c.Op == ir.OpEq || c.Op == ir.OpNe) {
+				s.floatBranch(x, truth == (c.Op == ir.OpNe), depth+1)
+			}
+			return
+		}
+		if !x.Type.IsFloat() {
+			return
+		}
+		if truth {
+			switch c.Op {
+			case ir.OpGe:
+				if ky := s.fkind(y); ky >= rangeFNonNeg {
+					s.refineFloat(x, ky)
+				}
+			case ir.OpGt:
+				if s.fkind(y) >= rangeFNonNeg {
+					s.refineFloat(x, rangeFPos)
+				}
+			case ir.OpLe:
+				if kx := s.fkind(x); kx >= rangeFNonNeg {
+					s.refineFloat(y, kx)
+				}
+			case ir.OpLt:
+				if s.fkind(x) >= rangeFNonNeg {
+					s.refineFloat(y, rangeFPos)
+				}
+			case ir.OpEq:
+				if ky := s.fkind(y); ky >= rangeFNonNeg {
+					s.refineFloat(x, ky)
+				}
+				if kx := s.fkind(x); kx >= rangeFNonNeg {
+					s.refineFloat(y, kx)
+				}
+			}
+		} else if c.Op == ir.OpNe {
+			if ky := s.fkind(y); ky >= rangeFNonNeg {
+				s.refineFloat(x, ky)
+			}
+			if kx := s.fkind(x); kx >= rangeFNonNeg {
+				s.refineFloat(y, kx)
+			}
+		}
+	}
 }
 
 // rels appends the relations x - y <= c that c != 0 (truth) or c == 0 implies, through Copy,
@@ -560,10 +913,37 @@ func (s *rangeState) rollback(n int) {
 	}
 }
 
+// refineFloat strengthens the scoped float lower bound of v.
+func (s *rangeState) refineFloat(v *ir.Value, k rangeFKind) {
+	if k <= s.fkind(v) {
+		return
+	}
+	old, had := s.fref[v]
+	s.fundo = append(s.fundo, rangeFUndo{v: v, old: old, had: had})
+	s.fref[v] = k
+}
+
+// rollbackFloat undoes scoped float refinements made after s.fundo had n entries.
+func (s *rangeState) rollbackFloat(n int) {
+	for len(s.fundo) > n {
+		u := s.fundo[len(s.fundo)-1]
+		s.fundo = s.fundo[:len(s.fundo)-1]
+		if u.had {
+			s.fref[u.v] = u.old
+		} else {
+			delete(s.fref, u.v)
+		}
+	}
+}
+
 // value computes the interval of v and decides its check, test or compare.
 func (s *rangeState) value(v *ir.Value) {
 	if rangeInt(v.Type) {
 		s.base[v] = s.eval(v)
+	} else if v.Type.IsFloat() {
+		if fk := s.evalFloat(v); fk != rangeFUnknown {
+			s.fbase[v] = fk
+		}
 	}
 	switch {
 	case v.Op == ir.OpI2F && s.pc.exactI32 != nil && v.Type.Kind == ir.KF32 && v.Args[0].Type.Kind == ir.KI32:
@@ -588,8 +968,11 @@ func (s *rangeState) value(v *ir.Value) {
 		if v.Op == ir.OpCheckNull && len(v.Args) > 0 {
 			s.markNonNull(v.Args[0])
 		}
-		if v.Op == ir.OpCheckNarrow && s.pc.exactI32 != nil && !s.catchable {
-			// A successful narrowing check also bounds a later i2f. Keep
+		if v.Op == ir.OpCheckBounds && !s.catchable && len(v.Args) >= 2 {
+			s.refineBounds(v.Args[0], v.Args[1])
+		}
+		if v.Op == ir.OpCheckNarrow && !s.catchable {
+			// A successful narrowing check also bounds a later i2f or compare. Keep
 			// the fact scoped to instructions dominated by this check.
 			lo, hi := ir.NarrowKind(v.AuxInt).Range()
 			x, _ := s.iv(v.Args[0])
@@ -604,7 +987,7 @@ func (s *rangeState) value(v *ir.Value) {
 			s.folds = append(s.folds, rangeFold{v, 0})
 			s.konst[v] = true
 		}
-	case rangeCmp(v):
+	case rangeCmp(v) || rangeFloatCmp(v):
 		if r := s.base[v]; r.lo == r.hi {
 			s.folds = append(s.folds, rangeFold{v, r.lo})
 			s.konst[v] = true
@@ -682,20 +1065,64 @@ func (s *rangeState) inBounds(idx, n *ir.Value) bool {
 	return low != nil && high != nil && s.prove(low, 0) && s.prove(high, -1)
 }
 
-// prove shows g <= k over the integers: by g's interval, or by one fact x - y <= c in scope that
-// shares an atom with g, when interval(g - (x - y)).hi + c <= k.
+// refineBounds applies what a passing non-catchable OpCheckBounds(idx, n) proves when n >= 0:
+// unsigned idx < n implies 0 <= idx < n and n >= 1.
+func (s *rangeState) refineBounds(idx, n *ir.Value) {
+	ni, ok := s.iv(n)
+	if !ok || ni.lo < 0 {
+		return
+	}
+	ii, ok := s.iv(idx)
+	if !ok {
+		return
+	}
+	ilo, ihi := max(ii.lo, 0), min(ii.hi, ni.hi-1)
+	if ilo > ihi {
+		return
+	}
+	if _, isC := rangeConstOK(idx); !isC && (ilo > ii.lo || ihi < ii.hi) {
+		s.refine(idx, rangeIv{ilo, ihi})
+	}
+	nlo := max(ni.lo, ilo+1)
+	if nlo > ni.hi {
+		return
+	}
+	if _, isC := rangeConstOK(n); !isC && nlo > ni.lo {
+		s.refine(n, rangeIv{nlo, ni.hi})
+	}
+	s.facts = append(s.facts, rangeFact{idx, n, -1})
+	if l := s.form(n); len(l.terms) == 1 && l.terms[0].c == 1 {
+		a := l.terms[0].v
+		if a != n && rangeInt(a.Type) {
+			if alo, ok := rangeSub(nlo, l.k); ok {
+				ai, _ := s.iv(a)
+				fl, fh := rangeFull(a.Type)
+				if alo >= fl && alo <= fh && alo > ai.lo && alo <= ai.hi {
+					s.refine(a, rangeIv{alo, ai.hi})
+				}
+			}
+		}
+	}
+}
+
+// prove shows g <= k over the integers: by g's interval, by one fact x - y <= c in scope that
+// shares an atom with g, or (at depth 0) by a two-step transitive chain eliminating an atom of g.
 func (s *rangeState) prove(g *rangeLin, k int64) bool {
+	budget := rangeFacts
+	return s.proveAt(g, k, 0, &budget)
+}
+
+func (s *rangeState) proveAt(g *rangeLin, k int64, depth int, budget *int) bool {
 	if r, ok := s.ivLin(g); ok && r.hi <= k {
 		return true
 	}
-	tried := 0
-	for i := len(s.facts) - 1; i >= 0 && tried < rangeFacts; i-- {
+	for i := len(s.facts) - 1; i >= 0 && *budget > 0; i-- {
 		fc := s.facts[i]
 		f := rangeSum(s.form(fc.x), 1, s.form(fc.y), -1)
 		if f == nil || !rangeShares(g, f) {
 			continue
 		}
-		tried++
+		*budget--
 		d := rangeSum(g, 1, f, -1)
 		if d == nil {
 			continue
@@ -704,6 +1131,27 @@ func (s *rangeState) prove(g *rangeLin, k int64) bool {
 			if top, ok := rangeAdd(r.hi, fc.c); ok && top <= k {
 				return true
 			}
+		}
+		if depth == 0 && len(d.terms) > 0 && len(d.terms) <= rangeAtoms && rangeDroppedAtom(g, d) {
+			if nk, ok := rangeSub(k, fc.c); ok && s.proveAt(d, nk, 1, budget) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func rangeDroppedAtom(g, d *rangeLin) bool {
+	for _, gt := range g.terms {
+		found := false
+		for _, dt := range d.terms {
+			if dt.v == gt.v {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return true
 		}
 	}
 	return false
@@ -856,10 +1304,22 @@ func (s *rangeState) writesBounds(w, lb *ir.Value) bool {
 func (s *rangeState) exit(b *ir.Block) {
 	for i, e := range b.Term.Succs {
 		ivs := make([]rangeIv, len(e.Args))
+		hasFloat := false
 		for k, a := range e.Args {
 			ivs[k], _ = s.iv(a)
+			hasFloat = hasFloat || a.Type.IsFloat()
 		}
-		s.edges[rangeEdge{b, i}] = ivs
+		edge := rangeEdge{b, i}
+		s.edges[edge] = ivs
+		if hasFloat {
+			fks := make([]rangeFKind, len(e.Args))
+			for k, a := range e.Args {
+				if a.Type.IsFloat() {
+					fks[k] = s.fkind(a)
+				}
+			}
+			s.fedges[edge] = fks
+		}
 	}
 	c := b.Term.Cond
 	if b.Term.Kind != ir.TermIf || c == nil || c.Type.Kind != ir.KI32 || s.konst[c] {
@@ -954,6 +1414,9 @@ func (s *rangeState) eval(v *ir.Value) rangeIv {
 		if rangeCmp(v) {
 			return s.cmpIv(v)
 		}
+		if rangeFloatCmp(v) {
+			return s.cmpFloatIv(v)
+		}
 		return rangeIv{0, 1}
 	}
 	switch v.Op {
@@ -1031,6 +1494,16 @@ func (s *rangeState) eval(v *ir.Value) rangeIv {
 		}
 	case ir.OpDataLen:
 		return rangeIv{0, math.MaxInt32}
+	case ir.OpDataGet:
+		if v.Heap != nil {
+			if v.Heap.Kind == ir.HString {
+				return rangeIv{0, 65535}
+			}
+			if v.Heap.Kind == ir.HData && v.Heap.Pack != ir.NarrowI32 {
+				lo, hi := v.Heap.Pack.Range()
+				return rangeIv{lo, hi}
+			}
+		}
 	case ir.OpStructGet:
 		if v.Heap != nil && v.Heap.Kind == ir.HArray && v.AuxInt >= 2 && v.AuxInt%2 == 0 {
 			return rangeIv{0, rtlib.MaxLen}
@@ -1101,11 +1574,157 @@ func (s *rangeState) nnMap() map[*ir.Value]bool {
 	return s.nn
 }
 
-// rangeWorth reports whether f has a check or test range handles, or an integer compare.
+// fkind returns the current scoped or base lower bound of floating-point value v.
+func (s *rangeState) fkind(v *ir.Value) rangeFKind {
+	if !v.Type.IsFloat() {
+		return rangeFUnknown
+	}
+	if fk, ok := s.fref[v]; ok {
+		return fk
+	}
+	if fk, ok := s.fbase[v]; ok {
+		return fk
+	}
+	if c, ok := rangeFloatConstOK(v); ok {
+		if c > 0 {
+			return rangeFPos
+		}
+		if c >= 0 {
+			return rangeFNonNeg
+		}
+	}
+	return rangeFUnknown
+}
+
+// evalFloat computes the definition-site lower bound of floating-point value v.
+func (s *rangeState) evalFloat(v *ir.Value) rangeFKind {
+	if c, ok := rangeFloatConstOK(v); ok {
+		if c > 0 {
+			return rangeFPos
+		}
+		if c >= 0 {
+			return rangeFNonNeg
+		}
+		return rangeFUnknown
+	}
+	switch v.Op {
+	case ir.OpCopy:
+		return s.fkind(v.Args[0])
+	case ir.OpI2F:
+		if x, ok := s.iv(v.Args[0]); ok {
+			if x.lo > 0 {
+				return rangeFPos
+			}
+			if x.lo >= 0 {
+				return rangeFNonNeg
+			}
+		}
+	case ir.OpF2F:
+		k := s.fkind(v.Args[0])
+		if v.Type.Kind == ir.KF64 {
+			return k
+		}
+		// A positive f64 (e.g. 1e-300) can underflow to 0.0 in f32.
+		if k == rangeFPos {
+			return rangeFNonNeg
+		}
+		return k
+	case ir.OpSqrt, ir.OpAbsF:
+		// AbsF preserves NaN, so only forward an already proven non-NaN bound.
+		return s.fkind(v.Args[0])
+	case ir.OpAdd:
+		a, b := s.fkind(v.Args[0]), s.fkind(v.Args[1])
+		if a >= rangeFNonNeg && b >= rangeFNonNeg {
+			if a == rangeFPos || b == rangeFPos {
+				return rangeFPos
+			}
+			return rangeFNonNeg
+		}
+	case ir.OpMul:
+		a, b := s.fkind(v.Args[0]), s.fkind(v.Args[1])
+		// Never propagate x*x (NaN*NaN=NaN) or NonNeg*NonNeg (0*+Inf=NaN).
+		// Subnormal underflow can also turn positive products into 0.
+		if (a == rangeFPos && b == rangeFPos) ||
+			(a >= rangeFNonNeg && rangeFinitePosConst(v.Args[1])) ||
+			(b >= rangeFNonNeg && rangeFinitePosConst(v.Args[0])) {
+			return rangeFNonNeg
+		}
+	case ir.OpSelect:
+		a, b := s.fkind(v.Args[1]), s.fkind(v.Args[2])
+		if a >= rangeFNonNeg && b >= rangeFNonNeg {
+			return min(a, b)
+		}
+	case ir.OpFloor, ir.OpTrunc:
+		if s.fkind(v.Args[0]) >= rangeFNonNeg {
+			return rangeFNonNeg
+		}
+	}
+	return rangeFUnknown
+}
+
+// cmpFloatIv decides a floating-point compare when one operand has a proven non-NaN lower bound
+// and the other is a non-NaN constant.
+func (s *rangeState) cmpFloatIv(v *ir.Value) rangeIv {
+	x, y := v.Args[0], v.Args[1]
+	op := v.Op
+	c, ok := rangeFloatConstOK(y)
+	val := x
+	if !ok {
+		c, ok = rangeFloatConstOK(x)
+		if !ok {
+			return rangeIv{0, 1}
+		}
+		val = y
+		switch op {
+		case ir.OpLt:
+			op = ir.OpGt
+		case ir.OpLe:
+			op = ir.OpGe
+		case ir.OpGt:
+			op = ir.OpLt
+		case ir.OpGe:
+			op = ir.OpLe
+		}
+	}
+	fk := s.fkind(val)
+	if fk == rangeFUnknown {
+		return rangeIv{0, 1}
+	}
+	strictZero := c < 0 || (c == 0 && fk == rangeFPos)
+	switch op {
+	case ir.OpGe:
+		if c <= 0 {
+			return rangeIv{1, 1}
+		}
+	case ir.OpGt:
+		if strictZero {
+			return rangeIv{1, 1}
+		}
+	case ir.OpLt:
+		if c <= 0 {
+			return rangeIv{0, 0}
+		}
+	case ir.OpLe:
+		if strictZero {
+			return rangeIv{0, 0}
+		}
+	case ir.OpEq:
+		if strictZero {
+			return rangeIv{0, 0}
+		}
+	case ir.OpNe:
+		if strictZero {
+			return rangeIv{1, 1}
+		}
+	}
+	return rangeIv{0, 1}
+}
+
+// rangeWorth reports whether f has a check or test range handles, or a compare.
 func rangeWorth(f *ir.Func) bool {
 	for _, b := range f.Blocks {
 		for _, v := range b.Values {
-			if rangeCheck(v.Op) || rangeCmp(v) || v.Op == ir.OpDivS || v.Op == ir.OpRemS {
+			if rangeCheck(v.Op) || rangeCmp(v) || rangeFloatCmp(v) || v.Op == ir.OpDivS || v.Op == ir.OpRemS {
 				return true
 			}
 		}
@@ -1124,6 +1743,24 @@ func rangeCheck(op ir.Op) bool {
 // rangeCmp reports a compare of two integers.
 func rangeCmp(v *ir.Value) bool {
 	return v.Op >= ir.OpEq && v.Op <= ir.OpGeU && len(v.Args) == 2 && v.Args[0].Type.IsInt()
+}
+
+// rangeFloatCmp reports a compare of two floats.
+func rangeFloatCmp(v *ir.Value) bool {
+	return v.Op >= ir.OpEq && v.Op <= ir.OpGe && len(v.Args) == 2 && v.Args[0].Type.IsFloat()
+}
+
+// rangeFloatConstOK returns the float value of a non-NaN float constant.
+func rangeFloatConstOK(v *ir.Value) (float64, bool) {
+	if (v.Op == ir.OpConstF32 || v.Op == ir.OpConstF64) && !math.IsNaN(v.AuxF) {
+		return v.AuxF, true
+	}
+	return 0, false
+}
+
+func rangeFinitePosConst(v *ir.Value) bool {
+	c, ok := rangeFloatConstOK(v)
+	return ok && !math.IsInf(c, 0) && c > 0
 }
 
 // rangeLowerBound reports a load of a lower-bound field (1+2d) of an array object.

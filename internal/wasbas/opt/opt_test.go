@@ -7,6 +7,7 @@ import (
 	"testing"
 	"unicode/utf16"
 
+	"aurago/internal/wasbas/analysis"
 	"aurago/internal/wasbas/interp"
 	"aurago/internal/wasbas/ir"
 	"aurago/internal/wasbas/lower"
@@ -265,4 +266,98 @@ func TestRunOnLoweredPrograms(t *testing.T) {
 	if err := Run(&ir.Module{Level: ir.L2}, DefaultOptions()); err == nil {
 		t.Fatal("L2 modules must be rejected")
 	}
+}
+
+func TestSimplifyCFGThreadConstBranch(t *testing.T) {
+	t.Run("short-circuit AndAlso collapses empty join", func(t *testing.T) {
+		const src = `Function F(a As Integer, b As Integer) As Integer
+  Dim i As Integer = 0
+  While a > 0 AndAlso b > 0 AndAlso i < 3
+    i += 1
+  Wend
+  Return i
+End Function
+Print F(1, 1); F(0, 1); F(1, 0)
+`
+		m := lowerSrc(t, src)
+		o := DefaultOptions()
+		o.Inline = false
+		if err := Run(m, o); err != nil {
+			t.Fatal(err)
+		}
+		f := m.FuncByName("F")
+		if f == nil {
+			t.Fatal("missing F")
+		}
+		for _, b := range f.Blocks {
+			if len(b.Values) == 0 && len(b.Params) > 0 && b.Term.Kind == ir.TermIf && b.Term.Cond.Block == b && b.Term.Cond.Op == ir.OpParam {
+				t.Fatalf("empty TermIf(param) block survived:\n%s", ir.PrintFunc(m, f))
+			}
+		}
+		if r := interp.Run(context.Background(), m, interp.Options{}); r.Stop != interp.StopDone || r.Stdout != " 3 0 0\n" {
+			t.Fatalf("run: %s %q %s", r.Stop, r.Stdout, r.Internal)
+		}
+	})
+
+	t.Run("loop header is not threaded", func(t *testing.T) {
+		m := newMod()
+		f := m.NewFunc("Loop", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b0, h, body, exit := f.Entry(), f.NewBlock(), f.NewBlock(), f.NewBlock()
+		flag := h.AddParam(ir.I32)
+		b0.SetJump(h, ci(b0, ir.I32, 1))
+		h.SetIf(flag, ir.Edge{To: body}, ir.Edge{To: exit})
+		cond := body.NewValue(ir.OpLt, ir.I32, ci(body, ir.I32, 0), b0.Params[0])
+		body.SetJump(h, cond)
+		exit.SetReturn(ci(exit, ir.I32, 0))
+		verify(t, m)
+		if simplifyCFG(f) {
+			t.Fatalf("loop header must not be threaded:\n%s", ir.PrintFunc(m, f))
+		}
+		verify(t, m)
+		if analysis.Loops(f).Irreducible {
+			t.Fatalf("loop became irreducible:\n%s", ir.PrintFunc(m, f))
+		}
+	})
+
+	t.Run("param used outside block is not threaded", func(t *testing.T) {
+		m := newMod()
+		f := m.NewFunc("Esc", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b0, join, thenB, elseB := f.Entry(), f.NewBlock(), f.NewBlock(), f.NewBlock()
+		p := join.AddParam(ir.I32)
+		b0.SetIf(b0.Params[0], ir.Edge{To: join, Args: []*ir.Value{ci(b0, ir.I32, 1)}}, ir.Edge{To: join, Args: []*ir.Value{ci(b0, ir.I32, 0)}})
+		join.SetIf(p, ir.Edge{To: thenB}, ir.Edge{To: elseB})
+		thenB.SetReturn(ci(thenB, ir.I32, 7))
+		elseB.SetReturn(p)
+		verify(t, m)
+		if simplifyCFG(f) {
+			t.Fatalf("escaping param block must not be threaded:\n%s", ir.PrintFunc(m, f))
+		}
+		verify(t, m)
+	})
+
+	t.Run("TermSwitch on block param threads constant edges", func(t *testing.T) {
+		m := newMod()
+		f := m.NewFunc("Sw", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b0, sw, c0b, c1b, defb := f.Entry(), f.NewBlock(), f.NewBlock(), f.NewBlock(), f.NewBlock()
+		p := sw.AddParam(ir.I32)
+		x := b0.Params[0]
+		b1, b2 := f.NewBlock(), f.NewBlock()
+		b0.SetIf(b0.NewValue(ir.OpEq, ir.I32, x, ci(b0, ir.I32, 0)), ir.Edge{To: sw, Args: []*ir.Value{ci(b0, ir.I32, 1)}}, ir.Edge{To: b1})
+		b1.SetIf(b1.NewValue(ir.OpEq, ir.I32, x, ci(b1, ir.I32, 1)), ir.Edge{To: sw, Args: []*ir.Value{ci(b1, ir.I32, -1)}}, ir.Edge{To: b2})
+		b2.SetJump(sw, ci(b2, ir.I32, 9))
+		sw.SetSwitch(p, []ir.Edge{{To: c0b}, {To: c1b}}, ir.Edge{To: defb})
+		c0b.SetReturn(ci(c0b, ir.I32, 10))
+		c1b.SetReturn(ci(c1b, ir.I32, 20))
+		defb.SetReturn(ci(defb, ir.I32, 30))
+		verify(t, m)
+		if !simplifyCFG(f) {
+			t.Fatalf("expected TermSwitch threading:\n%s", ir.PrintFunc(m, f))
+		}
+		verify(t, m)
+		for _, b := range f.Blocks {
+			if b.Term.Kind == ir.TermSwitch {
+				t.Fatalf("switch block should be threaded away:\n%s", ir.PrintFunc(m, f))
+			}
+		}
+	})
 }

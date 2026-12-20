@@ -13,24 +13,34 @@ import (
 	"aurago/internal/wasbas/ir"
 )
 
+type safeDataKey struct {
+	val, data, idx *ir.Value
+	header         *ir.Block
+}
+
 // passCtx is what a pass sees besides the function.
 type passCtx struct {
 	ctx          context.Context
 	m            *ir.Module
 	o            Options
 	eff          *analysis.Effects       // nil until effects() is called; reset before every pass run
+	ab           *analysis.ArrayBoundsInfo
 	inlineGrowth map[*ir.Func]int        // shared by both inlining rounds of a profiled build
 	exactI32     map[*ir.Value]*ir.Value // i32 to Single conversions proven lossless by range
+	safeData     map[*ir.Func]map[safeDataKey]bool
 
 	// Skip bookkeeping: a (pass, function) pair that reported no change is not run again until
-	// the function changed, or, for an effects pass, until the effects answers changed.
-	ver     map[*ir.Func]uint64 // per-function version, 0 when absent
-	epoch   uint64              // bumped by a module pass; adds to every function version
-	modVer  uint64              // bumped by every change anywhere
-	effVer  uint64              // bumped when a new effects snapshot differs from the previous
-	last    *analysis.Effects   // previous snapshot
-	lastMod uint64              // modVer when last was computed
-	clean   map[cleanKey]cleanStamp
+	// the function changed, or, for an effects pass, until the effects or array-bounds answers changed.
+	ver       map[*ir.Func]uint64 // per-function version, 0 when absent
+	epoch     uint64              // bumped by a module pass; adds to every function version
+	modVer    uint64              // bumped by every change anywhere
+	effVer    uint64              // bumped when a new effects snapshot differs from the previous
+	last      *analysis.Effects   // previous snapshot
+	lastMod   uint64              // modVer when last was computed
+	abVer     uint64              // bumped when a new array-bounds snapshot differs from the previous
+	lastAB    *analysis.ArrayBoundsInfo
+	lastABMod uint64
+	clean     map[cleanKey]cleanStamp
 
 	// Incremental verification: the version at which each function last passed, and the module
 	// tables at the last successful verify. A function that passed at its current version, with
@@ -100,7 +110,7 @@ type cleanKey struct {
 	f    *ir.Func
 }
 
-type cleanStamp struct{ ver, effVer uint64 }
+type cleanStamp struct{ ver, effVer, abVer uint64 }
 
 // version is the version of f; it only grows, so equal versions mean an unchanged f.
 func (pc *passCtx) version(f *ir.Func) uint64 { return pc.ver[f] + pc.epoch }
@@ -119,6 +129,22 @@ func (pc *passCtx) effects() *analysis.Effects {
 		pc.last, pc.lastMod, pc.eff = e, pc.modVer, e
 	}
 	return pc.eff
+}
+
+// arrayBounds returns analysis.AnalyzeArrayBounds(pc.m, pc.effects()), computed once per pass run.
+func (pc *passCtx) arrayBounds() *analysis.ArrayBoundsInfo {
+	if pc.ab == nil {
+		if pc.lastAB != nil && pc.lastABMod == pc.modVer {
+			pc.ab = pc.lastAB
+			return pc.ab
+		}
+		ab := analysis.AnalyzeArrayBounds(pc.m, pc.effects())
+		if pc.lastAB == nil || !ab.Same(pc.lastAB) {
+			pc.abVer++
+		}
+		pc.lastAB, pc.lastABMod, pc.ab = ab, pc.modVer, ab
+	}
+	return pc.ab
 }
 
 type pass struct {
@@ -275,11 +301,13 @@ func runPass(pc *passCtx, p pass) (changed bool, err error) {
 		}
 	}()
 	pc.eff = nil
+	pc.ab = nil
 	if p.module != nil {
 		changed = p.module(pc)
 		if changed {
 			pc.epoch++
 			pc.modVer++
+			pc.safeData = nil
 		}
 		return changed, pc.ctx.Err()
 	}
@@ -290,13 +318,15 @@ func runPass(pc *passCtx, p pass) (changed bool, err error) {
 		if len(f.Blocks) == 0 {
 			continue
 		}
-		var effVer uint64
+		var effVer, abVer uint64
 		if p.effects {
 			pc.effects()
 			effVer = pc.effVer
+			pc.arrayBounds()
+			abVer = pc.abVer
 		}
 		key := cleanKey{p.name, f}
-		if st, ok := pc.clean[key]; ok && st.ver == pc.version(f) && (!p.effects || st.effVer == effVer) {
+		if st, ok := pc.clean[key]; ok && st.ver == pc.version(f) && (!p.effects || (st.effVer == effVer && st.abVer == abVer)) {
 			continue
 		}
 		if p.run(pc, f) {
@@ -305,7 +335,7 @@ func runPass(pc *passCtx, p pass) (changed bool, err error) {
 			pc.modVer++
 			delete(pc.clean, key)
 		} else {
-			pc.clean[key] = cleanStamp{ver: pc.version(f), effVer: effVer}
+			pc.clean[key] = cleanStamp{ver: pc.version(f), effVer: effVer, abVer: abVer}
 		}
 	}
 	return changed, nil

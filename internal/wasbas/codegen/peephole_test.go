@@ -110,3 +110,280 @@ func TestPeephole(t *testing.T) {
 		t.Errorf("Peephole on: %d instructions, off: %d; want fewer", len(on), len(off))
 	}
 }
+
+func TestPeepholeBrIfAndEqz(t *testing.T) {
+	t.Run("integer loop exit emits br_if with inverted compare", func(t *testing.T) {
+		m := ir.NewModule("brif")
+		m.Level = ir.L2
+		f := m.NewFunc("Loop", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b0, h, body, exit := f.Entry(), f.NewBlock(), f.NewBlock(), f.NewBlock()
+		b0.SetIf(b0.Params[0], ir.Edge{To: h}, ir.Edge{To: exit})
+		h.SetIf(builder{h}.v(ir.OpLt, ir.I32, b0.Params[0], i32c(h, 10)), ir.Edge{To: body}, ir.Edge{To: exit})
+		body.SetJump(h)
+		exit.SetReturn(i32c(exit, 1))
+		main := m.NewFunc("$main", ir.FuncMain, nil, nil)
+		mb := main.Entry()
+		c := builder{mb}.v(ir.OpCall, ir.I32, i32c(mb, 5))
+		c.Func = f
+		mb.SetReturn()
+		g := newGen(m, Options{Profile: ir.ProfileRelease, Peephole: true})
+		g.emitBody = structured(g)
+		mod, err := g.build()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := wasm.ValidateModule(mod); err != nil {
+			t.Fatal(err)
+		}
+		ins := decodeInsns(t, mod.Code[f.Index].Body)
+		hasBrIf, hasGeS := false, false
+		for _, in := range ins {
+			if in.op == wasm.OpBrIf {
+				hasBrIf = true
+			}
+			if in.op == wasm.OpI32GeS {
+				hasGeS = true
+			}
+		}
+		if !hasBrIf || !hasGeS {
+			t.Fatalf("expected br_if and inverted i32.ge_s, got %+v", ins)
+		}
+	})
+
+	t.Run("float ordered compare keeps eqz for NaN safety", func(t *testing.T) {
+		m := ir.NewModule("fbrif")
+		m.Level = ir.L2
+		f := m.NewFunc("FLoop", ir.FuncUser, []ir.Type{ir.F64}, []ir.Type{ir.I32})
+		f64c := func(blk *ir.Block, val float64) *ir.Value {
+			v := blk.NewValue(ir.OpConstF64, ir.F64)
+			v.AuxF = val
+			return v
+		}
+		b0, h, body, exit := f.Entry(), f.NewBlock(), f.NewBlock(), f.NewBlock()
+		b0.SetIf(builder{b0}.v(ir.OpGt, ir.I32, b0.Params[0], f64c(b0, 0)), ir.Edge{To: h}, ir.Edge{To: exit})
+		h.SetIf(builder{h}.v(ir.OpLe, ir.I32, b0.Params[0], f64c(h, 4)), ir.Edge{To: body}, ir.Edge{To: exit})
+		body.SetJump(h)
+		exit.SetReturn(i32c(exit, 1))
+		main := m.NewFunc("$main", ir.FuncMain, nil, nil)
+		mb := main.Entry()
+		c := builder{mb}.v(ir.OpCall, ir.I32, f64c(mb, 1))
+		c.Func = f
+		mb.SetReturn()
+		g := newGen(m, Options{Profile: ir.ProfileRelease, Peephole: true})
+		g.emitBody = structured(g)
+		mod, err := g.build()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := wasm.ValidateModule(mod); err != nil {
+			t.Fatal(err)
+		}
+		ins := decodeInsns(t, mod.Code[f.Index].Body)
+		hasF64Le, hasEqz, hasBrIf := false, false, false
+		for _, in := range ins {
+			switch in.op {
+			case wasm.OpF64Le:
+				hasF64Le = true
+			case wasm.OpI32Eqz:
+				hasEqz = true
+			case wasm.OpBrIf:
+				hasBrIf = true
+			}
+		}
+		if !hasF64Le || !hasEqz || !hasBrIf {
+			t.Fatalf("expected f64.le + i32.eqz + br_if for NaN safety, got %+v", ins)
+		}
+	})
+
+	t.Run("eq zero emits eqz and condNot eq zero drops eqz", func(t *testing.T) {
+		m := ir.NewModule("eqz")
+		m.Level = ir.L2
+		f := m.NewFunc("Eqz", ir.FuncUser, []ir.Type{ir.I32, ir.I64}, []ir.Type{ir.I32})
+		b0 := f.Entry()
+		e32 := builder{b0}.v(ir.OpEq, ir.I32, b0.Params[0], i32c(b0, 0))
+		e64 := builder{b0}.v(ir.OpEq, ir.I32, b0.Params[1], builder{b0}.aux(ir.OpConstI64, ir.I64, 0))
+		b0.SetReturn(builder{b0}.v(ir.OpAdd, ir.I32, e32, e64))
+		fc := newFctx(newGen(m, Options{Profile: ir.ProfileRelease, Peephole: true}), f)
+		if err := fc.values(b0); err != nil {
+			t.Fatal(err)
+		}
+		ins := decodeInsns(t, fc.a.Buf)
+		has32, has64 := false, false
+		for _, in := range ins {
+			has32 = has32 || in.op == wasm.OpI32Eqz
+			has64 = has64 || in.op == wasm.OpI64Eqz
+		}
+		if !has32 || !has64 {
+			t.Fatalf("expected i32.eqz and i64.eqz, got %+v", ins)
+		}
+
+		// condNot on i32 eq(x, 0) emits bare x with zero eqz.
+		m2 := ir.NewModule("cnot")
+		m2.Level = ir.L2
+		f2 := m2.NewFunc("CN", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b := f2.Entry()
+		eq := builder{b}.v(ir.OpEq, ir.I32, b.Params[0], i32c(b, 0))
+		b.SetIf(eq, ir.Edge{To: b}, ir.Edge{To: b})
+		fc2 := newFctx(newGen(m2, Options{Profile: ir.ProfileRelease, Peephole: true}), f2)
+		fc2.condNot(eq)
+		for _, in := range decodeInsns(t, fc2.a.Buf) {
+			if in.op == wasm.OpI32Eqz || in.op == wasm.OpI32Eq {
+				t.Fatalf("condNot(eq(x, 0)) emitted unexpected compare/eqz: %+v", in)
+			}
+		}
+	})
+}
+
+func TestPeepholeTreeifyAndLifetime(t *testing.T) {
+	t.Run("pure expression tree skips intermediate locals", func(t *testing.T) {
+		m := ir.NewModule("tree")
+		m.Level = ir.L2
+		st := m.StructType("S", []ir.Field{{Name: "x", Type: ir.I32}})
+		f := m.NewFunc("T", ir.FuncUser, []ir.Type{ir.Ref(st), ir.I32, ir.I32, ir.I32, ir.I32}, nil)
+		b := f.Entry()
+		s1 := builder{b}.v(ir.OpAdd, ir.I32, b.Params[1], b.Params[2])
+		s2 := builder{b}.v(ir.OpSub, ir.I32, b.Params[3], b.Params[4])
+		prod := builder{b}.v(ir.OpMul, ir.I32, s1, s2)
+		set := builder{b}.v(ir.OpStructSet, ir.Void, b.Params[0], prod)
+		set.Heap = st
+		b.SetReturn()
+		gOff := newGen(m, Options{Profile: ir.ProfileRelease, Peephole: false})
+		gOff.planTypes()
+		gOn := newGen(m, Options{Profile: ir.ProfileRelease, Peephole: true})
+		gOn.planTypes()
+		fcOff := newFctx(gOff, f)
+		fcOn := newFctx(gOn, f)
+		if len(fcOn.decls) >= len(fcOff.decls) {
+			t.Fatalf("expected fewer locals with treeification: on=%d off=%d", len(fcOn.decls), len(fcOff.decls))
+		}
+		if err := fcOff.values(b); err != nil {
+			t.Fatal(err)
+		}
+		if err := fcOn.values(b); err != nil {
+			t.Fatal(err)
+		}
+		if len(fcOn.a.Buf) >= len(fcOff.a.Buf) {
+			t.Fatalf("expected smaller code with treeification: on=%d off=%d", len(fcOn.a.Buf), len(fcOff.a.Buf))
+		}
+	})
+
+	t.Run("pooled local lifetime extends across treeified consumer", func(t *testing.T) {
+		m := ir.NewModule("life")
+		m.Level = ir.L2
+		st := m.StructType("Pair", []ir.Field{{Name: "a", Type: ir.I32}, {Name: "c", Type: ir.I32}})
+		f := m.NewFunc("L", ir.FuncUser, []ir.Type{ir.Ref(st)}, []ir.Type{ir.I32})
+		b := f.Entry()
+		ga := builder{b}.v(ir.OpStructGet, ir.I32, b.Params[0])
+		ga.Heap, ga.AuxInt = st, 0
+		u := builder{b}.v(ir.OpAdd, ir.I32, ga, i32c(b, 1))
+		gc := builder{b}.v(ir.OpStructGet, ir.I32, b.Params[0])
+		gc.Heap, gc.AuxInt = st, 1
+		v := builder{b}.v(ir.OpAdd, ir.I32, gc, u)
+		b.SetReturn(v)
+		fc := newFctx(newGen(m, Options{Profile: ir.ProfileRelease, Peephole: true}), f)
+		if !fc.tree[u] {
+			t.Fatalf("expected u to be treeified")
+		}
+		if fc.local[ga] == fc.local[gc] {
+			t.Fatalf("pooled local clobbered: ga and gc both assigned local %d", fc.local[ga])
+		}
+	})
+
+	t.Run("statement mark prevents treeifying across boundary", func(t *testing.T) {
+		m := ir.NewModule("mark")
+		m.Level = ir.L2
+		m.AddFile("m.bas")
+		m.AddStmt(ir.StmtInfo{File: 0, Line: 1, Col: 1, EndLine: 1, EndCol: 2})
+		f := m.NewFunc("M", ir.FuncUser, []ir.Type{ir.I32, ir.I32}, []ir.Type{ir.I32})
+		b := f.Entry()
+		u := builder{b}.v(ir.OpAdd, ir.I32, b.Params[0], i32c(b, 1))
+		builder{b}.aux(ir.OpStmtMark, ir.Void, 0)
+		v := builder{b}.v(ir.OpAdd, ir.I32, b.Params[1], u)
+		b.SetReturn(v)
+		fc := newFctx(newGen(m, Options{Profile: ir.ProfileRelease, Peephole: true}), f)
+		if fc.tree[u] {
+			t.Fatalf("u must not be treeified across OpStmtMark")
+		}
+	})
+
+	t.Run("depth cap handles 25-deep chain cleanly", func(t *testing.T) {
+		m := ir.NewModule("deep")
+		m.Level = ir.L2
+		f := m.NewFunc("D", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b := f.Entry()
+		cur := b.Params[0]
+		for i := 0; i < 25; i++ {
+			cur = builder{b}.v(ir.OpAdd, ir.I32, cur, i32c(b, 1))
+		}
+		b.SetReturn(cur)
+		main := m.NewFunc("$main", ir.FuncMain, nil, nil)
+		mb := main.Entry()
+		c := builder{mb}.v(ir.OpCall, ir.I32, i32c(mb, 1))
+		c.Func = f
+		mb.SetReturn()
+		buildWith(t, m, structured)
+	})
+}
+
+func TestPeepholeSmallIntImmediate(t *testing.T) {
+	m := ir.NewModule("imm")
+	m.Level = ir.L2
+	f := m.NewFunc("I", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+	b0, b1 := f.Entry(), f.NewBlock()
+	k := i32c(b0, 1)
+	x := builder{b0}.v(ir.OpAdd, ir.I32, b0.Params[0], k)
+	b0.SetJump(b1, x)
+	p := b1.AddParam(ir.I32)
+	y := builder{b1}.v(ir.OpAdd, ir.I32, p, k)
+	z := builder{b1}.v(ir.OpAdd, ir.I32, y, k)
+	b1.SetReturn(z)
+	fc := newFctx(newGen(m, Options{Profile: ir.ProfileRelease, Peephole: true}), f)
+	if _, hasLocal := fc.local[k]; hasLocal {
+		t.Fatalf("small constant used 3 times should not allocate a local")
+	}
+	fcDbg := newFctx(newGen(m, Options{Profile: ir.ProfileDebug, Peephole: true}), f)
+	if _, hasLocal := fcDbg.local[k]; !hasLocal {
+		t.Fatalf("debug profile should keep constant local")
+	}
+}
+
+func TestNarrowI32AndMulOverflowCompact(t *testing.T) {
+	m := ir.NewModule("cmpct")
+	m.Level = ir.L2
+	m.AddFile("c.bas")
+	m.AddStmt(ir.StmtInfo{File: 0, Line: 1, Col: 1, EndLine: 1, EndCol: 2})
+	f := m.NewFunc("C", ir.FuncUser, []ir.Type{ir.I64, ir.I32, ir.I32}, nil)
+	b := f.Entry()
+	st := i32c(b, 0)
+	nr := builder{b}.v(ir.OpCheckNarrow, ir.Void, b.Params[0], st)
+	nr.AuxInt = int64(ir.NarrowI32)
+	ml := builder{b}.v(ir.OpCheckOverflow, ir.Void, b.Params[1], b.Params[2], st)
+	ml.AuxInt = int64(ir.ArithMul)
+	b.SetReturn()
+	main := m.NewFunc("$main", ir.FuncMain, nil, nil)
+	mb := main.Entry()
+	c := builder{mb}.v(ir.OpCall, ir.Void, builder{mb}.aux(ir.OpConstI64, ir.I64, 5), i32c(mb, 2), i32c(mb, 3))
+	c.Func = f
+	mb.SetReturn()
+	g := newGen(m, Options{Profile: ir.ProfileRelease, Peephole: true})
+	g.emitBody = structured(g)
+	mod, err := g.build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := wasm.ValidateModule(mod); err != nil {
+		t.Fatal(err)
+	}
+	gtu := 0
+	for _, in := range decodeInsns(t, mod.Code[f.Index].Body) {
+		if in.op == wasm.OpI64GtU {
+			gtu++
+		}
+	}
+	if gtu != 2 {
+		t.Fatalf("expected 2 i64.gt_u range checks, got %d", gtu)
+	}
+	if len(mod.Code[f.Index].Locals) != 0 {
+		t.Fatalf("expected zero temp locals for NarrowI32 + i32 ArithMul overflow, got %+v", mod.Code[f.Index].Locals)
+	}
+}

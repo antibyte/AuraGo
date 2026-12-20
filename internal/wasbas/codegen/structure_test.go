@@ -234,3 +234,68 @@ func TestStateBlocksRejectsGaps(t *testing.T) {
 		t.Fatal("missing state 1 not reported")
 	}
 }
+
+func TestStructureSwitchDeduplicatesTargets(t *testing.T) {
+	countLeadingBlocks := func(body []byte) int {
+		n := 0
+		for i := 0; i+1 < len(body) && body[i] == wasm.OpBlock && body[i+1] == 0x40; i += 2 {
+			n++
+		}
+		return n
+	}
+
+	t.Run("mixed direct default and deduplicated stubs", func(t *testing.T) {
+		m := ir.NewModule("sw1")
+		m.Level = ir.L2
+		f := m.NewFunc("Sw", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b0 := f.Entry()
+		defb := f.NewBlock()
+		cases := make([]*ir.Block, 4)
+		for i := range cases {
+			cases[i] = f.NewBlock()
+			cases[i].SetReturn(i32c(cases[i], int64(i+1)))
+		}
+		defb.SetReturn(i32c(defb, 0))
+		edges := make([]ir.Edge, 63)
+		for i := range edges {
+			edges[i] = ir.Edge{To: defb}
+		}
+		for i, cb := range cases {
+			edges[i*10] = ir.Edge{To: cb}
+		}
+		b0.SetSwitch(b0.Params[0], edges, ir.Edge{To: defb})
+		main := m.NewFunc("$main", ir.FuncMain, nil, nil)
+		mb := main.Entry()
+		c := builder{mb}.v(ir.OpCall, ir.I32, i32c(mb, 10))
+		c.Func = f
+		mb.SetReturn()
+		_, mod := buildWith(t, m, structured)
+		// 1 merge block for defb + 4 deduplicated stub blocks for cases[0..3] (down from 65).
+		if got := countLeadingBlocks(mod.Code[0].Body); got != 5 {
+			t.Fatalf("expected 5 leading OpBlock pairs, got %d", got)
+		}
+	})
+
+	t.Run("all targets direct emits zero wrapper blocks", func(t *testing.T) {
+		m := ir.NewModule("sw2")
+		m.Level = ir.L2
+		f := m.NewFunc("SwDirect", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+		b0 := f.Entry()
+		t0, t1, t2 := f.NewBlock(), f.NewBlock(), f.NewBlock()
+		t0.SetReturn(i32c(t0, 1))
+		t1.SetReturn(i32c(t1, 2))
+		t2.SetReturn(i32c(t2, 3))
+		edges := []ir.Edge{{To: t0}, {To: t1}, {To: t0}, {To: t1}, {To: t2}}
+		b0.SetSwitch(b0.Params[0], edges, ir.Edge{To: t2})
+		main := m.NewFunc("$main", ir.FuncMain, nil, nil)
+		mb := main.Entry()
+		c := builder{mb}.v(ir.OpCall, ir.I32, i32c(mb, 2))
+		c.Func = f
+		mb.SetReturn()
+		_, mod := buildWith(t, m, structured)
+		// 3 merge blocks for t0, t1, t2 and 0 switch stub blocks (down from 9).
+		if got := countLeadingBlocks(mod.Code[0].Body); got != 3 {
+			t.Fatalf("expected 3 leading OpBlock pairs, got %d", got)
+		}
+	})
+}

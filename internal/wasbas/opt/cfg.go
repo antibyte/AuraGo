@@ -1,16 +1,19 @@
 package opt
 
-import "aurago/internal/wasbas/ir"
+import (
+	"aurago/internal/wasbas/analysis"
+	"aurago/internal/wasbas/ir"
+)
 
-// simplifyCFG folds branches whose edges are identical, threads empty jump blocks and merges
-// a block into its only predecessor when that predecessor jumps to it. Every step removes
-// a block or an edge, so the loop terminates.
+// simplifyCFG folds branches whose edges are identical, threads empty jump blocks and constant
+// branches on block params, and merges a block into its only predecessor when that predecessor
+// jumps to it. Every step removes a block or an edge, so the loop terminates.
 func simplifyCFG(f *ir.Func) bool {
 	n := len(f.Blocks)
 	f.RemoveUnreachable()
 	changed := len(f.Blocks) != n
 	// RemoveUnreachable rebuilds Preds before each iteration, including the first.
-	for foldSameEdges(f) || threadEmpty(f) || mergeChain(f) {
+	for foldSameEdges(f) || threadEmpty(f) || threadConstBranch(f) || mergeChain(f) {
 		changed = true
 		f.RemoveUnreachable()
 	}
@@ -68,6 +71,104 @@ func threadEmpty(f *ir.Func) bool {
 					e.To, e.Args = to.To, append([]*ir.Value(nil), to.Args...)
 					moved = true
 				}
+			}
+		}
+		if moved {
+			return true
+		}
+	}
+	return false
+}
+
+// threadConstBranch redirects edges that pass an i32 constant for the condition param of an
+// empty TermIf or TermSwitch block straight to the chosen successor. Loop headers are skipped
+// so reducible loops stay reducible, and params used outside the block are skipped to keep SSA
+// dominance intact.
+func threadConstBranch(f *ir.Func) bool {
+	var dom *ir.DomTree
+	var uses analysis.UseMap
+	for _, b := range f.Blocks[1:] {
+		if len(b.Values) != 0 || len(b.Params) == 0 || (b.Term.Kind != ir.TermIf && b.Term.Kind != ir.TermSwitch) {
+			continue
+		}
+		cond := b.Term.Cond
+		if cond == nil || cond.Block != b || cond.Op != ir.OpParam {
+			continue
+		}
+		condIdx := int(cond.AuxInt)
+		if condIdx < 0 || condIdx >= len(b.Params) || b.Params[condIdx] != cond {
+			continue
+		}
+		if dom == nil {
+			dom = f.Dominators()
+		}
+		header := false
+		for _, pred := range b.Preds {
+			if dom.Dominates(b, pred) {
+				header = true
+				break
+			}
+		}
+		if header {
+			continue
+		}
+		if uses == nil {
+			uses = analysis.Uses(f)
+		}
+		escaped := false
+		for _, prm := range b.Params {
+			for _, u := range uses[prm] {
+				if u.Block != b {
+					escaped = true
+					break
+				}
+			}
+			if escaped {
+				break
+			}
+		}
+		if escaped {
+			continue
+		}
+		moved := false
+		for _, p := range f.Blocks {
+			for i := range p.Term.Succs {
+				e := &p.Term.Succs[i]
+				if e.To != b {
+					continue
+				}
+				arg := e.Args[condIdx]
+				if arg.Op != ir.OpConstI32 {
+					continue
+				}
+				var target ir.Edge
+				if b.Term.Kind == ir.TermIf {
+					target = b.Term.Succs[1]
+					if arg.AuxInt != 0 {
+						target = b.Term.Succs[0]
+					}
+				} else {
+					k := uint32(int32(arg.AuxInt))
+					n := uint32(len(b.Term.Succs) - 1)
+					if k < n {
+						target = b.Term.Succs[k]
+					} else {
+						target = b.Term.Succs[n]
+					}
+				}
+				if target.To == b {
+					continue
+				}
+				newArgs := make([]*ir.Value, len(target.Args))
+				for ai, a := range target.Args {
+					if a.Block == b && a.Op == ir.OpParam {
+						newArgs[ai] = e.Args[a.AuxInt]
+					} else {
+						newArgs[ai] = a
+					}
+				}
+				e.To, e.Args = target.To, newArgs
+				moved = true
 			}
 		}
 		if moved {

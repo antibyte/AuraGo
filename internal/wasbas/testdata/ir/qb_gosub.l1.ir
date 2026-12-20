@@ -564,156 +564,166 @@ b6(v47: i32):
   v50: i32 = sub v48, v49
   v51: i32 = lt v47, v50
   v52: i32 = neg v51
-  v53: i32 = const.i32 0
-  if v52 then b9() else b10(v53)
+  if v52 then b9() else b8()
 b7():
   stmt #70
-  v54: i32 = const.i32 1
-  v55: i32 = const.i32 70
-  check.overflow.add v47, v54, v55
-  v56: i32 = add v47, v54
-  jump b6(v56)
+  jump b6(v67)
 b8():
   stmt #71
-  v57: i32 = const.i32 1
-  v58: i32 = const.i32 71
-  check.overflow.add v47, v57, v58
-  v59: i32 = add v47, v57
-  v60: i32 = const.i32 71
-  v61: ref $str = call @$rt_str_mid2(v36, v59, v60)
+  v53: i32 = const.i32 1
+  v54: i32 = const.i32 71
+  check.overflow.add v47, v53, v54
+  v55: i32 = add v47, v53
+  v56: i32 = const.i32 71
+  v57: ref $str = call @$rt_str_mid2(v36, v55, v56)
   stmt #72
-  v62: i32 = sub v37, v47
-  v63: i32 = const.i32 1
-  v64: i32 = sub v62, v63
-  v65: i32 = const.i32 72
-  check.overflow.add v64, v14, v65
-  v66: i32 = add v64, v14
+  v58: i32 = sub v37, v47
+  v59: i32 = const.i32 1
+  v60: i32 = sub v58, v59
+  v61: i32 = const.i32 72
+  check.overflow.add v60, v14, v61
+  v62: i32 = add v60, v14
   stmt #73
-  v67: i32 = data.len $str v61
-  v68: i32 = gt v67, v1
-  v69: i32 = neg v68
-  if v69 then b12() else b11(v61, v66)
+  v63: i32 = data.len $str v57
+  v64: i32 = gt v63, v1
+  v65: i32 = neg v64
+  if v65 then b11() else b10(v57, v62)
 b9():
-  v70: i32 = const.i32 1
-  v71: i32 = add v47, v70
-  v72: i32 = const.i32 69
-  v73: i32 = call @$rt_str_code_or(v36, v71, v72)
-  v74: i32 = const.i32 48
-  v75: i32 = eq v73, v74
-  v76: i32 = neg v75
-  jump b10(v76)
-b10(v77: i32):
-  if v77 then b7() else b8()
-b11(v78: ref $str, v79: i32):
+  v66: i32 = const.i32 1
+  v67: i32 = add v47, v66
+  v68: i32 = gt v67, v48
+  if v68 then b24() else b25()
+b10(v69: ref $str, v70: i32):
   stmt #83
-  v80: i32 = data.len $str v78
+  v71: i32 = data.len $str v69
   stmt #84
-  jump b24(v80)
-b12():
+  jump b21(v71)
+b11():
   stmt #74
-  v81: i32 = const.i32 1
-  v82: i32 = add v1, v81
-  v83: i32 = const.i32 74
-  v84: i32 = call @$rt_str_code_at(v61, v82, v83)
-  v85: i32 = const.i32 53
-  v86: i32 = ge v84, v85
-  v87: i32 = neg v86
-  if v87 then b14() else b15()
-b13(v88: ref $str, v89: i32):
-  jump b11(v88, v89)
-b14():
+  v72: i32 = const.i32 1
+  v73: i32 = add v1, v72
+  v74: i32 = const.i32 74
+  v75: i32 = call @$rt_str_code_at(v57, v73, v74)
+  v76: i32 = const.i32 53
+  v77: i32 = ge v75, v76
+  v78: i32 = neg v77
+  if v78 then b13() else b14()
+b12(v79: ref $str, v80: i32):
+  jump b10(v79, v80)
+b13():
   stmt #75
   stmt #76
-  jump b16(v1)
-b15():
+  jump b15(v1)
+b14():
   stmt #82
-  v90: i32 = const.i32 82
-  v91: ref $str = call @$rt_str_left(v61, v1, v90)
-  jump b13(v91, v66)
-b16(v92: i32):
-  v93: i32 = const.i32 0
-  v94: i32 = gt v92, v93
-  v95: i32 = neg v94
-  v96: i32 = const.i32 0
-  if v95 then b19() else b20(v96)
-b17():
+  v81: i32 = const.i32 82
+  v82: ref $str = call @$rt_str_left(v57, v1, v81)
+  jump b12(v82, v62)
+b15(v83: i32):
+  v84: i32 = const.i32 0
+  v85: i32 = gt v83, v84
+  v86: i32 = neg v85
+  if v86 then b27() else b17()
+b16():
   stmt #77
-  v97: i32 = const.i32 1
-  v98: i32 = const.i32 77
-  check.overflow.sub v92, v97, v98
-  v99: i32 = sub v92, v97
-  jump b16(v99)
-b18():
+  v87: i32 = const.i32 1
+  v88: i32 = sub v83, v87
+  jump b15(v88)
+b17():
   stmt #78
-  v100: i32 = const.i32 0
-  v101: i32 = eq v92, v100
-  v102: i32 = neg v101
-  if v102 then b22() else b23()
+  v89: i32 = const.i32 0
+  v90: i32 = eq v83, v89
+  v91: i32 = neg v90
+  if v91 then b19() else b20()
+b18(v92: ref $str, v93: i32):
+  jump b12(v92, v93)
 b19():
-  v103: i32 = const.i32 76
-  v104: i32 = call @$rt_str_code_or(v61, v92, v103)
-  v105: i32 = const.i32 57
-  v106: i32 = eq v104, v105
-  v107: i32 = neg v106
-  jump b20(v107)
-b20(v108: i32):
-  if v108 then b17() else b18()
-b21(v109: ref $str, v110: i32):
-  jump b13(v109, v110)
-b22():
   stmt #79
-  v111: ref $str = const.str #17
+  v94: ref $str = const.str #17
   stmt #80
-  v112: i32 = const.i32 1
-  v113: i32 = const.i32 80
-  check.overflow.add v66, v112, v113
-  v114: i32 = add v66, v112
-  jump b21(v111, v114)
-b23():
+  v95: i32 = const.i32 1
+  v96: i32 = const.i32 80
+  check.overflow.add v62, v95, v96
+  v97: i32 = add v62, v95
+  jump b18(v94, v97)
+b20():
   stmt #81
-  v115: i32 = const.i32 1
-  v116: i32 = const.i32 81
-  check.overflow.sub v92, v115, v116
-  v117: i32 = sub v92, v115
-  v118: i32 = const.i32 81
-  v119: ref $str = call @$rt_str_left(v61, v117, v118)
-  v120: i32 = const.i32 81
-  v121: i32 = call @$rt_str_code_at(v61, v92, v120)
-  v122: i32 = const.i32 1
-  v123: i32 = const.i32 81
-  check.overflow.add v121, v122, v123
-  v124: i32 = add v121, v122
-  v125: i32 = const.i32 81
-  v126: ref $str = call @$rt_str_chr(v124, v125)
-  v127: ref $str = call @$rt_str_concat(v119, v126)
-  jump b21(v127, v66)
-b24(v128: i32):
-  v129: i32 = const.i32 1
-  v130: i32 = gt v128, v129
-  v131: i32 = neg v130
-  v132: i32 = const.i32 0
-  if v131 then b27() else b28(v132)
-b25():
+  v98: i32 = const.i32 1
+  v99: i32 = const.i32 81
+  check.overflow.sub v83, v98, v99
+  v100: i32 = sub v83, v98
+  v101: i32 = const.i32 81
+  v102: ref $str = call @$rt_str_left(v57, v100, v101)
+  v103: i32 = const.i32 81
+  v104: i32 = call @$rt_str_code_at(v57, v83, v103)
+  v105: i32 = const.i32 1
+  v106: i32 = const.i32 81
+  check.overflow.add v104, v105, v106
+  v107: i32 = add v104, v105
+  v108: i32 = const.i32 81
+  v109: ref $str = call @$rt_str_chr(v107, v108)
+  v110: ref $str = call @$rt_str_concat(v102, v109)
+  jump b18(v110, v62)
+b21(v111: i32):
+  v112: i32 = const.i32 1
+  v113: i32 = gt v111, v112
+  v114: i32 = neg v113
+  if v114 then b31() else b23()
+b22():
   stmt #85
-  v133: i32 = const.i32 1
-  v134: i32 = const.i32 85
-  check.overflow.sub v128, v133, v134
-  v135: i32 = sub v128, v133
-  jump b24(v135)
-b26():
+  v115: i32 = const.i32 1
+  v116: i32 = sub v111, v115
+  jump b21(v116)
+b23():
   stmt #86
-  v136: i32 = const.i32 86
-  v137: ref $str = call @$rt_str_left(v78, v128, v136)
-  return v137, v79
+  v117: i32 = const.i32 86
+  v118: ref $str = call @$rt_str_left(v69, v111, v117)
+  return v118, v70
+b24():
+  v119: i32 = const.i32 -1
+  jump b26(v119)
+b25():
+  v120: i32 = const.i32 1
+  v121: i32 = sub v67, v120
+  v122: i32 = data.get $str v36, v121
+  jump b26(v122)
+b26(v123: i32):
+  v124: i32 = const.i32 48
+  v125: i32 = eq v123, v124
+  v126: i32 = neg v125
+  if v126 then b7() else b8()
 b27():
-  v138: i32 = const.i32 84
-  v139: i32 = call @$rt_str_code_or(v78, v128, v138)
-  v140: i32 = const.i32 48
-  v141: i32 = eq v139, v140
-  v142: i32 = neg v141
-  jump b28(v142)
-b28(v143: i32):
-  if v143 then b25() else b26()
+  v127: i32 = gt v83, v63
+  if v127 then b28() else b29()
+b28():
+  v128: i32 = const.i32 -1
+  jump b30(v128)
+b29():
+  v129: i32 = const.i32 1
+  v130: i32 = sub v83, v129
+  v131: i32 = data.get $str v57, v130
+  jump b30(v131)
+b30(v132: i32):
+  v133: i32 = const.i32 57
+  v134: i32 = eq v132, v133
+  v135: i32 = neg v134
+  if v135 then b16() else b17()
+b31():
+  v136: i32 = gt v111, v71
+  if v136 then b32() else b33()
+b32():
+  v137: i32 = const.i32 -1
+  jump b34(v137)
+b33():
+  v138: i32 = const.i32 1
+  v139: i32 = sub v111, v138
+  v140: i32 = data.get $str v69, v139
+  jump b34(v140)
+b34(v141: i32):
+  v142: i32 = const.i32 48
+  v143: i32 = eq v141, v142
+  v144: i32 = neg v143
+  if v144 then b22() else b23()
 
 func @@qb.__QbNum(f64, i32) -> (ref $str) kind=user
 b0(v0: f64, v1: i32):
@@ -728,206 +738,192 @@ b0(v0: f64, v1: i32):
   v4: f64 = const.f64 0
   v5: i32 = eq v0, v4
   v6: i32 = neg v5
-  v7: i32 = const.i32 -1
-  if v6 then b5(v7) else b4()
-b1(v8: ref $str):
-  return v8
+  if v6 then b3() else b4()
+b1(v7: ref $str):
+  return v7
 b2():
   stmt #94
-  v9: (ref $str, i32) = call @@qb.__QbSci(v0, v1, v3)
-  v10: ref $str = extract v9, 0
-  v11: i32 = extract v9, 1
+  v8: (ref $str, i32) = call @@qb.__QbSci(v0, v1, v3)
+  v9: ref $str = extract v8, 0
+  v10: i32 = extract v8, 1
   stmt #95
-  v12: i32 = data.len $str v10
+  v11: i32 = data.len $str v9
   stmt #96
-  v13: i32 = const.i32 0
-  v14: i32 = ge v11, v13
-  v15: i32 = neg v14
-  v16: i32 = const.i32 0
-  if v15 then b11() else b12(v16)
+  v12: i32 = const.i32 0
+  v13: i32 = ge v10, v12
+  v14: i32 = neg v13
+  if v14 then b9() else b8()
 b3():
   stmt #93
   jump b1(v2)
 b4():
-  v17: ref $str = const.str #18
-  v18: i32 = const.i32 1
-  v19: i32 = call @$rt_str_instr_at(v18, v2, v17)
-  v20: i32 = const.i32 0
-  v21: i32 = gt v19, v20
-  v22: i32 = neg v21
-  jump b5(v22)
-b5(v23: i32):
-  v24: i32 = const.i32 -1
-  if v23 then b7(v24) else b6()
-b6():
-  v25: ref $str = const.str #19
-  v26: i32 = const.i32 1
-  v27: i32 = call @$rt_str_instr_at(v26, v2, v25)
-  v28: i32 = const.i32 0
-  v29: i32 = gt v27, v28
-  v30: i32 = neg v29
-  jump b7(v30)
-b7(v31: i32):
-  if v31 then b3() else b2()
-b8(v32: ref $str):
+  v15: ref $str = const.str #18
+  v16: i32 = const.i32 1
+  v17: i32 = call @$rt_str_instr_at(v16, v2, v15)
+  v18: i32 = const.i32 0
+  v19: i32 = gt v17, v18
+  v20: i32 = neg v19
+  if v20 then b3() else b5()
+b5():
+  v21: ref $str = const.str #19
+  v22: i32 = const.i32 1
+  v23: i32 = call @$rt_str_instr_at(v22, v2, v21)
+  v24: i32 = const.i32 0
+  v25: i32 = gt v23, v24
+  v26: i32 = neg v25
+  if v26 then b3() else b2()
+b6(v27: ref $str):
   stmt #114
-  v33: f64 = const.f64 0
-  v34: i32 = lt v0, v33
-  v35: i32 = neg v34
-  if v35 then b31() else b30(v32)
-b9():
+  v28: f64 = const.f64 0
+  v29: i32 = lt v0, v28
+  v30: i32 = neg v29
+  if v30 then b27() else b26(v27)
+b7():
   stmt #97
-  v36: i32 = const.i32 1
-  v37: i32 = const.i32 97
-  check.overflow.add v11, v36, v37
-  v38: i32 = add v11, v36
-  v39: i32 = gt v12, v38
-  v40: i32 = neg v39
-  if v40 then b14() else b15()
-b10():
-  v41: i32 = const.i32 0
-  v42: i32 = lt v11, v41
-  v43: i32 = neg v42
-  v44: i32 = const.i32 0
-  if v43 then b18() else b19(v44)
+  v31: i32 = const.i32 1
+  v32: i32 = add v10, v31
+  v33: i32 = gt v11, v32
+  v34: i32 = neg v33
+  if v34 then b11() else b12()
+b8():
+  v35: i32 = const.i32 0
+  v36: i32 = lt v10, v35
+  v37: i32 = neg v36
+  if v37 then b15() else b14()
+b9():
+  v38: i32 = lt v10, v1
+  v39: i32 = neg v38
+  if v39 then b7() else b8()
+b10(v40: ref $str):
+  jump b6(v40)
 b11():
-  v45: i32 = lt v11, v1
-  v46: i32 = neg v45
-  jump b12(v46)
-b12(v47: i32):
-  if v47 then b9() else b10()
-b13(v48: ref $str):
-  jump b8(v48)
-b14():
   stmt #98
-  v49: i32 = const.i32 98
-  v50: ref $str = call @$rt_str_left(v10, v38, v49)
-  v51: ref $str = const.str #14
-  v52: ref $str = call @$rt_str_concat(v50, v51)
-  v53: i32 = const.i32 2
-  v54: i32 = const.i32 98
-  check.overflow.add v11, v53, v54
-  v55: i32 = add v11, v53
-  v56: i32 = const.i32 98
-  v57: ref $str = call @$rt_str_mid2(v10, v55, v56)
-  v58: ref $str = call @$rt_str_concat(v52, v57)
-  jump b13(v58)
-b15():
+  v41: i32 = const.i32 98
+  v42: ref $str = call @$rt_str_left(v9, v32, v41)
+  v43: ref $str = const.str #14
+  v44: ref $str = call @$rt_str_concat(v42, v43)
+  v45: i32 = const.i32 2
+  v46: i32 = const.i32 98
+  check.overflow.add v10, v45, v46
+  v47: i32 = add v10, v45
+  v48: i32 = const.i32 98
+  v49: ref $str = call @$rt_str_mid2(v9, v47, v48)
+  v50: ref $str = call @$rt_str_concat(v44, v49)
+  jump b10(v50)
+b12():
   stmt #99
-  v59: i32 = sub v38, v12
-  v60: ref $str = const.str #15
-  v61: i32 = const.i32 99
-  v62: ref $str = call @$rt_str_string_s(v59, v60, v61)
-  v63: ref $str = call @$rt_str_concat(v10, v62)
-  jump b13(v63)
-b16():
+  v51: i32 = sub v32, v11
+  v52: ref $str = const.str #15
+  v53: i32 = const.i32 99
+  v54: ref $str = call @$rt_str_string_s(v51, v52, v53)
+  v55: ref $str = call @$rt_str_concat(v9, v54)
+  jump b10(v55)
+b13():
   stmt #100
-  v64: ref $str = const.str #14
-  v65: i32 = const.i32 100
-  check.overflow.neg v11, v65
-  v66: i32 = neg v11
-  v67: i32 = const.i32 1
-  v68: i32 = const.i32 100
-  check.overflow.sub v66, v67, v68
-  v69: i32 = sub v66, v67
-  v70: ref $str = const.str #15
-  v71: i32 = const.i32 100
-  v72: ref $str = call @$rt_str_string_s(v69, v70, v71)
-  v73: ref $str = call @$rt_str_concat(v64, v72)
-  v74: ref $str = call @$rt_str_concat(v73, v10)
-  jump b8(v74)
-b17():
+  v56: ref $str = const.str #14
+  v57: i32 = const.i32 100
+  check.overflow.neg v10, v57
+  v58: i32 = neg v10
+  v59: i32 = const.i32 1
+  v60: i32 = const.i32 100
+  check.overflow.sub v58, v59, v60
+  v61: i32 = sub v58, v59
+  v62: ref $str = const.str #15
+  v63: i32 = const.i32 100
+  v64: ref $str = call @$rt_str_string_s(v61, v62, v63)
+  v65: ref $str = call @$rt_str_concat(v56, v64)
+  v66: ref $str = call @$rt_str_concat(v65, v9)
+  jump b6(v66)
+b14():
   stmt #101
-  v75: i32 = const.i32 1
-  v76: i32 = const.i32 101
-  v77: ref $str = call @$rt_str_left(v10, v75, v76)
+  v67: i32 = const.i32 1
+  v68: i32 = const.i32 101
+  v69: ref $str = call @$rt_str_left(v9, v67, v68)
   stmt #102
-  v78: i32 = const.i32 1
-  v79: i32 = gt v12, v78
-  v80: i32 = neg v79
-  if v80 then b21() else b20(v77)
-b18():
-  v81: i32 = const.i32 96
-  check.overflow.sub v12, v11, v81
-  v82: i32 = sub v12, v11
-  v83: i32 = const.i32 1
-  v84: i32 = const.i32 96
-  check.overflow.sub v82, v83, v84
-  v85: i32 = sub v82, v83
-  v86: i32 = le v85, v1
-  v87: i32 = neg v86
-  jump b19(v87)
-b19(v88: i32):
-  if v88 then b16() else b17()
-b20(v89: ref $str):
+  v70: i32 = const.i32 1
+  v71: i32 = gt v11, v70
+  v72: i32 = neg v71
+  if v72 then b17() else b16(v69)
+b15():
+  v73: i32 = const.i32 96
+  check.overflow.sub v11, v10, v73
+  v74: i32 = sub v11, v10
+  v75: i32 = const.i32 1
+  v76: i32 = const.i32 96
+  check.overflow.sub v74, v75, v76
+  v77: i32 = sub v74, v75
+  v78: i32 = le v77, v1
+  v79: i32 = neg v78
+  if v79 then b13() else b14()
+b16(v80: ref $str):
   stmt #104
-  v90: i32 = const.i32 7
-  v91: i32 = gt v1, v90
-  v92: i32 = neg v91
-  if v92 then b23() else b24()
-b21():
+  v81: i32 = const.i32 7
+  v82: i32 = gt v1, v81
+  v83: i32 = neg v82
+  if v83 then b19() else b20()
+b17():
   stmt #103
-  v93: ref $str = const.str #14
-  v94: ref $str = call @$rt_str_concat(v77, v93)
-  v95: i32 = const.i32 2
-  v96: i32 = const.i32 103
-  v97: ref $str = call @$rt_str_mid2(v10, v95, v96)
-  v98: ref $str = call @$rt_str_concat(v94, v97)
-  jump b20(v98)
-b22(v99: ref $str):
+  v84: ref $str = const.str #14
+  v85: ref $str = call @$rt_str_concat(v69, v84)
+  v86: i32 = const.i32 2
+  v87: i32 = const.i32 103
+  v88: ref $str = call @$rt_str_mid2(v9, v86, v87)
+  v89: ref $str = call @$rt_str_concat(v85, v88)
+  jump b16(v89)
+b18(v90: ref $str):
   stmt #107
-  if v43 then b26() else b27()
-b23():
+  if v37 then b22() else b23()
+b19():
   stmt #105
-  v100: ref $str = const.str #20
-  v101: ref $str = call @$rt_str_concat(v89, v100)
-  jump b22(v101)
-b24():
+  v91: ref $str = const.str #20
+  v92: ref $str = call @$rt_str_concat(v80, v91)
+  jump b18(v92)
+b20():
   stmt #106
-  v102: ref $str = const.str #13
-  v103: ref $str = call @$rt_str_concat(v89, v102)
-  jump b22(v103)
-b25(v104: ref $str):
+  v93: ref $str = const.str #13
+  v94: ref $str = call @$rt_str_concat(v80, v93)
+  jump b18(v94)
+b21(v95: ref $str):
   stmt #110
-  v105: i32 = const.i32 110
-  check.overflow.abs v11, v105
-  v106: i32 = neg v11
-  v107: i32 = select v42, v106, v11
-  v108: i64 = extend.s v107
-  v109: ref $str = call @$rt_str_i64(v108)
+  v96: i32 = const.i32 110
+  check.overflow.abs v10, v96
+  v97: i32 = neg v10
+  v98: i32 = select v36, v97, v10
+  v99: i64 = extend.s v98
+  v100: ref $str = call @$rt_str_i64(v99)
   stmt #111
-  v110: i32 = data.len $str v109
-  v111: i32 = const.i32 2
-  v112: i32 = lt v110, v111
-  v113: i32 = neg v112
-  if v113 then b29() else b28(v109)
-b26():
+  v101: i32 = data.len $str v100
+  v102: i32 = const.i32 2
+  v103: i32 = lt v101, v102
+  v104: i32 = neg v103
+  if v104 then b25() else b24(v100)
+b22():
   stmt #108
-  v114: ref $str = const.str #21
-  v115: ref $str = call @$rt_str_concat(v99, v114)
-  jump b25(v115)
-b27():
+  v105: ref $str = const.str #21
+  v106: ref $str = call @$rt_str_concat(v90, v105)
+  jump b21(v106)
+b23():
   stmt #109
-  v116: ref $str = const.str #22
-  v117: ref $str = call @$rt_str_concat(v99, v116)
-  jump b25(v117)
-b28(v118: ref $str):
+  v107: ref $str = const.str #22
+  v108: ref $str = call @$rt_str_concat(v90, v107)
+  jump b21(v108)
+b24(v109: ref $str):
   stmt #113
-  v119: ref $str = call @$rt_str_concat(v104, v118)
-  jump b8(v119)
-b29():
+  v110: ref $str = call @$rt_str_concat(v95, v109)
+  jump b6(v110)
+b25():
   stmt #112
-  v120: ref $str = const.str #15
-  v121: ref $str = call @$rt_str_concat(v120, v109)
-  jump b28(v121)
-b30(v122: ref $str):
+  v111: ref $str = const.str #15
+  v112: ref $str = call @$rt_str_concat(v111, v100)
+  jump b24(v112)
+b26(v113: ref $str):
   stmt #116
-  jump b1(v122)
-b31():
+  jump b1(v113)
+b27():
   stmt #115
-  v123: ref $str = const.str #21
-  v124: ref $str = call @$rt_str_concat(v123, v32)
-  jump b30(v124)
+  v114: ref $str = const.str #21
+  v115: ref $str = call @$rt_str_concat(v114, v27)
+  jump b26(v115)
 
 func @$qb_gosub_push(ref $data_i32, i32, i32, i32) -> (ref $data_i32) kind=gen
 b0(v0: ref $data_i32, v1: i32, v2: i32, v3: i32):
@@ -1247,30 +1243,6 @@ b5():
   jump b4(v29, v31, v33)
 b6():
   return v16
-
-func @$rt_str_code_or(ref $str, i32, i32) -> (i32) kind=rtlib
-b0(v0: ref $str, v1: i32, v2: i32):
-  v3: i32 = const.i32 1
-  v4: i32 = lt v1, v3
-  if v4 then b1() else b2()
-b1():
-  v5: i32 = const.i32 5
-  raise v5, v2
-  unreachable
-b2():
-  v6: i32 = data.len $str v0
-  v7: i32 = gt v1, v6
-  if v7 then b3() else b4()
-b3():
-  v8: i32 = const.i32 -1
-  jump b5(v8)
-b4():
-  v9: i32 = const.i32 1
-  v10: i32 = sub v1, v9
-  v11: i32 = data.get $str v0, v10
-  jump b5(v11)
-b5(v12: i32):
-  return v12
 
 func @$rt_str_code_at(ref $str, i32, i32) -> (i32) kind=rtlib
 b0(v0: ref $str, v1: i32, v2: i32):
