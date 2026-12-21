@@ -23,7 +23,7 @@ Dim cInEnd() As Integer = {&H9A5A00, &H3A1A9A, &H0A5A20}
 ' bursts the inner shell.
 Public Sub BuildShow()
     Dim c As Integer
-    crackle = Burster(2400, 0, 0.9, 0.5, 34, 270, 180, 60, 0.6)
+    crackle = Burster(4000, 0, 0.9, 0.5, 34, 270, 180, 60, 0.6)
     ParticleLook crackle, &HFFFFFF, &HFFE6A0, 6, 1, -1, 0.4: ParticleFade crackle, 1, 0, 0, 0.6
     meteor = Burster(4, -1, 0.9, 0, 520, 160, 0, 0, 0)
     ParticleLook meteor, &HFFFFFF, &H5A7ACC, 70, 24: ParticleFade meteor, 1, 0, 0, 0.6: ParticleSpin meteor, 0, 0, True
@@ -55,15 +55,27 @@ End Sub
 
 ' LaunchFirework sends a rocket up from behind the horizon at x to burst at height y. The rocket lives exactly as long
 ' as its climb takes, its death fires the shells, and a trail emitter follows the same path.
+' The show grows with the density ramp: at amp 1 (wake 0) shells, pieces and crackle are the small, short ones the golden
+' records; at amp 4 (wake 1) the shells live 0.8 s longer with up to 300 and 160 pieces, and the crackle is larger (up to 12 px),
+' longer and doubled.
 Public Sub LaunchFirework(x As Double, y As Double)
     Dim c As Integer = launches Mod 3
     Dim s As Integer = launches Mod 6
+    Dim wake As Double = Max(0.0, Min(1.0, (amp - 1) / 3))
     Dim d As Double = Max(80.0, Min(700.0, HORIZON + 8 - y))
     launches += 1
     trX(s) = x
     trT(s) = 0
     trC(s) = c
     trDur(s) = (ROCKETV - Sqr(ROCKETV * ROCKETV - 2 * ROCKETG * d)) / ROCKETG
+    ParticleRate shellO(c), 0, 1.1 + 0.8 * wake, 0.12
+    ParticleRate shellI(c), 0, 1.0 + 0.8 * wake, 0.12
+    ParticleOnDeath rocket(c), shellO(c), CInt(170 + 130 * wake), 0.3
+    ParticleOnDeath rocketB(c), shellI(c), CInt(90 + 70 * wake), 0.3
+    ParticleOnDeath shellO(c), crackle, CInt(1 + wake), 0.15
+    ParticleRate crackle, 0, 0.9 + 0.5 * wake, 0.5
+    ParticleLook crackle, &HFFFFFF, &HFFE6A0, 6 + 6 * wake, 1 + wake, -1, 0.4
+    ParticleFade crackle, 1, 0, 0, 0.6 - 0.25 * wake
     ParticleRate rocket(c), 0, trDur(s), 0
     ParticleRate rocketB(c), 0, trDur(s), 0
     ParticleBurstAt rocket(c), x, HORIZON + 8, 1

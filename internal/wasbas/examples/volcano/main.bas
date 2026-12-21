@@ -11,23 +11,28 @@
 ' smoke aside. Esc quits. Even the soft lights are particles: overlapping glows whose sum stays steady.
 '
 ' The volcano wakes up. From 2.2 seconds on, a density factor amp rises from 1 to 4 over 8 seconds: more smoke, embers,
-' ash, rain, glints and steam. A governor keeps the frame rate: when the measured rate stays below 45 for a second, the
-' limit of amp drops, and above 58 it may rise again. The headless golden runs only 125 frames (2.08 seconds), never
-' reaches the ramp and so stays cheap and exact: it records the calm start (amp 1) with an eruption and a firework.
+' ash, rain, glints and steam. A governor keeps the machine from choking: every quarter second it compares the work per
+' frame (milliseconds from the end of one Flip to just before the next) and the frame rate with the best rate seen so
+' far, which decays slowly. Work above 75 percent of that frame interval, or a rate below 70 percent of the best, four
+' readings in a row, lowers the limit of amp; work below 50 percent with at least 90 percent of the best rate, four
+' times, raises it again. So a 30 Hz screen is no reason to stay thin. The headless golden runs only 125 frames
+' (2.08 seconds), never reaches the ramp and so stays cheap and exact: it records the calm start (amp 1) with an
+' eruption and a firework.
 Import scene
 Import rock
 Import effects
 Import show
+Import boat
 
 Const WARMUP = 40
 Const AMP_T0 = 2.2
 Const AMP_SPAN = 8.0
 Const AMP_MAX = 4.0
 Const GOV_FLOOR = 1.0
-Dim dt, simDt, ampLimit As Double
+Dim dt, simDt, ampLimit, best As Double
 Dim slow As Double = 1
 Dim slowOn As Boolean
-Dim fps, framesSeen, lastTick, lastMX, lastMY, fwNext, lowCnt, highCnt As Integer
+Dim fps, framesSeen, lastTick, lastMX, lastMY, fwNext, lowCnt, highCnt, workSum, frameStart As Integer
 Dim fwDX() As Integer = {230, -250, 330, -120, 90, -340}
 Dim fwY() As Integer = {96, 118, 110, 140, 86, 150}
 
@@ -46,11 +51,15 @@ Sub Chip(x As Integer, caption As String, c As Integer)
     DrawText x + 8, 75, caption, c
 End Sub
 
-' Govern runs after each new frame-rate reading (every quarter second): four low readings in a row lower the limit of
-' amp, four high ones raise it again.
-Sub Govern()
-    If fps < 45 Then lowCnt += 1 Else lowCnt = 0
-    If fps > 58 Then highCnt += 1 Else highCnt = 0
+' Govern runs after each new frame-rate reading (every quarter second) with the average work per frame in milliseconds.
+' best is the highest rate seen, losing 1 percent per reading. Four overloaded readings in a row lower the limit of amp,
+' four with room raise it. A slow GPU spends its time inside Flip, where work does not show it, hence the rate test.
+Sub Govern(work As Double)
+    best = Max(fps, best * 0.99)
+    If best < 1 Then Return
+    Dim gap As Double = 1000 / best
+    If work > 0.75 * gap OrElse fps < 0.7 * best Then lowCnt += 1 Else lowCnt = 0
+    If work < 0.5 * gap AndAlso fps >= 0.9 * best Then highCnt += 1 Else highCnt = 0
     If lowCnt >= 4 Then
         ampLimit = Max(GOV_FLOOR, ampLimit - 0.4)
         lowCnt = 0
@@ -62,7 +71,8 @@ Sub Govern()
 End Sub
 
 ' DrawHud draws, on the screen, the title, the live particle count with the frame rate, the active modes and the
-' keys. The rate counts the frames of each quarter second, so it shows what the machine manages.
+' keys. The rate counts the frames of each quarter second, so it shows what the machine manages. The work time of a
+' frame ends here, just before Flip.
 Sub DrawHud()
     Dim tick As Integer = Millisecs()
     Dim s As String = Thousands(ParticleCount())
@@ -71,8 +81,10 @@ Sub DrawHud()
         fps = framesSeen * 1000 \ (tick - lastTick)
         framesSeen = 0
         lastTick = tick
-        Govern
+        If framesSeen > 0 Then Govern(workSum / framesSeen)
+        workSum = 0
     End If
+    workSum += tick - frameStart
     framesSeen += 1
     CameraOff
     TextSize 26
@@ -126,6 +138,7 @@ BuildRock
 BuildEffects
 BuildShow
 Prewarm WARMUP
+frameStart = Millisecs()
 Do
     If KeyHit(KEY_ESCAPE) Then Exit Do
     If KeyHit(KEY_F) Then
@@ -176,4 +189,5 @@ Do
     DrawOverlay
     DrawHud
     Flip
+    frameStart = Millisecs()
 Loop

@@ -136,8 +136,8 @@ End Sub
 ' DrawRiver draws one lava river from its points (x, y, width): a dark crust edge, an orange body and a white-yellow
 ' core, each width following the river, then bright pulses that flow down it.
 Sub DrawRiver(xy() As Integer, n As Integer, ph As Double, fl As Double)
-    Dim i, k As Integer
-    Dim wv, f, x, y As Double
+    Dim i, k, g As Integer
+    Dim wv, f, x, y, dx, dy As Double
     Dim col(2) As Integer
     col(0) = Shade(&H3A1204, 0.7 + 0.4 * heat)
     col(1) = Shade(&HFF6A14, 0.9 * heat * fl)
@@ -162,10 +162,19 @@ Sub DrawRiver(xy() As Integer, n As Integer, ph As Double, fl As Double)
         f = f - i
         x = xy(3 * i) + (xy(3 * i + 3) - xy(3 * i)) * f
         y = xy(3 * i + 1) + (xy(3 * i + 4) - xy(3 * i + 1)) * f
-        SetAlpha 0.4 * Min(1.0, heat)
-        Circle x, y, 9, &HFF6A18
+        dx = xy(3 * i + 3) - xy(3 * i): dy = xy(3 * i + 4) - xy(3 * i + 1)
+        wv = Sqr(dx * dx + dy * dy) + 0.001
+        dx = dx / wv * 22: dy = dy / wv * 22
+        For g = 0 To 5
+            LineWidth 30 - 5 * g
+            SetAlpha Min(1.0, heat) * (0.045 + 0.02 * g)
+            Line x - dx, y - dy, x + dx * 0.3, y + dy * 0.3, Shade(&HFF7A20, 0.7 + 0.12 * g)
+        Next
+        SetAlpha 0.5 * Min(1.0, heat)
+        LineWidth 3
+        Line x - dx * 0.5, y - dy * 0.5, x, y, Shade(&HFFF0C0, heat)
         SetAlpha 1
-        Circle x, y, 3, Shade(&HFFF0C0, heat)
+        LineWidth 1
     Next
     SetBlend 0
 End Sub

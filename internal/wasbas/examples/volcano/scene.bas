@@ -22,7 +22,7 @@ Public Dim amp As Double = 1
 Public Dim fwCol As Integer = &HFFA040
 Dim rng As Integer = 90210
 Public Dim craterL As Integer
-Dim moonL, skyL, lampL As Integer
+Public Dim moonL, skyL, lampL As Integer
 Dim litHeat As Double = -1
 Dim litStorm As Double = -1
 Dim starX(139), starY(139), starC(419), skyC(29), seaC(7) As Integer
@@ -251,35 +251,6 @@ Public Sub DrawSea()
         Next
     Next
     SetBlend 0
-End Sub
-
-' DrawBoat draws the small fishing boat with its lantern on a pole, bobbing on the swell, and the lantern's own glints.
-Public Sub DrawBoat()
-    Dim j As Integer
-    Dim b, lx As Double
-    Layer 1
-    b = BOATY + 2 * Wave(st * 0.35)
-    Triangle BOATX - 28, b - 7, BOATX + 32, b - 11, BOATX + 22, b + 6, &H0A0910: Triangle BOATX - 28, b - 7, BOATX + 22, b + 6, BOATX - 18, b + 6, &H0A0910
-    Rect BOATX - 12, b - 17, 16, 10, &H0D0B12
-    LineWidth 2
-    Line BOATX - 28, b - 7, BOATX + 32, b - 11, Shade(&H3A4468, 1 - 0.7 * storm)
-    Line BOATX + 30, b - 11, BOATX + 26, b - 34, &H0A0910: Line BOATX + 26, b - 34, BOATX + 22, b - 32, &H0A0910
-    LineWidth 1
-    Rect BOATX + 20, b - 31, 5, 9, &H2A1A10
-    Circle LAMPX, b - 27, 3.2 + 0.5 * Tri(st * 6.3), &HFFF2C0
-    Layer 0
-    lx = LAMPX - (camX - HALFW)
-    SetBlend 1
-    LineWidth 2
-    For j = 0 To 7
-        SetAlpha 0.5 * (1 - j / 9.0) * (0.6 + 0.4 * Tri(st * 3.1 + j * 0.43))
-        Line lx - 3 - j - 1.5 * Tri(st * 2 + j), b + 6 + j * 4, lx + 3 + j + 1.5 * Tri(st * 2 + j), b + 6 + j * 4, &HFFC870
-    Next
-    SetAlpha 1
-    LineWidth 1
-    SetBlend 0
-    Layer 1
-    DrawParticles lampL
 End Sub
 
 ' DrawShore draws the beach with its wet moonlit edge and the near rocks, which pass by faster than everything else.

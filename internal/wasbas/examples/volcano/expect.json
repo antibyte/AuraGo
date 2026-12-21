@@ -1,6 +1,6 @@
 {
   "frames": 125,
-  "max_steps": 116000000,
+  "max_steps": 119000000,
   "key_events": [
     {"frame": 1, "key": "F", "hold": 1},
     {"frame": 95, "key": "SPACE", "hold": 1}

@@ -11,6 +11,7 @@ import (
 
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/input"
+	"github.com/go-rod/rod/lib/launcher"
 	"github.com/go-rod/rod/lib/proto"
 )
 
@@ -45,7 +46,17 @@ func wbvolOpen(t *testing.T, s *Server, name, mode string) *rod.Page {
 			t.Fatal(err)
 		}
 	}
-	page := wbnbPageWith(t, s, wbgfxSwiftShader)
+	tune := wbgfxSwiftShader
+	if os.Getenv("WASBAS_SHOT_GPU") == "1" {
+		// The real GPU: ANGLE on Direct3D 11, no SwiftShader opt-in, the GPU blocklist ignored.
+		tune = func(l *launcher.Launcher) {
+			l.Delete("disable-gpu")
+			l.Delete("enable-unsafe-swiftshader")
+			l.Set("use-angle", "d3d11")
+			l.Set("ignore-gpu-blocklist")
+		}
+	}
+	page := wbnbPageWith(t, s, tune)
 	// The IDE sets frame.src to the bare runner path; the wrapped setter appends the mode (TestWasBasGfxDevicesBrowser).
 	page.MustEval(`(mode)=>{const d=Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype,'src');Object.defineProperty(HTMLIFrameElement.prototype,'src',{configurable:true,enumerable:d.enumerable,get(){return d.get.call(this);},set(v){const s=String(v);d.set.call(this,s==='/api/desktop/wasbas/runner'?s+'?gfx='+mode:s);}});}`, mode)
 	page.MustEval(`()=>auditTest.openApp('wasbas',{path:'WasBas/` + name + `'})`)
@@ -61,7 +72,16 @@ func wbvolOpen(t *testing.T, s *Server, name, mode string) *rod.Page {
 	if kind != mode {
 		t.Fatalf("the runner draws with %q, want %q\nstate: %s", kind, mode, wbnbDump(page))
 	}
+	if os.Getenv("WASBAS_SHOT_GPU") == "1" {
+		r := page.MustEval(`()=>{const c=document.createElement('canvas');const g=c.getContext('webgl2');if(!g)return 'no webgl2';const e=g.getExtension('WEBGL_debug_renderer_info');return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'no renderer info';}`).String()
+		t.Logf("renderer: %s", r)
+	}
 	return page
+}
+
+// wbvolFPS measures the frame rate of the page over d with requestAnimationFrame.
+func wbvolFPS(page *rod.Page, d time.Duration) float64 {
+	return page.MustEval(`(ms)=>new Promise(res=>{let n=0;const t0=performance.now();const f=()=>{n++;if(performance.now()-t0>=ms)res(n*1000/(performance.now()-t0));else requestAnimationFrame(f);};requestAnimationFrame(f);})`, d.Milliseconds()).Num()
 }
 
 // TestWasBasVolcanoShots takes the review screenshots of the Volcano Night demo (2D particles, Part 5) on the WebGL2
@@ -99,15 +119,28 @@ func TestWasBasVolcanoShots(t *testing.T) {
 				}
 				wbmirShot(t, page, dir, fmt.Sprintf("volcano-%s-%d-%s", mode, n, scene))
 			}
+			gpu := os.Getenv("WASBAS_SHOT_GPU") == "1"
 			shot(0, "start", 300*time.Millisecond)
-			shot(1, "calm", 5*time.Second)
+			calm := 5 * time.Second
+			if gpu {
+				calm = 12 * time.Second
+			}
+			shot(1, "calm", calm)
+			if gpu {
+				t.Logf("calm: %.1f fps (requestAnimationFrame)", wbvolFPS(page, 2*time.Second))
+			}
 			// The click focuses the runner and launches a firework at the clicked spot; F launches the next preset one.
 			r := page.MustElement(wbnbWin + ` .wb-runner-frame`).MustShape().Box()
 			page.Mouse.MustMoveTo(r.X+r.Width*0.22, r.Y+r.Height*0.25).MustClick(proto.InputMouseButtonLeft)
 			time.Sleep(300 * time.Millisecond)
 			wbmirKey(page, input.KeyF)
-			shot(2, "firework", 2200*time.Millisecond)
-			shot(6, "firework2", 700*time.Millisecond)
+			// SwiftShader needs the long waits; at real speed (amp 4) the rocket flies 0.7 to 0.8 s, the shells live 1.9 s and the crackle peaks about 0.3 s later.
+			fw1, fw2 := 2200*time.Millisecond, 700*time.Millisecond
+			if gpu {
+				fw1, fw2 = 850*time.Millisecond, 1900*time.Millisecond
+			}
+			shot(2, "firework", fw1)
+			shot(6, "firework2", fw2)
 			time.Sleep(3 * time.Second)
 			wbmirKey(page, input.Space)
 			shot(3, "eruption", 400*time.Millisecond)
@@ -115,6 +148,9 @@ func TestWasBasVolcanoShots(t *testing.T) {
 			wbmirKey(page, input.KeyD)
 			shot(4, "storm", 10*time.Second)
 			shot(5, "storm2", 1500*time.Millisecond)
+			if gpu {
+				t.Logf("storm: %.1f fps (requestAnimationFrame)", wbvolFPS(page, 2*time.Second))
+			}
 			if got := page.MustEval(`()=>JSON.stringify(window.fixtureErrors)`).String(); got != "[]" {
 				t.Fatalf("script errors in the page: %s\nstate: %s", got, wbnbDump(page))
 			}
