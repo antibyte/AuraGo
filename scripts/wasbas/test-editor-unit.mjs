@@ -672,6 +672,31 @@ check('designer: components preserve configuration and emit explicit operations'
   assert.ok(!main.includes('LlmStartLoad('));
 });
 
+check('designer: both editable projects preserve generated bindings and user procedures on reopen', () => {
+  const ctx = vm.createContext({ WasBasIDE: {} });
+  ctx.window = ctx;
+  for (const filename of [path.join(ROOT, 'ui/js/wasbas/runtime/gui.js'), path.join(APP_DIR, 'wasbas-form-source.js')]) {
+    vm.runInContext(readFileSync(filename, 'utf8'), ctx, { filename });
+  }
+  const S = ctx.WasBasIDE.formSource;
+  for (const name of ['measurements', 'medianote']) {
+    const file = path.join(ROOT, 'internal/wasbas/testdata/projects', name, 'src/main.bas');
+    const source = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+    const model = S.parse(source);
+    assert.ok(model, name);
+    assert.equal(S.generate(model), source, name);
+    const handler = 'Sub Command1_Click()';
+    assert.equal(model.after.split(handler).length, 2, name);
+    model.after = model.after.replace(handler, handler + "\n    ' Keep this user edit");
+    const saved = S.generate(model);
+    const reopened = S.parse(saved);
+    assert.equal(reopened.before, model.before, name);
+    assert.equal(reopened.after, model.after, name);
+    assert.equal(S.generate(reopened), saved, name);
+    assert.equal(saved, source.replace(handler, handler + "\n    ' Keep this user edit"), name);
+  }
+});
+
 let failed = 0;
 for (const c of checks) {
   try {
