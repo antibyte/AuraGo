@@ -2,26 +2,65 @@
 import * as THREE from 'three';
 import { MAX_NAME_LENGTH } from './minigolf-shared.js';
 
-// Ball marking: a ring round the ball's own equator and a dot on one pole, both a darker
-// shade of the player colour. They live in the ball's object space, so a rolling ball
-// visibly turns; a plain tinted sphere hides its spin. The template mesh is untouched.
-export function markBall(material) {
-    material.onBeforeCompile = shader => {
-        shader.vertexShader = shader.vertexShader
-            .replace('#include <common>', '#include <common>\nvarying vec3 vGolfBall;')
-            .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGolfBall = position;');
-        shader.fragmentShader = shader.fragmentShader
-            .replace('#include <common>', '#include <common>\nvarying vec3 vGolfBall;')
-            .replace('#include <color_fragment>', `#include <color_fragment>
-vec3 golfBallDir = normalize(vGolfBall);
-float golfBallRing = 1.0 - smoothstep(0.11, 0.17, abs(golfBallDir.y));
-float golfBallDot = smoothstep(0.86, 0.91, golfBallDir.y);
-vec3 golfDimpleGrid = fract(golfBallDir * 7.5) - 0.5;
-float golfBallDimple = smoothstep(0.36, 0.14, length(golfDimpleGrid));
-diffuseColor.rgb *= (1.0 - 0.36 * max(golfBallRing, golfBallDot)) * (1.0 - 0.075 * golfBallDimple);`);
-    };
-    material.customProgramCacheKey = () => 'auragolf-ball';
-    return material;
+const BALL_RADIUS = .16;
+// Drawn a little larger than the physics ball; the shader lifts it so it still rests on the lane.
+const BALL_SCALE = 1.11;
+const DIMPLES = 132;
+
+// A white ball with real dimples and a band and two pole dots in the player colour, which the scene
+// writes into material.color. All of it lives in object space, so a rolling ball visibly turns.
+function injectBall(shader, detail) {
+    shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vGolfBall;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGolfBall = position;')
+        .replace('#include <project_vertex>', `#include <project_vertex>
+mvPosition.xyz += (viewMatrix * vec4(0.0, ${(BALL_RADIUS * (BALL_SCALE - 1)).toFixed(4)} * length(modelMatrix[1].xyz) / ${BALL_SCALE.toFixed(3)}, 0.0, 0.0)).xyz;
+gl_Position = projectionMatrix * mvPosition;`);
+    shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>
+varying vec3 vGolfBall;
+uniform mat3 normalMatrix;
+vec3 golfTilt = vec3(0.0);
+float golfPit = 0.0;`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+vec3 golfDir = normalize(vGolfBall);
+float golfEdge = fwidth(golfDir.y) * 1.2 + 0.004;
+float golfBand = 1.0 - smoothstep(0.21 - golfEdge, 0.21 + golfEdge, abs(golfDir.y));
+float golfDot = smoothstep(0.9 - golfEdge, 0.9 + golfEdge, abs(golfDir.y));
+diffuseColor.rgb = mix(vec3(0.86, 0.85, 0.81), diffuse * 0.82, max(golfBand, golfDot));
+${detail ? `float golfSmooth = 1.0 - smoothstep(0.05, 0.13, length(fwidth(golfDir)));
+for (int i = 0; i < ${DIMPLES}; i++) {
+    float y = 1.0 - (2.0 * float(i) + 1.0) / ${DIMPLES}.0;
+    if (abs(golfDir.y - y) > 0.16) continue;
+    float ring = sqrt(1.0 - y * y), turn = float(i) * 2.3999632;
+    vec3 offset = vec3(cos(turn) * ring, y, sin(turn) * ring) - golfDir;
+    float d = length(offset) / 0.128;
+    if (d >= 1.0) continue;
+    // A spherical cup: the slope grows towards its rim and drops off over the lip.
+    golfTilt = (offset - golfDir * dot(offset, golfDir)) / 0.128 * (1.0 - smoothstep(0.72, 1.0, d)) * 0.85 * golfSmooth;
+    golfPit = (1.0 - smoothstep(0.25, 1.0, d)) * golfSmooth;
+    break;
+}
+diffuseColor.rgb *= 1.0 - golfPit * 0.13;` : ''}`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+normal = normalize(normal + normalMatrix * golfTilt);`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+// Lifted in the shade and edged in the player colour, so the ball separates from every ground.
+float golfFresnel = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.5);
+totalEmissiveRadiance += diffuseColor.rgb * 0.16 + mix(diffuse, vec3(1.0), 0.45) * golfFresnel * 0.2;`);
+}
+
+// Turns the low-poly template of a course into the player's ball. surfaces.hook drops the dimples on the low tier.
+export function dressBall(template, surfaces) {
+    template.traverse(node => {
+        if (!node.isMesh) return;
+        node.geometry.dispose();
+        node.geometry = new THREE.SphereGeometry(BALL_RADIUS, 48, 32);
+        node.scale.setScalar(BALL_SCALE);
+        node.material.dispose();
+        node.material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .26, metalness: 0, envMapIntensity: .7 });
+        surfaces.hook(node.material, 'ball', injectBall, {});
+    });
 }
 
 export function nameTag(text) {

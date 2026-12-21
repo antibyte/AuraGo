@@ -6,7 +6,9 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
-import { createBallShadow, markBall, nameTag } from './minigolf-ball.js';
+import { createBallShadow, dressBall, nameTag } from './minigolf-ball.js';
+import { createSurfaces } from './minigolf-surface.js';
+import { createGear } from './minigolf-gear.js';
 import { createGradePass } from './minigolf-post.js';
 import { colorValue, createQualityGovernor, flagPolePivot, POWER_STOPS } from './minigolf-shared.js';
 import { LOOKS, lookOf, tierConfig } from './minigolf-looks.js';
@@ -226,6 +228,7 @@ export function createScene(host, options) {
     const shaderState = createShaderState();
     const fx = createFx(scene, LOOKS.pirate);
     fx.setReduced(reduced);
+    const surfaces = createSurfaces(shaderState), gear = createGear(shaderState, () => fx.flagBoost);
     const seaAbort = new AbortController();
     async function loadSeaModel(path) {
         const response = await fetch(options.assetURL('/3d/' + path), { signal: seaAbort.signal });
@@ -293,6 +296,7 @@ export function createScene(host, options) {
         bloom.enabled = !!next.bloom;
         grade.enabled = !!next.bloom;
         fxaa.enabled = !!next.fxaa;
+        surfaces.setTier(level);
         sky?.setTier(next); water?.setTier(next); fx.setTier(next); weather.setTier(next); seaLife.setTier(level);
         petDecor?.setTier(tier());
         sky?.setReduced(reduced);
@@ -614,6 +618,7 @@ export function createScene(host, options) {
             ballColorKey = colorKey;
             const hex = colorValue(color);
             ball.traverse(node => { if (node.isMesh) node.material.color.set(hex); });
+            gear.setColor(hex);
         }
         updateBlob();
         updateAim();
@@ -750,6 +755,7 @@ export function createScene(host, options) {
                 if (flag) flagNodes.push(flag);
             }
         });
+        surfaces.dress(courseRoot, lookId, next); gear.dress(courseRoot, next, flagNodes);
         const horizon = buildHorizon(next, shaderState);
         if (horizon) courseRoot.add(horizon);
         if (kit && horizon && next.number > 18) {
@@ -763,16 +769,11 @@ export function createScene(host, options) {
         const template = courseRoot.getObjectByName('ball-template');
         if (template) {
             template.removeFromParent(); template.position.set(0, 0, 0); template.quaternion.identity();
-            template.traverse(node => {
-                if (node.isMesh) {
-                    node.material = markBall(node.material.clone());
-                    if (Number.isFinite(node.material.roughness)) node.material.roughness = Math.min(node.material.roughness, .3);
-                }
-            });
+            dressBall(template, surfaces);
             ball.add(template);
         } else throw Error('ball_asset');
-        putter = courseRoot.getObjectByName('putter-template');
-        if (putter) { putter.removeFromParent(); scene.add(putter); }
+        putter = gear.putter(courseRoot);
+        if (putter) scene.add(putter);
         props = kit ? buildProps(kit, lookId, next.props, { scatter: cfg().scatter, state: shaderState }) : null;
         if (props) scene.add(props.group);
         // The mascots stand beside the lane of the Jungle Temple; they load in the background.
