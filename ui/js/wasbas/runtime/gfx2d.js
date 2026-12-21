@@ -26,6 +26,9 @@
   const FLIP_REQUEST = Object.freeze({ kind: 'flip' });
   const BLENDS = ['source-over', 'lighter', 'multiply'];
   const IDENTITY = [1, 0, 0, 1, 0, 0];
+  // The Canvas2D device's particle tint cache keeps at most TINTS_MAX canvases and TINT_TEXELS texels (P1-7).
+  const TINTS_MAX = 256;
+  const TINT_TEXELS = 8 * 1024 * 1024;
 
   function clamp(v, lo, hi) {
     return v < lo ? lo : v > hi ? hi : v;
@@ -458,7 +461,8 @@
   // createCanvasDevice(canvas) is the runner's Canvas2D device (P3-2, P3-5). Drawing goes to an off-screen back
   // buffer of the screen size; present() copies it to canvas, which CSS scales to the viewport. Images are
   // canvases filled from the binary-alpha pixels (P3-7). A sprite sets its own transform; the next drawing call
-  // restores the camera. Browser only: Node never calls it.
+  // restores the camera. A particle also sets its own alpha, blend and smoothing (styleDirty); the next ordinary
+  // draw restores the program's style (restyle). Browser only: Node never calls it.
   function createCanvasDevice(canvas) {
     const doc = canvas.ownerDocument;
     const back = doc.createElement('canvas');
@@ -476,6 +480,25 @@
     let strokeRgb = -1;
     let font = '';
     let scratch = null;
+    // Particle state (particles Part 0 contract E, P1-7), filled by the first particle call (tint): the white masks,
+    // the tint cache (Map insertion order is the LRU order) and its texel sum, the image versions (bump) and the
+    // draw source tint picks. styleDirty is set while a particle's alpha, blend and smoothing (pAlpha, pBlend,
+    // pSmooth) are on ctx.
+    let dotMask = null;
+    let streakMask = null;
+    let tints = null;
+    let tintTexels = 0;
+    let marks = null;
+    let nextMark = 1;
+    let tintSrc = null;
+    let tintX = 0;
+    let tintY = 0;
+    let tintW = 0;
+    let tintH = 0;
+    let styleDirty = false;
+    let pAlpha = -1;
+    let pBlend = -1;
+    let pSmooth = false;
 
     function css(rgb) {
       return '#' + (0x1000000 | rgb).toString(16).slice(1);
@@ -493,15 +516,114 @@
       ctx.strokeStyle = css(rgb);
     }
 
+    // applyStyle sets the program's alpha, blend and line width, turns smoothing off and clears styleDirty: after it
+    // the context holds the program's style, whatever particles set before (change request 1 of particles Part 1).
     function applyStyle() {
       ctx.globalAlpha = alpha;
       ctx.globalCompositeOperation = BLENDS[blend];
       ctx.lineWidth = lineWidth;
+      ctx.imageSmoothingEnabled = false;
+      styleDirty = false;
     }
 
-    // world restores the camera transform after a sprite; false means a camera with a non-finite entry, which
-    // draws nothing.
+    // restyle puts the program's style back when a particle changed it.
+    function restyle() {
+      if (styleDirty) applyStyle();
+    }
+
+    // bump retires every tinted copy of the image canvas c: its pixels changed or it was freed.
+    function bump(c) {
+      const mk = marks && marks.get(c);
+      if (mk) mk.ver++;
+    }
+
+    // maskCanvas draws the built-in particle mask of kind (particleMask) white into a new canvas.
+    function maskCanvas(kind) {
+      const mk = particleMask(kind);
+      const c = doc.createElement('canvas');
+      c.width = mk.w;
+      c.height = mk.h;
+      const mc = c.getContext('2d');
+      const data = mc.createImageData(mk.w, mk.h);
+      const d = data.data;
+      d.fill(255);
+      for (let i = 0; i < mk.alpha.length; i++) d[4 * i + 3] = mk.alpha[i];
+      mc.putImageData(data, 0, 0);
+      return c;
+    }
+
+    // tint leaves in tintSrc and (tintX, tintY, tintW, tintH) what a particle draws. White, after quantizing to 5
+    // bits per channel, skips the cache: the white mask or the frame itself. Any other colour uses the LRU tint
+    // cache, keyed by image identity and version, frame and colour: a mask is coloured with source-in, an image
+    // frame with multiply and then destination-in with the frame, which keeps its binary alpha. Evicted canvases
+    // are reused. The first call creates the masks and the cache.
+    function tint(token, sx, sy, sw, sh, rgb) {
+      if (!tints) {
+        tints = new Map();
+        marks = new WeakMap();
+        dotMask = maskCanvas(0);
+        streakMask = maskCanvas(-1);
+      }
+      const own = token === 0 || token === -1;
+      const src = token === 0 ? dotMask : token === -1 ? streakMask : token;
+      const q = (rgb & 0xf8f8f8) | ((rgb >> 5) & 0x070707);
+      if (q === RGB_MASK) {
+        tintSrc = src;
+        tintX = own ? 0 : sx;
+        tintY = own ? 0 : sy;
+        tintW = own ? src.width : sw;
+        tintH = own ? src.height : sh;
+        return;
+      }
+      let key = (token === 0 ? 0 : 0x1000000) + q;
+      if (!own) {
+        let mk = marks.get(token);
+        if (!mk) {
+          mk = { id: nextMark++, ver: 0 };
+          marks.set(token, mk);
+        }
+        key = mk.id + ':' + mk.ver + ':' + sx + ',' + sy + ',' + sw + ',' + sh + ':' + q;
+      }
+      let c = tints.get(key);
+      if (c) {
+        tints.delete(key);
+      } else {
+        const tw = own ? src.width : sw;
+        const th = own ? src.height : sh;
+        while (tints.size > 0 && (tints.size >= TINTS_MAX || tintTexels + tw * th > TINT_TEXELS)) {
+          const oldest = tints.keys().next().value;
+          const old = tints.get(oldest);
+          tints.delete(oldest);
+          tintTexels -= old.width * old.height;
+          if (c) c.width = 0;
+          c = old;
+        }
+        if (!c) c = doc.createElement('canvas');
+        c.width = tw;
+        c.height = th;
+        tintTexels += tw * th;
+        const tc = c.getContext('2d');
+        tc.drawImage(src, own ? 0 : sx, own ? 0 : sy, tw, th, 0, 0, tw, th);
+        tc.globalCompositeOperation = own ? 'source-in' : 'multiply';
+        tc.fillStyle = css(q);
+        tc.fillRect(0, 0, tw, th);
+        if (!own) {
+          tc.globalCompositeOperation = 'destination-in';
+          tc.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
+        }
+      }
+      tints.set(key, c);
+      tintSrc = c;
+      tintX = 0;
+      tintY = 0;
+      tintW = c.width;
+      tintH = c.height;
+    }
+
+    // world restores the program's style after particles and the camera transform after a sprite or particle;
+    // false means a camera with a non-finite entry, which draws nothing.
     function world() {
+      restyle();
       if (skip) return false;
       if (!worldSet) {
         const m = matrix || IDENTITY;
@@ -622,6 +744,7 @@
       },
       // upload writes the pixels (RGB or -1) into the image canvas: opaque or fully transparent.
       upload: function (c, pixels, iw, ih) {
+        bump(c);
         const x = c.getContext('2d');
         const data = x.createImageData(iw, ih);
         const d = data.data;
@@ -661,6 +784,7 @@
       },
       // uploadBitmap paints a camera frame into the image canvas, scaled to iw x ih.
       uploadBitmap: function (c, bitmap, iw, ih) {
+        bump(c);
         const x = c.getContext('2d');
         x.globalCompositeOperation = 'copy';
         x.drawImage(bitmap, 0, 0, iw, ih);
@@ -710,6 +834,7 @@
       // scaled by scale, under the camera: one setTransform and one drawImage, no allocation.
       sprite: function (c, sx, sy, sw, sh, x, y, angle, scale) {
         if (skip || !(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(angle) && Number.isFinite(scale) && scale > 0)) return;
+        restyle();
         const r = angle * DEG;
         const cs = Math.cos(r) * scale;
         const sn = Math.sin(r) * scale;
@@ -719,6 +844,7 @@
         ctx.drawImage(c, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
       },
       freeImage: function (c) {
+        bump(c);
         c.width = 0;
         c.height = 0;
       },
