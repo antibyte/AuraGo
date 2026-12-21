@@ -782,6 +782,33 @@
         const hy = sh / 2;
         quad(e - a * hx - c * hy, f - b * hx - d * hy, e + a * hx - c * hy, f + b * hx - d * hy, e + a * hx + c * hy, f + b * hx + d * hy, e - a * hx + c * hy, f - b * hx + d * hy, sx / token.w, sy / token.h, (sx + sw) / token.w, (sy + sh) / token.h, tint);
       },
+      // particle draws one particle (particles Part 0 contract E): token is an image token with the frame (sx, sy,
+      // sw, sh), or 0 (the soft dot) or -1 (the streak), which use their whole texture. The quad is pw x ph world
+      // units centred on (x, y), turned by angle degrees clockwise under the camera, in the colour premul(rgb, a).
+      // Its blend mode applies to this quad only, so a run of one texture and mode stays one batch.
+      particle: function (token, sx, sy, sw, sh, x, y, angle, pw, ph, rgb, a, mode) {
+        if (skip || lost) return;
+        const own = token === 0 || token === -1;
+        const tex = token === 0 ? gpu.dot : token === -1 ? gpu.streak : token;
+        if (!begin(tex, 6, mode)) return;
+        const r = angle * DEG;
+        const cs = Math.cos(r);
+        const sn = Math.sin(r);
+        const m = matrix || IDENTITY;
+        const ta = m[0] * cs + m[2] * sn;
+        const tb = m[1] * cs + m[3] * sn;
+        const tc = m[2] * cs - m[0] * sn;
+        const td = m[3] * cs - m[1] * sn;
+        const e = m[0] * x + m[2] * y + m[4];
+        const f = m[1] * x + m[3] * y + m[5];
+        const hx = pw / 2;
+        const hy = ph / 2;
+        const u0 = own ? 0 : sx / tex.w;
+        const v0 = own ? 0 : sy / tex.h;
+        const u1 = own ? 1 : (sx + sw) / tex.w;
+        const v1 = own ? 1 : (sy + sh) / tex.h;
+        quad(e - ta * hx - tc * hy, f - tb * hx - td * hy, e + ta * hx - tc * hy, f + tb * hx - td * hy, e + ta * hx + tc * hy, f + tb * hx + td * hy, e - ta * hx + tc * hy, f - tb * hx + td * hy, u0, v0, u1, v1, premul(rgb, a));
+      },
       freeImage: function (token) {
         if (token === batchTex) flush();
         if (finals) finals.unregister(token);

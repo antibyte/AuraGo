@@ -411,6 +411,15 @@
         im = images.get(img);
         if (!im || frame < 0 || frame >= im.count) return 5;
       }
+      if (!dev) return 0;
+      const a = (alpha > 0 ? Math.min(alpha, 1) : 0) * g.alpha;
+      if (!(a > 0) || !finite2(x, y) || !Number.isFinite(angle) || !(size > 0 && size < Infinity)) return 0;
+      if (im) {
+        sync(im);
+        dev.particle(im.token, (frame % im.cols) * im.fw, Math.floor(frame / im.cols) * im.fh, im.fw, im.fh, x, y, angle, size, size * im.fh / im.fw, rgb & RGB_MASK, a, blend);
+      } else {
+        dev.particle(img, 0, 0, 0, 0, x, y, angle, size, img === 0 ? size : Math.max(1, size / 8), rgb & RGB_MASK, a, blend);
+      }
       return 0;
     });
     def('set_pixel', 'iiii', function (img, x, y, color) {
@@ -842,6 +851,35 @@
         ctx.setTransform(m[0] * cs + m[2] * sn, m[1] * cs + m[3] * sn, m[2] * cs - m[0] * sn, m[3] * cs - m[1] * sn, m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]);
         worldSet = false;
         ctx.drawImage(c, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
+      },
+      // particle draws one particle (particles Part 0 contract E): the mask or frame that tint picks, as a pw x ph
+      // world rectangle centred on (x, y) and turned by angle degrees clockwise under the camera, at the final alpha
+      // a in blend mode mode. Alpha, blend and smoothing (on for the built-ins) change only when they differ from the
+      // last particle's; styleDirty makes the next ordinary draw restore the program's style.
+      particle: function (token, sx, sy, sw, sh, x, y, angle, pw, ph, rgb, a, mode) {
+        if (skip) return;
+        tint(token, sx, sy, sw, sh, rgb);
+        const smooth = token === 0 || token === -1;
+        if (!styleDirty || a !== pAlpha) {
+          ctx.globalAlpha = a;
+          pAlpha = a;
+        }
+        if (!styleDirty || mode !== pBlend) {
+          ctx.globalCompositeOperation = BLENDS[mode];
+          pBlend = mode;
+        }
+        if (!styleDirty || smooth !== pSmooth) {
+          ctx.imageSmoothingEnabled = smooth;
+          pSmooth = smooth;
+        }
+        styleDirty = true;
+        const r = angle * DEG;
+        const cs = Math.cos(r);
+        const sn = Math.sin(r);
+        const m = matrix || IDENTITY;
+        ctx.setTransform(m[0] * cs + m[2] * sn, m[1] * cs + m[3] * sn, m[2] * cs - m[0] * sn, m[3] * cs - m[1] * sn, m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]);
+        worldSet = false;
+        ctx.drawImage(tintSrc, tintX, tintY, tintW, tintH, -pw / 2, -ph / 2, pw, ph);
       },
       freeImage: function (c) {
         bump(c);
