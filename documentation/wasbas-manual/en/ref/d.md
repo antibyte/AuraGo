@@ -1,11 +1,11 @@
 ---
 id: reference-d
 title: Data to DrawText
-summary: The keywords and builtins from Data to DrawText, with their forms, rules and examples.
+summary: The keywords, builtins and prelude procedures from Data to DrawText, with their forms, rules and examples.
 ---
 
-This part of the reference covers every keyword and builtin whose name starts with D. Each entry gives the form, the
-rules and an example.
+This part of the reference covers every keyword and builtin whose name starts with D, and the prelude procedure
+[[DrawParticles]] of chapter [[particles]]. Each entry gives the form, the rules and an example.
 
 ## Data {#ref-data}
 
@@ -940,6 +940,56 @@ Flip
 
 #### See also
 [[DrawSprite]] · [[CreateImage]] · [[LoadImage]] · [[SetPixel]] · [[ImagePixels]] · [[images]]
+
+## DrawParticles {#ref-drawparticles}
+
+*Sub*
+
+```syntax
+DrawParticles [*e*]
+```
+
+Draws the live particles of all emitters, or of one emitter. `DrawParticles` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *e* — the handle of an emitter. 0, the default, draws all emitters in the order in which they were created.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *e* is neither 0 nor a live emitter. The error reports the line of the call.
+
+#### Remarks
+- Like the other drawing commands, `DrawParticles` draws at the point of the program where it is called, and the particles appear at the next [[Flip]]. Call it in each frame, after [[UpdateParticles]].
+- Each emitter draws with its own blend mode from [[ParticleBlend]]. The mode applies to its particles only, and [[SetBlend]] stays as it was for the drawing that follows.
+- [[SetAlpha]] acts on particles too: it multiplies the opacity of each particle.
+- The camera applies as it does to [[DrawSprite]], so particles live in world coordinates. After [[CameraOff]] they are drawn in screen pixels.
+- An emitter with normal or multiply blending draws its oldest particles first, so newer ones lie on top.
+- Before the first emitter is created, `DrawParticles` draws nothing.
+
+#### Example
+```basic graphics frames=120 title="Smoke behind a house, sparks in front"
+' The smoke is drawn before the house, the sparks after it
+Screen 320, 180
+Dim smoke As Integer = ParticlePreset("smoke", 238, 58, 0.7)
+Dim sparks As Integer = CreateParticles(300)
+ParticlePosition sparks, 238, 52, True
+ParticleRate sparks, 40, 0.8
+ParticleMotion sparks, 60, 270, 25, 0, 50
+ParticleLook sparks, RGB(255, 220, 120), RGB(255, 80, 0), 4, 1
+Dim frame As Integer
+For frame = 1 To 120
+    UpdateParticles
+    Cls RGB(20, 24, 50)
+    DrawParticles smoke
+    Triangle 110, 100, 290, 100, 200, 54, RGB(80, 40, 36)
+    Rect 230, 52, 16, 40, RGB(60, 42, 40)
+    Rect 120, 100, 160, 80, RGB(52, 38, 40)
+    DrawParticles sparks
+    Flip
+Next
+```
+
+#### See also
+[[UpdateParticles]] · [[ParticleBlend]] · [[CreateParticles]] · [[DrawSprite]] · [[particles]]
 
 ## DrawSprite {#ref-drawsprite}
 

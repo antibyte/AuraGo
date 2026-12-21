@@ -1,12 +1,12 @@
 ---
 id: reference-m
 title: Map to MyBase
-summary: The classes Map, Material and Mesh and the builtins and keywords from Max to MyBase, with their forms, rules and examples.
+summary: The classes Map, Material and Mesh and the builtins, keywords and prelude procedures from Max to MyBase, with their forms, rules and examples.
 ---
 
 This part of the reference covers every builtin, keyword and prelude class whose name starts with M. Each entry gives
 the form, the rules and an example. The members of `Map`, `Material` and `Mesh` have their own entries under their
-classes.
+classes. [[MoveParticleZone]] belongs to the 2D particle engine of chapter [[particles]].
 
 ## Map {#cls-map}
 
@@ -1727,6 +1727,52 @@ x -5, y 2, z 0
 
 #### See also
 [[TranslateEntity]] · [[PositionEntity]] · [[Entity.Forward]] · [[3d-scenes]]
+
+## MoveParticleZone {#ref-moveparticlezone}
+
+*Sub*
+
+```syntax
+MoveParticleZone *z*, *x*, *y*
+```
+
+Moves a zone of the 2D particle engine. `MoveParticleZone` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *z* — the handle of a live zone.
+- *x*, *y* — the new place, as `Double` values: the top left corner of a wind or a wall, or the centre of an attractor. A ground takes only *y*, its new height, and ignores *x*.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *z* is not a live zone. The error reports the line of the call.
+
+#### Remarks
+- The move applies from the next [[UpdateParticles]]. The particles do not move with the zone.
+- Moving an attractor in every frame makes a swarm follow a point, such as the mouse.
+- A wind made without a rectangle blows everywhere, so moving it changes nothing.
+
+#### Example
+```basic
+' The ground starts far below and is moved up into the path of the drops
+Dim drops As Integer = CreateParticles(40)
+ParticleMotion drops, 100, 90, 0, 0, 0, 0
+ParticleCollide drops, "die"
+Dim floor As Integer = ParticleGround(500)
+ParticleBurst drops, 40
+UpdateParticles 0.03125
+UpdateParticles 0.03125
+Print "ground at 500: " & ParticleCount(drops)
+MoveParticleZone floor, 0, 10
+UpdateParticles 0.03125
+UpdateParticles 0.03125
+Print "ground at 10: " & ParticleCount(drops)
+```
+```output
+ground at 500: 40
+ground at 10: 0
+```
+
+#### See also
+[[ParticleGround]] · [[ParticleWall]] · [[ParticleWind]] · [[ParticleAttractor]] · [[ParticleZoneForce]] · [[particles]]
 
 ## MyBase {#ref-mybase}
 

@@ -1,7 +1,7 @@
 ---
 id: reference-u
 title: UBound to UShort
-summary: Work with arrays, strings, URL components, loops and unsigned integers.
+summary: Work with arrays, strings, URL components, loops, unsigned integers and the update of 2D particles.
 ---
 
 Use [[UrlEncode]] on individual parameter names and values. Keep separators such as `?`, `&` and `=` outside the encoded components.
@@ -353,6 +353,56 @@ stopped after 3 tries
 
 #### See also
 [[Do]] · [[Loop]] · [[While]] · [[loops]]
+
+## UpdateParticles {#ref-updateparticles}
+
+*Sub*
+
+```syntax
+UpdateParticles [*dt*]
+```
+
+Moves every particle of every emitter on by *dt* seconds. New particles start, all particles move, age and meet surfaces, old ones die, and chain bursts run. `UpdateParticles` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *dt* — the time step in seconds, 0 or more. -1, the default, uses [[DeltaTime]], the length of the last frame.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *dt* is below 0 and not -1. The error reports the line of the call.
+
+#### Remarks
+- Call it once per frame, before [[DrawParticles]]. A second call in the same frame makes the effects run twice as fast.
+- A *dt* above 0.1 counts as 0.1, so a long pause, such as a switch to another browser tab, cannot throw particles across walls. A *dt* of 0 moves nothing.
+- The interpreter and the pictures of the handbook use a fixed 1/60 second per frame. In the browser, [[DeltaTime]] follows the real frame time.
+- One update works through the emitters in the order in which they were created. Each emitter sends out the particles of its rate, feels the zones, moves its particles, lets them meet grounds and walls, and removes those whose life is over. Then the chain bursts of [[ParticleOnDeath]] and [[ParticleOnHit]] run.
+- To pause the effects, skip the call. For slow motion, pass a smaller *dt*. A fixed *dt*, such as `1 / 60`, gives the same result on every computer.
+- Before the first emitter is created, the call does nothing.
+
+#### Example
+```basic
+' A step of 1 second counts as 0.1, so particles with a life of 0.25 seconds survive it
+Dim puff As Integer = CreateParticles(100)
+ParticleRate puff, 0, 0.25
+ParticleBurst puff, 40
+UpdateParticles 1
+Print "after a step of 1 second: " & ParticleCount(puff)
+UpdateParticles 0.1
+UpdateParticles 0.1
+Print "after two more steps of 0.1: " & ParticleCount(puff)
+```
+```output
+after a step of 1 second: 40
+after two more steps of 0.1: 0
+```
+
+```basic runtime-error=5
+' Mistake: a time step cannot be negative; only -1 has a meaning
+Dim fx As Integer = CreateParticles(10)
+UpdateParticles -2
+```
+
+#### See also
+[[DrawParticles]] · [[DeltaTime]] · [[FixedStep]] · [[ParticleRate]] · [[particles]]
 
 ## UrlDecode {#ref-urldecode}
 

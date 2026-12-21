@@ -6,7 +6,7 @@ summary: The keywords, builtins and prelude names from Call to CUShort, with the
 
 This part of the reference covers every keyword and builtin whose name starts with C. Each entry gives the form, the
 rules and an example. The prelude class [[Channel]] and the procedure [[CpuCount]] are C names too, and chapter
-[[threads]] explains them.
+[[threads]] explains them. [[CreateParticles]] creates an emitter of the 2D particle engine of chapter [[particles]].
 
 ## Call {#ref-call}
 
@@ -2649,6 +2649,58 @@ mesh 1 has corners 0, 1, 2
 
 #### See also
 [[AddVertex]] · [[AddTriangle]] · [[VertexColor]] · [[3d-scenes]]
+
+## CreateParticles {#ref-createparticles}
+
+*Function*
+
+```syntax
+CreateParticles(*max* [, *image*])
+```
+
+Creates a 2D particle emitter and returns its handle. An emitter sends out particles for sparks, fire, smoke, rain or magic, and [[UpdateParticles]] and [[DrawParticles]] move and draw them. `CreateParticles` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *max* — the largest number of particles that are alive at once, an `Integer` from 1 to 20,000.
+- *image* — what each particle looks like: 0, the default, for a soft round dot; -1 for a streak, a soft line eight times as long as it is high; or an image handle from [[LoadImage]] or [[CreateImage]].
+
+#### Returns
+An `Integer` handle. The first emitter of a program gets 1, and a handle is never given out twice.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *max* is outside 1 to 20,000, or *image* is neither 0, -1 nor a live image.
+- Runtime error [[rt7]] (Out of memory) when 256 emitters are alive, or when the *max* values of all live emitters would add up to more than 100,000.
+- Both errors report the line of the call.
+
+#### Remarks
+- A new emitter is quiet: its rate is 0. [[ParticleRate]] makes it emit steadily, and [[ParticleBurst]] releases particles at once.
+- By default, each particle starts at the emitter's position and moves straight up at 60 pixels per second, up to 20 percent faster or slower. It lives 1 second and feels no gravity. It is white and 8 pixels wide. It fades in over the first tenth of its life and out over the last fifth, and it adds its light to what is behind it.
+- The emitter starts at the position 0, 0. [[ParticlePosition]] moves it.
+- The room for *max* particles is set aside at once, but only live particles cost time in each frame.
+- [[ParticlePreset]] creates an emitter with ready settings for a common effect.
+- The 3D emitters of [[CreateEmitter]] are a separate system.
+- Chapter [[particles]] explains emitters, the frame loop and the other particle commands.
+
+#### Example
+```basic
+' A new emitter is quiet until it gets a burst or a rate
+Dim glow As Integer = CreateParticles(300)
+Print "emitter " & glow & " has " & ParticleCount(glow) & " particles"
+ParticleBurst glow, 40
+Print "after the burst: " & ParticleCount(glow)
+```
+```output
+emitter 1 has 0 particles
+after the burst: 40
+```
+
+```basic runtime-error=5
+' Mistake: an emitter holds at least one particle
+Dim tiny As Integer = CreateParticles(0)
+```
+
+#### See also
+[[ParticlePreset]] · [[FreeParticles]] · [[ParticleRate]] · [[ParticleBurst]] · [[UpdateParticles]] · [[DrawParticles]] · [[particles]]
 
 ## CreatePivot {#ref-createpivot}
 

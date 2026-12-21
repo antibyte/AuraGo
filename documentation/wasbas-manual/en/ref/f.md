@@ -1,11 +1,11 @@
 ---
 id: reference-f
 title: False to Function
-summary: The keywords and builtins from False to Function, with their forms, rules and examples.
+summary: The keywords, builtins and prelude procedures from False to Function, with their forms, rules and examples.
 ---
 
-This part of the reference covers every keyword and builtin whose name starts with F. Each entry gives the form, the
-rules and an example.
+This part of the reference covers every keyword and builtin whose name starts with F, and the prelude procedures
+[[FreeParticles]] and [[FreeParticleZone]] of chapter [[particles]]. Each entry gives the form, the rules and an example.
 
 ## False {#ref-false}
 
@@ -802,6 +802,95 @@ image 3 is 48 pixels wide
 
 #### See also
 [[FreeSound]] · [[CreateImage]] · [[LoadImage]] · [[ImageWidth]]
+
+## FreeParticles {#ref-freeparticles}
+
+*Sub*
+
+```syntax
+FreeParticles *e*
+```
+
+Removes an emitter and all its particles. Its handle becomes invalid, and its room no longer counts against the limit of 100,000 particles. `FreeParticles` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *e* — the handle of a live emitter.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *e* is not a live emitter, for example when it was freed before. The error reports the line of the call.
+
+#### Remarks
+- A handle is never given out twice. A new emitter gets a new handle, so an old handle that a program kept by mistake raises error 5 instead of reaching the wrong emitter.
+- Links from [[ParticleOnDeath]] and [[ParticleOnHit]] that point at the freed emitter do nothing from then on.
+- Zones are not emitters: [[FreeParticleZone]] removes a zone.
+
+#### Example
+```basic
+' After FreeParticles, only the particles of the other emitter are left
+Dim puffs As Integer = CreateParticles(100)
+Dim glints As Integer = CreateParticles(100)
+ParticleBurst puffs, 30
+ParticleBurst glints, 20
+FreeParticles puffs
+Print "left: " & ParticleCount()
+Dim fresh As Integer = CreateParticles(100)
+Print "new handle: " & fresh
+```
+```output
+left: 20
+new handle: 513
+```
+
+```basic runtime-error=5
+' Mistake: the handle is no longer valid after the first FreeParticles
+Dim puffs As Integer = CreateParticles(100)
+FreeParticles puffs
+FreeParticles puffs
+```
+
+#### See also
+[[CreateParticles]] · [[FreeParticleZone]] · [[ParticleCount]] · [[particles]]
+
+## FreeParticleZone {#ref-freeparticlezone}
+
+*Sub*
+
+```syntax
+FreeParticleZone *z*
+```
+
+Removes a zone: a wind, an attractor, a ground or a wall. Its handle becomes invalid. `FreeParticleZone` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *z* — the handle of a live zone from [[ParticleWind]], [[ParticleAttractor]], [[ParticleGround]] or [[ParticleWall]].
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *z* is not a live zone. An emitter handle is not a zone. The error reports the line of the call.
+
+#### Remarks
+- Particles that stuck to a removed ground or wall stay where they are until they die.
+- At most 64 zones are alive at once, so freeing one makes room for a new one.
+- A zone handle is never given out twice.
+
+#### Example
+```basic
+' The ground is removed before the drops arrive, so none of them dies
+Dim drops As Integer = CreateParticles(40)
+ParticleMotion drops, 100, 90, 0, 0, 0, 0
+ParticleCollide drops, "die"
+Dim floor As Integer = ParticleGround(5)
+FreeParticleZone floor
+ParticleBurst drops, 40
+UpdateParticles 0.03125
+UpdateParticles 0.03125
+Print "drops left: " & ParticleCount(drops)
+```
+```output
+drops left: 40
+```
+
+#### See also
+[[ParticleGround]] · [[ParticleWall]] · [[ParticleWind]] · [[ParticleAttractor]] · [[MoveParticleZone]] · [[particles]]
 
 ## FreeSound {#ref-freesound}
 

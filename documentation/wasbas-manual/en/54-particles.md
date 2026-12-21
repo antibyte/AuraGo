@@ -616,34 +616,34 @@ Loop
 
 | Command | What it does |
 |---|---|
-| `CreateParticles` | creates an emitter |
-| `ParticlePreset` | creates a ready emitter: fire, smoke, explosion, sparks, embers, rain, snow or magic |
-| `FreeParticles` | removes an emitter and its particles |
-| `ParticleRate` | sets the particles per second and their life |
-| `ParticleMotion` | sets the speed, direction, spread and gravity |
-| `ParticleShape` | sets the area where particles start |
-| `ParticleLook` | sets the colour and size over the life |
-| `ParticleFade` | sets the opacity over the life |
-| `ParticleBlend` | sets normal, additive or multiply blending |
-| `ParticleSpin` | turns particles, or points them along their motion |
-| `ParticleDrag` | sets the air drag, and how strongly zones act |
-| `ParticleFrames` | plays image frames over the life |
-| `ParticleCollide` | sets what happens at grounds and walls |
-| `ParticleOnDeath` | bursts another emitter where a particle dies |
-| `ParticleOnHit` | bursts another emitter where a particle hits |
-| `ParticlePosition` | moves the emitter |
-| `ParticleBurst` | releases particles at once |
-| `ParticleBurstAt` | releases particles at once at another place |
-| `UpdateParticles` | moves all particles on by a time step |
-| `DrawParticles` | draws all emitters, or one |
-| `ParticleCount` | counts live particles |
-| `ParticleWind` | creates a wind zone |
-| `ParticleAttractor` | creates a zone that pulls or pushes |
-| `ParticleGround` | creates a ground line |
-| `ParticleWall` | creates a solid rectangle |
-| `MoveParticleZone` | moves a zone |
-| `ParticleZoneForce` | changes the force of a wind or an attractor |
-| `FreeParticleZone` | removes a zone |
+| [[CreateParticles]] | creates an emitter |
+| [[ParticlePreset]] | creates a ready emitter: fire, smoke, explosion, sparks, embers, rain, snow or magic |
+| [[FreeParticles]] | removes an emitter and its particles |
+| [[ParticleRate]] | sets the particles per second and their life |
+| [[ParticleMotion]] | sets the speed, direction, spread and gravity |
+| [[ParticleShape]] | sets the area where particles start |
+| [[ParticleLook]] | sets the colour and size over the life |
+| [[ParticleFade]] | sets the opacity over the life |
+| [[ParticleBlend]] | sets normal, additive or multiply blending |
+| [[ParticleSpin]] | turns particles, or points them along their motion |
+| [[ParticleDrag]] | sets the air drag, and how strongly zones act |
+| [[ParticleFrames]] | plays image frames over the life |
+| [[ParticleCollide]] | sets what happens at grounds and walls |
+| [[ParticleOnDeath]] | bursts another emitter where a particle dies |
+| [[ParticleOnHit]] | bursts another emitter where a particle hits |
+| [[ParticlePosition]] | moves the emitter |
+| [[ParticleBurst]] | releases particles at once |
+| [[ParticleBurstAt]] | releases particles at once at another place |
+| [[UpdateParticles]] | moves all particles on by a time step |
+| [[DrawParticles]] | draws all emitters, or one |
+| [[ParticleCount]] | counts live particles |
+| [[ParticleWind]] | creates a wind zone |
+| [[ParticleAttractor]] | creates a zone that pulls or pushes |
+| [[ParticleGround]] | creates a ground line |
+| [[ParticleWall]] | creates a solid rectangle |
+| [[MoveParticleZone]] | moves a zone |
+| [[ParticleZoneForce]] | changes the force of a wind or an attractor |
+| [[FreeParticleZone]] | removes a zone |
 
 ## Common mistakes
 

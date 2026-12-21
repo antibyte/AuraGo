@@ -798,6 +798,8 @@ None.
 - For a `Throw`, the line is the line of the `Throw` statement.
 - An error raised inside a built-in class, such as an empty [[Stack]], gives a line of the prelude file that
   [[RuntimeError.File]] names.
+- An error raised inside the procedures of the particle engine of chapter [[particles]], or of the threads of chapter
+  [[threads]], gives the line of your statement that called them, such as a [[ParticleBurst]] with a freed handle.
 
 #### Example
 ```basic
@@ -834,6 +836,8 @@ None.
 #### Remarks
 - The path is the one the project uses, such as `main.bas` or `src/util.bas`.
 - An error raised inside a built-in collection names the prelude file, such as `@prelude/collections.bas`.
+- An error raised inside the procedures of the particle engine of chapter [[particles]], or of the threads of chapter
+  [[threads]], names your file: the file of the statement that called them.
 
 #### Example
 ```basic

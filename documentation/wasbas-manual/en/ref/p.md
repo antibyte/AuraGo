@@ -1,7 +1,7 @@
 ---
 id: reference-p
 title: Paint to PSet
-summary: The entries from Paint to PSet, covering the QB graphics and music statements, sound, physics stepping, picking and projection results, two 3D transforms, array resizing, the Print statement, class properties and the pixel command.
+summary: The entries from Paint to PSet, covering the QB graphics and music statements, sound, the 2D particle procedures, physics stepping, picking and projection results, two 3D transforms, array resizing, the Print statement, class properties and the pixel command.
 ---
 
 This part of the reference covers the entries whose names run from Paint to PSet. `Paint`, `Palette`, `Play`, `Point`
@@ -9,7 +9,8 @@ and `PReset` belong to QB mode. `Print` has the most rules, so its
 entry lists the separators, the print zones and the number formats in full. `Preserve` is the option of `ReDim` that keeps
 values, and `Property` declares a member that reads and writes like a field. `PhysicsGravity` and `PhysicsStep` drive
 the physics world, `PickedEntity`, `PickedX`, `PickedY` and `PickedZ` read the last pick, `PointEntity` and
-`PositionEntity` place 3D entities, and `ProjectedX` and `ProjectedY` read the last projection.
+`PositionEntity` place 3D entities, and `ProjectedX` and `ProjectedY` read the last projection. The 22 entries from
+`ParticleAttractor` to `ParticleZoneForce` belong to the 2D particle engine of chapter [[particles]].
 
 ## Paint {#ref-paint}
 
@@ -88,6 +89,1185 @@ NEXT i%
 
 #### See also
 [[Screen]] · [[Paint]] · [[differences]]
+
+## ParticleAttractor {#ref-particleattractor}
+
+*Function*
+
+```syntax
+ParticleAttractor(*x*, *y*, *radius*, *strength*)
+```
+
+Creates a zone that pulls particles towards a point, or pushes them away, and returns its handle. `ParticleAttractor` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *x*, *y* — the centre in pixels.
+- *radius* — the distance in pixels at which the pull ends, a `Double` above 0.
+- *strength* — the pull at the centre in pixels per second squared. A negative value pushes particles away.
+
+#### Returns
+An `Integer` zone handle.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *radius* is 0 or less.
+- Runtime error [[rt7]] (Out of memory) when 64 zones are alive.
+
+#### Remarks
+- The pull falls off evenly from *strength* at the centre to nothing at *radius*. Particles further away feel nothing.
+- Every emitter feels the attractor, multiplied by the *zoneFactor* of [[ParticleDrag]]. An emitter with a *zoneFactor* of 0 ignores it.
+- [[MoveParticleZone]] moves the centre, and [[ParticleZoneForce]] changes the strength.
+- Some drag from [[ParticleDrag]] keeps particles from speeding up without end around the centre.
+
+#### Example
+```basic graphics frames=120 title="A pull on the left, a push on the right"
+' Dots drift to the right; the left zone pulls them in, the right zone pushes them away
+Screen 320, 180
+Dim drift As Integer = CreateParticles(800)
+ParticlePosition drift, 0, 90, True
+ParticleShape drift, "line", 0, 160
+ParticleRate drift, 200, 3
+ParticleMotion drift, 110, 0, 10, 0, 0, 0.3
+ParticleLook drift, RGB(150, 220, 255), RGB(80, 100, 255), 4, 3
+ParticleDrag drift, 0.6
+Dim pull As Integer = ParticleAttractor(110, 90, 70, 220)
+Dim push As Integer = ParticleAttractor(230, 90, 60, -260)
+Dim frame As Integer
+For frame = 1 To 120
+    UpdateParticles
+    Cls RGB(8, 10, 24)
+    Circle 110, 90, 70, RGB(40, 60, 90), False
+    Circle 230, 90, 60, RGB(90, 50, 50), False
+    DrawParticles drift
+    Flip
+Next
+FreeParticleZone push
+FreeParticleZone pull
+```
+
+#### See also
+[[ParticleWind]] · [[MoveParticleZone]] · [[ParticleZoneForce]] · [[FreeParticleZone]] · [[ParticleDrag]] · [[particles]]
+
+## ParticleBlend {#ref-particleblend}
+
+*Sub*
+
+```syntax
+ParticleBlend *e*, *mode*
+```
+
+Sets how the particles of an emitter mix with what is behind them. `ParticleBlend` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *e* — the handle of an emitter.
+- *mode* — 0 normal, 1 add or 2 multiply, the modes of [[SetBlend]].
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *e* is not a live emitter or *mode* is not 0, 1 or 2. The error reports the line of the call.
+
+#### Remarks
+- A new emitter adds (1). The light of its particles adds to the picture, so crowded particles glow white-hot. That suits fire, sparks, embers and magic.
+- Normal blending (0) paints each particle over the background, so dark smoke can cover what lies behind it. The oldest particles are drawn first.
+- Multiply (2) darkens what lies behind, for soot and shadows.
+- The mode applies to the particles of this emitter only. The [[SetBlend]] setting of the other drawing stays as it was.
+- The new mode also applies to the particles that are already alive.
+
+#### Example
+```basic graphics frames=90 title="Normal, add and multiply over a bright band"
+' The same grey puffs with three blend modes
+Screen 320, 180
+Dim i As Integer
+Dim puffs As Integer
+For i = 0 To 2
+    puffs = CreateParticles(300)
+    ParticlePosition puffs, 60 + i * 100, 150, True
+    ParticleShape puffs, "circle", 10, 4
+    ParticleRate puffs, 60, 2
+    ParticleMotion puffs, 40, 270, 15, 0, 0
+    ParticleLook puffs, RGB(120, 120, 120), RGB(70, 70, 80), 10, 34
+    ParticleFade puffs, 0.8, 0, 0.1, 0.5
+    ParticleBlend puffs, i
+Next
+Dim frame As Integer
+For frame = 1 To 90
+    UpdateParticles
+    Cls RGB(20, 24, 40)
+    Rect 0, 60, 320, 40, RGB(240, 200, 90)
+    DrawParticles
+    DrawText 36, 160, "normal", RGB(255, 255, 255)
+    DrawText 148, 160, "add", RGB(255, 255, 255)
+    DrawText 228, 160, "multiply", RGB(255, 255, 255)
+    Flip
+Next
+```
+
+#### See also
+[[SetBlend]] · [[ParticleLook]] · [[ParticleFade]] · [[DrawParticles]] · [[particles]]
+
+## ParticleBurst {#ref-particleburst}
+
+*Sub*
+
+```syntax
+ParticleBurst *e*, *count*
+```
+
+Releases *count* particles at once at the emitter's position. `ParticleBurst` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *e* — the handle of an emitter.
+- *count* — the number of particles, an `Integer` from 0 to 20,000.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *e* is not a live emitter or *count* is outside 0 to 20,000. The error reports the line of the call.
+
+#### Remarks
+- The particles start in the emitter's shape around its position, with the speed, direction, life and look of its settings, just like the particles of [[ParticleRate]].
+- Particles that do not fit into the emitter's *max* are dropped without an error.
+- The new particles first move at the next [[UpdateParticles]].
+- A burst works whatever the rate is. The presets `"explosion"` and `"sparks"` emit nothing until a burst.
+- [[ParticleBurstAt]] releases the particles at another place without moving the emitter.
+
+#### Example
+```basic
+' The emitter holds 100 particles, so the second burst fills it and the rest is dropped
+Dim pop As Integer = CreateParticles(100)
+ParticleBurst pop, 60
+Print "after 60: " & ParticleCount(pop)
+ParticleBurst pop, 250
+Print "after 250 more: " & ParticleCount(pop)
+```
+```output
+after 60: 60
+after 250 more: 100
+```
+
+#### See also
+[[ParticleBurstAt]] · [[ParticleRate]] · [[CreateParticles]] · [[ParticleOnDeath]] · [[particles]]
+
+## ParticleBurstAt {#ref-particleburstat}
+
+*Sub*
+
+```syntax
+ParticleBurstAt *e*, *x*, *y*, *count*
+```
+
+Releases *count* particles at once around the point *x*, *y*, without moving the emitter. `ParticleBurstAt` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *e* — the handle of an emitter.
+- *x*, *y* — the centre of the burst in pixels.
+- *count* — the number of particles, an `Integer` from 0 to 20,000.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *e* is not a live emitter or *count* is outside 0 to 20,000. The error reports the line of the call.
+
+#### Remarks
+- The particles start in the emitter's shape around *x*, *y*. The emitter keeps its position, so its rate goes on where it was.
+- One emitter can make many bursts in different places, such as a hit effect for every enemy.
+- Particles that do not fit are dropped without an error.
+
+#### Example
+```basic graphics frames=45 title="Three bursts from one emitter"
+' One explosion emitter bursts at three places, a quarter of a second apart
+Screen 320, 180
+Dim boom As Integer = ParticlePreset("explosion", 0, 0, 0.5)
+Dim frame As Integer
+For frame = 1 To 45
+    If frame = 1 Then ParticleBurstAt boom, 70, 90, 120
+    If frame = 15 Then ParticleBurstAt boom, 160, 70, 120
+    If frame = 30 Then ParticleBurstAt boom, 250, 100, 120
+    UpdateParticles
+    Cls RGB(10, 8, 20)
+    DrawParticles boom
+    Flip
+Next
+```
+
+#### See also
+[[ParticleBurst]] · [[ParticlePosition]] · [[ParticlePreset]] · [[particles]]
+
+## ParticleCollide {#ref-particlecollide}
+
+*Sub*
+
+```syntax
+ParticleCollide *e*, *mode* [, *bounce* [, *friction*]]
+```
+
+Sets what the particles of an emitter do when they meet a ground or a wall. `ParticleCollide` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *e* — the handle of an emitter.
+- *mode* — `"none"`, `"bounce"`, `"stick"` or `"die"`, in upper or lower case.
+- *bounce* — for `"bounce"`, the share of the speed into the surface that the particle keeps when it bounces back, from 0 to 1. The default is 0.4.
+- *friction* — the share of the speed along the surface that a contact takes away, from 0 to 1. The default is 0.2.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *e* is not a live emitter, *mode* is another word, or *bounce* or *friction* is outside 0 to 1. The error reports the line of the call.
+
+#### Remarks
+- `"none"`, the mode of a new emitter, lets particles pass through grounds and walls.
+- `"bounce"` sends a particle back. A particle that meets the surface at less than 30 pixels per second comes to rest on it.
+- `"stick"` stops a particle where it hits. It stays there, without gravity, until it dies.
+- `"die"` removes the particle at once. That does not count as a death for [[ParticleOnDeath]], but it fires [[ParticleOnHit]].
+- With `"bounce"` and `"stick"`, a contact faster than 30 pixels per second also fires [[ParticleOnHit]].
+- [[ParticleGround]] and [[ParticleWall]] make the surfaces. Make walls at least 10 pixels thick, because a particle that moves further in one update than the wall is thick can pass through it.
+- Burst particles are moved and collided in their first update. Only particles that the rate spawns during an update first meet surfaces in the next update.
+
+#### Example
+```basic graphics frames=90 title="Bounce, stick and die"
+' Three emitters drop dots onto the same ground, each with its own mode
+Screen 320, 180
+Dim floor As Integer = ParticleGround(140)
+Dim modes(2) As String
+modes(0) = "bounce"
+modes(1) = "stick"
+modes(2) = "die"
+Dim i As Integer
+Dim dots As Integer
+For i = 0 To 2
+    dots = CreateParticles(300)
+    ParticlePosition dots, 60 + i * 100, 20, True
+    ParticleShape dots, "line", 60, 0
+    ParticleRate dots, 60, 4
+    ParticleMotion dots, 20, 90, 10, 0, 300
+    ParticleLook dots, RGB(255, 210, 120), RGB(255, 120, 60), 5, 5
+    ParticleFade dots, 1, 1, 0, 0
+    ParticleCollide dots, modes(i), 0.6
+Next
+Dim frame As Integer
+For frame = 1 To 90
+    UpdateParticles
+    Cls RGB(14, 16, 32)
+    Rect 0, 140, 320, 40, RGB(40, 44, 70)
+    DrawParticles
+    DrawText 36, 152, "bounce", RGB(220, 220, 240)
+    DrawText 140, 152, "stick", RGB(220, 220, 240)
+    DrawText 248, 152, "die", RGB(220, 220, 240)
+    Flip
+Next
+```
+
+#### See also
+[[ParticleGround]] · [[ParticleWall]] · [[ParticleOnHit]] · [[particles]]
+
+## ParticleCount {#ref-particlecount}
+
+*Function*
+
+```syntax
+ParticleCount([*e*])
+```
+
+Returns the number of live particles of one emitter, or of all emitters. `ParticleCount` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *e* — the handle of an emitter. 0, the default, counts the particles of all emitters.
+
+#### Returns
+An `Integer` of 0 or more. Before the first emitter is created, it is 0.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *e* is neither 0 nor a live emitter. The error reports the line of the call.
+
+#### Remarks
+- The count changes only in [[UpdateParticles]], [[ParticleBurst]], [[ParticleBurstAt]] and [[FreeParticles]].
+- With the same time steps, the engine gives the same counts in the browser, in the interpreter and in exported apps, so a test can print them.
+- A heads-up display can show the count, to check how busy an effect is.
+
+#### Example
+```basic
+' Two emitters, counted one by one and together
+Dim sparks As Integer = CreateParticles(100)
+Dim smoke As Integer = CreateParticles(100)
+ParticleBurst sparks, 30
+ParticleBurst smoke, 20
+Print "sparks " & ParticleCount(sparks) & ", smoke " & ParticleCount(smoke) & ", all " & ParticleCount()
+```
+```output
+sparks 30, smoke 20, all 50
+```
+
+#### See also
+[[CreateParticles]] · [[UpdateParticles]] · [[particles]]
+
+## ParticleDrag {#ref-particledrag}
+
+*Sub*
+
+```syntax
+ParticleDrag *e*, *drag* [, *zoneFactor*]
+```
+
+Slows the particles of an emitter down, as air does, and sets how strongly zones act on them. `ParticleDrag` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *e* — the handle of an emitter.
+- *drag* — 0 or more. In each update, the speed of every particle is multiplied by 1 / (1 + *drag* × *dt*).
+- *zoneFactor* — 0 or more. It multiplies the force of every wind and attractor for this emitter. The default is 1, and 0 makes the emitter ignore winds and attractors.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *e* is not a live emitter, or *drag* or *zoneFactor* is below 0. The error reports the line of the call.
+
+#### Remarks
+- A new emitter has no drag and a *zoneFactor* of 1.
+- At 60 frames per second, a drag of 1 takes away half the speed in about 0.7 seconds, and a drag of 4 in less than 0.2 seconds. Fast bursts with strong drag spread quickly and then hang in the air, like an explosion.
+- Drag acts on all live particles of the emitter from the next update.
+- The *zoneFactor* does not change grounds and walls; [[ParticleCollide]] decides about those.
+- An emitter with a *zoneFactor* of 0 skips the zones, which also saves time.
+
+#### Example
+```basic graphics frames=40 title="The same burst without drag and with a drag of 3"
+' Left: no drag, the ring keeps growing. Right: a drag of 3, the ring slows down and hangs
+Screen 320, 180
+Dim loose As Integer = CreateParticles(300)
+Dim held As Integer = CreateParticles(300)
+ParticlePosition loose, 90, 90, True
+ParticlePosition held, 230, 90, True
+ParticleMotion loose, 120, 0, 180, 0, 0, 0
+ParticleMotion held, 120, 0, 180, 0, 0, 0
+ParticleRate loose, 0, 2
+ParticleRate held, 0, 2
+ParticleLook loose, RGB(255, 200, 90), RGB(255, 90, 40), 5, 3
+ParticleLook held, RGB(120, 220, 255), RGB(60, 90, 255), 5, 3
+ParticleDrag held, 3
+ParticleBurst loose, 200
+ParticleBurst held, 200
+Dim frame As Integer
+For frame = 1 To 40
+    UpdateParticles
+    Cls RGB(10, 10, 24)
+    DrawParticles
+    Flip
+Next
+```
+
+#### See also
+[[ParticleMotion]] · [[ParticleWind]] · [[ParticleAttractor]] · [[particles]]
+
+## ParticleFade {#ref-particlefade}
+
+*Sub*
+
+```syntax
+ParticleFade *e*, *startAlpha*, *endAlpha* [, *fadeIn* [, *fadeOut*]]
+```
+
+Sets how opaque the particles of an emitter are over their life. `ParticleFade` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *e* — the handle of an emitter.
+- *startAlpha*, *endAlpha* — the opacity at the start and at the end of the life, from 0 (invisible) to 1 (solid).
+- *fadeIn* — the first part of the life, as a fraction from 0 to 1, over which a particle fades in from nothing. The default is 0.1.
+- *fadeOut* — the last part of the life over which it fades out to nothing. The default is 0.2.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *e* is not a live emitter, an alpha is outside 0 to 1, a fade is below 0, or *fadeIn* and *fadeOut* add up to more than 1. The error reports the line of the call.
+
+#### Remarks
+- The opacity goes evenly from *startAlpha* to *endAlpha* over the life, and the two fades soften the start and the end.
+- A new emitter has the values 1, 1, 0.1 and 0.2: solid, with a soft start and a soft end.
+- `ParticleFade e, 1, 1, 0, 0` keeps particles solid until they vanish.
+- The change also applies to the particles that are already alive. Each emitter keeps one table of opacities and colours over the life, and `ParticleFade` and [[ParticleLook]] rebuild it at once.
+- [[SetAlpha]] multiplies the opacity of every particle as it is drawn.
+
+#### Example
+```basic graphics frames=120 title="Hard edges on the left, soft fades on the right"
+' The same rising dots, solid on the left and faded on the right
+Screen 320, 180
+Dim hard As Integer = CreateParticles(400)
+Dim soft As Integer = CreateParticles(400)
+ParticlePosition hard, 100, 170, True
+ParticlePosition soft, 220, 170, True
+ParticleRate hard, 80, 2
+ParticleRate soft, 80, 2
+ParticleMotion hard, 70, 270, 6, 0, 0, 0
+ParticleMotion soft, 70, 270, 6, 0, 0, 0
+ParticleLook hard, RGB(255, 190, 90), RGB(255, 190, 90), 7, 7
+ParticleLook soft, RGB(255, 190, 90), RGB(255, 190, 90), 7, 7
+ParticleFade hard, 1, 1, 0, 0
+ParticleFade soft, 1, 0, 0.5, 0.3
+Dim frame As Integer
+For frame = 1 To 120
+    UpdateParticles
+    Cls RGB(12, 12, 28)
+    DrawParticles
+    Flip
+Next
+```
+
+#### See also
+[[ParticleLook]] · [[ParticleBlend]] · [[SetAlpha]] · [[particles]]
+
+## ParticleFrames {#ref-particleframes}
+
+*Sub*
+
+```syntax
+ParticleFrames *e*, *first*, *last* [, *loops*]
+```
+
+Sets which frames of its image a particle shows over its life. `ParticleFrames` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *e* — the handle of an emitter whose image has frames from [[SetFrames]].
+- *first*, *last* — the first and the last frame, `Integer` values from 0 to one less than the [[FrameCount]] of the image. *first* must not be greater than *last*.
+- *loops* — how often a particle steps from *first* to *last* over its life, an `Integer` of 0 or more. The default is 1. With 0, each particle shows one frame from *first* to *last*, picked at random when it starts.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *e* is not a live emitter, a frame is outside the image, *first* is greater than *last*, or *loops* is below 0. The built-in dot and streak have only frame 0. The error reports the line of the call.
+
+#### Remarks
+- Split the image with [[SetFrames]] before you create the emitter with [[CreateParticles]], then choose the frames.
+- A new emitter shows frame 0.
+- The frames step evenly over the life, so a particle with a longer life plays them more slowly.
+- A *loops* of 0 with several frames gives variety, such as leaves or confetti of different shapes from one sheet.
+- The change also applies to the particles that are alive, except with loops 0, where each live particle keeps the frame it picked at birth.
+
+#### Example
+```basic graphics frames=90 title="Three shapes, picked at random"
+' A sheet of three 6 by 6 frames: a square, a plus and a dot
+Screen 320, 180
+Dim sheet As Integer = CreateImage(18, 6)
+Dim x As Integer
+Dim y As Integer
+For y = 0 To 5
+    For x = 0 To 5
+        SetPixel sheet, x, y, RGB(255, 255, 255)
+        If x = 2 Or x = 3 Or y = 2 Or y = 3 Then SetPixel sheet, 6 + x, y, RGB(255, 255, 255)
+        If x >= 2 And x <= 3 And y >= 2 And y <= 3 Then SetPixel sheet, 12 + x, y, RGB(255, 255, 255)
+    Next
+Next
+SetFrames sheet, 6, 6
+Dim flakes As Integer = CreateParticles(500, sheet)
+ParticlePosition flakes, 160, -10, True
+ParticleShape flakes, "line", 340, 0
+ParticleRate flakes, 120, 3
+ParticleMotion flakes, 80, 90, 20, 0, 20
+ParticleLook flakes, RGB(255, 255, 255), RGB(160, 200, 255), 12, 12
+ParticleFrames flakes, 0, 2, 0
+ParticleSpin flakes, -120, 120
+ParticleBlend flakes, 0
+Dim frame As Integer
+For frame = 1 To 90
+    UpdateParticles
+    Cls RGB(16, 24, 48)
+    DrawParticles
+    Flip
+Next
+```
+
+#### See also
+[[SetFrames]] · [[FrameCount]] · [[CreateParticles]] · [[CreateImage]] · [[particles]]
+
+## ParticleGround {#ref-particleground}
+
+*Function*
+
+```syntax
+ParticleGround(*y*)
+```
+
+Creates a ground, a horizontal line at the height *y* that particles meet on their way down, and returns its zone handle. `ParticleGround` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *y* — the height of the line in pixels, a `Double`.
+
+#### Returns
+An `Integer` zone handle. The first zone of a program gets 257.
+
+#### Errors
+Runtime error [[rt7]] (Out of memory) when 64 zones are alive.
+
+#### Remarks
+- The ground reaches across the whole world from left to right. A particle meets it when it crosses the line downwards in an update. A particle that moves up through the line passes.
+- Only emitters with a mode from [[ParticleCollide]] meet the ground. The particles of other emitters pass through.
+- The test is exact, so no particle can pass through a ground, however fast it is.
+- [[MoveParticleZone]] changes its height, and [[FreeParticleZone]] removes it. [[ParticleZoneForce]] does not apply to a ground.
+
+#### Example
+```basic
+' Two emitters drop 40 particles onto one ground; one emitter bounces, the other dies
+Dim floor As Integer = ParticleGround(5)
+Dim balls As Integer = CreateParticles(40)
+Dim drops As Integer = CreateParticles(40)
+ParticleMotion balls, 100, 90, 0, 0, 0, 0
+ParticleMotion drops, 100, 90, 0, 0, 0, 0
+ParticleCollide balls, "bounce"
+ParticleCollide drops, "die"
+ParticleBurst balls, 40
+ParticleBurst drops, 40
+UpdateParticles 0.03125
+UpdateParticles 0.03125
+Print "ground " & floor & ": bounced " & ParticleCount(balls) & ", died " & (40 - ParticleCount(drops))
+```
+```output
+ground 257: bounced 40, died 40
+```
+
+#### See also
+[[ParticleWall]] · [[ParticleCollide]] · [[MoveParticleZone]] · [[FreeParticleZone]] · [[particles]]
+
+## ParticleLook {#ref-particlelook}
+
+*Sub*
+
+```syntax
+ParticleLook *e*, *startColor*, *endColor*, *startSize*, *endSize* [, *midColor* [, *sizeSpread*]]
+```
+
+Sets the colour and the size of the particles of an emitter over their life. `ParticleLook` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *e* — the handle of an emitter.
+- *startColor*, *endColor* — the colours at the start and at the end of the life, as [[RGB]] makes them.
+- *startSize*, *endSize* — the drawn width in pixels at the start and at the end, `Double` values of 0 or more.
+- *midColor* — a colour at half the life, or -1, the default, for none. With a middle colour, the colour goes from *startColor* to *midColor* and on to *endColor*.
+- *sizeSpread* — varies the size of each particle by up to this fraction, from 0 to 1. The default is 0.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *e* is not a live emitter, a size is below 0, or *sizeSpread* is outside 0 to 1. The error reports the line of the call.
+
+#### Remarks
+- A new emitter is white, and 8 pixels wide from start to end.
+- The colour of an image particle multiplies the image, so white pixels take the colour fully. The built-in dot and streak take it fully too.
+- The size is the drawn width. An image keeps its proportions, and the streak (image -1 of [[CreateParticles]]) is an eighth as high as it is long, but at least 1 pixel high.
+- The change also applies to the particles that are already alive. Each emitter keeps one table of colours and opacities over the life, and `ParticleLook` and [[ParticleFade]] rebuild it at once. This is unlike [[EmitterLook]] of the 3D emitters, which changes only the particles that start afterwards.
+- With additive blending, dark colours fade towards nothing, so an end colour near black gives a soft finish.
+- A colour keeps only its low 24 bits.
+
+#### Example
+```basic graphics frames=90 title="A column that turns blue at once"
+' At frame 60, ParticleLook gives the column new colours, and every live particle changes
+Screen 320, 180
+Dim column As Integer = CreateParticles(500)
+ParticlePosition column, 160, 170, True
+ParticleShape column, "line", 30, 0
+ParticleRate column, 120, 1.5
+ParticleMotion column, 90, 270, 4, 0, 0
+ParticleLook column, RGB(255, 255, 220), RGB(120, 0, 0), 12, 3, RGB(255, 170, 40)
+Dim frame As Integer
+For frame = 1 To 90
+    If frame = 60 Then ParticleLook column, RGB(230, 250, 255), RGB(0, 0, 120), 12, 3, RGB(60, 150, 255)
+    UpdateParticles
+    Cls RGB(8, 8, 20)
+    DrawParticles
+    Flip
+Next
+```
+
+The picture shows frame 90. Every particle is blue, including those that started yellow before frame 60.
+
+#### See also
+[[ParticleFade]] · [[ParticleBlend]] · [[RGB]] · [[EmitterLook]] · [[particles]]
+
+## ParticleMotion {#ref-particlemotion}
+
+*Sub*
+
+```syntax
+ParticleMotion *e*, *speed*, *direction*, *spread*, *gravityX*, *gravityY* [, *speedSpread*]
+```
+
+Sets how fast and in which direction new particles start, and the gravity on all of them. `ParticleMotion` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *e* — the handle of an emitter.
+- *speed* — the start speed in pixels per second, 0 or more.
+- *direction* — the direction in degrees: 0 right, 90 down, 180 left and 270 up, as for [[DrawSprite]].
+- *spread* — the half angle of the cone in which particles start, from 0 to 180. 0 sends all of them in *direction*, and 180 sends them every way.
+- *gravityX*, *gravityY* — an acceleration in pixels per second squared. A positive *gravityY* pulls down, and a negative one lifts.
+- *speedSpread* — varies the speed of each particle by up to this fraction, from 0 to 1. The default is 0.2.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *e* is not a live emitter, *speed* is below 0, *spread* is outside 0 to 180, or *speedSpread* is outside 0 to 1. The error reports the line of the call.
+
+#### Remarks
+- A new emitter sends particles straight up at 60 pixels per second, up to 20 percent faster or slower, without spread or gravity.
+- Speed, direction and spread apply to the particles that start afterwards. Gravity acts on all live particles.
+- At the usual screen sizes, a gravity of about 200 to 400 looks like falling objects. Smoke and flames use a small negative *gravityY*.
+
+#### Example
+```basic graphics frames=90 title="Two fountains, one in a side wind"
+' Both fountains are alike, but the right one also has a gravity to the right
+Screen 320, 180
+Dim calm As Integer = CreateParticles(500)
+Dim windy As Integer = CreateParticles(500)
+ParticlePosition calm, 90, 170, True
+ParticlePosition windy, 210, 170, True
+ParticleRate calm, 120, 1.6
+ParticleRate windy, 120, 1.6
+ParticleMotion calm, 160, 270, 10, 0, 200
+ParticleMotion windy, 160, 270, 10, 60, 200
+ParticleLook calm, RGB(160, 230, 255), RGB(40, 90, 220), 6, 2
+ParticleLook windy, RGB(160, 230, 255), RGB(40, 90, 220), 6, 2
+Dim frame As Integer
+For frame = 1 To 90
+    UpdateParticles
+    Cls RGB(8, 12, 28)
+    DrawParticles
+    Flip
+Next
+```
+
+#### See also
+[[ParticleRate]] · [[ParticleShape]] · [[ParticleDrag]] · [[ParticleWind]] · [[particles]]
+
+## ParticleOnDeath {#ref-particleondeath}
+
+*Sub*
+
+```syntax
+ParticleOnDeath *e*, *target*, *count* [, *inherit*]
+```
+
+Links two emitters: whenever a particle of *e* dies of old age, the emitter *target* bursts *count* particles where it died. `ParticleOnDeath` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *e* — the handle of the emitter whose particles die.
+- *target* — the handle of the emitter that bursts. It may be *e* itself.
+- *count* — the number of particles per death, an `Integer` from 0 to 1000. 0 removes the link.
+- *inherit* — the share of the dying particle's velocity that the new particles take on, from 0 to 1. The default is 0.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *e* is not a live emitter, *count* is outside 0 to 1000, *target* is not a live emitter and *count* is above 0, or *inherit* is outside 0 to 1. A *count* of 0 removes the link without checking *target*. The error reports the line of the call.
+
+#### Remarks
+- Each emitter has one death link, and a new call replaces it.
+- Only a death of old age counts. A particle removed by the `"die"` mode of [[ParticleCollide]] fires [[ParticleOnHit]] instead, and [[FreeParticles]] fires nothing.
+- The bursts run after every emitter has moved in [[UpdateParticles]], and their particles first move in the next update, so a chain never runs away inside one call.
+- A link from an emitter to itself makes crackling chains, and the *max* of the emitter limits them.
+- At most 4096 bursts wait per update, and further ones are dropped.
+- If *target* is freed later, the link does nothing.
+- The new particles take the shape, speed and look of *target*, plus the inherited velocity.
+
+#### Example
+```basic
+' A link to itself: every spark that dies of age bursts 2 new sparks, until the emitter is full
+Dim sparks As Integer = CreateParticles(50)
+ParticleRate sparks, 0, 0.2
+ParticleOnDeath sparks, sparks, 2
+ParticleBurst sparks, 10
+Dim i As Integer
+For i = 1 To 12
+    UpdateParticles 0.0625
+    If i Mod 4 = 0 Then Print "after " & i & " updates: " & ParticleCount(sparks)
+Next
+```
+```output
+after 4 updates: 20
+after 8 updates: 40
+after 12 updates: 50
+```
+
+Each generation lives 0.2 seconds and dies in its fourth update. 10 deaths give 20 sparks, and 20 deaths give 40. The 80 sparks of the fourth generation (the 10 starting particles are the first) do not fit into the 50 places, so 30 of them are dropped.
+
+#### See also
+[[ParticleOnHit]] · [[ParticleBurst]] · [[ParticleRate]] · [[particles]]
+
+## ParticleOnHit {#ref-particleonhit}
+
+*Sub*
+
+```syntax
+ParticleOnHit *e*, *target*, *count* [, *inherit*]
+```
+
+Links two emitters: whenever a particle of *e* hits a ground or a wall, the emitter *target* bursts *count* particles where it hit. `ParticleOnHit` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *e* — the handle of the emitter whose particles hit.
+- *target* — the handle of the emitter that bursts. It may be *e* itself.
+- *count* — the number of particles per hit, an `Integer` from 0 to 1000. 0 removes the link.
+- *inherit* — the share of the velocity the particle leaves the contact with (after bounce, stick or die) that the new particles take on, from 0 to 1. The default is 0.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *e* is not a live emitter, *count* is outside 0 to 1000, *target* is not a live emitter and *count* is above 0, or *inherit* is outside 0 to 1. A *count* of 0 removes the link without checking *target*. The error reports the line of the call.
+
+#### Remarks
+- A hit is a collision of the `"die"` mode of [[ParticleCollide]], or a `"bounce"` or `"stick"` contact faster than 30 pixels per second. The limit keeps particles that rest on a surface from firing again and again.
+- Each emitter has one hit link, and a new call replaces it.
+- The bursts run at the end of [[UpdateParticles]], like those of [[ParticleOnDeath]], and share its limit of 4096 per update.
+- Rain with a hit link to a small splash emitter makes splashes on the street.
+
+#### Example
+```basic
+' Each drop that dies on the ground bursts 2 splash particles
+Dim floor As Integer = ParticleGround(5)
+Dim drops As Integer = CreateParticles(40)
+Dim splash As Integer = CreateParticles(100)
+ParticleMotion drops, 100, 90, 0, 0, 0, 0
+ParticleCollide drops, "die"
+ParticleOnHit drops, splash, 2
+ParticleBurst drops, 40
+UpdateParticles 0.03125
+Print "after 1 update: " & ParticleCount(drops) & " drops, " & ParticleCount(splash) & " splashes"
+UpdateParticles 0.03125
+Print "after 2 updates: " & ParticleCount(drops) & " drops, " & ParticleCount(splash) & " splashes"
+```
+```output
+after 1 update: 40 drops, 0 splashes
+after 2 updates: 0 drops, 80 splashes
+```
+
+#### See also
+[[ParticleOnDeath]] · [[ParticleCollide]] · [[ParticleGround]] · [[ParticleWall]] · [[particles]]
+
+## ParticlePosition {#ref-particleposition}
+
+*Sub*
+
+```syntax
+ParticlePosition *e*, *x*, *y* [, *jump*]
+```
+
+Moves an emitter to *x*, *y*. `ParticlePosition` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *e* — the handle of an emitter.
+- *x*, *y* — the new position in pixels, as `Double` values. The particles are drawn through the camera, so with the camera on these are world coordinates.
+- *jump* — `True` moves the emitter without a trail. The default is `False`.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *e* is not a live emitter. The error reports the line of the call.
+
+#### Remarks
+- In the next [[UpdateParticles]], the particles from [[ParticleRate]] start spread out along the way from the old position to the new one. So a fast emitter leaves an even trail instead of clumps.
+- Use *jump* for the first placement and for a teleport. Otherwise, the first update of an emitter with a rate draws a line of particles from the position 0, 0.
+- Particles that are already out stay where they are, because they move in the world, not with the emitter.
+- A new emitter is at 0, 0. [[ParticlePreset]] places its emitter at the point you give.
+
+#### Example
+```basic graphics frames=36 title="A trail, and jumps without one"
+' Both emitters fly right at 480 pixels per second; the top one leaves a trail, the bottom one jumps
+Screen 320, 180
+Dim smooth As Integer = CreateParticles(600)
+Dim beads As Integer = CreateParticles(600)
+ParticleRate smooth, 300, 1
+ParticleRate beads, 300, 1
+ParticleMotion smooth, 0, 0, 0, 0, 0, 0
+ParticleMotion beads, 0, 0, 0, 0, 0, 0
+ParticleLook smooth, RGB(255, 230, 140), RGB(255, 90, 30), 6, 2
+ParticleLook beads, RGB(140, 230, 255), RGB(30, 90, 255), 6, 2
+ParticlePosition smooth, 10, 60, True
+ParticlePosition beads, 10, 120, True
+Dim frame As Integer
+For frame = 1 To 36
+    ParticlePosition smooth, 10 + frame * 8, 60
+    ParticlePosition beads, 10 + frame * 8, 120, True
+    UpdateParticles
+    Cls RGB(10, 10, 24)
+    DrawParticles
+    Flip
+Next
+```
+
+#### See also
+[[ParticleBurstAt]] · [[ParticleShape]] · [[CreateParticles]] · [[particles]]
+
+## ParticlePreset {#ref-particlepreset}
+
+*Function*
+
+```syntax
+ParticlePreset(*name*, *x*, *y* [, *scale*])
+```
+
+Creates an emitter with ready settings for a common effect, places it at *x*, *y* and returns its handle. `ParticlePreset` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *name* — the effect, in upper or lower case: `"fire"`, `"smoke"`, `"explosion"`, `"sparks"`, `"embers"`, `"rain"`, `"snow"` or `"magic"`.
+- *x*, *y* — the position of the emitter in pixels.
+- *scale* — multiplies sizes, speeds, gravity and the size of the shape, a `Double` above 0. The default is 1.
+
+#### Returns
+An `Integer` emitter handle, the same kind that [[CreateParticles]] returns.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) for any other *name*, or for a *scale* of 0 or less.
+- Runtime error [[rt7]] (Out of memory) when 256 emitters are alive, or when the total capacity would go above 100,000.
+
+#### Remarks
+The presets at scale 1:
+
+| Preset | Look | Room, and particles per second |
+|---|---|---|
+| `"fire"` | a flame 30 pixels wide, yellow through orange to dark red, additive | 600, 140 |
+| `"smoke"` | grey puffs that grow from 14 to 70 pixels, normal blend | 300, 22 |
+| `"explosion"` | hot sparks in every direction that slow down quickly | 400, bursts only |
+| `"sparks"` | fast streaks that point along their motion, fall and bounce | 500, bursts only |
+| `"embers"` | small glowing dots that drift upwards | 300, 30 |
+| `"rain"` | blue-grey streaks along a line 1.3 screen widths wide, which die on grounds and walls | 1500, 600 |
+| `"snow"` | white flakes along the same line, which stick to grounds and walls | 1200, 90 |
+| `"magic"` | violet and blue sparkles from a ring | 400, 60 |
+
+- *scale* does not change the room for particles.
+- The emitter is an ordinary one, so you can change every setting afterwards, for example with [[ParticleLook]] for a green fire.
+- `"explosion"` and `"sparks"` emit nothing until [[ParticleBurst]] or [[ParticleBurstAt]].
+- `"rain"` and `"snow"` measure their line with [[ScreenWidth]] when they are created, so open the screen with [[Screen]] first. They and `"sparks"` collide only with the zones of [[ParticleGround]] and [[ParticleWall]].
+- Wind and attractors act on embers 1.5 times as strongly, on snow 1.6 times as strongly, and on rain only 0.4 times as strongly.
+
+#### Example
+```basic graphics frames=120 title="Four presets at a smaller scale"
+' Fire, smoke and magic run by themselves; the explosion waits for bursts
+Screen 320, 180
+Dim fire As Integer = ParticlePreset("fire", 50, 150, 0.6)
+Dim smoke As Integer = ParticlePreset("smoke", 130, 150, 0.6)
+Dim magic As Integer = ParticlePreset("magic", 210, 100, 0.8)
+Dim boom As Integer = ParticlePreset("explosion", 280, 90, 0.5)
+Dim frame As Integer
+For frame = 1 To 120
+    If frame Mod 40 = 30 Then ParticleBurst boom, 150
+    UpdateParticles
+    Cls RGB(10, 10, 26)
+    DrawParticles
+    Flip
+Next
+```
+
+```basic runtime-error=5
+' Mistake: there is no preset called lava
+Dim lava As Integer = ParticlePreset("lava", 160, 90)
+```
+
+#### See also
+[[CreateParticles]] · [[ParticleBurst]] · [[ParticleLook]] · [[particles]]
+
+## ParticleRate {#ref-particlerate}
+
+*Sub*
+
+```syntax
+ParticleRate *e*, *perSecond* [, *life* [, *lifeSpread*]]
+```
+
+Sets how many particles an emitter sends out per second, and how long each particle lives. `ParticleRate` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *e* — the handle of an emitter.
+- *perSecond* — the particles per second, 0 or more. 0 stops the stream.
+- *life* — the life of each new particle in seconds, above 0. The default is 1.
+- *lifeSpread* — varies the life of each particle by up to this fraction, from 0 to 1. The default is 0.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *e* is not a live emitter, *perSecond* is below 0, *life* is 0 or less, or *lifeSpread* is outside 0 to 1. The error reports the line of the call.
+
+#### Remarks
+- Each call sets all three values, so `ParticleRate e, 0` also sets the life back to 1 second. Pass the life again when you stop a stream, as in `ParticleRate e, 0, 2`.
+- The particles of one update start spread over the time and the path of that update, so a stream stays smooth at any frame rate. Fractions carry over: at 30 per second and 60 frames per second, a particle starts every second frame.
+- A full emitter sends nothing until old particles die. The excess is dropped; there is no backlog.
+- The life also applies to [[ParticleBurst]], [[ParticleBurstAt]] and chain bursts. A rate of 0 with a life suits an emitter that only bursts.
+- When the rate stops, the particles that are out live to their end.
+
+#### Example
+```basic
+' 40 particles per second for half a second, then the stream stops
+Dim stream As Integer = CreateParticles(200)
+ParticleRate stream, 40
+Dim i As Integer
+For i = 1 To 8
+    UpdateParticles 0.0625
+Next
+Print "after 8 updates of 1/16 second: " & ParticleCount(stream)
+ParticleRate stream, 0
+UpdateParticles 0.0625
+UpdateParticles 0.0625
+Print "after 2 more without a rate: " & ParticleCount(stream)
+```
+```output
+after 8 updates of 1/16 second: 20
+after 2 more without a rate: 20
+```
+
+#### See also
+[[ParticleBurst]] · [[ParticleMotion]] · [[UpdateParticles]] · [[particles]]
+
+## ParticleShape {#ref-particleshape}
+
+*Sub*
+
+```syntax
+ParticleShape *e*, *shape* [, *width* [, *height*]]
+```
+
+Sets the area around the emitter's position where new particles start. `ParticleShape` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *e* — the handle of an emitter.
+- *shape* — one of these words, in upper or lower case:
+  - `"point"`: all particles start at the position;
+  - `"line"`: on a line from -*width*/2, -*height*/2 to *width*/2, *height*/2 around the position;
+  - `"circle"`: inside an ellipse with the radii *width* and *height*;
+  - `"ring"`: on the edge of that ellipse;
+  - `"rect"`: inside a rectangle of *width* by *height* pixels, centred on the position.
+- *width*, *height* — the size in pixels, 0 or more. The defaults are 0.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *e* is not a live emitter, *shape* is another word, or a size is below 0. The error reports the line of the call.
+
+#### Remarks
+- A new emitter has the shape `"point"`.
+- The shape only sets where particles start. Their direction still comes from [[ParticleMotion]].
+- A wide `"line"` above the screen makes rain or snow, and a `"ring"` makes portals and halos.
+- The shape moves with the emitter, as [[ParticlePosition]] describes.
+
+#### Example
+```basic graphics title="The five shapes"
+' Each emitter bursts 200 dots that do not move, so the picture shows where particles start
+Screen 320, 180
+Dim names(4) As String
+Dim wide(4) As Double
+Dim high(4) As Double
+names(0) = "point"
+names(1) = "line"
+names(2) = "circle"
+names(3) = "ring"
+names(4) = "rect"
+wide(1) = 48
+wide(2) = 24
+high(2) = 24
+wide(3) = 24
+high(3) = 24
+wide(4) = 44
+high(4) = 44
+Dim i As Integer
+Dim dots As Integer
+For i = 0 To 4
+    dots = CreateParticles(200)
+    ParticlePosition dots, 32 + i * 64, 80, True
+    ParticleShape dots, names(i), wide(i), high(i)
+    ParticleMotion dots, 0, 0, 0, 0, 0, 0
+    ParticleFade dots, 1, 1, 0, 0
+    ParticleLook dots, RGB(130, 210, 255), RGB(130, 210, 255), 3, 3
+    ParticleBurst dots, 200
+Next
+Cls RGB(10, 14, 30)
+DrawParticles
+For i = 0 To 4
+    DrawText 14 + i * 64, 136, names(i), RGB(210, 210, 230)
+Next
+Flip
+```
+
+#### See also
+[[ParticlePosition]] · [[ParticleMotion]] · [[CreateParticles]] · [[particles]]
+
+## ParticleSpin {#ref-particlespin}
+
+*Sub*
+
+```syntax
+ParticleSpin *e*, *minSpin*, *maxSpin* [, *align*]
+```
+
+Makes the particles of an emitter turn, or point along their motion. `ParticleSpin` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *e* — the handle of an emitter.
+- *minSpin*, *maxSpin* — the range of turn rates in degrees per second. Each new particle gets a random rate from this range and a random start angle. A negative rate turns anticlockwise.
+- *align* — `True` points each particle along its motion instead of turning it. The default is `False`.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *e* is not a live emitter or *minSpin* is greater than *maxSpin*. The error reports the line of the call.
+
+#### Remarks
+- A new emitter does not turn its particles.
+- Turning shows only on images that are not round. The built-in dot looks the same at every angle.
+- *align* suits the streak (image -1 of [[CreateParticles]]) for rain and sparks, and images of arrows or leaves. It costs a little more time per particle.
+- The turn rate is given to each particle when it starts, so a change affects only new particles.
+
+#### Example
+```basic graphics frames=90 title="Confetti that tumbles"
+' Small white squares, tinted three ways, turn as they fall
+Screen 320, 180
+Dim chip As Integer = CreateImage(4, 4)
+Dim x As Integer
+Dim y As Integer
+For y = 0 To 3
+    For x = 0 To 3
+        SetPixel chip, x, y, RGB(255, 255, 255)
+    Next
+Next
+Dim tints(2) As Integer
+tints(0) = RGB(255, 80, 120)
+tints(1) = RGB(80, 220, 140)
+tints(2) = RGB(255, 210, 60)
+Dim i As Integer
+Dim confetti As Integer
+For i = 0 To 2
+    confetti = CreateParticles(300, chip)
+    ParticlePosition confetti, 160, 40, True
+    ParticleRate confetti, 0, 2.5
+    ParticleMotion confetti, 160, 270, 70, 0, 160
+    ParticleLook confetti, tints(i), tints(i), 7, 7, -1, 0.4
+    ParticleSpin confetti, -400, 400
+    ParticleDrag confetti, 1.2
+    ParticleBlend confetti, 0
+    ParticleFade confetti, 1, 1, 0, 0.2
+    ParticleBurst confetti, 90
+Next
+Dim frame As Integer
+For frame = 1 To 90
+    UpdateParticles
+    Cls RGB(24, 22, 40)
+    DrawParticles
+    Flip
+Next
+```
+
+#### See also
+[[ParticleMotion]] · [[ParticleFrames]] · [[CreateParticles]] · [[particles]]
+
+## ParticleWall {#ref-particlewall}
+
+*Function*
+
+```syntax
+ParticleWall(*x*, *y*, *width*, *height*)
+```
+
+Creates a wall, a solid rectangle that particles meet, and returns its zone handle. `ParticleWall` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *x*, *y* — the top left corner in pixels.
+- *width*, *height* — the size in pixels, both above 0.
+
+#### Returns
+An `Integer` zone handle.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *width* or *height* is 0 or less.
+- Runtime error [[rt7]] (Out of memory) when 64 zones are alive.
+
+#### Remarks
+- Only emitters with a mode from [[ParticleCollide]] meet walls.
+- A particle meets the wall when it ends an update inside the rectangle. The side it came from decides which way it bounces.
+- A particle that moves further in one update than the wall is thick can pass through it. At 60 frames per second, a particle with a speed of 600 pixels per second moves 10 pixels per frame. So make walls at least 10 pixels thick, and thicker for faster particles.
+- [[MoveParticleZone]] moves the top left corner, and [[FreeParticleZone]] removes the wall. [[ParticleZoneForce]] does not apply to a wall.
+
+#### Example
+```basic
+' The particles fly right into a wall 5 pixels away and die there
+Dim block As Integer = ParticleWall(5, -10, 10, 20)
+Dim darts As Integer = CreateParticles(30)
+ParticleMotion darts, 100, 0, 0, 0, 0, 0
+ParticleCollide darts, "die"
+ParticleBurst darts, 30
+UpdateParticles 0.03125
+Print "after 1 update: " & ParticleCount(darts)
+UpdateParticles 0.03125
+Print "after 2 updates: " & ParticleCount(darts)
+```
+```output
+after 1 update: 30
+after 2 updates: 0
+```
+
+#### See also
+[[ParticleGround]] · [[ParticleCollide]] · [[MoveParticleZone]] · [[FreeParticleZone]] · [[particles]]
+
+## ParticleWind {#ref-particlewind}
+
+*Function*
+
+```syntax
+ParticleWind(*forceX*, *forceY* [, *x*, *y*, *width*, *height*])
+```
+
+Creates a wind, a zone that pushes particles with a steady acceleration, and returns its handle. `ParticleWind` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *forceX*, *forceY* — the acceleration in pixels per second squared.
+- *x*, *y* — the top left corner of the rectangle where the wind blows. The defaults are 0.
+- *width*, *height* — the size of the rectangle, 0 or more. With a width or a height of 0, the default, the wind blows everywhere.
+
+#### Returns
+An `Integer` zone handle.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *width* or *height* is below 0.
+- Runtime error [[rt7]] (Out of memory) when 64 zones are alive.
+
+#### Remarks
+- Every emitter feels the wind, multiplied by the *zoneFactor* of [[ParticleDrag]]. Light particles such as snow can get a higher factor, and heavy ones 0.
+- A wind is an acceleration, like gravity, so particles in it go faster and faster. Drag from [[ParticleDrag]] limits their speed, as air does.
+- [[ParticleZoneForce]] changes the force, for gusts, and [[MoveParticleZone]] moves the rectangle.
+
+#### Example
+```basic graphics frames=150 title="Smoke that meets a wind high up"
+' Above the line at y = 110, a wind pushes the smoke to the right
+Screen 320, 180
+Dim smoke As Integer = ParticlePreset("smoke", 90, 170, 0.8)
+Dim gust As Integer = ParticleWind(90, 0, 0, 0, 320, 110)
+Dim frame As Integer
+For frame = 1 To 150
+    UpdateParticles
+    Cls RGB(150, 180, 210)
+    Line 0, 110, 320, 110, RGB(120, 150, 180)
+    DrawParticles smoke
+    Flip
+Next
+FreeParticleZone gust
+```
+
+#### See also
+[[ParticleAttractor]] · [[ParticleZoneForce]] · [[MoveParticleZone]] · [[ParticleDrag]] · [[particles]]
+
+## ParticleZoneForce {#ref-particlezoneforce}
+
+*Sub*
+
+```syntax
+ParticleZoneForce *z*, *forceX* [, *forceY*]
+```
+
+Changes the force of a wind or the strength of an attractor. `ParticleZoneForce` is a prelude procedure, so a program calls it without an `Import`.
+
+#### Parameters
+- *z* — the handle of a wind from [[ParticleWind]] or of an attractor from [[ParticleAttractor]].
+- *forceX* — the new force of a wind along x, or the new strength of an attractor.
+- *forceY* — the new force of a wind along y. The default is 0. An attractor ignores it.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *z* is not a live zone, or is a ground or a wall. The error reports the line of the call.
+
+#### Remarks
+- The new force applies from the next [[UpdateParticles]].
+- Changing a wind a little in every frame makes gusts. A triangle wave, which rises and falls in straight steps, does this without [[Sin]].
+- An attractor whose strength changes sign switches between pulling and pushing.
+
+#### Example
+```basic graphics frames=180 title="Gusts that come and go"
+' The wind rises and falls in a triangle wave, and the snow sways with it
+Screen 320, 180
+Dim snow As Integer = ParticlePreset("snow", 160, -6)
+Dim breeze As Integer = ParticleWind(0, 0)
+Dim frame As Integer
+Dim phase As Integer
+For frame = 1 To 180
+    phase = frame Mod 60
+    If phase < 30 Then
+        ParticleZoneForce breeze, phase * 4 - 60
+    Else
+        ParticleZoneForce breeze, 180 - phase * 4
+    End If
+    UpdateParticles
+    Cls RGB(20, 28, 52)
+    DrawParticles snow
+    Flip
+Next
+FreeParticleZone breeze
+```
+
+```basic runtime-error=5
+' Mistake: a ground has no force to change
+Dim floor As Integer = ParticleGround(170)
+ParticleZoneForce floor, 50
+```
+
+#### See also
+[[ParticleWind]] · [[ParticleAttractor]] · [[MoveParticleZone]] · [[particles]]
 
 ## PdfCreate {#ref-pdfcreate}
 

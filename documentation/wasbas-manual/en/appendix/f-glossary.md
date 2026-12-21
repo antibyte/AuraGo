@@ -112,6 +112,8 @@ This glossary lists the terms that the handbook introduces in italics, and a few
 
 **Embedding.** A list of numbers that stands for the meaning of a text, made by [[Embed]]. Similar texts give similar lists, and [[Similarity]] compares two of them. See [[ai-models]].
 
+**Emitter.** The source of 2D particles, made by [[CreateParticles]] or [[ParticlePreset]]. It sends out particles at a rate or in bursts and keeps them until they die. An Integer handle names it. See [[particles]].
+
 **Endless loop.** A loop whose condition never changes, so the loop never ends. See [[loops]], [[Do]] and [[While]].
 
 **Entity.** A thing in a 3D world, such as a camera, a light, a shape, a loaded model or an invisible point that holds other entities. An Integer handle names it. See [[3d-scenes]] and [[Entity]].
@@ -230,7 +232,7 @@ This glossary lists the terms that the handbook introduces in italics, and a few
 
 **Pad.** A gamepad. WasBas can read up to four pads, which are numbered 1 to 4, and each pad has buttons and sticks. See [[input-devices]] and [[JoyCount]].
 
-**Particle.** A small glowing dot that an emitter sends out, for sparks, smoke or rain. Each particle lives for a set time and then fades out. See [[3d-look]] and [[CreateEmitter]].
+**Particle.** A small dot, streak or image that an emitter sends out, for sparks, smoke or rain. Each particle lives for a set time and then fades out. 2D particles come from [[CreateParticles]]; see [[particles]]. 3D particles come from [[CreateEmitter]]; see [[3d-look]].
 
 **Pass.** One run through the body of a loop. See [[loops]].
 
@@ -335,5 +337,7 @@ This glossary lists the terms that the handbook introduces in italics, and a few
 **Yaw.** The angle that turns an entity to the left or the right. It turns the entity about the Y axis, and a positive yaw turns it to the left, seen from above. See [[3d-scenes]] and [[TurnEntity]].
 
 ## Z
+
+**Zone.** An area that acts on the 2D particles of every emitter: a wind, an attractor, a ground or a wall. An Integer handle names it. See [[particles]] and [[ParticleWind]].
 
 **Zoom.** The scale of the camera. 1 is normal, 2 makes everything twice as large, and 0.5 halves it. See [[camera]] and [[Camera]].
