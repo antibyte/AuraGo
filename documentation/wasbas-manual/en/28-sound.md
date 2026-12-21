@@ -323,6 +323,106 @@ or a list that has yet to load. If a language is unavailable, the browser may us
 Keep subtitles visible. Speech plays separately from the Web Audio mix, so effects and SoundLevel do
 not affect or measure it. The headless interpreter and test player remain silent.
 
+## On-device speech (Phonon)
+
+Open *Puppet Studio* in the examples gallery. Captain Brinewhistle tells a short tale: press 1 to 5 to hear it
+in another language, V to change the voice and Space to tell it again. Without a speech model the tale runs as a
+silent rehearsal with subtitles, so the demo works everywhere.
+
+[[Speak]] uses the voices of the browser. [[Narrate]] uses a different engine: a speech model that runs on
+the device and is installed on the AuraGo server. [[Narrate]] speaks a line while the program keeps running,
+and [[SpeechSound]] turns a text into a sound that you can play like any other sound. The speech only
+talks. It does not listen. The browser fetches the model files from the AuraGo server, not from the
+internet, and the program downloads nothing else for them.
+
+The speech covers five languages: English, French, German, Spanish and Portuguese. The bundled model comes
+with ten voices. Each voice has a name and a language, and [[NarratorVoices]] gives their number. [[NarratorVoice]]
+returns the name of each one. Leave
+the voice empty to use the first voice of the list.
+
+> [!NOTE]
+> The speech model is Phonon by Gradium, under CC BY-NC 4.0. It is for non-commercial use only. Non-commercial means
+> that the model may be used only for purposes that are not commercial: selling an exported program with speech, or
+> using it in a product or service that earns money, is outside that. Giving a program away for free is not a sale,
+> but whether that counts as non-commercial depends on its purpose, and you are responsible for that use. The credit
+> line and the Licences button must stay in the program, because the licence requires the credit. An exported program
+> with speech contains the model and its voices, which makes the single HTML file roughly 110 MB larger. A program
+> without speech is not affected.
+
+The loop below prints each voice of the run with its language. [[NarratorVoices]] gives the number of voices, and
+[[NarratorVoice]] and [[NarratorLanguage]] read them by their index.
+
+```basic no-run title="List the voices of the run"
+' Print each voice with its language
+Dim i As Integer
+For i = 0 To NarratorVoices() - 1
+    Print NarratorVoice(i) & " (" & NarratorLanguage(i) & ")"
+Next
+```
+
+Before the first line, check that the model is ready. [[NarratorWait]] waits while the model loads, and it
+returns False when there is no model. Without a model it returns False at once, so the program shows the
+text instead:
+
+```basic title="Narrate when the model is ready"
+If NarratorWait() Then
+    Narrate "Welcome aboard."
+Else
+    Print "Welcome aboard."
+End If
+```
+```output
+Welcome aboard.
+```
+
+[[Narrate]] takes the text, a voice name and a language. A line of up to 2000 characters is accepted, and an
+empty text raises runtime error 5. The call returns at once, and the lines queue up behind one another. The
+queue holds 16 lines in the browser. A `Narrate` call that finds 16 lines already waiting stops the program with
+runtime error 7 ([[rt7]]), and a `Try` block does not catch it. Wait in a `Do While Narrating()` loop before the
+next line, or keep the queue short. Use [[Narrating]] to see whether a line is still playing, and [[StopNarrating]]
+to stop it and clear the queue. [[NarrationLevel]] follows the loudness of the voice, so a picture can move with
+the speech. When [[NarratorWait]] returns False, [[Narrate]] raises runtime error 95 at once, in the browser and in
+the Go interpreter alike. The one exception is a line that is queued while the model is still loading: if the load
+then fails, or the voice is not in the list, that line is dropped without an error, and later calls raise 95 (or 96
+for a voice). Call [[NarratorWait]] first, so that the first line raises the error too.
+
+```basic no-run title="Narrate in a named voice"
+Narrate "Willkommen an Bord.", "Nele"
+Do While Narrating()
+    Flip
+Loop
+Print "Speech finished."
+```
+
+A picture can follow the voice. [[NarrationLevel]] gives the loudness that is heard at that moment, from 0 to 1, so
+this bar grows and shrinks with the speech. Call [[NarratorWait]] first, as in the examples above.
+
+```basic no-run title="A level bar that follows the voice"
+Screen 320, 180
+Dim level As Double
+Narrate "Willkommen an Bord.", "Nele"
+Do While Narrating()
+    level = NarrationLevel()
+    Cls RGB(12, 16, 28)
+    Rect 40, 80, 240 * level, 20, RGB(255, 170, 60)
+    Flip
+Loop
+```
+
+[[SpeechSound]] makes the whole text into a sound and waits until the sound is ready. The program stops at that line
+until the sound is made, and no frames are drawn meanwhile, so make the sounds before the action starts. The handle
+works with [[PlaySound]], [[LoopSound]] and [[EmitSound]], just like a handle from [[LoadSound]]. The same text, voice
+and language always give the same sound. A sound is limited to 120 seconds, and a sound that is too long raises
+runtime error 5.
+
+```basic no-run title="A door sound made from text"
+Dim door As Integer = SpeechSound("Door open.", "Anton")
+PlaySound door
+```
+
+The speech functions raise runtime error 95 when the model cannot run, and runtime error 96 when the voice
+does not fit any voice in the list. The explanations are in [[rt95]] and [[rt96]].
+
 ## Make light move with sound
 
 Open *PULSE 128* in the examples gallery. Choose *Release* and click in the running picture to let the browser
@@ -447,6 +547,30 @@ Print "not reached"
 
 Keep the handle that `LoadSound` returns, and pass that variable to every command for the sound.
 
+### Speaking without checking the model
+
+When no model can run, [[Narrate]] and [[SpeechSound]] raise runtime error 95 at once. A program that checks
+[[NarratorWait]] first shows the text instead, and this one does not:
+
+```basic runtime-error=95 title="A line without a speech model"
+' Mistake: no check of the speech model before the first line
+Narrate "Welcome aboard."
+Print "not reached"
+```
+
+Call [[NarratorWait]] before the first line, and show the text when it returns False.
+
+### A voice that is not in the list
+
+A voice name that matches no voice raises runtime error 96 once the model is ready. [[NarratorVoices]] gives
+the number of voices, and [[NarratorVoice]] returns the name of each one. Or pass a language code such as `"fr"`:
+
+```basic no-run title="A voice name that is not in the list"
+Narrate "Hello.", "Nobody"
+```
+
+Use a name from the list, a language code, or an empty string for the first voice.
+
 ## Summary
 
 - `Sound freq, ms [, wave]` queues a tone. The frequency is 0 (a rest) or 20 to 20000 Hz, the length 1 to 10000 ms and the wave 0 to 3.
@@ -456,6 +580,11 @@ Keep the handle that `LoadSound` returns, and pass that variable to every comman
 - Up to 32 voices of sound play at the same time. A 33rd sound stops the oldest voice.
 - `StopSound handle` stops every voice of a sound and keeps the handle. `FreeSound handle` stops the sound and makes the handle invalid.
 - A handle that names no live sound raises runtime error 5.
+- `Narrate text [, voice] [, language]` speaks a line with the on-device speech model. It returns at once, and the lines queue up.
+- `SpeechSound(text [, voice] [, language])` returns a sound handle for `PlaySound`. A sound is limited to 120 seconds.
+- `NarratorWait()` returns True when the speech model is ready and False when there is no model. Check it before the first line.
+- `Narrating()`, `StopNarrating`, `NarrationLevel()` and `NarratorProgress()` show and control the speech.
+- Without a model, `Narrate` and `SpeechSound` raise runtime error 95. A voice that is not in the list raises runtime error 96.
 
 ## Exercises
 

@@ -104,3 +104,14 @@ Run focused tests for `internal/phonon`, config, tools, agent, server and the TT
 configuration browser. `AURAGO_PHONON_SMOKE_DIR` opts into the actual ten-voice
 CPU smoke test; point it at `deploy/phonon` after preparing the model. Run the
 smoke check with networking disabled to verify bundled offline operation.
+
+## WasBas
+
+WasBas is a second consumer of the installed Phonon files. It downloads nothing for speech: it uses the model
+and voices that the Phonon installation already placed on the server. The model files are `model/model.q8.gguf`,
+`model/tokenizer.json` and `model/config.json` under the bundle root. `internal/phonon/wasm.go` checks them by size
+and SHA-256 (`ModelReady`, `ModelPath`). Voices come from `VoicePath` in `internal/phonon/files.go`: first
+`<DataDir>/phonon/voices/<id>.safetensors`, then the bundle's `voices/<id>.safetensors`, each verified by size and
+SHA-256. Speech is served to the WasBas IDE by `internal/server/wasbas_speech.go` to administrators only. The
+WebAssembly engine that WasBas uses is built from xn-ptts v0.10.0 (`tools/wasbas-speech/`). It is separate from the
+native runtime described above, which is pinned to ptts 0.4.0. See `wasbas.md`, "Speech output (wb_tts)".

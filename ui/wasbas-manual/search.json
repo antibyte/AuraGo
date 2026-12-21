@@ -4594,6 +4594,14 @@
       "words": "speak accepts text language or name speed pitch volume it returns immediately speaking stays true while line is playing waiting stopspeech interrupts speaker clears queue speechvoice lists names starting at 0 an empty string marks end list that yet load unavailable another keep subtitles visible plays separately from web audio mix so effects soundlevel do not affect measure headless interpreter test player remain silent"
     },
     {
+      "id": "sound--on-device-speech-phonon",
+      "chapter": "sound",
+      "kind": "section",
+      "title": "On-device speech (Phonon)",
+      "text": "Open Puppet Studio in the examples gallery. Captain Brinewhistle tells a short tale: press 1 to 5 to hear it in another language, V to change the voice and Space to tell it again. Without a speech model the tale runs as a silent rehearsal with subtitles, so the demo works everywhere. Speak uses the…",
+      "words": "voices of browser narrate different engine that is installed aurago server speaks line while program keeps running speechsound turns text into sound you can play like any other only talks does not listen fetches files from internet downloads nothing else for them covers five languages english french german spanish portuguese bundled comes ten each has name narratorvoices gives their number narratorvoice returns one leave empty use first list by gradium under cc nc 4 0 non commercial means may be used purposes are selling an exported or using product service earns money outside giving away free sale but whether counts depends its purpose responsible credit licences button must stay because licence requires contains which makes single html file roughly 110 mb larger affected loop below prints run narratorlanguage read index before check ready narratorwait waits loads false when there no at once shows instead takes up 2000 characters accepted raises runtime error call lines queue behind holds 16 finds already waiting stops 7 rt7 try block catch wait do narrating next keep see still playing stopnarrating stop clear narrationlevel follows loudness picture move 95 go interpreter alike exception queued loading if load then fails dropped later calls raise 96 too follow heard moment this bar grows shrinks above whole until made frames drawn meanwhile make sounds action starts handle playsound loopsound emitsound just loadsound same always give limited 120 seconds long functions cannot fit explanations rt95 rt96"
+    },
+    {
       "id": "sound--make-light-move-with-sound",
       "chapter": "sound",
       "kind": "section",
@@ -4650,12 +4658,28 @@
       "words": ""
     },
     {
+      "id": "sound--speaking-without-checking-the-model",
+      "chapter": "sound",
+      "kind": "section",
+      "title": "Speaking without checking the model",
+      "text": "When no model can run, Narrate and SpeechSound raise runtime error 95 at once. A program that checks NarratorWait first shows the text instead, and this one does not: Call NarratorWait before the first line, and show the text when it returns False.",
+      "words": ""
+    },
+    {
+      "id": "sound--a-voice-that-is-not-in-the-list",
+      "chapter": "sound",
+      "kind": "section",
+      "title": "A voice that is not in the list",
+      "text": "A voice name that matches no voice raises runtime error 96 once the model is ready. NarratorVoices gives the number of voices, and NarratorVoice returns the name of each one. Or pass a language code such as \"fr\": Use a name from the list, a language code, or an empty string for the first voice.",
+      "words": ""
+    },
+    {
       "id": "sound--summary",
       "chapter": "sound",
       "kind": "section",
       "title": "Summary",
       "text": "Sound freq, ms [, wave] queues a tone. The frequency is 0 (a rest) or 20 to 20000 Hz, the length 1 to 10000 ms and the wave 0 to 3. Beep queues a square tone of 800 Hz for 250 ms. Tones queue behind one another, and the program does not wait for them. LoadSound(\"assets/name.wav\") loads a sound from…",
-      "words": "project returns its handle bad path gives runtime error 52 missing file 53 playsound volume pan pitch plays once 4 25 values outside range are limited it up 32 voices play at same time 33rd stops oldest voice stopsound every keeps freesound makes invalid that names no live raises 5"
+      "words": "project returns its handle bad path gives runtime error 52 missing file 53 playsound volume pan pitch plays once 4 25 values outside range are limited it up 32 voices play at same time 33rd stops oldest voice stopsound every keeps freesound makes invalid that names no live raises 5 narrate text language speaks line with on device speech model lines speechsound 120 seconds narratorwait true when ready false there check before first narrating stopnarrating narrationlevel narratorprogress show control without raise 95 in list 96"
     },
     {
       "id": "sound--exercises",
@@ -15767,7 +15791,7 @@
       "kind": "rt",
       "title": "7 · Out of memory",
       "text": "An array would have more elements than the largest size WasBas allows, which is 16777216 elements, or a string would be longer than 16777216 characters. The statements and builtins that raise 7 are: Dim and ReDim of an array whose number of elements is above 16777216. An array whose total size, for…",
-      "words": "example product its dimensions operation result loadimage when 1024 images already loaded this error fatal it stops program even inside try block uses too much in general run does not stop with heap limited to 256 mb exceeds reason memory_limit console reports limit reported doubles by concatenation runs into before reaches length so entry shows instead give"
+      "words": "example product its dimensions operation result loadimage when 1024 images already loaded narrate 16 lines waiting this error fatal it stops program even inside try block uses too much in general run does not stop with heap limited to 256 mb exceeds reason memory_limit console reports limit reported doubles by concatenation runs into before reaches length so entry shows instead give"
     },
     {
       "id": "rt-9",

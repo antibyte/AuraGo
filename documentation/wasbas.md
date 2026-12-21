@@ -542,6 +542,7 @@ P4c adds QBasic's graphics, sound and file statements to QB files. For programme
   - 55, First Light (`firstlight`) carries one exchange into the next message and streams the reply from an ocean beneath the ice.
   - 56, Nightwire (`nightwire`) interviews three witnesses at a rainy station. BASIC owns the timetable and checks the chosen route.
   - 57, Wildtype (`wildtype`) asks for a JSON field note and draws a flower from validated text and a bounded seed.
+  - 58, Puppet Studio (`puppets`) is a toy theatre in which a marionette tells a short tale in five languages with `Narrate`, `NarrationLevel` and `SpeechSound`. Keys 1 to 5 change the language, V the voice and Space tells the tale again. Without the speech model it runs as a silent rehearsal with subtitles.
 - **Known limits.**
   - **Lost changes.** Up to 500 ms of the last changes are lost when the runner page is replaced during a run: Stop of a release loop that never yields, closing the window, or a new run.
   - **Lone surrogates** become U+FFFD on the server.
@@ -959,6 +960,107 @@ The interpreter has no models of its own. A provider reaches a run from one of t
 Without a provider a model job ends in state 4 with error 92 and reason `missing`.
 
 Program output reaches the agent only as the program's own output: stdout, the screen and error text. AI rows never enter the command log. When a model returned text during the run (a completion, a transcript or a picture description; an embedding does not count), the `wasbas` tool wraps the whole tool result as external data (`security.IsolateExternalData` in `wasbasFitIsolated`, `internal/tools/wasbas.go`), and `dispatchWasBas` in `internal/agent/wasbas_tool.go` counts the session as having had external contact (`noteExternalContact`). A run in which no model answered is not changed. A run that a remote A2A peer starts gets no provider (`NoAI`), so its AI calls answer `missing`.
+
+### Speech output (wb_tts)
+
+The speech import `wb_tts` speaks with the Phonon model on the device. It is separate from `wb_ai`: it has its own
+engine slot, its own budget and no provider shared with the models of the Cactus store. The import makes speech
+only. It does not recognize speech.
+
+| Row | Function | Parameters and results | Meaning |
+| --- | --- | --- | --- |
+| 351 | `Narrate` | text, voice, language; no result | Queues a line and returns at once |
+| 352 | `Narrating` | none; Boolean | True while a line is queued or heard |
+| 353 | `NarrationLevel` | none; Double, 0 to 1 | Level of the narration heard now |
+| 354 | `StopNarrating` | none; no result | Stops the narration now and clears the queue |
+| 355 | `SpeechSound` | text, voice, language; Integer handle | Makes a sound from the whole text and waits until it is ready |
+| 356 | `NarratorWait` | none; Boolean | Waits until the model and its voices are loaded; False when speech is not available |
+| 357 | `NarratorReady` | none; Boolean | True when the model and its voices are loaded |
+| 358 | `NarratorProgress` | none; Double, 0 to 1 | Loading progress of the model |
+| 359 | `NarratorVoices` | none; Integer | Number of voices this run can use |
+| 360 | `NarratorVoice` | index; String | Name of the voice at a zero-based index, or an empty string |
+| 361 | `NarratorLanguage` | index; String | Language code of the voice at a zero-based index, or an empty string |
+
+Voice is a name (matched without regard to case), a language code (the first voice of that language), or an empty
+string (the first voice). Language is `""` (the language of the voice), `en`, `fr`, `de`, `es` or `pt`.
+
+**Limits.**
+
+| Item | Limit | Error |
+| --- | --- | --- |
+| Text of a line or of a sound | 1 to 2000 UTF-16 units | 5 |
+| Language | `""`, `en`, `fr`, `de`, `es` or `pt` | 5 |
+| Sound from `SpeechSound` | at most 120 s | 5 |
+| Waiting lines in the browser queue | 16 | 7 |
+| Model not available, or no voice list | none | 95 |
+| Voice that fits no voice in the list | none | 96 |
+| Go synthesis per run | 150 s (`SpeechBudget`); after it `SpeechSound` raises 95 | 95 |
+| Failures in a run | three aborts take speech down for the run | 95 |
+
+The seventeenth waiting line raises error 7 (`QUEUE_MAX` in `ui/js/wasbas/runtime/tts.js`). This is deliberate: error 7
+is reused for a full narration queue, as `wb_ai` reuses it for 64 live jobs (`docs/superpowers/specs/2026-12-20-wasbas-speech-design.md`,
+section 3). The handbook's Out of memory entry lists this case.
+
+The checks of `Narrate` and `SpeechSound` run in this order: text and language (error 5), then the model (95), then the
+voice (96). Thread instances get no speech: `wb_tts` is in `refusedInThread` (`interp/par.go`), which raises error 73,
+and the server actions refuse it with the message that speech output is not available in server actions
+(`internal/wbapp/actions.go`). The WB4103 check in the QB compatibility pass (`internal/wasbas/sema/calls.go`) uses
+`builtins.IsSpeech`.
+
+**Browser.** `Narrate` returns at once and queues the line. When `NarratorWait()` is False, `Narrate` and `SpeechSound`
+raise 95 at once, as in the Go interpreter. Only a line queued while the model is still loading is dropped without an
+error, if that load then fails or the voice is not in the list; calls after that raise 95 (or 96 for a voice).
+`SpeechSound` waits in the runtime until the sound is ready. The worker engine runs in the browser runtime
+(`ui/js/wasbas/runtime/tts.js`, `workerEngine`). It runs as two workers when the module imports `wb_tts`, and it
+falls back to no engine when a page has no worker or Blob support.
+
+**Go.** `Narrate` checks its arguments and makes no audio, so `Narrating` stays False and `NarrationLevel` stays 0.
+`SpeechSound` synthesizes the text with the provider in `internal/wasbas/speech` and returns a sound that is backed
+by PCM samples. `NoAI` turns speech off too, as it turns off the models.
+
+**Speech files in the IDE.** `ui/js/desktop/apps/wasbas/wasbas-speech.js` loads the files in this order: the voices
+the program needs, the engine, then the model. It asks the server for the list at `GET /api/wasbas/speech` (state
+`ready` or `missing`, with the installed voices), then for each file at `GET /api/wasbas/speech/file?name=<file>`
+(model, tokenizer or configuration) or `GET /api/wasbas/speech/file?voice=<id>`. Each file is checked against its
+size and SHA-256 before use. A checksum mismatch gives reason `checksum`, a 404 gives `missing`, and other failures
+give `failed`. The files are cached in CacheStorage under `wasbas-speech-v1`, keyed by the hash. Every cache hit is
+checked again. The routes need an administrator. The engine variant is `relaxed` when the browser validates the
+Relaxed SIMD probe, `plain` when it supports SIMD, and `unsupported` otherwise.
+
+**Engine and pins.** The engine is built from the crate `tools/wasbas-speech/` (gradium-ai/xn-ptts v0.10.0) with
+`npm run build:wasbas-speech`. The two WebAssembly files `wasbas-speech.wasm` (3,934,422 bytes) and
+`wasbas-speech-relaxed.wasm` (3,955,152 bytes) are pinned in `internal/wasbas/speech/catalog.go`. The pins are
+mirrored in `scripts/build-wasbas-vendor.mjs`, and `mirror_test.go` compares them. The Go provider runs only on amd64
+and arm64, and the engine reads the model weights from the files as the load proceeds (`ReadAt`).
+
+**Rules a change must keep.**
+
+- The speech slot is separate from the Cactus slot, and a speech call waits at most 10 s for a free slot. A busy slot answers 95.
+- An engine keeps up to six prompted voices. A seventh voice reloads the engine (`MaxVoices`).
+- The model is checked before the first call. A failed check gives 95 with the reason `model not available`.
+- The model is shared with the native Phonon runtime (see `phonon.md`). WasBas reads the same files and downloads nothing.
+
+**Who gets a speech provider.** The agent tool's `wasbas` tool gets a provider when the platform supports the engine,
+the embedded engine passes `CheckEngine`, the Phonon model is ready, and at least one voice is installed. Downloaded voices
+come from `<DataDir>/phonon/voices`. The run context adds the 150 s speech budget. `wasbas-dev run --speech DIR` gives the
+same provider from a folder that holds `model/` and `voices/`; `--speech-engine FILE` selects the engine (default
+`ui/js/vendor/wasbas/wasbas-speech.wasm`, which must pass `CheckEngine`). The command needs an amd64 or arm64 platform, the
+model, and at least one installed voice in `voices/`.
+
+**Exports.** Standalone HTML and Native embed the model, the chosen voices and both engine variants (`data.speech` with
+mode `embed`). The export dialog estimates the size: for a program with no other assets and the ten bundled voices, the
+estimate is about 112 MiB for both, and the dialog shows it as "112 MB". A measured single HTML export with the ten bundled voices is 114,472,722 bytes (109.2 MiB); the same program without speech is 326,865 bytes. The native export refuses a set that would pass
+its 128 MiB limit. A backend package stores the model files and the voices as `speech/<name>` archive entries (a voice as
+`speech/voices/<id>.safetensors`), up to 32 voices (`MaxSpeechVoices`), and the server serves them at
+`GET /wb/speech/<name>` with the SHA-256 as ETag and `no-store`. The server package must stay within 232 MiB. The loader
+refuses an archive entry whose name it does not know (`LoadPackage` in `internal/wbapp/package.go`), so a backend export
+with speech needs a `wasbas-server` runtime that knows the `speech/` entries. An installed app does not get speech files;
+it reads them from the admin-only route `/api/wasbas/speech`. An export is blocked while the model is missing on the
+server.
+
+**Licences.** Phonon is by Gradium under CC BY-NC 4.0, for non-commercial use only. The model is unmodified. The voices are
+Apache-2.0. An exported program with speech shows the credit line `Speech: Phonon by Gradium · CC BY-NC 4.0 · non-commercial
+use only` and a Licences button (`data.licenses`).
 
 ### Feature probes
 

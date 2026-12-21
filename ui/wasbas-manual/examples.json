@@ -10878,7 +10878,117 @@
       "id": "sound-11",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 356,
+      "line": 355,
+      "title": "List the voices of the run",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Print each voice with its language\nDim i As Integer\nFor i = 0 To NarratorVoices() - 1\n    Print NarratorVoice(i) & \" (\" & NarratorLanguage(i) & \")\"\nNext\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "sound-12",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 367,
+      "title": "Narrate when the model is ready",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "If NarratorWait() Then\n    Narrate \"Welcome aboard.\"\nElse\n    Print \"Welcome aboard.\"\nEnd If\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Welcome aboard.\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "sound-13",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 389,
+      "title": "Narrate in a named voice",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Narrate \"Willkommen an Bord.\", \"Nele\"\nDo While Narrating()\n    Flip\nLoop\nPrint \"Speech finished.\"\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "sound-14",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 400,
+      "title": "A level bar that follows the voice",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Screen 320, 180\nDim level As Double\nNarrate \"Willkommen an Bord.\", \"Nele\"\nDo While Narrating()\n    level = NarrationLevel()\n    Cls RGB(12, 16, 28)\n    Rect 40, 80, 240 * level, 20, RGB(255, 170, 60)\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "sound-15",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 418,
+      "title": "A door sound made from text",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim door As Integer = SpeechSound(\"Door open.\", \"Anton\")\nPlaySound door\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "sound-16",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 456,
       "title": "A voice or music drives a ring",
       "files": [
         {
@@ -10897,10 +11007,10 @@
       "image": ""
     },
     {
-      "id": "sound-12",
+      "id": "sound-17",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 392,
+      "line": 492,
       "title": "A pitch too low to hear",
       "files": [
         {
@@ -10919,10 +11029,10 @@
       "image": ""
     },
     {
-      "id": "sound-13",
+      "id": "sound-18",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 404,
+      "line": 504,
       "title": "A tone with no length",
       "files": [
         {
@@ -10941,10 +11051,10 @@
       "image": ""
     },
     {
-      "id": "sound-14",
+      "id": "sound-19",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 415,
+      "line": 515,
       "title": "A sound path outside the assets folder",
       "files": [
         {
@@ -10963,10 +11073,10 @@
       "image": ""
     },
     {
-      "id": "sound-15",
+      "id": "sound-20",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 427,
+      "line": 527,
       "title": "A sound that is not in the project",
       "files": [
         {
@@ -10985,10 +11095,10 @@
       "image": ""
     },
     {
-      "id": "sound-16",
+      "id": "sound-21",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 441,
+      "line": 541,
       "title": "A handle that names no sound",
       "files": [
         {
@@ -11007,10 +11117,54 @@
       "image": ""
     },
     {
-      "id": "sound-17",
+      "id": "sound-22",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 473,
+      "line": 555,
+      "title": "A line without a speech model",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: no check of the speech model before the first line\nNarrate \"Welcome aboard.\"\nPrint \"not reached\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 95,
+      "image": ""
+    },
+    {
+      "id": "sound-23",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 568,
+      "title": "A voice name that is not in the list",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Narrate \"Hello.\", \"Nobody\"\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "sound-24",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 602,
       "title": "Solution 1: a scale of tones",
       "files": [
         {
@@ -11029,10 +11183,10 @@
       "image": ""
     },
     {
-      "id": "sound-18",
+      "id": "sound-25",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 492,
+      "line": 621,
       "title": "Solution 2: a bar that sounds at its turns",
       "files": [
         {
@@ -11051,10 +11205,10 @@
       "image": "img/ex-4f9f57e7653f2be1.png"
     },
     {
-      "id": "sound-19",
+      "id": "sound-26",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 514,
+      "line": 643,
       "title": "Solution 3: an alarm",
       "files": [
         {
@@ -11073,10 +11227,10 @@
       "image": ""
     },
     {
-      "id": "sound-20",
+      "id": "sound-27",
       "chapter": "sound",
       "source": "en/28-sound.md",
-      "line": 535,
+      "line": 664,
       "title": "Solution 4: the range of pitches",
       "files": [
         {
@@ -42941,7 +43095,7 @@
       "id": "runtime-errors-7",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 219,
+      "line": 220,
       "title": "Example B.7",
       "files": [
         {
@@ -42963,7 +43117,7 @@
       "id": "runtime-errors-8",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 228,
+      "line": 229,
       "title": "Example B.8",
       "files": [
         {
@@ -42985,7 +43139,7 @@
       "id": "runtime-errors-9",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 252,
+      "line": 253,
       "title": "Example B.9",
       "files": [
         {
@@ -43007,7 +43161,7 @@
       "id": "runtime-errors-10",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 261,
+      "line": 262,
       "title": "Example B.10",
       "files": [
         {
@@ -43029,7 +43183,7 @@
       "id": "runtime-errors-11",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 279,
+      "line": 280,
       "title": "Example B.11",
       "files": [
         {
@@ -43051,7 +43205,7 @@
       "id": "runtime-errors-12",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 287,
+      "line": 288,
       "title": "Example B.12",
       "files": [
         {
@@ -43073,7 +43227,7 @@
       "id": "runtime-errors-13",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 312,
+      "line": 313,
       "title": "Example B.13",
       "files": [
         {
@@ -43095,7 +43249,7 @@
       "id": "runtime-errors-14",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 323,
+      "line": 324,
       "title": "Example B.14",
       "files": [
         {
@@ -43117,7 +43271,7 @@
       "id": "runtime-errors-15",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 351,
+      "line": 352,
       "title": "Example B.15",
       "files": [
         {
@@ -43139,7 +43293,7 @@
       "id": "runtime-errors-16",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 362,
+      "line": 363,
       "title": "Example B.16",
       "files": [
         {
@@ -43161,7 +43315,7 @@
       "id": "runtime-errors-17",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 393,
+      "line": 394,
       "title": "Example B.17",
       "files": [
         {
@@ -43183,7 +43337,7 @@
       "id": "runtime-errors-18",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 404,
+      "line": 405,
       "title": "Example B.18",
       "files": [
         {
@@ -43205,7 +43359,7 @@
       "id": "runtime-errors-19",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 428,
+      "line": 429,
       "title": "Example B.19",
       "files": [
         {
@@ -43227,7 +43381,7 @@
       "id": "runtime-errors-20",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 436,
+      "line": 437,
       "title": "Example B.20",
       "files": [
         {
@@ -43249,7 +43403,7 @@
       "id": "runtime-errors-21",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 448,
+      "line": 449,
       "title": "Example B.21",
       "files": [
         {
@@ -43271,7 +43425,7 @@
       "id": "runtime-errors-22",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 464,
+      "line": 465,
       "title": "Example B.22",
       "files": [
         {
@@ -43293,7 +43447,7 @@
       "id": "runtime-errors-23",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 472,
+      "line": 473,
       "title": "Example B.23",
       "files": [
         {
@@ -43315,7 +43469,7 @@
       "id": "runtime-errors-24",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 482,
+      "line": 483,
       "title": "Example B.24",
       "files": [
         {
@@ -43337,7 +43491,7 @@
       "id": "runtime-errors-25",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 496,
+      "line": 497,
       "title": "Example B.25",
       "files": [
         {
@@ -43359,7 +43513,7 @@
       "id": "runtime-errors-26",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 520,
+      "line": 521,
       "title": "Example B.26",
       "files": [
         {
@@ -43381,7 +43535,7 @@
       "id": "runtime-errors-27",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 539,
+      "line": 540,
       "title": "Example B.27",
       "files": [
         {
@@ -43403,7 +43557,7 @@
       "id": "runtime-errors-28",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 554,
+      "line": 555,
       "title": "Example B.28",
       "files": [
         {
@@ -43425,7 +43579,7 @@
       "id": "runtime-errors-29",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 581,
+      "line": 582,
       "title": "Example B.29",
       "files": [
         {
@@ -43447,7 +43601,7 @@
       "id": "runtime-errors-30",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 597,
+      "line": 598,
       "title": "Example B.30",
       "files": [
         {
@@ -43469,7 +43623,7 @@
       "id": "runtime-errors-31",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 625,
+      "line": 626,
       "title": "Example B.31",
       "files": [
         {
@@ -43491,7 +43645,7 @@
       "id": "runtime-errors-32",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 645,
+      "line": 646,
       "title": "Reading the result of a cancelled thread",
       "files": [
         {
@@ -43513,7 +43667,7 @@
       "id": "runtime-errors-33",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 662,
+      "line": 663,
       "title": "Wait for the thread, then read its result",
       "files": [
         {
@@ -43535,7 +43689,7 @@
       "id": "runtime-errors-34",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 684,
+      "line": 685,
       "title": "A Receive that no thread answers",
       "files": [
         {
@@ -43557,7 +43711,7 @@
       "id": "runtime-errors-35",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 699,
+      "line": 700,
       "title": "Send the value before it is received",
       "files": [
         {
@@ -43579,7 +43733,7 @@
       "id": "runtime-errors-36",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 717,
+      "line": 718,
       "title": "Example B.36",
       "files": [
         {
@@ -43601,7 +43755,7 @@
       "id": "runtime-errors-37",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 729,
+      "line": 730,
       "title": "Example B.37",
       "files": [
         {
@@ -43623,7 +43777,7 @@
       "id": "runtime-errors-38",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 770,
+      "line": 771,
       "title": "A call without a model",
       "files": [
         {
@@ -43645,7 +43799,7 @@
       "id": "runtime-errors-39",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 786,
+      "line": 787,
       "title": "Check the model before the call",
       "files": [
         {
@@ -43667,7 +43821,7 @@
       "id": "runtime-errors-40",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 804,
+      "line": 805,
       "title": "Catch a failed call",
       "files": [
         {
@@ -43689,7 +43843,7 @@
       "id": "runtime-errors-41",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 827,
+      "line": 828,
       "title": "Read the result of a cancelled job",
       "files": [
         {
@@ -43711,7 +43865,7 @@
       "id": "runtime-errors-42",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 847,
+      "line": 848,
       "title": "A line without the speech model",
       "files": [
         {
@@ -43733,7 +43887,7 @@
       "id": "runtime-errors-43",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 866,
+      "line": 867,
       "title": "A voice that is not in the list",
       "files": [
         {
@@ -43755,7 +43909,7 @@
       "id": "runtime-errors-44",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 885,
+      "line": 886,
       "title": "Example B.44",
       "files": [
         {
@@ -43777,7 +43931,7 @@
       "id": "runtime-errors-45",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 892,
+      "line": 893,
       "title": "Example B.45",
       "files": [
         {

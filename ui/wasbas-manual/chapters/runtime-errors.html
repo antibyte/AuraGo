@@ -313,6 +313,7 @@ longer than 16777216 characters. The statements and builtins that raise 7 are:</
 <li>An array whose total size, for example the product of its dimensions, is above 16777216.</li>
 <li>A string operation whose result is longer than 16777216 characters.</li>
 <li><code>LoadImage</code>, when 1024 images are already loaded.</li>
+<li><code>Narrate</code>, when 16 lines are already waiting.</li>
 </ul>
 <p>This error is fatal. It stops the program even inside a <code>Try</code> block.</p>
 <p>When the program uses too much memory in general, the run does not stop with this error. The heap is limited to 256 MB,

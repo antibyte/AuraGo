@@ -2297,6 +2297,10 @@
       "chapter": "sound",
       "title": "Give characters a voice"
     },
+    "sound--on-device-speech-phonon": {
+      "chapter": "sound",
+      "title": "On-device speech (Phonon)"
+    },
     "sound--make-light-move-with-sound": {
       "chapter": "sound",
       "title": "Make light move with sound"
@@ -2324,6 +2328,14 @@
     "sound--playing-a-handle-that-was-never-loaded": {
       "chapter": "sound",
       "title": "Playing a handle that was never loaded"
+    },
+    "sound--speaking-without-checking-the-model": {
+      "chapter": "sound",
+      "title": "Speaking without checking the model"
+    },
+    "sound--a-voice-that-is-not-in-the-list": {
+      "chapter": "sound",
+      "title": "A voice that is not in the list"
     },
     "sound--summary": {
       "chapter": "sound",

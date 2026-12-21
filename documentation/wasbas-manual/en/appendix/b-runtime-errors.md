@@ -208,6 +208,7 @@ longer than 16777216 characters. The statements and builtins that raise 7 are:
 - An array whose total size, for example the product of its dimensions, is above 16777216.
 - A string operation whose result is longer than 16777216 characters.
 - `LoadImage`, when 1024 images are already loaded.
+- `Narrate`, when 16 lines are already waiting.
 
 This error is fatal. It stops the program even inside a `Try` block.
 

@@ -3008,6 +3008,11 @@
               "level": 2
             },
             {
+              "id": "sound--on-device-speech-phonon",
+              "title": "On-device speech (Phonon)",
+              "level": 2
+            },
+            {
               "id": "sound--make-light-move-with-sound",
               "title": "Make light move with sound",
               "level": 2
@@ -3040,6 +3045,16 @@
             {
               "id": "sound--playing-a-handle-that-was-never-loaded",
               "title": "Playing a handle that was never loaded",
+              "level": 3
+            },
+            {
+              "id": "sound--speaking-without-checking-the-model",
+              "title": "Speaking without checking the model",
+              "level": 3
+            },
+            {
+              "id": "sound--a-voice-that-is-not-in-the-list",
+              "title": "A voice that is not in the list",
               "level": 3
             },
             {

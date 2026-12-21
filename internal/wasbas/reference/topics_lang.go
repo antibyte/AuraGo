@@ -417,6 +417,21 @@ End Try
 `,
 	},
 	{
+		ID:       "narration",
+		Title:    "Narration: Narrate, SpeechSound and the Narrator functions",
+		Keywords: []string{"Narrate", "Narrating", "NarrationLevel", "StopNarrating", "SpeechSound", "NarratorWait", "NarratorReady", "NarratorProgress", "NarratorVoices", "NarratorVoice", "NarratorLanguage", "Phonon", "text to speech"},
+		Body: "The narrator speaks text with the speech model Phonon, which runs on the device and is installed on the AuraGo server. It knows English, French, German, Spanish and Portuguese. Narrate queues a line and returns at once, Narrating tells whether a line is still waiting or heard, and StopNarrating stops it and clears the queue. NarrationLevel is the loudness that is heard now, from 0 to 1, so a picture can follow the voice. SpeechSound makes a text into a sound for PlaySound.\n" +
+			"NarratorWait waits until the model is loaded and returns False when there is none. NarratorReady and NarratorProgress check without waiting. NarratorVoices is the number of voices, NarratorVoice gives a name by its index from 0, and NarratorLanguage gives its language code.\n" +
+			"Error 95 means that the speech model is not available, and error 96 means that no voice fits the voice argument. A text has 1 to 2000 characters, and 16 lines may wait. The handbook chapter Sound, section On-device speech (Phonon), explains it all. Speak is the older speech of the browser.",
+		Example: `' Without the speech model the text is printed instead
+If NarratorWait() Then
+    Narrate "Welcome aboard."
+Else
+    Print "Welcome aboard."
+End If
+`,
+	},
+	{
 		ID:       "vision",
 		Title:    "Pictures: Describe, Scene and SceneObject",
 		Keywords: []string{"Describe", "StartDescribe", "Scene", "SceneObject", "SceneText"},

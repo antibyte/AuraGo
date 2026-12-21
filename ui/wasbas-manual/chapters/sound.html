@@ -372,6 +372,95 @@ clears the queue. <a class="wbm-xref" href="#ref-speechvoice" data-anchor="ref-s
 or a list that has yet to load. If a language is unavailable, the browser may use another local voice.
 Keep subtitles visible. Speech plays separately from the Web Audio mix, so effects and SoundLevel do
 not affect or measure it. The headless interpreter and test player remain silent.</p>
+<h2 id="sound--on-device-speech-phonon">On-device speech (Phonon)</h2>
+<p>Open <em>Puppet Studio</em> in the examples gallery. Captain Brinewhistle tells a short tale: press 1 to 5 to hear it
+in another language, V to change the voice and Space to tell it again. Without a speech model the tale runs as a
+silent rehearsal with subtitles, so the demo works everywhere.</p>
+<p><a class="wbm-xref" href="#ref-speak" data-anchor="ref-speak">Speak</a> uses the voices of the browser. <a class="wbm-xref" href="#ref-narrate" data-anchor="ref-narrate">Narrate</a> uses a different engine: a speech model that runs on
+the device and is installed on the AuraGo server. <a class="wbm-xref" href="#ref-narrate" data-anchor="ref-narrate">Narrate</a> speaks a line while the program keeps running,
+and <a class="wbm-xref" href="#ref-speechsound" data-anchor="ref-speechsound">SpeechSound</a> turns a text into a sound that you can play like any other sound. The speech only
+talks. It does not listen. The browser fetches the model files from the AuraGo server, not from the
+internet, and the program downloads nothing else for them.</p>
+<p>The speech covers five languages: English, French, German, Spanish and Portuguese. The bundled model comes
+with ten voices. Each voice has a name and a language, and <a class="wbm-xref" href="#ref-narratorvoices" data-anchor="ref-narratorvoices">NarratorVoices</a> gives their number. <a class="wbm-xref" href="#ref-narratorvoice" data-anchor="ref-narratorvoice">NarratorVoice</a>
+returns the name of each one. Leave
+the voice empty to use the first voice of the list.</p>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p>The speech model is Phonon by Gradium, under CC BY-NC 4.0. It is for non-commercial use only. Non-commercial means
+that the model may be used only for purposes that are not commercial: selling an exported program with speech, or
+using it in a product or service that earns money, is outside that. Giving a program away for free is not a sale,
+but whether that counts as non-commercial depends on its purpose, and you are responsible for that use. The credit
+line and the Licences button must stay in the program, because the licence requires the credit. An exported program
+with speech contains the model and its voices, which makes the single HTML file roughly 110 MB larger. A program
+without speech is not affected.</p>
+</aside>
+<p>The loop below prints each voice of the run with its language. <a class="wbm-xref" href="#ref-narratorvoices" data-anchor="ref-narratorvoices">NarratorVoices</a> gives the number of voices, and
+<a class="wbm-xref" href="#ref-narratorvoice" data-anchor="ref-narratorvoice">NarratorVoice</a> and <a class="wbm-xref" href="#ref-narratorlanguage" data-anchor="ref-narratorlanguage">NarratorLanguage</a> read them by their index.</p>
+<figure class="wbm-example" data-example="sound-11" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">List the voices of the run</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Print each voice with its language</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-fn">NarratorVoices</span>() <span class="hl-op">-</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Print</span> <span class="hl-fn">NarratorVoice</span>(i) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; (&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">NarratorLanguage</span>(i) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;)&quot;</span>
+<span class="hl-kw">Next</span></code></pre>
+</figure>
+<p>Before the first line, check that the model is ready. <a class="wbm-xref" href="#ref-narratorwait" data-anchor="ref-narratorwait">NarratorWait</a> waits while the model loads, and it
+returns False when there is no model. Without a model it returns False at once, so the program shows the
+text instead:</p>
+<figure class="wbm-example" data-example="sound-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Narrate when the model is ready</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">If</span> <span class="hl-fn">NarratorWait</span>() <span class="hl-kw">Then</span>
+    <span class="hl-fn">Narrate</span> <span class="hl-str">&quot;Welcome aboard.&quot;</span>
+<span class="hl-kw">Else</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;Welcome aboard.&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+<pre class="wbm-output">Welcome aboard.</pre>
+</figure>
+<p><a class="wbm-xref" href="#ref-narrate" data-anchor="ref-narrate">Narrate</a> takes the text, a voice name and a language. A line of up to 2000 characters is accepted, and an
+empty text raises runtime error 5. The call returns at once, and the lines queue up behind one another. The
+queue holds 16 lines in the browser. A <code>Narrate</code> call that finds 16 lines already waiting stops the program with
+runtime error 7 (<a class="wbm-xref" href="#rt-7" data-anchor="rt-7">rt7</a>), and a <code>Try</code> block does not catch it. Wait in a <code>Do While Narrating()</code> loop before the
+next line, or keep the queue short. Use <a class="wbm-xref" href="#ref-narrating" data-anchor="ref-narrating">Narrating</a> to see whether a line is still playing, and <a class="wbm-xref" href="#ref-stopnarrating" data-anchor="ref-stopnarrating">StopNarrating</a>
+to stop it and clear the queue. <a class="wbm-xref" href="#ref-narrationlevel" data-anchor="ref-narrationlevel">NarrationLevel</a> follows the loudness of the voice, so a picture can move with
+the speech. When <a class="wbm-xref" href="#ref-narratorwait" data-anchor="ref-narratorwait">NarratorWait</a> returns False, <a class="wbm-xref" href="#ref-narrate" data-anchor="ref-narrate">Narrate</a> raises runtime error 95 at once, in the browser and in
+the Go interpreter alike. The one exception is a line that is queued while the model is still loading: if the load
+then fails, or the voice is not in the list, that line is dropped without an error, and later calls raise 95 (or 96
+for a voice). Call <a class="wbm-xref" href="#ref-narratorwait" data-anchor="ref-narratorwait">NarratorWait</a> first, so that the first line raises the error too.</p>
+<figure class="wbm-example" data-example="sound-13" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Narrate in a named voice</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">Narrate</span> <span class="hl-str">&quot;Willkommen an Bord.&quot;</span>, <span class="hl-str">&quot;Nele&quot;</span>
+<span class="hl-kw">Do</span> <span class="hl-kw">While</span> <span class="hl-fn">Narrating</span>()
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Speech finished.&quot;</span></code></pre>
+</figure>
+<p>A picture can follow the voice. <a class="wbm-xref" href="#ref-narrationlevel" data-anchor="ref-narrationlevel">NarrationLevel</a> gives the loudness that is heard at that moment, from 0 to 1, so
+this bar grows and shrinks with the speech. Call <a class="wbm-xref" href="#ref-narratorwait" data-anchor="ref-narratorwait">NarratorWait</a> first, as in the examples above.</p>
+<figure class="wbm-example" data-example="sound-14" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A level bar that follows the voice</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> level <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-fn">Narrate</span> <span class="hl-str">&quot;Willkommen an Bord.&quot;</span>, <span class="hl-str">&quot;Nele&quot;</span>
+<span class="hl-kw">Do</span> <span class="hl-kw">While</span> <span class="hl-fn">Narrating</span>()
+    level <span class="hl-op">=</span> <span class="hl-fn">NarrationLevel</span>()
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+    <span class="hl-fn">Rect</span> <span class="hl-num">40</span>, <span class="hl-num">80</span>, <span class="hl-num">240</span> <span class="hl-op">*</span> level, <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">170</span>, <span class="hl-num">60</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+</figure>
+<p><a class="wbm-xref" href="#ref-speechsound" data-anchor="ref-speechsound">SpeechSound</a> makes the whole text into a sound and waits until the sound is ready. The program stops at that line
+until the sound is made, and no frames are drawn meanwhile, so make the sounds before the action starts. The handle
+works with <a class="wbm-xref" href="#ref-playsound" data-anchor="ref-playsound">PlaySound</a>, <a class="wbm-xref" href="#ref-loopsound" data-anchor="ref-loopsound">LoopSound</a> and <a class="wbm-xref" href="#ref-emitsound" data-anchor="ref-emitsound">EmitSound</a>, just like a handle from <a class="wbm-xref" href="#ref-loadsound" data-anchor="ref-loadsound">LoadSound</a>. The same text, voice
+and language always give the same sound. A sound is limited to 120 seconds, and a sound that is too long raises
+runtime error 5.</p>
+<figure class="wbm-example" data-example="sound-15" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A door sound made from text</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> door <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">SpeechSound</span>(<span class="hl-str">&quot;Door open.&quot;</span>, <span class="hl-str">&quot;Anton&quot;</span>)
+<span class="hl-fn">PlaySound</span> door</code></pre>
+</figure>
+<p>The speech functions raise runtime error 95 when the model cannot run, and runtime error 96 when the voice
+does not fit any voice in the list. The explanations are in <a class="wbm-xref" href="#rt-95" data-anchor="rt-95">rt95</a> and <a class="wbm-xref" href="#rt-96" data-anchor="rt-96">rt96</a>.</p>
 <h2 id="sound--make-light-move-with-sound">Make light move with sound</h2>
 <p>Open <em>PULSE 128</em> in the examples gallery. Choose <em>Release</em> and click in the running picture to let the browser
 play the soundtrack. Listen for the bass while you watch the ring breathe. Press M to turn the music off.
@@ -418,7 +507,7 @@ for later. <a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound"
 </table></div>
 <p>The frequency meters use a smoothed logarithmic scale. A quiet voice may give a low overall level and a
 much higher reading in band 2. Multiply the overall value and limit it with <code>Min</code> to make small changes visible.</p>
-<figure class="wbm-example" data-example="sound-11" data-mode="no-run">
+<figure class="wbm-example" data-example="sound-16" data-mode="no-run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A voice or music drives a ring</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Open this example in a copy of PULSE 128 for the music file.</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">640</span>, <span class="hl-num">360</span>
@@ -449,7 +538,7 @@ whether the compiler used vector instructions. Esc ends the show.</p>
 <h3 id="sound--a-tone-outside-the-audible-range">A tone outside the audible range</h3>
 <p>A tone with a pitch that is neither 0 nor between 20 and 20000 Hz is refused. The program stops with runtime error 5 at the
 <code>Sound</code> line, and no tone is queued:</p>
-<figure class="wbm-example" data-example="sound-12" data-mode="runtime-error">
+<figure class="wbm-example" data-example="sound-17" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A pitch too low to hear</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: 10 Hz is below the lowest pitch of 20 Hz</span>
 <span class="hl-fn">Sound</span> <span class="hl-num">10</span>, <span class="hl-num">500</span>
@@ -459,7 +548,7 @@ whether the compiler used vector instructions. Esc ends the show.</p>
 <p>Use a pitch from 20 to 20000 Hz, or 0 for a rest.</p>
 <h3 id="sound--a-tone-with-no-length">A tone with no length</h3>
 <p>The length of a tone must be from 1 to 10000 milliseconds. A length of 0 is refused, and runtime error 5 stops the program:</p>
-<figure class="wbm-example" data-example="sound-13" data-mode="runtime-error">
+<figure class="wbm-example" data-example="sound-18" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A tone with no length</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: a tone must last at least 1 millisecond</span>
 <span class="hl-fn">Sound</span> <span class="hl-num">440</span>, <span class="hl-num">0</span>
@@ -469,7 +558,7 @@ whether the compiler used vector instructions. Esc ends the show.</p>
 <h3 id="sound--a-sound-file-outside-the-assets-folder">A sound file outside the assets folder</h3>
 <p>A path for <code>LoadSound</code> must begin with <code>&quot;assets/&quot;</code>. A file name without that folder is not a valid path, and the call raises
 runtime error 52:</p>
-<figure class="wbm-example" data-example="sound-14" data-mode="runtime-error">
+<figure class="wbm-example" data-example="sound-19" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A sound path outside the assets folder</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: the path must begin with assets/</span>
 <span class="hl-kw">Dim</span> bang <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -479,7 +568,7 @@ bang <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span cla
 <p>Write the path as <code>&quot;assets/bang.wav&quot;</code>, and keep the file in the assets folder of the project.</p>
 <h3 id="sound--a-sound-file-that-is-not-in-the-project">A sound file that is not in the project</h3>
 <p>When the file does not exist, <code>LoadSound</code> raises runtime error 53, and the program stops at that line:</p>
-<figure class="wbm-example" data-example="sound-15" data-mode="runtime-error">
+<figure class="wbm-example" data-example="sound-20" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A sound that is not in the project</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The project has no file named bang.wav, so loading it fails</span>
 <span class="hl-kw">Dim</span> bang <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -491,7 +580,7 @@ bang <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span cla
 <h3 id="sound--playing-a-handle-that-was-never-loaded">Playing a handle that was never loaded</h3>
 <p>A sound handle must come from a successful sound load or a Bfxr preset. The number 0 never names a sound, so <code>PlaySound</code> with a handle of 0
 raises runtime error 5:</p>
-<figure class="wbm-example" data-example="sound-16" data-mode="runtime-error">
+<figure class="wbm-example" data-example="sound-21" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A handle that names no sound</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: no LoadSound has returned the handle 0</span>
 <span class="hl-kw">Dim</span> effect <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -500,6 +589,25 @@ raises runtime error 5:</p>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
 </figure>
 <p>Keep the handle that <code>LoadSound</code> returns, and pass that variable to every command for the sound.</p>
+<h3 id="sound--speaking-without-checking-the-model">Speaking without checking the model</h3>
+<p>When no model can run, <a class="wbm-xref" href="#ref-narrate" data-anchor="ref-narrate">Narrate</a> and <a class="wbm-xref" href="#ref-speechsound" data-anchor="ref-speechsound">SpeechSound</a> raise runtime error 95 at once. A program that checks
+<a class="wbm-xref" href="#ref-narratorwait" data-anchor="ref-narratorwait">NarratorWait</a> first shows the text instead, and this one does not:</p>
+<figure class="wbm-example" data-example="sound-22" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A line without a speech model</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: no check of the speech model before the first line</span>
+<span class="hl-fn">Narrate</span> <span class="hl-str">&quot;Welcome aboard.&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-95" data-anchor="rt-95">Error 95</a>: Speech model not available.</p>
+</figure>
+<p>Call <a class="wbm-xref" href="#ref-narratorwait" data-anchor="ref-narratorwait">NarratorWait</a> before the first line, and show the text when it returns False.</p>
+<h3 id="sound--a-voice-that-is-not-in-the-list">A voice that is not in the list</h3>
+<p>A voice name that matches no voice raises runtime error 96 once the model is ready. <a class="wbm-xref" href="#ref-narratorvoices" data-anchor="ref-narratorvoices">NarratorVoices</a> gives
+the number of voices, and <a class="wbm-xref" href="#ref-narratorvoice" data-anchor="ref-narratorvoice">NarratorVoice</a> returns the name of each one. Or pass a language code such as <code>&quot;fr&quot;</code>:</p>
+<figure class="wbm-example" data-example="sound-23" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A voice name that is not in the list</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">Narrate</span> <span class="hl-str">&quot;Hello.&quot;</span>, <span class="hl-str">&quot;Nobody&quot;</span></code></pre>
+</figure>
+<p>Use a name from the list, a language code, or an empty string for the first voice.</p>
 <h2 id="sound--summary">Summary</h2>
 <ul>
 <li><code>Sound freq, ms [, wave]</code> queues a tone. The frequency is 0 (a rest) or 20 to 20000 Hz, the length 1 to 10000 ms and the wave 0 to 3.</li>
@@ -509,6 +617,11 @@ raises runtime error 5:</p>
 <li>Up to 32 voices of sound play at the same time. A 33rd sound stops the oldest voice.</li>
 <li><code>StopSound handle</code> stops every voice of a sound and keeps the handle. <code>FreeSound handle</code> stops the sound and makes the handle invalid.</li>
 <li>A handle that names no live sound raises runtime error 5.</li>
+<li><code>Narrate text [, voice] [, language]</code> speaks a line with the on-device speech model. It returns at once, and the lines queue up.</li>
+<li><code>SpeechSound(text [, voice] [, language])</code> returns a sound handle for <code>PlaySound</code>. A sound is limited to 120 seconds.</li>
+<li><code>NarratorWait()</code> returns True when the speech model is ready and False when there is no model. Check it before the first line.</li>
+<li><code>Narrating()</code>, <code>StopNarrating</code>, <code>NarrationLevel()</code> and <code>NarratorProgress()</code> show and control the speech.</li>
+<li>Without a model, <code>Narrate</code> and <code>SpeechSound</code> raise runtime error 95. A voice that is not in the list raises runtime error 96.</li>
 </ul>
 <h2 id="sound--exercises">Exercises</h2>
 <ol>
@@ -520,7 +633,7 @@ raises runtime error 5:</p>
 <h2 id="sound--solutions">Solutions</h2>
 <h3 id="sound--exercise-1">Exercise 1</h3>
 <p><code>For Each</code> visits the notes of the array in order, and the count is the number of elements:</p>
-<figure class="wbm-example" data-example="sound-17" data-mode="run">
+<figure class="wbm-example" data-example="sound-24" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: a scale of tones</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Queue a C major scale, one note after another</span>
 <span class="hl-kw">Dim</span> notes() <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> {<span class="hl-num">262</span>, <span class="hl-num">294</span>, <span class="hl-num">330</span>, <span class="hl-num">349</span>, <span class="hl-num">392</span>, <span class="hl-num">440</span>, <span class="hl-num">494</span>, <span class="hl-num">523</span>}
@@ -535,7 +648,7 @@ raises runtime error 5:</p>
 </figure>
 <h3 id="sound--exercise-2">Exercise 2</h3>
 <p>The bar turns when its next position would pass an edge, and a tone is queued at each turn:</p>
-<figure class="wbm-example" data-example="sound-18" data-mode="graphics">
+<figure class="wbm-example" data-example="sound-25" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: a bar that sounds at its turns</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The bar bounces between the sides; each turn queues a short tone</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">120</span>
@@ -556,7 +669,7 @@ raises runtime error 5:</p>
 </figure>
 <h3 id="sound--exercise-3">Exercise 3</h3>
 <p>The alarm alternates the two pitches with a loop of ten passes, and the wave 3 gives it a rough sound:</p>
-<figure class="wbm-example" data-example="sound-19" data-mode="run">
+<figure class="wbm-example" data-example="sound-26" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: an alarm</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Ten tones that alternate between two pitches</span>
 <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -573,7 +686,7 @@ raises runtime error 5:</p>
 <h3 id="sound--exercise-4">Exercise 4</h3>
 <p>The pitch 20000 Hz is the highest allowed value, so the first tone is queued. The pitch 20001 Hz is above the range, and the second
 tone raises runtime error 5 at its <code>Sound</code> line. The program stops there, so the first tone plays and the second one never starts:</p>
-<figure class="wbm-example" data-example="sound-20" data-mode="runtime-error">
+<figure class="wbm-example" data-example="sound-27" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Solution 4: the range of pitches</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' 20000 Hz is the highest pitch; 20001 Hz is outside the range</span>
 <span class="hl-fn">Sound</span> <span class="hl-num">20000</span>, <span class="hl-num">100</span>
