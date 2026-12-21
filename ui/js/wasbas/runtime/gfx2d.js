@@ -395,6 +395,21 @@
       }
       return 0;
     });
+    // draw_particle draws one particle (particles Part 0 contract E): image 0 is the soft dot, -1 the streak (frame
+    // 0 only), else a frame of a live image. alpha is clamped to 0-1 and multiplied by SetAlpha; blend 0-2 applies
+    // to this draw only. A bad blend, image or frame gives 5; the call opens the screen either way.
+    def('draw_particle', 'iddddiidi', function (img, x, y, angle, size, frame, rgb, alpha, blend) {
+      g.open = true;
+      if (blend !== 0 && blend !== 1 && blend !== 2) return 5;
+      let im = null;
+      if (img === 0 || img === -1) {
+        if (frame !== 0) return 5;
+      } else {
+        im = images.get(img);
+        if (!im || frame < 0 || frame >= im.count) return 5;
+      }
+      return 0;
+    });
     def('set_pixel', 'iiii', function (img, x, y, color) {
       const im = images.get(img);
       if (!im) return 5;

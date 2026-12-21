@@ -204,6 +204,24 @@ check('headless pixels, polygon and scaled image rows', () => {
   assert.equal(gfx.free_image(live), 5);
 });
 
+check('headless draw_particle validates image, frame and blend and opens the screen', () => {
+  const host = R.createHost({});
+  host.bind({ memory: new WebAssembly.Memory({ initial: 1, maximum: 16 }) });
+  R.modules.gfx2d(host, {});
+  const gfx = host.imports.wb_gfx;
+  const img = gfx.create_image(4, 2, 0);
+  assert.equal(gfx.set_frames(img, 2, 2), 0);
+  assert.equal(host.gfx.open, false);
+  assert.equal(gfx.draw_particle(0, 10, 20, 0, 8, 0, 0xffffff, 1, 1), 0);
+  assert.equal(host.gfx.open, true);
+  assert.equal(gfx.draw_particle(-1, 10, 20, 45, 16, 0, 0xff8000, 0.5, 0), 0);
+  assert.equal(gfx.draw_particle(img, 10, 20, 0, 4, 1, 0x00ff00, 2, 2), 0);
+  assert.equal(gfx.draw_particle(-1, 10, 20, 0, 8, 1, 0xffffff, 1, 1), 5);
+  assert.equal(gfx.draw_particle(0, 10, 20, 0, 8, 0, 0xffffff, 1, 3), 5);
+  assert.equal(gfx.draw_particle(img, 10, 20, 0, 8, 2, 0xffffff, 1, 1), 5);
+  assert.equal(gfx.draw_particle(999, 10, 20, 0, 8, 0, 0xffffff, 1, 1), 5);
+});
+
 check('earClip triangulates convex, concave and degenerate polygons', () => {
   const area = (c) => {
     let sum = 0;
