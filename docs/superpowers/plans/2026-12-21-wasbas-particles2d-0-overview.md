@@ -887,8 +887,8 @@ Add a new `check('headless draw_particle validates image, frame and blend and op
   - id `volcano`; English title "Volcano Night", German title "Vulkannacht".
   - order = live `wantDemos` + 1, appended at the end of `galleryIDs`.
   - files `main.bas`, `scene.bas` and `effects.bas`, at most 300 lines each, each starting with a `' ` header comment (`examples_test.go:566-572`).
-  - `meta.json` with en and de title and description and 1–4 lowercase tags, including `graphics`. `expect.json` has `frames`, `key_events` (F and Space) and `max_steps` = 1.5 × the logged L1 steps, rounded up to a million, at most 90,000,000.
-  - The L1 steps are at most 60M. If the demo is over budget, it lowers its headless density (fewer prewarm updates, a lower base rate), never the caps.
+  - `meta.json` with en and de title and description and 1–4 lowercase tags, including `graphics`. `expect.json` has `frames`, `key_events` (F and Space) and `max_steps` = 1.5 × the logged L1 steps, rounded up to a million, at most 120,000,000 (the repo cap `maxDemoSteps`).
+  - The L1 steps are at most 80M. If the demo is over budget, the P5-4 knobs lower its density (additive rain, a shorter prewarm, a lower rain rate), never the caps.
   - Category `graphics` through the fallback at `wasbas-examples.js:29`.
 
 ## 12. Rules for every task
@@ -1008,8 +1008,8 @@ Plans write today's values (D15) together with a check step that reads the live 
 | P4-5 | Handbook build (`--no-pdf`, then the full PDF build once); commit `ui/wasbas-manual/**` | generated | P4-4, P5-6 (D16) |
 | P5-1 | Scene art (sky, moon, stars, island, sea and glow, camera pan); ship the demo (meta, `expect.json` frames, goldens, galleryIDs, wantDemos, AGENTS.md count, zip) | examples/volcano/*, examples_test.go, AGENTS.md, gallery.zip | P3-5 (clean shared files) |
 | P5-2 | Effect wiring: smoke plus a gusting wind; lava fountain (fire, embers, 4-frame blob sheet bouncing and sticking on slope walls); rain plus OnHit splash; firework chain with inherit; fireflies around a lantern attractor plus a mouse repeller | effects.bas, goldens, zip | P5-1 |
-| P5-3 | Interaction and HUD: click or F firework, Space eruption plus camera shake, D storm ×4 (about 20k), HUD after `CameraOff` with `ParticleCount` and fps, prewarm 120 | main.bas, goldens, zip | P5-2 |
-| P5-4 | Final headless script (F and Space key events), budget ≤ 60M steps, `max_steps`, `npm run test:wasbas` | expect.json, goldens, zip | P5-3 |
+| P5-3 | Interaction and HUD: click or F firework, Space eruption plus camera shake, D storm ×4 (about 20k), HUD after `CameraOff` with `ParticleCount` and fps, prewarm 48 steps of 0.1 s | main.bas, goldens, zip | P5-2 |
+| P5-4 | Final headless script (F and Space key events), budget ≤ 80M steps, `max_steps`, `npm run test:wasbas` | expect.json, goldens, zip | P5-3 |
 | P5-5 | Shot harness (gated by `AURAGO_RUN_BROWSER_SMOKE=1` and `WASBAS_SHOTS_DIR`; webgl2 and 2d; calm, eruption, firework, storm) plus review round 1 and fixes | internal/server/wasbas_volcano_browser_test.go, demo files | P5-4 |
 | P5-6 | Review round 2 and fixes (only when round 1 left findings), re-golden plus zip | demo files | P5-5 |
 
@@ -1047,7 +1047,7 @@ Plans write today's values (D15) together with a check step that reads the live 
 | Cross-engine drift | Exact maths only, enforced by the §12.5 greps. Conformance runs in Go (L0, L1, L2) and in Node (`npm run test:wasbas`). The demo golden is replayed in Node |
 | Error 7 uncatchable from prelude constants | `__PtFail(n)` (D3); `particle_basics` catches error 7 |
 | Prelude warnings fail compilation | §8.9 rules; every P2 and P3 task runs the prelude tests |
-| L1 step budget of the demo | P2-8 measures. P5-4 tunes the headless density, never the caps (≤ 60M steps, `max_steps` ≤ 90M) |
+| L1 step budget of the demo | P2-8 measured about 180 steps per live particle and frame (the spec assumed about 70). A 125-frame golden, a coarse prewarm and the P5-4 knobs keep N ≤ 80M and `max_steps` ≤ 120M |
 | Canvas2D speed | Accepted. The tint cache bounds the cost; the demo is tuned for WebGL2; the chapter says so |
 | Wall tunnelling | dt cap 0.1. The chapter recommends walls of at least 10 px |
 | Concurrent speech session | D12 waits on single lines; `commit-hunks.mjs` for separable files; live-state literals (§12.4); foreign-clean preconditions for `gallery.zip` and `ui/wasbas-manual/**` |
@@ -1127,6 +1127,11 @@ Part 5 review (reader-agent): no blocker by static reading (BASIC is not compile
   - Storm ceiling is about 18k (read the HUD; SwiftShader timing).
   - Test runs go to test-agent.
   - Compile-error fixes are bounded to one debug-agent attempt, then report.
+- E5, Part 5 step budget, after the P2-8 measurement (replaces the L1 and 90M points of E4):
+  - The planned demo would log about 92M L1 steps; the old knobs 1 and 2 reach only about 71M.
+  - Budget: N ≤ 80M, `max_steps` ≤ 120M (`maxDemoSteps`).
+  - Golden: 125 frames, F at frame 1, Space at frame 95. Prewarm: 48 steps of 0.1 s.
+  - Knobs, only in P5-4: additive rain, prewarm 24, `RAIN_BASE` 360. P5-2 and P5-3 tune nothing.
 - Accepted residual risk: the storm, slow-motion, lightning and mouse paths run only in the gated P5-5 shots, not in the goldens.
 
 Open for the user at the execution go:

@@ -251,7 +251,7 @@ Events run after all emitters have stepped. A self-target is allowed (crackle ch
 - **Canvas2D:** limited by `drawImage` with a transform, about 3,000–5,000 particles at 60 fps. Beyond that, the frame rate drops gracefully.
 - **Go interpreter:** steps scale linearly.
 
-**Demo budget:** at most 60M logged L1 steps, which gives `max_steps` 90M (1.5×, below the 120M cap, `examples_test.go:93`). The estimate assumes about 100 headless frames with an average of about 4,000 live particles, plus a prewarm.
+**Demo budget:** at most 80M logged L1 steps, which gives `max_steps` at most 120M, the repo cap (`examples_test.go:93`). P2-8 measured 83 update and 97 draw steps per particle and frame, about 2.5 times the §4.5 estimates.
 
 P2 measures once, with a 20k run in Chrome and the L1 step count, and writes both down. There are no repeated benchmark rounds.
 
@@ -307,7 +307,7 @@ The scene is a night island under a moon and stars, with a dark sea that reflect
 
 Controls: a click (or F) launches a firework with `ParticleBurstAt`. Space triggers an eruption: an explosion plus camera shake. D raises the storm density four times, up to about 20,000 particles.
 
-A HUD after `CameraOff` shows `ParticleCount` and fps. The demo prewarms 120 updates at the start.
+A HUD after `CameraOff` shows `ParticleCount` and fps. The demo prewarms 48 steps of 0.1 s at the start.
 
 The golden uses `expect.json` key events (F and Space) so headless runs cover the bursts and the chain. Values that feed the engine or the logged draws avoid `Sin`/`Cos`/`Atn`/`Exp`/`Log` (exact maths: linear pans, triangle waves), and the demo never calls `Rnd`.
 

@@ -4,7 +4,7 @@
 
 > **Orchestration:** Test runs (go test, npm run test:wasbas, the gated rod shots) are handed to test-agent; red results go to debug-agent first and fixes to maker-agent (user's agent roster).
 
-**Goal:** Ship the gallery demo `volcano` ("Volcano Night" / "Vulkannacht"), the showcase of the 2D particle system. It is a procedurally painted night island whose volcano smokes, glows and throws lava. It adds rain, fireworks, fireflies, an eruption, a storm of about 18,000 particles, a HUD, deterministic goldens within 60M logged L1 steps, and up to two rounds of screenshot review on the WebGL2 and Canvas2D devices, judged against "mindblowing".
+**Goal:** Ship the gallery demo `volcano` ("Volcano Night" / "Vulkannacht"), the showcase of the 2D particle system. It is a procedurally painted night island whose volcano smokes, glows and throws lava. It adds rain, fireworks, fireflies, an eruption, a storm of about 18,000 particles, a HUD, deterministic goldens within 80M logged L1 steps, and up to two rounds of screenshot review on the WebGL2 and Canvas2D devices, judged against "mindblowing".
 
 **Architecture:** The demo has three BASIC files.
 - `scene.bas` paints the parallax layers. Each layer goes through `Layer p`, which sets the camera for one depth. The file also holds the helpers (the demo's own LCG, triangle waves, colour maths), the four soft lights and the eleven ledge walls plus the beach ground. The lights are particle emitters whose overlapping soft dots add up to a steady glow.
@@ -52,7 +52,7 @@ All maths is exact (D13). The demo ships into the gallery from P5-1 (D9). Every 
 5. **§11, `expect.json` stages.**
    - **Change.** The full form of §11 (frames, F and Space key events, `max_steps` = 1.5 × measured) is the P5-4 state. Before that:
      - P5-1 has `{"frames": 60}`, which stays within the default 30M step budget (`examples_test.go:88`).
-     - P5-2 and P5-3 use `{"frames": 150, "max_steps": 90000000}`. The 90M is the Part 0 cap and is provisional, with no key events, until P5-4 measures.
+     - P5-2 and P5-3 use `{"frames": 125, "max_steps": 120000000}`. The 120M is the repo cap `maxDemoSteps` and is provisional, with no key events, until P5-4 measures.
 
 ---
 
@@ -626,7 +626,7 @@ Expected:
 - Generate: `internal/wasbas/examples/volcano/expect.out`, `internal/wasbas/examples/volcano/expect.log`, `internal/wasbas/examples/gallery.zip`
 - Test: `go test ./internal/wasbas/examples/... -count=1`
 
-**Minimal tests:** `TestDemos/all/volcano` fails against the P5-1 goldens (150 frames against 60), then the regenerated goldens replay; the package test passes.
+**Minimal tests:** `TestDemos/all/volcano` fails against the P5-1 goldens (125 frames against 60), then the regenerated goldens replay; the package test passes.
 
 **Design.**
 
@@ -821,7 +821,7 @@ Public Sub UpdateEffects(dt As Double)
     Boost
     ParticleZoneForce windZ, gust, -2
     ParticlePosition rain, camX, -40
-    ParticleRate rain, RAIN_BASE * (1 + 3 * storm), 0.8, 0.1
+    ParticleRate rain, RAIN_BASE * (1 + 3 * storm), 0.95, 0.1
     ParticleMotion rain, 540, 100 - gust * 0.25, 2, 0, 200, 0.03
     ParticlePosition farRain, camX, -60
     ParticleRate farRain, FAR_STORM * storm, 0.82, 0.08
@@ -1038,8 +1038,8 @@ Old:
 New:
 ```json
 {
-  "frames": 150,
-  "max_steps": 90000000
+  "frames": 125,
+  "max_steps": 120000000
 }
 ```
 
@@ -1083,14 +1083,14 @@ cd /c/Users/Andi/Documents/repo/AuraGo && go test ./internal/wasbas/examples/...
 ```
 
 Expected:
-- `L1: <N> steps (limit 90000000), 150 frames`, with N estimated at 20–35 million;
+- `L1: <N> steps (limit 120000000), 125 frames`, with N estimated at 25–42 million (central 33 million);
 - `--- PASS: TestDemos/all/volcano`;
 - `ok`.
 
 Review checklist:
 - `expect.out` stays empty, and no `expect.screen` exists.
 - Replay determinism is checked in Step 10.
-- If the run stops at the step limit, do not raise `max_steps`. Apply knob 2 of P5-4 Step 6 (`RAIN_BASE`), run the zip step and this step again, and report the N values.
+- If the run stops at the step limit, stop and report N to the coordinator (120M is more than three times the estimate). No knob is applied in P5-2.
 - A compile error or warning goes to debug-agent (fix within the maths rule, report the change).
 
 - [ ] **Step 10: Run the package tests**
@@ -1117,15 +1117,9 @@ cd /c/Users/Andi/Documents/repo/AuraGo && bash /c/disposable/wasbas/commit-paths
 
 Expected: a commit with these paths; `git log --stat` shows `effects.bas` as new. Exit 1: retry after 10 s, up to six times.
 
-- [ ] **Step 13: Measure the L1 steps once and pre-apply knob 1 if needed**
+- [ ] **Step 13: Record the L1 steps**
 
-The plan's own figures add up to about 55M against the 60M cap, so measure now instead of waiting for P5-4.
-
-```bash
-cd /c/Users/Andi/Documents/repo/AuraGo && go test ./internal/wasbas/examples/... -run '(?i)TestDemos/all/volcano' -count=1 -v 2>&1 | grep -E '(L1:|^\s*--- |^ok|FAIL)'
-```
-
-Read N from the `L1:` line and write it into the task report. If N is above 50,000,000, pre-apply knob 1 of P5-4 Step 6 (`Const WARMUP = 120` becomes `Const WARMUP = 60` in `internal/wasbas/examples/volcano/main.bas`), run the zip Generate step of Step 9 and the goldens step again, and commit the changed paths with `commit-paths.sh`. The P5-4 measurement stays in place.
+Write N from the `L1:` line of Step 9 into the task report. The estimate is 33M (25–42M): 125 frames without a prewarm, with the costs of `C:/disposable/wasbas/particles2d/MEASURE.md`. No knob is applied here; `WARMUP` exists only from P5-3 on. If N is above 50,000,000, stop and report it to the coordinator before P5-3, which adds about 27M.
 
 ---
 
@@ -1149,7 +1143,7 @@ Read N from the `L1:` line and write it into the task report. If N is above 50,0
 - A mouse move moves the repeller zone, which is created on the first move. The headless mouse never moves, so the goldens never pay for it.
 - Esc quits.
 
-*Prewarm.* 120 updates of 1/60 s run before the first picture, so the plume, the rain and the fireflies are there at once.
+*Prewarm.* 48 steps of 0.1 s (4.8 s, the life of the smoke) run before the first picture, so the whole plume, the rain and the fireflies are there at once. `UpdateParticles` caps a step at 0.1 s, and a prewarm needs no finer ones. The wind clock `st` runs along and then starts again at 0, so the plume already has the bends of a gusty wind. A few drops may pass through the two lowest ledges (44 and 50 px high, 54 px per step); that is invisible.
 
 *HUD.* The HUD is drawn after `CameraOff`:
 - the title with a drop shadow;
@@ -1185,7 +1179,7 @@ New:
 ```basic
 Import effects
 
-Const WARMUP = 120
+Const WARMUP = 48
 Dim dt, simDt As Double
 Dim slow As Double = 1
 Dim slowOn As Boolean
@@ -1244,14 +1238,17 @@ Sub DrawHud()
     DrawText 24, 516, "CLICK / F  FIREWORK     SPACE  ERUPTION     D  STORM     S  SLOW MOTION     ESC  QUIT", &HA89CB8
 End Sub
 
-' Prewarm runs the effects for n frames of 1/60 s before the first picture, so the plume, the rain and the fireflies
-' are already there when the night appears.
+' Prewarm runs the effects for n steps of 0.1 s before the first picture, so the whole plume, the rain and the
+' fireflies are already there when the night appears. Coarse steps are enough here and cost a sixth of fine ones. The
+' wind clock runs along and starts again at 0, so the plume already has the bends of a gusty wind.
 Sub Prewarm(n As Integer)
     Dim i As Integer
     For i = 1 To n
-        UpdateEffects 1 / 60.0
-        UpdateParticles 1 / 60.0
+        st += 0.1
+        UpdateEffects 0.1
+        UpdateParticles 0.1
     Next
+    st = 0
 End Sub
 ```
 
@@ -1357,7 +1354,7 @@ cd /c/Users/Andi/Documents/repo/AuraGo && go test ./internal/wasbas/examples/...
 ```
 
 Expected:
-- `L1: <N> steps (limit 90000000), 150 frames`, with N estimated at 35–50 million;
+- `L1: <N> steps (limit 120000000), 125 frames`, with N estimated at 48–73 million (central 60 million);
 - `--- PASS: TestDemos/all/volcano`;
 - `ok`.
 
@@ -1365,7 +1362,7 @@ Review checklist:
 - `expect.out` is empty, and there is no `expect.screen`.
 - The last entries of `expect.log` are the HUD's `draw_text` calls, ending with the key help.
 - The replay is checked in Step 9.
-- A step-limit stop goes to P5-4 Step 6 knob 1 (`WARMUP`); report it.
+- A step-limit stop (120M, twice the estimate) goes to the coordinator with N; no knob is applied in P5-3.
 
 - [ ] **Step 9: Run the package tests**
 
@@ -1407,18 +1404,18 @@ Expected: a commit with these paths. Exit 1: retry after 10 s, up to six times.
 
 **Design.**
 
-*Headless script.* 150 frames, after the 120 prewarm updates:
-- F at frame 10 launches spot 0, about (camX + 230, 96). The climb takes about 0.79 s, so the shell bursts near frame 57. Its streaks die from frame 128 on and turn into crackle.
-- Space at frame 80 erupts.
+*Headless script.* 125 frames, after 48 prewarm steps of 0.1 s:
+- F at frame 1 launches spot 0, about (camX + 230, 96). The climb takes about 0.79 s, so the shell bursts near frame 49. Its streaks die from about frame 121 on and turn into crackle, which the last frames record.
+- Space at frame 95 erupts. The last 30 frames record the fireball, the lava burst, the boosted fountain and fire, the hotter lights, the shake and the ERUPTION chip.
 
-The log therefore records every effect family except the storm and slow motion.
+The log therefore records every effect family except the storm and slow motion. 125 frames is the least that records the crackle. The script changes only the golden; the browser runs the full night.
 
 *Budget.*
-- The logged L1 steps N must be at most 60M.
-- `max_steps` = ceil(1.5·N / 1,000,000) × 1,000,000, at most 90,000,000. The repo's `maxDemoSteps` is 120M (`examples_test.go:93`); the plan's 90M is deliberately stricter.
-- Over budget, the headless density is lowered in a fixed order (prewarm, base rain rate); the caps are never touched.
-- Per-particle costs are taken from the spec (§4.5), and the P2-8 numbers are in `C:/disposable/wasbas/particles2d/MEASURE.md`.
-- The estimate is about 55M, close to the 60M cap (prewarm about 14M, 150 frames at about 166k steps = about 25M, firework and eruption about 8M each).
+- The logged L1 steps N must be at most 80M.
+- `max_steps` = ceil(1.5·N / 1,000,000) × 1,000,000, at most 120,000,000, the repo cap `maxDemoSteps` (`examples_test.go:93`), which `pulse` already uses.
+- Costs are from P2-8 (`C:/disposable/wasbas/particles2d/MEASURE.md`): 83 update and 97 draw steps per particle and frame, plus zones, collision, alignment, stable compaction and about 400 steps per spawned particle.
+- The estimate is about 70M (56–84M): setup 0.4M, prewarm 11M, 125 frames at about 390k = 49M, firework 4M, eruption 6M. Rain and its splashes are almost half of a calm frame.
+- Above 80M, the knobs of Step 6 lower the density in a fixed order; the caps are never touched.
 
 - [ ] **Step 1: Check the folder**
 
@@ -1439,18 +1436,18 @@ Edit: `internal/wasbas/examples/volcano/expect.json`
 Old:
 ```json
 {
-  "frames": 150,
-  "max_steps": 90000000
+  "frames": 125,
+  "max_steps": 120000000
 }
 ```
 New:
 ```json
 {
-  "frames": 150,
-  "max_steps": 90000000,
+  "frames": 125,
+  "max_steps": 120000000,
   "key_events": [
-    {"frame": 10, "key": "F", "hold": 1},
-    {"frame": 80, "key": "SPACE", "hold": 1}
+    {"frame": 1, "key": "F", "hold": 1},
+    {"frame": 95, "key": "SPACE", "hold": 1}
   ]
 }
 ```
@@ -1470,22 +1467,23 @@ cd /c/Users/Andi/Documents/repo/AuraGo && go test ./internal/wasbas/examples/...
 ```
 
 Expected:
-- `L1: <N> steps (limit 90000000), 150 frames`;
+- `L1: <N> steps (limit 120000000), 125 frames`;
 - `--- PASS: TestDemos/all/volcano`;
 - `ok`.
 
-Write N into the task report. If N ≤ 60,000,000, go to Step 7.
+Write N into the task report. If N ≤ 80,000,000, go to Step 7.
 
 Review checklist:
 - `expect.out` is empty, and there is no `expect.screen`.
 - `expect.log` counts more `draw_particle` calls than in P5-3.
 - The replay is checked in Step 8.
 
-- [ ] **Step 6: Lower the headless density (only when N > 60,000,000)**
+- [ ] **Step 6: Lower the density (only when N > 80,000,000)**
 
-Apply the knobs in this order. After each knob, run the zip Generate step and Step 5 again, then stop as soon as N ≤ 60,000,000.
-- **Knob 1.** Edit: `internal/wasbas/examples/volcano/main.bas`. Old: `Const WARMUP = 120`. New: `Const WARMUP = 60`.
-- **Knob 2.** Edit: `internal/wasbas/examples/volcano/effects.bas`. Old: `Const RAIN_BASE = 480`. New: `Const RAIN_BASE = 360`.
+Apply the knobs in this order. After each knob, run the zip Generate step and Step 5 again, then stop as soon as N ≤ 80,000,000.
+- **Knob 1, additive rain (about −2.5M).** Edit: `internal/wasbas/examples/volcano/effects.bas`. Old: `    ParticleDrag rain, 0, 0`. New: `    ParticleDrag rain, 0, 0: ParticleBlend rain, 1`. Additive rain needs no stable compaction, and over the dark night it looks almost the same.
+- **Knob 2, shorter prewarm (about −7.5M).** Edit: `internal/wasbas/examples/volcano/main.bas`. Old: `Const WARMUP = 48`. New: `Const WARMUP = 24`. The plume starts half grown.
+- **Knob 3, thinner rain (about −6M).** Edit: `internal/wasbas/examples/volcano/effects.bas`. Old: `Const RAIN_BASE = 480`. New: `Const RAIN_BASE = 360`.
 
 Zip Generate step after a knob:
 
@@ -1498,7 +1496,7 @@ Expected: two identical SHA-256 sums. `git status` lists only `gallery.zip`, `ex
 Review checklist:
 - Deterministic: the SHA-256 sums are equal.
 - No foreign paths changed.
-- If N is still above 60M after knob 2, stop and report all N values to the coordinator. Never raise a cap or lower `frames`.
+- If N is still above 80M after knob 3, stop and report all N values to the coordinator. Never raise `maxDemoSteps`, and never go below 125 frames: the crackle starts near frame 121.
 
 - [ ] **Step 7: Set max_steps to 1.5 × N**
 
@@ -1506,13 +1504,13 @@ Review checklist:
 node -e "const n=Number(process.argv[1]);console.log(Math.ceil(n*1.5/1e6)*1e6)" <N>
 ```
 
-Expected: one number M, at most 90000000 (for example `69000000` for N = 45,612,345). The repo's `maxDemoSteps` is 120M (`examples_test.go:93`); the plan's 90M is deliberately stricter.
+Expected: one number M, at most 120000000, the repo cap `maxDemoSteps` (`examples_test.go:93`). Example: `106000000` for N = 70,412,345.
 
 Edit: `internal/wasbas/examples/volcano/expect.json`
 
 Old:
 ```json
-  "max_steps": 90000000,
+  "max_steps": 120000000,
 ```
 New:
 ```json
@@ -1611,7 +1609,7 @@ Expected:
 ```
 free
 "order": 59
-Const WARMUP = 120
+Const WARMUP = 48
 H internal/wasbas/AGENTS.md
 0
 ```
@@ -1835,12 +1833,12 @@ cd /c/Users/Andi/Documents/repo/AuraGo && grep -nEi "^[^']*\b(sin|cos|tan|atn|ex
 Expected:
 - The greps print nothing, and every file is at most 300 lines.
 - Two identical SHA-256 sums.
-- `L1: <N> steps (limit <M>), 150 frames` and `--- PASS: TestDemos/all/volcano`.
+- `L1: <N> steps (limit <M>), 125 frames` and `--- PASS: TestDemos/all/volcano`.
 
 Review checklist:
 - The output is deterministic (equal SHA-256 sums).
 - `git status --porcelain --untracked-files=all -- internal/wasbas/examples` lists only volcano files and `gallery.zip`.
-- If N > 60,000,000, apply the P5-4 Step 6 knobs.
+- If N > 80,000,000, apply the next P5-4 Step 6 knob that is not applied yet.
 - If 1.5 × N exceeds the current `max_steps`, set it again by P5-4 Step 7.
 
 - [ ] **Step 9: Add the gallery entry to AGENTS.md**
@@ -1855,7 +1853,7 @@ Old:
 ```
 New:
 ```
-- Gallery entry 59, `volcano` (Volcano Night), is the showcase of the 2D particle system: `scene.bas` paints the parallax layers and owns the four soft lights (particle emitters) and the ledge walls, `effects.bas` owns the other 28 emitters and the wind, lantern and mouse zones, `main.bas` reads the keys and draws the HUD. Keep the walls (`ledgeXY`) on the flat tops of the island polygon (`isleXY`). No host maths and no `Rnd`: the maths greps of the particles plans (Part 0 §12.5) must print nothing for its files. The goldens record 120 prewarm updates, F at frame 10 and Space at frame 80; the storm, slow motion and the mouse are not recorded. Keep the logged L1 steps at or below 60 M and `max_steps` at 1.5 times them; lower the prewarm or `RAIN_BASE`, never the caps. Shots: `internal/server/wasbas_volcano_browser_test.go`.
+- Gallery entry 59, `volcano` (Volcano Night), is the showcase of the 2D particle system: `scene.bas` paints the parallax layers and owns the four soft lights (particle emitters) and the ledge walls, `effects.bas` owns the other 28 emitters and the wind, lantern and mouse zones, `main.bas` reads the keys and draws the HUD. Keep the walls (`ledgeXY`) on the flat tops of the island polygon (`isleXY`). No host maths and no `Rnd`: the maths greps of the particles plans (Part 0 §12.5) must print nothing for its files. The goldens record 48 prewarm steps of 0.1 s, F at frame 1 and Space at frame 95; the storm, slow motion and the mouse are not recorded. 125 frames is the least that records the crackle. Keep the logged L1 steps at or below 80 M and `max_steps` at 1.5 times them, at most `maxDemoSteps`; over that, make the rain additive, shorten the prewarm or lower `RAIN_BASE`, in this order. Shots: `internal/server/wasbas_volcano_browser_test.go`.
 - A thread is another instance of the same module with its own heap; values travel as copies.
 ```
 
@@ -1932,7 +1930,7 @@ cd /c/Users/Andi/Documents/repo/AuraGo && grep -nEi "^[^']*\b(sin|cos|tan|atn|ex
 Expected:
 - Empty greps; every file at most 300 lines.
 - Two identical SHA-256 sums.
-- `L1: <N> steps (limit <M>), 150 frames`, with N ≤ 60,000,000 and `--- PASS: TestDemos/all/volcano`.
+- `L1: <N> steps (limit <M>), 125 frames`, with N ≤ 80,000,000 and `--- PASS: TestDemos/all/volcano`.
 
 Review checklist:
 - Deterministic output (equal SHA-256 sums).
