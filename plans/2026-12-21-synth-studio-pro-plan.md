@@ -108,11 +108,16 @@ Existing `data-*` hooks keep their names. Save, Demos and Send to Arrange stay v
 ## Order
 
 - [ ] **1. Kit (K)** and **frame (F)** at the same time. Commits per part.
-- [ ] **2. Review** of both by the coordinator on screenshots in three finishes. Fixes.
+- [ ] **2. Acceptance** of both by the coordinator on screenshots in three finishes, 1x and 2x. Defects go back to the maker; step 3 starts only on a clean result.
 - [ ] **3. A, S, M, P, R, T** in parallel, each with its own screenshots in three finishes at 1440, 1280, 760 and 420 px.
 - [ ] **4. Integration (I)**: locales in 16 languages, browser test expectations, manuals (de, en), `documentation/synth-studio.md`.
 - [ ] **5. Polish rounds**: coordinator reviews every view in every finish against the mock-up, package owners fix.
 - [ ] **6. One code review**, one full run of the Synth Studio checks, merge.
+
+## Acceptance (user rule: no compromises, maximum quality)
+
+Every package passes two gates: the maker's own pass (three finishes, five widths, German and English, 1x and 2x, all states; defect list found -> fixed)
+and the coordinator's check of pictures and handling. Anything visible goes back to the maker. The mock-up is the floor, not the target.
 
 ## Working rules for all packages
 
