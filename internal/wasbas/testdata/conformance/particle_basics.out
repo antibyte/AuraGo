@@ -1,0 +1,15 @@
+handles 1 2
+burst 50 50
+step 1 1 50 51
+step 2 3 50 53
+step 3 4 0 4
+step 4 4 0 4
+step 5 4 0 4
+at 34
+freed 5 28 particle_basics.bas
+range 5 33 particle_basics.bas
+dt 5 38 particle_basics.bas
+image 5 43 particle_basics.bas
+capacity 7 53 particle_basics.bas 5
+big 513 514 3 4 5 0 0
+done

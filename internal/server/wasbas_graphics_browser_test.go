@@ -91,10 +91,11 @@ func wbgfxBlipWAV() []byte {
 	return buf.Bytes()
 }
 
-// wbgfxShot counts the magenta and green pixels of a runner screenshot and the mean x of the magenta ones.
+// wbgfxShot counts the magenta, green, cyan and yellow pixels of a runner screenshot and the mean x of the magenta
+// ones. Cyan and yellow serve the particle check of TestWasBasGfxDevicesBrowser (particles Part 0 section 10.4).
 type wbgfxShot struct {
-	Magenta, Green int
-	MeanX          float64
+	Magenta, Green, Cyan, Yellow int
+	MeanX                        float64
 }
 
 // wbgfxNear is the tolerance of section 9.5: ±40 per channel.
@@ -131,6 +132,10 @@ func wbgfxShoot(t *testing.T, page *rod.Page) wbgfxShot {
 				sumX += x - b.Min.X
 			case wbgfxNear(c.R, 0) && wbgfxNear(c.G, 255) && wbgfxNear(c.B, 0):
 				shot.Green++
+			case wbgfxNear(c.R, 0) && wbgfxNear(c.G, 255) && wbgfxNear(c.B, 255):
+				shot.Cyan++
+			case wbgfxNear(c.R, 255) && wbgfxNear(c.G, 255) && wbgfxNear(c.B, 0):
+				shot.Yellow++
 			}
 		}
 	}
