@@ -29,17 +29,14 @@
                     c.beginPath(); c.ellipse(40 + i * 16, 60 - i * 2.6 + Math.sin(i * 3) * 3, 3.5, 1.2, -.24, 0, TAU); c.fill();
                 }
             } else {
-                const gold = kind === 'amber', rgb = gold ? '255,154,38' : '44,199,255';
-                c.translate(0, 13);
-                c.save(); c.translate(167, 18); c.scale(105, 21);
-                const halo = c.createRadialGradient(0, 0, 0, 0, 0, 1);
-                halo.addColorStop(0, 'rgba(' + rgb + ',.72)'); halo.addColorStop(.45, 'rgba(' + rgb + ',.26)');
-                halo.addColorStop(1, 'rgba(' + rgb + ',0)'); c.fillStyle = halo; c.fillRect(-1,-1,2,2); c.restore();
-                const core = c.createLinearGradient(8, 0, 250, 0);
-                core.addColorStop(0, 'rgba(' + rgb + ',0)'); core.addColorStop(.5, 'rgba(' + rgb + ',.66)');
-                core.addColorStop(.85, gold ? '#fff1bd' : '#c9faff'); core.addColorStop(1, 'rgba(' + rgb + ',0)');
-                c.fillStyle = core; c.beginPath(); c.moveTo(7, 23);
-                c.quadraticCurveTo(133, 19, 243, 11); c.quadraticCurveTo(218, 29, 7, 23); c.fill();
+                /* A soft wash of exhaust light on the road, brightest close behind the car: no edges, no stripes. */
+                const rgb = kind === 'amber' ? '255,154,38' : '44,170,255';
+                for (const [x, y, rx, ry, a] of [[176, -34, 80, 30, .34], [120, -42, 112, 22, .2]]) {
+                    c.save(); c.translate(x, y + 64); c.scale(rx, ry);
+                    const halo = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+                    halo.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); halo.addColorStop(.5, 'rgba(' + rgb + ',' + a * .4 + ')');
+                    halo.addColorStop(1, 'rgba(' + rgb + ',0)'); c.fillStyle = halo; c.fillRect(-1, -1, 2, 2); c.restore();
+                }
             }
             c.restore();
         }
@@ -334,36 +331,53 @@
         '#include <colorspace_fragment>',
         '}'
     ].join('\n');
-    /* Nitro jet: one ribbon per exhaust. Blue core, shock diamonds, orange turbulence streaming off the tip. */
+    /* Exhaust jet: a cone of revolution per layer (outer flame, core); aura-drift-flames.js instances it. */
     const JET_VS = [
-        'attribute float aKind; uniform vec3 uA; uniform vec3 uB; uniform float uW; varying vec2 vUv;',
+        'attribute vec3 iPos; attribute vec4 iDir; attribute vec4 iBend; attribute vec4 iCol; attribute vec4 iTip; attribute vec4 iPar;',
+        'uniform sampler2D uNoise; uniform float uTime;',
+        'varying vec3 vN; varying vec3 vW; varying vec3 vAxis; varying vec2 vUv; varying vec4 vCol; varying vec4 vTip; varying vec4 vPar;',
         'void main() {',
-        '  float t = position.x * 0.5 + 0.5; vec3 p = mix(uA, uB, t); vec3 ax = uB - uA;',
-        '  vec3 side = aKind < 0.5 ? cross(ax, cameraPosition - p) : cross(ax, vec3(0.0, 1.0, 0.0));',
-        '  side = normalize(side + vec3(0.000001, 0.0, 0.0));',
-        '  p += side * position.y * uW; vUv = vec2(t, position.y);',
+        '  float ang = position.x; float t = position.y;',
+        '  vec3 d = iDir.xyz; float len = iDir.w;',
+        '  vec3 U = normalize(cross(d, abs(d.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0))); vec3 V = cross(d, U);',
+        '  vec3 rad = U * cos(ang) + V * sin(ang);',
+        '  float n = texture2D(uNoise, vec2(t * 0.9 - uTime * 3.1 + iTip.w, ang * 0.15915494)).r - 0.5;',
+        /* Narrow at the pipe, a short belly, then a long taper to a point. */
+        '  float prof = mix(0.62, 1.0, smoothstep(0.0, 0.2, t)) * pow(max(1.0 - t, 0.0), 0.68);',
+        '  float r = iBend.w * prof * (1.0 + n * iPar.z * (0.25 + 1.3 * t));',
+        '  vec3 p = iPos + d * (len * t) + iBend.xyz * (t * t) + rad * r;',
+        '  vN = rad; vW = p; vAxis = d; vUv = vec2(ang * 0.15915494, t); vCol = iCol; vTip = iTip; vPar = iPar;',
         '  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);',
         '}'
     ].join('\n');
     const JET_FS = [
-        'uniform sampler2D uNoise; uniform vec3 uCore; uniform vec3 uOuter; uniform vec3 uEnd; uniform float uAlpha; uniform float uTime; uniform float uSeed; uniform float uShock;',
-        'varying vec2 vUv;',
+        'uniform sampler2D uNoise; uniform float uTime;',
+        'varying vec3 vN; varying vec3 vW; varying vec3 vAxis; varying vec2 vUv; varying vec4 vCol; varying vec4 vTip; varying vec4 vPar;',
         'void main() {',
-        '  float t = clamp(vUv.x, 0.0, 1.0); float y = clamp(vUv.y, -1.0, 1.0);',
-        '  vec2 nu = vec2(t * 1.3 - uTime * 2.6 + uSeed, y * 0.35 + uSeed * 0.37);',
-        '  float n1 = texture2D(uNoise, nu).r;',
-        '  float n2 = texture2D(uNoise, nu * vec2(2.3, 2.1) + vec2(-uTime * 4.9, 0.37)).r;',
-        '  float turb = n1 * 0.6 + n2 * 0.4;',
-        '  float env = pow(max(1.0 - t, 0.0), 0.75) * (0.55 + 0.45 * smoothstep(0.0, 0.12, t));',
-        '  float d = abs(y) / max(env, 0.02);',
-        '  float tip = 1.0 - smoothstep(0.55, 1.0, t + (turb - 0.5) * 0.35);',
-        '  float outer = (1.0 - smoothstep(0.55, 1.0, d + (turb - 0.5) * 0.8 * (0.3 + t))) * tip;',
-        '  float inner = (1.0 - smoothstep(0.0, 0.66, d + (turb - 0.5) * 0.25)) * (1.0 - smoothstep(0.2, 0.78, t + (turb - 0.5) * 0.2));',
-        '  float dia = pow(max(0.0, sin(t * 21.0 - 0.6)), 4.0) * (1.0 - smoothstep(0.0, 0.8, d * 1.4)) * (1.0 - smoothstep(0.1, 0.75, t)) * uShock;',
-        '  vec3 col = mix(uOuter, uEnd, smoothstep(0.1, 0.9, t)) * outer * (0.7 + 0.6 * turb);',
-        '  col = mix(col, uCore * 1.5, inner * 0.9) + mix(uCore, vec3(1.8), 0.6) * dia * 1.3;',
-        '  float a = clamp(outer * 0.9 * (1.0 - 0.45 * t) + inner + dia, 0.0, 1.0) * uAlpha * smoothstep(0.0, 0.03, t);',
-        '  if (a < 0.003) discard;',
+        '  vec3 view = normalize(cameraPosition - vW);',
+        '  float side = length(cross(vAxis, view));',
+        '  float fn = clamp(abs(dot(normalize(vN), view)) / max(side, 0.35), 0.0, 1.0);',
+        '  float t = clamp(vUv.y, 0.0, 1.0);',
+        /* Two streak fields that rush down the jet; integer repeats around it keep the seam closed. */
+        '  float n1 = texture2D(uNoise, vec2(t * 0.8 - uTime * 4.3 + vTip.w, vUv.x * 2.0 + vTip.w * 0.37)).r;',
+        '  float n2 = texture2D(uNoise, vec2(t * 1.9 - uTime * 7.7 + vTip.w * 2.1, vUv.x * 3.0)).r;',
+        '  float turb = n1 * 0.62 + n2 * 0.38;',
+        '  float tip = 1.0 - smoothstep(0.5, 1.0, t + (turb - 0.5) * 0.55);',
+        '  float a; vec3 col;',
+        '  if (vPar.x < 0.5) {',
+        '    float body = pow(fn, 1.4);',
+        '    float eat = smoothstep(t * 0.85 - 0.3, t * 0.85 + 0.28, turb + 0.04);',
+        '    col = mix(vCol.rgb, vTip.rgb, smoothstep(0.2, 0.85, t + (turb - 0.5) * 0.4)) * (0.35 + 1.25 * turb);',
+        '    a = body * mix(1.0, eat, clamp(vPar.z, 0.0, 1.0)) * tip * (1.0 - 0.3 * t);',
+        '  } else {',
+        '    float body = pow(fn, 2.2);',
+        '    float dia = pow(0.5 + 0.5 * cos(t * 23.0 - 3.6), 8.0) * (1.0 - smoothstep(0.25, 0.85, t)) * vPar.y;',
+        '    vec3 hot = mix(vec3(0.95, 1.0, 1.12), vCol.rgb, 0.22);',
+        '    col = mix(hot, vCol.rgb * 1.3, smoothstep(0.02, 0.3, t)) + hot * dia * 1.4;',
+        '    a = clamp(body * (0.8 - 0.8 * smoothstep(0.04, 0.4, t)) + dia * body, 0.0, 1.0) * tip;',
+        '  }',
+        '  a *= vCol.a * smoothstep(0.0, 0.035, t);',
+        '  if (a < 0.004) discard;',
         '  gl_FragColor = vec4(col, a);',
         '#include <tonemapping_fragment>',
         '#include <colorspace_fragment>',
@@ -371,10 +385,10 @@
     ].join('\n');
     /* Skid marks: u across the print, running distance along it. */
     const SKID_VS = [
-        'attribute vec4 color; attribute vec2 aSk; varying vec4 vColor; varying vec2 vSk; varying float vDepth;',
+        'attribute vec4 color; attribute vec3 aSk; uniform float uTime; varying vec4 vColor; varying vec2 vSk; varying float vDepth;',
         'void main() {',
         '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
-        '  vColor = color; vSk = aSk; vDepth = -mv.z; gl_Position = projectionMatrix * mv;',
+        '  vColor = color; vColor.a *= 1.0 - smoothstep(16.0, 34.0, uTime - aSk.z); vSk = aSk.xy; vDepth = -mv.z; gl_Position = projectionMatrix * mv;',
         '}'
     ].join('\n');
     const SKID_FS = [
@@ -384,7 +398,7 @@
         '  vec4 n = texture2D(uNoise, vec2(u * 0.7 + 0.13, vSk.y * 0.045));',
         '  vec4 m = texture2D(uNoise, vec2(u * 2.3, vSk.y * 0.31 + 0.5));',
         '  float rag = n.r - 0.5;',
-        '  float edge = smoothstep(0.0, 0.22, u + rag * 0.18) * smoothstep(0.0, 0.22, 1.0 - u + rag * 0.18);',
+        '  float edge = smoothstep(0.0, 0.42, u + rag * 0.3) * smoothstep(0.0, 0.42, 1.0 - u + rag * 0.3);',
         '  float groove = 0.8 + 0.2 * sin(u * 25.0 + n.r * 4.0);',
         '  float pat = clamp(0.66 + 1.1 * (m.r * 0.55 + n.a * 0.45 - 0.35), 0.0, 1.0);',
         '  float a = clamp(vColor.a * edge * groove * pat * 1.2, 0.0, 1.0);',
@@ -534,9 +548,8 @@
             smoke0: col('#f4f6fa'), smoke1: col('#a9b2c0'), soot0: col('#3a3a3e'), soot1: col('#17171a'), rock: col('#6c6258'),
             turbo: [col('#4fc3ff', 2.4), col('#ff9a3c', 2.4), col('#ff5ec4', 2.4)],
             turboSoft: [col('#4fc3ff', 1.1), col('#ff9a3c', 1.1), col('#ff5ec4', 1.1)],
-            nitroCore: col('#9fdcff', 3), nitroOut: col('#ffa23a', 2.6), nitroEnd: col('#ff4a10', 1.4),
             railAim: col('#ff3040', 2), rope: col('#d8e2ee', 1.4), ufo0: col('#8dffb0', 1.3), ufo1: col('#b8ffd0', 1.6),
-            overOut: col('#ff4a12', 2.6), overCore: col('#ffd27a', 3),
+            overCore: col('#ffd27a', 3),
             party: ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0', '#b388ff', '#ff9f1c', '#ffffff'].map(h => col(h, 1.1)),
             gold: col('#ffd23c', 2.2), ice0: col('#d8f2ff', 1.4), ice1: col('#8cc8f0'), purple: col('#b34cff', 2.4), pink: col('#ff5ec4', 2.4),
             teal: col('#5eead4', 2.2), elec: col('#9ad8ff', 3), straw0: col('#e8c85c'), straw1: col('#b58a2c'), wood: col('#a8743a'),
@@ -597,7 +610,7 @@
         const cap = Math.max(100, capVal | 0);
         const geo = new T.BufferGeometry();
         const pos = new T.BufferAttribute(new Float32Array(cap * 12), 3), clr = new T.BufferAttribute(new Float32Array(cap * 16), 4);
-        const sk = new T.BufferAttribute(new Float32Array(cap * 8), 2);
+        const sk = new T.BufferAttribute(new Float32Array(cap * 12), 3);
         pos.setUsage(T.DynamicDrawUsage); clr.setUsage(T.DynamicDrawUsage); sk.setUsage(T.DynamicDrawUsage);
         const idx = new Uint32Array(cap * 6);
         for (let i = 0; i < cap; i++) idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2], i * 6);
@@ -613,47 +626,7 @@
         root.add(mesh);
         return { cap: cap, cur: 0, filled: 0, lo: 1e9, hi: -1, full: false, geo: geo, mat: mat, mesh: mesh, pos: pos, clr: clr, sk: sk };
     }
-    /* Nitro jet ribbons: one mesh (a camera-facing and a flat ribbon) per exhaust. */
-    function createJet(T, root, uniforms) {
-        const geo = new T.BufferGeometry();
-        geo.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0, -1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
-        geo.setAttribute('aKind', new T.BufferAttribute(new Float32Array([0, 0, 0, 0, 1, 1, 1, 1]), 1));
-        geo.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
-        const mat = new T.ShaderMaterial({
-            uniforms: Object.assign({
-                uA: { value: new T.Vector3() }, uB: { value: new T.Vector3() }, uW: { value: 0.5 }, uCore: { value: new T.Color() }, uOuter: { value: new T.Color() },
-                uEnd: { value: new T.Color() }, uAlpha: { value: 1 }, uSeed: { value: 0 }, uShock: { value: 1 }
-            }, uniforms),
-            vertexShader: JET_VS, fragmentShader: JET_FS, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false
-        });
-        const mesh = new T.Mesh(geo, mat);
-        mesh.frustumCulled = false; mesh.visible = true; mesh.renderOrder = 7; mesh.name = 'fx-jet';
-        root.add(mesh);
-        return { mesh: mesh, mat: mat, geo: geo };
-    }
-
     /* The noise texture alone, so tests can check it without a canvas. */
-    /* A fixed set of nitro jets (limit by quality tier) with the per-frame bookkeeping. */
-    function createJetPool(T, root, uniforms, gl) {
-        const jets = [], max = gl.particles <= 300 ? 4 : gl.particles <= 900 ? 6 : gl.particles <= 2000 ? 10 : 14;
-        for (let i = 0; i < 14; i++) { const j = createJet(T, root, uniforms); j.mesh.visible = false; jets.push(j); }
-        let n = 0;
-        return {
-            reset() { n = 0; },
-            add(ax, ay, az, bx, by, bz, w, core, outer, end, alpha, seed, shock) {
-                if (n >= jets.length || n >= max) return;
-                const j = jets[n++], u = j.mat.uniforms;
-                u.uA.value.set(ax, ay, az); u.uB.value.set(bx, by, bz); u.uW.value = w;
-                u.uCore.value.setRGB(core[0] * 0.4, core[1] * 0.4, core[2] * 0.4);
-                u.uOuter.value.setRGB(outer[0] * 0.42, outer[1] * 0.42, outer[2] * 0.42); u.uEnd.value.setRGB(end[0] * 0.4, end[1] * 0.4, end[2] * 0.4);
-                u.uAlpha.value = alpha; u.uSeed.value = seed; u.uShock.value = shock;
-                j.mesh.visible = true;
-            },
-            hide(keep) { for (let i = n; i < jets.length; i++) jets[i].mesh.visible = keep; },
-            show(on) { for (const j of jets) j.mesh.visible = on; },
-            dispose() { for (const j of jets) { j.geo.dispose(); j.mat.dispose(); } }
-        };
-    }
     /* Exhaust pipe k (0 left, 1 right) of car i into out: world position and unit direction the gas leaves along. The measured
        anchors come from AD.fxExhausts(slot) (set by the renderer, backed by actors.carExhausts); without them the size table decides. */
     function exhaustAnchor(out, i, v, g, k, cy) {
@@ -670,20 +643,20 @@
     /* Writing wheel trails into the skid ribbon buffers. */
     const skidOps = (function () {
         /* One wheel trail: the previous end edge becomes the next start edge, so curves stay closed. */
-        function skidAdd(skid, w, x, y, z, width, c) {
+        function skidAdd(skid, w, x, y, z, width, c, born) {
             if (!w.has) { w.has = true; w.x = x; w.y = y; w.z = z; w.lx = w.rx = w.lz = w.rz = NaN; w.d = 0; w.n = 0; w.a = 0; w.q = -1; return; }
             const dx = x - w.x, dz = z - w.z, len = Math.hypot(dx, dz);
             if (len < 0.55) return;
             const nx = -dz / len * width * 0.5, nz = dx / len * width * 0.5;
             const lx = x + nx, lz = z + nz, rx = x - nx, rz = z - nz;
             if (w.lx !== w.lx) { w.lx = w.x + nx; w.lz = w.z + nz; w.rx = w.x - nx; w.rz = w.z - nz; }
-            const i = skid.cur, p = skid.pos.array, k = skid.clr.array, sk = skid.sk.array, o = i * 12, ko = i * 16, so = i * 8, y0 = w.y, y1 = y;
+            const i = skid.cur, p = skid.pos.array, k = skid.clr.array, sk = skid.sk.array, o = i * 12, ko = i * 16, so = i * 12, y0 = w.y, y1 = y;
             p[o] = w.lx; p[o + 1] = y0; p[o + 2] = w.lz; p[o + 3] = w.rx; p[o + 4] = y0; p[o + 5] = w.rz;
             p[o + 6] = lx; p[o + 7] = y1; p[o + 8] = lz; p[o + 9] = rx; p[o + 10] = y1; p[o + 11] = rz;
             /* The print fades in over its first segments and continues the previous segment's alpha, so there is no step between quads. */
             const a1 = c[3] * Math.min(1, (w.n + 1) / 4), a0 = w.a, d0 = w.d, d1 = w.d + len;
             for (let v = 0; v < 4; v++) { k[ko + v * 4] = c[0]; k[ko + v * 4 + 1] = c[1]; k[ko + v * 4 + 2] = c[2]; k[ko + v * 4 + 3] = v < 2 ? a0 : a1; }
-            sk[so] = 0; sk[so + 1] = d0; sk[so + 2] = 1; sk[so + 3] = d0; sk[so + 4] = 0; sk[so + 5] = d1; sk[so + 6] = 1; sk[so + 7] = d1;
+            for (let v = 0; v < 4; v++) { sk[so + v * 3] = v & 1; sk[so + v * 3 + 1] = v < 2 ? d0 : d1; sk[so + v * 3 + 2] = born || 0; }
             w.d = d1; w.n++; w.a = a1; w.q = i;
             skid.lo = Math.min(skid.lo, i); skid.hi = Math.max(skid.hi, i);
             skid.cur = (i + 1) % skid.cap;
@@ -705,18 +678,19 @@
             if (skid.hi < 0) return;
             const lo = skid.lo, hi = skid.hi;
             skid.pos.clearUpdateRanges(); skid.clr.clearUpdateRanges(); skid.sk.clearUpdateRanges();
-            skid.pos.addUpdateRange(lo * 12, (hi - lo + 1) * 12); skid.clr.addUpdateRange(lo * 16, (hi - lo + 1) * 16); skid.sk.addUpdateRange(lo * 8, (hi - lo + 1) * 8);
+            skid.pos.addUpdateRange(lo * 12, (hi - lo + 1) * 12); skid.clr.addUpdateRange(lo * 16, (hi - lo + 1) * 16); skid.sk.addUpdateRange(lo * 12, (hi - lo + 1) * 12);
             skid.pos.needsUpdate = true; skid.clr.needsUpdate = true; skid.sk.needsUpdate = true;
             skid.geo.setDrawRange(0, (skid.full ? skid.cap : skid.filled) * 6);
             skid.lo = 1e9; skid.hi = -1;
         }
         return { add: skidAdd, end: skidEnd, flush: flushSkid };
     })();
+    AD.jetShaders = { vs: JET_VS, fs: JET_FS };
     AD.createFxNoise = buildNoise;
     AD.createFxResources = function (T) {
         return { atlas: buildAtlas(T), noise: buildNoise(T), frames: F, surfaces: SURFACES, skidTints: SKID_TINTS, motes: MOTES,
             carGeo: CAR_GEO, featherSets: FEATHER_SETS, makeStore: makeStore, makePool: makePool, buildPalettes: buildPalettes,
-            stepParticles: stepParticles, createSkidRibbon: createSkidRibbon, createJet: createJet, createJetPool: createJetPool, exhaustAnchor: exhaustAnchor, skidOps: skidOps,
+            stepParticles: stepParticles, createSkidRibbon: createSkidRibbon, exhaustAnchor: exhaustAnchor, skidOps: skidOps,
             PARTICLE_VS, PARTICLE_FS, RING_VS, RING_FS, BEAM_VS, BEAM_FS, AURA_G_VS, AURA_G_FS };
     };
 })();
