@@ -404,14 +404,43 @@ End Sub
 
 ' ParticleLook sets the colours and drawn widths over the life and rebuilds the look table.
 Public Sub ParticleLook(e As Integer, startColor As Integer, endColor As Integer, startSize As Double, endSize As Double, Optional midColor As Integer = -1, Optional sizeSpread As Double = 0)
+    Dim m As __PtEmitter = __PtEm(e)
+    __PtCheck(startSize, 0, 1e300)
+    __PtCheck(endSize, 0, 1e300)
+    __PtCheck(sizeSpread, 0, 1)
+    m.c0 = startColor And &HFFFFFF
+    m.c1 = endColor And &HFFFFFF
+    If midColor < 0 Then
+        m.cMid = -1
+    Else
+        m.cMid = midColor And &HFFFFFF
+    End If
+    m.s0 = startSize
+    m.s1 = endSize
+    m.sizeSpread = sizeSpread
+    __PtLut(m)
 End Sub
 
 ' ParticleFade sets the alpha over the life with fade-in and fade-out fractions and rebuilds the look table.
 Public Sub ParticleFade(e As Integer, startAlpha As Double, endAlpha As Double, Optional fadeIn As Double = 0.1, Optional fadeOut As Double = 0.2)
+    Dim m As __PtEmitter = __PtEm(e)
+    __PtCheck(startAlpha, 0, 1)
+    __PtCheck(endAlpha, 0, 1)
+    __PtCheck(fadeIn, 0, 1)
+    __PtCheck(fadeOut, 0, 1)
+    If fadeIn + fadeOut > 1 Then __PtFail(5)
+    m.a0 = startAlpha
+    m.a1 = endAlpha
+    m.fadeIn = fadeIn
+    m.fadeOut = fadeOut
+    __PtLut(m)
 End Sub
 
 ' ParticleBlend sets the blend of the emitter's draws: 0 normal, 1 add, 2 multiply.
 Public Sub ParticleBlend(e As Integer, mode As Integer)
+    Dim m As __PtEmitter = __PtEm(e)
+    If mode < 0 OrElse mode > 2 Then __PtFail(5)
+    m.blend = mode
 End Sub
 
 ' ParticleSpin gives new particles a random start angle and a turn rate in [minSpin, maxSpin] degrees per
@@ -437,6 +466,14 @@ End Sub
 
 ' ParticleFrames steps the image frames first..last over the life, loops times; loops 0 keeps one random frame.
 Public Sub ParticleFrames(e As Integer, first As Integer, last As Integer, Optional loops As Integer = 1)
+    Dim m As __PtEmitter = __PtEm(e)
+    Dim fc As Integer = 1
+    If m.image <> 0 AndAlso m.image <> -1 Then fc = FrameCount(m.image)
+    If first < 0 OrElse first > last OrElse last >= fc OrElse last > __PT_FRAME OrElse loops < 0 Then __PtFail(5)
+    m.frames = fc
+    m.f0 = first
+    m.f1 = last
+    m.loops = loops
 End Sub
 
 Public Sub ParticleCollide(e As Integer, mode As String, Optional bounce As Double = 0.4, Optional friction As Double = 0.2)
@@ -501,6 +538,15 @@ End Sub
 
 ' DrawParticles draws emitter e, or all emitters in creation order for e = 0.
 Public Sub DrawParticles(Optional e As Integer = 0)
+    If e <> 0 Then
+        __PtDraw(__PtEm(e))
+        Return
+    End If
+    If __pt Is Nothing Then Return
+    Dim k As Integer
+    For k = 0 To __pt.ecount - 1
+        __PtDraw(__pt.em(__pt.eord(k)))
+    Next
 End Sub
 
 ' ParticleCount returns the live particles of emitter e, or of all emitters for e = 0.
@@ -703,11 +749,96 @@ End Sub
 ' __PtLut fills the 64-entry look table. Entry k holds the colour and alpha at t = k / 63 of the life: the colour
 ' goes from c0 over cMid (when set) to c1 with each channel rounded, the alpha from a0 to a1 times the fade ramps.
 Private Sub __PtLut(m As __PtEmitter)
+    Dim k As Integer
+    Dim t As Double
+    Dim u As Double
+    Dim ca As Integer
+    Dim cb As Integer
+    Dim r As Double
+    Dim g As Double
+    Dim b As Double
+    Dim al As Double
+    For k = 0 To 63
+        t = k / 63.0
+        ca = m.c0
+        cb = m.c1
+        u = t
+        If m.cMid >= 0 Then
+            If t < 0.5 Then
+                cb = m.cMid
+                u = 2 * t
+            Else
+                ca = m.cMid
+                u = 2 * t - 1
+            End If
+        End If
+        r = ((ca \ 65536) And 255) + (((cb \ 65536) And 255) - ((ca \ 65536) And 255)) * u
+        g = ((ca \ 256) And 255) + (((cb \ 256) And 255) - ((ca \ 256) And 255)) * u
+        b = (ca And 255) + ((cb And 255) - (ca And 255)) * u
+        m.lc(k) = CInt(Int(r + 0.5)) * 65536 + CInt(Int(g + 0.5)) * 256 + CInt(Int(b + 0.5))
+        al = m.a0 + (m.a1 - m.a0) * t
+        If t < m.fadeIn Then al = al * t / m.fadeIn
+        If t > 1 - m.fadeOut Then al = al * (1 - t) / m.fadeOut
+        m.la(k) = al
+    Next
 End Sub
 
 ' __PtDraw draws the live particles of m in storage order with the look table entry at t * 64, the width
 ' (s0 + (s1 - s0) * t) * szk, the angle (or the velocity direction with align) and the frame.
 Private Sub __PtDraw(m As __PtEmitter)
+    Dim px() As Double = m.px
+    Dim py() As Double = m.py
+    Dim vx() As Double = m.vx
+    Dim vy() As Double = m.vy
+    Dim age() As Double = m.age
+    Dim inv() As Double = m.inv
+    Dim ang() As Double = m.ang
+    Dim szk() As Double = m.szk
+    Dim pf() As Integer = m.pf
+    Dim lc() As Integer = m.lc
+    Dim la() As Double = m.la
+    Dim img As Integer = m.image
+    Dim bl As Integer = m.blend
+    Dim lp As Integer = m.loops
+    Dim f0 As Integer = m.f0
+    Dim nf As Integer = m.f1 - m.f0 + 1
+    Dim s0 As Double = m.s0
+    Dim ds As Double = m.s1 - m.s0
+    Dim aligned As Boolean = m.align
+    Dim i As Integer
+    Dim k As Integer
+    Dim fr As Integer
+    Dim t As Double
+    Dim a As Double
+    Dim wd As Double
+    Dim an As Double
+    Dim u As Double
+    For i = 0 To m.n - 1
+        t = age(i) * inv(i)
+        If t > 1 Then t = 1
+        k = CInt(Int(t * 64))
+        If k > 63 Then k = 63
+        a = la(k)
+        wd = (s0 + ds * t) * szk(i)
+        If a > 0 AndAlso wd > 0 Then
+            If aligned Then
+                an = __PtAtan2(vy(i), vx(i))
+            Else
+                an = ang(i)
+            End If
+            If lp = 0 Then
+                fr = pf(i) And __PT_FRAME
+            ElseIf nf = 1 Then
+                fr = f0
+            Else
+                u = t * lp
+                fr = CInt(Int((u - Int(u)) * nf))
+                If fr >= nf Then fr = nf - 1
+                fr += f0
+            End If
+            __PartDraw(img, px(i), py(i), an, wd, fr, lc(k), a, bl)
+        End If
+    Next
 End Sub
 
 ' ---- 10. Hooks filled by P3 ----
