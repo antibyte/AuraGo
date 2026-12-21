@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createNoiseTexture } from './minigolf-noise.js';
 
 const OPEN_VERT = `varying vec3 vGolfWorld;
 #include <fog_pars_vertex>
@@ -9,16 +10,25 @@ void main() {
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
 }`;
-const OPEN_FRAG = `uniform vec3 shallow; uniform vec3 deep; uniform vec3 foam; uniform vec3 skyColor; uniform float inner; uniform float outer; uniform float glints; uniform float uLava; uniform float uIce;
-uniform float golfTime; uniform float golfMotion; uniform float golfWaterMotion;
+const OPEN_FRAG = `uniform vec3 shallow; uniform vec3 deep; uniform vec3 foam; uniform vec3 skyColor; uniform vec3 zenithColor; uniform float inner; uniform float outer; uniform float glints; uniform float uLava; uniform float uIce;
+uniform float golfTime; uniform float golfMotion; uniform float golfWaterMotion; uniform sampler2D uNoise;
 uniform vec2 uIslandCenter; uniform vec2 uIslandHalf; uniform float uIslandPower; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform float uHasIsland;
 varying vec3 vGolfWorld;
 #include <fog_pars_fragment>
-float waterField(vec2 p, float t) {
-    float a = sin(p.x * 1.3 + t * 0.9) * sin(p.y * 1.1 - t * 0.7);
-    float b = 0.5 * sin((p.x + p.y) * 2.7 + t * 1.6);
-    float c = 0.25 * cos(p.x * 3.9 - p.y * 2.3 + t * 1.35);
-    return a + b + c;
+// Two rotations, so the repeats of the noise layers never line up with each other or the screen.
+const mat2 TURN_A = mat2(0.80, 0.60, -0.60, 0.80);
+const mat2 TURN_B = mat2(0.28, -0.96, 0.96, 0.28);
+// Slope of one scrolling wave layer in world space.
+vec2 waveSlope(mat2 turn, vec2 p, float size, vec2 drift) {
+    vec2 g = texture2D(uNoise, turn * p / size + drift).rg * 2.0 - 1.0;
+    return g * turn;
+}
+// Metres from the shoreline of the island (or from the inner disc without one).
+float shoreDistance(vec2 p) {
+    if (uHasIsland < 0.5) return length(p) - inner;
+    vec2 rel = max(vec2(1e-5), abs(p - uIslandCenter) / uIslandHalf);
+    float isleD = pow(pow(rel.x, uIslandPower) + pow(rel.y, uIslandPower), 1.0 / uIslandPower);
+    return (isleD - 1.0) * min(uIslandHalf.x, uIslandHalf.y);
 }
 float grain(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -33,7 +43,8 @@ float surfaceNoise(vec2 p) {
 }
 // The molten channels extend across several plates. Broad slow folds drive
 // the current, narrow cracks pick out hotter edges through the cooled crust.
-vec3 caldera(vec2 p, float t, float depth) {
+// Near the shore the plates break up and the melt shows through.
+vec3 caldera(vec2 p, float t, float depth, float shore) {
     vec2 drift = vec2(0.07, -0.035) * t;
     float folds = surfaceNoise(p * 0.21 + drift);
     float chips = surfaceNoise(p * 1.43 - drift);
@@ -44,51 +55,99 @@ vec3 caldera(vec2 p, float t, float depth) {
     float fire = (1.0 - smoothstep(.0, .033, width)) * smoothstep(.29, .74, chips);
     vec3 basalt = deep * (.5 + folds * .62 + .5 * chips);
     vec3 current = shallow * (.5 + folds * .52) + foam * fire;
-    return mix(basalt, current, hot * hot) * mix(.97, .24, depth) + deep * .26;
+    vec3 color = mix(basalt, current, hot * hot) * mix(.97, .24, depth) + deep * .26;
+    // Fine cracks in the cooled plates, creeping with the crust and glowing by the rock.
+    float crack = 1.0 - smoothstep(.0, .11, texture2D(uNoise, p / 7.3 + drift * .22 + vec2(folds, chips) * .11).a);
+    float heat = 1.0 - smoothstep(.1, 2.8, shore + (chips - .5) * 1.6);
+    float breathe = .82 + .18 * sin(t * 1.3 + folds * 9.0);
+    color += shallow * crack * (.03 * smoothstep(.45, .8, folds) + .9 * heat) * (1.0 - hot) * (1.0 - depth * .8) * breathe;
+    color += mix(shallow, foam, .55) * heat * heat * (.2 + .8 * crack) * .75 * breathe;
+    return color;
 }
 void main() {
     float t = golfTime * golfMotion * golfWaterMotion;
-    float depth = smoothstep(inner, outer, length(vGolfWorld.xz));
-    if (uHasIsland > 0.5) {
-        vec2 rel = max(vec2(1e-5), abs(vGolfWorld.xz - uIslandCenter) / uIslandHalf);
-        float isleD = pow(pow(rel.x, uIslandPower) + pow(rel.y, uIslandPower), 1.0 / uIslandPower);
-        depth = smoothstep(0.95, 2.35, isleD);
-    }
     vec2 wp = vGolfWorld.xz;
-    float camDist = length(cameraPosition.xz - wp);
-    float distFade = 1.0 - smoothstep(20.0, 65.0, camDist);
+    float shore = shoreDistance(wp);
+    float reach = max(1.0, inner / 4.8);
+    vec3 toEye = cameraPosition - vGolfWorld;
+    float eyeDist = length(toEye);
+    vec3 view = toEye / eyeDist;
     vec3 color;
     if (uLava > 0.5) {
-        color = caldera(wp, t, depth);
+        float depth = uHasIsland > 0.5 ? smoothstep(0.0, 11.0 * reach, shore) : smoothstep(inner, outer, length(wp));
+        color = caldera(wp, t, depth, shore);
     } else {
-        float wave = waterField(wp, t) * distFade;
-        float eps = 0.12;
-        float dwDx = (waterField(wp + vec2(eps, 0.0), t) * distFade - wave) / eps;
-        float dwDz = (waterField(wp + vec2(0.0, eps), t) * distFade - wave) / eps;
-        vec3 n = normalize(vec3(-dwDx * 0.045, 1.0, -dwDz * 0.045));
-        vec3 view = normalize(cameraPosition - vGolfWorld);
-        vec3 halfVec = normalize(uSunDir + view);
-        float specCore = pow(max(dot(n, halfVec), 0.0), 96.0) * 1.45;
+        float far = smoothstep(18.0, 62.0, eyeDist);
+        vec4 broad = texture2D(uNoise, TURN_A * wp / 23.0 + t * vec2(.006, .004));
+        // Three wave trains of different length crossing each other.
+        vec2 slope = waveSlope(TURN_A, wp, 9.0, t * vec2(.019, .011)) * .55
+            + waveSlope(TURN_B, wp, 3.7, t * vec2(-.034, .021)) * .45;
+        slope += waveSlope(mat2(1.0, 0.0, 0.0, 1.0), wp + broad.rg * 1.4, 1.55, t * vec2(.047, -.063)) * .3 * glints;
+        slope *= 1.0 - .7 * far;
+        float wobble = (broad.b - .5) * 5.0 + slope.x * .25;
+        float d = shore + wobble;
+        float shelf = smoothstep(.5, 7.5 * reach, d);
+        float deeper = smoothstep(5.0 * reach, 17.0 * reach, d);
+        // Sand shelf, the coloured lagoon and the open water beyond it.
+        vec3 body = mix(shallow, mix(shallow, deep, .5) * .96, shelf);
+        body = mix(body, deep, deeper);
+        body = mix(body, mix(shallow, foam, .3), (1.0 - smoothstep(-.2, 1.7, d)) * .75);
+        body *= .88 + .24 * broad.b;
+        float ice = 0.0, iceRim = 0.0, iceCrack = 0.0;
         if (uIce > 0.5) {
-            // Dark channels between the snow floes, streaked by wind along the fjord.
-            float plume = surfaceNoise(wp * .16 + .14 * wave);
-            float wind = surfaceNoise(wp * vec2(.56, 2.8) + .21 * plume + vec2(.13 * t, 0));
-            float jade = (1.0 - smoothstep(.0, .89, depth)) * (.17 + .53 * plume);
-            color = mix(deep, shallow, jade) * (.8 + .23 * wind + .06 * wave);
-            color += foam * (.13 * smoothstep(.75, .94, wind) + .6 * specCore * glints) * distFade;
-        } else {
-            // Sand bars, deep channels and ribbons of reflected light on the reef.
-            float reef = surfaceNoise(wp * .21 + .12 * wave);
-            float sand = surfaceNoise(wp * .073 + .32 * reef);
-            float shelf = smoothstep(.0, .96, depth + .48 * (.76 - reef) + .42 * (.5 - sand));
-            color = mix(shallow, deep, shelf) * (.72 + .35 * sand + .19 * reef + .022 * wave);
-            float caustic = surfaceNoise(wp * .94 + .53 * reef + .11 * wave);
-            float glimmer = surfaceNoise(wp * vec2(.68, 3.1) + caustic * .24 + vec2(.11, .26) * t);
-            color += foam * (.072 * (1.0 - smoothstep(.0, .058, abs(caustic - .47))) * (1.0 - shelf)
-                + .14 * smoothstep(.81, .97, glimmer)) * distFade;
-            color = mix(color, skyColor, pow(1.0 - clamp(dot(n, view), 0.0, 1.0), 3.0) * 0.32);
-            float specSheen = pow(max(dot(n, halfVec), 0.0), 18.0) * 0.22;
-            color += uSunColor * glints * (specCore + specSheen) * (1.0 - depth * 0.45);
+            // A thin skin of ice lies on the calm water, thickest along the shore.
+            float sheet = texture2D(uNoise, TURN_B * wp / 13.0).b * .62 + texture2D(uNoise, TURN_A * wp / 4.3).b * .38
+                + .2 * (1.0 - smoothstep(0.0, 4.5 * reach, shore));
+            ice = smoothstep(.65, .675, sheet) * (1.0 - far * .6);
+            iceRim = ice * (1.0 - smoothstep(.675, .72, sheet));
+            iceCrack = ice * (1.0 - smoothstep(.0, .05, texture2D(uNoise, TURN_A * wp / 8.1).a));
+            slope *= 1.0 - .85 * ice;
+        }
+        vec3 n = normalize(vec3(-slope.x * .3, 1.0, -slope.y * .3));
+        // Wave faces turned to the sun are lighter than the lee side.
+        float lit = dot(slope, normalize(uSunDir.xz + vec2(1e-4)));
+        body *= 1.0 - lit * .17;
+        // Soft web of light on the bottom of the shallows.
+        float bottom = (1.0 - smoothstep(.4, 5.5 * reach, d)) * (1.0 - far);
+        if (bottom > 0.001) {
+            // Warped by a second field, so the cells are uneven and never read as a grid.
+            vec2 bend = (texture2D(uNoise, TURN_B * wp / 7.7 + t * vec2(.004, -.006)).rg - .5) * 2.1 + slope * .3;
+            float web = 1.0 - smoothstep(.0, .34, texture2D(uNoise, TURN_A * (wp + bend) / 6.9 + t * vec2(.009, .006)).a);
+            float cross2 = 1.0 - smoothstep(.0, .4, texture2D(uNoise, TURN_B * (wp + bend * .7) / 4.6 - t * vec2(.008, .01)).a);
+            float light = web * web * .45 + web * cross2 * .75;
+            float patchy = smoothstep(.3, .68, broad.b);
+            body += mix(shallow, foam, .5) * light * bottom * patchy * (.24 + .12 * glints) * (1.0 - ice);
+        }
+        color = body;
+        // Sky mirrored in the waves, stronger towards the horizon.
+        float facing = clamp(dot(n, view), 0.0, 1.0);
+        vec3 bounce = reflect(-view, n);
+        vec3 sky = mix(skyColor, zenithColor, smoothstep(.15, .9, bounce.y));
+        float fresnel = .04 + .7 * pow(1.0 - facing, 3.0);
+        color = mix(color, sky, clamp(fresnel, 0.0, .6));
+        float ripple = smoothstep(.12, .75, dot(slope, normalize(view.xz + vec2(1e-4))));
+        color = mix(color, skyColor, ripple * .16 * (1.0 - far));
+        if (uIce > 0.5) {
+            vec3 pale = mix(shallow, foam, .72) * (.9 + .2 * broad.b);
+            color = mix(color, pale, ice * .4);
+            color = mix(color, foam, iceRim * .28 + iceCrack * .3);
+        }
+        vec3 halfVec = normalize(uSunDir + view);
+        float spec = max(dot(n, halfVec), 0.0);
+        color += uSunColor * (pow(spec, 140.0) * .55 + pow(spec, 24.0) * .1) * (.35 + .65 * glints);
+        if (glints > 0.5) {
+            // Sun glitter: single points that twinkle, gathered in the lane towards the sun.
+            float toward = dot(normalize(-view.xz + vec2(1e-4)), normalize(uSunDir.xz + vec2(1e-4)));
+            float lane = .22 + .78 * smoothstep(.35, 1.0, toward);
+            float cell = .3 * exp2(floor(log2(max(1.0, eyeDist / 16.0))));
+            vec2 q = wp / cell + slope * .4;
+            vec2 id = floor(q);
+            float pick = grain(id);
+            vec2 spot = fract(q) - (.2 + .6 * vec2(grain(id + 31.0), grain(id + 57.0)));
+            float twinkle = max(0.0, sin(t * (1.6 + 2.4 * pick) + pick * 90.0));
+            float point = 1.0 - smoothstep(.03, .17, length(spot));
+            float spark = point * twinkle * twinkle * twinkle * step(1.0 - .2 * lane, grain(id + 93.0));
+            color += uSunColor * spark * 2.4 * lane * (1.0 - smoothstep(30.0, 60.0, eyeDist)) * (1.0 - ice);
         }
     }
     gl_FragColor = vec4(color, 1.0);
@@ -106,18 +165,29 @@ void main() {
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
 }`;
-const SHORE_FRAG = `uniform vec3 shallow; uniform vec3 foam; uniform float golfTime; uniform float golfMotion; uniform float golfWaterMotion;
+const SHORE_FRAG = `uniform vec3 shallow; uniform vec3 foam; uniform float golfTime; uniform float golfMotion; uniform float golfWaterMotion; uniform sampler2D uNoise;
 varying vec2 vGolfUv; varying vec3 vGolfWorld;
 #include <fog_pars_fragment>
 void main() {
     float t = golfTime * golfMotion * golfWaterMotion, u = vGolfUv.x;
-    float wPhase = sin(vGolfWorld.x * 1.4 - vGolfWorld.z * 1.1 + t * 0.9) * 0.4 + sin(vGolfWorld.x * 2.9 + vGolfWorld.z * 2.3 - t * 1.2) * 0.6;
-    float edge = 0.16 + 0.05 * sin(t * 1.4 + vGolfWorld.x * 2.1 + vGolfWorld.z * 1.7 + wPhase);
-    float band = 1.0 - smoothstep(edge, edge + 0.075, u);
-    float ring1 = 1.0 - smoothstep(0.0, 0.035, abs(u - (0.45 + 0.08 * sin(t * 0.8 + vGolfWorld.x * 0.7 + wPhase * 0.5))));
-    float ring2 = 1.0 - smoothstep(0.0, 0.028, abs(u - (0.72 + 0.06 * cos(t * 0.65 + vGolfWorld.z * 0.8 - wPhase * 0.4))));
-    float amount = clamp(band + ring1 * 0.55 + ring2 * 0.3, 0.0, 1.0);
-    gl_FragColor = vec4(mix(shallow * 1.06, foam, amount), (1.0 - smoothstep(0.55, 1.0, u)) * mix(0.55, 0.95, amount));
+    vec2 wp = vGolfWorld.xz;
+    float slow = texture2D(uNoise, wp / 6.7 + t * vec2(.008, -.006)).b;
+    float fine = texture2D(uNoise, wp / 2.1 - t * vec2(.017, .012)).b;
+    float cells = texture2D(uNoise, wp / 3.4 + vec2(fine * .12, t * .006)).a;
+    float surge = sin(t * 1.1 + slow * 14.0 + wp.x * .6 - wp.y * .45);
+    // The wash: solid at the rock, breaking into lace with an uneven outer edge.
+    float edge = .2 + (slow - .5) * .34 + (fine - .5) * .3 + .055 * surge;
+    float band = 1.0 - smoothstep(edge - .025, edge + .035, u);
+    float holes = smoothstep(.1, .34, cells) * smoothstep(edge - .15, edge, u);
+    band *= 1.0 - holes * .7;
+    float lace = (1.0 - smoothstep(.02, .14, cells)) * (1.0 - smoothstep(edge, edge + .2, u)) * smoothstep(.36, .62, fine);
+    // A second, faint line that runs out from the shore and fades.
+    float run = fract(t * .13 + slow * .9);
+    float swashAt = mix(.24, .86, run) + (fine - .5) * .24;
+    float swash = (1.0 - smoothstep(.0, .045, abs(u - swashAt))) * smoothstep(.0, .2, run) * (1.0 - run) * smoothstep(.34, .6, slow + fine - .5);
+    float amount = clamp(band + lace * .55 + swash * .9, 0.0, 1.0);
+    float wet = 1.0 - smoothstep(.25, .95, u);
+    gl_FragColor = vec4(mix(shallow * 1.12, foam, amount), clamp(mix(wet * .42, .97, amount), 0.0, 1.0));
 #include <fog_fragment>
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -139,7 +209,7 @@ export function createWater(look, cfg, state, radius = 60, island = null) {
     const sunColor = new THREE.Color(look.sun?.color ?? 0xffffff);
     const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
         shallow: { value: new THREE.Color(water.shallow) }, deep: { value: new THREE.Color(water.deep) }, foam: { value: new THREE.Color(water.foam) },
-        skyColor: { value: new THREE.Color(look.sky.horizon) }, inner: { value: 4.8 * reach }, outer: { value: 24 * reach }, glints: { value: cfg.glints ? 1 : 0 },
+        skyColor: { value: new THREE.Color(look.sky.horizon) }, zenithColor: { value: new THREE.Color(look.sky.zenith) }, inner: { value: 4.8 * reach }, outer: { value: 24 * reach }, glints: { value: cfg.glints ? 1 : 0 },
         uLava: { value: water.mode === 'lava' ? 1 : 0 }, uIce: { value: water.mode === 'ice' ? 1 : 0 },
         golfWaterMotion: { value: cfg.waterMotion ? 1 : 0 },
         uIslandCenter: { value: new THREE.Vector2(center[0], center[1]) },
@@ -151,6 +221,9 @@ export function createWater(look, cfg, state, radius = 60, island = null) {
     }]);
     uniforms.golfTime = state.golfTime;
     uniforms.golfMotion = state.golfMotion;
+    // Added after the merge, which would clone the texture.
+    const noise = createNoiseTexture();
+    uniforms.uNoise = { value: noise };
     const material = new THREE.ShaderMaterial({ uniforms, vertexShader: OPEN_VERT, fragmentShader: OPEN_FRAG, fog: true });
     const disc = new THREE.Mesh(new THREE.CircleGeometry(radius, 72).rotateX(-Math.PI / 2), material);
     disc.name = 'water-open'; disc.position.set(center[0], water.level, center[1]); disc.renderOrder = -1;
@@ -169,11 +242,11 @@ export function createWater(look, cfg, state, radius = 60, island = null) {
             if (!next.water || next.water.mode === 'void') return;
             uniforms.shallow.value.set(next.water.shallow); uniforms.deep.value.set(next.water.deep); uniforms.foam.value.set(next.water.foam);
             uniforms.uLava.value = next.water.mode === 'lava' ? 1 : 0; uniforms.uIce.value = next.water.mode === 'ice' ? 1 : 0;
-            uniforms.skyColor.value.set(next.sky.horizon);
+            uniforms.skyColor.value.set(next.sky.horizon); uniforms.zenithColor.value.set(next.sky.zenith);
             uniforms.uSunDir.value.fromArray(next.sun.direction).normalize();
             uniforms.uSunColor.value.set(next.sun.color).multiplyScalar(Math.min(1, next.sun.intensity / 2.2));
             disc.position.y = next.water.level;
         },
-        dispose() { group.removeFromParent(); disc.geometry.dispose(); material.dispose(); for (const shore of shores) shore.dispose(); }
+        dispose() { group.removeFromParent(); disc.geometry.dispose(); material.dispose(); noise.dispose(); for (const shore of shores) shore.dispose(); }
     };
 }

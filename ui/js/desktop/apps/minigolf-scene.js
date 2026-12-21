@@ -7,7 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { createBallShadow, markBall, nameTag } from './minigolf-ball.js';
-import { createGradePass } from './minigolf-post.js';
+import { createGradePass, createPictureFx } from './minigolf-post.js';
 import { colorValue, createQualityGovernor, flagPolePivot, POWER_STOPS } from './minigolf-shared.js';
 import { LOOKS, lookOf, tierConfig } from './minigolf-looks.js';
 import { createIntro, hasLandscape, overviewFor } from './minigolf-camera.js';
@@ -20,6 +20,7 @@ import { buildProps, createShaderState, patchMaterial } from './minigolf-props.j
 import { createKitLoader } from './minigolf-models.js';
 import { createPetDecor, createPetLoader, propBoundsOf } from './minigolf-pet-decor.js';
 import { createFx } from './minigolf-fx.js';
+import { createFlames } from './minigolf-flames.js';
 import { createPirateSeaLife } from './minigolf-sealife.js';
 import { createSceneWeather, flagFly, windFlags } from './minigolf-weather-scene.js';
 
@@ -153,6 +154,7 @@ export function createScene(host, options) {
     const fxaa = new FXAAPass();
     const drawingBuffer = new THREE.Vector2();
     composer.addPass(renderPass); composer.addPass(bloom); composer.addPass(grade); composer.addPass(output); composer.addPass(fxaa);
+    const picture = createPictureFx(composer, camera);
     const aimDots = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: .92, depthWrite: false }), AIM_DOT_MAX);
     aimDots.instanceMatrix.setUsage(THREE.DynamicDrawUsage); aimDots.setColorAt(0, new THREE.Color(1, 1, 1));
     aimDots.renderOrder = 2; aimDots.frustumCulled = false; aimDots.count = 0; aimDots.visible = false;
@@ -224,6 +226,7 @@ export function createScene(host, options) {
     const motionOn = () => !reduced && cfg().motion;
     // One shader clock and motion switch feed the sky, water and every patched prop material.
     const shaderState = createShaderState();
+    const flames = createFlames(scene, shaderState);
     const fx = createFx(scene, LOOKS.pirate);
     fx.setReduced(reduced);
     const seaAbort = new AbortController();
@@ -292,7 +295,7 @@ export function createScene(host, options) {
         }
         bloom.enabled = !!next.bloom;
         grade.enabled = !!next.bloom;
-        fxaa.enabled = !!next.fxaa;
+        fxaa.enabled = !!next.fxaa; picture.setTier(level); flames.setTier(level);
         sky?.setTier(next); water?.setTier(next); fx.setTier(next); weather.setTier(next); seaLife.setTier(level);
         petDecor?.setTier(tier());
         sky?.setReduced(reduced);
@@ -683,7 +686,7 @@ export function createScene(host, options) {
         scene.environment = weather.environment(lookId).texture;
         scene.environmentIntensity = current.environment;
         bloom.strength = current.bloom.strength; bloom.radius = current.bloom.radius; bloom.threshold = current.bloom.threshold;
-        grade.setLook(current);
+        grade.setLook(current); picture.setLook(current);
         fx.setLook(current);
     }
     // Weather and time of day of the loaded hole; null restores the look of the world.
@@ -716,7 +719,7 @@ export function createScene(host, options) {
         if (putter) { scene.remove(putter); disposeTree(putter); putter = null; }
         props?.dispose(); props = null; sky?.dispose(); water?.dispose();
         petDecor?.dispose(); petDecor = null;
-        course = next; courseRoot = gltf.scene; scene.add(courseRoot);
+        course = next; courseRoot = gltf.scene; scene.add(courseRoot); picture.setCourse(next);
         restMark.visible = false;
         obstacleNodes = new Map(); flagNodes = []; spinNodes = []; floorMeshes = [];
         groundProbe.set(NaN, NaN, NaN); groundHitY = null; swingTime = Infinity;
@@ -775,6 +778,7 @@ export function createScene(host, options) {
         if (putter) { putter.removeFromParent(); scene.add(putter); }
         props = kit ? buildProps(kit, lookId, next.props, { scatter: cfg().scatter, state: shaderState }) : null;
         if (props) scene.add(props.group);
+        flames.build(next, kit);
         // The mascots stand beside the lane of the Jungle Temple; they load in the background.
         petDecor = createPetDecor({ scene, course: next, ground: courseRoot, loader: petLoader, tier: tier(), reduced, propBounds: propBoundsOf(kit, lookId) });
         fx.clear();
@@ -997,7 +1001,7 @@ export function createScene(host, options) {
             camera.position.x += dx; camera.position.y += dy; camera.position.z += dz;
         }
         controls.enableDamping = !reduced; controls.update();
-        props?.revealBall(camera.position, ball.position, elapsed);
+        props?.revealBall(camera.position, ball.position, elapsed); flames.update(props);
         seaLife.update(dt, camera, motion); weather.update(dt, controls.target, motion);
         petDecor?.update(dt, camera, motion, ball.position);
         if (zoomWatch > 0) {
@@ -1025,6 +1029,7 @@ export function createScene(host, options) {
             locator.quaternion.copy(camera.quaternion);
             locator.scale.setScalar((1 - push) * Math.max(.19, 8 / pixelsPerMeter(ball.position)));
         }
+        picture.frame(controls.target, ball.position);
         renderer.info.reset();
         if (tier() === 'low') renderer.render(scene, camera); else composer.render();
         if (shaken) camera.position.sub(shakeOffset);
@@ -1046,7 +1051,7 @@ export function createScene(host, options) {
         },
         setCameraMode(value) { cameraMode = !!value; controls.touches.ONE = value ? THREE.TOUCH.ROTATE : null; controls.mouseButtons.LEFT = value ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN; setCursor(''); updateAim(); },
         stats() { const effects = fx.stats(); return { fps: governor.fps, triangles: renderer.info.render.triangles, calls: renderer.info.render.calls, particles: effects.particles, quality, tier: tier(), geometries: renderer.info.memory.geometries, preview: preview?.points?.length || 0,
-            post: { fxaa: fxaa.enabled, grade: grade.enabled, bloom: bloom.enabled, bloomScale: cfg().bloomScale },
+            post: { fxaa: fxaa.enabled, grade: grade.enabled, bloom: bloom.enabled, bloomScale: cfg().bloomScale, ...picture.stats() },
             shadows: { enabled: renderer.shadowMap.enabled, size: renderer.shadowMap.enabled ? sun.shadow.mapSize.x : 0, radius: sun.shadow.radius },
             look: lookId, props: props?.instances || 0, pack: kitLoader.replaced, env: !!scene.environment, intro: !!intro, trail: effects.trail,
             mascots: petDecor?.stats() || null,
@@ -1057,13 +1062,13 @@ export function createScene(host, options) {
             if (disposed) return; disposed = true; generation++; request?.abort(); seaAbort.abort(); observer.disconnect(); controls.dispose();
             canvas.removeEventListener('pointerdown', down, { capture: true }); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointermove', hover); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up); canvas.removeEventListener('webglcontextlost', lost);
             // Props, sky, water and effects leave the scene first so shared kit geometry is freed exactly once below.
-            seaLife.dispose(); props?.dispose(); sky?.dispose(); water?.dispose(); fx.dispose(); weather.dispose(); aimDots.dispose(); pullLine.geometry.dispose(); pullLine.material.dispose();
+            seaLife.dispose(); flames.dispose(); props?.dispose(); sky?.dispose(); water?.dispose(); fx.dispose(); weather.dispose(); aimDots.dispose(); pullLine.geometry.dispose(); pullLine.material.dispose();
             petDecor?.dispose(); petDecor = null;
             petLoader.dispose();
             for (const target of environments.values()) target.dispose();
             for (const pending of kits.values()) pending.then(kit => kit && disposeTree(kit));
             canvas.removeEventListener('wheel', wheel);
-            disposeTree(scene); sun.shadow.dispose(); bloom.dispose(); grade.dispose(); output.dispose(); fxaa.dispose(); renderPass.dispose(); composer.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
+            disposeTree(scene); sun.shadow.dispose(); bloom.dispose(); grade.dispose(); output.dispose(); fxaa.dispose(); picture.dispose(); renderPass.dispose(); composer.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
         }
     };
 }
