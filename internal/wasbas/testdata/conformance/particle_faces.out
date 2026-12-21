@@ -1,0 +1,17 @@
+ground die down 1 live 0 hits 4
+ground die up 1 live 4 hits 0
+ground die along 1 live 4 hits 0
+ground bounce 1 live 4 hits 4
+ground bounce 3 live 4 hits 8
+left face 1 live 4 hits 4
+left face 3 live 4 hits 8
+right face 1 live 4 hits 4
+right face 3 live 4 hits 8
+top face 1 live 4 hits 4
+top face 3 live 4 hits 8
+bottom face 1 live 4 hits 4
+bottom face 3 live 4 hits 8
+slide left face 1 live 4 hits 0
+slide top face 1 live 4 hits 0
+slide bottom face 1 live 4 hits 0
+inside 1 live 4 hits 0

@@ -1160,11 +1160,13 @@ End Sub
 ' ---- 12. Collision helpers ----
 
 ' __PtGroundHits tests the particles [0, count) of m against the ground line y = g. A particle collides when
-' it crossed the line downwards in this step (start y < g <= end y); it is put 0.01 px above the line.
+' it crossed the line downwards in this step (start y < g <= end y) or started exactly on the line and moved
+' down (start y = g < end y). A start on the line that moves up or along it is no contact. The particle is put
+' 0.01 px above the line.
 Private Sub __PtGroundHits(w As __PtWorld, m As __PtEmitter, count As Integer, g As Double)
     Dim i As Integer
     For i = 0 To count - 1
-        If m.py(i) >= g AndAlso w.oy(i) < g Then
+        If m.py(i) >= g AndAlso (w.oy(i) < g OrElse (w.oy(i) = g AndAlso m.py(i) > g)) Then
             If (m.pf(i) And (__PT_STUCK Or __PT_KILL)) = 0 Then
                 m.py(i) = g - 0.01
                 __PtContact(w, m, i, False)
@@ -1174,16 +1176,20 @@ Private Sub __PtGroundHits(w As __PtWorld, m As __PtEmitter, count As Integer, g
 End Sub
 
 ' __PtWallHits tests the particles [0, count) of m against the wall x1..x2, y1..y2. A particle that ends the
-' step inside entered through the side whose slab its start position lies outside of. When the start lies
-' outside on both axes, the side crossed last decides (gap x * |dy| >= gap y * |dx| means the x side). The
-' particle is put 0.01 px outside that side. A particle that started inside is left alone, and a wall thinner
-' than one step of motion can be tunnelled (spec 4.3).
+' step inside entered through the side whose slab its start position lies outside of. A start exactly on a
+' face counts as outside that face only when the particle moves into the wall through it (sliding along a
+' face or leaving it is no contact). When the start lies outside on both axes, the side crossed last decides
+' (gap x * |dy| >= gap y * |dx| means the x side). The particle is put 0.01 px outside that same side. A
+' particle that started inside is left alone, and a wall thinner than one step of motion can be tunnelled
+' (spec 4.3).
 Private Sub __PtWallHits(w As __PtWorld, m As __PtEmitter, count As Integer, x1 As Double, y1 As Double, x2 As Double, y2 As Double)
     Dim i As Integer
     Dim ox As Double
     Dim oy As Double
     Dim ex As Double
     Dim ey As Double
+    Dim sx As Integer
+    Dim sy As Integer
     For i = 0 To count - 1
         If m.px(i) >= x1 AndAlso m.px(i) <= x2 AndAlso m.py(i) >= y1 AndAlso m.py(i) <= y2 Then
             If (m.pf(i) And (__PT_STUCK Or __PT_KILL)) = 0 Then
@@ -1191,25 +1197,31 @@ Private Sub __PtWallHits(w As __PtWorld, m As __PtEmitter, count As Integer, x1 
                 oy = w.oy(i)
                 ex = -1
                 ey = -1
-                If ox < x1 Then
+                sx = 0
+                sy = 0
+                If ox < x1 OrElse (ox = x1 AndAlso m.px(i) > x1) Then
                     ex = x1 - ox
-                ElseIf ox > x2 Then
+                    sx = 1
+                ElseIf ox > x2 OrElse (ox = x2 AndAlso m.px(i) < x2) Then
                     ex = ox - x2
+                    sx = 2
                 End If
-                If oy < y1 Then
+                If oy < y1 OrElse (oy = y1 AndAlso m.py(i) > y1) Then
                     ey = y1 - oy
-                ElseIf oy > y2 Then
+                    sy = 1
+                ElseIf oy > y2 OrElse (oy = y2 AndAlso m.py(i) < y2) Then
                     ey = oy - y2
+                    sy = 2
                 End If
                 If ex >= 0 AndAlso (ey < 0 OrElse ex * Abs(m.py(i) - oy) >= ey * Abs(m.px(i) - ox)) Then
-                    If ox < x1 Then
+                    If sx = 1 Then
                         m.px(i) = x1 - 0.01
                     Else
                         m.px(i) = x2 + 0.01
                     End If
                     __PtContact(w, m, i, True)
                 ElseIf ey >= 0 Then
-                    If oy < y1 Then
+                    If sy = 1 Then
                         m.py(i) = y1 - 0.01
                     Else
                         m.py(i) = y2 + 0.01
