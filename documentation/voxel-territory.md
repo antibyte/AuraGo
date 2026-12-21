@@ -85,6 +85,8 @@ Press **G** to see groups on the observer map. Hover over a name to highlight th
 | F or Enter | Toggle between the last free camera position and first-person view |
 | G, Tab, Esc | Read-only map, scores, pause |
 
+In free flight you can pass through buildings. The camera follows rising ground and stops at steep rock. Hold **Space** to fly over a ridge or enter a tunnel through its opening.
+
 The camera switches to another living bot when the one you follow falls. With nobody active it returns to free flight. The strip shows the living players per side and the selected bot's name, class, health and equipment. Reassigned movement and interaction keys also work in free flight.
 
 ## Controls

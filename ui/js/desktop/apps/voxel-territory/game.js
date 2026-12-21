@@ -288,7 +288,7 @@ export async function mountGame(host, ctx) {
         } else launch(store.data.campaign);
     }
     function launch(saved, spectate = false) {
-        observer = spectate ? observerControls(view.eye) : null;
+        observer = spectate ? observerControls(view.eye, view.world) : null;
         lastSubject = -1;
         const valid = saved?.xp ? saved : null;
         if (valid)

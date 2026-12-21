@@ -83,7 +83,7 @@ function wallWalk(pass, B) {
 
 // High alpine rock with wind-scoured faces and overhanging layers of snow.
 // Keep the lower eight metres aligned with the two bored passages.
-export function passScenery(w, B, L, lamps) {
+export function passScenery(w, B, L, lamps, rock) {
     const rnd = random(3207);
     for (const a of w.pass.stone) B(a.x, a.y + a.h / 2, a.z, a.w, a.h, a.d, basalt);
     for (let i = 0; i < 53; i++) {
@@ -95,8 +95,8 @@ export function passScenery(w, B, L, lamps) {
             const y = 8 + h * (layer + 0.5);
             const lean = Math.sin(i * 0.74) * layer * 0.19;
             const width = 21 - layer * 2 + rnd() * 1.6;
-            B(crosscut + lean, y, z, width, h + 0.06, 1.72, layer > 4 + rnd() * 3 ? snow : shale, 0.83 + rnd() * 0.35);
-            B(crosscut + lean, y + h / 2, z, width + 0.1, 0.24, 1.76, snow, 0.88 + rnd() * 0.14);
+            rock(crosscut + lean, y, z, width, h + 0.06, 1.72, layer > 4 + rnd() * 3 ? snow : shale, 0.83 + rnd() * 0.35);
+            rock(crosscut + lean, y + h / 2, z, width + 0.1, 0.24, 1.76, snow, 0.88 + rnd() * 0.14);
         }
         for (const side of both) {
             const x = side < 0 ? west : east;
@@ -104,12 +104,12 @@ export function passScenery(w, B, L, lamps) {
             if (opening) continue;
             for (let j = 0; j < 9; j++) {
                 const d = 0.16 + rnd() * 0.46;
-                B(x, 0.45 + j * 0.89, z, d + 0.22, 0.94, 1.68, j > 6 ? ice : shale, 0.7 + rnd() * 0.57);
-                if (rnd() < 0.64) B(x, 0.83 + j * 0.89, z, d + 0.36, 0.12, 1.67, snow);
+                rock(x, 0.45 + j * 0.89, z, d + 0.22, 0.94, 1.68, j > 6 ? ice : shale, 0.7 + rnd() * 0.57);
+                if (rnd() < 0.64) rock(x, 0.83 + j * 0.89, z, d + 0.36, 0.12, 1.67, snow);
             }
             // Snow banks against the foot of the rock.
             for (let k = 0; k < 4; k++)
-                B(x, 0.13 + k * 0.26, z, (4 - k) * 0.46 + rnd() * 0.25, 0.28, 1.65, snow);
+                rock(x, 0.13 + k * 0.26, z, (4 - k) * 0.46 + rnd() * 0.25, 0.28, 1.65, snow);
         }
     }
     ridgeTrail(w.pass, B, L);

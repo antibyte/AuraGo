@@ -205,6 +205,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   class actions, formats, casualty clocks, free flight, spectator switching, bot
   interpolation, equipment decisions, heat, material loss, team visibility,
   steady arrivals, bot ladder exits, moving cover and smoke lifetime and rendering.
+  Check free flight against rendered Frostpass peaks, both bores, cliff sliding,
+  excavated slopes and streets. Buildings remain traversable by the camera.
   Teamplay checks include pacing, expiring team warnings and a four-bot
   escape from a deep crater with a blocked front route. Mirror the room,
   stagger the decisions and verify the exit, final goal and shared costs.

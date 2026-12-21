@@ -355,6 +355,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   the four gaits, then return the last visible pose to the joint simulation.
   `playback.js` samples the bots' staggered 30 Hz poses and selects the respawn camera.
   `observer.js` owns the independent free-flight camera and bot selection for Spectate.
+  `flight.js` keeps free flight clear of live terrain cuts, rock and the rendered
+  skyline. Register alpine overhangs with the terrain mesh. Leave walls permeable,
+  preserve both tunnel levels and slide at cliffs without moving the followed bot.
   `graphics.js` owns the per-window 50 FPS controller. `lighting.js` projects light
   through static voxels and tests local lights against walls. `radiance.js`
   bakes colour, coverage and emissive windows

@@ -1,9 +1,10 @@
 import { clamp, wrap, roles, teams } from './maps.js';
 import { passages, opening, below, bed } from './passages.js';
 import { gear } from './loadout.js';
+import { flySurface } from './flight.js';
 
 // One camera per window, independent of the worker and of the normal respawn view.
-export function observerControls(readEye) {
+export function observerControls(readEye, readWorld) {
     const held = new Set();
     let camera,
         selected = -1,
@@ -80,15 +81,16 @@ export function observerControls(readEye) {
         const forward = held.has('up') - held.has('down');
         const right = held.has('right') - held.has('left');
         const rise = held.has('jump') - held.has('duck');
-        if (!forward && !right && !rise) return;
         const { yaw, pitch } = camera;
         const along = forward * Math.cos(pitch);
         const dx = Math.cos(yaw) * along - Math.sin(yaw) * right;
         const dz = Math.sin(yaw) * along + Math.cos(yaw) * right;
         const dy = forward * Math.sin(pitch) + rise;
-        const speed = (dt * (held.has('sprint') ? 15 : 7.5)) / Math.max(1, Math.hypot(dx, dy, dz));
+        const length = Math.hypot(dx, dy, dz);
+        const speed = (dt * (held.has('sprint') ? 15 : 7.5)) / Math.max(1, length);
         const t = passages(index);
-        const steps = Math.max(1, Math.ceil(speed / 0.2));
+        const world = readWorld?.();
+        const steps = Math.max(1, Math.ceil(length * speed / 0.16));
         for (let i = 0; i < steps; i++) {
             const x = clamp(camera.x + (dx * speed) / steps, -59, 59);
             const z = clamp(camera.z + (dz * speed) / steps, -39, 39);
@@ -96,14 +98,17 @@ export function observerControls(readEye) {
             const port = t && opening(t, x, z);
             if (port) {
                 camera.y = clamp(y, below(port, x) + 0.38, 38);
-            } else if (t && camera.y < 0.27) {
+            } else if (t && camera.y < 0.27 && (camera.y <= -1 || opening(t, camera.x, camera.z))) {
                 if (camera.y > -1 || !corridor(t, x, z)) {
                     const old = opening(t, camera.x, camera.z);
                     camera.y = old ? clamp(y, below(old, camera.x) + 0.38, 38) : clamp(y, bed + 0.28, -1.08);
                     continue;
                 }
                 camera.y = clamp(y, bed + 0.28, -1.08);
-            } else camera.y = clamp(y, 0.28, 38);
+            } else {
+                flySurface(world?.index === index ? world : null, camera, x, y, z);
+                continue;
+            }
             camera.x = x;
             camera.z = z;
         }

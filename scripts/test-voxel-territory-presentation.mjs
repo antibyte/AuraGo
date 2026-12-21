@@ -2494,7 +2494,66 @@ async function sound() {
     }
 }
 
+function observerTerrain() {
+    const g = createMatch({ index: 6, botsOnly: true }), w = g.world;
+    const scene = new Scene(), material = new MeshBasicMaterial();
+    town(w, scene, material, material);
+    const s = snapshot(g), pilot = observerControls(undefined, () => w);
+    const camera = pilot.view(s, 0).camera;
+    let time = 0;
+    function fly(frames, ...keys) {
+        for (const k of keys) pilot.key(s, k, true);
+        for (let i = 0; i < frames; i++) pilot.view(s, time += 100);
+        for (const k of keys) pilot.key(s, k, false);
+    }
+
+    // Both bores must stay open under the overhanging snow, while the
+    // same coordinates seen from above must stop at the rendered summit.
+    for (const [z, ceiling] of [[-4, 6.65], [13, 4.55]]) {
+        Object.assign(camera, { x: -30, y: 1.5, z, yaw: 0, pitch: 0 });
+        fly(18, 'up', 'sprint');
+        assert.ok(camera.x > -4 && camera.y > 2.4 && camera.y < 3, 'blocked bore or missed incline');
+        Object.assign(camera, { x: -17, y: 2 });
+        fly(12, 'jump');
+        assert.ok(camera.y < ceiling && camera.y > ceiling - 0.4, 'flew into rock from below');
+        camera.y = 36;
+        fly(28, 'duck', 'sprint');
+        assert.ok(camera.y > 14 && camera.y < 26, 'missed the rendered snow cap');
+    }
+
+    Object.assign(camera, { x: -30, y: 1, z: 6 });
+    fly(8, 'up', 'sprint');
+    assert.ok(camera.x < -27 && camera.x > -29 && camera.y < 2, 'crossed a cliff or snapped to its top');
+    const z = camera.z;
+    fly(2, 'up', 'right', 'jump', 'sprint');
+    assert.ok(camera.x < -27 && camera.z > z && camera.y > 2, 'lost control along a cliff');
+    Object.assign(camera, { x: -17, y: 15, z: -20 });
+    fly(10, 'duck');
+    assert.ok(camera.y > 10.2 && camera.y < 10.6, 'missed the saddle trail');
+
+    Object.assign(camera, { x: 13, y: 9, z: 17 });
+    fly(12, 'duck');
+    assert.ok(camera.y > 4.93 && camera.y < 5.3);
+    breach(w, { x: 13, y: 4.935, z: 17, kind: 'support' });
+    fly(8, 'duck');
+    assert.ok(camera.y > 3 && camera.y < 4.9, 'did not follow the excavated snow');
+    w.box(-51, 0, 1, 6, 6, 'wall');
+    Object.assign(camera, { x: -55, y: 1, z: 0 });
+    fly(5, 'up', 'sprint');
+    assert.ok(camera.x > -49 && camera.y === 1, 'a building stopped free flight');
+    breach(w, { x: -55, y: 0, z: 0, kind: 'support' });
+    camera.x = -55;
+    fly(8, 'duck');
+    assert.ok(camera.y < 0 && camera.y > streetHeight(w, -55, 0), 'missed the crater floor');
+    scene.traverse(m => {
+        m.geometry?.dispose();
+        m.material?.dispose();
+        if (m.isInstancedMesh) m.dispose();
+    });
+}
+
 function observerFlight() {
+    observerTerrain();
     const s = snapshot(createMatch({botsOnly:true}));
     const original = JSON.stringify(s);
     const eye = { x: 14.13, z: 1.75, y: 6.32, yaw: -1.32, pitch: 0.24 };
@@ -2542,7 +2601,7 @@ function observerFlight() {
     for (const index of [0,4]) {
         const match = createMatch({index,botsOnly:true});
         const s = snapshot(match);
-        const pilot = observerControls();
+        const pilot = observerControls(undefined, () => match.world);
         const camera = pilot.view(s,0).camera;
         const {ports,via} = match.world.tunnel;
         Object.assign(camera, {x: via.x, y: 1.4, z: via.z});
