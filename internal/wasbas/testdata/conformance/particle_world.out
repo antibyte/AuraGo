@@ -1,0 +1,19 @@
+rain 10 hits 0
+rain 0 hits 20
+leaf 1 hits 20
+leaf 1 hits 21
+dust 5 hits 21
+dust 0 hits 21
+ball 1 hits 22
+ball 1 hits 23
+crackle 2 hits 23
+crackle 4 hits 23
+crackle 8 hits 23
+crackle 16 hits 23
+crackle 16 hits 23
+crackle 16 hits 23
+all 41
+zone as emitter 5 line 59
+emitter as zone 5 line 64
+zones 58 then 7 line 70
+freed zone slot reused
