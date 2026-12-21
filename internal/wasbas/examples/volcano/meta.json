@@ -1,0 +1,13 @@
+{
+  "id": "volcano",
+  "order": 59,
+  "tags": ["graphics", "particles", "showcase"],
+  "title": {
+    "en": "Volcano Night",
+    "de": "Vulkannacht"
+  },
+  "description": {
+    "en": "A volcanic island under the moon, built from thousands of particles: a smoke plume in gusting wind, a lava fountain whose blobs tumble down the ledges and cool to crust, rain that splashes on rock and sand, and fireflies around a lantern. Click or press F for a firework, Space for an eruption, D for a storm of up to 18,000 particles and S for slow motion; the mouse pushes the smoke aside.",
+    "de": "Eine Vulkaninsel unter dem Mond, gebaut aus Tausenden Partikeln: eine Rauchsäule im böigen Wind, eine Lavafontäne, deren Brocken die Felsstufen hinunterrollen und zu Kruste abkühlen, Regen, der auf Fels und Sand spritzt, und Glühwürmchen um eine Laterne. Klick oder F zündet ein Feuerwerk, die Leertaste lässt den Vulkan ausbrechen, D bringt einen Sturm mit bis zu 18.000 Partikeln und S die Zeitlupe; die Maus schiebt den Rauch beiseite."
+  }
+}
