@@ -1,0 +1,15 @@
+{
+  "frames": 3500,
+  "key_events": [
+    {
+      "frame": 600,
+      "key": "V",
+      "hold": 1
+    },
+    {
+      "frame": 3000,
+      "key": "3",
+      "hold": 1
+    }
+  ]
+}

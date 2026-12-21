@@ -1,0 +1,13 @@
+{
+  "id": "puppets",
+  "order": 58,
+  "tags": ["sound", "speech", "showcase"],
+  "title": {
+    "en": "Puppet Studio",
+    "de": "Puppet Studio"
+  },
+  "description": {
+    "en": "A lit miniature toy theatre: velvet curtains part, and Captain Brinewhistle, a marionette on strings, tells a short tale of a storm, a teapot island and a chest of hot cocoa. His mouth follows the loudness of the on-device voice (Narrate, NarrationLevel), the subtitles light up word by word, and his parrot Pepper repeats key words with SpeechSound sounds that fly around the listener. The tale exists in five languages (keys 1-5 or the language wheel), V changes the voice, Space tells it again, a click on the parrot makes it speak and a drag turns the view. Without the speech model the same show runs as a silent rehearsal on a syllable clock with chirping parrot, so the demo always works. Staged with a key light, a moon rim, bloom, shadows, easing and positional sound.",
+    "de": "Ein beleuchtetes Miniatur-Puppentheater: Der Samtvorhang öffnet sich, und Kapitän Salzpfeife, eine Marionette an Fäden, erzählt eine kurze Geschichte von einem Sturm, einer Teekannen-Insel und einer Truhe voll heißem Kakao. Sein Mund folgt der Lautstärke der Stimme auf dem Gerät (Narrate, NarrationLevel), die Untertitel leuchten Wort für Wort auf, und sein Papagei Pfeffer wiederholt Schlüsselwörter mit SpeechSound-Klängen, die um Dich herumfliegen. Die Geschichte gibt es in fünf Sprachen (Tasten 1-5 oder das Sprachrad), V wechselt die Stimme, die Leertaste erzählt sie noch einmal, ein Klick auf den Papagei lässt ihn sprechen und ein Ziehen dreht die Ansicht. Ohne das Sprachmodell läuft dieselbe Vorstellung als stille Probe im Silbentakt mit zwitscherndem Papagei, die Demo funktioniert also immer. Inszeniert mit Hauptlicht, Mondkante, Bloom, Schatten, Easing und räumlichem Klang."
+  }
+}
