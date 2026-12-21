@@ -20,6 +20,7 @@ const (
 	maxTimeout       = 30 * time.Second
 	defaultMaxOutput = 1 << 20
 	maxAIBudget      = 300 * time.Second
+	maxSpeechBudget  = 150 * time.Second
 )
 
 // runSlots bounds concurrent runs process-wide. A run holds its slot while it
@@ -45,6 +46,10 @@ type RunOptions struct {
 	Assets    host.AssetLoader
 	AI        interp.AI
 	AIBudget  time.Duration
+	// Speech is the engine behind the wb_tts rows (nil: no speech model); the caller closes it. SpeechBudget is the
+	// synthesis time of a run (0 means 150 s, capped at 150 s); that time is not counted against Timeout either.
+	Speech       interp.Speech
+	SpeechBudget time.Duration
 }
 
 // interpOptions applies the defaults and caps. Chaos stays off.
@@ -63,7 +68,7 @@ func (o RunOptions) interpOptions() interp.Options {
 	if output <= 0 {
 		output = defaultMaxOutput
 	}
-	return interp.Options{Stdin: o.Stdin, Keys: o.Keys, MaxSteps: steps, Timeout: timeout, MaxOutput: output, StartMs: o.StartMs, MaxFrames: max(o.MaxFrames, 0), KeyEvents: o.KeyEvents, Assets: o.Assets, AI: o.AI, AIBudget: min(max(o.AIBudget, 0), maxAIBudget)}
+	return interp.Options{Stdin: o.Stdin, Keys: o.Keys, MaxSteps: steps, Timeout: timeout, MaxOutput: output, StartMs: o.StartMs, MaxFrames: max(o.MaxFrames, 0), KeyEvents: o.KeyEvents, Assets: o.Assets, AI: o.AI, AIBudget: min(max(o.AIBudget, 0), maxAIBudget), Speech: o.Speech, SpeechBudget: min(max(o.SpeechBudget, 0), maxSpeechBudget)}
 }
 
 // RunError is the runtime error that stopped a run. File is "" when the error
