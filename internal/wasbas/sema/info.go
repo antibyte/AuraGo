@@ -21,16 +21,17 @@ import (
 // receiver, Labels the GoTo and Restore targets, and Results the identifiers
 // that denote a function result variable.
 type Info struct {
-	Types   map[ast.Expr]types.Type
-	Convert map[ast.Expr]types.Type
-	Consts  map[ast.Expr]types.ConstValue
-	Uses    map[*ast.Ident]*Symbol
-	Defs    map[*ast.Ident]*Symbol
-	Calls   map[ast.Node]*Call
-	Indexes map[*ast.CallExpr]*IndexInfo
-	Fields  map[*ast.SelectorExpr]*types.Field
-	Labels  map[*ast.Ident]*ast.LabelStmt
-	Results map[*ast.Ident]*Proc
+	ArrayLengths map[*ast.SelectorExpr]*types.ArrayType
+	Types        map[ast.Expr]types.Type
+	Convert      map[ast.Expr]types.Type
+	Consts       map[ast.Expr]types.ConstValue
+	Uses         map[*ast.Ident]*Symbol
+	Defs         map[*ast.Ident]*Symbol
+	Calls        map[ast.Node]*Call
+	Indexes      map[*ast.CallExpr]*IndexInfo
+	Fields       map[*ast.SelectorExpr]*types.Field
+	Labels       map[*ast.Ident]*ast.LabelStmt
+	Results      map[*ast.Ident]*Proc
 	// Qualified maps a "Mod.Name" selector to the module member it names; the
 	// member's identifier is also in Uses.
 	Qualified map[*ast.SelectorExpr]*Symbol
@@ -446,6 +447,7 @@ type PropRef struct {
 // index as Args[0]) gives the elements; both calls have the In expression as
 // Recv.
 type ForEachInfo struct {
+	Visitor    *ast.LambdaExpr // lazy iterator loop body
 	Var        *Symbol
 	Elem       types.Type
 	Conv       types.Type

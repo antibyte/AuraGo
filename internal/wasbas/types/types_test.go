@@ -111,7 +111,8 @@ func TestWidensAndPromote(t *testing.T) {
 }
 
 func TestPrimitiveAndStruct(t *testing.T) {
-	if Primitive("lOnG") != TLong || Primitive("string") != TString || Primitive("Byte") != TByte || Primitive("UInteger") != nil || Primitive("Point") != nil {
+	if Primitive("lOnG") != TLong || Primitive("string") != TString || Primitive("Byte") != TByte || Primitive("UInteger") != TUInteger || Primitive("ULong") != TULong ||
+		Primitive("Decimal") != TDecimal || Primitive("Char") != TChar || Primitive("Date") != TDate || Primitive("Point") != nil {
 		t.Error("Primitive is wrong")
 	}
 	s := &StructType{Name: "Point", Fields: []*Field{{Name: "X", Type: TDouble, Index: 0}, {Name: "y", Type: TDouble, Index: 1}}}

@@ -34,7 +34,7 @@ func globalBySuffix(m *ir.Module, suffix string) *ir.Global {
 func makeArr1Module(name string, lb, n int64) (*ir.Module, *ir.HeapType, *ir.HeapType, *ir.Global) {
 	m := ir.NewModule(name)
 	i32d := m.DataType(ir.I32)
-	arrT := m.StructType("arr_i32_1", []ir.Field{{Name: "data", Type: ir.Ref(i32d)}, {Name: "lb0", Type: ir.I32}, {Name: "len0", Type: ir.I32}})
+	arrT := m.StructType("arr_i32_1", []ir.Field{{Name: "data", Type: ir.Ref(i32d)}, {Name: "lb0", Type: ir.I32}, {Name: "len0", Type: ir.I32}, {Name: "fixed", Type: ir.I32}})
 	arrT.Kind, arrT.Data = ir.HArray, i32d
 	g := m.AddGlobal("g_a", ir.Ref(arrT))
 	return m, arrT, i32d, g
@@ -48,7 +48,7 @@ func emitArr1Init(b *ir.Block, arrT, i32d *ir.HeapType, lb, n int64) *ir.Value {
 	cn.AuxInt = n
 	d := b.NewValue(ir.OpDataNew, ir.Ref(i32d), cn, c0)
 	d.Heap = i32d
-	s := b.NewValue(ir.OpStructNew, ir.Ref(arrT), d, clb, cn)
+	s := b.NewValue(ir.OpStructNew, ir.Ref(arrT), d, clb, cn, c0)
 	s.Heap = arrT
 	return s
 }
@@ -58,7 +58,7 @@ func TestAnalyzeArrayBoundsGlobals(t *testing.T) {
 		m, arrT, i32d, gNums := makeArr1Module("t", 1, 5)
 		pairT := m.StructType("T_Pair", []ir.Field{{Name: "x", Type: ir.F64}})
 		pairD := m.DataType(ir.Ref(pairT))
-		pairArrT := m.StructType("arr_T_Pair_1", []ir.Field{{Name: "data", Type: ir.Ref(pairD)}, {Name: "lb0", Type: ir.I32}, {Name: "len0", Type: ir.I32}})
+		pairArrT := m.StructType("arr_T_Pair_1", []ir.Field{{Name: "data", Type: ir.Ref(pairD)}, {Name: "lb0", Type: ir.I32}, {Name: "len0", Type: ir.I32}, {Name: "fixed", Type: ir.I32}})
 		pairArrT.Kind, pairArrT.Data = ir.HArray, pairD
 		gPairs := m.AddGlobal("g_pairs", ir.Ref(pairArrT))
 
@@ -93,7 +93,7 @@ func TestAnalyzeArrayBoundsGlobals(t *testing.T) {
 		st.Heap = pairD
 		body.SetJump(h, body.NewValue(ir.OpAdd, ir.I32, k, c1))
 
-		pa := after.NewValue(ir.OpStructNew, ir.Ref(pairArrT), pd, c0, c4)
+		pa := after.NewValue(ir.OpStructNew, ir.Ref(pairArrT), pd, c0, c4, c0)
 		pa.Heap = pairArrT
 		after.NewValue(ir.OpGlobalSet, ir.Void, pa).Global = gPairs
 		after.NewValue(ir.OpGlobalGet, ir.Ref(arrT)).Global = gNums
@@ -114,7 +114,7 @@ func TestAnalyzeArrayBoundsGlobals(t *testing.T) {
 	t.Run("global read before Dim via helper rejected", func(t *testing.T) {
 		m := ir.NewModule("t")
 		i32d := m.DataType(ir.I32)
-		arrT := m.StructType("arr_i32_1", []ir.Field{{Name: "data", Type: ir.Ref(i32d)}, {Name: "lb0", Type: ir.I32}, {Name: "len0", Type: ir.I32}})
+		arrT := m.StructType("arr_i32_1", []ir.Field{{Name: "data", Type: ir.Ref(i32d)}, {Name: "lb0", Type: ir.I32}, {Name: "len0", Type: ir.I32}, {Name: "fixed", Type: ir.I32}})
 		arrT.Kind, arrT.Data = ir.HArray, i32d
 		g := m.AddGlobal("g_a", ir.Ref(arrT))
 		peek := m.NewFunc("Peek", ir.FuncUser, nil, []ir.Type{ir.I32})
@@ -134,7 +134,7 @@ func TestAnalyzeArrayBoundsGlobals(t *testing.T) {
 		c4.AuxInt = 4
 		d := mb.NewValue(ir.OpDataNew, ir.Ref(i32d), c4, c0)
 		d.Heap = i32d
-		s := mb.NewValue(ir.OpStructNew, ir.Ref(arrT), d, c0, c4)
+		s := mb.NewValue(ir.OpStructNew, ir.Ref(arrT), d, c0, c4, c0)
 		s.Heap = arrT
 		mb.NewValue(ir.OpGlobalSet, ir.Void, s).Global = g
 		mb.SetReturn()
@@ -165,7 +165,7 @@ Print a(0)
 	t.Run("ParRoot read rejects global array bounds", func(t *testing.T) {
 		m := ir.NewModule("t")
 		i32d := m.DataType(ir.I32)
-		arrT := m.StructType("arr_i32_1", []ir.Field{{Name: "data", Type: ir.Ref(i32d)}, {Name: "lb0", Type: ir.I32}, {Name: "len0", Type: ir.I32}})
+		arrT := m.StructType("arr_i32_1", []ir.Field{{Name: "data", Type: ir.Ref(i32d)}, {Name: "lb0", Type: ir.I32}, {Name: "len0", Type: ir.I32}, {Name: "fixed", Type: ir.I32}})
 		arrT.Kind, arrT.Data = ir.HArray, i32d
 		g := m.AddGlobal("g_shared", ir.Ref(arrT))
 		par := m.NewFunc("$par_root", ir.FuncGen, nil, nil)
@@ -182,7 +182,7 @@ Print a(0)
 		c4.AuxInt = 4
 		d := mb.NewValue(ir.OpDataNew, ir.Ref(i32d), c4, c0)
 		d.Heap = i32d
-		s := mb.NewValue(ir.OpStructNew, ir.Ref(arrT), d, c0, c4)
+		s := mb.NewValue(ir.OpStructNew, ir.Ref(arrT), d, c0, c4, c0)
 		s.Heap = arrT
 		mb.NewValue(ir.OpGlobalSet, ir.Void, s).Global = g
 		mb.SetReturn()

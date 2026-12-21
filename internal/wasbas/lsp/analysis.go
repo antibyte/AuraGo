@@ -687,8 +687,13 @@ func (s *snapshot) scopeItems(id int, prefix string) []CompletionItem {
 			}
 		}
 	}
-	for _, keyword := range lexer.Keywords() {
+	for _, keyword := range lexer.KeywordsForDialect(qb) {
 		add(CompletionItem{Label: keyword, Kind: completionKeyword, SortText: "2" + strings.ToLower(keyword)})
+	}
+	if !qb {
+		for _, name := range []string{"Char", "Date", "Decimal", "UInteger", "ULong", "Task", "IEnumerable"} {
+			add(CompletionItem{Label: name, Kind: completionKeyword, SortText: "2" + strings.ToLower(name)})
+		}
 	}
 	return items
 }

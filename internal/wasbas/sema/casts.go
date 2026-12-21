@@ -40,6 +40,12 @@ func (c *checker) isExpr(e *ast.IsExpr) types.Type {
 	if lt == nil || rt == nil {
 		return nil
 	}
+	if st, ok := lt.(*types.StructType); ok && st.Nullable && rt == types.TNothing {
+		return types.TBoolean
+	}
+	if st, ok := rt.(*types.StructType); ok && st.Nullable && lt == types.TNothing {
+		return types.TBoolean
+	}
 	op := "Is"
 	if e.Not {
 		op = "IsNot"
@@ -81,6 +87,9 @@ func (c *checker) castExpr(e *ast.CastExpr) types.Type {
 	to := c.resolveType(e.Type)
 	if xt == nil || to == nil {
 		return nil
+	}
+	if e.Kind == ast.CastCType && (xt.Kind() == types.Scalar || to.Kind() == types.Scalar) && c.scalarCoerce(e.X, xt, to, true) {
+		return to
 	}
 	if !c.castOK(e, xt, to) {
 		c.report("WB2132", e.X.Span(), "cast", e.Kind.Title(), "from", xt.String(), "to", to.String())

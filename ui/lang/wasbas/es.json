@@ -554,5 +554,14 @@
   "wasbas.demo.weather": "Compara datos de prueba con el tiempo actual por HTTPS.",
   "wasbas.demo.hostscope": "Consulta el modo del host, el usuario, el rol y los permisos.",
   "wasbas.demo.fieldnotes": "Lleva un diario del proyecto y verifica archivos binarios.",
-  "wasbas.demo.relay": "Prueba mensajes en local o mediante un servicio WSS del servidor."
+  "wasbas.demo.relay": "Prueba mensajes en local o mediante un servicio WSS del servidor.",
+  "wasbas.form.controls": "Controles",
+  "wasbas.form.components": "Componentes",
+  "wasbas.form.Data": "Datos",
+  "wasbas.form.Interaction": "Interacción",
+  "wasbas.form.Network": "Red",
+  "wasbas.form.Media": "Multimedia",
+  "wasbas.form.Devices": "Dispositivos",
+  "wasbas.form.LocalAI": "IA local",
+  "wasbas.form.Output": "Salida"
 }

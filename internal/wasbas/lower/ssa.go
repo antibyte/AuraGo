@@ -278,6 +278,8 @@ func (fs *fnState) zero(t types.Type) *ir.Value {
 		return fs.emptyArray(t.(*types.ArrayType))
 	case types.Struct:
 		return fs.newStruct(t.(*types.StructType))
+	case types.Scalar:
+		return fs.strConst(types.ScalarDefault(t))
 	case types.String:
 		return fs.strConst("")
 	case types.FixedString:
@@ -303,7 +305,7 @@ func (fs *fnState) constVal(c types.ConstValue) *ir.Value {
 		return fs.f32(c.F)
 	case types.Double:
 		return fs.f64(c.F)
-	case types.String:
+	case types.String, types.Scalar:
 		return fs.strConst(c.S)
 	}
 	panic(internalf("constant of type %s", c.Type))

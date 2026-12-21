@@ -554,5 +554,14 @@
   "wasbas.demo.weather": "Vergleiche Testdaten mit Wetterdaten über HTTPS.",
   "wasbas.demo.hostscope": "Prüfe Hostmodus, Benutzer, Rolle und Freigaben.",
   "wasbas.demo.fieldnotes": "Führe ein Logbuch und prüfe Binärdateien im Projekt.",
-  "wasbas.demo.relay": "Teste Nachrichten lokal oder über einen WSS-Dienst des Servers."
+  "wasbas.demo.relay": "Teste Nachrichten lokal oder über einen WSS-Dienst des Servers.",
+  "wasbas.form.controls": "Steuerelemente",
+  "wasbas.form.components": "Komponenten",
+  "wasbas.form.Data": "Daten",
+  "wasbas.form.Interaction": "Interaktion",
+  "wasbas.form.Network": "Netzwerk",
+  "wasbas.form.Media": "Medien",
+  "wasbas.form.Devices": "Geräte",
+  "wasbas.form.LocalAI": "Lokale KI",
+  "wasbas.form.Output": "Ausgabe"
 }

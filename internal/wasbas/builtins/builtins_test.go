@@ -9,10 +9,10 @@ import (
 	"aurago/internal/wasbas/types"
 )
 
-const tableOrder = "Len Mid Left Right InStr UCase LCase Trim LTrim RTrim Str Val Chr Asc String Space Replace " +
+const tableOrder = "Len Mid Left Right InStr UCase LCase Trim LTrim RTrim Str Val Chr Asc String Space Replace Split Join Format " +
 	"Abs Sgn Int Fix CInt CLng CSng CDbl Sqr Sin Cos Tan Atn Exp Log Rnd Randomize Min Max " +
 	"Print Input LineInput InKey Sleep Cls Locate Color Width Timer End Stop " +
-	"LBound UBound ReDim Erase Data Read Restore CRLF LF TAB QUOTE"
+	"CopyArray LBound UBound ReDim Erase Data Read Restore CRLF LF TAB QUOTE"
 
 // rtlibStmt lists the frozen rtlib names used by builtins (Part 0 section 4.9)
 // and whether each takes a trailing stmt argument.
@@ -32,7 +32,7 @@ var rtlibStmt = map[string]bool{
 var hostNames = "print_str print_zone cls locate color width input_line inkey sleep timer slice rt_error end " +
 	"math_sin math_cos math_tan math_atan math_exp math_log math_pow fmt_f64 fmt_f32 parse_f64 res_i32 res_f64 res_str"
 
-var intrinsics = "len abs sgn int fix cint clng csng cdbl min max lbound ubound rgb"
+var intrinsics = "len abs sgn int fix cint clng csng cdbl min max copyarray lbound ubound rgb"
 
 // p3Graphics, p3Input and p3Sound are the P3 builtins in table order (P3 Part 0 section 4.2).
 const p3Graphics = "Screen ScreenWidth ScreenHeight PSet Line Rect Circle Ellipse Triangle LineWidth SetAlpha SetBlend TextSize DrawText " +
@@ -105,7 +105,7 @@ func TestRegistryInvariants(t *testing.T) {
 		known["wb."+n] = true
 	}
 	for _, imp := range host.Registry {
-		if imp.Phase == 3 || imp.Phase == 6 || imp.Phase == 7 || imp.Module == "wb_io" {
+		if imp.Phase == 3 || imp.Phase == 6 || imp.Phase == 7 || imp.Phase == 8 || imp.Module == "wb_io" {
 			known[imp.Module+"."+imp.Name] = true
 		}
 	}
@@ -145,7 +145,7 @@ func TestRegistryInvariants(t *testing.T) {
 				}
 			case BindPrelude:
 				module, proc, _ := strings.Cut(o.Target, ".")
-				if !strings.HasPrefix(module, "qb") || !strings.HasPrefix(proc, "__Qb") {
+				if !(strings.HasPrefix(module, "qb") && strings.HasPrefix(proc, "__Qb")) && !(module == "text" && (proc == "__Split" || proc == "__Join")) {
 					t.Errorf("%s: prelude target %q is not a qb*.__Qb procedure", b.Name, o.Target)
 				}
 			}

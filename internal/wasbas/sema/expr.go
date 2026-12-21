@@ -57,6 +57,10 @@ func (c *checker) record(e ast.Expr, t types.Type) types.Type {
 	if bad(t) {
 		return nil
 	}
+	if at, ok := t.(*types.ArrayType); ok && c.eventArrays[at] && e != c.eventTarget {
+		c.report("WB1031", e.Span(), "member", "Event", "container", "a value expression")
+		return nil
+	}
 	c.info.Types[e] = t
 	if t.Kind() == types.FixedString {
 		c.info.Convert[e] = types.TString
@@ -157,7 +161,10 @@ func bitwise(t types.Type) bool { return types.IsInteger(t) || t.Kind() == types
 // concatable reports the types that '&' and Print format: numbers, Booleans,
 // strings and enums (shown as their number, section 4.6).
 func concatable(t types.Type) bool {
-	return types.IsNumeric(t) || t.Kind() == types.Boolean || t.Kind() == types.String || t.Kind() == types.Enum
+	if st, ok := t.(*types.StructType); ok && st.Nullable {
+		return concatable(st.Fields[1].Type)
+	}
+	return t.Kind() == types.Scalar || types.IsNumeric(t) || t.Kind() == types.Boolean || t.Kind() == types.String || t.Kind() == types.Enum
 }
 
 func intOf(t types.Type) types.Type {
@@ -219,6 +226,9 @@ func (c *checker) unary(e *ast.UnaryExpr) types.Type {
 // converted to (nil for '&', which formats each operand with Str) and the
 // result type.
 func binaryTypes(op ast.BinaryOp, l, r types.Type) (opType, result types.Type, ok bool) {
+	if l.Kind() == types.Scalar || r.Kind() == types.Scalar {
+		return scalarOperands(op, l, r)
+	}
 	numeric := types.IsNumeric(l) && types.IsNumeric(r)
 	lk, rk := l.Kind(), r.Kind()
 	switch op {
@@ -275,6 +285,11 @@ func binaryTypes(op ast.BinaryOp, l, r types.Type) (opType, result types.Type, o
 		if lk == types.Boolean && rk == types.Boolean {
 			return types.TBoolean, types.TBoolean, true
 		}
+	case ast.BinShl, ast.BinShr:
+		if types.IsInteger(l) && types.IsInteger(r) {
+			p := types.Promote(l, r)
+			return p, p, p != nil
+		}
 	}
 	return nil, nil, false
 }
@@ -304,7 +319,14 @@ func (c *checker) binary(e *ast.BinaryExpr) types.Type {
 		c.convertOperand(e.X, lt, opType)
 		c.convertOperand(e.Y, rt, opType)
 	}
-	c.fold(e, opType, result)
+	if lt.Kind() == types.Scalar || rt.Kind() == types.Scalar {
+		return result
+	}
+	if e.Op == ast.BinShl || e.Op == ast.BinShr {
+		c.foldShift(e, opType)
+	} else {
+		c.fold(e, opType, result)
+	}
 	if qb {
 		c.qbFoldCompare(e)
 	}

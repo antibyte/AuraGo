@@ -4,6 +4,8 @@ title: Working with text
 summary: Measure, cut, search and change text, convert numbers to text and back, and work with character codes.
 ---
 
+Use `$"fps {fps:F2}"` to insert a formatted value in a string. The format after `:` is passed to `Format`. Use `{{` and `}}` for literal braces.
+
 Most programs handle text: names, messages, file names, the words a player types. A *string* is a piece of text, and
 WasBas stores one as a row of characters. This chapter shows every string function that WasBas has. Each one gets an
 example, and the last sections explain how numbers become text, how `Print` shows them, and how characters map to
@@ -25,6 +27,9 @@ name, and this book uses the plain names.
 | [[Replace]] | `String` | the text with every match of one part replaced |
 | [[String]] | `String` | a text made of one character repeated |
 | [[Space]] | `String` | a text made of spaces |
+| [[Split]] | `String()` | text separated into parts |
+| [[Join]] | `String` | a String array joined with a separator |
+| [[Format]] | `String` | a number formatted with an invariant format |
 | [[Str]] | `String` | a number or a Boolean value as text |
 | [[Val]] | `Double` | the number at the start of a text |
 | [[Chr]] | `String` | the one-character text of a code |
@@ -599,3 +604,9 @@ Print "next year: " & (Val(text) + 1)
 ```output
 next year: 2027
 ```
+
+## Splitting, joining and formatting
+
+`Split(s, separator)` returns a String array. Adjacent separators and a trailing separator produce empty fields. An empty separator splits the text into UTF-16 code units. `Join(parts, separator)` inserts the separator between the elements of a String array. An empty array joins to an empty string.
+
+`Format(value, format)` formats numbers without using the system locale. Use `F2` for two decimal places, `D4` for an integer padded to four digits, or `X` for hexadecimal integers. The formats `E` and `G` also accept a precision. An unrecognized format returns an empty string.

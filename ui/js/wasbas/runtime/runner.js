@@ -37,12 +37,10 @@
   const ASSET_ERRORS = ['not_found', 'too_large', 'bad_path', 'no_project', 'network'];
   // STORE_POST_MS is the shortest time between two wb:store posts at yields (P4c Part K, J.10).
   const STORE_POST_MS = 500;
-
   // STREAM_KEEP bounds the stdout a run holds between flushes. A Release run has no fuel checks, so a loop that never
   // yields is never flushed (P2-16); past 2 × STREAM_KEEP code units the stream keeps only the last STREAM_KEEP, the
   // most the IDE console shows anyway (wasbas-console.js MAX_CHARS).
   const STREAM_KEEP = 200000;
-
   // boundStream wraps screen.print so the undrained stream stays within 2 × STREAM_KEEP code units; a cut inside a
   // surrogate pair moves one unit forward, like the console's trimFront. flushStdout resets screen.pendingUnits.
   function boundStream(screen) {
@@ -72,7 +70,6 @@
   function isArrayBuffer(value) {
     return Object.prototype.toString.call(value) === '[object ArrayBuffer]';
   }
-
   // checkAssetMessage rebuilds a wb:asset reply (P3 Part 0 §6.1) with exactly its fields, or returns null:
   // reqId 1…2147483647, ok a boolean, bytes an ArrayBuffer of at most 16 MiB or null, error null or a known code.
   function checkAssetMessage(msg) {
@@ -83,7 +80,6 @@
   }
 
   const validSeq = (n) => Number.isInteger(n) && n >= 1 && n <= SEQ_MAX;
-
   // checkRunnerMessage returns a cleaned copy of an IDE message (wb:run, wb:stop, wb:focus; Part 0 §6.2;
   // wb:asset, P3 Part 0 §6.1) or null. wb:run needs a non-empty ArrayBuffer; profile, fuel and debugMap fall
   // back to safe defaults. store (P4c Part K) is the IDE's {version: 1, data, files} or null; storage.js drops
@@ -91,6 +87,7 @@
   function checkRunnerMessage(msg) {
     if (!isPlainObject(msg) || typeof msg.type !== 'string') return null;
     if (typeof msg.runId !== 'string' || msg.runId.length === 0 || msg.runId.length > RUN_ID_MAX) return null;
+    if (msg.type === 'wb:download-result') return WasBasForms.downloadResultMessage(msg);
     if (msg.type === 'wb:stop' || msg.type === 'wb:focus') return { type: msg.type, runId: msg.runId };
     if (msg.type === 'wb:asset') return checkAssetMessage(msg);
     if (/^wb:(ai|tts)-/.test(msg.type)) return msg; // ai.js and tts.js check the fields
@@ -142,7 +139,6 @@
   function intOr0(value) {
     return Number.isInteger(value) ? value : 0;
   }
-
   // errorPosition maps a statement id through the debug map: stmts[stmt] = [file, line, col, endLine, endCol]
   // and files[file] is the file name. An unknown id (a stack overflow uses -1) gives line 0, col 0, file ''.
   function errorPosition(debugMap, stmt) {
@@ -159,7 +155,6 @@
     const text = err && typeof err.message === 'string' ? (err.name ? err.name + ': ' : '') + err.message : String(err);
     return text.slice(0, DETAIL_MAX);
   }
-
   // runtimeError positions error number at stmt. An uncaught exception (error 1000) carries its message as
   // detail: error.message becomes "Unhandled exception: <detail>" and error.detail holds it, clipped to
   // DETAIL_MAX (P4a Part 0 section 9.2, Part E change request 8). Other errors keep their shape.
@@ -172,7 +167,6 @@
     }
     return error;
   }
-
   // runnerExitInfo maps an exception out of wb_main / wb_resume to {status, exitCode, error, detail} like the
   // node-host classify: WasBasExit → done, WasBasRuntimeError → error, WasBasStop → stopped, a stack overflow
   // (RangeError; Firefox: InternalError "too much recursion") → error 28, anything else → trap.
@@ -185,7 +179,6 @@
     }
     return { status: 'trap', exitCode: 0, error: null, detail: errorText(err) };
   }
-
   // canvasPoint maps client coordinates to screen pixels. The canvas fills its box with object-fit: contain, so
   // the picture is the largest w × h rectangle centred in rect.
   function canvasPoint(rect, w, h, clientX, clientY) {
@@ -202,7 +195,6 @@
       return WebAssembly.instantiate(module, imports);
     });
   }
-
   // createRunnerSession(env) → {ready(), handle(msg) → Promise|undefined, keydown(event) → boolean, keyup(event),
   // blur(), pointer(kind, event, rect), wheel(event)}.
   // env: post(msg); view {render(screen, inputState)}; now() in ms; localSeconds(); tick(fn), frame(fn) and
@@ -226,7 +218,6 @@
         // The parent window is gone; nobody is left to tell.
       }
     }
-
     // flushStdout sends the text printed since the last flush. The browser drains the stream, so its memory
     // stays bounded; screen.stdout() therefore means nothing in the runner.
     function flushStdout(r) {
@@ -245,7 +236,6 @@
       frameCancel = null;
       cancel();
     }
-
     // showGraphics shows the canvas once the program has opened the graphics screen (P3-4) and, until the first
     // Flip, presents the back buffer (P3-5). While a Flip waits it does not present: that Flip presents itself.
     function showGraphics(r) {
@@ -257,7 +247,6 @@
       }
       if (!r.flipped && !r.flipping && env.gfxDevice) env.gfxDevice.present();
     }
-
     // qbFlush calls the wb_qb_flush export (P4c Part 0 section 8.5), which presents the QB framebuffer when it
     // changed: from requestFrame at most once per animation frame while the program yields, until the first Flip
     // (CR-G4), and from finish unless the run trapped. It returns '' or, when the flush threw, the trap detail.
@@ -722,6 +711,7 @@
         return;
       }
       boundStream(host.console);
+      host.downloadText = (name, format, text) => post({ type:'wb:download', runId:r.id, name, format, text });
       if (wasmModule) {
         host.onParStat = function (stat) {
           post({ type: 'wb:threads', runId: r.id, running: Math.min(Math.max(stat.running | 0, 0), 1000000), total: Math.min(Math.max(stat.total | 0, 0), 1000000), mode: host.parMode === 'workers' ? 'workers' : 'inline' });
@@ -785,6 +775,7 @@
       if (msg.type === 'wb:device' || msg.type === 'wb:mic' || msg.type === 'wb:cam') {
         const r = run;
         const live = r && r.id === msg.runId && !r.ended && r.host;
+        if (msg.type === 'wb:download-result') { if (live) r.host.gui?.downloadResult(msg.name, msg.ok); return; }
         if (msg.type === 'wb:cam') {
           if (live && r.host.camDev) r.host.camDev.frame(msg.frame, msg.width, msg.height, msg.seq); // cam.js acks the frame
           else if (typeof msg.frame.close === 'function') msg.frame.close();

@@ -554,5 +554,14 @@
   "wasbas.demo.weather": "Jämför testdata med väderdata via HTTPS.",
   "wasbas.demo.hostscope": "Visa värdläge, användare, roll och behörigheter.",
   "wasbas.demo.fieldnotes": "För en projektlogg och kontrollera binärfiler.",
-  "wasbas.demo.relay": "Testa meddelanden lokalt eller via en WSS-tjänst på servern."
+  "wasbas.demo.relay": "Testa meddelanden lokalt eller via en WSS-tjänst på servern.",
+  "wasbas.form.controls": "Kontroller",
+  "wasbas.form.components": "Komponenter",
+  "wasbas.form.Data": "Data",
+  "wasbas.form.Interaction": "Interaktion",
+  "wasbas.form.Network": "Nätverk",
+  "wasbas.form.Media": "Medier",
+  "wasbas.form.Devices": "Enheter",
+  "wasbas.form.LocalAI": "Lokal AI",
+  "wasbas.form.Output": "Utdata"
 }

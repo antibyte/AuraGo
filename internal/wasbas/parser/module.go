@@ -20,6 +20,10 @@ func parseImport(p *parser) ast.Stmt {
 		p.errorAt(t.Span, "WB1030")
 	}
 	s := &ast.ImportStmt{}
+	if p.kind() == lexer.IDENT && p.peekKind(1) == lexer.EQ {
+		s.Alias = p.ident()
+		p.next()
+	}
 	for {
 		if p.kind() != lexer.IDENT {
 			p.expect(lexer.IDENT, "module name")
@@ -29,6 +33,13 @@ func parseImport(p *parser) ast.Stmt {
 		s.Path = append(s.Path, p.ident())
 		if !p.got(lexer.DOT) {
 			break
+		}
+	}
+	if p.got(lexer.AS) {
+		if p.kind() != lexer.IDENT {
+			p.expect(lexer.IDENT, "import alias")
+		} else {
+			s.Alias = p.ident()
 		}
 	}
 	s.S = p.span(t.Span.Start)
@@ -73,7 +84,7 @@ func (p *parser) parseModifier() (ast.Stmt, bool) {
 	if strings.EqualFold(t.Text, "private") {
 		word = "Private"
 	}
-	nested := p.proc != nil || len(p.open) > 0
+	nested := !p.moduleLevel()
 	if nested {
 		p.errorAt(t.Span, "WB1019", "kind", word)
 		if next == lexer.SUB || next == lexer.FUNCTION {

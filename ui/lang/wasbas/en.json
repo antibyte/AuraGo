@@ -554,5 +554,14 @@
   "wasbas.demo.weather": "Compare sample readings with live weather over HTTPS.",
   "wasbas.demo.hostscope": "Inspect host mode, user, role and permissions.",
   "wasbas.demo.fieldnotes": "Keep a project log and verify binary files.",
-  "wasbas.demo.relay": "Test messages locally or through a server-side WSS service."
+  "wasbas.demo.relay": "Test messages locally or through a server-side WSS service.",
+  "wasbas.form.controls": "Controls",
+  "wasbas.form.components": "Components",
+  "wasbas.form.Data": "Data",
+  "wasbas.form.Interaction": "Interaction",
+  "wasbas.form.Network": "Network",
+  "wasbas.form.Media": "Media",
+  "wasbas.form.Devices": "Devices",
+  "wasbas.form.LocalAI": "Local AI",
+  "wasbas.form.Output": "Output"
 }

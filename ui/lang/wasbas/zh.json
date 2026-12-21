@@ -554,5 +554,14 @@
   "wasbas.demo.weather": "比较示例数据与通过 HTTPS 获取的天气数据。",
   "wasbas.demo.hostscope": "查看主机模式、用户、角色和权限。",
   "wasbas.demo.fieldnotes": "记录项目日志并验证二进制文件。",
-  "wasbas.demo.relay": "在本地或通过服务器的 WSS 服务测试消息。"
+  "wasbas.demo.relay": "在本地或通过服务器的 WSS 服务测试消息。",
+  "wasbas.form.controls": "控件",
+  "wasbas.form.components": "组件",
+  "wasbas.form.Data": "数据",
+  "wasbas.form.Interaction": "交互",
+  "wasbas.form.Network": "网络",
+  "wasbas.form.Media": "媒体",
+  "wasbas.form.Devices": "设备",
+  "wasbas.form.LocalAI": "本地 AI",
+  "wasbas.form.Output": "输出"
 }

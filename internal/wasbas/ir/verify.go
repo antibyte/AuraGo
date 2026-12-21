@@ -226,7 +226,7 @@ func (v *verifier) heapType(h *HeapType) {
 		if h.Data == nil || !v.types[h.Data] || h.Data.Kind != HData || h.Rank < 1 {
 			v.failf("array type $%s needs a data type and rank >= 1", h.Name)
 		}
-		if len(h.Fields) != 1+2*h.Rank || !h.Fields[0].Type.Equal(Ref(h.Data)) {
+		if len(h.Fields) != 2+2*h.Rank || !h.Fields[0].Type.Equal(Ref(h.Data)) {
 			v.failf("array type $%s has a wrong field layout", h.Name)
 		}
 		for _, f := range h.Fields[1:] {

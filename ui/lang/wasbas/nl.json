@@ -554,5 +554,14 @@
   "wasbas.demo.weather": "Vergelijk testgegevens met weergegevens via HTTPS.",
   "wasbas.demo.hostscope": "Bekijk de hostmodus, gebruiker, rol en rechten.",
   "wasbas.demo.fieldnotes": "Houd een projectlogboek bij en controleer binaire bestanden.",
-  "wasbas.demo.relay": "Test berichten lokaal of via een WSS-dienst op de server."
+  "wasbas.demo.relay": "Test berichten lokaal of via een WSS-dienst op de server.",
+  "wasbas.form.controls": "Besturingselementen",
+  "wasbas.form.components": "Componenten",
+  "wasbas.form.Data": "Gegevens",
+  "wasbas.form.Interaction": "Interactie",
+  "wasbas.form.Network": "Netwerk",
+  "wasbas.form.Media": "Media",
+  "wasbas.form.Devices": "Apparaten",
+  "wasbas.form.LocalAI": "Lokale AI",
+  "wasbas.form.Output": "Uitvoer"
 }

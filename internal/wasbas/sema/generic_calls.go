@@ -25,12 +25,21 @@ func (c *checker) genericCall(e ast.Expr) (types.Type, bool) {
 	case *ast.CallExpr:
 		switch fun := e.Fun.(type) {
 		case *ast.GenericExpr:
+			if t, r, name := c.methodTemplate(fun.X); t != nil {
+				return c.genericMethodCall(e, name, t, r, fun.Args, e.Args, c.claimStmtCall()), true
+			}
 			return c.explicitCall(e, fun, c.claimStmtCall()), true
 		case *ast.Ident:
+			if t, r, name := c.methodTemplate(fun); t != nil {
+				return c.genericMethodCall(e, name, t, r, nil, e.Args, c.claimStmtCall()), true
+			}
 			if t := c.procTemplate(fun); t != nil {
 				return c.inferredCall(e, fun, t, e.Args, c.claimStmtCall()), true
 			}
 		case *ast.SelectorExpr:
+			if t, r, name := c.methodTemplate(fun); t != nil {
+				return c.genericMethodCall(e, name, t, r, nil, e.Args, c.claimStmtCall()), true
+			}
 			q, _ := fun.X.(*ast.Ident)
 			if t, ok := c.moduleTemplate(q, fun.Sel); ok {
 				inExpr := c.claimStmtCall()
@@ -69,6 +78,14 @@ func (c *checker) genericStmt(s ast.Stmt) bool {
 	cs, ok := s.(*ast.CallStmt)
 	if !ok || cs.Name == nil {
 		return false
+	}
+	var expr ast.Expr = cs.Name
+	if cs.Qual != nil {
+		expr = &ast.SelectorExpr{Base: ast.Base{S: cs.S}, X: cs.Qual, Sel: cs.Name}
+	}
+	if t, r, name := c.methodTemplate(expr); t != nil {
+		c.genericMethodCall(cs, name, t, r, nil, cs.Args, false)
+		return true
 	}
 	var t *template
 	if cs.Qual == nil {
@@ -246,7 +263,7 @@ func (c *checker) infer(name *ast.Ident, t *template, vals []argVal) []types.Typ
 // addCandidate records the candidate that argument v gives the type parameter
 // of prm. packed marks an element of a ParamArray.
 func addCandidate(t *template, cands [][]types.Type, prm *ast.Param, v argVal, packed bool) {
-	if v.x == nil || v.target || bad(v.t) || v.t.Kind() == types.Nothing {
+	if v.x == nil || bad(v.t) || v.t.Kind() == types.Nothing {
 		return
 	}
 	i, array := typeParamOf(t, prm)

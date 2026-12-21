@@ -554,5 +554,14 @@
   "wasbas.demo.weather": "Σύγκρινε δοκιμαστικά δεδομένα με τον καιρό μέσω HTTPS.",
   "wasbas.demo.hostscope": "Δες τη λειτουργία, τον χρήστη, τον ρόλο και τα δικαιώματα.",
   "wasbas.demo.fieldnotes": "Κράτησε ημερολόγιο έργου και έλεγξε δυαδικά αρχεία.",
-  "wasbas.demo.relay": "Δοκίμασε μηνύματα τοπικά ή μέσω υπηρεσίας WSS του διακομιστή."
+  "wasbas.demo.relay": "Δοκίμασε μηνύματα τοπικά ή μέσω υπηρεσίας WSS του διακομιστή.",
+  "wasbas.form.controls": "Στοιχεία ελέγχου",
+  "wasbas.form.components": "Συστατικά",
+  "wasbas.form.Data": "Δεδομένα",
+  "wasbas.form.Interaction": "Αλληλεπίδραση",
+  "wasbas.form.Network": "Δίκτυο",
+  "wasbas.form.Media": "Πολυμέσα",
+  "wasbas.form.Devices": "Συσκευές",
+  "wasbas.form.LocalAI": "Τοπική AI",
+  "wasbas.form.Output": "Έξοδος"
 }

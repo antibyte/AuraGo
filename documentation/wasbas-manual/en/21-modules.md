@@ -433,3 +433,11 @@ End Sub
 ```output
 value: 20
 ```
+
+## Import aliases
+
+Use `Import U = Util` to refer to the imported module as `U`. The form `Import Util As U` has the same effect. The alias is local to the importing module and may qualify public names, such as `U.Answer` or `U.Box(Of Integer)`.
+
+## Namespaces
+
+Use `Namespace Model` and `End Namespace` to group declarations in a named scope. Public declarations can be accessed with a qualifier such as `Model.Point`. A local alias such as `Import M = Model` provides another name for the scope.

@@ -554,5 +554,14 @@
   "wasbas.demo.weather": "Porovnej ukázková data s počasím přes HTTPS.",
   "wasbas.demo.hostscope": "Zkontroluj režim hostitele, uživatele, roli a oprávnění.",
   "wasbas.demo.fieldnotes": "Veď deník projektu a ověřuj binární soubory.",
-  "wasbas.demo.relay": "Otestuj zprávy místně nebo přes službu WSS na serveru."
+  "wasbas.demo.relay": "Otestuj zprávy místně nebo přes službu WSS na serveru.",
+  "wasbas.form.controls": "Ovládací prvky",
+  "wasbas.form.components": "Komponenty",
+  "wasbas.form.Data": "Data",
+  "wasbas.form.Interaction": "Interakce",
+  "wasbas.form.Network": "Síť",
+  "wasbas.form.Media": "Média",
+  "wasbas.form.Devices": "Zařízení",
+  "wasbas.form.LocalAI": "Místní AI",
+  "wasbas.form.Output": "Výstup"
 }

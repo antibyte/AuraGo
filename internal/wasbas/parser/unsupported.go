@@ -10,9 +10,9 @@ import (
 // unsupportedWords maps the lower-case words of Part 0 section 4.1 to the
 // feature name of their WB4001 diagnostic. They stay identifiers.
 var unsupportedWords = map[string]string{
-	"addressof": "AddressOf", "event": "Event", "raiseevent": "RaiseEvent", "withevents": "WithEvents",
+	"withevents": "WithEvents",
 	"handles": "Handles", "structure": "Structure", "module": "Module", "namespace": "Namespace",
-	"with": "With", "using": "Using", "synclock": "SyncLock", "friend": "Friend",
+	"with": "With", "synclock": "SyncLock", "friend": "Friend",
 	"shadows": "Shadows", "overloads": "Overloads", "writeonly": "WriteOnly", "notoverridable": "NotOverridable",
 }
 
@@ -76,7 +76,7 @@ func (p *parser) endFeature() string {
 		return ""
 	}
 	switch word := strings.ToLower(t.Text); word {
-	case "with", "using", "synclock", "structure", "module", "namespace":
+	case "with", "synclock", "structure", "module", "namespace":
 		return unsupportedWords[word]
 	}
 	return ""
