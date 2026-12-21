@@ -19,6 +19,7 @@ import (
 	"unicode/utf8"
 
 	"aurago/internal/config"
+	"aurago/internal/phonon"
 	"aurago/internal/security"
 	"aurago/internal/wasbas/cactus"
 	"aurago/internal/wasbas/host"
@@ -26,6 +27,7 @@ import (
 	"aurago/internal/wasbas/models"
 	"aurago/internal/wasbas/reference"
 	"aurago/internal/wasbas/service"
+	"aurago/internal/wasbas/speech"
 	"aurago/internal/webassets"
 )
 
@@ -34,7 +36,8 @@ import (
 // WasBas app. check, run and docs on inline code are pure computation; path reads need the desktop, save and open
 // also its write gates (Part 0 P2-23, wasbas_workspace.go). Of WasBas, the tools package imports service, reference
 // and host (Part 0 section 3; host for the P3 key, asset and command log types), so project and diagnostic values are
-// used through the service results; interp, cactus and models only for the on-device AI provider of a run (wasbasAI).
+// used through the service results; interp, cactus and models only for the on-device AI provider of a run (wasbasAI),
+// speech and phonon only for its speech provider (wasbasSpeech).
 
 // Answer budget: the agent's inline floor (used when the caller passes none), the slack kept free for the wrapper the
 // agent puts around an answer, and the smallest budget the answers are shaped for.
@@ -95,8 +98,8 @@ type WasBasRequest struct {
 	Query        string
 	Limit        int
 	OutputBudget int
-	// NoAI runs the program without the on-device models (a run for a remote A2A peer): its AI jobs answer as when no
-	// model is installed.
+	// NoAI runs the program without the on-device models and without speech (a run for a remote A2A peer): its AI jobs
+	// and its speech rows answer as when no model is installed.
 	NoAI bool
 }
 
@@ -344,9 +347,21 @@ func wasbasRun(ctx context.Context, cfg *config.Config, req WasBasRequest, budge
 		answers = &wasbasAIAnswers{AI: ai}
 		ai = answers
 	}
-	rctx, cancel := context.WithTimeout(ctx, timeout+wasbasRunSlack+aiTime)
+	// The speech provider (nil without the Phonon model) is closed here as well; NoAI turns it off too. Its synthesis
+	// time does not count against the program's time either: the context grows by the speech budget. It returns no
+	// text to the program, so a run with speech needs no isolation.
+	var sp interp.Speech
+	if !req.NoAI {
+		sp = WasBasNewSpeech(cfg)
+	}
+	var speechTime time.Duration
+	if sp != nil {
+		defer sp.Close()
+		speechTime = wasbasSpeechBudget
+	}
+	rctx, cancel := context.WithTimeout(ctx, timeout+wasbasRunSlack+aiTime+speechTime)
 	defer cancel()
-	resp := service.Run(rctx, p, service.RunOptions{Stdin: req.Stdin, Keys: req.Keys, MaxSteps: max(req.MaxSteps, 0), Timeout: timeout, StartMs: wasbasStartMs(req.Seed), MaxFrames: frames, KeyEvents: events, Assets: assets, AI: ai})
+	resp := service.Run(rctx, p, service.RunOptions{Stdin: req.Stdin, Keys: req.Keys, MaxSteps: max(req.MaxSteps, 0), Timeout: timeout, StartMs: wasbasStartMs(req.Seed), MaxFrames: frames, KeyEvents: events, Assets: assets, AI: ai, Speech: sp})
 	if resp.Status == "busy" {
 		return wasbasFailure("error", "busy", "Both WasBas run slots are busy; try again in a moment.")
 	}
@@ -456,6 +471,52 @@ func wasbasAI(cfg *config.Config) interp.AI {
 // WasBasNewAI is the provider source of a run: wasbasAI. Tests (also of the agent package) replace it with a scripted
 // provider so that no model file is loaded.
 var WasBasNewAI = wasbasAI
+
+// wasbasSpeechBudget is the synthesis time of one run (interp's default; service caps it at the same number); the
+// run context grows by it when a speech provider is set.
+const wasbasSpeechBudget = 150 * time.Second
+
+// wasbasSpeechEngine holds the speech engine bytes of the binary's own embedded assets, read and checked once.
+var wasbasSpeechEngine struct {
+	once sync.Once
+	wasm []byte
+	err  error
+}
+
+// wasbasSpeech returns the speech provider for one run, or nil. A provider exists only when the platform can run the
+// engine, the Phonon model files below phonon.Root() pass their pins, the embedded engine file passes CheckEngine
+// and at least one voice is installed. Downloaded voices come from <DataDir>/phonon/voices. The caller closes it.
+// The result is a nil interface, never a typed nil pointer.
+func wasbasSpeech(cfg *config.Config) interp.Speech {
+	if cfg == nil || !speech.Supported() {
+		return nil
+	}
+	root := phonon.Root()
+	if root == "" || phonon.ModelReady(root) != nil {
+		return nil
+	}
+	wasbasSpeechEngine.once.Do(func() {
+		wasbasSpeechEngine.wasm, wasbasSpeechEngine.err = fs.ReadFile(webassets.Namespace("ui"), "js/vendor/wasbas/wasbas-speech.wasm")
+		if wasbasSpeechEngine.err == nil {
+			wasbasSpeechEngine.err = speech.CheckEngine("wasbas-speech.wasm", wasbasSpeechEngine.wasm)
+		}
+		if wasbasSpeechEngine.err != nil {
+			slog.Warn("WasBas speech is off: the engine file is unusable", "error", wasbasSpeechEngine.err)
+		}
+	})
+	if wasbasSpeechEngine.err != nil {
+		return nil
+	}
+	p := speech.NewProvider(wasbasSpeechEngine.wasm, root, cfg.Directories.DataDir)
+	if len(p.Voices()) == 0 {
+		p.Close()
+		return nil
+	}
+	return p
+}
+
+// WasBasNewSpeech is the speech provider source of a run: wasbasSpeech. Tests may replace it.
+var WasBasNewSpeech = wasbasSpeech
 
 // wasbasAIAnswers wraps the provider of a run and counts the calls that returned text of a model (complete, transcribe,
 // describe). A run with no such answer is not changed in any way. Embed returns numbers only and is not counted. A

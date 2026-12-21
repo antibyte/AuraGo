@@ -11,17 +11,19 @@ import (
 	"strings"
 	"time"
 
+	"aurago/internal/phonon"
 	"aurago/internal/wasbas/cactus"
 	"aurago/internal/wasbas/compiler"
 	"aurago/internal/wasbas/host"
 	"aurago/internal/wasbas/interp"
 	"aurago/internal/wasbas/ir"
 	"aurago/internal/wasbas/models"
+	"aurago/internal/wasbas/speech"
 )
 
 func init() {
 	register("build", "--profile debug|ide|release -o OUT.wasm [--map OUT.map.json] [--passes LIST] [--pgo FILE] PATH", cmdBuild)
-	register("run", "[--level 0|1|2] [--profile debug|ide|release] [--passes LIST] [--pgo-out FILE] [--pgo-scenario FILE] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--models DIR] [--engine FILE] [--ai-budget-ms N] [--json] PATH", cmdRun)
+	register("run", "[--level 0|1|2] [--profile debug|ide|release] [--passes LIST] [--pgo-out FILE] [--pgo-scenario FILE] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--models DIR] [--engine FILE] [--ai-budget-ms N] [--speech DIR] [--speech-engine FILE] [--json] PATH", cmdRun)
 }
 
 func cmdBuild(args []string, stdout, stderr io.Writer) int {
@@ -100,6 +102,8 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 	modelsDir := fl.String("models", "", "directory with the on-device model files (needle3.cact, whistle.cact, mirage.cact); a running model call cannot be interrupted except by ending the process")
 	enginePath := fl.String("engine", "ui/js/vendor/wasbas/cactus.wasm", "Cactus engine file for --models (must be the pinned cactus.wasm)")
 	aiBudgetMs := fl.Int64("ai-budget-ms", 0, "total time of the model calls of the run in ms (0 = 300000)")
+	speechDir := fl.String("speech", "", "Phonon bundle folder with model/ and voices/ for Narrate and SpeechSound (files are checked against their pins; 150 s of synthesis per run)")
+	speechEngine := fl.String("speech-engine", "ui/js/vendor/wasbas/wasbas-speech.wasm", "speech engine file for --speech (must be the pinned wasbas-speech.wasm)")
 	asJSON := fl.Bool("json", false, "print the result as JSON")
 	pgoOut := fl.String("pgo-out", "", "write a call profile on successful completion (level 0 only)")
 	scenario := fl.String("pgo-scenario", "", "headless inputs and frame limit for --pgo-out (gallery expect.json format)")
@@ -152,6 +156,32 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 		ai = cactus.NewProviderWith(engine, models.NewStore(*modelsDir, noFetch), cactus.Options{NoInterrupt: true})
 		defer ai.Close()
 	}
+	var sp *speech.Provider
+	if *speechDir != "" {
+		if !speech.Supported() {
+			fmt.Fprintln(stderr, "run: --speech needs an amd64 or arm64 build")
+			return exitUsage
+		}
+		engine, err := os.ReadFile(*speechEngine)
+		if err != nil {
+			fmt.Fprintf(stderr, "run: --speech-engine: %v\n", err)
+			return exitUsage
+		}
+		if err := speech.CheckEngine("wasbas-speech.wasm", engine); err != nil {
+			fmt.Fprintln(stderr, "run: --speech-engine is not the pinned wasbas-speech.wasm")
+			return exitUsage
+		}
+		if err := phonon.ModelReady(*speechDir); err != nil {
+			fmt.Fprintf(stderr, "run: --speech: %v\n", err)
+			return exitUsage
+		}
+		sp = speech.NewProvider(engine, *speechDir, "")
+		defer sp.Close()
+		if len(sp.Voices()) == 0 {
+			fmt.Fprintln(stderr, "run: --speech: no installed voice in the folder's voices/")
+			return exitUsage
+		}
+	}
 	var stdin []string
 	if *stdinPath != "" {
 		data, err := os.ReadFile(*stdinPath)
@@ -187,6 +217,9 @@ func cmdRun(args []string, stdout, stderr io.Writer) int {
 	if ai != nil {
 		opts.AI = ai
 		opts.AIBudget = time.Duration(*aiBudgetMs) * time.Millisecond
+	}
+	if sp != nil {
+		opts.Speech = sp
 	}
 	r := interp.Run(context.Background(), res.Module, opts)
 	frameGoal := opts.MaxFrames > 0 && r.Stop == interp.StopFrameLimit && r.Frames == opts.MaxFrames
