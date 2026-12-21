@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide,
-    Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, Vector3 } from 'three';
+    Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, ShaderLib, Vector3 } from 'three';
 import { armory } from '../ui/js/desktop/apps/voxel-territory/units.js';
 import { uniformInstances } from '../ui/js/desktop/apps/voxel-territory/webgl-units.js';
 import { drawLists, meshCache } from '../ui/js/desktop/apps/voxel-territory/gpu-batches.js';
 import { Finish, kitFinish } from '../ui/js/desktop/apps/voxel-territory/surface-materials.js';
 import { bloodGeometry } from '../ui/js/desktop/apps/voxel-territory/surface-light.js';
 import { heldItem } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
-import { Batch } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
+import { Batch, masonry } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { loadResources } from '../ui/js/desktop/apps/voxel-territory/game.js';
 
 function alphaOrder() {
@@ -134,8 +134,27 @@ function weaponFinishes() {
     kit.dispose();
 }
 
+function vehiclePaint() {
+    // The Frostpass tank shares the terrain shader. Its paint must follow
+    // the hull in both detail branches while the ground atlas stays put.
+    const material = masonry(true, 6);
+    try {
+        const shader = { ...ShaderLib.lambert, uniforms: {} };
+        material.onBeforeCompile(shader);
+        assert.match(shader.vertexShader, /vtLocal\s*=\s*position\s*-/);
+        const fragment = shader.fragmentShader.replace(/\s+/g, '');
+        const grain = [...fragment.matchAll(/vec3q=floor\((\w+)\*/g)];
+        assert.deepEqual(grain.map(m => m[1]), ['vtLocal', 'vtLocal']);
+        assert.match(fragment, /vec2tile=vec2\(vtLocal\.x\+vtLocal\.z,vtLocal\.y\)/);
+        assert.match(fragment, /texture\(vtGround,vtPoint\.xz/);
+    } finally {
+        material.dispose();
+    }
+}
+
 function materialFaces() {
     weaponFinishes();
+    vehiclePaint();
     const F = Finish;
     const knife = heldItem('knife'), blood = bloodGeometry();
     const tagsUsed = new Set(knife.geometry.attributes.vtSurface.array);

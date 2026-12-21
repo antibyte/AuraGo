@@ -24,7 +24,8 @@ import { ladderLayout } from './rungs.js';
 import { flagHeight } from './world.js';
 
 // Bake static, colour-graded architecture into spatially culled, indexed batches.
-// The shader adds stone, grain and plaster detail on a fixed world-space grid.
+// Keep material detail attached to the mesh, even on moving vehicles.
+// Only distance and terrain sampling below need world coordinates.
 export function masonry(ultra = false, index = 0, atlas) {
     const { pixels, width, height } = groundMap(index);
     const surface = atlas || new T.DataTexture(pixels, width, height);
@@ -45,9 +46,9 @@ export function masonry(ultra = false, index = 0, atlas) {
                 `
             #include <color_fragment>
             #ifdef VT_ULTRA
-            vec3 q=floor(vtPoint*12.);
+            vec3 q=floor(vtLocal*12.);
             #else
-            vec3 q=floor(vtPoint*18.);
+            vec3 q=floor(vtLocal*18.);
             #endif
             float a=vtNoise(q), b=vtNoise(floor(q/4.)), c=vtNoise(floor(q/14.));
             float fade=1.-smoothstep(8.,45.,distance(cameraPosition,vtPoint));
@@ -56,9 +57,9 @@ export function masonry(ultra = false, index = 0, atlas) {
             #else
             float patina=0.82+.24*b+.09*c+.28*(a-.5)*fade;
             #endif
-            vec2 tile=vec2(vtPoint.x+vtPoint.z,vtPoint.y)*vec2(1.38,3.8);
+            vec2 tile=vec2(vtLocal.x+vtLocal.z,vtLocal.y)*vec2(1.38,3.8);
             tile.x+=.5*mod(floor(tile.y),2.);
-            if(vtFinish.z==0.&&vtPoint.y>0.02&&vtPoint.y<1.38)patina*=.85+.15*step(.048,min(fract(tile.x),fract(tile.y)));
+            if(vtFinish.z==0.&&vtLocal.y>0.02&&vtLocal.y<1.38)patina*=.85+.15*step(.048,min(fract(tile.x),fract(tile.y)));
             if(vtPoint.y>=-.01&&vtPoint.y<.021) {
                 vec4 surface=texture(vtGround,vtPoint.xz/vec2(120.,80.)+.5);
                 if (mod(floor(255.*surface.a+.5),4.)>0.) {
