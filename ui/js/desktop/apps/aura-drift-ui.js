@@ -38,7 +38,24 @@
         };
     }
 
-    AD.uiKit = { el: el, button: button, humanize: humanize, tr: tr };
+    /* Resolves after the browser had the chance to paint: the loading bar moves between two build
+       stages. A hidden tab draws no frames, so a timer backs the animation frame up. */
+    function painted() {
+        return new Promise(resolve => {
+            let done = false;
+            const go = () => { if (!done) { done = true; resolve(); } };
+            requestAnimationFrame(() => window.setTimeout(go, 0));
+            window.setTimeout(go, 80);
+        });
+    }
+    function padPressed() {
+        const pads = navigator.getGamepads ? navigator.getGamepads() : null;
+        if (!pads) return false;
+        for (const pad of pads) if (pad && pad.connected) for (const b of pad.buttons) if (b.pressed) return true;
+        return false;
+    }
+
+    AD.uiKit = { el: el, button: button, humanize: humanize, tr: tr, painted: painted, padPressed: padPressed };
 
     const ALL_TABS = ['career', 'mode', 'car', 'track', 'settings', 'controls'];
     const CAMERAS = ['chase', 'high', 'drone', 'bumper'];
@@ -527,26 +544,36 @@
         pause.appendChild(button(labels.menu, 'agdrift-secondary', () => { sound('back'); callbacks.onQuit(); }));
 
         /* ---- loading ---------------------------------------------------- */
-        loading.setAttribute('role', 'status');
-        const loadTitle = el('p', 'agdrift-load-title', labels.loading);
-        const bar = el('div', 'agdrift-progress');
-        bar.setAttribute('role', 'progressbar');
-        bar.setAttribute('aria-valuemin', '0');
-        bar.setAttribute('aria-valuemax', '100');
-        bar.setAttribute('aria-label', L('aura_drift.settings.loading_assets'));
-        const barFill = el('i');
-        bar.appendChild(barFill);
-        const loadText = el('p', 'agdrift-load-text', L('aura_drift.settings.loading_assets'));
         const cancelBtn = button(labels.menu, 'agdrift-secondary', () => { sound('back'); if (callbacks.onCancel) callbacks.onCancel(); });
-        loading.append(loadTitle, bar, loadText, cancelBtn);
+        const loader = C.createLoading ? C.createLoading(loading, { L: L, labels: labels, cancel: cancelBtn }) : null;
+        if (!loader) loading.appendChild(cancelBtn);
+        let leaveTimer = 0;
+
+        /* ---- the fly-in over the grid: name of the event, any key skips it ---- */
+        const flyin = el('div', 'agdrift-flyin');
+        flyin.hidden = true;
+        const flyKicker = el('p', 'agdrift-kicker');
+        const flyName = el('p', 'agdrift-flyin-name');
+        const flyMeta = el('p', 'agdrift-flyin-meta');
+        const flyCard = el('div', 'agdrift-flyin-card');
+        flyCard.append(flyKicker, flyName, flyMeta);
+        flyin.append(flyCard, el('p', 'agdrift-flyin-skip', L('aura_drift.flyin_skip')));
 
         /* ---- results ---------------------------------------------------- */
         results.setAttribute('role', 'dialog');
         results.setAttribute('aria-label', labels.results);
         const resultBody = el('div', 'agdrift-result-body');
         const resultButtons = el('div', 'agdrift-result-buttons');
+        /* Screen readers hear the outcome once, without walking through the whole page. */
+        const announce = el('p', 'agdrift-sr-only');
+        announce.setAttribute('aria-live', 'polite');
+        announce.setAttribute('aria-atomic', 'true');
         results.append(resultBody, resultButtons);
+        /* A short fade from black covers the cut from the race to the hall. */
+        const curtain = el('div', 'agdrift-curtain');
+        curtain.setAttribute('aria-hidden', 'true');
         let stopReveal = () => {};
+        const celebration = typeof AD.createCelebration === 'function' ? AD.createCelebration(root) : null;
 
         function buildResults(result, info) {
             stopReveal();
@@ -583,7 +610,7 @@
         rightPad.appendChild(touchButton('▲', 'throttle', 'agdrift-gas'));
         touch.append(leftPad, rightPad);
 
-        overlay.append(menu, loading, pause, results);
+        overlay.append(curtain, menu, loading, flyin, pause, results, announce);
         if (eventCard.node) overlay.appendChild(eventCard.node);
         root.appendChild(touch);
         root.appendChild(overlay);
@@ -594,19 +621,29 @@
             loading.hidden = node !== loading;
             pause.hidden = node !== pause;
             results.hidden = node !== results;
+            flyin.hidden = node !== flyin;
+            window.clearTimeout(leaveTimer);
+            loading.classList.remove('is-leaving');
+            if (node !== results) {
+                if (celebration) celebration.stop();
+                curtain.classList.remove('is-on');
+                announce.textContent = '';
+            }
             if (node !== menu) eventCard.close(false);
             overlay.hidden = false;
             touch.hidden = true;
             /* The rail views push the 3D scene to the right so the car stays visible. */
             root.classList.toggle('is-rail', !!side);
-            root.dataset.view = node === menu ? 'menu' : (node === loading ? 'loading' : (node === pause ? 'pause' : 'results'));
+            root.dataset.view = node === menu ? 'menu' : node === loading ? 'loading' : node === pause ? 'pause' : node === flyin ? 'flyin' : 'results';
         }
         function focusFirst(node) {
             window.setTimeout(() => { try { node.focus({ preventScroll: true }); } catch (_) { /* detached */ } }, 30);
         }
 
         /* Gamepad: the menus answer D-pad, stick, A, B and the shoulder buttons. */
+        root.addEventListener('pointerdown', () => root.classList.remove('is-pad'));
         const pad = U && typeof U.attachGamepad === 'function' ? U.attachGamepad(root, {
+            used: () => root.classList.add('is-pad'),
             active: () => !overlay.hidden && (!menu.hidden || !results.hidden),
             focusFirst() {
                 const target = !results.hidden ? resultButtons.firstChild
@@ -637,23 +674,51 @@
                 showcase();
                 show(menu, true);
             },
-            showLoading() { this.progress(0); show(loading, false); focusFirst(cancelBtn); },
-            progress(p) {
-                const pct = Math.max(0, Math.min(100, Math.round((isFinite(p) ? p : 0) * 100)));
-                barFill.style.width = pct + '%';
-                bar.setAttribute('aria-valuenow', String(pct));
-                loadTitle.textContent = labels.loading + ' ' + pct + '%';
+            showLoading(info) { show(loading, false); if (loader) loader.open(info); focusFirst(cancelBtn); },
+            progress(p, stage) { if (loader) loader.progress(p, stage); },
+            /* info: { kicker, name, meta }; the race stays visible behind it. */
+            showFlyin(info) {
+                const leaving = !loading.hidden && !overlay.hidden;
+                flyKicker.textContent = info.kicker;
+                flyName.textContent = info.name;
+                flyMeta.textContent = info.meta;
+                show(flyin, false);
+                if (leaving) this.fadeLoading();
+            },
+            /* The loading page fades over the first picture of the race. */
+            fadeLoading() {
+                if (reduced()) return;
+                overlay.hidden = false;
+                loading.hidden = false;
+                loading.classList.add('is-leaving');
+                leaveTimer = window.setTimeout(() => { loading.hidden = true; loading.classList.remove('is-leaving'); if (flyin.hidden && root.dataset.view === 'play') overlay.hidden = true; }, 520);
             },
             showPause() { show(pause, false); focusFirst(resumeBtn); },
             showResults(result, info) {
-                buildResults(result, info || {});
+                info = info || {};
+                buildResults(result, info);
                 show(results, true);
+                if (!reduced() && info.stage) { curtain.classList.remove('is-on'); void curtain.offsetWidth; curtain.classList.add('is-on'); }
+                if (celebration) {
+                    const place = result.dnf || !info.field || info.field < 2 ? 0 : result.position;
+                    celebration.start({
+                        podium: place >= 1 && place <= 3 || result.medal === 'gold' || !!info.record,
+                        reduced: reduced(), onCue: callbacks.onCue
+                    });
+                }
+                const said = resultBody.dataset.say || '';
+                window.setTimeout(() => { if (!results.hidden) announce.textContent = said; }, 150);
                 focusFirst(resultButtons.firstChild);
             },
-            hide() { overlay.hidden = true; touch.hidden = false; root.classList.remove('is-rail'); root.dataset.view = 'play'; },
+            hide() {
+                const leaving = !loading.hidden && !overlay.hidden && !loading.classList.contains('is-leaving');
+                if (!leaving) show(null, false);
+                overlay.hidden = true; touch.hidden = false; root.classList.remove('is-rail'); root.dataset.view = 'play';
+                if (leaving) this.fadeLoading();
+            },
             setFallback(on) { fallbackNote.hidden = !on; },
             setBests(next) { bests = next || {}; refresh(); },
-            destroy() { stopReveal(); if (pad) pad.stop(); trackCamera?.reset(); disarm(); overlay.remove(); touch.remove(); root.classList.remove('is-rail'); }
+            destroy() { stopReveal(); window.clearTimeout(leaveTimer); if (celebration) celebration.dispose(); if (pad) pad.stop(); trackCamera?.reset(); disarm(); overlay.remove(); touch.remove(); root.classList.remove('is-rail'); }
         };
     };
 })();

@@ -260,6 +260,112 @@
         };
     };
 
+    /* ---- the loading page ---------------------------------------------- */
+    /* The picture of the track over the whole window with a slow zoom, what is worth knowing about
+       it, one driving tip and a bar that the real build stages move. Zoom, bar and shimmer are
+       transforms: the compositor keeps them moving while the track is built on the main thread. */
+    const TIPS = 10;
+    let lastTip = 0;
+    cards.createLoading = function (host, o) {
+        const L = o.L;
+        const art = el('div', 'agdrift-load-art');
+        const head = el('div', 'agdrift-load-head');
+        const kicker = el('p', 'agdrift-kicker');
+        const name = el('h2', 'agdrift-load-name');
+        const blurb = el('p', 'agdrift-load-blurb');
+        const facts = el('dl', 'agdrift-load-facts');
+        head.append(kicker, name, blurb, facts);
+        const map = el('canvas', 'agdrift-load-map');
+        map.setAttribute('aria-hidden', 'true');
+        const foot = el('div', 'agdrift-load-foot');
+        const tip = el('p', 'agdrift-load-tip');
+        const tipText = el('span');
+        tip.append(el('strong', null, L('aura_drift.load.tip')), tipText);
+        const line = el('div', 'agdrift-load-line');
+        const stage = el('p', 'agdrift-load-stage');
+        stage.setAttribute('role', 'status');
+        const pct = el('p', 'agdrift-load-pct');
+        pct.setAttribute('aria-hidden', 'true');
+        line.append(stage, pct);
+        const bar = el('div', 'agdrift-progress');
+        bar.setAttribute('role', 'progressbar');
+        bar.setAttribute('aria-valuemin', '0');
+        bar.setAttribute('aria-valuemax', '100');
+        bar.setAttribute('aria-label', L('aura_drift.settings.loading_assets'));
+        const fill = el('i');
+        bar.appendChild(fill);
+        foot.append(tip, line, bar, o.cancel);
+        host.append(art, head, map, foot);
+        let shown = 0;
+
+        function fact(label, value) {
+            const box = el('div', 'agdrift-load-fact');
+            box.append(el('dt', null, label), el('dd', null, value));
+            facts.appendChild(box);
+        }
+        return {
+            /* info: { track, mode, laps, rivals, car, best } */
+            open(info) {
+                info = info || {};
+                const track = info.track;
+                shown = 0;
+                host.classList.remove('is-leaving');
+                art.replaceChildren();
+                facts.replaceChildren();
+                kicker.textContent = [info.mode, info.car].filter(Boolean).join('  \u00b7  ');
+                name.textContent = track ? info.name || track.name : o.labels.loading;
+                blurb.textContent = track ? L('aura_drift.track.' + track.id + '.blurb', '') : '';
+                map.hidden = !track;
+                if (track) {
+                    const biome = (AD.BIOMES && AD.BIOMES[track.biomeId]) || { road: '#30343a', accent: '#9fd3ff', ground: '#243b2b' };
+                    host.style.setProperty('--acc', biome.accent);
+                    host.style.setProperty('--ground', biome.ground);
+                    /* A generated daily route has no photo of its own: the biome's track stands in. */
+                    const pictured = AD.TRACKS.find(t => t.id === track.id) || AD.TRACKS.find(t => t.biome === track.biomeId);
+                    const url = pictured && cards.previewURL(pictured.id);
+                    if (url) {
+                        const img = el('img');
+                        img.alt = '';
+                        img.decoding = 'async';
+                        img.addEventListener('load', () => img.classList.add('is-in'));
+                        img.addEventListener('error', () => img.remove());
+                        img.src = url;
+                        art.appendChild(img);
+                    }
+                    try {
+                        const g = map.getContext('2d');
+                        g.clearRect(0, 0, map.width, map.height);
+                        const thumb = document.createElement('canvas');
+                        cards.drawMap(thumb, AD.TRACKS.find(t => t.id === track.id) || track, biome);
+                        map.width = thumb.width; map.height = thumb.height;
+                        map.getContext('2d').drawImage(thumb, 0, 0);
+                    } catch (_) { map.hidden = true; }
+                    fact(L('aura_drift.load.length'), (track.length / 1000).toLocaleString(document.documentElement.lang || undefined, { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + ' km');
+                    if (info.laps > 0 && info.laps < 99) fact(o.labels.laps, String(info.laps));
+                    fact(L('aura_drift.biome_label'), L('aura_drift.biome.' + track.biomeId));
+                    if (info.rivals > 0) fact(L('aura_drift.rivals'), String(info.rivals));
+                    if (info.best) fact(o.labels.record, info.best);
+                }
+                lastTip = (lastTip + 1 + Math.floor(Math.random() * (TIPS - 1))) % TIPS;
+                tipText.textContent = L('aura_drift.load.hint.' + (lastTip + 1));
+                this.progress(0, 'assets');
+            },
+            /* p 0..1, stage 'assets' | 'track' | 'light' | 'detail' | 'ready' */
+            progress(p, stageId) {
+                const value = Math.max(shown, Math.min(1, isFinite(p) ? p : 0));
+                shown = value;
+                fill.style.transform = 'scaleX(' + value.toFixed(3) + ')';
+                const whole = Math.round(value * 100);
+                bar.setAttribute('aria-valuenow', String(whole));
+                pct.textContent = whole + '%';
+                if (stageId) {
+                    const text = L('aura_drift.load.stage_' + stageId);
+                    if (stage.textContent !== text) stage.textContent = text;
+                }
+            }
+        };
+    };
+
     /* ---- arrow-key groups ---------------------------------------------- */
     /* Roving tabindex: the pressed item takes the Tab stop, arrows move (and with
        `select` also choose) inside the group. Up and Down jump a grid row. */

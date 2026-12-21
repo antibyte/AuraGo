@@ -439,15 +439,16 @@
         }
 
         /* ---- the podium ------------------------------------------------------------------------ */
-        function numberTexture(n, colour) {
-            return canvasTexture(256, 256, g => {
-                const grad = g.createLinearGradient(0, 0, 0, 256);
+        /* The front of a podium block; the canvas has the shape of the face, so the number keeps its form. */
+        function numberTexture(n, colour, aspect) {
+            return canvasTexture(Math.round(128 * aspect), 128, (g, w, h) => {
+                const grad = g.createLinearGradient(0, 0, 0, h);
                 grad.addColorStop(0, '#26364f'); grad.addColorStop(1, '#0a111d');
-                g.fillStyle = grad; g.fillRect(0, 0, 256, 256);
-                g.fillStyle = colour; g.fillRect(0, 0, 256, 12);
-                g.font = 'italic 600 160px "AD Display", "Barlow Condensed", "Arial Narrow", sans-serif';
+                g.fillStyle = grad; g.fillRect(0, 0, w, h);
+                g.fillStyle = colour;
+                g.font = 'italic 600 104px "AD Display", "Barlow Condensed", "Arial Narrow", sans-serif';
                 g.textAlign = 'center'; g.textBaseline = 'middle';
-                g.fillText(String(n), 122, 142);
+                g.fillText(String(n), w / 2, h * 0.56);
             });
         }
         function clearPodium() {
@@ -476,17 +477,18 @@
             const width = Math.max.apply(null, rigs.map(r => r.rig.size.w));
             const length = Math.max.apply(null, rigs.map(r => r.rig.size.l));
             const gap = width + 1.15;
+            const deep = Math.min(length * .62, 2.6);
             const part = mesh => { mesh.userData.block = true; return mesh; };
             let top = 0;
             rigs.forEach((entry, i) => {
                 const spot = BLOCKS[i];
                 const side = new T.MeshStandardMaterial({ color: 0x16233a, roughness: .3, metalness: .6 });
-                const front = new T.MeshStandardMaterial({ map: numberTexture(entry.row.place, spot.trim), roughness: .45, metalness: .25 });
+                const front = new T.MeshStandardMaterial({ map: numberTexture(entry.row.place, spot.trim, (gap - .16) / (spot.h + .22)), roughness: .45, metalness: .25 });
                 const deck = new T.MeshStandardMaterial({ color: 0x24344e, roughness: .26, metalness: .65 });
-                const block = part(new T.Mesh(new T.BoxGeometry(length * .95, spot.h + .22, gap - .16), [front, side, deck, side, side, side]));
+                const block = part(new T.Mesh(new T.BoxGeometry(deep, spot.h + .22, gap - .16), [front, side, deck, side, side, side]));
                 block.position.set(0, spot.h / 2 - .11, spot.z * gap);
                 block.receiveShadow = true;
-                const trim = part(new T.Mesh(new T.BoxGeometry(length * .95 + .04, .045, gap - .12),
+                const trim = part(new T.Mesh(new T.BoxGeometry(deep + .04, .045, gap - .12),
                     new T.MeshStandardMaterial({ color: 0x111111, emissive: new T.Color(spot.trim), emissiveIntensity: 1.8 })));
                 trim.position.set(0, spot.h - .03, spot.z * gap);
                 const shade = part(new T.Mesh(new T.PlaneGeometry(entry.rig.size.l * 1.15, entry.rig.size.w * 1.35).rotateX(-Math.PI / 2),
@@ -587,12 +589,12 @@
             const p = show.podium;
             p.t += dt;
             for (const item of p.rigs) item.rig.update(item.pose, dt, carCtx);
-            const dist = Math.max(p.width * 0.54 / (tanV * free), (p.height + 1.5) * 0.66 / tanV);
+            const dist = Math.max(p.width * 0.5 / (tanV * free), (p.height + 1.2) * 0.62 / tanV);
             /* The camera settles in from a little higher and then sways. */
             const settle = reduced ? 1 : ease(p.t / 2.4);
             const a = reduced ? 0 : Math.sin(p.t * 0.21) * 0.16 + (1 - settle) * 0.55;
             const elev = 0.11 + (1 - settle) * 0.18;
-            const R = dist * (1.02 + (1 - settle) * 0.22) + 2;
+            const R = dist * (1.02 + (1 - settle) * 0.22) + 1.2;
             const centre = p.height * 0.5;
             cam.position.set(Math.cos(a) * R * Math.cos(elev), centre + R * Math.sin(elev), Math.sin(a) * R * Math.cos(elev));
             cam.lookAt(0, centre + 0.45, 0);

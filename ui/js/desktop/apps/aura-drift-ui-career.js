@@ -259,11 +259,11 @@
         }
     }
 
-    function podium(k, rows, ranking) {
-        const wrap = el('div', 'agdrift-board');
-        const label = k.L('aura_drift.result.standings');
-        wrap.setAttribute('role', 'group');
-        wrap.setAttribute('aria-label', label);
+    /* The classification: one row per car, building up from the last place to the first. */
+    function table(k, rows, ranking) {
+        const wrap = el('table', 'agdrift-board');
+        wrap.appendChild(el('caption', 'agdrift-sr-only', k.L('aura_drift.result.standings')));
+        const list = el('tbody');
         const lead = rows[0];
         const timeOf = row => {
             if (row.out) return k.L('aura_drift.result.out');
@@ -271,31 +271,40 @@
             if (row.time === null) return '';
             return row.place === 1 || lead.time === null ? clock(row.time).slice(0, 8) : '+' + (row.time - lead.time).toFixed(2) + ' s';
         };
-        const top = el('ol', 'agdrift-podium');
-        [1, 0, 2].forEach(i => {
-            const row = rows[i];
-            if (!row) return;
-            const pod = el('li', 'agdrift-pod' + (row.you ? ' is-you' : '') + ' is-p' + row.place);
-            pod.style.setProperty('--car', row.colour);
-            pod.append(el('span', 'agdrift-pod-name', row.you ? k.L('aura_drift.career.you') : row.name),
-                el('span', 'agdrift-pod-time', timeOf(row)), el('span', 'agdrift-pod-block', String(row.place)));
-            top.appendChild(pod);
+        rows.forEach((row, i) => {
+            const tr = el('tr', 'agdrift-row-p' + (row.you ? ' is-you' : '') + ' is-p' + row.place);
+            tr.style.setProperty('--car', row.colour);
+            tr.style.setProperty('--i', String(rows.length - 1 - i));
+            const name = el('td', 'agdrift-row-name', row.you ? k.L('aura_drift.career.you') : row.name);
+            tr.append(el('td', 'agdrift-row-place', String(row.place)), el('td', 'agdrift-row-car'), name, el('td', 'agdrift-row-time', timeOf(row)));
+            list.appendChild(tr);
         });
-        wrap.appendChild(top);
-        const rest = rows.slice(3);
-        if (rest.length) {
-            const list = el('ol', 'agdrift-rows');
-            list.start = 4;
-            rest.forEach(row => {
-                const li = el('li', 'agdrift-row-p' + (row.you ? ' is-you' : ''));
-                li.style.setProperty('--car', row.colour);
-                li.append(el('span', 'agdrift-row-place', String(row.place)), el('span', 'agdrift-row-car'),
-                    el('span', 'agdrift-row-name', row.you ? k.L('aura_drift.career.you') : row.name), el('span', 'agdrift-row-time', timeOf(row)));
-                list.appendChild(li);
-            });
-            wrap.appendChild(list);
-        }
+        wrap.appendChild(list);
         return wrap;
+    }
+
+    /* A number that runs up to its value. The text with the final value is what screen readers and
+       reduced motion get at once. */
+    function counting(node, text, later, delay, reduced) {
+        const found = /^([^0-9]*)([0-9][0-9.,:]*)(.*)$/.exec(text);
+        if (reduced || !found) { node.textContent = text; return; }
+        const digits = found[2];
+        node.setAttribute('aria-label', text);
+        const zero = digits.replace(/[0-9]/g, '0');
+        node.textContent = found[1] + zero + found[3];
+        const plain = digits.replace(/[^0-9]/g, '');
+        const target = Number(plain);
+        const frame = step => {
+            const e = 1 - Math.pow(1 - step / 18, 3);
+            const now = String(Math.round(target * e)).padStart(plain.length, '0');
+            let at = 0;
+            const shaped = digits.replace(/[0-9]/g, () => now.charAt(at++));
+            /* Times keep their leading zeros, counts lose them. */
+            node.textContent = found[1] + (digits.indexOf(':') < 0 ? shaped.replace(/^[0.,]+(?=[0-9])/, '') : shaped) + found[3];
+            if (step < 18) later(38, () => frame(step + 1));
+            else node.textContent = text;
+        };
+        later(delay, () => frame(1));
     }
 
     /* Fills `body` and `buttons`; returns a function that stops the star reveal (timers). */
@@ -311,6 +320,7 @@
 
         body.replaceChildren();
         buttons.replaceChildren();
+        const still = k.reduced();
 
         const hero = el('div', 'agdrift-res-hero');
         hero.appendChild(el('div', 'agdrift-res-kicker', event
@@ -338,6 +348,12 @@
         if (titleText) hero.appendChild(el('h2', 'agdrift-res-title', titleText));
         if (info.record) hero.appendChild(el('p', 'agdrift-record', mode === 'drift_attack' && k.labels.newRecordScore ? k.labels.newRecordScore : k.labels.newRecord));
         body.appendChild(hero);
+        const bestPart = isFinite(result.bestLap) ? ', ' + k.labels.bestLap + ' ' + clock(result.bestLap).slice(0, 8) : '';
+        body.dataset.say = [k.labels.results,
+            mode === 'drift_attack' ? Math.round(result.score || 0).toLocaleString()
+                : mode === 'time_trial' ? clock(result.time).slice(0, 8)
+                    : k.labels.position + ' ' + (result.position || '-') + '/' + (result.field || info.field || ''),
+            titleText].filter(Boolean).join('. ') + bestPart;
 
         /* The three goals: each star lights up in turn. */
         if (info.career && event) {
@@ -381,7 +397,7 @@
             body.appendChild(box);
         }
 
-        if (info.standings && info.standings.length > 1) body.appendChild(podium(k, info.standings, modeRules.ranking));
+        if (info.standings && info.standings.length > 1) body.appendChild(table(k, info.standings, modeRules.ranking));
 
         const tiles = [];
         if (mode !== 'drift_attack') tiles.push([k.labels.finish, clock(result.time).slice(0, 8)]);
@@ -396,12 +412,16 @@
             } else tiles.push([L('aura_drift.result.survived'), '']);
         }
         const grid = el('div', 'agdrift-res-grid');
-        for (const [label, value] of tiles) {
+        tiles.forEach(([label, value], i) => {
             const r = el('div', 'agdrift-tile');
-            if (value) r.append(el('strong', 'agdrift-tile-value', value), el('span', 'agdrift-tile-label', label));
-            else r.append(el('strong', 'agdrift-tile-value is-text', label));
+            r.style.setProperty('--i', String(i));
+            if (value) {
+                const number = el('strong', 'agdrift-tile-value');
+                counting(number, value, later, 650 + i * 110, still);
+                r.append(number, el('span', 'agdrift-tile-label', label));
+            } else r.append(el('strong', 'agdrift-tile-value is-text', label));
             grid.appendChild(r);
-        }
+        });
         body.appendChild(grid);
 
         const laps = (info.laps || []).filter(isFinite);
@@ -462,6 +482,86 @@
         return () => { timers.forEach(t => window.clearTimeout(t)); timers.length = 0; };
     };
 
+    /* ---- the start and the end of an event, for the shell ------------------- */
+    U.eventFacts = function (config, settings, labels, t) {
+        const mode = config.mode || 'quick';
+        const named = { quick: labels.quickRace, time_trial: labels.timeTrial, cup: labels.cup, daily: labels.daily };
+        return { mode: named[mode] || t('aura_drift.mode.' + mode + '.name'), car: AD.carById(config.carId || settings.car).name };
+    };
+    U.flyinCard = function (facts, race, labels, t) {
+        const meta = race.laps > 0 && race.laps < 99 ? [labels.laps + ' ' + race.laps] : [];
+        meta.push((race.track.length / 1000).toLocaleString(document.documentElement.lang || undefined, { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + ' km');
+        return { kicker: facts.mode + '  \u00b7  ' + facts.car, name: AD.trackName(race.track, t), meta: meta.join('  \u00b7  ') };
+    };
+
+    /* The books of a finished race: bests, cup points and career stars. Changes `o.bests`,
+       `o.cupScores`, `o.career` and the title of `o.result` and saves what has to be saved. */
+    U.settleRace = function (o) {
+        const race = o.race, result = o.result, bests = o.bests, readonly = o.readonly;
+        const track = race.track, carId = race.cars[0].v.car.id;
+        /* Bests: a time-trial lap record (with a complete tape, D5) or a drift-attack score.
+           A quick-race tape is never stored: weapons and rescue would desync the ghost. */
+        let record = false, newTape = false;
+        if (!readonly && race.mode === 'time_trial' && result.tapeComplete === true && !result.dnf) {
+            const previous = bests[track.id];
+            record = !previous || result.time < previous.time;
+            if (record || previous.handling !== AD.GHOST_HANDLING || result.time < previous.ghostTime) {
+                const tape = Array.isArray(result.tape) ? AD.encodeTape(result.tape) : result.tape;
+                bests[track.id] = { time: record ? result.time : previous.time, carId: record ? carId : previous.carId,
+                    handling: AD.GHOST_HANDLING, ghostTime: result.time, ghostCarId: carId, tape };
+                newTape = true;
+            }
+        } else if (!readonly && race.mode === 'drift_attack' && result.score > 0) {
+            const previous = bests['drift:' + track.id];
+            if (!previous || result.score > previous.score) {
+                bests['drift:' + track.id] = { score: Math.round(result.score), carId: carId };
+                record = true;
+            }
+        }
+        if (record || newTape) AD.saveBests(bests, readonly);
+        if (typeof AD.pickResultTitle === 'function') result.title = AD.pickResultTitle(result, race.cars[0], race);
+        /* Cup points accumulate across the cup (six slots, AD.cupPoints per place). */
+        let cupTotal;
+        if (race.mode === 'cup' && race.standings) {
+            race.standings.forEach((car, place) => {
+                o.cupScores[car.index] = (o.cupScores[car.index] || 0) + AD.cupPoints(place + 1);
+            });
+            cupTotal = o.cupScores[0];
+        }
+        /* Career: a cup counts after its last race, every other event right away. */
+        const hasNext = race.mode === 'cup' && o.cupIndex < AD.TRACKS.length - 1;
+        let outcome = null;
+        if (o.career && o.config && o.config.career) {
+            outcome = AD.career.complete(o.career, o.config.career, result, { cupTotal: cupTotal, cupFinal: !hasNext });
+            AD.career.save(o.career, readonly);
+        }
+        return { record: record, cupTotal: cupTotal, hasNext: hasNext, career: outcome };
+    };
+
+    /* The first three stand on the podium when the player is one of them, otherwise the player's car
+       on the turntable. `frame` is the share of the window the results panel leaves free. */
+    U.stageSpec = function (result, info, settings, width) {
+        const rows = info.standings;
+        const podium = rows && rows.length > 2 && !result.dnf && result.position <= 3
+            ? rows.slice(0, 3).map(row => ({ carId: row.carId, place: row.place, livery: row.you ? settings.livery : 0 })) : null;
+        const rail = width > 760 ? Math.min(760, Math.max(520, width * 0.46)) : 0;
+        return {
+            carId: result.carId || settings.car, livery: settings.livery, biomeId: info.biomeId || 'alpine',
+            podium: podium, frame: width > 0 ? (width - rail) / width : 1
+        };
+    };
+
+    /* The result the debug surface shows on the results page; `spec` overrides any field. */
+    U.demoResult = function (carId, spec) {
+        return Object.assign({
+            mode: 'quick', time: 94.372, bestLap: 46.118, position: 2, field: 6, carId: carId, points: 18,
+            score: 18450, medal: 'silver', title: 'air_force', eliminatedAt: null, dnf: false, won: false,
+            style: { banked: 18450, pending: 0, maxMultiplier: 4.5, drifts: 12 },
+            tricks: { counts: { barrel_roll: 3, flat_spin: 2, cow_vault: 1, drift_pink: 4, slingshot: 2 }, best: 1800 },
+            tally: { airTime: 23.4, animalHits: 5, smashed: 7 }
+        }, spec || {});
+    };
+
     /* ---- gamepad bridge for the menus ------------------------------------- */
     /* D-pad and left stick move (as arrow keys on the focused element), A presses, B goes back,
        LB and RB switch the tab. Polls only while a menu is up and a pad is connected. */
@@ -470,6 +570,7 @@
         const held = {};
         let timer = 0;
         const fire = key => {
+            if (hooks.used) hooks.used();
             const target = root.contains(document.activeElement) && document.activeElement !== root ? document.activeElement : null;
             if (!target) { hooks.focusFirst(); return; }
             target.dispatchEvent(new KeyboardEvent('keydown', { key: key, bubbles: true, cancelable: true }));
@@ -497,7 +598,7 @@
                 if (since && arrow) held[name] = now - 250;   /* repeat every 130 ms after the first delay */
                 else held[name] = now;
                 if (arrow) fire(name);
-                else if (name === 'A') { const t = document.activeElement; if (t && root.contains(t) && t.click) t.click(); else hooks.focusFirst(); }
+                else if (name === 'A') { if (hooks.used) hooks.used(); const t = document.activeElement; if (t && root.contains(t) && t.click) t.click(); else hooks.focusFirst(); }
                 else if (name === 'B') hooks.back();
                 else hooks.tab(name === 'LB' ? -1 : 1);
             }
