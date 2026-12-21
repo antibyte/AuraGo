@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { loadRuntime, REPO_ROOT, RUNTIME_DIR } from './node-host.mjs';
+import { registerGGUFChecks } from './test-gguf.mjs';
 
 const R = loadRuntime();
 for (const name of ['ai.js', 'screen-view.js', 'runner.js']) {
@@ -110,6 +111,8 @@ function newAi(options) {
   return t;
 }
 
+registerGGUFChecks(check);
+
 check('GGUF requests stay local to the active run and stream text until cancel or unload', () => {
   const t = newAi({ imports: ['llm'] });
   const call = (op, value = '', tokens = 32, temperature = 0.3) => t.llm(op, value, tokens, temperature);
@@ -135,197 +138,33 @@ check('GGUF requests stay local to the active run and stream text until cancel o
   }
   assert.equal(call('json', 'botany'), '1');
   assert.equal(t.sent.at(-1).json, true);
-  respond({ id: id + 1, text: '{"name":' });
+  respond({ id: id + 1, delta: '{"name"' });
+  respond({ id: id + 1, delta: ':' });
   assert.equal(call('text'), '{"name":');
   call('cancel');
   assert.equal(call('busy'), '');
   assert.equal(call('error'), 'cancelled');
   assert.equal(call('ready'), '1');
   assert.equal(call('start', 'again'), '1');
-  respond({ id: id + 1, text: 'stale', done: true });
+  respond({ id: id + 1, delta: 'stale', done: true });
   assert.equal(call('text'), '');
   assert.equal(call('busy'), '1');
-  respond({ id: t.sent.at(-1).id, text: 'Berlin', done: true });
+  respond({ id: t.sent.at(-1).id, delta: 'Berlin', done: true });
   assert.equal(call('text'), 'Berlin');
   assert.equal(call('error'), '');
+  assert.equal(call('start', 'timeout'), '1');
+  respond({ id: t.sent.at(-1).id, delta: 'partial' });
+  respond({ id: t.sent.at(-1).id, done: true, backend: '', error: 'timeout' });
+  assert.equal(call('ready') + call('busy'), '');
+  assert.equal(call('progress'), '0');
+  assert.equal(call('text'), 'partial');
+  assert.equal(call('error'), 'timeout');
   call('unload');
   assert.equal(call('ready') + call('backend') + call('text'), '');
   assert.equal(call('load', 'local'), '1');
   respond({ id: t.sent.at(-1).id, error: 'declined', done: true });
   assert.equal(call('error'), 'declined');
   assert.equal(call('ready'), '');
-});
-
-check('GGUF parent retries CPU, uses the chosen file, stops generation and releases the worker', async () => {
-  const calls = [], replies = [], pending = new Map(), attempts = [];
-  let exits = 0, selection;
-  const ide = { modelsUtil: { decodeBase64: () => new Uint8Array(4) } };
-  class Engine {
-    setCompat(value) { assert.equal(value, null); }
-    getLoadedContextInfo() { return { metadata: { 'general.architecture': 'lfm3' } }; }
-    async tokenize(tag) { return tag === '<think>' ? [42] : [1, 2]; }
-    async loadModel([file], config) {
-      assert.equal(file, selection);
-      attempts.push(config.n_gpu_layers);
-      if (config.n_gpu_layers) throw Error('no GPU adapter');
-    }
-    async *createChatCompletion(opts) {
-      calls.push(opts);
-      yield { choices: [{ delta: { content: 'one' } }] };
-      if (calls.length === 1) await new Promise(resolve => opts.abortSignal.addEventListener('abort', resolve));
-      yield { choices: [{ delta: { content: 'two' } }] };
-    }
-    async exit() { exits++; }
-  }
-  const browser = {
-    window: { WasBasIDE: ide }, WasBasWllama: Engine, document: { getElementById: () => ({ textContent: '' }) },
-    URL, Blob, navigator: { gpu: {} }, WebAssembly: { Suspending: true }, AbortController
-  };
-  vm.runInNewContext(readFileSync(path.join(REPO_ROOT, 'ui/js/desktop/apps/wasbas/wasbas-llm.js'), 'utf8'), browser);
-  const session = ide.createLLM({ show() {}, clear() {}, ask: async () => selection }, (id, fields) => {
-    replies.push({ id, ...fields });
-    if (fields.done || fields.text === 'one' && id === 4) pending.get(id)?.(fields);
-  });
-  const request = (id, op, args) => new Promise(resolve => {
-    pending.set(id, resolve);
-    session.request({ id, op, value: 'local', ...args });
-  });
-  selection = false;
-  assert.equal((await request(1, 'load')).error, 'declined');
-  selection = new File([new Uint8Array(32)], 'invalid.gguf');
-  assert.equal((await request(2, 'load')).error, 'invalid GGUF');
-  assert.equal(attempts.length, 0);
-  selection = new File(['GGUF', new Uint8Array([3, 0, 0, 0]), new Uint8Array(32)], 'test.gguf');
-  assert.equal((await request(3, 'load')).backend, 'WASM');
-  assert.deepEqual(attempts, [9999, 0]);
-  assert.equal((await request(4, 'start', { value: 'hi' })).text, 'one');
-  session.request({ id: 5, op: 'cancel' });
-  assert.equal(calls[0].abortSignal.aborted, true);
-  await request(6, 'start', { value: 'next', instruction: 'brief', tokens: 80, temperature: 0.1, json: true });
-  assert.equal(calls[1].messages[0].content, 'brief');
-  assert.equal(calls[1].messages[1].content, 'next');
-  assert.equal(calls[1].response_format.type, 'json_object');
-  assert.equal(JSON.stringify(calls[1].logit_bias), '[[42,false]]');
-  assert.equal(calls[1].max_tokens, 80);
-  assert.equal(replies.filter(r => r.id === 4).length, 1);
-  assert.equal(replies.at(-2).text, 'onetwo');
-  session.dispose();
-  assert.equal(exits, 2);
-});
-
-check('GGUF model is kept in IndexedDB: asked once, reused in the page, re-checked in a fresh page, dropped on checksum', async () => {
-  const bytes = 1099627808;
-  class FakeBlob { constructor(parts, o = {}) { this.size = o.size ?? 0; this.type = o.type || ''; } }
-  const model = new FakeBlob([], { size: bytes });
-  const data = new Map(); // survives across pages, like the browser profile
-  // Tiny IndexedDB: requests answer on a timer, the transaction completes after its last request.
-  const indexedDB = {
-    open() {
-      const open = {};
-      setTimeout(() => {
-        open.result = {
-          createObjectStore() {},
-          close() {},
-          transaction() {
-            const tx = {};
-            const run = fn => {
-              const request = {};
-              setTimeout(() => {
-                request.result = fn();
-                request.onsuccess?.();
-                setTimeout(() => tx.oncomplete?.());
-              });
-              return request;
-            };
-            tx.objectStore = () => ({
-              get: key => run(() => data.get(key)),
-              put: (value, key) => run(() => (data.set(key, value), key)),
-              delete: key => run(() => data.delete(key))
-            });
-            return tx;
-          }
-        };
-        open.onupgradeneeded?.();
-        open.onsuccess?.();
-      });
-      return open;
-    }
-  };
-  const tick = () => new Promise(resolve => setTimeout(resolve, 5));
-  // A fresh vm context is a fresh page: no shared module state, and no `caches` (plain HTTP).
-  function page(answer) {
-    const workers = [], asks = [], shows = [], ide = { modelsUtil: { decodeBase64: () => new Uint8Array(4) }, llmDownloadSource: '' };
-    class Worker {
-      constructor() { workers.push(this); }
-      postMessage(message) { this.posted = message; }
-      terminate() {}
-    }
-    class Engine {
-      setCompat() {}
-      getLoadedContextInfo() { return { metadata: {} }; }
-      async loadModel() {}
-      async exit() {}
-    }
-    const browser = {
-      window: { WasBasIDE: ide }, WasBasWllama: Engine, document: { getElementById: () => ({ textContent: '' }) },
-      URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, Blob: FakeBlob, Worker, indexedDB, setTimeout,
-      navigator: {}, WebAssembly: {}, AbortController
-    };
-    vm.runInNewContext(readFileSync(path.join(REPO_ROOT, 'ui/js/desktop/apps/wasbas/wasbas-llm.js'), 'utf8'), browser);
-    const done = new Map();
-    const line = {
-      show: (state, info) => shows.push({ state, ...info }), clear() {}, note() {},
-      ask: async (...args) => (asks.push(args[3]), answer)
-    };
-    const session = ide.createLLM(line, (id, fields) => { if (fields.done) done.get(id)?.(fields); });
-    let next = 0;
-    const load = value => new Promise(resolve => { done.set(++next, resolve); session.request({ id: next, op: 'load', value }); });
-    return { workers, asks, shows, load, session, ide };
-  }
-  const answerWorker = async (p, message) => {
-    for (let i = 0; i < 50 && !p.workers.length; i++) await tick();
-    assert.ok(p.workers.length, 'worker started');
-    p.workers.at(-1).onmessage({ data: message });
-  };
-
-  // (a) first auto load asks once and downloads, then saves.
-  const a = page(true);
-  const first = a.load('auto');
-  await answerWorker(a, { blob: model });
-  assert.equal((await first).error, '');
-  assert.deepEqual(a.asks, ['auto']);
-  assert.equal(a.workers[0].posted, 'download');
-  assert.equal(data.get('LFM3-1.7B-Q4_K_M.gguf'), model);
-  // (b) a second session in the same page needs neither a question nor a worker.
-  let finish;
-  const again = a.ide.createLLM({ show() {}, clear() {}, ask: async () => assert.fail('asked again') },
-    (id, fields) => fields.done && finish(fields));
-  const result = await new Promise(resolve => { finish = resolve; again.request({ id: 1, op: 'load', value: 'auto' }); });
-  assert.equal(result.error, '');
-  assert.equal(a.workers.length, 1);
-  // (c) a fresh page does not ask or download, hands the saved copy to the worker and shows the checking line.
-  const c = page(assert.fail);
-  const third = c.load('auto');
-  await answerWorker(c, { percent: 40 });
-  await answerWorker(c, { blob: model });
-  assert.equal((await third).error, '');
-  assert.equal(c.asks.length, 0);
-  assert.equal(c.workers[0].posted, model);
-  assert.ok(c.shows.some(s => s.state === 'progress' && s.saved === true));
-  // (d) a failed check removes the copy and the question appears.
-  const d = page(false);
-  const fourth = d.load('auto');
-  await answerWorker(d, { error: 'checksum' });
-  assert.equal((await fourth).error, 'declined');
-  assert.deepEqual(d.asks, ['auto']);
-  assert.equal(data.size, 0);
-  // (e) 'local' asks although a copy is saved and never starts a worker.
-  data.set('LFM3-1.7B-Q4_K_M.gguf', model);
-  const e = page(false);
-  assert.equal((await e.load('local')).error, 'declined');
-  assert.deepEqual(e.asks, ['local']);
-  assert.equal(e.workers.length, 0);
-  assert.equal(data.get('LFM3-1.7B-Q4_K_M.gguf'), model);
 });
 
 const toolAnswer = '{"function_calls":[{"name":"Open","arguments":{"target":"door"}}],"suppressed_calls":[],"confidence":0.7}';

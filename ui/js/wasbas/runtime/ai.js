@@ -178,9 +178,10 @@
     function llmReply(msg) {
       if (!operation || msg.id !== serial) return;
       if (operation === 'load' && msg.progress >= 0 && msg.progress <= 1) progress = Number(msg.progress);
-      if (operation === 'start' && typeof msg.text === 'string') output = msg.text.slice(0, 65536);
+      if (operation === 'start' && typeof msg.delta === 'string') output += msg.delta.slice(0, 65536 - output.length);
       if (msg.backend === 'WebGPU' || msg.backend === 'WASM') backend = msg.backend;
       if (!msg.done) return;
+      if (msg.backend === '') { backend = ''; progress = 0; }
       failure = typeof msg.error === 'string' ? cutReason(msg.error) : '';
       if (operation === 'load') progress = backend ? 1 : 0;
       operation = '';

@@ -149,15 +149,19 @@ const core = await bundle('three-core.iife.js', 'WasBasThree', CORE_ENTRY, []);
 const loaders = await bundle('three-loaders.iife.js', 'WasBasThreeLoaders', LOADERS_ENTRY, [sharedThree]);
 const rapier = await bundle('rapier.iife.js', 'WasBasRapier', RAPIER_ENTRY, []);
 // Chrome rejects module workers created from a file: page's opaque blob origin.
-// The single-thread engine worker has no imports. Keep modules on HTTP(S) and free its object URL on both paths.
+// The file player uses a single-thread worker without imports. Keep modules on HTTP(S) and free both URLs.
 const workerSetup = {
   name: 'wasbas-wllama-worker',
   setup(builder) {
     builder.onLoad({ filter: /[\\/]@wllama[\\/]wllama[\\/]esm[\\/]index\.js$/ }, async ({ path }) => {
       const code = await readFile(path, 'utf8');
       const marker = 'return new Worker(workerURL, { type: "module" });';
-      if (code.split(marker).length !== 2) fail('review wllama worker setup before updating');
-      return { contents: code.replace(marker, `try {
+      // The pinned LFM3 jumps between tensors. A 32 MiB read-ahead fetched 2.06 GB for a 1.10 GB
+      // file on WebGPU. An 8 MiB window reads 1.49 GB and keeps large sequential reads batched.
+      const readChunk = 'const READ_CHUNK = 32 * 1024 * 1024;';
+      if (code.split(marker).length !== 2 || code.split(readChunk).length !== 2) fail('review wllama worker setup before updating');
+      const bounded = code.replace(readChunk, 'const READ_CHUNK = 8 * 1024 * 1024;');
+      return { contents: bounded.replace(marker, `try {
         return new Worker(workerURL, { type: location.protocol === "file:" ? "classic" : "module" });
       } finally { URL.revokeObjectURL(workerURL); }`) };
     });

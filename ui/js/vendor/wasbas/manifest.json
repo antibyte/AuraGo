@@ -24,8 +24,8 @@
       "sha256": "97e7cd983709da956bd9a9baf53ca452d4c82c78a128ca04ec5676310e554b39"
     },
     "gguf-download.iife.js": {
-      "bytes": 5813,
-      "sha256": "7811b5208da8abcccc6286cf771276921e7cd7004ba47a86999bd0d9ad4c838c"
+      "bytes": 11052,
+      "sha256": "1d33a0d31ec06c6d885f44ecc166b2fe351366b2b01495cf1379c5e7c22c4ba5"
     },
     "openmpt.iife.js": {
       "bytes": 2092122,
@@ -56,8 +56,8 @@
       "sha256": "6428cac3022263a742122a0b0c637ecad0f4d797b9c6e7b1a6f71dc4031f5462"
     },
     "wllama.iife.js": {
-      "bytes": 104074,
-      "sha256": "c5f91b3544fa625887bcf7039f798b321c20210c47735029d12e399156d32e6e"
+      "bytes": 104073,
+      "sha256": "73819f14e79e35e1c3118605ee531010063eb3830d3f7f1f94ffab528774b40e"
     },
     "wllama.wasm": {
       "bytes": 10126184,

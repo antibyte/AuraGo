@@ -3,14 +3,40 @@
 // saved copy (a Blob) to be checked again.
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex } from '@noble/hashes/utils';
+import { size, digest, blockSize, blocks } from './gguf-blocks.json';
 
 const url = 'https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/cd0c74c575b5c416f3011b5b4c298077f26ca8c2/LFM3-1.7B-Q4_K_M.gguf';
-const size = 1099627808;
-const digest = '3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4';
 
-// Hash a stream with bounded memory. Downloaded chunks go into the browser's Blob store (never a second 1 GB
-// ArrayBuffer); a saved copy is only read, so it is not duplicated.
-async function verified(source, saved) {
+// Pinned offsets come from the full verified file (scripts/wasbas/gguf-blocks.mjs), never from
+// storage. Native digests run in parallel in one worker. On HTTP the parent splits the work.
+async function checkSaved(blob, lane = 0, lanes = 1) {
+    if (blob.size !== size || blocks.length !== Math.ceil(size / blockSize) ||
+        !Number.isInteger(lanes) || lanes < 1 || lanes > 4 ||
+        !Number.isInteger(lane) || lane < 0 || lane >= lanes) throw new Error('checksum');
+    let next = lane, checked = 0;
+    const count = Math.ceil((blocks.length - lane) / lanes);
+    async function checkBlocks() {
+        while (next < blocks.length) {
+            const index = next;
+            next += lanes;
+            const start = index * blockSize;
+            const part = blob.slice(start, start + blockSize);
+            const buffer = await part.arrayBuffer();
+            const hash = self.crypto?.subtle ? new Uint8Array(await crypto.subtle.digest('SHA-256', buffer))
+                : sha256(new Uint8Array(buffer));
+            if (bytesToHex(hash) !== blocks[index]) throw new Error('checksum');
+            self.postMessage({ percent: Math.floor(++checked * 100 / count) });
+        }
+    }
+    const parallel = lanes === 1 && self.crypto?.subtle ?
+        Math.min(4, Math.max(1, Math.floor((navigator.hardwareConcurrency || 2) / 2))) : 1;
+    await Promise.all(Array.from({ length: parallel }, checkBlocks));
+    if (checked !== count) throw new Error('checksum');
+    return lanes === 1 ? { blob } : { verified: lane };
+}
+
+// Hash the complete download while streaming into the Blob store, without a second 1 GB ArrayBuffer.
+async function verified(source) {
     let bytes = 0, percent = 0;
     const hash = sha256.create();
     const stream = source.pipeThrough(new TransformStream({
@@ -18,14 +44,14 @@ async function verified(source, saved) {
             bytes += chunk.byteLength;
             if (bytes > size) throw new Error('checksum');
             hash.update(chunk);
-            if (!saved) controller.enqueue(chunk);
+            controller.enqueue(chunk);
             const next = Math.floor(bytes * 100 / size);
             if (next > percent) self.postMessage({ percent: percent = next });
         }
     }));
     const blob = await new Response(stream).blob();
     if (bytes !== size || bytesToHex(hash.digest()) !== digest) throw new Error('checksum');
-    return saved || blob;
+    return { blob };
 }
 
 async function download() {
@@ -36,6 +62,8 @@ async function download() {
 
 self.onmessage = ({ data }) => {
     self.onmessage = null;
-    (data instanceof Blob ? verified(data.stream(), data) : download()).then(blob => self.postMessage({ blob }), e =>
+    const task = data === 'download' ? download() : data instanceof Blob ? checkSaved(data) :
+        data?.blob instanceof Blob ? checkSaved(data.blob, data.lane, data.lanes) : Promise.reject(new Error('checksum'));
+    task.then(result => self.postMessage(result), e =>
         self.postMessage({ error: e.message === 'checksum' ? 'checksum' : 'network' }));
 };

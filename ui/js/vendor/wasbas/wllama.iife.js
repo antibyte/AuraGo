@@ -168,7 +168,7 @@ const _stripModelsPrefix = (path) => path.replace(/^\\/?models\\//, '');
 // Each chunk is a new ArrayBuffer, garbage once copied to the heap: small chunks keep that garbage small while loading.
 // llama.cpp uploads the weights to the GPU and to rpc workers in reads of 1MB, one round trip to the main thread each,
 // so sequential reads get a read-ahead that grows (8 times the read, then 4 times more each time) up to READ_CHUNK; other reads (small tensors, the loader jumps between them) get only what they ask for
-const READ_CHUNK = 32 * 1024 * 1024;
+const READ_CHUNK = 8 * 1024 * 1024;
 let readAhead = null; // { name, offset, bytes }: the rest of the last chunk
 let seqName = null; // the next sequential read is name at seqNext
 let seqNext = -1;
