@@ -794,7 +794,7 @@ export async function run(env) {
         p.home.dispose();
         eq('b5 polish a word-boundary ellipsis with the whole text as tooltip, the save reason in view, a selected card shows its whole error, Values as inner tab, the sort select looks like a field',
             [card, reason.includes('<span class="ed-save-reason">error_flow_locked</span>'), /\.ed-node\.is-selected \.ed-node-error \{[^}]*-webkit-line-clamp: 8;/.test(sheet),
-                read('easydrag-detail.js').includes("tab('pane', 'params', 'data-ed-pane', t('easydrag.ui.detail_values'))"), sort],
+                read('easydrag-inspector-layout.js').includes("tab('pane', 'params', 'data-ed-pane', t('easydrag.ui.detail_values'))"), sort],
             [[long, 'alpha beta gamma delta epsilon zeta eta theta iota kappa…', 'abcdefghij…', 'abcdefghi…', 'short'], true, true, true, 'ed-input ed-input--small ed-home-sort']);
         eq('b5 polish the inner tab word exists in all 16 locales', missingKeys(apps, ['easydrag.ui.detail_values']), []);
     });
