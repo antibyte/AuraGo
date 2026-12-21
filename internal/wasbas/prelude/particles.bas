@@ -843,8 +843,23 @@ End Sub
 
 ' ---- 10. Hooks filled by P3 ----
 
-' P3 fills this hook (Part 0 contract F, section 8.7).
+' __PtZones adds every wind and attractor acceleration, times the zone factor of m and dt, to the velocity of
+' the particles [0, count) of m that are not stuck, at their positions from the start of the update (Part 0
+' contract F, section 8.7). Zones act in slot order; the loop ends after the last of the w.nforce force zones.
 Private Sub __PtZones(w As __PtWorld, m As __PtEmitter, dt As Double, count As Integer)
+    Dim k As Integer
+    Dim seen As Integer
+    Dim f As Double = m.zf * dt
+    For k = 0 To __PT_MAXZ - 1
+        If w.zkind(k) = 1 Then
+            __PtWindApply(m, count, w.zfx(k) * f, w.zfy(k) * f, w.zx(k), w.zy(k), w.zw(k), w.zh(k))
+            seen += 1
+        ElseIf w.zkind(k) = 2 Then
+            __PtPullApply(m, count, w.zx(k), w.zy(k), w.zw(k), w.zfx(k) * f)
+            seen += 1
+        End If
+        If seen >= w.nforce Then Exit For
+    Next
 End Sub
 
 ' P3 fills this hook (Part 0 contract F, section 8.7).
@@ -866,36 +881,185 @@ End Sub
 
 ' ---- 11. Public zone procedures ----
 
+' ParticleWind adds a wind zone: an acceleration of forceX, forceY in px/s per second inside the rectangle
+' with its top left at x, y. A width or height of 0 means everywhere. A 65th zone is error 7.
 Public Function ParticleWind(forceX As Double, forceY As Double, Optional x As Double = 0, Optional y As Double = 0, Optional width As Double = 0, Optional height As Double = 0) As Integer
-    __PtFail(5)
-    Return 0
+    Dim w As __PtWorld = __PtW()
+    Dim s As Integer
+    __PtCheck(forceX, -1E300, 1E300)
+    __PtCheck(forceY, -1E300, 1E300)
+    __PtCheck(x, -1E300, 1E300)
+    __PtCheck(y, -1E300, 1E300)
+    __PtCheck(width, 0, 1E300)
+    __PtCheck(height, 0, 1E300)
+    s = __PtNewZone(1)
+    w.zx(s) = x
+    w.zy(s) = y
+    w.zw(s) = width
+    w.zh(s) = height
+    w.zfx(s) = forceX
+    w.zfy(s) = forceY
+    Return __PtHandle(w.zgen(s), __PT_ZONE, s)
 End Function
 
+' ParticleAttractor adds an attractor at x, y: it pulls with strength * (1 - d / radius) px/s per second
+' towards the centre, falling to 0 at the radius (> 0). A negative strength repels.
 Public Function ParticleAttractor(x As Double, y As Double, radius As Double, strength As Double) As Integer
-    __PtFail(5)
-    Return 0
+    Dim w As __PtWorld = __PtW()
+    Dim s As Integer
+    __PtCheck(x, -1E300, 1E300)
+    __PtCheck(y, -1E300, 1E300)
+    __PtCheck(radius, 0, 1E300)
+    __PtCheck(strength, -1E300, 1E300)
+    If radius = 0 Then __PtFail(5)
+    s = __PtNewZone(2)
+    w.zx(s) = x
+    w.zy(s) = y
+    w.zw(s) = radius
+    w.zfx(s) = strength
+    Return __PtHandle(w.zgen(s), __PT_ZONE, s)
 End Function
 
+' ParticleGround adds a horizontal line at y. Particles of colliding emitters that cross it downwards collide.
 Public Function ParticleGround(y As Double) As Integer
-    __PtFail(5)
-    Return 0
+    Dim w As __PtWorld = __PtW()
+    Dim s As Integer
+    __PtCheck(y, -1E300, 1E300)
+    s = __PtNewZone(3)
+    w.zy(s) = y
+    Return __PtHandle(w.zgen(s), __PT_ZONE, s)
 End Function
 
+' ParticleWall adds a solid rectangle with its top left at x, y; width and height are > 0.
 Public Function ParticleWall(x As Double, y As Double, width As Double, height As Double) As Integer
-    __PtFail(5)
+    Dim w As __PtWorld = __PtW()
+    Dim s As Integer
+    __PtCheck(x, -1E300, 1E300)
+    __PtCheck(y, -1E300, 1E300)
+    __PtCheck(width, 0, 1E300)
+    __PtCheck(height, 0, 1E300)
+    If width = 0 OrElse height = 0 Then __PtFail(5)
+    s = __PtNewZone(4)
+    w.zx(s) = x
+    w.zy(s) = y
+    w.zw(s) = width
+    w.zh(s) = height
+    Return __PtHandle(w.zgen(s), __PT_ZONE, s)
+End Function
+
+' MoveParticleZone moves the top left of a wind zone or wall, the centre of an attractor, or the line of a
+' ground (x is then ignored).
+Public Sub MoveParticleZone(z As Integer, x As Double, y As Double)
+    Dim w As __PtWorld = __PtW()
+    Dim s As Integer = __PtZone(z)
+    __PtCheck(x, -1E300, 1E300)
+    __PtCheck(y, -1E300, 1E300)
+    If w.zkind(s) <> 3 Then w.zx(s) = x
+    w.zy(s) = y
+End Sub
+
+' ParticleZoneForce sets the acceleration of a wind zone (forceX, forceY) or the strength of an attractor
+' (forceX). A ground or a wall is error 5.
+Public Sub ParticleZoneForce(z As Integer, forceX As Double, Optional forceY As Double = 0)
+    Dim w As __PtWorld = __PtW()
+    Dim s As Integer = __PtZone(z)
+    __PtCheck(forceX, -1E300, 1E300)
+    __PtCheck(forceY, -1E300, 1E300)
+    If w.zkind(s) = 1 Then
+        w.zfx(s) = forceX
+        w.zfy(s) = forceY
+    ElseIf w.zkind(s) = 2 Then
+        w.zfx(s) = forceX
+    Else
+        __PtFail(5)
+    End If
+End Sub
+
+' FreeParticleZone removes a zone. Its handle becomes invalid; the slot is used again with the next generation.
+Public Sub FreeParticleZone(z As Integer)
+    Dim w As __PtWorld = __PtW()
+    Dim s As Integer = __PtZone(z)
+    If w.zkind(s) <= 2 Then
+        w.nforce -= 1
+    Else
+        w.nsolid -= 1
+    End If
+    w.zkind(s) = 0
+    w.zgen(s) = w.zgen(s) + 1
+    w.zcount -= 1
+End Sub
+
+' __PtNewZone takes the lowest free zone slot for kind (1 wind, 2 attractor, 3 ground, 4 wall), clears its
+' geometry and force, counts it in zcount and in nforce or nsolid, and returns the slot. A slot whose
+' generation has passed 4,194,303 is never taken again (Part 0 section 8.4). A 65th live zone, or no slot
+' left, is error 7.
+Private Function __PtNewZone(kind As Integer) As Integer
+    Dim w As __PtWorld = __PtW()
+    Dim s As Integer
+    If w.zcount < __PT_MAXZ Then
+        For s = 0 To __PT_MAXZ - 1
+            If w.zkind(s) = 0 AndAlso w.zgen(s) <= 4194303 Then
+                w.zkind(s) = kind
+                w.zx(s) = 0
+                w.zy(s) = 0
+                w.zw(s) = 0
+                w.zh(s) = 0
+                w.zfx(s) = 0
+                w.zfy(s) = 0
+                w.zcount += 1
+                If kind <= 2 Then
+                    w.nforce += 1
+                Else
+                    w.nsolid += 1
+                End If
+                Return s
+            End If
+        Next
+    End If
+    __PtFail(7)
     Return 0
 End Function
 
-Public Sub MoveParticleZone(z As Integer, x As Double, y As Double)
-    __PtFail(5)
+' __PtWindApply adds ax, ay to the velocity of the particles [0, count) of m that are not stuck and lie in
+' the rectangle with its top left at x, y and the size wd x ht; a width or height of 0 means everywhere.
+Private Sub __PtWindApply(m As __PtEmitter, count As Integer, ax As Double, ay As Double, x As Double, y As Double, wd As Double, ht As Double)
+    Dim i As Integer
+    Dim x2 As Double = x + wd
+    Dim y2 As Double = y + ht
+    Dim everywhere As Boolean = (wd = 0) OrElse (ht = 0)
+    For i = 0 To count - 1
+        If (m.pf(i) And __PT_STUCK) = 0 Then
+            If everywhere OrElse (m.px(i) >= x AndAlso m.px(i) <= x2 AndAlso m.py(i) >= y AndAlso m.py(i) <= y2) Then
+                m.vx(i) = m.vx(i) + ax
+                m.vy(i) = m.vy(i) + ay
+            End If
+        End If
+    Next
 End Sub
 
-Public Sub ParticleZoneForce(z As Integer, forceX As Double, Optional forceY As Double = 0)
-    __PtFail(5)
-End Sub
-
-Public Sub FreeParticleZone(z As Integer)
-    __PtFail(5)
+' __PtPullApply pulls the particles [0, count) of m that are not stuck towards cx, cy: the speed change is
+' s * (1 - d / r) along the unit vector to the centre, where s is strength * zone factor * dt. Nothing
+' happens at the centre itself and at or beyond the radius r.
+Private Sub __PtPullApply(m As __PtEmitter, count As Integer, cx As Double, cy As Double, r As Double, s As Double)
+    Dim i As Integer
+    Dim dx As Double
+    Dim dy As Double
+    Dim d2 As Double
+    Dim a As Double
+    Dim r2 As Double = r * r
+    Dim sr As Double = s / r
+    For i = 0 To count - 1
+        If (m.pf(i) And __PT_STUCK) = 0 Then
+            dx = cx - m.px(i)
+            dy = cy - m.py(i)
+            d2 = dx * dx + dy * dy
+            If d2 < r2 AndAlso d2 > 0 Then
+                a = s / Sqr(d2) - sr
+                m.vx(i) = m.vx(i) + dx * a
+                m.vy(i) = m.vy(i) + dy * a
+            End If
+        End If
+    Next
 End Sub
 
 ' ---- 12. Collision helpers ----
