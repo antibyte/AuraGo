@@ -649,7 +649,7 @@
         // until the run ends, in catalogue order. The first reason for a model is the specific one and stays.
         function problemLines() {
             const lines = [];
-            for (const name of Object.keys(MODELS.models)) {
+            for (const name of Object.keys(MODELS.models).concat('phonon')) {
                 if (problems.has(name)) lines.push(tr('wasbas.models.' + problems.get(name), { name }));
             }
             return lines;
@@ -658,7 +658,7 @@
             const i = info || {};
             const bad = next === 'failed' || next === 'offline' || next === 'remote_offline' || next === 'declined';
             last = [next, info];
-            if (bad && Object.prototype.hasOwnProperty.call(MODELS.models, i.name) && !problems.has(i.name)) problems.set(i.name, next);
+            if (bad && (Object.prototype.hasOwnProperty.call(MODELS.models, i.name) || i.name === 'phonon') && !problems.has(i.name)) problems.set(i.name, next);
             let text = '';
             let lines = [];
             if (problems.size > 0) {
@@ -787,6 +787,6 @@
     IDE.createModelStatus = createModelStatus;
     IDE.modelsUtil = {
         MODELS, requiredModels, verify, sha256Hex, REMOTE_HOSTS, NATIVE_MAX, remoteURL, decodeBase64, toBase64,
-        modelModes, modelSize, embedEstimate, serverModel,
+        modelModes, modelSize, embedEstimate, serverModel, readBounded,
     };
 })();

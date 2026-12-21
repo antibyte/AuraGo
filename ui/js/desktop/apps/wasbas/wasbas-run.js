@@ -143,6 +143,8 @@
                     !isInt(tokens) || tokens < 1 || tokens > 1024 || !Number.isFinite(temperature) || temperature < 0 || temperature > 2) return null;
                 return { ...base, op, id, value, instruction, tokens, temperature, json: msg.json === true };
             }
+            case 'wb:tts-status':
+                return AI_STATES.indexOf(msg.state) >= 0 && typeof msg.busy === 'boolean' ? Object.assign(base, { state: msg.state, busy: msg.busy }) : null;
             case 'wb:ai-status':
                 if (AI_STATES.indexOf(msg.state) < 0 || typeof msg.busy !== 'boolean') return null;
                 if (msg.name === undefined) return Object.assign(base, { state: msg.state, busy: msg.busy });
@@ -474,6 +476,28 @@
                 reply(msg.id, { done: true, error: 'no engine' });
             }
         }
+        // The speech source (wasbas-speech.js, imported on demand) starts on the first wb:tts-status of a run and hands
+        // the runner the voices, the engine and the Phonon model. The model line names it phonon.
+        let speech = null;
+        let ttsRunId = '';
+        async function ttsStatus(msg) {
+            if (stopping) return; // nothing new starts while the run ends
+            if (msg.state === 'ready') modelLine.show(msg.busy ? 'working' : 'ready', { name: 'phonon' });
+            else if (msg.state === 'failed') modelLine.show('failed', { name: 'phonon' });
+            if (ttsRunId === msg.runId) return;
+            ttsRunId = msg.runId;
+            const reply = (m, transfer) => {
+                if (running && !stopping && currentRunId === msg.runId) post(Object.assign({}, m, { runId: msg.runId }), transfer);
+            };
+            try {
+                if (!IDE.createSpeechSource && !o.embedded) await import('/js/desktop/apps/wasbas/wasbas-speech.js');
+                if (!running || currentRunId !== msg.runId) return;
+                speech ||= IDE.createSpeechSource({ status: modelLine });
+                speech.start(msg.runId, reply);
+            } catch {
+                reply({ type: 'wb:tts-model', error: 'missing' });
+            }
+        }
         // Without a model source every model the program needs is answered "no engine", so its jobs end in state 4.
         const AI_IMPORT_MODEL = { 'wb_ai.complete': 'needle3', 'wb_ai.embed': 'needle3', 'wb_ai.transcribe': 'whistle', 'wb_ai.describe': 'mirage' };
         function aiStatus(msg) {
@@ -571,6 +595,7 @@
             closeDevicePort();
             if (models) models.stop();
             stopLLM();
+            speech?.stop();
             modelLine.clear();
             running = false;
             building = false;
@@ -631,6 +656,7 @@
             } else if (msg.type === 'wb:cam-ack') devices.ack(msg.seq);
             else if (msg.type === 'wb:mic-ack') devices.ackStream(msg.seq);
             else if (msg.type === 'wb:ai-status') aiStatus(msg);
+            else if (msg.type === 'wb:tts-status') ttsStatus(msg);
             else if (msg.type === 'wb:ai-llm') llmRequest(msg);
             else if (msg.type === 'wb:asset-request') answerAsset(msg.runId, msg.reqId, msg.path).catch((err) => console.error('wasbas runner: asset reply failed', err));
             else if (msg.type === 'wb:audio-blocked' && audioBlockedRunId !== msg.runId) {
@@ -858,6 +884,7 @@
             devices.enable(resp.imports, !!hostInfo && hostInfo.mode === 'aurago' && Array.isArray(hostInfo.capabilities) && hostInfo.capabilities.includes('speech')); // speech goes to the server
             runImports = Array.isArray(resp.imports) ? resp.imports : [];
             aiRunId = '';
+            ttsRunId = '';
             taskLoads = null;
             llmSerial = 0;
             modelLine.clear();
@@ -879,6 +906,7 @@
             devices.reset();
             if (models) models.stop();
             stopLLM();
+            speech?.stop();
             if (stopping) return stopping.promise;
             if (!running) {
                 if (building) {
@@ -933,6 +961,7 @@
             devices.dispose();
             if (models) models.stop();
             stopLLM();
+            speech?.stop();
             if (running) post({ type: 'wb:stop', runId: currentRunId });
             disposed = true;
             seq++;
