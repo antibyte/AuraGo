@@ -527,7 +527,7 @@
                 });
                 let y = 80;
                 col.forEach(n => {
-                    const x = G.snap(80 + colIdx * 304);
+                    const x = G.snap(80 + colIdx * G.COL_PITCH);
                     const sy = G.snap(y);
                     positions[n.id] = { x, y: sy };
                     assignedY.set(n.id, sy);

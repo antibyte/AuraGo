@@ -6,15 +6,18 @@
     const ED = window.EasyDrag = window.EasyDrag || {};
 
     const NODE_W = 232;
-    const NODE_H = 72;
-    const PORT_TOP = 36;
+    const NODE_H = 80;
+    const PORT_TOP = 28;
     const PORT_PITCH = 24;
+    // COL_PITCH is the distance from one column of laid-out cards to the next: it leaves 128 px
+    // between two cards, room for a wire's count pill ("5 Einträge") with wire on both sides.
+    const COL_PITCH = 360;
     const GRID = 8;
     const MIN_ZOOM = 0.25;
     const MAX_ZOOM = 2;
 
     function nodeHeight(outputCount) {
-        return outputCount > 1 ? PORT_TOP + (outputCount - 1) * PORT_PITCH + 26 : NODE_H;
+        return Math.max(NODE_H, 2 * PORT_TOP + (outputCount - 1) * PORT_PITCH);
     }
 
     // portPoint returns the world position of a port. side is "in" or "out".
@@ -147,7 +150,7 @@
     }
 
     ED.geometry = {
-        NODE_W, NODE_H, PORT_TOP, PORT_PITCH, GRID, MIN_ZOOM, MAX_ZOOM,
+        NODE_W, NODE_H, PORT_TOP, PORT_PITCH, COL_PITCH, GRID, MIN_ZOOM, MAX_ZOOM,
         nodeHeight, portPoint, wirePath, bezierPoint, wireMidpoint, wireBounds, distanceToWire, nodeRect, contains, intersects,
         normalizeRect, bounds, clampZoom, fit, zoomAt, toWorld, toScreen, snap, freeSpot
     };
