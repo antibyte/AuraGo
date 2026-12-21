@@ -4807,6 +4807,15 @@ buttons and menu popovers remain excluded from those gestures.
   `aura-drift-fx-resources.js` owns `CAR_GEO`, `FEATHER_SETS`, `stepParticles` and `createSkidRibbon`,
   `aura-drift-shell-support.js` owns the stale-loader guard (`AD.shellMissingModules`), the no-op
   post pass, the menu labels and the daily seed, and `aura-drift-cars.js` owns `AD.drawWeapons2D`.
+- `aura-drift-envmap.js` owns the sky shader and the PMREM environment (`AD.skyMaterial`, `AD.buildEnvMap`).
+- `aura-drift-garage.js` owns the garage showcase (`AD.createGarage`), used by the 3D renderer.
+- `aura-drift-paint.js`: car paint material: lacquer, flakes and sliding roadside reflections (`AD.paintReady`, stub).
+- `aura-drift-wet.js`: wet road: puddles, ripples and neon reflections (`AD.wetReady`, stub).
+- `aura-drift-flames.js`: exhaust jets, nitro flames and light trails (`AD.flamesReady`, stub).
+- `aura-drift-ambient.js`: the living world: cloud shadows, light shafts, birds, fireflies, drifting snow and searchlights (`AD.ambientReady`, stub).
+- `aura-drift-heroes.js`: textured hero props per biome (`AD.heroesReady`, stub).
+- `aura-drift-celebrate.js`: finish fireworks, confetti and podium light (`AD.celebrateReady`, stub).
+- `aura-drift-space.js`: audio space: reverb per biome, pass-by sounds and stereo width (`AD.spaceReady`, stub).
 - Career: `aura-drift-career.js` holds the pure rules (24 events, stars per goal, chapter gates,
   ranks, storage key `aurago.desktop.aura-drift.career.v1`); `aura-drift-ui-career.js` draws the
   chapter map, event card and podium. Guard: `scripts/test-aura-drift-career.mjs`.
