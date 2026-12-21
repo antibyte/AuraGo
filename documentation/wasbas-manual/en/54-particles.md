@@ -572,7 +572,11 @@ The new emitter gets the handle 517, not 5, because a handle is never given out 
 
 Every particle costs work twice in each frame: once to move it and once to draw it.
 
-In the browser, the IDE draws with WebGL2 when it can. In a measurement with headless Chrome, which draws in software and so gives only a lower bound for a real graphics card, 20,000 particles ran at about 12 frames per second on the test computer. Of the 83 milliseconds of such a frame, the program itself needed less than 7: 0.4 for moving the particles and 6.3 for preparing the drawing. The rest was the software drawing. When the browser has no WebGL2, Canvas2D draws instead. It manages about 3,000 to 5,000 particles at 60 frames per second and slows down gently beyond that. In the same test, 20,000 particles on Canvas2D ran at about 4 frames per second.
+In the browser, the IDE draws with WebGL2 when it can. In a measurement with headless Chrome, which draws in software and so gives only a lower bound for a real graphics card, 20,000 particles ran at about 12 frames per second on the test computer. Of the 83 milliseconds of such a frame, the program itself needed less than 7: 0.4 for moving the particles and 6.3 for preparing the drawing. The rest was the software drawing.
+
+The same test computer also has a graphics card, an Intel Arc B580. With it, the storm scene of the gallery demo Volcano Night showed about 18,000 particles. The browser was busy for about 9 milliseconds per frame. A frame at 60 frames per second has about 16.7 milliseconds. With the limit of the display switched off, the scene ran at about 57 frames per second.
+
+When the browser has no WebGL2, Canvas2D draws instead. It manages about 3,000 to 5,000 particles at 60 frames per second and slows down gently beyond that. In the same test, 20,000 particles on Canvas2D ran at about 4 frames per second.
 
 In the interpreter, which runs a program without a display, each particle costs about 180 steps per frame. So 250 particles over 600 frames take about 27 million of the 50 million steps that chapter [[performance]] describes. The table shows where the steps go:
 
