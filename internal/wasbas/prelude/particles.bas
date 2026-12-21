@@ -95,7 +95,42 @@ Private Class __PtEmitter
     Public hitInh As Double
 
     Sub New(handle As Integer, capacity As Integer, img As Integer, frameCount As Integer)
-        ' P2-2 fills this constructor: arrays of capacity, the defaults of section 8.8, the seed, __PtLut(Me).
+        id = handle
+        cap = capacity
+        ReDim px(capacity - 1)
+        ReDim py(capacity - 1)
+        ReDim vx(capacity - 1)
+        ReDim vy(capacity - 1)
+        ReDim age(capacity - 1)
+        ReDim inv(capacity - 1)
+        ReDim ang(capacity - 1)
+        ReDim spin(capacity - 1)
+        ReDim szk(capacity - 1)
+        ReDim pf(capacity - 1)
+        ReDim lc(63)
+        ReDim la(63)
+        seed = (CLng(handle) * 16807) Mod 2147483647
+        image = img
+        frames = frameCount
+        life = 1
+        speed = 60
+        speedSpread = 0.2
+        heading = 270
+        c0 = &HFFFFFF
+        c1 = &HFFFFFF
+        cMid = -1
+        s0 = 8
+        s1 = 8
+        a0 = 1
+        a1 = 1
+        fadeIn = 0.1
+        fadeOut = 0.2
+        blend = 1
+        zf = 1
+        loops = 1
+        bounce = 0.4
+        friction = 0.2
+        __PtLut(Me)
     End Sub
 End Class
 
@@ -155,27 +190,40 @@ Dim __pt As __PtWorld
 
 ' __PtW returns the world and creates it on first use.
 Private Function __PtW() As __PtWorld
-    Return Nothing
+    If __pt Is Nothing Then __pt = New __PtWorld()
+    Return __pt
 End Function
 
 ' __PtHandle encodes a handle: gen * __PT_GEN + band + slot + 1, band 0 for emitters and __PT_ZONE for zones.
 Private Function __PtHandle(gen As Integer, band As Integer, slot As Integer) As Integer
-    Return 0
+    Return gen * __PT_GEN + band + slot + 1
 End Function
 
 ' __PtFind returns the emitter of a live emitter handle and Nothing for anything else. It never raises.
 Private Function __PtFind(h As Integer) As __PtEmitter
-    Return Nothing
+    If h <= 0 OrElse __pt Is Nothing Then Return Nothing
+    Dim r As Integer = (h - 1) Mod __PT_GEN
+    If r >= __PT_MAXE Then Return Nothing
+    If __pt.egen(r) <> (h - 1) \ __PT_GEN Then Return Nothing
+    Return __pt.em(r)
 End Function
 
 ' __PtEm returns the emitter of a live emitter handle and raises error 5 for anything else.
 Private Function __PtEm(h As Integer) As __PtEmitter
-    Return Nothing
+    Dim m As __PtEmitter = __PtFind(h)
+    If m Is Nothing Then __PtFail(5)
+    Return m
 End Function
 
 ' __PtZone returns the slot 0..63 of a live zone handle and raises error 5 for anything else.
 Private Function __PtZone(h As Integer) As Integer
-    Return 0
+    Dim r As Integer = -1
+    If h > 0 AndAlso __pt IsNot Nothing Then r = (h - 1) Mod __PT_GEN
+    If r >= __PT_ZONE AndAlso r < __PT_ZONE + __PT_MAXZ Then
+        If __pt.zkind(r - __PT_ZONE) <> 0 AndAlso __pt.zgen(r - __PT_ZONE) = (h - 1) \ __PT_GEN Then Return r - __PT_ZONE
+    End If
+    __PtFail(5)
+    Return -1
 End Function
 
 ' __PtFail raises error n. The number is a parameter, so even 7 stays catchable (Part 0 D3).
@@ -185,6 +233,7 @@ End Sub
 
 ' __PtCheck raises error 5 unless lo <= v <= hi. NaN fails.
 Private Sub __PtCheck(v As Double, lo As Double, hi As Double)
+    If Not (v >= lo AndAlso v <= hi) Then __PtFail(5)
 End Sub
 
 ' ---- 5. RNG and maths ----
@@ -215,11 +264,41 @@ End Function
 ' CreateParticles makes an emitter for up to max particles of image (0 soft dot, -1 streak, else a live image).
 Public Function CreateParticles(max As Integer, Optional image As Integer = 0) As Integer
     __PtCheck(max, 1, __PT_MAXN)
-    Return 0
+    Dim fc As Integer = 1
+    If image <> 0 AndAlso image <> -1 Then fc = FrameCount(image)
+    Dim w As __PtWorld = __PtW()
+    If w.ecount >= __PT_MAXE OrElse w.capUsed + max > __PT_MAXCAP Then __PtFail(7)
+    Dim s As Integer = 0
+    Do While s < __PT_MAXE
+        If w.em(s) Is Nothing AndAlso w.egen(s) < 4194303 Then Exit Do
+        s += 1
+    Loop
+    If s >= __PT_MAXE Then __PtFail(7)
+    Dim h As Integer = __PtHandle(w.egen(s), 0, s)
+    w.em(s) = New __PtEmitter(h, max, image, fc)
+    w.eord(w.ecount) = s
+    w.ecount += 1
+    w.capUsed += max
+    Return h
 End Function
 
 ' FreeParticles drops an emitter and its particles; the handle becomes invalid.
 Public Sub FreeParticles(e As Integer)
+    Dim m As __PtEmitter = __PtEm(e)
+    Dim w As __PtWorld = __PtW()
+    Dim s As Integer = (e - 1) Mod __PT_GEN
+    Dim j As Integer = 0
+    Dim k As Integer
+    w.em(s) = Nothing
+    w.egen(s) = w.egen(s) + 1
+    w.capUsed -= m.cap
+    For k = 0 To w.ecount - 1
+        If w.eord(k) <> s Then
+            w.eord(j) = w.eord(k)
+            j += 1
+        End If
+    Next
+    w.ecount = j
 End Sub
 
 Public Function ParticlePreset(name As String, x As Double, y As Double, Optional scale As Double = 1) As Integer
@@ -299,7 +378,14 @@ End Sub
 
 ' ParticleCount returns the live particles of emitter e, or of all emitters for e = 0.
 Public Function ParticleCount(Optional e As Integer = 0) As Integer
-    Return 0
+    If e <> 0 Then Return __PtEm(e).n
+    If __pt Is Nothing Then Return 0
+    Dim total As Integer = 0
+    Dim k As Integer
+    For k = 0 To __pt.ecount - 1
+        total += __pt.em(__pt.eord(k)).n
+    Next
+    Return total
 End Function
 
 ' ---- 7. Spawning ----
