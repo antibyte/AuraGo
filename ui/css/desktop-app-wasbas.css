@@ -212,9 +212,10 @@
 .wb-models-opt { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; cursor: pointer; }
 .wb-models-opt input { margin-top: 3px; accent-color: var(--vd-accent); }
 .wb-models-opt:has(input:disabled) { opacity: .55; cursor: default; }
-.wb-export fieldset[data-wb="models"] p { margin-top: 6px; font-size: 13px; }
-.wb-export fieldset[data-wb="models"] p:empty { display: none; }
-.wb-export [data-wb="models-note"][data-error="true"] { color: var(--wb-err); }
+.wb-export fieldset[data-wb="models"] p, .wb-export fieldset[data-wb="speech"] p { margin-top: 6px; font-size: 13px; }
+.wb-export fieldset[data-wb="models"] p:empty, .wb-export fieldset[data-wb="speech"] p:empty { display: none; }
+.wb-export [data-wb="models-note"][data-error="true"], .wb-export [data-wb="speech-note"][data-error="true"] { color: var(--wb-err); }
+.wb-export [data-wb="speech-notice"] a { color: var(--vd-accent); }
 .wb-progress:empty { display: none; }
 .wb-progress[data-error="true"] { color: var(--wb-err); }
 .wb-export .wb-actions, .wb-agent .wb-actions { justify-content: flex-end; }
