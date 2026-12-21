@@ -25,9 +25,10 @@ type Module struct {
 	Imports []*Module // direct imports in source order, without duplicates
 	// Dialect is the file's dialect; Explicit is a QB file's own Option
 	// Explicit (modern files: the program's); OptionBase is 0 or 1 (P4b).
-	Dialect    source.Dialect
-	Explicit   bool
-	OptionBase int
+	Dialect     source.Dialect
+	Explicit    bool
+	OptionBase  int
+	CallerLines bool // a prelude module whose errors report the calling user statement (prelude.Module.CallerLines)
 
 	global *scope
 	types  map[string]*Symbol

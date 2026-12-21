@@ -101,8 +101,9 @@ type lowerer struct {
 	exc      *excProg
 	ctx      context.Context
 	stopped  bool
-	cdc      *codecState // thread copy codec globals, nil until first use
-	thr      *thrState   // thread state, nil unless the threads prelude is part of the program
+	cdc      *codecState  // thread copy codec globals, nil until first use
+	thr      *thrState    // thread state, nil unless the threads prelude is part of the program
+	cl       *callerLines // CallerLines state, nil unless a CallerLines prelude module is included
 	// aiRecs holds the record Types that Extract fills, in first-use order.
 	aiRecs []*types.StructType
 }
@@ -148,6 +149,7 @@ func (l *lowerer) run() {
 		l.funcs[p] = f
 	}
 	l.declareLambdas()
+	l.declareCallerLines()
 	l.declareThreads()
 	if l.cancelled() {
 		return

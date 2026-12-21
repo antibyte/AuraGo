@@ -81,7 +81,7 @@ func (c *checker) preludeModules(files []*ast.File) []*Module {
 		if f == nil {
 			continue
 		}
-		m := &Module{Name: pm.Name, Key: preludeKey + pm.Name, Prefix: "@" + pm.Name, Path: pm.Path, File: f}
+		m := &Module{Name: pm.Name, Key: preludeKey + pm.Name, Prefix: "@" + pm.Name, Path: pm.Path, File: f, CallerLines: pm.CallerLines}
 		m.global = newScope(nil, f.S)
 		m.types = map[string]*Symbol{}
 		m.body = c.preludeBody(m)

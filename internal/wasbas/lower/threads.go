@@ -18,14 +18,9 @@ import (
 // (fillThreads), like the statement tables.
 
 // thrState is the thread part of the lowerer; it exists when the program includes the threads
-// prelude module.
+// prelude module. The statement of the last user call into the module is $pre_ustmt of
+// callerLines (callerlines.go).
 type thrState struct {
-	// ustmt is $par_ustmt: the statement of the last user call into the threads prelude, so a
-	// ThreadError raised there points at the user's statement (plan C9, "at the reading
-	// statement").
-	ustmt *ir.Global
-	// mod holds the IR functions of the threads prelude procedures.
-	mod map[*ir.Func]bool
 	// pump is __ParPump when the program starts threads, else nil.
 	pump *ir.Func
 	// types is the Thread(Of R) class of each kind.
@@ -44,25 +39,18 @@ func inThreadsModule(m *sema.Module) bool {
 	return m != nil && m.Name == "threads" && strings.HasPrefix(m.Key, "@prelude/")
 }
 
-// declareThreads makes the thread state after every procedure has its IR function.
+// declareThreads makes the thread state after every procedure has its IR function. It runs right
+// after declareCallerLines, which owns the user statement global of the module ($pre_ustmt).
 func (l *lowerer) declareThreads() {
 	if !l.hasPrelude("threads") {
 		return
 	}
-	t := &thrState{mod: map[*ir.Func]bool{}, types: map[int]*types.ClassType{}, filled: map[string]bool{}}
-	for _, p := range l.prog.Procs {
-		if p.Role != sema.RoleLambda && inThreadsModule(p.Module) {
-			if f := l.funcs[p]; f != nil {
-				t.mod[f] = true
-			}
-		}
-	}
+	t := &thrState{types: map[int]*types.ClassType{}, filled: map[string]bool{}}
 	for _, ct := range l.prog.Classes {
 		if ct.IRName() == "@threads.ThreadError" {
 			t.errClass = ct
 		}
 	}
-	t.ustmt = l.m.AddGlobal("$par_ustmt", ir.I32)
 	if l.prog.Threads {
 		t.pump = l.preludeFunc("threads", "__ParPump")
 		for _, ts := range l.info.Threads {
@@ -80,13 +68,6 @@ func (l *lowerer) declareThreads() {
 // inThreads reports whether the function being lowered belongs to the threads prelude.
 func (fs *fnState) inThreads() bool {
 	return fs.proc != nil && inThreadsModule(fs.proc.Module)
-}
-
-// noteThreadCall records the statement of a user call into the threads prelude.
-func (fs *fnState) noteThreadCall(f *ir.Func) {
-	if t := fs.l.thr; t != nil && fs.proc != nil && t.mod[f] && !fs.inThreads() {
-		fs.gset(t.ustmt, fs.stmtVal())
-	}
 }
 
 // pumpAfter emits the pump hook after the host call name (threads design section 4.7): Sleep,
@@ -393,7 +374,7 @@ func (fs *fnState) parIntrinsic(c *sema.Call, name string) (*ir.Value, types.Typ
 		fs.host("wb_par.post", to, blob)
 	case "__parwait":
 		intrinsicArgs(c, name, 1)
-		fs.host("wb_par.wait", arg(0, types.TInteger), fs.gget(fs.l.thr.ustmt))
+		fs.host("wb_par.wait", arg(0, types.TInteger), fs.gget(fs.l.cl.ustmt))
 	case "__parkill":
 		intrinsicArgs(c, name, 1)
 		fs.host("wb_par.kill", arg(0, types.TInteger))
@@ -434,11 +415,12 @@ func (fs *fnState) parIntrinsic(c *sema.Call, name string) (*ir.Value, types.Typ
 }
 
 // parRaise is __ParRaise(num, stmt, msg) (plan C9): a stmt of -1 stands for the statement of
-// the last user call into the threads prelude. A catchable program raises a ThreadError; any
-// other program stops with the error, with the message for a user exception (1000).
+// the last user call into the threads prelude ($pre_ustmt, callerlines.go). A catchable program
+// raises a ThreadError; any other program stops with the error, with the message for a user
+// exception (1000).
 func (fs *fnState) parRaise(num, stmt, msg *ir.Value) {
 	t := fs.l.thr
-	st := fs.v(ir.OpSelect, ir.I32, fs.v(ir.OpEq, ir.I32, stmt, fs.i32(-1)), fs.gget(t.ustmt), stmt)
+	st := fs.v(ir.OpSelect, ir.I32, fs.v(ir.OpEq, ir.I32, stmt, fs.i32(-1)), fs.gget(fs.l.cl.ustmt), stmt)
 	x := fs.l.exc
 	if fs.exc != nil {
 		te := t.errClass

@@ -13,12 +13,13 @@ import (
 // "exceptions"), Path ("@prelude/<name>.bas"), Text (the BASIC source) and
 // Names (its Public names, for the inclusion scan, P4a-8).
 type Module struct {
-	Name  string
-	Path  string
-	Text  string
-	Names []string
-	AnyQB bool   // include the module whenever a user file is QB (P4b-20)
-	Need  uint32 // include the module when some user file's QBNeeds has one of these ast.QBNeed bits (P4c)
+	Name        string
+	Path        string
+	Text        string
+	Names       []string
+	AnyQB       bool   // include the module whenever a user file is QB (P4b-20)
+	Need        uint32 // include the module when some user file's QBNeeds has one of these ast.QBNeed bits (P4c)
+	CallerLines bool   // errors raised in the module report the user statement that called into it (particles design 3.4)
 }
 
 //go:embed exceptions.bas
@@ -70,7 +71,7 @@ func Modules() []Module {
 		{Name: "qbsound", Path: "@prelude/qbsound.bas", Text: qbsoundText, Need: ast.QBNeedSound},
 		{Name: "sprites", Path: "@prelude/sprites.bas", Text: spritesText, Names: []string{"Sprite2D", "SpritePath"}},
 		{Name: "g3d", Path: "@prelude/g3d.bas", Text: g3dText, Names: []string{"Entity", "Mesh", "Camera3D", "Light", "Material", "Texture"}},
-		{Name: "threads", Path: "@prelude/threads.bas", Text: threadsText, Names: []string{"ThreadBase", "Thread", "ThreadError", "Channel", "WaitAll", "WaitAny", "CpuCount", "UseCores"}},
+		{Name: "threads", Path: "@prelude/threads.bas", Text: threadsText, Names: []string{"ThreadBase", "Thread", "ThreadError", "Channel", "WaitAll", "WaitAny", "CpuCount", "UseCores"}, CallerLines: true},
 		{Name: "media", Path: "@prelude/media.bas", Text: mediaText, Names: []string{"ImagePixels", "SetImagePixels", "Polygon", "FillPolygon", "MicSamples", "SoundSamples"}},
 		{Name: "ai", Path: "@prelude/ai.bas", Text: aiText, Names: []string{"AiConfidence", "AiReason", "Understand", "StartUnderstand", "Extract", "StartExtract", "Embed", "StartEmbed", "Transcribe", "StartTranscribe", "Describe", "StartDescribe", "Similarity", "Job", "Understanding", "ToolCall"}},
 		{Name: "llm", Path: "@prelude/llm.bas", Text: llmText, Names: []string{"LlmLoad", "LlmStartLoad", "LlmReady", "LlmBusy", "LlmProgress", "LlmBackend", "LlmStart", "LlmGenerate", "LlmText", "LlmError", "LlmCancel", "LlmUnload"}},
