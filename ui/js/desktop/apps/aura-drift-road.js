@@ -114,10 +114,10 @@
         };
         switch (kind) {
             case 'wet': return (u, v, lo, hi, o) => {
-                const wheel = lanes(u, 0.27, 0.73, 0.07), pud = sstep(0.5, 0.62, lo + 0.1 * (hi - 0.5));
-                const m = (0.86 + 0.3 * (lo - 0.5) + 0.3 * (hi - 0.5) - 0.1 * wheel) * (1 - 0.32 * pud);
-                o.r = base[0] * m; o.g = base[1] * m; o.b = base[2] * m * (1 + 0.1 * pud);
-                o.k = lerp(0.5 + 0.2 * (hi - 0.5), 0.05, Math.max(pud, wheel * 0.5));
+                const wheel = lanes(u, 0.27, 0.73, 0.07);
+                const m = 0.86 + 0.24 * (lo - 0.5) + 0.3 * (hi - 0.5) - 0.1 * wheel;
+                o.r = base[0] * m; o.g = base[1] * m; o.b = base[2] * m;
+                o.k = 0.82 + 0.2 * (hi - 0.5) - 0.2 * wheel;
                 paintLines(o, u, v, lo);
             };
             case 'gravel': return (u, v, lo, hi, o) => {
@@ -236,7 +236,7 @@
         const roadRgb = W.hexRgb(biome.road), lineRgb = W.hexRgb(biome.line);
         const tint = (c, k) => c.map(v => clamp(v * k, 0, 255));
         const p = { dashes: dashes, lines: lines, line: lineRgb, lineStrength: 1, patches: 0, seams: 0, cracks: 0 };
-        const nk = (look.night ? 1.5 : 1) * (look.roadLift || 1);
+        const nk = (look.night ? 1.25 : 1) * (look.roadLift || 1);
         /* By day the road is a neutral mid grey like real asphalt, whatever tint the biome colour has; at night the biome colour stays. */
         const dayGrey = c => { if (look.night) return c; const g = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) * 1.55; return c.map((v, i) => clamp(v * 0.3 + (g * [1.02, 1, 0.97][i]) * 0.7, 0, 255)); };
         if (kind === 'asphalt') { p.base = dayGrey(tint(roadRgb, 2.1 * nk)); p.patches = 6; p.seams = 2; p.cracks = 44; }
@@ -496,9 +496,9 @@
     const LINED = { asphalt: true, wet: true, salt: true };
     /* The photographic layer under the painted macro layer, per surface kind (names of surfaces-v1). */
     const DETAIL = {
-        asphalt: { name: 'asphalt', chroma: 0.35, normal: 1, pud: true }, wet: { name: 'asphalt', chroma: 0.3, normal: 0.9, pud: true },
+        asphalt: { name: 'asphalt', chroma: 0.35, normal: 1 }, wet: { name: 'asphalt', chroma: 0.3, normal: 0.9 },
         gravel: { name: 'gravel', metres: 2.5, chroma: 0.5, normal: 1.1 }, sand: { name: 'sand', chroma: 0.4, normal: 0.8 },
-        mud: { name: 'forest', metres: 3, chroma: 0.4, normal: 0.9, pud: true }, snow: { name: 'snow', chroma: 0.3, normal: 0.6 },
+        mud: { name: 'forest', metres: 3, chroma: 0.4, normal: 0.9 }, snow: { name: 'snow', chroma: 0.3, normal: 0.6 },
         ice: { name: 'snow', metres: 6, chroma: 0.2, normal: 0.35 }, salt: { name: 'salt', chroma: 0.35, normal: 0.9 }
     };
     const WET_MAT = {
@@ -521,29 +521,10 @@
                         (abs(roadR.y) / max(length(roadR.xz),.001) + uRing.x) * uRing.y);
                     vec4 shore = textureLod(uShore,shoreUv,1.6 + roughnessFactor * 5.);
                     float glaze = 1. - clamp(dot(roadV,normal),0.,1.);
-                    outgoingLight += shore.rgb * (shore.a * uShoreOpacity * uRoadWet * glaze * glaze * .62);
+                    outgoingLight += shore.rgb * (shore.a * uShoreOpacity * uRoadWet * glaze * glaze * glaze * .3);
                     #include <opaque_fragment>`);
         };
         mat.customProgramCacheKey = () => reflections.enabled ? 'agdrift-horizon' : 'agdrift-matte';
-    }
-
-    /* The wet roads write their mirror strength into the alpha of the HalfFloat target as 1 - m (every opaque
-       material leaves alpha at 1 = no reflection). The post pass of the High and Ultra tiers marches the
-       screen space reflection only where m > 0 and blends it in by that alpha. Puddles (low roughness) mirror
-       clearly, the rest of the wet asphalt only a little. */
-    function ssrMask(mat, wetness, floor, lift) {
-        const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey && mat.customProgramCacheKey.bind(mat);
-        mat.onBeforeCompile = function (shader, r) {
-            if (prev) prev.call(this, shader, r);
-            shader.uniforms.uSsrWet = wetness;
-            shader.uniforms.uSsrFloor = { value: floor };
-            shader.fragmentShader = 'uniform float uSsrWet, uSsrFloor;\n' + shader.fragmentShader.replace('#include <tonemapping_fragment>',
-                'gl_FragColor.rgb += diffuseColor.rgb * vec3(' + (0.5 * lift).toFixed(3) + ', ' + (0.55 * lift).toFixed(3) + ', ' + (0.85 * lift).toFixed(3) + ');\n' +
-                'float roadPeak = max(max(gl_FragColor.r, gl_FragColor.g), gl_FragColor.b);\n' +
-                'gl_FragColor.rgb *= roadPeak > 1.3 ? (1.3 + (roadPeak - 1.3) * 0.2) / roadPeak : 1.0;\n' +
-                'gl_FragColor.a = 1.0 - clamp(max(uSsrWet, uSsrFloor) * (1.0 - smoothstep(0.2, 0.95, roughnessFactor)) * 1.2, 0.0, 0.98);\n#include <tonemapping_fragment>');
-        };
-        mat.customProgramCacheKey = () => (key ? key() : '') + '|ssr' + (floor > 0 ? 'i' : '') + lift;
     }
 
     /* Thins out the fringe quads of a surface by world space noise so a surface change has a ragged border. */
@@ -599,6 +580,11 @@
         /* surface meshes grouped by what AD.surfaceAt says for each half of each segment */
         const groups = {};
         const g = type => groups[type] || (groups[type] = bag());
+        const roadCoords = (b, i, k, f) => {
+            const kk = k % Nn;
+            (b.rd || (b.rd = []))[i] = [f * R.hw[k], R.s[k], R.hw[k]];
+            (b.rn || (b.rn = []))[i] = [R.nx[kk], R.nz[kk]];
+        };
         const colV = [];
         for (let k = 0; k <= Nn; k++) { const row = []; for (const f of COLS) row.push(wear(k, f)); colV.push(row); }
         /* Surface changes (a snow half beside an asphalt half, gravel after asphalt) must not end on a ruler:
@@ -609,7 +595,9 @@
         const typeAt = (k, h) => AD.surfaceAt(track, (R.s[(k + Nn) % Nn] + R.s[(k + Nn) % Nn + 1]) / 2, h).type;
         const emit = (b, k, ci) => {
             const f = COLS[ci], w = colV[k][ci], hw = R.hw[k];
-            return vert(b, R.x[k] + R.nx[k] * f * hw, R.y[k], R.z[k] + R.nz[k] * f * hw, [w, w, w], (f + 1) / 2, ringV(k));
+            const i = vert(b, R.x[k] + R.nx[k] * f * hw, R.y[k], R.z[k] + R.nz[k] * f * hw, [w, w, w], (f + 1) / 2, ringV(k));
+            roadCoords(b, i, k, f);
+            return i;
         };
         const emitFringe = (b, k, cs, wRing, wCol) => {
             b.fr = b.fr || [];
@@ -636,6 +624,7 @@
             }
         }
         const wetMats = [];
+        const wetRoad = own(AD.createWetRoad(T, track, look, q));
         let shoulderMat = null;
         const roadWet = { value: 0 };
         const reflections = { enabled: !!q?.clearcoat };
@@ -653,14 +642,18 @@
             const opts = { map: tex.map, roughnessMap: tex.rough, bumpMap: tex.bump, bumpScale: bScale * 0.7, vertexColors: true, roughness: 1, metalness: 0 };
             if (fringe) Object.assign(opts, { polygonOffset: true, polygonOffsetFactor: -1 - Object.keys(WET_MAT).indexOf(kind) * 0.25, polygonOffsetUnits: -1 });
             const mat = own(phys ? new T.MeshPhysicalMaterial(Object.assign(opts, { clearcoat: 0.001, clearcoatRoughness: 0.08 })) : new T.MeshStandardMaterial(opts));
+            /* the sky light of a night road: without this the whole asphalt glows in the colour of the horizon */
+            if (look.night) mat.envMapIntensity = 0.4;
             if (phys && horizon) reflectHorizon(mat, horizon, roadWet, reflections);
             if (fringe) fringePatch(mat);
             const dt = DETAIL[kind];
-            const det = own(AD.groundDetail(T, mat, { name: dt.name, metres: dt.metres, normals: rich, chroma: dt.chroma, normal: dt.normal, puddles: !!dt.pud, wet: roadWet, lineWear: LINED[kind] ? 1 : 0, fade: [26, 110] }));
+            const det = own(AD.groundDetail(T, mat, { name: dt.name, metres: dt.metres, normals: rich, chroma: dt.chroma, normal: dt.normal, lineWear: LINED[kind] ? 1 : 0, fade: [26, 110] }));
             ready.push(det.ready());
-            if (phys) ssrMask(mat, roadWet, biomeId === 'glacier' ? 0.3 : 0, look.night ? (look.roadLift || 0) * 1.0 : 0);
+            wetRoad.patch(mat, kind);
             if (fringe) { const k0 = mat.customProgramCacheKey; mat.customProgramCacheKey = () => k0.call(mat) + '|fringe'; }
             const geo = makeGeo(T, { pos: bg.pos, col: bg.col, uv: bg.uv, idx: bg.idx, normals: true });
+            geo.setAttribute('aRd', new T.BufferAttribute(Float32Array.from(bg.rd.flat()), 3));
+            geo.setAttribute('aRn', new T.BufferAttribute(Float32Array.from(bg.rn.flat()), 2));
             if (fringe) geo.setAttribute('aFr', new T.BufferAttribute(Float32Array.from({ length: bg.n }, (_, n) => bg.fr[n] || 0), 1));
             own(geo);
             const mesh = new T.Mesh(geo, mat);
@@ -733,7 +726,14 @@
                 quad(kb, base, base + 1, base + 2, base + 3);
             });
             const kg = own(makeGeo(T, { pos: kb.pos, col: kb.col, idx: kb.idx, normals: true }));
-            const km = own(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+            const km = own(new T.MeshStandardMaterial({ vertexColors: true, roughness: look.wet ? 0.3 : 0.55, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+            if (look.night) {
+                /* retroreflective enamel and starting boxes: a little own light in their own colour */
+                km.onBeforeCompile = shader => {
+                    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .14;');
+                };
+                km.customProgramCacheKey = () => 'agdrift-kerb-night';
+            }
             const kmesh = new T.Mesh(kg, km);
             kmesh.receiveShadow = true; kmesh.name = 'kerbs';
             group.add(kmesh);
@@ -841,16 +841,14 @@
 
         let rainPools = null, rainPocket = null;
         if (track.puddles?.length) {
-            const canvas = document.createElement('canvas');
-            canvas.width = 256; canvas.height = 96;
-            const ctx = canvas.getContext('2d');
-            ctx.setTransform(127, 0, 0, 47, 128, 48);
-            AD.paintPuddle(ctx);
-            const map = own(new T.CanvasTexture(canvas));
+            const map = own(new T.CanvasTexture(wetRoad.puddleCanvas()));
             map.colorSpace = T.SRGBColorSpace;
             const geometry = own(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2));
-            const pools = own(new T.MeshPhysicalMaterial({ map, transparent: true, opacity: 0.78, depthWrite: false,
-                roughness: 0.04, metalness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 1.85,
+            /* the pool darkens the road and raises its mirror strength (destination alpha falls towards 0) */
+            const pools = own(new T.MeshPhysicalMaterial({ map, transparent: true, opacity: 0.72, depthWrite: false,
+                roughness: 0.04, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.03, envMapIntensity: look.night ? 0.5 : 1.1,
+                blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor,
+                blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor,
                 polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
             rainPools = own(pools.clone());
             for (const p of track.puddles) {
@@ -866,7 +864,7 @@
                 stats.triangles += 2; stats.meshes++;
             }
         }
-        const nightBase = look.night ? 0.38 : 0;
+        const nightBase = look.night ? (look.wet ? look.wet * 0.75 : 0.22) : 0;
         const surfacePrints = AD.createSurfacePrints?.(), printMeshes = [], printMaps = new Map();
         if (surfacePrints) {
             const plane = own(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
@@ -889,6 +887,7 @@
             /* resolves when the photographic layers have arrived (never rejects) */
             ready: Promise.all(ready),
             updateSurfacePrints(race, reduced) {
+                wetRoad.update(race, reduced);
                 if (!surfacePrints) return;
                 surfacePrints.update(race, reduced);
                 surfacePrints.marks.forEach((m, i) => {
@@ -905,13 +904,14 @@
                 });
             },
             setQuality(next) {
+                wetRoad.setQuality(next);
                 if (!horizon || reflections.enabled === !!next.clearcoat) return;
                 reflections.enabled = !!next.clearcoat;
                 for (const { mat } of wetMats) if (mat.isMeshPhysicalMaterial) mat.needsUpdate = true;
             },
             setWetness(w, surfaceWetness = 0) {
                 if (rainPocket) {
-                    rainPools.opacity = 0.76 * AD.puddleLevel(rainPocket, surfaceWetness);
+                    rainPools.opacity = 0.72 * AD.puddleLevel(rainPocket, surfaceWetness);
                     rainPools.visible = rainPools.opacity > 0;
                 }
                 const wet = clamp(Math.max(w, nightBase), 0, 1);
@@ -919,10 +919,12 @@
                 applied = wet;
                 if (shoulderMat) shoulderMat.setWetness(wet);
                 roadWet.value = wet;
+                wetRoad.setWetness(wet);
                 for (const e of wetMats) {
                     const spec = WET_MAT[e.kind];
-                    e.mat.roughness = lerp(spec.a, spec.b, wet);
-                    e.mat.color.setScalar(lerp(1, spec.dark, wet));
+                    /* glossy kinds get wet pixel by pixel in aura-drift-wet.js; loose ground as a whole */
+                    e.mat.roughness = spec.coat > 0 || e.kind === 'ice' ? spec.a : lerp(spec.a, spec.b, wet);
+                    e.mat.color.setScalar(spec.coat > 0 || e.kind === 'ice' ? 1 : lerp(1, spec.dark, wet));
                     if (spec.coat > 0 && e.mat.clearcoat !== undefined) e.mat.clearcoat = 0.001 + spec.coat * wet * (look.roadCoat === undefined ? 1 : look.roadCoat);
                 }
             },
@@ -934,6 +936,7 @@
             }
         };
         api.setWetness(0);
+        wetRoad.setWetness(nightBase);
         return api;
     };
 })();

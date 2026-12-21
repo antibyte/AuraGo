@@ -36,8 +36,8 @@
         }),
         harbour: look({
             time: 'blue hour neon', sunEl: 10, sunAz: 250, sun: '#aecaff', skyTop: '#0e284a', skyHorizon: '#fa846f', fog: '#32516c', fogFar: 820, fogNear: 0.12,
-            exposure: 1.0, bloom: 0.48, grade: 'teal-magenta', hemiSky: '#4a5c96', hemiGround: '#1e1e2c', hemi: 1.15, sunPower: 2.7, env: 1.0,
-            ground: '#222b3b', night: true, headlights: 1.6, wet: 0.7, roadCoat: 0.28,
+            exposure: 1.0, bloom: 0.48, grade: 'teal-magenta', hemiSky: '#4a5c96', hemiGround: '#1e1e2c', hemi: 1.05, sunPower: 2.7, env: 1.0,
+            ground: '#222b3b', night: true, headlights: 1.6, wet: 0.7, roadCoat: 0.5, roadLift: 0.66,
             terrain: { low: '#222c3c', mid: '#2c3a50', high: '#3d4c62', rock: '#4a5568' }
         }),
         salt: look({
@@ -64,8 +64,8 @@
         }),
         metro: look({
             time: 'midnight neon', sunEl: 10, sunAz: 270, sun: '#9aa6d0', skyTop: '#090b17', skyHorizon: '#34304a', fog: '#14151c', fogFar: 620, fogNear: 0.2,
-            exposure: 1.22, bloom: 0.7, grade: 'magenta', hemiSky: '#46547a', hemiGround: '#23242c', hemi: 1.85, sunPower: 2.4, env: 0.9, ground: '#3c3f4c',
-            night: true, headlights: 2.2, wet: 0.85, roadLift: 1.0, glow: 0.53,
+            exposure: 1.22, bloom: 0.7, grade: 'magenta', hemiSky: '#46547a', hemiGround: '#23242c', hemi: 1.45, sunPower: 2.4, env: 0.9, ground: '#3c3f4c',
+            night: true, headlights: 2.2, wet: 0.85, roadLift: 0.62, roadCoat: 0.6, glow: 0.53,
             terrain: { low: '#2e3140', mid: '#383c4c', high: '#4c5163', rock: '#3c3c4a' }
         })
     };
