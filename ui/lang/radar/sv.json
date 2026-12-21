@@ -168,5 +168,10 @@
   "radar.scan_complete": "Skanning klar: {count} enheter hittades.",
   "radar.scan_cancelled": "Skanningen avbröts.",
   "radar.probe_done": "Djupanalys uppdaterade {ip}.",
-  "radar.ping_running": "Pingar {ip}…"
+  "radar.ping_running": "Pingar {ip}…",
+  "radar.src_self": "Den här värden",
+  "radar.ev_gateway": "Standardgateway",
+  "radar.ev_vendor": "Tillverkare",
+  "radar.ev_app": "App",
+  "radar.ev_port": "Port"
 }

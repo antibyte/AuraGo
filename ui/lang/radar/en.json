@@ -168,5 +168,10 @@
   "radar.scan_complete": "Scan completed: {count} devices found.",
   "radar.scan_cancelled": "Scan cancelled.",
   "radar.probe_done": "Deep probe updated {ip}.",
-  "radar.ping_running": "Pinging {ip}…"
+  "radar.ping_running": "Pinging {ip}…",
+  "radar.src_self": "This host",
+  "radar.ev_gateway": "Default gateway",
+  "radar.ev_vendor": "Vendor",
+  "radar.ev_app": "App",
+  "radar.ev_port": "Port"
 }

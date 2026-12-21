@@ -2,12 +2,7 @@
 (function () {
     'use strict';
 
-    function el(tag, cls, text) {
-        const node = document.createElement(tag);
-        if (cls) node.className = cls;
-        if (text !== undefined && text !== null) node.textContent = String(text);
-        return node;
-    }
+    const el = window.RadarUI.el;
 
     function buildSparkline(samples) {
         const W = 280;
@@ -51,22 +46,21 @@
         grid.appendChild(el('div', mono ? 'rdr-kv-v rdr-mono' : 'rdr-kv-v', value));
     }
 
-    function renderInspector(container, state, actions) {
+    function renderInspector(container, app) {
         const Core = window.RadarCore;
-        const tr = actions.tr;
-        const fmtMs = (v) => Number(v || 0).toFixed(1);
-        const host = state.selectedHost;
+        const tr = app.tr;
+        const state = app.state;
+        const actions = app.actions;
+        const fmtMs = app.fmt.ms;
+        const host = app.selectedHost();
         container.textContent = '';
 
         if (!host) {
-            const empty = el('div', 'rdr-inspector-empty');
-            const g = el('div', 'rdr-cat-glyph');
-            g.innerHTML = Core.categorySvg('unknown', 18);
-            empty.appendChild(g);
-            empty.appendChild(el('div', '', tr('select_device')));
-            container.appendChild(empty);
+            window.RadarOverview.render(container, app);
             return;
         }
+        const hostKey = host.host_key || host.ip;
+        const draft = actions.getDraft(hostKey) || {};
 
         const scroll = el('div', 'rdr-insp-scroll');
 
@@ -82,7 +76,7 @@
         info.appendChild(el('div', 'rdr-insp-ip', host.ip + (host.mac ? ' · ' + host.mac : '')));
         const chips = el('div', 'rdr-card-meta');
         chips.style.marginTop = '5px';
-        chips.appendChild(el('span', 'rdr-chip', actions.catLabel(host.category)));
+        chips.appendChild(el('span', 'rdr-chip', app.catLabel(host.category)));
         if (host.is_self) chips.appendChild(el('span', 'rdr-chip rdr-chip-info', tr('self_badge')));
         if (host.is_gateway) chips.appendChild(el('span', 'rdr-chip rdr-chip-warn', tr('gateway_badge')));
         if (host.mac_randomized) chips.appendChild(el('span', 'rdr-chip rdr-chip-warn', tr('randomized_mac')));
@@ -94,8 +88,9 @@
 
         const closeBtn = el('button', 'rdr-btn rdr-btn-icon rdr-mobile-close', '×');
         closeBtn.type = 'button';
-        closeBtn.setAttribute('aria-label', actions.closeLabel || '×');
-        closeBtn.addEventListener('click', actions.onCloseInspector);
+        closeBtn.setAttribute('aria-label', app.t('desktop.close') || '×');
+        closeBtn.setAttribute('data-act', 'insp-close');
+        closeBtn.addEventListener('click', () => actions.clearSelection());
         hero.appendChild(closeBtn);
         scroll.appendChild(hero);
 
@@ -105,50 +100,58 @@
         if (webUrl) {
             const openBtn = el('button', 'rdr-btn rdr-btn-sm rdr-btn-primary', tr('action_open_web'));
             openBtn.type = 'button';
-            openBtn.addEventListener('click', () => window.open(webUrl, '_blank', 'noopener,noreferrer'));
+            openBtn.setAttribute('data-act', 'act-web');
+            openBtn.addEventListener('click', () => actions.openWeb(host));
             actBar.appendChild(openBtn);
         }
         const probeBtn = el('button', 'rdr-btn rdr-btn-sm', tr('action_deep_probe'));
         probeBtn.type = 'button';
         probeBtn.disabled = state.readonly || state.probingIp === host.ip;
-        probeBtn.addEventListener('click', () => actions.onDeepProbe(host));
+        probeBtn.setAttribute('data-act', 'act-probe');
+        probeBtn.addEventListener('click', () => actions.deepProbe(host));
         actBar.appendChild(probeBtn);
 
         const pingBtn = el('button', 'rdr-btn rdr-btn-sm', tr('action_live_ping'));
         pingBtn.type = 'button';
         pingBtn.disabled = state.readonly || state.pingingIp === host.ip;
-        pingBtn.addEventListener('click', () => actions.onLivePing(host));
+        pingBtn.setAttribute('data-act', 'act-ping');
+        pingBtn.addEventListener('click', () => actions.livePing(host));
         actBar.appendChild(pingBtn);
 
         if (host.mac && !host.is_self) {
             const wolBtn = el('button', 'rdr-btn rdr-btn-sm', tr('action_wol'));
             wolBtn.type = 'button';
             wolBtn.disabled = state.readonly;
-            wolBtn.addEventListener('click', () => actions.onWoL(host));
+            wolBtn.setAttribute('data-act', 'act-wol');
+            wolBtn.addEventListener('click', () => actions.wakeOnLan(host));
             actBar.appendChild(wolBtn);
         }
 
         if (Core.hasRemotePort(host)) {
             const qcBtn = el('button', 'rdr-btn rdr-btn-sm', tr('action_quick_connect'));
             qcBtn.type = 'button';
-            qcBtn.addEventListener('click', () => actions.onQuickConnect(host));
+            qcBtn.setAttribute('data-act', 'act-quickconnect');
+            qcBtn.addEventListener('click', () => actions.quickConnect(host));
             actBar.appendChild(qcBtn);
         }
 
         const invBtn = el('button', 'rdr-btn rdr-btn-sm', tr('action_import_inv'));
         invBtn.type = 'button';
         invBtn.disabled = state.readonly;
-        invBtn.addEventListener('click', () => actions.onImportInventory(host));
+        invBtn.setAttribute('data-act', 'act-inventory');
+        invBtn.addEventListener('click', () => actions.importInventory(host));
         actBar.appendChild(invBtn);
 
         const copyIpBtn = el('button', 'rdr-btn rdr-btn-sm', tr('action_copy_ip'));
         copyIpBtn.type = 'button';
-        copyIpBtn.addEventListener('click', () => actions.onCopyText(host.ip));
+        copyIpBtn.setAttribute('data-act', 'act-copy-ip');
+        copyIpBtn.addEventListener('click', () => actions.copyText(host.ip));
         actBar.appendChild(copyIpBtn);
 
         const copyJsonBtn = el('button', 'rdr-btn rdr-btn-sm', tr('action_copy_json'));
         copyJsonBtn.type = 'button';
-        copyJsonBtn.addEventListener('click', () => actions.onCopyText(JSON.stringify(host, null, 2)));
+        copyJsonBtn.setAttribute('data-act', 'act-copy-json');
+        copyJsonBtn.addEventListener('click', () => actions.copyText(JSON.stringify(host, null, 2)));
         actBar.appendChild(copyJsonBtn);
         scroll.appendChild(actBar);
 
@@ -181,12 +184,13 @@
             b.type = 'button';
             b.setAttribute('role', 'tab');
             b.setAttribute('aria-selected', activeTab === td.id ? 'true' : 'false');
-            b.addEventListener('click', () => actions.onTabChange(td.id));
+            b.setAttribute('data-act', 'tab-' + td.id);
+            b.addEventListener('click', () => actions.setInspectorTab(td.id));
             b.addEventListener('keydown', (ev) => {
                 if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
                     ev.preventDefault();
                     const nextIdx = (idx + (ev.key === 'ArrowRight' ? 1 : -1) + tabDefs.length) % tabDefs.length;
-                    actions.onTabChange(tabDefs[nextIdx].id);
+                    actions.setInspectorTab(tabDefs[nextIdx].id);
                 }
             });
             tabs.appendChild(b);
@@ -246,7 +250,9 @@
             const labelLbl = el('label', 'rdr-field-label', tr('label_custom'));
             const labelIn = el('input', 'rdr-input');
             labelIn.type = 'text';
-            labelIn.value = host.custom_label || '';
+            labelIn.value = draft.custom_label !== undefined ? draft.custom_label : (host.custom_label || '');
+            labelIn.setAttribute('data-act', 'meta-label');
+            labelIn.addEventListener('input', () => actions.setDraft(hostKey, { custom_label: labelIn.value }));
             labelIn.placeholder = tr('label_placeholder');
             labelIn.disabled = state.readonly;
             labelLbl.appendChild(labelIn);
@@ -254,7 +260,9 @@
 
             const notesLbl = el('label', 'rdr-field-label', tr('notes_label'));
             const notesIn = el('textarea', 'rdr-textarea');
-            notesIn.value = host.notes || '';
+            notesIn.value = draft.notes !== undefined ? draft.notes : (host.notes || '');
+            notesIn.setAttribute('data-act', 'meta-notes');
+            notesIn.addEventListener('input', () => actions.setDraft(hostKey, { notes: notesIn.value }));
             notesIn.placeholder = tr('notes_placeholder');
             notesIn.disabled = state.readonly;
             notesLbl.appendChild(notesIn);
@@ -263,7 +271,9 @@
             const trustLbl = el('label', 'rdr-checkbox-row');
             const trustCb = el('input');
             trustCb.type = 'checkbox';
-            trustCb.checked = !!host.trusted;
+            trustCb.checked = draft.trusted !== undefined ? !!draft.trusted : !!host.trusted;
+            trustCb.setAttribute('data-act', 'meta-trusted');
+            trustCb.addEventListener('change', () => actions.setDraft(hostKey, { trusted: trustCb.checked }));
             trustCb.disabled = state.readonly;
             trustLbl.appendChild(trustCb);
             trustLbl.appendChild(el('span', '', tr('trusted')));
@@ -272,7 +282,8 @@
             const saveBtn = el('button', 'rdr-btn rdr-btn-sm rdr-btn-primary', tr('save_meta'));
             saveBtn.type = 'button';
             saveBtn.disabled = state.readonly;
-            saveBtn.addEventListener('click', () => actions.onSaveMeta(host, {
+            saveBtn.setAttribute('data-act', 'meta-save');
+            saveBtn.addEventListener('click', () => actions.saveMeta(host, {
                 mac: host.mac || '',
                 ip: host.ip || '',
                 custom_label: labelIn.value.trim(),
@@ -298,7 +309,7 @@
                     if (pUrl && (Core.WEB_PORTS.has(p.port) || p.http)) {
                         const openP = el('button', 'rdr-btn rdr-btn-sm', tr('action_open_web'));
                         openP.type = 'button';
-                        openP.addEventListener('click', () => window.open(pUrl, '_blank', 'noopener,noreferrer'));
+                        openP.addEventListener('click', () => actions.openWeb(host, p));
                         top.appendChild(openP);
                     }
                     row.appendChild(top);

@@ -168,5 +168,10 @@
   "radar.scan_complete": "स्कैन पूर्ण: {count} डिवाइस मिले।",
   "radar.scan_cancelled": "स्कैन रद्द किया गया।",
   "radar.probe_done": "{ip} की गहन जाँच अपडेट हुई।",
-  "radar.ping_running": "{ip} को पिंग किया जा रहा है…"
+  "radar.ping_running": "{ip} को पिंग किया जा रहा है…",
+  "radar.src_self": "यह होस्ट",
+  "radar.ev_gateway": "डिफ़ॉल्ट गेटवे",
+  "radar.ev_vendor": "निर्माता",
+  "radar.ev_app": "ऐप",
+  "radar.ev_port": "पोर्ट"
 }

@@ -168,5 +168,10 @@
   "radar.scan_complete": "Analyse terminée : {count} appareils trouvés.",
   "radar.scan_cancelled": "Analyse annulée.",
   "radar.probe_done": "Analyse ciblée mise à jour pour {ip}.",
-  "radar.ping_running": "Ping vers {ip}…"
+  "radar.ping_running": "Ping vers {ip}…",
+  "radar.src_self": "Cet hôte",
+  "radar.ev_gateway": "Passerelle par défaut",
+  "radar.ev_vendor": "Fabricant",
+  "radar.ev_app": "Application",
+  "radar.ev_port": "Port"
 }

@@ -168,5 +168,10 @@
   "radar.scan_complete": "スキャン完了: {count} 台のデバイスを検出しました。",
   "radar.scan_cancelled": "スキャンを中止しました。",
   "radar.probe_done": "{ip} の詳細プローブを更新しました。",
-  "radar.ping_running": "{ip} にPing送信中…"
+  "radar.ping_running": "{ip} にPing送信中…",
+  "radar.src_self": "このホスト",
+  "radar.ev_gateway": "デフォルトゲートウェイ",
+  "radar.ev_vendor": "ベンダー",
+  "radar.ev_app": "アプリ",
+  "radar.ev_port": "ポート"
 }

@@ -168,5 +168,10 @@
   "radar.scan_complete": "Skanowanie zakończone: znaleziono {count} urządzeń.",
   "radar.scan_cancelled": "Skanowanie anulowane.",
   "radar.probe_done": "Analiza głęboka zaktualizowała {ip}.",
-  "radar.ping_running": "Pingowanie {ip}…"
+  "radar.ping_running": "Pingowanie {ip}…",
+  "radar.src_self": "Ten host",
+  "radar.ev_gateway": "Brama domyślna",
+  "radar.ev_vendor": "Producent",
+  "radar.ev_app": "Aplikacja",
+  "radar.ev_port": "Port"
 }

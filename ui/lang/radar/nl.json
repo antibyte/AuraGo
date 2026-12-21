@@ -168,5 +168,10 @@
   "radar.scan_complete": "Scan voltooid: {count} apparaten gevonden.",
   "radar.scan_cancelled": "Scan geannuleerd.",
   "radar.probe_done": "Detailanalyse voor {ip} bijgewerkt.",
-  "radar.ping_running": "{ip} pingen…"
+  "radar.ping_running": "{ip} pingen…",
+  "radar.src_self": "Deze host",
+  "radar.ev_gateway": "Standaardgateway",
+  "radar.ev_vendor": "Fabrikant",
+  "radar.ev_app": "App",
+  "radar.ev_port": "Poort"
 }

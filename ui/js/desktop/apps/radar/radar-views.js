@@ -2,16 +2,12 @@
 (function () {
     'use strict';
 
-    function el(tag, cls, text) {
-        const node = document.createElement(tag);
-        if (cls) node.className = cls;
-        if (text !== undefined && text !== null) node.textContent = String(text);
-        return node;
-    }
+    const el = window.RadarUI.el;
 
-    function renderCards(container, hosts, state, actions) {
+    function renderCards(container, hosts, app) {
         const Core = window.RadarCore;
-        const tr = actions.tr;
+        const tr = app.tr;
+        const state = { selectedKey: app.state.selectedKey, totalHosts: app.hosts().length };
         container.textContent = '';
 
         if (!hosts.length) {
@@ -39,7 +35,7 @@
             card.appendChild(head);
 
             const meta = el('div', 'rdr-card-meta');
-            meta.appendChild(el('span', 'rdr-chip', actions.catLabel(h.category)));
+            meta.appendChild(el('span', 'rdr-chip', app.catLabel(h.category)));
             if (h.rtt_avg_ms) meta.appendChild(el('span', 'rdr-chip rdr-chip-mono', h.rtt_avg_ms.toFixed(1) + ' ms'));
             if (h.diff_status === 'new') meta.appendChild(el('span', 'rdr-chip rdr-chip-ok', tr('new_badge')));
             if (h.diff_status === 'changed') meta.appendChild(el('span', 'rdr-chip rdr-chip-info', tr('changed_badge')));
@@ -59,15 +55,17 @@
                 card.appendChild(pRow);
             }
 
-            card.addEventListener('click', () => actions.onSelect(h));
+            card.setAttribute('data-host', key);
+            card.addEventListener('click', () => app.actions.selectHost(h));
             grid.appendChild(card);
         });
         container.appendChild(grid);
     }
 
-    function renderTable(container, hosts, state, actions) {
+    function renderTable(container, hosts, app) {
         const Core = window.RadarCore;
-        const tr = actions.tr;
+        const tr = app.tr;
+        const state = { selectedKey: app.state.selectedKey, totalHosts: app.hosts().length, sortKey: app.state.sortKey, sortDir: app.state.sortDir };
         container.textContent = '';
 
         if (!hosts.length) {
@@ -91,7 +89,7 @@
             const arrow = (!col.nosort && state.sortKey === col.id) ? (state.sortDir === 'desc' ? ' ▼' : ' ▲') : '';
             const th = el('th', '', col.label + arrow);
             if (!col.nosort) {
-                th.addEventListener('click', () => actions.onSort(col.id));
+                th.addEventListener('click', () => app.actions.setSort(col.id, state.sortKey === col.id ? (state.sortDir === 'asc' ? 'desc' : 'asc') : 'asc'));
             }
             hr.appendChild(th);
         });
@@ -110,7 +108,7 @@
 
             trEl.appendChild(el('td', 'rdr-mono', h.ip));
             trEl.appendChild(el('td', 'rdr-mono', [h.mac, h.vendor].filter(Boolean).join(' · ') || '—'));
-            trEl.appendChild(el('td', '', actions.catLabel(h.category)));
+            trEl.appendChild(el('td', '', app.catLabel(h.category)));
             trEl.appendChild(el('td', 'rdr-mono', h.rtt_avg_ms ? h.rtt_avg_ms.toFixed(1) + ' ms' : '—'));
 
             const pTd = el('td', 'rdr-mono');
@@ -132,7 +130,8 @@
             }
             trEl.appendChild(stTd);
 
-            trEl.addEventListener('click', () => actions.onSelect(h));
+            trEl.setAttribute('data-host', key);
+            trEl.addEventListener('click', () => app.actions.selectHost(h));
             tbody.appendChild(trEl);
         });
         table.appendChild(tbody);

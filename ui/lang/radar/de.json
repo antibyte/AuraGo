@@ -168,5 +168,10 @@
   "radar.scan_complete": "Scan abgeschlossen: {count} Geräte gefunden.",
   "radar.scan_cancelled": "Scan abgebrochen.",
   "radar.probe_done": "Detailsuche für {ip} aktualisiert.",
-  "radar.ping_running": "Pinge {ip}…"
+  "radar.ping_running": "Pinge {ip}…",
+  "radar.src_self": "Dieses Gerät",
+  "radar.ev_gateway": "Standard-Gateway",
+  "radar.ev_vendor": "Hersteller",
+  "radar.ev_app": "App",
+  "radar.ev_port": "Port"
 }

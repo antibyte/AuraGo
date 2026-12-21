@@ -120,6 +120,9 @@ assert.equal(Core.filterHosts(sampleHosts, '', 'alerts').length, 1);
 assert.equal(Core.filterHosts(sampleHosts, '', 'offline').length, 1);
 assert.equal(Core.filterHosts(sampleHosts, '', 'web').length, 4);
 assert.equal(Core.filterHosts(sampleHosts, 'synology openssh', 'all').length, 1);
+assert.equal(Core.filterHosts(sampleHosts, 'category:nas', 'all').length, 1);
+assert.equal(Core.filterHosts(sampleHosts, 'category:nas synology', 'all').length, 1);
+assert.equal(Core.filterHosts(sampleHosts, 'category:router synology', 'all').length, 0);
 
 const counts = Core.computeFacetCounts(sampleHosts);
 assert.equal(counts.all, 5);

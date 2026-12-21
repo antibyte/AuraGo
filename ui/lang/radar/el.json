@@ -168,5 +168,10 @@
   "radar.scan_complete": "Η σάρωση ολοκληρώθηκε: βρέθηκαν {count} συσκευές.",
   "radar.scan_cancelled": "Η σάρωση ακυρώθηκε.",
   "radar.probe_done": "Η βαθιά εξέταση ενημέρωσε το {ip}.",
-  "radar.ping_running": "Ping στο {ip}…"
+  "radar.ping_running": "Ping στο {ip}…",
+  "radar.src_self": "Αυτός ο υπολογιστής",
+  "radar.ev_gateway": "Προεπιλεγμένη πύλη",
+  "radar.ev_vendor": "Κατασκευαστής",
+  "radar.ev_app": "Εφαρμογή",
+  "radar.ev_port": "Θύρα"
 }

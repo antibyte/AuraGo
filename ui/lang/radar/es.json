@@ -168,5 +168,10 @@
   "radar.scan_complete": "Escaneo completado: {count} dispositivos encontrados.",
   "radar.scan_cancelled": "Escaneo cancelado.",
   "radar.probe_done": "Análisis profundo actualizado para {ip}.",
-  "radar.ping_running": "Haciendo ping a {ip}…"
+  "radar.ping_running": "Haciendo ping a {ip}…",
+  "radar.src_self": "Este equipo",
+  "radar.ev_gateway": "Puerta de enlace predeterminada",
+  "radar.ev_vendor": "Fabricante",
+  "radar.ev_app": "Aplicación",
+  "radar.ev_port": "Puerto"
 }

@@ -168,5 +168,10 @@
   "radar.scan_complete": "Sken dokončen: nalezeno {count} zařízení.",
   "radar.scan_cancelled": "Sken zrušen.",
   "radar.probe_done": "Hloubková kontrola pro {ip} aktualizována.",
-  "radar.ping_running": "Ping na {ip}…"
+  "radar.ping_running": "Ping na {ip}…",
+  "radar.src_self": "Tento počítač",
+  "radar.ev_gateway": "Výchozí brána",
+  "radar.ev_vendor": "Výrobce",
+  "radar.ev_app": "Aplikace",
+  "radar.ev_port": "Port"
 }

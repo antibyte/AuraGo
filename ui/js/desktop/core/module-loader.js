@@ -298,15 +298,23 @@
         },
         infra: { styles: appStyles('/css/desktop-app-infra.css', '/css/desktop-app-infra-canvas.css'), scripts: ['/js/desktop/apps/infra-model.js', '/js/desktop/apps/infra-lanes.js', '/js/desktop/apps/infra-store.js', '/js/desktop/apps/infra-picker.js', '/js/desktop/apps/infra-canvas.js', '/js/desktop/apps/infra-gestures.js', '/js/desktop/apps/infra-arrange.js', '/js/desktop/apps/infra-library.js', '/js/desktop/apps/infra-cleanup.js', '/js/desktop/apps/infra-inspector-forms.js', '/js/desktop/apps/infra-inspector.js', '/js/desktop/apps/infra-table.js', '/js/desktop/apps/infra-dialogs.js', '/js/desktop/apps/infra-import.js', '/js/desktop/apps/infra-menus.js', '/js/desktop/apps/infra.js'] },
         radar: {
-            styles: appStyles('/css/desktop-app-radar.css'),
+            styles: appStyles('/css/desktop-app-radar.css', '/css/desktop-app-radar-stage.css', '/css/desktop-app-radar-views.css'),
             scripts: [
                 '/js/desktop/apps/radar/radar-core.js',
                 '/js/desktop/apps/radar/radar-api.js',
                 '/js/desktop/apps/radar/radar-audio.js',
+                '/js/desktop/apps/radar/radar-ui.js',
+                '/js/desktop/apps/radar/radar-scope-draw.js',
                 '/js/desktop/apps/radar/radar-scope.js',
                 '/js/desktop/apps/radar/radar-topology.js',
-                '/js/desktop/apps/radar/radar-inspector.js',
+                '/js/desktop/apps/radar/radar-stage.js',
                 '/js/desktop/apps/radar/radar-views.js',
+                '/js/desktop/apps/radar/radar-inspector-tabs.js',
+                '/js/desktop/apps/radar/radar-inspector.js',
+                '/js/desktop/apps/radar/radar-overview.js',
+                '/js/desktop/apps/radar/radar-strip.js',
+                '/js/desktop/apps/radar/radar-deck.js',
+                '/js/desktop/apps/radar/radar-actions.js',
                 '/js/desktop/apps/radar/radar.js'
             ]
         },

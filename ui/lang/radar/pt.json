@@ -168,5 +168,10 @@
   "radar.scan_complete": "Varredura concluída: {count} dispositivos encontrados.",
   "radar.scan_cancelled": "Varredura cancelada.",
   "radar.probe_done": "Sonda profunda atualizou {ip}.",
-  "radar.ping_running": "Fazendo ping em {ip}…"
+  "radar.ping_running": "Fazendo ping em {ip}…",
+  "radar.src_self": "Este host",
+  "radar.ev_gateway": "Gateway predefinido",
+  "radar.ev_vendor": "Fabricante",
+  "radar.ev_app": "Aplicação",
+  "radar.ev_port": "Porta"
 }

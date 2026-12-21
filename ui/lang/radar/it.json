@@ -168,5 +168,10 @@
   "radar.scan_complete": "Scansione completata: {count} dispositivi trovati.",
   "radar.scan_cancelled": "Scansione annullata.",
   "radar.probe_done": "Analisi approfondita aggiornata per {ip}.",
-  "radar.ping_running": "Ping verso {ip}…"
+  "radar.ping_running": "Ping verso {ip}…",
+  "radar.src_self": "Questo host",
+  "radar.ev_gateway": "Gateway predefinito",
+  "radar.ev_vendor": "Produttore",
+  "radar.ev_app": "App",
+  "radar.ev_port": "Porta"
 }

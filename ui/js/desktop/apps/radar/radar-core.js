@@ -277,10 +277,14 @@
     function filterHosts(hosts, query, facet) {
         const list = Array.isArray(hosts) ? hosts : [];
         const q = String(query || '').trim().toLowerCase();
-        const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+        const allTokens = q ? q.split(/\s+/).filter(Boolean) : [];
+        // "category:<id>" tokens match the category exactly and combine with plain tokens.
+        const cats = allTokens.filter(tok => tok.indexOf('category:') === 0).map(tok => tok.slice(9));
+        const tokens = allTokens.filter(tok => tok.indexOf('category:') !== 0);
         const f = facet || 'all';
         return list.filter(h => {
             if (!matchesFacet(h, f)) return false;
+            if (cats.length && !cats.every(c => String(h.category || '').toLowerCase() === c)) return false;
             if (!tokens.length) return true;
             const blob = hostSearchBlob(h);
             return tokens.every(tok => blob.indexOf(tok) >= 0);

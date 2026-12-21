@@ -168,5 +168,10 @@
   "radar.scan_complete": "Scanning fuldført: {count} enheder fundet.",
   "radar.scan_cancelled": "Scanning annulleret.",
   "radar.probe_done": "Dybt tjek opdaterede {ip}.",
-  "radar.ping_running": "Pinger {ip}…"
+  "radar.ping_running": "Pinger {ip}…",
+  "radar.src_self": "Denne vært",
+  "radar.ev_gateway": "Standardgateway",
+  "radar.ev_vendor": "Producent",
+  "radar.ev_app": "App",
+  "radar.ev_port": "Port"
 }

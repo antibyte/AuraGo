@@ -168,5 +168,10 @@
   "radar.scan_complete": "扫描完成：发现 {count} 台设备。",
   "radar.scan_cancelled": "扫描已取消。",
   "radar.probe_done": "已完成 {ip} 的深度探测更新。",
-  "radar.ping_running": "正在 Ping {ip}…"
+  "radar.ping_running": "正在 Ping {ip}…",
+  "radar.src_self": "本机",
+  "radar.ev_gateway": "默认网关",
+  "radar.ev_vendor": "厂商",
+  "radar.ev_app": "应用",
+  "radar.ev_port": "端口"
 }
