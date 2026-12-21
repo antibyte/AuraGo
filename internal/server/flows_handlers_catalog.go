@@ -259,7 +259,8 @@ func (s *Server) flowsTemplates(w http.ResponseWriter, r *http.Request) {
 	for _, info := range flows.DescribeTemplates(s.Flows.Registry()) {
 		list = append(list, map[string]any{"id": info.ID, "name": tr(info.NameKey),
 			"description": tr(info.DescriptionKey), "categories": info.Categories,
-			"effects": info.Effects, "effects_known": info.EffectsKnown, "local_only": info.LocalOnly})
+			"effects": info.Effects, "effects_known": info.EffectsKnown, "local_only": info.LocalOnly,
+			"steps": info.Steps, "links": info.Links})
 	}
 	flowsJSON(w, http.StatusOK, map[string]any{"templates": list})
 }

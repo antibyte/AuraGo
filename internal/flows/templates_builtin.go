@@ -20,7 +20,25 @@ type TemplateInfo struct {
 	Effects        []Effect `json:"effects"`
 	EffectsKnown   bool     `json:"effects_known"`
 	LocalOnly      bool     `json:"local_only"`
-	textKeys       []string
+	// Steps and Links are the template's steps and connections, for the gallery's picture of
+	// it. DescribeTemplates fills them.
+	Steps    []TemplateStep `json:"steps,omitempty"`
+	Links    []TemplateLink `json:"links,omitempty"`
+	textKeys []string
+}
+
+// TemplateStep is one step of a template as the gallery draws it.
+type TemplateStep struct {
+	Type string  `json:"type"`
+	X    float64 `json:"x"`
+	Y    float64 `json:"y"`
+}
+
+// TemplateLink connects two steps of a template by their index in Steps.
+type TemplateLink struct {
+	From int    `json:"from"`
+	To   int    `json:"to"`
+	Port string `json:"port"`
 }
 
 type templateNode struct {
@@ -256,7 +274,15 @@ func DescribeTemplates(reg *Registry) []TemplateInfo {
 		info := &infos[i]
 		info.Effects = []Effect{}
 		info.EffectsKnown, info.LocalOnly = reg != nil, reg != nil
-		nodes, _ := tmpl.build(func(n int) string { return templateKey(tmpl.info.ID, fmt.Sprintf("text_%d", n)) })
+		nodes, edges := tmpl.build(func(n int) string { return templateKey(tmpl.info.ID, fmt.Sprintf("text_%d", n)) })
+		index := map[string]int{}
+		for at, node := range nodes {
+			index[node.key] = at
+			info.Steps = append(info.Steps, TemplateStep{Type: node.typ, X: node.x, Y: node.y})
+		}
+		for _, edge := range edges {
+			info.Links = append(info.Links, TemplateLink{From: index[edge.from], To: index[edge.to], Port: edge.port})
+		}
 		seen := map[Effect]bool{}
 		for _, node := range nodes {
 			if reg == nil {
