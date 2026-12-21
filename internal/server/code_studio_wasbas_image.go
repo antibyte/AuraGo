@@ -42,10 +42,12 @@ var codeStudioWasBasSourceDirs = []string{
 	"internal/llm",
 	"internal/meshcore",
 	"internal/networkshares",
+	"internal/phonon",
 	"internal/providerutil",
 	"internal/sandbox",
 	"internal/security",
 	"internal/serialutil",
+	"internal/speechlab",
 	"internal/sudoticket",
 	"internal/uid",
 }

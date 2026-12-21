@@ -45,10 +45,12 @@ COPY internal/kgquality/ ./internal/kgquality/
 COPY internal/llm/ ./internal/llm/
 COPY internal/meshcore/ ./internal/meshcore/
 COPY internal/networkshares/ ./internal/networkshares/
+COPY internal/phonon/ ./internal/phonon/
 COPY internal/providerutil/ ./internal/providerutil/
 COPY internal/sandbox/ ./internal/sandbox/
 COPY internal/security/ ./internal/security/
 COPY internal/serialutil/ ./internal/serialutil/
+COPY internal/speechlab/ ./internal/speechlab/
 COPY internal/sudoticket/ ./internal/sudoticket/
 COPY internal/uid/ ./internal/uid/
 RUN go build -trimpath -ldflags="-s -w" -o /out/wasbas-dev ./cmd/wasbas-dev \
