@@ -56,6 +56,10 @@ func RuntimeMessage(number int) string {
 		return "AI request failed"
 	case 94:
 		return "AI job was cancelled"
+	case 95:
+		return "Speech model not available"
+	case 96:
+		return "Speech voice not available"
 	case 1000:
 		return "Unhandled exception"
 	}

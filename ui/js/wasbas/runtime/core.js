@@ -51,6 +51,8 @@
     [92, 'AI model not available'],
     [93, 'AI request failed'],
     [94, 'AI job was cancelled'],
+    [95, 'Speech model not available'],
+    [96, 'Speech voice not available'],
     [1000, 'Unhandled exception'],
   ]);
 
@@ -548,7 +550,7 @@
     if (!table) throw new Error('wasbas: unknown import module ' + module);
     const call = sig.indexOf('t') < 0 ? fn : stmtGuard(host, fn);
     // Never copy document contents, URLs, request headers or messages into the command trace.
-    const trace = host.recordCommands && module !== 'wb_data' && module !== 'wb_net' && module !== 'wb_speech' && module !== 'wb_host' && module !== 'wb_par' && module !== 'wb_mic' && module !== 'wb_cam' && module !== 'wb_ai';
+    const trace = host.recordCommands && module !== 'wb_data' && module !== 'wb_net' && module !== 'wb_speech' && module !== 'wb_host' && module !== 'wb_par' && module !== 'wb_mic' && module !== 'wb_cam' && module !== 'wb_ai' && module !== 'wb_tts';
     if (!trace && sig.indexOf('s') < 0) {
       table[name] = call;
       return;
@@ -651,6 +653,10 @@
     wb_ai: {
       requires: [], vendor: [],
       runtime: [{ file: 'ai.js', realOnly: false }],
+    },
+    wb_tts: {
+      requires: [], vendor: [],
+      runtime: [{ file: 'tts.js', realOnly: false }],
     },
     wb_g3d: {
       requires: [],

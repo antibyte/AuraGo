@@ -403,7 +403,7 @@ const (
 // a QB file it resolves against the QB list with implicit narrowing
 // (qb_calls.go), and a BindPrelude overload becomes a prelude call.
 func (c *checker) builtinCall(name *ast.Ident, b *builtins.Builtin, args []ast.Expr) *Call {
-	if c.qbAt(name.S) && (builtins.IsDevice(b) || builtins.IsAI(b)) {
+	if c.qbAt(name.S) && (builtins.IsDevice(b) || builtins.IsAI(b) || builtins.IsSpeech(b)) {
 		c.report("WB4103", name.S, "feature", name.Name)
 		c.exprs(args)
 		return nil

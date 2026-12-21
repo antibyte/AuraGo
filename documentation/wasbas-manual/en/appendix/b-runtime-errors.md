@@ -837,6 +837,41 @@ End Try
 #### Fix
 Read the result only of a job that was not cancelled. [[Job.Success]] is False for a cancelled job and does not raise.
 
+## 95 · Speech model not available {#rt-95}
+
+{{runtime 95}}
+
+#### Cause
+[[Narrate]] or [[SpeechSound]] was called, and the speech model cannot run. The model may be missing where the program runs, its loading may have failed, the browser may lack WebAssembly SIMD, the engine may have stopped after repeated failures, or the run may have used up its speech time. The handbook runs its examples without the speech model.
+
+```basic runtime-error=95 title="A line without the speech model"
+Print "before"
+Narrate "Welcome aboard."
+Print "not printed"
+```
+```output
+before
+```
+
+#### Fix
+Call [[NarratorWait]] before the first line, and show the text instead when it returns False. A `Try` block around the call catches the error as well.
+
+## 96 · Speech voice not available {#rt-96}
+
+{{runtime 96}}
+
+#### Cause
+The *voice* argument of [[Narrate]] or [[SpeechSound]] fits no voice of the run's list. It is neither the name of a voice nor the language code of one. [[NarratorVoices]] gives the length of the list.
+
+```basic no-run title="A voice that is not in the list"
+If NarratorWait() Then
+    Narrate "Hello.", "Nobody"
+End If
+```
+
+#### Fix
+Use a name that [[NarratorVoice]] returns, a language code such as `"de"`, or `""` for the first voice.
+
 ## 1000 · Unhandled exception {#rt-1000}
 
 {{runtime 1000}}

@@ -290,6 +290,8 @@
   "wasbas.rt.92": "Modelo de IA indisponível",
   "wasbas.rt.93": "A solicitação de IA falhou",
   "wasbas.rt.94": "A tarefa de IA foi cancelada",
+  "wasbas.rt.95": "Modelo de voz indisponível",
+  "wasbas.rt.96": "Voz indisponível",
   "wasbas.rt.1000": "Unhandled exception",
   "wasbas.diag.WB1001": "Invalid character '{char}'",
   "wasbas.diag.WB1002": "Unterminated string literal",

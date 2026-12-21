@@ -92,6 +92,10 @@ Private Function __RuntimeText(number As Integer) As String
             Return "AI request failed"
         Case 94
             Return "AI job was cancelled"
+        Case 95
+            Return "Speech model not available"
+        Case 96
+            Return "Speech voice not available"
         Case 1000
             Return "Unhandled exception"
     End Select

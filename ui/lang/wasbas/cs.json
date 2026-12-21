@@ -290,6 +290,8 @@
   "wasbas.rt.92": "Model AI není k dispozici",
   "wasbas.rt.93": "Požadavek na AI selhal",
   "wasbas.rt.94": "Úloha AI byla zrušena",
+  "wasbas.rt.95": "Model řeči není k dispozici",
+  "wasbas.rt.96": "Hlas řeči není k dispozici",
   "wasbas.rt.1000": "Unhandled exception",
   "wasbas.diag.WB1001": "Invalid character '{char}'",
   "wasbas.diag.WB1002": "Unterminated string literal",

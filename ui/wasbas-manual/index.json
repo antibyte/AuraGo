@@ -13643,7 +13643,235 @@
     },
     "reference-n": {
       "chapter": "reference-n",
-      "title": "NetClose to Nothing"
+      "title": "Narrate to Nothing"
+    },
+    "ref-narrate": {
+      "chapter": "reference-n",
+      "title": "Narrate"
+    },
+    "ref-narrate--parameters": {
+      "chapter": "reference-n",
+      "title": "Parameters"
+    },
+    "ref-narrate--returns": {
+      "chapter": "reference-n",
+      "title": "Returns"
+    },
+    "ref-narrate--errors": {
+      "chapter": "reference-n",
+      "title": "Errors"
+    },
+    "ref-narrate--remarks": {
+      "chapter": "reference-n",
+      "title": "Remarks"
+    },
+    "ref-narrate--example": {
+      "chapter": "reference-n",
+      "title": "Example"
+    },
+    "ref-narrate--see-also": {
+      "chapter": "reference-n",
+      "title": "See also"
+    },
+    "ref-narrating": {
+      "chapter": "reference-n",
+      "title": "Narrating"
+    },
+    "ref-narrating--parameters": {
+      "chapter": "reference-n",
+      "title": "Parameters"
+    },
+    "ref-narrating--returns": {
+      "chapter": "reference-n",
+      "title": "Returns"
+    },
+    "ref-narrating--errors": {
+      "chapter": "reference-n",
+      "title": "Errors"
+    },
+    "ref-narrating--example": {
+      "chapter": "reference-n",
+      "title": "Example"
+    },
+    "ref-narrating--see-also": {
+      "chapter": "reference-n",
+      "title": "See also"
+    },
+    "ref-narrationlevel": {
+      "chapter": "reference-n",
+      "title": "NarrationLevel"
+    },
+    "ref-narrationlevel--parameters": {
+      "chapter": "reference-n",
+      "title": "Parameters"
+    },
+    "ref-narrationlevel--returns": {
+      "chapter": "reference-n",
+      "title": "Returns"
+    },
+    "ref-narrationlevel--errors": {
+      "chapter": "reference-n",
+      "title": "Errors"
+    },
+    "ref-narrationlevel--remarks": {
+      "chapter": "reference-n",
+      "title": "Remarks"
+    },
+    "ref-narrationlevel--example": {
+      "chapter": "reference-n",
+      "title": "Example"
+    },
+    "ref-narrationlevel--see-also": {
+      "chapter": "reference-n",
+      "title": "See also"
+    },
+    "ref-narratorlanguage": {
+      "chapter": "reference-n",
+      "title": "NarratorLanguage"
+    },
+    "ref-narratorlanguage--parameters": {
+      "chapter": "reference-n",
+      "title": "Parameters"
+    },
+    "ref-narratorlanguage--returns": {
+      "chapter": "reference-n",
+      "title": "Returns"
+    },
+    "ref-narratorlanguage--errors": {
+      "chapter": "reference-n",
+      "title": "Errors"
+    },
+    "ref-narratorlanguage--example": {
+      "chapter": "reference-n",
+      "title": "Example"
+    },
+    "ref-narratorlanguage--see-also": {
+      "chapter": "reference-n",
+      "title": "See also"
+    },
+    "ref-narratorprogress": {
+      "chapter": "reference-n",
+      "title": "NarratorProgress"
+    },
+    "ref-narratorprogress--parameters": {
+      "chapter": "reference-n",
+      "title": "Parameters"
+    },
+    "ref-narratorprogress--returns": {
+      "chapter": "reference-n",
+      "title": "Returns"
+    },
+    "ref-narratorprogress--errors": {
+      "chapter": "reference-n",
+      "title": "Errors"
+    },
+    "ref-narratorprogress--example": {
+      "chapter": "reference-n",
+      "title": "Example"
+    },
+    "ref-narratorprogress--see-also": {
+      "chapter": "reference-n",
+      "title": "See also"
+    },
+    "ref-narratorready": {
+      "chapter": "reference-n",
+      "title": "NarratorReady"
+    },
+    "ref-narratorready--parameters": {
+      "chapter": "reference-n",
+      "title": "Parameters"
+    },
+    "ref-narratorready--returns": {
+      "chapter": "reference-n",
+      "title": "Returns"
+    },
+    "ref-narratorready--errors": {
+      "chapter": "reference-n",
+      "title": "Errors"
+    },
+    "ref-narratorready--example": {
+      "chapter": "reference-n",
+      "title": "Example"
+    },
+    "ref-narratorready--see-also": {
+      "chapter": "reference-n",
+      "title": "See also"
+    },
+    "ref-narratorvoice": {
+      "chapter": "reference-n",
+      "title": "NarratorVoice"
+    },
+    "ref-narratorvoice--parameters": {
+      "chapter": "reference-n",
+      "title": "Parameters"
+    },
+    "ref-narratorvoice--returns": {
+      "chapter": "reference-n",
+      "title": "Returns"
+    },
+    "ref-narratorvoice--errors": {
+      "chapter": "reference-n",
+      "title": "Errors"
+    },
+    "ref-narratorvoice--example": {
+      "chapter": "reference-n",
+      "title": "Example"
+    },
+    "ref-narratorvoice--see-also": {
+      "chapter": "reference-n",
+      "title": "See also"
+    },
+    "ref-narratorvoices": {
+      "chapter": "reference-n",
+      "title": "NarratorVoices"
+    },
+    "ref-narratorvoices--parameters": {
+      "chapter": "reference-n",
+      "title": "Parameters"
+    },
+    "ref-narratorvoices--returns": {
+      "chapter": "reference-n",
+      "title": "Returns"
+    },
+    "ref-narratorvoices--errors": {
+      "chapter": "reference-n",
+      "title": "Errors"
+    },
+    "ref-narratorvoices--example": {
+      "chapter": "reference-n",
+      "title": "Example"
+    },
+    "ref-narratorvoices--see-also": {
+      "chapter": "reference-n",
+      "title": "See also"
+    },
+    "ref-narratorwait": {
+      "chapter": "reference-n",
+      "title": "NarratorWait"
+    },
+    "ref-narratorwait--parameters": {
+      "chapter": "reference-n",
+      "title": "Parameters"
+    },
+    "ref-narratorwait--returns": {
+      "chapter": "reference-n",
+      "title": "Returns"
+    },
+    "ref-narratorwait--errors": {
+      "chapter": "reference-n",
+      "title": "Errors"
+    },
+    "ref-narratorwait--remarks": {
+      "chapter": "reference-n",
+      "title": "Remarks"
+    },
+    "ref-narratorwait--example": {
+      "chapter": "reference-n",
+      "title": "Example"
+    },
+    "ref-narratorwait--see-also": {
+      "chapter": "reference-n",
+      "title": "See also"
     },
     "ref-netclose": {
       "chapter": "reference-n",
@@ -16813,6 +17041,34 @@
       "chapter": "reference-s",
       "title": "See also"
     },
+    "ref-speechsound": {
+      "chapter": "reference-s",
+      "title": "SpeechSound"
+    },
+    "ref-speechsound--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-speechsound--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-speechsound--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-speechsound--remarks": {
+      "chapter": "reference-s",
+      "title": "Remarks"
+    },
+    "ref-speechsound--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-speechsound--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
     "ref-speechvoice": {
       "chapter": "reference-s",
       "title": "SpeechVoice"
@@ -17458,6 +17714,30 @@
       "title": "Example"
     },
     "ref-stop--see-also": {
+      "chapter": "reference-s",
+      "title": "See also"
+    },
+    "ref-stopnarrating": {
+      "chapter": "reference-s",
+      "title": "StopNarrating"
+    },
+    "ref-stopnarrating--parameters": {
+      "chapter": "reference-s",
+      "title": "Parameters"
+    },
+    "ref-stopnarrating--returns": {
+      "chapter": "reference-s",
+      "title": "Returns"
+    },
+    "ref-stopnarrating--errors": {
+      "chapter": "reference-s",
+      "title": "Errors"
+    },
+    "ref-stopnarrating--example": {
+      "chapter": "reference-s",
+      "title": "Example"
+    },
+    "ref-stopnarrating--see-also": {
       "chapter": "reference-s",
       "title": "See also"
     },
@@ -22645,6 +22925,30 @@
       "chapter": "runtime-errors",
       "title": "Fix"
     },
+    "rt-95": {
+      "chapter": "runtime-errors",
+      "title": "95 · Speech model not available"
+    },
+    "rt-95--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-95--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
+    "rt-96": {
+      "chapter": "runtime-errors",
+      "title": "96 · Speech voice not available"
+    },
+    "rt-96--cause": {
+      "chapter": "runtime-errors",
+      "title": "Cause"
+    },
+    "rt-96--fix": {
+      "chapter": "runtime-errors",
+      "title": "Fix"
+    },
     "rt-1000": {
       "chapter": "runtime-errors",
       "title": "1000 · Unhandled exception"
@@ -23405,6 +23709,15 @@
     "mousez": "ref-mousez",
     "moveentity": "ref-moveentity",
     "mybase": "ref-mybase",
+    "narrate": "ref-narrate",
+    "narrating": "ref-narrating",
+    "narrationlevel": "ref-narrationlevel",
+    "narratorlanguage": "ref-narratorlanguage",
+    "narratorprogress": "ref-narratorprogress",
+    "narratorready": "ref-narratorready",
+    "narratorvoice": "ref-narratorvoice",
+    "narratorvoices": "ref-narratorvoices",
+    "narratorwait": "ref-narratorwait",
     "netclose": "ref-netclose",
     "neterror": "ref-neterror",
     "netstate": "ref-netstate",
@@ -23490,6 +23803,8 @@
     "rt92": "rt-92",
     "rt93": "rt-93",
     "rt94": "rt-94",
+    "rt95": "rt-95",
+    "rt96": "rt-96",
     "rtrim": "ref-rtrim",
     "rtrim$": "ref-rtrim",
     "runtimeerror": "cls-runtimeerror",
@@ -23573,6 +23888,7 @@
     "space$": "ref-space",
     "speak": "ref-speak",
     "speaking": "ref-speaking",
+    "speechsound": "ref-speechsound",
     "speechvoice": "ref-speechvoice",
     "sprite2d": "cls-sprite2d",
     "sprite2d.angle": "cls-sprite2d-angle",
@@ -23637,6 +23953,7 @@
     "static": "ref-static",
     "step": "ref-step",
     "stop": "ref-stop",
+    "stopnarrating": "ref-stopnarrating",
     "stopsound": "ref-stopsound",
     "stopspeech": "ref-stopspeech",
     "str": "ref-str",

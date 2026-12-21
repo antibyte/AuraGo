@@ -1034,6 +1034,42 @@ j.Cancel()
 <h4 id="rt-94--fix">Fix</h4>
 <p>Read the result only of a job that was not cancelled. <a class="wbm-xref" href="#cls-job-success" data-anchor="cls-job-success">Job.Success</a> is False for a cancelled job and does not raise.</p>
 </section>
+<section class="wbm-entry" data-anchor="rt-95">
+<h2 id="rt-95">95 · Speech model not available</h2>
+<div class="wbm-rt">
+<p><code class="wbm-code-badge">95</code> <span class="wbm-severity">Runtime error</span></p>
+<p class="wbm-template">Speech model not available</p>
+</div>
+<h4 id="rt-95--cause">Cause</h4>
+<p><a class="wbm-xref" href="#ref-narrate" data-anchor="ref-narrate">Narrate</a> or <a class="wbm-xref" href="#ref-speechsound" data-anchor="ref-speechsound">SpeechSound</a> was called, and the speech model cannot run. The model may be missing where the program runs, its loading may have failed, the browser may lack WebAssembly SIMD, the engine may have stopped after repeated failures, or the run may have used up its speech time. The handbook runs its examples without the speech model.</p>
+<figure class="wbm-example" data-example="runtime-errors-42" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A line without the speech model</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;before&quot;</span>
+<span class="hl-fn">Narrate</span> <span class="hl-str">&quot;Welcome aboard.&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;not printed&quot;</span></code></pre>
+<pre class="wbm-output">before</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-95" data-anchor="rt-95">Error 95</a>: Speech model not available.</p>
+</figure>
+<h4 id="rt-95--fix">Fix</h4>
+<p>Call <a class="wbm-xref" href="#ref-narratorwait" data-anchor="ref-narratorwait">NarratorWait</a> before the first line, and show the text instead when it returns False. A <code>Try</code> block around the call catches the error as well.</p>
+</section>
+<section class="wbm-entry" data-anchor="rt-96">
+<h2 id="rt-96">96 · Speech voice not available</h2>
+<div class="wbm-rt">
+<p><code class="wbm-code-badge">96</code> <span class="wbm-severity">Runtime error</span></p>
+<p class="wbm-template">Speech voice not available</p>
+</div>
+<h4 id="rt-96--cause">Cause</h4>
+<p>The <em>voice</em> argument of <a class="wbm-xref" href="#ref-narrate" data-anchor="ref-narrate">Narrate</a> or <a class="wbm-xref" href="#ref-speechsound" data-anchor="ref-speechsound">SpeechSound</a> fits no voice of the run's list. It is neither the name of a voice nor the language code of one. <a class="wbm-xref" href="#ref-narratorvoices" data-anchor="ref-narratorvoices">NarratorVoices</a> gives the length of the list.</p>
+<figure class="wbm-example" data-example="runtime-errors-43" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A voice that is not in the list</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">If</span> <span class="hl-fn">NarratorWait</span>() <span class="hl-kw">Then</span>
+    <span class="hl-fn">Narrate</span> <span class="hl-str">&quot;Hello.&quot;</span>, <span class="hl-str">&quot;Nobody&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+</figure>
+<h4 id="rt-96--fix">Fix</h4>
+<p>Use a name that <a class="wbm-xref" href="#ref-narratorvoice" data-anchor="ref-narratorvoice">NarratorVoice</a> returns, a language code such as <code>&quot;de&quot;</code>, or <code>&quot;&quot;</code> for the first voice.</p>
+</section>
 <section class="wbm-entry" data-anchor="rt-1000">
 <h2 id="rt-1000">1000 · Unhandled exception</h2>
 <div class="wbm-rt">
@@ -1045,15 +1081,15 @@ j.Cancel()
 <code>Exception</code>. The console reports the number 1000 with this message, and the text that the exception was created with is
 kept in its <code>Message</code> member. A <code>Catch</code> clause, bare or with a type, catches the exception. Inside a <code>Catch</code> clause,
 <code>Err.Number</code> gives 1000 for an exception of this kind, and <code>Err.Description</code> gives the message. See <a class="wbm-xref" href="#errors" data-anchor="errors">errors</a>.</p>
-<figure class="wbm-example" data-example="runtime-errors-42" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example B.42</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="runtime-errors-44" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example B.44</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;bad input&quot;</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-1000" data-anchor="rt-1000">Error 1000</a>: Unhandled exception.</p>
 </figure>
 <h4 id="rt-1000--fix">Fix</h4>
 <p>Catch the exception and handle it in the <code>Catch</code> clause:</p>
-<figure class="wbm-example" data-example="runtime-errors-43" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.43</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="runtime-errors-45" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.45</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Try</span>
     <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;bad input&quot;</span>)
 <span class="hl-kw">Catch</span> ex <span class="hl-kw">As</span> Exception

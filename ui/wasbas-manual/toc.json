@@ -7506,10 +7506,55 @@
         {
           "id": "reference-n",
           "label": "Reference N",
-          "title": "NetClose to Nothing",
-          "summary": "Manage HTTP requests and WebSockets, create objects and control program flow.",
+          "title": "Narrate to Nothing",
+          "summary": "Narrate text on the device, manage HTTP requests and WebSockets, create objects and control program flow.",
           "file": "chapters/reference-n.html",
           "sections": [
+            {
+              "id": "ref-narrate",
+              "title": "Narrate",
+              "level": 2
+            },
+            {
+              "id": "ref-narrating",
+              "title": "Narrating",
+              "level": 2
+            },
+            {
+              "id": "ref-narrationlevel",
+              "title": "NarrationLevel",
+              "level": 2
+            },
+            {
+              "id": "ref-narratorlanguage",
+              "title": "NarratorLanguage",
+              "level": 2
+            },
+            {
+              "id": "ref-narratorprogress",
+              "title": "NarratorProgress",
+              "level": 2
+            },
+            {
+              "id": "ref-narratorready",
+              "title": "NarratorReady",
+              "level": 2
+            },
+            {
+              "id": "ref-narratorvoice",
+              "title": "NarratorVoice",
+              "level": 2
+            },
+            {
+              "id": "ref-narratorvoices",
+              "title": "NarratorVoices",
+              "level": 2
+            },
+            {
+              "id": "ref-narratorwait",
+              "title": "NarratorWait",
+              "level": 2
+            },
             {
               "id": "ref-netclose",
               "title": "NetClose",
@@ -8251,6 +8296,11 @@
               "level": 2
             },
             {
+              "id": "ref-speechsound",
+              "title": "SpeechSound",
+              "level": 2
+            },
+            {
               "id": "ref-speechvoice",
               "title": "SpeechVoice",
               "level": 2
@@ -8568,6 +8618,11 @@
             {
               "id": "ref-stop",
               "title": "Stop",
+              "level": 2
+            },
+            {
+              "id": "ref-stopnarrating",
+              "title": "StopNarrating",
               "level": 2
             },
             {
@@ -10284,6 +10339,16 @@
             {
               "id": "rt-94",
               "title": "94 · AI job was cancelled",
+              "level": 2
+            },
+            {
+              "id": "rt-95",
+              "title": "95 · Speech model not available",
+              "level": 2
+            },
+            {
+              "id": "rt-96",
+              "title": "96 · Speech voice not available",
               "level": 2
             },
             {

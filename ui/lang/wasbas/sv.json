@@ -290,6 +290,8 @@
   "wasbas.rt.92": "AI-modellen är inte tillgänglig",
   "wasbas.rt.93": "AI-begäran misslyckades",
   "wasbas.rt.94": "AI-jobbet avbröts",
+  "wasbas.rt.95": "Talmodellen är inte tillgänglig",
+  "wasbas.rt.96": "Talrösten är inte tillgänglig",
   "wasbas.rt.1000": "Unhandled exception",
   "wasbas.diag.WB1001": "Invalid character '{char}'",
   "wasbas.diag.WB1002": "Unterminated string literal",

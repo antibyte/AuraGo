@@ -43,7 +43,7 @@ const BUDGET_FILES = [
   path.join(ROOT, 'scripts', 'wasbas', 'test-runner-unit.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-g3d-unit.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-studio.mjs'),
-  ...['synth', 'synth-dsp', 'midi', 'mod', 'bfxr', 'speech', 'par'].map(name => path.join(RUNTIME_DIR, name + '.js')),
+  ...['synth', 'synth-dsp', 'midi', 'mod', 'bfxr', 'speech', 'par', 'tts'].map(name => path.join(RUNTIME_DIR, name + '.js')),
 ];
 
 function hexBytes(hex) {

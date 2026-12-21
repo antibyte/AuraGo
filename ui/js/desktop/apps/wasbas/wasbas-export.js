@@ -154,6 +154,7 @@
         if (uses('wb_speech')) extra.push('speech');
         if (uses('wb_mic')) extra.push('mic');
         if (uses('wb_cam')) extra.push('cam');
+        if (uses('wb_tts')) extra.push('tts');
         const llm = imports.includes('wb_ai.llm');
         const cactus = imports.some(name => name.startsWith('wb_ai.') && name !== 'wb_ai.llm');
         const ai = llm || cactus;

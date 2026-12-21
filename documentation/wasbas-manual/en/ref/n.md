@@ -1,10 +1,280 @@
 ---
 id: reference-n
-title: NetClose to Nothing
-summary: Manage HTTP requests and WebSockets, create objects and control program flow.
+title: Narrate to Nothing
+summary: Narrate text on the device, manage HTTP requests and WebSockets, create objects and control program flow.
 ---
 
-Each program run gets its own request handles. The first request asks for permission per method and destination origin for the rest of that run. Denial blocks further requests. Stopping releases the handles and permissions. The reference interpreter and Node host stay offline.
+The Narrate and Narrator entries speak text with the speech model on the device. For the network entries, each program run gets its own request handles. The first request asks for permission per method and destination origin for the rest of that run. Denial blocks further requests. Stopping releases the handles and permissions. The reference interpreter and Node host stay offline.
+
+## Narrate {#ref-narrate}
+
+{{signatures Narrate}}
+
+Queues a line for the speech model and returns at once. Lines are heard in the order they were queued. The model runs where the program runs, so the text is not sent to a speech service.
+
+#### Parameters
+- *text* — 1 to 2,000 characters, counted as [[Len]] counts them.
+- *voice* — a voice name such as `"Nele"` in any case, or a language code such as `"de"` for the first voice of that language. `""` picks the first voice of the list.
+- *language* — the text rules: `"en"`, `"fr"`, `"de"`, `"es"` or `"pt"`. `""` uses the language of the voice.
+
+#### Returns
+None.
+
+#### Errors
+- [[rt5]] for an empty or too long text, or another language code.
+- [[rt95]] when the speech model is not available.
+- [[rt96]] when no voice fits *voice*.
+- [[rt7]] when 16 lines are waiting.
+
+#### Remarks
+- The page may still be loading the model when the program starts. A line from that time waits. If the model or the voice then turns out to be missing, the line is dropped without an error, and later calls raise the error. Call [[NarratorWait]] first to get the error for the first line too.
+- [[Speak]] uses the browser's own voices instead. [[StopNarrating]] stops the narration.
+
+#### Example
+```basic no-run
+If NarratorWait() Then
+    Narrate "Willkommen an Bord.", "Nele"
+Else
+    Print "Willkommen an Bord."
+End If
+```
+
+#### See also
+[[Narrating]] · [[NarrationLevel]] · [[SpeechSound]] · [[NarratorVoices]] · [[sound]]
+
+## Narrating {#ref-narrating}
+
+{{signatures Narrating}}
+
+True while a line from [[Narrate]] is waiting or being heard.
+
+#### Parameters
+None.
+
+#### Returns
+A `Boolean`. Without the speech model it is False.
+
+#### Errors
+None.
+
+#### Example
+```basic no-run
+Narrate "The gate opens."
+Do While Narrating()
+    Flip
+Loop
+Print "The gate is open."
+```
+
+#### See also
+[[Narrate]] · [[NarrationLevel]] · [[StopNarrating]]
+
+## NarrationLevel {#ref-narrationlevel}
+
+{{signatures NarrationLevel}}
+
+The loudness of the narration that is heard now, from 0 to 1. A mouth, a light or a meter can follow it.
+
+#### Parameters
+None.
+
+#### Returns
+A `Double` from 0 to 1. It is 0 between lines and without the speech model.
+
+#### Errors
+None.
+
+#### Remarks
+The value follows what comes out of the speakers, not what is being made, so a picture that uses it stays in time with the voice.
+
+#### Example
+```basic no-run
+' A mouth that opens with the voice
+Screen 320, 240
+Narrate "Hello, traveller."
+Do While Narrating()
+    Cls RGB(20, 20, 40)
+    Ellipse 160, 120, 40, 4 + 30 * NarrationLevel(), RGB(200, 60, 60)
+    Flip
+Loop
+```
+
+#### See also
+[[Narrating]] · [[Narrate]] · [[SoundLevel]]
+
+## NarratorLanguage {#ref-narratorlanguage}
+
+{{signatures NarratorLanguage}}
+
+Returns the language code of the voice at *index*: `"en"`, `"fr"`, `"de"`, `"es"` or `"pt"`.
+
+#### Parameters
+- *index* — position in the voice list, starting at 0.
+
+#### Returns
+A `String`, empty when there is no voice at *index*.
+
+#### Errors
+None.
+
+#### Example
+```basic
+' Without the speech model there is no voice 0
+Print "[" & NarratorLanguage(0) & "]"
+```
+```output
+[]
+```
+
+#### See also
+[[NarratorVoice]] · [[NarratorVoices]] · [[Narrate]]
+
+## NarratorProgress {#ref-narratorprogress}
+
+{{signatures NarratorProgress}}
+
+How far the speech model and its voices have loaded, from 0 to 1.
+
+#### Parameters
+None.
+
+#### Returns
+A `Double` from 0 to 1. It is 0 without the speech model.
+
+#### Errors
+None.
+
+#### Example
+```basic
+' Without the speech model the progress stays 0
+Print "Speech model: " & Int(NarratorProgress() * 100) & " %"
+```
+```output
+Speech model: 0 %
+```
+
+#### See also
+[[NarratorReady]] · [[NarratorWait]]
+
+## NarratorReady {#ref-narratorready}
+
+{{signatures NarratorReady}}
+
+True when the speech model and its voices are loaded. Unlike [[NarratorWait]] it does not wait.
+
+#### Parameters
+None.
+
+#### Returns
+A `Boolean`. Without the speech model it is False.
+
+#### Errors
+None.
+
+#### Example
+```basic
+' Without the speech model the narrator is never ready
+Print NarratorReady()
+```
+```output
+False
+```
+
+#### See also
+[[NarratorWait]] · [[NarratorProgress]]
+
+## NarratorVoice {#ref-narratorvoice}
+
+{{signatures NarratorVoice}}
+
+Returns the name of the voice at *index*. The name can be passed as the *voice* argument of [[Narrate]] and [[SpeechSound]].
+
+#### Parameters
+- *index* — position in the voice list, starting at 0.
+
+#### Returns
+A `String`, empty when there is no voice at *index*.
+
+#### Errors
+None.
+
+#### Example
+```basic
+' Without the speech model there is no voice 0
+Print "[" & NarratorVoice(0) & "]"
+```
+```output
+[]
+```
+
+#### See also
+[[NarratorVoices]] · [[NarratorLanguage]] · [[Narrate]]
+
+## NarratorVoices {#ref-narratorvoices}
+
+{{signatures NarratorVoices}}
+
+Returns the number of voices this run can use. The voices are numbered from 0, in the order of the catalogue.
+
+#### Parameters
+None.
+
+#### Returns
+An `Integer`. It is 0 until the voices are loaded, and without the speech model.
+
+#### Errors
+None.
+
+#### Example
+```basic
+' Lists the voices; the handbook runs without the speech model
+Dim n As Integer = NarratorVoices()
+Dim i As Integer
+For i = 0 To n - 1
+    Print NarratorVoice(i) & " (" & NarratorLanguage(i) & ")"
+Next
+Print n & " voices"
+```
+```output
+0 voices
+```
+
+#### See also
+[[NarratorVoice]] · [[NarratorLanguage]] · [[NarratorWait]]
+
+## NarratorWait {#ref-narratorwait}
+
+{{signatures NarratorWait}}
+
+Waits until the speech model and its voices are loaded. It returns True when narration can start and False when the speech model is not available. Without the model it returns False at once.
+
+#### Parameters
+None.
+
+#### Returns
+A `Boolean`: True when the speech model is ready.
+
+#### Errors
+None. After False, [[Narrate]] and [[SpeechSound]] raise [[rt95]].
+
+#### Remarks
+[[NarratorReady]] checks without waiting, and [[NarratorProgress]] reports how far the loading has come.
+
+#### Example
+```basic
+' Without the speech model the text is printed instead
+If NarratorWait() Then
+    Narrate "Welcome aboard."
+Else
+    Print "Welcome aboard."
+End If
+```
+```output
+Welcome aboard.
+```
+
+#### See also
+[[Narrate]] · [[NarratorReady]] · [[rt95]]
 
 ## NetClose {#ref-netclose}
 

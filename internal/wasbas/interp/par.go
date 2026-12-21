@@ -401,11 +401,12 @@ func (it *interp) parShutdown() {
 }
 
 // refusedInThread reports whether a host module raises error 73 inside a thread instance. The browser refuses every
-// non-core host import in a thread worker (par.js createWorkerHost); Go covers the modules of the AI and media
-// feature here. The older modules (graphics, sound, network) are not covered yet: widening the rule is this list.
+// non-core host import in a thread worker (par.js createWorkerHost); Go covers the modules of the AI, media and
+// speech features here. The older modules (graphics, sound, network) are not covered yet: widening the rule is this
+// list.
 func refusedInThread(module string) bool {
 	switch module {
-	case "wb_ai", "wb_mic", "wb_cam":
+	case "wb_ai", "wb_mic", "wb_cam", "wb_tts":
 		return true
 	}
 	return false

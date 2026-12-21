@@ -147,6 +147,9 @@ func (it *interp) hostCall(mc *host.Machine, h *ir.HostImport, args []any) []any
 		if res, ok := it.aiCall(mc, h, args); ok {
 			return res
 		}
+		if res, ok := it.ttsCall(h, args); ok {
+			return res
+		}
 		if res, ok := it.mediaCall(mc, h, args); ok {
 			return res
 		}

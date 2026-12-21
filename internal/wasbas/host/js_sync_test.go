@@ -44,6 +44,7 @@ var jsImportFiles = []struct{ module, file string }{
 	{"wb_mic", "mic.js"},
 	{"wb_cam", "cam.js"},
 	{"wb_ai", "ai.js"},
+	{"wb_tts", "tts.js"},
 }
 
 func readRuntimeJS(t *testing.T, name string) string {

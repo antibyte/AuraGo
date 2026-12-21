@@ -11493,9 +11493,81 @@
       "id": "reference-n",
       "chapter": "reference-n",
       "kind": "chapter",
-      "title": "NetClose to Nothing",
-      "text": "Manage HTTP requests and WebSockets, create objects and control program flow.",
+      "title": "Narrate to Nothing",
+      "text": "Narrate text on the device, manage HTTP requests and WebSockets, create objects and control program flow.",
       "words": ""
+    },
+    {
+      "id": "ref-narrate",
+      "chapter": "reference-n",
+      "kind": "ref",
+      "title": "Narrate",
+      "text": "Queues a line for the speech model and returns at once. Lines are heard in the order they were queued. The model runs where the program runs, so the text is not sent to a speech service. text — 1 to 2,000 characters, counted as Len counts them. voice — a voice name such as \"Nele\" in any case, or a…",
+      "words": "language code de first of that picks list rules en fr es pt uses none rt5 an empty too long another rt95 when available rt96 no fits rt7 16 waiting page may still be loading starts from time waits if then turns out missing dropped without error later calls raise call narratorwait get speak browser s own voices instead stopnarrating stops narration narrating narrationlevel speechsound narratorvoices sound"
+    },
+    {
+      "id": "ref-narrating",
+      "chapter": "reference-n",
+      "kind": "ref",
+      "title": "Narrating",
+      "text": "True while a line from Narrate is waiting or being heard. None. A Boolean. Without the speech model it is False. None. Narrate · NarrationLevel · StopNarrating",
+      "words": ""
+    },
+    {
+      "id": "ref-narrationlevel",
+      "chapter": "reference-n",
+      "kind": "ref",
+      "title": "NarrationLevel",
+      "text": "The loudness of the narration that is heard now, from 0 to 1. A mouth, a light or a meter can follow it. None. A Double from 0 to 1. It is 0 between lines and without the speech model. None. The value follows what comes out of the speakers, not what is being made, so a picture that uses it stays in…",
+      "words": "time with voice narrating narrate soundlevel"
+    },
+    {
+      "id": "ref-narratorlanguage",
+      "chapter": "reference-n",
+      "kind": "ref",
+      "title": "NarratorLanguage",
+      "text": "Returns the language code of the voice at index: \"en\", \"fr\", \"de\", \"es\" or \"pt\". index — position in the voice list, starting at 0. A String, empty when there is no voice at index. None. NarratorVoice · NarratorVoices · Narrate",
+      "words": ""
+    },
+    {
+      "id": "ref-narratorprogress",
+      "chapter": "reference-n",
+      "kind": "ref",
+      "title": "NarratorProgress",
+      "text": "How far the speech model and its voices have loaded, from 0 to 1. None. A Double from 0 to 1. It is 0 without the speech model. None. NarratorReady · NarratorWait",
+      "words": ""
+    },
+    {
+      "id": "ref-narratorready",
+      "chapter": "reference-n",
+      "kind": "ref",
+      "title": "NarratorReady",
+      "text": "True when the speech model and its voices are loaded. Unlike NarratorWait it does not wait. None. A Boolean. Without the speech model it is False. None. NarratorWait · NarratorProgress",
+      "words": ""
+    },
+    {
+      "id": "ref-narratorvoice",
+      "chapter": "reference-n",
+      "kind": "ref",
+      "title": "NarratorVoice",
+      "text": "Returns the name of the voice at index. The name can be passed as the voice argument of Narrate and SpeechSound. index — position in the voice list, starting at 0. A String, empty when there is no voice at index. None. NarratorVoices · NarratorLanguage · Narrate",
+      "words": ""
+    },
+    {
+      "id": "ref-narratorvoices",
+      "chapter": "reference-n",
+      "kind": "ref",
+      "title": "NarratorVoices",
+      "text": "Returns the number of voices this run can use. The voices are numbered from 0, in the order of the catalogue. None. An Integer. It is 0 until the voices are loaded, and without the speech model. None. NarratorVoice · NarratorLanguage · NarratorWait",
+      "words": ""
+    },
+    {
+      "id": "ref-narratorwait",
+      "chapter": "reference-n",
+      "kind": "ref",
+      "title": "NarratorWait",
+      "text": "Waits until the speech model and its voices are loaded. It returns True when narration can start and False when the speech model is not available. Without the model it returns False at once. None. A Boolean: True when the speech model is ready. None. After False, Narrate and SpeechSound raise rt95.…",
+      "words": "narratorready checks waiting narratorprogress reports how far loading has come"
     },
     {
       "id": "ref-netclose",
@@ -12650,6 +12722,14 @@
       "words": ""
     },
     {
+      "id": "ref-speechsound",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "SpeechSound",
+      "text": "Makes the whole text into a new sound with the speech model and returns its handle. The program waits until the sound is ready. The handle works like one from LoadSound with PlaySound, LoopSound, EmitSound, SoundDuration, SoundPlaying and Transcribe. text — 1 to 2,000 characters, counted as Len cou…",
+      "words": "counts them voice name language code or for narrate en fr de es pt an integer of rt5 empty too long another more than 120 seconds audio rt95 when not available rt96 no fits request runs after line that heard now before lines queued same give each time narratorwait"
+    },
+    {
       "id": "ref-speechvoice",
       "chapter": "reference-s",
       "kind": "ref",
@@ -13160,6 +13240,14 @@
       "title": "Stop",
       "text": "Statement Stop is a statement of the language, but this build generates no code for it. It does not pause the program, and it does not end it. The program goes on with the next statement. None. None. The parser accepts Stop wherever a statement can stand, and the checker reports nothing for it. The…",
       "words": "generator emits instructions so costs when runs ide s button shift f5 key ends run that command to use structure taught in qbasic halts returns editor wasbas must halt uses"
+    },
+    {
+      "id": "ref-stopnarrating",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "StopNarrating",
+      "text": "Stops the line that is heard now and clears the queue of Narrate. Without the speech model it does nothing. None. None. None. Narrate · Narrating · StopSpeech",
+      "words": ""
     },
     {
       "id": "ref-stopsound",
@@ -15848,6 +15936,22 @@
       "title": "94 · AI job was cancelled",
       "text": "The Job.Result of a job that Job.Cancel stopped. A queued job is removed, and the answer of a running job is dropped. The error is raised on every read. A job that had finished before the cancel keeps its value. Read the result only of a job that was not cancelled. Job.Success is False for a cancel…",
       "words": "does raise"
+    },
+    {
+      "id": "rt-95",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "95 · Speech model not available",
+      "text": "Narrate or SpeechSound was called, and the speech model cannot run. The model may be missing where the program runs, its loading may have failed, the browser may lack WebAssembly SIMD, the engine may have stopped after repeated failures, or the run may have used up its speech time. The handbook run…",
+      "words": "examples without call narratorwait before first line show text instead when it returns false a try block around catches error as well"
+    },
+    {
+      "id": "rt-96",
+      "chapter": "runtime-errors",
+      "kind": "rt",
+      "title": "96 · Speech voice not available",
+      "text": "The voice argument of Narrate or SpeechSound fits no voice of the run's list. It is neither the name of a voice nor the language code of one. NarratorVoices gives the length of the list. Use a name that NarratorVoice returns, a language code such as \"de\", or \"\" for the first voice.",
+      "words": ""
     },
     {
       "id": "rt-1000",

@@ -54,6 +54,9 @@ type Options struct {
 	// AIBudget is the time all provider calls of a run may take together; 0 means 300 s.
 	// The time a call takes is not counted against Timeout.
 	AIBudget time.Duration
+	// Speech is the engine behind the wb_tts rows; nil means no speech model (Narrate and SpeechSound raise 95).
+	// Its creator closes it. Until the engine rows exist (stage 4) the rows answer as for nil.
+	Speech Speech
 }
 
 // RuntimeError is a BASIC runtime error that stopped the program.
@@ -89,7 +92,7 @@ type Result struct {
 	QBFrame       host.QBFrame
 }
 
-var runtimeMessages = map[int]string{3: "Return without GoSub", 4: "Out of DATA", 5: "Illegal function call", 6: "Overflow", 7: "Out of memory", 9: "Subscript out of range", 11: "Division by zero", 13: "Type mismatch", 20: "Resume without error", 28: "Out of stack space", 52: "Bad file name or number", 53: "File not found", 54: "Bad file mode", 55: "File already open", 61: "Disk full", 62: "Input past end of file", 64: "Bad file name", 67: "Too many files", 73: "Advanced feature unavailable", 80: "Thread was cancelled", 81: "Deadlock", 91: "Object variable not set", 92: "AI model not available", 93: "AI request failed", 94: "AI job was cancelled", 1000: "Unhandled exception"}
+var runtimeMessages = map[int]string{3: "Return without GoSub", 4: "Out of DATA", 5: "Illegal function call", 6: "Overflow", 7: "Out of memory", 9: "Subscript out of range", 11: "Division by zero", 13: "Type mismatch", 20: "Resume without error", 28: "Out of stack space", 52: "Bad file name or number", 53: "File not found", 54: "Bad file mode", 55: "File already open", 61: "Disk full", 62: "Input past end of file", 64: "Bad file name", 67: "Too many files", 73: "Advanced feature unavailable", 80: "Thread was cancelled", 81: "Deadlock", 91: "Object variable not set", 92: "AI model not available", 93: "AI request failed", 94: "AI job was cancelled", 95: "Speech model not available", 96: "Speech voice not available", 1000: "Unhandled exception"}
 
 // runtimeMessage mirrors diag.RuntimeMessage (interp may not import diag).
 func runtimeMessage(n int) string {

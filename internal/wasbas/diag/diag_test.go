@@ -147,6 +147,8 @@ func TestRuntimeMessage(t *testing.T) {
 		{92, "AI model not available"},
 		{93, "AI request failed"},
 		{94, "AI job was cancelled"},
+		{95, "Speech model not available"},
+		{96, "Speech voice not available"},
 		{1000, "Unhandled exception"},
 		{1234, "Runtime error 1234"},
 		{0, "Runtime error 0"},

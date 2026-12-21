@@ -2475,6 +2475,39 @@ Loop
 #### See also
 [[Speak]] · [[StopSpeech]] · [[sound]]
 
+## SpeechSound {#ref-speechsound}
+
+{{signatures SpeechSound}}
+
+Makes the whole text into a new sound with the speech model and returns its handle. The program waits until the sound is ready. The handle works like one from [[LoadSound]] with [[PlaySound]], [[LoopSound]], [[EmitSound]], [[SoundDuration]], [[SoundPlaying]] and [[Transcribe]].
+
+#### Parameters
+- *text* — 1 to 2,000 characters, counted as [[Len]] counts them.
+- *voice* — a voice name, a language code or `""`, as for [[Narrate]].
+- *language* — `"en"`, `"fr"`, `"de"`, `"es"`, `"pt"` or `""`, as for [[Narrate]].
+
+#### Returns
+An `Integer`: the handle of the new sound.
+
+#### Errors
+- [[rt5]] for an empty or too long text, another language code, or more than 120 seconds of audio.
+- [[rt95]] when the speech model is not available.
+- [[rt96]] when no voice fits *voice*.
+
+#### Remarks
+- The request runs after the line that is heard now and before the lines that [[Narrate]] queued.
+- The same text, voice and language give the same sound each time.
+
+#### Example
+```basic no-run
+' A door that announces itself
+Dim door As Integer = SpeechSound("Door open.", "Anton")
+PlaySound door
+```
+
+#### See also
+[[Narrate]] · [[PlaySound]] · [[NarratorWait]] · [[sound]]
+
 ## SpeechVoice {#ref-speechvoice}
 
 {{signatures SpeechVoice}}
@@ -3588,6 +3621,34 @@ two
 
 #### See also
 [[End]] · [[structure]]
+
+## StopNarrating {#ref-stopnarrating}
+
+{{signatures StopNarrating}}
+
+Stops the line that is heard now and clears the queue of [[Narrate]]. Without the speech model it does nothing.
+
+#### Parameters
+None.
+
+#### Returns
+None.
+
+#### Errors
+None.
+
+#### Example
+```basic
+' Afterwards nothing is heard
+StopNarrating
+Print Narrating()
+```
+```output
+False
+```
+
+#### See also
+[[Narrate]] · [[Narrating]] · [[StopSpeech]]
 
 ## StopSound {#ref-stopsound}
 

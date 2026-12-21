@@ -28129,8 +28129,206 @@
       "id": "reference-n-1",
       "chapter": "reference-n",
       "source": "en/ref/n.md",
-      "line": 28,
+      "line": 34,
       "title": "Example N.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "If NarratorWait() Then\n    Narrate \"Willkommen an Bord.\", \"Nele\"\nElse\n    Print \"Willkommen an Bord.\"\nEnd If\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-n-2",
+      "chapter": "reference-n",
+      "source": "en/ref/n.md",
+      "line": 61,
+      "title": "Example N.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Narrate \"The gate opens.\"\nDo While Narrating()\n    Flip\nLoop\nPrint \"The gate is open.\"\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-n-3",
+      "chapter": "reference-n",
+      "source": "en/ref/n.md",
+      "line": 91,
+      "title": "Example N.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A mouth that opens with the voice\nScreen 320, 240\nNarrate \"Hello, traveller.\"\nDo While Narrating()\n    Cls RGB(20, 20, 40)\n    Ellipse 160, 120, 40, 4 + 30 * NarrationLevel(), RGB(200, 60, 60)\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-n-4",
+      "chapter": "reference-n",
+      "source": "en/ref/n.md",
+      "line": 121,
+      "title": "Example N.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Without the speech model there is no voice 0\nPrint \"[\" & NarratorLanguage(0) & \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-n-5",
+      "chapter": "reference-n",
+      "source": "en/ref/n.md",
+      "line": 148,
+      "title": "Example N.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Without the speech model the progress stays 0\nPrint \"Speech model: \" & Int(NarratorProgress() * 100) & \" %\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Speech model: 0 %\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-n-6",
+      "chapter": "reference-n",
+      "source": "en/ref/n.md",
+      "line": 175,
+      "title": "Example N.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Without the speech model the narrator is never ready\nPrint NarratorReady()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-n-7",
+      "chapter": "reference-n",
+      "source": "en/ref/n.md",
+      "line": 202,
+      "title": "Example N.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Without the speech model there is no voice 0\nPrint \"[\" & NarratorVoice(0) & \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-n-8",
+      "chapter": "reference-n",
+      "source": "en/ref/n.md",
+      "line": 229,
+      "title": "Example N.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Lists the voices; the handbook runs without the speech model\nDim n As Integer = NarratorVoices()\nDim i As Integer\nFor i = 0 To n - 1\n    Print NarratorVoice(i) & \" (\" & NarratorLanguage(i) & \")\"\nNext\nPrint n & \" voices\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "0 voices\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-n-9",
+      "chapter": "reference-n",
+      "source": "en/ref/n.md",
+      "line": 264,
+      "title": "Example N.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Without the speech model the text is printed instead\nIf NarratorWait() Then\n    Narrate \"Welcome aboard.\"\nElse\n    Print \"Welcome aboard.\"\nEnd If\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Welcome aboard.\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-n-10",
+      "chapter": "reference-n",
+      "source": "en/ref/n.md",
+      "line": 298,
+      "title": "Example N.10",
       "files": [
         {
           "name": "main.bas",
@@ -28148,11 +28346,11 @@
       "image": ""
     },
     {
-      "id": "reference-n-2",
+      "id": "reference-n-11",
       "chapter": "reference-n",
       "source": "en/ref/n.md",
-      "line": 58,
-      "title": "Example N.2",
+      "line": 328,
+      "title": "Example N.11",
       "files": [
         {
           "name": "main.bas",
@@ -28170,11 +28368,11 @@
       "image": ""
     },
     {
-      "id": "reference-n-3",
+      "id": "reference-n-12",
       "chapter": "reference-n",
       "source": "en/ref/n.md",
-      "line": 87,
-      "title": "Example N.3",
+      "line": 357,
+      "title": "Example N.12",
       "files": [
         {
           "name": "main.bas",
@@ -28192,11 +28390,11 @@
       "image": ""
     },
     {
-      "id": "reference-n-4",
+      "id": "reference-n-13",
       "chapter": "reference-n",
       "source": "en/ref/n.md",
-      "line": 134,
-      "title": "Example N.4",
+      "line": 404,
+      "title": "Example N.13",
       "files": [
         {
           "name": "main.bas",
@@ -28214,11 +28412,11 @@
       "image": ""
     },
     {
-      "id": "reference-n-5",
+      "id": "reference-n-14",
       "chapter": "reference-n",
       "source": "en/ref/n.md",
-      "line": 154,
-      "title": "Example N.5",
+      "line": 424,
+      "title": "Example N.14",
       "files": [
         {
           "name": "main.bas",
@@ -28236,11 +28434,11 @@
       "image": ""
     },
     {
-      "id": "reference-n-6",
+      "id": "reference-n-15",
       "chapter": "reference-n",
       "source": "en/ref/n.md",
-      "line": 203,
-      "title": "Example N.6",
+      "line": 473,
+      "title": "Example N.15",
       "files": [
         {
           "name": "main.bas",
@@ -28258,11 +28456,11 @@
       "image": ""
     },
     {
-      "id": "reference-n-7",
+      "id": "reference-n-16",
       "chapter": "reference-n",
       "source": "en/ref/n.md",
-      "line": 223,
-      "title": "Example N.7",
+      "line": 493,
+      "title": "Example N.16",
       "files": [
         {
           "name": "main.bas",
@@ -28280,11 +28478,11 @@
       "image": ""
     },
     {
-      "id": "reference-n-8",
+      "id": "reference-n-17",
       "chapter": "reference-n",
       "source": "en/ref/n.md",
-      "line": 232,
-      "title": "Example N.8",
+      "line": 502,
+      "title": "Example N.17",
       "files": [
         {
           "name": "main.bas",
@@ -28302,11 +28500,11 @@
       "image": ""
     },
     {
-      "id": "reference-n-9",
+      "id": "reference-n-18",
       "chapter": "reference-n",
       "source": "en/ref/n.md",
-      "line": 271,
-      "title": "Example N.9",
+      "line": 541,
+      "title": "Example N.18",
       "files": [
         {
           "name": "main.bas",
@@ -28324,11 +28522,11 @@
       "image": ""
     },
     {
-      "id": "reference-n-10",
+      "id": "reference-n-19",
       "chapter": "reference-n",
       "source": "en/ref/n.md",
-      "line": 309,
-      "title": "Example N.10",
+      "line": 579,
+      "title": "Example N.19",
       "files": [
         {
           "name": "main.bas",
@@ -28346,11 +28544,11 @@
       "image": ""
     },
     {
-      "id": "reference-n-11",
+      "id": "reference-n-20",
       "chapter": "reference-n",
       "source": "en/ref/n.md",
-      "line": 328,
-      "title": "Example N.11",
+      "line": 598,
+      "title": "Example N.20",
       "files": [
         {
           "name": "main.bas",
@@ -32177,8 +32375,30 @@
       "id": "reference-s-93",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2497,
+      "line": 2502,
       "title": "Example S.93",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A door that announces itself\nDim door As Integer = SpeechSound(\"Door open.\", \"Anton\")\nPlaySound door\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-94",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 2530,
+      "title": "Example S.94",
       "files": [
         {
           "name": "main.bas",
@@ -32196,11 +32416,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-94",
+      "id": "reference-s-95",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2983,
-      "title": "Example S.94",
+      "line": 3016,
+      "title": "Example S.95",
       "files": [
         {
           "name": "main.bas",
@@ -32218,11 +32438,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-95",
+      "id": "reference-s-96",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 2993,
-      "title": "Example S.95",
+      "line": 3026,
+      "title": "Example S.96",
       "files": [
         {
           "name": "main.bas",
@@ -32240,11 +32460,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-96",
+      "id": "reference-s-97",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3027,
-      "title": "Example S.96",
+      "line": 3060,
+      "title": "Example S.97",
       "files": [
         {
           "name": "main.bas",
@@ -32262,11 +32482,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-97",
+      "id": "reference-s-98",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3069,
-      "title": "Example S.97",
+      "line": 3102,
+      "title": "Example S.98",
       "files": [
         {
           "name": "main.bas",
@@ -32284,11 +32504,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-98",
+      "id": "reference-s-99",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3102,
-      "title": "Example S.98",
+      "line": 3135,
+      "title": "Example S.99",
       "files": [
         {
           "name": "main.bas",
@@ -32306,11 +32526,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-99",
+      "id": "reference-s-100",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3136,
-      "title": "Example S.99",
+      "line": 3169,
+      "title": "Example S.100",
       "files": [
         {
           "name": "main.bas",
@@ -32328,11 +32548,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-100",
+      "id": "reference-s-101",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3170,
-      "title": "Example S.100",
+      "line": 3203,
+      "title": "Example S.101",
       "files": [
         {
           "name": "main.bas",
@@ -32350,11 +32570,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-101",
+      "id": "reference-s-102",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3207,
-      "title": "Example S.101",
+      "line": 3240,
+      "title": "Example S.102",
       "files": [
         {
           "name": "main.bas",
@@ -32372,11 +32592,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-102",
+      "id": "reference-s-103",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3219,
-      "title": "Example S.102",
+      "line": 3252,
+      "title": "Example S.103",
       "files": [
         {
           "name": "main.bas",
@@ -32394,11 +32614,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-103",
+      "id": "reference-s-104",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3253,
-      "title": "Example S.103",
+      "line": 3286,
+      "title": "Example S.104",
       "files": [
         {
           "name": "main.bas",
@@ -32416,11 +32636,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-104",
+      "id": "reference-s-105",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3292,
-      "title": "Example S.104",
+      "line": 3325,
+      "title": "Example S.105",
       "files": [
         {
           "name": "main.bas",
@@ -32438,11 +32658,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-105",
+      "id": "reference-s-106",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3326,
-      "title": "Example S.105",
+      "line": 3359,
+      "title": "Example S.106",
       "files": [
         {
           "name": "main.bas",
@@ -32460,37 +32680,15 @@
       "image": ""
     },
     {
-      "id": "reference-s-106",
-      "chapter": "reference-s",
-      "source": "en/ref/s.md",
-      "line": 3362,
-      "title": "Example S.106",
-      "files": [
-        {
-          "name": "main.bas",
-          "text": "Type Order\n    Item As String\n    Count As Integer\nEnd Type\nDim sample As Order\nDim j As Job(Of Order) = StartExtract(\"two oranges\", sample)\nj.Wait()\nDim o As Order = j.Result\nPrint o.Item\n"
-        }
-      ],
-      "mode": "no-run",
-      "stdin": "",
-      "keys": "",
-      "hold": [],
-      "frames": 0,
-      "output": null,
-      "error": "",
-      "runtimeError": 0,
-      "image": ""
-    },
-    {
       "id": "reference-s-107",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3404,
+      "line": 3395,
       "title": "Example S.107",
       "files": [
         {
           "name": "main.bas",
-          "text": "Dim snd As Integer = LoadSound(\"assets/speech.wav\")\nDim j As Job(Of Transcript) = StartTranscribe(snd, \"de\")\nPrint \"waiting\"\nj.Wait()\nDim t As Transcript = j.Result\nPrint t.Text\n"
+          "text": "Type Order\n    Item As String\n    Count As Integer\nEnd Type\nDim sample As Order\nDim j As Job(Of Order) = StartExtract(\"two oranges\", sample)\nj.Wait()\nDim o As Order = j.Result\nPrint o.Item\n"
         }
       ],
       "mode": "no-run",
@@ -32512,7 +32710,7 @@
       "files": [
         {
           "name": "main.bas",
-          "text": "' Looks at something. Also: look, see, schau.\nTool Sub Look(target As String)\n    Print \"look \" & target\nEnd Sub\nDim j As Job(Of Understanding) = StartUnderstand(\"look at the door\", Look)\nj.Wait()\nDim u As Understanding = j.Result\nPrint u.Calls.Count\n"
+          "text": "Dim snd As Integer = LoadSound(\"assets/speech.wav\")\nDim j As Job(Of Transcript) = StartTranscribe(snd, \"de\")\nPrint \"waiting\"\nj.Wait()\nDim t As Transcript = j.Result\nPrint t.Text\n"
         }
       ],
       "mode": "no-run",
@@ -32529,8 +32727,30 @@
       "id": "reference-s-109",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3479,
+      "line": 3470,
       "title": "Example S.109",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Looks at something. Also: look, see, schau.\nTool Sub Look(target As String)\n    Print \"look \" & target\nEnd Sub\nDim j As Job(Of Understanding) = StartUnderstand(\"look at the door\", Look)\nj.Wait()\nDim u As Understanding = j.Result\nPrint u.Calls.Count\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-110",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 3512,
+      "title": "Example S.110",
       "files": [
         {
           "name": "main.bas",
@@ -32548,11 +32768,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-110",
+      "id": "reference-s-111",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3532,
-      "title": "Example S.110",
+      "line": 3565,
+      "title": "Example S.111",
       "files": [
         {
           "name": "main.bas",
@@ -32570,11 +32790,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-111",
+      "id": "reference-s-112",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3575,
-      "title": "Example S.111",
+      "line": 3608,
+      "title": "Example S.112",
       "files": [
         {
           "name": "main.bas",
@@ -32592,11 +32812,33 @@
       "image": ""
     },
     {
-      "id": "reference-s-112",
+      "id": "reference-s-113",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3612,
-      "title": "Example S.112",
+      "line": 3641,
+      "title": "Example S.113",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Afterwards nothing is heard\nStopNarrating\nPrint Narrating()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-s-114",
+      "chapter": "reference-s",
+      "source": "en/ref/s.md",
+      "line": 3673,
+      "title": "Example S.114",
       "files": [
         {
           "name": "main.bas",
@@ -32614,11 +32856,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-113",
+      "id": "reference-s-115",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3623,
-      "title": "Example S.113",
+      "line": 3684,
+      "title": "Example S.115",
       "files": [
         {
           "name": "main.bas",
@@ -32636,11 +32878,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-114",
+      "id": "reference-s-116",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3654,
-      "title": "Example S.114",
+      "line": 3715,
+      "title": "Example S.116",
       "files": [
         {
           "name": "main.bas",
@@ -32658,11 +32900,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-115",
+      "id": "reference-s-117",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3687,
-      "title": "Example S.115",
+      "line": 3748,
+      "title": "Example S.117",
       "files": [
         {
           "name": "main.bas",
@@ -32680,11 +32922,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-116",
+      "id": "reference-s-118",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3702,
-      "title": "Example S.116",
+      "line": 3763,
+      "title": "Example S.118",
       "files": [
         {
           "name": "main.bas",
@@ -32702,11 +32944,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-117",
+      "id": "reference-s-119",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3748,
-      "title": "Example S.117",
+      "line": 3809,
+      "title": "Example S.119",
       "files": [
         {
           "name": "main.bas",
@@ -32724,11 +32966,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-118",
+      "id": "reference-s-120",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3797,
-      "title": "Example S.118",
+      "line": 3858,
+      "title": "Example S.120",
       "files": [
         {
           "name": "main.bas",
@@ -32746,11 +32988,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-119",
+      "id": "reference-s-121",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3838,
-      "title": "Example S.119",
+      "line": 3899,
+      "title": "Example S.121",
       "files": [
         {
           "name": "main.bas",
@@ -32768,11 +33010,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-120",
+      "id": "reference-s-122",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3853,
-      "title": "Example S.120",
+      "line": 3914,
+      "title": "Example S.122",
       "files": [
         {
           "name": "main.bas",
@@ -32790,11 +33032,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-121",
+      "id": "reference-s-123",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3885,
-      "title": "Example S.121",
+      "line": 3946,
+      "title": "Example S.123",
       "files": [
         {
           "name": "main.bas",
@@ -32812,11 +33054,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-122",
+      "id": "reference-s-124",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3917,
-      "title": "Example S.122",
+      "line": 3978,
+      "title": "Example S.124",
       "files": [
         {
           "name": "main.bas",
@@ -32834,11 +33076,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-123",
+      "id": "reference-s-125",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3948,
-      "title": "Example S.123",
+      "line": 4009,
+      "title": "Example S.125",
       "files": [
         {
           "name": "main.bas",
@@ -32856,11 +33098,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-124",
+      "id": "reference-s-126",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3981,
-      "title": "Example S.124",
+      "line": 4042,
+      "title": "Example S.126",
       "files": [
         {
           "name": "main.bas",
@@ -32878,11 +33120,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-125",
+      "id": "reference-s-127",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 4010,
-      "title": "Example S.125",
+      "line": 4071,
+      "title": "Example S.127",
       "files": [
         {
           "name": "main.bas",
@@ -32900,11 +33142,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-126",
+      "id": "reference-s-128",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 4038,
-      "title": "Example S.126",
+      "line": 4099,
+      "title": "Example S.128",
       "files": [
         {
           "name": "main.bas",
@@ -32922,11 +33164,11 @@
       "image": ""
     },
     {
-      "id": "reference-s-127",
+      "id": "reference-s-129",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 4061,
-      "title": "Example S.127",
+      "line": 4122,
+      "title": "Example S.129",
       "files": [
         {
           "name": "main.bas",
@@ -43469,8 +43711,52 @@
       "id": "runtime-errors-42",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 850,
-      "title": "Example B.42",
+      "line": 847,
+      "title": "A line without the speech model",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"before\"\nNarrate \"Welcome aboard.\"\nPrint \"not printed\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "before\n",
+      "error": "",
+      "runtimeError": 95,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-43",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 866,
+      "title": "A voice that is not in the list",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "If NarratorWait() Then\n    Narrate \"Hello.\", \"Nobody\"\nEnd If\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "runtime-errors-44",
+      "chapter": "runtime-errors",
+      "source": "en/appendix/b-runtime-errors.md",
+      "line": 885,
+      "title": "Example B.44",
       "files": [
         {
           "name": "main.bas",
@@ -43488,11 +43774,11 @@
       "image": ""
     },
     {
-      "id": "runtime-errors-43",
+      "id": "runtime-errors-45",
       "chapter": "runtime-errors",
       "source": "en/appendix/b-runtime-errors.md",
-      "line": 857,
-      "title": "Example B.43",
+      "line": 892,
+      "title": "Example B.45",
       "files": [
         {
           "name": "main.bas",
