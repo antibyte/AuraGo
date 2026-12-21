@@ -2,9 +2,22 @@
     'use strict';
     // Knobs and faders for Synth Studio. A range input stays in the DOM as the
     // single source of truth (value, events, keyboard, forms); this module draws
-    // a 3D dial next to it and forwards drags/wheel to the input.
+    // the rendered hardware of the current finish next to it and forwards
+    // drags/wheel to the input.
+    //
+    // A knob is a body strip plus a separately rotated pointer sprite. The strip
+    // covers exactly one period of the knurl, so the light stays where it is while
+    // the knob turns (renders: assets/synth-studio-kit).
     const START = -135, END = 135, CX = 28, CY = 28, R = 22;
     const KNOB_SELECTOR = '[data-param],[data-master-param],[data-designer-param],[data-fx-param],[data-macro]';
+    // Body strips per finish: [frames, knurl period in degrees] for the sizes s, m and l.
+    const KIT = {
+        graphite: { s: [8, 360 / 22], m: [8, 10], l: [8, 6] },
+        walnut: { s: [12, 30], m: [16, 30], l: [16, 30] },
+        silver: { s: [8, 360 / 26], m: [8, 10], l: [8, 6] }
+    };
+    // Per size: CSS box in px and value-arc radius in px; `tick` is the outer end of the three marks.
+    const SIZES = { s: { box: 42, radius: 19.5, tick: 4.5 }, m: { box: 58, radius: 26.5, tick: 5.5 }, l: { box: 116, radius: 53, tick: 7.5 } };
     const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
     const decimals = step => (String(step).split('.')[1] || '').length;
 
@@ -29,18 +42,26 @@
         const rad = (deg - 90) * Math.PI / 180;
         return [CX + R * Math.cos(rad), CY + R * Math.sin(rad)];
     }
-    function tickMarkup() {
-        let out = '';
-        for (let i = 0; i <= 10; i++) {
-            const rad = (angle(i / 10) - 90) * Math.PI / 180;
-            const major = i === 0 || i === 5 || i === 10;
-            const r0 = major ? 24.3 : 24.8, r1 = major ? 27.5 : 26.8;
-            const cos = Math.cos(rad), sin = Math.sin(rad);
-            out += '<line' + (major ? ' class="is-major"' : '') +
-                ' x1="' + (CX + r0 * cos).toFixed(2) + '" y1="' + (CY + r0 * sin).toFixed(2) +
+    // The strip frame that shows the body turned by `deg`.
+    function knobFrame(deg, period, frames) {
+        const within = ((deg % period) + period) % period;
+        return Math.floor(within / period * frames + 1e-6) % frames;
+    }
+    // The viewBox is scaled so that the fixed arc radius R lands outside the rendered body.
+    function dialMarkup(size) {
+        const { box, radius, tick } = SIZES[size];
+        const side = R * box / radius, unit = side / box;
+        let ticks = '';
+        for (const f of [0, 0.5, 1]) {
+            const rad = (angle(f) - 90) * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+            const r0 = R + 2.5 * unit, r1 = R + tick * unit;
+            ticks += '<line x1="' + (CX + r0 * cos).toFixed(2) + '" y1="' + (CY + r0 * sin).toFixed(2) +
                 '" x2="' + (CX + r1 * cos).toFixed(2) + '" y2="' + (CY + r1 * sin).toFixed(2) + '"/>';
         }
-        return '<g class="ss-ctl-ticks">' + out + '</g>';
+        const track = arcPath(0, 1), origin = (CX - side / 2).toFixed(2) + ' ' + (CY - side / 2).toFixed(2);
+        return '<span class="ss-ctl-body"></span><span class="ss-ctl-ptr"></span>' +
+            '<svg viewBox="' + origin + ' ' + side.toFixed(2) + ' ' + side.toFixed(2) + '"><g class="ss-ctl-ticks">' + ticks + '</g>' +
+            '<path class="ss-ctl-groove-lip" d="' + track + '"/><path class="ss-ctl-groove" d="' + track + '"/><path class="ss-ctl-arc" d=""/></svg>';
     }
     function arcPath(f0, f1) {
         const a = Math.min(f0, f1), b = Math.max(f0, f1);
@@ -71,7 +92,12 @@
         const s = spec(input), f = fraction(Number(input.value), s);
         dial.style.setProperty('--ss-f', f.toFixed(4));
         if (dial.classList.contains('ss-ctl-knob')) {
-            dial.style.setProperty('--ss-a', angle(f).toFixed(1) + 'deg');
+            const deg = angle(f);
+            const kit = KIT[dial.closest('[data-finish]')?.dataset.finish] || KIT.graphite;
+            const [frames, period] = kit[dial.dataset.size] || kit.m;
+            dial.style.setProperty('--ss-a', deg.toFixed(1) + 'deg');
+            dial.style.setProperty('--ss-kf', String(knobFrame(deg, period, frames)));
+            dial.style.setProperty('--ss-kn', String(frames - 1));
             const origin = s.min < 0 && s.max > 0 ? fraction(0, s) : 0;
             dial.querySelector('.ss-ctl-arc').setAttribute('d', arcPath(origin, f));
         }
@@ -158,8 +184,11 @@
         const dial = document.createElement('span');
         dial.className = 'ss-ctl-dial ss-ctl-' + kind;
         dial.setAttribute('aria-hidden', 'true');
+        const size = SIZES[input.dataset.ssSize] ? input.dataset.ssSize : 'm';
+        // Faders keep their default box unless the input asks for a size.
+        if (kind === 'knob' || input.dataset.ssSize) dial.dataset.size = size;
         dial.innerHTML = kind === 'knob'
-            ? '<svg viewBox="0 0 56 56">' + tickMarkup() + '<path class="ss-ctl-groove" d="' + arcPath(0, 1) + '"/><path class="ss-ctl-arc" d=""/></svg><span class="ss-ctl-base"></span><span class="ss-ctl-cap"></span><span class="ss-ctl-sheen"></span>'
+            ? dialMarkup(size)
             : '<span class="ss-ctl-scale"></span><span class="ss-ctl-groove-' + (kind === 'vfader' ? 'v' : 'h') + '"></span><span class="ss-ctl-fill"></span><span class="ss-ctl-thumb"></span>';
         input.after(dial);
         paint(input, dial);
@@ -177,6 +206,10 @@
             if (dial) paint(input, dial);
         });
     }
+    // After data-finish changed: the sprites follow through CSS, the strip frames differ per finish.
+    function finish(root) {
+        sync(root);
+    }
     // The app re-renders whole panels. One observer upgrades whatever appears.
     function observe(root, signal) {
         upgradeAll(root);
@@ -191,5 +224,5 @@
         return observer;
     }
 
-    window.SynthStudioControls = { KNOB_SELECTOR, snap, fraction, trackFraction, angle, arcPath, dragValue, kindFor, upgrade, upgradeAll, sync, observe };
+    window.SynthStudioControls = { KNOB_SELECTOR, KIT, snap, fraction, trackFraction, angle, arcPath, knobFrame, dragValue, kindFor, upgrade, upgradeAll, sync, finish, observe };
 })();
