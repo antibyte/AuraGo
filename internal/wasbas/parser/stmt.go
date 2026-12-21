@@ -206,6 +206,8 @@ func (p *parser) strayCloser(name string) ast.Stmt {
 		p.errorAt(t.Span, "WB1014", "closer", "ElseIf", "opener", name)
 	case lexer.CATCH, lexer.FINALLY:
 		p.errorAt(t.Span, "WB1014", "closer", tokenWord(t), "opener", name)
+	case lexer.END:
+		p.errorAt(t.Span, "WB1014", "closer", "End "+name, "opener", name)
 	default:
 		p.errorAt(t.Span, "WB1014", "closer", closerText(name), "opener", name)
 	}

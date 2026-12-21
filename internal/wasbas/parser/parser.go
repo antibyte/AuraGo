@@ -268,13 +268,16 @@ func (p *parser) closer() string {
 		case lexer.TRY:
 			return "Try"
 		case lexer.IDENT:
-			if isWord(p.toks[p.pos+1], "namespace") && p.isOpen("Namespace") {
+			// A bare modern block terminator also needs a diagnostic when
+			// unmatched. Preserve longer exit expressions such as End using + 1.
+			bare := !p.qb && p.eosAt(2)
+			if isWord(p.toks[p.pos+1], "namespace") && (bare || p.isOpen("Namespace")) {
 				return "Namespace"
 			}
-			if isWord(p.toks[p.pos+1], "with") && p.isOpen("With") {
+			if isWord(p.toks[p.pos+1], "with") && (bare || p.isOpen("With")) {
 				return "With"
 			}
-			if isWord(p.toks[p.pos+1], "using") && p.isOpen("Using") {
+			if isWord(p.toks[p.pos+1], "using") && (bare || p.isOpen("Using")) {
 				return "Using"
 			}
 			if w := accessorWord(p.toks[p.pos+1]); w != "" && p.isOpen(w) {

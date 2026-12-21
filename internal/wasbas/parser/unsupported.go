@@ -11,7 +11,7 @@ import (
 // feature name of their WB4001 diagnostic. They stay identifiers.
 var unsupportedWords = map[string]string{
 	"withevents": "WithEvents",
-	"handles": "Handles", "structure": "Structure", "module": "Module", "namespace": "Namespace",
+	"handles":    "Handles", "structure": "Structure", "module": "Module", "namespace": "Namespace",
 	"with": "With", "synclock": "SyncLock", "friend": "Friend",
 	"shadows": "Shadows", "overloads": "Overloads", "writeonly": "WriteOnly", "notoverridable": "NotOverridable",
 }
@@ -67,9 +67,8 @@ func (p *parser) handles() {
 	}
 }
 
-// endFeature returns "With", "Using", "SyncLock", "Structure", "Module" or
-// "Namespace" when the current token (after End) is that word and ends the
-// statement; "" otherwise.
+// endFeature recognizes unsupported End clauses after closer has handled
+// the block terminators of the current dialect.
 func (p *parser) endFeature() string {
 	t := p.cur()
 	if t.Kind != lexer.IDENT || t.Suffix != 0 || !p.eosAt(1) {
