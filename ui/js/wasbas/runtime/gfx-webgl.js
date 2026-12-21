@@ -230,6 +230,17 @@
       return tex;
     }
 
+    // maskTexture makes the LINEAR texture of a built-in particle image (R.particleMask kind 0 dot, -1 streak) as a
+    // token-like object: white texels with the mask as premultiplied alpha, so the vertex colour tints them.
+    function maskTexture(kind) {
+      const mk = R.particleMask(kind);
+      const rgba = new Uint8Array(mk.w * mk.h * 4);
+      for (let i = 0; i < mk.alpha.length; i++) rgba.fill(mk.alpha[i], 4 * i, 4 * i + 4);
+      const tex = texture(gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, mk.w, mk.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+      return { held: { tex: tex, ref: null }, w: mk.w, h: mk.h, pixels: null };
+    }
+
     function shader(type, source) {
       const s = gl.createShader(type);
       gl.shaderSource(s, source);
@@ -238,8 +249,9 @@
       return s;
     }
 
-    // build creates the GL objects: the program, the vertex stream, the white texture of shapes and the back buffer
-    // of the current size, cleared to black. It runs at creation and after a context restore, and throws on failure.
+    // build creates the GL objects: the program, the vertex stream, the white texture of shapes, the dot and streak
+    // textures of particles and the back buffer of the current size, cleared to black. It runs at creation and after
+    // a context restore, and throws on failure.
     function build() {
       const vs = shader(gl.VERTEX_SHADER, VERTEX_SHADER);
       const fs = shader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
@@ -270,6 +282,8 @@
       gl.enable(gl.BLEND);
       const white = texture(gl.NEAREST);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, Uint8Array.of(255, 255, 255, 255));
+      const dot = maskTexture(0);
+      const streak = maskTexture(-1);
       const samples = Math.max(0, Math.min(SAMPLES, gl.getParameter(gl.MAX_SAMPLES) | 0));
       gpu = {
         program: program,
@@ -277,6 +291,8 @@
         vbo: vbo,
         size: gl.getUniformLocation(program, 'u_size'),
         white: { held: { tex: white, ref: null }, w: 1, h: 1, pixels: null },
+        dot: dot,
+        streak: streak,
         maxTex: gl.getParameter(gl.MAX_TEXTURE_SIZE) | 0,
         samples: samples,
         back: gl.createFramebuffer(),
@@ -336,13 +352,15 @@
       count = 0;
     }
 
-    // begin makes room for need vertices drawn with token's texture in the current blend mode. Another texture or
-    // blend mode, or a full stream, draws the batch first. It returns false while the context is lost.
-    function begin(token, need) {
+    // begin makes room for need vertices drawn with token's texture in blend mode mode, or in the current blend mode
+    // when mode is undefined (a particle passes its own, particles Part 0 contract E). Another texture or blend mode,
+    // or a full stream, draws the batch first. It returns false while the context is lost.
+    function begin(token, need, mode) {
       if (lost || !token.held.tex) return false;
-      if (count > 0 && (token !== batchTex || blend !== batchBlend || count + need > BATCH_VERTS)) flush();
+      const bm = mode === undefined ? blend : mode;
+      if (count > 0 && (token !== batchTex || bm !== batchBlend || count + need > BATCH_VERTS)) flush();
       batchTex = token;
-      batchBlend = blend;
+      batchBlend = bm;
       return true;
     }
 

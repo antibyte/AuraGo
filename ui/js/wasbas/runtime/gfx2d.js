@@ -44,6 +44,31 @@
     return [a, b, -b, a, w / 2 - (a * cam.x - b * cam.y), h / 2 - (b * cam.x + a * cam.y)];
   }
 
+  // particleMask returns the alpha mask of a built-in particle image (particles Part 0 contract E, section 7.3) as
+  // {w, h, alpha}, alpha a Uint8ClampedArray of w*h bytes, row by row. Kind 0 is the 64 x 64 soft dot, (1 - d)^2
+  // inside the unit circle; kind -1 the 64 x 8 streak, (1 - u^2)(1 - v^2). It is pure and builds no canvas, so both
+  // devices make their textures from it.
+  function particleMask(kind) {
+    const w = 64;
+    const h = kind === 0 ? 64 : 8;
+    const alpha = new Uint8ClampedArray(w * h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (kind === 0) {
+          const dx = (x + 0.5 - 32) / 32;
+          const dy = (y + 0.5 - 32) / 32;
+          const d = Math.sqrt(dx * dx + dy * dy);
+          alpha[y * w + x] = Math.round(255 * (d < 1 ? (1 - d) * (1 - d) : 0));
+        } else {
+          const u = Math.abs(x + 0.5 - 32) / 32;
+          const v = Math.abs(y + 0.5 - 4) / 4;
+          alpha[y * w + x] = Math.round(255 * Math.max(0, 1 - u * u) * Math.max(0, 1 - v * v));
+        }
+      }
+    }
+    return { w: w, h: h, alpha: alpha };
+  }
+
   function installGfx(host, options) {
     const opts = options || {};
     const dev = opts.gfxDevice || null;
@@ -787,6 +812,7 @@
   }
 
   R.imageHeaderSize = imageHeaderSize;
+  R.particleMask = particleMask;
   R.createCanvasDevice = createCanvasDevice;
   R.modules.gfx2d = installGfx;
 })();
