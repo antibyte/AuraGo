@@ -22,8 +22,21 @@
         const ctx = app.ctx;
         const client = app.client;
 
+        // In-flight guard: a second call with the same key is ignored while the first one runs (double clicks, key repeat).
+        const inflight = new Set();
+        async function once(key, fn, whenBusy) {
+            if (inflight.has(key)) return whenBusy;
+            inflight.add(key);
+            try {
+                return await fn();
+            } finally {
+                inflight.delete(key);
+            }
+        }
+        const runId = () => (state.currentRun && state.currentRun.id) || '';
+
         async function confirm(title, message) {
-            if (ctx && typeof ctx.confirmDialog === 'function') return ctx.confirmDialog(title, message);
+            if (ctx && typeof ctx.confirmDialog === 'function') return !!(await ctx.confirmDialog(title, message));
             return window.confirm(message);
         }
 
@@ -32,9 +45,12 @@
                 state.mode = modeOverride;
                 app.refresh.controls();
             }
-            if (state.readonly || state.scanning) return;
-            state.errorMsg = '';
-            app.refresh.banners();
+            if (state.readonly || state.scanning || state.starting || state.loading) return;
+            app.actions.clearError();
+            // Synchronous flag before the first await: Start is disabled while the request is in flight, and older responses are superseded.
+            state.starting = true;
+            app.nextRun();
+            app.refresh.controls();
             const chosenSubnet = app.deck.getTarget();
             const payload = {
                 mode: state.mode,
@@ -56,44 +72,53 @@
                 app.audio.pingSweep();
                 app.refresh.pipeline();
                 app.refresh.results();
+                app.refresh.inspector();
                 app.refresh.controls();
+                app.actions.announce(tr('ctx_scanning'));
                 app.subscribeToScan(res.id);
             } catch (err) {
-                state.errorMsg = tr('scan_error') + (err && err.message ? ': ' + err.message : '');
-                app.refresh.banners();
+                if (!app.isDisposed()) app.actions.reportError('scan', err, () => startScan());
+            } finally {
+                state.starting = false;
+                if (!app.isDisposed()) app.refresh.controls();
             }
         }
 
+        // Cancelling an active scan is intentionally still allowed in read-only mode (design record, decision 2): it only stops work that
+        // is already running, the server route /scans/{id}/cancel has no read-only guard on purpose. Do not "fix" this.
         async function stopScan() {
             if (!state.scanning || state.cancelling) return;
             state.cancelling = true;
             app.refresh.controls();
             try {
                 await client.cancelScan(state.currentRun ? state.currentRun.id : 'active');
-            } catch (_) {
+            } catch (err) {
+                if (app.isDisposed()) return;
                 state.cancelling = false;
                 app.refresh.controls();
+                app.actions.reportError('scan', err);
             }
         }
 
-        async function deleteScan() {
+        async function deleteScanNow() {
             if (state.readonly || !state.currentRun || state.scanning) return;
+            const id = state.currentRun.id;
             const ok = await confirm(tr('delete_scan'), tr('delete_scan_confirm'));
-            if (!ok) return;
+            if (!ok || app.isDisposed() || state.scanning || runId() !== id) return;
             try {
-                await client.deleteScan(state.currentRun.id);
+                await client.deleteScan(id);
+                if (app.isDisposed()) return;
                 state.currentRun = null;
                 state.hostsByKey.clear();
                 state.hosts = [];
                 state.selectedKey = '';
                 await app.refreshState();
             } catch (err) {
-                state.errorMsg = err && err.message ? err.message : tr('load_error');
-                app.refresh.banners();
+                if (!app.isDisposed()) app.actions.reportError('delete', err);
             }
         }
 
-        async function exportReport(fmt) {
+        async function exportReportNow(fmt) {
             if (!state.currentRun) return;
             const stamp = (state.currentRun.id || 'scan').slice(0, 12);
             let name = 'radar-' + stamp + '.json';
@@ -112,7 +137,7 @@
             }
             if (ctx && typeof ctx.saveFileDialog === 'function' && !state.readonly) {
                 const picked = await ctx.saveFileDialog({ defaultName: name, title: tr('export'), confirmOverwrite: false });
-                if (!picked || picked.canceled) return;
+                if (!picked || picked.canceled || app.isDisposed()) return;
                 const targetPath = typeof picked === 'string' ? picked : picked.path;
                 if (!targetPath) return;
                 try {
@@ -146,15 +171,16 @@
                     }
                     app.actions.notify(tr('export_saved', { path: targetPath }), 'success');
                 } catch (err) {
-                    app.actions.notify(tr('scan_error') + (err && err.message ? ': ' + err.message : ''), 'error');
+                    if (!app.isDisposed()) app.actions.reportError('export', err);
                 }
                 return;
             }
             downloadBlob(name, content, mime);
         }
 
-        async function deepProbe(host) {
+        async function deepProbeNow(host) {
             if (state.readonly) return;
+            const startedOn = runId();
             state.probingIp = host.ip;
             app.refresh.inspector();
             try {
@@ -166,15 +192,22 @@
                     enable_snmp: state.enableSnmp
                 });
                 if (app.isDisposed()) return;
+                // The probe result belongs to the run it was started on; another run is showing now: tell the user, change nothing.
+                if (runId() !== startedOn) {
+                    app.actions.notify(tr('probe_done', { ip: host.ip }), 'success');
+                    return;
+                }
                 app.upsertHost(updated, false);
-                state.selectedKey = updated.host_key || updated.ip;
+                state.selectedKey = Core.hostKey(updated);
                 app.refresh.results();
                 app.actions.notify(tr('probe_done', { ip: host.ip }), 'success');
             } catch (err) {
-                app.actions.notify(tr('scan_error') + ': ' + (err && err.message ? err.message : ''), 'error');
+                if (!app.isDisposed()) app.actions.reportError('probe', err);
             } finally {
-                state.probingIp = '';
-                app.refresh.inspector();
+                if (!app.isDisposed()) {
+                    state.probingIp = '';
+                    app.refresh.inspector();
+                }
             }
         }
 
@@ -188,22 +221,27 @@
                 if (app.isDisposed()) return;
                 state.pingReport = rep;
             } catch (err) {
-                app.actions.notify(tr('scan_error') + ': ' + (err && err.message ? err.message : ''), 'error');
+                if (!app.isDisposed()) app.actions.reportError('ping', err);
             } finally {
-                state.pingingIp = '';
-                app.refresh.inspector();
+                if (!app.isDisposed()) {
+                    state.pingingIp = '';
+                    app.refresh.inspector();
+                }
             }
         }
 
-        async function wakeOnLan(host) {
-            if (state.readonly || !host.mac) return;
+        async function wakeOnLanNow(host) {
+            if (state.readonly || !host.mac) return false;
             const ok = await confirm(tr('action_wol'), tr('action_wol_confirm', { mac: host.mac }));
-            if (!ok) return;
+            if (!ok || app.isDisposed()) return false;
             try {
                 await client.sendWoL(host.mac, '');
+                if (app.isDisposed()) return false;
                 app.actions.notify(tr('action_wol_sent', { mac: host.mac }), 'success');
+                return true;
             } catch (err) {
-                app.actions.notify(err && err.message ? err.message : tr('scan_error'), 'error');
+                if (!app.isDisposed()) app.actions.reportError('wol', err);
+                return false;
             }
         }
 
@@ -217,7 +255,7 @@
             }
         }
 
-        async function importInventory(host) {
+        async function importInventoryNow(host) {
             if (state.readonly) return;
             try {
                 await client.importInventory({
@@ -227,16 +265,24 @@
                     category: host.category || 'device',
                     description: host.vendor || host.os_guess || ''
                 });
+                if (app.isDisposed()) return;
                 app.actions.notify(tr('action_import_done'), 'success');
             } catch (err) {
-                app.actions.notify(err && err.message ? err.message : tr('scan_error'), 'error');
+                if (!app.isDisposed()) app.actions.reportError('inventory', err);
             }
         }
 
-        async function saveMeta(host, meta) {
+        async function saveMetaNow(host, meta) {
             if (state.readonly) return;
+            const startedOn = runId();
             try {
-                const saved = await client.updateHostMeta(host.host_key || host.ip, meta);
+                const saved = await client.updateHostMeta(Core.hostKey(host), meta);
+                if (app.isDisposed()) return;
+                if (runId() !== startedOn) {
+                    // another run is showing: the note is stored on the server, the shown hosts are not touched
+                    app.actions.notify(tr('meta_saved'), 'success');
+                    return;
+                }
                 const updated = Object.assign({}, host, {
                     custom_label: saved.custom_label || '',
                     notes: saved.notes || '',
@@ -244,19 +290,44 @@
                     display_name: saved.custom_label || host.display_name
                 });
                 app.upsertHost(updated, false);
-                app.actions.clearDraft(host.host_key || host.ip);
+                app.actions.clearDraft(Core.hostKey(host));
                 app.refresh.results();
                 app.refresh.inspector();
                 app.actions.notify(tr('meta_saved'), 'success');
             } catch (err) {
-                app.actions.notify(err && err.message ? err.message : tr('scan_error'), 'error');
+                if (!app.isDisposed()) app.actions.reportError('meta', err);
             }
         }
 
+        const deleteScan = () => once('delete', deleteScanNow);
+        const exportReport = (fmt) => once('export', () => exportReportNow(fmt));
+        const deepProbe = (host) => once('probe', () => deepProbeNow(host));
+        const wakeOnLan = (host) => once('wol', () => wakeOnLanNow(host), false);
+        const importInventory = (host) => once('inventory', () => importInventoryNow(host));
+        const saveMeta = (host, meta) => once('meta', () => saveMetaNow(host, meta));
+
         function copyText(text) {
+            const value = String(text || '');
+            const done = () => app.actions.notify(tr('copied'), 'success');
             if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(String(text || '')).then(() => app.actions.notify(tr('copied'), 'success')).catch(() => {});
+                navigator.clipboard.writeText(value).then(done).catch(() => { if (legacyCopy(value)) done(); });
+            } else if (legacyCopy(value)) {
+                done();
             }
+        }
+
+        // Fallback for contexts without the async clipboard API.
+        function legacyCopy(value) {
+            const ta = document.createElement('textarea');
+            ta.value = value;
+            ta.setAttribute('readonly', '');
+            ta.className = 'rdr-sr-only';
+            app.root.appendChild(ta);
+            ta.select();
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+            ta.remove();
+            return ok;
         }
 
         // openWeb(host) opens the first web port; openWeb(host, port) a given port number or port object.

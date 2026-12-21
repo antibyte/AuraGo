@@ -40,30 +40,58 @@
                 activeStream = null;
             }
             if (pollTimer) {
-                clearInterval(pollTimer);
+                clearTimeout(pollTimer);
                 pollTimer = null;
             }
         }
 
+        // What a snapshot shows; equal signatures mean there is nothing new to render.
+        function runSig(run) {
+            const p = run.progress || {};
+            return [run.status, p.phase || '', p.percent || 0, (run.hosts || []).length, run.updated_at || run.finished_at || ''].join('|');
+        }
+
+        // Chained polling: the next request starts only after the previous one answered. Five failures in a row or a 404 end it with
+        // handlers.onPollFail(err), so the app can leave the "scanning" state and offer a retry.
         function startPollFallback(scanId, gen, handlers) {
             if (pollTimer || disposed || gen !== streamGen) return;
-            pollTimer = setInterval(async () => {
-                if (disposed || gen !== streamGen) {
-                    stopStream();
-                    return;
-                }
+            let failures = 0;
+            let lastSig = '';
+            const fail = (err) => {
+                stopStream();
+                if (handlers.onPollFail) handlers.onPollFail(err);
+            };
+            const poll = async () => {
+                pollTimer = null;
+                if (disposed || gen !== streamGen) return;
                 try {
                     const run = await request('/scans/' + encodeURIComponent(scanId));
-                    if (disposed || gen !== streamGen || !run) return;
-                    if (handlers.onSnapshot) handlers.onSnapshot(run);
-                    if (run.status === 'completed' || run.status === 'cancelled' || run.status === 'failed') {
-                        stopStream();
-                        if (handlers.onTerminal) handlers.onTerminal(run.status, { summary: run.summary, error: run.error });
+                    if (disposed || gen !== streamGen) return;
+                    failures = 0;
+                    if (run) {
+                        const terminal = run.status === 'completed' || run.status === 'cancelled' || run.status === 'failed';
+                        const sig = runSig(run);
+                        if (sig !== lastSig && handlers.onSnapshot) {
+                            lastSig = sig;
+                            handlers.onSnapshot(run);
+                        }
+                        if (terminal) {
+                            stopStream();
+                            if (handlers.onTerminal) handlers.onTerminal(run.status === 'failed' ? 'error' : run.status, { summary: run.summary, error: run.error });
+                            return;
+                        }
                     }
-                } catch (_) {
-                    // keep polling briefly until scan completes or window closes
+                } catch (err) {
+                    if (disposed || gen !== streamGen) return;
+                    failures++;
+                    if (err && (err.status === 404 || err.code === 'not_found') || failures >= 5) {
+                        fail(err);
+                        return;
+                    }
                 }
-            }, 1200);
+                if (!disposed && gen === streamGen) pollTimer = setTimeout(poll, 1200);
+            };
+            pollTimer = setTimeout(poll, 1200);
         }
 
         function subscribeScan(scanId, handlers) {
@@ -98,6 +126,8 @@
             ['completed', 'cancelled', 'error'].forEach(type => {
                 es.addEventListener(type, (ev) => {
                     if (disposed || gen !== streamGen) return;
+                    // A native connection error is also dispatched as "error" without data: es.onerror starts the polling fallback.
+                    if (type === 'error' && typeof ev.data !== 'string') return;
                     gotTerminal = true;
                     const data = safeParse(ev) || {};
                     stopStream();

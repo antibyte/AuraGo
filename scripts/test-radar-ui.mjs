@@ -101,15 +101,20 @@ for (const mode of ['latency', 'sectors']) {
     }
 }
 
-// 3. Label de-collision keeps highest priority item
-const visible = Core.decollideLabels([
-    { key: 'low', x: 100, y: 100, w: 60, h: 14, priority: 10 },
-    { key: 'high', x: 105, y: 100, w: 60, h: 14, priority: 100 },
-    { key: 'far', x: 300, y: 100, w: 60, h: 14, priority: 5 }
-], 400);
-assert.equal(visible.has('high'), true);
-assert.equal(visible.has('low'), false);
-assert.equal(visible.has('far'), true);
+// 3. Own-property lookups: device-controlled ids never reach Object.prototype
+assert.equal(Core.catKey('constructor'), 'unknown');
+assert.equal(Core.catKey('__proto__'), 'unknown');
+assert.equal(Core.catKey('toString'), 'unknown');
+assert.equal(Core.catKey('nas'), 'nas');
+assert.equal(Core.catColor('constructor'), Core.CATEGORY_COLORS.unknown);
+assert.equal(Core.catColor('__proto__'), Core.CATEGORY_COLORS.unknown);
+assert.equal(Core.own({ a: 1 }, 'a', 0), 1);
+assert.equal(Core.own({ a: 1 }, 'hasOwnProperty', 'fb'), 'fb');
+assert.ok(Core.categorySvg('constructor', 16).startsWith('<svg '), 'prototype key must fall back to the unknown glyph');
+assert.equal(Core.categorySvg('__proto__', 16), Core.categorySvg('unknown', 16));
+assert.equal(Core.hostKey({ host_key: 'k', ip: '1.2.3.4' }), 'k');
+assert.equal(Core.hostName({ display_name: 'd', ip: '1.2.3.4' }), 'd');
+assert.equal(Core.hostName({ custom_label: 'c', display_name: 'd' }), 'c');
 
 // 4. Facets & search
 assert.equal(Core.filterHosts(sampleHosts, '', 'new').length, 1);
@@ -141,6 +146,11 @@ assert.equal(Core.firstWebUrl(sampleHosts[0]), 'http://192.168.178.1/');
 assert.equal(Core.safeWebUrl(sampleHosts[2], { port: 5001, tls: {} }), 'https://192.168.178.20:5001/');
 assert.equal(Core.safeWebUrl({ ip: 'javascript:alert(1)' }, { port: 80 }), '');
 assert.equal(Core.safeWebUrl(sampleHosts[0], { port: 99999 }), '');
+// IPv6 literals and out-of-range octets are rejected on purpose (the scanner works on IPv4 subnets)
+assert.equal(Core.safeWebUrl({ ip: 'fe80::1' }, { port: 80 }), '');
+assert.equal(Core.safeWebUrl({ ip: '[2001:db8::1]' }, { port: 80 }), '');
+assert.equal(Core.safeWebUrl({ ip: '999.1.1.1' }, { port: 80 }), '');
+assert.equal(Core.safeWebUrl({ ip: '10.0.0.1@evil.example' }, { port: 80 }), '');
 
 // 7. SVG glyph coverage
 for (const cat of Core.CATEGORIES) {
@@ -157,6 +167,18 @@ assert.ok(csvOut.includes("'=CMD|calc"), 'CSV must neutralize leading = formula 
 const mdOut = Core.buildMarkdownReport(run);
 assert.ok(mdOut.includes('| 192.168.178.1 |'));
 assert.ok(mdOut.includes('AuraGo Radar Report'));
+
+// 8b. Markdown export: hostile device names stay plain text
+const hostile = { id: 'x', mode: 'quick', subnet: '10.0.0.0/24', status: 'completed', hosts: [
+    { ip: '10.0.0.5', display_name: '[Open](http://attacker/)', vendor: '![x](http://attacker/t.png)', category: 'a|b\nc', reachable: true },
+    { ip: '10.0.0.6', display_name: 'x`*_<b>#\\y', mac: 'aa', category: 'unknown', reachable: true }
+] };
+const hostileMd = Core.buildMarkdownReport(hostile);
+assert.equal(hostileMd.includes(']('), false, 'no live Markdown link or image may survive');
+assert.ok(hostileMd.includes('\\[Open\\]\\(http://attacker/\\)'));
+assert.ok(hostileMd.includes('a\\|b c'), 'pipes are escaped and line breaks collapse');
+assert.equal(hostileMd.split('\n').filter(l => l.startsWith('| 10.0.0.')).length, 2, 'each device stays on one table row');
+assert.equal(Core.mdCell('a\u0000b\u202ec'), 'a b c');
 
 // 9. HTML escaping
 assert.equal(Core.escapeText('<script>"x"</script>'), '&lt;script&gt;&quot;x&quot;&lt;/script&gt;');

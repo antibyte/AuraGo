@@ -8,24 +8,26 @@
         'console', 'network_switch', 'vm_container', 'unknown'
     ];
 
+    // One hue per family, lightness steps inside it (see the legend of the Radar stage):
+    // infrastructure amber, servers blue, computers cyan, mobile pink, media violet, things green, unknown slate.
     const CATEGORY_COLORS = {
         router: '#f59e0b',
-        network_switch: '#fbbf24',
-        server: '#38bdf8',
-        nas: '#818cf8',
-        vm_container: '#a78bfa',
-        workstation: '#34d399',
-        laptop: '#2dd4bf',
+        network_switch: '#d9780a',
+        server: '#5b9bff',
+        nas: '#3b7bf2',
+        vm_container: '#2f5fd6',
+        workstation: '#22d3ee',
+        laptop: '#0ea5c2',
         phone: '#f472b6',
-        tablet: '#fb7185',
-        smart_tv: '#c084fc',
-        speaker: '#e879f9',
-        printer: '#94a3b8',
-        camera: '#f97316',
+        tablet: '#e0469a',
+        smart_tv: '#c58cfd',
+        speaker: '#a56bf6',
+        console: '#8855ec',
         iot: '#4ade80',
-        smarthome: '#22d3ee',
-        console: '#60a5fa',
-        unknown: '#cbd5e1'
+        smarthome: '#2fbf63',
+        camera: '#1f9d4f',
+        printer: '#86d99b',
+        unknown: '#9aa7ba'
     };
 
     const CATEGORY_SVG_PATHS = {
@@ -60,9 +62,32 @@
     const WEB_PORTS = new Set([80, 443, 8000, 8006, 8080, 8081, 8096, 8123, 8443, 8888, 9000, 9090, 9443, 32400, 5000, 5001, 3000]);
     const REMOTE_PORTS = new Set([22, 23, 3389, 5900, 5985, 5986]);
 
+    // Own-property lookup: device-controlled ids such as "constructor" or "__proto__" must never reach Object.prototype members.
+    function own(map, key, fallback) {
+        return map && typeof key === 'string' && Object.prototype.hasOwnProperty.call(map, key) ? map[key] : fallback;
+    }
+
+    // A category id the app knows, else 'unknown'.
+    function catKey(category) {
+        return own(CATEGORY_COLORS, category, null) !== null ? category : 'unknown';
+    }
+
+    function catColor(category) {
+        return CATEGORY_COLORS[catKey(category)];
+    }
+
+    // Identity helpers shared by scope, topology, views and the controller (DOM-free).
+    function hostKey(h) {
+        return (h && (h.host_key || h.ip)) || '';
+    }
+
+    function hostName(h) {
+        return (h && (h.custom_label || h.display_name || h.ip)) || '';
+    }
+
     function categorySvg(category, size) {
         const s = size || 16;
-        const path = CATEGORY_SVG_PATHS[category] || CATEGORY_SVG_PATHS.unknown;
+        const path = own(CATEGORY_SVG_PATHS, category, CATEGORY_SVG_PATHS.unknown);
         return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>';
     }
 
@@ -187,33 +212,6 @@
             });
         }
         return out;
-    }
-
-    function decollideLabels(items, maxHeight) {
-        // items: [{ key, x, y, w, h, priority }]
-        const sorted = items.slice().sort((a, b) => (b.priority || 0) - (a.priority || 0));
-        const placed = [];
-        const visible = new Set();
-        sorted.forEach(it => {
-            const left = it.x - it.w / 2;
-            const right = it.x + it.w / 2;
-            const top = it.y;
-            const bottom = it.y + (it.h || 14);
-            if (maxHeight && (top < 0 || bottom > maxHeight)) return;
-            let overlaps = false;
-            for (let i = 0; i < placed.length; i++) {
-                const p = placed[i];
-                if (left < p.right + 4 && right > p.left - 4 && top < p.bottom + 2 && bottom > p.top - 2) {
-                    overlaps = true;
-                    break;
-                }
-            }
-            if (!overlaps) {
-                placed.push({ left, right, top, bottom });
-                visible.add(it.key);
-            }
-        });
-        return visible;
     }
 
     function hasWebPort(host) {
@@ -353,9 +351,10 @@
         const port = Number(portRec.port);
         if (!Number.isInteger(port) || port < 1 || port > 65535) return '';
         const ip = String(host.ip).trim();
-        // Accept only valid IPv4 or bracketed IPv6 literals to avoid open-redirect / injection.
-        const isV4 = /^(\d{1,3}\.){3}\d{1,3}$/.test(ip);
-        if (!isV4) return '';
+        // Only dotted-quad IPv4 literals with every octet 0-255 are accepted (the scanner works on IPv4 subnets). IPv6 literals, host names and
+        // anything with userinfo, ports or paths are rejected on purpose, so the URL can never point somewhere the scan did not find a device.
+        const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip);
+        if (!m || m.slice(1).some(o => Number(o) > 255)) return '';
         const isDefault = (scheme === 'http' && port === 80) || (scheme === 'https' && port === 443);
         return scheme + '://' + ip + (isDefault ? '' : ':' + port) + '/';
     }
@@ -394,15 +393,24 @@
         return rows.join('\n') + '\n';
     }
 
+    // Device-controlled text in a Markdown cell: control characters and line breaks collapse to one space and every Markdown
+    // metacharacter is backslash-escaped, so a name like "[x](http://evil/)" or "![x](http://evil/t.png)" stays plain text.
+    function mdCell(value) {
+        return String(value == null ? '' : value)
+            .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]+/g, ' ')
+            .replace(/[\\`*_\[\]()<>!#|&~]/g, ch => '\\' + ch)
+            .trim();
+    }
+
     function buildMarkdownReport(run) {
         const r = run || {};
         const lines = [
             '# AuraGo Radar Report',
             '',
-            '- **Scan ID:** ' + (r.id || '-'),
-            '- **Mode:** ' + (r.mode || '-'),
-            '- **Subnet:** ' + (r.subnet || '-'),
-            '- **Status:** ' + (r.status || '-'),
+            '- **Scan ID:** ' + (mdCell(r.id) || '-'),
+            '- **Mode:** ' + (mdCell(r.mode) || '-'),
+            '- **Subnet:** ' + (mdCell(r.subnet) || '-'),
+            '- **Status:** ' + (mdCell(r.status) || '-'),
             '- **Devices:** ' + ((r.hosts && r.hosts.length) || 0),
             '- **Open Ports:** ' + ((r.summary && r.summary.total_open_ports) || 0),
             '',
@@ -410,7 +418,7 @@
             '| --- | --- | --- | --- | --- | --- | --- |'
         ];
         (r.hosts || []).forEach(h => {
-            const clean = v => String(v == null ? '' : v).replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ');
+            const clean = mdCell;
             const ports = (h.ports || []).map(p => p.port + '/' + (p.protocol || 'tcp')).join(', ') || '-';
             const macVendor = [h.mac, h.vendor].filter(Boolean).join(' ') || '-';
             const rtt = h.rtt_avg_ms ? h.rtt_avg_ms.toFixed(1) + ' ms' : '-';
@@ -437,11 +445,17 @@
         REMOTE_PORTS,
         categorySvg,
         escapeText,
+        own,
+        catKey,
+        catColor,
+        hostKey,
+        hostName,
+        ipToSortNum,
+        mdCell,
         hashString,
         latencyToNormRadius,
         sectorForCategory,
         computeScopePositions,
-        decollideLabels,
         hasWebPort,
         hasRemotePort,
         hasAlert,
