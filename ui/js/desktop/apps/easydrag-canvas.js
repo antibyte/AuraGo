@@ -11,9 +11,6 @@
     const READABLE_PAD = 48;
     const ZOOMED_OUT = 0.7;
     const PORT_TIP_KEY = 'aurago.easydrag.hint.ports';
-    // CARD_TEXT_MAX is how many characters a card's summary value keeps; a longer one ends at a word
-    // with "…" and the card's tooltip holds the whole text.
-    const CARD_TEXT_MAX = 56;
 
     // clip shortens text to about max characters at a word boundary (when one lies in the second half)
     // and adds "…"; text that fits stays as it is.
@@ -47,11 +44,6 @@
         const G = ED.geometry;
         const { t, esc } = ed;
         const bag = core.bag();
-        const nodeEls = new Map();
-        // signatures and states hold what each card's markup and its state (paintState) were
-        // drawn from, by node id.
-        const signatures = new Map();
-        const states = new Map();
         // renderStats counts card renders (renderNode), state paints (paintState) and wire draws
         // (wires.js); the b5 F6 check reads them to guard the cost of run events. The S0.0 counters
         // count calls of the other hot paths: wireScans (wires.js renderFor), groups (groups.js
@@ -114,16 +106,6 @@
         let animTimer = 0;
         let miniDrag = null;
         const voice = core.announcer(liveEl);
-        // toolsOn holds the cards whose tool buttons are tab stops (the selected ones), by node id.
-        const toolsOn = new Map();
-        // named holds the key and label each card was drawn with; a change to them can alter
-        // the summaries of other cards that reference the node.
-        const named = new Map();
-        // keyIndex maps node keys to nodes for summaries; it is rebuilt when the model or its version
-        // changes (a run view brings its own model, which starts at version 0 again).
-        let keyIndex = new Map();
-        let keyIndexModel = null;
-        let keyIndexVersion = -1;
         // The minimap geometry is redrawn only when the model, the document version, or a scale
         // so small that cards need their minimum size changes. minimapMarks is the selection tick
         // last copied onto those rects; selection and run status do not rebuild the layer.
@@ -134,8 +116,7 @@
 
         // forgetCaches drops what was cached for the current document (on a reset).
         function forgetCaches() {
-            keyIndexModel = null;
-            keyIndexVersion = -1;
+            cards.forget();
             minimapModel = null;
             minimapKey = '';
             minimapMarks = -1;
@@ -149,6 +130,7 @@
 
         function cancel(id) { clearTimeout(id); timers.delete(id); }
 
+        const cards = ED.card.create(ed, { canvas: el, host: nodesHost, later });
         const viewFrame = core.frame(applyView);
         const minimapFrame = core.frame(drawMinimap);
         const listUpdate = core.debounce(drawList, 400);
@@ -342,262 +324,21 @@
 
         // ── node cards ──────────────────────────────────────────────────────────
 
-        function displayValue(n, i, name, max) {
-            const spec = (i.params || []).find(p => p.name === name);
-            let value = n.params[name];
-            if (value === undefined && spec) value = spec.default;
-            if (value === undefined || value === null || value === '') return '';
-            if (spec && Array.isArray(spec.options)) {
-                const opt = spec.options.find(o => String(o.value) === String(value));
-                if (opt) return opt.card_label || opt.label;
-            }
-            if (typeof value === 'object') return Array.isArray(value) ? t('easydrag.ui.summary_items', { count: value.length }) : '';
-            let text = String(value).replace(/\{\{\s*([a-z][a-z0-9_]*)([^}]*)\}\}/g, (m, root, rest) => {
-                const src = byKey(root);
-                const label = src ? src.label : root;
-                const field = rest.replace(/\|.*$/, '').trim().replace(/^\./, '');
-                return '‹' + label + (field ? ' › ' + field : '') + '›';
-            });
-            text = text.replace(/\s+/g, ' ').trim();
-            return clip(text, max);
-        }
-
-        // byKey looks a node up by key like model.byKey (the first node wins), without a scan per call.
-        function byKey(key) {
-            if (keyIndexModel !== ed.model || keyIndexVersion !== ed.model.version) {
-                keyIndex = new Map();
-                ed.model.doc.nodes.forEach(n => { if (!keyIndex.has(n.key)) keyIndex.set(n.key, n); });
-                keyIndexModel = ed.model;
-                keyIndexVersion = ed.model.version;
-            }
-            return keyIndex.get(key) || null;
-        }
-
-        function summary(n, i, max) {
-            if (!i) return n.type;
-            const text = String(i.summary || '').replace(/\{([a-z_]+)\}/g, (m, name) => displayValue(n, i, name, max)).trim();
-            return text.replace(/^[·\s]+|[·\s]+$/g, '');
-        }
-
-        function statusOf(id) {
-            const step = ed.run && ed.run.steps && ed.run.steps.get(id);
-            return step ? step.status : '';
-        }
-
-        // issueCounts counts the open error issues per step once per pass (a scan per card was O(V·I)).
-        function issueCounts() {
-            const counts = new Map();
-            (ed.issues || []).forEach(is => { if (is && is.severity === 'error' && is.node_id) counts.set(is.node_id, (counts.get(is.node_id) || 0) + 1); });
-            return counts;
-        }
-
-        // paintCard brings a card's run status, badges, error box and accessible name up to date when
-        // they changed, without touching its markup: run events and new issues come through here (F6).
-        // The signature holds everything a run event or an issue can change on a card.
-        function paintCard(n, counts) {
-            const card = nodeEls.get(n.id);
-            if (!card) return;
-            const status = statusOf(n.id);
-            const step = ed.run && ed.run.steps && ed.run.steps.get(n.id);
-            const issues = counts.get(n.id) || 0;
-            const state = JSON.stringify([status, step && step.duration_ms, step && step.error_code, step && step.error_message, step && !!step.effect_uncertain, ed.run && ed.run.mode, issues]);
-            if (states.get(n.id) === state) return;
-            states.set(n.id, state);
-            const nextClass = classesFor(n) + (card.classList.contains('is-new') ? ' is-new' : '');
-            if (card.className !== nextClass) card.className = nextClass;
-            paintState(card, n, info(n), status, step, issues);
-        }
-
-        // cardName is a card's accessible name (U7): its label and its state (turned off, not set up or
-        // blocked, open issues, the run status), so a screen reader hears more than the name.
-        function cardName(n, i, status, issues) {
-            const parts = [n.label || (i && i.label) || n.type];
-            if (n.settings && n.settings.disabled) parts.push(t('easydrag.ui.card_state_off'));
-            const avail = i ? (i.availability || {}).state : '';
-            if (!i) parts.push(t('easydrag.ui.badge_unknown'));
-            else if (avail === 'needs_setup') parts.push(t('easydrag.ui.badge_needs_setup'));
-            else if (avail === 'blocked') parts.push(t('easydrag.ui.badge_blocked'));
-            if (issues) parts.push(t('easydrag.ui.badge_incomplete'));
-            if (status) parts.push(ED.status.word(t, ED.status.ofStep((ed.run && ed.run.steps && ed.run.steps.get(n.id)) || { status }, !!ed.run && ed.run.mode === 'simulation')));
-            return parts.join(', ');
-        }
-
-        // badgesMarkup draws a card's badges: availability, risk, open issues and the run status
-        // with its duration.
-        function badgesMarkup(n, i, status, step, issues) {
-            const avail = i ? (i.availability || {}).state : 'missing';
-            const badges = [];
-            if (!i) badges.push('<span class="ed-badge ed-badge--warn" title="' + esc(t('easydrag.ui.badge_unknown')) + '">' + core.icon('alert') + '</span>');
-            else if (avail === 'needs_setup') badges.push('<span class="ed-badge ed-badge--warn" title="' + esc(t('easydrag.ui.badge_needs_setup')) + '">' + core.icon('settings') + '</span>');
-            else if (avail === 'blocked') badges.push('<span class="ed-badge ed-badge--warn" title="' + esc(t('easydrag.ui.badge_blocked')) + '">' + core.icon('lock') + '</span>');
-            if (i && i.risky) badges.push('<span class="ed-badge ed-badge--risk" title="' + esc(t('easydrag.ui.badge_risky')) + '">' + core.icon('alert') + '</span>');
-            if (issues) badges.push('<span class="ed-badge ed-badge--issue" title="' + esc(t('easydrag.ui.badge_incomplete')) + '"></span>');
-            if (status) {
-                const value = ED.status.ofStep(step || { status }, !!ed.run && ed.run.mode === 'simulation');
-                const dur = step && step.duration_ms ? ' · ' + core.fmt.duration(step.duration_ms) : '';
-                badges.push(ED.status.disc(value, 18, { t, title: ED.status.word(t, value) + dur }));
-            }
-            return badges.join('');
-        }
-
-        // paintState shows what runs and checks change on a card (badges, run status, a failed
-        // step's error) in place: the card's markup, its tool buttons among it, stays, so a focused
-        // tool keeps the focus while a run goes on.
-        function paintState(card, n, i, status, step, issues) {
-            ed.renderStats.paints++;
-            card.setAttribute('aria-label', cardName(n, i, status, issues));
-            const badges = card.querySelector('.ed-node-badges');
-            if (badges) badges.innerHTML = badgesMarkup(n, i, status, step, issues);
-            const text = status === 'error' && step ? core.stepErrorText(t, step) : '';
-            let box = card.querySelector('.ed-node-error');
-            if (!text) { if (box) box.remove(); return; }
-            if (!box) {
-                box = document.createElement('div');
-                box.className = 'ed-node-error';
-                card.appendChild(box);
-            }
-            box.textContent = text;
-        }
-
-        // cardMarkup draws a card without its state (paintState fills the badges and the error).
-        function cardMarkup(n, sum, whole) {
-            const i = info(n);
-            const ports = ed.model.outputs(n);
-            const ins = ed.model.inputs(n);
-            const h = G.nodeHeight(Math.max(ports.length, ins.length));
-            const inPorts = ins.map((p, idx) => '<span class="ed-port ed-port--in" data-ed-port="' + esc(p) + '" data-ed-side="in" style="top:' + (ins.length > 1 ? G.PORT_TOP + idx * G.PORT_PITCH : h / 2) + 'px"></span>').join('');
-            const outPorts = ports.map((p, idx) => {
-                const y = ports.length > 1 ? G.PORT_TOP + idx * G.PORT_PITCH : h / 2;
-                const showLabel = ports.length > 1 || p !== 'out';
-                const label = portLabel(t, n, p);
-                return '<span class="ed-port ed-port--out" data-ed-port="' + esc(p) + '" data-ed-side="out" style="top:' + y + 'px">' +
-                    (showLabel ? '<span class="ed-port-label">' + esc(label) + '</span>' : '') +
-                    '<button type="button" class="ed-port-add" tabindex="-1" data-ed-port-add="' + esc(p) + '" aria-label="' + esc(t('easydrag.ui.port_add')) + '">' + core.icon('plus') + '</button></span>';
-            }).join('');
-            const ro = ed.readonly || ed.runView;
-            const tools = ro ? '' : '<div class="ed-node-tools" role="toolbar" aria-label="' + esc(t('easydrag.ui.node_tools', { name: n.label || (i && i.label) || n.type })) + '">' +
-                ED.actions.TOOLS.map(([tool, action]) => toolButton(tool, action, n.id)).join('') + '</div>';
-            // Without a summary the second line names the type, or, while the step still carries the
-            // type's own label, describes it: the card does not say the same thing twice.
-            const typeLine = !i ? n.type : n.label && n.label !== i.label ? i.label : (i.description || '');
-            const label = esc(n.label || (i && i.label) || n.type);
-            return '<div class="ed-node-tile">' + core.icon(i ? i.icon : 'tool') + '</div>' +
-                '<div class="ed-node-body"><div class="ed-node-label" title="' + label + '">' + label + '</div>' +
-                (sum ? '<div class="ed-node-summary"' + (whole && whole !== sum ? ' title="' + esc(whole) + '"' : '') + '>' + esc(sum) + '</div>' : typeLine ? '<div class="ed-node-summary ed-node-summary--muted" title="' + esc(typeLine) + '">' + esc(typeLine) + '</div>' : '') + '</div>' +
-                '<div class="ed-node-badges"></div>' + inPorts + outPorts + tools;
-        }
-
-        // Tool buttons start outside the tab order: one stop per action on every card would bury
-        // the canvas. syncTools makes the selected card's tools tab stops. Each tool is a registry action: its
-        // label, shortcut and the reason it is unavailable come from ED.actions.button (null: not bound here).
-        function toolButton(tool, action, id) {
-            const attrs = ED.actions.button(action, { host: ed, node: id, cached: true });
-            return attrs ? '<button type="button" class="ed-node-tool" tabindex="-1" data-ed-node-tool="' + tool + '"' + ED.actions.attrString(attrs) + '>' + core.icon(ED.actions.row(action).glyph) + '</button>' : '';
-        }
-
-        function syncTools(card, id) {
-            const on = ed.selection.has(id);
-            if (toolsOn.get(id) === on) return;
-            toolsOn.set(id, on);
-            card.querySelectorAll('.ed-node-tool').forEach(b => b.setAttribute('tabindex', on ? '0' : '-1'));
-        }
-
-        function classesFor(n) {
-            const i = info(n);
-            const cls = ['ed-node'];
-            if (i && i.trigger) cls.push('is-trigger');
-            if (ed.selection.has(n.id)) cls.push('is-selected');
-            if (n.settings.disabled) cls.push('is-disabled');
-            if (!i || (i.availability && i.availability.state !== 'available')) cls.push('is-unavailable');
-            const status = statusOf(n.id);
-            if (status) cls.push('status-' + status);
-            if (ed.readonly || ed.runView) cls.push('is-readonly');
-            return cls.join(' ');
-        }
-
-        function renderNode(n, counts) {
-            ed.renderStats.cards++;
-            let card = nodeEls.get(n.id);
-            if (!card) {
-                card = document.createElement('div');
-                card.dataset.nodeId = n.id;
-                card.setAttribute('role', 'group');
-                nodeEls.set(n.id, card);
-                nodesHost.appendChild(card);
-                if (!ed.initialRender) {
-                    card.classList.add('is-new');
-                    later(() => card.classList.remove('is-new'), 400);
-                }
-            }
-            const i = info(n);
-            card.className = classesFor(n) + (card.classList.contains('is-new') ? ' is-new' : '');
-            card.hidden = !!(ed.groups && ed.groups.hidden(n.id));
-            card.dataset.cat = core.catOf(i);
-            card.style.transform = 'translate(' + n.position.x + 'px,' + n.position.y + 'px)';
-            card.style.height = G.nodeHeight(outCount(n)) + 'px';
-            named.set(n.id, n.key + '|' + n.label);
-            // The summary shows the labels of referenced nodes, so it is part of the signature. The
-            // selection is not: it only sets the is-selected class. A run's status, duration and
-            // error and the open issues are not either: paintState updates them in place, so run
-            // events never replace the tool buttons (a focused one would drop the focus to body).
-            const sum = summary(n, i, CARD_TEXT_MAX);
-            const sig = JSON.stringify([n.label, n.type, n.params, n.settings, i && i.availability, !!ed.runView, ed.readonly, ed.model.outputs(n), sum]);
-            // A rebuild replaces the tool buttons: a tool that had the focus (Disable from the
-            // keyboard changes the step) gives it to its new button with the same action.
-            let focusedTool = null;
-            if (signatures.get(n.id) !== sig) {
-                const active = document.activeElement;
-                if (active && active !== card && card.contains(active) && active.dataset) focusedTool = active.dataset.edNodeTool || null;
-                signatures.set(n.id, sig);
-                states.delete(n.id);
-                card.innerHTML = cardMarkup(n, sum, summary(n, i, Infinity));
-                toolsOn.delete(n.id);
-            }
-            paintCard(n, counts || issueCounts());
-            syncTools(card, n.id);
-            // Only a selected card's tools are tab stops: the focus of a card no longer selected
-            // (Escape, then Ctrl+Z) goes to the canvas instead.
-            if (focusedTool) {
-                const tool = ed.selection.has(n.id) && Array.from(card.querySelectorAll('[data-ed-node-tool]')).find(b => b.dataset.edNodeTool === focusedTool);
-                (tool || el).focus({ preventScroll: true });
-            }
-        }
-
-        // relabelled reports whether a change added or removed one of these nodes or gave it a new key
-        // or label; each can change what the summaries of other cards show.
-        function relabelled(ids) {
-            return (ids || []).some(id => {
-                const n = ed.model.node(id);
-                const was = named.get(id);
-                return n ? was !== n.key + '|' + n.label : was !== undefined;
-            });
-        }
-
         function renderNodes(ids) {
-            const counts = issueCounts();
+            const counts = cards.issueCounts();
             (ids || []).forEach(id => {
                 const n = ed.model.node(id);
-                if (n) renderNode(n, counts);
-                else removeNode(id);
+                if (n) cards.render(n, counts);
+                else cards.remove(id);
             });
             afterRender();
         }
 
-        function removeNode(id) {
-            const card = nodeEls.get(id);
-            if (card) card.remove();
-            nodeEls.delete(id);
-            signatures.delete(id);
-            states.delete(id);
-            named.delete(id);
-            toolsOn.delete(id);
-        }
-
         function render() {
             const present = new Set(ed.model.doc.nodes.map(n => n.id));
-            Array.from(nodeEls.keys()).forEach(id => { if (!present.has(id)) removeNode(id); });
-            const counts = issueCounts();
-            ed.model.doc.nodes.forEach(n => renderNode(n, counts));
+            cards.ids().forEach(id => { if (!present.has(id)) cards.remove(id); });
+            const counts = cards.issueCounts();
+            ed.model.doc.nodes.forEach(n => cards.render(n, counts));
             afterRender();
         }
 
@@ -615,37 +356,30 @@
         function onRun() {
             const run = ed.run;
             const log = run && Array.isArray(run.changes) ? run.changes : null;
-            const counts = issueCounts();
+            const counts = cards.issueCounts();
             if (!run || run !== runShown || !log || runSeen > log.length) {
                 runShown = run;
                 runSeen = log ? log.length : 0;
-                ed.model.doc.nodes.forEach(n => paintCard(n, counts));
+                ed.model.doc.nodes.forEach(n => cards.paint(n, counts));
             } else {
                 const ids = new Set(log.slice(runSeen));
                 runSeen = log.length;
-                ids.forEach(id => { const n = ed.model.node(id); if (n) paintCard(n, counts); });
+                ids.forEach(id => { const n = ed.model.node(id); if (n) cards.paint(n, counts); });
             }
             selectionTick++;
             minimapFrame.request();
         }
 
         function onIssues() {
-            const counts = issueCounts();
-            ed.model.doc.nodes.forEach(n => paintCard(n, counts));
+            const counts = cards.issueCounts();
+            ed.model.doc.nodes.forEach(n => cards.paint(n, counts));
             selectionTick++;
             minimapFrame.request();
         }
 
-        // refreshSelection updates the card classes and the tools' tab stops only: card markup does
-        // not show the selection.
+        // refreshSelection updates the card classes and the tools' tab stops.
         function refreshSelection() {
-            ed.model.doc.nodes.forEach(n => {
-                const card = nodeEls.get(n.id);
-                if (!card) return;
-                const nextClass = classesFor(n) + (card.classList.contains('is-new') ? ' is-new' : '');
-                if (card.className !== nextClass) card.className = nextClass;
-                syncTools(card, n.id);
-            });
+            ed.model.doc.nodes.forEach(n => cards.refresh(n));
             listEl.querySelectorAll('[data-ed-focus-node]').forEach(button => button.setAttribute('aria-current', ed.selection.has(button.dataset.edFocusNode) ? 'step' : 'false'));
             selectionTick++;
             minimapFrame.request();
@@ -687,7 +421,7 @@
                 const rectsMarkup = ed.model.doc.nodes.map(n => {
                     if (ed.groups && ed.groups.hidden(n.id)) return '';
                     const rc = G.nodeRect(n.position, outCount(n));
-                    const st = statusOf(n.id);
+                    const st = cards.statusOf(n.id);
                     return '<rect x="' + rc.x + '" y="' + rc.y + '" width="' + Math.max(minSize, rc.w).toFixed(1) + '" height="' + Math.max(minSize, rc.h).toFixed(1) +
                         '" rx="12" data-node-id="' + esc(n.id) + '" data-cat="' + esc(core.catOf(info(n))) + '"' +
                         (st ? ' data-status="' + esc(st) + '"' : '') +
@@ -702,7 +436,7 @@
                 const rects = minimapNodes.querySelectorAll('rect');
                 for (const rect of rects) {
                     const group = rect.dataset.groupId && ed.groups && ed.groups.group(rect.dataset.groupId), ids = group ? group.members : [rect.dataset.nodeId];
-                    const statuses = ids.map(statusOf), st = ['error', 'running', 'queued', 'success'].find(value => statuses.includes(value)) || '';
+                    const statuses = ids.map(cards.statusOf), st = ['error', 'running', 'queued', 'success'].find(value => statuses.includes(value)) || '';
                     if ((rect.getAttribute('data-status') || '') !== st) {
                         if (st) rect.setAttribute('data-status', st);
                         else rect.removeAttribute('data-status');
@@ -884,7 +618,7 @@
             if (change.kind === 'reset') forgetCaches();
             // A node that comes, goes or gets a new key or label can change the summaries of other cards:
             // check them all (signatures keep the markup of the unaffected ones).
-            if (change.kind === 'reset' || change.kind === 'undo' || change.kind === 'redo' || change.meta || relabelled(change.nodes)) render();
+            if (change.kind === 'reset' || change.kind === 'undo' || change.kind === 'redo' || change.meta || cards.relabelled(change.nodes)) render();
             else renderNodes(change.nodes.concat(affectedByEdges(change.edges)));
         }));
         bag.add(ed.bus.on('selection', refreshSelection));
@@ -917,7 +651,7 @@
             el, world, wiresSvg, nodesHost, listRegion,
             render, renderNodes, setView, fit, zoomBy, centerOn, center, setCenter, restoreView, anyNodeVisible, size, clientToWorld, nodeRect, announce, ensureSelected, focusSelection, setOutline,
             autoLayout, alignSelection,
-            nodeEl: id => nodeEls.get(id) || null,
+            nodeEl: id => cards.get(id),
             dispose() { bag.dispose(); listRegion.remove(); }
         };
     }
