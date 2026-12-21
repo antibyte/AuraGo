@@ -38,6 +38,9 @@
         '@media (prefers-reduced-motion: no-preference) { .wb-model-status[data-state="progress"]::after { transition: width .3s ease; } }'
     ].join('\n');
     const PLAYER_MODEL_ANCHOR = 'createModelStatus(document.body, notice, t)';
+    // An export with speech shows the model line too: it rewrites this one condition of standalone.js, and every other
+    // export keeps the player text unchanged (speech P3).
+    const PLAYER_SPEECH_ANCHOR = '(ai || window.WasBasIDE.createLLM)';
 
     // The server still authorizes each operation independently. This list is
     // advisory and never grants permissions to a downloaded program.
@@ -138,6 +141,12 @@
         return res;
     }
 
+    // The speech part of the exporter lives in wasbas-speech.js (speech P3), imported on first use as in the runner.
+    async function speechExport() {
+        if (!IDE.speechExport) await import('/js/desktop/apps/wasbas/wasbas-speech.js');
+        return IDE.speechExport;
+    }
+
     // Mirror the runner's import families. A 2D app must not carry Three.js or Rapier.
     async function runtime(imports, signal, native, t) {
         const data = imports.some(name => name.startsWith('wb_data.'));
@@ -154,7 +163,8 @@
         if (uses('wb_speech')) extra.push('speech');
         if (uses('wb_mic')) extra.push('mic');
         if (uses('wb_cam')) extra.push('cam');
-        if (uses('wb_tts')) extra.push('tts');
+        const speech = uses('wb_tts');
+        if (speech) extra.push('tts');
         const llm = imports.includes('wb_ai.llm');
         const cactus = imports.some(name => name.startsWith('wb_ai.') && name !== 'wb_ai.llm');
         const ai = llm || cactus;
@@ -194,7 +204,7 @@
             }
             return buf;
         }
-        const [css, scripts, devices, bridge, player, style, licenses, transport, engine] = await Promise.all([
+        const [css, scripts, devices, bridge, player, style, licenses, transport, engine, speechAssets] = await Promise.all([
             Promise.all([source('/css/wasbas-runner.css'), forms ? source('/css/wasbas-forms.css') : '']).then(parts => parts.join('\n')),
             Promise.all([
                 ...BASE.map(name => script(name, 'runtime')),
@@ -214,7 +224,9 @@
             vendor.length || llm ? source(VENDOR + 'LICENSES.txt') : '',
             net ? script('transport', 'runtime') : '',
             cactus ? Promise.all([engineFile('cactus.js', signal), engineFile('cactus.wasm', signal),
-                source(RUNTIME + 'ai-worker.js'), source('/js/desktop/apps/wasbas/wasbas-models.js')]) : null
+                source(RUNTIME + 'ai-worker.js'), source('/js/desktop/apps/wasbas/wasbas-models.js')]) : null,
+            // Speech (P3): the worker script, wasbas-speech.js and both engines, each engine checked against its pin.
+            speech ? speechExport().then(s => s.assets({ text: source, bytes: url => read(url, signal).then(res => res.arrayBuffer()) })) : null
         ]);
         let engineB64 = '';
         let aiWorkers = '';
@@ -238,14 +250,20 @@
             aiWorkers = inline('WasBasRuntime.aiWorkerSources = ' + JSON.stringify([new TextDecoder().decode(glue), worker])
                 .replace(/</g, '\x5cu003c') + ';');
         }
+        // Speech needs the model line of wasbas-models.js and the worker text: tts.js reads R.ttsWorkerSource (no origin).
+        if (speech && !modelsScript) modelsScript = await source('/js/desktop/apps/wasbas/wasbas-models.js');
+        const speechWorker = speech ? inline('WasBasRuntime.ttsWorkerSource = ' + JSON.stringify(speechAssets.worker)
+            .replace(/</g, '\x5cu003c') + ';') : '';
         // The Worker script is built from these texts (par.js workerSources: core, data, par); the page has no origin to load from.
         const workers = threads ? inline('WasBasRuntime.workerSources = ' + JSON.stringify(Object.fromEntries(
             [['core', 'runtime/core.js'], ['data', data && 'runtime/data.js'], ['par', 'runtime/par.js']]
                 .filter(([, key]) => key).map(([name, key]) => [name, raw[key]]))).replace(/</g, '\x5cu003c') + ';') : '';
         const doc = '<!doctype html><html data-wb-parent="*"' + (native ? ' data-wb-native' : '') + '><head><meta charset="utf-8">' +
-            '<meta http-equiv="Content-Security-Policy" content="' + policyFor(threads || ai) + '"><style>' + css +
-            '</style>' + scripts.join('') + workers + aiWorkers + '</head><body><div id="wb-screen" class="wb-screen" tabindex="0"></div></body></html>';
-        return { doc, devices, bridge, player, style, licenses, transport, threads, ai, engineB64, modelsScript, llmScript };
+            '<meta http-equiv="Content-Security-Policy" content="' + policyFor(threads || ai || speech) + '"><style>' + css +
+            '</style>' + scripts.join('') + workers + aiWorkers + speechWorker + '</head><body><div id="wb-screen" class="wb-screen" tabindex="0"></div></body></html>';
+        // With speech the notice joins the licences and the page gets the model line (ai), as an AI export does.
+        return { doc, devices, bridge, player, style, licenses: speech ? [licenses, speechAssets.licenses].filter(Boolean).join('\n\n') : licenses,
+            transport, threads, ai: ai || speech, engineB64, modelsScript, llmScript, speech: speechAssets };
     }
 
     // A model element holds base64 text in a non-executing script element: the alphabet has no "<", so nothing can end
@@ -293,6 +311,14 @@
             if (!player.includes(PLAYER_MODEL_ANCHOR)) throw new Error('model line anchor');
             player = player.replace(PLAYER_MODEL_ANCHOR, 'createModelStatus(document.body, status, t)');
         }
+        // Speech (P3): the page side (wasbas-speech.js) starts before the player and points its sources at data.speech.
+        let speechScript = '';
+        if (resources.speech) {
+            if (!player.includes(PLAYER_SPEECH_ANCHOR)) throw new Error('speech anchor');
+            player = player.replace(PLAYER_SPEECH_ANCHOR, '(ai || !!data.speech || window.WasBasIDE.createLLM)');
+            speechScript = inline(resources.speech.script + '\nWasBasIDE.speechExport.boot(document, ' + JSON.stringify({
+                speech: data.speech, backend: data.backend === true, labels: IDE.speechExport.labels(t) }).replace(/</g, '\x5cu003c') + ');');
+        }
         return new Blob([
             '<!doctype html><html lang="', esc(lang), '"><head><meta charset="utf-8">',
             '<meta name="viewport" content="width=device-width,initial-scale=1">',
@@ -302,9 +328,10 @@
             toolbar, '<div role="status" id="notice"></div><main id="stage"></main>',
             '<script type="application/json" id="package">', payload, '</script>',
             ...(resources.engineB64 ? modelElement('wb-engine', resources.engineB64) : []),
+            ...Object.entries(resources.speech ? resources.speech.elements : {}).flatMap(([id, text]) => modelElement(id, text)),
             ...(resources.ai ? (data.models || []).filter(m => m.mode === 'embed' && typeof embedded[m.name] === 'string')
                 .flatMap(m => modelElement('wb-model-' + m.name, embedded[m.name])) : []),
-            inline(resources.devices), resources.ai ? inline(resources.modelsScript) : '', resources.llmScript,
+            inline(resources.devices), resources.ai ? inline(resources.modelsScript) : '', resources.llmScript, speechScript,
             inline(resources.bridge), inline(player), '</body></html>'
         ], { type: 'text/html;charset=utf-8' });
     }
@@ -410,6 +437,7 @@
             let required = [];
             let blocked = false;
             let busy = false;
+            let speechPart = null; // the speech part of wasbas-speech.js, once the build imports wb_tts
             mode.onchange = target.onchange = () => {
                 const backend = mode.value === 'backend';
                 const native = mode.value === 'native';
@@ -486,6 +514,7 @@
                 if (signal.aborted) return;
                 lastResult = result;
                 updateModels(result);
+                ensureSpeech(result).catch(err => { if (!signal.aborted) failed(err); });
             });
             modelsBox.onchange = () => updateModels(lastResult);
 
@@ -519,7 +548,28 @@
                         modelsNote.dataset.error = String(blocked);
                     } else if (chosen === 'embed') modelsNote.textContent = t('wasbas.export.models_total', { size: mb(estimate) });
                 }
+                // The speech part adds its own totals and budget (speech P3).
+                if (speechPart) {
+                    const speaks = !install && !!result && result.imports.some(name => name.startsWith('wb_tts.'));
+                    const embedModels = mode.value === 'native' || find('[name=wb-models]:checked')?.value === 'embed';
+                    if (speaks) blocked = speechPart.update(mode.value, required, embedModels, selectedBytes()) || blocked;
+                    else speechPart.hide();
+                }
                 if (blocked !== was && !install && !busy) submit.disabled = blocked;
+            }
+
+            // The speech part appears when the build imports wb_tts (speech P3); an installation has none, because the
+            // installed app reads the speech files of this server itself.
+            async function ensureSpeech(result) {
+                if (install || speechPart || !result || !result.imports.some(name => name.startsWith('wb_tts.'))) return speechPart;
+                const s = await speechExport();
+                signal.throwIfAborted();
+                speechPart ||= s.createPart({ anchor: modelsBox, t, esc, api, onChange: () => updateModels(lastResult) });
+                updateModels(lastResult);
+                await speechPart.load(signal);
+                signal.throwIfAborted();
+                updateModels(lastResult);
+                return speechPart;
             }
 
             if (install) return prepareInstallation();
@@ -664,6 +714,7 @@
                 if (submit.disabled) return;
                 busy = true;
                 submit.disabled = mode.disabled = target.disabled = name.disabled = find('fieldset').disabled = modelsBox.disabled = true;
+                if (speechPart) speechPart.box.disabled = true;
                 setStatus(t('wasbas.run.building'));
                 let embedded = {};
                 try {
@@ -687,6 +738,9 @@
                     if (native && need.length && util.embedEstimate(need, selectedBytes()) > util.NATIVE_MAX) {
                         throw new Error(t('wasbas.export.models_too_big', { size: mb(util.embedEstimate(need, selectedBytes())) }));
                     }
+                    // A program that imports wb_tts exports with speech: the part must be ready and within its budget.
+                    const part = await ensureSpeech(scalar);
+                    if (part && part.update(mode.value, need, modelMode === 'embed', selectedBytes())) throw new Error(part.note());
                     const vector = IDE.supportsSIMD() ? await compile(true) : scalar;
                     if (!vector) return;
                     const simd = scalar.wasm_b64 === vector.wasm_b64 ? null : vector;
@@ -708,6 +762,9 @@
                         }
                         if (!backend) embedded[model] = await util.toBase64(new Uint8Array(got.bytes));
                     }
+                    const speech = part ? await part.collect({ backend, signal,
+                        progress: (n, total) => setStatus(t('wasbas.models.progress', { percent: Math.floor(100 * n / total) })) }) : null;
+                    if (speech) Object.assign(resources.speech.elements, speech.elements);
                     modelStatus.clear();
                     const models = need.map(model => ({ name: model, size: util.MODELS.models[model].size,
                         sha256: util.MODELS.models[model].sha256, mode: backend && modelMode === 'embed' ? 'host' : modelMode }));
@@ -716,8 +773,10 @@
                     const title = appName(name.value);
                     link.download = title + (native ? nativeTarget(platform)[0] : backend ? '.zip' : '.html');
                     let file = application(title, lang, { scalar, simd, assets: encoded, ...(models.length ? { models } : {}),
+                        ...(speech ? { speech: speech.payload } : {}),
                         ...(backend ? {backend:true} : native ? {native:true} : {}) }, resources, t, esc, embedded);
                     embedded = null; // the page is a Blob now; drop the large strings
+                    if (resources.speech) resources.speech.elements = {};
                     if (native) {
                         const res = await fetch('/api/wasbas/export?format=native&target=' + encodeURIComponent(platform), {
                             method: 'POST', signal, body: file, credentials: 'same-origin', redirect: 'error',
@@ -734,11 +793,13 @@
                         form.append('files', JSON.stringify(files));
                         form.append('page', file, 'index.html');
                         if (modelMode === 'embed') form.append('models', JSON.stringify(need)); // after the page
+                        if (speech) form.append('speech', JSON.stringify(speech.payload.voices.map(v => v.id))); // after the models
                         const res = await fetch('/api/wasbas/export?target=' + platform, { method:'POST', signal, body:form });
                         if (!res.ok) {
                             const body = await res.json().catch(() => ({}));
-                            throw new Error(res.status === 409 && body.error === 'model_missing' ?
-                                t('wasbas.export.models_missing', { name: String(body.name || '') }) : body.error || 'export_failed');
+                            throw new Error(res.status === 409 && body.error === 'model_missing' ? (body.name === 'phonon' ?
+                                t('wasbas.export.speech_missing') : t('wasbas.export.models_missing', { name: String(body.name || '') })) :
+                                body.error || 'export_failed');
                         }
                         file = await res.blob();
                         setStatus('app.wbpack · SHA-256 ' + res.headers.get('X-WasBas-SHA256'));
@@ -761,6 +822,7 @@
                     busy = false;
                     modelStatus.clear();
                     modelsBox.disabled = find('fieldset').disabled = mode.disabled = target.disabled = name.disabled = false;
+                    if (speechPart) speechPart.box.disabled = false;
                     submit.disabled = blocked;
                 }
             };
@@ -914,4 +976,5 @@
     };
 
     IDE.createExporter = createExporter;
+    IDE.exportUtil = { runtime, application }; // for scripts/wasbas/test-speech-export-unit.mjs
 })();
