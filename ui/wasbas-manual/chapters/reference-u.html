@@ -116,6 +116,14 @@ müde becomes MÜDE</pre>
 <h4 id="ref-ucase--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-lcase" data-anchor="ref-lcase">LCase</a> · <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> · <a class="wbm-xref" href="#ref-trim" data-anchor="ref-trim">Trim</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-uinteger">
+<h2 id="ref-uinteger">UInteger</h2>
+<p><code>Dim count As UInteger = 4294967295UI</code> stores an unsigned 32-bit whole number. Zero is the minimum.</p>
+</section>
+<section class="wbm-entry" data-anchor="ref-ulong">
+<h2 id="ref-ulong">ULong</h2>
+<p><code>Dim count As ULong = 18446744073709551615UL</code> stores an unsigned 64-bit whole number. Zero is the minimum.</p>
+</section>
 <section class="wbm-entry" data-anchor="ref-understand">
 <h2 id="ref-understand">Understand</h2>
 <p><em>Function</em></p>
@@ -483,5 +491,9 @@ Parallel <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span cla
 </figure>
 <h4 id="ref-ushort--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-cushort" data-anchor="ref-cushort">CUShort</a> · <a class="wbm-xref" href="#ref-short" data-anchor="ref-short">Short</a> · <a class="wbm-xref" href="#ref-byte" data-anchor="ref-byte">Byte</a> · <a class="wbm-xref" href="#types" data-anchor="types">types</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-using">
+<h2 id="ref-using">Using</h2>
+<p><code>Using r As New Resource()</code> opens a block ending with <code>End Using</code>. The block calls <code>Dispose()</code> on each acquired resource in reverse order, including on early exit or error.</p>
 </section>
 </article>

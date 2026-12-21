@@ -288,15 +288,49 @@ another:</p>
 </figure>
 <p>The array literal takes its element type from the declared array, which is the target of each lambda. Chapter <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a>
 describes arrays, and <a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For</a> describes <code>For Each</code>.</p>
-<h2 id="lambdas--no-addressof">No AddressOf</h2>
-<p>WasBas has no <code>AddressOf</code> operator for passing a named procedure. To pass a procedure by its name, write a lambda that
-calls it. The lambda <code>Function(a, b) Compare(a, b)</code> passes the procedure <code>Compare</code> with the same effect. The keyword
-<code>AddressOf</code> itself is not supported and is reported as <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>.</p>
+<h2 id="lambdas--named-procedures-and-delegates">Named procedures and delegates</h2>
+<p><code>Delegate</code> gives a name to a function signature. <code>AddressOf</code> selects the procedure with matching parameter and result types.
+The compiler reports an ambiguous overload if several candidates match. A method such as <code>AddressOf meter.Update</code>
+binds the current object. Assigning another object to <code>meter</code> later leaves the binding intact.</p>
+<figure class="wbm-example" data-example="lambdas-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Give a callback a name</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Delegate</span> <span class="hl-kw">Function</span> Transform(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Function</span> Triple(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> <span class="hl-num">3</span> <span class="hl-op">*</span> n
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Function</span> Evaluate(f <span class="hl-kw">As</span> Transform, n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> f(n)
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Print</span> Evaluate(<span class="hl-kw">AddressOf</span> Triple, <span class="hl-num">5</span>)
+<span class="hl-kw">Dim</span> op <span class="hl-kw">As</span> Transform <span class="hl-op">=</span> <span class="hl-kw">Function</span>(n) n <span class="hl-op">+</span> <span class="hl-num">4</span>
+<span class="hl-kw">Print</span> op(<span class="hl-num">1</span>)</code></pre>
+</figure>
+<p>The first line prints <code>15</code>. The second prints <code>5</code>. Both a named function and a lambda can implement <code>Transform</code>.
+Use explicitly typed parameters with no <code>ByRef</code>, <code>ParamArray</code> or optional arguments when declaring a delegate.</p>
+<h2 id="lambdas--raising-and-handling-events">Raising and handling events</h2>
+<p>Declare an event with its parameters or with a named <code>Delegate Sub</code> type. <code>AddHandler</code> subscribes one handler.
+<code>RaiseEvent</code> evaluates its arguments once and calls the handlers in registration order. A handler can subscribe
+or unsubscribe during a notification. The change applies to the next notification.</p>
+<figure class="wbm-example" data-example="lambdas-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Subscribe and unsubscribe</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Event</span> Changed(value <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+<span class="hl-kw">Sub</span> ShowValue(value <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    <span class="hl-kw">Print</span> value
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">AddHandler</span> Changed, <span class="hl-kw">AddressOf</span> ShowValue
+<span class="hl-kw">RaiseEvent</span> Changed(<span class="hl-num">42</span>)
+<span class="hl-kw">RemoveHandler</span> Changed, <span class="hl-kw">AddressOf</span> ShowValue
+<span class="hl-kw">RaiseEvent</span> Changed(<span class="hl-num">99</span>)</code></pre>
+</figure>
+<p>This prints <code>42</code> once. For an instance event, write <code>AddHandler meter.Changed, AddressOf panel.ShowValue</code>.
+Raise the event inside the declaring class. Each instance has its own subscriptions. <code>RemoveHandler</code> removes
+the last matching registration and ignores an absent handler. For a lambda, keep the same function value for
+removal. Unsubscribe long-lived publishers when the receiving object closes.</p>
 <h2 id="lambdas--common-mistakes">Common mistakes</h2>
 <h3 id="lambdas--a-parameter-without-a-type-and-without-a-target">A parameter without a type and without a target</h3>
 <p>A lambda that is not given a target, and whose parameter has no <code>As</code>, has no type for that parameter. The compiler
 reports it as <a class="wbm-xref" href="#wb-2217" data-anchor="wb-2217">WB2217</a>:</p>
-<figure class="wbm-example" data-example="lambdas-13" data-mode="error">
+<figure class="wbm-example" data-example="lambdas-15" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A parameter with no type</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> twice <span class="hl-op">=</span> <span class="hl-kw">Function</span>(n) n <span class="hl-op">*</span> <span class="hl-num">2</span></code></pre>
 <p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2217" data-anchor="wb-2217">WB2217</a>.</p>
@@ -305,7 +339,7 @@ reports it as <a class="wbm-xref" href="#wb-2217" data-anchor="wb-2217">WB2217</
 <h3 id="lambdas--a-sub-value-used-inside-an-expression">A Sub value used inside an expression</h3>
 <p>A <code>Sub</code> does not return a value, so a call of a <code>Sub</code> value cannot be part of an expression. The compiler reports it as
 <a class="wbm-xref" href="#wb-2005" data-anchor="wb-2005">WB2005</a>:</p>
-<figure class="wbm-example" data-example="lambdas-14" data-mode="error">
+<figure class="wbm-example" data-example="lambdas-16" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A Sub value used as a value</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> shout <span class="hl-kw">As</span> <span class="hl-kw">Sub</span>(<span class="hl-type">String</span>) <span class="hl-op">=</span> <span class="hl-kw">Sub</span>(s <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">Print</span> s
 <span class="hl-kw">Print</span> shout(<span class="hl-str">&quot;hi&quot;</span>)</code></pre>
@@ -315,7 +349,7 @@ reports it as <a class="wbm-xref" href="#wb-2217" data-anchor="wb-2217">WB2217</
 <h3 id="lambdas--a-lambda-that-captures-a-byref-parameter">A lambda that captures a ByRef parameter</h3>
 <p>A lambda cannot use a parameter that is passed <code>ByRef</code>, because the lambda may outlive the call. The compiler reports
 the use as <a class="wbm-xref" href="#wb-2218" data-anchor="wb-2218">WB2218</a>:</p>
-<figure class="wbm-example" data-example="lambdas-15" data-mode="error">
+<figure class="wbm-example" data-example="lambdas-17" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A lambda with a ByRef parameter</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Sub</span> Count(<span class="hl-kw">ByRef</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
     <span class="hl-kw">Dim</span> bump <span class="hl-kw">As</span> <span class="hl-kw">Sub</span>() <span class="hl-op">=</span> <span class="hl-kw">Sub</span>() total <span class="hl-op">+=</span> <span class="hl-num">1</span>
@@ -330,7 +364,7 @@ Count(n)</code></pre>
 <h3 id="lambdas--parameters-of-a-lambda-are-always-byval">Parameters of a lambda are always ByVal</h3>
 <p>A lambda's parameters are passed by value. A <code>ByRef</code> or <code>Optional</code> parameter in a lambda, or a <code>ParamArray</code> parameter,
 is not supported, and the compiler reports it as <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>:</p>
-<figure class="wbm-example" data-example="lambdas-16" data-mode="error">
+<figure class="wbm-example" data-example="lambdas-18" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A ByRef parameter in a lambda</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> addOne <span class="hl-kw">As</span> <span class="hl-kw">Sub</span>(<span class="hl-type">Integer</span>) <span class="hl-op">=</span> <span class="hl-kw">Sub</span>(<span class="hl-kw">ByRef</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) n <span class="hl-op">+=</span> <span class="hl-num">1</span></code></pre>
 <p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>.</p>
@@ -339,7 +373,7 @@ is not supported, and the compiler reports it as <a class="wbm-xref" href="#wb-4
 <h3 id="lambdas--calling-a-function-value-that-is-nothing">Calling a function value that is Nothing</h3>
 <p>A function variable that holds <code>Nothing</code> cannot be called. The call stops the program with runtime error 91, &quot;Object
 variable not set&quot;, and the output before it stays:</p>
-<figure class="wbm-example" data-example="lambdas-17" data-mode="runtime-error">
+<figure class="wbm-example" data-example="lambdas-19" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Calling a function value that is Nothing</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> twice <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-kw">Function</span>(v <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) v <span class="hl-op">*</span> <span class="hl-num">2</span>
 <span class="hl-kw">Dim</span> later <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -382,7 +416,7 @@ inside the loop, and print the three results.</li>
 <h2 id="lambdas--solutions">Solutions</h2>
 <h3 id="lambdas--exercise-1">Exercise 1</h3>
 <p>The function calls <code>op</code> once on the result of the first call:</p>
-<figure class="wbm-example" data-example="lambdas-18" data-mode="run">
+<figure class="wbm-example" data-example="lambdas-20" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: applying a function twice</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Function</span> Twice(op <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, v <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">Return</span> op(op(v))
@@ -394,7 +428,7 @@ inside the loop, and print the three results.</li>
 </figure>
 <h3 id="lambdas--exercise-2">Exercise 2</h3>
 <p>The lambda adds to the module variable, and the procedure calls it once per element:</p>
-<figure class="wbm-example" data-example="lambdas-19" data-mode="run">
+<figure class="wbm-example" data-example="lambdas-21" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: visiting elements</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> sum <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 
@@ -413,7 +447,7 @@ Visit(nums, add)
 </figure>
 <h3 id="lambdas--exercise-3">Exercise 3</h3>
 <p>Each call of <code>MakeAdder</code> creates its own <code>amount</code>, so the two adders do not interfere:</p>
-<figure class="wbm-example" data-example="lambdas-20" data-mode="run">
+<figure class="wbm-example" data-example="lambdas-22" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: adders</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Function</span> MakeAdder(amount <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-kw">Function</span>(<span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
     <span class="hl-kw">Return</span> <span class="hl-kw">Function</span>(n) n <span class="hl-op">+</span> amount
@@ -426,7 +460,7 @@ Visit(nums, add)
 </figure>
 <h3 id="lambdas--exercise-4">Exercise 4</h3>
 <p>The <code>Dim sq</code> in the loop body gives each lambda its own square:</p>
-<figure class="wbm-example" data-example="lambdas-21" data-mode="run">
+<figure class="wbm-example" data-example="lambdas-23" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: squares from a loop</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Sub</span> Squares()
     <span class="hl-kw">Dim</span> funcs(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-kw">Function</span>() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
