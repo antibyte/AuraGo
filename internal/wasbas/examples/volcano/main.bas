@@ -2,20 +2,32 @@
 ' ----------------------------------------------------------------------------
 ' Shows: the 2D particle system at full strength - presets and custom emitters, a sprite sheet that cools frame by
 ' frame, wind and attractor zones, bouncing, sticking and dying collisions on walls and the ground, sub-emitter chains
-' that pass their speed on, additive and normal blending, prewarming, and parallax layers through the camera.
+' that pass their speed on, additive and normal blending, prewarming, and parallax layers through the camera. The rock
+' is no particle: 416 lit triangles whose light follows the moon, the crater, the lava, lightning and every firework.
 '
-' A volcanic island smokes and glows under the moon. Lava fountains from the crater, blobs tumble down the ledges and
-' cool to crust, rain splashes on rock and sand, and fireflies dance around the lantern on the beach. Click or
-' press F for a firework, Space for an eruption, D for a storm of up to 18,000 particles, S for slow motion; the mouse
-' pushes the smoke aside. Esc quits. Even the soft lights are particles: overlapping glows whose sum stays steady.
+' A volcanic island smokes and glows under the moon. A tall plume of smoke, embers and ash bends in the gusts, lava
+' runs down the rock and steams where it meets the sea, and a boat's lantern draws fireflies. Click or press F for a
+' firework, Space for an eruption, D for a storm of up to 20,000 particles, S for slow motion; the mouse pushes the
+' smoke aside. Esc quits. Even the soft lights are particles: overlapping glows whose sum stays steady.
+'
+' The volcano wakes up. From 2.2 seconds on, a density factor amp rises from 1 to 4 over 8 seconds: more smoke, embers,
+' ash, rain, glints and steam. A governor keeps the frame rate: when the measured rate stays below 45 for a second, the
+' limit of amp drops, and above 58 it may rise again. The headless golden runs only 125 frames (2.08 seconds), never
+' reaches the ramp and so stays cheap and exact: it records the calm start (amp 1) with an eruption and a firework.
 Import scene
+Import rock
 Import effects
+Import show
 
-Const WARMUP = 24
-Dim dt, simDt As Double
+Const WARMUP = 40
+Const AMP_T0 = 2.2
+Const AMP_SPAN = 8.0
+Const AMP_MAX = 4.0
+Const GOV_FLOOR = 1.0
+Dim dt, simDt, ampLimit As Double
 Dim slow As Double = 1
 Dim slowOn As Boolean
-Dim fps, framesSeen, lastTick, lastMX, lastMY, fwNext As Integer
+Dim fps, framesSeen, lastTick, lastMX, lastMY, fwNext, lowCnt, highCnt As Integer
 Dim fwDX() As Integer = {230, -250, 330, -120, 90, -340}
 Dim fwY() As Integer = {96, 118, 110, 140, 86, 150}
 
@@ -34,6 +46,21 @@ Sub Chip(x As Integer, caption As String, c As Integer)
     DrawText x + 8, 75, caption, c
 End Sub
 
+' Govern runs after each new frame-rate reading (every quarter second): four low readings in a row lower the limit of
+' amp, four high ones raise it again.
+Sub Govern()
+    If fps < 45 Then lowCnt += 1 Else lowCnt = 0
+    If fps > 58 Then highCnt += 1 Else highCnt = 0
+    If lowCnt >= 4 Then
+        ampLimit = Max(GOV_FLOOR, ampLimit - 0.4)
+        lowCnt = 0
+    End If
+    If highCnt >= 4 Then
+        ampLimit = Min(AMP_MAX, ampLimit + 0.2)
+        highCnt = 0
+    End If
+End Sub
+
 ' DrawHud draws, on the screen, the title, the live particle count with the frame rate, the active modes and the
 ' keys. The rate counts the frames of each quarter second, so it shows what the machine manages.
 Sub DrawHud()
@@ -44,6 +71,7 @@ Sub DrawHud()
         fps = framesSeen * 1000 \ (tick - lastTick)
         framesSeen = 0
         lastTick = tick
+        Govern
     End If
     framesSeen += 1
     CameraOff
@@ -70,6 +98,12 @@ Sub DrawHud()
     DrawText 24, 516, "CLICK / F  FIREWORK     SPACE  ERUPTION     D  STORM     S  SLOW MOTION     ESC  QUIT", &HA89CB8
 End Sub
 
+' SetAmp sets the density factor for the simulated time st: 1 until AMP_T0, then a ramp to AMP_MAX over AMP_SPAN
+' seconds, never above the limit the governor allows.
+Sub SetAmp()
+    amp = Min(ampLimit, 1 + (AMP_MAX - 1) * Max(0.0, Min(1.0, (st - AMP_T0) / AMP_SPAN)))
+End Sub
+
 ' Prewarm runs the effects for n steps of 0.1 s before the first picture, so the whole plume, the rain and the
 ' fireflies are already there when the night appears. Coarse steps are enough here and cost a sixth of fine ones. The
 ' wind clock runs along and starts again at 0, so the plume already has the bends of a gusty wind.
@@ -78,6 +112,7 @@ Sub Prewarm(n As Integer)
     For i = 1 To n
         st += 0.1
         UpdateEffects 0.1
+        UpdateShow 0.1
         UpdateParticles 0.1
     Next
     st = 0
@@ -85,8 +120,11 @@ End Sub
 
 Screen SW, SH
 SetFPS 60
+ampLimit = AMP_MAX
 BuildScene
+BuildRock
 BuildEffects
+BuildShow
 Prewarm WARMUP
 Do
     If KeyHit(KEY_ESCAPE) Then Exit Do
@@ -114,20 +152,28 @@ Do
     camX = 650 + 90 * Wave(st / 48 + 0.25)
     shakeX = 10 * shake * shake * (2 * Rand01() - 1)
     shakeY = 7 * shake * shake * (2 * Rand01() - 1)
+    SetAmp
     UpdateEffects simDt
+    UpdateShow simDt
     Relight
     UpdateParticles simDt
     Cls &H000000
     DrawSky
-    DrawSkyFx
     DrawRidges
     DrawSmokeFx
-    DrawIsland
+    DrawSkyFx
+    DrawPlumeFx
+    DrawRock
     DrawLavaFx
+    DrawShock
     DrawSea
+    DrawRings
+    DrawSteam
+    DrawBoat
     DrawShore
-    DrawNearFx
     DrawFireflies
+    DrawNearFx
+    DrawOverlay
     DrawHud
     Flip
 Loop

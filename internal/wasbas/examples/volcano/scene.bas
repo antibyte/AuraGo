@@ -1,38 +1,37 @@
-' scene.bas - the painted night of Volcano Night: sky, stars, moon and clouds, two far islands, the terraced volcano
-' with its lava rivers, the sea with the moon and lava reflections, and the beach with its lantern. Layer points the
-' camera for one parallax depth, so every layer drifts at its own speed while the camera pans. The four soft lights
-' (moon halo, sky glow, crater glow, lantern) are particle emitters: four still soft dots each, whose fades add up to
-' a glow that never flickers. The flat tops of the ledges are particle walls, so lava and rain land where the rock is
-' drawn (keep isleXY and ledgeXY in step). All motion uses triangle waves and the demo's own random generator.
+' scene.bas - the painted night of Volcano Night: sky, stars, moon and clouds, the far islands, the sea with its fire
+' and moon glints, the beach and the boat with its lantern, plus the shared state and helpers of every other file.
+' Layer points the camera for one parallax depth, so every layer drifts at its own speed while the camera pans. The four
+' soft lights (moon halo, sky glow, crater glow, lantern) are particle emitters: still soft dots whose fades add up to a
+' glow that never flickers. All motion uses triangle waves and the demo's own random generator; no host maths.
 
 Public Const SW = 960
 Public Const SH = 540
 Public Const HALFW = 480
 Public Const HORIZON = 392
-Public Const CRATERX = 640
-Public Const CRATERY = 150
+Public Const CRATERX = 646
+Public Const CRATERY = 196
 Public Const BEACHY = 498
-Public Const LAMPX = 904
-Public Const LAMPY = 446
+Public Const BOATX = 950
+Public Const BOATY = 452
+Public Const LAMPX = 973
+Public Const LAMPY = 425
 Public Dim camX As Double = 650
-Public Dim st, shakeX, shakeY, storm, flash As Double
+Public Dim st, shakeX, shakeY, storm, flash, eruption, boltGlow, fwGlow, fwX As Double
 Public Dim heat As Double = 1
+Public Dim amp As Double = 1
+Public Dim fwCol As Integer = &HFFA040
 Dim rng As Integer = 90210
-Dim moonL, skyL, craterL, lampL As Integer
+Public Dim craterL As Integer
+Dim moonL, skyL, lampL As Integer
 Dim litHeat As Double = -1
 Dim litStorm As Double = -1
-Dim starX(139), starY(139), starC(139), walls(11) As Integer
-Dim isle(44), farA(6), farB(6), sand(10), rockA(6), rockB(5) As Vec2
-Dim isleXY() As Integer = {226, 402, 236, 394, 252, 380, 266, 364, 278, 350, 350, 350, 346, 328, 350, 304, 420, 304, 416, 282, 420, 258, 488, 258, 485, 236, 488, 214, 548, 214, 545, 196, 548, 176, 598, 176, 597, 164, 604, 152, 614, 149, 626, 156, 640, 162, 654, 156, 666, 148, 678, 150, 684, 160, 690, 172, 736, 172, 739, 193, 736, 214, 800, 214, 803, 238, 800, 262, 868, 262, 871, 286, 868, 310, 940, 310, 943, 333, 940, 356, 1012, 356, 1026, 370, 1042, 384, 1056, 394, 1068, 402}
-Dim ledgeXY() As Integer = {278, 350, 350, 350, 304, 420, 420, 258, 488, 488, 214, 548, 548, 176, 598, 598, 162, 688, 688, 172, 736, 736, 214, 800, 800, 262, 868, 868, 310, 940, 940, 356, 1012}
+Dim starX(139), starY(139), starC(419), skyC(29), seaC(7) As Integer
+Dim farA(6), farB(6), sand(10), rockA(6), rockB(5) As Vec2
 Dim farAXY() As Integer = {-80, 396, -10, 380, 70, 366, 140, 370, 200, 362, 270, 378, 330, 396}
 Dim farBXY() As Integer = {900, 396, 950, 380, 1010, 366, 1070, 360, 1130, 368, 1190, 384, 1220, 396}
 Dim sandXY() As Integer = {-60, 500, 120, 494, 300, 498, 480, 492, 660, 497, 840, 493, 1020, 498, 1200, 494, 1380, 499, 1380, 560, -60, 560}
 Dim rockAXY() As Integer = {80, 560, 96, 518, 140, 498, 196, 494, 244, 512, 274, 540, 284, 560}
 Dim rockBXY() As Integer = {1090, 560, 1112, 512, 1166, 490, 1226, 486, 1270, 508, 1300, 560}
-Dim riverA() As Integer = {664, 154, 692, 172, 730, 178, 742, 214, 786, 222, 806, 262, 850, 270, 874, 310, 918, 318, 946, 356, 996, 364, 1030, 392}
-Dim riverB() As Integer = {612, 152, 598, 176, 566, 182, 548, 214, 512, 222, 488, 258, 462, 262}
-Dim riverC() As Integer = {&H5A1400, &HFF6A14, &HFFE2A0}
 Dim cloudXY() As Integer = {60, 64, 230, 300, 148, 280, 540, 52, 210, 760, 118, 300, 990, 76, 250, 1200, 132, 220}
 
 ' Rand is the demo's own random generator, a 32-bit LCG (Integer arithmetic wraps): 0 .. span - 1.
@@ -41,9 +40,19 @@ Public Function Rand(span As Integer) As Integer
     Return ((rng \ 65536) And 32767) Mod span
 End Function
 
-' Rand01 is a random Double from 0 to 1.
 Public Function Rand01() As Double
     Return Rand(10000) / 9999.0
+End Function
+
+' Hsh is a stateless hash of n (0 .. 32767); Hsh01 maps it to 0 .. 1. Equal input gives equal output.
+Public Function Hsh(n As Integer) As Integer
+    Dim h As Integer = (n + 7919) * 1103515245 + 12345
+    h = h * 1103515245 + 12345
+    Return (h \ 65536) And 32767
+End Function
+
+Public Function Hsh01(n As Integer) As Double
+    Return Hsh(n) / 32767.0
 End Function
 
 ' Tri is a triangle wave of period 1 that runs from 1 down to -1 and back; Wave rounds its corners into a swing.
@@ -72,8 +81,8 @@ Public Sub Layer(p As Double)
     Camera HALFW + (camX - HALFW) * p + shakeX, 270 + shakeY
 End Sub
 
-' SoftLight makes a light: an emitter that keeps four still soft dots alive at x, y. Their fades rise and fall in
-' turn, so their sum stays steady; Relight recolours them.
+' SoftLight makes a light: an emitter that keeps four still soft dots alive at x, y. Their fades rise and fall in turn,
+' so their sum stays steady; Relight recolours them.
 Function SoftLight(x As Double, y As Double, c As Integer, size As Double) As Integer
     Dim e As Integer = CreateParticles(6)
     ParticlePosition e, x, y, True
@@ -85,7 +94,6 @@ Function SoftLight(x As Double, y As Double, c As Integer, size As Double) As In
     Return e
 End Function
 
-' ToPoly fills a polygon from a flat list of x, y pairs.
 Sub ToPoly(pts() As Vec2, xy() As Integer)
     Dim i As Integer
     For i = 0 To UBound(pts)
@@ -93,58 +101,72 @@ Sub ToPoly(pts() As Vec2, xy() As Integer)
     Next
 End Sub
 
-' BuildScene scatters the stars, makes the polygons, the ledge walls with the beach as the ground, and the lights.
+' BuildScene scatters the stars (three brightness steps each), makes the polygons and the lights.
 Public Sub BuildScene()
     Dim i As Integer
+    Dim c As Integer
     For i = 0 To 139
         starX(i) = Rand(1000) - 20
         starY(i) = Rand(372)
-        starC(i) = Mix(&H8A94B8, &HFFF6E8, Rand01())
+        c = Mix(&H8A94B8, &HFFF6E8, Rand01())
+        starC(3 * i) = Shade(c, 0.35)
+        starC(3 * i + 1) = Shade(c, 0.7)
+        starC(3 * i + 2) = c
     Next
-    ToPoly isle, isleXY
     ToPoly farA, farAXY
     ToPoly farB, farBXY
     ToPoly sand, sandXY
     ToPoly rockA, rockAXY
     ToPoly rockB, rockBXY
-    For i = 0 To 10
-        walls(i) = ParticleWall(ledgeXY(3 * i), ledgeXY(3 * i + 1), ledgeXY(3 * i + 2) - ledgeXY(3 * i), HORIZON + 8 - ledgeXY(3 * i + 1))
-    Next
-    walls(11) = ParticleGround(BEACHY)
     moonL = SoftLight(330, 112, &H303850, 240)
-    skyL = SoftLight(CRATERX, CRATERY + 10, &H5A1C08, 640)
-    craterL = SoftLight(CRATERX, CRATERY + 8, &HB04A14, 200)
+    skyL = SoftLight(CRATERX, CRATERY - 20, &H5A1C08, 700)
+    craterL = SoftLight(CRATERX, CRATERY, &HB04A14, 220)
     lampL = SoftLight(LAMPX, LAMPY, &H7A5418, 150)
 End Sub
 
-' Relight recolours the lights when the heat of the volcano or the storm has changed. Rebuilding a colour table
-' costs steps, so it does not happen every frame.
+' Relight rebuilds the sky and sea colour tables and recolours the lights when the heat or the storm has changed.
 Public Sub Relight()
+    Dim i As Integer
     If Abs(heat - litHeat) < 0.02 AndAlso Abs(storm - litStorm) < 0.02 Then Exit Sub
     litHeat = heat
     litStorm = storm
-    ParticleLook skyL, Shade(&H5A1C08, heat), Shade(&H5A1C08, heat), 640, 640
-    ParticleLook craterL, Shade(&HB04A14, heat), Shade(&HB04A14, heat), 200, 200
+    For i = 0 To 29
+        skyC(i) = Mix(Mix(&H03040C, &H1E1838, i / 29.0), &H0A0B11, storm * 0.75)
+    Next
+    For i = 0 To 7
+        seaC(i) = Mix(Mix(&H0F1532, &H04060E, i / 7.0), &H07080D, storm * 0.6)
+    Next
+    ParticleLook skyL, Shade(&H5A1C08, heat), Shade(&H5A1C08, heat), 700, 700
+    ParticleLook craterL, Shade(&HB04A14, heat), Shade(&HB04A14, heat), 220, 220
     ParticleLook moonL, Shade(&H303850, 1 - 0.85 * storm), Shade(&H303850, 1 - 0.85 * storm), 240, 240
 End Sub
 
-' DrawSky paints the sky bands, the twinkling stars, the moon with its halo and the drifting clouds, lit from below
-' by the lava. The storm darkens all of it.
+' DrawSky paints the sky bands, the red glow of an eruption, the twinkling stars, the moon with its halo and the
+' drifting clouds, lit from below by the lava. The storm darkens all of it.
 Public Sub DrawSky()
     Dim i As Integer
     Dim k, x, y, w As Double
     Layer 0
     For i = 0 To 29
-        Rect -20, i * 14 - 20, SW + 40, 15, Mix(Mix(&H03040C, &H1E1838, i / 29.0), &H0A0B11, storm * 0.75)
+        Rect -20, i * 14 - 20, SW + 40, 15, skyC(i)
     Next
+    If eruption > 0.02 Then
+        SetBlend 1
+        For i = 0 To 11
+            SetAlpha Min(1.0, 0.65 * eruption * (1 - i / 12.0))
+            Rect -20, 34 * i, SW + 40, 34, &H3A0C04
+        Next
+        SetAlpha 1
+        SetBlend 0
+    End If
     If storm < 0.95 Then
         Layer 0.08
         For i = 0 To 139
-            k = (0.6 + 0.4 * Tri(st * 0.4 + i * 0.137)) * (1 - storm)
+            k = (1 - storm) * (1.5 + 1.4 * Tri(st * 0.4 + i * 0.137))
             If i Mod 7 = 0 Then
-                Rect starX(i), starY(i), 2, 2, Shade(starC(i), k)
+                Rect starX(i), starY(i), 2, 2, starC(3 * i + Max(0, Min(2, CInt(Int(k)))))
             Else
-                PSet starX(i), starY(i), Shade(starC(i), k)
+                PSet starX(i), starY(i), starC(3 * i + Max(0, Min(2, CInt(Int(k)))))
             End If
         Next
     End If
@@ -152,8 +174,7 @@ Public Sub DrawSky()
     DrawParticles moonL
     k = 0.8 * storm
     Circle 330, 112, 24, Mix(&HF4F0DE, &H4A4C58, k)
-    Circle 323, 106, 5, Mix(&HDDD6C0, &H44464F, k)
-    Circle 338, 120, 3.5, Mix(&HDDD6C0, &H44464F, k)
+    Circle 323, 106, 5, Mix(&HDDD6C0, &H44464F, k): Circle 338, 120, 3.5, Mix(&HDDD6C0, &H44464F, k)
     Circle 334, 101, 2.5, Mix(&HE4DECA, &H44464F, k)
     Layer 0.25
     For i = 0 To 5
@@ -167,7 +188,7 @@ Public Sub DrawSky()
         Ellipse x + w * 0.18, y + 3, w * 0.3, 7 + 6 * storm, &H12162C
         SetAlpha 1
         SetBlend 1
-        Ellipse x, y + 6, w * 0.42, 4, Shade(&H3A1206, heat * Max(0.0, 1 - Abs(x - CRATERX + 0.75 * (camX - HALFW)) / 380))
+        Ellipse x, y + 6, w * 0.42, 4, Shade(&H3A1206, (heat + 1.5 * eruption) * Max(0.0, 1 - Abs(x - CRATERX + 0.75 * (camX - HALFW)) / 380))
         Ellipse x - w * 0.1, y - 9, w * 0.3, 2.5, Shade(&H1A1E30, 1 - storm)
         SetBlend 0
     Next
@@ -182,86 +203,86 @@ Public Sub DrawRidges()
     FillPolygon farB, Mix(&H0E1026, &H090A10, storm)
 End Sub
 
-' DrawIsland draws the volcano: the dark rock, the moonlit left flank, the ledges lit by the lava above them, the two
-' lava rivers, the lava lake in the crater and the crater glow.
-Public Sub DrawIsland()
-    Dim i As Integer
-    Layer 1
-    FillPolygon isle, &H120D16
-    SetBlend 1
-    LineWidth 2
-    For i = 0 To 18
-        Line isleXY(2 * i), isleXY(2 * i + 1), isleXY(2 * i + 2), isleXY(2 * i + 3), Shade(&H232842, 1 - 0.7 * storm)
-    Next
-    For i = 0 To 10
-        Line ledgeXY(3 * i), ledgeXY(3 * i + 1), ledgeXY(3 * i + 2), ledgeXY(3 * i + 1), Shade(&H4A1A08, heat * (1 - Abs(ledgeXY(3 * i) + ledgeXY(3 * i + 2) - 2 * CRATERX) / 900.0))
-    Next
-    River riverA, 0
-    River riverB, 0.37
-    Ellipse CRATERX, CRATERY + 11, 32, 5, Shade(&HFF8A2A, heat)
-    DrawParticles craterL
-    LineWidth 1
-    SetBlend 0
-End Sub
-
-' River draws one lava river from a flat list of points in three glowing passes, with two pulses running down it.
-Sub River(xy() As Integer, ph As Double)
-    Dim i, k, n As Integer
-    Dim f, x, y As Double
-    n = (UBound(xy) + 1) \ 2
-    For k = 0 To 2
-        LineWidth 7 - 3 * k
-        For i = 0 To n - 2
-            Line xy(2 * i), xy(2 * i + 1), xy(2 * i + 2), xy(2 * i + 3), Shade(riverC(k), heat * 0.9)
+' Glints draws the sparkle of light on the water: n short additive dashes per row, spread across the width w of a
+' column at x (screen). Each dash lives about 0.6 s at a place taken from a hash, so the surface glitters and flickers
+' instead of showing static stripes. col is the dash colour, k its strength.
+Sub Glints(x As Double, w0 As Double, wGrow As Double, n As Integer, col As Integer, k As Double, seed As Integer)
+    Dim j, g, slot As Integer
+    Dim u, f, w, gx As Double
+    If k < 0.02 Then Exit Sub
+    For j = 0 To 13
+        w = w0 + j * wGrow
+        For g = 0 To n - 1
+            u = st * 1.7 + j * 0.37 + g * 0.61
+            slot = CInt(Int(u))
+            f = 1 - Abs(2 * (u - slot) - 1)
+            gx = x + (Hsh01(seed + j * 131 + g * 17 + slot * 7) - 0.5) * 2 * w
+            SetAlpha Min(1.0, k * f * (1 - j / 16.0) * (1.15 - Abs(gx - x) / (w + 8)))
+            Line gx - 2 - (g Mod 3) * 2 - j * 0.3, HORIZON + 4 + j * 7, gx + 2 + (g Mod 3) * 2 + j * 0.3, HORIZON + 4 + j * 7, col
         Next
     Next
-    For k = 0 To 1
-        f = st * 0.11 + ph + k * 0.5
-        f = (f - Int(f)) * (n - 1)
-        i = CInt(Int(f))
-        f = f - i
-        x = xy(2 * i) + (xy(2 * i + 2) - xy(2 * i)) * f
-        y = xy(2 * i + 1) + (xy(2 * i + 3) - xy(2 * i + 1)) * f
-        Circle x, y, 7, Shade(&H7A2404, heat)
-        Circle x, y, 2.5, Shade(&HFFE8B0, heat)
-    Next
 End Sub
 
-' DrawSea draws the sea bands, the bright horizon, the lava and moon reflections that shimmer down from the horizon,
-' the glow at the river mouth and rows of wave glints that drift faster the nearer they are.
+' DrawSea draws the sea bands and the bright horizon, the glints of the moon, of the lava (stronger in an eruption), of
+' a firework and of the lantern, the glow at the river mouth and rows of dark wave ripples that drift faster the nearer.
 Public Sub DrawSea()
     Dim i, j As Integer
-    Dim k, w, x, cx, mx As Double
+    Dim x, cx, mx As Double
     Layer 0
     For i = 0 To 7
-        Rect -20, HORIZON + i * 14, SW + 40, 15, Mix(Mix(&H0F1532, &H04060E, i / 7.0), &H07080D, storm * 0.6)
+        Rect -20, HORIZON + i * 14, SW + 40, 15, seaC(i)
     Next
     SetBlend 1
     Rect -20, HORIZON - 1, SW + 40, 3, Mix(&H22264A, &H0E1018, storm)
     LineWidth 2
     cx = CRATERX - (camX - HALFW)
     mx = 330 - (camX - HALFW) * 0.12
-    For j = 0 To 13
-        k = 0.6 + 0.4 * Tri(st * 0.9 + j * 0.31)
-        w = (16 + j * 5) * k
-        Line cx - w, HORIZON + 4 + j * 7, cx + w, HORIZON + 4 + j * 7, Shade(&H6A2006, heat * (1 - j / 15.0))
-        w = (6 + j * 2) * (1.4 - k)
-        Line mx - w, HORIZON + 5 + j * 7, mx + w, HORIZON + 5 + j * 7, Shade(&H40465E, (1 - storm) * (1 - j / 16.0))
-    Next
-    Ellipse 1030 - (camX - HALFW), HORIZON + 3, 34, 4, Shade(&H5A1A04, heat)
+    Glints mx, 6, 2, 3, &H9AA4D0, 0.5 * (1 - storm), 11
+    Glints cx, 16 * (1 + eruption), 6 * (1 + eruption), Min(14, 3 + CInt(2 * amp)), &HFF7A24, Min(1.0, 0.8 * (heat + eruption)), 5000
+    Glints fwX - (camX - HALFW), 30, 9, 5, fwCol, fwGlow * 0.8, 9000
+    SetAlpha 1
+    Ellipse 830 - (camX - HALFW), HORIZON + 3, 40, 4, Shade(&H5A1A04, heat)
     LineWidth 1
     For j = 0 To 9
-        For i = 0 To 5
-            x = i * 197 + j * 89 - (camX - HALFW) * (1 + j * 0.03) + st * (6 + j)
-            x = x - 1040 * Int((x + 40) / 1040)
+        For i = 0 To 4
+            x = i * 227 + j * 89 - (camX - HALFW) * (1 + j * 0.03) + st * (6 + j)
+            x = x - 1135 * Int((x + 40) / 1135)
             Line x, HORIZON + 8 + j * 10, x + 10 + j * 2, HORIZON + 8 + j * 10, Mix(&H161E40, &H141826, storm)
         Next
     Next
     SetBlend 0
 End Sub
 
-' DrawShore draws the beach with its wet moonlit edge, the lantern on its post and the near rocks, which pass by
-' faster than everything else.
+' DrawBoat draws the small fishing boat with its lantern on a pole, bobbing on the swell, and the lantern's own glints.
+Public Sub DrawBoat()
+    Dim j As Integer
+    Dim b, lx As Double
+    Layer 1
+    b = BOATY + 2 * Wave(st * 0.35)
+    Triangle BOATX - 28, b - 7, BOATX + 32, b - 11, BOATX + 22, b + 6, &H0A0910: Triangle BOATX - 28, b - 7, BOATX + 22, b + 6, BOATX - 18, b + 6, &H0A0910
+    Rect BOATX - 12, b - 17, 16, 10, &H0D0B12
+    LineWidth 2
+    Line BOATX - 28, b - 7, BOATX + 32, b - 11, Shade(&H3A4468, 1 - 0.7 * storm)
+    Line BOATX + 30, b - 11, BOATX + 26, b - 34, &H0A0910: Line BOATX + 26, b - 34, BOATX + 22, b - 32, &H0A0910
+    LineWidth 1
+    Rect BOATX + 20, b - 31, 5, 9, &H2A1A10
+    Circle LAMPX, b - 27, 3.2 + 0.5 * Tri(st * 6.3), &HFFF2C0
+    Layer 0
+    lx = LAMPX - (camX - HALFW)
+    SetBlend 1
+    LineWidth 2
+    For j = 0 To 7
+        SetAlpha 0.5 * (1 - j / 9.0) * (0.6 + 0.4 * Tri(st * 3.1 + j * 0.43))
+        Line lx - 3 - j - 1.5 * Tri(st * 2 + j), b + 6 + j * 4, lx + 3 + j + 1.5 * Tri(st * 2 + j), b + 6 + j * 4, &HFFC870
+    Next
+    SetAlpha 1
+    LineWidth 1
+    SetBlend 0
+    Layer 1
+    DrawParticles lampL
+End Sub
+
+' DrawShore draws the beach with its wet moonlit edge and the near rocks, which pass by faster than everything else.
 Public Sub DrawShore()
     Dim i As Integer
     Layer 1
@@ -272,13 +293,7 @@ Public Sub DrawShore()
         Line sandXY(2 * i), sandXY(2 * i + 1), sandXY(2 * i + 2), sandXY(2 * i + 3), Shade(&H1C2036, 1 - 0.7 * storm)
     Next
     SetBlend 0
-    LineWidth 3
-    Line LAMPX, BEACHY - 2, LAMPX, LAMPY + 8, &H0B0909
-    Line LAMPX - 7, LAMPY + 8, LAMPX + 7, LAMPY + 8, &H0B0909
     LineWidth 1
-    Rect LAMPX - 5, LAMPY - 8, 10, 15, &H2A1A10
-    DrawParticles lampL
-    Circle LAMPX, LAMPY, 3.4 + 0.5 * Tri(st * 6.3), &HFFF2C0
     Layer 1.25
     FillPolygon rockA, &H060509
     FillPolygon rockB, &H060509
