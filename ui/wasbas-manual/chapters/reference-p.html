@@ -1,11 +1,12 @@
 <article class="wbm-chapter" data-chapter="reference-p" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference P</p><h1 id="reference-p">Paint to PSet</h1><p class="wbm-chapter-summary">The entries from Paint to PSet, covering the QB graphics and music statements, sound, physics stepping, picking and projection results, two 3D transforms, array resizing, the Print statement, class properties and the pixel command.</p></header>
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference P</p><h1 id="reference-p">Paint to PSet</h1><p class="wbm-chapter-summary">The entries from Paint to PSet, covering the QB graphics and music statements, sound, the 2D particle procedures, physics stepping, picking and projection results, two 3D transforms, array resizing, the Print statement, class properties and the pixel command.</p></header>
 <p>This part of the reference covers the entries whose names run from Paint to PSet. <code>Paint</code>, <code>Palette</code>, <code>Play</code>, <code>Point</code>
 and <code>PReset</code> belong to QB mode. <code>Print</code> has the most rules, so its
 entry lists the separators, the print zones and the number formats in full. <code>Preserve</code> is the option of <code>ReDim</code> that keeps
 values, and <code>Property</code> declares a member that reads and writes like a field. <code>PhysicsGravity</code> and <code>PhysicsStep</code> drive
 the physics world, <code>PickedEntity</code>, <code>PickedX</code>, <code>PickedY</code> and <code>PickedZ</code> read the last pick, <code>PointEntity</code> and
-<code>PositionEntity</code> place 3D entities, and <code>ProjectedX</code> and <code>ProjectedY</code> read the last projection.</p>
+<code>PositionEntity</code> place 3D entities, and <code>ProjectedX</code> and <code>ProjectedY</code> read the last projection. The 22 entries from
+<code>ParticleAttractor</code> to <code>ParticleZoneForce</code> belong to the 2D particle engine of chapter <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a>.</p>
 <section class="wbm-entry" data-anchor="ref-paint">
 <h2 id="ref-paint">Paint</h2>
 <p><em>Statement</em></p>
@@ -82,6 +83,1142 @@ still picture.</li>
 <h4 id="ref-palette--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> · <a class="wbm-xref" href="#ref-paint" data-anchor="ref-paint">Paint</a> · <a class="wbm-xref" href="#differences" data-anchor="differences">differences</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-particleattractor">
+<h2 id="ref-particleattractor">ParticleAttractor</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">ParticleAttractor(<var>x</var>, <var>y</var>, <var>radius</var>, <var>strength</var>)</pre>
+<p>Creates a zone that pulls particles towards a point, or pushes them away, and returns its handle. <code>ParticleAttractor</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particleattractor--parameters">Parameters</h4>
+<ul>
+<li><em>x</em>, <em>y</em> — the centre in pixels.</li>
+<li><em>radius</em> — the distance in pixels at which the pull ends, a <code>Double</code> above 0.</li>
+<li><em>strength</em> — the pull at the centre in pixels per second squared. A negative value pushes particles away.</li>
+</ul>
+<h4 id="ref-particleattractor--returns">Returns</h4>
+<p>An <code>Integer</code> zone handle.</p>
+<h4 id="ref-particleattractor--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>radius</em> is 0 or less.</li>
+<li>Runtime error <a class="wbm-xref" href="#rt-7" data-anchor="rt-7">rt7</a> (Out of memory) when 64 zones are alive.</li>
+</ul>
+<h4 id="ref-particleattractor--remarks">Remarks</h4>
+<ul>
+<li>The pull falls off evenly from <em>strength</em> at the centre to nothing at <em>radius</em>. Particles further away feel nothing.</li>
+<li>Every emitter feels the attractor, multiplied by the <em>zoneFactor</em> of <a class="wbm-xref" href="#ref-particledrag" data-anchor="ref-particledrag">ParticleDrag</a>. An emitter with a <em>zoneFactor</em> of 0 ignores it.</li>
+<li><a class="wbm-xref" href="#ref-moveparticlezone" data-anchor="ref-moveparticlezone">MoveParticleZone</a> moves the centre, and <a class="wbm-xref" href="#ref-particlezoneforce" data-anchor="ref-particlezoneforce">ParticleZoneForce</a> changes the strength.</li>
+<li>Some drag from <a class="wbm-xref" href="#ref-particledrag" data-anchor="ref-particledrag">ParticleDrag</a> keeps particles from speeding up without end around the centre.</li>
+</ul>
+<h4 id="ref-particleattractor--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-3" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A pull on the left, a push on the right</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Dots drift to the right; the left zone pulls them in, the right zone pushes them away</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> drift <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">800</span>)
+ParticlePosition drift, <span class="hl-num">0</span>, <span class="hl-num">90</span>, <span class="hl-kw">True</span>
+ParticleShape drift, <span class="hl-str">&quot;line&quot;</span>, <span class="hl-num">0</span>, <span class="hl-num">160</span>
+ParticleRate drift, <span class="hl-num">200</span>, <span class="hl-num">3</span>
+ParticleMotion drift, <span class="hl-num">110</span>, <span class="hl-num">0</span>, <span class="hl-num">10</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0.3</span>
+ParticleLook drift, <span class="hl-fn">RGB</span>(<span class="hl-num">150</span>, <span class="hl-num">220</span>, <span class="hl-num">255</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">80</span>, <span class="hl-num">100</span>, <span class="hl-num">255</span>), <span class="hl-num">4</span>, <span class="hl-num">3</span>
+ParticleDrag drift, <span class="hl-num">0.6</span>
+<span class="hl-kw">Dim</span> pull <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ParticleAttractor(<span class="hl-num">110</span>, <span class="hl-num">90</span>, <span class="hl-num">70</span>, <span class="hl-num">220</span>)
+<span class="hl-kw">Dim</span> push <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ParticleAttractor(<span class="hl-num">230</span>, <span class="hl-num">90</span>, <span class="hl-num">60</span>, <span class="hl-op">-</span><span class="hl-num">260</span>)
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">120</span>
+    UpdateParticles
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">8</span>, <span class="hl-num">10</span>, <span class="hl-num">24</span>)
+    <span class="hl-fn">Circle</span> <span class="hl-num">110</span>, <span class="hl-num">90</span>, <span class="hl-num">70</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">40</span>, <span class="hl-num">60</span>, <span class="hl-num">90</span>), <span class="hl-kw">False</span>
+    <span class="hl-fn">Circle</span> <span class="hl-num">230</span>, <span class="hl-num">90</span>, <span class="hl-num">60</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">90</span>, <span class="hl-num">50</span>, <span class="hl-num">50</span>), <span class="hl-kw">False</span>
+    DrawParticles drift
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span>
+FreeParticleZone push
+FreeParticleZone pull</code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-9a59a14097f9942e.png" alt="Screenshot of A pull on the left, a push on the right" width="320" height="180">
+</figure>
+<h4 id="ref-particleattractor--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-particlewind" data-anchor="ref-particlewind">ParticleWind</a> · <a class="wbm-xref" href="#ref-moveparticlezone" data-anchor="ref-moveparticlezone">MoveParticleZone</a> · <a class="wbm-xref" href="#ref-particlezoneforce" data-anchor="ref-particlezoneforce">ParticleZoneForce</a> · <a class="wbm-xref" href="#ref-freeparticlezone" data-anchor="ref-freeparticlezone">FreeParticleZone</a> · <a class="wbm-xref" href="#ref-particledrag" data-anchor="ref-particledrag">ParticleDrag</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particleblend">
+<h2 id="ref-particleblend">ParticleBlend</h2>
+<p><em>Sub</em></p>
+<pre class="wbm-syntax">ParticleBlend <var>e</var>, <var>mode</var></pre>
+<p>Sets how the particles of an emitter mix with what is behind them. <code>ParticleBlend</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particleblend--parameters">Parameters</h4>
+<ul>
+<li><em>e</em> — the handle of an emitter.</li>
+<li><em>mode</em> — 0 normal, 1 add or 2 multiply, the modes of <a class="wbm-xref" href="#ref-setblend" data-anchor="ref-setblend">SetBlend</a>.</li>
+</ul>
+<h4 id="ref-particleblend--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>e</em> is not a live emitter or <em>mode</em> is not 0, 1 or 2. The error reports the line of the call.</p>
+<h4 id="ref-particleblend--remarks">Remarks</h4>
+<ul>
+<li>A new emitter adds (1). The light of its particles adds to the picture, so crowded particles glow white-hot. That suits fire, sparks, embers and magic.</li>
+<li>Normal blending (0) paints each particle over the background, so dark smoke can cover what lies behind it. The oldest particles are drawn first.</li>
+<li>Multiply (2) darkens what lies behind, for soot and shadows.</li>
+<li>The mode applies to the particles of this emitter only. The <a class="wbm-xref" href="#ref-setblend" data-anchor="ref-setblend">SetBlend</a> setting of the other drawing stays as it was.</li>
+<li>The new mode also applies to the particles that are already alive.</li>
+</ul>
+<h4 id="ref-particleblend--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-4" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Normal, add and multiply over a bright band</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The same grey puffs with three blend modes</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> puffs <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>
+    puffs <span class="hl-op">=</span> CreateParticles(<span class="hl-num">300</span>)
+    ParticlePosition puffs, <span class="hl-num">60</span> <span class="hl-op">+</span> i <span class="hl-op">*</span> <span class="hl-num">100</span>, <span class="hl-num">150</span>, <span class="hl-kw">True</span>
+    ParticleShape puffs, <span class="hl-str">&quot;circle&quot;</span>, <span class="hl-num">10</span>, <span class="hl-num">4</span>
+    ParticleRate puffs, <span class="hl-num">60</span>, <span class="hl-num">2</span>
+    ParticleMotion puffs, <span class="hl-num">40</span>, <span class="hl-num">270</span>, <span class="hl-num">15</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+    ParticleLook puffs, <span class="hl-fn">RGB</span>(<span class="hl-num">120</span>, <span class="hl-num">120</span>, <span class="hl-num">120</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">70</span>, <span class="hl-num">70</span>, <span class="hl-num">80</span>), <span class="hl-num">10</span>, <span class="hl-num">34</span>
+    ParticleFade puffs, <span class="hl-num">0.8</span>, <span class="hl-num">0</span>, <span class="hl-num">0.1</span>, <span class="hl-num">0.5</span>
+    ParticleBlend puffs, i
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">90</span>
+    UpdateParticles
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">20</span>, <span class="hl-num">24</span>, <span class="hl-num">40</span>)
+    <span class="hl-fn">Rect</span> <span class="hl-num">0</span>, <span class="hl-num">60</span>, <span class="hl-num">320</span>, <span class="hl-num">40</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">240</span>, <span class="hl-num">200</span>, <span class="hl-num">90</span>)
+    DrawParticles
+    <span class="hl-fn">DrawText</span> <span class="hl-num">36</span>, <span class="hl-num">160</span>, <span class="hl-str">&quot;normal&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+    <span class="hl-fn">DrawText</span> <span class="hl-num">148</span>, <span class="hl-num">160</span>, <span class="hl-str">&quot;add&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+    <span class="hl-fn">DrawText</span> <span class="hl-num">228</span>, <span class="hl-num">160</span>, <span class="hl-str">&quot;multiply&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-5dc98eb175f42cce.png" alt="Screenshot of Normal, add and multiply over a bright band" width="320" height="180">
+</figure>
+<h4 id="ref-particleblend--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-setblend" data-anchor="ref-setblend">SetBlend</a> · <a class="wbm-xref" href="#ref-particlelook" data-anchor="ref-particlelook">ParticleLook</a> · <a class="wbm-xref" href="#ref-particlefade" data-anchor="ref-particlefade">ParticleFade</a> · <a class="wbm-xref" href="#ref-drawparticles" data-anchor="ref-drawparticles">DrawParticles</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particleburst">
+<h2 id="ref-particleburst">ParticleBurst</h2>
+<p><em>Sub</em></p>
+<pre class="wbm-syntax">ParticleBurst <var>e</var>, <var>count</var></pre>
+<p>Releases <em>count</em> particles at once at the emitter's position. <code>ParticleBurst</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particleburst--parameters">Parameters</h4>
+<ul>
+<li><em>e</em> — the handle of an emitter.</li>
+<li><em>count</em> — the number of particles, an <code>Integer</code> from 0 to 20,000.</li>
+</ul>
+<h4 id="ref-particleburst--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>e</em> is not a live emitter or <em>count</em> is outside 0 to 20,000. The error reports the line of the call.</p>
+<h4 id="ref-particleburst--remarks">Remarks</h4>
+<ul>
+<li>The particles start in the emitter's shape around its position, with the speed, direction, life and look of its settings, just like the particles of <a class="wbm-xref" href="#ref-particlerate" data-anchor="ref-particlerate">ParticleRate</a>.</li>
+<li>Particles that do not fit into the emitter's <em>max</em> are dropped without an error.</li>
+<li>The new particles first move at the next <a class="wbm-xref" href="#ref-updateparticles" data-anchor="ref-updateparticles">UpdateParticles</a>.</li>
+<li>A burst works whatever the rate is. The presets <code>&quot;explosion&quot;</code> and <code>&quot;sparks&quot;</code> emit nothing until a burst.</li>
+<li><a class="wbm-xref" href="#ref-particleburstat" data-anchor="ref-particleburstat">ParticleBurstAt</a> releases the particles at another place without moving the emitter.</li>
+</ul>
+<h4 id="ref-particleburst--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The emitter holds 100 particles, so the second burst fills it and the rest is dropped</span>
+<span class="hl-kw">Dim</span> pop <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">100</span>)
+ParticleBurst pop, <span class="hl-num">60</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after 60: &quot;</span> <span class="hl-op">&amp;</span> ParticleCount(pop)
+ParticleBurst pop, <span class="hl-num">250</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after 250 more: &quot;</span> <span class="hl-op">&amp;</span> ParticleCount(pop)</code></pre>
+<pre class="wbm-output">after 60: 60
+after 250 more: 100</pre>
+</figure>
+<h4 id="ref-particleburst--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-particleburstat" data-anchor="ref-particleburstat">ParticleBurstAt</a> · <a class="wbm-xref" href="#ref-particlerate" data-anchor="ref-particlerate">ParticleRate</a> · <a class="wbm-xref" href="#ref-createparticles" data-anchor="ref-createparticles">CreateParticles</a> · <a class="wbm-xref" href="#ref-particleondeath" data-anchor="ref-particleondeath">ParticleOnDeath</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particleburstat">
+<h2 id="ref-particleburstat">ParticleBurstAt</h2>
+<p><em>Sub</em></p>
+<pre class="wbm-syntax">ParticleBurstAt <var>e</var>, <var>x</var>, <var>y</var>, <var>count</var></pre>
+<p>Releases <em>count</em> particles at once around the point <em>x</em>, <em>y</em>, without moving the emitter. <code>ParticleBurstAt</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particleburstat--parameters">Parameters</h4>
+<ul>
+<li><em>e</em> — the handle of an emitter.</li>
+<li><em>x</em>, <em>y</em> — the centre of the burst in pixels.</li>
+<li><em>count</em> — the number of particles, an <code>Integer</code> from 0 to 20,000.</li>
+</ul>
+<h4 id="ref-particleburstat--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>e</em> is not a live emitter or <em>count</em> is outside 0 to 20,000. The error reports the line of the call.</p>
+<h4 id="ref-particleburstat--remarks">Remarks</h4>
+<ul>
+<li>The particles start in the emitter's shape around <em>x</em>, <em>y</em>. The emitter keeps its position, so its rate goes on where it was.</li>
+<li>One emitter can make many bursts in different places, such as a hit effect for every enemy.</li>
+<li>Particles that do not fit are dropped without an error.</li>
+</ul>
+<h4 id="ref-particleburstat--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-6" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Three bursts from one emitter</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' One explosion emitter bursts at three places, a quarter of a second apart</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> boom <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ParticlePreset(<span class="hl-str">&quot;explosion&quot;</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0.5</span>)
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">45</span>
+    <span class="hl-kw">If</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">Then</span> ParticleBurstAt boom, <span class="hl-num">70</span>, <span class="hl-num">90</span>, <span class="hl-num">120</span>
+    <span class="hl-kw">If</span> frame <span class="hl-op">=</span> <span class="hl-num">15</span> <span class="hl-kw">Then</span> ParticleBurstAt boom, <span class="hl-num">160</span>, <span class="hl-num">70</span>, <span class="hl-num">120</span>
+    <span class="hl-kw">If</span> frame <span class="hl-op">=</span> <span class="hl-num">30</span> <span class="hl-kw">Then</span> ParticleBurstAt boom, <span class="hl-num">250</span>, <span class="hl-num">100</span>, <span class="hl-num">120</span>
+    UpdateParticles
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">10</span>, <span class="hl-num">8</span>, <span class="hl-num">20</span>)
+    DrawParticles boom
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-758e0b30277145d2.png" alt="Screenshot of Three bursts from one emitter" width="320" height="180">
+</figure>
+<h4 id="ref-particleburstat--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-particleburst" data-anchor="ref-particleburst">ParticleBurst</a> · <a class="wbm-xref" href="#ref-particleposition" data-anchor="ref-particleposition">ParticlePosition</a> · <a class="wbm-xref" href="#ref-particlepreset" data-anchor="ref-particlepreset">ParticlePreset</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particlecollide">
+<h2 id="ref-particlecollide">ParticleCollide</h2>
+<p><em>Sub</em></p>
+<pre class="wbm-syntax">ParticleCollide <var>e</var>, <var>mode</var> <span class="wbm-opt">[, <var>bounce</var> <span class="wbm-opt">[, <var>friction</var>]</span>]</span></pre>
+<p>Sets what the particles of an emitter do when they meet a ground or a wall. <code>ParticleCollide</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particlecollide--parameters">Parameters</h4>
+<ul>
+<li><em>e</em> — the handle of an emitter.</li>
+<li><em>mode</em> — <code>&quot;none&quot;</code>, <code>&quot;bounce&quot;</code>, <code>&quot;stick&quot;</code> or <code>&quot;die&quot;</code>, in upper or lower case.</li>
+<li><em>bounce</em> — for <code>&quot;bounce&quot;</code>, the share of the speed into the surface that the particle keeps when it bounces back, from 0 to 1. The default is 0.4.</li>
+<li><em>friction</em> — the share of the speed along the surface that a contact takes away, from 0 to 1. The default is 0.2.</li>
+</ul>
+<h4 id="ref-particlecollide--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>e</em> is not a live emitter, <em>mode</em> is another word, or <em>bounce</em> or <em>friction</em> is outside 0 to 1. The error reports the line of the call.</p>
+<h4 id="ref-particlecollide--remarks">Remarks</h4>
+<ul>
+<li><code>&quot;none&quot;</code>, the mode of a new emitter, lets particles pass through grounds and walls.</li>
+<li><code>&quot;bounce&quot;</code> sends a particle back. A particle whose speed into the surface is 30 pixels per second or less comes to rest on it.</li>
+<li><code>&quot;stick&quot;</code> stops a particle where it hits. It stays there, without gravity, until it dies.</li>
+<li><code>&quot;die&quot;</code> removes the particle at once. That does not count as a death for <a class="wbm-xref" href="#ref-particleondeath" data-anchor="ref-particleondeath">ParticleOnDeath</a>, but it fires <a class="wbm-xref" href="#ref-particleonhit" data-anchor="ref-particleonhit">ParticleOnHit</a>.</li>
+<li>With <code>&quot;bounce&quot;</code> and <code>&quot;stick&quot;</code>, a contact with a speed into the surface above 30 pixels per second also fires <a class="wbm-xref" href="#ref-particleonhit" data-anchor="ref-particleonhit">ParticleOnHit</a>.</li>
+<li><a class="wbm-xref" href="#ref-particleground" data-anchor="ref-particleground">ParticleGround</a> and <a class="wbm-xref" href="#ref-particlewall" data-anchor="ref-particlewall">ParticleWall</a> make the surfaces. Make walls at least 10 pixels thick, because a particle that moves further in one update than the wall is thick can pass through it.</li>
+<li>Burst particles are moved and collided in their first update. Only particles that the rate spawns during an update first meet surfaces in the next update.</li>
+</ul>
+<h4 id="ref-particlecollide--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-7" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Bounce, stick and die</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Three emitters drop dots onto the same ground, each with its own mode</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> floor <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ParticleGround(<span class="hl-num">140</span>)
+<span class="hl-kw">Dim</span> modes(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+modes(<span class="hl-num">0</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;bounce&quot;</span>
+modes(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;stick&quot;</span>
+modes(<span class="hl-num">2</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;die&quot;</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> dots <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>
+    dots <span class="hl-op">=</span> CreateParticles(<span class="hl-num">300</span>)
+    ParticlePosition dots, <span class="hl-num">60</span> <span class="hl-op">+</span> i <span class="hl-op">*</span> <span class="hl-num">100</span>, <span class="hl-num">20</span>, <span class="hl-kw">True</span>
+    ParticleShape dots, <span class="hl-str">&quot;line&quot;</span>, <span class="hl-num">60</span>, <span class="hl-num">0</span>
+    ParticleRate dots, <span class="hl-num">60</span>, <span class="hl-num">4</span>
+    ParticleMotion dots, <span class="hl-num">20</span>, <span class="hl-num">90</span>, <span class="hl-num">10</span>, <span class="hl-num">0</span>, <span class="hl-num">300</span>
+    ParticleLook dots, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">210</span>, <span class="hl-num">120</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">120</span>, <span class="hl-num">60</span>), <span class="hl-num">5</span>, <span class="hl-num">5</span>
+    ParticleFade dots, <span class="hl-num">1</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+    ParticleCollide dots, modes(i), <span class="hl-num">0.6</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">90</span>
+    UpdateParticles
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">14</span>, <span class="hl-num">16</span>, <span class="hl-num">32</span>)
+    <span class="hl-fn">Rect</span> <span class="hl-num">0</span>, <span class="hl-num">140</span>, <span class="hl-num">320</span>, <span class="hl-num">40</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">40</span>, <span class="hl-num">44</span>, <span class="hl-num">70</span>)
+    DrawParticles
+    <span class="hl-fn">DrawText</span> <span class="hl-num">36</span>, <span class="hl-num">152</span>, <span class="hl-str">&quot;bounce&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">220</span>, <span class="hl-num">220</span>, <span class="hl-num">240</span>)
+    <span class="hl-fn">DrawText</span> <span class="hl-num">140</span>, <span class="hl-num">152</span>, <span class="hl-str">&quot;stick&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">220</span>, <span class="hl-num">220</span>, <span class="hl-num">240</span>)
+    <span class="hl-fn">DrawText</span> <span class="hl-num">248</span>, <span class="hl-num">152</span>, <span class="hl-str">&quot;die&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">220</span>, <span class="hl-num">220</span>, <span class="hl-num">240</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-36cd7b2c8fc3aac2.png" alt="Screenshot of Bounce, stick and die" width="320" height="180">
+</figure>
+<h4 id="ref-particlecollide--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-particleground" data-anchor="ref-particleground">ParticleGround</a> · <a class="wbm-xref" href="#ref-particlewall" data-anchor="ref-particlewall">ParticleWall</a> · <a class="wbm-xref" href="#ref-particleonhit" data-anchor="ref-particleonhit">ParticleOnHit</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particlecount">
+<h2 id="ref-particlecount">ParticleCount</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">ParticleCount(<span class="wbm-opt">[<var>e</var>]</span>)</pre>
+<p>Returns the number of live particles of one emitter, or of all emitters. <code>ParticleCount</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particlecount--parameters">Parameters</h4>
+<ul>
+<li><em>e</em> — the handle of an emitter. 0, the default, counts the particles of all emitters.</li>
+</ul>
+<h4 id="ref-particlecount--returns">Returns</h4>
+<p>An <code>Integer</code> of 0 or more. Before the first emitter is created, it is 0.</p>
+<h4 id="ref-particlecount--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>e</em> is neither 0 nor a live emitter. The error reports the line of the call.</p>
+<h4 id="ref-particlecount--remarks">Remarks</h4>
+<ul>
+<li>The count changes only in <a class="wbm-xref" href="#ref-updateparticles" data-anchor="ref-updateparticles">UpdateParticles</a>, <a class="wbm-xref" href="#ref-particleburst" data-anchor="ref-particleburst">ParticleBurst</a>, <a class="wbm-xref" href="#ref-particleburstat" data-anchor="ref-particleburstat">ParticleBurstAt</a> and <a class="wbm-xref" href="#ref-freeparticles" data-anchor="ref-freeparticles">FreeParticles</a>.</li>
+<li>With the same time steps, the engine gives the same counts in the browser, in the interpreter and in exported apps, so a test can print them.</li>
+<li>A heads-up display can show the count, to check how busy an effect is.</li>
+</ul>
+<h4 id="ref-particlecount--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Two emitters, counted one by one and together</span>
+<span class="hl-kw">Dim</span> sparks <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">100</span>)
+<span class="hl-kw">Dim</span> smoke <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">100</span>)
+ParticleBurst sparks, <span class="hl-num">30</span>
+ParticleBurst smoke, <span class="hl-num">20</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;sparks &quot;</span> <span class="hl-op">&amp;</span> ParticleCount(sparks) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, smoke &quot;</span> <span class="hl-op">&amp;</span> ParticleCount(smoke) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, all &quot;</span> <span class="hl-op">&amp;</span> ParticleCount()</code></pre>
+<pre class="wbm-output">sparks 30, smoke 20, all 50</pre>
+</figure>
+<h4 id="ref-particlecount--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-createparticles" data-anchor="ref-createparticles">CreateParticles</a> · <a class="wbm-xref" href="#ref-updateparticles" data-anchor="ref-updateparticles">UpdateParticles</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particledrag">
+<h2 id="ref-particledrag">ParticleDrag</h2>
+<p><em>Sub</em></p>
+<pre class="wbm-syntax">ParticleDrag <var>e</var>, <var>drag</var> <span class="wbm-opt">[, <var>zoneFactor</var>]</span></pre>
+<p>Slows the particles of an emitter down, as air does, and sets how strongly zones act on them. <code>ParticleDrag</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particledrag--parameters">Parameters</h4>
+<ul>
+<li><em>e</em> — the handle of an emitter.</li>
+<li><em>drag</em> — 0 or more. In each update, the speed of every particle is multiplied by 1 / (1 + <em>drag</em> × <em>dt</em>).</li>
+<li><em>zoneFactor</em> — 0 or more. It multiplies the force of every wind and attractor for this emitter. The default is 1, and 0 makes the emitter ignore winds and attractors.</li>
+</ul>
+<h4 id="ref-particledrag--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>e</em> is not a live emitter, or <em>drag</em> or <em>zoneFactor</em> is below 0. The error reports the line of the call.</p>
+<h4 id="ref-particledrag--remarks">Remarks</h4>
+<ul>
+<li>A new emitter has no drag and a <em>zoneFactor</em> of 1.</li>
+<li>At 60 frames per second, a drag of 1 takes away half the speed in about 0.7 seconds, and a drag of 4 in less than 0.2 seconds. Fast bursts with strong drag spread quickly and then hang in the air, like an explosion.</li>
+<li>Drag acts on all live particles of the emitter from the next update.</li>
+<li>The <em>zoneFactor</em> does not change grounds and walls; <a class="wbm-xref" href="#ref-particlecollide" data-anchor="ref-particlecollide">ParticleCollide</a> decides about those.</li>
+<li>An emitter with a <em>zoneFactor</em> of 0 skips the zones, which also saves time.</li>
+</ul>
+<h4 id="ref-particledrag--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-9" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">The same burst without drag and with a drag of 3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Left: no drag, the ring keeps growing. Right: a drag of 3, the ring slows down and hangs</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> loose <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">300</span>)
+<span class="hl-kw">Dim</span> held <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">300</span>)
+ParticlePosition loose, <span class="hl-num">90</span>, <span class="hl-num">90</span>, <span class="hl-kw">True</span>
+ParticlePosition held, <span class="hl-num">230</span>, <span class="hl-num">90</span>, <span class="hl-kw">True</span>
+ParticleMotion loose, <span class="hl-num">120</span>, <span class="hl-num">0</span>, <span class="hl-num">180</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+ParticleMotion held, <span class="hl-num">120</span>, <span class="hl-num">0</span>, <span class="hl-num">180</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+ParticleRate loose, <span class="hl-num">0</span>, <span class="hl-num">2</span>
+ParticleRate held, <span class="hl-num">0</span>, <span class="hl-num">2</span>
+ParticleLook loose, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">90</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">90</span>, <span class="hl-num">40</span>), <span class="hl-num">5</span>, <span class="hl-num">3</span>
+ParticleLook held, <span class="hl-fn">RGB</span>(<span class="hl-num">120</span>, <span class="hl-num">220</span>, <span class="hl-num">255</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">60</span>, <span class="hl-num">90</span>, <span class="hl-num">255</span>), <span class="hl-num">5</span>, <span class="hl-num">3</span>
+ParticleDrag held, <span class="hl-num">3</span>
+ParticleBurst loose, <span class="hl-num">200</span>
+ParticleBurst held, <span class="hl-num">200</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">40</span>
+    UpdateParticles
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">10</span>, <span class="hl-num">10</span>, <span class="hl-num">24</span>)
+    DrawParticles
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-9c828f7b90554b12.png" alt="Screenshot of The same burst without drag and with a drag of 3" width="320" height="180">
+</figure>
+<h4 id="ref-particledrag--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-particlemotion" data-anchor="ref-particlemotion">ParticleMotion</a> · <a class="wbm-xref" href="#ref-particlewind" data-anchor="ref-particlewind">ParticleWind</a> · <a class="wbm-xref" href="#ref-particleattractor" data-anchor="ref-particleattractor">ParticleAttractor</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particlefade">
+<h2 id="ref-particlefade">ParticleFade</h2>
+<p><em>Sub</em></p>
+<pre class="wbm-syntax">ParticleFade <var>e</var>, <var>startAlpha</var>, <var>endAlpha</var> <span class="wbm-opt">[, <var>fadeIn</var> <span class="wbm-opt">[, <var>fadeOut</var>]</span>]</span></pre>
+<p>Sets how opaque the particles of an emitter are over their life. <code>ParticleFade</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particlefade--parameters">Parameters</h4>
+<ul>
+<li><em>e</em> — the handle of an emitter.</li>
+<li><em>startAlpha</em>, <em>endAlpha</em> — the opacity at the start and at the end of the life, from 0 (invisible) to 1 (solid).</li>
+<li><em>fadeIn</em> — the first part of the life, as a fraction from 0 to 1, over which a particle fades in from nothing. The default is 0.1.</li>
+<li><em>fadeOut</em> — the last part of the life over which it fades out to nothing. The default is 0.2.</li>
+</ul>
+<h4 id="ref-particlefade--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>e</em> is not a live emitter, an alpha is outside 0 to 1, a fade is below 0, or <em>fadeIn</em> and <em>fadeOut</em> add up to more than 1. The error reports the line of the call.</p>
+<h4 id="ref-particlefade--remarks">Remarks</h4>
+<ul>
+<li>The opacity goes evenly from <em>startAlpha</em> to <em>endAlpha</em> over the life, and the two fades soften the start and the end.</li>
+<li>A new emitter has the values 1, 1, 0.1 and 0.2: solid, with a soft start and a soft end.</li>
+<li><code>ParticleFade e, 1, 1, 0, 0</code> keeps particles solid until they vanish.</li>
+<li>The change also applies to the particles that are already alive. Each emitter keeps one table of opacities and colours over the life, and <code>ParticleFade</code> and <a class="wbm-xref" href="#ref-particlelook" data-anchor="ref-particlelook">ParticleLook</a> rebuild it at once.</li>
+<li><a class="wbm-xref" href="#ref-setalpha" data-anchor="ref-setalpha">SetAlpha</a> multiplies the opacity of every particle as it is drawn.</li>
+</ul>
+<h4 id="ref-particlefade--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-10" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Hard edges on the left, soft fades on the right</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The same rising dots, solid on the left and faded on the right</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> hard <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">400</span>)
+<span class="hl-kw">Dim</span> soft <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">400</span>)
+ParticlePosition hard, <span class="hl-num">100</span>, <span class="hl-num">170</span>, <span class="hl-kw">True</span>
+ParticlePosition soft, <span class="hl-num">220</span>, <span class="hl-num">170</span>, <span class="hl-kw">True</span>
+ParticleRate hard, <span class="hl-num">80</span>, <span class="hl-num">2</span>
+ParticleRate soft, <span class="hl-num">80</span>, <span class="hl-num">2</span>
+ParticleMotion hard, <span class="hl-num">70</span>, <span class="hl-num">270</span>, <span class="hl-num">6</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+ParticleMotion soft, <span class="hl-num">70</span>, <span class="hl-num">270</span>, <span class="hl-num">6</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+ParticleLook hard, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">190</span>, <span class="hl-num">90</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">190</span>, <span class="hl-num">90</span>), <span class="hl-num">7</span>, <span class="hl-num">7</span>
+ParticleLook soft, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">190</span>, <span class="hl-num">90</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">190</span>, <span class="hl-num">90</span>), <span class="hl-num">7</span>, <span class="hl-num">7</span>
+ParticleFade hard, <span class="hl-num">1</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+ParticleFade soft, <span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">0.5</span>, <span class="hl-num">0.3</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">120</span>
+    UpdateParticles
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">12</span>, <span class="hl-num">28</span>)
+    DrawParticles
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-8fd47ea5f7c9f7f2.png" alt="Screenshot of Hard edges on the left, soft fades on the right" width="320" height="180">
+</figure>
+<h4 id="ref-particlefade--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-particlelook" data-anchor="ref-particlelook">ParticleLook</a> · <a class="wbm-xref" href="#ref-particleblend" data-anchor="ref-particleblend">ParticleBlend</a> · <a class="wbm-xref" href="#ref-setalpha" data-anchor="ref-setalpha">SetAlpha</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particleframes">
+<h2 id="ref-particleframes">ParticleFrames</h2>
+<p><em>Sub</em></p>
+<pre class="wbm-syntax">ParticleFrames <var>e</var>, <var>first</var>, <var>last</var> <span class="wbm-opt">[, <var>loops</var>]</span></pre>
+<p>Sets which frames of its image a particle shows over its life. <code>ParticleFrames</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particleframes--parameters">Parameters</h4>
+<ul>
+<li><em>e</em> — the handle of an emitter whose image has frames from <a class="wbm-xref" href="#ref-setframes" data-anchor="ref-setframes">SetFrames</a>.</li>
+<li><em>first</em>, <em>last</em> — the first and the last frame, <code>Integer</code> values from 0 to one less than the <a class="wbm-xref" href="#ref-framecount" data-anchor="ref-framecount">FrameCount</a> of the image. <em>first</em> must not be greater than <em>last</em>.</li>
+<li><em>loops</em> — how often a particle steps from <em>first</em> to <em>last</em> over its life, an <code>Integer</code> of 0 or more. The default is 1. With 0, each particle shows one frame from <em>first</em> to <em>last</em>, picked at random when it starts.</li>
+</ul>
+<h4 id="ref-particleframes--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>e</em> is not a live emitter, a frame is outside the image, <em>first</em> is greater than <em>last</em>, or <em>loops</em> is below 0. The built-in dot and streak have only frame 0. The error reports the line of the call.</p>
+<h4 id="ref-particleframes--remarks">Remarks</h4>
+<ul>
+<li>Split the image with <a class="wbm-xref" href="#ref-setframes" data-anchor="ref-setframes">SetFrames</a> before you create the emitter with <a class="wbm-xref" href="#ref-createparticles" data-anchor="ref-createparticles">CreateParticles</a>, then choose the frames.</li>
+<li>A new emitter shows frame 0.</li>
+<li>The frames step evenly over the life, so a particle with a longer life plays them more slowly.</li>
+<li>A <em>loops</em> of 0 with several frames gives variety, such as leaves or confetti of different shapes from one sheet.</li>
+<li>A change also applies to the particles that are alive. With loops 0, each live particle keeps the frame it picked at birth. With loops above 0, the frame of each live particle follows its age, and a new <em>first</em>, <em>last</em> or <em>loops</em> applies at once. A particle born with loops above 0 has no picked frame, so if loops is later set to 0, it shows the first frame of its birth settings.</li>
+</ul>
+<h4 id="ref-particleframes--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-11" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Three shapes, picked at random</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A sheet of three 6 by 6 frames: a square, a plus and a dot</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> sheet <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">18</span>, <span class="hl-num">6</span>)
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> y <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>
+    <span class="hl-kw">For</span> x <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>
+        <span class="hl-fn">SetPixel</span> sheet, x, y, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+        <span class="hl-kw">If</span> x <span class="hl-op">=</span> <span class="hl-num">2</span> <span class="hl-kw">Or</span> x <span class="hl-op">=</span> <span class="hl-num">3</span> <span class="hl-kw">Or</span> y <span class="hl-op">=</span> <span class="hl-num">2</span> <span class="hl-kw">Or</span> y <span class="hl-op">=</span> <span class="hl-num">3</span> <span class="hl-kw">Then</span> <span class="hl-fn">SetPixel</span> sheet, <span class="hl-num">6</span> <span class="hl-op">+</span> x, y, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+        <span class="hl-kw">If</span> x <span class="hl-op">&gt;=</span> <span class="hl-num">2</span> <span class="hl-kw">And</span> x <span class="hl-op">&lt;=</span> <span class="hl-num">3</span> <span class="hl-kw">And</span> y <span class="hl-op">&gt;=</span> <span class="hl-num">2</span> <span class="hl-kw">And</span> y <span class="hl-op">&lt;=</span> <span class="hl-num">3</span> <span class="hl-kw">Then</span> <span class="hl-fn">SetPixel</span> sheet, <span class="hl-num">12</span> <span class="hl-op">+</span> x, y, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">Next</span>
+<span class="hl-fn">SetFrames</span> sheet, <span class="hl-num">6</span>, <span class="hl-num">6</span>
+<span class="hl-kw">Dim</span> flakes <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">500</span>, sheet)
+ParticlePosition flakes, <span class="hl-num">160</span>, <span class="hl-op">-</span><span class="hl-num">10</span>, <span class="hl-kw">True</span>
+ParticleShape flakes, <span class="hl-str">&quot;line&quot;</span>, <span class="hl-num">340</span>, <span class="hl-num">0</span>
+ParticleRate flakes, <span class="hl-num">120</span>, <span class="hl-num">3</span>
+ParticleMotion flakes, <span class="hl-num">80</span>, <span class="hl-num">90</span>, <span class="hl-num">20</span>, <span class="hl-num">0</span>, <span class="hl-num">20</span>
+ParticleLook flakes, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">160</span>, <span class="hl-num">200</span>, <span class="hl-num">255</span>), <span class="hl-num">12</span>, <span class="hl-num">12</span>
+ParticleFrames flakes, <span class="hl-num">0</span>, <span class="hl-num">2</span>, <span class="hl-num">0</span>
+ParticleSpin flakes, <span class="hl-op">-</span><span class="hl-num">120</span>, <span class="hl-num">120</span>
+ParticleBlend flakes, <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">90</span>
+    UpdateParticles
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    DrawParticles
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-1bddcca6e5ece4a6.png" alt="Screenshot of Three shapes, picked at random" width="320" height="180">
+</figure>
+<h4 id="ref-particleframes--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-setframes" data-anchor="ref-setframes">SetFrames</a> · <a class="wbm-xref" href="#ref-framecount" data-anchor="ref-framecount">FrameCount</a> · <a class="wbm-xref" href="#ref-createparticles" data-anchor="ref-createparticles">CreateParticles</a> · <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particleground">
+<h2 id="ref-particleground">ParticleGround</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">ParticleGround(<var>y</var>)</pre>
+<p>Creates a ground, a horizontal line at the height <em>y</em> that particles meet on their way down, and returns its zone handle. <code>ParticleGround</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particleground--parameters">Parameters</h4>
+<ul>
+<li><em>y</em> — the height of the line in pixels, a <code>Double</code>.</li>
+</ul>
+<h4 id="ref-particleground--returns">Returns</h4>
+<p>An <code>Integer</code> zone handle. The first zone of a program gets 257.</p>
+<h4 id="ref-particleground--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-7" data-anchor="rt-7">rt7</a> (Out of memory) when 64 zones are alive.</p>
+<h4 id="ref-particleground--remarks">Remarks</h4>
+<ul>
+<li>The ground reaches across the whole world from left to right. A particle meets it when it crosses the line downwards in an update. A particle that moves up through the line passes.</li>
+<li>Only emitters with a mode from <a class="wbm-xref" href="#ref-particlecollide" data-anchor="ref-particlecollide">ParticleCollide</a> meet the ground. The particles of other emitters pass through.</li>
+<li>The test is exact, so no particle can pass through a ground, however fast it is.</li>
+<li><a class="wbm-xref" href="#ref-moveparticlezone" data-anchor="ref-moveparticlezone">MoveParticleZone</a> changes its height, and <a class="wbm-xref" href="#ref-freeparticlezone" data-anchor="ref-freeparticlezone">FreeParticleZone</a> removes it. <a class="wbm-xref" href="#ref-particlezoneforce" data-anchor="ref-particlezoneforce">ParticleZoneForce</a> does not apply to a ground.</li>
+</ul>
+<h4 id="ref-particleground--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Two emitters drop 40 particles onto one ground; one emitter bounces, the other dies</span>
+<span class="hl-kw">Dim</span> floor <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ParticleGround(<span class="hl-num">5</span>)
+<span class="hl-kw">Dim</span> balls <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">40</span>)
+<span class="hl-kw">Dim</span> drops <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">40</span>)
+ParticleMotion balls, <span class="hl-num">100</span>, <span class="hl-num">90</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+ParticleMotion drops, <span class="hl-num">100</span>, <span class="hl-num">90</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+ParticleCollide balls, <span class="hl-str">&quot;bounce&quot;</span>
+ParticleCollide drops, <span class="hl-str">&quot;die&quot;</span>
+ParticleBurst balls, <span class="hl-num">40</span>
+ParticleBurst drops, <span class="hl-num">40</span>
+UpdateParticles <span class="hl-num">0.03125</span>
+UpdateParticles <span class="hl-num">0.03125</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;ground &quot;</span> <span class="hl-op">&amp;</span> floor <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: bounced &quot;</span> <span class="hl-op">&amp;</span> ParticleCount(balls) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, died &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-num">40</span> <span class="hl-op">-</span> ParticleCount(drops))</code></pre>
+<pre class="wbm-output">ground 257: bounced 40, died 40</pre>
+</figure>
+<h4 id="ref-particleground--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-particlewall" data-anchor="ref-particlewall">ParticleWall</a> · <a class="wbm-xref" href="#ref-particlecollide" data-anchor="ref-particlecollide">ParticleCollide</a> · <a class="wbm-xref" href="#ref-moveparticlezone" data-anchor="ref-moveparticlezone">MoveParticleZone</a> · <a class="wbm-xref" href="#ref-freeparticlezone" data-anchor="ref-freeparticlezone">FreeParticleZone</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particlelook">
+<h2 id="ref-particlelook">ParticleLook</h2>
+<p><em>Sub</em></p>
+<pre class="wbm-syntax">ParticleLook <var>e</var>, <var>startColor</var>, <var>endColor</var>, <var>startSize</var>, <var>endSize</var> <span class="wbm-opt">[, <var>midColor</var> <span class="wbm-opt">[, <var>sizeSpread</var>]</span>]</span></pre>
+<p>Sets the colour and the size of the particles of an emitter over their life. <code>ParticleLook</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particlelook--parameters">Parameters</h4>
+<ul>
+<li><em>e</em> — the handle of an emitter.</li>
+<li><em>startColor</em>, <em>endColor</em> — the colours at the start and at the end of the life, as <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> makes them.</li>
+<li><em>startSize</em>, <em>endSize</em> — the drawn width in pixels at the start and at the end, <code>Double</code> values of 0 or more.</li>
+<li><em>midColor</em> — a colour at half the life, or -1, the default, for none. With a middle colour, the colour goes from <em>startColor</em> to <em>midColor</em> and on to <em>endColor</em>.</li>
+<li><em>sizeSpread</em> — varies the size of each particle by up to this fraction, from 0 to 1. The default is 0.</li>
+</ul>
+<h4 id="ref-particlelook--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>e</em> is not a live emitter, a size is below 0, or <em>sizeSpread</em> is outside 0 to 1. The error reports the line of the call.</p>
+<h4 id="ref-particlelook--remarks">Remarks</h4>
+<ul>
+<li>A new emitter is white, and 8 pixels wide from start to end.</li>
+<li>The colour of an image particle multiplies the image, so white pixels take the colour fully. The built-in dot and streak take it fully too.</li>
+<li>The size is the drawn width. An image keeps its proportions, and the streak (image -1 of <a class="wbm-xref" href="#ref-createparticles" data-anchor="ref-createparticles">CreateParticles</a>) is an eighth as high as it is long, but at least 1 pixel high.</li>
+<li>The change also applies to the particles that are already alive. Each emitter keeps one table of colours and opacities over the life, and <code>ParticleLook</code> and <a class="wbm-xref" href="#ref-particlefade" data-anchor="ref-particlefade">ParticleFade</a> rebuild it at once. This is unlike <a class="wbm-xref" href="#ref-emitterlook" data-anchor="ref-emitterlook">EmitterLook</a> of the 3D emitters, which changes only the particles that start afterwards.</li>
+<li>With additive blending, dark colours fade towards nothing, so an end colour near black gives a soft finish.</li>
+<li>A colour keeps only its low 24 bits.</li>
+</ul>
+<h4 id="ref-particlelook--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-13" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A column that turns blue at once</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' At frame 60, ParticleLook gives the column new colours, and every live particle changes</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> column <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">500</span>)
+ParticlePosition column, <span class="hl-num">160</span>, <span class="hl-num">170</span>, <span class="hl-kw">True</span>
+ParticleShape column, <span class="hl-str">&quot;line&quot;</span>, <span class="hl-num">30</span>, <span class="hl-num">0</span>
+ParticleRate column, <span class="hl-num">120</span>, <span class="hl-num">1.5</span>
+ParticleMotion column, <span class="hl-num">90</span>, <span class="hl-num">270</span>, <span class="hl-num">4</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+ParticleLook column, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">220</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">120</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>), <span class="hl-num">12</span>, <span class="hl-num">3</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">170</span>, <span class="hl-num">40</span>)
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">90</span>
+    <span class="hl-kw">If</span> frame <span class="hl-op">=</span> <span class="hl-num">60</span> <span class="hl-kw">Then</span> ParticleLook column, <span class="hl-fn">RGB</span>(<span class="hl-num">230</span>, <span class="hl-num">250</span>, <span class="hl-num">255</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">120</span>), <span class="hl-num">12</span>, <span class="hl-num">3</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">60</span>, <span class="hl-num">150</span>, <span class="hl-num">255</span>)
+    UpdateParticles
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">8</span>, <span class="hl-num">8</span>, <span class="hl-num">20</span>)
+    DrawParticles
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-1a82614450247392.png" alt="Screenshot of A column that turns blue at once" width="320" height="180">
+</figure>
+<p>The picture shows frame 90. Every particle is blue, including those that started yellow before frame 60.</p>
+<h4 id="ref-particlelook--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-particlefade" data-anchor="ref-particlefade">ParticleFade</a> · <a class="wbm-xref" href="#ref-particleblend" data-anchor="ref-particleblend">ParticleBlend</a> · <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> · <a class="wbm-xref" href="#ref-emitterlook" data-anchor="ref-emitterlook">EmitterLook</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particlemotion">
+<h2 id="ref-particlemotion">ParticleMotion</h2>
+<p><em>Sub</em></p>
+<pre class="wbm-syntax">ParticleMotion <var>e</var>, <var>speed</var>, <var>direction</var>, <var>spread</var>, <var>gravityX</var>, <var>gravityY</var> <span class="wbm-opt">[, <var>speedSpread</var>]</span></pre>
+<p>Sets how fast and in which direction new particles start, and the gravity on all of them. <code>ParticleMotion</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particlemotion--parameters">Parameters</h4>
+<ul>
+<li><em>e</em> — the handle of an emitter.</li>
+<li><em>speed</em> — the start speed in pixels per second, 0 or more.</li>
+<li><em>direction</em> — the direction in degrees: 0 right, 90 down, 180 left and 270 up, as for <a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a>.</li>
+<li><em>spread</em> — the half angle of the cone in which particles start, from 0 to 180. 0 sends all of them in <em>direction</em>, and 180 sends them every way.</li>
+<li><em>gravityX</em>, <em>gravityY</em> — an acceleration in pixels per second squared. A positive <em>gravityY</em> pulls down, and a negative one lifts.</li>
+<li><em>speedSpread</em> — varies the speed of each particle by up to this fraction, from 0 to 1. The default is 0.2.</li>
+</ul>
+<h4 id="ref-particlemotion--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>e</em> is not a live emitter, <em>speed</em> is below 0, <em>spread</em> is outside 0 to 180, or <em>speedSpread</em> is outside 0 to 1. The error reports the line of the call.</p>
+<h4 id="ref-particlemotion--remarks">Remarks</h4>
+<ul>
+<li>A new emitter sends particles straight up at 60 pixels per second, up to 20 percent faster or slower, without spread or gravity.</li>
+<li>Speed, direction and spread apply to the particles that start afterwards. Gravity acts on all live particles.</li>
+<li>At the usual screen sizes, a gravity of about 200 to 400 looks like falling objects. Smoke and flames use a small negative <em>gravityY</em>.</li>
+</ul>
+<h4 id="ref-particlemotion--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-14" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Two fountains, one in a side wind</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Both fountains are alike, but the right one also has a gravity to the right</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> calm <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">500</span>)
+<span class="hl-kw">Dim</span> windy <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">500</span>)
+ParticlePosition calm, <span class="hl-num">90</span>, <span class="hl-num">170</span>, <span class="hl-kw">True</span>
+ParticlePosition windy, <span class="hl-num">210</span>, <span class="hl-num">170</span>, <span class="hl-kw">True</span>
+ParticleRate calm, <span class="hl-num">120</span>, <span class="hl-num">1.6</span>
+ParticleRate windy, <span class="hl-num">120</span>, <span class="hl-num">1.6</span>
+ParticleMotion calm, <span class="hl-num">160</span>, <span class="hl-num">270</span>, <span class="hl-num">10</span>, <span class="hl-num">0</span>, <span class="hl-num">200</span>
+ParticleMotion windy, <span class="hl-num">160</span>, <span class="hl-num">270</span>, <span class="hl-num">10</span>, <span class="hl-num">60</span>, <span class="hl-num">200</span>
+ParticleLook calm, <span class="hl-fn">RGB</span>(<span class="hl-num">160</span>, <span class="hl-num">230</span>, <span class="hl-num">255</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">40</span>, <span class="hl-num">90</span>, <span class="hl-num">220</span>), <span class="hl-num">6</span>, <span class="hl-num">2</span>
+ParticleLook windy, <span class="hl-fn">RGB</span>(<span class="hl-num">160</span>, <span class="hl-num">230</span>, <span class="hl-num">255</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">40</span>, <span class="hl-num">90</span>, <span class="hl-num">220</span>), <span class="hl-num">6</span>, <span class="hl-num">2</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">90</span>
+    UpdateParticles
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">8</span>, <span class="hl-num">12</span>, <span class="hl-num">28</span>)
+    DrawParticles
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-99cefb461036d0db.png" alt="Screenshot of Two fountains, one in a side wind" width="320" height="180">
+</figure>
+<h4 id="ref-particlemotion--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-particlerate" data-anchor="ref-particlerate">ParticleRate</a> · <a class="wbm-xref" href="#ref-particleshape" data-anchor="ref-particleshape">ParticleShape</a> · <a class="wbm-xref" href="#ref-particledrag" data-anchor="ref-particledrag">ParticleDrag</a> · <a class="wbm-xref" href="#ref-particlewind" data-anchor="ref-particlewind">ParticleWind</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particleondeath">
+<h2 id="ref-particleondeath">ParticleOnDeath</h2>
+<p><em>Sub</em></p>
+<pre class="wbm-syntax">ParticleOnDeath <var>e</var>, <var>target</var>, <var>count</var> <span class="wbm-opt">[, <var>inherit</var>]</span></pre>
+<p>Links two emitters: whenever a particle of <em>e</em> dies of old age, the emitter <em>target</em> bursts <em>count</em> particles where it died. <code>ParticleOnDeath</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particleondeath--parameters">Parameters</h4>
+<ul>
+<li><em>e</em> — the handle of the emitter whose particles die.</li>
+<li><em>target</em> — the handle of the emitter that bursts. It may be <em>e</em> itself.</li>
+<li><em>count</em> — the number of particles per death, an <code>Integer</code> from 0 to 1000. 0 removes the link.</li>
+<li><em>inherit</em> — the share of the dying particle's velocity that the new particles take on, from 0 to 1. The default is 0.</li>
+</ul>
+<h4 id="ref-particleondeath--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>e</em> is not a live emitter, <em>count</em> is outside 0 to 1000, <em>target</em> is not a live emitter and <em>count</em> is above 0, or <em>inherit</em> is outside 0 to 1. A <em>count</em> of 0 removes the link without checking <em>target</em>. The error reports the line of the call.</p>
+<h4 id="ref-particleondeath--remarks">Remarks</h4>
+<ul>
+<li>Each emitter has one death link, and a new call replaces it.</li>
+<li>Only a death of old age counts. A particle removed by the <code>&quot;die&quot;</code> mode of <a class="wbm-xref" href="#ref-particlecollide" data-anchor="ref-particlecollide">ParticleCollide</a> fires <a class="wbm-xref" href="#ref-particleonhit" data-anchor="ref-particleonhit">ParticleOnHit</a> instead, and <a class="wbm-xref" href="#ref-freeparticles" data-anchor="ref-freeparticles">FreeParticles</a> fires nothing.</li>
+<li>The bursts run after every emitter has moved in <a class="wbm-xref" href="#ref-updateparticles" data-anchor="ref-updateparticles">UpdateParticles</a>, and their particles first move in the next update, so a chain never runs away inside one call.</li>
+<li>A link from an emitter to itself makes crackling chains, and the <em>max</em> of the emitter limits them.</li>
+<li>At most 4096 bursts wait per update, and further ones are dropped.</li>
+<li>If <em>target</em> is freed later, the link does nothing.</li>
+<li>The new particles take the shape, speed and look of <em>target</em>, plus the inherited velocity.</li>
+</ul>
+<h4 id="ref-particleondeath--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A link to itself: every spark that dies of age bursts 2 new sparks, until the emitter is full</span>
+<span class="hl-kw">Dim</span> sparks <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">50</span>)
+ParticleRate sparks, <span class="hl-num">0</span>, <span class="hl-num">0.2</span>
+ParticleOnDeath sparks, sparks, <span class="hl-num">2</span>
+ParticleBurst sparks, <span class="hl-num">10</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">12</span>
+    UpdateParticles <span class="hl-num">0.0625</span>
+    <span class="hl-kw">If</span> i <span class="hl-kw">Mod</span> <span class="hl-num">4</span> <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;after &quot;</span> <span class="hl-op">&amp;</span> i <span class="hl-op">&amp;</span> <span class="hl-str">&quot; updates: &quot;</span> <span class="hl-op">&amp;</span> ParticleCount(sparks)
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">after 4 updates: 20
+after 8 updates: 40
+after 12 updates: 50</pre>
+</figure>
+<p>Each generation lives 0.2 seconds and dies in its fourth update. 10 deaths give 20 sparks, and 20 deaths give 40. The 80 sparks of the fourth generation (the 10 starting particles are the first) do not fit into the 50 places, so 30 of them are dropped.</p>
+<h4 id="ref-particleondeath--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-particleonhit" data-anchor="ref-particleonhit">ParticleOnHit</a> · <a class="wbm-xref" href="#ref-particleburst" data-anchor="ref-particleburst">ParticleBurst</a> · <a class="wbm-xref" href="#ref-particlerate" data-anchor="ref-particlerate">ParticleRate</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particleonhit">
+<h2 id="ref-particleonhit">ParticleOnHit</h2>
+<p><em>Sub</em></p>
+<pre class="wbm-syntax">ParticleOnHit <var>e</var>, <var>target</var>, <var>count</var> <span class="wbm-opt">[, <var>inherit</var>]</span></pre>
+<p>Links two emitters: whenever a particle of <em>e</em> hits a ground or a wall, the emitter <em>target</em> bursts <em>count</em> particles where it hit. <code>ParticleOnHit</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particleonhit--parameters">Parameters</h4>
+<ul>
+<li><em>e</em> — the handle of the emitter whose particles hit.</li>
+<li><em>target</em> — the handle of the emitter that bursts. It may be <em>e</em> itself.</li>
+<li><em>count</em> — the number of particles per hit, an <code>Integer</code> from 0 to 1000. 0 removes the link.</li>
+<li><em>inherit</em> — the share of the velocity the particle would have after a bounce at the contact that the new particles take on, from 0 to 1. The bounce uses the <em>bounce</em> and <em>friction</em> of <a class="wbm-xref" href="#ref-particlecollide" data-anchor="ref-particlecollide">ParticleCollide</a>. This holds also for <code>&quot;stick&quot;</code> and <code>&quot;die&quot;</code>, where the particle itself stops or dies. The default is 0.</li>
+</ul>
+<h4 id="ref-particleonhit--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>e</em> is not a live emitter, <em>count</em> is outside 0 to 1000, <em>target</em> is not a live emitter and <em>count</em> is above 0, or <em>inherit</em> is outside 0 to 1. A <em>count</em> of 0 removes the link without checking <em>target</em>. The error reports the line of the call.</p>
+<h4 id="ref-particleonhit--remarks">Remarks</h4>
+<ul>
+<li>A hit is every collision of the <code>&quot;die&quot;</code> mode of <a class="wbm-xref" href="#ref-particlecollide" data-anchor="ref-particlecollide">ParticleCollide</a>, at any speed, or a <code>&quot;bounce&quot;</code> or <code>&quot;stick&quot;</code> contact with a speed into the surface above 30 pixels per second. The limit keeps particles that rest on a surface from firing again and again.</li>
+<li>Each emitter has one hit link, and a new call replaces it.</li>
+<li>The bursts run at the end of <a class="wbm-xref" href="#ref-updateparticles" data-anchor="ref-updateparticles">UpdateParticles</a>, like those of <a class="wbm-xref" href="#ref-particleondeath" data-anchor="ref-particleondeath">ParticleOnDeath</a>, and share its limit of 4096 per update.</li>
+<li>Rain with a hit link to a small splash emitter makes splashes on the street.</li>
+</ul>
+<h4 id="ref-particleonhit--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Each drop that dies on the ground bursts 2 splash particles</span>
+<span class="hl-kw">Dim</span> floor <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ParticleGround(<span class="hl-num">5</span>)
+<span class="hl-kw">Dim</span> drops <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">40</span>)
+<span class="hl-kw">Dim</span> splash <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">100</span>)
+ParticleMotion drops, <span class="hl-num">100</span>, <span class="hl-num">90</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+ParticleCollide drops, <span class="hl-str">&quot;die&quot;</span>
+ParticleOnHit drops, splash, <span class="hl-num">2</span>
+ParticleBurst drops, <span class="hl-num">40</span>
+UpdateParticles <span class="hl-num">0.03125</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after 1 update: &quot;</span> <span class="hl-op">&amp;</span> ParticleCount(drops) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; drops, &quot;</span> <span class="hl-op">&amp;</span> ParticleCount(splash) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; splashes&quot;</span>
+UpdateParticles <span class="hl-num">0.03125</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after 2 updates: &quot;</span> <span class="hl-op">&amp;</span> ParticleCount(drops) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; drops, &quot;</span> <span class="hl-op">&amp;</span> ParticleCount(splash) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; splashes&quot;</span></code></pre>
+<pre class="wbm-output">after 1 update: 40 drops, 0 splashes
+after 2 updates: 0 drops, 80 splashes</pre>
+</figure>
+<h4 id="ref-particleonhit--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-particleondeath" data-anchor="ref-particleondeath">ParticleOnDeath</a> · <a class="wbm-xref" href="#ref-particlecollide" data-anchor="ref-particlecollide">ParticleCollide</a> · <a class="wbm-xref" href="#ref-particleground" data-anchor="ref-particleground">ParticleGround</a> · <a class="wbm-xref" href="#ref-particlewall" data-anchor="ref-particlewall">ParticleWall</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particleposition">
+<h2 id="ref-particleposition">ParticlePosition</h2>
+<p><em>Sub</em></p>
+<pre class="wbm-syntax">ParticlePosition <var>e</var>, <var>x</var>, <var>y</var> <span class="wbm-opt">[, <var>jump</var>]</span></pre>
+<p>Moves an emitter to <em>x</em>, <em>y</em>. <code>ParticlePosition</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particleposition--parameters">Parameters</h4>
+<ul>
+<li><em>e</em> — the handle of an emitter.</li>
+<li><em>x</em>, <em>y</em> — the new position in pixels, as <code>Double</code> values. The particles are drawn through the camera, so with the camera on these are world coordinates.</li>
+<li><em>jump</em> — <code>True</code> moves the emitter without a trail. The default is <code>False</code>.</li>
+</ul>
+<h4 id="ref-particleposition--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>e</em> is not a live emitter. The error reports the line of the call.</p>
+<h4 id="ref-particleposition--remarks">Remarks</h4>
+<ul>
+<li>In the next <a class="wbm-xref" href="#ref-updateparticles" data-anchor="ref-updateparticles">UpdateParticles</a>, the particles from <a class="wbm-xref" href="#ref-particlerate" data-anchor="ref-particlerate">ParticleRate</a> start spread out along the way from the old position to the new one. So a fast emitter leaves an even trail instead of clumps.</li>
+<li>Use <em>jump</em> for the first placement and for a teleport. Otherwise, the first update of an emitter with a rate draws a line of particles from the position 0, 0.</li>
+<li>Particles that are already out stay where they are, because they move in the world, not with the emitter.</li>
+<li>A new emitter is at 0, 0. <a class="wbm-xref" href="#ref-particlepreset" data-anchor="ref-particlepreset">ParticlePreset</a> places its emitter at the point you give.</li>
+</ul>
+<h4 id="ref-particleposition--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-17" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A trail, and jumps without one</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Both emitters fly right at 480 pixels per second; the top one leaves a trail, the bottom one jumps</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> smooth <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">600</span>)
+<span class="hl-kw">Dim</span> beads <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">600</span>)
+ParticleRate smooth, <span class="hl-num">300</span>, <span class="hl-num">1</span>
+ParticleRate beads, <span class="hl-num">300</span>, <span class="hl-num">1</span>
+ParticleMotion smooth, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+ParticleMotion beads, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+ParticleLook smooth, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">230</span>, <span class="hl-num">140</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">90</span>, <span class="hl-num">30</span>), <span class="hl-num">6</span>, <span class="hl-num">2</span>
+ParticleLook beads, <span class="hl-fn">RGB</span>(<span class="hl-num">140</span>, <span class="hl-num">230</span>, <span class="hl-num">255</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">30</span>, <span class="hl-num">90</span>, <span class="hl-num">255</span>), <span class="hl-num">6</span>, <span class="hl-num">2</span>
+ParticlePosition smooth, <span class="hl-num">10</span>, <span class="hl-num">60</span>, <span class="hl-kw">True</span>
+ParticlePosition beads, <span class="hl-num">10</span>, <span class="hl-num">120</span>, <span class="hl-kw">True</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">36</span>
+    ParticlePosition smooth, <span class="hl-num">10</span> <span class="hl-op">+</span> frame <span class="hl-op">*</span> <span class="hl-num">8</span>, <span class="hl-num">60</span>
+    ParticlePosition beads, <span class="hl-num">10</span> <span class="hl-op">+</span> frame <span class="hl-op">*</span> <span class="hl-num">8</span>, <span class="hl-num">120</span>, <span class="hl-kw">True</span>
+    UpdateParticles
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">10</span>, <span class="hl-num">10</span>, <span class="hl-num">24</span>)
+    DrawParticles
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-40c8ff6e47ecde42.png" alt="Screenshot of A trail, and jumps without one" width="320" height="180">
+</figure>
+<h4 id="ref-particleposition--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-particleburstat" data-anchor="ref-particleburstat">ParticleBurstAt</a> · <a class="wbm-xref" href="#ref-particleshape" data-anchor="ref-particleshape">ParticleShape</a> · <a class="wbm-xref" href="#ref-createparticles" data-anchor="ref-createparticles">CreateParticles</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particlepreset">
+<h2 id="ref-particlepreset">ParticlePreset</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">ParticlePreset(<var>name</var>, <var>x</var>, <var>y</var> <span class="wbm-opt">[, <var>scale</var>]</span>)</pre>
+<p>Creates an emitter with ready settings for a common effect, places it at <em>x</em>, <em>y</em> and returns its handle. <code>ParticlePreset</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particlepreset--parameters">Parameters</h4>
+<ul>
+<li><em>name</em> — the effect, in upper or lower case: <code>&quot;fire&quot;</code>, <code>&quot;smoke&quot;</code>, <code>&quot;explosion&quot;</code>, <code>&quot;sparks&quot;</code>, <code>&quot;embers&quot;</code>, <code>&quot;rain&quot;</code>, <code>&quot;snow&quot;</code> or <code>&quot;magic&quot;</code>.</li>
+<li><em>x</em>, <em>y</em> — the position of the emitter in pixels.</li>
+<li><em>scale</em> — multiplies sizes, speeds, gravity and the size of the shape, a <code>Double</code> above 0. The default is 1.</li>
+</ul>
+<h4 id="ref-particlepreset--returns">Returns</h4>
+<p>An <code>Integer</code> emitter handle, the same kind that <a class="wbm-xref" href="#ref-createparticles" data-anchor="ref-createparticles">CreateParticles</a> returns.</p>
+<h4 id="ref-particlepreset--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) for any other <em>name</em>, or for a <em>scale</em> of 0 or less.</li>
+<li>Runtime error <a class="wbm-xref" href="#rt-7" data-anchor="rt-7">rt7</a> (Out of memory) when 256 emitters are alive, or when the total capacity would go above 100,000.</li>
+</ul>
+<h4 id="ref-particlepreset--remarks">Remarks</h4>
+<p>The presets at scale 1:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Preset</th>
+<th>Look</th>
+<th>Room, and particles per second</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&quot;fire&quot;</code></td>
+<td>a flame 30 pixels wide, yellow through orange to dark red, additive</td>
+<td>600, 140</td>
+</tr>
+<tr>
+<td><code>&quot;smoke&quot;</code></td>
+<td>grey puffs that grow from 14 to 70 pixels, normal blend</td>
+<td>300, 22</td>
+</tr>
+<tr>
+<td><code>&quot;explosion&quot;</code></td>
+<td>hot sparks in every direction that slow down quickly</td>
+<td>400, bursts only</td>
+</tr>
+<tr>
+<td><code>&quot;sparks&quot;</code></td>
+<td>fast streaks that point along their motion, fall and bounce</td>
+<td>500, bursts only</td>
+</tr>
+<tr>
+<td><code>&quot;embers&quot;</code></td>
+<td>small glowing dots that drift upwards</td>
+<td>300, 30</td>
+</tr>
+<tr>
+<td><code>&quot;rain&quot;</code></td>
+<td>blue-grey streaks along a line 1.3 screen widths wide, which die on grounds and walls</td>
+<td>1500, 600</td>
+</tr>
+<tr>
+<td><code>&quot;snow&quot;</code></td>
+<td>white flakes along the same line, which stick to grounds and walls</td>
+<td>1200, 90</td>
+</tr>
+<tr>
+<td><code>&quot;magic&quot;</code></td>
+<td>violet and blue sparkles from a ring</td>
+<td>400, 60</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><em>scale</em> does not change the room for particles.</li>
+<li>The emitter is an ordinary one, so you can change every setting afterwards, for example with <a class="wbm-xref" href="#ref-particlelook" data-anchor="ref-particlelook">ParticleLook</a> for a green fire.</li>
+<li><code>&quot;explosion&quot;</code> and <code>&quot;sparks&quot;</code> emit nothing until <a class="wbm-xref" href="#ref-particleburst" data-anchor="ref-particleburst">ParticleBurst</a> or <a class="wbm-xref" href="#ref-particleburstat" data-anchor="ref-particleburstat">ParticleBurstAt</a>.</li>
+<li><code>&quot;rain&quot;</code> and <code>&quot;snow&quot;</code> measure their line with <a class="wbm-xref" href="#ref-screenwidth" data-anchor="ref-screenwidth">ScreenWidth</a> when they are created, so open the screen with <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> first. They and <code>&quot;sparks&quot;</code> collide only with the zones of <a class="wbm-xref" href="#ref-particleground" data-anchor="ref-particleground">ParticleGround</a> and <a class="wbm-xref" href="#ref-particlewall" data-anchor="ref-particlewall">ParticleWall</a>.</li>
+<li>Wind and attractors act on embers 1.5 times as strongly, on snow 1.6 times as strongly, and on rain only 0.4 times as strongly.</li>
+</ul>
+<h4 id="ref-particlepreset--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-18" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Four presets at a smaller scale</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Fire, smoke and magic run by themselves; the explosion waits for bursts</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> fire <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ParticlePreset(<span class="hl-str">&quot;fire&quot;</span>, <span class="hl-num">50</span>, <span class="hl-num">150</span>, <span class="hl-num">0.6</span>)
+<span class="hl-kw">Dim</span> smoke <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ParticlePreset(<span class="hl-str">&quot;smoke&quot;</span>, <span class="hl-num">130</span>, <span class="hl-num">150</span>, <span class="hl-num">0.6</span>)
+<span class="hl-kw">Dim</span> magic <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ParticlePreset(<span class="hl-str">&quot;magic&quot;</span>, <span class="hl-num">210</span>, <span class="hl-num">100</span>, <span class="hl-num">0.8</span>)
+<span class="hl-kw">Dim</span> boom <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ParticlePreset(<span class="hl-str">&quot;explosion&quot;</span>, <span class="hl-num">280</span>, <span class="hl-num">90</span>, <span class="hl-num">0.5</span>)
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">120</span>
+    <span class="hl-kw">If</span> frame <span class="hl-kw">Mod</span> <span class="hl-num">40</span> <span class="hl-op">=</span> <span class="hl-num">30</span> <span class="hl-kw">Then</span> ParticleBurst boom, <span class="hl-num">150</span>
+    UpdateParticles
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">10</span>, <span class="hl-num">10</span>, <span class="hl-num">26</span>)
+    DrawParticles
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-db26ff771e2e8a51.png" alt="Screenshot of Four presets at a smaller scale" width="320" height="180">
+</figure>
+<figure class="wbm-example" data-example="reference-p-19" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example P.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: there is no preset called lava</span>
+<span class="hl-kw">Dim</span> lava <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ParticlePreset(<span class="hl-str">&quot;lava&quot;</span>, <span class="hl-num">160</span>, <span class="hl-num">90</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-particlepreset--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-createparticles" data-anchor="ref-createparticles">CreateParticles</a> · <a class="wbm-xref" href="#ref-particleburst" data-anchor="ref-particleburst">ParticleBurst</a> · <a class="wbm-xref" href="#ref-particlelook" data-anchor="ref-particlelook">ParticleLook</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particlerate">
+<h2 id="ref-particlerate">ParticleRate</h2>
+<p><em>Sub</em></p>
+<pre class="wbm-syntax">ParticleRate <var>e</var>, <var>perSecond</var> <span class="wbm-opt">[, <var>life</var> <span class="wbm-opt">[, <var>lifeSpread</var>]</span>]</span></pre>
+<p>Sets how many particles an emitter sends out per second, and how long each particle lives. <code>ParticleRate</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particlerate--parameters">Parameters</h4>
+<ul>
+<li><em>e</em> — the handle of an emitter.</li>
+<li><em>perSecond</em> — the particles per second, 0 or more. 0 stops the stream.</li>
+<li><em>life</em> — the life of each new particle in seconds, above 0. The default is 1.</li>
+<li><em>lifeSpread</em> — varies the life of each particle by up to this fraction, from 0 to 1. The default is 0.</li>
+</ul>
+<h4 id="ref-particlerate--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>e</em> is not a live emitter, <em>perSecond</em> is below 0, <em>life</em> is 0 or less, or <em>lifeSpread</em> is outside 0 to 1. The error reports the line of the call.</p>
+<h4 id="ref-particlerate--remarks">Remarks</h4>
+<ul>
+<li>Each call sets all three values, so <code>ParticleRate e, 0</code> also sets the life back to 1 second. Pass the life again when you stop a stream, as in <code>ParticleRate e, 0, 2</code>.</li>
+<li>The particles of one update start spread over the time and the path of that update, so a stream stays smooth at any frame rate. Fractions carry over: at 30 per second and 60 frames per second, a particle starts every second frame.</li>
+<li>A full emitter sends nothing until old particles die. The excess is dropped; there is no backlog.</li>
+<li>The life also applies to <a class="wbm-xref" href="#ref-particleburst" data-anchor="ref-particleburst">ParticleBurst</a>, <a class="wbm-xref" href="#ref-particleburstat" data-anchor="ref-particleburstat">ParticleBurstAt</a> and chain bursts. A rate of 0 with a life suits an emitter that only bursts.</li>
+<li>When the rate stops, the particles that are out live to their end.</li>
+</ul>
+<h4 id="ref-particlerate--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' 40 particles per second for half a second, then the stream stops</span>
+<span class="hl-kw">Dim</span> stream <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">200</span>)
+ParticleRate stream, <span class="hl-num">40</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">8</span>
+    UpdateParticles <span class="hl-num">0.0625</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after 8 updates of 1/16 second: &quot;</span> <span class="hl-op">&amp;</span> ParticleCount(stream)
+ParticleRate stream, <span class="hl-num">0</span>
+UpdateParticles <span class="hl-num">0.0625</span>
+UpdateParticles <span class="hl-num">0.0625</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after 2 more without a rate: &quot;</span> <span class="hl-op">&amp;</span> ParticleCount(stream)</code></pre>
+<pre class="wbm-output">after 8 updates of 1/16 second: 20
+after 2 more without a rate: 20</pre>
+</figure>
+<h4 id="ref-particlerate--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-particleburst" data-anchor="ref-particleburst">ParticleBurst</a> · <a class="wbm-xref" href="#ref-particlemotion" data-anchor="ref-particlemotion">ParticleMotion</a> · <a class="wbm-xref" href="#ref-updateparticles" data-anchor="ref-updateparticles">UpdateParticles</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particleshape">
+<h2 id="ref-particleshape">ParticleShape</h2>
+<p><em>Sub</em></p>
+<pre class="wbm-syntax">ParticleShape <var>e</var>, <var>shape</var> <span class="wbm-opt">[, <var>width</var> <span class="wbm-opt">[, <var>height</var>]</span>]</span></pre>
+<p>Sets the area around the emitter's position where new particles start. <code>ParticleShape</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particleshape--parameters">Parameters</h4>
+<ul>
+<li><em>e</em> — the handle of an emitter.</li>
+<li><em>shape</em> — one of these words, in upper or lower case:
+<ul>
+<li><code>&quot;point&quot;</code>: all particles start at the position;</li>
+<li><code>&quot;line&quot;</code>: on a line from -<em>width</em>/2, -<em>height</em>/2 to <em>width</em>/2, <em>height</em>/2 around the position;</li>
+<li><code>&quot;circle&quot;</code>: inside an ellipse with the radii <em>width</em> and <em>height</em>;</li>
+<li><code>&quot;ring&quot;</code>: on the edge of that ellipse;</li>
+<li><code>&quot;rect&quot;</code>: inside a rectangle of <em>width</em> by <em>height</em> pixels, centred on the position.</li>
+</ul>
+</li>
+<li><em>width</em>, <em>height</em> — the size in pixels, 0 or more. The defaults are 0. For <code>&quot;circle&quot;</code> and <code>&quot;ring&quot;</code>, a <em>height</em> of 0 means the same as <em>width</em>, so the shape is round.</li>
+</ul>
+<h4 id="ref-particleshape--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>e</em> is not a live emitter, <em>shape</em> is another word, or a size is below 0. The error reports the line of the call.</p>
+<h4 id="ref-particleshape--remarks">Remarks</h4>
+<ul>
+<li>A new emitter has the shape <code>&quot;point&quot;</code>.</li>
+<li>The shape only sets where particles start. Their direction still comes from <a class="wbm-xref" href="#ref-particlemotion" data-anchor="ref-particlemotion">ParticleMotion</a>.</li>
+<li>A wide <code>&quot;line&quot;</code> above the screen makes rain or snow, and a <code>&quot;ring&quot;</code> makes portals and halos.</li>
+<li>The shape moves with the emitter, as <a class="wbm-xref" href="#ref-particleposition" data-anchor="ref-particleposition">ParticlePosition</a> describes.</li>
+</ul>
+<h4 id="ref-particleshape--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-21" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">The five shapes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Each emitter bursts 200 dots that do not move, so the picture shows where particles start</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> names(<span class="hl-num">4</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> wide(<span class="hl-num">4</span>) <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> high(<span class="hl-num">4</span>) <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+names(<span class="hl-num">0</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;point&quot;</span>
+names(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;line&quot;</span>
+names(<span class="hl-num">2</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;circle&quot;</span>
+names(<span class="hl-num">3</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;ring&quot;</span>
+names(<span class="hl-num">4</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;rect&quot;</span>
+wide(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-num">48</span>
+wide(<span class="hl-num">2</span>) <span class="hl-op">=</span> <span class="hl-num">24</span>
+high(<span class="hl-num">2</span>) <span class="hl-op">=</span> <span class="hl-num">24</span>
+wide(<span class="hl-num">3</span>) <span class="hl-op">=</span> <span class="hl-num">24</span>
+high(<span class="hl-num">3</span>) <span class="hl-op">=</span> <span class="hl-num">24</span>
+wide(<span class="hl-num">4</span>) <span class="hl-op">=</span> <span class="hl-num">44</span>
+high(<span class="hl-num">4</span>) <span class="hl-op">=</span> <span class="hl-num">44</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> dots <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>
+    dots <span class="hl-op">=</span> CreateParticles(<span class="hl-num">200</span>)
+    ParticlePosition dots, <span class="hl-num">32</span> <span class="hl-op">+</span> i <span class="hl-op">*</span> <span class="hl-num">64</span>, <span class="hl-num">80</span>, <span class="hl-kw">True</span>
+    ParticleShape dots, names(i), wide(i), high(i)
+    ParticleMotion dots, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+    ParticleFade dots, <span class="hl-num">1</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+    ParticleLook dots, <span class="hl-fn">RGB</span>(<span class="hl-num">130</span>, <span class="hl-num">210</span>, <span class="hl-num">255</span>), <span class="hl-fn">RGB</span>(<span class="hl-num">130</span>, <span class="hl-num">210</span>, <span class="hl-num">255</span>), <span class="hl-num">3</span>, <span class="hl-num">3</span>
+    ParticleBurst dots, <span class="hl-num">200</span>
+<span class="hl-kw">Next</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">10</span>, <span class="hl-num">14</span>, <span class="hl-num">30</span>)
+DrawParticles
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>
+    <span class="hl-fn">DrawText</span> <span class="hl-num">14</span> <span class="hl-op">+</span> i <span class="hl-op">*</span> <span class="hl-num">64</span>, <span class="hl-num">136</span>, names(i), <span class="hl-fn">RGB</span>(<span class="hl-num">210</span>, <span class="hl-num">210</span>, <span class="hl-num">230</span>)
+<span class="hl-kw">Next</span>
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-818963998e95343c.png" alt="Screenshot of The five shapes" width="320" height="180">
+</figure>
+<h4 id="ref-particleshape--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-particleposition" data-anchor="ref-particleposition">ParticlePosition</a> · <a class="wbm-xref" href="#ref-particlemotion" data-anchor="ref-particlemotion">ParticleMotion</a> · <a class="wbm-xref" href="#ref-createparticles" data-anchor="ref-createparticles">CreateParticles</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particlespin">
+<h2 id="ref-particlespin">ParticleSpin</h2>
+<p><em>Sub</em></p>
+<pre class="wbm-syntax">ParticleSpin <var>e</var>, <var>minSpin</var>, <var>maxSpin</var> <span class="wbm-opt">[, <var>align</var>]</span></pre>
+<p>Makes the particles of an emitter turn, or point along their motion. <code>ParticleSpin</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particlespin--parameters">Parameters</h4>
+<ul>
+<li><em>e</em> — the handle of an emitter.</li>
+<li><em>minSpin</em>, <em>maxSpin</em> — the range of turn rates in degrees per second. Each new particle gets a random rate from this range and a random start angle. A negative rate turns anticlockwise.</li>
+<li><em>align</em> — <code>True</code> points each particle along its motion instead of turning it. The default is <code>False</code>.</li>
+</ul>
+<h4 id="ref-particlespin--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>e</em> is not a live emitter or <em>minSpin</em> is greater than <em>maxSpin</em>. The error reports the line of the call.</p>
+<h4 id="ref-particlespin--remarks">Remarks</h4>
+<ul>
+<li>A new emitter does not turn its particles.</li>
+<li>Turning shows only on images that are not round. The built-in dot looks the same at every angle.</li>
+<li><em>align</em> suits the streak (image -1 of <a class="wbm-xref" href="#ref-createparticles" data-anchor="ref-createparticles">CreateParticles</a>) for rain and sparks, and images of arrows or leaves. It costs a little more time per particle.</li>
+<li>The turn rate is given to each particle when it starts, so a change affects only new particles.</li>
+</ul>
+<h4 id="ref-particlespin--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-22" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Confetti that tumbles</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Small white squares, tinted three ways, turn as they fall</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> chip <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">4</span>, <span class="hl-num">4</span>)
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> y <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">For</span> x <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+        <span class="hl-fn">SetPixel</span> chip, x, y, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Dim</span> tints(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+tints(<span class="hl-num">0</span>) <span class="hl-op">=</span> <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">80</span>, <span class="hl-num">120</span>)
+tints(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-fn">RGB</span>(<span class="hl-num">80</span>, <span class="hl-num">220</span>, <span class="hl-num">140</span>)
+tints(<span class="hl-num">2</span>) <span class="hl-op">=</span> <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">210</span>, <span class="hl-num">60</span>)
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> confetti <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>
+    confetti <span class="hl-op">=</span> CreateParticles(<span class="hl-num">300</span>, chip)
+    ParticlePosition confetti, <span class="hl-num">160</span>, <span class="hl-num">40</span>, <span class="hl-kw">True</span>
+    ParticleRate confetti, <span class="hl-num">0</span>, <span class="hl-num">2.5</span>
+    ParticleMotion confetti, <span class="hl-num">160</span>, <span class="hl-num">270</span>, <span class="hl-num">70</span>, <span class="hl-num">0</span>, <span class="hl-num">160</span>
+    ParticleLook confetti, tints(i), tints(i), <span class="hl-num">7</span>, <span class="hl-num">7</span>, <span class="hl-op">-</span><span class="hl-num">1</span>, <span class="hl-num">0.4</span>
+    ParticleSpin confetti, <span class="hl-op">-</span><span class="hl-num">400</span>, <span class="hl-num">400</span>
+    ParticleDrag confetti, <span class="hl-num">1.2</span>
+    ParticleBlend confetti, <span class="hl-num">0</span>
+    ParticleFade confetti, <span class="hl-num">1</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">0.2</span>
+    ParticleBurst confetti, <span class="hl-num">90</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">90</span>
+    UpdateParticles
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">24</span>, <span class="hl-num">22</span>, <span class="hl-num">40</span>)
+    DrawParticles
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-9fdb4c5a92c1279c.png" alt="Screenshot of Confetti that tumbles" width="320" height="180">
+</figure>
+<h4 id="ref-particlespin--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-particlemotion" data-anchor="ref-particlemotion">ParticleMotion</a> · <a class="wbm-xref" href="#ref-particleframes" data-anchor="ref-particleframes">ParticleFrames</a> · <a class="wbm-xref" href="#ref-createparticles" data-anchor="ref-createparticles">CreateParticles</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particlewall">
+<h2 id="ref-particlewall">ParticleWall</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">ParticleWall(<var>x</var>, <var>y</var>, <var>width</var>, <var>height</var>)</pre>
+<p>Creates a wall, a solid rectangle that particles meet, and returns its zone handle. <code>ParticleWall</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particlewall--parameters">Parameters</h4>
+<ul>
+<li><em>x</em>, <em>y</em> — the top left corner in pixels.</li>
+<li><em>width</em>, <em>height</em> — the size in pixels, both above 0.</li>
+</ul>
+<h4 id="ref-particlewall--returns">Returns</h4>
+<p>An <code>Integer</code> zone handle.</p>
+<h4 id="ref-particlewall--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>width</em> or <em>height</em> is 0 or less.</li>
+<li>Runtime error <a class="wbm-xref" href="#rt-7" data-anchor="rt-7">rt7</a> (Out of memory) when 64 zones are alive.</li>
+</ul>
+<h4 id="ref-particlewall--remarks">Remarks</h4>
+<ul>
+<li>Only emitters with a mode from <a class="wbm-xref" href="#ref-particlecollide" data-anchor="ref-particlecollide">ParticleCollide</a> meet walls.</li>
+<li>A particle meets the wall when it ends an update inside the rectangle. The side it came from decides which way it bounces.</li>
+<li>A particle that moves further in one update than the wall is thick can pass through it. At 60 frames per second, a particle with a speed of 600 pixels per second moves 10 pixels per frame. So make walls at least 10 pixels thick, and thicker for faster particles.</li>
+<li><a class="wbm-xref" href="#ref-moveparticlezone" data-anchor="ref-moveparticlezone">MoveParticleZone</a> moves the top left corner, and <a class="wbm-xref" href="#ref-freeparticlezone" data-anchor="ref-freeparticlezone">FreeParticleZone</a> removes the wall. <a class="wbm-xref" href="#ref-particlezoneforce" data-anchor="ref-particlezoneforce">ParticleZoneForce</a> does not apply to a wall.</li>
+</ul>
+<h4 id="ref-particlewall--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-23" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The particles fly right into a wall 5 pixels away and die there</span>
+<span class="hl-kw">Dim</span> block <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ParticleWall(<span class="hl-num">5</span>, <span class="hl-op">-</span><span class="hl-num">10</span>, <span class="hl-num">10</span>, <span class="hl-num">20</span>)
+<span class="hl-kw">Dim</span> darts <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">30</span>)
+ParticleMotion darts, <span class="hl-num">100</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+ParticleCollide darts, <span class="hl-str">&quot;die&quot;</span>
+ParticleBurst darts, <span class="hl-num">30</span>
+UpdateParticles <span class="hl-num">0.03125</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after 1 update: &quot;</span> <span class="hl-op">&amp;</span> ParticleCount(darts)
+UpdateParticles <span class="hl-num">0.03125</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after 2 updates: &quot;</span> <span class="hl-op">&amp;</span> ParticleCount(darts)</code></pre>
+<pre class="wbm-output">after 1 update: 30
+after 2 updates: 0</pre>
+</figure>
+<h4 id="ref-particlewall--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-particleground" data-anchor="ref-particleground">ParticleGround</a> · <a class="wbm-xref" href="#ref-particlecollide" data-anchor="ref-particlecollide">ParticleCollide</a> · <a class="wbm-xref" href="#ref-moveparticlezone" data-anchor="ref-moveparticlezone">MoveParticleZone</a> · <a class="wbm-xref" href="#ref-freeparticlezone" data-anchor="ref-freeparticlezone">FreeParticleZone</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particlewind">
+<h2 id="ref-particlewind">ParticleWind</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">ParticleWind(<var>forceX</var>, <var>forceY</var> <span class="wbm-opt">[, <var>x</var>, <var>y</var>, <var>width</var>, <var>height</var>]</span>)</pre>
+<p>Creates a wind, a zone that pushes particles with a steady acceleration, and returns its handle. <code>ParticleWind</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particlewind--parameters">Parameters</h4>
+<ul>
+<li><em>forceX</em>, <em>forceY</em> — the acceleration in pixels per second squared.</li>
+<li><em>x</em>, <em>y</em> — the top left corner of the rectangle where the wind blows. The defaults are 0.</li>
+<li><em>width</em>, <em>height</em> — the size of the rectangle, 0 or more. With a width or a height of 0, the default, the wind blows everywhere.</li>
+</ul>
+<h4 id="ref-particlewind--returns">Returns</h4>
+<p>An <code>Integer</code> zone handle.</p>
+<h4 id="ref-particlewind--errors">Errors</h4>
+<ul>
+<li>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>width</em> or <em>height</em> is below 0.</li>
+<li>Runtime error <a class="wbm-xref" href="#rt-7" data-anchor="rt-7">rt7</a> (Out of memory) when 64 zones are alive.</li>
+</ul>
+<h4 id="ref-particlewind--remarks">Remarks</h4>
+<ul>
+<li>Every emitter feels the wind, multiplied by the <em>zoneFactor</em> of <a class="wbm-xref" href="#ref-particledrag" data-anchor="ref-particledrag">ParticleDrag</a>. Light particles such as snow can get a higher factor, and heavy ones 0.</li>
+<li>A wind is an acceleration, like gravity, so particles in it go faster and faster. Drag from <a class="wbm-xref" href="#ref-particledrag" data-anchor="ref-particledrag">ParticleDrag</a> limits their speed, as air does.</li>
+<li><a class="wbm-xref" href="#ref-particlezoneforce" data-anchor="ref-particlezoneforce">ParticleZoneForce</a> changes the force, for gusts, and <a class="wbm-xref" href="#ref-moveparticlezone" data-anchor="ref-moveparticlezone">MoveParticleZone</a> moves the rectangle.</li>
+</ul>
+<h4 id="ref-particlewind--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-24" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Smoke that meets a wind high up</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Above the line at y = 110, a wind pushes the smoke to the right</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> smoke <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ParticlePreset(<span class="hl-str">&quot;smoke&quot;</span>, <span class="hl-num">90</span>, <span class="hl-num">170</span>, <span class="hl-num">0.8</span>)
+<span class="hl-kw">Dim</span> gust <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ParticleWind(<span class="hl-num">90</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">320</span>, <span class="hl-num">110</span>)
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">150</span>
+    UpdateParticles
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">150</span>, <span class="hl-num">180</span>, <span class="hl-num">210</span>)
+    <span class="hl-kw">Line</span> <span class="hl-num">0</span>, <span class="hl-num">110</span>, <span class="hl-num">320</span>, <span class="hl-num">110</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">120</span>, <span class="hl-num">150</span>, <span class="hl-num">180</span>)
+    DrawParticles smoke
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span>
+FreeParticleZone gust</code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-70e964ff7ea65207.png" alt="Screenshot of Smoke that meets a wind high up" width="320" height="180">
+</figure>
+<h4 id="ref-particlewind--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-particleattractor" data-anchor="ref-particleattractor">ParticleAttractor</a> · <a class="wbm-xref" href="#ref-particlezoneforce" data-anchor="ref-particlezoneforce">ParticleZoneForce</a> · <a class="wbm-xref" href="#ref-moveparticlezone" data-anchor="ref-moveparticlezone">MoveParticleZone</a> · <a class="wbm-xref" href="#ref-particledrag" data-anchor="ref-particledrag">ParticleDrag</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-particlezoneforce">
+<h2 id="ref-particlezoneforce">ParticleZoneForce</h2>
+<p><em>Sub</em></p>
+<pre class="wbm-syntax">ParticleZoneForce <var>z</var>, <var>forceX</var> <span class="wbm-opt">[, <var>forceY</var>]</span></pre>
+<p>Changes the force of a wind or the strength of an attractor. <code>ParticleZoneForce</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-particlezoneforce--parameters">Parameters</h4>
+<ul>
+<li><em>z</em> — the handle of a wind from <a class="wbm-xref" href="#ref-particlewind" data-anchor="ref-particlewind">ParticleWind</a> or of an attractor from <a class="wbm-xref" href="#ref-particleattractor" data-anchor="ref-particleattractor">ParticleAttractor</a>.</li>
+<li><em>forceX</em> — the new force of a wind along x, or the new strength of an attractor.</li>
+<li><em>forceY</em> — the new force of a wind along y. The default is 0. An attractor ignores it.</li>
+</ul>
+<h4 id="ref-particlezoneforce--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>z</em> is not a live zone, or is a ground or a wall. The error reports the line of the call.</p>
+<h4 id="ref-particlezoneforce--remarks">Remarks</h4>
+<ul>
+<li>The new force applies from the next <a class="wbm-xref" href="#ref-updateparticles" data-anchor="ref-updateparticles">UpdateParticles</a>.</li>
+<li>Changing a wind a little in every frame makes gusts. A triangle wave, which rises and falls in straight steps, does this without <a class="wbm-xref" href="#ref-sin" data-anchor="ref-sin">Sin</a>.</li>
+<li>An attractor whose strength changes sign switches between pulling and pushing.</li>
+</ul>
+<h4 id="ref-particlezoneforce--example">Example</h4>
+<figure class="wbm-example" data-example="reference-p-25" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Gusts that come and go</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The wind rises and falls in a triangle wave, and the snow sways with it</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> snow <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ParticlePreset(<span class="hl-str">&quot;snow&quot;</span>, <span class="hl-num">160</span>, <span class="hl-op">-</span><span class="hl-num">6</span>)
+<span class="hl-kw">Dim</span> breeze <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ParticleWind(<span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> phase <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">180</span>
+    phase <span class="hl-op">=</span> frame <span class="hl-kw">Mod</span> <span class="hl-num">60</span>
+    <span class="hl-kw">If</span> phase <span class="hl-op">&lt;</span> <span class="hl-num">30</span> <span class="hl-kw">Then</span>
+        ParticleZoneForce breeze, phase <span class="hl-op">*</span> <span class="hl-num">4</span> <span class="hl-op">-</span> <span class="hl-num">60</span>
+    <span class="hl-kw">Else</span>
+        ParticleZoneForce breeze, <span class="hl-num">180</span> <span class="hl-op">-</span> phase <span class="hl-op">*</span> <span class="hl-num">4</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    UpdateParticles
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">20</span>, <span class="hl-num">28</span>, <span class="hl-num">52</span>)
+    DrawParticles snow
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span>
+FreeParticleZone breeze</code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-b81a04152edf7de3.png" alt="Screenshot of Gusts that come and go" width="320" height="180">
+</figure>
+<figure class="wbm-example" data-example="reference-p-26" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example P.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: a ground has no force to change</span>
+<span class="hl-kw">Dim</span> floor <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ParticleGround(<span class="hl-num">170</span>)
+ParticleZoneForce floor, <span class="hl-num">50</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-particlezoneforce--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-particlewind" data-anchor="ref-particlewind">ParticleWind</a> · <a class="wbm-xref" href="#ref-particleattractor" data-anchor="ref-particleattractor">ParticleAttractor</a> · <a class="wbm-xref" href="#ref-moveparticlezone" data-anchor="ref-moveparticlezone">MoveParticleZone</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-pdfcreate">
 <h2 id="ref-pdfcreate">PdfCreate</h2>
 <div class="wbm-sig">
@@ -102,8 +1239,8 @@ still picture.</li>
 <h4 id="ref-pdfcreate--remarks">Remarks</h4>
 <p>Returns a job handle. Wait for completion before using its result. Offline execution returns a failed job.</p>
 <h4 id="ref-pdfcreate--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-3" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-27" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.27</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">PdfCreate</span>(<span class="hl-str">&quot;data/example.txt&quot;</span>, <span class="hl-str">&quot;{}&quot;</span>)</code></pre>
 </figure>
 <h4 id="ref-pdfcreate--see-also">See also</h4>
@@ -133,8 +1270,8 @@ still picture.</li>
 <li>The interpreter and the Node model mode keep no simulation, so gravity has no effect there.</li>
 </ul>
 <h4 id="ref-physicsgravity--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-4" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-28" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.28</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Moon gravity: the rock falls about six times slower than on the Earth</span>
 <span class="hl-fn">PhysicsGravity</span> <span class="hl-num">0</span>, <span class="hl-op">-</span><span class="hl-num">1.62</span>, <span class="hl-num">0</span>
 <span class="hl-kw">Dim</span> rock <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>()
@@ -176,8 +1313,8 @@ this call.</li>
 <li>The interpreter and the Node model mode keep no simulation, so <code>PhysicsStep</code> does nothing there.</li>
 </ul>
 <h4 id="ref-physicsstep--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-5" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-29" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.29</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Slow motion: the world moves at a quarter of the real speed</span>
 <span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
 <span class="hl-fn">PositionEntity</span> cam, <span class="hl-num">0</span>, <span class="hl-num">3</span>, <span class="hl-num">8</span>
@@ -197,8 +1334,8 @@ this call.</li>
     <span class="hl-fn">Flip</span>
 <span class="hl-kw">Loop</span></code></pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-6" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-30" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.30</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' One step of 1/60 second: the crate is still in the air, so no contact started</span>
 <span class="hl-kw">Dim</span> floor <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
 <span class="hl-fn">ScaleEntity</span> floor, <span class="hl-num">10</span>, <span class="hl-num">0.2</span>, <span class="hl-num">10</span>
@@ -234,8 +1371,8 @@ this call.</li>
 <li>The interpreter and the Node model mode never pick, so <code>PickedEntity</code> is always 0 there.</li>
 </ul>
 <h4 id="ref-pickedentity--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-7" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-31" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.31</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The camera looks into an empty world, so the pick misses</span>
 <span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
 <span class="hl-kw">Dim</span> hit <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CameraPick</span>(cam, <span class="hl-num">320</span>, <span class="hl-num">180</span>)
@@ -266,8 +1403,8 @@ this call.</li>
 <li>The interpreter and the Node model mode never pick, so the value is always 0 there.</li>
 </ul>
 <h4 id="ref-pickedx--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-8" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-32" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.32</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A click on the ground places a marker at the point that was hit</span>
 <span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
 <span class="hl-fn">PositionEntity</span> cam, <span class="hl-num">0</span>, <span class="hl-num">6</span>, <span class="hl-num">8</span>
@@ -311,8 +1448,8 @@ this call.</li>
 <li>The interpreter and the Node model mode never pick, so the value is always 0 there.</li>
 </ul>
 <h4 id="ref-pickedy--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-9" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-33" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.33</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A pick that misses leaves the point at 0, 0, 0</span>
 <span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
 <span class="hl-kw">Dim</span> hit <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CameraPick</span>(cam, <span class="hl-num">100</span>, <span class="hl-num">100</span>)
@@ -342,8 +1479,8 @@ this call.</li>
 <li>The interpreter and the Node model mode never pick, so the value is always 0 there.</li>
 </ul>
 <h4 id="ref-pickedz--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-10" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-34" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.34</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Camera3D.Pick runs CameraPick; the empty world gives no hit</span>
 <span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-kw">New</span> Camera3D(<span class="hl-num">60</span>)
 <span class="hl-kw">Dim</span> hit <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> cam.Pick(<span class="hl-num">320</span>, <span class="hl-num">180</span>)
@@ -424,8 +1561,8 @@ has no limit on the notes waiting in the background.</li>
 <li>An error that no <code>ON ERROR</code> handler traps is reported at a line of <code>@prelude/qbsound.bas</code>.</li>
 </ul>
 <h4 id="ref-play--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-11" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-35" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.35</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' Three quarter notes at tempo 120 take 1.5 seconds; MB returns at once</span>
 t0 <span class="hl-op">=</span> <span class="hl-fn">TIMER</span>
@@ -474,8 +1611,8 @@ runtime error 5 when it is used again.</li>
 <li>The audio is described at <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a>.</li>
 </ul>
 <h4 id="ref-playsound--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-12" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example P.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-36" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example P.36</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A handle that was never loaded is not a live sound</span>
 <span class="hl-kw">Dim</span> snd <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
 <span class="hl-fn">PlaySound</span> snd</code></pre>
@@ -502,8 +1639,8 @@ screen.</p>
 <li>Compile error <a class="wbm-xref" href="#wb-4105" data-anchor="wb-4105">WB4105</a> for the form <code>POINT(n)</code> with one argument, which reads the graphics cursor in QBasic.</li>
 </ul>
 <h4 id="ref-point--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-13" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-37" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.37</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' Draw, read the pixels back, then show the numbers on the text console</span>
 <span class="hl-fn">SCREEN</span> <span class="hl-num">13</span>
@@ -547,8 +1684,8 @@ watches the player.</li>
 <li>The interpreter and the Node model mode compute the rotation exactly as the browser does.</li>
 </ul>
 <h4 id="ref-pointentity--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-14" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-38" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.38</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A turret at the origin aims at a target 3 m to the right and 4 m up</span>
 <span class="hl-kw">Dim</span> turret <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
 <span class="hl-kw">Dim</span> target <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
@@ -557,8 +1694,8 @@ watches the player.</li>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;pitch &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityPitch</span>(turret)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, yaw &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityYaw</span>(turret)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, distance &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityDistance</span>(turret, target)</code></pre>
 <pre class="wbm-output">pitch 53, yaw -90, distance 5</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-15" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example P.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-39" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example P.39</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The target was freed, so there is nothing to face</span>
 <span class="hl-kw">Dim</span> turret <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
 <span class="hl-kw">Dim</span> target <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
@@ -589,7 +1726,7 @@ watches the player.</li>
 <li>The chapter <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a> lists the other drawing commands.</li>
 </ul>
 <h4 id="ref-polygon--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-16" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-p-40" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A triangle outline</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Three points make a triangle, drawn as an outline</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -637,8 +1774,8 @@ the next <a class="wbm-xref" href="#ref-physicsstep" data-anchor="ref-physicsste
 <li>The interpreter and the Node model mode compute positions exactly as the browser does.</li>
 </ul>
 <h4 id="ref-positionentity--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-17" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-41" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.41</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A wheel below a car: local positions follow the car, global ones are in the world</span>
 <span class="hl-kw">Dim</span> car <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
 <span class="hl-fn">PositionEntity</span> car, <span class="hl-num">10</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
@@ -677,8 +1814,8 @@ still element 2.</li>
 <li><a class="wbm-xref" href="#ref-erase" data-anchor="ref-erase">erase</a> empties a dynamic array, and <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a> describes the array forms.</li>
 </ul>
 <h4 id="ref-preserve--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-18" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-42" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.42</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Preserve keeps the values that have an index in the new bounds</span>
 <span class="hl-kw">Dim</span> a() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -699,8 +1836,8 @@ still element 2.</li>
 <pre class="wbm-output"> 10 20 30 0 0
  20 30 0</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-19" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-43" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.43</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A two-dimensional array keeps its elements by index on both axes</span>
 <span class="hl-kw">Dim</span> m(,) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 <span class="hl-kw">Dim</span> r <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, c <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -749,7 +1886,7 @@ background colour.</li>
 screen in every frame. The QB demos of the examples gallery do that.</li>
 </ul>
 <h4 id="ref-preset--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-20" data-mode="graphics">
+<figure class="wbm-example" data-example="reference-p-44" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A colour square drawn pixel by pixel</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' Every pixel of a 64 by 64 square takes its colour from the SCREEN 13 palette; PRESET clears one</span>
@@ -830,8 +1967,8 @@ A <code>Single</code> shows 7 digits and a <code>Double</code> 16, with no 0 bef
 </li>
 </ul>
 <h4 id="ref-print--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-21" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-45" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.45</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Separators: ; joins with no space, , moves to the next zone</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;a&quot;</span>, <span class="hl-str">&quot;b&quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;x&quot;</span>; <span class="hl-num">1</span>; <span class="hl-str">&quot;y&quot;</span>
@@ -843,8 +1980,8 @@ x 1y
 ab            cd
 sum            5</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-22" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-46" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.46</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Number and Boolean forms</span>
 <span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">3</span>
 <span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">1.5</span>
@@ -863,8 +2000,8 @@ TrueFalse
  0.30000000000000004
  0.3333333333333333</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-23" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-47" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.47</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' ? is the same statement as Print; a trailing comma keeps the line open</span>
 ? <span class="hl-str">&quot;hello&quot;</span>
 ? <span class="hl-num">1</span> <span class="hl-op">+</span> <span class="hl-num">1</span>
@@ -874,8 +2011,8 @@ TrueFalse
  2
 ab            c</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-24" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-48" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.48</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Zones 1 to 71 fit on one line; the zone at column 85 starts a new line</span>
 <span class="hl-kw">Print</span> <span class="hl-num">1</span>, <span class="hl-num">2</span>, <span class="hl-num">3</span>, <span class="hl-num">4</span>, <span class="hl-num">5</span>, <span class="hl-num">6</span>, <span class="hl-num">7</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;done&quot;</span></code></pre>
@@ -883,8 +2020,8 @@ ab            c</pre>
  7
 done</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-25" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example P.25</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-49" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example P.49</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' An object has no text form that Print can write</span>
 <span class="hl-kw">Class</span> Box
     Public Size <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -893,8 +2030,8 @@ done</pre>
 <span class="hl-kw">Print</span> b</code></pre>
 <p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2101" data-anchor="wb-2101">WB2101</a>.</p>
 </figure>
-<figure class="wbm-example" data-example="reference-p-26" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.26</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-50" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.50</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">'$DIALECT: QB</span>
 <span class="hl-com">' QB mode: numbers get a space on both sides; PRINT USING formats fields</span>
 <span class="hl-kw">PRINT</span> <span class="hl-num">1</span>; <span class="hl-num">2</span>; <span class="hl-str">&quot;|&quot;</span>
@@ -942,8 +2079,8 @@ too.</li>
 <li>The interpreter and the Node model mode project nothing, so the values are 0 there.</li>
 </ul>
 <h4 id="ref-projectedx--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-27" data-mode="no-run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.27</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-51" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.51</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A name tag floats above a turning crate</span>
 <span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
 <span class="hl-fn">PositionEntity</span> cam, <span class="hl-num">0</span>, <span class="hl-num">1.5</span>, <span class="hl-num">5</span>
@@ -959,8 +2096,8 @@ too.</li>
     <span class="hl-fn">Flip</span>
 <span class="hl-kw">Loop</span></code></pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-28" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.28</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-52" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.52</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Before the first CameraProject, both values are 0</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;x &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">ProjectedX</span>() <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, y &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">ProjectedY</span>()</code></pre>
 <pre class="wbm-output">x 0, y 0</pre>
@@ -988,8 +2125,8 @@ too.</li>
 <li>The interpreter and the Node model mode project nothing, so the values are 0 there.</li>
 </ul>
 <h4 id="ref-projectedy--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-29" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.29</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-53" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.53</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A point 10 m in front of the camera is not behind it</span>
 <span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
 <span class="hl-fn">CameraProject</span> cam, <span class="hl-num">0</span>, <span class="hl-num">2</span>, <span class="hl-op">-</span><span class="hl-num">10</span>
@@ -1033,8 +2170,8 @@ is WB2214, and a <code>Default</code> property without parameters is WB2214 too.
 <li><a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> describes class members, and <a class="wbm-xref" href="#cls-map" data-anchor="cls-map">Map</a> uses <code>Default Property Item</code> for its <code>name(key)</code> form.</li>
 </ul>
 <h4 id="ref-property--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-30" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.30</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-54" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.54</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A full property converts on the way in and out; a ReadOnly one only reads</span>
 <span class="hl-kw">Class</span> Thermo
     Private m_c <span class="hl-kw">As</span> <span class="hl-type">Double</span>
@@ -1057,8 +2194,8 @@ t.Celsius <span class="hl-op">=</span> <span class="hl-num">0</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;Kelvin: &quot;</span> <span class="hl-op">&amp;</span> t.Kelvin</code></pre>
 <pre class="wbm-output">Kelvin: 273.15</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-p-31" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example P.31</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-55" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example P.55</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' ReadOnly forbids a Set accessor</span>
 <span class="hl-kw">Class</span> Thermo
     Private m_c <span class="hl-kw">As</span> <span class="hl-type">Double</span>
@@ -1105,8 +2242,8 @@ whole number is accepted.</li>
 <li>In QB mode, <code>PSET (x, y), c</code> takes a palette index of a <code>SCREEN</code> mode. See <a class="wbm-xref" href="#ref-preset" data-anchor="ref-preset">PReset</a>.</li>
 </ul>
 <h4 id="ref-pset--example">Example</h4>
-<figure class="wbm-example" data-example="reference-p-32" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.32</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-p-56" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example P.56</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' One red pixel, then a line of text to show the program went on</span>
 <span class="hl-fn">PSet</span> <span class="hl-num">10</span>, <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;pixel set&quot;</span></code></pre>

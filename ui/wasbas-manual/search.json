@@ -4522,6 +4522,222 @@
       "words": ""
     },
     {
+      "id": "particles",
+      "chapter": "particles",
+      "kind": "chapter",
+      "title": "2D particles",
+      "text": "Sparks, fire, smoke, rain and fireworks from emitters, with presets, layers, zones, collision, chains of emitters, speed tips and the same result on every run.",
+      "words": ""
+    },
+    {
+      "id": "particles--emitters-and-particles",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Emitters and particles",
+      "text": "CreateParticles creates an emitter and returns its handle, an Integer like the handle of an image. max is the largest number of particles the emitter keeps alive at once, from 1 to 20,000. The room for them is set aside at once, so choose a number that fits the effect: a burst of sparks needs a few…",
+      "words": "hundred rain shower thousand or two says what each particle looks section images frames below explains it new quiet particleburst releases count particlerate makes send out persecond every second life how long lives in seconds default particlecount many are without counts all next program 50 live quarter moves time on with updateparticles which by 16 per call rate 0 sending more 25 applies as well three updates 1875 still after five 3125 have passed died dies gone place free one never holds than does not fit cut short error would go over limit wait do dropped stream goes when old die sends evenly 80 fractions carry update 30 60 starts frame"
+    },
+    {
+      "id": "particles--the-frame-loop",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "The frame loop",
+      "text": "A particle effect lives in the frame loop of a game. Each frame does three things in this order: UpdateParticles moves every particle of every emitter. The program clears the screen and draws its scene, with DrawParticles where the particles belong. Flip shows the frame. UpdateParticles moves time…",
+      "words": "on by dt seconds without it uses deltatime length last which is right choice for browser interpreter pictures handbook use fixed 1 60 second per above 0 counts as so long pause such switch to another tab cannot throw far across an skip slow motion pass smaller 4 they were created handle only that like other drawing commands at point called appear next fountain set up once before updates them start bottom rise 170 pixels gravity 220 squared pulls back down 6 turns from pale yellow red way picture 90 half after when 225 are air call not single all emitters same makes move twice fast leaves setting setblend alone has own blend mode applies setalpha act 5 opaque"
+    },
+    {
+      "id": "particles--shaping-an-effect",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Shaping an effect",
+      "text": "A handful of commands set how particles start, move and look. Each one changes one emitter. You can call them at any time, also while the effect is running. The table lists them, with the values of a new emitter: Command What it sets Value of a new emitter ParticleRate e, perSecond, life, lifeSprea…",
+      "words": "lifespread per second their in seconds much varies 0 1 particlemotion speed direction spread gravityx gravityy speedspread pixels degrees gravity squared 60 270 up no 2 particleshape shape width height area where point particlelook startcolor endcolor startsize endsize midcolor sizespread colour size over white 8 middle particlefade startalpha endalpha fadein fadeout opacity to first 10 percent out last 20 particleblend mode normal add or multiply particlespin minspin maxspin align turning pointing along motion particledrag drag zonefactor slowing down strongly zones act particleframes loops image frames frame directions are angles as for drawsprite points right 90 180 left half angle cone which sends all same 30 spreads every way acceleration positive pulls negative lifts hot gas does vary particle little means more less variety makes natural shapes around s position starts line on from circle inside ellipse radii ring its edge default so round rect rectangle by centred particleposition moves fade blends if give passes through goes drawn fades fraction blend additive blending adds light behind crowded glow suits fire sparks magic paints background dark smoke hide darkens shadows soot applies only setblend stays was spin gives random turn rate between shows that not true instead streaks slows air update multiplied dt halves about third next flame hand except 24 wide they rise faster shrink 4 blue violet falls 9 nothing many overlap bright when change takes already alive because keeps colours opacities turns red key pressed 3d emitterlook works differently afterwards given affects draw depend picked birth above follows age live once born has later settings"
+    },
+    {
+      "id": "particles--presets",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Presets",
+      "text": "ParticlePreset creates an emitter with ready settings for a common effect, places it at x, y and returns its handle: Preset What it gives Emits by itself \"fire\" a flame 30 pixels wide, yellow through orange to dark red, additive 140 particles per second \"smoke\" grey puffs that grow from 14 to 70 pi…",
+      "words": "normal blend 22 explosion hot sparks in every direction slow down quickly no waits burst fast streaks point along their motion fall bounce embers small glowing dots drift upwards rain blue line 1 3 screen widths which die on grounds walls 600 snow white flakes the same stick 90 magic violet sparkles ring 60 scale multiplies sizes speeds gravity size of shape so 0 5 2 big one does not change max is ordinary you can any setting afterwards example particlelook green emit nothing themselves they wait particleburst or particleburstat measure screenwidth when are created open first only collide there ground wall meet section collision below explains these drawn logs flames cover lower part glows where overlap have 8 little smaller slower than picture shows frame 150 two half seconds after start"
+    },
+    {
+      "id": "particles--layers-and-the-camera",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Layers and the camera",
+      "text": "Because DrawParticles draws at the point of the program where it is called, an emitter is a layer like any other drawing. Draw it before a wall, and the wall hides it. Draw it after the wall, and it glows in front. Give each layer its own emitter and its own DrawParticles call: smoke at the back, t…",
+      "words": "then scene sparks fire score particles live world coordinates chapter applies to them as does drawsprite so they move scale turn with view cameraoff are drawn screen pixels which suits effects user interface such glow behind button that moves leaves trail particleposition next update start spread out along way from old position new one even fast smooth line jump set true without right for first placement ship flies 4 units per frame follows particle stays place started stretches label corner shows about 290"
+    },
+    {
+      "id": "particles--images-and-frames",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Images and frames",
+      "text": "image chooses what each particle looks like: 0 is the built-in soft dot, which suits glows, fire and smoke. -1 is the built-in streak, a soft line eight times as long as it is high. It is drawn size pixels long and size/8 pixels high, but at least 1 pixel high, along the angle of the particle. With…",
+      "words": "particlespin e true points motion makes rain fast sparks any other value an handle from loadimage or createimage keeps its proportions width height follows colour emitter tints multiplied by so white take fully black stay transparent draw grey let particlelook them that setframes has split into can play over life particleframes first last steps frame to once per loops repeats gives one fixed picked random when starts for variety before you create then choose framecount tells how many sheet setpixel four diamonds get smaller plays 5 seconds shrinks while goes gold through light blue pink particles start on ring drift slowly upwards"
+    },
+    {
+      "id": "particles--zones",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Zones",
+      "text": "A zone is an area that acts on the particles in it. Zones are shared, so every emitter feels every zone. ParticleWind adds an acceleration of forceX, forceY pixels per second squared to every particle inside a rectangle. The rectangle has its top left corner at x, y and the size width by height. Wi…",
+      "words": "without or with 0 wind blows everywhere particleattractor pulls towards point pull strength centre falls off evenly nothing distance radius negative pushes away which suits mouse pointer scatters swarm both commands return handle moveparticlezone moves attractor particlezoneforce changes force makes gusts pulses freeparticlezone removes handles not passing one where other expected runtime error 5 some emitters can feel more strongly than others optional zonefactor particledrag multiplies for ignore them keeps heavy effect steady while light snow pixel right each frame gathers follows near ground breeze fireflies drag from speeding up end"
+    },
+    {
+      "id": "particles--collision",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Collision",
+      "text": "Grounds and walls are zones too. ParticleGround is a horizontal line at the height y, and a particle that crosses it on the way down meets it. ParticleWall is a solid rectangle with its top left corner at x, y. For a ground, MoveParticleZone changes only y. Only emitters with a collision mode meet…",
+      "words": "particlecollide sets none of new emitter particles pass through bounce bounces back from 0 to 1 default 4 share speed into surface keeps friction 2 along loses whose 30 pixels per second or less comes rest stick stops where hits stays there without gravity until dies as snow does die once raindrop both sit position send their straight 100 spread after first update 3 125 still above in they cross bouncing ones turn dying gone engine tests positions each moves further one than wall thick can jump over 600 60 frames 10 frame make least thicker faster cap dt long making steps much larger tested exactly so no however fast sparks preset draws streaks point motion already has give something off 14 even fastest cannot"
+    },
+    {
+      "id": "particles--chains-of-emitters",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Chains of emitters",
+      "text": "One emitter can start another: With ParticleOnDeath, every particle of e that dies of old age makes the emitter target burst count particles where it died. With ParticleOnHit, the same happens when a particle of e hits a ground or a wall. That is when it dies there with \"die\", at any speed, or when…",
+      "words": "bounces sticks into surface above 30 pixels per second inherit from 0 to 1 passes share velocity would have after bounce contact on new ones so pieces moving rocket fly in its direction set by particlecollide turned around and scaled counts as less along minus friction this holds also for stick itself stops bursts wait until has moved update first move next chain never runs away inside call may be which crackling max limits them removes link most 4096 further are dropped if freed does nothing sparks live 2 seconds three updates 16 they still alive fourth each death 3 crackles 10 deaths give firework kind rockets rise ball light use streak image point their motion lives 9 brings near top screen 60 explosion preset take percent s sits but not matter splashes rain street drop two small drops splash"
+    },
+    {
+      "id": "particles--limits-and-errors",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Limits and errors",
+      "text": "The engine checks every argument. A wrong value raises runtime error rt5 (Illegal function call). The causes are: a handle that is not a live emitter where an emitter is expected, or not a live zone where a zone is expected, such as a freed handle or a zone handle in place of an emitter handle; a n…",
+      "words": "number outside its range negative speed spread above 180 fade out add up to more than 1 unknown shape mode preset name image does exist frames have dt below 0 except which means deltatime three raise rt7 memory 257th because at most 256 emitters alive once total max all 100 000 65th burst 20 particles chain 1000 count you can catch each these with try like particle commands they report line your own statement inside runtimeerror message ide next program fills capacity five so sixth fit freeing one makes room again new gets 517 5 never given twice if keeps old by mistake instead reaching"
+    },
+    {
+      "id": "particles--speed",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Speed",
+      "text": "Every particle costs work twice in each frame: once to move it and once to draw it. In the browser, the IDE draws with WebGL2 when it can. In a measurement with headless Chrome, which draws in software and so gives only a lower bound for a real graphics card, 20,000 particles ran at about 12 frames…",
+      "words": "per second on test computer of 83 milliseconds such program itself needed less than 7 0 4 moving 6 3 preparing drawing rest was same also has an intel arc b580 storm scene gallery demo volcano night showed 18 busy 9 60 16 limit display switched off 57 no canvas2d instead manages 5 slows down gently beyond that interpreter runs without 180 steps 250 over 600 take 27 million 50 chapter performance describes table shows where go 97 wind zone few more attractor ground wall hit align particlespin keeping order normal or multiply emitter first two rows were measured simple below them are small extras top they add up many zones act tips fast effects live cost time max memory not but counts against 100 large often look better ones soft dots overlap like solid flame additive emitters cheapest their does matter dead is simply replaced by last one keep oldest back little feels give effect needs zonefactor free you longer need freeparticles freeparticlezone game must run should stay near thousand"
+    },
+    {
+      "id": "particles--the-same-result-on-every-run",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "The same result on every run",
+      "text": "The particle engine gives the same result on every run, in the IDE, in the interpreter and in exported apps. It uses its own random numbers, one stream per emitter, started from the emitter's handle, and its own exact arithmetic for angles. So ParticleCount returns the same numbers everywhere, and…",
+      "words": "tests of a game can check them does not use rnd change program that randomize purposes gets with or without particles thing differs browser deltatime depends speed computer calls updateparticles dt moves by slightly different times must move steps passes fixed inside loop fixedstep"
+    },
+    {
+      "id": "particles--the-commands-at-a-glance",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "The commands at a glance",
+      "text": "Command What it does CreateParticles creates an emitter ParticlePreset creates a ready emitter: fire, smoke, explosion, sparks, embers, rain, snow or magic FreeParticles removes an emitter and its particles ParticleRate sets the particles per second and their life ParticleMotion sets the speed, dir…",
+      "words": "direction spread gravity particleshape area where start particlelook colour size over particlefade opacity particleblend normal additive multiply blending particlespin turns points them along motion particledrag air drag how strongly zones act particleframes plays image frames particlecollide happens grounds walls particleondeath bursts another particle dies particleonhit hits particleposition moves particleburst releases once particleburstat place updateparticles all on by time step drawparticles draws emitters one particlecount counts live particlewind wind zone particleattractor that pulls pushes particleground ground line particlewall solid rectangle moveparticlezone particlezoneforce changes force of attractor freeparticlezone"
+    },
+    {
+      "id": "particles--common-mistakes",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "particles--nothing-moves",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Nothing moves",
+      "text": "If particles stay where they started, or an emitter with a rate shows nothing at all, the frame loop usually lacks UpdateParticles. Call it once per frame, before DrawParticles.",
+      "words": ""
+    },
+    {
+      "id": "particles--smears-instead-of-particles",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Smears instead of particles",
+      "text": "Without Cls at the start of each frame, every particle leaves a smear across the screen. Clear the screen, then draw the scene and the particles.",
+      "words": ""
+    },
+    {
+      "id": "particles--a-handle-after-freeparticles",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "A handle after FreeParticles",
+      "text": "After FreeParticles, the handle is no longer valid. Using it raises runtime error 5 at the line of the call: Set a handle variable to 0 after you free it, and check it before you use it.",
+      "words": ""
+    },
+    {
+      "id": "particles--a-word-that-is-not-a-shape",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "A word that is not a shape",
+      "text": "Shapes, collision modes and presets are words from a fixed list, and any other word raises runtime error 5: A square area is \"rect\" with the same width and height.",
+      "words": ""
+    },
+    {
+      "id": "particles--sparks-that-pass-through-a-wall",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Sparks that pass through a wall",
+      "text": "A thin wall lets fast particles through, because the engine tests their positions only once per update. Make walls at least 10 pixels thick, or use a ground, which no particle can pass.",
+      "words": ""
+    },
+    {
+      "id": "particles--rain-that-falls-through-the-floor",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Rain that falls through the floor",
+      "text": "The rain, snow and sparks presets collide, but only with grounds and walls. Without a ParticleGround, the drops fall off the bottom of the screen. Add a ground where the street is.",
+      "words": ""
+    },
+    {
+      "id": "particles--summary",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Summary",
+      "text": "CreateParticles(max, image) creates an emitter for up to 20,000 particles. ParticlePreset creates a ready one for fire, smoke, explosion, sparks, embers, rain, snow or magic. ParticleBurst and ParticleBurstAt release particles at once, and ParticleRate sends them out steadily. Motion, shape, look,…",
+      "words": "fade blend spin drag frames have command each particlelook particlefade also recolour the that are alive in frame call updateparticles then drawparticles where layer belongs flip dt defaults deltatime is capped 0 1 follow camera draw after cameraoff effects on screen zones act all emitters wind attractors grounds walls particlecollide chooses bounce stick die make least 10 pixels thick particleondeath particleonhit chain their bursts run end of update error 5 means bad handle value 7 limit 256 100 64 both report line your statement counts same every place wasbas runs"
+    },
+    {
+      "id": "particles--exercises",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Change the fountain of this chapter so that it sprays to the right, 30 degrees above the horizontal. In a run without a display, release 20 particles with a life of half a second. Count them after 7 updates and after 9 updates of 1/16 second. Count hits: let 25 particles fall onto a ground and die…",
+      "words": "there each hit burst one particle emitter print how many has two 32"
+    },
+    {
+      "id": "particles--solutions",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "particles--exercise-1",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "The direction 330 lies between 270 (up) and 360, which is the same as 0 (right), so it points 30 degrees above the horizontal, to the right. The emitter moves to the left edge, so the arc has room:",
+      "words": ""
+    },
+    {
+      "id": "particles--exercise-2",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "Seven updates are 0.4375 seconds, so the particles are still alive. They die in the eighth update, at 0.5 seconds:",
+      "words": ""
+    },
+    {
+      "id": "particles--exercise-3",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The drops fall 3.125 pixels per update, so they cross the ground at 5 pixels in the second update. Every drop that dies there bursts one particle in the counter, which lives 10 seconds:",
+      "words": ""
+    },
+    {
       "id": "sound",
       "chapter": "sound",
       "kind": "chapter",
@@ -7167,7 +7383,7 @@
       "kind": "section",
       "title": "Generating text with a local GGUF model",
       "text": "Use LlmLoad for free-form text generation. Choose a GGUF file on your device or approve a direct Hugging Face download of LiquidAI LFM3 1.7B Q4_K_M (1.10 GB). The download includes only the model. The player runs inference in a local WebAssembly worker and tries WebGPU first. LlmBackend reports the…",
-      "words": "active path https localhost gives browser best chance to hf question offers just pinned verified copy may be reused from cache picker opens select trusted single up 2 gib supported architecture chat template weights context runtime buffers all need space tested uses 2048 tokens shared between formatted prompt answer an animated app call llmstartload once llmprogress llmbusy drawing loop llmready is true llmstart redraw llmtext each frame one session handles request at time llmcancel stops work llmunload releases program exit also it try light carry previous into conversation nightwire interview witnesses wildtype turn json object flower ask fields you instruction pass as last argument llmgenerate check returned value before using token limit can truncate reply sessions run including standalone html players exports files prompts stay basic cannot supply url these commands headless return no engine without opening contacting server smaller models below separate job queue"
+      "words": "active path https localhost gives browser best chance to without an argument offers both sources approved is saved later loads other programs it no question network load after opening page checks which can take about 20 seconds desktop pc program that should another passes hf just pinned when usable copy exists picker opens select trusted single up 2 gib supported architecture chat template weights context runtime buffers all need space tested uses 2048 tokens shared between formatted prompt answer animated app call llmstartload once llmprogress llmbusy drawing loop llmready true llmstart redraw llmtext each frame one session handles request at time llmcancel stops work llmunload releases exit also try light carry previous into conversation nightwire interview witnesses wildtype turn json object flower ask fields you instruction pass as last llmgenerate check returned value before using token limit truncate reply sessions run including standalone html players exports files prompts stay basic cannot supply url these commands headless return engine contacting server smaller models below separate job queue"
     },
     {
       "id": "ai-models--models-and-loading",
@@ -8818,6 +9034,14 @@
       "words": "explains which side is vertices white until vertexcolor colours normals come from like primitives it with roughness 0 5 casts receives shadows once has can take body addbody shapes hull follow form most closely 3d scenes"
     },
     {
+      "id": "ref-createparticles",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CreateParticles",
+      "text": "Function Creates a 2D particle emitter and returns its handle. An emitter sends out particles for sparks, fire, smoke, rain or magic, and UpdateParticles and DrawParticles move and draw them. CreateParticles is a prelude procedure, so a program calls it without an Import. max — the largest number o…",
+      "words": "of that are alive at once integer from 1 to 20 000 image what each looks like 0 default soft round dot streak line eight times as long high loadimage createimage first gets never given twice runtime error rt5 illegal call when outside neither nor live rt7 memory 256 emitters values all would add up more than 100 both errors report new quiet rate particlerate makes emit steadily particleburst releases by starts s position moves straight 60 pixels per second percent faster slower lives feels no gravity white 8 wide fades in over tenth life last fifth adds light behind particleposition room set aside but only cost time frame particlepreset with ready settings common effect 3d createemitter separate system chapter explains loop other commands freeparticles"
+    },
+    {
       "id": "ref-createpivot",
       "chapter": "reference-c",
       "kind": "ref",
@@ -8918,7 +9142,7 @@
       "chapter": "reference-d",
       "kind": "chapter",
       "title": "Data to DrawText",
-      "text": "The keywords and builtins from Data to DrawText, with their forms, rules and examples.",
+      "text": "The keywords, builtins and prelude procedures from Data to DrawText, with their forms, rules and examples.",
       "words": ""
     },
     {
@@ -9104,6 +9328,14 @@
       "title": "DrawImage",
       "text": "Draws the whole image img. DrawImage img, x, y puts its top left corner at x, y and draws it at its own size. DrawImage img, x, y, width, height scales the whole image into the rectangle that starts at x, y and is width pixels wide and height pixels high. The image keeps its transparent pixels, so…",
       "words": "background shows through them handle of from createimage loadimage camimage or camsnapshot in as double values they are world units while a camera on 0 less nothing runtime error rt5 illegal function call when not live always to draw one frame sheet frames use drawsprite like every drawing command paints being drawn picture reaches screen with next flip described there turn an which takes angle scale form without turning chapter images covers commands lists other imagepixels reads pixel four numbers after scaled this example stretches 4 by 2 over 120 60 setpixel"
+    },
+    {
+      "id": "ref-drawparticles",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "DrawParticles",
+      "text": "Sub Draws the live particles of all emitters, or of one emitter. DrawParticles is a prelude procedure, so a program calls it without an Import. e — the handle of an emitter. 0, the default, draws all emitters in the order in which they were created. Runtime error rt5 (Illegal function call) when e…",
+      "words": "neither nor reports line like other drawing commands at point where called and appear next flip each frame after updateparticles with its own blend mode from particleblend applies to only setblend stays as was for that follows setalpha acts on too multiplies opacity particle camera does drawsprite world coordinates cameraoff are drawn screen pixels normal multiply blending oldest first newer ones lie top before nothing createparticles"
     },
     {
       "id": "ref-drawsprite",
@@ -9774,7 +10006,7 @@
       "chapter": "reference-f",
       "kind": "chapter",
       "title": "False to Function",
-      "text": "The keywords and builtins from False to Function, with their forms, rules and examples.",
+      "text": "The keywords, builtins and prelude procedures from False to Function, with their forms, rules and examples.",
       "words": ""
     },
     {
@@ -9960,6 +10192,22 @@
       "title": "FreeImage",
       "text": "Frees an image and the memory it uses. Its handle becomes invalid. img — a handle that CreateImage or LoadImage returned. Runtime error 5 (Illegal function call) when img is not the handle of a live image: 0, a number that was never returned, or an image that is already freed. Every later use of a…",
       "words": "raises same program can hold at most 1024 images time creating one more 7 out free you no longer need for example finished level wasbas does reuse numbers new gets next even after all are ends freesound imagewidth"
+    },
+    {
+      "id": "ref-freeparticles",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FreeParticles",
+      "text": "Sub Removes an emitter and all its particles. Its handle becomes invalid, and its room no longer counts against the limit of 100,000 particles. FreeParticles is a prelude procedure, so a program calls it without an Import. e — the handle of a live emitter. Runtime error rt5 (Illegal function call)…",
+      "words": "when not for example was freed before reports line never given out twice new gets old that kept by mistake raises 5 instead reaching wrong links from particleondeath particleonhit point at do nothing then on zones are emitters freeparticlezone zone createparticles particlecount"
+    },
+    {
+      "id": "ref-freeparticlezone",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FreeParticleZone",
+      "text": "Sub Removes a zone: a wind, an attractor, a ground or a wall. Its handle becomes invalid. FreeParticleZone is a prelude procedure, so a program calls it without an Import. z — the handle of a live zone from ParticleWind, ParticleAttractor, ParticleGround or ParticleWall. Runtime error rt5 (Illegal…",
+      "words": "function call when not emitter reports line particles that stuck to removed stay where they are until die at most 64 zones alive once freeing one makes room for new never given out twice moveparticlezone"
     },
     {
       "id": "ref-freesound",
@@ -10855,7 +11103,7 @@
       "kind": "ref",
       "title": "LlmLoad",
       "text": "Function Loads a GGUF language model in the browser and waits for the result. The optional string source is \"auto\" for a choice, \"local\" for the file picker, or \"hf\" for LiquidAI LFM3 1.7B Q4_K_M. The repository name \"LiquidAI/LFM3-1.7B-GGUF\" also selects the pinned download. The default is \"auto\".…",
-      "words": "boolean indicating success busy session refuses second operation leaves first one running other failures are reported by llmerror new load releases old click required to select checks on every read see ai models device memory limits llmstartload"
+      "words": "boolean indicating success busy session refuses second operation leaves first one running other failures are reported by llmerror new load releases old click required to select only when no usable saved copy exists saves once indexeddb checks it per page not see ai models device memory limits llmstartload"
     },
     {
       "id": "ref-llmprogress",
@@ -10902,8 +11150,8 @@
       "chapter": "reference-l",
       "kind": "ref",
       "title": "LlmUnload",
-      "text": "Statement Stops pending work and releases the model, worker, output and session status. None. Nothing. None. The player also releases the session at program exit. A verified download may remain in the browser cache. A local file must be selected again. LlmCancel · ai-models",
-      "words": ""
+      "text": "Statement Stops pending work and releases the model, worker, output and session status. None. Nothing. None. The player also releases the session at program exit. A verified download stays in the browser's IndexedDB, so the next load uses it with no question. A local file must be selected again. Ll…",
+      "words": "llmcancel ai models"
     },
     {
       "id": "ref-loadbfxr",
@@ -11038,7 +11286,7 @@
       "chapter": "reference-m",
       "kind": "chapter",
       "title": "Map to MyBase",
-      "text": "The classes Map, Material and Mesh and the builtins and keywords from Max to MyBase, with their forms, rules and examples.",
+      "text": "The classes Map, Material and Mesh and the builtins, keywords and prelude procedures from Max to MyBase, with their forms, rules and examples.",
       "words": ""
     },
     {
@@ -11506,6 +11754,14 @@
       "words": "function call when does not exist scale change distance translateentity parent instead whatever way is dynamic or static body jumps to new place wakes up kinematic follows at next physicsstep interpreter node model mode compute move exactly as browser positionentity 3d scenes"
     },
     {
+      "id": "ref-moveparticlezone",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MoveParticleZone",
+      "text": "Sub Moves a zone of the 2D particle engine. MoveParticleZone is a prelude procedure, so a program calls it without an Import. z — the handle of a live zone. x, y — the new place, as Double values: the top left corner of a wind or a wall, or the centre of an attractor. A ground takes only y, its new…",
+      "words": "height and ignores runtime error rt5 illegal function call when not reports line move applies from next updateparticles particles do with moving in every frame makes swarm follow point such mouse made rectangle blows everywhere changes nothing particleground particlewall particlewind particleattractor particlezoneforce"
+    },
+    {
       "id": "ref-mybase",
       "chapter": "reference-m",
       "kind": "ref",
@@ -11718,7 +11974,7 @@
       "chapter": "reference-p",
       "kind": "chapter",
       "title": "Paint to PSet",
-      "text": "The entries from Paint to PSet, covering the QB graphics and music statements, sound, physics stepping, picking and projection results, two 3D transforms, array resizing, the Print statement, class properties and the pixel command.",
+      "text": "The entries from Paint to PSet, covering the QB graphics and music statements, sound, the 2D particle procedures, physics stepping, picking and projection results, two 3D transforms, array resizing, the Print statement, class properties and the pixel command.",
       "words": ""
     },
     {
@@ -11736,6 +11992,182 @@
       "title": "Palette",
       "text": "Statement In QB mode, sets the colour that the palette index attribute shows. PALETTE without arguments restores the colours of the mode. attribute — the palette index, from 0 to the number of colours of the mode minus 1. rgb — the colour as 65536 * blue + 256 * green + red, each part from 0 to 63.…",
       "words": "runtime error 5 illegal function call screen for an outside and a negative or above see rt5 compile wb4105 using pixels already drawn change too on vga card changing frame animates still picture is widened 255 display paint differences"
+    },
+    {
+      "id": "ref-particleattractor",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticleAttractor",
+      "text": "Function Creates a zone that pulls particles towards a point, or pushes them away, and returns its handle. ParticleAttractor is a prelude procedure, so a program calls it without an Import. x, y — the centre in pixels. radius — the distance in pixels at which the pull ends, a Double above 0. streng…",
+      "words": "strength per second squared negative value integer runtime error rt5 illegal call when less rt7 out of memory 64 zones are alive falls off evenly from to nothing further feel every emitter feels attractor multiplied by zonefactor particledrag with ignores moveparticlezone moves particlezoneforce changes some drag keeps speeding up end around particlewind freeparticlezone"
+    },
+    {
+      "id": "ref-particleblend",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticleBlend",
+      "text": "Sub Sets how the particles of an emitter mix with what is behind them. ParticleBlend is a prelude procedure, so a program calls it without an Import. e — the handle of an emitter. mode — 0 normal, 1 add or 2 multiply, the modes of SetBlend. Runtime error rt5 (Illegal function call) when e is not a…",
+      "words": "live reports line new adds light its to picture crowded glow white hot that suits fire sparks embers and magic blending paints each particle over background dark smoke can cover lies oldest are drawn first darkens for soot shadows applies this only setting other drawing stays as was also already alive particlelook particlefade drawparticles"
+    },
+    {
+      "id": "ref-particleburst",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticleBurst",
+      "text": "Sub Releases count particles at once at the emitter's position. ParticleBurst is a prelude procedure, so a program calls it without an Import. e — the handle of an emitter. count — the number of particles, an Integer from 0 to 20,000. Runtime error rt5 (Illegal function call) when e is not a live e…",
+      "words": "or outside reports line start in shape around its with speed direction life and look settings just like particlerate that do fit into max are dropped new first move next updateparticles burst works whatever rate presets explosion sparks emit nothing until particleburstat another place moving createparticles particleondeath"
+    },
+    {
+      "id": "ref-particleburstat",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticleBurstAt",
+      "text": "Sub Releases count particles at once around the point x, y, without moving the emitter. ParticleBurstAt is a prelude procedure, so a program calls it without an Import. e — the handle of an emitter. x, y — the centre of the burst in pixels. count — the number of particles, an Integer from 0 to 20,0…",
+      "words": "000 runtime error rt5 illegal function call when not live or outside reports line start s shape keeps its position rate goes on where was one can make many bursts different places such as hit effect for every enemy that do fit are dropped particleburst particleposition particlepreset"
+    },
+    {
+      "id": "ref-particlecollide",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticleCollide",
+      "text": "Sub Sets what the particles of an emitter do when they meet a ground or a wall. ParticleCollide is a prelude procedure, so a program calls it without an Import. e — the handle of an emitter. mode — \"none\", \"bounce\", \"stick\" or \"die\", in upper or lower case. bounce — for \"bounce\", the share of the s…",
+      "words": "speed into surface that particle keeps bounces back from 0 to 1 default 4 friction along contact takes away 2 runtime error rt5 illegal function call not live another word outside reports line new lets pass through grounds and walls sends whose 30 pixels per second less comes rest on stops where hits stays there gravity until dies removes at once does count as death particleondeath but fires particleonhit with above also particleground particlewall make surfaces least 10 thick because moves further one update than can burst are moved collided their first only rate spawns during next"
+    },
+    {
+      "id": "ref-particlecount",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticleCount",
+      "text": "Function Returns the number of live particles of one emitter, or of all emitters. ParticleCount is a prelude procedure, so a program calls it without an Import. e — the handle of an emitter. 0, the default, counts the particles of all emitters. An Integer of 0 or more. Before the first emitter is c…",
+      "words": "created runtime error rt5 illegal call when neither nor reports line count changes only in updateparticles particleburst particleburstat and freeparticles with same time steps engine gives browser interpreter exported apps test can print them heads up display show to check how busy effect createparticles"
+    },
+    {
+      "id": "ref-particledrag",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticleDrag",
+      "text": "Sub Slows the particles of an emitter down, as air does, and sets how strongly zones act on them. ParticleDrag is a prelude procedure, so a program calls it without an Import. e — the handle of an emitter. drag — 0 or more. In each update, the speed of every particle is multiplied by 1 / (1 + drag…",
+      "words": "dt zonefactor multiplies force wind attractor for this default makes ignore winds attractors runtime error rt5 illegal function call when not live below reports line new has no at 60 frames per second takes away half about 7 seconds 4 less than 2 fast bursts with strong spread quickly then hang like explosion acts all from next change grounds walls particlecollide decides those skips which also saves time particlemotion particlewind particleattractor"
+    },
+    {
+      "id": "ref-particlefade",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticleFade",
+      "text": "Sub Sets how opaque the particles of an emitter are over their life. ParticleFade is a prelude procedure, so a program calls it without an Import. e — the handle of an emitter. startAlpha, endAlpha — the opacity at the start and at the end of the life, from 0 (invisible) to 1 (solid). fadeIn — the…",
+      "words": "first part as fraction which particle fades in nothing default fadeout last out 2 runtime error rt5 illegal function call when not live alpha outside fade below or add up more than reports line goes evenly two soften new has values with soft keeps until they vanish change also applies that already alive each one table opacities colours particlelook rebuild once setalpha multiplies every drawn particleblend"
+    },
+    {
+      "id": "ref-particleframes",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticleFrames",
+      "text": "Sub Sets which frames of its image a particle shows over its life. ParticleFrames is a prelude procedure, so a program calls it without an Import. e — the handle of an emitter whose image has frames from SetFrames. first, last — the first and the last frame, Integer values from 0 to one less than t…",
+      "words": "framecount must not be greater loops how often steps or more default 1 with each picked at random when starts runtime error rt5 illegal function call live outside below built in dot streak have only reports line split before you create createparticles then choose new step evenly longer plays them slowly several gives variety such as leaves confetti different shapes sheet change also applies particles that are alive keeps birth above follows age once born no if later set settings createimage"
+    },
+    {
+      "id": "ref-particleground",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticleGround",
+      "text": "Function Creates a ground, a horizontal line at the height y that particles meet on their way down, and returns its zone handle. ParticleGround is a prelude procedure, so a program calls it without an Import. y — the height of the line in pixels, a Double. An Integer zone handle. The first zone of…",
+      "words": "gets 257 runtime error rt7 out memory when 64 zones are alive reaches across whole world from left to right particle meets crosses downwards update moves up through passes only emitters with mode particlecollide other pass test exact no can however fast moveparticlezone changes freeparticlezone removes particlezoneforce does not apply particlewall"
+    },
+    {
+      "id": "ref-particlelook",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticleLook",
+      "text": "Sub Sets the colour and the size of the particles of an emitter over their life. ParticleLook is a prelude procedure, so a program calls it without an Import. e — the handle of an emitter. startColor, endColor — the colours at the start and at the end of the life, as RGB makes them. startSize, endS…",
+      "words": "endsize drawn width in pixels double values 0 or more midcolor half 1 default for none with middle goes from to on sizespread varies each particle by up this fraction runtime error rt5 illegal function call when not live below outside reports line new white 8 wide image multiplies take fully built dot streak too keeps its proportions createparticles eighth high long but least pixel change also applies that are already alive one table opacities particlefade rebuild once unlike emitterlook 3d emitters which changes only afterwards additive blending dark fade towards nothing near black gives soft finish low 24 bits picture shows frame 90 every blue including those started yellow before 60 particleblend"
+    },
+    {
+      "id": "ref-particlemotion",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticleMotion",
+      "text": "Sub Sets how fast and in which direction new particles start, and the gravity on all of them. ParticleMotion is a prelude procedure, so a program calls it without an Import. e — the handle of an emitter. speed — the start speed in pixels per second, 0 or more. direction — the direction in degrees:…",
+      "words": "right 90 down 180 left 270 up as for drawsprite spread half angle cone from to sends every way gravityx gravityy acceleration squared positive pulls negative one lifts speedspread varies each particle by this fraction 1 default 2 runtime error rt5 illegal function call when not live below outside reports line straight at 60 20 percent faster slower apply that afterwards acts usual screen sizes about 200 400 looks like falling objects smoke flames use small particlerate particleshape particledrag particlewind"
+    },
+    {
+      "id": "ref-particleondeath",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticleOnDeath",
+      "text": "Sub Links two emitters: whenever a particle of e dies of old age, the emitter target bursts count particles where it died. ParticleOnDeath is a prelude procedure, so a program calls it without an Import. e — the handle of the emitter whose particles die. target — the handle of the emitter that burs…",
+      "words": "may be itself number per death integer from 0 to 1000 removes link inherit share dying s velocity new take on 1 default runtime error rt5 illegal function call when not live outside and above or checking reports line each has one replaces only counts removed by mode particlecollide fires particleonhit instead freeparticles nothing run after every moved in updateparticles their first move next update chain never runs away inside makes crackling chains max limits them at most 4096 wait further ones are dropped if freed later does shape speed look plus inherited generation lives 2 seconds its fourth 10 deaths give 20 sparks 40 80 starting do fit into 50 places 30 particleburst particlerate"
+    },
+    {
+      "id": "ref-particleonhit",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticleOnHit",
+      "text": "Sub Links two emitters: whenever a particle of e hits a ground or a wall, the emitter target bursts count particles where it hit. ParticleOnHit is a prelude procedure, so a program calls it without an Import. e — the handle of the emitter whose particles hit. target — the handle of the emitter that…",
+      "words": "may be itself number per integer from 0 to 1000 removes link inherit share velocity would have after bounce at contact new take on 1 uses and friction particlecollide this holds also for stick die stops dies default runtime error rt5 illegal function call when not live outside above checking reports line every collision mode any speed with into surface 30 pixels second limit keeps rest firing again each has one replaces run end updateparticles like those particleondeath its 4096 update rain small splash makes splashes street particleground particlewall"
+    },
+    {
+      "id": "ref-particleposition",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticlePosition",
+      "text": "Sub Moves an emitter to x, y. ParticlePosition is a prelude procedure, so a program calls it without an Import. e — the handle of an emitter. x, y — the new position in pixels, as Double values. The particles are drawn through the camera, so with the camera on these are world coordinates. jump — Tr…",
+      "words": "true trail default false runtime error rt5 illegal function call when not live reports line next updateparticles from particlerate start spread out along way old one fast leaves even instead clumps use for first placement and teleport otherwise update rate draws 0 that already stay where they because move at particlepreset places its point you give particleburstat particleshape createparticles"
+    },
+    {
+      "id": "ref-particlepreset",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticlePreset",
+      "text": "Function Creates an emitter with ready settings for a common effect, places it at x, y and returns its handle. ParticlePreset is a prelude procedure, so a program calls it without an Import. name — the effect, in upper or lower case: \"fire\", \"smoke\", \"explosion\", \"sparks\", \"embers\", \"rain\", \"snow\"…",
+      "words": "magic position of pixels scale multiplies sizes speeds gravity size shape double above 0 default 1 integer same kind that createparticles runtime error rt5 illegal call any other less rt7 out memory when 256 emitters are alive total capacity would go 100 000 presets preset look room particles per second flame 30 wide yellow through orange to dark red additive 600 140 grey puffs grow from 14 70 normal blend 300 22 hot every direction slow down quickly 400 bursts only fast streaks point along their motion fall bounce 500 small glowing dots drift upwards blue line 3 screen widths which die on grounds walls 1500 white flakes stick 1200 90 violet sparkles ring 60 does not change ordinary one you can setting afterwards example particlelook green emit nothing until particleburst particleburstat measure screenwidth they created open first collide zones particleground particlewall wind attractors act 5 times as strongly 6 4"
+    },
+    {
+      "id": "ref-particlerate",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticleRate",
+      "text": "Sub Sets how many particles an emitter sends out per second, and how long each particle lives. ParticleRate is a prelude procedure, so a program calls it without an Import. e — the handle of an emitter. perSecond — the particles per second, 0 or more. 0 stops the stream. life — the life of each new…",
+      "words": "in seconds above default 1 lifespread varies by up to this fraction from runtime error rt5 illegal function call when not live below less outside reports line all three values also back pass again you stop as 2 one update start spread over time path that stays smooth at any frame rate fractions carry 30 60 frames starts every full nothing until old die excess dropped there no backlog applies particleburst particleburstat chain bursts with suits only are their end particlemotion updateparticles"
+    },
+    {
+      "id": "ref-particleshape",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticleShape",
+      "text": "Sub Sets the area around the emitter's position where new particles start. ParticleShape is a prelude procedure, so a program calls it without an Import. e — the handle of an emitter. shape — one of these words, in upper or lower case: \"point\": all particles start at the position; \"line\": on a line…",
+      "words": "from width 2 height to circle inside ellipse with radii and ring edge that rect rectangle by pixels centred size 0 more defaults are for means same as round runtime error rt5 illegal function call when not live another word below reports has only their direction still comes particlemotion wide above screen makes rain snow portals halos moves particleposition describes createparticles"
+    },
+    {
+      "id": "ref-particlespin",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticleSpin",
+      "text": "Sub Makes the particles of an emitter turn, or point along their motion. ParticleSpin is a prelude procedure, so a program calls it without an Import. e — the handle of an emitter. minSpin, maxSpin — the range of turn rates in degrees per second. Each new particle gets a random rate from this range…",
+      "words": "and start angle negative turns anticlockwise align true points its instead turning default false runtime error rt5 illegal function call when not live greater than reports line does shows only on images that are round built dot looks same at every suits streak image 1 createparticles for rain sparks arrows leaves costs little more time given to starts change affects particlemotion particleframes"
+    },
+    {
+      "id": "ref-particlewall",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticleWall",
+      "text": "Function Creates a wall, a solid rectangle that particles meet, and returns its zone handle. ParticleWall is a prelude procedure, so a program calls it without an Import. x, y — the top left corner in pixels. width, height — the size in pixels, both above 0. An Integer zone handle. Runtime error rt…",
+      "words": "rt5 illegal call when or less rt7 out of memory 64 zones are alive only emitters with mode from particlecollide walls particle meets ends update inside side came decides which way bounces moves further one than thick can pass through at 60 frames per second speed 600 10 frame make least thicker for faster moveparticlezone freeparticlezone removes particlezoneforce does not apply to particleground"
+    },
+    {
+      "id": "ref-particlewind",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticleWind",
+      "text": "Function Creates a wind, a zone that pushes particles with a steady acceleration, and returns its handle. ParticleWind is a prelude procedure, so a program calls it without an Import. forceX, forceY — the acceleration in pixels per second squared. x, y — the top left corner of the rectangle where t…",
+      "words": "blows defaults are 0 width height size or more default everywhere integer runtime error rt5 illegal call when below rt7 out memory 64 zones alive every emitter feels multiplied by zonefactor particledrag light such as snow can get higher factor heavy ones like gravity go faster drag from limits their speed air does particlezoneforce changes force for gusts moveparticlezone moves particleattractor"
+    },
+    {
+      "id": "ref-particlezoneforce",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "ParticleZoneForce",
+      "text": "Sub Changes the force of a wind or the strength of an attractor. ParticleZoneForce is a prelude procedure, so a program calls it without an Import. z — the handle of a wind from ParticleWind or of an attractor from ParticleAttractor. forceX — the new force of a wind along x, or the new strength of…",
+      "words": "forcey y default 0 ignores runtime error rt5 illegal function call when not live zone ground wall reports line applies next updateparticles changing little in every frame makes gusts triangle wave which rises and falls straight steps does this sin whose sign switches between pulling pushing moveparticlezone particles"
     },
     {
       "id": "ref-pdfcreate",
@@ -12127,7 +12559,7 @@
       "kind": "cls",
       "title": "RuntimeError.Line",
       "text": "A read-only Integer property with the line of the statement that raised the error. None. Line is a property, so write it without parentheses. None. An error inside a procedure gives the line inside the procedure, not the line of the call. For a Throw, the line is the line of the Throw statement. An…",
-      "words": "built in class such as empty stack prelude file names number erl"
+      "words": "built in class such as empty stack prelude file names procedures particle engine chapter particles or threads your called them particleburst freed handle number erl"
     },
     {
       "id": "cls-runtimeerror-file",
@@ -12135,7 +12567,7 @@
       "kind": "cls",
       "title": "RuntimeError.File",
       "text": "A read-only String property with the path of the source file of the statement that raised the error. None. File is a property, so write it without parentheses. None. The path is the one the project uses, such as main.bas or src/util.bas. An error raised inside a built-in collection names the prelud…",
-      "words": "prelude collections line import"
+      "words": "prelude collections procedures particle engine chapter particles threads your called them line import"
     },
     {
       "id": "reference-s",
@@ -13766,7 +14198,7 @@
       "chapter": "reference-u",
       "kind": "chapter",
       "title": "UBound to UShort",
-      "text": "Work with arrays, strings, URL components, loops and unsigned integers.",
+      "text": "Work with arrays, strings, URL components, loops, unsigned integers and the update of 2D particles.",
       "words": ""
     },
     {
@@ -13848,6 +14280,14 @@
       "title": "Until",
       "text": "Keyword A secondary keyword of Do. It stands after Do or after Loop, and it says that the loop repeats until the condition becomes true. A Do Until loop therefore runs while the condition is still false. With Until after Do, the condition is tested before each pass, and the body may run zero times.…",
       "words": "at least once has one writing both compile error wb1016 same as not choose form reads more naturally chapter loops explains are two words used wend"
+    },
+    {
+      "id": "ref-updateparticles",
+      "chapter": "reference-u",
+      "kind": "ref",
+      "title": "UpdateParticles",
+      "text": "Sub Moves every particle of every emitter on by dt seconds. New particles start, all particles move, age and meet surfaces, old ones die, and chain bursts run. UpdateParticles is a prelude procedure, so a program calls it without an Import. dt — the time step in seconds, 0 or more. -1, the default,…",
+      "words": "uses deltatime length last frame runtime error rt5 illegal function call when below not reports line once per before drawparticles second same makes effects twice as fast above counts long pause such switch to another browser tab cannot throw across walls nothing interpreter pictures handbook use fixed 60 follows real one update works through emitters order which they were created each sends out its rate feels zones lets them grounds removes those whose life over then particleondeath particleonhit skip for slow motion pass smaller gives result computer first does fixedstep particlerate"
     },
     {
       "id": "ref-urldecode",
@@ -16302,8 +16742,8 @@
       "chapter": "glossary",
       "kind": "section",
       "title": "E",
-      "text": "Embedding. A list of numbers that stands for the meaning of a text, made by Embed. Similar texts give similar lists, and Similarity compares two of them. See ai-models. Endless loop. A loop whose condition never changes, so the loop never ends. See loops, Do and While. Entity. A thing in a 3D world…",
-      "words": "such as camera light shape loaded model or an invisible point holds other entities integer handle names it scenes entry file starts project named s settings ide modules module statements run when program is usually called main bas enumeration set values declared with enum low medium high can then write name instead bare number enums operators event something happens at one moment key press held state input devices keyhit example short title box around code prints anything followed output block welcome exception error object raises on purpose throw runtime catches try errors exceptions expression combination variables wasbas works out to value"
+      "text": "Embedding. A list of numbers that stands for the meaning of a text, made by Embed. Similar texts give similar lists, and Similarity compares two of them. See ai-models. Emitter. The source of 2D particles, made by CreateParticles or ParticlePreset. It sends out particles at a rate or in bursts and…",
+      "words": "keeps until they die an integer handle names endless loop whose condition never changes so ends loops do while entity thing 3d world such as camera light shape loaded model invisible point holds other entities scenes entry file starts project named s settings ide modules module statements run when program is usually called main bas enumeration set values declared with enum low medium high can then write name instead bare number enums operators event something happens one moment key press held state input devices keyhit example short title box around code prints anything followed output block welcome exception error object raises on purpose throw runtime catches try errors exceptions expression combination variables wasbas works to value"
     },
     {
       "id": "glossary--f",
@@ -16382,8 +16822,8 @@
       "chapter": "glossary",
       "kind": "section",
       "title": "P",
-      "text": "Pad. A gamepad. WasBas can read up to four pads, which are numbered 1 to 4, and each pad has buttons and sticks. See input-devices and JoyCount. Particle. A small glowing dot that an emitter sends out, for sparks, smoke or rain. Each particle lives for a set time and then fades out. See 3d-look and…",
-      "words": "createemitter pass one run through the body of loop loops picking finding entity under point screen such as mouse physics camerapick pitch angle raises lowers front it turns about x axis scenes rotateentity pixel dots picture is made lets you with setpixel drawing cloud fixed stars move their createpoints positional voice sound plays from place follows gets quieter distance listener emitsound precedence order in operators expression worked variables prelude modules language provides without any file your own collections preview example opened memory writable workspace use save project keep changes ide print zone column block 14 columns wide comma between two items moves second item next first program procedure named statements call several places sub does job returns nothing function gives back value procedures list computer carries welcome folder files keeps every called prompt text quotation marks shows before waits answer optional property member looks like field outside runs code when written full get accessor classes"
+      "text": "Pad. A gamepad. WasBas can read up to four pads, which are numbered 1 to 4, and each pad has buttons and sticks. See input-devices and JoyCount. Particle. A small dot, streak or image that an emitter sends out, for sparks, smoke or rain. Each particle lives for a set time and then fades out. 2D par…",
+      "words": "particles come from createparticles 3d createemitter look pass one run through the body of loop loops picking finding entity under point screen such as mouse physics camerapick pitch angle raises lowers front it turns about x axis scenes rotateentity pixel dots picture is made lets you with setpixel drawing cloud fixed stars move their createpoints positional voice sound plays place follows gets quieter distance listener emitsound precedence order in operators expression worked variables prelude modules language provides without any file your own collections preview example opened memory writable workspace use save project keep changes ide print zone column block 14 columns wide comma between two items moves second item next first program procedure named statements call several places sub does job returns nothing function gives back value procedures list computer carries welcome folder files keeps every called prompt text quotation marks shows before waits answer optional property member looks like field outside runs code when written full get accessor classes"
     },
     {
       "id": "glossary--r",
@@ -16446,7 +16886,7 @@
       "chapter": "glossary",
       "kind": "section",
       "title": "Z",
-      "text": "Zoom. The scale of the camera. 1 is normal, 2 makes everything twice as large, and 0.5 halves it. See camera and Camera.",
+      "text": "Zone. An area that acts on the 2D particles of every emitter: a wind, an attractor, a ground or a wall. An Integer handle names it. See particles and ParticleWind. Zoom. The scale of the camera. 1 is normal, 2 makes everything twice as large, and 0.5 halves it. See camera and Camera.",
       "words": ""
     }
   ]

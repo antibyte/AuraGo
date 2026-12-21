@@ -1,5 +1,5 @@
 <article class="wbm-chapter" data-chapter="reference-u" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference U</p><h1 id="reference-u">UBound to UShort</h1><p class="wbm-chapter-summary">Work with arrays, strings, URL components, loops and unsigned integers.</p></header>
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference U</p><h1 id="reference-u">UBound to UShort</h1><p class="wbm-chapter-summary">Work with arrays, strings, URL components, loops, unsigned integers and the update of 2D particles.</p></header>
 <p>Use <a class="wbm-xref" href="#ref-urlencode" data-anchor="ref-urlencode">UrlEncode</a> on individual parameter names and values. Keep separators such as <code>?</code>, <code>&amp;</code> and <code>=</code> outside the encoded components.</p>
 <section class="wbm-entry" data-anchor="ref-ubound">
 <h2 id="ref-ubound">UBound</h2>
@@ -320,6 +320,51 @@ stopped after 3 tries</pre>
 <h4 id="ref-until--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-do" data-anchor="ref-do">Do</a> · <a class="wbm-xref" href="#ref-loop" data-anchor="ref-loop">Loop</a> · <a class="wbm-xref" href="#ref-while" data-anchor="ref-while">While</a> · <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-updateparticles">
+<h2 id="ref-updateparticles">UpdateParticles</h2>
+<p><em>Sub</em></p>
+<pre class="wbm-syntax">UpdateParticles <span class="wbm-opt">[<var>dt</var>]</span></pre>
+<p>Moves every particle of every emitter on by <em>dt</em> seconds. New particles start, all particles move, age and meet surfaces, old ones die, and chain bursts run. <code>UpdateParticles</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-updateparticles--parameters">Parameters</h4>
+<ul>
+<li><em>dt</em> — the time step in seconds, 0 or more. -1, the default, uses <a class="wbm-xref" href="#ref-deltatime" data-anchor="ref-deltatime">DeltaTime</a>, the length of the last frame.</li>
+</ul>
+<h4 id="ref-updateparticles--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>dt</em> is below 0 and not -1. The error reports the line of the call.</p>
+<h4 id="ref-updateparticles--remarks">Remarks</h4>
+<ul>
+<li>Call it once per frame, before <a class="wbm-xref" href="#ref-drawparticles" data-anchor="ref-drawparticles">DrawParticles</a>. A second call in the same frame makes the effects run twice as fast.</li>
+<li>A <em>dt</em> above 0.1 counts as 0.1, so a long pause, such as a switch to another browser tab, cannot throw particles across walls. A <em>dt</em> of 0 moves nothing.</li>
+<li>The interpreter and the pictures of the handbook use a fixed 1/60 second per frame. In the browser, <a class="wbm-xref" href="#ref-deltatime" data-anchor="ref-deltatime">DeltaTime</a> follows the real frame time.</li>
+<li>One update works through the emitters in the order in which they were created. Each emitter sends out the particles of its rate, feels the zones, moves its particles, lets them meet grounds and walls, and removes those whose life is over. Then the chain bursts of <a class="wbm-xref" href="#ref-particleondeath" data-anchor="ref-particleondeath">ParticleOnDeath</a> and <a class="wbm-xref" href="#ref-particleonhit" data-anchor="ref-particleonhit">ParticleOnHit</a> run.</li>
+<li>To pause the effects, skip the call. For slow motion, pass a smaller <em>dt</em>. A fixed <em>dt</em>, such as <code>1 / 60</code>, gives the same result on every computer.</li>
+<li>Before the first emitter is created, the call does nothing.</li>
+</ul>
+<h4 id="ref-updateparticles--example">Example</h4>
+<figure class="wbm-example" data-example="reference-u-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A step of 1 second counts as 0.1, so particles with a life of 0.25 seconds survive it</span>
+<span class="hl-kw">Dim</span> puff <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">100</span>)
+ParticleRate puff, <span class="hl-num">0</span>, <span class="hl-num">0.25</span>
+ParticleBurst puff, <span class="hl-num">40</span>
+UpdateParticles <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after a step of 1 second: &quot;</span> <span class="hl-op">&amp;</span> ParticleCount(puff)
+UpdateParticles <span class="hl-num">0.1</span>
+UpdateParticles <span class="hl-num">0.1</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after two more steps of 0.1: &quot;</span> <span class="hl-op">&amp;</span> ParticleCount(puff)</code></pre>
+<pre class="wbm-output">after a step of 1 second: 40
+after two more steps of 0.1: 0</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-u-13" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example U.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: a time step cannot be negative; only -1 has a meaning</span>
+<span class="hl-kw">Dim</span> fx <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">10</span>)
+UpdateParticles <span class="hl-op">-</span><span class="hl-num">2</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
+</figure>
+<h4 id="ref-updateparticles--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-drawparticles" data-anchor="ref-drawparticles">DrawParticles</a> · <a class="wbm-xref" href="#ref-deltatime" data-anchor="ref-deltatime">DeltaTime</a> · <a class="wbm-xref" href="#ref-fixedstep" data-anchor="ref-fixedstep">FixedStep</a> · <a class="wbm-xref" href="#ref-particlerate" data-anchor="ref-particlerate">ParticleRate</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-urldecode">
 <h2 id="ref-urldecode">UrlDecode</h2>
 <div class="wbm-sig">
@@ -343,8 +388,8 @@ stopped after 3 tries</pre>
 <h4 id="ref-urldecode--remarks">Remarks</h4>
 <p>Encode individual components only. Percent encoding is independent of network permission.</p>
 <h4 id="ref-urldecode--example">Example</h4>
-<figure class="wbm-example" data-example="reference-u-12" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-u-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">UrlDecode</span>(<span class="hl-str">&quot;a%2Fb&quot;</span>)</code></pre>
 <pre class="wbm-output">a/b</pre>
 </figure>
@@ -374,8 +419,8 @@ stopped after 3 tries</pre>
 <h4 id="ref-urlencode--remarks">Remarks</h4>
 <p>Encode individual components only. Percent encoding is independent of network permission.</p>
 <h4 id="ref-urlencode--example">Example</h4>
-<figure class="wbm-example" data-example="reference-u-13" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-u-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">UrlEncode</span>(<span class="hl-str">&quot;a/b c&quot;</span>)</code></pre>
 <pre class="wbm-output">a%2Fb%20c</pre>
 </figure>
@@ -402,8 +447,8 @@ stopped after 3 tries</pre>
 <li>With one core, <code>Parallel For</code> runs its chunks one after another on the main program. The chunks still work on copies, so the result is the same as on many cores.</li>
 </ul>
 <h4 id="ref-usecores--example">Example</h4>
-<figure class="wbm-example" data-example="reference-u-14" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-u-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Long</span>
 <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 UseCores <span class="hl-num">1</span>
@@ -429,8 +474,8 @@ Parallel <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span cla
 <li>Convert a wider value with <a class="wbm-xref" href="#ref-cushort" data-anchor="ref-cushort">CUShort</a>. <a class="wbm-xref" href="#ref-byte" data-anchor="ref-byte">Byte</a> describes the rules that all small whole-number types share.</li>
 </ul>
 <h4 id="ref-ushort--example">Example</h4>
-<figure class="wbm-example" data-example="reference-u-15" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-u-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example U.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' UShort runs from 0 to 65535 and wraps around below 0</span>
 <span class="hl-kw">Dim</span> u <span class="hl-kw">As</span> <span class="hl-type">UShort</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
 <span class="hl-kw">Print</span> u <span class="hl-op">-</span> <span class="hl-fn">CUShort</span>(<span class="hl-num">1</span>)</code></pre>

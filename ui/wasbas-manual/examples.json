@@ -10655,6 +10655,490 @@
       "image": "img/ex-6097f9169fe5310d.png"
     },
     {
+      "id": "particles-1",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 28,
+      "title": "A burst that lives a quarter of a second",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' 50 particles start at once and die together after 0.25 seconds\nDim pop As Integer = CreateParticles(100)\nParticleRate pop, 0, 0.25\nParticleBurst pop, 50\nPrint \"emitter \" & pop & \" has \" & ParticleCount(pop) & \" particles\"\nUpdateParticles 0.0625\nUpdateParticles 0.0625\nUpdateParticles 0.0625\nPrint \"after 3 updates: \" & ParticleCount(pop)\nUpdateParticles 0.0625\nUpdateParticles 0.0625\nPrint \"after 5 updates: \" & ParticleCount(pop)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "emitter 1 has 50 particles\nafter 3 updates: 50\nafter 5 updates: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "particles-2",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 52,
+      "title": "A burst larger than the emitter",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The emitter holds 100 particles, so 150 of the 250 are dropped\nDim small As Integer = CreateParticles(100)\nParticleBurst small, 250\nPrint \"alive: \" & ParticleCount(small)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "alive: 100\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "particles-3",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 64,
+      "title": "A steady stream",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' 80 particles per second, for four updates of 1/16 second\nDim stream As Integer = CreateParticles(500)\nParticleRate stream, 80, 2\nDim i As Integer\nFor i = 1 To 4\n    UpdateParticles 0.0625\nNext\nPrint \"after 0.25 seconds: \" & ParticleCount(stream)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "after 0.25 seconds: 20\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "particles-4",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 98,
+      "title": "A fountain of sparks",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' One emitter, set up once, then updated and drawn in every frame\nScreen 320, 180\nDim fountain As Integer = CreateParticles(600)\nParticlePosition fountain, 160, 160, True\nParticleRate fountain, 150, 1.6\nParticleMotion fountain, 170, 270, 12, 0, 220\nParticleLook fountain, RGB(255, 250, 200), RGB(255, 80, 20), 7, 2\nDim frame As Integer\nFor frame = 1 To 90\n    UpdateParticles\n    Cls RGB(10, 12, 30)\n    DrawParticles\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 90,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-9a06324fa5570cab.png"
+    },
+    {
+      "id": "particles-5",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 158,
+      "title": "A gas flame, set up by hand",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Every setting of the flame is written out\nScreen 320, 180\nDim flame As Integer = CreateParticles(800)\nParticlePosition flame, 160, 150, True\nParticleShape flame, \"line\", 24, 0\nParticleRate flame, 260, 0.8, 0.3\nParticleMotion flame, 60, 270, 8, 0, -90, 0.4\nParticleLook flame, RGB(220, 245, 255), RGB(30, 10, 80), 20, 4, RGB(60, 130, 255), 0.3\nParticleFade flame, 0.9, 0, 0.05, 0.4\nParticleBlend flame, 1\nParticleSpin flame, -90, 90\nParticleDrag flame, 0.5\nDim frame As Integer\nFor frame = 1 To 90\n    UpdateParticles\n    Cls RGB(6, 6, 14)\n    Rect 136, 150, 48, 10, RGB(70, 72, 84)\n    DrawParticles flame\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 90,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-f9261762623dc350.png"
+    },
+    {
+      "id": "particles-6",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 206,
+      "title": "A campfire from three presets",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Smoke at the back, then the logs, then the fire and the embers in front\nScreen 320, 180\nDim smoke As Integer = ParticlePreset(\"smoke\", 160, 120)\nDim fire As Integer = ParticlePreset(\"fire\", 160, 146)\nDim embers As Integer = ParticlePreset(\"embers\", 160, 140, 0.8)\nDim frame As Integer\nFor frame = 1 To 150\n    UpdateParticles\n    Cls RGB(8, 8, 22)\n    Rect 0, 150, 320, 30, RGB(24, 20, 30)\n    DrawParticles smoke\n    Rect 128, 144, 64, 8, RGB(90, 54, 30)\n    Rect 140, 138, 40, 8, RGB(110, 66, 36)\n    DrawParticles fire\n    DrawParticles embers\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 150,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-66f0b4a99525fe86.png"
+    },
+    {
+      "id": "particles-7",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 236,
+      "title": "A trail behind a ship, with the camera",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The trail is drawn in the world; the label is drawn on the screen\nScreen 320, 180\nDim trail As Integer = CreateParticles(800)\nParticlePosition trail, -10, 90, True\nParticleRate trail, 240, 1.2\nParticleMotion trail, 30, 180, 25, 0, 0\nParticleLook trail, RGB(140, 220, 255), RGB(40, 60, 200), 9, 2\nParticleDrag trail, 1.5\nDim shipX As Double\nDim frame As Integer\nFor frame = 1 To 90\n    shipX = frame * 4\n    ParticlePosition trail, shipX - 10, 90\n    UpdateParticles\n    Cls RGB(6, 8, 20)\n    Camera shipX, 90\n    DrawParticles trail\n    Triangle shipX - 10, 82, shipX - 10, 98, shipX + 12, 90, RGB(230, 230, 240)\n    CameraOff\n    DrawText 8, 8, \"particles \" & ParticleCount(trail), RGB(255, 255, 255)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 90,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-00e4b10eadc18fc3.png"
+    },
+    {
+      "id": "particles-8",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 279,
+      "title": "Glitter from a four-frame sheet",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A sheet of four diamonds that get smaller, drawn with SetPixel\nScreen 320, 180\nDim sheet As Integer = CreateImage(32, 8)\nDim f As Integer\nDim px As Integer\nDim py As Integer\nFor f = 0 To 3\n    For py = 0 To 7\n        For px = 0 To 7\n            If Abs(px * 2 - 7) + Abs(py * 2 - 7) <= 8 - f * 2 Then SetPixel sheet, f * 8 + px, py, RGB(255, 255, 255)\n        Next\n    Next\nNext\nSetFrames sheet, 8, 8\nDim glitter As Integer = CreateParticles(400, sheet)\nParticlePosition glitter, 160, 90, True\nParticleShape glitter, \"ring\", 50, 50\nParticleRate glitter, 90, 1.5\nParticleMotion glitter, 20, 270, 180, 0, -20\nParticleLook glitter, RGB(255, 230, 120), RGB(255, 90, 200), 16, 12, RGB(120, 220, 255)\nParticleFrames glitter, 0, 3\nDim frame As Integer\nFor frame = 1 To 90\n    UpdateParticles\n    Cls RGB(14, 10, 30)\n    DrawParticles glitter\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 90,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-696b56a52a21c6ca.png"
+    },
+    {
+      "id": "particles-9",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 337,
+      "title": "Fireflies around a moving light",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' An attractor pulls the swarm; a breeze blows along the ground\nScreen 320, 180\nDim swarm As Integer = CreateParticles(600)\nParticlePosition swarm, 160, 90, True\nParticleShape swarm, \"rect\", 300, 160\nParticleRate swarm, 150, 3, 0.3\nParticleMotion swarm, 15, 0, 180, 0, 0\nParticleLook swarm, RGB(230, 255, 140), RGB(60, 200, 80), 6, 3\nParticleFade swarm, 1, 0.6, 0.3, 0.3\nParticleDrag swarm, 0.8\nDim lamp As Integer = ParticleAttractor(100, 80, 150, 160)\nDim breeze As Integer = ParticleWind(70, 0, 0, 130, 320, 50)\nDim frame As Integer\nFor frame = 1 To 120\n    MoveParticleZone lamp, 100 + frame, 80\n    UpdateParticles\n    Cls RGB(4, 10, 18)\n    Rect 0, 130, 320, 50, RGB(10, 26, 30)\n    Circle 100 + frame, 80, 4, RGB(255, 240, 180)\n    DrawParticles\n    Flip\nNext\nFreeParticleZone breeze\nFreeParticleZone lamp\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 120,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-05c4f2cf1a7765b4.png"
+    },
+    {
+      "id": "particles-10",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 382,
+      "title": "One ground, two modes",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Both emitters drop 40 particles onto a ground 5 pixels below them\nDim floor As Integer = ParticleGround(5)\nDim balls As Integer = CreateParticles(40)\nDim drops As Integer = CreateParticles(40)\nParticleMotion balls, 100, 90, 0, 0, 0, 0\nParticleMotion drops, 100, 90, 0, 0, 0, 0\nParticleCollide balls, \"bounce\"\nParticleCollide drops, \"die\"\nParticleBurst balls, 40\nParticleBurst drops, 40\nUpdateParticles 0.03125\nPrint \"after 1 update: \" & ParticleCount(balls) & \" and \" & ParticleCount(drops)\nUpdateParticles 0.03125\nPrint \"after 2 updates: \" & ParticleCount(balls) & \" and \" & ParticleCount(drops)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "after 1 update: 40 and 40\nafter 2 updates: 40 and 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "particles-11",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 407,
+      "title": "Sparks that bounce off a floor and a wall",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Every half second a burst of sparks flies up, falls and bounces\nScreen 320, 180\nDim sparks As Integer = ParticlePreset(\"sparks\", 90, 140)\nDim floor As Integer = ParticleGround(150)\nDim wall As Integer = ParticleWall(210, 60, 14, 90)\nDim frame As Integer\nFor frame = 1 To 120\n    If frame Mod 30 = 1 Then ParticleBurst sparks, 80\n    UpdateParticles\n    Cls RGB(12, 12, 26)\n    Rect 0, 150, 320, 30, RGB(46, 46, 66)\n    Rect 210, 60, 14, 90, RGB(84, 84, 116)\n    DrawParticles sparks\n    Flip\nNext\nFreeParticleZone wall\nFreeParticleZone floor\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 120,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-cc9277ed588ca972.png"
+    },
+    {
+      "id": "particles-12",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 444,
+      "title": "Sparks that crackle when they die",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each spark that dies of age bursts 3 crackles where it was\nDim sparks As Integer = CreateParticles(50)\nDim crackle As Integer = CreateParticles(100)\nParticleRate sparks, 0, 0.2\nParticleRate crackle, 0, 2\nParticleOnDeath sparks, crackle, 3\nParticleBurst sparks, 10\nDim i As Integer\nFor i = 1 To 3\n    UpdateParticles 0.0625\nNext\nPrint \"after 3 updates: \" & ParticleCount(sparks) & \" sparks, \" & ParticleCount(crackle) & \" crackles\"\nUpdateParticles 0.0625\nUpdateParticles 0.0625\nPrint \"after 5 updates: \" & ParticleCount(sparks) & \" sparks, \" & ParticleCount(crackle) & \" crackles\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "after 3 updates: 10 sparks, 0 crackles\nafter 5 updates: 0 sparks, 30 crackles\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "particles-13",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 470,
+      "title": "Fireworks from two emitters",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Rockets are streaks that rise; where one dies, the explosion emitter bursts\nScreen 320, 180\nDim rockets As Integer = CreateParticles(20, -1)\nParticlePosition rockets, 160, 180, True\nParticleRate rockets, 0, 0.9\nParticleMotion rockets, 230, 270, 20, 0, 120, 0.1\nParticleSpin rockets, 0, 0, True\nParticleLook rockets, RGB(255, 230, 160), RGB(255, 160, 60), 14, 10\nDim stars As Integer = ParticlePreset(\"explosion\", 0, 0, 0.6)\nParticleOnDeath rockets, stars, 60, 0.3\nDim frame As Integer\nFor frame = 1 To 150\n    If frame Mod 40 = 1 Then ParticleBurst rockets, 3\n    UpdateParticles\n    Cls RGB(4, 4, 16)\n    DrawParticles\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 150,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-5fa13c50841e08c9.png"
+    },
+    {
+      "id": "particles-14",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 495,
+      "title": "Rain that splashes on the street",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The rain dies on the ground; each hit bursts 2 splash drops\nScreen 320, 180\nDim rain As Integer = ParticlePreset(\"rain\", 160, -10)\nDim splash As Integer = CreateParticles(1500)\nParticleRate splash, 0, 0.35\nParticleMotion splash, 70, 270, 50, 0, 400\nParticleLook splash, RGB(170, 200, 255), RGB(90, 110, 180), 3, 1\nParticleBlend splash, 0\nDim street As Integer = ParticleGround(150)\nParticleOnHit rain, splash, 2\nDim frame As Integer\nFor frame = 1 To 120\n    UpdateParticles\n    Cls RGB(14, 18, 30)\n    Rect 0, 150, 320, 30, RGB(30, 34, 48)\n    DrawParticles\n    Flip\nNext\nFreeParticleZone street\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 120,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-a62591de3f3e175d.png"
+    },
+    {
+      "id": "particles-15",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 533,
+      "title": "The line of the error",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The error names the line of your own statement\nDim spray As Integer = CreateParticles(50)\nFreeParticles spray\nTry\n    ParticleBurst spray, 10\nCatch e As RuntimeError\n    Print \"error \" & e.Number & \" in \" & e.File & \" at line \" & e.Line\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "error 5 in main.bas at line 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "particles-16",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 549,
+      "title": "The limit of 100,000 particles",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Five emitters of 20,000 use the whole capacity of 100,000\nDim tanks(4) As Integer\nDim i As Integer\nFor i = 0 To 4\n    tanks(i) = CreateParticles(20000)\nNext\nTry\n    Print CreateParticles(1)\nCatch e As RuntimeError\n    Print \"error \" & e.Number & \": \" & e.Message\nEnd Try\nFreeParticles tanks(4)\nPrint \"after FreeParticles: emitter \" & CreateParticles(1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "error 7: Out of memory\nafter FreeParticles: emitter 517\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "particles-17",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 612,
+      "title": "Example 54.17",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Fixed steps of 1/60 second, as many as the frame time allows\nDo While FixedStep(1 / 60)\n    UpdateParticles 1 / 60\nLoop\n"
+        }
+      ],
+      "mode": "fragment",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "particles-18",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 666,
+      "title": "A freed emitter",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the emitter was freed, so its handle is no longer valid\nDim puff As Integer = CreateParticles(100)\nFreeParticles puff\nParticleBurst puff, 10\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "particles-19",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 679,
+      "title": "An unknown shape",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the shapes are point, line, circle, ring and rect\nDim dust As Integer = CreateParticles(100)\nParticleShape dust, \"square\", 20, 20\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "particles-20",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 719,
+      "title": "Solution 1: a fountain that sprays to the right",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The direction 330 points 30 degrees above the horizontal, to the right\nScreen 320, 180\nDim fountain As Integer = CreateParticles(600)\nParticlePosition fountain, 40, 160, True\nParticleRate fountain, 150, 1.6\nParticleMotion fountain, 170, 330, 12, 0, 220\nParticleLook fountain, RGB(255, 250, 200), RGB(255, 80, 20), 7, 2\nDim frame As Integer\nFor frame = 1 To 90\n    UpdateParticles\n    Cls RGB(10, 12, 30)\n    DrawParticles\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 90,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-d0233f391ec0ff87.png"
+    },
+    {
+      "id": "particles-21",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 740,
+      "title": "Solution 2: counting a burst",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A life of 0.5 seconds ends during the eighth update of 1/16 second\nDim pop As Integer = CreateParticles(50)\nParticleRate pop, 0, 0.5\nParticleBurst pop, 20\nDim i As Integer\nFor i = 1 To 7\n    UpdateParticles 0.0625\nNext\nPrint \"after 7 updates: \" & ParticleCount(pop)\nUpdateParticles 0.0625\nUpdateParticles 0.0625\nPrint \"after 9 updates: \" & ParticleCount(pop)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "after 7 updates: 20\nafter 9 updates: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "particles-22",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 763,
+      "title": "Solution 3: counting hits",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each drop that dies on the ground bursts one particle in the counter\nDim floor As Integer = ParticleGround(5)\nDim drops As Integer = CreateParticles(25)\nDim counter As Integer = CreateParticles(100)\nParticleMotion drops, 100, 90, 0, 0, 0, 0\nParticleCollide drops, \"die\"\nParticleRate counter, 0, 10\nParticleOnHit drops, counter, 1\nParticleBurst drops, 25\nUpdateParticles 0.03125\nUpdateParticles 0.03125\nPrint \"hits: \" & ParticleCount(counter)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "hits: 25\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "sound-1",
       "chapter": "sound",
       "source": "en/28-sound.md",
@@ -20957,8 +21441,52 @@
       "id": "reference-c-88",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2675,
+      "line": 2685,
       "title": "Example C.88",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A new emitter is quiet until it gets a burst or a rate\nDim glow As Integer = CreateParticles(300)\nPrint \"emitter \" & glow & \" has \" & ParticleCount(glow) & \" particles\"\nParticleBurst glow, 40\nPrint \"after the burst: \" & ParticleCount(glow)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "emitter 1 has 0 particles\nafter the burst: 40\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-c-89",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 2697,
+      "title": "Example C.89",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: an emitter holds at least one particle\nDim tiny As Integer = CreateParticles(0)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-c-90",
+      "chapter": "reference-c",
+      "source": "en/ref/c.md",
+      "line": 2727,
+      "title": "Example C.90",
       "files": [
         {
           "name": "main.bas",
@@ -20976,11 +21504,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-89",
+      "id": "reference-c-91",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2719,
-      "title": "Example C.89",
+      "line": 2771,
+      "title": "Example C.91",
       "files": [
         {
           "name": "main.bas",
@@ -20998,11 +21526,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-90",
+      "id": "reference-c-92",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2730,
-      "title": "Example C.90",
+      "line": 2782,
+      "title": "Example C.92",
       "files": [
         {
           "name": "main.bas",
@@ -21020,11 +21548,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-91",
+      "id": "reference-c-93",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2761,
-      "title": "Example C.91",
+      "line": 2813,
+      "title": "Example C.93",
       "files": [
         {
           "name": "main.bas",
@@ -21042,11 +21570,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-92",
+      "id": "reference-c-94",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2774,
-      "title": "Example C.92",
+      "line": 2826,
+      "title": "Example C.94",
       "files": [
         {
           "name": "main.bas",
@@ -21064,11 +21592,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-93",
+      "id": "reference-c-95",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2804,
-      "title": "Example C.93",
+      "line": 2856,
+      "title": "Example C.95",
       "files": [
         {
           "name": "main.bas",
@@ -21086,11 +21614,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-94",
+      "id": "reference-c-96",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2817,
-      "title": "Example C.94",
+      "line": 2869,
+      "title": "Example C.96",
       "files": [
         {
           "name": "main.bas",
@@ -21108,11 +21636,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-95",
+      "id": "reference-c-97",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2851,
-      "title": "Example C.95",
+      "line": 2903,
+      "title": "Example C.97",
       "files": [
         {
           "name": "main.bas",
@@ -21130,11 +21658,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-96",
+      "id": "reference-c-98",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2898,
-      "title": "Example C.96",
+      "line": 2950,
+      "title": "Example C.98",
       "files": [
         {
           "name": "main.bas",
@@ -21152,11 +21680,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-97",
+      "id": "reference-c-99",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2909,
-      "title": "Example C.97",
+      "line": 2961,
+      "title": "Example C.99",
       "files": [
         {
           "name": "main.bas",
@@ -21174,11 +21702,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-98",
+      "id": "reference-c-100",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2936,
-      "title": "Example C.98",
+      "line": 2988,
+      "title": "Example C.100",
       "files": [
         {
           "name": "main.bas",
@@ -21196,11 +21724,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-99",
+      "id": "reference-c-101",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 2970,
-      "title": "Example C.99",
+      "line": 3022,
+      "title": "Example C.101",
       "files": [
         {
           "name": "main.bas",
@@ -21218,11 +21746,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-100",
+      "id": "reference-c-102",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 3004,
-      "title": "Example C.100",
+      "line": 3056,
+      "title": "Example C.102",
       "files": [
         {
           "name": "main.bas",
@@ -21240,11 +21768,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-101",
+      "id": "reference-c-103",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 3042,
-      "title": "Example C.101",
+      "line": 3094,
+      "title": "Example C.103",
       "files": [
         {
           "name": "main.bas",
@@ -21262,11 +21790,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-102",
+      "id": "reference-c-104",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 3090,
-      "title": "Example C.102",
+      "line": 3142,
+      "title": "Example C.104",
       "files": [
         {
           "name": "main.bas",
@@ -21284,11 +21812,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-103",
+      "id": "reference-c-105",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 3110,
-      "title": "Example C.103",
+      "line": 3162,
+      "title": "Example C.105",
       "files": [
         {
           "name": "main.bas",
@@ -21306,11 +21834,11 @@
       "image": ""
     },
     {
-      "id": "reference-c-104",
+      "id": "reference-c-106",
       "chapter": "reference-c",
       "source": "en/ref/c.md",
-      "line": 3144,
-      "title": "Example C.104",
+      "line": 3196,
+      "title": "Example C.106",
       "files": [
         {
           "name": "main.bas",
@@ -21991,7 +22519,29 @@
       "id": "reference-d-31",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 970,
+      "line": 969,
+      "title": "Smoke behind a house, sparks in front",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The smoke is drawn before the house, the sparks after it\nScreen 320, 180\nDim smoke As Integer = ParticlePreset(\"smoke\", 238, 58, 0.7)\nDim sparks As Integer = CreateParticles(300)\nParticlePosition sparks, 238, 52, True\nParticleRate sparks, 40, 0.8\nParticleMotion sparks, 60, 270, 25, 0, 50\nParticleLook sparks, RGB(255, 220, 120), RGB(255, 80, 0), 4, 1\nDim frame As Integer\nFor frame = 1 To 120\n    UpdateParticles\n    Cls RGB(20, 24, 50)\n    DrawParticles smoke\n    Triangle 110, 100, 290, 100, 200, 54, RGB(80, 40, 36)\n    Rect 230, 52, 16, 40, RGB(60, 42, 40)\n    Rect 120, 100, 160, 80, RGB(52, 38, 40)\n    DrawParticles sparks\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 120,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-e994450928b566fe.png"
+    },
+    {
+      "id": "reference-d-32",
+      "chapter": "reference-d",
+      "source": "en/ref/d.md",
+      "line": 1020,
       "title": "DrawSprite turns and scales a tile",
       "files": [
         {
@@ -22010,11 +22560,11 @@
       "image": "img/ex-90db5be4ca48cc87.png"
     },
     {
-      "id": "reference-d-32",
+      "id": "reference-d-33",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 992,
-      "title": "Example D.32",
+      "line": 1042,
+      "title": "Example D.33",
       "files": [
         {
           "name": "main.bas",
@@ -22032,10 +22582,10 @@
       "image": ""
     },
     {
-      "id": "reference-d-33",
+      "id": "reference-d-34",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 1024,
+      "line": 1074,
       "title": "Mapping a checkerboard to a sail",
       "files": [
         {
@@ -22054,10 +22604,10 @@
       "image": "img/ex-ee224330a3da9a17.png"
     },
     {
-      "id": "reference-d-34",
+      "id": "reference-d-35",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 1062,
+      "line": 1112,
       "title": "Text in two sizes",
       "files": [
         {
@@ -24015,8 +24565,74 @@
       "id": "reference-f-26",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
-      "line": 825,
+      "line": 828,
       "title": "Example F.26",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' After FreeParticles, only the particles of the other emitter are left\nDim puffs As Integer = CreateParticles(100)\nDim glints As Integer = CreateParticles(100)\nParticleBurst puffs, 30\nParticleBurst glints, 20\nFreeParticles puffs\nPrint \"left: \" & ParticleCount()\nDim fresh As Integer = CreateParticles(100)\nPrint \"new handle: \" & fresh\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "left: 20\nnew handle: 513\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-f-27",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 844,
+      "title": "Example F.27",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the handle is no longer valid after the first FreeParticles\nDim puffs As Integer = CreateParticles(100)\nFreeParticles puffs\nFreeParticles puffs\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-f-28",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 876,
+      "title": "Example F.28",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The ground is removed before the drops arrive, so none of them dies\nDim drops As Integer = CreateParticles(40)\nParticleMotion drops, 100, 90, 0, 0, 0, 0\nParticleCollide drops, \"die\"\nDim floor As Integer = ParticleGround(5)\nFreeParticleZone floor\nParticleBurst drops, 40\nUpdateParticles 0.03125\nUpdateParticles 0.03125\nPrint \"drops left: \" & ParticleCount(drops)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "drops left: 40\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-f-29",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 914,
+      "title": "Example F.29",
       "files": [
         {
           "name": "main.bas",
@@ -24034,11 +24650,11 @@
       "image": ""
     },
     {
-      "id": "reference-f-27",
+      "id": "reference-f-30",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
-      "line": 858,
-      "title": "Example F.27",
+      "line": 947,
+      "title": "Example F.30",
       "files": [
         {
           "name": "main.bas",
@@ -24056,11 +24672,11 @@
       "image": ""
     },
     {
-      "id": "reference-f-28",
+      "id": "reference-f-31",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
-      "line": 870,
-      "title": "Example F.28",
+      "line": 959,
+      "title": "Example F.31",
       "files": [
         {
           "name": "main.bas",
@@ -24078,11 +24694,11 @@
       "image": ""
     },
     {
-      "id": "reference-f-29",
+      "id": "reference-f-32",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
-      "line": 923,
-      "title": "Example F.29",
+      "line": 1012,
+      "title": "Example F.32",
       "files": [
         {
           "name": "main.bas",
@@ -28261,8 +28877,30 @@
       "id": "reference-m-45",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1760,
+      "line": 1754,
       "title": "Example M.45",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The ground starts far below and is moved up into the path of the drops\nDim drops As Integer = CreateParticles(40)\nParticleMotion drops, 100, 90, 0, 0, 0, 0\nParticleCollide drops, \"die\"\nDim floor As Integer = ParticleGround(500)\nParticleBurst drops, 40\nUpdateParticles 0.03125\nUpdateParticles 0.03125\nPrint \"ground at 500: \" & ParticleCount(drops)\nMoveParticleZone floor, 0, 10\nUpdateParticles 0.03125\nUpdateParticles 0.03125\nPrint \"ground at 10: \" & ParticleCount(drops)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "ground at 500: 40\nground at 10: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-46",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 1806,
+      "title": "Example M.46",
       "files": [
         {
           "name": "main.bas",
@@ -29009,7 +29647,7 @@
       "id": "reference-p-1",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 40,
+      "line": 41,
       "title": "A ring filled with PAINT",
       "files": [
         {
@@ -29031,7 +29669,7 @@
       "id": "reference-p-2",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 79,
+      "line": 80,
       "title": "Sixty-four shades of red from PALETTE",
       "files": [
         {
@@ -29053,8 +29691,536 @@
       "id": "reference-p-3",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 106,
-      "title": "Example P.3",
+      "line": 122,
+      "title": "A pull on the left, a push on the right",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Dots drift to the right; the left zone pulls them in, the right zone pushes them away\nScreen 320, 180\nDim drift As Integer = CreateParticles(800)\nParticlePosition drift, 0, 90, True\nParticleShape drift, \"line\", 0, 160\nParticleRate drift, 200, 3\nParticleMotion drift, 110, 0, 10, 0, 0, 0.3\nParticleLook drift, RGB(150, 220, 255), RGB(80, 100, 255), 4, 3\nParticleDrag drift, 0.6\nDim pull As Integer = ParticleAttractor(110, 90, 70, 220)\nDim push As Integer = ParticleAttractor(230, 90, 60, -260)\nDim frame As Integer\nFor frame = 1 To 120\n    UpdateParticles\n    Cls RGB(8, 10, 24)\n    Circle 110, 90, 70, RGB(40, 60, 90), False\n    Circle 230, 90, 60, RGB(90, 50, 50), False\n    DrawParticles drift\n    Flip\nNext\nFreeParticleZone push\nFreeParticleZone pull\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 120,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-9a59a14097f9942e.png"
+    },
+    {
+      "id": "reference-p-4",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 175,
+      "title": "Normal, add and multiply over a bright band",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The same grey puffs with three blend modes\nScreen 320, 180\nDim i As Integer\nDim puffs As Integer\nFor i = 0 To 2\n    puffs = CreateParticles(300)\n    ParticlePosition puffs, 60 + i * 100, 150, True\n    ParticleShape puffs, \"circle\", 10, 4\n    ParticleRate puffs, 60, 2\n    ParticleMotion puffs, 40, 270, 15, 0, 0\n    ParticleLook puffs, RGB(120, 120, 120), RGB(70, 70, 80), 10, 34\n    ParticleFade puffs, 0.8, 0, 0.1, 0.5\n    ParticleBlend puffs, i\nNext\nDim frame As Integer\nFor frame = 1 To 90\n    UpdateParticles\n    Cls RGB(20, 24, 40)\n    Rect 0, 60, 320, 40, RGB(240, 200, 90)\n    DrawParticles\n    DrawText 36, 160, \"normal\", RGB(255, 255, 255)\n    DrawText 148, 160, \"add\", RGB(255, 255, 255)\n    DrawText 228, 160, \"multiply\", RGB(255, 255, 255)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 90,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-5dc98eb175f42cce.png"
+    },
+    {
+      "id": "reference-p-5",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 231,
+      "title": "Example P.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The emitter holds 100 particles, so the second burst fills it and the rest is dropped\nDim pop As Integer = CreateParticles(100)\nParticleBurst pop, 60\nPrint \"after 60: \" & ParticleCount(pop)\nParticleBurst pop, 250\nPrint \"after 250 more: \" & ParticleCount(pop)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "after 60: 60\nafter 250 more: 100\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-p-6",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 271,
+      "title": "Three bursts from one emitter",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' One explosion emitter bursts at three places, a quarter of a second apart\nScreen 320, 180\nDim boom As Integer = ParticlePreset(\"explosion\", 0, 0, 0.5)\nDim frame As Integer\nFor frame = 1 To 45\n    If frame = 1 Then ParticleBurstAt boom, 70, 90, 120\n    If frame = 15 Then ParticleBurstAt boom, 160, 70, 120\n    If frame = 30 Then ParticleBurstAt boom, 250, 100, 120\n    UpdateParticles\n    Cls RGB(10, 8, 20)\n    DrawParticles boom\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 45,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-758e0b30277145d2.png"
+    },
+    {
+      "id": "reference-p-7",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 319,
+      "title": "Bounce, stick and die",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Three emitters drop dots onto the same ground, each with its own mode\nScreen 320, 180\nDim floor As Integer = ParticleGround(140)\nDim modes(2) As String\nmodes(0) = \"bounce\"\nmodes(1) = \"stick\"\nmodes(2) = \"die\"\nDim i As Integer\nDim dots As Integer\nFor i = 0 To 2\n    dots = CreateParticles(300)\n    ParticlePosition dots, 60 + i * 100, 20, True\n    ParticleShape dots, \"line\", 60, 0\n    ParticleRate dots, 60, 4\n    ParticleMotion dots, 20, 90, 10, 0, 300\n    ParticleLook dots, RGB(255, 210, 120), RGB(255, 120, 60), 5, 5\n    ParticleFade dots, 1, 1, 0, 0\n    ParticleCollide dots, modes(i), 0.6\nNext\nDim frame As Integer\nFor frame = 1 To 90\n    UpdateParticles\n    Cls RGB(14, 16, 32)\n    Rect 0, 140, 320, 40, RGB(40, 44, 70)\n    DrawParticles\n    DrawText 36, 152, \"bounce\", RGB(220, 220, 240)\n    DrawText 140, 152, \"stick\", RGB(220, 220, 240)\n    DrawText 248, 152, \"die\", RGB(220, 220, 240)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 90,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-36cd7b2c8fc3aac2.png"
+    },
+    {
+      "id": "reference-p-8",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 380,
+      "title": "Example P.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Two emitters, counted one by one and together\nDim sparks As Integer = CreateParticles(100)\nDim smoke As Integer = CreateParticles(100)\nParticleBurst sparks, 30\nParticleBurst smoke, 20\nPrint \"sparks \" & ParticleCount(sparks) & \", smoke \" & ParticleCount(smoke) & \", all \" & ParticleCount()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "sparks 30, smoke 20, all 50\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-p-9",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 421,
+      "title": "The same burst without drag and with a drag of 3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Left: no drag, the ring keeps growing. Right: a drag of 3, the ring slows down and hangs\nScreen 320, 180\nDim loose As Integer = CreateParticles(300)\nDim held As Integer = CreateParticles(300)\nParticlePosition loose, 90, 90, True\nParticlePosition held, 230, 90, True\nParticleMotion loose, 120, 0, 180, 0, 0, 0\nParticleMotion held, 120, 0, 180, 0, 0, 0\nParticleRate loose, 0, 2\nParticleRate held, 0, 2\nParticleLook loose, RGB(255, 200, 90), RGB(255, 90, 40), 5, 3\nParticleLook held, RGB(120, 220, 255), RGB(60, 90, 255), 5, 3\nParticleDrag held, 3\nParticleBurst loose, 200\nParticleBurst held, 200\nDim frame As Integer\nFor frame = 1 To 40\n    UpdateParticles\n    Cls RGB(10, 10, 24)\n    DrawParticles\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 40,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-9c828f7b90554b12.png"
+    },
+    {
+      "id": "reference-p-10",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 476,
+      "title": "Hard edges on the left, soft fades on the right",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The same rising dots, solid on the left and faded on the right\nScreen 320, 180\nDim hard As Integer = CreateParticles(400)\nDim soft As Integer = CreateParticles(400)\nParticlePosition hard, 100, 170, True\nParticlePosition soft, 220, 170, True\nParticleRate hard, 80, 2\nParticleRate soft, 80, 2\nParticleMotion hard, 70, 270, 6, 0, 0, 0\nParticleMotion soft, 70, 270, 6, 0, 0, 0\nParticleLook hard, RGB(255, 190, 90), RGB(255, 190, 90), 7, 7\nParticleLook soft, RGB(255, 190, 90), RGB(255, 190, 90), 7, 7\nParticleFade hard, 1, 1, 0, 0\nParticleFade soft, 1, 0, 0.5, 0.3\nDim frame As Integer\nFor frame = 1 To 120\n    UpdateParticles\n    Cls RGB(12, 12, 28)\n    DrawParticles\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 120,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-8fd47ea5f7c9f7f2.png"
+    },
+    {
+      "id": "reference-p-11",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 529,
+      "title": "Three shapes, picked at random",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A sheet of three 6 by 6 frames: a square, a plus and a dot\nScreen 320, 180\nDim sheet As Integer = CreateImage(18, 6)\nDim x As Integer\nDim y As Integer\nFor y = 0 To 5\n    For x = 0 To 5\n        SetPixel sheet, x, y, RGB(255, 255, 255)\n        If x = 2 Or x = 3 Or y = 2 Or y = 3 Then SetPixel sheet, 6 + x, y, RGB(255, 255, 255)\n        If x >= 2 And x <= 3 And y >= 2 And y <= 3 Then SetPixel sheet, 12 + x, y, RGB(255, 255, 255)\n    Next\nNext\nSetFrames sheet, 6, 6\nDim flakes As Integer = CreateParticles(500, sheet)\nParticlePosition flakes, 160, -10, True\nParticleShape flakes, \"line\", 340, 0\nParticleRate flakes, 120, 3\nParticleMotion flakes, 80, 90, 20, 0, 20\nParticleLook flakes, RGB(255, 255, 255), RGB(160, 200, 255), 12, 12\nParticleFrames flakes, 0, 2, 0\nParticleSpin flakes, -120, 120\nParticleBlend flakes, 0\nDim frame As Integer\nFor frame = 1 To 90\n    UpdateParticles\n    Cls RGB(16, 24, 48)\n    DrawParticles\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 90,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-1bddcca6e5ece4a6.png"
+    },
+    {
+      "id": "reference-p-12",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 590,
+      "title": "Example P.12",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Two emitters drop 40 particles onto one ground; one emitter bounces, the other dies\nDim floor As Integer = ParticleGround(5)\nDim balls As Integer = CreateParticles(40)\nDim drops As Integer = CreateParticles(40)\nParticleMotion balls, 100, 90, 0, 0, 0, 0\nParticleMotion drops, 100, 90, 0, 0, 0, 0\nParticleCollide balls, \"bounce\"\nParticleCollide drops, \"die\"\nParticleBurst balls, 40\nParticleBurst drops, 40\nUpdateParticles 0.03125\nUpdateParticles 0.03125\nPrint \"ground \" & floor & \": bounced \" & ParticleCount(balls) & \", died \" & (40 - ParticleCount(drops))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "ground 257: bounced 40, died 40\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-p-13",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 641,
+      "title": "A column that turns blue at once",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' At frame 60, ParticleLook gives the column new colours, and every live particle changes\nScreen 320, 180\nDim column As Integer = CreateParticles(500)\nParticlePosition column, 160, 170, True\nParticleShape column, \"line\", 30, 0\nParticleRate column, 120, 1.5\nParticleMotion column, 90, 270, 4, 0, 0\nParticleLook column, RGB(255, 255, 220), RGB(120, 0, 0), 12, 3, RGB(255, 170, 40)\nDim frame As Integer\nFor frame = 1 To 90\n    If frame = 60 Then ParticleLook column, RGB(230, 250, 255), RGB(0, 0, 120), 12, 3, RGB(60, 150, 255)\n    UpdateParticles\n    Cls RGB(8, 8, 20)\n    DrawParticles\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 90,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-1a82614450247392.png"
+    },
+    {
+      "id": "reference-p-14",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 692,
+      "title": "Two fountains, one in a side wind",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Both fountains are alike, but the right one also has a gravity to the right\nScreen 320, 180\nDim calm As Integer = CreateParticles(500)\nDim windy As Integer = CreateParticles(500)\nParticlePosition calm, 90, 170, True\nParticlePosition windy, 210, 170, True\nParticleRate calm, 120, 1.6\nParticleRate windy, 120, 1.6\nParticleMotion calm, 160, 270, 10, 0, 200\nParticleMotion windy, 160, 270, 10, 60, 200\nParticleLook calm, RGB(160, 230, 255), RGB(40, 90, 220), 6, 2\nParticleLook windy, RGB(160, 230, 255), RGB(40, 90, 220), 6, 2\nDim frame As Integer\nFor frame = 1 To 90\n    UpdateParticles\n    Cls RGB(8, 12, 28)\n    DrawParticles\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 90,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-99cefb461036d0db.png"
+    },
+    {
+      "id": "reference-p-15",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 746,
+      "title": "Example P.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A link to itself: every spark that dies of age bursts 2 new sparks, until the emitter is full\nDim sparks As Integer = CreateParticles(50)\nParticleRate sparks, 0, 0.2\nParticleOnDeath sparks, sparks, 2\nParticleBurst sparks, 10\nDim i As Integer\nFor i = 1 To 12\n    UpdateParticles 0.0625\n    If i Mod 4 = 0 Then Print \"after \" & i & \" updates: \" & ParticleCount(sparks)\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "after 4 updates: 20\nafter 8 updates: 40\nafter 12 updates: 50\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-p-16",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 795,
+      "title": "Example P.16",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each drop that dies on the ground bursts 2 splash particles\nDim floor As Integer = ParticleGround(5)\nDim drops As Integer = CreateParticles(40)\nDim splash As Integer = CreateParticles(100)\nParticleMotion drops, 100, 90, 0, 0, 0, 0\nParticleCollide drops, \"die\"\nParticleOnHit drops, splash, 2\nParticleBurst drops, 40\nUpdateParticles 0.03125\nPrint \"after 1 update: \" & ParticleCount(drops) & \" drops, \" & ParticleCount(splash) & \" splashes\"\nUpdateParticles 0.03125\nPrint \"after 2 updates: \" & ParticleCount(drops) & \" drops, \" & ParticleCount(splash) & \" splashes\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "after 1 update: 40 drops, 0 splashes\nafter 2 updates: 0 drops, 80 splashes\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-p-17",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 842,
+      "title": "A trail, and jumps without one",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Both emitters fly right at 480 pixels per second; the top one leaves a trail, the bottom one jumps\nScreen 320, 180\nDim smooth As Integer = CreateParticles(600)\nDim beads As Integer = CreateParticles(600)\nParticleRate smooth, 300, 1\nParticleRate beads, 300, 1\nParticleMotion smooth, 0, 0, 0, 0, 0, 0\nParticleMotion beads, 0, 0, 0, 0, 0, 0\nParticleLook smooth, RGB(255, 230, 140), RGB(255, 90, 30), 6, 2\nParticleLook beads, RGB(140, 230, 255), RGB(30, 90, 255), 6, 2\nParticlePosition smooth, 10, 60, True\nParticlePosition beads, 10, 120, True\nDim frame As Integer\nFor frame = 1 To 36\n    ParticlePosition smooth, 10 + frame * 8, 60\n    ParticlePosition beads, 10 + frame * 8, 120, True\n    UpdateParticles\n    Cls RGB(10, 10, 24)\n    DrawParticles\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 36,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-40c8ff6e47ecde42.png"
+    },
+    {
+      "id": "reference-p-18",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 912,
+      "title": "Four presets at a smaller scale",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Fire, smoke and magic run by themselves; the explosion waits for bursts\nScreen 320, 180\nDim fire As Integer = ParticlePreset(\"fire\", 50, 150, 0.6)\nDim smoke As Integer = ParticlePreset(\"smoke\", 130, 150, 0.6)\nDim magic As Integer = ParticlePreset(\"magic\", 210, 100, 0.8)\nDim boom As Integer = ParticlePreset(\"explosion\", 280, 90, 0.5)\nDim frame As Integer\nFor frame = 1 To 120\n    If frame Mod 40 = 30 Then ParticleBurst boom, 150\n    UpdateParticles\n    Cls RGB(10, 10, 26)\n    DrawParticles\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 120,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-db26ff771e2e8a51.png"
+    },
+    {
+      "id": "reference-p-19",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 929,
+      "title": "Example P.19",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: there is no preset called lava\nDim lava As Integer = ParticlePreset(\"lava\", 160, 90)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-p-20",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 964,
+      "title": "Example P.20",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' 40 particles per second for half a second, then the stream stops\nDim stream As Integer = CreateParticles(200)\nParticleRate stream, 40\nDim i As Integer\nFor i = 1 To 8\n    UpdateParticles 0.0625\nNext\nPrint \"after 8 updates of 1/16 second: \" & ParticleCount(stream)\nParticleRate stream, 0\nUpdateParticles 0.0625\nUpdateParticles 0.0625\nPrint \"after 2 more without a rate: \" & ParticleCount(stream)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "after 8 updates of 1/16 second: 20\nafter 2 more without a rate: 20\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-p-21",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 1016,
+      "title": "The five shapes",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each emitter bursts 200 dots that do not move, so the picture shows where particles start\nScreen 320, 180\nDim names(4) As String\nDim wide(4) As Double\nDim high(4) As Double\nnames(0) = \"point\"\nnames(1) = \"line\"\nnames(2) = \"circle\"\nnames(3) = \"ring\"\nnames(4) = \"rect\"\nwide(1) = 48\nwide(2) = 24\nhigh(2) = 24\nwide(3) = 24\nhigh(3) = 24\nwide(4) = 44\nhigh(4) = 44\nDim i As Integer\nDim dots As Integer\nFor i = 0 To 4\n    dots = CreateParticles(200)\n    ParticlePosition dots, 32 + i * 64, 80, True\n    ParticleShape dots, names(i), wide(i), high(i)\n    ParticleMotion dots, 0, 0, 0, 0, 0, 0\n    ParticleFade dots, 1, 1, 0, 0\n    ParticleLook dots, RGB(130, 210, 255), RGB(130, 210, 255), 3, 3\n    ParticleBurst dots, 200\nNext\nCls RGB(10, 14, 30)\nDrawParticles\nFor i = 0 To 4\n    DrawText 14 + i * 64, 136, names(i), RGB(210, 210, 230)\nNext\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-818963998e95343c.png"
+    },
+    {
+      "id": "reference-p-22",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 1081,
+      "title": "Confetti that tumbles",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Small white squares, tinted three ways, turn as they fall\nScreen 320, 180\nDim chip As Integer = CreateImage(4, 4)\nDim x As Integer\nDim y As Integer\nFor y = 0 To 3\n    For x = 0 To 3\n        SetPixel chip, x, y, RGB(255, 255, 255)\n    Next\nNext\nDim tints(2) As Integer\ntints(0) = RGB(255, 80, 120)\ntints(1) = RGB(80, 220, 140)\ntints(2) = RGB(255, 210, 60)\nDim i As Integer\nDim confetti As Integer\nFor i = 0 To 2\n    confetti = CreateParticles(300, chip)\n    ParticlePosition confetti, 160, 40, True\n    ParticleRate confetti, 0, 2.5\n    ParticleMotion confetti, 160, 270, 70, 0, 160\n    ParticleLook confetti, tints(i), tints(i), 7, 7, -1, 0.4\n    ParticleSpin confetti, -400, 400\n    ParticleDrag confetti, 1.2\n    ParticleBlend confetti, 0\n    ParticleFade confetti, 1, 1, 0, 0.2\n    ParticleBurst confetti, 90\nNext\nDim frame As Integer\nFor frame = 1 To 90\n    UpdateParticles\n    Cls RGB(24, 22, 40)\n    DrawParticles\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 90,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-9fdb4c5a92c1279c.png"
+    },
+    {
+      "id": "reference-p-23",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 1150,
+      "title": "Example P.23",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The particles fly right into a wall 5 pixels away and die there\nDim block As Integer = ParticleWall(5, -10, 10, 20)\nDim darts As Integer = CreateParticles(30)\nParticleMotion darts, 100, 0, 0, 0, 0, 0\nParticleCollide darts, \"die\"\nParticleBurst darts, 30\nUpdateParticles 0.03125\nPrint \"after 1 update: \" & ParticleCount(darts)\nUpdateParticles 0.03125\nPrint \"after 2 updates: \" & ParticleCount(darts)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "after 1 update: 30\nafter 2 updates: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-p-24",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 1198,
+      "title": "Smoke that meets a wind high up",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Above the line at y = 110, a wind pushes the smoke to the right\nScreen 320, 180\nDim smoke As Integer = ParticlePreset(\"smoke\", 90, 170, 0.8)\nDim gust As Integer = ParticleWind(90, 0, 0, 0, 320, 110)\nDim frame As Integer\nFor frame = 1 To 150\n    UpdateParticles\n    Cls RGB(150, 180, 210)\n    Line 0, 110, 320, 110, RGB(120, 150, 180)\n    DrawParticles smoke\n    Flip\nNext\nFreeParticleZone gust\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 150,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-70e964ff7ea65207.png"
+    },
+    {
+      "id": "reference-p-25",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 1241,
+      "title": "Gusts that come and go",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The wind rises and falls in a triangle wave, and the snow sways with it\nScreen 320, 180\nDim snow As Integer = ParticlePreset(\"snow\", 160, -6)\nDim breeze As Integer = ParticleWind(0, 0)\nDim frame As Integer\nDim phase As Integer\nFor frame = 1 To 180\n    phase = frame Mod 60\n    If phase < 30 Then\n        ParticleZoneForce breeze, phase * 4 - 60\n    Else\n        ParticleZoneForce breeze, 180 - phase * 4\n    End If\n    UpdateParticles\n    Cls RGB(20, 28, 52)\n    DrawParticles snow\n    Flip\nNext\nFreeParticleZone breeze\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 180,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-b81a04152edf7de3.png"
+    },
+    {
+      "id": "reference-p-26",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 1263,
+      "title": "Example P.26",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: a ground has no force to change\nDim floor As Integer = ParticleGround(170)\nParticleZoneForce floor, 50\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-p-27",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 1286,
+      "title": "Example P.27",
       "files": [
         {
           "name": "main.bas",
@@ -29072,11 +30238,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-4",
+      "id": "reference-p-28",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 129,
-      "title": "Example P.4",
+      "line": 1309,
+      "title": "Example P.28",
       "files": [
         {
           "name": "main.bas",
@@ -29094,11 +30260,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-5",
+      "id": "reference-p-29",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 166,
-      "title": "Example P.5",
+      "line": 1346,
+      "title": "Example P.29",
       "files": [
         {
           "name": "main.bas",
@@ -29116,11 +30282,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-6",
+      "id": "reference-p-30",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 187,
-      "title": "Example P.6",
+      "line": 1367,
+      "title": "Example P.30",
       "files": [
         {
           "name": "main.bas",
@@ -29138,11 +30304,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-7",
+      "id": "reference-p-31",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 220,
-      "title": "Example P.7",
+      "line": 1400,
+      "title": "Example P.31",
       "files": [
         {
           "name": "main.bas",
@@ -29160,11 +30326,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-8",
+      "id": "reference-p-32",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 248,
-      "title": "Example P.8",
+      "line": 1428,
+      "title": "Example P.32",
       "files": [
         {
           "name": "main.bas",
@@ -29182,11 +30348,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-9",
+      "id": "reference-p-33",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 287,
-      "title": "Example P.9",
+      "line": 1467,
+      "title": "Example P.33",
       "files": [
         {
           "name": "main.bas",
@@ -29204,11 +30370,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-10",
+      "id": "reference-p-34",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 314,
-      "title": "Example P.10",
+      "line": 1494,
+      "title": "Example P.34",
       "files": [
         {
           "name": "main.bas",
@@ -29226,11 +30392,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-11",
+      "id": "reference-p-35",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 366,
-      "title": "Example P.11",
+      "line": 1546,
+      "title": "Example P.35",
       "files": [
         {
           "name": "main.bas",
@@ -29248,11 +30414,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-12",
+      "id": "reference-p-36",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 409,
-      "title": "Example P.12",
+      "line": 1589,
+      "title": "Example P.36",
       "files": [
         {
           "name": "main.bas",
@@ -29270,11 +30436,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-13",
+      "id": "reference-p-37",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 440,
-      "title": "Example P.13",
+      "line": 1620,
+      "title": "Example P.37",
       "files": [
         {
           "name": "main.bas",
@@ -29292,11 +30458,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-14",
+      "id": "reference-p-38",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 478,
-      "title": "Example P.14",
+      "line": 1658,
+      "title": "Example P.38",
       "files": [
         {
           "name": "main.bas",
@@ -29314,11 +30480,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-15",
+      "id": "reference-p-39",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 490,
-      "title": "Example P.15",
+      "line": 1670,
+      "title": "Example P.39",
       "files": [
         {
           "name": "main.bas",
@@ -29336,10 +30502,10 @@
       "image": ""
     },
     {
-      "id": "reference-p-16",
+      "id": "reference-p-40",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 525,
+      "line": 1705,
       "title": "A triangle outline",
       "files": [
         {
@@ -29358,11 +30524,11 @@
       "image": "img/ex-13b17477485eec32.png"
     },
     {
-      "id": "reference-p-17",
+      "id": "reference-p-41",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 563,
-      "title": "Example P.17",
+      "line": 1743,
+      "title": "Example P.41",
       "files": [
         {
           "name": "main.bas",
@@ -29380,11 +30546,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-18",
+      "id": "reference-p-42",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 608,
-      "title": "Example P.18",
+      "line": 1788,
+      "title": "Example P.42",
       "files": [
         {
           "name": "main.bas",
@@ -29402,11 +30568,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-19",
+      "id": "reference-p-43",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 632,
-      "title": "Example P.19",
+      "line": 1812,
+      "title": "Example P.43",
       "files": [
         {
           "name": "main.bas",
@@ -29424,10 +30590,10 @@
       "image": ""
     },
     {
-      "id": "reference-p-20",
+      "id": "reference-p-44",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 686,
+      "line": 1866,
       "title": "A colour square drawn pixel by pixel",
       "files": [
         {
@@ -29446,11 +30612,11 @@
       "image": "img/ex-9ef121a19029688c.png"
     },
     {
-      "id": "reference-p-21",
+      "id": "reference-p-45",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 763,
-      "title": "Example P.21",
+      "line": 1943,
+      "title": "Example P.45",
       "files": [
         {
           "name": "main.bas",
@@ -29468,11 +30634,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-22",
+      "id": "reference-p-46",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 778,
-      "title": "Example P.22",
+      "line": 1958,
+      "title": "Example P.46",
       "files": [
         {
           "name": "main.bas",
@@ -29490,11 +30656,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-23",
+      "id": "reference-p-47",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 800,
-      "title": "Example P.23",
+      "line": 1980,
+      "title": "Example P.47",
       "files": [
         {
           "name": "main.bas",
@@ -29512,11 +30678,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-24",
+      "id": "reference-p-48",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 813,
-      "title": "Example P.24",
+      "line": 1993,
+      "title": "Example P.48",
       "files": [
         {
           "name": "main.bas",
@@ -29534,11 +30700,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-25",
+      "id": "reference-p-49",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 824,
-      "title": "Example P.25",
+      "line": 2004,
+      "title": "Example P.49",
       "files": [
         {
           "name": "main.bas",
@@ -29556,11 +30722,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-26",
+      "id": "reference-p-50",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 833,
-      "title": "Example P.26",
+      "line": 2013,
+      "title": "Example P.50",
       "files": [
         {
           "name": "main.bas",
@@ -29578,11 +30744,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-27",
+      "id": "reference-p-51",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 877,
-      "title": "Example P.27",
+      "line": 2057,
+      "title": "Example P.51",
       "files": [
         {
           "name": "main.bas",
@@ -29600,11 +30766,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-28",
+      "id": "reference-p-52",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 894,
-      "title": "Example P.28",
+      "line": 2074,
+      "title": "Example P.52",
       "files": [
         {
           "name": "main.bas",
@@ -29622,11 +30788,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-29",
+      "id": "reference-p-53",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 919,
-      "title": "Example P.29",
+      "line": 2099,
+      "title": "Example P.53",
       "files": [
         {
           "name": "main.bas",
@@ -29644,11 +30810,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-30",
+      "id": "reference-p-54",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 969,
-      "title": "Example P.30",
+      "line": 2149,
+      "title": "Example P.54",
       "files": [
         {
           "name": "main.bas",
@@ -29666,11 +30832,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-31",
+      "id": "reference-p-55",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 995,
-      "title": "Example P.31",
+      "line": 2175,
+      "title": "Example P.55",
       "files": [
         {
           "name": "main.bas",
@@ -29688,11 +30854,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-32",
+      "id": "reference-p-56",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 1033,
-      "title": "Example P.32",
+      "line": 2213,
+      "title": "Example P.56",
       "files": [
         {
           "name": "main.bas",
@@ -30461,7 +31627,7 @@
       "id": "reference-r-25",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 803,
+      "line": 805,
       "title": "Example R.25",
       "files": [
         {
@@ -30483,7 +31649,7 @@
       "id": "reference-r-26",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 839,
+      "line": 843,
       "title": "Example R.26",
       "files": [
         {
@@ -34553,8 +35719,52 @@
       "id": "reference-u-12",
       "chapter": "reference-u",
       "source": "en/ref/u.md",
-      "line": 376,
+      "line": 382,
       "title": "Example U.12",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A step of 1 second counts as 0.1, so particles with a life of 0.25 seconds survive it\nDim puff As Integer = CreateParticles(100)\nParticleRate puff, 0, 0.25\nParticleBurst puff, 40\nUpdateParticles 1\nPrint \"after a step of 1 second: \" & ParticleCount(puff)\nUpdateParticles 0.1\nUpdateParticles 0.1\nPrint \"after two more steps of 0.1: \" & ParticleCount(puff)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "after a step of 1 second: 40\nafter two more steps of 0.1: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-u-13",
+      "chapter": "reference-u",
+      "source": "en/ref/u.md",
+      "line": 398,
+      "title": "Example U.13",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: a time step cannot be negative; only -1 has a meaning\nDim fx As Integer = CreateParticles(10)\nUpdateParticles -2\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-u-14",
+      "chapter": "reference-u",
+      "source": "en/ref/u.md",
+      "line": 426,
+      "title": "Example U.14",
       "files": [
         {
           "name": "main.bas",
@@ -34572,11 +35782,11 @@
       "image": ""
     },
     {
-      "id": "reference-u-13",
+      "id": "reference-u-15",
       "chapter": "reference-u",
       "source": "en/ref/u.md",
-      "line": 405,
-      "title": "Example U.13",
+      "line": 455,
+      "title": "Example U.15",
       "files": [
         {
           "name": "main.bas",
@@ -34594,11 +35804,11 @@
       "image": ""
     },
     {
-      "id": "reference-u-14",
+      "id": "reference-u-16",
       "chapter": "reference-u",
       "source": "en/ref/u.md",
-      "line": 440,
-      "title": "Example U.14",
+      "line": 490,
+      "title": "Example U.16",
       "files": [
         {
           "name": "main.bas",
@@ -34616,11 +35826,11 @@
       "image": ""
     },
     {
-      "id": "reference-u-15",
+      "id": "reference-u-17",
       "chapter": "reference-u",
       "source": "en/ref/u.md",
-      "line": 473,
-      "title": "Example U.15",
+      "line": 523,
+      "title": "Example U.17",
       "files": [
         {
           "name": "main.bas",

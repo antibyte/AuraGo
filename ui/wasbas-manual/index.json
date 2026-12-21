@@ -2261,6 +2261,114 @@
       "chapter": "camera",
       "title": "Exercise 5"
     },
+    "particles": {
+      "chapter": "particles",
+      "title": "2D particles"
+    },
+    "particles--emitters-and-particles": {
+      "chapter": "particles",
+      "title": "Emitters and particles"
+    },
+    "particles--the-frame-loop": {
+      "chapter": "particles",
+      "title": "The frame loop"
+    },
+    "particles--shaping-an-effect": {
+      "chapter": "particles",
+      "title": "Shaping an effect"
+    },
+    "particles--presets": {
+      "chapter": "particles",
+      "title": "Presets"
+    },
+    "particles--layers-and-the-camera": {
+      "chapter": "particles",
+      "title": "Layers and the camera"
+    },
+    "particles--images-and-frames": {
+      "chapter": "particles",
+      "title": "Images and frames"
+    },
+    "particles--zones": {
+      "chapter": "particles",
+      "title": "Zones"
+    },
+    "particles--collision": {
+      "chapter": "particles",
+      "title": "Collision"
+    },
+    "particles--chains-of-emitters": {
+      "chapter": "particles",
+      "title": "Chains of emitters"
+    },
+    "particles--limits-and-errors": {
+      "chapter": "particles",
+      "title": "Limits and errors"
+    },
+    "particles--speed": {
+      "chapter": "particles",
+      "title": "Speed"
+    },
+    "particles--the-same-result-on-every-run": {
+      "chapter": "particles",
+      "title": "The same result on every run"
+    },
+    "particles--the-commands-at-a-glance": {
+      "chapter": "particles",
+      "title": "The commands at a glance"
+    },
+    "particles--common-mistakes": {
+      "chapter": "particles",
+      "title": "Common mistakes"
+    },
+    "particles--nothing-moves": {
+      "chapter": "particles",
+      "title": "Nothing moves"
+    },
+    "particles--smears-instead-of-particles": {
+      "chapter": "particles",
+      "title": "Smears instead of particles"
+    },
+    "particles--a-handle-after-freeparticles": {
+      "chapter": "particles",
+      "title": "A handle after FreeParticles"
+    },
+    "particles--a-word-that-is-not-a-shape": {
+      "chapter": "particles",
+      "title": "A word that is not a shape"
+    },
+    "particles--sparks-that-pass-through-a-wall": {
+      "chapter": "particles",
+      "title": "Sparks that pass through a wall"
+    },
+    "particles--rain-that-falls-through-the-floor": {
+      "chapter": "particles",
+      "title": "Rain that falls through the floor"
+    },
+    "particles--summary": {
+      "chapter": "particles",
+      "title": "Summary"
+    },
+    "particles--exercises": {
+      "chapter": "particles",
+      "title": "Exercises"
+    },
+    "particles--solutions": {
+      "chapter": "particles",
+      "title": "Solutions"
+    },
+    "particles--exercise-1": {
+      "chapter": "particles",
+      "title": "Exercise 1"
+    },
+    "particles--exercise-2": {
+      "chapter": "particles",
+      "title": "Exercise 2"
+    },
+    "particles--exercise-3": {
+      "chapter": "particles",
+      "title": "Exercise 3"
+    },
     "sound": {
       "chapter": "sound",
       "title": "Sound"
@@ -6389,6 +6497,34 @@
       "chapter": "reference-c",
       "title": "See also"
     },
+    "ref-createparticles": {
+      "chapter": "reference-c",
+      "title": "CreateParticles"
+    },
+    "ref-createparticles--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-createparticles--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-createparticles--errors": {
+      "chapter": "reference-c",
+      "title": "Errors"
+    },
+    "ref-createparticles--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-createparticles--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-createparticles--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
     "ref-createpivot": {
       "chapter": "reference-c",
       "title": "CreatePivot"
@@ -7234,6 +7370,30 @@
       "title": "Example"
     },
     "ref-drawimage--see-also": {
+      "chapter": "reference-d",
+      "title": "See also"
+    },
+    "ref-drawparticles": {
+      "chapter": "reference-d",
+      "title": "DrawParticles"
+    },
+    "ref-drawparticles--parameters": {
+      "chapter": "reference-d",
+      "title": "Parameters"
+    },
+    "ref-drawparticles--errors": {
+      "chapter": "reference-d",
+      "title": "Errors"
+    },
+    "ref-drawparticles--remarks": {
+      "chapter": "reference-d",
+      "title": "Remarks"
+    },
+    "ref-drawparticles--example": {
+      "chapter": "reference-d",
+      "title": "Example"
+    },
+    "ref-drawparticles--see-also": {
       "chapter": "reference-d",
       "title": "See also"
     },
@@ -9306,6 +9466,54 @@
       "title": "Example"
     },
     "ref-freeimage--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-freeparticles": {
+      "chapter": "reference-f",
+      "title": "FreeParticles"
+    },
+    "ref-freeparticles--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-freeparticles--errors": {
+      "chapter": "reference-f",
+      "title": "Errors"
+    },
+    "ref-freeparticles--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-freeparticles--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-freeparticles--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-freeparticlezone": {
+      "chapter": "reference-f",
+      "title": "FreeParticleZone"
+    },
+    "ref-freeparticlezone--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-freeparticlezone--errors": {
+      "chapter": "reference-f",
+      "title": "Errors"
+    },
+    "ref-freeparticlezone--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-freeparticlezone--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-freeparticlezone--see-also": {
       "chapter": "reference-f",
       "title": "See also"
     },
@@ -13629,6 +13837,30 @@
       "chapter": "reference-m",
       "title": "See also"
     },
+    "ref-moveparticlezone": {
+      "chapter": "reference-m",
+      "title": "MoveParticleZone"
+    },
+    "ref-moveparticlezone--parameters": {
+      "chapter": "reference-m",
+      "title": "Parameters"
+    },
+    "ref-moveparticlezone--errors": {
+      "chapter": "reference-m",
+      "title": "Errors"
+    },
+    "ref-moveparticlezone--remarks": {
+      "chapter": "reference-m",
+      "title": "Remarks"
+    },
+    "ref-moveparticlezone--example": {
+      "chapter": "reference-m",
+      "title": "Example"
+    },
+    "ref-moveparticlezone--see-also": {
+      "chapter": "reference-m",
+      "title": "See also"
+    },
     "ref-mybase": {
       "chapter": "reference-m",
       "title": "MyBase"
@@ -14294,6 +14526,558 @@
       "title": "Example"
     },
     "ref-palette--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particleattractor": {
+      "chapter": "reference-p",
+      "title": "ParticleAttractor"
+    },
+    "ref-particleattractor--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particleattractor--returns": {
+      "chapter": "reference-p",
+      "title": "Returns"
+    },
+    "ref-particleattractor--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particleattractor--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particleattractor--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particleattractor--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particleblend": {
+      "chapter": "reference-p",
+      "title": "ParticleBlend"
+    },
+    "ref-particleblend--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particleblend--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particleblend--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particleblend--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particleblend--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particleburst": {
+      "chapter": "reference-p",
+      "title": "ParticleBurst"
+    },
+    "ref-particleburst--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particleburst--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particleburst--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particleburst--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particleburst--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particleburstat": {
+      "chapter": "reference-p",
+      "title": "ParticleBurstAt"
+    },
+    "ref-particleburstat--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particleburstat--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particleburstat--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particleburstat--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particleburstat--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particlecollide": {
+      "chapter": "reference-p",
+      "title": "ParticleCollide"
+    },
+    "ref-particlecollide--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particlecollide--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particlecollide--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particlecollide--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particlecollide--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particlecount": {
+      "chapter": "reference-p",
+      "title": "ParticleCount"
+    },
+    "ref-particlecount--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particlecount--returns": {
+      "chapter": "reference-p",
+      "title": "Returns"
+    },
+    "ref-particlecount--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particlecount--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particlecount--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particlecount--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particledrag": {
+      "chapter": "reference-p",
+      "title": "ParticleDrag"
+    },
+    "ref-particledrag--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particledrag--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particledrag--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particledrag--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particledrag--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particlefade": {
+      "chapter": "reference-p",
+      "title": "ParticleFade"
+    },
+    "ref-particlefade--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particlefade--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particlefade--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particlefade--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particlefade--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particleframes": {
+      "chapter": "reference-p",
+      "title": "ParticleFrames"
+    },
+    "ref-particleframes--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particleframes--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particleframes--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particleframes--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particleframes--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particleground": {
+      "chapter": "reference-p",
+      "title": "ParticleGround"
+    },
+    "ref-particleground--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particleground--returns": {
+      "chapter": "reference-p",
+      "title": "Returns"
+    },
+    "ref-particleground--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particleground--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particleground--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particleground--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particlelook": {
+      "chapter": "reference-p",
+      "title": "ParticleLook"
+    },
+    "ref-particlelook--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particlelook--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particlelook--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particlelook--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particlelook--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particlemotion": {
+      "chapter": "reference-p",
+      "title": "ParticleMotion"
+    },
+    "ref-particlemotion--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particlemotion--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particlemotion--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particlemotion--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particlemotion--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particleondeath": {
+      "chapter": "reference-p",
+      "title": "ParticleOnDeath"
+    },
+    "ref-particleondeath--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particleondeath--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particleondeath--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particleondeath--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particleondeath--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particleonhit": {
+      "chapter": "reference-p",
+      "title": "ParticleOnHit"
+    },
+    "ref-particleonhit--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particleonhit--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particleonhit--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particleonhit--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particleonhit--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particleposition": {
+      "chapter": "reference-p",
+      "title": "ParticlePosition"
+    },
+    "ref-particleposition--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particleposition--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particleposition--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particleposition--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particleposition--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particlepreset": {
+      "chapter": "reference-p",
+      "title": "ParticlePreset"
+    },
+    "ref-particlepreset--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particlepreset--returns": {
+      "chapter": "reference-p",
+      "title": "Returns"
+    },
+    "ref-particlepreset--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particlepreset--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particlepreset--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particlepreset--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particlerate": {
+      "chapter": "reference-p",
+      "title": "ParticleRate"
+    },
+    "ref-particlerate--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particlerate--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particlerate--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particlerate--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particlerate--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particleshape": {
+      "chapter": "reference-p",
+      "title": "ParticleShape"
+    },
+    "ref-particleshape--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particleshape--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particleshape--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particleshape--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particleshape--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particlespin": {
+      "chapter": "reference-p",
+      "title": "ParticleSpin"
+    },
+    "ref-particlespin--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particlespin--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particlespin--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particlespin--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particlespin--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particlewall": {
+      "chapter": "reference-p",
+      "title": "ParticleWall"
+    },
+    "ref-particlewall--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particlewall--returns": {
+      "chapter": "reference-p",
+      "title": "Returns"
+    },
+    "ref-particlewall--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particlewall--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particlewall--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particlewall--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particlewind": {
+      "chapter": "reference-p",
+      "title": "ParticleWind"
+    },
+    "ref-particlewind--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particlewind--returns": {
+      "chapter": "reference-p",
+      "title": "Returns"
+    },
+    "ref-particlewind--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particlewind--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particlewind--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particlewind--see-also": {
+      "chapter": "reference-p",
+      "title": "See also"
+    },
+    "ref-particlezoneforce": {
+      "chapter": "reference-p",
+      "title": "ParticleZoneForce"
+    },
+    "ref-particlezoneforce--parameters": {
+      "chapter": "reference-p",
+      "title": "Parameters"
+    },
+    "ref-particlezoneforce--errors": {
+      "chapter": "reference-p",
+      "title": "Errors"
+    },
+    "ref-particlezoneforce--remarks": {
+      "chapter": "reference-p",
+      "title": "Remarks"
+    },
+    "ref-particlezoneforce--example": {
+      "chapter": "reference-p",
+      "title": "Example"
+    },
+    "ref-particlezoneforce--see-also": {
       "chapter": "reference-p",
       "title": "See also"
     },
@@ -19181,6 +19965,30 @@
       "chapter": "reference-u",
       "title": "See also"
     },
+    "ref-updateparticles": {
+      "chapter": "reference-u",
+      "title": "UpdateParticles"
+    },
+    "ref-updateparticles--parameters": {
+      "chapter": "reference-u",
+      "title": "Parameters"
+    },
+    "ref-updateparticles--errors": {
+      "chapter": "reference-u",
+      "title": "Errors"
+    },
+    "ref-updateparticles--remarks": {
+      "chapter": "reference-u",
+      "title": "Remarks"
+    },
+    "ref-updateparticles--example": {
+      "chapter": "reference-u",
+      "title": "Example"
+    },
+    "ref-updateparticles--see-also": {
+      "chapter": "reference-u",
+      "title": "See also"
+    },
     "ref-urldecode": {
       "chapter": "reference-u",
       "title": "UrlDecode"
@@ -23303,6 +24111,7 @@
     "createimage": "ref-createimage",
     "createlight": "ref-createlight",
     "createmesh": "ref-createmesh",
+    "createparticles": "ref-createparticles",
     "createpivot": "ref-createpivot",
     "createplane": "ref-createplane",
     "createpoints": "ref-createpoints",
@@ -23342,6 +24151,7 @@
     "double": "ref-double",
     "draw": "ref-draw",
     "drawimage": "ref-drawimage",
+    "drawparticles": "ref-drawparticles",
     "drawsprite": "ref-drawsprite",
     "drawspritequad": "ref-drawspritequad",
     "drawtext": "ref-drawtext",
@@ -23447,6 +24257,8 @@
     "freeentity": "ref-freeentity",
     "freefile": "ref-freefile",
     "freeimage": "ref-freeimage",
+    "freeparticles": "ref-freeparticles",
+    "freeparticlezone": "ref-freeparticlezone",
     "freesound": "ref-freesound",
     "freetexture": "ref-freetexture",
     "function": "ref-function",
@@ -23720,6 +24532,7 @@
     "mousey": "ref-mousey",
     "mousez": "ref-mousez",
     "moveentity": "ref-moveentity",
+    "moveparticlezone": "ref-moveparticlezone",
     "mybase": "ref-mybase",
     "narrate": "ref-narrate",
     "narrating": "ref-narrating",
@@ -23746,6 +24559,28 @@
     "orelse": "ref-orelse",
     "paint": "ref-paint",
     "palette": "ref-palette",
+    "particleattractor": "ref-particleattractor",
+    "particleblend": "ref-particleblend",
+    "particleburst": "ref-particleburst",
+    "particleburstat": "ref-particleburstat",
+    "particlecollide": "ref-particlecollide",
+    "particlecount": "ref-particlecount",
+    "particledrag": "ref-particledrag",
+    "particlefade": "ref-particlefade",
+    "particleframes": "ref-particleframes",
+    "particleground": "ref-particleground",
+    "particlelook": "ref-particlelook",
+    "particlemotion": "ref-particlemotion",
+    "particleondeath": "ref-particleondeath",
+    "particleonhit": "ref-particleonhit",
+    "particleposition": "ref-particleposition",
+    "particlepreset": "ref-particlepreset",
+    "particlerate": "ref-particlerate",
+    "particleshape": "ref-particleshape",
+    "particlespin": "ref-particlespin",
+    "particlewall": "ref-particlewall",
+    "particlewind": "ref-particlewind",
+    "particlezoneforce": "ref-particlezoneforce",
     "pdfcreate": "ref-pdfcreate",
     "physicsgravity": "ref-physicsgravity",
     "physicsstep": "ref-physicsstep",
@@ -24040,6 +24875,7 @@
     "understanding.reason": "cls-understanding-reason",
     "understanding.rejected": "cls-understanding-rejected",
     "until": "ref-until",
+    "updateparticles": "ref-updateparticles",
     "urldecode": "ref-urldecode",
     "urlencode": "ref-urlencode",
     "usecores": "ref-usecores",

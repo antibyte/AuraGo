@@ -1331,7 +1331,7 @@ list still holds 4</pre>
 <h4 id="ref-llmload--errors">Errors</h4>
 <p>A busy session refuses a second operation and leaves the first one running. Other failures are reported by <a class="wbm-xref" href="#ref-llmerror" data-anchor="ref-llmerror">LlmError</a>.</p>
 <h4 id="ref-llmload--remarks">Remarks</h4>
-<p>A new load releases the old session. A click is required to download or select a file. The browser checks the pinned download on every read. See <a class="wbm-xref" href="#ai-models" data-anchor="ai-models">ai-models</a> for device and memory limits.</p>
+<p>A new load releases the old session. A click is required to download or select a file, and only when no usable saved copy exists. The browser saves the pinned download once in IndexedDB and checks it once per page. A local file is not saved. See <a class="wbm-xref" href="#ai-models" data-anchor="ai-models">ai-models</a> for device and memory limits.</p>
 <h4 id="ref-llmload--example">Example</h4>
 <figure class="wbm-example" data-example="reference-l-45" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.45</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -1463,7 +1463,7 @@ list still holds 4</pre>
 <h4 id="ref-llmunload--errors">Errors</h4>
 <p>None.</p>
 <h4 id="ref-llmunload--remarks">Remarks</h4>
-<p>The player also releases the session at program exit. A verified download may remain in the browser cache. A local file must be selected again.</p>
+<p>The player also releases the session at program exit. A verified download stays in the browser's IndexedDB, so the next load uses it with no question. A local file must be selected again.</p>
 <h4 id="ref-llmunload--example">Example</h4>
 <figure class="wbm-example" data-example="reference-l-51" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Example L.51</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>

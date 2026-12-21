@@ -2961,6 +2961,145 @@
           ]
         },
         {
+          "id": "particles",
+          "label": "54",
+          "title": "2D particles",
+          "summary": "Sparks, fire, smoke, rain and fireworks from emitters, with presets, layers, zones, collision, chains of emitters, speed tips and the same result on every run.",
+          "file": "chapters/particles.html",
+          "sections": [
+            {
+              "id": "particles--emitters-and-particles",
+              "title": "Emitters and particles",
+              "level": 2
+            },
+            {
+              "id": "particles--the-frame-loop",
+              "title": "The frame loop",
+              "level": 2
+            },
+            {
+              "id": "particles--shaping-an-effect",
+              "title": "Shaping an effect",
+              "level": 2
+            },
+            {
+              "id": "particles--presets",
+              "title": "Presets",
+              "level": 2
+            },
+            {
+              "id": "particles--layers-and-the-camera",
+              "title": "Layers and the camera",
+              "level": 2
+            },
+            {
+              "id": "particles--images-and-frames",
+              "title": "Images and frames",
+              "level": 2
+            },
+            {
+              "id": "particles--zones",
+              "title": "Zones",
+              "level": 2
+            },
+            {
+              "id": "particles--collision",
+              "title": "Collision",
+              "level": 2
+            },
+            {
+              "id": "particles--chains-of-emitters",
+              "title": "Chains of emitters",
+              "level": 2
+            },
+            {
+              "id": "particles--limits-and-errors",
+              "title": "Limits and errors",
+              "level": 2
+            },
+            {
+              "id": "particles--speed",
+              "title": "Speed",
+              "level": 2
+            },
+            {
+              "id": "particles--the-same-result-on-every-run",
+              "title": "The same result on every run",
+              "level": 2
+            },
+            {
+              "id": "particles--the-commands-at-a-glance",
+              "title": "The commands at a glance",
+              "level": 2
+            },
+            {
+              "id": "particles--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "particles--nothing-moves",
+              "title": "Nothing moves",
+              "level": 3
+            },
+            {
+              "id": "particles--smears-instead-of-particles",
+              "title": "Smears instead of particles",
+              "level": 3
+            },
+            {
+              "id": "particles--a-handle-after-freeparticles",
+              "title": "A handle after FreeParticles",
+              "level": 3
+            },
+            {
+              "id": "particles--a-word-that-is-not-a-shape",
+              "title": "A word that is not a shape",
+              "level": 3
+            },
+            {
+              "id": "particles--sparks-that-pass-through-a-wall",
+              "title": "Sparks that pass through a wall",
+              "level": 3
+            },
+            {
+              "id": "particles--rain-that-falls-through-the-floor",
+              "title": "Rain that falls through the floor",
+              "level": 3
+            },
+            {
+              "id": "particles--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "particles--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "particles--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "particles--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "particles--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "particles--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            }
+          ]
+        },
+        {
           "id": "sound",
           "label": "28",
           "title": "Sound",
@@ -5792,6 +5931,11 @@
               "level": 2
             },
             {
+              "id": "ref-createparticles",
+              "title": "CreateParticles",
+              "level": 2
+            },
+            {
               "id": "ref-createpivot",
               "title": "CreatePivot",
               "level": 2
@@ -5857,7 +6001,7 @@
           "id": "reference-d",
           "label": "Reference D",
           "title": "Data to DrawText",
-          "summary": "The keywords and builtins from Data to DrawText, with their forms, rules and examples.",
+          "summary": "The keywords, builtins and prelude procedures from Data to DrawText, with their forms, rules and examples.",
           "file": "chapters/reference-d.html",
           "sections": [
             {
@@ -5973,6 +6117,11 @@
             {
               "id": "ref-drawimage",
               "title": "DrawImage",
+              "level": 2
+            },
+            {
+              "id": "ref-drawparticles",
+              "title": "DrawParticles",
               "level": 2
             },
             {
@@ -6400,7 +6549,7 @@
           "id": "reference-f",
           "label": "Reference F",
           "title": "False to Function",
-          "summary": "The keywords and builtins from False to Function, with their forms, rules and examples.",
+          "summary": "The keywords, builtins and prelude procedures from False to Function, with their forms, rules and examples.",
           "file": "chapters/reference-f.html",
           "sections": [
             {
@@ -6516,6 +6665,16 @@
             {
               "id": "ref-freeimage",
               "title": "FreeImage",
+              "level": 2
+            },
+            {
+              "id": "ref-freeparticles",
+              "title": "FreeParticles",
+              "level": 2
+            },
+            {
+              "id": "ref-freeparticlezone",
+              "title": "FreeParticleZone",
               "level": 2
             },
             {
@@ -7218,7 +7377,7 @@
           "id": "reference-m",
           "label": "Reference M",
           "title": "Map to MyBase",
-          "summary": "The classes Map, Material and Mesh and the builtins and keywords from Max to MyBase, with their forms, rules and examples.",
+          "summary": "The classes Map, Material and Mesh and the builtins, keywords and prelude procedures from Max to MyBase, with their forms, rules and examples.",
           "file": "chapters/reference-m.html",
           "sections": [
             {
@@ -7512,6 +7671,11 @@
               "level": 2
             },
             {
+              "id": "ref-moveparticlezone",
+              "title": "MoveParticleZone",
+              "level": 2
+            },
+            {
               "id": "ref-mybase",
               "title": "MyBase",
               "level": 2
@@ -7655,7 +7819,7 @@
           "id": "reference-p",
           "label": "Reference P",
           "title": "Paint to PSet",
-          "summary": "The entries from Paint to PSet, covering the QB graphics and music statements, sound, physics stepping, picking and projection results, two 3D transforms, array resizing, the Print statement, class properties and the pixel command.",
+          "summary": "The entries from Paint to PSet, covering the QB graphics and music statements, sound, the 2D particle procedures, physics stepping, picking and projection results, two 3D transforms, array resizing, the Print statement, class properties and the pixel command.",
           "file": "chapters/reference-p.html",
           "sections": [
             {
@@ -7666,6 +7830,116 @@
             {
               "id": "ref-palette",
               "title": "Palette",
+              "level": 2
+            },
+            {
+              "id": "ref-particleattractor",
+              "title": "ParticleAttractor",
+              "level": 2
+            },
+            {
+              "id": "ref-particleblend",
+              "title": "ParticleBlend",
+              "level": 2
+            },
+            {
+              "id": "ref-particleburst",
+              "title": "ParticleBurst",
+              "level": 2
+            },
+            {
+              "id": "ref-particleburstat",
+              "title": "ParticleBurstAt",
+              "level": 2
+            },
+            {
+              "id": "ref-particlecollide",
+              "title": "ParticleCollide",
+              "level": 2
+            },
+            {
+              "id": "ref-particlecount",
+              "title": "ParticleCount",
+              "level": 2
+            },
+            {
+              "id": "ref-particledrag",
+              "title": "ParticleDrag",
+              "level": 2
+            },
+            {
+              "id": "ref-particlefade",
+              "title": "ParticleFade",
+              "level": 2
+            },
+            {
+              "id": "ref-particleframes",
+              "title": "ParticleFrames",
+              "level": 2
+            },
+            {
+              "id": "ref-particleground",
+              "title": "ParticleGround",
+              "level": 2
+            },
+            {
+              "id": "ref-particlelook",
+              "title": "ParticleLook",
+              "level": 2
+            },
+            {
+              "id": "ref-particlemotion",
+              "title": "ParticleMotion",
+              "level": 2
+            },
+            {
+              "id": "ref-particleondeath",
+              "title": "ParticleOnDeath",
+              "level": 2
+            },
+            {
+              "id": "ref-particleonhit",
+              "title": "ParticleOnHit",
+              "level": 2
+            },
+            {
+              "id": "ref-particleposition",
+              "title": "ParticlePosition",
+              "level": 2
+            },
+            {
+              "id": "ref-particlepreset",
+              "title": "ParticlePreset",
+              "level": 2
+            },
+            {
+              "id": "ref-particlerate",
+              "title": "ParticleRate",
+              "level": 2
+            },
+            {
+              "id": "ref-particleshape",
+              "title": "ParticleShape",
+              "level": 2
+            },
+            {
+              "id": "ref-particlespin",
+              "title": "ParticleSpin",
+              "level": 2
+            },
+            {
+              "id": "ref-particlewall",
+              "title": "ParticleWall",
+              "level": 2
+            },
+            {
+              "id": "ref-particlewind",
+              "title": "ParticleWind",
+              "level": 2
+            },
+            {
+              "id": "ref-particlezoneforce",
+              "title": "ParticleZoneForce",
               "level": 2
             },
             {
@@ -8955,7 +9229,7 @@
           "id": "reference-u",
           "label": "Reference U",
           "title": "UBound to UShort",
-          "summary": "Work with arrays, strings, URL components, loops and unsigned integers.",
+          "summary": "Work with arrays, strings, URL components, loops, unsigned integers and the update of 2D particles.",
           "file": "chapters/reference-u.html",
           "sections": [
             {
@@ -9006,6 +9280,11 @@
             {
               "id": "ref-until",
               "title": "Until",
+              "level": 2
+            },
+            {
+              "id": "ref-updateparticles",
+              "title": "UpdateParticles",
               "level": 2
             },
             {

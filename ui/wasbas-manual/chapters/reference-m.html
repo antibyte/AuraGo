@@ -1,8 +1,8 @@
 <article class="wbm-chapter" data-chapter="reference-m" data-part="reference">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference M</p><h1 id="reference-m">Map to MyBase</h1><p class="wbm-chapter-summary">The classes Map, Material and Mesh and the builtins and keywords from Max to MyBase, with their forms, rules and examples.</p></header>
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference M</p><h1 id="reference-m">Map to MyBase</h1><p class="wbm-chapter-summary">The classes Map, Material and Mesh and the builtins, keywords and prelude procedures from Max to MyBase, with their forms, rules and examples.</p></header>
 <p>This part of the reference covers every builtin, keyword and prelude class whose name starts with M. Each entry gives
 the form, the rules and an example. The members of <code>Map</code>, <code>Material</code> and <code>Mesh</code> have their own entries under their
-classes.</p>
+classes. <a class="wbm-xref" href="#ref-moveparticlezone" data-anchor="ref-moveparticlezone">MoveParticleZone</a> belongs to the 2D particle engine of chapter <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a>.</p>
 <section class="wbm-entry" data-anchor="cls-map">
 <h2 id="cls-map">Map</h2>
 <p><em>Type</em></p>
@@ -1689,6 +1689,46 @@ moves forward, since every entity faces -Z.</li>
 <h4 id="ref-moveentity--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-translateentity" data-anchor="ref-translateentity">TranslateEntity</a> · <a class="wbm-xref" href="#ref-positionentity" data-anchor="ref-positionentity">PositionEntity</a> · <a class="wbm-xref" href="#cls-entity-forward" data-anchor="cls-entity-forward">Entity.Forward</a> · <a class="wbm-xref" href="#3d-scenes" data-anchor="3d-scenes">3d-scenes</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-moveparticlezone">
+<h2 id="ref-moveparticlezone">MoveParticleZone</h2>
+<p><em>Sub</em></p>
+<pre class="wbm-syntax">MoveParticleZone <var>z</var>, <var>x</var>, <var>y</var></pre>
+<p>Moves a zone of the 2D particle engine. <code>MoveParticleZone</code> is a prelude procedure, so a program calls it without an <code>Import</code>.</p>
+<h4 id="ref-moveparticlezone--parameters">Parameters</h4>
+<ul>
+<li><em>z</em> — the handle of a live zone.</li>
+<li><em>x</em>, <em>y</em> — the new place, as <code>Double</code> values: the top left corner of a wind or a wall, or the centre of an attractor. A ground takes only <em>y</em>, its new height, and ignores <em>x</em>.</li>
+</ul>
+<h4 id="ref-moveparticlezone--errors">Errors</h4>
+<p>Runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call) when <em>z</em> is not a live zone. The error reports the line of the call.</p>
+<h4 id="ref-moveparticlezone--remarks">Remarks</h4>
+<ul>
+<li>The move applies from the next <a class="wbm-xref" href="#ref-updateparticles" data-anchor="ref-updateparticles">UpdateParticles</a>. The particles do not move with the zone.</li>
+<li>Moving an attractor in every frame makes a swarm follow a point, such as the mouse.</li>
+<li>A wind made without a rectangle blows everywhere, so moving it changes nothing.</li>
+</ul>
+<h4 id="ref-moveparticlezone--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-45" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.45</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The ground starts far below and is moved up into the path of the drops</span>
+<span class="hl-kw">Dim</span> drops <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">40</span>)
+ParticleMotion drops, <span class="hl-num">100</span>, <span class="hl-num">90</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
+ParticleCollide drops, <span class="hl-str">&quot;die&quot;</span>
+<span class="hl-kw">Dim</span> floor <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ParticleGround(<span class="hl-num">500</span>)
+ParticleBurst drops, <span class="hl-num">40</span>
+UpdateParticles <span class="hl-num">0.03125</span>
+UpdateParticles <span class="hl-num">0.03125</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;ground at 500: &quot;</span> <span class="hl-op">&amp;</span> ParticleCount(drops)
+MoveParticleZone floor, <span class="hl-num">0</span>, <span class="hl-num">10</span>
+UpdateParticles <span class="hl-num">0.03125</span>
+UpdateParticles <span class="hl-num">0.03125</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;ground at 10: &quot;</span> <span class="hl-op">&amp;</span> ParticleCount(drops)</code></pre>
+<pre class="wbm-output">ground at 500: 40
+ground at 10: 0</pre>
+</figure>
+<h4 id="ref-moveparticlezone--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-particleground" data-anchor="ref-particleground">ParticleGround</a> · <a class="wbm-xref" href="#ref-particlewall" data-anchor="ref-particlewall">ParticleWall</a> · <a class="wbm-xref" href="#ref-particlewind" data-anchor="ref-particlewind">ParticleWind</a> · <a class="wbm-xref" href="#ref-particleattractor" data-anchor="ref-particleattractor">ParticleAttractor</a> · <a class="wbm-xref" href="#ref-particlezoneforce" data-anchor="ref-particlezoneforce">ParticleZoneForce</a> · <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-mybase">
 <h2 id="ref-mybase">MyBase</h2>
 <p><em>Keyword</em></p>
@@ -1716,8 +1756,8 @@ is how a replaced method can still use the original result.</li>
 <li><a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> describes classes that inherit from other classes, and <a class="wbm-xref" href="#ref-me" data-anchor="ref-me">Me</a> names the current object.</li>
 </ul>
 <h4 id="ref-mybase--example">Example</h4>
-<figure class="wbm-example" data-example="reference-m-45" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.45</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-m-46" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.46</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The derived class calls the base constructor and the base method</span>
 <span class="hl-kw">Class</span> Animal
     Public Name <span class="hl-kw">As</span> <span class="hl-type">String</span>

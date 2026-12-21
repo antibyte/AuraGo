@@ -816,6 +816,8 @@ Throw New RuntimeError(number)</pre>
 <li>For a <code>Throw</code>, the line is the line of the <code>Throw</code> statement.</li>
 <li>An error raised inside a built-in class, such as an empty <a class="wbm-xref" href="#cls-stack" data-anchor="cls-stack">Stack</a>, gives a line of the prelude file that
 <a class="wbm-xref" href="#cls-runtimeerror-file" data-anchor="cls-runtimeerror-file">RuntimeError.File</a> names.</li>
+<li>An error raised inside the procedures of the particle engine of chapter <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a>, or of the threads of chapter
+<a class="wbm-xref" href="#threads" data-anchor="threads">threads</a>, gives the line of your statement that called them, such as a <a class="wbm-xref" href="#ref-particleburst" data-anchor="ref-particleburst">ParticleBurst</a> with a freed handle.</li>
 </ul>
 <h4 id="cls-runtimeerror-line--example">Example</h4>
 <figure class="wbm-example" data-example="reference-r-25" data-mode="run">
@@ -845,6 +847,8 @@ Throw New RuntimeError(number)</pre>
 <ul>
 <li>The path is the one the project uses, such as <code>main.bas</code> or <code>src/util.bas</code>.</li>
 <li>An error raised inside a built-in collection names the prelude file, such as <code>@prelude/collections.bas</code>.</li>
+<li>An error raised inside the procedures of the particle engine of chapter <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a>, or of the threads of chapter
+<a class="wbm-xref" href="#threads" data-anchor="threads">threads</a>, names your file: the file of the statement that called them.</li>
 </ul>
 <h4 id="cls-runtimeerror-file--example">Example</h4>
 <figure class="wbm-example" data-example="reference-r-26" data-mode="run">
