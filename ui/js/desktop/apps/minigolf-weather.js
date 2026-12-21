@@ -239,7 +239,7 @@ export function weatherLook(look, condition) {
             : fill || (rimIntensity > 0.02 ? { color: 0x9bb8ff, intensity: rimIntensity, direction: [-dx * Math.cos(0.5), Math.sin(0.5), -dz * Math.cos(0.5)] } : look.rim),
         environment: look.environment * (1 + 0.75 * (1 - day)),
         bloom: { ...look.bloom, strength: look.bloom.strength * (1 + 0.35 * (1 - day)) },
-        grade: { contrast: look.grade.contrast * (1 + 0.03 * overcast), saturation: look.grade.saturation * (1 - 0.14 * overcast - 0.06 * (1 - day)), vignette: look.grade.vignette },
+        grade: { ...look.grade, contrast: look.grade.contrast * (1 + 0.03 * overcast), saturation: look.grade.saturation * (1 - 0.14 * overcast - 0.06 * (1 - day)), vignette: look.grade.vignette },
         water: water && water.mode !== 'void' ? {
             ...water,
             // Lava glows by itself and stays bright at night; every other liquid follows the daylight.
