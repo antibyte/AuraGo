@@ -428,6 +428,11 @@ End Sub
 
 ' ParticleDrag sets the drag (velocity times 1 / (1 + drag * dt) per update) and the zone factor.
 Public Sub ParticleDrag(e As Integer, drag As Double, Optional zoneFactor As Double = 1)
+    Dim m As __PtEmitter = __PtEm(e)
+    __PtCheck(drag, 0, 1e300)
+    __PtCheck(zoneFactor, 0, 1e300)
+    m.drag = drag
+    m.zf = zoneFactor
 End Sub
 
 ' ParticleFrames steps the image frames first..last over the life, loops times; loops 0 keeps one random frame.
@@ -478,6 +483,20 @@ End Sub
 ' UpdateParticles advances every emitter by dt seconds (-1 uses DeltaTime; capped at 0.1), then runs the
 ' queued sub-emitter bursts.
 Public Sub UpdateParticles(Optional dt As Double = -1)
+    Dim d As Double = dt
+    If d = -1 Then
+        d = DeltaTime()
+    ElseIf Not (d >= 0) Then
+        __PtFail(5)
+    End If
+    If d > 0.1 Then d = 0.1
+    If __pt Is Nothing Then Return
+    Dim w As __PtWorld = __pt
+    Dim k As Integer
+    For k = 0 To w.ecount - 1
+        __PtStep(w, w.em(w.eord(k)), d)
+    Next
+    If w.qlen > 0 Then __PtRunEvents(w)
 End Sub
 
 ' DrawParticles draws emitter e, or all emitters in creation order for e = 0.
@@ -595,6 +614,88 @@ End Sub
 ' __PtStep advances one emitter by dt in the order of Part 0 section 8.6: rate spawns, zone forces, integration,
 ' collision, then the kill pass (swap-remove for blend 1, stable compaction for blends 0 and 2).
 Private Sub __PtStep(w As __PtWorld, m As __PtEmitter, dt As Double)
+    Dim nOld As Integer = m.n
+    __PtEmitRate(m, dt)
+    If m.zf > 0 AndAlso w.nforce > 0 Then __PtZones(w, m, dt, nOld)
+    Dim px() As Double = m.px
+    Dim py() As Double = m.py
+    Dim vx() As Double = m.vx
+    Dim vy() As Double = m.vy
+    Dim age() As Double = m.age
+    Dim inv() As Double = m.inv
+    Dim ang() As Double = m.ang
+    Dim spin() As Double = m.spin
+    Dim szk() As Double = m.szk
+    Dim pf() As Integer = m.pf
+    Dim ox() As Double = w.ox
+    Dim oy() As Double = w.oy
+    Dim solid As Boolean = m.collide <> 0 AndAlso w.nsolid > 0
+    Dim turn As Boolean = m.spinOn
+    Dim gdx As Double = m.gx * dt
+    Dim gdy As Double = m.gy * dt
+    Dim damp As Double = 1 / (1 + m.drag * dt)
+    Dim i As Integer
+    For i = 0 To nOld - 1
+        If (pf(i) And __PT_STUCK) = 0 Then
+            If solid Then
+                ox(i) = px(i)
+                oy(i) = py(i)
+            End If
+            vx(i) = (vx(i) + gdx) * damp
+            vy(i) = (vy(i) + gdy) * damp
+            px(i) += vx(i) * dt
+            py(i) += vy(i) * dt
+            If turn Then ang(i) += spin(i) * dt
+        End If
+        age(i) += dt
+    Next
+    If solid Then __PtCollide(w, m, dt, nOld)
+    Dim n As Integer = m.n
+    Dim dies As Boolean = m.deathN > 0
+    Dim j As Integer = 0
+    If m.blend = 1 Then
+        i = 0
+        Do While i < n
+            If (pf(i) And __PT_KILL) <> 0 OrElse age(i) * inv(i) >= 1 Then
+                If dies AndAlso (pf(i) And __PT_KILL) = 0 Then __PtDied(w, m, i)
+                n -= 1
+                px(i) = px(n)
+                py(i) = py(n)
+                vx(i) = vx(n)
+                vy(i) = vy(n)
+                age(i) = age(n)
+                inv(i) = inv(n)
+                ang(i) = ang(n)
+                spin(i) = spin(n)
+                szk(i) = szk(n)
+                pf(i) = pf(n)
+            Else
+                i += 1
+            End If
+        Loop
+    Else
+        For i = 0 To n - 1
+            If (pf(i) And __PT_KILL) = 0 AndAlso age(i) * inv(i) < 1 Then
+                If j < i Then
+                    px(j) = px(i)
+                    py(j) = py(i)
+                    vx(j) = vx(i)
+                    vy(j) = vy(i)
+                    age(j) = age(i)
+                    inv(j) = inv(i)
+                    ang(j) = ang(i)
+                    spin(j) = spin(i)
+                    szk(j) = szk(i)
+                    pf(j) = pf(i)
+                End If
+                j += 1
+            ElseIf dies AndAlso (pf(i) And __PT_KILL) = 0 Then
+                __PtDied(w, m, i)
+            End If
+        Next
+        n = j
+    End If
+    m.n = n
 End Sub
 
 ' ---- 9. Look table and drawing ----
