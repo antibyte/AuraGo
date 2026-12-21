@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"aurago/internal/config"
+	"aurago/internal/phonon"
 	"aurago/internal/security"
 	"aurago/internal/wasbas/service"
 	"aurago/internal/wbapp"
@@ -109,6 +110,9 @@ func wasbasRuntime(ctx context.Context, dir, target string, network bool) ([]byt
 
 const wasbasExportModelsLimit = 256
 
+// wasbasExportSpeechLimit bounds the "speech" part: a JSON array of up to wbapp.MaxSpeechVoices catalogue voice IDs.
+const wasbasExportSpeechLimit = 2048
+
 var errWasBasModelMissing = errors.New("model_missing")
 
 // validWasBasExportModels parses the "models" part: a JSON array of 1 to 3 unique
@@ -162,6 +166,71 @@ func (s *Server) wasbasExportModelBytes(cfg *config.Config, name string) ([]byte
 	return data, nil
 }
 
+// validWasBasExportVoices parses the "speech" part (speech P3): a JSON array of 1 to wbapp.MaxSpeechVoices unique
+// catalogue voice IDs. Nothing is opened here; an ID never becomes a path by itself.
+func validWasBasExportVoices(raw []byte, out *[]string) bool {
+	var list []string
+	if json.Unmarshal(raw, &list) != nil || len(list) < 1 || len(list) > wbapp.MaxSpeechVoices {
+		return false
+	}
+	seen := map[string]bool{}
+	for _, id := range list {
+		if _, ok := wbapp.SpeechVoiceLookup(id); !ok || seen[id] {
+			return false
+		}
+		seen[id] = true
+	}
+	*out = list
+	return true
+}
+
+// wasbasExportSpeechFiles reads the Phonon model files and the listed voices from phonon.Root() and the data
+// directory. Every file must have its pinned size and SHA-256; anything else counts as missing.
+func wasbasExportSpeechFiles(dataDir string, voices []string) ([]wbapp.SpeechFile, error) {
+	root := phonon.Root()
+	var out []wbapp.SpeechFile
+	readPinned := func(name, path string) error {
+		pin, ok := wbapp.SpeechPin(name)
+		if !ok {
+			return errWasBasModelMissing
+		}
+		f, e := os.Open(path)
+		if e != nil {
+			return errWasBasModelMissing
+		}
+		defer f.Close()
+		data, e := io.ReadAll(io.LimitReader(f, pin.Size+1))
+		if e != nil || int64(len(data)) != pin.Size || wbapp.Digest(data) != pin.SHA256 {
+			return errWasBasModelMissing
+		}
+		out = append(out, wbapp.SpeechFile{Name: name, Data: data})
+		return nil
+	}
+	for _, f := range wbapp.SpeechModelFiles() {
+		path, _, e := phonon.ModelPath(root, f.Name)
+		if e != nil || readPinned(f.Name, path) != nil {
+			return nil, errWasBasModelMissing
+		}
+	}
+	for _, id := range voices {
+		path, e := phonon.VoicePath(root, dataDir, id)
+		if e != nil || readPinned("voices/"+id+".safetensors", path) != nil {
+			return nil, errWasBasModelMissing
+		}
+	}
+	return out, nil
+}
+
+// writeWasBasModelMissing answers 409 {"error":"model_missing","name":name}: a model the export needs (or phonon,
+// the speech files) is not on this server.
+func writeWasBasModelMissing(w http.ResponseWriter, name string) {
+	body, _ := json.Marshal(map[string]string{"error": "model_missing", "name": name})
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(409)
+	_, _ = w.Write(body)
+}
+
 func handleWasBasExport(s *Server) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !wasbasHostAllowed(s, w, r) || !checkDesktopOperation(s, w, r, desktopWrite) {
@@ -183,7 +252,7 @@ func handleWasBasExport(s *Server) http.HandlerFunc {
 			serveWasBasNative(w, r, target)
 			return
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, wbapp.MaxPage+wasbasProjectBodyLimit+4096)
+		r.Body = http.MaxBytesReader(w, r.Body, wbapp.MaxPage+wasbasProjectBodyLimit+8192)
 		reader, e := r.MultipartReader()
 		if !wbTarget.MatchString(target) || e != nil {
 			writeWasBasError(w, 400, "invalid_export", "")
@@ -211,17 +280,22 @@ func handleWasBasExport(s *Server) http.HandlerFunc {
 			return
 		}
 		page := read("page", wbapp.MaxPage)
-		var names []string
+		var names, voices []string
 		part, e := reader.NextPart()
-		if e == nil {
+		if e == nil && part.FormName() == "models" {
 			// The optional part "models" follows the page.
-			if part.FormName() != "models" {
-				writeWasBasError(w, 400, "invalid_export", "")
-				return
-			}
 			raw, re := io.ReadAll(io.LimitReader(part, wasbasExportModelsLimit+1))
 			if re != nil || len(raw) > wasbasExportModelsLimit || !validWasBasExportModels(raw, &names) {
 				writeWasBasError(w, 400, "invalid_models", "")
+				return
+			}
+			part, e = reader.NextPart()
+		}
+		if e == nil && part.FormName() == "speech" {
+			// The optional part "speech" (the voice IDs of an export with speech, speech P3) follows the models.
+			raw, re := io.ReadAll(io.LimitReader(part, wasbasExportSpeechLimit+1))
+			if re != nil || len(raw) > wasbasExportSpeechLimit || !validWasBasExportVoices(raw, &voices) {
+				writeWasBasError(w, 400, "invalid_speech", "")
 				return
 			}
 			_, e = reader.NextPart()
@@ -239,16 +313,19 @@ func handleWasBasExport(s *Server) http.HandlerFunc {
 		for _, name := range names {
 			data, e := s.wasbasExportModelBytes(cfg, name)
 			if e != nil {
-				body, _ := json.Marshal(map[string]string{"error": "model_missing", "name": name})
-				w.Header().Set("Content-Type", "application/json; charset=utf-8")
-				w.Header().Set("Cache-Control", "no-store")
-				w.WriteHeader(409)
-				_, _ = w.Write(body)
+				writeWasBasModelMissing(w, name)
 				return
 			}
 			modelFiles = append(modelFiles, wbapp.ModelFile{Name: name, Data: data})
 		}
-		pack, e := wbapp.PackModels(page, d, modelFiles)
+		var speechFiles []wbapp.SpeechFile
+		if len(voices) > 0 {
+			if speechFiles, e = wasbasExportSpeechFiles(cfg.Directories.DataDir, voices); e != nil {
+				writeWasBasModelMissing(w, "phonon")
+				return
+			}
+		}
+		pack, e := wbapp.PackApp(page, d, modelFiles, speechFiles)
 		if e != nil {
 			writeWasBasError(w, 400, "invalid_package", "")
 			return

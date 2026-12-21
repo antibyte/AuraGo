@@ -151,6 +151,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.serveModel(w, r)
 		return
 	}
+	if (r.Method == http.MethodGet || r.Method == http.MethodHead) && strings.HasPrefix(r.URL.Path, "/wb/speech/") {
+		h.serveSpeech(w, r)
+		return
+	}
 	if r.Method == "GET" && r.URL.Path == "/wb/info" {
 		send(w, struct {
 			wbapp.Info
@@ -233,6 +237,28 @@ func (h *Handler) serveModel(w http.ResponseWriter, r *http.Request) {
 	head.Set("ETag", `"`+pin.SHA256+`"`)
 	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(data))
 }
+
+// serveSpeech serves one Phonon file of the loaded pack (speech P3): a model
+// file or voices/<id>.safetensors. Only keys of the pack's Speech are served,
+// as zero-copy slices of the archive, like serveModel.
+func (h *Handler) serveSpeech(w http.ResponseWriter, r *http.Request) {
+	name := strings.TrimPrefix(r.URL.Path, "/wb/speech/")
+	data, ok := h.app.Speech[name]
+	pin, pinOK := wbapp.SpeechPin(name)
+	if !ok || !pinOK {
+		http.NotFound(w, r)
+		return
+	}
+	// Not every ResponseWriter supports deadlines (tests); ignore that error.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(10 * time.Minute))
+	head := w.Header()
+	head.Set("Content-Type", "application/octet-stream")
+	head.Set("Cache-Control", "no-store")
+	head.Set("X-Content-Type-Options", "nosniff")
+	head.Set("ETag", `"`+pin.SHA256+`"`)
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(data))
+}
+
 func (h *Handler) info(s *session) wbapp.Info {
 	caps := h.cfg.grants()
 	if s.role == "guest" {

@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strings"
 
+	"aurago/internal/phonon"
 	"aurago/internal/wasbas/models"
 )
 
@@ -23,6 +24,26 @@ const packageMarker = `<script type="application/json" id="package">`
 // ModelLookup finds a pinned AI model by its catalogue name. Tests replace it
 // with a dummy catalogue; do not call t.Parallel in such tests.
 var ModelLookup = models.Lookup
+
+// SpeechModelFiles and SpeechVoiceLookup are the Phonon pins of an export with
+// speech (speech P3). Tests replace them with stand-ins; do not call
+// t.Parallel in such tests.
+var SpeechModelFiles = phonon.ModelFiles
+var SpeechVoiceLookup = phonon.Lookup
+
+// MaxSpeechVoices is the largest voice list of an export with speech.
+const MaxSpeechVoices = 32
+
+// maxArchiveEntries: manifest, page and definition, three models, the three
+// speech model files and the voices.
+const maxArchiveEntries = 3 + 3 + 3 + MaxSpeechVoices
+
+// SpeechFile is one Phonon file to pack as a stored speech/<name> entry: a
+// model file of SpeechModelFiles or voices/<id>.safetensors.
+type SpeechFile struct {
+	Name string
+	Data []byte
+}
 
 // ModelFile is one AI model file to pack as a stored models/<name>.cact entry.
 type ModelFile struct {
@@ -37,6 +58,28 @@ type pageModel struct {
 	Mode   string `json:"mode"`
 }
 
+// speechPin and speechVoice are the entries of data.speech (speech P3): the
+// model files of the speech module and the voices an export carries.
+type speechPin struct {
+	Name   string `json:"name"`
+	Size   int64  `json:"size"`
+	SHA256 string `json:"sha256"`
+}
+
+type speechVoice struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Language string `json:"language"`
+	Size     int64  `json:"size"`
+	SHA256   string `json:"sha256"`
+}
+
+type pageSpeech struct {
+	Mode   string        `json:"mode"`
+	Files  []speechPin   `json:"files"`
+	Voices []speechVoice `json:"voices"`
+}
+
 type Package struct {
 	Definition
 	Page   []byte
@@ -44,6 +87,9 @@ type Package struct {
 	// Models holds the verified model files of the pack. Each value is a
 	// zero-copy subslice of the archive.
 	Models map[string][]byte
+	// Speech holds the verified Phonon files of host speech (speech P3), keyed
+	// by entry name below speech/; zero-copy subslices like Models.
+	Speech map[string][]byte
 	Hash   string
 }
 type manifest struct {
@@ -58,6 +104,7 @@ type pagePayload struct {
 	Native  bool              `json:"native"`
 	Assets  map[string][]byte `json:"assets"`
 	Models  []pageModel       `json:"models"`
+	Speech  *pageSpeech       `json:"speech"`
 	Scalar  struct {
 		Wasm    []byte   `json:"wasm_b64"`
 		Imports []string `json:"imports"`
@@ -112,7 +159,7 @@ func parsePage(page []byte, native bool) (*pagePayload, error) {
 	if payload.Assets == nil {
 		payload.Assets = map[string][]byte{}
 	}
-	if checkModels(payload.Models, native) != nil {
+	if checkModels(payload.Models, native) != nil || checkSpeech(payload.Speech, native) != nil {
 		return nil, denied
 	}
 	return &payload, nil
@@ -161,6 +208,89 @@ func matchModels(list []pageModel, files []ModelFile) error {
 	}
 	return nil
 }
+
+// checkSpeech validates data.speech of a page payload against the Phonon pins:
+// native pages embed and backend pages use host; the files are exactly the
+// speech module's model files in order; 1 to MaxSpeechVoices unique catalogue
+// voices with their catalogue name, language, size and SHA-256.
+func checkSpeech(s *pageSpeech, native bool) error {
+	if s == nil {
+		return nil
+	}
+	if native && s.Mode != "embed" || !native && s.Mode != "host" {
+		return denied
+	}
+	files := SpeechModelFiles()
+	if len(files) == 0 || len(s.Files) != len(files) {
+		return denied
+	}
+	for i, f := range files {
+		if s.Files[i] != (speechPin{f.Name, f.Size, f.SHA256}) {
+			return denied
+		}
+	}
+	if len(s.Voices) < 1 || len(s.Voices) > MaxSpeechVoices {
+		return denied
+	}
+	seen := map[string]bool{}
+	for _, v := range s.Voices {
+		pin, ok := SpeechVoiceLookup(v.ID)
+		if !ok || seen[v.ID] || v != (speechVoice{pin.ID, pin.Name, pin.Language, pin.Size, pin.SHA256}) {
+			return denied
+		}
+		seen[v.ID] = true
+	}
+	return nil
+}
+
+// SpeechPin returns the pin of one speech entry: a model file of
+// SpeechModelFiles or voices/<id>.safetensors of a catalogue voice. Every
+// other name has no pin.
+func SpeechPin(name string) (phonon.File, bool) {
+	if rest, isVoice := strings.CutPrefix(name, "voices/"); isVoice {
+		id, hasSuffix := strings.CutSuffix(rest, ".safetensors")
+		v, found := SpeechVoiceLookup(id)
+		if !hasSuffix || !found || v.ID != id {
+			return phonon.File{}, false
+		}
+		return phonon.File{Name: name, Size: v.Size, SHA256: v.SHA256}, true
+	}
+	for _, f := range SpeechModelFiles() {
+		if f.Name == name {
+			return f, true
+		}
+	}
+	return phonon.File{}, false
+}
+
+// matchSpeech requires that host-mode data.speech and the packed speech files
+// are the same set (the model files and voices/<id>.safetensors of every listed
+// voice), each with its pinned size and digest. Without host speech there are
+// no speech files.
+func matchSpeech(s *pageSpeech, files []SpeechFile) error {
+	want := map[string]bool{}
+	if s != nil && s.Mode == "host" {
+		for _, f := range s.Files {
+			want[f.Name] = true
+		}
+		for _, v := range s.Voices {
+			want["voices/"+v.ID+".safetensors"] = true
+		}
+	}
+	seen := map[string]bool{}
+	for _, f := range files {
+		pin, ok := SpeechPin(f.Name)
+		if !ok || seen[f.Name] || !want[f.Name] || int64(len(f.Data)) != pin.Size || Digest(f.Data) != pin.SHA256 {
+			return denied
+		}
+		seen[f.Name] = true
+	}
+	if len(seen) != len(want) {
+		return denied
+	}
+	return nil
+}
+
 func zipEntry(w *zip.Writer, name string, mode os.FileMode, b []byte, method uint16) error {
 	h := &zip.FileHeader{Name: name, Method: method}
 	h.SetMode(mode)
@@ -171,13 +301,19 @@ func zipEntry(w *zip.Writer, name string, mode os.FileMode, b []byte, method uin
 	_, e = f.Write(b)
 	return e
 }
-func Pack(page []byte, d Definition) ([]byte, error) { return PackModels(page, d, nil) }
+func Pack(page []byte, d Definition) ([]byte, error) { return PackApp(page, d, nil, nil) }
 
 // PackModels packs a backend page, its private definition and up to three
 // verified AI model files as stored models/<name>.cact entries.
 func PackModels(page []byte, d Definition, files []ModelFile) ([]byte, error) {
+	return PackApp(page, d, files, nil)
+}
+
+// PackApp packs like PackModels and adds the verified Phonon files of host
+// speech (speech P3) as stored speech/<name> entries.
+func PackApp(page []byte, d Definition, files []ModelFile, speech []SpeechFile) ([]byte, error) {
 	payload, e := parsePage(page, false)
-	if e != nil || matchModels(payload.Models, files) != nil {
+	if e != nil || matchModels(payload.Models, files) != nil || matchSpeech(payload.Speech, speech) != nil {
 		return nil, denied
 	}
 	private, e := json.Marshal(d)
@@ -187,6 +323,9 @@ func PackModels(page []byte, d Definition, files []ModelFile) ([]byte, error) {
 	m := manifest{1, map[string]string{"public/index.html": Digest(page), "private/app.json": Digest(private)}}
 	for _, f := range files {
 		m.Files["models/"+f.Name+".cact"] = Digest(f.Data)
+	}
+	for _, f := range speech {
+		m.Files["speech/"+f.Name] = Digest(f.Data)
 	}
 	meta, _ := json.Marshal(m)
 	var out bytes.Buffer
@@ -204,6 +343,11 @@ func PackModels(page []byte, d Definition, files []ModelFile) ([]byte, error) {
 			return nil, e
 		}
 	}
+	for _, f := range speech {
+		if e = zipEntry(w, "speech/"+f.Name, 0600, f.Data, zip.Store); e != nil {
+			return nil, e
+		}
+	}
 	if e = w.Close(); e != nil {
 		return nil, e
 	}
@@ -217,12 +361,14 @@ func LoadPackage(data []byte, expected string) (*Package, error) {
 		return nil, fmt.Errorf("package SHA-256 mismatch")
 	}
 	archive, e := zip.NewReader(bytes.NewReader(data), int64(len(data)))
-	if e != nil || len(archive.File) < 3 || len(archive.File) > 6 {
+	if e != nil || len(archive.File) < 3 || len(archive.File) > maxArchiveEntries {
 		return nil, denied
 	}
 	entries := map[string][]byte{}
-	limits := map[string]int{"manifest.json": 4096, "public/index.html": MaxPage, "private/app.json": 12 << 20}
+	// The manifest lists up to 41 digests (speech P3), so its limit is 16 KiB.
+	limits := map[string]int{"manifest.json": 16 << 10, "public/index.html": MaxPage, "private/app.json": 12 << 20}
 	mods := map[string][]byte{}
+	speech := map[string][]byte{}
 	for _, f := range archive.File {
 		if strings.HasPrefix(f.Name, "models/") {
 			name := strings.TrimSuffix(strings.TrimPrefix(f.Name, "models/"), ".cact")
@@ -236,6 +382,20 @@ func LoadPackage(data []byte, expected string) (*Package, error) {
 				return nil, denied
 			}
 			mods[name] = data[off : off+pin.Size : off+pin.Size]
+			continue
+		}
+		if strings.HasPrefix(f.Name, "speech/") {
+			name := strings.TrimPrefix(f.Name, "speech/")
+			pin, ok := SpeechPin(name)
+			if !ok || speech[name] != nil || f.Method != zip.Store || !f.Mode().IsRegular() ||
+				f.UncompressedSize64 != uint64(pin.Size) || f.CompressedSize64 != uint64(pin.Size) {
+				return nil, denied
+			}
+			off, e := f.DataOffset()
+			if e != nil || off < 0 || off+pin.Size > int64(len(data)) {
+				return nil, denied
+			}
+			speech[name] = data[off : off+pin.Size : off+pin.Size]
 			continue
 		}
 		n := limits[f.Name]
@@ -255,7 +415,7 @@ func LoadPackage(data []byte, expected string) (*Package, error) {
 		entries[f.Name] = raw
 	}
 	var m manifest
-	if json.Unmarshal(entries["manifest.json"], &m) != nil || m.Version != 1 || len(m.Files) != 2+len(mods) {
+	if json.Unmarshal(entries["manifest.json"], &m) != nil || m.Version != 1 || len(m.Files) != 2+len(mods)+len(speech) {
 		return nil, denied
 	}
 	for _, p := range []string{"public/index.html", "private/app.json"} {
@@ -266,6 +426,12 @@ func LoadPackage(data []byte, expected string) (*Package, error) {
 	for name, b := range mods {
 		pin, _ := ModelLookup(name)
 		if d := Digest(b); d != m.Files["models/"+name+".cact"] || d != pin.SHA256 {
+			return nil, denied
+		}
+	}
+	for name, b := range speech {
+		pin, _ := SpeechPin(name)
+		if d := Digest(b); d != m.Files["speech/"+name] || d != pin.SHA256 {
 			return nil, denied
 		}
 	}
@@ -294,11 +460,16 @@ func LoadPackage(data []byte, expected string) (*Package, error) {
 	for _, name := range names {
 		files = append(files, ModelFile{name, mods[name]})
 	}
-	if matchModels(payload.Models, files) != nil {
+	speechFiles := make([]SpeechFile, 0, len(speech))
+	for name, b := range speech {
+		speechFiles = append(speechFiles, SpeechFile{name, b})
+	}
+	if matchModels(payload.Models, files) != nil || matchSpeech(payload.Speech, speechFiles) != nil {
 		return nil, denied
 	}
 	p.Assets = payload.Assets
 	p.Models = mods
+	p.Speech = speech
 	return p, nil
 }
 func Download(out io.Writer, windows bool, binary, archive []byte) error {
