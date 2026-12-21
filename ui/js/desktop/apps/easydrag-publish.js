@@ -45,7 +45,9 @@
         function focusIssue(is) {
             if (!is || !is.node_id) return;
             ed.bus.emit('focus-node', is.node_id);
-            ed.bus.emit('open-detail', { nodeId: is.node_id, param: is.param ? is.param.split(/[.[]/)[0] : undefined });
+            // A data name problem names no parameter: its field is the data name in the step's settings.
+            const param = /^NODE_KEY_/.test(is.code || '') ? 'settings:key' : is.param ? is.param.split(/[.[]/)[0] : undefined;
+            ed.bus.emit('open-detail', { nodeId: is.node_id, param });
         }
 
         // openIssues shows the issues popover at anchor. Escape closes it and gives focus back to

@@ -1,56 +1,160 @@
-// The step inspector's frame: its markup (head, column tabs, the three columns) and which column
-// shows at which width. easydrag-detail.js owns the content.
+// The step inspector's frame: head, tab row, the three columns, the two sections under the fields
+// ("Einstellungen" and "Notiz", closed by default with a one-line summary), the marks on the tabs
+// and which column shows at which width. easydrag-detail.js owns the content.
 (function () {
     'use strict';
 
     const ED = window.EasyDrag = window.EasyDrag || {};
     // Below this editor width the graph and the inspector take turns (class is-inspector).
     const PANE_BREAK = 760;
+    // Below this panel width the head draws its buttons closer together (class is-compact).
+    const COMPACT_BREAK = 380;
+    const SECTIONS = ['settings', 'note'];
+    const TABS = ['input', 'params', 'output'];
+
+    // Tabs and section heads name the panel they show (aria-controls) and each panel its tab or head (U6). Ids carry the window id.
+    const tabId = (ed, kind, id) => 'ed-' + kind + '-tab-' + ed.windowId + '-' + id;
+    const panelId = (ed, kind, id) => 'ed-' + kind + '-' + ed.windowId + '-' + id;
 
     function markup(ed) {
         const core = ED.core;
         const { t, esc } = ed;
-        // Tabs name the panel they show (aria-controls) and each panel its tab (U6). Ids carry the window id.
-        const tabId = (kind, id) => 'ed-' + kind + '-tab-' + ed.windowId + '-' + id;
-        const panelId = (kind, id) => 'ed-' + kind + '-' + ed.windowId + '-' + id;
-        const tab = (kind, id, data, label) => '<button type="button" role="tab" id="' + esc(tabId(kind, id)) + '" aria-controls="' + esc(panelId(kind, id)) + '" ' + data + '="' + id + '">' + esc(label) + '</button>';
-        const panel = (kind, id) => ' role="tabpanel" id="' + esc(panelId(kind, id)) + '" aria-labelledby="' + esc(tabId(kind, id)) + '"';
+        const button = (cls, data, icon, label, title) => '<button type="button" class="ed-icon-btn' + (cls ? ' ' + cls : '') + '" ' + data + ' aria-label="' + esc(label) + '" title="' + esc(title || label) + '">' + core.icon(icon) + '</button>';
+        const tab = id => '<button type="button" role="tab" id="' + esc(tabId(ed, 'col', id)) + '" aria-controls="' + esc(panelId(ed, 'col', id)) + '" data-ed-narrow="' + id + '">' +
+            '<span class="ed-tab-label">' + esc(t('easydrag.ui.detail_' + (id === 'params' ? 'parameters' : id))) + '</span><span class="ed-tab-mark" data-ed-mark="' + id + '" hidden></span></button>';
+        const column = (id, body) => '<section class="ed-detail-col" data-col="' + id + '" role="tabpanel" id="' + esc(panelId(ed, 'col', id)) + '" aria-labelledby="' + esc(tabId(ed, 'col', id)) + '">' + body + '</section>';
+        const section = (id, title) => ED.kit.disclosureMarkup({
+            className: 'ed-detail-section', id: panelId(ed, 'pane', id), title, attrs: { 'data-ed-box': id },
+            body: '<div class="ed-detail-pane" data-pane="' + id + '"></div>'
+        });
+        const test = t('easydrag.ui.detail_test');
         return '<aside class="ed-detail-backdrop"><div class="ed-detail" role="region">' +
             '<header class="ed-detail-head">' +
-            '<button type="button" class="ed-icon-btn ed-detail-back" data-ed-detail-back aria-label="' + esc(t('easydrag.ui.inspector_back')) + '" title="' + esc(t('easydrag.ui.inspector_back')) + '">' + core.icon('arrow-left') + '</button>' +
-            '<div class="ed-detail-nav"><button type="button" class="ed-icon-btn" data-ed-nav="-1" aria-label="' + esc(t('easydrag.ui.detail_prev')) + '" title="' + esc(t('easydrag.ui.detail_prev')) + '">' + core.icon('chevron-left') + '</button>' +
-            '<button type="button" class="ed-icon-btn" data-ed-nav="1" aria-label="' + esc(t('easydrag.ui.detail_next')) + '" title="' + esc(t('easydrag.ui.detail_next')) + '">' + core.icon('chevron-right') + '</button></div>' +
-            '<span class="ed-detail-tile"></span><div class="ed-detail-title"><input class="ed-detail-label" maxlength="160" aria-label="' + esc(t('easydrag.ui.detail_label')) + '"><span class="ed-detail-type"></span></div>' +
-            '<span class="ed-detail-status"></span>' +
-            '<div class="ed-detail-actions"><button type="button" class="ed-icon-btn ed-panel-width-btn" data-ed-detail-size aria-haspopup="menu" title="' + esc(t('easydrag.ui.panel_resize_inspector')) + '" aria-label="' + esc(t('easydrag.ui.panel_resize_inspector')) + '">' + core.icon('fit') + '</button><button type="button" class="ed-btn" data-ed-detail-test>' + core.icon('flask') + '<span>' + esc(t('easydrag.ui.detail_test')) + '</span></button>' +
-            '<button type="button" class="ed-icon-btn" data-ed-detail-close aria-label="' + esc(t('easydrag.ui.close')) + '" title="' + esc(t('easydrag.ui.close_hint', { key: 'Esc' })) + '">' + core.icon('x') + '</button></div></header>' +
-            '<div class="ed-detail-tabs" role="tablist">' + ['input', 'params', 'output'].map(id => tab('col', id, 'data-ed-narrow', t('easydrag.ui.detail_' + (id === 'params' ? 'parameters' : id)))).join('') + '</div>' +
+            button('ed-detail-back', 'data-ed-detail-back', 'arrow-left', t('easydrag.ui.inspector_back')) +
+            '<span class="ed-detail-tile"></span>' +
+            '<div class="ed-detail-title"><input class="ed-detail-label" maxlength="160" aria-label="' + esc(t('easydrag.ui.detail_label')) + '">' +
+            '<span class="ed-detail-meta"><span class="ed-detail-type"></span><span class="ed-help" tabindex="0" role="note" data-ed-detail-help hidden>' + core.icon('info') + '</span></span></div>' +
+            '<div class="ed-detail-actions">' +
+            '<div class="ed-detail-nav">' + button('', 'data-ed-nav="-1"', 'chevron-left', t('easydrag.ui.detail_prev')) + button('', 'data-ed-nav="1"', 'chevron-right', t('easydrag.ui.detail_next')) + '</div>' +
+            button('ed-panel-width-btn', 'data-ed-detail-size aria-haspopup="menu"', 'fit', t('easydrag.ui.panel_resize_inspector')) +
+            button('', 'data-ed-detail-close', 'x', t('easydrag.ui.close'), t('easydrag.ui.close_hint', { key: 'Esc' })) +
+            '</div></header>' +
+            '<div class="ed-detail-bar"><div class="ed-detail-tabs" role="tablist">' + TABS.map(tab).join('') + '</div>' +
+            '<button type="button" class="ed-btn ed-btn--small ed-detail-test" data-ed-detail-test aria-label="' + esc(test) + '">' + core.icon('flask') + '<span>' + esc(test) + '</span></button>' +
+            '<span class="ed-detail-status"></span></div>' +
             '<div class="ed-detail-body">' +
-            '<section class="ed-detail-col" data-col="input"' + panel('col', 'input') + '></section>' +
-            '<section class="ed-detail-col" data-col="params"' + panel('col', 'params') + '><div class="ed-subtabs" role="tablist">' +
-            tab('pane', 'params', 'data-ed-pane', t('easydrag.ui.detail_values')) +
-            tab('pane', 'settings', 'data-ed-pane', t('easydrag.ui.detail_settings')) +
-            tab('pane', 'note', 'data-ed-pane', t('easydrag.ui.detail_note')) + '</div>' +
-            '<div class="ed-detail-pane" data-pane="params"' + panel('pane', 'params') + '></div><div class="ed-detail-pane" data-pane="settings"' + panel('pane', 'settings') + ' hidden></div><div class="ed-detail-pane" data-pane="note"' + panel('pane', 'note') + ' hidden></div></section>' +
-            '<section class="ed-detail-col" data-col="output"' + panel('col', 'output') + '></section>' +
+            column('input', '') +
+            column('params', '<div class="ed-detail-pane" data-pane="params"></div>' +
+                '<div class="ed-detail-more">' + section('settings', t('easydrag.ui.detail_settings')) + section('note', t('easydrag.ui.detail_note')) + '</div>') +
+            column('output', '') +
             '</div></div></aside>';
     }
 
-    // The inspector is one column at every width (the Input / Parameters / Output tabs).
-    // Under PANE_BREAK the editor shows that column or the graph, not both.
-    function syncPane(ed) {
-        const width = ed.root.getBoundingClientRect().width;
-        ed.root.classList.toggle('is-inspector', width > 0 && width < PANE_BREAK);
+    // settingsSummary names only what differs from the default, in one line.
+    function settingsSummary(t, settings) {
+        const s = settings || {};
+        const parts = [];
+        if (s.on_error && s.on_error !== 'stop') parts.push(t('easydrag.ui.settings_summary_error', { mode: t(s.on_error === 'continue' ? 'easydrag.ui.on_error_continue' : 'easydrag.ui.on_error_port') }));
+        if (s.retry && s.retry.count) parts.push(t('easydrag.ui.settings_summary_retries', { count: s.retry.count }));
+        if (s.timeout_seconds) parts.push(t('easydrag.ui.settings_summary_timeout', { seconds: s.timeout_seconds }));
+        if (s.disabled) parts.push(t('easydrag.ui.settings_disabled'));
+        return parts.join(' · ');
     }
 
-    function applyNarrow(ed, el, narrowTab) {
+    // create binds the frame of one open inspector. hooks: node() (the step shown), renderSection(id)
+    // (draws the pane of an open section).
+    function create(ed, el, hooks) {
+        const { t, esc } = ed;
         const dialog = el.querySelector('.ed-detail');
-        dialog.classList.add('is-narrow');
-        dialog.classList.toggle('is-mapping-wide', el.getBoundingClientRect().width >= 640 && narrowTab !== 'output');
-        el.querySelectorAll('[data-ed-narrow]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.edNarrow === narrowTab)));
-        el.querySelectorAll('.ed-detail-col').forEach(c => { c.classList.toggle('is-active', c.dataset.col === narrowTab); });
-        syncPane(ed);
+        const bar = el.querySelector('.ed-detail-bar');
+        const openSections = new Set();
+        const box = id => el.querySelector('[data-ed-box="' + id + '"]');
+        SECTIONS.forEach(id => {
+            const head = box(id).querySelector('.ed-disclosure-head');
+            head.setAttribute('data-ed-pane', id);
+            head.edBound = true; // the inspector toggles it (kit.attach would toggle a second time)
+            head.id = tabId(ed, 'pane', id);
+            const body = box(id).querySelector('.ed-disclosure-body');
+            body.setAttribute('role', 'region');
+            body.setAttribute('aria-labelledby', head.id);
+        });
+
+        function applySections() {
+            SECTIONS.forEach(id => {
+                const open = openSections.has(id);
+                ED.kit.setOpen(box(id), open);
+                if (open) hooks.renderSection(id);
+            });
+        }
+
+        function toggle(id) {
+            if (openSections.has(id)) openSections.delete(id); else openSections.add(id);
+            ED.kit.setOpen(box(id), openSections.has(id));
+            if (openSections.has(id)) hooks.renderSection(id);
+        }
+
+        function reveal(id) {
+            if (!openSections.has(id)) toggle(id);
+        }
+
+        function setSummary(id, text) {
+            ED.kit.setCount(box(id), text);
+            box(id).querySelector('.ed-disclosure-count').setAttribute('title', text);
+        }
+
+        function summaries() {
+            const settings = (hooks.node() || {}).settings || {};
+            setSummary('settings', settingsSummary(t, settings));
+            setSummary('note', String(settings.notes || '').trim().split('\n')[0]);
+        }
+
+        function setMark(id, html, kind) {
+            const node = el.querySelector('[data-ed-mark="' + id + '"]');
+            node.hidden = !html;
+            node.innerHTML = html;
+            node.setAttribute('data-ed-kind', kind);
+        }
+
+        // marks: how many steps feed this one, how many problems it has, how its last run ended.
+        function marks({ inputs, step, simulation }) {
+            const id = (hooks.node() || {}).id;
+            const issues = (ed.issues || []).filter(issue => issue.node_id === id);
+            setMark('input', inputs ? esc(String(inputs)) : '', 'count');
+            setMark('params', issues.length ? esc(String(issues.length)) : '', issues.some(issue => issue.severity === 'error') ? 'error' : 'warn');
+            setMark('output', step ? ED.status.disc(ED.status.ofStep(step, simulation), 14, { t }) : '', 'status');
+        }
+
+        // head completes the drawn head: help is the step type's description (a tooltip beside the type).
+        function head(info, node, help) {
+            const tip = el.querySelector('[data-ed-detail-help]');
+            tip.hidden = !help;
+            tip.setAttribute('aria-label', help || '');
+            tip.setAttribute('title', help || '');
+            dialog.setAttribute('aria-label', node.label || (info && info.label) || node.type);
+        }
+
+        // The inspector is one column at every width (the Input / Parameters / Output tabs).
+        // Under PANE_BREAK the editor shows that column or the graph, not both.
+        function applyNarrow(tab) {
+            const width = el.getBoundingClientRect().width;
+            dialog.classList.add('is-narrow');
+            dialog.classList.toggle('is-compact', width > 0 && width < COMPACT_BREAK);
+            dialog.classList.toggle('is-mapping-wide', width >= 640 && tab !== 'output');
+            el.querySelectorAll('[data-ed-narrow]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.edNarrow === tab)));
+            el.querySelectorAll('.ed-detail-col').forEach(c => { c.classList.toggle('is-active', c.dataset.col === tab); });
+            const rootWidth = ed.root.getBoundingClientRect().width;
+            ed.root.classList.toggle('is-inspector', rootWidth > 0 && rootWidth < PANE_BREAK);
+            fitBar();
+        }
+
+        // The test button keeps its words while the three tabs leave room for them.
+        function fitBar() {
+            bar.classList.remove('is-test-compact');
+            if (bar.scrollWidth > bar.clientWidth) bar.classList.add('is-test-compact');
+        }
+
+        return { applySections, toggle, reveal, summaries, marks, head, applyNarrow, isOpen: id => openSections.has(id) };
     }
 
-    ED.inspectorLayout = { markup, applyNarrow };
+    ED.inspectorLayout = { markup, create, settingsSummary };
 })();

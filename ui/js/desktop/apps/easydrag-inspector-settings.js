@@ -27,14 +27,7 @@
             // A refused or uncommitted key stays in the field. Rebuilding from the model would wipe it.
             if (existingKey && existingKey.dataset.edNode === id && existingKey.dataset.edDirty === '1') return;
             host.innerHTML = '';
-            const keyId = 'ed-key-' + ed.windowId + '-' + id;
-            const keyField = core.el('<div class="ed-field"><div class="ed-field-head"><label for="' + esc(keyId) + '">' + esc(t('easydrag.ui.settings_key')) + '</label></div>' +
-                '<input class="ed-input ed-code" id="' + esc(keyId) + '" data-ed-node="' + esc(id) + '" value="' + esc(node.key) + '"' + (ro ? ' disabled' : '') + ' spellcheck="false"><p class="ed-hint">' + esc(t('easydrag.ui.settings_key_hint')) + '</p><p class="ed-error" role="alert" hidden></p></div>');
-            const keyInput = keyField.querySelector('input');
-            keyInput.addEventListener('input', () => { keyInput.dataset.edDirty = '1'; ed.sessionActionEdit?.(); });
-            keyInput.addEventListener('change', () => { commitKey(); });
-            host.appendChild(keyField);
-            const onError = core.el('<div class="ed-field"><div class="ed-field-head"><label>' + esc(t('easydrag.ui.settings_on_error')) + '</label></div></div>');
+            const onError = core.el('<div class="ed-field" data-ed-on-error><div class="ed-field-head"><label>' + esc(t('easydrag.ui.settings_on_error')) + '</label></div></div>');
             const allowedErrors = Array.isArray(info && info.error_modes) && info.error_modes.length ? info.error_modes : ['stop', 'continue', 'error_port'];
             const errorOptions = [
                 { value: 'stop', label: t('easydrag.ui.on_error_stop') },
@@ -67,6 +60,16 @@
                     retry.appendChild(reset);
                 }
             }
+            const disabled = core.el('<div class="ed-field ed-field--inline"><label>' + esc(t('easydrag.ui.settings_disabled')) + '</label></div>');
+            disabled.appendChild(ED.fields.toggle(fenv, !!s.disabled, () => ed.model.toggleDisabled([id]), t('easydrag.ui.settings_disabled')));
+            host.appendChild(disabled);
+            const keyId = 'ed-key-' + ed.windowId + '-' + id;
+            const keyField = core.el('<div class="ed-field"><div class="ed-field-head"><label for="' + esc(keyId) + '">' + esc(t('easydrag.ui.settings_key')) + '</label></div>' +
+                '<input class="ed-input ed-code" id="' + esc(keyId) + '" data-ed-node="' + esc(id) + '" value="' + esc(node.key) + '"' + (ro ? ' disabled' : '') + ' spellcheck="false"><p class="ed-hint">' + esc(t('easydrag.ui.settings_key_hint')) + '</p><p class="ed-error" role="alert" hidden></p></div>');
+            const keyInput = keyField.querySelector('input');
+            keyInput.addEventListener('input', () => { keyInput.dataset.edDirty = '1'; ed.sessionActionEdit?.(); });
+            keyInput.addEventListener('change', () => { commitKey(); });
+            host.appendChild(keyField);
             // WCAG 2.5.7 (U10): the step moves without dragging. Whole pixels; an empty or broken value
             // is refused and the current position shown again. Each change is one undo step.
             const pos = node.position || { x: 0, y: 0 };
@@ -92,9 +95,6 @@
                 if (moved) { input('x').value = String(moved.position.x); input('y').value = String(moved.position.y); }
             });
             host.appendChild(place);
-            const disabled = core.el('<div class="ed-field ed-field--inline"><label>' + esc(t('easydrag.ui.settings_disabled')) + '</label></div>');
-            disabled.appendChild(ED.fields.toggle(fenv, !!s.disabled, () => ed.model.toggleDisabled([id]), t('easydrag.ui.settings_disabled')));
-            host.appendChild(disabled);
             const titleId = 'ed-conns-' + ed.windowId + '-' + id;
             host.appendChild(core.el('<section class="ed-conns" data-ed-connections aria-labelledby="' + esc(titleId) + '">' +
                 '<h3 class="ed-conns-title" id="' + esc(titleId) + '" tabindex="-1" data-ed-conns-title>' + esc(t('easydrag.ui.connections_title')) + '</h3>' +

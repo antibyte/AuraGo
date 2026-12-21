@@ -798,13 +798,18 @@ export async function run(env) {
         const onError = root.querySelector('[data-pane="settings"] [role="radiogroup"]');
         root.querySelector('[data-ed-pane="note"]').fire('click');
         const names = [keyLabel.getAttribute('for') === keyInput.getAttribute('id') && !!keyInput.getAttribute('id'), onError.getAttribute('aria-label'), root.querySelector('[data-pane="note"] textarea').getAttribute('aria-label')];
+        // Arrows on a section head do not walk to another node.
+        const settingsHead = root.querySelector('[data-ed-pane="settings"]');
+        settingsHead.focus();
+        settingsHead.fire('keydown', { key: 'ArrowRight' });
+        const stays = h.ed.detail.nodeId();
         // Arrows in a tab group move within it (and select), not to another node.
-        const settingsTab = root.querySelector('[data-ed-pane="settings"]');
-        settingsTab.focus();
-        settingsTab.fire('keydown', { key: 'ArrowRight' });
-        const toNote = [active().getAttribute('data-ed-pane'), root.querySelector('[data-ed-pane="note"]').getAttribute('aria-selected'), h.ed.detail.nodeId()];
+        const paramsTab = root.querySelector('[data-ed-narrow="params"]');
+        paramsTab.focus();
+        paramsTab.fire('keydown', { key: 'ArrowRight' });
+        const toOutput = [active().getAttribute('data-ed-narrow'), root.querySelector('[data-ed-narrow="output"]').getAttribute('aria-selected'), h.ed.detail.nodeId()];
         active().fire('keydown', { key: 'ArrowRight' });
-        const wrapped = active().getAttribute('data-ed-pane');
+        const wrapped = active().getAttribute('data-ed-narrow');
         // The inspector is not modal: Tab is not trapped and there is no aria-modal dialog.
         const first = root.querySelector('[data-ed-nav="-1"]');
         first.focus();
@@ -812,8 +817,8 @@ export async function run(env) {
         const forth = first.fire('keydown', { key: 'Tab', shiftKey: false });
         const backdrop = root.querySelector('.ed-detail-backdrop');
         eq('c1d06 the detail view names its fields, keeps arrows in tab groups and does not trap Tab',
-            [names, toNote, wrapped, back.defaultPrevented, forth.defaultPrevented, active() === first, dialog.getAttribute('role'), dialog.getAttribute('aria-modal'), backdrop.localName],
-            [[true, 'settings_on_error', 'detail_note'], ['note', 'true', A], 'params', false, false, true, 'region', null, 'aside']);
+            [names, stays, toOutput, wrapped, back.defaultPrevented, forth.defaultPrevented, active() === first, dialog.getAttribute('role'), dialog.getAttribute('aria-modal'), backdrop.localName],
+            [[true, 'settings_on_error', 'detail_note'], A, ['output', 'true', A], 'input', false, false, true, 'region', null, 'aside']);
         h.ED.detail.close(h.ed);
         eq('c1d06 the keyboard checks log no errors', h.logged, []);
     });
@@ -871,12 +876,12 @@ export async function run(env) {
         const keyInput = () => h.ed.root.querySelector('[data-pane="settings"] input.ed-code');
         keyInput().value = 'beta';
         keyInput().fire('input');
-        h.ed.root.querySelector('[data-ed-pane="params"]').fire('click');
+        h.ed.root.querySelector('[data-ed-pane="settings"]').fire('click'); // closes the section
         h.ed.root.querySelector('[data-ed-nav="1"]').fire('click');
         const blocked = [h.ed.detail.nodeId(), keyInput().value, h.model.node(A).key, h.model.node(B).key];
         keyInput().value = 'alpha';
         keyInput().fire('input');
-        h.ed.root.querySelector('[data-ed-pane="params"]').fire('click');
+        h.ed.root.querySelector('[data-ed-pane="settings"]').fire('click'); // closes the section
         h.ed.root.querySelector('[data-ed-nav="1"]').fire('click');
         const moved = h.ed.detail.nodeId();
         const stale = h.ed.root.querySelector('[data-pane="settings"] input.ed-code');

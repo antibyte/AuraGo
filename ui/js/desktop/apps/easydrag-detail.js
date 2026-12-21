@@ -20,7 +20,6 @@
         let node = ed.model.node(nodeId);
         if (!node) return null;
         let info = ed.model.info(node.type);
-        let pane = 'params';
         let narrowTab = opts && ['input', 'output'].includes(opts.column) ? opts.column : 'params';
         let sourceId = 'last';
         let form = null;
@@ -39,6 +38,10 @@
         const labelInput = el.querySelector('.ed-detail-label');
         const output = ED.output.mount(ed, el.querySelector('[data-col="output"]'));
         const settingsPane = ED.inspectorSettings.create(ed, el, { node: () => node, commitKey: () => commitKey() });
+        const frame = ED.inspectorLayout.create(ed, el, {
+            node: () => node,
+            renderSection: id => { if (id === 'note') renderNote(); else { settingsPane.render(); settingsPane.renderConnections(); } }
+        });
 
         function upstreamList() {
             const ids = ed.model.upstream(node.id);
@@ -74,21 +77,29 @@
             el.querySelector('.ed-detail-tile').dataset.cat = core.catOf(info);
             if (document.activeElement !== labelInput) labelInput.value = node.label || ''; if (labelInput.edLimit) labelInput.edLimit.update();
             labelInput.disabled = !!(ed.readonly || ed.runView);
+            labelInput.title = node.label || ''; // a long name is cut with an ellipsis
             // A step that still carries its type's label names only its key (the label above says the type).
             el.querySelector('.ed-detail-type').innerHTML = info && node.label === info.label
                 ? '<span class="ed-code">' + esc(node.key) + '</span>'
                 : esc((info ? info.label : node.type) + ' · ' + node.key);
-            const step = ed.run && ed.run.steps && ed.run.steps.get(node.id);
+            frame.head(info, node, info && info.description && !(ED.blockFields && ED.blockFields.handles(node.type)) ? info.description : '');
+            const step = currentStep();
             el.querySelector('.ed-detail-status').innerHTML = step ? ED.status.label(t, ED.status.ofStep(step, !!ed.run && ed.run.mode === 'simulation')) : '';
             // One run at a time: "test this step" waits until the active run ended.
             const busy = !!(ed.run && !ed.run.view && !ed.run.stale && ED.runs && !ED.runs.isFinal(ed.run.status));
             el.querySelector('[data-ed-detail-test]').disabled = !!(ed.readonly || ed.runView || (info && info.trigger) || busy);
             el.querySelector('[data-ed-detail-test]').hidden = !!ed.isBlock;
+            el.querySelector('[data-ed-detail-test]').title = info && info.trigger ? t('easydrag.ui.detail_test_trigger_hint') : t('easydrag.ui.detail_test');
             const list = sortedNodes(ed.model);
             const idx = list.findIndex(n => n.id === node.id);
             el.querySelector('[data-ed-nav="-1"]').disabled = idx <= 0;
             el.querySelector('[data-ed-nav="1"]').disabled = idx >= list.length - 1;
-            dialog.setAttribute('aria-label', node.label || (info && info.label) || node.type);
+            renderMarks();
+        }
+
+        function renderMarks() {
+            frame.marks({ inputs: upstreamList().length, step: currentStep(), simulation: !!(ed.run && ed.run.mode === 'simulation') });
+            frame.summaries();
         }
 
         function renderInput() {
@@ -167,7 +178,6 @@
                 host.appendChild(core.el('<div class="ed-callout ed-callout--warn">' + core.icon('settings') + '<div><strong>' + esc(t('easydrag.ui.badge_needs_setup')) + '</strong><p>' + esc(detail) + '</p>' +
                     '<a class="ed-link" href="/config#' + esc(avail.config_section || 'tools') + '" target="_blank" rel="noopener">' + esc(t('easydrag.ui.setup_open')) + '</a></div></div>'));
             }
-            if (info.description && !(ED.blockFields && ED.blockFields.handles(node.type))) host.appendChild(core.el('<p class="ed-detail-desc">' + esc(info.description) + '</p>'));
             const boundId = node.id;
             form = ED.forms.render({
                 ed, node, info, upstream: upstreamList(), roots: roots(), issues: ed.issues,
@@ -254,8 +264,23 @@
                 if (form.flush() === false) ok = false;
                 else pendingFormEdits.clear();
             }
-            if (!commitKey()) ok = false;
+            if (!commitKey()) { ok = false; revealSetting('key'); }
             return ok;
+        }
+
+        // revealSetting opens "Einstellungen" at the control a problem or a refused value belongs to.
+        function revealSetting(name) {
+            if (closed) return;
+            narrowTab = 'params';
+            applyNarrow();
+            frame.reveal('settings');
+            requestAnimationFrame(() => {
+                if (closed) return;
+                const target = el.querySelector(name === 'on_error' ? '[data-ed-on-error] [aria-checked="true"]' : '[data-pane="settings"] input.ed-code');
+                if (!target) return;
+                if (target.scrollIntoView) target.scrollIntoView({ block: 'center' });
+                target.focus({ preventScroll: true });
+            });
         }
 
         function hasPendingEdits() {
@@ -282,14 +307,7 @@
 
         function renderOutput() { output.show({ node, step: currentStep() }); }
 
-        function applyPane() {
-            el.querySelectorAll('[data-ed-pane]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.edPane === pane)));
-            el.querySelectorAll('.ed-detail-pane').forEach(p => { p.hidden = p.dataset.pane !== pane; });
-            if (pane === 'settings') { settingsPane.render(); settingsPane.renderConnections(); }
-            if (pane === 'note') renderNote();
-        }
-
-        function applyNarrow() { ED.inspectorLayout.applyNarrow(ed, el, narrowTab); }
+        function applyNarrow() { frame.applyNarrow(narrowTab); }
 
         bag.listen(window, 'resize', () => { applyNarrow(); });
         bag.listen(document, 'fullscreenchange', () => { applyNarrow(); });
@@ -298,7 +316,7 @@
             renderHead();
             renderInput();
             renderParams();
-            applyPane();
+            frame.applySections();
             renderOutput();
             applyNarrow();
         }
@@ -314,10 +332,8 @@
             lastField = null;
             mapping = null;
             el.querySelector('[data-col="input"]').innerHTML = '';
-            if (pane !== 'settings') {
-                const settingsHost = el.querySelector('[data-pane="settings"]');
-                if (settingsHost) settingsHost.innerHTML = '';
-            }
+            // A closed section keeps nothing of the step before (its fields would count as pending edits).
+            ['settings', 'note'].filter(id => !frame.isOpen(id)).forEach(id => { el.querySelector('[data-pane="' + id + '"]').innerHTML = ''; });
             ed.selection.clear();
             ed.selection.add(node.id);
             ed.bus.emit('selection', ed.selection);
@@ -362,7 +378,7 @@
             if (event.target.closest('[data-ed-detail-test]')) { ed.bus.emit('node-test', { nodeId: node.id }); return; }
             if (settingsPane.click(event)) return;
             const p = event.target.closest('[data-ed-pane]');
-            if (p) { pane = p.dataset.edPane; applyPane(); return; }
+            if (p) { frame.toggle(p.dataset.edPane); return; }
             const nt = event.target.closest('[data-ed-narrow]');
             if (nt) { narrowTab = nt.dataset.edNarrow; applyNarrow(); return; }
         });
@@ -376,6 +392,8 @@
                 return;
             }
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            // A section head opens with Enter or Space; the arrows on it do not walk to another step.
+            if (event.target.closest('.ed-disclosure-head')) return;
             const delta = event.key === 'ArrowRight' ? 1 : -1;
             // In a tab or radio group the arrows move within the group, not to another node.
             const item = event.target.closest('[role="tab"], [role="radio"]');
@@ -393,10 +411,10 @@
             renderHead();
             if (form && (change.nodes.includes(node.id) || change.kind !== 'change')) form.refresh(node, roots(), ed.issues);
             renderMappingTarget();
-            if (pane === 'settings' && change.nodes.includes(node.id) && !el.querySelector('[data-pane="settings"]').contains(document.activeElement)) settingsPane.render();
+            if (frame.isOpen('settings') && change.nodes.includes(node.id) && !el.querySelector('[data-pane="settings"]').contains(document.activeElement)) settingsPane.render();
             // A wire added or removed, also one that touches no step (an undo of a disconnect), or a
             // neighbour renamed: the connections list follows whatever the settings pane does.
-            if (pane === 'settings') settingsPane.renderConnections();
+            if (frame.isOpen('settings')) settingsPane.renderConnections();
         }));
         // refreshData shows new run data in the input tree and the form previews.
         function refreshData() {
@@ -411,7 +429,7 @@
         }));
         bag.add(ed.bus.on('last-run', refreshData));
         bag.add(ed.bus.on('schema', () => { if (mapping) renderInput(); renderMappingTarget(); }));
-        bag.add(ed.bus.on('issues', () => { if (form) form.refresh(node, roots(), ed.issues); }));
+        bag.add(ed.bus.on('issues', () => { if (form) form.refresh(node, roots(), ed.issues); renderMarks(); }));
         const narrowFrame = core.frame(applyNarrow);
         const ro = new ResizeObserver(() => narrowFrame.request());
         ro.observe(ed.root);
@@ -440,8 +458,13 @@
                 ed.bus.emit('detail-closed', node.id);
             }
         };
+        // A problem that names a setting opens "Einstellungen" there; any other parameter is a field.
+        const asked = String((opts && opts.param) || '');
+        const setting = asked.startsWith('settings:') ? asked.slice(9) : asked === 'on_error' && !((info && info.params) || []).some(p => p.name === asked) ? asked : '';
+        if (setting) opts = Object.assign({}, opts, { param: undefined });
         try {
             renderAll();
+            if (setting) revealSetting(setting);
             ed.bus.emit('detail-opened', el);
         } catch (err) {
             console.error('EasyDrag detail view failed', err);
@@ -449,7 +472,7 @@
             return null;
         }
         // The label field takes focus; in the run view (label disabled) the close button does.
-        if (!(opts && opts.param)) (labelInput.disabled ? el.querySelector('[data-ed-detail-close]') : labelInput).focus({ preventScroll: true });
+        if (!setting && !(opts && opts.param)) (labelInput.disabled ? el.querySelector('[data-ed-detail-close]') : labelInput).focus({ preventScroll: true });
         requestAnimationFrame(() => el.classList.add('is-open'));
         return ed.detail;
     }

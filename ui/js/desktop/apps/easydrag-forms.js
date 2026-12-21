@@ -112,6 +112,7 @@
             const value = node.params[name];
             if (!isTemplate(value) && !(value && typeof value === 'object')) { box.hidden = true; return; }
             box.hidden = false;
+            box.title = '';
             if (!Object.keys(roots).length) { box.textContent = t('easydrag.ui.preview_no_data'); box.className = 'ed-field-preview is-muted'; return; }
             try {
                 const param = ((env.info && env.info.params) || []).find(item => item.name === name);
@@ -120,6 +121,7 @@
                 box.className = 'ed-field-preview';
                 box.innerHTML = '<span class="ed-preview-label">' + esc(t('easydrag.ui.preview_result')) + '</span> ' +
                     esc(ED.template.describe(result, t, core.fmt.number)) + (shown ? '<span class="ed-preview-text">' + esc(shown) + '</span>' : '');
+                box.title = shown; // the line cuts a long value; the tooltip has it whole
             } catch (err) {
                 box.className = 'ed-field-preview is-error';
                 box.textContent = t('easydrag.ui.preview_failed', { reason: templateErrorText(t, err) });
