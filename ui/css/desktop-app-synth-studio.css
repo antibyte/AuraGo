@@ -349,7 +349,7 @@
 .ss-app .ss-plate:where(.is-rack)::before { left: 5px; }
 .ss-app .ss-plate:where(.is-rack)::after { right: 5px; background-position: -16px 0, -48px 100%; }
 .ss-app .ss-plate-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 18px; margin-bottom: 6px; padding: 0 2px; }
-.ss-app .ss-plate-head :where(h2, h3, h4) { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 12px/14px var(--ss-eng-font); letter-spacing: .08em; text-transform: uppercase; color: var(--ss-ink); text-shadow: var(--ss-engrave); }
+.ss-app .ss-plate-head :where(h2, h3, h4) { margin: 0; min-width: 0; overflow: clip; overflow-clip-margin: 10px; text-overflow: ellipsis; white-space: nowrap; font: 600 12px/14px var(--ss-eng-font); letter-spacing: .08em; text-transform: uppercase; color: var(--ss-ink); text-shadow: var(--ss-engrave); }
 .ss-app .ss-plate-note { font-size: 10.5px; color: var(--ss-ink-faint); white-space: nowrap; }
 
 /* ================================================================== display glass and value LCD */
@@ -578,7 +578,8 @@
     display: flex; flex: none; align-items: center; gap: 10px; width: 100%; min-height: 30px; padding: 0 10px; border: 0; border-radius: 5px; text-align: left; white-space: nowrap;
     font: 500 12px/1.2 var(--ss-font); color: var(--ss-ink);
 }
-.ss-app .ss-menu :where(button[role^=menuitem]:not(:disabled):is(:hover, :focus-visible)) { background: color-mix(in srgb, var(--ss-accent) 20%, transparent); outline: none; box-shadow: inset 2px 0 0 var(--ss-accent); }
+.ss-app .ss-menu :where(button[role^=menuitem]:not(:disabled):is(:hover, :focus-visible)) { background: color-mix(in srgb, var(--ss-accent) 20%, transparent); outline: none; }
+.ss-app .ss-menu :where(button[role^=menuitem]):focus-visible { outline: 2px solid var(--ss-accent); outline-offset: -2px; }
 .ss-app .ss-menu :where(button[role^=menuitem]:not(:disabled):active) { background: var(--ss-seg-on); }
 .ss-app .ss-menu :where(button[role^=menuitem]) :where(svg) { color: var(--ss-ink-soft); }
 .ss-app .ss-menu :where(button[role^=menuitem]) :where(kbd, small) { margin-left: auto; padding-left: 14px; font: 500 10.5px/1 var(--ss-mono-font); color: var(--ss-ink-faint); }
