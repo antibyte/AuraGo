@@ -91,7 +91,7 @@ Public Sub BuildEffects()
     ParticleRate steam, 7, 3.4, 0.25
     ParticleLook steam, &H9AA0B4, &H3A4252, 18, 90: ParticleFade steam, 0.42, 0, 0.15, 0.5
     rain = ParticlePreset("rain", camX, -40)
-    ParticleDrag rain, 0, 0
+    ParticleDrag rain, 0, 0: ParticleBlend rain, 1
     ParticleLook rain, &HA8BCE6, &H7890C0, 17, 15: ParticleFade rain, 0.5, 0.32, 0.05, 0.1
     splash = Burster(3200, 0, 0.3, 0.4, 80, 270, 50, 520, 0.5)
     ParticleLook splash, &HD8E4FF, &H7088B8, 3.2, 1.6: ParticleFade splash, 0.75, 0, 0, 0.6

@@ -11,7 +11,7 @@
 Import scene
 Import effects
 
-Const WARMUP = 48
+Const WARMUP = 24
 Dim dt, simDt As Double
 Dim slow As Double = 1
 Dim slowOn As Boolean
