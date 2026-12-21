@@ -476,8 +476,29 @@ Public Sub ParticleFrames(e As Integer, first As Integer, last As Integer, Optio
     m.loops = loops
 End Sub
 
+' ParticleCollide sets how e's particles meet grounds and walls: "none", "bounce" (normal speed times
+' -bounce, tangential speed times 1 - friction, resting at or below 30 px/s), "stick" (stops for good) or
+' "die". bounce and friction are 0-1. Particles that stuck earlier stay stuck when the mode changes.
 Public Sub ParticleCollide(e As Integer, mode As String, Optional bounce As Double = 0.4, Optional friction As Double = 0.2)
-    __PtFail(5)
+    Dim m As __PtEmitter = __PtEm(e)
+    Dim c As Integer
+    Select Case LCase(mode)
+        Case "none"
+            c = 0
+        Case "bounce"
+            c = 1
+        Case "stick"
+            c = 2
+        Case "die"
+            c = 3
+        Case Else
+            __PtFail(5)
+    End Select
+    __PtCheck(bounce, 0, 1)
+    __PtCheck(friction, 0, 1)
+    m.collide = c
+    m.bounce = bounce
+    m.friction = friction
 End Sub
 
 Public Sub ParticleOnDeath(e As Integer, target As Integer, count As Integer, Optional inherit As Double = 0)
@@ -862,8 +883,23 @@ Private Sub __PtZones(w As __PtWorld, m As __PtEmitter, dt As Double, count As I
     Next
 End Sub
 
-' P3 fills this hook (Part 0 contract F, section 8.7).
+' __PtCollide tests the particles [0, count) of m, which this update integrated, against every ground and
+' wall in slot order (Part 0 contract F, section 8.7). Their start positions are in w.ox and w.oy. Stuck and
+' killed particles are skipped; particles born in this update (index >= count) collide from the next update
+' on (D14). The loop ends after the last of the w.nsolid solid zones.
 Private Sub __PtCollide(w As __PtWorld, m As __PtEmitter, dt As Double, count As Integer)
+    Dim k As Integer
+    Dim seen As Integer
+    For k = 0 To __PT_MAXZ - 1
+        If w.zkind(k) = 3 Then
+            __PtGroundHits(w, m, count, w.zy(k))
+            seen += 1
+        ElseIf w.zkind(k) = 4 Then
+            __PtWallHits(w, m, count, w.zx(k), w.zy(k), w.zx(k) + w.zw(k), w.zy(k) + w.zh(k))
+            seen += 1
+        End If
+        If seen >= w.nsolid Then Exit For
+    Next
 End Sub
 
 ' P3 fills this hook (Part 0 contract F, section 8.7).
@@ -1063,6 +1099,117 @@ Private Sub __PtPullApply(m As __PtEmitter, count As Integer, cx As Double, cy A
 End Sub
 
 ' ---- 12. Collision helpers ----
+
+' __PtGroundHits tests the particles [0, count) of m against the ground line y = g. A particle collides when
+' it crossed the line downwards in this step (start y < g <= end y); it is put 0.01 px above the line.
+Private Sub __PtGroundHits(w As __PtWorld, m As __PtEmitter, count As Integer, g As Double)
+    Dim i As Integer
+    For i = 0 To count - 1
+        If m.py(i) >= g AndAlso w.oy(i) < g Then
+            If (m.pf(i) And (__PT_STUCK Or __PT_KILL)) = 0 Then
+                m.py(i) = g - 0.01
+                __PtContact(w, m, i, False)
+            End If
+        End If
+    Next
+End Sub
+
+' __PtWallHits tests the particles [0, count) of m against the wall x1..x2, y1..y2. A particle that ends the
+' step inside entered through the side whose slab its start position lies outside of. When the start lies
+' outside on both axes, the side crossed last decides (gap x * |dy| >= gap y * |dx| means the x side). The
+' particle is put 0.01 px outside that side. A particle that started inside is left alone, and a wall thinner
+' than one step of motion can be tunnelled (spec 4.3).
+Private Sub __PtWallHits(w As __PtWorld, m As __PtEmitter, count As Integer, x1 As Double, y1 As Double, x2 As Double, y2 As Double)
+    Dim i As Integer
+    Dim ox As Double
+    Dim oy As Double
+    Dim ex As Double
+    Dim ey As Double
+    For i = 0 To count - 1
+        If m.px(i) >= x1 AndAlso m.px(i) <= x2 AndAlso m.py(i) >= y1 AndAlso m.py(i) <= y2 Then
+            If (m.pf(i) And (__PT_STUCK Or __PT_KILL)) = 0 Then
+                ox = w.ox(i)
+                oy = w.oy(i)
+                ex = -1
+                ey = -1
+                If ox < x1 Then
+                    ex = x1 - ox
+                ElseIf ox > x2 Then
+                    ex = ox - x2
+                End If
+                If oy < y1 Then
+                    ey = y1 - oy
+                ElseIf oy > y2 Then
+                    ey = oy - y2
+                End If
+                If ex >= 0 AndAlso (ey < 0 OrElse ex * Abs(m.py(i) - oy) >= ey * Abs(m.px(i) - ox)) Then
+                    If ox < x1 Then
+                        m.px(i) = x1 - 0.01
+                    Else
+                        m.px(i) = x2 + 0.01
+                    End If
+                    __PtContact(w, m, i, True)
+                ElseIf ey >= 0 Then
+                    If oy < y1 Then
+                        m.py(i) = y1 - 0.01
+                    Else
+                        m.py(i) = y2 + 0.01
+                    End If
+                    __PtContact(w, m, i, False)
+                End If
+            End If
+        End If
+    Next
+End Sub
+
+' __PtContact answers a contact of particle i of m with a surface; the caller has already put the particle
+' on the surface. vertical is True for the left and right sides of a wall (normal along x) and False for
+' grounds and the top and bottom of walls (normal along y). The bounced velocity has the normal part times
+' -bounce (0 at or below 30 px/s normal speed: the particle rests) and the tangential part times
+' 1 - friction. bounce gives the particle that velocity, stick stops it for good and die kills it. A die
+' contact, or any contact above 30 px/s, queues the OnHit burst with the bounced velocity times inherit.
+Private Sub __PtContact(w As __PtWorld, m As __PtEmitter, i As Integer, vertical As Boolean)
+    Dim vn As Double
+    Dim vt As Double
+    Dim hit As Boolean
+    If vertical Then
+        vn = m.vx(i)
+        vt = m.vy(i)
+    Else
+        vn = m.vy(i)
+        vt = m.vx(i)
+    End If
+    hit = Abs(vn) > 30
+    If hit Then
+        vn = -vn * m.bounce
+    Else
+        vn = 0
+    End If
+    vt = vt * (1 - m.friction)
+    If m.collide = 1 Then
+        If vertical Then
+            m.vx(i) = vn
+            m.vy(i) = vt
+        Else
+            m.vx(i) = vt
+            m.vy(i) = vn
+        End If
+    ElseIf m.collide = 2 Then
+        m.vx(i) = 0
+        m.vy(i) = 0
+        m.pf(i) = m.pf(i) Or __PT_STUCK
+    Else
+        m.pf(i) = m.pf(i) Or __PT_KILL
+        hit = True
+    End If
+    If hit AndAlso m.hitN > 0 Then
+        If vertical Then
+            __PtQueue(w, m.hitT, m.hitN, m.px(i), m.py(i), vn * m.hitInh, vt * m.hitInh)
+        Else
+            __PtQueue(w, m.hitT, m.hitN, m.px(i), m.py(i), vt * m.hitInh, vn * m.hitInh)
+        End If
+    End If
+End Sub
 
 ' ---- 13. Sub-emitter queue ----
 
