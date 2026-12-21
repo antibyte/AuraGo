@@ -138,6 +138,6 @@ export function createView(host, tr, { assetURL = path => path, onFocusLost } = 
             hud.power(strength, formatted);
         },
         track(value) { const el = $('[data-track]'); if (el) el.textContent = value?.title || '♪'; },
-        dispose() { root.removeEventListener('keydown', trap); root.removeEventListener('input', onRangeInput); menus.disposeMenus(); hud.dispose(); coach.dispose(); root.remove(); }
-    }, menus, createScorecard({ showPanel, tr, esc, icon }));
+        dispose() { root.removeEventListener('keydown', trap); root.removeEventListener('input', onRangeInput); menus.disposeMenus(); hud.dispose(); coach.dispose(); this.disposeScorecard(); root.remove(); }
+    }, menus, createScorecard({ showPanel, tr, esc, icon, panel, reduced: () => root.dataset.reduced === 'true' || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches }));
 }
