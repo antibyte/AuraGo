@@ -510,6 +510,7 @@
   "wasbas.models.download": "Downloaden",
   "wasbas.models.not_now": "Nu niet",
   "wasbas.models.progress": "AI-modellen laden … {percent} %",
+  "wasbas.models.checking": "Opgeslagen AI-model wordt gecontroleerd … {percent} %",
   "wasbas.models.ready": "AI klaar",
   "wasbas.models.working": "AI bezig",
   "wasbas.models.failed": "AI-model {name} is niet beschikbaar.",

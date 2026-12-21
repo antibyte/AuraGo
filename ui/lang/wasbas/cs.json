@@ -510,6 +510,7 @@
   "wasbas.models.download": "Stáhnout",
   "wasbas.models.not_now": "Teď ne",
   "wasbas.models.progress": "Načítání modelů AI … {percent} %",
+  "wasbas.models.checking": "Kontrola uloženého modelu AI … {percent} %",
   "wasbas.models.ready": "AI připravena",
   "wasbas.models.working": "AI pracuje",
   "wasbas.models.failed": "Model AI {name} není k dispozici.",

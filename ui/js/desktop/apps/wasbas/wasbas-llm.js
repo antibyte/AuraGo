@@ -8,7 +8,55 @@
     const embedded = document.getElementById('wb-llm-wasm');
     const fail = code => { throw new Error(code); };
 
-    function download(signal, progress) {
+    // The model this page has verified. A Blob is immutable, so later runs use it without hashing or asking.
+    let checked = null;
+
+    // One IndexedDB transaction as a promise. It stores the 1.1 GB Blob without the Cache API's secure-context
+    // limit, so plain HTTP and file:// pages keep it too.
+    function store(mode, run) {
+        return new Promise((resolve, reject) => {
+            const open = indexedDB.open('wasbas-gguf', 1);
+            open.onupgradeneeded = () => open.result.createObjectStore('models');
+            open.onerror = () => reject(open.error);
+            open.onsuccess = () => {
+                const db = open.result;
+                try {
+                    const tx = db.transaction('models', mode);
+                    const request = run(tx.objectStore('models'));
+                    tx.oncomplete = () => { db.close(); resolve(request.result); };
+                    tx.onabort = () => { db.close(); reject(tx.error); };
+                } catch (e) { // a throw inside a callback would otherwise leave the promise pending
+                    db.close();
+                    reject(e);
+                }
+            };
+        });
+    }
+
+    // Earlier versions kept the model in the Cache API: move it over once.
+    const oldCache = 'wasbas-gguf-v1';
+    async function savedModel() {
+        try {
+            const blob = await store('readonly', models => models.get(model));
+            if (blob instanceof Blob) return blob;
+        } catch { /* no usable store */ }
+        try {
+            if (!globalThis.caches || !await caches.has(oldCache)) return null;
+            const hit = (await (await caches.open(oldCache)).matchAll())[0];
+            const blob = hit && await hit.blob();
+            if (!blob) return null;
+            if (await saveModel(blob)) await caches.delete(oldCache);
+            return blob;
+        } catch { return null; }
+    }
+    const saveModel = blob => store('readwrite', models => models.put(blob, model)).then(() => true, () => false);
+    async function dropModel() {
+        await store('readwrite', models => models.delete(model)).catch(() => {});
+        await globalThis.caches?.delete(oldCache).catch(() => {});
+    }
+
+    // Posts the saved copy to check, or 'download' when there is none.
+    function download(signal, progress, saved) {
         return new Promise((resolve, reject) => {
             const url = embedded && URL.createObjectURL(new Blob([IDE.llmDownloadSource],
                 { type: 'text/javascript' }));
@@ -30,7 +78,7 @@
                     else if (data.blob instanceof Blob && data.blob.size === bytes) finish('', data.blob);
                     else finish(data.error || 'checksum');
                 };
-                worker.postMessage('download');
+                worker.postMessage(saved || 'download');
             } catch { finish('network'); }
         });
     }
@@ -64,17 +112,39 @@
 
         async function load(msg, signal) {
             release();
-            const file = await line.ask(model, bytes, 'wasbas.models.remote_notice', msg.value);
-            signal.throwIfAborted();
-            if (!file) fail('declined');
-            const progress = ratio => {
+            const progress = (ratio, saved) => {
                 if (signal.aborted) return;
-                line.show('progress', { percent: Math.floor(ratio * 100) });
+                line.show('progress', { percent: Math.floor(ratio * 100), saved });
                 reply(msg.id, { progress: ratio });
             };
-            progress(0);
-            const blob = file === true && msg.value !== 'local' ? await download(signal, progress) : await checkFile(file);
-            signal.throwIfAborted();
+            const remote = msg.value !== 'local';
+            let blob = remote ? checked : null;
+            if (!blob && remote) {
+                const saved = await savedModel();
+                signal.throwIfAborted();
+                if (saved) {
+                    progress(0, true);
+                    try {
+                        blob = checked = await download(signal, ratio => progress(ratio, true), saved);
+                    } catch (e) {
+                        signal.throwIfAborted();
+                        if (e.message === 'checksum') await dropModel(); // damaged or replaced copy
+                    }
+                    signal.throwIfAborted();
+                }
+            }
+            if (!blob) {
+                const file = await line.ask(model, bytes, 'wasbas.models.remote_notice', msg.value);
+                signal.throwIfAborted();
+                if (!file) fail('declined');
+                progress(0);
+                if (file === true && remote) {
+                    blob = checked = await download(signal, progress);
+                    signal.throwIfAborted();
+                    if (!await saveModel(checked)) line.note?.('wasbas.models.no_cache');
+                } else blob = await checkFile(file);
+                signal.throwIfAborted();
+            }
             progress(0.91);
             if (!embedded) await import('/js/vendor/wasbas/wllama.iife.js');
             signal.throwIfAborted();
@@ -116,7 +186,10 @@
                 } catch {
                     await instance.exit().catch(() => {});
                     signal.throwIfAborted();
-                    if (!gpu) fail('load failed');
+                    if (!gpu) {
+                        checked = null; // the saved copy may be gone (site data cleared): read and check it again
+                        fail('load failed');
+                    }
                     progress(0.95);
                 }
             }

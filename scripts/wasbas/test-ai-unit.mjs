@@ -213,6 +213,121 @@ check('GGUF parent retries CPU, uses the chosen file, stops generation and relea
   assert.equal(exits, 2);
 });
 
+check('GGUF model is kept in IndexedDB: asked once, reused in the page, re-checked in a fresh page, dropped on checksum', async () => {
+  const bytes = 1099627808;
+  class FakeBlob { constructor(parts, o = {}) { this.size = o.size ?? 0; this.type = o.type || ''; } }
+  const model = new FakeBlob([], { size: bytes });
+  const data = new Map(); // survives across pages, like the browser profile
+  // Tiny IndexedDB: requests answer on a timer, the transaction completes after its last request.
+  const indexedDB = {
+    open() {
+      const open = {};
+      setTimeout(() => {
+        open.result = {
+          createObjectStore() {},
+          close() {},
+          transaction() {
+            const tx = {};
+            const run = fn => {
+              const request = {};
+              setTimeout(() => {
+                request.result = fn();
+                request.onsuccess?.();
+                setTimeout(() => tx.oncomplete?.());
+              });
+              return request;
+            };
+            tx.objectStore = () => ({
+              get: key => run(() => data.get(key)),
+              put: (value, key) => run(() => (data.set(key, value), key)),
+              delete: key => run(() => data.delete(key))
+            });
+            return tx;
+          }
+        };
+        open.onupgradeneeded?.();
+        open.onsuccess?.();
+      });
+      return open;
+    }
+  };
+  const tick = () => new Promise(resolve => setTimeout(resolve, 5));
+  // A fresh vm context is a fresh page: no shared module state, and no `caches` (plain HTTP).
+  function page(answer) {
+    const workers = [], asks = [], shows = [], ide = { modelsUtil: { decodeBase64: () => new Uint8Array(4) }, llmDownloadSource: '' };
+    class Worker {
+      constructor() { workers.push(this); }
+      postMessage(message) { this.posted = message; }
+      terminate() {}
+    }
+    class Engine {
+      setCompat() {}
+      getLoadedContextInfo() { return { metadata: {} }; }
+      async loadModel() {}
+      async exit() {}
+    }
+    const browser = {
+      window: { WasBasIDE: ide }, WasBasWllama: Engine, document: { getElementById: () => ({ textContent: '' }) },
+      URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, Blob: FakeBlob, Worker, indexedDB, setTimeout,
+      navigator: {}, WebAssembly: {}, AbortController
+    };
+    vm.runInNewContext(readFileSync(path.join(REPO_ROOT, 'ui/js/desktop/apps/wasbas/wasbas-llm.js'), 'utf8'), browser);
+    const done = new Map();
+    const line = {
+      show: (state, info) => shows.push({ state, ...info }), clear() {}, note() {},
+      ask: async (...args) => (asks.push(args[3]), answer)
+    };
+    const session = ide.createLLM(line, (id, fields) => { if (fields.done) done.get(id)?.(fields); });
+    let next = 0;
+    const load = value => new Promise(resolve => { done.set(++next, resolve); session.request({ id: next, op: 'load', value }); });
+    return { workers, asks, shows, load, session, ide };
+  }
+  const answerWorker = async (p, message) => {
+    for (let i = 0; i < 50 && !p.workers.length; i++) await tick();
+    assert.ok(p.workers.length, 'worker started');
+    p.workers.at(-1).onmessage({ data: message });
+  };
+
+  // (a) first auto load asks once and downloads, then saves.
+  const a = page(true);
+  const first = a.load('auto');
+  await answerWorker(a, { blob: model });
+  assert.equal((await first).error, '');
+  assert.deepEqual(a.asks, ['auto']);
+  assert.equal(a.workers[0].posted, 'download');
+  assert.equal(data.get('LFM3-1.7B-Q4_K_M.gguf'), model);
+  // (b) a second session in the same page needs neither a question nor a worker.
+  let finish;
+  const again = a.ide.createLLM({ show() {}, clear() {}, ask: async () => assert.fail('asked again') },
+    (id, fields) => fields.done && finish(fields));
+  const result = await new Promise(resolve => { finish = resolve; again.request({ id: 1, op: 'load', value: 'auto' }); });
+  assert.equal(result.error, '');
+  assert.equal(a.workers.length, 1);
+  // (c) a fresh page does not ask or download, hands the saved copy to the worker and shows the checking line.
+  const c = page(assert.fail);
+  const third = c.load('auto');
+  await answerWorker(c, { percent: 40 });
+  await answerWorker(c, { blob: model });
+  assert.equal((await third).error, '');
+  assert.equal(c.asks.length, 0);
+  assert.equal(c.workers[0].posted, model);
+  assert.ok(c.shows.some(s => s.state === 'progress' && s.saved === true));
+  // (d) a failed check removes the copy and the question appears.
+  const d = page(false);
+  const fourth = d.load('auto');
+  await answerWorker(d, { error: 'checksum' });
+  assert.equal((await fourth).error, 'declined');
+  assert.deepEqual(d.asks, ['auto']);
+  assert.equal(data.size, 0);
+  // (e) 'local' asks although a copy is saved and never starts a worker.
+  data.set('LFM3-1.7B-Q4_K_M.gguf', model);
+  const e = page(false);
+  assert.equal((await e.load('local')).error, 'declined');
+  assert.deepEqual(e.asks, ['local']);
+  assert.equal(e.workers.length, 0);
+  assert.equal(data.get('LFM3-1.7B-Q4_K_M.gguf'), model);
+});
+
 const toolAnswer = '{"function_calls":[{"name":"Open","arguments":{"target":"door"}}],"suppressed_calls":[],"confidence":0.7}';
 
 check('without an engine every job is unavailable with "missing" and readiness is 0', () => {

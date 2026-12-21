@@ -23,7 +23,7 @@ Else
 End If
 ```
 
-With `"hf"` the question offers just the pinned download. A verified copy may be reused from the browser cache. With `"local"` only the file picker opens. Select a trusted single-file GGUF up to 2 GiB with a supported architecture and chat template. Model weights, context and runtime buffers all need space on your device. The tested model uses a context of 2048 tokens shared between the formatted prompt and the answer.
+`LlmLoad()` without an argument offers both sources. An approved download is saved in the browser, and later loads and other programs use it with no question and no network. The first load after opening the page checks the file, which can take about 20 seconds on a desktop PC. A program that should use another GGUF passes `"local"`. With `"hf"` the question offers just the pinned download, and only when no usable saved copy exists. With `"local"` only the file picker opens. Select a trusted single-file GGUF up to 2 GiB with a supported architecture and chat template. Model weights, context and runtime buffers all need space on your device. The tested model uses a context of 2048 tokens shared between the formatted prompt and the answer.
 
 For an animated app, call [[LlmStartLoad]] once and use [[LlmProgress]] and [[LlmBusy]] in the drawing loop. Once [[LlmReady]] is true, call [[LlmStart]] and redraw [[LlmText]] on each frame. One session handles one request at a time. [[LlmCancel]] stops work. [[LlmUnload]] releases the model. Program exit also releases it.
 

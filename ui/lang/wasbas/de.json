@@ -510,6 +510,7 @@
   "wasbas.models.download": "Laden",
   "wasbas.models.not_now": "Jetzt nicht",
   "wasbas.models.progress": "KI-Modelle werden geladen … {percent} %",
+  "wasbas.models.checking": "Gespeichertes KI-Modell wird geprüft … {percent} %",
   "wasbas.models.ready": "KI bereit",
   "wasbas.models.working": "KI arbeitet",
   "wasbas.models.failed": "KI-Modell {name} ist nicht verfügbar.",

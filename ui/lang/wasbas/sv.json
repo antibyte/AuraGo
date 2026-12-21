@@ -510,6 +510,7 @@
   "wasbas.models.download": "Hämta",
   "wasbas.models.not_now": "Inte nu",
   "wasbas.models.progress": "Laddar AI-modeller … {percent} %",
+  "wasbas.models.checking": "Kontrollerar den sparade AI-modellen … {percent} %",
   "wasbas.models.ready": "AI redo",
   "wasbas.models.working": "AI arbetar",
   "wasbas.models.failed": "AI-modellen {name} är inte tillgänglig.",

@@ -510,6 +510,7 @@
   "wasbas.models.download": "Hent",
   "wasbas.models.not_now": "Ikke nu",
   "wasbas.models.progress": "Indlæser AI-modeller … {percent} %",
+  "wasbas.models.checking": "Det gemte AI-model kontrolleres … {percent} %",
   "wasbas.models.ready": "AI klar",
   "wasbas.models.working": "AI arbejder",
   "wasbas.models.failed": "AI-modellen {name} er ikke tilgængelig.",

@@ -1363,7 +1363,7 @@ A `Boolean` indicating success.
 A busy session refuses a second operation and leaves the first one running. Other failures are reported by [[LlmError]].
 
 #### Remarks
-A new load releases the old session. A click is required to download or select a file. The browser checks the pinned download on every read. See [[ai-models]] for device and memory limits.
+A new load releases the old session. A click is required to download or select a file, and only when no usable saved copy exists. The browser saves the pinned download once in IndexedDB and checks it once per page. A local file is not saved. See [[ai-models]] for device and memory limits.
 
 #### Example
 ```basic
@@ -1547,7 +1547,7 @@ Nothing.
 None.
 
 #### Remarks
-The player also releases the session at program exit. A verified download may remain in the browser cache. A local file must be selected again.
+The player also releases the session at program exit. A verified download stays in the browser's IndexedDB, so the next load uses it with no question. A local file must be selected again.
 
 #### Example
 ```basic

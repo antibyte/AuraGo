@@ -24,8 +24,8 @@
       "sha256": "97e7cd983709da956bd9a9baf53ca452d4c82c78a128ca04ec5676310e554b39"
     },
     "gguf-download.iife.js": {
-      "bytes": 5946,
-      "sha256": "21af4c81cee07a892ece8029a11315d9de3a1ec7b1a408cc8546a0f934a0e848"
+      "bytes": 5813,
+      "sha256": "7811b5208da8abcccc6286cf771276921e7cd7004ba47a86999bd0d9ad4c838c"
     },
     "openmpt.iife.js": {
       "bytes": 2092122,

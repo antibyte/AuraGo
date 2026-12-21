@@ -668,7 +668,7 @@
                 text = lines.join(' ');
             } else {
                 state = next;
-                if (next === 'progress') text = tr('wasbas.models.progress', { percent: i.percent });
+                if (next === 'progress') text = tr(i.saved ? 'wasbas.models.checking' : 'wasbas.models.progress', { percent: i.percent });
                 else if (next === 'working') text = tr('wasbas.models.working');
                 else if (next === 'ready') text = tr('wasbas.models.ready');
                 else if (bad) text = tr('wasbas.models.' + next, { name: i.name });

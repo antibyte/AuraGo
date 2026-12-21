@@ -10,7 +10,7 @@
         'done', 'stopped', 'error', 'trap', 'ready_timeout', 'audio_blocked', 'store_failed', 'mic_failed', 'cam_failed', 'threads', 'threads_stopped'];
     const TOOL_LABELS = ['restart', 'stop', 'fullscreen', 'mic', 'mic_off', 'mic_on', 'mic_pending', 'cam', 'cam_off', 'cam_on', 'cam_pending'];
     const CONSENT_LABELS = ['mic', 'cam', 'send', 'allow', 'deny'];
-    const MODEL_LABELS = ['ask', 'download', 'not_now', 'progress', 'ready', 'working', 'failed', 'offline', 'declined',
+    const MODEL_LABELS = ['ask', 'download', 'not_now', 'progress', 'checking', 'ready', 'working', 'failed', 'offline', 'declined',
         'remote_notice', 'remote_offline', 'no_cache'];
     const mb = n => Math.round(n / 1048576) + ' MB';
     const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; " +

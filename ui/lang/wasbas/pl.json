@@ -510,6 +510,7 @@
   "wasbas.models.download": "Pobierz",
   "wasbas.models.not_now": "Nie teraz",
   "wasbas.models.progress": "Wczytywanie modeli AI … {percent} %",
+  "wasbas.models.checking": "Sprawdzanie zapisanego modelu AI … {percent} %",
   "wasbas.models.ready": "AI gotowe",
   "wasbas.models.working": "AI pracuje",
   "wasbas.models.failed": "Model AI {name} jest niedostępny.",

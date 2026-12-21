@@ -510,6 +510,7 @@
   "wasbas.models.download": "Télécharger",
   "wasbas.models.not_now": "Pas maintenant",
   "wasbas.models.progress": "Chargement des modèles d’IA … {percent} %",
+  "wasbas.models.checking": "Vérification du modèle d’IA enregistré … {percent} %",
   "wasbas.models.ready": "IA prête",
   "wasbas.models.working": "IA au travail",
   "wasbas.models.failed": "Le modèle d’IA {name} n’est pas disponible.",

@@ -510,6 +510,7 @@
   "wasbas.models.download": "Last ned",
   "wasbas.models.not_now": "Ikke nå",
   "wasbas.models.progress": "Laster AI-modeller … {percent} %",
+  "wasbas.models.checking": "Sjekker den lagrede AI-modellen … {percent} %",
   "wasbas.models.ready": "AI klar",
   "wasbas.models.working": "AI jobber",
   "wasbas.models.failed": "AI-modellen {name} er ikke tilgjengelig.",

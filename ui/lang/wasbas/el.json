@@ -510,6 +510,7 @@
   "wasbas.models.download": "Λήψη",
   "wasbas.models.not_now": "Όχι τώρα",
   "wasbas.models.progress": "Φόρτωση μοντέλων AI … {percent} %",
+  "wasbas.models.checking": "Έλεγχος του αποθηκευμένου μοντέλου AI … {percent} %",
   "wasbas.models.ready": "AI έτοιμο",
   "wasbas.models.working": "Το AI εργάζεται",
   "wasbas.models.failed": "Το μοντέλο AI {name} δεν είναι διαθέσιμο.",

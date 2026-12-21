@@ -510,6 +510,7 @@
   "wasbas.models.download": "下载",
   "wasbas.models.not_now": "暂不",
   "wasbas.models.progress": "正在加载 AI 模型 … {percent} %",
+  "wasbas.models.checking": "正在检查已保存的 AI 模型 … {percent} %",
   "wasbas.models.ready": "AI 就绪",
   "wasbas.models.working": "AI 工作中",
   "wasbas.models.failed": "AI 模型 {name} 不可用。",

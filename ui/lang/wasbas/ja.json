@@ -510,6 +510,7 @@
   "wasbas.models.download": "ダウンロード",
   "wasbas.models.not_now": "今はしない",
   "wasbas.models.progress": "AI モデルを読み込み中 … {percent} %",
+  "wasbas.models.checking": "保存済みの AI モデルを確認中 … {percent} %",
   "wasbas.models.ready": "AI 準備完了",
   "wasbas.models.working": "AI 処理中",
   "wasbas.models.failed": "AI モデル {name} は利用できません。",

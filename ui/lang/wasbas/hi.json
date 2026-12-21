@@ -510,6 +510,7 @@
   "wasbas.models.download": "डाउनलोड करें",
   "wasbas.models.not_now": "अभी नहीं",
   "wasbas.models.progress": "AI मॉडल लोड हो रहे हैं … {percent} %",
+  "wasbas.models.checking": "सहेजे गए AI मॉडल की जाँच हो रही है … {percent} %",
   "wasbas.models.ready": "AI तैयार",
   "wasbas.models.working": "AI काम कर रहा है",
   "wasbas.models.failed": "AI मॉडल {name} उपलब्ध नहीं है।",
