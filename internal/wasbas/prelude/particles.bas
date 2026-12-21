@@ -240,23 +240,65 @@ End Sub
 
 ' __PtRnd advances the emitter's minstd stream and returns a value in (0, 1).
 Private Function __PtRnd(m As __PtEmitter) As Double
-    Return 0
+    m.seed = (m.seed * 48271) Mod 2147483647
+    Return m.seed / 2147483647.0
 End Function
 
 ' __PtRndS returns a value in (-1, 1) from the emitter's stream.
 Private Function __PtRndS(m As __PtEmitter) As Double
-    Return 0
+    Return 2 * __PtRnd(m) - 1
 End Function
 
 ' __PtSinCos sets s and c to the sine and cosine of deg degrees: quadrant reduction, then Taylor
 ' polynomials up to the 11th and 12th power on plus or minus 45 degrees.
 Private Sub __PtSinCos(deg As Double, ByRef s As Double, ByRef c As Double)
+    Dim d As Double = deg - 360 * Int(deg / 360)
+    If Not (d >= 0 AndAlso d < 360) Then d = 0
+    Dim q As Double = Int(d / 90 + 0.5)
+    Dim x As Double = (d - q * 90) * __PT_RAD
+    Dim x2 As Double = x * x
+    Dim sn As Double = x * (1 - x2 / 6 * (1 - x2 / 20 * (1 - x2 / 42 * (1 - x2 / 72 * (1 - x2 / 110)))))
+    Dim cs As Double = 1 - x2 / 2 * (1 - x2 / 12 * (1 - x2 / 30 * (1 - x2 / 56 * (1 - x2 / 90 * (1 - x2 / 132)))))
+    Select Case CInt(q)
+        Case 1
+            s = cs
+            c = -sn
+        Case 2
+            s = -sn
+            c = -cs
+        Case 3
+            s = -cs
+            c = sn
+        Case Else
+            s = sn
+            c = cs
+    End Select
 End Sub
 
 ' __PtAtan2 returns the direction of (x, y) in degrees, in (-180, 180], and 0 for (0, 0): octant
 ' reduction, then a Taylor polynomial up to the 11th power.
 Private Function __PtAtan2(y As Double, x As Double) As Double
-    Return 0
+    Dim ax As Double = Abs(x)
+    Dim ay As Double = Abs(y)
+    If ax = 0 AndAlso ay = 0 Then Return 0
+    Dim steep As Boolean = ay > ax
+    Dim t As Double
+    If steep Then
+        t = ax / ay
+    Else
+        t = ay / ax
+    End If
+    Dim b0 As Double = 0
+    If t > 0.41421356237309503 Then
+        t = (t - 1) / (t + 1)
+        b0 = 45
+    End If
+    Dim t2 As Double = t * t
+    Dim a As Double = b0 + __PT_DEG * t * (1 - t2 * (1 / 3.0 - t2 * (0.2 - t2 * (1 / 7.0 - t2 * (1 / 9.0 - t2 / 11)))))
+    If steep Then a = 90 - a
+    If x < 0 Then a = 180 - a
+    If y < 0 Then a = -a
+    Return a
 End Function
 
 ' ---- 6. Public emitter procedures ----
