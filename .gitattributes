@@ -180,3 +180,7 @@ ui/wasbas-manual/*.pdf binary
 ui/3d/startrader/v1/LICENSE.txt text eol=lf
 # The Strudel player protocol checks the first two source lines verbatim.
 ui/js/desktop/apps/startrader/strudel-player.js text eol=lf
+
+# WasBas speech engine: own crate; the built modules are pinned by SHA-256.
+tools/wasbas-speech/** text eol=lf
+ui/js/vendor/wasbas/wasbas-speech*.wasm binary

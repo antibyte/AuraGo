@@ -79,6 +79,8 @@
     "test:wasbas-ai": "node scripts/wasbas/ai-reference.mjs",
     "build:wasbas-vendor": "node scripts/build-wasbas-vendor.mjs",
     "check:wasbas-vendor": "node scripts/build-wasbas-vendor.mjs --check",
+    "build:wasbas-speech": "node scripts/build-wasbas-speech.mjs",
+    "check:wasbas-speech": "node scripts/build-wasbas-speech.mjs --check",
     "bench:wasbas": "node scripts/wasbas/bench.mjs",
     "build:wasbas-manual": "node scripts/wasbas-manual/build.mjs",
     "test:wasbas-manual": "node --test \"scripts/wasbas-manual/*.test.mjs\""
@@ -163,6 +165,7 @@
   "devDependencies": {
     "@devolutions/iron-remote-desktop": "0.12.1",
     "@devolutions/iron-remote-desktop-rdp": "0.9.0",
+    "binaryen": "132.0.0",
     "gltf-validator": "2.0.0-dev.3.10",
     "jsqr": "1.4.0"
   },

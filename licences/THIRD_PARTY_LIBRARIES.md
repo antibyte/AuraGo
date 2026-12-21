@@ -34,6 +34,12 @@ Gradium Phonon `ptts` 0.4.0 (MIT/Apache-2.0), its Apache-2.0 voice catalog and
 the CC BY-NC 4.0, noncommercial-only Phonon 40m multilingual weights are delivered
 as separate local speech resources. See [provenance and attribution](../documentation/phonon.md).
 
+The WasBas speech engine (`ui/js/vendor/wasbas/wasbas-speech.wasm` and `wasbas-speech-relaxed.wasm`) is AuraGo's crate
+`tools/wasbas-speech` (MIT OR Apache-2.0) compiled to WebAssembly with Gradium's `ptts` 0.10.0 (MIT OR Apache-2.0,
+gradium-ai/xn-ptts tag v0.10.0) and its Rust dependencies. The licence of every compiled-in crate ships in
+`wasbas-speech-LICENSES.txt`. The modules contain no weights; they load the Phonon speech resources above. Binaryen
+132.0.0 (Apache-2.0) optimizes them at build time and is not shipped.
+
 Inventory of external libraries, runtimes, fonts, icons, and other third-party assets used by **AuraGo**.
 
 The German compact listing and the license texts that must travel with a redistribution are in [`licences/UEBERSICHT.md`](UEBERSICHT.md).

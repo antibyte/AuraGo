@@ -795,3 +795,7 @@ Apache License
    See the License for the specific language governing permissions and
    limitations under the License.
 ```
+
+## WasBas speech engine (ptts v0.10.0, MIT OR Apache-2.0)
+
+In `wasbas-speech.wasm` and `wasbas-speech-relaxed.wasm`, built from `tools/wasbas-speech` by `scripts/build-wasbas-speech.mjs`. The licence of every crate compiled into them, the Phonon model credit and the CC BY-NC 4.0 and Apache-2.0 texts are in `wasbas-speech-LICENSES.txt`.

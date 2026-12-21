@@ -100,6 +100,18 @@ WasBas ships [wllama 4.1.0](https://www.npmjs.com/package/@wllama/wllama/v/4.1.0
 
 [LiquidAI LFM3 1.7B Q4_K_M](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF) is an optional player download subject to LiquidAI's LFM 1.0 terms. No model weights are distributed with AuraGo.
 
+## WasBas speech engine
+
+`ui/js/vendor/wasbas/wasbas-speech.wasm` and `wasbas-speech-relaxed.wasm` are AuraGo's crate `tools/wasbas-speech`,
+derived from the ptts-wasm binding of [gradium-ai/xn-ptts](https://github.com/gradium-ai/xn-ptts) and licensed MIT OR
+Apache-2.0. They are compiled with Gradium's `ptts` 0.10.0 (tag v0.10.0, commit
+`c654722920dc1e1d5f54e5a68baca2ac063c8de3`, MIT OR Apache-2.0) and its Rust dependencies, under MIT, Apache-2.0,
+BSD-2-Clause, BSD-3-Clause, ISC, Zlib and Unicode-3.0. `scripts/build-wasbas-speech.mjs` writes every crate's licence
+text, the Phonon model credit and the CC BY-NC 4.0 and Apache-2.0 texts into
+`ui/js/vendor/wasbas/wasbas-speech-LICENSES.txt`. The modules contain no model weights. The Phonon weights stay CC
+BY-NC 4.0, noncommercial only (see [Gradium Phonon speech resources](#gradium-phonon-speech-resources)). Binaryen
+132.0.0 (Apache-2.0) runs `wasm-opt` at build time and is not distributed.
+
 ## WasBas native exports
 
 The Windows app templates embed the static loader from [Microsoft.Web.WebView2 1.0.4370.26](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4370.26) and the decompression subset of zlib 1.4 from [libz-sys 1.1.33](https://crates.io/crates/libz-sys/1.1.33). The EXE includes the upstream [WebView2 license](texts/WebView2-LICENSE.txt), [SDK notices](texts/WebView2-NOTICE.txt) and [zlib license](texts/wasbas-zlib-LICENSE.txt) in its WasBas system menu item. The other targets use system libraries. Browser engines are supplied by the device.

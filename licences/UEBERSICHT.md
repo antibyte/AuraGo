@@ -141,6 +141,7 @@ AuraGo-eigene Oberflächen ohne Fremdcode stehen hier nicht.
 | Fläche | Fremdprojekt | Lizenz |
 | --- | --- | --- |
 | WasBas GGUF | wllama 4.1.0, llama.cpp, @noble/hashes 1.8.0 | MIT. Optionales Modell LFM3 1.7B Q4_K_M von LiquidAI unter LFM 1.0. Siehe `THIRD_PARTY_NOTICES.md`. |
+| WasBas-Sprachausgabe | Gradium Phonon `ptts` 0.10.0 mit seinen Rust-Abhängigkeiten (Rust→WebAssembly, `tools/wasbas-speech`) | MIT OR Apache-2.0; Abhängigkeiten MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0, Texte in `ui/js/vendor/wasbas/wasbas-speech-LICENSES.txt`. Die Gewichte stehen unter CC BY-NC 4.0 (nur nichtkommerziell) und liegen nicht in den Modulen; siehe Abschnitt Phonon-Sprachausgabe. |
 | WasBas-Export für Windows | Microsoft.Web.WebView2 1.0.4370.26 (statischer Loader), zlib 1.4 | BSD-3-Clause, Zlib. Hinweise im Systemmenü der EXE und in `THIRD_PARTY_NOTICES.md`. |
 | Schach | chess.js 1.4.0, cm-chessboard 8.15.8, Stockfish 19.0.2 | BSD-2-Clause, MIT, GPL-3.0 |
 | Terminal, Code Studio, Retro-Net | xterm.js 6, Fit- und WebGL-Addon | MIT |
@@ -179,7 +180,8 @@ AuraGo-eigene Oberflächen ohne Fremdcode stehen hier nicht.
 | Writer-Hinweis | Humanizer 3.0, Copyright 2025 Siqi Chen | MIT, Text in `THIRD_PARTY_NOTICES.md` |
 
 Weitere mitgebaute npm-Pakete der Oberfläche: `esbuild` 0.28.2 (MIT),
-`headroom-ai` 0.39.1 (Apache-2.0), `stats.js` 0.17.0 (MIT), `rollup` (MIT, nur Build).
+`headroom-ai` 0.39.1 (Apache-2.0), `stats.js` 0.17.0 (MIT), `rollup` (MIT, nur Build),
+`binaryen` 132.0.0 (Apache-2.0, nur Build der WasBas-Sprachausgabe).
 Transitive Pakete dieser Bundles, darunter `elkjs` (EPL-2.0), `pako` (MIT AND Zlib)
 und `robust-predicates` (Unlicense), stehen mit Urheberzeile in
 `ui/js/vendor/LICENSES.md`, `notes/LICENSES.md`, `writer/LICENSES.md` und

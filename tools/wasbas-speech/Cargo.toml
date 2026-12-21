@@ -1,0 +1,30 @@
+[package]
+name = "aurago-wasbas-speech"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "WasBas speech engine: Phonon text to speech as a raw-ABI WebAssembly module"
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[features]
+default = []
+# Parked speech-to-text (Graphon); built only into tools/wasbas-speech/out/.
+stt = ["dep:graphon"]
+
+[dependencies]
+ptts = { git = "https://github.com/gradium-ai/xn-ptts", tag = "v0.10.0", features = ["hf"] }
+graphon = { git = "https://github.com/gradium-ai/xn-ptts", tag = "v0.10.0", features = ["audio"], optional = true }
+xn = "0.2.16"
+serde_json = "1"
+getrandom = "0.3"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

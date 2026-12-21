@@ -330,7 +330,10 @@ The parent is a sibling of `wasbas-models.js` (792 lines). It starts on the runn
   - compiler engine with `CoreFeaturesV2`; one compiled module per process, about 3 s to compile once;
   - one instance per run, closed at the end; memory limit 4,096 pages (256 MiB);
   - `host_read` reads with `ReadAt` straight from the verified model file;
-  - the Go side checks its context between step calls, so it needs no interruptible mode;
+  - the Go side checks its context between step calls and stops the line there, which keeps the engine usable;
+    the runtime also runs with `WithCloseOnContextDone`, so a context that ends inside one long call closes the
+    module (the engine is then unusable and the next line starts a new one). `Synthesize` refuses empty text and
+    text over 2,000 UTF-16 units before any call. Both came out of the stage-1 security review;
   - three aborts in a row make speech unavailable for the run.
 - Its own one-slot channel, separate from Cactus: a run may use both, and a shared slot would stall that run.
 - Bound: 150 s of synthesis time per run (`Options.SpeechBudget`). After that, `SpeechSound` raises 95.

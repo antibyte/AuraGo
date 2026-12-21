@@ -8,6 +8,8 @@
 //   when init gets no bytes, which never happens, so esbuild needs no define and the runner CSP nothing new;
 // - wllama.iife.js, wllama.wasm and gguf-download.iife.js: the browser GGUF runtime and verified download worker;
 // - cactus.js and cactus.wasm: the pinned Cactus 4.2.2 WebAssembly engine, copied byte for byte and checked here;
+// - wasbas-speech.wasm, wasbas-speech-relaxed.wasm and wasbas-speech-LICENSES.txt: the speech engine, built by
+//   scripts/build-wasbas-speech.mjs (needs Rust) and checked here against the SPEECH pins;
 // plus manifest.json (pins; bytes and SHA-256 per file) and LICENSES.txt. No bundle reads document.currentScript, so
 // scripts/wasbas/node-host.mjs loads them with vm. Any installed version other than the pins is refused.
 // Run: npm run build:wasbas-vendor (writes), npm run check:wasbas-vendor (--check: rebuilds in memory and compares
@@ -28,6 +30,17 @@ const CACTUS = {
   files: {
     'cactus.js': { bytes: 62319, sha256: '5c86183d227d5a4a82f7cc80079fff3d85543841c7086a357953218a4a7f0912' },
     'cactus.wasm': { bytes: 1409412, sha256: '97e7cd983709da956bd9a9baf53ca452d4c82c78a128ca04ec5676310e554b39' },
+  },
+};
+// WasBas speech engine (tools/wasbas-speech), built by scripts/build-wasbas-speech.mjs, which needs Rust. Size and
+// SHA-256 are the pins that script prints; internal/wasbas/speech/catalog.go repeats them (speech/mirror_test.go).
+const SPEECH = {
+  abi: 1,
+  ptts: 'v0.10.0',
+  files: {
+    'wasbas-speech.wasm': { bytes: 3934422, sha256: '6428cac3022263a742122a0b0c637ecad0f4d797b9c6e7b1a6f71dc4031f5462' },
+    'wasbas-speech-relaxed.wasm': { bytes: 3955152, sha256: '5f3352d57ddee80b9b80b75b95695454e4c8111a4118fbc3f0e57044ef4b66d3' },
+    'wasbas-speech-LICENSES.txt': { bytes: 296537, sha256: 'e42dc05032ec1a2da96277fa19f57bc5b9c6f3dd8b538b3deefbde9c95a8d2ad' },
   },
 };
 const PACKAGES = { three: 'three', rapier: '@dimforge/rapier3d-compat', esbuild: 'esbuild', wllama: '@wllama/wllama', hashes: '@noble/hashes' };
@@ -178,6 +191,15 @@ for (const [name, pin] of Object.entries(CACTUS.files)) {
   if (sum !== pin.sha256) fail(`${name} has SHA-256 ${sum}, pinned ${pin.sha256}`);
   cactusFiles.set(name, data);
 }
+const speechFiles = new Map();
+for (const [name, pin] of Object.entries(SPEECH.files)) {
+  const data = await readFile(path.join(OUT_DIR, name)).catch(() => null);
+  if (!data) fail(`${name} is missing in ${OUT_DIR}; run npm run build:wasbas-speech`);
+  if (data.length !== pin.bytes) fail(`${name} has ${data.length} bytes, pinned ${pin.bytes}`);
+  const sum = createHash('sha256').update(data).digest('hex');
+  if (sum !== pin.sha256) fail(`${name} has SHA-256 ${sum}, pinned ${pin.sha256}`);
+  speechFiles.set(name, data);
+}
 const cactusLicense = await localText('ui/js/vendor/wasbas/cactus-LICENSE.txt');
 const licenses = [
   '# WasBas vendor licenses',
@@ -240,6 +262,10 @@ const licenses = [
   cactusLicense,
   FENCE,
   '',
+  `## WasBas speech engine (ptts ${SPEECH.ptts}, MIT OR Apache-2.0)`,
+  '',
+  'In `wasbas-speech.wasm` and `wasbas-speech-relaxed.wasm`, built from `tools/wasbas-speech` by `scripts/build-wasbas-speech.mjs`. The licence of every crate compiled into them, the Phonon model credit and the CC BY-NC 4.0 and Apache-2.0 texts are in `wasbas-speech-LICENSES.txt`.',
+  '',
 ].join('\n');
 
 const outputs = new Map([
@@ -252,13 +278,14 @@ const outputs = new Map([
   ['rapier.iife.js', rapier.data],
   ['LICENSES.txt', Buffer.from(licenses)],
   ...cactusFiles,
+  ...speechFiles,
 ]);
 const files = { 'bfxr.iife.js': { bytes: Buffer.byteLength(bfxr + '\n'), sha256: createHash('sha256').update(bfxr + '\n').digest('hex') } };
 for (const name of [...outputs.keys()].sort()) {
   const data = outputs.get(name);
   files[name] = { bytes: data.length, sha256: createHash('sha256').update(data).digest('hex') };
 }
-outputs.set('manifest.json', Buffer.from(JSON.stringify({ ...PINS, cactus: CACTUS.version, files }, null, 2) + '\n'));
+outputs.set('manifest.json', Buffer.from(JSON.stringify({ ...PINS, cactus: CACTUS.version, speech: SPEECH.ptts, files }, null, 2) + '\n'));
 
 if (CHECK) {
   const stale = [];

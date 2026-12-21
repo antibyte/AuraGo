@@ -1,0 +1,39 @@
+{
+  "engine": {
+    "file": "wasbas-speech.wasm",
+    "sha256": "6428cac3022263a742122a0b0c637ecad0f4d797b9c6e7b1a6f71dc4031f5462"
+  },
+  "model": {
+    "sha256": "96fa067813244e0c6c5997b98ec2596b65ec8574b14916b48e97db056ff97e27"
+  },
+  "temperature": 0.3,
+  "seed": "4242424242424242",
+  "cases": [
+    {
+      "name": "de",
+      "voice": "voices/2A2fFf8SkDEJ8nzx.safetensors",
+      "lang": "de",
+      "text": "Guten Morgen. Heute bauen wir ein kleines Spiel in BASIC. Zuerst zeichnen wir einen Raumgleiter, dann lassen wir Sterne vorbeiziehen, und am Ende zählt der Bildschirm die Punkte. Wer zehn Sterne fängt, gewinnt die Runde.",
+      "chunks": 3,
+      "samples": 307200,
+      "pcm_sha256": "8966aec8dfe8b550bba583f0a079d076124e031dcb3aeb8bc9c2089f82741ca5",
+      "levels": 640,
+      "levels_sha256": "d1a2629caba208137a4b5f77235abfc557d8f8586e174e724a1156dcbd5e5331",
+      "samples16": 204800,
+      "pcm16_sha256": "fc0c524b62f94b70a2220f83bb7086eedfe6da263165d2e880cd2aa86c9b5e29"
+    },
+    {
+      "name": "en",
+      "voice": "voices/NbpkqMVS3CJeq2j8.safetensors",
+      "lang": "en",
+      "text": "Hello there. Today we build a small game in BASIC.",
+      "chunks": 1,
+      "samples": 90240,
+      "pcm_sha256": "f30acccd34c8faaebe443371b589de916aeadd314cdac404b198b749a5414d5a",
+      "levels": 188,
+      "levels_sha256": "ed6bfdbd2988ba3a6d08e0458b73b5d69850fb93c10d8d9fba876c2802e7b541",
+      "samples16": 60160,
+      "pcm16_sha256": "c920db34adae1465c800dfae7bec8f1369bba88c7933150145db43a1ad1d469d"
+    }
+  ]
+}
