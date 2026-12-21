@@ -57,8 +57,8 @@
             o.userData.srcName = src.name;
             if (src.name === 'paint') paintMeshes.push(o);
             else if (src.name === 'paint_accent') accentMeshes.push(o);
-            else if (src.name === 'brake_light') { brakeMat = brakeMat || own(src.clone()); o.material = brakeMat; }
-            else if (src.name === 'head_light') { headMat = headMat || own(src.clone()); o.material = headMat; }
+            else if (src.name === 'brake_light') { if (!brakeMat) AD.carLens(brakeMat = own(src.clone()), 2.6); o.material = brakeMat; }
+            else if (src.name === 'head_light') { if (!headMat) AD.carLens(headMat = own(src.clone()), 2.2); o.material = headMat; }
             else {
                 AD.carTune(src);
                 if (rig.ghost) {
@@ -73,14 +73,17 @@
         });
         if (rig.ghost) for (const m of [brakeMat, headMat]) if (m) { m.transparent = true; m.opacity = 0.5; m.depthWrite = false; }
 
-        let lookKey = '';
+        let lookKey = '', fader = null;
+        const drive = { travel: { value: 0 } };
         function applyPaint(gl) {
             lookKey = '';
+            if (fader) { fader.set(1); fader.dispose(); fader = null; }
+            rig.fade = 1;
             if (AD.carTextureScale) AD.carTextureScale(template, !gl.clearcoat);
             for (const [list, hex] of [[paintMeshes, paintHex], [accentMeshes, accentHex]]) {
                 if (!list.length) continue;
                 const old = list[0].material;
-                const mat = own(AD.carPaint(T, hex, gl, !!list[0].geometry.attributes.color, rig.ghost, opts.rim, old));
+                const mat = own(AD.carPaint(T, hex, gl, !!list[0].geometry.attributes.color, rig.ghost, opts.rim, old, drive));
                 for (const o of list) o.material = mat;
                 if (old && owned.indexOf(old) >= 0) { old.dispose(); owned.splice(owned.indexOf(old), 1); }
             }
@@ -88,6 +91,7 @@
             root.traverse(o => {
                 if (!o.isMesh) return;
                 const n = o.userData.srcName;
+                if (!rig.ghost) AD.carEnvHook(o);
                 o.castShadow = !rig.ghost && !!gl.shadows && n !== 'glass' && n !== 'head_light' && n !== 'brake_light';
                 o.receiveShadow = !rig.ghost && !!gl.shadows && n !== 'glass';
             });
@@ -133,45 +137,22 @@
         rig.setGl = applyPaint;
         rig.fxRoot = pivot;
 
-        /* Status looks: soot tint, emissive glow and cloak transparency. o = { soot 0..1, glow [r,g,b], alpha 0..1 }.
-           The shared template materials are cloned once, the first time a car turns see-through. */
+        /* Status looks: soot tint, emissive glow and see-through (cloak, camera fade). o = { soot 0..1, glow [r,g,b], alpha 0..1 }. */
         const sootColour = new T.Color('#17120e');
-        let cloakMats = null;
-        function ensureCloakMats() {
-            if (cloakMats) return;
-            cloakMats = new Map();
-            root.traverse(o => {
-                if (!o.isMesh || !o.material || Array.isArray(o.material) || paintMeshes.indexOf(o) >= 0 || accentMeshes.indexOf(o) >= 0) return;
-                const src = o.material;
-                if (owned.indexOf(src) < 0) {
-                    if (!cloakMats.has(src)) cloakMats.set(src, own(src.clone()));
-                    o.material = cloakMats.get(src);
-                }
-                cloakMats.set(o.material, o.material);
-            });
-        }
-        function setAlpha(m, a) {
-            if (m.alphaHash) { m.opacity = a; return; }
-            const clear = a < 0.995;
-            if (m.transparent !== clear) { m.transparent = clear; m.needsUpdate = true; }
-            m.opacity = a;
-            m.depthWrite = !clear;
-        }
-        /* Rivals dissolve by alpha hash when they get in the way of the camera: the hash is part of the program from the start, so fading never recompiles. */
-        rig.armFade = function () { ensureCloakMats(); for (const m of [paintMeshes[0] && paintMeshes[0].material, accentMeshes[0] && accentMeshes[0].material, ...cloakMats.values()]) if (m) m.alphaHash = true; };
         rig.look = function (o) {
             const key = o.soot.toFixed(2) + '|' + o.glow[0].toFixed(2) + '|' + o.glow[1].toFixed(2) + '|' + o.glow[2].toFixed(2) + '|' + o.alpha.toFixed(2);
             if (key === lookKey || rig.ghost) return;
             lookKey = key;
+            if (fader) fader.set(1);
             for (const [list, hex] of [[paintMeshes, paintHex], [accentMeshes, accentHex]]) {
                 const m = list.length ? list[0].material : null;
                 if (!m) continue;
                 m.color.set(hex).lerp(sootColour, o.soot * 0.85);
                 m.emissive.setRGB(o.glow[0], o.glow[1], o.glow[2]);
-                setAlpha(m, o.alpha);
             }
-            if (o.alpha < 0.995) ensureCloakMats();
-            if (cloakMats) for (const m of new Set(cloakMats.values())) setAlpha(m, o.alpha);
+            rig.fade = o.alpha;
+            if (o.alpha < 0.995 && !fader) fader = AD.carFader(T, root);
+            if (fader) fader.set(o.alpha);
         };
 
         /* Presentation impulses from sim events. */
@@ -224,6 +205,7 @@
                 w.node.rotation.z = -(w.spin || 0);
             }
             if (wInst) wInst.sync();
+            if (ctx && !ctx.reduced) drive.travel.value = (drive.travel.value + v.vx * dt / rig.scale) % 3400;
             const p = rig.parts;
             if (p.cone) { p.cone.rotation.z = clamp(st.ax * 0.011, -0.4, 0.4); p.cone.rotation.x = clamp(-st.lat * 0.011, -0.4, 0.4); }
             if (p.lamp) { p.lamp.rotation.z = clamp(st.ax * 0.014, -0.5, 0.5); p.lamp.rotation.x = clamp(-st.lat * 0.014, -0.5, 0.5); }
@@ -231,13 +213,14 @@
             if (brakeMat) {
                 const on = (v.brake > 0.1 || v.handbrake || v.vx < -0.5) ? 1 : 0;
                 st.brake += (on - st.brake) * (1 - Math.exp(-(on ? 30 : 9) * Math.max(dt, 0.016)));
-                brakeMat.emissiveIntensity = 0.6 + 4.4 * st.brake;
+                brakeMat.emissiveIntensity = 0.8 + 6.2 * st.brake;
             }
             if (ctx && ctx.night !== rig.night) rig.setLights(ctx.night);
         };
 
         rig.dispose = function () {
             group.removeFromParent();
+            if (fader) { fader.set(1); fader.dispose(); fader = null; }
             for (const m of owned) m.dispose();
             owned.length = 0;
         };
@@ -871,7 +854,7 @@
             const cloakAlpha = idx === 0 ? 0.42 : 0.15 + 0.1 * Math.sin(time * 11 + idx * 2);
             rig.look({
                 soot: soot,
-                alpha: (1 - cloak * (1 - cloakAlpha)) * (idx > 0 && camPose ? AD.carCamFade(camPose, v, r.cars[0].v) : 1),
+                alpha: (1 - cloak * (1 - cloakAlpha)) * (idx > 0 ? (camPose ? AD.carCamFade(camPose, v, r.cars[0].v) : 1) : AD.carCamInside(camPose, v, rig.size) ? 0 : 1),
                 glow: [heat * 0.55 + over * 0.5 * (0.7 + 0.3 * pulse) + (v.frozen > 0 ? 0.1 : 0),
                     heat * 0.08 + over * 0.22 * (0.7 + 0.3 * pulse) + (v.frozen > 0 ? 0.35 : 0) + cloak * 0.14,
                     (v.frozen > 0 ? 0.5 : 0) + cloak * 0.2 + over * 0.03]
@@ -924,12 +907,11 @@
             let blob = null;
             if (!isGhost) {
                 blob = new T.Mesh(blobGeo, blobMat.clone());
-                blob.material.map = blobTex;
+                blob.material.map = AD.carShadowTexture(T, rig);
                 blob.renderOrder = 1;
                 blob.scale.set(rig.size.l * 1.3, 1, rig.size.w * 1.45);
                 root.add(blob);
             }
-            if (!isGhost && actor.index > 0 && rig.armFade) rig.armFade();
             return { actor: actor, rig: rig, blob: blob, template: rig.template, fx: null, launch: null,
                 st: { soot: 0, cloak: 0, over: 0, shield: 0, ice: 0, flash: 0, shrink: 0, squash: 0 } };
         }
@@ -955,7 +937,7 @@
                 rebuildStage();
                 if (!race) return;
                 night = !!(race.track && race.track.biome && race.track.biome.night);
-                carRim = AD.carRimFor ? AD.carRimFor(AD.LOOK[race.track.biomeId]) : null;
+                carRim = AD.carRimFor ? AD.carRimFor(AD.LOOK[race.track.biomeId], race.track.biomeId) : null;
                 for (const car of race.cars) slots.push(makeSlot(car, false));
                 if (race.ghost) ghostSlot = makeSlot(race.ghost, true);
             },
@@ -964,7 +946,7 @@
             setQuality(next) {
                 gl = next;
                 for (const s of slots.concat(ghostSlot ? [ghostSlot] : [])) s.rig.setGl(gl);
-                for (const s of slots) s.blob.material.opacity = gl.shadows ? 0.5 : 0.8;
+                for (const s of slots) s.blob.material.opacity = gl.shadows ? 0.85 : 0.95;
                 if (feat) { for (const i of feat.insts) i.shadows(gl.casters === 2); for (const a of feat.animals) shadowFlags(a.model); }
                 for (const name of Object.keys(pools)) for (const o of pools[name].items) shadowFlags(o.group);
             },
@@ -1018,8 +1000,8 @@
                     b.position.set(v.x, (v.roadZ || 0) + 0.07, v.y);
                     b.rotation.order = 'YZX';
                     b.rotation.set(0, -v.psi, bPitch);
-                    const fade = clamp(1 - v.z / 7, 0, 1);
-                    b.material.opacity = (gl.shadows ? .83 : .92) * fade;
+                    const fade = clamp(1 - v.z / 3.5, 0, 1);
+                    b.material.opacity = (gl.shadows ? .85 : .95) * fade * fade * (s.rig.fade !== undefined ? s.rig.fade : 1);
                     const grow = 1 + v.z * 0.12;
                     b.scale.set(s.rig.size.l * 1.3 * grow * sxK, 1, s.rig.size.w * 1.45 * grow * szK);
                 }
