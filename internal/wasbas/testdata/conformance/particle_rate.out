@@ -1,0 +1,9 @@
+rate 16 frame 15 live 4
+rate 16 frame 30 live 8
+rate 16 frame 40 live 10
+rate 22 frame 15 live 5
+rate 22 frame 30 live 10
+rate 22 frame 40 live 14
+rate 7 frame 15 live 1
+rate 7 frame 30 live 3
+rate 7 frame 40 live 4

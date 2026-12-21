@@ -690,6 +690,8 @@ End Sub
 
 ' __PtEmitRate spawns rate * dt particles along the path from (lx, ly) to (x, y); the fraction carries over in
 ' acc. Each particle starts at its point of the path and is advanced by the rest of the frame.
+' f is capped at 1: rounding can put the last birth of a frame a hair after its end, which would give a negative
+' age and the look table index -1.
 Private Sub __PtEmitRate(m As __PtEmitter, dt As Double)
     Dim carry As Double = m.acc
     Dim total As Double = m.rate * dt
@@ -704,6 +706,7 @@ Private Sub __PtEmitRate(m As __PtEmitter, dt As Double)
         If whole < cnt Then cnt = CInt(whole)
         For k = 1 To cnt
             f = (k - carry) / total
+            If f > 1 Then f = 1
             __PtSpawn(m, m.lx + (m.x - m.lx) * f, m.ly + (m.y - m.ly) * f, 0, 0, (1 - f) * dt)
         Next
     End If
