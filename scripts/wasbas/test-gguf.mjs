@@ -9,10 +9,10 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 const stuck = () => new Promise(() => {});
 const token = content => ({ choices: [{ delta: { content } }] });
 
-function player({ fallback = false, isolated = false, hangLoad = false, blockedDB = false } = {}) {
+function player({ fallback = false, isolated = false, hangLoad = false, blockedDB = false, background = false } = {}) {
   const file = new File(['GGUF', new Uint8Array([3, 0, 0, 0]), new Uint8Array(32)], 'local.gguf');
   const ide = { modelsUtil: { decodeBase64: () => new Uint8Array(4) } };
-  const timers = new Map(), attempts = [], calls = [], replies = [], exits = [], asks = [];
+  const timers = new Map(), attempts = [], calls = [], replies = [], exits = [], asks = [], workers = [];
   class Engine {
     constructor(paths, { logger, cacheManager }) {
       assert.ok(cacheManager, 'the default cache requires OPFS on HTTP');
@@ -21,8 +21,9 @@ function player({ fallback = false, isolated = false, hangLoad = false, blockedD
     setCompat(value) { assert.equal(value, null); }
     getLoadedContextInfo() { return { metadata: {} }; }
     async loadModel([blob], config) {
-      assert.equal(blob, file);
+      assert.equal(blob.size, file.size);
       this.gpu = !!config.n_gpu_layers;
+      assert.equal(config.n_ctx_checkpoints, this.gpu ? 0 : 8);
       attempts.push(config);
       if (this.gpu && hangLoad) return stuck();
       if (this.gpu) this.logger.log('offloaded 25/25 layers to GPU');
@@ -32,6 +33,11 @@ function player({ fallback = false, isolated = false, hangLoad = false, blockedD
       assert.equal(opts.return_progress, !this.gpu || opts.messages[0].content.length > 512);
       assert.equal(opts.cache_prompt, true);
       const input = opts.messages.at(-1).content;
+      if (input === 'burst') {
+        opts.onData({ choices: [{ delta: { reasoning_content: 'private' } }] });
+        for (const piece of ['one', ' two', ' three']) opts.onData(token(piece));
+        return;
+      }
       if (input === 'partial') opts.onData(token('first'));
       if (input === 'error') throw Object.assign(Error('private'), { type: 'inference_error' });
       if (input === 'lost' && this.gpu) throw Object.assign(Error('private'), { name: 'RuntimeError' });
@@ -41,10 +47,27 @@ function player({ fallback = false, isolated = false, hangLoad = false, blockedD
     async exit() { exits.push(this); }
   }
   const browser = {
-    window: { WasBasIDE: ide }, document: { getElementById: () => ({ textContent: '' }) },
+    window: { WasBasIDE: ide }, document: { getElementById: () => background ? null : { textContent: '' } },
     navigator: { gpu: { requestAdapter: async () => ({ info: { isFallbackAdapter: fallback } }) }, hardwareConcurrency: 16 },
     WasBasWllama: Engine, URL, Blob, WebAssembly: { Suspending: true }, AbortController, crossOriginIsolated: isolated,
     setTimeout(fn, ms) { timers.set(fn, ms); return fn; }, clearTimeout(fn) { timers.delete(fn); }
+  };
+  // Run the real controller in a separate realm. No controller call may depend on the
+  // page acknowledging a token. Structured cloning catches accidental signals or closures.
+  if (background) browser.Worker = class {
+    constructor(url, options) {
+      assert.equal(url, '/js/desktop/apps/wasbas/wasbas-llm.js');
+      assert.equal(options.type, 'module');
+      workers.push(this);
+      this.out = [];
+      this.scope = { postMessage: value => {
+        this.out.push(structuredClone(value));
+        if (!this.paused) this.onmessage({ data: value });
+      } };
+      vm.runInNewContext(adapter, { self: this.scope, WasBasWllama: Engine, AbortController });
+    }
+    postMessage(data) { this.scope.onmessage({ data: structuredClone(data) }); }
+    terminate() { this.stopped = true; }
   };
   if (blockedDB) browser.indexedDB = { open: () => ({}) };
   vm.runInNewContext(adapter, browser);
@@ -53,7 +76,7 @@ function player({ fallback = false, isolated = false, hangLoad = false, blockedD
   }, (id, fields) => replies.push({ id, ...fields }));
   let serial = 0;
   return {
-    attempts, calls, replies, exits, asks, timers,
+    attempts, calls, replies, exits, asks, timers, workers,
     async send(op, value = 'local') {
       session.request({ id: ++serial, op, value, tokens: 10, temperature: 0 });
       await tick();
@@ -73,6 +96,58 @@ function player({ fallback = false, isolated = false, hangLoad = false, blockedD
 }
 
 export function registerGGUFChecks(check) {
+  check('GGUF WebGPU drains the whole stream while the IDE is busy and ignores old worker messages', async () => {
+    const p = player({ background: true });
+    await p.send('load');
+    const worker = p.workers[0];
+    assert.equal(p.replies.at(-1).backend, 'WebGPU');
+    worker.paused = true;
+    await p.send('start', 'burst');
+    const queued = worker.out.filter(m => m.id === 2);
+    assert.deepEqual(queued.filter(m => m.part).map(m => m.part), ['one', ' two', ' three']);
+    assert.equal(queued.at(-1).done, true);
+    assert.ok(!JSON.stringify(queued).includes('private'));
+    assert.ok(!p.replies.some(m => m.delta));
+    for (const data of queued) worker.onmessage({ data });
+    await tick();
+    assert.equal(p.replies.map(m => m.delta).join(''), 'one two three');
+    worker.paused = false;
+    await p.send('start', 'hang');
+    worker.onmessage({ data: { id: 2, part: 'stale' } });
+    await p.send('cancel');
+    assert.equal(p.calls.at(-1).abortSignal.aborted, true);
+    await p.expire(1500);
+    assert.equal(worker.stopped, true);
+    await p.send('start', 'next');
+    assert.equal(p.workers.length, 2);
+    assert.equal(p.asks.length, 1);
+    assert.equal(p.replies.map(m => m.delta).join(''), 'one two threeok');
+    p.close();
+    assert.ok(p.workers.every(w => w.stopped));
+  });
+
+  check('GGUF worker loss only replays before visible text and never repeats a stalled load', async () => {
+    for (const value of ['hang', 'partial']) {
+      const p = player({ background: true });
+      await p.send('load');
+      await p.send('start', value);
+      p.workers[0].onerror();
+      await tick();
+      assert.deepEqual(p.attempts.map(c => c.n_gpu_layers), value === 'hang' ? [9999, 0] : [9999]);
+      if (value === 'hang') await p.expire(90000);
+      else assert.equal(p.replies.at(-2).delta, 'first');
+      assert.equal(p.replies.at(-1).backend, '');
+      p.close();
+    }
+    const p = player({ background: true, hangLoad: true });
+    await p.send('load');
+    await p.expire(45000);
+    assert.equal(p.workers[0].stopped, true);
+    assert.deepEqual(p.attempts.map(c => c.n_gpu_layers), [9999, 0]);
+    assert.equal(p.replies.at(-1).backend, 'WASM');
+    p.close();
+  });
+
   check('GGUF parent retries CPU, uses the chosen file, stops generation and releases the worker', async () => {
     const calls = [], replies = [], pending = new Map(), attempts = [];
     let exits = 0, selection;

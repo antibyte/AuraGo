@@ -8,7 +8,9 @@ Dim choices() As String = {"What lives below the ice?", "Teach us your greeting.
 Dim heard, asked, draft, history, answer As String
 Dim t As Double
 Dim connecting, sending As Boolean
-Dim count As Integer
+Dim count, halo As Integer
+Dim wrapped(7) As String
+Dim lastMessage As String
 
 Sub Hail(question As String)
     If LlmBusy() OrElse Not LlmReady() Then Exit Sub
@@ -19,23 +21,61 @@ Sub Hail(question As String)
     If sending Then count += 1
 End Sub
 
-Sub Paragraph(x As Integer, y As Integer, cols As Integer, rows As Integer, size As Integer, ink As Integer, message As String)
-    Dim s As String = Trim(Replace(Replace(message, Chr(13), " "), Chr(10), " "))
-    Dim i, n As Integer
-    TextSize size
-    For i = 1 To rows
-        If Len(s) = 0 Then Exit For
-        n = Min(cols, Len(s))
-        If Len(s) > cols Then
-            While n > 1 AndAlso Mid(s, n, 1) <> " "
-                n -= 1
-            Wend
-            If n = 1 Then n = cols
-        End If
-        DrawText x, y, Left(s, n), ink
-        s = Trim(Mid(s, n + 1))
-        y += size + 8
+' Reflow only when the text changes. Keep the newest lines visible even for a long answer.
+Sub Paragraph(message As String)
+    Dim i, n, row As Integer
+    If message <> lastMessage Then
+        lastMessage = message
+        Dim s As String = Trim(Replace(Replace(message, Chr(13), " "), Chr(10), " "))
+        For i = 0 To 7
+            wrapped(i) = ""
+        Next
+        While Len(s) > 0
+            n = Min(48, Len(s))
+            If Len(s) > 48 Then
+                While n > 1 AndAlso Mid(s, n, 1) <> " "
+                    n -= 1
+                Wend
+                If n = 1 Then n = 48
+            End If
+            If row = 8 Then
+                For i = 0 To 6
+                    wrapped(i) = wrapped(i + 1)
+                Next
+                row = 7
+            End If
+            wrapped(row) = Left(s, n)
+            row += 1
+            s = Trim(Mid(s, n + 1))
+        Wend
+    End If
+    TextSize 20
+    For i = 0 To 7
+        If wrapped(i) = "" Then Exit For
+        DrawText 650, 281 + i * 26, wrapped(i), pale
     Next
+End Sub
+
+' Bake the 49 overlapping additive discs once. Each contributes RGB(1,2,4).
+Sub MakeHalo()
+    halo = CreateImage(328, 328)
+    Dim pixels(327, 327) As Integer
+    Dim x, y, k, ink As Integer
+    Dim d As Double
+    For y = 0 To 163
+        For x = 0 To 163
+            d = (327 - x * 2) * (327 - x * 2) + (327 - y * 2) * (327 - y * 2)
+            k = Min(49, 1 + CInt(Int((327 - Sqr(d)) / 3)))
+            If k > 0 Then
+                ink = RGB(k, k * 2, k * 4)
+                pixels(y, x) = ink
+                pixels(y, 327 - x) = ink
+                pixels(327 - y, x) = ink
+                pixels(327 - y, 327 - x) = ink
+            End If
+        Next
+    Next
+    SetImagePixels halo, pixels
 End Sub
 
 Sub Sky()
@@ -49,10 +89,8 @@ Sub Sky()
         Circle x, y, 0.45 + (i Mod 5) * 0.23, &HD3DBFF
     Next
     SetBlend 1
-    For i = 0 To 48
-        SetAlpha 0.032
-        Circle 319, 360, 183 + i * 3, &H164580
-    Next
+    SetAlpha 1
+    DrawImage halo, -9, 32, 656, 656
     SetBlend 0
     SetAlpha 0.38
     Circle 319, 360, 269, &H75A0D8, False
@@ -70,8 +108,8 @@ Sub Sky()
         ink = RGB(CInt(22 + 105 * b * d), CInt(76 + 143 * b * d), CInt(131 + 116 * d))
         Line 319 - h, 360 + j, 319 + h, 360 + j, ink
         a = 0.1 + 0.15 * Sin(t * 0.24) - j / 315
+        SetAlpha 0.4
         For i = 0 To 5
-            SetAlpha 0.4
             Line 319 + h * (a + i * 0.084 - 0.2), 360 + j, 319 + h, 360 + j, &H030822
         Next
         SetAlpha 1
@@ -117,7 +155,7 @@ Sub ConsoleView()
     If connecting Then heard = "Listening for the ocean beneath the ice..."
     If sending AndAlso heard = "" Then heard = "Decoding..."
     If Not LlmBusy() AndAlso LlmError() <> "" Then heard = "Link lost / " & LlmError() & ". Press Enter to reconnect."
-    Paragraph 650, 281, 43, 7, 22, pale, heard
+    Paragraph heard
     For i = 0 To 2
         y = 498 + 33 * i
         If MouseX() >= 640 AndAlso MouseY() >= y AndAlso MouseY() < y + 33 Then Rect 643, y, 580, 30, &H112F45
@@ -132,6 +170,7 @@ Sub ConsoleView()
 End Sub
 
 connecting = LlmStartLoad()
+MakeHalo
 Do
     t = Millisecs() / 1000.0
     If connecting AndAlso Not LlmBusy() Then

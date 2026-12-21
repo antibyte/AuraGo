@@ -1,7 +1,8 @@
 {
   "frames": 2,
-  "counts": {"wb_gfx.circle":1242,"wb_gfx.clear":3,"wb_gfx.draw_text":39,"wb_gfx.flip":3,"wb_gfx.line":9651,"wb_gfx.millisecs":3,"wb_gfx.rect":345,"wb_gfx.screen":1,"wb_gfx.set_alpha":10602,"wb_gfx.set_blend":6,"wb_gfx.set_fps":1,"wb_gfx.text_size":27,"wb_in.mouse_hit":3,"wb_in.mouse_x":9},
+  "counts": {"wb_gfx.circle":1095,"wb_gfx.clear":3,"wb_gfx.create_image":1,"wb_gfx.draw_image_rect":3,"wb_gfx.draw_text":36,"wb_gfx.flip":3,"wb_gfx.line":9651,"wb_gfx.millisecs":3,"wb_gfx.rect":345,"wb_gfx.screen":1,"wb_gfx.set_alpha":5013,"wb_gfx.set_blend":6,"wb_gfx.set_fps":1,"wb_gfx.set_image_pixels":1,"wb_gfx.text_size":27,"wb_in.mouse_hit":3,"wb_in.mouse_x":9},
   "last": [
+    {"name":"wb_gfx.rect","args":[971,232,2,14,7533799,-1]},
     {"name":"wb_gfx.rect","args":[976,232,2,14,7533799,-1]},
     {"name":"wb_gfx.rect","args":[981,233,2,12,7533799,-1]},
     {"name":"wb_gfx.rect","args":[986,233,2,12,7533799,-1]},
@@ -51,9 +52,8 @@
     {"name":"wb_gfx.rect","args":[1206,238,2,2,7533799,-1]},
     {"name":"wb_gfx.rect","args":[1211,238,2,2,7533799,-1]},
     {"name":"wb_gfx.rect","args":[1216,237,2,4,7533799,-1]},
-    {"name":"wb_gfx.text_size","args":[22]},
-    {"name":"wb_gfx.draw_text","args":[650,281,"Link lost / no engine. Press Enter to ",15136255]},
-    {"name":"wb_gfx.draw_text","args":[650,311,"reconnect.",15136255]},
+    {"name":"wb_gfx.text_size","args":[20]},
+    {"name":"wb_gfx.draw_text","args":[650,281,"Link lost / no engine. Press Enter to reconnect.",15136255]},
     {"name":"wb_gfx.text_size","args":[17]},
     {"name":"wb_gfx.draw_text","args":[652,503,"[1]  What lives below the ice?",7533799]},
     {"name":"wb_gfx.text_size","args":[17]},

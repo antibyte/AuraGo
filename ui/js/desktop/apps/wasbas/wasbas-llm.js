@@ -1,12 +1,16 @@
 // Trusted parent of a WasBas run. The program can request the pinned model or a picker, never a URL or path.
 (function () {
     'use strict';
-    const IDE = window.WasBasIDE;
     const vendor = '/js/vendor/wasbas/';
+    const fail = code => { throw new Error(code); };
+    if (typeof window === 'undefined') {
+        serveDecoder();
+        return;
+    }
+    const IDE = window.WasBasIDE;
     const model = 'LFM3-1.7B-Q4_K_M.gguf';
     const bytes = 1099627808;
     const embedded = document.getElementById('wb-llm-wasm');
-    const fail = code => { throw new Error(code); };
     const stalled = new Error('inference timeout');
 
     // Bound inactivity, not the length of a reply. Give a cancelled completion a short chance to
@@ -168,15 +172,143 @@
         } catch { return false; }
     }
 
+    // wllama requests the next token only after its caller drains get_result. Run that loop
+    // independently of IDE paints. File exports and browsers without nested workers use it locally.
+    function decoder(wasmURL) {
+        let native, bias, closed = false;
+        async function open({ blob, config }, progress) {
+            if (!globalThis.WasBasWllama) await import('/js/vendor/wasbas/wllama.iife.js');
+            if (closed) fail('not loaded');
+            let offloaded = false;
+            const observe = (...values) => {
+                if (closed) return;
+                const message = values.join(' ');
+                if (/offloaded [1-9]\d*\/\d+ layers to GPU/.test(message)) offloaded = true;
+                if (message.includes('load_tensors:')) progress(0.93);
+                else if (message.includes('llama_context:')) progress(0.98);
+            };
+            // Never forward native logging, prompts, local metadata or reasoning to the IDE.
+            const logger = { log: observe, warn: observe, debug: observe, error: observe };
+            native = new globalThis.WasBasWllama({ default: wasmURL || vendor + 'wllama.wasm' },
+                { logger, cacheManager: Object.freeze({}) }); // Blob only, including HTTP without OPFS
+            native.setCompat(null);
+            await native.loadModel([blob], config);
+            if (closed) return native.exit(); // cancelled during header inspection
+            if (native.getLoadedContextInfo().metadata['general.architecture'] === 'lfm3') {
+                // Suppress only dedicated LFM3 thinking delimiters, never shared word pieces.
+                bias = [];
+                for (const tag of ['<think>', '</think>']) {
+                    const ids = await native.tokenize(tag, { addSpecial: false, parseSpecial: true });
+                    if (closed) return;
+                    if (ids.length === 1) bias.push([ids[0], false]);
+                }
+            }
+            return offloaded;
+        }
+
+        async function stream(options, emit, signal) {
+            let length = 0;
+            await native.createChatCompletion({
+                ...options, abortSignal: signal, logit_bias: bias,
+                onData(chunk) {
+                    if (closed || signal.aborted) return;
+                    const delta = chunk.choices?.[0]?.delta;
+                    if (delta?.content) {
+                        length += delta.content.length;
+                        if (length > 65536) fail('output limit');
+                        emit(delta.content);
+                    } else if (chunk.prompt_progress || delta?.reasoning_content) emit('');
+                }
+            });
+        }
+        async function exit() {
+            closed = true;
+            await native?.exit();
+        }
+        return { open, stream, exit };
+    }
+
+    // Private dedicated worker. One active call and a separate cancel message per session.
+    function serveDecoder() {
+        const model = decoder();
+        let current;
+        self.onmessage = async ({ data: { id, op, args } }) => {
+            if (op === 'cancel') {
+                if (current?.id === id) current.control.abort();
+                return;
+            }
+            if (current || (op !== 'open' && op !== 'stream')) {
+                self.postMessage({ id, done: true, error: 'failed' });
+                return;
+            }
+            const control = new AbortController();
+            current = { id, control };
+            const emit = part => { if (!control.signal.aborted) self.postMessage({ id, part }); };
+            try {
+                const result = op === 'open' ? await model.open(args, emit) :
+                    await model.stream(args, emit, control.signal);
+                self.postMessage({ id, done: true, result });
+            } catch (e) {
+                const lost = e?.name === 'RuntimeError' || e?.type === 'model_not_loaded';
+                const error = lost ? 'lost' : e?.message === 'output limit' ? 'output limit' : 'failed';
+                self.postMessage({ id, done: true, error });
+            } finally {
+                current = null;
+            }
+        };
+    }
+
+    function backgroundDecoder() {
+        const worker = new Worker('/js/desktop/apps/wasbas/wasbas-llm.js', {
+            type: 'module', name: 'WasBas GGUF'
+        });
+        let serial = 0, pending, closed = false;
+        const lost = () => Object.assign(new Error('decoder closed'), { type: 'model_not_loaded' });
+        function close() {
+            if (closed) return;
+            closed = true;
+            worker.terminate();
+            pending?.reject(lost());
+            pending = null;
+        }
+        worker.onerror = worker.onmessageerror = close;
+        worker.onmessage = ({ data }) => {
+            if (!pending || data.id !== pending.id) return;
+            if (!data.done) return pending.emit(data.part);
+            if (data.error) pending.reject(data.error === 'lost' ? lost() : new Error(data.error));
+            else pending.resolve(data.result);
+            pending = null;
+        };
+        async function call(op, args, emit, signal) {
+            if (closed) throw lost();
+            signal?.throwIfAborted();
+            const id = ++serial;
+            const cancel = () => worker.postMessage({ id, op: 'cancel' });
+            signal?.addEventListener('abort', cancel, { once: true });
+            try {
+                return await new Promise((resolve, reject) => {
+                    pending = { id, resolve, reject, emit };
+                    worker.postMessage({ id, op, args });
+                });
+            } finally {
+                signal?.removeEventListener('abort', cancel);
+                pending = null;
+            }
+        }
+        return {
+            open: (args, emit) => call('open', args, emit),
+            stream: (args, emit, signal) => call('stream', args, emit, signal),
+            async exit() { close(); }
+        };
+    }
+
     IDE.createLLM = function (line, reply) {
         let engine, backend = '', controller, loading = false, wasmURL, selected;
         let pending = Promise.resolve();
-        let tokenBias;
 
         function stopWorker() {
             if (engine) engine.exit().catch(() => {});
             engine = null;
-            tokenBias = undefined;
         }
         function release() {
             stopWorker();
@@ -238,9 +370,7 @@
             }
             selected = blob;
             progress(0.91);
-            const [gpu] = await watch(signal, 30000, () => Promise.all([
-                hardwareGPU(signal), embedded ? null : import('/js/vendor/wasbas/wllama.iife.js')
-            ]));
+            const gpu = await hardwareGPU(signal);
             signal.throwIfAborted();
             if (embedded) {
                 const data = IDE.modelsUtil.decodeBase64(embedded.textContent, 10126184);
@@ -254,55 +384,34 @@
             const threads = globalThis.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined'
                 ? Math.min(6, Math.max(1, Math.floor((navigator.hardwareConcurrency || 2) / 2))) : 1;
             // GPU, threaded CPU when the host already permits it, then portable single-thread WASM.
-            const attempts = [1];
-            if (threads > 1) attempts.unshift(threads);
-            if (useGPU) attempts.unshift(0);
-            for (const cores of attempts) {
+            const attempts = [{ cores: 1 }];
+            if (threads > 1) attempts.unshift({ cores: threads });
+            if (useGPU) attempts.unshift({ cores: 1, gpu: true, remote: !embedded && typeof Worker !== 'undefined' });
+            while (attempts.length) {
+                const { cores, gpu, remote } = attempts.shift();
                 signal.throwIfAborted();
-                const gpu = cores === 0;
-                let instance, offloaded = false;
-                const observe = (...values) => {
-                    if (engine !== instance || signal.aborted) return;
-                    const message = values.join(' ');
-                    if (/offloaded [1-9]\d*\/\d+ layers to GPU/.test(message)) offloaded = true;
-                    if (message.includes('load_tensors:')) progress?.(0.93);
-                    else if (message.includes('llama_context:')) progress?.(0.98);
-                };
-                // Do not log prompts, completions or metadata from local files.
-                const logger = { log: observe, warn: observe, debug: observe, error: observe };
-                // We load Blobs only. wllama's optional URL cache would otherwise require OPFS even
-                // during construction and prevent local inference on plain HTTP.
-                instance = new globalThis.WasBasWllama({ default: wasmURL || vendor + 'wllama.wasm' },
-                    { logger, cacheManager: Object.freeze({}) });
-                instance.setCompat(null); // no CDN scripts, including on browsers without JSPI
-                engine = instance;
                 try {
-                    tokenBias = await watch(signal, gpu ? 45000 : 90000, async pulse => {
-                        await instance.loadModel([selected], {
-                            n_ctx: 2048, n_threads: cores || 1, reasoning: false, jinja: true,
-                            n_parallel: 1, n_batch: 256, n_ubatch: gpu ? 256 : 128,
-                            n_ctx_checkpoints: 8, warmup: false, n_gpu_layers: gpu ? 9999 : 0, rpc_workers: 0
-                        });
-                        // exit() during file inspection can precede creation of the actual worker.
-                        if (engine !== instance) return instance.exit();
-                        pulse();
-                        if (instance.getLoadedContextInfo().metadata['general.architecture'] !== 'lfm3') return;
-                        // Suppress only dedicated LFM3 thinking delimiters, never shared word pieces.
-                        const bias = [];
-                        for (const tag of ['<think>', '</think>']) {
-                            const ids = await instance.tokenize(tag, { addSpecial: false, parseSpecial: true });
-                            signal.throwIfAborted();
-                            if (ids.length === 1) bias.push([ids[0], false]);
-                        }
-                        return bias;
-                    });
+                    const instance = engine = remote ? backgroundDecoder() : decoder(wasmURL);
+                    const config = {
+                        n_ctx: 2048, n_threads: cores, reasoning: false, jinja: true,
+                        n_parallel: 1, n_batch: 256, n_ubatch: gpu ? 256 : 128,
+                        // Recurrent checkpoints synchronously read GPU state back to the CPU.
+                        n_ctx_checkpoints: gpu ? 0 : 8, warmup: false, n_gpu_layers: gpu ? 9999 : 0, rpc_workers: 0
+                    };
+                    const offloaded = await watch(signal, gpu ? 45000 : 90000, () =>
+                        instance.open({ blob: selected, config }, ratio => {
+                            if (engine === instance) progress?.(ratio);
+                        }));
                     signal.throwIfAborted();
                     backend = gpu && offloaded ? 'WebGPU' : 'WASM';
                     return;
-                } catch {
+                } catch (e) {
+                    // A blocked control worker can still use the direct GPU path. Do not
+                    // repeat a timed-out device or a failed native model load on the same GPU.
+                    if (remote && (!engine || e?.type === 'model_not_loaded')) attempts.unshift({ cores: 1, gpu: true });
                     stopWorker();
                     signal.throwIfAborted();
-                    if (cores === 1) {
+                    if (!attempts.length) {
                         if (checked === selected) checked = null;
                         release();
                         fail('load failed');
@@ -327,26 +436,19 @@
                 try {
                     // Await wllama's completion including its slot cleanup. Progress reports keep long
                     // CPU prefills alive but can delay the first token of short GPU prompts.
-                    await watch(signal, gpu ? 30000 : 90000, pulse => instance.createChatCompletion({
+                    await watch(signal, gpu ? 30000 : 90000, pulse => instance.stream({
                         messages, stream: true, max_tokens: msg.tokens, temperature: msg.temperature,
                         cache_prompt: true, return_progress: !gpu || msg.value.length + (msg.instruction?.length || 0) > 512,
-                        abortSignal: signal,
-                        chat_template_kwargs: { enable_thinking: false }, logit_bias: tokenBias,
-                        ...(msg.json ? { response_format: { type: 'json_object' } } : {}),
-                        onData(chunk) {
-                            if (signal.aborted || engine !== instance) return;
-                            const delta = chunk.choices?.[0]?.delta?.content;
-                            if (!delta) {
-                                if (chunk.prompt_progress || chunk.choices?.[0]?.delta?.reasoning_content) pulse();
-                                return;
-                            }
-                            pulse(gpu ? 12000 : 30000);
-                            length += delta.length;
-                            if (length > 65536) fail('output limit');
-                            if (delta.trim()) visible = true;
-                            reply(msg.id, { delta });
-                        }
-                    }), 1500);
+                        chat_template_kwargs: { enable_thinking: false },
+                        ...(msg.json ? { response_format: { type: 'json_object' } } : {})
+                    }, delta => {
+                        if (signal.aborted || engine !== instance) return;
+                        if (!delta) return pulse();
+                        pulse(gpu ? 12000 : 30000);
+                        length += delta.length;
+                        if (delta.trim()) visible = true;
+                        reply(msg.id, { delta });
+                    }, signal), 1500);
                     if (!visible) fail('empty response');
                     return;
                 } catch (e) {

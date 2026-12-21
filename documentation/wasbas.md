@@ -759,6 +759,8 @@ The engine draws through one host row. Only the prelude intrinsic `__PartDraw` r
 
 `prelude/llm.bas` is compiled on demand. A run owns one session in the trusted player. The Wasm program exchanges bounded strings and sampling parameters with the player through `runtime/ai.js` and `wasbas-run.js`. It cannot pass a path, URL, credentials or executable model output. `wasbas-llm.js` drives wllama 4.1.0 in a worker. llama.cpp loads the model and computes the reply using WebAssembly and WebGPU. If GPU initialization fails, the player retries on CPU WASM and reports the active backend. Use a current browser on HTTPS or localhost for WebGPU.
 
+The IDE uses a separate worker to request each WebGPU token, so a busy editor can draw the latest text when it resumes. Standalone HTML controls the same inference engine directly. WebGPU runs without recurrent state checkpoints to avoid reading the GPU state back between prompts. The first request can still pause while the browser compiles GPU shaders. To check streaming, run First Light, wait for the greeting, try keys 1–3 and press Escape during a reply. A new question should work without selecting the model again.
+
 ```basic
 If LlmLoad() Then
     Print LlmBackend()

@@ -13,6 +13,7 @@ Compile BASIC projects to validated WebAssembly with a scalar interpreter as the
 ## Local Contracts
 
 - The offline gallery embeds `examples/gallery.zip`. Edit the example sources and media, then run `go generate ./internal/wasbas/examples` and commit the regenerated archive alongside those changes. Keep the BASIC files, metadata and assets byte-identical to their source files. Exclude test expectations.
+- First Light (55) shares the GPU with local inference. Bake the additive halo once, rewrap only changed text and keep the latest line visible as the reply grows. Check its first two frames and a live WebGPU exchange in the IDE.
 
 - Keep the 265 earlier imports fixed. `host.Services` defines `wb_host` from index 265. Align builtins, the interpreter, `runtime/host.js`, F1 and Node checks. Never record prompts, service arguments or results in command logs.
 - The worker serializes verified L1 only. Bump the image version on incompatible IR changes and check both decode and execution through `../wbapp`. The ten application demos in `../server/wasbas_apps/` have separate IDs from the 59 compiler examples. `backend` belongs to `../wbapp` and is valid manifest metadata. Test both profiles with `TestWasBasApplicationProjects`.
