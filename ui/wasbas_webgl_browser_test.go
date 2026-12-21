@@ -10,11 +10,14 @@ import (
 func TestWasBasWebGLPresentBrowser(t *testing.T) {
 	page := newWebGLSmokeBrowser(t).MustPage("about:blank")
 	requireWebGL2(t, page)
-	src, err := os.ReadFile("js/wasbas/runtime/gfx-webgl.js")
-	if err != nil {
-		t.Fatal(err)
+	// gfx2d.js comes first: it holds the particle masks the WebGL device builds its textures from.
+	for _, name := range []string{"gfx2d.js", "gfx-webgl.js"} {
+		src, err := os.ReadFile("js/wasbas/runtime/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		page.MustEval("() => {\n" + string(src) + "\n}")
 	}
-	page.MustEval("() => {\n" + string(src) + "\n}")
 	page.MustEval(`async () => {
 		const canvas = document.body.appendChild(document.createElement('canvas'));
 		const device = WasBasRuntime.createWebGLDevice(canvas);
