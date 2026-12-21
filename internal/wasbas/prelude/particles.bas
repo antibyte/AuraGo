@@ -350,14 +350,56 @@ End Function
 
 ' ParticleRate sets the spawn rate per second and the life in seconds with its relative spread.
 Public Sub ParticleRate(e As Integer, perSecond As Double, Optional life As Double = 1, Optional lifeSpread As Double = 0)
+    Dim m As __PtEmitter = __PtEm(e)
+    __PtCheck(perSecond, 0, 1e300)
+    If Not (life > 0 AndAlso life <= 1e300) Then __PtFail(5)
+    __PtCheck(lifeSpread, 0, 1)
+    m.rate = perSecond
+    m.life = life
+    m.lifeSpread = lifeSpread
 End Sub
 
 ' ParticleMotion sets speed, direction (degrees, 270 is up), half-angle spread, gravity and the speed spread.
 Public Sub ParticleMotion(e As Integer, speed As Double, direction As Double, spread As Double, gravityX As Double, gravityY As Double, Optional speedSpread As Double = 0.2)
+    Dim m As __PtEmitter = __PtEm(e)
+    __PtCheck(speed, 0, 1e300)
+    __PtCheck(direction, -1e300, 1e300)
+    __PtCheck(spread, 0, 180)
+    __PtCheck(gravityX, -1e300, 1e300)
+    __PtCheck(gravityY, -1e300, 1e300)
+    __PtCheck(speedSpread, 0, 1)
+    m.speed = speed
+    m.heading = direction
+    m.spread = spread
+    m.gx = gravityX
+    m.gy = gravityY
+    m.speedSpread = speedSpread
 End Sub
 
 ' ParticleShape sets the spawn area: point, line, circle (radii width, height), ring or rect.
 Public Sub ParticleShape(e As Integer, shape As String, Optional width As Double = 0, Optional height As Double = 0)
+    Dim m As __PtEmitter = __PtEm(e)
+    Dim code As Integer = 0
+    Select Case LCase(shape)
+        Case "point"
+            code = 0
+        Case "line"
+            code = 1
+        Case "circle"
+            code = 2
+        Case "ring"
+            code = 3
+        Case "rect"
+            code = 4
+        Case Else
+            __PtFail(5)
+    End Select
+    __PtCheck(width, 0, 1e300)
+    __PtCheck(height, 0, 1e300)
+    m.shape = code
+    m.shapeW = width
+    m.shapeH = height
+    If code >= 2 AndAlso code <= 3 AndAlso height = 0 Then m.shapeH = width
 End Sub
 
 ' ParticleLook sets the colours and drawn widths over the life and rebuilds the look table.
@@ -375,6 +417,13 @@ End Sub
 ' ParticleSpin gives new particles a random start angle and a turn rate in [minSpin, maxSpin] degrees per
 ' second; align draws each particle along its velocity instead.
 Public Sub ParticleSpin(e As Integer, minSpin As Double, maxSpin As Double, Optional align As Boolean = False)
+    Dim m As __PtEmitter = __PtEm(e)
+    __PtCheck(minSpin, -1e300, 1e300)
+    __PtCheck(maxSpin, minSpin, 1e300)
+    m.spinMin = minSpin
+    m.spinMax = maxSpin
+    m.align = align
+    m.spinOn = Not align
 End Sub
 
 ' ParticleDrag sets the drag (velocity times 1 / (1 + drag * dt) per update) and the zone factor.
@@ -399,14 +448,31 @@ End Sub
 
 ' ParticlePosition moves the emitter; rate spawns follow the path unless jump is set.
 Public Sub ParticlePosition(e As Integer, x As Double, y As Double, Optional jump As Boolean = False)
+    Dim m As __PtEmitter = __PtEm(e)
+    __PtCheck(x, -1e300, 1e300)
+    __PtCheck(y, -1e300, 1e300)
+    m.x = x
+    m.y = y
+    If jump Then
+        m.lx = x
+        m.ly = y
+    End If
 End Sub
 
 ' ParticleBurst spawns count particles at the emitter; those beyond the free room are dropped.
 Public Sub ParticleBurst(e As Integer, count As Integer)
+    Dim m As __PtEmitter = __PtEm(e)
+    __PtCheck(count, 0, __PT_MAXN)
+    __PtBurst(m, m.x, m.y, count, 0, 0)
 End Sub
 
 ' ParticleBurstAt spawns count particles around x, y without moving the emitter.
 Public Sub ParticleBurstAt(e As Integer, x As Double, y As Double, count As Integer)
+    Dim m As __PtEmitter = __PtEm(e)
+    __PtCheck(x, -1e300, 1e300)
+    __PtCheck(y, -1e300, 1e300)
+    __PtCheck(count, 0, __PT_MAXN)
+    __PtBurst(m, x, y, count, 0, 0)
 End Sub
 
 ' UpdateParticles advances every emitter by dt seconds (-1 uses DeltaTime; capped at 0.1), then runs the
@@ -436,16 +502,92 @@ End Function
 ' direction and spread plus ivx, ivy, and is advanced by pre seconds. Each statement draws at most one random
 ' number, so the order of the draws is fixed: shape, direction, speed, life, spin (two), frame, size.
 Private Sub __PtSpawn(m As __PtEmitter, x As Double, y As Double, ivx As Double, ivy As Double, pre As Double)
+    Dim i As Integer = m.n
+    If i >= m.cap Then Return
+    Dim ox As Double = 0
+    Dim oy As Double = 0
+    Dim u As Double
+    Dim sn As Double
+    Dim cs As Double
+    Select Case m.shape
+        Case 1
+            u = __PtRnd(m) - 0.5
+            ox = u * m.shapeW
+            oy = u * m.shapeH
+        Case 2
+            u = Sqr(__PtRnd(m))
+            __PtSinCos(360 * __PtRnd(m), sn, cs)
+            ox = u * cs * m.shapeW
+            oy = u * sn * m.shapeH
+        Case 3
+            __PtSinCos(360 * __PtRnd(m), sn, cs)
+            ox = cs * m.shapeW
+            oy = sn * m.shapeH
+        Case 4
+            ox = (__PtRnd(m) - 0.5) * m.shapeW
+            oy = (__PtRnd(m) - 0.5) * m.shapeH
+    End Select
+    __PtSinCos(m.heading + m.spread * __PtRndS(m), sn, cs)
+    u = m.speed * (1 + m.speedSpread * __PtRndS(m))
+    Dim vx As Double = cs * u + ivx
+    Dim vy As Double = sn * u + ivy
+    Dim lf As Double = m.life * (1 + m.lifeSpread * __PtRndS(m))
+    If lf < 0.001 Then lf = 0.001
+    Dim a As Double = 0
+    Dim sw As Double = 0
+    If m.spinOn Then
+        a = 360 * __PtRnd(m)
+        sw = m.spinMin + (m.spinMax - m.spinMin) * __PtRnd(m)
+    End If
+    Dim fr As Integer = m.f0
+    If m.loops = 0 AndAlso m.f1 > m.f0 Then
+        fr = m.f0 + CInt(Int(__PtRnd(m) * (m.f1 - m.f0 + 1)))
+        If fr > m.f1 Then fr = m.f1
+    End If
+    m.px(i) = x + ox + vx * pre
+    m.py(i) = y + oy + vy * pre
+    m.vx(i) = vx
+    m.vy(i) = vy
+    m.age(i) = pre
+    m.inv(i) = 1 / lf
+    m.ang(i) = a + sw * pre
+    m.spin(i) = sw
+    m.szk(i) = 1 + m.sizeSpread * __PtRndS(m)
+    m.pf(i) = fr
+    m.n = i + 1
 End Sub
 
 ' __PtBurst spawns count particles around x, y with the inherited velocity ivx, ivy. Particles beyond the free
 ' room are dropped.
 Private Sub __PtBurst(m As __PtEmitter, x As Double, y As Double, count As Integer, ivx As Double, ivy As Double)
+    Dim todo As Integer = Min(count, m.cap - m.n)
+    Dim k As Integer
+    For k = 1 To todo
+        __PtSpawn(m, x, y, ivx, ivy, 0)
+    Next
 End Sub
 
 ' __PtEmitRate spawns rate * dt particles along the path from (lx, ly) to (x, y); the fraction carries over in
 ' acc. Each particle starts at its point of the path and is advanced by the rest of the frame.
 Private Sub __PtEmitRate(m As __PtEmitter, dt As Double)
+    Dim carry As Double = m.acc
+    Dim total As Double = m.rate * dt
+    Dim whole As Double
+    Dim cnt As Integer
+    Dim f As Double
+    Dim k As Integer
+    If total > 0 Then
+        whole = Int(carry + total)
+        m.acc = carry + total - whole
+        cnt = m.cap - m.n
+        If whole < cnt Then cnt = CInt(whole)
+        For k = 1 To cnt
+            f = (k - carry) / total
+            __PtSpawn(m, m.lx + (m.x - m.lx) * f, m.ly + (m.y - m.ly) * f, 0, 0, (1 - f) * dt)
+        Next
+    End If
+    m.lx = m.x
+    m.ly = m.y
 End Sub
 
 ' ---- 8. Update step ----
