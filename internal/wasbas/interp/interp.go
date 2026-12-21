@@ -55,8 +55,11 @@ type Options struct {
 	// The time a call takes is not counted against Timeout.
 	AIBudget time.Duration
 	// Speech is the engine behind the wb_tts rows; nil means no speech model (Narrate and SpeechSound raise 95).
-	// Its creator closes it. Until the engine rows exist (stage 4) the rows answer as for nil.
+	// Its creator closes it; Run does not.
 	Speech Speech
+	// SpeechBudget is the synthesis time all Speech calls of a run may take together; 0 means 150 s. After it,
+	// SpeechSound raises 95. The time a call takes is not counted against Timeout.
+	SpeechBudget time.Duration
 }
 
 // RuntimeError is a BASIC runtime error that stopped the program.
@@ -179,7 +182,8 @@ type interp struct {
 	pin    *parInst
 	qStart int64
 
-	aiSt *aiState // wb_ai jobs (ai.go)
+	aiSt  *aiState  // wb_ai jobs (ai.go)
+	ttsSt *ttsState // wb_tts state of the run (tts.go)
 }
 
 func newInterp(ctx context.Context, m *ir.Module, opts Options) (*interp, error) {

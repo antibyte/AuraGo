@@ -118,9 +118,13 @@ func (md *Media) DrawImageRect(h int32, w, hh float64) int32 {
 	return 0
 }
 
-// soundPCM returns the 16 kHz samples of a file sound. A bad handle, a
-// generated sound or a file that has no PCM gives 5.
+// soundPCM returns the 16 kHz samples of a synthesized sound (AddPCMSound) or
+// of a file sound. A bad handle, a generated sound or a file that has no PCM
+// gives 5.
 func (md *Media) soundPCM(h int32) ([]float32, int32) {
+	if pcm, ok := md.pcmSounds[h]; ok && md.sounds[h] {
+		return pcm, 0
+	}
 	path, ok := md.soundPaths[h]
 	if !ok || !md.sounds[h] {
 		return nil, 5
@@ -184,4 +188,25 @@ func (md *Media) MicSamples(count int32) ([]uint16, int32) {
 		return nil, 5
 	}
 	return SamplesBlob(make([]float32, count)), 0
+}
+
+// AddPCMSound returns a new sound handle whose 16 kHz samples are known (a
+// SpeechSound). SoundDuration, SoundSamples and Transcribe read them, the way
+// the Node runtime reads addSound(null, pcm16).
+func (md *Media) AddPCMSound(pcm16 []float32) int32 {
+	id := md.NewSound()
+	if md.pcmSounds == nil {
+		md.pcmSounds = map[int32][]float32{}
+	}
+	md.pcmSounds[id] = pcm16
+	return id
+}
+
+// SoundSeconds returns the length of a sound in seconds: its sample count /
+// 16000 for a synthesized sound, else 0, because headless runs decode no files.
+func (md *Media) SoundSeconds(h int32) float64 {
+	if !md.sounds[h] {
+		return 0
+	}
+	return float64(len(md.pcmSounds[h])) / 16000
 }

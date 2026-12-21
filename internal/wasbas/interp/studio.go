@@ -44,8 +44,10 @@ func (it *interp) studioCall(md *host.Media, idx int, args []any) []any {
 		return resI32(md.NewSound())
 	case host.IdxModRow, host.IdxModOrder:
 		return resI32(-1)
-	case host.IdxSoundPosition, host.IdxSoundDuration:
+	case host.IdxSoundPosition:
 		return []any{float64(0)}
+	case host.IdxSoundDuration:
+		return []any{md.SoundSeconds(i(0))}
 	case host.IdxSpeak:
 		return check(len(argU16(args, 0)) <= 2048 && len(argU16(args, 1)) <= 128 && studioRange(d(2), 0.1, 10) && studioRange(d(3), 0, 2) && studioRange(d(4), 0, 1))
 	case host.IdxSpeaking, host.IdxSoundPlaying:

@@ -58,7 +58,8 @@ type Media struct {
 	lastImage  int32
 	sounds     map[int32]bool
 	soundPaths map[int32]string
-	liveImg    int32
+	pcmSounds  map[int32][]float32 // 16 kHz samples of a synthesized sound (AddPCMSound)
+	liveImg   int32
 	lastSound  int32
 	allocBytes int64
 
@@ -479,6 +480,7 @@ func (md *Media) FreeSound(id int32) int32 {
 	}
 	delete(md.sounds, id)
 	delete(md.soundPaths, id)
+	delete(md.pcmSounds, id)
 	return 0
 }
 
