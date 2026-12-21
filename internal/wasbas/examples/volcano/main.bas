@@ -9,24 +9,32 @@
 ' press F for a firework, Space for an eruption, D for a storm of up to 18,000 particles, S for slow motion; the mouse
 ' pushes the smoke aside. Esc quits. Even the soft lights are particles: overlapping glows whose sum stays steady.
 Import scene
+Import effects
 
 Dim dt As Double
 
 Screen SW, SH
 SetFPS 60
 BuildScene
+BuildEffects
 Do
     If KeyHit(KEY_ESCAPE) Then Exit Do
     dt = Min(0.05, DeltaTime())
     st += dt
     camX = 650 + 90 * Wave(st / 48 + 0.25)
+    UpdateEffects dt
     Relight
     UpdateParticles dt
     Cls &H000000
     DrawSky
+    DrawSkyFx
     DrawRidges
+    DrawSmokeFx
     DrawIsland
+    DrawLavaFx
     DrawSea
     DrawShore
+    DrawNearFx
+    DrawFireflies
     Flip
 Loop

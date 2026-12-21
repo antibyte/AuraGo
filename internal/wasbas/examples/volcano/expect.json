@@ -1,3 +1,4 @@
 {
-  "frames": 60
+  "frames": 125,
+  "max_steps": 120000000
 }
