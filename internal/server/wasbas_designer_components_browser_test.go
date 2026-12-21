@@ -19,6 +19,10 @@ func TestWasBasDesignerComponentsBrowser(t *testing.T) {
 	s.Cfg.Auth.Enabled = false
 	page := wbnbPage(t, s)
 	page.MustEval(`() => {
+        new MutationObserver(() => {
+            const flash = document.querySelector('.wb-app [data-wb=message][data-kind=error]');
+            if (flash?.textContent) window.fixtureErrors.push('WasBas notice: ' + flash.textContent);
+        }).observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:['data-kind']});
 		window.addEventListener("message", e => {
 			if (e.data?.type === "wb:store") window.componentProof = e.data.store.data.proof;
 		});
@@ -34,7 +38,7 @@ func TestWasBasDesignerComponentsBrowser(t *testing.T) {
 		document.querySelector('.vd-modal-input').value='ComponentTest';
 		document.querySelector('.vd-modal [type=submit]').click();
 	}`)
-	wbnbWait(t, page, "designer", `()=>!!document.querySelector('[data-fd=sheet]')`)
+	wbnbWait(t, page, "designer is ready", `()=>{const app=document.querySelector('.wb-app');return app?.dataset.project==='WasBas/ComponentTest' && app.dataset.view==='design' && !!document.querySelector('[data-fd=sheet]')}`)
 	click("[data-tool=Chart]")
 	click("[data-tool=DataSource]")
 	wbnbWait(t, page, "component tray", `()=>!!document.querySelector('[data-fd=tray] button')`)
