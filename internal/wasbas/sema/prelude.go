@@ -312,6 +312,9 @@ var intrinsics = map[string]struct {
 	"__mediasoundsamples":   {1, types.TString},
 	"__mediamicsamples":     {1, types.TString},
 
+	// The particle intrinsic (particles Part 0 contract B).
+	"__partdraw": {9, types.TVoid},
+
 	// The AI intrinsics (AI plan 2, contract K4). __AiResult has the type of
 	// its sample; the entry is a placeholder.
 	"__aicomplete":   {2, types.TInteger},
@@ -421,6 +424,8 @@ func (c *checker) intrinsic(node ast.Node, id *ast.Ident, args []ast.Expr, inExp
 		ok = c.parArgs(args, t, types.TInteger) && ok
 	case "__mediasetimagepixels":
 		ok = c.parArgs(args, t, types.TInteger, types.TString) && ok
+	case "__partdraw":
+		ok = c.parArgs(args, t, types.TInteger, types.TDouble, types.TDouble, types.TDouble, types.TDouble, types.TInteger, types.TInteger, types.TDouble, types.TInteger) && ok
 	case "__aillm":
 		ok = c.parArgs(args, t, types.TString, types.TString, types.TString, types.TInteger, types.TDouble) && ok
 	case "__aicomplete":
