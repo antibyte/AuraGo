@@ -56,8 +56,8 @@
       "sha256": "6428cac3022263a742122a0b0c637ecad0f4d797b9c6e7b1a6f71dc4031f5462"
     },
     "wllama.iife.js": {
-      "bytes": 104073,
-      "sha256": "73819f14e79e35e1c3118605ee531010063eb3830d3f7f1f94ffab528774b40e"
+      "bytes": 108096,
+      "sha256": "cc308638e5a9777f97020dc1ddd1bf1e0837cba76d35586c18b1b1a7e72fcb9c"
     },
     "wllama.wasm": {
       "bytes": 10126184,

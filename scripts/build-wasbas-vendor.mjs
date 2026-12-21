@@ -18,6 +18,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createGPUCommands, gpuHooks } from './wasbas/gguf-webgpu.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = path.join(ROOT, 'ui', 'js', 'vendor', 'wasbas');
@@ -106,7 +107,7 @@ for (const key of Object.keys(PINS)) {
   const found = await installedVersion(PACKAGES[key]);
   if (found !== PINS[key]) fail(`needs ${PACKAGES[key]} ${PINS[key]}, found ${found}; run npm ci`);
 }
-const { build } = await import('esbuild');
+const { build, transform } = await import('esbuild');
 const three = await import('three');
 
 // sharedThree resolves the bare specifier "three" of the loader addons to the global of three-core.iife.js
@@ -148,6 +149,19 @@ async function bundle(file, globalName, contents, plugins) {
 const core = await bundle('three-core.iife.js', 'WasBasThree', CORE_ENTRY, []);
 const loaders = await bundle('three-loaders.iife.js', 'WasBasThreeLoaders', LOADERS_ENTRY, [sharedThree]);
 const rapier = await bundle('rapier.iife.js', 'WasBasRapier', RAPIER_ENTRY, []);
+
+// wllama builds its worker from JavaScript in a custom WASM section. Verify the exact
+// command paths we rely on before adapting that source in the WebGPU worker only.
+const wasm = await readFile(path.join(ROOT, 'node_modules/@wllama/wllama/esm/wasm/wllama.wasm'));
+const [section] = WebAssembly.Module.customSections(new WebAssembly.Module(wasm), 'wllama_js');
+if (!section || createHash('sha256').update(Buffer.from(section)).digest('hex') !==
+    '4e1c282770e7dc988b13980f3255065652cc513595b19f4dac1f4043e603bbd2') fail('review wllama WebGPU command paths');
+const glue = new TextDecoder().decode(section);
+for (const [site] of gpuHooks) {
+  if (glue.split(site).length !== 2) fail(`expected one wllama worker call to ${site}`);
+}
+const { code: gpuSetup } = await transform(`const wbGPU = (${createGPUCommands})();`, { target: 'es2022', minify: true });
+
 // Chrome rejects module workers created from a file: page's opaque blob origin.
 // The file player uses a single-thread worker without imports. Keep modules on HTTP(S) and free both URLs.
 const workerSetup = {
@@ -159,8 +173,13 @@ const workerSetup = {
       // The pinned LFM3 jumps between tensors. A 32 MiB read-ahead fetched 2.06 GB for a 1.10 GB
       // file on WebGPU. An 8 MiB window reads 1.49 GB and keeps large sequential reads batched.
       const readChunk = 'const READ_CHUNK = 32 * 1024 * 1024;';
-      if (code.split(marker).length !== 2 || code.split(readChunk).length !== 2) fail('review wllama worker setup before updating');
-      const bounded = code.replace(readChunk, 'const READ_CHUNK = 8 * 1024 * 1024;');
+      const init = 'let mainModuleCode = moduleCode.replace("var Module", "var ___Module");';
+      if ([marker, readChunk, init].some(site => code.split(site).length !== 2)) fail('review wllama worker setup before updating');
+      const bounded = code.replace(readChunk, 'const READ_CHUNK = 8 * 1024 * 1024;').replace(init, () => `${init}
+        if (!this.resources.noWebGPU) {
+          for (const [site, hook] of ${JSON.stringify(gpuHooks)}) mainModuleCode = mainModuleCode.replace(site, hook);
+          mainModuleCode = ${JSON.stringify(gpuSetup)} + mainModuleCode;
+        }`);
       return { contents: bounded.replace(marker, `try {
         return new Worker(workerURL, { type: location.protocol === "file:" ? "classic" : "module" });
       } finally { URL.revokeObjectURL(workerURL); }`) };
@@ -169,7 +188,6 @@ const workerSetup = {
 };
 const wllama = await bundle('wllama.iife.js', undefined, "import { Wllama } from '@wllama/wllama'; globalThis.WasBasWllama = Wllama;", [workerSetup]);
 const gguf = await bundle('gguf-download.iife.js', undefined, "import './ui/js/wasbas/gguf-download.js';", []);
-const wasm = await readFile(path.join(ROOT, 'node_modules/@wllama/wllama/esm/wasm/wllama.wasm'));
 if (loaders.inputs.some((input) => input.includes('node_modules/three/build/'))) fail('three-loaders.iife.js holds a second copy of three');
 if (!rapier.data.includes('AGFzbQ')) fail('rapier.iife.js does not embed its wasm');
 

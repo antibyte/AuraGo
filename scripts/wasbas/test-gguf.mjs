@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { registerGPUChecks } from './test-gguf-webgpu.mjs';
 
 const source = name => readFileSync(new URL('../../ui/js/' + name, import.meta.url), 'utf8');
 const adapter = source('desktop/apps/wasbas/wasbas-llm.js');
@@ -96,6 +97,7 @@ function player({ fallback = false, isolated = false, hangLoad = false, blockedD
 }
 
 export function registerGGUFChecks(check) {
+  registerGPUChecks(check);
   check('GGUF WebGPU drains the whole stream while the IDE is busy and ignores old worker messages', async () => {
     const p = player({ background: true });
     await p.send('load');
