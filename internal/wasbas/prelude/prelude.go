@@ -58,6 +58,9 @@ var aiText string
 //go:embed llm.bas
 var llmText string
 
+//go:embed particles.bas
+var particlesText string
+
 // Modules returns the prelude modules in their fixed inclusion order.
 // Every call returns a fresh slice. The qb module has
 // no Public names: sema includes it whenever a user file is QB (P4b-20).
@@ -75,5 +78,6 @@ func Modules() []Module {
 		{Name: "media", Path: "@prelude/media.bas", Text: mediaText, Names: []string{"ImagePixels", "SetImagePixels", "Polygon", "FillPolygon", "MicSamples", "SoundSamples"}},
 		{Name: "ai", Path: "@prelude/ai.bas", Text: aiText, Names: []string{"AiConfidence", "AiReason", "Understand", "StartUnderstand", "Extract", "StartExtract", "Embed", "StartEmbed", "Transcribe", "StartTranscribe", "Describe", "StartDescribe", "Similarity", "Job", "Understanding", "ToolCall"}},
 		{Name: "llm", Path: "@prelude/llm.bas", Text: llmText, Names: []string{"LlmLoad", "LlmStartLoad", "LlmReady", "LlmBusy", "LlmProgress", "LlmBackend", "LlmStart", "LlmGenerate", "LlmText", "LlmError", "LlmCancel", "LlmUnload"}},
+		{Name: "particles", Path: "@prelude/particles.bas", Text: particlesText, Names: []string{"CreateParticles", "FreeParticles", "ParticlePreset", "ParticleRate", "ParticleMotion", "ParticleShape", "ParticleLook", "ParticleFade", "ParticleBlend", "ParticleSpin", "ParticleDrag", "ParticleFrames", "ParticleCollide", "ParticleOnDeath", "ParticleOnHit", "ParticlePosition", "ParticleBurst", "ParticleBurstAt", "UpdateParticles", "DrawParticles", "ParticleCount", "ParticleWind", "ParticleAttractor", "ParticleGround", "ParticleWall", "MoveParticleZone", "ParticleZoneForce", "FreeParticleZone"}, CallerLines: true},
 	}
 }

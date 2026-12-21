@@ -15,6 +15,25 @@ import (
 // program would include nothing. Part E adds "exceptions".
 var uses = map[string]string{
 	"llm": "If LlmLoad(\"local\") Then Print LlmGenerate(\"Hi!\")\nLlmUnload\n",
+	"particles": "Dim e As Integer = CreateParticles(500, 0)\n" +
+		"ParticleRate e, 40, 1.5, 0.2\n" +
+		"ParticleMotion e, 80, 270, 30, 0, 120, 0.3\n" +
+		"ParticleShape e, \"circle\", 12, 6\n" +
+		"ParticleLook e, &HFFFF00, &HFF0000, 8, 2, &HFF8000, 0.25\n" +
+		"ParticleFade e, 1, 0, 0.1, 0.3\n" +
+		"ParticleBlend e, 1\n" +
+		"ParticleSpin e, -90, 90, False\n" +
+		"ParticleDrag e, 0.5, 1\n" +
+		"ParticleFrames e, 0, 0, 1\n" +
+		"ParticlePosition e, 160, 120, True\n" +
+		"ParticleBurst e, 20\n" +
+		"ParticleBurstAt e, 10, 10, 5\n" +
+		"Dim g As Integer = ParticleGround(200)\n" +
+		"UpdateParticles 0.016\n" +
+		"DrawParticles e\n" +
+		"Print ParticleCount(e); ParticleCount(); g\n" +
+		"FreeParticleZone g\n" +
+		"FreeParticles e\n",
 	"sprites": "Dim track As New SpritePath(0, 0)\nDim ship As New Sprite2D(CreateImage(6, 8))\n" +
 		"track.LineTo(60, 10)\nship.Follow(track, 90)\nship.Update(0.1)\nship.Draw()\n",
 	"collections": "Dim xs As New List(Of Integer)\n" +

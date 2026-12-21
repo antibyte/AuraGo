@@ -1,0 +1,403 @@
+' particles.bas: the 2D particle engine of the prelude (particles design, Part 0 contract F).
+' Emitters keep their particles in struct-of-arrays storage of fixed capacity. Zones, collision,
+' sub-emitters and presets work on the same state. Each particle is drawn with the intrinsic
+' __PartDraw, which is one wb_gfx.draw_particle call.
+' The file uses exact maths only: + - * /, Sqr, Int, Fix, CInt, CLng, Abs, Min, Max, comparisons
+' and Integer or Long Mod and \. It has no host trigonometry, no logarithms or exponentials, no
+' power operator and no global random generator. Each emitter owns a minstd stream, and the sine,
+' cosine and atan2 are polynomials, so the Go interpreter and Wasm agree bit for bit.
+' Every error goes through __PtFail, so it is catchable. The module is CallerLines, so an error
+' reports the statement of the user's call. The world __pt stays Nothing until the first use, so a
+' program that only names a procedure gets no start-up code.
+
+' ---- 2. Constants ----
+
+Const __PT_MAXE As Integer = 256
+Const __PT_MAXZ As Integer = 64
+Const __PT_MAXCAP As Integer = 100000
+Const __PT_MAXN As Integer = 20000
+Const __PT_MAXQ As Integer = 4096
+Const __PT_MAXSUB As Integer = 1000
+Const __PT_GEN As Integer = 512
+Const __PT_ZONE As Integer = 256
+Const __PT_FRAME As Integer = 65535
+Const __PT_STUCK As Integer = 65536
+Const __PT_KILL As Integer = 131072
+Const __PT_RAD As Double = 0.017453292519943295
+Const __PT_DEG As Double = 57.29577951308232
+
+' ---- 3. Classes ----
+
+Private Class __PtEmitter
+    Public id As Integer
+    Public cap As Integer
+    Public n As Integer
+    Public px() As Double
+    Public py() As Double
+    Public vx() As Double
+    Public vy() As Double
+    Public age() As Double
+    Public inv() As Double
+    Public ang() As Double
+    Public spin() As Double
+    Public szk() As Double
+    Public pf() As Integer
+    Public seed As Long
+    Public x As Double
+    Public y As Double
+    Public lx As Double
+    Public ly As Double
+    Public acc As Double
+    Public rate As Double
+    Public life As Double
+    Public lifeSpread As Double
+    Public speed As Double
+    Public heading As Double
+    Public spread As Double
+    Public speedSpread As Double
+    Public gx As Double
+    Public gy As Double
+    Public shape As Integer
+    Public shapeW As Double
+    Public shapeH As Double
+    Public spinMin As Double
+    Public spinMax As Double
+    Public spinOn As Boolean
+    Public align As Boolean
+    Public drag As Double
+    Public zf As Double
+    Public image As Integer
+    Public frames As Integer
+    Public f0 As Integer
+    Public f1 As Integer
+    Public loops As Integer
+    Public c0 As Integer
+    Public c1 As Integer
+    Public cMid As Integer
+    Public s0 As Double
+    Public s1 As Double
+    Public sizeSpread As Double
+    Public a0 As Double
+    Public a1 As Double
+    Public fadeIn As Double
+    Public fadeOut As Double
+    Public blend As Integer
+    Public lc() As Integer
+    Public la() As Double
+    Public collide As Integer
+    Public bounce As Double
+    Public friction As Double
+    Public deathT As Integer
+    Public deathN As Integer
+    Public deathInh As Double
+    Public hitT As Integer
+    Public hitN As Integer
+    Public hitInh As Double
+
+    Sub New(handle As Integer, capacity As Integer, img As Integer, frameCount As Integer)
+        ' P2-2 fills this constructor: arrays of capacity, the defaults of section 8.8, the seed, __PtLut(Me).
+    End Sub
+End Class
+
+Private Class __PtWorld
+    Public em() As __PtEmitter
+    Public egen() As Integer
+    Public eord() As Integer
+    Public ecount As Integer
+    Public capUsed As Integer
+    Public zkind() As Integer
+    Public zgen() As Integer
+    Public zx() As Double
+    Public zy() As Double
+    Public zw() As Double
+    Public zh() As Double
+    Public zfx() As Double
+    Public zfy() As Double
+    Public zcount As Integer
+    Public nforce As Integer
+    Public nsolid As Integer
+    Public qt() As Integer
+    Public qn() As Integer
+    Public qx() As Double
+    Public qy() As Double
+    Public qvx() As Double
+    Public qvy() As Double
+    Public qlen As Integer
+    Public ox() As Double
+    Public oy() As Double
+
+    Sub New()
+        ReDim em(__PT_MAXE - 1)
+        ReDim egen(__PT_MAXE - 1)
+        ReDim eord(__PT_MAXE - 1)
+        ReDim zkind(__PT_MAXZ - 1)
+        ReDim zgen(__PT_MAXZ - 1)
+        ReDim zx(__PT_MAXZ - 1)
+        ReDim zy(__PT_MAXZ - 1)
+        ReDim zw(__PT_MAXZ - 1)
+        ReDim zh(__PT_MAXZ - 1)
+        ReDim zfx(__PT_MAXZ - 1)
+        ReDim zfy(__PT_MAXZ - 1)
+        ReDim qt(__PT_MAXQ - 1)
+        ReDim qn(__PT_MAXQ - 1)
+        ReDim qx(__PT_MAXQ - 1)
+        ReDim qy(__PT_MAXQ - 1)
+        ReDim qvx(__PT_MAXQ - 1)
+        ReDim qvy(__PT_MAXQ - 1)
+        ReDim ox(__PT_MAXN - 1)
+        ReDim oy(__PT_MAXN - 1)
+    End Sub
+End Class
+
+' ---- 4. Module state, handles and errors ----
+
+Dim __pt As __PtWorld
+
+' __PtW returns the world and creates it on first use.
+Private Function __PtW() As __PtWorld
+    Return Nothing
+End Function
+
+' __PtHandle encodes a handle: gen * __PT_GEN + band + slot + 1, band 0 for emitters and __PT_ZONE for zones.
+Private Function __PtHandle(gen As Integer, band As Integer, slot As Integer) As Integer
+    Return 0
+End Function
+
+' __PtFind returns the emitter of a live emitter handle and Nothing for anything else. It never raises.
+Private Function __PtFind(h As Integer) As __PtEmitter
+    Return Nothing
+End Function
+
+' __PtEm returns the emitter of a live emitter handle and raises error 5 for anything else.
+Private Function __PtEm(h As Integer) As __PtEmitter
+    Return Nothing
+End Function
+
+' __PtZone returns the slot 0..63 of a live zone handle and raises error 5 for anything else.
+Private Function __PtZone(h As Integer) As Integer
+    Return 0
+End Function
+
+' __PtFail raises error n. The number is a parameter, so even 7 stays catchable (Part 0 D3).
+Private Sub __PtFail(n As Integer)
+    __Raise(n)
+End Sub
+
+' __PtCheck raises error 5 unless lo <= v <= hi. NaN fails.
+Private Sub __PtCheck(v As Double, lo As Double, hi As Double)
+End Sub
+
+' ---- 5. RNG and maths ----
+
+' __PtRnd advances the emitter's minstd stream and returns a value in (0, 1).
+Private Function __PtRnd(m As __PtEmitter) As Double
+    Return 0
+End Function
+
+' __PtRndS returns a value in (-1, 1) from the emitter's stream.
+Private Function __PtRndS(m As __PtEmitter) As Double
+    Return 0
+End Function
+
+' __PtSinCos sets s and c to the sine and cosine of deg degrees: quadrant reduction, then Taylor
+' polynomials up to the 11th and 12th power on plus or minus 45 degrees.
+Private Sub __PtSinCos(deg As Double, ByRef s As Double, ByRef c As Double)
+End Sub
+
+' __PtAtan2 returns the direction of (x, y) in degrees, in (-180, 180], and 0 for (0, 0): octant
+' reduction, then a Taylor polynomial up to the 11th power.
+Private Function __PtAtan2(y As Double, x As Double) As Double
+    Return 0
+End Function
+
+' ---- 6. Public emitter procedures ----
+
+' CreateParticles makes an emitter for up to max particles of image (0 soft dot, -1 streak, else a live image).
+Public Function CreateParticles(max As Integer, Optional image As Integer = 0) As Integer
+    __PtCheck(max, 1, __PT_MAXN)
+    Return 0
+End Function
+
+' FreeParticles drops an emitter and its particles; the handle becomes invalid.
+Public Sub FreeParticles(e As Integer)
+End Sub
+
+Public Function ParticlePreset(name As String, x As Double, y As Double, Optional scale As Double = 1) As Integer
+    __PtFail(5)
+    Return 0
+End Function
+
+' ParticleRate sets the spawn rate per second and the life in seconds with its relative spread.
+Public Sub ParticleRate(e As Integer, perSecond As Double, Optional life As Double = 1, Optional lifeSpread As Double = 0)
+End Sub
+
+' ParticleMotion sets speed, direction (degrees, 270 is up), half-angle spread, gravity and the speed spread.
+Public Sub ParticleMotion(e As Integer, speed As Double, direction As Double, spread As Double, gravityX As Double, gravityY As Double, Optional speedSpread As Double = 0.2)
+End Sub
+
+' ParticleShape sets the spawn area: point, line, circle (radii width, height), ring or rect.
+Public Sub ParticleShape(e As Integer, shape As String, Optional width As Double = 0, Optional height As Double = 0)
+End Sub
+
+' ParticleLook sets the colours and drawn widths over the life and rebuilds the look table.
+Public Sub ParticleLook(e As Integer, startColor As Integer, endColor As Integer, startSize As Double, endSize As Double, Optional midColor As Integer = -1, Optional sizeSpread As Double = 0)
+End Sub
+
+' ParticleFade sets the alpha over the life with fade-in and fade-out fractions and rebuilds the look table.
+Public Sub ParticleFade(e As Integer, startAlpha As Double, endAlpha As Double, Optional fadeIn As Double = 0.1, Optional fadeOut As Double = 0.2)
+End Sub
+
+' ParticleBlend sets the blend of the emitter's draws: 0 normal, 1 add, 2 multiply.
+Public Sub ParticleBlend(e As Integer, mode As Integer)
+End Sub
+
+' ParticleSpin gives new particles a random start angle and a turn rate in [minSpin, maxSpin] degrees per
+' second; align draws each particle along its velocity instead.
+Public Sub ParticleSpin(e As Integer, minSpin As Double, maxSpin As Double, Optional align As Boolean = False)
+End Sub
+
+' ParticleDrag sets the drag (velocity times 1 / (1 + drag * dt) per update) and the zone factor.
+Public Sub ParticleDrag(e As Integer, drag As Double, Optional zoneFactor As Double = 1)
+End Sub
+
+' ParticleFrames steps the image frames first..last over the life, loops times; loops 0 keeps one random frame.
+Public Sub ParticleFrames(e As Integer, first As Integer, last As Integer, Optional loops As Integer = 1)
+End Sub
+
+Public Sub ParticleCollide(e As Integer, mode As String, Optional bounce As Double = 0.4, Optional friction As Double = 0.2)
+    __PtFail(5)
+End Sub
+
+Public Sub ParticleOnDeath(e As Integer, target As Integer, count As Integer, Optional inherit As Double = 0)
+    __PtFail(5)
+End Sub
+
+Public Sub ParticleOnHit(e As Integer, target As Integer, count As Integer, Optional inherit As Double = 0)
+    __PtFail(5)
+End Sub
+
+' ParticlePosition moves the emitter; rate spawns follow the path unless jump is set.
+Public Sub ParticlePosition(e As Integer, x As Double, y As Double, Optional jump As Boolean = False)
+End Sub
+
+' ParticleBurst spawns count particles at the emitter; those beyond the free room are dropped.
+Public Sub ParticleBurst(e As Integer, count As Integer)
+End Sub
+
+' ParticleBurstAt spawns count particles around x, y without moving the emitter.
+Public Sub ParticleBurstAt(e As Integer, x As Double, y As Double, count As Integer)
+End Sub
+
+' UpdateParticles advances every emitter by dt seconds (-1 uses DeltaTime; capped at 0.1), then runs the
+' queued sub-emitter bursts.
+Public Sub UpdateParticles(Optional dt As Double = -1)
+End Sub
+
+' DrawParticles draws emitter e, or all emitters in creation order for e = 0.
+Public Sub DrawParticles(Optional e As Integer = 0)
+End Sub
+
+' ParticleCount returns the live particles of emitter e, or of all emitters for e = 0.
+Public Function ParticleCount(Optional e As Integer = 0) As Integer
+    Return 0
+End Function
+
+' ---- 7. Spawning ----
+
+' __PtSpawn appends one particle when there is room: it is placed by the shape around x, y, moves by speed,
+' direction and spread plus ivx, ivy, and is advanced by pre seconds. Each statement draws at most one random
+' number, so the order of the draws is fixed: shape, direction, speed, life, spin (two), frame, size.
+Private Sub __PtSpawn(m As __PtEmitter, x As Double, y As Double, ivx As Double, ivy As Double, pre As Double)
+End Sub
+
+' __PtBurst spawns count particles around x, y with the inherited velocity ivx, ivy. Particles beyond the free
+' room are dropped.
+Private Sub __PtBurst(m As __PtEmitter, x As Double, y As Double, count As Integer, ivx As Double, ivy As Double)
+End Sub
+
+' __PtEmitRate spawns rate * dt particles along the path from (lx, ly) to (x, y); the fraction carries over in
+' acc. Each particle starts at its point of the path and is advanced by the rest of the frame.
+Private Sub __PtEmitRate(m As __PtEmitter, dt As Double)
+End Sub
+
+' ---- 8. Update step ----
+
+' __PtStep advances one emitter by dt in the order of Part 0 section 8.6: rate spawns, zone forces, integration,
+' collision, then the kill pass (swap-remove for blend 1, stable compaction for blends 0 and 2).
+Private Sub __PtStep(w As __PtWorld, m As __PtEmitter, dt As Double)
+End Sub
+
+' ---- 9. Look table and drawing ----
+
+' __PtLut fills the 64-entry look table. Entry k holds the colour and alpha at t = k / 63 of the life: the colour
+' goes from c0 over cMid (when set) to c1 with each channel rounded, the alpha from a0 to a1 times the fade ramps.
+Private Sub __PtLut(m As __PtEmitter)
+End Sub
+
+' __PtDraw draws the live particles of m in storage order with the look table entry at t * 64, the width
+' (s0 + (s1 - s0) * t) * szk, the angle (or the velocity direction with align) and the frame.
+Private Sub __PtDraw(m As __PtEmitter)
+End Sub
+
+' ---- 10. Hooks filled by P3 ----
+
+' P3 fills this hook (Part 0 contract F, section 8.7).
+Private Sub __PtZones(w As __PtWorld, m As __PtEmitter, dt As Double, count As Integer)
+End Sub
+
+' P3 fills this hook (Part 0 contract F, section 8.7).
+Private Sub __PtCollide(w As __PtWorld, m As __PtEmitter, dt As Double, count As Integer)
+End Sub
+
+' P3 fills this hook (Part 0 contract F, section 8.7).
+Private Sub __PtDied(w As __PtWorld, m As __PtEmitter, i As Integer)
+End Sub
+
+' P3 fills this hook (Part 0 contract F, section 8.7).
+Private Sub __PtQueue(w As __PtWorld, target As Integer, count As Integer, x As Double, y As Double, ivx As Double, ivy As Double)
+End Sub
+
+' P3 fills this hook (Part 0 contract F, section 8.7).
+Private Sub __PtRunEvents(w As __PtWorld)
+    w.qlen = 0
+End Sub
+
+' ---- 11. Public zone procedures ----
+
+Public Function ParticleWind(forceX As Double, forceY As Double, Optional x As Double = 0, Optional y As Double = 0, Optional width As Double = 0, Optional height As Double = 0) As Integer
+    __PtFail(5)
+    Return 0
+End Function
+
+Public Function ParticleAttractor(x As Double, y As Double, radius As Double, strength As Double) As Integer
+    __PtFail(5)
+    Return 0
+End Function
+
+Public Function ParticleGround(y As Double) As Integer
+    __PtFail(5)
+    Return 0
+End Function
+
+Public Function ParticleWall(x As Double, y As Double, width As Double, height As Double) As Integer
+    __PtFail(5)
+    Return 0
+End Function
+
+Public Sub MoveParticleZone(z As Integer, x As Double, y As Double)
+    __PtFail(5)
+End Sub
+
+Public Sub ParticleZoneForce(z As Integer, forceX As Double, Optional forceY As Double = 0)
+    __PtFail(5)
+End Sub
+
+Public Sub FreeParticleZone(z As Integer)
+    __PtFail(5)
+End Sub
+
+' ---- 12. Collision helpers ----
+
+' ---- 13. Sub-emitter queue ----
+
+' ---- 14. Presets ----
