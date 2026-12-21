@@ -343,9 +343,20 @@ Public Sub FreeParticles(e As Integer)
     w.ecount = j
 End Sub
 
+' ParticlePreset creates a configured emitter (spec 4.1) at x, y without a trail and returns its handle. scale
+' (> 0) multiplies sizes, speeds, gravity and shape extents; every setting can be changed afterwards. An
+' unknown name is error 5, and no emitter is created then. Burst-only presets wait for ParticleBurst.
 Public Function ParticlePreset(name As String, x As Double, y As Double, Optional scale As Double = 1) As Integer
-    __PtFail(5)
-    Return 0
+    Dim id As Integer = __PtPresetId(name)
+    Dim h As Integer
+    If id = 0 Then __PtFail(5)
+    __PtCheck(scale, 0, 1E300)
+    If scale = 0 Then __PtFail(5)
+    __PtCheck(x, -1E300, 1E300)
+    __PtCheck(y, -1E300, 1E300)
+    h = __PtPresetMake(id, scale)
+    ParticlePosition h, x, y, True
+    Return h
 End Function
 
 ' ParticleRate sets the spawn rate per second and the life in seconds with its relative spread.
@@ -1268,3 +1279,116 @@ Private Function __PtLinkOk(target As Integer, count As Integer, inherit As Doub
 End Function
 
 ' ---- 14. Presets ----
+
+' __PtPresetId is the number 1-8 of a preset name in any case (spec 4.1), or 0 for an unknown name.
+Private Function __PtPresetId(name As String) As Integer
+    Select Case LCase(name)
+        Case "fire"
+            Return 1
+        Case "smoke"
+            Return 2
+        Case "explosion"
+            Return 3
+        Case "sparks"
+            Return 4
+        Case "embers"
+            Return 5
+        Case "rain"
+            Return 6
+        Case "snow"
+            Return 7
+        Case "magic"
+            Return 8
+    End Select
+    Return 0
+End Function
+
+' __PtPresetMake creates the emitter of preset id with the settings of spec 4.1. "life L +- f" is
+' ParticleRate's lifeSpread f; speed and size spreads are fractions. k multiplies sizes, speeds, gravity and
+' shape extents. Rain and snow emit along a line 1.3 screen widths wide (ScreenWidth at creation time).
+' Settings equal to the fresh defaults (Part 0 section 8.8) are not repeated.
+Private Function __PtPresetMake(id As Integer, k As Double) As Integer
+    Dim h As Integer
+    Select Case id
+        Case 1
+            ' fire
+            h = CreateParticles(600)
+            ParticleRate h, 140, 0.9, 0.3
+            ParticleMotion h, 70 * k, 270, 14, 0, -60 * k, 0.35
+            ParticleDrag h, 0.6
+            ParticleShape h, "line", 30 * k
+            ParticleLook h, &HFFF0A0, &H5A0A00, 22 * k, 6 * k, &HFF7A1A, 0.3
+            ParticleFade h, 0.9, 0, 0.05, 0.3
+            ParticleSpin h, -90, 90
+        Case 2
+            ' smoke
+            h = CreateParticles(300)
+            ParticleRate h, 22, 3.2, 0.25
+            ParticleMotion h, 40 * k, 270, 12, 0, -12 * k, 0.3
+            ParticleDrag h, 0.4
+            ParticleShape h, "circle", 8 * k, 8 * k
+            ParticleLook h, &H5A5A5A, &H2A2A2E, 14 * k, 70 * k, -1, 0.25
+            ParticleFade h, 0.55, 0, 0.15, 0.5
+            ParticleBlend h, 0
+            ParticleSpin h, -30, 30
+        Case 3
+            ' explosion (burst only)
+            h = CreateParticles(400)
+            ParticleRate h, 0, 0.7, 0.4
+            ParticleMotion h, 260 * k, 270, 180, 0, 120 * k, 0.6
+            ParticleDrag h, 2.2
+            ParticleLook h, &HFFFFE0, &H401000, 18 * k, 4 * k, &HFF9020, 0.4
+            ParticleFade h, 1, 0, 0, 0.4
+        Case 4
+            ' sparks (burst only)
+            h = CreateParticles(500, -1)
+            ParticleRate h, 0, 0.8, 0.4
+            ParticleMotion h, 220 * k, 270, 70, 0, 420 * k, 0.5
+            ParticleDrag h, 0.8
+            ParticleLook h, &HFFFFC0, &HFF6000, 4 * k, 1.5 * k
+            ParticleSpin h, 0, 0, True
+            ParticleCollide h, "bounce", 0.35, 0.3
+        Case 5
+            ' embers
+            h = CreateParticles(300)
+            ParticleRate h, 30, 2.5, 0.4
+            ParticleMotion h, 50 * k, 270, 30, 0, -25 * k, 0.5
+            ParticleDrag h, 0.3, 1.5
+            ParticleShape h, "circle", 12 * k, 12 * k
+            ParticleLook h, &HFFC060, &HB02000, 4 * k, 2 * k
+        Case 6
+            ' rain
+            h = CreateParticles(1500, -1)
+            ParticleRate h, 600, 1.4, 0.1
+            ParticleMotion h, 520 * k, 100, 2, 0, 200 * k, 0.1
+            ParticleDrag h, 0, 0.4
+            ParticleShape h, "line", 1.3 * ScreenWidth() * k
+            ParticleLook h, &HB0C8FF, &H8098D0, 18 * k, 18 * k
+            ParticleFade h, 0.55, 0.4
+            ParticleBlend h, 0
+            ParticleSpin h, 0, 0, True
+            ParticleCollide h, "die"
+        Case 7
+            ' snow
+            h = CreateParticles(1200)
+            ParticleRate h, 90, 9, 0.2
+            ParticleMotion h, 35 * k, 90, 25, 0, 6 * k, 0.4
+            ParticleDrag h, 0.5, 1.6
+            ParticleShape h, "line", 1.3 * ScreenWidth() * k
+            ParticleLook h, &HFFFFFF, &HE8F0FF, 5 * k, 4 * k, -1, 0.5
+            ParticleFade h, 0.9, 0.9
+            ParticleBlend h, 0
+            ParticleSpin h, -60, 60
+            ParticleCollide h, "stick"
+        Case 8
+            ' magic
+            h = CreateParticles(400)
+            ParticleRate h, 60, 1.6, 0.3
+            ParticleMotion h, 30 * k, 270, 180, 0, -20 * k, 0.5
+            ParticleDrag h, 1.2
+            ParticleShape h, "ring", 18 * k, 18 * k
+            ParticleLook h, &HE0B0FF, &H2040A0, 7 * k, k, &H60A0FF
+            ParticleSpin h, -180, 180
+    End Select
+    Return h
+End Function
