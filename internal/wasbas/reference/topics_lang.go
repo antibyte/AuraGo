@@ -365,6 +365,34 @@ Flip
 `,
 	},
 	{
+		ID:       "particles",
+		Title:    "2D particles",
+		Keywords: []string{"CreateParticles", "FreeParticles", "ParticlePreset", "ParticleRate", "ParticleMotion", "ParticleShape", "ParticleLook", "ParticleFade", "ParticleBlend", "ParticleSpin", "ParticleDrag", "ParticleFrames", "ParticleCollide", "ParticleOnDeath", "ParticleOnHit", "ParticlePosition", "ParticleBurst", "ParticleBurstAt", "UpdateParticles", "DrawParticles", "ParticleCount", "ParticleWind", "ParticleAttractor", "ParticleGround", "ParticleWall", "MoveParticleZone", "ParticleZoneForce", "FreeParticleZone"},
+		Body: "CreateParticles(max, image) creates an emitter of up to max particles (1 to 20,000) and returns its handle. image is 0 for a soft dot, -1 for a streak or an image handle. ParticlePreset(name, x, y, scale) gives a ready emitter: fire, smoke, explosion, sparks, embers, rain, snow or magic.\n" +
+			"ParticleRate, ParticleMotion (speed, direction with 270 up, spread, gravity), ParticleShape, ParticleLook, ParticleFade, ParticleBlend (0 normal, 1 add, 2 multiply), ParticleSpin, ParticleDrag and ParticleFrames set up an emitter. ParticlePosition moves it. ParticleBurst and ParticleBurstAt release particles at once.\n" +
+			"Call UpdateParticles once per frame, then DrawParticles where the layer belongs. Without dt UpdateParticles uses DeltaTime, and dt is capped at 0.1. ParticleCount counts live particles.\n" +
+			"ParticleWind, ParticleAttractor, ParticleGround and ParticleWall return zone handles for MoveParticleZone, ParticleZoneForce and FreeParticleZone, and are shared by all emitters. ParticleCollide picks none, bounce, stick or die. ParticleOnDeath and ParticleOnHit make another emitter burst. Errors 5 and 7 report your line, and runs give the same counts everywhere.",
+		Example: `' A fountain of sparks: create an emitter, set it up, then update and draw it each frame.
+Screen 320, 180
+Dim fountain As Integer = CreateParticles(400)
+ParticlePosition fountain, 160, 170, True
+ParticleRate fountain, 80, 4
+ParticleMotion fountain, 180, 270, 20, 0, 240
+ParticleLook fountain, RGB(255, 240, 160), RGB(255, 60, 0), 6, 1
+Dim floor As Integer = ParticleGround(172)
+ParticleCollide fountain, "bounce", 0.5
+Dim frame As Integer
+For frame = 1 To 30
+    UpdateParticles 0.0625
+    Cls RGB(8, 10, 24)
+    DrawParticles
+    Flip
+Next
+Print "live sparks: " & ParticleCount(fountain)
+FreeParticleZone floor
+`,
+	},
+	{
 		ID:       "llm",
 		Title:    "Local language models and streaming GGUF inference",
 		Keywords: []string{"LlmLoad", "LlmStartLoad", "LlmReady", "LlmBusy", "LlmProgress", "LlmBackend", "LlmStart", "LlmGenerate", "LlmText", "LlmError", "LlmCancel", "LlmUnload"},
