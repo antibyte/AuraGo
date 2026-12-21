@@ -374,7 +374,7 @@ export function createPetDecor(options = {}) {
                 const materials = [];
                 model.traverse(node => {
                     if (!node.isMesh) return;
-                    const copy = list => { const material = list.clone(); materials.push(material); return material; };
+                    const copy = list => { const material = list.clone(); material.forceSinglePass = true; materials.push(material); return material; };
                     node.material = Array.isArray(node.material) ? node.material.map(copy) : copy(node.material);
                 });
                 // The posed body, measured once; its corners are pulled in a little so only real cover fades.
