@@ -307,7 +307,7 @@ Debug map v1 (JSON, every profile) has the keys `version`, `profile`, `files`, `
   2. The IDE reads the file below the project folder through `GET /api/wasbas/asset`. It answers `wb:asset {runId, reqId, ok, bytes, error}` with the bytes in the transfer list.
   3. The runner decodes images with `createImageBitmap` and sounds with `decodeAudioData`. A failed reply, a failed decode or 30 s without a reply is error 53. Stop cancels the wait.
 - **Command log.** With `recordCommands` on (Node and the interpreter; the browser records nothing):
-  - every `wb_gfx`, `wb_in` and `wb_snd` call is counted by its full name;
+  - every `wb_gfx`, `wb_in` and `wb_snd` call is counted by its full name. `wb_gfx.draw_particle` counts like the others: `DrawParticles` makes one call per particle it draws (a particle with alpha 0 or width 0 may be skipped), so a particle effect quickly fills the tail below with its unrounded arguments;
   - the last 64 `wb_gfx`/`wb_snd` calls are kept with their BASIC-visible arguments: non-finite numbers as `"NaN"`, `"Infinity"` or `"-Infinity"`, Strings cut to 64 code units, no statement id.
   - `runModule` returns the log as `commands`, together with `frames` and `assetsMissing`. `maxFrames` stops a run with `frame_limit`; `keyEvents` is the headless key script.
 - **Sync test.** `internal/wasbas/host/js_sync_test.go` checks that every import signature of the 15 runtime files that carry the import modules outside `wb` (`gfx2d.js`, `input.js`, `audio.js`, `synth.js`, `midi.js`, `mod.js`, `bfxr.js`, `speech.js`, `qb-screen.js`, `storage.js`, `gui.js`, `data.js`, `net.js`, `gfx3d.js` and `physics.js`), and the 80-row key table of `input.js`, equal the Go registry and `host.Keys`.
@@ -378,12 +378,18 @@ P4a adds the modern language: classes, interfaces, enums, lambdas, generics, the
     - Those statements store a pending action, which the end of the `Finally` dispatches.
     - `$wb_exc` stays clear while a `Finally` runs.
   - **Uncatchable.** Stack overflow (28), out of memory (7), `Stop`, `End`, input exhaustion, the step, time and frame limits, and traps stay fatal and skip `Finally`.
-- **Prelude.** `internal/wasbas/prelude` embeds `exceptions` (`Exception`, `RuntimeError`), `collections` (`List`, `Map`, `Set`, `Queue`, `Stack`), `vec` (`Vec2`, `Vec3`), the QB modules, `sprites` (`Sprite2D`, `SpritePath`) and `g3d`.
+- **Prelude.** `internal/wasbas/prelude` embeds `exceptions` (`Exception`, `RuntimeError`), `collections` (`List`, `Map`, `Set`, `Queue`, `Stack`), `vec` (`Vec2`, `Vec3`), the QB modules, `sprites` (`Sprite2D`, `SpritePath`), `g3d`, `threads`, `media`, `ai`, `llm` and `particles` (the 28 procedures of the 2D particle engine, `CreateParticles` to `FreeParticleZone`).
   - **Inclusion.** A module takes part only when a user module mentions one of its public names, case-insensitively. `exceptions` is also included when a user module contains `Try` or `Throw`. A program that mentions none compiles byte for byte as before.
   - **Names.** The module key is `@prelude/<name>`, the IR prefix `@<name>`, and the source path `@prelude/<name>.bas`.
     - Public prelude names are found after local, module and imported names and before builtins; a user declaration with the same name wins.
     - Names starting with `__` are reserved.
-  - **Index and errors.** Prelude declarations never appear in the symbol index. A runtime error raised in prelude code reports the prelude statement (`@prelude/collections.bas`).
+  - **Index and errors.** Prelude declarations never appear in the symbol index. A runtime error raised in prelude code reports the prelude statement (`@prelude/collections.bas`), except in the modules flagged `CallerLines`.
+  - **CallerLines.** `prelude.Module.CallerLines` is set for `threads` and `particles`.
+    - Every call from user code into such a module stores the statement id of the call in the global `$pre_ustmt`. Calls inside the module leave the global alone.
+    - Inside the module, `stmtVal()` returns that global instead of the prelude statement. So every error raised there reports the user's calling statement, in `RuntimeError.Line` and `.File` and in the error report of a run. That covers `__Raise`, subscript and overflow checks, and the `Stmt` arguments of builtins and host rows such as `FrameCount` and `wb_gfx.draw_particle`.
+    - Statement marks and debugger lines keep the prelude statements; only error values change. The global replaces the threads-only `$par_ustmt`.
+    - For `threads` this changed on 2026-12-21. Before, only `__ParRaise -1` reported the caller; now every error raised inside the threads prelude does. Errors raised in a thread's own procedures keep their line in the user's code.
+    - The conformance cases `exc_line_prelude`, `thread_*`, `parallel_*` and `particle_basics` cover the rule.
   - **Intrinsics.** `__Equals`, `__Hash` and `__Raise` exist only inside the prelude. `Err`, `Exception` and `RuntimeError` are not builtins.
 - **Runtime errors.**
   - 9: a collection index out of range, or a missing `Map` key.
@@ -462,7 +468,7 @@ P4b adds the QB dialect: QBasic programs in text mode. The reference topics `qb`
     - PRINT adds the sign space and a trailing space. WRITE adds neither.
   - **PRINT USING** (`lower/qb_using.go`). The call order is `__QbUsingStart`, then per item `__QbUsingErr` and `__QbUsingNum` or `__QbUsingStr`, then `__QbUsingEnd`.
     - A wrong item kind raises 13 and a format without a field raises 5, both at the user's statement.
-  - **Errors in the qb prelude.** An error raised inside a `qb` prelude procedure (`CLS 3`, `COLOR 99`) that nobody handles reports the prelude statement. ON ERROR handlers see the user's line in ERL and RESUME.
+  - **Errors in the qb prelude.** An error raised inside a `qb` prelude procedure (`CLS 3`, `COLOR 99`) that nobody handles reports the prelude statement. ON ERROR handlers see the user's line in ERL and RESUME. The qb modules are not flagged `CallerLines` (see Prelude, CallerLines), so this rule stays as it is.
 - **Tests.**
   - Conformance groups: `qb_` (at least 60), `qbc_` (at least 30 classic-style programs, up to 200 lines each) and `num_small_`.
   - Parse goldens `testdata/parse/qb_stmt` and `qb_decl`.
@@ -718,6 +724,36 @@ The microphone and the camera use the host modules `wb_mic` and `wb_cam`. Their 
   - reads `&H`, `&O` and `&B` literals, a sign, digits, a fraction and an `e`/`E`/`d`/`D` exponent;
   - ignores everything after the number. More than six exponent digits saturate to 999999.
 - Cross-check: `wasbas-dev numcorpus` writes 10,500 doubles, 8,400 singles and 2,100 `Val` inputs (fixed edge cases plus seeded random values, seed 1). `npm run test:wasbas` compares every entry with the JS functions bit for bit, at least 21,000 values per run.
+
+### 2D particles (wb_gfx.draw_particle)
+
+`prelude/particles.bas` is the 2D particle engine: emitters, zones, collision, sub-emitters and presets, written in BASIC. It is compiled on demand when a program names one of its 28 public procedures. The simulation is ordinary IR, so L1, L2 and exports run the same instructions.
+
+The engine uses exact maths only: its own minstd random stream per emitter, polynomial sine, cosine and atan2, and `Sqr`. It never calls `Sin`, `Cos`, `Atn`, `Exp`, `Log` or `Rnd`, so `ParticleCount` and the command logs are bit-identical in Go and in V8.
+
+The module is flagged `CallerLines`, so its errors 5 and 7 report the user's statement. The language side is covered by the handbook chapter 2D particles, the reference entries `CreateParticles` to `UpdateParticles` and the F1 topic `particles`. Design: `docs/superpowers/specs/2026-12-21-wasbas-particles2d-design.md`.
+
+The engine draws through one host row. Only the prelude intrinsic `__PartDraw` reaches it; no public builtin binds it.
+
+| Row | Function | Parameters and results | Meaning |
+|---|---|---|---|
+| 362 | `wb_gfx.draw_particle` | (image i32, x f64, y f64, angle f64, size f64, frame i32, rgb i32, alpha f64, blend i32) → i32 | Draws one particle and returns 0, or 5 for a bad image, frame or blend. Image 0 is the built-in soft dot, -1 the built-in streak (frame 0 only), any other value a live image. `size` is the drawn width; the height follows the frame's aspect, and the streak is size/8 high, at least 1 px. `rgb` keeps its low 24 bits and tints the image. `alpha` is clamped to 0–1 and multiplied by `SetAlpha`. `blend` 0–2 applies to this draw only; the program's `SetBlend` and `SetAlpha` stay as they were. The camera applies as for `DrawSprite`. |
+
+**Implementation.**
+- The row is ErrCode, Phase 7, `JSFile: "gfx2d.js"`, and its index is `IdxDrawParticle` in `internal/wasbas/host/registry_particles.go`.
+- The Go model `Media.DrawParticle` (`host/media.go`) checks the same three things and opens the screen, and `interp/media.go` gives the row its own branch in `mediaCall`.
+- In `gfx2d.js` the headless `def` only validates. WebGL2 batches runs of the same texture and blend. Canvas2D tints through a cache of tinted frames and restores the program's style before the next ordinary draw.
+
+**Limits.**
+- 256 live emitters, a total capacity of 100,000 particles (the sum of `max`), 64 zones, 4096 sub-emitter events per update, bursts of up to 20,000 particles and sub-emitter counts of up to 1000.
+- `dt` is capped at 0.1 s, without sub-stepping.
+- Going over the emitter, capacity or zone limit is error 7. Bad handles, ranges, strings, images or frames are error 5.
+
+**Tests.**
+- the conformance cases `particle_basics`, `particle_world` and `particle_presets`;
+- the headless Node check in `scripts/wasbas/test-media-unit.mjs`;
+- `TestWasBasGfxDevicesBrowser` on both devices;
+- the gallery demo `volcano` with its golden.
 
 ### Browser language models (wb_ai.llm)
 
