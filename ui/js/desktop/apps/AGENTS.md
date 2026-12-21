@@ -1711,6 +1711,13 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   scope with waterfall), tuning column and key strip. It fits the default
   1000x760 window without scrolling; narrower windows stack the sections and
   scroll. Recordings, schedules and receiver setup are views of the same chassis.
+- Keep the photographic graphite finish in `desktop-app-rtl-sdr.css`. The
+  local WebP parts and USB receiver illustration under `ui/img/rtl-sdr/` use
+  original ImageGen artwork. Keep the dial's reflected light fixed while its grip and
+  index follow `--sdr-angle`. The grille uses spare station space only.
+  Glass and hardware layers must not intercept input or paint signal data.
+  On phones, keep the full frequency field, step selector and all mode keys
+  reachable without horizontal scrolling.
 - `s.tuning` is the single source of the pending tuning. Every control commits
   into it and `controls()` repaints all widgets. Mode keys and AGC/stereo are
   native radio/checkbox inputs, the four small knobs wrap native range inputs,
