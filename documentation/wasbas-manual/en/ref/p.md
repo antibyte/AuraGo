@@ -308,10 +308,10 @@ Runtime error [[rt5]] (Illegal function call) when *e* is not a live emitter, *m
 
 #### Remarks
 - `"none"`, the mode of a new emitter, lets particles pass through grounds and walls.
-- `"bounce"` sends a particle back. A particle that meets the surface at less than 30 pixels per second comes to rest on it.
+- `"bounce"` sends a particle back. A particle whose speed into the surface is 30 pixels per second or less comes to rest on it.
 - `"stick"` stops a particle where it hits. It stays there, without gravity, until it dies.
 - `"die"` removes the particle at once. That does not count as a death for [[ParticleOnDeath]], but it fires [[ParticleOnHit]].
-- With `"bounce"` and `"stick"`, a contact faster than 30 pixels per second also fires [[ParticleOnHit]].
+- With `"bounce"` and `"stick"`, a contact with a speed into the surface above 30 pixels per second also fires [[ParticleOnHit]].
 - [[ParticleGround]] and [[ParticleWall]] make the surfaces. Make walls at least 10 pixels thick, because a particle that moves further in one update than the wall is thick can pass through it.
 - Burst particles are moved and collided in their first update. Only particles that the rate spawns during an update first meet surfaces in the next update.
 
@@ -523,7 +523,7 @@ Runtime error [[rt5]] (Illegal function call) when *e* is not a live emitter, a 
 - A new emitter shows frame 0.
 - The frames step evenly over the life, so a particle with a longer life plays them more slowly.
 - A *loops* of 0 with several frames gives variety, such as leaves or confetti of different shapes from one sheet.
-- The change also applies to the particles that are alive, except with loops 0, where each live particle keeps the frame it picked at birth.
+- A change also applies to the particles that are alive. With loops 0, each live particle keeps the frame it picked at birth. With loops above 0, the frame of each live particle follows its age, and a new *first*, *last* or *loops* applies at once. A particle born with loops above 0 has no picked frame, so if loops is later set to 0, it shows the first frame of its birth settings.
 
 #### Example
 ```basic graphics frames=90 title="Three shapes, picked at random"
@@ -780,13 +780,13 @@ Links two emitters: whenever a particle of *e* hits a ground or a wall, the emit
 - *e* — the handle of the emitter whose particles hit.
 - *target* — the handle of the emitter that bursts. It may be *e* itself.
 - *count* — the number of particles per hit, an `Integer` from 0 to 1000. 0 removes the link.
-- *inherit* — the share of the velocity the particle leaves the contact with (after bounce, stick or die) that the new particles take on, from 0 to 1. The default is 0.
+- *inherit* — the share of the velocity the particle would have after a bounce at the contact that the new particles take on, from 0 to 1. The bounce uses the *bounce* and *friction* of [[ParticleCollide]]. This holds also for `"stick"` and `"die"`, where the particle itself stops or dies. The default is 0.
 
 #### Errors
 Runtime error [[rt5]] (Illegal function call) when *e* is not a live emitter, *count* is outside 0 to 1000, *target* is not a live emitter and *count* is above 0, or *inherit* is outside 0 to 1. A *count* of 0 removes the link without checking *target*. The error reports the line of the call.
 
 #### Remarks
-- A hit is a collision of the `"die"` mode of [[ParticleCollide]], or a `"bounce"` or `"stick"` contact faster than 30 pixels per second. The limit keeps particles that rest on a surface from firing again and again.
+- A hit is every collision of the `"die"` mode of [[ParticleCollide]], at any speed, or a `"bounce"` or `"stick"` contact with a speed into the surface above 30 pixels per second. The limit keeps particles that rest on a surface from firing again and again.
 - Each emitter has one hit link, and a new call replaces it.
 - The bursts run at the end of [[UpdateParticles]], like those of [[ParticleOnDeath]], and share its limit of 4096 per update.
 - Rain with a hit link to a small splash emitter makes splashes on the street.
@@ -1001,7 +1001,7 @@ Sets the area around the emitter's position where new particles start. `Particle
   - `"circle"`: inside an ellipse with the radii *width* and *height*;
   - `"ring"`: on the edge of that ellipse;
   - `"rect"`: inside a rectangle of *width* by *height* pixels, centred on the position.
-- *width*, *height* — the size in pixels, 0 or more. The defaults are 0.
+- *width*, *height* — the size in pixels, 0 or more. The defaults are 0. For `"circle"` and `"ring"`, a *height* of 0 means the same as *width*, so the shape is round.
 
 #### Errors
 Runtime error [[rt5]] (Illegal function call) when *e* is not a live emitter, *shape* is another word, or a size is below 0. The error reports the line of the call.

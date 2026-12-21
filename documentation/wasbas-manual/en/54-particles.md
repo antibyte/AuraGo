@@ -142,7 +142,7 @@ A handful of commands set how particles start, move and look. Each one changes o
 **Shapes.** The shape is the area around the emitter's position where new particles start:
 - `"point"` starts all of them at one point.
 - `"line"` starts them on a line from (-*width*/2, -*height*/2) to (*width*/2, *height*/2).
-- `"circle"` starts them inside an ellipse with the radii *width* and *height*, and `"ring"` on its edge.
+- `"circle"` starts them inside an ellipse with the radii *width* and *height*, and `"ring"` on its edge. A *height* of 0, the default, means the same as *width*, so the circle and the ring are round.
 - `"rect"` starts them inside a rectangle of *width* by *height* pixels, centred on the position.
 
 `ParticlePosition` moves the emitter.
@@ -180,7 +180,7 @@ Next
 
 The particles start on a line 24 pixels wide. The gravity of -90 lifts them, so they rise faster and faster. They shrink from 20 to 4 pixels while their colour goes from white through blue to a dark violet, and their opacity falls from 0.9 to nothing. Where many of them overlap, the additive blend makes the flame bright.
 
-**When a change takes effect.** `ParticleLook` and `ParticleFade` also change the particles that are already alive, because each emitter keeps one table of colours and opacities over the life. A flame that turns red when a key is pressed changes in the same frame. The 3D command [[EmitterLook]] works differently: it changes only the particles that start afterwards. Speed, direction, spread, shape, spin and life are given to each particle when it starts, so a change affects only new particles. Gravity, drag, blend and frames act on all particles from the next update or draw.
+**When a change takes effect.** `ParticleLook` and `ParticleFade` also change the particles that are already alive, because each emitter keeps one table of colours and opacities over the life. A flame that turns red when a key is pressed changes in the same frame. The 3D command [[EmitterLook]] works differently: it changes only the particles that start afterwards. Speed, direction, spread, shape, spin and life are given to each particle when it starts, so a change affects only new particles. Gravity, drag and blend act on all particles from the next update or draw. Frames depend on *loops*. With *loops* 0, each particle keeps the frame it picked at birth. With *loops* above 0, the frame follows the age of each particle, and a new *first* or *last* applies to the live particles at once. A particle born with *loops* above 0 has no picked frame, so if *loops* is later set to 0, it shows the first frame of its birth settings.
 
 ## Presets
 
@@ -375,7 +375,7 @@ Grounds and walls are zones too. `ParticleGround` is a horizontal line at the he
 
 Only emitters with a collision mode meet grounds and walls. `ParticleCollide` sets the mode:
 - `"none"`, the mode of a new emitter: particles pass through.
-- `"bounce"`: the particle bounces back. *bounce*, from 0 to 1 with a default of 0.4, is the share of its speed into the surface that it keeps. *friction*, from 0 to 1 with a default of 0.2, is the share of its speed along the surface that it loses. A particle that meets the surface at less than 30 pixels per second comes to rest on it.
+- `"bounce"`: the particle bounces back. *bounce*, from 0 to 1 with a default of 0.4, is the share of its speed into the surface that it keeps. *friction*, from 0 to 1 with a default of 0.2, is the share of its speed along the surface that it loses. A particle whose speed into the surface is 30 pixels per second or less comes to rest on it.
 - `"stick"`: the particle stops where it hits and stays there, without gravity, until it dies, as snow does.
 - `"die"`: the particle dies at once, as a raindrop does.
 
@@ -435,9 +435,9 @@ ParticleOnHit *e*, *target*, *count* [, *inherit*]
 
 One emitter can start another:
 - With `ParticleOnDeath`, every particle of *e* that dies of old age makes the emitter *target* burst *count* particles where it died.
-- With `ParticleOnHit`, the same happens when a particle of *e* hits a ground or a wall. That is when it dies there with `"die"`, or when it bounces or sticks at more than 30 pixels per second.
+- With `ParticleOnHit`, the same happens when a particle of *e* hits a ground or a wall. That is when it dies there with `"die"`, at any speed, or when it bounces or sticks with a speed into the surface above 30 pixels per second.
 
-*inherit*, from 0 to 1, passes that share of the velocity the particle leaves the contact with (after bounce, stick or die) on to the new ones, so the pieces of a moving rocket fly on in its direction.
+*inherit*, from 0 to 1, passes that share of the velocity the particle would have after a bounce at the contact on to the new ones, so the pieces of a moving rocket fly on in its direction. The bounce is the one set by [[ParticleCollide]]: the speed into the surface is turned around and scaled by *bounce*, and it counts as 0 when the speed into the surface is 30 pixels per second or less; the speed along the surface is scaled by 1 minus *friction*. This holds also for `"stick"` and `"die"`, where the particle itself stops or dies.
 
 The bursts wait until every emitter has moved in the update. The new particles first move in the next update, so a chain never runs away inside one call. *target* may be *e* itself, which makes crackling chains; the *max* of the emitter limits them. A count of 0 removes the link. At most 4096 bursts wait per update, and further ones are dropped. If the target emitter is freed, the link does nothing.
 
@@ -528,7 +528,7 @@ Three limits raise runtime error [[rt7]] (Out of memory):
 - a total *max* of all live emitters above 100,000;
 - a 65th zone.
 
-A burst holds at most 20,000 particles, and a chain burst at most 1000. You can catch both errors with [[Try]]. Like every error of the particle commands, they report the line of your own statement, not a line inside the engine. The line is in [[RuntimeError.Line]] and in the error message of the IDE:
+A burst of more than 20,000 particles, and a chain burst of more than 1000 particles, is a count out of range and raises runtime error [[rt5]] (Illegal function call). You can catch each of these errors with [[Try]]. Like every error of the particle commands, they report the line of your own statement, not a line inside the engine. The line is in [[RuntimeError.Line]] and in the error message of the IDE:
 
 ```basic title="The line of the error"
 ' The error names the line of your own statement
