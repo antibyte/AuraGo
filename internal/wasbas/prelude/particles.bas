@@ -501,12 +501,36 @@ Public Sub ParticleCollide(e As Integer, mode As String, Optional bounce As Doub
     m.friction = friction
 End Sub
 
+' ParticleOnDeath links the deaths of age of e's particles to target: each one bursts count (0-1000)
+' particles of target where it died, passing on inherit (0-1) of its velocity. target may be e itself.
+' count 0 removes the link (target is then not checked). A freed target makes the link inert.
 Public Sub ParticleOnDeath(e As Integer, target As Integer, count As Integer, Optional inherit As Double = 0)
-    __PtFail(5)
+    Dim m As __PtEmitter = __PtEm(e)
+    If __PtLinkOk(target, count, inherit) Then
+        m.deathT = target
+        m.deathN = count
+        m.deathInh = inherit
+    Else
+        m.deathT = 0
+        m.deathN = 0
+        m.deathInh = 0
+    End If
 End Sub
 
+' ParticleOnHit links the collisions of e's particles to target: a die contact, or a bounce or stick contact
+' above 30 px/s, bursts count (0-1000) particles of target at the contact point, passing on inherit (0-1) of
+' the bounced velocity. target may be e itself; count 0 removes the link (target is then not checked).
 Public Sub ParticleOnHit(e As Integer, target As Integer, count As Integer, Optional inherit As Double = 0)
-    __PtFail(5)
+    Dim m As __PtEmitter = __PtEm(e)
+    If __PtLinkOk(target, count, inherit) Then
+        m.hitT = target
+        m.hitN = count
+        m.hitInh = inherit
+    Else
+        m.hitT = 0
+        m.hitN = 0
+        m.hitInh = 0
+    End If
 End Sub
 
 ' ParticlePosition moves the emitter; rate spawns follow the path unless jump is set.
@@ -902,16 +926,37 @@ Private Sub __PtCollide(w As __PtWorld, m As __PtEmitter, dt As Double, count As
     Next
 End Sub
 
-' P3 fills this hook (Part 0 contract F, section 8.7).
+' __PtDied queues the OnDeath burst of particle i of m, which dies of age, at its position with its velocity
+' times the inherit fraction (Part 0 contract F, section 8.7).
 Private Sub __PtDied(w As __PtWorld, m As __PtEmitter, i As Integer)
+    __PtQueue(w, m.deathT, m.deathN, m.px(i), m.py(i), m.vx(i) * m.deathInh, m.vy(i) * m.deathInh)
 End Sub
 
-' P3 fills this hook (Part 0 contract F, section 8.7).
+' __PtQueue appends one sub-emitter event: target handle, count, position and inherited velocity. Beyond
+' 4,096 events in one update it drops the event silently (Part 0 contract F, section 8.7).
 Private Sub __PtQueue(w As __PtWorld, target As Integer, count As Integer, x As Double, y As Double, ivx As Double, ivy As Double)
+    Dim k As Integer = w.qlen
+    If k >= __PT_MAXQ Then Exit Sub
+    w.qt(k) = target
+    w.qn(k) = count
+    w.qx(k) = x
+    w.qy(k) = y
+    w.qvx(k) = ivx
+    w.qvy(k) = ivy
+    w.qlen = k + 1
 End Sub
 
-' P3 fills this hook (Part 0 contract F, section 8.7).
+' __PtRunEvents runs the queued bursts in queue order once every emitter has stepped, then empties the queue.
+' An event whose target is no longer a live emitter is skipped, so a freed target makes the link inert. The
+' new particles first move in the next update, so chains never cascade within one call (Part 0 contract F,
+' section 8.7).
 Private Sub __PtRunEvents(w As __PtWorld)
+    Dim k As Integer
+    Dim t As __PtEmitter
+    For k = 0 To w.qlen - 1
+        t = __PtFind(w.qt(k))
+        If Not (t Is Nothing) Then __PtBurst(t, w.qx(k), w.qy(k), w.qn(k), w.qvx(k), w.qvy(k))
+    Next
     w.qlen = 0
 End Sub
 
@@ -1212,5 +1257,14 @@ Private Sub __PtContact(w As __PtWorld, m As __PtEmitter, i As Integer, vertical
 End Sub
 
 ' ---- 13. Sub-emitter queue ----
+
+' __PtLinkOk checks the arguments of a sub-emitter link: count 0-1000 and inherit 0-1 (5). It returns False
+' for count 0, which removes the link; otherwise target must be a live emitter (5) and it returns True.
+Private Function __PtLinkOk(target As Integer, count As Integer, inherit As Double) As Boolean
+    If count < 0 Or count > __PT_MAXSUB Then __PtFail(5)
+    __PtCheck(inherit, 0, 1)
+    If count = 0 Then Return False
+    Return Not (__PtEm(target) Is Nothing)
+End Function
 
 ' ---- 14. Presets ----
