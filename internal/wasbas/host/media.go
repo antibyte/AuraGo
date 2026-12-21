@@ -323,6 +323,27 @@ func (md *Media) DrawSprite(id int32, x, y, angle, scale float64, frame int32) i
 	return 0
 }
 
+// DrawParticle draws one particle (particles Part 0 contract D): image 0 is the soft dot, -1 the streak and any
+// other value a live image. It opens the screen, even when the blend (0-2), the image or the frame (0 for the
+// built-in images, else 0..count-1) is invalid (5).
+func (md *Media) DrawParticle(image int32, x, y, angle, size float64, frame, rgb int32, alpha float64, blend int32) int32 {
+	md.open = true
+	if blend < 0 || blend > 2 {
+		return 5
+	}
+	if image == 0 || image == -1 {
+		if frame != 0 {
+			return 5
+		}
+		return 0
+	}
+	img := md.liveImage(image)
+	if img == nil || frame < 0 || int(frame) >= (img.w/img.fw)*(img.h/img.fh) {
+		return 5
+	}
+	return 0
+}
+
 // SetPixel sets one pixel of an image: a negative rgb makes it transparent, any
 // other is opaque rgb And &HFFFFFF. Out-of-range x or y is ignored; an invalid
 // handle gives 5.

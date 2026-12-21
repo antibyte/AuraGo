@@ -14,6 +14,10 @@ const logUnits = 64
 // other import. It records the call before it runs it (section 7.8) and
 // charges new image pixel memory to the heap limit.
 func (it *interp) mediaCall(mc *host.Machine, h *ir.HostImport, args []any) ([]any, bool) {
+	if h.Registry == host.IdxDrawParticle {
+		mc.Media.Record(h.FullName(), logArgs(h.Registry, args))
+		return resI32(mc.Media.DrawParticle(argI32(args, 0), argF64(args, 1), argF64(args, 2), argF64(args, 3), argF64(args, 4), argI32(args, 5), argI32(args, 6), argF64(args, 7), argI32(args, 8))), true
+	}
 	if h.Registry >= host.IdxSynthPatch && h.Registry <= host.IdxSpeechVoice {
 		if h.Registry < host.IdxSpeak {
 			mc.Media.Record(h.FullName(), logArgs(h.Registry, args))
