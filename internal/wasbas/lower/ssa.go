@@ -309,7 +309,14 @@ func (fs *fnState) constVal(c types.ConstValue) *ir.Value {
 	panic(internalf("constant of type %s", c.Type))
 }
 
-func (fs *fnState) stmtVal() *ir.Value { return fs.i32(int64(fs.sid)) }
+// stmtVal is the statement id that errors report. Inside a CallerLines module it is $pre_ustmt, the
+// statement of the user's call (particles Part 0 contract A); elsewhere the current statement.
+func (fs *fnState) stmtVal() *ir.Value {
+	if fs.inCallerLines() {
+		return fs.gget(fs.l.cl.ustmt)
+	}
+	return fs.i32(int64(fs.sid))
+}
 
 func (fs *fnState) mark(id int) {
 	fs.sid = id
