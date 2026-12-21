@@ -16,7 +16,7 @@ import (
 // Limits and the fixed generation settings of spec 4.1.
 const (
 	MemoryPages  = 4096        // 256 MiB; the plain module peaked at 152 MB in the probe
-	MaxSamples   = 24000 * 600 // ten minutes of 24 kHz audio
+	MaxSamples   = 24000 * 120 // 120 s of 24 kHz audio: the longest speech sound (spec 7)
 	MaxTextUnits = 2000        // UTF-16 units per text (spec 3)
 	MaxLangBytes = 16
 	Temperature  = float32(0.3) // spec 4.1: fixed, so the same text, voice and engine give the same audio
@@ -414,7 +414,7 @@ chunks:
 			s.Levels = append(s.Levels, levels...)
 			if len(s.PCM24) > MaxSamples {
 				_, _ = e.call(context.WithoutCancel(ctx), "tts_stop")
-				return nil, errors.New("speech: the text gives more than ten minutes of audio")
+				return nil, errors.New("speech: the text gives more than 120 seconds of audio")
 			}
 		}
 	}
