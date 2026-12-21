@@ -101,12 +101,23 @@
             const status = statusOf(n.id);
             const step = ed.run && ed.run.steps && ed.run.steps.get(n.id);
             const issues = counts.get(n.id) || 0;
-            const state = JSON.stringify([status, step && step.duration_ms, step && step.error_code, step && step.error_message, step && !!step.effect_uncertain, ed.run && ed.run.mode, issues]);
+            const state = JSON.stringify([status, step && step.item_count, step && step.duration_ms, step && step.error_code, step && step.error_message, step && !!step.effect_uncertain, ed.run && ed.run.mode, issues]);
             if (states.get(n.id) === state) return;
             states.set(n.id, state);
             const nextClass = classesFor(n) + (card.classList.contains('is-new') ? ' is-new' : '');
             if (card.className !== nextClass) card.className = nextClass;
             paintState(card, n, info(n), status, step, issues);
+            flash(card, status);
+        }
+
+        // flash marks a card once when a step that was running succeeds; a finished run that is only
+        // opened shows the green border without it.
+        function flash(card, status) {
+            const was = card.dataset.edStatus || '';
+            card.dataset.edStatus = status;
+            if (was !== 'running' || status !== 'success') return;
+            card.setAttribute('data-ed-flash', '');
+            later(() => card.removeAttribute('data-ed-flash'), 900);
         }
 
         // cardName is a card's accessible name (U7): its label and its state (turned off, not set up or
@@ -141,12 +152,57 @@
             return badges.join('');
         }
 
-        // paintState shows what runs and checks change on a card (badges, run status, a failed
+        // stateLine is the card's third line: the running or last run first, then why the step would not
+        // run (turned off, not set up, unfinished). null: the card has no third line.
+        function stateLine(n, i, status, step, issues) {
+            const record = step || (status ? { status } : null);
+            if (record && status && status !== 'pending' && status !== 'queued') {
+                const value = ED.status.ofStep(record, !!ed.run && ed.run.mode === 'simulation');
+                const word = ED.status.word(t, value);
+                const time = Number(record.duration_ms) > 0 ? core.fmt.duration(record.duration_ms) : '';
+                const disc = ED.status.disc(value, 12, { t, hidden: true });
+                if (value === 'running' || value === 'waiting') return { tone: 'run', mark: disc, text: t('easydrag.ui.card_active', { status: word }) };
+                if (value === 'failed') {
+                    const reason = core.stepErrorText(t, record);
+                    return { tone: 'error', mark: disc, text: reason ? t('easydrag.ui.card_failed', { status: word, reason }) : word };
+                }
+                const lead = value === 'ok' && Number.isFinite(record.item_count) ? ED.format.plural(t, 'easydrag.ui.run_items', record.item_count) : word;
+                return { tone: value === 'ok' ? 'ok' : value === 'uncertain' || value === 'blocked' ? 'warn' : '', mark: disc, text: time ? lead + ' · ' + time : lead };
+            }
+            if (n.settings && n.settings.disabled) return { tone: '', mark: '', text: t('easydrag.ui.card_off') };
+            const avail = i ? (i.availability || {}).state : 'missing';
+            const warn = (icon, key) => ({ tone: 'warn', mark: core.icon(icon), text: t(key) });
+            // short words here: the badge and the accessible name carry the full sentence
+            if (!i) return warn('alert', 'easydrag.ui.card_unknown');
+            if (avail === 'needs_setup') return warn('settings', 'easydrag.ui.card_needs_setup');
+            if (avail === 'blocked') return warn('lock', 'easydrag.ui.card_blocked');
+            return issues ? warn('alert', 'easydrag.ui.badge_incomplete') : null;
+        }
+
+        function paintLine(card, line) {
+            const body = card.querySelector('.ed-node-body');
+            if (!body) return;
+            let row = body.querySelector('.ed-node-state');
+            // A failed step gives its error two lines, in the place of the key parameter.
+            body.classList.toggle('is-failed', !!line && line.tone === 'error');
+            if (!line) { if (row) row.remove(); return; }
+            if (!row) {
+                row = document.createElement('div');
+                row.className = 'ed-node-state';
+                body.appendChild(row);
+            }
+            row.dataset.tone = line.tone;
+            row.title = line.text;
+            row.innerHTML = line.mark + '<span>' + esc(line.text) + '</span>';
+        }
+
+        // paintState shows what runs and checks change on a card (third line, badges, run status, a failed
         // step's error) in place: the card's markup, its tool buttons among it, stays, so a focused
         // tool keeps the focus while a run goes on.
         function paintState(card, n, i, status, step, issues) {
             ed.renderStats.paints++;
             card.setAttribute('aria-label', cardName(n, i, status, issues));
+            paintLine(card, stateLine(n, i, status, step, issues));
             const badges = card.querySelector('.ed-node-badges');
             if (badges) badges.innerHTML = badgesMarkup(n, i, status, step, issues);
             const text = status === 'error' && step ? core.stepErrorText(t, step) : '';
@@ -166,26 +222,33 @@
             const ports = ed.model.outputs(n);
             const ins = ed.model.inputs(n);
             const h = G.nodeHeight(Math.max(ports.length, ins.length));
-            const inPorts = ins.map((p, idx) => '<span class="ed-port ed-port--in" data-ed-port="' + esc(p) + '" data-ed-side="in" style="top:' + (ins.length > 1 ? G.PORT_TOP + idx * G.PORT_PITCH : h / 2) + 'px"></span>').join('');
-            const outPorts = ports.map((p, idx) => {
-                const y = ports.length > 1 ? G.PORT_TOP + idx * G.PORT_PITCH : h / 2;
-                const showLabel = ports.length > 1 || p !== 'out';
-                const label = ED.canvas.portLabel(t, n, p);
-                return '<span class="ed-port ed-port--out" data-ed-port="' + esc(p) + '" data-ed-side="out" style="top:' + y + 'px">' +
-                    (showLabel ? '<span class="ed-port-label">' + esc(label) + '</span>' : '') +
-                    '<button type="button" class="ed-port-add" tabindex="-1" data-ed-port-add="' + esc(p) + '" aria-label="' + esc(t('easydrag.ui.port_add')) + '">' + core.icon('plus') + '</button></span>';
-            }).join('');
+            const portTop = (idx, count) => count > 1 ? G.PORT_TOP + idx * G.PORT_PITCH : h / 2;
+            const inPorts = ins.map((p, idx) => '<span class="ed-port ed-port--in" data-ed-port="' + esc(p) + '" data-ed-side="in" style="top:' + portTop(idx, ins.length) + 'px"></span>').join('');
             const ro = ed.readonly || ed.runView;
+            // An output carries its label, its open wire end (stub) and its "+" beside the card.
+            const labels = ports.map(p => ports.length > 1 || p !== 'out' ? ED.canvas.portLabel(t, n, p) : '');
+            // All stubs of a card are as long as its longest label needs, so their "+" line up; a label
+            // ends at 84px, which keeps the "+" inside the gap between two laid-out columns.
+            const stub = Math.round(Math.min(84, Math.max(36, Math.max(0, ...labels.map(l => l.length)) * 6.8 + 12)));
+            const outPorts = ports.map((p, idx) => {
+                const label = labels[idx];
+                return '<span class="ed-port ed-port--out' + (ports.length > 1 ? ' is-multi' : '') + '" data-ed-port="' + esc(p) + '" data-ed-side="out" style="top:' + portTop(idx, ports.length) + 'px">' +
+                    '<span class="ed-port-tail"><span class="ed-port-stub" style="width:' + stub + 'px">' + (label ? '<span class="ed-port-label" title="' + esc(label) + '">' + esc(label) + '</span>' : '') + '</span>' +
+                    '<button type="button" class="ed-port-add" tabindex="-1" data-ed-port-add="' + esc(p) + '" aria-label="' + esc(t('easydrag.ui.port_add')) + '">' + core.icon('plus') + '</button></span></span>';
+            }).join('');
+            const more = esc(t('easydrag.ui.more'));
             const tools = ro ? '' : '<div class="ed-node-tools" role="toolbar" aria-label="' + esc(t('easydrag.ui.node_tools', { name: n.label || (i && i.label) || n.type })) + '">' +
-                ED.actions.TOOLS.map(([tool, action]) => toolButton(tool, action, n.id)).join('') + '</div>';
+                ED.actions.TOOLS.map(([tool, action]) => toolButton(tool, action, n.id)).join('') +
+                '<button type="button" class="ed-node-tool" tabindex="-1" data-ed-node-more title="' + more + '" aria-label="' + more + '" aria-haspopup="menu">' + core.icon('dots') + '</button></div>';
             // Without a summary the second line names the type, or, while the step still carries the
             // type's own label, describes it: the card does not say the same thing twice.
             const typeLine = !i ? n.type : n.label && n.label !== i.label ? i.label : (i.description || '');
             const label = esc(n.label || (i && i.label) || n.type);
-            return '<div class="ed-node-tile">' + core.icon(i ? i.icon : 'tool') + '</div>' +
+            const bolt = i && i.trigger ? '<span class="ed-node-bolt" aria-hidden="true">' + core.icon('bolt') + '</span>' : '';
+            return '<span class="ed-node-ring" aria-hidden="true"></span><div class="ed-node-badges"></div><div class="ed-node-tile">' + core.icon(i ? i.icon : 'tool') + '</div>' +
                 '<div class="ed-node-body"><div class="ed-node-label" title="' + label + '">' + label + '</div>' +
                 (sum ? '<div class="ed-node-summary"' + (whole && whole !== sum ? ' title="' + esc(whole) + '"' : '') + '>' + esc(sum) + '</div>' : typeLine ? '<div class="ed-node-summary ed-node-summary--muted" title="' + esc(typeLine) + '">' + esc(typeLine) + '</div>' : '') + '</div>' +
-                '<div class="ed-node-badges"></div>' + inPorts + outPorts + tools;
+                tools + inPorts + outPorts + bolt;
         }
 
         // Tool buttons start outside the tab order: one stop per action on every card would bury
@@ -200,7 +263,7 @@
             const on = ed.selection.has(id);
             if (toolsOn.get(id) === on) return;
             toolsOn.set(id, on);
-            card.querySelectorAll('.ed-node-tool').forEach(b => b.setAttribute('tabindex', on ? '0' : '-1'));
+            card.querySelectorAll('.ed-node-tool, .ed-port-add').forEach(b => b.setAttribute('tabindex', on ? '0' : '-1'));
         }
 
         function classesFor(n) {
@@ -246,12 +309,15 @@
             // A rebuild replaces the tool buttons: a tool that had the focus (Disable from the
             // keyboard changes the step) gives it to its new button with the same action.
             let focusedTool = null;
+            let rebuilt = false;
             if (signatures.get(n.id) !== sig) {
                 const active = document.activeElement;
-                if (active && active !== card && card.contains(active) && active.dataset) focusedTool = active.dataset.edNodeTool || null;
+                if (active && active !== card && card.contains(active) && active.dataset) focusedTool = ['edNodeTool', 'edPortAdd'].find(key => active.dataset[key] !== undefined && active.dataset[key] !== null) || null;
+                if (focusedTool) focusedTool = [focusedTool, active.dataset[focusedTool]];
                 signatures.set(n.id, sig);
                 states.delete(n.id);
                 card.innerHTML = cardMarkup(n, sum, summary(n, i, Infinity));
+                rebuilt = true;
                 toolsOn.delete(n.id);
             }
             paintCard(n, counts || issueCounts());
@@ -259,9 +325,18 @@
             // Only a selected card's tools are tab stops: the focus of a card no longer selected
             // (Escape, then Ctrl+Z) goes to the canvas instead.
             if (focusedTool) {
-                const tool = ed.selection.has(n.id) && Array.from(card.querySelectorAll('[data-ed-node-tool]')).find(b => b.dataset.edNodeTool === focusedTool);
+                const [key, value] = focusedTool;
+                const tool = ed.selection.has(n.id) && Array.from(card.querySelectorAll(key === 'edNodeTool' ? '[data-ed-node-tool]' : '[data-ed-port-add]')).find(b => b.dataset[key] === value);
                 (tool || el).focus({ preventScroll: true });
             }
+            return rebuilt;
+        }
+
+        // markPorts shows the open end (stub and "+") on every output without a wire; wired holds
+        // "node id, line break, port" of the wired ones. A past run or a read-only flow has none.
+        function markPorts(wired) {
+            const open = !(ed.readonly || ed.runView);
+            nodeEls.forEach((card, id) => card.querySelectorAll('.ed-port--out').forEach(port => port.classList.toggle('is-open', open && !wired.has(id + '\n' + port.dataset.edPort))));
         }
 
         // relabelled reports whether a change added or removed one of these nodes or gave it a new key
@@ -295,7 +370,7 @@
         }
 
         return {
-            render: renderNode, paint: paintCard, refresh, remove: removeNode, relabelled, issueCounts, statusOf, forget,
+            render: renderNode, paint: paintCard, refresh, markPorts, remove: removeNode, relabelled, issueCounts, statusOf, forget,
             ids: () => Array.from(nodeEls.keys()),
             get: id => nodeEls.get(id) || null
         };

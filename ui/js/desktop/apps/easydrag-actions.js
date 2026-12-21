@@ -130,7 +130,7 @@
     const MARKED = new Set(['view.liveliness_normal', 'view.liveliness_calm']);
 
     // TOOLS: the card tools in the order the card draws them: [data-ed-node-tool value, action id].
-    const TOOLS = Object.freeze([['add', 'step.add_next'], ['connect', 'step.connect'], ['test', 'step.test'], ['disable', 'step.toggle'], ['duplicate', 'edit.duplicate'], ['delete', 'edit.delete']]);
+    const TOOLS = Object.freeze([['test', 'step.test'], ['disable', 'step.toggle'], ['duplicate', 'edit.duplicate'], ['connect', 'step.connect'], ['delete', 'edit.delete']]);
 
     const hosts = new WeakMap();
     const globals = new Map();

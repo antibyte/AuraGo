@@ -141,13 +141,10 @@
             pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
             // A second finger turns the gesture into a pinch; more fingers are ignored.
             if (pointers.size > 1) { if (pointers.size === 2) startPinch(); return; }
+            // The "+" beside an output: a tap adds the next step, a drag connects like the port itself.
             const addBtn = event.target.closest('[data-ed-port-add]');
-            if (addBtn && !readonly()) {
-                event.preventDefault();
-                event.stopPropagation();
-                const card = addBtn.closest('.ed-node');
-                const rect = addBtn.getBoundingClientRect();
-                ed.bus.emit('quick-add', { x: rect.right + 8, y: rect.top, from: { node: card.dataset.nodeId, port: addBtn.dataset.edPortAdd } });
+            if (addBtn && !readonly() && event.button === 0 && !spaceDown) {
+                startConnect(event, addBtn.closest('.ed-node').dataset.nodeId, addBtn.dataset.edPortAdd, 'out', addBtn);
                 return;
             }
             const portEl = event.target.closest('.ed-port');
@@ -319,7 +316,7 @@
 
         function hideGuides() { guideV.hidden = true; guideH.hidden = true; }
 
-        function startConnect(event, nodeId, port, side) {
+        function startConnect(event, nodeId, port, side, addBtn) {
             event.preventDefault();
             event.stopPropagation();
             let from = { node: nodeId, port };
@@ -379,7 +376,9 @@
                 if (refused) fadeConnectHint(); else showConnectHint('', 0, 0);
                 // A tap never changes the document or its undo/redo history.
                 if (!started) {
-                    if (!cancelled) ed.bus.emit('connect-picker', { nodeId, port, side });
+                    if (cancelled) return;
+                    if (addBtn) addAfter(addBtn);
+                    else ed.bus.emit('connect-picker', { nodeId, port, side });
                     return;
                 }
                 if (cancelled) { if (undoTop) ed.model.undo(); return; }
@@ -455,8 +454,25 @@
             }
         }
 
-        // Clicks on empty canvas clear the selection through startBoxSelect; only card tools remain.
+        // addAfter opens quick-add beside an output's "+".
+        function addAfter(button) {
+            const rect = button.getBoundingClientRect();
+            ed.bus.emit('quick-add', { x: rect.right + 8, y: rect.top, from: { node: button.closest('.ed-node').dataset.nodeId, port: button.dataset.edPortAdd } });
+        }
+
+        // Clicks on empty canvas clear the selection through startBoxSelect; only the cards' buttons
+        // remain. A pointer's tap on "+" is handled by its gesture (startConnect); a click without a
+        // pointer (keyboard, assistive technology) arrives here.
         function onClick(event) {
+            const add = event.target.closest('[data-ed-port-add]');
+            if (add) { if (!event.detail && !readonly()) addAfter(add); return; }
+            const more = event.target.closest('[data-ed-node-more]');
+            if (more) {
+                const rect = more.getBoundingClientRect();
+                event.stopPropagation(); // the menu closes on the next click outside it, not on this one
+                openNodeMenu(more.closest('.ed-node').dataset.nodeId, rect.left, rect.bottom + 4);
+                return;
+            }
             const tool = event.target.closest('[data-ed-node-tool]');
             if (!tool) return;
             runNodeTool(tool.dataset.edNodeTool, tool.closest('.ed-node').dataset.nodeId);

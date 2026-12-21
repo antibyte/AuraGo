@@ -324,14 +324,22 @@
 
         // ── node cards ──────────────────────────────────────────────────────────
 
-        function renderNodes(ids) {
+        // renderNodes redraws these cards. The open output ends are marked again when a card got new
+        // markup or wires changed (wiring): a removed wire does not redraw the card it left.
+        function renderNodes(ids, wiring) {
             const counts = cards.issueCounts();
+            let rebuilt = false;
             (ids || []).forEach(id => {
                 const n = ed.model.node(id);
-                if (n) cards.render(n, counts);
+                if (n) rebuilt = cards.render(n, counts) || rebuilt;
                 else cards.remove(id);
             });
+            if (rebuilt || wiring) markPorts();
             afterRender();
+        }
+
+        function markPorts() {
+            cards.markPorts(new Set(ed.model.doc.edges.map(e => e.source.node + '\n' + e.source.port)));
         }
 
         function render() {
@@ -339,6 +347,7 @@
             cards.ids().forEach(id => { if (!present.has(id)) cards.remove(id); });
             const counts = cards.issueCounts();
             ed.model.doc.nodes.forEach(n => cards.render(n, counts));
+            markPorts();
             afterRender();
         }
 
@@ -619,7 +628,7 @@
             // A node that comes, goes or gets a new key or label can change the summaries of other cards:
             // check them all (signatures keep the markup of the unaffected ones).
             if (change.kind === 'reset' || change.kind === 'undo' || change.kind === 'redo' || change.meta || cards.relabelled(change.nodes)) render();
-            else renderNodes(change.nodes.concat(affectedByEdges(change.edges)));
+            else renderNodes(change.nodes.concat(affectedByEdges(change.edges)), change.structural);
         }));
         bag.add(ed.bus.on('selection', refreshSelection));
         bag.add(ed.bus.on('group-view', () => { selectionTick++; minimapFrame.request(); }));

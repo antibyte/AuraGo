@@ -34,6 +34,7 @@ var easyDragPluralForms = map[string][]string{
 var easyDragPluralKeys = []string{
 	"folder_flows", "group_member_count", "group_edges_count", "group_errors", "group_running",
 	"group_success", "group_disabled", "cred_purge_versions", "cred_purge_pinned", "versions_connections", "publish_with_changes",
+	"run_items",
 }
 
 // easyDragNumberNeutralKeys are count texts with no word that agrees with the count in any locale: the

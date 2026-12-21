@@ -231,9 +231,9 @@ export async function run(env) {
         eq('c1d04 Tab and Shift+Tab on the canvas move focus on and add no step',
             [afterStep, inMiddle, inField, h.quickAdds.length, h.model.doc.nodes.length], [false, false, false, 0, 2]);
         interact.select([A]);
-        h.card(A).querySelector('[data-ed-node-tool="add"]').fire('click');
+        h.card(A).querySelector('[data-ed-port-add]').fire('click');
         h.card(A).querySelector('[data-ed-node-tool="connect"]').fire('click');
-        eq('c1d04 Add opens quick-add from the first output and Connect opens the picker',
+        eq('c1d04 the "+" opens quick-add from its output and Connect opens the picker',
             [h.quickAdds.map(q => [q.x, q.y, q.from]), h.connects], [[[8, 0, { node: A, port: 'out' }]], [{ nodeId: A }]]);
         eq('c1d04 Space and Enter on the canvas keep their shortcuts', [interact.handleKey(key(' ')), el.classList.contains('is-space'), h.press(key('Enter')), h.details.length], [true, true, true, 1]);
         interact.handleKeyUp(key(' '));
@@ -359,6 +359,12 @@ export async function run(env) {
         eq('c1d04 a port tap under 4px opens the picker and a longer drag still connects by pulling',
             [outTap, inTap, tap.connects.length, tap.quickAdds.map(q => q.from)],
             [[edgesBefore, [{ nodeId: A, port: 'out', side: 'out' }], 0], [true, [{ nodeId: A, port: 'out', side: 'out' }, { nodeId: B, port: 'in', side: 'in' }], '["' + A + '>' + B + '"]'], 2, [{ node: A, port: 'out' }]]);
+        const plus = harness(twoNodes());
+        plus.card(A).querySelector('[data-ed-port-add]').fire('pointerdown', plus.pe(76, 232, 40));
+        const early = plus.quickAdds.length;
+        plus.el.fire('pointerup', plus.pe(76, 233, 40));
+        eq('c1d04 the "+" opens quick-add on a tap, not on the press, and never the connect picker',
+            [early, plus.quickAdds.map(q => q.from), plus.connects.length], [0, [{ node: A, port: 'out' }], 0]);
         // When the document changed during the pick-up, a cancel must not undo that change.
         const q = harness(twoNodes());
         q.card(B).querySelector('.ed-port--in').fire('pointerdown', q.pe(53, 600, 36));
