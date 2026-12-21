@@ -1,4 +1,6 @@
 import { createScene } from './minigolf-scene.js';
+import { strikeHold } from './minigolf-aim.js';
+import { createDrama } from './minigolf-drama.js';
 import { TERMINAL_EVENTS } from './minigolf-mechanics.js';
 import { createPhysics, strengthToPower, launchSpeedFor, rollDistance, MAX_ROLL } from './minigolf-physics.js';
 import { createRound, beginShot, cancelShot, resolveShot, underParStreak, advanceHole, validateSave, cloneSave, normalizeBest, recordHole, recordRound, shotLimit } from './minigolf-model.js';
@@ -11,8 +13,11 @@ import { holeGrade, gradeTitle } from './minigolf-scorecard.js';
 
 // Time between the last putt of a hole and the scorecard, so ball, confetti and banner stay visible.
 const SCORE_DELAY_MS = 900;
-// An ace keeps the cup orbit and the fireworks on screen longer.
-const ACE_SCORE_DELAY_MS = 2200;
+// The drop into the cup needs a moment to be seen, birdies a little longer; an ace keeps the orbit, the gold rain and the fireworks.
+const PAR_SCORE_DELAY_MS = 1200, BIRDIE_SCORE_DELAY_MS = 1600, ACE_SCORE_DELAY_MS = 3400;
+// Crowd reaction per grade; a plain bogey stays quiet.
+const CROWD = { ace: ['cheer', 1], eagle: ['cheer', .7], birdie: ['cheer', .7], par: ['applause', .5], over: ['aww', .5] };
+const LIQUIDS = { volcano: 'lava', frost: 'ice' };
 // A resting ball closer than this (m, horizontal) to the cup centre was a near miss; wall hits harder than HARD_HIT (m/s) shake the camera.
 const NEAR_MISS_RADIUS = .7, HARD_HIT = 6;
 
@@ -78,6 +83,9 @@ export function mountGame(host, context = {}) {
     // strength is the UI value (drag, slider, keys); physics power = strengthToPower(strength).
     let previewAt = 0, previewKey = '', lastPreview = null;
     let lastSurface = 'grass', soundTime = 0, reduced = false;
+    // Real seconds the physics still waits for the putter (swing and hit-stop); drama scales the time after that.
+    let holdLeft = 0;
+    const drama = createDrama();
     const held = { left: false, right: false, up: false, down: false, fine: false };
     const fetchController = new AbortController(), events = [], cleanup = [];
     const windowElement = root.closest('.vd-window');
@@ -209,6 +217,8 @@ export function mountGame(host, context = {}) {
         updatePlaque(round?.players[round.turnIndex]?.position);
         showStrength();
     }
+    // A click or key cuts the celebration short once it had its first moment.
+    function skipCelebration() { if (pendingNext && pendingNext.total - pendingNext.left > 700) pendingNext.left = 0; }
     function setTurn() {
         if (!round || round.completed || !course) return;
         const player = round.players[round.turnIndex];
@@ -222,6 +232,7 @@ export function mountGame(host, context = {}) {
         view.update(round, course, busy); updateAim();
         scene?.frameTurn?.(angle, player.position);
     }
+    const crowd = (mood, level) => audio.effect('crowd', { mood, level });
     function setPanel(kind) {
         clearHeld(); cancelZone = false;
         panelKind = kind; updateAim(); syncAudio();
@@ -268,7 +279,7 @@ export function mountGame(host, context = {}) {
     }
     const pauseInfo = () => course ? { world: tr(course.world), worldId: course.world, hole: fillText(tr('hole_par'), { hole: course.number, par: course.par }), name: tr('course_' + course.number) } : undefined;
     async function loadCourse(next, preview = false) {
-        const version = ++generation; loading = true; busy = false; events.length = 0; pendingNext = null;
+        const version = ++generation; loading = true; busy = false; events.length = 0; pendingNext = null; holdLeft = 0; drama.reset();
         physics?.dispose(); physics = null; course = next; previewKey = ''; lastPreview = null; cancelZone = false;
         updateAim(); view.loading(true);
         try {
@@ -278,6 +289,7 @@ export function mountGame(host, context = {}) {
                     cancelZone = false; angle = Math.atan2(dir[0], -dir[1]); strength = amount; dragActive = info?.phase === 'drag'; markStrength(); showStrength();
                     tutorialEvent(info?.phase === 'cancel' ? { type: 'cancel' } : { type: 'drag', strength: amount });
                 },
+                onRocket(pan) { audio.effect('firework', { pan, delay: 0 }); },
                 onError() { view.loading(false); setPanel('error'); view.error('webgl_error'); }, onQuality() { message('quality_changed'); }
             });
             const loaded = await scene.load(next, { weather: holeWeather() });
@@ -302,7 +314,7 @@ export function mountGame(host, context = {}) {
         }
     }
     function showMenu() {
-        if (busy && checkpoint && manifest) { round = cloneSave(checkpoint); busy = false; setTurn(); }
+        if (busy && checkpoint && manifest) { round = cloneSave(checkpoint); busy = false; holdLeft = 0; drama.reset(); setTurn(); }
         view.hud.clearToasts();
         returnStack = []; prefillSetup(); menuStep = 'home'; setPanel('menu'); renderMenu(); view.progress(null);
     }
@@ -337,7 +349,9 @@ export function mountGame(host, context = {}) {
         angle = Math.atan2(dir[0], -dir[1]); strength = amount; busy = true; shotLipped = false; clearHeld();
         meterLeft = 0; sessionShots++; tutorialEvent({ type: 'shot' });
         const ballPosition = physics.getBall();
-        audio.effect('strike', { speed: amount * 12, pan: scene?.panAt?.(ballPosition) ?? 0 });
+        holdLeft = reduced ? 0 : strikeHold(amount);
+        drama.begin({ from: ballPosition, cup: course.cup, reduced, wetness: condition?.wetness || 0 });
+        audio.effect('strike', { speed: amount * 12, pan: scene?.panAt?.(ballPosition) ?? 0, delay: reduced ? 0 : .06 });
         scene.burst('strike', ballPosition, amount * 2, { surface: lastSurface });
         scene.setRestMark?.(null);
         view.update(round, course, busy); updateAim();
@@ -374,11 +388,12 @@ export function mountGame(host, context = {}) {
             const finishingPlayer = round.players[round.turnIndex], before = round.turnIndex, previousBest = best?.holes?.[course.id];
             const lipped = shotLipped, pan = scene?.panAt?.(event.position) ?? 0;
             shotLipped = false;
+            drama.finish(event.type === 'cup');
             if (!resolveShot(round, event, course)) { cancelShot(round); busy = false; audio.rolling(0, lastSurface); setTurn(); continue; }
             busy = false; audio.rolling(0, lastSurface); tutorialEvent({ type: 'resolved' });
-            let ace = false;
+            let ace = false, delay = SCORE_DELAY_MS;
             if (event.type === 'water' || event.type === 'out') {
-                if (event.type === 'water') { audio.effect('splash', { speed: event.speed, pan }); scene.burst('water', event.position); }
+                if (event.type === 'water') { audio.effect(LIQUIDS[course.world] || 'splash', { speed: event.speed, pan }); scene.burst('water', event.position); crowd('aww', .5); scene.react?.('sad'); }
                 else { audio.effect('poof', { pan }); scene.burst('dust', event.position); }
                 message(event.type);
                 scene.setRestMark?.(finishingPlayer.position);
@@ -386,12 +401,17 @@ export function mountGame(host, context = {}) {
                 audio.effect('cup', { speed: event.speed, pan });
                 const grade = holeGrade(finishingPlayer.strokes, course.par);
                 ace = grade === 'ace';
+                delay = ace ? ACE_SCORE_DELAY_MS : grade === 'birdie' || grade === 'eagle' ? BIRDIE_SCORE_DELAY_MS : grade === 'par' ? PAR_SCORE_DELAY_MS : SCORE_DELAY_MS;
+                if (CROWD[grade]) crowd(...CROWD[grade]);
+                scene.react?.(finishingPlayer.strokes <= course.par ? 'joy' : 'sad');
+                audio.effect('flag', { pan });
+                scene.holeOut?.(event.position); scene.kickFlag?.(2);
                 scene.burst(ace ? 'ace' : 'cup', course.cup, 1, { grade }); gradeBanner(finishingPlayer, before, bannerExtra(finishingPlayer, previousBest));
                 const cue = { ace: 'fanfare', eagle: 'chime', birdie: 'chime', bogey: 'low', over: 'low' }[grade];
                 if (cue) audio.effect(cue, { delay: .35 });
             } else if (event.forced) message('stuck');
             else if (lipped || Math.hypot(event.position[0] - course.cup[0], event.position[2] - course.cup[2]) < NEAR_MISS_RADIUS) {
-                message('near_miss'); audio.effect('lip', { pan }); scene.kickFlag?.(1.2);
+                message('near_miss'); audio.effect('lip', { pan }); scene.kickFlag?.(1.2); crowd('gasp', .6);
             }
             if (event.type !== 'cup') {
                 const limit = shotLimit(course.par);
@@ -405,15 +425,18 @@ export function mountGame(host, context = {}) {
                 view.update(round, course, false); updatePlaque(null);
                 const finish = () => { if (round.mode === 'practice') nextHole().catch(fail); else showScore(true); };
                 if (reduced) finish();
-                else { if (ace) scene.orbitCup?.(2); pendingNext = { left: ace ? ACE_SCORE_DELAY_MS : SCORE_DELAY_MS, run: finish }; }
+                else { if (ace) scene.orbitCup?.(3); pendingNext = { left: delay, total: delay, run: finish }; }
             }
             else {
                 setTurn();
                 const changed = round.turnIndex !== before;
                 if (event.type !== 'cup' && round.players.length > 1 && changed) { turnBanner(); audio.effect('turn', { delay: .25 }); }
                 if (!changed && (event.type === 'water' || event.type === 'out')) scene.popBall?.();
+                // After a hole-out the camera stays on the cup until the ball has dropped.
+                const linger = event.type === 'cup' && !reduced && !settings.aimCamera ? .8 : 0;
                 // The scene snaps under reduced motion; frameTurn re-issues the turn tween that glideToBall replaces (a no-op while the aim camera is off).
-                scene.glideToBall?.(); scene.frameTurn?.(angle, round.players[round.turnIndex].position);
+                if (scene.glideToBall?.(linger) && !reduced) audio.effect('whoosh', { delay: linger });
+                if (!linger) scene.frameTurn?.(angle, round.players[round.turnIndex].position);
             }
         }
     }
@@ -519,7 +542,7 @@ export function mountGame(host, context = {}) {
     const heldMap = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
     function key(event) {
         if (context.isActive?.() === false || event.ctrlKey || event.metaKey || event.altKey) return;
-        if (event.type === 'keydown') scene?.skipIntro?.();
+        if (event.type === 'keydown') { scene?.skipIntro?.(); if (event.key === ' ' || event.key === 'Enter') skipCelebration(); }
         if (event.key === 'Enter' && event.type === 'keydown' && event.target.matches('[data-player-name]') && panelKind === 'menu' && menuStep === 'players') {
             event.preventDefault(); if (!event.repeat) Promise.resolve(actions.start()).catch(fail); return;
         }
@@ -571,6 +594,8 @@ export function mountGame(host, context = {}) {
     root.addEventListener('click', click); root.addEventListener('input', input); root.addEventListener('change', change);
     root.addEventListener('keydown', key); root.addEventListener('keyup', key); window.addEventListener('blur', clearHeld);
     root.addEventListener('pointerdown', gesture); root.addEventListener('keydown', gesture);
+    view.canvasHost.addEventListener('pointerdown', skipCelebration);
+    cleanup.push(() => view.canvasHost.removeEventListener('pointerdown', skipCelebration));
     document.addEventListener('visibilitychange', syncVisibility); media.addEventListener('change', updateMotion);
     cleanup.push(() => { root.removeEventListener('click', click); root.removeEventListener('input', input); root.removeEventListener('change', change); root.removeEventListener('keydown', key); root.removeEventListener('keyup', key); window.removeEventListener('blur', clearHeld); root.removeEventListener('pointerdown', gesture); root.removeEventListener('keydown', gesture); document.removeEventListener('visibilitychange', syncVisibility); media.removeEventListener('change', updateMotion); });
     const visibilityObserver = new MutationObserver(syncVisibility);
@@ -582,13 +607,23 @@ export function mountGame(host, context = {}) {
         raf = 0; if (disposed || !visible) return;
         const dt = last ? Math.min(.12, (time - last) / 1000) : 0; last = time;
         let snapshot = physics?.getSnapshot();
-        if (physics && !loading && panelKind === '' && !round?.completed) { snapshot = physics.step(dt); handleEvents(); }
+        let timeScale = 1, close = 0;
+        if (physics && !loading && panelKind === '' && !round?.completed) {
+            // Hit-stop first, then the drama: both only change how much time the fixed-step physics is handed.
+            const waited = Math.min(holdLeft, dt); holdLeft -= waited;
+            const state = drama.update(dt, snapshot, course?.cup, course?.cupRadius);
+            if (state.started) audio.effect('slowmo');
+            if (state.flag) { audio.effect('flag', { pan: scene?.panAt?.(snapshot.position) ?? 0 }); scene?.kickFlag?.(1.4); }
+            const simDt = (dt - waited) * state.scale;
+            timeScale = dt > 0 ? simDt / dt : 1; close = state.blend;
+            snapshot = physics.step(simDt); handleEvents();
+        }
         if (pendingNext && panelKind === '' && (pendingNext.left -= dt * 1000) <= 0) { const { run } = pendingNext; pendingNext = null; run(); }
         if (scene) {
-            snapshot = { ...(physics?.getSnapshot() || snapshot), obstacles: physics?.getObstacles() || [], color: round?.players[round.turnIndex]?.color || DEFAULT_COLORS[0], surface: lastSurface };
+            snapshot = { ...(physics?.getSnapshot() || snapshot), obstacles: physics?.getObstacles() || [], color: round?.players[round.turnIndex]?.color || DEFAULT_COLORS[0], surface: lastSurface, timeScale, drama: close };
             scene.update(panelKind === 'pause' ? 0 : dt, snapshot);
         }
-        if (busy && !panelKind && snapshot?.velocity) audio.rolling(Math.hypot(...snapshot.velocity), lastSurface, scene?.panAt?.(snapshot.position) ?? 0);
+        if (busy && !panelKind && snapshot?.velocity) audio.rolling(Math.hypot(...snapshot.velocity) * timeScale, lastSurface, scene?.panAt?.(snapshot.position) ?? 0);
         if ((held.left || held.right || held.up || held.down) && !panelKind && !cameraMode && allowAim() && dt) {
             const fine = held.fine;
             const rotate = (held.right ? 1 : 0) - (held.left ? 1 : 0);
@@ -643,7 +678,7 @@ export function mountGame(host, context = {}) {
     }
     updateMotion(); syncVisibility(); void initialize();
     return {
-        inspect() { return { round: round && cloneSave(round), course: course?.id, busy, loading, visible, panel: panelKind, menuStep: panelKind === 'menu' ? menuStep : null, tutorial: tutorial.step, physics: physics?.getSnapshot(), graphics: scene?.stats(), audio: audio.getState(), hud: view.hud.inspect(),
+        inspect() { return { timeScale: drama.scale, round: round && cloneSave(round), course: course?.id, busy, loading, visible, panel: panelKind, menuStep: panelKind === 'menu' ? menuStep : null, tutorial: tutorial.step, physics: physics?.getSnapshot(), graphics: scene?.stats(), audio: audio.getState(), hud: view.hud.inspect(),
             weather: condition ? { kind: condition.kind, phase: condition.phase, hour: condition.hour, wetness: condition.wetness, puddles: puddleCount, seed: condition.seed, ordinal: condition.ordinal } : null, weatherSetting: settings.weather }; },
         dispose() {
             if (disposed) return; disposed = true; generation++; fetchController.abort(); cancelAnimationFrame(raf);
