@@ -93,7 +93,7 @@
     if (typeof msg.runId !== 'string' || msg.runId.length === 0 || msg.runId.length > RUN_ID_MAX) return null;
     if (msg.type === 'wb:stop' || msg.type === 'wb:focus') return { type: msg.type, runId: msg.runId };
     if (msg.type === 'wb:asset') return checkAssetMessage(msg);
-    if (msg.type.indexOf('wb:ai-') === 0) return msg; // ai.js checks the fields
+    if (/^wb:(ai|tts)-/.test(msg.type)) return msg; // ai.js and tts.js check the fields
     if ((msg.type === 'wb:net-result' || msg.type === 'wb:host-result') && isPlainObject(msg.result) && Number.isInteger(msg.result.id)) {
       return { type: msg.type, runId: msg.runId, result: msg.result };
     }
@@ -472,7 +472,7 @@
       } else if (request.kind === 'input') {
         r.input = { text: '', cursor: 0 };
         setState(r, 'input');
-      } else if ((request.kind === 'mic' || request.kind === 'cam' || request.kind === 'ai') && r.host.awaiters && typeof r.host.awaiters[request.kind] === 'function') {
+      } else if (['mic', 'cam', 'ai', 'tts'].includes(request.kind) && r.host.awaiters && typeof r.host.awaiters[request.kind] === 'function') {
         // A device request waits for the consent bar or the recording (mic.js, cam.js). The awaiter stores the answer
         // in host.result.i32; a synchronous answer resumes on the next tick, so a loop cannot grow the stack.
         r.host.pending = null;
@@ -685,9 +685,9 @@
         }
         setState(r, 'running');
       }
-      // A module with wb_par or wb_ai is compiled here: threads share the Module (par.js), ai.js reads its imports.
+      // wb_par, wb_ai and wb_tts modules are compiled here: par.js shares the Module, ai.js and tts.js read its imports.
       let wasmModule = null;
-      if (modules.indexOf('wb_par') >= 0 || modules.indexOf('wb_ai') >= 0) {
+      if (modules.indexOf('wb_par') >= 0 || modules.indexOf('wb_ai') >= 0 || modules.indexOf('wb_tts') >= 0) {
         try {
           wasmModule = await WebAssembly.compile(msg.wasm);
         } catch (err) {
@@ -770,8 +770,8 @@
         if (run && run.id === msg.runId && !run.ended) run.host?.networkReply?.(msg.result);
         return undefined;
       }
-      if (msg.type.indexOf('wb:ai-') === 0) {
-        if (run && run.id === msg.runId && !run.ended && run.host && run.host.aiDev) run.host.aiDev.message(msg);
+      if (/^wb:(ai|tts)-/.test(msg.type)) {
+        if (run && run.id === msg.runId && !run.ended) run.host?.[msg.type.startsWith('wb:ai-') ? 'aiDev' : 'ttsDev']?.message(msg);
         return undefined;
       }
       if (msg.type === 'wb:levels') {
