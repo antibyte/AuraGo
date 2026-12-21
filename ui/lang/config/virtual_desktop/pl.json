@@ -27,5 +27,9 @@
   "config.unkernel.agent_access_help": "Narzędzie agenta browser_linux może wtedy uruchamiać polecenia oraz czytać i zapisywać pliki w Linuksie w przeglądarce, dopóki jego strona jest otwarta. Każde żądanie widzisz w samym Linuksie. Dopóki sieć gościa jest włączona, agent potrzebuje też swoich żądań sieciowych (agent.allow_network_requests).",
   "config.unkernel.network_enabled_help": "Połączenia Linuksa wychodzą przez AuraGo, tylko na publiczne adresy internetowe. Wyłączone: Linux uruchamia się bez sieci.",
   "config.unkernel.network_allow_lan_help": "Pozwala Linuksowi łączyć się z adresami w sieci LAN, ale tylko z tymi wpisanymi poniżej. Loopback, metadane chmury i własne adresy AuraGo pozostają zablokowane.",
-  "config.unkernel.network_allowed_hosts_help": "Jeden wpis na wiersz: host:port (np. 192.168.1.10:8080) albo sieć w notacji CIDR (np. 192.168.1.0/24). Używane tylko, gdy adresy LAN są dozwolone; inne wpisy są pomijane."
+  "config.unkernel.network_allowed_hosts_help": "Jeden wpis na wiersz: host:port (np. 192.168.1.10:8080) albo sieć w notacji CIDR (np. 192.168.1.0/24). Używane tylko, gdy adresy LAN są dozwolone; inne wpisy są pomijane.",
+  "config.radar.enabled": "Radar",
+  "config.radar.help": "Włącza aplikację skanera sieci Radar na wirtualnym pulpicie. Tylko dla administratorów.",
+  "config.radar.agent_access": "Dostęp agenta (network_radar)",
+  "config.radar.agent_access_help": "Pozwala agentowi odczytywać wyniki skanowania LAN, interfejsy i historię oraz uruchamiać skanowanie sieci lokalnej."
 }

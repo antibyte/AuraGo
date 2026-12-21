@@ -27,5 +27,9 @@
   "config.video_studio.hardware_device_help": "Dispositivo de renderizado de la tarjeta gráfica, por ejemplo /dev/dri/renderD128 en Linux. Vacío = automático.",
   "config.video_studio.project_limit_help": "Tamaño total de todos los archivos de un proyecto en megabytes (por defecto 16384).",
   "config.video_studio.readonly_help": "Los proyectos se pueden ver pero no modificar ni exportar.",
-  "config.video_studio.timeout_help": "Tiempo máximo de renderizado de un vídeo en segundos; después se aborta (30 a 14400, por defecto 7200)."
+  "config.video_studio.timeout_help": "Tiempo máximo de renderizado de un vídeo en segundos; después se aborta (30 a 14400, por defecto 7200).",
+  "config.radar.enabled": "Radar",
+  "config.radar.help": "Activa la aplicación de escaneo de red Radar en el escritorio virtual. Solo para administradores.",
+  "config.radar.agent_access": "Acceso del agente (network_radar)",
+  "config.radar.agent_access_help": "Permite al agente leer resultados de escaneos LAN, interfaces e historial, y ejecutar escaneos de la red local."
 }

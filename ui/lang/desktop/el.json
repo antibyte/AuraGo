@@ -16716,5 +16716,7 @@
   "desktop.openscad.editor_lines": "γραμμές",
   "desktop.openscad.editor_issues": "προβλήματα",
   "desktop.openscad.warning": "Προειδοποίηση",
-  "desktop.openscad.error": "Σφάλμα"
+  "desktop.openscad.error": "Σφάλμα",
+  "desktop.app_radar": "Radar",
+  "desktop.app_radar_desc": "Σαρωτής δικτύου LAN, ραντάρ, τοπολογία και αναλυτικός επιθεωρητής συσκευών"
 }

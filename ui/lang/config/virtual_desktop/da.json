@@ -27,5 +27,9 @@
   "config.video_studio.hardware_device_help": "Grafikkortets renderingsenhed, f.eks. /dev/dri/renderD128 på Linux. Tom = automatisk.",
   "config.video_studio.project_limit_help": "Samlet størrelse af alle filer i ét projekt i megabyte (standard 16384).",
   "config.video_studio.readonly_help": "Projekter kan vises, men ikke ændres eller eksporteres.",
-  "config.video_studio.timeout_help": "Længste tid til rendering af en video i sekunder, derefter afbrydes den (30 til 14400, standard 7200)."
+  "config.video_studio.timeout_help": "Længste tid til rendering af en video i sekunder, derefter afbrydes den (30 til 14400, standard 7200).",
+  "config.radar.enabled": "Radar",
+  "config.radar.help": "Aktiverer netværksscanner-appen Radar på det virtuelle skrivebord. Kun for administratorer.",
+  "config.radar.agent_access": "Agentadgang (network_radar)",
+  "config.radar.agent_access_help": "Giver agenten lov til at læse LAN-scanresultater, grænseflader og historik samt starte lokale netværksscanninger."
 }

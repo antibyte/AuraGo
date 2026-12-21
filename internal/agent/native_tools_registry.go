@@ -47,6 +47,7 @@ func builtinToolSchemas(ff ToolFeatureFlags) []openai.Tool {
 	tools = appendExecutionToolSchemas(tools, ff, executePythonDesc)
 	tools = appendMemoryToolSchemas(tools, ff)
 	tools = appendFindItToolSchemas(tools, ff)
+	tools = appendNetworkRadarToolSchemas(tools, ff)
 	tools = appendPlannerToolSchemas(tools, ff)
 	tools = appendIntegrationToolSchemas(tools, ff)
 	tools = appendStoreAppSchemas(tools, ff)
@@ -112,7 +113,7 @@ func allBuiltinToolFeatureFlags() ToolFeatureFlags {
 		YepAPIScrapingEnabled: true, YepAPIYouTubeEnabled: true,
 		YepAPITikTokEnabled: true, YepAPIInstagramEnabled: true,
 		YepAPIAmazonEnabled: true,
-		DaemonSkillsEnabled: true, PaperlessNGXEnabled: true, LocalWikipediaEnabled: true, RetroGamesEnabled: true, StorymakerEnabled: true, FindItEnabled: true, LayerlingEnabled: true, TubeWatchEnabled: true, BrowserLinuxEnabled: true,
+		DaemonSkillsEnabled: true, PaperlessNGXEnabled: true, LocalWikipediaEnabled: true, RetroGamesEnabled: true, StorymakerEnabled: true, FindItEnabled: true, LayerlingEnabled: true, TubeWatchEnabled: true, BrowserLinuxEnabled: true, NetworkRadarEnabled: true,
 		FormaEnabled: true,
 	}
 }
@@ -156,6 +157,7 @@ func (ff ToolFeatureFlags) Key() string {
 	appendToolFeatureKeyPart("findit", ff.FindItEnabled)
 	appendToolFeatureKeyPart("tubewatch", ff.TubeWatchEnabled)
 	appendToolFeatureKeyPart("browser_linux", ff.BrowserLinuxEnabled)
+	appendToolFeatureKeyPart("network_radar", ff.NetworkRadarEnabled)
 	appendToolFeatureKeyPart("three_d_printer", ff.ThreeDPrinterEnabled)
 	appendToolFeatureKeyPart("ollama", ff.OllamaEnabled)
 	appendToolFeatureKeyPart("tailscale", ff.TailscaleEnabled)

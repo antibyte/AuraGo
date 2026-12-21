@@ -153,6 +153,7 @@ func handleGetConfig(s *Server) http.HandlerFunc {
 		injectHereNowDefaults(rawCfg, s.Cfg)
 		injectMQTTRelayDefaults(rawCfg, s.ConfigSnapshot())
 		injectRetroNetDefault(rawCfg, s.ConfigSnapshot())
+		injectRadarDefaults(rawCfg, s.ConfigSnapshot())
 		injectTregDefaults(rawCfg, s.Cfg)
 
 		// Mask sensitive fields
@@ -239,6 +240,30 @@ func injectRetroNetDefault(rawCfg map[string]interface{}, cfg *config.Config) {
 	}
 	if _, explicit := section["retronet_enabled"].(bool); !explicit {
 		section["retronet_enabled"] = cfg.VirtualDesktop.RetroNetEnabled
+	}
+}
+
+// injectRadarDefaults exposes the effective virtual_desktop.radar booleans when
+// the raw YAML omits the radar block or leaves keys null/non-bool, preserving explicit values.
+func injectRadarDefaults(rawCfg map[string]interface{}, cfg *config.Config) {
+	if cfg == nil {
+		return
+	}
+	vd, ok := rawCfg["virtual_desktop"].(map[string]interface{})
+	if !ok {
+		vd = make(map[string]interface{})
+		rawCfg["virtual_desktop"] = vd
+	}
+	radarSection, ok := vd["radar"].(map[string]interface{})
+	if !ok {
+		radarSection = make(map[string]interface{})
+		vd["radar"] = radarSection
+	}
+	if _, explicit := radarSection["enabled"].(bool); !explicit {
+		radarSection["enabled"] = cfg.VirtualDesktop.Radar.Enabled
+	}
+	if _, explicit := radarSection["agent_access"].(bool); !explicit {
+		radarSection["agent_access"] = cfg.VirtualDesktop.Radar.AgentAccess
 	}
 }
 

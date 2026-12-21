@@ -1243,6 +1243,9 @@ virtual_desktop:
         read_only: false                                  # block Infra edits and source actions
         allow_source_edit: false                          # also requires source write permission
         allow_control: false                              # explicit power actions; also requires source permission
+    radar:
+        enabled: true                                     # local LAN scanner app on the virtual desktop (admin-only)
+        agent_access: true                                # exposes the read-only network_radar tool to the agent
     layerling:
         enabled: false                                    # local browser CAD editor; no runtime sidecar
         agent_access: "off"                               # off, read, write; also requires Desktop agent permissions

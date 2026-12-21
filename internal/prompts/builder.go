@@ -205,6 +205,7 @@ type ContextFlags struct {
 	FormaEnabled             bool
 	TubeWatchEnabled         bool
 	BrowserLinuxEnabled      bool
+	NetworkRadarEnabled      bool
 	ThreeDPrinterEnabled     bool
 	OllamaEnabled            bool
 	TailscaleEnabled         bool
@@ -2739,6 +2740,7 @@ var enabledIntegrationDescriptors = []enabledIntegrationDescriptor{
 	{"forma_model", "forma_model (local editable CAD models and revision exports)", func(f *ContextFlags) bool { return f.FormaEnabled }},
 	{"tubewatch", "tubewatch (YouTube channels followed in TubeWatch)", func(f *ContextFlags) bool { return f.TubeWatchEnabled }},
 	{"browser_linux", "browser_linux (the user's browser Linux, only while its page is open)", func(f *ContextFlags) bool { return f.BrowserLinuxEnabled }},
+	{"network_radar", "network_radar (local LAN scanner, discovered devices, ports, mDNS/UPnP/TLS metadata)", func(f *ContextFlags) bool { return f.NetworkRadarEnabled }},
 	{"ollama", "ollama", func(f *ContextFlags) bool { return f.OllamaEnabled }},
 	{"sandbox", "sandbox", func(f *ContextFlags) bool { return f.SandboxEnabled }},
 	{"webhooks", "webhooks", func(f *ContextFlags) bool { return f.WebhooksEnabled }},

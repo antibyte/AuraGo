@@ -16716,5 +16716,7 @@
   "desktop.openscad.editor_lines": "lignes",
   "desktop.openscad.editor_issues": "problèmes",
   "desktop.openscad.warning": "Avertissement",
-  "desktop.openscad.error": "Erreur"
+  "desktop.openscad.error": "Erreur",
+  "desktop.app_radar": "Radar",
+  "desktop.app_radar_desc": "Scanner réseau LAN, radar, topologie et inspecteur détaillé des appareils"
 }

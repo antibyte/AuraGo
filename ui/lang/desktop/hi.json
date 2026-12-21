@@ -16716,5 +16716,7 @@
   "desktop.openscad.editor_lines": "पंक्तियाँ",
   "desktop.openscad.editor_issues": "समस्याएँ",
   "desktop.openscad.warning": "चेतावनी",
-  "desktop.openscad.error": "त्रुटि"
+  "desktop.openscad.error": "त्रुटि",
+  "desktop.app_radar": "Radar",
+  "desktop.app_radar_desc": "LAN नेटवर्क स्कैनर, रडार स्कोप, टोपोलॉजी और विस्तृत डिवाइस इंस्पेक्टर"
 }

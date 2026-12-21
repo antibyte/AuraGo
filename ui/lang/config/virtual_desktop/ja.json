@@ -27,5 +27,9 @@
   "config.unkernel.agent_access_help": "オンにすると、エージェントのツール browser_linux が、ページが開いている間、ブラウザー Linux でコマンドを実行し、ファイルを読み書きできます。すべてのリクエストは Linux の中で確認できます。ゲストネットワークがオンの間は、エージェントのネットワークリクエスト (agent.allow_network_requests) も必要です。",
   "config.unkernel.network_enabled_help": "Linux の接続は AuraGo を経由して外に出ます。行き先は公開インターネットアドレスだけです。オフにすると、Linux はネットワークなしで起動します。",
   "config.unkernel.network_allow_lan_help": "Linux が LAN 内のアドレスに届くようにします。ただし下に書いたものだけです。ループバック、クラウドのメタデータ、AuraGo 自身のアドレスはブロックされたままです。",
-  "config.unkernel.network_allowed_hosts_help": "1 行に 1 項目: host:port (例: 192.168.1.10:8080) または CIDR 形式のネットワーク (例: 192.168.1.0/24)。LAN アドレスを許可したときだけ使われます。それ以外の項目は無視されます。"
+  "config.unkernel.network_allowed_hosts_help": "1 行に 1 項目: host:port (例: 192.168.1.10:8080) または CIDR 形式のネットワーク (例: 192.168.1.0/24)。LAN アドレスを許可したときだけ使われます。それ以外の項目は無視されます。",
+  "config.radar.enabled": "Radar",
+  "config.radar.help": "仮想デスクトップで LAN ネットワークスキャナーアプリ Radar を有効にします。管理者のみ利用できます。",
+  "config.radar.agent_access": "エージェントアクセス (network_radar)",
+  "config.radar.agent_access_help": "エージェントが LAN スキャン結果・インターフェース・履歴を読み取り、ローカルネットワークのスキャンを実行できるようにします。"
 }

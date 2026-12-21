@@ -348,6 +348,9 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 		case "findit":
 			return dispatchFindIt(ctx, tc, dc)
 
+		case "network_radar":
+			return dispatchNetworkRadar(ctx, tc, dc)
+
 		case "invoke_tool":
 			return dispatchInvokeTool(ctx, tc, dc)
 

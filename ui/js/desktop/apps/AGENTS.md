@@ -106,6 +106,13 @@
 - The scan view groups checks, firewall, updates and findings. Findings filter by severity and sockets by text, both client-side over the already delivered report; those controls live outside the re-rendered regions so filter value and focus survive polling. Socket tables use the translated Port header, binding dots and mono/tabular figures. Styling paints from the `--vd-mat-*` materials and the `--ds-color-*-fg` status tokens (no hard-coded chip colours).
 - Render evidence as text. Use the systemguard locale in all sixteen languages and preserve the existing configuration hint text. Taskbar previews show the app icon rather than report contents. Verify `TestDesktopSystemGuardBrowser` and namespace parity.
 
+## Radar
+
+- `radar/` (`radar-core.js`, `radar-api.js`, `radar-audio.js`, `radar-scope.js`, `radar-topology.js`, `radar-inspector.js`, `radar-views.js`, `radar.js`) with `css/desktop-app-radar.css` mounts the LAN scanner and device inspector (`window.RadarApp = {render, dispose}`).
+- Use the `rdr-` class prefix only (zero `ad` substring and no `cc-` prefix). Outer chrome, cards, table and inspector paint from `--vd-mat-*` and `--ds-color-*-fg` tokens; `.rdr-stage` is a dark tactical glass instrument with four palettes (Emerald, Cyan, Amber, Theme Match). Zero external assets.
+- Keep the search input and facet strip mounted outside re-rendered result containers so focus survives live SSE updates. Render all network-derived strings through `textContent`/`esc()`, validate `http`/`https` LAN URLs before opening, neutralize spreadsheet formula prefixes in CSV exports, and mute sonar Web Audio by default.
+- Five modules using `tr('...')` with prefix `radar.` (`radar.js`, `radar-views.js`, `radar-inspector.js`, `radar-scope.js`, `radar-topology.js`) are registered in `desktopLocalI18nHelpers` (`ui/i18n_lint_test.go`). Keep all 16 `ui/lang/radar/*.json` locales and `desktop.app_radar` / `desktop.app_radar_desc` in `ui/lang/desktop/*.json` aligned. Verify `node scripts/test-radar-ui.mjs`, `TestDesktopRadarBrowser` and `ui` guard tests.
+
 ## Disk Management
 
 - `disk-management.js` renders host disk inventory, assignments and File Manager launches. Show setup reasons below the toolbar and link to Virtual Desktop Config for actionable states. Use server-issued volume and assignment IDs, scope pending fetches to the window and signal changes through `aurago:disk-mounts`. Verify `TestDesktopDiskManagementBrowser` in Standard and Fruity.

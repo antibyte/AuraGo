@@ -16716,5 +16716,7 @@
   "desktop.openscad.editor_lines": "行",
   "desktop.openscad.editor_issues": "問題",
   "desktop.openscad.warning": "警告",
-  "desktop.openscad.error": "エラー"
+  "desktop.openscad.error": "エラー",
+  "desktop.app_radar": "Radar",
+  "desktop.app_radar_desc": "LANネットワークスキャナー、レーダースコープ、トポロジーと詳細デバイスインスペクター"
 }

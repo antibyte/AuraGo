@@ -4158,6 +4158,7 @@
             gallery: 'GalleryApp',
             'system-world': 'SysWorldApp',
             systemguard: 'SystemGuardApp',
+            radar: 'RadarApp',
             turboflash: 'TurboFlashApp',
             espsdr: 'ESPSDRApp',
             'disk-management': 'DiskManagementApp',
@@ -4627,6 +4628,7 @@
         if (win.appId === 'teevee') callAppDispose(window.TeeVeeApp, win.id);
         if (win.appId === 'system-info') callAppDispose(window.SystemInfoApp, win.id);
         if (win.appId === 'systemguard') callAppDispose(window.SystemGuardApp, win.id);
+        if (win.appId === 'radar') callAppDispose(window.RadarApp, win.id);
         if (win.appId === 'log-viewer') callAppDispose(window.LogViewerApp, win.id);
         if (win.appId === 'notes') callAppDispose(window.NotesApp, win.id);
         const disposeName = appGlobalName(win.appId);
@@ -28591,6 +28593,16 @@ if (appId === 'system-info') {
                 return;
             }
             return window.SystemGuardApp.render(contentEl(id), id, { esc, t, readonly: desktopReadonly() });
+        }
+        if (appId === 'radar') {
+            if (!window.RadarApp) {
+                window.AuraDesktopModules.loadAppScript('radar').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            return window.RadarApp.render(contentEl(id), id, withDesktopFileDialogs(context, {
+                esc, t, api, iconMarkup, readonly: desktopReadonly(), openApp, confirmDialog,
+                notify: showDesktopNotification, registerWindowCleanup
+            }));
         }
         if (appId === 'espsdr') {
             return window.ESPSDRApp.render(contentEl(id), id, {

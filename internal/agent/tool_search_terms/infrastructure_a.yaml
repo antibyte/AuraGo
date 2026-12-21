@@ -14,6 +14,9 @@ frigate:
 findit:
   en: ["homelab inventory", "find a physical part", "where is this item stored", "stock availability", "project BOM shortages", "search component templates"]
   de: ["Homelab Inventar", "Bauteil finden", "wo liegt der Artikel", "Lagerbestand prüfen", "Projekt Fehlteile", "Bauteilvorlagen durchsuchen"]
+network_radar:
+  en: ["network radar", "LAN scan", "scan local network", "ARP host discovery", "mDNS Avahi scan", "SSDP LAN discovery", "port scan subnet", "new devices on Wi-Fi", "TLS certificate check LAN"]
+  de: ["Netzwerk Radar", "Netzwerkscan", "LAN scannen", "alle LAN Geräte auflisten", "ARP Nachbarn prüfen", "Avahi mDNS Scan", "UPnP SSDP Übersicht", "Port Scan Subnetz", "neue Geräte im WLAN", "Detailsuche Netzwerk"]
 github:
   en: ["GitHub", "GitHub repo", "create issue", "pull requests", "list branches", "recent commits", "workflow runs", "GitHub Actions status", "push file to repo"]
   de: ["GitHub Repository", "Issue erstellen", "Pull Requests anzeigen", "Branches auflisten", "letzte Commits", "Workflow Läufe", "CI Status prüfen", "Datei im Repo ändern", "lokales Projekt tracken"]

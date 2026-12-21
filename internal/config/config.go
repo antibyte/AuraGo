@@ -738,6 +738,8 @@ func load(path string, diagnosticBackup bool) (*Config, error) {
 	// with a project-local persistent workspace when explicitly enabled.
 	cfg.VirtualDesktop.WorkspaceDir = "agent_workspace/virtual_desktop"
 	cfg.VirtualDesktop.Infra.Enabled = true
+	cfg.VirtualDesktop.Radar.Enabled = true
+	cfg.VirtualDesktop.Radar.AgentAccess = true
 	cfg.VirtualDesktop.Layerling.AgentAccess = "off"
 	cfg.VirtualDesktop.MaxFileSizeMB = 50
 	cfg.VirtualDesktop.MaxWSClients = 8
@@ -3352,6 +3354,8 @@ func (c *Config) Save(path string) error {
 		{[]string{"omniroute", "memory_mb"}, c.OmniRoute.MemoryMB},
 		{[]string{"virtual_desktop", "enabled"}, c.VirtualDesktop.Enabled},
 		{[]string{"virtual_desktop", "infra", "enabled"}, c.VirtualDesktop.Infra.Enabled},
+		{[]string{"virtual_desktop", "radar", "enabled"}, c.VirtualDesktop.Radar.Enabled},
+		{[]string{"virtual_desktop", "radar", "agent_access"}, c.VirtualDesktop.Radar.AgentAccess},
 		{[]string{"virtual_desktop", "readonly"}, c.VirtualDesktop.ReadOnly},
 		{[]string{"virtual_desktop", "allow_agent_control"}, c.VirtualDesktop.AllowAgentControl},
 		{[]string{"virtual_desktop", "allow_generated_apps"}, c.VirtualDesktop.AllowGeneratedApps},

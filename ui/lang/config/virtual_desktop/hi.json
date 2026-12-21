@@ -27,5 +27,9 @@
   "config.unkernel.agent_access_help": "तब एजेंट का टूल browser_linux ब्राउज़र Linux में कमांड चला सकता है और फ़ाइलें पढ़ और लिख सकता है, जब तक उसका पेज खुला है। तुम हर अनुरोध Linux में ही देखते हो। जब तक गेस्ट नेटवर्क चालू है, एजेंट को अपने नेटवर्क अनुरोध (agent.allow_network_requests) भी चाहिए।",
   "config.unkernel.network_enabled_help": "Linux के कनेक्शन AuraGo से होकर बाहर जाते हैं, केवल सार्वजनिक इंटरनेट पतों तक। बंद होने पर Linux बिना नेटवर्क के शुरू होता है।",
   "config.unkernel.network_allow_lan_help": "Linux को LAN के पतों तक पहुँचने देता है, पर केवल नीचे दिए गए पतों तक। Loopback, क्लाउड मेटाडेटा और AuraGo के अपने पते अवरुद्ध रहते हैं।",
-  "config.unkernel.network_allowed_hosts_help": "हर पंक्ति में एक प्रविष्टि: host:port (जैसे 192.168.1.10:8080) या CIDR रूप में एक नेटवर्क (जैसे 192.168.1.0/24)। यह केवल तब लागू होता है जब LAN पतों की अनुमति हो; बाकी प्रविष्टियाँ अनदेखी की जाती हैं।"
+  "config.unkernel.network_allowed_hosts_help": "हर पंक्ति में एक प्रविष्टि: host:port (जैसे 192.168.1.10:8080) या CIDR रूप में एक नेटवर्क (जैसे 192.168.1.0/24)। यह केवल तब लागू होता है जब LAN पतों की अनुमति हो; बाकी प्रविष्टियाँ अनदेखी की जाती हैं।",
+  "config.radar.enabled": "Radar",
+  "config.radar.help": "वर्चुअल डेस्कटॉप पर Radar LAN नेटवर्क स्कैनर ऐप चालू करता है। केवल व्यवस्थापकों के लिए।",
+  "config.radar.agent_access": "एजेंट पहुँच (network_radar)",
+  "config.radar.agent_access_help": "एजेंट को LAN स्कैन परिणाम, इंटरफ़ेस और इतिहास पढ़ने तथा स्थानीय नेटवर्क स्कैन चलाने की अनुमति देता है।"
 }

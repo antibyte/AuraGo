@@ -697,6 +697,7 @@
             gallery: 'GalleryApp',
             'system-world': 'SysWorldApp',
             systemguard: 'SystemGuardApp',
+            radar: 'RadarApp',
             turboflash: 'TurboFlashApp',
             espsdr: 'ESPSDRApp',
             'disk-management': 'DiskManagementApp',
@@ -1166,6 +1167,7 @@
         if (win.appId === 'teevee') callAppDispose(window.TeeVeeApp, win.id);
         if (win.appId === 'system-info') callAppDispose(window.SystemInfoApp, win.id);
         if (win.appId === 'systemguard') callAppDispose(window.SystemGuardApp, win.id);
+        if (win.appId === 'radar') callAppDispose(window.RadarApp, win.id);
         if (win.appId === 'log-viewer') callAppDispose(window.LogViewerApp, win.id);
         if (win.appId === 'notes') callAppDispose(window.NotesApp, win.id);
         const disposeName = appGlobalName(win.appId);

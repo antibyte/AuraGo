@@ -42,6 +42,7 @@ The Service owns authorization, read-only state, mutation locks and cache invali
 - The built-in `disk-management` window manages volume assignments through the server and native host service. The File Manager opens published volumes through Desktop storage using typed mount IDs, outside workspace path resolution. See `../diskmanagement/AGENTS.md`.
 
 - SystemGuard is a built-in Start menu app in the developer tools category. Its app-owned icon goes through `logo_path`. The server enforces the admin scan and audit access contract.
+- Radar (`radar`, category `system`, `open_maximized`) is a built-in admin LAN scanner requiring capability `radar` (`internal/server/bluetooth_live.go`) with app-owned `logo_path` `/img/desktop-icons/radar.svg`. Keep `radar` absent from `desktopPreferredIconNames` so every theme renders the logo; server routes enforce `virtual_desktop.radar.enabled` and read-only policy.
 - TurboFlash is a built-in Development app with its own `logo_path`. The registry exposes the app with its catalog even when hardware grants are disabled. The bootstrap includes `usb_browser_enabled` for server policy projection.
 - ESPSDR (`espsdr`, Development) has its own `logo_path` and remains discoverable with hardware grants off. It uses the same browser grants as TurboFlash. Reception and flashing are browser-local. See `../../ui/js/desktop/apps/espsdr/AGENTS.md`.
 

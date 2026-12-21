@@ -703,6 +703,7 @@ type VirtualDesktopConfig struct {
 	OpenSCAD                 OpenSCADConfig   `yaml:"openscad" json:"openscad"`                                       // built-in OpenSCAD compiler container
 	Layerling                LayerlingConfig  `yaml:"layerling" json:"layerling"`
 	Infra                    InfraConfig      `yaml:"infra" json:"infra"`
+	Radar                    RadarConfig      `yaml:"radar" json:"radar"`
 }
 
 // InfraConfig controls the shared homelab atlas and explicit source actions.
@@ -711,6 +712,12 @@ type InfraConfig struct {
 	ReadOnly        bool `yaml:"read_only" json:"read_only"`
 	AllowSourceEdit bool `yaml:"allow_source_edit" json:"allow_source_edit"`
 	AllowControl    bool `yaml:"allow_control" json:"allow_control"`
+}
+
+// RadarConfig controls the Desktop network scanner app and its read-only agent tool.
+type RadarConfig struct {
+	Enabled     bool `yaml:"enabled" json:"enabled"`
+	AgentAccess bool `yaml:"agent_access" json:"agent_access"`
 }
 
 // LayerlingConfig controls the local browser CAD editor and its agent bridge.

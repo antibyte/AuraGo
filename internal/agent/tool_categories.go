@@ -259,6 +259,7 @@ var toolCategoryDef = map[string][]ToolCategoryEntry{
 		{"ziro_export", "Export saved Shared KiCad projects as netlists or manufacturing archives"},
 		{"docker", "Manage Docker containers (list, start, stop, logs, exec, compose)"},
 		{"findit", "Read physical inventory, locations, templates, stock availability, project BOMs, and shortages"},
+		{"network_radar", "Scan local LAN networks (Quick/Deep), list discovered devices, open ports, mDNS/UPnP/TLS metadata, and scan history"},
 		{"proxmox", "Manage Proxmox VMs and containers (list, start, stop, snapshots)"},
 		{"frigate", "Query Frigate NVR cameras, detection events, reviews, media, and health"},
 		{"go2rtc", "Inspect configured camera streams, snapshots, analysis, live viewers and person detection events"},

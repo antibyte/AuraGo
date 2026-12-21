@@ -495,6 +495,9 @@ func collectEnabledTools(flags *prompts.ContextFlags) []string {
 	if flags.BrowserLinuxEnabled {
 		tools = append(tools, "browser_linux")
 	}
+	if flags.NetworkRadarEnabled {
+		tools = append(tools, "network_radar")
+	}
 	if flags.ThreeDPrinterEnabled {
 		tools = append(tools, "three_d_printer")
 	}

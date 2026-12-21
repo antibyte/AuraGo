@@ -27,5 +27,9 @@
   "config.video_studio.hardware_device_help": "Zařízení pro vykreslování grafické karty, například /dev/dri/renderD128 na Linuxu. Prázdné = automaticky.",
   "config.video_studio.project_limit_help": "Celková velikost všech souborů v jednom projektu v megabajtech (výchozí 16384).",
   "config.video_studio.readonly_help": "Projekty lze zobrazit, ale ne měnit ani exportovat.",
-  "config.video_studio.timeout_help": "Nejdelší doba vykreslování videa v sekundách, poté se přeruší (30 až 14400, výchozí 7200)."
+  "config.video_studio.timeout_help": "Nejdelší doba vykreslování videa v sekundách, poté se přeruší (30 až 14400, výchozí 7200).",
+  "config.radar.enabled": "Radar",
+  "config.radar.help": "Zapne aplikaci síťového skeneru Radar ve virtuální ploše. Přístup mají pouze správci.",
+  "config.radar.agent_access": "Přístup agenta (network_radar)",
+  "config.radar.agent_access_help": "Umožní agentovi číst výsledky skenování LAN, rozhraní a historie a spouštět skeny místní sítě."
 }

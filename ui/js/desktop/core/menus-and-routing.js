@@ -1733,6 +1733,16 @@ if (appId === 'system-info') {
             }
             return window.SystemGuardApp.render(contentEl(id), id, { esc, t, readonly: desktopReadonly() });
         }
+        if (appId === 'radar') {
+            if (!window.RadarApp) {
+                window.AuraDesktopModules.loadAppScript('radar').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            return window.RadarApp.render(contentEl(id), id, withDesktopFileDialogs(context, {
+                esc, t, api, iconMarkup, readonly: desktopReadonly(), openApp, confirmDialog,
+                notify: showDesktopNotification, registerWindowCleanup
+            }));
+        }
         if (appId === 'espsdr') {
             return window.ESPSDRApp.render(contentEl(id), id, {
                 t, registerWindowCleanup, getBootstrap: () => state.bootstrap || {}

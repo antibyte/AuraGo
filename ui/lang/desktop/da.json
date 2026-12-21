@@ -16716,5 +16716,7 @@
   "desktop.openscad.editor_lines": "linjer",
   "desktop.openscad.editor_issues": "problemer",
   "desktop.openscad.warning": "Advarsel",
-  "desktop.openscad.error": "Fejl"
+  "desktop.openscad.error": "Fejl",
+  "desktop.app_radar": "Radar",
+  "desktop.app_radar_desc": "LAN-netværksscanner, radarscope, topologi og dyb enhedsinspektør"
 }

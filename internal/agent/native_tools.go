@@ -150,6 +150,7 @@ type ToolFeatureFlags struct {
 	FindItEnabled           bool
 	TubeWatchEnabled        bool
 	BrowserLinuxEnabled     bool
+	NetworkRadarEnabled     bool
 	ThreeDPrinterEnabled    bool
 	OllamaEnabled           bool
 	TailscaleEnabled        bool

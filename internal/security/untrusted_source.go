@@ -32,6 +32,8 @@ func UntrustedContentTool(tool, operation string) bool {
 		"code_studio_workspace",
 		// Command output and files of the user's browser Linux: the guest can fetch anything from the internet.
 		"browser_linux",
+		// Network banners, HTTP titles, mDNS TXT records, UPnP metadata, and TLS CNs come from LAN hosts.
+		"network_radar",
 		"local_wikipedia", "virustotal_scan", "mqtt_get_messages", "node_red", "olivetin", "filebrowser", "stirling_pdf", "ziro_export":
 		return true
 	}

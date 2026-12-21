@@ -16716,5 +16716,7 @@
   "desktop.openscad.editor_lines": "行",
   "desktop.openscad.editor_issues": "问题",
   "desktop.openscad.warning": "警告",
-  "desktop.openscad.error": "错误"
+  "desktop.openscad.error": "错误",
+  "desktop.app_radar": "Radar",
+  "desktop.app_radar_desc": "局域网扫描器、雷达视图、拓扑图与深度设备检查器"
 }

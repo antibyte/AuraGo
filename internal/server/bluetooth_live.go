@@ -48,6 +48,9 @@ func (c desktopCapabilities) HasCapability(name string) bool {
 		// The desktop app catalog shows Linux (unkernel) (manifest Requires ["unkernel"]) only with both switches on.
 		cfg := c.s.ConfigSnapshot()
 		return cfg != nil && cfg.Unkernel.Enabled && cfg.VirtualDesktop.Enabled
+	case "radar":
+		cfg := c.s.ConfigSnapshot()
+		return cfg != nil && cfg.VirtualDesktop.Enabled && cfg.VirtualDesktop.Radar.Enabled
 	default:
 		return false
 	}

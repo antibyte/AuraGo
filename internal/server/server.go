@@ -198,6 +198,8 @@ type Server struct {
 	infraRuntimeErr      error
 	findItMu             sync.RWMutex
 	findIt               *findItRuntime
+	radarMu              sync.RWMutex
+	radar                *radarRuntime
 	unkernelBridge       unkernelBridge
 
 	infraConfigAdmission atomic.Pointer[config.Config]
@@ -1012,6 +1014,7 @@ func Start(opts StartOptions) error {
 	}
 	defer s.closeKaggleServices()
 	defer s.closeFindIt()
+	defer s.closeRadar()
 	defer s.withdrawUnkernelBridge()
 	s.initChibiSensei(serverCtx)
 	defer s.closeChibiSensei()

@@ -27,5 +27,9 @@
   "config.unkernel.agent_access_help": "Agentens verktyg browser_linux kan då köra kommandon och läsa och skriva filer i webbläsar-Linux så länge sidan är öppen. Du ser varje begäran i själva Linux. Så länge gästnätverket är på behöver agenten också sina nätverksbegäranden (agent.allow_network_requests).",
   "config.unkernel.network_enabled_help": "Linux anslutningar går ut genom AuraGo, bara till publika internetadresser. Av: Linux startar utan nätverk.",
   "config.unkernel.network_allow_lan_help": "Låter Linux nå adresser i LAN:et, men bara de som står nedan. Loopback, molnmetadata och AuraGos egna adresser förblir blockerade.",
-  "config.unkernel.network_allowed_hosts_help": "En post per rad: värd:port (t.ex. 192.168.1.10:8080) eller ett nät i CIDR-form (t.ex. 192.168.1.0/24). Används bara när LAN-adresser är tillåtna; andra poster ignoreras."
+  "config.unkernel.network_allowed_hosts_help": "En post per rad: värd:port (t.ex. 192.168.1.10:8080) eller ett nät i CIDR-form (t.ex. 192.168.1.0/24). Används bara när LAN-adresser är tillåtna; andra poster ignoreras.",
+  "config.radar.enabled": "Radar",
+  "config.radar.help": "Aktiverar nätverksskannerappen Radar på det virtuella skrivbordet. Endast för administratörer.",
+  "config.radar.agent_access": "Agentåtkomst (network_radar)",
+  "config.radar.agent_access_help": "Låter agenten läsa LAN-skanningsresultat, gränssnitt och historik samt köra lokala nätverksskanningar."
 }

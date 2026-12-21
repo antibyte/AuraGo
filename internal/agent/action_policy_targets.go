@@ -152,6 +152,8 @@ func canonicalActionTargets(tc ToolCall, dc *DispatchContext) ([]string, bool) {
 		add("tool", "mqtt_get_messages")
 	case "browser_linux":
 		add("tool", "browser_linux")
+	case "network_radar":
+		add("tool", "network_radar")
 	case "qr_code":
 		qrRef := func(root, value string) {
 			if value == "" {

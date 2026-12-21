@@ -617,6 +617,8 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 	registerDesktopInfraRoutes(mux, s)
 	s.startFindIt()
 	registerFindItRoutes(mux, s)
+	s.startRadar()
+	registerRadarRoutes(mux, s)
 	// Initialize the Infra store now: its schema migration copies the shared
 	// inventory database, which must never happen inside a request.
 	s.startDesktopInfraStore()

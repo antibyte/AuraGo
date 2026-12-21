@@ -31,6 +31,8 @@ const (
 	HomeDashDBFilename = "homedash.db"
 	// TubeWatchDBFilename is the TubeWatch store (<data_dir>/tubewatch.db).
 	TubeWatchDBFilename = "tubewatch.db"
+	// RadarDBFilename is the Radar network scan history and host metadata store (<data_dir>/radar.db).
+	RadarDBFilename = "radar.db"
 )
 
 // FlowsDBPath returns where the EasyDrag flow store lives: next to the Game Maker
@@ -103,6 +105,7 @@ func SQLiteArchivePaths(cfg *Config) map[string]string {
 		paths["chibi_sensei"] = filepath.Join(dataDir, ChibiSenseiDBFilename)
 		paths["homedash"] = filepath.Join(dataDir, HomeDashDBFilename)
 		paths["tubewatch"] = filepath.Join(dataDir, TubeWatchDBFilename)
+		paths["radar"] = filepath.Join(dataDir, RadarDBFilename)
 	}
 	if gm := cfg.SQLite.GameMakerPath; gm != "" {
 		paths["detective_legacy"] = filepath.Join(filepath.Dir(gm), "detective.db")

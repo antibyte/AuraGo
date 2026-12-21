@@ -184,6 +184,8 @@ func a2aRestriction(tc ToolCall) string {
 		return `Tool Output: {"status":"policy_denied","message":"A2A requests may only query packages (detect, search, list_installed, info)."}`
 	case action == "findit":
 		return `Tool Output: {"status":"policy_denied","message":"A2A requests cannot read the owner's FindIt inventory."}`
+	case action == "network_radar":
+		return `Tool Output: {"status":"policy_denied","message":"A2A requests cannot scan or read the owner's local network via Radar."}`
 	case a2aFilesystemWrite(tc):
 		return `Tool Output: {"status": "policy_denied", "message": "A2A requests cannot change files. Only read operations are allowed."}`
 	case a2aCodeExecution(tc):
