@@ -239,6 +239,11 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   checks each victim's cover and applies 30% of max HP per second before protection.
   Suppress duplicate surface burns. A tank lasts eight seconds, a pack adds a third.
   Keep `flame-stream.js`, the positional jet loop and the HUD on the same snapshot.
+  Bind both `flame-shader.js` paths to the animated muzzle and clipped endpoint.
+  Share the map turbulence texture, use idle blast lights only, and let cosmetic
+  smoke rise and fade in a bounded pool without affecting bot vision. Verify
+  both quality levels in `test-voxel-territory-rendering.mjs` and inspect the
+  first-person and spectator views in WebGL and WebGPU.
   Clear the burnt outfit on spawn and keep burn cries separate from wounded speech.
   `devices.js` owns the match-local effects,
   queued crate breaks and drum chains, team marks and the player-filtered view of equipment. `vantage.js` selects bot observation points.

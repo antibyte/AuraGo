@@ -10,6 +10,70 @@ import { bloodGeometry } from '../ui/js/desktop/apps/voxel-territory/surface-lig
 import { heldItem } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
 import { Batch, masonry } from '../ui/js/desktop/apps/voxel-territory/scenery.js';
 import { loadResources } from '../ui/js/desktop/apps/voxel-territory/game.js';
+import { flameStreams } from '../ui/js/desktop/apps/voxel-territory/flame-stream.js';
+import { turbulenceTexture } from '../ui/js/desktop/apps/voxel-territory/smoke.js';
+
+function flameVolumes() {
+    const field = turbulenceTexture();
+    for (const ultra of [false, true]) {
+        const scene = new Scene(), overlay = new Scene();
+        const camera = new PerspectiveCamera(65, 1, 0.04, 100);
+        camera.position.set(0, 1.575, 0);
+        camera.updateMatrixWorld();
+        const vp = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        const gather = drawLists({ get: g => g }), stream = flameStreams(scene, field, ultra);
+        const actor = { id: 0, hp: 100, x: 0, y: 0, z: 0, height: 1.75, yaw: -Math.PI / 2, pitch: 0,
+            jet: { length: 5, until: 1.3 } };
+        const state = { player: 0, actors: [actor], time: 1 };
+        const held = new Group();
+        held.position.set(0.16, -0.15, -0.1);
+        function render(time, reduced = false) {
+            state.time = time;
+            stream(state, reduced, camera, camera, held, []);
+            return gather(scene, overlay, { openings: [] }, null, vp, vp, camera.position, time).volumes;
+        }
+        const volumes = render(1);
+        assert.equal(volumes.length, 1);
+        const jet = volumes[0];
+        assert.equal(jet[3], 6);
+        assert.equal(jet[7], 2, 'solid hit should retain a full flame at the impact');
+        assert.ok(Math.abs(jet[0] - jet[8] / 2 - 0.16) < 1e-5, 'jet starts at held muzzle');
+        assert.ok(Math.abs(jet[2] + jet[10] / 2 + 5) < 1e-5, 'jet stops at the traced surface');
+        const mesh = scene.getObjectByName('Flame jets');
+        assert.equal(mesh.material.uniforms.field.value, field);
+        assert.equal(mesh.count, mesh.material.defines.INTERVALS);
+        assert.ok(render(1.2).some(c => c[3] === 5));
+        const trail = render(1.4);
+        assert.equal(trail.length, 1);
+        assert.equal(trail[0][3], 5);
+        const [, y, , , radius, , , opacity] = trail[0];
+        const wisp = render(1.8)[0];
+        assert.ok(wisp[1] > y && wisp[4] > radius && wisp[7] < opacity, 'smoke rises and thins after release');
+        assert.equal(render(2.4).length, 0);
+        actor.jet = { length: 8, until: 6 };
+        state.player = -1;
+        const phase = render(3, true)[0][11];
+        assert.equal(render(4, true).length, 1);
+        assert.equal(render(4, true)[0][11], phase);
+        actor.jet.length = 0.1;
+        assert.equal(render(4.1).length, 0, 'no reversed jet behind the nozzle');
+        actor.jet.length = 8;
+        state.actors = Array.from({ length: 32 }, (_, id) => ({ ...actor, id }));
+        assert.equal(render(5).length, 32);
+        const all = render(5.2);
+        assert.equal(all.filter(c => c[3] === 6 && c[7] === 1).length, 32);
+        assert.equal(all.filter(c => c[3] === 5).length, ultra ? 16 : 8);
+        assert.ok(all.every(c => c.every(Number.isFinite)));
+        stream(null, false, camera, camera, null, []);
+        assert.ok(scene.children.every(child => !child.visible), 'no streams in menu');
+        scene.children.forEach(child => {
+            child.dispose();
+            child.material.dispose();
+        });
+        mesh.geometry.dispose();
+    }
+    field.dispose();
+}
 
 function alphaOrder() {
     const scene = new Scene(), overlay = new Scene(), camera = new PerspectiveCamera(65, 1, 0.1, 100);
@@ -325,6 +389,7 @@ async function startup() {
 }
 
 export async function checkRendering() {
+    flameVolumes();
     alphaOrder();
     uploads();
     materialFaces();

@@ -1,7 +1,8 @@
 import { common } from './gpu-common.js';
+import { jetWGSL } from './flame-shader.js';
 
 // A conservative rectangle limits work to the projected volume. March only
-// the interval between the front of the ellipsoid and the nearest solid.
+// the visible part of each ellipsoid or tapered jet up to the nearest solid.
 export const mist = common + /* wgsl */ `
 @group(1) @binding(0) var zmap: texture_depth_2d;
 @group(1) @binding(1) var turbulence: texture_3d<f32>;
@@ -16,8 +17,14 @@ struct Rect {
 fn corner(i:u32) -> vec2f {
     return vec2f(f32(i&1u),f32(i>>1u))*2.-1.;
 }
+fn curl(q:vec3f) -> f32 { return textureSampleLevel(turbulence,repeatNoise,q,0.).r; }
+${jetWGSL}
 @vertex fn bounds(@builtin(vertex_index) i:u32,@builtin(instance_index) index:u32) -> Rect {
     let c=clouds[index];
+    if(c.center.w==6.){
+        let pos=jetBounds(c,corner(i));
+        return Rect(vec4f(pos,0,1),pos*vec2f(.5,-.5)+.5,index);
+    }
     let h=f.vp*vec4f(c.center.xyz,1);
     // Project the ellipsoid, including the 1.18 density envelope. A
     // bounding sphere around flat dust used to shade most of the screen.
@@ -38,13 +45,15 @@ fn corner(i:u32) -> vec2f {
     }else if(h.w< -rw){ndc=vec2f(-1);}
     return Rect(vec4f(ndc,0,1),ndc*vec2f(0.5,-0.5)+0.5,index);
 }
-fn curl(q:vec3f) -> f32 { return textureSampleLevel(turbulence,repeatNoise,q,0.).r; }
-
 @fragment fn integrate(v:Rect) -> @location(0) vec4f {
     let c=clouds[v.index];
     let kind=i32(c.center.w);
     let extent=c.extent.xyz;
     let ray=normalize(world(v.uv,0.)-f.eye.xyz);
+    if(kind==6){
+        let depth=textureLoad(zmap,vec2i(v.uv*f.size.xy),0);
+        return integrateJet(c,ray,distance(f.eye.xyz,world(v.uv,depth)),v.pos.xy);
+    }
     let o=(f.eye.xyz-c.center.xyz)/extent;
     let d=ray/extent;
     let a=dot(d,d); let b=dot(o,d);

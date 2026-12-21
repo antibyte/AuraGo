@@ -19,7 +19,7 @@ function blastLights(scene, ultra) {
         return lamp;
     });
     scene.add(bounce, ...lamps);
-    return (bursts, t, eye, reduced) => {
+    return (bursts, t, eye, reduced, actors) => {
         bounce.intensity = 0;
         for (const lamp of lamps) lamp.intensity = lamp.userData.weight = 0;
         for (const e of bursts) {
@@ -49,6 +49,18 @@ function blastLights(scene, ultra) {
             lamp.color.copy(coal).lerp(hot, Math.exp(-age * (air ? 5.1 : 7.8)));
             lamp.intensity = intensity;
             lamp.distance = (reduced ? 12 : air ? 132 : 29 * scale) * (0.63 + 0.37 * ember);
+        }
+        // A jet can borrow idle lights, but never displaces a blast flash.
+        if (actors) for (const a of actors) {
+            if (!a.hp || !a.jet || a.jet.until < t || !(a.jet.length > 0)) continue;
+            const lamp = lamps.find(l => !l.intensity);
+            if (!lamp) break;
+            const reach = 0.81 * a.jet.length, flat = reach * Math.cos(a.pitch);
+            lamp.position.set(a.x + flat * Math.cos(a.yaw),
+                a.y + 0.9 * a.height + reach * Math.sin(a.pitch), a.z + flat * Math.sin(a.yaw));
+            lamp.color.setHex(0xff7621);
+            lamp.distance = 5.2;
+            lamp.intensity = reduced ? 2 : 11 + 1.5 * Math.sin(t * 19 + a.id);
         }
         scene.userData.blastBounce = bounce.intensity;
     };
@@ -243,7 +255,7 @@ export function aftermath(scene, world, pool, voxel, solid, lights, ultra, histo
         bursts = bursts.filter((e) => t - e.time < 3.65).slice(-12);
         shards = shards.filter((e) => t - e.time < 2.1).slice(-9);
         Object.assign(history, { bursts, shards, last });
-        illuminate(bursts, t, s.camera ?? s.actors?.[s.player] ?? s, reduced);
+        illuminate(bursts, t, s.camera ?? s.actors?.[s.player] ?? s, reduced, s.actors);
         volume(bursts, s.debris ?? [], t, reduced, dust);
         if (!reduced) for (const e of shards) splinter(e, t);
         for (const e of bursts) burst(e, t, reduced);

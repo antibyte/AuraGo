@@ -1,4 +1,5 @@
 import { AdditiveBlending, DoubleSide, Frustum, Matrix4, Sphere, Vector3 } from 'three';
+import { jetBase, jetSlope } from './flame-shader.js';
 
 // Static and cut meshes live until their original geometry is retired.
 // Position, signed normal, linear RGB, surface ID and UV fit into 24 bytes.
@@ -144,15 +145,15 @@ export function drawLists(cache) {
         }
         return k;
     }
-    function cloud(kind, x, y, z, w, h, d, opacity, age = 0, steam = 0, flash = 1) {
+    function cloud(kind, x, y, z, w, h, d, opacity, age = 0, steam = 0, flash = 1, phase = 0) {
         if (w <= 0 || h <= 0 || d <= 0 || opacity < (kind === 0 ? 0.0001 : 0.006)) return;
         bounds.center.set(x, y, z);
-        bounds.radius = Math.max(w, h, d) * 1.2;
+        bounds.radius = kind === 6 ? Math.hypot(w, h, d) : Math.max(w, h, d) * 1.2;
         if (!camera.intersectsSphere(bounds)) return;
         const v = clouds[lists.volumes.length] ??= [];
         v[0] = x; v[1] = y; v[2] = z; v[3] = kind;
         v[4] = w; v[5] = h; v[6] = d; v[7] = opacity;
-        v[8] = age; v[9] = steam; v[10] = flash;
+        v[8] = age; v[9] = steam; v[10] = flash; v[11] = phase;
         lists.volumes.push(v);
     }
     // Scene traversal is parent-first. Cache local transforms only while
@@ -259,6 +260,19 @@ export function drawLists(cache) {
         if (node.name === 'smoke-screen') {
             const r = node.scale.x, { x, y, z } = node.position;
             cloud(0, x, y, z, r, r, r, node.userData.density ?? 1);
+            return;
+        }
+        if (m.defines?.JET) {
+            const a = node.instanceMatrix.array, states = node.instanceColor.array;
+            // A jet uses params.xyz for its full displacement and w for time.
+            // Store the clipped-tip bit above one to keep the opacity gate open.
+            for (let j = 0; j < node.count; j += m.defines.INTERVALS) {
+                const k = j * 16, dx = a[k + 8], dy = a[k + 9], dz = a[k + 10];
+                const r = jetBase + jetSlope * Math.hypot(dx, dy, dz);
+                cloud(6, a[k + 12] + dx * 0.5, a[k + 13] + dy * 0.5, a[k + 14] + dz * 0.5,
+                    Math.abs(dx) * 0.5 + r, Math.abs(dy) * 0.5 + r, Math.abs(dz) * 0.5 + r,
+                    1 + states[j * 3 + 1], dx, dy, dz, states[j * 3]);
+            }
             return;
         }
         if (u?.sustained) {

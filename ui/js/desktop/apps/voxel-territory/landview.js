@@ -82,7 +82,7 @@ function driftEdges(a, slopes, B, rnd) {
     }
 }
 
-export function highGround(w, scene, mat, light, lamps, field = null, history = {}) {
+export function highGround(w, scene, mat, light, lamps, field = null, history = {}, noise = turbulenceTexture()) {
     const land = new Batch(field, w.carving),
         lit = new Batch(null, w.carving),
         rand = random(746 + w.index);
@@ -434,7 +434,7 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
         land.footing = null;
         return { intact, rubble, a };
     });
-    const fx = effects(scene, w, !!field, history);
+    const fx = effects(scene, w, !!field, history, noise);
     return (s, t, events, menu, reduced = false, camera) => {
         w.animateTrees?.(t, reduced);
         syncBreaks(w, menu ? [] : s.broken);
@@ -446,7 +446,7 @@ export function highGround(w, scene, mat, light, lamps, field = null, history = 
     };
 }
 
-function effects(scene, w, ultra, history) {
+function effects(scene, w, ultra, history, field) {
     const geometry = new T.BoxGeometry();
     function pool(limit, lit = false) {
         const mesh = new T.InstancedMesh(
@@ -461,7 +461,6 @@ function effects(scene, w, ultra, history) {
     }
     const solid = pool(1200),
         lights = pool(1024, true),
-        field = turbulenceTexture(),
         smoke = smokeScreens(scene, w.site, ultra, field),
         drift = windDrift(w, scene, field, ultra);
     const dummy = new T.Object3D(),

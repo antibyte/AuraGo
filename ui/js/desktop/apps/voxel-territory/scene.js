@@ -32,6 +32,7 @@ import { lens, softwareRenderer, supportsUltra } from './postprocess.js';
 import { gpuLight, nativeRenderer } from './webgpu.js';
 import { fieldStores, handTools } from './equipment.js';
 import { flameStreams } from './flame-stream.js';
+import { turbulenceTexture } from './smoke.js';
 import { flyover } from './flyover.js';
 import { newsreelCamera } from './newsreel.js';
 import { stagedSquad } from './film-squad.js';
@@ -405,7 +406,8 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         const lights = town(world, scene, mat, light, field, sources);
         world.prints = inscriptions(world, scene, posters, soot.coat, newspapers);
         fires = conflagration(scene, world, sources, ultra);
-        land = highGround(world, scene, mat, light, lights, field, history);
+        const noise = turbulenceTexture();
+        land = highGround(world, scene, mat, light, lights, field, history, noise);
         if (field) {
             sky.material.uniforms.lightDir.value.copy(field.bake(index, mat, post.uniforms));
             post.uniforms.wet.value = [0.68, 0, 0, 1, 0.41, 0, 0.16][index];
@@ -415,7 +417,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         stage = machinery(world, scene, mat, light);
         stores = fieldStores(scene, index, history, world);
         gunView = mountedWeapon(scene, world);
-        streams = flameStreams(scene);
+        streams = flameStreams(scene, noise, ultra);
         planes = flyover(scene);
         weather = atmosphere(world, scene, post);
         const night = index === 0 || index === 4;
@@ -662,7 +664,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
                     ? Math.tan(hud.fov * Math.PI / 360) / Math.tan(camera.fov * Math.PI / 360) : 1;
                 arms.root.scale.set(ratio, ratio, 1);
                 lamp.position.set(0.23, 0.05, -0.8);
-                lamp.intensity = p.jet ? Math.max(lightFlash, 0.74 + 0.08 * Math.sin(s.time * 37)) : lightFlash;
+                lamp.intensity = p.jet ? Math.max(lightFlash, reduced ? 0.58 : 0.74 + 0.08 * Math.sin(s.time * 37)) : lightFlash;
                 if (p.mounted) flashes.draw(p, barrel, camera);
                 else flashes.draw(p, held || arms.prop, camera, lamp, scoped);
                 if (post) rim.color.setHex(lightFlash > 0.08 ? 0xffba70 : 0xa8d7fc);
