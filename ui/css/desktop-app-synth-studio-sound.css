@@ -7,7 +7,7 @@
 .ss-app .ss-sound-rail { display: grid; grid-template-rows: fit-content(44%) minmax(0, 1fr); gap: 4px; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 .ss-app .ss-inspector {
     display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 40px minmax(408px, 1fr) 108px minmax(80px, 100px); gap: 4px;
-    min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; overflow: auto;
+    min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; overflow: hidden auto;
 }
 .ss-app .ss-inspector:is([data-kind=drum], [data-kind=audio], [data-kind=speech], [data-kind=empty]) { grid-template-rows: 40px minmax(408px, 1fr) 108px; }
 .ss-app .ss-inspector > [data-snd-bar] { grid-row: 1; }
@@ -150,11 +150,11 @@
 /* ---------------------------------------------------------------- the other track kinds */
 .ss-app .ss-snd-panel[data-layout=drum] { grid-template-columns: minmax(0, 1fr) minmax(264px, 330px); }
 .ss-app .ss-snd-panel:is([data-layout=audio], [data-layout=speech]) { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) minmax(264px, 360px); }
-.ss-app .ss-snd-panel[data-layout=sample] { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(190px, 1fr) minmax(190px, 1fr); }
+.ss-app .ss-snd-panel[data-layout=sample] { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(236px, 1fr) minmax(150px, auto); }
 .ss-app .ss-snd-panel[data-layout=sample] .ss-channel { grid-column: 1 / -1; }
 .ss-app .ss-snd-panel[data-layout=sample] .ss-channel-knobs { grid-template-columns: repeat(10, minmax(0, 1fr)); align-content: center; }
 .ss-app .ss-snd-panel:is([data-layout=drum], [data-layout=audio], [data-layout=speech]) .ss-channel-knobs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.ss-app .ss-snd-panel:is([data-layout=audio], [data-layout=speech]) .ss-channel.is-sends .ss-channel-knobs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ss-app .ss-snd-panel:is([data-layout=audio], [data-layout=speech]) .ss-channel.is-sends .ss-channel-knobs { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; row-gap: 32px; }
 .ss-app .ss-channel.is-sends .ss-channel-keys { grid-column: 1 / -1; }
 .ss-app .ss-clips-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
 .ss-app .ss-pads { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(56px, 1fr); gap: 8px; flex: 1; min-height: 0; padding: 8px; overflow: hidden auto; }

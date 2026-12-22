@@ -8,7 +8,7 @@
 
     const clone = value => JSON.parse(JSON.stringify(value));
     const instrumentSelect = (app, t, hook) => '<select class="ss-field" ' + hook + ' aria-label="' + app.esc(app.tr('instrument')) + '">' +
-        app.instrumentOptions(t).map(i => '<option value="' + app.esc(i.id) + '"' + (i.id === t.instrument ? ' selected' : '') + '>' + app.esc(i.name) + '</option>').join('') + '</select>';
+        app.instrumentOptions(t).map(i => '<option value="' + app.esc(i.id) + '"' + (i.id === t.instrument ? ' selected' : '') + '>' + app.esc(i.id === 'drums-kit' ? 'Synth Studio Kit' : i.name) + '</option>').join('') + '</select>';
 
     // Quick sound controls of the selected track (the dock's Sound tab).
     const QUICK = [['pan', -1, 1, 'pan'], ['tone', 0, 1, 'pct'], ['resonance', 0, 1, 'pct'], ['drive', 0, 1, 'pct'], ['attack', 0, 2, 'sec'], ['release', 0.02, 3, 'sec'], ['reverb', 0, 1, 'pct'], ['delay', 0, 1, 'pct']];
@@ -222,7 +222,7 @@
                 if (strip) { if (t) write('channel', strip, kinds.channel(t, 's')); else strip.textContent = ''; }
                 return;
             }
-            const channel = kinds.channel(t, 'm');
+            const channel = kinds.channel(t, app.isAudioTrack(t) || app.isSpeechTrack(t) ? 'l' : 'm');
             write('panel', host, (layout === 'drum' ? kinds.pads(t) : layout === 'sample' ? kinds.sample(t) : layout === 'audio' ? kinds.audio(t) : kinds.speech(t)) + channel);
             if (layout === 'sample') kinds.paint(host, t);
         }
