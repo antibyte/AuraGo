@@ -137,7 +137,7 @@
         try {
             const lib = await editorLib();
             if (inst.disposed || !root.isConnected) return;
-            const crepe = new lib.CrepeBuilder({ root, defaultValue: text });
+            const crepe = new lib.CrepeBuilder({ root, defaultValue: '' });
             await crepe.create();
             if (inst.disposed) { crepe.destroy(); return; }
             inst.editorLib = lib;
@@ -145,14 +145,18 @@
             inst.editor = crepe;
             const editorView = crepe.editor.action(ctx => ctx.get(lib.editorViewCtx));
             inst.editorView = editorView;
-            const opened = editorView.state.tr.replaceWith(0, editorView.state.doc.content.size, lines().openDoc(editorView.state.doc).content);
+            // The text goes in only after pictures have their own view: Milkdown's would fetch any address,
+            // also one that came quoted from a received mail.
+            editorView.setProps({ nodeViews: { ...editorView.props.nodeViews, image: node => inst.stickers ? inst.stickers.imageView(node) : quietImage(node) } });
+            const parsed = crepe.editor.action(ctx => ctx.get(lib.parserCtx)(String(text || '')));
+            const opened = editorView.state.tr.replaceWith(0, editorView.state.doc.content.size, lines().openDoc(parsed).content);
             editorView.dispatch(opened.setSelection(lib.TextSelection.create(opened.doc, 1)).setMeta('addToHistory', false));
             editorView.dom.setAttribute('aria-label', t(inst.ctx, 'message_body'));
             editorView.dom.setAttribute('aria-multiline', 'true');
             editorView.dom.setAttribute('spellcheck', 'true');
             editorView.dom.setAttribute('data-mailer-richtext', '');
             const previousDispatch = editorView.props.dispatchTransaction;
-            editorView.setProps({ handlePaste: (target, event, slice) => pasteLines(inst, event, slice), ...(inst.stickers ? { nodeViews: { ...editorView.props.nodeViews, image: node => inst.stickers.imageView(node) } } : {}), dispatchTransaction(transaction) {
+            editorView.setProps({ handlePaste: (target, event, slice) => pasteLines(inst, event, slice), dispatchTransaction(transaction) {
                 inst.stickers?.map(transaction.mapping);
                 if (previousDispatch) previousDispatch.call(editorView, transaction);
                 else editorView.updateState(editorView.state.apply(transaction));
@@ -189,6 +193,14 @@
             note.textContent = t(inst.ctx, 'editor_unavailable_source_mode');
             note.hidden = false;
         }
+    }
+
+    // A picture in the text without its own file shows its words only.
+    function quietImage(node) {
+        const dom = document.createElement('img');
+        dom.alt = node.attrs.alt || node.attrs.src || '';
+        if (/^(?:blob|data):/i.test(node.attrs.src)) dom.src = node.attrs.src;
+        return { dom };
     }
 
     // Shift+Enter and pasted soft breaks become lines like any other.
@@ -270,9 +282,9 @@
         if (!inst.preserveHTML || editingLocked(inst)) return;
         const accepted = await inst.ctx.confirmDialog(t(inst.ctx, 'convert_html_title'), t(inst.ctx, 'convert_html_confirm'));
         if (!accepted || inst.disposed || editingLocked(inst)) return;
-        const container = document.createElement('div');
-        container.innerHTML = drafts().normalizeHTML(inst.draft.html);
-        const text = String(container.innerText || container.textContent || '').trim();
+        const source = document.createElement('template');          // inert: nothing in it is fetched
+        source.innerHTML = drafts().normalizeHTML(inst.draft.html);
+        const text = String(source.content.textContent || '').trim();
         inst.preserveHTML = false;
         inst.bodyChanged = true;
         inst.draft.text = text;

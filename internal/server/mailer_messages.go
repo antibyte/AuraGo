@@ -81,7 +81,7 @@ func mailerLocalFilters(q url.Values, query *mailer.MessageQuery) error {
 	query.Subject = strings.TrimSpace(q.Get("subject"))
 	query.HasAttachments = q.Get("has_attachments") == "true"
 	query.OldestFirst = q.Get("sort") == "oldest"
-	if len(query.Sender) > 1024 || len(query.Recipient) > 1024 || len(query.Subject) > 1024 {
+	if len(query.Query) > 1024 || len(query.Sender) > 1024 || len(query.Recipient) > 1024 || len(query.Subject) > 1024 {
 		return mailer.ErrInvalid
 	}
 	if order := q.Get("sort"); order != "" && order != "newest" && order != "oldest" {

@@ -41,7 +41,7 @@
 
     function previewHTML(html) {
         const safe = normalizeHTML(html);
-        return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'none'; style-src 'unsafe-inline'; font-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta name="referrer" content="no-referrer"></head><body>${safe}</body></html>`;
+        return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; object-src 'none'; frame-src 'none'; img-src 'none'; style-src 'unsafe-inline'; font-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta name="referrer" content="no-referrer"><meta http-equiv="x-dns-prefetch-control" content="off"></head><body>${safe}</body></html>`;
     }
 
     const keepsForeignHTML = (draft, attachments) => !!draft.html && normalizeHTML(draft.html) !== normalizeHTML(cleanHtml(draft.text || '', attachments));

@@ -2,8 +2,8 @@
 //
 // No DOM access, no window state, no network: every helper is a pure function
 // of its arguments, so ui/testdata/mailer-views.cjs can check them in Node.
-// safeMailHTML() and the shapes of iconSVG() only serve while mailer-content.js
-// and mailer-icons.js are not loaded.
+// Mail HTML is rendered by mailer-content.js alone. The shapes of iconSVG() only
+// serve while mailer-icons.js is not loaded.
 (function () {
     'use strict';
 
@@ -407,62 +407,6 @@
         return id.trim().replace(/^<|>$/g, '').toLowerCase();
     }
 
-    // safeMailHTML renders a mail body into a self-contained document that
-    // can be shown inside a sandboxed frame. Remote images stay blocked
-    // unless the reader explicitly allowed them, inline images are mapped to
-    // the object URLs the shell created, and quoted text collapses.
-    function safeMailHTML(html, allowRemote, inlineImages, quotedLabel, collapseQuotes) {
-        const source = document.createElement('template');
-        source.innerHTML = String(html || '');
-        const placeholders = new Map();
-        let placeholderNumber = 0;
-        for (const image of source.content.querySelectorAll('img[src]')) {
-            const src = (image.getAttribute('src') || '').trim();
-            image.setAttribute('src', src);
-            if (/^cid:/i.test(src)) {
-                const mapped = inlineImages && inlineImages.get(normalizeContentID(src));
-                if (mapped) {
-                    const marker = `https://mailer.invalid/${window.crypto?.randomUUID?.() || (++placeholderNumber).toString(36)}`;
-                    placeholders.set(marker, mapped);
-                    image.setAttribute('src', marker);
-                } else image.removeAttribute('src');
-                continue;
-            }
-            if (/^(?:https?:)?\/\//i.test(src)) {
-                if (!allowRemote) image.removeAttribute('src');
-                else if (src.startsWith('//')) image.setAttribute('src', 'https:' + src);
-            }
-        }
-        if (collapseQuotes !== false) {
-            for (const quote of Array.from(source.content.querySelectorAll('blockquote'))) {
-                const details = document.createElement('details');
-                const summary = document.createElement('summary');
-                summary.textContent = quotedLabel || 'Quoted message';
-                quote.replaceWith(details);
-                details.append(summary, quote);
-            }
-        }
-        const safe = window.DOMPurify ? window.DOMPurify.sanitize(source.innerHTML, {
-            FORBID_TAGS: ['script', 'form', 'input', 'button', 'select', 'textarea', 'iframe', 'object', 'embed', 'video', 'audio', 'svg', 'math', 'base', 'meta', 'link'],
-            FORBID_ATTR: ['srcset', 'action', 'formaction', 'xlink:href'],
-            ALLOW_DATA_ATTR: false
-        }) : '<pre>' + String(html || '').replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch])) + '</pre>';
-        const output = document.createElement('template');
-        output.innerHTML = safe;
-        for (const image of output.content.querySelectorAll('img[src]')) {
-            const marker = image.getAttribute('src') || '';
-            if (placeholders.has(marker)) image.setAttribute('src', placeholders.get(marker));
-        }
-        for (const link of output.content.querySelectorAll('a[href]')) {
-            link.setAttribute('target', '_blank');
-            link.setAttribute('rel', 'noopener noreferrer');
-            link.setAttribute('referrerpolicy', 'no-referrer');
-        }
-        const cleaned = output.innerHTML;
-        const imagePolicy = ['blob:', allowRemote ? 'https:' : '', allowRemote ? 'http:' : ''].filter(Boolean).join(' ');
-        return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${imagePolicy}; style-src 'unsafe-inline'; font-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none';"><meta name="referrer" content="no-referrer"><style>html{color-scheme:light}body{font:15px/1.6 system-ui,-apple-system,sans-serif;color:#252a33;overflow-wrap:anywhere;margin:0;padding:22px 24px}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}td,th{border:1px solid #c8cdd5;padding:5px 8px}pre{white-space:pre-wrap}blockquote{border-left:3px solid #c2cbd6;margin-left:0;padding-left:14px;color:#566274}details{margin:8px 0}details>summary{cursor:pointer;color:#566274;font-size:13px;font-weight:600}</style></head><body>${cleaned}</body></html>`;
-    }
-
     function iconSVG(name) {
         if (window.MailerIcons) return window.MailerIcons.icon(name);
         const shapes = {
@@ -536,7 +480,6 @@
         smartDate, dayGroup,
         avatar, toneFor, accountColour, rememberAccounts, labelColour, rememberLabels, folderName, threadSubject, keyName, isPerson, takesNoAnswers, fileKind, labelNames,
         mentionsAttachment, leavesView, insertRows, emptyState, skeleton,
-        normalizeContentID,
-        safeMailHTML: (...args) => (window.MailerContent ? window.MailerContent.safeMailHTML : safeMailHTML)(...args)
+        normalizeContentID
     };
 })();

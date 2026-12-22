@@ -270,4 +270,45 @@ same(boxes.map(folder => views.folderName(echo, folder, boxes)),
     ['mailer.folder_sent', 'Sent Items', 'mailer.trash', 'mailer.junk', '[Gmail]/All Mail', 'mailer.folder_sent']);
 same(views.folderName(echo, null, boxes), '');
 
+// ---- what keeps hostile mail inert --------------------------------------------------------
+for (const name of ['mailer-frame', 'mailer-compose-draft']) {
+    vm.runInContext(fs.readFileSync(path.join(root, `js/desktop/apps/${name}.js`), 'utf8'), context);
+}
+
+// The frame shares AuraGo's origin: neither the sandbox nor the document may ever let a mail run.
+const sandbox = context.window.MailerFrame.SANDBOX.split(/\s+/);
+assert.ok(sandbox.includes('allow-same-origin'), 'measuring needs the origin');
+assert.ok(!sandbox.some(token => /^allow-(scripts|forms|top-navigation)/.test(token)), `sandbox: ${sandbox.join(' ')}`);
+const documents = [content.mailDocument({ body: '', css: '', allowRemote: false }), content.mailDocument({ body: '', css: '', allowRemote: true }), context.window.MailerComposeDraft.previewHTML('')];
+for (const html of documents) {
+    for (const rule of ["default-src 'none'", "script-src 'none'", "object-src 'none'", "frame-src 'none'", "connect-src 'none'", "form-action 'none'", "base-uri 'none'"]) assert.ok(html.includes(rule), rule);
+    assert.ok(html.includes('<meta http-equiv="x-dns-prefetch-control" content="off">'), 'no lookups ahead');
+    assert.ok(html.includes('<meta name="referrer" content="no-referrer">'), 'no referrer');
+}
+
+// Style sheets: url() of an accepted address survives, every other way to name a picture does not.
+const address = 'https://pictures.example.org/a.png';
+for (const css of [`url(${address})`, `url("${address}")`, `URL( '${address}' )`]) {
+    assert.equal(content.cleanCSS(`a{background:${css}}`, true), `a{background:url("${address}")}`, css);
+    assert.equal(content.cleanCSS(`a{background:${css}}`, false), 'a{background:none}', css);
+}
+for (const css of ['image("X")', 'IMAGE("X")', 'image ("X")', '-webkit-image("X")', 'im/**/age("X")', 'image/**/("X")', 'i\\mage("X")', 'ima<ge("X")',
+    'image-set("X" 1x)', '-webkit-image-set("X" 1x)', 'Image-Set ("X" 1x)', 'cross-fade("X", red, 50%)', '-webkit-cross-fade("X", "X", 50%)',
+    'src("X")', 'filter("X", blur(1px))', '-webkit-filter("X")', 'element(#a)', '-moz-element(#a)', 'url("X" crossorigin)', 'url(X', 'u/**/rl(//10.0.0.5/a)']) {
+    const cleaned = content.cleanCSS(`a{background:${css.split('X').join(address)}}`, true);
+    assert.ok(!/(?<![a-z])(?:(?:-[a-z]+-)?(?:image|image-set|cross-fade|element|filter)|src)\s*\(/i.test(cleaned), `${css}: ${cleaned}`);
+    assert.ok(!/url\((?!"https:\/\/pictures\.example\.org\/)/i.test(cleaned), `${css}: ${cleaned}`);
+}
+for (const css of ['linear-gradient(red, blue)', 'rgb(1, 2, 3)', 'calc(100% - 4px)']) assert.equal(content.cleanCSS(`a{x:${css}}`, true), `a{x:${css}}`);
+assert.equal(content.cleanCSS('mask-image:none;a::after{content:"image"}', true), 'mask-image:none;a::after{content:"image"}');
+
+// Pictures come from public hosts only.
+for (const url of [address, '//cdn.example.org/a.png', 'http://93.184.216.34/a.png', 'https://lan.example.org/a.png', 'https://home.example.org/a.png', 'https://myfritz.box.example.org/a.png']) {
+    assert.ok(content.remoteURL(url).startsWith('https://'), url);
+}
+for (const host of ['router', 'router.', 'nas.lan', 'nas.lan.', 'NAS.LAN', 'printer.home', 'x.home.arpa', 'x.internal', 'x.intranet', 'x.corp', 'x.private', 'x.localdomain', 'fritz.box', 'fritz.box.', 'box.fritz.box',
+    'nas.local', 'nas.local.', 'localhost', 'a.localhost', '10.0.0.5', '192.168.1.1', '127.1', '2130706433', '[::1]', 'aurago.example']) {
+    assert.equal(content.remoteURL(`http://${host}/a.png`), '', host);
+}
+
 console.log('Mailer view helpers passed');

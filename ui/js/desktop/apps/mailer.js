@@ -10,7 +10,6 @@
     const V = () => window.MailerViews;
     const esc = value => V().esc(value);
     const t = (ctx, key, vars) => V().t(ctx, key, vars);
-    const safeMailHTML = (...args) => V().safeMailHTML(...args);
     const special = inst => inst.view === 'drafts' || inst.view === 'outbox';
 
     function responseItems(value, key) {
@@ -829,5 +828,5 @@
         window.MailerCompose.dispose(windowId);
     }
 
-    window.MailerApp = { render, dispose, safeMailHTML };
+    window.MailerApp = { render, dispose };
 })();

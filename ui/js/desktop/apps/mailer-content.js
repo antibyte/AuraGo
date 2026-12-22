@@ -16,7 +16,9 @@
         return id.trim().replace(/^<|>$/g, '').toLowerCase();
     }
 
-    const LOCAL_HOST = /^(?:localhost|.+\.localhost|.+\.local|0\.0\.0\.0|127(?:\.\d+){3}|10(?:\.\d+){3}|192\.168(?:\.\d+){2}|169\.254(?:\.\d+){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d+){2}|\[.*\])$/;
+    const LOCAL_HOST = /^(?:localhost|0\.0\.0\.0|127(?:\.\d+){3}|10(?:\.\d+){3}|192\.168(?:\.\d+){2}|169\.254(?:\.\d+){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d+){2}|\[.*\])$/;
+    // Names a public resolver does not know: they lead into the reader's own network.
+    const PRIVATE_NAME = /\.(?:localhost|local|lan|home|home\.arpa|internal|intranet|corp|private|localdomain)$|(?:^|\.)fritz\.box$/;
 
     // Only absolute web addresses of other, public hosts. The frame shares AuraGo's origin, so an image
     // on AuraGo's own host (any port: cookies ignore ports) would be requested with the user's session.
@@ -27,7 +29,7 @@
             const url = new URL(raw.startsWith('//') ? 'https:' + raw : raw);
             const host = url.hostname.replace(/\.+$/, '');
             const own = String(window.location.hostname || '').replace(/\.+$/, '');
-            if (!host || host === own || LOCAL_HOST.test(host) || url.username || url.password) return '';
+            if (!host || host === own || LOCAL_HOST.test(host) || PRIVATE_NAME.test(host) || (!host.includes('.') && !host.startsWith('[')) || url.username || url.password) return '';
             url.protocol = 'https:';               // the page policy blocks http images anyway
             return url.href;
         } catch (_) { return ''; }
@@ -39,9 +41,12 @@
             .split(MARK).join('')
             // No escapes, so url( cannot be hidden. No "<", so a style sheet cannot close itself.
             .replace(/[\\<]/g, '')
+            // No comments, so no name can be written around one.
+            .replace(/\/\*[\s\S]*?(?:\*\/|$)/g, '')
             // Renaming every other at-rule (@import above all) cannot be undone by nesting it.
             .replace(/@(?!(?:media|supports|keyframes|-webkit-keyframes)\b)/gi, '@x-')
-            .replace(/(?:-webkit-)?image-set\s*\(/gi, 'none(')
+            // Every other function that takes a picture or an address as a string. Only url() is checked below.
+            .replace(/(?<![a-z0-9_])(?:-[a-z]+-)?(?:image-set|image|cross-fade|element|filter|src)\s*\(/gi, 'none(')
             .replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)"'\s]*))\s*\)/gi, (whole, a, b, c) => {
                 const url = allowRemote ? remoteURL(a ?? b ?? c ?? '') : '';
                 if (!url) return 'none';
@@ -68,9 +73,11 @@
         for (const quote of quotes) {
             if (/^-{3,}\s*(?:forwarded|weitergeleitete)/i.test(quote.textContent.trim())) continue;
             if (!textBefore(content, quote)) continue;          // the mail consists only of the quote
-            const details = document.createElement('details');
-            const summary = document.createElement('summary');
-            const name = document.createElement('span');
+            // The mail's inert document: moving a quote into a live element would start its pictures.
+            const inert = content.ownerDocument;
+            const details = inert.createElement('details');
+            const summary = inert.createElement('summary');
+            const name = inert.createElement('span');
             name.textContent = label || 'Quoted message';
             summary.append(name);
             quote.replaceWith(details);
@@ -134,7 +141,9 @@
 
     function mailDocument({ body, css, allowRemote, view }) {
         const images = allowRemote ? 'blob: https:' : 'blob:';
-        return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${images}; style-src 'unsafe-inline'; font-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none';"><meta name="referrer" content="no-referrer"><style>${css}</style></head><body><div class="aura-mail" data-view="${Number(view) || 0}">${body}</div></body></html>`;
+        // The frame has allow-same-origin so that it can be measured; a script in it would be AuraGo's own.
+        // Sandbox (no allow-scripts) and this policy each forbid that on their own.
+        return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; object-src 'none'; frame-src 'none'; img-src ${images}; style-src 'unsafe-inline'; font-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none';"><meta name="referrer" content="no-referrer"><meta http-equiv="x-dns-prefetch-control" content="off"><style>${css}</style></head><body><div class="aura-mail" data-view="${Number(view) || 0}">${body}</div></body></html>`;
     }
 
     const PAPER_CSS = 'html{color-scheme:light;background:#fff}body{margin:0;font:15px/1.6 system-ui,sans-serif;color:#252a33;overflow-wrap:anywhere}.aura-mail{padding:20px 22px}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap}blockquote{margin-left:0;padding-left:14px;border-left:3px solid #c2cbd6;color:#566274}details{margin:8px 0}summary{cursor:pointer;color:#566274;font-size:13px;font-weight:600}';
@@ -292,5 +301,5 @@
         return null;
     }
 
-    window.MailerContent = { cleanMailBody, mailDocument, safeMailHTML, mailSurface, hasRemoteImages, normalizeContentID, messageText, plainBody, oneTimeCode };
+    window.MailerContent = { cleanMailBody, cleanCSS, remoteURL, mailDocument, safeMailHTML, mailSurface, hasRemoteImages, normalizeContentID, messageText, plainBody, oneTimeCode };
 })();
