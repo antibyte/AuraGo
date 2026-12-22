@@ -36,8 +36,7 @@ func TestVirtualDesktopFirstPartyJSFilesStayBelowLineBudget(t *testing.T) {
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "pixel-selection.js")):  true,
 		// 2026-11-27: grew past the budget between 2026-11-20 and 2026-11-26 and turned CI red. Listed so the gate
 		// guards every other file again; each of these is due a split (remove the entry when it is below 1100).
-		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "audio-player-visualizer.js")):    true,
-		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "audio-player.js")):               true,
+		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "audio-player-visualizer-2d.js")): true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "software-store.js")):             true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "synth-studio.js")):               true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "synth-studio-fx.js")):            true,

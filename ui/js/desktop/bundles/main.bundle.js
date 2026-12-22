@@ -11964,7 +11964,7 @@
             calculator: { width: 380, height: 640 },
             todo: { width: 900, height: 600 },
             'music-player': { width: 430, height: 260 },
-            'audio-player': { width: 880, height: 600 },
+            'audio-player': { width: 1180, height: 760 },
             radio: { width: 960, height: 660 },
             'personal-radio': { width: 1060, height: 780 },
             'rtl-sdr': { width: 1000, height: 760 },
@@ -28515,7 +28515,7 @@ function renderNetworkCamerasWidget(container, widget) {
                 return;
             }
             if (typeof window.AudioPlayerApp.render === 'function') {
-                const ctx = Object.assign({}, context || {}, { esc, api, t, iconMarkup, mediaPreviewURL, mediaPreviewKind, setWindowMenus, clearWindowMenus, registerWindowCleanup, openApp, confirmDialog, promptDialog });
+                const ctx = Object.assign({}, context || {}, desktopFileDialogContext('audio-player'), { esc, api, t, iconMarkup, mediaPreviewURL, mediaPreviewKind, setWindowMenus, clearWindowMenus, registerWindowCleanup, openApp, confirmDialog, promptDialog, showContextMenu, readonly: desktopReadonly() });
                 return window.AudioPlayerApp.render(contentEl(id), id, ctx);
             }
         }

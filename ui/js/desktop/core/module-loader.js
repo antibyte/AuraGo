@@ -350,9 +350,22 @@
         'audio-player': {
             styles: appStyles('/css/desktop-app-audio-player.css'),
             scripts: [
+                '/js/desktop/apps/audio-player-kit.js',
                 '/js/desktop/apps/audio-player-tags.js',
+                '/js/desktop/apps/audio-player-library.js',
+                '/js/desktop/apps/audio-player-viz-signal.js',
+                '/js/desktop/apps/audio-player-viz-gl.js',
+                '/js/desktop/apps/audio-player-viz-cosmos.js',
+                '/js/desktop/apps/audio-player-viz-matter.js',
+                '/js/desktop/apps/audio-player-viz-worlds.js',
+                '/js/desktop/apps/audio-player-viz-shapes.js',
                 '/js/desktop/apps/audio-player-visualizer.js',
                 '/js/desktop/apps/audio-player-eq.js',
+                '/js/desktop/apps/audio-player-engine.js',
+                '/js/desktop/apps/audio-player-list.js',
+                '/js/desktop/apps/audio-player-wave.js',
+                '/js/desktop/apps/audio-player-views.js',
+                '/js/desktop/apps/audio-player-panels.js',
                 '/js/desktop/apps/audio-player.js'
             ]
         },
