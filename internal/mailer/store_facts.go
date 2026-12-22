@@ -20,10 +20,11 @@ const (
 )
 
 // filesFrom is true when a JSON document lists more attachments than embedded
-// pictures; recipientsFrom joins its to and cc addresses.
+// pictures; an entry that is no object counts as a file, because an error here
+// would keep the mail from being stored. recipientsFrom joins to and cc.
 func filesFrom(doc, count, list string) string {
 	return fmt.Sprintf(`max(coalesce(json_extract(%[1]s,'%[2]s'),0),coalesce(json_array_length(%[1]s,'%[3]s'),0))
->(SELECT count(*) FROM json_each(%[1]s,'%[3]s') a WHERE json_extract(a.value,'$.inline')=1)`, doc, count, list)
+>(SELECT count(*) FROM json_each(%[1]s,'%[3]s') a WHERE CASE WHEN a.type='object' THEN json_extract(a.value,'$.inline')=1 ELSE 0 END)`, doc, count, list)
 }
 
 func recipientsFrom(doc, to, cc string) string {

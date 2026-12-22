@@ -232,3 +232,46 @@ func TestMessageFactsFollowEveryWriteAndDelete(t *testing.T) {
 	}
 	want("snapshot", map[string]string{})
 }
+
+func TestOddAttachmentEntryDoesNotKeepMailFromBeingStored(t *testing.T) {
+	ctx := context.Background()
+	store := factsStore(t)
+	stored, err := store.PutMessages(ctx, []Message{{AccountID: "a", FolderID: "in", RemoteID: "1", ThreadID: "t", From: "sender@example.test", Date: time.Now()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for body, want := range map[string]int{
+		`{"attachments":["a.pdf"]}`:               1,
+		`{"attachments":[null,7],"to":"x"}`:       1,
+		`{"attachments":[{"inline":true}]}`:       0,
+		`{"attachments":"x","to":{"a":["b",{}]}}`: 0,
+		`[]`: 0,
+		`7`:  0,
+		`{`:  0,
+	} {
+		if _, err := store.db.Exec("UPDATE mailer_messages SET body=? WHERE id=?", []byte(body), stored[0].ID); err != nil {
+			t.Fatalf("store body %s: %v", body, err)
+		}
+		facts := func(step string) {
+			t.Helper()
+			var got int
+			if err := store.db.QueryRow("SELECT has_files FROM mailer_message_facts").Scan(&got); err != nil || got != want {
+				t.Errorf("%s, body %s: has files %d, want %d (%v)", step, body, got, want, err)
+			}
+		}
+		facts("written")
+		if _, err := store.db.Exec("DELETE FROM mailer_message_facts"); err != nil {
+			t.Fatal(err)
+		}
+		store.factsComplete.Store(false)
+		where, args := messageWhere(MessageQuery{HasAttachments: true}, false)
+		var found int
+		if err := store.db.QueryRow("SELECT count(*) FROM mailer_messages m WHERE "+where, args...).Scan(&found); err != nil || found != want {
+			t.Errorf("filter before filling, body %s: found %d, want %d (%v)", body, found, want, err)
+		}
+		if err := store.FillMessageFacts(ctx); err != nil {
+			t.Fatalf("fill body %s: %v", body, err)
+		}
+		facts("filled")
+	}
+}
