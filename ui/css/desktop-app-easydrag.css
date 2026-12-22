@@ -450,7 +450,7 @@ textarea.ed-input { resize: vertical; line-height: 1.45; }
 
 .ed-switch {
     position: relative; display: inline-block; width: 36px; height: 20px; flex: none; padding: 0;
-    border: 0; border-radius: 999px; background: var(--ed-border-strong); cursor: pointer;
+    border: 0; border-radius: 999px; background: color-mix(in srgb, var(--ed-muted) 70%, var(--ed-panel)); cursor: pointer;
     transition: background var(--ed-base) var(--ed-ease);
 }
 .ed-switch > span {
@@ -1094,7 +1094,8 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .desktop-body[data-theme="windows_xp"] .ed-node { gap: 8px; }
 .desktop-body[data-theme="windows_xp"] .ed-node-label { letter-spacing: -0.022em; }
 /* a trigger starts the flow: its left side is fully round and a small bolt sits before it */
-.ed-node.is-trigger { border-radius: var(--ed-radius-trigger) var(--ed-node-radius) var(--ed-node-radius) var(--ed-radius-trigger); }
+/* Longhands: a theme may set --ed-node-radius to several values, which a border-radius shorthand would reject as a whole. */
+.ed-node.is-trigger { border-top-left-radius: var(--ed-radius-trigger); border-bottom-left-radius: var(--ed-radius-trigger); }
 .ed-node-bolt { position: absolute; left: -19px; top: 50%; display: grid; margin-top: -7px; color: var(--ed-muted); pointer-events: none; }
 .ed-node-bolt .ed-icon { width: 14px; height: 14px; fill: currentColor; }
 .ed-node.is-disabled { border-style: dashed; box-shadow: none; }
