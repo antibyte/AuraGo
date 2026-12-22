@@ -1,0 +1,118 @@
+/* Mailer: settings sheet, accounts, records and rules. */
+
+.vd-mailer-folder-mapping { flex-basis: 100%; padding-top: 5px; border-top: 1px solid var(--mail-border); }
+.vd-mailer-folder-mapping summary { color: var(--mail-muted); font-size: 11px; cursor: pointer; }
+.vd-mailer-folder-mapping > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 12px; padding: 9px 2px; }
+.vd-mailer-folder-mapping label { display: flex; flex-direction: column; gap: 4px; min-width: 0; color: var(--mail-muted); font-size: 11px; }
+.vd-mailer-folder-mapping select {
+    min-width: 0;
+    max-width: 100%;
+    padding: 5px 7px;
+    border: 1px solid var(--vd-mat-field-border, var(--mail-border));
+    border-radius: var(--vd-mat-field-radius, var(--mail-radius-xs));
+    background: var(--mail-field);
+    box-shadow: var(--vd-mat-field-shadow, none);
+}
+
+/* Settings overlay ------------------------------------------------------ */
+.vd-mailer-settings {
+    position: absolute;
+    z-index: 5;
+    inset: 62px 0 24px;
+    overflow: auto;
+    padding: 20px clamp(16px, 3vw, 34px);
+    background: var(--mail-canvas);
+    box-shadow: 0 0 0 1px var(--mail-border), var(--mail-shadow-pop);
+}
+.vd-mailer-settings-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.vd-mailer-settings-head h2 { margin: 1px 0 14px; font-family: var(--vd-mat-heading-font, inherit); font-size: 21px; font-weight: var(--vd-mat-heading-weight, 680); letter-spacing: var(--vd-mat-heading-tracking, -.015em); text-transform: var(--vd-mat-heading-transform, none); color: var(--vd-mat-heading-color, inherit); }
+.vd-mailer-settings-tabs { display: flex; gap: 4px; margin: 0 0 18px; border-bottom: 1px solid var(--mail-border); }
+.vd-mailer-settings-tabs button {
+    padding: 9px 14px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: var(--mail-radius-xs) var(--mail-radius-xs) 0 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--mail-muted);
+    font-weight: 600;
+    cursor: pointer;
+    transition: color .14s var(--mail-ease), border-color .14s var(--mail-ease);
+}
+.vd-mailer-settings-tabs button:hover { color: var(--mail-text); }
+.vd-mailer-settings-tabs button[aria-selected="true"] { border-color: var(--mail-accent); color: var(--mail-accent); }
+.vd-mailer-settings-toolbar, .vd-mailer-form-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.vd-mailer-create-account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.vd-mailer-source, .vd-mailer-account-setting, .vd-mailer-record {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 13px 14px;
+    margin-bottom: 8px;
+    border: 1px solid var(--vd-mat-card-border, var(--mail-border));
+    border-radius: var(--vd-mat-card-radius, var(--mail-radius-sm));
+    background: var(--mail-card);
+    box-shadow: var(--vd-mat-card-shadow, none);
+}
+.vd-mailer-source > div, .vd-mailer-account-setting > div:first-child, .vd-mailer-record > div:first-child { min-width: 0; }
+.vd-mailer-source small, .vd-mailer-account-setting small, .vd-mailer-record small { display: block; color: var(--mail-muted); }
+.vd-mailer-source p, .vd-mailer-account-setting p { margin: 5px 0 0; color: var(--mail-muted); }
+.vd-mailer-account-setting-controls, .vd-mailer-source-actions, .vd-mailer-record > div:last-child { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+.vd-mailer-inline-check { display: inline-flex; align-items: center; gap: 6px; color: var(--mail-muted); font-size: 11.5px; }
+.vd-mailer-connected { color: var(--mail-success); }
+.vd-mailer-oauth-guidance {
+    margin-top: 20px;
+    padding: 16px;
+    border: 1px solid var(--mail-line-v1);
+    border-radius: var(--mail-radius);
+    background: var(--mail-soft-v1);
+}
+.vd-mailer-oauth-guidance p { max-width: 850px; color: var(--mail-muted); }
+.vd-mailer-oauth-status { margin: 10px 0 0; color: var(--mail-muted); font-size: 12px; }
+.vd-mailer-settings-content { min-width: 0; }
+.vd-mailer-source-list, .vd-mailer-connected-list { margin: 18px 0; }
+.vd-mailer-source-rights { display: flex; flex-wrap: wrap; gap: 5px 12px; color: var(--mail-muted); font-size: 10.5px; }
+.vd-mailer-source-rights span { white-space: nowrap; }
+.vd-mailer-empty-copy { color: var(--mail-muted); }
+.vd-mailer-account-form, .vd-mailer-record-form { max-width: 800px; padding: 8px 0; }
+.vd-mailer-account-form > label, .vd-mailer-record-form > label, .vd-mailer-form-grid label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 10px 0;
+    color: var(--mail-muted);
+    font-size: 11.5px;
+}
+.vd-mailer-account-form input, .vd-mailer-record-form input, .vd-mailer-record-form textarea, .vd-mailer-record-form select, .vd-mailer-account-form select {
+    width: 100%;
+    min-height: 36px;
+    padding: 8px 11px;
+    border: 1px solid var(--vd-mat-field-border, var(--mail-border));
+    border-radius: var(--vd-mat-field-radius, var(--mail-radius-xs));
+    background: var(--mail-field);
+    box-shadow: var(--vd-mat-field-shadow, none);
+    transition: border-color .14s var(--mail-ease), box-shadow .14s var(--mail-ease);
+}
+.vd-mailer-account-form input:focus, .vd-mailer-record-form input:focus, .vd-mailer-record-form textarea:focus, .vd-mailer-record-form select:focus, .vd-mailer-account-form select:focus {
+    border-color: var(--mail-line-v1);
+    box-shadow: 0 0 0 3px var(--mail-soft-v1);
+}
+.vd-mailer-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+.vd-mailer-account-form small, .vd-mailer-secret-note { color: var(--mail-muted); }
+.vd-mailer-account-form fieldset, .vd-mailer-record-form fieldset {
+    margin: 16px 0;
+    padding: 14px;
+    border: 1px solid var(--vd-mat-card-border, var(--mail-border));
+    border-radius: var(--vd-mat-card-radius, var(--mail-radius-sm));
+    background: var(--mail-card);
+    box-shadow: var(--vd-mat-card-shadow, none);
+}
+.vd-mailer-rule-snooze { display: flex; align-items: center; gap: 10px; margin-top: 9px; color: var(--mail-muted); }
+.vd-mailer-rule-snooze input { min-width: 0; padding: 6px; border: 1px solid var(--vd-mat-field-border, var(--mail-border)); border-radius: var(--vd-mat-field-radius, var(--mail-radius-xs)); background: var(--vd-mat-field, var(--mail-bg)); box-shadow: var(--vd-mat-field-shadow, none); }
+@container mailer (max-width: 719px) {
+    .vd-mailer-settings { inset: 58px 0 24px; padding: 14px; }
+    .vd-mailer-source, .vd-mailer-account-setting, .vd-mailer-record { align-items: flex-start; flex-direction: column; }
+    .vd-mailer-account-setting-controls { justify-content: flex-start; }
+    .vd-mailer-form-grid, .vd-mailer-assist-grid { grid-template-columns: minmax(0, 1fr); }
+}

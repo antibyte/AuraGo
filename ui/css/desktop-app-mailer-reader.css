@@ -1,0 +1,196 @@
+/* Mailer: reading pane and conversation. */
+
+/* Reader ---------------------------------------------------------------- */
+/* The reader hands the whole pane to the message body. The mail frame grows
+   with the column instead of floating in a fixed 210px strip, so a thread is
+   read in the space that is actually there. */
+/* The reading pane is a recessed well. It keeps the flat well colour (no texture) so the sticky head, which paints the
+   same colour, never shows a seam while the message scrolls underneath. */
+.vd-mailer-reader { display: flex; flex-direction: column; padding: 0 22px 28px; background: var(--vd-mat-well-color, var(--mail-bg)); }
+.vd-mailer-reader-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex: 0 0 auto;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 18px 0 14px;
+    border-bottom: 1px solid var(--mail-border);
+    background: var(--vd-mat-well-color, var(--mail-bg));
+}
+.vd-mailer-reader-subject { flex: 1 1 140px; min-width: 0; }
+.vd-mailer-reader-subject h2 { margin: 0; font-family: var(--vd-mat-heading-font, inherit); font-size: 20px; font-weight: var(--vd-mat-heading-weight, 680); letter-spacing: var(--vd-mat-heading-tracking, -.015em); text-transform: var(--vd-mat-heading-transform, none); color: var(--vd-mat-heading-color, inherit); line-height: 1.25; overflow-wrap: anywhere; }
+.vd-mailer-reader-subject p { display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0 0; }
+.vd-mailer-label-chip {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--mail-soft-v1);
+    color: var(--mail-accent);
+    font-size: 10.5px;
+    font-weight: 620;
+}
+.vd-mailer-reader-actions { display: flex; align-items: center; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.vd-mailer-reader-actions button { min-height: 30px; padding: 4px 10px; font-size: 11.5px; }
+.vd-mailer-reader-action-group { display: inline-flex; align-items: center; gap: 4px; }
+.vd-mailer-reader-action-group + .vd-mailer-reader-action-group { padding-left: 8px; border-left: 1px solid var(--mail-border); }
+.vd-mailer-reader-action--icon { width: 30px; min-width: 30px; padding: 0; }
+.vd-mailer-reader-action .vd-mailer-icon { width: 15px; height: 15px; flex-basis: 15px; }
+.vd-mailer-reader-action--icon .vd-mailer-icon { width: 16px; height: 16px; flex-basis: 16px; }
+.vd-mailer-reader-back { gap: 6px; }
+.vd-mailer-reader-actions .vd-mailer-reader-back { display: none; }
+.vd-mailer-reader-back .vd-mailer-icon { width: 15px; height: 15px; flex-basis: 15px; }
+.vd-mailer-message {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--mail-border);
+}
+.vd-mailer-message:last-of-type { border-bottom: 0; }
+.vd-mailer-message-stack { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.vd-mailer-message-head { display: flex; align-items: center; gap: 11px; }
+.vd-mailer-message-meta { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.vd-mailer-message-meta b { overflow-wrap: anywhere; font-size: 13px; }
+.vd-mailer-message-meta span, .vd-mailer-message-head time { color: var(--mail-muted); font-size: 11.5px; }
+.vd-mailer-message-head time { font-variant-numeric: tabular-nums; }
+.vd-mailer-sender-address { color: var(--mail-muted); font-size: 10.5px; }
+.vd-mailer-sender-address summary { width: fit-content; cursor: pointer; }
+.vd-mailer-sender-address span { display: block; overflow-wrap: anywhere; }
+.vd-mailer-message-head .vd-mailer-reader-star {
+    min-width: 30px;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    box-shadow: none;
+    color: var(--mail-muted);
+    font-size: 18px;
+    cursor: pointer;
+}
+.vd-mailer-message-head .vd-mailer-reader-star:hover { background: var(--vd-mat-hover, var(--mail-surface-hover)); }
+.vd-mailer-message-head .vd-mailer-reader-star[aria-pressed="true"] { color: #eabf69; }
+.vd-mailer-message-body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 210px; padding: 14px 0 4px; overflow-wrap: anywhere; }
+.vd-mailer-plain-body {
+    flex: 1 1 auto;
+    min-height: 210px;
+    margin: 0;
+    max-width: 78ch;
+    padding: 14px 16px;
+    border: 1px solid var(--vd-mat-card-border, var(--mail-border));
+    border-radius: var(--vd-mat-card-radius, var(--mail-radius-sm));
+    background: var(--mail-card);
+    box-shadow: var(--vd-mat-card-shadow, none);
+    font: 13px/1.62 ui-monospace, "Cascadia Code", Consolas, monospace;
+    white-space: pre-wrap;
+    overflow: auto;
+}
+.vd-mailer-html-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 210px;
+    overflow: hidden;
+    border: 1px solid var(--mail-border);
+    border-radius: var(--mail-radius-sm);
+    background: #fff;
+    box-shadow: var(--mail-shadow);
+}
+.vd-mailer-html-wrap iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+.vd-mailer-remote-warning, .vd-mailer-message-notice {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin: 12px 0 0;
+    padding: 8px 11px;
+    border: 1px solid var(--mail-border);
+    border-radius: var(--mail-radius-xs);
+    background: var(--mail-surface);
+    color: var(--mail-muted);
+    font-size: 11.5px;
+}
+.vd-mailer-remote-warning button, .vd-mailer-message-attachments a, .vd-mailer-message footer button { color: var(--mail-accent); }
+.vd-mailer-message-attachments { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
+.vd-mailer-message-attachments a {
+    display: block;
+    padding: 7px 11px;
+    border: 1px solid var(--vd-mat-btn-border, var(--mail-border));
+    border-radius: var(--vd-mat-btn-radius, var(--mail-radius-xs));
+    background: var(--mail-btn);
+    box-shadow: var(--vd-mat-btn-shadow, none);
+    color: var(--vd-mat-btn-text, var(--mail-accent));
+    text-decoration: none;
+    transition: border-color .14s var(--mail-ease), background-color .14s var(--mail-ease);
+}
+.vd-mailer-message-attachments a:hover { border-color: var(--mail-line-v1); background: var(--vd-mat-btn-hover, var(--mail-surface-hover)); }
+.vd-mailer-message-attachments small { color: var(--vd-mat-btn-text, var(--mail-muted)); }
+.vd-mailer-message footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 11px; color: var(--mail-muted); font-size: 11.5px; }
+.vd-mailer-message-replies { display: inline-flex; gap: 4px; margin-left: auto; }
+.vd-mailer-message .vd-mailer-message-replies button { min-height: 28px; border: 1px solid var(--mail-border); background: var(--mail-btn); color: var(--mail-text); }
+.vd-mailer-message .vd-mailer-message-replies button:hover { background: var(--mail-soft-v1); }
+.vd-mailer-message footer button { min-height: unset; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.vd-mailer-empty, .vd-mailer-empty-reader, .vd-mailer-reader-loading {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 6px;
+    min-height: 200px;
+    padding: 28px;
+    color: var(--mail-muted);
+    text-align: center;
+}
+.vd-mailer-reader > .vd-mailer-empty, .vd-mailer-reader > .vd-mailer-empty-reader,
+.vd-mailer-reader > .vd-mailer-reader-loading { margin: auto 0; }
+.vd-mailer-empty > span, .vd-mailer-empty-reader > span { color: var(--mail-accent); font-size: 30px; }
+.vd-mailer-empty p, .vd-mailer-empty-reader p { margin: 4px 0; max-width: 46ch; }
+.vd-mailer-empty-badge {
+    display: grid;
+    place-items: center;
+    width: 62px;
+    height: 62px;
+    margin-bottom: 10px;
+    border-radius: 50%;
+    background: var(--mail-soft-v1);
+    color: var(--mail-accent) !important;
+    font-size: 26px !important;
+    box-shadow: 0 10px 26px -18px color-mix(in srgb, var(--mail-accent) 80%, transparent);
+}
+/* The automation report is a side detail: it may scroll inside its own box
+   instead of squeezing the mail body out of the reader. */
+.vd-mailer-rule-runs {
+    margin: 9px 0 0;
+    padding: 10px 12px;
+    max-height: 240px;
+    overflow: auto;
+    border: 1px solid var(--vd-mat-card-border, var(--mail-border));
+    border-radius: var(--vd-mat-card-radius, var(--mail-radius-sm));
+    background: var(--mail-card);
+    box-shadow: var(--vd-mat-card-shadow, none);
+    color: var(--mail-text);
+}
+.vd-mailer-rule-runs:empty { display: none; }
+.vd-mailer-rule-runs h3 { margin: 0 0 7px; font-size: 13px; }
+.vd-mailer-rule-runs ul { display: grid; gap: 9px; margin: 0; padding-left: 18px; }
+.vd-mailer-rule-runs li { padding-left: 2px; }
+.vd-mailer-rule-runs li > b { margin-right: 8px; }
+.vd-mailer-rule-runs li > small { color: var(--mail-muted); }
+.vd-mailer-rule-runs li > p { margin: 6px 0; color: var(--mail-danger); overflow-wrap: anywhere; }
+.vd-mailer-rule-run-error { color: var(--mail-danger); }
+.vd-mailer-rule-run-diagnostic { margin: 5px 0; color: var(--mail-muted); font-size: 11.5px; }
+.vd-mailer-rule-run-diagnostic summary { cursor: pointer; }
+.vd-mailer-rule-run-diagnostic p { margin: 5px 0; overflow-wrap: anywhere; }
+.vd-mailer-rule-runs li > button { margin-top: 4px; }
+@container mailer (max-width: 1099px) {
+    .vd-mailer-reader { grid-column: 3; grid-row: 2; }
+}
+@container mailer (max-width: 719px) {
+    .vd-mailer-reader { position: absolute; inset: 0; z-index: 2; display: none; width: 100%; height: 100%; padding: 0 14px 20px; border: 0; background: var(--vd-mat-well-color, var(--mail-bg)); }
+    .vd-mailer.has-active-reader .vd-mailer-reader { display: flex; flex-direction: column; }
+    .vd-mailer-reader-head { flex-direction: column; gap: 10px; padding: 12px 0; }
+    .vd-mailer-reader-subject { flex: 0 1 auto; }
+    .vd-mailer-reader-actions { width: 100%; justify-content: flex-start; }
+    .vd-mailer-reader-actions .vd-mailer-reader-back { display: inline-flex; }
+}

@@ -211,8 +211,8 @@
             const workspace = inst.host.querySelector('[data-mailer-workspace]');
             const computed = getComputedStyle(workspace);
             const vars = {
-                side: parseInt(computed.getPropertyValue('--mail-side')) || 230,
-                list: parseInt(computed.getPropertyValue('--mail-list')) || 360
+                side: parseInt(computed.getPropertyValue('--mail-side-w')) || 230,
+                list: parseInt(computed.getPropertyValue('--mail-list-w')) || 360
             };
             inst.resizeState = { pointerId: event.pointerId, which, startX: event.clientX, original: vars[which], handle: event.currentTarget };
             event.currentTarget.setPointerCapture(event.pointerId);
@@ -220,11 +220,11 @@
                 if (!inst.resizeState || current.pointerId !== inst.resizeState.pointerId) return;
                 const delta = current.clientX - inst.resizeState.startX;
                 const next = clamp(inst.resizeState.original + delta, which === 'side' ? 170 : 260, which === 'side' ? 340 : 600);
-                workspace.style.setProperty(which === 'side' ? '--mail-side' : '--mail-list', next + 'px');
+                workspace.style.setProperty(which === 'side' ? '--mail-side-w' : '--mail-list-w', next + 'px');
             };
             const end = current => {
                 if (!inst.resizeState || current.pointerId !== inst.resizeState.pointerId) return;
-                const endValue = parseInt(getComputedStyle(workspace).getPropertyValue(which === 'side' ? '--mail-side' : '--mail-list'));
+                const endValue = parseInt(getComputedStyle(workspace).getPropertyValue(which === 'side' ? '--mail-side-w' : '--mail-list-w'));
                 savePrefs(Object.assign(localPrefs(), { [which]: endValue }));
                 document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', end); inst.resizeState = null;
             };
@@ -234,7 +234,7 @@
         function resizeKeyboard(inst, which, delta) {
             const workspace = inst.host.querySelector('[data-mailer-workspace]');
             const key = which === 'side' ? 'side' : 'list';
-            const prop = key === 'side' ? '--mail-side' : '--mail-list';
+            const prop = key === 'side' ? '--mail-side-w' : '--mail-list-w';
             const current = parseInt(getComputedStyle(workspace).getPropertyValue(prop)) || (key === 'side' ? 230 : 360);
             const next = clamp(current + delta, key === 'side' ? 170 : 260, key === 'side' ? 340 : 600);
             workspace.style.setProperty(prop, next + 'px');
@@ -244,8 +244,8 @@
         function restoreSizes(inst) {
             const prefs = localPrefs();
             const workspace = inst.host.querySelector('[data-mailer-workspace]');
-            if (prefs.side) workspace.style.setProperty('--mail-side', clamp(prefs.side, 170, 340) + 'px');
-            if (prefs.list) workspace.style.setProperty('--mail-list', clamp(prefs.list, 260, 600) + 'px');
+            if (prefs.side) workspace.style.setProperty('--mail-side-w', clamp(prefs.side, 170, 340) + 'px');
+            if (prefs.list) workspace.style.setProperty('--mail-list-w', clamp(prefs.list, 260, 600) + 'px');
         }
 
         // List density is a per-desktop preference, not a server setting. The
