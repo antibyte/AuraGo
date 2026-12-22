@@ -1,11 +1,29 @@
-// Mailer list: list head, filter pills, keyed rows, drafts and outbox, selection bar and footer.
+// Mailer list: list head, filter pills, keyed rows, selection bar and footer.
 (function () {
     'use strict';
 
     const BAR = [['archive', 'restore'], ['trash', 'delete'], ['junk'], ['snooze', 'unsnooze'], ['move'], ['label_add'], ['mark_read', 'mark_unread'], ['star', 'unstar']];
+    // Pairs that stay reachable only through the "more" button, and the order in which others follow them.
+    const MENU_ONLY = new Set(['junk', 'star']);
+    const GIVE_WAY = ['label_add', 'move', 'mark_read', 'snooze', 'trash'];
+    const ROW = [['archive', 'restore'], ['trash', 'delete'], ['snooze', 'unsnooze'], ['mark_read', 'mark_unread']];
     const QUICK = [['unread', 'unread', 'unread'], ['starred', 'starred', 'star'], ['has_attachments', 'list_filter_attachments', 'attach']];
     const PICKED = new Set(['snooze', 'move', 'label_add', 'label_remove']);
     const PLACES = { archive: 'archive', trash: 'trash', deleted: 'trash', junk: 'junk' };
+    const IMAGE = /\.(?:png|jpe?g|gif|webp|bmp|heic|heif|avif)$/i;
+    const EASE = 'cubic-bezier(.2,.8,.2,1)';
+
+    // A row that comes back or arrives opens the way it closed.
+    function expand(node) {
+        if (window.MailerFeedback.reduced() || !node.animate || !node.isConnected) return;
+        const style = getComputedStyle(node), height = node.offsetHeight;
+        node.style.overflow = 'hidden';
+        const animation = node.animate([
+            { height: '0px', paddingTop: '0px', paddingBottom: '0px', marginBottom: '0px', opacity: 0 },
+            { height: height + 'px', paddingTop: style.paddingTop, paddingBottom: style.paddingBottom, marginBottom: style.marginBottom, opacity: 1 }
+        ], { duration: 180, easing: EASE });
+        animation.onfinish = animation.oncancel = () => { node.style.overflow = ''; };
+    }
 
     // wanted: [{ key, html }] in order. An unchanged row keeps its node, its focus and its scroll position.
     function reconcile(root, wanted, state, leaving) {
@@ -64,6 +82,8 @@
         const locale = () => document.documentElement.lang || undefined;
         const special = () => inst.view === 'drafts' || inst.view === 'outbox';
         const searching = () => !!(inst.query || Object.keys(inst.filters).length);
+        const fine = () => !window.matchMedia('(pointer: coarse)').matches;
+        const stars = new Map();       // thread id -> starred as last painted, for the sparks
 
         function put(node, markup) {
             if (drawn.get(node) === markup) return false;
@@ -79,7 +99,8 @@
         const stamp = value => V.smartDate(value, { locale: locale(), timezone: inst.state.timezone });
         const whole = value => V.formatDate(value, inst.state.timezone);
         const folderOf = item => (inst.state.folders || []).find(folder => folder.id === item.folder_id);
-        const recipients = list => (list || []).filter(Boolean).map(V.displayName).join(', ');
+        const fileTag = text => `<span class="vd-mailer-file-tag" title="${esc(text)}">${icon('attach', 13)}<span>${esc(text)}</span></span>`;
+        const other = window.MailerListSpecial.create(inst, { stamp, whole, fileTag });
 
         // ---- head -----------------------------------------------------------------------------
 
@@ -96,10 +117,17 @@
             return inbox ? inst.app.folderUnread(inst.accountId, inbox.id) : null;
         }
 
+        // Long words: the pills give up their icons before they are cut off.
+        function fitPills() {
+            pills.classList.remove('is-tight');
+            if (pills.scrollWidth > pills.clientWidth + 1) pills.classList.add('is-tight');
+        }
+
         function paintHead() {
             const unread = unreadHere();
             const account = inst.accountId && !inst.scopeAccountId ? inst.state.accounts.find(item => item.id === inst.accountId) : null;
-            put(title, `<h2>${esc(viewName())}</h2><span>${esc([account ? account.name || account.address : '', unread ? t(inst.ctx, 'list_unread_count', { count: unread }) : ''].filter(Boolean).join(' · '))}</span>
+            const line = [account ? account.name || account.address : '', unread ? t(inst.ctx, 'list_unread_count', { count: unread }) : ''].filter(Boolean).join(' · ');
+            put(title, `<h2 title="${esc(viewName())}">${esc(viewName())}</h2><span title="${esc(line)}">${esc(line)}</span>
                 <button type="button" class="vd-mailer-icon-button" data-list-more aria-haspopup="menu" aria-expanded="false" title="${esc(t(inst.ctx, 'list_more'))}" aria-label="${esc(t(inst.ctx, 'list_more'))}">${icon('more')}</button>`);
             const usable = !special() && !inst.remoteSearch;
             pills.hidden = !usable;
@@ -108,49 +136,95 @@
                 const fixed = inst.view === field;
                 return `<button type="button" class="vd-mailer-pill" data-quick-filter="${field}" aria-pressed="${fixed || !!inst.filters[field]}" ${fixed ? 'disabled' : ''}>${icon(name, 14)}<span>${esc(t(inst.ctx, key))}</span></button>`;
             }).join('')}`);
+            fitPills();
         }
 
         // ---- rows -----------------------------------------------------------------------------
 
-        function chips(item) {
-            const names = V.labelNames(item, inst.state).slice(0, 2);
-            const files = (item.attachments || []).slice(0, 2);
-            const count = Number(item.attachment_count) || 0;
-            const file = text => `<span class="vd-mailer-file-tag">${icon('attach', 13)}<span>${esc(text)}</span></span>`;
-            const out = files.map(entry => file(entry.filename));
-            if (!files.length && count) out.push(file(tn(inst.ctx, 'list_attachments', count)));
-            out.push(...names.map(name => `<span class="vd-mailer-tag">${esc(name)}</span>`));
+        function fileChips(item) {
+            const files = item.attachments || [];
+            const count = Math.max(Number(item.attachment_count) || 0, files.length);
+            if (!count) return [];
+            if (!files.length) return [fileTag(tn(inst.ctx, 'list_attachments', count))];
+            if (count > 2 && files.every(file => IMAGE.test(file.filename))) return [fileTag(t(inst.ctx, 'list_images_many', { count }))];
+            const out = files.slice(0, 2).map(file => fileTag(file.filename));
+            if (count > 2) out.push(`<span class="vd-mailer-file-tag is-more" title="${esc(tn(inst.ctx, 'list_attachments', count))}">+${count - 2}</span>`);
+            return out;
+        }
+
+        function chips(item, names) {
+            const out = fileChips(item);
+            // Narrow lists have no room for two file names and a label: they count the files instead.
+            const count = Math.max(Number(item.attachment_count) || 0, (item.attachments || []).length);
+            const summed = names.length && out.length > 1;
+            if (summed) out.push(fileTag(tn(inst.ctx, 'list_attachments', count)).replace('vd-mailer-file-tag', 'vd-mailer-file-tag is-sum'));
+            out.push(...names.map(name => `<span class="vd-mailer-tag" style="--c:${V.labelColour(name)}" title="${esc(name)}"><span>${esc(name)}</span></span>`));
             const place = PLACES[inst.queue.pendingKind(item.id)] || (['all', 'starred', 'snoozed'].includes(inst.view) ? PLACES[folderOf(item)?.kind] : '');
-            if (place) out.push(`<span class="vd-mailer-tag vd-mailer-place-tag">${esc(t(inst.ctx, place))}</span>`);
-            if (inst.view === 'snoozed' && new Date(item.snoozed_until) > new Date()) out.push(`<span class="vd-mailer-file-tag">${icon('snooze', 13)}<span>${esc(whole(item.snoozed_until))}</span></span>`);
-            return out.length ? `<div class="vd-mailer-thread-chips">${out.join('')}</div>` : '';
+            if (place) out.push(`<span class="vd-mailer-tag vd-mailer-place-tag"><span>${esc(t(inst.ctx, place))}</span></span>`);
+            if (new Date(item.snoozed_until) > new Date()) {
+                const words = t(inst.ctx, 'list_back_at', { time: window.MailerListSpecial.moment(inst, item.snoozed_until) });
+                out.unshift(`<span class="vd-mailer-state-tag" title="${esc(words + ' · ' + whole(item.snoozed_until))}">${icon('snooze', 13)}<span>${esc(words)}</span></span>`);
+            }
+            return out.length ? `<div class="vd-mailer-thread-chips${summed ? ' has-sum' : ''}">${out.join('')}</div>` : '';
+        }
+
+        // Compact rows keep the chips as small icons with a number beside the subject.
+        function folded(item, names) {
+            const count = Math.max(Number(item.attachment_count) || 0, (item.attachments || []).length);
+            const files = count ? `<span title="${esc((item.attachments || []).map(file => file.filename).join(', ') || tn(inst.ctx, 'list_attachments', count))}">${icon('attach', 13)}${count}</span>` : '';
+            const labels = names.length ? `<span title="${esc(names.join(', '))}">${names.map(name => `<i style="--c:${V.labelColour(name)}"></i>`).join('')}</span>` : '';
+            return files || labels ? `<span class="vd-mailer-thread-fold">${labels}${files}</span>` : '';
+        }
+
+        // Which of a pair is offered: the first that changes something; a sleeping mail is woken, not put to sleep again.
+        function choose(pair, items, states) {
+            const sleeping = items.length && items.every(item => new Date(item.snoozed_until) > new Date());
+            if (pair[0] === 'snooze' && sleeping && !states[1].hidden) return 1;
+            return Math.max(0, states.findIndex(status => !status.hidden));
+        }
+
+        function rowActions(item) {
+            if (inst.state.readonly) return '';
+            const buttons = ROW.map(pair => {
+                const states = pair.map(id => inst.actions.status(id, [item]));
+                // Read and unread are both drawn and switched later, so reading a mail keeps its row node.
+                const read = pair[0] === 'mark_read';
+                const shown = read ? pair : [pair[choose(pair, [item], states)]];
+                if (!read && states.every(status => status.hidden)) return '';
+                return shown.map(id => {
+                    const status = states[pair.indexOf(id)], label = inst.actions.label(id), key = inst.actions.key(id);
+                    const off = !status.enabled && status.reason;
+                    return `<button type="button" tabindex="-1" class="vd-mailer-icon-button" data-row-action="${id}" title="${esc(off ? `${label}: ${status.reason}` : label + (key ? ` (${V.keyName(key)})` : ''))}" aria-label="${esc(label)}" ${off ? 'aria-disabled="true"' : ''}>${icon(inst.actions.icon(id), 17)}</button>`;
+                }).join('');
+            }).join('');
+            return `<div class="vd-mailer-row-actions" role="gridcell">${buttons}</div>`;
         }
 
         function rowHTML(item) {
-            const account = inst.app.accountOf(item);
-            const accountName = !inst.accountId && account ? (account.name || account.address) : '';
+            const account = !inst.accountId && inst.state.accounts.length > 1 ? inst.app.accountOf(item) : null;
+            const accountName = account ? account.name || account.address : '';
             const sender = inst.app.identity(item) || t(inst.ctx, 'unknown_sender');
-            const can = capability => inst.app.can(item, capability);
+            const subject = V.threadSubject(item) || t(inst.ctx, 'list_untitled');
+            const full = item.subject || subject;
             const when = item.last_message_at || item.date;
             const size = Number(item.conversation_count ?? item.count ?? item.message_count) || 0;
-            const action = (id, name, capability) => can(capability)
-                ? `<button type="button" tabindex="-1" class="vd-mailer-icon-button" data-row-action="${id}" title="${esc(inst.actions.label(id))}" aria-label="${esc(inst.actions.label(id))}">${icon(name, 17)}</button>` : '';
-            return `<div class="vd-mailer-thread" role="row" data-thread-id="${esc(item.id)}" tabindex="-1" draggable="${!inst.state.readonly}" aria-label="${esc(t(inst.ctx, 'open_message_label', { subject: item.subject || t(inst.ctx, 'no_subject'), from: sender }))}">
-                <div class="vd-mailer-thread-picture" role="gridcell">${V.avatar(sender, { square: !V.isPerson(item.from), account: accountName ? account : null })}
-                    <label class="vd-mailer-thread-check"><input type="checkbox" data-select-thread="${esc(item.id)}" value="${esc(item.id)}" aria-label="${esc(t(inst.ctx, 'select_message'))}" tabindex="-1"></label></div>
+            const preview = item.preview || item.snippet || '';
+            const names = V.labelNames(item, inst.state).slice(0, 2);
+            // On touch the star is a mark only; the row has no room for a second target.
+            const star = !inst.state.readonly && fine() && inst.app.can(item, 'star')
+                ? `<button type="button" tabindex="-1" class="vd-mailer-star" data-star-thread="${esc(item.id)}" aria-pressed="false" hidden>${icon('starFilled', 14)}</button>`
+                : `<span class="vd-mailer-star is-fixed" data-star-fixed hidden>${icon('starFilled', 14)}</span>`;
+            const box = inst.state.readonly ? '' : `<label class="vd-mailer-thread-check"><input type="checkbox" data-select-thread="${esc(item.id)}" value="${esc(item.id)}" aria-label="${esc(t(inst.ctx, 'list_select_named', { name: sender }))}" tabindex="-1"></label>`;
+            return `<div class="vd-mailer-thread" role="row" data-thread-id="${esc(item.id)}" tabindex="-1" draggable="${!inst.state.readonly && fine()}" aria-label="${esc(t(inst.ctx, 'open_message_label', { subject: full, from: sender }))}">
+                <div class="vd-mailer-thread-picture" role="gridcell"${accountName ? ` title="${esc(t(inst.ctx, 'list_account', { name: accountName }))}"` : ''}>
+                    <span class="vd-mailer-flip">${V.avatar(sender, { square: !V.isPerson(item.from) })}<span class="vd-mailer-flip-check" aria-hidden="true">${icon('check', 20)}</span></span>${box}
+                    ${accountName ? `<i class="vd-mailer-thread-account" style="--account:${V.accountColour(account.id)}" aria-hidden="true"></i><span class="vd-mailer-sr">${esc(t(inst.ctx, 'list_account', { name: accountName }))}</span>` : ''}</div>
                 <div class="vd-mailer-thread-copy" role="gridcell">
-                    <div class="vd-mailer-thread-line"><b title="${esc(sender)}">${esc(sender)}</b>${accountName ? `<small class="vd-mailer-thread-account">${esc(accountName)}</small>` : ''}${size > 1 ? `<small class="vd-mailer-thread-size">${size}</small>` : ''}
-                        <button type="button" tabindex="-1" class="vd-mailer-star" data-star-thread="${esc(item.id)}" aria-pressed="false" ${can('star') ? '' : 'disabled'}>${icon('star', 15)}</button>
-                        <time title="${esc(whole(when))}">${esc(stamp(when))}</time></div>
-                    <strong>${esc(item.subject || t(inst.ctx, 'no_subject'))}</strong>
-                    <p>${esc(item.preview || item.snippet || '')}</p>${chips(item)}
-                </div>
-                <div class="vd-mailer-row-actions" role="gridcell">${action('archive', 'archive', 'archive')}${action('trash', 'trash', 'trash')}${action('snooze', 'snooze', 'read')}${action('mark_read', 'read', 'read_state')}${action('mark_unread', 'unread', 'read_state')}</div>
+                    <div class="vd-mailer-thread-line"><b title="${esc(sender)}">${esc(sender)}</b>${size > 1 ? `<small class="vd-mailer-thread-size">${size}</small>` : ''}${star}<time title="${esc(whole(when))}">${esc(stamp(when))}</time></div>
+                    <div class="vd-mailer-thread-subject"><strong title="${esc(full)}">${esc(subject)}</strong>${folded(item, names)}</div>
+                    <p title="${esc(preview)}">${esc(preview)}</p>${chips(item, names)}
+                </div>${rowActions(item)}
             </div>`;
-        }
-
-        function groupHTML(group) {
-            return `<div class="vd-mailer-group" role="presentation"><span>${esc(group.label)}</span></div>`;
         }
 
         function threadEntries() {
@@ -159,89 +233,66 @@
             let last = '';
             for (const item of inst.threads) {
                 const group = V.dayGroup(item.last_message_at || item.date, { locale: locale(), timezone: inst.state.timezone, words });
-                if (group.key && group.key !== last) out.push({ key: 'group:' + group.key, html: groupHTML(group) });
+                if (group.key && group.key !== last) out.push({ key: 'group:' + group.key, html: `<div class="vd-mailer-group" role="presentation"><span>${esc(group.label)}</span></div>` });
                 last = group.key;
                 out.push({ key: item.id, html: rowHTML(item) });
             }
             return out;
         }
 
-        function draftHTML(draft) {
-            return `<div class="vd-mailer-thread vd-mailer-draft-item" role="row" data-draft-id="${esc(draft.id)}"><div role="gridcell"><button type="button" data-edit-draft="${esc(draft.id)}">
-                <span class="vd-mailer-thread-line"><b>${esc(recipients(draft.to) || t(inst.ctx, 'list_no_recipient'))}</b><time>${esc(stamp(draft.updated_at || draft.created_at))}</time></span>
-                <strong>${esc(draft.subject || t(inst.ctx, 'list_untitled'))}</strong><p>${esc(draft.text || '')}</p></button></div></div>`;
-        }
-
-        const OUTBOX_REASONS = {
-            account_unavailable: 'outbox_why_account', message_too_large: 'outbox_why_size', attachment_unavailable: 'outbox_why_attachment',
-            provider_rejected: 'outbox_why_rejected', transport_unknown: 'outbox_why_unconfirmed', unconfirmed_send: 'outbox_why_unconfirmed'
-        };
-
-        function outboxDiagnostics(item) {
-            const words = [];
-            if (item.error || ['failed', 'unknown'].includes(item.status)) words.push(OUTBOX_REASONS[item.error] || (item.status === 'unknown' ? 'outbox_why_unconfirmed' : 'outbox_why_other'));
-            if (item.append_error) words.push('outbox_why_copy');
-            return words.map(key => `<p>${esc(t(inst.ctx, key))}</p>`).join('');
-        }
-
-        function outboxHTML(item) {
-            const draft = inst.outboxDrafts.get(item.draft_id);
-            const button = (attribute, key) => `<button type="button" class="vd-mailer-button" ${attribute}="${esc(item.id)}" ${inst.state.readonly ? 'disabled' : ''}>${esc(t(inst.ctx, key))}</button>`;
-            return `<div class="vd-mailer-thread" role="row" data-outbox-id="${esc(item.id)}"><div class="vd-mailer-outbox-item" role="gridcell">
-                <div class="vd-mailer-thread-line"><b>${esc(item.status === 'unknown' ? t(inst.ctx, 'outbox_unknown') : t(inst.ctx, 'outbox_' + item.status))}</b><time>${esc(stamp(item.status === 'scheduled' ? item.send_at : item.updated_at || item.created_at))}</time></div>
-                ${draft ? `<strong>${esc(draft.subject || t(inst.ctx, 'list_untitled'))}</strong><p>${esc(recipients(draft.to) || t(inst.ctx, 'list_no_recipient'))}</p>` : ''}${outboxDiagnostics(item)}
-                ${item.status === 'failed' ? button('data-retry', 'retry_send') : ''}${['scheduled', 'sending'].includes(item.status) ? button('data-cancel-send', 'cancel_send') : ''}
-            </div></div>`;
-        }
-
         const state = (key, html) => [{ key: 'state:' + key, html }];
-        const empty = options => V.emptyState(esc, options);
 
         function entries() {
             if (inst.loading) return inst.showSkeleton ? state('loading', V.skeleton(8)) : [];
-            if (inst.loadError) return state('error', `<div class="vd-mailer-empty" role="alert"><span class="vd-mailer-empty-badge" aria-hidden="true">${icon('warning', 28)}</span>
-                <b>${esc(t(inst.ctx, 'load_failed'))}</b><button type="button" class="vd-mailer-button" data-do="reload">${esc(t(inst.ctx, 'retry'))}</button></div>`);
+            if (inst.loadError) return state('error', other.errorCard(inst.loadError));
             if (inst.view === 'drafts') {
-                const list = inst.drafts.filter(draft => !inst.accountId || draft.account_id === inst.accountId);
-                return list.length ? list.map(draft => ({ key: draft.id, html: draftHTML(draft) }))
-                    : state('empty', empty({ title: t(inst.ctx, 'empty_title'), hint: t(inst.ctx, 'empty_view_drafts') }));
+                const list = other.draftEntries();
+                return list.length ? list : state('empty', other.emptyDrafts());
             }
             if (inst.view === 'outbox') {
-                return inst.outbox.length ? inst.outbox.map(item => ({ key: item.id, html: outboxHTML(item) }))
-                    : state('empty', empty({ title: t(inst.ctx, 'empty_title'), hint: t(inst.ctx, 'empty_view_outbox') }));
+                const list = other.outboxEntries();
+                return list.length ? list : state('empty', other.emptyOutbox());
             }
             if (inst.threads.length) return threadEntries();
-            if (searching()) return state('none', empty({ icon: '⌕', title: t(inst.ctx, 'filter_no_results'), action: 'clear-search', actionLabel: t(inst.ctx, 'clear_search') }));
+            if (searching()) return state('none', other.noHit());
             return state('empty', inst.home.zero());
         }
 
-        // Selection, cursor and open mail change often, so they are set on the kept rows.
+        // Selection, cursor, star and open mail change often, so they are set on the kept rows.
         function decorate() {
             const threads = new Map(inst.threads.map(item => [item.id, item]));
-            const nodes = rows.querySelectorAll('[data-thread-id]');
             const cursor = threads.has(inst.cursorId) ? inst.cursorId : inst.threads[0]?.id;
-            for (const node of nodes) {
+            for (const node of rows.querySelectorAll('[data-thread-id]')) {
                 const id = node.dataset.threadId, item = threads.get(id);
                 if (!item) continue;
-                const checked = inst.selected.has(id), unread = !!(item.unread_count || item.unread);
+                const checked = inst.selected.has(id), unread = !!(item.unread_count || item.unread), starred = !!item.starred;
                 node.classList.toggle('is-checked', checked);
                 node.classList.toggle('is-unread', unread);
-                node.classList.toggle('is-starred', !!item.starred);
+                node.classList.toggle('is-starred', starred);
                 node.classList.toggle('is-selected', id === inst.activeThread);
                 node.setAttribute('aria-selected', String(checked));
                 node.setAttribute('aria-current', String(id === inst.activeThread));
+                if (unread) node.setAttribute('aria-description', t(inst.ctx, 'unread'));
+                else node.removeAttribute('aria-description');
                 node.tabIndex = id === cursor ? 0 : -1;
                 const box = node.querySelector('[data-select-thread]');
-                box.checked = checked;
-                box.disabled = !!(inst.state.readonly || inst.bulkBusy);
-                const star = node.querySelector('[data-star-thread]');
-                star.setAttribute('aria-pressed', String(!!item.starred));
-                star.setAttribute('aria-label', inst.actions.label(item.starred ? 'unstar' : 'star'));
+                if (box) {
+                    box.checked = checked;
+                    box.disabled = !!inst.bulkBusy;
+                }
+                const star = node.querySelector('.vd-mailer-star');
+                star.hidden = !starred;
+                if (star.tagName === 'BUTTON') {
+                    star.setAttribute('aria-pressed', String(starred));
+                    const label = inst.actions.label(starred ? 'unstar' : 'star');
+                    star.setAttribute('aria-label', label);
+                    star.title = label;
+                }
+                if (starred && stars.get(id) === false) window.MailerFeedback.sparks(star);
+                stars.set(id, starred);
                 const read = node.querySelector('[data-row-action="mark_read"]'), mark = node.querySelector('[data-row-action="mark_unread"]');
                 if (read) read.hidden = !unread;
                 if (mark) mark.hidden = unread;
-                node.classList.toggle('is-new', !!inst.newRows?.has(id));
-                if (inst.returned?.has(id)) node.classList.add('is-returned');
             }
             root.classList.toggle('has-selection', !!inst.selected.size);
         }
@@ -251,7 +302,7 @@
             const total = Number(inst.total) || 0;
             footer.querySelector('[data-list-count]').textContent = inst.loading || inst.loadError || !list.length ? ''
                 : !special() && !inst.remoteSearch && total > list.length ? t(inst.ctx, 'loaded_count', { count: list.length, total })
-                    : t(inst.ctx, 'messages_count', { count: list.length });
+                    : list.length === 1 ? t(inst.ctx, 'list_one_message') : t(inst.ctx, 'messages_count', { count: list.length });
             const notice = footer.querySelector('[data-search-notice]');
             const result = inst.searchResult;
             notice.textContent = special() || !searching() || inst.loading || !result ? ''
@@ -264,61 +315,118 @@
             const next = inst.view === 'outbox' ? inst.outboxHasMore : inst.view !== 'drafts' && !!inst.nextCursor;
             more.hidden = !next || inst.loading;
             more.disabled = !!inst.loadingMore;
+            more.textContent = t(inst.ctx, inst.loadingMore ? 'loading' : 'load_more');
+        }
+
+        // The first row that is on screen, so a reload above it can be made up for.
+        function anchorRow() {
+            if (scroller.scrollTop <= 4) return null;
+            const top = scroller.getBoundingClientRect().top;
+            const found = [];
+            for (const node of rows.children) {
+                if (!node.matches('[data-thread-id], [data-draft-id], [data-outbox-id]')) continue;
+                const box = node.getBoundingClientRect();
+                if (box.bottom <= top) continue;
+                found.push({ node, offset: box.top - top });
+                if (found.length > 5) break;
+            }
+            return found;
+        }
+
+        function keepPlace(anchors) {
+            const kept = anchors?.find(entry => entry.node.isConnected && !entry.node.classList.contains('is-leaving'));
+            if (!kept) return;
+            const moved = kept.node.getBoundingClientRect().top - scroller.getBoundingClientRect().top - kept.offset;
+            if (Math.abs(moved) >= 1) scroller.scrollTop += moved;
         }
 
         function paintList() {
             const items = entries();
+            const anchors = anchorRow();
+            const returned = inst.returned, arrived = inst.newRows;
+            const atTop = scroller.scrollTop <= 40;
             reconcile(rows, items, keyed, inst.leaving);
             decorate();
+            keepPlace(anchors);
             inst.leaving = null;
             inst.returned = null;
-            const fresh = inst.newRows?.size || 0;
-            if (fresh && scroller.scrollTop > 40) {
-                inst.arrived = (inst.arrived || 0) + fresh;
-                newPill.textContent = tn(inst.ctx, 'list_new', inst.arrived);
+            inst.newRows = null;
+            for (const id of new Set([...(returned || []), ...(atTop && arrived ? arrived : [])])) {
+                const node = rowNode(id);
+                if (node) expand(node);
+            }
+            if (arrived?.size && !atTop) {
+                inst.arrived = (inst.arrived || 0) + arrived.size;
+                newPill.innerHTML = `${icon('chevronUp', 14)}<span>${esc(tn(inst.ctx, 'list_new', inst.arrived))}</span>`;
+                newPill.style.top = listHead.offsetHeight + 6 + 'px';
                 newPill.hidden = false;
             }
-            inst.newRows = null;
             paintFooter();
+            listHead.classList.toggle('is-scrolled', scroller.scrollTop > 0);
         }
 
         // ---- selection ------------------------------------------------------------------------
 
         function buildBar() {
-            const button = id => `<span><button type="button" class="vd-mailer-icon-button" data-action="${id}" disabled>${icon(inst.actions.icon(id))}</button></span>`;
-            bar.innerHTML = `<label class="vd-mailer-select-all"><input type="checkbox" data-select-all><span data-selection-count aria-live="polite"></span></label>
-                <div class="vd-mailer-selection-actions">${BAR.flat().map(button).join('')}
+            const button = id => `<span class="vd-mailer-bar-slot"><button type="button" class="vd-mailer-icon-button" data-action="${id}" disabled>${icon(inst.actions.icon(id))}</button></span>`;
+            bar.setAttribute('role', 'toolbar');
+            bar.innerHTML = `<label class="vd-mailer-select-all"><input type="checkbox" class="vd-mailer-sr" data-select-all><span data-selection-count aria-live="polite"></span></label>
+                <div class="vd-mailer-selection-actions">${BAR.map(pair => pair.map(button).join('')).join('')}
                 <button type="button" class="vd-mailer-icon-button" data-do="selection-more" aria-haspopup="menu" title="${esc(t(inst.ctx, 'list_more'))}" aria-label="${esc(t(inst.ctx, 'list_more'))}">${icon('more')}</button>
-                <button type="button" class="vd-mailer-icon-button" data-do="selection-close" title="${esc(t(inst.ctx, 'list_clear_selection'))}" aria-label="${esc(t(inst.ctx, 'list_clear_selection'))}">${icon('close')}</button></div>`;
+                <span class="vd-mailer-bar-line" aria-hidden="true"></span>
+                <button type="button" class="vd-mailer-icon-button" data-do="selection-close" title="${esc(t(inst.ctx, 'list_clear_selection') + ' (Esc)')}" aria-label="${esc(t(inst.ctx, 'list_clear_selection'))}">${icon('close')}</button></div>`;
             bar.querySelector('[data-select-all]').setAttribute('aria-label', t(inst.ctx, 'select_all'));
+        }
+
+        // Everything stays in one line: the least used actions move behind "more" first.
+        function fitBar() {
+            if (bar.hidden) return;
+            bar.classList.remove('is-tight');
+            const given = [...bar.querySelectorAll('.vd-mailer-bar-slot.is-squeezed')];
+            given.forEach(slot => slot.classList.remove('is-squeezed'));
+            const over = () => bar.scrollWidth > bar.clientWidth + 1;
+            for (const first of GIVE_WAY) {
+                if (!over()) return;
+                const pair = BAR.find(entry => entry[0] === first);
+                for (const id of pair) bar.querySelector(`[data-action="${id}"]`).parentElement.classList.add('is-squeezed');
+            }
+            if (over()) bar.classList.add('is-tight');
         }
 
         function paintSelection() {
             if (!bar.firstChild) buildBar();
-            const ids = [...inst.selected];
             const list = inst.threads.filter(item => inst.selected.has(item.id));
-            const inBar = !special() && ids.length > 0;
+            const count = inst.selected.size;
+            const inBar = !special() && count > 0;
             const active = bar.contains(document.activeElement);
             bar.hidden = !inBar;
             const all = bar.querySelector('[data-select-all]');
             all.disabled = inst.state.readonly || special() || !inst.threads.length || !!inst.bulkBusy;
-            all.checked = inst.threads.length > 0 && ids.length === inst.threads.length;
-            all.indeterminate = ids.length > 0 && !all.checked;
-            bar.querySelector('[data-selection-count]').textContent = ids.length ? t(inst.ctx, 'selected_count', { count: ids.length }) : t(inst.ctx, 'no_selection');
+            all.checked = inst.threads.length > 0 && count === inst.threads.length;
+            all.indeterminate = count > 0 && !all.checked;
+            // "All" only means the mails that are loaded, so say so while there are more.
+            const partly = all.checked && !!inst.nextCursor && Number(inst.total) > count;
+            const words = !count ? t(inst.ctx, 'no_selection')
+                : partly ? t(inst.ctx, 'list_selected_of', { count, total: inst.total }) : t(inst.ctx, 'selected_count', { count });
+            const text = bar.querySelector('[data-selection-count]');
+            text.textContent = words;
+            text.dataset.short = partly ? `${count}/${inst.total}` : String(count);
+            all.parentElement.title = partly ? t(inst.ctx, 'list_selected_loaded') : all.checked ? t(inst.ctx, 'list_clear_selection') : t(inst.ctx, 'select_all');
+            bar.setAttribute('aria-label', words);
             for (const pair of BAR) {
                 const states = pair.map(id => inst.actions.status(id, list));
-                // One button of a pair is shown: the first that would change something.
-                const shown = states.findIndex(status => !status.hidden);
+                const shown = choose(pair, list, states);
                 pair.forEach((id, index) => {
                     const button = bar.querySelector(`[data-action="${id}"]`), status = states[index];
                     const enabled = status.enabled && !inst.bulkBusy;
                     button.disabled = !enabled;
-                    button.parentElement.hidden = index !== Math.max(0, shown);
+                    button.parentElement.hidden = index !== shown || MENU_ONLY.has(pair[0]);
                     const label = inst.actions.label(id), key = inst.actions.key(id);
                     button.setAttribute('aria-label', label);
-                    button.parentElement.title = enabled || !status.reason ? label + (key ? ` (${key})` : '') : `${label}: ${status.reason}`;
+                    button.parentElement.title = enabled || !status.reason ? label + (key ? ` (${V.keyName(key)})` : '') : `${label}: ${status.reason}`;
                 });
             }
+            fitBar();
             if (active && !inBar) focusCursor();
         }
 
@@ -352,17 +460,30 @@
         const rowNode = id => id ? rows.querySelector(`[data-thread-id="${V.cssEscape(id)}"]`) : null;
 
         function focusCursor() {
-            const node = rowNode(inst.cursorId) || rows.querySelector('[data-thread-id], [data-edit-draft], button');
+            const node = rowNode(inst.cursorId) || rows.querySelector('[data-thread-id], [data-edit-draft], [data-outbox-id] button, button');
             (node || scroller).focus({ preventScroll: true });
             node?.scrollIntoView?.({ block: 'nearest' });
         }
 
+        function moveSpecial(delta) {
+            const stops = [...rows.querySelectorAll('[data-edit-draft], [data-outbox-id]')];
+            if (!stops.length) return false;
+            const at = stops.findIndex(node => node === document.activeElement || node.contains(document.activeElement));
+            const node = stops[at < 0 ? 0 : V.clamp(at + delta, 0, stops.length - 1) || 0];
+            if (node.matches('[data-outbox-id]')) node.tabIndex = -1;
+            node.focus({ preventScroll: true });
+            node.scrollIntoView({ block: 'nearest' });
+            return true;
+        }
+
         function moveCursor(delta) {
-            if (!scroller.offsetParent || !inst.threads.length || special()) return false;
+            if (!scroller.offsetParent) return false;
+            if (special()) return moveSpecial(delta);
+            if (!inst.threads.length) return false;
             const active = document.activeElement?.closest?.('[data-thread-id]')?.dataset.threadId;
             const from = inst.threads.findIndex(item => item.id === (active || inst.cursorId));
             const next = from < 0 ? (delta > 0 ? 0 : inst.threads.length - 1)
-                : V.clamp(active ? from + delta : from, 0, inst.threads.length - 1);
+                : Math.max(0, Math.min(inst.threads.length - 1, active ? from + delta : from));
             inst.cursorId = inst.threads[next].id;
             decorate();
             focusCursor();
@@ -384,11 +505,12 @@
                 items.push({ separator: true });
             }
             items.push({ id: 'density', label: t(inst.ctx, 'density_compact'), checked: inst.density === 'compact', hook: 'data-density-toggle', action: () => inst.workflow.toggleDensity(inst) });
-            if (!special()) {
+            if (!special() && !inst.state.readonly && inst.threads.length) {
                 const unread = inst.threads.filter(item => (item.unread || item.unread_count) && inst.app.can(item, 'read_state'));
+                const loaded = inst.nextCursor ? t(inst.ctx, 'list_select_loaded', { count: inst.threads.length }) : t(inst.ctx, 'select_all');
                 items.push({ separator: true },
-                    { id: 'select', label: t(inst.ctx, 'select_all'), mailerIcon: 'check', disabled: inst.state.readonly || !inst.threads.length, action: () => selectAll(true) },
-                    { id: 'read-all', label: t(inst.ctx, 'list_mark_all_read'), mailerIcon: 'read', disabled: !unread.length, action: () => inst.actions.run('mark_read', unread.map(item => item.id)) });
+                    { id: 'select', label: loaded, mailerIcon: 'check', action: () => { selectAll(true); focusCursor(); } });
+                if (unread.length) items.push({ id: 'read-all', label: t(inst.ctx, 'list_mark_all_read'), mailerIcon: 'read', action: () => inst.actions.run('mark_read', unread.map(item => item.id)) });
             }
             if (root.clientWidth < 720) items.push({ separator: true },
                 { id: 'refresh', label: t(inst.ctx, 'refresh'), mailerIcon: 'refresh', hook: 'data-do="refresh"', action: () => inst.app.refresh(false) },
@@ -406,20 +528,27 @@
 
         // ---- events ---------------------------------------------------------------------------
 
-        const draft = id => inst.drafts.find(item => item.id === id);
+        let touched = false;
+        const noteTouch = event => { touched = event.pointerType === 'touch'; };
+        scroller.addEventListener('pointerdown', noteTouch, true);
+
         inst.hooks.on('click', '[data-thread-id]', (event, node) => {
             const id = node.dataset.threadId;
             if (event.ctrlKey || event.metaKey) { toggle(id, false); return; }
-            if (event.shiftKey && inst.selected.size) { toggle(id, true); return; }
+            if (event.shiftKey) {
+                if (!inst.selected.size) inst.selectionAnchor = inst.activeThread || inst.cursorId;
+                toggle(id, true);
+                return;
+            }
+            // While selecting by touch a tap picks, it does not open.
+            if (touched && inst.selected.size) { toggle(id, false); return; }
             inst.cursorId = id;
             inst.app.openThread(id);
         });
         inst.hooks.on('click', '.vd-mailer-thread-check', () => {});
         inst.hooks.on('click', '[data-select-thread]', (event, node) => toggle(node.value, event.shiftKey));
         inst.hooks.on('click', '[data-star-thread]', (event, node) => {
-            const on = node.getAttribute('aria-pressed') !== 'true';
-            inst.actions.run(on ? 'star' : 'unstar', [node.dataset.starThread]);
-            if (on) window.MailerFeedback.sparks(node);
+            inst.actions.run(node.getAttribute('aria-pressed') === 'true' ? 'unstar' : 'star', [node.dataset.starThread]);
         });
         inst.hooks.on('click', '[data-row-action]', (event, node) => rowAction(node.dataset.rowAction, [node.closest('[data-thread-id]').dataset.threadId], node));
         inst.hooks.on('keydown', '[data-thread-id]', (event, node) => {
@@ -433,8 +562,9 @@
             for (const other of rows.querySelectorAll('[data-thread-id]')) other.tabIndex = other === node ? 0 : -1;
         });
         inst.hooks.on('contextmenu', '[data-thread-id]', (event, node) => {
-            const id = node.dataset.threadId;
-            const items = inst.actions.menu(targets(id), node);
+            // A long press on touch selects; it must not open a menu as well.
+            if (touched && event.button !== 2) { event.preventDefault(); return; }
+            const items = inst.actions.menu(targets(node.dataset.threadId), node);
             if (!items.length) return;
             window.MailerPopover.contextMenu(inst, event, items, node);
         });
@@ -457,12 +587,6 @@
         inst.hooks.on('click', '[data-provider-search]', () => { inst.app.search({ remote: !inst.remoteSearch }); });
         inst.hooks.on('click', '[data-do="reload"]', () => { inst.app.refresh(false); });
         inst.hooks.on('click', '[data-new-mail]', () => { scrollTop(); inst.cursorId = inst.threads[0]?.id || ''; decorate(); focusCursor(); });
-        inst.hooks.on('click', '[data-edit-draft]', (event, node) => {
-            const found = draft(node.dataset.editDraft);
-            if (found) inst.app.openCompose({ draft: found, accountId: found.account_id });
-        });
-        inst.hooks.on('click', '[data-retry]', (event, node) => inst.app.retryOutbox(node.dataset.retry));
-        inst.hooks.on('click', '[data-cancel-send]', (event, node) => inst.app.cancelOutbox(node.dataset.cancelSend));
 
         const onScroll = () => {
             listHead.classList.toggle('is-scrolled', scroller.scrollTop > 0);
@@ -475,7 +599,25 @@
             if (inst.view === 'outbox' ? inst.outboxHasMore : inst.view !== 'drafts' && inst.nextCursor) inst.app.loadCurrent(true);
         }, { root: scroller, rootMargin: '0px 0px 600px 0px' });
         end?.observe(footer);
-        inst.cleanups.push(() => { end?.disconnect(); scroller.removeEventListener('scroll', onScroll); });
+        const resized = window.ResizeObserver && new ResizeObserver(() => { fitBar(); fitPills(); });
+        resized?.observe(scroller);
+
+        // "Today" becomes "yesterday" at midnight, and scheduled mails move on while somebody looks.
+        const dayNow = () => V.formatter('en-CA', { timeZone: inst.state?.timezone || undefined }).format(new Date());
+        let day = '';
+        const clock = setInterval(() => {
+            if (document.hidden || !inst.state) return;
+            const now = dayNow();
+            if ((day && now !== day) || inst.view === 'outbox') inst.paint.invalidate('list');
+            day = now;
+        }, 30000);
+        inst.cleanups.push(() => {
+            end?.disconnect();
+            resized?.disconnect();
+            clearInterval(clock);
+            scroller.removeEventListener('scroll', onScroll);
+            scroller.removeEventListener('pointerdown', noteTouch, true);
+        });
 
         inst.paint.set('head', paintHead);
         inst.paint.set('list', paintList);
