@@ -31,6 +31,8 @@ type codeStudioSSHFixture struct {
 	execs          []string
 	windows        [][2]int // cols, rows (pty-req and window-change)
 	exec           func(cmd string, stdin []byte) (string, uint32)
+	// launch, if set, plays the managed processes; it owns the channel.
+	launch func(cmd, modes string, ch ssh.Channel)
 }
 
 func startCodeStudioSSHFixture(t *testing.T) *codeStudioSSHFixture {
@@ -95,7 +97,7 @@ func (f *codeStudioSSHFixture) serve(raw net.Conn, cfg *ssh.ServerConfig, fs sft
 }
 
 func (f *codeStudioSSHFixture) session(ch ssh.Channel, reqs <-chan *ssh.Request, fs sftp.Handlers) {
-	pty := false
+	pty, modes := false, ""
 	for req := range reqs {
 		switch req.Type {
 		case "pty-req":
@@ -109,7 +111,7 @@ func (f *codeStudioSSHFixture) session(ch ssh.Channel, reqs <-chan *ssh.Request,
 			f.mu.Lock()
 			f.windows = append(f.windows, [2]int{int(p.Cols), int(p.Rows)})
 			f.mu.Unlock()
-			pty = true
+			pty, modes = true, p.Modes
 			_ = req.Reply(true, nil)
 		case "window-change":
 			var p struct{ Cols, Rows, W, H uint32 }
@@ -128,6 +130,10 @@ func (f *codeStudioSSHFixture) session(ch ssh.Channel, reqs <-chan *ssh.Request,
 			f.execs = append(f.execs, p.Command)
 			f.mu.Unlock()
 			_ = req.Reply(true, nil)
+			if f.launch != nil && strings.Contains(p.Command, "aurago-run") {
+				go f.launch(p.Command, modes, ch)
+				continue
+			}
 			go func(cmd string, echo bool) {
 				var code uint32
 				if echo { // PTY shell or StartProcess("aurago-echo"): echo until stdin EOF

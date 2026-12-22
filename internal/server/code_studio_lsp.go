@@ -307,24 +307,11 @@ func codeStudioLSPExecPayload(cmd []string, nonce string) map[string]interface{}
 // StartLSP creates the exec and attaches its raw stream. The stream outlives
 // ctx; the bridge closes it.
 func (a codeStudioDockerAdapter) StartLSP(ctx context.Context, containerID string, cmd []string, nonce string) (codeStudioLSPStream, error) {
-	body, err := json.Marshal(codeStudioLSPExecPayload(cmd, nonce))
-	if err != nil {
-		return nil, fmt.Errorf("encode language server exec: %w", err)
-	}
-	data, code, err := tools.DockerRequestContext(ctx, a.cfg, http.MethodPost, "/containers/"+url.PathEscape(containerID)+"/exec", string(body))
+	execID, err := a.createCodeStudioExec(ctx, containerID, "language server exec", codeStudioLSPExecPayload(cmd, nonce))
 	if err != nil {
 		return nil, err
 	}
-	if code != http.StatusCreated {
-		return nil, fmt.Errorf("docker language server exec create failed: %s", strings.TrimSpace(string(data)))
-	}
-	var created struct {
-		ID string `json:"Id"`
-	}
-	if err := json.Unmarshal(data, &created); err != nil || created.ID == "" {
-		return nil, fmt.Errorf("parse docker language server exec id: %v", err)
-	}
-	stream, err := openCodeStudioExecStdinStream(ctx, a.cfg, created.ID)
+	stream, err := openCodeStudioExecStdinStream(ctx, a.cfg, execID)
 	if err != nil {
 		return nil, err
 	}

@@ -154,8 +154,3 @@ func (b *codeStudioLocalBackend) OpenTerminal(ctx context.Context, cols, rows in
 	_ = session.Resize(ctx, cols, rows)
 	return session, nil
 }
-
-func (b *codeStudioLocalBackend) StartProcess(context.Context, []string, string) (codeStudioProcess, error) {
-	return nil, &codeStudioStatusError{Status: http.StatusNotImplemented,
-		Message: "the local workspace runs language servers through the container bridge", Err: errCodeStudioUnsupported}
-}
