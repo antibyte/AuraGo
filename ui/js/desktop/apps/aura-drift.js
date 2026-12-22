@@ -320,6 +320,8 @@
             };
             const canWarm = renderer.kind === 'three' && typeof renderer.warmScene === 'function';
             const create = () => {
+                rawSteer = 0; lapTimes = [];
+                ui.trackCamera?.reset();
                 const best = bests[track.id];
                 const mode = config.mode || 'quick';
                 const playerCar = config.carId || settings.car;
