@@ -253,7 +253,7 @@ func TestKGSemanticIndexReplacementCancelsOldQueryWaiters(t *testing.T) {
 		<-ctx.Done()
 		return nil, ctx.Err()
 	}
-	if err := kg.EnableSemanticSearchShared(chromem.NewDB(), oldEmbedding); err != nil {
+	if err := kg.EnableSemanticSearchShared(chromem.NewDB(), oldEmbedding, nil); err != nil {
 		t.Fatalf("EnableSemanticSearchShared(old): %v", err)
 	}
 	waitForSemanticReindexIdle(t, kg)

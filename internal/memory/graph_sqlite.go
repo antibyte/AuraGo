@@ -482,6 +482,17 @@ func (kg *KnowledgeGraph) Stats() (nodes int, edges int, err error) {
 }
 
 func (kg *KnowledgeGraph) ResetSemanticIndex() error {
+	// A reset means "compute again", so the stored vectors go too.
+	return kg.markSemanticRowsDirty("KG semantic index reset — will be rebuilt with new model",
+		`DELETE FROM kg_node_vectors`, `DELETE FROM kg_edge_vectors`)
+}
+
+// markAllSemanticRowsDirty rebuilds an empty index and keeps the stored vectors.
+func (kg *KnowledgeGraph) markAllSemanticRowsDirty() error {
+	return kg.markSemanticRowsDirty("KG semantic index is empty — rows marked for rebuild")
+}
+
+func (kg *KnowledgeGraph) markSemanticRowsDirty(message string, alsoRun ...string) error {
 	if kg == nil || kg.db == nil {
 		return fmt.Errorf("knowledge graph not initialized")
 	}
@@ -509,12 +520,17 @@ func (kg *KnowledgeGraph) ResetSemanticIndex() error {
 	if err != nil {
 		return fmt.Errorf("count reset kg edges: %w", err)
 	}
+	for _, stmt := range alsoRun {
+		if _, err := tx.Exec(stmt); err != nil {
+			return fmt.Errorf("reset kg semantic vectors: %w", err)
+		}
+	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit semantic index reset: %w", err)
 	}
 
 	if kg.logger != nil && (nodesReset > 0 || edgesReset > 0) {
-		kg.logger.Info("KG semantic index reset — will be rebuilt with new model",
+		kg.logger.Info(message,
 			"nodes_reset", nodesReset, "edges_reset", edgesReset)
 	}
 

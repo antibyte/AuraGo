@@ -1079,7 +1079,7 @@ func main() {
 	// Enable semantic search if embeddings are enabled (kg was initialized earlier)
 	if !longTermMem.IsDisabled() {
 		go func() {
-			if err := kg.EnableSemanticSearchShared(longTermMem.GetDB(), longTermMem.GetEmbeddingFunc()); err != nil {
+			if err := kg.EnableSemanticSearchShared(longTermMem.GetDB(), longTermMem.GetEmbeddingFunc(), longTermMem.EmbeddingFingerprint); err != nil {
 				appLog.Warn("Failed to enable KG semantic search", "error", err)
 				return
 			}

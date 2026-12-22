@@ -121,7 +121,7 @@ func newBlockingQueryKnowledgeGraph(t *testing.T, started chan<- struct{}) *memo
 		}
 		<-ctx.Done()
 		return nil, ctx.Err()
-	})
+	}, nil)
 	if err != nil {
 		_ = kg.Close()
 		t.Fatalf("EnableSemanticSearchShared: %v", err)

@@ -56,8 +56,7 @@ Production releases must use `./scripts/make_deploy.sh` (Linux/macOS) or `script
 - Subagents use Luna (`gpt-6-luna`) at Extra High.
 - Cursor project hooks run from the repository root. Keep commands in `.cursor/hooks.json` relative to that root so checked-in hooks work across machines.
 
-- `.gitnexusignore` owns code-index scope: exclude runtime/scratch data, generated resource copies, binary assets and vendored payloads; retain maintained source/tests, including both versioned training utilities under `disposable/`. Validate exclusions and retained paths with the installed GitNexus ignore filter and path walker before rebuilding; avoid broad negations that re-admit dependencies or binaries.
-- Use the same GitNexus build for the CLI, MCP and index refresh. For the managed Windows AuraGo index, run the CLI through the configured Codex launcher from the repository root, for example `& "$env:USERPROFILE/.codex/bin/gitnexus-mcp.cmd" context NewVault --repo .` in PowerShell. With arguments the launcher runs the CLI. It starts MCP when called without arguments. Use the configured refresh job for the managed index. For a locally maintained index, run `analyze --index-only` with that installation's GitNexus executable.
+- Use one current Graft installation shared by the CLI and coding agents. Launch the MCP server with `graft mcp` from PATH. Keep machine-specific paths out of project files.
 - With ignored scratch Go files use `./scripts/go-test-with-cache.ps1` (also accepts `./...`): production roots and both versioned training utilities, excluding scratch directories. Literal `go test ./...` is for clean checkouts. Temporary Go files belong in `disposable/_<task>/` (Go skips underscore directories); never add a module boundary above tracked `disposable/export_tools` or `disposable/import_training_traces`.
 - Focused tests: `go test ./internal/config/...`, `go test ./internal/agent/...`, `go test ./internal/memory/...`, `go test -v ./internal/tools/...`. Coverage: `go test -cover ./internal/...`; race: `go test -race ./...`; benchmarks: `go test -bench=. ./internal/...`.
 - Put `*_test.go` beside source; name tests `TestFunctionName`; prefer table-driven cases (e.g. `internal/config/config_test.go`, `internal/tools/shell_test.go`, `internal/memory/history_test.go`, `internal/agent/agent_test.go`). Cover critical/complex paths and new features with focused unit and tool/workflow integration tests.
@@ -334,51 +333,6 @@ $AURAGO_MASTER_KEY = ($bytes | ForEach-Object { $_.ToString("x2") }) -join ""
 | Chess 3D | `ui/js/desktop/apps/AGENTS.md`, `ui/3d/chess/AGENTS.md`, `assets/chess-3d/AGENTS.md` | Board/Blender piece kit. |
 | Shared ONNX/person detection/Pixel AI | `internal/onnxrt/AGENTS.md`, `internal/persondetect/AGENTS.md`, `internal/pixelmatte/AGENTS.md` | All three own shared binding/cache/detection/background-matting changes. |
 | Shared llama.cpp build | `internal/llamacpp/AGENTS.md`, `internal/embeddings/AGENTS.md`, `internal/chibisensei/chatrt/AGENTS.md` | b9994 pins, release assets, server discovery, GPU evidence and hardware detection shared by embeddings and the Chibi Sensei chat runtime. |
-
-<!-- gitnexus:start -->
-# GitNexus — Code Intelligence
-
-This project is indexed by GitNexus as **AuraGo** (311473 symbols, 2087640 relationships, 1870 execution flows).
-
-> Index stale? Run `node ../../../.gitnexus/maintenance/AuraGo/graph/run.cjs analyze --index-only` from the project root — it auto-selects an available runner. No `../../../.gitnexus/maintenance/AuraGo/graph/run.cjs` yet? Bootstrap with `npx`, `bunx`, or `pnpm dlx` — e.g. `bunx gitnexus@latest analyze` (npm 11 npx crash; #1939).
-
-## Always Do
-
-- **MUST run impact before editing.** Use `impact({target: "symbolName", direction: "upstream"})` or `node ../../../.gitnexus/maintenance/AuraGo/graph/run.cjs impact "symbolName" --direction upstream --repo .`; report callers, processes, and risk. Never substitute grep for graph analysis.
-- **MUST analyze graph changes before committing.** Use `detect_changes({scope: "all"})` (MCP) or `node ../../../.gitnexus/maintenance/AuraGo/graph/run.cjs detect-changes --scope all --repo .` (CLI fallback). `partial: true` or `truncated: true` is not a clean check — a zero means unseen, not unaffected; re-run it. For regression review: `detect_changes({scope: "compare", base_ref: "main"})` or `node ../../../.gitnexus/maintenance/AuraGo/graph/run.cjs detect-changes --scope compare --base-ref "main" --repo .`.
-- MUST warn on HIGH/CRITICAL `risk` pre-edit; never use `riskSharedAxes` to waive a HIGH/CRITICAL `risk` warning. Compare File/symbol: MCP File omits axes; Graph-RAG expands File.
-- **MUST treat `risk: UNKNOWN` as unresolved, not as low.** An empty caller set is not evidence the symbol is unused — it can also mean the callers are not resolvable by the index (plain-object property access, dynamic dispatch, cross-language calls). `impact` pairs `UNKNOWN` with a `riskNote` saying so. Confirm with a text search before treating the symbol as safe to change or delete; do not proceed on the strength of a zero.
-- **MUST use `query({search_query: "concept"})` for concepts/flows, `context({name: "symbolName"})` for a named symbol, or `impact` for blast radius, on read-only callers, dependencies, imports, or execution flow.** Graph first; text search only for empty/`UNKNOWN`/literals.
-- For security review, `explain({target: "fileOrSymbol"})` lists taint findings (source→sink flows; needs `analyze --pdg`).
-
-## Never Do
-
-- NEVER edit a function, class, or method before MCP/CLI impact analysis.
-- NEVER ignore HIGH or CRITICAL risk warnings from impact analysis, and never read `UNKNOWN` as an all-clear — it means the walk could not answer, which is the one verdict that requires confirming by other means.
-- NEVER rename symbols with find-and-replace — use `rename` which understands the call graph.
-- NEVER commit before MCP/CLI graph change analysis.
-
-## Resources
-
-| Resource | Use for |
-| --- | --- |
-| `gitnexus://repo/AuraGo/context` | Codebase overview, check index freshness |
-| `gitnexus://repo/AuraGo/clusters` | All functional areas |
-| `gitnexus://repo/AuraGo/processes` | All execution flows |
-| `gitnexus://repo/AuraGo/process/{name}` | Step-by-step execution trace |
-
-## CLI
-
-| Task | Read this skill file |
-| --- | --- |
-| Understand architecture / "How does X work?" | `.claude/skills/gitnexus-exploring/SKILL.md` |
-| Blast radius / "What breaks if I change X?" | `.claude/skills/gitnexus-impact-analysis/SKILL.md` |
-| Trace bugs / "Why is X failing?" | `.claude/skills/gitnexus-debugging/SKILL.md` |
-| Rename / extract / split / refactor | `.claude/skills/gitnexus-refactoring/SKILL.md` |
-| Tools, resources, schema reference | `.claude/skills/gitnexus-guide/SKILL.md` |
-| Index, status, clean, wiki CLI commands | `.claude/skills/gitnexus-cli/SKILL.md` |
-
-<!-- gitnexus:end -->
 
 <!-- graft:start -->
 ## Graft — repo context graph
