@@ -603,6 +603,15 @@ func (s *Store) QueryThreads(ctx context.Context, q MessageQuery) ([]Thread, int
 	return page.Threads, page.Total, nil
 }
 
+// threadIndex picks the covering index of a thread page. Text search needs
+// subject and sender, which the narrower list index leaves out.
+func threadIndex(q MessageQuery) string {
+	if q.Query != "" || q.Sender != "" || q.Subject != "" {
+		return "mailer_messages_search"
+	}
+	return "mailer_messages_list"
+}
+
 func (s *Store) QueryThreadPage(ctx context.Context, q MessageQuery) (ThreadPage, error) {
 	if q.Limit <= 0 || q.Limit > 200 {
 		q.Limit = 50
@@ -611,9 +620,9 @@ func (s *Store) QueryThreadPage(ctx context.Context, q MessageQuery) (ThreadPage
 		q.Offset = 0
 	}
 	where, args := messageWhere(q)
-	// The covering index answers both statements without reading message rows
-	// unless a search or attachment filter needs stored content.
-	from := " FROM mailer_messages m INDEXED BY mailer_messages_list WHERE " + where
+	// A covering index answers both statements without reading message rows
+	// unless a recipient or attachment filter needs the stored content.
+	from := " FROM mailer_messages m INDEXED BY " + threadIndex(q) + " WHERE " + where
 	// The total runs beside the page query; each takes its own connection.
 	type counted struct {
 		total int

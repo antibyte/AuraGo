@@ -2,6 +2,7 @@ package mailer
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 )
@@ -60,5 +61,33 @@ func TestThreadPagePreviewsOnlyMatchingMailWithoutHTML(t *testing.T) {
 	next, err := store.QueryThreadPage(ctx, q)
 	if err != nil || next.Total != 2 || len(next.Threads) != 1 || next.Threads[0].Subject != "other" || next.NextCursor != "" {
 		t.Fatalf("second page = %+v, %v", next, err)
+	}
+}
+
+func TestThreadPageTextSearchStaysInTheIndex(t *testing.T) {
+	ctx := context.Background()
+	store, err := OpenStore(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	q := MessageQuery{Query: "fil", Sender: "x", Subject: "y"}
+	where, args := messageWhere(q)
+	rows, err := store.db.QueryContext(ctx, "EXPLAIN QUERY PLAN SELECT count(*) FROM mailer_messages m INDEXED BY "+threadIndex(q)+" WHERE "+where, args...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var plan []string
+	for rows.Next() {
+		var id, parent, unused int
+		var detail string
+		if err := rows.Scan(&id, &parent, &unused, &detail); err != nil {
+			t.Fatal(err)
+		}
+		plan = append(plan, detail)
+	}
+	if !strings.Contains(strings.Join(plan, " | "), "COVERING INDEX mailer_messages_search") {
+		t.Fatalf("text search reads message rows: %v", plan)
 	}
 }
