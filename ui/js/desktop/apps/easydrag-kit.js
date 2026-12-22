@@ -322,5 +322,57 @@
         return { el, close, update, isOpen: () => open };
     }
 
-    ED.kit = { disclosure, disclosureMarkup, attach, isOpen, setOpen, setTitle, setCount, body, callout, chip, toast, toolbar, flash, limit, popover };
+    // choices mirrors a select as a radio group (the select stays the holder of the value and hides):
+    // opts {options: [{value, name, hint, icon}], className, labelledBy}. Arrows, Home and End move and
+    // pick, Space and a click pick. A pick sets select.value and fires change; paint() copies the value
+    // and the disabled state back after code changed them. Returns {el, paint, focus}.
+    function choices(select, opts) {
+        const o = opts || {};
+        const group = ED.core.el('<div class="ed-choices" role="radiogroup"></div>');
+        if (o.className) o.className.split(/\s+/).filter(Boolean).forEach(name => group.classList.add(name));
+        if (o.labelledBy) group.setAttribute('aria-labelledby', o.labelledBy);
+        const buttons = (o.options || []).map(item => {
+            const b = ED.core.el('<button type="button" class="ed-choice" role="radio">' + (item.icon ? '<span class="ed-choice-icon" aria-hidden="true">' + ED.core.icon(item.icon) + '</span>' : '') +
+                '<span class="ed-choice-text"><span class="ed-choice-name"></span>' + (item.hint ? '<span class="ed-choice-hint"></span>' : '') + '</span></button>');
+            b.querySelector('.ed-choice-name').textContent = text(item.name);
+            if (item.hint) b.querySelector('.ed-choice-hint').textContent = text(item.hint);
+            b.setAttribute('data-ed-choice', text(item.value));
+            group.appendChild(b);
+            return b;
+        });
+        const valueOf = b => b.getAttribute('data-ed-choice');
+        function paint() {
+            const current = buttons.find(b => valueOf(b) === String(select.value));
+            buttons.forEach(b => {
+                b.setAttribute('aria-checked', b === current ? 'true' : 'false');
+                b.setAttribute('tabindex', b === (current || buttons[0]) ? '0' : '-1');
+                b.disabled = !!select.disabled;
+            });
+        }
+        function pick(b) {
+            if (!b || select.disabled) return;
+            select.value = valueOf(b);
+            paint();
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        group.addEventListener('click', event => pick(buttons.find(b => b === event.target || b.contains(event.target))));
+        group.addEventListener('keydown', event => {
+            const at = buttons.findIndex(b => b === event.target || b.contains(event.target));
+            const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
+            const to = step ? (at + step + buttons.length) % buttons.length : event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : -1;
+            if (at < 0 || to < 0 || select.disabled) return;
+            event.preventDefault();
+            buttons[to].focus();
+            pick(buttons[to]);
+        });
+        select.hidden = true;
+        select.parentNode.insertBefore(group, select.nextSibling || null);
+        paint();
+        return {
+            el: group, paint,
+            focus() { const b = buttons.find(x => x.getAttribute('tabindex') === '0'); if (b) b.focus({ preventScroll: true }); }
+        };
+    }
+
+    ED.kit = { choices, disclosure, disclosureMarkup, attach, isOpen, setOpen, setTitle, setCount, body, callout, chip, toast, toolbar, flash, limit, popover };
 })();

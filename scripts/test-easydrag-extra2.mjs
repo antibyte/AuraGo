@@ -740,7 +740,7 @@ export async function run(env) {
         h.last().emit('end', {});
         await settle();
         eq('c1d06 the test dialog refuses an unsaved draft, names unlabelled triggers and alerts errors; failures name unlabelled steps',
-            [refused, h.notes, html.includes('>trigger.manual</option>'), html.includes('class="ed-error" role="alert"'), h.announced],
+            [refused, h.notes, html.includes('>Manueller Start</option>'), html.includes('class="ed-error" role="alert"'), h.announced],
             [undefined, [{ title: 'test_title', message: 'test_unsaved', type: 'error' }], true, true, ['run_failed_at:web.search']]);
     });
 

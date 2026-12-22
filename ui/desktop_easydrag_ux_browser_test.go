@@ -168,6 +168,7 @@ func TestDesktopEasyDragUXBrowser(t *testing.T) {
 	s.wait(`()=>!!document.querySelector('[data-ed-test-mode]')`)
 	page.MustEval(`()=>{const s=document.querySelector('[data-ed-test-mode]');s.value='simulation';s.dispatchEvent(new Event('change',{bubbles:true}));}`)
 	s.wait(`()=>!!document.querySelector('[data-ed-scenario-name]') && !document.querySelector('.ed-simulation-fields').hidden`)
+	page.MustElement(`[data-ed-scenario-box] > .ed-disclosure-head`).MustClick()
 	page.MustElement(`[data-ed-assertion-add]`).MustClick()
 	page.MustEval(`()=>{document.querySelector('[data-ed-assertion-node]').value='n_greeting';}`)
 	page.MustElement(`[data-ed-assertion-output]`).MustInput(`{"greeting":"Hallo Welt"}`)

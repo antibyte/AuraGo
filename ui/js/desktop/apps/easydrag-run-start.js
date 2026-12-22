@@ -44,10 +44,22 @@
             return '<p class="ed-callout ed-callout--warn" data-ed-effects-unchecked>' + core.icon('alert') + '<span>' + esc(t('easydrag.ui.effects_unchecked')) + '</span></p>';
         }
 
-        function effectsMarkup(list) {
+        // stepChips names the steps behind one effect, each with its tile.
+        function stepChips(effect, names, real) {
+            const steps = ed.model.doc.nodes.filter(n => {
+                const info = ed.model.info(n.type) || {};
+                return names.includes(n.label || n.type) && ((info.effects || []).includes(effect) || ((real && real.get(n.id)) || []).includes(effect));
+            });
+            return steps.map(n => {
+                const info = ed.model.info(n.type) || {};
+                return '<span class="ed-effect-step" data-cat="' + esc(core.catOf(info)) + '"><span class="ed-tile">' + core.icon(info.icon || 'bolt') + '</span><span>' + esc(n.label || info.label || n.type) + '</span></span>';
+            }).join('');
+        }
+
+        function effectsMarkup(list, real) {
             if (!list.size) return '';
             return '<div class="ed-callout ed-callout--warn" data-ed-test-effects>' + core.icon('alert') + '<div><strong>' + esc(t('easydrag.ui.effects_title')) + '</strong><p data-ed-effects-real>' + esc(t('easydrag.ui.effects_real_stop')) + '</p><ul class="ed-effects">' +
-                Array.from(list.entries()).map(([effect, nodes]) => '<li data-ed-effect="' + esc(effect) + '">' + core.icon(EFFECT_ICONS[effect] || 'bolt') + '<span>' + esc(core.tr(t, 'easydrag.ui.effect_' + effect, effect)) + '</span><span class="ed-muted">' + esc(nodes.join(', ')) + '</span></li>').join('') +
+                Array.from(list.entries()).map(([effect, nodes]) => '<li data-ed-effect="' + esc(effect) + '">' + core.icon(EFFECT_ICONS[effect] || 'bolt') + '<span class="ed-effect-name">' + esc(core.tr(t, 'easydrag.ui.effect_' + effect, effect)) + '</span><span class="ed-effect-steps">' + stepChips(effect, nodes, real) + '</span></li>').join('') +
                 '</ul><label class="ed-check"><input type="checkbox" data-ed-effects-skip> ' + esc(t('easydrag.ui.effects_remember')) + '</label></div></div>';
         }
 
@@ -148,15 +160,21 @@
             // back: unchanged text runs without trigger_data, so the server uses the stored sample.
             let shown = JSON.stringify(sample, null, 2);
             let simulation = null;
+            let triggerChoices = null;
+            const triggerName = n => n.label || (ed.model.info(n.type) || {}).label || n.type;
+            const triggerOptions = list.map(n => '<option value="' + esc(n.id) + '"' + (n.id === trigger.id ? ' selected' : '') + '>' + esc(triggerName(n)) + '</option>').join('');
+            // Two or three triggers stand side by side; more stay a list.
+            const segmented = list.length > 1 && list.length <= 3;
+            const triggerField = list.length < 2 ? '' : '<div class="ed-test-trigger"><span class="ed-field-title" id="ed-test-trigger-label">' + esc(t('easydrag.ui.test_trigger')) +
+                '</span><select class="ed-input" data-ed-test-trigger aria-labelledby="ed-test-trigger-label">' + triggerOptions + '</select></div>';
             const dialog = core.modal(ed.root, {
                 title: o.onlyNode ? t('easydrag.ui.test_node_title') : t('easydrag.ui.test_title'), closeLabel: t('easydrag.ui.close'), className: 'ed-modal--test',
-                body: (list.length > 1 ? '<label class="ed-label">' + esc(t('easydrag.ui.test_trigger')) + '<select class="ed-input" data-ed-test-trigger>' +
-                    list.map(n => '<option value="' + esc(n.id) + '"' + (n.id === trigger.id ? ' selected' : '') + '>' + esc(n.label || n.type) + '</option>').join('') + '</select></label>' : '') +
+                body: triggerField +
                     '<label class="ed-label">' + esc(t('easydrag.ui.test_data')) + '<textarea class="ed-input ed-code" rows="9" spellcheck="false" data-ed-test-data>' + esc(shown) + '</textarea></label>' +
-                    '<p class="ed-hint">' + esc(t('easydrag.ui.test_data_hint')) + '</p><p class="ed-error" role="alert" hidden></p>' +
+                    '<p class="ed-hint" data-ed-test-data-hint>' + esc(t('easydrag.ui.test_data_hint')) + '</p><p class="ed-error" role="alert" hidden></p>' +
                     '<label class="ed-check"><input type="checkbox" data-ed-test-remember' + (prefilled ? '' : ' checked') + '> ' + esc(t('easydrag.ui.test_remember')) + '</label>' +
                     (prefilled && shown.includes(REDACTED) ? '<p class="ed-callout ed-callout--warn" data-ed-rerun-redacted>' + core.icon('alert') + '<span>' + esc(t('easydrag.ui.rerun_redacted')) + '</span></p>' : '') +
-                    (unchecked(trigger.id) ? uncheckedMarkup() : '') + effectsMarkup(fx),
+                    (unchecked(trigger.id) ? uncheckedMarkup() : '') + effectsMarkup(fx, real),
                 actions: [{ id: 'cancel', label: t('easydrag.ui.cancel') }, { id: 'run', label: t('easydrag.ui.test_run'), primary: true, icon: 'play' }],
                 onAction: async (action, d) => {
                     if (action !== 'run') return true;
@@ -204,9 +222,14 @@
                 }
             });
             dialog.body.querySelector('[data-ed-test-data]').value = shown;
+            if (segmented) {
+                const pickTrigger = dialog.body.querySelector('[data-ed-test-trigger]');
+                triggerChoices = ED.kit.choices(pickTrigger, { className: 'ed-choice-seg', labelledBy: 'ed-test-trigger-label', options: list.map(n => ({ value: n.id, name: triggerName(n), icon: (ed.model.info(n.type) || {}).icon })) });
+            }
             if (ED.testing && ed.api.simulate) simulation = ED.testing.decorate(ed, dialog, {
                 trigger: () => { const select = dialog.body.querySelector('[data-ed-test-trigger]'); return select ? select.value : trigger.id; },
                 onlyNode: o.onlyNode, revision: baseRevision, real: () => real,
+                paint: () => { if (triggerChoices) triggerChoices.paint(); },
                 isCurrent: () => !rc.disposed && !ed.runView && ed.model.version === version,
                 apply: (result, data) => {
                     const record = { id: 'simulation', mode: 'simulation', revision: result.revision, status: result.status, error_code: result.error_code, error_message: result.error_message, assertions: result.assertions, started_at: result.started_at || new Date().toISOString(), trigger_node: dialog.body.querySelector('[data-ed-test-trigger]') ? dialog.body.querySelector('[data-ed-test-trigger]').value : trigger.id, trigger_data: data };
@@ -220,6 +243,8 @@
                     canvas.announce(t('easydrag.ui.simulation_result'));
                 }
             });
+            // The keyboard starts on the chosen mode, never on the run button.
+            if (simulation && simulation.focus) simulation.focus();
             // Enter never starts a real test. core.modal has no form and only type="button"
             // buttons, so the one Enter path is a focused button's activation; while the mode is
             // real, Enter does nothing in this dialog except a new line in the sample text. A run
@@ -238,7 +263,7 @@
                 body.querySelectorAll('[data-ed-effects-unchecked], [data-ed-test-effects]').forEach(n => n.remove());
                 fx = pending(id);
                 if (unchecked(id)) body.appendChild(core.el(uncheckedMarkup()));
-                if (fx.size) body.appendChild(core.el(effectsMarkup(fx))).querySelector('[data-ed-effects-skip]').checked = remember;
+                if (fx.size) body.appendChild(core.el(effectsMarkup(fx, real))).querySelector('[data-ed-effects-skip]').checked = remember;
                 if (simulation) { simulation.preselect(id, real); simulation.syncMode(); }
             }
             // Another trigger shows its own sample, unless the text was edited. For a step test it
