@@ -325,6 +325,12 @@ body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-sky-dart path:first-ch
 /* One focus ring, the outline above. The desktop's shared sheet adds a ring shadow in its own accent
    to every control; this takes it away again with the same low weight, so own shadows stay. */
 :where(.vd-mailer, .vd-mailer-compose) :where(button, a, input, textarea, select, summary, [tabindex]):focus-visible { box-shadow: none; }
+/* Text fields show the caret and light up their row, a frame around the whole line would be noise. The
+   weight beats themes that force an outline on everything (Amiga). */
+.desktop-body[data-theme] .vd-window :is(.vd-mailer-compose .vd-mailer-recipient-row input[data-recipient-input], .vd-mailer-compose .vd-mailer-compose-subject textarea,
+    .vd-mailer-compose .vd-mailer-compose-body, .vd-mailer-compose .vd-mailer-compose-body [contenteditable], .vd-mailer[data-mailer-app] .vd-mailer-search input):focus-visible { outline: 0 !important; }
+/* Marking a mail marks its words, not the buttons, pictures and headings around it. */
+:where(.vd-mailer) :where(button, .vd-mailer-avatar, .vd-mailer-group, .vd-mailer-reader-position, .vd-mailer-attach-kind, .vd-mailer-key) { user-select: none; }
 
 /* Scrollbars ------------------------------------------------------------ */
 .vd-mailer * { scrollbar-width: thin; scrollbar-color: var(--mail-edge) transparent; }
