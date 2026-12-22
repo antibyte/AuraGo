@@ -126,22 +126,20 @@ func (h codeStudioHandlers) keepCodeStudioPath(ctx context.Context, b codeStudio
 // The paths are relative to the root of b.
 func (h codeStudioHandlers) keepCodeStudioFiles(ctx context.Context, b codeStudioBackend, paths []string) *codeStudioRemoval {
 	ctx = context.WithoutCancel(ctx)
-	removal := &codeStudioRemoval{h: h, b: b, paths: paths}
-	var texts, others []string
-	for _, path := range paths {
-		switch {
-		case codehistory.IsSensitivePath(codeStudioGitVirtualPath(b, path)):
-		case codeStudioBinaryName.MatchString(path):
-			others = append(others, path)
-		default:
-			texts = append(texts, path)
+	removal := &codeStudioRemoval{h: h, b: b, paths: orderCodeStudioFiles(paths)}
+	var wanted []string
+	for _, path := range removal.paths {
+		if len(wanted) == codeStudioKeepRead {
+			break
+		}
+		if !codehistory.IsSensitivePath(codeStudioGitVirtualPath(b, path)) {
+			wanted = append(wanted, path)
 		}
 	}
-	wanted := append(texts, others...)
 	if len(wanted) == 0 || !h.recordsCodeStudioHistory(ctx) {
 		return removal
 	}
-	contents, err := readCodeStudioFiles(ctx, b, wanted[:min(len(wanted), codeStudioKeepRead)])
+	contents, err := readCodeStudioFiles(ctx, b, wanted)
 	if err != nil {
 		h.reportNotKept(err)
 	}
@@ -149,8 +147,31 @@ func (h codeStudioHandlers) keepCodeStudioFiles(ctx context.Context, b codeStudi
 	return removal
 }
 
-// codeStudioBinaryName recognises files that are read last, because the history hardly
-// ever takes them.
+// orderCodeStudioFiles puts the files first that somebody wrote. The limits of a request
+// are small next to the dependencies of a project, which a command brings back.
+func orderCodeStudioFiles(paths []string) []string {
+	var written, binary, made, madeBinary []string
+	for _, path := range paths {
+		list := &written
+		switch isMade, isBinary := codeStudioMadeDir.MatchString(path), codeStudioBinaryName.MatchString(path); {
+		case isMade && isBinary:
+			list = &madeBinary
+		case isMade:
+			list = &made
+		case isBinary:
+			list = &binary
+		}
+		*list = append(*list, path)
+	}
+	return slices.Concat(written, binary, made, madeBinary)
+}
+
+// codeStudioMadeDir recognises folders of dependencies, caches and build results. A name
+// such as "out" can be the user's own as well, so what is in them is only taken later.
+var codeStudioMadeDir = regexp.MustCompile(`(?:^|/)(?:node_modules|bower_components|vendor|venv|\.venv|\.tox|site-packages|__pycache__|` +
+	`target|dist|build|out|coverage|\.next|\.nuxt|\.cache|\.gradle|\.terraform)/`)
+
+// codeStudioBinaryName recognises files that the history hardly ever takes.
 var codeStudioBinaryName = regexp.MustCompile(`(?i)\.(?:png|jpe?g|gif|webp|ico|bmp|pdf|zip|gz|tgz|xz|zst|7z|jar|war|woff2?|ttf|otf|eot|` +
 	`mp[34]|wav|ogg|webm|mov|so|dylib|dll|exe|o|a|class|pyc|wasm|db|sqlite|bin)$`)
 
