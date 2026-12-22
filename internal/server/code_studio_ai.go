@@ -136,19 +136,20 @@ func (h codeStudioHandlers) runAI(w http.ResponseWriter, r *http.Request, task c
 		return nil, err
 	}
 	run := &codeStudioAIRun{task: task, logger: h.server.Logger}
-	defer func() { leave(run.asked) }()
-	ctx, cancel := context.WithTimeout(r.Context(), task.timeout)
+	defer func() {
+		if run.stop != nil {
+			run.stop()
+		}
+		leave(run.asked)
+	}()
+	ctx, cancel := context.WithTimeout(r.Context(), codeStudioAIGitTimeout+task.timeout)
 	defer cancel()
 	run.ctx = budget.WithTracking(ctx, tracker, task.category)
 	choice := body.chosen()
 	if run.cfg, run.client, run.route, err = resolveCodeStudioAIRoute(run.ctx, h.server, choice.ProviderID, choice.Model); err != nil {
 		return nil, err
 	}
-	answer, err := work(run)
-	if err != nil && errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		err = errCodeStudioAITimeout // also when Git used up the time
-	}
-	return answer, err
+	return work(run)
 }
 
 func (h codeStudioHandlers) writeAIError(w http.ResponseWriter, r *http.Request, err error) {

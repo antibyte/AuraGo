@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"aurago/internal/desktop"
 )
@@ -282,6 +283,27 @@ func TestCodeStudioAIReadOnlyDesktop(t *testing.T) {
 	studioAICall(t, h.handleAIReview, studioBody{"scope": "worktree"}, 200, "")
 	studioAICall(t, h.handleAIPullRequest, studioBody{}, 200, "")
 	if n := len(model.seen()); n != 2 {
+		t.Fatalf("%d calls", n)
+	}
+}
+
+// The time of the model starts when it is asked. A slow repository has a limit of its own,
+// and says so.
+func TestCodeStudioAIGitTakesNoTimeFromTheModel(t *testing.T) {
+	h, dir, model := studioAIGitHandlers(t, `{"subject":"Start","body":""}`)
+	studioGitWrite(t, dir, "a.go", "a\n")
+	studioGitRun(t, dir, "add", "-A")
+	var last time.Time
+	fixture := h.docker.(studioGitFixture)
+	fixture.before = func([]string) { last = time.Now() }
+	h.docker = fixture
+	studioAICall(t, h.handleAICommitMessage, studioBody{}, 200, "")
+	if last.IsZero() || model.deadline.Before(last.Add(codeStudioAICommit.timeout)) {
+		t.Fatalf("last Git command at %v, end of the model's time %v", last, model.deadline)
+	}
+	codeStudioAIGitTimeout = -codeStudioAICommit.timeout // the time is over before Git starts
+	studioAICall(t, h.handleAICommitMessage, studioBody{}, 504, "git_timeout")
+	if n := len(model.seen()); n != 1 {
 		t.Fatalf("%d calls", n)
 	}
 }

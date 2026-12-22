@@ -21,11 +21,16 @@ import (
 type codeStudioAITask struct {
 	category string // in the budget and in the log
 	allowed  codeStudioAIAllowance
-	timeout  time.Duration
-	output   int  // tokens of the visible answer
-	quick    bool // little thought is enough
-	once     bool // a second try after a network error would come too late
+	timeout  time.Duration // for the model, repair attempt included
+	output   int           // tokens of the visible answer
+	quick    bool          // little thought is enough
+	once     bool          // a second try after a network error would come too late
 }
+
+// codeStudioAIGitTimeout bounds everything a request does before it asks a model. Together
+// with the longest task it stays below the five minutes a Tailscale listener has for an
+// answer. A variable only for the tests that run real commands.
+var codeStudioAIGitTimeout = 3 * time.Minute
 
 var (
 	codeStudioAIComplete    = codeStudioAITask{"code_studio_complete", codeStudioAICompletions, 8 * time.Second, 256, true, true}
@@ -55,8 +60,9 @@ type codeStudioAIRun struct {
 	client llm.ChatClient
 	route  llm.ModelRoute
 	logger *slog.Logger
-	asked  bool // a model was called
-	slow   bool // the model thinks before it answers
+	stop   context.CancelFunc // ends the time of the model, nil before it is asked
+	asked  bool               // a model was called
+	slow   bool               // the model thinks before it answers
 }
 
 // limits are those of every model that may answer: the client can change to another one.
@@ -128,6 +134,10 @@ func (run *codeStudioAIRun) ask(messages []openai.ChatCompletionMessage, output,
 		return "", false, errCodeStudioAITooLarge
 	}
 	request.MaxTokens = min(wanted, room)
+	if run.stop == nil {
+		// Only now, so that a slow repository takes no time from the model.
+		run.ctx, run.stop = context.WithTimeout(run.ctx, run.task.timeout)
+	}
 	ctx := run.ctx
 	if run.task.once {
 		ctx = llm.WithSingleCompletionAttempt(ctx)

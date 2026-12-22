@@ -32,11 +32,13 @@ type studioAIModel struct {
 	hold     chan struct{} // while it is open the model thinks
 	requests []openai.ChatCompletionRequest
 	ended    int
+	deadline time.Time // of the last call
 }
 
 func (m *studioAIModel) CreateChatCompletion(ctx context.Context, request openai.ChatCompletionRequest) (openai.ChatCompletionResponse, error) {
 	m.mu.Lock()
 	m.requests = append(m.requests, request)
+	m.deadline, _ = ctx.Deadline()
 	hold, err, finish := m.hold, m.err, m.finish
 	answer := ""
 	if len(m.answers) > 0 {
@@ -92,7 +94,10 @@ func useStudioAIModel(t *testing.T, s *Server, answers ...string) (*studioAIMode
 	if err := s.DesktopService.Init(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { codeStudioAILimiters.Delete(s) })
+	// A busy machine needs its time for real Git commands.
+	usual := codeStudioAIGitTimeout
+	codeStudioAIGitTimeout = time.Hour
+	t.Cleanup(func() { codeStudioAIGitTimeout = usual; codeStudioAILimiters.Delete(s) })
 	return model, log
 }
 
