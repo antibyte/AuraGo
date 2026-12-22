@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -97,15 +96,6 @@ func (b *codeStudioLocalBackend) sweepProcesses(ctx context.Context) (int, error
 		return 0, err
 	}
 	return runner.EndProcesses(ctx, b.containerID, codeStudioEndRequest{Mode: codeStudioEndSweep, Want: boot})
-}
-
-// The ports package replaces ListenPorts and DialPort.
-func (b *codeStudioLocalBackend) ListenPorts(context.Context) ([]codeStudioPort, error) {
-	return nil, codeStudioProcessesMissing("Ports are not available.")
-}
-
-func (b *codeStudioLocalBackend) DialPort(context.Context, int) (net.Conn, error) {
-	return nil, codeStudioProcessesMissing("Ports are not available.")
 }
 
 // holdProcesses is the part of beginCodeStudioProcesses only the container needs: the

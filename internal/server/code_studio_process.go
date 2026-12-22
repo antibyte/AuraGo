@@ -91,8 +91,9 @@ type codeStudioProcessBackend interface {
 	// ListenPorts returns the listening TCP ports of the workspace, including those of
 	// tunnels, debuggers and language servers; the caller filters them.
 	ListenPorts(ctx context.Context) ([]codeStudioPort, error)
-	// DialPort connects to a loopback port of the workspace. Close ends the connection.
-	DialPort(ctx context.Context, port int) (net.Conn, error)
+	// DialPort connects to a loopback port of the workspace and tries hosts in this order;
+	// without them 127.0.0.1 and ::1. ctx bounds the start only, Close ends the connection.
+	DialPort(ctx context.Context, port int, hosts ...string) (net.Conn, error)
 }
 
 type codeStudioProcessSpec struct {
@@ -126,6 +127,8 @@ type codeStudioPort struct {
 	Process   string   `json:"process"`
 	RunID     string   `json:"run_id,omitempty"`
 	Tag       string   `json:"-"` // raw AURAGO_STUDIO_SESSION of the listener, "" without one
+	Hosts     []string `json:"-"` // loopback addresses that lead to it, best first; none if it takes no local connections
+	Internal  bool     `json:"-"` // of a tunnel, a debugger or a language server
 }
 
 // codeStudioProcessesOf returns the process side of a workspace, or a 501 error with

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"strings"
 	"sync"
@@ -103,15 +102,6 @@ func (b *codeStudioSSHBackend) EndManaged(ctx context.Context, tag string) (int,
 		codeStudioProcessSessions.forget(tag)
 	}
 	return left, nil
-}
-
-// The ports package replaces ListenPorts and DialPort.
-func (b *codeStudioSSHBackend) ListenPorts(context.Context) ([]codeStudioPort, error) {
-	return nil, codeStudioProcessesMissing("Ports are not available.")
-}
-
-func (b *codeStudioSSHBackend) DialPort(context.Context, int) (net.Conn, error) {
-	return nil, codeStudioProcessesMissing("Ports are not available.")
 }
 
 // codeStudioSSHManaged is one program on its own session channel.

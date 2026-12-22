@@ -65,6 +65,7 @@ type codeStudioSSHConn struct {
 	sftp      *sftp.Client
 	execSem   chan struct{}
 	longSem   chan struct{}
+	tunnels   atomic.Int32 // open connections to ports of the host
 	lastUsed  atomic.Int64
 	done      chan struct{}
 	closeOnce sync.Once
@@ -81,8 +82,10 @@ func (c *codeStudioSSHConn) dead() bool {
 	}
 }
 
-func (c *codeStudioSSHConn) touch()     { c.lastUsed.Store(time.Now().UnixNano()) }
-func (c *codeStudioSSHConn) busy() bool { return len(c.longSem) > 0 || len(c.execSem) > 0 }
+func (c *codeStudioSSHConn) touch() { c.lastUsed.Store(time.Now().UnixNano()) }
+func (c *codeStudioSSHConn) busy() bool {
+	return len(c.longSem) > 0 || len(c.execSem) > 0 || c.tunnels.Load() > 0
+}
 
 func (c *codeStudioSSHConn) close() {
 	c.closeOnce.Do(func() { _ = c.sftp.Close(); _ = c.client.Close() })

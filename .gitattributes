@@ -103,6 +103,9 @@ scripts/generate-kaggle-contracts.py text eol=lf
 deploy/docker/Dockerfile.cyd-builder text eol=lf
 internal/server/testdata/cyd_builder_stub/** text eol=lf
 
+# Runs inside the containers of Code Studio workspaces
+internal/server/code_studio_tunnel.py text eol=lf
+
 # Binaries — never convert
 *.exe   binary
 *.npz   binary
