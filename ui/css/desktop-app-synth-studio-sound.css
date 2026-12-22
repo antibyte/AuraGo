@@ -360,4 +360,4 @@
     .ss-app .ss-lib-act { width: 44px; height: 44px; }
     .ss-app .ss-lib-cat { min-height: 44px; }
 }
-@media (pointer: coarse) { .ss-app .ss-piano-keys .ss-bkey { min-width: 44px; margin-left: -1px; } }
+@media (pointer: coarse) { .ss-app .ss-piano-keys .ss-bkey { min-width: 45px; margin-left: -1px; } }
