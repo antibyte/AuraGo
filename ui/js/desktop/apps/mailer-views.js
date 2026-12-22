@@ -1,17 +1,9 @@
-// Mailer views: DOM-free rendering helpers shared by the Mailer shell.
+// Mailer views: rendering and text helpers shared by the Mailer windows.
 //
-// The module owns every pure markup or formatting helper of the Mailer so
-// the window shell (mailer.js) can stay inside the desktop JS line budget
-// and so the visual language of a message, a folder and an empty state is
-// defined in exactly one place.
-//
-// Contract:
-// - No DOM access, no window state, no network. Every helper is a pure
-//   function of its arguments.
-// - All text is escaped by the caller-provided esc() helper; the helpers
-//   never interpolate untrusted markup themselves.
-// - safeMailHTML() keeps the mail CSP, the quote collapsing and the
-//   inline image mapping; it is re-exported as window.MailerApp.safeMailHTML.
+// No DOM access, no window state, no network: every helper is a pure function
+// of its arguments, so ui/testdata/mailer-views.cjs can check them in Node.
+// safeMailHTML() and the shapes of iconSVG() only serve while mailer-content.js
+// and mailer-icons.js are not loaded.
 (function () {
     'use strict';
 
@@ -62,6 +54,90 @@
         catch (_) { return date.toLocaleString(); }
     }
 
+    const formatters = new Map();
+    function formatter(locale, options) {
+        const key = (locale || '') + JSON.stringify(options);
+        let found = formatters.get(key);
+        if (!found) {
+            try { found = new Intl.DateTimeFormat(locale || undefined, options); }
+            catch (_) { found = new Intl.DateTimeFormat(undefined, Object.assign({}, options, { timeZone: undefined })); }
+            formatters.set(key, found);
+        }
+        return found;
+    }
+
+    function toDate(value) {
+        const date = value ? new Date(value) : null;
+        return date && !Number.isNaN(date.getTime()) ? date : null;
+    }
+
+    // The calendar day of a moment in the mail time zone, as a day number.
+    function civil(date, timezone) {
+        const parts = {};
+        for (const part of formatter('en-US', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: timezone || undefined }).formatToParts(date)) parts[part.type] = Number(part.value);
+        const utc = Date.UTC(parts.year, parts.month - 1, parts.day);
+        return { day: utc / 86400000, weekday: new Date(utc).getUTCDay(), month: parts.month, year: parts.year };
+    }
+
+    function capital(text, locale) {
+        const [first = '', ...rest] = String(text);
+        return first.toLocaleUpperCase(locale || undefined) + rest.join('');
+    }
+
+    // 0 = Sunday, 1 = Monday. Without Intl week data: Sunday for en, hi, ja and pt, else Monday.
+    function weekStart(locale) {
+        try {
+            const intl = new Intl.Locale(locale || 'de');
+            const info = typeof intl.getWeekInfo === 'function' ? intl.getWeekInfo() : intl.weekInfo;
+            if (info) return info.firstDay % 7;
+        } catch (_) { /* unknown locale */ }
+        return /^(?:en|hi|ja|pt)\b/.test(String(locale || '')) ? 0 : 1;
+    }
+
+    function relativeDay(days, locale) {
+        return capital(new Intl.RelativeTimeFormat(locale || undefined, { numeric: 'auto' }).format(days, 'day'), locale);
+    }
+
+    // List time in words: 14:02, Gestern, Mi, 12. Dez., 12.03.2025.
+    function smartDate(value, options) {
+        const set = options || {};
+        const date = toDate(value);
+        if (!date) return '';
+        const now = toDate(set.now) || new Date();
+        const then = civil(date, set.timezone), today = civil(now, set.timezone);
+        const age = today.day - then.day;
+        const format = shape => formatter(set.locale, Object.assign({ timeZone: set.timezone || undefined }, shape)).format(date);
+        if (age === 0) return format({ timeStyle: 'short' });
+        if (age === 1) return set.words?.yesterday || relativeDay(-1, set.locale);
+        // The short Japanese weekday is a single character that reads like "month".
+        if (age > 1 && age < 7) return capital(format({ weekday: /^ja\b/.test(String(set.locale || '')) ? 'long' : 'short' }).replace(/\.$/, ''), set.locale);
+        if (then.year === today.year) return format({ day: 'numeric', month: 'short' });
+        return format({ day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    // Group of a list row: today, yesterday, this week, last week, then months.
+    function dayGroup(value, options) {
+        const set = options || {};
+        const date = toDate(value);
+        if (!date) return { key: '', label: '' };
+        const now = toDate(set.now) || new Date();
+        const then = civil(date, set.timezone), today = civil(now, set.timezone);
+        const age = today.day - then.day;
+        const words = set.words || {};
+        if (age <= 0) return { key: 'today', label: words.today || relativeDay(0, set.locale) };
+        if (age === 1) return { key: 'yesterday', label: words.yesterday || relativeDay(-1, set.locale) };
+        const intoWeek = (today.weekday - weekStart(set.locale) + 7) % 7;
+        if (age <= intoWeek) return { key: 'week', label: words.week || '' };
+        if (age <= intoWeek + 7) return { key: 'lastweek', label: words.lastweek || '' };
+        const shape = { month: 'long', timeZone: set.timezone || undefined };
+        if (then.year !== today.year) shape.year = 'numeric';
+        // Greek names a lone month in the genitive; next to a year it is the nominative a heading needs.
+        const greek = /^el\b/.test(String(set.locale || ''));
+        const month = formatter(set.locale, greek && !shape.year ? Object.assign({ year: 'numeric' }, shape) : shape).formatToParts(date);
+        const name = greek && !shape.year ? month.find(part => part.type === 'month').value : month.map(part => part.value).join('');
+        return { key: then.year + '-' + String(then.month).padStart(2, '0'), label: capital(name, set.locale) };
+    }
+
     function formatBytes(size) {
         const n = Number(size) || 0;
         if (n < 1024) return n + ' B';
@@ -69,19 +145,157 @@
         return (n / 1048576).toFixed(1) + ' MB';
     }
 
-    // toneFor derives a stable avatar tone from a name so the same sender
-    // keeps its colour between renders and across windows.
-    function toneFor(value) {
+    const COLOURS = ['#4b7bec', '#20a27b', '#d9822b', '#9b5de5', '#e0567a', '#1f97b5', '#6a7bd9', '#b0762f'];
+
+    function hash(value) {
         const text = String(value || '');
-        let hash = 0;
-        for (let index = 0; index < text.length; index++) hash = (hash * 31 + text.charCodeAt(index)) >>> 0;
-        return hash % 6;
+        let result = 0;
+        for (let index = 0; index < text.length; index++) result = (result * 31 + text.charCodeAt(index)) >>> 0;
+        return result;
     }
 
-    // avatar renders the round sender badge used by the list and the reader.
-    function avatar(name, extraClass) {
+    // The same sender or account keeps its colour between renders and windows.
+    const toneFor = value => hash(value) % COLOURS.length;
+    const accountColour = id => COLOURS[hash(id) % COLOURS.length];
+
+    // The span holds only the letters; the account dot and the colour come from variables.
+    // A class name as second argument is the older call and keeps its six tones.
+    function avatar(name, options) {
         const label = String(name || '').trim();
-        return `<span class="vd-mailer-avatar vd-mailer-avatar--tone-${toneFor(label)}${extraClass ? ' ' + extraClass : ''}" aria-hidden="true">${initials(label)}</span>`;
+        if (!options || typeof options === 'string') {
+            return `<span class="vd-mailer-avatar vd-mailer-avatar--tone-${hash(label) % 6}${options ? ' ' + options : ''}" aria-hidden="true">${initials(label)}</span>`;
+        }
+        const tone = toneFor(label);
+        const account = options.account?.id || options.account || '';
+        const classes = ['vd-mailer-avatar', `vd-mailer-avatar--tone-${tone}`, options.square ? 'is-square' : '', account ? 'has-account' : '', options.className || ''].filter(Boolean).join(' ');
+        return `<span class="${esc(classes)}" style="--c:${COLOURS[tone]}${account ? ';--account:' + accountColour(account) : ''}" aria-hidden="true">${initials(label)}</span>`;
+    }
+
+    const MACHINE_NAMES = new Set(['noreply', 'news', 'newsletter', 'newsletters', 'info', 'support', 'service', 'notification', 'notifications', 'billing', 'rechnung', 'updates', 'mailer']);
+
+    const addressLocal = value => {
+        const text = String(value || '');
+        return (text.match(/<([^<>]*)>\s*$/)?.[1] || text).trim().split('@')[0].toLowerCase();
+    };
+    const NO_ANSWER = /(?:^|[-_.+])(?:no|donot|do[-_.]not)[-_.]?reply(?:$|[-_.+\d])|^(?:keine|nicht)[-_.]?antwort|^mailer-daemon$/i;
+
+    // reply_to wins: many automatic senders name a real address there.
+    function takesNoAnswers(message) {
+        const reply = [].concat(message?.reply_to || []).find(Boolean);
+        return NO_ANSWER.test(addressLocal(reply || message?.from));
+    }
+
+    // False for senders that are clearly no person: they get a square picture.
+    function isPerson(sender) {
+        const text = String(sender || '');
+        if (!text.includes('@')) return true;
+        const local = addressLocal(text);
+        return !NO_ANSWER.test(local) && !local.split(/[-_.+]/).some(part => MACHINE_NAMES.has(part));
+    }
+
+    const FILE_KINDS = [
+        ['pdf', '#d64550', /^pdf$/, /pdf/],
+        ['image', '#9b5de5', /^(?:png|jpe?g|gif|webp|bmp|heic|heif|tiff?|svg|avif)$/, /^image\//],
+        ['sheet', '#20a27b', /^(?:xlsx?|xlsm|ods|csv|tsv|numbers)$/, /spreadsheet|ms-excel|text\/csv/],
+        ['slides', '#d9822b', /^(?:pptx?|odp|key)$/, /presentation|ms-powerpoint/],
+        ['doc', '#4b7bec', /^(?:docx?|odt|rtf|txt|md|pages)$/, /wordprocessing|msword|opendocument\.text|rtf|text\/plain|text\/markdown/],
+        ['archive', '#a9772f', /^(?:zip|rar|7z|tar|gz|tgz|bz2|xz|zst)$/, /zip|compressed|x-tar|x-7z|x-rar/],
+        ['audio', '#e0567a', /^(?:mp3|wav|m4a|ogg|oga|opus|flac|aac)$/, /^audio\//],
+        ['video', '#6a7bd9', /^(?:mp4|m4v|mov|mkv|webm|avi)$/, /^video\//],
+        ['mail', '#1f97b5', /^(?:eml|msg|mbox)$/, /message\/rfc822|ms-outlook/],
+        ['code', '#3c8c9c', /^(?:js|mjs|ts|go|py|rs|java|c|h|cpp|cs|sh|ps1|json|xml|html?|css|ya?ml|toml|sql|ics)$/, /json|xml|javascript|^text\//]
+    ];
+
+    // What an attachment is, with the short text and colour of its card.
+    function fileKind(filename, contentType) {
+        const extension = String(filename || '').match(/\.([a-z0-9]{1,8})\s*$/i)?.[1].toLowerCase() || '';
+        const type = String(contentType || '').split(';')[0].trim().toLowerCase();
+        const found = FILE_KINDS.find(entry => entry[2].test(extension)) || FILE_KINDS.find(entry => entry[3].test(type));
+        const label = extension && extension.length <= 4 ? extension.toUpperCase() : found ? found[0].toUpperCase().slice(0, 4) : 'FILE';
+        return found ? { kind: found[0], label, colour: found[1] } : { kind: 'file', label, colour: '#7b8494' };
+    }
+
+    const SYSTEM_LABEL = /^(?:inbox|unread|sent|draft|drafts|trash|spam|junk|important|starred|chat|category_.*|[\\$].*)$/i;
+    // Provider identifiers that say nothing to a person.
+    const RAW_LABEL = /^label_|^[0-9a-f]{8}-[0-9a-f-]{27,}$|^(?=\S*\d)[\w+\/=-]{20,}$|^[a-z_]+:\S+$/i;
+
+    // The labels of a row or message as people named them.
+    function labelNames(item, state) {
+        const account = item?.account_id;
+        const known = [...(state?.folders || []), ...(state?.labels || [])].filter(entry => !account || !entry.account_id || entry.account_id === account);
+        const names = [];
+        for (const label of item?.labels || []) {
+            const id = String((label && typeof label === 'object' ? label.id || label.name : label) || '');
+            if (!id || SYSTEM_LABEL.test(id)) continue;
+            const entry = known.find(folder => folder.id === id || folder.provider_id === id || folder.folder_id === id);
+            // A folder of a system kind is a place, not a label.
+            if (entry && entry.kind && !['label', 'custom', 'folder', ''].includes(entry.kind)) continue;
+            const name = entry?.name || (label && typeof label === 'object' && label.name) || (RAW_LABEL.test(id) ? '' : id);
+            if (name && !names.includes(name)) names.push(name);
+        }
+        return names;
+    }
+
+    // Words that promise a file, with their inflected forms. A word starts after a non-letter;
+    // hi, ja and zh are matched anywhere because their words are not set apart.
+    const ATTACHMENT_WORDS = {
+        cs: /(?<!\p{L})(?:příloh|příloz|přikládá|přiložen|přiložil|přiložit)\p{L}*/iu,
+        da: /(?<!\p{L})(?:vedhæft\p{L}*|vedlagt\p{L}*|bilag(?:et|ene)?(?!\p{L})|bilagt)/iu,
+        de: /(?<!\p{L})(?:anhang(?:s|es)?(?!\p{L})|anh(?:ä|ae)ng(?:e|en|ens|st|t)?(?!\p{L})|anzuh(?:ä|ae)ngen|angeh(?:ä|ae)ngt\p{L}*|anbei|beigef(?:ü|ue)gt\p{L}*|beigelegt\p{L}*|beiliegend\p{L}*|(?:in der|als) anlage(?!\p{L})|h(?:ä|ae)ng(?:e|st|t)?(?!\p{L})[^.!?\n]{0,60}(?<!\p{L})an(?=\s*(?:$|[.!?,;)]|und(?!\p{L})))|füg(?:e|st|t)(?!\p{L})[^.!?\n]{0,60}(?<!\p{L})bei(?=\s*(?:$|[.!?,;)])))/imu,
+        el: /(?<!\p{L})(?:συνημμ[εέ]ν|επισυν|επισύν)\p{L}*/iu,
+        en: /(?<!\p{L})(?:attach(?:ed|ing|es)?|attachments?|enclos(?:ed|ing|ure))(?!\p{L})/iu,
+        es: /(?<!\p{L})(?:adjunt\p{L}*|anex(?:o|a|os|as|amos|é|ado|ada|ar)(?!\p{L}))/iu,
+        fr: /(?<!\p{L})(?:ci-joint\p{L}*|ci-inclus\p{L}*|pi(?:è|e)ces? jointes?|en (?:pièce )?jointe?(?!\p{L})|en annexe|j['’]ai joint|(?:je|nous) (?:te |vous )?joi(?:ns|gnons)(?!\p{L}))/iu,
+        hi: /संलग्न|अटैच|अनुलग्नक/u,
+        it: /(?<!\p{L})(?:allegat[oaie]|alleg(?:o|hiamo|are|herò)|in allegato)(?!\p{L})/iu,
+        ja: /添付|同封/u,
+        nl: /(?<!\p{L})(?:bijlagen?|bijgevoegde?|bijgaande?|bijgesloten|bijvoegen|voeg(?!\p{L})[^.!?\n]{0,60}(?<!\p{L})(?:bij|toe)(?=\s*(?:$|[.!?,;)])))/imu,
+        no: /(?<!\p{L})(?:vedlegg\p{L}*|vedlagt\p{L}*|(?:legger|la|lagt) ved(?!\p{L}))/iu,
+        pl: /(?<!\p{L})(?:załącz|załączn|załączo)\p{L}*/iu,
+        pt: /(?<!\p{L})(?:anex(?:o|a|os|as|ei|ado|ada|ados|adas|ar|amos)(?!\p{L})|em anexo)/iu,
+        sv: /(?<!\p{L})(?:bifog\p{L}*|bilag(?:a|an|or|orna)(?!\p{L}))/iu,
+        zh: /附件|附上|随信附|隨信附|附档|附檔/u
+    };
+    // From here on the text is someone else's or boilerplate.
+    const BELOW_OWN_TEXT = /^(?:-- ?$|-{2,}\s*(?:original|forwarded|ursprüngliche|weitergeleitete|message d['’]origine|mensaje original|messaggio originale|oorspronkelijk|mensagem original)|_{8,}$)/i;
+    const HEADER_BLOCK = /^(?:from|von|de|da|van|fra|från|od):\s.+\n(?:.+\n){0,3}?(?:sent|date|gesendet|datum|envoyé|enviado|inviato|verzonden|sendt|skickat|wysłano|odesláno):/i;
+
+    // True when the person's own text speaks of an attachment. English is checked in every language.
+    function mentionsAttachment(text, language) {
+        const lines = String(text || '').normalize('NFC').split(/\r\n?|\n/);
+        const own = [];
+        for (let index = 0; index < lines.length; index++) {
+            const line = lines[index].trim();
+            if (BELOW_OWN_TEXT.test(line) || HEADER_BLOCK.test(lines.slice(index, index + 5).map(part => part.trim()).join('\n'))) break;
+            if (!line.startsWith('>')) own.push(line);
+        }
+        const mine = own.join('\n');
+        const code = String(language || 'en').toLowerCase().split(/[-_]/)[0];
+        const local = ATTACHMENT_WORDS[code === 'nb' || code === 'nn' ? 'no' : code];
+        return ATTACHMENT_WORDS.en.test(mine) || (!!local && local.test(mine));
+    }
+
+    // Mirrors the server's list rules (Store.messageWhere): only inbox and folder views depend on the place.
+    function leavesView(kind, payload, view, folder) {
+        if (kind === 'delete') return true;
+        if (kind === 'snooze') return view !== 'snoozed' && view !== 'all';
+        if (kind === 'unsnooze') return view === 'snoozed';
+        if (!['archive', 'trash', 'junk', 'move', 'restore'].includes(kind)) return false;
+        if (view === 'inbox') return kind !== 'restore';
+        if (view !== 'folder') return false;
+        const place = folder ? folder.kind : '';
+        if (kind === 'move') return !folder || payload?.destination_folder_id !== folder.id;
+        if (kind === 'archive') return place !== 'archive' && place !== 'label';
+        if (kind === 'trash') return place !== 'trash' && place !== 'deleted';
+        if (kind === 'junk') return place !== 'junk';
+        return place !== 'inbox';
+    }
+
+    function insertRows(rows, back, oldestFirst) {
+        const known = new Set(rows.map(row => row.id));
+        const time = row => new Date(row.date || row.last_message_at || 0).getTime() || 0;
+        return rows.concat(back.filter(row => !known.has(row.id)))
+            .sort((a, b) => (oldestFirst ? 1 : -1) * (time(a) - time(b)));
     }
 
     // emptyState renders the shared "nothing here" card.
@@ -168,6 +382,7 @@
     }
 
     function iconSVG(name) {
+        if (window.MailerIcons) return window.MailerIcons.icon(name);
         const shapes = {
             filter: '<path d="M3 5h4m4 0h6M3 15h7m4 0h3"/><circle cx="9" cy="5" r="2"/><circle cx="12" cy="15" r="2"/>',
             attach: '<path d="m8 10 5-5a2 2 0 0 1 3 3l-7 7a3.5 3.5 0 1 1-5-5l7-7m1 6-5 5"/>',
@@ -203,18 +418,32 @@
         return `<svg class="vd-mailer-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${shapes[name] || shapes.folder}</svg>`;
     }
 
+    function esc(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function t(ctx, key, vars) {
+        return ctx && typeof ctx.t === 'function' ? ctx.t('mailer.' + key, vars) : 'mailer.' + key;
+    }
+
+    // Count texts come in two forms; languages with more use a neutral "Archived: {count}" phrase.
+    function tn(ctx, key, count, vars) {
+        return t(ctx, key + (Number(count) === 1 ? '_one' : '_many'), Object.assign({ count }, vars));
+    }
+
+    function cssEscape(value) {
+        return window.CSS && CSS.escape ? CSS.escape(String(value)) : String(value).replace(/[^a-zA-Z0-9_-]/g, '\\$&');
+    }
+
+    function clamp(value, min, max) { return Math.max(min, Math.min(max, Number(value) || min)); }
+
     window.MailerViews = {
-        iconSVG,
-        avatar,
-        displayName,
-        emptyState,
-        formatBytes,
-        formatDate,
-        initials,
+        esc, t, tn, cssEscape, clamp,
+        displayName, initials, parseSender, formatBytes, formatDate, iconSVG,
+        smartDate, dayGroup,
+        avatar, toneFor, accountColour, isPerson, takesNoAnswers, fileKind, labelNames,
+        mentionsAttachment, leavesView, insertRows, emptyState, skeleton,
         normalizeContentID,
-        parseSender,
-        safeMailHTML,
-        skeleton,
-        toneFor
+        safeMailHTML: (...args) => (window.MailerContent ? window.MailerContent.safeMailHTML : safeMailHTML)(...args)
     };
 })();

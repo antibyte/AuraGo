@@ -39,6 +39,27 @@ func readMailerSources(t *testing.T, pattern string) string {
 	return joined.String()
 }
 
+// TestDesktopMailerModules runs the Node checks of the DOM-free Mailer modules.
+func TestDesktopMailerModules(t *testing.T) {
+	t.Parallel()
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("Node.js is required for the Mailer module checks")
+	}
+	scripts, err := filepath.Glob("testdata/mailer-*.cjs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, script := range scripts {
+		if filepath.Base(script) == "mailer-probe.cjs" {
+			continue
+		}
+		if out, err := exec.Command(node, script).CombinedOutput(); err != nil {
+			t.Errorf("%s: %v\n%s", script, err, out)
+		}
+	}
+}
+
 func TestDesktopMailerResponsiveAndReaderContracts(t *testing.T) {
 	t.Parallel()
 
