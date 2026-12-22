@@ -36,7 +36,7 @@ import sys
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Euler, Matrix, Vector
+from mathutils import Euler, Matrix, Vector, noise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MINIGOLF = os.path.dirname(HERE)
@@ -254,6 +254,80 @@ def despeckle(mesh, palette, passes):
     return [tuple(float(c) for c in row) for row in colours]
 
 
+def foliage(mesh, palette, spec):
+    """Repaint the leaves (the saturated red vertices) so a crown reads as layered foliage.
+
+    Per crown, the colour follows a ramp over the height inside that crown and how far the surface
+    faces up; the balls of a crown differ a little in tone, and the creases between them are darker.
+    Trunk and branches get the dark ``bark`` colour; nothing below ``above`` (a share of the height) is
+    a leaf.
+    """
+    count = len(mesh.vertices)
+    leaf = [r > spec["red"] and r > 2.2 * max(g, b) for r, g, b, _ in palette]
+    neighbours = [[] for _ in range(count)]
+    for edge in mesh.edges:
+        a, b = edge.vertices
+        neighbours[a].append(b)
+        neighbours[b].append(a)
+    # Pale specks inside a crown belong to it, and nothing below the crowns is a leaf.
+    heights = [vertex.co.z for vertex in mesh.vertices]
+    floor = min(heights) + spec["above"] * (max(heights) - min(heights))
+    for _ in range(3):
+        leaf = [z > floor and (own or sum(leaf[j] for j in ring) >= 0.6 * len(ring))
+                for own, ring, z in zip(leaf, neighbours, heights)]
+    # Whatever is not leaf but does not hang together with the foot of the trunk is a blot in a crown.
+    bark, stack = set(), [min(range(count), key=lambda i: heights[i])]
+    bark.add(stack[0])
+    while stack:
+        for other in neighbours[stack.pop()]:
+            if other not in bark and not leaf[other]:
+                bark.add(other)
+                stack.append(other)
+    leaf = [index not in bark for index in range(count)]
+    normals = [vertex.normal.copy() for vertex in mesh.vertices]
+    crease = [0.0] * count
+    for index, ring in enumerate(neighbours):
+        co = mesh.vertices[index].co
+        folds = [(mesh.vertices[other].co - co).normalized().dot(normals[index]) for other in ring]
+        crease[index] = max(0.0, sum(folds) / max(len(folds), 1))
+    for _ in range(2):
+        crease = [max(crease[i], sum(crease[j] for j in ring) / max(len(ring), 1)) for i, ring in enumerate(neighbours)]
+    crown, spans = [None] * count, []
+    for start in range(count):
+        if not leaf[start] or crown[start] is not None:
+            continue
+        crown[start] = len(spans)
+        stack, members = [start], []
+        while stack:
+            vertex = stack.pop()
+            members.append(vertex)
+            for other in neighbours[vertex]:
+                if leaf[other] and crown[other] is None:
+                    crown[other] = len(spans)
+                    stack.append(other)
+        heights = [mesh.vertices[i].co.z for i in members]
+        spans.append((min(heights), max(heights)))
+    stops = spec["ramp"]
+    result = list(palette)
+    for index in range(count):
+        if not leaf[index]:
+            # Trunk and branches: the dark bark colour, with a trace of the painted light and shade.
+            light = 0.6 + 1.6 * min(0.5, sum(palette[index][:3]) / 3)
+            result[index] = tuple(c * light for c in spec["bark"]) + (1.0,)
+            continue
+        low, high = spans[crown[index]]
+        co = mesh.vertices[index].co
+        height = (co.z - low) / max(high - low, 1e-6)
+        patch = noise.noise(co * spec["patch"])
+        t = min(1.0, max(0.0, 0.62 * height + 0.38 * (normals[index].z * 0.5 + 0.5) + spec["vary"] * patch))
+        upper = next((i for i in range(1, len(stops)) if t <= stops[i][0]), len(stops) - 1)
+        (t0, *c0), (t1, *c1) = stops[upper - 1], stops[upper]
+        mix = min(1.0, max(0.0, (t - t0) / (t1 - t0)))
+        shade = 1.0 - spec["crease"] * min(1.0, crease[index] * spec.get("depth", 4.0))
+        result[index] = tuple((a + (b - a) * mix) * shade for a, b in zip(c0, c1)) + (1.0,)
+    return result
+
+
 def decimate(obj, budget):
     """Collapse the mesh to ``budget`` triangles when it is more than 10 % above it."""
     triangles = shapes.tri_count(obj)
@@ -404,6 +478,9 @@ def build(entry, raw_dir, out_dir, kit, samples):
     palette = texture_palette(obj)
     if "despeckle" in entry:
         palette = despeckle(obj.data, palette, entry["despeckle"])
+    if "foliage" in entry:
+        obj.data.update()
+        palette = foliage(obj.data, palette, entry["foliage"])
     palette = [(r * tint[0], g * tint[1], b * tint[2], a) for r, g, b, a in palette]
     strip_textures(obj)
     colors.write_attribute(obj.data, colors.PALETTE, palette)

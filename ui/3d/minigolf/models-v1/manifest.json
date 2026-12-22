@@ -548,15 +548,15 @@
       "prop": "maple",
       "node": "prop-volcano-maple",
       "model": "volcano-maple.glb",
-      "bytes": 142788,
-      "sha256": "0af072212eb8f8fd2b5b09995ea41cf80e1e78552f42829ee9cde2f51fc635d4",
-      "triangles": 5906,
+      "bytes": 140004,
+      "sha256": "356d6680eb4ed03a4f82e9e60c4ce9898357306872c3c7c55693c03da6a38be4",
+      "triangles": 5790,
       "radius": 1.449,
-      "height": 2.606,
+      "height": 2.548,
       "kitRadius": 1.45,
       "kitHeight": 2.647,
       "kind": "matte"
     }
   ],
-  "totalBytes": 3551392
+  "totalBytes": 3548608
 }

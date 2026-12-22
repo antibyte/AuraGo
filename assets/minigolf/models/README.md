@@ -75,7 +75,8 @@ grows.
 | `chips` | Planes `[nx, ny, nz, distance]` that flatten what lies beyond them (the moon boulder's facets). |
 | `despeckle` | Passes of a neighbourhood median over single vertex colours that stick out (texture flecks, broken-up paint). |
 | `detail` | Decimate to this share of the budget, then spend the rest on edges where the texture changes colour (the rover's stripes). |
-| `tint` | Linear RGB factor on the sampled colours, to match the kit's world (moon boulder, maple, rover). |
+| `foliage` | Repaint the leaves from a colour ramp per crown (height and upward facing), with tone variation between the balls, darker creases and a dark bark below (the maple, whose flat paint read as berries from above). |
+| `tint` | Linear RGB factor on the sampled colours, to match the kit's world (moon boulder, rover). |
 | `yaw` | Degrees about the vertical axis: the skull, the frost igloo door and the snowman nose look along +X in the raw export and along +Y or -Y in the kit; the ice arch spans along Y in the raw export and along X in the kit; the Mars lander panel and dome airlock look along +X in the raw export and along -Y in the kit, the Mars dish mouth along +Y and along -Y in the kit, and the Mars rock arch spans along Y in the raw export and along X in the kit. The cannon muzzle, the totem faces and the idol face look along +X in the raw export; the kit muzzle looks along +Y and the kit faces along -Y. |
 
 ## Adding a model
