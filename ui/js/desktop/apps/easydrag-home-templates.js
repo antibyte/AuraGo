@@ -46,14 +46,19 @@
         return ED.core.tr(app.t, 'easydrag.ui.effect_' + effect, effect);
     }
 
+    // A card shows at most CHIPS chips, what is missing first; the rest is one "+n" chip that names them on hover.
+    // The preview dialog lists everything.
+    const CHIPS = 3;
     function chips(app, tp) {
         const { t, esc } = app;
         const chip = (cls, text, title) => '<span class="ed-tpl-chip' + (cls ? ' ' + cls : '') + '"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + esc(text) + '</span>';
-        const list = needs(app, tp).slice(0, 2).map(node => chip('is-need', t('easydrag.ui.template_needs', { name: ED.homePreview.step(app, node).label })));
-        if (tp.local_only) list.push(chip('is-local', t('easydrag.ui.recipe_local')));
-        if (tp.effects_known === false) list.push(chip('', t('easydrag.ui.template_effects_open'), t('easydrag.ui.effects_unchecked')));
-        (tp.effects || []).forEach(effect => list.push(chip('', effectWord(app, effect), t('easydrag.ui.recipe_effects'))));
-        return list.length ? '<p class="ed-tpl-chips">' + list.join('') + '</p>' : '';
+        const list = needs(app, tp).map(node => ['is-need', t('easydrag.ui.template_needs', { name: ED.homePreview.step(app, node).label })]);
+        if (tp.local_only) list.push(['is-local', t('easydrag.ui.recipe_local')]);
+        if (tp.effects_known === false) list.push(['', t('easydrag.ui.template_effects_open'), t('easydrag.ui.effects_unchecked')]);
+        (tp.effects || []).forEach(effect => list.push(['', effectWord(app, effect), t('easydrag.ui.recipe_effects')]));
+        const rest = list.length > CHIPS ? list.splice(CHIPS - 1) : [];
+        if (rest.length) list.push(['is-rest', '+' + rest.length, rest.map(item => item[1]).join(', ')]);
+        return list.length ? '<p class="ed-tpl-chips">' + list.map(item => chip(...item)).join('') + '</p>' : '';
     }
 
     function card(app, tp, off) {

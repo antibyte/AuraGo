@@ -668,7 +668,7 @@ textarea.ed-input { resize: vertical; line-height: 1.45; }
 /* Target-size exception (S0c A5, WCAG 2.5.8): `.ed-flow-select input` is listed in the browser
    target-size test because the 20 × 20 px checkbox sits inside the 44 × 44 px label above, which is the target. */
 .ed-flow-select input { width: 20px; height: 20px; margin: 0; accent-color: var(--ed-accent); cursor: pointer; }
-.ed-flow-select:focus-within { outline: 2px solid var(--ed-focus); outline-offset: -2px; }
+.ed-flow-select input:focus-visible { outline: 2px solid var(--ed-focus); outline-offset: 2px; }
 .ed-flow-select input:disabled { opacity: 0.55; }
 .ed-flow-card:hover > .ed-flow-select, .ed-flow-card:focus-within > .ed-flow-select, .ed-flow-grid.has-selection .ed-flow-select { opacity: 1; }
 .ed-flow-preview {
@@ -2068,14 +2068,14 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 
 @media (pointer: coarse) {
     .ed-app .ed-btn, .ed-app .ed-icon-btn, .ed-app .ed-node-tool, .ed-app .ed-switch-btn,
-    .ed-app .ed-subtabs button, .ed-app button.ed-foot-item, .ed-app .ed-port-add,
+    .ed-app button.ed-foot-item, .ed-app .ed-port-add,
     .ed-app .ed-toast-action, .ed-app .ed-callout-action, .ed-app .ed-disclosure-head { min-width: 44px; min-height: 44px; }
     .ed-app .ed-port-add { width: 44px; height: 44px; margin: -10px -10px -10px -8px; }
     .ed-app .ed-input, .ed-app .ed-title-input, .ed-app textarea, .ed-app select { font-size: var(--ed-font-card); }
 }
 @container (max-width: 760px) {
     .ed-app .ed-btn, .ed-app .ed-icon-btn, .ed-app .ed-node-tool, .ed-app .ed-switch-btn,
-    .ed-app .ed-subtabs button, .ed-app button.ed-foot-item, .ed-app .ed-port-add,
+    .ed-app button.ed-foot-item, .ed-app .ed-port-add,
     .ed-app .ed-toast-action, .ed-app .ed-callout-action, .ed-app .ed-disclosure-head { min-width: 44px; min-height: 44px; }
     .ed-app .ed-port-add { width: 44px; height: 44px; margin: -10px -10px -10px -8px; }
     .ed-app .ed-input, .ed-app .ed-title-input, .ed-app textarea, .ed-app select { font-size: var(--ed-font-card); }
@@ -2209,7 +2209,7 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
     .ed-app .ed-node.is-selected { outline: 3px solid Highlight; outline-offset: 2px; }
     .ed-app .ed-suggest li[aria-selected="true"], .ed-app .ed-quick .ed-palette-item[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
     .ed-chip-toggle[aria-pressed="true"], .ed-mode[aria-pressed="true"], .ed-seg button[aria-checked="true"], .ed-rail .ed-icon-btn[aria-pressed="true"],
-    .ed-btn--ghost[aria-pressed="true"], .ed-subtabs button[aria-selected="true"], .ed-detail-tabs button[aria-selected="true"] { background-color: Highlight; color: HighlightText; }
+    .ed-btn--ghost[aria-pressed="true"], .ed-detail-tabs button[aria-selected="true"] { background-color: Highlight; color: HighlightText; }
     .ed-btn--primary { border-color: ButtonText; }
     .ed-badge--issue, .ed-guide { background-color: Highlight; }
 
