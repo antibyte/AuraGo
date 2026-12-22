@@ -56,7 +56,9 @@
         function triggerLine(f) {
             const first = (f.triggers || [])[0];
             const words = triggerLabels(f);
-            if (f.schedule && first === 'trigger.schedule') words[0] = scheduleWords(f.schedule) || words[0];
+            // The schedule's time stands in its own place, also behind another trigger.
+            const at = f.schedule ? words.indexOf((typeOf('trigger.schedule') || {}).label || 'trigger.schedule') : -1;
+            if (at >= 0) words[at] = scheduleWords(f.schedule) || words[at];
             const text = words.join(' · ') || t('easydrag.ui.home_no_trigger');
             const icon = first ? (typeOf(first) || {}).icon || 'bolt' : 'bolt';
             return '<p class="ed-flow-triggers" title="' + esc(text) + '">' + core.icon(icon) + '<span>' + esc(text) + '</span></p>';
@@ -118,7 +120,8 @@
         // errorCard offers the actions of the window's lock card (easydrag.js showError): "Open
         // settings" for FLOWS_DISABLED, and "Try again" (a new list request) for every error.
         function errorCard(err) {
-            const retry = '<button type="button" class="ed-btn ed-btn--primary" data-ed-home-retry>' + core.icon('refresh') + '<span>' + esc(t('easydrag.ui.retry')) + '</span></button>';
+            // "New flow" in the page's head is the one filled button.
+            const retry = '<button type="button" class="ed-btn" data-ed-home-retry>' + core.icon('refresh') + '<span>' + esc(t('easydrag.ui.retry')) + '</span></button>';
             return core.errorCode(err) === 'FLOWS_DISABLED'
                 ? '<div class="ed-home-empty" role="status">' + core.icon('lock') + '<h3>' + esc(t('easydrag.ui.disabled_title')) + '</h3><p>' + esc(t('easydrag.ui.disabled_text')) + '</p>' +
                     '<div class="ed-row"><button type="button" class="ed-btn" data-ed-home-settings>' + core.icon('settings') + '<span>' + esc(t('easydrag.ui.open_settings')) + '</span></button>' + retry + '</div></div>'

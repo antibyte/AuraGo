@@ -778,6 +778,22 @@ export async function run(env) {
             [[undefined, true, undefined, true, 2], true, null, true, 0]);
     });
 
+    await guardAsync('publish check and an edit made meanwhile', async () => {
+        const first = deferred();
+        let previews = 0;
+        const h = harness(req => {
+            if (req.url === '/api/desktop/flows/f1/publish-preview') { previews++; return previews === 1 ? first.p : { issues: [], effects: [], diff: {} }; }
+            throw apiError('FLOW_NOT_FOUND');
+        });
+        const opening = h.ED.publish.create(h.ed).openDialog();
+        h.ed.model.setParam(A, 'reviewed', 'later');
+        first.resolve({ issues: [], effects: [], diff: {} });
+        const dialog = await opening;
+        eq('publish checks an edited draft again and then opens', [previews, !!dialog], [2, true]);
+        dialog.el.querySelector('[data-ed-action="cancel"]').fire('click');
+        await settle();
+    });
+
     await guardAsync('c1d06 review drawer', async () => {
         const slow = deferred();
         let entered = [];

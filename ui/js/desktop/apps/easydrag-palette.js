@@ -492,6 +492,9 @@
             if (collapsed.has(id)) collapsed.delete(id); else collapsed.add(id);
             core.storage.set('aurago.easydrag.palette.collapsed', Array.from(collapsed));
             render();
+            // The list is new: the keyboard stays on the header it pressed.
+            const again = Array.from(list.querySelectorAll('[data-ed-cat]')).find(b => b.dataset.edCat === id);
+            if (again) again.focus({ preventScroll: true });
         });
         bag.listen(list, 'pointerdown', (event) => {
             if (event.target.closest('[data-ed-setup]')) return;
@@ -699,7 +702,8 @@
                 ED.core.say(ed, ed.t('easydrag.ui.quick_target_gone'));
                 return;
             }
-            if (!result.id) return;
+            // Refused (the step cannot be used here): the reason is on screen, the focus goes back.
+            if (!result.id) { giveFocusBack(); return; }
             // With room for graph and inspector side by side the new step opens; the keyboard stays on
             // the graph, so Ctrl+Z still takes the step back.
             if (!req.restoreFocus && ed.root.getBoundingClientRect().width >= 760) ed.bus.emit('open-detail', { nodeId: result.id });

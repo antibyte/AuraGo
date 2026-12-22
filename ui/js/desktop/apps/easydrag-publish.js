@@ -246,7 +246,13 @@
                 ed.ctx.notify({ title: t('easydrag.ui.publish'), message: core.errorText(t, err), type: 'error' });
                 return;
             }
-            if (ed.readonly || ed.runView || ed.root.isConnected === false || ed.model.version !== reviewedModelVersion || ((ed.isBlock || Number.isInteger(preview.draft_revision)) && preview.draft_revision !== reviewedRevision)) return;
+            if (ed.readonly || ed.runView || ed.root.isConnected === false) return;
+            // An edit made while the server checked: the draft as it is now is saved and checked again.
+            if (ed.model.version !== reviewedModelVersion || (ed.saver ? ed.saver.revision : ed.flow.draft_revision) !== reviewedRevision) return showDialog();
+            if ((ed.isBlock || Number.isInteger(preview.draft_revision)) && preview.draft_revision !== reviewedRevision) {
+                ed.ctx.notify({ title: t('easydrag.ui.publish'), message: t('easydrag.ui.error_flow_revision_conflict'), type: 'error' });
+                return;
+            }
             ed.issues = preview.issues || [];
             ed.bus.emit('issues', ed.issues);
             const errors = ed.issues.filter(is => is.severity === 'error');

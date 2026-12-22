@@ -219,6 +219,11 @@
             return ed.runView ? '' : '<button type="button" class="ed-btn ed-btn--small" data-ed-results-repair>' + core.icon('settings') + '<span>' + esc(t('easydrag.ui.results_repair')) + '</span></button>';
         }
 
+        function backToList() {
+            el.classList.remove('is-step');
+            list.querySelector('[aria-current="true"]')?.focus({ preventScroll: true });
+        }
+
         function notesMarkup(run) {
             const step = current && stepOf(current), record = run.record || {};
             const anyFailed = rows.some(row => row.step && row.step.status === 'error');
@@ -436,11 +441,7 @@
             if (event.target.closest('[data-ed-results-repair]')) { if (current) ed.bus.emit('open-detail', { nodeId: current, column: 'params' }); return; }
             const chosen = event.target.closest('[data-ed-results-side]');
             if (chosen) { if (!chosen.disabled) { side = chosen.dataset.edResultsSide; paintDetail(); } return; }
-            if (event.target.closest('[data-ed-results-back]')) {
-                el.classList.remove('is-step');
-                list.querySelector('[aria-current="true"]')?.focus({ preventScroll: true });
-                return;
-            }
+            if (event.target.closest('[data-ed-results-back]')) { backToList(); return; }
             const row = event.target.closest('[data-ed-result-node]');
             if (!row) return;
             el.classList.add('is-step');
@@ -457,7 +458,8 @@
             if (event.key === 'Escape') {
                 if (ed.runView) return;
                 event.preventDefault(); event.stopPropagation();
-                shut(true);
+                // On a phone the step lies over the list: Escape uncovers the list first.
+                if (backButton.offsetParent) backToList(); else shut(true);
                 return;
             }
             const row = event.target.closest && event.target.closest('[data-ed-result-node]');
