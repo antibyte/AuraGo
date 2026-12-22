@@ -600,10 +600,12 @@
             },
             /* Resolves when the models of the scene have arrived. The detailed plants are fetched
                in the background; until they are there the roadside stands empty. */
-            sceneReady() {
+            sceneReady(onPart) {
                 /* the photographic ground layers and the detailed plants; bounded by the caller's deadline */
                 const parts = [floraPack && floraPack.ready, petDecor && petDecor.ready, landmarks && landmarks.ready, spider && spider.ready, zombie && zombie.ready, terrain && terrain.ready, road && road.ready, biomeReady && biomeReady.catch(() => null), compiling].filter(Boolean);
-                return parts.length ? Promise.all(parts) : null;
+                let done = 0;
+                const arrived = () => { if (onPart) onPart(++done, parts.length); };
+                return parts.length ? Promise.all(parts.map(part => Promise.resolve(part).finally(arrived))) : null;
             },
             setShowcase(cfg) { garage.configure(cfg); },
             orbitShowcase(delta) { garage.orbit(delta); },
