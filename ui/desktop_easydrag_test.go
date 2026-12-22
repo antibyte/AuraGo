@@ -149,7 +149,7 @@ var easyDragSplitSeams = []struct {
 	has    []string
 	hasNot []string
 }{
-	{"easydrag-card.js", []string{"function cardMarkup(", "function paintCard(", "function paintState(", "function renderNode(", "ED.card = { create };"}, nil},
+	{"easydrag-card.js", []string{"function cardMarkup(", "function paintCard(", "function paintState(", "function renderNode(", "ED.card = { create, portLabels, stubWidth, layoutRoom };"}, nil},
 	{"easydrag-canvas.js", []string{"ED.card.create(", "ED.canvas = { create, portLabel, clip };"}, []string{"function cardMarkup(", "function paintCard(", "function renderNode("}},
 	{"easydrag-header.js", []string{"function renderHeader(", "function renderSaveState(", "function syncSaveChip(", "function renderIssues(", "function renderLastRun(", "function paintActions(", "const SAVE_ICONS", "ED.header = { create };"}, nil},
 	{"easydrag-editor.js", []string{"ED.header.create({", "function renderBanner(", "ED.editor = { create };"}, []string{"function renderHeader(", "function renderSaveState(", "function stateOf(", "function runNowState(", "const SAVE_ICONS"}},

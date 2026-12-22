@@ -194,6 +194,9 @@ eq('single port in middle', G.portPoint({ x: 0, y: 0 }, 'out', 0, 1), { x: 232, 
 eq('stacked ports', G.portPoint({ x: 0, y: 0 }, 'out', 1, 2), { x: 232, y: 52 });
 eq('height grows with ports', G.nodeHeight(3), 28 + 48 + 28);
 check('wire path', /^M0 0 C/.test(G.wirePath({ x: 0, y: 0 }, { x: 300, y: 100 })));
+check('a labelled output keeps its wire level past the label, as far as the target leaves room',
+    G.wirePath({ x: 0, y: 0, lead: 84 }, { x: 300, y: 100 }).startsWith('M0 0 L84 0 C') && G.wirePath({ x: 0, y: 0, lead: 84 }, { x: 100, y: 100 }).startsWith('M0 0 L60 0 C'));
+check('a backward wire runs back on a free lane under both cards', G.wirePath({ x: 300, y: 0 }, { x: 0, y: 0 }).includes(' L0 88 C') && G.wireMidpoint({ x: 300, y: 0 }, { x: 0, y: 0 }).y === 88);
 check('distance to wire small on curve', G.distanceToWire(G.wireMidpoint({ x: 0, y: 0 }, { x: 300, y: 100 }), { x: 0, y: 0 }, { x: 300, y: 100 }) < 1);
 const view = G.zoomAt({ x: 0, y: 0, zoom: 1 }, 2, { x: 100, y: 100 });
 eq('zoom keeps point under cursor', G.toWorld(view, { x: 100, y: 100 }), { x: 100, y: 100 });

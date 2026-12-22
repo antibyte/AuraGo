@@ -525,7 +525,8 @@
             });
             const assignedY = new Map();
             const positions = {};
-            Array.from(layers.keys()).sort((a, b) => a - b).forEach((r, colIdx) => {
+            let left = 80;
+            Array.from(layers.keys()).sort((a, b) => a - b).forEach(r => {
                 const col = layers.get(r);
                 col.sort((a, b) => {
                     const pa = (preds.get(a.id) || []).filter(id => assignedY.has(id));
@@ -536,12 +537,13 @@
                 });
                 let y = 80;
                 col.forEach(n => {
-                    const x = G.snap(80 + colIdx * G.COL_PITCH);
+                    const x = G.snap(left);
                     const sy = G.snap(y);
                     positions[n.id] = { x, y: sy };
                     assignedY.set(n.id, sy);
                     y = sy + G.nodeHeight(outCount(n)) + 48;
                 });
+                left += G.COL_PITCH + Math.max(0, ...col.map(n => ED.card.layoutRoom(t, n, ed.model.outputs(n))));
             });
             if (ed.groups) Object.keys(positions).forEach(id => { if (!ed.groups.movable([id]).length) delete positions[id]; });
             ed.model.moveNodes(positions, 'auto-layout:' + Date.now());

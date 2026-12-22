@@ -8,6 +8,24 @@
     // with "…" and the card's tooltip holds the whole text.
     const CARD_TEXT_MAX = 56;
 
+    // portLabels are the texts beside node n's outputs ('' for the one plain output), and stubWidth the
+    // width the longest of them needs beside the card (0 without any). A label ends at 84px, which keeps
+    // the "+" inside the gap between two laid-out columns. The wires keep their count pills clear of it.
+    function portLabels(t, n, ports) {
+        return ports.map(p => ports.length > 1 || p !== 'out' ? ED.canvas.portLabel(t, n, p) : '');
+    }
+
+    function stubWidth(labels) {
+        const longest = Math.max(0, ...labels.map(l => l.length));
+        return longest ? Math.round(Math.min(84, Math.max(36, longest * 6.8 + 12))) : 0;
+    }
+
+    // layoutRoom is the extra column distance a step with labelled outputs needs when flows are laid
+    // out, so a wire's count pill still fits beside the labels.
+    function layoutRoom(t, n, ports) {
+        return stubWidth(portLabels(t, n, ports));
+    }
+
     // create draws the cards of host into opts.host; opts.canvas is the canvas element (the focus of a
     // card tool that goes away lands there) and opts.later the canvas's tracked timeout.
     function create(ed, opts) {
@@ -226,10 +244,9 @@
             const inPorts = ins.map((p, idx) => '<span class="ed-port ed-port--in" data-ed-port="' + esc(p) + '" data-ed-side="in" style="top:' + portTop(idx, ins.length) + 'px"></span>').join('');
             const ro = ed.readonly || ed.runView;
             // An output carries its label, its open wire end (stub) and its "+" beside the card.
-            const labels = ports.map(p => ports.length > 1 || p !== 'out' ? ED.canvas.portLabel(t, n, p) : '');
-            // All stubs of a card are as long as its longest label needs, so their "+" line up; a label
-            // ends at 84px, which keeps the "+" inside the gap between two laid-out columns.
-            const stub = Math.round(Math.min(84, Math.max(36, Math.max(0, ...labels.map(l => l.length)) * 6.8 + 12)));
+            const labels = portLabels(t, n, ports);
+            // All stubs of a card are as long as its longest label needs, so their "+" line up.
+            const stub = stubWidth(labels) || 36;
             const outPorts = ports.map((p, idx) => {
                 const label = labels[idx];
                 return '<span class="ed-port ed-port--out' + (ports.length > 1 ? ' is-multi' : '') + '" data-ed-port="' + esc(p) + '" data-ed-side="out" style="top:' + portTop(idx, ports.length) + 'px">' +
@@ -376,5 +393,5 @@
         };
     }
 
-    ED.card = { create };
+    ED.card = { create, portLabels, stubWidth, layoutRoom };
 })();

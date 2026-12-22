@@ -5,6 +5,11 @@
 
     const ED = window.EasyDrag = window.EasyDrag || {};
     const SVG = 'http://www.w3.org/2000/svg';
+    const PILL_H = 20;
+    // PULSE_MS is how long the light takes along a wire when its data arrives (the CSS animation is 720ms).
+    const PULSE_MS = 760;
+    // PILL_SPOTS are the shares of the free part a pill tries, from the middle outwards.
+    const PILL_SPOTS = [0.5, 0.55, 0.45, 0.6, 0.4, 0.65, 0.35, 0.7, 0.3, 0.75, 0.25, 0.8, 0.2];
 
     function create(ed, canvas) {
         const core = ED.core;
@@ -15,7 +20,8 @@
         const pills = canvas.wiresSvg.querySelector('.ed-wires-pills');
         const previewPath = canvas.wiresSvg.querySelector('.ed-wire-preview');
         const groups = new Map();
-        const pillEls = new Map(); // edge id -> { g, w } of its run pill
+        const pillEls = new Map(); // edge id -> its run pill: { g, count, full, bare }
+        const timers = new Set();
         let hoverEdge = null;
         let hideTimer = 0;
         // pinned: a tapped wire keeps its actions open until the next press elsewhere (a finger has no hover).
@@ -31,7 +37,7 @@
 
         const actions = core.el('<div class="ed-wire-actions" hidden>' +
             '<button type="button" class="ed-wire-btn" data-ed-wire="insert" title="' + esc(t('easydrag.ui.wire_insert')) + '" aria-label="' + esc(t('easydrag.ui.wire_insert')) + '">' + core.icon('plus') + '</button>' +
-            '<button type="button" class="ed-wire-btn ed-wire-btn--danger" data-ed-wire="delete" title="' + esc(t('easydrag.ui.wire_delete')) + '" aria-label="' + esc(t('easydrag.ui.wire_delete')) + '">' + core.icon('x') + '</button></div>');
+            '<button type="button" class="ed-wire-btn ed-wire-btn--danger" data-ed-wire="delete" title="' + esc(t('easydrag.ui.wire_delete')) + '" aria-label="' + esc(t('easydrag.ui.wire_delete')) + '">' + core.icon('trash') + '</button></div>');
         canvas.world.appendChild(actions);
 
         // nodeMap is an id -> node Map for passes over every wire (one lookup each instead of a scan).
@@ -58,7 +64,10 @@
                     b, src, dst, broken: true
                 };
             }
-            return { a: point(src.id, 'out', G.portPoint(src.position, 'out', idx, outs.length)), b, src, dst };
+            // Wires leave a labelled output level until they are past its label (geometry's lead).
+            const from = G.portPoint(src.position, 'out', idx, outs.length);
+            from.lead = stubOf(src);
+            return { a: point(src.id, 'out', from), b, src, dst };
         }
 
         function edgeState(e) {
@@ -76,24 +85,26 @@
                 if (pill) { pill.g.remove(); pillEls.delete(e.id); }
                 return;
             }
-            if (pill) placePill(pill, geo);
             if (!g) {
                 g = document.createElementNS(SVG, 'g');
                 g.setAttribute('class', 'ed-edge');
                 g.dataset.edgeId = e.id;
-                const hit = document.createElementNS(SVG, 'path');
-                hit.setAttribute('class', 'ed-wire-hit');
-                const line = document.createElementNS(SVG, 'path');
-                line.setAttribute('class', 'ed-wire');
-                g.appendChild(hit);
-                g.appendChild(line);
+                // hit first and line last: drawEdge reaches them as firstChild and lastChild.
+                ['ed-wire-hit', 'ed-wire-head', 'ed-wire'].forEach(name => {
+                    const path = document.createElementNS(SVG, 'path');
+                    path.setAttribute('class', name);
+                    g.appendChild(path);
+                });
                 layer.appendChild(g);
                 groups.set(e.id, g);
             }
             const d = G.wirePath(geo.a, geo.b);
             g.firstChild.setAttribute('d', d);
             g.lastChild.setAttribute('d', d);
+            // A small chevron ends the wire at the input port; a wire always enters it from the left.
+            g.querySelector('.ed-wire-head').setAttribute('d', 'M' + (geo.b.x - 11) + ' ' + (geo.b.y - 4.5) + 'L' + (geo.b.x - 5) + ' ' + geo.b.y + 'L' + (geo.b.x - 11) + ' ' + (geo.b.y + 4.5));
             const state = edgeState(e);
+            g.dataset.state = state;
             const cls = ['ed-edge'];
             if (state) cls.push('is-' + state);
             if (geo.broken) cls.push('is-broken');
@@ -103,6 +114,10 @@
             if (dropTarget === e.id) cls.push('is-drop-target');
             if (pathNode && pathSet.has(e.source.node) && pathSet.has(e.target.node)) cls.push('is-path');
             g.setAttribute('class', cls.join(' '));
+            if (pill) {
+                pill.g.setAttribute('class', 'ed-pill' + (state ? ' is-' + state : '') + (hoverEdge === e.id && !actions.hidden ? ' is-under' : ''));
+                placePill(pill, e, geo);
+            }
         }
 
         // render redraws every wire and rebuilds the run pills (after a run or a structural change).
@@ -125,20 +140,30 @@
         }
 
         // syncPill makes, updates or removes the item-count pill of one wire from the current run;
-        // drawEdge places it at the wire's midpoint.
+        // drawEdge places it.
         function syncPill(e) {
             const info = ed.run && ed.run.edges ? ed.run.edges.get(e.id) : null;
-            const text = info && info.count ? String(info.count) : '';
+            const count = info && info.count ? Number(info.count) : 0;
             const old = pillEls.get(e.id);
-            if (old && old.text === text) return;
+            if (old && old.count === count) return;
             if (old) { old.g.remove(); pillEls.delete(e.id); }
-            if (!text) return;
-            const w = 16 + Math.ceil(text.length * 7.6);
+            if (!count) return;
             const g = document.createElementNS(SVG, 'g');
             g.setAttribute('class', 'ed-pill');
-            g.innerHTML = '<rect width="' + w + '" height="18" rx="9"></rect><text x="' + (w / 2) + '" y="13" text-anchor="middle">' + esc(text) + '</text>';
+            const full = ED.format.plural(t, 'easydrag.ui.run_items', count);
+            g.innerHTML = '<title>' + esc(full) + '</title><rect height="' + PILL_H + '" rx="' + (PILL_H / 2) + '"></rect><text y="14" text-anchor="middle">' + esc(full) + '</text>';
             pills.appendChild(g);
-            pillEls.set(e.id, { g, w, text });
+            pillEls.set(e.id, { g, count, full, bare: String(count) });
+        }
+
+        // pillWidth writes text into the pill and returns the width it needs: measured where the
+        // browser can, else estimated from the characters (CJK ones are wide).
+        function pillWidth(pill, text) {
+            const label = pill.g.querySelector('text');
+            label.textContent = text;
+            const measured = typeof label.getComputedTextLength === 'function' ? label.getComputedTextLength() : 0;
+            const estimate = Array.from(text).reduce((sum, ch) => sum + (ch.charCodeAt(0) > 0x2e7f ? 12 : 7), 0);
+            return Math.max(PILL_H, Math.ceil(measured || estimate) + 14);
         }
 
         // buildPills makes one pill per wire with a count in the current run (after a structural change
@@ -169,14 +194,75 @@
             ids.forEach(id => ed.model.incoming(id).concat(ed.model.outgoing(id)).forEach(e => {
                 if (done.has(e.id)) return;
                 done.add(e.id);
+                const g = groups.get(e.id);
+                const was = g ? g.dataset.state || '' : '';
                 syncPill(e);
                 drawEdge(e);
+                const now = edgeState(e);
+                if ((now === 'flowing' && was !== 'flowing') || (now === 'delivered' && was !== 'flowing' && was !== 'delivered')) pulse(e.id);
             }));
         }
 
-        function placePill(pill, geo) {
-            const mid = G.wireMidpoint(geo.a, geo.b);
-            pill.g.setAttribute('transform', 'translate(' + (mid.x - pill.w / 2).toFixed(1) + ',' + (mid.y - 9).toFixed(1) + ')');
+        // stubOf is the width of the labels beside the source card of a wire.
+        function stubOf(src) { return ED.card.stubWidth(ED.card.portLabels(t, src, ed.model.outputs(src))); }
+
+        // obstacles are what a pill must not lie under: every card, and the source card's port labels
+        // (they are cards' layer, above the wires).
+        function obstacles(geo, stub) {
+            const list = ed.model.doc.nodes.filter(n => !(ed.groups && ed.groups.hidden(n.id))).map(n => {
+                const rect = G.nodeRect(n.position, ed.model.outputs(n).length);
+                return { x: rect.x - 4, y: rect.y, w: rect.w + 8, h: rect.h };
+            });
+            if (stub && !geo.broken) {
+                const outs = ed.model.outputs(geo.src);
+                outs.forEach((port, i) => {
+                    const p = G.portPoint(geo.src.position, 'out', i, outs.length);
+                    list.push({ x: p.x + 7, y: p.y - 16, w: stub, h: 14 });
+                    // an output without a wire shows its "+" after the label
+                    if (!ed.model.doc.edges.some(e => e.source.node === geo.src.id && e.source.port === port)) list.push({ x: p.x + 7 + stub, y: p.y - 10, w: 22, h: 20 });
+                });
+            }
+            return list;
+        }
+
+        // pillSpot picks where the pill of a wire stands and what it says. It keeps the full words
+        // ("5 Einträge") wherever a free spot on the wire takes them, trying the middle of the part
+        // beside the source labels first; only cards standing closer than that leave the bare number.
+        function pillSpot(pill, geo) {
+            const stub = stubOf(geo.src);
+            const start = geo.a.x + 7 + stub;
+            const spot = share => (geo.b.x < geo.a.x ? G.bezierPoint(geo.a, geo.b, share) : G.wirePointAtX(geo.a, geo.b, start + (geo.b.x - 4 - start) * share));
+            const width = pillWidth(pill, pill.full);
+            const blocked = obstacles(geo, stub);
+            for (const share of PILL_SPOTS) {
+                const p = spot(share);
+                const box = { x: p.x - width / 2, y: p.y - PILL_H / 2, w: width, h: PILL_H };
+                if (!blocked.some(rect => G.intersects(box, rect))) return { p, width, bare: false };
+            }
+            return { p: spot(0.5), width: pillWidth(pill, pill.bare), bare: true };
+        }
+
+        function placePill(pill, e, geo) {
+            const { p, width, bare } = pillSpot(pill, geo);
+            pill.g.classList.toggle('is-bare', bare);
+            const rect = pill.g.querySelector('rect');
+            rect.setAttribute('width', width);
+            pill.g.querySelector('text').setAttribute('x', width / 2);
+            pill.g.setAttribute('transform', 'translate(' + (p.x - width / 2).toFixed(1) + ',' + (p.y - PILL_H / 2).toFixed(1) + ')');
+            pill.at = p;
+        }
+
+        // pulse sends one light along a wire whose data just arrived, when motion is wanted.
+        function pulse(edgeId) {
+            const g = groups.get(edgeId);
+            if (!g || !ED.delight || !ED.delight.allow('run')) return;
+            const light = document.createElementNS(SVG, 'path');
+            light.setAttribute('class', 'ed-wire-pulse');
+            light.setAttribute('pathLength', '100');
+            light.setAttribute('d', g.lastChild.getAttribute('d'));
+            g.insertBefore(light, g.lastChild);
+            const timer = setTimeout(() => { timers.delete(timer); light.remove(); }, PULSE_MS);
+            timers.add(timer);
         }
 
         // ── hover actions ───────────────────────────────────────────────────────
@@ -185,8 +271,9 @@
             const e = ed.model.edge(edgeId);
             const geo = e && ends(e);
             if (!geo) { hideActions(true); return; }
-            const mid = G.wireMidpoint(geo.a, geo.b);
-            actions.style.transform = 'translate(' + mid.x + 'px,' + mid.y + 'px) translate(-50%,-50%) scale(' + (1 / Math.max(ed.view.zoom, 0.6)) + ')';
+            const pill = pillEls.get(edgeId);
+            const mid = (pill && pill.at) || G.wireMidpoint(geo.a, geo.b);
+            actions.style.transform = 'translate(' + mid.x + 'px,' + mid.y + 'px) scale(' + (1 / Math.max(ed.view.zoom, 0.6)) + ') translate(-50%,-50%)';
         }
 
         function showActions(edgeId) {
@@ -197,6 +284,7 @@
             placeActions(edgeId);
             actions.hidden = false;
             groups.forEach((g, id) => g.classList.toggle('is-hover', id === edgeId));
+            pillEls.forEach((pill, id) => pill.g.classList.toggle('is-under', id === edgeId));
         }
 
         function hideActions(now) {
@@ -207,6 +295,7 @@
                 hoverEdge = null;
                 ed.hoverEdge = null;
                 groups.forEach(g => g.classList.remove('is-hover'));
+                pillEls.forEach(pill => pill.g.classList.remove('is-under'));
             };
             if (now) hide(); else hideTimer = setTimeout(hide, 220);
         }
@@ -312,7 +401,7 @@
             // SVG elements do not reflect the HTML hidden property.
             previewPath.toggleAttribute('hidden', !a || !b);
             if (!a || !b) return;
-            previewPath.setAttribute('d', G.wirePath(a, b));
+            previewPath.setAttribute('d', G.previewPath(a, b));
             previewPath.setAttribute('class', 'ed-wire-preview' + (state ? ' is-' + state : ''));
         }
 
@@ -333,7 +422,7 @@
         return {
             render, renderFor, highlight, preview, markDropTarget, ends, tapEdge,
             hideActions: () => hideActions(true),
-            dispose() { clearTimeout(hideTimer); bag.dispose(); actions.remove(); }
+            dispose() { clearTimeout(hideTimer); timers.forEach(clearTimeout); timers.clear(); bag.dispose(); actions.remove(); }
         };
     }
 

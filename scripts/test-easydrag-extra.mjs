@@ -405,6 +405,8 @@ export async function run(env) {
             const dst = h.model.node(D);
             const outs = h.model.outputs(src);
             const a = h.ED.geometry.portPoint(src.position, 'out', outs.indexOf(port), outs.length);
+            // a labelled output's wire runs level past its label before it curves
+            a.lead = h.ED.card.stubWidth(h.ED.card.portLabels(h.ed.t, src, outs));
             const b = h.ED.geometry.portPoint(dst.position, 'in', 0, h.model.outputs(dst).length);
             return h.ED.geometry.wirePath(a, b);
         };

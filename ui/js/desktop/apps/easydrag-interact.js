@@ -352,6 +352,8 @@
                     anchor = reverse
                         ? G.portPoint(anchorNode.position, 'in', 0, outs.length)
                         : G.portPoint(anchorNode.position, 'out', Math.max(0, outs.indexOf(from.port)), outs.length);
+                    // the preview leaves a labelled output like its wire will (level until past the label)
+                    if (!reverse) anchor.lead = ED.card.stubWidth(ED.card.portLabels(ed.t, anchorNode, outs));
                 }
                 if (!anchor) return;
                 const p = canvas.clientToWorld(ev.clientX, ev.clientY);

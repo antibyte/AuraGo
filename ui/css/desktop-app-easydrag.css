@@ -956,6 +956,8 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-port-add:focus-visible { outline: none; }
 .ed-port-add:focus-visible::before { outline: 2px solid var(--ed-focus); outline-offset: 2px; }
 .ed-node.is-readonly .ed-port-add, .ed-canvas.is-connecting .ed-port-add { display: none; }
+/* without its "+" an open line would end in nothing: it steps back too while a wire is being drawn */
+.ed-canvas.is-connecting .ed-port.is-open .ed-port-stub::before { opacity: 0; }
 
 /* the card's toolbar floats centred above it */
 .ed-node-tools {
@@ -978,29 +980,43 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-node-tool .ed-icon { width: 16px; height: 16px; }
 
 .ed-canvas.is-zoomed-out .ed-port-label, .ed-canvas.is-zoomed-out .ed-node-tools { visibility: hidden; }
+/* the large title keeps clear of the output ports on the edge */
+.ed-canvas.is-zoomed-out .ed-node { gap: 10px; padding-right: 8px; }
 .ed-canvas.is-zoomed-out .ed-node-summary, .ed-canvas.is-zoomed-out .ed-node-state { display: none; }
 .ed-canvas.is-zoomed-out .ed-node-label { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: anywhere; font-size: var(--ed-font-head); line-height: 22px; }
 
 /* wires */
-.ed-edge { pointer-events: none; }
+.ed-edge { pointer-events: none; --ed-line: var(--ed-wire); }
 .ed-wire-hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
-.ed-wire { fill: none; stroke: color-mix(in srgb, var(--ed-muted) 75%, transparent); stroke-width: 2; stroke-linecap: round; transition: stroke var(--ed-fast) var(--ed-ease), stroke-width var(--ed-fast) var(--ed-ease), opacity var(--ed-base) var(--ed-ease); }
-.ed-edge.is-hover .ed-wire, .ed-edge.is-drop-target .ed-wire { stroke: var(--ed-accent); stroke-width: 3; }
+.ed-wire, .ed-wire-head { fill: none; stroke: var(--ed-line); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: stroke var(--ed-fast) var(--ed-ease), stroke-width var(--ed-fast) var(--ed-ease), opacity var(--ed-base) var(--ed-ease); }
+/* state colours: a wire that carried data is green, a running one blue, a skipped one faint and dashed */
+.ed-edge.is-delivered { --ed-line: var(--ed-ok); }
+.ed-edge.is-flowing { --ed-line: var(--ed-info); }
+.ed-edge.is-delivered .ed-wire, .ed-edge.is-flowing .ed-wire { stroke-width: 2.5; }
+.ed-edge.is-error-port, .ed-edge.is-broken { --ed-line: color-mix(in srgb, var(--ed-danger) 75%, var(--ed-canvas-solid)); }
+.ed-edge.is-error-port:not(.is-delivered) .ed-wire, .ed-edge.is-broken .ed-wire { stroke-dasharray: 2 5; }
+.ed-edge.is-skipped .ed-wire { stroke-dasharray: 3 6; }
+.ed-edge.is-skipped, .ed-edge.is-disabled { opacity: 0.45; }
+/* the path through the hovered card: the accent, quietened; the others step back */
+.ed-canvas.has-path .ed-edge:not(.is-path) { opacity: 0.3; }
+.ed-canvas.has-path .ed-edge.is-path { --ed-line: color-mix(in srgb, var(--ed-accent) 60%, var(--ed-canvas-solid)); }
+.ed-canvas.has-path .ed-edge.is-path .ed-wire { stroke-width: 2.5; }
+.ed-edge.is-hover, .ed-canvas .ed-edge.is-drop-target, .ed-canvas .ed-edge.is-selected { --ed-line: var(--ed-accent); opacity: 1; }
+.ed-edge.is-hover .ed-wire, .ed-edge.is-drop-target .ed-wire, .ed-edge.is-selected .ed-wire { stroke-width: 2.5; }
 .ed-edge.is-drop-target .ed-wire { stroke-dasharray: 6 5; animation: ed-dash 0.6s linear infinite; }
-.ed-edge.is-selected .ed-wire { stroke: var(--ed-accent); stroke-width: 3; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ed-accent) 60%, transparent)); }
-.ed-edge.is-error-port .ed-wire { stroke: color-mix(in srgb, var(--ed-danger) 70%, transparent); stroke-dasharray: 2 5; }
-.ed-edge.is-broken .ed-wire { stroke: color-mix(in srgb, var(--ed-danger) 70%, transparent); stroke-dasharray: 2 5; }
-.ed-edge.is-disabled .ed-wire { opacity: 0.35; }
-.ed-edge.is-delivered .ed-wire { stroke: color-mix(in srgb, var(--ed-text) 60%, transparent); stroke-width: 2.5; }
-.ed-edge.is-flowing .ed-wire { stroke: var(--ed-info); stroke-width: 2.5; stroke-dasharray: 8 8; animation: ed-dash 0.5s linear infinite; }
-.ed-edge.is-skipped .ed-wire { stroke-dasharray: 3 6; opacity: 0.4; }
-.ed-canvas.has-path .ed-edge:not(.is-path) .ed-wire { opacity: 0.2; }
-.ed-canvas.has-path .ed-edge.is-path .ed-wire { stroke: var(--ed-accent); stroke-width: 2.5; }
+.ed-edge.is-selected .ed-wire { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ed-accent) 60%, transparent)); }
+/* one light from source to target as data arrives (wires.js pulse) */
+.ed-wire-pulse { fill: none; stroke: color-mix(in srgb, var(--ed-line) 35%, var(--ed-text)); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 26 200; stroke-dashoffset: 26; filter: drop-shadow(0 0 5px var(--ed-line)); animation: ed-travel 720ms linear 1 both; }
+.ed-app:not([data-motion="normal"]) .ed-wire-pulse { display: none; }
 .ed-wire-preview { fill: none; stroke: var(--ed-accent); stroke-width: 2.5; stroke-dasharray: 7 6; animation: ed-dash 0.6s linear infinite; }
 .ed-wire-preview.is-invalid { stroke: var(--ed-danger); }
 .ed-wire-preview.is-valid { stroke-dasharray: none; }
-.ed-pill rect { fill: var(--ed-panel-strong); stroke: var(--ed-border-strong); }
-.ed-pill text { fill: var(--ed-text); font: 700 var(--ed-font-meta)/1 var(--ds-font-sans, system-ui, sans-serif); }
+.ed-pill rect { fill: var(--ed-canvas-solid); stroke: var(--ed-border-strong); stroke-width: 1.25; }
+.ed-pill text { fill: var(--ed-text); font: 650 var(--ed-font-meta)/1 var(--ds-font-sans, system-ui, sans-serif); font-variant-numeric: tabular-nums; }
+.ed-pill.is-delivered rect { stroke: var(--ed-ok); }
+.ed-pill.is-delivered text { fill: var(--ed-ok-ink); }
+.ed-pill.is-bare { pointer-events: auto; }
+.ed-pill.is-under { opacity: 0; }
 .ed-wire-actions { position: absolute; left: 0; top: 0; display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--ed-glass); border: 1px solid var(--ed-border); box-shadow: var(--ed-shadow); backdrop-filter: blur(10px); transform-origin: 0 0; z-index: 2; }
 .ed-wire-btn { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ed-text); cursor: pointer; }
 .ed-wire-btn:hover { background: var(--ed-accent); color: var(--vd-accent-contrast); }
@@ -1606,6 +1622,7 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 @keyframes ed-spin { to { transform: rotate(360deg); } }
 @keyframes ed-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 @keyframes ed-dash { to { stroke-dashoffset: -16; } }
+@keyframes ed-travel { to { stroke-dashoffset: -100; } }
 @keyframes ed-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes ed-slide-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 @keyframes ed-pop { from { opacity: 0; scale: 0.85; } to { opacity: 1; scale: 1; } }
@@ -1619,7 +1636,6 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-app:not([data-motion="normal"]) *, .ed-app:not([data-motion="normal"]) *::before, .ed-app:not([data-motion="normal"]) *::after {
     animation: none !important;
 }
-.ed-app:not([data-motion="normal"]) .ed-edge.is-flowing .ed-wire { stroke-dasharray: none; }
 
 @media (pointer: coarse) {
     .ed-app .ed-btn, .ed-app .ed-icon-btn, .ed-app .ed-node-tool, .ed-app .ed-switch-btn,
@@ -1669,12 +1685,10 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
     .ed-app *, .ed-app *::before, .ed-app *::after {
         animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important;
     }
-    .ed-edge.is-flowing .ed-wire { stroke-dasharray: none; }
 }
 .desktop-body[data-animations="false"] .ed-app *, .desktop-body[data-animations="false"] .ed-app *::before, .desktop-body[data-animations="false"] .ed-app *::after {
     animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important;
 }
-.desktop-body[data-animations="false"] .ed-app .ed-edge.is-flowing .ed-wire { stroke-dasharray: none; }
 
 /* ── additions for markup that tasks 1d-03 to 1d-07 added after this stylesheet was planned ───────────── */
 /* forms and fields */
@@ -1768,9 +1782,10 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
     .ed-badge--issue, .ed-guide { background-color: Highlight; }
 
     /* wires and their previews: SVG strokes keep their author colours */
-    .ed-app .ed-edge .ed-wire { stroke: CanvasText; }
+    .ed-app .ed-edge .ed-wire, .ed-app .ed-edge .ed-wire-head { stroke: CanvasText; }
     .ed-app .ed-edge.is-selected .ed-wire, .ed-app .ed-edge.is-hover .ed-wire, .ed-app .ed-edge.is-drop-target .ed-wire, .ed-app .ed-edge.is-flowing .ed-wire,
-    .ed-app .ed-edge.is-broken .ed-wire, .ed-app .ed-canvas.has-path .ed-edge.is-path .ed-wire, .ed-app .ed-wire-preview { stroke: Highlight; }
+    .ed-app .ed-edge.is-broken .ed-wire, .ed-app .ed-canvas.has-path .ed-edge.is-path .ed-wire, .ed-app .ed-wire-preview,
+    .ed-app .ed-edge.is-selected .ed-wire-head, .ed-app .ed-edge.is-hover .ed-wire-head, .ed-app .ed-edge.is-flowing .ed-wire-head { stroke: Highlight; }
     .ed-app .ed-wire-preview.is-invalid { stroke: GrayText; }
     .ed-app .ed-pill rect { fill: Canvas; stroke: CanvasText; }
     .ed-app .ed-pill text { fill: CanvasText; }
