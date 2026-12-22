@@ -22,7 +22,7 @@
             num = E.prim.numeral({ chars: 5 });
             box = el('div', { class: 'hd-nrow' }, [prim.el, num.el]);
         } else {
-            prim = E.prim.stepper({ label, min: 0, max: 100, decLabel: api.t('homedash.control.decrease'), incLabel: api.t('homedash.control.increase'),
+            prim = E.prim.stepper({ lang: api.lang, label, min: 0, max: 100, decLabel: api.t('homedash.control.decrease'), incLabel: api.t('homedash.control.increase'),
                 input: Object.assign({}, gate, { onStep: v => send(v, 'key') }) });
         }
         const marker = C.armMarker();

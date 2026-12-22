@@ -1159,13 +1159,13 @@ func writeHDIndex(dir string, results []hdGateResult, notStaged []string) {
 	_ = os.WriteFile(filepath.Join(dir, "index.html"), []byte(index), 0o644)
 }
 
-// runFamilies is gate E-F: the designer on each of the four family canvases in fruity-light and fruity-dark, twice: a widget selected (outline, chip and handles
+// runFamilies is gate E-F: the designer on each of the eight theme canvases in fruity-light and fruity-dark, twice: a widget selected (outline, chip and handles
 // against that family's canvas) and a palette card held over empty cells (ghost, avatar). Shots go to EF/<family>-<kind>-<variant>.png and the sheet to EF.png
 // (light | dark per row; per family the selection row first, then the drag row).
 func (h *hdDesigner) runFamilies(t *testing.T, dir string, pick func(string) hdThemeVariant) {
 	t.Helper()
 	var tiles []hdTile
-	for _, family := range []string{"glass", "tactile", "minimal", "instrument"} {
+	for _, family := range []string{"glass", "aurora", "minimal", "blueprint", "tactile", "clay", "instrument", "deco"} {
 		byKind := map[string][]hdTile{}
 		for _, name := range []string{"fruity-light", "fruity-dark"} {
 			h.hardReset()

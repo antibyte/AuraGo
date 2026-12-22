@@ -10,7 +10,7 @@
   "look": {
     "family": "glass",
     "palette": {
-      "mode": "theme"
+      "mode": "signature"
     },
     "backdrop": {
       "kind": "theme"

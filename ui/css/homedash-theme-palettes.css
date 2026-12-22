@@ -1,0 +1,207 @@
+/* HomeDash themes: the colour world and the scene of all eight dashboard themes. A theme (data-hd-theme) builds on one of the four style families (data-hd-family): the family
+   file draws the controls, this file gives the theme its own neutral layer (--hd-n-*) for a dark and a light scheme, and the backdrop behind the cards. The structure of a
+   theme (frame, type, corners) is in homedash-theme-classic.css and in one file per added theme. These files load last: their widget rules have the specificity of the family rules.
+   Palette modes: signature, dark and light paint with the colours below; custom keeps the scene and takes its colours from the solved palette; theme (the desktop's colours) skips both. */
+@font-face { font-family: "HomeDash Montserrat"; src: url('/fonts/montserrat-latin-ext-500-normal.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "HomeDash Montserrat"; src: url('/fonts/montserrat-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* Shared: a fine grain against banding in the large gradients, a solid mask layer, and scene colours for a theme that sets none. */
+.hd-root {
+  --hd-mask-full: linear-gradient(#000000, #000000);
+  --hd-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 -.17'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
+  --hd-scene-1: transparent; --hd-scene-2: transparent; --hd-scene-3: transparent; --hd-scene-line: transparent;
+}
+
+/* Glass: blue hour. Cool steel sky from the top left, the last copper light at the bottom right. */
+.hd-root[data-hd-theme="glass"] {
+  --hd-n-canvas: #0A0F15; --hd-n-canvas-2: #15222F; --hd-n-surface: #1E2B38; --hd-n-raised: #283849; --hd-n-sunken: #070B10;
+  --hd-n-ink: #F3F7FB; --hd-n-ink-muted: #AEBBC9; --hd-n-ink-faint: #62717F;
+  --hd-n-accent: #78BBFF; --hd-n-on: #78BBFF; --hd-n-on-ink: #06131F; --hd-n-ink-on-accent: #06131F;
+  --hd-n-selected: #234463; --hd-n-selected-ink: #F3F7FB; --hd-n-btn: #283849; --hd-n-btn-ink: #F3F7FB; --hd-n-accent-2: #FFC27A; --hd-n-hairline: #33434F;
+  --hd-n-ok: #55D6A4; --hd-n-warn: #F5BE5B; --hd-n-alert: #FF7F76; --hd-n-info: #78BBFF; --hd-n-heat: #FF9C5E; --hd-n-cool: #62CCFF; --hd-n-shadow-ink: #01050A;
+  --hd-scene-1: #2F6E9E; --hd-scene-2: #7E4A38; --hd-scene-3: #2B4A63;
+}
+.hd-root[data-hd-theme="glass"][data-hd-scheme="light"] {
+  --hd-n-canvas: #E3EBF3; --hd-n-canvas-2: #F1F5F9; --hd-n-surface: #FFFFFF; --hd-n-raised: #FFFFFF; --hd-n-sunken: #DAE4ED;
+  --hd-n-ink: #0F1E2C; --hd-n-ink-muted: #45566A; --hd-n-ink-faint: #93A3B3;
+  --hd-n-accent: #1B6BC6; --hd-n-on: #1B6BC6; --hd-n-on-ink: #FFFFFF; --hd-n-ink-on-accent: #FFFFFF;
+  --hd-n-selected: #D3E5F8; --hd-n-selected-ink: #0F1E2C; --hd-n-btn: #E4EBF2; --hd-n-btn-ink: #0F1E2C; --hd-n-accent-2: #935400; --hd-n-hairline: #CDD9E4;
+  --hd-n-ok: #16794F; --hd-n-warn: #8F5B00; --hd-n-alert: #C13529; --hd-n-info: #1B6BC6; --hd-n-heat: #CF5B25; --hd-n-cool: #1A87BF; --hd-n-shadow-ink: #1A2E42;
+  --hd-scene-1: #B5D3EE; --hd-scene-2: #F6D3BC; --hd-scene-3: #D5E6F4;
+}
+
+/* Tactile: a rack of warm graphite with a punched front, light brushed housing by day. */
+.hd-root[data-hd-theme="tactile"] {
+  --hd-n-canvas: #141516; --hd-n-canvas-2: #232426; --hd-n-surface: #282A2D; --hd-n-raised: #323538; --hd-n-sunken: #0B0C0D;
+  --hd-n-ink: #EDEBE6; --hd-n-ink-muted: #ABA9A3; --hd-n-ink-faint: #67665F;
+  --hd-n-accent: #FFB547; --hd-n-on: #FFB547; --hd-n-on-ink: #261703; --hd-n-ink-on-accent: #261703;
+  --hd-n-selected: #4A3719; --hd-n-selected-ink: #FFE7C2; --hd-n-btn: #323538; --hd-n-btn-ink: #EDEBE6; --hd-n-accent-2: #E9694F; --hd-n-hairline: #3B3D40;
+  --hd-n-ok: #3DDC84; --hd-n-warn: #FFC266; --hd-n-alert: #FF6A5A; --hd-n-info: #7CB8F0; --hd-n-heat: #FF8A4C; --hd-n-cool: #6EC1F2; --hd-n-shadow-ink: #000000;
+  --hd-scene-1: #3A3B3D; --hd-scene-2: #0D0E0F; --hd-scene-3: #08090A; --hd-scene-line: #333538;
+}
+.hd-root[data-hd-theme="tactile"][data-hd-scheme="light"] {
+  --hd-n-canvas: #C8C5BC; --hd-n-canvas-2: #D8D5CD; --hd-n-surface: #E6E4DE; --hd-n-raised: #F3F1EB; --hd-n-sunken: #B9B6AD;
+  --hd-n-ink: #24231F; --hd-n-ink-muted: #4C4A44; --hd-n-ink-faint: #87847B;
+  --hd-n-accent: #8E4E00; --hd-n-on: #8E4E00; --hd-n-on-ink: #FFFFFF; --hd-n-ink-on-accent: #FFFFFF;
+  --hd-n-selected: #EBCF9F; --hd-n-selected-ink: #24231F; --hd-n-btn: #E6E4DE; --hd-n-btn-ink: #24231F; --hd-n-accent-2: #A33B22; --hd-n-hairline: #AFACA3;
+  --hd-n-ok: #1A6E44; --hd-n-warn: #7E5000; --hd-n-alert: #AE2C20; --hd-n-info: #1F5B9E; --hd-n-heat: #BF4F1E; --hd-n-cool: #1B79AD; --hd-n-shadow-ink: #2A261C;
+  --hd-scene-1: #EFEDE7; --hd-scene-2: #B7B4AA; --hd-scene-3: #A19E94; --hd-scene-line: #EDEBE5;
+}
+
+/* Minimal: Swiss print. Warm paper, black ink, one vermilion. */
+.hd-root[data-hd-theme="minimal"] {
+  --hd-n-canvas: #0E0E0F; --hd-n-canvas-2: #151516; --hd-n-surface: #19191B; --hd-n-raised: #242427; --hd-n-sunken: #0A0A0B;
+  --hd-n-ink: #F5F3EF; --hd-n-ink-muted: #A8A6A1; --hd-n-ink-faint: #65635F;
+  --hd-n-accent: #FF6B45; --hd-n-on: #FF6B45; --hd-n-on-ink: #1C0802; --hd-n-ink-on-accent: #1C0802;
+  --hd-n-selected: #F5F3EF; --hd-n-selected-ink: #111112; --hd-n-btn: #242427; --hd-n-btn-ink: #F5F3EF; --hd-n-accent-2: #E3C27A; --hd-n-hairline: #2B2B2E;
+  --hd-n-ok: #6CCB97; --hd-n-warn: #E9B75A; --hd-n-alert: #FF6B5E; --hd-n-info: #86B4E8; --hd-n-heat: #FF6B45; --hd-n-cool: #7DB9E0; --hd-n-shadow-ink: #000000;
+}
+.hd-root[data-hd-theme="minimal"][data-hd-scheme="light"] {
+  --hd-n-canvas: #F2F0EA; --hd-n-canvas-2: #EAE7DF; --hd-n-surface: #FFFFFF; --hd-n-raised: #FFFFFF; --hd-n-sunken: #E8E5DD;
+  --hd-n-ink: #161513; --hd-n-ink-muted: #5D5A54; --hd-n-ink-faint: #A29F98;
+  --hd-n-accent: #D13A15; --hd-n-on: #D13A15; --hd-n-on-ink: #FFFFFF; --hd-n-ink-on-accent: #FFFFFF;
+  --hd-n-selected: #161513; --hd-n-selected-ink: #FFFFFF; --hd-n-btn: #ECE9E2; --hd-n-btn-ink: #161513; --hd-n-accent-2: #7F5E12; --hd-n-hairline: #E4E1D9;
+  --hd-n-ok: #1F7A4D; --hd-n-warn: #8A5A00; --hd-n-alert: #BF2F22; --hd-n-info: #2462A8; --hd-n-heat: #D13A15; --hd-n-cool: #21789F; --hd-n-shadow-ink: #2B261C;
+}
+
+/* Instrument: a console in a dark room. Cards are always dark; the light scheme is the grey desk around them. */
+.hd-root[data-hd-theme="instrument"] {
+  --hd-n-canvas: #05080A; --hd-n-canvas-2: #0C151A; --hd-n-surface: #0C1318; --hd-n-raised: #142026; --hd-n-sunken: #030506;
+  --hd-n-ink: #DCE7EC; --hd-n-ink-muted: #8FA1AB; --hd-n-ink-faint: #4B5B64;
+  --hd-n-accent: #56DCEB; --hd-n-on: #56DCEB; --hd-n-on-ink: #03181C; --hd-n-ink-on-accent: #03181C;
+  --hd-n-selected: #123B44; --hd-n-selected-ink: #D9FAFF; --hd-n-btn: #142026; --hd-n-btn-ink: #DCE7EC; --hd-n-accent-2: #F2B84B; --hd-n-hairline: #1E2E36;
+  --hd-n-ok: #4FDBA2; --hd-n-warn: #F4BD55; --hd-n-alert: #FF7A72; --hd-n-info: #66B8FF; --hd-n-heat: #FF9A57; --hd-n-cool: #5CC8FF; --hd-n-shadow-ink: #000000;
+  --hd-scene-1: #11333C; --hd-scene-2: #010203; --hd-scene-line: #0E1C22;
+}
+.hd-root[data-hd-theme="instrument"][data-hd-scheme="light"] {
+  --hd-n-canvas: #C3CBCF; --hd-n-canvas-2: #D3DADD; --hd-n-surface: #E2E7EA; --hd-n-raised: #EFF2F4; --hd-n-sunken: #B2BBC0;
+  --hd-n-ink: #10181D; --hd-n-ink-muted: #3F4D56; --hd-n-ink-faint: #7E8B93;
+  --hd-n-accent: #0A6471; --hd-n-on: #0A6471; --hd-n-on-ink: #FFFFFF; --hd-n-ink-on-accent: #FFFFFF;
+  --hd-n-selected: #A9D3DA; --hd-n-selected-ink: #07272D; --hd-n-btn: #E2E7EA; --hd-n-btn-ink: #10181D; --hd-n-accent-2: #7E5000; --hd-n-hairline: #A8B2B8;
+  --hd-n-ok: #17694A; --hd-n-warn: #7E5000; --hd-n-alert: #AD2E25; --hd-n-info: #1B5795; --hd-n-heat: #B94D1F; --hd-n-cool: #1573A0; --hd-n-shadow-ink: #131C21;
+  --hd-scene-1: #DFE5E8; --hd-scene-2: #A3ADB3; --hd-scene-line: #B5BEC3;
+}
+
+/* Aurora: northern lights over a dark fjord; by day the same sky at dawn. */
+.hd-root[data-hd-theme="aurora"] {
+  --hd-n-canvas: #050A13; --hd-n-canvas-2: #0B1E2B; --hd-n-surface: #101E2D; --hd-n-raised: #1A2C3E; --hd-n-sunken: #04070E;
+  --hd-n-ink: #EFF8F7; --hd-n-ink-muted: #A9BEC7; --hd-n-ink-faint: #566A78;
+  --hd-n-accent: #74F0C4; --hd-n-on: #74F0C4; --hd-n-on-ink: #03211A; --hd-n-ink-on-accent: #03211A;
+  --hd-n-selected: #164A46; --hd-n-selected-ink: #E4FFF6; --hd-n-btn: #1A2C3E; --hd-n-btn-ink: #EFF8F7; --hd-n-accent-2: #B9A6FF; --hd-n-hairline: #26394B;
+  --hd-n-ok: #74F0C4; --hd-n-warn: #F7CC74; --hd-n-alert: #FF8A8F; --hd-n-info: #86C9FF; --hd-n-heat: #FFA873; --hd-n-cool: #7BD6FF; --hd-n-shadow-ink: #01040A;
+  --hd-scene-1: #1C8E7C; --hd-scene-2: #4B3E96; --hd-scene-3: #175A78;
+  --hd-scene-sky: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 720' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%236D5BD6' stop-opacity='0'/%3E%3Cstop offset='.42' stop-color='%234C8FD0' stop-opacity='.5'/%3E%3Cstop offset='.8' stop-color='%233FE8B0' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%233FE8B0' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23B45BD0' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%237A6BE0' stop-opacity='.55'/%3E%3Cstop offset='.86' stop-color='%2333C6C9' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%2333C6C9' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cfilter id='f' x='-10%25' y='-30%25' width='120%25' height='160%25'%3E%3CfeGaussianBlur in='SourceGraphic' stdDeviation='16 9' result='s'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011 .0007' numOctaves='3' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.7 0 0 0 -.68' result='r'/%3E%3CfeComposite in='s' in2='r' operator='in'/%3E%3CfeGaussianBlur stdDeviation='4 7'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23f)'%3E%3Cpath d='M-60 380C120 250 300 460 520 330S900 90 1260 270V-10C960-170 800 40 560 60S180-60-60 60Z' fill='url(%23a)'/%3E%3Cpath d='M420 250C640 330 820 120 1260 190V-90C900-160 700-20 420-40Z' fill='url(%23b)'/%3E%3C/g%3E%3C/svg%3E");
+  --hd-scene-stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='300' fill='%23DDF1FF'%3E%3Ccircle cx='31' cy='42' r='.9' opacity='.8'/%3E%3Ccircle cx='96' cy='18' r='.6' opacity='.5'/%3E%3Ccircle cx='148' cy='88' r='.7' opacity='.6'/%3E%3Ccircle cx='205' cy='33' r='1.1' opacity='.7'/%3E%3Ccircle cx='262' cy='121' r='.6' opacity='.45'/%3E%3Ccircle cx='318' cy='57' r='.8' opacity='.7'/%3E%3Ccircle cx='389' cy='99' r='.6' opacity='.5'/%3E%3Ccircle cx='58' cy='158' r='.6' opacity='.45'/%3E%3Ccircle cx='121' cy='214' r='.8' opacity='.4'/%3E%3Ccircle cx='232' cy='196' r='.6' opacity='.4'/%3E%3Ccircle cx='346' cy='231' r='.7' opacity='.35'/%3E%3Ccircle cx='296' cy='276' r='.6' opacity='.3'/%3E%3Ccircle cx='17' cy='268' r='.7' opacity='.3'/%3E%3C/svg%3E");
+}
+.hd-root[data-hd-theme="aurora"][data-hd-scheme="light"] {
+  --hd-n-canvas: #E2EFEE; --hd-n-canvas-2: #F7E9E6; --hd-n-surface: #FFFFFF; --hd-n-raised: #FFFFFF; --hd-n-sunken: #D5E5E4;
+  --hd-n-ink: #0D2328; --hd-n-ink-muted: #415C66; --hd-n-ink-faint: #8FA8AE;
+  --hd-n-accent: #0A7765; --hd-n-on: #0A7765; --hd-n-on-ink: #FFFFFF; --hd-n-ink-on-accent: #FFFFFF;
+  --hd-n-selected: #C8E9E1; --hd-n-selected-ink: #0D2328; --hd-n-btn: #E0EDEC; --hd-n-btn-ink: #0D2328; --hd-n-accent-2: #6A4FB8; --hd-n-hairline: #C6DBDA;
+  --hd-n-ok: #0A7765; --hd-n-warn: #8A5A00; --hd-n-alert: #BC3440; --hd-n-info: #2467B0; --hd-n-heat: #C9592A; --hd-n-cool: #1B82AE; --hd-n-shadow-ink: #14333A;
+  --hd-scene-1: #A8E4D3; --hd-scene-2: #DCCBF0; --hd-scene-3: #F8D9C8; --hd-scene-sky: none; --hd-scene-stars: none;
+}
+
+/* Blueprint: Prussian blue drafting film, by day a tracing on paper with a red pencil. */
+.hd-root[data-hd-theme="blueprint"] {
+  --hd-n-canvas: #113866; --hd-n-canvas-2: #17477F; --hd-n-surface: #14406F; --hd-n-raised: #1C518C; --hd-n-sunken: #0C2A4E;
+  --hd-n-ink: #F1F7FF; --hd-n-ink-muted: #BCD2EB; --hd-n-ink-faint: #6E94C1;
+  --hd-n-accent: #FFD966; --hd-n-on: #FFD966; --hd-n-on-ink: #14243B; --hd-n-ink-on-accent: #14243B;
+  --hd-n-selected: #F1F7FF; --hd-n-selected-ink: #113866; --hd-n-btn: #1C518C; --hd-n-btn-ink: #F1F7FF; --hd-n-accent-2: #97E3FF; --hd-n-hairline: #5D88B8;
+  --hd-n-ok: #90F0BC; --hd-n-warn: #FFD966; --hd-n-alert: #FFA79C; --hd-n-info: #A6D5FF; --hd-n-heat: #FFB388; --hd-n-cool: #97E3FF; --hd-n-shadow-ink: #04142B;
+  --hd-scene-1: #1E5596; --hd-scene-2: #0B2748; --hd-scene-3: #235590; --hd-scene-line: #194679;
+}
+.hd-root[data-hd-theme="blueprint"][data-hd-scheme="light"] {
+  --hd-n-canvas: #EFEBDF; --hd-n-canvas-2: #F6F3EA; --hd-n-surface: #FBF9F2; --hd-n-raised: #FFFFFF; --hd-n-sunken: #E3DECF;
+  --hd-n-ink: #1B3F78; --hd-n-ink-muted: #46618F; --hd-n-ink-faint: #93A5C4;
+  --hd-n-accent: #C4351F; --hd-n-on: #C4351F; --hd-n-on-ink: #FFFFFF; --hd-n-ink-on-accent: #FFFFFF;
+  --hd-n-selected: #1B3F78; --hd-n-selected-ink: #FBF9F2; --hd-n-btn: #E9E5D8; --hd-n-btn-ink: #1B3F78; --hd-n-accent-2: #2B6CB3; --hd-n-hairline: #A9BAD6;
+  --hd-n-ok: #1D7550; --hd-n-warn: #855600; --hd-n-alert: #C4351F; --hd-n-info: #2B6CB3; --hd-n-heat: #C4351F; --hd-n-cool: #1F7CAB; --hd-n-shadow-ink: #26334A;
+  --hd-scene-1: #FAF8F1; --hd-scene-2: #E2DCCB; --hd-scene-3: #C6D0DF; --hd-scene-line: #DDDFDB;
+}
+
+/* Clay: soft modelling clay in pastels; cocoa and plum in the evening. */
+.hd-root[data-hd-theme="clay"] {
+  --hd-n-canvas: #231B21; --hd-n-canvas-2: #33262F; --hd-n-surface: #3C2F38; --hd-n-raised: #4D3D48; --hd-n-sunken: #1B1419;
+  --hd-n-ink: #FCF1EB; --hd-n-ink-muted: #D0BABB; --hd-n-ink-faint: #87707A;
+  --hd-n-accent: #FFA27F; --hd-n-on: #FFA27F; --hd-n-on-ink: #35140A; --hd-n-ink-on-accent: #35140A;
+  --hd-n-selected: #6B443F; --hd-n-selected-ink: #FFEFE7; --hd-n-btn: #4D3D48; --hd-n-btn-ink: #FCF1EB; --hd-n-accent-2: #F2CE82; --hd-n-hairline: #54434E;
+  --hd-n-ok: #96DDB4; --hd-n-warn: #F6CB78; --hd-n-alert: #FF9088; --hd-n-info: #A3C8F5; --hd-n-heat: #FFA27F; --hd-n-cool: #9BD2F0; --hd-n-shadow-ink: #0E070C;
+  --hd-scene-1: #4C3440; --hd-scene-2: #4A3A2C; --hd-scene-3: #2D3140;
+  --hd-clay-butter: #7A6134; --hd-clay-peach: #7C4A3B; --hd-clay-mint: #3B6655; --hd-clay-sky: #3E5B7A; --hd-clay-lilac: #61507F; --hd-clay-rose: #7A4460;
+  --hd-clay-k: 46%; --hd-clay-hi: 14%; --hd-clay-lo: 42%;
+}
+.hd-root[data-hd-theme="clay"][data-hd-scheme="light"] {
+  --hd-n-canvas: #F1E4DB; --hd-n-canvas-2: #F7EDE6; --hd-n-surface: #FFFAF5; --hd-n-raised: #FFFFFF; --hd-n-sunken: #E6D5CB;
+  --hd-n-ink: #3B2930; --hd-n-ink-muted: #6A5056; --hd-n-ink-faint: #B59DA0;
+  --hd-n-accent: #B84B2D; --hd-n-on: #B84B2D; --hd-n-on-ink: #FFFFFF; --hd-n-ink-on-accent: #FFFFFF;
+  --hd-n-selected: #FFD9C8; --hd-n-selected-ink: #3B2930; --hd-n-btn: #F0E1D8; --hd-n-btn-ink: #3B2930; --hd-n-accent-2: #7F5A10; --hd-n-hairline: #E1D0C6;
+  --hd-n-ok: #2A7350; --hd-n-warn: #835500; --hd-n-alert: #B93535; --hd-n-info: #35639C; --hd-n-heat: #C14F2C; --hd-n-cool: #2A7FA6; --hd-n-shadow-ink: #7A4F42;
+  --hd-scene-1: #FBDCD0; --hd-scene-2: #DDE8DD; --hd-scene-3: #E4DDF0;
+  --hd-clay-butter: #FCE3A6; --hd-clay-peach: #FFCDB6; --hd-clay-mint: #C4E8D2; --hd-clay-sky: #C6E0F6; --hd-clay-lilac: #DDD2F5; --hd-clay-rose: #FACFDC;
+  --hd-clay-k: 72%; --hd-clay-hi: 85%; --hd-clay-lo: 20%;
+}
+
+/* Deco: a hotel lobby of 1928. Emerald black and brass, ivory by day. */
+.hd-root[data-hd-theme="deco"] {
+  --hd-n-canvas: #081614; --hd-n-canvas-2: #12302A; --hd-n-surface: #0E211D; --hd-n-raised: #183129; --hd-n-sunken: #050F0D;
+  --hd-n-ink: #F5EDDA; --hd-n-ink-muted: #BDB69F; --hd-n-ink-faint: #6E6B58;
+  --hd-n-accent: #DFBB72; --hd-n-on: #DFBB72; --hd-n-on-ink: #1D1606; --hd-n-ink-on-accent: #1D1606;
+  --hd-n-selected: #DFBB72; --hd-n-selected-ink: #1D1606; --hd-n-btn: #183129; --hd-n-btn-ink: #F5EDDA; --hd-n-accent-2: #E98A6B; --hd-n-hairline: #3E4A39;
+  --hd-n-ok: #7FD3A4; --hd-n-warn: #EDC46A; --hd-n-alert: #F58A76; --hd-n-info: #93C3D6; --hd-n-heat: #EE9B6E; --hd-n-cool: #8CC9DA; --hd-n-shadow-ink: #000403;
+  --hd-scene-1: #1D4A40; --hd-scene-2: #040B0A; --hd-scene-3: #14302A; --hd-scene-line: #25382D;
+}
+.hd-root[data-hd-theme="deco"][data-hd-scheme="light"] {
+  --hd-n-canvas: #EFE5CF; --hd-n-canvas-2: #F7F0E0; --hd-n-surface: #FCF8EE; --hd-n-raised: #FFFFFF; --hd-n-sunken: #E3D7BA;
+  --hd-n-ink: #20261F; --hd-n-ink-muted: #59583F; --hd-n-ink-faint: #A39C82;
+  --hd-n-accent: #805C1B; --hd-n-on: #805C1B; --hd-n-on-ink: #FFFAEC; --hd-n-ink-on-accent: #FFFAEC;
+  --hd-n-selected: #1F4A3E; --hd-n-selected-ink: #FFFAEC; --hd-n-btn: #EDE2C8; --hd-n-btn-ink: #20261F; --hd-n-accent-2: #1F4A3E; --hd-n-hairline: #D5C7A2;
+  --hd-n-ok: #1F6B48; --hd-n-warn: #7C5300; --hd-n-alert: #A93424; --hd-n-info: #285E80; --hd-n-heat: #B24E22; --hd-n-cool: #236F8D; --hd-n-shadow-ink: #3A2E14;
+  --hd-scene-1: #FBF6EA; --hd-scene-2: #E0D2AE; --hd-scene-3: #E9DDC2; --hd-scene-line: #E1D4B4;
+}
+
+/* Custom colours keep the scene of the theme and mix it from the solved palette. */
+.hd-root[data-hd-theme][data-hd-palette="custom"][data-hd-scheme] {
+  --hd-scene-1: color-mix(in oklab, var(--hd-accent) 34%, var(--hd-canvas)); --hd-scene-2: color-mix(in oklab, var(--hd-accent-2) 22%, var(--hd-canvas));
+  --hd-scene-3: color-mix(in oklab, var(--hd-accent) 14%, var(--hd-canvas)); --hd-scene-line: color-mix(in srgb, var(--hd-ink) 7%, var(--hd-canvas)); --hd-scene-sky: none;
+}
+
+/* Scenes. --hd-canvas-fill is what the backdrop "theme" paints. */
+.hd-root[data-hd-theme="glass"]:not([data-hd-palette="theme"]) {
+  --hd-theme-radius: calc(20px * var(--hd-radius-scale));
+  --hd-canvas-fill: var(--hd-grain) 0 0 / 180px 180px, radial-gradient(80% 85% at 4% -14%, var(--hd-scene-1), transparent 72%), radial-gradient(72% 78% at 106% 112%, var(--hd-scene-2), transparent 70%),
+    radial-gradient(52% 58% at 74% -10%, var(--hd-scene-3), transparent 74%), linear-gradient(168deg, var(--hd-canvas-2), var(--hd-canvas) 58%);
+}
+.hd-root[data-hd-theme="tactile"]:not([data-hd-palette="theme"]) {
+  --hd-canvas-fill: radial-gradient(circle at 50% 50%, var(--hd-scene-3) 0 1.5px, transparent 2px) 0 0 / 11px 11px, radial-gradient(circle at 50% 50%, var(--hd-scene-line) 0 1.5px, transparent 2px) 0.7px 0.9px / 11px 11px,
+    radial-gradient(90% 90% at 12% -10%, var(--hd-scene-1), transparent 70%), linear-gradient(160deg, var(--hd-canvas-2), var(--hd-scene-2));
+}
+.hd-root[data-hd-theme="minimal"]:not([data-hd-palette="theme"]) { --hd-theme-radius: calc(10px * var(--hd-radius-scale)); --hd-canvas-fill: var(--hd-canvas); }
+.hd-root[data-hd-theme="instrument"]:not([data-hd-palette="theme"]) {
+  --hd-canvas-fill: linear-gradient(var(--hd-scene-line) 1px, transparent 1px) 0 0 / 36px 36px, linear-gradient(90deg, var(--hd-scene-line) 1px, transparent 1px) 0 0 / 36px 36px,
+    radial-gradient(75% 70% at 50% -12%, var(--hd-scene-1), transparent 74%), radial-gradient(120% 120% at 50% 40%, var(--hd-canvas) 42%, var(--hd-scene-2));
+}
+.hd-root[data-hd-theme="aurora"]:not([data-hd-palette="theme"]) {
+  --hd-theme-radius: calc(22px * var(--hd-radius-scale));
+  --hd-canvas-fill: var(--hd-grain) 0 0 / 180px 180px, var(--hd-scene-sky) 50% 0 / 100% 100% no-repeat, var(--hd-scene-stars) 0 0 / 420px 300px,
+    radial-gradient(70% 60% at 16% -8%, var(--hd-scene-1), transparent 72%), radial-gradient(66% 70% at 92% 0%, var(--hd-scene-2), transparent 72%), radial-gradient(90% 60% at 50% 112%, var(--hd-scene-3), transparent 70%),
+    linear-gradient(180deg, var(--hd-canvas), var(--hd-canvas-2));
+}
+.hd-root[data-hd-theme="blueprint"]:not([data-hd-palette="theme"]) {
+  --hd-theme-radius: calc(2px * var(--hd-radius-scale));
+  --hd-canvas-fill: var(--hd-grain) 0 0 / 180px 180px, linear-gradient(var(--hd-scene-3) 1px, transparent 1px) -1px -1px / 120px 120px, linear-gradient(90deg, var(--hd-scene-3) 1px, transparent 1px) -1px -1px / 120px 120px,
+    linear-gradient(var(--hd-scene-line) 1px, transparent 1px) -1px -1px / 24px 24px, linear-gradient(90deg, var(--hd-scene-line) 1px, transparent 1px) -1px -1px / 24px 24px,
+    radial-gradient(110% 110% at 30% 0%, var(--hd-canvas-2), var(--hd-canvas) 55%, var(--hd-scene-2) 120%);
+}
+.hd-root[data-hd-theme="clay"]:not([data-hd-palette="theme"]) {
+  --hd-theme-radius: calc(28px * var(--hd-radius-scale));
+  --hd-canvas-fill: var(--hd-grain) 0 0 / 180px 180px, radial-gradient(60% 70% at 0% 0%, var(--hd-scene-1), transparent 74%), radial-gradient(60% 70% at 104% 18%, var(--hd-scene-3), transparent 74%),
+    radial-gradient(70% 60% at 62% 112%, var(--hd-scene-2), transparent 74%), linear-gradient(180deg, var(--hd-canvas-2), var(--hd-canvas));
+}
+.hd-root[data-hd-theme="deco"]:not([data-hd-palette="theme"]) {
+  --hd-theme-radius: calc(3px * var(--hd-radius-scale));
+  --hd-canvas-fill: radial-gradient(120% 96% at 50% 0%, var(--hd-canvas) 26%, transparent 88%), radial-gradient(34% 30% at 50% 108%, var(--hd-scene-1), transparent 80%),
+    repeating-conic-gradient(from 0deg at 50% 112%, var(--hd-scene-line) 0deg 0.5deg, transparent 0.7deg 5.8deg, var(--hd-scene-line) 6deg), radial-gradient(130% 110% at 50% 112%, var(--hd-scene-3), var(--hd-canvas) 70%);
+}

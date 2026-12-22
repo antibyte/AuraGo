@@ -416,7 +416,13 @@ const cssBundles = [
       'ui/css/homedash-family-minimal.css',
       'ui/css/homedash-family-instrument.css',
       'ui/css/homedash-widgets.css',
-      'ui/css/homedash-page.css'
+      'ui/css/homedash-page.css',
+      'ui/css/homedash-theme-palettes.css',
+      'ui/css/homedash-theme-classic.css',
+      'ui/css/homedash-theme-aurora.css',
+      'ui/css/homedash-theme-blueprint.css',
+      'ui/css/homedash-theme-clay.css',
+      'ui/css/homedash-theme-deco.css'
     ]
   }
 ];

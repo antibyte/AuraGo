@@ -80,6 +80,7 @@
     --hd-theme-radius: 14px; --hd-theme-border: transparent; --hd-theme-edge: none; --hd-theme-glow: none;
     --hd-accent-soft: color-mix(in srgb, var(--hd-accent) 16%, transparent); --hd-pending: var(--hd-warn); --hd-unavailable: var(--hd-ink-faint);
     --hd-focus-gap: var(--hd-surface-solid); --hd-surface: var(--hd-surface-solid);
+    --hd-hud: initial; /* E.widgets.applyLook writes it on the root it paints; a nested root (a miniature, a theme card) must not inherit it */
     --hd-track: color-mix(in srgb, var(--hd-ink) 14%, transparent); --hd-track-fill: var(--hd-on); --hd-thumb: var(--hd-surface-raised); --hd-thumb-edge: var(--hd-hairline);
     --hd-ok-ink: var(--hd-ok); --hd-warn-ink: var(--hd-warn); --hd-alert-ink: var(--hd-alert); --hd-info-ink: var(--hd-info);
 }
@@ -210,12 +211,12 @@
 .hd-widget .hd-tread .hd-numeral[data-hd-empty="true"] :is(.hd-num-frac, .hd-num-deg, .hd-num-unit, .hd-num-trend), .hd-widget .hd-tread .hd-seg7[data-hd-empty="true"] .hd-seg7-unit { display: revert; visibility: hidden; }
 /* H7 temperature readout */
 .hd-tread { display: flex; align-items: flex-end; inline-size: 100%; }
-/* Width term: the widest fixture value "-12.5 C" with trend icon is 3.30em wide (1.95em integer box + frac + degree + unit + trend), so body-w / 3.5 leaves 4.5px at 1x1; 2x1 stays height-limited (170 / 3.5 = 48.6 = body-h / 0.74). */
-.hd-tread .hd-numeral { font-size: min(calc(var(--hd-body-h) / var(--hd-num-cap)), calc(var(--hd-body-w) / 3.5), var(--hd-num-hero-max)); line-height: var(--hd-num-cap);
+/* Width term: hd-prim-displays.js estimates the width of the readout in em of its integer (--hd-num-em, at least 3.3), so a long value (1,234.5 Mbit/s) gets smaller instead of leaving the card. */
+.hd-tread .hd-numeral { font-size: min(calc(var(--hd-body-h) / var(--hd-num-cap)), calc(var(--hd-body-w) / var(--hd-num-em, 3.5)), var(--hd-num-hero-max)); line-height: var(--hd-num-cap);
   font-weight: var(--hd-num-weight); letter-spacing: var(--hd-num-tracking); display: inline-flex; align-items: flex-start; }
-.hd-tread .hd-num-int { min-inline-size: calc((var(--hd-num-chars) - 1) * 0.65em); text-align: end; } /* 0.65em per integer digit slot (a tabular digit is 0.63em): 1.95em for chars 4 holds "-12" (1.94em), so no value shifts the numeral */
-.hd-tread :is(.hd-num-frac, .hd-num-deg) { line-height: 1; } .hd-tread .hd-num-frac { font-size: 0.5em; } .hd-tread .hd-num-deg { font-size: 0.45em; }
-.hd-tread .hd-num-unit { font-size: calc(var(--hd-unit-scale) * 1em); color: var(--hd-ink-muted); line-height: 1; }
+/* The numeral starts where the title starts; integer and fraction share one size and one baseline, the unit is small, muted and at cap height. */
+.hd-tread .hd-num-deg { font-size: 0.45em; line-height: 1; color: var(--hd-ink-muted); margin-inline-start: 0.12em; }
+.hd-tread .hd-num-unit { font-size: calc(var(--hd-unit-scale) * 1em); color: var(--hd-ink-muted); line-height: 1; margin-inline-start: 0.12em; } .hd-tread .hd-num-deg:not(:empty) + .hd-num-unit { margin-inline-start: 0; }
 .hd-tread .hd-num-trend { align-self: flex-end; margin-inline-start: 0.08em; } .hd-tread .hd-num-trend .hd-ico { inline-size: 0.3em; block-size: 0.3em; }
 .hd-tread .hd-seg7 { block-size: calc(var(--hd-body-h) * 0.92); }
 /* M3 controls (SCR-M3-4, SCR-M3-6, SCR-M3-7). Structure only: every control has a 44px hit area; thumbs move by transform in container units (the track,
@@ -359,7 +360,7 @@
 .hd-root[data-hd-corners="square"] [data-hd-family="glass"], .hd-root[data-hd-corners="square"][data-hd-family="glass"] { --hd-g-bezel-r: 0px; --hd-g-paddle-r: 0px; }
 
 /* T5 Glass layers: theme edge on the frame, theme glow on a focused control, gradient-backdrop blur on the frame. */
-.hd-widget[data-hd-family="glass"] > .hd-frame::after { content: ""; position: absolute; inset: 0; border-radius: var(--hd-radius-card); box-shadow: var(--hd-theme-edge); pointer-events: none; }
+.hd-widget[data-hd-family="glass"] > .hd-frame::after { content: ""; position: absolute; inset: 0; border-radius: var(--hd-frame-r); box-shadow: var(--hd-theme-edge); pointer-events: none; }
 .hd-widget[data-hd-family="glass"] :is(.hd-toggle, .hd-seg-opt):is(:focus-visible, [data-hd-focus="ring"])::before { content: ""; position: absolute; inset: 0; border-radius: var(--hd-radius-control); box-shadow: var(--hd-theme-glow); pointer-events: none; }
 .hd-widget[data-hd-family="glass"] .hd-rocker:is(:focus-visible, [data-hd-focus="ring"])::before { content: ""; position: absolute; inset: 0; border-radius: var(--hd-g-bezel-r); box-shadow: var(--hd-theme-glow); pointer-events: none; }
 .hd-widget[data-hd-family="glass"] .hd-push:is(:focus-visible, [data-hd-focus="ring"])::before { content: ""; position: absolute; inset: 0; border-radius: var(--hd-corners-control); box-shadow: var(--hd-theme-glow); pointer-events: none; }
@@ -509,9 +510,9 @@
 .hd-widget[data-hd-family="glass"][data-hd-pending="true"]:is([data-hd-type="switch"], [data-hd-type="action"], [data-hd-type="light"]) .hd-push[data-hd-variant="chip"]::after { opacity: 1; }
 @container hd-widget (max-width: 139px) and (max-height: 139px) { .hd-widget[data-hd-family="glass"]:is([data-hd-type="switch"], [data-hd-type="action"], [data-hd-type="light"]) .hd-push[data-hd-variant="chip"]::after { inset: 0; margin: auto; inline-size: 30px; block-size: 30px; } } /* G-1: the 1x1 chip shows the icon only, so the ring sits on it */
 
-/* Switch tile: the whole body is the key; the glyph sits on a disc (a shadow spread, so the tile geometry stays), filled with the accent when on. */
-.hd-widget[data-hd-family="glass"][data-hd-type="switch"] .hd-push[data-hd-variant="tile"] { background: var(--hd-g-sheen), color-mix(in srgb, var(--hd-edge-tint) 10%, var(--hd-surface)); color: var(--hd-ink); border-radius: var(--hd-g-bezel-r); box-shadow: var(--hd-edge-hi), var(--hd-g-surface-edge); }
-.hd-widget[data-hd-family="glass"][data-hd-type="switch"] .hd-push[data-hd-variant="tile"][aria-checked="true"] { background: var(--hd-g-sheen), color-mix(in srgb, var(--hd-on) 22%, color-mix(in srgb, var(--hd-edge-tint) 10%, var(--hd-surface))); }
+/* Switch tile: the card is the key and takes the accent when on; the glyph sits on a disc (a shadow spread, so the tile geometry stays), filled with the accent when on. */
+.hd-widget[data-hd-family="glass"][data-hd-type="switch"] .hd-push[data-hd-variant="tile"] { background: transparent; color: var(--hd-ink); border-radius: var(--hd-g-bezel-r); box-shadow: none; }
+.hd-widget[data-hd-family="glass"][data-hd-type="switch"][data-hd-variant="tile"][data-hd-on="true"]:not([data-hd-status="unavailable"]) > .hd-frame { background: linear-gradient(165deg, color-mix(in srgb, var(--hd-on) 34%, transparent), color-mix(in srgb, var(--hd-on) 12%, transparent)), var(--hd-card-bg); } /* on: the whole card is lit, not a slab inside it */
 .hd-widget[data-hd-family="glass"][data-hd-type="switch"] .hd-push[data-hd-variant="tile"] .hd-ico { border-radius: var(--hd-radius-pill); background: var(--hd-track); box-shadow: 0 0 0 8px var(--hd-track); }
 .hd-widget[data-hd-family="glass"][data-hd-type="switch"] .hd-push[data-hd-variant="tile"][aria-checked="true"] .hd-ico { background: var(--hd-on); color: var(--hd-on-ink); box-shadow: 0 0 0 8px var(--hd-on); }
 @container hd-widget (min-height: 200px) { .hd-widget[data-hd-family="glass"][data-hd-type="switch"] .hd-push[data-hd-variant="tile"] .hd-ico { box-shadow: 0 0 0 10px var(--hd-track); } .hd-widget[data-hd-family="glass"][data-hd-type="switch"] .hd-push[data-hd-variant="tile"][aria-checked="true"] .hd-ico { box-shadow: 0 0 0 10px var(--hd-on); } }
@@ -522,11 +523,16 @@
 @container hd-widget (min-height: 200px) { .hd-widget[data-hd-family="glass"][data-hd-type="switch"] .hd-push[data-hd-variant="tile"]::after { inline-size: 68px; block-size: 68px; } }
 .hd-widget[data-hd-family="glass"][data-hd-pending="true"] .hd-push[data-hd-variant="tile"]::after { opacity: 1; }
 
-/* Light tile: a glass slab; the wash is the light colour (18-40 % by level, set by structure), the disc is filled with it when on. */
-.hd-widget[data-hd-family="glass"] .hd-ltile { background: var(--hd-g-sheen), color-mix(in srgb, var(--hd-edge-tint) 10%, var(--hd-surface)); color: var(--hd-ink); border-radius: var(--hd-g-bezel-r); box-shadow: var(--hd-edge-hi), var(--hd-g-surface-edge); }
-.hd-widget[data-hd-family="glass"] .hd-ltile .hd-ltile-wash { background: var(--hd-light-on); }
-.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="glass"] .hd-ltile .hd-ltile-wash { background: radial-gradient(circle at 16px 16px, color-mix(in srgb, var(--hd-light-on) 55%, var(--hd-edge-tint)), transparent 55%), linear-gradient(90deg, color-mix(in srgb, var(--hd-light-on) 22%, transparent), color-mix(in srgb, var(--hd-light-on) 70%, transparent) 55%, color-mix(in srgb, var(--hd-light-on) 55%, var(--hd-edge-tint))); } /* G-2: warm light, dim under the numeral and brightest at the fill edge and around the badge, not a flat brown */
-.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="glass"] .hd-ltile:not([data-hd-empty="true"]) .hd-ltile-wash { opacity: calc(0.55 + 0.3 * var(--hd-value, 0)); }
+/* Light tile: the card itself is the tile. The level is a bar at its foot (the lit part, a 3px gap, the rest of the track) and the lamp throws its light over the card, stronger with the level. */
+.hd-widget[data-hd-family="glass"] .hd-ltile { --hd-lt-badge: 36px; --hd-lt-bar: 10px; --hd-lt-pct: calc(var(--hd-value, 0) * 100%); padding: 2px 0 calc(var(--hd-lt-bar) + 10px); overflow: visible; background: transparent; border: 0; border-radius: var(--hd-radius-pill); box-shadow: none; color: var(--hd-ink); }
+.hd-widget[data-hd-family="glass"] .hd-ltile::before { content: ""; position: absolute; inset: -70px -30px; z-index: 0; background: radial-gradient(farthest-side at 24% 30%, color-mix(in srgb, var(--hd-light-on) 34%, transparent), transparent); opacity: 0; pointer-events: none; }
+.hd-widget[data-hd-family="glass"] .hd-ltile[data-hd-on="true"]::before { opacity: calc(0.45 + 0.55 * var(--hd-value, 0)); }
+.hd-widget[data-hd-family="glass"] .hd-ltile .hd-ltile-wash, .hd-widget[data-hd-family="glass"] .hd-ltile[data-hd-on="true"][data-hd-empty="true"] .hd-ltile-wash { inset: auto 0 0; z-index: 1; block-size: var(--hd-lt-bar); transform: none; opacity: 1; border-radius: var(--hd-radius-pill);
+  background: linear-gradient(90deg, var(--hd-light-on) calc(var(--hd-lt-pct) - 1px), transparent var(--hd-lt-pct), transparent calc(var(--hd-lt-pct) + 3px), var(--hd-track) calc(var(--hd-lt-pct) + 4px)); }
+.hd-widget[data-hd-family="glass"] .hd-ltile:not([data-hd-on="true"]) .hd-ltile-wash { background: var(--hd-track); }
+.hd-widget[data-hd-family="glass"] .hd-ltile[data-hd-on="true"][data-hd-empty="true"] .hd-ltile-wash { background: var(--hd-light-on); }
+@container hd-widget (max-height: 139px) { .hd-widget[data-hd-family="glass"] .hd-ltile { --hd-lt-badge: 26px; --hd-lt-bar: 6px; padding: 0 0 12px; } }
+@container hd-widget (min-height: 140px) and (min-width: 140px) { .hd-widget[data-hd-family="glass"] .hd-ltile > .hd-numeral { font-size: min(24cqmin, calc(var(--hd-body-h) - var(--hd-lt-badge) - 34px)); } }
 .hd-widget[data-hd-family="glass"] .hd-ltile > .hd-iconbadge { border-radius: var(--hd-radius-pill); background: var(--hd-accent-soft); color: var(--hd-accent); }
 .hd-widget[data-hd-family="glass"] .hd-ltile[data-hd-on="true"] > .hd-iconbadge { background: var(--hd-light-on); color: var(--hd-on-ink); }
 .hd-widget[data-hd-family="glass"] .hd-ltile .hd-num-unit { color: color-mix(in srgb, var(--hd-ink-muted) 35%, var(--hd-ink)); } /* the muted unit measured 3.5-4.4:1 on the wash */
@@ -615,7 +621,7 @@
 .hd-widget[data-hd-family="glass"][data-hd-armed="true"] :is(.hd-push, .hd-pick, .hd-ltile, .hd-seg, .hd-stepper) { outline: var(--hd-stroke-2) solid var(--hd-accent); outline-offset: 2px; }
 .hd-widget[data-hd-family="glass"][data-hd-status="error"] :is(.hd-slider-thumb, .hd-ct-thumb) { box-shadow: var(--hd-thumb-shadow), 0 0 0 var(--hd-stroke-1) var(--hd-alert); }
 /* Unavailable: hollow controls, no fill, dashed card (widgets.css). */
-.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"][data-hd-status] :is(.hd-push, .hd-pick, .hd-step, .hd-ltile) { background: transparent; box-shadow: inset 0 0 0 var(--hd-stroke-1) var(--hd-ink-faint); }
+.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"][data-hd-status] :is(.hd-push, .hd-pick, .hd-step) { background: transparent; box-shadow: inset 0 0 0 var(--hd-stroke-1) var(--hd-ink-faint); }
 .hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] .hd-ltile-wash { display: none; }
 .hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] :is(.hd-slider-fill, .hd-bar-fill, .hd-bar-bulb) { display: none; }
 .hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] :is(.hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb) { background: transparent; border-color: transparent; box-shadow: inset 0 0 0 var(--hd-stroke-1) var(--hd-ink-faint); }
@@ -864,10 +870,11 @@
 .hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :is(.hd-gauge-needle, .hd-gauge-needle-shadow) { display: none; } /* no value, no needle: a dimmed needle (40 %: 1.51:1, 70 %: 2.11:1 on the face) still reads as a reading */
 
 /* H7 big temperature readout: amber VFD digits in a black window across the body (right aligned, so a changing value never shifts the box). The title above is the engraved plate. */
-.hd-widget[data-hd-family="tactile"] .hd-vfd { flex: 1 1 auto; display: flex; justify-content: flex-end; align-items: flex-end; box-sizing: border-box; background: var(--hd-t-window); box-shadow: var(--hd-window-shadow); border-radius: var(--hd-radius-control); padding: 3px 8px; }
+.hd-widget[data-hd-family="tactile"] .hd-vfd { flex: 1 1 auto; display: flex; justify-content: flex-end; align-items: flex-end; box-sizing: border-box; background: var(--hd-t-window); box-shadow: var(--hd-window-shadow); border-radius: var(--hd-radius-control); padding: 5px 10px; }
 .hd-widget[data-hd-family="tactile"] .hd-vfd .hd-numeral { font-family: var(--hd-font-vfd); font-weight: 500; color: var(--hd-t-vfd); text-shadow: var(--hd-vfd-glow);
   font-size: calc(min(calc(var(--hd-body-h) / var(--hd-num-cap)), calc((var(--hd-body-w) - 16px) / 3.5), var(--hd-num-hero-max)) * 0.86); }
-.hd-widget[data-hd-family="tactile"] .hd-vfd :is(.hd-num-frac, .hd-num-deg) { translate: 0 -0.11em; } /* Geist Mono: lifts the decimal and the degree sign to the top of the integer (measured 2 px low) */
+.hd-widget[data-hd-family="tactile"] .hd-vfd .hd-num-deg { translate: 0 -0.11em; color: var(--hd-t-vfd); } /* Geist Mono: lifts the degree sign to the top of the integer (measured 2 px low) */
+.hd-widget[data-hd-family="tactile"] .hd-vfd .hd-num-frac:not(:empty) { margin-inline-start: -0.13em; letter-spacing: -0.1em; } /* a monospaced comma takes a whole digit: it closes up to the digits */
 .hd-widget[data-hd-family="tactile"] .hd-vfd .hd-num-unit { color: var(--hd-t-vfd); }
 .hd-widget[data-hd-family="tactile"] .hd-vfd .hd-num-trend { color: var(--hd-t-vfd); }
 .hd-widget[data-hd-family="tactile"][data-hd-stale="true"] .hd-vfd .hd-numeral { color: color-mix(in srgb, var(--hd-t-vfd) 60%, transparent); text-shadow: none; }
@@ -1203,7 +1210,8 @@
 
 /* Switch tile: the whole body is the key and has no outline of its own; the glyph sits in a ring, an ink disc with the inverted glyph when on, and the body takes a flat ink wash. */
 .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-type="switch"] .hd-push[data-hd-variant="tile"] { color: var(--hd-ink); background: transparent; border-radius: var(--hd-m-rect-r); }
-.hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-type="switch"] .hd-push[data-hd-variant="tile"][aria-checked="true"] { background: color-mix(in srgb, var(--hd-ink) 8%, transparent); }
+.hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-type="switch"] .hd-push[data-hd-variant="tile"][aria-checked="true"] { background: transparent; }
+.hd-widget[data-hd-family="minimal"][data-hd-type="switch"][data-hd-variant="tile"][data-hd-on="true"]:not([data-hd-status="unavailable"]) > .hd-frame { background: linear-gradient(color-mix(in srgb, var(--hd-ink) 9%, transparent), color-mix(in srgb, var(--hd-ink) 9%, transparent)), var(--hd-card-bg); } /* on: the whole card is toned, not a slab inside it */
 .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-type="switch"] .hd-push[data-hd-variant="tile"] .hd-ico { border-radius: var(--hd-radius-pill); box-shadow: 0 0 0 6px var(--hd-surface-solid), 0 0 0 calc(6px + var(--hd-stroke-1)) var(--hd-track-line); }
 .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-type="switch"] .hd-push[data-hd-variant="tile"][aria-checked="true"] .hd-ico { color: var(--hd-thumb-on); background: var(--hd-track-fill); box-shadow: 0 0 0 calc(6px + var(--hd-stroke-1)) var(--hd-track-fill); }
 @container hd-widget (min-height: 200px) {
@@ -1215,15 +1223,20 @@
 @container hd-widget (min-height: 200px) { .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-type="switch"] .hd-push[data-hd-variant="tile"]::after { inline-size: 76px; block-size: 76px; } }
 .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-pending="true"] .hd-push[data-hd-variant="tile"]::after { opacity: 1; }
 
-/* Light tile: a hairline tile; the wash is flat light colour, the badge is a ring (an ink disc with the inverted glyph when on) and the dark scheme washes at a calm opaque burnt-amber (oklch mix, no alpha over the card) so the light ink keeps 4.5:1 on the lit part,
-   (stronger than the 18-40 % of structure, the lit width carries the level). */
-.hd-widget[data-hd-family="minimal"] .hd-ltile { color: var(--hd-ink); border: var(--hd-stroke-hair) solid var(--hd-hairline); border-radius: var(--hd-m-rect-r); }
-.hd-widget[data-hd-family="minimal"] .hd-ltile .hd-ltile-wash { background: var(--hd-light-on); }
-.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="minimal"] .hd-ltile .hd-ltile-wash { opacity: 1; background: color-mix(in oklch, var(--hd-light-on) 58%, var(--hd-shadow-ink)); }
+/* Light tile: the card itself is the tile. The level is a bar at its foot (the lit part, a 3px gap, the rest of the track) and the lamp throws its light over the card, stronger with the level. */
+.hd-widget[data-hd-family="minimal"] .hd-ltile { --hd-lt-badge: 36px; --hd-lt-bar: 6px; --hd-lt-pct: calc(var(--hd-value, 0) * 100%); padding: 2px 0 calc(var(--hd-lt-bar) + 10px); overflow: visible; background: transparent; border: 0; border-radius: min(var(--hd-m-rect-r), 3px); box-shadow: none; color: var(--hd-ink); }
+.hd-widget[data-hd-family="minimal"] .hd-ltile::before { content: ""; position: absolute; inset: -70px -30px; z-index: 0; background: radial-gradient(farthest-side at 24% 30%, color-mix(in srgb, var(--hd-value-colour) 15%, transparent), transparent); opacity: 0; pointer-events: none; }
+.hd-widget[data-hd-family="minimal"] .hd-ltile[data-hd-on="true"]::before { opacity: calc(0.45 + 0.55 * var(--hd-value, 0)); }
+.hd-widget[data-hd-family="minimal"] .hd-ltile .hd-ltile-wash, .hd-widget[data-hd-family="minimal"] .hd-ltile[data-hd-on="true"][data-hd-empty="true"] .hd-ltile-wash { inset: auto 0 0; z-index: 1; block-size: var(--hd-lt-bar); transform: none; opacity: 1; border-radius: min(var(--hd-m-rect-r), 3px);
+  background: linear-gradient(90deg, var(--hd-value-colour) calc(var(--hd-lt-pct) - 1px), transparent var(--hd-lt-pct), transparent calc(var(--hd-lt-pct) + 3px), color-mix(in srgb, var(--hd-ink) 16%, transparent) calc(var(--hd-lt-pct) + 4px)); }
+.hd-widget[data-hd-family="minimal"] .hd-ltile:not([data-hd-on="true"]) .hd-ltile-wash { background: color-mix(in srgb, var(--hd-ink) 16%, transparent); }
+.hd-widget[data-hd-family="minimal"] .hd-ltile[data-hd-on="true"][data-hd-empty="true"] .hd-ltile-wash { background: var(--hd-value-colour); }
+@container hd-widget (max-height: 139px) { .hd-widget[data-hd-family="minimal"] .hd-ltile { --hd-lt-badge: 26px; --hd-lt-bar: 6px; padding: 0 0 12px; } }
+@container hd-widget (min-height: 140px) and (min-width: 140px) { .hd-widget[data-hd-family="minimal"] .hd-ltile > .hd-numeral { font-size: min(24cqmin, calc(var(--hd-body-h) - var(--hd-lt-badge) - 34px)); } }
 .hd-widget[data-hd-family="minimal"] .hd-ltile > .hd-iconbadge { border-radius: var(--hd-radius-pill); color: var(--hd-ink); box-shadow: inset 0 0 0 var(--hd-stroke-1) var(--hd-track-line); }
 .hd-widget[data-hd-family="minimal"] .hd-ltile[data-hd-on="true"] > .hd-iconbadge { color: var(--hd-thumb-on); background: var(--hd-track-fill); }
 .hd-widget[data-hd-family="minimal"] .hd-ltile .hd-num-unit, .hd-widget[data-hd-family="minimal"] .hd-ltile[data-hd-stale="true"] .hd-numeral, .hd-widget[data-hd-family="minimal"][data-hd-stale="true"] .hd-ltile .hd-numeral { color: color-mix(in srgb, var(--hd-ink-muted) 35%, var(--hd-ink)); } /* the muted ink measured under 4.5:1 on the wash */
-.hd-widget[data-hd-family="minimal"] .hd-ltile > .hd-numeral { font-weight: var(--hd-num-weight-small); letter-spacing: var(--hd-num-tracking); }
+.hd-widget[data-hd-family="minimal"] .hd-ltile > .hd-numeral { font-weight: var(--hd-num-weight); letter-spacing: var(--hd-num-tracking); }
 .hd-widget[data-hd-family="minimal"] .hd-ltile > .hd-iconbadge::after { content: ""; position: absolute; box-sizing: border-box; inset: -3px; border-radius: var(--hd-radius-pill); box-shadow: inset 0 0 0 var(--hd-stroke-hair) var(--hd-ink); -webkit-mask: var(--hd-arc-mask-75); mask: var(--hd-arc-mask-75); opacity: 0; pointer-events: none; }
 .hd-widget[data-hd-family="minimal"][data-hd-pending="true"] .hd-ltile > .hd-iconbadge::after { opacity: 1; }
 @container hd-widget (max-width: 139px) and (max-height: 139px) {
@@ -1304,7 +1317,6 @@
 .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-status="unavailable"] :is(.hd-push[data-hd-variant="chip"], .hd-pick, .hd-stepper .hd-step) { color: var(--hd-ink); background: transparent; border-style: dashed; border-color: var(--hd-ink-muted); }
 .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-status="unavailable"] .hd-push[data-hd-variant="tile"][aria-checked] { background: transparent; }
 .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-status="unavailable"] .hd-push[data-hd-variant="tile"][aria-checked] .hd-ico { color: var(--hd-ink); background: transparent; box-shadow: 0 0 0 6px var(--hd-surface-solid), 0 0 0 calc(6px + var(--hd-stroke-1)) var(--hd-ink-muted); }
-.hd-widget[data-hd-family="minimal"][data-hd-status="unavailable"] .hd-ltile { border-style: dashed; }
 .hd-widget[data-hd-family="minimal"][data-hd-status="unavailable"] :is(.hd-ltile-wash, .hd-slider-fill, .hd-bar-fill, .hd-bar-bulb) { display: none; }
 .hd-widget[data-hd-family="minimal"][data-hd-status="unavailable"] .hd-ltile > .hd-iconbadge { color: var(--hd-ink); background: transparent; }
 .hd-widget[data-hd-family="minimal"][data-hd-status="unavailable"] :is(.hd-slider-thumb, .hd-ct-thumb)::before { background: var(--hd-surface-solid); border: var(--hd-stroke-1) solid var(--hd-ink); }
@@ -1395,7 +1407,7 @@
 .hd-widget[data-hd-family="instrument"] .hd-dial-readout > .hd-seg7 { --hd-i-seg-h: calc(min(var(--hd-body-w), var(--hd-body-h)) * 0.2); }
 .hd-widget[data-hd-family="instrument"] .hd-gauge[data-hd-gauge="arc"] .hd-gauge-readout .hd-seg7 { --hd-i-seg-h: 0.8em; }
 .hd-widget[data-hd-family="instrument"] .hd-gauge[data-hd-gauge="needle"] .hd-gauge-readout .hd-seg7 { --hd-i-seg-h: 1em; }
-.hd-widget[data-hd-family="instrument"] .hd-tread .hd-seg7 { --hd-i-seg-h: min(calc(var(--hd-body-h) * 0.92), calc((var(--hd-body-w) - 24px) / 3.2)); }
+.hd-widget[data-hd-family="instrument"] .hd-tread .hd-seg7 { --hd-i-seg-h: min(calc(var(--hd-body-h) * 0.76), calc((var(--hd-body-w) - 6px) / var(--hd-seg-em, 4))); }
 .hd-widget[data-hd-family="instrument"] .hd-seg7-svg { display: block; flex: none; block-size: 100%; inline-size: auto; overflow: visible; }
 .hd-widget[data-hd-family="instrument"] .hd-seg7-unit { flex: none; font: 400 max(11px, calc(var(--hd-i-seg-h) * 0.42)) / 1 var(--hd-font-num); color: var(--hd-ink-muted); }
 .hd-widget[data-hd-family="instrument"] .hd-seg7-seg, .hd-widget[data-hd-family="instrument"] .hd-seg7-dp { fill: var(--hd-i-ghost); }
@@ -1489,8 +1501,8 @@
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-tone="crit"] .hd-dial-lead,
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-tone="crit"] .hd-dial-readout .hd-seg7 { animation: hd-pulse 1s linear 6; }
 }
-/* H4 at 2 x 2 (ring 107 px): the stack of two readouts fills the ring, so the TARGET and CURRENT captions would touch the tick scale. They are left out there; the 3 x 3 ring has room. */
-@container hd-widget (max-height: 259px) { .hd-widget[data-hd-family="instrument"] .hd-dial-caption { display: none; } }
+/* H4 up to 3 x 3: the stack of two readouts and the keys fill the ring, so the captions are left out (the action word names the target, the thermometer the current reading). A larger ring has room. */
+@container hd-widget (max-height: 359px) { .hd-widget[data-hd-family="instrument"] .hd-dial-caption { display: none; } }
 
 /* Head icon badge: a hairline box in the HUD tint (the icon is the widget's own glyph). */
 .hd-widget[data-hd-family="instrument"] .hd-head > .hd-icon { box-shadow: inset 0 0 0 var(--hd-stroke-hair) color-mix(in srgb, var(--hd-i-hud) 30%, transparent); border-radius: var(--hd-radius-control); }
@@ -1556,7 +1568,7 @@
 .hd-widget[data-hd-family="instrument"] .hd-dial-caption[data-for="main"] { display: none; }
 .hd-widget[data-hd-family="instrument"][data-hd-type="climate"] .hd-dial-readout { gap: 4px; }
 /* H6: the digits are 0.66 em so the unit stays clear of the 2 px zone arc. */
-.hd-widget[data-hd-family="instrument"] .hd-gauge[data-hd-gauge="arc"] .hd-gauge-readout .hd-seg7 { --hd-i-seg-h: 0.66em; }
+.hd-widget[data-hd-family="instrument"] .hd-gauge[data-hd-gauge="arc"] .hd-gauge-readout .hd-seg7 { --hd-i-seg-h: 0.66em; gap: 0.12em; }
 /* H8 at 2 x 1: the readout is 15 px high, the cap height of the other families numeral, and the 11 px state text (the smallest the label scale allows) may end in an ellipsis; the 12 px column gap stays. */
 @container hd-widget (aspect-ratio >= 1.6) { .hd-widget[data-hd-family="instrument"][data-hd-type="sensor"] .hd-body > .hd-seg7 { --hd-i-seg-h: calc(22cqmin * 0.72); }
   .hd-widget[data-hd-family="instrument"][data-hd-type="sensor"] .hd-state { font-size: 11px; } }
@@ -1741,12 +1753,15 @@
    of 768 and 390, the 67px cells of a 960px page) drops the head icon and the status badge (stale, read-only and alert facts stay in the state line, the tone ring and the
    accessible name; the state mark keeps a corner dot, see the state mark block) and takes 6px padding and 11px labels; under 80px the padding is 4px and the family's label tracking a fifth, so "Coffee m..." keeps 8 characters.
    Two columns of a 960px page (140-159px) drop the head icon and take in the tracking. 96px cells drop them in one column and in the one-row 2x1 card (R6a block below). */
-@container hd-widget (max-width: 99px) { .hd-widget .hd-title, .hd-widget .hd-state { font-size: 11px; } .hd-widget .hd-head > .hd-icon { display: none; } }
+@container hd-widget (max-width: 99px) { .hd-widget .hd-title, .hd-widget .hd-state { font-size: 11px; } .hd-widget .hd-title { letter-spacing: 0; } .hd-widget .hd-head > .hd-icon { display: none; } }
 @container hd-widget (max-width: 89px) { .hd-widget > .hd-frame { --hd-pad-i: 6px; } }
 @container hd-widget (min-width: 140px) and (max-width: 159px) { .hd-widget .hd-head > .hd-icon { display: none; } .hd-widget .hd-title { letter-spacing: calc(var(--hd-label-tracking) * 0.4); } }
-@container hd-widget (max-width: 79px) { .hd-widget > .hd-frame { --hd-pad-i: 4px; } .hd-widget .hd-title { letter-spacing: calc(var(--hd-label-tracking) * 0.2 - 0.01em); } }
+@container hd-widget (max-width: 79px) { .hd-widget > .hd-frame { --hd-pad-i: 4px; } .hd-widget .hd-title { letter-spacing: calc(var(--hd-label-tracking) * 0.2 - 0.025em); } }
 /* T5 shared painting from card tokens */
-.hd-widget > .hd-frame { background: var(--hd-card-bg); border: var(--hd-card-border); border-radius: var(--hd-radius-card); box-shadow: var(--hd-shadow-card); overflow: hidden; }
+.hd-widget > .hd-frame { --hd-frame-r: var(--hd-radius-card); background: var(--hd-card-bg); border: var(--hd-card-border); border-radius: var(--hd-frame-r); box-shadow: var(--hd-shadow-card); overflow: hidden; }
+/* A small card does not turn into a pill, and its corner keeps room for the 8px state dot (--hd-dot-x from the edge; the title ends --hd-dot-pad before it). */
+@container hd-widget (max-width: 99px) { .hd-widget > .hd-frame { --hd-frame-r: min(var(--hd-radius-card), 16px); --hd-dot-x: max(2px, calc(var(--hd-frame-r) * 0.36)); --hd-dot-pad: calc(var(--hd-dot-x) + 7.5px - var(--hd-pad-i)); } }
+@container hd-widget (max-width: 79px) { .hd-widget > .hd-frame { --hd-frame-r: min(var(--hd-radius-card), 8px); --hd-dot-pad: 5px; } }
 .hd-widget[data-hd-status="unavailable"] > .hd-frame { border: var(--hd-dash-unavail); }
 .hd-widget[data-hd-tone="crit"] > .hd-frame::before { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--hd-ring-alert); pointer-events: none; z-index: 2; }
 /* State mark (hd-widgets.js writes span.hd-mark in the head: data-kind alert, readonly or stale, with the fact as accessible name and tooltip). From 100px wide it is the 12px glyph after the title;
@@ -1757,10 +1772,10 @@
 .hd-mark[data-kind="readonly"] { --hd-badge-mask: var(--hd-mask-lock); }
 .hd-mark[data-kind="alert"] { --hd-badge-mask: var(--hd-mask-alert); background: var(--hd-alert); }
 @container hd-widget (max-width: 99px) {
-  .hd-mark { position: absolute; z-index: 3; inset-block-start: 1px; inset-inline-end: 2px; inline-size: 8px; block-size: 8px; border-radius: var(--hd-radius-pill); -webkit-mask: none; mask: none; pointer-events: none; }
+  .hd-mark { position: absolute; z-index: 3; inset-block-start: max(1px, calc(var(--hd-frame-r) * 0.2)); inset-inline-end: var(--hd-dot-x); inline-size: 8px; block-size: 8px; border-radius: var(--hd-radius-pill); -webkit-mask: none; mask: none; pointer-events: none; }
   .hd-mark[data-kind="readonly"] { background: transparent; border: 2px solid var(--hd-ink-muted); }
 }
-@container hd-widget (max-width: 99px) and (max-height: 139px) { .hd-widget .hd-head:has(> .hd-mark:not([hidden])) { padding-inline-end: max(var(--hd-more-pad, 0px), 5px); } } /* the compact card: the title row is the dot row, so a title that fits whole still ends before the dot; a taller card starts the title below it */
+@container hd-widget (max-width: 99px) and (max-height: 139px) { .hd-widget .hd-head:has(> .hd-mark:not([hidden])) { padding-inline-end: max(var(--hd-more-pad, 0px), var(--hd-dot-pad)); } } /* the compact card: the title row is the dot row, so a title that fits whole still ends before the dot; a taller card starts the title below it */
 .hd-widget[data-hd-status="error"] .hd-state { color: var(--hd-alert-ink); }
 .hd-widget[data-hd-status="error"] .hd-state::before { content: ""; display: inline-block; inline-size: 12px; block-size: 12px; margin-inline-end: 4px; vertical-align: -1px;
   background: var(--hd-alert-ink); -webkit-mask: var(--hd-mask-error) center / contain no-repeat; mask: var(--hd-mask-error) center / contain no-repeat; }
@@ -1770,24 +1785,38 @@
 /* 2x1: title row (head left, toggle right, centred on each other), then the state line across the full width. */
 @container hd-widget (aspect-ratio >= 1.6) { .hd-widget[data-hd-type="switch"][data-hd-variant="pill"] > .hd-frame { grid-template: "head body" minmax(0, 1fr) "state state" var(--hd-state-h) / minmax(0, 1fr) auto; }
   .hd-widget[data-hd-type="switch"][data-hd-variant="pill"] .hd-head { align-self: center; } }
-/* H4 climate. Ring D is --hd-th-d. The lowest ring parts are the end handle at the arc ends (centre r 88 at +-135 deg, knob radius 11) and the caps: handle bottom
-   = (100 + 88 * cos 45 + 11) / 200 = 0.866 D (the 12-unit stroke caps alone reach 0.841 D). The steppers hang below that, top edge = 0.866 D + 4px, so the
-   dialbox is 0.866 D + 4px clearance + 44px button high. It must fit the body row above the 8px gap to the mode bar:
-   D = min(0.86 * min(w, h - 52px), (h - 52px - 48px) / 0.866); at 3x3 (body 278 x 232) the second term wins: D = 132 / 0.866 = 152.4 (was 154.8). */
-.hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-body { grid-template-rows: minmax(0, 1fr) 44px; row-gap: 8px;
-  --hd-th-d: min(calc(min(var(--hd-body-w), var(--hd-body-h) - 52px) * 0.86), calc((var(--hd-body-h) - 100px) / 0.866)); }
+/* H4 climate. Ring D is --hd-th-d. The ring spans 270 deg, so its opening at the bottom is 0.62 D wide: the minus and plus keys sit in it and the ring takes the whole height above the mode bar.
+   Key size B = 44px (0.25 D up to 60px on a large card); the keys end 4px below the ring box, so they clear the end handle of the ring (centre r 88 at +-135 deg, radius 11).
+   D = min(body width, body height - mode bar 46px - gap 8px - 4px): 164 at 3x3 with the state line, 186 without it. */
+.hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-body { grid-template-rows: minmax(0, 1fr) 46px; row-gap: 8px;
+  --hd-th-d: min(var(--hd-body-w), calc(var(--hd-body-h) - 58px)); --hd-th-b: clamp(44px, calc(var(--hd-th-d) * 0.25), 60px); }
+/* The plain state ("Heating") is what the ring and the mode bar already say: the line leaves the card (it stays in the accessibility tree) and the ring gets its row. hd-w-climate.js sets data-hd-quiet. */
+@container hd-widget (min-height: 260px) {
+  .hd-widget[data-hd-type="climate"][data-hd-variant="dial"] > .hd-frame:has(> .hd-body[data-hd-quiet="true"]) { --hd-body-h: calc(100cqh - 2 * var(--hd-pad-b) - 2px - var(--hd-head-h) - var(--hd-gap-in));
+    grid-template: "head" var(--hd-head-h) "body" minmax(0, 1fr) / minmax(0, 1fr); }
+  .hd-widget[data-hd-type="climate"][data-hd-variant="dial"] > .hd-frame:has(> .hd-body[data-hd-quiet="true"]) > .hd-state { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); }
+}
 @container hd-widget (max-height: 259px) { .hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-body { grid-template-rows: minmax(0, 1fr); --hd-th-d: calc(min(var(--hd-body-w), var(--hd-body-h)) * 0.86); }
   .hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) :is(.hd-seg, .hd-climate-steps) { display: none; }
   .hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-climate-dialbox { block-size: var(--hd-th-d); }
   .hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-dial-action { display: none; } } /* 2x2: the stack is target + current only, centred on the ring */
 .hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-dial-action { font: var(--hd-label-weight) var(--hd-label-size) / 1.2 var(--hd-font-label); letter-spacing: var(--hd-label-tracking); }
 /* The current temperature is 0.32 of the target numeral, which is 8px at 2x2 (D 107): floor it at 11px, the smallest size the label scale allows. */
+@container hd-widget (min-height: 260px) { .hd-climate-dialbox .hd-dial-readout { translate: 0 calc(max(0px, 176px - var(--hd-th-d)) * -0.17); } } /* a small ring: the figures make room for the keys in its opening */
 .hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-dial-sub { display: inline-flex; align-items: center; gap: 2px; font-size: max(11px, calc(var(--hd-th-d) * var(--hd-thermo-num-k) * 0.32)); }
 .hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-dial-sub .hd-ico { inline-size: 1.25em; block-size: 1.25em; }
-.hd-climate-dialbox { position: relative; inline-size: var(--hd-th-d); block-size: calc(var(--hd-th-d) * 0.866 + 48px); }
+.hd-climate-dialbox { position: relative; inline-size: var(--hd-th-d); block-size: calc(var(--hd-th-d) + 4px); }
 .hd-climate-dialbox .hd-dial { inline-size: 100%; }
-.hd-climate-steps .hd-push { position: absolute; inline-size: 44px; block-size: 44px; translate: -50% -50%; inset-block-start: calc(var(--hd-th-d) * 0.866 + 26px); }
-.hd-climate-steps .hd-push[data-dir="-1"] { inset-inline-start: 33.5%; } .hd-climate-steps .hd-push[data-dir="1"] { inset-inline-start: 66.5%; }
+.hd-climate-steps .hd-push { position: absolute; inline-size: var(--hd-th-b, 44px); block-size: var(--hd-th-b, 44px); translate: -50% -50%; inset-block-start: calc(var(--hd-th-d) + 4px - var(--hd-th-b, 44px) / 2); }
+.hd-climate-steps .hd-push[data-dir="-1"] { inset-inline-start: calc(50% - var(--hd-th-b, 44px) / 2 - 2px); } .hd-climate-steps .hd-push[data-dir="1"] { inset-inline-start: calc(50% + var(--hd-th-b, 44px) / 2 + 2px); }
+/* Tactile draws a solid knob with a printed scale, so its keys stand in the free corners beside the foot of the knob (a card under 280px wide has no room there and keeps them below it). */
+@container hd-widget (min-height: 260px) and (min-width: 280px) {
+  .hd-widget[data-hd-type="climate"][data-hd-variant="dial"][data-hd-family="tactile"] .hd-body { --hd-th-d: min(calc(var(--hd-body-w) - 70px), calc(var(--hd-body-h) - 58px)); --hd-th-b: 44px; }
+  .hd-widget[data-hd-family="tactile"] .hd-climate-steps .hd-push[data-dir="-1"] { inset-inline-start: calc(50% - var(--hd-body-w) / 2 + 24px); } .hd-widget[data-hd-family="tactile"] .hd-climate-steps .hd-push[data-dir="1"] { inset-inline-start: calc(50% + var(--hd-body-w) / 2 - 24px); } }
+@container hd-widget (min-height: 260px) and (max-width: 279px) {
+  .hd-widget[data-hd-type="climate"][data-hd-variant="dial"][data-hd-family="tactile"] .hd-body { --hd-th-d: min(var(--hd-body-w), calc((var(--hd-body-h) - 102px) / 0.866)); --hd-th-b: 44px; }
+  .hd-widget[data-hd-family="tactile"] .hd-climate-dialbox { block-size: calc(var(--hd-th-d) * 0.866 + 48px); }
+  .hd-widget[data-hd-family="tactile"] .hd-climate-steps .hd-push { inset-block-start: calc(var(--hd-th-d) * 0.866 + 26px); } }
 .hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-climate-steps .hd-push[data-dir] { position: absolute; } /* a family's relative key (Tactile) must not push the steps out of the card */
 .hd-climate-steps .hd-push-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-dial-readout > .hd-numeral { font-size: calc(var(--hd-th-d) * var(--hd-thermo-num-k)); }
@@ -1891,12 +1920,16 @@
     --hd-head-h: 14px; --hd-state-h: 0px; --hd-gap-in: 2px; --hd-pad-b: clamp(2px, calc((100cqh - 2px - 14px - 2px - 44px) / 2), 8px);
     grid-template: "head" 14px "body" minmax(0, 1fr) / minmax(0, 1fr); }
   .hd-widget:is([data-hd-type="switch"]:is([data-hd-variant="push"], [data-hd-variant="tile"], [data-hd-variant="pill"]), [data-hd-type="light"]:is([data-hd-variant="slider"], [data-hd-variant="fader"], [data-hd-variant="tile"]), [data-hd-type="action"], [data-hd-type="select"], [data-hd-type="number"], [data-hd-type="climate"]:is([data-hd-variant="stepper"], [data-hd-variant="scale"]))[data-hd-type] .hd-head { padding-inline-end: var(--hd-more-pad, 0px); }
+  .hd-widget:is([data-hd-type="switch"]:is([data-hd-variant="push"], [data-hd-variant="tile"], [data-hd-variant="pill"]), [data-hd-type="light"]:is([data-hd-variant="slider"], [data-hd-variant="fader"], [data-hd-variant="tile"]), [data-hd-type="action"], [data-hd-type="select"], [data-hd-type="number"], [data-hd-type="climate"]:is([data-hd-variant="stepper"], [data-hd-variant="scale"]))[data-hd-type] .hd-head:has(> .hd-mark:not([hidden])) { padding-inline-end: max(var(--hd-more-pad, 0px), var(--hd-dot-pad, 0px)); }
   .hd-widget[data-hd-type="switch"] .hd-toggle { max-inline-size: 100%; } /* 1x1 of a 960px page: the 64px toggle gives way to the 55px body */
   .hd-widget[data-hd-type="light"] .hd-body { padding-inline-end: var(--hd-more-pad, 0px); } /* the sheet button (44x44 at the corner) keeps the body row clear */
   .hd-widget:is([data-hd-type="temperature"][data-hd-variant="numeral"], [data-hd-type="sensor"]:is([data-hd-variant="numeral"], [data-hd-variant="sparkline"])) > .hd-frame { --hd-state-h: 0px; } /* the numeral takes the row of the state line */
   .hd-widget:is([data-hd-type="switch"]:is([data-hd-variant="push"], [data-hd-variant="tile"], [data-hd-variant="pill"]), [data-hd-type="light"]:is([data-hd-variant="slider"], [data-hd-variant="fader"], [data-hd-variant="tile"]), [data-hd-type="action"], [data-hd-type="select"], [data-hd-type="number"], [data-hd-type="climate"]:is([data-hd-variant="stepper"], [data-hd-variant="scale"]), [data-hd-type="temperature"][data-hd-variant="numeral"], [data-hd-type="sensor"]:is([data-hd-variant="numeral"], [data-hd-variant="sparkline"]))[data-hd-type] > .hd-frame > .hd-state {
     position: absolute; inline-size: 1px; block-size: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); }
 }
+/* A desktop row (86-95px) has the room for the 18px head of the read-only cards beside it: every title of a row stands on one line. */
+@container hd-widget (min-height: 86px) and (max-height: 95px) {
+  .hd-widget:is([data-hd-type="switch"]:is([data-hd-variant="push"], [data-hd-variant="tile"], [data-hd-variant="pill"]), [data-hd-type="light"]:is([data-hd-variant="slider"], [data-hd-variant="fader"], [data-hd-variant="tile"]), [data-hd-type="action"], [data-hd-type="select"], [data-hd-type="number"], [data-hd-type="climate"]:is([data-hd-variant="stepper"], [data-hd-variant="scale"]))[data-hd-type] > .hd-frame { --hd-head-h: 18px; --hd-pad-b: 10px; grid-template: "head" 18px "body" minmax(0, 1fr) / minmax(0, 1fr); } }
 /* Two columns of a 960px page in one row (146px wide): chip 44 + slider cannot share the row with the 44px sheet button (the slider track would be 12px), so the button gives way
    like it does at one column (WS-3); hold, Shift+Enter and ContextMenu still open the sheet. */
 @container hd-widget (max-height: 95px) and (max-width: 159px) { .hd-widget > .hd-frame > .hd-more { display: none; }
@@ -1938,7 +1971,10 @@
 /* WS-2: body = slider (min 64) + 8 + chip 44; a family's own slider height never pushes the chip out of the body box */
 .hd-lcol > .hd-numeral { flex: none; font-size: var(--hd-text-l); line-height: 1.2; white-space: nowrap; }
 @container hd-widget (max-height: 259px) { .hd-lcol > .hd-numeral { display: none; } }
-/* Light tile: the wash grows from the left by --hd-value (18-40 % opacity of the family's light colour), icon badge top-left, numeral bottom-left (22cqmin, 18px at 1x1). Tap powers, drag dims. */
+/* The tile variants show one icon, the badge in the tile. */
+@container hd-widget (min-height: 96px) { .hd-widget:is([data-hd-type="switch"], [data-hd-type="light"])[data-hd-variant="tile"] .hd-head > .hd-icon { display: none; } }
+/* Light tile: the wash grows from the left by --hd-value (18-40 % opacity of the family's light colour), icon badge top-left, numeral bottom-left (22cqmin, 18px at 1x1). Tap powers, drag dims.
+   Glass and Minimal draw the level as a bar at the foot of the tile (hd-family-*.css); Tactile and Instrument keep the wash of their window. */
 .hd-ltile { --hd-lt-badge: 28px; position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); justify-items: start; box-sizing: border-box; inline-size: 100%; block-size: 100%; min-inline-size: 44px;
   padding: 6px 8px; overflow: hidden; border-radius: var(--hd-radius-control); cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .hd-ltile > :not(.hd-ltile-wash) { position: relative; z-index: 1; }
@@ -1954,9 +1990,15 @@
   .hd-widget[data-hd-type="entity"] .hd-tile { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .hd-widget[data-hd-type="entity"] .hd-tile > .hd-iconbadge { grid-row: 1; grid-column: 2; align-self: center; }
   .hd-widget[data-hd-type="entity"] .hd-tile > .hd-numeral { grid-column: 1; align-self: center; }
-  .hd-ltile { grid-template-rows: minmax(0, 1fr); grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px; }
+  .hd-ltile { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
   .hd-ltile > .hd-numeral { grid-row: 1; align-self: center; }
 }
+/* Glass and Minimal keep the level bar at the foot of the light tile: up to 199px high the badge and the numeral share the row above it. */
+@container hd-widget (min-height: 96px) and (max-height: 199px) and (min-width: 140px) {
+  .hd-widget:is([data-hd-family="glass"], [data-hd-family="minimal"]) .hd-ltile { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+  .hd-widget:is([data-hd-family="glass"], [data-hd-family="minimal"]) .hd-ltile > .hd-numeral { grid-row: 1; align-self: center; font-size: min(22cqmin, 34px); }
+}
+@container hd-widget (min-height: 140px) and (max-height: 199px) and (max-width: 139px) { .hd-widget:is([data-hd-family="glass"], [data-hd-family="minimal"]) .hd-ltile { --hd-lt-badge: 28px; padding-block-end: 14px; } }
 /* The tile numeral never grows into the badge: it is the body height minus the tile padding (12px) and the badge, with 2px of air (from 2x2 up). */
 @container hd-widget (min-height: 140px) and (min-width: 140px) { .hd-ltile > .hd-numeral { font-size: min(22cqmin, calc(var(--hd-body-h) - 12px - var(--hd-lt-badge) - 2px)); } }
 /* WS-5: units in W1 readouts are legible: at least 11px (0.5em when larger), baseline-aligned, with a thin gap to the number. */
@@ -1967,8 +2009,11 @@
    leaves and the value is centred, the whole tile stays the button (the listbox still opens from it). */
 @container hd-widget (max-width: 139px) { .hd-widget[data-hd-type="select"] .hd-pick { padding-inline: 8px; column-gap: 4px; } }
 @container hd-widget (max-width: 99px) { .hd-widget[data-hd-type="select"] .hd-pick { grid-template-columns: minmax(0, 1fr); padding-inline: 2px; text-align: center; font-size: 12px; } .hd-widget[data-hd-type="select"] .hd-pick > .hd-ico { display: none; } }
-/* The climate mode bar keeps its four icons and drops the words below 300px (four labels need 260px): the words stay as the accessible names. */
-@container hd-widget (max-width: 299px) { .hd-widget[data-hd-type="climate"] .hd-seg-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
+/* The climate mode bar: the word stands under its icon, so four modes fit a three-column card in every language; below 240px the words stay as the accessible names only. */
+.hd-widget[data-hd-type="climate"] .hd-seg { inline-size: 100%; block-size: 46px; }
+.hd-widget[data-hd-type="climate"] .hd-seg-opt { flex-direction: column; gap: 3px; padding: 0 2px; }
+.hd-widget[data-hd-type="climate"] .hd-seg-label { max-inline-size: 100%; font-size: 11px; line-height: 1.15; letter-spacing: 0; }
+@container hd-widget (max-width: 239px) { .hd-widget[data-hd-type="climate"] .hd-seg-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
 /* Number: stepper centred; slider row = slider and a 5ch numeral with its unit. */
 .hd-widget:is([data-hd-type="number"], [data-hd-type="climate"]) .hd-stepper { justify-self: center; }
 .hd-nrow { display: flex; align-items: center; gap: 8px; inline-size: 100%; min-inline-size: 0; }
@@ -2032,18 +2077,16 @@
 /* Comfort: the readings on top (temperature left, humidity right), the plot below. The zone is the rectangle of comfortable values (x: temperature, y: humidity); the dot is the reading, a round dot in
    the ok colour inside the zone and a warning diamond outside. Without a humidity sensor the zone is the full-height temperature band and the dot rides its middle. */
 .hd-comfort { display: grid; grid-template-rows: auto minmax(0, 1fr); row-gap: 6px; box-sizing: border-box; inline-size: 100%; block-size: 100%; min-block-size: 0; }
-.hd-cf-read { grid-row: 1; display: flex; align-items: baseline; justify-content: space-between; column-gap: 8px; min-inline-size: 0; font-size: clamp(14px, 11cqmin, 40px); line-height: 1; white-space: nowrap; }
-.hd-cf-read > .hd-numeral:last-child { color: var(--hd-ink-muted); font-size: 0.8em; }
-.hd-cf-plot { --hd-cf-dot: 12px; --hd-cf-edge: color-mix(in srgb, var(--hd-ok) 78%, var(--hd-ink)); grid-row: 2; position: relative; min-block-size: 24px; border-radius: calc(var(--hd-radius-card) * 0.6); overflow: hidden; background: var(--hd-track); box-shadow: inset 0 0 0 var(--hd-stroke-hair) var(--hd-ink-faint); }
-/* The zone: a tinted area with a solid outline, and a dashed guide along each of its edges across the whole plot (the axes of temperature and humidity, read against the zone). */
+.hd-cf-read { grid-row: 1; display: flex; align-items: baseline; justify-content: space-between; column-gap: 8px; min-inline-size: 0; font-size: clamp(14px, 13.5cqmin, 44px); line-height: 1; white-space: nowrap; }
+.hd-cf-read > .hd-numeral:last-child { color: var(--hd-ink-muted); font-size: 0.8em; } .hd-cf-read .hd-num-unit { font-size: 0.6em; color: var(--hd-ink-muted); } .hd-cf-read .hd-num-deg { color: var(--hd-ink-muted); }
+.hd-cf-plot { --hd-cf-dot: 14px; --hd-cf-edge: color-mix(in srgb, var(--hd-ok) 78%, var(--hd-ink)); grid-row: 2; position: relative; min-block-size: 24px; border-radius: calc(var(--hd-radius-card) * 0.6); overflow: hidden; background: color-mix(in srgb, var(--hd-track) 55%, transparent); box-shadow: inset 0 0 0 var(--hd-stroke-hair) color-mix(in srgb, var(--hd-ink-faint) 55%, transparent); }
+/* The zone: a tinted area with a fine outline; the comfort fades out from it over the plot. */
+.hd-cf-zone::before { content: ""; position: absolute; inset: -130%; background: radial-gradient(closest-side, color-mix(in srgb, var(--hd-ok) 34%, transparent), transparent); pointer-events: none; }
+.hd-comfort[data-hd-nohum] .hd-cf-zone::before { inset-block: 0; background: none; }
 .hd-cf-zone { position: absolute; box-sizing: border-box; inset-inline-start: calc(var(--hd-zx0, 0.4) * 100%); inline-size: calc((var(--hd-zx1, 0.7) - var(--hd-zx0, 0.4)) * 100%);
-  inset-block-end: calc(var(--hd-zy0, 0.3333) * 100%); block-size: calc((var(--hd-zy1, 0.6667) - var(--hd-zy0, 0.3333)) * 100%); border: 1.5px solid var(--hd-cf-edge); border-radius: 3px;
-  background: color-mix(in srgb, var(--hd-ok) 26%, transparent); }
-.hd-cf-zone::before, .hd-cf-zone::after { content: ""; position: absolute; box-sizing: border-box; pointer-events: none; }
-.hd-cf-zone::before { inset-block: -999px; inset-inline: -1.5px; border-inline: 1px dashed color-mix(in srgb, var(--hd-cf-edge) 55%, transparent); }
-.hd-cf-zone::after { inset-inline: -999px; inset-block: -1.5px; border-block: 1px dashed color-mix(in srgb, var(--hd-cf-edge) 55%, transparent); }
+  inset-block-end: calc(var(--hd-zy0, 0.3333) * 100%); block-size: calc((var(--hd-zy1, 0.6667) - var(--hd-zy0, 0.3333)) * 100%); border: 1px solid color-mix(in srgb, var(--hd-cf-edge) 70%, transparent); border-radius: min(var(--hd-radius-card), 10px);
+  background: color-mix(in srgb, var(--hd-ok) 22%, transparent); }
 .hd-comfort[data-hd-nohum] .hd-cf-zone { inset-block: 0; block-size: auto; border-radius: 0; }
-.hd-comfort[data-hd-nohum] .hd-cf-zone::after { display: none; }
 /* The dot is the reading: a round ok dot inside the zone, a warning diamond outside (the shape tells it too, not the colour alone), ringed in the card colour so it reads on the tint. */
 .hd-cf-dot { position: absolute; z-index: 1; box-sizing: border-box; inline-size: var(--hd-cf-dot); block-size: var(--hd-cf-dot); inset-inline-start: calc(var(--hd-cx, 0) * (100% - var(--hd-cf-dot))); inset-block-end: calc(var(--hd-cy, 0.5) * (100% - var(--hd-cf-dot)));
   border-radius: var(--hd-radius-pill); background: var(--hd-ink); box-shadow: 0 0 0 2px var(--hd-surface-solid); }
@@ -2117,7 +2160,8 @@
   inline-size: calc(var(--hd-w, 1) * var(--hd-colw, 96px) + (var(--hd-w, 1) - 1) * var(--hd-gap, 12px));
   block-size: calc(var(--hd-h, 1) * var(--hd-rowh, 96px) + (var(--hd-h, 1) - 1) * var(--hd-gap, 12px)); }
 .hd-tabs { display: flex; flex: none; gap: var(--hd-space-1); padding: var(--hd-space-3) var(--hd-space-4) 0; overflow-x: auto; scrollbar-width: none; }
-.hd-tab { flex: none; min-block-size: 36px; padding: 0 var(--hd-space-4); border: 0; border-radius: var(--hd-radius-pill); background: transparent; color: var(--hd-ink-muted); font: var(--hd-label-weight) var(--hd-text-m) / 1 var(--hd-font-ui); cursor: pointer; }
+.hd-tab { display: inline-flex; flex: none; align-items: center; gap: var(--hd-space-2); min-block-size: 36px; padding: 0 var(--hd-space-4); border: 0; border-radius: var(--hd-radius-pill); background: transparent; color: var(--hd-ink-muted); font: var(--hd-label-weight) var(--hd-text-m) / 1 var(--hd-font-ui); cursor: pointer; }
+.hd-tab > .hd-ico { inline-size: 16px; block-size: 16px; }
 .hd-tab:hover { color: var(--hd-ink); background: color-mix(in srgb, var(--hd-ink) 6%, transparent); }
 .hd-tab[aria-selected="true"] { background: var(--hd-selected); color: var(--hd-selected-ink); }
 .hd-page-empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--hd-space-2); padding: var(--hd-space-6); text-align: center; color: var(--hd-ink-muted); }
@@ -2152,3 +2196,383 @@
 .hd-option > .hd-ico { inline-size: 16px; block-size: 16px; }
 .hd-option[aria-selected="false"] > .hd-ico { visibility: hidden; }
 .hd-option-label { flex: 1 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The miniature of a dashboard (hd-mini.js): a nested root in the dashboard's own theme, a page of 1164 px scaled to the picture, real card frames and plain drawings. */
+.hd-root.hd-mini { position: relative; box-sizing: border-box; inline-size: 100%; block-size: 100%; overflow: hidden; background: var(--hd-canvas-fill); contain: strict; }
+.hd-root.hd-mini[data-hd-backdrop="solid"] { background: var(--hd-canvas); }
+.hd-root.hd-mini[data-hd-backdrop="gradient"] { background: radial-gradient(60% 50% at 15% 0%, color-mix(in srgb, var(--hd-accent) 9%, transparent), transparent), linear-gradient(160deg, var(--hd-canvas), var(--hd-canvas-2)); }
+.hd-mini-page { position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 1164px; block-size: 1px; transform-origin: 0 0; transform: scale(var(--hd-mini-s, 0.28)); }
+.hd-mini-page > .hd-widget.hd-mini-tile { position: absolute; inset-inline-start: var(--hd-mx); inset-block-start: var(--hd-my); inline-size: var(--hd-mw); block-size: var(--hd-mh); }
+.hd-root.hd-mini .hd-mini-tile > .hd-frame { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.hd-mini-g { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.hd-mini-g .hd-mini-ink { fill: var(--hd-ink); } .hd-mini-g .hd-mini-mute { fill: var(--hd-ink-muted); opacity: 0.55; } .hd-mini-g .hd-mini-acc { fill: var(--hd-accent); } .hd-mini-g .hd-mini-lit { fill: var(--hd-light-on); }
+.hd-mini-g .hd-mini-trk { fill: color-mix(in srgb, var(--hd-ink) 16%, transparent); } .hd-mini-g .hd-mini-knob { fill: var(--hd-ink-on-accent); } .hd-mini-g .hd-mini-disc { fill: transparent; } .hd-mini-g .hd-mini-wash { opacity: 0.2; }
+.hd-mini-g .hd-mini-line { fill: none; stroke: var(--hd-accent); stroke-linecap: round; stroke-linejoin: round; } .hd-mini-g .hd-mini-line.hd-mini-trk { stroke: color-mix(in srgb, var(--hd-ink) 16%, transparent); } .hd-mini-g .hd-mini-line.hd-mini-lit { stroke: var(--hd-light-on); }
+.hd-mini-tile:is([data-hd-family="minimal"], [data-hd-family="instrument"]) .hd-mini-line { stroke-linecap: butt; }
+.hd-mini-tile[data-hd-family="tactile"] .hd-mini-disc { fill: color-mix(in srgb, var(--hd-ink) 34%, var(--hd-surface-solid)); }
+.hd-mini-none { position: absolute; inset: 0; display: grid; place-items: center; color: var(--hd-ink-faint); }
+.hd-mini-none > .hd-ico { inline-size: 40px; block-size: 40px; }
+
+/* ui/css/homedash-theme-palettes.css */
+/* HomeDash themes: the colour world and the scene of all eight dashboard themes. A theme (data-hd-theme) builds on one of the four style families (data-hd-family): the family
+   file draws the controls, this file gives the theme its own neutral layer (--hd-n-*) for a dark and a light scheme, and the backdrop behind the cards. The structure of a
+   theme (frame, type, corners) is in homedash-theme-classic.css and in one file per added theme. These files load last: their widget rules have the specificity of the family rules.
+   Palette modes: signature, dark and light paint with the colours below; custom keeps the scene and takes its colours from the solved palette; theme (the desktop's colours) skips both. */
+@font-face { font-family: "HomeDash Montserrat"; src: url('/fonts/montserrat-latin-ext-500-normal.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "HomeDash Montserrat"; src: url('/fonts/montserrat-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* Shared: a fine grain against banding in the large gradients, a solid mask layer, and scene colours for a theme that sets none. */
+.hd-root {
+  --hd-mask-full: linear-gradient(#000000, #000000);
+  --hd-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 -.17'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
+  --hd-scene-1: transparent; --hd-scene-2: transparent; --hd-scene-3: transparent; --hd-scene-line: transparent;
+}
+
+/* Glass: blue hour. Cool steel sky from the top left, the last copper light at the bottom right. */
+.hd-root[data-hd-theme="glass"] {
+  --hd-n-canvas: #0A0F15; --hd-n-canvas-2: #15222F; --hd-n-surface: #1E2B38; --hd-n-raised: #283849; --hd-n-sunken: #070B10;
+  --hd-n-ink: #F3F7FB; --hd-n-ink-muted: #AEBBC9; --hd-n-ink-faint: #62717F;
+  --hd-n-accent: #78BBFF; --hd-n-on: #78BBFF; --hd-n-on-ink: #06131F; --hd-n-ink-on-accent: #06131F;
+  --hd-n-selected: #234463; --hd-n-selected-ink: #F3F7FB; --hd-n-btn: #283849; --hd-n-btn-ink: #F3F7FB; --hd-n-accent-2: #FFC27A; --hd-n-hairline: #33434F;
+  --hd-n-ok: #55D6A4; --hd-n-warn: #F5BE5B; --hd-n-alert: #FF7F76; --hd-n-info: #78BBFF; --hd-n-heat: #FF9C5E; --hd-n-cool: #62CCFF; --hd-n-shadow-ink: #01050A;
+  --hd-scene-1: #2F6E9E; --hd-scene-2: #7E4A38; --hd-scene-3: #2B4A63;
+}
+.hd-root[data-hd-theme="glass"][data-hd-scheme="light"] {
+  --hd-n-canvas: #E3EBF3; --hd-n-canvas-2: #F1F5F9; --hd-n-surface: #FFFFFF; --hd-n-raised: #FFFFFF; --hd-n-sunken: #DAE4ED;
+  --hd-n-ink: #0F1E2C; --hd-n-ink-muted: #45566A; --hd-n-ink-faint: #93A3B3;
+  --hd-n-accent: #1B6BC6; --hd-n-on: #1B6BC6; --hd-n-on-ink: #FFFFFF; --hd-n-ink-on-accent: #FFFFFF;
+  --hd-n-selected: #D3E5F8; --hd-n-selected-ink: #0F1E2C; --hd-n-btn: #E4EBF2; --hd-n-btn-ink: #0F1E2C; --hd-n-accent-2: #935400; --hd-n-hairline: #CDD9E4;
+  --hd-n-ok: #16794F; --hd-n-warn: #8F5B00; --hd-n-alert: #C13529; --hd-n-info: #1B6BC6; --hd-n-heat: #CF5B25; --hd-n-cool: #1A87BF; --hd-n-shadow-ink: #1A2E42;
+  --hd-scene-1: #B5D3EE; --hd-scene-2: #F6D3BC; --hd-scene-3: #D5E6F4;
+}
+
+/* Tactile: a rack of warm graphite with a punched front, light brushed housing by day. */
+.hd-root[data-hd-theme="tactile"] {
+  --hd-n-canvas: #141516; --hd-n-canvas-2: #232426; --hd-n-surface: #282A2D; --hd-n-raised: #323538; --hd-n-sunken: #0B0C0D;
+  --hd-n-ink: #EDEBE6; --hd-n-ink-muted: #ABA9A3; --hd-n-ink-faint: #67665F;
+  --hd-n-accent: #FFB547; --hd-n-on: #FFB547; --hd-n-on-ink: #261703; --hd-n-ink-on-accent: #261703;
+  --hd-n-selected: #4A3719; --hd-n-selected-ink: #FFE7C2; --hd-n-btn: #323538; --hd-n-btn-ink: #EDEBE6; --hd-n-accent-2: #E9694F; --hd-n-hairline: #3B3D40;
+  --hd-n-ok: #3DDC84; --hd-n-warn: #FFC266; --hd-n-alert: #FF6A5A; --hd-n-info: #7CB8F0; --hd-n-heat: #FF8A4C; --hd-n-cool: #6EC1F2; --hd-n-shadow-ink: #000000;
+  --hd-scene-1: #3A3B3D; --hd-scene-2: #0D0E0F; --hd-scene-3: #08090A; --hd-scene-line: #333538;
+}
+.hd-root[data-hd-theme="tactile"][data-hd-scheme="light"] {
+  --hd-n-canvas: #C8C5BC; --hd-n-canvas-2: #D8D5CD; --hd-n-surface: #E6E4DE; --hd-n-raised: #F3F1EB; --hd-n-sunken: #B9B6AD;
+  --hd-n-ink: #24231F; --hd-n-ink-muted: #4C4A44; --hd-n-ink-faint: #87847B;
+  --hd-n-accent: #8E4E00; --hd-n-on: #8E4E00; --hd-n-on-ink: #FFFFFF; --hd-n-ink-on-accent: #FFFFFF;
+  --hd-n-selected: #EBCF9F; --hd-n-selected-ink: #24231F; --hd-n-btn: #E6E4DE; --hd-n-btn-ink: #24231F; --hd-n-accent-2: #A33B22; --hd-n-hairline: #AFACA3;
+  --hd-n-ok: #1A6E44; --hd-n-warn: #7E5000; --hd-n-alert: #AE2C20; --hd-n-info: #1F5B9E; --hd-n-heat: #BF4F1E; --hd-n-cool: #1B79AD; --hd-n-shadow-ink: #2A261C;
+  --hd-scene-1: #EFEDE7; --hd-scene-2: #B7B4AA; --hd-scene-3: #A19E94; --hd-scene-line: #EDEBE5;
+}
+
+/* Minimal: Swiss print. Warm paper, black ink, one vermilion. */
+.hd-root[data-hd-theme="minimal"] {
+  --hd-n-canvas: #0E0E0F; --hd-n-canvas-2: #151516; --hd-n-surface: #19191B; --hd-n-raised: #242427; --hd-n-sunken: #0A0A0B;
+  --hd-n-ink: #F5F3EF; --hd-n-ink-muted: #A8A6A1; --hd-n-ink-faint: #65635F;
+  --hd-n-accent: #FF6B45; --hd-n-on: #FF6B45; --hd-n-on-ink: #1C0802; --hd-n-ink-on-accent: #1C0802;
+  --hd-n-selected: #F5F3EF; --hd-n-selected-ink: #111112; --hd-n-btn: #242427; --hd-n-btn-ink: #F5F3EF; --hd-n-accent-2: #E3C27A; --hd-n-hairline: #2B2B2E;
+  --hd-n-ok: #6CCB97; --hd-n-warn: #E9B75A; --hd-n-alert: #FF6B5E; --hd-n-info: #86B4E8; --hd-n-heat: #FF6B45; --hd-n-cool: #7DB9E0; --hd-n-shadow-ink: #000000;
+}
+.hd-root[data-hd-theme="minimal"][data-hd-scheme="light"] {
+  --hd-n-canvas: #F2F0EA; --hd-n-canvas-2: #EAE7DF; --hd-n-surface: #FFFFFF; --hd-n-raised: #FFFFFF; --hd-n-sunken: #E8E5DD;
+  --hd-n-ink: #161513; --hd-n-ink-muted: #5D5A54; --hd-n-ink-faint: #A29F98;
+  --hd-n-accent: #D13A15; --hd-n-on: #D13A15; --hd-n-on-ink: #FFFFFF; --hd-n-ink-on-accent: #FFFFFF;
+  --hd-n-selected: #161513; --hd-n-selected-ink: #FFFFFF; --hd-n-btn: #ECE9E2; --hd-n-btn-ink: #161513; --hd-n-accent-2: #7F5E12; --hd-n-hairline: #E4E1D9;
+  --hd-n-ok: #1F7A4D; --hd-n-warn: #8A5A00; --hd-n-alert: #BF2F22; --hd-n-info: #2462A8; --hd-n-heat: #D13A15; --hd-n-cool: #21789F; --hd-n-shadow-ink: #2B261C;
+}
+
+/* Instrument: a console in a dark room. Cards are always dark; the light scheme is the grey desk around them. */
+.hd-root[data-hd-theme="instrument"] {
+  --hd-n-canvas: #05080A; --hd-n-canvas-2: #0C151A; --hd-n-surface: #0C1318; --hd-n-raised: #142026; --hd-n-sunken: #030506;
+  --hd-n-ink: #DCE7EC; --hd-n-ink-muted: #8FA1AB; --hd-n-ink-faint: #4B5B64;
+  --hd-n-accent: #56DCEB; --hd-n-on: #56DCEB; --hd-n-on-ink: #03181C; --hd-n-ink-on-accent: #03181C;
+  --hd-n-selected: #123B44; --hd-n-selected-ink: #D9FAFF; --hd-n-btn: #142026; --hd-n-btn-ink: #DCE7EC; --hd-n-accent-2: #F2B84B; --hd-n-hairline: #1E2E36;
+  --hd-n-ok: #4FDBA2; --hd-n-warn: #F4BD55; --hd-n-alert: #FF7A72; --hd-n-info: #66B8FF; --hd-n-heat: #FF9A57; --hd-n-cool: #5CC8FF; --hd-n-shadow-ink: #000000;
+  --hd-scene-1: #11333C; --hd-scene-2: #010203; --hd-scene-line: #0E1C22;
+}
+.hd-root[data-hd-theme="instrument"][data-hd-scheme="light"] {
+  --hd-n-canvas: #C3CBCF; --hd-n-canvas-2: #D3DADD; --hd-n-surface: #E2E7EA; --hd-n-raised: #EFF2F4; --hd-n-sunken: #B2BBC0;
+  --hd-n-ink: #10181D; --hd-n-ink-muted: #3F4D56; --hd-n-ink-faint: #7E8B93;
+  --hd-n-accent: #0A6471; --hd-n-on: #0A6471; --hd-n-on-ink: #FFFFFF; --hd-n-ink-on-accent: #FFFFFF;
+  --hd-n-selected: #A9D3DA; --hd-n-selected-ink: #07272D; --hd-n-btn: #E2E7EA; --hd-n-btn-ink: #10181D; --hd-n-accent-2: #7E5000; --hd-n-hairline: #A8B2B8;
+  --hd-n-ok: #17694A; --hd-n-warn: #7E5000; --hd-n-alert: #AD2E25; --hd-n-info: #1B5795; --hd-n-heat: #B94D1F; --hd-n-cool: #1573A0; --hd-n-shadow-ink: #131C21;
+  --hd-scene-1: #DFE5E8; --hd-scene-2: #A3ADB3; --hd-scene-line: #B5BEC3;
+}
+
+/* Aurora: northern lights over a dark fjord; by day the same sky at dawn. */
+.hd-root[data-hd-theme="aurora"] {
+  --hd-n-canvas: #050A13; --hd-n-canvas-2: #0B1E2B; --hd-n-surface: #101E2D; --hd-n-raised: #1A2C3E; --hd-n-sunken: #04070E;
+  --hd-n-ink: #EFF8F7; --hd-n-ink-muted: #A9BEC7; --hd-n-ink-faint: #566A78;
+  --hd-n-accent: #74F0C4; --hd-n-on: #74F0C4; --hd-n-on-ink: #03211A; --hd-n-ink-on-accent: #03211A;
+  --hd-n-selected: #164A46; --hd-n-selected-ink: #E4FFF6; --hd-n-btn: #1A2C3E; --hd-n-btn-ink: #EFF8F7; --hd-n-accent-2: #B9A6FF; --hd-n-hairline: #26394B;
+  --hd-n-ok: #74F0C4; --hd-n-warn: #F7CC74; --hd-n-alert: #FF8A8F; --hd-n-info: #86C9FF; --hd-n-heat: #FFA873; --hd-n-cool: #7BD6FF; --hd-n-shadow-ink: #01040A;
+  --hd-scene-1: #1C8E7C; --hd-scene-2: #4B3E96; --hd-scene-3: #175A78;
+  --hd-scene-sky: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 720' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%236D5BD6' stop-opacity='0'/%3E%3Cstop offset='.42' stop-color='%234C8FD0' stop-opacity='.5'/%3E%3Cstop offset='.8' stop-color='%233FE8B0' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%233FE8B0' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23B45BD0' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%237A6BE0' stop-opacity='.55'/%3E%3Cstop offset='.86' stop-color='%2333C6C9' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%2333C6C9' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cfilter id='f' x='-10%25' y='-30%25' width='120%25' height='160%25'%3E%3CfeGaussianBlur in='SourceGraphic' stdDeviation='16 9' result='s'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011 .0007' numOctaves='3' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.7 0 0 0 -.68' result='r'/%3E%3CfeComposite in='s' in2='r' operator='in'/%3E%3CfeGaussianBlur stdDeviation='4 7'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23f)'%3E%3Cpath d='M-60 380C120 250 300 460 520 330S900 90 1260 270V-10C960-170 800 40 560 60S180-60-60 60Z' fill='url(%23a)'/%3E%3Cpath d='M420 250C640 330 820 120 1260 190V-90C900-160 700-20 420-40Z' fill='url(%23b)'/%3E%3C/g%3E%3C/svg%3E");
+  --hd-scene-stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='300' fill='%23DDF1FF'%3E%3Ccircle cx='31' cy='42' r='.9' opacity='.8'/%3E%3Ccircle cx='96' cy='18' r='.6' opacity='.5'/%3E%3Ccircle cx='148' cy='88' r='.7' opacity='.6'/%3E%3Ccircle cx='205' cy='33' r='1.1' opacity='.7'/%3E%3Ccircle cx='262' cy='121' r='.6' opacity='.45'/%3E%3Ccircle cx='318' cy='57' r='.8' opacity='.7'/%3E%3Ccircle cx='389' cy='99' r='.6' opacity='.5'/%3E%3Ccircle cx='58' cy='158' r='.6' opacity='.45'/%3E%3Ccircle cx='121' cy='214' r='.8' opacity='.4'/%3E%3Ccircle cx='232' cy='196' r='.6' opacity='.4'/%3E%3Ccircle cx='346' cy='231' r='.7' opacity='.35'/%3E%3Ccircle cx='296' cy='276' r='.6' opacity='.3'/%3E%3Ccircle cx='17' cy='268' r='.7' opacity='.3'/%3E%3C/svg%3E");
+}
+.hd-root[data-hd-theme="aurora"][data-hd-scheme="light"] {
+  --hd-n-canvas: #E2EFEE; --hd-n-canvas-2: #F7E9E6; --hd-n-surface: #FFFFFF; --hd-n-raised: #FFFFFF; --hd-n-sunken: #D5E5E4;
+  --hd-n-ink: #0D2328; --hd-n-ink-muted: #415C66; --hd-n-ink-faint: #8FA8AE;
+  --hd-n-accent: #0A7765; --hd-n-on: #0A7765; --hd-n-on-ink: #FFFFFF; --hd-n-ink-on-accent: #FFFFFF;
+  --hd-n-selected: #C8E9E1; --hd-n-selected-ink: #0D2328; --hd-n-btn: #E0EDEC; --hd-n-btn-ink: #0D2328; --hd-n-accent-2: #6A4FB8; --hd-n-hairline: #C6DBDA;
+  --hd-n-ok: #0A7765; --hd-n-warn: #8A5A00; --hd-n-alert: #BC3440; --hd-n-info: #2467B0; --hd-n-heat: #C9592A; --hd-n-cool: #1B82AE; --hd-n-shadow-ink: #14333A;
+  --hd-scene-1: #A8E4D3; --hd-scene-2: #DCCBF0; --hd-scene-3: #F8D9C8; --hd-scene-sky: none; --hd-scene-stars: none;
+}
+
+/* Blueprint: Prussian blue drafting film, by day a tracing on paper with a red pencil. */
+.hd-root[data-hd-theme="blueprint"] {
+  --hd-n-canvas: #113866; --hd-n-canvas-2: #17477F; --hd-n-surface: #14406F; --hd-n-raised: #1C518C; --hd-n-sunken: #0C2A4E;
+  --hd-n-ink: #F1F7FF; --hd-n-ink-muted: #BCD2EB; --hd-n-ink-faint: #6E94C1;
+  --hd-n-accent: #FFD966; --hd-n-on: #FFD966; --hd-n-on-ink: #14243B; --hd-n-ink-on-accent: #14243B;
+  --hd-n-selected: #F1F7FF; --hd-n-selected-ink: #113866; --hd-n-btn: #1C518C; --hd-n-btn-ink: #F1F7FF; --hd-n-accent-2: #97E3FF; --hd-n-hairline: #5D88B8;
+  --hd-n-ok: #90F0BC; --hd-n-warn: #FFD966; --hd-n-alert: #FFA79C; --hd-n-info: #A6D5FF; --hd-n-heat: #FFB388; --hd-n-cool: #97E3FF; --hd-n-shadow-ink: #04142B;
+  --hd-scene-1: #1E5596; --hd-scene-2: #0B2748; --hd-scene-3: #235590; --hd-scene-line: #194679;
+}
+.hd-root[data-hd-theme="blueprint"][data-hd-scheme="light"] {
+  --hd-n-canvas: #EFEBDF; --hd-n-canvas-2: #F6F3EA; --hd-n-surface: #FBF9F2; --hd-n-raised: #FFFFFF; --hd-n-sunken: #E3DECF;
+  --hd-n-ink: #1B3F78; --hd-n-ink-muted: #46618F; --hd-n-ink-faint: #93A5C4;
+  --hd-n-accent: #C4351F; --hd-n-on: #C4351F; --hd-n-on-ink: #FFFFFF; --hd-n-ink-on-accent: #FFFFFF;
+  --hd-n-selected: #1B3F78; --hd-n-selected-ink: #FBF9F2; --hd-n-btn: #E9E5D8; --hd-n-btn-ink: #1B3F78; --hd-n-accent-2: #2B6CB3; --hd-n-hairline: #A9BAD6;
+  --hd-n-ok: #1D7550; --hd-n-warn: #855600; --hd-n-alert: #C4351F; --hd-n-info: #2B6CB3; --hd-n-heat: #C4351F; --hd-n-cool: #1F7CAB; --hd-n-shadow-ink: #26334A;
+  --hd-scene-1: #FAF8F1; --hd-scene-2: #E2DCCB; --hd-scene-3: #C6D0DF; --hd-scene-line: #DDDFDB;
+}
+
+/* Clay: soft modelling clay in pastels; cocoa and plum in the evening. */
+.hd-root[data-hd-theme="clay"] {
+  --hd-n-canvas: #231B21; --hd-n-canvas-2: #33262F; --hd-n-surface: #3C2F38; --hd-n-raised: #4D3D48; --hd-n-sunken: #1B1419;
+  --hd-n-ink: #FCF1EB; --hd-n-ink-muted: #D0BABB; --hd-n-ink-faint: #87707A;
+  --hd-n-accent: #FFA27F; --hd-n-on: #FFA27F; --hd-n-on-ink: #35140A; --hd-n-ink-on-accent: #35140A;
+  --hd-n-selected: #6B443F; --hd-n-selected-ink: #FFEFE7; --hd-n-btn: #4D3D48; --hd-n-btn-ink: #FCF1EB; --hd-n-accent-2: #F2CE82; --hd-n-hairline: #54434E;
+  --hd-n-ok: #96DDB4; --hd-n-warn: #F6CB78; --hd-n-alert: #FF9088; --hd-n-info: #A3C8F5; --hd-n-heat: #FFA27F; --hd-n-cool: #9BD2F0; --hd-n-shadow-ink: #0E070C;
+  --hd-scene-1: #4C3440; --hd-scene-2: #4A3A2C; --hd-scene-3: #2D3140;
+  --hd-clay-butter: #7A6134; --hd-clay-peach: #7C4A3B; --hd-clay-mint: #3B6655; --hd-clay-sky: #3E5B7A; --hd-clay-lilac: #61507F; --hd-clay-rose: #7A4460;
+  --hd-clay-k: 46%; --hd-clay-hi: 14%; --hd-clay-lo: 42%;
+}
+.hd-root[data-hd-theme="clay"][data-hd-scheme="light"] {
+  --hd-n-canvas: #F1E4DB; --hd-n-canvas-2: #F7EDE6; --hd-n-surface: #FFFAF5; --hd-n-raised: #FFFFFF; --hd-n-sunken: #E6D5CB;
+  --hd-n-ink: #3B2930; --hd-n-ink-muted: #6A5056; --hd-n-ink-faint: #B59DA0;
+  --hd-n-accent: #B84B2D; --hd-n-on: #B84B2D; --hd-n-on-ink: #FFFFFF; --hd-n-ink-on-accent: #FFFFFF;
+  --hd-n-selected: #FFD9C8; --hd-n-selected-ink: #3B2930; --hd-n-btn: #F0E1D8; --hd-n-btn-ink: #3B2930; --hd-n-accent-2: #7F5A10; --hd-n-hairline: #E1D0C6;
+  --hd-n-ok: #2A7350; --hd-n-warn: #835500; --hd-n-alert: #B93535; --hd-n-info: #35639C; --hd-n-heat: #C14F2C; --hd-n-cool: #2A7FA6; --hd-n-shadow-ink: #7A4F42;
+  --hd-scene-1: #FBDCD0; --hd-scene-2: #DDE8DD; --hd-scene-3: #E4DDF0;
+  --hd-clay-butter: #FCE3A6; --hd-clay-peach: #FFCDB6; --hd-clay-mint: #C4E8D2; --hd-clay-sky: #C6E0F6; --hd-clay-lilac: #DDD2F5; --hd-clay-rose: #FACFDC;
+  --hd-clay-k: 72%; --hd-clay-hi: 85%; --hd-clay-lo: 20%;
+}
+
+/* Deco: a hotel lobby of 1928. Emerald black and brass, ivory by day. */
+.hd-root[data-hd-theme="deco"] {
+  --hd-n-canvas: #081614; --hd-n-canvas-2: #12302A; --hd-n-surface: #0E211D; --hd-n-raised: #183129; --hd-n-sunken: #050F0D;
+  --hd-n-ink: #F5EDDA; --hd-n-ink-muted: #BDB69F; --hd-n-ink-faint: #6E6B58;
+  --hd-n-accent: #DFBB72; --hd-n-on: #DFBB72; --hd-n-on-ink: #1D1606; --hd-n-ink-on-accent: #1D1606;
+  --hd-n-selected: #DFBB72; --hd-n-selected-ink: #1D1606; --hd-n-btn: #183129; --hd-n-btn-ink: #F5EDDA; --hd-n-accent-2: #E98A6B; --hd-n-hairline: #3E4A39;
+  --hd-n-ok: #7FD3A4; --hd-n-warn: #EDC46A; --hd-n-alert: #F58A76; --hd-n-info: #93C3D6; --hd-n-heat: #EE9B6E; --hd-n-cool: #8CC9DA; --hd-n-shadow-ink: #000403;
+  --hd-scene-1: #1D4A40; --hd-scene-2: #040B0A; --hd-scene-3: #14302A; --hd-scene-line: #25382D;
+}
+.hd-root[data-hd-theme="deco"][data-hd-scheme="light"] {
+  --hd-n-canvas: #EFE5CF; --hd-n-canvas-2: #F7F0E0; --hd-n-surface: #FCF8EE; --hd-n-raised: #FFFFFF; --hd-n-sunken: #E3D7BA;
+  --hd-n-ink: #20261F; --hd-n-ink-muted: #59583F; --hd-n-ink-faint: #A39C82;
+  --hd-n-accent: #805C1B; --hd-n-on: #805C1B; --hd-n-on-ink: #FFFAEC; --hd-n-ink-on-accent: #FFFAEC;
+  --hd-n-selected: #1F4A3E; --hd-n-selected-ink: #FFFAEC; --hd-n-btn: #EDE2C8; --hd-n-btn-ink: #20261F; --hd-n-accent-2: #1F4A3E; --hd-n-hairline: #D5C7A2;
+  --hd-n-ok: #1F6B48; --hd-n-warn: #7C5300; --hd-n-alert: #A93424; --hd-n-info: #285E80; --hd-n-heat: #B24E22; --hd-n-cool: #236F8D; --hd-n-shadow-ink: #3A2E14;
+  --hd-scene-1: #FBF6EA; --hd-scene-2: #E0D2AE; --hd-scene-3: #E9DDC2; --hd-scene-line: #E1D4B4;
+}
+
+/* Custom colours keep the scene of the theme and mix it from the solved palette. */
+.hd-root[data-hd-theme][data-hd-palette="custom"][data-hd-scheme] {
+  --hd-scene-1: color-mix(in oklab, var(--hd-accent) 34%, var(--hd-canvas)); --hd-scene-2: color-mix(in oklab, var(--hd-accent-2) 22%, var(--hd-canvas));
+  --hd-scene-3: color-mix(in oklab, var(--hd-accent) 14%, var(--hd-canvas)); --hd-scene-line: color-mix(in srgb, var(--hd-ink) 7%, var(--hd-canvas)); --hd-scene-sky: none;
+}
+
+/* Scenes. --hd-canvas-fill is what the backdrop "theme" paints. */
+.hd-root[data-hd-theme="glass"]:not([data-hd-palette="theme"]) {
+  --hd-theme-radius: calc(20px * var(--hd-radius-scale));
+  --hd-canvas-fill: var(--hd-grain) 0 0 / 180px 180px, radial-gradient(80% 85% at 4% -14%, var(--hd-scene-1), transparent 72%), radial-gradient(72% 78% at 106% 112%, var(--hd-scene-2), transparent 70%),
+    radial-gradient(52% 58% at 74% -10%, var(--hd-scene-3), transparent 74%), linear-gradient(168deg, var(--hd-canvas-2), var(--hd-canvas) 58%);
+}
+.hd-root[data-hd-theme="tactile"]:not([data-hd-palette="theme"]) {
+  --hd-canvas-fill: radial-gradient(circle at 50% 50%, var(--hd-scene-3) 0 1.5px, transparent 2px) 0 0 / 11px 11px, radial-gradient(circle at 50% 50%, var(--hd-scene-line) 0 1.5px, transparent 2px) 0.7px 0.9px / 11px 11px,
+    radial-gradient(90% 90% at 12% -10%, var(--hd-scene-1), transparent 70%), linear-gradient(160deg, var(--hd-canvas-2), var(--hd-scene-2));
+}
+.hd-root[data-hd-theme="minimal"]:not([data-hd-palette="theme"]) { --hd-theme-radius: calc(10px * var(--hd-radius-scale)); --hd-canvas-fill: var(--hd-canvas); }
+.hd-root[data-hd-theme="instrument"]:not([data-hd-palette="theme"]) {
+  --hd-canvas-fill: linear-gradient(var(--hd-scene-line) 1px, transparent 1px) 0 0 / 36px 36px, linear-gradient(90deg, var(--hd-scene-line) 1px, transparent 1px) 0 0 / 36px 36px,
+    radial-gradient(75% 70% at 50% -12%, var(--hd-scene-1), transparent 74%), radial-gradient(120% 120% at 50% 40%, var(--hd-canvas) 42%, var(--hd-scene-2));
+}
+.hd-root[data-hd-theme="aurora"]:not([data-hd-palette="theme"]) {
+  --hd-theme-radius: calc(22px * var(--hd-radius-scale));
+  --hd-canvas-fill: var(--hd-grain) 0 0 / 180px 180px, var(--hd-scene-sky) 50% 0 / 100% 100% no-repeat, var(--hd-scene-stars) 0 0 / 420px 300px,
+    radial-gradient(70% 60% at 16% -8%, var(--hd-scene-1), transparent 72%), radial-gradient(66% 70% at 92% 0%, var(--hd-scene-2), transparent 72%), radial-gradient(90% 60% at 50% 112%, var(--hd-scene-3), transparent 70%),
+    linear-gradient(180deg, var(--hd-canvas), var(--hd-canvas-2));
+}
+.hd-root[data-hd-theme="blueprint"]:not([data-hd-palette="theme"]) {
+  --hd-theme-radius: calc(2px * var(--hd-radius-scale));
+  --hd-canvas-fill: var(--hd-grain) 0 0 / 180px 180px, linear-gradient(var(--hd-scene-3) 1px, transparent 1px) -1px -1px / 120px 120px, linear-gradient(90deg, var(--hd-scene-3) 1px, transparent 1px) -1px -1px / 120px 120px,
+    linear-gradient(var(--hd-scene-line) 1px, transparent 1px) -1px -1px / 24px 24px, linear-gradient(90deg, var(--hd-scene-line) 1px, transparent 1px) -1px -1px / 24px 24px,
+    radial-gradient(110% 110% at 30% 0%, var(--hd-canvas-2), var(--hd-canvas) 55%, var(--hd-scene-2) 120%);
+}
+.hd-root[data-hd-theme="clay"]:not([data-hd-palette="theme"]) {
+  --hd-theme-radius: calc(28px * var(--hd-radius-scale));
+  --hd-canvas-fill: var(--hd-grain) 0 0 / 180px 180px, radial-gradient(60% 70% at 0% 0%, var(--hd-scene-1), transparent 74%), radial-gradient(60% 70% at 104% 18%, var(--hd-scene-3), transparent 74%),
+    radial-gradient(70% 60% at 62% 112%, var(--hd-scene-2), transparent 74%), linear-gradient(180deg, var(--hd-canvas-2), var(--hd-canvas));
+}
+.hd-root[data-hd-theme="deco"]:not([data-hd-palette="theme"]) {
+  --hd-theme-radius: calc(3px * var(--hd-radius-scale));
+  --hd-canvas-fill: radial-gradient(120% 96% at 50% 0%, var(--hd-canvas) 26%, transparent 88%), radial-gradient(34% 30% at 50% 108%, var(--hd-scene-1), transparent 80%),
+    repeating-conic-gradient(from 0deg at 50% 112%, var(--hd-scene-line) 0deg 0.5deg, transparent 0.7deg 5.8deg, var(--hd-scene-line) 6deg), radial-gradient(130% 110% at 50% 112%, var(--hd-scene-3), var(--hd-canvas) 70%);
+}
+
+/* ui/css/homedash-theme-classic.css */
+/* HomeDash themes on their own style family: Glass, Tactile, Minimal and Instrument. The family files draw the controls; these rules give the four themes the frame and
+   the type that go with their palettes (homedash-theme-palettes.css). Tokens only; they hold under every palette mode. */
+
+/* Glass: one light edge from the top left, a deep soft shadow in the colour of the scene. */
+.hd-widget[data-hd-theme="glass"] {
+  --hd-g-sheen: linear-gradient(158deg, color-mix(in srgb, var(--hd-edge-tint) 11%, transparent), color-mix(in srgb, var(--hd-edge-tint) 2%, transparent) 38%, transparent 62%);
+  --hd-shadow-card: var(--hd-edge-hi), var(--hd-shadow-contact), 0 18px 36px -16px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-5), transparent);
+  --hd-edge-hi: inset 0 1px 0 color-mix(in srgb, var(--hd-edge-tint) 22%, transparent);
+  --hd-label-size: 13px; --hd-font-ui: "Geist", "Inter", system-ui, sans-serif; --hd-font-num: "Geist", "Inter", system-ui, sans-serif;
+}
+.hd-root:not([data-hd-palette="theme"]) .hd-widget[data-hd-theme="glass"] { --hd-card-border: 1px solid color-mix(in srgb, var(--hd-edge-tint) 13%, transparent); }
+.hd-root[data-hd-scheme="light"]:not([data-hd-palette="theme"]) .hd-widget[data-hd-theme="glass"] { --hd-card-border: 1px solid color-mix(in srgb, var(--hd-edge-tint) 80%, transparent); }
+
+/* Tactile: warm panel, a screw in each corner of a card that has room for it. */
+.hd-widget[data-hd-theme="tactile"] {
+  --hd-label-size: 13px; --hd-label-tracking: 0.045em;
+  --hd-t-screw: radial-gradient(circle at 50% 50%, transparent 0 3.4px, var(--hd-t-screw-edge) 3.9px 4.3px, transparent 4.8px), linear-gradient(38deg, transparent 44%, var(--hd-t-screw-edge) 45% 55%, transparent 56%), radial-gradient(circle at 36% 30%, var(--hd-t-screw-hi), var(--hd-t-screw-lo) 78%);
+  --hd-t-screw-head: radial-gradient(circle closest-side, var(--hd-shadow-ink) 88%, transparent);
+  --hd-t-screw-edge: color-mix(in srgb, var(--hd-shadow-ink) 62%, var(--hd-t-panel-mid)); --hd-t-screw-hi: color-mix(in srgb, var(--hd-edge-tint) 34%, var(--hd-t-panel-mid)); --hd-t-screw-lo: color-mix(in srgb, var(--hd-shadow-ink) 22%, var(--hd-t-panel-mid));
+}
+@container hd-widget (min-width: 250px) and (min-height: 190px) {
+  .hd-widget[data-hd-theme="tactile"]:not([data-kind]) > .hd-frame::after { content: ""; position: absolute; inset: 6px; pointer-events: none; background: var(--hd-t-screw), var(--hd-t-screw), var(--hd-t-screw), var(--hd-t-screw);
+    background-size: 8px 8px; background-repeat: no-repeat; background-position: 0 0, 0 0, 0 0, 100% 0, 100% 0, 100% 0, 0 100%, 0 100%, 0 100%, 100% 100%, 100% 100%, 100% 100%;
+    -webkit-mask: var(--hd-t-screw-head) 0 0 / 8px 8px no-repeat, var(--hd-t-screw-head) 100% 0 / 8px 8px no-repeat, var(--hd-t-screw-head) 0 100% / 8px 8px no-repeat, var(--hd-t-screw-head) 100% 100% / 8px 8px no-repeat;
+    mask: var(--hd-t-screw-head) 0 0 / 8px 8px no-repeat, var(--hd-t-screw-head) 100% 0 / 8px 8px no-repeat, var(--hd-t-screw-head) 0 100% / 8px 8px no-repeat, var(--hd-t-screw-head) 100% 100% / 8px 8px no-repeat; }
+  .hd-widget[data-hd-theme="tactile"]:not([data-kind]) > .hd-frame { --hd-pad-i: 20px; --hd-pad-b: 18px; } }
+
+/* Minimal: cards without a line on their own paper, larger and lighter numerals, the accent as the one mark of a value. */
+.hd-widget[data-hd-theme="minimal"] { --hd-label-size: 13px; --hd-num-weight: 300; --hd-num-tracking: -0.045em; }
+.hd-root:not([data-hd-palette="theme"]) .hd-widget[data-hd-theme="minimal"] { --hd-card-border: 1px solid transparent; }
+.hd-root[data-hd-scheme="light"]:not([data-hd-palette="theme"]) .hd-widget[data-hd-theme="minimal"] { --hd-shadow-card: 0 1px 0 color-mix(in srgb, var(--hd-shadow-ink) 7%, transparent); }
+
+/* Instrument: the panel takes the tint of the light it shows; a lit header line above the glass. */
+.hd-widget[data-hd-theme="instrument"] {
+  --hd-label-size: 12px; --hd-label-tracking: 0.07em;
+  --hd-card-bg: radial-gradient(120% 90% at 50% -30%, color-mix(in srgb, var(--hd-i-hud) 11%, transparent), transparent 70%), linear-gradient(180deg, color-mix(in srgb, var(--hd-i-hud) 4%, var(--hd-i-panel-hi)), var(--hd-i-panel-lo));
+}
+@container hd-widget (max-width: 79px) { .hd-widget[data-hd-theme="instrument"] .hd-title { letter-spacing: -0.04em; } }
+
+/* The level of a slider or a bar in the line-drawn themes: the accent itself, not a mix with the ink. */
+.hd-widget:is([data-hd-theme="minimal"], [data-hd-theme="blueprint"], [data-hd-theme="deco"]) :is(.hd-slider-fill, .hd-bar-fill, .hd-bar-bulb) { background: color-mix(in srgb, var(--hd-value-colour) 90%, var(--hd-ink)); }
+
+/* A tab strip that belongs to the theme. */
+.hd-root[data-hd-theme="blueprint"] .hd-tab, .hd-root[data-hd-theme="deco"] .hd-tab { border-radius: 2px; }
+
+/* ui/css/homedash-theme-aurora.css */
+/* HomeDash theme Aurora (style family Glass): clear dark panes under northern lights. The pane has no border of its own; a one pixel light edge runs from the accent at the
+   top left to the second accent at the bottom right. */
+.hd-widget[data-hd-theme="aurora"] {
+  --hd-g-sheen: linear-gradient(165deg, color-mix(in srgb, var(--hd-edge-tint) 9%, transparent), transparent 46%);
+  --hd-card-border: 1px solid transparent;
+  --hd-shadow-card: 0 1px 2px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-1), transparent), 0 22px 44px -20px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-5), transparent);
+  --hd-a-edge: linear-gradient(140deg, color-mix(in srgb, var(--hd-accent) 72%, transparent), color-mix(in srgb, var(--hd-edge-tint) 13%, transparent) 30% 66%, color-mix(in srgb, var(--hd-accent-2) 62%, transparent));
+  --hd-label-size: 13px; --hd-num-weight: 300; --hd-num-tracking: -0.035em;
+  --hd-font-ui: "Geist", "Inter", system-ui, sans-serif; --hd-font-num: "Geist", "Inter", system-ui, sans-serif;
+}
+.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-theme="aurora"] { --hd-glass-alpha-s: 60%; }
+.hd-root[data-hd-scheme="light"] .hd-widget[data-hd-theme="aurora"] { --hd-glass-alpha-s: 74%;
+  --hd-a-edge: linear-gradient(140deg, color-mix(in srgb, var(--hd-accent) 46%, transparent), color-mix(in srgb, var(--hd-edge-tint) 90%, transparent) 30% 66%, color-mix(in srgb, var(--hd-accent-2) 40%, transparent)); }
+.hd-widget[data-hd-theme="aurora"] > .hd-frame::after { padding: 1px; background: var(--hd-a-edge); box-shadow: none; border-radius: calc(var(--hd-frame-r) - 1px);
+  -webkit-mask: var(--hd-mask-full) content-box, var(--hd-mask-full); -webkit-mask-composite: xor; mask: var(--hd-mask-full) content-box exclude, var(--hd-mask-full); }
+.hd-widget[data-hd-theme="aurora"][data-hd-status="unavailable"] > .hd-frame::after { content: none; }
+/* Lit parts glow: the arc and the track fill carry the light of the sky. */
+.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-theme="aurora"] :is(.hd-slider-fill, .hd-bar-fill) { box-shadow: 0 0 14px color-mix(in srgb, var(--hd-on) 42%, transparent); }
+.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-theme="aurora"] :is(.hd-dial-active, .hd-spark) { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--hd-accent) 46%, transparent)); }
+.hd-root[data-hd-theme="aurora"] .hd-tab[aria-selected="true"] { background: color-mix(in srgb, var(--hd-accent) 17%, transparent); color: var(--hd-ink); }
+
+/* ui/css/homedash-theme-blueprint.css */
+/* HomeDash theme Blueprint (style family Minimal): a drawing on Prussian blue film. The four lines of a card run past its corners like the strokes of a drafting pen,
+   type is one monospaced drawing script, values are marked in pencil yellow (red pencil on paper). */
+.hd-widget[data-hd-theme="blueprint"] {
+  --hd-card-border: 1px solid transparent; --hd-radius-control: 2px; --hd-corners-control: 2px; --hd-m-rect-r: 2px;
+  --hd-b-line: color-mix(in srgb, var(--hd-ink) 74%, transparent); --hd-b-over: 6px;
+  --hd-card-bg: color-mix(in srgb, var(--hd-surface-solid) 86%, transparent);
+  --hd-label-size: 13px; --hd-label-weight: 400; --hd-label-tracking: 0.02em; --hd-num-weight: 400; --hd-num-weight-small: 400; --hd-num-tracking: -0.03em; --hd-num-features: normal;
+  --hd-font-ui: "HomeDash Share Tech Mono", "Geist Mono", monospace; --hd-font-label: var(--hd-font-ui); --hd-font-num: var(--hd-font-ui);
+}
+/* The frame: four one pixel lines, each longer than its side. They sit outside the frame box, which hides its own overflow. */
+.hd-widget[data-hd-theme="blueprint"]:not([data-kind])::before { content: ""; position: absolute; inset: calc(var(--hd-b-over) * -1); pointer-events: none;
+  background: linear-gradient(var(--hd-b-line), var(--hd-b-line)) 0 calc(var(--hd-b-over) - 1px) / 100% 1px no-repeat, linear-gradient(var(--hd-b-line), var(--hd-b-line)) 0 calc(100% - var(--hd-b-over) + 1px) / 100% 1px no-repeat,
+    linear-gradient(var(--hd-b-line), var(--hd-b-line)) calc(var(--hd-b-over) - 1px) 0 / 1px 100% no-repeat, linear-gradient(var(--hd-b-line), var(--hd-b-line)) calc(100% - var(--hd-b-over) + 1px) 0 / 1px 100% no-repeat; }
+.hd-widget[data-hd-theme="blueprint"][data-kind] { --hd-card-border: 1px solid var(--hd-b-line); --hd-card-bg: var(--hd-surface-solid); }
+@container hd-widget (max-width: 79px) { .hd-widget[data-hd-theme="blueprint"] .hd-title { letter-spacing: -0.045em; } }
+.hd-widget[data-hd-theme="blueprint"][data-hd-status="unavailable"]::before { opacity: 0.35; }
+.hd-widget[data-hd-theme="blueprint"][data-hd-tone="crit"] { --hd-b-line: var(--hd-alert); }
+.hd-widget[data-hd-theme="blueprint"] :is(.hd-tread, .hd-body, .hd-dial-readout, .hd-gauge-readout) > .hd-numeral > .hd-num-frac:not(:empty) { margin-inline-start: -0.12em; letter-spacing: -0.09em; } /* a monospaced comma takes a whole digit: it closes up to the digits */
+/* Values are pencil: the arcs, the filled track and the curve take the accent, not the ink of the family. */
+.hd-widget[data-hd-theme="blueprint"] .hd-dial-active { stroke: var(--hd-accent); }
+.hd-widget[data-hd-theme="blueprint"] .hd-spark-line { stroke: var(--hd-accent); }
+.hd-widget[data-hd-theme="blueprint"] { --hd-track-fill: var(--hd-accent); --hd-thumb: var(--hd-ink); --hd-thumb-on: var(--hd-on-ink); }
+.hd-root[data-hd-theme="blueprint"] :is(.hd-tab, .hd-page-empty) { font-family: "HomeDash Share Tech Mono", "Geist Mono", monospace; }
+
+/* ui/css/homedash-theme-clay.css */
+/* HomeDash theme Clay (style family Glass): thick, matt, rounded pieces. Each kind of widget has its own pastel, light falls from above, the lower edge turns away from it. */
+.hd-widget[data-hd-theme="clay"] {
+  --hd-clay-tint: var(--hd-clay-butter, var(--hd-accent)); --hd-clay-face: color-mix(in srgb, var(--hd-clay-tint) var(--hd-clay-k, 20%), var(--hd-surface-solid));
+  --hd-surface: var(--hd-clay-face); --hd-card-bg: var(--hd-clay-face); --hd-card-border: 1px solid transparent; --hd-g-sheen: linear-gradient(transparent, transparent);
+  --hd-focus-gap: var(--hd-clay-face);
+  --hd-clay-dark: color-mix(in srgb, var(--hd-shadow-ink) var(--hd-clay-lo, 24%), transparent); --hd-clay-lite: color-mix(in srgb, var(--hd-edge-tint) var(--hd-clay-hi, 40%), transparent);
+  --hd-shadow-card: inset 0 -7px 12px -5px var(--hd-clay-dark), inset 0 5px 9px -4px var(--hd-clay-lite), 0 14px 24px -12px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-5), transparent), 0 3px 6px -3px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-3), transparent);
+  --hd-edge-hi: inset 0 3px 5px -2px var(--hd-clay-lite); --hd-g-surface-edge: inset 0 -3px 5px -2px var(--hd-clay-dark), 0 3px 6px -2px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-4), transparent);
+  --hd-track-inset: inset 0 2px 4px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-4), transparent);
+  --hd-g-fill-hi: inset 0 2px 3px -1px color-mix(in srgb, var(--hd-edge-tint) 46%, transparent), inset 0 -2px 4px -1px color-mix(in srgb, var(--hd-shadow-ink) 24%, transparent);
+  --hd-thumb-shadow: inset 0 -3px 5px -2px color-mix(in srgb, var(--hd-shadow-ink) 24%, transparent), 0 2px 5px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-4), transparent);
+  --hd-g-bezel-r: 20px; --hd-g-paddle-r: 14px; --hd-stroke-arc: 0.11;
+  --hd-label-size: 13.5px; --hd-label-weight: 600; --hd-num-weight: 600; --hd-num-weight-small: 600; --hd-num-tracking: -0.035em;
+  --hd-font-ui: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Geist", system-ui, sans-serif; --hd-font-label: "Geist", system-ui, sans-serif; --hd-font-num: ui-rounded, "SF Pro Rounded", "Geist", system-ui, sans-serif;
+}
+.hd-widget[data-hd-theme="clay"]:is([data-hd-type="climate"], [data-hd-type="temperature"]) { --hd-clay-tint: var(--hd-clay-peach, var(--hd-heat)); }
+.hd-widget[data-hd-theme="clay"]:is([data-hd-type="sensor"], [data-hd-type="entity"]) { --hd-clay-tint: var(--hd-clay-mint, var(--hd-ok)); }
+.hd-widget[data-hd-theme="clay"]:is([data-hd-type="gauge"], [data-hd-type="number"]) { --hd-clay-tint: var(--hd-clay-sky, var(--hd-info)); }
+.hd-widget[data-hd-theme="clay"]:is([data-hd-type="switch"], [data-hd-type="select"]) { --hd-clay-tint: var(--hd-clay-lilac, var(--hd-accent)); }
+.hd-widget[data-hd-theme="clay"][data-hd-type="action"] { --hd-clay-tint: var(--hd-clay-rose, var(--hd-accent)); }
+.hd-widget[data-hd-theme="clay"][data-kind] { --hd-clay-face: var(--hd-surface-solid); }
+.hd-widget[data-hd-theme="clay"][data-hd-status="unavailable"] { --hd-clay-face: color-mix(in srgb, var(--hd-clay-tint) 14%, var(--hd-surface-solid)); --hd-shadow-card: none; }
+.hd-widget[data-hd-theme="clay"] > .hd-frame::after { content: none; }
+.hd-widget[data-hd-theme="clay"] .hd-title { color: color-mix(in srgb, var(--hd-ink) 78%, var(--hd-clay-face)); }
+.hd-widget[data-hd-theme="clay"] .hd-state { color: color-mix(in srgb, var(--hd-ink) 74%, var(--hd-clay-face)); }
+@container hd-widget (max-width: 159px) { .hd-widget[data-hd-theme="clay"] .hd-title { font-size: 12.5px; } }
+@container hd-widget (max-width: 99px) { .hd-widget[data-hd-theme="clay"] .hd-title { font-size: 11px; font-weight: 500; } }
+.hd-root[data-hd-theme="clay"] .hd-tab { font-weight: 600; }
+
+/* ui/css/homedash-theme-deco.css */
+/* HomeDash theme Deco (style family Minimal): lacquer and brass. A brass line around the card and a second, finer one inside it whose corners step in as quarter circles;
+   wide geometric type; "on" is a brass plate with a dark sign. */
+.hd-widget[data-hd-theme="deco"] {
+  --hd-d-brass: color-mix(in srgb, var(--hd-accent) 78%, var(--hd-surface-solid)); --hd-d-fine: color-mix(in srgb, var(--hd-accent) 42%, transparent); --hd-d-in: 5px; --hd-d-r: 11px;
+  --hd-card-border: 1px solid var(--hd-d-brass); --hd-radius-control: 2px; --hd-corners-control: 2px; --hd-m-rect-r: 2px;
+  --hd-card-bg: linear-gradient(180deg, color-mix(in srgb, var(--hd-accent) 5%, var(--hd-surface-solid)), var(--hd-surface-solid) 55%);
+  --hd-shadow-card: 0 14px 28px -16px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-5), transparent);
+  --hd-track-fill: var(--hd-accent); --hd-track-line: color-mix(in srgb, var(--hd-accent) 78%, var(--hd-ink)); --hd-thumb: var(--hd-accent); --hd-thumb-on: var(--hd-on-ink);
+  --hd-label-size: 12px; --hd-label-weight: 500; --hd-label-tracking: 0.055em; --hd-num-weight: 500; --hd-num-weight-small: 500; --hd-num-tracking: 0.005em; --hd-num-hero-max: 104px;
+  --hd-font-ui: "HomeDash Montserrat", "Geist", system-ui, sans-serif; --hd-font-label: var(--hd-font-ui); --hd-font-num: var(--hd-font-ui);
+}
+/* The inner line is a brass layer cut out by a mask: four sides that stop short of the corners and four quarter circles that join them. */
+.hd-widget[data-hd-theme="deco"]:not([data-kind]) > .hd-frame::after { content: ""; position: absolute; inset: var(--hd-d-in); pointer-events: none; background: var(--hd-d-fine); mask: var(--hd-d-mask); -webkit-mask: var(--hd-d-mask); }
+.hd-widget[data-hd-theme="deco"] { --hd-d-cut: transparent calc(var(--hd-d-r) - 1.2px), var(--hd-shadow-ink) calc(var(--hd-d-r) - 0.7px) calc(var(--hd-d-r) - 0.2px), transparent calc(var(--hd-d-r) + 0.3px);
+  --hd-d-mask: var(--hd-mask-full) 50% 0 / calc(100% - 2 * var(--hd-d-r)) 1px no-repeat, var(--hd-mask-full) 50% 100% / calc(100% - 2 * var(--hd-d-r)) 1px no-repeat,
+    var(--hd-mask-full) 0 50% / 1px calc(100% - 2 * var(--hd-d-r)) no-repeat, var(--hd-mask-full) 100% 50% / 1px calc(100% - 2 * var(--hd-d-r)) no-repeat,
+    radial-gradient(circle at 0 0, var(--hd-d-cut)) 0 0 / var(--hd-d-r) var(--hd-d-r) no-repeat, radial-gradient(circle at 100% 0, var(--hd-d-cut)) 100% 0 / var(--hd-d-r) var(--hd-d-r) no-repeat,
+    radial-gradient(circle at 0 100%, var(--hd-d-cut)) 0 100% / var(--hd-d-r) var(--hd-d-r) no-repeat, radial-gradient(circle at 100% 100%, var(--hd-d-cut)) 100% 100% / var(--hd-d-r) var(--hd-d-r) no-repeat; }
+.hd-widget[data-hd-theme="deco"] > .hd-frame { --hd-pad-i: 18px; }
+@container hd-widget (max-width: 139px) { .hd-widget[data-hd-theme="deco"] { --hd-d-in: 3px; --hd-d-r: 7px; } }
+@container hd-widget (min-width: 100px) and (max-width: 139px) { .hd-widget[data-hd-theme="deco"] > .hd-frame { --hd-pad-i: 11px; } }
+/* Under 100px the wide letters would leave five characters of a title: labels change to the narrower Geist, the inner line leaves. */
+@container hd-widget (max-width: 159px) { .hd-widget[data-hd-theme="deco"] :is(.hd-title, .hd-state, .hd-pick, .hd-seg-opt) { font-family: "Geist", system-ui, sans-serif; } }
+@container hd-widget (max-width: 99px) { .hd-widget[data-hd-theme="deco"]:not([data-kind]) > .hd-frame::after { content: none; } .hd-widget[data-hd-theme="deco"] > .hd-frame { --hd-pad-i: 6px; } }
+@container hd-widget (max-width: 79px) { .hd-widget[data-hd-theme="deco"] > .hd-frame { --hd-pad-i: 4px; } }
+@container hd-widget (max-height: 95px) { .hd-widget[data-hd-theme="deco"]:not([data-kind]) > .hd-frame::after { content: none; } }
+.hd-widget[data-hd-theme="deco"][data-hd-status="unavailable"] > .hd-frame::after { opacity: 0.4; }
+.hd-widget[data-hd-theme="deco"][data-hd-tone="crit"] { --hd-d-brass: var(--hd-alert); }
+.hd-widget[data-hd-theme="deco"] .hd-dial-active { stroke: var(--hd-accent); }
+.hd-widget[data-hd-theme="deco"] .hd-spark-line { stroke: var(--hd-accent); }
+.hd-root[data-hd-theme="deco"] :is(.hd-tab, .hd-page-empty-title) { font-family: "HomeDash Montserrat", "Geist", system-ui, sans-serif; letter-spacing: 0.03em; }
