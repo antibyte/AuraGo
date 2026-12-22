@@ -127,6 +127,7 @@ log/
 !ui/js/vendor/speech/
 !ui/js/vendor/speech/**/
 !ui/js/vendor/speech/**/*.bin
+!ui/3d/system-world/island/*.bin
 
 # Audit reports
 CODE_AUDIT_REPORT.md
