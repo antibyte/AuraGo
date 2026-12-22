@@ -211,8 +211,8 @@
             const max = Math.max(LIMITS.height[0], available - 98);
             if (view.noteExpanded && view.panel === 'notes' && hasClip) return max;
             if (view.height > 0) return Math.min(view.height, max);
-            // Arrange keeps its ruler row, five tracks and the song overview (44 + 320 + 34 + grip) where the window allows.
-            const share = Math.max(Math.min(available * 0.46, available - 406), Math.min(264, available - 212));
+            // Arrange keeps its ruler row, five tracks and the song overview (44 + 320 + 30 + 8 of the grip) where the window allows.
+            const share = Math.max(Math.min(available * 0.46, available - 402), Math.min(240, available - 212));
             // A narrow window needs a second tool row in the dock: there the dock gets the room, the tracks scroll.
             const floor = root.clientWidth < 520 ? available - 150 : share;
             return Math.round(Math.min(Math.max(share, floor, LIMITS.height[0]), max));
