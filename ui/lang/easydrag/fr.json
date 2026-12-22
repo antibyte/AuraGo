@@ -749,6 +749,7 @@
   "easydrag.ui.output_tokens": "Jetons : {count}",
   "easydrag.ui.output_truncated": "Tronqué",
   "easydrag.ui.output_view_label": "Afficher la sortie en",
+  "easydrag.ui.palette_cats": "Catégories",
   "easydrag.ui.palette_hide": "Masquer les étapes",
   "easydrag.ui.palette_hint": "Faites glisser sur le canevas ou sur une connexion. Ctrl+K ouvre la recherche.",
   "easydrag.ui.palette_more_tools": "Plus d’outils",

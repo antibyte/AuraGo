@@ -749,6 +749,7 @@
   "easydrag.ui.output_tokens": "Tokens: {count}",
   "easydrag.ui.output_truncated": "Gekürzt",
   "easydrag.ui.output_view_label": "Ausgabe anzeigen als",
+  "easydrag.ui.palette_cats": "Kategorien",
   "easydrag.ui.palette_hide": "Schritte ausblenden",
   "easydrag.ui.palette_hint": "Auf die Fläche oder eine Verbindung ziehen. Strg+K öffnet die Suche.",
   "easydrag.ui.palette_more_tools": "Weitere Werkzeuge",

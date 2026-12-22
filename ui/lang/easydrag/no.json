@@ -749,6 +749,7 @@
   "easydrag.ui.output_tokens": "Tokener: {count}",
   "easydrag.ui.output_truncated": "Forkortet",
   "easydrag.ui.output_view_label": "Vis utdata som",
+  "easydrag.ui.palette_cats": "Kategorier",
   "easydrag.ui.palette_hide": "Skjul trinn",
   "easydrag.ui.palette_hint": "Dra til lerretet eller til en kobling. Ctrl+K åpner søket.",
   "easydrag.ui.palette_more_tools": "Flere verktøy",

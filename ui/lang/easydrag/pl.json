@@ -749,6 +749,7 @@
   "easydrag.ui.output_tokens": "Tokeny: {count}",
   "easydrag.ui.output_truncated": "Skrócono",
   "easydrag.ui.output_view_label": "Pokaż wynik jako",
+  "easydrag.ui.palette_cats": "Kategorie",
   "easydrag.ui.palette_hide": "Ukryj kroki",
   "easydrag.ui.palette_hint": "Przeciągnij na obszar roboczy lub na połączenie. Ctrl+K otwiera wyszukiwanie.",
   "easydrag.ui.palette_more_tools": "Więcej narzędzi",

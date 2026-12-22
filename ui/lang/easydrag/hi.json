@@ -749,6 +749,7 @@
   "easydrag.ui.output_tokens": "टोकन: {count}",
   "easydrag.ui.output_truncated": "छोटा किया गया",
   "easydrag.ui.output_view_label": "आउटपुट इस रूप में दिखाएँ",
+  "easydrag.ui.palette_cats": "श्रेणियाँ",
   "easydrag.ui.palette_hide": "चरण छिपाएँ",
   "easydrag.ui.palette_hint": "कैनवस पर या किसी कनेक्शन पर खींचें। Ctrl+K खोज खोलता है।",
   "easydrag.ui.palette_more_tools": "और टूल",

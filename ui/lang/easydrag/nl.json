@@ -749,6 +749,7 @@
   "easydrag.ui.output_tokens": "Tokens: {count}",
   "easydrag.ui.output_truncated": "Ingekort",
   "easydrag.ui.output_view_label": "Uitvoer tonen als",
+  "easydrag.ui.palette_cats": "Categorieën",
   "easydrag.ui.palette_hide": "Stappen verbergen",
   "easydrag.ui.palette_hint": "Sleep naar het canvas of op een verbinding. Ctrl+K opent zoeken.",
   "easydrag.ui.palette_more_tools": "Meer tools",

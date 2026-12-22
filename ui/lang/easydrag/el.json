@@ -749,6 +749,7 @@
   "easydrag.ui.output_tokens": "Tokens: {count}",
   "easydrag.ui.output_truncated": "Περικομμένο",
   "easydrag.ui.output_view_label": "Εμφάνιση εξόδου ως",
+  "easydrag.ui.palette_cats": "Κατηγορίες",
   "easydrag.ui.palette_hide": "Απόκρυψη βημάτων",
   "easydrag.ui.palette_hint": "Σύρε στον καμβά ή πάνω σε μια σύνδεση. Το Ctrl+K ανοίγει την αναζήτηση.",
   "easydrag.ui.palette_more_tools": "Περισσότερα εργαλεία",

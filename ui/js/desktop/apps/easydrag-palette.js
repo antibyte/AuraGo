@@ -8,6 +8,10 @@
     const OPEN_KEY = 'aurago.easydrag.palette.open';
     const AFTER_KEY = 'aurago.easydrag.after'; // the quick-add's own history: {sourceType: {addedType: count}}
     const MAX_SUGGESTED = 5;
+    // The chips' glyphs; a category the client does not know takes the tool glyph.
+    const CAT_ICON = { trigger: 'bolt', logic: 'git-branch', ai: 'sparkles', web: 'world-www', documents: 'file-text', notify: 'bell', smart_home: 'home-signal', planner: 'calendar-event', tool: 'tool' };
+
+    const groupOf = info => (String(info.category).startsWith('tool:') ? 'tool' : info.category);
 
     function search(list, query) {
         const q = String(query || '').trim().toLowerCase();
@@ -57,7 +61,7 @@
 
     function itemMarkup(core, t, esc, info, tag) {
         const unavailable = (info.availability || {}).state !== 'available';
-        const item = '<' + tag + ' class="ed-palette-item' + (unavailable ? ' is-unavailable' : '') + '" data-ed-type="' + esc(info.type) + '" data-ed-param="' + esc(info.selectedParam || '') + '" data-ed-value="' + esc(info.selectedValue || '') + '" data-cat="' + esc(core.catOf(info)) + '"' +
+        const item = '<' + tag + ' class="ed-palette-item' + (unavailable ? ' is-unavailable' : '') + (info.trigger ? ' is-trigger' : '') + '" data-ed-type="' + esc(info.type) + '" data-ed-param="' + esc(info.selectedParam || '') + '" data-ed-value="' + esc(info.selectedValue || '') + '" data-cat="' + esc(core.catOf(info)) + '"' +
             (tag === 'li' ? ' role="option"' : ' role="button" tabindex="0"') + ' title="' + esc(info.description ? info.label + '\n' + info.description : info.label) + '">' +
             '<span class="ed-palette-tile">' + core.icon(info.icon) + '</span>' +
             '<span class="ed-palette-text"><span class="ed-palette-name">' + esc(info.label) + '</span>' +
@@ -179,15 +183,18 @@
         const el = core.el('<aside class="ed-palette" aria-label="' + esc(t('easydrag.ui.palette_title')) + '">' +
             '<div class="ed-palette-head"><div class="ed-search">' + core.icon('search') +
             '<input type="search" class="ed-palette-search" placeholder="' + esc(t('easydrag.ui.palette_search')) + '" aria-label="' + esc(t('easydrag.ui.palette_search')) + '" enterkeyhint="search" inputmode="search"></div>' +
-            '<button type="button" class="ed-icon-btn ed-panel-width-btn" data-ed-palette-size aria-haspopup="menu" title="' + esc(t('easydrag.ui.panel_resize_palette')) + '" aria-label="' + esc(t('easydrag.ui.panel_resize_palette')) + '">' + core.icon('fit') + '</button>' +
+            '<button type="button" class="ed-icon-btn ed-panel-width-btn" data-ed-palette-size aria-haspopup="menu" title="' + esc(t('easydrag.ui.panel_resize_palette')) + '" aria-label="' + esc(t('easydrag.ui.panel_resize_palette')) + '">' + core.icon('panel-width') + '</button>' +
             '<button type="button" class="ed-icon-btn" data-ed-palette-close title="' + esc(t('easydrag.ui.palette_hide')) + '" aria-label="' + esc(t('easydrag.ui.palette_hide')) + '">' + core.icon('chevron-left') + '</button></div>' +
             '<div class="ed-palette-scope" data-ed-palette-scope role="status" hidden><span class="ed-palette-scope-text"></span>' +
             '<span class="ed-palette-scope-dot" aria-hidden="true">' + String.fromCodePoint(0xB7) + '</span>' +
             '<button type="button" class="ed-btn ed-btn--ghost" data-ed-palette-scope-cancel>' + esc(t('easydrag.ui.cancel')) + '</button></div>' +
+            '<div class="ed-palette-cats" role="group" aria-label="' + esc(t('easydrag.ui.palette_cats')) + '"></div>' +
             '<div class="ed-palette-list"></div>' +
             '<p class="ed-palette-hint">' + esc(t('easydrag.ui.palette_hint')) + '</p></aside>');
         const list = el.querySelector('.ed-palette-list');
         const input = el.querySelector('.ed-palette-search');
+        const chips = el.querySelector('.ed-palette-cats');
+        let activeCat = ''; // the category shown; '' is all of them. Not stored.
 
         // scope is where the next step chosen here goes ({from?, edge?, name, world}); "Show all" of the
         // quick-add sets it. One added step, Cancel, Escape and hiding the panel end it.
@@ -209,28 +216,57 @@
             return out.filter(g => g.items.length);
         }
 
+        function renderChips(all, found) {
+            const chip = (id, label, icon) => '<button type="button" class="ed-cat-chip" data-ed-cat-chip="' + esc(id) + '" data-cat="' + esc(id) + '" aria-pressed="' + (activeCat === id) + '"' +
+                // during a search a category without hits cannot be picked
+                (found && id && !found.some(i => groupOf(i) === id) ? ' disabled' : '') + '><span class="ed-tile">' + core.icon(icon) + '</span><span>' + esc(label) + '</span></button>';
+            const had = chips.contains(document.activeElement) ? document.activeElement.getAttribute('data-ed-cat-chip') : null;
+            const left = chips.scrollLeft;
+            chips.innerHTML = chip('', t('easydrag.ui.home_filter_all'), 'grid') + all.map(g => chip(g.id, g.label, CAT_ICON[g.id] || 'tool')).join('');
+            chips.scrollLeft = left;
+            if (had !== null) {
+                const again = Array.from(chips.querySelectorAll('[data-ed-cat-chip]')).find(b => b.getAttribute('data-ed-cat-chip') === had);
+                if (again) again.focus({ preventScroll: true });
+            }
+        }
+
         function render() {
             const query = input.value;
-            if (query.trim()) {
-                const found = search(ed.catalog.list, query);
-                list.innerHTML = found.length
-                    ? '<div class="ed-palette-items">' + found.map(i => itemMarkup(core, t, esc, i, 'div')).join('') + '</div>'
+            const all = groups();
+            if (activeCat && !all.some(g => g.id === activeCat)) activeCat = '';
+            const found = query.trim() ? search(ed.catalog.list, query) : null;
+            renderChips(all, found);
+            if (found) {
+                const hits = activeCat ? found.filter(i => groupOf(i) === activeCat) : found;
+                list.innerHTML = hits.length
+                    ? '<div class="ed-palette-items">' + hits.map(i => itemMarkup(core, t, esc, i, 'div')).join('') + '</div>'
                     : '<p class="ed-palette-empty">' + esc(t('easydrag.ui.palette_no_results')) + '</p>';
                 return;
             }
-            list.innerHTML = groups().map(g => {
-                const open = !collapsed.has(g.id);
+            // A picked category shows alone and open; the stored folding stays as it is.
+            list.innerHTML = all.filter(g => !activeCat || g.id === activeCat).map(g => {
+                const open = !!activeCat || !collapsed.has(g.id);
                 const body = g.sub
                     ? g.sub.map(sc => {
                         const items = g.items.filter(i => i.category === sc.id);
                         return items.length ? '<h4 class="ed-palette-sub">' + esc(sc.label) + '</h4>' + items.map(i => itemMarkup(core, t, esc, i, 'div')).join('') : '';
                     }).join('')
                     : g.items.map(i => itemMarkup(core, t, esc, i, 'div')).join('');
+                const title = '<span class="ed-palette-cat-dot"></span><span>' + esc(g.label) + '</span><span class="ed-count">' + g.items.length + '</span>';
                 return '<section class="ed-palette-cat" data-cat="' + esc(g.id) + '">' +
-                    '<button type="button" class="ed-palette-cat-head" aria-expanded="' + open + '" data-ed-cat="' + esc(g.id) + '">' +
-                    '<span class="ed-palette-cat-dot"></span><span>' + esc(g.label) + '</span><span class="ed-count">' + g.items.length + '</span>' + core.icon('chevron-down', 'ed-chevron') + '</button>' +
+                    (activeCat
+                        ? '<h3 class="ed-palette-cat-head is-fixed">' + title + '</h3>'
+                        : '<button type="button" class="ed-palette-cat-head" aria-expanded="' + open + '" data-ed-cat="' + esc(g.id) + '">' + title + core.icon('chevron-down', 'ed-chevron') + '</button>') +
                     '<div class="ed-palette-items"' + (open ? '' : ' hidden') + '>' + body + '</div></section>';
             }).join('');
+        }
+
+        function pickCat(id) {
+            activeCat = id;
+            render();
+            list.scrollTop = 0;
+            const chip = Array.from(chips.querySelectorAll('[data-ed-cat-chip]')).find(b => b.getAttribute('data-ed-cat-chip') === id);
+            if (chip && chip.scrollIntoView) chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         }
 
         // setOpen shows or hides the panel; transient leaves the stored choice as it is. A hidden
@@ -267,12 +303,19 @@
             const move = ev => {
                 if (!ghost && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 5) return;
                 if (!ghost) {
-                    ghost = core.el('<div class="ed-drag-ghost" data-cat="' + esc(core.catOf(info)) + '"><span class="ed-palette-tile">' + core.icon(info.icon) + '</span><span>' + esc(info.label) + '</span></div>');
+                    // the card as it will stand on the canvas, at the zoom it has there
+                    ghost = core.el('<div class="ed-drag-ghost' + (info.trigger ? ' is-trigger' : '') + '" data-cat="' + esc(core.catOf(info)) + '"><span class="ed-node-tile">' + core.icon(info.icon) + '</span>' +
+                        '<span class="ed-node-body"><span class="ed-node-label">' + esc(info.label) + '</span>' +
+                        (info.description ? '<span class="ed-node-summary">' + esc(info.description) + '</span>' : '') + '</span></div>');
+                    ghost.style.width = G.NODE_W + 'px';
+                    ghost.style.height = G.NODE_H + 'px';
                     ed.root.appendChild(ghost);
                     ed.dragging = true;
                 }
                 const host = ed.root.getBoundingClientRect();
-                ghost.style.transform = 'translate(' + (ev.clientX - host.left + 8) + 'px,' + (ev.clientY - host.top + 8) + 'px)';
+                const zoom = (ed.view && ed.view.zoom) || 1;
+                // centred on the pointer, where the drop puts the card
+                ghost.style.transform = 'translate(' + (ev.clientX - host.left - G.NODE_W * zoom / 2) + 'px,' + (ev.clientY - host.top - G.NODE_H * zoom / 2) + 'px) scale(' + zoom + ')';
                 const overCanvas = !!(document.elementFromPoint(ev.clientX, ev.clientY) || { closest: () => null }).closest('.ed-canvas');
                 ghost.classList.toggle('is-over-canvas', overCanvas);
                 el.querySelectorAll('.is-drop-target').forEach(n => n.classList.remove('is-drop-target'));
@@ -421,7 +464,24 @@
         }
         bag.listen(canvas.el, 'pointerdown', closeOverlay);
 
+        // The first typed character searches everything again.
+        let typed = false;
+        bag.listen(input, 'input', () => {
+            const has = !!input.value.trim();
+            if (has && !typed) activeCat = '';
+            typed = has;
+        });
         bag.listen(input, 'input', core.debounce(render, 80));
+        bag.listen(chips, 'click', event => {
+            const chip = event.target.closest('[data-ed-cat-chip]');
+            if (chip && !chip.disabled) pickCat(chip.getAttribute('data-ed-cat-chip'));
+        });
+        // a mouse wheel moves the chip row sideways
+        bag.listen(chips, 'wheel', event => {
+            if (!event.deltaY || chips.scrollWidth <= chips.clientWidth) return;
+            event.preventDefault();
+            chips.scrollLeft += event.deltaY;
+        }, { passive: false });
         bag.listen(list, 'click', (event) => {
             // The setup chip opens on click: a popup opened on pointerdown is blocked on tablets.
             const setup = event.target.closest('[data-ed-setup]');
@@ -474,7 +534,7 @@
         bag.listen(input, 'keydown', event => {
             if (event.key !== 'Enter' || !scope || event.isComposing || !input.value.trim()) return;
             // The match is computed now, from the steps that may follow the source, not read from the debounced list.
-            const first = search(ed.catalog.list.filter(i => fits(i, scope)), input.value)[0];
+            const first = search(ed.catalog.list.filter(i => fits(i, scope) && (!activeCat || groupOf(i) === activeCat)), input.value)[0];
             if (first) { event.preventDefault(); addByClick(first.type, first); }
         });
 

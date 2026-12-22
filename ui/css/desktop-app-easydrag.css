@@ -726,35 +726,60 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 
 /* ── palette ────────────────────────────────────────────────────────────────── */
 .ed-palette {
-    position: relative; display: flex; flex-direction: column; width: var(--ed-palette-width, 280px); flex: none; min-height: 0;
+    position: relative; display: flex; flex-direction: column; width: var(--ed-palette-width, 300px); flex: none; min-height: 0;
     background: var(--ed-side); box-shadow: var(--ed-side-edge); border-right: 1px solid var(--ed-border); z-index: 2;
     transition: margin-left var(--ed-base) var(--ed-ease), opacity var(--ed-base) var(--ed-ease);
 }
-.ed-palette.is-collapsed { margin-left: calc(-1 * var(--ed-palette-width, 280px)); opacity: 0; pointer-events: none; visibility: hidden; }
-.ed-palette-head { display: flex; align-items: center; gap: 6px; padding: 10px 10px 8px; }
+.ed-palette.is-collapsed { margin-left: calc(-1 * var(--ed-palette-width, 300px)); opacity: 0; pointer-events: none; visibility: hidden; }
+.ed-palette-head { display: flex; align-items: center; gap: 6px; padding: 12px 10px 10px 12px; }
 .ed-palette-head .ed-search { flex: 1; }
+/* the library stands on the left: its width glyph points the other way */
+.ed-palette [data-ed-palette-size] .ed-icon { transform: scaleX(-1); }
+.ed-palette-head .ed-search input { min-height: 40px; }
+/* category chips: one row that scrolls sideways and fades out where more follow */
+.ed-palette-cats {
+    display: flex; gap: 6px; flex: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 2px 28px 10px 12px; scroll-padding-inline: 28px;
+    mask-image: linear-gradient(90deg, currentColor calc(100% - 28px), transparent);
+}
+.ed-palette-cats::-webkit-scrollbar { display: none; }
+.ed-cat-chip {
+    display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 32px; padding: 0 12px 0 4px;
+    border: 1px solid var(--ed-border); border-radius: var(--ed-radius-pill); background: var(--ed-control); color: var(--ed-text);
+    font: inherit; font-size: var(--ed-font-meta); font-weight: 600; white-space: nowrap; cursor: pointer;
+    transition: background var(--ed-fast) var(--ed-ease), border-color var(--ed-fast) var(--ed-ease);
+}
+.ed-cat-chip .ed-tile { width: 24px; height: 24px; border-radius: var(--ed-radius-pill); }
+.ed-cat-chip .ed-tile .ed-icon { width: 14px; height: 14px; }
+.ed-cat-chip[data-ed-cat-chip=""] .ed-tile { background: var(--ed-control-hover); color: var(--ed-text); }
+.ed-cat-chip:hover:not(:disabled) { background: var(--ed-control-hover); }
+.ed-cat-chip[aria-pressed="true"], .ed-cat-chip[aria-pressed="true"]:hover:not(:disabled) { border-color: var(--ed-accent); background: color-mix(in srgb, var(--ed-accent) 18%, var(--ed-control)); }
+.ed-cat-chip:disabled { opacity: 0.45; cursor: default; }
+.ed-app .ed-cat-chip:focus-visible { outline: 2px solid var(--ed-focus); outline-offset: 1px; }
 .ed-palette-list { flex: 1; overflow: auto; padding: 0 8px 8px; }
-.ed-palette-scope { display: flex; align-items: center; gap: 6px; margin: 0 10px 8px; padding: 4px 4px 4px 10px; border-radius: var(--ed-radius-md); background: color-mix(in srgb, var(--ed-accent) 14%, transparent); font-size: var(--ed-font-label); color: var(--ed-text); }
+.ed-palette-scope { display: flex; align-items: center; gap: 6px; margin: 0 12px 10px; padding: 4px 4px 4px 10px; border-radius: var(--ed-radius-md); background: color-mix(in srgb, var(--ed-accent) 14%, transparent); font-size: var(--ed-font-label); color: var(--ed-text); }
 .ed-palette-scope[hidden] { display: none; }
 .ed-palette-scope-text { min-width: 0; overflow-wrap: anywhere; }
 .ed-palette-scope-dot { flex: none; color: var(--ed-muted); }
 .ed-palette-scope .ed-btn { flex: none; margin-left: auto; }
 .ed-palette-hint { margin: 0; padding: 8px 12px 10px; font-size: var(--ed-font-label); color: var(--ed-muted); border-top: 1px solid var(--ed-border); overflow-wrap: anywhere; }
-.ed-palette-cat { margin-bottom: 2px; }
+.ed-palette-cat { margin-bottom: 4px; }
+/* a group's head stays at the top while its steps scroll under it */
 .ed-palette-cat-head {
-    display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 6px; border: 0; background: transparent;
-    color: var(--ed-text); font: inherit; font-weight: 700; font-size: var(--ed-font-meta); cursor: pointer; border-radius: var(--ds-radius-sm);
+    position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; width: calc(100% + 16px); min-height: 36px; margin: 0 -8px; padding: 6px 16px 6px 14px;
+    border: 0; background: var(--ed-side); color: var(--ed-text); font: inherit; font-weight: 700; font-size: var(--ed-font-meta); cursor: pointer; border-radius: 0;
 }
-.ed-palette-cat-head:hover { background: var(--ed-control-hover); }
+.ed-palette-cat-head.is-fixed { cursor: default; }
+.ed-app button.ed-palette-cat-head:focus-visible { outline-offset: -2px; }
+button.ed-palette-cat-head:hover { background: linear-gradient(var(--ed-control-hover), var(--ed-control-hover)), var(--ed-side); }
 .ed-palette-cat-head > span:nth-child(2) { flex: 1; text-align: left; }
 .ed-palette-cat-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ed-mark); }
 .ed-count { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--ed-control); color: var(--ed-muted); font-size: var(--ed-font-label); text-align: center; }
 .ed-chevron { transition: transform var(--ed-fast) var(--ed-ease); color: var(--ed-muted); }
 .ed-palette-cat-head[aria-expanded="false"] .ed-chevron { transform: rotate(-90deg); }
 .ed-palette-items { display: grid; gap: 2px; padding: 2px 0 6px; }
-.ed-palette-sub { margin: 6px 6px 2px; font-family: var(--ed-label-font); font-size: var(--ed-font-label); letter-spacing: var(--ed-label-tracking); text-transform: var(--ed-label-transform); color: var(--ed-label-color); }
+.ed-palette-sub { margin: 8px 8px 2px; font-family: var(--ed-label-font); font-size: var(--ed-font-label); letter-spacing: var(--ed-label-tracking); text-transform: var(--ed-label-transform); color: var(--ed-label-color); }
 .ed-palette-item {
-    display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: var(--ed-radius);
+    display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 7px 8px; border-radius: var(--ed-radius);
     cursor: grab; user-select: none; list-style: none;
     transition: background var(--ed-fast) var(--ed-ease), transform var(--ed-fast) var(--ed-ease);
 }
@@ -762,20 +787,36 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-palette-item:active { cursor: grabbing; transform: scale(0.985); }
 .ed-palette-item.is-unavailable .ed-palette-tile { filter: grayscale(0.8); }
 .ed-palette-item.is-unavailable .ed-palette-name { color: var(--ed-muted); }
+/* the grip says "drag me"; it is drawn, not read */
+.ed-palette .ed-palette-item::after {
+    content: ""; flex: none; width: 8px; height: 15px; margin-left: -6px; color: var(--ed-muted); opacity: 0;
+    background: radial-gradient(circle, currentColor 1.2px, transparent 1.6px) 0 0 / 4px 5px;
+    transition: opacity var(--ed-fast) var(--ed-ease);
+}
+.ed-palette .ed-palette-item:hover::after, .ed-palette .ed-palette-item:focus-visible::after { opacity: 0.8; }
 .ed-palette-tile {
-    display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 9px; color: var(--ed-cat-ink);
+    display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: var(--ed-radius-md); color: var(--ed-cat-ink);
     background: var(--ed-cat);
 }
-.ed-palette-text { flex: 1; min-width: 0; display: grid; }
-.ed-palette-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ed-palette-desc { color: var(--ed-muted); font-size: var(--ed-font-label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ed-palette-empty { padding: 16px 8px; color: var(--ed-muted); text-align: center; }
+.ed-palette-item.is-trigger .ed-palette-tile { border-radius: var(--ed-radius-pill); }
+.ed-palette-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.ed-palette-name { font-size: var(--ed-font-body); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-palette-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; color: var(--ed-muted); font-size: var(--ed-font-meta); line-height: 1.35; overflow-wrap: anywhere; }
+.ed-palette-empty { padding: 24px 12px; color: var(--ed-muted); text-align: center; }
+/* the drag ghost is the card as it will stand: size and zoom come from the script */
 .ed-drag-ghost {
-    position: absolute; left: 0; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px;
-    border-radius: 12px; background: var(--ed-glass); border: 1px solid var(--ed-border-strong); box-shadow: var(--ed-shadow-lg);
-    backdrop-filter: blur(12px); pointer-events: none; font-weight: 600; opacity: 0.85; transform-origin: 0 0;
+    position: absolute; left: 0; top: 0; z-index: 30; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 10px;
+    border-radius: var(--vd-mat-card-radius, var(--ed-radius-xl)); border: 1px solid var(--ed-border-strong);
+    background: var(--ed-panel-strong); box-shadow: var(--ed-shadow-lg); pointer-events: none; opacity: 0.82; transform-origin: 0 0;
 }
+.ed-drag-ghost.is-trigger { border-top-left-radius: calc(var(--ed-radius-xl) * 2.5); border-bottom-left-radius: calc(var(--ed-radius-xl) * 2.5); }
+.ed-drag-ghost.is-trigger .ed-node-tile { border-radius: var(--ed-radius-pill); }
 .ed-drag-ghost.is-over-canvas { opacity: 1; border-color: var(--ed-accent); }
+@media (pointer: coarse) {
+    .ed-app .ed-cat-chip { min-height: 44px; }
+    .ed-palette .ed-palette-item::after { opacity: 0.6; }
+}
+@container (max-width: 760px) { .ed-app .ed-cat-chip { min-height: 44px; } }
 
 /* ── canvas ─────────────────────────────────────────────────────────────────── */
 .ed-canvas { position: relative; flex: 1; min-width: 0; overflow: hidden; outline: none; touch-action: none; background: var(--ed-well); box-shadow: var(--ed-well-shadow); cursor: default; user-select: none; }
@@ -1006,7 +1047,7 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-editor.is-inspector > .ed-body > .ed-canvas { display: none; }
 .ed-editor.is-inspector > .ed-body > .ed-palette {
     position: absolute; top: 0; bottom: 0; left: var(--ed-rail-w); z-index: 6;
-    width: min(280px, calc(100% - var(--ed-rail-w))); box-shadow: var(--ed-shadow-lg);
+    width: min(300px, calc(100% - var(--ed-rail-w))); box-shadow: var(--ed-shadow-lg);
 }
 .ed-editor.is-inspector > .ed-body > .ed-detail-backdrop { flex: 1 1 auto; width: auto; max-width: none; }
 .ed-editor.is-inspector .ed-detail-back { display: inline-grid; width: 44px; height: 44px; }
@@ -1613,7 +1654,7 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 @container (max-width: 1179px) {
     .ed-body:has(.ed-detail-backdrop) > .ed-palette {
         position: absolute; top: 0; bottom: 0; left: var(--ed-rail-w); z-index: 5;
-        width: min(280px, calc(100% - var(--ed-rail-w))); box-shadow: var(--ed-shadow-lg);
+        width: min(300px, calc(100% - var(--ed-rail-w))); box-shadow: var(--ed-shadow-lg);
     }
 }
 @container (min-width: 888px) {
@@ -1902,9 +1943,9 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-toast-action:focus-visible { outline: 2px solid var(--ed-focus); outline-offset: 2px; }
 
 /* palette: an item that needs setup and its own setup link side by side (U6) */
-.ed-palette-row { display: flex; align-items: center; gap: 4px; }
-.ed-palette-row > .ed-palette-item { flex: 1; min-width: 0; }
-.ed-palette-setup { margin-right: 6px; min-height: 24px; text-decoration: none; }
+.ed-palette-row { display: flex; flex-direction: column; align-items: flex-start; }
+.ed-palette-row > .ed-palette-item { align-self: stretch; min-width: 0; }
+.ed-palette-setup { margin: -2px 0 6px 56px; min-height: 24px; text-decoration: none; }
 
 /* why a connection is refused, beside the pointer (U14); visual only, the release announces it */
 .ed-connect-hint {

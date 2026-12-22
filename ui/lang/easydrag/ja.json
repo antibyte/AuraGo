@@ -749,6 +749,7 @@
   "easydrag.ui.output_tokens": "トークン: {count}",
   "easydrag.ui.output_truncated": "省略あり",
   "easydrag.ui.output_view_label": "出力の表示形式",
+  "easydrag.ui.palette_cats": "カテゴリー",
   "easydrag.ui.palette_hide": "ステップを隠す",
   "easydrag.ui.palette_hint": "キャンバスまたは接続線にドラッグします。Ctrl+K で検索を開きます。",
   "easydrag.ui.palette_more_tools": "その他のツール",

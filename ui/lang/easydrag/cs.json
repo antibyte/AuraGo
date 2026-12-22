@@ -749,6 +749,7 @@
   "easydrag.ui.output_tokens": "Tokeny: {count}",
   "easydrag.ui.output_truncated": "Zkráceno",
   "easydrag.ui.output_view_label": "Zobrazit výstup jako",
+  "easydrag.ui.palette_cats": "Kategorie",
   "easydrag.ui.palette_hide": "Skrýt kroky",
   "easydrag.ui.palette_hint": "Přetáhni na plochu nebo na propojení. Ctrl+K otevře hledání.",
   "easydrag.ui.palette_more_tools": "Další nástroje",

@@ -749,6 +749,7 @@
   "easydrag.ui.output_tokens": "Tokens: {count}",
   "easydrag.ui.output_truncated": "Recortado",
   "easydrag.ui.output_view_label": "Mostrar la salida como",
+  "easydrag.ui.palette_cats": "Categorías",
   "easydrag.ui.palette_hide": "Ocultar pasos",
   "easydrag.ui.palette_hint": "Arrastra al lienzo o a una conexión. Ctrl+K abre la búsqueda.",
   "easydrag.ui.palette_more_tools": "Más herramientas",

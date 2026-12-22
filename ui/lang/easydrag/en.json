@@ -749,6 +749,7 @@
   "easydrag.ui.output_tokens": "Tokens: {count}",
   "easydrag.ui.output_truncated": "Shortened",
   "easydrag.ui.output_view_label": "Show output as",
+  "easydrag.ui.palette_cats": "Categories",
   "easydrag.ui.palette_hide": "Hide steps",
   "easydrag.ui.palette_hint": "Drag onto the canvas or onto a connection. Ctrl+K opens search.",
   "easydrag.ui.palette_more_tools": "More tools",

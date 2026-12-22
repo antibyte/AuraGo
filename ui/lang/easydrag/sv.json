@@ -749,6 +749,7 @@
   "easydrag.ui.output_tokens": "Tokens: {count}",
   "easydrag.ui.output_truncated": "Förkortat",
   "easydrag.ui.output_view_label": "Visa utdata som",
+  "easydrag.ui.palette_cats": "Kategorier",
   "easydrag.ui.palette_hide": "Dölj steg",
   "easydrag.ui.palette_hint": "Dra till arbetsytan eller till en koppling. Ctrl+K öppnar sökningen.",
   "easydrag.ui.palette_more_tools": "Fler verktyg",
