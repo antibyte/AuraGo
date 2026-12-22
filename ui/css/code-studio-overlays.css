@@ -1,0 +1,44 @@
+/* Code Studio: icons and file badges (icons.js), popovers and menus (overlays.js). Colours come from the --cs-* tokens in
+   code-studio-base.css. Popovers are children of <body>, so nothing here depends on the window around them. */
+
+/* Icons and badges */
+.cs-icon,
+.cs-badge {
+    display: block;
+    flex: none;
+}
+
+.desktop-body {
+    --cs-badge-cyan: #4fbdd6;
+    --cs-badge-blue: #6ba4f5;
+    --cs-badge-teal: #3fcbae;
+    --cs-badge-green: #6cc68d;
+    --cs-badge-yellow: #dcb047;
+    --cs-badge-orange: #f28e5c;
+    --cs-badge-red: #f07f86;
+    --cs-badge-pink: #ea8cba;
+    --cs-badge-purple: #bd93ea;
+}
+
+.desktop-body[data-scheme="light"] {
+    --cs-badge-cyan: #0a748d;
+    --cs-badge-blue: #2563c9;
+    --cs-badge-teal: #0a7665;
+    --cs-badge-green: #22753e;
+    --cs-badge-yellow: #855d04;
+    --cs-badge-orange: #b0440d;
+    --cs-badge-red: #bd3340;
+    --cs-badge-pink: #ad2a72;
+    --cs-badge-purple: #7a3fc0;
+}
+
+.cs-badge { color: var(--cs-muted); }
+.cs-badge[data-tone="cyan"] { color: var(--cs-badge-cyan); }
+.cs-badge[data-tone="blue"] { color: var(--cs-badge-blue); }
+.cs-badge[data-tone="teal"] { color: var(--cs-badge-teal); }
+.cs-badge[data-tone="green"] { color: var(--cs-badge-green); }
+.cs-badge[data-tone="yellow"] { color: var(--cs-badge-yellow); }
+.cs-badge[data-tone="orange"] { color: var(--cs-badge-orange); }
+.cs-badge[data-tone="red"] { color: var(--cs-badge-red); }
+.cs-badge[data-tone="pink"] { color: var(--cs-badge-pink); }
+.cs-badge[data-tone="purple"] { color: var(--cs-badge-purple); }
