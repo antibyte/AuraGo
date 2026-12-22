@@ -33,7 +33,7 @@ sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 const core = path.join(apps, 'cyd-creator-core.js');
 vm.runInContext(fs.readFileSync(core, 'utf8'), sandbox, { filename: core });
-for (const file of ['cyd-creator-geometry.js', 'cyd-creator-model.js', 'cyd-creator-render.js']) {
+for (const file of ['cyd-creator-geometry.js', 'cyd-creator-model.js', 'cyd-creator-render.js', 'cyd-creator-ui.js', 'cyd-creator-thumbs.js']) {
     const full = path.join(apps, file);
     vm.runInContext(fs.readFileSync(full, 'utf8'), sandbox, { filename: full });
 }

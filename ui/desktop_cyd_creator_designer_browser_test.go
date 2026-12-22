@@ -189,7 +189,7 @@ func startCYDDesignerSmoke(t *testing.T, motion, lang, theme string) *cydDesigne
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = fmt.Fprintf(w, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/shared-variables.css"><link rel="stylesheet" href="/css/desktop-shell.bundle.css"><link rel="stylesheet" href="/css/desktop-app-cyd-creator.css">
+<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/shared-variables.css"><link rel="stylesheet" href="/css/desktop-shell.bundle.css"><link rel="stylesheet" href="/css/desktop-app-cyd-creator.css"><link rel="stylesheet" href="/css/desktop-app-cyd-creator-shell.css"><link rel="stylesheet" href="/css/desktop-app-cyd-creator-code.css"><link rel="stylesheet" href="/css/desktop-app-cyd-creator-designer.css"><link rel="stylesheet" href="/css/desktop-app-cyd-creator-device.css">
 <style>html,body{margin:0;height:100%%;overflow:hidden}</style></head>
 <body class="desktop-body" data-theme="%s" data-fruity-mode="light"><div class="cydc-app"><div class="cydc-workbench">
 <aside class="cydc-left"><div class="cydc-left-screens" id="screens"></div><div class="cydc-left-palette" id="palette"></div></aside>

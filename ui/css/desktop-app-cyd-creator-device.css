@@ -1,0 +1,55 @@
+/* desktop-app-cyd-creator-device.css — CYD Creator flash dialog, serial monitor and devices.
+   Surfaces: the shell's --vd-mat-* materials through the --cc-mat-* aliases of desktop-app-cyd-creator.css. */
+
+/* ==== CYD Creator flash, monitor and devices (plan 5) — begin ============================== */
+.cydc-app .cydc-flasher { display: grid; gap: 12px; min-width: min(560px, 100%); }
+.cydc-app .cydc-flasher-phase { margin: 0; font-weight: 600; }
+.cydc-app .cydc-flasher .cydc-progress { width: 100%; }
+.cydc-app .cydc-flasher-details summary { cursor: pointer; color: var(--cc-muted); }
+.cydc-app .cydc-flasher-log { max-height: 180px; margin: 6px 0 0; padding: 8px; overflow: auto; border: 1px solid var(--cc-border); border-radius: var(--cc-radius); background: var(--cc-code-bg); font: 12px/1.45 var(--cc-mono); white-space: pre-wrap; }
+.cydc-app .cydc-flasher-insecure { display: block; margin-top: 4px; color: var(--cc-warn-ink); }
+.cydc-app .cydc-dialog-actions a.cydc-btn.is-disabled { pointer-events: none; opacity: 0.5; }
+
+.cydc-app .cydc-monitor { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.cydc-app .cydc-monitor-head { gap: 6px; padding: 4px 10px; }
+.cydc-app .cydc-monitor-head .cydc-select, .cydc-app .cydc-monitor-head .cydc-input { width: auto; min-height: 28px; padding: 2px 8px; font-size: 12px; }
+.cydc-app .cydc-monitor-filter { width: 160px; }
+.cydc-app .cydc-monitor-notice { margin: 4px 8px; color: var(--cc-warn-ink); }
+.cydc-app .cydc-monitor-lines { flex: 1; min-height: 0; overflow: auto; padding: 6px 8px; font: 12px/1.45 var(--cc-mono); background: var(--cc-code-bg); }
+.cydc-app .cydc-monitor-line { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cydc-app .cydc-monitor-line.is-backtrace { border-left: 3px solid var(--cc-warn); padding-left: 6px; }
+.cydc-app .cydc-monitor-line .cydc-btn { margin-left: 8px; min-height: 22px; }
+.cydc-app .cydc-monitor-time { color: var(--cc-muted); }
+.cydc-app .cydc-monitor-frames { margin: 4px 0 6px 12px; color: var(--cc-text); }
+.cydc-app .cydc-monitor-frames ol { margin: 2px 0 0; padding-left: 20px; }
+.cydc-app .cydc-monitor-frames-head { margin: 0; color: var(--cc-muted); }
+.cydc-app .cydc-monitor-where { color: var(--cc-accent-ink); }
+/* The monitor's status pill: connected (ok) and lost (danger); flashing uses the shell's warning tone. */
+.cydc-app .cydc-pill[data-tone="ok"] { color: var(--cc-ok-ink); border-color: color-mix(in srgb, var(--cc-ok) 50%, transparent); }
+.cydc-app .cydc-pill[data-tone="danger"] { color: var(--cc-danger-ink); border-color: color-mix(in srgb, var(--cc-danger) 50%, transparent); }
+
+.cydc-app .cydc-devices { display: grid; gap: 10px; min-width: min(640px, 100%); }
+.cydc-app .cydc-device-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.cydc-app .cydc-device { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--cc-mat-card-border); border-radius: var(--cc-mat-card-radius); background: var(--cc-mat-card); box-shadow: var(--cc-mat-card-shadow); }
+.cydc-app .cydc-device-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cydc-app .cydc-device-name { font-size: 14px; }
+.cydc-app .cydc-device-rename { display: flex; gap: 6px; align-items: center; }
+.cydc-app .cydc-device-facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 0; }
+.cydc-app .cydc-device-facts dt { color: var(--cc-muted); }
+.cydc-app .cydc-device-facts dd { margin: 0; overflow-wrap: anywhere; }
+.cydc-app .cydc-device-error { margin: 0; color: var(--cc-danger-ink); }
+.cydc-app .cydc-device-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cydc-app .cydc-device-update { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+@container cydc-app (max-width: 820px) {
+    .cydc-app .cydc-device-facts { grid-template-columns: 1fr; }
+    .cydc-app .cydc-monitor-filter { width: 100%; }
+}
+
+/* Forced colours: the tone tints vanish, so the device state keeps a frame, the backtrace mark a
+   system colour and a disabled download link reads as disabled. */
+@media (forced-colors: active) {
+    .cydc-app .cydc-device .cydc-tag[data-tone="ok"], .cydc-app .cydc-device .cydc-tag[data-tone="warning"] { outline: 1px solid CanvasText; outline-offset: -1px; }
+    .cydc-app .cydc-monitor-line.is-backtrace { border-left-color: Highlight; }
+    .cydc-app .cydc-dialog-actions a.cydc-btn.is-disabled { color: GrayText; }
+}
+/* ==== CYD Creator flash, monitor and devices (plan 5) — end ================================ */

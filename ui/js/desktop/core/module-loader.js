@@ -641,7 +641,7 @@
             ]
         },
         'cyd-creator': {
-            styles: appStyles('/css/desktop-app-cyd-creator.css'),
+            styles: appStyles('/css/desktop-app-cyd-creator.css', '/css/desktop-app-cyd-creator-shell.css', '/css/desktop-app-cyd-creator-code.css', '/css/desktop-app-cyd-creator-designer.css', '/css/desktop-app-cyd-creator-device.css'),
             scripts: [
                 '/js/desktop/apps/cyd-creator-core.js',
                 '/js/desktop/apps/cyd-creator-api.js',
@@ -649,6 +649,8 @@
                 '/js/desktop/apps/cyd-creator-geometry.js',
                 '/js/desktop/apps/cyd-creator-model.js',
                 '/js/desktop/apps/cyd-creator-render.js',
+                '/js/desktop/apps/cyd-creator-ui.js',
+                '/js/desktop/apps/cyd-creator-thumbs.js',
                 '/js/desktop/apps/cyd-creator-canvas.js',
                 '/js/desktop/apps/cyd-creator-interact.js',
                 '/js/desktop/apps/cyd-creator-palette.js',

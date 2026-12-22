@@ -265,8 +265,65 @@ func TestCYDCreatorFoundationModules(t *testing.T) {
 		"'device_changed'", "'stream_ready'")
 }
 
+// cydCreatorStylesheets are the app's stylesheets in loader order: foundation (tokens, controls,
+// dialogs), shell, code mode, designer, flash/monitor/devices.
+var cydCreatorStylesheets = []string{
+	"css/desktop-app-cyd-creator.css", "css/desktop-app-cyd-creator-shell.css", "css/desktop-app-cyd-creator-code.css",
+	"css/desktop-app-cyd-creator-designer.css", "css/desktop-app-cyd-creator-device.css",
+}
+
+// cydCreatorCSS concatenates the stylesheets in loader order, as the browser cascades them.
+func cydCreatorCSS(t *testing.T, read func(*testing.T, string) string) string {
+	t.Helper()
+	var all strings.Builder
+	for _, path := range cydCreatorStylesheets {
+		all.WriteString(read(t, path))
+		all.WriteString("\n")
+	}
+	return all.String()
+}
+
+func TestCYDCreatorStylesheetsLoadTogether(t *testing.T) {
+	block := cydCreatorLoaderBlock(t)
+	quoted := make([]string, len(cydCreatorStylesheets))
+	for i, path := range cydCreatorStylesheets {
+		quoted[i] = "'/" + path + "'"
+		css := rawDesktopAssetText(t, path)
+		if !strings.Contains(css, "--vd-mat-") {
+			t.Errorf("%s does not say which surfaces it takes from the shell materials", path)
+		}
+		if strings.Count(css, "{") != strings.Count(css, "}") {
+			t.Errorf("%s has unbalanced braces; its rules would leak into the next stylesheet", path)
+		}
+	}
+	if want := "styles: appStyles(" + strings.Join(quoted, ", ") + ")"; !strings.Contains(block, want) {
+		t.Fatalf("cyd-creator assets must load %s", want)
+	}
+	// Every module that uses the shared primitives or miniatures loads after them.
+	for _, use := range []struct{ token, module string }{{"P.ui", "cyd-creator-ui.js"}, {"P.thumbs", "cyd-creator-thumbs.js"}} {
+		provider := strings.Index(block, "'/js/desktop/apps/"+use.module+"'")
+		if provider < 0 {
+			t.Fatalf("cyd-creator assets miss %s", use.module)
+		}
+		for _, name := range cydCreatorShellModules {
+			// core.js loads first and only calls P.ui while a dialog opens, with a fallback without it.
+			if name == use.module || name == "cyd-creator-core.js" {
+				continue
+			}
+			if strings.Contains(rawDesktopAssetText(t, "js/desktop/apps/"+name), use.token) && strings.Index(block, "'/js/desktop/apps/"+name+"'") < provider {
+				t.Errorf("%s uses %s and must load after %s", name, use.token, use.module)
+			}
+		}
+	}
+}
+
+func TestCYDCreatorPrimitiveModules(t *testing.T) {
+	checkCYDCreatorModule(t, "cyd-creator-ui.js", "P.ui = {", "function button(", "function iconButton(", "function segmented(", "function disclosure(")
+	checkCYDCreatorModule(t, "cyd-creator-thumbs.js", "P.thumbs = {", "function paint(", "function device(")
+}
+
 func TestCYDCreatorStylesheetUsesThemeTokens(t *testing.T) {
-	css := rawDesktopAssetText(t, "css/desktop-app-cyd-creator.css")
+	css := cydCreatorCSS(t, rawDesktopAssetText)
 	split := strings.Index(css, ".cydc-app [hidden] { display: none !important; }")
 	if split < 0 {
 		t.Fatal("the [hidden] rule must follow the token block")
@@ -398,7 +455,7 @@ func TestCYDCreatorHomeModule(t *testing.T) {
 // both markers stay in place. The tests check relative order only, so inserted modules are fine.
 var cydCreatorShellModules = []string{
 	"cyd-creator-core.js", "cyd-creator-api.js", "cyd-creator-events.js",
-	"cyd-creator-geometry.js", "cyd-creator-model.js", "cyd-creator-render.js", "cyd-creator-canvas.js",
+	"cyd-creator-geometry.js", "cyd-creator-model.js", "cyd-creator-render.js", "cyd-creator-ui.js", "cyd-creator-thumbs.js", "cyd-creator-canvas.js",
 	"cyd-creator-interact.js", "cyd-creator-palette.js", "cyd-creator-inspector-fields.js",
 	"cyd-creator-icons.js", "cyd-creator-inspector.js", "cyd-creator-screens.js", "cyd-creator-designer.js",
 	"cyd-creator-code.js", "cyd-creator-dock.js", "cyd-creator-agent.js", "cyd-creator-home.js",
@@ -469,7 +526,7 @@ func cydCreatorLoaderBlock(t *testing.T) string {
 
 func TestCYDCreatorAssetsLoadInOverviewOrder(t *testing.T) {
 	block := cydCreatorLoaderBlock(t)
-	if !strings.Contains(block, "styles: appStyles('/css/desktop-app-cyd-creator.css')") {
+	if !strings.Contains(block, "styles: appStyles('/css/desktop-app-cyd-creator.css', ") {
 		t.Fatalf("cyd-creator assets miss the stylesheet:\n%s", block)
 	}
 	position := func(needle string) int {

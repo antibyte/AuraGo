@@ -43,7 +43,7 @@ const sandbox = {
 };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-for (const file of ['cyd-creator-core.js', 'cyd-creator-api.js', 'cyd-creator-events.js']) {
+for (const file of ['cyd-creator-core.js', 'cyd-creator-api.js', 'cyd-creator-events.js', 'cyd-creator-ui.js', 'cyd-creator-thumbs.js']) {
     const full = path.join(apps, file);
     vm.runInContext(fs.readFileSync(full, 'utf8'), sandbox, { filename: full });
 }
@@ -888,10 +888,14 @@ function attachedHost() {
     const buttons = confirm.el.querySelectorAll('button');
     eq('stacked dialogs share one key listener', docKeys.length, 1);
     check('the newest dialog takes the focus', sandbox.document.activeElement === buttons[0]);
+    // the header's close button is the dialog's last button: the first focus stays on the first action
+    eq('the dialog ends with its close button', [buttons.length, buttons[2].dataset.ccDialogClose, buttons[2].getAttribute('aria-label') !== ''], [3, '', true]);
     pressKey('Tab');
     const second = sandbox.document.activeElement === buttons[1];
     pressKey('Tab');
-    check('Tab cycles inside the newest dialog only', second && sandbox.document.activeElement === buttons[0]);
+    const third = sandbox.document.activeElement === buttons[2];
+    pressKey('Tab');
+    check('Tab cycles inside the newest dialog only', second && third && sandbox.document.activeElement === buttons[0]);
     pressKey('Escape');
     eq('Escape closes only the newest dialog', [confirm.closed, versions.closed], [true, false]);
     pressKey('Escape');
