@@ -15,8 +15,9 @@ import (
 	chromem "github.com/philippgille/chromem-go"
 )
 
-// After this many documents failed in a row the provider counts as down, and
-// the pass stops instead of spending its retries on every remaining row.
+// After this many documents failed in a row the provider counts as down. The pass
+// then only takes vectors it already has instead of spending its retries on
+// every remaining row.
 const semanticReindexMaxConsecutiveFailures = 3
 
 // MergeNodes runs while the calling agent tool holds the session write lock, so
@@ -45,11 +46,13 @@ type semanticDirtyNode struct {
 	node Node
 	// snapshot is the row as loaded; nil when only the Node value is known.
 	snapshot *semanticNodeSnapshot
+	indexed  semanticRowVector
 }
 
 type semanticDirtyEdge struct {
 	edge     Edge
 	snapshot semanticEdgeSnapshot
+	indexed  semanticRowVector
 }
 
 // semanticReindexPass collects the outcome of one run over dirty rows.
@@ -60,6 +63,11 @@ type semanticReindexPass struct {
 	failedNodes map[string]bool
 	nodesMarked int
 	edgesMarked int
+	// embedded came from the provider, reused from the index or the stored
+	// vectors, skipped had no vector while the provider counted as down.
+	embedded int
+	reused   int
+	skipped  int
 	// truncated reports that a load hit its row limit, so more rows may wait.
 	truncated bool
 }
@@ -238,13 +246,13 @@ func (kg *KnowledgeGraph) runSemanticReindexPass(ctx context.Context) (semanticR
 	err := kg.reindexDirtyRows(ctx, idx, &pass)
 	if idx.Logger != nil {
 		if pass.nodesMarked > 0 {
-			idx.Logger.Info("KG semantic reindex: nodes indexed", "count", pass.nodesMarked)
+			idx.Logger.Info("KG semantic reindex: nodes indexed", "count", pass.nodesMarked, "pass_embedded", pass.embedded, "pass_reused", pass.reused)
 		}
 		if pass.edgesMarked > 0 {
-			idx.Logger.Info("KG semantic reindex: edges indexed", "count", pass.edgesMarked)
+			idx.Logger.Info("KG semantic reindex: edges indexed", "count", pass.edgesMarked, "pass_embedded", pass.embedded, "pass_reused", pass.reused)
 		}
 		if pass.failed > 0 {
-			idx.Logger.Warn("KG semantic reindex: documents failed and stay pending", "count", pass.failed, "error", pass.firstErr)
+			idx.Logger.Warn("KG semantic reindex: documents failed and stay pending", "count", pass.failed, "skipped", pass.skipped, "error", pass.firstErr)
 		}
 	}
 	if err == nil {
@@ -264,9 +272,6 @@ func (kg *KnowledgeGraph) reindexDirtyRows(ctx context.Context, idx *kgsemantic.
 	pass.truncated = len(nodes) == knowledgeGraphSemanticReindexBacklogLimit
 	if err := kg.reindexSemanticNodes(ctx, idx, nodes, pass); err != nil {
 		return err
-	}
-	if pass.providerDown() {
-		return nil
 	}
 	edges, err := kg.loadDirtySemanticEdges(ctx, idx, kgsemantic.EdgeDirtyCondition("e"))
 	if err != nil {
@@ -361,7 +366,7 @@ func scanSemanticDirtyEdge(rows *sql.Rows) (semanticDirtyEdge, error) {
 // reindexSemanticNodes works through nodes chunk by chunk and stores the
 // progress of each chunk at once, so a later failure loses nothing.
 func (kg *KnowledgeGraph) reindexSemanticNodes(ctx context.Context, idx *kgsemantic.Index, nodes []semanticDirtyNode, pass *semanticReindexPass) error {
-	for start := 0; start < len(nodes) && !pass.providerDown(); start += kgsemantic.ReindexDocumentBatchSize {
+	for start := 0; start < len(nodes); start += kgsemantic.ReindexDocumentBatchSize {
 		chunk := nodes[start:min(start+kgsemantic.ReindexDocumentBatchSize, len(nodes))]
 		done, indexedAt, err := kg.indexSemanticNodeChunk(ctx, idx, chunk, pass)
 		if err != nil {
@@ -383,7 +388,7 @@ func (kg *KnowledgeGraph) reindexSemanticEdges(ctx context.Context, idx *kgseman
 			ready = append(ready, d)
 		}
 	}
-	for start := 0; start < len(ready) && !pass.providerDown(); start += kgsemantic.ReindexDocumentBatchSize {
+	for start := 0; start < len(ready); start += kgsemantic.ReindexDocumentBatchSize {
 		chunk := ready[start:min(start+kgsemantic.ReindexDocumentBatchSize, len(ready))]
 		done, indexedAt, err := kg.indexSemanticEdgeChunk(ctx, idx, chunk, pass)
 		if err != nil {
@@ -413,7 +418,7 @@ func (kg *KnowledgeGraph) embedSemanticDocument(ctx context.Context, idx *kgsema
 	})
 }
 
-// reuseSemanticVector takes over the stored vector when the text is the same.
+// reuseSemanticVector takes over the indexed vector when the text is the same.
 // One updated node makes all its edges dirty, and most of them did not change.
 func reuseSemanticVector(ctx context.Context, idx *kgsemantic.Index, doc *chromem.Document) bool {
 	collection := semanticCollection(idx)
@@ -428,18 +433,37 @@ func reuseSemanticVector(ctx context.Context, idx *kgsemantic.Index, doc *chrome
 	return true
 }
 
-// tryEmbed records the outcome in pass. It returns an error only when the
-// caller's context ended.
-func (kg *KnowledgeGraph) tryEmbed(ctx context.Context, idx *kgsemantic.Index, op string, doc *chromem.Document, pass *semanticReindexPass) (bool, error) {
+// reuseStoredSemanticVector takes over the vector an earlier run stored for the
+// same text.
+func reuseStoredSemanticVector(doc *chromem.Document, stored semanticStoredVector) bool {
+	if stored.hash != contentSHA256(doc.Content) {
+		return false
+	}
+	doc.Embedding = stored.vector
+	return true
+}
+
+// tryEmbed records the outcome in pass and returns where the vector came from.
+// It returns an error only when the caller's context ended.
+func (kg *KnowledgeGraph) tryEmbed(ctx context.Context, idx *kgsemantic.Index, op string, doc *chromem.Document, stored semanticStoredVector, pass *semanticReindexPass) (semanticVectorOrigin, error) {
 	if err := ctx.Err(); err != nil {
-		return false, err
+		return semanticVectorMissing, err
 	}
 	if reuseSemanticVector(ctx, idx, doc) {
-		return true, nil
+		pass.reused++
+		return semanticVectorFromIndex, nil
+	}
+	if reuseStoredSemanticVector(doc, stored) {
+		pass.reused++
+		return semanticVectorFromStore, nil
+	}
+	if pass.providerDown() {
+		pass.skipped++
+		return semanticVectorMissing, nil
 	}
 	err := kg.embedSemanticDocument(ctx, idx, op, doc)
 	if ctxErr := ctx.Err(); ctxErr != nil {
-		return false, ctxErr
+		return semanticVectorMissing, ctxErr
 	}
 	if err != nil {
 		if pass.firstErr == nil {
@@ -447,10 +471,11 @@ func (kg *KnowledgeGraph) tryEmbed(ctx context.Context, idx *kgsemantic.Index, o
 		}
 		pass.failed++
 		pass.consecutive++
-		return false, nil
+		return semanticVectorMissing, nil
 	}
 	pass.consecutive = 0
-	return true, nil
+	pass.embedded++
+	return semanticVectorFromProvider, nil
 }
 
 // indexSemanticNodeChunk embeds without a lock, then writes under MutationMu
@@ -460,6 +485,7 @@ func (kg *KnowledgeGraph) indexSemanticNodeChunk(ctx context.Context, idx *kgsem
 	ready := make([]semanticDirtyNode, 0, len(chunk))
 	docs := make(map[string]chromem.Document, len(chunk))
 	withheld := make(map[string]bool)
+	stored := kg.loadSemanticNodeVectors(ctx, idx, chunk)
 	for _, d := range chunk {
 		content := ""
 		if kgsemantic.ShouldIndexNode(semanticNodeContent(d.node)) {
@@ -479,17 +505,15 @@ func (kg *KnowledgeGraph) indexSemanticNodeChunk(ctx context.Context, idx *kgsem
 			if !semanticDocumentAllowed(doc) {
 				withheld[d.node.ID] = true
 			} else {
-				ok, err := kg.tryEmbed(ctx, idx, "node_reindex", &doc, pass)
+				origin, err := kg.tryEmbed(ctx, idx, "node_reindex", &doc, stored[doc.ID], pass)
 				if err != nil {
 					return nil, "", err
 				}
-				if !ok {
+				if origin == semanticVectorMissing {
 					pass.failedNodes[d.node.ID] = true
-					if pass.providerDown() {
-						break
-					}
 					continue
 				}
+				d.indexed = semanticRowVector{content: doc.Content, vector: doc.Embedding, origin: origin}
 				docs[d.node.ID] = doc
 			}
 		}
@@ -563,6 +587,7 @@ func (kg *KnowledgeGraph) indexSemanticEdgeChunk(ctx context.Context, idx *kgsem
 	ready := make([]semanticDirtyEdge, 0, len(chunk))
 	docs := make(map[string]chromem.Document, len(chunk))
 	withheld := make(map[string]bool)
+	stored := kg.loadSemanticEdgeVectors(ctx, idx, chunk)
 	for _, d := range chunk {
 		content := kgsemantic.BuildEdgeContent(semanticEdgeContent(d.edge))
 		if content != "" {
@@ -580,16 +605,14 @@ func (kg *KnowledgeGraph) indexSemanticEdgeChunk(ctx context.Context, idx *kgsem
 			if !semanticDocumentAllowed(doc) {
 				withheld[doc.ID] = true
 			} else {
-				ok, err := kg.tryEmbed(ctx, idx, "edge_reindex", &doc, pass)
+				origin, err := kg.tryEmbed(ctx, idx, "edge_reindex", &doc, stored[doc.ID], pass)
 				if err != nil {
 					return nil, "", err
 				}
-				if !ok {
-					if pass.providerDown() {
-						break
-					}
+				if origin == semanticVectorMissing {
 					continue
 				}
+				d.indexed = semanticRowVector{content: doc.Content, vector: doc.Embedding, origin: origin}
 				docs[doc.ID] = doc
 			}
 		}
@@ -734,11 +757,14 @@ func (kg *KnowledgeGraph) loadSemanticEdgeSnapshots(ctx context.Context, edges [
 	return snapshots, nil
 }
 
-// markSemanticNodesIndexedAt clears the dirty mark of rows that are unchanged.
+// markSemanticNodesIndexedAt clears the dirty mark of rows that are unchanged
+// and stores their vectors in the same transaction.
 func (kg *KnowledgeGraph) markSemanticNodesIndexedAt(ctx context.Context, idx *kgsemantic.Index, nodes []semanticDirtyNode, indexedAt string) error {
 	if len(nodes) == 0 {
 		return nil
 	}
+	// Asked before the lock: it may wait for the embedding backend.
+	mayStore := idx.CheckVectorCache()
 	idx.ReindexMu.Lock()
 	defer idx.ReindexMu.Unlock()
 	tx, err := kg.db.BeginTx(ctx, nil)
@@ -747,10 +773,21 @@ func (kg *KnowledgeGraph) markSemanticNodesIndexedAt(ctx context.Context, idx *k
 	}
 	defer tx.Rollback()
 	for _, d := range nodes {
-		if _, err := tx.ExecContext(ctx, `UPDATE kg_nodes SET semantic_indexed_at = ?
+		result, err := tx.ExecContext(ctx, `UPDATE kg_nodes SET semantic_indexed_at = ?
 			WHERE id = ? AND updated_at = ? AND label = ? AND properties = ? AND protected = ?`,
-			indexedAt, d.node.ID, d.snapshot.updatedAt, d.snapshot.label, d.snapshot.properties, d.snapshot.protected); err != nil {
+			indexedAt, d.node.ID, d.snapshot.updatedAt, d.snapshot.label, d.snapshot.properties, d.snapshot.protected)
+		if err != nil {
 			return fmt.Errorf("complete reindexed node %s: %w", d.node.ID, err)
+		}
+		marked, err := result.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("count reindexed node %s: %w", d.node.ID, err)
+		}
+		if marked != 1 {
+			continue
+		}
+		if err := writeSemanticNodeVector(ctx, tx, idx, d.node.ID, d.indexed, mayStore); err != nil {
+			return err
 		}
 	}
 	if err := tx.Commit(); err != nil {
@@ -763,6 +800,8 @@ func (kg *KnowledgeGraph) markSemanticEdgesIndexedAt(ctx context.Context, idx *k
 	if len(edges) == 0 {
 		return nil
 	}
+	// Asked before the lock: it may wait for the embedding backend.
+	mayStore := idx.CheckVectorCache()
 	idx.ReindexMu.Lock()
 	defer idx.ReindexMu.Unlock()
 	tx, err := kg.db.BeginTx(ctx, nil)
@@ -771,15 +810,26 @@ func (kg *KnowledgeGraph) markSemanticEdgesIndexedAt(ctx context.Context, idx *k
 	}
 	defer tx.Rollback()
 	for _, d := range edges {
-		if _, err := tx.ExecContext(ctx, `
+		result, err := tx.ExecContext(ctx, `
 			UPDATE kg_edges
 			SET semantic_indexed_at = ?
 			WHERE source = ? AND target = ? AND relation = ? AND updated_at = ? AND properties = ?
 			  AND COALESCE(status,'') = ? AND COALESCE(status_reason,'') = ?
 			  AND COALESCE(superseded_by_claim_id,'') = ? AND COALESCE(retracted_at,'') = ?
 		`, indexedAt, d.edge.Source, d.edge.Target, d.edge.Relation, d.snapshot.updatedAt, d.snapshot.properties,
-			d.snapshot.status, d.snapshot.statusReason, d.snapshot.supersededByClaimID, d.snapshot.retractedAt); err != nil {
+			d.snapshot.status, d.snapshot.statusReason, d.snapshot.supersededByClaimID, d.snapshot.retractedAt)
+		if err != nil {
 			return fmt.Errorf("update semantic edge timestamp: %w", err)
+		}
+		marked, err := result.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("count reindexed edges: %w", err)
+		}
+		if marked != 1 {
+			continue
+		}
+		if err := writeSemanticEdgeVector(ctx, tx, idx, d.edge, d.indexed, mayStore); err != nil {
+			return err
 		}
 	}
 	if err := tx.Commit(); err != nil {

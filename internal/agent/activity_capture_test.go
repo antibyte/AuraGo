@@ -270,7 +270,7 @@ func TestActivityCaptureDoesNotBlockChatsDuringReindex(t *testing.T) {
 	if _, err := db.CreateCollection("long_term_memory", nil, embed); err != nil {
 		t.Fatalf("CreateCollection: %v", err)
 	}
-	if err := kg.EnableSemanticSearchShared(db, embed); err != nil {
+	if err := kg.EnableSemanticSearchShared(db, embed, nil); err != nil {
 		t.Fatalf("EnableSemanticSearchShared: %v", err)
 	}
 	// Runs before the cleanups above, so a failing test cannot hang in Close.

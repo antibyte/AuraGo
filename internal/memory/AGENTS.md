@@ -143,15 +143,27 @@ Memory retrieval, hygiene, indexing, and maintenance.
   SQLite rows and write the vectors, and marks each chunk of 25 at once, so a
   later failure or restart loses nothing. Never call the provider in a pass while
   holding `MutationMu` or `ReindexMu`, and never nest the two.
-- A failed document stays dirty with its edges; three failures in a row end the
-  pass. A stored vector is reused when the text is unchanged, because one updated
-  node makes all its edges dirty.
+- A failed document stays dirty with its edges. After three failures in a row a
+  pass stops calling the provider but still takes every vector it has, so failing
+  texts cannot keep the rest out of the index; merge indexing stops early. A
+  vector is reused when the text is unchanged, because one updated node makes all
+  its edges dirty.
+- The index lives in memory. `kg_node_vectors` and `kg_edge_vectors` are its
+  durable derived cache, keyed by row ID and checked against content hash,
+  embedding fingerprint and dimension. SQLite facts stay authoritative: triggers
+  drop the vector of a deleted or changed fact, the tables are not required by
+  the schema check, and snapshots and backups hold them empty.
+- A start with an empty index keeps the vectors; `ResetSemanticIndex` deletes
+  them. A fingerprint change after enabling turns the cache off for that index.
+  Vectors are loaded without a lock and stored in the transaction that marks the
+  row; strict writes in `finishNodeWrite` store none.
 - Code that holds the session write lock must not wait for the provider: use
   `AddNodeDeferred`, or mark the rows and call `scheduleSemanticDrain`. One
   background drain coalesces the requests. `MergeNodes` indexes only the merged
   node and its edges within a budget and leaves the rest to the drain.
 - Verify `TestActivityCaptureDoesNotBlockChatsDuringReindex` in `internal/agent`,
-  `TestKGReindex*` and `TestKGMergeNodesDoesNotReindexUnrelatedBacklog`.
+  `TestKGReindex*`, `TestKGSemanticVectors*` and
+  `TestKGMergeNodesDoesNotReindexUnrelatedBacklog`.
 
 ### Graph Search Patterns
 

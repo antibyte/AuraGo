@@ -56,8 +56,11 @@ func (kg *KnowledgeGraph) EnableSemanticSearch(cfg *config.Config) error {
 // function from the long-term memory subsystem, avoiding a second database
 // handle for the same on-disk VectorDB directory.
 //
+// fingerprint names the embedding backend of embeddingFunc; vectors are only
+// kept across restarts when it is given.
+//
 // Use this instead of EnableSemanticSearch when longTermMem.IsDisabled() == false.
-func (kg *KnowledgeGraph) EnableSemanticSearchShared(db *chromem.DB, embeddingFunc chromem.EmbeddingFunc) error {
+func (kg *KnowledgeGraph) EnableSemanticSearchShared(db *chromem.DB, embeddingFunc chromem.EmbeddingFunc, fingerprint func() string) error {
 	if db == nil {
 		return fmt.Errorf("shared db is required")
 	}
@@ -71,10 +74,10 @@ func (kg *KnowledgeGraph) EnableSemanticSearchShared(db *chromem.DB, embeddingFu
 	if kg.logger != nil {
 		kg.logger.Info("KG semantic search shared DB initialized")
 	}
-	return kg.enableSemanticSearchWithCollection(db, embeddingFunc, kg.logger)
+	return kg.enableSemanticSearch(db, embeddingFunc, fingerprint, kg.logger)
 }
 
-func (kg *KnowledgeGraph) enableSemanticSearchWithCollection(db *chromem.DB, embeddingFunc chromem.EmbeddingFunc, logger *slog.Logger) error {
+func (kg *KnowledgeGraph) enableSemanticSearch(db *chromem.DB, embeddingFunc chromem.EmbeddingFunc, fingerprint func() string, logger *slog.Logger) error {
 	if db == nil {
 		return fmt.Errorf("semantic db is required")
 	}
@@ -96,7 +99,7 @@ func (kg *KnowledgeGraph) enableSemanticSearchWithCollection(db *chromem.DB, emb
 	}
 	if collection.Count() == 0 {
 		// The shared index is now in memory; SQL facts remain authoritative.
-		if err := kg.ResetSemanticIndex(); err != nil {
+		if err := kg.markAllSemanticRowsDirty(); err != nil {
 			return err
 		}
 	}
@@ -111,8 +114,15 @@ func (kg *KnowledgeGraph) enableSemanticSearchWithCollection(db *chromem.DB, emb
 		ContentKeys:   make([]string, 0),
 	}
 
-	if err := kg.validateSemanticIndex(index); err != nil {
+	dimension, err := kg.validateSemanticIndex(index)
+	if err != nil {
 		return err
+	}
+	if fingerprint != nil {
+		// Read after the validation call: a local backend settles on first use.
+		index.Fingerprint = fingerprint
+		index.EnabledFingerprint = fingerprint()
+		index.Dimension = dimension
 	}
 	kg.semanticMu.Lock()
 	if err := kg.workerCtx.Err(); err != nil {
@@ -130,15 +140,18 @@ func (kg *KnowledgeGraph) enableSemanticSearchWithCollection(db *chromem.DB, emb
 	return nil
 }
 
-func (kg *KnowledgeGraph) validateSemanticIndex(index *kgsemantic.Index) error {
+// validateSemanticIndex returns the dimension of the provider's vectors.
+func (kg *KnowledgeGraph) validateSemanticIndex(index *kgsemantic.Index) (int, error) {
+	dimension := 0
 	err := kg.retrySemanticEmbeddingContext(kg.workerCtx, "validate", func(ctx context.Context) error {
-		_, err := index.EmbeddingFunc(ctx, "knowledge graph semantic validation")
+		vector, err := index.EmbeddingFunc(ctx, "knowledge graph semantic validation")
+		dimension = len(vector)
 		return err
 	})
 	if err != nil {
-		return fmt.Errorf("validate semantic embeddings: %w", err)
+		return 0, fmt.Errorf("validate semantic embeddings: %w", err)
 	}
-	return nil
+	return dimension, nil
 }
 
 func (kg *KnowledgeGraph) upsertSemanticNodeIndex(node Node) bool {
