@@ -104,6 +104,11 @@ type KnowledgeGraph struct {
 	lastSemanticReindex      time.Time
 	lastSemanticReindexMu    sync.Mutex
 	reindexInProgress        atomic.Bool
+	// semanticPassMu keeps reindex passes from overlapping.
+	semanticPassMu sync.Mutex
+	// The drain flags are guarded by semanticMu.
+	semanticDrainRunning   bool
+	semanticDrainRequested bool
 }
 
 const knowledgeGraphWriteTimeout = 5 * time.Second

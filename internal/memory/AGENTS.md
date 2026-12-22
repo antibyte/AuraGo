@@ -105,8 +105,15 @@ Memory retrieval, hygiene, indexing, and maintenance.
   cancels active and queued runs without a deletion fence; the stop response uses
   the ingress lifetime rather than the cancelled run context.
 
-- `RegisterSessionRun` registers cancellation before waiting on the store
-  write lock. `BeginSessionTurn` then acquires the per-session turn gate.
+- `RegisterSessionRun` registers cancellation, then checks the deletion fence. It
+  never takes `sessionWriteMu`: a tool or capture may hold that lock for long, and
+  every new chat of every session would wait. A later deletion cancels the
+  registered run, a running one has set `closingSessions`, a finished one left its
+  tombstone. `ResolveUserSession` serializes on `sessionResolveMu` and takes
+  `sessionWriteMu` only to wait for a running deletion. Verify
+  `TestSessionIngressDoesNotWaitForSessionWrites` and
+  `TestSessionIngressAroundRunningDeletion`.
+- `BeginSessionTurn` then acquires the per-session turn gate.
   Hold that gate from history construction through durable
   publication and delivery across Web, Desktop, AgoDesk, realtime speech,
   Telegram, WhatsApp, Discord, Rocket.Chat and agent loopback. Stop cancels
@@ -115,9 +122,7 @@ Memory retrieval, hygiene, indexing, and maintenance.
 - Keep acquisition at ingress; `ExecuteAgentLoop` must not acquire the same gate
   again. Combined release is idempotent. Independent stores and session IDs have
   independent gates. Verify `TestBeginSessionTurnRegistersQueuedRunBeforeWaitingAndStopCancelsIt`
-  and `TestBeginSessionTurnKeepsHistoryAssemblyAfterPriorPublication`. Verify
-  `TestBeginSessionTurnStopCancelsRegistrationWaitingForWriteLock` for cancellation
-  while a write still holds the lock.
+  and `TestBeginSessionTurnKeepsHistoryAssemblyAfterPriorPublication`.
 - Pending question replies complete the already running turn before acquiring
   its gate. Telegram and WhatsApp register cancellation before media
   processing, then use `LockSessionTurn` after routing any question reply.
@@ -131,6 +136,22 @@ Memory retrieval, hygiene, indexing, and maintenance.
 - Node merges retain both claim histories and prefer accepted active edges over retracted collisions. Canonical repair preserves the analysis envelope and provenance independently of graph identity. Batch large identifier lists; propagate identity-query failures before destructive writes.
 - OptimizeGraph keeps its explicit low-confidence/degree/protection policy; no implicit age threshold. Pending-write dedupe retains exhausted state and retry scheduling; enqueue does not reactivate work.
 - Verify `TestGraphCleanupRollsBackEarlierDeletesOnSQLFailure`, `TestGraphMergeKeepsAcceptedSourceAndBothClaimHistories`, `TestCanonicalRepairPreservesAnalysisEnvelope`, conflict and pending-write tests. Existing production data needs separately reviewed offline repair.
+
+### Semantic graph indexing
+
+- A reindex pass embeds without any lock. It takes `MutationMu` only to recheck the
+  SQLite rows and write the vectors, and marks each chunk of 25 at once, so a
+  later failure or restart loses nothing. Never call the provider in a pass while
+  holding `MutationMu` or `ReindexMu`, and never nest the two.
+- A failed document stays dirty with its edges; three failures in a row end the
+  pass. A stored vector is reused when the text is unchanged, because one updated
+  node makes all its edges dirty.
+- Code that holds the session write lock must not wait for the provider: use
+  `AddNodeDeferred`, or mark the rows and call `scheduleSemanticDrain`. One
+  background drain coalesces the requests. `MergeNodes` indexes only the merged
+  node and its edges within a budget and leaves the rest to the drain.
+- Verify `TestActivityCaptureDoesNotBlockChatsDuringReindex` in `internal/agent`,
+  `TestKGReindex*` and `TestKGMergeNodesDoesNotReindexUnrelatedBacklog`.
 
 ### Graph Search Patterns
 
