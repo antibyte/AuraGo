@@ -160,16 +160,17 @@ export function dropHeight(t) {
 /* One trophy slot of a view. mount() puts a live cup into `host`, release() removes it again with
  * every GPU object and the context. Calling mount() again releases the previous one first. */
 export function createTrophy({ assetURL = path => path, loadBytes } = {}) {
-    let current = null, bytes = null;
+    let current = null, bytes = null, last = null;
     const read = () => {
         bytes ||= (loadBytes || (async url => { const response = await fetch(url); if (!response.ok) throw Error('minigolf_asset'); return response.arrayBuffer(); }))(assetURL(TROPHY_MODEL))
             .catch(error => { bytes = null; throw error; });
         return bytes;
     };
-    function release() { current?.(); current = null; }
+    function release() { current?.(); current = null; last = null; }
     function mount(host, { reduced = false, animate = true, tier } = {}) {
         release();
         if (!host || tier === 'low' || typeof globalThis.WebGL2RenderingContext !== 'function') return;
+        last = { host, options: { reduced, animate, tier } };
         let disposed = false, renderer = null, frame = 0;
         const cleanups = [];
         const dispose = () => {
@@ -320,5 +321,10 @@ export function createTrophy({ assetURL = path => path, loadBytes } = {}) {
             sync();
         }
     }
-    return { mount, release };
+    // Reduced motion switched while a cup is on show: build it again, without the drop.
+    function setReduced(on) {
+        if (!current || !last || !!last.options.reduced === !!on) return;
+        mount(last.host, { ...last.options, reduced: !!on, animate: false });
+    }
+    return { mount, release, setReduced };
 }

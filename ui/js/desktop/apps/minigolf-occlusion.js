@@ -122,8 +122,10 @@ export class OcclusionPass extends Pass {
         renderer.setRenderTarget(target);
         this.quad.render(renderer);
     }
+    // Frees the render targets while the pass is off; Three creates them again on the next use.
+    release() { this.raw.dispose(); this.smooth.dispose(); }
     dispose() {
-        this.raw.dispose(); this.smooth.dispose();
+        this.release();
         this.occlude.dispose(); this.filter.dispose(); this.apply.dispose(); this.quad.dispose();
     }
 }

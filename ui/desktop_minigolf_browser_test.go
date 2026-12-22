@@ -168,7 +168,7 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 
 	// Home: one card per round kind, in a fixed order: the full round, one card per world of the manifest, then Training.
 	page.MustWait(`()=>golfFixture.inspect().menuStep==='home'`)
-	wantRounds := strings.Join(append(append([]string{"full"}, worldOrder...), "practice"), ",")
+	wantRounds := strings.Join(append([]string{"full", "practice"}, worldOrder...), ",")
 	if rounds := page.MustEval(`()=>[...document.querySelectorAll('[data-round]')].map(e=>e.dataset.round).join(',')`).Str(); rounds != wantRounds {
 		t.Fatalf("home cards are %q, want %q", rounds, wantRounds)
 	}

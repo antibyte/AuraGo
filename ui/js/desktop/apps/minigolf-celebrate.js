@@ -48,8 +48,10 @@ void main() {
     // Trail segments have butt ends and no dark rim, or every joint would show as a bead.
     if (alpha < 0.004 || (vLight.y < 0.0 && (along < 0.0 || along >= len))) discard;
     vec3 color = vColor * (vLight.y < 0.0 ? 1.1 : mix(1.15, 0.5, smoothstep(0.3, 0.9, d)));
-    gl_FragColor = vec4(color * alpha + vec3(1.0, 0.92, 0.72) * core * vLight.x, alpha * 0.86);
+    // Converted before it is weighted: the low tier encodes to sRGB right here.
+    gl_FragColor = vec4(color + vec3(1.0, 0.92, 0.72) * core * vLight.x / alpha, alpha * 0.86);
     #include <colorspace_fragment>
+    gl_FragColor.rgb *= alpha;
 }`;
 
 // Sparks as streaks along their flight. `trail` is the tail in seconds of velocity; a negative trail keeps a fixed tail.
@@ -234,8 +236,9 @@ void main() {
     float line = smoothstep(0.02, 0.1, v) * (1.0 - smoothstep(0.14, 0.3, v));
     float alpha = (band * 0.75 + line * 0.5) * grain * vTint.a * clamp(vRing.z * 2.0 - 1.0, 0.0, 1.0);
     if (alpha < 0.004) discard;
-    gl_FragColor = vec4(vTint.rgb * alpha * 1.1 + vec3(line * alpha * 0.45), alpha * 0.6);
+    gl_FragColor = vec4(vTint.rgb * 1.1 + vec3(line * 0.45), alpha * 0.6);
     #include <colorspace_fragment>
+    gl_FragColor.rgb *= alpha;
 }`;
 
 // Expanding rings that lie on the floor: the heights under a ring are probed once when it starts,
@@ -323,18 +326,19 @@ void main() {
         float a = vUv.x * 6.2831853, up = vUv.y;
         float streak = 0.62 + 0.38 * sin(a * 7.0 + sin(up * 6.0 - golfTime * 2.2) * 1.4 + golfTime * 0.9) * sin(a * 12.0 - golfTime * 1.6 - up * 3.0);
         float motes = smoothstep(0.86, 1.0, sin(a * 5.0 + 1.3) * sin(up * 17.0 - golfTime * 5.0 + a * 3.0));
-        float rise = pow(1.0 - up, 1.5) * smoothstep(0.0, 0.04, up + 0.02);
+        float rise = pow(max(0.0, 1.0 - up), 1.5) * smoothstep(0.0, 0.04, up + 0.02);
         alpha = golfAlpha * pow(vFacing, 2.2) * rise * (streak + motes * 0.7);
-        hot = pow(1.0 - up, 5.0) * 0.35 + motes * 0.3;
+        hot = pow(max(0.0, 1.0 - up), 5.0) * 0.35 + motes * 0.3;
     } else {
         // Flare on the rim of the cup: vUv.x runs from the rim outwards.
         float out1 = vUv.x;
         float petals = 0.75 + 0.25 * sin(vUv.y * 6.2831853 * 9.0 + golfTime * 1.5);
-        alpha = golfAlpha * (pow(1.0 - out1, 2.5) * petals + (1.0 - smoothstep(0.0, 0.14, out1)) * 0.6) * smoothstep(0.0, 0.03, out1 + 0.02);
+        alpha = golfAlpha * (pow(max(0.0, 1.0 - out1), 2.5) * petals + (1.0 - smoothstep(0.0, 0.14, out1)) * 0.6) * smoothstep(0.0, 0.03, out1 + 0.02);
         hot = (1.0 - smoothstep(0.0, 0.2, out1)) * 0.5;
     }
-    gl_FragColor = vec4((golfColor * 1.05 + vec3(hot)) * alpha, alpha * 0.45);
+    gl_FragColor = vec4(golfColor * 1.05 + vec3(hot), alpha * 0.45);
     #include <colorspace_fragment>
+    gl_FragColor.rgb *= alpha;
 }`;
 
 // Soft light column out of the cup with a flare on its rim.

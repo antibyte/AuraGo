@@ -474,6 +474,8 @@ export function mountGame(host, context = {}) {
         else if (target.panel === 'credits') { setPanel('credits'); view.credits(tracks, focus); }
         else if (target.panel === 'help') { setPanel('help'); view.help({ inRound: inRoundPanels() }, focus); }
         else if (target.panel === 'scorecard') showScore(false, focus);
+        // Settings or help opened during the last celebration: the hole is over, so the scorecard is due.
+        else if (round && !round.completed && round.players.every(p => p.done)) showScore();
         else { view.close(); setPanel(''); focusStage(); }
     }
     function closePanel() {

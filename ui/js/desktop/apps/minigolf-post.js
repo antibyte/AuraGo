@@ -82,7 +82,12 @@ export function createPictureFx(composer, camera) {
     composer.insertPass(occlusion, 1);
     composer.insertPass(miniature, 3);
     return {
-        setTier(level) { occlusion.enabled = miniature.allowed = level === 'high'; if (level !== 'high') miniature.enabled = false; },
+        setTier(level) {
+            occlusion.enabled = miniature.allowed = level === 'high';
+            if (level === 'high') return;
+            miniature.enabled = false;
+            occlusion.release(); miniature.release();
+        },
         setLook(look) { occlusion.setFloor(look?.water && look.water.mode !== 'void' ? look.water.level + .06 : -1000); },
         setCourse(course) { miniature.setPoints(course); },
         frame(target, ball) { miniature.frame(camera.position.distanceTo(target), ball); },

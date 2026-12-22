@@ -98,6 +98,21 @@ async function promptProblems(recipe) {
     return problems;
 }
 
+function packTotals(files) {
+    const totals = { sfx: 0, music: 0 };
+    for (const file of files) totals[file.path.split('/')[0]] += file.bytes;
+    return totals;
+}
+
+function sizeProblems(totals, manifestBytes) {
+    const problems = [];
+    if (manifestBytes > LIMITS.manifest) problems.push(`manifest is ${manifestBytes} bytes (limit ${LIMITS.manifest})`);
+    if (totals.sfx > LIMITS.sfx) problems.push(`SFX total ${totals.sfx} bytes exceeds ${LIMITS.sfx}`);
+    if (totals.music > LIMITS.music) problems.push(`music total ${totals.music} bytes exceeds ${LIMITS.music}`);
+    if (totals.sfx + totals.music > LIMITS.total) problems.push(`pack total ${totals.sfx + totals.music} bytes exceeds ${LIMITS.total}`);
+    return problems;
+}
+
 async function check() {
     const { recipe, jobs } = await loadRecipe();
     const problems = [];
@@ -106,7 +121,6 @@ async function check() {
     const manifestFile = path.join(outDir, 'manifest.json');
     const raw = await fs.readFile(manifestFile).catch(error => fail(`Cannot read ${rel(manifestFile)} (${error.message}); run with --write --sources <dir>`));
     const manifest = JSON.parse(raw.toString('utf8'));
-    if (raw.length > LIMITS.manifest) bad(`manifest is ${raw.length} bytes (limit ${LIMITS.manifest})`);
     if (manifest.version !== 1) bad('manifest version must be 1');
     if (JSON.stringify(manifest.sources) !== JSON.stringify(recipe.sources)) bad('manifest sources differ from sources.json');
     const licenseOf = id => recipe.sources.find(source => source.id === id)?.license;
@@ -122,14 +136,14 @@ async function check() {
     const files = manifest.files ?? [];
     const describe = list => list.map(file => [file.path, file.source, file.member].join(' | ')).join('\n');
     if (describe(files) !== describe(jobs)) bad('manifest files do not match the sources.json recipe');
-    const totals = { sfx: 0, music: 0 };
+    const present = [];
     const vorbisId = Buffer.from([1, ...Buffer.from('vorbis')]);
     for (const file of files) {
         if (!PATH_RE.test(file.path)) { bad(`invalid path ${file.path}`); continue; }
         if (file.license !== licenseOf(file.source)) bad(`${file.path}: license must be ${licenseOf(file.source)}`);
         const bytes = await fs.readFile(path.join(outDir, file.path)).catch(() => null);
         if (!bytes) { bad(`${file.path}: file is missing`); continue; }
-        totals[file.path.split('/')[0]] += bytes.length;
+        present.push({ path: file.path, bytes: bytes.length });
         if (bytes.length !== file.bytes || sha256(bytes) !== file.sha256) bad(`${file.path}: size or SHA-256 differs from the manifest`);
         if (bytes.toString('latin1', 0, 4) !== 'OggS' || !bytes.subarray(0, 64).includes(vorbisId)) bad(`${file.path}: not an Ogg Vorbis file`);
         if (!(file.seconds > 0)) bad(`${file.path}: invalid duration`);
@@ -139,9 +153,8 @@ async function check() {
     if (music.join('\n') !== expectedMusic.join('\n')) bad('manifest music list does not match sources.json');
     const listed = new Set(files.map(file => file.path));
     for (const found of await listOgg(outDir)) if (!listed.has(found)) bad(`${found}: not listed in the manifest (stale file)`);
-    if (totals.sfx > LIMITS.sfx) bad(`SFX total ${totals.sfx} bytes exceeds ${LIMITS.sfx}`);
-    if (totals.music > LIMITS.music) bad(`music total ${totals.music} bytes exceeds ${LIMITS.music}`);
-    if (totals.sfx + totals.music > LIMITS.total) bad(`pack total ${totals.sfx + totals.music} bytes exceeds ${LIMITS.total}`);
+    const totals = packTotals(present);
+    bad_all(sizeProblems(totals, raw.length));
     if (problems.length) fail(`audio pack verification failed:\n  - ${problems.join('\n  - ')}`);
     console.log(`AuraGolf audio verified: ${files.length} files, SFX ${totals.sfx} bytes, music ${totals.music} bytes`);
 }
@@ -239,6 +252,9 @@ async function encode(job, input, dest, stage) {
     return { peak, gain };
 }
 
+// Windows may still hold a file for a moment after ffmpeg has ended.
+const RETRY = { maxRetries: 5, retryDelay: 200 };
+
 async function write(sourcesDir) {
     const { recipe, jobs } = await loadRecipe();
     const version = run('ffmpeg', ['-hide_banner', '-version']);
@@ -259,16 +275,20 @@ async function write(sourcesDir) {
         }
         // Jobs are independent; the manifest is assembled in recipe order afterwards.
         const results = new Array(jobs.length);
-        let next = 0;
-        await Promise.all(Array.from({ length: Math.max(2, Math.min(8, os.cpus().length >> 1)) }, async () => {
-            while (next < jobs.length) {
+        let next = 0, failed = null;
+        // Every worker finishes before the temp folder goes away; after a failure no new job starts.
+        await Promise.allSettled(Array.from({ length: Math.max(2, Math.min(8, os.cpus().length >> 1)) }, async () => {
+            while (!failed && next < jobs.length) {
                 const i = next++;
                 const dest = path.join(staged, jobs[i].path);
-                const levels = await encode(jobs[i], inputs[i], dest, path.join(tmp, `stage-${i}.wav`));
-                await fs.rm(path.join(tmp, `stage-${i}.wav`));
-                results[i] = { ...levels, bytes: await fs.readFile(dest) };
+                try {
+                    const levels = await encode(jobs[i], inputs[i], dest, path.join(tmp, `stage-${i}.wav`));
+                    await fs.rm(path.join(tmp, `stage-${i}.wav`), RETRY);
+                    results[i] = { ...levels, bytes: await fs.readFile(dest) };
+                } catch (error) { failed ??= error; }
             }
         }));
+        if (failed) throw failed;
         jobs.forEach((job, i) => {
             const source = recipe.sources.find(candidate => candidate.id === job.source);
             const { peak, gain, bytes } = results[i];
@@ -278,15 +298,18 @@ async function write(sourcesDir) {
             else manifest.music.push({ id: job.id, file: job.path, title: job.title, author: job.author, seconds });
             console.log(`${job.path.padEnd(34)} ${String(bytes.length).padStart(8)} B ${seconds.toFixed(3).padStart(8)} s  peak ${peak.toFixed(2)} dB, gain ${gain.toFixed(2)} dB`);
         });
-        // Replace the shipped pack only after every file was produced.
+        // Replace the shipped pack only after every file was produced and the new pack is within its limits.
+        const text = JSON.stringify(manifest, null, 2) + '\n';
+        const oversize = sizeProblems(packTotals(manifest.files), Buffer.byteLength(text));
+        if (oversize.length) fail(`the new pack is too large, the shipped one is unchanged:\n  - ${oversize.join('\n  - ')}`);
         for (const folder of ['sfx', 'music']) {
             await fs.mkdir(path.join(outDir, folder), { recursive: true });
             for (const name of await fs.readdir(path.join(outDir, folder))) if (name.endsWith('.ogg')) await fs.rm(path.join(outDir, folder, name));
         }
         for (const file of manifest.files) await fs.copyFile(path.join(staged, file.path), path.join(outDir, file.path));
-        await fs.writeFile(path.join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+        await fs.writeFile(path.join(outDir, 'manifest.json'), text);
     } finally {
-        await fs.rm(tmp, { recursive: true, force: true });
+        await fs.rm(tmp, { recursive: true, force: true, ...RETRY });
     }
     await check();
 }
