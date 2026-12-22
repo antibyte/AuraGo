@@ -120,13 +120,16 @@ void swSurfaceShade(){
     float m=setB<0.01?0.0:setB>0.99?1.0:smoothstep(0.4,0.6,setB+(b.h-a.h)*0.6);
     rockCol=mix(a.col,b.col,m);float h=mix(a.h,b.h,m);
     // The grain calms down with distance: seen from afar the big forms draw the face, not the texture.
-    float calm=smoothstep(8.0,70.0,dist);
-    rockBump=mix(a.bump,b.bump*0.45,m)*mix(0.9,0.3,calm);rockRough=max(mix(a.rough,b.rough,m),0.78);rockAo=mix(a.ao,b.ao,m);
+    float calm=smoothstep(6.0,48.0,dist);
+    rockBump=mix(a.bump,b.bump*0.45,m)*mix(0.9,0.2,calm);rockRough=max(mix(a.rough,b.rough,m),0.78);rockAo=mix(a.ao,b.ao,m);
     // Big fractures and ledges: the same stone, several times larger. This is what reads from far away.
-    SwRock big=swTri(0.0,p.yxz*0.0+p+vec3(13.0,5.0,29.0),23.0,tw);
+    // Pressed flat, so the fractures lie along the beds instead of covering the face with knobs.
+    vec3 fullX=swDx,fullY=swDy;swDx.y*=2.1;swDy.y*=2.1;
+    SwRock big=swTri(0.0,p*vec3(1.0,2.1,1.0)+vec3(13.0,5.0,29.0),29.0,tw);
+    swDx=fullX;swDy=fullY;
     float grain=swLum(big.col)/max(swLum(swMean(0.0)),0.01);
     rockCol*=mix(1.0,clamp(grain,0.4,1.5),0.75);
-    rockBump+=big.bump*mix(1.45,1.05,calm);rockAo*=mix(1.0,big.ao,0.8);h=mix(h,big.h,0.35);
+    rockBump+=big.bump*vec3(0.8,1.25,0.8)*mix(1.3,0.95,calm);rockAo*=mix(1.0,big.ao,0.8);h=mix(h,big.h,0.35);
 #if SW_Q>=2
     float close=1.0-smoothstep(5.0,14.0,dist);
     if(close>0.0){
@@ -138,7 +141,7 @@ void swSurfaceShade(){
 #endif
     // Pale limestone: the palette is set here, the texture gives the variation around it.
     vec3 tone=rockCol/max(swMean(0.0),vec3(0.02));
-    rockCol=vec3(0.71,0.565,0.36)*pow(mix(vec3(swLum(tone)),tone,0.85),vec3(1.12));
+    rockCol=vec3(0.67,0.535,0.345)*pow(mix(vec3(swLum(tone)),tone,0.85),vec3(1.12));
     float bed=textureGrad(swNoise,vec2((p.x+p.z)*0.004,p.y*0.052+nMid.r*0.05),swDx.xy*0.05,swDy.xy*0.05).g;
     rockCol*=mix(vec3(1.10,1.08,1.03),vec3(0.84,0.85,0.90),smoothstep(0.38,0.68,bed));
     // Strata: thin and thick beds with a lit lip and a shadowed underside, and the joints that break them.
