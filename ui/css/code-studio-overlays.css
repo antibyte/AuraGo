@@ -42,3 +42,239 @@
 .cs-badge[data-tone="red"] { color: var(--cs-badge-red); }
 .cs-badge[data-tone="pink"] { color: var(--cs-badge-pink); }
 .cs-badge[data-tone="purple"] { color: var(--cs-badge-purple); }
+
+/* Popover: the raised surface. Inside it the surfaces move up by one step, as in a card.
+   Optional parts of the content: .cs-popover-head, .cs-popover-scroll (scrolls alone), .cs-popover-foot. */
+.desktop-body[data-scheme="light"] .cs-popover { --cs-scroll-edge: rgba(30, 45, 70, 0.13); }
+
+.cs-popover {
+    --cs-scroll-edge: rgba(0, 0, 0, 0.32);
+    --cs-field: var(--cs-isle);
+    --cs-hover: var(--cs-raise-2);
+    position: fixed;
+    z-index: var(--vd-z-modal);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: max-content;
+    max-width: calc(100vw - 16px);
+    overflow: hidden;
+    border: 1px solid var(--cs-line-2);
+    border-radius: var(--cs-radius-card);
+    background: var(--cs-raise);
+    box-shadow: var(--cs-shadow);
+    color: var(--cs-text);
+    color-scheme: var(--cs-scheme);
+    font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font);
+    text-align: left;
+    animation: cs-popover-in 0.12s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.cs-popover[data-layer="dialog"] { z-index: calc(var(--vd-z-context-menu) - 1); }
+.cs-popover[data-side="top"] { --cs-popover-from: 0 4px; }
+.cs-popover[data-side="left"] { --cs-popover-from: 4px 0; }
+.cs-popover[data-side="right"] { --cs-popover-from: -4px 0; }
+
+@keyframes cs-popover-in {
+    from { opacity: 0; translate: var(--cs-popover-from, 0 -4px); }
+}
+
+.cs-popover-body,
+.cs-popover-scroll {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    outline: 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cs-line-2) transparent;
+}
+
+/* A soft edge where a cut list goes on. The two covers scroll with the content and hide it at both ends. */
+.cs-menu > .cs-popover-body,
+.cs-popover-scroll {
+    background:
+        linear-gradient(var(--cs-raise), var(--cs-raise)) top / 100% 12px no-repeat local,
+        linear-gradient(var(--cs-raise), var(--cs-raise)) bottom / 100% 12px no-repeat local,
+        linear-gradient(to bottom, var(--cs-scroll-edge), transparent) top / 100% 12px no-repeat scroll,
+        linear-gradient(to top, var(--cs-scroll-edge), transparent) bottom / 100% 12px no-repeat scroll;
+}
+
+.cs-popover-body { display: flex; flex: 0 1 auto; flex-direction: column; }
+.cs-popover-body:has(> .cs-popover-scroll, > * > .cs-popover-scroll) { overflow: hidden; }
+.cs-popover-body > *,
+.cs-popover-head,
+.cs-popover-foot { flex: none; }
+.cs-popover-body > .cs-popover-scroll { flex: 0 1 auto; }
+
+.cs-popover-head,
+.cs-popover-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    min-height: 38px;
+    padding: 5px 12px;
+}
+
+.cs-popover-head { border-bottom: 1px solid var(--cs-line); font-weight: 600; }
+.cs-popover-foot { border-top: 1px solid var(--cs-line); color: var(--cs-muted); font-size: var(--cs-ui-small); }
+
+/* Menu */
+.cs-menu {
+    z-index: var(--vd-z-context-menu);
+    min-width: 196px;
+    max-width: min(360px, calc(100vw - 16px));
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.cs-menu > .cs-popover-body { display: block; padding: 5px; scroll-padding: 5px; }
+
+.cs-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    box-sizing: border-box;
+    min-height: calc(var(--cs-row) + 4px);
+    padding: 3px 9px;
+    border-radius: var(--cs-radius-small);
+    outline: 0;
+    color: var(--cs-soft);
+    line-height: 1.4;
+    cursor: default;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.cs-menu-item.is-active,
+.cs-menu-item[aria-expanded="true"] { background: var(--cs-raise-2); color: var(--cs-text); }
+.cs-menu-item[data-tone="danger"] { color: var(--cs-danger); }
+.cs-menu-item[data-tone="danger"].is-active { background: var(--cs-danger-soft); }
+.cs-menu-item[data-tone="ai"] > .cs-menu-lead { color: var(--cs-ai); }
+/* The reason stays readable. */
+.cs-menu-item[aria-disabled="true"] :is(.cs-menu-lead, .cs-menu-label, .cs-menu-hint, .cs-menu-detail, .cs-menu-keys, .cs-menu-check, .cs-menu-more) { opacity: 0.45; }
+
+.cs-menu-lead,
+.cs-menu-check,
+.cs-menu-more { display: grid; flex: none; place-items: center; }
+.cs-menu-lead { width: 16px; color: var(--cs-muted); }
+.cs-menu-check { width: 16px; }
+.cs-menu-more { margin-right: -4px; color: var(--cs-muted); }
+.cs-menu-item.is-active > .cs-menu-lead { color: inherit; }
+.cs-menu-item[data-tone="danger"] > .cs-menu-lead { color: inherit; }
+
+.cs-menu-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.cs-menu-label,
+.cs-menu-hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-menu-hint,
+.cs-menu-reason { color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-menu-reason { display: none; }
+
+.cs-menu-detail,
+.cs-menu-keys {
+    flex: none;
+    margin: 0 0 0 18px;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--cs-muted);
+    white-space: nowrap;
+}
+
+.cs-menu-detail { font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
+.cs-menu-keys { font: 500 10.5px/15px var(--cs-mono-font); }
+.cs-menu-detail + .cs-menu-keys { margin-left: 0; }
+
+.cs-menu-separator { height: 1px; margin: 5px 9px; background: var(--cs-line-2); }
+.cs-menu-header { padding: 6px 9px 3px; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); text-overflow: ellipsis; white-space: nowrap; }
+
+.cs-menu-tip {
+    position: fixed;
+    z-index: var(--vd-z-context-menu);
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(260px, calc(100vw - 16px));
+    padding: 5px 9px;
+    border: 1px solid var(--cs-line-2);
+    border-radius: var(--cs-radius-control);
+    background: var(--cs-raise-2);
+    box-shadow: var(--cs-shadow-md);
+    color: var(--cs-text);
+    font: 400 var(--cs-ui-small)/1.45 var(--cs-ui-font);
+    pointer-events: none;
+    animation: cs-fade-in 0.12s ease;
+}
+
+@keyframes cs-fade-in {
+    from { opacity: 0; }
+}
+
+/* Sheet: menus on a phone */
+.cs-scrim {
+    position: fixed;
+    z-index: var(--vd-z-context-menu);
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    animation: cs-fade-in 0.16s ease;
+}
+
+.cs-sheet-head { display: none; }
+
+.cs-popover[data-sheet-open] {
+    right: 0;
+    left: 0;
+    z-index: var(--vd-z-context-menu);
+    width: auto;
+    max-width: 520px;
+    margin: 0 auto;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-width: 1px 0 0;
+    border-radius: min(14px, var(--cs-corner)) min(14px, var(--cs-corner)) 0 0;
+    font-size: 14.5px;
+    animation: cs-sheet-in 0.16s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.cs-popover[data-covered] { visibility: hidden; }
+
+@keyframes cs-sheet-in {
+    from { translate: 0 40px; opacity: 0; }
+}
+
+[data-sheet-open] > .cs-sheet-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    min-height: 48px;
+    padding: 0 6px 0 16px;
+    border-bottom: 1px solid var(--cs-line);
+}
+
+[data-sheet-open] > .cs-sheet-head:has([data-sheet="back"]) { padding-left: 6px; }
+.cs-sheet-head > .cs-iconbtn { width: 40px; height: 40px; }
+.cs-sheet-title { flex: 1; min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+
+[data-sheet-open] > .cs-popover-body { padding: 6px; }
+[data-sheet-open] .cs-menu-item { gap: 12px; min-height: 46px; padding: 6px 12px; border-radius: var(--cs-radius-control); }
+[data-sheet-open] .cs-menu-header { padding: 10px 12px 4px; font-size: 12.5px; }
+[data-sheet-open] .cs-menu-separator { margin: 6px 12px; }
+[data-sheet-open] .cs-menu-reason { display: block; }
+[data-sheet-open] :is(.cs-menu-hint, .cs-menu-reason, .cs-menu-detail) { font-size: 12.5px; }
+
+/* Without a keyboard the shortcuts are only noise. */
+@media (hover: none) and (pointer: coarse) {
+    .cs-menu-keys { display: none; }
+}
+
+@media (forced-colors: active) {
+    .cs-menu-item.is-active { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
+.desktop-body[data-animations="false"] :is(.cs-popover, .cs-menu-tip, .cs-scrim) { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .cs-popover,
+    .cs-popover[data-sheet-open],
+    .cs-menu-tip,
+    .cs-scrim { animation: none; }
+}
