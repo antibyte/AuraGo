@@ -1,0 +1,243 @@
+/* Synth Studio mixer: channel strips, master section and the laid-flat channel of the Arrange dock.
+   Hardware (plates, keys, knobs, faders, meters, fields, displays) is the kit's; this sheet lays it out.
+   Kit: desktop-app-synth-studio.css. Markup: synth-studio-mixer.js. */
+
+/* ================================================================== shared by strips and the flat channel */
+.ss-app .ss-mx-knob { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; margin: 0; }
+.ss-app .ss-mx-knob > .ss-eng { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.ss-app .ss-mx-knob > .ss-val { min-width: 7ch; }
+.ss-app .ss-mx-knob > .ss-ctl-knob { margin: 1px 0; }
+
+/* name plate in the colour of the track: the track colours are light, so the lettering is dark in every finish */
+.ss-app .ss-mx-plate {
+    display: grid; grid-template: 'icon name' 18px 'kind kind' 14px / 16px minmax(0, 1fr); flex: none; align-items: center; align-content: center; column-gap: 4px;
+    width: 100%; height: 44px; min-height: 0; padding: 0 6px; border: 0; border-radius: 6px; color: #0d1014; text-align: center;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--ss-track-color) 68%, #fff), var(--ss-track-color) 42%, color-mix(in srgb, var(--ss-track-color) 82%, #000));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -1px 0 rgba(0, 0, 0, .35), 0 1px 3px rgba(0, 0, 0, .45);
+}
+.ss-app .ss-mx-plate:hover:not(:disabled) { background: linear-gradient(180deg, color-mix(in srgb, var(--ss-track-color) 54%, #fff), color-mix(in srgb, var(--ss-track-color) 88%, #fff) 42%, var(--ss-track-color)); }
+.ss-app .ss-mx-plate > svg { grid-area: icon; }
+.ss-app .ss-mx-plate strong { grid-area: name; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 12.5px/18px var(--ss-font); text-shadow: 0 1px 0 rgba(255, 255, 255, .35); }
+.ss-app .ss-mx-plate small { grid-area: kind; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 10.5px/14px var(--ss-font); }
+
+/* four effect slots in signal order */
+.ss-app .ss-mx-slots { display: flex; flex: none; flex-direction: column; gap: 3px; width: 100%; }
+.ss-app .ss-field.ss-mx-slot { width: 100%; height: 24px; min-height: 0; gap: 5px; padding: 0 5px; border-radius: 5px; font: 500 10.5px/14px var(--ss-font); text-align: left; cursor: pointer; }
+.ss-app .ss-field.ss-mx-slot:hover:not(:disabled) { background-color: color-mix(in srgb, var(--ss-ink) 10%, var(--ss-well)); }
+.ss-app .ss-mx-slot > .ss-led { width: 6px; height: 6px; }
+.ss-app .ss-mx-slot > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: -.01em; }
+.ss-app .ss-field.ss-mx-slot.is-empty { justify-content: center; color: var(--ss-ink-faint); }
+.ss-app .ss-field.ss-mx-slot.is-empty:hover:not(:disabled) { color: var(--ss-accent-text); }
+
+.ss-app .ss-mx-ms { display: flex; flex: none; justify-content: center; gap: 10px; }
+.ss-app .ss-mx-ms .ss-key { width: 30px; }
+.ss-app .ss-mx-arm { width: 9px; height: 9px; border-radius: 50%; background: var(--ss-red); box-shadow: 0 0 6px color-mix(in srgb, var(--ss-red) 70%, transparent); }
+
+.ss-app .ss-mx-db { width: 100%; height: 26px; min-height: 26px; padding: 0 4px; font-size: 12px; cursor: default; user-select: none; }
+
+/* the engraved dB scale, shared by faders and meters; --p is the position on the travel */
+.ss-app .ss-mx-scale { position: relative; display: block; font: 500 10.5px/1 var(--ss-mono-font); font-variant-numeric: tabular-nums; color: var(--ss-ink-faint); text-shadow: var(--ss-engrave); pointer-events: none; }
+.ss-app .ss-mx-scale > i { position: absolute; right: 0; top: calc(var(--ss-th, 30px) / 2 + (1 - var(--p)) * (100% - var(--ss-th, 30px))); display: flex; align-items: center; gap: 2px; height: 0; font-style: normal; white-space: nowrap; }
+.ss-app .ss-mx-scale > i::after { content: ''; width: 4px; height: 1px; background: currentColor; opacity: .8; }
+
+/* ================================================================== the deck */
+.ss-app .ss-mixer-workbench { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; overflow: hidden; padding: 6px; }
+/* The columns get their height as a number (--ss-mx-h, set by the mixer) instead of stretching: stretched, Chrome
+   lays all sixteen strips out again on every frame in which the console clock changes (6 ms against 1.6 ms). */
+.ss-app .ss-mix-channels { display: flex; flex: 1 1 0; align-items: flex-start; gap: 4px; min-height: 0; overflow: auto hidden; scroll-padding-right: 56px; }
+.ss-app .ss-mix-channels > * { height: var(--ss-mx-h, 100%); }
+.ss-app .ss-mix-strip { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 0; padding: 6px 6px 7px; }
+/* few tracks: the strips share the width and get larger meters; many tracks: they keep 112 px and scroll */
+.ss-app .ss-mix-channels > .ss-mix-strip { container: ss-strip / inline-size; flex: 1000 0 112px; max-width: 178px; }
+.ss-app .ss-mix-strip > .ss-mx-sends { display: grid; flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+.ss-app .ss-mix-strip > .ss-mx-pan { flex: none; }
+.ss-app .ss-mix-strip.is-selected {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--ss-track-color) 17%, transparent), color-mix(in srgb, var(--ss-track-color) 4%, transparent) 60%), var(--ss-sheen), var(--ss-tex);
+    box-shadow: inset 0 0 0 1px var(--ss-track-color), 0 0 0 1px color-mix(in srgb, var(--ss-track-color) 35%, #000), 0 0 10px color-mix(in srgb, var(--ss-track-color) 35%, transparent);
+}
+/* muted, or silent because another track is soloed */
+.ss-app .ss-mix-strip.is-silent :is(.ss-mx-plate, .ss-mx-meters) { filter: saturate(.25) brightness(.85); }
+
+/* fader, scale and meter pair over the whole rest of the strip */
+.ss-app .ss-mx-fader {
+    --ss-th: 30px;
+    position: relative; display: grid; flex: 1 1 0; grid-template: 'scale fader meters' minmax(0, 1fr) 'db db db' 26px / 24px 36px 20px;
+    justify-content: center; column-gap: 5px; row-gap: 5px; width: 100%; min-height: 200px; margin: 0;
+}
+.ss-app .ss-mx-fader > .ss-mx-scale { grid-area: scale; }
+.ss-app .ss-mx-fader > .ss-ctl-vfader { grid-area: fader; width: 36px; height: 100%; min-height: 0; }
+.ss-app .ss-mx-fader .ss-ctl-scale { display: none; }
+.ss-app .ss-mx-fader > .ss-mx-meters { grid-area: meters; display: flex; gap: 2px; min-height: 0; padding: calc(var(--ss-th) / 2 - 2px) 0; }
+.ss-app .ss-mx-fader > .ss-mx-meters > .ss-meter { width: 9px; height: 100%; }
+.ss-app .ss-mx-fader > .ss-mx-db { grid-area: db; }
+@container ss-strip (min-width: 134px) {
+    .ss-app .ss-mx-fader { grid-template-columns: 28px 40px 31px; column-gap: 9px; }
+    .ss-app .ss-mx-fader > .ss-ctl-vfader { width: 40px; }
+    .ss-app .ss-mx-fader > .ss-mx-meters { gap: 3px; }
+    .ss-app .ss-mx-fader > .ss-mx-meters > .ss-meter { width: 14px; }
+    .ss-app .ss-mx-fader > .ss-mx-db { font-size: 13px; }
+    .ss-app .ss-mx-ms { gap: 14px; }
+    .ss-app .ss-mx-ms .ss-key { width: 38px; }
+    .ss-app .ss-field.ss-mx-slot { gap: 7px; padding: 0 8px; font-size: 11px; }
+}
+
+/* "+ track": a slim column that stays in reach, then plain plate up to the master section */
+.ss-app .ss-mx-add { position: sticky; z-index: 6; right: 0; display: flex; flex: 0 0 48px; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0; }
+/* the plate only appears where there is room for one; a sliver of it would read as a fault */
+.ss-app .ss-mx-rest { display: flex; flex: 1 1 0; min-width: 0; container-type: inline-size; }
+.ss-app .ss-mx-rest > .ss-plate { display: none; flex: 1; padding: 0; }
+@container (min-width: 72px) { .ss-app .ss-mx-rest > .ss-plate { display: grid; place-items: center; } }
+.ss-app .ss-mx-rest b { display: none; font-size: 13px; letter-spacing: .34em; opacity: .75; }
+@container (min-width: 240px) { .ss-app .ss-mx-rest b { display: block; } }
+.ss-app .ss-mixer-empty { flex: 1; gap: 10px; }
+
+/* ================================================================== master section */
+.ss-app .ss-master-panel { position: absolute; top: 0; right: 0; bottom: 0; z-index: 22; display: flex; flex-direction: column; gap: 8px; width: min(410px, 92%); padding: 6px; overflow: hidden auto; }
+.ss-app .ss-master-panel.is-docked { position: static; flex: 0 0 clamp(368px, 29.5%, 404px); width: auto; min-width: 0; z-index: auto; gap: 0; padding: 6px 6px 6px 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.ss-app .ss-master-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
+.ss-app .ss-master-panel.is-docked .ss-master-head { display: none; }
+.ss-app .ss-master-groups { display: flex; flex: 1 0 auto; flex-direction: column; gap: 5px; }
+.ss-app .ss-master-group { display: flex; flex: none; flex-direction: column; margin: 0; padding: 4px 10px 6px; }
+.ss-app .ss-master-group > .ss-plate-head { margin-bottom: 1px; min-height: 20px; }
+.ss-app .ss-master-group .ss-mx-knob { gap: 0; }
+.ss-app .ss-master-group h4 { display: block; }
+.ss-app .ss-master-group h4::before { content: none; }
+
+/* output */
+.ss-app .ss-mx-output { flex: 1 0 auto; }
+.ss-app .ss-mx-output-body { display: grid; flex: 1; grid-template-columns: 132px minmax(0, 1fr) 76px; align-items: center; gap: 8px; }
+.ss-app .ss-master-hero > .ss-ctl-knob { width: 104px; height: 104px; }
+.ss-app .ss-master-group .ss-master-hero > .ss-mx-db { width: 108px; height: 28px; min-height: 28px; margin-top: 4px; font-size: 16px; }
+.ss-app .ss-mx-master-meter { --ss-th: 4px; display: grid; grid-template: 'scale meters' minmax(0, 1fr) '. sides' 13px / 24px auto; justify-content: center; align-self: stretch; column-gap: 4px; row-gap: 2px; min-height: 130px; }
+.ss-app .ss-mx-master-meter > .ss-mx-scale { grid-area: scale; }
+.ss-app .ss-mx-master-meter > .ss-mx-meters { grid-area: meters; display: flex; gap: 3px; min-height: 0; }
+.ss-app .ss-mx-master-meter .ss-meter { width: 22px; height: 100%; }
+.ss-app .ss-mx-sides { grid-area: sides; display: flex; gap: 3px; }
+.ss-app .ss-mx-sides > i { width: 22px; text-align: center; font-style: normal; }
+.ss-app .ss-mx-output-side { display: flex; flex-direction: column; align-items: center; justify-content: space-between; align-self: stretch; gap: 6px; padding: 4px 0 12px; }
+.ss-app .ss-mx-output-side > .ss-mx-knob { max-width: 100%; }
+.ss-app .ss-mx-output-side .ss-eng { text-align: center; white-space: normal; }
+.ss-app .ss-mx-clip { width: 68px; gap: 6px; padding: 0 6px; }
+.ss-app .ss-mx-clip.is-clipped { color: color-mix(in srgb, var(--ss-red) 45%, var(--ss-key-ink)); }
+
+/* display glass of the two curves: the drawing follows the colours of the glass */
+.ss-app .ss-mx-screen > .ss-curve { height: 100%; border: 0; border-radius: inherit; background: none; box-shadow: none; }
+.ss-app .ss-mx-screen .ss-curve-grid line { stroke: var(--ss-grid); }
+.ss-app .ss-mx-screen .ss-curve-grid .ss-curve-zero { stroke: color-mix(in srgb, var(--ss-lcd) 32%, transparent); }
+.ss-app .ss-mx-screen .ss-curve-line { stroke: var(--ss-lcd); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ss-lcd) 60%, transparent)); }
+
+.ss-app .ss-mx-eq { flex: 1 0 auto; }
+.ss-app .ss-mx-eq > .ss-mx-screen { flex: 1 0 56px; margin-bottom: 4px; }
+.ss-app .ss-mx-screen > small { position: absolute; z-index: 1; bottom: 2px; left: calc(var(--x) * 100%); translate: 3px 0; font: 500 10.5px/1 var(--ss-mono-font); color: var(--ss-lcd-dim); pointer-events: none; }
+.ss-app .ss-mx-handle { position: absolute; z-index: 3; left: calc(var(--x) * 100%); top: calc(var(--y, .5) * 100%); width: 24px; height: 24px; translate: -50% -50%; cursor: ns-resize; touch-action: none; user-select: none; }
+.ss-app .ss-mx-handle::after { content: ''; position: absolute; left: 7px; top: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--ss-lcd); box-shadow: 0 0 0 2px rgba(0, 0, 0, .65), 0 0 8px var(--ss-lcd); }
+.ss-app .ss-mx-handle:is(:hover, .is-dragging)::after { background: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--ss-lcd) 40%, transparent), 0 0 10px var(--ss-lcd); }
+
+.ss-app .ss-mx-row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* compressor: transfer curve and gain reduction beside the knobs */
+.ss-app .ss-mx-comp-body { display: grid; grid-template-columns: 122px minmax(0, 1fr); align-items: center; gap: 8px; }
+.ss-app .ss-mx-transfer { display: grid; grid-template: 'screen gr' 108px 'name value' 16px / 108px 10px; align-items: center; gap: 4px; }
+.ss-app .ss-mx-transfer > .ss-mx-screen { grid-area: screen; height: 100%; }
+.ss-app .ss-mx-transfer svg { fill: none; }
+.ss-app .ss-mx-transfer path { fill: none; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ss-app .ss-mx-unity { stroke: color-mix(in srgb, var(--ss-lcd) 28%, transparent); stroke-dasharray: 3 3; }
+.ss-app .ss-mx-threshold { stroke: color-mix(in srgb, var(--ss-meter-warn, #ffb454) 70%, transparent); stroke-dasharray: 2 3; }
+.ss-app .ss-mx-transfer path.ss-mx-curve { stroke: var(--ss-lcd); stroke-width: 2; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ss-lcd) 60%, transparent)); }
+.ss-app .ss-mx-gr { grid-area: gr; height: 100%; }
+/* the reduction grows downwards: the meter turned on its head, all in amber */
+.ss-app .ss-mx-gr > .ss-meter { --ss-lcd: var(--ss-meter-warn, #ffb454); --ss-meter-clip: var(--ss-meter-warn, #ffb454); width: 100%; height: 100%; rotate: 180deg; }
+.ss-app .ss-mx-transfer > .ss-eng { grid-area: name; justify-self: start; }
+.ss-app .ss-mx-transfer > .ss-val { grid-area: value; grid-column: 1 / -1; justify-self: end; }
+.ss-app .ss-mx-comp-knobs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 1px; }
+.ss-app .ss-mx-comp-knobs > .ss-mx-knob { grid-column: span 2; }
+.ss-app .ss-mx-comp-knobs > .ss-mx-knob:nth-child(4) { grid-column: 2 / span 2; }
+
+/* reverb and echo */
+.ss-app .ss-mx-sync { display: flex; align-items: center; gap: 6px; margin: 0; }
+.ss-app .ss-mx-sync > .ss-field { width: 70px; height: 24px; }
+.ss-app .ss-mx-row4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 1px; }
+.ss-app .ss-mx-caption { display: flex; grid-column: span 2; align-items: center; gap: 6px; margin: 0 6px; }
+.ss-app .ss-mx-caption::before, .ss-app .ss-mx-caption::after { content: ''; flex: 1; height: 1px; background: var(--ss-line); box-shadow: 0 1px 0 var(--ss-plate-hi); }
+.ss-app .ss-mx-caption > b { font-weight: 600; }
+
+/* ================================================================== effect menu of an empty slot */
+
+/* ================================================================== the channel laid flat (Arrange dock) */
+.ss-app .ss-mx-empty { flex: 1; }
+.ss-app .ss-mx-channel { container: ss-channel / inline-size; flex: 1; min-height: 0; overflow: auto; padding: 8px 12px; }
+.ss-app .ss-mix-strip.is-flat { flex: none; flex-direction: row; flex-wrap: wrap; align-content: space-evenly; align-items: center; justify-content: space-between; gap: 12px 20px; width: 100%; min-height: 100%; padding: 12px 16px; }
+.ss-app .is-flat > .ss-mx-plate { width: 184px; height: 62px; grid-template-rows: 22px 16px; }
+.ss-app .is-flat > .ss-mx-slots { display: grid; flex: 1 1 260px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: auto; max-width: 420px; }
+.ss-app .is-flat .ss-mx-slot { height: 28px; }
+.ss-app .ss-mix-strip.is-flat > .ss-mx-sends { display: flex; flex: none; gap: 10px; width: auto; }
+.ss-app .is-flat .ss-mx-knob { width: 62px; }
+.ss-app .is-flat > .ss-mx-pan { flex: none; }
+.ss-app .is-flat > .ss-mx-ms { gap: 8px; }
+.ss-app .ss-mx-hfader {
+    --ss-th: 14px;
+    position: relative; display: grid; flex: 1 0 100%; grid-template-columns: max-content minmax(160px, 1fr) 96px; align-items: start; gap: 14px; margin: 0; padding: 0 0 0 2px;
+}
+.ss-app .ss-mx-hfader > .ss-eng { line-height: 24px; }
+.ss-app .ss-mx-travel { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 0 4px; }
+.ss-app .ss-mx-travel > .ss-ctl-hfader { height: 24px; }
+.ss-app .ss-mx-travel > .ss-mx-meters { display: flex; flex-direction: column; gap: 2px; padding: 0 calc(var(--ss-th) / 2 - 2px); }
+.ss-app .ss-mx-travel .ss-meter { width: 100%; height: 8px; }
+.ss-app .ss-mx-travel > .ss-mx-scale { height: 16px; }
+.ss-app .ss-mx-travel > .ss-mx-scale > i { right: auto; top: 0; left: calc(var(--ss-th) / 2 + var(--p) * (100% - var(--ss-th))); flex-direction: column-reverse; justify-content: flex-end; height: 16px; translate: -50% 0; }
+.ss-app .ss-mx-travel > .ss-mx-scale > i::after { width: 1px; height: 4px; }
+.ss-app .ss-mx-hfader > .ss-mx-db { margin-top: 6px; height: 30px; min-height: 30px; }
+
+/* room for one clean row: name, effects, sends, pan, keys, parted by engraved lines; the fader below over the full width */
+@container ss-channel (min-width: 860px) {
+    .ss-app .ss-mix-strip.is-flat { display: grid; grid-template-columns: 190px minmax(240px, 1fr) auto auto auto; gap: 14px 29px; }
+    .ss-app .is-flat > .ss-mx-slots { max-width: none; }
+    .ss-app .is-flat .ss-mx-slot { height: 30px; font-size: 11.5px; }
+    .ss-app .ss-mix-strip.is-flat > .ss-mx-sends { gap: 18px; }
+    .ss-app .is-flat > :is(.ss-mx-slots, .ss-mx-sends, .ss-mx-pan, .ss-mx-ms) { position: relative; }
+    .ss-app .is-flat > :is(.ss-mx-slots, .ss-mx-sends, .ss-mx-pan, .ss-mx-ms)::before { content: ''; position: absolute; top: 50%; left: -15px; width: 1px; height: 64px; margin-top: -32px; background: var(--ss-plate-lo); box-shadow: 1px 0 0 var(--ss-plate-hi); }
+    .ss-app .is-flat > .ss-mx-ms .ss-key { width: 38px; height: 30px; }
+    .ss-app .ss-mx-hfader { grid-column: 1 / -1; }
+}
+
+/* ================================================================== sizes */
+/* the empty mixer has its own invitation */
+.ss-app[data-mode=mix] .ss-welcome { display: none; }
+/* Below 1100 px the master section moves under the strips and the view scrolls. */
+.ss-app[data-mode=mix]:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-workspace { flex-direction: column; overflow: hidden auto; }
+.ss-app[data-mode=mix]:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-main { flex: 0 0 auto; height: 100%; min-height: 600px; }
+.ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-master-panel.is-docked { flex: none; width: 100%; overflow: visible; padding: 0 6px 6px; }
+.ss-app[data-size=mid] .is-docked .ss-master-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-mix-strip.is-flat { justify-content: space-around; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .is-flat > .ss-mx-plate { width: 100%; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-mx-hfader { grid-template-columns: minmax(0, 1fr) 90px; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-mx-hfader > .ss-eng { display: none; }
+/* a phone shows a whole strip: only the next free slot, and the mute keys beside the pan knob */
+.ss-app[data-size=phone][data-mode=mix] .ss-main { min-height: 440px; }
+.ss-app[data-size=phone] .ss-mix-channels .ss-mx-slot.is-empty ~ .ss-mx-slot.is-empty { display: none; }
+.ss-app[data-size=phone] .ss-mix-channels > .ss-mix-strip { display: grid; grid-template: auto auto auto auto minmax(0, 1fr) / 58px minmax(0, 1fr); align-items: center; }
+.ss-app[data-size=phone] .ss-mix-channels > .ss-mix-strip > :not(.ss-mx-pan, .ss-mx-ms) { grid-column: 1 / -1; }
+.ss-app[data-size=phone] .ss-mx-add { position: relative; }
+.ss-app[data-size=phone] .ss-mix-channels .ss-mx-ms { flex-direction: column; align-items: center; gap: 6px; }
+.ss-app[data-size=phone] .ss-mix-channels .ss-mx-fader { height: 100%; min-height: 150px; }
+.ss-app[data-size=phone] .ss-mx-output-body { grid-template-columns: 124px minmax(0, 1fr) 72px; gap: 4px; }
+
+@media (pointer: coarse) {
+    .ss-app .ss-field.ss-mx-slot { height: 44px; }
+    .ss-app .ss-mx-ms { gap: 6px; }
+    .ss-app .ss-mx-ms .ss-key { width: 44px; }
+    .ss-app .ss-mx-add { flex-basis: 56px; }
+    .ss-app .ss-mix-strip { overflow-y: auto; }
+    .ss-app .ss-mx-handle { width: 44px; height: 44px; }
+    .ss-app .ss-mx-handle::after { left: 17px; top: 17px; }
+}
+
+/* ================================================================== shared with other views
+   The base look of the curve drawings, which the Sound view still builds on. */
+.ss-curve { display: block; width: 100%; height: 74px; border-radius: 6px; overflow: hidden; border: 1px solid #040506; background: var(--ss-scope-bg); box-shadow: 0 0 0 1px #0b0d10, 0 1px 0 rgba(255, 255, 255, .09), inset 0 0 0 1px rgba(134, 243, 223, .18), inset 0 2px 22px #000; }
+.ss-curve-grid line { stroke: rgba(134, 243, 223, .09); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ss-curve-grid .ss-curve-sub { stroke: rgba(134, 243, 223, .04); }
+.ss-curve-grid .ss-curve-zero { stroke: rgba(134, 243, 223, .22); }
+.ss-curve-fill { stroke: none; }
+.ss-curve-line { fill: none; stroke: var(--ss-phosphor); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px var(--ss-phosphor-glow)); }
+.ss-curve-marker { stroke: var(--ss-amber); stroke-width: 1; stroke-dasharray: 3 3; opacity: .85; vector-effect: non-scaling-stroke; }

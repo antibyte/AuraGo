@@ -96,9 +96,18 @@ func TestAnthropicDeveloperInstructionsRetainOrderAndCacheBoundary(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The leading run is the system prompt; later instructions stay behind "task".
 	blocks := ant.System.([]anthropicContentBlock)
-	if len(blocks) != 2 || blocks[0].Text+blocks[1].Text != "first\n\nsecond\n\n# TURN CONTEXT\nthird\n\nfourth" || blocks[0].CacheControl == nil || blocks[1].CacheControl != nil || len(ant.Messages) != 1 || ant.Messages[0].Content != "task" {
+	if len(blocks) != 2 || blocks[0].Text != "first" || blocks[1].Text != "second" || blocks[0].CacheControl == nil || blocks[1].CacheControl != nil || len(ant.Messages) != 1 {
 		t.Fatalf("instruction order or cache boundary changed: %+v messages=%+v", blocks, ant.Messages)
+	}
+	var texts []string
+	for _, block := range ant.Messages[0].Content.([]anthropicContentBlock) {
+		texts = append(texts, block.Text)
+	}
+	want := []string{"task", DemotedSystemText("# TURN CONTEXT\nthird"), DemotedSystemText("fourth")}
+	if strings.Join(texts, "|") != strings.Join(want, "|") {
+		t.Fatalf("later instructions moved: %q", texts)
 	}
 }
 

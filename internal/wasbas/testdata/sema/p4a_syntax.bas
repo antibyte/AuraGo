@@ -10,25 +10,18 @@ End Sub
 Nudge(dx:=1, 2) ' expect: WB1032 @10:14
 Nudge dx:=1, 2 ' expect: WB1032 @11:14
 Dim n As Integer
-With n ' expect: WB4001 @13:1
-Using n ' expect: WB4001 @14:1
-SyncLock n ' expect: WB4001 @15:1
-Structure S ' expect: WB4001 @16:1
-Module M ' expect: WB4001 @17:1
-Namespace N ' expect: WB4001 @18:1
-Event Changed() ' expect: WB4001 @19:1
-RaiseEvent Changed() ' expect: WB4001 @20:1
-WithEvents w As Integer ' expect: WB4001 @21:1
-Friend Sub S1() ' expect: WB4001 @22:1
+SyncLock n ' expect: WB4001 @13:1
+Structure S ' expect: WB4001 @14:1
+Module M ' expect: WB4001 @15:1
+WithEvents w As Integer ' expect: WB4001 @16:1
+Friend Sub S1() ' expect: WB4001 @17:1
 End Sub
-Shadows Sub S2() ' expect: WB4001 @24:1
+Shadows Sub S2() ' expect: WB4001 @19:1
 End Sub
-Overloads Sub S3() ' expect: WB4001 @26:1
+Overloads Sub S3() ' expect: WB4001 @21:1
 End Sub
-NotOverridable Sub S4() ' expect: WB4001 @28:1
+NotOverridable Sub S4() ' expect: WB4001 @23:1
 End Sub
-WriteOnly Dim k As Integer ' expect: WB4001 @30:1
-n = AddressOf Nudge ' expect: WB4001 @31:5
-Sub OnTick() Handles Clock.Tick ' expect: WB4001 @32:14
+WriteOnly Dim k As Integer ' expect: WB4001 @25:1
+Sub OnTick() Handles Clock.Tick ' expect: WB4001 @26:14
 End Sub
-End With ' expect: WB4001 @34:1

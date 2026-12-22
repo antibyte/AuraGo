@@ -62,4 +62,23 @@ assert.equal(kind({ knob: true, dataset: { ssPlain: '' } }), null);
 assert.equal(kind({ knob: true }, 'number'), null);
 assert.equal(kind({}), null);
 assert.ok(C.KNOB_SELECTOR.split(',').includes('[data-macro]'), 'performance macros are drawn as knobs');
+// Knob body strips: a strip covers exactly one knurl period, so turning by a period shows the same frame.
+assert.equal(C.knobFrame(0, 10, 8), 0);
+assert.equal(C.knobFrame(1.25, 10, 8), 1, 'one eighth of the period is one frame');
+assert.equal(C.knobFrame(9.99, 10, 8), 7);
+assert.equal(C.knobFrame(10, 10, 8), 0, 'the period border wraps to the first frame');
+assert.equal(C.knobFrame(-1.25, 10, 8), 7, 'left of 12 o\'clock counts backwards without a jump');
+assert.equal(C.knobFrame(-135, 30, 16), 8);
+for (const [finish, sizes] of Object.entries(C.KIT)) {
+    for (const [size, [frames, period]] of Object.entries(sizes)) {
+        // Turning steadily advances by one frame at a time, across every period border.
+        let last = C.knobFrame(-135, period, frames);
+        for (let deg = -135; deg <= 135; deg += period / frames / 3) {
+            const frame = C.knobFrame(deg, period, frames);
+            assert.ok(frame >= 0 && frame < frames, finish + ' ' + size + ' stays inside the strip');
+            assert.ok((frame - last + frames) % frames <= 1, finish + ' ' + size + ' turns without a jump at ' + deg);
+            last = frame;
+        }
+    }
+}
 console.log('synth-studio controls ok');

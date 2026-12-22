@@ -213,3 +213,16 @@ func TestInventorySupportsProtocolNone(t *testing.T) {
 		t.Fatalf("protocol = %q, want none", got.Protocol)
 	}
 }
+
+func TestDeviceConnectHost(t *testing.T) {
+	for _, tc := range []struct{ ip, credential, name, want string }{
+		{" 10.0.0.7 ", "10.0.0.9", "nas", "10.0.0.7"},
+		{"  ", " 10.0.0.9 ", "nas", "10.0.0.9"},
+		{"", "", " nas ", "nas"},
+		{"", " ", " ", ""},
+	} {
+		if got := (DeviceRecord{IPAddress: tc.ip, Name: tc.name}).ConnectHost(tc.credential); got != tc.want {
+			t.Errorf("ConnectHost(%q, %q, %q) = %q, want %q", tc.ip, tc.credential, tc.name, got, tc.want)
+		}
+	}
+}

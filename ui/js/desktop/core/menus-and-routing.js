@@ -1654,7 +1654,7 @@
                 return;
             }
             if (typeof window.AudioPlayerApp.render === 'function') {
-                const ctx = Object.assign({}, context || {}, { esc, api, t, iconMarkup, mediaPreviewURL, mediaPreviewKind, setWindowMenus, clearWindowMenus, registerWindowCleanup, openApp, confirmDialog, promptDialog });
+                const ctx = Object.assign({}, context || {}, desktopFileDialogContext('audio-player'), { esc, api, t, iconMarkup, mediaPreviewURL, mediaPreviewKind, setWindowMenus, clearWindowMenus, registerWindowCleanup, openApp, confirmDialog, promptDialog, showContextMenu, readonly: desktopReadonly() });
                 return window.AudioPlayerApp.render(contentEl(id), id, ctx);
             }
         }
@@ -1876,7 +1876,7 @@ if (appId === 'system-info') {
                 lang: String(window.SYSTEM_LANG || document.documentElement.lang || 'en').slice(0, 2).toLowerCase(),
                 isActive: () => state.activeWindowId === id,
                 setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; },
-                openApp, confirmDialog, promptDialog, loadBootstrap, wasBasIconPreview,
+                openApp, confirmDialog, promptDialog, loadBootstrap, wasBasIconPreview, showContextMenu,
                 updateWindowContext: (winId, patch) => { updateWindowContext(winId, patch); scheduleSessionPersist(); }
             }));
         }

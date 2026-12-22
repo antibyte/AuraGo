@@ -190,8 +190,8 @@ Print v
 An element of an array or a field of a user-defined type is a variable, so it can be passed `ByRef` and it is copied back
 to its place. This is the same rule as for a plain variable.
 
-Arrays are different. An array argument is always passed by reference, and the procedure works on the same array as the
-caller, without a copy. [[arrays]] shows the complete rules.
+An array parameter shares the caller's array by default and with `ByRef`. Explicit `ByVal` gives the procedure a private
+copy with the same bounds and contents. See [[arrays]] and [[CopyArray]].
 
 ## Optional parameters
 
@@ -422,7 +422,7 @@ Print Twice(2000000000)
 - A `Sub` is called as a statement, and a `Function` is called inside an expression and gives back a value.
 - A `Function` gives its value with `Return` or by assigning to its own name.
 - `ByVal` passes a copy. `ByRef` copies the value in and copies the final value back, so the argument must have the same type.
-- An argument that is an expression gets a temporary and nothing is copied back. Arrays are always passed by reference.
+- An argument that is an expression gets a temporary and nothing is copied back. Array parameters share storage unless marked `ByVal`.
 - `Optional` parameters come last and need constant defaults. Named arguments use `:=` and may come in any order.
 - A local declared with `Dim` hides a global of the same name. `Static` locals keep their value between calls.
 - A recursive procedure needs a stopping case. Too deep a recursion is runtime error 28.

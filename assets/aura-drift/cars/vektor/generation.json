@@ -1,7 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "model": "vektor",
-  "date": "2026-12-17",
+  "date": "2026-12-22",
   "concept": {
     "service": "ElevenLabs Creative (image generation)",
     "model": "gpt-image-2.5-sunburst",
@@ -11,23 +11,24 @@
     "image_sha256": "ce3e38ed816dfef4b3ab1c9b709b860c762bd128c207a95225bd1aae1f04b3f8"
   },
   "tripo": {
-    "tool": "tripo_image_to_model",
+    "tool": "tripo_multiview_to_model",
     "family": "hd",
     "model_version": "v3.5-20261108",
-    "face_limit": 120000,
+    "face_limit": 160000,
     "texture": true,
     "pbr": true,
     "texture_quality": "detailed",
     "delight": true,
-    "model_id": "01a2841b-c667-7f3f-b7ce-fbcf656811cd",
+    "model_id": "01a29bac-fdf2-7e1c-b559-d1c802606e17",
     "export": {
       "tool": "tripo_export_model",
       "format": "glb",
       "texture_size": 4096
     },
-    "raw_mesh_sha256": "24bef22b49b5da9d476df31c6d7ed87ad9b2a003c225964546a3c2cd123de642",
-    "raw_mesh_bytes": 5895152,
-    "terms": "Generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+    "raw_mesh_sha256": "6ffb57fddb20b8726aa72a424d85b0b57904728181dadbfa680970e8720caeeb",
+    "raw_mesh_bytes": 6345356,
+    "terms": "Generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply.",
+    "geometry_quality": "detailed"
   },
   "processing": {
     "scripts": [
@@ -35,5 +36,19 @@
       "assets/aura-drift/cars/build_textures.py"
     ],
     "roster": "assets/aura-drift/cars/cars.json"
+  },
+  "views": {
+    "service": "OpenAI Codex CLI (built-in image generation, edited from the concept image)",
+    "style": "Design turnaround view of exactly the car in the attached concept picture: the same original mid-engine racing supercar with identical proportions, body lines, wheels, aero parts and colours. Orthographic technical view (very long lens, no perspective distortion), camera at the height of the middle of the car, the whole car visible, centred, wheels straight. Body panels one uniform saturated red, every aero part matte black carbon, windows dark tinted, soft even studio light without hard shadows, plain light grey background. Crisp production-quality surfacing with sharp panel gaps. No stripes, no decals, no logos, no text, no number plate, no people. Landscape picture, about 1536x1024. View: ",
+    "prompts": {
+      "back": "straight from behind, perfectly symmetrical. One slim full-width red LED light bar runs across the whole tail in a recessed glossy black panel and ends on both sides in a sharp three-segment hook. Below it black honeycomb mesh, in the centre two large round titanium exhaust tips side by side, below them a tall black carbon diffuser with six vertical fins. Above the tail the wide black carbon wing on two swan-neck mounts, set high so that the rear window is visible below it. The rear window over the engine is dark black tinted glass with four black horizontal louvre slats, framed by red body panels; roof scoop in black on top. Very wide rear tyres clearly visible on both sides.",
+      "front": "straight from the front, perfectly symmetrical. Slim angular LED headlights with a bright white light line, black honeycomb intakes, black carbon splitter, dark windscreen, black roof scoop, the wing behind the roof, black mirrors, wide front tyres visible on both sides.",
+      "left": "exact side view of the left side of the car, the front of the car points to the left of the picture. Dark side window, deep black honeycomb side intake behind the door, black carbon side skirt, black mirror, multi-spoke gunmetal wheels with low-profile slick tyres and red brake calipers, black rear wing on swan-neck mounts at the right end, black diffuser below the tail. Both wheels are perfect circles."
+    },
+    "image_sha256": {
+      "back": "c930eee12e2a8b94d37e06bbe20d98f9ddf68684b517a9add0e07955672d5d5d",
+      "front": "07281ecc5017a2255c8857ce27d2e6b0705a2fa9c8cb597019716e3a966dd0ce",
+      "left": "22df4c78a7078b3f2b50425ff8bb10a5c057a82d1257336c51df7bb2c17441fe"
+    }
   }
 }

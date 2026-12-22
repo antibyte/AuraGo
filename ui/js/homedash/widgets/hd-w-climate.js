@@ -110,7 +110,10 @@
                 for (const b of [lower, raise]) b.set(Object.assign({ disabled: disabledTemp }, common));
                 seg.set(Object.assign({ value: mode, disabled: !e || (!e.readonly && !api.can('primary', CAP_MODE)) }, common));
                 if (lamp) lamp.set({ on: action === 'heating' || action === 'cooling', text: actionWord, status: common.status });
-                api.setStatus(statusText(api, e, mode ? modeLabels[mode] : e && e.value ? String(e.value) : ''));
+                // The mode bar and the ring already say what the plain state line says, so the line leaves the card and the ring takes its room; a stale, blocked or read-only state brings it back.
+                const word = mode ? modeLabels[mode] : e && e.value ? String(e.value) : '', line = statusText(api, e, word);
+                setAttr(api.body, 'data-hd-quiet', !dead && !!mode && e.status !== 'error' && (e.pending || line === word) ? 'true' : null);
+                api.setStatus(line);
             },
             destroy() { for (const off of offSteps) off(); knob.destroy(); seg.destroy(); for (const p of others) p.destroy(); box.remove(); seg.el.remove(); }
         };
@@ -119,7 +122,7 @@
     // ---- climate/stepper and climate/scale: the target temperature as keys or as a vertical scale ----
     function setpoint(api, vertical) {
         const t = api.t;
-        let cur = null, live = () => {}, decimals = 1;
+        let cur = null, live = () => {}, decimals = 1, narrow = false, lastView = null;
         const rng = () => limitsOf(cur);
         const send = (v, phase) => sendTarget(api, cur, v, phase);
         const gate = { enabled: () => settable(api, cur), onBlocked: () => blockedTarget(api, cur), range: rng };
@@ -136,15 +139,16 @@
             box = el('div', { class: 'hd-lcol hd-cscale' }, [num.el, prim.el, nowBox]);
             live = v => num.set({ value: v, decimals });
         } else {
-            prim = E.prim.stepper({ label: api.widget.title, min: FALLBACK_MIN, max: FALLBACK_MAX, unit: DEG_C, decimals: 1, decLabel: t('homedash.climate.lower'), incLabel: t('homedash.climate.raise'),
+            prim = E.prim.stepper({ lang: api.lang, label: api.widget.title, min: FALLBACK_MIN, max: FALLBACK_MAX, unit: DEG_C, decimals: 1, decLabel: t('homedash.climate.lower'), incLabel: t('homedash.climate.raise'),
                 input: Object.assign({}, gate, { onStep: v => send(v, 'key') }) });
             box = el('div', { class: 'hd-cstep' }, [prim.el, nowBox]);
         }
         const marker = C.armMarker();
         api.body.appendChild(box); api.body.appendChild(marker);
         setAttr(api.body, 'data-hd-nodata', t('homedash.state.no_data'));
-        return {
+        const inst = {
             update(view) {
+                lastView = view;
                 const e = view.entities.primary, a = (e && e.attributes) || {}; cur = e || null;
                 const dead = !e || e.available === false || e.status === 'unavailable' || e.status === 'unknown';
                 const mode = !dead && MODES.includes(e.value) ? e.value : null, target = dead ? NaN : num_(a.temperature), current = dead ? NaN : num_(a.current_temperature);
@@ -160,11 +164,13 @@
                 now.set({ value: Number.isFinite(current) ? current : null, decimals: 1 });
                 setAttr(nowBox, 'hidden', Number.isFinite(current) ? null : '');
                 if (mark) { setAttr(mark, 'hidden', Number.isFinite(current) && !dead ? null : ''); if (Number.isFinite(current)) setVars(mark, { '--hd-cur': Math.min(1, Math.max(0, (current - r.min) / (r.max - r.min))).toFixed(4) }); }
-                const word = [mode ? modeLabels[mode] : e && e.value ? String(e.value) : '', Number.isFinite(current) ? F.valueText(current, { decimals: 1, lang: api.lang, unit: DEG_C }) : ''].filter(Boolean).join(MID_DOT);
+                const word = [mode ? modeLabels[mode] : e && e.value ? String(e.value) : '', Number.isFinite(current) ? narrow ? F.number(current, { decimals: 0, lang: api.lang }) + DEG_C.charAt(0) : F.valueText(current, { decimals: 1, lang: api.lang, unit: DEG_C }) : ''].filter(Boolean).join(MID_DOT); // one column: the whole degree
                 api.setStatus(statusText(api, e, word));
             },
+            resize(size) { const w = size && size.px && size.px.width, next = Number.isFinite(w) && w < 140; if (next !== narrow) { narrow = next; if (lastView) inst.update(lastView); } },
             destroy() { prim.destroy(); now.destroy(); if (num) num.destroy(); box.remove(); marker.remove(); }
         };
+        return inst;
     }
 
     E.widgets.register('climate', {

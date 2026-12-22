@@ -1,0 +1,27 @@
+AuraGo Aura Drift hero props (heroes-v1)
+
+These models are NOT covered by the MIT license that applies to the Aura Drift model kit in
+ui/3d/aura-drift/v1/ (see ../v1/LICENSE.txt).
+
+Provenance
+
+- Reference art: one painting per prop, made with the Codex CLI built-in image generation. The
+  prompts are kept in assets/aura-drift/heroes/<prop>/reference-prompt.txt, the prepared
+  references with a real alpha channel as assets/aura-drift/heroes/<prop>/reference.png.
+- Models: each prop is an image-to-3D mesh with its own texture, generated with Tripo Studio on a
+  personal account (HD v3.5, triangles, 60 000 face target, standard texture, no PBR, no delight).
+  Task ID, model ID, the options and the SHA-256 of the raw download are kept in
+  assets/aura-drift/heroes/<prop>/generation.json.
+- Processing: assets/aura-drift/heroes/build.py scales each mesh to its real height, builds two
+  decimated levels with new UVs, bakes base colour and a normal map from the raw mesh, adds baked
+  occlusion and thickness per vertex and quantizes normals, UVs and colours. The raw downloads stay
+  outside the repository.
+
+Terms
+
+No open-source license is granted for these files. The Tripo Studio terms of the generating account
+and the terms of the Codex CLI image generation under which the files were made apply. Check those
+terms before the models are distributed outside this repository.
+
+The GLBs and manifest.json are built by the script above. Do not edit the built files by hand; this
+notice is maintained by hand.

@@ -140,12 +140,11 @@
           let m = view.root.querySelector('[data-sd-demomenu]');
           if (!m) {
               m = root.document.createElement('div');
-              m.className = 'ss-sd-menu';
+              m.className = 'ss-menu ss-sd-menu';
               m.setAttribute('data-sd-demomenu', '');
               m.setAttribute('role', 'menu');
               m.hidden = true;
-              b.insertAdjacentElement('afterend', m);
-              if (b.parentElement) b.parentElement.classList.add('ss-sd-menu-anchor');
+              view.root.appendChild(m);
           }
           b.setAttribute('aria-haspopup', 'menu');
           return { menu: m, button: b };
@@ -179,8 +178,14 @@
               }
               ref.menu.appendChild(it);
           }
-          ref.menu.style.left = ref.button.offsetLeft + 'px';
           ref.menu.hidden = false;
+          // The panel stands under its key, measured against the app (no element in between is positioned).
+          const app = ref.button.closest('.ss-app');
+          if (app) {
+              const box = app.getBoundingClientRect(), from = ref.button.getBoundingClientRect();
+              ref.menu.style.top = Math.round(from.bottom - box.top + 6) + 'px';
+              ref.menu.style.left = Math.round(Math.max(8, Math.min(from.left - box.left, box.width - ref.menu.offsetWidth - 8))) + 'px';
+          }
           ref.button.setAttribute('aria-expanded', 'true');
           open = ref;
           const first = items(ref.menu)[0];
@@ -268,10 +273,10 @@
       }
 
       // ---- wiring ------------------------------------------------------------------------------
-      view.toolbar.addAction({ id: 'demos', label: tr('sd_demo_menu'), view: 'editor', run: (b) => toggleDemos(b) });
+      view.toolbar.addAction({ id: 'demos', label: tr('sd_demo_menu'), icon: 'demo', view: 'editor', run: (b) => toggleDemos(b) });
       if (typeof o.sendToArrange === 'function') {
-          view.toolbar.addAction({ id: 'send-arrange', label: tr('sd_arr_send'), view: 'editor', run: (b) => sendFromEditor(b) });
-          view.toolbar.addAction({ id: 'pl-send-arrange', label: tr('sd_arr_send'), view: 'player', run: (b) => sendFromPlayer(b) });
+          view.toolbar.addAction({ id: 'send-arrange', label: tr('sd_arr_send'), icon: 'send', primary: true, view: 'editor', run: (b) => sendFromEditor(b) });
+          view.toolbar.addAction({ id: 'pl-send-arrange', label: tr('sd_arr_send'), icon: 'send', primary: true, view: 'player', run: (b) => sendFromPlayer(b) });
       }
 
       listen(view.root, 'click', (e) => {

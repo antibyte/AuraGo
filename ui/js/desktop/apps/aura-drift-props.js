@@ -22,7 +22,7 @@
     const FULL_SEP = new Set(['mesa_rock', 'rock_arch', 'ice_arch', 'chalet', 'hay_barn', 'palm_oasis', 'water_tower', 'windmill_pump', 'container_stack', 'crane', 'silo', 'cooling_tower', 'smokestack', 'research_station', 'igloo', 'skyscraper_a', 'skyscraper_b', 'skyscraper_c', 'radar_dome', 'watermill', 'lighthouse', 'summit_cross', 'adobe_house', 'harbour_tower', 'wind_turbine', 'lookout_tower', 'gasometer', 'radio_mast', 'ferris_wheel', 'desert_noria', 'salt_windpump', 'forest_sawmill', 'industry_mixer', 'harbour_cargo_ship', 'glacier_hot_spring']);
     const HUG_SET = new Set(['flower_meadow', 'fern_glade', 'mushroom_cluster', 'log_pile', 'salt_crystal', 'rock_a', 'ice_block', 'geyser_pool']);
     const ARCH_ROCK = new Set(['rock_arch', 'ice_arch', 'mesa_rock', 'palm_oasis', 'geyser_pool', 'cablecar_pylon', 'pylon', 'forest_sawmill']);
-    const WATER_DRAFT = { tugboat: -0.26, fishing_boat: -0.88, buoy_cluster: -0.06, lighthouse: -0.35, harbour_cargo_ship: -1.3 };
+    const WATER_DRAFT = { tugboat: -0.26, fishing_boat: -0.88, buoy_cluster: -0.06, lighthouse: -0.35, harbour_cargo_ship: -1.3 }; const REPLACED = new Set(['ice_block', 'ice_spire', 'ice_arch', 'salt_crystal', 'pipes', 'mushroom_cluster']); /* near field: the heroes */
     /* Props whose features stand on the ground (pool water, fire pit, basin, wheels, pallet): the grounding rule sinks a prop to its lowest corner, so on a slope these would be buried. They only go where the sink stays small. */
     const SINK_LIMIT = { alpine_campfire: -0.3, glacier_hot_spring: -0.25, desert_noria: -0.5, desert_market_stall: -0.5, forest_woodcart: -0.45, industry_barrel_stack: -0.45 };
 
@@ -103,7 +103,7 @@
         for (const name of Object.keys(back)) { const b = back[name]; entries.push({ name: name, min: b.min, max: b.max, rate: b.rate, scale: b.scale, back: true, far: !!b.far }); }
         const furniture = AD.furnitureProps(track).concat(typeof AD.petDecorPlacements === 'function' ? AD.petDecorPlacements(track) : [],
             typeof AD.landmarkPlacements === 'function' ? AD.landmarkPlacements(track) : []);
-        if (AD.roadsideSites) furniture.push(...AD.roadsideSites(track));
+        furniture.push(...(AD.roadsideSites?.(track) || []), ...(AD.heroPlacements?.(track) || []).map(h => ({ x: h.x, y: h.y, r: h.r, furniture: true, reserved: true })));
         const reservedSpaces = furniture.filter(p => p.folder || p.stage || p.reserved);
         const cells = new Map();
         const cellKey = (x, y) => Math.floor(x / 16) + ',' + Math.floor(y / 16);
@@ -113,7 +113,7 @@
         function tryPlace(name, s, side, dist, x, y, opts) {
             const o = opts || {};
             const m = meta[name] || DEF_META, tags = m.tags || [];
-            const backFlag = !!o.back, sc0 = o.scale || 1;
+            const backFlag = !!o.back, sc0 = o.scale || 1; if (!backFlag && REPLACED.has(name)) return null;
             const smp = AD.sampleTrack(track, x, y);
             const clear = clamp(o.minDist || (table[name] ? table[name].min : 8), 6, 8);
             const dRoad = Math.hypot(x - smp.x, y - smp.y);
@@ -415,105 +415,8 @@
     };
 
     /* ---- brand and sign canvases ------------------------------------------------------------------- */
-    const BRANDS = [
-        { id: 'wurstwerk', name: 'WURSTWERK', tag: 'Seit gestern traditionell', a: '#d62f2f', b: '#ffd23f', icon: 'sausage' },
-        { id: 'muhmilch', name: 'MUH-MILCH', tag: 'Jetzt mit mehr Kuh', a: '#3a7bd5', b: '#ffffff', icon: 'cow' },
-        { id: 'turbotoast', name: 'TURBO-TOAST', tag: 'Heiß, schnell, krümelig', a: '#ff8a1f', b: '#2b1a10', icon: 'toast' },
-        { id: 'sofaspeed', name: 'SOFA-SPEED', tag: 'Sitzen ist das neue Rasen', a: '#7b4bd6', b: '#ffe0f2', icon: 'sofa' },
-        { id: 'gnombau', name: 'GNOMBAU AG', tag: 'Wir zwergen für Sie', a: '#2e9d4f', b: '#fff2a8', icon: 'gnome' },
-        { id: 'nebelhorn', name: 'NEBELHORN TEE', tag: 'Klingt nach Pause', a: '#1fb5b0', b: '#08323a', icon: 'cup' },
-        { id: 'entenbank', name: 'ENTENBANK', tag: 'Zinsen mit Quietsch', a: '#ffcf2a', b: '#2a2a2a', icon: 'duck' },
-        { id: 'plueschreifen', name: 'PLÜSCH-REIFEN', tag: 'Bremsen? Nee.', a: '#e8368f', b: '#1a1030', icon: 'tyre' }
-    ];
-    const SIGNS = [
-        ['cow_priority', 'Kühe haben Vorfahrt', '#ffd23f', 'cow'], ['brake_is_cowardly', 'Bremsen ist für Feiglinge', '#e03a3a', 'ban'],
-        ['sofa_lane', 'Sofa-Spur', '#3f8fe0', 'arrow'], ['gnomes_watching', 'Zwerge sehen alles', '#ffd23f', 'eye'],
-        ['no_wheelies', 'Wheelies nur nach Feierabend', '#e03a3a', 'ban'], ['speed_limit_ish', 'Tempolimit: ja', '#ffffff', 'warn'],
-        ['caution_ducks', 'Achtung: Quietscheenten', '#ffd23f', 'warn'], ['free_hugs_ahead', 'Gratis-Umarmungen 200 m', '#ff7ab8', 'heart'],
-        ['last_exit_pizza', 'Letzte Ausfahrt vor Pizza', '#3fb86a', 'arrow'], ['mind_the_gap', 'Vorsicht: Lücke', '#ffd23f', 'warn'],
-        ['drift_zone', 'Driftzone: Reifen bitte mitbringen', '#3f8fe0', 'bolt'], ['you_are_here', 'Sie sind hier', '#ffffff', 'pin'],
-        ['turn_left_maybe', 'Links abbiegen (vielleicht)', '#3fb86a', 'arrow'], ['wrong_way_fun', 'Falsch ist auch ein Weg', '#e03a3a', 'ban'],
-        ['hold_my_nitro', 'Halt mal mein Nitro', '#ffd23f', 'bolt'], ['honk_for_cow', 'Hupen erlaubt, Kuh grüßt', '#ffffff', 'cow']
-    ];
-    function icon(g, kind, cx, cy, s, ink) {
-        g.save(); g.translate(cx, cy); g.scale(s, s); g.fillStyle = ink; g.strokeStyle = ink; g.lineWidth = 0.09; g.lineCap = 'round'; g.lineJoin = 'round';
-        const ell = (x, y, rx, ry) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
-        if (kind === 'sausage') { g.lineWidth = 0.5; g.beginPath(); g.moveTo(-0.7, 0.2); g.quadraticCurveTo(0, -0.5, 0.7, 0.2); g.stroke(); }
-        else if (kind === 'cow') { ell(0, 0.05, 0.6, 0.5); g.fillStyle = '#fff'; ell(-0.5, -0.25, 0.28, 0.22); ell(0.5, -0.25, 0.28, 0.22); g.fillStyle = ink; g.fillRect(-0.35, 0.1, 0.7, 0.3); g.fillStyle = '#fff'; ell(-0.2, -0.05, 0.1, 0.1); ell(0.2, -0.05, 0.1, 0.1); }
-        else if (kind === 'toast') { g.beginPath(); g.moveTo(-0.6, 0.6); g.lineTo(-0.6, -0.2); g.quadraticCurveTo(-0.7, -0.7, -0.2, -0.65); g.lineTo(0.2, -0.65); g.quadraticCurveTo(0.7, -0.7, 0.6, -0.2); g.lineTo(0.6, 0.6); g.closePath(); g.fill(); }
-        else if (kind === 'sofa') { g.fillRect(-0.7, -0.2, 1.4, 0.55); g.fillRect(-0.55, -0.55, 1.1, 0.4); g.fillRect(-0.62, 0.35, 0.12, 0.2); g.fillRect(0.5, 0.35, 0.12, 0.2); }
-        else if (kind === 'gnome') { g.beginPath(); g.moveTo(0, -0.8); g.lineTo(0.45, 0.05); g.lineTo(-0.45, 0.05); g.closePath(); g.fill(); ell(0, 0.3, 0.3, 0.26); g.fillStyle = '#fff'; ell(0, 0.5, 0.32, 0.22); }
-        else if (kind === 'cup') { g.beginPath(); g.moveTo(-0.45, -0.1); g.lineTo(0.45, -0.1); g.lineTo(0.3, 0.55); g.lineTo(-0.3, 0.55); g.closePath(); g.fill(); g.lineWidth = 0.1; g.beginPath(); g.moveTo(-0.15, -0.55); g.quadraticCurveTo(0.1, -0.35, -0.1, -0.2); g.moveTo(0.18, -0.55); g.quadraticCurveTo(0.4, -0.35, 0.2, -0.2); g.stroke(); }
-        else if (kind === 'duck') { ell(0, 0.2, 0.55, 0.4); ell(0.25, -0.3, 0.28, 0.28); g.fillStyle = '#ff7a1a'; g.beginPath(); g.moveTo(0.45, -0.3); g.lineTo(0.85, -0.2); g.lineTo(0.45, -0.1); g.closePath(); g.fill(); }
-        else if (kind === 'tyre') { g.lineWidth = 0.26; g.beginPath(); g.arc(0, 0, 0.5, 0, 7); g.stroke(); g.lineWidth = 0.08; g.beginPath(); g.arc(0, 0, 0.15, 0, 7); g.stroke(); }
-        else if (kind === 'warn') { g.beginPath(); g.moveTo(0, -0.75); g.lineTo(0.8, 0.65); g.lineTo(-0.8, 0.65); g.closePath(); g.lineWidth = 0.14; g.stroke(); g.fillRect(-0.06, -0.3, 0.12, 0.6); ell(0, 0.46, 0.08, 0.08); }
-        else if (kind === 'ban') { g.lineWidth = 0.16; g.beginPath(); g.arc(0, 0, 0.62, 0, 7); g.stroke(); g.beginPath(); g.moveTo(-0.44, 0.44); g.lineTo(0.44, -0.44); g.stroke(); }
-        else if (kind === 'arrow') { g.beginPath(); g.moveTo(-0.7, -0.15); g.lineTo(0.1, -0.15); g.lineTo(0.1, -0.5); g.lineTo(0.75, 0); g.lineTo(0.1, 0.5); g.lineTo(0.1, 0.15); g.lineTo(-0.7, 0.15); g.closePath(); g.fill(); }
-        else if (kind === 'eye') { g.beginPath(); g.moveTo(-0.8, 0); g.quadraticCurveTo(0, -0.7, 0.8, 0); g.quadraticCurveTo(0, 0.7, -0.8, 0); g.fill(); g.fillStyle = '#fff'; ell(0, 0, 0.3, 0.3); g.fillStyle = ink; ell(0.05, 0, 0.14, 0.14); }
-        else if (kind === 'heart') { g.beginPath(); g.moveTo(0, 0.6); g.bezierCurveTo(-1, -0.1, -0.5, -0.8, 0, -0.3); g.bezierCurveTo(0.5, -0.8, 1, -0.1, 0, 0.6); g.fill(); }
-        else if (kind === 'bolt') { g.beginPath(); g.moveTo(0.15, -0.8); g.lineTo(-0.5, 0.1); g.lineTo(-0.05, 0.1); g.lineTo(-0.2, 0.8); g.lineTo(0.5, -0.15); g.lineTo(0.05, -0.15); g.closePath(); g.fill(); }
-        else if (kind === 'pin') { g.beginPath(); g.arc(0, -0.2, 0.42, Math.PI, 0); g.lineTo(0, 0.7); g.closePath(); g.fill(); g.fillStyle = '#fff'; ell(0, -0.2, 0.16, 0.16); }
-        g.restore();
-    }
-    function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
-    function drawBrand(brand, look, tag, night, accent) {
-        const c = document.createElement('canvas');
-        c.width = 640; c.height = 224;
-        const g = c.getContext('2d');
-        const bg = night ? '#0b0a16' : brand.a, fg = night ? brand.a : brand.b;
-        g.fillStyle = bg; g.fillRect(0, 0, 640, 224);
-        if (!night) {
-            const gr = g.createLinearGradient(0, 0, 0, 224);
-            gr.addColorStop(0, 'rgba(255,255,255,0.18)'); gr.addColorStop(1, 'rgba(0,0,0,0.22)');
-            g.fillStyle = gr; g.fillRect(0, 0, 640, 224);
-            g.fillStyle = brand.b; g.globalAlpha = 0.18;
-            for (let x = -224; x < 640; x += 64) { g.beginPath(); g.moveTo(x, 224); g.lineTo(x + 48, 224); g.lineTo(x + 272, 0); g.lineTo(x + 224, 0); g.fill(); }
-            g.globalAlpha = 1;
-        }
-        g.lineWidth = 10; g.strokeStyle = night ? accent : brand.b; roundRect(g, 8, 8, 624, 208, 22); g.stroke();
-        if (night) { g.shadowColor = brand.a; g.shadowBlur = 18; }
-        icon(g, brand.icon, 100, 112, 70, night ? brand.b : brand.b);
-        g.shadowBlur = night ? 22 : 0;
-        g.fillStyle = night ? '#ffffff' : brand.b; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-        let size = 64;
-        g.font = '900 ' + size + 'px "Trebuchet MS", Impact, sans-serif';
-        while (g.measureText(brand.name).width > 420 && size > 28) { size -= 3; g.font = '900 ' + size + 'px "Trebuchet MS", Impact, sans-serif'; }
-        if (night) g.fillStyle = fg;
-        g.fillText(brand.name, 196, 112);
-        g.shadowBlur = 0;
-        g.fillStyle = night ? 'rgba(255,255,255,0.88)' : brand.b;
-        let ts = 30;
-        g.font = 'italic 700 ' + ts + 'px "Trebuchet MS", sans-serif';
-        while (g.measureText(tag).width > 400 && ts > 16) { ts -= 2; g.font = 'italic 700 ' + ts + 'px "Trebuchet MS", sans-serif'; }
-        g.fillText(tag, 196, 156);
-        return c;
-    }
-    function drawSignAtlas(tr) {
-        const c = document.createElement('canvas');
-        c.width = 1024; c.height = 512;
-        const g = c.getContext('2d');
-        SIGNS.forEach((def, i) => {
-            const cx = (i % 4) * 256, cy = Math.floor(i / 4) * 128;
-            g.save(); g.translate(cx, cy); g.scale(2, 1);
-            g.fillStyle = '#e9edf2'; g.fillRect(0, 0, 128, 128);
-            g.fillStyle = '#1b2230'; roundRect(g, 4, 4, 120, 120, 14); g.fill();
-            g.fillStyle = def[2]; roundRect(g, 9, 9, 110, 110, 10); g.fill();
-            const ink = def[2] === '#ffffff' || def[2] === '#ffd23f' || def[2] === '#ff7ab8' ? '#1b2230' : '#ffffff';
-            icon(g, def[3], 64, 40, 30, ink);
-            g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
-            const words = tr('aura_drift.sign.' + def[0], def[1]).split(' ');
-            g.font = '800 15px "Trebuchet MS", sans-serif';
-            const lines = []; let line = '';
-            for (const w of words) { const test = line ? line + ' ' + w : w; if (g.measureText(test).width > 100 && line) { lines.push(line); line = w; } else line = test; }
-            lines.push(line);
-            const shown = lines.slice(0, 3);
-            shown.forEach((ln, j) => g.fillText(ln, 64, 78 + j * 17 - (shown.length - 1) * 4));
-            g.restore();
-        });
-        return c;
-    }
-
-    /* Canvas painters, exposed so the visual survey can look at the sign atlas and the brand panels. */
+    /* The painters live in aura-drift-look.js; exposed here too for the visual survey. */
+    const BRANDS = AD.boards.brands, drawBrand = AD.boards.brand, drawSignAtlas = AD.boards.atlas;
     AD.propCanvases = { atlas: drawSignAtlas, brand: drawBrand, brands: BRANDS };
 
     AD.createRoadsideShow = function (T, scene, shows, terrain) {
@@ -585,15 +488,22 @@
         const swayed = (mat, strength) => AD.foliage.shaders.swayed(wind, windAmp, mat, strength);
         const cheered = (mat, isArms) => AD.foliage.shaders.cheered(wind, mat, isArms);
 
-        function brandMaterial(srcMat, i) {
-            if (brandMats[i]) return brandMats[i];
-            const accent = (track.biome && track.biome.accent) || '#ffffff';
-            const tex = new T.CanvasTexture(drawBrand(BRANDS[i], look, tr('aura_drift.brand.' + BRANDS[i].id, BRANDS[i].tag), night, accent));
+        /* A board texture; one drawn before the mascots and the font arrived is painted again, once. */
+        function boardTexture(draw) {
+            const early = !AD.boards.ready(), canvas = draw(), tex = new T.CanvasTexture(canvas);
             tex.colorSpace = T.SRGBColorSpace; tex.flipY = false; tex.anisotropy = 4;
+            if (early) AD.boards.then(() => { if (brandTex.includes(tex) || tex === signTex) { draw(canvas); tex.needsUpdate = true; } });
+            return tex;
+        }
+        /* key = brand + AD.BRAND_COUNT * variant (the second layout with the mascot on the other side). */
+        function brandMaterial(srcMat, key) {
+            if (brandMats[key]) return brandMats[key];
+            const b = BRANDS[key % AD.BRAND_COUNT], accent = (track.biome && track.biome.accent) || '#ffffff';
+            const tex = boardTexture(into => drawBrand(b, look, tr('aura_drift.brand.' + b.id, b.tag), night, accent, key >= AD.BRAND_COUNT, into));
             const mat = srcMat.clone();
-            mat.map = tex; mat.vertexColors = false; mat.color.set(0xffffff);
-            mat.emissive = new T.Color(0xffffff); mat.emissiveMap = tex; mat.emissiveIntensity = night ? 1.5 : 0.12;
-            brandTex.push(tex); brandMats[i] = mat;
+            mat.map = tex; mat.vertexColors = false; mat.color.set(night ? 0x8c8c94 : 0xffffff);
+            mat.emissive = new T.Color(0xffffff); mat.emissiveMap = tex; mat.emissiveIntensity = night ? 0.85 : 0.12;
+            brandTex.push(tex); brandMats[key] = mat;
             return mat;
         }
 
@@ -683,7 +593,11 @@
                         part.signs = name === 'road_sign';
                         if (part.signs) continue;
                         const brandCount = new Map();
-                        for (const p of placements) if (p.biome + '/' + p.name === key) { const b = p.brand !== undefined ? p.brand : Math.floor(ihash(Math.round(p.s), 11) * AD.BRAND_COUNT); p.brand = b; brandCount.set(b, (brandCount.get(b) || 0) + 1); }
+                        for (const p of placements) if (p.biome + '/' + p.name === key) {
+                            if (p.brand === undefined) p.brand = Math.floor(ihash(Math.round(p.s), 11) * AD.BRAND_COUNT);
+                            p.face = p.brand + (glq.props >= 500 && ihash(Math.round(p.s), 13) < 0.5 ? AD.BRAND_COUNT : 0);
+                            brandCount.set(p.face, (brandCount.get(p.face) || 0) + 1);
+                        }
                         for (const [b, n] of brandCount) {
                             const mesh = new T.InstancedMesh(part.geo, brandMaterial(part.mat, b), Math.min(n, glq.props) + 2);
                             mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.name = 'face-' + name;
@@ -716,12 +630,11 @@
             if (signKind) {
                 const part = signKind.parts.find(p => p.role === 'face');
                 if (part) {
-                    signTex = new T.CanvasTexture(drawSignAtlas(tr));
-                    signTex.colorSpace = T.SRGBColorSpace; signTex.flipY = false; signTex.anisotropy = 4;
+                    signTex = boardTexture(into => drawSignAtlas(tr, into));
                     /* One material and one atlas; each sign mesh owns a 4 vertex geometry whose uv window picks its cell. */
                     const mat = part.mat.clone();
                     mat.map = signTex; mat.vertexColors = false; mat.color.set(0xffffff);
-                    mat.emissive = new T.Color(0xffffff); mat.emissiveMap = signTex; mat.emissiveIntensity = night ? 0.9 : 0.1;
+                    mat.emissive = new T.Color(0xffffff); mat.emissiveMap = signTex; mat.emissiveIntensity = night ? 0.7 : 0.1;
                     owned.push(mat);
                     for (let i = 0; i < 16; i++) {
                         const geo = part.geo.clone();
@@ -863,7 +776,7 @@
                             }
                             continue;
                         }
-                        const f = part.faces[p.brand];
+                        const f = part.faces[p.face];
                         if (f && f.count < f.mesh.instanceMatrix.count) f.mesh.setMatrixAt(f.count++, M);
                     } else if (part.mesh && part.count < part.mesh.instanceMatrix.count) {
                         if (part.role === 'rotor') live.push({ kind: 'rotor', part: part, slot: part.count, base: place.clone() });

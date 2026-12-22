@@ -19,6 +19,7 @@
             supervisor_not_wss: 'desktop.qc_remote_agent_err_not_wss',
             not_ssh_device: 'desktop.qc_remote_agent_err_not_ssh',
             ssh_auth_failed: 'desktop.qc_remote_agent_err_auth',
+            ssh_key_unusable: 'desktop.qc_ssh_key_unusable',
             ssh_unreachable: 'desktop.qc_remote_agent_err_unreachable',
             unsupported_platform: 'desktop.qc_remote_agent_err_platform',
             binary_missing: 'desktop.qc_remote_agent_err_binary',

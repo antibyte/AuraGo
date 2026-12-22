@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"aurago/internal/inventory"
+	"aurago/internal/remote"
 	"aurago/internal/security"
 
 	"github.com/pkg/sftp"
@@ -187,6 +188,9 @@ func dialSFTPClient(ctx context.Context, host string, port int, user string, sec
 		prompter = hk.prompter()
 	}
 	res, err := buildSSHConfig(user, secret, logger, prompter)
+	if errors.Is(err, remote.ErrSSHKeyUnusable) {
+		return nil, nil, newFileAccessError(http.StatusConflict, remote.CodeSSHKeyUnusable, err.Error())
+	}
 	if err != nil {
 		return nil, nil, fmt.Errorf("SSH config: %w", err)
 	}
@@ -381,13 +385,33 @@ func (f *sftpFS) Replace(_ context.Context, from, to string) error {
 	if _, ok := f.client.HasExtension("posix-rename@openssh.com"); ok {
 		return f.client.PosixRename(from, to)
 	}
-	// Plain SFTP rename refuses to overwrite: remove the target first.
-	if info, err := f.client.Lstat(to); err == nil && !info.IsDir() {
-		if err := f.client.Remove(to); err != nil {
-			return err
-		}
+	// Plain SFTP rename refuses to overwrite. Move the target aside instead of
+	// removing it, so the old content survives until the new file is in place.
+	info, err := f.client.Lstat(to)
+	if errors.Is(err, os.ErrNotExist) {
+		return f.client.Rename(from, to)
 	}
-	return f.client.Rename(from, to)
+	if err != nil {
+		return fmt.Errorf("check destination: %w", err)
+	}
+	if info.IsDir() {
+		return fmt.Errorf("destination %q is a directory", to)
+	}
+	backup := hiddenSiblingPath(to, ".bak")
+	if err := f.client.Rename(to, backup); err != nil {
+		return fmt.Errorf("move existing file aside: %w", err)
+	}
+	if err := f.client.Rename(from, to); err != nil {
+		if restoreErr := f.client.Rename(backup, to); restoreErr != nil {
+			return fmt.Errorf("%w; the previous content of %q is kept in %q (restoring it failed: %v)", err, to, backup, restoreErr)
+		}
+		return err
+	}
+	// The new file is in place: a leftover backup is not a failed write.
+	if err := f.client.Remove(backup); err != nil {
+		slog.Warn("SFTP replace: could not remove the backup file", "path", backup, "error", err)
+	}
+	return nil
 }
 
 func (f *sftpFS) Open(_ context.Context, p string) (io.ReadCloser, int64, error) {

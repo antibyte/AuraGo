@@ -68,7 +68,7 @@ func (c *checker) declareClasses(body []ast.Stmt) {
 			c.prog.ClassInfo[ct] = ci
 			c.prog.ClassDecls[d] = ci
 		case *ast.InterfaceDecl:
-			if d.Name == nil {
+			if d.Name == nil || c.genericDecl(d.Name, d.TypeParams) {
 				continue
 			}
 			it := &types.InterfaceType{Name: d.Name.Name, Module: c.prefix(), Decl: d.Name.S}
@@ -237,6 +237,27 @@ func (c *checker) restore(s checkState) {
 // resolveBases resolves Inherits and Implements of every class (WB2201-WB2204)
 // and cuts inheritance cycles, one class per cycle (WB2201 there).
 func (c *checker) resolveBases() {
+	for _, id := range c.ifaceList {
+		c.enter(id.mod)
+		for _, tr := range id.decl.Inherits {
+			t := c.resolveType(tr)
+			if t == nil {
+				continue
+			}
+			base, ok := t.(*types.InterfaceType)
+			if !ok {
+				c.report("WB2203", typeRefSpan(tr), "name", t.String())
+				continue
+			}
+			if base.DerivesFrom(id.it) {
+				c.report("WB2201", typeRefSpan(tr), "name", id.it.Name)
+				continue
+			}
+			if !containsIface(id.it.Bases, base) {
+				id.it.Bases = append(id.it.Bases, base)
+			}
+		}
+	}
 	for _, ci := range c.classList {
 		if c.instClass[ci] != nil {
 			continue
@@ -440,7 +461,7 @@ func overridden(ct *types.ClassType, am *types.Member) bool {
 func (c *checker) implementInterfaces(ct *types.ClassType) {
 	for k := ct; k != nil; k = k.Base {
 		for _, it := range k.Ifaces {
-			for _, im := range it.Members {
+			for _, im := range it.AllMembers() {
 				if impl := implementation(ct, im); impl != nil {
 					ct.Impls[im] = impl
 				} else if k == ct {

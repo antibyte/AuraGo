@@ -20,7 +20,6 @@
     const instances = new Map();
     let uidCounter = 0;
     let manualNamesPromise = null;
-
     const ICONS = {
         agent: '<path d="M7 1l1.8 5.2L14 8l-5.2 1.8L7 15l-1.8-5.2L0 8l5.2-1.8zM13 0l.8 2.2L16 3l-2.2.8L13 6l-.8-2.2L10 3l2.2-.8z"/>',
         design: '<path fill-rule="evenodd" d="M1 1.5h14v13H1zM2.5 5v8h11V5zM4 6.5h8V8H4zm0 3h4v2H4z"/>',
@@ -100,7 +99,6 @@
             return '';
         }
     }
-
     function writeStore(key, value) {
         try {
             if (value) window.localStorage.setItem(key, value);
@@ -192,7 +190,8 @@
         const agent = IDE.createAgent({ root, api, t, esc, state, openSource });
         const commands = IDE.createCommands({ root, t, state, layout, showBuffer, projectFiles, jumpTo, isBas, readStore, writeStore, getEditor: () => editor });
         const designer = IDE.createDesigner(root.querySelector('.wb-designer'), {
-            t, esc,
+            t, esc, menu: ctx.showContextMenu,
+            assets: () => state.project?.assets || (assetRoot() ? projects.listAssets(assetRoot()) : []),
             write: text => {
                 editor.setText(text, state.current);
                 onChange(text);
@@ -393,7 +392,7 @@
 
         function showBuffer(path) {
             if (state.disposed) return;
-            syncCurrent();
+            designer.flush(); syncCurrent(); // pending design edits still belong to the old buffer
             const buf = findBuffer(path);
             if (!buf) return;
             // Design edits belong to the entry file, even if a new module opens from the sidebar.
@@ -937,7 +936,7 @@
         }
 
         async function confirmDiscard(key) {
-            syncCurrent();
+            designer.flush(); syncCurrent();
             if (!dirtyBuffers().length) return true;
             if (typeof ctx.confirmDialog !== 'function') return false;
             return !!(await ctx.confirmDialog(t('wasbas.app.unsaved_title'), t(key)));
@@ -946,14 +945,14 @@
         // The window's beforeClose: a truthy answer lets the desktop close the window.
         async function confirmClose() {
             if (state.disposed) return true;
-            syncCurrent();
+            designer.flush(); syncCurrent();
             if (!dirtyBuffers().length || typeof ctx.confirmDialog !== 'function') return true;
             return !!(await ctx.confirmDialog(t('wasbas.app.unsaved_title'), t('wasbas.app.unsaved_message')));
         }
 
         // act runs one user action; an unexpected failure becomes a notice instead of an unhandled rejection.
         function act(fn) {
-            return Promise.resolve().then(fn).catch(err => {
+            return Promise.resolve().then(() => { designer.flush(); return fn(); }).catch(err => {
                 if (state.disposed || isAbort(err)) return;
                 notifyError(errorText(err));
             });
@@ -987,7 +986,7 @@
             if (event.defaultPrevented || state.disposed) return;
             const mod = event.ctrlKey || event.metaKey;
             if (root.dataset.view === 'design' && (event.key === 'F5' || (mod && event.key.toLowerCase() === 's'))) {
-                event.target.closest?.('[data-prop]')?.blur();
+                designer.flush();
             }
             if (event.key === 'F5' && !mod && !event.altKey) {
                 event.preventDefault();

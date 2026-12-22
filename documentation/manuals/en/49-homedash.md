@@ -41,7 +41,11 @@ The home page is titled **Dashboards**. If nothing has been created yet, it read
 | **Empty dashboard** | One empty page. The designer opens straight away. |
 | **Home Assistant dashboard** | One page per room with every device HomeDash can control. This option only appears when Home Assistant is available as a source. |
 
-Below that sits **Import …**, which reads an existing document from a file. The list shows per dashboard the name, the time of the last change and — if the agent saved it — the note "saved by the agent". The pin icon puts a dashboard on the desktop as an icon as well; the bin icon deletes it after a confirmation.
+Below that sits **Import …**, which reads an existing document from a file. Once there are dashboards, the same ways are in the menu of the **New dashboard** button.
+
+The list shows per dashboard a miniature of its first page in its own theme, with the name, the theme, the time of the last change and — if the agent saved it — the note "saved by the agent". The pin icon puts a dashboard on the desktop as an icon as well; the bin icon deletes it after a confirmation.
+
+While a dashboard is open, a click on its name in the title bar switches to another one. The **Look** button next to it opens the look panel over the live page, without the edit mode.
 
 ## Sources and entities
 
@@ -120,7 +124,7 @@ The edit mode opens with **Edit mode** in the window menu or with Ctrl+E. The vi
 | **Edit toolbar** | The bar on top: undo, redo, zoom, page switch, save state. |
 | **Widgets and devices** | The palette on the left with two tabs: **Devices** and **Widgets**. |
 | **Properties** | The inspector on the right with four tabs: **Actions**, **Data**, **Look**, **Options**. |
-| **Look …** | A separate panel with family, colours, spacing, grid, corner rounding and background. |
+| **Look …** | A separate panel with theme, colours, spacing, grid, corner rounding and background. |
 
 You add a widget by dragging it from the palette onto the page. Alternatively you pick one in the palette and press the Enter key; **Ctrl+V** pastes copied widgets.
 
@@ -136,7 +140,7 @@ The palette shows a small live preview for every widget type. In the **Devices**
 | Escape | Clears the selection. |
 | Drag at an edge | Changes the size; the resize handles sit on the tiles. |
 
-In the inspector you set per widget: title, icon, variant, family, numeric ranges, warning and alert threshold, decimal places, history range, the actions on tap and on hold, and a confirmation for sensitive commands.
+In the inspector you set per widget: title, icon, variant, theme, numeric ranges, warning and alert threshold, decimal places, history range, the actions on tap and on hold, and a confirmation for sensitive commands.
 
 ### Keyboard shortcuts
 
@@ -166,21 +170,38 @@ An open dashboard can only be edited in one window. If a second window opens the
 
 ## The look
 
-The look panel works on the whole page, not on single widgets. It is split into four areas:
+The look panel works on the whole dashboard, not on single widgets. Open it with **Look** in the title bar or in the edit mode. Every change shows at once and is saved automatically; when you open the panel from the title bar, **Reset** brings back the look you found. The panel is split into four areas:
 
 | Area | Setting | Values |
 | --- | --- | --- |
-| **Family** | The style of the surface | Glass, Tactile, Minimal, Instrument |
-| **Colours** | Colour mode | Desktop theme, dark, light, custom |
+| **Theme** | The style of the surface | eight themes, see below |
+| **Colours** | Colour mode | Automatic, light, dark, desktop colours, custom |
 | **Colours** | Accent, surface tint, brightness | only visible with "Custom" |
-| **Surface** | Background | Desktop theme, solid, gradient |
+| **Surface** | Background | Theme, solid, gradient |
 | **Surface** | Corner rounding | 0.5 to 1.5 as a factor on the base value |
 | **Grid** | Spacing | Compact, Balanced, Spacious |
 | **Grid** | Size on screen | Scroll, Fit to screen |
 | **Grid** | Row height | Automatic, or fixed from 48 to 200 pixels |
 | **Grid** | Close gaps on this page | a switch: the widgets move up into empty space |
 
-The four families are described in the [deep dive on the visual system](../../homedash-visual-system.md) with all colour values and states.
+### The eight themes
+
+| Theme | Character |
+| --- | --- |
+| **Glass** | Clear glass panes with soft light in front of a calm gradient |
+| **Aurora** | Dark panes with a light edge in front of northern lights |
+| **Minimal** | Paper and ink, fine lines, no shadows |
+| **Blueprint** | A technical drawing on blue film, values in pencil yellow |
+| **Tactile** | A device front with knobs, rocker switches and lit displays |
+| **Clay** | Round, matt shapes in pastels, one colour per kind of widget |
+| **Instrument** | A cockpit display with segment digits and glowing arcs |
+| **Deco** | Lacquer and brass with stepped corners |
+
+Each theme brings its own colours for light and dark. **Automatic** follows the desktop, **Light** and **Dark** fix the brightness. **Desktop colours** takes surfaces and accent from the desktop theme, **Custom** computes a palette from your accent and the surface tint. If you pick another theme while **Desktop colours** is set, the colour mode changes to **Automatic** so that you see the colours of the theme.
+
+Dashboards from earlier versions keep their colour mode, so their colours do not change.
+
+The design rules of the themes are in the [deep dive on the visual system](../../homedash-visual-system.md).
 
 ## The kiosk mode
 
@@ -367,7 +388,7 @@ You should know these points before you build a wall display or an automation ar
 - [Chapter 8](08-integrations.md) — the Home Assistant integration
 - [Chapter 14](14-security.md) — administrator rights, the vault and read-only modes
 - [Chapter 21](21-api-reference.md) — the desktop API and its rights
-- [HomeDash (deep dive)](../../homedash-visual-system.md) — the four style families, the colour tokens and the design rules
+- [HomeDash (deep dive)](../../homedash-visual-system.md) — the eight themes, the colour tokens and the design rules
 
 ---
 

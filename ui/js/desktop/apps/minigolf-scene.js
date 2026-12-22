@@ -6,11 +6,14 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
-import { createBallShadow, markBall, nameTag } from './minigolf-ball.js';
-import { createGradePass } from './minigolf-post.js';
-import { colorValue, createQualityGovernor, flagPolePivot, POWER_STOPS } from './minigolf-shared.js';
+import { createBallShadow, dressBall, nameTag } from './minigolf-ball.js';
+import { createSurfaces } from './minigolf-surface.js';
+import { createGear } from './minigolf-gear.js';
+import { createGradePass, createPictureFx } from './minigolf-post.js';
+import { colorValue, createQualityGovernor, flagPolePivot } from './minigolf-shared.js';
 import { LOOKS, lookOf, tierConfig } from './minigolf-looks.js';
-import { createIntro, hasLandscape, overviewFor } from './minigolf-camera.js';
+import { createCameraFeel, createIntro, hasLandscape, overviewFor } from './minigolf-camera.js';
+import { createAim, createStrike } from './minigolf-aim.js';
 import { buildHorizon } from './minigolf-horizon.js';
 import { landmarkLights } from './minigolf-landmark-lights.js';
 import { readColliders } from './minigolf-collision.js';
@@ -20,12 +23,11 @@ import { buildProps, createShaderState, patchMaterial } from './minigolf-props.j
 import { createKitLoader } from './minigolf-models.js';
 import { createPetDecor, createPetLoader, propBoundsOf } from './minigolf-pet-decor.js';
 import { createFx } from './minigolf-fx.js';
+import { createGround } from './minigolf-ground.js';
+import { createFlames } from './minigolf-flames.js';
 import { createPirateSeaLife } from './minigolf-sealife.js';
 import { createSceneWeather, flagFly, windFlags } from './minigolf-weather-scene.js';
 
-const [POWER_A, POWER_B, POWER_C] = POWER_STOPS.map(([, hex]) => new THREE.Color(hex));
-const powerTint = new THREE.Color();
-const HAZARD_COLOR = new THREE.Color(0xff5c52);
 // How far past the course bounds (metres) a panned view may centre.
 const PAN_MARGIN = 3;
 
@@ -47,12 +49,6 @@ function pinFlagToPole(node) {
     return { node, base: node.rotation.y, fly: flagFly(positions, pivot), yaw: 0 };
 }
 
-function powerColor(value) {
-    if (value <= .5) powerTint.copy(POWER_A).lerp(POWER_B, value * 2);
-    else powerTint.copy(POWER_B).lerp(POWER_C, (value - .5) * 2);
-    return powerTint;
-}
-
 function disposeTree(tree) {
     const geometries = new Set(), materials = new Set(), textures = new Set();
     tree.traverse(node => {
@@ -69,18 +65,12 @@ function disposeTree(tree) {
 }
 
 const DRAG_DEAD_ZONE = 14;
-// Aim dots: a chain of instanced spheres along the predicted path. The radius grows with distance so the dots keep a minimum
-// on-screen size from the overview camera and stay small in the close aim camera.
-const AIM_DOT_SPACING = .28, AIM_DOT_FIRST = .32, AIM_DOT_MAX = 96, AIM_DOT_RADIUS = .045, AIM_DOT_MAX_RADIUS = .09, AIM_DOT_MIN_PX = 2.5, TAIL_SCALE = .75, TAIL_TINT = .55;
-// The dots travel away from the ball while aiming (metres per second) and taper towards the end of the preview.
-const AIM_FLOW_SPEED = .5, AIM_TAPER = .3;
-// The power ring, the bounce mark and the end marker keep a minimum on-screen size (pixels) from the far overview camera.
-const AIM_RING_MIN_PX = 9, AIM_END_MIN_PX = 3, AIM_BOUNCE_MIN_PX = 4.5, POWER_RING_RADIUS = .7, END_RADIUS = .07, BOUNCE_RADIUS = .12;
 const FLAG_NEAR = 1.8, FLAG_FAR = 2.2, FLAG_OPEN = .6, FLAG_RATE = 1 / .25;
+// How far under the island surface the ball centre must be before the ground flies up.
+const PLUNGE_DEPTH = .2;
 // A ghost closer than this (m, horizontal) to the active ball is hidden: two ball radii and a little air.
 const GHOST_OVERLAP = .34;
-const GLIDE_TIME = .4, SHAKE_TIME = .25, POP_TIME = .3, ORBIT_SWEEP = Math.PI * 2 / 3, ORBIT_BLEND = .4;
-const SWING_DURATION = .36, SWING_IMPACT = .16, PUTTER_GRIP_Y = .82;
+const GLIDE_TIME = .4, SHAKE_TIME = .25, POP_TIME = .3, ORBIT_BLEND = .9;
 const smoothstep = t => t * t * (3 - 2 * t);
 // easeOutBack with a 1.08 overshoot
 const popEase = t => { const u = t - 1; return 1 + 2.5 * u * u * u + 1.5 * u * u; };
@@ -153,30 +143,12 @@ export function createScene(host, options) {
     const fxaa = new FXAAPass();
     const drawingBuffer = new THREE.Vector2();
     composer.addPass(renderPass); composer.addPass(bloom); composer.addPass(grade); composer.addPass(output); composer.addPass(fxaa);
-    const aimDots = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: .92, depthWrite: false }), AIM_DOT_MAX);
-    aimDots.instanceMatrix.setUsage(THREE.DynamicDrawUsage); aimDots.setColorAt(0, new THREE.Color(1, 1, 1));
-    aimDots.renderOrder = 2; aimDots.frustumCulled = false; aimDots.count = 0; aimDots.visible = false;
-    // Sampled dot centres (x, ground y, z) and whether each belongs to the tail after the first contact.
-    const aimPoints = new Float32Array(AIM_DOT_MAX * 3), aimTail = new Uint8Array(AIM_DOT_MAX), dotMatrix = new THREE.Matrix4(), dotPosition = new THREE.Vector3(), dotScale = new THREE.Vector3(), dotRotation = new THREE.Quaternion(), dotColor = new THREE.Color();
-    let aimCount = 0;
+    const picture = createPictureFx(composer, camera);
     const cupGlow = new THREE.Mesh(new THREE.RingGeometry(.35, .43, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd35a, transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false }));
     cupGlow.renderOrder = 2; cupGlow.visible = false;
-    const previewEnd = new THREE.Mesh(new THREE.SphereGeometry(END_RADIUS, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffedb3, transparent: true, opacity: .9, depthWrite: false }));
-    previewEnd.visible = false;
-    // Ring on the lane where the preview meets its first rail; the dots after it are the rebound.
-    const bounceMark = new THREE.Mesh(new THREE.RingGeometry(BOUNCE_RADIUS - .03, BOUNCE_RADIUS, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false }));
-    bounceMark.renderOrder = 2; bounceMark.visible = false;
-    let preview = null, previewDirty = false, lastPreviewPower = -1;
-    const forward = new THREE.Vector3();
-    const powerRing = new THREE.Mesh(new THREE.RingGeometry(.56, .7, 48), new THREE.MeshBasicMaterial({ color: 0xdf914f, transparent: true, opacity: .85, side: THREE.DoubleSide, depthWrite: false }));
-    powerRing.rotation.x = -Math.PI / 2;
-    powerRing.visible = false;
     const restMark = new THREE.Mesh(new THREE.RingGeometry(.24, .32, 32), new THREE.MeshBasicMaterial({ color: 0xdf914f, transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false }));
     restMark.rotation.x = -Math.PI / 2;
     restMark.visible = false;
-    const pullGeom = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-    const pullLine = new THREE.Line(pullGeom, new THREE.LineBasicMaterial({ color: 0xdf914f, transparent: true, opacity: .72, depthWrite: false }));
-    pullLine.renderOrder = 2; pullLine.frustumCulled = false; pullLine.visible = false;
     // Show a small locator behind opaque tunnels or loops. Reversing the
     // depth test leaves the visible ball untouched, without a scene raycast.
     const sides = 32, locatorGeometry = new THREE.RingGeometry(.42, 1, sides, 3);
@@ -195,25 +167,29 @@ export function createScene(host, options) {
     locator.renderOrder = 4;
     scene.add(locator);
     const blob = createBallShadow();
-    scene.add(aimDots, cupGlow, previewEnd, bounceMark, powerRing, restMark, pullLine, blob);
+    scene.add(cupGlow, restMark, blob);
+    const aim = createAim(scene, pixelsPerMeter), strike = createStrike(), feel = createCameraFeel(camera);
+    const focusPoint = new THREE.Vector3();
+    const feelState = { target: controls.target, ball: null, velocity: null, lead: false, cup: null, drama: false };
+    let sunk = false, preview = null;
+    const forward = new THREE.Vector3();
     const ball = new THREE.Group();
     scene.add(ball);
     const ghosts = new THREE.Group();
     scene.add(ghosts);
-    const ray = new THREE.Raycaster(), groundRay = new THREE.Raycaster(), pointer = new THREE.Vector2(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-    const hit = new THREE.Vector3(), puttOffset = new THREE.Vector3(), groundOrigin = new THREE.Vector3(), downDir = new THREE.Vector3(0, -1, 0), groundProbe = new THREE.Vector3(NaN, NaN, NaN);
-    groundRay.far = 8;
-    let course = null, courseRoot = null, floorMeshes = [], groundHitY = null, disposed = false, generation = 0, request = null;
+    const ray = new THREE.Raycaster(), pointer = new THREE.Vector2(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const hit = new THREE.Vector3(), groundProbe = new THREE.Vector3(NaN, NaN, NaN);
+    let course = null, courseRoot = null, floorMeshes = [], landMeshes = [], floorGround = null, landGround = null, plunge = null, groundHitY = null, disposed = false, generation = 0, request = null;
     let quality = options.quality || 'auto', reduced = !!options.reducedMotion, cameraMode = false, canAim = false;
     let followEnabled = true, aimCamEnabled = false, camTween = null, userOrbiting = false;
-    // Camera orbit around the cup (ace), camera shake, ball pop and the flag cloth opening near the ball.
-    let orbit = null, shakeRest = 0, shakeStrength = 0, popTime = Infinity, ballScale = 1, flagLift = 0, flagTarget = 0;
-    const shakeOffset = new THREE.Vector3(), orbitPoint = new THREE.Vector3(), swingOrigin = new THREE.Vector3();
+    // Camera orbit around the cup (ace), ball pop and the flag cloth opening near the ball.
+    let orbit = null, popTime = Infinity, ballScale = 1, flagLift = 0, flagTarget = 0;
+    const orbitPoint = new THREE.Vector3();
     let aimDirection = [0, -1], aimPower = .35, pointerId = null, dragged = false, everDragged = false, inCancelZone = false, ballHover = false, dragStart = null;
     // Opponent name tags: { sprite, x, y, z } of the ghost each tag floats over; resized every frame (tagFit).
     let tags = [], cursor = '';
     function setCursor(value) { if (value !== cursor) { cursor = value; canvas.style.cursor = value; } }
-    let obstacleNodes = new Map(), flagNodes = [], spinNodes = [], putter = null, swingTime = Infinity, swingPower = .35, swingDir = [0, -1], elapsed = 0;
+    let obstacleNodes = new Map(), flagNodes = [], spinNodes = [], putter = null, elapsed = 0;
     // Framing of the loaded island (overviewFor): overview pose, shadow camera size and open water radius.
     let overview = null;
     const governor = createQualityGovernor(), screenPoint = new THREE.Vector3();
@@ -224,8 +200,12 @@ export function createScene(host, options) {
     const motionOn = () => !reduced && cfg().motion;
     // One shader clock and motion switch feed the sky, water and every patched prop material.
     const shaderState = createShaderState();
+    const flames = createFlames(scene, shaderState);
     const fx = createFx(scene, LOOKS.pirate);
     fx.setReduced(reduced);
+    const surfaces = createSurfaces(shaderState), gear = createGear(shaderState, () => fx.flagBoost);
+    fx.onRocket(position => options.onRocket?.(panAt(position.toArray())));
+    fx.setStage((x, y, z) => floorGround?.heightAt(x, y + .6, z) ?? null, camera);
     const seaAbort = new AbortController();
     async function loadSeaModel(path) {
         const response = await fetch(options.assetURL('/3d/' + path), { signal: seaAbort.signal });
@@ -292,7 +272,8 @@ export function createScene(host, options) {
         }
         bloom.enabled = !!next.bloom;
         grade.enabled = !!next.bloom;
-        fxaa.enabled = !!next.fxaa;
+        fxaa.enabled = !!next.fxaa; picture.setTier(level); flames.setTier(level);
+        surfaces.setTier(level);
         sky?.setTier(next); water?.setTier(next); fx.setTier(next); weather.setTier(next); seaLife.setTier(level);
         petDecor?.setTier(tier());
         sky?.setReduced(reduced);
@@ -314,153 +295,31 @@ export function createScene(host, options) {
         if (quality === 'auto') governor.reset(elapsed);
         applyTier();
     }
-    // Walks the polyline at AIM_DOT_SPACING from AIM_DOT_FIRST (+ a travelling offset); dots on segments from the first contact on belong to the tail.
-    function sampleAim(points, contact, phase = 0, hazard = null) {
-        let n = 0, walked = 0, next = AIM_DOT_FIRST + phase;
-        const baseColor = powerColor(aimPower);
-        for (let i = 1; i < points.length && n < AIM_DOT_MAX; i++) {
-            const a = points[i - 1], b = points[i], length = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-            if (length < 1e-6) continue;
-            while (n < AIM_DOT_MAX && next <= walked + length) {
-                const k = (next - walked) / length;
-                aimPoints[n * 3] = a[0] + (b[0] - a[0]) * k; aimPoints[n * 3 + 1] = a[1] + (b[1] - a[1]) * k - .16; aimPoints[n * 3 + 2] = a[2] + (b[2] - a[2]) * k;
-                const tail = contact >= 0 && i - 1 >= contact;
-                aimTail[n] = tail ? 1 : 0;
-                dotColor.copy(baseColor).multiplyScalar(tail ? TAIL_TINT : 1);
-                aimDots.setColorAt(n, dotColor);
-                n++; next += AIM_DOT_SPACING;
-            }
-            walked += length;
-        }
-        if (hazard && n > 1) {
-            const start = Math.floor(n * .7);
-            for (let k = start; k < n; k++) {
-                const blend = (k - start) / Math.max(1, n - 1 - start);
-                dotColor.copy(baseColor).multiplyScalar(aimTail[k] ? TAIL_TINT : 1).lerp(HAZARD_COLOR, blend * .85);
-                aimDots.setColorAt(k, dotColor);
-            }
-        }
-        aimCount = n; aimDots.count = n;
-        if (aimDots.instanceColor) aimDots.instanceColor.needsUpdate = true;
-    }
     // Pixels per metre at `position` on screen; the camera moves, so this changes every frame.
     function pixelsPerMeter(position) {
         const span = 2 * Math.tan(camera.fov * Math.PI / 360);
         return Math.max(1, host.clientHeight) / (span * Math.max(.1, camera.position.distanceTo(position)));
     }
-    // Radius in metres that keeps AIM_DOT_MIN_PX on screen, clamped; recomputed every frame because the camera moves.
-    function fitAimDots() {
-        if (aimDots.visible) {
-            const taper = aimCount > 1 ? AIM_TAPER / (aimCount - 1) : 0;
-            for (let i = 0; i < aimCount; i++) {
-                const x = aimPoints[i * 3], y = aimPoints[i * 3 + 1], z = aimPoints[i * 3 + 2];
-                const perMeter = pixelsPerMeter(dotPosition.set(x, y, z));
-                const r = Math.min(AIM_DOT_MAX_RADIUS, Math.max(AIM_DOT_RADIUS, AIM_DOT_MIN_PX / perMeter)) * (aimTail[i] ? TAIL_SCALE : 1) * (1 - taper * i);
-                dotMatrix.compose(dotPosition.set(x, y + r, z), dotRotation, dotScale.setScalar(r));
-                aimDots.setMatrixAt(i, dotMatrix);
-            }
-            aimDots.instanceMatrix.needsUpdate = true;
-        }
-        // The end marker and the bounce ring follow the dots: never smaller than their pixel floor from far away.
-        if (previewEnd.visible) {
-            const pulse = motionOn() && (preview?.zone || preview?.hazard) ? 1 + .18 * Math.sin(elapsed * 6) : 1;
-            previewEnd.scale.setScalar(Math.max(1, AIM_END_MIN_PX / pixelsPerMeter(previewEnd.position) / END_RADIUS) * pulse);
-        }
-        if (bounceMark.visible) bounceMark.scale.setScalar(Math.max(1, AIM_BOUNCE_MIN_PX / pixelsPerMeter(bounceMark.position) / BOUNCE_RADIUS));
-    }
+    const aimState = { ball: ball.position, power: 0, direction: null, aiming: false, cancel: false, hover: false, pulling: false, time: 0, motion: false };
+    const putterState = { ball: ball.position, aiming: false, direction: null, strength: 0, cancel: false, reduced: false, lean: 0 };
     function updateAim() {
         const aiming = canAim && !cameraMode;
-        const showPreview = aiming && !inCancelZone;
-        powerRing.visible = aiming;
-        const points = showPreview && preview?.points?.length >= 2 ? preview.points : null;
-        // The dots travel along the path while the scene moves; a still scene keeps them where they are.
-        const flow = points && motionOn() ? (elapsed * AIM_FLOW_SPEED) % AIM_DOT_SPACING : 0;
-        if (points && (previewDirty || lastPreviewPower !== aimPower || flow)) {
-            sampleAim(points, preview.contactIndex, flow, preview.hazard);
-            aimDots.material.color.setHex(0xffffff);
-            const end = points[points.length - 1];
-            previewEnd.position.set(end[0], end[1] - .1, end[2]);
-            previewEnd.material.color.setHex(preview.zone === 'teleport' ? 0x46dcff : preview.zone === 'cannon' ? 0xffaa33 : preview.hazard ? 0xff5c52 : 0xffedb3);
-            const hit = preview.contactIndex >= 0 ? points[preview.contactIndex] : null;
-            bounceMark.visible = !!hit;
-            if (hit) { bounceMark.position.set(hit[0], hit[1] - .16 + .014, hit[2]); bounceMark.material.color.copy(powerColor(aimPower)); }
-            previewDirty = false;
-            lastPreviewPower = aimPower;
-            aimDots.visible = aimCount > 0;
-            fitAimDots();
-        }
-        aimDots.visible = !!points && aimCount > 0;
-        previewEnd.visible = !!points && !preview.cup;
-        bounceMark.visible = !!points && preview.contactIndex >= 0;
-        cupGlow.visible = showPreview && !!preview?.cup;
+        aimState.power = aimPower; aimState.direction = aimDirection; aimState.aiming = aiming; aimState.cancel = inCancelZone;
+        aimState.hover = ballHover && pointerId === null; aimState.pulling = pointerId !== null && dragged; aimState.time = elapsed; aimState.motion = motionOn();
+        aim.update(aimState);
+        cupGlow.visible = aiming && !inCancelZone && !!preview?.cup;
         if (cupGlow.visible) cupGlow.material.opacity = reduced ? .8 : .55 + .35 * Math.sin(elapsed * 4);
-        if (aiming) {
-            const ground = ball.position.y - .155;
-            powerRing.position.set(ball.position.x, ground + .012, ball.position.z);
-            const minScale = AIM_RING_MIN_PX / pixelsPerMeter(ball.position) / POWER_RING_RADIUS;
-            if (inCancelZone) {
-                powerRing.scale.setScalar(Math.max(.48, minScale));
-                powerRing.material.color.setHex(0x9fb0a8);
-                powerRing.material.opacity = .38;
-            } else {
-                const hover = ballHover && pointerId === null;
-                // The ring grows with the power and never drops below its pixel floor, so it stays readable on a large course.
-                powerRing.scale.setScalar(Math.max(.4 + 1.05 * aimPower, minScale) * (hover ? 1.06 : 1));
-                powerRing.material.color.copy(powerColor(aimPower));
-                powerRing.material.opacity = hover ? .95 : .85;
-            }
-        }
-        pullLine.visible = showPreview && pointerId !== null && dragged;
-        if (pullLine.visible) {
-            const pullLen = .35 + aimPower * 1.15;
-            const attr = pullLine.geometry.getAttribute('position');
-            attr.setXYZ(0, ball.position.x, ball.position.y - .1, ball.position.z);
-            attr.setXYZ(1, ball.position.x - aimDirection[0] * pullLen, ball.position.y - .1, ball.position.z - aimDirection[1] * pullLen);
-            attr.needsUpdate = true;
-            pullLine.material.color.copy(powerColor(aimPower));
-        }
         // The lie of a penalty stroke breathes a little, so it reads as a marker and not as part of the lane.
         if (restMark.visible) restMark.scale.setScalar(motionOn() ? 1 + .12 * Math.sin(elapsed * 4) : 1);
         if (putter) {
-            const swinging = !reduced && swingTime < SWING_DURATION;
-            putter.visible = aiming || swinging;
-            if (putter.visible) {
-                putter.rotation.order = 'YXZ';
-                // Open the sightline down the middle of the ball at address.
-                putter.rotation.z = course?.number <= 18 ? .28 : 0;
-                if (swinging) {
-                    const u = swingTime / SWING_DURATION;
-                    const back = .14 + swingPower * .44, fwd = -(.18 + swingPower * .52);
-                    let pitch;
-                    if (u < SWING_IMPACT) {
-                        const k = u / SWING_IMPACT;
-                        pitch = back * (1 - k * k);
-                    } else if (u < .62) {
-                        const k = (u - SWING_IMPACT) / (.62 - SWING_IMPACT);
-                        pitch = fwd * (1 - (1 - k) * (1 - k));
-                    } else {
-                        const k = (u - .62) / .38;
-                        pitch = fwd * (1 - .5 * smoothstep(k));
-                    }
-                    const clear = .24 + Math.sin(pitch) * PUTTER_GRIP_Y;
-                    const lift = (1 - Math.cos(pitch)) * PUTTER_GRIP_Y;
-                    putter.position.copy(swingOrigin).add(puttOffset.set(-swingDir[0] * clear, -.13 + lift, -swingDir[1] * clear));
-                    putter.rotation.y = Math.atan2(swingDir[0], swingDir[1]);
-                    putter.rotation.x = pitch;
-                } else {
-                    const back = reduced ? 0 : (.06 + aimPower * (inCancelZone ? .04 : .34));
-                    const clear = .26 + Math.sin(back) * PUTTER_GRIP_Y;
-                    const lift = (1 - Math.cos(back)) * PUTTER_GRIP_Y;
-                    putter.position.copy(ball.position).add(puttOffset.set(-aimDirection[0] * clear, -.13 + lift, -aimDirection[1] * clear));
-                    putter.rotation.y = Math.atan2(aimDirection[0], aimDirection[1]);
-                    putter.rotation.x = back;
-                }
-            }
+            putterState.aiming = aiming; putterState.direction = aimDirection; putterState.strength = aimPower; putterState.cancel = inCancelZone;
+            putterState.reduced = reduced; putterState.lean = course?.number <= 18 ? .28 : 0;
+            strike.pose(putter, putterState);
         }
     }
     function setPreview(result) {
         preview = result && Array.isArray(result.points) ? result : null;
-        previewDirty = true;
+        aim.setPreview(preview);
         updateAim();
     }
     function setAim(direction, power, enabled = true) {
@@ -530,7 +389,7 @@ export function createScene(host, options) {
     }
     // Keeps the current view direction and moves onto the ball: 0.4 s, instant when reduced. The distance stays only after a hand zoom
     // (limit: orbit range), otherwise it is the close-up range 3-8 m.
-    function glideToBall() {
+    function glideToBall(delay = 0) {
         if (intro) return false;
         orbit = null; zoomWatch = 0;
         const offset = camera.position.clone().sub(controls.target).clampLength(controls.minDistance, userZoomed ? controls.maxDistance : 8);
@@ -540,22 +399,31 @@ export function createScene(host, options) {
             camera.position.copy(toPosition); controls.target.copy(toTarget); controls.update();
             return true;
         }
-        camTween = { fromPosition: camera.position.clone(), fromTarget: controls.target.clone(), toPosition, toTarget, time: 0, duration: GLIDE_TIME };
+        camTween = { fromPosition: camera.position.clone(), fromTarget: controls.target.clone(), toPosition, toTarget, time: -delay, duration: GLIDE_TIME };
         return true;
     }
-    // Ace camera: swings 120 degrees around the cup at 35 degrees elevation and then stays; false when nothing starts.
-    function orbitCup(seconds = 2) {
-        if (reduced || intro || !course?.cup || !(seconds > 0)) return false;
-        const cup = course.cup, distance = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target), 4, 7);
+    // Celebration camera: swings `sweep` degrees around the cup at 4 to 7 m and then stays; false when nothing starts.
+    // 0 seconds stops it where it is. It never takes over a camera the player is steering or has zoomed.
+    function orbitCup(seconds = 2, sweep = 120) {
+        if (!(seconds > 0)) { orbit = null; return false; }
+        if (reduced || intro || userOrbiting || userZoomed || !course?.cup) return false;
+        // Start from what is on screen, so the drama close-up hands over without a jump.
+        feel.handOver(controls.target);
+        // The ace pulls out far enough to see its rockets; the calm version keeps the distance on screen.
+        const cup = course.cup, distance = sweep < 90 ? THREE.MathUtils.clamp(camera.position.distanceTo(controls.target), 4, 7) : 7;
         camTween = null; zoomWatch = 0;
         orbit = { cx: cup[0], cy: cup[1], cz: cup[2], azimuth: Math.atan2(camera.position.x - cup[0], camera.position.z - cup[2]), reach: distance * Math.cos(Math.PI * 35 / 180), rise: distance * Math.sin(Math.PI * 35 / 180),
-            time: 0, duration: seconds, fromPosition: camera.position.clone(), fromTarget: controls.target.clone() };
+            time: 0, duration: seconds, sweep: sweep * Math.PI / 180, blend: Math.min(ORBIT_BLEND, seconds * .8), fromPosition: camera.position.clone(), fromTarget: controls.target.clone() };
         return true;
     }
     function shake(strength) {
-        if (reduced || !(strength > 0)) return;
-        shakeStrength = Math.max(shakeRest > 0 ? shakeStrength : 0, Math.min(1, strength));
-        shakeRest = SHAKE_TIME;
+        if (!reduced && strength > 0) feel.kick(strength);
+    }
+    // Hole-out: a copy of the ball circles into the cup, the real one stays out of sight until it is set down elsewhere.
+    function holeOut(position) {
+        if (reduced || !course?.cup || !position) return;
+        fx.swirl(ball, position, course.cup, course.cupRadius || .32);
+        sunk = true; ball.visible = blob.visible = false;
     }
     function popBall() {
         if (reduced) { popTime = Infinity; ballScale = 1; ball.scale.setScalar(1); return; }
@@ -590,12 +458,10 @@ export function createScene(host, options) {
         return { x: screenPoint.x / length, y: -screenPoint.y / length };
     }
     function updateBlob() {
-        if (!courseRoot || !floorMeshes.length) { blob.visible = false; return; }
+        if (!courseRoot || !floorGround || sunk) { blob.visible = false; return; }
         if (Math.abs(ball.position.x - groundProbe.x) > .005 || Math.abs(ball.position.y - groundProbe.y) > .005 || Math.abs(ball.position.z - groundProbe.z) > .005) {
             groundProbe.copy(ball.position);
-            groundRay.set(groundOrigin.set(ball.position.x, ball.position.y + .05, ball.position.z), downDir);
-            const hits = groundRay.intersectObjects(floorMeshes, false);
-            groundHitY = hits.length ? hits[0].point.y : null;
+            groundHitY = floorGround.heightAt(ball.position.x, ball.position.y + .05, ball.position.z);
         }
         if (groundHitY === null) { blob.visible = false; return; }
         const baseOpacity = cfg().shadows > 0 ? .32 : .74;
@@ -605,8 +471,25 @@ export function createScene(host, options) {
         blob.scale.setScalar(1 + Math.min(1.35, airGap * .42));
         blob.material.opacity = baseOpacity * THREE.MathUtils.clamp(1 - airGap / 4.5, .14, 1);
     }
+    // The island has no collision, so a ball that leaves the lane sinks into it: the ground flies up where it breaks through.
+    function updatePlunge() {
+        const at = ball.position;
+        if (!courseRoot || !landGround || intro || sunk || groundHitY !== null) { plunge = null; return; }
+        plunge ||= { top: at.y, done: false };
+        if (plunge.done) return;
+        const land = landGround.heightAt(at.x, Math.max(at.y, plunge.top) + .1, at.z);
+        // Under the surface the search keeps starting from the last height above it.
+        if (land === null || at.y > land) plunge.top = at.y;
+        // A ball that only dips into the scenery beside the lane rolls on, so it has to go clearly under.
+        // Ground below the liquid is its bed; there the splash is right.
+        if (land === null || at.y > land - PLUNGE_DEPTH || land < weather.look.water.level + .1) return;
+        plunge.done = true;
+        fx.burst('plunge', [at.x, land, at.z]);
+        options.onPlunge?.(panAt(at.toArray()));
+    }
     function setBall(position, rotation, color) {
         ball.position.fromArray(position);
+        if (sunk && Math.hypot(ball.position.x - course.cup[0], ball.position.z - course.cup[2]) > (course.cupRadius || .32)) { sunk = false; ball.visible = true; }
         if (rotation) ball.quaternion.fromArray(rotation);
         // update() calls this every frame; only a colour change walks the ball and resolves the palette.
         const colorKey = color ?? '';
@@ -614,8 +497,9 @@ export function createScene(host, options) {
             ballColorKey = colorKey;
             const hex = colorValue(color);
             ball.traverse(node => { if (node.isMesh) node.material.color.set(hex); });
+            gear.setColor(hex);
         }
-        updateBlob();
+        updateBlob(); updatePlunge();
         updateAim();
     }
     // Ghosts are kept between turns: a mark and its name tag are reused for the same player, so no canvas
@@ -683,7 +567,7 @@ export function createScene(host, options) {
         scene.environment = weather.environment(lookId).texture;
         scene.environmentIntensity = current.environment;
         bloom.strength = current.bloom.strength; bloom.radius = current.bloom.radius; bloom.threshold = current.bloom.threshold;
-        grade.setLook(current);
+        grade.setLook(current); picture.setLook(current);
         fx.setLook(current);
     }
     // Weather and time of day of the loaded hole; null restores the look of the world.
@@ -716,10 +600,10 @@ export function createScene(host, options) {
         if (putter) { scene.remove(putter); disposeTree(putter); putter = null; }
         props?.dispose(); props = null; sky?.dispose(); water?.dispose();
         petDecor?.dispose(); petDecor = null;
-        course = next; courseRoot = gltf.scene; scene.add(courseRoot);
+        course = next; courseRoot = gltf.scene; scene.add(courseRoot); picture.setCourse(next);
         restMark.visible = false;
-        obstacleNodes = new Map(); flagNodes = []; spinNodes = []; floorMeshes = [];
-        groundProbe.set(NaN, NaN, NaN); groundHitY = null; swingTime = Infinity;
+        obstacleNodes = new Map(); flagNodes = []; spinNodes = []; floorMeshes = []; landMeshes = []; floorGround = landGround = null; plunge = null;
+        groundProbe.set(NaN, NaN, NaN); groundHitY = null; strike.reset(); feel.reset(); aim.clear(); preview = null; sunk = false; ball.visible = true;
         lookId = nextLook; look = LOOKS[lookId];
         weather.set(nextWeather, look);
         overview = overviewFor(next, host.clientWidth / Math.max(1, host.clientHeight));
@@ -737,6 +621,7 @@ export function createScene(host, options) {
             if (node.isMesh) {
                 node.castShadow = true; node.receiveShadow = true; node.material = patchMaterial(node.material, shaderState);
                 if (!node.userData?.aurago_hidden && node.name.startsWith('floor-')) floorMeshes.push(node);
+                if (node.name === 'scenery-matte') landMeshes.push(node);
             }
             if (node.userData?.aurago_hidden) node.visible = false;
             const spin = node.userData?.aurago_spin;
@@ -750,6 +635,10 @@ export function createScene(host, options) {
                 if (flag) flagNodes.push(flag);
             }
         });
+        surfaces.dress(courseRoot, lookId, next); gear.dress(courseRoot, next, flagNodes);
+        // Floor and land never move, so their triangles are sorted once per course.
+        courseRoot.updateMatrixWorld(true);
+        floorGround = createGround(floorMeshes); landGround = createGround(landMeshes);
         const horizon = buildHorizon(next, shaderState);
         if (horizon) courseRoot.add(horizon);
         if (kit && horizon && next.number > 18) {
@@ -763,18 +652,14 @@ export function createScene(host, options) {
         const template = courseRoot.getObjectByName('ball-template');
         if (template) {
             template.removeFromParent(); template.position.set(0, 0, 0); template.quaternion.identity();
-            template.traverse(node => {
-                if (node.isMesh) {
-                    node.material = markBall(node.material.clone());
-                    if (Number.isFinite(node.material.roughness)) node.material.roughness = Math.min(node.material.roughness, .3);
-                }
-            });
+            dressBall(template, surfaces);
             ball.add(template);
         } else throw Error('ball_asset');
-        putter = courseRoot.getObjectByName('putter-template');
-        if (putter) { putter.removeFromParent(); scene.add(putter); }
+        putter = gear.putter(courseRoot);
+        if (putter) scene.add(putter);
         props = kit ? buildProps(kit, lookId, next.props, { scatter: cfg().scatter, state: shaderState }) : null;
         if (props) scene.add(props.group);
+        flames.build(next, kit);
         // The mascots stand beside the lane of the Jungle Temple; they load in the background.
         petDecor = createPetDecor({ scene, course: next, ground: courseRoot, loader: petLoader, tier: tier(), reduced, propBounds: propBoundsOf(kit, lookId) });
         fx.clear();
@@ -783,8 +668,7 @@ export function createScene(host, options) {
         cupGlow.geometry = new THREE.RingGeometry(cupRadius + .03, cupRadius + .11, 48).rotateX(-Math.PI / 2);
         cupGlow.position.set(next.cup[0], next.cup[1] + .012, next.cup[2]);
         cupGlow.material.color.set(look.fx.gold);
-        orbit = null; flagLift = 0; flagTarget = 0; popTime = Infinity; ballScale = 1; ball.scale.setScalar(1); shakeRest = 0; shakeStrength = 0;
-        previewDirty = true;
+        orbit = null; flagLift = 0; flagTarget = 0; popTime = Infinity; ballScale = 1; ball.scale.setScalar(1);
         intro = null; pendingTurn = null; userZoomed = false; zoomWatch = 0;
         setBall(next.tee); focusBall(true); resize();
         startIntro();
@@ -810,17 +694,19 @@ export function createScene(host, options) {
         finishIntro();
         return true;
     }
+    // Returns false when the ball broke through the ground and ends inside it, so nothing is left to show.
+    // A ball that only clipped the island edge and fell into the open still gets its splash.
     function burst(type, position, speed = 1, info = {}) {
-        if (type === 'strike') {
-            if (!reduced) {
-                swingTime = 0;
-                swingPower = Math.min(1, Math.max(.08, speed / 2));
-                swingDir = aimDirection.slice();
-                swingOrigin.copy(ball.position);
-            }
-            skipIntro(); fx.resetTrail();
+        if ((type === 'water' || type === 'dust') && plunge?.done) {
+            const land = landGround.heightAt(position[0], position[1] + 3, position[2]);
+            if (land !== null && land > position[1] && land >= weather.look.water.level + .1) return false;
         }
-        fx.burst(type, position, speed, info);
+        if (type === 'strike') {
+            skipIntro(); fx.resetTrail();
+            // The turf flies when the putter reaches the ball, not on the click.
+            if (!reduced) { const at = position.slice(); strike.start(speed / 2, aimDirection, ball.position, () => fx.burst(type, at, speed, info)); return; }
+        }
+        fx.burst(type, position, speed, type === 'cup' || type === 'ace' || type === 'lip' ? { ...info, radius: course?.cupRadius } : info);
     }
     function pointAt(event) {
         const rect = canvas.getBoundingClientRect();
@@ -929,15 +815,17 @@ export function createScene(host, options) {
     function update(dt, snapshot) {
         if (disposed) return;
         elapsed += dt;
+        // World time: slow motion and the hit-stop slow everything that belongs to the shot.
+        const worldDt = dt * (snapshot?.timeScale ?? 1);
         if (snapshot?.position) setBall(snapshot.position, snapshot.rotation, snapshot.color);
         for (const pose of snapshot?.obstacles || []) {
             const node = obstacleNodes.get(pose.id);
             if (node) { node.position.fromArray(pose.position); node.quaternion.fromArray(pose.rotation); }
         }
-        if (swingTime < SWING_DURATION) swingTime += dt;
+        strike.update(dt, ball);
         const motion = motionOn();
         if (motion) shaderState.golfTime.value += dt;
-        if (!reduced) for (const spin of spinNodes) spin.node.rotateOnAxis(spin.axis, spin.speed * dt);
+        if (!reduced) for (const spin of spinNodes) spin.node.rotateOnAxis(spin.axis, spin.speed * worldDt);
         // The hole flag is authored in world space. Turning the node about Z orbits
         // it around the origin, so the cloth leaves the pole except while the sine is near zero.
         // The cloth opens while the ball is near the cup (hysteresis between FLAG_NEAR and FLAG_FAR).
@@ -965,7 +853,7 @@ export function createScene(host, options) {
         fxContext.waterLevel = course?.water?.[0]?.max?.[1] ?? -1.15;
         fxContext.groundY = (course?.tee?.[1] ?? .16) - .16;
         fxContext.island = course?.island || null;
-        fx.update(dt, fxContext);
+        fx.update(worldDt, fxContext);
         if (intro && !userOrbiting) {
             introTime += dt;
             const done = intro.sample(introTime, introPosition, introTarget);
@@ -974,7 +862,7 @@ export function createScene(host, options) {
         }
         if (camTween && !userOrbiting) {
             camTween.time = Math.min(camTween.duration, camTween.time + dt);
-            const progress = camTween.time / camTween.duration;
+            const progress = Math.max(0, camTween.time) / camTween.duration;
             const eased = progress >= 1 ? 1 : progress * progress * (3 - 2 * progress);
             camera.position.lerpVectors(camTween.fromPosition, camTween.toPosition, eased);
             controls.target.lerpVectors(camTween.fromTarget, camTween.toTarget, eased);
@@ -982,7 +870,7 @@ export function createScene(host, options) {
         }
         if (orbit && !userOrbiting) {
             orbit.time = Math.min(orbit.duration, orbit.time + dt);
-            const progress = orbit.time / orbit.duration, azimuth = orbit.azimuth + ORBIT_SWEEP * smoothstep(progress), blend = smoothstep(Math.min(1, orbit.time / ORBIT_BLEND));
+            const progress = orbit.time / orbit.duration, azimuth = orbit.azimuth + orbit.sweep * smoothstep(progress), blend = smoothstep(Math.min(1, orbit.time / orbit.blend));
             orbitPoint.set(orbit.cx + Math.sin(azimuth) * orbit.reach, orbit.cy + orbit.rise, orbit.cz + Math.cos(azimuth) * orbit.reach);
             camera.position.lerpVectors(orbit.fromPosition, orbitPoint, blend);
             controls.target.set(orbit.cx, orbit.cy, orbit.cz).sub(orbit.fromTarget).multiplyScalar(blend).add(orbit.fromTarget);
@@ -997,24 +885,22 @@ export function createScene(host, options) {
             camera.position.x += dx; camera.position.y += dy; camera.position.z += dz;
         }
         controls.enableDamping = !reduced; controls.update();
-        props?.revealBall(camera.position, ball.position, elapsed);
+        props?.revealBall(camera.position, ball.position, elapsed); flames.update(props);
         seaLife.update(dt, camera, motion); weather.update(dt, controls.target, motion);
-        petDecor?.update(dt, camera, motion, ball.position);
+        petDecor?.update(dt, camera, motion, ball.position, aim.points);
         if (zoomWatch > 0) {
             zoomWatch -= dt;
             if (!camTween && !orbit && !intro && Math.abs(camera.position.distanceTo(controls.target) - zoomRef) > .5) { userZoomed = true; zoomWatch = 0; }
         }
-        updateAim(); fitAimDots(); fitTags();
-        // The shake is added after OrbitControls ran and removed again after rendering, so the controls never adopt it.
-        let shaken = false;
-        if (shakeRest > 0 && !reduced) {
-            shakeRest = Math.max(0, shakeRest - dt);
-            const amount = .05 * shakeStrength * (shakeRest / SHAKE_TIME);
-            shakeOffset.set((Math.random() * 2 - 1) * amount, (Math.random() * 2 - 1) * amount, (Math.random() * 2 - 1) * amount);
-            camera.position.add(shakeOffset); shaken = true;
-            if (!shakeRest) shakeStrength = 0;
-        }
-        locator.visible = course?.number <= 18 && !intro && ballScale >= 1 &&
+        updateAim(); fitTags();
+        // Look-ahead, lens, cup close-up and kick are added after OrbitControls ran and removed after rendering, so the controls never adopt them.
+        // The close-up stays where the shot ended: the next player's ball is set down while it is still on.
+        if (snapshot?.moving || feel.drama < 1e-3) focusPoint.copy(ball.position);
+        feelState.ball = focusPoint; feelState.velocity = velocity; feelState.cup = course?.cup;
+        feelState.lead = !reduced && followEnabled && !!snapshot?.moving && !userOrbiting && !camTween && !orbit && !intro;
+        feelState.drama = !reduced && !!snapshot?.drama && !userOrbiting && !intro && !orbit;
+        if (!reduced) feel.apply(dt, feelState);
+        locator.visible = course?.number <= 18 && !intro && !sunk && !plunge?.done && ballScale >= 1 &&
             (ball.position.y >= course.cup[1] || Math.hypot(ball.position.x - course.cup[0], ball.position.z - course.cup[2]) > course.cupRadius);
         if (locator.visible) {
             // Place the depth sample in front of the putter and the ball
@@ -1025,15 +911,16 @@ export function createScene(host, options) {
             locator.quaternion.copy(camera.quaternion);
             locator.scale.setScalar((1 - push) * Math.max(.19, 8 / pixelsPerMeter(ball.position)));
         }
+        picture.frame(controls.target, ball.position);
         renderer.info.reset();
         if (tier() === 'low') renderer.render(scene, camera); else composer.render();
-        if (shaken) camera.position.sub(shakeOffset);
+        feel.restore();
         const change = governor.frame(dt, elapsed);
         if (change && quality === 'auto') { applyTier(); if (change === 'down') options.onQuality?.('low'); }
     }
     return {
         canvas, load, update, setBall, setGhosts, setAim, focusBall, burst, resetTrail: () => fx.resetTrail(), setQuality, frameTurn, setRestMark, panAt, setPreview, cancelDrag, screenPosition, offscreenDirection, skipIntro,
-        setWeather, setPuddles: weather.setPuddles, glideToBall, glideToOverview, orbitCup, shake, popBall, kickFlag: (amount = 1.2) => fx.kickFlag(amount),
+        setWeather, setPuddles: weather.setPuddles, glideToBall, glideToOverview, orbitCup, shake, popBall, holeOut, react: kind => petDecor?.react(kind), kickFlag: (amount = 1.2) => fx.kickFlag(amount),
         setFollow(value) { followEnabled = !!value; },
         setAimCamera(value) { aimCamEnabled = !!value; if (!value) camTween = null; },
         setReducedMotion(value) {
@@ -1042,28 +929,28 @@ export function createScene(host, options) {
             sky?.setReduced(reduced);
             petDecor?.setReduced(reduced);
             shaderState.golfMotion.value = cfg().motion && !reduced ? 1 : 0;
-            if (reduced) { skipIntro(); orbit = null; popTime = Infinity; swingTime = Infinity; ballScale = 1; ball.scale.setScalar(1); shakeRest = 0; shakeStrength = 0; }
+            if (reduced) { skipIntro(); orbit = null; popTime = Infinity; strike.reset(); feel.reset(); ballScale = 1; ball.scale.setScalar(1); sunk = false; ball.visible = true; }
         },
         setCameraMode(value) { cameraMode = !!value; controls.touches.ONE = value ? THREE.TOUCH.ROTATE : null; controls.mouseButtons.LEFT = value ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN; setCursor(''); updateAim(); },
         stats() { const effects = fx.stats(); return { fps: governor.fps, triangles: renderer.info.render.triangles, calls: renderer.info.render.calls, particles: effects.particles, quality, tier: tier(), geometries: renderer.info.memory.geometries, preview: preview?.points?.length || 0,
-            post: { fxaa: fxaa.enabled, grade: grade.enabled, bloom: bloom.enabled, bloomScale: cfg().bloomScale },
+            post: { fxaa: fxaa.enabled, grade: grade.enabled, bloom: bloom.enabled, bloomScale: cfg().bloomScale, ...picture.stats() },
             shadows: { enabled: renderer.shadowMap.enabled, size: renderer.shadowMap.enabled ? sun.shadow.mapSize.x : 0, radius: sun.shadow.radius },
             look: lookId, props: props?.instances || 0, pack: kitLoader.replaced, env: !!scene.environment, intro: !!intro, trail: effects.trail,
             mascots: petDecor?.stats() || null,
-            aimDots: aimDots.visible ? aimCount : 0, cupGlow: cupGlow.visible, flagLift, orbit: !!orbit, tween: !!camTween, userZoomed, shake: shakeRest, ballScale, putterSwing: !reduced && swingTime < SWING_DURATION, cancelZone: inCancelZone,
+            aimDots: aim.count, cupGlow: cupGlow.visible, flagLift, orbit: !!orbit, tween: !!camTween, userZoomed, shake: feel.kicking, drama: feel.drama, ballScale, putterSwing: !reduced && strike.swinging, cancelZone: inCancelZone,
             seaLife: seaLife.stats(), sky: sky?.stats?.(), weather: weather.stats(),
             camera: { position: camera.position.toArray(), target: controls.target.toArray(), ball: ball.position.toArray(), projectedBall: ball.position.clone().project(camera).toArray(), distance: camera.position.distanceTo(controls.target) } }; },
         dispose() {
             if (disposed) return; disposed = true; generation++; request?.abort(); seaAbort.abort(); observer.disconnect(); controls.dispose();
             canvas.removeEventListener('pointerdown', down, { capture: true }); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointermove', hover); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up); canvas.removeEventListener('webglcontextlost', lost);
             // Props, sky, water and effects leave the scene first so shared kit geometry is freed exactly once below.
-            seaLife.dispose(); props?.dispose(); sky?.dispose(); water?.dispose(); fx.dispose(); weather.dispose(); aimDots.dispose(); pullLine.geometry.dispose(); pullLine.material.dispose();
+            seaLife.dispose(); flames.dispose(); surfaces.dispose(); props?.dispose(); sky?.dispose(); water?.dispose(); fx.dispose(); weather.dispose(); aim.dispose(); strike.reset();
             petDecor?.dispose(); petDecor = null;
             petLoader.dispose();
             for (const target of environments.values()) target.dispose();
             for (const pending of kits.values()) pending.then(kit => kit && disposeTree(kit));
             canvas.removeEventListener('wheel', wheel);
-            disposeTree(scene); sun.shadow.dispose(); bloom.dispose(); grade.dispose(); output.dispose(); fxaa.dispose(); renderPass.dispose(); composer.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
+            disposeTree(scene); sun.shadow.dispose(); bloom.dispose(); grade.dispose(); output.dispose(); fxaa.dispose(); picture.dispose(); renderPass.dispose(); composer.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
         }
     };
 }

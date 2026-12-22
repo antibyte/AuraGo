@@ -510,6 +510,8 @@ Task rules are Markdown guardrails loaded before matching agent workflows. Built
 
 Manage rules in **Config → Rules**. Homepage tasks also receive the global homepage `DESIGN.md`; if a homepage project contains its own `DESIGN.md`, AuraGo reads it as design context only.
 
+Keywords match whole words only (a plural or inflection ending such as `s`, `en` or `'s` is accepted after keywords of four or more letters), and URLs and external data such as mail or web content are not searched. A rule is always loaded before the first call of one of its tools, whatever the text says.
+
 ---
 
 ## `sqlite`

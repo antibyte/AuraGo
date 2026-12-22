@@ -84,8 +84,14 @@ func (fs *fnState) convertRef(v *ir.Value, from, to types.Type) (*ir.Value, bool
 
 // isExpr lowers "a Is b" and "a IsNot b" to ref.eq; the result is a Boolean (-1 or 0).
 func (fs *fnState) isExpr(e *ast.IsExpr) *ir.Value {
-	a, _ := fs.exprT(e.X)
-	b, _ := fs.exprT(e.Y)
+	a, at := fs.exprT(e.X)
+	b, bt := fs.exprT(e.Y)
+	if st, ok := at.(*types.StructType); ok && st.Nullable {
+		return fs.testNullable(a, st, e.Not)
+	}
+	if st, ok := bt.(*types.StructType); ok && st.Nullable {
+		return fs.testNullable(b, st, e.Not)
+	}
 	eq := fs.v(ir.OpRefEq, ir.I32, a, b)
 	if e.Not {
 		eq = fs.v(ir.OpEq, ir.I32, eq, fs.i32(0))

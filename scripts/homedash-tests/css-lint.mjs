@@ -1,5 +1,5 @@
 // HomeDash stylesheet and source guard (visual part 9.4). lintCss/lintJs return readable violations; [] is clean.
-export const TOKEN_BLOCK = /^(?:\.hd-root(?:\[data-hd-(?:palette|scheme)="\w+"\])?|\[data-hd-family="\w+"\])$/;
+export const TOKEN_BLOCK = /^(?:\.hd-root(?:\[data-hd-(?:palette|scheme)="\w+"\])?|\.hd-root\[data-hd-theme="\w+"\](?:\[data-hd-scheme="light"\])?|\[data-hd-family="\w+"\])$/;
 export const MOTION_GATE = '.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"])';
 const COLOUR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i;
 const NAMED = /(^|[\s,(])(white|black|red|green|blue|gray|grey|silver|orange|yellow|purple|pink|navy|teal|maroon|olive|lime|aqua|fuchsia|gold|brown|cyan|magenta)(?=$|[\s,)])/i;

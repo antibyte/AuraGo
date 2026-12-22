@@ -355,6 +355,25 @@ Grace has 5 letters
 
 The walk and the body must agree on the type of the variable. `For Each who As String In crew` declares the variable as a `String`, and an item of another type is converted to it or is a compile error, as chapter [[loops]] explains for every `For Each`.
 
+## Producing values with an iterator
+
+An `Iterator Function` returns `IEnumerable(Of T)`. A `For Each` loop starts the body and receives one value at each
+`Yield`. An early `Exit For` stops the producer before it can compute the next item and closes active `Using` blocks.
+In this example the producer reaches two of its hundred possible values.
+
+```basic title="Produce only what the loop needs"
+Iterator Function CountUp(limit As Integer) As IEnumerable(Of Integer)
+    For i As Integer = 1 To limit
+        Yield i
+    Next i
+End Function
+Dim numbers As IEnumerable(Of Integer) = CountUp(100)
+For Each item As Integer In numbers
+    Print item
+    If item = 2 Then Exit For
+Next
+```
+
 ## Equality and hashing
 
 Some members compare items, and some look keys up. `Contains`, `IndexOf` and `Remove` on a list compare items for equality, and `Map` and `Set` compare keys in the same way. A `Map` or a `Set` also *hashes* its keys, which means it computes a number from each key to find the place where the key is stored. The rules are as follows.

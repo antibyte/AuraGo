@@ -90,7 +90,6 @@ dialog.vd-file-dialog-backdrop[open] {
 
 .vd-file-dialog-title {
     font-size: 14px;
-    font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

@@ -1,0 +1,86 @@
+/* Strudel device: transport and status in the console, one device bar, the code on glass. Tokens only. */
+
+.ss-app .ss-strudel-workbench { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+/* the console above is placed against the window: nothing between may be positioned */
+.ss-app[data-mode=strudel] .ss-editor-host { position: static; }
+
+/* ------------------------------------------------------------------ console: evaluate, stop, status */
+.ss-app .ss-strudel-console { gap: 10px; padding: 0 8px; }
+.ss-app .ss-strudel-filemenu { position: absolute; }
+.ss-app .ss-strudel-console .ss-key { height: 40px; padding: 0 16px; font-size: 12.5px; }
+.ss-app .ss-strudel-display { display: flex; flex: 1 1 0; align-items: center; gap: 10px; min-width: 0; height: calc(100% - 22px); max-height: 54px; padding: 0 14px; }
+.ss-app .ss-strudel-display > * { position: relative; z-index: 1; }
+.ss-app .ss-strudel-display output { display: block; min-width: 0; overflow: hidden; white-space: nowrap; font: 500 14px/18px var(--ss-mono-font); color: var(--ss-lcd); }
+.ss-app .ss-strudel-display[data-state=idle] output { color: var(--ss-lcd-dim); }
+.ss-app .ss-strudel-display:is([data-state=loading], [data-state=sound]) output { color: color-mix(in srgb, var(--ss-amber) 65%, #fff); }
+.ss-app .ss-strudel-display:is([data-state=error], [data-state=draft_error]) output { color: color-mix(in srgb, var(--ss-red) 70%, #fff); }
+/* the detail is read in the line under the editor; here it stays for screen readers */
+.ss-app .ss-strudel-detail { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ------------------------------------------------------------------ device bar */
+.ss-app .ss-strudel-tools { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; min-height: 44px; padding: 5px 12px; background: var(--ss-console-sheen), var(--ss-tex); box-shadow: inset 0 1px 0 var(--ss-plate-hi), inset 0 -1px 0 var(--ss-plate-lo), 0 2px 5px rgba(0, 0, 0, .4); }
+.ss-app .ss-strudel-name { display: flex; flex: none; flex-direction: column; justify-content: center; min-width: 118px; height: 34px; padding: 0 10px; border-radius: 6px; background: var(--ss-glass); box-shadow: var(--ss-well-in), 0 0 0 1px rgba(0, 0, 0, .55); }
+.ss-app .ss-strudel-name b { font: 700 14px/16px var(--ss-eng-font); letter-spacing: .2em; color: var(--ss-lcd); text-shadow: 0 0 8px color-mix(in srgb, var(--ss-lcd) 45%, transparent); }
+.ss-app .ss-strudel-name small { font: 500 10.5px/12px var(--ss-mono-font); color: var(--ss-lcd-dim); }
+.ss-app .ss-strudel-examples { flex: 1 1 130px; min-width: 130px; max-width: 240px; height: 28px; }
+.ss-app .ss-strudel-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-left: auto; }
+.ss-app .ss-strudel-link { display: inline-flex; align-items: center; min-height: 24px; font: 500 11.5px/1.2 var(--ss-font); color: var(--ss-ink-soft); text-underline-offset: 3px; }
+.ss-app .ss-strudel-link:hover { color: var(--ss-accent-text); }
+
+/* ------------------------------------------------------------------ editor and reference */
+.ss-app .ss-strudel-main { position: relative; display: flex; flex: 1 1 0; gap: 6px; min-width: 0; min-height: 0; padding: 6px 6px 0; }
+.ss-app .ss-strudel-editor { display: flex; flex: 1 1 0; min-width: 0; min-height: 0; }
+.ss-app .ss-strudel-gutter { position: relative; z-index: 1; flex: none; min-width: 44px; overflow: hidden; padding: 12px 8px 12px 6px; text-align: right; border-right: 1px solid var(--ss-grid); font: 13px/21px var(--ss-mono-font); color: var(--ss-lcd-dim); user-select: none; }
+/* numbers are drawn, not text: they scroll with the code and are not read out */
+.ss-app .ss-strudel-gutter::before { content: attr(data-numbers); white-space: pre; }
+.ss-app .ss-strudel-codebox { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; overflow: hidden; }
+.ss-app .ss-strudel-paint, .ss-app .ss-strudel-codebox textarea { margin: 0; padding: 12px 14px; border: 0; font: 13px/21px var(--ss-mono-font); font-variant-ligatures: none; letter-spacing: 0; tab-size: 4; white-space: pre; }
+.ss-app .ss-strudel-paint { position: absolute; top: 0; left: 0; min-width: 100%; pointer-events: none; color: var(--ss-lcd); }
+.ss-app .ss-strudel-codebox textarea { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; overflow: auto; border-radius: 0; background: transparent; box-shadow: none; color: transparent; caret-color: var(--ss-lcd); outline-offset: -2px; }
+.ss-app .ss-strudel-codebox textarea::selection { background: color-mix(in srgb, var(--ss-lcd) 28%, transparent); }
+.ss-app .ss-strudel-paint .is-comment { color: var(--ss-lcd-dim); font-style: italic; }
+.ss-app .ss-strudel-paint .is-string { color: color-mix(in srgb, var(--ss-amber) 78%, var(--ss-lcd)); }
+.ss-app .ss-strudel-paint .is-number { color: color-mix(in srgb, var(--ss-green) 60%, #fff); }
+.ss-app .ss-strudel-paint .is-call { color: color-mix(in srgb, var(--ss-lcd) 45%, #fff); }
+.ss-app .ss-strudel-paint .is-punct { color: color-mix(in srgb, var(--ss-lcd) 58%, var(--ss-lcd-dim)); }
+
+.ss-app .ss-strudel-ref { display: flex; flex: 0 0 264px; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; padding: 12px; }
+.ss-app .ss-strudel-ref-group { display: flex; flex: none; flex-direction: column; gap: 8px; }
+.ss-app .ss-strudel-ref-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ss-app .ss-strudel-ref-chips .ss-chip { min-height: 26px; font-family: var(--ss-mono-font); cursor: pointer; }
+.ss-app .ss-strudel-ref-chips .ss-chip:disabled { opacity: .42; cursor: default; }
+
+/* the player frame only shows itself when the browser wants a click before it plays; its page is one 36 px button */
+.ss-app .ss-strudel-frame { position: absolute; left: 50%; top: 50%; z-index: 6; width: min(360px, calc(100% - 64px)); height: 36px; translate: -50% -50%; border: 0; border-radius: 6px; color-scheme: normal; box-shadow: 0 0 0 10px var(--ss-plate), 0 0 0 11px var(--ss-plate-lo), 0 16px 40px 10px rgba(0, 0, 0, .6); }
+
+.ss-app .ss-strudel-line { flex: none; height: 30px; margin-top: 6px; padding: 0 14px; background: var(--ss-sheen), var(--ss-plate); box-shadow: inset 0 1px 0 var(--ss-plate-hi); }
+.ss-app .ss-strudel-line p { margin: 0; font: 500 11.5px/30px var(--ss-font); color: var(--ss-ink-soft); }
+.ss-app .ss-strudel-line .ss-strudel-problem { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--ss-mono-font); color: color-mix(in srgb, var(--ss-red) 62%, var(--ss-ink)); }
+
+/* ================================================================== narrower windows */
+.ss-app[data-size=mid] .ss-strudel-ref { flex-basis: 212px; }
+.ss-app[data-size=mid] .ss-strudel-links { gap: 4px 10px; }
+.ss-app[data-console=rows][data-mode=strudel] .ss-strudel-console { top: 66px; left: 22px; right: 22px; height: 60px; }
+/* narrow windows keep their master controls in the second header row, so the device takes the third */
+.ss-app:is([data-size=narrow], [data-size=phone])[data-mode=strudel] .ss-strudel-console { top: 112px; left: 8px; right: 8px; height: 56px; gap: 6px; padding: 0; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-strudel-console .ss-key { height: 44px; padding: 0 12px; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-strudel-display { height: 44px; padding: 0 10px; }
+.ss-app[data-size=phone][data-mode=strudel] .ss-strudel-console { flex-wrap: wrap; align-content: center; height: 104px; }
+.ss-app[data-size=phone] .ss-strudel-console .ss-key { flex: 1 1 0; }
+.ss-app[data-size=phone] .ss-strudel-display { flex: 1 0 100%; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-strudel-main { flex-direction: column; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-strudel-ref { flex: 0 1 40%; }
+.ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-strudel-line { height: 40px; overflow: hidden; }
+.ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-strudel-line p { font-size: 11px; line-height: 16px; padding-top: 4px; }
+.ss-app[data-size=phone] .ss-strudel-line { height: 56px; padding-inline: 8px; }
+.ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-strudel-line .ss-strudel-problem { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; overflow-wrap: anywhere; max-height: 52px; }
+.ss-app .ss-strudel-line .ss-strudel-problem[hidden] { display: none; }
+.ss-app[data-size=phone] .ss-strudel-name { display: none; }
+.ss-app[data-size=phone] .ss-strudel-tools { padding-inline: 8px; }
+.ss-app[data-size=phone] .ss-strudel-examples { flex: 1 1 130px; }
+.ss-app[data-size=phone] .ss-strudel-links { flex: 1 0 100%; margin-left: 0; }
+
+@media (pointer: coarse) {
+    .ss-app .ss-strudel-tools .ss-key, .ss-app .ss-strudel-examples, .ss-app .ss-strudel-ref-chips .ss-chip, .ss-app .ss-strudel-link { min-height: 44px; }
+    .ss-app .ss-strudel-tools .ss-key, .ss-app .ss-strudel-examples { height: 44px; }
+}

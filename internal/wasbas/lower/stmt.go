@@ -14,7 +14,7 @@ type lval struct {
 	store func(*ir.Value)
 }
 
-var assignOps = map[ast.AssignOp]ast.BinaryOp{ast.AssignAdd: ast.BinAdd, ast.AssignSub: ast.BinSub, ast.AssignMul: ast.BinMul, ast.AssignDiv: ast.BinDiv, ast.AssignIntDiv: ast.BinIntDiv, ast.AssignPow: ast.BinPow, ast.AssignConcat: ast.BinConcat}
+var assignOps = map[ast.AssignOp]ast.BinaryOp{ast.AssignAdd: ast.BinAdd, ast.AssignSub: ast.BinSub, ast.AssignMul: ast.BinMul, ast.AssignDiv: ast.BinDiv, ast.AssignIntDiv: ast.BinIntDiv, ast.AssignPow: ast.BinPow, ast.AssignConcat: ast.BinConcat, ast.AssignAnd: ast.BinAnd, ast.AssignOr: ast.BinOr, ast.AssignXor: ast.BinXor, ast.AssignMod: ast.BinMod, ast.AssignShl: ast.BinShl, ast.AssignShr: ast.BinShr}
 
 func (fs *fnState) stmts(list []ast.Stmt) {
 	for _, s := range list {
@@ -37,6 +37,8 @@ func (fs *fnState) statement(s ast.Stmt) {
 	case *ast.ConstStmt, *ast.OptionStmt, *ast.TypeDecl, *ast.ProcDecl, *ast.DataStmt, *ast.StopStmt, *ast.InterfaceDecl, *ast.EnumDecl:
 	case *ast.ClassDecl:
 		fs.classDecl(s)
+	case *ast.EventStmt:
+		fs.event(s)
 	case *ast.ExprStmt:
 		fs.exprT(s.X)
 	case *ast.DimStmt:
@@ -180,6 +182,9 @@ func (fs *fnState) dim(s *ast.DimStmt) {
 		}
 		fs.dimCell(sym)
 		switch {
+		case dv.Alias:
+			v, _ := fs.exprT(dv.Init)
+			fs.store(sym, v)
 		case dv.Init != nil && sym.Type.Kind() == types.Array:
 			// "Dim a() As T = x" and "Dim b = x" bind the array that x gives (P4a-20).
 			v, t := fs.exprT(dv.Init)
@@ -269,7 +274,7 @@ func (fs *fnState) printValue(e ast.Expr) {
 	switch {
 	case qbNum:
 		v = fs.rt("rt_str_print_num", fs.qbNumText(v, t))
-	case types.IsNumeric(t) || t.Kind() == types.Enum:
+	case types.ExactNumber(t) || types.IsNumeric(t) || t.Kind() == types.Enum:
 		v = fs.rt("rt_str_print_num", fs.toStr(v, t))
 	default:
 		v = fs.toStr(v, t)

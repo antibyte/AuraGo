@@ -355,11 +355,49 @@ Next
 The array literal takes its element type from the declared array, which is the target of each lambda. Chapter [[arrays]]
 describes arrays, and [[For]] describes `For Each`.
 
-## No AddressOf
+## Named procedures and delegates
 
-WasBas has no `AddressOf` operator for passing a named procedure. To pass a procedure by its name, write a lambda that
-calls it. The lambda `Function(a, b) Compare(a, b)` passes the procedure `Compare` with the same effect. The keyword
-`AddressOf` itself is not supported and is reported as [[WB4001]].
+`Delegate` gives a name to a function signature. `AddressOf` selects the procedure with matching parameter and result types.
+The compiler reports an ambiguous overload if several candidates match. A method such as `AddressOf meter.Update`
+binds the current object. Assigning another object to `meter` later leaves the binding intact.
+
+```basic title="Give a callback a name"
+Delegate Function Transform(n As Integer) As Integer
+Function Triple(n As Integer) As Integer
+    Return 3 * n
+End Function
+Function Evaluate(f As Transform, n As Integer) As Integer
+    Return f(n)
+End Function
+Print Evaluate(AddressOf Triple, 5)
+Dim op As Transform = Function(n) n + 4
+Print op(1)
+```
+
+The first line prints `15`. The second prints `5`. Both a named function and a lambda can implement `Transform`.
+Use explicitly typed parameters with no `ByRef`, `ParamArray` or optional arguments when declaring a delegate.
+
+## Raising and handling events
+
+Declare an event with its parameters or with a named `Delegate Sub` type. `AddHandler` subscribes one handler.
+`RaiseEvent` evaluates its arguments once and calls the handlers in registration order. A handler can subscribe
+or unsubscribe during a notification. The change applies to the next notification.
+
+```basic title="Subscribe and unsubscribe"
+Event Changed(value As Integer)
+Sub ShowValue(value As Integer)
+    Print value
+End Sub
+AddHandler Changed, AddressOf ShowValue
+RaiseEvent Changed(42)
+RemoveHandler Changed, AddressOf ShowValue
+RaiseEvent Changed(99)
+```
+
+This prints `42` once. For an instance event, write `AddHandler meter.Changed, AddressOf panel.ShowValue`.
+Raise the event inside the declaring class. Each instance has its own subscriptions. `RemoveHandler` removes
+the last matching registration and ignores an absent handler. For a lambda, keep the same function value for
+removal. Unsubscribe long-lived publishers when the receiving object closes.
 
 ## Common mistakes
 

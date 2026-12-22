@@ -66,6 +66,10 @@ total: 2.5</pre>
 <h4 id="ref-data--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a> · <a class="wbm-xref" href="#ref-restore" data-anchor="ref-restore">Restore</a> · <a class="wbm-xref" href="#ref-dim" data-anchor="ref-dim">Dim</a> · <a class="wbm-xref" href="#data" data-anchor="data">data</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-date">
+<h2 id="ref-date">Date</h2>
+<p><code>Dim due As Date = #2024-02-29#</code> stores a calendar day. Write the four-digit year, month and day in that order. Comparison follows calendar order.</p>
+</section>
 <section class="wbm-entry" data-anchor="ref-dbclose">
 <h2 id="ref-dbclose">DbClose</h2>
 <div class="wbm-sig">
@@ -313,6 +317,10 @@ total: 2.5</pre>
 <h4 id="ref-decide--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-hostcan" data-anchor="ref-hostcan">HostCan</a> · <a class="wbm-xref" href="#ref-hoststate" data-anchor="ref-hoststate">HostState</a> · <a class="wbm-xref" href="#ref-hostresult" data-anchor="ref-hostresult">HostResult</a> · <a class="wbm-xref" href="#ref-hosterror" data-anchor="ref-hosterror">HostError</a> · <a class="wbm-xref" href="#ref-hostclose" data-anchor="ref-hostclose">HostClose</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-decimal">
+<h2 id="ref-decimal">Decimal</h2>
+<p><code>Dim total As Decimal = 0.1D + 0.2D</code> yields <code>0.3</code>. Magnitudes stay below 10^28. At 28 fractional digits rounding chooses the nearest value, with ties to even.</p>
+</section>
 <section class="wbm-entry" data-anchor="ref-declare">
 <h2 id="ref-declare">Declare</h2>
 <p><em>Statement</em></p>
@@ -426,6 +434,10 @@ i <span class="hl-op">=</span> x
 </figure>
 <h4 id="ref-defint--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-dim" data-anchor="ref-dim">Dim</a> · <a class="wbm-xref" href="#ref-short" data-anchor="ref-short">Short</a> · <a class="wbm-xref" href="#ref-single" data-anchor="ref-single">Single</a> · <a class="wbm-xref" href="#types" data-anchor="types">types</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-delegate">
+<h2 id="ref-delegate">Delegate</h2>
+<p><code>Delegate Sub Notice(n As Integer)</code> names a callback signature. <code>Delegate Function Check(n As Integer) As Boolean</code> names a function signature. Use <a class="wbm-xref" href="#ref-addressof" data-anchor="ref-addressof">ref-addressof</a> to bind a matching procedure.</p>
 </section>
 <section class="wbm-entry" data-anchor="ref-deletedata">
 <h2 id="ref-deletedata">DeleteData</h2>

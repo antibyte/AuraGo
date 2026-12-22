@@ -66,7 +66,7 @@ func TestHomepageInventoryReachesPhysicalModelRequest(t *testing.T) {
 	if client.calls != 1 {
 		t.Fatalf("model calls: %d", client.calls)
 	}
-	if len(client.lastReq.Messages) == 0 || !strings.Contains(client.lastReq.Messages[0].Content, "existing-site") {
+	if !systemPromptsMention(client.lastReq, "existing-site") {
 		t.Fatal("inventory was lost before the model request")
 	}
 }

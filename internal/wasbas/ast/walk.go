@@ -20,18 +20,38 @@ func Inspect(n Node, f func(Node) bool) {
 	case *BinaryExpr:
 		Inspect(n.X, f)
 		Inspect(n.Y, f)
+	case *IfExpr:
+		Inspect(n.Cond, f)
+		Inspect(n.Then, f)
+		Inspect(n.Else, f)
+	case *InitExpr:
+		Inspect(n.New, f)
+		each(n.Fields, f)
+	case *InitField:
+		if n.Target != nil {
+			Inspect(n.Target.Sel, f)
+		}
+		Inspect(n.Value, f)
 	case *CallExpr:
 		Inspect(n.Fun, f)
 		each(n.Args, f)
 	case *SelectorExpr:
 		Inspect(n.X, f)
 		Inspect(n.Sel, f)
+	case *TupleExpr:
+		each(n.Items, f)
 	case *TypeRef:
+		each(n.Tuple, f)
 		Inspect(n.Qual, f)
 		Inspect(n.Name, f)
 		each(n.Args, f)
 		Inspect(n.Func, f)
 		Inspect(n.Fixed, f)
+	case *NamespaceDecl:
+		Inspect(n.Name, f)
+		for _, s := range n.Body {
+			Inspect(s, f)
+		}
 	case *ImportStmt:
 		each(n.Path, f)
 	case *Bound:
@@ -60,6 +80,7 @@ func Inspect(n Node, f func(Node) bool) {
 		each(n.Names, f)
 	case *TypeDecl:
 		Inspect(n.Name, f)
+		Inspect(n.Delegate, f)
 		each(n.Fields, f)
 		each(n.Members, f)
 	case *FieldDecl:
@@ -125,6 +146,7 @@ func inspectStmt(n Node, f func(Node) bool) {
 		Inspect(n.Y, f)
 	case *ForStmt:
 		Inspect(n.Var, f)
+		Inspect(n.Type, f)
 		Inspect(n.Start, f)
 		Inspect(n.End, f)
 		Inspect(n.Step, f)
@@ -224,6 +246,12 @@ func inspectP4a(n Node, f func(Node) bool) {
 	case *CastExpr:
 		Inspect(n.X, f)
 		Inspect(n.Type, f)
+	case *EventStmt:
+		Inspect(n.Target, f)
+		Inspect(n.Handler, f)
+		each(n.Args, f)
+	case *AddressExpr:
+		Inspect(n.Target, f)
 	case *LambdaExpr:
 		each(n.Params, f)
 		Inspect(n.Result, f)

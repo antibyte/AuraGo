@@ -1,0 +1,519 @@
+{
+  "schema": 1,
+  "id": "ocean",
+  "gainDb": 7,
+  "space": {
+    "decayS": 3.4,
+    "lowpassHz": 2400,
+    "wet": 0.22
+  },
+  "beds": [
+    {
+      "id": "deep",
+      "src": "bed-deep.ogg",
+      "gainDb": -12,
+      "busyDb": 1.5,
+      "lfo": {
+        "depthDb": 2,
+        "periodS": 53
+      }
+    },
+    {
+      "id": "reef",
+      "src": "bed-reef.ogg",
+      "gainDb": -12,
+      "busyDb": 0,
+      "lfo": {
+        "depthDb": 2.5,
+        "periodS": 37
+      }
+    },
+    {
+      "id": "bubbles",
+      "src": "bed-bubbles.ogg",
+      "gainDb": -13,
+      "busyDb": 3,
+      "lfo": {
+        "depthDb": 3,
+        "periodS": 71
+      }
+    },
+    {
+      "id": "current",
+      "src": "bed-current.ogg",
+      "gainDb": -13,
+      "busyOnly": true
+    }
+  ],
+  "music": {
+    "gainDb": -13,
+    "fadeS": 10,
+    "gapS": [
+      15,
+      45
+    ],
+    "order": "shuffle",
+    "tracks": [
+      {
+        "src": "music-1.ogg",
+        "seconds": 180
+      },
+      {
+        "src": "music-2.ogg",
+        "seconds": 180
+      },
+      {
+        "src": "music-3.ogg",
+        "seconds": 180
+      }
+    ]
+  },
+  "random": [
+    {
+      "id": "whale",
+      "src": [
+        "whale-1.ogg",
+        "whale-2.ogg",
+        "whale-3.ogg"
+      ],
+      "everyS": [
+        80,
+        210
+      ],
+      "gainDb": [
+        -21,
+        -15
+      ],
+      "pan": [
+        -0.8,
+        0.8
+      ],
+      "rate": [
+        0.92,
+        1.03
+      ],
+      "lowpassHz": [
+        900,
+        2600
+      ],
+      "wet": 0.7
+    },
+    {
+      "id": "dolphin",
+      "src": [
+        "dolphin-1.ogg",
+        "dolphin-2.ogg"
+      ],
+      "everyS": [
+        150,
+        380
+      ],
+      "gainDb": [-23, -17],
+      "pan": [
+        -0.9,
+        0.9
+      ],
+      "rate": [
+        0.95,
+        1.06
+      ],
+      "lowpassHz": [
+        3000,
+        6500
+      ],
+      "wet": 0.75
+    },
+    {
+      "id": "bubbles",
+      "src": [
+        "bubbles-1.ogg",
+        "bubbles-2.ogg",
+        "bubbles-3.ogg",
+        "bubbles-4.ogg"
+      ],
+      "everyS": [
+        18,
+        55
+      ],
+      "gainDb": [
+        -20,
+        -13
+      ],
+      "pan": [
+        -0.8,
+        0.8
+      ],
+      "rate": [
+        0.88,
+        1.12
+      ],
+      "lowpassHz": [
+        2500,
+        9000
+      ],
+      "wet": 0.2
+    },
+    {
+      "id": "school",
+      "src": [
+        "school-1.ogg",
+        "school-2.ogg",
+        "school-3.ogg"
+      ],
+      "everyS": [
+        35,
+        95
+      ],
+      "gainDb": [-20, -14],
+      "pan": [
+        0.2,
+        0.9
+      ],
+      "rate": [
+        0.9,
+        1.1
+      ],
+      "lowpassHz": [
+        2500,
+        7000
+      ],
+      "wet": 0.3
+    },
+    {
+      "id": "swim",
+      "src": [
+        "swim-1.ogg",
+        "swim-2.ogg",
+        "swim-3.ogg"
+      ],
+      "everyS": [
+        70,
+        190
+      ],
+      "gainDb": [
+        -20,
+        -14
+      ],
+      "pan": [
+        -0.7,
+        0.7
+      ],
+      "rate": [
+        0.9,
+        1.05
+      ],
+      "lowpassHz": [
+        900,
+        2500
+      ],
+      "wet": 0.3
+    }
+  ],
+  "events": {
+    "enter": {
+      "src": [
+        "enter-1.ogg"
+      ],
+      "gainDb": -11,
+      "wet": 0.3
+    },
+    "sent": {
+      "src": [
+        "sent-1.ogg",
+        "sent-2.ogg",
+        "sent-3.ogg"
+      ],
+      "gainDb": -13,
+      "rate": [
+        0.94,
+        1.08
+      ],
+      "wet": 0.25
+    },
+    "start": {
+      "src": [
+        "start-1.ogg"
+      ],
+      "gainDb": -14,
+      "wet": 0.3
+    },
+    "received": {
+      "src": [
+        "received-1.ogg",
+        "received-2.ogg",
+        "received-3.ogg"
+      ],
+      "gainDb": -14,
+      "rate": [
+        0.98,
+        1.02
+      ],
+      "wet": 0.45
+    },
+    "done": {
+      "src": [
+        "done-1.ogg",
+        "done-2.ogg"
+      ],
+      "gainDb": -14,
+      "wet": 0.5
+    },
+    "error": {
+      "src": [
+        "error-1.ogg"
+      ],
+      "gainDb": -12.5,
+      "wet": 0.3
+    },
+    "scene:school-turn": {
+      "src": [
+        "school-1.ogg",
+        "school-2.ogg",
+        "school-3.ogg"
+      ],
+      "gainDb": -14,
+      "rate": [
+        0.9,
+        1.1
+      ],
+      "lowpassHz": 5000,
+      "wet": 0.3,
+      "minGapS": 6
+    },
+    "scene:big-pass": {
+      "src": [
+        "swim-1.ogg",
+        "swim-2.ogg",
+        "swim-3.ogg"
+      ],
+      "gainDb": -13,
+      "rate": [
+        0.92,
+        1.04
+      ],
+      "lowpassHz": 1800,
+      "wet": 0.35,
+      "minGapS": 20
+    },
+    "scene:whale-pass": {
+      "src": [
+        "whale-1.ogg",
+        "whale-2.ogg"
+      ],
+      "gainDb": -13,
+      "rate": [
+        0.88,
+        0.96
+      ],
+      "lowpassHz": 2200,
+      "wet": 0.65,
+      "minGapS": 60
+    }
+  },
+  "busy": {
+    "attackS": 1.8,
+    "releaseS": 5,
+    "bed": "current"
+  },
+  "license": "LICENSE.txt",
+  "files": {
+    "bed-deep.ogg": {
+      "bytes": 371819,
+      "sha256": "78d72272692111b1af2790b514d0f5256319109ad264c97974d888d8f068ef30",
+      "seconds": 42.4,
+      "lufs": -24.0
+    },
+    "bed-reef.ogg": {
+      "bytes": 573017,
+      "sha256": "7f03633a30dba9ca07df254147637390c32aab9708d67af0c31c656f5d09d08e",
+      "seconds": 50.4,
+      "lufs": -30.0
+    },
+    "bed-bubbles.ogg": {
+      "bytes": 550260,
+      "sha256": "4cd346a49f4f02a43edd92ca02593f04fc16f65d86b0443be39726f74f39a579",
+      "seconds": 50.4,
+      "lufs": -28.0
+    },
+    "bed-current.ogg": {
+      "bytes": 396696,
+      "sha256": "e97649d66fc304412c359332c5ce8c406e2b634297b2972f1f4e8565eebb28e8",
+      "seconds": 42.4,
+      "lufs": -24.0
+    },
+    "whale-1.ogg": {
+      "bytes": 92730,
+      "sha256": "3233da7103c3437686d5567aec9898b7e141a5e6136fed8482fe00e7177b85a1",
+      "seconds": 7.805,
+      "lufs": -20.0
+    },
+    "whale-2.ogg": {
+      "bytes": 88420,
+      "sha256": "278c3410f0cf73af00a74fb395e9fd0804c7ff30440eeae58bd9f26d42450b67",
+      "seconds": 7.471,
+      "lufs": -20.0
+    },
+    "whale-3.ogg": {
+      "bytes": 68610,
+      "sha256": "452e4579f4045c1f90f9dd113908efc7d24671eede0b019b63d3ee8ce4b77cf1",
+      "seconds": 5.669,
+      "lufs": -20.0
+    },
+    "dolphin-1.ogg": {
+      "bytes": 70494,
+      "sha256": "375c29d2dcde730008a1c3e01578497c91a2a7376bbce3c2e9471bcde40ec39f",
+      "seconds": 4.874,
+      "lufs": -22.0
+    },
+    "dolphin-2.ogg": {
+      "bytes": 71397,
+      "sha256": "43502194d3e16d8f6a0ca6b3997b2298977236f118b33acfa9631f5565c796ee",
+      "seconds": 4.905,
+      "lufs": -23.1
+    },
+    "bubbles-1.ogg": {
+      "bytes": 42558,
+      "sha256": "0e5cc5d60356cee899cc77126c477f7bb29db3b22fb659bbda06ffd6887a5651",
+      "seconds": 3.47,
+      "lufs": -20.0
+    },
+    "bubbles-2.ogg": {
+      "bytes": 40452,
+      "sha256": "86f5928b187fe05944a426548707cb7b9c3f99c873b4394492d58edda9482fe9",
+      "seconds": 3.303,
+      "lufs": -20.0
+    },
+    "bubbles-3.ogg": {
+      "bytes": 42408,
+      "sha256": "b9f02d1e99c161ec76f5ea099ebe7d80ad53d99c51c5da1e13d9bd7fab4af8b8",
+      "seconds": 3.417,
+      "lufs": -20.0
+    },
+    "bubbles-4.ogg": {
+      "bytes": 41794,
+      "sha256": "e7753c2418fbbaee33c97ae796bc8eec148303d5ea59199c590e2eb7ff0aebf7",
+      "seconds": 3.39,
+      "lufs": -20.0
+    },
+    "school-1.ogg": {
+      "bytes": 25071,
+      "sha256": "8b3e2fec9384c683c5b89a4d53e507cb58d012f30cfec4b434159194f84a7fb9",
+      "seconds": 1.932,
+      "lufs": -22.0
+    },
+    "school-2.ogg": {
+      "bytes": 23838,
+      "sha256": "4eb6838a775b4b03e59a793c244a285e46f7dbe528558d38e6bb25a5e0f18808",
+      "seconds": 1.864,
+      "lufs": -22.0
+    },
+    "school-3.ogg": {
+      "bytes": 21881,
+      "sha256": "23822096f68d1dba671ed6b2cd605cb2d1c21370539f7dcf5f0ec79d08bbcaad",
+      "seconds": 1.654,
+      "lufs": -22.0
+    },
+    "swim-1.ogg": {
+      "bytes": 96752,
+      "sha256": "f04efffe40bea6216ec027117aa4cffbec169109e9361d646a411462a7758c0a",
+      "seconds": 7.895,
+      "lufs": -22.0
+    },
+    "swim-2.ogg": {
+      "bytes": 87313,
+      "sha256": "c38f34f3a98c9a9fa6606ecc9593bd393267262c16065c11c4695159d8007e7e",
+      "seconds": 7.959,
+      "lufs": -22.0
+    },
+    "swim-3.ogg": {
+      "bytes": 87524,
+      "sha256": "74e307c40b652333c215e4dc715d42117edfd6f433016a42dd0d8a1704ed54c7",
+      "seconds": 7.939,
+      "lufs": -22.0
+    },
+    "sent-1.ogg": {
+      "bytes": 14018,
+      "sha256": "1fd3bb5da6f3221e53e36b02ca44a71864b27e4e9f11ca11942e9d2ba3bcc56a",
+      "seconds": 0.707,
+      "lufs": -20.3
+    },
+    "sent-2.ogg": {
+      "bytes": 14971,
+      "sha256": "c3e522283cecad497b88145487154cc326240ad4121c4755017143038178c3ec",
+      "seconds": 0.73,
+      "lufs": -20.0
+    },
+    "sent-3.ogg": {
+      "bytes": 17379,
+      "sha256": "a922ac57af2262e51805c25d78ccefd31fd052a44d52fe9cde01ae6f24941814",
+      "seconds": 0.935,
+      "lufs": -20.0
+    },
+    "received-1.ogg": {
+      "bytes": 41361,
+      "sha256": "4184e4f68675e81779e44f213df4371ae376edac6e9ff833397d240f12598aab",
+      "seconds": 2.907,
+      "lufs": -20.0
+    },
+    "received-2.ogg": {
+      "bytes": 43387,
+      "sha256": "52e62f3980886e36bbe9b2cbfe6fc3f9ccae7b15fcbfa5b92075b167ccfa7c2d",
+      "seconds": 2.991,
+      "lufs": -20.4
+    },
+    "received-3.ogg": {
+      "bytes": 43790,
+      "sha256": "b3e1a59149bb6d1e3b359fc1f1d25b9bff55bc29c7bb13e664bb1cc48f6f89b9",
+      "seconds": 2.985,
+      "lufs": -20.3
+    },
+    "done-1.ogg": {
+      "bytes": 46130,
+      "sha256": "0e32cf2f0030b0dfe7a02e77f0423250132a5de410e91adba038fb94cfbe1633",
+      "seconds": 3.183,
+      "lufs": -20.0
+    },
+    "done-2.ogg": {
+      "bytes": 43339,
+      "sha256": "e37b4e88b4f1810107bea0d15705ffcb13652bd85a1be2f996b0e01269e85296",
+      "seconds": 2.966,
+      "lufs": -20.0
+    },
+    "start-1.ogg": {
+      "bytes": 32591,
+      "sha256": "cd440b24247a4a5150cbf9ae9f972e6ff3c0b40d6c8c7232d32237e702f8869d",
+      "seconds": 2.441,
+      "lufs": -21.0
+    },
+    "enter-1.ogg": {
+      "bytes": 63380,
+      "sha256": "aa5ac1c5e1a69e48dae9ca538687581ac72e61184d8fccc0dbd5c94653506dbc",
+      "seconds": 4.302,
+      "lufs": -19.0
+    },
+    "error-1.ogg": {
+      "bytes": 21942,
+      "sha256": "21d16b23a8f68d6d119392ec38aca3ae6d8044f410ca7a877a40ece6be5a9abd",
+      "seconds": 1.397,
+      "lufs": -21.0
+    },
+    "music-1.ogg": {
+      "bytes": 1650127,
+      "sha256": "4afb9a2666bc097a7a7bfb7a7220b4885e870515ba49ce0f73c0bfe0cc013822",
+      "seconds": 180.0,
+      "lufs": -18.0
+    },
+    "music-2.ogg": {
+      "bytes": 1938445,
+      "sha256": "96d14757bc50c68b6200e51728fa815f9d9b21a6b258ebe141e79848113499dd",
+      "seconds": 180.0,
+      "lufs": -18.0
+    },
+    "music-3.ogg": {
+      "bytes": 2059471,
+      "sha256": "058418f555bca74c0de57dd94d2a1351b04a960ea43356d9a6c7c39de899509a",
+      "seconds": 180.0,
+      "lufs": -18.0
+    }
+  }
+}

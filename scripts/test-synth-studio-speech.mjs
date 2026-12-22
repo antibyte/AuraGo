@@ -2285,7 +2285,7 @@ function p4Registration() {
 
 // synth-studio.js wiring (static; the browser test runs the flow). The RB-338, Tracker and SID strings stay.
 function p4App() {
-  const app = p4Text('ui/js/desktop/apps/synth-studio.js');
+  const app = p4Text('ui/js/desktop/apps/synth-studio-clips.js') + p4Text('ui/js/desktop/apps/synth-studio.js');
   for (const s of [
     "const isSpeechTrack = t => !!t && t.instrument === 'speech';",
     "const speechChipLabel = t => tr('rs_track_label', { chip: tr('rs_chip_' + (t.speech?.chip || 'al2')) });",
@@ -2301,7 +2301,7 @@ function p4App() {
     "if (data.type !== 'pattern' && String(data.id).startsWith('speech-')) {",
     "{ id: 'speech', name: tr('rs_instrument') }, { id: 'gm', name: 'General MIDI' }",
     "if (src.speech) copy.speech = { ...src.speech };",
-    "note.release = t.instrument === 'speech' ? speechNoteOn(t, pitch, velocity, key) : audio.noteOn(t, pitch, velocity);",
+    "note.release = t.instrument === 'speech' ? speechNoteOn(t, pitch, velocity, key) : audio.noteOn(sound.liveTrack(t), pitch, velocity);",
     '{ audioBuffer: clipBuffer, speechBuffer: speechClipBuffer, onProgress:',
     'renderWav(snapshot, { audioBuffer: clipBuffer, speechBuffer: speechClipBuffer })',
     "'<span class=\"ss-insp-audio-tag ss-rs-tag\">' + esc(speechChipLabel(t)) + '</span>'",
@@ -2311,7 +2311,7 @@ function p4App() {
   // L2, L5 and L6 of the review: one flush function, called first by everything that reads or changes the project.
   for (const s of [
     'function flushSpeechText() {',
-    'if (!spCommitting) flushSpeechText();',
+    'if (!clips.committing()) flushSpeechText();',
     'function updatedHistory(direction) { if (blocked()) return; flushSpeechText(); stop();',
     'async function play(at = cursor, override, onStarted) {' + String.fromCharCode(10) + '            flushSpeechText();',
     'async function replaceProject(p) { flushSpeechText(); stop();',
@@ -3474,7 +3474,7 @@ async function p5PanelDom(d) {
     assert.equal(menu.hidden, true);
     assert.equal(btn.disabled, false, 'the button is enabled when songs exist');
     assert.equal(btn.textContent, 'rs_demos');
-    assert.ok(h.q('.ss-rs-transport').querySelector('[data-rs-demos]'), 'the button sits in the transport row');
+    assert.ok(h.q('.ss-rs-bar').querySelector('[data-rs-demos]'), 'the button sits in the device bar');
     h.clickLike(btn);
     assert.equal(btn.getAttribute('aria-expanded'), 'true');
     assert.equal(menu.hidden, false);
@@ -3530,7 +3530,7 @@ async function p5PanelDom(d) {
     h.panel.activate(true);
     await settle();
     h.clickLike(h.q('[data-rs-demos]'));
-    h.clickLike(h.q('[role=menuitem]'));
+    h.clickLike(h.q('[data-rs-demo]'));
     await settle();
     assert.equal(h.st.replaced.length, 1);
     assert.equal(h.st.arranged, 0);
@@ -3827,7 +3827,7 @@ async function p5Wiring(d) {
   const ws = read('ui/js/desktop/apps/synth-studio-workspace.js');
   assert.match(ws, /const MODES = \[[^\]]*'sid', 'speech'\];/, 'workspace MODES ends with speech');
   for (const s of ["sid: 'sid', speech: 'speech' };", "speech.className = 'ss-rs-workbench';", 'options.onSpeech(spOn)', 'isSpeech: () => spActive,']) assert.ok(ws.includes(s), 'workspace has ' + s);
-  const app = read('ui/js/desktop/apps/synth-studio.js');
+  const app = read('ui/js/desktop/apps/synth-studio-clips.js') + read('ui/js/desktop/apps/synth-studio.js');
   for (const s of [
     "speech: 'shortcuts_speech' }",
     'let spLive = null;',
@@ -3847,7 +3847,7 @@ async function p5Wiring(d) {
     'data-rs-clip-open',
     'speechClipOpen(info)',
     'playBuffer: (t, b, opts) => audio.playBuffer(t, b, opts)',
-    "t.instrument === 'speech' ? speechNoteOn(t, pitch, velocity, key) : audio.noteOn(t, pitch, velocity)",
+    "t.instrument === 'speech' ? speechNoteOn(t, pitch, velocity, key) : audio.noteOn(sound.liveTrack(t), pitch, velocity)",
     "key: sessionKey() + '|' + key",
     // D4: the typed text of the Speech tab is part of flushSpeechText; D5: the tab saves through the ViewContext.
     'const typed = speech?.flush?.() === true;',
@@ -3942,7 +3942,7 @@ async function p5I18n(d) {
 // C1: progress of clip renders is coalesced (the tracker is cut out of synth-studio.js between its markers).
 async function p5Progress(d) {
   const { assert, read } = d;
-  const app = read('ui/js/desktop/apps/synth-studio.js');
+  const app = read('ui/js/desktop/apps/synth-studio-clips.js') + read('ui/js/desktop/apps/synth-studio.js');
   const body = app.slice(app.indexOf('// clip-progress:begin'), app.indexOf('// clip-progress:end'));
   assert.ok(body.includes('function clipProgressTracker'), 'the tracker is in synth-studio.js');
   const make = new Function(body + '\nreturn clipProgressTracker;')();
@@ -4109,10 +4109,10 @@ async function p5Fixes(d) {
   const BUTTON = /\.ss-rs-(btn|chip|unit|key|lang\s*>\s*button)(?![-\w])/;
   const plan5 = rules.slice(rules.findIndex(r => r.startsWith('.ss-app[data-mode=speech]')));
   const buttonRules = plan5.filter(r => BUTTON.test(r) && !r.includes('.ss-rs-clipbar'));
-  assert.ok(buttonRules.length >= 20, 'the button rules are found: ' + buttonRules.length);
+  assert.ok(buttonRules.length >= 15, 'the button rules are found (the kit keys bring the rest): ' + buttonRules.length);
   for (const r of buttonRules) {
     for (const part of r.split(/,(?![^(]*\))/)) {
-      if (BUTTON.test(part.trim().split(/\s+(?![>])/).pop())) assert.ok(part.trim().startsWith('.ss-app .ss-rs'), 'button rule keeps its specificity: ' + part.trim().slice(0, 70));
+      if (BUTTON.test(part.trim().split(/\s+(?![>])/).pop())) assert.match(part.trim(), /^\.ss-app(\[[^\]]*\]|:is\([^)]*\))* \.ss-rs/, 'button rule keeps its specificity: ' + part.trim().slice(0, 70));
     }
   }
   // A3: the decorations of the chip card are never the target of a click.
@@ -4121,11 +4121,11 @@ async function p5Fixes(d) {
     assert.ok(rule >= 0, cls + ' has a rule');
     assert.match(css.slice(css.indexOf(cls + ' {')).split('}')[0], /pointer-events:\s*none/, cls + ' has pointer-events: none');
   }
-  // A2: the status sits inside the target bar, not in a row of its own.
+  // A2: the status sits inside the target display of the console, not in a row of its own.
   const source = read('ui/js/desktop/apps/synth-studio-speech.js');
   const header = source.slice(source.indexOf('<header class="ss-rs-target">'), source.indexOf('</header>'));
   assert.ok(header.includes('data-rs-status') && header.includes('role="status"'), 'the status is a role=status element in the target bar');
-  assert.ok(header.indexOf('data-rs-target-text') < header.indexOf('data-rs-status') && header.indexOf('data-rs-status') < header.indexOf('data-rs-new-track'), 'status between the text and the button');
+  assert.ok(header.indexOf('data-rs-target-text') < header.indexOf('data-rs-status'), 'status after the target text');
   assert.ok(!/<p class="ss-rs-status"/.test(source), 'no status row of its own');
   assert.ok(source.includes('class="ss-rs-chips" role="group"') && !source.includes('radiogroup'), 'C12: the chip cards are a group, not a radio group');
   assert.ok(!/audio: \{[^}]*meter/.test(read('ui/js/desktop/apps/synth-studio.js')), 'C12: the unused meter is gone from the ViewContext');
@@ -4243,7 +4243,7 @@ const P6_SAME_OK = new Set(['rs_preset_computer_de']);
 // placeholders and is translated; no synthStudio string still names Alt+1-8 (the tab bar has nine modes).
 async function p6I18nAudit() {
   const apps = 'ui/js/desktop/apps/';
-  const files = ['synth-studio.js', 'synth-studio-editor.js',
+  const files = ['synth-studio.js', 'synth-studio-clips.js', 'synth-studio-editor.js',
     ...p6fs.readdirSync(p6path.join(P6_ROOT, apps)).filter((f) => /^synth-studio-speech(-[a-z0-9]+)?\.js$/.test(f))].map((f) => apps + f);
   const Abi = p3Global('SynthStudioSpeechAbi', apps + 'synth-studio-speech-abi.js');
   const Chips = p3Global('SynthStudioSpeechChips', apps + 'synth-studio-speech-chips.js');

@@ -138,7 +138,7 @@ func TestStreamFirstTokenAndIdleHaveSeparateBudgets(t *testing.T) {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 		stream := &boundaryStream{ctx: ctx, heartbeat: heartbeat}
 		retries := 0
-		result := handleStreamingResponse(ctx, openai.ChatCompletionRequest{Model: "test"}, boundaryStreamClient{stream}, false,
+		result := handleStreamingResponse(ctx, openai.ChatCompletionRequest{Model: "test"}, openai.ChatCompletionRequest{Model: "test"}, boundaryStreamClient{stream}, false,
 			defaultRecoveryPolicy(), slog.New(slog.NewTextHandler(io.Discard, nil)), NoopBroker{}, AgentTelemetryScope{}, cancel, 25*time.Millisecond, &retries)
 		cancel()
 		if heartbeat && !errors.Is(result.err, errStreamIdleTimeout) {
@@ -154,7 +154,7 @@ func TestStreamParentDeadlineBoundsFirstTokenWait(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
 	defer cancel()
 	retries := 0
-	result := handleStreamingResponse(ctx, openai.ChatCompletionRequest{Model: "test"}, boundaryStreamClient{&boundaryStream{ctx: ctx, firstDelay: time.Second}}, false,
+	result := handleStreamingResponse(ctx, openai.ChatCompletionRequest{Model: "test"}, openai.ChatCompletionRequest{Model: "test"}, boundaryStreamClient{&boundaryStream{ctx: ctx, firstDelay: time.Second}}, false,
 		defaultRecoveryPolicy(), slog.New(slog.NewTextHandler(io.Discard, nil)), NoopBroker{}, AgentTelemetryScope{}, cancel, time.Second, &retries)
 	if !errors.Is(result.err, context.DeadlineExceeded) || !errors.Is(result.err, errStreamFirstTokenTimeout) {
 		t.Fatalf("parent deadline lost first-token classification: %v", result.err)

@@ -1,0 +1,175 @@
+{
+ "version": 1,
+ "portraits": {
+  "size": 384,
+  "ids": [
+   "viktor",
+   "rosi",
+   "bruno",
+   "heidi",
+   "ilse",
+   "gustav",
+   "kurt",
+   "dolores",
+   "marshal"
+  ],
+  "moods": {
+   "mad": [
+    "viktor",
+    "rosi",
+    "bruno",
+    "heidi",
+    "ilse",
+    "gustav",
+    "kurt",
+    "dolores"
+   ]
+  }
+ },
+ "weapons": {
+  "file": "weapons.webp",
+  "cell": 144,
+  "cols": 7,
+  "ids": [
+   "oil",
+   "gnome_mine",
+   "emp",
+   "rocket",
+   "mg",
+   "shield",
+   "ducks",
+   "railgun",
+   "flamethrower",
+   "frost",
+   "air_horn",
+   "black_hole",
+   "disco",
+   "glove",
+   "harpoon",
+   "cow",
+   "cloak",
+   "overdrive",
+   "popcorn",
+   "bubblegum",
+   "stink_bomb",
+   "nitro_thief",
+   "sticky_bomb",
+   "banana",
+   "trampoline",
+   "anvil",
+   "shrink_ray"
+  ]
+ },
+ "brands": {
+  "file": "brands.webp",
+  "cell": 416,
+  "cols": 4,
+  "ids": [
+   "wurstwerk",
+   "muhmilch",
+   "turbotoast",
+   "sofaspeed",
+   "gnombau",
+   "nebelhorn",
+   "entenbank",
+   "plueschreifen"
+  ]
+ },
+ "files": [
+  {
+   "path": "brands.webp",
+   "bytes": 389962,
+   "sha256": "3c2d2fa6e938f9a0c9477f2e99c22b27301928cffe909373bf80750882594940"
+  },
+  {
+   "path": "driver-bruno-mad.webp",
+   "bytes": 48184,
+   "sha256": "a3bdbb179c7d9cb7458fbc33e18941695821b638311257108c76511be56deb1a"
+  },
+  {
+   "path": "driver-bruno.webp",
+   "bytes": 51176,
+   "sha256": "1a384b424458090509dc78a60717ab648610fbcf884e12c2d02ff32e28c27e64"
+  },
+  {
+   "path": "driver-dolores-mad.webp",
+   "bytes": 51614,
+   "sha256": "5b503c0e6bf3bc8c832577d3c9a98f30f232dd366802c1a163394090d51b8754"
+  },
+  {
+   "path": "driver-dolores.webp",
+   "bytes": 51912,
+   "sha256": "bfb3d3c0a87d30e215a8085842f8f54dfc3e8932f63c676689b039faf25022b2"
+  },
+  {
+   "path": "driver-gustav-mad.webp",
+   "bytes": 46626,
+   "sha256": "cfa5877270c3022dc390f4b44bb7e87c54923ecee63f364868ef9df67c81b7db"
+  },
+  {
+   "path": "driver-gustav.webp",
+   "bytes": 46966,
+   "sha256": "51cd382a5d2b7852716e551b7f036b66d5d64d2877ffd5ab6e60861443025f04"
+  },
+  {
+   "path": "driver-heidi-mad.webp",
+   "bytes": 60566,
+   "sha256": "379c2e49aee66a508cbcc2385ae357de140025ebd76b6de9e7f9fc32c80b41d1"
+  },
+  {
+   "path": "driver-heidi.webp",
+   "bytes": 64150,
+   "sha256": "809f0f1ab1075154f2c4f07e05f77ba4461791ea82583dec202a75b112e18dca"
+  },
+  {
+   "path": "driver-ilse-mad.webp",
+   "bytes": 61184,
+   "sha256": "54b205d637fc41a5d9fc7cef91487741c1a63be08e4c624b6bb593e9ebdb13c1"
+  },
+  {
+   "path": "driver-ilse.webp",
+   "bytes": 58894,
+   "sha256": "0d913d47e08ce0d3cb95e4c7889db5e1323a5a5043f4c390018b37f45471d73b"
+  },
+  {
+   "path": "driver-kurt-mad.webp",
+   "bytes": 47686,
+   "sha256": "a89f023a7842e49916887a21de3ae63458a5032aa7684626f49da6c243b576be"
+  },
+  {
+   "path": "driver-kurt.webp",
+   "bytes": 50440,
+   "sha256": "a3ec3a1274dafe5688c8c805a2bd45e0a3c1290bbeff5af8f69a70dd84e36e82"
+  },
+  {
+   "path": "driver-marshal.webp",
+   "bytes": 39046,
+   "sha256": "5335754a95f71443d3084f9ed8a6d05b9c7399b656e220a0becc73c1c414118b"
+  },
+  {
+   "path": "driver-rosi-mad.webp",
+   "bytes": 56200,
+   "sha256": "f399d4e6768922d2ee7d9aedccf3cec700c8b2bcce9521968a16e093160e23dd"
+  },
+  {
+   "path": "driver-rosi.webp",
+   "bytes": 59338,
+   "sha256": "f0e629c822af33b3ff942414ef679febd060043e459df7563b8dea0a6ced7f80"
+  },
+  {
+   "path": "driver-viktor-mad.webp",
+   "bytes": 37190,
+   "sha256": "8b4b60cb9770bc648afeff59689052d14f019234870c57c9f618b94f636d7857"
+  },
+  {
+   "path": "driver-viktor.webp",
+   "bytes": 37672,
+   "sha256": "939ef50602d0b4fb8e014383176c46b94c23931612516f5bffd726bbfa56c9c7"
+  },
+  {
+   "path": "weapons.webp",
+   "bytes": 262288,
+   "sha256": "f550c1501ed39166ed0b870582ae653ff9389620c51b09648bbe066a99d2be04"
+  }
+ ]
+}

@@ -37,7 +37,7 @@
         function open() {
             const root = api.body.closest('.hd-root'), e = ctx.cur();
             if (!root || !e) return;
-            pop = E.popover.listbox({ root, anchor: prim.el, family: api.family, label: C.label(api, e), options: options.map(o => ({ id: o, label: o })), value: valueOf(e),
+            pop = E.popover.listbox({ root, anchor: prim.el, family: api.theme, label: C.label(api, e), options: options.map(o => ({ id: o, label: o })), value: valueOf(e),
                 onPick: id => ctx.pick(id, 'discrete'), onClose: () => { pop = null; paint(); } });
             paint();
         }

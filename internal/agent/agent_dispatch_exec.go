@@ -1925,10 +1925,7 @@ func resolveDeviceSSHAccess(device inventory.DeviceRecord, inventoryDB *sql.DB, 
 		return resolvedDeviceSSHAccess{}, fmt.Errorf("device protocol %q does not support SSH; set protocol to %q before using SSH tools", protocol, inventory.ProtocolSSH)
 	}
 
-	host := strings.TrimSpace(device.IPAddress)
-	if host == "" {
-		host = strings.TrimSpace(device.Name)
-	}
+	host := device.ConnectHost("")
 	username := strings.TrimSpace(device.Username)
 	port := device.Port
 	if port <= 0 {
@@ -1941,9 +1938,7 @@ func resolveDeviceSSHAccess(device inventory.DeviceRecord, inventoryDB *sql.DB, 
 		if err != nil {
 			return resolvedDeviceSSHAccess{}, fmt.Errorf("linked credential %q could not be loaded: %w", device.CredentialID, err)
 		}
-		if strings.TrimSpace(cred.Host) != "" {
-			host = strings.TrimSpace(cred.Host)
-		}
+		host = device.ConnectHost(cred.Host)
 		if strings.TrimSpace(cred.Username) != "" {
 			username = strings.TrimSpace(cred.Username)
 		}

@@ -505,10 +505,7 @@ func writeRFB(w io.Writer, data []byte) error {
 
 // resolveVNCAccess resolves host, port and password for a VNC device.
 func resolveVNCAccess(device inventory.DeviceRecord, inventoryDB *sql.DB, vault *security.Vault) (host string, port int, password string, err error) {
-	host = strings.TrimSpace(device.IPAddress)
-	if host == "" {
-		host = strings.TrimSpace(device.Name)
-	}
+	host = device.ConnectHost("")
 	port = device.Port
 	if port <= 0 {
 		port = 5900
@@ -519,9 +516,7 @@ func resolveVNCAccess(device inventory.DeviceRecord, inventoryDB *sql.DB, vault 
 		if credErr != nil {
 			return "", 0, "", fmt.Errorf("linked credential could not be loaded")
 		}
-		if strings.TrimSpace(cred.Host) != "" {
-			host = strings.TrimSpace(cred.Host)
-		}
+		host = device.ConnectHost(cred.Host)
 		if strings.TrimSpace(cred.PasswordVaultID) != "" {
 			if vault == nil {
 				return "", 0, "", fmt.Errorf("vault is not available")

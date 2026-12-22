@@ -78,6 +78,8 @@ type PromptFitRequest struct {
 	Model            string
 	TokenBudget      int
 	Addenda          []PromptAddendum
+	// SeparateTurnContext must match ContextFlags.SeparateTurnContext of Text.
+	SeparateTurnContext bool
 }
 
 // PromptBudgetExceededError reports that the mandatory system-prompt

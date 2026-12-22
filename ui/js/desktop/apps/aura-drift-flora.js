@@ -245,7 +245,7 @@
         return geo;
     }
 
-    const VERT_PARS = 'uniform float uWind, uWindAmp, uSway, uH;\nuniform vec4 uCar[3];\nvarying float vH;\nvarying vec3 vWP;\n';
+    const VERT_PARS = 'uniform float uWind, uWindAmp, uSway, uH;\nuniform vec4 uCar[3];\nvarying float vH;\nvarying vec3 vWP;\nvarying float vGw;\n';
     const VERT_NORMAL = 'float hh = clamp(position.y / uH, 0.0, 1.0);\n' +
         'vec3 objectNormal = normalize(vec3(position.x, 0.0, position.z) * (0.9 * hh / uH) + vec3(0.0, 1.0, 0.0));\n';
     const VERT_MOVE = '#include <begin_vertex>\nvH = hh;\n' +
@@ -253,18 +253,22 @@
         '#else\n vec3 rootW = vec3(0.0); float ph = 0.0; mat3 imx = mat3(1.0); float s2 = 1.0;\n#endif\n' +
         ' float kb = hh * hh;\n' +
         ' transformed.x += sin(uWind * 1.9 + ph) * uSway * uWindAmp * uH * kb * 0.5;\n transformed.z += cos(uWind * 1.4 + ph * 1.3) * uSway * uWindAmp * uH * kb * 0.35;\n' +
-        ' vec3 push = vec3(0.0);\n' +
+        /* the shared gust front (AD.atmos) lays the meadow over as it runs through; none without wind (reduced motion) */
+        '#ifdef AD_GUST\n float gw = adGust(rootW.xz, uAtT) * min(uWindAmp, 1.0);\n#else\n float gw = 0.0;\n#endif\n vGw = gw * hh;\n' +
+        ' vec3 push = vec3(0.83, -0.3, 0.56) * gw * kb * uH * sqrt(s2) * (0.2 + uSway * 2.0);\n' +
         ' for (int i = 0; i < 3; i++) {\n  vec2 dd = rootW.xz - uCar[i].xz; float f = 1.0 - smoothstep(0.0, max(uCar[i].w, 0.01), length(dd)); f *= f * step(0.01, uCar[i].w);\n' +
         '  push += vec3(normalize(dd + vec2(1e-4)).x, -0.3, normalize(dd + vec2(1e-4)).y) * f * kb * uH * 0.8;\n }\n' +
         ' transformed += (push * imx) / s2;\n';
     const VERT_WORLD = '#include <project_vertex>\n{ vec4 wp4 = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wp4 = instanceMatrix * wp4;\n#endif\n vWP = (modelMatrix * wp4).xyz; }\n';
-    const FRAG_PARS = 'uniform vec3 uGround, uGrade, uSunDir, uSunCol;\nuniform float uTrans, uFrost;\nvarying float vH;\nvarying vec3 vWP;\n';
+    const FRAG_PARS = 'uniform vec3 uGround, uGrade, uSunDir, uSunCol;\nuniform float uTrans, uFrost;\nvarying float vH;\nvarying vec3 vWP;\nvarying float vGw;\n';
     const FRAG_MAP = '#ifdef USE_MAP\n vec4 sdc = texture2D(map, vMapUv);\n vec2 tdx = dFdx(vMapUv * vec2(2048.0, 1024.0)), tdy = dFdy(vMapUv * vec2(2048.0, 1024.0));\n' +
         ' float mip = 0.5 * log2(max(max(dot(tdx, tdx), dot(tdy, tdy)), 1.0));\n sdc.a = min(1.0, sdc.a * (1.0 + mip * 0.32));\n diffuseColor *= sdc;\n#endif\n' +
         ' float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));\n float rt = smoothstep(0.0, 0.5, vH);\n' +
         ' diffuseColor.rgb = mix(uGround * (0.4 + lum * 1.6), diffuseColor.rgb, 0.3 + 0.7 * rt);\n' +
         ' diffuseColor.rgb *= mix(0.4, 1.0, smoothstep(0.0, 0.5, vH)) * uGrade;\n' +
-        ' diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.92, 1.0) * (lum * 0.8 + 0.42), uFrost * smoothstep(0.0, 0.55, vH));\n';
+        ' diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.92, 1.0) * (lum * 0.8 + 0.42), uFrost * smoothstep(0.0, 0.55, vH));\n' +
+        /* bent blades show their pale side: the gust is visible from far away */
+        ' diffuseColor.rgb *= 1.0 + vGw * 0.34;\n';
     const FRAG_NORMAL = 'float faceDirection = 1.0;\nvec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;\n';
     const FRAG_OPAQUE = '{ vec3 V = normalize(cameraPosition - vWP); float tr = pow(clamp(dot(-V, uSunDir), 0.0, 1.0), 3.0);\n' +
         ' outgoingLight += diffuseColor.rgb * uSunCol * tr * vH * vH * uTrans; }\n#include <opaque_fragment>\n';
@@ -310,7 +314,9 @@
                 const own = { uSway: { value: card.sway }, uH: { value: card.hm } };
                 k.mat.onBeforeCompile = shader => {
                     Object.assign(shader.uniforms, U, own);
-                    shader.vertexShader = VERT_PARS + shader.vertexShader
+                    const atmos = AD.atmos;
+                    if (atmos) shader.uniforms.uAtT = atmos.uniforms.uAtT;
+                    shader.vertexShader = (atmos ? '#define AD_GUST\nuniform float uAtT;\n' + atmos.gustGlsl + '\n' : '') + VERT_PARS + shader.vertexShader
                         .replace('#include <beginnormal_vertex>', VERT_NORMAL)
                         .replace('#include <begin_vertex>', VERT_MOVE)
                         .replace('#include <project_vertex>', VERT_WORLD);

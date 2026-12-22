@@ -8,7 +8,6 @@
     'use strict';
     const AD = window.AuraDriftCore;
     const clamp = AD.clamp;
-    const CRATE_RESPAWN = 8;
 
     function spring(s, key, target, k, c, dt) {
         const n = Math.max(1, Math.ceil(dt / 0.012));
@@ -57,8 +56,8 @@
             o.userData.srcName = src.name;
             if (src.name === 'paint') paintMeshes.push(o);
             else if (src.name === 'paint_accent') accentMeshes.push(o);
-            else if (src.name === 'brake_light') { brakeMat = brakeMat || own(src.clone()); o.material = brakeMat; }
-            else if (src.name === 'head_light') { headMat = headMat || own(src.clone()); o.material = headMat; }
+            else if (src.name === 'brake_light') { if (!brakeMat) AD.carLens(brakeMat = own(src.clone()), 2.6); o.material = brakeMat; }
+            else if (src.name === 'head_light') { if (!headMat) AD.carLens(headMat = own(src.clone()), 2.2); o.material = headMat; }
             else {
                 AD.carTune(src);
                 if (rig.ghost) {
@@ -73,14 +72,17 @@
         });
         if (rig.ghost) for (const m of [brakeMat, headMat]) if (m) { m.transparent = true; m.opacity = 0.5; m.depthWrite = false; }
 
-        let lookKey = '';
+        let lookKey = '', fader = null;
+        const drive = { travel: { value: 0 } };
         function applyPaint(gl) {
             lookKey = '';
+            if (fader) { fader.set(1); fader.dispose(); fader = null; }
+            rig.fade = 1;
             if (AD.carTextureScale) AD.carTextureScale(template, !gl.clearcoat);
             for (const [list, hex] of [[paintMeshes, paintHex], [accentMeshes, accentHex]]) {
                 if (!list.length) continue;
                 const old = list[0].material;
-                const mat = own(AD.carPaint(T, hex, gl, !!list[0].geometry.attributes.color, rig.ghost, opts.rim, old));
+                const mat = own(AD.carPaint(T, hex, gl, !!list[0].geometry.attributes.color, rig.ghost, opts.rim, old, drive));
                 for (const o of list) o.material = mat;
                 if (old && owned.indexOf(old) >= 0) { old.dispose(); owned.splice(owned.indexOf(old), 1); }
             }
@@ -88,6 +90,7 @@
             root.traverse(o => {
                 if (!o.isMesh) return;
                 const n = o.userData.srcName;
+                if (!rig.ghost) AD.carEnvHook(o);
                 o.castShadow = !rig.ghost && !!gl.shadows && n !== 'glass' && n !== 'head_light' && n !== 'brake_light';
                 o.receiveShadow = !rig.ghost && !!gl.shadows && n !== 'glass';
             });
@@ -133,45 +136,22 @@
         rig.setGl = applyPaint;
         rig.fxRoot = pivot;
 
-        /* Status looks: soot tint, emissive glow and cloak transparency. o = { soot 0..1, glow [r,g,b], alpha 0..1 }.
-           The shared template materials are cloned once, the first time a car turns see-through. */
+        /* Status looks: soot tint, emissive glow and see-through (cloak, camera fade). o = { soot 0..1, glow [r,g,b], alpha 0..1 }. */
         const sootColour = new T.Color('#17120e');
-        let cloakMats = null;
-        function ensureCloakMats() {
-            if (cloakMats) return;
-            cloakMats = new Map();
-            root.traverse(o => {
-                if (!o.isMesh || !o.material || Array.isArray(o.material) || paintMeshes.indexOf(o) >= 0 || accentMeshes.indexOf(o) >= 0) return;
-                const src = o.material;
-                if (owned.indexOf(src) < 0) {
-                    if (!cloakMats.has(src)) cloakMats.set(src, own(src.clone()));
-                    o.material = cloakMats.get(src);
-                }
-                cloakMats.set(o.material, o.material);
-            });
-        }
-        function setAlpha(m, a) {
-            if (m.alphaHash) { m.opacity = a; return; }
-            const clear = a < 0.995;
-            if (m.transparent !== clear) { m.transparent = clear; m.needsUpdate = true; }
-            m.opacity = a;
-            m.depthWrite = !clear;
-        }
-        /* Rivals dissolve by alpha hash when they get in the way of the camera: the hash is part of the program from the start, so fading never recompiles. */
-        rig.armFade = function () { ensureCloakMats(); for (const m of [paintMeshes[0] && paintMeshes[0].material, accentMeshes[0] && accentMeshes[0].material, ...cloakMats.values()]) if (m) m.alphaHash = true; };
         rig.look = function (o) {
             const key = o.soot.toFixed(2) + '|' + o.glow[0].toFixed(2) + '|' + o.glow[1].toFixed(2) + '|' + o.glow[2].toFixed(2) + '|' + o.alpha.toFixed(2);
             if (key === lookKey || rig.ghost) return;
             lookKey = key;
+            if (fader) fader.set(1);
             for (const [list, hex] of [[paintMeshes, paintHex], [accentMeshes, accentHex]]) {
                 const m = list.length ? list[0].material : null;
                 if (!m) continue;
                 m.color.set(hex).lerp(sootColour, o.soot * 0.85);
                 m.emissive.setRGB(o.glow[0], o.glow[1], o.glow[2]);
-                setAlpha(m, o.alpha);
             }
-            if (o.alpha < 0.995) ensureCloakMats();
-            if (cloakMats) for (const m of new Set(cloakMats.values())) setAlpha(m, o.alpha);
+            rig.fade = o.alpha;
+            if (o.alpha < 0.995 && !fader) fader = AD.carFader(T, root);
+            if (fader) fader.set(o.alpha);
         };
 
         /* Presentation impulses from sim events. */
@@ -224,6 +204,7 @@
                 w.node.rotation.z = -(w.spin || 0);
             }
             if (wInst) wInst.sync();
+            if (ctx && !ctx.reduced) drive.travel.value = (drive.travel.value + v.vx * dt / rig.scale) % 3400;
             const p = rig.parts;
             if (p.cone) { p.cone.rotation.z = clamp(st.ax * 0.011, -0.4, 0.4); p.cone.rotation.x = clamp(-st.lat * 0.011, -0.4, 0.4); }
             if (p.lamp) { p.lamp.rotation.z = clamp(st.ax * 0.014, -0.5, 0.5); p.lamp.rotation.x = clamp(-st.lat * 0.014, -0.5, 0.5); }
@@ -231,34 +212,29 @@
             if (brakeMat) {
                 const on = (v.brake > 0.1 || v.handbrake || v.vx < -0.5) ? 1 : 0;
                 st.brake += (on - st.brake) * (1 - Math.exp(-(on ? 30 : 9) * Math.max(dt, 0.016)));
-                brakeMat.emissiveIntensity = 0.6 + 4.4 * st.brake;
+                brakeMat.emissiveIntensity = 0.8 + 6.2 * st.brake;
             }
             if (ctx && ctx.night !== rig.night) rig.setLights(ctx.night);
         };
 
         rig.dispose = function () {
             group.removeFromParent();
+            if (fader) { fader.set(1); fader.dispose(); fader = null; }
             for (const m of owned) m.dispose();
             owned.length = 0;
         };
         return rig;
     };
 
-    /* Template meshes as instanced meshes. `pulse` lists material names that get a private clone per
-       call (their emissive is animated). Returns { group, mats, box (template space), set, flush, dispose }. */
-    function instancedFrom(T, template, count, pulse) {
+    /* Template meshes as instanced meshes. */
+    function instancedFrom(T, template, count) {
         template.updateMatrixWorld(true);
         const inv = new T.Matrix4().copy(template.matrixWorld).invert();
-        const parts = [], mats = [];
+        const parts = [];
         template.traverse(o => {
             if (!o.isMesh) return;
             const local = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld);
-            let material = o.material;
-            if (pulse) {
-                const swap = m => { if (pulse.indexOf(m.name) < 0) return m; const c = m.clone(); mats.push(c); return c; };
-                material = Array.isArray(material) ? material.map(swap) : swap(material);
-            }
-            const im = new T.InstancedMesh(o.geometry, material, Math.max(1, count));
+            const im = new T.InstancedMesh(o.geometry, o.material, Math.max(1, count));
             im.count = count;
             im.frustumCulled = false;
             parts.push({ im: im, local: local });
@@ -268,7 +244,7 @@
         for (const p of parts) group.add(p.im);
         const box = new T.Box3().setFromObject(template).applyMatrix4(inv);
         return {
-            group: group, mats: mats, box: box, parts: parts,
+            group: group, box: box, parts: parts,
             set(i, matrix) { for (const p of parts) p.im.setMatrixAt(i, tmp.multiplyMatrices(matrix, p.local)); },
             flush(visible = count) {
                 for (const p of parts) {
@@ -277,7 +253,7 @@
                 }
             },
             shadows(on) { for (const p of parts) p.im.castShadow = !!on; },
-            dispose() { group.removeFromParent(); for (const p of parts) p.im.dispose(); for (const m of mats) m.dispose(); }
+            dispose() { group.removeFromParent(); for (const p of parts) p.im.dispose(); }
         };
     }
 
@@ -308,7 +284,7 @@
         'uniform vec3 uColor; uniform float uA; uniform float uT; varying vec3 vN; varying vec3 vV; varying float vY;',
         'void main() {',
         '  float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));',
-        '  float rim = pow(f, 2.0);',
+        '  float rim = f * f;',
         '  float band = 0.5 + 0.5 * sin(vY * 11.0 - uT * 4.0);',
         '  gl_FragColor = vec4(uColor * (0.2 + 1.5 * rim + 0.35 * band), (0.1 + 0.75 * rim + 0.08 * band) * uA);',
         '#include <colorspace_fragment>',
@@ -354,13 +330,6 @@
         const flat = g => S(g.rotateX(-Math.PI / 2));
         const discGeo = flat(new T.CircleGeometry(1, 28)), quadGeo = flat(new T.PlaneGeometry(1, 1)), ringGeo = flat(new T.RingGeometry(0.88, 1, 48));
         const sphereGeo = S(new T.SphereGeometry(1, 18, 12)), iceGeo = S(new T.IcosahedronGeometry(1, 0));
-        function paintedFeature(geometry, paint) {
-            const map = canvasTex(128, (g, size) => { g.scale(size / 100, size / 100); paint(g); });
-            map.anisotropy = 4;
-            return new T.Mesh(geometry, S(new T.MeshBasicMaterial({ map })));
-        }
-        const superPlate = paintedFeature(quadGeo, AD.paintSuperPad);
-        const giftBox = paintedFeature(S(new T.BoxGeometry(2, 2, 2).translate(0, 1, 0)), AD.paintGift);
         const crystalGeo = S(new T.ConeGeometry(0.3, 1, 5).translate(0, 0.5, 0)), coneGeo = S(new T.ConeGeometry(1, 1, 24, 1, true).translate(0, -0.5, 0));
         const oilGeo = S((() => {
             const g = new T.CircleGeometry(1, 36).rotateX(-Math.PI / 2), p = g.attributes.position;
@@ -379,7 +348,7 @@
         const stage = new T.Group();
         stage.name = 'actors-stage';
         root.add(stage);
-        const grp = (...kids) => { const g = new T.Group(); g.add(...kids); stage.add(g); return g; };
+        const grp = (...kids) => { const g = new T.Group(); if (kids.length) g.add(...kids); stage.add(g); return g; };
 
         /* ---- pools ------------------------------------------------------------------------------ */
         const makers = {}, pools = {};
@@ -506,32 +475,37 @@
 
         /* ---- per-race instanced features ----------------------------------------------------- */
         let feat = null;
+        const pickupFrame = { eye: null, time: 0, reduced: false, viewer: viewer, radius: 700 };
         function buildFeatures() {
-            if (feat) { for (const i of feat.insts) i.dispose(); for (const a of feat.animals) { a.group.removeFromParent(); if (a.mixer) a.dispose(); } }
+            if (feat) { if (feat.pickups) feat.pickups.dispose(); for (const i of feat.insts) i.dispose(); for (const a of feat.animals) { a.group.removeFromParent(); if (a.mixer) a.dispose(); } }
             feat = null;
             const fs = race && race.features;
             if (!fs) return;
-            const insts = [], f = { insts: insts, animals: [], crates: null, ramps: null, pads: null, bars: null, destr: {} };
-            const add = (list, name, getter, pulse, kind) => {
+            const insts = [], f = { insts: insts, animals: [], pickups: null, ramps: null, bars: null, destr: {} };
+            const add = (list, name, getter, kind) => {
                 if (!list || !list.length) return null;
-                const tpl = getter(name), inst = instancedFrom(T, tpl, list.length, pulse);
+                const tpl = getter(name), inst = instancedFrom(T, tpl, list.length);
                 inst.tpl = tpl; inst.list = list; inst.shadows(gl.casters === 2 && kind !== 'flat');
                 inst.group.name = name;
                 stage.add(inst.group); insts.push(inst);
                 return inst;
             };
-            const itm = n => AD.assets.item(n), trk = n => AD.assets.trackPiece(n);
-            f.crates = add(fs.crates.filter(c => !c.gift), 'crate', itm, null, 'solid');
-            f.gifts = add(fs.crates.filter(c => c.gift), 'gift', () => giftBox, null, 'solid');
-            f.ramps = add(fs.ramps, 'ramp', trk, null, 'solid');
-            f.pads = add(fs.pads.filter(p => !p.superTurbo), 'boost_pad', trk, ['glow_cyan', 'glow_lime'], 'flat');
-            const superPads = add(fs.pads.filter(p => p.superTurbo), 'super_pad', () => superPlate, null, 'flat');
+            const trk = n => AD.assets.trackPiece(n);
+            /* item boxes, gifts and boost pads: aura-drift-pickups.js */
+            if (AD.createPickups) f.pickups = AD.createPickups(T, stage, race, { gl: gl });
+            f.ramps = add(fs.ramps, 'ramp', trk, 'solid');
             const bars = [];
-            for (const c of fs.crossings || []) bars.push(c);
-            f.bars = add(bars, 'rumble_bars', trk, null, 'flat');
+            /* The bars only warn the eye: where a boost pad already lies, they move to the next free piece of road. */
+            const lap = race.track && race.track.length, padNear = s => (fs.pads || []).some(p => { const d = Math.abs(p.s - s) % lap; return Math.min(d, lap - d) < 5.5 + (p.length || 0) / 2; });
+            for (const c of fs.crossings || []) {
+                let s = c.barsS;
+                for (let k = 1; k < 10 && padNear(s); k++) s = c.barsS + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 4;
+                bars.push({ s: s });
+            }
+            f.bars = add(bars, 'rumble_bars', trk, 'flat');
             const byKind = {};
             for (const d of fs.destructibles || []) (byKind[d.kind] = byKind[d.kind] || []).push(d);
-            for (const kind of Object.keys(byKind)) f.destr[kind] = add(byKind[kind], DESTRUCT_PIECE[kind], trk, null, 'solid');
+            for (const kind of Object.keys(byKind)) f.destr[kind] = add(byKind[kind], DESTRUCT_PIECE[kind], trk, 'solid');
             const roadZAt = (x, y) => race && race.track && race.track.maxZ && AD.roadHeight ? AD.roadHeight(race.track, x, y) : 0;
             const fit = (m, inst, x, y, psi, len, wid, hgt, centred, lift, roadZ, slope) => {
                 const b = inst.box, sx = len / (b.max.x - b.min.x || 1), sz = wid / (b.max.z - b.min.z || 1), sy = hgt ? hgt / (b.max.y - b.min.y || 1) : 1;
@@ -541,14 +515,13 @@
                 m.multiply(tmp.m2);
             };
             if (f.ramps) { fs.ramps.forEach((r, i) => { const pt = AD.pointAt(race.track, r.s); fit(tmp.m, f.ramps, r.x, r.y, r.psi, r.length, r.width, r.height, false, 0, pt.z, pt.slope); f.ramps.set(i, tmp.m); }); f.ramps.flush(); }
-            for (const inst of [f.pads, superPads]) {
-                if (!inst) continue;
-                inst.list.forEach((p, i) => { const pt = AD.pointAt(race.track, p.s); fit(tmp.m, inst, p.x, p.y, p.psi, p.length, p.width, 0, true, 0.06, pt.z, pt.slope); inst.set(i, tmp.m); });
-                inst.flush();
-            }
             if (f.bars) {
+                /* thermoplastic, not lacquer: a low sun would turn the whole band white */
+                const end = f.bars.dispose;
+                for (const p of f.bars.parts) { p.im.material = p.im.material.clone(); p.im.material.roughness = 0.95; p.im.material.envMapIntensity = 0.5; }
+                f.bars.dispose = () => { end(); for (const p of f.bars.parts) p.im.material.dispose(); };
                 bars.forEach((c, i) => {
-                    const p = AD.pointAt(race.track, c.barsS);
+                    const p = AD.pointAt(race.track, c.s);
                     fit(tmp.m, f.bars, p.x, p.y, Math.atan2(p.ty, p.tx), 8.3, Math.max(8, (p.halfWidth || 7) * 1.9), 0, true, 0.03, p.z, p.slope);
                     f.bars.set(i, tmp.m);
                 });
@@ -569,28 +542,9 @@
             // As with scenery, upload only nearby instances. Keep the simulation list and its
             // indices intact for collisions, respawns, replays and animation phases.
             const radius = gl.propRadius || 700;
-            for (const inst of [f.crates, f.gifts]) {
-                if (!inst) continue;
-                let count = 0;
-                for (let i = 0; i < inst.list.length; i++) {
-                    const c = inst.list[i], since = r.time - c.taken;
-                    if (Math.hypot(c.x - viewer.x, c.y - viewer.y) > radius || since < CRATE_RESPAWN - .5) continue;
-                    const grow = clamp((since - (CRATE_RESPAWN - 0.5)) / 0.5, 0, 1), pop = ease(grow);
-                    tmp.e.set(0, (reduced ? 0 : time * 1.4) + c.id, 0);
-                    tmp.q.setFromEuler(tmp.e);
-                    const bob = reduced ? 0 : Math.sin(time * 2.2 + i * 1.7) * 0.18;
-                    tmp.p.set(c.x, rzOf(r, c.x, c.y) + 0.9 + bob, c.y);
-                    const sc = Math.max(pop, 0.0001) * 1.1 * (1 + (reduced ? 0 : 0.07 * Math.sin(time * 6 + i)));
-                    tmp.s.set(sc, sc, sc);
-                    m.compose(tmp.p, tmp.q, tmp.s);
-                    inst.set(count++, m);
-                }
-                inst.flush(count);
-            }
-            if (f.pads) {
-                const k = 1.1 + 0.9 * (0.5 + 0.5 * Math.sin(time * 6));
-                for (const mm of f.pads.mats) mm.emissiveIntensity = k;
-            }
+            const pk = pickupFrame;
+            pk.eye = camPose && camPose.eye; pk.time = time; pk.reduced = reduced; pk.viewer = viewer; pk.radius = radius;
+            if (f.pickups) f.pickups.update(r, pk);
             for (const kind of Object.keys(f.destr)) {
                 const inst = f.destr[kind], half = DESTRUCT_HALF[kind];
                 if (!inst) continue;
@@ -837,6 +791,7 @@
             fx.bombMat = M(new T.MeshStandardMaterial({ color: 0x1b1b22, roughness: 0.4, metalness: 0.3, emissive: 0xff2a10, emissiveIntensity: 0, envMapIntensity: 0.6 }));
             fx.glowMat = M(new T.MeshBasicMaterial({ map: glowTex, color: 0xff8a1a, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false, opacity: 0 }));
             fx.shield = new T.Mesh(sphereGeo, fx.shieldMat);
+            if (AD.iceShellMat) fx.iceMat = M(AD.iceShellMat(T));
             fx.ice = new T.Mesh(iceGeo, fx.iceMat);
             fx.glow = new T.Mesh(quadGeo, fx.glowMat);
             fx.glow.position.y = -rig.cy + 0.08; fx.glow.scale.set(sz.l * k * 2.0, 1, sz.w * k * 2.8);
@@ -868,14 +823,17 @@
             const shield = sm('shield', v.shield > 0, 14), ice = sm('ice', v.frozen > 0, 16);
             st.flash = Math.max(0, st.flash - dt * 3);
             const pulse = 0.5 + 0.5 * Math.sin(time * 18), heat = clamp(v.heat || 0, 0, 1);
+            const gone = sm('gone', idx > 0 && !!camPose && AD.carCamFade(camPose, v, r.cars[0].v, rig.size) < (st.gone > 0.5 ? 0.6 : 0.35), 16);
             const cloakAlpha = idx === 0 ? 0.42 : 0.15 + 0.1 * Math.sin(time * 11 + idx * 2);
             rig.look({
                 soot: soot,
-                alpha: (1 - cloak * (1 - cloakAlpha)) * (idx > 0 && camPose ? AD.carCamFade(camPose, v, r.cars[0].v) : 1),
-                glow: [heat * 0.55 + over * 0.5 * (0.7 + 0.3 * pulse) + (v.frozen > 0 ? 0.1 : 0),
-                    heat * 0.08 + over * 0.22 * (0.7 + 0.3 * pulse) + (v.frozen > 0 ? 0.35 : 0) + cloak * 0.14,
-                    (v.frozen > 0 ? 0.5 : 0) + cloak * 0.2 + over * 0.03]
+                alpha: (1 - cloak * (1 - cloakAlpha)) * (idx > 0 ? 1 - gone : AD.carCamInside(camPose, v, rig.size) ? 0 : 1),
+                glow: [heat * 0.55 + over * 0.03 + (v.frozen > 0 ? 0.02 : 0),
+                    heat * 0.08 + (v.frozen > 0 ? 0.09 : 0) + cloak * 0.14,
+                    (v.frozen > 0 ? 0.17 : 0) + cloak * 0.2]
             });
+            /* overdrive: a hot rim around the body (aura-drift-fx-weapons.js), the paint keeps its colour */
+            if (AD.carRim) AD.carRim(T, rig, over * (0.75 + 0.25 * pulse), time);
             /* shield bubble */
             fx.shield.visible = shield > 0.02;
             if (fx.shield.visible) {
@@ -894,7 +852,7 @@
             }
             /* overdrive glow on the road */
             fx.glow.visible = over > 0.02;
-            fx.glowMat.opacity = over * (0.6 + 0.25 * pulse);
+            fx.glowMat.opacity = over * (0.32 + 0.14 * pulse);
             /* the hot-potato bomb on the roof, fuse blinking faster as it burns down */
             const bomb = !!v.hasBomb && !v.out;
             fx.bomb.visible = bomb;
@@ -924,14 +882,13 @@
             let blob = null;
             if (!isGhost) {
                 blob = new T.Mesh(blobGeo, blobMat.clone());
-                blob.material.map = blobTex;
+                blob.material.map = AD.carShadowTexture(T, rig);
                 blob.renderOrder = 1;
                 blob.scale.set(rig.size.l * 1.3, 1, rig.size.w * 1.45);
                 root.add(blob);
             }
-            if (!isGhost && actor.index > 0 && rig.armFade) rig.armFade();
             return { actor: actor, rig: rig, blob: blob, template: rig.template, fx: null, launch: null,
-                st: { soot: 0, cloak: 0, over: 0, shield: 0, ice: 0, flash: 0, shrink: 0, squash: 0 } };
+                st: { gone: 0, soot: 0, cloak: 0, over: 0, shield: 0, ice: 0, flash: 0, shrink: 0, squash: 0 } };
         }
         function dropSlot(s) {
             if (!s) return;
@@ -955,17 +912,20 @@
                 rebuildStage();
                 if (!race) return;
                 night = !!(race.track && race.track.biome && race.track.biome.night);
-                carRim = AD.carRimFor ? AD.carRimFor(AD.LOOK[race.track.biomeId]) : null;
+                carRim = AD.carRimFor ? AD.carRimFor(AD.LOOK[race.track.biomeId], race.track.biomeId) : null;
                 for (const car of race.cars) slots.push(makeSlot(car, false));
                 if (race.ghost) ghostSlot = makeSlot(race.ghost, true);
             },
             setNight(value) { night = !!value; },
             setReduced(on) { reduced = !!on; },
             setQuality(next) {
+                const wasLow = !gl.post;
                 gl = next;
+                /* the low tier draws simpler pickups */
+                if (race && wasLow !== !gl.post) rebuildStage();
                 for (const s of slots.concat(ghostSlot ? [ghostSlot] : [])) s.rig.setGl(gl);
-                for (const s of slots) s.blob.material.opacity = gl.shadows ? 0.5 : 0.8;
-                if (feat) { for (const i of feat.insts) i.shadows(gl.casters === 2); for (const a of feat.animals) shadowFlags(a.model); }
+                for (const s of slots) s.blob.material.opacity = gl.shadows ? 0.85 : 0.95;
+                if (feat) { if (feat.pickups) feat.pickups.setShadows(gl.casters === 2); for (const i of feat.insts) i.shadows(gl.casters === 2); for (const a of feat.animals) shadowFlags(a.model); }
                 for (const name of Object.keys(pools)) for (const o of pools[name].items) shadowFlags(o.group);
             },
             update(r, dt, pose, reducedNow) {
@@ -1018,8 +978,8 @@
                     b.position.set(v.x, (v.roadZ || 0) + 0.07, v.y);
                     b.rotation.order = 'YZX';
                     b.rotation.set(0, -v.psi, bPitch);
-                    const fade = clamp(1 - v.z / 7, 0, 1);
-                    b.material.opacity = (gl.shadows ? .83 : .92) * fade;
+                    const fade = clamp(1 - v.z / 3.5, 0, 1);
+                    b.material.opacity = (gl.shadows ? .85 : .95) * fade * fade * (s.rig.fade !== undefined ? s.rig.fade : 1);
                     const grow = 1 + v.z * 0.12;
                     b.scale.set(s.rig.size.l * 1.3 * grow * sxK, 1, s.rig.size.w * 1.45 * grow * szK);
                 }
@@ -1069,7 +1029,7 @@
                 let stand = 0, pooled = 0;
                 for (const s of slots) if (AD.assets.isStandIn(s.template)) stand++;
                 for (const name of Object.keys(pools)) pooled += pools[name].used();
-                return { cars: slots.length, standIns: stand, crates: race?.features?.crates.length || 0, animals: feat ? feat.animals.length : 0,
+                return { cars: slots.length, standIns: stand, crates: race?.features?.crates.length || 0, pickups: feat && feat.pickups ? feat.pickups.stats() : null, animals: feat ? feat.animals.length : 0,
                     skinned: feat ? feat.animals.filter(a => a.mixer).length : 0,
                     pooled: pooled, hazards: race ? race.hazards.length : 0, projectiles: race ? race.projectiles.length : 0 };
             },
@@ -1078,7 +1038,7 @@
                 dropSlot(ghostSlot);
                 slots = []; ghostSlot = null;
                 clearPools();
-                if (feat) { for (const i of feat.insts) i.dispose(); for (const a of feat.animals) { a.group.removeFromParent(); if (a.mixer) a.dispose(); } }
+                if (feat) { if (feat.pickups) feat.pickups.dispose(); for (const i of feat.insts) i.dispose(); for (const a of feat.animals) { a.group.removeFromParent(); if (a.mixer) a.dispose(); } }
                 feat = null;
                 for (const x of shared) x.dispose();
                 blobGeo.dispose(); blobMat.dispose(); blobTex.dispose();

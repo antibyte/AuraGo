@@ -10,6 +10,10 @@ the `Return` statement, the string functions `Replace`, `Right` and `RTrim`, the
 `RuntimeError` class that a `Catch` receives. The 3D builtins `RemoveBody`, `RenderWorld` and `RotateEntity` take a
 body away, draw the 3D world and set the rotation of an entity.
 
+## RaiseEvent {#ref-raiseevent}
+
+`RaiseEvent Changed(7)` invokes the registered receivers in order. The current delivery uses a snapshot. Changes to subscriptions take effect on the next delivery. A class raises its own events.
+
 ## Randomize {#ref-randomize}
 
 {{signatures Randomize}}
@@ -231,6 +235,10 @@ RemoveBody cube
 
 #### See also
 [[AddBody]] · [[FreeEntity]] · [[physics]]
+
+## RemoveHandler {#ref-removehandler}
+
+`RemoveHandler Changed, AddressOf Show` removes a matching registration. For a method, use the same receiver you used when registering.
 
 ## RenderWorld {#ref-renderworld}
 

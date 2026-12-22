@@ -155,6 +155,8 @@ ui/unkernel/** -text -whitespace
 scripts/unkernel/patches/*.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab
 # WasBas test data is compared byte for byte.
 internal/wasbas/testdata/** text eol=lf
+internal/wasbas/testdata/projects/*/assets/*.wav binary
+internal/wasbas/testdata/projects/*/assets/*.jpg binary
 internal/wasbas/examples/*/*.bas text eol=lf
 internal/wasbas/examples/*/assets/*.bfxr text eol=lf
 internal/wasbas/examples/gallery.zip binary

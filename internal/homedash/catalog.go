@@ -122,6 +122,11 @@ var (
 	catalogValue WidgetCatalog
 )
 
+// themeIDs are the dashboard themes in the order the look editor shows them. The JSON field is
+// still called family: a theme either is one of the four style families or builds on one of them
+// (ui/js/homedash/hd-core.js, E.themes, holds the same list with the base of each theme).
+var themeIDs = []string{"glass", "aurora", "minimal", "blueprint", "tactile", "clay", "instrument", "deco"}
+
 // paletteTokens are the palette-owned hex colours of the visual system (minus the family-painted
 // surface and the derived accent-soft).
 var paletteTokens = []string{
@@ -142,7 +147,7 @@ func Catalog() WidgetCatalog {
 			SchemaVersion: SchemaVersion,
 			Grid:          GridSpec{Columns: GridColumns{LG: 12, MD: 8, SM: 4}, RowUnitMin: 48, RowUnitMax: 200, AutoCellMin: 56, AutoCellMax: 180, GapMax: 32, MaxY: 500},
 			Limits:        DocumentLimits{Pages: 12, WidgetsPerPage: 120, Widgets: 400, DocumentBytes: 262144, Bindings: 8, Options: 32},
-			Families:      []string{"glass", "tactile", "minimal", "instrument"},
+			Families:      append([]string(nil), themeIDs...),
 			Kinds:         AllKinds(),
 			Capabilities:  CapabilityRegistry(),
 			PaletteTokens: append([]string(nil), paletteTokens...),

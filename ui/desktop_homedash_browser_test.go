@@ -181,10 +181,10 @@ func TestDesktopHomeDashBrowser(t *testing.T) {
 	checkGlyph("glass")
 	both("starter-glass")
 
-	// 6. dashboard_changed re-renders in another family; screenshots of every family.
-	for _, family := range []string{"tactile", "minimal", "instrument", "glass"} {
+	// 6. dashboard_changed re-renders in another theme; screenshots of every theme.
+	for _, family := range []string{"tactile", "minimal", "instrument", "aurora", "blueprint", "clay", "deco", "glass"} {
 		fixture.setFamily(t, starterID, family)
-		page.MustWait(`(f)=>`+root+`.dataset.hdFamily===f&&document.querySelectorAll('.hdx-view .hd-page > .hd-widget').length===6`, family)
+		page.MustWait(`(f)=>`+root+`.dataset.hdTheme===f&&document.querySelectorAll('.hdx-view .hd-page > .hd-widget').length===6`, family)
 		page.MustWait(`()=>!!document.querySelector('[data-hd-wid="uptime"] .hd-iconbadge')&&!!document.querySelector('[data-hd-wid="net-tx"] svg.hd-spark')`)
 		time.Sleep(300 * time.Millisecond)
 		checkGlyph(family)

@@ -106,6 +106,12 @@ func (c *checker) ctorType(fun ast.Expr) (*types.StructType, *ast.Ident) {
 	if !ok || len(st.Ctors()) == 0 {
 		return nil, nil
 	}
+	c.typeSuffix(name)
+	if f, ok := fun.(*ast.SelectorExpr); ok {
+		if id, ok := f.X.(*ast.Ident); ok {
+			c.typeSuffix(id)
+		}
+	}
 	c.info.Uses[name] = sym
 	return st, name
 }
@@ -316,6 +322,9 @@ func (c *checker) memberCallStmt(s *ast.CallStmt) {
 // stmtMember binds a member Sub or Function called as a statement at node
 // (WB2004 for any other member).
 func (c *checker) stmtMember(node ast.Node, sel *ast.Ident, r recvInfo, args []ast.Expr, at source.Span) {
+	if sel.Suffix != 0 && !c.qbAt(sel.S) {
+		c.suffixError(sel, "WB4001")
+	}
 	ms := c.lookupMembers(at, sel, r)
 	if ms == nil {
 		c.exprs(args)

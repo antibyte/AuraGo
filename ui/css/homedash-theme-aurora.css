@@ -1,0 +1,20 @@
+/* HomeDash theme Aurora (style family Glass): clear dark panes under northern lights. The pane has no border of its own; a one pixel light edge runs from the accent at the
+   top left to the second accent at the bottom right. */
+.hd-widget[data-hd-theme="aurora"] {
+  --hd-g-sheen: linear-gradient(165deg, color-mix(in srgb, var(--hd-edge-tint) 9%, transparent), transparent 46%);
+  --hd-card-border: 1px solid transparent;
+  --hd-shadow-card: 0 1px 2px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-1), transparent), 0 22px 44px -20px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-5), transparent);
+  --hd-a-edge: linear-gradient(140deg, color-mix(in srgb, var(--hd-accent) 72%, transparent), color-mix(in srgb, var(--hd-edge-tint) 13%, transparent) 30% 66%, color-mix(in srgb, var(--hd-accent-2) 62%, transparent));
+  --hd-label-size: 13px; --hd-num-weight: 300; --hd-num-tracking: -0.035em;
+  --hd-font-ui: "Geist", "Inter", system-ui, sans-serif; --hd-font-num: "Geist", "Inter", system-ui, sans-serif;
+}
+.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-theme="aurora"] { --hd-glass-alpha-s: 60%; }
+.hd-root[data-hd-scheme="light"] .hd-widget[data-hd-theme="aurora"] { --hd-glass-alpha-s: 74%;
+  --hd-a-edge: linear-gradient(140deg, color-mix(in srgb, var(--hd-accent) 46%, transparent), color-mix(in srgb, var(--hd-edge-tint) 90%, transparent) 30% 66%, color-mix(in srgb, var(--hd-accent-2) 40%, transparent)); }
+.hd-widget[data-hd-theme="aurora"] > .hd-frame::after { padding: 1px; background: var(--hd-a-edge); box-shadow: none; border-radius: calc(var(--hd-frame-r) - 1px);
+  -webkit-mask: var(--hd-mask-full) content-box, var(--hd-mask-full); -webkit-mask-composite: xor; mask: var(--hd-mask-full) content-box exclude, var(--hd-mask-full); }
+.hd-widget[data-hd-theme="aurora"][data-hd-status="unavailable"] > .hd-frame::after { content: none; }
+/* Lit parts glow: the arc and the track fill carry the light of the sky. */
+.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-theme="aurora"] :is(.hd-slider-fill, .hd-bar-fill) { box-shadow: 0 0 14px color-mix(in srgb, var(--hd-on) 42%, transparent); }
+.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-theme="aurora"] :is(.hd-dial-active, .hd-spark) { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--hd-accent) 46%, transparent)); }
+.hd-root[data-hd-theme="aurora"] .hd-tab[aria-selected="true"] { background: color-mix(in srgb, var(--hd-accent) 17%, transparent); color: var(--hd-ink); }

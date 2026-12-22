@@ -5,7 +5,7 @@ const base = E => E.doc.normalise({ pages: [{ id: 'main', widgets: [{ id: 'w1', 
 const P = ['pages', 'main', 'widgets', 'w1', 'options', 'unit'];
 export const tests = [
   ['normalise fills defaults and repairs layouts without mutating input', () => { const E = boot(); const d = E.doc.normalise({});
-    eq([d.schema_version, d.look.family, d.look.palette.mode, d.look.density, d.look.radius_scale], [1, 'glass', 'theme', 'comfortable', 1]);
+    eq([d.schema_version, d.look.family, d.look.palette.mode, d.look.density, d.look.radius_scale], [1, 'glass', 'signature', 'comfortable', 1]);
     eq(d.grid, { row_unit: 'auto', gap: null, fit: 'scroll' }); eq([d.pages[0].id, d.pages[0].compact, d.pages[0].widgets, d.pages[0].layouts], ['main', true, [], { lg: [], md: null, sm: null }]);
     const raw = freeze({ look: { family: 'neon', radius_scale: 9 }, pages: [{ id: 'main', widgets: [{ id: 'w1', type: 'a' }, { id: 'w2', type: 'b' }], layouts: { lg: [{ id: 'w1', x: 0, y: 0, w: 2, h: 2 }, { id: 'ghost', x: 0, y: 0, w: 1, h: 1 }] } }, { id: 'main' }] });
     const n = E.doc.normalise(raw); eq([n.look.family, n.look.radius_scale], ['glass', 1.5]);

@@ -45,7 +45,14 @@
   "horn.couch": 1.1,
   "horn.bertha": 0.6,
   "whoosh": 3.6,
-  "weather.gust": 1.4
+  "weather.gust": 1.4,
+  "sting.drift_link": 4.5,
+  "sting.cloak": 2.0,
+  "sting.hit_confirm": 1.0,
+  "sting.style_bank": 1.5,
+  "sting.sector": 1.0,
+  "weapon.rocket_lock": 4.0,
+  "firework.burst": 3.0
  },
  "sources": {
   "afterburner": {
@@ -582,6 +589,306 @@
    "generation": "2D4CLW51igsLlD5ANRb5",
    "prompt": "Zombie hit by a car, dull wet body thud and short grunt",
    "raw": "c92f8ae48cb677a552e0c766dd5e40593683cfdc8ede8cb847ef5a6e5bd779d7"
+  },
+  "ui-count-evozmd": {
+   "generation": "eVOzmdleIVjXnA8xPwV3",
+   "prompt": "Race start countdown hit: one deep tight drum thump with a short bright horn beep on top, punchy, stadium loudspeaker",
+   "raw": "6e89cdf5f5eec0121353750af82d981d2a6086080fc1e1f34c435de3fd2d49ae"
+  },
+  "ui-go-5apyll": {
+   "generation": "5aPyllZLvxWdxWlItXYx",
+   "prompt": "Race start signal: powerful bright air horn blast with a deep bass drum hit, stadium echo",
+   "raw": "73e64590120df59f193857a33812ec6a9c1fc648b1f707eea64931b028d6b831"
+  },
+  "ui-go-k86xcw": {
+   "generation": "k86xCWbDKzlBIxNJuYmk",
+   "prompt": "Race start signal: powerful bright air horn blast with a deep bass drum hit, stadium echo",
+   "raw": "0aae84a4c47665c9f01841b261bc30d6de38924a3d908c5d2ba746561b610b48"
+  },
+  "ui-lap-s87bpv": {
+   "generation": "s87bpVAxNhFd0qP0llZd",
+   "prompt": "Crisp metal bell struck once, trackside lap bell, bright ring with a quick airy whoosh before it",
+   "raw": "dd3133ac5c1298729c2e6f409a803ea8ed5128503c9033dae7a1d1cfcbc5d865"
+  },
+  "sting-sector-6ozojc": {
+   "generation": "6OZojCfnLQiHa5f9z5yF",
+   "prompt": "Two quick rising notes on a real glockenspiel, bright hard mallets, close-mic",
+   "raw": "a936842804ad5206143380c36cba948e992c535d898c14da6e33b9d99de42dcf"
+  },
+  "ui-bank-ew0wji": {
+   "generation": "ew0wJivmcZ5Zb7TU1SBf",
+   "prompt": "Handful of coins dropping fast into a metal tray, quick bright cascade, close-mic",
+   "raw": "454c4495d5f1d7f47e9423be93a513172ee3b823dcbcc2ba5cd79c9b65b21fea"
+  },
+  "turbo-tick-sgwhuz": {
+   "generation": "sGWHuzjVC27zIks49iJk",
+   "prompt": "Small pneumatic valve click, one short sharp tick of compressed air, close-mic",
+   "raw": "b950b5b075feaa4755a445ff271f4608c95a7c572431b43968bfaf59d02d26cd"
+  },
+  "turbo-tick-svqfvv": {
+   "generation": "sVQFvVC4FlKJiPHvIWWk",
+   "prompt": "Small pneumatic valve click, one short sharp tick of compressed air, close-mic",
+   "raw": "4fe4f94b5c7c549c3728480a66e07a29dd0f55a97053bb04d4690972a7950e65"
+  },
+  "sting-drift-link-zhfj2k": {
+   "generation": "zHfj2K7EmusFP3YLmka9",
+   "prompt": "Two steel carabiners snapping together, short crisp metallic click with a tiny ring",
+   "raw": "910e212c021235c9b725a3d0419c1fa7f97c0fa32c43da29cbbebfeabf294134"
+  },
+  "sting-drift-link-gpdv2f": {
+   "generation": "gPdV2faVwMvOC3uvSsZg",
+   "prompt": "Two steel carabiners snapping together, short crisp metallic click with a tiny ring",
+   "raw": "9b054cc062e5df6fb172bb8a0366e48b8d4f8d58adc9d210a6a54c77bc7b250c"
+  },
+  "sting-drift-link-i040m3": {
+   "generation": "I040M3ikT5UW599eDl01",
+   "prompt": "Two steel carabiners snapping together, short crisp metallic click with a tiny ring",
+   "raw": "698abe6f6f9d17ca19d9f0174065b80e31423b5a2398db0185727f2c24ed527e"
+  },
+  "sting-hit-confirm-kfi8x2": {
+   "generation": "kfi8X2ws6LsgpbXjmFwU",
+   "prompt": "Hammer striking a thick steel plate once, sharp punchy clank with a short low thump, dry",
+   "raw": "68b7da0a37c6c911b295492492de5d8a428901bce6bc4c641e80ddec06f5994f"
+  },
+  "sting-hit-confirm-d3v1tf": {
+   "generation": "d3V1TffDxOHvJVYwrPKv",
+   "prompt": "Hammer striking a thick steel plate once, sharp punchy clank with a short low thump, dry",
+   "raw": "adc57f4e086eacf0063e29a9e0420fbf99219bad577a5bbb0abb2b2f8b07064b"
+  },
+  "sting-hit-confirm-hbs0g4": {
+   "generation": "HbS0g40eiTs3gx9sT0W1",
+   "prompt": "Hammer striking a thick steel plate once, sharp punchy clank with a short low thump, dry",
+   "raw": "e2d869b0a08bd6515630bd7d0f5330dc372683084faef3e482ee4d64c32dc4c5"
+  },
+  "sting-near-miss-nutswj": {
+   "generation": "NutSWjmQkiN4ZZOrB4Jv",
+   "prompt": "Race car passing extremely close at very high speed, short violent rush of air with a fast pitch drop",
+   "raw": "e6c24f658c37595c6b0ab24506f52870ac46ba273ebd25ab91b554342ee65d69"
+  },
+  "sting-near-miss-1zywlz": {
+   "generation": "1ZyWlZN97x71Y7l7DcHx",
+   "prompt": "Race car passing extremely close at very high speed, short violent rush of air with a fast pitch drop",
+   "raw": "d0caecf322d14714c78bc808151492f7cdb473d3f0d8ebcbbd31368e20ee710c"
+  },
+  "sting-near-miss-kszr7s": {
+   "generation": "KSZR7sDmQ6PNcDispeUH",
+   "prompt": "Race car passing extremely close at very high speed, short violent rush of air with a fast pitch drop",
+   "raw": "c25b7057baf8c1d4b5fe9ac646a4eaaa61a5eb6df3f5d8a753b7befc43d76815"
+  },
+  "sting-sector-p0tykj": {
+   "generation": "P0TYkJjMYWc79Ob7UjAt",
+   "prompt": "Two quick rising notes on a real glockenspiel, bright hard mallets, close-mic",
+   "raw": "32d5e7d9461c08c51c26c704195baa852cde0ddab7a46d55320a2bbfcd0eea4c"
+  },
+  "sting-slingshot-0cifpu": {
+   "generation": "0CIfPUjasHmy4HgcVrCu",
+   "prompt": "Giant rubber slingshot released, deep elastic twang followed by a fast air whoosh",
+   "raw": "e597c0b05d34b708ac91167e820d61155924d6039836cc86e22f1519fb28fe84"
+  },
+  "sting-strike-4wnx4c": {
+   "generation": "4WnX4Cm5ZGu8pGlQhRAE",
+   "prompt": "Bowling strike, heavy ball smashing all ten wooden pins at once, loud crash in a bowling alley",
+   "raw": "8e6e5fdcb954dedb59c236d5ef3cb99f3d2625f6c241e19cbb6b8fc33813968c"
+  },
+  "sting-pancake-vpdulv": {
+   "generation": "VpduLvDGcQJwVPBw29u1",
+   "prompt": "Heavy wet dough slapped flat onto a metal plate, loud comic splat",
+   "raw": "c959a200ce4056b25f706d35a8931c99eeaf4422b638fc57cec119f80134cb07"
+  },
+  "sting-cloak-l0y3wr": {
+   "generation": "L0Y3WrAUAP7MC0MsyVCR",
+   "prompt": "Reversed shimmering cymbal swell sucked into sudden silence, airy and mysterious",
+   "raw": "f381a05d3ffdaf34ef72db105f6b628867e371d2a6fc4269f5a1df6b94b62d85"
+  },
+  "sting-cloak-z5y4xi": {
+   "generation": "Z5Y4xi7lAtbtiwo9CzzB",
+   "prompt": "Reversed shimmering cymbal swell sucked into sudden silence, airy and mysterious",
+   "raw": "8feaed8b0824897e9e7a79f0bdce507c886f50a6925d1d611a113e041700ae78"
+  },
+  "sting-clean-lap-xh8qjl": {
+   "generation": "xH8QJLvRRXKCUu4LGjxa",
+   "prompt": "Fast upward glissando on a real concert harp, bright sparkling last note",
+   "raw": "7e1dc9e7606f149bc1ebf4570a61022656c147501f8dfe4bf74a009159d18c80"
+  },
+  "sting-clean-lap-mcg3cv": {
+   "generation": "Mcg3cvjPpkaneaxzrMGA",
+   "prompt": "Fast upward glissando on a real concert harp, bright sparkling last note",
+   "raw": "5b7dcee56ac9d2bdbe67b4eb9f79ae122ef951aa05552d9709e4a8d4e114bbb0"
+  },
+  "sting-trick-jiurzs": {
+   "generation": "jIUrzs0foapJlFAsJ9qa",
+   "prompt": "Fast spinning double whoosh ending in a short bright splash cymbal choke",
+   "raw": "02254d7b5f0fd348585809cc50eeb3a92e30a39748778fe70ae5bf10d72d1df7"
+  },
+  "sting-perfect-s42sl5": {
+   "generation": "S42SL5VBoBAtKYRjdTYn",
+   "prompt": "Short triumphant brass section stab with one timpani hit and shimmering bar chimes, bright concert hall",
+   "raw": "5990df86c52a9d1f357eedc6e8e6e07f47c84fb94e8c5d4f93b8963f53382463"
+  },
+  "sting-style-bank-jf2ka4": {
+   "generation": "jF2kA4hl82wCMPYrpnzQ",
+   "prompt": "Vintage cash register drawer opening with a bright bell ring and coins",
+   "raw": "dd04350c618893181ea5e6553823297bb5c69402fa25f7a7c0050b6b0c15760a"
+  },
+  "sting-style-bank-aspjxq": {
+   "generation": "AsPJXQ9mgPcfdlkerFUv",
+   "prompt": "Vintage cash register drawer opening with a bright bell ring and coins",
+   "raw": "da0dc644ff8cbcad85f47029e3f44ccba31d6740448fdf9da0d477dabc1da7aa"
+  },
+  "weapon-rocket-lock-ph8non": {
+   "generation": "pH8nONtwUqjgnhhFChBq",
+   "prompt": "Fighter jet cockpit missile lock tone, fast urgent warbling warning beeps through a small cockpit speaker",
+   "raw": "80b19e31b9c06df5eca7dd2507861a678ea135002dcb57ec03f51aa4cce30584"
+  },
+  "weather-shift-ogjivw": {
+   "generation": "oGJIvwsUDEZ80UAlH3Aw",
+   "prompt": "Sudden strong gust of wind sweeping in with a soft low thunder roll far away",
+   "raw": "95b106cf28f5c2317f34a8e3346722d1def55f9fc623f4c9039eb0c45a8396be"
+  },
+  "weather-shift-lo6qqs": {
+   "generation": "Lo6qQs71FFo1YksT0tbH",
+   "prompt": "Sudden strong gust of wind sweeping in with a soft low thunder roll far away",
+   "raw": "27f663f622058281bc74f8bd999d0b1a918daee43bc6dd4452a2e4b5cb7e49f4"
+  },
+  "fanfare-win-slbitv": {
+   "generation": "SLbItVVSOSMsVwwZtMm6",
+   "prompt": "Instrumental victory fanfare for a race winner: full orchestral brass and driving modern drums, timpani, crash cymbals and electric guitar power chords, 140 BPM, starts at full energy on the first bea",
+   "raw": "ad5fcc155f555e10736e43ae43bb27914f49d9d238a952c21e0d6542e28208f7"
+  },
+  "fanfare-podium-hmic9r": {
+   "generation": "hmIC9rnBJefTIwXGEsSq",
+   "prompt": "Instrumental short podium jingle: proud trumpets and horns over a snare roll and punchy drums, 130 BPM, bright major key, starts immediately, ends on a clean final hit.",
+   "raw": "c60fa414f2886e9895516997b7a38212f79c75668f1e8c9a853acec84b0e0375"
+  },
+  "fanfare-lose-xsvkto": {
+   "generation": "XsVKtOb6n4BZmFrzAURx",
+   "prompt": "Instrumental comic losing jingle: muted trombone sliding down four sad steps, soft tuba and brushed snare, slow swing, ends on a low lazy note.",
+   "raw": "ac5229ae01badbb099477426303e9841b80691d104110a0469b5864345805db8"
+  },
+  "stinger-final-lap-iet4je": {
+   "generation": "iET4JeNOtGDB3XvYQniP",
+   "prompt": "Instrumental final lap stinger: rising brass and string hit with a fast snare roll, big drums and a distorted synth bass, urgent, 150 BPM, starts immediately, ends abruptly on a hard accent.",
+   "raw": "9664e5e703f65b0d150cbbce101a6cde874aa08851e9b16079ad251b337749c2"
+  },
+  "jingle-softeis-dgc5xe": {
+   "generation": "Dgc5Xe7k0JIEoPyKA37u",
+   "prompt": "Instrumental ice cream truck melody: a cheerful original tune played by a mechanical music box through a small old tin loudspeaker, waltz time, 120 BPM, slightly wobbly, no drums.",
+   "raw": "383e22dd9636f66cecffe5976aa0a9ba2fd56323015b822261a8930613ddb972"
+  },
+  "pass-post-jzook8": {
+   "generation": "jZook8JP7tQa9U8fMPrf",
+   "prompt": "Inside a fast car passing one roadside pole, single very short soft thump of air",
+   "raw": "c1b54c241800029f49cda0548bf2bb6f3040af1c736ea7e88c791e363f228bd1"
+  },
+  "pass-post-tuem6w": {
+   "generation": "tUeM6WzFAui3o2nr6h3A",
+   "prompt": "Inside a fast car passing one roadside pole, single very short soft thump of air",
+   "raw": "043c54d1ea2fafab0de52c58380e001bcd9a65efd2185d8f5328a436a411534b"
+  },
+  "pass-post-19df0k": {
+   "generation": "19dF0knrQmDHm83uIocL",
+   "prompt": "Inside a fast car passing one roadside pole, single very short soft thump of air",
+   "raw": "8d473fbb909b4aab63611ffaab16b706c68097d8ecb0b6f67bf0167531f9efa2"
+  },
+  "pass-bridge-hzbhgd": {
+   "generation": "hzbHgdT6KqiCArxxb7N4",
+   "prompt": "Driving very fast under a concrete bridge, sudden hollow whoomp of air pressure and short echo, then open air again",
+   "raw": "3ebab19cc49b97f4a6592e3e9172ec12ac14aabb622758f935185453349831b0"
+  },
+  "pass-bridge-9myktv": {
+   "generation": "9mykTV5OQAIAL4utD6yD",
+   "prompt": "Driving very fast under a concrete bridge, sudden hollow whoomp of air pressure and short echo, then open air again",
+   "raw": "e519f16d01d1ec2c2077351768424ff28ef7e200c79ab09f5473353734028de2"
+  },
+  "pass-stand-sh3l1n": {
+   "generation": "sh3l1nCo8jds0mlqLRBv",
+   "prompt": "Cheering grandstand crowd rushing past at high speed, quick fade in and fade out, doppler",
+   "raw": "ab23c05915ceecd0c75085113d16a0219234841c6e43c7eeb2677e5818c9f6c8"
+  },
+  "pass-stand-yrtcnv": {
+   "generation": "yRtCNVzY60W1YABzX8xK",
+   "prompt": "Cheering grandstand crowd rushing past at high speed, quick fade in and fade out, doppler",
+   "raw": "a45a21cda19576077a5e434a21d59d52e454414de57ef1c52dcd560b3be11943"
+  },
+  "pass-stand-nugiha": {
+   "generation": "nuGIHaKsmqfLblEfPs1l",
+   "prompt": "Cheering grandstand crowd rushing past at high speed, quick fade in and fade out, doppler",
+   "raw": "c4711715f0f4aef2f592276c3e3dd84f5318fa6bffc1579091d684f2d7a5723b"
+  },
+  "kerb-rumble-f5bmtc": {
+   "generation": "F5BmtcvVRuvRyjsg1ayk",
+   "prompt": "Race car tyres running continuously over a ribbed rumble strip kerb, fast hard buzzing thuds, steady, close-mic",
+   "raw": "8e0c469e77518f1e59403bdf0876e46a3a30556bb98b6130a334c8c1e2073daa"
+  },
+  "nitro-ignite-rz2k1z": {
+   "generation": "RZ2K1zF3lYn5H9GtVqaJ",
+   "prompt": "Rocket engine igniting, sharp explosive burst of gas turning into a short roaring jet flame, close-mic",
+   "raw": "5cf7268e4378f24dbc072ac362ee4bbae003306772309c414961b415973a25d5"
+  },
+  "nitro-ignite-4orpxy": {
+   "generation": "4Orpxy1PvSzz6rRRvbJx",
+   "prompt": "Rocket engine igniting, sharp explosive burst of gas turning into a short roaring jet flame, close-mic",
+   "raw": "e485b8e0cbe61896e16ac65d28fdd714a8ef926e596f83af49e47c988a4976b1"
+  },
+  "firework-burst-fiycgh": {
+   "generation": "FiycGHvwlrJ7RtXWRNc4",
+   "prompt": "Single large firework shell bursting overhead, deep boom then crackling sparkle shower, outdoor echo",
+   "raw": "56449388c8167fbf630de140b576b2fbfc9ddbbee7806429b5b33c33f0d99c33"
+  },
+  "firework-burst-plrrhz": {
+   "generation": "PlRRhZKMaYJgcRp8IoMP",
+   "prompt": "Single large firework shell bursting overhead, deep boom then crackling sparkle shower, outdoor echo",
+   "raw": "1a45f0c6eb4be958c1dfd9479ff8fa193f5ac5096f16728ca262495a75280bcd"
+  },
+  "firework-burst-ywurfh": {
+   "generation": "ywurfhdqr7BqAs3WMEbR",
+   "prompt": "Single large firework shell bursting overhead, deep boom then crackling sparkle shower, outdoor echo",
+   "raw": "4d3b75f71c476f4a43eeca9fc5c285fd1f6263b0c5d362c53d984c9bc5bbd446"
+  },
+  "confetti-pop-xjkhca": {
+   "generation": "xjkhcaVmKB13iLMjyig2",
+   "prompt": "Confetti cannon firing, compressed air pop followed by fluttering paper",
+   "raw": "b534922ee085b42d52f935eac99202e80a00bfe86740472503ed7f27e6ad06ee"
+  },
+  "confetti-pop-bvvec7": {
+   "generation": "BvVeC7bw5TW5OMOy9UX6",
+   "prompt": "Confetti cannon firing, compressed air pop followed by fluttering paper",
+   "raw": "e83f7dce7ee16969f06ca902a2148596f5ce03cb3aadb0333627d5510a10e5ff"
+  },
+  "garage-light-micpbm": {
+   "generation": "MiCpbMJTUvYEkhNrG2t4",
+   "prompt": "Large warehouse floodlight switched on, heavy electrical clunk with a short hum in a big empty hall",
+   "raw": "4d1a32285a73cc4061af6b917b6b06bd9209d510e52bfe95dcdc339382eee6cd"
+  },
+  "garage-light-fjsjgq": {
+   "generation": "fjsJgq7gyNBiRqhUycKw",
+   "prompt": "Large warehouse floodlight switched on, heavy electrical clunk with a short hum in a big empty hall",
+   "raw": "20d7279deacb0fb3f64ab6f9a651098078ad4432458124945ff8a04189668b22"
+  },
+  "photo-shutter-q9c6on": {
+   "generation": "q9C6oNrgbViXeBnDE4f1",
+   "prompt": "Professional reflex camera firing a fast burst of five shutter clicks, close-mic",
+   "raw": "d5001b2c912f40155f0a378b7542e4d005896712f7983ac56e10a04830a87dbe"
+  },
+  "sting-hit-streak-8sosex": {
+   "generation": "8sOseXoGlmcFePaK0MqQ",
+   "prompt": "Arcade game combo streak reward: a tight metallic impact followed at once by three quickly rising bright bell notes with a sparkling tail, polished professional game sound, starts immediately",
+   "raw": "3b6bc912a3baee51eb492936e6f5ec7ba45769498c1605a432282cc4e75ddecf"
+  },
+  "sting-hit-streak-f3dedp": {
+   "generation": "F3dEDPVnqVbSpuCxJygs",
+   "prompt": "Arcade game combo streak reward: a tight metallic impact followed at once by three quickly rising bright bell notes with a sparkling tail, polished professional game sound, starts immediately",
+   "raw": "f1269f7b5223d1dffc5f93a4405bae38ad1f9e0653ace61d7f0a6acff0ecd5d1"
+  },
+  "weapon-disco-on-utpead": {
+   "generation": "uTpEadIYc1rzs7BKLD9r",
+   "prompt": "Disco ball power-up activation: funky wah guitar chord stab with a glittering mirror shimmer sweep and a short tambourine hit, polished professional game sound, starts immediately",
+   "raw": "1ebea948b5e5760eaae4589a6aad684b2328f65429a32a3244b58e6351c8a81a"
+  },
+  "stinger-disco-n2wt41": {
+   "generation": "N2Wt41ygWhb3yEXzXXlz",
+   "prompt": "Instrumental 1970s disco stinger: funky slap bass lick, four-on-the-floor drums with open hi-hats, wah guitar, sweeping disco strings run and a bright brass hit, 124 BPM, starts immediately at full energy, ends on a hard accent.",
+   "raw": "f13ae8d1c1f9b274793e74e1b27474e643c817f4d82c70b4afd2068c7ccc18a4"
   }
  },
  "files": {
@@ -2560,6 +2867,605 @@
    "group": "zombie.hit",
    "sources": [
     "zombie-hit"
+   ]
+  },
+  "sfx/ui-count-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.42,
+   "masterSha256": "d2b8b4d16a3b028f9f7b532c6a22cf82382e3b2067fd278923b88b57e87ede1a",
+   "group": "ui.count",
+   "sources": [
+    "ui-count-evozmd"
+   ],
+   "layeredWithReplacedSynth": true
+  },
+  "sfx/ui-go-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.15,
+   "masterSha256": "f15b3d66883c413eec0d283c5b395a0e6ae71145b51b16c8c4214f8d65e729e9",
+   "group": "ui.go",
+   "sources": [
+    "ui-go-5apyll",
+    "ui-go-k86xcw"
+   ],
+   "layeredWithReplacedSynth": true
+  },
+  "sfx/ui-lap-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.0,
+   "masterSha256": "9005cc8261a97df20b9eb61e5bc29e66e7d1bd2050cb49b1e65425dd99d3f44f",
+   "group": "ui.lap",
+   "sources": [
+    "ui-lap-s87bpv",
+    "sting-sector-6ozojc"
+   ]
+  },
+  "sfx/ui-bank-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.95,
+   "masterSha256": "2a913b27b1dc2c815dcd5d45d0a87d10320cba4cc1f28e3fc6d341f5378eac33",
+   "group": "ui.bank",
+   "sources": [
+    "ui-bank-ew0wji"
+   ]
+  },
+  "sfx/turbo-tick-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.12,
+   "masterSha256": "5913fb27424b3e8db27f0820feb38f5294e6453b79ad9c8ded6bfbf3d9a6fe5a",
+   "group": "turbo.tick",
+   "sources": [
+    "turbo-tick-sgwhuz"
+   ]
+  },
+  "sfx/turbo-tick-2.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.12,
+   "masterSha256": "512ef2c4be1924980a5821ba36103cac009ae811581f0d57b9d49ad9aa24f6fb",
+   "group": "turbo.tick",
+   "sources": [
+    "turbo-tick-svqfvv"
+   ]
+  },
+  "sfx/turbo-tick-3.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.12,
+   "masterSha256": "0f7e7f80638e33d486679683f356fb9bd217c22346f599d318a4123f45f06487",
+   "group": "turbo.tick",
+   "sources": [
+    "turbo-tick-sgwhuz"
+   ]
+  },
+  "sfx/sting-drift-link-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.28,
+   "masterSha256": "58a2f8ba9ae5872c2082e58fb6e795d5cf1b36f0e35c91489594bb87a5309642",
+   "group": "sting.drift_link",
+   "sources": [
+    "sting-drift-link-zhfj2k"
+   ]
+  },
+  "sfx/sting-drift-link-2.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.28,
+   "masterSha256": "fecf18f32954274ba14f255efdddfb709405e1d31106d11b667b00c3bd15858e",
+   "group": "sting.drift_link",
+   "sources": [
+    "sting-drift-link-gpdv2f"
+   ]
+  },
+  "sfx/sting-drift-link-3.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.28,
+   "masterSha256": "f9fb3a85fcabb322b460e9dbab73551cad6a6645e155e688dedb38b6de176582",
+   "group": "sting.drift_link",
+   "sources": [
+    "sting-drift-link-i040m3"
+   ]
+  },
+  "sfx/sting-hit-confirm-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.26,
+   "masterSha256": "977a245081aa0d751fabad9cca4c13b4107d734e289ce4cf232f64706fcc81f2",
+   "group": "sting.hit_confirm",
+   "sources": [
+    "sting-hit-confirm-kfi8x2"
+   ]
+  },
+  "sfx/sting-hit-confirm-2.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.26,
+   "masterSha256": "a46680589d017d486baee84cc800e2e8bcea9401073614253a7287c8d2e557f2",
+   "group": "sting.hit_confirm",
+   "sources": [
+    "sting-hit-confirm-d3v1tf"
+   ]
+  },
+  "sfx/sting-hit-confirm-3.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.26,
+   "masterSha256": "56cf054e2405822949f5e0d7cc91cb48cef8fef726f968a1184ea8f4b15f13d8",
+   "group": "sting.hit_confirm",
+   "sources": [
+    "sting-hit-confirm-hbs0g4"
+   ]
+  },
+  "sfx/sting-near-miss-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.85,
+   "masterSha256": "ebaff9ac0f02aab4b5134f2f5e7f73c3d5f5f6782c2b959f26d35e53c4f1ebaa",
+   "group": "sting.near_miss",
+   "sources": [
+    "sting-near-miss-nutswj"
+   ]
+  },
+  "sfx/sting-near-miss-2.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.8,
+   "masterSha256": "096a338c59864309292069a42e5c52793a56009740279b400fd118db588550f8",
+   "group": "sting.near_miss",
+   "sources": [
+    "sting-near-miss-1zywlz"
+   ]
+  },
+  "sfx/sting-near-miss-3.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.8,
+   "masterSha256": "f43f2aca7569767283d414211bb9d22678699acadccee17026057edff2b0ffcf",
+   "group": "sting.near_miss",
+   "sources": [
+    "sting-near-miss-kszr7s"
+   ]
+  },
+  "sfx/sting-sector-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.95,
+   "masterSha256": "fa823da9667f4993387fbf8e9ca8b3f0e55100d81dc75139ddcaf6e9abd53bd0",
+   "group": "sting.sector",
+   "sources": [
+    "sting-sector-6ozojc"
+   ]
+  },
+  "sfx/sting-sector-2.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.9,
+   "masterSha256": "cb7f450dd01f0b2b48901c912a5eb4894260b8fb4e2e1d51e67d108e60a661d5",
+   "group": "sting.sector",
+   "sources": [
+    "sting-sector-p0tykj"
+   ]
+  },
+  "sfx/sting-slingshot-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.86,
+   "masterSha256": "24e563cbb942beb2bc43b4649021da49b03bca9cd604459d203e492f5732d118",
+   "group": "sting.slingshot",
+   "sources": [
+    "sting-slingshot-0cifpu",
+    "sting-near-miss-kszr7s"
+   ]
+  },
+  "sfx/sting-strike-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.5,
+   "masterSha256": "8b7b6ad972a12fb1e6244e52e9d354f2085925e6d72f0bd58d41d8203bf9a956",
+   "group": "sting.strike",
+   "sources": [
+    "sting-strike-4wnx4c"
+   ]
+  },
+  "sfx/sting-pancake-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.4,
+   "masterSha256": "6ada938cc283a99a15887a3ac885cc0e2569bdbe15fea924e2d28f56d0598daa",
+   "group": "sting.pancake",
+   "sources": [
+    "sting-pancake-vpdulv"
+   ]
+  },
+  "sfx/sting-cloak-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.25,
+   "masterSha256": "3db8f60e4a73af4e81735b68327a95c0c9ab265a36ca61aef5c62cc5a7af01e2",
+   "group": "sting.cloak",
+   "sources": [
+    "sting-cloak-l0y3wr"
+   ]
+  },
+  "sfx/sting-cloak-2.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.1,
+   "masterSha256": "00e1e2e9cb0c3cd05f522a3710e0edef8f6a4387092c5acb4a21de8e2a1fef41",
+   "group": "sting.cloak",
+   "sources": [
+    "sting-cloak-z5y4xi"
+   ]
+  },
+  "sfx/sting-clean-lap-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.25,
+   "masterSha256": "d534118f8b63fab71f6f30652b2dbed25b7e86ed6225d1661e6525a0b5458680",
+   "group": "sting.clean_lap",
+   "sources": [
+    "sting-clean-lap-xh8qjl"
+   ]
+  },
+  "sfx/sting-clean-lap-2.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.2,
+   "masterSha256": "3fa19947cef39311faa8516422339d1314233532ea6d7388d33978d2f86a67a9",
+   "group": "sting.clean_lap",
+   "sources": [
+    "sting-clean-lap-mcg3cv"
+   ]
+  },
+  "sfx/sting-trick-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.85,
+   "masterSha256": "3174f929d489de180eee4b803c3e0f50173194f541e4c035d2bd721d3677b6fa",
+   "group": "sting.trick",
+   "sources": [
+    "sting-trick-jiurzs"
+   ]
+  },
+  "sfx/sting-perfect-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.4,
+   "masterSha256": "d6816c33197123d54776e0f5adfcc20c40cf793ea34abd4351f3ed83e1f9e8a6",
+   "group": "sting.perfect",
+   "sources": [
+    "sting-perfect-s42sl5"
+   ]
+  },
+  "sfx/sting-style-bank-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.0,
+   "masterSha256": "d3d0f39311388662a67e00e83644c338ad4f3a0f449c1ab1715f2d482eaff514",
+   "group": "sting.style_bank",
+   "sources": [
+    "sting-style-bank-jf2ka4"
+   ]
+  },
+  "sfx/sting-style-bank-2.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.95,
+   "masterSha256": "2d721aad19a3b100f8d0fae61fb5c0661141cfb86011f2a9f33d4d9486835899",
+   "group": "sting.style_bank",
+   "sources": [
+    "sting-style-bank-aspjxq"
+   ]
+  },
+  "sfx/weapon-rocket-lock-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.12,
+   "masterSha256": "5f9864513a222fc708d6cd7cc849a6a2076e74456f2e0bd9199e5494b8a551cb",
+   "group": "weapon.rocket_lock",
+   "sources": [
+    "weapon-rocket-lock-ph8non"
+   ]
+  },
+  "sfx/weather-shift-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 2.5,
+   "masterSha256": "70f0564ed7751c30d94dca9e6a7f3ab715793d29ab9a16ca1352c83bd73b5957",
+   "group": "weather.shift",
+   "sources": [
+    "weather-shift-ogjivw"
+   ]
+  },
+  "sfx/weather-shift-2.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 2.4,
+   "masterSha256": "bdc45578967c24fdb095a36cf0df03244e910cffc8c21efe7d1f18ad402340c3",
+   "group": "weather.shift",
+   "sources": [
+    "weather-shift-lo6qqs"
+   ]
+  },
+  "sfx/fanfare-win-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 7.7,
+   "masterSha256": "fe426c7e6f0b3c221601fe589c331c94a6b9e87d273d72687218501701939786",
+   "group": "fanfare.win",
+   "sources": [
+    "fanfare-win-slbitv"
+   ]
+  },
+  "sfx/fanfare-podium-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 4.6,
+   "masterSha256": "58b6cf0b64cb1ae23187465061f5db21c2166d92b5db2e0ee0d46d540609fd79",
+   "group": "fanfare.podium",
+   "sources": [
+    "fanfare-podium-hmic9r"
+   ]
+  },
+  "sfx/fanfare-lose-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 4.4,
+   "masterSha256": "55a375c382cb0aa43090cfe85570c234556113cae1997d27cb3be0f5d201dbec",
+   "group": "fanfare.lose",
+   "sources": [
+    "fanfare-lose-xsvkto"
+   ]
+  },
+  "sfx/stinger-final-lap-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 3.6,
+   "masterSha256": "473a60dd013422d10157073ab65d389a624f343ee28fe8378d439777db2f6ad4",
+   "group": "stinger.final_lap",
+   "sources": [
+    "stinger-final-lap-iet4je"
+   ]
+  },
+  "sfx/jingle-softeis-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 9.6,
+   "masterSha256": "d0699d951c91502beeb7fae37c5d758995ae4e7049abe53d396e79c1ea1ac6b5",
+   "group": "jingle.softeis",
+   "sources": [
+    "jingle-softeis-dgc5xe"
+   ]
+  },
+  "sfx/pass-post-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.4,
+   "masterSha256": "7cdc3f48020ed29b90e31bd030f9947b41bfd0f12a9851284ad43acf15cb6a2c",
+   "group": "pass.post",
+   "sources": [
+    "pass-post-jzook8"
+   ]
+  },
+  "sfx/pass-post-2.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.4,
+   "masterSha256": "8f948bd4a49575a699e295977dc92791c06674c96a38a169a87dd78eaa5448cf",
+   "group": "pass.post",
+   "sources": [
+    "pass-post-tuem6w"
+   ]
+  },
+  "sfx/pass-post-3.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.4,
+   "masterSha256": "1641afdfe0b4c661b6d4611c0049207dec09c19e0688a774b31f94f333ca38e6",
+   "group": "pass.post",
+   "sources": [
+    "pass-post-19df0k"
+   ]
+  },
+  "sfx/pass-bridge-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.1,
+   "masterSha256": "c1cf40388aeff80b6fc94ae01dea37121f1b4fdf0e9711a39d2958b251ebe7b8",
+   "group": "pass.bridge",
+   "sources": [
+    "pass-bridge-hzbhgd"
+   ]
+  },
+  "sfx/pass-bridge-2.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.1,
+   "masterSha256": "3043de65c99e28a28d8cd638a69d419c5c302027065ab02a2ceffb331c5ab99d",
+   "group": "pass.bridge",
+   "sources": [
+    "pass-bridge-9myktv"
+   ]
+  },
+  "sfx/pass-stand-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.75,
+   "masterSha256": "0d812360619ba0511b8bbaabf5958bd0075888dff76b2380537056924f1cac7f",
+   "group": "pass.stand",
+   "sources": [
+    "pass-stand-sh3l1n",
+    "pass-stand-yrtcnv"
+   ]
+  },
+  "sfx/pass-stand-2.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.75,
+   "masterSha256": "fb42d21893d0a6ef72deaa87d14c306ef72b3dfdf9569b4568ac2abacb569d4a",
+   "group": "pass.stand",
+   "sources": [
+    "pass-stand-nugiha",
+    "pass-stand-yrtcnv"
+   ]
+  },
+  "sfx/kerb-rumble-1.ogg": {
+   "loop": true,
+   "channels": 2,
+   "seconds": 2.4,
+   "masterSha256": "d0907919ecdf1fe315e0f743f421d522f8290957e81e3a11e123e8f5fb4896e9",
+   "group": "kerb.rumble",
+   "sources": [
+    "kerb-rumble-f5bmtc"
+   ]
+  },
+  "sfx/nitro-ignite-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.5,
+   "masterSha256": "2cfc1a42d6cd7bd4844958f3ee7f6df9bfaa230dee0025b790f360791fde08d7",
+   "group": "nitro.ignite",
+   "sources": [
+    "nitro-ignite-rz2k1z"
+   ]
+  },
+  "sfx/nitro-ignite-2.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.6,
+   "masterSha256": "a7d1561cd7bfb84aa4998e500e8a636fff0c947254a148865c7b34417e145bed",
+   "group": "nitro.ignite",
+   "sources": [
+    "nitro-ignite-4orpxy"
+   ]
+  },
+  "sfx/firework-burst-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 2.6,
+   "masterSha256": "830e666d7c7e3f207e628333d478ab0705a441aca10455de03a669c28c8ba3a4",
+   "group": "firework.burst",
+   "sources": [
+    "firework-burst-fiycgh"
+   ]
+  },
+  "sfx/firework-burst-2.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 2.7,
+   "masterSha256": "2c50887d7bad871e6449ae0fd2a84ab62b49918016c0958e4df94763f0983063",
+   "group": "firework.burst",
+   "sources": [
+    "firework-burst-plrrhz"
+   ]
+  },
+  "sfx/firework-burst-3.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 2.7,
+   "masterSha256": "8e964f4def6151567d53cacfdbcd82f2336a4c957316e856cd0bbef97582b949",
+   "group": "firework.burst",
+   "sources": [
+    "firework-burst-ywurfh"
+   ]
+  },
+  "sfx/confetti-pop-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.3,
+   "masterSha256": "ef2b27f3eb278b234a64d9748e6f52363d9a75cf9121c786a08023663f064f06",
+   "group": "confetti.pop",
+   "sources": [
+    "confetti-pop-xjkhca"
+   ]
+  },
+  "sfx/confetti-pop-2.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.3,
+   "masterSha256": "6ad27972b9e3f0c0252a7fe0c604410d42fe11293a97fe12e4bd5f04561d40cb",
+   "group": "confetti.pop",
+   "sources": [
+    "confetti-pop-bvvec7"
+   ]
+  },
+  "sfx/garage-light-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.25,
+   "masterSha256": "31a55b1834390cc83147145f47247e146d160910f2caeac866fd30318e7568f6",
+   "group": "garage.light",
+   "sources": [
+    "garage-light-micpbm"
+   ]
+  },
+  "sfx/garage-light-2.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.25,
+   "masterSha256": "c121ee2ae4b4fa81b6235b0d9fb0cef4e15dc28d59a26cb368f24feb18d946ca",
+   "group": "garage.light",
+   "sources": [
+    "garage-light-fjsjgq"
+   ]
+  },
+  "sfx/photo-shutter-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.85,
+   "masterSha256": "61c7c0554ca707713fcddc84907e80cbd074dc5aa16cd1a2a0f55adc6e2e6412",
+   "group": "photo.shutter",
+   "sources": [
+    "photo-shutter-q9c6on"
+   ]
+  },
+  "sfx/sting-hit-streak-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.95,
+   "masterSha256": "f2c6a6f1ae152aba50d3197974161f8d1e2be5e9dce548fd40594adc7e904bd4",
+   "group": "sting.hit_streak",
+   "sources": [
+    "sting-hit-streak-8sosex"
+   ],
+   "layeredWithReplacedSynth": true
+  },
+  "sfx/sting-hit-streak-2.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 0.95,
+   "masterSha256": "9cb7c0c8d39438700dc9cb41ae71c27f9eb7bd23b2e48aaba52a88abd72044ae",
+   "group": "sting.hit_streak",
+   "sources": [
+    "sting-hit-streak-f3dedp"
+   ],
+   "layeredWithReplacedSynth": true
+  },
+  "sfx/weapon-disco-on-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 1.45,
+   "masterSha256": "1857cff05cd05c2d94119b34a2cd1e694e68b53f848a60e018f284cda2b2c6db",
+   "group": "weapon.disco_on",
+   "sources": [
+    "weapon-disco-on-utpead"
+   ]
+  },
+  "sfx/stinger-disco-1.ogg": {
+   "loop": false,
+   "channels": 2,
+   "seconds": 3.87,
+   "masterSha256": "db708b029c52451feb2b8d4fa667e09b3e95b3ce1841610f2646d5341274180c",
+   "group": "stinger.disco",
+   "sources": [
+    "stinger-disco-n2wt41"
    ]
   }
  }

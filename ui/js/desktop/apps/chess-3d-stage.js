@@ -128,6 +128,54 @@
     return srgbTexture(THREE, surface.canvas);
   }
 
+  /* The letters and numbers on the rim of the board. The flat plane carries its
+     texture top towards the camera, and the board group turns a further half
+     turn when black is at the bottom, so the glyphs need the opposite half turn
+     to read upright for the player. */
+  function createCoordLabels(THREE, size) {
+    const group = new THREE.Group();
+    const items = [];
+    const geometry = new THREE.PlaneGeometry(size.rim * 0.72, size.rim * 0.72);
+    geometry.rotateX(-Math.PI / 2);
+    const edge = (size.board + size.rim) / 2;
+
+    function clear() {
+      items.splice(0).forEach((item) => {
+        group.remove(item.mesh);
+        item.material.dispose();
+        item.texture.dispose();
+      });
+    }
+
+    function add(text, color, x, z, turn) {
+      const texture = createCoordTexture(THREE, text, color);
+      if (!texture) return;
+      const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity: 0.9, depthWrite: false });
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(x, size.y, z);
+      mesh.rotation.y = turn;
+      group.add(mesh);
+      items.push({ mesh, material, texture });
+    }
+
+    return {
+      group,
+      set(color, orientation) {
+        clear();
+        const side = orientation === 'b' ? 1 : -1;
+        const turn = orientation === 'b' ? 0 : Math.PI;
+        for (let i = 0; i < 8; i += 1) {
+          add('ABCDEFGH'[i], color, (3.5 - i) * size.square, side * edge, turn);
+          add(String(i + 1), color, -side * edge, (i - 3.5) * size.square, turn);
+        }
+      },
+      dispose() {
+        clear();
+        geometry.dispose();
+      }
+    };
+  }
+
   /* ---- solid wood table -------------------------------------------------- */
 
   const WOOD_LIGHT = [142, 110, 82];
@@ -629,7 +677,7 @@
     createGrainTexture,
     createGrainVariants,
     createStudioEnvironment,
-    createCoordTexture,
+    createCoordLabels,
     createWoodTextures,
     createWoodTable,
     createShadowTexture,

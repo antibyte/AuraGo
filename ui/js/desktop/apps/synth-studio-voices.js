@@ -503,6 +503,60 @@
     return bus;
   }
 
+  // Level taps for the meters. They exist on the live context only (the engine adds them; offline renders never do),
+  // only listen, and never change what is heard. A splitter would leave the right side of a mono signal silent, so
+  // the signal passes a forced-stereo gain first. read() allocates nothing: it returns the same object every time and
+  // reads the analysers once per frame however often it is asked. level is the RMS, peak the largest sample of the
+  // louder side; left and right are the peaks of each side; all linear 0..1.
+  const TAP_SIZE = 512, TAP_FRAME_MS = 6;
+  function createLevelTap(context, source) {
+    if (!context.createAnalyser || !context.createChannelSplitter) return null;
+    const spread = context.createGain();
+    spread.channelCount = 2;
+    spread.channelCountMode = "explicit";
+    const split = context.createChannelSplitter(2);
+    const sides = [0, 1].map(channel => {
+      const analyser = context.createAnalyser();
+      analyser.fftSize = TAP_SIZE;
+      split.connect(analyser, channel);
+      return { analyser, samples: new Float32Array(TAP_SIZE) };
+    });
+    source.connect(spread);
+    spread.connect(split);
+    const out = { level: 0, peak: 0, left: 0, right: 0 };
+    let readAt = -Infinity;
+    const now = () => root.performance?.now?.() ?? Date.now();
+    return {
+      read() {
+        if (context.state !== "running") { out.level = out.peak = out.left = out.right = 0; readAt = -Infinity; return out; }
+        const at = now();
+        if (at - readAt < TAP_FRAME_MS) return out;
+        readAt = at;
+        let loudest = 0;
+        for (let side = 0; side < 2; side++) {
+          const { analyser, samples } = sides[side];
+          analyser.getFloatTimeDomainData(samples);
+          let peak = 0, sum = 0;
+          for (let i = 0; i < TAP_SIZE; i++) {
+            const value = samples[i], size = value < 0 ? -value : value;
+            if (size > peak) peak = size;
+            sum += value * value;
+          }
+          out[side ? "right" : "left"] = Math.min(1, peak);
+          loudest = Math.max(loudest, sum / TAP_SIZE);
+        }
+        out.level = Math.min(1, Math.sqrt(loudest));
+        out.peak = Math.max(out.left, out.right);
+        return out;
+      },
+      disconnect() {
+        for (const node of [spread, split, sides[0].analyser, sides[1].analyser]) {
+          try { node.disconnect(); } catch (_) {}
+        }
+      }
+    };
+  }
+
   function scheduleMetronome(context, mix, at, accent) {
     const oscillator = context.createOscillator();
     const gain = context.createGain();
@@ -907,6 +961,7 @@
     voiceReleaseSeconds,
     makeMix,
     createTrackBus,
+    createLevelTap,
     updateTrackBus,
     updateTrackParameter,
     scheduleMetronome,

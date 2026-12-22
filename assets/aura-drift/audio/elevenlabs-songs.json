@@ -4,7 +4,7 @@
  "license": "Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply",
  "note": "Instrumental loops. Every FLAC master ends exactly at loopEndSample: playback runs 0..loopEnd once, then loopStart..loopEnd forever, the crossfade is already baked in. The masters are not committed; build-aura-drift-audio.mjs --songs <dir with <name>-loop.flac> encodes the committed Ogg files from them.",
  "encode": {
-  "kbps": 96,
+  "kbps": 102,
   "lufs": -16,
   "peakDb": -1
  },
@@ -56,6 +56,84 @@
    "sampleRate": 44100,
    "loopStartSample": 1309770,
    "loopEndSample": 5001988
+  },
+  "glacier": {
+   "path": "music/glacier-song.ogg",
+   "title": "Polar Lights",
+   "bpm": 174,
+   "prompt": "Instrumental arcade racing game music for a glacier track at night under northern lights. High-energy melodic drum and bass at 174 BPM in F minor. Crisp punchy breakbeat drums, deep rolling reese bass, sparkling icy bell arpeggios, wide shimmering glass pads, soaring synth lead melody with a memorable hook. Starts immediately with full drums and bass within the first two seconds, constant driving energy from start to end, one short half-time breakdown in the middle with airy choir pads, then the drop returns stronger. Modern polished club-ready mix, tight low end, wide stereo. No vocals, no fade out, no slow intro.",
+   "generation": "gUX13vlnBFQCyEiq4fIZ",
+   "sourceFile": "glacier-loop.flac",
+   "sourceBytes": 23813503,
+   "sourceSha256": "72bdc530df8b4a5b9456d028c023d35ec5eee24bf296c01d01f1d4e178993c75",
+   "sampleRate": 44100,
+   "loopStartSample": 1733130,
+   "loopEndSample": 5139531
+  },
+  "alpine": {
+   "path": "music/alpine-song.ogg",
+   "title": "Summit Run",
+   "bpm": 138,
+   "prompt": "Instrumental arcade racing game music for a fast alpine mountain pass at golden hour. Uplifting high-energy synthwave rock at 138 BPM in D major. Tight punchy live-sounding drums, driving octave synth bass, bright palm-muted electric guitars, big heroic lead synth and guitar melody with a memorable singable hook, wide warm analog pads. Starts immediately with full drums and bass within the first two seconds, constant forward drive, one short breakdown in the middle with a soaring guitar line, then the chorus returns bigger. Modern polished mix, tight low end, wide stereo. No vocals, no fade out, no slow intro.",
+   "generation": "E9eVWGd9XkfWCG0YNQ9F",
+   "sourceFile": "alpine-loop.flac",
+   "sourceBytes": 21174092,
+   "sourceSha256": "d518e8854ceb98fc23aa5b689e13bfe0fa9f678b35d1b09f421492807526a1e3",
+   "sampleRate": 44100,
+   "loopStartSample": 1128960,
+   "loopEndSample": 4810258
+  },
+  "desert": {
+   "path": "music/desert-song.ogg",
+   "title": "Canyon Heat",
+   "bpm": 132,
+   "prompt": "Instrumental arcade racing game music for a desert canyon rally at sunset. High-energy desert rock meets big beat at 132 BPM in E minor. Heavy punchy breakbeat drums with hand percussion, gritty fuzz bass riff, twangy slide and surf electric guitars with a catchy riff, bursts of brass stabs, dusty organ. Starts immediately with full drums and the main riff within the first two seconds, relentless groove, one short breakdown in the middle with percussion and slide guitar, then the riff returns harder. Modern polished mix, tight low end, wide stereo. No vocals, no fade out, no slow intro.",
+   "generation": "4rK0R6WbpRi2H1SAiHGT",
+   "sourceFile": "desert-loop.flac",
+   "sourceBytes": 24502793,
+   "sourceSha256": "9f1ba2fbf4fd218b73ea631b988f1f3d1e82843ee55fb4797d98e65e069c39e2",
+   "sampleRate": 44100,
+   "loopStartSample": 1644930,
+   "loopEndSample": 5253803
+  },
+  "salt": {
+   "path": "music/salt-song.ogg",
+   "title": "White Horizon",
+   "bpm": 140,
+   "prompt": "Instrumental arcade racing game music for top speed runs across endless white salt flats. Euphoric melodic techno and progressive trance at 140 BPM in A minor. Powerful four-on-the-floor kick, rolling off-beat bass, crisp hats, hypnotic plucked arpeggio, huge supersaw chords, emotional lead melody with a memorable hook. Starts immediately with full kick and bass within the first two seconds, constant sense of speed, one short breakdown in the middle with wide pads and rising tension, then a massive drop. Modern polished club-ready mix, tight low end, wide stereo. No vocals, no fade out, no slow intro.",
+   "generation": "SWu7NvZqh1T4goTg220q",
+   "sourceFile": "salt-loop.flac",
+   "sourceBytes": 19822918,
+   "sourceSha256": "86d2dc96b708e7726b07866fddc99efa5493ce32dc7ea3b10c3acc0c9e31b2d6",
+   "sampleRate": 44100,
+   "loopStartSample": 1225980,
+   "loopEndSample": 4401710
+  },
+  "forest": {
+   "path": "music/forest-song.ogg",
+   "title": "Mushroom Hop",
+   "bpm": 128,
+   "prompt": "Instrumental arcade racing game music for a twisty magical forest track with giant mushrooms. Playful high-energy electro folk and funky future bass at 128 BPM in G major. Bouncy punchy drums and claps, slapping funk bass, bright mandolin and marimba riffs, chopped flute melody with a very catchy hook, sparkling synth chords. Starts immediately with full drums and bass within the first two seconds, joyful driving energy, one short breakdown in the middle with flute and hand claps, then the drop returns bigger. Modern polished mix, tight low end, wide stereo. No vocals, no fade out, no slow intro.",
+   "generation": "Pr9u39uiL3XSZpfIyqwD",
+   "sourceFile": "forest-loop.flac",
+   "sourceBytes": 19838727,
+   "sourceSha256": "65f7f9ddaec05443c7f910b5934c451217098c671527b3a905ef79831e107077",
+   "sampleRate": 44100,
+   "loopStartSample": 66150,
+   "loopEndSample": 4366120
+  },
+  "industry": {
+   "path": "music/industry-song.ogg",
+   "title": "Steel Pulse",
+   "bpm": 136,
+   "prompt": "Instrumental arcade racing game music for a night race through a glowing steel mill. Aggressive industrial electro rock at 136 BPM in C minor. Pounding distorted kick and metallic percussion hits, snarling midrange synth bass, heavy down-tuned guitar riffs, sirens and machine rhythm textures, dark memorable lead riff. Starts immediately with full drums and the main riff within the first two seconds, relentless mechanical drive, one short breakdown in the middle with machine pulses and tension, then the riff returns heavier. Modern polished mix, tight low end, wide stereo. No vocals, no fade out, no slow intro.",
+   "generation": "XTZIC0Z3gtKkT3sgFhNQ",
+   "sourceFile": "industry-loop.flac",
+   "sourceBytes": 22078895,
+   "sourceSha256": "4754248e20b81555fbda1809e1122d1ba55cbe89f7283fbf26a897fdb9c7c8a1",
+   "sampleRate": 44100,
+   "loopStartSample": 1322118,
+   "loopEndSample": 4746275
   }
  }
 }

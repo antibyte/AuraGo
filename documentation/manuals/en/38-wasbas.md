@@ -153,6 +153,24 @@ Use the arrow keys and Enter to choose an item in the palette, Escape closes it.
 
 ## The form designer
 
+The toolbox groups visible controls and nonvisual components. Drop a Chart on the form
+and add a DataSource to the component tray. Set its Target to the chart and its
+GridTarget to a DataGrid to display a numeric JSON array in both. Call
+`Data1_Reload` from a button or form handler. Settings provides Load, Save and Value
+operations for program preferences. The designer generates typed event bindings
+and preserves your editable procedures outside the marked block.
+
+Dialog, HTTP, WebSocket, file transfer, document, image, audio and speech components
+provide explicit operations in generated BASIC. Database and document operations
+check HostCan. File export asks for confirmation in the parent window. Camera and
+microphone operations request consent when started. TextAI, Transcription and
+ImageDescription run locally after the required model consent. Call Stop or Cancel
+to release work. Opening a project does not start these operations.
+
+The executable projects in `internal/wasbas/testdata/projects/measurements` and
+`medianote` demonstrate data binding and media processing. Their source can be
+regenerated with `node scripts/wasbas/build-designer-examples.mjs`.
+
 The designer is the way to a graphical interface. You drag controls from the toolbox onto a blank form,
 change their properties on the right, and write the event procedure with a double click on a control.
 

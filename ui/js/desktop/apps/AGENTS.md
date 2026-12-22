@@ -2,6 +2,9 @@
 
 ## WasBas
 
+- The designer uses the shared `runtime/gui.js` control and component catalog. Keep visible controls on the form and nonvisual components in the tray. `wasbas-form-source.js` owns the checksummed BASIC block, generated operations and typed event bindings; preserve editable handlers outside the block. The reference interpreter mirrors GUI kinds and defaults.
+- Component operations start explicitly. Keep device and model consent in the existing runtime, check HostCan for database and document operations, and release resources on close or cancellation. File downloads use the bounded parent confirmation bridge. Verify the source round trip in `scripts/wasbas/test-editor-unit.mjs` and the live workflow in `TestWasBasDesignerComponentsBrowser`.
+
 - `wasbas/wasbas-llm.js` owns one browser inference session. Accept only current-run `wb:ai-llm` requests for builds importing `wb_ai.llm`. The user chooses a trusted local GGUF or approves the pinned LFM3 download. Keep file access, weight verification and inference outside the BASIC frame. Release workers on cancellation of loading, unload, stop, replacement and disposal. Keep WebGPU and CPU WASM status distinct.
 - Use one wllama slot and send only new text in `delta` to `runtime/ai.js`. Bound worker inactivity and cancellation, leave the user's choice untimed and retry a lost GPU on CPU only before any text. Discard late callbacks and clear readiness on terminal worker loss. Keep Blob loading independent of OPFS. Verify cancellation, blocked storage, CPU fallback, block integrity and streaming with `node scripts/wasbas/test-ai-unit.mjs`.
 - In the IDE, `wasbas-llm.js` also runs as a dedicated WebGPU controller. Let it drain wllama without per-token acknowledgements from the UI. Keep the picker, request ownership and watchdog in the trusted parent. File exports use the direct controller. Check First Light with several consecutive questions and Escape, measuring time to first text separately from gaps between updates.
@@ -20,7 +23,7 @@
 - WasBas supports HTTP, text WebSockets, JSON and XML in ordinary BASIC and form projects. Group the three interactive network examples ahead of the generic GUI tag match. Keep sample inspection offline and require a user action for demo traffic. `wasbas-run.js` validates messages against the current frame and run, checks methods, destinations and headers, and asks for a per-run grant per method and origin. Allow HTTPS/WSS and loopback HTTP/WS on localhost or 127.0.0.1. Reject the application host. Keep transport ports, grants and prompts scoped to the run. Never send secrets in telemetry or saved examples.
 - `wasbas-examples.js` owns collapsible categories. Search includes hidden groups and restores expansion on clear. `wasbas-library.js` manages local pins, named saves and project actions through `wasbas-project.js`. Restrict actions to listed project folders, respect read-only mode and use confirmed Desktop trash. Preserve unsaved buffers and the session path on rename. `wasbas-commands.js` shares enabled toolbar actions and the editor's CodeMirror keymaps. Search open BASIC buffers with Ctrl+Shift+F, including unsaved edits. Verify Ctrl+P, Ctrl+Shift+P, search, F2 and Delete in a narrow and a wide window.
 - WasBas forms share a design surface and one checksummed BASIC region. Support movable windows without a fixed window count. Each Form owns the following controls up to the next Form. Keep selection, insertion, layer order, theme and resizing local to that window. Preserve global identifiers and undo of a removed form with its controls. Initialize each Load handler and exit the generated loop only on the first form's Close. Test designer switching, title drag, save and offline playback.
-- Preserve the VB6-style WasBas workflow in `wasbas/wasbas-designer.js` and `desktop-app-wasbas-designer.css`. Keep the toolbox, snap grid, resize handles, property grid and event selector together. Double-click opens the default BASIC handler. `wasbas/wasbas-form-source.js` owns the checksummed region in the project entry file. Preserve user code outside the markers and refuse to rewrite modified generated blocks. Keep the designer and the offline player on the same control schema. Present six form theme previews, grouping the dark and light AuraGo variants. Persist Theme on the form through the regular undoable source edits. Preserve VB6 for existing forms and carry the selection into the 3D example. Check drag, undo, save, reopen, F5 and the 3D example.
+- The form designer is classic scripts in `wasbas/`, loaded by `core/module-loader.js` in this order: `wasbas-form-source.js`, `wasbas-designer-catalog.js` (pictures, groups, field and event descriptions), `-geometry.js` (pure rectangle functions), `-templates.js` (complete models for empty programs), `-gestures.js` (pointer and keys on the surface), `-canvas.js` (surface, overlay, action bar, in-place text), `-palette.js` (elements and structure), `-editors.js` (field controls and theme tiles), `-inspector.js` (properties and events), `-tabs.js` (window tabs) and `wasbas-designer.js` (core, bar, commands, keys). Each file stays under 1000 lines. Only `core` changes the model. Other parts read it and change it through `core.edit`, `core.gesture` (live updates, one undo step on commit) or `core.run`. Update existing nodes in place and never generate or write source during a gesture. Pass text and names through the `esc` helper before they reach source or DOM. Keep strings in all 16 languages under `wasbas.form.*` and expose `[data-*]` hooks (`data-tool`, `data-prop`, `data-fd`, `data-event`, `data-template`) for tests. Frames carry the elements inside them, components sit in the tray, and Delete never removes a window. The inspector offers seven form theme tiles. The file format and `runtime/gui.js` stay unchanged. Preserve user code outside the generated block and refuse to rewrite a modified block. Verify with `scripts/wasbas/test-editor-unit.mjs` and the browser tests `TestWasBasFormBrowser` and `TestWasBasDesignerComponentsBrowser`.
 - The Apps & servers group in `wasbas/wasbas-examples.js` and the server panel use the same authenticated application catalog and preview workflow. Keep its ten form projects distinct from the 57 compiler examples. Group `c64` with `zxspectrum` under graphics. Localize the group and searchable descriptions in all WasBas locales. Start with local data and require deliberate actions for external calls or changes. Test `TestWasBasApplicationGalleryBrowser` and `TestWasBasProjectLibraryBrowser`.
 - The WasBas server panel in `wasbas/wasbas-export.js` edits the current manifest, server modules and table definitions. Keep server code out of the player build. Clear optional agent tools on project changes. Preview through the authenticated host routes, and use only release-pinned binaries for backend exports.
 - `wasbas/wasbas-export.js` builds Release from the current buffers without saving. Retain the scalar fallback, negotiate SIMD, include only selected visible assets (16 MiB each, 64 MiB total) and omit saved state, source files and debug maps. Keep the fixed script list aligned with `runtime/core.js` and the runner page. Exported programs use the same opaque sandbox and permission-aware player in `/js/wasbas/standalone.js`. Verify `TestWasBasExportBrowser`, a downloaded HTML file offline, and both compact and wide layouts.
@@ -172,25 +175,26 @@
 
 ## App start logos
 
-- Chibi Sensei and HomeDash use versioned `ui/img/chibi-sensei-home.webp` and `ui/img/homedash-home.webp` artwork below their scrollable project or dashboard cards. HomeDash uses the same logo in its first-run art slot.
+- Chibi Sensei and HomeDash use versioned `ui/img/chibi-sensei-home.webp` and `ui/img/homedash-home.webp` artwork below their scrollable project or dashboard cards. HomeDash signs the end of its gallery with it, behind the cards (`z-index: -1`), and uses the same logo in its first-run art slot.
 - Quick Connect renders versioned `ui/img/quick-connect-home.webp` behind the idle console instructions. The console that replaces the boot screen owns the whole area during a session.
 - The logos are decorative and pointer-transparent. Use an empty alt attribute and keep growable lists and console controls in the foreground.
 
 ## Kaggle
 
-- `kaggle.js` owns resource browsing, typed catalog forms, projects, transfers and durable job observation. `kaggle-notebook.js` owns nbformat-4 editing, revision conflicts, drafts and local-kernel observation. Local cells and full Kaggle versions remain separate actions; remote submission freezes document content and explicitly selects data sources.
+- `kaggle.js` owns the shell, navigation, router, jobs tray and event hub wiring. Pages in `kaggle/*.js` register `window.KagglePages[name]`; benchmarks and forum topics register `window.KaggleItemPages`. `kaggle-notebook.js` and `kaggle/notebook-*.js` own nbformat-4 editing, revision conflicts, drafts and local-kernel observation. Local cells and full Kaggle versions remain separate actions; remote submission freezes document content and explicitly selects data sources.
 - Reuse CodeMirror, keep unknown metadata/attachments/original MIME bundles, and match output to session, revision, cell and execution. A changed draft cannot receive stale output. Buffer early events while execution HTTP responses are pending. Reconnect never reruns code; expired replay windows are visible.
 - Track document changes (including outputs) separately from source generations. Save acknowledgements only clear the exact saved content; execution refuses a source changed during its prerequisite save. Retire only an unchanged recovered draft after a successful save, preserving newer drafts in other windows.
-- Creation dialogs keep invalid/conflicting inputs and inline errors visible, focus the invalid field and expose an accessible name. CodeMirror editors identify their cell. Search has one query field with optional advanced filters; defined project choices show project titles.
-- The shell groups navigation into Browse and Activity, keeps the connection state in the sidebar and reports every action through a dismissible status banner. Result lists carry a counter, a cursor pager and a reference copy; job rows keep the operation as their first strong element and pair it with a state chip. The notebook toolbar separates document, runtime and Kaggle actions, shows the unsaved draft and the kernel state, keeps Ctrl/Cmd+S for saving and restores keyboard focus after cells move or disappear.
-- Every view renders a loading state while it loads, announces its name after a navigation and offers a retry card when it fails; a failed view never leaves a blank canvas. The operation form renders its advanced fields (the result pager owns `page` and `pageToken`), the single search field can be cleared and the result counter is announced. Job rows report the real transfer amount instead of a full progress bar, the filter chips carry their counts and a chip marks the live event stream. The notebook marks the running cell, enables interruption only while a cell runs, labels outputs as standard or error output and keeps failures in an assertive region.
-- The sidebar counts the running jobs beside the Activity entry and keeps the connection state as a link to the Kaggle settings; the overview tile opens the job list. The status banner stays visible while a view scrolls, names its tone with an icon and shifts the notebook toolbar below it. The arrow keys walk the navigation, `/` reaches the query field and Escape clears it. A result row links to the public Kaggle page, a required field is marked in its dialog, a cell can clear its output and the way back leads the notebook toolbar. Views restore their scroll position. Verify `TestKaggleDesktopPolishBrowser` with `AURAGO_RUN_BROWSER_SMOKE=1`.
-- Keep read parameters immutable across Refresh and Next. Invalidate controls and stale responses on input changes. Confirm deletions with the target name. Render operation-specific list keys alongside metadata. Competition topics advance a numeric page. Pin output downloads to a verified version or request an explicit version.
-- Share one event stream per window from the status cursor. Batch job events and resync on gaps. Reserve completion frames when buffering early output. Stop Run all on error, timeout, lost output or session loss. Keep notebook IDs aligned with `internal/notebooks`. Flush debounced drafts on close and page hide, with IndexedDB for large drafts and visible export advice if storage fails. Verify `TestKaggleDesktopRegressionBrowser`.
-- HTML outputs use DOMPurify plus an opaque sandboxed iframe/CSP. Notebook JavaScript, widgets and remote resources stay inert. On close dispose editors, requests, modal promises and SSE observers; backend jobs/kernels remain owned by their services. Conflicting drafts stay exportable.
-- All copy belongs to the sixteen `lang/kaggle` locale sets. Container queries use the window host, not the app's own container. Verify `TestKaggleNotebookBrowser` with `AURAGO_RUN_BROWSER_SMOKE=1`, both themes and concurrent narrow/wide windows. Domain contracts: `internal/kaggle/AGENTS.md`, `internal/notebooks/AGENTS.md`.
+- Creation dialogs keep invalid or conflicting input and inline errors visible, focus the invalid field and give it an accessible name. CodeMirror editors identify their cell. Browse uses filter chips; the API console keeps optional fields in a collapsed group.
+- Share one event stream per window from the status cursor. Batch job events and resync on gaps. Reserve completion frames when buffering early output. Stop Run all on error, timeout, lost output or session loss. Keep notebook IDs aligned with `internal/notebooks`.
+- Flush debounced drafts on close and page hide. Use IndexedDB for large drafts and show export advice if storage fails. Conflicting drafts stay exportable. A 409 on save shows the conflict line (`showConflict`) with its two exits, `keepMine` and `loadSaved`; never leave a stale revision without a way out. A recovered draft that equals the saved document is dropped (`isSaved`), because only the answer of its save was lost. Notebook saves pass `outlive: true` to `kit.api`, so closing the window does not abort them.
+- HTML outputs use DOMPurify plus an opaque sandboxed iframe with CSP. Notebook JavaScript, widgets and remote resources stay inert. On close, dispose editors, requests, modal promises and SSE observers; backend jobs and kernels remain owned by their services.
+- Report actions through toasts (`kit.toast`), inline dialog errors (`kit.fail`) and failure cards (`kit.failure`). Every view shows a loading state and a retry card when it fails. Required fields carry the `.kg-required` marker. The notebook marks the running cell, enables interruption only while a cell runs and labels outputs as standard output or error output.
+- Keep read parameters immutable across Refresh and Load more. Invalidate controls and stale responses on input changes. Confirm deletions with the target name. Render operation-specific list keys alongside metadata. Competition topics advance a numeric page. Pin output downloads to a verified version or request an explicit version.
+- Container queries: `.kg-host` is the container `kg`, `.kg-scroll` is `kgview`, and the notebook uses `kgnb`. All copy belongs to the sixteen `lang/kaggle` locale sets, checked by `TestKaggleLocalesComplete` in `ui/kaggle_locales_test.go`. Domain contracts: `internal/kaggle/AGENTS.md` and `internal/notebooks/AGENTS.md`.
+- `TestKaggleWorkbenchBrowser` covers the shell, navigation, account, jobs tray, search, item pages, keyboard, dialogs, both layouts and first-run setup. `TestKaggleNotebookBrowser` covers notebook windows, save conflicts and both ways out, project navigation, dialog validation and early events. `node scripts/test-kaggle-notebook-model.mjs` checks the document model without a browser. Run browser tests with `AURAGO_RUN_BROWSER_SMOKE=1`.
 - `TestKaggleNotebookDraftRacesBrowser` controls save acknowledgements and output timing. `AURAGO_KAGGLE_AUDIT_URL_FILE` on the main browser test exposes its local fixture for a bounded manual review; write `<file>.stop` to close it. The fixture uses no Kaggle account.
-- Jobs expose manual slot release only for `unknown` receipts when `status.can_resolve_unknown` is true. Require an unchecked confirmation that the administrator verified inactivity on Kaggle; explain that release stops no remote work and proves no outcome. Preserve dialog input on failure and prevent duplicate submissions. Remote cancel buttons require credentials/network; local cancellation and administrative cleanup remain possible with Kaggle disabled/read-only. Verify `TestKaggleJobControlsBrowser` in both themes.
+- `TestKaggleDesktopRegressionBrowser` covers the API console confirmation before delete, numbered topic pages, in-place job row updates and pinned output versions. `TestKaggleJobControlsBrowser` covers job controls in both themes.
+- Jobs expose manual slot release only for `unknown` receipts when `status.can_resolve_unknown` is true. Require an unchecked confirmation that the administrator verified inactivity on Kaggle; explain that release stops no remote work and proves no outcome. Preserve dialog input on failure and prevent duplicate submissions. Remote cancel needs credentials and network; local cancellation and administrative cleanup remain possible with Kaggle disabled or read-only.
 
 ## EasyDrag editor and run stream
 
@@ -1002,13 +1006,15 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 
 ## Music player
 
-- `audio-player` is the native window for audio files. It is not the WebAmp launcher (`music-player`) and it never opens the gallery lightbox. Style: `css/desktop-app-audio-player.css`, prefix `vd-player`. Scripts, in order: `audio-player-tags.js`, `audio-player-visualizer.js`, `audio-player-eq.js`, `audio-player.js`.
-- `audio-player-visualizer.js` provides five switchable modes (`bars`, `radial`, `wave`, `nebula`, `horizon`) exposed via `[data-visualizer-mode]` and `[data-viz-pill]`. It only paints its canvas, honours `data-animations="false"` / `prefers-reduced-motion`, adapts to dark/light schemes, and derives a harmonized cover palette when a readable cover swatch sets `--pl-cover` / `setCoverColor`. Loudness reaches the shell via `onEnergy(bass, energy)` and writes `--pl-pulse` only on `.vd-player-glow`. Theme attribute changes refresh that accent only while no cover tint is active.
-- `audio-player-eq.js` owns the 8-band `BiquadFilterNode` Web Audio chain (`60, 170, 350, 1000, 2400, 6000, 12000, 16000` Hz, `±12 dB`, soft ceiling limiter), 10 factory presets, analytical RBJ SVG frequency-response curve, and `localStorage` custom profile persistence (`aurago.audio-player.eq.v1`, max 24 profiles). The player wires `source -> eqChain -> analyser -> gain -> destination` inside `ensureGraph()`.
-- Playback, the folder queue, shuffle, repeat, speed, keyboard shortcuts, and media-session handlers stay in `audio-player.js`. Build rows once per folder load. Move the single meter on selection and update tags and duration in place. Keep timeline layout contained and skip layout of offscreen rows.
-- Only visible playback with motion enabled drives the spectrum loop. Pause and reduced motion allow single redraws for changes. Hidden tabs and minimized windows stop scheduling frames without stopping audio. Cap foreground paints at 30 fps and throttle inactive windows.
-- Visible copy uses `desktop.audio_player_*` keys across all 16 locales. Verify `node scripts/test-audio-player-eq.mjs`, `npm run check:ui`, and `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run 'TestAudioPlayer|TestDesktopAudioPlayer.*Browser'` including the 500-track playback test.
-- Media events publish idle/paused/playing/buffering/ended/error through the shared owner registration. Return asynchronous transport results, retain priority 60 and prevent late events or promises from claiming ownership after disposal. The shell subscribes to that state and delegates controls to the existing player.
+- `audio-player` is the native window for audio files. It is not the WebAmp launcher (`music-player`) and it never opens the gallery lightbox. Style: `css/desktop-app-audio-player.css`, prefix `vd-player`. The module loader lists the scripts in order: kit, tags, library, viz-signal, viz-gl, viz-cosmos, viz-matter, viz-worlds, viz-shapes, visualizer, eq, engine, list, wave, views, panels and `audio-player.js` last. `audio-player-visualizer-2d.js` and `audio-player-analysis-worker.js` load on demand by URL.
+- `audio-player.js` owns the shell: queue, transport, stage, cinema mode, menus, shortcuts, media session and the saved session. `-views.js` draws the library pages, `-panels.js` the four tabs (queue, lyrics, sound, visuals), `-list.js` the virtual song list, `-wave.js` the waveform seek bar. Settings live in `aurago.audio-player.prefs.v1`.
+- `audio-player-library.js` scans `Music` (all subfolders), reads tags in a small worker queue and caches tags, covers, analysis and play counts in IndexedDB `aurago-audio-player`. Playlists are plain `Music/Playlists/*.m3u8` files; `Favorites.m3u8` holds the favorites; lyrics are saved as `.lrc` next to the song. A playlist that could not be read keeps `paths = null` and must never be written back (`readable()`), and entries without a file stay in the list.
+- A song object carries its track number in `track`; queue entries wrap the song as `{ track }`. Test for `path` to tell them apart.
+- `audio-player-engine.js` plays on two `<audio>` decks for gapless joins and crossfades; the audible one carries `data-live`. Graph: deck, loudness, fade, EQ, effects (only while used), analyser, volume. `audio-player-eq.js` owns the 8-band chain, the presets, the response curve and the saved profiles (`aurago.audio-player.eq.v1`, at most 24).
+- `audio-player-visualizer.js` controls ten WebGL2 scenes (`MODES`). The `-viz-*.js` files register a scene with `AudioPlayerGL.scene(id, factory)`; shared passes, noise, bloom and the GPU budget live in `-viz-gl.js`, the beat and band analysis in `-viz-signal.js`. Quality `auto` refuses software rendering and falls back to the 2D renderer, whose flat modes map through `FLAT_MODES`. Shaders are our own; do not paste third-party code. A new scene needs a `mode_*` text in all languages and a picture `ui/img/audio-player/<mode>.webp` (320x180).
+- Only visible playback with motion enabled drives the frame loop. `data-animations="false"` and `prefers-reduced-motion` show a still picture; for the latter the stage offers a start button (`forceMotion`). Pausing lets the scene come to rest. Hidden and minimized windows stop drawing without stopping audio. `--pl-pulse` is written only on `.vd-player-glow`, and nothing over the canvas may use `backdrop-filter`.
+- Media events publish idle/paused/playing/buffering/ended/error through the shared owner registration. Return asynchronous transport results, retain priority 60 and prevent late events or promises from claiming ownership after disposal.
+- Visible copy uses `desktop.audio_player_*` keys across all 16 locales. Verify `node scripts/test-audio-player-eq.mjs`, `npm run check:ui`, and `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run 'TestAudioPlayer|TestDesktopAudioPlayer.*Browser'`.
 
 ## Synth Studio
 
@@ -4804,7 +4810,7 @@ buttons and menu popovers remain excluded from those gestures.
 - `aura-drift-*.js` implements Aura Drift, a first-party offline Virtual Desktop racer:
   a three.js 3D view (default) with a Canvas 2D fallback. The `aura-drift` entry in
   `js/desktop/core/module-loader.js` loads `vendor/aura-drift/three-runtime.js` (three.js
-  0.187.0 IIFE) first, then 59 app modules in the load order of `module-loader.js` (that list is
+  0.187.0 IIFE) first, then the app modules in the load order of `module-loader.js` (that list is
   the authority; it includes the career, surface, foliage and city modules), and last `aura-drift.js`, which exposes
   `window.AuraDriftApp = { render, dispose, stats }`. Shared state lives on
   `window.AuraDriftCore` (`CARS` 8, `DRIVERS` 8, `WEAPONS` 27, `TRICKS` 16, `MODES` 7,
@@ -4814,12 +4820,70 @@ buttons and menu popovers remain excluded from those gestures.
   `aura-drift-fx-resources.js` owns `CAR_GEO`, `FEATHER_SETS`, `stepParticles` and `createSkidRibbon`,
   `aura-drift-shell-support.js` owns the stale-loader guard (`AD.shellMissingModules`), the no-op
   post pass, the menu labels and the daily seed, and `aura-drift-cars.js` owns `AD.drawWeapons2D`.
+- `aura-drift-envmap.js` owns the sky shader and the PMREM environment (`AD.skyMaterial`, `AD.buildEnvMap`).
+- `aura-drift-pictures.js` owns the painted picture pack (`ui/3d/aura-drift/pictures-v1`: driver
+  portraits calm and angry, the marshal, the weapon icon sheet and the brand mascot sheet): it loads once
+  on first use, scales every picture once per device pixel size, draws a neutral stand-in until then
+  (`AD.drawPortrait`, `AD.drawWeaponGlyph`) and hands the DOM self-repainting canvases
+  (`AD.driverBadgeNode`, `AD.weaponIconNode`). Users hold it with `AD.acquirePictures` and
+  `AD.releasePictures` (the HUD, the last release calls `AD.disposePictures`). Guard:
+  `scripts/test-aura-drift-pictures.mjs`.
+- Roadside boards: `aura-drift-look.js` (second block, `AD.boards`) paints the sponsor boards (1280x448)
+  and the comic sign atlas (2048x1024); `aura-drift-props.js` mounts them and repaints when
+  `AD.boards.ready()` settles. The board painters live in `aura-drift-look.js`, not in props.
+- `aura-drift-garage.js` owns the garage showcase (`AD.createGarage`), used by the 3D renderer.
+- `aura-drift-paint.js`: car paint material: lacquer, flakes and sliding roadside reflections (`AD.paintReady`, stub).
+- `aura-drift-pickups.js` owns the 3D drawing of item boxes, surprise gifts, their pickup burst and both boost
+  pads (`AD.createPickups`, instanced, one material per part; the low tier drops the inner glass, motes and light
+  quads). The simulation keeps positions, radius and respawn. Blends must leave the target alpha alone (wet road
+  mirror). Pure part `AD.pickupMath`, guard `scripts/test-aura-drift-pickups.mjs`.
+- `aura-drift-wet.js`: wet road: puddles, ripples and neon reflections (`AD.wetReady`, stub).
+- `aura-drift-flames.js` (`AD.createFlames`, fixed pools, one draw call each): exhaust shells, shock discs,
+  road pools and, on high and ultra, tail-lamp trails while boosting. Called by `aura-drift-fx.js`.
+- `aura-drift-ambient.js` (`AD.createAmbient`, `gl()` quality): birds, motes, drones (metro), tumbleweeds,
+  light shafts, harbour and metro searchlights, placed once from the seed and animated on the GPU. It is built
+  once with the full amount; a tier change only sets draw counts (a rebuild cost 250 ms mid-race). Clouds
+  and gusts are not here: they are `AD.atmos` in `aura-drift-sky.js`. Ground light at night is in
+  `aura-drift-terrain.js` (`LAND_GLOW`). Not in `AD.sceneReady` (no `ready` promise).
+- `aura-drift-heroes.js` (`AD.createHeroes`, `AD.heroBudget`, `AD.HERO_PACK`): eight textured hero props in
+  corner groups, pack `ui/3d/aura-drift/heroes-v1`. Two levels per model, instanced, near and far instances
+  with a fade. Its `ready` promise is part of `render3d.sceneReady()`.
+- `aura-drift-fx-weapons.js` (`AD.createWeaponFx`, `AD.carRim`): frost decals and ice shards, oil film, the
+  disco cones, spots and mirror ball (the sky only tints the hemisphere light for disco), popcorn, stun arcs
+  over a stunned car and the overdrive rim. Presentation only, fixed pools.
+- `aura-drift-pickups.js` (`AD.createPickups`, `AD.pickupMath`): item boxes, gifts, the burst shards and
+  boost pads (super-turbo lightning plate). Draws the `fs.crates` and `fs.pads` of the simulation; never
+  writes them. Low tier: one opaque box, no shell, no glow, no pad spill. Shadows for boxes and gifts only
+  on `gl.casters === 2`. `AD.pickupMath` is also used by `aura-drift-zombie-view.js` (the road work
+  barrier stand-in of the zombie is built from its rounded solids). No `ready` flag, no test of its own.
+- `aura-drift-celebrate.js`: finish fireworks, confetti and podium light (`AD.celebrateReady`, stub).
+- `aura-drift-space.js` (`AD.createAudioSpace`, `AD.AUDIO_SPACES`): the stage between the sound sources and the
+  master. One input per kind (engine, sfx, amb, world, music, ui, hit, send). `SPACES` holds the reverb per
+  biome and the `trim` in dB that brings a normal race to about -16 LUFS; `covered` is the short dense
+  space under a bridge deck. Engines get a 4.8 kHz presence dip of -4.5 dB; music ducks by up to -5.5 dB
+  while racing. Pass-by air of the roadside objects walks `AD.passPoints`.
 - Career: `aura-drift-career.js` holds the pure rules (24 events, stars per goal, chapter gates,
   ranks, storage key `aurago.desktop.aura-drift.career.v1`); `aura-drift-ui-career.js` draws the
   chapter map, event card and podium. Guard: `scripts/test-aura-drift-career.mjs`.
 - Surfaces and scenery: `aura-drift-surfaces.js` (`AD.surfaces`, stand-ins until the WebP arrives),
   `aura-drift-foliage.js` (card trees, treeline), `aura-drift-city.js` (Big City towers and street).
   Guards: `scripts/test-aura-drift-surfaces.mjs`, `scripts/test-aura-drift-foliage.mjs`.
+- Aura Drift budgets (the validators are the authority): each car GLB at most 1.75 MiB and 36 000 triangles,
+  car pack 14 MiB (`cars-v2`); `v1` kit 18 MiB; hero pack 5 MiB (`heroes-v1`, validator in
+  `scripts/test-aura-drift-heroes.mjs`); picture pack 2 MiB (`pictures-v1`); songs 12.5 MiB in all (ten
+  songs at 102 kbps), sfx 7 MiB, engines 2.5 MiB, manifest 192 KiB (`build-aura-drift-audio.mjs`).
+- Must not break in Aura Drift:
+  - The one text sprite rule: every HUD label is a cached sprite painted on a CPU canvas
+    (`{ willReadFrequently: true }`, the `CPU` constant of `aura-drift-hud-widgets.js`). On an accelerated
+    canvas Chrome sometimes draws the letters of a label that is new in this frame before the glyph atlas
+    holds them, and the broken letters then stay in the cache. Never paint HUD text on a GPU canvas.
+  - `AD.atmos` (`aura-drift-sky.js`) owns the shared clock and noise (`uAtT`, `uAtNoise`, `uAtCloud`) and the
+    gust function (`gustGlsl`). Grass, trees, road shadows and ambient layers take these uniforms; a second
+    clock would make the grass and the trees gust out of step.
+  - `render3d.sceneReady()` waits for the parts of the scene: flora pack, heroes, pet decor, landmarks,
+    spider, zombie, terrain, road, biome, surfaces and the shader compile. A new part that is first drawn
+    in the opening race frames must join that list, or the intro swing stutters.
+  - Pickups and the other effect layers read `race.features` and never write it (presentation only).
 - Simulation: fixed 120 Hz via `AD.createScheduler` with a five-substep clamp. Only the seeded
   PRNG (`race.rng`, features rng) drives `AD.stepRace`, so input tapes replay identically at
   30, 60 and 144 render FPS. Presentation never writes simulation state; the ghost runs with
@@ -4829,6 +4893,9 @@ buttons and menu popovers remain excluded from those gestures.
   car right on screen in every mode. The 2D fallback rotates the world (`AD.screenRotation`).
   The earlier fault was a fixed north-up camera, not the physics. Guard:
   `scripts/test-aura-drift-camera.mjs` and `TestDesktopAuraDriftSteeringBrowser`.
+- A rival at the camera or between camera and player is taken away fully and quickly (`AD.carCamFade`, measured to
+  its body, with hysteresis in the actors). Do not leave a trace: even 4 % keeps its lamps and contact shade.
+- In GLSL never give `pow` a base that can be negative or rounds below zero: square by multiplying, clamp a dot first.
 - Control feel (Andi's play-test): short corrections must be restrained, while a held key may
   wind on the full wheel lock. `readInput` tracks uncurved `rawSteer` (`AD.digitalSteer`)
   separately from `AD.steerCurve` (progressive, `AD.STEER_LINEAR` = 0.60, odd/clamped, ±1 still
@@ -4878,10 +4945,11 @@ buttons and menu popovers remain excluded from those gestures.
   keeps north/reverse transform clean); live HUD renders `AD.lockTarget` reticle, `HIT!` crosshair flash, transient 2.6 s weapon hint pill,
   `MINI`/`FLAT`/`REAR VIEW` status pills, and incoming `anvil_shadow`/`shrink_bolt` threat arrows (`aura-drift-hud.js`, `aura-drift-hud-fx.js`).
   Garage showcase (`render3d.orbitShowcase`, `honkShowcase`) supports pointer drag-to-orbit and click-to-honk; the Controls tab includes a
-  27-weapon Arsenal reference grid (`aura-drift-ui.js`). Audio adds 11 own-synthesis SFX groups (`weapon.banana_drop`, `weapon.banana_slip`,
+  27-weapon Arsenal reference grid (`aura-drift-ui.js`). Audio adds 11 SFX groups (ElevenLabs recordings; `weapon.banana_drop`, `weapon.banana_slip`,
   `weapon.trampoline_drop`, `weapon.trampoline_boing`, `weapon.anvil_drop`, `weapon.anvil_clang`, `weapon.shrink_fire`, `weapon.shrink_hit`,
-  `sting.hit_confirm`, `sting.clean_lap`, `sting.hit_streak`), bringing the pack to 242 Ogg files (verified via `earshot` MCP `measure`/`describe`:
-  true peaks -0.7 to -1.5 dBTP, 0 clipped samples).
+  `sting.hit_confirm`, `sting.clean_lap`, `sting.hit_streak`). The pack now lists 272 files in
+  `audio/manifest.json`; that round's `earshot` `measure`/`describe` check reported true peaks of
+  -0.7 to -1.5 dBTP and 0 clipped samples.
 - Hills and crest jumps: `aura-drift-track.js` supports $C^2$ `hills` (`z`, `slope`, `curveZ`
   on samples and `AD.evalHills` / `AD.roadProfileAt` / `AD.roadHeight`) on `alpenpass`,
   `wuesten-canyon`, `wald-rallye`, `gletscherpass`, `industrie-ring` and hilly `dailyTrack`
@@ -4979,13 +5047,14 @@ buttons and menu popovers remain excluded from those gestures.
   (priority loading, sfx variants, four-layer engines per car, one generated song per biome) and
   falls back to the live Web Audio synthesis in `aura-drift-engine.js` and `aura-drift-music.js` when a
   sample is missing or fails. Requested music loads before bulk effect preloads;
-  the manifest still accepts aligned stems. Engines, menu/results music and most groups are own synthesis;
-  race-song provenance and unverified licence terms live in `assets/aura-drift/audio/yue2-songs.json`.
+  the manifest still accepts aligned stems. Every file is an ElevenLabs recording except nine CC0 groups;
+  the songs are ElevenLabs loops (`assets/aura-drift/audio/elevenlabs-songs.json`, the file the build reads).
+  `aura-drift-music.js` `TEMPI` is the fallback tempo of the live synth and equals the song BPMs.
   Default music trim is 0.9 (score bus 0.54); engine beds are menu 0, results 0.24, race 0.8.
   Preserve saved music trims, master volume 0.65 and the voice commentary levels and ducking.
-  Seventeen sfx groups are
-  hash-pinned CC0 recordings declared in `assets/aura-drift/audio/sources.json` and credited in
-  the pack's `LICENSE.txt`. Adding a group means adding a seeded recipe under
+  Nine sfx groups are
+  hash-pinned CC0 recordings declared in `assets/aura-drift/audio/sources.json` (8 sources, 9 overrides)
+  and credited in the pack's `LICENSE.txt`. Adding a group means adding a seeded recipe under
   `scripts/aura-drift-synth/`, rebuilding the pack with `build-aura-drift-audio.mjs --write`,
   adding `spider.leg`, `spider.ambient`, `spider.web_shoot` and `spider.web_snap` from
   `scripts/aura-drift-synth/sfx-world.mjs` raises `AD.AUDIO_GROUPS` and `test-aura-drift-audio.mjs`
@@ -5166,6 +5235,8 @@ buttons and menu popovers remain excluded from those gestures.
 - In the garage, `aura-drift-render3d.js` owns the pit wall, its floor reflection and the
   turntable. Dispose both canvas textures with the showcase. Keep the orbit clear at every
   angle, including with the temporary vehicle rig. Check the menu and the wheel review poses.
+- While the track tab is open, the stage shows the selected track as a slowly panning picture with its map
+  (`cards.createStagePhoto`); dragging and the horn belong to the other tabs. Keep pointer events on the stage.
 - The race sky owns the horizon texture, projection and fog fade. Build it before the road.
   Mirrors and glossy road materials borrow those uniforms. Keep the distant conifer stands
   in the terrain tiles, clear of the entire loop, with roots on the rendered triangle.
@@ -5290,10 +5361,26 @@ buttons and menu popovers remain excluded from those gestures.
   `chess-agent.js` (AuraGo agent move API client), `chess-coach.js`
   (`window.ChessCoach`: computer vs computer, the cheat button and the hint,
   driven through `window.ChessCoachApi`), `chess-3d-stage.js`
-  (`window.ChessStage3D`: grain, studio environment, coordinate, lamp-pool,
+  (`window.ChessStage3D`: grain, studio environment, rim-label, lamp-pool,
   felt, contact-shadow and backdrop texture builders),
   `chess-3d-markers.js` (`window.ChessMarkers3D`: the flat marks on the
-  squares) and `chess-3d.js` (the optional 3D board).
+  squares), the capture duels (`chess-3d-duel*.js`, `chess-3d-grip.js`,
+  `chess-3d-shatter.js`) and `chess-3d.js` (the optional 3D board).
+- Chess captures in the 3D view are staged duels. `chess-3d-duel.js` conducts:
+  `chess-3d-figures.js` hands it each capture as one step of the move queue,
+  and it runs the duel clock, slow motion, freezes and events.
+  `chess-3d-duel-pack.js` loads `/3d/chess/duel-v1/`, `chess-3d-duel-camera.js`
+  borrows the player's camera and must give it back in the same pose,
+  `chess-3d-duel-fx.js` and `chess-3d-duel-kit.js` draw blood, sparks, fire and
+  ash, `chess-3d-grip.js` closes the hands around the weapon, and
+  `chess-3d-shatter.js` breaks the captured piece of the classic set. A click
+  on the board or Escape skips a duel. New game, undo, review, flip, a set
+  switch and dispose must end it with camera, light, materials and geometry
+  restored. Reduced motion never starts one, and a missing pack falls back to
+  the figures' own `attack` and `fall` clips. The camera, times, effects and
+  sounds of a scene live in `assets/chess-3d/duel/scenes.py`, not in the
+  runtime; its README has the build steps. Verify with
+  `npm run test:chess-duel` and `go test ./ui/ -run TestDesktopChess`.
 - `chess-coach.js` owns the computer vs computer loop, the cheat button and
   the hint; `chess.js` only wires them through `window.ChessCoachApi`. The
   loop plays the next engine move only after `window.ChessView3D.busy(state)`
@@ -6964,7 +7051,9 @@ registration lives in `internal/desktop/types.go`.
   `ui/desktop_runtime_performance_test.go` for enforced markers.
 - Keep Chess split across `chess.js`, `chess-fx.js`, `chess-table.js`,
   `chess-commentary.js`, `chess-engine.js`, `chess-agent.js`, `chess-coach.js`,
-  `chess-3d-stage.js`, `chess-3d-markers.js` and `chess-3d.js`; do not fold
+  `chess-3d-stage.js`, `chess-3d-markers.js`, the duel modules
+  (`chess-3d-duel*.js`, `chess-3d-grip.js`, `chess-3d-shatter.js`) and
+  `chess-3d.js`, which sits just below the 1,100-line limit; do not fold
   worker, API bridge, template, FX/audio, table, coach, stage-texture,
   square-mark or commentary helpers into the main app file. `chess-fx.js`, `chess-table.js`,
   `chess-3d-stage.js`, `chess-3d-markers.js` and `chess-commentary.js` must
@@ -7518,9 +7607,13 @@ registration lives in `internal/desktop/types.go`.
   Public table merge/split operations live in `scripts/writer-table-ops.js`.
   Exposes `window.WriterApp`. No child DOX file needed.
 - `pet-picker.js` - Pet catalog, scale/enabled/always-on-top settings, and
-  ZIP import. All 27 separate model pets with subcategory `3d` use version-bound
+  ZIP import. All 31 separate model pets with subcategory `3d` use version-bound
   posters through `PetRuntime.modelAssetFolder(id)`; unknown IDs keep sprite
   previews. 3D source/runtime ownership is `../../../../assets/desktop-pets/AGENTS.md`.
+  Every preview loops over 6 s with CSS only: model cards swap the poster for the
+  pre-rendered `preview.webp` once visible (never a live model or the fallback
+  sprite), 2D cards play idle and waving rows. One `IntersectionObserver` per
+  grid pauses off-screen cards; disconnect it on re-render and cleanup.
   Scale text uses `desktop.pet_scale_value`. Load,
   activate, settings, and import notifies use
   `desktop.request_failed`. Invalid ZIP names stay on

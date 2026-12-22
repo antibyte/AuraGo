@@ -220,7 +220,7 @@ kaggle:           # Kaggle-Workspace und Notebook-IDE
 
 ## Aufgabenbezogene Regeln
 
-Rules sind Markdown-Leitplanken, die AuraGo vor passenden Workflows oder Tool-Aufrufen lädt. Sie liegen unter `prompts/rules/<id>/rule.md`, werden in der Web-UI unter **Konfiguration → Agent-Verhalten → Regeln** bearbeitet und über Toolnamen, Workflow-Tags oder Keywords gematcht. Eingebaute Regeln sind im Binary enthalten, Dateien auf Disk überschreiben sie, und die UI kann die eingebaute Version wiederherstellen.
+Rules sind Markdown-Leitplanken, die AuraGo vor passenden Workflows oder Tool-Aufrufen lädt. Sie liegen unter `prompts/rules/<id>/rule.md`, werden in der Web-UI unter **Konfiguration → Agent-Verhalten → Regeln** bearbeitet und über Toolnamen, Workflow-Tags oder Keywords gematcht. Eingebaute Regeln sind im Binary enthalten, Dateien auf Disk überschreiben sie, und die UI kann die eingebaute Version wiederherstellen. Keywords treffen nur ganze Wörter (nach Keywords ab vier Buchstaben ist eine Endung wie `s`, `n` oder `en` erlaubt); URLs und externe Daten wie Mail- oder Webinhalte werden nicht durchsucht.
 
 > 🖥️ **Web-UI:** Öffne **Konfiguration → Agent-Verhalten → Regeln**, um Regeln zu aktivieren und einzelne Regeldateien zu bearbeiten.
 

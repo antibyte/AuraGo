@@ -686,3 +686,51 @@ func TestDesktopPetReloadsAfterBootstrapRefresh(t *testing.T) {
 		}
 	}
 }
+
+func TestDesktopPetPickerAnimatesEveryPreview(t *testing.T) {
+	t.Parallel()
+
+	raw, err := os.ReadFile("../assets/desktop-pets/catalog.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var catalog map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &catalog); err != nil || len(catalog) == 0 {
+		t.Fatalf("pet catalog: %d entries, %v", len(catalog), err)
+	}
+	// 2304x1248 sheets; the size is read from the VP8X header (24-bit canvas size minus one).
+	for folder := range catalog {
+		data, err := Content.ReadFile("3d/pets/" + folder + "/preview.webp")
+		if err != nil {
+			t.Errorf("%s has no animated preview (assets/desktop-pets/render_previews.mjs): %v", folder, err)
+			continue
+		}
+		if len(data) < 30 || string(data[:4]) != "RIFF" || string(data[8:16]) != "WEBPVP8X" {
+			t.Errorf("%s preview is not an extended WebP", folder)
+			continue
+		}
+		width := 1 + (int(data[24]) | int(data[25])<<8 | int(data[26])<<16)
+		height := 1 + (int(data[27]) | int(data[28])<<8 | int(data[29])<<16)
+		if width != 2304 || height != 1248 {
+			t.Errorf("%s preview is %dx%d, want 2304x1248", folder, width, height)
+		}
+	}
+
+	picker := readDesktopAssetText(t, "js/desktop/apps/pet-picker.js")
+	for _, marker := range []string{"/preview.webp?v=", "new IntersectionObserver(", "classList.toggle('is-live', live)", "stopObservingThumbs();"} {
+		if !strings.Contains(picker, marker) {
+			t.Errorf("pet picker is missing %q", marker)
+		}
+	}
+	css := readDesktopAssetText(t, "css/desktop-app-pet-picker.css")
+	for _, marker := range []string{
+		"animation-play-state: paused;",
+		"animation-name: vd-pet-picker-sheet-x, vd-pet-picker-sheet-y;",
+		"animation-name: vd-pet-picker-openpets;",
+		".desktop-body[data-animations=\"true\"] .vd-pet-picker-thumb",
+	} {
+		if !strings.Contains(css, marker) {
+			t.Errorf("pet picker CSS is missing %q", marker)
+		}
+	}
+}

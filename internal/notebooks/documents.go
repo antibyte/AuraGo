@@ -193,11 +193,23 @@ func (d *Documents) Save(ctx context.Context, project, file, expected string, co
 		return Document{}, ErrConflict
 	}
 	before, err := d.Load(project, file)
-	if expected == "*" {
-		if !errors.Is(err, os.ErrNotExist) {
+	switch {
+	case errors.Is(err, os.ErrNotExist) && !errors.Is(err, kaggle.ErrProjectNotFound):
+		if expected != "*" {
 			return Document{}, ErrConflict
 		}
-	} else if err != nil || before.Revision != expected {
+	case err != nil:
+		// Creating over an existing file is a conflict even if that file cannot be parsed.
+		if expected == "*" {
+			if f, openErr := d.storage.OpenFile(project, file); openErr == nil {
+				f.Close()
+				if strings.HasSuffix(strings.ToLower(file), ".ipynb") {
+					return Document{}, ErrConflict
+				}
+			}
+		}
+		return Document{}, err
+	case expected == "*" || before.Revision != expected:
 		return Document{}, ErrConflict
 	}
 	_, err = d.storage.WriteFileVersion(ctx, project, file, expected, bytes.NewReader(content), nil)

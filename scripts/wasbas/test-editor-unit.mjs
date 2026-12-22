@@ -629,12 +629,220 @@ check('designer: round trip, handler reuse, rename and manual changes', () => {
   const multi = S.generate(model);
   assert.equal(S.generate(S.parse(multi)), multi);
   assert.ok(multi.includes('GuiAdd "Form", "Details", "Form2", 88, 104'));
-  assert.ok(multi.includes('Details_Load\nDo'));
+  assert.ok(multi.includes('Details_Load\n'));
+  assert.ok(multi.includes('AddHandler wbEvent'));
+  assert.ok(multi.includes('RemoveHandler wbEvent'));
+  assert.ok(multi.includes('RaiseEvent wbEvent'));
   assert.ok(multi.includes('Case "Details_Close"'));
   assert.ok(multi.includes('Case "Details_Move"'));
   assert.equal(multi.match(/Exit Do/g).length, 1);
   for (let i = 3; i <= 160; i++) model.controls.push(S.make('Form', i, 0, 0));
   assert.equal(S.parse(S.generate(model)).controls.length, model.controls.length);
+});
+
+check('designer: components preserve configuration and emit explicit operations', () => {
+  const ctx = vm.createContext({ WasBasIDE: {} });
+  ctx.window = ctx;
+  for (const filename of [path.join(ROOT, 'ui/js/wasbas/runtime/gui.js'), path.join(APP_DIR, 'wasbas-form-source.js')]) {
+    vm.runInContext(readFileSync(filename, 'utf8'), ctx, { filename });
+  }
+  const S = ctx.WasBasIDE.formSource;
+  const model = S.parse('');
+  model.controls.push(S.make('Chart', 1, 8, 8));
+  for (const kind of Object.keys(ctx.WasBasForms.components)) {
+    const component = S.make(kind, 1, 0, 0);
+    if (kind === 'DataSource') component.props.Target = 'Chart1';
+    model.controls.push(component);
+    for (const event of S.events(component)) S.bind(model, component, event);
+  }
+  const source = S.generate(model);
+  const parsed = S.parse(source);
+  assert.ok(parsed);
+  assert.equal(S.generate(parsed), source);
+  assert.ok(source.includes('GuiSet "Chart1", "Series", wbRows'));
+  assert.ok(source.includes('HostCan("pdf")'));
+  assert.ok(source.includes('StartTranscribe('));
+  assert.ok(source.includes('StartDescribe('));
+  assert.ok(source.includes('CamOff'));
+  assert.ok(source.includes('MicOff'));
+  assert.ok(source.includes('LlmUnload'));
+  const main = source.slice(0, source.indexOf('Do\n'));
+  assert.ok(!main.includes('CamRequest('));
+  assert.ok(!main.includes('MicRequest('));
+  assert.ok(!main.includes('LlmStartLoad('));
+});
+
+check('designer: both editable projects preserve generated bindings and user procedures on reopen', () => {
+  const ctx = vm.createContext({ WasBasIDE: {} });
+  ctx.window = ctx;
+  for (const filename of [path.join(ROOT, 'ui/js/wasbas/runtime/gui.js'), path.join(APP_DIR, 'wasbas-form-source.js')]) {
+    vm.runInContext(readFileSync(filename, 'utf8'), ctx, { filename });
+  }
+  const S = ctx.WasBasIDE.formSource;
+  for (const name of ['measurements', 'medianote']) {
+    const file = path.join(ROOT, 'internal/wasbas/testdata/projects', name, 'src/main.bas');
+    const source = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+    const model = S.parse(source);
+    assert.ok(model, name);
+    assert.equal(S.generate(model), source, name);
+    const handler = 'Sub Command1_Click()';
+    assert.equal(model.after.split(handler).length, 2, name);
+    model.after = model.after.replace(handler, handler + "\n    ' Keep this user edit");
+    const saved = S.generate(model);
+    const reopened = S.parse(saved);
+    assert.equal(reopened.before, model.before, name);
+    assert.equal(reopened.after, model.after, name);
+    assert.equal(S.generate(reopened), saved, name);
+    assert.equal(saved, source.replace(handler, handler + "\n    ' Keep this user edit"), name);
+  }
+});
+
+// loadDesigner runs the form runtime and the designer's DOM-free parts in one context.
+function loadDesigner() {
+  const ctx = vm.createContext({ WasBasIDE: {} });
+  ctx.window = ctx;
+  const files = ['wasbas-form-source.js', 'wasbas-designer-catalog.js', 'wasbas-designer-geometry.js',
+    'wasbas-designer-templates.js'].map(name => path.join(APP_DIR, name));
+  for (const filename of [path.join(ROOT, 'ui/js/wasbas/runtime/gui.js'), ...files]) {
+    vm.runInContext(readFileSync(filename, 'utf8'), ctx, { filename });
+  }
+  return ctx;
+}
+const rect = (x, y, w, h) => ({ x, y, w, h });
+
+check('designer geometry: moving snaps to edges, centers, margins, equal gaps and the grid', () => {
+  const G = loadDesigner().WasBasIDE.designerGeometry;
+  const area = { w: 400, h: 300 };
+  const others = [rect(40, 40, 100, 32)];
+  const move = (box, o, list = others) => plain(G.snapMove(box, list, area, o));
+  let at = move(rect(43, 118, 60, 24));
+  assert.deepEqual([at.x, at.y], [40, 120]);
+  assert.deepEqual(at.guides, [{ axis: 'x', at: 40, from: 40, to: 144 }]);
+  at = move(rect(62, 200, 60, 24));
+  assert.equal(at.x, 60, 'center on center');
+  assert.ok(at.guides.some(g => g.axis === 'x' && g.at === 90));
+  assert.equal(move(rect(19, 200, 60, 24)).x, 16, 'margin');
+  assert.equal(move(rect(168, 200, 66, 24)).x, 167, 'area center');
+  assert.equal(move(rect(251, 205, 30, 24)).x, 248, 'grid');
+  assert.equal(move(rect(251, 205, 30, 24), { grid: 0 }).x, 251);
+  assert.deepEqual(move(rect(43.4, 118, 60, 24), { off: true }), { x: 43, y: 118, guides: [], gaps: [] });
+  assert.equal(move(rect(43, 118, 60, 24), { axis: 'x' }).y, 118, 'locked axis');
+  assert.deepEqual(move(rect(-50, 500, 60, 24), { grid: 0 }), { x: 0, y: 276, guides: [], gaps: [] });
+  const row = [rect(16, 100, 40, 24), rect(80, 100, 40, 24)];
+  at = move(rect(147, 100, 40, 24), {}, row);
+  assert.equal(at.x, 144, 'repeats the gap of the row');
+  assert.deepEqual(at.gaps.map(g => [g.axis, g.from, g.to, g.size, g.at]), [['x', 56, 80, 24, 112], ['x', 120, 144, 24, 112]]);
+  at = move(rect(99, 100, 40, 24), {}, [rect(16, 100, 40, 24), rect(184, 100, 40, 24)]);
+  assert.equal(at.x, 100, 'centers between two neighbors');
+  assert.deepEqual(at.gaps.map(g => g.size), [44, 44]);
+});
+
+check('designer geometry: resize, align, spread, hit, free spot, action bar and view', () => {
+  const G = loadDesigner().WasBasIDE.designerGeometry;
+  const area = { w: 400, h: 300 };
+  const size = (box, edges, o, list = []) => plain(G.snapResize(box, edges, list, area, o));
+  let r = size(rect(40, 40, 98, 30), 'e', {}, [rect(40, 100, 101, 24)]);
+  assert.deepEqual([r.x, r.y, r.w, r.h], [40, 40, 101, 30]);
+  assert.deepEqual(r.guides.map(g => [g.axis, g.at]), [['x', 141]]);
+  r = size(rect(137, 40, 3, 30), 'w', {});
+  assert.deepEqual([r.x, r.w], [132, 8], 'minimum keeps the fixed edge');
+  r = size(rect(40, 40, 900, 900), 'se', { grid: 0 });
+  assert.deepEqual([r.w, r.h], [360, 260]);
+  r = size(rect(40, 40, 160, 50), 'se', { grid: 0, ratio: 2 });
+  assert.deepEqual([r.w, r.h], [160, 80]);
+  r = size(rect(40, 40, 900, 100), 'se', { grid: 0, ratio: 2 });
+  assert.deepEqual([r.w, r.h], [360, 180]);
+
+  const three = [rect(10, 10, 20, 20), rect(100, 50, 40, 10), rect(50, 90, 10, 30)];
+  assert.deepEqual(plain(G.bbox(three)), rect(10, 10, 130, 110));
+  assert.deepEqual(G.align(three, 'right').map(b => b.x), [120, 100, 130]);
+  assert.deepEqual(G.align(three, 'middle').map(b => b.y), [55, 60, 50]);
+  assert.deepEqual(G.spread(three, 'x').map(b => b.x), [10, 100, 60]);
+  assert.deepEqual(G.same(three, 'w').map(b => b.w), [20, 20, 20]);
+  assert.deepEqual(plain(G.scale([rect(10, 10, 20, 20)], rect(10, 10, 100, 100), rect(10, 10, 50, 10))), [rect(10, 10, 10, 8)]);
+
+  const frame = { ...rect(0, 0, 200, 200), kind: 'Frame' };
+  const stack = [rect(10, 10, 50, 50), frame, rect(20, 20, 50, 50)];
+  const isFrame = c => c.kind === 'Frame';
+  assert.equal(G.hit(stack, 30, 30, isFrame), 2);
+  assert.equal(G.hit(stack, 150, 150, isFrame), 1);
+  assert.equal(G.hit(stack, 300, 300, isFrame), -1);
+  assert.deepEqual(plain(G.pick(stack, rect(30, 30, -5, -5), isFrame)), [0, 2]);
+
+  const near = rect(16, 16, 100, 32);
+  assert.deepEqual(plain(G.freeSpot([near], { w: 100, h: 32 }, area, near)), { x: 16, y: 56 });
+  assert.deepEqual(plain(G.freeSpot([near, rect(16, 56, 100, 240)], { w: 100, h: 32 }, area, near)), { x: 128, y: 16 });
+  const full = plain(G.freeSpot([rect(0, 0, 400, 300)], { w: 100, h: 32 }, area, null));
+  assert.deepEqual(full, { x: 32, y: 32 }, 'cascade');
+
+  const bar = { w: 200, h: 36 }, view = { w: 800, h: 600 }, win = rect(200, 100, 400, 300);
+  const sel = rect(300, 150, 100, 30);
+  assert.deepEqual(plain(G.placeBar({ sel, bar, view, win, others: [] })), { left: 250, top: 190 });
+  assert.equal(G.placeBar({ sel, bar, view, win, others: [rect(200, 185, 400, 60)] }).top, 104);
+  const edge = G.placeBar({ sel: rect(780, 580, 40, 40), bar, view, win, others: [] });
+  assert.ok(edge.left >= 8 && edge.left <= 592 && edge.top >= 8 && edge.top <= 556);
+
+  assert.deepEqual(plain(G.fitView(rect(40, 32, 400, 300), view)), { x: 160, y: 98, zoom: 1 });
+  assert.equal(G.fitView(rect(0, 0, 1408, 300), view).zoom, 0.5);
+  const zoomed = G.zoomAt({ x: 10, y: 20, zoom: 1 }, { x: 110, y: 70 }, 2);
+  assert.deepEqual(plain(zoomed), { x: -90, y: -30, zoom: 2 });
+  assert.equal(G.zoomAt(zoomed, { x: 0, y: 0 }, 99).zoom, 4);
+  assert.equal(G.zoomAt(zoomed, { x: 0, y: 0 }, 0).zoom, 0.2);
+});
+
+check('designer catalog: every element, event, property and label is covered', () => {
+  const ctx = loadDesigner();
+  const C = ctx.WasBasIDE.designerCatalog;
+  const S = ctx.WasBasIDE.formSource;
+  const F = ctx.WasBasForms;
+  const dictionaries = ['en', 'de'].map(id =>
+    [id, JSON.parse(readFileSync(path.join(ROOT, 'ui/lang/wasbas', id + '.json'), 'utf8'))]);
+  const keys = new Set(C.groups.map(group => 'group.' + group.id));
+  const grouped = plain(C.groups).flatMap(group => group.kinds);
+  const all = [...F.types, ...Object.keys(F.components)];
+  assert.deepEqual([...grouped].sort(), all.filter(kind => kind !== 'Form').sort());
+  for (const kind of all) {
+    assert.ok(C.art(kind).includes('<path') || C.art(kind).includes('<rect') || C.art(kind).includes('<text') ||
+      C.art(kind).includes('<circle'), kind + ' has no picture');
+    keys.add('kind.' + kind);
+    const control = S.make(kind, 1, 0, 0);
+    for (const event of S.events(control)) keys.add('event.' + event);
+    const fields = plain(C.sections(control)).flatMap(section => section.fields);
+    const names = new Set(fields.map(field => field.key));
+    for (const key of Object.keys(C.defaults(control))) assert.ok(names.has(key), kind + '.' + key);
+    assert.equal(names.size, fields.length, kind + ' repeats a field');
+    for (const field of fields) {
+      keys.add(field.label);
+      if (field.letterKey) keys.add(field.letterKey);
+      if (field.hint) keys.add(field.hint);
+      for (const option of field.options || []) if (option[1]) keys.add(option[1]);
+    }
+    control.props.Custom = 'kept';
+    assert.ok(plain(C.sections(control)).some(section => section.id === 'other' && section.fields.some(f => f.key === 'Custom')));
+  }
+  for (const key of keys) {
+    for (const [id, strings] of dictionaries) assert.ok(strings['wasbas.form.' + key], id + ' lacks ' + key);
+  }
+  for (const name of 'left right plus minus undo redo grid order fit search bolt text copy trash more keys al ac ar at am ab dh dv tl tc tr sameW sameH close reset chevron check'.split(' ')) {
+    assert.ok(/<(path|rect|circle)/.test(C.icon(name)), 'icon ' + name);
+  }
+});
+
+check('designer templates: each one is a complete program that survives reopening', () => {
+  const ctx = loadDesigner();
+  const S = ctx.WasBasIDE.formSource;
+  const word = () => 'a "quoted" | text\nnext';
+  for (const id of ['login', 'calc', 'settings', 'orbit']) {
+    const model = ctx.WasBasIDE.designerTemplate(id, word, 'Glass');
+    const source = S.generate(model);
+    const reopened = S.parse(source);
+    assert.ok(reopened, id);
+    assert.equal(S.generate(reopened), source, id);
+    assert.equal(reopened.controls[0].props.Theme, 'Glass', id);
+    assert.equal(reopened.controls.length, model.controls.length, id);
+    assert.equal(ctx.WasBasIDE.designerTemplate(id, word, 'VB6').controls[0].props.Theme, undefined, id);
+  }
+  assert.equal(ctx.WasBasIDE.designerTemplate('constructor', word), null);
 });
 
 let failed = 0;
