@@ -535,6 +535,9 @@
           return false;
       }
 
+      // The app announces a policy change to the document; its own handler ran first, so readonly() is current.
+      document.addEventListener?.('aurago:desktop-policy', () => queueMicrotask(() => { if (disposed) return; refresh(); emit('readonly'); }), { signal: sig });
+
       // ---- refresh ----
       function refresh() {
           if (disposed) return;

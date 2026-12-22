@@ -184,7 +184,9 @@
 [data-size="phone"] .ss-sd .ss-sd-settings { width: min(340px, calc(100% - 20px)); }
 
 @media (pointer: coarse) {
-  .ss-sd .ss-sd-console .ss-sd-tbtns > button { height: 44px; }
+  .ss-sd .ss-sd-display .ss-sd-cellsub select, .ss-sd .ss-sd-display .ss-sd-cellnum select, .ss-sd .ss-sd-display .ss-sd-cellnum input[type="number"] { height: 44px; min-height: 44px; }
+  .ss-sd.ss-sd .ss-sd-console .ss-sd-tbtns > button[type] { min-width: 44px; height: 44px; }
+  .ss-sd .ss-sd-num { min-width: 44px; }
   .ss-sd .ss-sd-oentry, .ss-sd .ss-sd-ins-item { min-height: 44px; }
   .ss-sd .ss-sd-lcdtoggle { min-width: 44px; height: 44px; }
   .ss-sd .ss-sd-gridwrap { --ss-sd-rowh: 28px; }

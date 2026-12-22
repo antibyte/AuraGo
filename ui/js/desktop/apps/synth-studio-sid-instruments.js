@@ -623,6 +623,7 @@
     }
     keep(v.selection.on((sel, changed) => { if (changedHas(changed, 'instrument') || changedHas(changed, 'subtune')) refresh(); }));
     keep(v.on('song', () => refresh()));
+    keep(v.on('readonly', () => refresh()));
     keep(v.on('view', () => stopTest()));
     keep(v.on('finish', () => paintSound(song(), current())));
     hub.instrumentsChanged = refresh;
@@ -1008,6 +1009,7 @@
       onHide: () => { shown = false; }
     });
     keep(v.on('song', () => { if (box) refresh(); }));
+    keep(v.on('readonly', () => { if (box) refresh(); }));
     keep(v.on('snapshot', (snap, owner) => {
       if (owner !== 'editor' || !box || !shown) return;
       pendingGoat = snap && snap.goat ? snap.goat : null;

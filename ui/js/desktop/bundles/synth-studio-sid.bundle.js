@@ -1356,6 +1356,8 @@
       v.on('snapshot', (snap, owner) => {
           if (owner !== 'editor') return;
           lastSnap = snap;
+          // A hidden editor paints nothing while the song runs; the stopping snapshot still lands.
+          if (snap.playing && root.getClientRects && !root.getClientRects().length) return;
           const g = snap.playing && snap.goat;
           if (g && prefs.follow) {
               const at = sel(), pats = VOICES.map(vo => (g.voices[vo] && g.voices[vo].pattern < M.LIMITS.patterns ? g.voices[vo].pattern : at.patterns[vo]));
@@ -1369,6 +1371,7 @@
       });
       v.on('live', info => { if (info && info.owner === 'editor') applyOutput(); });
       v.on('settings', () => { paintSettings(); paintPopover(); });
+      v.on('readonly', () => { setEdit(edit); paintSettings(); paintPopover(); });
       v.selection.on((s, keys) => {
           const has = k => keys.indexOf(k) >= 0;
           if (has('patterns')) paintGrid();
@@ -2030,6 +2033,7 @@
     }
     keep(v.selection.on((sel, changed) => { if (changedHas(changed, 'instrument') || changedHas(changed, 'subtune')) refresh(); }));
     keep(v.on('song', () => refresh()));
+    keep(v.on('readonly', () => refresh()));
     keep(v.on('view', () => stopTest()));
     keep(v.on('finish', () => paintSound(song(), current())));
     hub.instrumentsChanged = refresh;
@@ -2415,6 +2419,7 @@
       onHide: () => { shown = false; }
     });
     keep(v.on('song', () => { if (box) refresh(); }));
+    keep(v.on('readonly', () => { if (box) refresh(); }));
     keep(v.on('snapshot', (snap, owner) => {
       if (owner !== 'editor' || !box || !shown) return;
       pendingGoat = snap && snap.goat ? snap.goat : null;
@@ -5015,6 +5020,9 @@
           if (prefs.drawer && drawerEl.contains(target)) { showDrawer(false); toggleEl.focus(); return true; }
           return false;
       }
+
+      // The app announces a policy change to the document; its own handler ran first, so readonly() is current.
+      document.addEventListener?.('aurago:desktop-policy', () => queueMicrotask(() => { if (disposed) return; refresh(); emit('readonly'); }), { signal: sig });
 
       // ---- refresh ----
       function refresh() {
