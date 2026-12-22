@@ -119,6 +119,21 @@ for (const [name, type, kind, label] of [
 assert.ok(views.toneFor('Anna') >= 0 && views.toneFor('Anna') < 8);
 assert.match(views.accountColour('email:privat'), /^#[0-9a-f]{6}$/);
 same(views.avatar('Anna Berg'), views.avatar('Anna Berg', ''));
+// Accounts never share a colour, and adding one leaves the others as they were.
+{
+    const accounts = ['email:privat', 'gog:arbeit', 'email:projekte', 'a', 'b', 'c', 'd', 'e'].map(id => ({ id }));
+    views.rememberAccounts(accounts.slice(0, 3));
+    const before = accounts.slice(0, 3).map(account => views.accountColour(account.id));
+    views.rememberAccounts(accounts);
+    same(accounts.slice(0, 3).map(account => views.accountColour(account.id)), before);
+    assert.equal(new Set(accounts.map(account => views.accountColour(account.id))).size, 8);
+    // The first six also differ to the eye: never both blues or both oranges.
+    views.rememberAccounts([]);
+    views.rememberAccounts(accounts);
+    const six = accounts.slice(0, 6).map(account => views.accountColour(account.id));
+    assert.ok(!(six.includes('#4b7bec') && six.includes('#6a7bd9')) && !(six.includes('#d9822b') && six.includes('#b0762f')), six.join(' '));
+    views.rememberAccounts([]);
+}
 assert.match(views.avatar('Anna Berg', 'x'), /^<span class="vd-mailer-avatar vd-mailer-avatar--tone-[0-5] x" aria-hidden="true">AB<\/span>$/);
 assert.match(views.avatar('Shop News', { square: true, account: 'acc', className: 'big' }), /^<span class="vd-mailer-avatar vd-mailer-avatar--tone-[0-7] is-square has-account big" style="--c:#[0-9a-f]{6};--account:#[0-9a-f]{6}" aria-hidden="true">SN<\/span>$/);
 same(views.tn({ t: (key, vars) => `${key}:${vars.count}` }, 'archived', 1), 'mailer.archived_one:1');

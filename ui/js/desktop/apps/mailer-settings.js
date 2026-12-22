@@ -63,11 +63,15 @@
         // Forgets what a block looked like, so the next patch rebuilds it (controls changed by hand).
         const forget = node => { if (node) painted.delete(node); };
 
+        // A form that is left takes its passwords with it.
+        const wipe = host => host?.querySelectorAll('input[type=password]').forEach(control => { control.value = ''; });
+
         // The head of one page. Returns the body below it; a second call for the same page keeps both.
         function page(id, { title, lead = '', action = '', back = 'menu' }) {
             const host = content();
             if (host.dataset.page !== id) {
                 host.dataset.page = id;
+                wipe(host);
                 host.innerHTML = `<header class="vd-mailer-set-head">
                     <button type="button" class="vd-mailer-icon-button vd-mailer-set-back${back === 'menu' ? '' : ' is-always'}" data-do="${back}" aria-label="${esc(t('set_back'))}">${icon('back', 20)}</button>
                     <h2></h2><span data-set-action></span></header>
@@ -203,7 +207,7 @@
             release();
             form = null;
             const host = content();
-            if (host) { host.dataset.page = ''; host.innerHTML = ''; }
+            if (host) { wipe(host); host.dataset.page = ''; host.innerHTML = ''; }
             const target = returnFocus?.isConnected && returnFocus.getClientRects().length ? returnFocus : inst.mailerRoot;
             returnFocus = null;
             target?.focus({ preventScroll: true });

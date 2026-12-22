@@ -67,7 +67,7 @@
                 <div class="vd-mailer-rule-side">
                     <button type="button" class="vd-mailer-icon-button" data-edit-record="${id}" aria-label="${esc(t('set_rule_edit_named', { name: rule.name }))}">${icon('compose', 18)}</button>
                     <button type="button" class="vd-mailer-icon-button" data-do="rule-more" data-rule="${id}" aria-haspopup="menu" aria-label="${esc(t('set_more_for', { name: rule.name }))}">${icon('more', 18)}</button>
-                    ${kit.toggle(`data-rule-enabled="${id}"`, rule.enabled, t('set_rule_active_named', { name: rule.name }))}
+                    <label class="vd-mailer-rule-hit">${kit.toggle(`data-rule-enabled="${id}"`, rule.enabled, t('set_rule_active_named', { name: rule.name }))}</label>
                 </div>
                 <small>${esc(rule.name)} · ${esc(scope)}</small>
             </article>`;
@@ -267,9 +267,6 @@
             delete form.dataset.previewRevision;
             delete form.dataset.previewSignature;
             delete form.dataset.previewMessages;
-            const apply = form.querySelector('[data-rule-apply]');
-            apply.disabled = true;
-            apply.querySelector('span').textContent = t('apply_to_selection');
             form.querySelector('[data-rule-preview-result]').textContent = '';
         }
 
@@ -312,7 +309,6 @@
                     <span></span>
                     <button type="button" class="vd-mailer-button" data-cancel-account-form>${esc(t('cancel'))}</button>
                     <button type="button" class="vd-mailer-button" data-rule-preview ${off()}>${icon('eye', 16)}<span>${esc(t('set_preview'))}</span></button>
-                    <button type="button" class="vd-mailer-button" data-rule-apply disabled><span>${esc(t('apply_to_selection'))}</span></button>
                     <button type="submit" class="vd-mailer-button vd-mailer-primary" data-save-record ${off()}>${esc(t('save'))}</button>
                 </div></form>`;
             body.replaceChildren(holder);
@@ -462,10 +458,8 @@
                 form.dataset.previewMessages = JSON.stringify(source.ids.slice().sort());
                 const shown = [...matches.values()].filter(Boolean).slice(0, 6);
                 result.innerHTML = `<p><b>${esc(t('rule_preview_count', { count }))}</b> <span>${esc(source.selected ? t('set_checked_selected', { count: messageIds.length }) : t('set_checked_listed', { count: messageIds.length }))}</span></p>
-                    ${shown.length ? `<ul>${shown.map(message => `<li><b>${esc(window.MailerViews.displayName(message.from))}</b><span>${esc(message.subject || t('no_subject'))}</span></li>`).join('')}</ul>` : ''}`;
-                const apply = form.querySelector('[data-rule-apply]');
-                apply.disabled = !hits.length || inst.state.readonly;
-                if (hits.length) apply.querySelector('span').textContent = t('set_apply_count', { count: hits.length });
+                    ${shown.length ? `<ul>${shown.map(message => `<li><b>${esc(window.MailerViews.displayName(message.from))}</b><span>${esc(message.subject || t('no_subject'))}</span></li>`).join('')}</ul>` : ''}
+                    ${hits.length && !inst.state.readonly ? `<button type="button" class="vd-mailer-button vd-mailer-apply" data-rule-apply>${icon('check', 16)}<span>${esc(t(hits.length === 1 ? 'set_apply_one' : 'set_apply_many', { count: hits.length }))}</span></button>` : ''}`;
                 result.scrollIntoView({ block: 'nearest' });
             } catch (error) {
                 result.textContent = '';

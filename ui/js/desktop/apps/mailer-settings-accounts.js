@@ -5,24 +5,24 @@
 
     const MAP_KINDS = ['sent', 'drafts', 'archive', 'junk', 'trash'];
     const TYPES = [
-        { type: 'email', mark: 'unread', label: 'set_type_email', hint: 'set_type_email_hint' },
-        { type: 'google', mark: 'users', label: 'set_type_google', hint: 'set_type_google_hint' },
-        { type: 'microsoft', mark: 'density', label: 'set_type_microsoft', hint: 'set_type_microsoft_hint' }
+        { type: 'email', mark: 'mail', label: 'set_type_email', hint: 'set_type_email_hint' },
+        { type: 'google', letter: 'G', label: 'set_type_google', hint: 'set_type_google_hint' },
+        { type: 'microsoft', letter: 'M', label: 'set_type_microsoft', hint: 'set_type_microsoft_hint' }
     ];
 
     // Public server names of common providers; every field stays editable. pop '' = no POP3 there.
     const PRESETS = [
         { domains: ['gmail.com', 'googlemail.com'], imap: 'imap.gmail.com', pop: 'pop.gmail.com', smtp: 'smtp.gmail.com', port: 465, hint: 'set_hint_app' },
         { domains: ['outlook.com', 'outlook.de', 'hotmail.com', 'hotmail.de', 'live.com', 'live.de'], imap: 'outlook.office365.com', pop: 'outlook.office365.com', smtp: 'smtp-mail.outlook.com', port: 587, hint: 'set_hint_microsoft' },
-        { domains: ['icloud.com', 'me.com', 'mac.com'], imap: 'imap.mail.me.com', pop: '', smtp: 'smtp.mail.me.com', port: 587, hint: 'set_hint_app' },
+        { domains: ['icloud.com', 'me.com', 'mac.com'], imap: 'imap.mail.me.com', pop: '', smtp: 'smtp.mail.me.com', port: 587, hint: 'set_hint_app', splitUser: true },
         { domains: ['yahoo.com', 'yahoo.de'], imap: 'imap.mail.yahoo.com', pop: 'pop.mail.yahoo.com', smtp: 'smtp.mail.yahoo.com', port: 465, hint: 'set_hint_app' },
         { domains: ['gmx.de', 'gmx.net', 'gmx.at', 'gmx.ch'], imap: 'imap.gmx.net', pop: 'pop.gmx.net', smtp: 'mail.gmx.net', port: 587, hint: 'set_hint_enable' },
         { domains: ['gmx.com'], imap: 'imap.gmx.com', pop: 'pop.gmx.com', smtp: 'mail.gmx.com', port: 587, hint: 'set_hint_enable' },
         { domains: ['web.de'], imap: 'imap.web.de', pop: 'pop3.web.de', smtp: 'smtp.web.de', port: 587, hint: 'set_hint_enable' },
-        { domains: ['t-online.de'], imap: 'secureimap.t-online.de', pop: 'securepop.t-online.de', smtp: 'securesmtp.t-online.de', port: 465, hint: 'set_hint_app' },
-        { domains: ['posteo.de', 'posteo.net'], imap: 'posteo.de', pop: 'posteo.de', smtp: 'posteo.de', port: 465 },
-        { domains: ['mailbox.org'], imap: 'imap.mailbox.org', pop: 'pop3.mailbox.org', smtp: 'smtp.mailbox.org', port: 465 },
-        { domains: ['freenet.de'], imap: 'mx.freenet.de', pop: 'mx.freenet.de', smtp: 'mx.freenet.de', port: 587 },
+        { domains: ['t-online.de', 'magenta.de'], imap: 'secureimap.t-online.de', pop: 'securepop.t-online.de', smtp: 'securesmtp.t-online.de', port: 465, hint: 'set_hint_tonline' },
+        { domains: ['posteo.de', 'posteo.net'], imap: 'posteo.de', pop: 'posteo.de', smtp: 'posteo.de', port: 465, hint: 'set_hint_twofactor' },
+        { domains: ['mailbox.org'], imap: 'imap.mailbox.org', pop: 'pop3.mailbox.org', smtp: 'smtp.mailbox.org', port: 465, hint: 'set_hint_twofactor' },
+        { domains: ['freenet.de'], imap: 'mx.freenet.de', pop: 'mx.freenet.de', smtp: 'mx.freenet.de', port: 587, hint: 'set_hint_enable' },
         { domains: ['aol.com'], imap: 'imap.aol.com', pop: 'pop.aol.com', smtp: 'smtp.aol.com', port: 465, hint: 'set_hint_app' },
         { domains: ['fastmail.com'], imap: 'imap.fastmail.com', pop: 'pop.fastmail.com', smtp: 'smtp.fastmail.com', port: 465, hint: 'set_hint_app' }
     ];
@@ -35,7 +35,7 @@
     function create(inst, kit) {
         const { esc, t, icon, showError, setStatus, reloadState, accountSettingsRecord } = kit;
         const reasonText = (_, code) => kit.reasonText(code);
-        const open = new Set(), results = new Map(), chains = new Map(), failures = new Map();
+        const open = new Set(), results = new Map(), queues = new Map(), failures = new Map();
         let started = false, banner = null, pending = 0, submitting = false, formType = 'email';
 
         const off = () => kit.readonly() ? 'disabled' : '';
@@ -87,8 +87,18 @@
         function folderControls(account, record) {
             const folders = (inst.state.folders || []).filter(folder => folder.account_id === account.id);
             const locked = kit.readonly() || record.read_only ? 'disabled' : '';
-            return MAP_KINDS.map(kind => pick(t('folder_map_' + kind), [['', t('automatic')], ...folders.map(folder => [folder.id, folder.name])], record.folder_map[kind] || '',
-                `data-account-folder-map="${kind}" data-account-id="${esc(account.id)}" ${locked}`)).join('');
+            return MAP_KINDS.map(kind => {
+                // The same search as the server: the first folder of this kind.
+                const found = folders.find(folder => String(folder.kind || '').toLowerCase() === kind);
+                const chosen = record.folder_map[kind] || '';
+                const automatic = t('set_automatic_folder', { folder: found?.name || t('set_folder_none') });
+                const options = [['', automatic], ...folders.map(folder => [folder.id, folder.name])];
+                if (chosen && !folders.some(folder => folder.id === chosen)) options.push([chosen, t('set_unknown_folder')]);
+                const shown = chosen ? options.find(([key]) => key === chosen)[1] : found?.name || automatic;
+                const label = t('folder_map_' + kind);
+                return `<label class="vd-mailer-pickfield is-cover"><em>${esc(label)}</em><span aria-hidden="true">${esc(shown)}</span>${kit.select('', options, chosen,
+                    `data-account-folder-map="${kind}" data-account-id="${esc(account.id)}" aria-label="${esc(label)}" ${locked}`)}${icon('chevronDown', 14)}</label>`;
+            }).join('');
         }
 
         function signatureControl(account, record) {
@@ -151,11 +161,12 @@
             </article>`;
         }
 
-        const tiles = (attribute, current) => TYPES.map(({ type, mark, label, hint }) => `<button type="button" ${attribute}="${type}" ${current === undefined ? off() : `role="radio" aria-checked="${type === current}" tabindex="${type === current ? 0 : -1}"`}>
-            ${icon(mark, 22)}<b>${esc(t(label))}</b><small>${esc(t(hint))}</small></button>`).join('');
+        const tiles = (attribute, current) => TYPES.map(({ type, mark, letter, label, hint }) => `<button type="button" ${attribute}="${type}" ${current === undefined ? off() : `role="radio" aria-checked="${type === current}" tabindex="${type === current ? 0 : -1}"`}>
+            <span class="vd-mailer-type-mark" aria-hidden="true">${letter || icon(mark, 18)}</span><b>${esc(t(label))}</b><small>${esc(t(hint))}</small></button>`).join('');
 
         function paint() {
             const accounts = inst.state.accounts || [];
+            window.MailerViews.rememberAccounts(accounts);
             const sources = (inst.state.sources || []).filter(source => !source.linked && !accounts.some(account => account.id === source.id));
             if (!started && accounts.length) { open.add(accounts[0].id); started = true; }
             const body = kit.page('accounts', {
@@ -206,34 +217,44 @@
         // The card shows the new value at once; the requests of one account go out one after another.
         function update(accountId, key, value) {
             if (inst.state.readonly) return Promise.resolve();
-            const next = accountSettingsRecord(inst.state, accountId);
-            const folder = key.startsWith('folder_map.') ? key.slice('folder_map.'.length) : '';
-            const before = folder ? next.folder_map[folder] || '' : next[key];
-            if (folder) { if (value) next.folder_map[folder] = value; else delete next.folder_map[folder]; }
-            else next[key] = value;
-            storeRecord(accountId, next);
+            // saved: what the server holds; waiting: the changes it has not answered yet.
+            let line = queues.get(accountId);
+            if (!line) {
+                line = { saved: accountSettingsRecord(inst.state, accountId), waiting: [], run: Promise.resolve() };
+                queues.set(accountId, line);
+            }
+            const change = { key, value };
+            line.waiting.push(change);
+            storeRecord(accountId, changed(accountSettingsRecord(inst.state, accountId), change));
             failures.delete(accountId);
             repaint();
-            const body = accountSettingsRecord(inst.state, accountId);
             pending++;
-            const run = (chains.get(accountId) || Promise.resolve()).then(async () => {
-                try {
-                    await inst.api.accountSettings(accountId, body);
-                } catch (error) {
-                    const record = accountSettingsRecord(inst.state, accountId);
-                    if (folder) { if (before) record.folder_map[folder] = before; else delete record.folder_map[folder]; }
-                    else record[key] = before;
-                    storeRecord(accountId, record);
+            line.run = line.run.then(async () => {
+                // Built only now: a change that was refused meanwhile is not sent along.
+                const body = changed(line.saved, change);
+                let failed = null;
+                try { await inst.api.accountSettings(accountId, body); line.saved = body; }
+                catch (error) { failed = error; }
+                line.waiting.shift();
+                storeRecord(accountId, line.waiting.reduce(changed, line.saved));
+                if (!line.waiting.length) queues.delete(accountId);
+                if (failed) {
                     failures.set(accountId, t('set_err_switch'));
-                    showError(inst, error);
+                    showError(inst, failed);
                     repaint(accountId);
-                } finally {
-                    // Reload only when nothing is under way, or an older state would flip a switch back.
-                    if (--pending === 0 && !inst.disposed) await reloadState(inst).catch(error => showError(inst, error));
                 }
+                // Reload only when nothing is under way, or an older state would flip a switch back.
+                if (--pending === 0 && !inst.disposed) await reloadState(inst).catch(error => showError(inst, error));
             });
-            chains.set(accountId, run);
-            return run;
+            return line.run;
+        }
+
+        function changed(record, { key, value }) {
+            const next = Object.assign({}, record, { folder_map: Object.assign({}, record.folder_map) });
+            if (!key.startsWith('folder_map.')) next[key] = value;
+            else if (value) next.folder_map[key.slice('folder_map.'.length)] = value;
+            else delete next.folder_map[key.slice('folder_map.'.length)];
+            return next;
         }
 
         async function toggleEnabled(enabled) {
@@ -329,17 +350,20 @@
             && (protocol === 'gmail_api' || String(source.id).startsWith('gog:')));
         const modeOptions = protocol => [['', t('choose_google_source')], ...googleSources(protocol).map(source => [source.id, source.name || source.address]), ['__new__', t('google_use_oauth')]];
 
-        function emailFields() {
+        const nameField = kept => kit.field(t('account_name'), input('name', 'autocomplete="off" maxlength="120"', kept.name || ''), { name: 'name', hint: t('set_name_hint') });
+
+        function emailFields(kept) {
             const tls = [['tls', t('implicit_tls')], ['starttls', 'STARTTLS']];
-            const port = (name, value) => input(name, 'type="number" inputmode="numeric" min="1" max="65535" data-auto="1"', value);
+            const port = (name, value, long) => input(name, `type="number" inputmode="numeric" min="1" max="65535" data-auto="1" aria-label="${esc(t(long))}"`, value);
             const host = name => input(name, 'autocomplete="off" spellcheck="false" autocapitalize="none"');
             const row = (className, ...fields) => `<div class="vd-mailer-field-row ${className}">${fields.join('')}</div>`;
             return `${kit.field(t('password'), password('password'), { name: 'password' })}
+                ${nameField(kept)}
                 <p class="vd-mailer-preset" data-preset role="status" hidden></p>
                 <details class="vd-mailer-expert"><summary>${icon('chevronRight', 16)}<span>${esc(t('set_expert'))}</span></summary>
                     ${row('', kit.field(t('receive_protocol'), protocolSelect(INBOUND), { name: 'receive_protocol' }), kit.field(t('receive_security'), kit.select('receive_tls', tls, 'tls', off()), { name: 'receive_tls' }))}
-                    ${row('is-host', kit.field(t('receive_host'), host('imap_host'), { name: 'imap_host' }), kit.field(t('receive_port'), port('imap_port', 993), { name: 'imap_port' }))}
-                    ${row('is-host', kit.field(t('send_host'), host('smtp_host'), { name: 'smtp_host' }), kit.field(t('send_port'), port('smtp_port', 587), { name: 'smtp_port' }))}
+                    ${row('is-host', kit.field(t('receive_host'), host('imap_host'), { name: 'imap_host' }), kit.field(t('set_port'), port('imap_port', 993, 'receive_port'), { name: 'imap_port' }))}
+                    ${row('is-host', kit.field(t('send_host'), host('smtp_host'), { name: 'smtp_host' }), kit.field(t('set_port'), port('smtp_port', 587, 'send_port'), { name: 'smtp_port' }))}
                     ${row('', kit.field(t('send_security'), kit.select('smtp_tls', [tls[1], tls[0]], 'starttls', `data-auto="1" ${off()}`), { name: 'smtp_tls' }), kit.field(t('smtp_auth_method'), kit.select('smtp_auth_method', [['plain', 'PLAIN'], ['login', 'LOGIN']], 'plain', off()), { name: 'smtp_auth_method' }))}
                     ${kit.field(t('username'), input('username', 'autocomplete="off" spellcheck="false" autocapitalize="none"'), { name: 'username', hint: t('set_username_hint') })}
                     ${row('', kit.field(t('smtp_username'), input('smtp_username', 'autocomplete="off"'), { name: 'smtp_username', hint: t('set_optional_same') }), kit.field(t('smtp_password'), password('smtp_password'), { name: 'smtp_password', hint: t('set_optional_same') }))}
@@ -366,8 +390,8 @@
             holder.innerHTML = `<div class="vd-mailer-type-tiles is-switch" role="radiogroup" aria-label="${esc(t('set_account_type'))}">${tiles('data-account-type', formType)}</div>
                 <form class="vd-mailer-set-form vd-mailer-set-box" data-account-form novalidate aria-label="${esc(t('set_new_account'))}">
                     ${kit.field(t('email_address'), input('address', 'type="email" autocomplete="email" spellcheck="false" autocapitalize="none" maxlength="254"', kept.address || ''), { name: 'address' })}
-                    ${formType === 'email' ? emailFields() : formType === 'google' ? googleFields() : microsoftFields()}
-                    ${kit.field(t('account_name'), input('name', 'autocomplete="off" maxlength="120"', kept.name || ''), { name: 'name', hint: t('set_name_hint') })}
+                    ${formType === 'email' ? emailFields(kept) : formType === 'google' ? googleFields() : microsoftFields()}
+                    ${formType === 'email' ? '' : nameField(kept)}
                     <p class="vd-mailer-secret-note">${icon('shield', 16)}<span>${esc(t('credential_vault_note'))}</span></p>
                     <p class="vd-mailer-form-error" role="alert" hidden></p>
                     <div class="vd-mailer-form-actions"><span></span><button type="button" class="vd-mailer-button" data-cancel-account-form>${esc(t('cancel'))}</button>
@@ -397,6 +421,9 @@
             set('smtp_host', preset ? preset.smtp : '');
             set('smtp_port', preset ? preset.port : 587);
             set('smtp_tls', preset && preset.port === 465 ? 'tls' : 'starttls');
+            // Apple: receiving knows the part before the @, sending the whole address.
+            set('username', preset?.splitUser ? address.trim().split('@')[0] : '');
+            set('smtp_username', preset?.splitUser ? address.trim() : '');
             const line = form.querySelector('[data-preset]');
             line.hidden = !preset;
             if (!preset) return;
@@ -481,7 +508,6 @@
             if (!form || submitting || inst.state.readonly || !validate(form)) return;
             const save = form.querySelector('[data-save-account]');
             const { payload, oauth } = payloadFrom(form, save.dataset.type);
-            const clear = () => form.querySelectorAll('input[type=password]').forEach(control => { control.value = ''; });
             const failure = form.querySelector('.vd-mailer-form-error');
             failure.hidden = true;
             submitting = true;
@@ -491,7 +517,7 @@
             let created = null, authURL = '';
             try {
                 created = await inst.api.createAccount(payload);
-                clear();
+                form.querySelectorAll('input[type=password]').forEach(control => { control.value = ''; });
                 if (oauth) {
                     const auth = await inst.api.startOAuth({ account_id: created.account_id });
                     authURL = String(auth?.auth_url || '');
@@ -500,7 +526,6 @@
             } catch (error) {
                 stop();
                 if (popup && !popup.closed) popup.close();
-                clear();
                 if (!created) {
                     const exists = error?.body?.error === 'conflict';
                     const message = t(exists ? 'set_err_exists' : 'set_err_create');

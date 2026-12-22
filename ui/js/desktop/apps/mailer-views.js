@@ -156,7 +156,22 @@
 
     // The same sender or account keeps its colour between renders and windows.
     const toneFor = value => hash(value) % COLOURS.length;
-    const accountColour = id => COLOURS[hash(id) % COLOURS.length];
+    // Accounts never share a tone: each keeps its hash tone if it is free, else takes the next free one.
+    // Two blues and two oranges look alike, so a tone counts as free only while its twin is unused too.
+    const FAMILY = [0, 1, 2, 3, 4, 5, 0, 2];
+    const accountTones = new Map();
+    function rememberAccounts(accounts) {
+        const ids = (accounts || []).map(account => String(account.id));
+        for (const id of [...accountTones.keys()]) if (!ids.includes(id)) accountTones.delete(id);
+        for (const id of ids) {
+            if (accountTones.has(id)) continue;
+            const taken = new Set(accountTones.values());
+            const families = new Set([...taken].map(tone => FAMILY[tone]));
+            const order = COLOURS.map((_, step) => (hash(id) + step) % COLOURS.length);
+            accountTones.set(id, order.find(tone => !families.has(FAMILY[tone])) ?? order.find(tone => !taken.has(tone)) ?? order[0]);
+        }
+    }
+    const accountColour = id => COLOURS[accountTones.has(String(id)) ? accountTones.get(String(id)) : hash(id) % COLOURS.length];
 
     // The span holds only the letters; the account dot and the colour come from variables.
     // A class name as second argument is the older call and keeps its six tones.
@@ -441,7 +456,7 @@
         esc, t, tn, cssEscape, clamp, formatter,
         displayName, initials, parseSender, formatBytes, formatDate, iconSVG,
         smartDate, dayGroup,
-        avatar, toneFor, accountColour, isPerson, takesNoAnswers, fileKind, labelNames,
+        avatar, toneFor, accountColour, rememberAccounts, isPerson, takesNoAnswers, fileKind, labelNames,
         mentionsAttachment, leavesView, insertRows, emptyState, skeleton,
         normalizeContentID,
         safeMailHTML: (...args) => (window.MailerContent ? window.MailerContent.safeMailHTML : safeMailHTML)(...args)
