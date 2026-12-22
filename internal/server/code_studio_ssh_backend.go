@@ -11,6 +11,7 @@ import (
 	"os"
 	pathpkg "path"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -153,7 +154,7 @@ func codeStudioSSHGrepArgs(opts codeStudioSearchOptions, dir string) []string {
 	if exc := sanitizeCodeStudioExclude(opts.Exclude); exc != "" {
 		args = append(args, "--exclude="+exc, "--exclude-dir="+exc)
 	}
-	return append(args, "-m", "201", "-e", opts.Query, "--", dir)
+	return append(args, "-m", strconv.Itoa(opts.limit()+1), "-e", opts.Query, "--", dir)
 }
 
 // rewriteCodeStudioGrepPaths maps "remote\0rest\n" records to virtual paths; records
@@ -695,7 +696,7 @@ func (b *codeStudioSSHBackend) Search(ctx context.Context, opts codeStudioSearch
 	}
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	out := newCodeStudioRecordBuffer(codeStudioSearchResultLimit+1, 16<<20)
+	out := newCodeStudioRecordBuffer(opts.limit()+1, 16<<20)
 	errOut := newCodeStudioCappedBuffer(64 << 10)
 	code, err := b.run(ctx, codeStudioShellJoin(codeStudioSSHGrepArgs(opts, dir)), nil, out, errOut, out.full)
 	if err != nil && !out.Full() {
@@ -712,7 +713,7 @@ func (b *codeStudioSSHBackend) Search(ctx context.Context, opts codeStudioSearch
 		}
 		return nil, false, codeStudioBadRequest(msg)
 	}
-	results, truncated, err := parseCodeStudioGrepOutput(rewriteCodeStudioGrepPaths(b.root, text))
+	results, truncated, err := parseCodeStudioGrepRecords(rewriteCodeStudioGrepPaths(b.root, text), opts.limit())
 	if err != nil {
 		return nil, false, err
 	}

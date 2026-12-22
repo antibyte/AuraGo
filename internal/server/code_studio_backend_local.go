@@ -110,7 +110,7 @@ func (b *codeStudioLocalBackend) Search(ctx context.Context, opts codeStudioSear
 	if result.ExitCode > 1 {
 		return nil, false, codeStudioBadRequest(strings.TrimSpace(result.Output))
 	}
-	return parseCodeStudioGrepOutput(result.Output)
+	return parseCodeStudioGrepRecords(result.Output, opts.limit())
 }
 
 // codeStudioLocalExecCommand rebuilds the legacy vector: sh -c "cd <cwd> && <command>".

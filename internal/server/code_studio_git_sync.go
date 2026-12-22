@@ -119,28 +119,43 @@ func (h codeStudioHandlers) handleGitSync(w http.ResponseWriter, r *http.Request
 			return
 		}
 	}
-	// Both backends run in the workspace with its own existing credentials.
-	// An explicit refspec prevents push.default and configured push refspecs
-	// from publishing other branches. Disable mirror and implicit tag pushes.
-	cmd := []string{"env", "LC_ALL=C", "GIT_TERMINAL_PROMPT=0", "GCM_INTERACTIVE=never", "git", "-C", b.Info().Root, "--literal-pathspecs",
-		"-c", "remote." + body.Remote + ".mirror=false", "-c", "protocol.ext.allow=never"}
-	result, err := b.Exec(r.Context(), append(cmd, args...), "", nil, 90*time.Second)
-	if err != nil || result.ExitCode != 0 {
-		message := "git_sync_failed"
-		output := strings.ToLower(result.Output)
-		switch {
-		case strings.Contains(output, "fast-forward"), strings.Contains(output, "fetch first"), strings.Contains(output, "diverg"):
-			message = "git_diverged"
-		case strings.Contains(output, "authentication"), strings.Contains(output, "permission denied"), strings.Contains(output, "could not read username"):
-			message = "git_auth_failed"
+	if failure := codeStudioGitRemoteExec(r.Context(), b, body.Remote, args...); failure != "" {
+		if failure == "git_tag_exists" {
+			failure = "git_sync_failed"
 		}
-		jsonError(w, message, http.StatusBadGateway)
+		jsonError(w, failure, http.StatusBadGateway)
 		return
 	}
 	if body.Action == "pull" {
 		h.notifyWorkspaceChange(b.Info().ID)
 	}
 	writeJSON(w, map[string]string{"status": "ok"})
+}
+
+// codeStudioGitRemoteExec runs one command that talks to a configured remote and returns
+// a code for its failure, "" on success. Its output can hold addresses and credentials,
+// so it never leaves this function.
+//
+// Both backends run in the workspace with its own existing credentials. An explicit
+// refspec in args prevents push.default and configured push refspecs from publishing
+// other branches. Disable mirror and implicit tag pushes.
+func codeStudioGitRemoteExec(ctx context.Context, b codeStudioBackend, remote string, args ...string) string {
+	cmd := []string{"env", "LC_ALL=C", "GIT_TERMINAL_PROMPT=0", "GCM_INTERACTIVE=never", "git", "-C", b.Info().Root, "--literal-pathspecs",
+		"-c", "remote." + remote + ".mirror=false", "-c", "protocol.ext.allow=never"}
+	result, err := b.Exec(ctx, append(cmd, args...), "", nil, 90*time.Second)
+	if err == nil && result.ExitCode == 0 {
+		return ""
+	}
+	output := strings.ToLower(result.Output)
+	switch {
+	case strings.Contains(output, "tag already exists"):
+		return "git_tag_exists"
+	case strings.Contains(output, "fast-forward"), strings.Contains(output, "fetch first"), strings.Contains(output, "diverg"):
+		return "git_diverged"
+	case strings.Contains(output, "authentication"), strings.Contains(output, "permission denied"), strings.Contains(output, "could not read username"):
+		return "git_auth_failed"
+	}
+	return "git_sync_failed"
 }
 
 func codeStudioGitConflict(code string) error {

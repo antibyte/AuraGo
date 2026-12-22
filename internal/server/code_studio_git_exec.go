@@ -19,8 +19,9 @@ import (
 // is separated from diagnostics, and every failure becomes a stable code.
 
 // codeStudioGitTimeout ends a local Git command of these routes. It is generous: a busy
-// host or a slow SSH connection is no reason to fail.
-const codeStudioGitTimeout = 30 * time.Second
+// host or a slow SSH connection is no reason to fail. A variable only for the tests that
+// run real commands behind a real backend.
+var codeStudioGitTimeout = 30 * time.Second
 
 // codeStudioGitStdoutScript runs its arguments and passes standard output through
 // unchanged. Both workspace transports merge standard error into the result, so a warning

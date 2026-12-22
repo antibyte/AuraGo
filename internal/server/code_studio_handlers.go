@@ -30,6 +30,7 @@ const (
 	codeStudioMaxExecTime       = 300 * time.Second
 	codeStudioMaxUploadSize     = int64(50 * 1024 * 1024)
 	codeStudioSearchResultLimit = 200
+	codeStudioSearchMaxLimit    = 2000
 )
 
 type codeStudioDockerAPI interface {
@@ -58,6 +59,15 @@ type codeStudioSearchOptions struct {
 	WholeWord     bool
 	Include       string
 	Exclude       string
+	Limit         int  // results at most, 0 = codeStudioSearchResultLimit
+	Git           bool // tracked and new files only, without ignored ones
+}
+
+func (options codeStudioSearchOptions) limit() int {
+	if options.Limit <= 0 {
+		return codeStudioSearchResultLimit
+	}
+	return min(options.Limit, codeStudioSearchMaxLimit)
 }
 
 type codeStudioSearchResult struct {
@@ -573,6 +583,10 @@ func (h codeStudioHandlers) handleSearch(w http.ResponseWriter, r *http.Request)
 		jsonError(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	if strings.ContainsRune(options.Query, 0) {
+		jsonError(w, "search query contains a null byte", http.StatusBadRequest)
+		return
+	}
 	if _, err := buildCodeStudioSearchCommand(options); err != nil {
 		jsonError(w, err.Error(), http.StatusBadRequest)
 		return
@@ -582,8 +596,14 @@ func (h codeStudioHandlers) handleSearch(w http.ResponseWriter, r *http.Request)
 		writeCodeStudioBackendError(w, err)
 		return
 	}
-	results, truncated, err := b.Search(r.Context(), options)
-	if err != nil {
+	var results []codeStudioSearchResult
+	var truncated bool
+	if options.Git {
+		if results, truncated, err = codeStudioGitSearch(r.Context(), b, options); err != nil {
+			h.writeGitError(w, r, err)
+			return
+		}
+	} else if results, truncated, err = b.Search(r.Context(), options); err != nil {
 		writeCodeStudioOpError(w, err)
 		return
 	}
@@ -745,93 +765,6 @@ func (h codeStudioHandlers) handleGitDiff(w http.ResponseWriter, r *http.Request
 		return
 	}
 	writeJSON(w, patch)
-}
-
-func (h codeStudioHandlers) handleGitCommit(w http.ResponseWriter, r *http.Request) {
-	if !h.requirePermission(w, r, desktopScopeWrite) {
-		return
-	}
-	if h.rejectReadOnly(w) {
-		return
-	}
-	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	var body struct {
-		Message    string   `json:"message"`
-		AddAll     bool     `json:"add_all"`
-		StagedOnly bool     `json:"staged_only"`
-		Paths      []string `json:"paths"`
-	}
-	if err := decodeJSONRequest(w, r, &body, h.server); err != nil {
-		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
-		return
-	}
-	message := strings.TrimSpace(body.Message)
-	if message == "" || strings.ContainsRune(message, 0) {
-		jsonError(w, "commit message is required", http.StatusBadRequest)
-		return
-	}
-	if body.AddAll && body.StagedOnly {
-		jsonError(w, "add_all and staged_only exclude each other", http.StatusBadRequest)
-		return
-	}
-	rels := []string{}
-	// staged_only commits the index as it is: no path is added first.
-	if !body.AddAll && !body.StagedOnly {
-		for _, raw := range body.Paths {
-			rel, err := codeStudioGitAddPath(raw)
-			if err != nil {
-				jsonError(w, err.Error(), http.StatusBadRequest)
-				return
-			}
-			rels = append(rels, rel)
-		}
-	}
-	b, err := h.backendFor(r)
-	if err != nil {
-		writeCodeStudioBackendError(w, err)
-		return
-	}
-	if body.AddAll {
-		result, err := b.Git(r.Context(), 30*time.Second, "add", "-A")
-		if err != nil {
-			writeCodeStudioOpError(w, err)
-			return
-		}
-		if result.ExitCode != 0 {
-			jsonError(w, codeStudioGitExecError(result.Output, "git add failed"), http.StatusBadRequest)
-			return
-		}
-	} else {
-		for _, rel := range rels {
-			result, err := b.Git(r.Context(), 30*time.Second, "add", "--", rel)
-			if err != nil {
-				writeCodeStudioOpError(w, err)
-				return
-			}
-			if result.ExitCode != 0 {
-				jsonError(w, codeStudioGitExecError(result.Output, "git add failed"), http.StatusBadRequest)
-				return
-			}
-		}
-	}
-	result, err := b.Git(r.Context(), 30*time.Second, "commit", "-m", message)
-	if err != nil {
-		writeCodeStudioOpError(w, err)
-		return
-	}
-	if result.ExitCode != 0 {
-		if codeStudioGitIdentityMissing(result.Output) {
-			jsonError(w, "git_identity_required", http.StatusConflict)
-			return
-		}
-		jsonError(w, codeStudioGitExecError(result.Output, "commit failed"), http.StatusBadRequest)
-		return
-	}
-	hashResult, _ := b.Git(r.Context(), 5*time.Second, "rev-parse", "--short", "HEAD")
-	writeJSON(w, map[string]interface{}{"status": "ok", "hash": strings.TrimSpace(hashResult.Output)})
 }
 
 func (h codeStudioHandlers) handleGitBranch(w http.ResponseWriter, r *http.Request) {
@@ -1068,8 +1001,10 @@ func codeStudioGitIdentityMissing(output string) bool {
 		strings.Contains(text, "empty ident name")
 }
 
+// codeStudioGitExecError is the text of a failure for the user. Git and hooks can print the
+// address of a remote, so credentials are removed.
 func codeStudioGitExecError(output, fallback string) string {
-	errMsg := strings.TrimSpace(output)
+	errMsg := codeStudioGitScrub(strings.TrimSpace(output))
 	if errMsg == "" {
 		return fallback
 	}
@@ -1398,6 +1333,8 @@ func codeStudioSearchOptionsFromRequest(r *http.Request) (codeStudioSearchOption
 		WholeWord:     r.URL.Query().Get("whole") == "true",
 		Include:       strings.TrimSpace(r.URL.Query().Get("include")),
 		Exclude:       strings.TrimSpace(r.URL.Query().Get("exclude")),
+		Limit:         parsePositiveInt(r.URL.Query().Get("limit"), 0),
+		Git:           r.URL.Query().Get("source") == "git",
 	}, nil
 }
 
@@ -1422,14 +1359,18 @@ func buildCodeStudioSearchCommand(options codeStudioSearchOptions) ([]string, er
 		args = append(args, "-w")
 	}
 	args = append(args, "-e", options.Query, "--")
-	payload, _ := json.Marshal(map[string]interface{}{"args": args, "include": sanitizeCodeStudioGlob(options.Include), "exclude": sanitizeCodeStudioExclude(options.Exclude), "limit": codeStudioSearchResultLimit + 1})
+	payload, _ := json.Marshal(map[string]interface{}{"args": args, "include": sanitizeCodeStudioGlob(options.Include), "exclude": sanitizeCodeStudioExclude(options.Exclude), "limit": options.limit() + 1})
 	return codeStudioPathCommand("search", path, string(payload)), nil
 }
 
 func parseCodeStudioGrepOutput(output string) ([]codeStudioSearchResult, bool, error) {
+	return parseCodeStudioGrepRecords(output, codeStudioSearchResultLimit)
+}
+
+func parseCodeStudioGrepRecords(output string, limit int) ([]codeStudioSearchResult, bool, error) {
 	results := make([]codeStudioSearchResult, 0)
 	for output != "" {
-		if len(results) >= codeStudioSearchResultLimit {
+		if len(results) >= limit {
 			return results, true, nil
 		}
 		filename, rest, ok := strings.Cut(output, "\x00")
