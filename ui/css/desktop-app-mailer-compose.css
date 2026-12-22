@@ -192,7 +192,9 @@
 .vd-mailer-compose-body .ProseMirror :is(h1, h2, h3) { margin: 0; font-size: 18px; font-weight: 680; line-height: 1.35; }
 .vd-mailer-compose-body .ProseMirror blockquote { padding: 0 0 0 14px; border-left: 2px solid var(--mail-accent-line); color: var(--mail-muted); }
 .vd-mailer-compose-body .ProseMirror a { color: var(--mail-accent-ink); text-decoration: underline; }
-.vd-mailer-compose-body .ProseMirror ::selection { background: color-mix(in srgb, var(--mail-accent) 22%, transparent); }
+/* Marked text everywhere in the composer (body, subject, addresses, writing help). Both colours are set:
+   some themes dictate their own text colour for ::selection, and it must not land on a pale tint. */
+.desktop-body .vd-mailer-compose[data-compose-root] ::selection { background: color-mix(in srgb, var(--mail-accent) 30%, var(--mail-card-color)); color: var(--mail-text); }
 .vd-mailer-compose-body .ProseMirror img { max-width: 100%; }
 .vd-mailer-compose-body .ProseMirror .vd-mailer-sticker-image { width: 192px; height: 192px; object-fit: contain; vertical-align: middle; }
 .vd-mailer-compose-body.is-empty::before { content: attr(data-placeholder); position: absolute; top: 4px; left: 1px; color: var(--mail-muted); font-size: 15px; line-height: 1.64; opacity: .75; pointer-events: none; }
