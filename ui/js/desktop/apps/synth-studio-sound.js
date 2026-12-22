@@ -159,7 +159,7 @@
             const key = (hook, label, symbol, text, classes = '') => '<button type="button" class="ss-key is-small' + (text ? '' : ' is-icon') + classes + '" ' + hook + ' aria-label="' + esc(label) + '" title="' + esc(label) + '">' + icon(symbol, 14) + (text ? '<span>' + esc(text) + '</span>' : '') + '</button>';
             const synth = kind === 'synth' || !!pinned, user = synth && active?.isUser;
             const category = P.get(t?.instrument)?.category;
-            const tag = pinned ? tr('user') : kind === 'audio' ? 'RB-338' : category === 'gm' ? 'GM' : category ? app.libraryCategories().find(c => c.id === category)?.name || '' : '';
+            const tag = pinned ? tr('user') : kind === 'audio' || kind === 'drum' ? '' : category === 'gm' ? 'GM' : category ? app.libraryCategories().find(c => c.id === category)?.name || '' : '';
             const source = user ? '<input class="ss-preset-title" data-designer-name type="text" maxlength="' + D.MAX_NAME + '" value="' + esc(active.name) + '" aria-label="' + esc(tr('designer_name')) + '"' + off + '>'
                 : kind === 'audio' ? '<span class="ss-preset-title">RB-338 Audio</span>'
                     : kind === 'speech' ? '<span class="ss-preset-title">' + app.speechTag(t) + '</span>' : '';
@@ -178,7 +178,7 @@
                     (user ? key('data-designer-action="remove"', tr('designer_delete'), 'trash', '', ' is-danger') : '') +
                     (pinned ? '' : key('data-action="design"', tr('designer_open'), 'sparkle', '', ' ss-design-open')) + '</div>' : '') +
                 (t ? '<div class="ss-bar-track"><i class="ss-bar-chip" aria-hidden="true" style="--ss-track-color:' + app.trackColor(app.project().tracks.indexOf(t)) + '"></i>' +
-                    '<input class="ss-field" data-track-name type="text" inputmode="text" enterkeyhint="done" maxlength="80" value="' + esc(t.name) + '" aria-label="' + esc(tr('name')) + '" title="' + esc(tr('name')) + '">' +
+                    '<input class="ss-field" data-track-name type="text" inputmode="text" enterkeyhint="done" maxlength="80" value="' + esc(t.name) + '" aria-label="' + esc(tr('name')) + '" title="' + esc(t.name) + '">' +
                     '<button type="button" data-action="deleteTrack" class="ss-key is-icon is-small is-danger ss-delete-track" title="' + esc(tr('delete_track')) + '" aria-label="' + esc(tr('delete_track')) + '">' + icon('trash', 14) + '</button></div>' : '');
         }
         // Marks a draft that is not saved: the status text, and which keys can act.

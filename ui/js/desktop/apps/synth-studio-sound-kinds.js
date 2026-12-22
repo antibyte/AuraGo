@@ -34,7 +34,7 @@
         const note = text => '<span class="ss-plate-note">' + esc(text) + '</span>';
 
         function channel(t, size) {
-            return plate('ss-channel', tr('dock_channel'), '<span class="ss-plate-note" data-truncate title="' + esc(t.name) + '">' + esc(t.name) + '</span>',
+            return plate('ss-channel' + (params(t).length < CHANNEL.length ? ' is-sends' : ''), tr('dock_channel'), '<span class="ss-plate-note" data-truncate title="' + esc(t.name) + '">' + esc(t.name) + '</span>',
                 '<div class="ss-channel-knobs">' + volumeKnob(t, size) + params(t).map(p => knob(t, p, size, 'data-param')).join('') +
                 '<div class="ss-channel-keys">' + toggle(t, 'mute', 'M') + toggle(t, 'solo', 'S') + '</div></div>');
         }
@@ -62,11 +62,11 @@
         const range = clip => tr('bar') + ' ' + (Math.floor(clip.start / BAR) + 1) + '–' + Math.ceil((clip.start + clip.length) / BAR);
         function clips(t, text) {
             const rows = t.clips.map(c => '<li><i aria-hidden="true"></i><span data-truncate title="' + esc(text(c)) + '">' + esc(text(c)) + '</span><small class="ss-val">' + esc(range(c)) + '</small></li>').join('');
-            return plate('ss-cliplist', tr('snd_clips'), '<span class="ss-plate-note ss-val">' + t.clips.length + '</span>', rows ? '<ul class="ss-well" tabindex="0" aria-label="' + esc(tr('snd_clips')) + '">' + rows + '</ul>' : '<p class="ss-muted">' + esc(tr('snd_no_clips')) + '</p>');
+            return plate('ss-cliplist', tr('snd_clips'), '<span class="ss-plate-note ss-val">' + t.clips.length + '</span>', rows ? '<ul class="ss-well" tabindex="0" aria-label="' + esc(tr('snd_clips')) + '">' + rows + '</ul>' : '<div class="ss-empty ss-clips-empty">' + icon('arrange', 34) + '<p>' + esc(tr('snd_no_clips')) + '</p></div>');
         }
         function source(t, title, symbol, name, text, panel, label) {
             return plate('ss-about', title, '',
-                '<div class="ss-about-body">' + icon(symbol, 40) + '<strong data-truncate title="' + esc(name) + '">' + esc(name) + '</strong>' + (app.isSpeechTrack(t) ? app.speechTag(t) : '') +
+                '<div class="ss-about-body">' + icon(symbol, 40) + '<strong data-truncate title="' + esc(name) + '">' + esc(name) + '</strong>' +
                 '<p>' + esc(text) + '</p><button type="button" class="ss-key" data-snd-panel-open="' + panel + '">' + icon(symbol, 14) + '<span>' + esc(label) + '</span></button></div>');
         }
         const audio = t => source(t, tr('snd_audio'), 'rb338', 'RB-338 Audio', tr('snd_audio_note'), 'rb338', tr('snd_open_rb338')) + clips(t, c => c.name || t.name);

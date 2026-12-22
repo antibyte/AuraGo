@@ -24,7 +24,7 @@
         const categoryName = id => id === 'gm' ? 'GM' : id === 'favourites' ? '★' : app.libraryCategories().find(c => c.id === id)?.name || id;
         // What a track can be given: drum tracks take kits and drum sounds, melodic tracks take synths and GM.
         function catalog(t) {
-            const speech = (M.SPEECH_CHIPS || []).map(chip => ({ id: 'speech-' + chip, name: tr('rs_track_label', { chip: tr('rs_chip_' + chip) }), category: 'speech' }));
+            const speech = (M.SPEECH_CHIPS || []).map(chip => ({ id: 'speech-' + chip, name: tr('rs_chip_' + chip), category: 'speech' }));
             const gm = [...P.gm.map(p => ({ id: p.id, name: p.name, category: 'gm' }))];
             if (t && app.isDrumTrack(t)) return [{ id: 'drums-kit', name: 'Synth Studio Kit', category: 'drums' }, { id: 'gm-drums', name: tr('gm_drums'), category: 'drums' }, ...P.drums];
             if (t && app.isSpeechTrack(t)) return speech;

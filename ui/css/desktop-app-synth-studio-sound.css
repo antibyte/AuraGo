@@ -2,7 +2,7 @@
    FX rack, piano, the dock's Sound tab and the library drawer. Colours come from the finish tokens only. */
 
 /* ---------------------------------------------------------------- the view */
-.ss-app .ss-sound-workbench { container: ss-sound / inline-size; min-width: 0; min-height: 0; }
+.ss-app .ss-sound-workbench { container: ss-sound / inline-size; flex: 1; height: 100%; min-width: 0; min-height: 0; }
 .ss-app .ss-sound-body { display: grid; grid-template-columns: 228px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 4px; height: 100%; min-height: 0; padding: 0 4px 2px 0; box-sizing: border-box; }
 .ss-app .ss-sound-rail { display: grid; grid-template-rows: fit-content(44%) minmax(0, 1fr); gap: 4px; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 .ss-app .ss-inspector {
@@ -155,14 +155,17 @@
 .ss-app .ss-snd-panel[data-layout=sample] .ss-channel { grid-column: 1 / -1; }
 .ss-app .ss-snd-panel[data-layout=sample] .ss-channel-knobs { grid-template-columns: repeat(10, minmax(0, 1fr)); align-content: center; }
 .ss-app .ss-snd-panel:is([data-layout=drum], [data-layout=audio], [data-layout=speech]) .ss-channel-knobs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.ss-app .ss-pads { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(56px, 1fr); gap: 8px; flex: 1; min-height: 0; padding: 4px; overflow: auto; }
+.ss-app .ss-snd-panel:is([data-layout=audio], [data-layout=speech]) .ss-channel.is-sends .ss-channel-knobs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ss-app .ss-channel.is-sends .ss-channel-keys { grid-column: 1 / -1; }
+.ss-app .ss-clips-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.ss-app .ss-pads { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(56px, 1fr); gap: 8px; flex: 1; min-height: 0; padding: 8px; overflow: hidden auto; }
 .ss-app .ss-pads .ss-pad { width: auto; height: auto; min-width: 0; padding: 6px 4px 10px; }
 .ss-app .ss-pads .ss-pad:active:not(:disabled) { padding: 8px 4px 8px; }
 .ss-app .ss-pads .ss-pad span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ss-app .ss-pads .ss-pad > .ss-led { position: absolute; top: 8px; right: 8px; }
 .ss-app .ss-pads .ss-pad.is-lit > .ss-led, .ss-app .ss-pads .ss-pad.is-current > .ss-led { --ss-led-c: var(--ss-key-wash); background-color: var(--ss-led-c); }
-.ss-app .ss-about-body { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 0; text-align: center; overflow: auto; }
-.ss-app .ss-about-body > svg { flex: none; color: var(--ss-ink-soft); }
+.ss-app .ss-about-body { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 0; text-align: center; overflow: auto; }
+.ss-app .ss-about-body > svg { flex: none; width: 32px; height: 32px; color: var(--ss-ink-soft); }
 .ss-app .ss-about-body strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 16px/20px var(--ss-font); }
 .ss-app .ss-about-body p { max-width: 30ch; margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--ss-ink-soft); }
 .ss-app .ss-cliplist ul { flex: 1; min-height: 0; margin: 0; padding: 4px; overflow: auto; list-style: none; border-radius: 6px; background: var(--ss-well); box-shadow: var(--ss-well-in); }
