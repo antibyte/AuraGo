@@ -7,6 +7,7 @@
         account_unavailable: 'outbox_why_account', message_too_large: 'outbox_why_size', attachment_unavailable: 'outbox_why_attachment',
         provider_rejected: 'outbox_why_rejected', transport_unknown: 'outbox_why_unconfirmed', unconfirmed_send: 'outbox_why_unconfirmed'
     };
+    // A draft with such a send belongs to the outbox, not to the drafts (the rail counts the same way).
     const PENDING = ['scheduled', 'sending', 'unknown', 'failed'];
     const GROUPS = { failed: 'action', unknown: 'action', scheduled: 'pending', sending: 'pending', sent: 'done', cancelled: 'done' };
     const ORDER = ['action', 'pending', 'done'];
@@ -98,19 +99,10 @@
             return (draft?.attachments || []).filter(file => !file.inline && file.filename).slice(0, 2).map(file => kit.fileTag(file.filename)).join('');
         }
 
-        function draftState(draft) {
-            const item = inst.outbox.find(entry => entry.draft_id === draft.id && PENDING.includes(entry.status));
-            if (!item) return '';
-            const words = item.status === 'scheduled' ? t(inst.ctx, 'draft_scheduled', { time: moment(inst, item.send_at) })
-                : t(inst.ctx, item.status === 'sending' ? 'out_sending' : item.status === 'unknown' ? 'outbox_unknown' : 'out_failed');
-            const tone = item.status === 'failed' || item.status === 'unknown' ? ' is-warn' : '';
-            return `<span class="vd-mailer-state-tag${tone}" title="${esc(words)}">${icon(tone ? 'warning' : 'clock', 13)}<span>${esc(words)}</span></span>`;
-        }
-
         function draftHTML(draft) {
             const text = preview(draft);
             const time = draft.updated_at || draft.created_at;
-            const chips = draftState(draft) + files(draft);
+            const chips = files(draft);
             return `<div class="vd-mailer-thread vd-mailer-draft-item" role="row" data-draft-id="${esc(draft.id)}">${picture(draft)}
                 <div class="vd-mailer-thread-copy" role="gridcell"><button type="button" class="vd-mailer-row-open" data-edit-draft="${esc(draft.id)}">
                     ${titleLine(draft, kit.stamp(time), kit.whole(time))}${recipientLine(draft)}<span class="vd-mailer-preview">${esc(text)}</span></button>
@@ -189,7 +181,8 @@
 
         function draftEntries() {
             const changed = draft => new Date(draft.updated_at || draft.created_at).getTime() || 0;
-            const list = inst.drafts.filter(draft => !inst.accountId || draft.account_id === inst.accountId).sort((a, b) => changed(b) - changed(a));
+            const busy = new Set(inst.outbox.filter(item => PENDING.includes(item.status)).map(item => item.draft_id));
+            const list = inst.drafts.filter(draft => !busy.has(draft.id) && (!inst.accountId || draft.account_id === inst.accountId)).sort((a, b) => changed(b) - changed(a));
             const words = { week: t(inst.ctx, 'list_week'), lastweek: t(inst.ctx, 'list_lastweek') };
             const out = [];
             let last = '';

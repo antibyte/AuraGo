@@ -369,7 +369,8 @@
     }
 
     function queryFor(inst, append) {
-        const params = { limit: PAGE_SIZE, query: inst.query };
+        // Sleeping mails are sorted by their return, which needs all of them.
+        const params = { limit: inst.view === 'snoozed' ? 200 : PAGE_SIZE, query: inst.query };
         if (append && inst.nextCursor) params.cursor = inst.nextCursor;
         if (inst.remoteSearch && inst.query) { delete params.query; params.q = inst.query; params.remote = 'true'; }
         if (inst.accountId) params.account_id = inst.accountId;

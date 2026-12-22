@@ -84,6 +84,7 @@
         const searching = () => !!(inst.query || Object.keys(inst.filters).length);
         const fine = () => !window.matchMedia('(pointer: coarse)').matches;
         const stars = new Map();       // thread id -> starred as last painted, for the sparks
+        const painted = new WeakSet(); // rows that were on screen before, their pictures turn with motion
 
         function put(node, markup) {
             if (drawn.get(node) === markup) return false;
@@ -183,21 +184,59 @@
             return Math.max(0, states.findIndex(status => !status.hidden));
         }
 
-        function rowActions(item) {
-            if (inst.state.readonly) return '';
-            const buttons = ROW.map(pair => {
+        // Only one row shows quick actions, so there is one set of buttons and it moves.
+        function actionsHTML(item) {
+            const unread = !!(item.unread_count || item.unread);
+            return ROW.map(pair => {
                 const states = pair.map(id => inst.actions.status(id, [item]));
-                // Read and unread are both drawn and switched later, so reading a mail keeps its row node.
                 const read = pair[0] === 'mark_read';
-                const shown = read ? pair : [pair[choose(pair, [item], states)]];
                 if (!read && states.every(status => status.hidden)) return '';
-                return shown.map(id => {
-                    const status = states[pair.indexOf(id)], label = inst.actions.label(id), key = inst.actions.key(id);
-                    const off = !status.enabled && status.reason;
-                    return `<button type="button" tabindex="-1" class="vd-mailer-icon-button" data-row-action="${id}" title="${esc(off ? `${label}: ${status.reason}` : label + (key ? ` (${V.keyName(key)})` : ''))}" aria-label="${esc(label)}" ${off ? 'aria-disabled="true"' : ''}>${icon(inst.actions.icon(id), 17)}</button>`;
-                }).join('');
+                const at = read ? (unread ? 0 : 1) : choose(pair, [item], states);
+                const id = pair[at], status = states[at], label = inst.actions.label(id), key = inst.actions.key(id);
+                const off = !status.enabled && status.reason;
+                return `<button type="button" class="vd-mailer-icon-button" data-row-action="${id}" title="${esc(off ? `${label}: ${status.reason}` : label + (key ? ` (${V.keyName(key)})` : ''))}" aria-label="${esc(label)}" ${off ? 'aria-disabled="true"' : ''}>${icon(inst.actions.icon(id), 17)}</button>`;
             }).join('');
-            return `<div class="vd-mailer-row-actions" role="gridcell">${buttons}</div>`;
+        }
+
+        const actions = document.createElement('div');
+        actions.className = 'vd-mailer-row-actions';
+        actions.setAttribute('role', 'gridcell');
+        let actionsMarkup = '';
+        let hoverRow = '', keyRow = '', hoverPicture = '', focusPicture = '';
+
+        function placeActions() {
+            const held = actions.contains(document.activeElement) ? actions.closest('[data-thread-id]') : null;
+            const row = held || rowNode(hoverRow) || rowNode(keyRow);
+            const item = row && !inst.state.readonly && inst.threads.find(entry => entry.id === row.dataset.threadId);
+            const old = actions.parentNode;
+            if (old && old !== row) old.classList.remove('has-actions');
+            if (!item) { actions.remove(); return; }
+            const markup = actionsHTML(item);
+            if (markup !== actionsMarkup) {
+                const focused = actions.contains(document.activeElement) ? document.activeElement.dataset.rowAction : '';
+                actions.innerHTML = actionsMarkup = markup;
+                if (focused) (actions.querySelector(`[data-row-action="${focused}"]`) || actions.firstElementChild)?.focus({ preventScroll: true });
+            }
+            if (actions.parentNode !== row) row.append(actions);
+            row.classList.add('has-actions');
+            // Tab reaches the buttons from the row that has the keyboard, not from a hovered one.
+            const reachable = row.dataset.threadId === keyRow;
+            for (const button of actions.children) button.tabIndex = reachable ? 0 : -1;
+        }
+
+        // The picture is flat at rest; it is three-dimensional only while it turns.
+        function turn(picture, on, animate) {
+            if (!picture || picture.classList.contains('is-turned') === on) return;
+            picture.classList.toggle('is-turned', on);
+            if (!animate || window.MailerFeedback.reduced()) { picture.classList.remove('is-turning'); return; }
+            picture.classList.add('is-turning');
+            clearTimeout(picture._turned);
+            picture._turned = setTimeout(() => picture.classList.remove('is-turning'), 240);
+        }
+
+        function turnPicture(id) {
+            const picture = rowNode(id)?.querySelector('.vd-mailer-thread-picture');
+            turn(picture, inst.selected.has(id) || id === hoverPicture || id === focusPicture, true);
         }
 
         function rowHTML(item) {
@@ -223,16 +262,46 @@
                     <div class="vd-mailer-thread-line"><b title="${esc(sender)}">${esc(sender)}</b>${size > 1 ? `<small class="vd-mailer-thread-size">${size}</small>` : ''}${star}<time title="${esc(whole(when))}">${esc(stamp(when))}</time></div>
                     <div class="vd-mailer-thread-subject"><strong title="${esc(full)}">${esc(subject)}</strong>${folded(item, names)}</div>
                     <p title="${esc(preview)}">${esc(preview)}</p>${chips(item, names)}
-                </div>${rowActions(item)}
+                </div>
             </div>`;
+        }
+
+        // 2026-12-24 in the user's zone, built from parts: the order of a formatted date differs between engines.
+        function dayOf(date) {
+            const shape = { timeZone: inst.state.timezone || undefined, year: 'numeric', month: '2-digit', day: '2-digit' };
+            const part = Object.fromEntries(V.formatter('en-US', shape).formatToParts(date).map(entry => [entry.type, entry.value]));
+            return `${part.year}-${part.month}-${part.day}`;
+        }
+
+        // When a sleeping mail comes back: today, tomorrow, the weekday, later the date.
+        function returnDay(value) {
+            const date = new Date(value);
+            if (!value || Number.isNaN(date.getTime())) return { key: '', label: '' };
+            const key = dayOf(date), now = Date.now();
+            const away = Math.round((Date.parse(key) - Date.parse(dayOf(new Date(now)))) / 86400000);
+            const zone = inst.state.timezone || undefined;
+            let label;
+            if (away <= 0) label = V.dayGroup(new Date(now), { locale: locale(), timezone: zone }).label;
+            else if (away === 1) label = t(inst.ctx, 'list_tomorrow');
+            else {
+                const shape = away < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'long' };
+                if (key.slice(0, 4) !== dayOf(new Date(now)).slice(0, 4)) shape.year = 'numeric';
+                label = V.formatter(locale(), Object.assign({ timeZone: zone }, shape)).format(date);
+            }
+            return { key: 'back-' + (away <= 0 ? 'today' : key), label };
         }
 
         function threadEntries() {
             const words = { week: t(inst.ctx, 'list_week'), lastweek: t(inst.ctx, 'list_lastweek') };
             const out = [];
             let last = '';
+            const sleeping = inst.view === 'snoozed';
+            const back = item => new Date(item.snoozed_until).getTime() || 0;
+            // Sorted in place, so the keys, Shift ranges and the reader walk the same order.
+            if (sleeping) inst.threads.sort((a, b) => back(a) - back(b));
             for (const item of inst.threads) {
-                const group = V.dayGroup(item.last_message_at || item.date, { locale: locale(), timezone: inst.state.timezone, words });
+                const group = sleeping ? returnDay(item.snoozed_until)
+                    : V.dayGroup(item.last_message_at || item.date, { locale: locale(), timezone: inst.state.timezone, words });
                 if (group.key && group.key !== last) out.push({ key: 'group:' + group.key, html: `<div class="vd-mailer-group" role="presentation"><span>${esc(group.label)}</span></div>` });
                 last = group.key;
                 out.push({ key: item.id, html: rowHTML(item) });
@@ -290,19 +359,20 @@
                 }
                 if (starred && stars.get(id) === false) window.MailerFeedback.sparks(star);
                 stars.set(id, starred);
-                const read = node.querySelector('[data-row-action="mark_read"]'), mark = node.querySelector('[data-row-action="mark_unread"]');
-                if (read) read.hidden = !unread;
-                if (mark) mark.hidden = unread;
+                const picture = node.querySelector('.vd-mailer-thread-picture');
+                turn(picture, checked || id === hoverPicture || id === focusPicture, painted.has(node));
+                painted.add(node);
             }
+            placeActions();
             root.classList.toggle('has-selection', !!inst.selected.size);
         }
 
         function paintFooter() {
-            const list = special() ? (inst.view === 'drafts' ? inst.drafts : inst.outbox) : inst.threads;
+            const list = inst.view === 'drafts' ? [...rows.querySelectorAll('[data-draft-id]')] : inst.view === 'outbox' ? inst.outbox : inst.threads;
             const total = Number(inst.total) || 0;
             footer.querySelector('[data-list-count]').textContent = inst.loading || inst.loadError || !list.length ? ''
                 : !special() && !inst.remoteSearch && total > list.length ? t(inst.ctx, 'loaded_count', { count: list.length, total })
-                    : list.length === 1 ? t(inst.ctx, 'list_one_message') : t(inst.ctx, 'messages_count', { count: list.length });
+                    : tn(inst.ctx, inst.view === 'drafts' ? 'list_drafts' : 'list_mails', list.length);
             const notice = footer.querySelector('[data-search-notice]');
             const result = inst.searchResult;
             notice.textContent = special() || !searching() || inst.loading || !result ? ''
@@ -557,10 +627,74 @@
             inst.app.openThread(node.dataset.threadId, { focus: true });
         });
         inst.hooks.on('focusin', '[data-thread-id]', (event, node) => {
+            const id = node.dataset.threadId, target = event.target;
+            const keyboard = target.matches(':focus-visible');
+            if (target.matches('[data-select-thread]')) {
+                focusPicture = keyboard ? id : '';
+                target.closest('.vd-mailer-thread-picture').classList.toggle('is-focused', keyboard);
+                turnPicture(id);
+            } else if (keyboard) {
+                keyRow = id;
+                placeActions();
+            }
             if (inst.cursorId === node.dataset.threadId) return;
             inst.cursorId = node.dataset.threadId;
             for (const other of rows.querySelectorAll('[data-thread-id]')) other.tabIndex = other === node ? 0 : -1;
         });
+        const leftRow = event => {
+            const row = event.target.closest?.('[data-thread-id]');
+            if (!row) {
+                event.target.closest?.('.vd-mailer-thread')?.classList.remove('is-keyed');
+                return;
+            }
+            if (row.contains(event.relatedTarget)) return;
+            const id = row.dataset.threadId;
+            if (focusPicture === id) {
+                focusPicture = '';
+                row.querySelector('.vd-mailer-thread-picture').classList.remove('is-focused');
+                turnPicture(id);
+            }
+            if (keyRow === id) keyRow = '';
+            // A row that is being redrawn loses the focus for a moment only.
+            queueMicrotask(placeActions);
+        };
+        const keyed_ = event => {
+            if (event.target.matches('.vd-mailer-row-open:focus-visible')) event.target.closest('.vd-mailer-thread').classList.add('is-keyed');
+        };
+
+        // While the list moves under a resting pointer nothing follows it; that keeps scrolling light.
+        let moving = 0, under = null;
+        function follow(target) {
+            const row = target?.closest?.('[data-thread-id]');
+            const id = row?.dataset.threadId || '';
+            const picture = id && !inst.state.readonly && target.closest('.vd-mailer-thread-picture') ? id : '';
+            if (picture !== hoverPicture) {
+                const before = hoverPicture;
+                hoverPicture = picture;
+                if (before) turnPicture(before);
+                if (picture) turnPicture(picture);
+            }
+            if (id === hoverRow) return;
+            hoverRow = id;
+            placeActions();
+        }
+        const pointerOver = event => {
+            if (event.pointerType === 'touch') return;
+            under = event.target;
+            if (!moving) follow(under);
+        };
+        const pointerGone = () => { under = null; follow(null); };
+        const listMoves = () => {
+            if (moving) clearTimeout(moving);
+            else if (hoverRow || hoverPicture) follow(null);
+            moving = setTimeout(() => { moving = 0; if (under?.isConnected) follow(under); }, 120);
+        };
+        scroller.addEventListener('focusout', leftRow);
+        scroller.addEventListener('focusin', keyed_);
+        scroller.addEventListener('pointerover', pointerOver);
+        scroller.addEventListener('pointerleave', pointerGone);
+        scroller.addEventListener('scroll', listMoves, { passive: true });
+
         inst.hooks.on('contextmenu', '[data-thread-id]', (event, node) => {
             // A long press on touch selects; it must not open a menu as well.
             if (touched && event.button !== 2) { event.preventDefault(); return; }
@@ -612,6 +746,12 @@
             day = now;
         }, 30000);
         inst.cleanups.push(() => {
+            clearTimeout(moving);
+            scroller.removeEventListener('focusout', leftRow);
+            scroller.removeEventListener('focusin', keyed_);
+            scroller.removeEventListener('pointerover', pointerOver);
+            scroller.removeEventListener('pointerleave', pointerGone);
+            scroller.removeEventListener('scroll', listMoves);
             end?.disconnect();
             resized?.disconnect();
             clearInterval(clock);

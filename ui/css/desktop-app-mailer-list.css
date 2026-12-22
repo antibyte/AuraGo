@@ -21,7 +21,7 @@
 .vd-mailer-items { position: relative; flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
 .vd-mailer-items:focus { outline: 0; }
 .vd-mailer-items [data-list-rows] { position: relative; }
-.vd-mailer-group { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 11px 16px 5px; background: color-mix(in srgb, var(--mail-canvas-color) 90%, transparent); color: var(--mail-muted); font-size: 12px; font-weight: 640; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.vd-mailer-group { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 11px 16px 5px; background: var(--mail-canvas-color); color: var(--mail-muted); font-size: 12px; font-weight: 640; }
 .vd-mailer-group::after { content: ""; flex: 1; height: 1px; background: var(--mail-line); }
 
 /* Rows -------------------------------------------------------------------- */
@@ -32,6 +32,8 @@
 /* On the tint the quiet text steps closer to the text colour, so it stays readable in every theme. */
 .vd-mailer-thread:is(.is-checked, .is-selected) :is(p, time, .vd-mailer-thread-size, .vd-mailer-file-tag) { color: color-mix(in srgb, var(--mail-text) 82%, transparent); }
 .vd-mailer-thread.is-unread:is(.is-checked, .is-selected) .vd-mailer-thread-line time { color: var(--mail-text); }
+.vd-mailer.has-selection .vd-mailer-thread.is-selected:not(.is-checked) { background: transparent; }
+.vd-mailer.has-selection .vd-mailer-thread.is-selected:not(.is-checked):hover { background: var(--mail-hover); }
 .vd-mailer-thread:focus-visible { outline: 2px solid var(--mail-accent); outline-offset: -2px; }
 .vd-mailer-thread.is-unread::before { content: ""; position: absolute; left: 4px; top: 26px; width: 7px; height: 7px; border-radius: 50%; background: var(--mail-accent); }
 .vd-mailer-thread-copy { min-width: 0; }
@@ -73,36 +75,31 @@
 .vd-mailer[data-density="compact"] [data-thread-id] :is(.vd-mailer-thread-copy p, .vd-mailer-thread-chips) { display: none; }
 .vd-mailer[data-density="compact"] .vd-mailer-thread-fold { display: inline-flex; }
 
-/* Picture: turns over into the check mark. */
-.vd-mailer-thread-picture { position: relative; align-self: start; width: 38px; height: 38px; perspective: 300px; }
-.vd-mailer-flip { position: relative; display: block; width: 38px; height: 38px; transform-style: preserve-3d; }
-.vd-mailer-flip > * { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.vd-mailer-flip-check { display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--mail-text) 9%, var(--mail-canvas-color)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--mail-text) 30%, transparent); color: var(--mail-muted); transform: rotateY(180deg); }
+/* Picture: flat at rest, three-dimensional only while it turns into the check mark. */
+.vd-mailer-thread-picture { position: relative; align-self: start; width: 38px; height: 38px; }
+.vd-mailer-flip { position: relative; display: block; width: 38px; height: 38px; }
+.vd-mailer-flip > * { position: absolute; inset: 0; }
+.vd-mailer-flip-check { display: grid; place-items: center; visibility: hidden; border-radius: 50%; background: color-mix(in srgb, var(--mail-text) 9%, var(--mail-canvas-color)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--mail-text) 30%, transparent); color: var(--mail-muted); }
 .vd-mailer-flip-check svg.vd-mailer-icon { width: 20px; height: 20px; }
 .vd-mailer-flip-check svg.vd-mailer-icon path { stroke-width: 2.4; }
 .vd-mailer-thread.is-checked .vd-mailer-flip-check { background: var(--mail-fill); box-shadow: none; color: var(--mail-on-fill); }
-.vd-mailer-thread.is-checked .vd-mailer-flip, .vd-mailer-thread-picture:has(:focus-visible) .vd-mailer-flip { transform: rotateY(180deg); }
-@media (hover: hover) {
-    .vd-mailer:not(.is-readonly) [data-thread-id] .vd-mailer-thread-picture:hover .vd-mailer-flip { transform: rotateY(180deg); }
-}
+.vd-mailer-thread-picture.is-turned .vd-mailer-flip-check { visibility: visible; }
+.vd-mailer-thread-picture.is-turned .vd-mailer-flip > .vd-mailer-avatar { visibility: hidden; }
+.vd-mailer-thread-picture.is-turning { perspective: 300px; }
+.vd-mailer-thread-picture.is-turning .vd-mailer-flip { transform-style: preserve-3d; }
+.vd-mailer-thread-picture.is-turning .vd-mailer-flip > * { visibility: visible; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.vd-mailer-thread-picture.is-turning .vd-mailer-flip-check { transform: rotateY(180deg); }
 .vd-mailer-thread-check { position: absolute; inset: -3px; z-index: 1; border-radius: 50%; cursor: pointer; }
 .vd-mailer .vd-mailer-thread-check input { position: absolute; left: 3px; top: 3px; width: 38px; height: 38px; margin: 0; opacity: 0; cursor: pointer; }
-.vd-mailer-thread-check:has(:focus-visible) { outline: 2px solid var(--mail-accent); }
+.vd-mailer-thread-picture.is-focused .vd-mailer-thread-check { outline: 2px solid var(--mail-accent); }
 .vd-mailer-thread-account { position: absolute; right: -2px; bottom: -2px; width: 11px; height: 11px; border: 2px solid var(--mail-canvas-color); border-radius: 50%; background: var(--account); pointer-events: none; }
 
 /* Quick actions take the place of the time. */
-.vd-mailer-row-actions { position: absolute; top: 9px; right: 8px; z-index: 1; display: flex; gap: 1px; padding: 3px; border-radius: 11px; background: var(--mail-card-color); box-shadow: 0 0 0 1px var(--vd-mat-card-border, var(--mail-line)), 0 8px 22px -8px rgba(0, 0, 0, .45); opacity: 0; pointer-events: none; }
+.vd-mailer-row-actions { position: absolute; top: 9px; right: 8px; z-index: 1; display: flex; gap: 1px; padding: 3px; border-radius: 11px; background: var(--mail-card-color); box-shadow: 0 0 0 1px var(--vd-mat-card-border, var(--mail-line)), 0 8px 22px -8px rgba(0, 0, 0, .45); }
 .vd-mailer-row-actions .vd-mailer-icon-button { width: 29px; height: 29px; border-radius: 8px; }
 .vd-mailer-row-actions .vd-mailer-icon-button[aria-disabled="true"] { opacity: .45; cursor: default; }
-.vd-mailer-row-actions .vd-mailer-icon-button[hidden] { display: none; }
-@media (hover: hover) {
-    .vd-mailer [data-thread-id]:hover .vd-mailer-row-actions { opacity: 1; pointer-events: auto; }
-    .vd-mailer [data-thread-id]:hover :is(.vd-mailer-thread-line, .vd-mailer-thread-subject) { padding-right: 126px; }
-    .vd-mailer [data-thread-id]:hover time { display: none; }
-}
-.vd-mailer [data-thread-id]:is(:focus-visible, :has(:focus-visible):not(:has([data-select-thread]:focus-visible))) .vd-mailer-row-actions { opacity: 1; pointer-events: auto; }
-.vd-mailer [data-thread-id]:is(:focus-visible, :has(:focus-visible):not(:has([data-select-thread]:focus-visible))) :is(.vd-mailer-thread-line, .vd-mailer-thread-subject) { padding-right: 126px; }
-.vd-mailer [data-thread-id]:is(:focus-visible, :has(:focus-visible):not(:has([data-select-thread]:focus-visible))) time { display: none; }
+.vd-mailer .vd-mailer-thread.has-actions :is(.vd-mailer-thread-line, .vd-mailer-thread-subject) { padding-right: 126px; }
+.vd-mailer .vd-mailer-thread.has-actions time { display: none; }
 
 .vd-mailer-thread.is-leaving { overflow: hidden; pointer-events: none; content-visibility: visible; }
 
@@ -111,14 +108,15 @@
 .vd-mailer .vd-mailer-row-open { display: block; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; color: inherit; font: inherit; line-height: inherit; text-align: left; cursor: pointer; transform: none; }
 .vd-mailer .vd-mailer-row-open:hover:not(:disabled) { border: 0; background: transparent; }
 .vd-mailer .vd-mailer-row-open:focus-visible { outline: 0; }
-.vd-mailer-thread:has(.vd-mailer-row-open:focus-visible) { outline: 2px solid var(--mail-accent); outline-offset: -2px; }
+.vd-mailer-thread.is-keyed:focus-within { outline: 2px solid var(--mail-accent); outline-offset: -2px; }
 .vd-mailer-row-open :is(strong, .vd-mailer-preview) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vd-mailer-thread-copy :is(strong, b).is-missing { color: var(--mail-muted); font-style: italic; font-weight: 400; }
 .vd-mailer-thread-copy > strong { display: block; overflow: hidden; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .vd-mailer-row-open strong { font-weight: 400; }
 .vd-mailer-preview { min-height: 18px; color: var(--mail-muted); font-size: 12.5px; }
 .vd-mailer-outbox-item { cursor: default; }
-.vd-mailer-outbox-item.has-postmark { grid-template-columns: 38px minmax(0, 1fr) 46px; }
+.vd-mailer-outbox-item.has-postmark { min-height: 92px; }
+.vd-mailer-outbox-item.has-postmark .vd-mailer-thread-copy > :is(strong, p, div) { margin-right: 54px; }
 .vd-mailer-thread-copy p.vd-mailer-out-state { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 3px; color: var(--mail-muted); font-size: 12.5px; font-weight: 560; }
 .vd-mailer-out-state > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .vd-mailer-out-state svg.vd-mailer-icon { width: 14px; height: 14px; flex: none; }
@@ -130,7 +128,7 @@
 .vd-mailer-out-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .vd-mailer .vd-mailer-row-button { min-height: 30px; height: 30px; padding: 0 12px; font-size: 12.5px; }
 .vd-mailer .vd-mailer-row-button[aria-busy="true"] { opacity: .6; cursor: progress; }
-.vd-mailer-postmark { align-self: end; justify-self: end; width: 46px; height: 46px; margin-bottom: 2px; fill: none; stroke: var(--mail-accent-ink); stroke-width: 1.3; opacity: .85; transform: rotate(-9deg); pointer-events: none; }
+.vd-mailer-postmark { position: absolute; top: 37px; right: 11px; width: 46px; height: 46px; fill: none; stroke: var(--mail-accent-ink); stroke-width: 1.3; opacity: .85; transform: rotate(-9deg); pointer-events: none; }
 .vd-mailer-postmark text { fill: var(--mail-accent-ink); stroke: none; font: 700 8px/1 var(--vd-font-ui, system-ui, sans-serif); letter-spacing: .06em; text-anchor: middle; }
 .vd-mailer-postmark text.is-day { font-size: 15px; font-variant-numeric: tabular-nums; letter-spacing: 0; }
 .vd-mailer-line-wait { display: block; width: 70%; height: 11px; margin: 4px 0 8px; border-radius: 6px; background: color-mix(in srgb, var(--mail-text) 9%, transparent); }
@@ -201,13 +199,17 @@
 
 @media (prefers-reduced-motion: no-preference) {
     .vd-mailer-skeleton > i { animation: vd-mailer-pulse 1.2s ease-in-out infinite alternate; }
-    .vd-mailer-flip { transition: transform .22s var(--mail-ease); }
-    .vd-mailer-row-actions { transition: opacity .12s var(--mail-ease); }
+    .vd-mailer-thread-picture.is-turning.is-turned .vd-mailer-flip { animation: vd-mailer-turn .22s var(--mail-ease) both; }
+    .vd-mailer-thread-picture.is-turning:not(.is-turned) .vd-mailer-flip { animation: vd-mailer-turn-back .22s var(--mail-ease) both; }
+    .vd-mailer-row-actions { animation: vd-mailer-actions-in .12s var(--mail-ease); }
     .vd-mailer-swipe-field i { transition: transform .16s var(--mail-spring), background-color .16s; }
     .vd-mailer-selection { animation: vd-mailer-bar-in .22s var(--mail-ease); }
     .vd-mailer .vd-mailer-new-pill { animation: vd-mailer-pill-in .24s var(--mail-spring); }
     .vd-mailer-postmark { animation: vd-mailer-stamp .28s var(--mail-spring); }
 }
+@keyframes vd-mailer-turn { from { transform: rotateY(0deg); } to { transform: rotateY(180deg); } }
+@keyframes vd-mailer-turn-back { from { transform: rotateY(180deg); } to { transform: rotateY(0deg); } }
+@keyframes vd-mailer-actions-in { from { opacity: 0; } }
 @keyframes vd-mailer-pulse { to { opacity: .45; } }
 @keyframes vd-mailer-bar-in { from { transform: translateY(64px); opacity: 0; } }
 @keyframes vd-mailer-pill-in { from { transform: translate(-50%, -8px); opacity: 0; } }
