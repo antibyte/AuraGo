@@ -32,7 +32,8 @@ export const AUDIO_GROUPS = [
     'ui.count', 'ui.go', 'ui.lap', 'ui.bank', 'whoosh', 'stinger.final_lap', 'stinger.disco', 'fanfare.win', 'fanfare.podium', 'fanfare.lose',
     'sting.near_miss', 'sting.style_bank', 'sting.drift_link', 'sting.cloak', 'sting.sector', 'sting.hit_confirm', 'sting.clean_lap', 'sting.hit_streak',
     'weather.thunder', 'weather.gust', 'weather.splash', 'weather.shift',
-    'amb.crowd', 'engine.backfire', 'engine.shift', 'engine.blowoff', 'tyre.roll', 'tyre.gravel', 'tyre.spray', 'air.rush'
+    'amb.crowd', 'engine.backfire', 'engine.shift', 'engine.blowoff', 'tyre.roll', 'tyre.gravel', 'tyre.spray', 'air.rush',
+    'pass.post', 'pass.bridge', 'pass.stand', 'kerb.rumble', 'nitro.ignite', 'firework.burst', 'confetti.pop', 'garage.light', 'photo.shutter'
 ];
 const LIMITS = { sfx: 7 * 1024 * 1024, engine: 2.5 * 1024 * 1024, music: 12.5 * 1024 * 1024, manifest: 192 * 1024 };
 const PATH_RE = /^(sfx|engine|music)\/[a-z0-9-]+\.ogg$/;
@@ -130,7 +131,7 @@ ok(elevenFiles.length === Object.keys(masterRecord.files).length && elevenFiles.
 for (const [file, entry] of Object.entries(masterRecord.files)) ok(entry.sources.every(name => masterRecord.sources[name]?.generation && masterRecord.sources[name]?.prompt), `${file}: generation id and prompt of every source must be recorded`);
 for (const group of ['amb.crowd', 'engine.backfire', 'engine.shift', 'engine.blowoff', 'tyre.roll', 'tyre.gravel', 'tyre.spray', 'air.rush']) ok((manifest.sfx[group] ?? []).length > 0, `new group ${group} missing`);
 for (const group of ['engine.backfire', 'engine.shift', 'engine.blowoff']) ok(manifest.sfx[group].length >= 2, `${group}: needs variants (a pop never sounds twice the same)`);
-for (const group of ['tyre.roll', 'tyre.gravel', 'tyre.spray', 'air.rush', 'amb.crowd']) ok(manifest.sfx[group].every(p => byPath.get(p).loop), `${group}: must be a loop`);
+for (const group of ['tyre.roll', 'tyre.gravel', 'tyre.spray', 'air.rush', 'amb.crowd', 'kerb.rumble']) ok(manifest.sfx[group].every(p => byPath.get(p).loop), `${group}: must be a loop`);
 ok(byPath.get(manifest.sfx['amb.crowd'][0]).channels === 2, 'amb.crowd must be stereo');
 
 // ---- 5. budgets ----

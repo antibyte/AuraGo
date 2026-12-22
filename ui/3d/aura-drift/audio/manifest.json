@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "synth": "b19dd23b4659baa6bd1464cf4fb20cdf8abc32ea97975767de833c11be424be7",
+  "synth": "f9d437a61055f229b05f841941dd112c9b5dea737c8348de4fb7d2181ddbd966",
   "sfx": {
     "impact.light": [
       "sfx/impact-light-1.ogg",
@@ -31,101 +31,6 @@
     ],
     "amb.desert": [
       "sfx/amb-desert-1.ogg"
-    ],
-    "weapon.rocket_lock": [
-      "sfx/weapon-rocket-lock-1.ogg"
-    ],
-    "weapon.disco_on": [
-      "sfx/weapon-disco-on-1.ogg"
-    ],
-    "sting.perfect": [
-      "sfx/sting-perfect-1.ogg"
-    ],
-    "sting.pancake": [
-      "sfx/sting-pancake-1.ogg"
-    ],
-    "sting.strike": [
-      "sfx/sting-strike-1.ogg"
-    ],
-    "sting.slingshot": [
-      "sfx/sting-slingshot-1.ogg"
-    ],
-    "sting.trick": [
-      "sfx/sting-trick-1.ogg"
-    ],
-    "turbo.tick": [
-      "sfx/turbo-tick-1.ogg",
-      "sfx/turbo-tick-2.ogg",
-      "sfx/turbo-tick-3.ogg"
-    ],
-    "jingle.softeis": [
-      "sfx/jingle-softeis-1.ogg"
-    ],
-    "ui.count": [
-      "sfx/ui-count-1.ogg"
-    ],
-    "ui.go": [
-      "sfx/ui-go-1.ogg"
-    ],
-    "ui.lap": [
-      "sfx/ui-lap-1.ogg"
-    ],
-    "ui.bank": [
-      "sfx/ui-bank-1.ogg"
-    ],
-    "stinger.final_lap": [
-      "sfx/stinger-final-lap-1.ogg"
-    ],
-    "stinger.disco": [
-      "sfx/stinger-disco-1.ogg"
-    ],
-    "fanfare.win": [
-      "sfx/fanfare-win-1.ogg"
-    ],
-    "fanfare.podium": [
-      "sfx/fanfare-podium-1.ogg"
-    ],
-    "fanfare.lose": [
-      "sfx/fanfare-lose-1.ogg"
-    ],
-    "sting.near_miss": [
-      "sfx/sting-near-miss-1.ogg",
-      "sfx/sting-near-miss-2.ogg",
-      "sfx/sting-near-miss-3.ogg"
-    ],
-    "sting.style_bank": [
-      "sfx/sting-style-bank-1.ogg",
-      "sfx/sting-style-bank-2.ogg"
-    ],
-    "sting.drift_link": [
-      "sfx/sting-drift-link-1.ogg",
-      "sfx/sting-drift-link-2.ogg",
-      "sfx/sting-drift-link-3.ogg"
-    ],
-    "sting.cloak": [
-      "sfx/sting-cloak-1.ogg",
-      "sfx/sting-cloak-2.ogg"
-    ],
-    "sting.sector": [
-      "sfx/sting-sector-1.ogg",
-      "sfx/sting-sector-2.ogg"
-    ],
-    "sting.hit_confirm": [
-      "sfx/sting-hit-confirm-1.ogg",
-      "sfx/sting-hit-confirm-2.ogg",
-      "sfx/sting-hit-confirm-3.ogg"
-    ],
-    "sting.clean_lap": [
-      "sfx/sting-clean-lap-1.ogg",
-      "sfx/sting-clean-lap-2.ogg"
-    ],
-    "sting.hit_streak": [
-      "sfx/sting-hit-streak-1.ogg",
-      "sfx/sting-hit-streak-2.ogg"
-    ],
-    "weather.shift": [
-      "sfx/weather-shift-1.ogg",
-      "sfx/weather-shift-2.ogg"
     ],
     "air.rush": [
       "sfx/air-rush-1.ogg"
@@ -465,6 +370,137 @@
       "sfx/zombie-hit-1.ogg",
       "sfx/zombie-hit-2.ogg",
       "sfx/zombie-hit-3.ogg"
+    ],
+    "ui.count": [
+      "sfx/ui-count-1.ogg"
+    ],
+    "ui.go": [
+      "sfx/ui-go-1.ogg"
+    ],
+    "ui.lap": [
+      "sfx/ui-lap-1.ogg"
+    ],
+    "ui.bank": [
+      "sfx/ui-bank-1.ogg"
+    ],
+    "turbo.tick": [
+      "sfx/turbo-tick-1.ogg",
+      "sfx/turbo-tick-2.ogg",
+      "sfx/turbo-tick-3.ogg"
+    ],
+    "sting.drift_link": [
+      "sfx/sting-drift-link-1.ogg",
+      "sfx/sting-drift-link-2.ogg",
+      "sfx/sting-drift-link-3.ogg"
+    ],
+    "sting.hit_confirm": [
+      "sfx/sting-hit-confirm-1.ogg",
+      "sfx/sting-hit-confirm-2.ogg",
+      "sfx/sting-hit-confirm-3.ogg"
+    ],
+    "sting.near_miss": [
+      "sfx/sting-near-miss-1.ogg",
+      "sfx/sting-near-miss-2.ogg",
+      "sfx/sting-near-miss-3.ogg"
+    ],
+    "sting.sector": [
+      "sfx/sting-sector-1.ogg",
+      "sfx/sting-sector-2.ogg"
+    ],
+    "sting.slingshot": [
+      "sfx/sting-slingshot-1.ogg"
+    ],
+    "sting.strike": [
+      "sfx/sting-strike-1.ogg"
+    ],
+    "sting.pancake": [
+      "sfx/sting-pancake-1.ogg"
+    ],
+    "sting.cloak": [
+      "sfx/sting-cloak-1.ogg",
+      "sfx/sting-cloak-2.ogg"
+    ],
+    "sting.clean_lap": [
+      "sfx/sting-clean-lap-1.ogg",
+      "sfx/sting-clean-lap-2.ogg"
+    ],
+    "sting.trick": [
+      "sfx/sting-trick-1.ogg"
+    ],
+    "sting.perfect": [
+      "sfx/sting-perfect-1.ogg"
+    ],
+    "sting.style_bank": [
+      "sfx/sting-style-bank-1.ogg",
+      "sfx/sting-style-bank-2.ogg"
+    ],
+    "weapon.rocket_lock": [
+      "sfx/weapon-rocket-lock-1.ogg"
+    ],
+    "weather.shift": [
+      "sfx/weather-shift-1.ogg",
+      "sfx/weather-shift-2.ogg"
+    ],
+    "fanfare.win": [
+      "sfx/fanfare-win-1.ogg"
+    ],
+    "fanfare.podium": [
+      "sfx/fanfare-podium-1.ogg"
+    ],
+    "fanfare.lose": [
+      "sfx/fanfare-lose-1.ogg"
+    ],
+    "stinger.final_lap": [
+      "sfx/stinger-final-lap-1.ogg"
+    ],
+    "jingle.softeis": [
+      "sfx/jingle-softeis-1.ogg"
+    ],
+    "pass.post": [
+      "sfx/pass-post-1.ogg",
+      "sfx/pass-post-2.ogg",
+      "sfx/pass-post-3.ogg"
+    ],
+    "pass.bridge": [
+      "sfx/pass-bridge-1.ogg",
+      "sfx/pass-bridge-2.ogg"
+    ],
+    "pass.stand": [
+      "sfx/pass-stand-1.ogg",
+      "sfx/pass-stand-2.ogg"
+    ],
+    "kerb.rumble": [
+      "sfx/kerb-rumble-1.ogg"
+    ],
+    "nitro.ignite": [
+      "sfx/nitro-ignite-1.ogg",
+      "sfx/nitro-ignite-2.ogg"
+    ],
+    "firework.burst": [
+      "sfx/firework-burst-1.ogg",
+      "sfx/firework-burst-2.ogg",
+      "sfx/firework-burst-3.ogg"
+    ],
+    "confetti.pop": [
+      "sfx/confetti-pop-1.ogg",
+      "sfx/confetti-pop-2.ogg"
+    ],
+    "garage.light": [
+      "sfx/garage-light-1.ogg",
+      "sfx/garage-light-2.ogg"
+    ],
+    "photo.shutter": [
+      "sfx/photo-shutter-1.ogg"
+    ],
+    "sting.hit_streak": [
+      "sfx/sting-hit-streak-1.ogg",
+      "sfx/sting-hit-streak-2.ogg"
+    ],
+    "weapon.disco_on": [
+      "sfx/weapon-disco-on-1.ogg"
+    ],
+    "stinger.disco": [
+      "sfx/stinger-disco-1.ogg"
     ]
   },
   "engine": {
@@ -746,47 +782,6 @@
     {"path":"sfx/amb-forest-1.ogg","bytes":50218,"sha256":"8fd3ad4265936a2620a8fc9992f285d81f24ebcff6e155f00560df340c276110","seconds":5,"channels":1,"loop":true,"origin":"bsb-0100","member":"0100.ogg","license":"CC0-1.0"},
     {"path":"sfx/amb-machinery-1.ogg","bytes":37528,"sha256":"bcfa959033715637e15d275e6d876166ddde5fb6e0922ecd516967aa7be8636c","seconds":4.2,"channels":1,"loop":true,"origin":"oga-sfx-loops","member":"machine_08.ogg","license":"CC0-1.0"},
     {"path":"sfx/amb-desert-1.ogg","bytes":46367,"sha256":"7f9dc351d61b151efdfa6d960d735d0431dcf5fb2c182276a690c157ff1d2e44","seconds":5,"channels":1,"loop":true,"origin":"bsb-1779","member":"1779.ogg","license":"CC0-1.0"},
-    {"path":"sfx/weapon-rocket-lock-1.ogg","bytes":8638,"sha256":"df09ddd229a71b1651f97c9c60b37e9e076173ff231baabed9805d558f92f60d","seconds":1.3,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/weapon-disco-on-1.ogg","bytes":18273,"sha256":"68388113f0845ee70ca972933c9e51cc231cc295bba8094c59505d819f4006ac","seconds":1.5,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-perfect-1.ogg","bytes":15258,"sha256":"d31f465d7a765cc77a432cf5a5a4df90f07669be434c38c6a2a1f5ca6aaaa17a","seconds":1.3,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-pancake-1.ogg","bytes":8891,"sha256":"c3110efa3b4306c887f0621fdae4862946627f9d848fff3f48099cf9ad7b195d","seconds":1.3,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-strike-1.ogg","bytes":12462,"sha256":"afcd87b982283df243af4b3b9c5043b554e859ae368746625450b8433d14f78e","seconds":1.8,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-slingshot-1.ogg","bytes":9440,"sha256":"04db8492d4bedc83fe8f550ce8caf9f920d639a01442c0055a30879d9a8ce502","seconds":1.1,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-trick-1.ogg","bytes":8920,"sha256":"e48a2cad7e3d5363fef2abb2bdbc082ec04739e0d75091a1378c6b88635c1292","seconds":0.8,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/turbo-tick-1.ogg","bytes":4167,"sha256":"7cd97ee191f8942c20692362864e8368f562b12c3c33f3bfae1c6c35b967e5b6","seconds":0.1,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/turbo-tick-2.ogg","bytes":4138,"sha256":"4b968d3cfa87ddaed2c283c1968281f7ccfebb4f2d4c84c25393706a1f1e8c9f","seconds":0.1,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/turbo-tick-3.ogg","bytes":4197,"sha256":"ee7a291613da002ef318b4e59fb6f9814a21416f6a08d831e5e1755568f48a31","seconds":0.1,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/jingle-softeis-1.ogg","bytes":39566,"sha256":"93336e33c59d86df087bf54773d0b3c022ac4561b8b82cc5a0bc965bcda3ef96","seconds":9.9,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/ui-count-1.ogg","bytes":4455,"sha256":"af0634e5af6739ddeaf89bbc0935e65abed6ad6d458dd066b6f3828fbfc0f27c","seconds":0.25,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/ui-go-1.ogg","bytes":7952,"sha256":"37b8510bc086d27b4d77f64decd2751ec49e40714ed3895952c7b6b393d7f36d","seconds":0.8,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/ui-lap-1.ogg","bytes":6533,"sha256":"e9c22e00126a43b7ca2c18dfca0a5e4979773d8377fab94ded89a13ee800883c","seconds":0.9,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/ui-bank-1.ogg","bytes":9455,"sha256":"0d43bd4b8c44dedc14f4240df6bb71048504d762c01c29de916390f3dd711aea","seconds":1,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/stinger-final-lap-1.ogg","bytes":45274,"sha256":"f23910182096fefd7d5022b96fdbb87091a3b55e9ae63f8d986208f63e77874b","seconds":3.1,"channels":2,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/stinger-disco-1.ogg","bytes":46270,"sha256":"f242d5ee98b89ee4b24a2a8f158cd272bf8793d529e26b6232d24c149675ff75","seconds":2.8,"channels":2,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/fanfare-win-1.ogg","bytes":80012,"sha256":"c9befa2ece48bcf5b0b83c8006ab0123f9de2af1ec9a3c337a378730b2b6812e","seconds":5,"channels":2,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/fanfare-podium-1.ogg","bytes":54577,"sha256":"e6c12b2dedad2c663da0525c0eab2885fcf3601399aebd62d44ff7ff71b86e6c","seconds":3.9,"channels":2,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/fanfare-lose-1.ogg","bytes":73430,"sha256":"4fab96ef00647afc8676235d9ec9cc8fc306a4c68f0cf85a9d51b372ec155097","seconds":5.1,"channels":2,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-near-miss-1.ogg","bytes":7344,"sha256":"66d5bcc79b1d5fa9d5ccc30a59d7bfe2c71c01e0c29be1ebcafe20e86c72c434","seconds":0.54,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-near-miss-2.ogg","bytes":7890,"sha256":"472e27d19232d52139418b320720f2c20873da494b852f4979b7e2216f8cce8e","seconds":0.61,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-near-miss-3.ogg","bytes":8714,"sha256":"588482723c948be49926d1dab115d244432d29daf5ad29d41bde93f4b5f6cf60","seconds":0.68,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-style-bank-1.ogg","bytes":12133,"sha256":"cd413d721c6ec13c976d85c5e9f646be600466859e077e8349cfc720252e28b8","seconds":0.9,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-style-bank-2.ogg","bytes":12511,"sha256":"e361b6588d17026ef5738ba820a525752d5ed1a7f7d182d8d824cf006113615a","seconds":0.9,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-drift-link-1.ogg","bytes":4449,"sha256":"572aba57bd7585e9cf83a35567fa2a14a447a2dd9e787cfa6c3bba4e18c6ea1c","seconds":0.3,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-drift-link-2.ogg","bytes":4471,"sha256":"6916f46530f1303cd6e411df655eff7f005a6a9e425cb8f59adde496ac6ca5d1","seconds":0.3,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-drift-link-3.ogg","bytes":4427,"sha256":"403d3f67fe6597c0c627a0d505c05ef12bc0a534998e88acde47206b0b5cfdad","seconds":0.3,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-cloak-1.ogg","bytes":13352,"sha256":"78a89e3174fea71de52c35755978e1ce9be53832cd7be2ef51c0850b37ce8bbf","seconds":1.05,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-cloak-2.ogg","bytes":13407,"sha256":"72d5aca428d1e283b5a7912653531b8785b20ebf29e28829c9ab3dd6653a6a5f","seconds":1.05,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-sector-1.ogg","bytes":7622,"sha256":"e7ae3b0b7f1e4d682c57677b7461365a11087b77b059e650712882895499f101","seconds":0.72,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-sector-2.ogg","bytes":7581,"sha256":"cfec8a05e96ed304c8832e2d8e240504778c95ff082b33eba52f32f709e6fb9f","seconds":0.72,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-hit-confirm-1.ogg","bytes":4595,"sha256":"a2180bd9d5a13353fd904c43f79714df0b9dfd9dcbf6dd661b7bb784f79bee7e","seconds":0.26,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-hit-confirm-2.ogg","bytes":4664,"sha256":"06c90dbd22f87a137d6d1ab1a58012c67c1e499bb7e3d461924d94d68ab8681e","seconds":0.26,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-hit-confirm-3.ogg","bytes":4592,"sha256":"cc9e7c48f587b827dcca2c8ccfdaabf4fd5d75b9f9e1ba4d560085c826d52473","seconds":0.26,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-clean-lap-1.ogg","bytes":11117,"sha256":"5c03b8be2b5e971cdeb640911485e3e7dde9e990312a2f57c5990399a11aab61","seconds":0.95,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-clean-lap-2.ogg","bytes":11613,"sha256":"84194ea6424fbda7913863d1240fb148153a98f4ca1fe494c0230e55b792baf0","seconds":0.95,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-hit-streak-1.ogg","bytes":10835,"sha256":"4bb5dcb2c6340314ae8dc3b06924093295b794e404495989012e117dd6ad86a8","seconds":0.75,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/sting-hit-streak-2.ogg","bytes":11150,"sha256":"d7a8bc54ce0c06fbc49b181bafe7e881b9012ccede3bbfa19b30dd99b98798fb","seconds":0.75,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/weather-shift-1.ogg","bytes":11875,"sha256":"396e1d207e2e2627dcfb3199ebfa1fd765330530b1151678966b17bef16bd5b8","seconds":0.9,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
-    {"path":"sfx/weather-shift-2.ogg","bytes":11608,"sha256":"173bccf7596ae4ef73eae566f7526b83675adfe130f1f5d87dabc60d828e4cc5","seconds":0.9,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"music/alpine-song.ogg","bytes":1285767,"sha256":"b20a9bf35e080b2b7893eafc92f9b3f694ad19700994254ae7997e95c7d05564","seconds":114.128667,"channels":2,"loop":true,"origin":"YuE2 Studio (local generation)","license":"unverified","title":"Aura Drift Alpenpass","style":"instrumental, driving alpine rally synthwave, bright analog lead melody, punchy drums, rolling bass, shimmering pads, sleigh-bell accents, heroic open-road mood, 100 BPM","bpm":100,"sourceSha256":"a7ee368c81723c2599aea42b3566390f47ea2ac94beaf69b9be081a7453f3ace","sourceSeconds":118.199,"loopFade":3.5,"kbps":96,"gainDb":-2.9,"lufs":-16.1,"peakDb":-3.14},
     {"path":"music/desert-song.ogg","bytes":1314393,"sha256":"8d82fbe4cc0cdfc015ecb51cbd35fe2afea08dc402dc8c29366ad343bb440d70","seconds":116.068667,"channels":2,"loop":true,"origin":"YuE2 Studio (local generation)","license":"unverified","title":"Aura Drift Wüsten-Canyon","style":"instrumental, desert canyon breakbeat rock, twangy baritone guitar riff, darbuka and hand percussion, fat synth bass, dusty warm mood, sun-baked and urgent, 118 BPM","bpm":118,"sourceSha256":"fd0febd2e770f5f829c4f554b3f40cac82e53ca875655a8882893b0f6b21294d","sourceSeconds":119.999,"loopFade":3.5,"kbps":96,"gainDb":-1.3,"lufs":-16,"peakDb":-1.32},
     {"path":"music/harbour-song.ogg","bytes":1238583,"sha256":"aad9a52ff7b10733704c95039c0be402e7af6d69efd0bb00d7dcad61736ee750","seconds":102.655442,"channels":2,"loop":true,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","title":"Night Harbour","bpm":116,"sourceSha256":"35871995776abb12786170b06af0a24464faeefe02ab0ec1638493e10d02aff8","sourceSeconds":102.655,"loopStart":19.9,"loopEnd":102.655442,"loopStartSample":877590,"loopEndSample":4527105,"kbps":96,"gainDb":0.3,"lufs":-16.1,"peakDb":-1.91},
@@ -987,6 +982,65 @@
     {"path":"sfx/zombie-groan-3.ogg","bytes":29914,"sha256":"5db2c4d795ebe0908e788847503b8cd85eb9fab9411b67fec587b69ee36a29c8","seconds":3.068188,"channels":1,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"183edeb16bec18e8792d2bdd3cbda41e7e672f3a6f54a7b7bad2d970f273c678","gainDb":0,"peakDb":-1.28},
     {"path":"sfx/zombie-hit-1.ogg","bytes":10440,"sha256":"2b4d1414a18fc0de423d22fbe57bf3ea8e413d39675407c74161b77c8fbfc750","seconds":0.85,"channels":1,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"9fa667e531a6f913b7483159eefef346e77c3883ec94f49bbffc010ff096c83d","gainDb":-0.282,"peakDb":-1.57},
     {"path":"sfx/zombie-hit-2.ogg","bytes":10209,"sha256":"c0794a1e3a9ced26ac90547ac63256c6c97a7f1f1a84554b0e05768a91056b2a","seconds":0.779813,"channels":1,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"8f4fcd1b71c13179e26f62bf369ac0becc92e4caa02950b2b65dd5fe2e4d03b5","gainDb":-0.164,"peakDb":-1.08},
-    {"path":"sfx/zombie-hit-3.ogg","bytes":10772,"sha256":"495cca4cffee599965b11787ba222da235f5643f9b0bec440b80621a6c17be98","seconds":0.923917,"channels":1,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"421ce5129f514ef3e5a26bf7c2b99321def5ff2ac8602eaef25a731151455fc8","gainDb":-0.359,"peakDb":-1.21}
+    {"path":"sfx/zombie-hit-3.ogg","bytes":10772,"sha256":"495cca4cffee599965b11787ba222da235f5643f9b0bec440b80621a6c17be98","seconds":0.923917,"channels":1,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"421ce5129f514ef3e5a26bf7c2b99321def5ff2ac8602eaef25a731151455fc8","gainDb":-0.359,"peakDb":-1.21},
+    {"path":"sfx/ui-count-1.ogg","bytes":10349,"sha256":"ed95d32a29952ade7c6dfefb9bb50c02cc4bd10de8a2c6d71c446514950cd81c","seconds":0.42,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"d2b8b4d16a3b028f9f7b532c6a22cf82382e3b2067fd278923b88b57e87ede1a","gainDb":0,"peakDb":-1.27},
+    {"path":"sfx/ui-go-1.ogg","bytes":22219,"sha256":"c8f24813a63395f6aa0c508450bf5f3d39391eba20b2b738ddae610cf66f1ff9","seconds":1.149979,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"f15b3d66883c413eec0d283c5b395a0e6ae71145b51b16c8c4214f8d65e729e9","gainDb":0,"peakDb":-1.41},
+    {"path":"sfx/ui-lap-1.ogg","bytes":18387,"sha256":"11ffbabbcafa9c828ea480ec483bb51952024339b1b11371851cbc6e1ec69ff3","seconds":1,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"9005cc8261a97df20b9eb61e5bc29e66e7d1bd2050cb49b1e65425dd99d3f44f","gainDb":0,"peakDb":-2.74},
+    {"path":"sfx/ui-bank-1.ogg","bytes":21309,"sha256":"4f636568da7063316757dea85fde74ae9befb00bbcd9a8b97b0755637e6f4462","seconds":0.95,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"2a913b27b1dc2c815dcd5d45d0a87d10320cba4cc1f28e3fc6d341f5378eac33","gainDb":-0.294,"peakDb":-1.64},
+    {"path":"sfx/turbo-tick-1.ogg","bytes":6336,"sha256":"d709b9b1c3672f416f4613ff2a78c81a0511cc40eafa95c219bd0deab3d2c162","seconds":0.12,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"5913fb27424b3e8db27f0820feb38f5294e6453b79ad9c8ded6bfbf3d9a6fe5a","gainDb":0,"peakDb":-1.74},
+    {"path":"sfx/turbo-tick-2.ogg","bytes":6181,"sha256":"936f71beeb8c223ea29a9242f437c4a1077db03533ee6875f3b71434219ff377","seconds":0.12,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"512ef2c4be1924980a5821ba36103cac009ae811581f0d57b9d49ad9aa24f6fb","gainDb":0,"peakDb":-1.5},
+    {"path":"sfx/turbo-tick-3.ogg","bytes":6513,"sha256":"59cc6b60bc749a0e8f2586845390f8c8e71641c89e57b5c12bf5f60133bcbadf","seconds":0.119979,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"0f7e7f80638e33d486679683f356fb9bd217c22346f599d318a4123f45f06487","gainDb":-0.512,"peakDb":-1.38},
+    {"path":"sfx/sting-drift-link-1.ogg","bytes":8364,"sha256":"cdb69faa4fbe1d3fc53a6c6ffea4dcc5e252638001316e171d25bcc91bec64df","seconds":0.28,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"58a2f8ba9ae5872c2082e58fb6e795d5cf1b36f0e35c91489594bb87a5309642","gainDb":0,"peakDb":-2.25},
+    {"path":"sfx/sting-drift-link-2.ogg","bytes":9542,"sha256":"0d3435fa1a909e76109d7b06f78c20d1a61305266453388bea499866d6aa57b3","seconds":0.28,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"fecf18f32954274ba14f255efdddfb709405e1d31106d11b667b00c3bd15858e","gainDb":0,"peakDb":-1.14},
+    {"path":"sfx/sting-drift-link-3.ogg","bytes":9514,"sha256":"c74f28d0083ef54a0537db494319815fd809a61c4cac404c9f8b290abe752067","seconds":0.28,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"f9fb3a85fcabb322b460e9dbab73551cad6a6645e155e688dedb38b6de176582","gainDb":0,"peakDb":-1.99},
+    {"path":"sfx/sting-hit-confirm-1.ogg","bytes":8147,"sha256":"431b06700b2916b5697c609bc0551e278c03d6e4d5a678f7e56859a407b2f07b","seconds":0.26,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"977a245081aa0d751fabad9cca4c13b4107d734e289ce4cf232f64706fcc81f2","gainDb":0,"peakDb":-1.12},
+    {"path":"sfx/sting-hit-confirm-2.ogg","bytes":7581,"sha256":"8c5d030f68f19666ff0a76dd9393f244f34a784264597fa9108a900e08f620a9","seconds":0.26,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"a46680589d017d486baee84cc800e2e8bcea9401073614253a7287c8d2e557f2","gainDb":0,"peakDb":-1.6},
+    {"path":"sfx/sting-hit-confirm-3.ogg","bytes":7658,"sha256":"2ab7825dc28ad3a995c009fb78ceb3b232b6f7c4c41cd59551ba0c9c2d0a4bcf","seconds":0.26,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"56cf054e2405822949f5e0d7cc91cb48cef8fef726f968a1184ea8f4b15f13d8","gainDb":0,"peakDb":-1.11},
+    {"path":"sfx/sting-near-miss-1.ogg","bytes":18417,"sha256":"830248003e949e6bda6c6056524ae6abb6635a4fef200e1c5c5d9a104a438078","seconds":0.85,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"ebaff9ac0f02aab4b5134f2f5e7f73c3d5f5f6782c2b959f26d35e53c4f1ebaa","gainDb":0,"peakDb":-0.97},
+    {"path":"sfx/sting-near-miss-2.ogg","bytes":16682,"sha256":"1738bdc856b93dd26114bb1ee2efdd3b165d38b2e3d93b7b98553d0df8ae1cde","seconds":0.8,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"096a338c59864309292069a42e5c52793a56009740279b400fd118db588550f8","gainDb":0,"peakDb":-0.99},
+    {"path":"sfx/sting-near-miss-3.ogg","bytes":14274,"sha256":"32c0c4cf71133a8174a8664df92fcba864165a9c939ef2441414bfdc17ef73dd","seconds":0.8,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"f43f2aca7569767283d414211bb9d22678699acadccee17026057edff2b0ffcf","gainDb":-0.388,"peakDb":-1.13},
+    {"path":"sfx/sting-sector-1.ogg","bytes":17334,"sha256":"826e9434466948aaf44cff30cc1b6b9635e9cdcf3f1bebdce774f47c134ea4f1","seconds":0.95,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"fa823da9667f4993387fbf8e9ca8b3f0e55100d81dc75139ddcaf6e9abd53bd0","gainDb":0,"peakDb":-1.58},
+    {"path":"sfx/sting-sector-2.ogg","bytes":15653,"sha256":"be7d034b0326cb64ca71d767281dd346e33d29acbe3536ccc57c9a18cd217bc7","seconds":0.9,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"cb7f450dd01f0b2b48901c912a5eb4894260b8fb4e2e1d51e67d108e60a661d5","gainDb":0,"peakDb":-1.78},
+    {"path":"sfx/sting-slingshot-1.ogg","bytes":15183,"sha256":"45c7dc3ebe23aac565d48892e905da2f8e63401ebb72c3de2a73f6ace8333660","seconds":0.86,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"24e563cbb942beb2bc43b4649021da49b03bca9cd604459d203e492f5732d118","gainDb":0,"peakDb":-1.49},
+    {"path":"sfx/sting-strike-1.ogg","bytes":23996,"sha256":"312234e7daf79120efaf7a47bee1b94024965e8ca69b017ebdeecb9570b126a1","seconds":1.5,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"8b7b6ad972a12fb1e6244e52e9d354f2085925e6d72f0bd58d41d8203bf9a956","gainDb":0,"peakDb":-2.26},
+    {"path":"sfx/sting-pancake-1.ogg","bytes":9088,"sha256":"2f7ac874fbe87da65b4b3c184a7e68ead55992a4448dfbdc53e8e9a54555b4a1","seconds":0.4,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"6ada938cc283a99a15887a3ac885cc0e2569bdbe15fea924e2d28f56d0598daa","gainDb":0,"peakDb":-1.63},
+    {"path":"sfx/sting-cloak-1.ogg","bytes":24410,"sha256":"e7f20b11c59bfa88f5302e2bd6d40eec635cf98d67d5eba1523f050e351c5471","seconds":1.25,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"3db8f60e4a73af4e81735b68327a95c0c9ab265a36ca61aef5c62cc5a7af01e2","gainDb":-1.108,"peakDb":-1.04},
+    {"path":"sfx/sting-cloak-2.ogg","bytes":22883,"sha256":"06559db826fe2e4a810b9506ee3a3fcaecf65f59d0527438a272c746ac1228d0","seconds":1.1,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"00e1e2e9cb0c3cd05f522a3710e0edef8f6a4387092c5acb4a21de8e2a1fef41","gainDb":-0.472,"peakDb":-1.15},
+    {"path":"sfx/sting-clean-lap-1.ogg","bytes":20432,"sha256":"9149126d989d438d2d30048e413ec7ac700f7afd68efb372840cddde4901f945","seconds":1.25,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"d534118f8b63fab71f6f30652b2dbed25b7e86ed6225d1661e6525a0b5458680","gainDb":0,"peakDb":-1.46},
+    {"path":"sfx/sting-clean-lap-2.ogg","bytes":23288,"sha256":"027448da123c449148f70fdd2db8010b237defa4c50b5d6daf9f7be664098750","seconds":1.2,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"3fa19947cef39311faa8516422339d1314233532ea6d7388d33978d2f86a67a9","gainDb":0,"peakDb":-1.16},
+    {"path":"sfx/sting-trick-1.ogg","bytes":14952,"sha256":"fad2b79dc873465890fd420c1ad50692bc2b4e630e0c48509a7847da45a20c92","seconds":0.85,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"3174f929d489de180eee4b803c3e0f50173194f541e4c035d2bd721d3677b6fa","gainDb":0,"peakDb":-1.35},
+    {"path":"sfx/sting-perfect-1.ogg","bytes":23553,"sha256":"643520fc37bfc077877bf42428d53ca6f284f9175b694f87c6df2cf1f0de9735","seconds":1.4,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"d6816c33197123d54776e0f5adfcc20c40cf793ea34abd4351f3ed83e1f9e8a6","gainDb":0,"peakDb":-1},
+    {"path":"sfx/sting-style-bank-1.ogg","bytes":18252,"sha256":"deb1e9233785a9aa0ec3289e8f4d3a8b3a5d76012cb1ecff6b468ada3a932247","seconds":1,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"d3d0f39311388662a67e00e83644c338ad4f3a0f449c1ab1715f2d482eaff514","gainDb":-1.274,"peakDb":-1.01},
+    {"path":"sfx/sting-style-bank-2.ogg","bytes":19962,"sha256":"c22495d6645f04f5eae13b1ab8c283112ab951c77ea8fdeca4c522781778b464","seconds":0.95,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"2d721aad19a3b100f8d0fae61fb5c0661141cfb86011f2a9f33d4d9486835899","gainDb":-0.705,"peakDb":-1.29},
+    {"path":"sfx/weapon-rocket-lock-1.ogg","bytes":20828,"sha256":"252cf43bb0fb32d858174c5daf2290b5ee2edbb986469a3285b97f380efa776a","seconds":1.12,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"5f9864513a222fc708d6cd7cc849a6a2076e74456f2e0bd9199e5494b8a551cb","gainDb":0,"peakDb":-1.19},
+    {"path":"sfx/weather-shift-1.ogg","bytes":40788,"sha256":"c4a52e40b65ca90d73b0e1df0f68248b7ae6ccb5f944b898cf8015c8148f241b","seconds":2.5,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"70f0564ed7751c30d94dca9e6a7f3ab715793d29ab9a16ca1352c83bd73b5957","gainDb":-0.182,"peakDb":-1.03},
+    {"path":"sfx/weather-shift-2.ogg","bytes":38841,"sha256":"b46e240319e70553c12515b6394cf4c85d1383f3ab74be22bfcf03caee5bdf58","seconds":2.4,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"bdc45578967c24fdb095a36cf0df03244e910cffc8c21efe7d1f18ad402340c3","gainDb":-0.469,"peakDb":-1.17},
+    {"path":"sfx/fanfare-win-1.ogg","bytes":115843,"sha256":"88f9fdd30e63c88c31bc80d96dd5fcec5c2c78bd55534ce53618f252f6f5da32","seconds":7.7,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"fe426c7e6f0b3c221601fe589c331c94a6b9e87d273d72687218501701939786","gainDb":-0.51,"peakDb":-1.47},
+    {"path":"sfx/fanfare-podium-1.ogg","bytes":68782,"sha256":"dc706b9d38530dc7c0aa8da38c0d61846a2e31fa2b1e30bfe1566dff4f92a3ab","seconds":4.599979,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"58b6cf0b64cb1ae23187465061f5db21c2166d92b5db2e0ee0d46d540609fd79","gainDb":-0.41,"peakDb":-1.15},
+    {"path":"sfx/fanfare-lose-1.ogg","bytes":70378,"sha256":"ea6ea02fedb88181de9e53d9acc3e1c697c3c7d4c12c556f3539e633db066b48","seconds":4.4,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"55a375c382cb0aa43090cfe85570c234556113cae1997d27cb3be0f5d201dbec","gainDb":-0.171,"peakDb":-1.08},
+    {"path":"sfx/stinger-final-lap-1.ogg","bytes":56286,"sha256":"9734f5afb0bcffea4c809863c52264790f0568d7c174041933452a6bd32e5e80","seconds":3.6,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"473a60dd013422d10157073ab65d389a624f343ee28fe8378d439777db2f6ad4","gainDb":-1.095,"peakDb":-1.38},
+    {"path":"sfx/jingle-softeis-1.ogg","bytes":125799,"sha256":"59dbd0c1360bbb4dd8f96590cde5068215d246d2e90053a533d7e7ad64dc57dd","seconds":9.6,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"d0699d951c91502beeb7fae37c5d758995ae4e7049abe53d396e79c1ea1ac6b5","gainDb":0,"peakDb":-1.05},
+    {"path":"sfx/pass-post-1.ogg","bytes":9873,"sha256":"bda828dd9ee1ba3c15b8bd63c9ae569dbe3015c766db8c68d83361e50d5cead8","seconds":0.4,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"7cdc3f48020ed29b90e31bd030f9947b41bfd0f12a9851284ad43acf15cb6a2c","gainDb":0,"peakDb":-7.35},
+    {"path":"sfx/pass-post-2.ogg","bytes":10666,"sha256":"746b0f6d7caf7688143a309fade48a5c5c50f220bd34116b5f721ca00059df37","seconds":0.4,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"8f948bd4a49575a699e295977dc92791c06674c96a38a169a87dd78eaa5448cf","gainDb":0,"peakDb":-1.66},
+    {"path":"sfx/pass-post-3.ogg","bytes":10810,"sha256":"56d987d4628ca951c6952a8199d71abd42421b3d21d65e0070027ed3a9925c7b","seconds":0.4,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"1641afdfe0b4c661b6d4611c0049207dec09c19e0688a774b31f94f333ca38e6","gainDb":0,"peakDb":-4.88},
+    {"path":"sfx/pass-bridge-1.ogg","bytes":19263,"sha256":"3aef1ff60c0ac7aa472174f4c5e2ae9bb262db58cd24b8b77447c182a5e000dd","seconds":1.1,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"c1cf40388aeff80b6fc94ae01dea37121f1b4fdf0e9711a39d2958b251ebe7b8","gainDb":0,"peakDb":-0.92},
+    {"path":"sfx/pass-bridge-2.ogg","bytes":19220,"sha256":"aee0c5a53e526f2f4513256545c67c3d71ecb7464d5f492c16ebaf9012ccd781","seconds":1.1,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"3043de65c99e28a28d8cd638a69d419c5c302027065ab02a2ceffb331c5ab99d","gainDb":-0.341,"peakDb":-1.44},
+    {"path":"sfx/pass-stand-1.ogg","bytes":28420,"sha256":"2774c1bbf363e1af76b703a2e779a2544b52a5a2a482597172226c6d999aa805","seconds":1.75,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"0d812360619ba0511b8bbaabf5958bd0075888dff76b2380537056924f1cac7f","gainDb":0,"peakDb":-1.19},
+    {"path":"sfx/pass-stand-2.ogg","bytes":28243,"sha256":"45d97bd8f85178af7d81974837750b80336364cfa6a59057bd0660cf99861baa","seconds":1.75,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"fb42d21893d0a6ef72deaa87d14c306ef72b3dfdf9569b4568ac2abacb569d4a","gainDb":0,"peakDb":-1.76},
+    {"path":"sfx/kerb-rumble-1.ogg","bytes":39182,"sha256":"452fc36007dddbcfcf08cd2e26fcfc59487771c1e0bf9dceb52fd54b77667c1d","seconds":2.4,"channels":2,"loop":true,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"d0907919ecdf1fe315e0f743f421d522f8290957e81e3a11e123e8f5fb4896e9","gainDb":0,"peakDb":-7.14},
+    {"path":"sfx/nitro-ignite-1.ogg","bytes":20408,"sha256":"1f560362d879909538bc2168d24ca50f183bf729c2aee003c90162b45a3f38db","seconds":1.5,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"2cfc1a42d6cd7bd4844958f3ee7f6df9bfaa230dee0025b790f360791fde08d7","gainDb":0,"peakDb":-1.22},
+    {"path":"sfx/nitro-ignite-2.ogg","bytes":22801,"sha256":"3b04c622387766af5b668c5fc74ca81cee0fc1f516959fe8df387b9443a712cc","seconds":1.6,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"a7d1561cd7bfb84aa4998e500e8a636fff0c947254a148865c7b34417e145bed","gainDb":0,"peakDb":-2.17},
+    {"path":"sfx/firework-burst-1.ogg","bytes":36749,"sha256":"f7b0b94a14915f0f193850a70a6830ee5c5735464f91246a2d383ed9a671ea92","seconds":2.6,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"830e666d7c7e3f207e628333d478ab0705a441aca10455de03a669c28c8ba3a4","gainDb":0,"peakDb":-1.28},
+    {"path":"sfx/firework-burst-2.ogg","bytes":39142,"sha256":"5d56bb41117a7c81ee2534f149de2ab510659ef0db0b327d0620ce8deeb181f5","seconds":2.7,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"2c50887d7bad871e6449ae0fd2a84ab62b49918016c0958e4df94763f0983063","gainDb":0,"peakDb":-1.09},
+    {"path":"sfx/firework-burst-3.ogg","bytes":39825,"sha256":"e61bfb1c0a475fac9f3c58fa8141cee9d0449152d41487a98432bd97eb9f52ca","seconds":2.7,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"8e964f4def6151567d53cacfdbcd82f2336a4c957316e856cd0bbef97582b949","gainDb":0,"peakDb":-0.99},
+    {"path":"sfx/confetti-pop-1.ogg","bytes":19559,"sha256":"d5e6f082fbefda3ac28b3c22c1a1365e1b79e493b0f2073bfc9b18e0bd338cdb","seconds":1.3,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"ef2b27f3eb278b234a64d9748e6f52363d9a75cf9121c786a08023663f064f06","gainDb":0,"peakDb":-1.37},
+    {"path":"sfx/confetti-pop-2.ogg","bytes":19639,"sha256":"c859df4b3bccfe5d473e63dc033dd52ea2719999ba564a30520a3c26eed9b6e1","seconds":1.3,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"6ad27972b9e3f0c0252a7fe0c604410d42fe11293a97fe12e4bd5f04561d40cb","gainDb":0,"peakDb":-1.43},
+    {"path":"sfx/garage-light-1.ogg","bytes":21426,"sha256":"cb7bb270d9999c6b26e3d73c1461ecb2d984786dee8daeed0269f569e8c03b3e","seconds":1.25,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"31a55b1834390cc83147145f47247e146d160910f2caeac866fd30318e7568f6","gainDb":-0.213,"peakDb":-1.32},
+    {"path":"sfx/garage-light-2.ogg","bytes":21430,"sha256":"b769a27fcb54a5c4aeb9326bad887b9e85949aa2052331f6c64ed1500696b135","seconds":1.25,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"c121ee2ae4b4fa81b6235b0d9fb0cef4e15dc28d59a26cb368f24feb18d946ca","gainDb":0,"peakDb":-1},
+    {"path":"sfx/photo-shutter-1.ogg","bytes":17913,"sha256":"ad5fe44cfc036dbd3ff55e182922d213094dfb3908209e16ae2ff798dca8db0f","seconds":0.85,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"61c7c0554ca707713fcddc84907e80cbd074dc5aa16cd1a2a0f55adc6e2e6412","gainDb":0,"peakDb":-1.11},
+    {"path":"sfx/sting-hit-streak-1.ogg","bytes":18860,"sha256":"03043b54f8a951e20d5ba484e5faccf29528bbcb02caea1a2328ba6bef4dbb8c","seconds":0.95,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"f2c6a6f1ae152aba50d3197974161f8d1e2be5e9dce548fd40594adc7e904bd4","gainDb":0,"peakDb":-1.08},
+    {"path":"sfx/sting-hit-streak-2.ogg","bytes":18154,"sha256":"0a69012ff308cfdc7050e674cbb43cf96a1cac954bf18982c4f4e30241185bae","seconds":0.95,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"9cb7c0c8d39438700dc9cb41ae71c27f9eb7bd23b2e48aaba52a88abd72044ae","gainDb":-0.3,"peakDb":-1.3},
+    {"path":"sfx/weapon-disco-on-1.ogg","bytes":20340,"sha256":"be232abfe74316097daaeea98a22aab464964c1cd4dd1563fe74c9a369ee7254","seconds":1.45,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"1857cff05cd05c2d94119b34a2cd1e694e68b53f848a60e018f284cda2b2c6db","gainDb":0,"peakDb":-0.94},
+    {"path":"sfx/stinger-disco-1.ogg","bytes":59992,"sha256":"4f1713692889425d444efea08fdf696f4cf462f2ee48dc9193ec88bae8d14053","seconds":3.87,"channels":2,"loop":false,"origin":"elevenlabs","license":"Generated audio, no third-party recordings; usage terms of the account holder's paid ElevenLabs plan apply","masterSha256":"db708b029c52451feb2b8d4fa667e09b3e95b3ce1841610f2646d5341274180c","gainDb":0,"peakDb":-4.96}
   ]
 }

@@ -4,7 +4,8 @@
 //   node scripts/build-aura-drift-audio.mjs --write [--sources DIR] rebuild the pack: own synthesis plus approved CC0 overrides in DIR
 //   node scripts/build-aura-drift-audio.mjs --songs DIR             re-encode the songs from the FLAC masters in DIR (never committed): <biome>.flac for the YuE2 race songs,
 //                                                                   <name>-loop.flac for the ElevenLabs loops menu, results, harbour and metro; the rest of the pack stays
-//   node scripts/build-aura-drift-audio.mjs --masters DIR           re-encode the ElevenLabs sfx and engine loops from the 48 kHz WAV masters in DIR/<sfx|engine>/<name>.wav (never committed); the rest stays
+//   node scripts/build-aura-drift-audio.mjs --masters DIR           re-encode the ElevenLabs sfx and engine loops from the 48 kHz WAV masters in DIR/<sfx|engine>/<name>.wav (never committed); a file
+//                                                                   without a master in DIR stays as committed, so new or changed masters need only those WAVs
 //   node scripts/build-aura-drift-audio.mjs --preview DIR [--only REGEX]   render normalized WAVs for listening (nothing is written to the repo)
 //   node scripts/build-aura-drift-audio.mjs --list                  print every job id
 // Every sound is synthesized by scripts/aura-drift-synth/*.mjs (seeded, deterministic). A `sources.json` override replaces one
@@ -473,11 +474,17 @@ async function masters(dir) {
     const prior = await priorManifest(), measured = new Map(prior.files.map(item => [item.path, item]));
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'aurago-drift-masters-'));
     try {
-        const encoded = [], enc = plan.masters.encode, list = plan.files.filter(item => item.master);
+        const encoded = [], kept = [], enc = plan.masters.encode, list = plan.files.filter(item => item.master);
         const worst = { seam: 0, name: '' };
         for (const file of list) {
             const wav = path.resolve(dir, file.path.replace(/\.ogg$/, '.wav'));
-            if (!await wavSha(wav, file.master.masterSha256, 'elevenlabs-masters.json')) fail(`Missing ${wav}`);
+            if (!await wavSha(wav, file.master.masterSha256, 'elevenlabs-masters.json')) {
+                // no master at hand: the committed file stays, provided it is the one encoded from the pinned master
+                const entry = measured.get(file.path), bytes = await fs.readFile(path.join(outDir, file.path)).catch(() => null);
+                if (entry?.masterSha256 !== file.master.masterSha256 || !bytes || sha256(bytes) !== entry.sha256) fail(`Missing ${wav} (the committed ${file.path} is not an encode of the pinned master)`);
+                kept.push(file.path);
+                continue;
+            }
             const dest = path.join(tmp, file.path.replace('/', '_')), info = encodeMaster(wav, dest, file.kind, enc, file.loop, file.master);
             if (file.loop) {
                 const wantSamples = Number(run('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=duration_ts', '-of', 'csv=p=0', wav]).trim());
@@ -489,7 +496,8 @@ async function masters(dir) {
             measured.set(file.path, { bytes: data.length, sha256: sha256(data), seconds: durationOf(dest), gainDb: info.gainDb, peakDb: info.peakDb });
             encoded.push([dest, file.path]);
         }
-        console.log(`${list.length} masters encoded, worst decoded loop seam ${worst.seam}x (${worst.name}), lowered: ${[...measured].filter(([p, m]) => !p.startsWith('music/') && m.gainDb < 0).map(([p, m]) => `${p} ${m.gainDb} dB`).join(', ') || 'none'}`);
+        if (!encoded.length) fail(`no master found in ${dir}`);
+        console.log(`${encoded.length} masters encoded, ${kept.length} kept as committed, worst decoded loop seam ${worst.seam}x (${worst.name}), lowered: ${[...measured].filter(([p, m]) => !p.startsWith('music/') && m.gainDb < 0).map(([p, m]) => `${p} ${m.gainDb} dB`).join(', ') || 'none'}`);
         await commit(plan, measured, prior, encoded);
     } finally {
         await fs.rm(tmp, { recursive: true, force: true });
