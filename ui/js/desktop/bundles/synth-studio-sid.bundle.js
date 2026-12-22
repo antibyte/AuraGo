@@ -3440,7 +3440,7 @@
       const iconKey = (action, key, symbol) => '<button type="button" class="ss-key is-small is-icon" data-sd-action="' + action + '"' + titled(key) + '>' + icon(symbol) + '</button>';
       const slider = (name, key) => '<label class="ss-sd-pl-row">' + '<span class="ss-eng">' + T(key) + '</span>'
           + '<input type="range" data-ss-kind="hfader" data-sd-pl="' + name + '" data-ss-default="500" min="0" max="1000" step="10"><output class="ss-val" data-sd-pl-out="' + name + '"></output></label>';
-      const choice = (name, key, values) => '<label class="ss-sd-pl-row"><span class="ss-eng">' + T(key) + '</span><select class="ss-field" data-sd-pl="' + name + '"><option value="0">' + T('sd_pl_auto')
+      const choice = (name, key, values) => '<label class="ss-sd-pl-row is-field"><span class="ss-eng">' + T(key) + '</span><select class="ss-field" data-sd-pl="' + name + '"><option value="0">' + T('sd_pl_auto')
           + '</option><option value="1">' + values[0] + '</option><option value="2">' + values[1] + '</option></select></label>';
       const check = (name, key) => '<label class="ss-key is-small ss-check ss-sd-check"><input type="checkbox" data-sd-pl="' + name + '"><i class="ss-led" data-tone="green" aria-hidden="true"></i><span>' + T(key) + '</span></label>';
       const el = document.createElement('div');
@@ -3470,7 +3470,7 @@
                   <div class="ss-sd-pl-settings">
                       ${choice('model', 'sd_pl_model', ['6581', '8580'])}
                       ${choice('clock', 'sd_pl_clock', ['PAL', 'NTSC'])}
-                      <label class="ss-sd-pl-row"><span class="ss-eng">${T('sd_pl_seconds')}</span><input class="ss-field" type="number" data-sd-pl="seconds" min="1" max="${MAX_SECONDS}" step="1"></label>
+                      <label class="ss-sd-pl-row is-field"><span class="ss-eng">${T('sd_pl_seconds')}</span><input class="ss-field" type="number" data-sd-pl="seconds" min="1" max="${MAX_SECONDS}" step="1"></label>
                       <span class="ss-sd-group">${check('filter', 'sd_pl_filter')}${check('digiboost', 'sd_pl_digiboost')}</span>
                       ${slider('curve6581', 'sd_pl_curve6581')}
                       ${slider('range6581', 'sd_pl_range6581')}
@@ -4550,7 +4550,7 @@
           '<div class="ss-sd-banner" data-sd-banner role="status" hidden><i class="ss-led" data-tone="amber" aria-hidden="true"></i><span data-sd-banner-text></span><button type="button" class="ss-key is-small" data-sd-retry hidden>' + esc(tr('sd_retry')) + '</button></div>' +
           '<div class="ss-sd-views"><div class="ss-sd-view" data-sd-viewhost="editor"></div>' + (hasPlayer ? '<div class="ss-sd-view" data-sd-viewhost="player" hidden></div>' : '') + '</div>' +
           '<div class="ss-sd-drawer" data-sd-drawer><div class="ss-sd-drawer-body" data-sd-drawerbody hidden></div></div>' +
-          '<div class="ss-sd-drawer-tabs" data-sd-drawertabs><span class="ss-seg ss-sd-tabs-seg" role="tablist" aria-label="' + esc(tr('sd_drawer')) + '"></span>' +
+          '<div class="ss-sd-drawer-tabs is-folded" data-sd-drawertabs><span class="ss-seg ss-sd-tabs-seg" role="tablist" aria-label="' + esc(tr('sd_drawer')) + '"></span>' +
               '<button type="button" class="ss-key is-small is-icon ss-sd-drawer-toggle" data-sd-drawer-toggle aria-expanded="false"></button></div>' +
           '</div>';
       // The workbench has moved to the kit: it takes the finish instead of the dark shim.
@@ -4968,6 +4968,7 @@
           bodyEl.hidden = !prefs.drawer;
           drawerEl.hidden = tabs.length === 0;
           toggleEl.setAttribute('aria-expanded', String(prefs.drawer));
+          toggleEl.parentElement.classList.toggle('is-folded', !prefs.drawer);
           const toggleText = tr(prefs.drawer ? 'sd_drawer_close' : 'sd_drawer_open');
           toggleEl.innerHTML = icon(prefs.drawer ? 'chevron-down' : 'chevron-up');
           toggleEl.title = toggleText;

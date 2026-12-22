@@ -137,7 +137,7 @@
 /* sizes */
 [data-mode="sid"][data-console="rows"] .ss-sd-console.ss-sd-console { top: 66px; left: calc(var(--ss-cheek) + 12px); right: calc(var(--ss-cheek) + 12px); height: 62px; }
 /* narrower windows: the drawer shows its tabs once it is open, so the tool row stays one row */
-:is([data-console="rows"][data-size="wide"], [data-size="phone"]) .ss-sd .ss-sd-drawer-tabs:has(> [aria-expanded="false"]) > span { display: none; }
+:is([data-console="rows"][data-size="wide"], [data-size="phone"]) .ss-sd .ss-sd-drawer-tabs.is-folded > span { display: none; }
 [data-size="wide"][data-console="rows"] .ss-sd .ss-sd-body { grid-template-columns: 188px minmax(0, 1fr) 296px; }
 [data-size="wide"][data-console="rows"] .ss-sd .ss-sd-vhead { gap: 3px; padding: 0 2px; }
 [data-size="wide"][data-console="rows"] .ss-sd .ss-sd-tools { column-gap: 9px; }
@@ -313,7 +313,7 @@
 .ss-sd .ss-sd-pl-settings { display: grid; flex: none; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); align-content: start; gap: 8px 18px; }
 .ss-sd .ss-sd-pl-row { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .ss-sd .ss-sd-pl-row > span:first-child { white-space: normal; line-height: 14px; }
-.ss-sd .ss-sd-pl-row:has(> select, > input[type="number"]) { grid-template-columns: minmax(0, 1fr); gap: 3px; align-content: start; }
+.ss-sd .ss-sd-pl-row.is-field { grid-template-columns: minmax(0, 1fr); gap: 3px; align-content: start; }
 .ss-sd .ss-sd-pl-row > select, .ss-sd .ss-sd-pl-row > input[type="number"] { grid-column: 1 / -1; height: 28px; min-width: 0; }
 .ss-sd .ss-sd-pl-row > output { min-width: 4ch; text-align: right; }
 .ss-sd .ss-sd-pl-info { display: grid; flex: none; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; margin: 0; font-size: 12px; }

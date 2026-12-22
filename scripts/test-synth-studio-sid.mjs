@@ -1369,6 +1369,8 @@ function p2bPanel(h) {
 function p2bCss(h) {
   const { assert, rd } = h;
   const css = rd('ui/css/desktop-app-synth-studio-sid.css');
+  // one :has() rule in here made every text change on the desktop restyle all elements (175 ms)
+  assert.ok(!css.includes(':has('), 'SID CSS uses state classes instead of :has()');
   const heads = ['/* ---- plan 2b: editor ---- */', '/* ---- plan 3: instruments, tables, registers ---- */', '/* ---- plan 4: player ---- */', '/* ---- plan 6: menus ---- */'];
   let last = -1;
   for (const s of heads) { const i = css.indexOf(s); assert.ok(i > last, 'CSS section in order: ' + s); last = i; }

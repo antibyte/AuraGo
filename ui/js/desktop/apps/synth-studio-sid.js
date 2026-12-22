@@ -64,7 +64,7 @@
           '<div class="ss-sd-banner" data-sd-banner role="status" hidden><i class="ss-led" data-tone="amber" aria-hidden="true"></i><span data-sd-banner-text></span><button type="button" class="ss-key is-small" data-sd-retry hidden>' + esc(tr('sd_retry')) + '</button></div>' +
           '<div class="ss-sd-views"><div class="ss-sd-view" data-sd-viewhost="editor"></div>' + (hasPlayer ? '<div class="ss-sd-view" data-sd-viewhost="player" hidden></div>' : '') + '</div>' +
           '<div class="ss-sd-drawer" data-sd-drawer><div class="ss-sd-drawer-body" data-sd-drawerbody hidden></div></div>' +
-          '<div class="ss-sd-drawer-tabs" data-sd-drawertabs><span class="ss-seg ss-sd-tabs-seg" role="tablist" aria-label="' + esc(tr('sd_drawer')) + '"></span>' +
+          '<div class="ss-sd-drawer-tabs is-folded" data-sd-drawertabs><span class="ss-seg ss-sd-tabs-seg" role="tablist" aria-label="' + esc(tr('sd_drawer')) + '"></span>' +
               '<button type="button" class="ss-key is-small is-icon ss-sd-drawer-toggle" data-sd-drawer-toggle aria-expanded="false"></button></div>' +
           '</div>';
       // The workbench has moved to the kit: it takes the finish instead of the dark shim.
@@ -482,6 +482,7 @@
           bodyEl.hidden = !prefs.drawer;
           drawerEl.hidden = tabs.length === 0;
           toggleEl.setAttribute('aria-expanded', String(prefs.drawer));
+          toggleEl.parentElement.classList.toggle('is-folded', !prefs.drawer);
           const toggleText = tr(prefs.drawer ? 'sd_drawer_close' : 'sd_drawer_open');
           toggleEl.innerHTML = icon(prefs.drawer ? 'chevron-down' : 'chevron-up');
           toggleEl.title = toggleText;

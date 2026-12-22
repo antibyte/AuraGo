@@ -370,7 +370,7 @@
             viewChanged();
         }
 
-        arrangement.addEventListener('scroll', () => { view.left = arrangement.scrollLeft; syncRuler(); closeTrackMenu(); viewChanged(); }, { signal, passive: true });
+        arrangement.addEventListener('scroll', () => { view.left = arrangement.scrollLeft; syncRuler(); if (trackMenu && (trackMenu.left !== arrangement.scrollLeft || trackMenu.top !== arrangement.scrollTop)) closeTrackMenu(); viewChanged(); }, { signal, passive: true });
         arrangement.addEventListener('wheel', e => {
             if (!e.ctrlKey && !e.metaKey) return;
             e.preventDefault();
@@ -386,7 +386,14 @@
                 if (Math.abs(box.width - width) < 1 && Math.abs(box.height - height) < 1) return;
                 const wider = Math.abs(box.width - width) >= 1;
                 width = box.width; height = box.height;
-                if (wider && width) requestAnimationFrame(() => { if (!signal.aborted && inner.childElementCount) render(); });
+                if (wider && width) requestAnimationFrame(() => {
+                    if (signal.aborted || !inner.childElementCount) return;
+                    // a menu opened right after a view change outlives the redraw for the new width
+                    const menu = trackMenu;
+                    trackMenu = null;
+                    render();
+                    if (menu) { trackMenu = menu; menu.button = inner.querySelector('[data-track-menu="' + menu.id + '"]'); menu.button?.setAttribute('aria-expanded', 'true'); }
+                });
                 else if (inner.childElementCount) {
                     inner.classList.toggle('is-tall', inner.querySelectorAll('.ss-track').length * (inner.querySelector('.ss-track')?.offsetHeight || 64) + 1 > height);
                     // a smaller arrangement (bigger dock) keeps the selected track in sight
@@ -428,7 +435,7 @@
             const rect = point || button.getBoundingClientRect();
             menu.style.left = Math.round(Math.max(8, Math.min(rect.left, window.innerWidth - menu.offsetWidth - 8))) + 'px';
             menu.style.top = Math.round(Math.max(8, Math.min((rect.bottom ?? rect.top) + 4, window.innerHeight - menu.offsetHeight - 8))) + 'px';
-            trackMenu = { id: tid, element: menu, button };
+            trackMenu = { id: tid, element: menu, button, left: arrangement.scrollLeft, top: arrangement.scrollTop };
             button?.setAttribute('aria-expanded', 'true');
             menu.addEventListener('click', e => {
                 const item = e.target.closest('[data-track-menu-action]');

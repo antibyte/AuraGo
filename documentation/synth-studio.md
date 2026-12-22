@@ -878,6 +878,12 @@ for an empty effect slot (the effects by family, `data-mix-fx`). A panel without
 element `.ss-dev-console` inside the device's DOM, positioned against `.ss-app`. No element between the two may have `position`, `transform`,
 `filter`, `contain` or `container-type`. What does not belong to the transport goes into `.ss-dev-bar` (44 px) at the top of the device.
 
+### Style cost while playing
+
+Meters and position displays change text on every frame, so a style change must stay local. Before adding a
+`:has()` rule, measure one text change with the view open: two such rules in the SID stylesheet once made
+every text change on the desktop restyle all elements (about 175 ms). Prefer a state class set by the module.
+
 ## Maintenance and validation
 
 The lazily loaded `synth-studio-*` modules separate the validated project/MIDI

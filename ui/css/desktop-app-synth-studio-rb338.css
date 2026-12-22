@@ -206,8 +206,9 @@
 .ss-app .ss-rb-steps .ss-rb-step[data-s~=edit] { outline: 2px solid var(--ss-amber); outline-offset: 1px; }
 .ss-app .ss-rb-step[data-s~=out] { opacity: .34; }
 /* the running step travels as light */
-.ss-app .ss-rb-steps .ss-rb-step[data-s~=run] { color: var(--ss-accent-ink); text-shadow: none; filter: drop-shadow(0 0 9px color-mix(in srgb, var(--ss-accent) 60%, transparent)); }
+.ss-app .ss-rb-steps .ss-rb-step[data-s~=run] { color: #04231e; text-shadow: none; filter: drop-shadow(0 0 9px color-mix(in srgb, var(--ss-accent) 60%, transparent)); }
 .ss-app .ss-rb-steps .ss-rb-step[data-s~=run]::before { border-image-source: var(--ss-spr-key-lit); }
+.ss-app[data-finish=walnut] .ss-rb-steps .ss-rb-step[data-s~=run] { color: #2a1600; }
 /* drum rows: the four beats in the machine's colours */
 .ss-app .ss-rb-steps.is-drum .ss-rb-step[data-g="0"] { --rb-beat: var(--rb-g0); }
 .ss-app .ss-rb-steps.is-drum .ss-rb-step[data-g="1"] { --rb-beat: var(--rb-g1); }
@@ -299,6 +300,10 @@
 .ss-app .ss-rb338-workbench[data-rb-layout=rack] .ss-rb-channel { grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
 .ss-app .ss-rb338-workbench[data-rb-layout=rack] .ss-rb-chfader .ss-rb-ctl > .ss-ctl-vfader { flex: 1 1 108px; height: auto; }
 .ss-app .ss-rb338-workbench[data-rb-layout=rack] .ss-rb-chfader .ss-rb-meter { align-self: stretch; height: auto; }
+.ss-app[data-size=wide] .ss-rb338-workbench[data-rb-layout=rack] .ss-rb-chknobs { flex: 1; flex-direction: column; align-items: center; justify-content: space-evenly; }
+.ss-app[data-size=wide] .ss-rb338-workbench[data-rb-layout=rack] .ss-rb-chknobs .ss-ctl-knob { zoom: 1.35; }
+/* the effects column is shorter than the four machines: it travels along once its end is reached */
+.ss-app[data-size=wide]:not([data-console=rows]) .ss-rb338-workbench[data-rb-layout=rack] .ss-rb-fxcol { position: sticky; bottom: 0; align-self: end; }
 .ss-app .ss-rb338-workbench[data-rb-layout=rack] .ss-rb-editor { flex-wrap: wrap; justify-content: center; }
 .ss-app .ss-rb338-workbench[data-rb-layout=rack] .ss-rb-notes { flex-basis: 320px; }
 
