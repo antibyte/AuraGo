@@ -85,7 +85,8 @@
                 if (pill) { pill.g.remove(); pillEls.delete(e.id); }
                 return;
             }
-            if (!g) {
+            const created = !g;
+            if (created) {
                 g = document.createElementNS(SVG, 'g');
                 g.setAttribute('class', 'ed-edge');
                 g.dataset.edgeId = e.id;
@@ -114,10 +115,27 @@
             if (dropTarget === e.id) cls.push('is-drop-target');
             if (pathNode && pathSet.has(e.source.node) && pathSet.has(e.target.node)) cls.push('is-path');
             g.setAttribute('class', cls.join(' '));
+            // a new idle wire goes under the wires already drawn above it
+            if (created && rankOf(g) === 0 && layer.firstChild !== g) layer.insertBefore(g, layer.firstChild);
+            stack(g);
             if (pill) {
                 pill.g.setAttribute('class', 'ed-pill' + (state ? ' is-' + state : '') + (hoverEdge === e.id && !actions.hidden ? ' is-under' : ''));
                 placePill(pill, e, geo);
             }
+        }
+
+        // stack keeps the drawing order: idle wires below, wires that carry data above them, the hovered,
+        // selected and drop-target ones on top. A wire moves only when its rank changes, so a press on
+        // the hovered wire keeps its element in place for the click.
+        const RANKS = [null, ['is-delivered', 'is-flowing'], ['is-hover', 'is-selected', 'is-drop-target', 'is-path']];
+        const rankOf = g => (RANKS[2].some(c => g.classList.contains(c)) ? 2 : RANKS[1].some(c => g.classList.contains(c)) ? 1 : 0);
+        function stack(g) {
+            const rank = rankOf(g);
+            if (Number(g.dataset.rank || 0) === rank) return;
+            g.dataset.rank = rank;
+            const above = Array.from(layer.children).find(other => other !== g && Number(other.dataset.rank || 0) > rank);
+            if (above) layer.insertBefore(g, above);
+            else layer.appendChild(g);
         }
 
         // render redraws every wire and rebuilds the run pills (after a run or a structural change).
@@ -283,7 +301,7 @@
             ed.hoverEdge = edgeId;
             placeActions(edgeId);
             actions.hidden = false;
-            groups.forEach((g, id) => g.classList.toggle('is-hover', id === edgeId));
+            groups.forEach((g, id) => { g.classList.toggle('is-hover', id === edgeId); stack(g); });
             pillEls.forEach((pill, id) => pill.g.classList.toggle('is-under', id === edgeId));
         }
 
@@ -294,7 +312,7 @@
                 pinned = false;
                 hoverEdge = null;
                 ed.hoverEdge = null;
-                groups.forEach(g => g.classList.remove('is-hover'));
+                groups.forEach(g => { g.classList.remove('is-hover'); stack(g); });
                 pillEls.forEach(pill => pill.g.classList.remove('is-under'));
             };
             if (now) hide(); else hideTimer = setTimeout(hide, 220);
@@ -361,9 +379,9 @@
         function markSelected() {
             const next = ed.selectedEdge || null;
             const prev = markedEdge && markedEdge !== next ? groups.get(markedEdge) : null;
-            if (prev) prev.classList.remove('is-selected');
+            if (prev) { prev.classList.remove('is-selected'); stack(prev); }
             const g = next && groups.get(next);
-            if (g) g.classList.add('is-selected');
+            if (g) { g.classList.add('is-selected'); stack(g); }
             markedEdge = next;
         }
 
@@ -390,10 +408,10 @@
             const next = edgeId || null;
             if (next === dropTarget) return;
             const prev = dropTarget && groups.get(dropTarget);
-            if (prev) prev.classList.remove('is-drop-target');
+            if (prev) { prev.classList.remove('is-drop-target'); stack(prev); }
             dropTarget = next;
             const g = next && groups.get(next);
-            if (g) g.classList.add('is-drop-target');
+            if (g) { g.classList.add('is-drop-target'); stack(g); }
         }
 
         // preview draws the wire that follows the pointer while connecting.

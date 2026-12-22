@@ -173,36 +173,35 @@
         // stateLine is the card's third line: the running or last run first, then why the step would not
         // run (turned off, not set up, unfinished). null: the card has no third line.
         function stateLine(n, i, status, step, issues) {
+            // Text only: the corner badge carries the state's glyph and colour, the line says it in words.
             const record = step || (status ? { status } : null);
             if (record && status && status !== 'pending' && status !== 'queued') {
                 const value = ED.status.ofStep(record, !!ed.run && ed.run.mode === 'simulation');
                 const word = ED.status.word(t, value);
                 const time = Number(record.duration_ms) > 0 ? core.fmt.duration(record.duration_ms) : '';
-                const disc = ED.status.disc(value, 12, { t, hidden: true });
-                if (value === 'running' || value === 'waiting') return { tone: 'run', mark: disc, text: t('easydrag.ui.card_active', { status: word }) };
+                if (value === 'running' || value === 'waiting') return { tone: 'run', text: t('easydrag.ui.card_active', { status: word }) };
                 if (value === 'failed') {
+                    // one line with the reason; the tooltip and the panel have all of it
                     const reason = core.stepErrorText(t, record);
-                    return { tone: 'error', mark: disc, text: reason ? t('easydrag.ui.card_failed', { status: word, reason }) : word };
+                    return { tone: 'error', text: reason || word, title: reason ? t('easydrag.ui.card_failed', { status: word, reason }) : word };
                 }
                 const lead = value === 'ok' && Number.isFinite(record.item_count) ? ED.format.plural(t, 'easydrag.ui.run_items', record.item_count) : word;
-                return { tone: value === 'ok' ? 'ok' : value === 'uncertain' || value === 'blocked' ? 'warn' : '', mark: disc, text: time ? lead + ' · ' + time : lead };
+                return { tone: value === 'uncertain' || value === 'blocked' ? 'warn' : '', text: time ? lead + ' · ' + time : lead };
             }
-            if (n.settings && n.settings.disabled) return { tone: '', mark: '', text: t('easydrag.ui.card_off') };
+            if (n.settings && n.settings.disabled) return { tone: '', text: t('easydrag.ui.card_off') };
             const avail = i ? (i.availability || {}).state : 'missing';
-            const warn = (icon, key) => ({ tone: 'warn', mark: core.icon(icon), text: t(key) });
+            const warn = key => ({ tone: 'warn', text: t(key) });
             // short words here: the badge and the accessible name carry the full sentence
-            if (!i) return warn('alert', 'easydrag.ui.card_unknown');
-            if (avail === 'needs_setup') return warn('settings', 'easydrag.ui.card_needs_setup');
-            if (avail === 'blocked') return warn('lock', 'easydrag.ui.card_blocked');
-            return issues ? warn('alert', 'easydrag.ui.badge_incomplete') : null;
+            if (!i) return warn('easydrag.ui.card_unknown');
+            if (avail === 'needs_setup') return warn('easydrag.ui.card_needs_setup');
+            if (avail === 'blocked') return warn('easydrag.ui.card_blocked');
+            return issues ? warn('easydrag.ui.badge_incomplete') : null;
         }
 
         function paintLine(card, line) {
             const body = card.querySelector('.ed-node-body');
             if (!body) return;
             let row = body.querySelector('.ed-node-state');
-            // A failed step gives its error two lines, in the place of the key parameter.
-            body.classList.toggle('is-failed', !!line && line.tone === 'error');
             if (!line) { if (row) row.remove(); return; }
             if (!row) {
                 row = document.createElement('div');
@@ -210,8 +209,8 @@
                 body.appendChild(row);
             }
             row.dataset.tone = line.tone;
-            row.title = line.text;
-            row.innerHTML = line.mark + '<span>' + esc(line.text) + '</span>';
+            row.title = line.title || line.text;
+            row.innerHTML = '<span>' + esc(line.text) + '</span>';
         }
 
         // paintState shows what runs and checks change on a card (third line, badges, run status, a failed

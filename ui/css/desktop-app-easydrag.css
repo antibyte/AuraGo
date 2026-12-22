@@ -169,7 +169,7 @@
     --ed-wire: color-mix(in srgb, var(--ed-text) 40%, var(--ed-canvas-solid));
     --ed-radius-bar: 3px;
     --ed-radius-plus: 7px;
-    --ed-radius-trigger: 40px;
+    --ed-radius-trigger: 35px;
     --ed-kit-ink: var(--ed-status-ink);
     --ed-kit-neutral: var(--ed-status-neutral);
     position: relative;
@@ -824,7 +824,7 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 /* node card */
 .ed-node {
     --ed-node-radius: var(--vd-mat-card-radius, var(--ed-radius-lg));
-    position: absolute; left: 0; top: 0; box-sizing: border-box; width: 232px; display: flex; align-items: center; gap: 12px; padding: 0 6px 0 13px;
+    position: absolute; left: 0; top: 0; box-sizing: border-box; width: 232px; display: flex; align-items: center; gap: 10px; padding: 0 12px;
     border-radius: var(--ed-node-radius); border: 1px solid var(--ed-card-edge);
     background-color: var(--ed-panel-strong); background-image: linear-gradient(180deg, var(--ed-card-light), transparent 60%);
     box-shadow: var(--vd-mat-card-shadow, 0 1px 2px var(--ed-shade-near), 0 6px 16px var(--ed-shade-far));
@@ -832,8 +832,11 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
     transition: box-shadow var(--ed-fast) var(--ed-ease), border-color var(--ed-fast) var(--ed-ease), opacity var(--ed-base) var(--ed-ease);
 }
 .ed-node:hover { border-color: var(--ed-card-edge-hover); box-shadow: var(--vd-mat-card-shadow, 0 2px 4px var(--ed-shade-near), 0 12px 28px var(--ed-shade-far)); }
+/* the Luna UI face runs wider: a little less air keeps a name like "Nachrichten suchen" whole */
+.desktop-body[data-theme="windows_xp"] .ed-node { gap: 8px; }
+.desktop-body[data-theme="windows_xp"] .ed-node-label { letter-spacing: -0.022em; }
 /* a trigger starts the flow: its left side is fully round and a small bolt sits before it */
-.ed-node.is-trigger { border-radius: var(--ed-radius-trigger) var(--ed-node-radius) var(--ed-node-radius) var(--ed-radius-trigger); padding-left: 17px; }
+.ed-node.is-trigger { border-radius: var(--ed-radius-trigger) var(--ed-node-radius) var(--ed-node-radius) var(--ed-radius-trigger); }
 .ed-node-bolt { position: absolute; left: -19px; top: 50%; display: grid; margin-top: -7px; color: var(--ed-muted); pointer-events: none; }
 .ed-node-bolt .ed-icon { width: 14px; height: 14px; fill: currentColor; }
 .ed-node.is-disabled { border-style: dashed; box-shadow: none; }
@@ -850,7 +853,7 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-node.is-trigger .ed-node-tile { border-radius: 50%; }
 .ed-node-tile .ed-icon { width: 22px; height: 22px; }
 .ed-node-body { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
-.ed-node-label { font-weight: 650; font-size: var(--ed-font-card); line-height: 20px; letter-spacing: -0.006em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-node-label { font-weight: 600; font-size: var(--ed-font-card); line-height: 20px; letter-spacing: -0.006em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-node-summary { font-size: var(--ed-font-body); line-height: 18px; color: var(--ed-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-node-summary--muted { font-style: italic; }
 /* a long name takes a second line while the card has no third line */
@@ -858,11 +861,6 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-node-state { display: flex; align-items: center; gap: 5px; min-width: 0; margin-top: 1px; font-size: var(--ed-font-meta); line-height: 16px; color: var(--ed-muted); font-variant-numeric: tabular-nums; }
 .ed-node-state > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-node-state .ed-icon { width: 12px; height: 12px; flex: none; }
-.ed-node-body.is-failed .ed-node-summary { display: none; }
-.ed-node-body.is-failed .ed-node-state { align-items: flex-start; }
-.ed-node-body.is-failed .ed-node-state > :first-child { margin-top: 2px; }
-.ed-node-body.is-failed .ed-node-state > span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: anywhere; }
-.ed-node-state[data-tone="ok"] { color: var(--ed-ok-ink); }
 .ed-node-state[data-tone="run"] { color: var(--ed-info-ink); }
 .ed-node-state[data-tone="warn"] { color: var(--ed-warn-ink); }
 .ed-node-state[data-tone="error"] { color: var(--ed-danger-ink); font-weight: 600; }
@@ -894,7 +892,7 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-node-ring::after { content: ""; position: absolute; left: 50%; top: 50%; width: 264px; height: 264px; margin: -132px 0 0 -132px; background: conic-gradient(transparent 0 35%, currentColor 80%, color-mix(in srgb, currentColor 40%, var(--ed-text)) 88%, transparent 89%); animation: ed-spin 1.6s linear infinite; }
 .ed-node.status-running .ed-node-ring { display: block; }
 .ed-app:not([data-motion="normal"]) .ed-node-ring::after { background: currentColor; }
-.ed-node.status-success { border-color: color-mix(in srgb, var(--ed-ok) 70%, var(--ed-card-edge)); }
+.ed-node.status-success { border-color: color-mix(in srgb, var(--ed-ok) 55%, var(--ed-card-edge)); }
 .ed-node[data-ed-flash] { animation: ed-success 900ms var(--ed-ease) 1; }
 .ed-node.status-error { border-color: var(--ed-danger); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ed-danger) 20%, transparent), 0 8px 22px var(--ed-shade-far); }
 .ed-node.status-skipped { border-style: dashed; box-shadow: none; }
@@ -980,10 +978,8 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-node-tool .ed-icon { width: 16px; height: 16px; }
 
 .ed-canvas.is-zoomed-out .ed-port-label, .ed-canvas.is-zoomed-out .ed-node-tools { visibility: hidden; }
-/* the large title keeps clear of the output ports on the edge */
-.ed-canvas.is-zoomed-out .ed-node { gap: 10px; padding-right: 8px; }
 .ed-canvas.is-zoomed-out .ed-node-summary, .ed-canvas.is-zoomed-out .ed-node-state { display: none; }
-.ed-canvas.is-zoomed-out .ed-node-label { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: anywhere; font-size: var(--ed-font-head); line-height: 22px; }
+.ed-canvas.is-zoomed-out .ed-node-label { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: break-word; hyphens: auto; font-size: var(--ed-font-head); line-height: 22px; }
 
 /* wires */
 .ed-edge { pointer-events: none; --ed-line: var(--ed-wire); }
