@@ -2544,6 +2544,18 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   every surface that shows step output mounts it, so bounds, inert simulation data and the
   `/files/`-only rule stay the same. The section heads carry `data-ed-pane` and are bound by the
   inspector (`head.edBound`). A problem param `settings:key` or `on_error` opens Einstellungen.
+- Inspector large view (`[data-ed-detail-wide]`, from 1024 px of editor width): Eingabe, Parameter
+  and Ausgabe stand side by side over rail, palette and canvas. The covered parts are `inert`;
+  Escape and the Connections "Insert" button leave the view first; `frame.dispose()` gives the parts
+  back before `detail-closed`. The canvas keeps its size.
+- Opening the inspector focuses the inspector itself (step name as accessible name), never the
+  name field; F2 or a click renames. The focus hairline shows only when a key brought the user
+  (`is-kbd`; `:focus-visible` cannot tell after a scripted focus). A `sensitive_sink` field shows the
+  `shield` mark with `field_sink_hint`, not a text character.
+- Under a coarse pointer and below 480 px of panel width (`is-snug`) the head tile gives its room to the name.
+- The inspector head draws its icon buttons 28 px wide so a normal step name stays whole at 400 px.
+  "Test this step" shows its full words, then `detail_test_short`, then the icon; the short word
+  must be part of the full one in every language (label in name).
 - The settings section of the inspector ends with Connections (`[data-ed-connections]`, `renderConnections`
   in `easydrag-inspector-settings.js`): the step's incoming wires first, then the outgoing ones, each as "From/To
   {step}" with the port the wire leaves (`ED.canvas.portLabel`). It is the keyboard way to what the

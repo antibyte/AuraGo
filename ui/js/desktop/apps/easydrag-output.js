@@ -174,7 +174,7 @@
         let current = { node: null, step: null, simulation: false };
         let shownStep;
         let shownNode = null;
-        host.innerHTML = '<h3 data-ed-output-title>' + esc(t('easydrag.ui.detail_output')) + '</h3>' +
+        host.innerHTML = '<div class="ed-col-head"><h3 data-ed-output-title>' + esc(t('easydrag.ui.detail_output')) + '</h3>' +
                 '<div class="ed-seg ed-seg--small" role="radiogroup" aria-label="' + esc(t('easydrag.ui.detail_output')) + '" data-ed-subject-group hidden>' +
                 '<button type="button" role="radio" data-ed-subject="output">' + esc(t('easydrag.ui.detail_output')) + '</button>' +
                 '<button type="button" role="radio" data-ed-subject="params">' + esc(t('easydrag.ui.detail_resolved_params')) + '</button></div>' +

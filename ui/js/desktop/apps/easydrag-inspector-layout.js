@@ -1,6 +1,7 @@
 // The step inspector's frame: head, tab row, the three columns, the two sections under the fields
-// ("Einstellungen" and "Notiz", closed by default with a one-line summary), the marks on the tabs
-// and which column shows at which width. easydrag-detail.js owns the content.
+// ("Einstellungen" and "Notiz", closed by default with a one-line summary), the marks on the tabs,
+// which column shows at which width, and the large view with all three side by side.
+// easydrag-detail.js owns the content.
 (function () {
     'use strict';
 
@@ -9,6 +10,12 @@
     const PANE_BREAK = 760;
     // Below this panel width the head draws its buttons closer together (class is-compact).
     const COMPACT_BREAK = 380;
+    // Below this width finger-sized buttons leave the name no room beside the tile (class is-snug).
+    const SNUG_BREAK = 480;
+    // From this editor width the large view has room for its three columns.
+    const WIDE_BREAK = 1024;
+    // What the large view covers: it is taken out of the keyboard order while the view shows.
+    const COVERED = ['.ed-rail', '.ed-palette', '.ed-node-region', '.ed-canvas'];
     const SECTIONS = ['settings', 'note'];
     const TABS = ['input', 'params', 'output'];
 
@@ -28,20 +35,23 @@
             body: '<div class="ed-detail-pane" data-pane="' + id + '"></div>'
         });
         const test = t('easydrag.ui.detail_test');
-        return '<aside class="ed-detail-backdrop"><div class="ed-detail" role="region">' +
+        return '<aside class="ed-detail-backdrop"><div class="ed-detail" role="region" tabindex="-1">' +
             '<header class="ed-detail-head">' +
             button('ed-detail-back', 'data-ed-detail-back', 'arrow-left', t('easydrag.ui.inspector_back')) +
             '<span class="ed-detail-tile"></span>' +
-            '<div class="ed-detail-title"><input class="ed-detail-label" maxlength="160" aria-label="' + esc(t('easydrag.ui.detail_label')) + '">' +
+            '<div class="ed-detail-title"><input class="ed-detail-label" maxlength="160" aria-keyshortcuts="F2" aria-label="' + esc(t('easydrag.ui.detail_label')) + '">' +
             '<span class="ed-detail-meta"><span class="ed-detail-type"></span><span class="ed-help" tabindex="0" role="note" data-ed-detail-help hidden>' + core.icon('info') + '</span></span></div>' +
             '<div class="ed-detail-actions">' +
             '<div class="ed-detail-nav">' + button('', 'data-ed-nav="-1"', 'chevron-left', t('easydrag.ui.detail_prev')) + button('', 'data-ed-nav="1"', 'chevron-right', t('easydrag.ui.detail_next')) + '</div>' +
-            button('ed-panel-width-btn', 'data-ed-detail-size aria-haspopup="menu"', 'fit', t('easydrag.ui.panel_resize_inspector')) +
+            button('ed-panel-width-btn', 'data-ed-detail-size aria-haspopup="menu"', 'arrows-horizontal', t('easydrag.ui.panel_resize_inspector')) +
+            button('ed-detail-wide', 'data-ed-detail-wide aria-pressed="false" hidden', 'maximize', t('easydrag.ui.inspector_wide')) +
             button('', 'data-ed-detail-close', 'x', t('easydrag.ui.close'), t('easydrag.ui.close_hint', { key: 'Esc' })) +
             '</div></header>' +
             '<div class="ed-detail-bar"><div class="ed-detail-tabs" role="tablist">' + TABS.map(tab).join('') + '</div>' +
             '<button type="button" class="ed-btn ed-btn--small ed-detail-test" data-ed-detail-test aria-label="' + esc(test) + '">' + core.icon('flask') + '<span>' + esc(test) + '</span></button>' +
-            '<span class="ed-detail-status"></span></div>' +
+            '<span class="ed-detail-status"></span>' +
+            // the column titles of the large view (the tab row is their place there)
+            TABS.map(id => '<h3 class="ed-wide-title" data-ed-wide-title="' + id + '">' + esc(t('easydrag.ui.detail_' + (id === 'params' ? 'parameters' : id))) + '</h3>').join('') + '</div>' +
             '<div class="ed-detail-body">' +
             column('input', '') +
             column('params', '<div class="ed-detail-pane" data-pane="params"></div>' +
@@ -68,6 +78,25 @@
         const dialog = el.querySelector('.ed-detail');
         const bar = el.querySelector('.ed-detail-bar');
         const openSections = new Set();
+        const wideButton = el.querySelector('[data-ed-detail-wide]');
+        let wide = false;
+        let tabShown = 'params';
+        const canWide = () => ed.root.getBoundingClientRect().width >= WIDE_BREAK;
+
+        function setWide(on) {
+            const next = !!on && canWide();
+            if (next === wide) return;
+            wide = next;
+            ed.root.classList.toggle('is-detail-wide', wide);
+            dialog.classList.toggle('is-wide', wide);
+            COVERED.forEach(selector => { const node = ed.root.querySelector(selector); if (node) node.toggleAttribute('inert', wide); });
+            const label = t(wide ? 'easydrag.ui.inspector_wide_exit' : 'easydrag.ui.inspector_wide');
+            wideButton.setAttribute('aria-pressed', String(wide));
+            wideButton.setAttribute('aria-label', label);
+            wideButton.setAttribute('title', label);
+            wideButton.innerHTML = ED.core.icon(wide ? 'minimize' : 'maximize');
+            applyNarrow(tabShown);
+        }
         const box = id => el.querySelector('[data-ed-box="' + id + '"]');
         SECTIONS.forEach(id => {
             const head = box(id).querySelector('.ed-disclosure-head');
@@ -122,6 +151,7 @@
             setMark('input', inputs ? esc(String(inputs)) : '', 'count');
             setMark('params', issues.length ? esc(String(issues.length)) : '', issues.some(issue => issue.severity === 'error') ? 'error' : 'warn');
             setMark('output', step ? ED.status.disc(ED.status.ofStep(step, simulation), 14, { t }) : '', 'status');
+            fitBar(); // a mark takes room from the test button
         }
 
         // head completes the drawn head: help is the step type's description (a tooltip beside the type).
@@ -136,10 +166,14 @@
         // The inspector is one column at every width (the Input / Parameters / Output tabs).
         // Under PANE_BREAK the editor shows that column or the graph, not both.
         function applyNarrow(tab) {
+            tabShown = tab;
+            if (wide && !canWide()) { setWide(false); return; }
+            wideButton.hidden = !canWide();
             const width = el.getBoundingClientRect().width;
             dialog.classList.add('is-narrow');
-            dialog.classList.toggle('is-compact', width > 0 && width < COMPACT_BREAK);
-            dialog.classList.toggle('is-mapping-wide', width >= 640 && tab !== 'output');
+            dialog.classList.toggle('is-compact', !wide && width > 0 && width < COMPACT_BREAK);
+            dialog.classList.toggle('is-snug', !wide && width > 0 && width < SNUG_BREAK);
+            dialog.classList.toggle('is-mapping-wide', !wide && width >= 640 && tab !== 'output');
             el.querySelectorAll('[data-ed-narrow]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.edNarrow === tab)));
             el.querySelectorAll('.ed-detail-col').forEach(c => { c.classList.toggle('is-active', c.dataset.col === tab); });
             const rootWidth = ed.root.getBoundingClientRect().width;
@@ -147,13 +181,22 @@
             fitBar();
         }
 
-        // The test button keeps its words while the three tabs leave room for them.
+        // The test button says as much as the three tabs leave room for: the full words, the short
+        // word, or the icon alone. Its accessible name is always the full words.
         function fitBar() {
+            const words = el.querySelector('[data-ed-detail-test]').querySelector('span');
+            // the button has to end before the bar's right padding, not merely inside the bar
+            const button = words.parentElement;
+            const full = () => bar.scrollWidth <= bar.clientWidth && !(button.getBoundingClientRect().right > bar.getBoundingClientRect().right - 8);
             bar.classList.remove('is-test-compact');
-            if (bar.scrollWidth > bar.clientWidth) bar.classList.add('is-test-compact');
+            words.textContent = t('easydrag.ui.detail_test');
+            if (full()) return;
+            words.textContent = t('easydrag.ui.detail_test_short');
+            if (!full()) bar.classList.add('is-test-compact');
         }
 
-        return { applySections, toggle, reveal, summaries, marks, head, applyNarrow, isOpen: id => openSections.has(id) };
+        // dispose gives the covered parts back; it runs before "detail-closed", which focuses the canvas.
+        return { applySections, toggle, reveal, summaries, marks, head, applyNarrow, isOpen: id => openSections.has(id), setWide, isWide: () => wide, dispose: () => setWide(false) };
     }
 
     ED.inspectorLayout = { markup, create, settingsSummary };

@@ -397,6 +397,33 @@ export async function run(env) {
         eq('c1d06 the hostile output checks log no errors', h.logged, []);
     });
 
+    await guardAsync('c1d06 inspector large view and first focus', async () => {
+        const h = harness(() => { throw apiError('FLOW_NOT_FOUND'); });
+        h.ed.root = h.ED.core.el('<div class="ed-editor"><div class="ed-body"><div class="ed-canvas"></div></div></div>');
+        h.ed.root.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1200, bottom: 800, width: 1200, height: 800 });
+        const active = () => h.dom.document.activeElement;
+        h.ED.detail.open(h.ed, A);
+        const find = q => h.ed.root.querySelector(q);
+        const panel = find('.ed-detail');
+        const first = active() === panel;
+        find('.ed-detail-label').select = () => {};
+        panel.fire('keydown', { key: 'F2' });
+        const renaming = active() === find('.ed-detail-label');
+        const canvas = find('.ed-canvas');
+        const button = find('[data-ed-detail-wide]');
+        const offered = !button.hidden;
+        button.fire('click');
+        const shown = [h.ed.root.classList.contains('is-detail-wide'), canvas.getAttribute('inert') !== null, button.getAttribute('aria-pressed')];
+        panel.fire('keydown', { key: 'Escape' });
+        const left = [h.ed.root.classList.contains('is-detail-wide'), canvas.getAttribute('inert') !== null, !!h.ed.detail];
+        button.fire('click');
+        h.ED.detail.close(h.ed);
+        const released = [canvas.getAttribute('inert') !== null, h.ed.root.classList.contains('is-detail-wide')];
+        eq('c1d06 the inspector takes the first focus, F2 renames, the large view covers inert, Escape leaves it first and closing gives everything back',
+            [first, renaming, offered, shown, left, released], [true, true, true, [true, true, 'true'], [false, false, true], [false, false]]);
+        eq('c1d06 the large view checks log no errors', h.logged, []);
+    });
+
     await guardAsync('c1d06 review deep output', async () => {
         const h = harness(() => { throw apiError('FLOW_NOT_FOUND'); });
         let list = 1;
@@ -666,7 +693,7 @@ export async function run(env) {
         h.ed.runView = null;
         runs.clearRun();
         eq('c1d06 the run view shows its own run\'s data and parks a live run that clearRun attaches again',
-            [inView, tree.includes('viewed-run'), tree.includes('editor-run'), !!(focus && focus.getAttribute('data-ed-detail-close') !== null), h.ed.run.id, h.last() !== live, h.last().url, runs.isRunning()],
+            [inView, tree.includes('viewed-run'), tree.includes('editor-run'), !!(focus && focus.classList.contains('ed-detail')), h.ed.run.id, h.last() !== live, h.last().url, runs.isRunning()],
             [[true, 'r0', false, { from: 'viewed-run' }], true, false, true, 'r1', true, '/api/desktop/flows/runs/r1/events', true]);
         eq('c1d06 the run view checks log no errors', h.logged, []);
     });

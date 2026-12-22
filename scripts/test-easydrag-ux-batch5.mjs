@@ -814,8 +814,8 @@ export async function run(env) {
         const close = s.editor.el.querySelector('.ed-detail [data-ed-detail-close]').getAttribute('title');
         s.editor.dispose();
         const ablauf = Object.entries(lang('de')).filter(([, v]) => /Ablauf|Abläufe/.test(v)).map(([k]) => k);
-        eq('b5 i18n 2,5 s and 1,5 KB in German, 2.5 s in English; Close (Esc) through a key; no Ablauf; the ⚑ has an empty alternative',
-            [de, en, close, ablauf, css().includes('content: " ⚑" / "";')], [['2,5 s', '1,5 KB', '400 ms', '1:01 min'], ['2.5 s', '1.5 KB'], 'close_hint:Esc', [], true]);
+        eq('b5 i18n 2,5 s and 1,5 KB in German, 2.5 s in English; Close (Esc) through a key; no Ablauf; a sensitive field is marked by a named shield, not a flag character',
+            [de, en, close, ablauf, !css().includes('⚑') && /class="ed-sink" tabindex="0" role="note" aria-label="' \+ esc\(t\('easydrag\.ui\.field_sink_hint'\)\)/.test(read('easydrag-forms.js'))], [['2,5 s', '1,5 KB', '400 ms', '1:01 min'], ['2.5 s', '1.5 KB'], 'close_hint:Esc', [], true]);
         eq('b5 i18n the close hint exists in all 16 locales', missingKeys(apps, ['easydrag.ui.close_hint']), []);
     });
 

@@ -10,6 +10,13 @@
 
     const previewText = ED.mapping.previewText;
 
+    // Is the inspector opening because of a key? Read from the event being handled: :focus-visible
+    // cannot tell (the canvas focuses its cards by script after a click, which counts as visible).
+    function openedByKey() {
+        const e = window.event;
+        return !!e && (e.type === 'keydown' || (e.type === 'click' && e.detail === 0));
+    }
+
     function open(ed, nodeId, opts) {
         const core = ED.core;
         const { t, esc } = ed;
@@ -78,10 +85,13 @@
             if (document.activeElement !== labelInput) labelInput.value = node.label || ''; if (labelInput.edLimit) labelInput.edLimit.update();
             labelInput.disabled = !!(ed.readonly || ed.runView);
             labelInput.title = node.label || ''; // a long name is cut with an ellipsis
+            labelInput.placeholder = info ? info.label : node.type; // a step without its own name
             // A step that still carries its type's label names only its key (the label above says the type).
-            el.querySelector('.ed-detail-type').innerHTML = info && node.label === info.label
+            const typeLine = el.querySelector('.ed-detail-type');
+            typeLine.innerHTML = info && (!node.label || node.label === info.label)
                 ? '<span class="ed-code">' + esc(node.key) + '</span>'
                 : esc((info ? info.label : node.type) + ' · ' + node.key);
+            typeLine.title = typeLine.textContent;
             frame.head(info, node, info && info.description && !(ED.blockFields && ED.blockFields.handles(node.type)) ? info.description : '');
             const step = currentStep();
             el.querySelector('.ed-detail-status').innerHTML = step ? ED.status.label(t, ED.status.ofStep(step, !!ed.run && ed.run.mode === 'simulation')) : '';
@@ -142,7 +152,7 @@
                 }
             };
             if (!mapping) {
-                host.appendChild(core.el('<label class="ed-mapping-target">' + esc(t('easydrag.ui.mapping_target')) + '<select class="ed-input" data-ed-mapping-target></select><span class="ed-hint">' + esc(t('easydrag.ui.mapping_choose_target')) + '</span></label>'));
+                host.appendChild(core.el('<label class="ed-mapping-target">' + esc(t('easydrag.ui.mapping_target')) + '<select class="ed-input" data-ed-mapping-target></select></label>'));
                 mapping = ED.mapping.create(env); host.appendChild(mapping.el);
             }
             else mapping.refresh(env);
@@ -376,6 +386,9 @@
             // the desktop closes context menus on a document click; the opening click must not reach it
             if (size) { event.stopPropagation(); ed.bus.emit('panel-size-menu', { kind: 'inspector', anchor: size }); return; }
             if (event.target.closest('[data-ed-detail-test]')) { ed.bus.emit('node-test', { nodeId: node.id }); return; }
+            if (event.target.closest('[data-ed-detail-wide]')) { frame.setWide(!frame.isWide()); return; }
+            // Quick add opens over the canvas, so a wire of this step is edited in the normal view.
+            if (event.target.closest('[data-ed-conn-insert]')) frame.setWide(false);
             if (settingsPane.click(event)) return;
             const p = event.target.closest('[data-ed-pane]');
             if (p) { frame.toggle(p.dataset.edPane); return; }
@@ -385,10 +398,12 @@
         bag.listen(el, 'keydown', (event) => {
             // Tab leaves normally; Escape closes from chrome, never from an active field.
             if (event.defaultPrevented || event.isComposing || core.isEditable(event.target)) return;
+            if (event.key === 'F2' && !labelInput.disabled) { event.preventDefault(); labelInput.focus(); labelInput.select(); return; }
             if (event.key === 'Escape') {
                 event.preventDefault();
                 event.stopPropagation();
-                closeSelf();
+                // Escape leaves the large view first, the next one closes the inspector.
+                if (frame.isWide()) frame.setWide(false); else closeSelf();
                 return;
             }
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -450,6 +465,7 @@
                 closed = true;
                 if (transformDialog) { transformDialog.close(); transformDialog = null; }
                 output.dispose();
+                frame.dispose();
                 try { flushPendingEdits(); } catch (err) { console.error('EasyDrag inspector flush failed', err); }
                 bag.dispose();
                 ed.root.classList.remove('is-inspector');
@@ -471,8 +487,10 @@
             ed.detail.close();
             return null;
         }
-        // The label field takes focus; in the run view (label disabled) the close button does.
-        if (!setting && !(opts && opts.param)) (labelInput.disabled ? el.querySelector('[data-ed-detail-close]') : labelInput).focus({ preventScroll: true });
+        // The inspector itself takes the focus (it is named after the step): nothing is edited by
+        // accident, the arrows walk the steps, Escape closes, Tab enters the head and F2 the name.
+        // Its hairline shows for keyboard users only, never after a double click.
+        if (!setting && !(opts && opts.param)) { dialog.classList.toggle('is-kbd', openedByKey()); dialog.focus({ preventScroll: true }); }
         requestAnimationFrame(() => el.classList.add('is-open'));
         return ed.detail;
     }
