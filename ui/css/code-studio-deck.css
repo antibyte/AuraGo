@@ -116,7 +116,7 @@
 .cs-deck:not([data-level="0"]) .cs-deck-layouts,
 .cs-deck:is([data-level="2"], [data-level="3"], [data-level="4"]) .cs-deck-docks,
 .cs-deck:is([data-level="3"], [data-level="4"]) .cs-deck-menus,
-.cs-deck[data-level="4"] :is(.cs-deck-logo, .cs-run-label) { display: none; }
+.cs-deck[data-level="4"] :is(.cs-deck-logo, .cs-run-label, .cs-deck-center .cs-kbd) { display: none; }
 
 .cs-deck-layout-button { margin-left: 6px; }
 .cs-deck[data-level="4"] { column-gap: 8px; padding: 0 6px; }
