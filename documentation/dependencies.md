@@ -4,8 +4,8 @@ AuraGo pins Go 1.27.5 in `go.mod`, container builders, installers and release
 scripts. `GOTOOLCHAIN=auto` downloads that compiler when the host has an older Go.
 Release scripts select the exact compiler explicitly. The stripped executable
 budget is 225 MB (225,000,000 bytes). The recovery payload is capped at 1 MB
-within the 16 MB first-party resource budget. The compressed Forma runtime has
-its own 500 KB budget.
+within the 14 MB first-party resource budget. The compressed Forma runtime (500 KB)
+and the WasBas demo gallery (6 MB) have their own budgets.
 
 Forma Studio uses the upstream [Forma v0.4.6](https://github.com/wrong-nebula/forma/releases/tag/v0.4.6)
 WebAssembly module through wazero v1.12.0. Refresh the pinned module, byte count,

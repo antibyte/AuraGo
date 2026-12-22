@@ -170,8 +170,9 @@ reusing stale `deploy/web-assets.ldflags`, or selecting an installed directory
 by date cannot repair the executable's missing pin.
 
 `node scripts/check-web-assets.mjs <stripped-binary>...` enforces a
-225 MB (225,000,000 bytes) executable ceiling, a 16 MB first-party package embed budget and a 1 MB bootstrap
-limit. The embed budget includes the bundled sanoTTS wheel, CYD firmware and design
+225 MB (225,000,000 bytes) executable ceiling, a 14 MB first-party package embed budget and a 1 MB bootstrap
+limit. The compressed Forma runtime (500 KB) and the WasBas demo gallery (6 MB) have their own budgets. The
+embed budget includes the bundled sanoTTS wheel, CYD firmware and design
 templates; it never permits the full UI. Security Gates checks embeds before the
 Go tests, and release CI repeats the check before cross-building. The packaging CI
 checks Windows and Linux. Production assets are never
