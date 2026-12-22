@@ -123,7 +123,7 @@ function stubThree() {
         set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; }
     }
     /* The material of the stub: the runtime copies it per plant, so every plant can fade on its
-       own, and the copy fades by alpha hash. The copy shares the texture of the model. */
+       own, and the copy blends with a constant alpha. The copy shares the texture of the model. */
     class Tex {
         constructor(id) { this.id = id; this.isTexture = true; this.disposed = false; }
         dispose() { this.disposed = true; }
@@ -132,6 +132,9 @@ function stubThree() {
         constructor(map = null) { this.alphaHash = false; this.transparent = false; this.opacity = 1; this.depthWrite = true; this.disposed = false; this.map = map; }
         clone() { const m = new Mat(this.map); m.alphaHash = this.alphaHash; m.opacity = this.opacity; return m; }
         dispose() { this.disposed = true; }
+    }
+    class BasicMat extends Mat {
+        constructor(options = {}) { super(); Object.assign(this, options); }
     }
     class Obj {
         constructor() {
@@ -177,7 +180,11 @@ function stubThree() {
             return { scene: root };
         }
     }
-    return { Group: Obj, Vector3: Vec3, Raycaster, GLTFLoader };
+    class Mesh extends Obj {
+        constructor(geometry, material) { super(); this.isMesh = true; this.geometry = geometry; this.material = material; }
+    }
+    return { Group: Obj, Mesh, MeshBasicMaterial: BasicMat, Vector3: Vec3, Raycaster, GLTFLoader,
+        CustomBlending: 5, ConstantAlphaFactor: 213, OneMinusConstantAlphaFactor: 214, ZeroFactor: 200, OneFactor: 201 };
 }
 function stubScene() {
     return { children: [], add(c) { c.parent = this; this.children.push(c); return this; }, remove(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); c.parent = null; return this; } };
@@ -250,7 +257,7 @@ function stubScene() {
        invisible and the plant next to the driver stands solid. Nothing pops in out of nothing. */
     const opacityOf = h => {
         const body = h.children[0];
-        return body && body.material && typeof body.material.opacity === 'number' ? body.material.opacity : 1;
+        return body && body.renderOrder === 50 ? body.material.blendAlpha : 1;
     };
     const cut = s2.cut;
     const drawn = visible.map(h => {
@@ -271,10 +278,12 @@ function stubScene() {
             /* Only the fringe right at the cut may stay out: it is still invisible there. */
             return Math.hypot(p.x - view.x, p.y - view.y) >= cut - (s2.ramp || 0) * 0.12;
         }));
-    check('every plant owns its copy of the material',
-        new Set(visible.map(h => h.children[0].material)).size === visible.length);
-    check('the copies of the material fade by alpha hash, so the plant dissolves',
-        visible.every(h => h.children[0].material.alphaHash === true));
+    const ghosts = visible.map(h => h.children[0]).filter(m => m.renderOrder === 50);
+    check('every fading plant owns its copy of the material', ghosts.length > 0 &&
+        new Set(ghosts.map(m => m.material)).size === ghosts.length);
+    check('a fading plant lays down depth and blends once, without dithering',
+        ghosts.every(m => !m.material.alphaHash && m.material.depthWrite === false && m.material.blending === T.CustomBlending &&
+            m.children.some(c => c.visible && c.material.colorWrite === false)));
 
     /* The fade grows while the driver comes closer: a plant that stands far away is a ghost and
        becomes solid on the way in, without changing its size. */

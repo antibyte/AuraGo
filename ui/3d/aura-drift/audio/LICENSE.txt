@@ -1,33 +1,20 @@
 AuraGo Aura Drift sound pack
 
-This pack has four origins.
+This pack has two origins.
 
-1. ElevenLabs generations. Every engine loop, most sound effects (all groups with a file in
-assets/aura-drift/audio/elevenlabs-masters.json, among them the tyre, wind, crowd, engine
-one-shot, impact, explosion, weapon, horn, ambience and animal sounds) and the four songs
-menu, results, harbour (Night Harbour) and metro (Midnight Metropolis) were generated with
-ElevenLabs (sound effects, and the music model eleven_music_v2_5) by the account holder under a
-paid plan, then cut, pitched, looped and levelled offline. The usage terms of that plan apply to
-these files; they contain no third-party recordings. The prompts and generation ids of the
-sound effects are pinned in elevenlabs-masters.json, title, tempo and loop points of the songs in
-elevenlabs-songs.json (the song prompts were not kept), and manifest.json records the SHA-256 of
-every master. The masters are not part of the repository.
+1. ElevenLabs generations. Every engine loop, every sound effect with a file in
+assets/aura-drift/audio/elevenlabs-masters.json (all groups that are not listed below) and all
+ten songs (menu, results and one loop per track: alpine, desert, harbour, salt, forest,
+industry, glacier, metro) were generated with ElevenLabs (sound effects, and the music model
+eleven_music_v2_5) by the account holder under a paid plan, then cut, pitched, looped and
+levelled offline. The usage terms of that plan apply to these files; they contain no third-party
+recordings. Four files (ui-count-1, ui-go-1, sting-hit-streak-1 and -2) also mix in an earlier
+cue synthesised by AuraGo's own code (copyright (c) 2026 AuraGo contributors, MIT licence).
+The prompts and generation ids of the sound effects are pinned in elevenlabs-masters.json,
+title, tempo, prompt and loop points of the songs in elevenlabs-songs.json, and manifest.json
+records the SHA-256 of every master. The masters are not part of the repository.
 
-2. Own synthesis. The remaining sound groups that are not listed below (stingers, fanfares,
-ui, some weapons and comic sounds) are original work for AuraGo, generated from code by
-scripts/build-aura-drift-audio.mjs (copyright (c) 2026 AuraGo contributors, MIT licence).
-
-3. EXCEPTION, OPEN ITEM - the six race songs (music/<biome>-song.ogg: alpine, desert,
-salt, forest, industry, glacier) are NOT synthesised by this repository. They are
-instrumental songs generated locally with YuE2 Studio from the text prompts recorded in
-assets/aura-drift/audio/yue2-songs.json and in manifest.json (origin "YuE2 Studio (local
-generation)"). The model and licence terms of YuE2 Studio and its underlying model for
-commercial or game use have NOT been verified, and no licence is granted or implied for these
-six files by this notice. Clear the terms before any public or commercial release, or replace
-the songs. The FLAC masters are not part of the repository; manifest.json records the SHA-256
-of each master.
-
-4. The sound groups listed below are cut from third-party recordings that are dedicated to the
+2. The sound groups listed below are cut from third-party recordings that are dedicated to the
 public domain under CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
 Attribution is not required; it is given here as a courtesy. The recordings were trimmed,
 looped with a short crossfade where the group is a loop, converted to mono 44.1 kHz,

@@ -2,9 +2,9 @@
 //   node scripts/build-aura-drift-audio.mjs                         verify the committed pack (read-only, no ffmpeg)
 //   node scripts/build-aura-drift-audio.mjs --check                 same as above
 //   node scripts/build-aura-drift-audio.mjs --write [--sources DIR] rebuild the pack: own synthesis plus approved CC0 overrides in DIR
-//   node scripts/build-aura-drift-audio.mjs --songs DIR             re-encode the songs from the FLAC masters in DIR (never committed): <biome>.flac for the YuE2 race songs,
-//                                                                   <name>-loop.flac for the ElevenLabs loops menu, results, harbour and metro; the rest of the pack stays
-//   node scripts/build-aura-drift-audio.mjs --masters DIR           re-encode the ElevenLabs sfx and engine loops from the 48 kHz WAV masters in DIR/<sfx|engine>/<name>.wav (never committed); the rest stays
+//   node scripts/build-aura-drift-audio.mjs --songs DIR             re-encode the ElevenLabs loop songs from the <name>-loop.flac masters in DIR (never committed); the rest of the pack stays
+//   node scripts/build-aura-drift-audio.mjs --masters DIR           re-encode the ElevenLabs sfx and engine loops from the 48 kHz WAV masters in DIR/<sfx|engine>/<name>.wav (never committed); a file
+//                                                                   without a master in DIR stays as committed, so new or changed masters need only those WAVs
 //   node scripts/build-aura-drift-audio.mjs --preview DIR [--only REGEX]   render normalized WAVs for listening (nothing is written to the repo)
 //   node scripts/build-aura-drift-audio.mjs --list                  print every job id
 // Every sound is synthesized by scripts/aura-drift-synth/*.mjs (seeded, deterministic). A `sources.json` override replaces one
@@ -17,11 +17,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
-import { encodeSong, encodeLoopSong } from './aura-drift-song-encode.mjs';
+import { encodeLoopSong } from './aura-drift-song-encode.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const recipeFile = path.join(root, 'assets/aura-drift/audio/sources.json');
-const songsFile = path.join(root, 'assets/aura-drift/audio/yue2-songs.json');
 const mastersFile = path.join(root, 'assets/aura-drift/audio/elevenlabs-masters.json');
 const loopSongsFile = path.join(root, 'assets/aura-drift/audio/elevenlabs-songs.json');
 const outDir = path.join(root, 'ui/3d/aura-drift/audio');
@@ -60,7 +59,6 @@ async function loadPlan() {
     const ids = new Set(recipe.sources.map(source => source.id));
     if (ids.size !== recipe.sources.length) fail('sources.json: duplicate source id');
     const reg = await registry();
-    const songs = await loadSongs(reg);
     const sfxGroups = new Set(reg.SFX_RECIPES.map(item => item.group));
     const overrides = new Map();
     for (const entry of recipe.overrides) {
@@ -88,18 +86,18 @@ async function loadPlan() {
             if (override) {
                 if (job.variant === 0) override.members.forEach((member, i) => pushMaster({ path: `sfx/${slug(job.group)}-${i + 1}.ogg`, kind: 'sfx', group: job.group, override: { ...override, member }, source: override.source, member, channels: 1, loop: !!override.loop }, job.group));
             } else pushMaster({ path: job.path, kind: 'sfx', group: job.group, job, channels: job.channels, loop: job.loop }, job.group);
-        } else if (job.type === 'music' && (loops?.songs[job.biome] || songs?.songs[job.biome])) {
+        } else if (job.type === 'music' && loops?.songs[job.biome]) {
             // a biome with a generated song ships that single looping file instead of its three synthesised stems
-            const loop = loops?.songs[job.biome], song = loop ?? songs.songs[job.biome];
-            push({ path: song.path, kind: 'music', biome: job.biome, song: { ...song, biome: job.biome }, songSet: loop ? loops : songs, loopSong: !!loop, origin: loop ? ELEVEN : songs.origin, channels: 2, loop: true });
+            const song = loops.songs[job.biome];
+            push({ path: song.path, kind: 'music', biome: job.biome, song: { ...song, biome: job.biome }, origin: ELEVEN, channels: 2, loop: true });
         } else if (job.type === 'music') for (const [layer, file] of Object.entries(job.paths)) push({ path: file, kind: 'music', job, biome: job.biome, layer, channels: 2, loop: true });
-        else if (loops?.songs[job.name]) push({ path: job.path, kind: 'music', name: job.name, song: { ...loops.songs[job.name], biome: job.name }, songSet: loops, loopSong: true, origin: ELEVEN, channels: 2, loop: true });
+        else if (loops?.songs[job.name]) push({ path: job.path, kind: 'music', name: job.name, song: { ...loops.songs[job.name], biome: job.name }, origin: ELEVEN, channels: 2, loop: true });
         else push({ path: job.path, kind: 'music', job, name: job.name, channels: 2, loop: true });
     }
     // masters of groups that no recipe knows (engine.backfire, tyre.roll, amb.crowd ...) come last
     for (const [mp, entry] of Object.entries(masters?.files ?? {})) if (!seen.has(mp)) push(masterFile(mp, entry.group ? { group: entry.group } : { car: entry.car, layer: entry.layer }));
     for (const [name, entry] of overrides) if (!files.some(file => file.override && file.group === name)) fail(`sources.json: override ${name} is replaced by ElevenLabs masters; remove it and its source`);
-    return { recipe, files, reg, overrides, songs, masters, loops };
+    return { recipe, files, reg, overrides, masters, loops };
 }
 
 // assets/aura-drift/audio/elevenlabs-masters.json: sfx and engine loops from 48 kHz WAV masters (source hash, generation id, prompt). Missing file = none.
@@ -119,11 +117,12 @@ async function loadMasters() {
     return data;
 }
 
-// assets/aura-drift/audio/elevenlabs-songs.json: menu, results, harbour and metro loops (intro, loop points, source hash). Missing file = none.
+// assets/aura-drift/audio/elevenlabs-songs.json: menu, results and the eight race loops (intro, loop points, source hash). Missing file = none.
 async function loadLoopSongs() {
     const text = await fs.readFile(loopSongsFile, 'utf8').catch(() => null);
     if (text === null) return null;
-    const data = JSON.parse(text), enc = data.encode ?? {}, paths = { menu: 'music/menu.ogg', results: 'music/results.ogg', harbour: 'music/harbour-song.ogg', metro: 'music/metro-song.ogg' };
+    const data = JSON.parse(text), enc = data.encode ?? {}, { BIOMES } = await registry();
+    const paths = { menu: 'music/menu.ogg', results: 'music/results.ogg', ...Object.fromEntries(BIOMES.map(biome => [biome, `music/${biome}-song.ogg`])) };
     if (data.version !== 1 || typeof data.origin !== 'string' || typeof data.license !== 'string') fail('elevenlabs-songs.json: version 1 with origin and license is required');
     if (!(enc.kbps >= 64 && enc.kbps <= 192) || !(enc.lufs < 0) || !(enc.peakDb <= 0)) fail('elevenlabs-songs.json: encode needs kbps (64-192), lufs and peakDb');
     for (const [name, song] of Object.entries(data.songs ?? {})) {
@@ -135,23 +134,6 @@ async function loadLoopSongs() {
     return data;
 }
 
-// assets/aura-drift/audio/yue2-songs.json: the generated race songs (prompt, source hash, encoder settings). Missing file = no songs.
-async function loadSongs(reg) {
-    const text = await fs.readFile(songsFile, 'utf8').catch(() => null);
-    if (text === null) return null;
-    const data = JSON.parse(text), biomes = new Set(reg.jobs().filter(job => job.type === 'music').map(job => job.biome));
-    if (data.version !== 1 || typeof data.origin !== 'string' || typeof data.license !== 'string') fail('yue2-songs.json: version 1 with origin and license is required');
-    const enc = data.encode ?? {};
-    if (!(enc.loopFade >= 1 && enc.loopFade <= 8) || !(enc.kbps >= 64 && enc.kbps <= 192) || !(enc.trimThresholdDb <= -30)) fail('yue2-songs.json: encode needs loopFade (1-8 s), kbps (64-192) and trimThresholdDb (<= -30)');
-    for (const [biome, song] of Object.entries(data.songs ?? {})) {
-        if (!biomes.has(biome)) fail(`yue2-songs.json: unknown biome "${biome}"`);
-        if (song.path !== `music/${biome}-song.ogg`) fail(`yue2-songs.json: ${biome} path must be music/${biome}-song.ogg`);
-        for (const key of ['track', 'title', 'style']) if (typeof song[key] !== 'string' || !song[key]) fail(`yue2-songs.json: ${biome}.${key} is required`);
-        if (!(song.bpm > 0) || !/^[0-9a-f]{64}$/.test(song.sourceSha256) || !(song.sourceBytes > 0)) fail(`yue2-songs.json: ${biome} needs bpm, sourceBytes and a hex sourceSha256`);
-    }
-    return data;
-}
-
 function buildManifest(plan, measured, hash) {
     const manifest = { version: 1, synth: hash, sfx: {}, engine: {}, music: {}, files: [], sources: plan.recipe.sources, overrides: plan.recipe.overrides };
     for (const file of plan.files) {
@@ -159,12 +141,9 @@ function buildManifest(plan, measured, hash) {
         const entry = { path: file.path, bytes: m.bytes, sha256: m.sha256, seconds: m.seconds, channels: file.channels, loop: !!file.loop, origin: file.source ?? file.origin ?? OWN };
         if (file.source) { entry.member = file.member; entry.license = LICENSE; } else if (file.master) {
             Object.assign(entry, { license: plan.masters.license, masterSha256: file.master.masterSha256, gainDb: m.gainDb, peakDb: m.peakDb });
-        } else if (file.loopSong) {
+        } else if (file.song) {
             const { title, bpm, sourceSha256, loopStartSample, loopEndSample, sampleRate } = file.song, enc = plan.loops.encode;
             Object.assign(entry, { license: plan.loops.license, title, bpm, sourceSha256, sourceSeconds: m.sourceSeconds, loopStart: round(loopStartSample / sampleRate), loopEnd: round(loopEndSample / sampleRate), loopStartSample, loopEndSample, kbps: enc.kbps, gainDb: m.gainDb, lufs: m.lufs, peakDb: m.peakDb });
-        } else if (file.song) {
-            const { title, style, bpm, sourceSha256 } = file.song, enc = plan.songs.encode;
-            Object.assign(entry, { license: plan.songs.license, title, style, bpm, sourceSha256, sourceSeconds: m.sourceSeconds, loopFade: enc.loopFade, kbps: enc.kbps, gainDb: m.gainDb, lufs: m.lufs, peakDb: m.peakDb });
         } else entry.license = OWN;
         manifest.files.push(entry);
         if (file.kind === 'sfx') (manifest.sfx[file.group] ??= []).push(file.path);
@@ -205,13 +184,7 @@ async function check() {
     const describe = list => list.map(file => [file.path, file.origin ?? file.source ?? OWN, file.member ?? ''].join(' | ')).join('\n');
     const files = manifest.files ?? [];
     if (describe(files) !== describe(plan.files.map(file => ({ path: file.path, origin: file.source ?? file.origin ?? OWN, member: file.member })))) bad('manifest files do not match the planned output list');
-    for (const file of plan.files.filter(item => item.song && !item.loopSong)) { // the recorded prompt, source hash and encoder settings must be those of yue2-songs.json
-        const entry = files.find(item => item.path === file.path), enc = plan.songs.encode;
-        const want = { license: plan.songs.license, title: file.song.title, style: file.song.style, bpm: file.song.bpm, sourceSha256: file.song.sourceSha256, loopFade: enc.loopFade, kbps: enc.kbps };
-        for (const [key, value] of Object.entries(want)) if (entry?.[key] !== value) bad(`${file.path}: ${key} differs from yue2-songs.json (run --songs)`);
-        for (const key of ['sourceSeconds', 'gainDb', 'lufs', 'peakDb']) if (!Number.isFinite(entry?.[key])) bad(`${file.path}: ${key} is not recorded`);
-    }
-    for (const file of plan.files.filter(item => item.loopSong)) { // loop songs: title, tempo, loop points and the hash of the FLAC master come from elevenlabs-songs.json
+    for (const file of plan.files.filter(item => item.song)) { // loop songs: title, tempo, loop points and the hash of the FLAC master come from elevenlabs-songs.json
         const entry = files.find(item => item.path === file.path), song = file.song, enc = plan.loops.encode;
         const want = { license: plan.loops.license, title: song.title, bpm: song.bpm, sourceSha256: song.sourceSha256, loopStartSample: song.loopStartSample, loopEndSample: song.loopEndSample, kbps: enc.kbps };
         for (const [key, value] of Object.entries(want)) if (entry?.[key] !== value) bad(`${file.path}: ${key} differs from elevenlabs-songs.json (run --songs)`);
@@ -414,27 +387,24 @@ async function wavSha(file, expected, hint) {
 // ---- --songs: FLAC masters -> committed Ogg Vorbis, everything else in the pack stays byte for byte ----
 async function songs(dir) {
     const plan = await loadPlan();
-    if (!plan.songs && !plan.loops) fail('neither yue2-songs.json nor elevenlabs-songs.json exists');
+    if (!plan.loops) fail('assets/aura-drift/audio/elevenlabs-songs.json is missing');
     needFfmpeg();
     const prior = await priorManifest(), measured = new Map(prior.files.map(item => [item.path, item]));
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'aurago-drift-songs-'));
     try {
         const encoded = [];
         for (const file of plan.files.filter(item => item.song)) {
-            const loop = file.loopSong, name = file.song.biome, flac = path.resolve(dir, loop ? file.song.sourceFile : `${name}.flac`);
+            const name = file.song.biome, flac = path.resolve(dir, file.song.sourceFile);
             const bytes = await fs.readFile(flac).catch(() => null);
             if (!bytes) { console.log(`${name.padEnd(9)} no ${path.basename(flac)} in ${dir}: kept as committed`); continue; }
-            const hint = loop ? 'elevenlabs-songs.json' : 'yue2-songs.json';
-            if (bytes.length !== file.song.sourceBytes || sha256(bytes) !== file.song.sourceSha256) fail(`${flac} does not match ${hint} (expected ${file.song.sourceBytes} bytes, SHA-256 ${file.song.sourceSha256}); if the master is new, update both values first`);
+            if (bytes.length !== file.song.sourceBytes || sha256(bytes) !== file.song.sourceSha256) fail(`${flac} does not match elevenlabs-songs.json (expected ${file.song.sourceBytes} bytes, SHA-256 ${file.song.sourceSha256}); if the master is new, update both values first`);
             const dest = path.join(tmp, `${name}.ogg`);
-            const info = loop ? encodeLoopSong(flac, dest, tmp, plan.loops.encode, file.song) : encodeSong(flac, dest, tmp, plan.songs.encode), data = await fs.readFile(dest), seconds = durationOf(dest);
-            if (loop) {
-                if (info.seam > 6) fail(`${name}: the decoded loop seam is ${info.seam}x a typical step`);
-                if (Math.abs(info.decodedSamples - file.song.loopEndSample) > 1) fail(`${name}: the decoded file has ${info.decodedSamples} samples, expected ${file.song.loopEndSample}`);
-            }
+            const info = encodeLoopSong(flac, dest, tmp, plan.loops.encode, file.song), data = await fs.readFile(dest), seconds = durationOf(dest);
+            if (info.seam > 6) fail(`${name}: the decoded loop seam is ${info.seam}x a typical step`);
+            if (Math.abs(info.decodedSamples - file.song.loopEndSample) > 1) fail(`${name}: the decoded file has ${info.decodedSamples} samples, expected ${file.song.loopEndSample}`);
             measured.set(file.path, { bytes: data.length, sha256: sha256(data), seconds, ...info });
             encoded.push([dest, file.path]);
-            console.log(`${name.padEnd(9)} ${seconds.toFixed(3)} s, ${data.length} B, gain ${info.gainDb} dB, ${info.lufs} LUFS, decoded peak ${info.peakDb} dB${loop ? `, seam ${info.seam}x, ${info.decodedSamples} samples` : `, kept ${info.trimmed.join('-')} s`}`);
+            console.log(`${name.padEnd(9)} ${seconds.toFixed(3)} s, ${data.length} B, gain ${info.gainDb} dB, ${info.lufs} LUFS, decoded peak ${info.peakDb} dB, seam ${info.seam}x, ${info.decodedSamples} samples`);
         }
         if (!encoded.length) fail(`no master found in ${dir}`);
         await commit(plan, measured, prior, encoded);
@@ -473,11 +443,17 @@ async function masters(dir) {
     const prior = await priorManifest(), measured = new Map(prior.files.map(item => [item.path, item]));
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'aurago-drift-masters-'));
     try {
-        const encoded = [], enc = plan.masters.encode, list = plan.files.filter(item => item.master);
+        const encoded = [], kept = [], enc = plan.masters.encode, list = plan.files.filter(item => item.master);
         const worst = { seam: 0, name: '' };
         for (const file of list) {
             const wav = path.resolve(dir, file.path.replace(/\.ogg$/, '.wav'));
-            if (!await wavSha(wav, file.master.masterSha256, 'elevenlabs-masters.json')) fail(`Missing ${wav}`);
+            if (!await wavSha(wav, file.master.masterSha256, 'elevenlabs-masters.json')) {
+                // no master at hand: the committed file stays, provided it is the one encoded from the pinned master
+                const entry = measured.get(file.path), bytes = await fs.readFile(path.join(outDir, file.path)).catch(() => null);
+                if (entry?.masterSha256 !== file.master.masterSha256 || !bytes || sha256(bytes) !== entry.sha256) fail(`Missing ${wav} (the committed ${file.path} is not an encode of the pinned master)`);
+                kept.push(file.path);
+                continue;
+            }
             const dest = path.join(tmp, file.path.replace('/', '_')), info = encodeMaster(wav, dest, file.kind, enc, file.loop, file.master);
             if (file.loop) {
                 const wantSamples = Number(run('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=duration_ts', '-of', 'csv=p=0', wav]).trim());
@@ -489,7 +465,8 @@ async function masters(dir) {
             measured.set(file.path, { bytes: data.length, sha256: sha256(data), seconds: durationOf(dest), gainDb: info.gainDb, peakDb: info.peakDb });
             encoded.push([dest, file.path]);
         }
-        console.log(`${list.length} masters encoded, worst decoded loop seam ${worst.seam}x (${worst.name}), lowered: ${[...measured].filter(([p, m]) => !p.startsWith('music/') && m.gainDb < 0).map(([p, m]) => `${p} ${m.gainDb} dB`).join(', ') || 'none'}`);
+        if (!encoded.length) fail(`no master found in ${dir}`);
+        console.log(`${encoded.length} masters encoded, ${kept.length} kept as committed, worst decoded loop seam ${worst.seam}x (${worst.name}), lowered: ${[...measured].filter(([p, m]) => !p.startsWith('music/') && m.gainDb < 0).map(([p, m]) => `${p} ${m.gainDb} dB`).join(', ') || 'none'}`);
         await commit(plan, measured, prior, encoded);
     } finally {
         await fs.rm(tmp, { recursive: true, force: true });

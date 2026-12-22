@@ -213,7 +213,7 @@ func syncActivityTurnToKnowledgeGraph(kg *memory.KnowledgeGraph, turnID int64, d
 			continue
 		}
 		entityID = "activity_entity:" + entityID
-		if err := kg.AddNode(entityID, label, map[string]string{
+		if err := kg.AddNodeDeferred(entityID, label, map[string]string{
 			"type":       "activity_entity",
 			"source":     "activity_turn",
 			"session_id": sessionID,

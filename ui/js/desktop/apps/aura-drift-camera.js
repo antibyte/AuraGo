@@ -29,7 +29,7 @@
     /* Body height and length in metres, mirrored from ui/3d/aura-drift/cars-v2/manifest.json (a contract test compares them). Tall cars (Big Bertha,
        Softeis) would fill the middle of the screen and hide the road, so the seat rises and backs off with the height. */
     AD.CAR_VIEW = {
-        vektor: { h: 1.242, l: 4.605 }, kobalt: { h: 1.529, l: 4.872 }, lumen: { h: 1.294, l: 4.899 }, tundra: { h: 1.721, l: 4.109 }, softeis: { h: 3.009, l: 5.214 }, maehkoenig: { h: 2.404, l: 3.123 }, couch: { h: 2.04, l: 3.602 }, bertha: { h: 3.966, l: 5.849 }
+        vektor: { h: 1.344, l: 4.518 }, kobalt: { h: 1.529, l: 4.872 }, lumen: { h: 1.294, l: 4.899 }, tundra: { h: 1.721, l: 4.109 }, softeis: { h: 3.009, l: 5.214 }, maehkoenig: { h: 2.404, l: 3.123 }, couch: { h: 2.04, l: 3.602 }, bertha: { h: 3.966, l: 5.849 }
     };
 
     function worldVelocity(v) {
@@ -367,5 +367,12 @@
             }
         };
         return cam;
+    };
+
+    /* True for a ground point (x, z) that lies more than `margin` metres behind the eye. The heavy animated
+       models are not frustum culled (their bones move them), so their views ask here. */
+    AD.behindView = function (pose, x, z, margin) {
+        const e = pose.eye, t = pose.target || e, fx = t[0] - e[0], fz = t[2] - e[2];
+        return (x - e[0]) * fx + (z - e[2]) * fz < -margin * Math.hypot(fx, fz);
     };
 })();

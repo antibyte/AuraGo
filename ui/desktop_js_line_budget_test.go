@@ -38,7 +38,6 @@ func TestVirtualDesktopFirstPartyJSFilesStayBelowLineBudget(t *testing.T) {
 		// guards every other file again; each of these is due a split (remove the entry when it is below 1100).
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "audio-player-visualizer-2d.js")): true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "software-store.js")):             true,
-		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "synth-studio.js")):               true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "synth-studio-fx.js")):            true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "synth-studio-audio.js")):         true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "notes.js")):                      true,

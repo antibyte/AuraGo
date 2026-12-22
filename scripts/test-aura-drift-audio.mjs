@@ -32,7 +32,8 @@ export const AUDIO_GROUPS = [
     'ui.count', 'ui.go', 'ui.lap', 'ui.bank', 'whoosh', 'stinger.final_lap', 'stinger.disco', 'fanfare.win', 'fanfare.podium', 'fanfare.lose',
     'sting.near_miss', 'sting.style_bank', 'sting.drift_link', 'sting.cloak', 'sting.sector', 'sting.hit_confirm', 'sting.clean_lap', 'sting.hit_streak',
     'weather.thunder', 'weather.gust', 'weather.splash', 'weather.shift',
-    'amb.crowd', 'engine.backfire', 'engine.shift', 'engine.blowoff', 'tyre.roll', 'tyre.gravel', 'tyre.spray', 'air.rush'
+    'amb.crowd', 'engine.backfire', 'engine.shift', 'engine.blowoff', 'tyre.roll', 'tyre.gravel', 'tyre.spray', 'air.rush',
+    'pass.post', 'pass.bridge', 'pass.stand', 'kerb.rumble', 'nitro.ignite', 'firework.burst', 'confetti.pop', 'garage.light', 'photo.shutter'
 ];
 const LIMITS = { sfx: 7 * 1024 * 1024, engine: 2.5 * 1024 * 1024, music: 12.5 * 1024 * 1024, manifest: 192 * 1024 };
 const PATH_RE = /^(sfx|engine|music)\/[a-z0-9-]+\.ogg$/;
@@ -80,40 +81,30 @@ for (const car of CARS) {
 }
 ok(Object.keys(manifest.engine).length === CARS.length, 'engine map has extra cars');
 
-// ---- 4. music: aligned stems at the live score tempi ----
+// ---- 4. music: one looping song per biome, plus menu and results ----
 const musicSource = fs.readFileSync(path.join(root, 'ui/js/desktop/apps/aura-drift-music.js'), 'utf8');
-const tempoBlock = /const TEMPI = \{([\s\S]*?)\};/.exec(musicSource)?.[1] ?? '';
-const TEMPI = Object.fromEntries([...tempoBlock.matchAll(/(\w+):\s*(\d+)/g)].map(m => [m[1], Number(m[2])]));
-// Every biome plays ONE generated song: a single stereo looping file. Six are YuE2 Studio songs with a baked loop crossfade; menu, results, harbour and metro
-// are ElevenLabs loops with an intro and loop points. (The manifest format still allows a biome with three aligned stems; the runtime test below covers that shape.)
-const YUE_ORIGIN = 'YuE2 Studio (local generation)', ELEVEN = 'elevenlabs';
-const songRecord = JSON.parse(fs.readFileSync(path.join(root, 'assets/aura-drift/audio/yue2-songs.json'), 'utf8'));
+// Every biome plays ONE generated song: a single stereo looping file, an ElevenLabs loop with an intro and loop points like menu and results.
+// (The manifest format still allows a biome with three aligned stems; the runtime test below covers that shape.)
+const ELEVEN = 'elevenlabs';
 const loopRecord = JSON.parse(fs.readFileSync(path.join(root, 'assets/aura-drift/audio/elevenlabs-songs.json'), 'utf8'));
 const masterRecord = JSON.parse(fs.readFileSync(path.join(root, 'assets/aura-drift/audio/elevenlabs-masters.json'), 'utf8'));
-ok(songRecord.origin === YUE_ORIGIN && songRecord.license === 'unverified', 'yue2-songs.json: origin and the unverified licence must be recorded');
-ok(/NOT been verified/.test(songRecord.note) && /NOT been verified/.test(fs.readFileSync(path.join(audioDir, 'LICENSE.txt'), 'utf8')), 'the unverified model licence must be stated in yue2-songs.json and LICENSE.txt');
 ok(/ElevenLabs/.test(loopRecord.origin) && /ElevenLabs/.test(masterRecord.origin) && /paid plan/.test(loopRecord.origin + masterRecord.origin) && /ElevenLabs/.test(fs.readFileSync(path.join(audioDir, 'LICENSE.txt'), 'utf8')), 'the ElevenLabs origin must be stated in both pins and in LICENSE.txt');
+ok(Object.values(loopRecord.songs).every(song => song.prompt), 'every song pin records its prompt');
 ok(!/https?:\/\/|flow|account name/i.test(JSON.stringify(masterRecord.sources) + JSON.stringify(loopRecord.songs)), 'the pins must not carry URLs or flow ids');
-const songFiles = [];
 for (const biome of BIOMES) {
     const entry = byPath.get(manifest.music[biome]), want = `music/${biome}-song.ogg`, loopSong = loopRecord.songs[biome];
     ok(manifest.music[biome] === want && entry, `music ${biome}: expected the song entry "${want}", got ${JSON.stringify(manifest.music[biome])}`);
     ok(!manifest.files.some(f => new RegExp(`^music/${biome}-(bed|drive|peak)\\.ogg$`).test(f.path)), `music ${biome}: stems must be removed once the biome has a song`);
     if (!entry) continue;
-    songFiles.push(entry);
     ok(entry.channels === 2 && entry.loop === true, `music ${biome}: the song must be a stereo loop`);
     ok(entry.seconds >= 40 && entry.seconds <= 125, `music ${biome}: ${entry.seconds} s is not a plausible song length`);
     ok(entry.title && entry.bpm > 0 && /^[0-9a-f]{64}$/.test(entry.sourceSha256), `music ${biome}: the title, BPM and the master SHA-256 must be recorded`);
+    ok(loopSong, `music ${biome}: no pin in elevenlabs-songs.json`);
     if (loopSong) {
         ok(entry.origin === ELEVEN && entry.license === loopRecord.license, `music ${biome}: origin / license must be ElevenLabs`);
         ok(entry.bpm === loopSong.bpm && entry.sourceSha256 === loopSong.sourceSha256 && entry.title === loopSong.title, `music ${biome}: manifest and elevenlabs-songs.json disagree`);
         ok(entry.loopStartSample === loopSong.loopStartSample && entry.loopEndSample === loopSong.loopEndSample && Math.abs(entry.loopEnd - loopSong.loopEndSample / 44100) < 1e-5 && entry.loopStart >= 0 && entry.loopStart < entry.loopEnd, `music ${biome}: loop points are not recorded as in elevenlabs-songs.json`);
         ok(Math.abs(entry.seconds - entry.loopEnd) < 0.01, `music ${biome}: the file must end at the loop end`);
-    } else {
-        ok(TEMPI[biome] > 0 && entry.bpm === TEMPI[biome], `music ${biome}: no tempo in aura-drift-music.js or it differs from the song`);
-        ok(entry.origin === YUE_ORIGIN && entry.license === 'unverified', `music ${biome}: origin / license must be ${YUE_ORIGIN} / unverified`);
-        ok(entry.style && entry.bpm === songRecord.songs[biome]?.bpm && entry.sourceSha256 === songRecord.songs[biome]?.sourceSha256 && entry.style === songRecord.songs[biome]?.style, `music ${biome}: manifest and yue2-songs.json disagree`);
-        ok(entry.loopFade === 3.5 && entry.kbps >= 64 && Math.abs(entry.seconds - (entry.sourceSeconds - entry.loopFade)) <= 1, `music ${biome}: loop crossfade not recorded or the length does not fit master minus fade`);
     }
     ok(entry.lufs >= -17 && entry.lufs <= -15.5 && entry.peakDb <= -1 + 0.15 && Number.isFinite(entry.gainDb), `music ${biome}: recorded level ${entry.lufs} LUFS / ${entry.peakDb} dB / gain ${entry.gainDb} dB`);
 }
@@ -123,14 +114,14 @@ for (const name of ['menu', 'results']) {
     ok(entry && entry.lufs >= -17 && entry.lufs <= -15.5 && entry.peakDb <= -0.85, `music ${name}: recorded level ${entry?.lufs} LUFS / ${entry?.peakDb} dB`);
 }
 ok(Object.keys(manifest.music).length === BIOMES.length + 2, 'music map has unexpected entries');
-ok(Object.keys(songRecord.songs).length + Object.keys(loopRecord.songs).filter(k => BIOMES.includes(k)).length === BIOMES.length, 'yue2-songs.json and elevenlabs-songs.json together must describe one song per biome');
+ok(Object.keys(loopRecord.songs).length === BIOMES.length + 2, 'elevenlabs-songs.json must describe one song per biome plus menu and results');
 // ElevenLabs masters: every file pinned, the groups of the pins are exactly the manifest's ElevenLabs files, levels as recorded
 const elevenFiles = manifest.files.filter(f => f.origin === ELEVEN && !f.path.startsWith('music/'));
 ok(elevenFiles.length === Object.keys(masterRecord.files).length && elevenFiles.every(f => masterRecord.files[f.path]?.masterSha256 === f.masterSha256 && f.license === masterRecord.license), 'every ElevenLabs file of the manifest must be pinned in elevenlabs-masters.json with its master hash');
 for (const [file, entry] of Object.entries(masterRecord.files)) ok(entry.sources.every(name => masterRecord.sources[name]?.generation && masterRecord.sources[name]?.prompt), `${file}: generation id and prompt of every source must be recorded`);
 for (const group of ['amb.crowd', 'engine.backfire', 'engine.shift', 'engine.blowoff', 'tyre.roll', 'tyre.gravel', 'tyre.spray', 'air.rush']) ok((manifest.sfx[group] ?? []).length > 0, `new group ${group} missing`);
 for (const group of ['engine.backfire', 'engine.shift', 'engine.blowoff']) ok(manifest.sfx[group].length >= 2, `${group}: needs variants (a pop never sounds twice the same)`);
-for (const group of ['tyre.roll', 'tyre.gravel', 'tyre.spray', 'air.rush', 'amb.crowd']) ok(manifest.sfx[group].every(p => byPath.get(p).loop), `${group}: must be a loop`);
+for (const group of ['tyre.roll', 'tyre.gravel', 'tyre.spray', 'air.rush', 'amb.crowd', 'kerb.rumble']) ok(manifest.sfx[group].every(p => byPath.get(p).loop), `${group}: must be a loop`);
 ok(byPath.get(manifest.sfx['amb.crowd'][0]).channels === 2, 'amb.crowd must be stereo');
 
 // ---- 5. budgets ----
@@ -141,7 +132,7 @@ for (const file of manifest.files) {
     totals[file.path.split('/')[0]] += stat.size;
 }
 for (const key of Object.keys(totals)) ok(totals[key] <= LIMITS[key], `${key} total ${totals[key]} exceeds ${LIMITS[key]}`);
-ok(manifest.files.every(f => f.origin === 'own-synthesis' || f.origin === ELEVEN || (f.license === 'CC0-1.0' && manifest.sources.some(s => s.id === f.origin)) || (f.origin === YUE_ORIGIN && f.license === 'unverified' && /^music\/[a-z]+-song\.ogg$/.test(f.path))), 'every file is own synthesis, an ElevenLabs generation, a pinned CC0 source or one of the (licence-unverified) YuE2 race songs');
+ok(manifest.files.every(f => f.origin === 'own-synthesis' || f.origin === ELEVEN || (f.license === 'CC0-1.0' && manifest.sources.some(s => s.id === f.origin))), 'every file is own synthesis, an ElevenLabs generation or a pinned CC0 source');
 
 // ---- 6. decoded checks ----
 function decode(file, channels, rate = 44100) {
