@@ -99,6 +99,29 @@ End Try
 cancelled 80 Thread was cancelled
 ```
 
+## Starting and awaiting a task
+
+Declare a module-level `Async Function` with a return type of `Task(Of T)`. Calling the function starts the work and
+gives you a handle immediately. The body returns a value of type `T`. `Await` reads that value and resumes the caller
+after the work completes. A failure raises `ThreadError` at the wait. Use `Cancel()` on a pending task to cancel it.
+
+```basic title="Two steps on one worker"
+Async Function Twice(n As Integer) As Task(Of Integer)
+    Return n * 2
+End Function
+Async Function Compute(n As Integer) As Task(Of Integer)
+    Return Await Twice(n) + 1
+End Function
+Dim pending As Task(Of Integer) = Compute(21)
+Print "started"
+Print Await pending
+```
+
+The directly awaited local call to `Twice` runs on the same worker as `Compute`. The thread rules in this chapter
+apply to arguments, global snapshots and allowed operations. Keep device access and form updates on the main thread.
+To continue processing form events, poll `Done` between events and read the result only when ready. On close, cancel
+outstanding tasks and ignore any result that belongs to the closed form.
+
 ## What is copied
 
 When a thread starts, it receives a copy of each of its arguments, and a copy of each module-level variable that it reads. The copy is made at the start. Later changes do not reach it. The main program gets a copy of the result when it reads `Result`.

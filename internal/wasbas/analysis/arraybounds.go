@@ -432,12 +432,13 @@ func meetBlockParam(b *ir.Block, k int, p *ir.Value, preds []*ir.Block, visited 
 func extractStructNewBounds(v *ir.Value, dataWritten bool) *ArrayBound {
 	v = stripCopies(v)
 	if v == nil || v.Op != ir.OpStructNew || v.Heap == nil || v.Heap.Kind != ir.HArray ||
-		len(v.Args) != len(v.Heap.Fields) || len(v.Args) < 3 || len(v.Args)%2 != 1 {
+		len(v.Args) != len(v.Heap.Fields) || len(v.Args) < 4 || len(v.Args)%2 != 0 {
 		return nil
 	}
-	fields := make([]int32, len(v.Args)-1)
+	// Exclude the last flag from the dimension pairs.
+	fields := make([]int32, len(v.Args)-2)
 	total := int64(1)
-	for k := 1; k < len(v.Args); k++ {
+	for k := 1; k <= len(fields); k++ {
 		a := stripCopies(v.Args[k])
 		if a == nil || a.Op != ir.OpConstI32 {
 			return nil

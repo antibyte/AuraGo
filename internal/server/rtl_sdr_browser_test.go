@@ -79,6 +79,20 @@ func TestRTLSDRDesktopBrowser(t *testing.T) {
 	if page.MustEval(`()=>document.querySelector('.sdr-app').textContent.includes('rtlSdr.')`).Bool() {
 		t.Fatal("untranslated labels")
 	}
+	// Each decorative layer must resolve from the app's own resource set.
+	if failed := page.MustEval(`async()=>{
+		for (const [part,pseudo] of [['.sdr-plate'],['.sdr-header','::before'],['.sdr-stations','::after'],['.sdr-vfo-grip'],['.sdr-knob-cap']]) {
+			const bg=getComputedStyle(document.querySelector(part),pseudo).backgroundImage;
+			const src=bg.match(/url\("([^"]+)"\)/)?.[1];
+			if (!src || new URL(src).origin!==location.origin) return part;
+			const img=new Image();
+			img.src=src;
+			try { await img.decode(); } catch { return part; }
+		}
+		return '';
+	}`).Str(); failed != "" {
+		t.Fatalf("receiver artwork unavailable on %s", failed)
+	}
 	// The front panel fits its default window; only smaller windows scroll.
 	if !page.MustEval(`()=>{const main=document.querySelector('.sdr-app main');return main.scrollHeight<=main.clientHeight+1&&main.scrollWidth<=main.clientWidth+1}`).Bool() {
 		t.Fatalf("receiver panel overflows its default window: %s", page.MustEval(`()=>{const main=document.querySelector('.sdr-app main');return main.scrollWidth+'x'+main.scrollHeight+' in '+main.clientWidth+'x'+main.clientHeight}`).Str())
@@ -129,7 +143,13 @@ func TestRTLSDRDesktopBrowser(t *testing.T) {
 	}
 	page.MustElement(`[data-sdr-mini="open"]`).MustClick()
 	wait(`()=>!!document.querySelector('.sdr-app')`)
-	page.MustEval(`()=>{const input=document.querySelector('[data-sdr="frequency"]');input.value='107.4';input.dispatchEvent(new Event('change',{bubbles:true}));}`)
+	// Queue the edit immediately before the app handles the real click. A slow
+	// browser round trip between these actions can outlast the retune delay.
+	page.MustEval(`()=>document.querySelector('[data-action="stop"]').addEventListener('click',()=>{
+		const input=document.querySelector('[data-sdr="frequency"]');
+		input.value='107.4';
+		input.dispatchEvent(new Event('change',{bubbles:true}));
+	},{once:true, capture:true})`)
 	page.MustElement(`[data-action="stop"]`).MustClick()
 	wait(`()=>!RTLSDRRuntime.playing`)
 	page.MustEval(`async()=>await new Promise(resolve=>setTimeout(resolve,700))`)
@@ -163,6 +183,25 @@ func TestRTLSDRDesktopBrowser(t *testing.T) {
 	screenshot("-compact")
 	if !page.MustEval(`()=>{const app=document.querySelector('.sdr-app'), footer=app.querySelector('footer');return footer.getBoundingClientRect().bottom<=app.getBoundingClientRect().bottom+1&&app.scrollWidth<=481}`).Bool() {
 		t.Fatal("compact app overflows its footer or width")
+	}
+	// The panel scrolls vertically on phones. Its own scrollport must still fit
+	// the full frequency field, step selector and last mode key.
+	for _, width := range []int{390, 320} {
+		if !page.MustEval(`async width=>{
+			const app=document.querySelector('.sdr-app'), main=app.querySelector('main');
+			app.style.width=width+'px';
+			await new Promise(requestAnimationFrame);
+			const field=app.querySelector('[data-sdr="frequency"]');
+			const controls=app.querySelectorAll('.sdr-dial button, .sdr-step select, .sdr-keygroup .sdr-key');
+			const left=main.getBoundingClientRect().left;
+			return main.scrollWidth<=main.clientWidth+1 && field.scrollWidth<=field.clientWidth+1 &&
+				[...controls].every(el=>{
+					const box=el.getBoundingClientRect();
+					return box.width>0 && box.left>=left && box.right<=left+main.clientWidth+1;
+				});
+		}`, width).Bool() {
+			t.Fatalf("receiver controls clipped at %dpx", width)
+		}
 	}
 	page.MustEval(`()=>{document.body.dataset.theme='standard';const app=document.querySelector('.sdr-app');app.style.width='';app.style.height='';}`)
 	if errors := page.MustEval(`()=>JSON.stringify(sdrErrors)`).Str(); errors != "[]" {

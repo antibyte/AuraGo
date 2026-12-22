@@ -9,7 +9,6 @@
   'use strict';
 
   const PIECE_FILES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
-  const FILES = 'abcdefgh';
   const SQUARE = 0.055;
   const BOARD_SIZE = SQUARE * 8;
   const FRAME_WIDTH = 0.022;
@@ -41,7 +40,7 @@
   }
 
   const {
-    createGrainTexture, createGrainVariants, createStudioEnvironment, createCoordTexture,
+    createGrainTexture, createGrainVariants, createStudioEnvironment, createCoordLabels,
     createShadowTexture, createBackdropTexture, createWoodTable,
     SKINS, PIECE_MATERIALS, squareName, squareCoords, parsePosition, kingSquare
   } = window.ChessStage3D || {};
@@ -131,8 +130,6 @@
     boardGroup.add(pieceGroup);
     const markerGroup = new THREE.Group();
     boardGroup.add(markerGroup);
-    const coordGroup = new THREE.Group();
-    boardGroup.add(coordGroup);
 
     const squareGrain = createGrainVariants(THREE, 20, 5);
     squareGrain.forEach(ownTex);
@@ -248,47 +245,8 @@
       }
     }
 
-    const coordMeshes = [];
-    const coordGeom = new THREE.PlaneGeometry(FRAME_WIDTH * 0.72, FRAME_WIDTH * 0.72);
-    coordGeom.rotateX(-Math.PI / 2);
-
-    function rebuildCoordinates(colorStr, orientation) {
-      while (coordMeshes.length) {
-        const item = coordMeshes.pop();
-        coordGroup.remove(item.mesh);
-        item.material.dispose();
-        if (item.texture) item.texture.dispose();
-      }
-      /* The flat plane carries its texture top towards the camera, and the board
-         group turns a further half turn when black is at the bottom, so the
-         glyphs need the opposite half turn to read upright for the player. */
-      const rotY = orientation === 'b' ? 0 : Math.PI;
-      const rimCoord = (BOARD_SIZE + FRAME_WIDTH) / 2;
-      for (let i = 0; i < 8; i++) {
-        const fileChar = FILES[i].toUpperCase();
-        const fileTex = createCoordTexture(THREE, fileChar, colorStr);
-        if (fileTex) {
-          const mat = new THREE.MeshBasicMaterial({ map: fileTex, transparent: true, opacity: 0.9, depthWrite: false });
-          const zEdge = orientation === 'b' ? rimCoord : -rimCoord;
-          const m = new THREE.Mesh(coordGeom, mat);
-          m.position.set((3.5 - i) * SQUARE, frameTopY + 0.0006, zEdge);
-          m.rotation.y = rotY;
-          coordGroup.add(m);
-          coordMeshes.push({ mesh: m, material: mat, texture: fileTex });
-        }
-        const rankChar = String(i + 1);
-        const rankTex = createCoordTexture(THREE, rankChar, colorStr);
-        if (rankTex) {
-          const mat = new THREE.MeshBasicMaterial({ map: rankTex, transparent: true, opacity: 0.9, depthWrite: false });
-          const xEdge = orientation === 'b' ? -rimCoord : rimCoord;
-          const m = new THREE.Mesh(coordGeom, mat);
-          m.position.set(xEdge, frameTopY + 0.0006, (i - 3.5) * SQUARE);
-          m.rotation.y = rotY;
-          coordGroup.add(m);
-          coordMeshes.push({ mesh: m, material: mat, texture: rankTex });
-        }
-      }
-    }
+    const coordLabels = createCoordLabels(THREE, { square: SQUARE, board: BOARD_SIZE, rim: FRAME_WIDTH, y: frameTopY + 0.0006 });
+    boardGroup.add(coordLabels.group);
 
     let introTween = null;
     const controls = window.THREE.OrbitControls
@@ -371,7 +329,30 @@
       backdropTexture = createBackdropTexture(THREE, room);
       backdropMaterial.map = backdropTexture;
       backdropMaterial.color.setHex(backdropTexture ? 0xffffff : palette.floor);
-      rebuildCoordinates(palette.coord, orientationSide);
+      coordLabels.set(palette.coord, orientationSide);
+    }
+
+    /* -0.5 (left of the screen) .. 0.5 by where the piece stands on the board */
+    const panOf = (holder) => -holder.getWorldPosition(new THREE.Vector3()).x / (4 * SQUARE) * 0.5;
+    /* Capture duels and the classic strike (chess-3d-duel.js); never with reduced motion. */
+    const duel = window.ChessDuel && !reduced ? window.ChessDuel.create({
+      THREE: THREE, square: SQUARE, lift: PIECE_LIFT, scene: scene, camera: camera, renderer: renderer, controls: controls,
+      pieceGroup: pieceGroup, lights: { hemi: hemi, key: key, rim: rim }, backdrop: backdropMaterial,
+      getAudio: () => app.audio || null, isMuted: () => !!app.soundMuted, panOf: panOf,
+      onInterrupt: skipDuel,
+      /* the shot takes the camera from a finished intro glide, not from the middle of it */
+      beforeShot: () => { if (introTween) { introTween.update(1); introTween.duration = 0; introTween = null; } },
+      boardReady: () => state.built && !state.failed,
+      figureScenes: () => (state.figures ? state.figures.scenes() : [])
+    }) : null;
+
+
+    const boardBusy = () => !!((state.figures && state.figures.busy()) || (duel && duel.striking()));
+    /* A click or Escape ends the running duel at once: pieces, camera and light are where they belong. */
+    function skipDuel() {
+      if (!duel || !duel.active()) return;
+      if (state.figures) state.figures.finishAll();
+      duel.finish();
     }
 
     /* The victory cheer of the winning figures (chess-3d-queue.js). */
@@ -380,13 +361,15 @@
       ready: () => !state.disposed && !reduced && !!state.figures && state.loaded,
       /* Make sure the mating move itself is on its way, then ask whether it has been drawn. */
       prepare: () => { sync(); return state.built; },
-      isDrawn: () => { const current = snapshot(); return !!current && !current.review && current.fen === state.fen && !state.queue.length && !state.figures.busy(); }
+      holding: () => !!duel && duel.active(),
+      isDrawn: () => { const current = snapshot(); return !!current && !current.review && current.fen === state.fen && !state.queue.length && !boardBusy(); }
     });
     const stopCelebrate = cheer.stop;
     const celebrate = cheer.start;
 
     function clearPieceSet() {
       stopCelebrate();
+      if (duel) duel.cool();
       state.loadToken += 1;
       state.queue.length = 0;
       state.tail = null;
@@ -403,8 +386,8 @@
           getPieces: () => state.pieces,
           getAudio: () => app.audio || null,
           isMuted: () => !!app.soundMuted,
-          /* -0.5 (left of the screen) .. 0.5 by where the figure stands on the board */
-          panOf: (holder) => -holder.getWorldPosition(new THREE.Vector3()).x / (4 * SQUARE) * 0.5
+          panOf: panOf,
+          duel: duel
         });
         state.figures = set;
         set.load().then((ok) => {
@@ -414,6 +397,8 @@
           state.failed = false;
           state.built = false;
           if (state.ready) sync();
+          /* after the board: the duel pack never delays it */
+          if (duel) duel.load();
         });
         return;
       }
@@ -434,6 +419,7 @@
           state.failed = failed;
           state.built = false;
           if (state.ready) sync();
+          if (duel) duel.load();
         }
       };
       names.forEach((name) => loader.load(ASSET_BASE + name + '.glb', (gltf) => settle(name, gltf), undefined, () => settle(name, null)));
@@ -528,7 +514,7 @@
 
     function updateSelectedLift() {
       /* A move in flight owns the height of its piece; the lift waits for it. */
-      if (state.tweens.some((entry) => !entry.lift)) return;
+      if (state.tweens.some((entry) => !entry.lift) || (duel && duel.striking())) return;
       state.pieces.forEach((entry, sq) => {
         const targetY = (state.selected === sq && !reduced) ? (PIECE_LIFT + SELECT_LIFT) : PIECE_LIFT;
         const from = entry.mesh.position.y;
@@ -558,6 +544,7 @@
     /* keepCheer: the next queued move of the same game must not cancel a pending victory cheer. */
     function syncPieces(position, lastMove, keepCheer) {
       if (!keepCheer) stopCelebrate();
+      if (duel && duel.striking()) duel.finish();
       if (state.figures) { state.figures.finishAll(); state.figures.begin(position); }
       const previous = state.pieces;
       const next = new Map();
@@ -572,9 +559,20 @@
         const moving = previous.get(lastMove.from);
         const code = position.get(lastMove.to);
         if (moving && code && !live.has(moving)) {
-          const captured = previous.get(lastMove.to);
-          if (captured && captured !== moving && !(state.figures && state.figures.capture(captured))) removePiece(captured);
-          if (code === moving.code) {
+          let captured = previous.get(lastMove.to);
+          if (!captured && !state.figures && moving.code.toLowerCase() === 'p' && lastMove.from[0] !== lastMove.to[0]) {
+            /* en passant: the taken pawn stands beside the start square */
+            const beside = lastMove.to[0] + lastMove.from[1];
+            if (!position.has(beside)) captured = previous.get(beside);
+          }
+          const strike = !!(duel && !state.figures && captured && captured !== moving && state.built);
+          if (strike) strikePiece(moving, captured, lastMove.to, code, next);
+          else if (captured && captured !== moving && !(state.figures && state.figures.capture(captured))) removePiece(captured);
+          if (strike) {
+            live.add(captured);
+            live.add(moving);
+            if (code === moving.code) next.set(lastMove.to, moving);
+          } else if (code === moving.code) {
             animateTo(moving, lastMove.to);
             next.set(lastMove.to, moving);
             live.add(moving);
@@ -596,7 +594,9 @@
         if (next.has(name)) return;
         const entry = createPiece(code, name);
         if (!entry) return;
-        spawn(entry);
+        /* a piece promoted by a capture appears when the pawn has landed */
+        if (duel && duel.striking() && name === lastMove.to) entry.mesh.visible = false;
+        else spawn(entry);
         next.set(name, entry);
         live.add(entry);
       });
@@ -605,6 +605,23 @@
       });
       state.pieces = next;
       updateSelectedLift();
+    }
+
+    /* The classic set's capture: hop, slam, shards. The victim (and a promoting pawn)
+       leave the board inside the strike, not with this redraw. */
+    function strikePiece(moving, victim, to, code, next) {
+      if (moving.liftTween) moving.liftTween.duration = 0;
+      const promoting = code !== moving.code;
+      duel.strike({
+        attacker: moving, victim: victim, from: moving.mesh.position, target: squarePosition(to),
+        remove: () => removePiece(victim),
+        land: () => {
+          if (!promoting) return;
+          removePiece(moving);
+          const promoted = next.get(to);
+          if (promoted) promoted.mesh.visible = true;
+        }
+      });
     }
 
     /* The marks the board shows right now; the layer owns what they look like. */
@@ -646,6 +663,9 @@
       if (state.disposed) return;
       const current = snapshot();
       if (!current) return;
+      /* A new skin, a turned board or a review takes the stage from a running duel. */
+      if (duel && duel.active() && (current.skin !== state.skin || current.orientation !== state.coordSide
+        || (state.tail && current.review !== state.tail.review))) skipDuel();
       if (current.skin !== state.skin || current.orientation !== state.coordSide) {
         state.skin = current.skin;
         state.coordSide = current.orientation;
@@ -669,6 +689,7 @@
       if (current.pieceSet !== state.requestedSet) {
         state.requestedSet = current.pieceSet;
         state.queue.length = 0;
+        skipDuel(); /* before the pieces of a running duel go */
         state.pieces.forEach((entry) => removePiece(entry));
         state.pieces.clear();
         clearPieceSet();
@@ -703,8 +724,8 @@
         const position = parsePosition(current.fen);
         /* One more move of the same game while figures walk waits its turn; every
            other change (review, undo, new game, flip, set switch) shows at once. */
-        const later = !turned && state.figures && state.built && state.tail && !current.review && !state.tail.review
-          && state.queue.length < 2 && (state.figures.busy() || state.queue.length > 0)
+        const later = !turned && state.built && state.tail && !current.review && !state.tail.review
+          && state.queue.length < 2 && (boardBusy() || state.queue.length > 0)
           && window.ChessMoveQueue && window.ChessMoveQueue.isNextMove(state.tail.position, state.tail.fen, position, current.fen, current.lastMove);
         if (later) {
           state.queue.push({ position: position, lastMove: current.lastMove, checkSquare: current.checkSquare });
@@ -808,21 +829,24 @@
     let pointerDown = null;
     function onPointerDown(event) {
       if (event.button !== 0) return;
-      pointerDown = { x: event.clientX, y: event.clientY, time: performance.now() };
+      /* during a duel a click only skips; it never selects a square */
+      pointerDown = { x: event.clientX, y: event.clientY, time: performance.now(), skip: !!(duel && duel.active()) };
     }
 
     function onPointerUp(event) {
       if (event.button !== 0 || !pointerDown) return;
       const moved = Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y);
       const elapsed = performance.now() - pointerDown.time;
+      const skip = pointerDown.skip;
       pointerDown = null;
       if (moved > 7 || elapsed > 700) return;
+      if (skip) { skipDuel(); return; }
       const name = squareFromPointer(event);
       if (name) clickSquare(name);
     }
 
     function onPointerMove(event) {
-      if (pointerDown) return;
+      if (pointerDown || (duel && duel.active())) return;
       const current = snapshot();
       if (!current || current.review) {
         if (state.hovered) {
@@ -925,6 +949,7 @@
     }
 
     function resetCamera() {
+      skipDuel();
       state.userMoved = false;
       if (controls) controls.target.set(0, 0.02, 0);
       applyDefaultAngle();
@@ -938,8 +963,9 @@
       renderer.setSize(width, height);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      applyDefaultAngle();
-      fitCamera();
+      const fit = () => { applyDefaultAngle(); fitCamera(); };
+      /* during a shot the player's pose is refitted, and the shot carries on */
+      if (duel) duel.refit(fit); else fit();
     }
 
     if (typeof ResizeObserver !== 'undefined') {
@@ -952,24 +978,24 @@
       if (state.disposed) return;
       state.frame = window.requestAnimationFrame(render);
       if (document.hidden) return;
-      if (state.figures) {
-        const dt = Math.min(0.05, Math.max(0, (now - (state.lastFrame || now)) / 1000));
-        state.figures.update(dt);
-        state.lastFrame = now;
-        if (state.queue.length) {
-          if (!state.figures.busy()) advanceQueue();
-          else if ((state.queueWait += dt) > 12) state.figures.finishAll();
-        }
-      } else if (state.queue.length) {
-        state.queue.length = 0;
+      const dt = Math.min(0.05, Math.max(0, (now - (state.lastFrame || now)) / 1000));
+      state.lastFrame = now;
+      if (state.figures) state.figures.update(dt);
+      if (state.queue.length) {
+        if (!boardBusy()) advanceQueue();
+        /* a duel has its own, longer limit; the 12 s do not count while one runs */
+        else if (state.figures && !(duel && duel.active()) && (state.queueWait += dt) > 12) state.figures.finishAll();
       }
-      const active = state.tweens.filter((entry) => now - entry.start < entry.duration);
-      state.tweens = active;
-      active.forEach((entry) => {
+      /* every tween ends on 1, even after a stalled frame; duration 0 cancels */
+      state.tweens = state.tweens.filter((entry) => {
+        if (!entry.duration) return false;
         const progress = Math.min(1, (now - entry.start) / entry.duration);
         entry.update(progress);
+        return progress < 1;
       });
-      if (controls) controls.update();
+      /* a duel shot owns the camera; the controls would clamp it back */
+      if (duel) duel.update(dt);
+      if (controls && !(duel && duel.ownsCamera())) controls.update();
       if (markers) markers.update(now);
       renderer.render(scene, camera);
       /* The first frame compiles the shaders and can stall; the glide starts
@@ -991,7 +1017,10 @@
       sync: sync,
       resetCamera: resetCamera,
       figureSoundActive: function () { return !!(state.figures && state.loaded && state.built && state.figures.soundActive()); },
-      silence: function () { if (state.figures) state.figures.silence(); },
+      silence: function () { if (state.figures) state.figures.silence(); if (duel) duel.silence(); },
+      /* the running capture duel: { active, kind, t, phase, side } */
+      duel: function () { return duel ? duel.info() : { active: false, kind: '', t: 0, phase: '', side: 0 }; },
+      skipDuel: skipDuel,
       celebrate: celebrate,
       /* Inspection hooks for the browser test: where a square is on screen, and whether the board has caught up. */
       squareScreen: function (name) {
@@ -1004,7 +1033,7 @@
         return { x: rect.left + (ndc.x + 1) / 2 * rect.width, y: rect.top + (1 - ndc.y) / 2 * rect.height };
       },
       queued: function () { return state.queue.length; },
-      drawn: function () { return !state.queue.length && !(state.figures && state.figures.busy()); },
+      drawn: function () { return !state.queue.length && !boardBusy(); },
       celebrating: function () { return state.figures ? state.figures.celebrating() : 0; },
       celebratingSide: cheer.side,
       dispose: function () {
@@ -1019,15 +1048,12 @@
         renderer.domElement.removeEventListener('pointermove', onPointerMove);
         renderer.domElement.removeEventListener('pointerleave', onPointerLeave);
         if (markers) markers.dispose();
-        while (coordMeshes.length) {
-          const item = coordMeshes.pop();
-          coordGroup.remove(item.mesh);
-          item.material.dispose();
-          if (item.texture) item.texture.dispose();
-        }
+        coordLabels.dispose();
+        skipDuel();
         state.pieces.forEach((entry) => removePiece(entry));
         state.pieces.clear();
         clearPieceSet();
+        if (duel) duel.dispose();
         squares.forEach((mesh) => mesh.material.dispose());
         baseMaterial.dispose();
         frameMaterial.dispose();
@@ -1037,7 +1063,6 @@
         backdropMaterial.dispose();
         squareGeometry.dispose();
         padGeometry.dispose();
-        coordGeom.dispose();
         cornerGeom.dispose();
         filletRing.dispose();
         shadowGeometry.dispose();

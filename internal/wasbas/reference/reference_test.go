@@ -52,8 +52,8 @@ func noNulls(t *testing.T, path string, v any) {
 func TestDocumentShape(t *testing.T) {
 	body, _ := JSON("en")
 	for _, want := range []string{
-		`{"version":1,"lang":"en","keywords":["And","AndAlso","As",`,
-		`],"types":["Boolean","Byte","Double","Integer","Long","SByte","Short","Single","String","UShort"],"builtins":[{"name":"Len","aliases":[],"kind":"function","category":"string","doc":"Returns the number of UTF-16 code units in s.","example":"","suspends":false,"signatures":[{"label":"Len(s As String) As Integer","params":[{"name":"s","type":"String","optional":false,"default":""}],"returns":"Integer"}]},{"name":"Mid","aliases":["Mid$"],`,
+		`{"version":1,"lang":"en","keywords":["AddHandler","AddressOf","And","AndAlso","As",`,
+		`],"types":["Boolean","Byte","Char","Date","Decimal","Double","Integer","Long","SByte","Short","Single","String","UInteger","ULong","UShort"],"builtins":[{"name":"Len","aliases":[],"kind":"function","category":"string","doc":"Returns the number of UTF-16 code units in s.","example":"","suspends":false,"signatures":[{"label":"Len(s As String) As Integer","params":[{"name":"s","type":"String","optional":false,"default":""}],"returns":"Integer"}]},{"name":"Mid","aliases":["Mid$"],`,
 		`],"topics":[{"id":"program","title":"Program structure","keywords":["Print",`,
 		`{"name":"Erl","aliases":[],"kind":"statement","category":"control","doc":"Returns the number of the last numbered line at or before the statement that raised the error, or 0.","example":"","suspends":false,"dialect":"qb","signatures":[]}],"topics":[`,
 	} {
@@ -184,8 +184,8 @@ func TestJSONPerLanguageAndETag(t *testing.T) {
 
 func TestTopics(t *testing.T) {
 	want := []string{"program", "comments", "types", "dim", "const", "arrays", "type-blocks", "operators", "strings", "if", "select", "for", "do", "while", "exit-continue", "goto", "procedures", "data", "graphics", "game-loop", "sound",
-		"classes", "properties", "enums", "lambdas", "generics", "for-each", "exceptions", "threads", "devices", "particles", "llm", "ai", "speech", "narration", "vision", "qb", "on-error",
-		"qb-graphics", "qb-sound", "qb-files"}
+		"classes", "properties", "enums", "lambdas", "values", "resources", "async", "generics", "for-each", "exceptions", "threads", "devices", "particles", "llm", "ai", "speech", "narration", "vision", "qb", "on-error",
+		"qb-graphics", "qb-sound", "qb-files", "everyday-syntax", "designer-components"}
 	if len(topics) != len(want) {
 		t.Fatalf("%d topics, want %d", len(topics), len(want))
 	}

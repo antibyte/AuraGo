@@ -21,7 +21,7 @@ const version = 1
 
 // basicTypes lists the basic types in document order: the P1 types and the
 // small integer types of P4b-7.
-var basicTypes = []string{"Boolean", "Byte", "Double", "Integer", "Long", "SByte", "Short", "Single", "String", "UShort"}
+var basicTypes = []string{"Boolean", "Byte", "Char", "Date", "Decimal", "Double", "Integer", "Long", "SByte", "Short", "Single", "String", "UInteger", "ULong", "UShort"}
 
 // document is the reference document. Field order is the key order.
 type document struct {
@@ -196,6 +196,8 @@ func overloadSignature(b *builtins.Builtin, o builtins.Overload) signature {
 	}
 	if o.Result != nil {
 		s.Returns = o.Result.String()
+	} else if o.Target == "copyarray" {
+		s.Returns = "Array"
 	}
 	if len(parts) == 0 {
 		s.Label = b.Name + " As " + s.Returns

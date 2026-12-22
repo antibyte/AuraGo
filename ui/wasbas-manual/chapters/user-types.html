@@ -1,5 +1,6 @@
 <article class="wbm-chapter" data-chapter="user-types" data-part="language">
 <header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 19</p><h1 id="user-types">User-defined types</h1><p class="wbm-chapter-summary">Group related values under one name with Type, nest types, store them in arrays and pass them to procedures.</p></header>
+<p><code>With expression</code> evaluates its receiver once. Inside the block, <code>.Name</code> refers to a member of that receiver. Close it with <code>End With</code>. A new class instance can also be initialized with <code>New Box With {.Value = 3}</code>. Members are assigned in source order.</p>
 <p>A program often works with values that belong together. A point has an <code>x</code> and a <code>y</code>, a playing card has a rank and a
 suit, a monster has a name, a health value and a position. You can keep such values in separate variables, but then
 every procedure needs a long list of parameters, and nothing ties the parts together. A <em>user-defined type</em> groups
@@ -128,9 +129,8 @@ sum of x: 5</pre>
 <p>The statement <code>pts(0) = pts(3)</code> copies the whole point, so <code>pts(0)</code> holds 3 and 9 and does not change when <code>pts(3)</code> changes
 later. The index comes before the field: <code>pts(i).x</code> first picks the element and then its <code>x</code> field.</p>
 <h3 id="user-types--fixed-arrays-inside-a-type">Fixed arrays inside a type</h3>
-<p>A field can be an array too. Give its bounds in the declaration, as in <code>cells(1 To 3) As Integer</code>. A field array has
-fixed bounds, so the bounds must be constants. Empty brackets are a syntax error, and a bound that is a variable gives
-WB2109. The next example shows that an array inside a type is copied together with the rest of the value:</p>
+<p>A field can be an array too. Give its bounds in the declaration, as in <code>cells(1 To 3) As Integer</code>. Fixed bounds must be
+constants. A variable bound gives WB2109. The next example shows that an array inside a type is copied together with the rest of the value:</p>
 <figure class="wbm-example" data-example="user-types-5" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A fixed array inside a type</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The cells array belongs to the Board; copying a Board copies all of its cells</span>
@@ -156,12 +156,31 @@ b.cells(<span class="hl-num">2</span>) <span class="hl-op">=</span> <span class=
 </figure>
 <p>The copy in the second line has its own cells, so the zero in the second element of <code>b</code> does not reach <code>a</code>. <a class="wbm-xref" href="#ref-lbound" data-anchor="ref-lbound">LBound</a>
 and <a class="wbm-xref" href="#ref-ubound" data-anchor="ref-ubound">UBound</a> work on a field array just as they work on any array, and they return 1 and 3 here.</p>
-<p>A field array cannot change its size, because its bounds are part of the type. <a class="wbm-xref" href="#ref-redim" data-anchor="ref-redim">ReDim</a> does not apply to such a field,
-and the compiler reports a fixed-bounds array with WB2116.</p>
+<p>A fixed field keeps its bounds. <a class="wbm-xref" href="#ref-redim" data-anchor="ref-redim">ReDim</a> on it gives WB2116.</p>
+<h3 id="user-types--dynamic-arrays-inside-a-type">Dynamic arrays inside a type</h3>
+<p>Write <code>values() As Integer</code> or <code>values As Integer()</code> for a dynamic field. Assigning an array to the field shares
+its storage. Copying the record gives it independent fields. Use <a class="wbm-xref" href="#ref-copyarray" data-anchor="ref-copyarray">CopyArray</a> to copy one array explicitly.</p>
+<figure class="wbm-example" data-example="user-types-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Sharing and copying a dynamic field</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Type</span> SampleSet
+    values() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Dim</span> source <span class="hl-op">=</span> {<span class="hl-num">1</span>, <span class="hl-num">2</span>}
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> SampleSet, b <span class="hl-kw">As</span> SampleSet
+a.values <span class="hl-op">=</span> source
+b <span class="hl-op">=</span> a
+source(<span class="hl-num">0</span>) <span class="hl-op">=</span> <span class="hl-num">99</span>
+<span class="hl-kw">ReDim</span> <span class="hl-kw">Preserve</span> b.values(<span class="hl-num">3</span>)
+<span class="hl-kw">Print</span> a.values(<span class="hl-num">0</span>); b.values(<span class="hl-num">0</span>); <span class="hl-fn">UBound</span>(b.values)
+<span class="hl-kw">Erase</span> b.values
+<span class="hl-kw">Print</span> <span class="hl-fn">UBound</span>(a.values); <span class="hl-fn">UBound</span>(b.values)</code></pre>
+<pre class="wbm-output"> 99 1 3
+ 1-1</pre>
+</figure>
 <h2 id="user-types--copying-a-type">Copying a type</h2>
 <p>Assigning one variable of a type to another copies the whole value. The copy is independent of the original, and it
 includes every nested type and every array field. After <code>b = a</code>, a change to <code>b</code> does not show in <code>a</code>:</p>
-<figure class="wbm-example" data-example="user-types-6" data-mode="run">
+<figure class="wbm-example" data-example="user-types-7" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Assignment copies the whole value</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' After b = a, the two variables are independent copies</span>
 <span class="hl-kw">Type</span> <span class="hl-fn">Point</span>
@@ -185,7 +204,7 @@ pass the variable as a <code>ByRef</code> parameter, as the next section explain
 <p>A parameter of a type is passed <code>ByVal</code> by default. The procedure then works on a copy, and changes to the parameter
 do not reach the caller's variable. A parameter declared <code>ByRef</code> is the caller's variable itself, so changes show up
 at once:</p>
-<figure class="wbm-example" data-example="user-types-7" data-mode="run">
+<figure class="wbm-example" data-example="user-types-8" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">ByVal copies, ByRef shares</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A ByVal parameter gets a copy; a ByRef parameter is the caller's variable</span>
 <span class="hl-kw">Type</span> Counter
@@ -214,7 +233,7 @@ the value 2 and append two plus signs to the label.</p>
 <h2 id="user-types--returning-a-type-from-a-function">Returning a type from a function</h2>
 <p>A function can return a whole type value, with <a class="wbm-xref" href="#ref-return" data-anchor="ref-return">Return</a> or by assigning to the function's name, as a function returns
 any other value. The next program computes the midpoint of two points and returns it as a new point:</p>
-<figure class="wbm-example" data-example="user-types-8" data-mode="run">
+<figure class="wbm-example" data-example="user-types-9" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A function that returns a type</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Function can return a whole TYPE value</span>
 <span class="hl-kw">Type</span> <span class="hl-fn">Point</span>
@@ -242,7 +261,7 @@ middle <span class="hl-op">=</span> Midpoint(origin, target)
 <h2 id="user-types--variables-of-a-type-in-loops-and-procedures">Variables of a type in loops and procedures</h2>
 <p>A variable of a type that is declared in a loop starts again on every pass. The <code>Dim</code> inside the loop creates a new
 value each time, so the field does not keep its old number:</p>
-<figure class="wbm-example" data-example="user-types-9" data-mode="run">
+<figure class="wbm-example" data-example="user-types-10" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Fresh values in every pass</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Dim inside a loop starts again at zero on each pass</span>
 <span class="hl-kw">Type</span> Total
@@ -261,7 +280,7 @@ value each time, so the field does not keep its old number:</p>
 inside the loop when each pass needs a clean value.</p>
 <p>A variable declared at the top of the program is visible to every procedure of the program. A <code>Sub</code> can read and write
 its fields, which saves passing it as a parameter:</p>
-<figure class="wbm-example" data-example="user-types-10" data-mode="run">
+<figure class="wbm-example" data-example="user-types-11" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A global type variable in a Sub</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Sub reads and writes a module-level variable of a TYPE</span>
 <span class="hl-kw">Type</span> Settings
@@ -286,7 +305,7 @@ Chapter <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> ex
 <h2 id="user-types--common-mistakes">Common mistakes</h2>
 <p>The most common type error is a misspelled field name. The compiler reports it as WB2110, because the type has no field
 with that name:</p>
-<figure class="wbm-example" data-example="user-types-11" data-mode="error">
+<figure class="wbm-example" data-example="user-types-12" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A misspelled field</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: the field is named y, not Y, and the type has no field z</span>
 <span class="hl-kw">Type</span> <span class="hl-fn">Point</span>
@@ -300,7 +319,7 @@ p.z <span class="hl-op">=</span> <span class="hl-num">3</span></code></pre>
 <p>The same kind of error comes from a field declared without its type. Each field needs <code>As</code> and a type name, and a
 field without <code>As</code> is WB1029. Less obvious is a type declared inside a procedure. A type belongs to the program, so
 the compiler rejects a <code>Type</code> inside a <code>Sub</code> or a <code>Function</code> with WB1019:</p>
-<figure class="wbm-example" data-example="user-types-12" data-mode="error">
+<figure class="wbm-example" data-example="user-types-13" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A type inside a Sub</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: a Type can be declared at the top level of the program only</span>
 <span class="hl-kw">Sub</span> Demo()
@@ -317,7 +336,7 @@ with the dot.</p>
 <li><code>Type</code> and <code>End Type</code> declare a kind of value with named fields. <code>Dim</code> creates a variable of that kind.</li>
 <li>A field is read and written with a dot. A nested type adds one dot for each level.</li>
 <li>A new variable starts with every field at its default: 0, <code>False</code> or the empty text.</li>
-<li>A field array has fixed, constant bounds, and it is copied with the rest of the value.</li>
+<li>Fixed and dynamic array fields are copied with the rest of the value.</li>
 <li>Assignment copies a whole value, including nested types and array fields.</li>
 <li>A parameter is <code>ByVal</code> by default and gets a copy. <code>ByRef</code> passes the caller's variable.</li>
 <li>A function can return a type value, and an array can hold type values. Each element is its own value.</li>
@@ -337,7 +356,7 @@ multiplied by <code>factor</code>. Show that the original point is unchanged.</l
 <h2 id="user-types--solutions">Solutions</h2>
 <h3 id="user-types--exercise-1">Exercise 1</h3>
 <p>The fields are read and written with dots, one per field:</p>
-<figure class="wbm-example" data-example="user-types-13" data-mode="run">
+<figure class="wbm-example" data-example="user-types-14" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: a book record</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' One book with three fields</span>
 <span class="hl-kw">Type</span> Book
@@ -354,7 +373,7 @@ novel.rating <span class="hl-op">=</span> <span class="hl-num">4.5</span>
 </figure>
 <h3 id="user-types--exercise-2">Exercise 2</h3>
 <p>Each element of the array is a card. The index selects the element, and the dot selects its field:</p>
-<figure class="wbm-example" data-example="user-types-14" data-mode="run">
+<figure class="wbm-example" data-example="user-types-15" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: an array of cards</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Three cards in an array; print the suit of the card at index 2</span>
 <span class="hl-kw">Type</span> Card
@@ -374,7 +393,7 @@ hand(<span class="hl-num">2</span>).suit <span class="hl-op">=</span> <span clas
 <h3 id="user-types--exercise-3">Exercise 3</h3>
 <p>A <code>ByRef</code> parameter refers to the caller's variable, so the exchange changes the two cards that were passed in. It
 uses a temporary card to hold one of the values during the swap:</p>
-<figure class="wbm-example" data-example="user-types-15" data-mode="run">
+<figure class="wbm-example" data-example="user-types-16" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: swapping cards</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A Sub that exchanges two cards passed by reference</span>
 <span class="hl-kw">Type</span> Card
@@ -402,7 +421,7 @@ after: 1 spades, 12 hearts</pre>
 <h3 id="user-types--exercise-4">Exercise 4</h3>
 <p>A nested type has one field per point, so each point is reached with two dots. The side lengths come from the
 Pythagorean theorem, with <a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a>:</p>
-<figure class="wbm-example" data-example="user-types-16" data-mode="run">
+<figure class="wbm-example" data-example="user-types-17" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: the sides of a triangle</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A triangle made of three points; print two side lengths</span>
 <span class="hl-kw">Type</span> <span class="hl-fn">Point</span>
@@ -432,7 +451,7 @@ a to c: 3</pre>
 </figure>
 <h3 id="user-types--exercise-5">Exercise 5</h3>
 <p>The function reads the parameter as a copy, builds a new point and returns it. The original point is not changed:</p>
-<figure class="wbm-example" data-example="user-types-17" data-mode="run">
+<figure class="wbm-example" data-example="user-types-18" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: a scaled copy</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Return a point with both coordinates multiplied, and leave the original alone</span>
 <span class="hl-kw">Type</span> <span class="hl-fn">Point</span>

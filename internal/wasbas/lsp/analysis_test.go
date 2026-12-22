@@ -295,6 +295,41 @@ func TestCompletionScope(t *testing.T) {
 	}
 }
 
+func TestGeneratedNamesStayPrivate(t *testing.T) {
+	snap, doc := analyzeSource(t, `Class Resource
+    Public Sub Dispose()
+    End Sub
+End Class
+Async Function Twice(n As Integer) As Task(Of Integer)
+    Return n * 2
+End Function
+Using r As New Resource()
+    Print Await Twice(21)
+End Using
+`)
+	items := itemLabels(snap.scopeItems(fileIDOf(t, snap, doc), ""))
+	if _, ok := items["Twice"]; !ok {
+		t.Fatal("missing user-defined async function")
+	}
+	for name := range items {
+		if strings.HasPrefix(name, "$") {
+			t.Errorf("internal binding %s exposed in completion", name)
+		}
+	}
+}
+
+func TestModernLanguageCompletions(t *testing.T) {
+	for _, header := range []string{"", "'$DIALECT: QB\n"} {
+		snap, doc := analyzeSource(t, header+"Dim n As Integer\n")
+		items := itemLabels(snap.scopeItems(fileIDOf(t, snap, doc), ""))
+		for _, name := range []string{"Async", "Await", "Using", "Yield", "With", "Iterator", "AddHandler", "AddressOf", "Delegate", "UInteger", "Decimal", "IEnumerable", "Task"} {
+			if _, found := items[name]; found != (header == "") {
+				t.Errorf("completion %s with header %q present = %t", name, header, found)
+			}
+		}
+	}
+}
+
 func TestCompletionBuiltins(t *testing.T) {
 	snap, doc := analyzeSource(t, builtinSrc)
 	id := fileIDOf(t, snap, doc)

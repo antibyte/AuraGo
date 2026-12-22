@@ -19,6 +19,12 @@ import (
 // before the loop are used inside it.
 func (fs *fnState) forEach(s *ast.ForEachStmt) {
 	fi := fs.l.info.ForEach[s]
+	if fi != nil && fi.Visitor != nil {
+		producer, t := fs.object(s.In)
+		visitor, _ := fs.closure(fi.Visitor)
+		fs.callFunc(fs.l.closureDispatcher(t.(*types.Signature)), producer, visitor)
+		return
+	}
 	if fi == nil || fi.Var == nil {
 		panic(internalf("For Each without loop info"))
 	}

@@ -1,12 +1,12 @@
 <article class="wbm-chapter" data-chapter="types" data-part="language">
-<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 12</p><h1 id="types">Types and values</h1><p class="wbm-chapter-summary">Integer, Long, Single, Double, Boolean and String, their ranges, literals, suffixes, conversions and overflow.</p></header>
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 12</p><h1 id="types">Types and values</h1><p class="wbm-chapter-summary">How to choose a type, write literals and convert numbers, text, dates, optional values and tuples.</p></header>
 <p>Every value in a WasBas program has a type. The type decides how much memory a value takes, which values it can hold,
-what happens when a result is too large, and how the value prints. This chapter covers the six built-in types, the
+what happens when a result is too large, and how the value prints. This chapter covers the built-in types, the
 literals that create values of each type, the rules for converting one type into another, and what happens when a
 number grows beyond its range. Arrays and user-defined types are covered in <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a> and <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a>. The operators
 that combine these values are covered in <a class="wbm-xref" href="#operators" data-anchor="operators">operators</a>.</p>
 <h2 id="types--the-built-in-types">The built-in types</h2>
-<p>WasBas has six built-in types. Their names are written as they appear in a <code>Dim</code> statement.</p>
+<p>These common built-in types use the same names in declarations and procedure signatures.</p>
 <div class="wbm-table-wrap"><table class="wbm-table">
 <thead>
 <tr>
@@ -67,13 +67,74 @@ value, so some decimal fractions are not exact. The example in the section on Si
 <aside class="wbm-callout wbm-callout-note">
 <p class="wbm-callout-title">Note</p>
 <p>Four smaller whole-number types exist as well: <code>Byte</code> (0 to 255), <code>SByte</code> (-128 to 127), <code>Short</code> (-32768 to 32767)
-and <code>UShort</code> (0 to 65535). <code>CByte</code>, <code>CSByte</code>, <code>CShort</code> and <code>CUShort</code> convert a value to them. WasBas has no
-<code>UInteger</code> or <code>ULong</code> type; a <code>Dim</code> statement that names one of them is reported as WB2006, &quot;Unknown type&quot;.</p>
+and <code>UShort</code> (0 to 65535). <code>CByte</code>, <code>CSByte</code>, <code>CShort</code> and <code>CUShort</code> convert a value to them.</p>
 </aside>
+<h2 id="types--exact-numbers-characters-and-dates">Exact numbers, characters and dates</h2>
+<p>Choose a representation by the values you need to keep.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Type</th>
+<th>Example</th>
+<th>Range or meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>UInteger</code></td>
+<td><code>4294967295UI</code></td>
+<td>0 through 4294967295</td>
+</tr>
+<tr>
+<td><code>ULong</code></td>
+<td><code>18446744073709551615UL</code></td>
+<td>0 through 18446744073709551615</td>
+</tr>
+<tr>
+<td><code>Decimal</code></td>
+<td><code>19.95D</code></td>
+<td>Base ten, absolute value below 10^28, up to 28 fractional digits</td>
+</tr>
+<tr>
+<td><code>Char</code></td>
+<td><code>&quot;A&quot;c</code></td>
+<td>One Unicode scalar</td>
+</tr>
+<tr>
+<td><code>Date</code></td>
+<td><code>#2024-02-29#</code></td>
+<td>One calendar day, years 0001 through 9999</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use <code>D</code> on decimal literals to keep the arithmetic in base ten. Rounding at the 28th fractional place chooses the
+nearest value and rounds ties to even. Unsigned values must be whole and nonnegative. Use a valid calendar date in
+year-month-day order. A <code>Char</code> can represent a supplementary Unicode character. Two characters require a <code>String</code>.</p>
+<figure class="wbm-example" data-example="types-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Keeping cents</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> amount <span class="hl-kw">As</span> <span class="hl-type">Decimal</span> <span class="hl-op">=</span> <span class="hl-num">0.1</span>D <span class="hl-op">+</span> <span class="hl-num">0.2</span>D
+<span class="hl-kw">Dim</span> due <span class="hl-kw">As</span> <span class="hl-type">Date</span> <span class="hl-op">=</span> #<span class="hl-num">2024</span><span class="hl-op">-</span><span class="hl-num">02</span><span class="hl-op">-</span><span class="hl-num">29#</span>
+<span class="hl-kw">Print</span> amount
+<span class="hl-kw">Print</span> due <span class="hl-op">&lt;</span> #<span class="hl-num">2024</span><span class="hl-op">-</span><span class="hl-num">03</span><span class="hl-op">-</span><span class="hl-num">01#</span></code></pre>
+</figure>
+<h2 id="types--optional-values-and-tuples">Optional values and tuples</h2>
+<p>Append <code>?</code> to let a variable represent a missing value. <code>Nothing</code> clears it. Test <code>Is Nothing</code> or <code>HasValue</code> before
+reading <code>Value</code>. A present zero is distinct from a missing number. A tuple puts several typed fields into one value.
+Refer to those fields as <code>Item1</code>, <code>Item2</code> and so on. A tuple assignment copies the fields.</p>
+<figure class="wbm-example" data-example="types-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Reading a pair</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Caption(pair <span class="hl-kw">As</span> (<span class="hl-type">Integer</span>, <span class="hl-type">String</span>)) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Return</span> pair.Item2 <span class="hl-op">&amp;</span> pair.Item1
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>? <span class="hl-op">=</span> <span class="hl-kw">Nothing</span>
+<span class="hl-kw">Print</span> count <span class="hl-kw">Is</span> <span class="hl-kw">Nothing</span>
+count <span class="hl-op">=</span> <span class="hl-num">7</span>
+<span class="hl-kw">If</span> count.HasValue <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> Caption((count.Value, <span class="hl-str">&quot;item &quot;</span>))</code></pre>
+</figure>
 <h2 id="types--declaring-a-type">Declaring a type</h2>
 <p>A variable gets its type from the <code>As</code> clause of its <code>Dim</code> statement:</p>
 <pre class="wbm-syntax">Dim name <span class="wbm-opt">[As type]</span> <span class="wbm-opt">[= value]</span></pre>
-<figure class="wbm-example" data-example="types-1" data-mode="run">
+<figure class="wbm-example" data-example="types-3" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Declaring one variable of each basic type</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">3</span>
 <span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">5000000000</span>
@@ -96,7 +157,7 @@ True</pre>
 </figure>
 <p>A <code>Dim</code> statement may name several variables that share one type. The type after <code>As</code> applies to every name in the
 list:</p>
-<figure class="wbm-example" data-example="types-2" data-mode="run">
+<figure class="wbm-example" data-example="types-4" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Several names with one type</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> x, y, z <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 x <span class="hl-op">=</span> <span class="hl-num">1</span>: y <span class="hl-op">=</span> <span class="hl-num">2</span>: z <span class="hl-op">=</span> x <span class="hl-op">+</span> y
@@ -105,15 +166,15 @@ x <span class="hl-op">=</span> <span class="hl-num">1</span>: y <span class="hl-
 </figure>
 <p>When a <code>Dim</code> has an initializer and no <code>As</code> clause, WasBas takes the type from the initializer. A <code>Dim</code> with neither an
 <code>As</code> clause nor an initializer is an error, WB2009. The compiler cannot tell which type the variable should have.</p>
-<figure class="wbm-example" data-example="types-3" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example 12.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="types-5" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example 12.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> x
 <span class="hl-kw">Print</span> x</code></pre>
 <p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2009" data-anchor="wb-2009">WB2009</a>.</p>
 </figure>
 <p>With <code>Option Explicit Off</code> a name that is not declared at all becomes a <code>Double</code> variable at its first use. The option
 is described in <a class="wbm-xref" href="#structure" data-anchor="structure">structure</a>. The example below uses it only to show the type that such a name receives.</p>
-<figure class="wbm-example" data-example="types-4" data-mode="run">
+<figure class="wbm-example" data-example="types-6" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Undeclared names with Option Explicit Off</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Option</span> Explicit Off
 x <span class="hl-op">=</span> <span class="hl-num">7</span> <span class="hl-op">/</span> <span class="hl-num">2</span>
@@ -141,7 +202,7 @@ such as <code>Str$</code>, described in the reference entry <a class="wbm-xref" 
 </ul>
 <p>Hexadecimal, octal and binary literals start with <code>&amp;H</code>, <code>&amp;O</code> and <code>&amp;B</code>. Their digits are read as unsigned bits, so
 <code>&amp;HFF</code> is 255 and <code>&amp;HFFFFFFFF</code> is the <code>Long</code> value 4294967295, not -1.</p>
-<figure class="wbm-example" data-example="types-5" data-mode="run">
+<figure class="wbm-example" data-example="types-7" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Literal forms and their types</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-num">2147483647</span>
 <span class="hl-kw">Print</span> <span class="hl-num">2147483648</span>
@@ -161,8 +222,8 @@ such as <code>Str$</code>, described in the reference entry <a class="wbm-xref" 
 <p>A literal that is too large for its type is an error, WB2113. A literal may use the magnitude one past the largest
 value of its type only directly after a minus sign, so <code>-2147483648</code> and <code>-9223372036854775808</code> are accepted as the
 smallest values of their types. Without the minus sign the same magnitude is WB2113.</p>
-<figure class="wbm-example" data-example="types-6" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example 12.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="types-8" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example 12.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">3000000000</span>
 <span class="hl-kw">Print</span> i</code></pre>
 <p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2113" data-anchor="wb-2113">WB2113</a>.</p>
@@ -183,8 +244,8 @@ halves going to the even neighbour. The compiler warns with WB3101, &quot;rounds
 accept the conversion.</li>
 </ul>
 <p>Text and numbers never convert implicitly. Assigning a number to a <code>String</code> is WB2104, a type mismatch.</p>
-<figure class="wbm-example" data-example="types-7" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example 12.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="types-9" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example 12.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> big <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">5</span>
 <span class="hl-kw">Dim</span> small <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> big
 <span class="hl-kw">Print</span> small</code></pre>
@@ -193,7 +254,7 @@ accept the conversion.</li>
 <h3 id="types--explicit-conversion">Explicit conversion</h3>
 <p>The functions <code>CInt</code>, <code>CLng</code>, <code>CSng</code> and <code>CDbl</code> convert a value to the named type. <code>CInt</code> and <code>CLng</code> round to the nearest whole number, with halves going to the even neighbour. A value outside the range
 of the target type raises runtime error 6.</p>
-<figure class="wbm-example" data-example="types-8" data-mode="run">
+<figure class="wbm-example" data-example="types-10" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Explicit conversions with rounding</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(<span class="hl-num">2.5</span>)
 <span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(<span class="hl-num">3.5</span>)
@@ -218,8 +279,8 @@ False</pre>
 <code>n &lt;&gt; 0</code>. Comparisons are covered in <a class="wbm-xref" href="#operators" data-anchor="operators">operators</a>.</p>
 <p>The conversion <code>CInt</code> raises error 6 for the value 2147483647.5, which is slightly above the largest <code>Integer</code>. A value of
 2147483647.25 is still valid and gives 2147483647.</p>
-<figure class="wbm-example" data-example="types-9" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example 12.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="types-11" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example 12.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> d <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">2147483647.5</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(d)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-6" data-anchor="rt-6">Error 6</a>: Overflow.</p>
@@ -238,7 +299,7 @@ minus sign and no space.</li>
 uses E-notation, such as <code>1E+16</code> or <code>1E-6</code>.</li>
 <li><code>Single</code> values print the shortest text that identifies the stored value, so <code>0.1</code> as a <code>Single</code> prints as <code>0.1</code>.</li>
 </ul>
-<figure class="wbm-example" data-example="types-10" data-mode="run">
+<figure class="wbm-example" data-example="types-12" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Where Print changes to E-notation</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-num">1e15</span>
 <span class="hl-kw">Print</span> <span class="hl-num">1e16</span>
@@ -254,7 +315,7 @@ uses E-notation, such as <code>1E+16</code> or <code>1E-6</code>.</li>
 <h2 id="types--single-and-double-precision">Single and Double precision</h2>
 <p>A <code>Single</code> keeps about seven significant digits, and a <code>Double</code> keeps about fifteen. The same sum gives different results
 in the two types. The example below adds the decimal fractions 0.1 and 0.2 in both precisions.</p>
-<figure class="wbm-example" data-example="types-11" data-mode="run">
+<figure class="wbm-example" data-example="types-13" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Single and Double side by side</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> <span class="hl-num">0.1</span>
 <span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> <span class="hl-num">0.2</span>
@@ -271,7 +332,7 @@ the rounding error of binary arithmetic. The value 16777217 cannot be stored exa
 <h2 id="types--overflow">Overflow</h2>
 <p>Integer and Long arithmetic wraps around silently when the result leaves the range of the type. The default is
 <code>Option Checked Off</code>, which gives the wrapped value without any message.</p>
-<figure class="wbm-example" data-example="types-12" data-mode="run">
+<figure class="wbm-example" data-example="types-14" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Wrapping with Option Checked Off</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Option</span> Checked Off
 <span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2147483647</span>
@@ -284,8 +345,8 @@ a <span class="hl-op">+=</span> <span class="hl-num">1</span>
 </figure>
 <p>With <code>Option Checked On</code> the same overflow stops the program with runtime error 6, &quot;Overflow&quot;. The error is raised at the
 operation that overflowed, so no later statement runs.</p>
-<figure class="wbm-example" data-example="types-13" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example 12.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="types-15" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example 12.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Option</span> Checked <span class="hl-kw">On</span>
 <span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2147483647</span>
 a <span class="hl-op">+=</span> <span class="hl-num">1</span>
@@ -298,7 +359,7 @@ error 11, and a string longer than 16777216 code units raises error 7, &quot;Out
 <p>A <code>String</code> holds text as a sequence of UTF-16 code units. The function <code>Len</code> returns the number of code units, which is
 the number of characters for ordinary text. Strings are compared by code unit, so <code>&quot;abc&quot; &lt; &quot;abd&quot;</code> is <code>True</code>, and text
 joins with <code>&amp;</code>.</p>
-<figure class="wbm-example" data-example="types-14" data-mode="run">
+<figure class="wbm-example" data-example="types-16" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Length, joining and comparison</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;Wasm&quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">Len</span>(s)
@@ -313,20 +374,20 @@ True
 <h2 id="types--common-mistakes">Common mistakes</h2>
 <p>The most frequent type errors are a mismatch between a value and the variable it is stored in, and a literal that is
 too large for its type.</p>
-<figure class="wbm-example" data-example="types-15" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example 12.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="types-17" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example 12.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> label <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-num">5</span>
 <span class="hl-kw">Print</span> label</code></pre>
 <p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2104" data-anchor="wb-2104">WB2104</a>.</p>
 </figure>
-<figure class="wbm-example" data-example="types-16" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example 12.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
-<pre class="wbm-code"><code><span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> Decimal <span class="hl-op">=</span> <span class="hl-num">1</span>
+<figure class="wbm-example" data-example="types-18" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example 12.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> Decimall <span class="hl-op">=</span> <span class="hl-num">1</span>
 <span class="hl-kw">Print</span> b</code></pre>
 <p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2006" data-anchor="wb-2006">WB2006</a>.</p>
 </figure>
-<figure class="wbm-example" data-example="types-17" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example 12.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="types-19" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example 12.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Option</span> Checked <span class="hl-kw">On</span>
 <span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2000000000</span>
 total <span class="hl-op">=</span> total <span class="hl-op">+</span> total
@@ -335,7 +396,10 @@ total <span class="hl-op">=</span> total <span class="hl-op">+</span> total
 </figure>
 <h2 id="types--summary">Summary</h2>
 <ul>
-<li>WasBas has six built-in types: <code>Integer</code>, <code>Long</code>, <code>Single</code>, <code>Double</code>, <code>Boolean</code> and <code>String</code>.</li>
+<li><code>Integer</code> and <code>Long</code> are signed. <code>UInteger</code> and <code>ULong</code> hold nonnegative integers. <code>Single</code> and <code>Double</code> use
+binary floating point. Use <code>Decimal</code> for base-ten values.</li>
+<li><code>Char</code> holds one Unicode scalar, <code>String</code> holds text and <code>Date</code> holds a calendar day. Write <code>Integer?</code> for an
+optional integer or <code>(Integer, String)</code> for a pair.</li>
 <li><code>Dim</code> gives a variable its type with <code>As</code>, or takes it from the initializer. Without either, the declaration is WB2009.</li>
 <li>A whole number is an <code>Integer</code> when it fits in 32 bits, and a <code>Long</code> otherwise. A decimal point or an exponent makes a
 <code>Double</code>. The suffixes <code>%</code>, <code>&amp;</code>, <code>!</code> and <code>#</code> set the type of a literal.</li>
@@ -355,7 +419,7 @@ whole number warns.</li>
 </ol>
 <h2 id="types--solutions">Solutions</h2>
 <h3 id="types--exercise-1">Exercise 1</h3>
-<figure class="wbm-example" data-example="types-18" data-mode="run">
+<figure class="wbm-example" data-example="types-20" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A large Long</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">4000000000</span>
 <span class="hl-kw">Print</span> n
@@ -364,7 +428,7 @@ whole number warns.</li>
  8000000000</pre>
 </figure>
 <h3 id="types--exercise-2">Exercise 2</h3>
-<figure class="wbm-example" data-example="types-19" data-mode="run">
+<figure class="wbm-example" data-example="types-21" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Rounding halves to even</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(<span class="hl-op">-</span><span class="hl-num">0.5</span>)
 <span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(<span class="hl-num">0.5</span>)
@@ -377,14 +441,14 @@ whole number warns.</li>
 <h3 id="types--exercise-3">Exercise 3</h3>
 <p>The literal 2147483648 is one more than the largest <code>Integer</code>, so it is WB2113. Declaring the variable as <code>Long</code> keeps the
 value.</p>
-<figure class="wbm-example" data-example="types-20" data-mode="run">
+<figure class="wbm-example" data-example="types-22" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">The corrected declaration</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">2147483648</span>
 <span class="hl-kw">Print</span> i</code></pre>
 <pre class="wbm-output"> 2147483648</pre>
 </figure>
 <h3 id="types--exercise-4">Exercise 4</h3>
-<figure class="wbm-example" data-example="types-21" data-mode="run">
+<figure class="wbm-example" data-example="types-23" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Length and join</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;Hello&quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">Len</span>(word)
@@ -393,8 +457,8 @@ value.</p>
 Hello2</pre>
 </figure>
 <h3 id="types--exercise-5">Exercise 5</h3>
-<figure class="wbm-example" data-example="types-22" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example 12.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="types-24" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example 12.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Option</span> Checked <span class="hl-kw">On</span>
 <span class="hl-kw">Dim</span> big <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">9223372036854775807</span>
 big <span class="hl-op">+=</span> <span class="hl-num">1</span>

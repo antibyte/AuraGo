@@ -11,7 +11,7 @@ import (
 // L1 images preserve shared SSA references, including back edges. Fields are
 // positional, so incompatible changes to IR structs require a new version.
 // Only read images bound to the reviewed package digest, in a limited worker.
-const imageMagic = "WBIR\x01"
+const imageMagic = "WBIR\x02"
 const MaxImage = 4 << 20
 
 var errImage = errors.New("invalid WasBas server image")

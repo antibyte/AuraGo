@@ -37,7 +37,7 @@ func TestCanonicalSpelling(t *testing.T) {
 
 func TestKeywords(t *testing.T) {
 	kw := Keywords()
-	if len(kw) != 80 || kw[0] != "And" || kw[len(kw)-1] != "Xor" {
+	if len(kw) != 93 || kw[0] != "AddHandler" || kw[len(kw)-1] != "Yield" {
 		t.Fatalf("Keywords() = %v", kw)
 	}
 	if !sort.SliceIsSorted(kw, func(i, j int) bool { return strings.ToLower(kw[i]) < strings.ToLower(kw[j]) }) {

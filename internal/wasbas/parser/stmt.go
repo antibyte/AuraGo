@@ -70,7 +70,13 @@ func (p *parser) parseStmt() ast.Stmt {
 	if fn, ok := stmtParsers[t.Kind]; ok {
 		return fn(p)
 	}
+	if t.Kind == lexer.DOT && p.withName != "" {
+		return p.withMemberStmt()
+	}
 	if t.Kind == lexer.IDENT {
+		if isWord(t, "namespace") && p.peekKind(1) == lexer.IDENT {
+			return p.parseNamespace()
+		}
 		if isWord(t, "parallel") && p.peekKind(1) == lexer.FOR {
 			if p.singleLine > 0 {
 				p.errorAt(t.Span, "WB1027", "kind", "For")
@@ -200,6 +206,8 @@ func (p *parser) strayCloser(name string) ast.Stmt {
 		p.errorAt(t.Span, "WB1014", "closer", "ElseIf", "opener", name)
 	case lexer.CATCH, lexer.FINALLY:
 		p.errorAt(t.Span, "WB1014", "closer", tokenWord(t), "opener", name)
+	case lexer.END:
+		p.errorAt(t.Span, "WB1014", "closer", "End "+name, "opener", name)
 	default:
 		p.errorAt(t.Span, "WB1014", "closer", closerText(name), "opener", name)
 	}
@@ -239,6 +247,18 @@ func assignOp(k lexer.Kind) (ast.AssignOp, bool) {
 		return ast.AssignPow, true
 	case lexer.CATASSIGN:
 		return ast.AssignConcat, true
+	case lexer.ANDASSIGN:
+		return ast.AssignAnd, true
+	case lexer.ORASSIGN:
+		return ast.AssignOr, true
+	case lexer.XORASSIGN:
+		return ast.AssignXor, true
+	case lexer.MODASSIGN:
+		return ast.AssignMod, true
+	case lexer.SHLASSIGN:
+		return ast.AssignShl, true
+	case lexer.SHRASSIGN:
+		return ast.AssignShr, true
 	}
 	return 0, false
 }
@@ -248,6 +268,24 @@ func assignOp(k lexer.Kind) (ast.AssignOp, bool) {
 // declaration, an assignment, a call.
 func (p *parser) parseSimple() ast.Stmt {
 	t := p.cur()
+	if !p.qb && isWord(t, "with") && p.peekKind(1) != lexer.EQ && p.peekKind(1) != lexer.DOT && p.peekKind(1) != lexer.LPAREN && !p.eosAt(1) {
+		return p.parseWith()
+	}
+	if !p.qb && isWord(t, "async") && p.peekKind(1) == lexer.FUNCTION {
+		return p.asyncDecl()
+	}
+	if !p.qb && isWord(t, "iterator") && p.peekKind(1) == lexer.FUNCTION {
+		return p.iteratorDecl()
+	}
+	if p.iterator && isWord(t, "yield") && !p.eosAt(1) {
+		return p.yieldItem()
+	}
+	if !p.qb && isWord(t, "using") && (p.peekKind(1) == lexer.IDENT || p.peekKind(1) == lexer.NEW || p.peekKind(1) == lexer.ME) {
+		return p.parseUsing()
+	}
+	if s, ok := p.eventSyntax(); ok {
+		return s
+	}
 	if s, ok := p.unsupportedWord(); ok {
 		return s
 	}

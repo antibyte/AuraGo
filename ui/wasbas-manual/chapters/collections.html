@@ -426,6 +426,23 @@ Grace has 5 letters</pre>
 </figure>
 <p><code>Map</code> and <code>Set</code> cannot be walked directly. A <code>Map</code> gives its keys with <a class="wbm-xref" href="#cls-map-keys" data-anchor="cls-map-keys">Map.Keys</a> and its values with <a class="wbm-xref" href="#cls-map-values" data-anchor="cls-map-values">Map.Values</a>, and a <code>Set</code> gives its items with <a class="wbm-xref" href="#cls-set-tolist" data-anchor="cls-set-tolist">Set.ToList</a>. Each of those is a <code>List</code>, so <code>For Each</code> works on it. A <code>Queue</code> and a <code>Stack</code> have no <code>For Each</code> form either, because they hide their storage. Take items out of them with <code>Dequeue</code> or <code>Pop</code> instead.</p>
 <p>The walk and the body must agree on the type of the variable. <code>For Each who As String In crew</code> declares the variable as a <code>String</code>, and an item of another type is converted to it or is a compile error, as chapter <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a> explains for every <code>For Each</code>.</p>
+<h2 id="collections--producing-values-with-an-iterator">Producing values with an iterator</h2>
+<p>An <code>Iterator Function</code> returns <code>IEnumerable(Of T)</code>. A <code>For Each</code> loop starts the body and receives one value at each
+<code>Yield</code>. An early <code>Exit For</code> stops the producer before it can compute the next item and closes active <code>Using</code> blocks.
+In this example the producer reaches two of its hundred possible values.</p>
+<figure class="wbm-example" data-example="collections-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Produce only what the loop needs</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Iterator</span> <span class="hl-kw">Function</span> CountUp(limit <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> IEnumerable(Of <span class="hl-type">Integer</span>)
+    <span class="hl-kw">For</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> limit
+        <span class="hl-kw">Yield</span> i
+    <span class="hl-kw">Next</span> i
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> numbers <span class="hl-kw">As</span> IEnumerable(Of <span class="hl-type">Integer</span>) <span class="hl-op">=</span> CountUp(<span class="hl-num">100</span>)
+<span class="hl-kw">For</span> Each item <span class="hl-kw">As</span> <span class="hl-type">Integer</span> In numbers
+    <span class="hl-kw">Print</span> item
+    <span class="hl-kw">If</span> item <span class="hl-op">=</span> <span class="hl-num">2</span> <span class="hl-kw">Then</span> <span class="hl-kw">Exit</span> <span class="hl-kw">For</span>
+<span class="hl-kw">Next</span></code></pre>
+</figure>
 <h2 id="collections--equality-and-hashing">Equality and hashing</h2>
 <p>Some members compare items, and some look keys up. <code>Contains</code>, <code>IndexOf</code> and <code>Remove</code> on a list compare items for equality, and <code>Map</code> and <code>Set</code> compare keys in the same way. A <code>Map</code> or a <code>Set</code> also <em>hashes</em> its keys, which means it computes a number from each key to find the place where the key is stored. The rules are as follows.</p>
 <div class="wbm-table-wrap"><table class="wbm-table">
@@ -456,7 +473,7 @@ Grace has 5 letters</pre>
 </table></div>
 <p>A key of a <code>Map</code> and an item of a <code>Set</code> must be hashable. The hashable types are <code>Integer</code>, <code>Long</code>, <code>Single</code>, <code>Double</code>, <code>Boolean</code>, <code>String</code> and enums. A class, a <code>TYPE</code> such as <code>Vec2</code>, an array or a function value is not hashable, and the compiler reports the mistake as <a class="wbm-xref" href="#wb-2301" data-anchor="wb-2301">WB2301</a>, as the common mistakes section shows.</p>
 <p>The next program uses a <code>Double</code> key with two values that are equal. The result of <code>zero * 0</code> is -0, and it is the same key as 0:</p>
-<figure class="wbm-example" data-example="collections-11" data-mode="run">
+<figure class="wbm-example" data-example="collections-12" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Double keys: 0 and -0 are one key</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> byValue <span class="hl-kw">As</span> <span class="hl-kw">New</span> Map(Of <span class="hl-type">Double</span>, <span class="hl-type">String</span>)
 <span class="hl-kw">Dim</span> zero <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">1</span>
@@ -586,7 +603,7 @@ byValue(zero) <span class="hl-op">=</span> <span class="hl-str">&quot;zero&quot;
 </tbody>
 </table></div>
 <p>The operators work on the vectors as expected. <code>+</code> and <code>-</code> combine two vectors, <code>-</code> on one vector negates it, <code>*</code> and <code>/</code> scale a vector by a <code>Double</code>, and <code>=</code> and <code>&lt;&gt;</code> compare two vectors. Multiplication works in both orders, so <code>3 * a</code> and <code>a * 3</code> are the same. The next program uses the members and the operators:</p>
-<figure class="wbm-example" data-example="collections-12" data-mode="run">
+<figure class="wbm-example" data-example="collections-13" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Vectors with members and operators</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">3</span>, <span class="hl-num">4</span>)
 <span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">1</span>, <span class="hl-op">-</span><span class="hl-num">2</span>)
@@ -614,7 +631,7 @@ same True, differ True
 unit 1</pre>
 </figure>
 <p>The <code>Double</code> results print without a fraction when the fraction is 0, as <code>5</code> and <code>1</code> do above. A <code>Vec3</code> works in the same way, and <code>Cross</code> is the member that a <code>Vec2</code> does not have:</p>
-<figure class="wbm-example" data-example="collections-13" data-mode="run">
+<figure class="wbm-example" data-example="collections-14" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">The cross product of two Vec3 values</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> Vec3 <span class="hl-op">=</span> Vec3(<span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
 <span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> Vec3 <span class="hl-op">=</span> Vec3(<span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span>)
@@ -625,7 +642,7 @@ unit 1</pre>
 dot of Vec3 2</pre>
 </figure>
 <p>A <code>Vec2</code> or a <code>Vec3</code> can be an item of a <code>List</code>, and <code>Contains</code> and <code>IndexOf</code> compare the vectors with their <code>=</code> operator:</p>
-<figure class="wbm-example" data-example="collections-14" data-mode="run">
+<figure class="wbm-example" data-example="collections-15" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Vectors in a list</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> points <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of Vec2)
 points.Add(Vec2(<span class="hl-num">1</span>, <span class="hl-num">2</span>))
@@ -642,7 +659,7 @@ moved: 4,5</pre>
 <h2 id="collections--common-mistakes">Common mistakes</h2>
 <h3 id="collections--a-key-that-is-not-in-the-map">A key that is not in the map</h3>
 <p>Reading a missing key stops the program with runtime error 9, &quot;Subscript out of range&quot;. The output before the error stays:</p>
-<figure class="wbm-example" data-example="collections-15" data-mode="runtime-error">
+<figure class="wbm-example" data-example="collections-16" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Reading a key that is not in the map</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> ages <span class="hl-kw">As</span> <span class="hl-kw">New</span> Map(Of <span class="hl-type">String</span>, <span class="hl-type">Integer</span>)
 ages(<span class="hl-str">&quot;ann&quot;</span>) <span class="hl-op">=</span> <span class="hl-num">31</span>
@@ -655,7 +672,7 @@ ages(<span class="hl-str">&quot;ann&quot;</span>) <span class="hl-op">=</span> <
 <p>Check the key with <code>ContainsKey</code> first, or read it with <code>GetOrDefault</code> and a fallback value, as the map example above does with <code>&quot;plum&quot;</code>.</p>
 <h3 id="collections--an-empty-queue">An empty queue</h3>
 <p>Taking an item from an empty <code>Queue</code> or <code>Stack</code> stops the program with runtime error 5, &quot;Illegal function call&quot;. Test <code>Count</code> before the take:</p>
-<figure class="wbm-example" data-example="collections-16" data-mode="runtime-error">
+<figure class="wbm-example" data-example="collections-17" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Taking from an empty queue</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> jobs <span class="hl-kw">As</span> <span class="hl-kw">New</span> Queue(Of <span class="hl-type">String</span>)
 jobs.Enqueue(<span class="hl-str">&quot;wash&quot;</span>)
@@ -668,7 +685,7 @@ jobs.Enqueue(<span class="hl-str">&quot;wash&quot;</span>)
 <p>A loop that takes items until the collection is empty tests <code>Count &gt; 0</code> at the top, as the <code>Do While</code> loop in the exercises does.</p>
 <h3 id="collections--for-each-over-a-set">For Each over a set</h3>
 <p>A <code>Set</code> has a <code>Count</code> but no way to read an item by its position, so <code>For Each</code> cannot walk it directly. The compiler reports <a class="wbm-xref" href="#wb-2129" data-anchor="wb-2129">WB2129</a>:</p>
-<figure class="wbm-example" data-example="collections-17" data-mode="error">
+<figure class="wbm-example" data-example="collections-18" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Walking a set with For Each</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> tags <span class="hl-kw">As</span> <span class="hl-kw">New</span> Set(Of <span class="hl-type">String</span>)
 tags.Add(<span class="hl-str">&quot;red&quot;</span>)
@@ -680,7 +697,7 @@ tags.Add(<span class="hl-str">&quot;red&quot;</span>)
 <p>Walk <code>tags.ToList()</code> instead, which gives a <code>List</code> with the same items in insertion order.</p>
 <h3 id="collections--a-class-as-a-key">A class as a key</h3>
 <p>A class object is not hashable, so a <code>Map</code> or a <code>Set</code> of class objects is an error. The compiler reports <a class="wbm-xref" href="#wb-2301" data-anchor="wb-2301">WB2301</a> at the declaration, because the error is inside the instance of the <code>Map</code> class for the key type:</p>
-<figure class="wbm-example" data-example="collections-18" data-mode="error">
+<figure class="wbm-example" data-example="collections-19" data-mode="error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A class as a Map key</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Cell
     Public Row <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -713,7 +730,7 @@ tags.Add(<span class="hl-str">&quot;red&quot;</span>)
 <h2 id="collections--solutions">Solutions</h2>
 <h3 id="collections--exercise-1">Exercise 1</h3>
 <p>The comparison <code>p - q</code> sorts the numbers in ascending order:</p>
-<figure class="wbm-example" data-example="collections-19" data-mode="run">
+<figure class="wbm-example" data-example="collections-20" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: sorting five numbers</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> nums <span class="hl-kw">As</span> <span class="hl-kw">New</span> List(Of <span class="hl-type">Integer</span>)
 nums.Add(<span class="hl-num">5</span>)
@@ -731,7 +748,7 @@ nums.Sort(<span class="hl-kw">Function</span>(p, q) p <span class="hl-op">-</spa
 </figure>
 <h3 id="collections--exercise-2">Exercise 2</h3>
 <p>The set keeps the letters once, in the order in which they were first added:</p>
-<figure class="wbm-example" data-example="collections-20" data-mode="run">
+<figure class="wbm-example" data-example="collections-21" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: distinct letters</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;mississippi&quot;</span>
 <span class="hl-kw">Dim</span> letters <span class="hl-kw">As</span> <span class="hl-kw">New</span> Set(Of <span class="hl-type">String</span>)
@@ -749,7 +766,7 @@ first letter: m</pre>
 <p>Note that <code>letters.Add(ch) And first = &quot;&quot;</code> calls <code>Add</code> in every pass. The <code>And</code> operator does not stop early, and <code>first</code> is set only once, in the first pass.</p>
 <h3 id="collections--exercise-3">Exercise 3</h3>
 <p>The map adds 1 to the count of each word. <code>GetOrDefault</code> gives 0 for a word that has not been counted yet:</p>
-<figure class="wbm-example" data-example="collections-21" data-mode="run">
+<figure class="wbm-example" data-example="collections-22" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: counting words</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> counts <span class="hl-kw">As</span> <span class="hl-kw">New</span> Map(Of <span class="hl-type">String</span>, <span class="hl-type">Integer</span>)
 <span class="hl-kw">For</span> Each word <span class="hl-kw">As</span> <span class="hl-type">String</span> In {<span class="hl-str">&quot;the&quot;</span>, <span class="hl-str">&quot;cat&quot;</span>, <span class="hl-str">&quot;and&quot;</span>, <span class="hl-str">&quot;the&quot;</span>, <span class="hl-str">&quot;hat&quot;</span>}
@@ -762,7 +779,7 @@ dog: 0</pre>
 </figure>
 <h3 id="collections--exercise-4">Exercise 4</h3>
 <p>The queue serves its items in the order in which they were added, and <code>Count</code> shows how many are left:</p>
-<figure class="wbm-example" data-example="collections-22" data-mode="run">
+<figure class="wbm-example" data-example="collections-23" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: a print queue</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> printer <span class="hl-kw">As</span> <span class="hl-kw">New</span> Queue(Of <span class="hl-type">String</span>)
 printer.Enqueue(<span class="hl-str">&quot;report&quot;</span>)
@@ -779,7 +796,7 @@ jobs left: 0</pre>
 </figure>
 <h3 id="collections--exercise-5">Exercise 5</h3>
 <p>The stack gives the words back in the reverse order of the pushes:</p>
-<figure class="wbm-example" data-example="collections-23" data-mode="run">
+<figure class="wbm-example" data-example="collections-24" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: a stack of words</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Dim</span> words <span class="hl-kw">As</span> <span class="hl-kw">New</span> Stack(Of <span class="hl-type">String</span>)
 words.Push(<span class="hl-str">&quot;one&quot;</span>)
@@ -795,7 +812,7 @@ words.Push(<span class="hl-str">&quot;three&quot;</span>)
 </figure>
 <h3 id="collections--exercise-6">Exercise 6</h3>
 <p>The function keeps the greatest length it has seen so far. The lengths are 5, about 1.41 and 6, so the result is 6:</p>
-<figure class="wbm-example" data-example="collections-24" data-mode="run">
+<figure class="wbm-example" data-example="collections-25" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 6: the longest vector</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Function</span> Longest(points <span class="hl-kw">As</span> List(Of Vec2)) <span class="hl-kw">As</span> <span class="hl-type">Double</span>
     <span class="hl-kw">Dim</span> best <span class="hl-kw">As</span> <span class="hl-type">Double</span>
