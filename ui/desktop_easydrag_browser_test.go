@@ -41,7 +41,7 @@ func TestDesktopEasyDragBrowser(t *testing.T) {
 	page.MustElement(".ed-flow-card h3").MustClick()
 	s.wait(`()=>document.querySelectorAll('.ed-node').length===4 && document.querySelectorAll('.ed-edge').length===3`)
 	s.wait(`()=>document.querySelector('[data-ed-state]').textContent.length>0 && getComputedStyle(document.querySelector('.ed-empty')).display==='none'`)
-	s.wait(`()=>{const head=document.querySelector('.ed-head');const save=head.querySelector('[data-ed-save]');const test=head.querySelector('[data-ed-cmd="test"]');const publish=head.querySelector('[data-ed-cmd="publish"]');const rev=head.querySelector('[data-ed-pill-text]');return !!save && save.getClientRects().length>0 && !document.querySelector('.ed-foot [data-ed-save]') && !!test && !test.hidden && test.textContent.trim().length>0 && !!publish && publish.hidden && !!rev && rev.textContent.trim().length>0}`)
+	s.wait(`()=>{const head=document.querySelector('.ed-head');const save=head.querySelector('[data-ed-save]');const test=document.querySelector('.ed-dock [data-ed-cmd="test"]');const publish=head.querySelector('[data-ed-cmd="publish"]');const rev=head.querySelector('[data-ed-pill-text]');return !!save && save.getClientRects().length>0 && !document.querySelector('.ed-foot') && !head.querySelector('[data-ed-cmd="test"]') && !!test && !test.hidden && test.textContent.trim().length>0 && !!publish && publish.hidden && !!rev && rev.textContent.trim().length>0}`)
 	s.shot("editor-standard")
 	s.failOnPageErrors("open editor")
 	s.noRawKeys("editor")
@@ -85,8 +85,8 @@ func TestDesktopEasyDragBrowser(t *testing.T) {
 	// Autosave reaches the backend.
 	s.wait(`()=>{const s=edFixture.lastSave();return !!s && s.nodes.length===5}`)
 
-	// Keyboard model with 5 steps: the canvas and the zoom bar are the tab stops; a selected step's
-	// tools join them, and a focused tool shows its toolbar.
+	// Keyboard model with 5 steps: the canvas and the control bar are the tab stops; a selected step's
+	// six tools and the "+" of its output join them, and a focused tool shows its toolbar.
 	s.tabStops()
 
 	// A save the server answers with 500 leaves the draft offline (retried by itself); a refused
@@ -192,9 +192,9 @@ func TestDesktopEasyDragBrowser(t *testing.T) {
 	page.MustEval(`()=>document.querySelector('.ed-canvas').focus()`)
 	page.Keyboard.MustType(input.Escape)
 	s.wait(`()=>document.querySelector('.ed-runview-banner').hidden && !edFixture.editor().runView`)
-	// The palette is back, and the footer still names the last run once the run view is left.
+	// The palette is back, and the dock still names the last run once the run view is left.
 	s.wait(`()=>!document.querySelector('.ed-palette').classList.contains('is-collapsed') && document.querySelector('.ed-palette').inert===false && document.querySelector('.ed-rail [data-ed-cmd="palette"]').getAttribute('aria-disabled')==='false'`)
-	s.wait(`()=>!document.querySelector('[data-ed-last-run]').textContent.includes(edFixture.editor().t('easydrag.ui.home_never_ran'))`)
+	s.wait(`()=>!document.querySelector('[data-ed-last-run]').textContent.includes(edFixture.editor().t('easydrag.ui.dock_untested'))`)
 	s.pillEntry("runs")
 	s.wait(`()=>!document.querySelector('.ed-drawer')`)
 
@@ -287,18 +287,18 @@ func (s *easyDragSmoke) connections() {
 	s.failOnPageErrors("connections")
 }
 
-// tabStops counts the canvas's tab stops with 5 steps: without a selection the canvas and the four
-// zoom buttons (no card tools, no screen-reader list button), with one selected step its six tools
-// as well. A tool of an unselected card that gets the focus shows its toolbar.
+// tabStops counts the canvas's tab stops with 5 steps: without a selection the canvas and the five
+// control bar buttons; with one selected step also its six tools and the "+" of its output (no
+// screen-reader list button). A tool of an unselected card that gets the focus shows its toolbar.
 func (s *easyDragSmoke) tabStops() {
 	s.t.Helper()
 	page := s.page
 	stops := `(()=>{const c=document.querySelector('.ed-canvas');return [c,...c.querySelectorAll('button,[tabindex]')].filter(n=>n.tabIndex>=0 && !n.disabled && n.getClientRects().length>0 && getComputedStyle(n).visibility!=='hidden').length})()`
 	page.MustEval(`()=>document.querySelector('.ed-canvas').focus()`)
 	page.Keyboard.MustType(input.Escape)
-	s.wait(`()=>edFixture.editor().model.doc.nodes.length===5 && !document.querySelector('.ed-node.is-selected') && ` + stops + `===5`)
+	s.wait(`()=>edFixture.editor().model.doc.nodes.length===5 && !document.querySelector('.ed-node.is-selected') && ` + stops + `===6`)
 	page.Keyboard.MustType(input.ArrowRight)
-	s.wait(`()=>document.querySelectorAll('.ed-node.is-selected').length===1 && ` + stops + `===11`)
+	s.wait(`()=>document.querySelectorAll('.ed-node.is-selected').length===1 && ` + stops + `===13`)
 	page.MustEval(`()=>{window.__tool=document.querySelector('.ed-node:not(.is-selected) .ed-node-tool');window.__tool.focus();}`)
 	s.wait(`()=>document.activeElement===window.__tool && getComputedStyle(window.__tool.closest('.ed-node-tools')).opacity==='1'`)
 	s.shot("editor-tool-focus")
@@ -936,13 +936,13 @@ func (s *easyDragSmoke) phone() {
 	s.wait(`()=>document.querySelector('.ed-palette').classList.contains('is-collapsed')`)
 	s.wait(`()=>{const win=document.querySelector('.vd-window');return !!win && !win.classList.contains('vd-mobile-wide-window') && !document.querySelector('.ed-detail-portal') && win.getBoundingClientRect().width<=innerWidth+1}`)
 	s.wait(`()=>{const ed=edFixture.editor();const canvas=document.querySelector('.ed-canvas').getBoundingClientRect();const trigger=document.querySelector('.ed-node[data-node-id="n_zeitplan"]').getBoundingClientRect();return Math.abs(ed.view.zoom-0.86)<0.001 && Math.abs(trigger.left-canvas.left-48)<=1 && trigger.top>=canvas.top && trigger.bottom<=canvas.bottom}`)
-	// The footer keeps a short run status; the other items show icons, named for screen readers.
-	s.wait(`()=>{const run=document.querySelector('[data-ed-last-run]');const btn=run.parentElement;const texts=[...document.querySelectorAll('.ed-foot .ed-foot-text')];return getComputedStyle(run).display!=='none' && run.getBoundingClientRect().width>40 && btn.getAttribute('aria-label')===run.textContent && texts.length===1 && texts.every(x=>x.getBoundingClientRect().width<=1) && document.querySelector('.ed-head [data-ed-save]').getBoundingClientRect().width>40 && !!document.querySelector('[data-ed-cmd="issues"]').getAttribute('aria-label')}`)
+	// The dock keeps a short run status, named in full for screen readers; a saved draft says nothing on a phone.
+	s.wait(`()=>{const run=document.querySelector('[data-ed-last-run]');const btn=run.parentElement;const save=document.querySelector('.ed-head [data-ed-save]');return getComputedStyle(run).display!=='none' && run.getBoundingClientRect().width>40 && btn.getAttribute('aria-label').length>=run.textContent.length && save.classList.contains('ed-save--saved') && getComputedStyle(save).display==='none' && !!document.querySelector('[data-ed-cmd="issues"]').getAttribute('aria-label')}`)
 	s.wait(`()=>{
 		const head=document.querySelector('.ed-head');
 		const box=head.getBoundingClientRect();
 		const buttons=[...head.querySelectorAll('button')].filter(b=>!b.hidden && b.getClientRects().length);
-		return buttons.length>=6 && box.right<=innerWidth+1 && head.scrollWidth<=head.clientWidth+1 &&
+		return buttons.length>=3 && head.offsetHeight<=60 && box.right<=innerWidth+1 && head.scrollWidth<=head.clientWidth+1 &&
 			buttons.every(b=>{const r=b.getBoundingClientRect();return r.left>=box.left-1 && r.right<=box.right+1 && r.width>=24;});
 	}`)
 	s.settle()

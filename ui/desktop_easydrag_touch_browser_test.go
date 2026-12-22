@@ -430,8 +430,11 @@ func TestEasyDragTouchBoxSelect(t *testing.T) {
 // included, would take the press), not smaller than 24 px, and inside the canvas.
 func (s *easyDragSmoke) touchAssertTools(card string) {
 	s.t.Helper()
-	for _, tool := range []string{"add", "connect", "test", "disable", "duplicate", "delete"} {
+	for _, tool := range []string{"test", "disable", "duplicate", "connect", "delete", "more"} {
 		sel := card + ` [data-ed-node-tool="` + tool + `"]`
+		if tool == "more" {
+			sel = card + ` [data-ed-node-more]`
+		}
 		s.touchAssertHit(sel, s.touchCentre(sel))
 		size := s.page.MustEval(`sel=>{const r=document.querySelector(sel).getBoundingClientRect();return Math.min(r.width,r.height)}`, sel).Num()
 		if size < 24 {

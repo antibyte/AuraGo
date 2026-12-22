@@ -56,11 +56,8 @@
             '<button type="button" class="ed-icon-btn ed-back" data-ed-cmd="home" title="' + esc(t('easydrag.ui.back_home')) + '" aria-label="' + esc(t('easydrag.ui.back_home')) + '">' + ED.icons.of('back') + '</button>' +
             '<div class="ed-title"><input class="ed-title-input" data-ed-name maxlength="120" spellcheck="false" aria-label="' + esc(t('easydrag.ui.flow_name')) + '"><span class="ed-state" data-ed-state>' + ED.pill.markup() + '</span><span class="ed-foot-item ed-save" data-ed-save aria-live="polite"></span></div>' +
             '<div class="ed-head-actions">' +
-            // The Stop sits in a slot of fixed width: the controls beside it keep their place whether a run is going or not.
-            '<span class="ed-stop-slot" data-ed-stop-slot><button type="button" class="ed-btn ed-btn--danger" data-ed-cmd="cancel" aria-label="' + lab('flow.stop') + '" hidden>' + ED.icons.of('stop') + '<span>' + lab('flow.stop') + '</span></button></span>' +
-            '<button type="button" class="ed-btn" data-ed-cmd="test">' + ED.icons.of('test') + '<span>' + lab('flow.test') + '</span></button>' +
-            '<button type="button" class="ed-btn ed-btn--primary" data-ed-cmd="publish" hidden>' + ED.icons.of('publish') + '<span>' + lab('flow.publish') + '</span></button>' +
             '<div class="ed-head-history" role="group" data-ed-history-host></div>' +
+            '<button type="button" class="ed-btn ed-btn--primary" data-ed-cmd="publish" hidden>' + ED.icons.of('publish') + '<span>' + lab('flow.publish') + '</span></button>' +
             '<button type="button" class="ed-icon-btn" data-ed-cmd="more" aria-label="' + esc(t('easydrag.ui.more')) + '" title="' + esc(t('easydrag.ui.more')) + '">' + ED.icons.of('more') + '</button>' +
             '</div></header>' +
             '<div class="ed-runview-banner" role="status" hidden>' + ED.icons.of('runs') + '<span data-ed-runview-text></span>' +
@@ -75,11 +72,7 @@
             '<span class="ed-rail-spacer"></span>' +
             '<button type="button" class="ed-icon-btn" data-ed-cmd="keys" title="' + esc(t('easydrag.ui.keys_title')) + ' (?)">' + ED.icons.of('keys') + ED.icons.caption(t, 'keys') + '</button>' +
             '</nav></div>' +
-            '<footer class="ed-foot">' +
-            '<button type="button" class="ed-foot-item" data-ed-cmd="last-run"><span class="ed-last-mark" data-ed-last-dot></span><span data-ed-last-run></span></button>' +
-            '<span class="ed-foot-spacer"></span>' +
-            '<button type="button" class="ed-foot-item" data-ed-cmd="issues" aria-haspopup="dialog"><span data-ed-issues></span></button>' +
-            '</footer></div>');
+            ED.dock.markup(t, esc) + '</div>');
         const nameInput = el.querySelector('[data-ed-name]'); bag.add(ED.kit.limit(nameInput, { max: 120, counter: false, t }).detach);
         const body = el.querySelector('.ed-body');
         const banner = el.querySelector('.ed-runview-banner');
@@ -128,8 +121,10 @@
 
         // The header and the footer (name, state and revision chips, actions, save state, issues,
         // last run) render in easydrag-header.js. The run view's banner stays here; renderHeader calls it.
+        const dock = ED.dock.create({ ed, el, canvas, runs });
+        bag.add(dock.dispose);
         const headerView = ED.header.create({
-            ed, el, isBlock, canvas, runs, palette, publish, nameInput, bag, renderBanner,
+            ed, el, isBlock, canvas, runs, palette, publish, nameInput, bag, renderBanner, dock,
             isDisposed: () => disposed, lastRecord: () => lastRecord
         });
         const { renderHeader, renderSaveState, renderIssues, renderLastRun } = headerView;
@@ -425,7 +420,10 @@
 
         function moreMenu(anchor) {
             const r = anchor.getBoundingClientRect();
-            ctx.showContextMenu(r.left, r.bottom + 4, ED.actions.items(isBlock ? BLOCK_MORE_MENU : MORE_MENU, { host: ed }));
+            // A phone header has no room for Undo and Redo: they lead the menu there.
+            const width = el.getBoundingClientRect().width;
+            const lead = width > 0 && width <= 560 ? ['edit.undo', 'edit.redo', '-'] : [];
+            ctx.showContextMenu(r.left, r.bottom + 4, ED.actions.items(lead.concat(isBlock ? BLOCK_MORE_MENU : MORE_MENU), { host: ed }));
         }
 
         async function repairMission() {
@@ -631,6 +629,13 @@
         }));
 
         bag.listen(el, 'click', (event) => {
+            // The empty canvas's two quiet links (easydrag-canvas.js).
+            const link = event.target.closest('[data-ed-empty-link]');
+            if (link) {
+                if (link.dataset.edEmptyLink === 'templates') goHome({ section: 'templates' });
+                else if (authoring) authoring.open();
+                return;
+            }
             const b = event.target.closest('[data-ed-cmd]');
             if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true') return;
             const cmd = b.dataset.edCmd;
@@ -645,7 +650,7 @@
                 if (gateId && ED.approvals) ED.approvals.openRunReview(ed, gateId, { runId: ed.runView?.run.id, flowId: ed.flow.id, revision: ed.runView?.run.revision });
             }
             else if (cmd === 'rerun-viewed') rerunViewed();
-            else if (cmd === 'last-run') { if (ed.run || lastRecord) runs.toggleDrawer(true); renderHeader(); }
+            else if (cmd === 'result') { if (!dock.toggleResults() && (ed.run || lastRecord)) runs.toggleDrawer(true); renderHeader(); }
             else if (cmd === 'issues') publish.openIssues(b);
             else if (cmd === 'keys') ED.dialogs.shortcuts(ed);
             else if (cmd === 'palette') togglePalette();

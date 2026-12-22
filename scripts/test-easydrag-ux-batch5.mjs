@@ -626,11 +626,11 @@ export async function run(env) {
         const paused = pillKind(s.editor) === 'paused';
         const sheet = css();
         const narrow = sheet.slice(sheet.indexOf('@container (max-width: 560px)')).split(/\r?\n\}\r?\n/)[0];
-        eq('b5 V4 U13 phone: More is the same as wide, Test and the popover entry Runs work and Paused stays visible',
-            [wide.slice(0, 2), phone.slice(0, 2), phone.includes('runs_title') || phone.includes('test_draft'), drawer, testOpened, paused,
+        eq('b5 V4 U13 phone: More leads with Undo and Redo (the header has no room for them) and else is the same as wide; Test and the popover entry Runs work and Paused stays visible',
+            [wide.slice(0, 2), phone.slice(0, 5), phone.includes('runs_title') || phone.includes('test_draft'), drawer, testOpened, paused,
                 narrow.includes('[data-ed-cmd="runs"]') || narrow.includes('[data-ed-cmd="run-now"]') || narrow.includes('[data-ed-cmd="test"] { display: none; }'),
                 narrow.includes('.ed-state > :not('), narrow.includes('.ed-state { display: none; }'), s.h.logged],
-            [['run_now', 'versions_title'], ['run_now', 'versions_title'], false, true, 1, true, false, false, false, []]);
+            [['run_now', 'versions_title'], ['undo', 'redo', '|', 'run_now', 'versions_title'], false, true, 1, true, false, false, false, []]);
         s.editor.dispose();
     });
     // ── U7, U9, U11 ──

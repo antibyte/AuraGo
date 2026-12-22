@@ -80,7 +80,7 @@ func TestDesktopEasyDragUXBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	page.MustSetViewport(390, 844, 1, true)
-	s.wait(`()=>document.querySelector('.ed-app').getBoundingClientRect().width<=560 && getComputedStyle(document.querySelector('.ed-head-actions [data-ed-cmd="test"]')).display!=='none'`)
+	s.wait(`()=>document.querySelector('.ed-app').getBoundingClientRect().width<=560 && getComputedStyle(document.querySelector('.ed-dock [data-ed-cmd="test"]')).display!=='none'`)
 	page.MustElement(`[data-ed-cmd="more"]`).MustClick()
 	s.wait(`()=>{const ed=edFixture.editor();const items=[...document.querySelectorAll('.vd-context-menu .vd-context-item')].map(b=>b.textContent);return items.length>0 && !items.some(x=>x.includes(ed.t('easydrag.ui.runs_title'))) && !items.some(x=>x.includes(ed.t('easydrag.ui.test_draft')))}`)
 	page.MustEval(`()=>aurora.closeContextMenu()`)

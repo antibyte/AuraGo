@@ -1,5 +1,5 @@
-// EasyDrag editor header and footer: the flow name, the pill (easydrag-pill.js: the state, its popover),
-// the action buttons, the save state, the issues count and the last run. easydrag-editor.js
+// EasyDrag editor header and run dock: the flow name, the pill (easydrag-pill.js: the state, its popover),
+// the action buttons, the save state, the issues count and the last run (dock markup: easydrag-dock.js). easydrag-editor.js
 // creates it once per editor and keeps the run view (renderBanner), the commands and the bus wiring.
 (function () {
     'use strict';
@@ -31,21 +31,25 @@
         }
 
         // paintPrimary draws the one filled button (easydrag-pill.js, primaryOf): Test until the draft is tested, then Publish; none for a
-        // clean live flow. Both buttons keep their place in the row. Publish shows whenever there is something to publish (it is
+        // clean live flow, and none while a run goes or can be stopped (the dock's Test is then a quiet progress surface). Both buttons keep their place in the row. Publish shows whenever there is something to publish (it is
         // unavailable, not hidden, while a run goes or a past run is open); only the filled look moves, and only the filled button
         // carries data-ed-primary. The label names the number of changes when the server sent it, in both looks.
         function paintPrimary() {
             const p = ED.pill.primaryOf(ed);
+            const busy = runs.isRunning() || !el.querySelector('[data-ed-cmd="cancel"]').hidden;
+            const filled = busy ? 'none' : p.kind;
             const test = el.querySelector('[data-ed-cmd="test"]');
             const pub = el.querySelector('[data-ed-cmd="publish"]');
-            test.classList.toggle('ed-btn--primary', p.kind === 'test');
-            test.toggleAttribute('data-ed-primary', p.kind === 'test');
+            test.classList.toggle('ed-btn--primary', filled === 'test');
+            test.toggleAttribute('data-ed-primary', filled === 'test');
             pub.hidden = !p.show;
-            pub.classList.toggle('ed-btn--primary', p.kind === 'publish');
-            pub.toggleAttribute('data-ed-primary', p.kind === 'publish');
+            pub.classList.toggle('ed-btn--primary', filled === 'publish');
+            pub.toggleAttribute('data-ed-primary', filled === 'publish');
             const text = p.count ? ED.format.plural(t, 'easydrag.ui.publish_with_changes', p.count) : ED.actions.label('flow.publish', { host: ed });
             const span = pub.querySelector('span');
             if (span && span.textContent !== text) span.textContent = text;
+            // A phone shows the icon only: the name and the tooltip carry the words.
+            if (pub.getAttribute('aria-label') !== text) pub.setAttribute('aria-label', text);
         }
 
         function renderHeader() {
@@ -58,17 +62,18 @@
             const running = runs.isRunning();
             const btn = cmd => el.querySelector('[data-ed-cmd="' + cmd + '"]');
             if (isBlock) {
-                btn('test').querySelector('span').textContent = ED.actions.label('flow.test', { host: ed });
+                btn('test').querySelector('.ed-dock-label').textContent = ED.actions.label('flow.test', { host: ed });
                 el.querySelector('[data-ed-cmd="templates"]').hidden = true;
                 nameInput.setAttribute('aria-label', t('easydrag.ui.block_name'));
             }
             btn('test').classList.toggle('is-busy', running);
             // A block editor's simulation has its own Stop: shown while the simulation runs.
             if (isBlock) btn('cancel').hidden = !running;
+            // The one Stop, for the run in focus (easydrag-run-stop.js). The filled button reads it.
+            if (!isBlock) ED.runStop.sync(ed, btn('cancel'), t, id => runs.stopPending(id));
             paintPrimary();
             paintActions();
-            // The one Stop, for the run in focus (easydrag-run-stop.js).
-            if (!isBlock) ED.runStop.sync(ed, btn('cancel'), t, id => runs.stopPending(id));
+            host.dock.sync();
             btn('palette').setAttribute('aria-pressed', String(palette.isOpen()));
             // The run view keeps the palette hidden: a stored run takes no new steps.
             btn('palette').setAttribute('aria-disabled', String(!!ed.runView));
@@ -86,7 +91,7 @@
             const node = el.querySelector('[data-ed-save]');
             const err = ed.saver && ed.saver.error;
             const title = s === 'failed' || (s === 'offline' && err) ? core.errorText(t, err) : s === 'offline' ? t('easydrag.ui.save_offline_hint') : '';
-            // .ed-foot-text: narrow footers show the icon only, the text stays for screen readers.
+            // .ed-foot-text: a narrow header shows the icon only, the text stays for screen readers.
             // A failed save, and an offline one that has an error, show the reason, not only as tooltip.
             const reason = s === 'failed' || (s === 'offline' && err) ? core.errorText(t, err) : '';
             const label = core.icon(SAVE_ICONS[s] || 'check') + '<span class="ed-foot-text">' + esc(t('easydrag.ui.save_' + s)) + '</span>' +
@@ -121,14 +126,14 @@
             const errors = list.filter(i => i.severity === 'error').length;
             const warnings = list.length - errors;
             const node = el.querySelector('[data-ed-issues]');
-            node.parentElement.className = 'ed-foot-item' + (errors ? ' has-errors' : warnings ? ' has-warnings' : ' is-clean');
+            node.parentElement.className = 'ed-foot-item ed-dock-issues' + (errors ? ' has-errors' : warnings ? ' has-warnings' : ' is-clean');
             node.parentElement.title = list.length ? t('easydrag.ui.issues_count', { errors, warnings }) : '';
             node.parentElement.setAttribute('aria-label', list.length ? node.parentElement.title : t('easydrag.ui.issues_none_short'));
             node.innerHTML = list.length
                 ? (errors ? '<span class="ed-count-badge ed-count-badge--error">' + core.icon('alert') + errors + '</span>' : '') +
                   (warnings ? '<span class="ed-count-badge ed-count-badge--warn">' + core.icon('info') + warnings + '</span>' : '')
                 : core.icon('check') + '<span class="ed-foot-text">' + esc(t('easydrag.ui.issues_none_short')) + '</span>';
-            // The run view shows a stored run, not the draft the issues describe. The foot button
+            // The run view shows a stored run, not the draft the issues describe. The dock button
             // stays inert there; leaving the view renders it again.
             const button = node.closest('[data-ed-cmd]') || node;
             if (ed.runView) button.setAttribute('aria-disabled', 'true');
@@ -142,13 +147,23 @@
             const mark = r ? ED.status.disc(ED.testing.statusOf(ed, ed.run || r), 14, { t, hidden: true }) : ''; if (dot.dataset.mark !== mark) { dot.dataset.mark = mark; dot.innerHTML = mark; }
             const failed = r && r.status === 'error' && ed.run && ed.run.steps ? Array.from(ed.run.steps.values()).find(s => s.status === 'error') : null;
             const failedNode = failed && ed.model.node(failed.node_id);
-            const head = failedNode ? t('easydrag.ui.run_failed_at', { node: failedNode.label || failedNode.type }) : r ? ED.testing.statusLabel(t, ed, ed.run || r) : '';
-            text.textContent = r
+            const none = t(isBlock ? 'easydrag.ui.block_not_simulated' : 'easydrag.ui.dock_untested');
+            const word = r ? ED.testing.statusLabel(t, ed, ed.run || r) : none;
+            const head = failedNode ? t('easydrag.ui.run_failed_at', { node: failedNode.label || failedNode.type }) : word;
+            const full = r
                 ? head + (r.started_at ? ' · ' + core.fmt.relative(r.started_at) : '') + (r.duration_ms ? ' · ' + core.fmt.duration(r.duration_ms) : '')
-                : t(isBlock ? 'easydrag.ui.block_not_simulated' : 'easydrag.ui.home_never_ran');
-            // Narrow footers cut the text: the button keeps the whole of it as its name and tooltip.
-            text.parentElement.setAttribute('aria-label', text.textContent);
-            text.parentElement.title = text.textContent;
+                : none;
+            // The dock shows the status word and the duration; the button's name and tooltip also tell the step and the time.
+            if (text.textContent !== word) text.textContent = word;
+            const ms = r && (r.duration_ms || (ed.run && ed.run.duration));
+            const took = ms ? core.fmt.duration(ms) : '';
+            const time = el.querySelector('[data-ed-last-time]');
+            if (time.textContent !== took) time.textContent = took;
+            const button = el.querySelector('[data-ed-cmd="result"]');
+            button.setAttribute('aria-label', full);
+            button.title = full;
+            if (r) button.removeAttribute('aria-disabled');
+            else button.setAttribute('aria-disabled', 'true');
         }
 
         // The facts of the server (next run, tested, changes) arrive after the first paint: the pill follows them.

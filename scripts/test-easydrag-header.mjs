@@ -551,27 +551,77 @@ export async function run(env) {
         const idle = row();
         const slot = editor.el.querySelector('[data-ed-stop-slot]');
         const stop = slot.querySelector('[data-ed-cmd="cancel"]');
-        const idleStop = [stop.hidden, editor.el.querySelector('.ed-head-actions').children[0] === slot];
+        const idleStop = [stop.hidden, slot.parentNode === editor.el.querySelector('.ed-dock')];
         editor.el.querySelector('[data-ed-cmd="test"]').fire('click');
         await settle();
         const dialog = h.dialogs[h.dialogs.length - 1];
         if (dialog) { const run = dialog.el.querySelector('[data-ed-action="run"]'); if (run) { run.fire('click'); await settle(); } }
-        const running = [stop.hidden, row(), stop.parentNode === slot];
+        const result = editor.el.querySelector('[data-ed-cmd="result"]');
+        const dock = () => Array.from(editor.el.querySelector('.ed-dock').children).map(kind);
+        const running = [stop.hidden, result.hidden, row(), dock(), stop.parentNode === slot];
         eq('w1c B.5 header row order and the Stop slot (idle and while a test runs)', [
             Array.from(head.children).map(c => c.className), title.querySelector('[data-ed-pill]') !== null, title.querySelector('[data-ed-name]') !== null,
             idle, idleStop, running, h.logged], [
             ['ed-icon-btn ed-back', 'ed-title', 'ed-head-actions'], true, true,
-            ['stop-slot', 'test', 'publish', 'history', 'more'], [true, true],
-            [false, ['stop-slot', 'test', 'publish', 'history', 'more'], true], []]);
+            ['history', 'publish', 'more'], [true, true],
+            [false, true, ['history', 'publish', 'more'], ['test', 'stop-slot', 'issues'], true], []]);
         editor.dispose();
     });
 
-    await guardAsync('w1c B.5 the stylesheet reserves the slot, keeps the Stop label at 900 px and names no removed button', async () => {
+    await guardAsync('w1c B.5 the stylesheet gives Test and the Stop slot one fixed width and names no removed button', async () => {
         const css = fs.readFileSync(path.join(apps, '..', '..', '..', 'css', 'desktop-app-easydrag.css'), 'utf8');
-        const slot = /\.ed-stop-slot \{([^}]*)\}/.exec(css);
-        const at900 = css.slice(css.indexOf('@container (max-width: 900px)')).split(/\r?\n\}\r?\n/)[0];
-        eq('w1c B.5 stylesheet', [!!slot && /flex: none/.test(slot[1]) && /width: var\(--ed-stop-slot-w, 10\.5rem\)/.test(slot[1]),
-            /\[data-ed-cmd="cancel"\] > span \{ display: inline/.test(at900), /data-ed-cmd="(runs|run-now|active)"/.test(css), /\.ed-head-history \{[^}]*flex: none/.test(css)], [true, true, false, true]);
+        const slots = /\.ed-dock \.ed-dock-test, \.ed-dock \.ed-stop-slot \{([^}]*)\}/.exec(css);
+        eq('w1c B.5 stylesheet', [!!slots && /flex: none/.test(slots[1]) && /width: var\(--ed-dock-slot-w, 196px\)/.test(slots[1]),
+            /data-ed-cmd="(runs|run-now|active)"/.test(css), /\.ed-head-history \{[^}]*flex: none/.test(css)], [true, false, true]);
+    });
+
+    // ── A10: the empty canvas ──
+
+    await guardAsync('a10 the empty canvas places a trigger from its quick start and opens it; a read-only desktop shows nothing', async () => {
+        const empty = () => Object.assign(flowDoc(), { nodes: [], edges: [] });
+        const h = sandbox(() => undefined);
+        const editor = openEditor(h, { flow: { draft: empty() } });
+        await settle();
+        const stage = () => editor.el.querySelector('.ed-empty');
+        const offered = Array.from(editor.el.querySelectorAll('[data-ed-quick-start]')).map(b => b.dataset.edQuickStart);
+        const known = ['trigger.schedule', 'trigger.webhook', 'trigger.manual', 'trigger.email'].filter(type => h.catalog.types.has(type));
+        const shown = !stage().hidden;
+        const links = Array.from(editor.el.querySelectorAll('[data-ed-empty-link]')).map(b => b.dataset.edEmptyLink);
+        editor.el.querySelector('[data-ed-quick-start="' + known[0] + '"]').fire('click');
+        await settle();
+        eq('a10 quick start', [shown, offered, links[0], editor.ed.model.doc.nodes.map(n => n.type), stage().hidden, !!editor.ed.detail],
+            [true, known, 'templates', [known[0]], true, true]);
+        editor.dispose();
+        const ro = sandbox(() => undefined);
+        const locked = openEditor(ro, { flow: { draft: empty() }, readonly: true });
+        await settle();
+        eq('a10 read-only hides the stage', locked.el.querySelector('.ed-empty').hidden, true);
+        locked.dispose();
+    });
+
+    // ── A8: one filled button, or none while a run goes ──
+
+    await guardAsync('a8 exactly Publish is filled for a tested change, exactly Test for an untested one, nothing while a run goes', async () => {
+        const filled = editor => editor.el.querySelectorAll('[data-ed-primary], .ed-btn--primary').map(b => b.getAttribute('data-ed-cmd')).join();
+        const changed = { enabled: true, flow: Object.assign({ draft_revision: 3 }, live) };
+        const tested = await primaryRow(Object.assign({ facts: { tested: true } }, changed));
+        const untested = await primaryRow(changed);
+        const rows = [filled(tested.editor), filled(untested.editor)];
+        tested.editor.dispose();
+        untested.editor.dispose();
+        for (const facts of [{ tested: true }, {}]) {
+            const h = sandbox(req => (req.method === 'POST' && req.url === '/api/desktop/flows/f1/test' ? { run_id: 'r1' } : undefined));
+            const editor = openEditor(h, Object.assign({ facts }, changed));
+            await settle();
+            editor.el.querySelector('[data-ed-cmd="test"]').fire('click');
+            await settle();
+            const dialog = h.dialogs[h.dialogs.length - 1];
+            if (dialog) { const run = dialog.el.querySelector('[data-ed-action="run"]'); if (run) { run.fire('click'); await settle(); } }
+            const test = editor.el.querySelector('[data-ed-cmd="test"]');
+            rows.push(test.className.includes('is-busy'), filled(editor), editor.el.querySelector('[data-ed-progress]').textContent !== '');
+            editor.dispose();
+        }
+        eq('a8 filled button', rows, ['publish', 'test', true, '', true, true, '', true]);
     });
 
     // @@APPEND@@

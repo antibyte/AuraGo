@@ -174,7 +174,7 @@
 
         // Keep an active run parked until clearRun restores its stream.
         function applyRunView(detail) {
-            if (ed.run && !ed.run.view && !isFinal(ed.run.status) && !ed.run.stale) { rc.parked = { id: ed.run.id, mode: ed.run.mode, record: ed.run.record }; watchParked(); }
+            if (ed.run && !ed.run.view && !isFinal(ed.run.status) && !ed.run.stale) { rc.parked = { id: ed.run.id, mode: ed.run.mode, onlyNode: ed.run.onlyNode, record: ed.run.record }; watchParked(); }
             closeStream();
             const shown = stepsFrom(detail.steps, detail.run, detail.durable_status, detail.durable_status_error);
             shown.view = true;
@@ -193,7 +193,7 @@
             const back = rc.parked;
             rc.parked = null;
             clearTimeout(rc.parkTimer);
-            if (back && !rc.disposed) { attach(back.id, { mode: back.mode }); return; }
+            if (back && !rc.disposed) { attach(back.id, { mode: back.mode, onlyNode: back.onlyNode }); return; }
             setRun(null);
         }
 

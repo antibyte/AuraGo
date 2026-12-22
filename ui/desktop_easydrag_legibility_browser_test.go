@@ -271,7 +271,7 @@ func TestDesktopEasyDragLegibilityBrowser(t *testing.T) {
 	// A name longer than the card ends with an ellipsis and stays whole in the card's accessible name.
 	long := page.MustEval(`()=>{const id=edFixture.addDraft('Lange Namen');edFixture.flow(id).rec.draft.nodes[2].label='Zusammenfassen der wichtigsten Schlagzeilen des Tages für das Morgenbriefing';return id;}`).Str()
 	s.s0OpenFlow(long, 4)
-	s.wait(`()=>{const c=document.querySelector('.ed-canvas .ed-node[data-node-id="n_ki"]'),l=c.querySelector('.ed-node-label');return l.scrollWidth>l.clientWidth && c.getAttribute('aria-label').startsWith('Zusammenfassen der wichtigsten Schlagzeilen des Tages für das Morgenbriefing');}`)
+	s.wait(`()=>{const c=document.querySelector('.ed-canvas .ed-node[data-node-id="n_ki"]'),l=c.querySelector('.ed-node-label');return (l.scrollWidth>l.clientWidth || l.scrollHeight>l.clientHeight) && c.getAttribute('aria-label').startsWith('Zusammenfassen der wichtigsten Schlagzeilen des Tages für das Morgenbriefing');}`)
 
 	// Fifty steps open at the readable floor; their five groups keep readable heads at 100 %.
 	fifty := page.MustEval(`()=>edGroupsFixture.addDraft('Fünfzig Schritte',50)`).Str()
