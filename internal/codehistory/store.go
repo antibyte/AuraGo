@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	schemaVersion   = 1
+	schemaVersion   = 2
 	historyDBName   = "history.db"
 	blobDirName     = "blobs"
 	pruneInterval   = time.Hour
@@ -154,6 +154,12 @@ CREATE TABLE IF NOT EXISTS checkpoint_files (
 	sensitive INTEGER NOT NULL DEFAULT 0,
 	is_binary INTEGER NOT NULL DEFAULT 0,
 	restored INTEGER NOT NULL DEFAULT 0,
+	type_before TEXT NOT NULL DEFAULT '',
+	type_after TEXT NOT NULL DEFAULT '',
+	mode_after INTEGER NOT NULL DEFAULT 0,
+	modified_after INTEGER NOT NULL DEFAULT 0,
+	mixed INTEGER NOT NULL DEFAULT 0,
+	carried INTEGER NOT NULL DEFAULT 0,
 	PRIMARY KEY (checkpoint_id, path)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS checkpoint_files_before ON checkpoint_files(before_sha);
@@ -217,6 +223,15 @@ func (s *Store) initSchema() error {
 	}
 	if _, err := s.db.Exec(schema); err != nil {
 		return fmt.Errorf("create code history tables: %w", err)
+	}
+	if version == 1 {
+		for column, definition := range map[string]string{"type_before": "TEXT NOT NULL DEFAULT ''", "type_after": "TEXT NOT NULL DEFAULT ''",
+			"mode_after": "INTEGER NOT NULL DEFAULT 0", "modified_after": "INTEGER NOT NULL DEFAULT 0", "mixed": "INTEGER NOT NULL DEFAULT 0",
+			"carried": "INTEGER NOT NULL DEFAULT 0"} {
+			if err := dbutil.MigrateAddColumnChecked(s.db, "checkpoint_files", column, definition, s.logger); err != nil {
+				return fmt.Errorf("extend code history tables: %w", err)
+			}
+		}
 	}
 	if version < schemaVersion {
 		if err := dbutil.SetUserVersion(s.db, schemaVersion); err != nil {

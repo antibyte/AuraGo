@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"slices"
 	"time"
 )
 
@@ -29,6 +30,15 @@ const (
 	FileMoved    FileKind = "moved" // created from another file; that file is listed as deleted
 )
 
+// FileType says what is at a path.
+type FileType string
+
+const (
+	TypeFile   FileType = ""
+	TypeFolder FileType = "folder"
+	TypeLink   FileType = "link" // a symbolic link; its content is where it leads
+)
+
 // Checkpoint holds the files an agent turn changed, as they were before it.
 type Checkpoint struct {
 	ID, Workspace string
@@ -40,56 +50,13 @@ type Checkpoint struct {
 	Interrupted   bool // the turn did not end properly: the state after it is unknown
 	Unlisted      int  // changed files beyond the list
 	CreatedAt     time.Time
-	SealedAt      time.Time // zero while open
-	FileCount     int
+	SealedAt      time.Time        // zero while open
+	FileCount     int              // without folders; a moved file counts once
 	Files         []CheckpointFile // by path; Checkpoints leaves it empty
-}
-
-// CheckpointFile is one changed file. While AfterKnown is false, Exists, AfterSHA and
-// SizeAfter say nothing and Kind is a guess from the state before.
-type CheckpointFile struct {
-	Path       string
-	From       string // where the turn moved the file from
-	Kind       FileKind
-	Existed    bool
-	BeforeSHA  string // content before the turn, for GetBlob; empty if there was none or it was not kept
-	SizeBefore int64
-	Mode       fs.FileMode // before the turn; 0 if unknown
-	AfterKnown bool
-	Exists     bool
-	AfterSHA   string // hash of the content after the turn
-	AfterKept  bool   // GetBlob returns the content after the turn as well
-	SizeAfter  int64
-	Restorable bool // the state before can be brought back
-	Sensitive  bool // the content must not be shown
-	Binary     bool
-	Restored   bool
 }
 
 // NewCheckpoint describes a checkpoint to create.
 type NewCheckpoint struct{ Turn, Label string }
-
-// BeforeFile is the state of a file that an agent turn is about to change.
-type BeforeFile struct {
-	Path    string
-	From    string // set when the turn moves this file to Path
-	Existed bool
-	Mode    fs.FileMode
-	Content []byte
-	// Omitted says that the content of an existing file is not in Content, because it is
-	// too large or could not be read. The file is listed but cannot be brought back.
-	Omitted bool
-	Size    int64 // of an omitted file
-}
-
-// AfterFile is the state of a file after the turn.
-type AfterFile struct {
-	Exists  bool
-	Content []byte
-	// Omitted says that only the size of an existing file is known.
-	Omitted bool
-	Size    int64
-}
 
 // CreateCheckpoint opens a checkpoint. The oldest ones over the limit of the workspace are
 // deleted, those of a running turn last.
@@ -116,13 +83,32 @@ func (s *Store) ClaimCheckpoint(ctx context.Context, ws, id string) error {
 	return s.updateOpen(ctx, ws, id, `claimed = 1`, `claimed = 0`)
 }
 
+// NameCheckpoint sets what is only known when the turn starts.
+func (s *Store) NameCheckpoint(ctx context.Context, ws, id string, c NewCheckpoint) error {
+	return s.updateOpen(ctx, ws, id, `turn = ?, label = ?`, `1`, c.Turn, c.Label)
+}
+
+// MarkTruncated notes that changes are missing, because they could not be recorded, lie
+// where the checkpoint does not reach, or came after the end of the turn. unlisted counts
+// the files nobody can name.
+func (s *Store) MarkTruncated(ctx context.Context, ws, id string, unlisted int) error {
+	result, err := s.db.ExecContext(ctx, `UPDATE checkpoints SET truncated = 1, unlisted = unlisted + ? WHERE ws = ? AND id = ?`, unlisted, ws, id)
+	if err != nil {
+		return fmt.Errorf("update checkpoint: %w", err)
+	}
+	if n, _ := result.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 // MarkCommands notes that the turn ran shell commands.
 func (s *Store) MarkCommands(ctx context.Context, ws, id string) error {
 	return s.updateOpen(ctx, ws, id, `commands = 1`, `1`)
 }
 
-func (s *Store) updateOpen(ctx context.Context, ws, id, set, where string) error {
-	result, err := s.db.ExecContext(ctx, `UPDATE checkpoints SET `+set+` WHERE ws = ? AND id = ? AND state = 'open' AND `+where, ws, id)
+func (s *Store) updateOpen(ctx context.Context, ws, id, set, where string, args ...any) error {
+	result, err := s.db.ExecContext(ctx, `UPDATE checkpoints SET `+set+` WHERE ws = ? AND id = ? AND state = 'open' AND `+where, append(args, ws, id)...)
 	if err != nil {
 		return fmt.Errorf("update checkpoint: %w", err)
 	}
@@ -149,121 +135,6 @@ func (s *Store) checkpointState(ctx context.Context, q queryer, ws, id string) (
 		return "", fmt.Errorf("find checkpoint: %w", err)
 	}
 	return state, nil
-}
-
-// HasBefore reports whether the checkpoint already holds the file, so that the caller
-// need not read it again.
-func (s *Store) HasBefore(ctx context.Context, ws, id, path string) (bool, error) {
-	var found bool
-	err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM checkpoint_files JOIN checkpoints ON id = checkpoint_id
-		WHERE ws = ? AND id = ? AND path = ?)`, ws, id, path).Scan(&found)
-	if err != nil {
-		return false, fmt.Errorf("find file of checkpoint: %w", err)
-	}
-	return found, nil
-}
-
-// RecordBefore stores the state of a file before the turn changes it. The first call per
-// path wins; later ones change nothing. Limits never fail the call: the file is then
-// listed without its content, or only counted.
-func (s *Store) RecordBefore(ctx context.Context, ws, id string, f BeforeFile) error {
-	if f.Path == "" {
-		return errors.New("checkpoint file needs a path")
-	}
-	if known, err := s.HasBefore(ctx, ws, id, f.Path); err != nil || known {
-		return err
-	}
-	size := int64(len(f.Content))
-	keep := f.Existed && !f.Omitted && size <= s.limits.CheckpointFileBytes
-	if f.Existed && f.Omitted {
-		size = f.Size
-	}
-	sha := ""
-	if keep {
-		sha = SHA256(f.Content)
-		blob, err := s.hold(ctx, sha)
-		if err != nil {
-			return err
-		}
-		defer blob.release()
-		// Checked again below. Looking first saves writing the contents of a deleted
-		// folder that has more files than a checkpoint holds.
-		if keep, err = s.hasRoom(ctx, s.db, id, size); err != nil {
-			return err
-		}
-		if keep {
-			if _, err := s.writeBlob(ctx, blob, f.Content); err != nil {
-				return err
-			}
-		}
-	}
-	err := s.tx(ctx, func(tx *sql.Tx) error {
-		state, err := s.checkpointState(ctx, tx, ws, id)
-		if err != nil {
-			return err
-		}
-		if state != CheckpointOpen {
-			return ErrCheckpointSealed
-		}
-		if keep {
-			if keep, err = s.hasRoom(ctx, tx, id, size); err != nil {
-				return err
-			}
-		}
-		var listed int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM checkpoint_files WHERE checkpoint_id = ?`, id).Scan(&listed); err != nil {
-			return err
-		}
-		if listed >= s.limits.CheckpointListed {
-			_, err := tx.ExecContext(ctx, `UPDATE checkpoints SET unlisted = unlisted + 1, truncated = 1 WHERE id = ?`, id)
-			return err
-		}
-		if f.From != "" { // a file moved twice came from where it was at first
-			var first string
-			err := tx.QueryRowContext(ctx, `SELECT from_path FROM checkpoint_files WHERE checkpoint_id = ? AND path = ? AND existed = 0 AND from_path <> ''`,
-				id, f.From).Scan(&first)
-			if err == nil {
-				f.From = first
-			} else if !errors.Is(err, sql.ErrNoRows) {
-				return err
-			}
-		}
-		added, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO checkpoint_files
-			(checkpoint_id, path, from_path, existed, before_sha, size_before, mode, sensitive, is_binary) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			id, f.Path, f.From, f.Existed, sql.NullString{String: sha, Valid: keep}, size, uint32(f.Mode.Perm()),
-			IsSensitivePath(f.Path) || HasPrivateKey(string(f.Content)), IsBinary(f.Content))
-		if err != nil {
-			return err
-		}
-		if n, _ := added.RowsAffected(); n == 0 || !f.Existed {
-			return nil // another call was first, or there is no content
-		}
-		if !keep {
-			_, err = tx.ExecContext(ctx, `UPDATE checkpoints SET truncated = 1 WHERE id = ?`, id)
-			return err
-		}
-		_, err = tx.ExecContext(ctx, `UPDATE checkpoints SET bytes = bytes + ? WHERE id = ?`, size, id)
-		return err
-	})
-	if err != nil {
-		return fmt.Errorf("record file in checkpoint: %w", err)
-	}
-	return nil // content that lost a race is unused and goes with the next prune
-}
-
-// hasRoom reports whether the checkpoint can keep one more content of this size.
-func (s *Store) hasRoom(ctx context.Context, q queryer, id string, size int64) (bool, error) {
-	var kept int
-	var used int64
-	err := q.QueryRowContext(ctx, `SELECT bytes, (SELECT COUNT(*) FROM checkpoint_files WHERE checkpoint_id = checkpoints.id AND before_sha IS NOT NULL)
-		FROM checkpoints WHERE id = ?`, id).Scan(&used, &kept)
-	if errors.Is(err, sql.ErrNoRows) {
-		return false, ErrNotFound
-	}
-	if err != nil {
-		return false, fmt.Errorf("measure checkpoint: %w", err)
-	}
-	return kept < s.limits.CheckpointFiles && used+size <= s.limits.CheckpointBytes, nil
 }
 
 // Seal ends the turn: the checkpoint takes no more files, after is asked for the current
@@ -303,62 +174,6 @@ func (s *Store) Seal(ctx context.Context, ws, id string, after func(ctx context.
 	return s.Checkpoint(ctx, ws, id)
 }
 
-func (s *Store) recordAfter(ctx context.Context, id string, f CheckpointFile, after AfterFile) error {
-	sha, size := "", after.Size
-	if after.Exists && !after.Omitted {
-		sha, size = SHA256(after.Content), int64(len(after.Content))
-	}
-	if !after.Exists {
-		size = 0
-	}
-	if f.Existed == after.Exists && f.BeforeSHA == sha && (!f.Existed || sha != "") {
-		_, err := s.db.ExecContext(ctx, `DELETE FROM checkpoint_files WHERE checkpoint_id = ? AND path = ?`, id, f.Path)
-		if err != nil {
-			return fmt.Errorf("drop unchanged file of checkpoint: %w", err)
-		}
-		if f.BeforeSHA == "" {
-			return nil
-		}
-		return s.removeUnused(ctx, []string{f.BeforeSHA})
-	}
-	// The content after the turn shows what the agent did even if the user edits on. It is
-	// a convenience: secrets and whatever goes beyond the limits are only hashed.
-	sensitive := f.Sensitive || HasPrivateKey(string(after.Content))
-	keep := sha != "" && !sensitive && size <= s.limits.CheckpointFileBytes
-	if keep {
-		blob, err := s.hold(ctx, sha)
-		if err != nil {
-			return err
-		}
-		defer blob.release()
-		var used int64
-		if err := s.db.QueryRowContext(ctx, `SELECT bytes FROM checkpoints WHERE id = ?`, id).Scan(&used); err != nil {
-			return fmt.Errorf("measure checkpoint: %w", err)
-		}
-		if keep = used+size <= s.limits.CheckpointBytes; keep {
-			if _, err := s.writeBlob(ctx, blob, after.Content); err != nil {
-				return err
-			}
-		}
-	}
-	err := s.tx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `UPDATE checkpoint_files SET after_known = 1, exists_after = ?, after_sha = ?, after_blob = ?,
-			size_after = ?, sensitive = ?, is_binary = is_binary OR ? WHERE checkpoint_id = ? AND path = ?`, after.Exists, sha,
-			sql.NullString{String: sha, Valid: keep}, size, sensitive, IsBinary(after.Content), id, f.Path); err != nil {
-			return err
-		}
-		if !keep {
-			return nil
-		}
-		_, err := tx.ExecContext(ctx, `UPDATE checkpoints SET bytes = bytes + ? WHERE id = ?`, size, id)
-		return err
-	})
-	if err != nil {
-		return fmt.Errorf("record result in checkpoint: %w", err)
-	}
-	return nil
-}
-
 // sealAbandoned seals the checkpoints a stopped server left open.
 func (s *Store) sealAbandoned() error {
 	if _, err := s.db.Exec(`UPDATE checkpoints SET state = 'sealed', interrupted = 1, sealed_at = ? WHERE state = 'open'`, millis(s.now())); err != nil {
@@ -368,7 +183,9 @@ func (s *Store) sealAbandoned() error {
 }
 
 const checkpointColumns = `id, ws, turn, label, state, claimed, commands, truncated, interrupted, unlisted, created_at, sealed_at,
-	(SELECT COUNT(*) FROM checkpoint_files WHERE checkpoint_id = checkpoints.id)`
+	(SELECT COUNT(*) FROM checkpoint_files WHERE checkpoint_id = checkpoints.id AND
+		((existed = 1 AND type_before <> 'folder') OR (exists_after = 1 AND type_after <> 'folder') OR (existed = 0 AND after_known = 0)) AND NOT
+		(after_known = 1 AND exists_after = 0 AND path IN (SELECT from_path FROM checkpoint_files WHERE checkpoint_id = checkpoints.id AND existed = 0)))`
 
 func scanCheckpoint(row interface{ Scan(...any) error }) (Checkpoint, error) {
 	var c Checkpoint
@@ -390,41 +207,44 @@ func (s *Store) Checkpoint(ctx context.Context, ws, id string) (Checkpoint, erro
 		return Checkpoint{}, fmt.Errorf("find checkpoint: %w", err)
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT path, from_path, existed, COALESCE(before_sha, ''), size_before, mode, after_known, exists_after,
-		after_sha, after_blob IS NOT NULL, size_after, sensitive, is_binary, restored FROM checkpoint_files WHERE checkpoint_id = ? ORDER BY path`, id)
+		after_sha, after_blob IS NOT NULL, size_after, sensitive, is_binary, restored, type_before, type_after, mode_after, modified_after, mixed, carried
+		FROM checkpoint_files WHERE checkpoint_id = ? ORDER BY path`, id)
 	if err != nil {
 		return Checkpoint{}, fmt.Errorf("list files of checkpoint: %w", err)
 	}
 	defer rows.Close()
 	c.Files = []CheckpointFile{}
+	carried, recoverable := map[string]bool{}, map[string]bool{} // by the path before the turn
 	for rows.Next() {
 		var f CheckpointFile
-		var mode uint32
+		var mode, modeAfter uint32
 		if err := rows.Scan(&f.Path, &f.From, &f.Existed, &f.BeforeSHA, &f.SizeBefore, &mode, &f.AfterKnown, &f.Exists, &f.AfterSHA,
-			&f.AfterKept, &f.SizeAfter, &f.Sensitive, &f.Binary, &f.Restored); err != nil {
+			&f.AfterKept, &f.SizeAfter, &f.Sensitive, &f.Binary, &f.Restored, &f.TypeBefore, &f.TypeAfter, &modeAfter, &f.ModifiedAfter,
+			&f.Mixed, &f.Carried); err != nil {
 			return Checkpoint{}, fmt.Errorf("read file of checkpoint: %w", err)
 		}
-		f.Mode = fs.FileMode(mode)
+		f.Mode, f.ModeAfter = fs.FileMode(mode), fs.FileMode(modeAfter)
 		f.Kind = f.kind()
-		f.Restorable = !f.Existed || f.BeforeSHA != ""
+		if f.Carried && !f.Existed {
+			carried[f.From] = true
+		}
 		c.Files = append(c.Files, f)
 	}
 	if err := rows.Err(); err != nil {
 		return Checkpoint{}, fmt.Errorf("list files of checkpoint: %w", err)
 	}
-	c.FileCount = len(c.Files)
-	return c, nil
-}
-
-func (f CheckpointFile) kind() FileKind {
-	switch {
-	case f.Existed && f.AfterKnown && !f.Exists:
-		return FileDeleted
-	case f.Existed:
-		return FileModified
-	case f.From != "":
-		return FileMoved
+	for i := range c.Files {
+		if f := &c.Files[i]; f.Existed {
+			f.Restorable = f.BeforeSHA != "" || f.TypeBefore == TypeFolder || carried[f.Path]
+			recoverable[f.Path] = f.Restorable
+		}
 	}
-	return FileCreated
+	for i := range c.Files {
+		if f := &c.Files[i]; !f.Existed { // the last copy of a file that cannot come back must stay
+			f.Restorable = f.From == "" || recoverable[f.From]
+		}
+	}
+	return c, nil
 }
 
 // Checkpoints returns the checkpoints of the workspace without their files, newest first.
@@ -466,11 +286,16 @@ func (s *Store) MarkRestored(ctx context.Context, ws, id string, paths []string)
 				return err
 			}
 		}
-		_, err = tx.ExecContext(ctx, `UPDATE checkpoints SET state = 'restored' WHERE id = ? AND NOT EXISTS (SELECT 1 FROM checkpoint_files
-			WHERE checkpoint_id = checkpoints.id AND restored = 0 AND (existed = 0 OR before_sha IS NOT NULL))`, id)
-		return err
+		return nil
 	})
 	if err != nil {
+		return fmt.Errorf("mark checkpoint as restored: %w", err)
+	}
+	c, err := s.Checkpoint(ctx, ws, id)
+	if err != nil || slices.ContainsFunc(c.Files, func(f CheckpointFile) bool { return f.Restorable && !f.Restored }) {
+		return err
+	}
+	if _, err := s.db.ExecContext(ctx, `UPDATE checkpoints SET state = 'restored' WHERE id = ?`, id); err != nil {
 		return fmt.Errorf("mark checkpoint as restored: %w", err)
 	}
 	return nil

@@ -1,0 +1,208 @@
+package codehistory
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"path/filepath"
+	"testing"
+
+	"aurago/internal/dbutil"
+)
+
+func after(t *testing.T, s *Store, id, path string, f AfterFile) {
+	t.Helper()
+	if err := s.RecordAfter(context.Background(), testWS, id, path, f); err != nil {
+		t.Fatalf("%s: %v", path, err)
+	}
+}
+
+func checkpointFiles(t *testing.T, s *Store, id string) (Checkpoint, map[string]CheckpointFile) {
+	t.Helper()
+	c, err := s.Checkpoint(context.Background(), testWS, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := map[string]CheckpointFile{}
+	for _, f := range c.Files {
+		files[f.Path] = f
+	}
+	return c, files
+}
+
+func checkpointBytes(t *testing.T, s *Store, id string) (used int64) {
+	t.Helper()
+	if err := s.db.QueryRow(`SELECT bytes FROM checkpoints WHERE id = ?`, id).Scan(&used); err != nil {
+		t.Fatal(err)
+	}
+	return used
+}
+
+func TestCheckpointResultsDuringTheTurn(t *testing.T) {
+	s, _ := openTestStore(t, t.TempDir())
+	ctx := context.Background()
+	id := newTestCheckpoint(t, s)
+	if err := s.NameCheckpoint(ctx, testWS, id, NewCheckpoint{Turn: "conversation", Label: "Split the parser"}); err != nil {
+		t.Fatal(err)
+	}
+	before(t, s, id, BeforeFile{Path: "/workspace/a", Existed: true, Mode: 0o644, Content: []byte("before")})
+	after(t, s, id, "/workspace/a", AfterFile{Exists: true, Mode: 0o644, Content: []byte("the first result")})
+	after(t, s, id, "/workspace/a", AfterFile{Exists: true, Mode: 0o644, Content: []byte("second")})
+	if _, files := checkpointFiles(t, s, id); files["/workspace/a"].AfterSHA != SHA256([]byte("second")) || files["/workspace/a"].Kind != FileModified {
+		t.Fatalf("%+v", files)
+	}
+	if used := checkpointBytes(t, s, id); used != 12 || blobFiles(t, s) != 2 {
+		t.Fatalf("%d bytes and %d contents: the first result is still there", used, blobFiles(t, s))
+	}
+
+	// The content is still known by its hash when only something else changed.
+	after(t, s, id, "/workspace/a", AfterFile{Exists: true, Mode: 0o600, Omitted: true, SHA: SHA256([]byte("second")), Size: 6})
+	if _, files := checkpointFiles(t, s, id); !files["/workspace/a"].AfterKept || files["/workspace/a"].ModeAfter != 0o600 || checkpointBytes(t, s, id) != 12 {
+		t.Fatalf("%+v", files)
+	}
+
+	before(t, s, id, BeforeFile{Path: "/workspace/run.sh", Existed: true, Mode: 0o644, Content: []byte("x")})
+	after(t, s, id, "/workspace/run.sh", AfterFile{Exists: true, Mode: 0o755, Content: []byte("x")})
+	before(t, s, id, BeforeFile{Path: "/workspace/link", Existed: true, Type: TypeLink, Content: []byte("a")})
+	after(t, s, id, "/workspace/link", AfterFile{Exists: true, Type: TypeLink, Content: []byte("b")})
+	before(t, s, id, BeforeFile{Path: "/workspace/new"})
+	after(t, s, id, "/workspace/new", AfterFile{Exists: true, Type: TypeFolder, Mode: 0o755})
+	before(t, s, id, BeforeFile{Path: "/workspace/old", Existed: true, Type: TypeFolder, Mode: 0o755})
+	after(t, s, id, "/workspace/old", AfterFile{})
+	before(t, s, id, BeforeFile{Path: "/workspace/swap", Existed: true, Content: []byte("file")})
+	after(t, s, id, "/workspace/swap", AfterFile{Exists: true, Type: TypeFolder})
+	before(t, s, id, BeforeFile{Path: "/workspace/mixed", Existed: true, Content: []byte("same")})
+	after(t, s, id, "/workspace/mixed", AfterFile{Exists: true, Content: []byte("same"), Mixed: true})
+	// A large file that was only moved can be brought back although nothing keeps it.
+	before(t, s, id, BeforeFile{Path: "/workspace/big", Existed: true, Omitted: true, Size: 9 << 20, Carried: true})
+	after(t, s, id, "/workspace/big", AfterFile{})
+	before(t, s, id, BeforeFile{Path: "/workspace/moved", From: "/workspace/big"})
+	after(t, s, id, "/workspace/moved", AfterFile{Exists: true, Omitted: true, Size: 9 << 20, Modified: 77, From: "/workspace/big", Carried: true})
+	// Back to what it was.
+	before(t, s, id, BeforeFile{Path: "/workspace/same", Existed: true, Mode: 0o600, Content: []byte("same")})
+	after(t, s, id, "/workspace/same", AfterFile{Exists: true, Mode: 0o600, Content: []byte("other")})
+	after(t, s, id, "/workspace/same", AfterFile{Exists: true, Mode: 0o600, Content: []byte("same")})
+
+	c, files := checkpointFiles(t, s, id)
+	want := map[string]FileKind{"/workspace/a": FileModified, "/workspace/run.sh": FileModified, "/workspace/link": FileModified,
+		"/workspace/new": FileCreated, "/workspace/old": FileDeleted, "/workspace/swap": FileDeleted, "/workspace/mixed": FileModified,
+		"/workspace/big": FileDeleted, "/workspace/moved": FileMoved}
+	if len(files) != len(want) || c.Truncated || c.Label != "Split the parser" || c.Turn != "conversation" {
+		t.Fatalf("%+v", c)
+	}
+	for path, kind := range want {
+		if f := files[path]; f.Kind != kind || !f.Restorable || !f.AfterKnown || f.FolderOnly() != (path == "/workspace/new" || path == "/workspace/old") {
+			t.Errorf("%s: %+v, want %s", path, f, kind)
+		}
+	}
+	if f := files["/workspace/moved"]; f.From != "/workspace/big" || !f.Carried || f.ModifiedAfter != 77 || f.SizeAfter != 9<<20 {
+		t.Errorf("%+v", f)
+	}
+	if !files["/workspace/mixed"].Mixed || files["/workspace/run.sh"].ModeAfter != 0o755 {
+		t.Errorf("%+v %+v", files["/workspace/mixed"], files["/workspace/run.sh"])
+	}
+	if c.FileCount != 6 { // without the two folders, and with one entry for the move
+		t.Errorf("%d files", c.FileCount)
+	}
+	if list, err := s.Checkpoints(ctx, testWS, "", 0); err != nil || list[0].FileCount != 6 {
+		t.Errorf("%+v, %v", list, err)
+	}
+
+	if err := s.MarkTruncated(ctx, testWS, id, 3); err != nil {
+		t.Fatal(err)
+	}
+	c, err := s.Seal(ctx, testWS, id, func(context.Context, string) (AfterFile, error) {
+		t.Error("asked for a file whose result is known")
+		return AfterFile{}, errors.New("unknown")
+	})
+	if err != nil || c.Interrupted || !c.Truncated || c.Unlisted != 3 {
+		t.Fatalf("%+v, %v", c, err)
+	}
+	if err := s.RecordAfter(ctx, testWS, id, "/workspace/a", AfterFile{}); !errors.Is(err, ErrCheckpointSealed) {
+		t.Fatalf("a sealed checkpoint took a result: %v", err)
+	}
+	restored := []string{}
+	for path := range files {
+		if path != "/workspace/big" {
+			restored = append(restored, path)
+		}
+	}
+	for state, paths := range map[CheckpointState][]string{CheckpointSealed: restored, CheckpointRestored: {"/workspace/big"}} {
+		if state == CheckpointRestored {
+			paths = append(paths, restored...)
+		}
+		if err := s.MarkRestored(ctx, testWS, id, paths); err != nil {
+			t.Fatal(err)
+		}
+		if state == CheckpointRestored {
+			if c, _ := s.Checkpoint(ctx, testWS, id); c.State != state {
+				t.Fatalf("state %s after all files", c.State)
+			}
+			break
+		}
+		if c, _ := s.Checkpoint(ctx, testWS, id); c.State != state {
+			t.Fatalf("state %s without the moved file", c.State)
+		}
+	}
+	if err := s.DeleteCheckpoint(ctx, testWS, id); err != nil || blobFiles(t, s) != 0 {
+		t.Fatalf("%v, %d contents left", err, blobFiles(t, s))
+	}
+}
+
+// Undoing a move must not delete the only copy of a file.
+func TestCheckpointKeepsTheLastCopy(t *testing.T) {
+	s, _ := openTestStore(t, t.TempDir())
+	ctx := context.Background()
+	id := newTestCheckpoint(t, s)
+	before(t, s, id, BeforeFile{Path: "/workspace/big", Existed: true, Omitted: true, Size: 9 << 20, Carried: true})
+	after(t, s, id, "/workspace/big", AfterFile{})
+	before(t, s, id, BeforeFile{Path: "/workspace/moved", From: "/workspace/big"})
+	after(t, s, id, "/workspace/moved", AfterFile{Exists: true, Omitted: true, Size: 9 << 20, From: "/workspace/big", Carried: true})
+	before(t, s, id, BeforeFile{Path: "/workspace/unlisted", From: "/workspace/beyond the list"})
+	after(t, s, id, "/workspace/unlisted", AfterFile{Exists: true, Content: []byte("x")})
+	if _, files := checkpointFiles(t, s, id); !files["/workspace/big"].Restorable || !files["/workspace/moved"].Restorable || files["/workspace/unlisted"].Restorable {
+		t.Fatalf("%+v", files)
+	}
+	// The turn edits the moved file: what it was before is lost.
+	after(t, s, id, "/workspace/moved", AfterFile{Exists: true, Omitted: true, Size: 9<<20 + 1})
+	if _, files := checkpointFiles(t, s, id); files["/workspace/big"].Restorable || files["/workspace/moved"].Restorable {
+		t.Fatalf("%+v", files)
+	}
+	if _, err := s.Seal(ctx, testWS, id, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.MarkTruncated(ctx, testWS, id, 1); err != nil { // a change after the end
+		t.Fatal(err)
+	}
+	if c, _ := checkpointFiles(t, s, id); !c.Truncated || c.Unlisted != 1 {
+		t.Fatalf("%+v", c)
+	}
+}
+
+// A store of the first version keeps its checkpoints.
+func TestCheckpointFilesOfTheFirstVersion(t *testing.T) {
+	dir := t.TempDir()
+	s, _ := openTestStore(t, dir)
+	id := newTestCheckpoint(t, s)
+	before(t, s, id, BeforeFile{Path: "/workspace/a", Existed: true, Content: []byte("before")})
+	path := filepath.Join(dir, historyDBName)
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, column := range []string{"type_before", "type_after", "mode_after", "modified_after", "mixed", "carried"} {
+		if _, err := db.Exec(`ALTER TABLE checkpoint_files DROP COLUMN ` + column); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := errors.Join(dbutil.SetUserVersion(db, 1), db.Close()); err != nil {
+		t.Fatal(err)
+	}
+	s, _ = openTestStore(t, dir)
+	if c, files := checkpointFiles(t, s, id); len(files) != 1 || c.FileCount != 1 || !files["/workspace/a"].Restorable || files["/workspace/a"].TypeBefore != TypeFile {
+		t.Fatalf("%+v", c)
+	}
+}

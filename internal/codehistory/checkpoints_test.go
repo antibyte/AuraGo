@@ -78,7 +78,7 @@ func TestCheckpointFirstWriteWinsAndSeal(t *testing.T) {
 	}
 	want := map[string]FileKind{"/workspace/a.go": FileModified, "/workspace/new.go": FileCreated, "/workspace/gone.go": FileDeleted,
 		"/workspace/.env": FileModified, "/workspace/huge.bin": FileModified, "/workspace/old.go": FileDeleted, "/workspace/end.go": FileMoved}
-	if len(files) != len(want) || c.FileCount != len(want) {
+	if len(files) != len(want) || c.FileCount != len(want)-1 { // the moved file counts once
 		t.Fatalf("files %+v", files)
 	}
 	for path, kind := range want {
@@ -106,7 +106,7 @@ func TestCheckpointFirstWriteWinsAndSeal(t *testing.T) {
 	if _, err := s.Checkpoint(ctx, "ssh_other", id); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("another workspace: %v", err)
 	}
-	if list, err := s.Checkpoints(ctx, testWS, "/workspace/a.go", 0); err != nil || len(list) != 1 || list[0].FileCount != len(want) {
+	if list, err := s.Checkpoints(ctx, testWS, "/workspace/a.go", 0); err != nil || len(list) != 1 || list[0].FileCount != len(want)-1 {
 		t.Fatalf("%+v, %v", list, err)
 	}
 	if list, _ := s.Checkpoints(ctx, testWS, "/workspace/same.go", 0); len(list) != 0 {
