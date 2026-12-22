@@ -675,7 +675,13 @@ f[bp] = rectN([(r[0] - g.x0) / g.u, (r[1] + p) / g.u, ceilW ? Math.ceil(r[2] / g
             return f;
         };
         const list = [], shrink = [];
-        const fit = it => { if (it) shrink.push(it); return it; };
+        const fit = (it, key) => { if (it) shrink.push([it, key]); return it; };
+        // How much larger or smaller the letters of a text become because sizes are whole numbers.
+        const grown = (it, key, bp) => {
+            const e = entry(key, bp), d = it.design || {}, exact = e && e.fontSize / geo[bp].u;
+            const now = bp === 't' && d.tabletSize || bp === 'm' && d.mobileSize || (bp === 'd' && (d.headingSize || it.size));
+            return exact && now ? now / exact : 1;
+        };
         let groupId = 0;
         const push = (item, f) => {
             if (!f) return null;
@@ -719,7 +725,7 @@ f[bp] = rectN([(r[0] - g.x0) / g.u, (r[1] + p) / g.u, ceilW ? Math.ceil(r[2] / g
             if (d.tracking != null) item.design.tracking = d.tracking;
             sizing(item, key, true);
             if (white) item.fg = '#ffffff';
-            return fit(push(item, framesOf(key, false, true)));
+            return fit(push(item, framesOf(key, false, true)), key);
         };
         const body = (key) => {
             const item = base('text', block.align, 0);
@@ -727,7 +733,7 @@ f[bp] = rectN([(r[0] - g.x0) / g.u, (r[1] + p) / g.u, ceilW ? Math.ceil(r[2] / g
             if (block.marks && block.marks.text) item.marks = { text: copy(block.marks.text) };
             sizing(item, key, false);
             if (white) item.fg = '#ffffff';
-            return fit(push(item, framesOf(key, false, true)));
+            return fit(push(item, framesOf(key, false, true)), key);
         };
         const action = (key, label, extra) => {
             const item = Object.assign(base('button', 'left', block.radius), { label: label || '', href: block.href || '' }, extra);
@@ -797,7 +803,7 @@ f[bp] = rectN([(r[0] - g.x0) / g.u, (r[1] + p) / g.u, ceilW ? Math.ceil(r[2] / g
                 item.design = { font: hp.systemFont || 0, caps: true, weight: 600, lineHeight: 140, trackEm: 15 };
                 if (flat.marks.length) item.marks = { text: flat.marks };
                 if (white) item.fg = '#ffffff';
-                fit(push(item, framesOf('eyebrow', false, true)));
+                fit(push(item, framesOf('eyebrow', false, true)), 'eyebrow');
             }
             heading('title');
             body('text');
@@ -840,10 +846,11 @@ f[bp] = rectN([(r[0] - g.x0) / g.u, (r[1] + p) / g.u, ceilW ? Math.ceil(r[2] / g
         }
         if (!list.length) return null;
         for (const bp of BPS) {
-            const its = shrink.filter(it => it.f && it.f[bp]);
+            const fits = shrink.filter(([it]) => it.f && it.f[bp]), its = fits.map(([it]) => it);
             const pos = r => block.align === 'center' ? r[0] + r[2] / 2 : block.align === 'right' ? r[0] + r[2] : r[0];
-            const next = its.map(it => {
-                const r = it.f[bp], wide = Math.max(...its.filter(o => Math.abs(pos(o.f[bp]) - pos(r)) <= 2).map(o => o.f[bp][2])), w = wide + Math.ceil(wide * .02) + 2;
+            // The lines keep their breaks when the box changes by the factor of the letters. More room would pull a word up.
+            const next = fits.map(([it, key]) => {
+                const r = it.f[bp], wide = Math.max(...its.filter(o => Math.abs(pos(o.f[bp]) - pos(r)) <= 2).map(o => o.f[bp][2])), w = Math.ceil(wide * grown(it, key, bp) - .01) + 1;
                 return [block.align === 'center' ? round(pos(r) - w / 2) : block.align === 'right' ? r[0] + r[2] - w : r[0], r[1], w, r[3]];
             });
             its.forEach((it, k) => { it.f[bp] = rectN(next[k]); });
