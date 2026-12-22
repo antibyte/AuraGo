@@ -380,7 +380,7 @@
             notice.textContent = special() || !searching() || inst.loading || !result ? ''
                 : result.scope === 'provider' ? t(inst.ctx, result.partial ? 'provider_search_partial' : 'provider_search_notice') : t(inst.ctx, 'local_search_notice');
             const provider = footer.querySelector('[data-provider-search]');
-            provider.hidden = special() || !inst.app.providerEligible() || !!Object.keys(inst.filters).length || inst.oldestFirst;
+            provider.hidden = special() || !inst.app.providerEligible();
             provider.setAttribute('aria-pressed', String(!!inst.remoteSearch));
             provider.disabled = !!inst.loadingRemote;
             const more = footer.querySelector('[data-load-more]');
@@ -531,10 +531,11 @@
 
         const rowNode = id => id ? rows.querySelector(`[data-thread-id="${V.cssEscape(id)}"]`) : null;
 
-        function focusCursor() {
+        // The list stays where it is unless the reader of this asked for the row to be shown.
+        function focusCursor(reveal) {
             const node = rowNode(inst.cursorId) || rows.querySelector('[data-thread-id], [data-edit-draft], [data-outbox-id] button, button');
             (node || scroller).focus({ preventScroll: true });
-            node?.scrollIntoView?.({ block: 'nearest' });
+            if (reveal) node?.scrollIntoView?.({ block: 'nearest' });
         }
 
         function moveSpecial(delta) {
@@ -558,7 +559,7 @@
                 : Math.max(0, Math.min(inst.threads.length - 1, active ? from + delta : from));
             inst.cursorId = inst.threads[next].id;
             decorate();
-            focusCursor();
+            focusCursor(true);
             return true;
         }
 

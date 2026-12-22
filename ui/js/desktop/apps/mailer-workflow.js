@@ -105,6 +105,8 @@
             else if (command === 'star') inst.actions.run(item.starred ? 'unstar' : 'star', ids);
             else if (command === 'read') inst.actions.run(item.unread || item.unread_count ? 'mark_read' : 'mark_unread', ids);
             else if (['snooze', 'move', 'label_add'].includes(command)) inst.actions.pick(command, ids);
+            else if (command === 'trash' && ids.length === 1 && ids[0] === inst.activeThread && !inst.selected.size
+                && root().querySelector('[data-reader-toolbar] [data-reader-action="delete"]')?.offsetParent) inst.actions.run('delete', ids);
             else inst.actions.run(command, ids);
         }
 
@@ -236,13 +238,45 @@
     }
 
     // invalidate() collects parts and paints them once in a microtask; now() paints in the same frame.
+    // What had the keyboard can vanish or turn off with any action: a bar button, a menu entry, a row
+    // button, the undo button. Then it goes back to a row, or to the reader when it was in there.
+    function keepFocus(inst) {
+        const host = inst.host;
+        let last = null, area = '', asked = false;
+        const usable = node => node.isConnected && !node.disabled && node.getClientRects().length > 0
+            && getComputedStyle(node).visibility !== 'hidden' && !node.closest('[inert]');
+        function check() {
+            asked = false;
+            const active = document.activeElement;
+            if (!area || inst.disposed || (active && active !== document.body && active !== last) || usable(last)) return;
+            if (area === 'reader' && inst.activeThread) inst.reader?.focus();
+            else inst.list?.focusCursor();
+        }
+        const later = () => { if (!asked && area) { asked = true; queueMicrotask(check); } };
+        const entered = event => {
+            const node = event.target;
+            last = node;
+            // A menu or picker belongs to the place it was opened from.
+            if (node.closest('[data-mail-layer]')) return;
+            if (node.closest('[data-reader]')) area = 'reader';
+            else if (node.closest('[data-thread-list], [data-bulk-tools], [data-mail-toast], [data-list-head]') && !node.closest('[data-search-box]')) area = 'list';
+            else area = '';
+        };
+        host.addEventListener('focusin', entered);
+        host.addEventListener('focusout', later);
+        inst.cleanups.push(() => { host.removeEventListener('focusin', entered); host.removeEventListener('focusout', later); });
+        return later;
+    }
+
     function createPainters(inst) {
         const parts = new Map(), dirty = new Set();
+        const focusLater = keepFocus(inst);
         let queued = false;
         const run = name => {
             const paint = parts.get(name);
             if (!paint || inst.disposed || !inst.state) return;
             try { paint(inst); } catch (error) { setTimeout(() => { throw error; }); }
+            focusLater();
         };
         return {
             set(name, paint) { parts.set(name, paint); },

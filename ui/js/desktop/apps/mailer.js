@@ -394,6 +394,8 @@
     // query: the text of the current search, or one that is still being typed.
     function providerSearchEligible(inst, query = inst.query) {
         const account = inst.state?.accounts?.find(item => item.id === inst.accountId);
+        // The provider takes words only: with a filter or the other order the search stays local.
+        if (Object.keys(inst.filters).length || inst.oldestFirst) return false;
         if (!query || !inst.accountId || !providerSearchFolder(inst) || !account || (inst.view !== 'folder' && inst.view !== 'inbox')) return false;
         const source = String(account.source || '').toLowerCase();
         return account.protocol === 'imap' || ['gog', 'google', 'google_workspace', 'gmail'].includes(source) || (account.capabilities || []).includes('search_remote');

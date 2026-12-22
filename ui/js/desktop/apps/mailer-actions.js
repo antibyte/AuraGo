@@ -276,24 +276,34 @@
             app.scheduleRefresh(0);
         }
 
+        // An action from the selection bar or its menus is done: the keyboard goes back to the rows.
+        function leaveBar() {
+            Promise.resolve().then(() => {
+                if (!inst.disposed && document.activeElement?.closest?.('[data-bulk-tools]')) inst.list.focusCursor();
+            });
+        }
+
         async function run(kind, ids, payload) {
             const spec = TABLE[kind];
             const items = (ids || []).map(rowOf).filter(Boolean);
             if (!spec || inst.disposed || inst.bulkBusy || !items.length || items.length !== ids.length) return false;
-            const why = blocker(kind, items);
+            // Mails that are already where the action would put them stay out of it and out of the count.
+            const moving = kind === 'move' ? items.filter(item => item.folder_id !== payload?.destination_folder_id)
+                : ['archive', 'trash', 'junk'].includes(kind) ? items.filter(item => !senseless(kind, [item])) : items;
+            // There is no trash for what lies in it: Delete then means for good, and asks.
+            if (kind === 'trash' && !moving.length) return run('delete', ids);
+            const why = blocker(kind, moving.length ? moving : items);
             if (why) { app.notice(t(inst.ctx, why), { error: true }); return false; }
             if ((kind === 'move' && !payload?.destination_folder_id) || (kind === 'snooze' && !payload?.until)) return false;
+            if (kind !== 'delete') leaveBar();
             if (window.MailerQueue.DELAYED.has(kind)) {
-                const moving = kind === 'move' ? items.filter(item => item.folder_id !== payload?.destination_folder_id) : items;
-                if (!moving.length || (['archive', 'trash', 'junk'].includes(kind) && senseless(kind, moving))) {
-                    app.notice(t(inst.ctx, 'action_already_there'));
-                    return false;
-                }
+                if (!moving.length) { app.notice(t(inst.ctx, 'action_already_there')); return false; }
                 return !!inst.queue.enqueue(kind, moving, payload);
             }
             if (kind === 'delete') {
                 const yes = await inst.ctx.confirmDialog(t(inst.ctx, 'action_delete'), t(inst.ctx, 'delete_threads', { count: items.length }));
                 if (!yes || inst.disposed || blocker(kind, items)) return false;
+                leaveBar();
                 inst.queue.dispatch(kind, items, payload);
                 return true;
             }

@@ -287,6 +287,10 @@ const parts = {
             await find('[data-filter-form] [name="sender"]').fill('Alice');
             const query = await ui.query(() => find('[data-filter-form] [type="submit"]').click());
             assert(!query.has('remote') && query.get('sender') === 'Alice', `the filter is shown but not searched: ${query}`);
+            await ui.hidden('[data-provider-search]');
+            const back = await ui.query(() => find('[data-drop-filter="sender"]').click());
+            assert(!back.has('remote'), 'dropping the filter starts a provider search by itself');
+            await ui.seen('[data-provider-search][aria-pressed="false"]');
         }
         await ui.close();
     },
@@ -305,6 +309,64 @@ const parts = {
         await page.keyboard.press('j');
         assert(await ui.focused(), 'J does nothing after a bulk action');
         assert.equal(box.sent('mark_read').length, 2);
+
+        const onRow = what => until(async () => !!await ui.focused(), 'the focus is on no row after ' + what);
+        const scrolled = () => find('[data-thread-list]').evaluate(node => node.scrollTop);
+        // A menu closed with Escape, then an entry chosen in it.
+        await find(row('t4')).focus();
+        await page.keyboard.press('b');
+        await ui.seen('[data-snooze-preset]');
+        await page.keyboard.press('Escape');
+        await ui.gone('[data-snooze-preset]');
+        await onRow('closing the snooze picker');
+        const top = await scrolled();
+        await ui.frozen(async advance => {
+            await page.keyboard.press('b');
+            await find('[data-snooze-preset="tomorrow"]').click();
+            await ui.gone(row('t4'));
+            await onRow('snoozing from the picker');
+            await find('[data-toast-undo]').click();
+            await ui.seen(row('t4'));
+            await onRow('undo in the toast');
+            await page.mouse.move(0, 0);
+            await find(row('t4')).hover();
+            // The list lets the pointer alone while it moves; let that pause end.
+            await advance(400);
+            await find(`${row('t4')} [data-row-action="archive"]`).click();
+            await ui.gone(row('t4'));
+            await onRow('the button in the row');
+            await advance(6500);
+        });
+        assert.equal(await scrolled(), top, 'the list scrolled');
+
+        // What failed stays ticked, the keyboard stays on a row and Escape lets go.
+        box.refuse.add('star:t6');
+        await ui.check('t6');
+        await ui.check('t8');
+        await find('[data-bulk-tools] [data-do="selection-more"]').click();
+        await find('.vd-context-menu .vd-context-item, .vd-mailer-popover [data-item]').filter({hasText: word('star')}).first().click();
+        await until(async () => await find('[data-select-thread]:checked').count() === 1 && await find(`${row('t6')} [data-select-thread]`).isChecked(), 'the failed mail stays ticked');
+        await onRow('a partly failed action');
+        await page.keyboard.press('Escape');
+        await ui.hidden('[data-bulk-tools]');
+        await onRow('Escape on the selection');
+
+        // The same from the reader: the keyboard stays in the app.
+        const inside = () => page.evaluate(() => !!document.activeElement.closest('[data-mailer-app]'));
+        await find(row('t6')).click();
+        await find('[data-reader] [data-reader-action="snooze"]').click();
+        await ui.seen('[data-snooze-preset]');
+        await page.keyboard.press('Escape');
+        await ui.gone('[data-snooze-preset]');
+        await until(inside, 'the focus left the app after closing a reader picker');
+        await ui.frozen(async advance => {
+            await find('[data-reader] [data-reader-action="archive"]').click();
+            await ui.gone(row('t6'));
+            await until(inside, 'the focus left the app after archiving from the reader');
+            await page.keyboard.press('z');
+            await ui.seen(row('t6'));
+            await advance(6500);
+        });
         await ui.close();
     },
 
@@ -427,6 +489,32 @@ const parts = {
         assert.equal(await page.evaluate(() => window.confirmations.length), 1, 'deleting for good is confirmed');
         await ui.gone(row('t4'));
         assert.equal(await find('[data-toast-undo]:visible').count(), 0, 'no undo is promised for a final delete');
+
+        // Delete in the trash is the same final delete, with the same question.
+        for (const message of box.messages) if (message.thread_id === 't6') message.folder_id = 'email:work:trash';
+        await ui.query(() => find('[data-view="inbox"]:not([data-account-id])').click());
+        await ui.query(() => find('[data-folder-id="email:work:trash"]').click());
+        await find(row('t6')).focus();
+        await page.keyboard.press('Delete');
+        await ui.sent('delete', 2);
+        assert.equal(await page.evaluate(() => window.confirmations.length), 2, 'Delete in the trash asks first');
+        await ui.gone(row('t6'));
+
+        // A selection from all mail: what lies in the trash stays untouched and is not counted.
+        for (const message of box.messages) if (message.thread_id === 't8') message.folder_id = 'email:work:trash';
+        await ui.query(() => find('[data-view="all"]').click());
+        await ui.check('t8');
+        await ui.check('t10');
+        const trashed = box.sent('trash').length;
+        await ui.frozen(async advance => {
+            await find(row('t10')).focus();
+            await page.keyboard.press('Delete');
+            await ui.text('[data-mail-toast]', word('toast_trash_one', {count: 1}));
+            await advance(6500);
+            await ui.sent('trash', trashed + 1);
+        });
+        assert.deepEqual(box.sent('trash').slice(trashed).map(write => write.thread), ['t10']);
+        assert.equal(box.sent('delete').length, 2);
         await ui.close();
     },
 
