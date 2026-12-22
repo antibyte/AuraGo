@@ -681,7 +681,9 @@
         const forward = replyType === 'forward';
         const replyToValues = Array.isArray(last.reply_to) ? last.reply_to : String(last.reply_to || '').split(/[;,]+/);
         const replyToAddresses = replyToValues.map(validRecipient).filter(Boolean);
-        const replyAddresses = [...new Set((replyToAddresses.length ? replyToAddresses : [validRecipient(last.from || '')]).filter(Boolean))];
+        // Answering below one's own message goes to the people it went to.
+        const mine = !!own && validRecipient(last.from || '').toLowerCase() === own;
+        const replyAddresses = [...new Set((mine ? (last.to || []).map(validRecipient) : replyToAddresses.length ? replyToAddresses : [validRecipient(last.from || '')]).filter(Boolean))];
         const toAddresses = replyType === 'reply_all' ? [...new Set([...replyAddresses, ...(last.to || []).map(validRecipient).filter(Boolean)])] : replyAddresses;
         const allTo = toAddresses.filter(address => address.toLowerCase() !== own);
         const allToLower = new Set(allTo.map(address => address.toLowerCase()));
