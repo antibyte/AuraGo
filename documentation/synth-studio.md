@@ -85,6 +85,11 @@ the package and integration sources; notices and version/hash records are in
 and verify with `npm run check:strudel-vendor`. The browser tests use the real
 engine and check signal output, updates, isolation, errors and cancellation.
 
+In this mode Run, Stop and the status sit in the window's console. The device bar
+holds the File menu (open and download code), the examples and the snippet
+reference. The editor colours comments, strings, numbers and calls; the line
+under it shows the hint or the full error without moving the layout.
+
 ## Tracker (Amiga modules)
 
 The **Tracker** mode (`Alt+7`) holds a ProTracker MOD editor and a player for classic Amiga and PC
@@ -611,6 +616,14 @@ as one undo step. The visible seed, input notes and controls determine repeatabl
 results. Scale constraints affect new notes only; fitting existing notes requires
 an explicit generator preview and Apply. New projects default to C major with
 constraints off.
+
+The **Live stage** shows scenes and chord pads, the XY pad with both macros, the six
+effect pads, the take recorder and the automation keys; narrow windows switch
+between these groups with tabs. Pads sound on press and take several fingers;
+keys 1 to 8 play the eight chord pads. The **Compose studio** lists the
+generators on the left and draws the chosen clip and the result as two note
+pictures; a generator that cannot run on the selection says why and offers the
+key that fixes it.
 
 The Groove lab quantizes, swings, humanizes and transposes an existing clip with
 one deterministic, seeded pass. The chord-progression generator writes a whole
