@@ -44,7 +44,9 @@ inspection failures, not independent proof that the mail is malicious.
 ## Connect accounts
 
 Open Mailer, enable it, and choose **Connect existing account**. To add one,
-use **Add email account**, **Add Google account** or **Add Microsoft account**.
+use **Add account** and pick **Email**, **Google** or **Microsoft**. The
+Google and Microsoft tiles lead to the same OAuth flow described below. Email
+accounts take the address first and fill in known provider server settings.
 The account picker shows the source, address, available operations, and access
 restrictions before linking. Linking does not copy passwords or refresh tokens.
 
@@ -125,7 +127,8 @@ callback cookie preserves the initiating browser binding without changing the
 main session cookie policy. Cancelling authorization, removing permission, or
 receiving insufficient scopes does not silently broaden access. Reauthorize when
 the requested operation needs additional provider scopes.
-Use **Re-authorize** in Mailer's account settings to renew consent. Available
+The Desktop UI calls this **Re-authorize** (`set_reauthorize`) and offers it only when the
+source supports it; an expired sign-in is offered as **Sign in again**. Available
 Gmail actions are the intersection of integration permissions and the actual
 stored provider scopes. Permanent Gmail deletion additionally requires the
 integration's Delete permission and explicit consent to the full mail scope;
@@ -133,155 +136,330 @@ ordinary GoG authorization continues to request its narrower API scopes.
 Older Google Workspace tokens without a recorded provider scope set require
 authorization again; Mailer does not infer an OAuth grant from local settings.
 
+## Desktop UI structure
+
+The Mailer app is a set of vanilla JavaScript modules under
+`ui/js/desktop/apps/mailer*.js`. Each module is an IIFE that attaches one
+`window.MailerX` object; `mailer.js` is the shell and exposes
+`window.MailerApp = { render, dispose }`. The loader list is in
+`ui/js/desktop/core/module-loader.js` (`mailer` app entry). Stylesheets are
+`ui/css/desktop-app-mailer.css` (tokens and base layout, frozen after its
+`end of base` marker), `-list.css`, `-reader.css`, `-compose.css` and
+`-settings.css`.
+
+Main groups:
+
+- **Data and actions**: `mailer-api.js` (HTTP wrapper), `mailer-actions.js`
+  (action table, bulk lanes, pickers), `mailer-queue.js` (undo window and
+  delayed commits), `mailer-session-actions.js`.
+- **Shared helpers**: `mailer-views.js` (escaping, translation `t`/`tn`,
+  folder names, dates, avatars), `mailer-content.js` (cleaning mail HTML,
+  mail surface and quote folding), `mailer-icons.js`, `mailer-feedback.js` (toasts and
+  rings), `mailer-popover.js` (date picker and presets, context menus),
+  `mailer-frame.js` (sandboxed mail frame).
+- **Navigation and list**: `mailer-rail.js`, `mailer-list.js`,
+  `mailer-list-special.js` (outbox), `mailer-home.js` (overview and empty
+  states), `mailer-palette.js` (command field), `mailer-gestures.js` (drag and
+  touch), `mailer-workflow.js` (keyboard, preferences, painters).
+- **Reader**: `mailer-reader.js`, `mailer-reader-parts.js`,
+  `mailer-reader-files.js`, `mailer-reader-assist.js`, `mailer-inline-reply.js`.
+- **Composer**: `mailer-compose.js`, `-compose-view.js`, `-compose-draft.js`,
+  `-compose-assist.js`, `-compose-scene.js`, `-compose-inline.js`,
+  `-compose-lines.js`, `-stickers.js`.
+- **Settings**: `mailer-settings.js`, `-settings-accounts.js`,
+  `-settings-rules.js`.
+
+Server side, the Go code lives in `internal/mailer` (types, service, store) and
+`internal/server/mailer_*.go` (HTTP handlers and the desktop event bridge).
+
 ## Read and organize mail
 
-The navigation combines all inboxes and provides All mail, unread, starred,
-snoozed, drafts and outbox views. **All mail** includes indexed messages from
-all folders, including snoozed mail, trash and spam. Use the account picker
-to narrow the view. Accounts retain their own folders or Gmail labels. Conversations
-stay within the receiving account. Search results identify the search scope so
-that locally indexed results are not presented as a complete provider archive.
-Provider search is a toggle for one folder of one account and can load further
-pages of the same search. The notice that more results may exist appears only
-when another page can be loaded. A later page asks the provider for matches
-that were not already returned. In a single account's inbox it uses that account's
-inbox folder. The combined inbox of every account stays on the local index.
-Changing account, view, or folder, or clearing the query, turns provider search off.
-The list can show a short preview and an attachment count before the full
-message is stored. Opening the message still loads the body.
+The rail lists the views **Inbox**, **Starred**, **Snoozed**, **Drafts**,
+**Outbox** and **All mail**, plus one group per account with its folders or
+Gmail labels and the labels. Views and folders show counts (drafts, outbox and
+snoozed counts come from the server counts). **All mail** includes indexed messages from
+all folders, including snoozed mail, trash and spam. Accounts keep their own
+folders or labels, and conversations stay within the receiving account. With
+more than one account an **All accounts** entry is shown.
 
-Use the sliders beside **Search mail** to combine a sender, a To or Cc
-recipient, a subject and an inclusive date range in your browser's time zone.
-The three buttons above the list narrow results to unread, starred or
-attachment-bearing messages. **Oldest first** reverses the date order.
-The local index applies all conditions to the same message before pagination.
-The row previews the latest match and opening it shows the full conversation.
-Attachment matches depend on metadata already available locally. Click a filter
-tag to remove it or clear the search to reset everything. Clear local filters
-and return to newest first before switching to provider search.
+The rail can be collapsed (`[`). Its width is between 200 and 320 pixels, the
+list between 320 and 600 pixels; the defaults are 236 and 404. Between 720 and
+1099 pixels the rail shows icons only and the list has a fixed width of 336
+pixels. Below 720 pixels the rail becomes a drawer (**Open menu**).
 
-Shift-click a second checkbox to select a range. Select all covers loaded rows.
-Batch actions use the permissions common to all selected accounts. Moving
-requires a single account. Failed rows still visible after refresh stay selected
-for review. A new search or changed sort order clears the selection. **End snooze**
-returns a conversation to its usual view early.
+### Thread list fields
 
-At wide window sizes, navigation, message list, and reader are visible together.
-Narrow windows progressively collapse navigation and use a back action between
-the list and reader. Selection and scroll position remain stable during refresh.
-Keyboard focus and status announcements remain available throughout the workflow.
-`J`/`K` or the arrow keys move the focus through the message list, `Enter` opens
-the focused message, `S` toggles its star, `E` archives it, `X` selects it,
-`M` toggles its read state, `C` starts a new
-message, `/` focuses the search field, `?` opens the shortcut help and `Esc`
-closes a dialog or returns from the overlay reader to the list. Shortcuts never
-act while a text field, settings or a composer has focus, and every action still
-obeys account capabilities and read-only mode. A density toggle in the list
-toolbar switches between comfortable and compact rows; the choice is remembered
-per Desktop and only changes spacing, never message metadata.
+The list loads `GET` threads from the Mailer API. Each row is built by
+`internal/server/mailer_messages.go` from the `mailer.Thread` struct
+(`internal/mailer/types.go`) plus per-message data. The row fields the UI uses
+are:
 
-Opening a message intentionally can mark it read when the account permits it.
-Background IMAP fetches use `BODY.PEEK` and do not consume unread mail. A quiet
-mailbox waits about five minutes before the next connection. New mail, an
-unfinished page, a deletion, or an error brings the next check forward to about
-a minute. Manual sync and the first check after AuraGo starts run immediately.
-Each IMAP account uses one session for that pass and then looks only for newer
-messages. If a command on that session fails, Mailer closes it and connects
-again for the next folder. A mailbox identity change rebuilds the snapshot.
-Messages removed on the server after that first snapshot are not removed
-locally by later IMAP checks.
+| Field | Meaning |
+|---|---|
+| `id`, `message_id`, `account_id`, `folder_id` | Identity and location of the row |
+| `subject`, `from`, `to`, `participants`, `preview` | Text shown in the row |
+| `date`, `received_at` | Sort and display date (`date` is shown with the day groups) |
+| `unread`, `unread_count`, `starred` | Read and star state (`unread_count` for the thread) |
+| `attachment_count` | Attachments that are not inline (inline images are not counted) |
+| `attachments` | At most 3 attachment names (`mailerListAttachments`), newest message first, inline and unnamed parts skipped |
+| `labels` | At most 8 distinct labels of the thread in stored order (`mailerListLabels`) |
+| `message_count`, `conversation_count` | Messages in the thread; the row shows the conversation size |
+| `snoozed_until` | Return time; the **Snoozed** view groups by it and shows a "Back at" chip |
 
-One message that cannot be read stays in the conversation with a notice, and
-the other messages stay visible. If only the formatted part fails, the rest of
-that message stays. A formatted part that can be shown is still shown. A POP3
-message that cannot be parsed keeps its downloaded
-copy; sender and subject come from its headers.
+The `mailer.Thread` struct itself does not carry `labels`, `attachments` or
+`snoozed_until`; the handler adds them.
 
-Remote images are blocked initially; sanitized HTML is displayed in an isolated
-reader. Attachments and EML exports require the same authenticated access as
-the mailbox.
+### Thread list query
 
-POP3 downloads are permanent local mail. UIDL identifies messages when available;
-without UIDL, complete content is compared before adding a new copy. POP3 folders,
-read state, and organization are local to Mailer. Normal synchronization never
-deletes a message from the POP3 server. Back up the Mailer directory: another
-copy may no longer exist on the server.
+`GET` threads accepts these parameters (all optional):
 
-Rules support sender, recipient, subject, and attachment conditions, with folder
-or label actions, read state, starring, and archiving. Preview affected messages
-before applying a rule to historical mail. Enabled rules otherwise apply to
-new arrivals. Rules cannot forward mail or permanently delete messages.
-Automatic rule progress is saved with newly synchronized messages. Interrupted
-or failed actions remain visible on the message; already completed actions are
-not repeated. Review an uncertain provider outcome before explicitly retrying
-the current action. Searching older mail does not queue automatic rules.
-Snooze hides a message inside Mailer until the chosen time without changing other
-clients. Its dialog offers one-click presets (in three hours, tomorrow morning,
-in a week) beside the custom time picker. Presets are calculated when chosen, so
-a dialog left open cannot snooze a message into the past; a past custom time
-keeps the dialog open with an inline notice. Templates and signatures are
-account-specific.
+- `account_id`, `folder_id` (alias `folder`), `view` (inbox, starred, snoozed,
+  all_mail, and the others the rail uses), `label_id`.
+- `query` (alias `q`), `sender`, `recipient`, `subject`.
+- `unread=true`, `starred=true`, `has_attachments=true`.
+- `since` and `before` as RFC3339 timestamps; `since` must be before `before`.
+- `sort=newest` (default) or `sort=oldest`.
+- `cursor`, `limit`, `offset` for pagination.
+- `remote=true` asks the provider for search results (one account, one folder,
+  paged by provider cursor). Combining `remote=true` with local-only filters
+  returns 400, so no filter is silently dropped.
+
+The response includes `search_scope` (`local` or `provider`) and `partial`,
+so a local result is never presented as a complete provider archive.
+
+The UI converts the advanced-filter dates to browser-local midnights before
+sending `since` and `before`. Oldest-first is `sort=oldest`.
+
+### Keyboard
+
+Shortcuts are handled in `mailer-workflow.js`; the action keys are in
+`mailer-actions.js`. They are inert while a text field, Settings or the
+composer has focus, when Alt is held, or when a modifier is used other than the
+listed combinations. Every action still obeys account capabilities and read-only
+mode.
+
+| Key | Action |
+|---|---|
+| `J` / `K`, arrows | Next / previous (reader) or cursor (list) |
+| Enter | Open the focused thread |
+| `E` | Archive (restore in an archive view) |
+| `Del` or `#` | Move to trash |
+| `!` | Mark as spam |
+| `B` | Snooze (opens the picker) |
+| `V` | Move menu |
+| `L` | Label menu |
+| `S` | Toggle star |
+| `M` | Toggle read state |
+| `X` | Select the row (Shift+click selects a range) |
+| `Z`, `Ctrl/Cmd+Z` | Undo the last delayed action |
+| `R`, `A`, `F` | Inline reply, reply all, forward (when the thread can send) |
+| `C` | Compose |
+| `/`, `Ctrl/Cmd+K`, `Ctrl/Cmd+F` | Open the command field |
+| `Shift+D` | Toggle density |
+| `[` | Collapse or expand the rail |
+| `?` | Shortcut overlay |
+| `Esc` | Closes the top layer: shortcut overlay, settings, rail drawer, selection, then the reader |
+
+The shortcut overlay rows use the translated key names (`V.keyName`).
+
+### Undo and delayed actions
+
+`mailer-actions.js` routes every action through `mailer-queue.js`. Actions in
+the `DELAYED` set (archive, trash, junk, move, restore, snooze) wait for a
+6-second undo window (`WINDOW_MS`) before the server request. Star and read
+changes on a single thread use a quiet 30-second window (`QUIET_MS`) and get no
+toast; bulk changes show a toast. Pausing on pointer or focus keeps the window
+open. The queue commits when its ring is full, when another action runs, when
+the window closes, and on page unload (`flushUnload`, using keepalive).
+
+Delete (permanent) asks for confirmation (**Delete permanently**) and is sent at
+once with no undo. Unsnooze is sent at once; if it fails, the thread is
+snoozed again. Label add and remove show a 6-second undo toast.
+
+Snooze presets are produced by `MailerPopover.presets()`. There are four:
+**This evening** (18:00, replaced by **In 3 hours** after 18:00), **Tomorrow
+morning** (08:00), **This weekend** (Saturday 10:00; **Next weekend** after
+18:00 on a weekend, **In 3 hours** before 18:00 on a weekend) and **Next week**
+(Monday 08:00). Presets are computed when chosen.
+
+### Row actions and selection
+
+The row action buttons are one shared set (`vd-mailer-row-actions`) that
+moves between rows. Hover and keyboard focus show them. The grouping is
+archive/restore, trash/delete, snooze/unsnooze and mark read/unread.
+
+A picture flips to a checkbox only while the flip animates (`is-turning`, 240 ms).
+The 3D flip is not kept on idle rows: in a measured scroll test the late-frame
+share was 75% before this change and 0% after. Do not add permanent 3D transforms
+to list rows.
+
+The selection bar (`[data-bulk-tools]`) shows archive/restore, trash/delete,
+snooze/unsnooze, move, label, read and unread. Junk and star are reachable from
+the **More** menu. On narrow widths the label, move, read, snooze and trash
+buttons yield space. Moving and labelling need one account.
+
+### Drag and touch
+
+Rows are draggable on fine pointers only. Drops go to folders (`data-drop-folder`),
+labels (`data-drop-label`) and smart views (Starred and Snoozed). A drop on a
+folder moves; drops on Trash and Spam trash the mail or mark it as spam; Sent and Drafts
+refuse drops; another account's folder is refused. A hovered closed account
+opens after about 600 ms. The drag image is a stack with a count (14-pixel offset).
+
+Touch uses `mailer-gestures.js`: swipe right (≥ 96 px) is archive/restore, swipe
+left is snooze (or unsnooze when snoozed); the device vibrates at the threshold;
+a 480 ms hold selects. Swiping is off while a selection is active. In the reader
+on screens below 720 pixels, a swipe from the left edge (46-pixel edge zone) goes
+back.
+
+### Reader
+
+The reader shows the conversation. Messages in a run of more than four read,
+closed messages are folded: the first and last two stay visible and the middle
+hides behind "{count} more messages" (`FOLD_OVER = 4`). Newest and unread
+messages open. The mail surface is `theme` (simple mail takes the Desktop theme)
+or `paper` (designed mail stays on white). Quotes fold into a pill.
+
+Read marking follows the setting **Mark as read**: now (on open), after 3
+seconds, or manual only. Opening the next mail after archive or delete marks it
+after 2 seconds. The preference is stored per browser in localStorage
+(`aurago.desktop.mailer.prefs`), not on the server.
+
+Actions after archive or delete use the setting **After archiving or deleting**
+(next mail or back to the list).
+
+One-time codes: `mailer-content.js` shows a copy button only next to a word
+that names a code, for 4 to 8 digits; years, prices, phone numbers and order or
+invoice numbers are excluded.
+
+Rule results in the reader show the action words only when the rule revision
+matches the run's revision; otherwise only the count is shown.
+
+Attachments are cards with a kind label. PNG, JPEG, GIF and WebP open in a
+viewer (keyboard arrows, Escape, zoom "Fit" or "100 %").
+
+### Events
+
+The Mailer service emits one desktop event, `mailer_changed`, with the payload
+`mailer.Event { Type, AccountID, ID, Status }` (`internal/mailer/service.go`).
+It is emitted from `internal/server/mailer_service.go`. Types:
+
+| Type | Meaning |
+|---|---|
+| `settings` | Background sync or other global setting changed |
+| `account` | Account linked or unlinked |
+| `account_settings` | Account options changed |
+| `account_sync` | Sync result (`ok` or `error`) |
+| `folder` | Folder created |
+| `draft`, `draft_attachment` | Draft saved or deleted; attachment added or removed |
+| `template`, `rule` | Template or rule changed (`rule` saved, deleted or applied) |
+| `rule_run` | Rule run completed or skipped |
+| `message` | Message change (`Kind`) |
+| `outbox` | Outbox job status changed |
+
+The UI handles them in `mailer.js` (`handleEvent`): `rule_run` reloads the
+rule runs; `account_sync` refreshes the account status; `settings`, `account`,
+`account_settings` and `folder` schedule a refresh of the rail; `draft`,
+`draft_attachment` and `outbox` reload the side and refresh the outbox view if
+it is open; other types refresh the open view.
+
+### Outbox
+
+Sends are stored in the `mailer_outbox` table. A new send sets
+`undo_until = now + 10 s` (`internal/mailer/store_records.go`); the server
+refuses cancel after that time. A scheduled retry also sets a 10-second undo
+window. The outbox lists jobs by `send_at` descending.
+
+The UI groups jobs into **Needs you**, **On the way** and **Done**. The states
+are Scheduled, Sending, Sent, Failed, Cancelled and Delivery status unknown.
+A **Delivery status unknown** job offers no retry: the UI offers
+**Check Sent** (when a Sent folder exists) and **Write again** (when the
+draft is not attached). Failed jobs offer **Send again** and **Edit**.
 
 ## Compose and send
 
-Messages open in a separate Desktop compose window. Choose the sender, recipients,
-optional Cc/Bcc, subject, formatting, and attachments. Replies default to the
-receiving account. Changing the sender visibly updates the account and signature.
-Contacts provide recipient suggestions.
+Compose opens in a separate Desktop window titled **New email** (or the reply
+or forward title). Recipient fields accept a comma-, semicolon- or
+newline-separated list. Cc and Bcc are shown on request. The sender (**From**)
+is offered when more than one account can send and changes the signature.
+Signatures are taken from `signature_id` in the account settings. The signature
+is inserted for new mail, replies and forwards and swaps when the sender
+changes, but only while the text is untouched. Text below the `--` signature
+separator is never sent to writing assistance and never overwritten.
 
-In a conversation, use the reply, reply-all or forward icons below an individual
-message to use that message as the source. The top response buttons use the
-latest message. Read state, starring, filing and deletion apply to the conversation.
+Autosave runs about 650 ms after the last key and at most 4 seconds after the
+first change. Saves are serialized through an exclusive queue, and only one
+autosave runs at a time. A save that fails is retried after 5, 15 and 30 seconds
+(not for 409, 403 or 400 responses). A 409 conflict offers **Keep my edits** or
+**Load the other version**. The **once** option of a save runs one round.
 
-Paste a comma-, semicolon- or newline-separated address list into an empty
-To, Cc or Bcc field. Check the recipient chips before sending. A file-only
-paste in the message body adds attachments through the usual upload queue.
-Use Ctrl+S or Cmd+S to save the draft immediately.
+Send (Ctrl+Enter) runs the checks first: a missing subject asks **Send without a
+subject?**, an invalid address blocks sending until it is corrected, and a missing
+attachment is named when the text mentions one. The sending scene
+(`mailer-compose-scene.js`) shows a 10-second undo ring. Undo calls the cancel
+endpoint; a 409 or 404 answer means the message already left, and the scene
+switches to checking. The scene reports "Sent" only after the outbox confirms
+it. The window closes about 2 seconds after sent or outbox state, unless the
+pointer has moved in the window (more than 6 pixels) or focus is inside it.
+A scheduled send closes after 6 seconds.
 
-Drafts save after a short pause. A visible save failure requires attention before
-closing; a conflicting revision cannot overwrite newer edits. Rich text uses the
-bundled Milkdown/ProseMirror editor, and outgoing mail contains sanitized HTML
-and a plain-text alternative. Imported HTML must not be silently flattened into
-Markdown. Attachment uploads report progress and enforce size and storage limits.
-After a concurrent edit, choose whether to keep your local composition against
-the latest revision or reload the saved draft. Reloading asks before discarding
-local edits; missing attachments remain visible until explicitly resolved.
-Sending waits for uploads and forwarded attachment copies. Failed uploads and
-attachments removed by another draft editor require attention before sending.
+Discard shows a 6-second ring "Draft will be discarded" with **Undo**. Then the draft is
+saved and a 10-second card "Draft discarded" offers **Undo**, which reopens
+the draft.
 
-The persistent outbox distinguishes waiting, sending, sent, failed, and unknown
-delivery. **Undo send** holds a newly queued message for ten seconds. It cancels a
-queued submission; it cannot recall a message already delivered to a server.
-The outbox loads older entries in pages; cancellation and retry address the
-selected job directly, independently of the displayed page.
-
-Scheduled messages retain their chosen time and timezone. After an outage,
-unambiguously unsent overdue jobs run automatically when Mailer and the account
-are enabled. Disabling Mailer pauses pending jobs. Missing attachments, revoked
-permissions, or a disabled account stop a job before transmission.
-
-If the connection fails after transmission may have succeeded, the result is
-**Unknown**. Check the provider before deciding to create another send; Mailer
-does not automatically replay an uncertain submission. A failed Sent-folder copy
-is separate from delivery and never triggers a second email.
+Inline replies below a message keep the draft while the mail is closed
+(**Close, keep draft**) and can be detached into their own window
+(`mailer-inline-reply.js`).
 
 ## Optional writing assistance
 
-Ask for a draft from notes, a reply, improvements, a shorter version, another
-tone, a translation, or a summary of selected conversation text. The assist panel
-shows the selected provider and the content to be submitted before the request.
-Attachments and the rest of the mailbox are not included automatically. If email
-scanning by LLM Guardian is enabled, its provider and model are also disclosed;
-the displayed text goes to that scanner before the selected writing provider.
-A changed writing-provider or scanner configuration requires refreshing the
-disclosure before use. Draft and context must each be under 32 KB.
+The writing help (`mailer-compose-assist.js`) offers the tasks **Shorten**,
+**Friendlier**, **More formal**, **Improve**, **Translate**, **Write from notes**,
+**Reply** and **Summarize**. Reply and Summarize need the context field to hold
+the conversation. The panel shows the provider before the request. The text
+line says whether the marked text or the whole text goes out, whether the
+conversation context goes with it, and when LLM Guardian checks it. Recipients
+and attachments are never sent.
 
-AI output appears as a proposal with **Apply suggestion** and **Discard**. A new
-request runs through **Suggested text**; there is no **Generate again** action.
-The existing draft stays unchanged until Apply. A proposal produced for an older
-draft revision cannot replace newer edits. The assistant cannot alter recipients,
-invoke tools, send mail, or store mail in general agent memory. Provider use is
-accounted for through AuraGo's existing budget system and can be cancelled.
+The source is the marked words (one paragraph), the marked paragraphs, or the
+whole mail. The result replaces exactly the marked part. The panel shows
+**Before** and **After**, with **Apply** and **Discard**. An applied result can
+be reverted with **Undo**. The draft and the context are each limited to 32 KB,
+and the context field to 6000 characters. The server refuses a request with 422
+when the safety check blocks the text, and 409 (`assist_configuration_changed`)
+when the provider configuration changed during the run.
+
+The reader's assist (`mailer-reader-assist.js`) offers **Summarize** (from 3
+messages or 1200 plain characters) and **Suggest** (a reply that goes into the
+inline reply). The first use per browser session shows a consent card with the
+provider, the guardian line when present, and a **View text** option. The text
+is sent newest first and cut at 32 KiB (`MAX_BYTES = 32768`) between messages.
+Attachments and other messages are never sent. The assist is hidden when no
+provider is configured or the workspace is read-only.
+
+The assistant has no tools and cannot change recipients, send, read other
+mailboxes or store memory. Its use is counted in AuraGo's budget under the
+category `mailer`.
+
+## Settings
+
+The settings sheet has five tabs: **Accounts**, **Templates**, **Signatures**,
+**Rules** and **Appearance** (`mailer-settings.js`). Unsaved forms ask before
+closing. Escape closes the sheet.
+
+- **Accounts** (`mailer-settings-accounts.js`): per-account flags **Active**
+  (stored as `disabled`, inverted), **Agent may access** (`agent_access`, shown
+  only for the `email` and `gog` sources), **Read only**, signature and folder
+  mapping. Connection tests run in each direction. The credentials sentence
+  points to the AuraGo configuration; Mailer has no password button. The
+  background sync switch is labelled **Fetch email in the background** (`set_sync`).
+  The old label "Im Hintergrund synchronisieren" (`background_sync`) is no
+  longer used by this UI.
+- **Rules** (`mailer-settings-rules.js`): sentence form "If {conditions}, then
+  {actions}". Rules run as soon as mail arrives; the UI does not promise an
+  order.
+- **Appearance**: density (comfortable or compact), after archive or delete,
+  and read marking. Colours and type come from the Desktop theme.
 
 ## Storage, permissions, and maintenance
 
