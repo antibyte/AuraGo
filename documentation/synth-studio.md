@@ -796,13 +796,16 @@ storage) and creates every panel with one shared object, called `app` below.
 | `synth-studio-shell.js` | console, project menu, key popover, MIDI panel, tour, status line, finish, app size | `.ss-header`, `.ss-footer` |
 | `synth-studio-ticker.js` | animation loop, console scope, stereo meter | `.ss-lcd-scope`, `.ss-meter-box` |
 | `synth-studio-workspace.js` | rail, view switching, view hosts, dock grip, empty-song welcome | `[data-modes-slot]`, `[data-work-panel]` |
-| `synth-studio-overview.js`, `-editor.js`, `-dock.js` | Arrange: ruler tools, tracks and clips, song overview, dock | `[data-editor-host]`, `[data-dock]` |
+| `synth-studio-overview.js`, `-editor.js`, `-roll.js`, `-dock.js` | Arrange: ruler tools, tracks and clips, song overview, piano roll with velocity lane, dock | `[data-editor-host]`, `[data-dock]`, `[data-dock-tools]` |
 | `synth-studio-sound.js`, `-designer.js`, `-library.js`, `-keyboard.js` | Sound view, quick sound of the dock, library, piano | `[data-inspector]`, `[data-sound-rail]`, `[data-library]` |
 | `synth-studio-mixer.js` | mixer view, master section, one channel for the dock | `[data-work-panel=mix]`, `[data-master-panel]` |
 | `synth-studio-params.js` | input and reset of every sound, mix and master parameter | delegated on the root |
 | `synth-studio-stage.js`, `-compose.js`, `-strudel.js` | Perform, Compose, Strudel | `[data-perform-panel]`, `[data-work-panel=strudel]` |
 | `synth-studio-rb338-*.js`, `-tracker*.js`, `-sid*.js`, `-speech*.js` | devices, own DOM and own bundles | `[data-rb338-panel]`, `[data-tracker-panel]`, `[data-sid-panel]`, `[data-speech-panel]` |
 | `synth-studio-controls.js`, `-icons.js`, `-curves.js` | dials, icons, curve displays: the component kit | everywhere |
+
+The Arrange editor is reached through `app.arrange()` (zoom, viewport, `scrollToTick`, `setView`, `onView`). Its note tools are
+rendered into the dock head (`toolHost`), and `synth-studio-roll.js` is created by the editor, not by the application.
 
 Each song panel is `window.SynthStudio<Name> = { create(app) -> { render(), dispose() } }`. `render()` may be called at any time and
 must keep the state of open menus and running gestures; everything a panel registers uses `app.signal`.
