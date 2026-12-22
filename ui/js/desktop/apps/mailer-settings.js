@@ -1,61 +1,547 @@
+// Mailer settings: the sheet with its side list, templates, signatures, appearance and the connection probe.
+// Accounts and rules live in mailer-settings-accounts.js and mailer-settings-rules.js.
 (function () {
     'use strict';
 
+    const TABS = [['accounts', 'user'], ['templates', 'template'], ['signatures', 'signature'], ['rules', 'rule'], ['appearance', 'look']];
+    const FOCUSABLE = 'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, a[href]';
+    const FOCUS_KEYS = ['data-do', 'data-edit-record', 'data-delete-record', 'data-create-record', 'data-rule-enabled', 'data-account-pref', 'data-account-folder-map', 'data-account-id',
+        'data-test-account', 'data-direction', 'data-reauthorize', 'data-connect-source', 'data-disconnect-account', 'data-add-account', 'data-enable-app', 'data-pref', 'data-value', 'name'];
+
     function create(inst, deps) {
-        const { esc, t, responseItems, accountSettingsRecord, showError, setStatus, reloadState, refreshCurrent, localDateTime } = deps;
-        let probeBusy = false;
-        function showSettings(inst) {
-            inst.host.querySelector('[data-settings]').hidden = false;
-            paintSettings(inst);
-        }
+        const { showError, setStatus, reloadState, refreshCurrent, localDateTime, accountSettingsRecord, responseItems } = deps;
+        const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        const t = (key, vars) => deps.t(inst.ctx, key, vars);
+        const icon = (name, size) => window.MailerIcons ? window.MailerIcons.icon(name, size) : '';
+        const painted = new WeakMap();
+        let probeBusy = false, accountParts = null, ruleParts = null;
+        let section = null, form = null, returnFocus = null, inertNodes = [], generation = 0, narrowPage = false;
 
-        async function paintSettings(inst) {
-            const root = inst.host.querySelector('[data-settings]');
-            root.hidden = false;
-            root.innerHTML = `<header class="vd-mailer-settings-head"><div><p class="vd-mailer-eyebrow">${esc(t(inst.ctx, 'settings'))}</p><h2>${esc(t(inst.ctx, 'manage_mail'))}</h2></div><button type="button" class="vd-mailer-button" data-settings-close aria-label="${esc(t(inst.ctx, 'close'))}">×</button></header>
-                <nav class="vd-mailer-settings-tabs" role="tablist">${['accounts', 'templates', 'signatures', 'rules'].map(tab => `<button type="button" role="tab" aria-selected="${inst.settingsTab === tab}" data-setting-tab="${tab}">${esc(t(inst.ctx, tab))}</button>`).join('')}</nav>
-                <div class="vd-mailer-settings-content" data-settings-content>${esc(t(inst.ctx, 'loading'))}</div>`;
-            const content = root.querySelector('[data-settings-content]');
-            try {
-                if (inst.settingsTab === 'accounts') { paintAccountsSettings(inst, content); return; }
-                if (inst.settingsTab === 'templates' || inst.settingsTab === 'signatures') {
-                    const data = await (inst.settingsTab === 'templates' ? inst.api.templates() : inst.api.signatures());
-                    if (inst.disposed || root.hidden) return;
-                    const items = responseItems(data, inst.settingsTab);
-                    inst.records = { kind: inst.settingsTab === 'signatures' ? 'signature' : 'template', items };
-                    content.innerHTML = `<div class="vd-mailer-settings-toolbar"><p>${esc(t(inst.ctx, inst.settingsTab + '_hint'))}</p><button type="button" class="vd-mailer-button vd-mailer-primary" data-create-record="${inst.records.kind}" ${inst.state.readonly ? 'disabled' : ''}>${esc(t(inst.ctx, 'new_' + inst.records.kind))}</button></div>${items.map(item => `<article class="vd-mailer-record"><div><b>${esc(item.name)}</b><small>${esc(item.subject || item.account_id || '')}</small></div><div><button type="button" data-edit-record="${esc(item.id)}" ${inst.state.readonly ? 'disabled' : ''}>${esc(t(inst.ctx, 'edit'))}</button><button type="button" data-delete-record="${esc(item.id)}" ${inst.state.readonly ? 'disabled' : ''}>${esc(t(inst.ctx, 'delete'))}</button></div></article>`).join('') || `<p class="vd-mailer-empty-copy">${esc(t(inst.ctx, 'no_records'))}</p>`}`;
-                    return;
+        const root = () => inst.host.querySelector?.('[data-settings]') || null;
+        const content = () => root()?.querySelector('[data-settings-content]') || null;
+        const isOpen = () => !!root() && !root().hidden;
+        const readonly = () => !!inst.state?.readonly;
+        const narrow = () => (inst.mailerRoot?.clientWidth || 1000) < 720;
+
+        // Built on first use: create() must not reach other modules.
+        const accounts = () => accountParts || (accountParts = window.MailerSettingsAccounts.create(inst, kit));
+        const rules = () => ruleParts || (ruleParts = window.MailerSettingsRules.create(inst, kit));
+
+        /* ---- shared pieces for the sub modules --------------------------- */
+
+        // wanted: [{ key, html }]. Unchanged blocks keep their node, so scroll, focus and typed text survive.
+        function patch(container, wanted) {
+            const old = new Map();
+            for (const node of [...container.children]) if (node.dataset.key) old.set(node.dataset.key, node); else node.remove();
+            let place = container.firstElementChild;
+            for (const { key, html } of wanted) {
+                let node = old.get(key);
+                old.delete(key);
+                if (!node || painted.get(node) !== html) {
+                    const holder = document.createElement('template');
+                    holder.innerHTML = html.trim();
+                    const fresh = holder.content.firstElementChild;
+                    fresh.dataset.key = key;
+                    painted.set(fresh, html);
+                    if (node) {
+                        const held = node.contains(document.activeElement);
+                        const focus = held ? focusKey(document.activeElement) : '';
+                        if (place === node) place = fresh;
+                        node.replaceWith(fresh);
+                        if (held) ((focus && fresh.querySelector(focus)) || fresh.querySelector(FOCUSABLE) || section).focus({ preventScroll: true });
+                    }
+                    node = fresh;
                 }
-                const data = await inst.api.rules();
-                if (inst.disposed || root.hidden) return;
-                const items = responseItems(data, 'rules');
-                inst.records = { kind: 'rule', items };
-                content.innerHTML = `<div class="vd-mailer-settings-toolbar"><p>${esc(t(inst.ctx, 'rules_hint'))}</p><button type="button" class="vd-mailer-button vd-mailer-primary" data-create-record="rule" ${inst.state.readonly ? 'disabled' : ''}>${esc(t(inst.ctx, 'new_rule'))}</button></div>${items.map(rule => `<article class="vd-mailer-record"><div><b>${esc(rule.name)}</b><small>${esc(t(inst.ctx, rule.enabled ? 'rule_enabled' : 'rule_disabled'))}</small></div><div><label class="vd-mailer-inline-check"><input type="checkbox" data-rule-enabled="${esc(rule.id)}" ${rule.enabled ? 'checked' : ''} ${inst.state.readonly ? 'disabled' : ''}><span>${esc(t(inst.ctx, 'enabled'))}</span></label><button type="button" data-edit-record="${esc(rule.id)}" ${inst.state.readonly ? 'disabled' : ''}>${esc(t(inst.ctx, 'edit'))}</button><button type="button" data-delete-record="${esc(rule.id)}" ${inst.state.readonly ? 'disabled' : ''}>${esc(t(inst.ctx, 'delete'))}</button></div></article>`).join('') || `<p class="vd-mailer-empty-copy">${esc(t(inst.ctx, 'no_records'))}</p>`}`;
-            } catch (error) { content.innerHTML = `<p class="vd-mailer-inline-error">${esc(t(inst.ctx, 'load_failed'))}</p>`; }
+                if (node === place) place = place.nextElementSibling;
+                else container.insertBefore(node, place);
+            }
+            old.forEach(node => node.remove());
         }
 
-        function paintAccountsSettings(inst, content) {
-            const sources = inst.state.sources || [];
-            const accounts = inst.state.accounts || [];
-            content.innerHTML = `<div class="vd-mailer-settings-toolbar"><label class="vd-mailer-inline-check"><input type="checkbox" data-enable-app ${inst.state.enabled ? 'checked' : ''} ${inst.state.readonly ? 'disabled' : ''}><span>${esc(t(inst.ctx, 'background_sync'))}</span></label><div class="vd-mailer-create-account-actions"><button type="button" class="vd-mailer-button" data-add-account="email" ${inst.state.readonly ? 'disabled' : ''}>${esc(t(inst.ctx, 'add_email_account'))}</button><button type="button" class="vd-mailer-button" data-add-account="google" ${inst.state.readonly ? 'disabled' : ''}>${esc(t(inst.ctx, 'add_google_account'))}</button><button type="button" class="vd-mailer-button" data-add-account="microsoft" ${inst.state.readonly ? 'disabled' : ''}>${esc(t(inst.ctx, 'add_microsoft_account'))}</button></div></div>
-                <section class="vd-mailer-source-list"><h3>${esc(t(inst.ctx, 'connect_existing'))}</h3>${sources.map(source => {
-                    const caps = new Set(source.capabilities || []);
-                    const blocked = !!source.disabled || !caps.has('read');
-                    const reasonCode = source.reason || (source.disabled ? 'account_disabled' : !caps.has('read') ? 'mail_read_required' : '');
-                    return `<article class="vd-mailer-source ${source.linked ? 'is-linked' : ''}"><div><b>${esc(source.name || source.address)}</b><small>${esc(source.address || source.source || '')} · ${esc(t(inst.ctx, 'source_' + String(source.source || '').toLowerCase()))}${source.protocol ? ` · ${esc(t(inst.ctx, 'receive_protocol'))}: ${esc(source.protocol)}` : ''}</small>${reasonCode ? `<p>${esc(reasonText(inst, reasonCode))}</p>` : ''}<div class="vd-mailer-source-rights"><span>${esc(t(inst.ctx, 'test_receive'))}: ${esc(t(inst.ctx, caps.has('read') ? 'yes' : 'no'))}</span><span>${esc(t(inst.ctx, 'test_send'))}: ${esc(t(inst.ctx, caps.has('send') ? 'yes' : 'no'))}</span><span>${esc(t(inst.ctx, 'agent_access'))}: ${esc(t(inst.ctx, source.agent_access ? 'yes' : 'no'))}</span>${source.read_only ? `<span>${esc(t(inst.ctx, 'account_readonly'))}</span>` : ''}</div></div><div class="vd-mailer-source-actions">${source.reauthorize_supported ? `<button type="button" class="vd-mailer-button" data-reauthorize="${esc(source.id)}" ${inst.state.readonly ? 'disabled' : ''}>${esc(t(inst.ctx, 'reauthorize'))}</button>` : ''}${source.linked ? `<span class="vd-mailer-connected">${esc(t(inst.ctx, 'connected'))}</span>` : `<button type="button" class="vd-mailer-button" data-connect-source="${esc(source.id)}" ${inst.state.readonly || blocked ? 'disabled' : ''}>${esc(t(inst.ctx, 'connect'))}</button>`}</div></article>`;
-                }).join('') || `<p class="vd-mailer-empty-copy">${esc(t(inst.ctx, 'no_sources'))}</p>`}</section>
-                <section class="vd-mailer-connected-list"><h3>${esc(t(inst.ctx, 'connected_accounts'))}</h3>${accounts.map(account => {
-                    const reasonCode = account.sync_error || account.reason || (account.disabled ? 'account_disabled' : '');
-                    return `<article class="vd-mailer-account-setting"><div><b>${esc(account.name || account.address)}</b><small>${esc(account.address)} · ${esc(account.source)}</small>${reasonCode ? `<p>${esc(reasonText(inst, reasonCode))}</p>` : ''}</div><div class="vd-mailer-account-setting-controls"><button type="button" data-test-account="${esc(account.id)}" data-direction="receive" aria-busy="${probeBusy}" ${probeBusy || inst.state.readonly || !account.capabilities?.includes('read') ? 'disabled' : ''}>${esc(t(inst.ctx, 'test_receive'))}</button><button type="button" data-test-account="${esc(account.id)}" data-direction="send" aria-busy="${probeBusy}" ${probeBusy || inst.state.readonly || !account.capabilities?.includes('send') ? 'disabled' : ''}>${esc(t(inst.ctx, 'test_send'))}</button>${account.reauthorize_supported ? `<button type="button" data-reauthorize="${esc(account.id)}" ${inst.state.readonly ? 'disabled' : ''}>${esc(t(inst.ctx, 'reauthorize'))}</button>` : ''}<label class="vd-mailer-inline-check"><input type="checkbox" data-account-pref="disabled" data-account-id="${esc(account.id)}" ${account.disabled ? 'checked' : ''} ${inst.state.readonly ? 'disabled' : ''}><span>${esc(t(inst.ctx, 'account_disabled'))}</span></label><label class="vd-mailer-inline-check"><input type="checkbox" data-account-pref="read_only" data-account-id="${esc(account.id)}" ${account.read_only ? 'checked' : ''} ${inst.state.readonly ? 'disabled' : ''}><span>${esc(t(inst.ctx, 'account_readonly'))}</span></label>${canConfigureAgentAccess(account) ? `<label class="vd-mailer-inline-check"><input type="checkbox" data-account-pref="agent_access" data-account-id="${esc(account.id)}" ${account.agent_access ? 'checked' : ''} ${inst.state.readonly ? 'disabled' : ''}><span>${esc(t(inst.ctx, 'agent_access'))}</span></label>` : ''}${folderMappingControls(inst, account)}<button type="button" data-disconnect-account="${esc(account.id)}" ${inst.state.readonly ? 'disabled' : ''}>${esc(t(inst.ctx, 'disconnect'))}</button></div></article>`;
-                }).join('') || `<p class="vd-mailer-empty-copy">${esc(t(inst.ctx, 'no_accounts'))}</p>`}</section>
-                <section class="vd-mailer-oauth-guidance"><h3>${esc(t(inst.ctx, 'oauth_title'))}</h3><p>${esc(t(inst.ctx, 'oauth_byok'))}</p><p>${esc(t(inst.ctx, 'oauth_private'))}</p></section>`;
-            content.querySelectorAll('[data-account-pref]').forEach(input => input.addEventListener('change', () => updateAccountPref(inst, input.dataset.accountId, input.dataset.accountPref, input.type === 'checkbox' ? input.checked : input.value)));
-            content.querySelectorAll('[data-account-folder-map]').forEach(input => input.addEventListener('change', () => updateAccountPref(inst, input.dataset.accountId, 'folder_map.' + input.dataset.accountFolderMap, input.value)));
-            content.onclick = event => {
-                const button = event.target.closest('[data-reauthorize]');
-                if (button) reauthorizeAccount(inst, button.dataset.reauthorize, button);
-            };
+        const focusKey = node => FOCUS_KEYS.filter(name => node.hasAttribute(name))
+            .map(name => `[${name}="${String(node.getAttribute(name)).replace(/["\\]/g, '\\$&')}"]`).join('');
+        // Forgets what a block looked like, so the next patch rebuilds it (controls changed by hand).
+        const forget = node => { if (node) painted.delete(node); };
+
+        // A form that is left takes its passwords with it.
+        const wipe = host => host?.querySelectorAll('input[type=password]').forEach(control => { control.value = ''; });
+
+        // The head of one page. Returns the body below it; a second call for the same page keeps both.
+        function page(id, { title, lead = '', action = '', back = 'menu' }) {
+            const host = content();
+            if (host.dataset.page !== id) {
+                host.dataset.page = id;
+                wipe(host);
+                host.innerHTML = `<header class="vd-mailer-set-head">
+                    <button type="button" class="vd-mailer-icon-button vd-mailer-set-back${back === 'menu' ? '' : ' is-always'}" data-do="${back}" aria-label="${esc(t('set_back'))}">${icon('back', 20)}</button>
+                    <h2></h2><span data-set-action></span></header>
+                    <p class="vd-mailer-set-lead"></p><div class="vd-mailer-set-list"></div>`;
+                host.scrollTop = 0;
+            }
+            host.querySelector('h2').textContent = title;
+            const note = host.querySelector('.vd-mailer-set-lead');
+            note.textContent = lead;
+            note.hidden = !lead;
+            const slot = host.querySelector('[data-set-action]');
+            if (painted.get(slot) !== action) { slot.innerHTML = action; painted.set(slot, action); }
+            return host.querySelector('.vd-mailer-set-list');
         }
+
+        const snapshot = node => JSON.stringify([...node.querySelectorAll('input,select,textarea')]
+            .map(control => control.type === 'checkbox' || control.type === 'radio' ? control.checked : control.value));
+        // Everything typed into this form counts as unsaved until it is saved or given up.
+        function watchForm(node, changed) { form = node ? { node, changed: !!changed, initial: snapshot(node) } : null; }
+        const formOpen = () => !!form && form.node.isConnected;
+        const dirty = () => formOpen() && (form.changed || snapshot(form.node) !== form.initial);
+
+        async function discard() {
+            if (!dirty()) return true;
+            if (inst.ctx.confirmDialog && !await inst.ctx.confirmDialog(t('set_discard_title'), t('set_discard_text'))) return false;
+            form = null;
+            return true;
+        }
+
+        // A named select belongs to a form and brings its own chevron; a bare one sits inside a pill.
+        function select(name, options, value, attrs = '') {
+            const html = `<select ${name ? `name="${name}"` : ''} ${attrs}>${options.map(([key, label]) =>
+                `<option value="${esc(key)}" ${String(key) === String(value) ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select>`;
+            return name ? `<span class="vd-mailer-selectbox">${html}${icon('chevronDown', 14)}</span>` : html;
+        }
+
+        let serial = 0;
+        function field(label, control, { name = '', hint = '', className = '' } = {}) {
+            const id = name ? `vd-mailer-set-error-${++serial}-${esc(inst.windowId || '')}` : '';
+            return `<div class="vd-mailer-field ${className}" ${name ? `data-field="${name}"` : ''}><label><span>${esc(label)}</span>${control}</label>${hint ? `<small class="vd-mailer-field-hint">${esc(hint)}</small>` : ''}${name ? `<small class="vd-mailer-field-error" id="${id}" role="alert" hidden></small>` : ''}</div>`;
+        }
+
+        // Writes an error below its field and returns the control; an empty message clears it.
+        function fieldError(scope, name, message) {
+            const box = scope.querySelector(`[data-field="${name}"]`);
+            if (!box) return null;
+            const control = box.querySelector('input,select,textarea'), note = box.querySelector('.vd-mailer-field-error');
+            note.textContent = message;
+            note.hidden = !message;
+            control.toggleAttribute('aria-invalid', !!message);
+            if (message) { control.setAttribute('aria-describedby', note.id); box.closest('details')?.setAttribute('open', ''); }
+            else control.removeAttribute('aria-describedby');
+            return control;
+        }
+
+        const toggle = (attrs, checked, label) => `<input type="checkbox" role="switch" class="vd-mailer-switch" ${attrs} ${checked ? 'checked' : ''} ${label ? `aria-label="${esc(label)}"` : ''} ${readonly() ? 'disabled' : ''}>`;
+
+        /* ---- shell --------------------------------------------------------- */
+
+        function shell() {
+            const id = esc(inst.windowId || '');
+            return `<div class="vd-mailer-set-card" role="dialog" aria-modal="true" aria-label="${esc(t('settings'))}" data-view="page">
+                <nav class="vd-mailer-set-side"><h3>${esc(t('settings'))}</h3><div role="tablist" aria-orientation="vertical">${TABS.map(([tab, mark]) =>
+                    `<button type="button" role="tab" id="vd-mailer-tab-${id}-${tab}" aria-controls="vd-mailer-panel-${id}" data-setting-tab="${tab}">${icon(mark, 18)}<span>${esc(t(tab === 'appearance' ? 'set_appearance' : tab))}</span>${icon('chevronRight', 16)}</button>`).join('')}</div></nav>
+                <div class="vd-mailer-set-body" role="tabpanel" id="vd-mailer-panel-${id}" data-settings-content tabindex="-1"></div>
+                <button type="button" class="vd-mailer-icon-button vd-mailer-set-close" data-settings-close aria-label="${esc(t('close'))}">${icon('close', 20)}</button>
+            </div>`;
+        }
+
+        /* ---- fixed rows ---------------------------------------------------- */
+
+        // The head and, in a form, the buttons stay put; their lines show only while something lies under them.
+        function edges() {
+            const host = content();
+            if (!host) return;
+            host.toggleAttribute('data-scrolled', host.scrollTop > 1);
+            host.toggleAttribute('data-more', host.scrollHeight - host.clientHeight - host.scrollTop > 1);
+        }
+
+        // Scrolls a field, with its error, out from behind the fixed rows.
+        function reveal(target) {
+            const host = content();
+            if (!target.isConnected || !host?.contains(target) || target.closest('.vd-mailer-set-head, .vd-mailer-form-actions')) return;
+            const head = host.querySelector('.vd-mailer-set-head'), actions = target.closest('form')?.querySelector('.vd-mailer-form-actions');
+            const view = host.getBoundingClientRect(), rect = (target.closest('.vd-mailer-field') || target).getBoundingClientRect();
+            const top = (head ? head.getBoundingClientRect().bottom : view.top) + 6;
+            let bottom = view.bottom - 6;
+            if (actions && getComputedStyle(actions).position === 'sticky') bottom = Math.min(bottom, actions.getBoundingClientRect().top - 6);
+            if (rect.top < top) host.scrollTop -= top - rect.top;
+            else if (rect.bottom > bottom) host.scrollTop += Math.max(0, Math.min(rect.bottom - bottom, rect.top - top));
+        }
+
+        function watchEdges(node) {
+            // A press keeps the page still, or the button under the pointer would move away before the click.
+            let pressed = false;
+            node.addEventListener('pointerdown', () => { pressed = true; }, true);
+            ['pointerup', 'pointercancel'].forEach(type => node.addEventListener(type, () => { pressed = false; }, true));
+            node.addEventListener('focusin', event => { if (!pressed) requestAnimationFrame(() => reveal(event.target)); });
+            node.addEventListener('scroll', edges, true);
+            new MutationObserver(edges).observe(node, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'hidden'] });
+            new ResizeObserver(edges).observe(node);
+        }
+
+        function attach() {
+            const node = root();
+            if (!node || node === section) return;
+            section = node;
+            node.tabIndex = -1;
+            node.innerHTML = '';
+            const own = handler => event => { event.stopPropagation(); handler(event); };
+            node.addEventListener('click', own(onClick));
+            node.addEventListener('change', own(onChange));
+            node.addEventListener('input', own(onInput));
+            node.addEventListener('submit', own(event => { event.preventDefault(); submit(event.target); }));
+            node.addEventListener('keydown', own(onKey));
+            watchEdges(node);
+            // Others may hide the sheet; the mailbox behind it must become usable again.
+            new MutationObserver(() => { if (node.hidden) release(); }).observe(node, { attributes: true, attributeFilter: ['hidden'] });
+        }
+
+        function hold() {
+            release();
+            inertNodes = [...section.parentElement.children].filter(node => node !== section && !node.inert
+                && !node.matches('[data-mail-layer], .vd-mailer-toasts'));
+            inertNodes.forEach(node => { node.inert = true; });
+        }
+        function release() { inertNodes.forEach(node => { node.inert = false; }); inertNodes = []; }
+
+        async function show(tab, options = {}) {
+            attach();
+            if (!section) return;
+            if (section.hidden) returnFocus = document.activeElement;
+            let wanted = options || {}, target = tab;
+            if (dirty() && ((target && target !== inst.settingsTab) || wanted.prefill || wanted.add) && !await discard()) { wanted = {}; target = ''; }
+            if (target) inst.settingsTab = target;
+            if (!TABS.some(([name]) => name === inst.settingsTab)) inst.settingsTab = 'accounts';
+            if (!section.firstElementChild) section.innerHTML = shell();
+            section.hidden = false;
+            hold();
+            inst.layer?.close?.();
+            narrowPage = !!target || !!wanted.prefill;
+            if (!dirty()) { form = null; content().dataset.page = ''; }
+            markTab();
+            if (!dirty()) await paint();
+            if (wanted.prefill && inst.settingsTab === 'rules') rules().edit(null, wanted.prefill);
+            if (wanted.add && inst.settingsTab === 'accounts') accounts().paintForm(wanted.add);
+            if (!section.hidden && !section.contains(document.activeElement)) {
+                const tabButton = section.querySelector(`[data-setting-tab="${inst.settingsTab}"]`);
+                (tabButton.getClientRects().length ? tabButton : section).focus({ preventScroll: true });
+            }
+        }
+
+        function markTab() {
+            section.querySelector('.vd-mailer-set-card').dataset.view = narrowPage ? 'page' : 'list';
+            section.querySelectorAll('[role="tab"]').forEach(button => {
+                const on = button.dataset.settingTab === inst.settingsTab;
+                button.setAttribute('aria-selected', String(on));
+                button.tabIndex = on ? 0 : -1;
+                if (on) content().setAttribute('aria-labelledby', button.id);
+            });
+        }
+
+        async function close() {
+            if (!isOpen()) return true;
+            if (!await discard()) return false;
+            const node = root();
+            node.hidden = true;
+            release();
+            form = null;
+            const host = content();
+            if (host) { wipe(host); host.dataset.page = ''; host.innerHTML = ''; }
+            const target = returnFocus?.isConnected && returnFocus.getClientRects().length ? returnFocus : inst.mailerRoot;
+            returnFocus = null;
+            target?.focus({ preventScroll: true });
+            return true;
+        }
+
+        async function selectTab(tab) {
+            if (!await discard()) return;
+            form = null;
+            inst.settingsTab = tab;
+            narrowPage = true;
+            content().dataset.page = '';
+            markTab();
+            await paint();
+            if (narrow()) content().focus({ preventScroll: true });
+        }
+
+        // Safe to call at any time: an open form is never repainted and a hidden sheet stays hidden.
+        async function paint() {
+            attach();
+            if (!isOpen() || !inst.state) return;
+            if (!section.firstElementChild) { section.innerHTML = shell(); markTab(); }
+            if (formOpen()) return;
+            form = null;
+            const tab = inst.settingsTab, turn = ++generation;
+            if (tab === 'accounts') { accounts().paint(); return; }
+            if (tab === 'appearance') { paintAppearance(); return; }
+            const current = () => turn === generation && !inst.disposed && isOpen() && inst.settingsTab === tab && !formOpen();
+            if (content().dataset.page !== tab) patch(page(tab, { title: t(tab) }), [{ key: 'wait', html: `<p class="vd-mailer-set-empty">${esc(t('loading'))}</p>` }]);
+            try {
+                const data = await (tab === 'templates' ? inst.api.templates() : tab === 'signatures' ? inst.api.signatures() : inst.api.rules());
+                if (!current()) return;
+                const items = responseItems(data, tab);
+                inst.records = { kind: tab === 'signatures' ? 'signature' : tab === 'templates' ? 'template' : 'rule', items, editing: null };
+                if (tab === 'rules') rules().paint(); else paintRecords();
+            } catch (_) {
+                if (!current()) return;
+                patch(page(tab, { title: t(tab) }), [{ key: 'error', html: `<div class="vd-mailer-set-empty"><p class="vd-mailer-inline-error" role="alert">${esc(t('load_failed'))}</p><button type="button" class="vd-mailer-button" data-do="reload">${esc(t('retry'))}</button></div>` }]);
+            }
+        }
+
+        // Back from a form to the list of the current tab.
+        async function leaveForm() {
+            if (!await discard()) return false;
+            form = null;
+            content().dataset.page = '';
+            await paint();
+            const next = content().querySelector('[data-create-record], [data-add-account]');
+            (next && !next.disabled ? next : content()).focus({ preventScroll: true });
+            return true;
+        }
+
+        /* ---- templates and signatures ------------------------------------- */
+
+        const accountOptions = () => [['', t('all_accounts')], ...(inst.state.accounts || []).map(account => [account.id, account.name || account.address])];
+        const accountName = id => accountOptions().find(([key]) => key === (id || ''))?.[1] || id;
+
+        function recordList() {
+            const { kind, items } = inst.records;
+            return items.map(item => `<button type="button" class="vd-mailer-record" data-edit-record="${esc(item.id)}">
+                <b>${esc(item.name)}</b><small>${esc(kind === 'template' && item.subject ? item.subject : accountName(item.account_id))}</small></button>`).join('');
+        }
+
+        function splitView(body) {
+            body.innerHTML = `<div class="vd-mailer-split" data-key="split"><div class="vd-mailer-record-list">${recordList()}</div><div class="vd-mailer-record-editor"></div></div>`;
+        }
+
+        function paintRecords() {
+            const tab = inst.settingsTab, { kind, items } = inst.records;
+            const body = page(tab, {
+                title: t(tab), lead: t(kind === 'signature' ? 'set_signatures_lead' : 'set_templates_lead'),
+                action: `<button type="button" class="vd-mailer-button vd-mailer-primary" data-create-record="${kind}" ${readonly() ? 'disabled' : ''}>${icon('plus', 16)}<span>${esc(t('new_' + kind))}</span></button>`
+            });
+            if (!items.length) {
+                patch(body, [{ key: 'empty', html: `<div class="vd-mailer-set-empty">${icon(kind, 32)}<p>${esc(t(kind === 'signature' ? 'set_no_signatures' : 'set_no_templates'))}</p></div>` }]);
+                return;
+            }
+            splitView(body);
+            if (!narrow()) openRecord(items[0]);
+        }
+
+        function preview(kind, subject, text) {
+            const head = kind === 'signature' ? `<p class="is-sample">${esc(t('set_sample_text'))}</p>` : subject ? `<b>${esc(subject)}</b>` : '';
+            const body = text ? `<p>${esc(text)}</p>` : `<p class="is-sample">${esc(t('set_preview_empty'))}</p>`;
+            return head + body;
+        }
+
+        function openRecord(item) {
+            const { kind } = inst.records;
+            const record = item || { kind, account_id: inst.accountId || '', name: '', subject: '', text: '', html: '' };
+            inst.records.editing = Object.assign({}, record);
+            const host = content();
+            if (!host.querySelector('.vd-mailer-split')) splitView(host.querySelector('.vd-mailer-set-list'));
+            const split = host.querySelector('.vd-mailer-split');
+            split.classList.add('has-editor');
+            split.querySelectorAll('.vd-mailer-record').forEach(node => {
+                if (item && node.dataset.editRecord === String(item.id)) node.setAttribute('aria-current', 'true');
+                else node.removeAttribute('aria-current');
+            });
+            const off = readonly() ? 'disabled' : '';
+            const editor = split.querySelector('.vd-mailer-record-editor');
+            editor.innerHTML = `<form class="vd-mailer-set-form" data-record-form novalidate aria-label="${esc(t(kind === 'signature' ? 'signature_editor' : 'template_editor'))}">
+                <div class="vd-mailer-field-row">
+                ${field(t('name'), `<input name="name" value="${esc(record.name)}" maxlength="120" autocomplete="off" ${off}>`, { name: 'name' })}
+                ${field(t('account'), select('account_id', accountOptions(), record.account_id || '', item || readonly() ? 'disabled' : ''), { name: 'account_id' })}
+                </div>
+                ${item ? `<small class="vd-mailer-field-hint">${esc(t('set_account_fixed'))}</small>` : ''}
+                ${kind === 'template' ? field(t('subject'), `<input name="subject" value="${esc(record.subject || '')}" maxlength="900" autocomplete="off" ${off}>`, { name: 'subject' }) : ''}
+                ${field(t(kind === 'signature' ? 'set_signature_text' : 'message_body'), `<textarea name="text" rows="${kind === 'signature' ? 4 : 7}" ${off}>${esc(record.text || '')}</textarea>`, { name: 'text' })}
+                <div class="vd-mailer-preview-box"><h4>${esc(t('set_preview'))}</h4><div data-record-preview>${preview(kind, record.subject, record.text)}</div></div>
+                <p class="vd-mailer-form-error" role="alert" hidden></p>
+                <div class="vd-mailer-form-actions">
+                    ${item ? `<button type="button" class="vd-mailer-button is-danger" data-delete-record="${esc(item.id)}" ${off}>${icon('trash', 16)}<span>${esc(t('delete'))}</span></button>` : ''}
+                    <span></span>
+                    <button type="button" class="vd-mailer-button" data-cancel-account-form>${esc(t('cancel'))}</button>
+                    <button type="submit" class="vd-mailer-button vd-mailer-primary" data-save-record ${off}>${esc(t('save'))}</button>
+                </div></form>`;
+            watchForm(editor.firstElementChild);
+        }
+
+        async function editRecord(recordId) {
+            if (inst.records.kind === 'rule') {
+                const found = inst.records.items.find(row => String(row.id) === String(recordId));
+                if (found) rules().edit(found); else if (!readonly()) rules().edit(null);
+                return;
+            }
+            if (!await discard()) return;
+            const item = inst.records.items.find(row => String(row.id) === String(recordId));
+            openRecord(item);
+            if (!item || narrow()) content().querySelector('[name=name]')?.focus();
+        }
+
+        async function saveRecord() {
+            if (readonly()) return;
+            if (inst.records.kind === 'rule') { await rules().save(); return; }
+            const node = content().querySelector('[data-record-form]');
+            if (!node) return;
+            const editing = inst.records.editing || {}, kind = inst.records.kind;
+            const value = name => node.elements[name]?.value ?? '';
+            const name = fieldError(node, 'name', value('name').trim() ? '' : t('set_err_required'));
+            if (!value('name').trim()) { name.focus(); return; }
+            const text = value('text');
+            const record = Object.assign({}, editing, { kind, account_id: value('account_id'), name: value('name'), subject: kind === 'template' ? value('subject') : '', text });
+            // Formatting that came with the record stays as long as the text does not change.
+            if (!editing.id || text !== (editing.text || '')) record.html = `<p>${esc(text).replace(/\n/g, '<br>')}</p>`;
+            const button = node.querySelector('[data-save-record]');
+            button.disabled = true;
+            try {
+                const saved = await inst.api.saveTemplate(record);
+                form = null;
+                setStatus(inst, t('saved'));
+                await refreshRecords(saved?.id || editing.id);
+            } catch (error) {
+                button.disabled = false;
+                const note = node.querySelector('.vd-mailer-form-error');
+                note.textContent = t(error?.body?.error === 'conflict' ? 'set_err_changed' : 'set_err_save');
+                note.hidden = false;
+            }
+        }
+
+        // Also tells the mailbox, whose composer offers the same records.
+        async function refreshRecords(openId) {
+            try { await reloadState(inst); } catch (error) { showError(inst, error); }
+            if (!isOpen()) return;
+            content().dataset.page = '';
+            form = null;
+            await paint();
+            const item = inst.records.items?.find(row => String(row.id) === String(openId));
+            if (item && inst.records.kind !== 'rule' && !narrow()) openRecord(item);
+            const target = openId ? content().querySelector(`[data-edit-record="${String(openId).replace(/["\\]/g, '\\$&')}"]`) : null;
+            (target || content().querySelector('[data-create-record]') || content()).focus({ preventScroll: true });
+        }
+
+        async function deleteRecord(recordId) {
+            if (readonly()) return;
+            const record = inst.records.items.find(item => String(item.id) === String(recordId));
+            if (!record || !await inst.ctx.confirmDialog(t('delete'), t('delete_record_confirm'))) return;
+            try {
+                if (inst.records.kind === 'rule') await inst.api.deleteRule(record);
+                else await inst.api.deleteTemplate(record);
+                form = null;
+                await refreshRecords('');
+            } catch (error) { showError(inst, error); }
+        }
+
+        /* ---- appearance ---------------------------------------------------- */
+
+        function paintAppearance() {
+            const now = inst.prefs || window.MailerWorkflow?.readPrefs?.() || {};
+            const body = page('appearance', { title: t('set_appearance'), lead: t('set_appearance_lead') });
+            const lines = count => Array.from({ length: count }, () => '<span><i></i><u></u></span>').join('');
+            const radio = (key, value, current) => `type="button" role="radio" aria-checked="${value === current}" tabindex="${value === current ? 0 : -1}" data-pref="${key}" data-value="${value}"`;
+            const tile = (value, count, label, hint) => `<button ${radio('density', value, now.density || 'comfortable')}>
+                <span class="vd-mailer-pick-view is-${value}" aria-hidden="true">${lines(count)}</span><b>${esc(label)}</b><small>${esc(hint)}</small></button>`;
+            const row = (key, label, hint, options, current) => ({ key, html: `<div class="vd-mailer-set-line"><div><b>${esc(label)}</b><small>${esc(hint)}</small></div>
+                <span class="vd-mailer-segments" role="radiogroup" aria-label="${esc(label)}">${options.map(([value, text]) =>
+                    `<button ${radio(key, value, current)}>${esc(text)}</button>`).join('')}</span></div>` });
+            patch(body, [
+                { key: 'density', html: `<div class="vd-mailer-pick" role="radiogroup" aria-label="${esc(t('set_density'))}">${tile('comfortable', 3, t('density_comfortable'), t('set_comfortable_hint'))}${tile('compact', 6, t('density_compact'), t('set_compact_hint'))}</div>` },
+                row('after', t('set_after'), t('set_after_hint'), [['next', t('set_after_next')], ['list', t('set_after_list')]], now.after || 'next'),
+                row('markRead', t('set_mark'), t('set_mark_hint'), [['now', t('set_mark_now')], ['3s', t('set_mark_3s')], ['manual', t('set_mark_manual')]], now.markRead || 'now')
+            ]);
+        }
+
+        function setPref(key, value) {
+            if (!inst.prefs) inst.prefs = window.MailerWorkflow.readPrefs();
+            window.MailerWorkflow.writePrefs(inst, { [key]: value });
+            if (key === 'density') {
+                inst.density = value;
+                inst.mailerRoot?.setAttribute('data-density', value);
+                inst.paint?.invalidate?.('list');
+            }
+            paintAppearance();
+        }
+
+        /* ---- events -------------------------------------------------------- */
+
+        function onClick(event) {
+            // A press on the veil closes, like Escape.
+            if (event.target === section) { close(); return; }
+            const hit = selector => event.target.closest(selector);
+            let node;
+            if (hit('[data-settings-close]')) { close(); return; }
+            if ((node = hit('[data-setting-tab]'))) { selectTab(node.dataset.settingTab); return; }
+            if (hit('[data-do="menu"]')) {
+                discard().then(ok => {
+                    if (!ok) return;
+                    narrowPage = false;
+                    markTab();
+                    section.querySelector(`[data-setting-tab="${inst.settingsTab}"]`)?.focus();
+                });
+                return;
+            }
+            if (hit('[data-do="form-back"], [data-cancel-account-form]')) { leaveForm(); return; }
+            if (hit('[data-do="reload"]')) { content().dataset.page = ''; paint(); return; }
+            if ((node = hit('[data-pref]'))) { setPref(node.dataset.pref, node.dataset.value); return; }
+            if (inst.settingsTab === 'accounts') { accounts().click(event); return; }
+            if (inst.settingsTab === 'rules' && rules().click(event)) return;
+            if ((node = hit('[data-create-record]'))) { editRecord(node.dataset.createRecord); return; }
+            if ((node = hit('[data-edit-record]'))) { editRecord(node.dataset.editRecord); return; }
+            if ((node = hit('[data-delete-record]'))) deleteRecord(node.dataset.deleteRecord);
+        }
+
+        function onChange(event) {
+            if (inst.settingsTab === 'accounts') accounts().change(event.target);
+            else if (inst.settingsTab === 'rules') rules().change(event.target);
+        }
+
+        function onInput(event) {
+            const node = event.target, scope = node.closest('form');
+            if (!scope) return;
+            const box = node.closest('[data-field]');
+            if (box && node.hasAttribute('aria-invalid')) fieldError(scope, box.dataset.field, '');
+            if (inst.settingsTab === 'accounts') accounts().input(node);
+            else if (inst.settingsTab === 'rules') rules().input(node);
+            else scope.querySelector('[data-record-preview]').innerHTML = preview(inst.records.kind, scope.elements.subject?.value, scope.elements.text?.value);
+        }
+
+        function submit(node) {
+            if (node.matches('[data-account-form]')) accounts().saveForm();
+            else if (node.matches('[data-record-form]')) saveRecord();
+        }
+
+        function onKey(event) {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                if (inst.layer?.isOpen?.()) { inst.layer.close(); return; }
+                // Escape leaves a form first; the editor beside its list belongs to the page itself.
+                if (formOpen() && (!form.node.closest('.vd-mailer-split') || narrow())) leaveForm();
+                else close();
+                return;
+            }
+            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && formOpen()) { event.preventDefault(); submit(form.node); return; }
+            const group = event.target.closest('[role="tablist"], [role="radiogroup"]');
+            const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: 'first', End: 'last' }[event.key];
+            if (group && step !== undefined) {
+                const items = [...group.querySelectorAll('[role="tab"], [role="radio"]')];
+                const at = items.indexOf(event.target);
+                const next = items[step === 'first' ? 0 : step === 'last' ? items.length - 1 : (at + step + items.length) % items.length];
+                event.preventDefault();
+                if (next.dataset.settingTab) {
+                    if (narrow()) next.focus();
+                    else selectTab(next.dataset.settingTab).then(() => next.focus());
+                } else {
+                    const again = next.dataset.pref ? `[data-pref="${next.dataset.pref}"][data-value="${next.dataset.value}"]` : `[data-account-type="${next.dataset.accountType}"]`;
+                    next.click();
+                    section.querySelector(again)?.focus();
+                }
+                return;
+            }
+            if (event.key !== 'Tab') return;
+            const items = [...section.querySelectorAll(FOCUSABLE)].filter(node => node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden');
+            if (!items.length) return;
+            const first = items[0], last = items[items.length - 1];
+            if (event.shiftKey && (document.activeElement === first || document.activeElement === section)) { event.preventDefault(); last.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        }
+
+        /* ---- state words and the connection probe -------------------------- */
 
         function reasonText(inst, code) {
             if (!code) return '';
@@ -64,86 +550,9 @@
                 desktop_access_required: 'reason_desktop_access_required', mail_read_required: 'reason_mail_read_required',
                 network_disabled: 'reason_network_disabled', missing_scope: 'reason_missing_scope', auth_required: 'reason_auth_required',
                 permission_denied: 'reason_permission_denied', offline: 'reason_offline', sync_failed: 'reason_sync_failed', storage_full: 'reason_storage_full',
-                rule_error: 'reason_rule_error'
+                rule_error: 'reason_rule_error', oauth_reauthorization_required: 'reason_auth_required'
             };
-            return t(inst.ctx, keys[String(code).toLowerCase()] || 'reason_unknown');
-        }
-
-        async function reauthorizeAccount(inst, accountId, button) {
-            if (inst.state.readonly) return;
-            const supported = [...(inst.state.accounts || []), ...(inst.state.sources || [])].some(account => account.id === accountId && account.reauthorize_supported);
-            if (!supported) return;
-            if (button) button.disabled = true;
-            const popup = window.open('about:blank', 'mailer-oauth-' + Date.now(), 'popup,width=640,height=760');
-            let handler = null;
-            if (popup) {
-                handler = event => {
-                    if (event.origin !== window.location.origin || event.source !== popup || event.data?.type !== 'aurago-mailer-oauth') return;
-                    window.removeEventListener('message', handler);
-                    handler = null;
-                    if (event.data.status === 'ok') {
-                        setStatus(inst, t(inst.ctx, 'account_connected'));
-                        reloadState(inst).catch(showError.bind(null, inst));
-                    } else setStatus(inst, t(inst.ctx, 'oauth_failed'), true);
-                };
-                window.addEventListener('message', handler);
-            }
-            try {
-                const auth = await inst.api.startOAuth({ account_id: accountId });
-                const authURL = String(auth?.auth_url || '');
-                if (!authURL) throw new Error('oauth_start_failed');
-                if (popup && !popup.closed) popup.location.href = authURL;
-                else {
-                    const note = contentMessage(inst, t(inst.ctx, 'oauth_popup_blocked'));
-                    const link = document.createElement('a'); link.href = authURL; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = t(inst.ctx, 'open_authorize_window'); note.append(' ', link);
-                }
-                setStatus(inst, t(inst.ctx, 'oauth_authorizing'));
-            } catch (error) {
-                if (handler) window.removeEventListener('message', handler);
-                if (popup && !popup.closed) popup.close();
-                showError(inst, error);
-            } finally { if (button) button.disabled = false; }
-        }
-
-        function folderMappingControls(inst, account) {
-            const map = accountSettingsRecord(inst.state, account.id).folder_map;
-            const folders = inst.state.folders.filter(folder => folder.account_id === account.id);
-            const kinds = ['sent', 'drafts', 'archive', 'junk', 'trash'];
-            return `<details class="vd-mailer-folder-mapping"><summary>${esc(t(inst.ctx, 'folder_mappings'))}</summary><div>${kinds.map(kind => `<label><span>${esc(t(inst.ctx, 'folder_map_' + kind))}</span><select data-account-folder-map="${kind}" data-account-id="${esc(account.id)}" ${inst.state.readonly || account.read_only ? 'disabled' : ''}><option value="">${esc(t(inst.ctx, 'automatic'))}</option>${folders.map(folder => `<option value="${esc(folder.id)}" ${map[kind] === folder.id ? 'selected' : ''}>${esc(folder.name)}</option>`).join('')}</select></label>`).join('')}</div></details>`;
-        }
-
-        async function connectSource(inst, sourceId) {
-            if (inst.state.readonly) return;
-            try { const result = await inst.api.connect(sourceId); await reloadState(inst); setStatus(inst, result?.connected === false ? t(inst.ctx, 'account_created_connect_required') : t(inst.ctx, 'account_connected')); }
-            catch (error) { showError(inst, error); }
-        }
-
-        async function createFolder(inst, accountId) {
-            const account = inst.state.accounts.find(item => item.id === accountId);
-            if (inst.state.readonly || !account || account.read_only || !account.capabilities?.includes('folders_create') || !inst.ctx.promptDialog) return;
-            const name = String(await inst.ctx.promptDialog(t(inst.ctx, 'new_folder'), '') || '').trim();
-            if (!name) return;
-            try { await inst.api.createFolder(accountId, name); inst.accountId = accountId; await reloadState(inst); setStatus(inst, t(inst.ctx, 'folder_created')); }
-            catch (error) { showError(inst, error); }
-        }
-
-        async function disconnectAccount(inst, accountId) {
-            if (inst.state.readonly || !await inst.ctx.confirmDialog(t(inst.ctx, 'disconnect'), t(inst.ctx, 'disconnect_confirm'))) return;
-            try { await inst.api.disconnect(accountId); await reloadState(inst); }
-            catch (error) { showError(inst, error); }
-        }
-
-        async function updateAccountPref(inst, accountId, key, value) {
-            if (inst.state.readonly) return;
-            const current = accountSettingsRecord(inst.state, accountId);
-            const next = Object.assign({}, current);
-            if (key.startsWith('folder_map.')) {
-                next.folder_map = Object.assign({}, current.folder_map || {});
-                const kind = key.slice('folder_map.'.length);
-                if (value) next.folder_map[kind] = value; else delete next.folder_map[kind];
-            } else next[key] = value;
-            try { await inst.api.accountSettings(accountId, next); await reloadState(inst); }
-            catch (error) { showError(inst, error); }
+            return deps.t(inst.ctx, keys[String(code).toLowerCase()] || 'reason_unknown');
         }
 
         function setProbeBusy(inst, busy) {
@@ -159,316 +568,54 @@
 
         async function testAccount(inst, accountId, direction) {
             if (inst.disposed || probeBusy || inst.state.readonly || !['receive', 'send'].includes(direction)) return;
+            // The answer also stands next to the button, where the eye is.
+            const report = (text, error) => {
+                setStatus(inst, text, error);
+                accountParts?.result(accountId, text, error);
+            };
             setProbeBusy(inst, true);
-            setStatus(inst, t(inst.ctx, direction === 'receive' ? 'testing_receive' : 'testing_send'));
+            report(t(direction === 'receive' ? 'testing_receive' : 'testing_send'));
             try {
                 const result = await inst.api.testAccount(accountId, direction);
                 if (inst.disposed) return;
                 const outcome = result[direction] || result.status;
                 const errorCode = outcome === 'error' ? result[direction + '_error'] : '';
                 const key = errorCode ? 'test_result_error_detail' : 'test_result_' + String(outcome).toLowerCase();
-                setStatus(inst, t(inst.ctx, key, { code: String(errorCode || ''), direction: t(inst.ctx, direction === 'receive' ? 'test_receive' : 'test_send') }), outcome === 'error');
+                report(t(key, { code: String(errorCode || ''), direction: t(direction === 'receive' ? 'test_receive' : 'test_send') }), outcome === 'error');
             } catch (error) {
                 if (inst.disposed) return;
-                if (error?.status === 429 && error?.body?.code === 'mail_test_busy') setStatus(inst, t(inst.ctx, 'test_busy'));
-                else showError(inst, error);
+                if (error?.status === 429 && error?.body?.code === 'mail_test_busy') report(t('test_busy'), true);
+                else { accountParts?.result(accountId, '', false); showError(inst, error); }
             } finally { setProbeBusy(inst, false); }
         }
 
-        async function toggleEnabled(inst, enabled) {
-            if (inst.state.readonly) return;
-            try { await inst.api.settings(enabled); inst.state.enabled = enabled; setStatus(inst, t(inst.ctx, enabled ? 'sync_enabled' : 'sync_disabled')); }
-            catch (error) { showError(inst, error); }
-        }
-
-        function paintAccountForm(inst, type) {
-            const content = inst.host.querySelector('[data-settings-content]');
-            const googleSources = (inst.state.sources || []).filter(source => /gog|google/i.test(source.source || ''));
-            content.innerHTML = `<form class="vd-mailer-account-form" data-account-form><h3>${esc(t(inst.ctx, 'new_account_' + type))}</h3><label><span>${esc(t(inst.ctx, 'account_name'))}</span><input name="name" required maxlength="120"></label><label><span>${esc(t(inst.ctx, 'email_address'))}</span><input name="address" type="email" required autocomplete="email"></label>
-                ${type === 'google' ? `<label><span>${esc(t(inst.ctx, 'receive_protocol'))}</span><select name="receive_protocol" data-google-protocol><option value="gmail_api">Gmail API</option><option value="imap">IMAP</option><option value="pop3">POP3</option></select></label><label><span>${esc(t(inst.ctx, 'google_workspace_source'))}</span><select name="google_mode" data-google-mode required><option value="">${esc(t(inst.ctx, 'choose_google_source'))}</option>${googleSources.map(source => `<option value="${esc(source.id)}">${esc(source.name || source.address)}</option>`).join('')}<option value="__new__">${esc(t(inst.ctx, 'google_use_oauth'))}</option></select><small>${esc(t(inst.ctx, 'google_workspace_hint'))}</small><small data-google-protocol-hint hidden>${esc(t(inst.ctx, 'google_mail_protocol_hint'))}</small></label><div class="vd-mailer-form-grid" data-google-oauth hidden><label><span>${esc(t(inst.ctx, 'oauth_client_id'))}</span><input name="oauth_client_id" autocomplete="off"></label><label><span>${esc(t(inst.ctx, 'oauth_client_secret'))}</span><input name="oauth_client_secret" type="password" autocomplete="new-password"></label></div>` : ''}
-                ${type === 'microsoft' ? `<label><span>${esc(t(inst.ctx, 'receive_protocol'))}</span><select name="receive_protocol"><option value="imap">IMAP</option><option value="pop3">POP3</option></select></label><div class="vd-mailer-form-grid"><label><span>${esc(t(inst.ctx, 'oauth_client_id'))}</span><input name="oauth_client_id" required autocomplete="off"></label><label><span>${esc(t(inst.ctx, 'oauth_client_secret'))}</span><input name="oauth_client_secret" type="password" required autocomplete="new-password"></label></div><p>${esc(t(inst.ctx, 'microsoft_oauth_hint'))}</p>` : ''}
-                ${type === 'email' ? `<div class="vd-mailer-form-grid"><label><span>${esc(t(inst.ctx, 'receive_protocol'))}</span><select name="receive_protocol"><option value="imap">IMAP</option><option value="pop3">POP3</option></select></label><label><span>${esc(t(inst.ctx, 'receive_security'))}</span><select name="receive_tls"><option value="tls">${esc(t(inst.ctx, 'implicit_tls'))}</option><option value="starttls">STARTTLS</option></select></label>
-                    <label><span>${esc(t(inst.ctx, 'receive_host'))}</span><input name="imap_host" autocomplete="url"></label><label><span>${esc(t(inst.ctx, 'receive_port'))}</span><input name="imap_port" type="number" min="1" max="65535" value="993"></label>
-                    <label><span>${esc(t(inst.ctx, 'send_host'))}</span><input name="smtp_host" required autocomplete="url"></label><label><span>${esc(t(inst.ctx, 'send_port'))}</span><input name="smtp_port" type="number" min="1" max="65535" value="587"></label><label><span>${esc(t(inst.ctx, 'send_security'))}</span><select name="smtp_tls"><option value="starttls">STARTTLS</option><option value="tls">${esc(t(inst.ctx, 'implicit_tls'))}</option></select></label>
-                    <label><span>${esc(t(inst.ctx, 'username'))}</span><input name="username" required autocomplete="username"></label><label><span>${esc(t(inst.ctx, 'password'))}</span><input name="password" type="password" autocomplete="new-password"></label>
-                    <label><span>${esc(t(inst.ctx, 'smtp_username'))}</span><input name="smtp_username" autocomplete="username"></label><label><span>${esc(t(inst.ctx, 'smtp_password'))}</span><input name="smtp_password" type="password" autocomplete="new-password"></label><label><span>${esc(t(inst.ctx, 'smtp_auth_method'))}</span><select name="smtp_auth_method"><option value="plain">${esc(t(inst.ctx, 'password'))}</option></select></label></div>` : ''}
-                <p class="vd-mailer-secret-note">${esc(t(inst.ctx, 'credential_vault_note'))}</p><div class="vd-mailer-form-actions"><button type="button" class="vd-mailer-button" data-cancel-account-form>${esc(t(inst.ctx, 'cancel'))}</button><button type="button" class="vd-mailer-button vd-mailer-primary" data-save-account data-type="${esc(type)}">${esc(t(inst.ctx, 'save_account'))}</button></div></form>`;
-            const mode = content.querySelector('[data-google-mode]');
-            if (mode) mode.addEventListener('change', () => {
-                const useOAuth = mode.value === '__new__';
-                content.querySelector('[data-google-oauth]').hidden = !useOAuth;
-                content.querySelector('[data-google-oauth] input[name=oauth_client_id]').required = useOAuth;
-                content.querySelector('[data-google-oauth] input[name=oauth_client_secret]').required = useOAuth;
-            });
-            const googleProtocol = content.querySelector('[data-google-protocol]');
-            if (googleProtocol) googleProtocol.addEventListener('change', () => {
-                content.querySelector('[data-google-protocol-hint]').hidden = googleProtocol.value === 'gmail_api';
-            });
-            content.querySelector('[name=name]').focus();
-        }
-
-        async function saveAccountForm(inst) {
-            const form = inst.host.querySelector('[data-account-form]');
-            const type = inst.host.querySelector('[data-save-account]').dataset.type;
-            if (!form.reportValidity()) return;
-            const data = new FormData(form);
-            const addressSlug = slug(String(data.get('address') || ''));
-            const payload = { type, id: addressSlug, name: data.get('name'), address: data.get('address') };
-            let oauthRequired = type === 'microsoft';
-            let authURL = '';
-            if (type === 'email') {
-                payload.receive_protocol = data.get('receive_protocol'); payload.receive_tls = data.get('receive_tls');
-                const host = String(data.get('imap_host') || '');
-                if (payload.receive_protocol === 'imap') { payload.imap_host = host; payload.imap_port = Number(data.get('imap_port')); }
-                else { payload.pop3_host = host; payload.pop3_port = Number(data.get('imap_port')); }
-                payload.smtp_host = data.get('smtp_host'); payload.smtp_port = Number(data.get('smtp_port'));
-                payload.smtp_tls = data.get('smtp_tls');
-                payload.username = data.get('username'); payload.password = data.get('password');
-                payload.smtp_username = data.get('smtp_username'); payload.smtp_password = data.get('smtp_password'); payload.smtp_auth_method = data.get('smtp_auth_method');
-            } else if (type === 'google') {
-                const protocol = data.get('receive_protocol') || 'gmail_api';
-                const mode = data.get('google_mode') || 'existing';
-                if (protocol !== 'gmail_api') {
-                    payload.receive_protocol = protocol;
-                    payload.id = `${addressSlug.slice(0, 43)}-${protocol}`;
-                }
-                if (mode === '__new__') { oauthRequired = true; payload.oauth_client_id = data.get('oauth_client_id'); payload.oauth_client_secret = data.get('oauth_client_secret'); }
-                else payload.gog_account_id = mode;
-            } else if (type === 'microsoft') { payload.receive_protocol = data.get('receive_protocol') || 'imap'; payload.oauth_client_id = data.get('oauth_client_id'); payload.oauth_client_secret = data.get('oauth_client_secret'); }
-            const popup = oauthRequired ? window.open('about:blank', 'mailer-oauth-' + Date.now(), 'popup,width=640,height=760') : null;
-            let oauthHandler = null;
-            if (oauthRequired && popup) {
-                oauthHandler = event => {
-                    if (event.origin !== window.location.origin || event.source !== popup || event.data?.type !== 'aurago-mailer-oauth') return;
-                    window.removeEventListener('message', oauthHandler);
-                    oauthHandler = null;
-                    if (event.data.status === 'ok') {
-                        setStatus(inst, t(inst.ctx, 'account_connected'));
-                        reloadState(inst).catch(showError.bind(null, inst));
-                    } else setStatus(inst, t(inst.ctx, 'oauth_failed'), true);
-                };
-                window.addEventListener('message', oauthHandler);
-            }
-            try {
-                const created = await inst.api.createAccount(payload);
-                form.querySelectorAll('input[type=password]').forEach(input => input.value = '');
-                if (oauthRequired) {
-                    const auth = await inst.api.startOAuth({ account_id: created.account_id });
-                    authURL = auth.auth_url;
-                    if (popup && !popup.closed) popup.location.href = auth.auth_url;
-                }
-                await reloadState(inst);
-                if (authURL && (!popup || popup.closed)) {
-                    const note = contentMessage(inst, t(inst.ctx, 'oauth_popup_blocked'));
-                    const link = document.createElement('a'); link.href = authURL; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = t(inst.ctx, 'open_authorize_window'); note.append(' ', link);
-                }
-                if (oauthRequired) setStatus(inst, t(inst.ctx, popup && !popup.closed ? 'oauth_authorizing' : 'account_created_connect_required'));
-                else setStatus(inst, created.connected === false ? t(inst.ctx, 'account_created_connect_required') : t(inst.ctx, 'account_created'));
-                if (!oauthRequired && created.connected === false && created.connection_error) contentMessage(inst, t(inst.ctx, 'account_connection_error'));
-            } catch (error) { if (oauthHandler) window.removeEventListener('message', oauthHandler); if (popup && !popup.closed) popup.close(); form.querySelectorAll('input[type=password]').forEach(input => input.value = ''); showError(inst, error); }
-        }
-
-        function contentMessage(inst, message) {
-            const node = document.createElement('p'); node.className = 'vd-mailer-oauth-status'; node.setAttribute('role', 'status'); node.textContent = message;
-            inst.host.querySelector('[data-settings-content]').prepend(node); return node;
-        }
-
-        function slug(value) { return String(value).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 64) || 'mail-account'; }
-
-        function canConfigureAgentAccess(account) {
-            const source = String(account.source || '').toLowerCase();
-            return ['email', 'gog'].includes(source);
-        }
-
-        function editRecord(inst, recordId) {
-            const kind = inst.records.kind;
-            const item = recordId && typeof recordId === 'object' ? recordId : inst.records.items.find(row => String(row.id) === String(recordId)) || { kind, account_id: inst.accountId, name: '', subject: '', text: '', html: '', conditions: [], actions: [] };
-            inst.records.editing = Object.assign({}, item);
-            const content = inst.host.querySelector('[data-settings-content]');
-            if (kind === 'rule') {
-                const condition = item.conditions?.[0] || { field: 'subject', operator: 'contains', value: '' };
-                const action = item.actions?.[0] || { kind: 'mark_read', destination_folder_id: '' };
-                const selectedFolder = inst.folders.find(folder => String(folder.id) === String(action.destination_folder_id || '') || (action.label && String(folder.provider_id) === String(action.label)));
-                content.innerHTML = `<form class="vd-mailer-record-form" data-record-form><h3>${esc(t(inst.ctx, 'rule_editor'))}</h3><label><span>${esc(t(inst.ctx, 'rule_name'))}</span><input name="name" value="${esc(item.name)}" required maxlength="120"></label><label><span>${esc(t(inst.ctx, 'account'))}</span><select name="account_id"><option value="">${esc(t(inst.ctx, 'all_accounts'))}</option>${inst.state.accounts.map(account => `<option value="${esc(account.id)}" ${item.account_id === account.id ? 'selected' : ''}>${esc(account.name || account.address)}</option>`).join('')}</select></label><fieldset><legend>${esc(t(inst.ctx, 'when_message'))}</legend><div class="vd-mailer-form-grid"><select name="field"><option value="from">${esc(t(inst.ctx, 'from'))}</option><option value="to">${esc(t(inst.ctx, 'to'))}</option><option value="subject" selected>${esc(t(inst.ctx, 'subject'))}</option><option value="body">${esc(t(inst.ctx, 'message_body'))}</option><option value="has_attachments">${esc(t(inst.ctx, 'has_attachments'))}</option></select><select name="operator"><option value="contains">${esc(t(inst.ctx, 'contains'))}</option><option value="equals">${esc(t(inst.ctx, 'equals'))}</option><option value="starts_with">${esc(t(inst.ctx, 'starts_with'))}</option></select><input data-condition-text name="condition_value" value="${esc(condition.value)}" required><select data-condition-boolean name="condition_boolean"><option value="true">${esc(t(inst.ctx, 'yes'))}</option><option value="false">${esc(t(inst.ctx, 'no'))}</option></select></div></fieldset><fieldset><legend>${esc(t(inst.ctx, 'then_action'))}</legend><div class="vd-mailer-form-grid"><select name="action"><option value="mark_read">${esc(t(inst.ctx, 'mark_read'))}</option><option value="mark_unread">${esc(t(inst.ctx, 'mark_unread'))}</option><option value="star">${esc(t(inst.ctx, 'star'))}</option><option value="unstar">${esc(t(inst.ctx, 'unstar'))}</option><option value="move">${esc(t(inst.ctx, 'move'))}</option><option value="archive">${esc(t(inst.ctx, 'archive'))}</option><option value="trash">${esc(t(inst.ctx, 'trash'))}</option><option value="label_add">${esc(t(inst.ctx, 'add_label'))}</option><option value="label_remove">${esc(t(inst.ctx, 'remove_label'))}</option><option value="snooze">${esc(t(inst.ctx, 'snooze'))}</option></select><select name="destination_folder_id"><option value="">${esc(t(inst.ctx, 'choose_folder'))}</option>${inst.folders.map(folder => `<option value="${esc(folder.id)}" data-folder-kind="${esc(folder.kind)}" data-provider-id="${esc(folder.provider_id || '')}" data-account-id="${esc(folder.account_id || '')}" ${selectedFolder?.id === folder.id ? 'selected' : ''}>${esc(folder.name)}</option>`).join('')}</select></div><label class="vd-mailer-rule-snooze" data-rule-snooze ${action.kind === 'snooze' ? '' : 'hidden'}><span>${esc(t(inst.ctx, 'snooze_until'))}</span><input name="snooze_until" type="datetime-local" value="${action.snooze_until ? localDateTime(new Date(action.snooze_until)) : ''}"></label></fieldset><div class="vd-mailer-form-actions"><button type="button" class="vd-mailer-button" data-cancel-account-form>${esc(t(inst.ctx, 'cancel'))}</button><button type="button" class="vd-mailer-button" data-rule-preview>${esc(t(inst.ctx, 'preview_rule'))}</button><button type="button" class="vd-mailer-button" data-rule-apply disabled>${esc(t(inst.ctx, 'apply_to_selection'))}</button><button type="button" class="vd-mailer-button vd-mailer-primary" data-save-record>${esc(t(inst.ctx, 'save'))}</button></div><div data-rule-preview-result role="status" aria-live="polite"></div></form>`;
-                content.querySelector('[name=field]').value = condition.field || 'subject';
-                const syncConditionField = () => {
-                    const hasAttachments = content.querySelector('[name=field]').value === 'has_attachments';
-                    content.querySelector('[data-condition-text]').hidden = hasAttachments;
-                    content.querySelector('[data-condition-text]').required = !hasAttachments;
-                    content.querySelector('[data-condition-boolean]').hidden = !hasAttachments;
-                    const operator = content.querySelector('[name=operator]');
-                    for (const option of operator.options) option.disabled = hasAttachments && option.value !== 'equals';
-                    if (hasAttachments) operator.value = 'equals';
-                };
-                syncConditionField(); content.querySelector('[name=field]').addEventListener('change', syncConditionField);
-                content.querySelector('[data-condition-boolean]').value = String(condition.value ?? true);
-                content.querySelector('[name=operator]').value = condition.operator || 'contains';
-                content.querySelector('[name=action]').value = action.kind;
-                const syncRuleAction = () => {
-                    const actionKind = content.querySelector('[name=action]').value;
-                    content.querySelector('[data-rule-snooze]').hidden = actionKind !== 'snooze';
-                    const destination = content.querySelector('[name=destination_folder_id]');
-                    const needsFolder = ['move', 'label_add', 'label_remove'].includes(actionKind);
-                    const accountID = content.querySelector('[name=account_id]').value;
-                    destination.hidden = !needsFolder;
-                    destination.disabled = needsFolder && !accountID;
-                    destination.title = needsFolder && !accountID ? t(inst.ctx, 'select_account') : '';
-                    for (const option of destination.options) {
-                        if (!option.value) continue;
-                        option.hidden = (['label_add', 'label_remove'].includes(actionKind) && option.dataset.folderKind !== 'label') || (!!accountID && option.dataset.accountId !== accountID);
-                    }
-                    if (destination.selectedOptions[0]?.hidden) destination.value = '';
-                };
-                content.querySelector('[name=action]').addEventListener('change', syncRuleAction);
-                content.querySelector('[name=account_id]').addEventListener('change', syncRuleAction);
-                content.querySelector('[name=destination_folder_id]').addEventListener('change', () => {
-                    const selected = content.querySelector('[name=destination_folder_id]').selectedOptions[0];
-                    const account = content.querySelector('[name=account_id]');
-                    if (selected?.dataset.accountId && !account.value) account.value = selected.dataset.accountId;
-                    syncRuleAction();
-                });
-                content.querySelector('[data-record-form]').addEventListener('input', invalidateRulePreview);
-                content.querySelector('[data-record-form]').addEventListener('change', invalidateRulePreview);
-                syncRuleAction();
-                if (inst.state.readonly) content.querySelectorAll('input,select,textarea,button:not([data-cancel-account-form])').forEach(control => control.disabled = true);
-                return;
-            }
-            content.innerHTML = `<form class="vd-mailer-record-form" data-record-form><h3>${esc(t(inst.ctx, kind === 'signature' ? 'signature_editor' : 'template_editor'))}</h3><label><span>${esc(t(inst.ctx, 'account'))}</span><select name="account_id"><option value="">${esc(t(inst.ctx, 'all_accounts'))}</option>${inst.state.accounts.map(account => `<option value="${esc(account.id)}" ${item.account_id === account.id ? 'selected' : ''}>${esc(account.name || account.address)}</option>`).join('')}</select></label><label><span>${esc(t(inst.ctx, 'name'))}</span><input name="name" value="${esc(item.name)}" required maxlength="120"></label>${kind === 'template' ? `<label><span>${esc(t(inst.ctx, 'subject'))}</span><input name="subject" value="${esc(item.subject)}" maxlength="998"></label>` : ''}<label><span>${esc(t(inst.ctx, 'message_body'))}</span><textarea name="text" rows="8">${esc(item.text || '')}</textarea></label><div class="vd-mailer-form-actions"><button type="button" class="vd-mailer-button" data-cancel-account-form>${esc(t(inst.ctx, 'cancel'))}</button><button type="button" class="vd-mailer-button vd-mailer-primary" data-save-record>${esc(t(inst.ctx, 'save'))}</button></div></form>`;
-        }
-
-        function activeRecordForm(inst) {
-            const form = inst.host.querySelector('[data-record-form]');
-            if (!form) return null;
-            const data = new FormData(form);
-            const editing = inst.records.editing || {};
-            if (inst.records.kind === 'rule') {
-                const kind = String(data.get('action') || '');
-                const folder = inst.folders.find(item => String(item.id) === String(data.get('destination_folder_id') || ''));
-                const action = { kind };
-                if (kind === 'move') action.destination_folder_id = folder?.id || '';
-                if (kind === 'label_add' || kind === 'label_remove') action.label = folder?.provider_id || folder?.id || '';
-                if (kind === 'snooze' && data.get('snooze_until')) action.snooze_until = new Date(data.get('snooze_until')).toISOString();
-                return Object.assign({}, editing, {
-                    name: data.get('name'), account_id: data.get('account_id'),
-                    conditions: [{ field: data.get('field'), operator: data.get('operator'), value: data.get('field') === 'has_attachments' ? String(data.get('condition_boolean') === 'true') : data.get('condition_value') }],
-                    actions: [action]
-                });
-            }
-            return Object.assign({}, editing, { kind: inst.records.kind, account_id: data.get('account_id'), name: data.get('name'), subject: data.get('subject') || '', text: data.get('text') || '', html: `<p>${esc(data.get('text') || '').replace(/\n/g, '<br>')}</p>` });
-        }
-
-        async function saveRecord(inst) {
-            if (inst.state.readonly) return;
-            try {
-                const record = activeRecordForm(inst);
-                const result = inst.records.kind === 'rule' ? await inst.api.saveRule(record) : await inst.api.saveTemplate(record);
-                setStatus(inst, t(inst.ctx, 'saved'));
-                if (inst.records.kind === 'rule') inst.settingsTab = 'rules';
-                await paintSettings(inst);
-            } catch (error) { showError(inst, error); }
-        }
-
-        async function deleteRecord(inst, recordId) {
-            if (inst.state.readonly || !await inst.ctx.confirmDialog(t(inst.ctx, 'delete'), t(inst.ctx, 'delete_record_confirm'))) return;
-            const record = inst.records.items.find(item => String(item.id) === String(recordId));
-            if (!record) return;
-            try {
-                if (inst.records.kind === 'rule') await inst.api.deleteRule(record);
-                else await inst.api.deleteTemplate(record);
-                await paintSettings(inst);
-            } catch (error) { showError(inst, error); }
-        }
-
-        function toggleRule(inst, ruleId, enabled) {
-            if (inst.state.readonly) return;
-            const rule = inst.records.items.find(item => item.id === ruleId);
-            if (!rule) return;
-            inst.api.saveRule(Object.assign({}, rule, { enabled })).then(() => paintSettings(inst)).catch(error => showError(inst, error));
-        }
-
-        function ruleReviewSignature(rule) {
-            const condition = (rule.conditions || [])[0] || {};
-            const action = (rule.actions || [])[0] || {};
-            const snooze = action.kind === 'snooze' && action.snooze_until ? new Date(action.snooze_until).toISOString() : '';
-            return JSON.stringify({
-                id: rule.id || '', revision: Number(rule.revision || 0), account_id: rule.account_id || '', name: rule.name || '',
-                condition: { field: condition.field || '', operator: condition.operator || '', value: String(condition.value ?? '') },
-                action: { kind: action.kind || '', destination_folder_id: action.kind === 'move' ? action.destination_folder_id || '' : '', label: ['label_add', 'label_remove'].includes(action.kind) ? action.label || '' : '', snooze_until: snooze }
-            });
-        }
-
-        function invalidateRulePreview(event) {
-            const form = event.currentTarget;
-            delete form.dataset.previewRevision;
-            delete form.dataset.previewSignature;
-            delete form.dataset.previewMessages;
-            const apply = form.querySelector('[data-rule-apply]');
-            if (apply) apply.disabled = true;
-        }
-
-        async function selectedMessageIDs(inst, threadIDs) {
-            const details = await Promise.all(threadIDs.map(threadID => inst.api.thread(threadID)));
-            return Array.from(new Set(details.flatMap(thread => (thread.messages || []).map(message => String(message.id)).filter(Boolean))));
-        }
-
-        async function previewRule(inst) {
-            const form = inst.host.querySelector('[data-record-form]');
-            try {
-                const selectedThreads = Array.from(inst.selected);
-                const messageIds = await selectedMessageIDs(inst, selectedThreads);
-                if (!messageIds.length) { form.querySelector('[data-rule-preview-result]').textContent = t(inst.ctx, 'select_messages_for_rule'); return; }
-                const rule = activeRecordForm(inst);
-                const preview = await inst.api.previewRule(rule, messageIds);
-                if (Number(preview.revision) !== Number(rule.revision || 0)) throw new Error(t(inst.ctx, 'request_failed'));
-                const items = Array.isArray(preview.items) ? preview.items : [];
-                const count = Number.isFinite(Number(preview.match_count)) ? Number(preview.match_count) : items.filter(item => item.matches).length;
-                form.dataset.previewRevision = String(preview.revision);
-                form.dataset.previewSignature = ruleReviewSignature(rule);
-                form.dataset.previewMessages = JSON.stringify(messageIds.slice().sort());
-                form.querySelector('[data-rule-apply]').disabled = false;
-                form.querySelector('[data-rule-preview-result]').textContent = t(inst.ctx, 'rule_preview_count', { count });
-            } catch (error) { showError(inst, error); }
-        }
-
-        async function applyRule(inst) {
-            const form = inst.host.querySelector('[data-record-form]');
-            const rule = activeRecordForm(inst);
-            const threadIDs = Array.from(inst.selected);
-            try {
-                const ids = await selectedMessageIDs(inst, threadIDs);
-                const revision = Number(form?.dataset.previewRevision);
-                if (!rule || !ids.length || inst.state.readonly || !Number.isInteger(revision) || revision !== Number(rule.revision || 0) || form.dataset.previewSignature !== ruleReviewSignature(rule) || form.dataset.previewMessages !== JSON.stringify(ids.slice().sort())) {
-                    if (form) { invalidateRulePreview({ currentTarget: form }); form.querySelector('[data-rule-preview-result]').textContent = t(inst.ctx, 'preview_rule'); }
-                    return;
-                }
-                // Previews never persist; the previewed rule is saved here, on the explicit apply action.
-                const saved = await inst.api.saveRule(rule);
-                inst.records.editing = saved;
-                await inst.api.applyRule(saved.id, ids, Number(saved.revision));
-                setStatus(inst, t(inst.ctx, 'rule_applied'));
-                await refreshCurrent(inst, true);
-            }
-            catch (error) { showError(inst, error); }
-        }
-
+        const kit = {
+            esc, t, icon, patch, forget, page, select, field, fieldError, toggle, watchForm, formOpen, dirty, discard, leaveForm, content, readonly, narrow, isOpen, accountName, accountOptions,
+            showError, setStatus, reloadState, refreshCurrent, localDateTime, accountSettingsRecord, responseItems, deleteRecord, refreshRecords,
+            reasonText: code => reasonText(inst, code), probing: () => probeBusy, test: (accountId, direction) => testAccount(inst, accountId, direction), repaint: () => paint()
+        };
 
         return {
-            show: () => showSettings(inst),
+            bind: () => attach(),
+            show,
+            paint,
+            refresh: paint,
+            dirty,
+            close,
             reasonText: code => reasonText(inst, code),
-            paint: () => paintSettings(inst),
-            connectSource: sourceId => connectSource(inst, sourceId),
-            createFolder: accountId => createFolder(inst, accountId),
-            disconnectAccount: accountId => disconnectAccount(inst, accountId),
+            connectSource: sourceId => accounts().connect(sourceId),
+            createFolder: accountId => accounts().createFolder(accountId),
+            disconnectAccount: accountId => accounts().disconnect(accountId),
             testAccount: (accountId, direction) => testAccount(inst, accountId, direction),
-            paintAccountForm: type => paintAccountForm(inst, type),
-            saveAccountForm: () => saveAccountForm(inst),
-            toggleEnabled: enabled => toggleEnabled(inst, enabled),
-            saveRecord: () => saveRecord(inst),
-            deleteRecord: recordId => deleteRecord(inst, recordId),
-            editRecord: recordId => editRecord(inst, recordId),
-            toggleRule: (ruleId, enabled) => toggleRule(inst, ruleId, enabled),
-            previewRule: () => previewRule(inst),
-            applyRule: () => applyRule(inst)
+            paintAccountForm: type => accounts().paintForm(type),
+            saveAccountForm: () => accounts().saveForm(),
+            toggleEnabled: enabled => accounts().toggleEnabled(enabled),
+            saveRecord,
+            deleteRecord,
+            editRecord,
+            toggleRule: (ruleId, enabled) => rules().toggle(ruleId, enabled),
+            previewRule: () => rules().preview(),
+            applyRule: () => rules().apply()
         };
     }
 

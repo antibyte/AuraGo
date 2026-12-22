@@ -9,6 +9,8 @@ import (
 	_ "modernc.org/sqlite"
 	"os"
 	"path/filepath"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"aurago/internal/dbutil"
@@ -27,7 +29,13 @@ var (
 	ErrTooLarge    = errors.New("mailer payload exceeds size limit")
 )
 
-type Store struct{ db *sql.DB }
+type Store struct {
+	db *sql.DB
+	// factsMu admits one fill of the message facts at a time; factsComplete
+	// is set once no message lacks them.
+	factsMu       sync.Mutex
+	factsComplete atomic.Bool
+}
 
 func OpenStore(path string) (*Store, error) {
 	if path != ":memory:" {
@@ -115,8 +123,13 @@ func OpenStore(path string) (*Store, error) {
 	}
 	if _, err := db.Exec(`CREATE INDEX IF NOT EXISTS mailer_messages_message_id ON mailer_messages(account_id,message_id);
 CREATE INDEX IF NOT EXISTS mailer_messages_in_reply_to ON mailer_messages(account_id,in_reply_to);
-CREATE INDEX IF NOT EXISTS mailer_message_refs_by_reference ON mailer_message_refs(account_id,referenced_id);`); err != nil {
+CREATE INDEX IF NOT EXISTS mailer_message_refs_by_reference ON mailer_message_refs(account_id,referenced_id);
+CREATE INDEX IF NOT EXISTS mailer_messages_list ON mailer_messages(account_id,thread_id,folder_id,unread,starred,snoozed_until,date);
+CREATE INDEX IF NOT EXISTS mailer_messages_filter ON mailer_messages(account_id,thread_id,folder_id,unread,starred,snoozed_until,date,subject,sender,id);`); err != nil {
 		return closeOnError(fmt.Errorf("index mailer message headers: %w", err))
+	}
+	if _, err := db.Exec(factsSchema()); err != nil {
+		return closeOnError(fmt.Errorf("create mailer message facts: %w", err))
 	}
 	store := &Store{db: db}
 	if err := store.RecoverSending(context.Background()); err != nil {
