@@ -15,7 +15,8 @@ import (
 // of 10000 is too small for system folders).
 const smbMaxListEntries = 50000
 
-// smbFS adapts smbclient to remoteFS. One request uses one session.
+// smbFS adapts smbclient to remoteFS. It is one session, used by one request at
+// a time.
 type smbFS struct {
 	client *smbclient.Client
 	share  string
@@ -75,15 +76,30 @@ func (f *smbFS) Stat(ctx context.Context, p string) (sftpEntry, error) {
 	return smbEntry(e), nil
 }
 
+func (f *smbFS) Lstat(ctx context.Context, p string) (remoteInfo, error) {
+	if p == "." {
+		return remoteInfo{IsDir: true}, nil
+	}
+	// Stat does not follow and refuses symbolic links. SMB has no mode bits.
+	e, err := f.client.Stat(ctx, p)
+	if err != nil {
+		return remoteInfo{}, err
+	}
+	return remoteInfo{IsDir: e.IsDir, IsRegular: e.Mode.IsRegular()}, nil
+}
+
+// FollowLinks has nothing to follow: SMB symbolic links are refused.
+func (f *smbFS) FollowLinks(_ context.Context, p string) (string, error) { return p, nil }
+
 func (f *smbFS) Mkdir(ctx context.Context, p string) error { return f.client.Mkdir(ctx, p) }
 
 func (f *smbFS) Remove(ctx context.Context, p string, _ bool) error { return f.client.Remove(ctx, p) }
 
 func (f *smbFS) Rename(ctx context.Context, from, to string) error {
-	return f.client.Rename(ctx, from, to)
+	return f.client.RenameNoReplace(ctx, from, to)
 }
 
-// Replace renames over an existing file (SMB rename is created with ReplaceIfExists).
+// Replace renames over an existing file.
 func (f *smbFS) Replace(ctx context.Context, from, to string) error {
 	return f.client.Rename(ctx, from, to)
 }
@@ -97,6 +113,10 @@ func (f *smbFS) Open(ctx context.Context, p string) (io.ReadCloser, int64, error
 func (f *smbFS) Create(ctx context.Context, p string) (io.WriteCloser, error) {
 	pr, pw := io.Pipe()
 	w := &smbPipeWriter{pw: pw, done: make(chan error, 1)}
+	// A cancelled request ends the transfer through the pipe. The file must
+	// still be closed properly, or the temporary file cannot be removed; a hung
+	// server is unblocked by closing the session.
+	ctx = context.WithoutCancel(ctx)
 	go func() {
 		_, err := f.client.WriteFrom(ctx, p, pr)
 		_ = pr.CloseWithError(errSMBWriterClosed(err))
