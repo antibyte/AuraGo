@@ -147,7 +147,8 @@
 
     function addIon(sim, world, t, ion, attackerId) {
         if (!(ion > 0) || t.hp <= 0) return false;
-        t.flags.ionLoad = (t.flags.ionLoad || 0) + ion * (t.shield > 0 ? 0.5 : 1);
+        // a legend shrugs off three quarters of the ion load: she can be stunned, but not kept stunned
+        t.flags.ionLoad = (t.flags.ionLoad || 0) + ion * (t.shield > 0 ? 0.5 : 1) * (t.flags.legend ? 0.25 : 1);
         if (t.flags.ionLoad < ST.equipment.RULES.ionDisableFrac * t.maxHp) {
             if (t.id === 1) ST.simFlight.cancelJump(sim, 'ion');
             return false;
@@ -389,6 +390,7 @@
         if (byPlayer && !legal && LAWFUL[e.role]) reportCrime(sim, world, 'murder', e.id);
         else dropPending(sim, e.id);
         if (byPlayer && e.role === 'pirate') countPirateKill(sim, world);
+        if (byPlayer && ST.legends) ST.legends.killed(sim, world, e);
         if (sim.hail && sim.hail.from === e.id) H().recompute(sim, world, null);
         e.flags.remove = 'destroyed';
     }
@@ -414,6 +416,16 @@
 
     // ---- collisions (rule 10) ----------------------------------------------------------------------------------------------------------
 
+    // A ram prow (stat ram, 0..1) takes the blow out of a collision for its own ship and doubles it for the other one.
+    function ramFactor(own, other) {
+        return (1 - 0.8 * (own.stats.ram || 0)) * (1 + (other.stats.ram || 0));
+    }
+
+    // Who answers for a collision. A lawful ship that flew into the player, and not the other way round, has itself to blame (0 = nobody).
+    function blameOf(hitter, victim, own, other) {
+        return hitter.id === 1 && LAWFUL[victim.role] && victim.stance !== 'hostile' && own < other ? 0 : hitter.id;
+    }
+
     function shipPair(sim, world, a, b) {
         const dx = b.x - a.x;
         const dy = b.y - a.y;
@@ -432,12 +444,14 @@
         b.y += ny * pen * ma / (ma + mb);
         const j = -((b.vx - a.vx) * nx + (b.vy - a.vy) * ny);
         if (j <= 0) return;
+        const va = a.vx * nx + a.vy * ny;    // how fast each of them flew towards the other
+        const vb = -(b.vx * nx + b.vy * ny);
         const imp = 1.3 * j / (1 / ma + 1 / mb);
         a.vx -= nx * imp / ma; a.vy -= ny * imp / ma;
         b.vx += nx * imp / mb; b.vy += ny * imp / mb;
         if (j <= 40) return;
-        damage(sim, world, a, (j - 40) * 0.4 * 2 * mb / (ma + mb), 0, b.id, 'collide');
-        damage(sim, world, b, (j - 40) * 0.4 * 2 * ma / (ma + mb), 0, a.id, 'collide');
+        damage(sim, world, a, (j - 40) * 0.4 * 2 * mb / (ma + mb) * ramFactor(a, b), 0, blameOf(b, a, vb, va), 'collide');
+        damage(sim, world, b, (j - 40) * 0.4 * 2 * ma / (ma + mb) * ramFactor(b, a), 0, blameOf(a, b, va, vb), 'collide');
         H().emit(sim, { type: 'collide', a: a.id, b: b.id, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, impact: j });
     }
 

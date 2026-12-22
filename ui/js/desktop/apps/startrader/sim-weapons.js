@@ -7,10 +7,16 @@
     const DT = 1 / 60;
     const SLOTS = ['primary', 'secondary', 'turret'];
     const MISSILE_CONE = Math.PI / 6;
+    const BROOD_MAX = 14;   // mines one owner may have out with a rack that carries more than the usual eight
 
     function wOf(item) {
         const it = ST.equipment.BY_ID[item];
         return it ? it.weapon : null;
+    }
+
+    // How hard a ship hits: the gunner on board and the strength of a legend. Exactly 1 for every other ship.
+    function might(e) {
+        return (e.stats && e.stats.dmg) || 1;
     }
 
     function needsAmmo(w) {
@@ -88,7 +94,7 @@
             else if (w.kind === 'beam') sum += w.dmg;
             else if (m.ammo > 0) sum += w.dmg / 6;
         }
-        return sum;
+        return sum * might(e);
     }
 
     function strength(e) {
@@ -144,6 +150,7 @@
         if (target) {
             const L = leadAngle(mz.x, mz.y, e.vx, e.vy, target, w.speed || 1e9);
             if (Math.abs(ST.util.wrapAngle(L - e.heading)) <= assistFor(w)) dir = L;
+            else if (target.rock) dir = ST.simMining.bend(target, mz, e.heading, L, assistFor(w));
         }
         return dir + sigmaOf(sim, e, r);
     }
@@ -169,7 +176,7 @@
         pushShot(sim, {
             kind: 'bolt', owner: e.id, faction: e.faction, x: mz.x, y: mz.y,
             vx: Math.cos(dir) * w.speed + e.vx, vy: Math.sin(dir) * w.speed + e.vy, heading: dir,
-            life: w.range / w.speed, dmg: w.dmg, ion: w.ion, target: 0, r: 3, color: w.color, item: m.item,
+            life: w.range / w.speed, dmg: w.dmg * might(e), ion: w.ion, target: 0, r: 3, color: w.color, item: m.item,
             age: 0, armed: true, hp: 0
         });
         e.energy -= w.energy;
@@ -223,6 +230,9 @@
         }
         const bt = bodyBlock(sim, ox, oy, dx * range, dy * range);
         if (bt >= 0 && bt * range < bestT) { bestT = bt * range; best = null; }
+        // the rocks of a mining field stop the player's beams only
+        const rk = e.id === 1 && sim.field ? ST.simMining.rayTest(sim, ox, oy, dx, dy, bestT) : null;
+        if (rk) return { ent: null, t: rk.t, rock: rk.rock };
         return { ent: best, t: bestT };
     }
 
@@ -238,11 +248,13 @@
         m.beam = hit.t;
         m.beamDir = dir;
         e.energy -= w.energy * DT;
+        const dmg = w.dmg * might(e);
+        if (hit.rock) ST.simMining.damage(sim, world, hit.rock, dmg * DT, m.item, mz.x + Math.cos(dir) * hit.t, mz.y + Math.sin(dir) * hit.t);
         if (!hit.ent) return;
-        const res = ST.simHit.damage(sim, world, hit.ent, w.dmg * DT, w.ion * DT, e.id, 'beam');
+        const res = ST.simHit.damage(sim, world, hit.ent, dmg * DT, w.ion * DT, e.id, 'beam');
         if (sim.tick % 6 === 0) {
             H().emit(sim, { type: 'hit', target: hit.ent.id, by: e.id, x: mz.x + Math.cos(dir) * hit.t, y: mz.y + Math.sin(dir) * hit.t,
-                dmg: w.dmg * 6 * DT, shield: res.hull <= 0, kind: 'beam' });
+                dmg: dmg * 6 * DT, shield: res.hull <= 0, kind: 'beam' });
         }
     }
 
@@ -252,15 +264,47 @@
         return n;
     }
 
+    function mineCap(w) {
+        const base = ST.equipment.RULES.maxMinesPerOwner;
+        return w.ammo > base ? BROOD_MAX : base;
+    }
+
+    function layMine(sim, e, item, w, x, y, vx, vy, life, dmg) {
+        return pushShot(sim, {
+            kind: 'mine', owner: e.id, faction: e.faction, x: x, y: y, vx: vx, vy: vy, heading: 0,
+            life: life, dmg: dmg, ion: w.ion, target: 0, r: 6, color: w.color, item: item, age: 0, armed: false, hp: 1
+        });
+    }
+
+    // A mine without a mount and without ammunition, for the tricks of the legends. opts, all of it optional:
+    //   item   'mine' or another mine of the catalogue    angle  world angle it is thrown to (default: straight astern)
+    //   speed  of the throw, 0..400 u/s (default 60; a mine slides about as many units as it has speed)
+    //   life   seconds (default: the usual mine)          dmgMul factor on top of the ship's own damage factor (default 1)
+    //   max    how many mines of this ship may be out at the same time (default: the cap of the item)
+    // Returns the mine, or null when the ship is gone or its number of mines is out already.
+    function dropMine(sim, e, opts) {
+        const o = opts || {};
+        const num = function (v, dflt) { return typeof v === 'number' && Number.isFinite(v) ? v : dflt; };
+        const item = typeof o.item === 'string' ? o.item : 'mine';
+        const w = wOf(item);
+        if (!e || !(e.hp > 0) || !w || w.kind !== 'mine' || ownMines(sim, e.id) >= num(o.max, mineCap(w))) return null;
+        const a = num(o.angle, e.heading + Math.PI);
+        const ux = Math.cos(a);
+        const uy = Math.sin(a);
+        const speed = ST.util.clamp(num(o.speed, 60), 0, 400);
+        const gap = e.stats.radius + 8;
+        const s = layMine(sim, e, item, w, e.x + ux * gap, e.y + uy * gap, e.vx * 0.2 + ux * speed, e.vy * 0.2 + uy * speed,
+            num(o.life, ST.equipment.RULES.mineLife), w.dmg * might(e) * num(o.dmgMul, 1));
+        H().emit(sim, { type: 'fire', id: e.id, mount: -1, kind: 'mine', item: item, x: s.x, y: s.y, heading: a, color: w.color });
+        return s;
+    }
+
     function launch(sim, world, e, mi, m, w, target) {
         const mz = muzzle(e, m);
         const RULES = ST.equipment.RULES;
         if (w.kind === 'mine') {
-            if (ownMines(sim, e.id) >= RULES.maxMinesPerOwner) return false;
-            pushShot(sim, {
-                kind: 'mine', owner: e.id, faction: e.faction, x: mz.x, y: mz.y, vx: e.vx * 0.2, vy: e.vy * 0.2, heading: 0,
-                life: RULES.mineLife, dmg: w.dmg, ion: w.ion, target: 0, r: 6, color: w.color, item: m.item, age: 0, armed: false, hp: 1
-            });
+            if (ownMines(sim, e.id) >= mineCap(w)) return false;
+            layMine(sim, e, m.item, w, mz.x, mz.y, e.vx * 0.2, e.vy * 0.2, RULES.mineLife, w.dmg * might(e));
         } else {
             let tid = 0;
             if (target) {
@@ -270,7 +314,7 @@
             pushShot(sim, {
                 kind: 'missile', owner: e.id, faction: e.faction, x: mz.x, y: mz.y,
                 vx: Math.cos(e.heading) * w.speed, vy: Math.sin(e.heading) * w.speed, heading: e.heading,
-                life: w.range / w.speed * RULES.missileLifeMul, dmg: w.dmg, ion: w.ion, target: tid, r: 4, color: w.color,
+                life: w.range / w.speed * RULES.missileLifeMul, dmg: w.dmg * might(e), ion: w.ion, target: tid, r: 4, color: w.color,
                 item: m.item, age: 0, armed: true, hp: 1
             });
             if (tid === 1) {
@@ -409,6 +453,8 @@
             }
             const idle = e.hp <= 0 || e.disabled > 0 || e.cloaked;
             const target = idle ? null : targetOf(sim, e);
+            // guns and beams follow a locked rock; missiles and turrets keep to ships
+            const aim = (e.id === 1 && sim.rockTarget && !idle && ST.simMining.aimPoint(sim)) || target;
             const hold = e.ai.timer > 0 && e.ai.state === 'attack' && e.id !== 1;
             for (let mi = 0; mi < e.mounts.length; mi++) {
                 const m = e.mounts[mi];
@@ -426,11 +472,11 @@
                 }
                 const want = e.ctl.fire && !hold && !(e.flags.ionFirst && target && target.disabled <= 0 && !(w.ion > 0));
                 if (w.kind === 'beam') {
-                    if (want) fireBeam(sim, world, e, mi, m, w, target, r);
+                    if (want) fireBeam(sim, world, e, mi, m, w, aim, r);
                     else m.beam = 0;
                 } else if (want && m.cool <= 0 && e.energy >= w.energy) {
                     const mz = muzzle(e, m);
-                    fireBolt(sim, e, mi, m, w, fixedDir(sim, e, m, w, target, mz, r), mz);
+                    fireBolt(sim, e, mi, m, w, fixedDir(sim, e, m, w, aim, mz, r), mz);
                 }
             }
             if (!idle && e.ctl.fire2 && !hold) fireSecondary(sim, world, e, target);
@@ -448,17 +494,23 @@
         return px * px + py * py <= rad * rad ? t : -1;
     }
 
+    // Ships without a faction are friends to a mine without one. A legend and her gang carry none either, but the player's mines mean them.
+    function gangOf(sim, s, o) {
+        return s.owner === 1 && (!!o.flags.legend || (!!sim.lair && o.stance === 'hostile'));
+    }
+
     function areaDamage(sim, world, s, x, y, blast) {
         for (let i = 0; i < sim.ents.length; i++) {
             const o = sim.ents[i];
             if (o.hp <= 0 || o.id === s.owner) continue;
-            if (s.kind === 'mine' && o.id !== 1 && o.faction === s.faction) continue;
+            if (s.kind === 'mine' && o.id !== 1 && o.faction === s.faction && !gangOf(sim, s, o)) continue;
             const d = Math.hypot(o.x - x, o.y - y);
             if (d >= blast) continue;
             const f = 1 - d / blast;
             const res = ST.simHit.damage(sim, world, o, s.dmg * f, s.ion * f, s.owner, 'blast');
             H().emit(sim, { type: 'hit', target: o.id, by: s.owner, x: o.x, y: o.y, dmg: s.dmg * f, shield: res.hull <= 0, kind: 'blast' });
         }
+        if (s.owner === 1 && sim.field) ST.simMining.blast(sim, world, x, y, blast, s.dmg, s.item);
         H().emit(sim, { type: 'blast', x: x, y: y, r: blast, owner: s.owner, item: s.item });
     }
 
@@ -516,7 +568,7 @@
     function mineTrigger(sim, world, s, w) {
         for (let i = 0; i < sim.ents.length; i++) {
             const o = sim.ents[i];
-            if (o.hp <= 0 || o.id === s.owner || (o.faction === s.faction && !(s.owner !== 1 && o.id === 1))) continue;
+            if (o.hp <= 0 || o.id === s.owner || (o.faction === s.faction && !(s.owner !== 1 && o.id === 1) && !gangOf(sim, s, o))) continue;
             if (Math.hypot(o.x - s.x, o.y - s.y) - o.stats.radius <= ST.equipment.RULES.mineTrigger) {
                 areaDamage(sim, world, s, s.x, s.y, w.blast || 120);
                 return true;
@@ -564,6 +616,15 @@
             if (t >= 0 && t < bestT) { bestT = t; best = o; }
         }
         const bt = bodyBlock(sim, x0, y0, dx, dy);
+        // the player's shots end at the rocks of a mining field (point defence shoots past them)
+        const rk = s.owner === 1 && sim.field && !w.pd ? ST.simMining.segTest(sim, x0, y0, dx, dy, s.r) : null;
+        if (rk && rk.t < bestT && (bt < 0 || rk.t < bt)) {
+            const rx = x0 + dx * rk.t;
+            const ry = y0 + dy * rk.t;
+            if (w.blast > 0) areaDamage(sim, world, s, rx, ry, w.blast);
+            else ST.simMining.damage(sim, world, rk.rock, s.dmg, s.item, rx, ry);
+            return false;
+        }
         if (bt >= 0 && bt < bestT) {
             // a body stops the shot; a missile bursts on it
             if (w.blast > 0 && !w.pd) areaDamage(sim, world, s, x0 + dx * bt, y0 + dy * bt, w.blast);
@@ -598,6 +659,7 @@
         dps: threatDps,
         strength: strength,
         leadAngle: leadAngle,
+        dropMine: dropMine,
         muzzle: muzzle,
         shotHostileTo: shotHostileTo,
         friendlyInLine: friendlyInLine,

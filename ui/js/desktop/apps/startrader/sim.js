@@ -641,9 +641,13 @@
             return 0;
         }
         const list = shipContacts(sim, mode === 'hostile');
-        if (mode === 'nearest' && sim.field && ST.simMining && !list.some(function (c) { return c.hostile; })) {
+        if (mode === 'nearest' && sim.field && ST.simMining) {
             const rock = ST.simMining.nearest(sim);
-            if (rock && (!list.length || rock.dist < list[0].dist) && setTarget(sim, rock.id)) return rock.id;
+            if (rock && (!list.length || rock.dist < list[0].dist)) {
+                // a rock is the nearest thing to aim at, unless somebody out there means harm
+                const foe = list.find(function (c) { return c.hostile; });
+                if (setTarget(sim, foe ? foe.id : rock.id)) return foe ? foe.id : rock.id;
+            }
         }
         if (!list.length) {
             if (mode === 'nearest') setTarget(sim, 0);
