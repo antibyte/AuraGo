@@ -233,4 +233,27 @@ assert.ok(!body.includes('<script'));
 assert.ok(!content.plainBody('> only a quote').includes('<details>'));
 assert.ok(!content.plainBody('javascript:alert(1) "><img src=x>').includes('<img'));
 
+// Label colours, conversation headlines and key names.
+views.rememberLabels([{ id: 'work:l1', provider_id: 'Label_1', name: 'Rechnungen', kind: 'label' }, { id: 'l2', name: 'Wichtig', kind: 'label' }]);
+same(views.labelColour('work:l1'), views.labelColour('Rechnungen'), 'id and name give one colour');
+same(views.labelColour('Label_1'), views.labelColour('rechnungen'));
+assert.notEqual(views.labelColour('l2'), views.labelColour('work:l1'), 'known labels differ');
+assert.match(views.labelColour('unknown'), /^#[0-9a-f]{6}$/);
+
+const headline = (subject, count) => views.threadSubject({ subject, conversation_count: count });
+same(headline('Re: AW: Re[2]: Angebot', 3), 'Angebot');
+same(headline('WG: SV: Fwd: Plan', 2), 'Plan');
+same(headline('Re: Angebot', 1), 'Re: Angebot', 'a single mail keeps its subject');
+same(views.threadSubject({ subject: 'Re: A', count: 2 }), 'A');
+same(headline('Reise: Wien', 4), 'Reise: Wien');
+same(headline('回复：计划', 2), '计划');
+same(headline('', 3), '');
+
+same(views.keyName('Ctrl+K', 'de'), 'Strg K');
+same(views.keyName('Entf', 'en'), 'Del');
+same(views.keyName('Shift+F10', 'fr-FR'), 'Maj F10');
+same(views.keyName('Enter', 'de'), 'Eingabe');
+same(views.keyName('E', 'de'), 'E');
+same(views.keyName('+', 'de'), '+');
+
 console.log('Mailer view helpers passed');

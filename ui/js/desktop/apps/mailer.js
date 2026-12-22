@@ -248,6 +248,7 @@
         inst.counts = response.counts || null;
         inst.countsMark = mark;
         window.MailerViews.rememberAccounts?.(state.accounts);
+        window.MailerViews.rememberLabels?.(state.folders.concat(state.labels));
         const known = id => !id || state.accounts.some(account => account.id === id);
         if (!known(inst.scopeAccountId)) inst.scopeAccountId = '';
         if (!known(inst.accountId)) inst.accountId = inst.scopeAccountId;

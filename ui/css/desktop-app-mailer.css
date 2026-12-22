@@ -386,6 +386,12 @@ body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-sky-dart path:first-ch
 .vd-mailer-resizer { z-index: 1; cursor: col-resize; touch-action: none; background: transparent; transition: background-color .15s var(--mail-ease); }
 .vd-mailer-resizer:hover, .vd-mailer-resizer:focus-visible { background: var(--mail-accent-line); }
 
+/* The three columns: the rail is darker, list and reader rest on the canvas of the workspace. */
+.vd-mailer .vd-mailer-list-panel, .vd-mailer .vd-mailer-reader { background: transparent; }
+@container mailer (max-width: 719px) {
+    .vd-mailer .vd-mailer-reader { background: var(--mail-canvas); }
+}
+
 /* Rail ------------------------------------------------------------------ */
 .vd-mailer-folders { display: flex; flex-direction: column; border-right: 1px solid var(--mail-line); background: var(--mail-side); box-shadow: var(--vd-mat-side-edge, none); }
 .vd-mailer-rail-head { display: flex; flex-direction: column; gap: 10px; padding: 12px 10px 8px; }

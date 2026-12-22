@@ -173,6 +173,66 @@
     }
     const accountColour = id => COLOURS[accountTones.has(String(id)) ? accountTones.get(String(id)) : hash(id) % COLOURS.length];
 
+    // A label is named by its folder id in the rail and the reader and by its name in list rows,
+    // so both must lead to the same tone. Labels known at the same time differ while tones last.
+    const labelTitles = new Map();
+    const labelTones = new Map();
+    const labelKey = value => String(value || '').trim().toLocaleLowerCase();
+    function rememberLabels(entries) {
+        labelTitles.clear();
+        for (const entry of entries || []) {
+            if (!entry?.name || (entry.kind && entry.kind !== 'label')) continue;
+            for (const id of [entry.id, entry.provider_id, entry.folder_id]) if (id) labelTitles.set(String(id), labelKey(entry.name));
+        }
+        const names = [...new Set(labelTitles.values())].sort();
+        for (const name of [...labelTones.keys()]) if (!names.includes(name)) labelTones.delete(name);
+        for (const name of names) {
+            if (labelTones.has(name)) continue;
+            const taken = new Set(labelTones.values());
+            const order = COLOURS.map((_, step) => (hash(name) + step) % COLOURS.length);
+            labelTones.set(name, order.find(tone => !taken.has(tone)) ?? order[0]);
+        }
+    }
+    // The raw tone: for dots, squares and soft tints. Text on a tint mixes it with the text colour.
+    function labelColour(id) {
+        const name = labelTitles.get(String(id)) || labelKey(id);
+        return COLOURS[labelTones.has(name) ? labelTones.get(name) : hash(name) % COLOURS.length];
+    }
+
+    // Reply and forward marks of the mail programs in use, also numbered ("Re[2]:", "AW (3):").
+    const SUBJECT_PREFIX = /^\s*(?:(?:re|aw|antw|antwort|sv|vs|vl|fwd?|wg|tr|rv|enc|odp|pd|doorst|r|i|ΑΠ|ΣΧΕΤ|ΠΡΘ)(?:\s*[[(]\d+[\])])?\s*[:：]|(?:回复|答复|转发|回覆|轉寄)\s*[:：])\s*/iu;
+
+    // The headline of a conversation: without reply marks as soon as it has more than one mail.
+    function threadSubject(thread) {
+        const subject = String(thread?.subject ?? thread?.thread?.subject ?? '').trim();
+        const count = Number(thread?.conversation_count || thread?.count || thread?.messages?.length || 0);
+        if (count < 2) return subject;
+        let rest = subject;
+        while (SUBJECT_PREFIX.test(rest)) rest = rest.replace(SUBJECT_PREFIX, '');
+        return rest.trim();
+    }
+
+    const KEY_NAMES = {
+        ctrl: { de: 'Strg', default: 'Ctrl' },
+        shift: { de: 'Umschalt', fr: 'Maj', es: 'Mayús', it: 'Maiusc', sv: 'Skift', da: 'Skift', no: 'Skift', default: 'Shift' },
+        delete: { de: 'Entf', fr: 'Suppr', es: 'Supr', it: 'Canc', pl: 'Delete', cs: 'Delete', sv: 'Delete', da: 'Delete', no: 'Delete', default: 'Del' },
+        enter: { de: 'Eingabe', fr: 'Entrée', es: 'Intro', it: 'Invio', sv: 'Retur', default: 'Enter' }
+    };
+    const KEY_ALIASES = { control: 'ctrl', strg: 'ctrl', mod: 'ctrl', del: 'delete', entf: 'delete', return: 'enter', eingabe: 'enter', umschalt: 'shift' };
+
+    // The name of a key in the desktop language; "Ctrl+K" comes back as "Strg K". Other keys stay.
+    function keyName(combo, language) {
+        const code = String(language || (typeof document === 'object' && document.documentElement?.lang) || 'en').toLowerCase().split(/[-_]/)[0];
+        const mac = typeof navigator === 'object' && /Mac|iP(?:hone|ad)/.test(navigator.platform || '');
+        return String(combo || '').split(/\s*\+\s*(?=.)/).map(part => {
+            const lower = part.toLowerCase();
+            const key = KEY_ALIASES[lower] || lower;
+            if (mac && (lower === 'mod' || key === 'ctrl')) return '⌘';
+            const names = KEY_NAMES[key];
+            return names ? names[code] || names.default : part;
+        }).join(' ');
+    }
+
     // The span holds only the letters; the account dot and the colour come from variables.
     // A class name as second argument is the older call and keeps its six tones.
     function avatar(name, options) {
@@ -456,7 +516,7 @@
         esc, t, tn, cssEscape, clamp, formatter,
         displayName, initials, parseSender, formatBytes, formatDate, iconSVG,
         smartDate, dayGroup,
-        avatar, toneFor, accountColour, rememberAccounts, isPerson, takesNoAnswers, fileKind, labelNames,
+        avatar, toneFor, accountColour, rememberAccounts, labelColour, rememberLabels, threadSubject, keyName, isPerson, takesNoAnswers, fileKind, labelNames,
         mentionsAttachment, leavesView, insertRows, emptyState, skeleton,
         normalizeContentID,
         safeMailHTML: (...args) => (window.MailerContent ? window.MailerContent.safeMailHTML : safeMailHTML)(...args)
