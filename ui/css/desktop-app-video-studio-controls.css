@@ -1,0 +1,436 @@
+/* Video Studio: the shared controls. Buttons, segments, selects, switches, fields, sliders with their values, property rows,
+   sections, menus, popovers, tooltips, the command search. Colours and sizes come from the --vs-* roles only.
+   Rules carry the weight of two classes or little more, so a region changes a control with ".vs-region .vs-control".
+   The focus ring is the exception (the desktop has its own); --ring moves it in or out. */
+
+/* ---------------------------------------------------------------------------------------- focus and disabled */
+.vs-app :focus { outline: none; }
+.vs-app.vs-app :focus-visible { outline: 2px solid var(--vs-accent-ink); outline-offset: var(--ring, 1px); box-shadow: none; }
+.vs-app.vs-app :is(.vs-search, .vs-palette-field) input:focus-visible, .vs-app.vs-app .vs-context-menu > button:focus-visible { outline: none; }
+.vs-app button:disabled { opacity: .38; cursor: default; }
+
+/* ---------------------------------------------------------------------------------------- key caps */
+.vs-app kbd {
+    display: inline-block; min-width: 18px; height: 18px; margin: 0; padding: 0 5px; border: 1px solid var(--vs-border-strong); border-radius: 4px;
+    background: none; box-shadow: none; color: inherit; font: 500 var(--vs-fs-xs)/16px var(--vd-font-ui, inherit); text-align: center; white-space: nowrap;
+}
+.vs-app .vs-keys { display: flex; flex: none; gap: 4px; color: var(--vs-muted); }
+
+/* ---------------------------------------------------------------------------------------- buttons */
+/* An icon alone: no box until the pointer or the focus is on it. */
+.vs-app .vs-icon-button {
+    flex: none; display: grid; place-items: center; width: 32px; min-width: 0; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: var(--vs-btn-radius);
+    background: none; box-shadow: none; color: var(--vs-text); transition: background-color .12s, color .12s;
+}
+.vs-app .vs-icon-button.is-dense { width: 28px; height: 28px; }
+.vs-app .vs-icon-button.is-quiet { color: var(--vs-muted); }
+.vs-app .vs-icon-button:hover:not(:disabled) { background: var(--vs-hover); color: var(--vs-text); }
+.vs-app .vs-icon-button:active:not(:disabled), .vs-app .vs-icon-button[aria-expanded="true"] { background: var(--vs-press); }
+.vs-app .vs-icon-button.vs-danger { color: var(--vs-text); }
+.vs-app .vs-icon-button.vs-danger:hover:not(:disabled) { color: color-mix(in srgb, var(--vs-danger) 80%, var(--vs-text)); }
+.vs-app .vs-toggle { color: var(--vs-muted); }
+.vs-app .vs-toggle[aria-pressed="true"], .vs-app .vs-toggle[aria-checked="true"] { background: var(--vs-on); color: var(--vs-text); }
+.vs-app .vs-toggle[aria-pressed="true"]:hover:not(:disabled) { background: var(--vs-press); }
+
+/* A button with words. .vs-chip-button is its small form inside panels. */
+.vs-app .vs-button, .vs-app .vs-chip-button, .vs-app .vs-inline-field button, .vs-app .vs-clip-actions button, .vs-app .vs-modal-actions button:where(:not(.vs-primary)), .vs-app .vs-pop-foot button:where(:not(.vs-primary)) {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; height: 32px; min-height: 0; padding: 0 12px; border: 0;
+    border-radius: var(--vs-btn-radius); background: var(--vs-control); box-shadow: none; color: var(--vs-text); font-size: inherit; font-weight: 500; white-space: nowrap;
+    transition: background-color .12s;
+}
+.vs-app .vs-chip-button, .vs-app .vs-clip-actions button, .vs-app .vs-button.is-dense { height: 28px; padding: 0 10px; font-size: var(--vs-fs-sm); }
+.vs-app :is(.vs-button, .vs-chip-button):hover:not(:disabled), .vs-app :is(.vs-inline-field, .vs-clip-actions, .vs-pop-foot) button:where(:not(.vs-primary)):hover:not(:disabled), .vs-app .vs-modal-actions button:where(:not(.vs-primary)):hover:not(:disabled) { background: var(--vs-on); }
+.vs-app :is(.vs-button, .vs-chip-button):active:not(:disabled), .vs-app :is(.vs-button, .vs-chip-button)[aria-expanded="true"], .vs-app :is(.vs-inline-field, .vs-clip-actions, .vs-pop-foot, .vs-modal-actions) button:where(:not(.vs-primary)):active:not(:disabled) { background: color-mix(in srgb, var(--vs-text) 20%, transparent); }
+.vs-app :is(.vs-button, .vs-chip-button, .vs-clip-actions button)[aria-pressed="true"] { background: color-mix(in srgb, var(--vs-text) 20%, transparent); }
+.vs-app .vs-button.has-menu { gap: 4px; padding-right: 8px; }
+.vs-app :is(.vs-button, .vs-chip-button) > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.vs-app :is(.vs-button, .vs-chip-button, .vs-text-button).vs-danger, .vs-app .vs-modal-actions .vs-danger:not(.vs-primary) { color: color-mix(in srgb, var(--vs-danger) 72%, var(--vs-text)); }
+
+.vs-app .vs-text-button, .vs-app .vs-link-button {
+    display: inline-flex; align-items: center; gap: 2px; min-width: 0; height: 28px; padding: 0 8px; border: 0; border-radius: var(--vs-btn-radius); background: none; box-shadow: none;
+    color: var(--vs-muted); font-size: var(--vs-fs-sm); font-weight: 400; white-space: nowrap; transition: background-color .12s, color .12s;
+}
+.vs-app .vs-text-button:has(> .vs-icon:last-child) { padding-right: 4px; }
+.vs-app :is(.vs-text-button, .vs-link-button):hover:not(:disabled), .vs-app :is(.vs-text-button, .vs-link-button)[aria-expanded="true"] { background: var(--vs-hover); color: var(--vs-text); text-decoration: none; }
+.vs-app p > .vs-link-button { height: auto; padding: 0; border-radius: 2px; background: none; color: var(--vs-text); text-decoration: underline; text-decoration-color: var(--vs-muted); text-underline-offset: 3px; }
+.vs-app p > .vs-link-button:hover:not(:disabled) { background: none; text-decoration: underline; }
+
+/* The one strong button of a view. */
+.vs-app .vs-primary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; height: 32px; min-height: 0; padding: 0 16px; border: 1px solid var(--vs-primary-border);
+    border-radius: var(--vs-btn-radius); background: var(--vs-primary); box-shadow: none; color: var(--vs-primary-text); font-weight: 600; white-space: nowrap;
+}
+.vs-app .vs-primary:hover:not(:disabled) { background: var(--vs-primary-hover); }
+.vs-app .vs-primary:active:not(:disabled) { filter: brightness(.94); }
+.vs-app .vs-primary.vs-danger { border-color: transparent; background: #c9353a; color: #fff; }
+.vs-app .vs-primary.vs-danger:hover:not(:disabled) { background: #b92c31; }
+
+/* ---------------------------------------------------------------------------------------- segments: one well, the chosen one is raised */
+.vs-app .vs-segmented { display: flex; gap: 2px; min-width: 0; height: 28px; margin: 0; padding: 2px; border: 0; border-radius: var(--vs-btn-radius); background: var(--vs-control); }
+.vs-app .vs-segmented button {
+    position: relative; flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 28px; height: 24px; min-height: 0; padding: 0 8px; border: 0;
+    border-radius: max(2px, calc(var(--vs-btn-radius) - 2px)); background: none; box-shadow: none; color: var(--vs-muted); font-size: var(--vs-fs-sm); font-weight: 400; line-height: 24px; white-space: nowrap;
+}
+/* The press area fills the well from edge to edge. */
+.vs-app .vs-segmented button::after { content: ""; position: absolute; inset: -2px -1px; }
+.vs-app .vs-segmented button:not(:has(.vs-icon, svg)) { display: block; overflow: hidden; text-align: center; text-overflow: ellipsis; }
+.vs-app .vs-segmented button:hover:not(:disabled) { color: var(--vs-text); }
+.vs-app .vs-segmented button:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) { background: color-mix(in srgb, var(--vs-text) 16%, transparent); color: var(--vs-text); }
+.vs-app .vs-icon-segmented { flex: none; }
+.vs-app .vs-icon-segmented button { flex: none; width: 32px; padding: 0; }
+
+/* ---------------------------------------------------------------------------------------- fields */
+.vs-app input, .vs-app textarea {
+    min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--vs-field-border); border-radius: var(--vs-field-radius); background: var(--vs-field); box-shadow: none;
+    color: var(--vs-text); user-select: text; -webkit-user-select: text; transition: border-color .12s;
+}
+.vs-app textarea { display: block; height: auto; min-height: 64px; padding: 6px 8px; line-height: 20px; resize: vertical; }
+.vs-app input:hover, .vs-app textarea:hover { border-color: var(--vs-border-strong); }
+.vs-app input, .vs-app textarea { --ring: -1px; }
+.vs-app input:focus-visible, .vs-app textarea:focus-visible { border-color: var(--vs-accent-ink); }
+.vs-app :is(input, textarea):disabled { opacity: .45; cursor: default; }
+.vs-app select:disabled { opacity: .38; }
+.vs-app :is(input, textarea)::placeholder { color: var(--vs-muted); opacity: 1; }
+.vs-app input::-webkit-search-cancel-button { display: none; }
+.vs-app input[aria-invalid="true"] { border-color: var(--vs-danger); }
+
+/* A field inside a well of its own: the well has the border. */
+.vs-app .vs-search { transition: border-color .12s; }
+.vs-app .vs-search:focus-within { border-color: var(--vs-accent-ink); box-shadow: 0 0 0 1px var(--vs-accent-ink); }
+.vs-app .vs-search input { border: 0; background: none; box-shadow: none; }
+
+/* A select looks like the mockup's pick button: the value on the left, a chevron on the right. */
+.vs-app select {
+    --chevron: var(--vs-muted);
+    -webkit-appearance: none; appearance: none; min-width: 0; height: 28px; padding: 0 24px 0 8px; border: 0; border-radius: var(--vs-btn-radius); box-shadow: none;
+    background:
+        linear-gradient(45deg, transparent calc(50% - 1.1px), var(--chevron) calc(50% - .5px) calc(50% + .5px), transparent calc(50% + 1.1px)) right 12px top calc(50% + .5px) / 5px 5px no-repeat,
+        linear-gradient(-45deg, transparent calc(50% - 1.1px), var(--chevron) calc(50% - .5px) calc(50% + .5px), transparent calc(50% + 1.1px)) right 8px top calc(50% + .5px) / 5px 5px no-repeat,
+        var(--vs-control);
+    color: var(--vs-text); text-overflow: ellipsis; white-space: nowrap; cursor: default;
+}
+.vs-app select:hover:not(:disabled) {
+    --chevron: var(--vs-text);
+    background:
+        linear-gradient(45deg, transparent calc(50% - 1.1px), var(--chevron) calc(50% - .5px) calc(50% + .5px), transparent calc(50% + 1.1px)) right 12px top calc(50% + .5px) / 5px 5px no-repeat,
+        linear-gradient(-45deg, transparent calc(50% - 1.1px), var(--chevron) calc(50% - .5px) calc(50% + .5px), transparent calc(50% + 1.1px)) right 8px top calc(50% + .5px) / 5px 5px no-repeat,
+        var(--vs-on);
+}
+.vs-app :is(select option, select optgroup) { background: var(--vs-card-flat); color: var(--vs-text); }
+
+/* A label with its control. In dialogs and forms the name stands above, in the inspector beside it (see rows). */
+.vs-app .vs-field { display: grid; gap: 6px; min-width: 0; color: var(--vs-muted); font-size: var(--vs-fs-sm); line-height: 16px; }
+.vs-app .vs-field > :is(input, select, textarea) { width: 100%; font-size: var(--vs-fs); }
+.vs-app .vs-field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 12px; }
+.vs-app .vs-inline-field { display: flex; gap: 8px; }
+.vs-app .vs-inline-field input { flex: 1; }
+
+/* A colour: a wide swatch, the browser's own colour window behind it. */
+.vs-app input[type=color] { width: 36px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: none; cursor: default; }
+.vs-app input[type=color]:hover:not(:disabled) { background: var(--vs-hover); }
+.vs-app input[type=color]::-webkit-color-swatch-wrapper { padding: 5px 4px; }
+.vs-app input[type=color]::-webkit-color-swatch { border: 0; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--vs-border-strong); }
+.vs-app input[type=color]::-moz-color-swatch { border: 5px solid transparent; border-width: 5px 4px; border-radius: 3px; background-clip: padding-box; }
+.vs-app .vs-color { display: grid; gap: 6px; color: var(--vs-muted); font-size: var(--vs-fs-sm); line-height: 16px; }
+
+/* ---------------------------------------------------------------------------------------- switches and checks */
+.vs-app :is(.vs-switch, .vs-fx-switch) { flex: none; position: relative; display: grid; place-items: center; width: 36px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: var(--vs-btn-radius); background: none; }
+.vs-app :is(.vs-switch, .vs-fx-switch)::before { content: ""; width: 28px; height: 16px; border-radius: 8px; background: var(--vs-track); transition: background-color .14s; }
+.vs-app :is(.vs-switch, .vs-fx-switch)::after { content: ""; position: absolute; left: calc(50% - 12px); top: calc(50% - 6px); width: 12px; height: 12px; border-radius: 6px; background: var(--vs-panel); transition: transform .14s var(--vs-ease); }
+.vs-app :is(.vs-switch, .vs-fx-switch):not([aria-checked="true"])::before { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vs-text) 46%, transparent); }
+.vs-app :is(.vs-switch, .vs-fx-switch) > span { display: none; }
+.vs-app :is(.vs-switch, .vs-fx-switch)[aria-checked="true"] { background: none; }
+.vs-app :is(.vs-switch, .vs-fx-switch)[aria-checked="true"]::before { background: color-mix(in srgb, var(--vs-text) 78%, transparent); }
+.vs-app :is(.vs-switch, .vs-fx-switch)[aria-checked="true"]::after { transform: translateX(12px); }
+.vs-app :is(.vs-switch, .vs-fx-switch):hover:not(:disabled)::before { background: color-mix(in srgb, var(--vs-text) 36%, transparent); }
+.vs-app :is(.vs-switch, .vs-fx-switch)[aria-checked="true"]:hover:not(:disabled)::before { background: var(--vs-text); }
+
+.vs-app .vs-check { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: var(--vs-fs); line-height: 20px; }
+.vs-app .vs-check > span { min-width: 0; }
+.vs-app input:is([type=checkbox], [type=radio]) {
+    -webkit-appearance: none; appearance: none; flex: none; display: grid; place-items: center; width: 16px; height: 16px; margin: 0; padding: 0;
+    border: 1.5px solid color-mix(in srgb, var(--vs-text) 55%, transparent); border-radius: 4px; background: none; transition: background-color .12s, border-color .12s;
+}
+.vs-app input[type=radio] { border-radius: 50%; }
+.vs-app input:is([type=checkbox], [type=radio])::before { content: ""; opacity: 0; }
+.vs-app input[type=checkbox]::before { width: 9px; height: 5px; margin-top: -2px; border: solid var(--vs-panel); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.vs-app input[type=radio]::before { width: 6px; height: 6px; border-radius: 50%; background: var(--vs-panel); }
+.vs-app input:is([type=checkbox], [type=radio]):hover:not(:disabled) { border-color: var(--vs-text); }
+.vs-app input:is([type=checkbox], [type=radio]):checked { border-color: var(--vs-text); background: var(--vs-text); }
+.vs-app input:is([type=checkbox], [type=radio]):checked::before { opacity: 1; }
+.vs-app input:is([type=checkbox], [type=radio]) { --ring: 2px; }
+
+/* ---------------------------------------------------------------------------------------- slider: a hairline with a fader cap */
+/* The bright piece runs from the default to the value (--a to --b, set by P.rows.fill). */
+.vs-app input[type=range] {
+    -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 4px;
+    background: none; box-shadow: none; cursor: default; --a: 0%; --b: 0%; --ring: 1px;
+}
+.vs-app input[type=range]::-webkit-slider-runnable-track {
+    height: 2px; border-radius: 1px;
+    background: linear-gradient(90deg, transparent var(--a), var(--vs-cap) var(--a), var(--vs-cap) var(--b), transparent var(--b)), var(--vs-track);
+}
+.vs-app input[type=range]::-moz-range-track {
+    height: 2px; border-radius: 1px;
+    background: linear-gradient(90deg, transparent var(--a), var(--vs-cap) var(--a), var(--vs-cap) var(--b), transparent var(--b)), var(--vs-track);
+}
+.vs-app input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 8px; height: 16px; margin-top: -7px; border: 0; border-radius: 2.5px; background: var(--vs-cap);
+    box-shadow: 0 0 0 2px var(--vs-panel); transition: background-color .12s;
+}
+.vs-app input[type=range]::-moz-range-thumb { width: 8px; height: 16px; border: 0; border-radius: 2.5px; background: var(--vs-cap); box-shadow: 0 0 0 2px var(--vs-panel); }
+.vs-app input[type=range]:is(:hover, :active):not(:disabled)::-webkit-slider-thumb { background: var(--vs-text); }
+.vs-app input[type=range]:is(:hover, :active):not(:disabled)::-moz-range-thumb { background: var(--vs-text); }
+.vs-app input[type=range]:disabled { opacity: .4; }
+/* Temperature and tint show what they do. */
+.vs-app :is(.vs-fx-p-temperature, .is-temp) input[type=range] { height: 28px; border-radius: 4px; background: none; }
+.vs-app :is(.vs-fx-p-temperature, .is-temp) input[type=range]::-webkit-slider-runnable-track { background: linear-gradient(90deg, #4d8fd6, #8f98a3 45%, #dd9440); }
+.vs-app :is(.vs-fx-p-temperature, .is-temp) input[type=range]::-moz-range-track { background: linear-gradient(90deg, #4d8fd6, #8f98a3 45%, #dd9440); }
+.vs-app :is(.vs-fx-p-tint, .is-tint) input[type=range] { height: 28px; border-radius: 4px; background: none; }
+.vs-app :is(.vs-fx-p-tint, .is-tint) input[type=range]::-webkit-slider-runnable-track { background: linear-gradient(90deg, #4ea36a, #8f98a3 50%, #c066ae); }
+.vs-app :is(.vs-fx-p-tint, .is-tint) input[type=range]::-moz-range-track { background: linear-gradient(90deg, #4ea36a, #8f98a3 50%, #c066ae); }
+.vs-app :is(.vs-fx-p-temperature, .vs-fx-p-tint) input[type=range]::-webkit-slider-thumb { width: 8px; height: 16px; border: 0; border-radius: 2.5px; background: var(--vs-cap); }
+.vs-app :is(.vs-fx-p-temperature, .vs-fx-p-tint) input[type=range]::-moz-range-thumb { width: 8px; height: 16px; border: 0; border-radius: 2.5px; background: var(--vs-cap); }
+
+/* ---------------------------------------------------------------------------------------- value: drag sideways, click to type, double-click for the default */
+/* Values at their default are quiet, changed ones bright. A number or time field is a value too: it is read-only in looks until it is typed in. */
+.vs-app .vs-value {
+    position: relative; display: flex; align-items: center; justify-content: flex-end; min-width: 0; height: 28px; padding: 0 6px; border: 0; border-radius: 4px; background: none; box-shadow: none;
+    color: var(--vs-muted); font-size: var(--vs-fs); font-variant-numeric: tabular-nums; line-height: 28px; text-align: right; white-space: nowrap; cursor: ew-resize; touch-action: pan-y;
+    user-select: none; -webkit-user-select: none; transition: background-color .12s; --ring: -1px;
+}
+.vs-app .vs-value.is-set { color: var(--vs-text); }
+.vs-app .vs-value small { color: var(--vs-muted); font-size: inherit; white-space: pre; }
+.vs-app .vs-value:hover { background: var(--vs-hover); color: var(--vs-text); }
+.vs-app .vs-value.is-dragging { background: var(--vs-press); color: var(--vs-text); }
+.vs-app .vs-value.is-editing { display: none; }
+.vs-app .vs-value:is([aria-disabled="true"], :disabled) { background: none; color: var(--vs-muted); opacity: .5; cursor: default; }
+.vs-app input.vs-value { -moz-appearance: textfield; appearance: textfield; width: 66px; caret-color: transparent; }
+.vs-app input.vs-value[type=text] { width: 84px; }
+.vs-app input.vs-value::-webkit-inner-spin-button { -webkit-appearance: none; display: none; }
+.vs-app input.vs-value::selection { background: transparent; }
+.vs-app .vs-value-input {
+    width: 66px; height: 28px; padding: 0 5px; border: 1px solid var(--vs-accent-ink); border-radius: 4px; background: var(--vs-field); color: var(--vs-text); font-size: var(--vs-fs);
+    font-variant-numeric: tabular-nums; text-align: right;
+}
+.vs-app input[type=text].vs-value + .vs-value-input { width: 84px; }
+/* The whole editor keeps the sideways cursor while a value is dragged. */
+.vs-app.is-scrubbing, .vs-app.is-scrubbing * { cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+
+/* ---------------------------------------------------------------------------------------- rows: one grid for every property (name, slider, value, keyframe) */
+.vs-app .vs-inspector { container: vs-inspector / inline-size; }
+.vs-app .vs-kf-line, .vs-app .vs-slider {
+    position: relative; display: grid; grid-template-columns: 100px minmax(0, 1fr) 66px 56px; align-items: center; gap: 0; min-height: 32px; margin: 0; padding: 0 8px 0 16px;
+    color: var(--vs-text); font-size: var(--vs-fs); line-height: 20px;
+}
+.vs-app .vs-kf-line > .vs-slider { display: contents; }
+.vs-app .vs-slider > span:first-child, .vs-app .vs-kf-field .vs-field > span, .vs-app .vs-inspector .vs-field > span { min-width: 0; overflow: hidden; color: var(--vs-text); text-overflow: ellipsis; white-space: nowrap; }
+.vs-app .vs-slider > output { grid-column: 3; }
+.vs-app .vs-slider > .vs-value-input { grid-column: 3; width: 100%; }
+
+/* The keyframe mark: an empty diamond until the value is animated, then back, diamond, forward. */
+.vs-app .vs-kf-tools { grid-column: 4; display: grid; grid-template-columns: 16px 24px 16px; align-items: center; justify-items: stretch; gap: 0; height: 32px; margin: 0; color: var(--vs-muted); }
+.vs-app .vs-kf-button { position: relative; grid-row: 1; display: grid; place-items: center; width: auto; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 4px; background: none; color: inherit; transition: opacity .12s, color .12s; --ring: -2px; }
+.vs-app .vs-kf-button::after { content: ""; position: absolute; inset: 0 -2px; }
+.vs-app .vs-kf-button:hover:not(:disabled) { background: none; color: var(--vs-text); }
+.vs-app .vs-kf-button[data-kf-action="prev"] { grid-column: 1; }
+.vs-app .vs-kf-button[data-kf-action="next"] { grid-column: 3; }
+.vs-app .vs-kf-button[data-kf-action="prev"]::after { inset: 0 -2px 0 -8px; }
+.vs-app .vs-kf-button[data-kf-action="next"]::after { inset: 0 -8px 0 -2px; }
+.vs-app .vs-kf-button:is([data-kf-action="key"], [data-kf-action="stopwatch"]) { grid-column: 2; z-index: 1; }
+.vs-app .vs-kf-stopwatch:not(:disabled) { opacity: .45; }
+.vs-app .vs-kf-stopwatch[aria-pressed="true"] { background: none; }
+.vs-app .vs-kf-tools:not(.is-animated) > .vs-kf-button:not(.vs-kf-stopwatch), .vs-app .vs-kf-tools.is-animated > .vs-kf-stopwatch { display: none; }
+.vs-app .vs-kf-line:hover .vs-kf-stopwatch:not(:disabled), .vs-app .vs-kf-field:hover .vs-kf-stopwatch:not(:disabled), .vs-app .vs-kf-stopwatch:focus-visible { opacity: 1; }
+.vs-app .vs-kf-tools.is-animated > [data-kf-action="key"] { color: var(--vs-accent-ink); }
+.vs-app .vs-kf-button:disabled { opacity: .3; }
+
+/* A number without a slider: name, value, keyframe. */
+.vs-app .vs-kf-field { display: grid; grid-template-columns: minmax(0, 1fr) auto 56px; align-items: center; gap: 0; min-width: 0; min-height: 32px; padding: 0 8px 0 16px; }
+.vs-app .vs-kf-field > .vs-field { display: contents; }
+.vs-app .vs-kf-field > .vs-field > .vs-value, .vs-app .vs-kf-field .vs-value-input { width: 66px; }
+.vs-app .vs-kf-field > .vs-kf-tools { grid-column: 3; }
+
+/* Fields of the inspector are rows as well: the name takes the same 100 px, a value stands where the other values stand. */
+.vs-app .vs-inspector .vs-field { display: grid; grid-template-columns: 100px minmax(0, 1fr); align-items: center; gap: 0; min-height: 32px; margin: 0; padding: 0 16px; color: var(--vs-text); font-size: var(--vs-fs); line-height: 20px; }
+.vs-app .vs-inspector .vs-field:has(> .vs-value) { grid-template-columns: 100px minmax(0, 1fr) 56px; padding: 0 8px 0 16px; }
+.vs-app .vs-inspector .vs-field > :is(.vs-value, .vs-value-input) { justify-self: end; }
+.vs-app .vs-inspector .vs-kf-field > .vs-field { display: contents; }
+.vs-app .vs-inspector .vs-field:has(> textarea) { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 4px 16px; }
+.vs-app .vs-inspector .vs-field-row { grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0; }
+.vs-app .vs-inspector .vs-field-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0; }
+.vs-app .vs-inspector .vs-color { display: grid; grid-template-columns: 100px minmax(0, 1fr); align-items: center; gap: 0; min-height: 32px; margin: 0; padding: 0 16px; color: var(--vs-text); font-size: var(--vs-fs); line-height: 20px; }
+.vs-app .vs-inspector .vs-color > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-app .vs-inspector .vs-color:has(> .vs-hex) { grid-template-columns: 100px 36px minmax(0, 1fr); }
+.vs-app .vs-hex { padding-left: 4px; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+/* A name that is a sub-heading with an icon is a plain name in a row. */
+.vs-app .vs-inspector .vs-blend-field { display: grid; grid-template-columns: 100px minmax(0, 1fr); align-items: center; gap: 0; min-height: 32px; padding: 0 16px; }
+.vs-app .vs-inspector :is(.vs-blend-field, .vs-field) > .vs-fx-subhead { display: block; margin: 0; overflow: hidden; color: var(--vs-text); font-size: inherit; font-weight: inherit; text-overflow: ellipsis; white-space: nowrap; }
+.vs-app .vs-inspector :is(.vs-blend-field, .vs-field) > .vs-fx-subhead > .vs-icon { display: none; }
+.vs-app .vs-inspector .vs-bg-row .vs-slider { grid-template-columns: 100px minmax(0, 1fr) 66px 56px; margin: 0; }
+.vs-app .vs-inspector .vs-bg-row .vs-slider > span { grid-column: auto; }
+/* Yes or no is a switch there: name left, switch right. */
+.vs-app .vs-inspector .vs-check { display: grid; grid-template-columns: minmax(0, 1fr) 36px; gap: 8px; min-height: 32px; margin: 0; padding: 0 12px 0 16px; }
+.vs-app .vs-inspector .vs-check > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-app .vs-inspector .vs-check > input { position: relative; order: 1; width: 36px; height: 28px; border: 0; border-radius: var(--vs-btn-radius); background: none; }
+.vs-app .vs-inspector .vs-check > input::before { opacity: 1; width: 28px; height: 16px; margin: 0; border: 0; border-radius: 8px; background: var(--vs-track); transform: none; transition: background-color .14s; }
+.vs-app .vs-inspector .vs-check > input::after { content: ""; position: absolute; left: 6px; top: 8px; width: 12px; height: 12px; border-radius: 6px; background: var(--vs-panel); transition: transform .14s var(--vs-ease); }
+.vs-app .vs-inspector .vs-check > input:not(:checked)::before { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vs-text) 46%, transparent); }
+.vs-app .vs-inspector .vs-check > input:checked::before { background: color-mix(in srgb, var(--vs-text) 78%, transparent); }
+.vs-app .vs-inspector .vs-check > input:checked::after { transform: translateX(12px); }
+
+/* A panel below 304 px keeps the slider and gives up the arrows. */
+@container vs-inspector (max-width: 303px) {
+    .vs-app .vs-kf-line, .vs-app .vs-slider { grid-template-columns: 100px minmax(0, 1fr) 64px 30px; }
+    .vs-app .vs-inspector .vs-bg-row .vs-slider { grid-template-columns: 100px minmax(0, 1fr) 64px 30px; }
+    .vs-app .vs-kf-field { grid-template-columns: minmax(0, 1fr) auto 30px; }
+    .vs-app .vs-inspector .vs-field:has(> .vs-value) { grid-template-columns: 100px minmax(0, 1fr) 30px; }
+    .vs-app .vs-kf-tools { grid-template-columns: 28px; justify-content: end; }
+    .vs-app .vs-kf-button:is([data-kf-action="key"], [data-kf-action="stopwatch"]) { grid-column: 1; }
+    .vs-app .vs-kf-tools > .vs-kf-button:is([data-kf-action="prev"], [data-kf-action="next"]) { display: none; }
+}
+
+/* ---------------------------------------------------------------------------------------- sections with folds */
+.vs-app .vs-insp-section { padding: 0 0 12px; border-bottom: 1px solid var(--vs-border); }
+.vs-app .vs-insp-section > h3 {
+    display: flex; align-items: center; gap: 8px; height: 36px; margin: 0; padding: 0 8px 0 16px; color: var(--vs-head-color);
+    font: var(--vd-mat-heading-weight, 600) var(--vs-fs)/20px var(--vs-head-font); letter-spacing: var(--vs-head-track); text-transform: var(--vs-head-case);
+}
+.vs-app .vs-insp-section > h3 > .vs-icon { color: var(--vs-muted); }
+.vs-app .vs-insp-section:has(> .vs-section-body) { padding: 0; }
+.vs-app .vs-insp-section > h3:has(> .vs-section-toggle) { gap: 0; padding: 0 8px 0 0; }
+.vs-app .vs-section-toggle { flex: 1; display: flex; align-items: center; gap: 4px; min-width: 0; height: 36px; padding: 0 4px 0 10px; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; --ring: -3px; }
+.vs-app .vs-section-toggle > .vs-icon:first-child { color: var(--vs-muted); transition: transform .14s var(--vs-ease); }
+.vs-app .vs-section-toggle:hover > .vs-icon:first-child { color: var(--vs-text); }
+.vs-app .vs-section-toggle[aria-expanded="true"] > .vs-icon:first-child { transform: rotate(90deg); }
+.vs-app .vs-section-toggle > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-app .vs-section-toggle small { margin-left: 4px; color: var(--vs-muted); font: 400 var(--vs-fs-sm)/20px var(--vd-font-ui, inherit); letter-spacing: 0; text-transform: none; }
+.vs-app .vs-insp-section > h3 > .vs-icon-button { color: var(--vs-muted); }
+.vs-app .vs-section-reset { opacity: 0; }
+.vs-app .vs-insp-section > h3:hover > .vs-section-reset, .vs-app .vs-section-reset:is(:focus-visible, .is-stay) { opacity: 1; }
+.vs-app .vs-section-body { padding: 0 0 12px; }
+/* What is not a row keeps the 16 px of the rows. */
+.vs-app .vs-inspector-body { padding: 0 0 12px; overflow: hidden auto; }
+.vs-app .vs-inspector :where(.vs-hint, .vs-segmented, .vs-position, .vs-swatches, .vs-clip-actions, .vs-facts, .vs-fx-subhead, .vs-fx-flips, .vs-fx-stack, .vs-fx-lut > button, .vs-fx-add, .vs-fx-actions, .vs-key-presets, .vs-mask-actions, .vs-ramp-presets, .vs-ramp-actions > button, .vs-text-status, .vs-tx, .vs-inout-actions, .vs-marker-list, .vs-insp-locked, .vs-insp-tips, .vs-insp-empty > .vs-facts, .vs-look-grid, .vs-ramp-notice) { margin-inline: 16px; }
+.vs-app .vs-inspector .vs-segmented { margin-block: 8px 0; }
+.vs-app .vs-inspector .vs-insp-head { padding-inline: 16px 8px; }
+.vs-app .vs-inspector .vs-text-status { min-width: 0; color: var(--vs-muted); font-size: var(--vs-fs-sm); line-height: 18px; }
+.vs-app .vs-inspector .vs-text-status > span { flex: 1; min-width: 0; }
+.vs-app .vs-inspector .vs-text-status > button { flex: none; }
+.vs-app .vs-hint { margin-top: 0; padding-top: 4px; color: var(--vs-muted); font-size: var(--vs-fs-sm); line-height: 18px; }
+.vs-app .vs-hint kbd { margin: 0 2px; vertical-align: 1px; }
+
+/* ---------------------------------------------------------------------------------------- small choices */
+/* Nine places in the frame. */
+.vs-app .vs-position-grid { flex: none; display: grid; grid-template-columns: repeat(3, 28px); grid-template-rows: none; grid-auto-rows: 28px; gap: 0; width: 84px; height: 84px; padding: 0; border: 0; border-radius: 4px; background: var(--vs-control); overflow: hidden; }
+.vs-app .vs-position-grid button { position: relative; display: grid; place-items: center; padding: 0; border: 0; border-radius: 0; background: none; --ring: -2px; }
+.vs-app .vs-position-grid button > i { width: 4px; height: 4px; border-radius: 1px; background: var(--vs-muted); opacity: .75; transition: transform .12s; }
+.vs-app .vs-position-grid button:hover:not(:disabled) > i { background: var(--vs-text); opacity: 1; transform: scale(1.6); }
+.vs-app .vs-position-grid button[aria-pressed="true"] > i { width: 12px; height: 8px; border-radius: 1.5px; background: var(--vs-text); opacity: 1; transform: none; }
+
+/* Round colours: labels in the inspector, in the clip menu and at a marker. */
+.vs-app :is(.vs-swatches, .vs-menu-choices) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0; margin-block: 0; }
+.vs-app .vs-inspector .vs-swatches { margin-inline: 11px 10px; }
+.vs-app .vs-swatches .vs-swatch { position: relative; display: grid; place-items: center; width: 28px; height: 32px; padding: 0; border: 0; border-radius: 4px; background: none; box-shadow: none; cursor: default; }
+.vs-app :is(.vs-swatches .vs-swatch, .vs-menu-choices button)::before { content: ""; width: 18px; height: 18px; border-radius: 9px; background: var(--vs-swatch, var(--c, transparent)); }
+.vs-app .vs-swatches .vs-swatch:not([style])::before, .vs-app .vs-menu-choices .is-none::before { background: none; box-shadow: inset 0 0 0 1.5px var(--vs-muted); }
+.vs-app :is(.vs-swatches .vs-swatch, .vs-menu-choices button):hover:not(:disabled)::before { box-shadow: 0 0 0 2px var(--vs-panel), 0 0 0 3.5px var(--vs-muted); }
+.vs-app .vs-swatches .vs-swatch[aria-pressed="true"]::before, .vs-app .vs-menu-choices button[aria-checked="true"]::before { box-shadow: 0 0 0 2px var(--vs-panel), 0 0 0 3.5px var(--vs-text); }
+
+/* The curves of the speed ramp. */
+.vs-app .vs-ramp-presets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.vs-app .vs-ramp-presets button { display: grid; place-items: center; min-width: 0; height: 36px; padding: 0; border: 0; border-radius: 4px; background: var(--vs-control); box-shadow: none; color: var(--vs-muted); }
+.vs-app .vs-ramp-presets button:hover:not(:disabled) { background: var(--vs-on); color: var(--vs-text); }
+.vs-app .vs-ramp-presets button[aria-pressed="true"] { background: var(--vs-press); box-shadow: inset 0 0 0 1.5px var(--vs-text); color: var(--vs-text); }
+.vs-app .vs-ramp-presets button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.vs-app progress { -webkit-appearance: none; appearance: none; display: block; height: 3px; border: 0; border-radius: 1.5px; background: var(--vs-track); overflow: hidden; }
+.vs-app progress::-webkit-progress-bar { background: var(--vs-track); }
+.vs-app progress::-webkit-progress-value { border-radius: 1.5px; background: var(--vs-accent); }
+.vs-app progress::-moz-progress-bar { border-radius: 1.5px; background: var(--vs-accent); }
+
+/* ---------------------------------------------------------------------------------------- floating: popovers, menus, command search, tooltip */
+.vs-app :is(.vs-popover, .vs-context-menu, .vs-palette, .vs-marker-pop) {
+    position: absolute; border: 1px solid var(--vs-card-border); border-radius: var(--vs-card-radius); background: var(--vs-card-flat); color: var(--vs-text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .36); animation: vs-pop .13s var(--vs-ease);
+}
+@keyframes vs-pop { from { opacity: 0; transform: translateY(-4px); } }
+.vs-app .vs-popover { z-index: 60; padding: 8px; overflow: hidden auto; }
+.vs-app .vs-popover :is(h3, h4) { margin: 0; padding: 4px 8px; color: var(--vs-text); font: 600 var(--vs-fs)/20px inherit; font-family: inherit; letter-spacing: normal; text-transform: none; }
+.vs-app .vs-popover hr { height: 1px; margin: 8px; border: 0; background: var(--vs-border); }
+.vs-app .vs-marker-pop { z-index: 95; padding: 12px; }
+
+.vs-app .vs-context-menu { z-index: 95; min-width: 208px; max-width: min(356px, calc(100% - 16px)); max-height: calc(100% - 16px); padding: 5px; overflow: hidden auto; outline: none; }
+.vs-app .vs-context-menu > button {
+    display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 4px; width: 100%; height: 30px; min-height: 0; padding: 0 8px 0 6px; border: 0; border-radius: 5px;
+    background: none; color: var(--vs-text); font-size: var(--vs-fs); text-align: left;
+}
+.vs-app .vs-context-menu.is-bare > button { grid-template-columns: minmax(0, 1fr) auto; padding-left: 10px; }
+/* One highlight for keyboard and pointer: the menu moves the focus along with the pointer. */
+.vs-app .vs-context-menu > button:hover:not(:disabled) { background: none; }
+.vs-app .vs-context-menu > button:is(:focus-visible, .vs-context-menu.is-tracking > :focus):not(:disabled) { background: var(--vs-on); }
+.vs-app .vs-context-menu > button > .vs-icon { color: var(--vs-muted); }
+.vs-app .vs-context-menu > button[aria-checked="true"] > .vs-icon { color: var(--vs-text); }
+.vs-app .vs-context-menu > button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-app .vs-context-menu > button > small { padding-left: 16px; color: var(--vs-muted); font-size: var(--vs-fs-sm); white-space: nowrap; }
+.vs-app .vs-context-menu > button.vs-danger { color: color-mix(in srgb, var(--vs-danger) 72%, var(--vs-text)); }
+.vs-app .vs-context-menu > hr { height: 1px; margin: 5px 6px; border: 0; background: var(--vs-border); }
+.vs-app .vs-context-menu > :is(h3, .vs-fx-menu-heading) { margin: 6px 0 2px; padding: 0 10px; color: var(--vs-muted); font: 500 var(--vs-fs-sm)/20px inherit; font-family: inherit; letter-spacing: normal; text-transform: none; }
+.vs-app .vs-context-menu > :is(h3, .vs-fx-menu-heading):first-child { margin-top: 2px; }
+.vs-app .vs-menu-choices { flex-wrap: nowrap; padding: 2px 4px; }
+.vs-app .vs-menu-choices button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 5px; background: none; --ring: -2px; }
+
+.vs-app .vs-palette {
+    z-index: 96; left: 50%; top: 88px; display: flex; flex-direction: column; width: min(600px, calc(100% - 32px)); max-height: min(460px, calc(100% - 120px));
+    margin-left: calc(min(600px, 100cqw - 32px) / -2); overflow: hidden;
+}
+.vs-app .vs-palette-field { flex: none; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 16px; border-bottom: 1px solid var(--vs-border); }
+.vs-app .vs-palette-field > .vs-icon { color: var(--vs-muted); }
+.vs-app .vs-palette-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; box-shadow: none; font-size: 16px; }
+.vs-app .vs-palette-list { flex: 1; min-height: 0; padding: 4px 8px 8px; overflow: hidden auto; scroll-padding: 8px; }
+.vs-app .vs-palette-list h3 { margin: 8px 8px 4px; color: var(--vs-muted); font: 500 var(--vs-fs-sm)/16px inherit; font-family: inherit; letter-spacing: normal; text-transform: none; }
+.vs-app .vs-palette-list button { display: flex; align-items: center; gap: 12px; width: 100%; height: 34px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--vs-text); font-size: var(--vs-fs); text-align: left; }
+.vs-app .vs-palette-list button.is-active { background: var(--vs-on); }
+.vs-app .vs-palette-list button > .vs-icon { color: var(--vs-muted); }
+.vs-app .vs-palette-list .vs-menu-gap { flex: none; width: 18px; }
+.vs-app .vs-palette-list button > span:not(.vs-keys, .vs-menu-gap) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-app .vs-palette-list button > small { flex: none; color: var(--vs-muted); font-size: var(--vs-fs-sm); }
+.vs-app .vs-palette-list mark { background: none; color: inherit; font-weight: 700; }
+.vs-app .vs-palette-list [aria-disabled="true"] { color: var(--vs-muted); }
+.vs-app .vs-palette-list [aria-disabled="true"] > :is(.vs-icon, .vs-keys) { opacity: .5; }
+.vs-app .vs-palette-empty { display: grid; justify-items: center; gap: 2px; margin: 0; padding: 32px 16px 36px; color: var(--vs-muted); }
+.vs-app .vs-palette-empty strong { color: var(--vs-text); font-weight: 600; }
+@container vs-app (max-height: 599.98px) { .vs-app .vs-palette { top: 24px; max-height: calc(100% - 48px); } }
+
+/* Always the same dark plate: it lies on pictures, panels and light themes. */
+.vs-app .vs-tip {
+    position: absolute; z-index: 99; display: flex; align-items: center; gap: 8px; width: max-content; max-width: min(320px, calc(100% - 16px)); padding: 5px 8px; border-radius: 5px;
+    background: #2c2f36; color: #f2f3f5; font-size: var(--vs-fs-sm); line-height: 18px; pointer-events: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 4px 14px rgba(0, 0, 0, .4);
+}
+.vs-app .vs-tip > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.vs-app .vs-tip .vs-keys { color: inherit; }
+.vs-app .vs-tip kbd { border-color: rgba(255, 255, 255, .34); }
+
+/* ---------------------------------------------------------------------------------------- fingers, high contrast, reduced motion */
+@media (pointer: coarse) {
+    .vs-app .vs-icon-button { width: 40px; height: 40px; }
+    .vs-app :is(.vs-button, .vs-chip-button, .vs-primary, .vs-text-button, .vs-modal-actions button, .vs-clip-actions button) { height: 40px; }
+    .vs-app select, .vs-app .vs-segmented { height: 40px; }
+    .vs-app .vs-segmented button { height: 36px; line-height: 36px; }
+    .vs-app .vs-kf-line, .vs-app .vs-slider, .vs-app .vs-kf-field, .vs-app .vs-inspector :is(.vs-field, .vs-check, .vs-color) { min-height: 40px; }
+    .vs-app input[type=range], .vs-app .vs-value, .vs-app .vs-value-input, .vs-app .vs-kf-tools, .vs-app .vs-kf-button { height: 40px; }
+    .vs-app .vs-context-menu > button, .vs-app .vs-palette-list button { height: 40px; }
+    .vs-app .vs-menu-choices button, .vs-app .vs-swatches .vs-swatch { width: 32px; height: 40px; }
+}
+@media (forced-colors: active) {
+    .vs-app input[type=range]::-webkit-slider-runnable-track { forced-color-adjust: none; background: GrayText; }
+    .vs-app input[type=range]::-webkit-slider-thumb { forced-color-adjust: none; background: ButtonText; }
+    .vs-app :is(.vs-switch, .vs-fx-switch)::before { forced-color-adjust: none; background: GrayText; }
+    .vs-app :is(.vs-switch, .vs-fx-switch)[aria-checked="true"]::before { background: Highlight; }
+    .vs-app :is(.vs-switch, .vs-fx-switch)::after { forced-color-adjust: none; background: Canvas; }
+    .vs-app :is(.vs-segmented button, .vs-toggle)[aria-pressed="true"], .vs-app .vs-palette-list .is-active, .vs-app .vs-context-menu > button:focus { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .vs-app :is(button, input, textarea, select, .vs-value, .vs-search, .vs-icon, i), .vs-app :is(button, input)::before, .vs-app :is(button, input)::after { transition: none; }
+    .vs-app :is(.vs-popover, .vs-context-menu, .vs-palette, .vs-marker-pop) { animation: none; }
+}
