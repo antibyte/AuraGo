@@ -6427,7 +6427,7 @@ registration lives in `internal/desktop/types.go`.
   retried after 2, 4, 8, 16 and then every 30 s.
 - Double presses: dialling, hanging up and closing a result put another control
   under the pointer and the focus. `dropStrayPress` in `sip-phone.js` therefore
-  drops a second click on the same spot, a second Enter or Space within 600 ms
+  drops the second click of a double click, a second Enter or Space within 600 ms
   and a held key when they hit another control than the first press; any other
   key in between makes the next press count.
 - Observer (`state.observer`, a call running in another tab): hang-up stays

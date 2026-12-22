@@ -245,12 +245,40 @@ func (p *sipPhonePage) pointAt(selector string) {
 	}
 }
 
-// doubleClick presses the same spot twice, whatever lies there the second time.
+// doubleClick presses the same spot twice, whatever lies there the second time. The input carries its own time and click
+// count like that of a real mouse, so a busy machine cannot turn it into two single clicks.
 func (p *sipPhonePage) doubleClick(selector string) {
 	p.t.Helper()
 	p.pointAt(selector)
-	p.page.Mouse.MustClick(proto.InputMouseButtonLeft).MustClick(proto.InputMouseButtonLeft)
+	at := p.page.Mouse.Position()
+	start := float64(time.Now().UnixMilli()) / 1000
+	for count := 1; count <= 2; count++ {
+		for _, kind := range []proto.InputDispatchMouseEventType{proto.InputDispatchMouseEventTypeMousePressed, proto.InputDispatchMouseEventTypeMouseReleased} {
+			event := proto.InputDispatchMouseEvent{
+				Type: kind, X: at.X, Y: at.Y, Button: proto.InputMouseButtonLeft, ClickCount: count,
+				Timestamp: proto.TimeSinceEpoch(start + float64(count)*0.15),
+			}
+			if err := event.Call(p.page); err != nil {
+				p.t.Fatalf("double click %q: %v", selector, err)
+			}
+		}
+	}
 	p.lastClick = time.Now()
+}
+
+// pressTwice presses a key twice in quick succession, again with the time in the input.
+func (p *sipPhonePage) pressTwice(key input.Key) {
+	p.t.Helper()
+	start := float64(time.Now().UnixMilli()) / 1000
+	for count := 1; count <= 2; count++ {
+		for _, kind := range []proto.InputDispatchKeyEventType{proto.InputDispatchKeyEventTypeKeyDown, proto.InputDispatchKeyEventTypeKeyUp} {
+			event := key.Encode(kind, 0)
+			event.Timestamp = proto.TimeSinceEpoch(start + float64(count)*0.15)
+			if err := event.Call(p.page); err != nil {
+				p.t.Fatalf("press key twice: %v", err)
+			}
+		}
+	}
 }
 
 func (p *sipPhonePage) press(keys ...input.Key) {
@@ -315,7 +343,7 @@ func testSIPPhoneDialling(t *testing.T, browser *rod.Browser) {
 			p.press(input.KeyJ, input.KeyO, input.KeyN)
 			p.wait("typed letters must reach the field and find Jonas", `() => document.querySelector('[data-sip-phone="target"]').value === 'jon'
 				&& document.querySelector('[data-sip-match="0"]')?.textContent.includes('Jonas')`)
-			p.press(input.Enter, input.Enter)
+			p.pressTwice(input.Enter)
 			p.wait("Enter must dial the match", `() => sip.log.length > 0`)
 			p.expectLog("two presses of Enter on a name", "dial sip:jonas@example.test")
 			p.eval(`() => sip.finishDial()`)
@@ -491,6 +519,17 @@ func testSIPPhoneContactsAndHandover(t *testing.T, browser *rod.Browser) {
 	p.eval(`() => sip.finishDial()`)
 	p.wait("the call pane must close", `() => !document.querySelector('.sip-call').classList.contains('is-open')`)
 
+	/* a second phone, such as the desktop gadget, keeps its own contacts */
+	p.eval(`() => {
+		sip.second = document.body.appendChild(document.createElement('div'));
+		SipPhoneApp.render(sip.second, 'second-phone', sip.context());
+		sip.second.querySelector('[data-sip-tab="contacts"]').click();
+		sip.requests.at(-1).resolve({ contacts: [{ name: 'Second Only', phone: '998' }] });
+	}`)
+	p.wait("each phone must show the contacts of its own request", `() => sip.second.textContent.includes('Second Only')
+		&& !sip.host.textContent.includes('Second Only') && sip.host.textContent.includes('Jonas Brettschneider')`)
+	p.eval(`() => { SipPhoneApp.dispose('second-phone'); sip.second.remove(); }`)
+
 	/* a number handed over by another app is preselected, never dialled */
 	const preselected = `value => document.querySelector('[data-sip-phone="target"]').value === value
 		&& document.querySelector('.sip-phone').dataset.sipView === 'keypad'
@@ -507,17 +546,6 @@ func testSIPPhoneContactsAndHandover(t *testing.T, browser *rod.Browser) {
 	}`)
 	p.wait("open() without a number, or for no window, must change nothing", preselected, "sip:ada@example.test")
 	p.expectLog("handing numbers over")
-
-	/* a second phone, such as the desktop gadget, keeps its own contacts */
-	p.eval(`() => {
-		sip.second = document.body.appendChild(document.createElement('div'));
-		SipPhoneApp.render(sip.second, 'second-phone', sip.context());
-		sip.second.querySelector('[data-sip-tab="contacts"]').click();
-		sip.requests.at(-1).resolve({ contacts: [{ name: 'Second Only', phone: '998' }] });
-	}`)
-	p.wait("each phone must show the contacts of its own request", `() => sip.second.textContent.includes('Second Only')
-		&& !sip.host.textContent.includes('Second Only') && sip.host.textContent.includes('Jonas Brettschneider')`)
-	p.eval(`() => { SipPhoneApp.dispose('second-phone'); sip.second.remove(); }`)
 
 	/* a disposed phone is left alone by the answers still on their way */
 	p.click(tab)
@@ -549,7 +577,7 @@ func testSIPPhoneListsAndVolume(t *testing.T, browser *rod.Browser) {
 	p.mount()
 	p.wait("the contacts must arrive", `() => !!document.querySelector('.sip-fav .sip-av')`)
 	const toast = `message => document.querySelector('.sip-toast[role="status"]')?.textContent === message`
-	const row = `.sip-item:has([data-sip-row="` + sipPhoneLena + `"])`
+	const row = `.sip-item[data-sip-row="` + sipPhoneLena + `"]`
 
 	p.wait("the calls must be listed", `row => !!document.querySelector(row)`, row)
 	p.pointAt(row)

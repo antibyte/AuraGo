@@ -635,7 +635,8 @@
         const button = event.target.closest('button,a,[data-sip-row]');
         const data = (button || event.target).dataset;
         const name = data.sipPhoneAction || data.sipDigit || data.sipFocus || data.sipTab || data.sipList || data.sipPhone || (button || event.target).className;
-        const soon = !!last && last.keyboard === keyboard && event.timeStamp - last.at < DOUBLE_PRESS_MS;
+        /* detail counts the clicks of a double click, however slowly the system lets people make it */
+        const soon = !!last && last.keyboard === keyboard && (event.detail > 1 || event.timeStamp - last.at < DOUBLE_PRESS_MS);
         const same = keyboard || (!!last && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 12);
         const held = keyboard && event.repeat;
         const stray = !!button && !!last && name !== last.name && (held || soon) && same;
