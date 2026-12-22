@@ -122,7 +122,7 @@ def medkit(g):
     lathe([(.072, .106), (.072, .1125), (.069, .1135)], 16, WHITE2, axis='Z').move((0, .140, 0)).into(g)
     cross = [(-.018, -.054), (.018, -.054), (.018, -.018), (.054, -.018), (.054, .018), (.018, .018),
              (.018, .054), (-.018, .054), (-.018, .018), (-.054, .018), (-.054, -.018), (-.018, -.018)]
-    extrude([(x, y + .140) for x, y in cross], .110, .119, RED, axis='Z', bevel=.0025).into(g)
+    extrude([(x, y + .140) for x, y in cross], .110, .119, '#1f8f5c', axis='Z', bevel=.0025).into(g)
     # latches over the seam on top, hinge bar at the bottom
     for x in (-.110, .110):
         box((x, .272, .017), (.052, .022, .064), STEEL2, bevel=.005, material=METAL).into(g)
