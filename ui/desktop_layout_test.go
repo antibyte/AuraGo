@@ -112,11 +112,15 @@ func TestVirtualDesktopStartButtonUsesLaunchpadIcon(t *testing.T) {
 func TestCodeStudioAgentPanelGetsVisibleColumn(t *testing.T) {
 	t.Parallel()
 
-	cssBytes, err := Content.ReadFile("css/code-studio.css")
-	if err != nil {
-		t.Fatalf("Code Studio stylesheet missing from embedded UI: %v", err)
+	// The layout lives in the shared file, the agent panel in its own one.
+	css := ""
+	for _, sheet := range []string{"css/code-studio.css", "css/code-studio-aura.css"} {
+		cssBytes, err := Content.ReadFile(sheet)
+		if err != nil {
+			t.Fatalf("Code Studio stylesheet missing from embedded UI: %v", err)
+		}
+		css += strings.ReplaceAll(string(cssBytes), "\r\n", "\n")
 	}
-	css := strings.ReplaceAll(string(cssBytes), "\r\n", "\n")
 	for _, marker := range []string{
 		".code-studio-body {\n    display: flex;",
 		".code-studio-main {\n    position: relative;\n    z-index: 1;",

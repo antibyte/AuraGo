@@ -405,7 +405,23 @@
             ]
         },
         'code-studio': {
-            styles: appStyles('/css/code-studio.css', '/css/code-studio-preview.css', '/css/xterm.css', '/css/hljs-github-dark.min.css', '/css/learnings.css'),
+            // code-studio.css holds the tokens and shared classes and comes first; the other files each style one region.
+            styles: appStyles(
+                '/css/code-studio.css',
+                '/css/code-studio-deck.css',
+                '/css/code-studio-files.css',
+                '/css/code-studio-search.css',
+                '/css/code-studio-git.css',
+                '/css/code-studio-editor.css',
+                '/css/code-studio-chrome.css',
+                '/css/code-studio-panel.css',
+                '/css/code-studio-aura.css',
+                '/css/code-studio-palette.css',
+                '/css/code-studio-settings.css',
+                '/css/code-studio-workspace.css',
+                '/css/code-studio-preview.css',
+                '/css/xterm.css', '/css/hljs-github-dark.min.css', '/css/learnings.css'
+            ),
             scripts: [
                 '/js/shared/learnings.js',
                 '/js/vendor/xterm.min.js',

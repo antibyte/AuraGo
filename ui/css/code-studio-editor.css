@@ -1,0 +1,599 @@
+/* Code Studio: editor area with CodeMirror, split panes, empty state, find widget and the language-server surfaces.
+   Tokens and shared classes come from code-studio.css; the load order is in js/desktop/core/module-loader.js. */
+
+.code-studio-editor {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--cs-panel-soft);
+}
+
+.code-studio-editor > .cm-editor,
+.code-studio-split-pane > .cm-editor {
+    height: 100%;
+}
+
+.code-studio-editor .cm-editor {
+    height: 100%;
+    font-size: var(--cs-editor-font-size, 11px);
+    background: var(--cs-panel-soft);
+    color: var(--cs-text);
+}
+
+.code-studio-editor .cm-gutters {
+    background: var(--cs-panel);
+    color: var(--cs-muted);
+}
+
+.code-studio-editor .cm-scroller {
+    font-family: var(--cs-mono-font);
+}
+
+.cs-editor-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    min-height: 180px;
+    padding: 24px;
+    color: var(--cs-muted);
+    text-align: center;
+}
+
+.cs-textarea-wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    height: 100%;
+    min-height: 0;
+}
+
+.code-studio-textarea,
+.code-studio-preview {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 14px;
+    border: 0;
+    outline: 0;
+    resize: none;
+    color: var(--cs-text);
+    background: var(--cs-panel-soft);
+    font: var(--cs-editor-font-size, 11px)/1.5 var(--cs-mono-font);
+    white-space: pre;
+    overflow: auto;
+}
+
+.code-studio-preview {
+    border-left: 1px solid var(--cs-line);
+    color: var(--cs-text);
+}
+
+@container code-studio (max-width: 840px) {
+    .cs-textarea-wrap {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .code-studio-preview {
+        display: none;
+    }
+}
+
+.code-studio[data-zen="true"] .code-studio-editor {
+    flex: 1 1 auto;
+}
+
+/* ── Split Editor ── */
+.code-studio-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.code-studio-split-pane {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+}
+
+.code-studio-split-divider {
+    width: 4px;
+    cursor: col-resize;
+    background: var(--cs-line);
+    transition: background var(--cs-transition-fast);
+    z-index: 3;
+}
+
+.code-studio-split-divider:hover,
+.code-studio-split-divider.dragging {
+    background: var(--cs-accent-glow);
+}
+
+/* ── Empty States ── */
+.cs-editor-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    min-height: 180px;
+    gap: 12px;
+    color: var(--cs-muted);
+    text-align: center;
+}
+
+.cs-editor-empty .cs-empty-icon {
+    font-size: 48px;
+    opacity: 0.25;
+    margin-bottom: 4px;
+}
+
+.cs-editor-empty .cs-empty-title {
+    font-size: 15px;
+    font-weight: var(--vd-mat-heading-weight, 600);
+    font-family: var(--vd-mat-heading-font, inherit);
+    letter-spacing: var(--vd-mat-heading-tracking, normal);
+    color: var(--cs-text);
+    opacity: 0.6;
+}
+
+.cs-editor-empty .cs-empty-hint {
+    font-size: 12px;
+    opacity: 0.55;
+    max-width: 260px;
+    line-height: 1.5;
+}
+
+/* ── Empty editor hints ── */
+.cs-editor-empty .cs-empty-keys {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 16px;
+    margin-top: 8px;
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+.cs-editor-empty .cs-empty-keys kbd {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 6px;
+    margin-right: 4px;
+    border: 1px solid var(--vd-mat-btn-border, var(--cs-border));
+    border-radius: var(--ds-radius-xs);
+    background: var(--vd-mat-btn-color, var(--cs-panel));
+    font: 11px var(--cs-mono-font);
+    color: var(--vd-mat-btn-text, var(--cs-muted));
+}
+
+/* ── Split panes ── */
+.code-studio-editor.code-studio-split {
+    display: grid;
+}
+
+.code-studio-editor.split-down .code-studio-split-divider {
+    width: auto;
+    height: 4px;
+    cursor: row-resize;
+}
+
+.code-studio-split-pane .cs-textarea-wrap {
+    height: 100%;
+}
+
+/* ── Find and replace widget ── */
+.cs-find-widget {
+    position: absolute;
+    top: 8px;
+    right: 20px;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--cs-border);
+    border-radius: var(--cs-radius-md);
+    background: var(--cs-panel-elevated);
+    box-shadow: var(--cs-shadow-md);
+}
+
+.cs-find-widget[hidden] {
+    display: none;
+}
+
+.cs-find-row,
+.cs-find-replace-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.cs-find-replace-row[hidden] {
+    display: none;
+}
+
+.cs-find-input {
+    width: 200px;
+    padding: 3px 6px;
+    border: 1px solid var(--cs-border);
+    border-radius: var(--cs-radius-sm);
+    background: var(--cs-panel-soft);
+    color: var(--cs-text);
+    font: inherit;
+    font-size: 12px;
+}
+
+.cs-find-input:focus {
+    outline: none;
+    border-color: var(--cs-accent-border);
+}
+
+.cs-find-toggle,
+.cs-find-btn {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    border: 1px solid transparent;
+    border-radius: var(--cs-radius-sm);
+    background: transparent;
+    color: var(--cs-muted);
+    font: inherit;
+    font-size: 11px;
+    line-height: 20px;
+    text-align: center;
+    cursor: pointer;
+}
+
+.cs-find-btn.labelled {
+    padding: 0 8px;
+    font-size: 11px;
+}
+
+.cs-find-toggle:hover,
+.cs-find-btn:hover {
+    background: var(--cs-hover);
+    color: var(--cs-text);
+}
+
+.cs-find-toggle.active {
+    border-color: var(--cs-accent-border);
+    background: var(--cs-accent-soft);
+    color: var(--cs-text);
+}
+
+.cs-find-count {
+    min-width: 72px;
+    padding: 0 4px;
+    color: var(--cs-muted);
+    font-size: 11px;
+    text-align: center;
+}
+
+/* === IDE package 1A: editor === */
+/* Fold gutter and the placeholder of a folded range follow the studio palette in light and dark themes. The
+   .cm-editor step outranks CodeMirror's own theme rules. */
+.code-studio .cm-editor .cm-foldGutter .cm-gutterElement {
+    padding: 0 4px;
+    color: var(--cs-muted);
+    cursor: pointer;
+}
+
+.code-studio .cm-editor .cm-foldGutter .cm-gutterElement:hover {
+    color: var(--cs-accent);
+}
+
+.code-studio .cm-editor .cm-foldPlaceholder {
+    margin: 0 2px;
+    padding: 0 6px;
+    border: 1px solid var(--cs-accent-border);
+    border-radius: var(--cs-radius-sm);
+    color: var(--cs-text);
+    background: var(--cs-accent-soft);
+}
+
+/* Split view with two different files (A4): the focused pane carries an accent line on top. */
+.code-studio-split-pane.cs-split-pane-focused::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 2px;
+    background: var(--cs-accent);
+    pointer-events: none;
+    z-index: 4;
+}
+
+.code-studio .cm-gutter.cs-blame-gutter .cm-gutterElement:hover {
+    background: var(--cs-hover);
+}
+
+/* Hover, completion details and signature help from the language servers. */
+.code-studio .cm-tooltip .cm-lsp-documentation {
+    max-width: min(560px, 70vw);
+    max-height: 320px;
+    overflow: auto;
+    padding: 6px 10px;
+    font-family: var(--cs-ui-font);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.code-studio .cm-lsp-documentation p,
+.code-studio .cm-lsp-documentation pre {
+    margin: 4px 0;
+}
+
+.code-studio .cm-lsp-documentation pre,
+.code-studio .cm-lsp-documentation code {
+    font-family: var(--cs-mono-font);
+    font-size: 12px;
+}
+
+.code-studio .cm-lsp-documentation pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.code-studio .cm-lsp-documentation a {
+    color: var(--cs-accent);
+}
+
+.code-studio .cm-lsp-signature-tooltip {
+    font-size: 12px;
+}
+
+.code-studio .cm-lsp-signature-tooltip .cm-lsp-active-parameter {
+    color: var(--cs-accent);
+}
+
+/* === IDE package 2C: LSP actions === */
+/* References tab of the bottom panel: a summary line, one header per file and one row per reference. */
+.cs-references-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    flex: 0 0 auto;
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--cs-line);
+    color: var(--cs-muted);
+    font-size: 11px;
+}
+
+.cs-references-outside {
+    font-style: italic;
+}
+
+.cs-empty.cs-references-error {
+    color: var(--cs-danger);
+}
+
+.cs-references-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.cs-references-file {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 5px 12px;
+    border: 0;
+    background: transparent;
+    color: var(--cs-text);
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.cs-references-file strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.cs-references-count {
+    flex: 0 0 auto;
+    min-width: 18px;
+    margin-left: auto;
+    padding: 0 6px;
+    border-radius: 9px;
+    background: var(--cs-accent-soft);
+    color: var(--cs-text);
+    font-size: 10px;
+    line-height: 16px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.cs-reference {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+    padding: 3px 12px 3px 30px;
+    border: 0;
+    background: transparent;
+    color: var(--cs-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.cs-references-file:hover,
+.cs-reference:hover {
+    background: var(--cs-hover);
+}
+
+.cs-references-file:focus-visible,
+.cs-reference:focus-visible,
+.cs-lsp-fix-menu button:focus-visible {
+    outline: 2px solid var(--cs-accent-border);
+    outline-offset: -2px;
+}
+
+.cs-reference .cs-search-line {
+    flex: 0 0 auto;
+    min-width: 32px;
+    color: var(--cs-muted);
+    font-size: 11px;
+    font-style: normal;
+    text-align: right;
+}
+
+.cs-reference code {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: pre;
+    color: var(--cs-text);
+    font: 12px/1.4 var(--cs-mono-font);
+}
+
+.cs-reference mark {
+    border-radius: 2px;
+    background: var(--cs-accent-soft);
+    color: inherit;
+    box-shadow: inset 0 -1px 0 var(--cs-accent-border);
+}
+
+/* Rename box at the symbol and quick-fix menu at the cursor; both reuse the context-menu card and its tokens. */
+.cs-context-menu.cs-lsp-rename-box {
+    min-width: 220px;
+    padding: 4px;
+}
+
+.cs-lsp-rename-box input {
+    width: 100%;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--cs-accent-border);
+    border-radius: var(--vd-mat-field-radius, var(--ds-radius-sm));
+    color: var(--cs-text);
+    background: var(--vd-mat-field, var(--cs-panel-soft));
+    box-shadow: var(--vd-mat-field-shadow, none);
+    font: 12px/1.4 var(--cs-mono-font);
+}
+
+.cs-lsp-rename-box input:focus {
+    outline: none;
+}
+
+.cs-context-menu.cs-lsp-fix-menu {
+    max-width: min(520px, calc(100vw - 16px));
+    max-height: min(320px, calc(100vh - 16px));
+    overflow: auto;
+}
+
+.cs-lsp-fix-menu button:focus {
+    background: var(--vd-mat-hover, var(--cs-accent-soft));
+}
+
+/* Preview of a multi-file edit and the list of files that were not changed. */
+.cs-modal.cs-lsp-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(560px, calc(100vw - 32px));
+    max-height: calc(100vh - 64px);
+}
+
+.cs-lsp-dialog-title {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--cs-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.cs-modal .cs-lsp-dialog-summary,
+.cs-modal .cs-lsp-dialog-note {
+    color: var(--cs-muted);
+    font-size: 12px;
+}
+
+.cs-modal .cs-lsp-dialog-note.is-error {
+    color: var(--cs-danger);
+}
+
+.cs-lsp-dialog-files,
+.cs-lsp-dialog-skipped {
+    display: grid;
+    gap: 2px;
+    min-height: 0;
+    max-height: 40vh;
+    margin: 0;
+    padding: 4px;
+    overflow: auto;
+    border: 1px solid var(--cs-line);
+    border-radius: var(--cs-radius-sm);
+    background: var(--vd-mat-well, transparent);
+    list-style: none;
+}
+
+.cs-lsp-dialog-files li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 3px 6px;
+    font-size: 12px;
+}
+
+.cs-lsp-dialog-path {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--cs-text);
+    font-family: var(--cs-mono-font);
+}
+
+.cs-lsp-dialog-where {
+    flex: 0 0 auto;
+    color: var(--cs-muted);
+    font-size: 11px;
+}
+
+.cs-lsp-dialog-where.is-open {
+    font-style: italic;
+}
+
+.cs-lsp-dialog-skipped li {
+    padding: 3px 6px;
+    color: var(--cs-text);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+/* Lightbulb gutter: lines with language-server problems; a click opens the quick fixes. */
+.cs-lsp-bulb-gutter .cm-gutterElement {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 2px;
+}
+
+.cs-lsp-bulb {
+    display: inline-flex;
+    color: var(--cs-warning);
+    cursor: pointer;
+}
+
+.cs-lsp-bulb svg {
+    display: block;
+}

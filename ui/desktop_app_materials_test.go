@@ -653,6 +653,24 @@ var desktopAppMaterialsExempt = map[string]string{
 	"/css/wasbas-forms.css":                    "theme-independent skin: the WasBas form runtime's VB6 client windows and the six form skins of a project (AuraGo dark and light, iOS, Futuristic, Glossy Black, Glass)",
 }
 
+// desktopAppMaterialsViaTokens lists stylesheets that paint one region of an app from the app's own tokens, with the
+// stylesheet that maps those tokens to the materials. The region file must read the tokens (var(--cs-*)), the token
+// file must read --vd-mat-*, so a region cannot fall back to flat colours and is not a false entry in the exempt list.
+var desktopAppMaterialsViaTokens = map[string]string{
+	"/css/code-studio-deck.css":      "/css/code-studio.css",
+	"/css/code-studio-files.css":     "/css/code-studio.css",
+	"/css/code-studio-search.css":    "/css/code-studio.css",
+	"/css/code-studio-git.css":       "/css/code-studio.css",
+	"/css/code-studio-editor.css":    "/css/code-studio.css",
+	"/css/code-studio-chrome.css":    "/css/code-studio.css",
+	"/css/code-studio-panel.css":     "/css/code-studio.css",
+	"/css/code-studio-aura.css":      "/css/code-studio.css",
+	"/css/code-studio-palette.css":   "/css/code-studio.css",
+	"/css/code-studio-settings.css":  "/css/code-studio.css",
+	"/css/code-studio-workspace.css": "/css/code-studio.css",
+	"/css/code-studio-preview.css":   "/css/code-studio.css",
+}
+
 var desktopAppStylesheetPattern = regexp.MustCompile(`'(/css/[A-Za-z0-9_.\-]+\.css)'`)
 
 // desktopAppStylesheets returns the /css/*.css files the desktop apps load: the shared app styles plus the styles of
@@ -697,6 +715,8 @@ func TestDesktopAppMaterialsAdoptedByApps(t *testing.T) {
 	loaded := map[string]bool{}
 	for _, sheet := range sheets {
 		loaded[sheet] = true
+	}
+	for _, sheet := range sheets {
 		data, err := Content.ReadFile(strings.TrimPrefix(sheet, "/"))
 		if err != nil {
 			t.Errorf("%s is loaded by an app but cannot be read: %v", sheet, err)
@@ -704,6 +724,20 @@ func TestDesktopAppMaterialsAdoptedByApps(t *testing.T) {
 		}
 		adopts := strings.Contains(string(data), "--vd-mat-")
 		reason, exempt := desktopAppMaterialsExempt[sheet]
+		if tokenSheet, viaTokens := desktopAppMaterialsViaTokens[sheet]; viaTokens {
+			tokens, err := Content.ReadFile(strings.TrimPrefix(tokenSheet, "/"))
+			switch {
+			case exempt:
+				t.Errorf("%s is listed in both desktopAppMaterialsViaTokens and desktopAppMaterialsExempt", sheet)
+			case err != nil || !loaded[tokenSheet]:
+				t.Errorf("%s paints from the tokens of %s, which no app loads (%v)", sheet, tokenSheet, err)
+			case !strings.Contains(string(tokens), "--vd-mat-"):
+				t.Errorf("%s paints from the tokens of %s, which does not read the app materials (--vd-mat-*)", sheet, tokenSheet)
+			case !strings.Contains(string(data), "var(--cs-"):
+				t.Errorf("%s is listed in desktopAppMaterialsViaTokens but reads none of its tokens (--cs-*)", sheet)
+			}
+			continue
+		}
 		switch {
 		case !adopts && !exempt:
 			t.Errorf("%s is loaded by an app but does not read the app materials (--vd-mat-*): paint its bars, sides, cards, wells, fields, buttons and selection from them with the old value as fallback, or add it to desktopAppMaterialsExempt with a reason", sheet)
@@ -714,6 +748,11 @@ func TestDesktopAppMaterialsAdoptedByApps(t *testing.T) {
 	for sheet := range desktopAppMaterialsExempt {
 		if !loaded[sheet] {
 			t.Errorf("desktopAppMaterialsExempt lists %s, which no app loads any more: remove the entry", sheet)
+		}
+	}
+	for sheet := range desktopAppMaterialsViaTokens {
+		if !loaded[sheet] {
+			t.Errorf("desktopAppMaterialsViaTokens lists %s, which no app loads any more: remove the entry", sheet)
 		}
 	}
 }

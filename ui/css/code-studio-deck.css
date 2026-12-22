@@ -1,0 +1,83 @@
+/* Code Studio: the toolbar at the top of the window.
+   Tokens and shared classes come from code-studio.css; the load order is in js/desktop/core/module-loader.js. */
+
+.code-studio-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--cs-line);
+    background: var(--vd-mat-bar-color, var(--cs-panel));
+
+    font-size: 12px;
+}
+
+.code-studio-toolbar {
+    display: flex;
+    align-items: center;
+    padding: 4px 10px;
+    gap: 2px;
+    min-height: 42px;
+    background: var(--vd-mat-bar, var(--vd-theme-chrome-bg));
+    border-bottom: 1px solid var(--cs-line);
+    box-shadow: var(--vd-mat-bar-edge, none);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+.code-studio-toolbar .cs-toolbar-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.code-studio-toolbar .cs-toolbar-separator {
+    width: 1px;
+    height: 20px;
+    margin: 0 4px;
+    background: var(--cs-line);
+}
+
+.code-studio-toolbar .cs-toolbar-filename {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 500;
+    font-family: var(--vd-mat-heading-font, inherit);
+    color: var(--vd-mat-heading-color, var(--cs-muted));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.code-studio-toolbar .cs-toolbar-filename strong {
+    color: var(--vd-mat-heading-color, var(--cs-text));
+    font-weight: 600;
+}
+
+.cs-toolbar-modified {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-left: 5px;
+    vertical-align: middle;
+    border-radius: 50%;
+    background: var(--cs-accent);
+}
+
+.cs-toolbar-spacer {
+    flex: 1;
+}
+
+/* ── Zen Mode ── */
+.code-studio[data-zen="true"] .code-studio-toolbar {
+    display: none !important;
+}
+
+@container code-studio (max-width: 480px) {
+    .cs-toolbar-filename {
+        display: none;
+    }
+}

@@ -1,0 +1,284 @@
+/* Code Studio: command palette and the shortcut sheet.
+   Tokens and shared classes come from code-studio.css; the load order is in js/desktop/core/module-loader.js. */
+
+/* ── Command Palette ──
+   The palette, the shortcut overlay, modals and context menus are mounted on document.body, outside .code-studio, so they
+   read the desktop-materials tokens directly (the --cs-line / --cs-hover aliases only exist inside the app). */
+.cs-command-palette-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--vd-z-modal) + 10);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: min(20vh, 120px);
+    background: rgba(0, 0, 0, 0.45);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    animation: cs-fade-in 0.12s ease;
+}
+
+.cs-command-palette {
+    width: min(560px, calc(100vw - 40px));
+    max-height: min(420px, 60vh);
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--vd-mat-card-border, var(--cs-border));
+    border-radius: var(--vd-mat-card-radius, var(--cs-radius-lg));
+    background: var(--vd-mat-card, var(--cs-panel));
+    box-shadow: var(--vd-mat-card-shadow, var(--cs-shadow-lg));
+    animation: cs-slide-down 0.15s ease;
+    overflow: hidden;
+}
+
+.cs-command-palette-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--vd-mat-divider, var(--cs-border));
+}
+
+.cs-command-palette-input .cs-cp-icon {
+    color: var(--cs-muted);
+    flex-shrink: 0;
+    font-size: 15px;
+}
+
+.cs-command-palette-input input {
+    flex: 1;
+    min-width: 0;
+    height: 28px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--cs-text);
+    font: 14px/1 var(--cs-ui-font);
+}
+
+.cs-command-palette-input input::placeholder {
+    color: var(--cs-muted);
+    opacity: 0.7;
+}
+
+.cs-command-palette-results {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px;
+    scrollbar-width: thin;
+}
+
+.cs-command-palette-results::-webkit-scrollbar {
+    width: 4px;
+}
+
+.cs-command-palette-results::-webkit-scrollbar-thumb {
+    background: var(--cs-border);
+    border-radius: var(--ds-radius-xs);
+}
+
+.cs-cp-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 34px;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: var(--cs-radius-sm);
+    background: transparent;
+    color: var(--cs-text);
+    font: 13px/1.3 var(--cs-ui-font);
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--cs-transition-fast);
+}
+
+.cs-cp-item:hover {
+    background: var(--vd-mat-hover, var(--cs-accent-soft));
+}
+
+.cs-cp-item.selected {
+    background: var(--vd-mat-selected, var(--cs-accent-soft));
+    box-shadow: var(--vd-mat-selected-edge, none);
+    color: var(--vd-mat-selected-text, var(--cs-text));
+    outline: 1px solid var(--vd-mat-selected-color, var(--cs-accent-glow));
+}
+
+.cs-cp-item .cs-cp-item-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    color: var(--cs-muted);
+    font-size: 14px;
+}
+
+.cs-cp-item .cs-cp-item-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cs-cp-item.selected :is(.cs-cp-item-icon, .cs-cp-item-shortcut, .cs-cp-item-path) {
+    color: var(--vd-mat-selected-text, var(--cs-muted));
+}
+
+.cs-cp-item .cs-cp-item-label mark {
+    background: var(--cs-accent-soft);
+    color: var(--cs-accent);
+    border-radius: var(--ds-radius-xs);
+    padding: 0 1px;
+}
+
+.cs-cp-item .cs-cp-item-shortcut {
+    flex-shrink: 0;
+    color: var(--cs-muted);
+    font-size: 11px;
+    opacity: 0.7;
+}
+
+.cs-cp-item .cs-cp-item-path {
+    flex-shrink: 0;
+    color: var(--cs-muted);
+    font-size: 11px;
+    opacity: 0.55;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cs-cp-section-label {
+    padding: 6px 10px 2px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: var(--vd-mat-label-font, inherit);
+    text-transform: var(--vd-mat-label-transform, uppercase);
+    letter-spacing: var(--vd-mat-label-tracking, 0.5px);
+    color: var(--vd-mat-label-color, var(--cs-muted));
+    opacity: 0.7;
+}
+
+.cs-cp-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    color: var(--cs-muted);
+    font-size: 13px;
+}
+
+/* ── Keyboard Shortcut Overlay ── */
+.cs-shortcut-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--vd-z-modal) + 5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.55);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    animation: cs-fade-in 0.12s ease;
+}
+
+.cs-shortcut-modal {
+    width: min(520px, calc(100vw - 40px));
+    max-height: min(500px, 70vh);
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--vd-mat-card-border, var(--cs-border));
+    border-radius: var(--vd-mat-card-radius, var(--cs-radius-lg));
+    background: var(--vd-mat-card, var(--cs-panel));
+    box-shadow: var(--vd-mat-card-shadow, var(--cs-shadow-lg));
+    overflow: hidden;
+    animation: cs-slide-down 0.15s ease;
+}
+
+.cs-shortcut-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--vd-mat-divider, var(--cs-border));
+}
+
+.cs-shortcut-modal-head h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: var(--vd-mat-heading-weight, 600);
+    font-family: var(--vd-mat-heading-font, inherit);
+    color: var(--vd-mat-heading-color, inherit);
+    letter-spacing: var(--vd-mat-heading-tracking, normal);
+    text-transform: var(--vd-mat-heading-transform, none);
+}
+
+.cs-shortcut-modal-body {
+    flex: 1;
+    min-height: 0;
+    padding: 12px 16px;
+    overflow-y: auto;
+}
+
+.cs-shortcut-section {
+    margin-bottom: 16px;
+}
+
+.cs-shortcut-section h4 {
+    margin: 0 0 6px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: var(--vd-mat-label-font, inherit);
+    text-transform: var(--vd-mat-label-transform, uppercase);
+    letter-spacing: var(--vd-mat-label-tracking, 0.5px);
+    color: var(--vd-mat-label-color, var(--cs-muted));
+}
+
+.cs-shortcut-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: 13px;
+}
+
+.cs-shortcut-row kbd {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 6px;
+    border: 1px solid var(--vd-mat-btn-border, var(--cs-border));
+    border-radius: var(--ds-radius-xs);
+    background: var(--vd-mat-btn-color, var(--cs-panel-soft));
+    font: 11px var(--cs-mono-font);
+    color: var(--vd-mat-btn-text, var(--cs-muted));
+}
+
+/* ── Command palette details ── */
+.cs-command-palette-input .cs-cp-hint {
+    flex-shrink: 0;
+    height: 20px;
+    padding: 0 6px;
+    border: 1px solid var(--vd-mat-btn-border, var(--cs-border));
+    border-radius: var(--ds-radius-xs);
+    background: var(--vd-mat-btn-color, var(--cs-panel-soft));
+    font: 11px/20px var(--cs-mono-font);
+    color: var(--vd-mat-btn-text, var(--cs-muted));
+}
+
+.cs-cp-item .cs-cp-item-icon .cs-cp-papirus-icon {
+    opacity: 0.85;
+}
+
+/* Command palette (A3): the go-to-line and symbol hints are not commands. */
+.cs-cp-item.cs-cp-hint,
+.cs-cp-item.cs-cp-hint.selected {
+    color: var(--cs-muted);
+    cursor: default;
+}

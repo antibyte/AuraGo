@@ -1,0 +1,559 @@
+/* Code Studio: bottom panel with problems, output and terminal.
+   Tokens and shared classes come from code-studio.css; the load order is in js/desktop/core/module-loader.js. */
+
+.cs-terminal-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--cs-line);
+    background: var(--vd-mat-bar-color, var(--cs-panel));
+
+    font-size: 12px;
+}
+
+.code-studio[data-terminal="hidden"] .code-studio-terminal {
+    display: none;
+}
+
+.code-studio-terminal {
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+    background: var(--cs-panel);
+    display: flex;
+    flex-direction: column;
+}
+
+.cs-terminal-head {
+    justify-content: space-between;
+    min-height: 30px;
+    padding: 4px 8px;
+    font-size: 12px;
+    background: var(--vd-mat-bar, var(--cs-panel));
+    box-shadow: var(--vd-mat-bar-edge, none);
+}
+
+.cs-terminal-screen {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.cs-terminal-pane {
+    width: 100%;
+    height: 100%;
+}
+
+.cs-terminal-pane[hidden] {
+    display: none;
+}
+
+.cs-terminal-screen {
+    padding: 8px;
+    color: var(--cs-muted);
+    font: 13px/1.5 var(--cs-mono-font);
+    white-space: pre-wrap;
+}
+
+.cs-terminal-screen .terminal {
+    padding: 0;
+}
+
+@container code-studio (max-width: 840px) {
+    .code-studio-terminal {
+        flex-basis: auto;
+        height: 100%;
+    }
+}
+
+.code-studio-terminal {
+    transition: height var(--cs-transition-slow);
+}
+
+.code-studio[data-zen="true"] .code-studio-terminal,
+.code-studio[data-zen="true"] .code-studio-panel {
+    display: none !important;
+}
+
+/* ── Terminal Tabs ── */
+.cs-terminal-tabs {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.cs-terminal-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.cs-terminal-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--cs-radius-sm) var(--cs-radius-sm) 0 0;
+    background: transparent;
+    color: var(--cs-muted);
+    font: 11px var(--cs-ui-font);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background var(--cs-transition-fast), color var(--cs-transition-fast);
+}
+
+.cs-terminal-tab:hover {
+    background: var(--vd-mat-hover, rgba(255, 255, 255, 0.04));
+    color: var(--cs-text);
+}
+
+.cs-terminal-tab.active {
+    background: var(--vd-mat-selected, var(--cs-panel-soft));
+    box-shadow: var(--vd-mat-selected-edge, none);
+    color: var(--vd-mat-selected-text, var(--cs-text));
+}
+
+.cs-terminal-tab .cs-terminal-tab-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: var(--ds-radius-xs);
+    opacity: 0;
+    transition: opacity var(--cs-transition-fast), background var(--cs-transition-fast);
+    font-size: 10px;
+}
+
+.cs-terminal-tab:hover .cs-terminal-tab-close {
+    opacity: 0.7;
+}
+
+.cs-terminal-tab .cs-terminal-tab-close:hover {
+    opacity: 1;
+    background: var(--vd-mat-hover, rgba(255, 255, 255, 0.08));
+}
+
+.cs-terminal-add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: var(--cs-radius-sm);
+    background: transparent;
+    color: var(--cs-muted);
+    cursor: pointer;
+    font-size: 14px;
+    transition: background var(--cs-transition-fast), color var(--cs-transition-fast);
+}
+
+.cs-terminal-add:hover {
+    background: var(--vd-mat-hover, rgba(255, 255, 255, 0.06));
+    color: var(--cs-text);
+}
+
+/* ── Terminal header controls ── */
+.cs-terminal-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--cs-muted);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+/* The state dot keeps the trailing ellipsis of "Running..." readable as a live indicator. */
+.cs-terminal-state::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--cs-muted);
+    opacity: 0.7;
+}
+
+.cs-terminal-state[data-state="running"]::before {
+    background: var(--cs-success);
+    opacity: 1;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--cs-success) 20%, transparent);
+}
+
+.cs-terminal-state[data-state="line"]::before {
+    background: var(--cs-warning);
+    opacity: 1;
+}
+
+.cs-terminal-state[data-state="error"]::before {
+    background: var(--cs-danger);
+    opacity: 1;
+}
+
+.cs-terminal-hide {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin-left: 6px;
+    border: 0;
+    border-radius: var(--cs-radius-sm);
+    background: transparent;
+    color: var(--cs-muted);
+    cursor: pointer;
+    transition: background var(--cs-transition-fast), color var(--cs-transition-fast);
+}
+
+.cs-terminal-hide:hover {
+    background: var(--cs-accent-soft);
+    color: var(--cs-text);
+}
+
+.cs-terminal-stop {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 22px;
+    margin-left: 8px;
+    padding: 0 8px;
+    border: 1px solid var(--vd-mat-btn-border, var(--cs-border));
+    border-radius: var(--vd-mat-btn-radius, var(--cs-radius-sm));
+    background: var(--vd-mat-btn, transparent);
+    box-shadow: var(--vd-mat-btn-shadow, none);
+    color: var(--vd-mat-btn-text, var(--cs-text));
+    font: 11px/1 inherit;
+    cursor: pointer;
+}
+
+.cs-terminal-stop:hover {
+    background: var(--vd-mat-btn-hover, var(--cs-accent-soft));
+}
+
+/* ── Bottom Panel (Problems / Output / Terminal) ── */
+.code-studio-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 var(--cs-terminal-height);
+    height: var(--cs-terminal-height);
+    min-height: 0;
+    border-top: 1px solid var(--cs-line);
+    background: var(--cs-panel);
+}
+
+.code-studio-panel[hidden] {
+    display: none;
+}
+
+.cs-panel-resize {
+    position: relative;
+    flex: 0 0 5px;
+    height: 5px;
+    cursor: ns-resize;
+    background: transparent;
+    transition: background 0.15s;
+}
+
+.cs-panel-resize:hover,
+.cs-panel-resize.dragging {
+    background: var(--cs-accent-glow);
+}
+
+.cs-panel-resize::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 36px;
+    height: 3px;
+    border-radius: var(--ds-radius-xs);
+    background: var(--cs-border);
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.cs-panel-resize:hover::after,
+.cs-panel-resize.dragging::after {
+    opacity: 1;
+}
+
+.cs-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex: 0 0 auto;
+    min-height: 30px;
+    padding: 0 6px 0 0;
+    border-bottom: 1px solid var(--cs-line);
+    background: var(--vd-mat-bar, var(--cs-panel));
+    font-size: 12px;
+}
+
+.cs-panel-tabs {
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.cs-panel-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.cs-panel-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--cs-muted);
+    font: inherit;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.cs-panel-tab:hover {
+    color: var(--cs-text);
+}
+
+.cs-panel-tab.active {
+    color: var(--cs-text);
+    border-bottom-color: var(--cs-accent);
+}
+
+.cs-panel-badge {
+    min-width: 16px;
+    padding: 0 5px;
+    border-radius: 8px;
+    background: var(--cs-muted);
+    color: var(--cs-panel);
+    font-size: 10px;
+    line-height: 16px;
+    text-align: center;
+}
+
+.cs-panel-badge.error {
+    background: var(--cs-danger);
+    color: #fff;
+}
+
+.cs-panel-badge[hidden] {
+    display: none;
+}
+
+.cs-panel-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+}
+
+.cs-panel-action {
+    padding: 4px 8px;
+    border: 0;
+    border-radius: var(--cs-radius-sm);
+    background: transparent;
+    color: var(--cs-muted);
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.cs-panel-action:hover:not(:disabled) {
+    background: var(--cs-hover);
+    color: var(--cs-text);
+}
+
+.cs-panel-action:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.cs-panel-action.icon {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 6px;
+}
+
+.cs-panel-body {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.cs-panel-pane {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+}
+
+.cs-panel-pane[hidden] {
+    display: none;
+}
+
+/* ── Problems ── */
+.cs-problems-summary {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 0 0 auto;
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--cs-line);
+    color: var(--cs-muted);
+    font-size: 11px;
+}
+
+.cs-problems-count.error {
+    color: var(--cs-danger);
+}
+
+.cs-problems-count.warning {
+    color: var(--cs-warning);
+}
+
+.cs-problems-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.cs-problems-group.collapsed .cs-problem {
+    display: none;
+}
+
+.cs-problems-file {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border: 0;
+    background: transparent;
+    color: var(--cs-text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.cs-problems-file:hover {
+    background: var(--cs-hover);
+}
+
+.cs-problems-caret {
+    color: var(--cs-muted);
+    font-size: 10px;
+}
+
+.cs-problems-file-count {
+    margin-left: auto;
+    color: var(--cs-muted);
+    font-weight: 400;
+}
+
+.cs-problem {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 3px 12px 3px 30px;
+    border: 0;
+    background: transparent;
+    color: var(--cs-text);
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.cs-problem:hover {
+    background: var(--cs-hover);
+}
+
+.cs-problem-icon {
+    flex: 0 0 auto;
+    font-size: 11px;
+}
+
+.cs-problem-error .cs-problem-icon {
+    color: var(--cs-danger);
+}
+
+.cs-problem-warning .cs-problem-icon {
+    color: var(--cs-warning);
+}
+
+.cs-problem-info .cs-problem-icon {
+    color: var(--cs-accent);
+}
+
+.cs-problem-message {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.cs-problem-source {
+    flex: 0 0 auto;
+    color: var(--cs-muted);
+    font-size: 11px;
+}
+
+/* ── Output ── */
+.cs-output-line {
+    display: flex;
+    gap: 10px;
+    padding: 1px 12px;
+    font: 12px/1.5 var(--cs-mono-font);
+    color: var(--cs-text);
+}
+
+.cs-output-source {
+    flex: 0 0 auto;
+    min-width: 72px;
+    color: var(--cs-accent);
+    font-size: 11px;
+    opacity: 0.8;
+}
+
+.cs-output-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* ── Narrow layouts ──
+   The bottom panel rules live at the end of this file, so the narrow layout
+   override has to be declared after them to win. */
+@container code-studio (max-width: 840px) {
+    .code-studio-panel {
+        flex-basis: 180px;
+        height: 180px;
+    }
+}
+
+@container code-studio (max-width: 640px) {
+    .code-studio-panel {
+        flex-basis: 120px;
+        height: 120px;
+    }
+}

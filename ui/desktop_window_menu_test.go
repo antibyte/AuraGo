@@ -294,7 +294,7 @@ func TestCodeStudioWindowMenuEditorZoom(t *testing.T) {
 	t.Parallel()
 
 	codeStudioText := readDesktopAssetText(t, filepath.Join("js", "desktop", "apps", "code-studio.js"))
-	codeStudioCSS := readDesktopAssetText(t, filepath.Join("css", "code-studio.css"))
+	codeStudioCSS := readDesktopAssetText(t, filepath.Join("css", "code-studio-editor.css"))
 	mainText := readDesktopAssetText(t, "js/desktop/main.js")
 
 	menuBody := jsFunctionBodyInWindowMenuTest(t, codeStudioText, "function renderWindowMenus()")

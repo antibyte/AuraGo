@@ -1,0 +1,482 @@
+/* Code Studio: the Explorer (sidebar head, tree, drop target, resize handle) and the outline.
+   Tokens and shared classes come from code-studio.css; the load order is in js/desktop/core/module-loader.js. */
+
+.cs-sidebar-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--cs-line);
+    background: var(--vd-mat-bar-color, var(--cs-panel));
+
+    font-size: 12px;
+}
+
+.code-studio-sidebar {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 var(--cs-sidebar-width);
+    width: var(--cs-sidebar-width);
+    min-width: 0;
+    overflow: hidden;
+    border-right: 1px solid var(--cs-line);
+    background: var(--vd-mat-side, var(--vd-theme-panel-bg));
+    box-shadow: var(--vd-mat-side-edge, none);
+}
+
+.code-studio-sidebar.dragover {
+    box-shadow: inset 0 0 0 2px var(--cs-accent-border);
+}
+
+.code-studio[data-sidebar="hidden"] .code-studio-sidebar {
+    display: none;
+}
+
+.cs-file-row {
+    font: inherit;
+}
+
+.cs-file-papirus-icon,
+.cs-file-action-icon {
+    flex-shrink: 0;
+}
+
+.cs-file-action-icon.vd-papirus-icon {
+    filter: none;
+    opacity: 0.96;
+}
+
+.cs-file-row:hover {
+    border-color: var(--cs-accent-border);
+    background: var(--cs-hover);
+}
+
+.cs-sidebar-head {
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 6px 8px 6px 10px;
+    background: var(--vd-mat-bar-color, var(--cs-panel-glass));
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+}
+
+.cs-sidebar-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 24px;
+}
+
+.cs-sidebar-head strong {
+    font-size: 11px;
+    font-family: var(--vd-mat-label-font, inherit);
+    letter-spacing: var(--vd-mat-label-tracking, 0.5px);
+    text-transform: var(--vd-mat-label-transform, uppercase);
+    color: var(--vd-mat-label-color, var(--cs-muted));
+}
+
+.cs-sidebar-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.cs-sidebar-tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid transparent;
+    border-radius: var(--cs-radius-sm);
+    background: transparent;
+    color: var(--cs-muted);
+    cursor: pointer;
+    transition: color var(--cs-transition-fast), background var(--cs-transition-fast), border-color var(--cs-transition-fast);
+}
+
+.cs-sidebar-tool:hover,
+.cs-sidebar-tool:focus-visible {
+    color: var(--cs-text);
+    background: var(--cs-hover);
+    border-color: var(--cs-accent-border);
+    outline: 0;
+}
+
+.cs-sidebar-path {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 2px;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 12px;
+    color: var(--cs-muted);
+}
+
+.cs-sidebar-crumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    min-width: 0;
+    padding: 2px 5px;
+    border: 0;
+    border-radius: var(--ds-radius-xs);
+    background: transparent;
+    color: var(--cs-muted);
+    font: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    transition: color var(--cs-transition-fast), background var(--cs-transition-fast);
+}
+
+button.cs-sidebar-crumb:hover,
+button.cs-sidebar-crumb:focus-visible {
+    color: var(--cs-text);
+    background: var(--cs-hover);
+    outline: 0;
+}
+
+.cs-sidebar-crumb.current {
+    color: var(--cs-text);
+    cursor: default;
+    flex: 0 1 auto;
+}
+
+.cs-sidebar-crumb-sep {
+    flex-shrink: 0;
+    opacity: 0.45;
+    font-size: 11px;
+}
+
+.cs-file-tree {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    padding: 6px;
+}
+
+.cs-file-row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 30px;
+    margin-bottom: 2px;
+    padding: 4px 6px;
+    border: 1px solid transparent;
+    border-radius: var(--ds-radius-sm);
+    color: var(--cs-text);
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s;
+}
+
+.cs-file-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    opacity: 0;
+}
+
+.cs-file-row:hover .cs-file-actions,
+.cs-file-row:focus .cs-file-actions,
+.cs-file-row:focus-within .cs-file-actions,
+.cs-tree-item:hover .cs-file-actions,
+.cs-tree-item:focus .cs-file-actions,
+.cs-tree-item:focus-within .cs-file-actions,
+.cs-tree-item.active .cs-file-actions {
+    opacity: 1;
+}
+
+.cs-file-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cs-file-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    border: 1px solid var(--vd-mat-btn-border, var(--cs-border));
+    border-radius: var(--vd-mat-btn-radius, var(--ds-radius-sm));
+    color: var(--vd-mat-btn-text, var(--cs-muted));
+    background: var(--vd-mat-btn-color, rgba(255, 255, 255, 0.03));
+    font-size: 11px;
+}
+
+.cs-file-action:hover,
+.cs-file-action:focus {
+    color: var(--cs-text);
+    border-color: var(--cs-accent-border);
+    outline: 0;
+}
+
+.cs-file-action.danger:hover,
+.cs-file-action.danger:focus {
+    color: var(--cs-danger);
+    border-color: rgba(255, 107, 122, 0.6);
+}
+
+.cs-file-name,
+.cs-file-meta {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cs-file-icon,
+.cs-file-meta {
+    color: var(--cs-muted);
+    font-size: 12px;
+}
+
+@container code-studio (max-width: 840px) {
+    .code-studio-sidebar {
+        flex-basis: min(var(--cs-sidebar-width), 34%);
+        width: min(var(--cs-sidebar-width), 34%);
+        min-width: 150px;
+    }
+
+    .code-studio[data-agent="visible"] .code-studio-sidebar {
+        display: none;
+    }
+}
+
+/* ── Panel Transitions ── */
+.code-studio-sidebar {
+    transition: width var(--cs-transition-slow), opacity var(--cs-transition-normal);
+}
+
+.code-studio[data-sidebar="hidden"] .code-studio-sidebar {
+    opacity: 0;
+    pointer-events: none;
+    width: 0;
+    flex-basis: 0;
+    min-width: 0;
+    overflow: hidden;
+    border-right: 0;
+}
+
+/* ── Sidebar Resize Handle ── */
+.cs-sidebar-resize {
+    position: absolute;
+    top: 0;
+    right: -3px;
+    width: 6px;
+    height: 100%;
+    cursor: col-resize;
+    z-index: 5;
+    transition: background var(--cs-transition-fast);
+}
+
+.cs-sidebar-resize:hover,
+.cs-sidebar-resize.dragging {
+    background: var(--cs-accent-glow);
+}
+
+/* ── Sidebar Tree View ── */
+.cs-tree-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    min-height: 28px;
+    padding: 2px 6px 2px 0;
+    border: 1px solid transparent;
+    border-radius: var(--cs-radius-sm);
+    color: var(--cs-text);
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--cs-transition-fast), background var(--cs-transition-fast);
+    font-size: 13px;
+}
+
+.cs-tree-item:hover {
+    border-color: var(--cs-accent-soft);
+    background: var(--cs-hover);
+}
+
+.cs-tree-item:focus {
+    outline: 0;
+}
+
+.cs-tree-item:focus-visible {
+    border-color: var(--cs-accent-border);
+    background: var(--cs-hover);
+}
+
+.cs-tree-item.selected {
+    background: var(--vd-mat-hover, var(--cs-accent-faint));
+    border-color: var(--cs-line);
+}
+
+.cs-tree-item.active {
+    background: var(--vd-mat-selected, var(--cs-accent-soft));
+    border-color: var(--vd-mat-selected-color, var(--cs-accent-border));
+    box-shadow: var(--vd-mat-selected-edge, inset 2px 0 0 var(--cs-accent));
+    color: var(--vd-mat-selected-text, var(--cs-text));
+}
+
+.cs-tree-item.active .cs-file-name {
+    color: var(--vd-mat-selected-text, var(--cs-text));
+    font-weight: 600;
+}
+
+.cs-tree-item.active :is(.cs-file-meta, .cs-tree-chevron) {
+    color: var(--vd-mat-selected-text, var(--cs-muted));
+}
+
+.cs-tree-item.is-modified .cs-file-name::after {
+    content: ' \25cf';
+    color: var(--cs-accent);
+    font-size: 10px;
+}
+
+.cs-tree-item .cs-file-name {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.cs-tree-item .cs-file-actions {
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
+.cs-tree-chevron-spacer {
+    display: inline-block;
+    width: 18px;
+    flex-shrink: 0;
+}
+
+.cs-tree-empty {
+    padding: 6px 10px;
+    color: var(--cs-muted);
+    font-size: 12px;
+    font-style: italic;
+    opacity: 0.8;
+}
+
+.cs-tree-item .cs-tree-chevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    transition: transform var(--cs-transition-fast);
+    color: var(--cs-muted);
+    font-size: 10px;
+}
+
+.cs-tree-item .cs-tree-chevron.expanded {
+    transform: rotate(90deg);
+}
+
+.cs-tree-item .cs-tree-indent {
+    flex-shrink: 0;
+}
+
+.cs-tree-children {
+    overflow: hidden;
+    transition: max-height var(--cs-transition-normal);
+}
+
+.cs-tree-children.collapsed {
+    max-height: 0 !important;
+}
+
+.code-studio[data-zen="true"] .code-studio-sidebar {
+    display: none !important;
+}
+
+/* ── Responsive Breakpoints ── */
+@container code-studio (max-width: 960px) {
+    .code-studio[data-git="visible"] .code-studio-sidebar { display: none; }
+}
+
+@container code-studio (max-width: 640px) {
+    .code-studio-sidebar {
+        flex-basis: 130px;
+        width: 130px;
+        min-width: 100px;
+        max-width: 35%;
+    }
+
+    .code-studio-body:has(.cs-diff-view) .code-studio-sidebar {
+        display: none;
+    }
+}
+
+@media (hover: none) {
+    .cs-file-action {
+        min-width: 34px;
+        min-height: 34px;
+    }
+}
+
+/* ── Outline ── */
+.cs-outline {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+.cs-outline-item {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 3px 8px;
+    border: 0;
+    background: transparent;
+    color: var(--cs-text);
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.cs-outline-item:hover {
+    background: var(--cs-hover);
+}
+
+.cs-outline-icon {
+    flex: 0 0 auto;
+    width: 12px;
+    color: var(--cs-accent);
+    font-family: var(--cs-mono-font);
+    font-size: 11px;
+    text-align: center;
+}
+
+.cs-outline-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cs-outline-kind {
+    flex: 0 0 auto;
+    color: var(--cs-muted);
+    font-size: 10px;
+    text-transform: uppercase;
+}
