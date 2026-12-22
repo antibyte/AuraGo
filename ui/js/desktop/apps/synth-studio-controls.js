@@ -121,18 +121,23 @@
             try { dial.setPointerCapture(event.pointerId); } catch (_) { /* synthetic pointer ids */ }
             input.focus({ preventScroll: true });
             fakeDown(event.pointerId);
-            if (horizontal || vertical) {
+            // Taken by its cap a fader stays where it is; a press beside the cap brings it there.
+            const cap = dial.querySelector('.ss-ctl-thumb')?.getBoundingClientRect();
+            const onCap = !!cap && (vertical ? event.clientY >= cap.top && event.clientY <= cap.bottom : event.clientX >= cap.left && event.clientX <= cap.right);
+            if ((horizontal || vertical) && !onCap) {
                 const rect = dial.getBoundingClientRect(), s = spec(input);
                 const f = horizontal
                     ? trackFraction(event.clientX, rect.left, rect.width, thumb(), false)
                     : trackFraction(event.clientY, rect.top, rect.height, thumb(), true);
                 set(s.min + f * (s.max - s.min));
             }
-            drag = { x: event.clientX, y: event.clientY, value: Number(input.value) };
+            drag = { x: event.clientX, y: event.clientY, value: Number(input.value), fine: event.shiftKey };
             dial.classList.add('is-dragging');
         });
         dial.addEventListener('pointermove', event => {
             if (!drag) return;
+            // Shift pressed or let go on the way changes the pace, not the value.
+            if (drag.fine !== event.shiftKey) drag = { x: event.clientX, y: event.clientY, value: Number(input.value), fine: event.shiftKey };
             const delta = horizontal ? event.clientX - drag.x : drag.y - event.clientY;
             const pixels = horizontal ? Math.max(40, dial.clientWidth - thumb()) : vertical ? Math.max(40, dial.clientHeight - thumb()) : 160;
             set(dragValue(drag.value, delta, pixels, spec(input), event.shiftKey));

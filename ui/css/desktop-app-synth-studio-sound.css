@@ -301,7 +301,9 @@
     .ss-app .ss-pads { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 64px; }
 }
 @container ss-sound (max-width: 520px) {
+    /* the sound comes first; tracks can also be chosen in the bar below */
     .ss-app .ss-sound-body { grid-template-rows: max-content max-content; }
+    .ss-app .ss-sound-rail { order: 1; }
     .ss-app .ss-sound-rail { grid-template-columns: minmax(0, 1fr); grid-template-rows: max-content 260px; }
     .ss-app .ss-sound-rail-list { max-height: 190px; }
     .ss-app .ss-snd-panel:is([data-layout=synth], [data-layout=drum], [data-layout=sample], [data-layout=audio], [data-layout=speech]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: max-content; }
