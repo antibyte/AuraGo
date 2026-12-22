@@ -156,6 +156,7 @@ func TestKGReindexKeepsSameSecondEdgeMutationDirty(t *testing.T) {
 	if _, err := kg.db.Exec(`UPDATE kg_edges SET semantic_indexed_at=NULL,updated_at='2026-10-20 14:30:00' WHERE source='a' AND target='b' AND relation='rel'`); err != nil {
 		t.Fatal(err)
 	}
+	forgetSemanticVector(t, kg, "edge://a\x00b\x00rel")
 	mutate.Store(true)
 	if err := kg.RunSemanticReindex(); err != nil {
 		t.Fatal(err)
@@ -188,6 +189,7 @@ func TestKGReindexKeepsStatusMutationDirty(t *testing.T) {
 	if _, err := kg.db.Exec(`UPDATE kg_edges SET semantic_indexed_at=NULL WHERE source='a' AND target='b' AND relation='rel'`); err != nil {
 		t.Fatal(err)
 	}
+	forgetSemanticVector(t, kg, "edge://a\x00b\x00rel")
 	mutate.Store(true)
 	if err := kg.RunSemanticReindex(); err != nil {
 		t.Fatal(err)
