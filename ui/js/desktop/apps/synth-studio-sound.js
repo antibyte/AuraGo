@@ -51,7 +51,7 @@
                     '<button type="button" class="ss-key is-icon is-small" data-action="library" aria-label="' + esc(tr('library')) + '" title="' + esc(tr('library')) + '">' + icon('library', 14) + '</button></span>') +
                 '</header>' +
                 '<div class="ss-quick-grid">' + knobs + '</div>' +
-                (noSynth ? '' : '<div class="ss-glass ss-disp ss-quick-display">' + curves.filterMarkup(esc(tr('filter_curve'))) + curves.adsrMarkup(esc(tr('env_shape'))) + '</div>') +
+                (noSynth ? '' : '<div class="ss-glass ss-disp ss-quick-display"><figure>' + curves.filterMarkup(esc(tr('filter_curve'))) + '<figcaption class="ss-disp-cap is-tl">' + esc(tr('grp_filter')) + '</figcaption></figure><figure>' + curves.adsrMarkup(esc(tr('env_shape'))) + '<figcaption class="ss-disp-cap is-tl">' + esc(tr('grp_envelope')) + '</figcaption></figure></div>') +
                 '<div class="ss-quick-actions"><button type="button" class="ss-key is-small" data-quick-open>' + icon('sound', 14) + '<span>' + esc(tr('snd_open')) + '</span></button>' +
                 '<button type="button" class="ss-key is-small" data-action="inspector">' + icon('fx', 14) + '<span>' + esc(tr('fx_chain')) + ' (' + fxCount + ')</span></button>' +
                 (!drum && !noSynth ? '<button type="button" class="ss-key is-small ss-design-open" data-action="design">' + icon('sparkle', 14) + '<span>' + esc(tr('designer_open')) + '</span></button>' : '') +
@@ -77,7 +77,7 @@
         // Drafts survive switching tracks: one per track and instrument. `pinned` is a user synth opened from the library.
         const drafts = new Map(), forced = new Set(), held = new Map(), written = new Map();
         let pinned = null, active = null, editor = null, piano = null, pane = null, rail = null;
-        let octave = 4, holding = false, lit = new Set(), padNotes = new Map();
+        let octave = 4, holding = false, shownTrack = '', lit = new Set(), padNotes = new Map();
 
         function makeState(sourceId, applyTrackId) {
             const base = D.describe(sourceId);
@@ -233,6 +233,9 @@
             D.setPreview(active ? active.patch : null);
             pane.dataset.kind = pinned ? 'synth' : kind;
             browser.render();
+            // The drawer's "apply to track" keys depend on the selected track.
+            const selected = t ? t.id + ':' + t.instrument : '';
+            if (selected !== shownTrack) { shownTrack = selected; app.library?.render(); }
             const header = pane.querySelector('[data-snd-bar]');
             header.hidden = !t && !pinned;
             if (!header.hidden) write('bar', header, bar(t, kind));
