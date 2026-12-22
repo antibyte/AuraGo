@@ -52,24 +52,30 @@
     const MIXER_SNAP_KEYS = ['mute', 'level', 'pan', 'send', 'dist'];
 
     // ---- markup ----------------------------------------------------------------------------------
+    // Kit classes only (ss-key, ss-seg, ss-plate, ss-led, ss-lcd, ss-glass, ss-menu); ss-rb-* place them.
     function rackMarkup(M, tr, E) {
         const ROWS = M.ROW_LAYOUT;
-        const svg = name => '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">' + ICON[name] + '</svg>';
+        const icons = root.SynthStudioIcons;
+        const ico = (name, size) => (icons ? icons.svg(name, size) : '');
+        const svg = name => '<svg class="ss-ico" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false">' + ICON[name] + '</svg>';
+        const led = (cls, tone) => '<i class="ss-led' + (cls ? ' ' + cls : '') + '"' + (tone ? ' data-tone="' + tone + '"' : '') + ' aria-hidden="true"></i>';
         const ctl = (id, sil, who, o) => {
             o = o || {};
             const kind = o.kind || 'knob', def = o.def == null ? 64 : o.def;
-            return '<label class="ss-rb-ctl ss-rb-' + kind + (o.cls ? ' ' + o.cls : '') + '"><span class="ss-rb-sil">' + E(sil) + '</span>' +
-                '<input type="range" min="0" max="127" step="1" value="' + def + '" data-ss-kind="' + kind + '" data-ss-default="' + def + '" data-rb="' + id +
-                '" aria-label="' + E((who + ' ' + (o.aria || sil)).trim()) + '"></label>';
+            return '<label class="ss-rb-ctl ss-rb-' + kind + (o.cls ? ' ' + o.cls : '') + '"><span class="ss-eng ss-rb-sil">' + E(sil) + '</span>' +
+                '<input type="range" min="0" max="127" step="1" value="' + def + '" data-ss-kind="' + kind + '"' + (o.size ? ' data-ss-size="' + o.size + '"' : '') +
+                ' data-ss-default="' + def + '" data-rb="' + id + '" aria-label="' + E((who + ' ' + (o.aria || sil)).trim()) + '">' +
+                '<output class="ss-val ss-rb-val" data-rb-val="' + id + '" aria-hidden="true">' + def + '</output></label>';
         };
+        // A hardware key with its lamp.
         const key = (id, sil, who, o) => {
             o = o || {};
-            return '<button type="button" class="ss-rb-key' + (o.cls ? ' ' + o.cls : '') + '" data-rb="' + id + '"' + (o.value !== undefined ? ' data-rb-value="' + o.value + '"' : '') +
-                (o.tone ? ' data-tone="' + o.tone + '"' : '') + ' aria-pressed="false" aria-label="' + E((who + ' ' + (o.aria || sil)).trim()) + '"><i class="ss-rb-led" aria-hidden="true"></i><span>' + E(sil) + '</span></button>';
+            return '<button type="button" class="ss-key is-small ss-rb-key' + (o.cls ? ' ' + o.cls : '') + '" data-rb="' + id + '"' + (o.value !== undefined ? ' data-rb-value="' + o.value + '"' : '') +
+                (o.tone ? ' data-tone="' + o.tone + '"' : '') + ' aria-pressed="false" aria-label="' + E((who + ' ' + (o.aria || sil)).trim()) + '">' + led('', o.tone) + '<span>' + E(sil) + '</span></button>';
         };
         const seg = (id, sil, who, labels, o) => {
             o = o || {};
-            return '<span class="ss-rb-seg' + (o.cls ? ' ' + o.cls : '') + '" role="group" data-rb="' + id + '" aria-label="' + E((who + ' ' + (o.aria || sil)).trim()) + '">' +
+            return '<span class="ss-seg ss-rb-seg' + (o.cls ? ' ' + o.cls : '') + '" role="group" data-rb="' + id + '" aria-label="' + E((who + ' ' + (o.aria || sil)).trim()) + '">' +
                 labels.map((l, i) => '<button type="button" data-rb-value="' + i + '" aria-pressed="false" aria-label="' + E((who + ' ' + l).trim()) + '">' + E(l) + '</button>').join('') + '</span>';
         };
         const meter = (id, kind) => {
@@ -77,91 +83,106 @@
             return '<span class="ss-led-meter ss-rb-meter" data-rb-meter="' + id + '" data-kind="' + kind + '" aria-hidden="true">' +
                 tones.split('').map(t => '<i class="ss-led-seg"' + (t === 'a' ? ' data-tone="a"' : t === 'r' ? ' data-tone="r"' : '') + '></i>').join('') + '</span>';
         };
-        const lcd = (id, sil, aria, o) => {
-            o = o || {};
-            const btn = (dir, name) => '<button type="button" class="ss-rb-ud" data-rb-repeat="' + id + '" data-dir="' + dir + '" aria-label="' + E(aria + ' ' + name) + '"><b class="ss-rb-tri' + (dir > 0 ? ' is-up' : '') + '"></b></button>';
-            return '<span class="ss-rb-lcdbox' + (o.cls ? ' ' + o.cls : '') + '"><span class="ss-rb-sil">' + E(sil) + '</span><span class="ss-rb-lcdrow">' +
-                '<output class="ss-rb-lcd" data-rb-out="' + id + '" aria-label="' + E(aria) + '">' + (o.init || '000') + '</output>' +
-                '<span class="ss-rb-updown">' + btn(1, '+') + btn(-1, '-') + '</span></span></span>';
-        };
-        const title = (text, cls) => '<h4 class="ss-rb-title' + (cls ? ' ' + cls : '') + '">' + E(text) + '</h4>';
-        const act = (a, label, aria, extra) => '<button type="button" class="ss-rb-key" data-rb-act="' + a + '"' + (extra || '') + ' aria-pressed="false" aria-label="' + E(aria) + '"><i class="ss-rb-led" aria-hidden="true"></i><span>' + E(label) + '</span></button>';
+        const arrow = (id, aria, dir, cls) => '<button type="button" class="' + cls + '" data-rb-repeat="' + id + '" data-dir="' + dir + '" aria-label="' + E(aria + ' ' + (dir > 0 ? '+' : '-')) + '">' +
+            ico(dir > 0 ? 'chevron-up' : 'chevron-down', 14) + '</button>';
+        const arrowSide = (id, aria, dir) => '<button type="button" class="ss-key is-mini is-icon ss-rb-ud" data-rb-repeat="' + id + '" data-dir="' + dir + '" aria-label="' + E(aria + ' ' + (dir > 0 ? '+' : '-')) + '">' +
+            ico(dir > 0 ? 'chevron-right' : 'chevron-left', 14) + '</button>';
+        // A value with its own stepper keys, on a plate: [<] 16 [>]
+        const stepper = (id, sil, aria, init) => '<span class="ss-rb-stepper"><span class="ss-eng ss-rb-sil">' + E(sil) + '</span><span class="ss-rb-steprow">' + arrowSide(id, aria, -1) +
+            '<output class="ss-lcd ss-rb-lcd" data-rb-out="' + id + '" aria-label="' + E(aria) + '">' + init + '</output>' + arrowSide(id, aria, 1) + '</span></span>';
+        const title = (text, sub) => '<div class="ss-plate-head ss-rb-head"><h4 class="ss-rb-title">' + E(text) + '</h4>' + (sub ? '<span class="ss-plate-note">' + E(sub) + '</span>' : '') + '</div>';
+        const act = (a, label, aria, extra, cls) => '<button type="button" class="ss-key is-small ss-rb-key' + (cls ? ' ' + cls : '') + '" data-rb-act="' + a + '"' + (extra || '') + ' aria-pressed="false" aria-label="' + E(aria) + '">' + led() + '<span>' + E(label) + '</span></button>';
 
-        // ---- toolbar -------------------------------------------------------------------------
-        const tbtn = (action, key, cls) => '<button type="button" class="ss-rb-tool' + (cls ? ' ' + cls : '') + '" data-action="' + action + '" disabled><span>' + E(tr(key)) + '</span></button>';
-        const barsSel = '<label class="ss-rb-bars"><span class="ss-rb-sil">' + E(tr('rb_bars')) + '</span><select data-rb-bars aria-label="' + E(tr('rb_bars')) + '">' +
+        // ---- transport in the console --------------------------------------------------------
+        const tbutton = (name, glyph, aria, cls) => '<button type="button" class="ss-key is-icon ss-rb-tbtn' + (cls ? ' ' + cls : '') + '" data-rb-act="transport" data-name="' + name + '" aria-label="' + E(aria) + '" title="' + E(aria) + '"' +
+            (cls && cls.indexOf('is-toggle') >= 0 ? ' aria-pressed="false"' : '') + '>' + (icons && name !== 'rewind' && name !== 'ff' ? ico(name, 20) : svg(glyph)) + '</button>';
+        const cell = (id, sil, aria, cls) => '<div class="ss-lcd-cell ss-rb-cell' + (cls ? ' ' + cls : '') + '"><span class="ss-lcd-cap">' + E(sil) + '</span><span class="ss-rb-cellrow">' +
+            '<output class="ss-rb-glassval" data-rb-out="' + id + '" aria-label="' + E(aria) + '">000</output>' +
+            '<span class="ss-rb-updown">' + arrow(id, aria, 1, 'ss-rb-glasskey') + arrow(id, aria, -1, 'ss-rb-glasskey') + '</span></span></div>';
+        const transport = '<div class="ss-dev-console ss-rb-transport" role="group" aria-label="TRANSPORT">' +
+            '<div class="ss-rb-tbtns">' + tbutton('play', 'play', tr('rb_play'), 'is-play is-primary is-toggle') + tbutton('stop', 'stop', tr('rb_stop')) +
+            tbutton('record', 'rec', tr('rb_record'), 'is-rec is-danger is-toggle') + tbutton('rewind', 'rew', tr('rb_rewind'), 'is-bar') + tbutton('ff', 'ff', tr('rb_forward'), 'is-bar') + '</div>' +
+            '<div class="ss-display ss-glass ss-rb-display">' +
+            cell('transport.position', 'BAR', tr('rb_bar'), 'is-position') + cell('transport.tempo', 'TEMPO', tr('rb_tempo'), 'is-tempo') +
+            '<div class="ss-lcd-cell ss-rb-cell is-mode"><span class="ss-rb-modes" role="group" data-rb="transport.mode" aria-label="' + E(tr('rb_pattern_mode') + ' / ' + tr('rb_song_mode')) + '">' +
+            [tr('rb_pattern_mode'), tr('rb_song_mode')].map((l, i) => '<button type="button" class="ss-rb-glasstoggle" data-rb-value="' + i + '" aria-pressed="false" aria-label="' + E(l) + '" title="' + E(l) + '">' + E(tr(i ? 'rb_mode_song_short' : 'rb_mode_pattern_short')) + '</button>').join('') +
+            '</span></div>' +
+            cell('transport.loop_start', 'LOOP START', tr('rb_loop_start'), 'is-loopstart') + cell('transport.loop_end', 'LOOP LENGTH', tr('rb_loop_length'), 'is-looplen') +
+            '<div class="ss-lcd-cell ss-rb-cell is-loop"><button type="button" class="ss-rb-glasstoggle ss-rb-loopkey" data-rb="transport.loop" aria-pressed="false" aria-label="' + E(tr('rb_loop')) + '" title="' + E(tr('rb_loop')) + '">' + ico('loop', 18) + '<span>LOOP</span></button></div>' +
+            '</div></div>';
+
+        // ---- device bar ----------------------------------------------------------------------
+        const editKey = (action, icon, label) => '<button type="button" class="ss-key is-small is-icon" data-action="' + action + '" aria-label="' + E(tr(label)) + '" title="' + E(tr(label)) + '" disabled>' + ico(icon, 16) + '</button>';
+        const menuItem = (attr, icon, label) => '<button type="button" role="menuitem" ' + attr + '>' + ico(icon, 16) + '<span>' + E(label) + '</span></button>';
+        const barsSel = '<label class="ss-rb-bars"><span class="ss-eng ss-rb-sil">' + E(tr('rb_bars')) + '</span><select class="ss-field" data-rb-bars aria-label="' + E(tr('rb_bars')) + '">' +
             [1, 2, 4, 8, 16].map(n => '<option value="' + n + '"' + (n === 4 ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>';
-        const patMenu = '<span class="ss-rb-patmenu" role="group" aria-label="' + E(tr('rb_pattern_menu')) + '">' +
-            tbtn('rb-cut', 'rb_cut') + tbtn('rb-copy', 'rb_copy') + tbtn('rb-paste', 'rb_paste') + tbtn('rb-duplicate', 'rb_duplicate') + tbtn('rb-undo', 'rb_undo') + '</span>';
-        const demosMarkup = '<span class="ss-rb-demos" data-rb-demos>' +
-            '<button type="button" class="ss-rb-tool" data-action="rb-demos" aria-haspopup="menu" aria-expanded="false" disabled><span>' + E(tr('rb_demos')) + '</span></button>' +
-            '<div class="ss-rb-demomenu" role="menu" aria-label="' + E(tr('rb_demos')) + '" hidden></div></span>';
-        const toolbar = '<div class="ss-rb-toolbar" role="toolbar" aria-label="RB-338">' +
-            tbtn('rb-new', 'rb_new') + tbtn('rb-open', 'rb_open') + demosMarkup + tbtn('rb-save', 'rb_save') + tbtn('rb-export', 'rb_export_wav') + barsSel + tbtn('rb-send-arrange', 'rb_send_arrange', 'is-primary') +
-            patMenu + '<output class="ss-rb-docstate" data-rb-docstate role="status"></output>' +
-            '<span class="ss-rb-toolgap"></span>' +
-            '<button type="button" class="ss-rb-tool" data-action="rb-keys" aria-pressed="false" disabled><i class="ss-rb-led" aria-hidden="true"></i><span>' + E(tr('rb_keys')) + '</span></button>' +
-            '<button type="button" class="ss-rb-tool" data-action="rb-vintage" data-rb="song.vintage" aria-pressed="false"><i class="ss-rb-led" aria-hidden="true"></i><span>' + E(tr('rb_vintage')) + '</span></button>' +
+        const bar = '<div class="ss-dev-bar ss-rb-bar" role="toolbar" aria-label="RB-338">' +
+            '<button type="button" class="ss-rb-name" data-rb-act="logo" aria-label="RB-338"><b>RB-338</b><small data-rb-out="mod">Standard ReBirth</small></button>' +
+            '<button type="button" class="ss-key is-small ss-rb-filekey" data-rb-file title="' + E(tr('rb_file')) + '">' + ico('file', 16) + '<span>' + E(tr('rb_file')) + '</span>' + ico('chevron-down', 12) + '</button>' +
+            '<button type="button" class="ss-key is-small is-icon ss-rb-savekey" data-action="rb-save" aria-label="' + E(tr('rb_save')) + '" title="' + E(tr('rb_save')) + '" disabled>' + ico('save', 16) + '<i class="ss-led ss-rb-saveled" data-rb-saveled aria-hidden="true"></i></button>' +
+            '<span class="ss-rb-doc"><output class="ss-rb-modtitle" data-rb-out="title"></output><output class="ss-rb-docstate" data-rb-docstate role="status"></output></span>' +
+            '<span class="ss-rb-patmenu" role="group" aria-label="' + E(tr('rb_pattern_menu')) + '">' +
+            editKey('rb-cut', 'cut', 'rb_cut') + editKey('rb-copy', 'copy', 'rb_copy') + editKey('rb-paste', 'paste', 'rb_paste') + editKey('rb-duplicate', 'duplicate', 'rb_duplicate') + editKey('rb-undo', 'undo', 'rb_undo') + '</span>' +
+            '<button type="button" class="ss-key is-small ss-rb-keyskey" data-action="rb-keys" aria-pressed="false" disabled>' + ico('keyboard', 16) + '<span></span></button>' +
+            '<div class="ss-seg ss-rb-layout-tabs" role="group" aria-label="RB-338 Layout">' +
+            '<button type="button" data-rb-layout="focus" aria-pressed="true">' + E(tr('rb_view_focus')) + '</button>' +
+            '<button type="button" data-rb-layout="rack" aria-pressed="false">' + E(tr('rb_view_rack')) + '</button></div>' +
+            '<span class="ss-rb-demos" data-rb-demos><button type="button" class="ss-key is-small" data-action="rb-demos" aria-haspopup="menu" aria-expanded="false" disabled>' + ico('demo', 16) + '<span>' + E(tr('rb_demos')) + '</span></button>' +
+            '<div class="ss-menu ss-rb-demomenu" role="menu" aria-label="' + E(tr('rb_demos')) + '" hidden></div></span>' +
+            '<span class="ss-rb-sendgroup">' + barsSel +
+            '<button type="button" class="ss-key is-small is-primary ss-rb-send" data-action="rb-send-arrange" title="' + E(tr('rb_send_arrange')) + '" disabled>' + ico('send', 16) + '<span>' + E(tr('rb_send_arrange')) + '</span></button></span>' +
+            '<div class="ss-menu ss-rb-filemenu" data-rb-filemenu role="menu" aria-label="' + E(tr('rb_file')) + '" hidden>' +
+            menuItem('data-action="rb-new" disabled', 'new', tr('rb_new')) + menuItem('data-action="rb-open" disabled', 'open', tr('rb_open')) +
+            menuItem('data-rb-menu="save"', 'save', tr('rb_save')) + menuItem('data-action="rb-export" disabled', 'export', tr('rb_export_wav')) + '</div>' +
             '</div>';
 
-        // ---- transport -----------------------------------------------------------------------
-        const tbutton = (name, icon, aria, cls) => '<button type="button" class="ss-rb-tbtn' + (cls ? ' ' + cls : '') + '" data-rb-act="transport" data-name="' + name + '" aria-label="' + E(aria) + '"' + (cls && cls.indexOf('is-toggle') >= 0 ? ' aria-pressed="false"' : '') + '>' + svg(icon) + '</button>';
-        const transport = '<div class="ss-rb-plate ss-rb-transport" role="group" aria-label="TRANSPORT">' +
-            '<button type="button" class="ss-rb-logo" data-rb-act="logo" aria-label="RB-338"><b>RB-338</b><span>Rebirth</span></button>' +
-            '<div class="ss-rb-mod"><span class="ss-rb-sil">MOD</span><output class="ss-rb-lcd ss-rb-modname" data-rb-out="mod">Standard ReBirth</output><output class="ss-rb-modtitle" data-rb-out="title"></output></div>' +
-            lcd('transport.tempo', 'TEMPO', tr('rb_tempo')) +
-            ctl('transport.shuffle', 'SHUFFLE', '', { aria: tr('rb_shuffle'), cls: 'is-small', def: 0 }) +
-            seg('transport.mode', 'MODE', '', [tr('rb_pattern_mode'), tr('rb_song_mode')], { cls: 'is-wide' }) +
-            '<div class="ss-rb-tbtns">' + tbutton('rewind', 'rew', tr('rb_rewind')) + tbutton('stop', 'stop', tr('rb_stop')) + tbutton('play', 'play', tr('rb_play'), 'is-play is-toggle') + tbutton('ff', 'ff', tr('rb_forward')) +
-            tbutton('record', 'rec', tr('rb_record'), 'is-rec is-toggle') + '</div>' +
-            '<div class="ss-rb-loopgrp">' + lcd('transport.position', 'BAR', tr('rb_bar')) + lcd('transport.loop_start', 'LOOP START', tr('rb_loop_start')) + lcd('transport.loop_end', 'LOOP LENGTH', tr('rb_loop_length')) +
-            key('transport.loop', 'LOOP', '', { aria: tr('rb_loop'), cls: 'is-loop' }) + '</div></div>';
-
+        // ---- machine tabs --------------------------------------------------------------------
+        const kindOf = r => (r < 2 ? '303' : r === 2 ? '808' : '909');
         const viewbar = '<div class="ss-rb-viewbar">' +
             '<div class="ss-rb-focus-tabs" role="tablist" aria-label="Machines">' +
-            ROWS.map((R, r) => '<button type="button" role="tab" class="ss-rb-tool ss-rb-focus-tab" data-rb-focus="' + r + '" data-kind="' + (r < 2 ? '303' : r === 2 ? '808' : '909') + '" aria-pressed="' + (r === 0) + '"><i class="ss-rb-led" data-rb-focus-led="' + r + '" aria-hidden="true"></i><span>' + E(R.name) + '</span><output class="ss-rb-pattag" data-rb-out="patlabel:' + r + '">A1</output></button>').join('') +
+            ROWS.map((R, r) => '<button type="button" role="tab" class="ss-key ss-rb-focus-tab" data-rb-focus="' + r + '" data-kind="' + kindOf(r) + '" aria-pressed="' + (r === 0) + '"><i class="ss-led ss-rb-power" data-rb-focus-led="' + r + '" aria-hidden="true"></i><span>' + E(R.name) + '</span><output class="ss-rb-pattag" data-rb-out="patlabel:' + r + '">A1</output></button>').join('') +
             '</div>' +
-            '<div class="ss-rb-seg ss-rb-layout-tabs" role="group" aria-label="RB-338 Layout">' +
-            '<button type="button" data-rb-layout="focus" aria-pressed="true">' + E(tr('rb_view_focus')) + '</button>' +
-            '<button type="button" data-rb-layout="rack" aria-pressed="false">' + E(tr('rb_view_rack')) + '</button>' +
-            '</div>' +
-            '</div>';
-        const topDock = '<div class="ss-rb-topdock">' + toolbar + transport + viewbar + '</div>';
+            '<p class="ss-rb-foot"><span>' + E(tr('rb_license')) + '</span> <a href="/js/vendor/rb338/LICENSES.md" target="_blank" rel="noopener noreferrer">GPL-3.0</a> ' +
+            '<a href="/js/vendor/rb338/sources.zip" download>' + E(tr('rb_source')) + '</a></p></div>';
 
         // ---- rows ----------------------------------------------------------------------------
         const patternPlate = r => {
-            const R = ROWS[r], sec = R.section, n = r + 1;
-            return '<div class="ss-rb-plate ss-rb-pattern" role="group" aria-label="' + E(R.name + ' PATTERN') + '">' + title('PATTERN') +
-                '<div class="ss-rb-prow">' + key(sec + '.on', 'ON', R.name, { aria: tr('rb_row_on'), cls: 'is-on' }) +
+            const R = ROWS[r], sec = R.section;
+            return '<div class="ss-plate is-rack ss-rb-pattern" role="group" aria-label="' + E(R.name + ' PATTERN') + '">' + title('PATTERN') +
+                '<div class="ss-rb-patbody">' +
+                '<div class="ss-rb-prow"><output class="ss-lcd ss-rb-patlcd" data-rb-out="patlabel:' + r + '" aria-label="' + E(R.name + ' PATTERN') + '">A1</output>' + key(sec + '.on', 'ON', R.name, { aria: tr('rb_row_on'), cls: 'is-on' }) + '</div>' +
                 '<span class="ss-rb-banks" role="group" aria-label="' + E(R.name + ' ' + tr('rb_bank')) + '">' +
-                BANKS.map((b, i) => '<button type="button" data-rb-act="bank" data-row="' + r + '" data-bank="' + i + '" aria-pressed="false" aria-label="' + E(R.name + ' ' + tr('rb_bank') + ' ' + b) + '">' + b + '</button>').join('') + '</span></div>' +
+                BANKS.map((b, i) => '<button type="button" class="ss-key is-small ss-rb-bank" data-rb-act="bank" data-row="' + r + '" data-bank="' + i + '" aria-pressed="false" aria-label="' + E(R.name + ' ' + tr('rb_bank') + ' ' + b) + '">' + b + '</button>').join('') + '</span>' +
                 '<span class="ss-rb-pbtns" role="group" data-rb="' + sec + '.pattern" aria-label="' + E(R.name + ' PATTERN') + '">' +
-                [1, 2, 3, 4, 5, 6, 7, 8].map(b => '<button type="button" data-rb-value="' + b + '" aria-pressed="false" aria-label="' + E(R.name + ' PATTERN ' + b) + '">' + b + '</button>').join('') + '</span>' +
-                '<div class="ss-rb-prow">' + key(sec + '.shuffle', 'SHUFFLE', R.name) + lcd(sec + '.steps', 'STEPS', R.name + ' STEPS', { init: '16', cls: 'is-steps' }) + '</div></div>';
+                [1, 2, 3, 4, 5, 6, 7, 8].map(b => '<button type="button" class="ss-key ss-rb-pbtn" data-rb-value="' + b + '" aria-pressed="false" aria-label="' + E(R.name + ' PATTERN ' + b) + '">' + b + '</button>').join('') + '</span>' +
+                '<div class="ss-rb-prow">' + key(sec + '.shuffle', 'SHUFFLE', R.name, { cls: 'is-shuffle' }) + '</div>' +
+                stepper(sec + '.steps', 'STEPS', R.name + ' STEPS', '16') + '</div></div>';
         };
         const stepStrip = (r, drum) => {
             const R = ROWS[r];
             let h = '<div class="ss-rb-steps' + (drum ? ' is-drum' : '') + '" role="group" aria-label="' + E(R.name + ' STEPS') + '" data-row="' + r + '">';
             for (let i = 0; i < 16; i++) {
-                h += '<button type="button" class="ss-rb-step" data-rb-act="step" data-row="' + r + '" data-step="' + i + '" data-g="' + (i >> 2) + '" aria-pressed="false" aria-label="' + E(R.name + ' STEP ' + (i + 1)) + '"><i class="ss-rb-led" aria-hidden="true"></i><span>' + (i + 1) + '</span></button>';
+                h += '<button type="button" class="ss-key ss-rb-step" data-rb-act="step" data-row="' + r + '" data-step="' + i + '" data-g="' + (i >> 2) + '" aria-pressed="false" aria-label="' + E(R.name + ' STEP ' + (i + 1)) + '">' +
+                    led() + (drum ? '' : '<b class="ss-rb-stepnote" aria-hidden="true"></b><span class="ss-rb-marks" aria-hidden="true"><i class="ss-rb-oct"></i><em>AC</em></span>') +
+                    '<span class="ss-rb-stepno">' + (i + 1) + '</span></button>';
             }
             return h + '</div>';
         };
         const device303 = r => {
             const R = ROWS[r], p = R.prefix;
-            const noteKeys = NOTE_NAMES.map((nm, i) => '<button type="button" class="ss-rb-note" data-rb-act="note" data-row="' + r + '" data-note="' + i + '"' + (nm.length === 2 && nm[1] === '#' ? ' data-black' : '') + ' aria-pressed="false" aria-label="' + E(R.name + ' NOTE ' + nm) + '">' + E(nm) + '</button>').join('');
+            const noteKeys = NOTE_NAMES.map((nm, i) => '<button type="button" class="ss-key is-small ss-rb-note" data-rb-act="note" data-row="' + r + '" data-note="' + i + '"' + (nm.length === 2 && nm[1] === '#' ? ' data-black' : '') + ' aria-pressed="false" aria-label="' + E(R.name + ' NOTE ' + nm) + '">' + E(nm) + '</button>').join('');
             const flag = (f, sil) => act('flag', sil, R.name + ' ' + sil, ' data-row="' + r + '" data-flag="' + f + '"');
-            return '<div class="ss-rb-plate ss-rb-device ss-rb-d303" role="group" aria-label="' + E(R.name) + '">' + title(R.name) +
-                '<div class="ss-rb-knobs">' + ctl(p + '.tune', 'TUNE', R.name) + ctl(p + '.cutoff', 'CUTOFF', R.name) + ctl(p + '.reso', 'RESO', R.name) +
-                ctl(p + '.envmod', 'ENV MOD', R.name) + ctl(p + '.decay', 'DECAY', R.name) + ctl(p + '.accent', 'ACCENT', R.name) +
-                seg(p + '.wave', 'WAVEFORM', R.name, ['SAW', 'SQR'], { cls: 'is-wave' }) + '</div>' +
+            const knob = (name, sil) => ctl(p + '.' + name, sil, R.name);
+            return '<div class="ss-plate is-rack ss-rb-device ss-rb-d303" role="group" aria-label="' + E(R.name) + '">' + title(R.name, 'BASS LINE') +
+                '<div class="ss-rb-knobs">' + knob('tune', 'TUNE') + knob('cutoff', 'CUTOFF') + knob('reso', 'RESO') + knob('envmod', 'ENV MOD') + knob('decay', 'DECAY') + knob('accent', 'ACCENT') +
+                '<span class="ss-rb-wavebox"><span class="ss-eng ss-rb-sil">WAVEFORM</span>' + seg(p + '.wave', 'WAVEFORM', R.name, ['SAW', 'SQR'], { cls: 'is-wave' }) + '</span></div>' +
                 stepStrip(r, false) +
                 '<div class="ss-rb-editor" data-row="' + r + '">' +
-                '<span class="ss-rb-lcdbox is-edit"><span class="ss-rb-sil">STEP</span><span class="ss-rb-lcdrow"><output class="ss-rb-lcd" data-rb-out="edit:' + r + '" aria-label="' + E(R.name + ' EDIT STEP') + '">01</output></span></span>' +
+                '<span class="ss-rb-stepper is-edit"><span class="ss-eng ss-rb-sil">STEP</span><output class="ss-lcd ss-rb-lcd" data-rb-out="edit:' + r + '" aria-label="' + E(R.name + ' EDIT STEP') + '">01</output></span>' +
                 '<div class="ss-rb-notes" role="group" aria-label="' + E(R.name + ' NOTES') + '">' + noteKeys + '</div>' +
                 '<div class="ss-rb-flags">' + flag('down', 'DOWN') + flag('up', 'UP') + flag('accent', 'ACCENT') + flag('slide', 'SLIDE') + '</div>' +
                 '<div class="ss-rb-edits">' +
-                '<button type="button" class="ss-rb-key is-notepause" data-rb-act="note_pause" data-row="' + r + '" aria-label="' + E(R.name + ' NOTE/PAUSE') + '"><i class="ss-rb-led is-note" aria-hidden="true"></i><span>NOTE</span><i class="ss-rb-led is-rest" aria-hidden="true"></i><span>REST</span></button>' +
+                '<button type="button" class="ss-key is-small ss-rb-key is-notepause" data-rb-act="note_pause" data-row="' + r + '" aria-pressed="false" aria-label="' + E(R.name + ' NOTE/PAUSE') + '">' + led('is-note') + '<span>NOTE</span>' + led('is-rest', 'amber') + '<span>REST</span></button>' +
                 act('back', 'BACK', R.name + ' BACK', ' data-row="' + r + '"') + act('step_next', 'STEP', R.name + ' STEP', ' data-row="' + r + '"') +
                 act('pitch', 'PITCH MODE', R.name + ' PITCH MODE', ' data-row="' + r + '"') + act('clear', 'CLEAR', R.name + ' CLEAR', ' data-row="' + r + '"') +
                 '</div></div></div>';
@@ -176,56 +197,58 @@
                     if (!c) continue;
                     // value 0 plays the upper label (LC, MC, HC, CL, MA), non-zero the lower legend (ui_spec section 6)
                     if (c.kind === 'switch') inner += seg(c.id, c.label, R.name, c.label.split('/').reverse(), { cls: 'is-slot' });
-                    else inner += ctl(c.id, c.label.replace(/^\S+\s*/, '') || 'LEVEL', R.name, { aria: c.label, cls: c.level && is808 ? 'is-level' : '' });
+                    else inner += ctl(c.id, c.label.replace(/^\S+\s*/, '') || 'LEVEL', R.name, { aria: c.label, size: 's', cls: c.level && is808 ? 'is-level' : '' });
                 }
-                return '<div class="ss-rb-grp" data-rb-grp-row="' + r + '" data-rb-grp-inst="' + insts.join(',') + '" role="group" aria-label="' + E(R.name + ' ' + name) + '"><span class="ss-rb-grptitle">' + E(name) + '</span><div class="ss-rb-grpknobs">' + inner + '</div></div>';
+                return '<div class="ss-rb-grp" data-rb-grp-row="' + r + '" data-rb-grp-inst="' + insts.join(',') + '" role="group" aria-label="' + E(R.name + ' ' + name) + '"><span class="ss-eng ss-rb-grptitle">' + E(name) + '</span>' + inner + '</div>';
             }).join('');
             const flam = is808 ? '' : key(p + '.flam', 'FLAM', R.name, { cls: 'is-flam' });
-            const leg = legend.map((l, i) => '<button type="button" data-rb-act="inst" data-row="' + r + '" data-inst="' + i + '" aria-pressed="false" aria-label="' + E(R.name + ' ' + l) + '">' + E(l) + '</button>').join('');
-            return '<div class="ss-rb-plate ss-rb-device ss-rb-ddrum ' + (is808 ? 'is-808' : 'is-909') + '" role="group" aria-label="' + E(R.name) + '">' + title(R.name) +
-                '<div class="ss-rb-groups">' + grp + '</div>' +
-                '<div class="ss-rb-legendrow"><span class="ss-rb-legend" role="group" aria-label="' + E(R.name + ' INSTRUMENT') + '">' + leg + '</span>' + flam + '</div>' +
+            const leg = legend.map((l, i) => '<button type="button" class="ss-key is-small ss-rb-inst" data-rb-act="inst" data-row="' + r + '" data-inst="' + i + '" aria-pressed="false" aria-label="' + E(R.name + ' ' + l) + '">' + E(l) + '</button>').join('');
+            return '<div class="ss-plate is-rack ss-rb-device ss-rb-ddrum ' + (is808 ? 'is-808' : 'is-909') + '" role="group" aria-label="' + E(R.name) + '">' +
+                '<div class="ss-rb-groups" data-cols="' + groups.length + '">' + grp + '</div>' +
+                '<div class="ss-rb-legendrow"><h4 class="ss-rb-title">' + E(R.name) + '</h4><span class="ss-rb-legend" role="group" aria-label="' + E(R.name + ' INSTRUMENT') + '">' + leg + '</span>' + flam + '</div>' +
                 stepStrip(r, true) + '</div>';
         };
         const channel = r => {
             const R = ROWS[r], c = r + 1, id = 'mixer' + c;
-            return '<div class="ss-rb-plate ss-rb-channel" data-row="' + r + '" data-kind="' + (r < 2 ? '303' : r === 2 ? '808' : '909') + '" role="group" aria-label="' + E(R.name + ' MIXER') + '">' +
-                '<button type="button" class="ss-rb-chfocus" data-rb-focus="' + r + '" title="' + E(R.name) + '"><i class="ss-rb-led" aria-hidden="true"></i><span>CH ' + c + ' · ' + E(R.name.replace('TB-303 ', '303 ').replace('TR-', '')) + '</span><output class="ss-rb-pattag" data-rb-out="patlabel:' + r + '">A1</output></button>' +
+            return '<div class="ss-plate ss-rb-channel" data-row="' + r + '" data-kind="' + kindOf(r) + '" role="group" aria-label="' + E(R.name + ' MIXER') + '">' +
+                '<button type="button" class="ss-key is-small ss-rb-chfocus" data-rb-focus="' + r + '" title="' + E(R.name) + '">' + led() + '<span>CH ' + c + ' · ' + E(R.name.replace('TB-303 ', '303 ').replace('TR-', '')) + '</span><output class="ss-rb-pattag" data-rb-out="patlabel:' + r + '">A1</output></button>' +
+                '<div class="ss-rb-chleft">' +
                 '<div class="ss-rb-chtop">' + key(id + '.mute', 'ON', R.name, { aria: 'CH ' + c + ' ON', cls: 'is-on' }) + key(id + '.dist', 'DIST', R.name) + '</div>' +
-                '<div class="ss-rb-chfader">' + ctl(id + '.level', 'LEVEL', R.name, { kind: 'vfader', def: 100, cls: 'is-mixer' }) + meter(id + '.meter', 'v') + '</div>' +
-                '<div class="ss-rb-chknobs">' + ctl(id + '.pan', 'PAN', R.name, { cls: 'is-small' }) + ctl(id + '.delay', 'DELAY', R.name, { cls: 'is-small', def: 0 }) + '</div>' +
-                '<div class="ss-rb-chfx">' + key('mixer.pcf_id', 'PCF', R.name, { value: c, cls: 'is-radio' }) + key('mixer.comp_id', 'COMP', R.name, { value: c + 1, cls: 'is-radio' }) + '</div></div>';
+                '<div class="ss-rb-chknobs">' + ctl(id + '.pan', 'PAN', R.name, { size: 's' }) + ctl(id + '.delay', 'DELAY', R.name, { size: 's', def: 0 }) + '</div>' +
+                '<div class="ss-rb-chfx">' + key('mixer.pcf_id', 'PCF', R.name, { value: c, cls: 'is-radio', tone: 'amber' }) + key('mixer.comp_id', 'COMP', R.name, { value: c + 1, cls: 'is-radio', tone: 'amber' }) + '</div></div>' +
+                '<div class="ss-rb-chfader">' + ctl(id + '.level', 'LEVEL', R.name, { kind: 'vfader', def: 100, size: 's', cls: 'is-mixer' }) + meter(id + '.meter', 'v') + '</div></div>';
         };
-        const rows = ROWS.map((R, r) => '<div class="ss-rb-row" data-row="' + r + '" data-kind="' + (r < 2 ? '303' : r === 2 ? '808' : '909') + '">' +
+        const rows = ROWS.map((R, r) => '<div class="ss-rb-row" data-row="' + r + '" data-kind="' + kindOf(r) + '">' +
             patternPlate(r) + (r < 2 ? device303(r) : deviceDrum(r)) + channel(r) + '</div>').join('');
 
         // ---- effects column ------------------------------------------------------------------
-        const fxHead = (name, id) => '<div class="ss-rb-fxhead">' + title(name) + meter(id + '.meter', 'h') + '</div>';
-        const master = '<div class="ss-rb-plate ss-rb-fx ss-rb-master" role="group" aria-label="MASTER">' + title('MASTER') +
-            '<div class="ss-rb-masterbody">' + meter('master.meter_l', 'v') + ctl('master.fader', 'LEVEL', 'MASTER', { kind: 'vfader', def: 100, cls: 'is-mixer' }) + meter('master.meter_r', 'v') + '</div>' +
-            key('mixer.comp_id', 'COMP', 'MASTER', { value: 1, cls: 'is-radio' }) + '</div>';
-        const fxTabs = '<div class="ss-rb-fxtabs" role="tablist" aria-label="Effects">' +
-            [['pcf', 'PCF'], ['delay', 'DELAY'], ['dist', 'DIST'], ['comp', 'COMP']].map(([fid, lbl]) => '<button type="button" role="tab" class="ss-rb-key ss-rb-fxtab" data-rb-fxtab="' + fid + '" aria-pressed="' + (fid === 'pcf') + '"><i class="ss-rb-led" data-rb-fxled="' + fid + '" aria-hidden="true"></i><span>' + lbl + '</span></button>').join('') +
+        const fxHead = (name, id) => '<div class="ss-plate-head ss-rb-head ss-rb-fxhead"><h4 class="ss-rb-title">' + E(name) + '</h4>' + meter(id + '.meter', 'h') + '</div>';
+        const master = '<div class="ss-plate is-rack ss-rb-fx ss-rb-master" role="group" aria-label="MASTER">' + title('MASTER') +
+            '<div class="ss-rb-masterbody"><div class="ss-rb-masterfader">' + meter('master.meter_l', 'v') + ctl('master.fader', 'LEVEL', 'MASTER', { kind: 'vfader', def: 100, cls: 'is-mixer' }) + meter('master.meter_r', 'v') + '</div>' +
+            '<div class="ss-rb-masterside">' + ctl('transport.shuffle', 'SHUFFLE', '', { aria: tr('rb_shuffle'), def: 0 }) +
+            key('mixer.comp_id', 'COMP', 'MASTER', { value: 1, cls: 'is-radio', tone: 'amber' }) +
+            '<button type="button" class="ss-key is-small ss-rb-key is-vintage" data-action="rb-vintage" data-rb="song.vintage" aria-pressed="false">' + led() + '<span>' + E(tr('rb_vintage')) + '</span></button></div></div></div>';
+        const fxTabs = '<div class="ss-seg ss-rb-fxtabs" role="tablist" aria-label="Effects">' +
+            [['pcf', 'PCF'], ['delay', 'DELAY'], ['dist', 'DIST'], ['comp', 'COMP']].map(([fid, lbl]) => '<button type="button" role="tab" class="ss-rb-fxtab" data-rb-fxtab="' + fid + '" aria-pressed="' + (fid === 'pcf') + '"><i class="ss-led" data-rb-fxled="' + fid + '" aria-hidden="true"></i><span>' + lbl + '</span></button>').join('') +
             '</div>';
-        const pcf = '<div class="ss-rb-plate ss-rb-fx ss-rb-pcf" data-fx-panel="pcf" role="group" aria-label="PCF">' + fxHead('PCF', 'pcf') +
-            '<div class="ss-rb-fxrow">' + key('pcf.on', 'ON', 'PCF', { cls: 'is-on' }) + seg('pcf.mode', 'BP/LP', 'PCF', ['BP', 'LP']) + lcd('pcf.pattern', 'WAVE', 'PCF WAVE', { init: '00', cls: 'is-steps' }) + '</div>' +
-            '<div class="ss-rb-faders">' + ctl('pcf.freq', 'FREQ', 'PCF', { kind: 'vfader', cls: 'is-pcf' }) + ctl('pcf.q', 'Q', 'PCF', { kind: 'vfader', cls: 'is-pcf' }) +
-            ctl('pcf.amt', 'AMT', 'PCF', { kind: 'vfader', cls: 'is-pcf' }) + ctl('pcf.dec', 'DEC', 'PCF', { kind: 'vfader', cls: 'is-pcf' }) + '</div></div>';
-        const delay = '<div class="ss-rb-plate ss-rb-fx ss-rb-delay" data-fx-panel="delay" role="group" aria-label="DELAY">' + fxHead('DELAY', 'delay') +
-            '<div class="ss-rb-fxrow">' + key('delay.on', 'ON', 'DELAY', { cls: 'is-on' }) + lcd('delay.steps', 'STEPS', 'DELAY STEPS', { init: '00', cls: 'is-steps' }) + seg('delay.triplet', 'TRIPLET/16TH', 'DELAY', ['TRIP', '16TH']) + '</div>' +
-            '<div class="ss-rb-knobs">' + ctl('delay.feedback', 'F.BACK', 'DELAY') + ctl('delay.pan', 'PAN', 'DELAY') + '</div></div>';
-        const dist = '<div class="ss-rb-plate ss-rb-fx ss-rb-dist" data-fx-panel="dist" role="group" aria-label="DIST">' + fxHead('DIST', 'dist') +
+        const plate = (cls, name, label) => '<div class="ss-plate is-rack ss-rb-fx ss-rb-' + cls + '" data-fx-panel="' + cls + '" role="group" aria-label="' + label + '">';
+        const pcf = plate('pcf', 'PCF', 'PCF') + fxHead('PCF', 'pcf') +
+            '<div class="ss-rb-fxrow">' + key('pcf.on', 'ON', 'PCF', { cls: 'is-on' }) + seg('pcf.mode', 'BP/LP', 'PCF', ['BP', 'LP']) + stepper('pcf.pattern', 'WAVE', 'PCF WAVE', '00') + '</div>' +
+            '<div class="ss-rb-faders">' + ['freq', 'q', 'amt', 'dec'].map(n => ctl('pcf.' + n, n.toUpperCase(), 'PCF', { kind: 'vfader', size: 's', cls: 'is-pcf' })).join('') + '</div></div>';
+        const delay = plate('delay', 'DELAY', 'DELAY') + fxHead('DELAY', 'delay') +
+            '<div class="ss-rb-fxrow">' + key('delay.on', 'ON', 'DELAY', { cls: 'is-on' }) + seg('delay.triplet', 'TRIPLET/16TH', 'DELAY', ['TRIP', '16TH']) + stepper('delay.steps', 'STEPS', 'DELAY STEPS', '00') + '</div>' +
+            '<div class="ss-rb-fxknobs">' + ctl('delay.feedback', 'F.BACK', 'DELAY') + ctl('delay.pan', 'PAN', 'DELAY') + '</div></div>';
+        const dist = plate('dist', 'DIST', 'DIST') + fxHead('DIST', 'dist') +
             '<div class="ss-rb-fxrow">' + key('dist.on', 'ON', 'DIST', { cls: 'is-on' }) + '</div>' +
-            '<div class="ss-rb-knobs">' + ctl('dist.amount', 'AMOUNT', 'DIST') + ctl('dist.shape', 'SHAPE', 'DIST') + '</div></div>';
-        const comp = '<div class="ss-rb-plate ss-rb-fx ss-rb-comp" data-fx-panel="comp" role="group" aria-label="COMP">' + fxHead('COMP', 'comp') +
+            '<div class="ss-rb-fxknobs">' + ctl('dist.amount', 'AMOUNT', 'DIST') + ctl('dist.shape', 'SHAPE', 'DIST') + '</div></div>';
+        const comp = plate('comp', 'COMP', 'COMP') + fxHead('COMP', 'comp') +
             '<div class="ss-rb-fxrow">' + key('comp.on', 'ON', 'COMP', { cls: 'is-on' }) + '</div>' +
-            '<div class="ss-rb-knobs">' + ctl('comp.ratio', 'RATIO', 'COMP') + ctl('comp.threshold', 'THRES', 'COMP') + '</div>' +
-            '<div class="ss-rb-grrow"><span class="ss-rb-sil">GR</span>' + meter('comp.gr', 'g') + '</div></div>';
+            '<div class="ss-rb-fxknobs">' + ctl('comp.ratio', 'RATIO', 'COMP') + ctl('comp.threshold', 'THRES', 'COMP') + '</div>' +
+            '<div class="ss-rb-grrow"><span class="ss-eng ss-rb-sil">GR</span>' + meter('comp.gr', 'g') + '</div></div>';
 
-        const foot = '<footer class="ss-rb-foot"><span>' + E(tr('rb_license')) + '</span> <a href="/js/vendor/rb338/LICENSES.md" target="_blank" rel="noopener noreferrer">GPL-3.0</a> ' +
-            '<a href="/js/vendor/rb338/sources.zip" download>' + E(tr('rb_source')) + '</a></footer>';
-        return '<div class="ss-rb-loading" role="status"><i class="ss-rb-led is-on" aria-hidden="true"></i><span data-rb-loadtext>' + E(tr('rb_loading')) + '</span></div>' +
-            '<div class="ss-rb-rack">' + topDock + rows + '<div class="ss-rb-fxcol" role="group" aria-label="EFFECTS">' + master + fxTabs + pcf + delay + dist + comp + '</div>' + foot + '</div>';
+        return transport + bar +
+            '<div class="ss-rb-stage"><div class="ss-rb-loading" role="status">' + led('is-lit', 'amber') + '<span data-rb-loadtext>' + E(tr('rb_loading')) + '</span></div>' +
+            '<div class="ss-rb-rack">' + viewbar + rows + '<div class="ss-rb-fxcol" role="group" aria-label="EFFECTS">' + master + fxTabs + pcf + delay + dist + comp + '</div></div></div>';
     }
 
     // ---- panel ----------------------------------------------------------------------------------
@@ -260,7 +283,7 @@
         const actions = Object.create(null); // toolbar data-action -> handler (T9/T11 fill these)
         const behaviours = Object.create(null); // data-rb-act -> (button, event) (T8 fills these)
         const hooks = {}; // ready/loaded/saved/crash/modified/activate/leave: later tasks subscribe
-        const bindings = { ranges: [], pressed: [], outs: [], meters: [], songOnly: [], steps: [] };
+        const bindings = { ranges: [], pressed: [], outs: [], vals: [], meters: [], songOnly: [], steps: [] };
 
         // T8/T9 state
         let keyMode = 'synth', exportBars = 4, layoutMode = 'focus', fxTab = 'pcf';
@@ -273,6 +296,7 @@
 
         if (!section) return { activate() {}, stop() {}, isPlaying: () => false, dispose() {} };
         section.classList.add('ss-rb338-workbench');
+        section.dataset.kit = '';
         section.dataset.rbState = 'idle';
         section.innerHTML = rackMarkup(M, tr, E);
         section.tabIndex = -1; // a click on the bare rack focuses it, so the keys know which window is meant
@@ -432,7 +456,7 @@
             if (withRestart && !b) {
                 b = document.createElement('button');
                 b.type = 'button';
-                b.className = 'ss-rb-tool';
+                b.className = 'ss-key is-small';
                 b.dataset.rbRestart = '';
                 b.textContent = tr('rb_restart');
                 bar.appendChild(b);
@@ -587,13 +611,15 @@
             $$('[data-rb-act=note_pause]').forEach(b => { const r = Number(b.dataset.row); addPressed(b, () => mirror[stepOf(r) + 5] === 0); });
             // displays
             $$('output[data-rb-out]').forEach(out => bindings.outs.push({ el: out, id: out.dataset.rbOut }));
+            // knob and fader values
+            $$('[data-rb-val]').forEach(el => bindings.vals.push({ el, id: el.dataset.rbVal, input: el.parentElement.querySelector('input') }));
             // meters
             $$('[data-rb-meter]').forEach(el => bindings.meters.push({ el, id: el.dataset.rbMeter, kind: el.dataset.kind, segs: Array.from(el.children), lit: -1 }));
             // song-mode only controls
             $$('[data-rb-act=transport]').forEach(b => { if (SONG_ONLY.indexOf(b.dataset.name) >= 0) bindings.songOnly.push(b); });
             $$('[data-rb-repeat]').forEach(b => { if (/^transport\.(position|loop_start|loop_end)$/.test(b.dataset.rbRepeat)) bindings.songOnly.push(b); });
             // step buttons
-            $$('.ss-rb-step').forEach(b => bindings.steps.push({ el: b, row: Number(b.dataset.row), step: Number(b.dataset.step) }));
+            $$('.ss-rb-step').forEach(b => bindings.steps.push({ el: b, row: Number(b.dataset.row), step: Number(b.dataset.step), note: $('.ss-rb-stepnote', b), label: b.getAttribute('aria-label') }));
         }
         bind();
 
@@ -604,7 +630,8 @@
             const so = base + M.stepIndex(r, i, 0);
             let s = i >= len ? 'out' : '';
             if (r < 2) {
-                if (mirror[so + 5] === 0) s += ' on' + (mirror[so + 2] ? ' acc' : '') + (mirror[so + 1] ? ' sl' : '');
+                if (mirror[so + 5] === 0) s += ' on' + (mirror[so + 2] ? ' acc' : '') + (mirror[so + 1] ? ' sl' : '') +
+                    (mirror[so + 3] ? ' up' : '') + (mirror[so + 4] ? ' dn' : '') + ' n' + mirror[so];
                 if (i === rows[r].editStep) s += ' edit';
             } else {
                 const v = mirror[so + rows[r].inst];
@@ -612,6 +639,20 @@
             }
             if (snap && snap.playing && snap.playStep[r] === i && snap.playingPattern[r] === p) s += ' run';
             return s;
+        }
+        // Pan knobs read as left / centre / right; every other knob shows its 0..127 value.
+        function valText(id, value) {
+            if (!/\.pan$/.test(id)) return String(value);
+            const d = value - 64;
+            return d === 0 ? 'C' : (d < 0 ? 'L' : 'R') + Math.abs(d);
+        }
+        function renderValues() {
+            for (const v of bindings.vals) setText(v.el, valText(v.id, Number(v.input.value)));
+        }
+        // The note printed on a 303 step key; a rest shows a dash.
+        function stepNote(state) {
+            const m = / n(\d+)/.exec(state);
+            return m ? NOTE_NAMES[clamp(Number(m[1]), 0, 12)] : '–';
         }
         function outText(id) {
             if (id === 'transport.tempo') return pad(M.tempoDisplay(transport), 3);
@@ -667,6 +708,7 @@
             }
             for (const b of bindings.pressed) setPressed(b.el, !!b.test());
             for (const out of bindings.outs) setText(out.el, outText(out.id));
+            renderValues();
             const songMode = transport.songMode;
             for (const b of bindings.songOnly) { const d = !songMode; if (b._d !== d) { b._d = d; b.disabled = d; } }
             for (const s of bindings.steps) {
@@ -674,6 +716,12 @@
                 if (s.el._s === st) continue;
                 s.el._s = st;
                 s.el.dataset.s = st;
+                if (s.note) {
+                    const words = st.split(' '), has = w => words.includes(w);
+                    setText(s.note, stepNote(st));
+                    s.el.setAttribute('aria-label', s.label + (has('on') ? ' ' + stepNote(st) + (has('up') ? ' UP' : '') + (has('dn') ? ' DOWN' : '') +
+                        (has('acc') ? ' ACCENT' : '') + (has('sl') ? ' SLIDE' : '') : ' REST'));
+                }
                 setPressed(s.el, / on/.test(' ' + st));
             }
             const rowEls = section._rows || (section._rows = $$('.ss-rb-row'));
@@ -686,7 +734,7 @@
                 setPressed(b, r === focusRow);
                 const led = b._led || (b._led = $('[data-rb-focus-led]', b));
                 const on = !!getVal(M.ROW_LAYOUT[r].section + '.on');
-                if (led && led._on !== on) { led._on = on; led.classList.toggle('is-on', on); }
+                if (led && led._on !== on) { led._on = on; led.classList.toggle('is-lit', on); }
             });
             const layoutBtns = section._lbtns || (section._lbtns = $$('[data-rb-layout]'));
             layoutBtns.forEach(b => setPressed(b, b.dataset.rbLayout === layoutMode));
@@ -696,7 +744,7 @@
                 setPressed(b, id === fxTab);
                 const led = b._led || (b._led = $('[data-rb-fxled]', b));
                 const on = !!getVal(id + '.on');
-                if (led && led._on !== on) { led._on = on; led.classList.toggle('is-on', on); }
+                if (led && led._on !== on) { led._on = on; led.classList.toggle('is-lit', on); }
             });
             const grpEls = section._grps || (section._grps = $$('.ss-rb-grp[data-rb-grp-inst]').map(el => ({ el, r: Number(el.dataset.rbGrpRow), insts: el.dataset.rbGrpInst.split(',').map(Number) })));
             for (const g of grpEls) {
@@ -718,12 +766,16 @@
 
         // ---- events ----------------------------------------------------------------------------
         const on = (target, type, fn, opts) => target.addEventListener(type, fn, Object.assign({ signal: sig }, opts));
+        // The File menu of the device bar; position, Escape, outside click and focus return come from the frame.
+        const Shell = root.SynthStudioShell, fileKey = $('[data-rb-file]');
+        if (Shell && Shell.menu && fileKey && section.closest && section.closest('.ss-app')) Shell.menu(fileKey, $('[data-rb-filemenu]'), { signal: sig });
         // knobs and faders (the Controls upgrade dispatches input/change on the native range)
         on(section, 'input', e => {
             const t = e.target;
             if (!t || t.type !== 'range' || !t.dataset.rb) return;
             held.add(t.dataset.rb);
             setControl(t.dataset.rb, Number(t.value));
+            renderValues();
         });
         on(section, 'change', e => { const t = e.target; if (t && t.type === 'range' && t.dataset.rb) held.delete(t.dataset.rb); });
         on(section, 'pointerdown', e => {
@@ -791,6 +843,7 @@
                 return;
             }
             if (b.dataset.rbRestart !== undefined) { restart(); return; }
+            if (b.dataset.rbMenu === 'save') { if (actions['rb-save']) actions['rb-save'](); return; }
             if (b.dataset.rbRepeat !== undefined) { if (e.detail === 0) bump(b.dataset.rbRepeat, Number(b.dataset.dir)); return; }
             if (b.dataset.rbAct) { runAct(b.dataset.rbAct, b, e); return; }
             if (b.dataset.rb !== undefined) {
@@ -1009,7 +1062,7 @@
                 renderAll();
                 break;
             }
-            case 'scroll': section.scrollTop += a.delta * Math.max(80, section.clientHeight * 0.85); break;
+            case 'scroll': { const stage = $('.ss-rb-stage') || section; stage.scrollTop += a.delta * Math.max(80, stage.clientHeight * 0.85); break; }
             case 'pattern': selectPattern(a.row, M.patternIndex(rows[a.row].bank, a.button)); break;
             case 'note303': press303(focusRow, 'key' + a.note); break;
             case 'step303': press303(focusRow, a.name); break;
@@ -1037,7 +1090,7 @@
             const combo = e.ctrlKey || e.metaKey;
             if (combo && !section.contains(ae)) return;
             if (typing(t)) return;
-            if (t && t.closest && t.closest('dialog, [role=dialog], [aria-modal=true]')) return;
+            if (t && t.closest && t.closest('dialog, [role=dialog], [role=menu], [aria-modal=true]')) return;
             if (t && t.type === 'range' && /^(Arrow|Page|Home|End)/.test(e.code)) return;
             if ((e.code === 'Space' || e.code === 'Enter') && nativeActivation(t)) return;
             const a = M.keyAction(e.code, { shift: e.shiftKey, ctrl: combo, mode: keyMode, focusRow, playing: transport.playing, bare: !focusable(t) });
@@ -1058,7 +1111,7 @@
                 b.title = label;
                 b.setAttribute('aria-label', tr('rb_keys') + ': ' + label);
                 const sp = b.querySelector('span');
-                if (sp) sp.textContent = label;
+                if (sp) sp.textContent = tr(keyMode === 'patterns' ? 'rb_keys_short_patterns' : 'rb_keys_short_synth');
             }
         }
 
@@ -1438,10 +1491,27 @@
             const st = $('[data-rb-docstate]');
             if (st) {
                 const name = titleLock || (info && info.title ? String(info.title) : '') || docName;
-                setText(st, (name ? name + ' \u00b7 ' : '') + (modified ? tr('rb_unsaved') : autoSavedAt ? tr('rb_autosaved') : ''));
+                // a song with its own title shows it in the plate beside; the file name only stands in for it
+                const own = info && info.title && !titleLock ? '' : name;
+                const state = modified ? tr('rb_unsaved') : autoSavedAt ? tr('rb_autosaved') : '';
+                // the name may be cut short, the state never: two lines with a separator only screen readers get
+                const key = own + '\n' + state;
+                if (st._k !== key) {
+                    st._k = key;
+                    st.innerHTML = (own ? '<span class="ss-rb-docname">' + E(own) + '</span>' : '') +
+                        (own && state ? '<span class="ss-rb-docsep"> \u00b7 </span>' : '') +
+                        (state ? '<span class="ss-rb-docflag">' + E(state) + '</span>' : '');
+                }
+                st.title = [name, state].filter(Boolean).join(' \u00b7 ');
             }
+            const head = $('.ss-rb-modtitle');
+            if (head && head.hidden !== !!titleLock) head.hidden = !!titleLock;
+            const lamp = $('[data-rb-saveled]');
+            if (lamp && lamp._m !== modified) { lamp._m = modified; lamp.dataset.tone = modified ? 'amber' : ''; lamp.classList.add('is-lit'); }
             const bars = $('[data-rb-bars]');
             if (bars && bars._v !== exportBars) { bars._v = exportBars; bars.value = String(exportBars); }
+            // a song export takes the song's own length
+            if (bars && bars.disabled !== (section.dataset.rbMode === 'song')) bars.disabled = section.dataset.rbMode === 'song';
         }
         on(section, 'change', e => {
             const t = e.target;

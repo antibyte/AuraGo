@@ -105,8 +105,8 @@
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, .9), 0 0 0 1px rgba(0, 0, 0, .55), 0 1px 0 1px var(--ss-well-hi);
 }
 .ss-app .ss-rb-pattag { min-width: 28px; padding: 3px 4px; border-radius: 3px; font: 600 11px/1 var(--ss-mono-font); text-align: center; color: var(--ss-lcd); background: var(--ss-glass); box-shadow: inset 0 1px 3px #000; text-shadow: none; }
-.ss-app .ss-rb-foot { min-width: 0; margin: 0; overflow: hidden; font: 400 11px/16px var(--ss-font); text-align: right; white-space: nowrap; text-overflow: ellipsis; color: #a2abb5; }
-.ss-app .ss-rb338-workbench[data-rb-layout] .ss-rb-foot a { color: color-mix(in srgb, var(--ss-accent) 45%, #fff); }
+.ss-app .ss-rb-foot { min-width: 0; margin: 0; overflow: hidden; font: 400 11px/16px var(--ss-font); text-align: right; white-space: nowrap; text-overflow: ellipsis; color: #f2f4f7; text-shadow: 0 1px 2px #000; }
+.ss-app .ss-rb338-workbench[data-rb-layout] .ss-rb-foot a { color: color-mix(in srgb, var(--ss-accent) 25%, #fff); }
 
 /* focus view: one machine large, four channels below, master and effects beside */
 .ss-app .ss-rb338-workbench[data-rb-layout=focus] .ss-rb-row:not(.is-focus) > :is(.ss-rb-pattern, .ss-rb-device) { display: none; }
@@ -164,15 +164,17 @@
 
 /* ------------------------------------------------------------------ pattern module */
 .ss-app .ss-rb-pattern { display: flex; flex-direction: column; gap: 8px; padding: 8px 22px 10px; }
-.ss-app .ss-rb-patbody { display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 0; }
-.ss-app .ss-rb-prow { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+/* one gap between all blocks; what is left over makes the 1-8 keys larger, never the gaps */
+.ss-app .ss-rb-patbody { display: flex; flex: 1; flex-direction: column; gap: 8px; min-height: 0; }
+.ss-app .ss-rb-prow { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 6px; }
+.ss-app .ss-rb-prow > .ss-rb-key.is-shuffle { height: 30px; }
 .ss-app .ss-rb-prow > .ss-rb-key.is-shuffle { flex: 1; }
-.ss-app .ss-rb-patlcd { flex: 1; min-width: 0; height: 40px; font-size: 24px; letter-spacing: .06em; }
-.ss-app .ss-rb-prow > .ss-rb-key.is-on { height: 40px; min-width: 52px; }
+.ss-app .ss-rb-patlcd { flex: 1; min-width: 0; height: 36px; font-size: 23px; letter-spacing: .06em; }
+.ss-app .ss-rb-prow > .ss-rb-key.is-on { height: 36px; min-width: 52px; }
 .ss-app .ss-rb-banks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.ss-app .ss-rb-banks > .ss-key { min-width: 0; padding: 0; }
-.ss-app .ss-rb-pbtns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 4px; }
-.ss-app .ss-rb-pbtns > .ss-key { min-width: 0; height: 34px; padding: 0; font: 600 13px/1 var(--ss-mono-font); }
+.ss-app .ss-rb-banks > .ss-key { min-width: 0; height: 30px; padding: 0; }
+.ss-app .ss-rb-pbtns { display: grid; flex: 1 0 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(28px, 1fr)); gap: 4px 6px; }
+.ss-app .ss-rb-pbtns > .ss-key { min-width: 0; height: auto; padding: 0; font: 600 14px/1 var(--ss-mono-font); }
 
 /* lamp keys show their state with the lamp, not with the light bar */
 .ss-app .ss-rb-key::after { content: none; }
@@ -228,8 +230,11 @@
 /* the one-octave keyboard of the bass line: black keys above the gaps */
 .ss-app .ss-rb-notes { display: grid; flex: 1 1 260px; grid-template-columns: repeat(16, minmax(0, 1fr)); grid-template-rows: repeat(2, 32px); gap: 4px 2px; min-width: 0; max-width: 420px; }
 .ss-app .ss-rb-note { grid-row: 2; grid-column-end: span 2; width: 100%; min-width: 0; height: 32px; padding: 0; font: 600 11px/1 var(--ss-mono-font); }
-.ss-app .ss-rb-note[data-black] { grid-row: 1; color: #eef1f4; text-shadow: 0 -1px 0 #000; }
-.ss-app .ss-rb-note[data-black]::before { filter: brightness(.62); }
+/* the sharps wear the kit's black piano key in every finish (its shadow margin hangs outside the key) */
+.ss-app .ss-rb-note[data-black] { grid-row: 1; color: #f4f6f8; text-shadow: none; }
+.ss-app .ss-rb-note[data-black]::before { inset: 0; border: 0; border-image: none; border-radius: 3px 3px 5px 5px; background: var(--ss-spr-bkey-up) 50% 40% / 151% 118% no-repeat #15171a; box-shadow: 0 0 0 1px #07080a, 0 2px 3px rgba(0, 0, 0, .55); }
+.ss-app .ss-rb-note[data-black]:hover:not(:disabled)::before { filter: brightness(1.35); }
+.ss-app .ss-rb-note[data-black]:is([aria-pressed=true], :active:not(:disabled))::before { background-image: var(--ss-spr-bkey-down); }
 .ss-app .ss-rb-note[data-note="0"] { grid-column-start: 1; }
 .ss-app .ss-rb-note[data-note="1"] { grid-column-start: 2; }
 .ss-app .ss-rb-note[data-note="2"] { grid-column-start: 3; }
@@ -245,6 +250,7 @@
 .ss-app .ss-rb-note[data-note="12"] { grid-column-start: 15; }
 .ss-app .ss-rb-note[aria-pressed=true] { color: var(--ss-accent-text); }
 .ss-app .ss-rb-note[data-black][aria-pressed=true] { color: #fff; }
+.ss-app .ss-rb-note[data-black][aria-pressed=true]::after { background: var(--ss-accent); box-shadow: 0 0 9px 1px var(--ss-accent); }
 .ss-app .ss-rb-flags { display: grid; flex: none; grid-template-columns: repeat(2, auto); gap: 4px; }
 .ss-app .ss-rb-edits { display: grid; flex: none; grid-template-columns: repeat(3, auto); gap: 4px; }
 .ss-app .ss-rb-flags > .ss-key, .ss-app .ss-rb-edits > .ss-key { height: 32px; justify-content: flex-start; padding: 0 8px; }
@@ -314,8 +320,7 @@
 .ss-app .ss-rb-fxrow { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px; min-height: 30px; }
 .ss-app .ss-rb-fxknobs { display: flex; flex: 1; align-items: center; justify-content: space-evenly; gap: 10px; }
 .ss-app .ss-rb-faders { display: flex; flex: 1; align-items: stretch; justify-content: space-between; gap: 2px; min-height: 140px; }
-.ss-app .ss-rb-faders .ss-rb-ctl { justify-content: center; }
-.ss-app .ss-rb-faders .ss-rb-ctl > .ss-ctl-vfader { flex: 1 1 96px; height: auto; min-height: 90px; max-height: 150px; }
+.ss-app .ss-rb-faders .ss-rb-ctl > .ss-ctl-vfader { flex: 1 1 96px; height: auto; min-height: 90px; }
 .ss-app .ss-rb-grrow { display: flex; align-items: center; justify-content: center; gap: 8px; }
 
 /* ------------------------------------------------------------------ load and error banner */
@@ -372,7 +377,7 @@
 .ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-rb-patlcd { flex: none; width: 56px; height: 34px; font-size: 19px; }
 .ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-rb-prow > .ss-rb-key.is-on { height: 34px; }
 .ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-rb-banks { grid-template-columns: repeat(4, 32px); }
-.ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-rb-pbtns { grid-template-columns: repeat(8, 32px); }
+.ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-rb-pbtns { flex: none; grid-template-columns: repeat(8, 32px); grid-template-rows: 34px; }
 .ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-rb-pattern .ss-rb-stepper { flex-direction: row; gap: 6px; }
 .ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-rb-editor { flex-wrap: wrap; justify-content: center; }
 .ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-rb-bar > .ss-rb-patmenu { border: 0; padding: 0; }
@@ -400,6 +405,18 @@
 .ss-app:is([data-size=narrow], [data-size=phone]) .ss-rb-focus-tab > .ss-rb-pattag { display: none; }
 
 /* narrow and phone: transport keys in their own console row, the display below */
+.ss-app:is([data-size=mid], [data-size=narrow]) .ss-rb-glassval { font-size: 18px; }
+.ss-app:is([data-size=mid], [data-size=narrow]) .ss-rb-cell { padding: 0 2px; }
+.ss-app:is([data-size=mid], [data-size=narrow]) .ss-rb-cell:not(.is-mode, .is-loop) { column-gap: 2px; }
+.ss-app:is([data-size=mid], [data-size=narrow]) .ss-rb-cell > .ss-lcd-cap { grid-column: 1 / -1; letter-spacing: .04em; white-space: nowrap; }
+.ss-app:is([data-size=mid], [data-size=narrow]) .ss-rb-updown { grid-row: 2; flex-direction: row; gap: 1px; }
+.ss-app:is([data-size=mid], [data-size=narrow]) .ss-rb-glasskey { width: 24px; height: 26px; }
+.ss-app:is([data-size=mid], [data-size=narrow]) .ss-rb-tbtns { gap: 4px; }
+.ss-app[data-size=mid] .ss-rb-tbtns .ss-key { width: 36px; }
+.ss-app[data-size=mid] .ss-rb-tbtns .ss-key.is-play { width: 46px; }
+.ss-app[data-size=mid] .ss-rb-tbtns .ss-key.is-bar { width: 30px; }
+.ss-app:is([data-size=mid], [data-size=narrow]) .ss-rb-modes > .ss-rb-glasstoggle { min-width: 44px; padding: 0 3px; }
+.ss-app:is([data-size=mid], [data-size=narrow]) .ss-rb-loopkey { width: 34px; }
 .ss-app[data-mode=rb338]:is([data-size=narrow], [data-size=phone]) .ss-rb-transport.ss-dev-console { top: 59px; left: 8px; right: 8px; flex-direction: column; align-items: stretch; gap: 0; height: auto; padding: 0; }
 .ss-app:is([data-size=narrow], [data-size=phone]) .ss-rb-tbtns { align-self: flex-start; gap: 4px; height: 48px; }
 .ss-app:is([data-size=narrow], [data-size=phone]) .ss-rb-tbtns .ss-key { width: 36px; height: 38px; }
@@ -415,6 +432,84 @@
     .ss-app .ss-rb-note, .ss-app .ss-rb-flags > .ss-key, .ss-app .ss-rb-edits > .ss-key, .ss-app .ss-rb-pbtns > .ss-key { height: 44px; }
     .ss-app .ss-rb-notes { grid-template-rows: repeat(2, 44px); flex-basis: 100%; max-width: 560px; }
     .ss-app .ss-rb-legend > .ss-key { height: 44px; }
-    .ss-app .ss-rb-glasskey { width: 44px; }
+    .ss-app .ss-rb338-workbench :is(.ss-rb-banks > .ss-key, .ss-rb-prow > .ss-key, .ss-rb-chtop > .ss-key, .ss-rb-chfx > .ss-key, .ss-rb-masterside > .ss-key) { height: 44px; min-width: 44px; }
+    .ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) :is(.ss-rb-banks, .ss-rb-pbtns) { grid-template-columns: repeat(4, 44px); }
+    .ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-rb-pbtns { grid-template-rows: repeat(2, 44px); }
+    .ss-app .ss-rb-fxtabs > button { height: 44px; }
+    .ss-app .ss-rb-name { height: 44px; }
+    .ss-app .ss-rb338-workbench .ss-rb-pattern .ss-key[data-rb$=".on"] { height: 44px; }
+    .ss-app .ss-rb338-workbench .ss-rb-ctl > .ss-ctl-knob { min-width: 44px; min-height: 44px; }
+    .ss-app[data-size=phone] .ss-rb-glasskey { width: 44px; }
     .ss-app .ss-rb-glasstoggle { min-width: 44px; }
+}
+
+/* two console rows mean a narrow window: the pattern module drops its screws, the full rack puts the effects below */
+.ss-app[data-size=wide][data-console=rows] .ss-rb-pattern { padding-inline: 10px; }
+.ss-app[data-size=wide][data-console=rows] .ss-rb-pattern::before, .ss-app[data-size=wide][data-console=rows] .ss-rb-pattern::after { display: none; }
+.ss-app[data-size=wide][data-console=rows] .ss-rb-patlcd { font-size: 19px; }
+.ss-app[data-size=wide][data-console=rows] .ss-rb-prow > .ss-rb-key.is-on { min-width: 44px; padding-inline: 6px; }
+.ss-app[data-size=wide][data-console=rows] .ss-rb338-workbench[data-rb-layout=rack] .ss-rb-rack { grid-template-columns: 140px minmax(0, 1fr) 176px; }
+.ss-app[data-size=wide][data-console=rows] .ss-rb338-workbench[data-rb-layout=rack] .ss-rb-viewbar { grid-column: 1 / -1; }
+.ss-app[data-size=wide][data-console=rows] .ss-rb338-workbench[data-rb-layout=rack] .ss-rb-fxcol { display: grid; grid-column: 1 / -1; grid-row: 6; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+.ss-app[data-size=wide][data-console=rows] .ss-rb338-workbench[data-rb-layout=rack] .ss-rb-d303 { padding-inline: 14px; }
+.ss-app[data-size=wide][data-console=rows] .ss-rb338-workbench[data-rb-layout=rack] .ss-rb-d303::before, .ss-app[data-size=wide][data-console=rows] .ss-rb338-workbench[data-rb-layout=rack] .ss-rb-d303::after { display: none; }
+.ss-app[data-size=wide][data-console=rows] .ss-rb338-workbench[data-rb-layout=rack] .ss-rb-knobs { flex-wrap: wrap; justify-content: space-evenly; }
+
+/* a tall window: the rack grows as a whole, with larger knobs, keys and longer faders instead of empty plate */
+@media (min-height: 1000px) {
+    .ss-app[data-size=wide] .ss-rb338-workbench[data-rb-layout=focus] .ss-rb-rack { grid-template-rows: 32px minmax(min-content, 3fr) minmax(min-content, 2fr); }
+    .ss-app[data-size=wide] :is(.ss-rb-device, .ss-rb-channel, .ss-rb-masterside, .ss-rb-fxknobs) .ss-ctl-knob { zoom: 1.34; }
+    .ss-app[data-size=wide] .ss-rb-channel { grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+    .ss-app[data-size=wide] .ss-rb-chfader .ss-rb-ctl > .ss-ctl-vfader { flex: 1 1 108px; height: auto; }
+    .ss-app[data-size=wide] .ss-rb-chfader .ss-rb-meter { align-self: stretch; height: auto; }
+    .ss-app[data-size=wide] :is(.ss-rb-chtop, .ss-rb-chfx) > .ss-key { height: 40px; }
+    .ss-app[data-size=wide] :is(.ss-rb-masterfader .ss-rb-meter, .ss-rb-masterfader .ss-rb-ctl > .ss-ctl-vfader) { height: 190px; }
+    .ss-app[data-size=wide] .ss-rb-d303 > .ss-rb-steps { max-height: 280px; }
+    .ss-app[data-size=wide] .ss-rb-notes { grid-template-rows: repeat(2, 46px); max-width: 540px; }
+    .ss-app[data-size=wide] .ss-rb-note { height: 46px; }
+    .ss-app[data-size=wide] :is(.ss-rb-flags, .ss-rb-edits) > .ss-key { height: 46px; }
+    /* level, tune and decay stay in one line across the voices */
+    .ss-app[data-size=wide] .ss-rb-grp { justify-content: flex-start; gap: 10px; }
+    .ss-app[data-size=wide] .ss-rb-grp > .ss-rb-seg { margin-top: auto; }
+    .ss-app[data-size=wide] .ss-rb-legend > .ss-key { height: 42px; }
+    .ss-app[data-size=wide] .ss-rb-ddrum > .ss-rb-steps, .ss-app[data-size=wide] .ss-rb-ddrum > .ss-rb-steps > .ss-rb-step { min-height: 90px; }
+    .ss-app[data-size=wide] .ss-rb-grp .ss-ctl-knob { zoom: 1.18; }
+}
+
+/* one effect at a time in the focus view: its two knobs stand large, one above the other, down the whole plate */
+.ss-app[data-size=wide] .ss-rb338-workbench[data-rb-layout=focus] .ss-rb-fx:not(.ss-rb-pcf, .ss-rb-master) .ss-rb-fxknobs { flex-direction: column; justify-content: space-evenly; gap: 6px; }
+.ss-app[data-size=wide] .ss-rb338-workbench[data-rb-layout=focus] .ss-rb-fx:not(.ss-rb-pcf, .ss-rb-master) .ss-ctl-knob { zoom: 1.04; }
+@media (min-height: 880px) {
+    .ss-app[data-size=wide] .ss-rb338-workbench[data-rb-layout=focus] .ss-rb-fx:not(.ss-rb-pcf, .ss-rb-master) .ss-ctl-knob { zoom: 1.4; }
+}
+
+/* a short window: the same rack, a little tighter, so it still stands whole under the console */
+@media (max-height: 835px) {
+    .ss-app[data-size=wide] .ss-rb-rack { gap: 6px; padding: 6px; }
+    .ss-app[data-size=wide] .ss-rb-d303 { gap: 4px; padding-block: 5px 6px; }
+    .ss-app[data-size=wide] .ss-rb-d303 > .ss-rb-steps { min-height: 68px; }
+    .ss-app[data-size=wide] .ss-rb-step { min-height: 52px; padding-block: 7px 4px; }
+    .ss-app[data-size=wide] .ss-rb-editor { padding-top: 5px; }
+    .ss-app[data-size=wide] .ss-rb-notes { grid-template-rows: repeat(2, 28px); gap: 3px 2px; }
+    .ss-app[data-size=wide] .ss-rb-note, .ss-app[data-size=wide] :is(.ss-rb-flags, .ss-rb-edits) > .ss-key, .ss-app[data-size=wide] .ss-rb-stepper.is-edit .ss-rb-lcd { height: 28px; }
+    .ss-app[data-size=wide] .ss-rb-pattern { gap: 5px; padding-block: 6px 7px; }
+    .ss-app[data-size=wide] .ss-rb-patbody { gap: 5px; }
+    .ss-app[data-size=wide] .ss-rb-pbtns { grid-template-rows: repeat(4, minmax(24px, 1fr)); gap: 3px 6px; }
+    .ss-app[data-size=wide] .ss-rb-pbtns > .ss-key, .ss-app[data-size=wide] .ss-rb-banks > .ss-key, .ss-app[data-size=wide] .ss-rb-prow > .ss-rb-key.is-shuffle { height: auto; min-height: 24px; }
+    .ss-app[data-size=wide] .ss-rb-ddrum { gap: 4px; padding-block: 5px 6px; }
+    .ss-app[data-size=wide] .ss-rb-grp { padding-block: 3px 2px; }
+    .ss-app[data-size=wide] .ss-rb-ddrum > .ss-rb-steps, .ss-app[data-size=wide] .ss-rb-ddrum > .ss-rb-steps > .ss-rb-step { min-height: 40px; }
+    .ss-app[data-size=wide] .ss-rb-channel { gap: 4px 10px; padding-block: 6px; }
+    .ss-app[data-size=wide] .ss-rb-chleft { gap: 3px; }
+    .ss-app[data-size=wide] .ss-rb-channel .ss-key { height: 28px; }
+    .ss-app[data-size=wide] .ss-rb-chfader .ss-rb-ctl > .ss-ctl-vfader { height: 88px; }
+    .ss-app[data-size=wide] .ss-rb-chfader .ss-rb-meter { height: 96px; }
+    .ss-app[data-size=wide] .ss-rb-fx { gap: 6px; }
+    .ss-app[data-size=wide] .ss-rb-faders { min-height: 110px; }
+    .ss-app[data-size=wide] .ss-rb-master { padding-block: 6px 8px; }
+    .ss-app[data-size=wide] :is(.ss-rb-masterfader .ss-rb-meter, .ss-rb-masterfader .ss-rb-ctl > .ss-ctl-vfader) { height: 94px; }
+    .ss-app[data-size=wide] .ss-rb338-workbench[data-rb-layout=focus] .ss-rb-delay .ss-rb-fxknobs { flex-direction: row; justify-content: space-evenly; }
+    .ss-app[data-size=wide] .ss-rb338-workbench[data-rb-layout=focus] .ss-rb-delay { gap: 3px; padding-block: 5px 6px; }
+    .ss-app[data-size=wide] .ss-rb338-workbench[data-rb-layout=focus] .ss-rb-delay .ss-ctl-knob { zoom: .9; margin-block: 0; }
+    .ss-app[data-size=wide] .ss-rb338-workbench[data-rb-layout=focus] .ss-rb-delay .ss-rb-fxrow { gap: 3px; min-height: 0; }
 }
