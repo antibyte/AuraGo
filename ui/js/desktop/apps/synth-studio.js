@@ -28,7 +28,7 @@
         let history = M.history(M.create(tr('untitled'))), currentProject = history.current(), audio = window.SynthStudioAudio.create({ audioBuffer: clipBuffer, speechBuffer: speechClipBuffer }), storage, editor, disposed = false, busy = false, playing = false, recording = null, cursor = 0;
         let revoked = false, selectedInstrument = 'bass-sub', countIn = true, quantize = 120, latency = 0, metronome = false;
 
-        const MODE_HINTS = { notes: 'shortcuts', sound: 'shortcuts_sound', performance: 'shortcuts_perform', mix: 'shortcuts_mix', strudel: 'shortcuts_strudel', rb338: 'shortcuts_rb338', tracker: 'shortcuts_tracker', sid: 'shortcuts_sid', speech: 'shortcuts_speech' };
+        const MODE_HINTS = { notes: 'shortcuts', sound: 'shortcuts_sound', performance: 'shortcuts_stage', mix: 'shortcuts_mix', strudel: 'shortcuts_strudel', rb338: 'shortcuts_rb338', tracker: 'shortcuts_tracker', sid: 'shortcuts_sid', speech: 'shortcuts_speech' };
 
         let workspace, composer, stage, strudel, rb338, tracker, sid, speech;
         let shell, library, sound, mixer, dock, overview; // the panel modules (documentation/synth-studio.md, "Surface modules")
@@ -258,7 +258,7 @@
             tr, esc, signal, project,
             selection: () => editor.selection(),
             cursor: () => cursor,
-            blocked, mutate, audio, fail,
+            blocked, readonly, mutate, audio, fail,
             stopTransport: () => stop(false, true),
             showNotes: () => workspace.panel('notes'),
             showCompose: () => workspace.performTab('compose'),
@@ -284,6 +284,7 @@
             confirm: (title, message) => ctx.confirmDialog?.(title, message),
             adopt: p => storage.newDocument(p, { dirty: true }),
             transport: find('[data-transport-meters]'),
+            ticker: app.ticker, readonly, showArrange: () => workspace.panel('notes'),
             whenReady: () => storage.ready,
             sessionKey: sessionKey()
         });

@@ -8,20 +8,57 @@
             section.className = 'ss-stage';
             host.prepend(section);
         }
-        const stageMarkup = '<div class="ss-stage-scenes"><div class="ss-stage-heading"><strong>' + esc(tr('scenes')) + '</strong><button type="button" data-stage="sceneCreate">' + esc(tr('scene_from_loop')) + '</button><button type="button" data-stage="sceneRename">' + esc(tr('name')) + '</button><button type="button" data-stage="sceneDelete">' + esc(tr('delete')) + '</button></div><div class="ss-scene-pads"></div></div>' +
-            '<div class="ss-macro"><div data-xy class="ss-xy" role="group" aria-label="' + esc(tr('xy_hint')) + '"><span class="ss-xy-dot"></span><span class="ss-xy-label">' + esc(tr('tone')) + ' →<br>' + esc(tr('reverb')) + ' ↑</span></div><div class="ss-macro-controls">' + ['tone', 'reverb'].map(key => '<label>' + esc(tr(key)) + '<input data-macro="' + key + '" type="range" min="0" max="1" step=".01" value=".5"><output>.50</output></label>').join('') + '<label><input data-automation-record type="checkbox"> ' + esc(tr('automation_record')) + '</label><button type="button" data-stage="clearAutomation">' + esc(tr('automation_clear')) + '</button></div></div>' +
-            '<details class="ss-automation-editor"><summary>' + esc(tr('automation_edit')) + '</summary><div class="ss-automation-fields"><select data-automation-parameter aria-label="' + esc(tr('automation_edit')) + '">' + ['tone', 'resonance', 'drive', 'reverb', 'delay'].map(key => '<option value="' + key + '">' + esc(tr(key)) + '</option>').join('') + '</select><label>' + esc(tr('automation_point')) + '<input data-automation-index type="number" min="1" step="1" value="1"><output data-automation-count></output></label><label>' + esc(tr('bar_position')) + '<input data-automation-time type="number" min="1" step=".0625"></label><label>' + esc(tr('value')) + '<input data-automation-value type="number" min="0" max="1" step=".01"></label><button type="button" data-stage="automationApply">' + esc(tr('apply')) + '</button><button type="button" data-stage="automationDelete">' + esc(tr('delete')) + '</button></div></details>' +
-            '<div class="ss-performance-fx"><strong>' + esc(tr('performance_fx')) + '</strong><button type="button" data-stage="fxFilter">' + esc(tr('fx_filter_drop')) + '</button><button type="button" data-stage="fxRiser">' + esc(tr('fx_riser')) + '</button><button type="button" data-stage="fxStutter">' + esc(tr('fx_stutter')) + '</button><button type="button" data-stage="fxTapeStop">' + esc(tr('fx_tape_stop')) + '</button><button type="button" data-stage="fxDub">' + esc(tr('fx_dub_throw')) + '</button><button type="button" data-stage="fxRoll">' + esc(tr('fx_beat_roll')) + '</button></div>' +
-            '<div class="ss-take-controls"><strong>' + esc(tr('take')) + '</strong><button type="button" data-stage="takeRecord">' + esc(tr('take_record')) + '</button><button type="button" data-stage="takeStop">' + esc(tr('stop')) + '</button><span data-take-status role="status"></span><button type="button" data-stage="takeAdopt">' + esc(tr('take_adopt')) + '</button><button type="button" data-stage="takeDiscard">' + esc(tr('cancel')) + '</button></div>';
+        const icon = (name, size) => window.SynthStudioIcons?.svg(name, size) || '';
+        const head = (title, extra = '') => '<header class="ss-plate-head"><h3>' + esc(tr(title)) + '</h3>' + extra + '</header>';
+        const key = (stage, label, symbol, classes = '') => '<button type="button" class="ss-key ' + classes + '" data-stage="' + stage + '">' + (symbol ? icon(symbol, 16) : '') + '<span>' + esc(tr(label)) + '</span></button>';
+        const iconKey = (stage, label, symbol) => '<button type="button" class="ss-key is-small is-icon" data-stage="' + stage + '" aria-label="' + esc(tr(label)) + '" title="' + esc(tr(label)) + '">' + icon(symbol, 16) + '</button>';
+        const scenePad = i => '<button type="button" class="ss-pad stopped" disabled style="--ss-tint:var(--ss-color-' + (i % 6) + ')" aria-pressed="false"><b class="ss-pad-key">' + (i + 1) + '</b><strong></strong><small></small><span></span></button>';
+        const FX = [['fxFilter', 'fx_filter_drop', 'filter'], ['fxRiser', 'fx_riser', 'up'], ['fxStutter', 'fx_stutter', 'audio'], ['fxTapeStop', 'fx_tape_stop', 'collapse'], ['fxDub', 'fx_dub_throw', 'delay'], ['fxRoll', 'fx_beat_roll', 'loop']];
+        const macro = name => '<label class="ss-macro-cell"><span class="ss-eng">' + esc(tr(name)) + '</span><input data-macro="' + name + '" data-ss-size="l" type="range" min="0" max="1" step=".01" value=".5"><output class="ss-val">.50</output></label>';
+        const field = (label, control) => '<label class="ss-auto-field"><span class="ss-eng">' + esc(tr(label)) + '</span>' + control + '</label>';
+        const stageMarkup = '<div class="ss-stage-tabs ss-seg" role="group" aria-label="' + esc(tr('perform_stage')) + '">' +
+            [['pads', 'stage_pads'], ['xy', 'xy_pad'], ['more', 'stage_more']].map(([v, k]) => '<button type="button" data-stage-tab="' + v + '" aria-pressed="false">' + esc(tr(k)) + '</button>').join('') + '</div>' +
+            '<div class="ss-stage-col ss-stage-left"><section class="ss-plate ss-stage-scenes" aria-label="' + esc(tr('scenes')) + '">' +
+            head('scenes', '<div class="ss-scene-tools">' + key('sceneCreate', 'scene_from_loop', 'plus', 'is-small') + iconKey('sceneRename', 'name', 'pencil') + iconKey('sceneDelete', 'delete', 'trash') + '</div>') +
+            '<div class="ss-scene-pads">' + Array.from({ length: 8 }, (_, i) => scenePad(i)).join('') + '</div>' +
+            '<p class="ss-stage-hint" data-scene-hint></p></section></div>' +
+            '<section class="ss-plate ss-macro" aria-label="' + esc(tr('xy_pad')) + '">' + head('xy_pad', '<span class="ss-plate-note" data-xy-track></span>') +
+            '<div data-xy class="ss-glass ss-xy" role="group" aria-label="' + esc(tr('xy_hint')) + '">' +
+            '<canvas class="ss-xy-trail" aria-hidden="true"></canvas><i class="ss-xy-ring" aria-hidden="true"></i><i class="ss-xy-cross is-v" aria-hidden="true"></i><i class="ss-xy-cross is-h" aria-hidden="true"></i>' +
+            '<span class="ss-xy-axis is-x">' + esc(tr('tone')) + icon('right', 14) + '</span><span class="ss-xy-axis is-y">' + icon('up', 14) + '<span>' + esc(tr('reverb')) + '</span></span>' +
+            '<span class="ss-xy-read"><span>' + esc(tr('tone')) + '</span><b data-xy-read="tone">0.50</b><span>' + esc(tr('reverb')) + '</span><b data-xy-read="reverb">0.50</b></span>' +
+            '<span class="ss-xy-dot"></span>' +
+            '<div class="ss-xy-empty" hidden><p data-xy-note></p><button type="button" class="ss-key" data-stage="showArrange">' + icon('arrange', 16) + '<span>' + esc(tr('open_arrange')) + '</span></button></div></div>' +
+            '<div class="ss-macro-controls">' + macro('tone') + macro('reverb') + '</div></section>' +
+            '<div class="ss-stage-col ss-stage-right">' +
+            '<section class="ss-plate ss-performance-fx" aria-label="' + esc(tr('performance_fx')) + '">' + head('performance_fx') + '<div class="ss-fx-pads">' +
+            FX.map(([id, label, symbol], i) => '<button type="button" class="ss-pad" data-stage="' + id + '" style="--ss-tint:var(--ss-color-' + [4, 1, 3, 2, 0, 6][i] + ')">' + icon(symbol, 20) + '<span>' + esc(tr(label)) + '</span></button>').join('') + '</div></section>' +
+            '<section class="ss-plate ss-take-controls" aria-label="' + esc(tr('take')) + '">' + head('take') +
+            '<div class="ss-glass ss-take-display"><b data-take-time>00:00</b><span data-take-status role="status"></span><small data-take-info></small></div>' +
+            '<div class="ss-take-keys">' + key('takeRecord', 'take_record', 'record', 'is-danger ss-take-record') + key('takeStop', 'stop', 'stop') + key('takeDiscard', 'cancel', 'trash') + key('takeAdopt', 'take_adopt', 'check', 'ss-take-adopt') + '</div></section>' +
+            '<section class="ss-plate ss-automation" aria-label="' + esc(tr('automation')) + '">' + head('automation') +
+            '<div class="ss-auto-keys"><label class="ss-key ss-check" title="' + esc(tr('automation_record')) + '"><input data-automation-record type="checkbox" aria-label="' + esc(tr('automation_record')) + '"><i class="ss-led" data-tone="red"></i><span>' + esc(tr('auto_record')) + '</span></label>' +
+            '<details class="ss-automation-editor"><summary title="' + esc(tr('automation_edit')) + '"><span class="ss-key"><span>' + esc(tr('auto_edit')) + '</span></span></summary>' +
+            '<div class="ss-plate ss-automation-fields">' +
+            '<select class="ss-field" data-automation-parameter aria-label="' + esc(tr('automation_edit')) + '">' + ['tone', 'resonance', 'drive', 'reverb', 'delay'].map(k => '<option value="' + k + '">' + esc(tr(k)) + '</option>').join('') + '</select>' +
+            field('automation_point', '<span class="ss-auto-point"><input class="ss-field" data-automation-index type="number" min="1" step="1" value="1"><output class="ss-val" data-automation-count></output></span>') +
+            field('bar_position', '<input class="ss-field" data-automation-time type="number" min="1" step=".0625">') +
+            field('value', '<input class="ss-field" data-automation-value type="number" min="0" max="1" step=".01">') +
+            '<div class="ss-auto-actions">' + key('automationApply', 'apply', 'check', 'is-small') + key('automationDelete', 'delete', 'trash', 'is-small') + '</div></div></details>' +
+            '<button type="button" class="ss-key" data-stage="clearAutomation" title="' + esc(tr('automation_clear')) + '" aria-label="' + esc(tr('automation_clear')) + '"><span>' + esc(tr('auto_clear')) + '</span></button></div></section></div>';
         if (integrated) section.insertAdjacentHTML('afterbegin', stageMarkup);
         else section.innerHTML = stageMarkup;
+        // The chord pads belong to the composer (created first); they sit under the scenes.
+        const chords = section.querySelector('.ss-stage-chords');
+        if (chords) section.querySelector('.ss-stage-left').append(chords);
 
-        let active = '', queued = '', selected = '', take = null, pendingTake = null, takeTick = 0, gesture = null, epoch = 0, levelTimer = null, draftWrite = Promise.resolve(), lastSceneMarkup = '', automationTrack = '', draftSaved = false, draftError = false, lastDisplay = -Infinity;
-        const fxTimers = new Map();
+        let active = '', queued = '', selected = '', take = null, knobPointer = null, tab = 'pads', trail = [], trailStop = null, trailSize = null, pendingTake = null, takeTick = 0, gesture = null, epoch = 0, levelTimer = null, draftWrite = Promise.resolve(), automationTrack = '', draftSaved = false, draftError = false, lastDisplay = -Infinity;
+        const fxTimers = new Map(), heldPads = new Map();
+        const lamp = button => button.classList.toggle('is-lit', button.classList.contains('is-triggered') || button.classList.contains('is-held'));
         const clearFxFlashes = () => {
             for (const timer of fxTimers.values()) clearTimeout(timer);
             fxTimers.clear();
-            section.querySelectorAll('.ss-performance-fx button.is-triggered').forEach(b => b.classList.remove('is-triggered'));
+            section.querySelectorAll('.ss-performance-fx button.is-triggered').forEach(b => { b.classList.remove('is-triggered'); lamp(b); });
         };
         const triggerPerfFx = (stageKey, kind, beats) => {
             if (!options.canPlay()) return;
@@ -30,8 +67,9 @@
             if (!btn) return;
             if (fxTimers.has(stageKey)) clearTimeout(fxTimers.get(stageKey));
             btn.classList.add('is-triggered');
+            lamp(btn);
             const ms = Math.max(200, Math.min(4000, Math.round((60 / (options.project()?.tempo || 120)) * beats * 1000)));
-            fxTimers.set(stageKey, setTimeout(() => { fxTimers.delete(stageKey); btn.classList.remove('is-triggered'); }, ms));
+            fxTimers.set(stageKey, setTimeout(() => { fxTimers.delete(stageKey); btn.classList.remove('is-triggered'); lamp(btn); }, ms));
         };
 
         const draftKey = location.origin + ':synth-studio:take:' + options.sessionKey;
@@ -67,17 +105,56 @@
             audio.updateTracks(p);
             showValues(target.params);
         }
+        const written = (element, text) => { if (element && element.textContent !== text) element.textContent = text; };
         function showValues(values) {
             for (const key of ['tone', 'reverb']) {
                 const input = q('[data-macro="' + key + '"]');
                 if (!input) continue;
                 input.value = values[key];
                 const out = input.parentElement.querySelector('output');
-                if (out) out.textContent = Number(values[key]).toFixed(2);
+                written(out, Number(values[key]).toFixed(2));
+                written(q('[data-xy-read="' + key + '"]'), Number(values[key]).toFixed(2));
             }
             window.SynthStudioControls?.sync(section);
+            const x = values.tone * 100 + '%', y = values.reverb * 100 + '%';
             const dot = q('.ss-xy-dot');
-            if (dot) { dot.style.left = values.tone * 100 + '%'; dot.style.bottom = values.reverb * 100 + '%'; }
+            if (!dot) return;
+            const moved = dot.style.left !== x || dot.style.bottom !== y;
+            dot.style.left = x; dot.style.bottom = y;
+            const v = q('.ss-xy-cross.is-v'), h = q('.ss-xy-cross.is-h');
+            if (v) v.style.left = x;
+            if (h) h.style.bottom = y;
+            if (moved) addTrail(values.tone, values.reverb);
+        }
+        // The glowing trail behind the dot. It lives in the window's animation loop only while it has points.
+        const TRAIL_MS = 900;
+        const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.dataset.animations === 'false';
+        function addTrail(x, y) {
+            if (!options.ticker || !trailSize || still()) return;
+            trail.push({ x, y, at: performance.now() });
+            if (trail.length > 90) trail.shift();
+            if (!trailStop) trailStop = options.ticker.add(drawTrail, { root: q('.ss-xy') });
+        }
+        let trailColour = '';
+        function drawTrail() {
+            const canvas = q('.ss-xy-trail'), g = canvas?.getContext('2d');
+            if (!g) return;
+            const now = performance.now(), { width, height, dpr } = trailSize;
+            while (trail.length > 1 && now - trail[1].at > TRAIL_MS) trail.shift();
+            g.setTransform(dpr, 0, 0, dpr, 0, 0);
+            g.clearRect(0, 0, width, height);
+            if (trail.length < 2 || now - trail[trail.length - 1].at > TRAIL_MS) { trail = trail.slice(-1); trailStop?.(); trailStop = null; return; }
+            trailColour ||= getComputedStyle(canvas).color;
+            g.strokeStyle = trailColour; g.lineCap = g.lineJoin = 'round';
+            for (let i = 1; i < trail.length; i++) {
+                const from = trail[i - 1], to = trail[i], life = Math.max(0, 1 - (now - to.at) / TRAIL_MS);
+                if (!life) continue;
+                for (const [wide, alpha] of [[2 + 9 * life, 0.14], [1 + 2.5 * life, 0.9]]) {
+                    g.globalAlpha = alpha * life; g.lineWidth = wide;
+                    g.beginPath(); g.moveTo(from.x * width, (1 - from.y) * height); g.lineTo(to.x * width, (1 - to.y) * height); g.stroke();
+                }
+            }
+            g.globalAlpha = 1;
         }
         function gestureTime() { return take ? audio.elapsed() * options.project().tempo / 60 * 480 : audio.currentTick(); }
         function begin(control) {
@@ -139,10 +216,17 @@
             } catch (error) { options.fail(error); }
         }
         function stop() { epoch++; clearFxFlashes(); end(false); finishTake(); active = ''; queued = ''; refresh(); }
+        const clockText = seconds => String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
+        function showTake() {
+            const tempo = options.project()?.tempo || 120, ticks = pendingTake?.loop?.end || 0;
+            written(q('[data-take-time]'), clockText(take ? audio.elapsed() : ticks / 480 * 60 / tempo));
+            written(q('[data-take-info]'), take ? Math.ceil((take.limit - takeTick) / BAR) + ' ' + tr('bars') : pendingTake ? Math.ceil(ticks / BAR) + ' ' + tr('bars') + ' · ' + pendingTake.name : tr('take_empty'));
+            q('.ss-take-display')?.classList.toggle('is-recording', !!take);
+        }
         function onTick(tick, meta) {
             const t = track(), now = audio.clock();
             if (t && !gesture && now - lastDisplay >= 0.1) { lastDisplay = now; showValues({ tone: P.valueAt(t, 'tone', tick), reverb: P.valueAt(t, 'reverb', tick) }); }
-            if (take) { takeTick = Math.min(take.limit, Math.max(0, meta.elapsedSeconds * options.project().tempo / 60 * 480)); q('[data-take-status]').textContent = tr('remaining') + ' ' + Math.max(0, Math.ceil((take.limit - takeTick) / BAR)) + ' ' + tr('bars'); }
+            if (take) { takeTick = Math.min(take.limit, Math.max(0, meta.elapsedSeconds * options.project().tempo / 60 * 480)); written(q('[data-take-status]'), tr('remaining') + ' ' + Math.max(0, Math.ceil((take.limit - takeTick) / BAR)) + ' ' + tr('bars')); showTake(); }
         }
         async function launch(id) {
             const p = options.project(), scene = p.scenes.find(s => s.id === id);
@@ -212,6 +296,7 @@
             takeStop() { options.stop(); },
             async takeAdopt() { if (!pendingTake || !editable() || take) return; const snapshot = pendingTake; if (await options.adopt(M.clone(snapshot))) { if (pendingTake === snapshot) pendingTake = null; await clearDraft(snapshot); refresh(); } },
             async takeDiscard() { if (!editable() || take) return; const snapshot = pendingTake; pendingTake = null; await clearDraft(snapshot); refresh(); },
+            showArrange() { options.showArrange?.(); },
             fxFilter() { triggerPerfFx('fxFilter', 'filter', 1.5); },
             fxRiser() { triggerPerfFx('fxRiser', 'riser', 2); },
             fxStutter() { triggerPerfFx('fxStutter', 'stutter', 4); },
@@ -220,12 +305,50 @@
             fxRoll() { triggerPerfFx('fxRoll', 'roll', 3); }
         };
 
-        section.addEventListener('click', e => {
-            const scene = e.target.closest('[data-scene]');
-            if (scene) { launch(scene.dataset.scene).catch(options.fail); return; }
-            const action = e.target.closest('[data-stage]')?.dataset.stage;
-            if (action) Promise.resolve().then(() => actions[action]?.()).catch(options.fail);
+        // Scene and effect pads fire on pointerdown, so several fingers work and nothing waits for the release.
+        // A click without a pointer (Enter, Space, a screen reader) has detail 0.
+        const padOf = e => e.target.closest('[data-scene], .ss-performance-fx [data-stage]');
+        const runAction = action => Promise.resolve().then(() => actions[action]?.()).catch(options.fail);
+        const fire = pad => { if (pad.dataset.scene) launch(pad.dataset.scene).catch(options.fail); else runAction(pad.dataset.stage); };
+        function hold(id, pad) {
+            release(id);
+            heldPads.set(id, pad); pad.classList.add('is-held');
+            if (!pad.dataset.scene) lamp(pad);
+        }
+        function release(id) {
+            const pad = heldPads.get(id);
+            if (!pad) return;
+            heldPads.delete(id);
+            if ([...heldPads.values()].includes(pad)) return;
+            pad.classList.remove('is-held');
+            if (!pad.dataset.scene) lamp(pad);
+        }
+        section.addEventListener('pointerdown', e => {
+            const pad = padOf(e);
+            if (pad && e.button === 0 && !pad.disabled) { hold(e.pointerId, pad); fire(pad); }
         }, { signal });
+        window.addEventListener('pointerup', e => release(e.pointerId), { signal });
+        window.addEventListener('pointercancel', e => release(e.pointerId), { signal });
+        section.addEventListener('keydown', e => { const pad = padOf(e); if (pad && (e.key === 'Enter' || e.key === ' ') && !e.repeat) hold('key', pad); }, { signal });
+        section.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') release('key'); }, { signal });
+        section.addEventListener('click', e => {
+            const pad = padOf(e);
+            if (pad) { if (e.detail === 0) fire(pad); return; }
+            const chosen = e.target.closest('[data-stage-tab]')?.dataset.stageTab;
+            if (chosen) { tab = chosen; showTab(); return; }
+            const action = e.target.closest('[data-stage]')?.dataset.stage;
+            if (action) runAction(action);
+        }, { signal });
+        function showTab() {
+            if (integrated) section.dataset.stageTab = tab;
+            section.querySelectorAll('[data-stage-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stageTab === tab)));
+        }
+
+        // The automation editor is a popover: Escape and a press outside close it, the focus returns to its key.
+        const editor = q('.ss-automation-editor');
+        const closeEditor = focus => { if (!editor.open) return; editor.open = false; if (focus) editor.firstElementChild.focus({ preventScroll: true }); };
+        editor.addEventListener('keydown', e => { if (e.key === 'Escape' && editor.open) { e.preventDefault(); e.stopPropagation(); closeEditor(true); } }, { signal });
+        document.addEventListener('pointerdown', e => { if (!editor.contains(e.target)) closeEditor(false); }, { signal });
 
         let pointer = null;
         const xy = q('[data-xy]');
@@ -241,12 +364,13 @@
         xy.addEventListener('pointermove', move, { signal });
         xy.addEventListener('pointerup', e => { if (pointer === e.pointerId) { move(e); pointer = null; end(); } }, { signal });
         xy.addEventListener('pointercancel', () => { pointer = null; end(true); }, { signal });
-        section.addEventListener('pointerdown', e => { if (e.target.dataset.macro) begin({ id: track()?.id, key: e.target.dataset.macro, mode: 'pointer' }); }, { signal });
+        section.addEventListener('pointerdown', e => { if (e.target.dataset.macro) { knobPointer = e.pointerId; begin({ id: track()?.id, key: e.target.dataset.macro, mode: 'pointer' }); } }, { signal });
         section.addEventListener('input', e => { const key = e.target.dataset.macro; if (key) { if (!gesture) begin({ id: track()?.id, key, mode: 'change' }); preview({ id: track()?.id, key, value: Number(e.target.value) }); } }, { signal });
         section.addEventListener('change', e => { if (e.target.dataset.macro && gesture?.mode === 'change') end(); if (e.target.matches('[data-automation-parameter],[data-automation-index]')) refreshAutomation(); }, { signal });
         section.addEventListener('keydown', e => { if (e.key === 'Escape' && gesture) { e.preventDefault(); end(true); return; } if (e.target.dataset.macro && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) begin({ id: track()?.id, key: e.target.dataset.macro, mode: 'keyboard' }); }, { signal });
         section.addEventListener('keyup', e => { if (e.target.dataset.macro && gesture?.mode === 'keyboard') end(); }, { signal });
-        window.addEventListener('pointerup', () => { if (gesture && !gesture.external && pointer === null) end(); }, { signal });
+        // Only the finger that turns the knob ends its gesture; a pad tapped with another one does not.
+        window.addEventListener('pointerup', e => { if (gesture && !gesture.external && pointer === null && (!e.pointerId || knobPointer === null || e.pointerId === knobPointer)) { knobPointer = null; end(); } }, { signal });
         window.addEventListener('pointercancel', () => { if (gesture && !gesture.external) { pointer = null; end(true); } }, { signal });
         section.addEventListener('focusout', e => { if (e.target.dataset.macro && gesture?.mode === 'keyboard') end(); }, { signal });
 
@@ -254,16 +378,24 @@
             const p = options.project(), t = track();
             refreshAutomation();
             if (gesture && gesture.id !== t?.id) end(true);
-            const markup = Array.from({ length: 8 }, (_, i) => {
+            const pads = section.querySelectorAll('.ss-scene-pads button');
+            pads.forEach((pad, i) => {
                 const s = p.scenes[i], state = s?.id === queued ? 'queued' : s?.id === active ? 'active' : 'stopped';
-                return '<button type="button" ' + (s ? 'data-scene="' + s.id + '"' + (!options.canPlay() ? ' disabled' : '') : 'disabled') + ' class="' + (selected === s?.id ? 'is-selected ' : '') + state + '" style="--ss-scene-color:var(--ss-color-' + (i % 6) + ')" aria-pressed="' + (state === 'active') + '"><strong>' + esc(s?.name || '—') + '</strong><span>' + esc(tr(state)) + '</span></button>';
-            }).join('');
-            if (markup !== lastSceneMarkup) {
-                const focus = document.activeElement?.dataset.scene;
-                lastSceneMarkup = markup;
-                q('.ss-scene-pads').innerHTML = markup;
-                if (focus) q('[data-scene="' + focus + '"]')?.focus({ preventScroll: true });
-            }
+                if (s) pad.dataset.scene = s.id; else delete pad.dataset.scene;
+                pad.disabled = !s || !options.canPlay();
+                const classes = ['ss-pad', state];
+                if (s && selected === s.id) classes.push('is-selected');
+                if (!s) classes.push('is-empty');
+                if (pad.classList.contains('is-held')) classes.push('is-held');
+                if (pad.className !== classes.join(' ')) pad.className = classes.join(' ');
+                pad.setAttribute('aria-pressed', String(state === 'active'));
+                const [, name, bars, status] = pad.children;
+                written(name, s?.name || tr('empty_slot'));
+                written(bars, s ? (s.start / BAR + 1).toFixed(0) + '–' + Math.ceil(s.end / BAR) : '');
+                written(status, s ? tr(state) : '');
+                name.title = s?.name || '';
+            });
+            written(q('[data-scene-hint]'), p.scenes.length ? (selected && p.scenes.some(s => s.id === selected) ? '' : tr('scene_pick_hint')) : tr('scene_hint'));
             for (const name of ['sceneCreate', 'sceneRename', 'sceneDelete', 'clearAutomation']) q('[data-stage="' + name + '"]').disabled = !editable() || !!take || (name === 'sceneCreate' && p.scenes.length >= 8);
             q('[data-stage=takeRecord]').disabled = !editable() || !!take;
             q('[data-stage=takeStop]').disabled = !take;
@@ -272,7 +404,14 @@
             for (const fxBtn of ['fxFilter', 'fxRiser', 'fxStutter', 'fxTapeStop', 'fxDub', 'fxRoll']) q('[data-stage="' + fxBtn + '"]').disabled = !options.canPlay();
             q('[data-automation-record]').disabled = !editable() || !!take;
             q('[data-xy]').setAttribute('aria-disabled', String(!t || !editable()));
-            q('[data-take-status]').textContent = take ? tr('recording') : pendingTake ? tr(draftError ? 'save_error' : draftSaved ? 'take_ready' : 'saving') : tr('stopped');
+            written(q('[data-take-status]'), take ? tr('recording') : pendingTake ? tr(draftError ? 'save_error' : draftSaved ? 'take_ready' : 'saving') : tr('stopped'));
+            showTake();
+            written(q('[data-xy-track]'), t?.name || '');
+            const locked = !t || !editable();
+            q('.ss-xy-empty').hidden = !locked || !!take;
+            written(q('[data-xy-note]'), !t ? tr('select_track_hint') : options.readonly?.() ? tr('readonly') : '');
+            q('[data-stage=showArrange]').hidden = !!t;
+            if (locked && t && !options.readonly?.()) q('.ss-xy-empty').hidden = true;
             for (const key of ['tone', 'reverb']) q('[data-macro="' + key + '"]').disabled = !t || !editable();
             if (t && !gesture) showValues(playing() ? { tone: P.valueAt(t, 'tone', audio.currentTick()), reverb: P.valueAt(t, 'reverb', audio.currentTick()) } : t.params);
         }
@@ -299,7 +438,18 @@
             }
         }).catch(options.fail);
 
-        signal.addEventListener('abort', () => { stop(); clearInterval(levelTimer); }, { once: true });
+        // The canvas size comes from the observer, so no animation frame reads layout.
+        const sizes = options.ticker && typeof ResizeObserver === 'function' ? new ResizeObserver(entries => {
+            const box = entries[entries.length - 1].contentRect, canvas = q('.ss-xy-trail'), dpr = window.devicePixelRatio || 1;
+            if (!box.width || !box.height) return;
+            trailSize = { width: box.width, height: box.height, dpr };
+            canvas.width = Math.round(box.width * dpr); canvas.height = Math.round(box.height * dpr);
+        }) : null;
+        sizes?.observe(q('.ss-xy-trail'));
+        section.closest('.ss-app')?.addEventListener('ss-finish-change', () => { trailColour = ''; }, { signal });
+
+        signal.addEventListener('abort', () => { stop(); clearInterval(levelTimer); sizes?.disconnect(); trailStop?.(); }, { once: true });
+        showTab();
         refresh();
         return { runtime, sceneApplied, onTick, stop, refresh, begin, preview, end, active: () => !!take, guard: () => saveDraft(), readyTake: () => pendingTake && M.clone(pendingTake) };
     }
