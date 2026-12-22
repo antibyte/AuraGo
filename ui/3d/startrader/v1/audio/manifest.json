@@ -1,0 +1,901 @@
+{
+ "version": 1,
+ "music": {
+  "boss": {
+   "file": "music/boss.ogg",
+   "gainDb": -6.5,
+   "seconds": 83.04,
+   "loopFrom": 9.938,
+   "loopAt": 80.342
+  },
+  "combat": {
+   "file": "music/combat.ogg",
+   "gainDb": -4.5,
+   "seconds": 85.9,
+   "loopFrom": 13.769,
+   "loopAt": 83.201
+  },
+  "cruise": {
+   "file": "music/cruise.ogg",
+   "gainDb": -5.1,
+   "seconds": 114.15,
+   "loopFrom": 7.105,
+   "loopAt": 111.451
+  },
+  "deep-space": {
+   "file": "music/deep-space.ogg",
+   "gainDb": -6.5,
+   "seconds": 103.55,
+   "loopFrom": 12.237,
+   "loopAt": 100.854
+  },
+  "port-core": {
+   "file": "music/port-core.ogg",
+   "gainDb": -5.8,
+   "seconds": 86.01,
+   "loopFrom": 0.232,
+   "loopAt": 83.313
+  },
+  "port-frontier": {
+   "file": "music/port-frontier.ogg",
+   "gainDb": -2.8,
+   "seconds": 91.23,
+   "loopFrom": 2.786,
+   "loopAt": 88.535
+  },
+  "port-pirate": {
+   "file": "music/port-pirate.ogg",
+   "gainDb": -4.5,
+   "seconds": 56.69,
+   "loopFrom": 6.478,
+   "loopAt": 53.986
+  },
+  "tension": {
+   "file": "music/tension.ogg",
+   "gainDb": -5.4,
+   "seconds": 49.86,
+   "loopFrom": 8.824,
+   "loopAt": 47.155
+  },
+  "title": {
+   "file": "music/title.ogg",
+   "gainDb": -5.9,
+   "seconds": 76.53,
+   "loopFrom": 13.793,
+   "loopAt": 73.831
+  },
+  "hyper": {
+   "file": "music/hyper.ogg",
+   "gainDb": -4.0,
+   "seconds": 25.09,
+   "loopFrom": 5.108,
+   "loopAt": 22.385
+  }
+ },
+ "stings": {
+  "win": {
+   "file": "sfx/sting_win-1.ogg",
+   "gainDb": 0
+  },
+  "loss": {
+   "file": "sfx/sting_loss-1.ogg",
+   "gainDb": 0
+  }
+ },
+ "sfx": {
+  "afterburner": {
+   "files": [
+    "sfx/afterburner-1.ogg",
+    "sfx/afterburner-2.ogg"
+   ],
+   "gainDb": 0
+  },
+  "alarm_once": {
+   "files": [
+    "sfx/alarm_once-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "autopilot_on": {
+   "files": [
+    "sfx/autopilot_on-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "buy": {
+   "files": [
+    "sfx/buy-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "crew_join": {
+   "files": [
+    "sfx/crew_join-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "cruise_disengage": {
+   "files": [
+    "sfx/cruise_disengage-1.ogg",
+    "sfx/cruise_disengage-2.ogg"
+   ],
+   "gainDb": 0
+  },
+  "cruise_engage": {
+   "files": [
+    "sfx/cruise_engage-1.ogg",
+    "sfx/cruise_engage-2.ogg"
+   ],
+   "gainDb": 0
+  },
+  "deal": {
+   "files": [
+    "sfx/deal-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "dice_lose": {
+   "files": [
+    "sfx/dice_lose-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "dice_roll": {
+   "files": [
+    "sfx/dice_roll-1.ogg",
+    "sfx/dice_roll-2.ogg",
+    "sfx/dice_roll-3.ogg"
+   ],
+   "gainDb": 0
+  },
+  "dice_win": {
+   "files": [
+    "sfx/dice_win-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "dock_clamp": {
+   "files": [
+    "sfx/dock_clamp-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "engine": {
+   "files": [
+    "sfx/engine-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "explosion_large": {
+   "files": [
+    "sfx/explosion_large-1.ogg",
+    "sfx/explosion_large-2.ogg",
+    "sfx/explosion_large-3.ogg"
+   ],
+   "gainDb": 0
+  },
+  "explosion_small": {
+   "files": [
+    "sfx/explosion_small-1.ogg",
+    "sfx/explosion_small-2.ogg",
+    "sfx/explosion_small-3.ogg",
+    "sfx/explosion_small-4.ogg"
+   ],
+   "gainDb": 0
+  },
+  "flak": {
+   "files": [
+    "sfx/flak-1.ogg",
+    "sfx/flak-2.ogg",
+    "sfx/flak-3.ogg",
+    "sfx/flak-4.ogg"
+   ],
+   "gainDb": 0
+  },
+  "hail_chime": {
+   "files": [
+    "sfx/hail_chime-1.ogg",
+    "sfx/hail_chime-2.ogg"
+   ],
+   "gainDb": 0
+  },
+  "hull_hit": {
+   "files": [
+    "sfx/hull_hit-1.ogg",
+    "sfx/hull_hit-2.ogg",
+    "sfx/hull_hit-3.ogg",
+    "sfx/hull_hit-4.ogg"
+   ],
+   "gainDb": 0
+  },
+  "ion": {
+   "files": [
+    "sfx/ion-1.ogg",
+    "sfx/ion-2.ogg"
+   ],
+   "gainDb": 0
+  },
+  "jump": {
+   "files": [
+    "sfx/jump-1.ogg",
+    "sfx/jump-2.ogg"
+   ],
+   "gainDb": 0
+  },
+  "jump_in": {
+   "files": [
+    "sfx/jump_in-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "laser_beam": {
+   "files": [
+    "sfx/laser_beam-1.ogg",
+    "sfx/laser_beam-2.ogg"
+   ],
+   "gainDb": 0
+  },
+  "laser_pulse": {
+   "files": [
+    "sfx/laser_pulse-1.ogg",
+    "sfx/laser_pulse-2.ogg",
+    "sfx/laser_pulse-3.ogg",
+    "sfx/laser_pulse-4.ogg"
+   ],
+   "gainDb": 0
+  },
+  "launch": {
+   "files": [
+    "sfx/launch-1.ogg",
+    "sfx/launch-2.ogg"
+   ],
+   "gainDb": 0
+  },
+  "legend_appear": {
+   "files": [
+    "sfx/legend_appear-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "level_up": {
+   "files": [
+    "sfx/level_up-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "mine_drop": {
+   "files": [
+    "sfx/mine_drop-1.ogg",
+    "sfx/mine_drop-2.ogg"
+   ],
+   "gainDb": 0
+  },
+  "mining_crack": {
+   "files": [
+    "sfx/mining_crack-1.ogg",
+    "sfx/mining_crack-2.ogg",
+    "sfx/mining_crack-3.ogg"
+   ],
+   "gainDb": 0
+  },
+  "mining_hit": {
+   "files": [
+    "sfx/mining_hit-1.ogg",
+    "sfx/mining_hit-2.ogg",
+    "sfx/mining_hit-3.ogg",
+    "sfx/mining_hit-4.ogg"
+   ],
+   "gainDb": 0
+  },
+  "mining_laser": {
+   "files": [
+    "sfx/mining_laser-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "mining_warn": {
+   "files": [
+    "sfx/mining_warn-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "missile_launch": {
+   "files": [
+    "sfx/missile_launch-1.ogg",
+    "sfx/missile_launch-2.ogg",
+    "sfx/missile_launch-3.ogg"
+   ],
+   "gainDb": 0
+  },
+  "missile_lock": {
+   "files": [
+    "sfx/missile_lock-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "mission_accept": {
+   "files": [
+    "sfx/mission_accept-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "mission_complete": {
+   "files": [
+    "sfx/mission_complete-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "mission_fail": {
+   "files": [
+    "sfx/mission_fail-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "plasma": {
+   "files": [
+    "sfx/plasma-1.ogg",
+    "sfx/plasma-2.ogg",
+    "sfx/plasma-3.ogg"
+   ],
+   "gainDb": 0
+  },
+  "point_defence": {
+   "files": [
+    "sfx/point_defence-1.ogg",
+    "sfx/point_defence-2.ogg"
+   ],
+   "gainDb": 0
+  },
+  "railgun": {
+   "files": [
+    "sfx/railgun-1.ogg",
+    "sfx/railgun-2.ogg",
+    "sfx/railgun-3.ogg"
+   ],
+   "gainDb": 0
+  },
+  "sell": {
+   "files": [
+    "sfx/sell-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "shield_hit": {
+   "files": [
+    "sfx/shield_hit-1.ogg",
+    "sfx/shield_hit-2.ogg",
+    "sfx/shield_hit-3.ogg"
+   ],
+   "gainDb": 0
+  },
+  "signal_bad": {
+   "files": [
+    "sfx/signal_bad-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "signal_good": {
+   "files": [
+    "sfx/signal_good-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "signal_open": {
+   "files": [
+    "sfx/signal_open-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "siren": {
+   "files": [
+    "sfx/siren-1.ogg"
+   ],
+   "gainDb": 0
+  },
+  "whale_song": {
+   "files": [
+    "sfx/whale_song-1.ogg",
+    "sfx/whale_song-2.ogg",
+    "sfx/whale_song-3.ogg"
+   ],
+   "gainDb": 0
+  }
+ },
+ "files": [
+  {
+   "name": "music/boss.ogg",
+   "bytes": 1232881,
+   "sha256": "4c89d461440b3cdfe60a1a23d9209083e93d539f163db5374f71aaa4b8ff08fe"
+  },
+  {
+   "name": "music/combat.ogg",
+   "bytes": 1308655,
+   "sha256": "d4eea0735168cd825583592b96bf783b133fec7a1d105815835d43705c3dc4d3"
+  },
+  {
+   "name": "music/cruise.ogg",
+   "bytes": 1586305,
+   "sha256": "65b7754ace8854cbe1c2a9114c90e7dcd259117d3096a0f0484330aaa5856ae9"
+  },
+  {
+   "name": "music/deep-space.ogg",
+   "bytes": 1222493,
+   "sha256": "c00851bc7078886ebc341b2f505dc89bacc8e74ba0cf2e1d1e766cfc39dcc724"
+  },
+  {
+   "name": "music/hyper.ogg",
+   "bytes": 393329,
+   "sha256": "036c8088c49855a937fd4ad499c604a800050a3a564bd73f8f67e1c6cdbcbce5"
+  },
+  {
+   "name": "music/port-core.ogg",
+   "bytes": 1308739,
+   "sha256": "2f8c7d526116bae5a52e0e13aa67b02e778d54eefdf4ea87766107514e0c1bf6"
+  },
+  {
+   "name": "music/port-frontier.ogg",
+   "bytes": 1226858,
+   "sha256": "487668e8e4e342a45bf6041486d59ea17a92c3bf1a5c2000077fad60c71f9ba0"
+  },
+  {
+   "name": "music/port-pirate.ogg",
+   "bytes": 830385,
+   "sha256": "1e39991860eaea93ff2c1fa77c0323dd14b5f5d511d157e829baa5f0f26562cb"
+  },
+  {
+   "name": "music/tension.ogg",
+   "bytes": 602083,
+   "sha256": "6af82c5afc26db099d90edb004f015b6a626e840e8486b9fa7ae7ea5e76236ff"
+  },
+  {
+   "name": "music/title.ogg",
+   "bytes": 1092526,
+   "sha256": "06a0982e1af290632980a0cec91a2e52ec6ba8ec07dfd0f29215223d9a42fdc9"
+  },
+  {
+   "name": "sfx/afterburner-1.ogg",
+   "bytes": 13362,
+   "sha256": "8287b631c9860b8a952277e4c8b1642e98c2b7f63c3bfc87dcf81dd69fc44b01"
+  },
+  {
+   "name": "sfx/afterburner-2.ogg",
+   "bytes": 13390,
+   "sha256": "f46538dda304f92996ca952c6a94bb185a0c82c45eeac1cbb8d521f7f28d1054"
+  },
+  {
+   "name": "sfx/alarm_once-1.ogg",
+   "bytes": 12648,
+   "sha256": "d401adf29915fed4f72937b5c956c1c5a933a39b2a825e878d7987ce0a24a9ee"
+  },
+  {
+   "name": "sfx/autopilot_on-1.ogg",
+   "bytes": 9874,
+   "sha256": "d913915f1096b1b4a01861308e6d2b24b2cb4d12f9b67d61c25fe2cb798cea83"
+  },
+  {
+   "name": "sfx/buy-1.ogg",
+   "bytes": 10153,
+   "sha256": "ce8f118cdc9132e58a5fe5b7b5c8fc01c5ff553efae0d7fb5b22cf04317823db"
+  },
+  {
+   "name": "sfx/crew_join-1.ogg",
+   "bytes": 19571,
+   "sha256": "53e5ab2e2902910b8cbc82341a642f1f5f6cc95212f634a1338b86bc4b0f1609"
+  },
+  {
+   "name": "sfx/cruise_disengage-1.ogg",
+   "bytes": 17419,
+   "sha256": "19b94b88c5c3d1c86e14815d2cff1ecc5217b5739b89bcda2a1b03fdd30ebdf4"
+  },
+  {
+   "name": "sfx/cruise_disengage-2.ogg",
+   "bytes": 19378,
+   "sha256": "adc1cc8a1dd8a3870472b03cd1b09c0c9064cb3cf4e07435ea65994ee5e0ee7a"
+  },
+  {
+   "name": "sfx/cruise_engage-1.ogg",
+   "bytes": 18238,
+   "sha256": "46337baff5a1f80037e65f33fa262ff6200921ff62db3197c100112e2d454012"
+  },
+  {
+   "name": "sfx/cruise_engage-2.ogg",
+   "bytes": 18693,
+   "sha256": "1d4ecbbbaf6412a4e7eda346d0bdc68d3c3e23307d0be04f4af358fe2c760e2e"
+  },
+  {
+   "name": "sfx/deal-1.ogg",
+   "bytes": 12357,
+   "sha256": "00ee5c298912cc964bff50af01ad2d593a4e746438d4f620424aa8f3b3fe55d3"
+  },
+  {
+   "name": "sfx/dice_lose-1.ogg",
+   "bytes": 15399,
+   "sha256": "be2e4ac0724eba5942b78f245de09fd109fcf44b46be92555f7b61480f1cd318"
+  },
+  {
+   "name": "sfx/dice_roll-1.ogg",
+   "bytes": 11681,
+   "sha256": "d1b6290757b0e468fdb31a1e1066f8ae9456c0682e859762e77e3f8922bbbb72"
+  },
+  {
+   "name": "sfx/dice_roll-2.ogg",
+   "bytes": 12209,
+   "sha256": "db715c077b5cd42f1da724d2bb5ec923d7b705f21eb17bb8b92f7fa67b75fecd"
+  },
+  {
+   "name": "sfx/dice_roll-3.ogg",
+   "bytes": 12535,
+   "sha256": "b9f972906881797c0984b1fd6dabadbf60c0bacae71d41d7d282c9a387d76afd"
+  },
+  {
+   "name": "sfx/dice_win-1.ogg",
+   "bytes": 16916,
+   "sha256": "43c4acc43e03e3df4f86fd86df0ab64d26d22078b5f94837444bc0191b285196"
+  },
+  {
+   "name": "sfx/dock_clamp-1.ogg",
+   "bytes": 19679,
+   "sha256": "a9a231e6e7699a7f44a7d4c842dd7d4dce27f4d133c0683763346d9b425d1fad"
+  },
+  {
+   "name": "sfx/engine-1.ogg",
+   "bytes": 60134,
+   "sha256": "26e09cfdabb5b155e38b6334b1915d88c3ee74f9259a708e63913d1d194ee1a8"
+  },
+  {
+   "name": "sfx/explosion_large-1.ogg",
+   "bytes": 28014,
+   "sha256": "c7b6a2b970935edd1211e14f23911ffde1f7cbc7e6aebd1f88f89c782b29406e"
+  },
+  {
+   "name": "sfx/explosion_large-2.ogg",
+   "bytes": 26740,
+   "sha256": "a9888f4f21848f5efca1423a06a3fd0c66f79bf612be750b022296aec2eb50fb"
+  },
+  {
+   "name": "sfx/explosion_large-3.ogg",
+   "bytes": 27202,
+   "sha256": "880c3d8602b28cd8a338f6bfc940b3f5b79d3749d383b8eee6d5ccb491ef038a"
+  },
+  {
+   "name": "sfx/explosion_small-1.ogg",
+   "bytes": 14315,
+   "sha256": "572ccefc28f36976e82362391790c8bad643d5b4b07e512bc587687236d1c9c7"
+  },
+  {
+   "name": "sfx/explosion_small-2.ogg",
+   "bytes": 13755,
+   "sha256": "35beaa774f6b80f48aeeb41b8083e878fa8f1e0bea169835aeb291cfc09233bc"
+  },
+  {
+   "name": "sfx/explosion_small-3.ogg",
+   "bytes": 13073,
+   "sha256": "297fb4c7a6c9be8d44d63a9819ae3b1a8cd87fe2d7268d506f43a1867026c4d9"
+  },
+  {
+   "name": "sfx/explosion_small-4.ogg",
+   "bytes": 13741,
+   "sha256": "bc875489d14fb661553556a3a47270c5210d6a8ee7ecd34c8cc4ddb0344e12ea"
+  },
+  {
+   "name": "sfx/flak-1.ogg",
+   "bytes": 8804,
+   "sha256": "770254a35f4eff426d07b468f8eb267997f57df41c037d9d02e7d7469093ce5a"
+  },
+  {
+   "name": "sfx/flak-2.ogg",
+   "bytes": 9089,
+   "sha256": "5d3f146d3365abc7ade4242b06f3777b8b891a97adebe93f8018a0754452ec0a"
+  },
+  {
+   "name": "sfx/flak-3.ogg",
+   "bytes": 8633,
+   "sha256": "f6537d84f370e71179add5f026d63b5470364d1d18d1227e1006af1fe808f02b"
+  },
+  {
+   "name": "sfx/flak-4.ogg",
+   "bytes": 8792,
+   "sha256": "0dc57215704206db97f965070875e7a21061f1999b006167372c2b452b089a3f"
+  },
+  {
+   "name": "sfx/hail_chime-1.ogg",
+   "bytes": 11958,
+   "sha256": "3e16c01dc614422df8f84253ae47467566b58b3f549ba2da8227ae3fa3b5d64f"
+  },
+  {
+   "name": "sfx/hail_chime-2.ogg",
+   "bytes": 10705,
+   "sha256": "d51a6fbe342d60c3add55bf81e0443434329bf9f0e2fa41496bf435b90126b89"
+  },
+  {
+   "name": "sfx/hull_hit-1.ogg",
+   "bytes": 9119,
+   "sha256": "4ae91eb1b96cbd344e76d156646b87070558479f3fa303aa9d623687830e8e0b"
+  },
+  {
+   "name": "sfx/hull_hit-2.ogg",
+   "bytes": 9069,
+   "sha256": "454b4d96766b1917bed1fb6b016671a150a511f0b41c7de8023705fc6c32fd58"
+  },
+  {
+   "name": "sfx/hull_hit-3.ogg",
+   "bytes": 9142,
+   "sha256": "54f19ce95d451b071b5d0d02cdacf92fda93d617b3c2b68705f5d97381c84d4e"
+  },
+  {
+   "name": "sfx/hull_hit-4.ogg",
+   "bytes": 9477,
+   "sha256": "8bd4f520050a24f4e5b5f5b207565612afb04e18afa1bf900d0d061d65842e16"
+  },
+  {
+   "name": "sfx/ion-1.ogg",
+   "bytes": 9353,
+   "sha256": "ea1817e66c28ea2dd5e40f8460a376e39dffeb325db5899bc679544b4033bd14"
+  },
+  {
+   "name": "sfx/ion-2.ogg",
+   "bytes": 8840,
+   "sha256": "2f67954c686630016b1ab34d9b7795b56a6630050c8069dac3651bc011f45b45"
+  },
+  {
+   "name": "sfx/jump-1.ogg",
+   "bytes": 22209,
+   "sha256": "d4edaec91bca0fee0ba585ab07ad72fce82a72ada86d947b87f71a9d4fb5b4f5"
+  },
+  {
+   "name": "sfx/jump-2.ogg",
+   "bytes": 21949,
+   "sha256": "1f82007bb774bad919b5a48fc1aee5f194264e8ed5b521ff9d2cbc71afe554b8"
+  },
+  {
+   "name": "sfx/jump_in-1.ogg",
+   "bytes": 17721,
+   "sha256": "f6e9588d4f65ae8b43e9fbe83d14eb51b2dbbf911b89a8a86638c1c5c37a8fee"
+  },
+  {
+   "name": "sfx/laser_beam-1.ogg",
+   "bytes": 8607,
+   "sha256": "154f870375a1bb7c5bee7e27d5c65c3140b60b7355e0da2414ef767bd053ebd3"
+  },
+  {
+   "name": "sfx/laser_beam-2.ogg",
+   "bytes": 9087,
+   "sha256": "14d676375cd882a0fa35400b45d31762972fa92234dccf445dcd34f3631dbfc2"
+  },
+  {
+   "name": "sfx/laser_pulse-1.ogg",
+   "bytes": 7722,
+   "sha256": "e0b1161b256c43931de09da2508dd50371e81dcb549fd5c421cfca7090168186"
+  },
+  {
+   "name": "sfx/laser_pulse-2.ogg",
+   "bytes": 8338,
+   "sha256": "84fa2e98b595dba435626338e2bfd85ab92d5a0a75e06ca4fb3419e36ed0059c"
+  },
+  {
+   "name": "sfx/laser_pulse-3.ogg",
+   "bytes": 7286,
+   "sha256": "9562465690deceda96d31c893a6a55b2619d6d140154531160d6cb666a1237fa"
+  },
+  {
+   "name": "sfx/laser_pulse-4.ogg",
+   "bytes": 6682,
+   "sha256": "22c5e1941575df471c52f14d12650fede0629f2b92e991d46283b4b453199537"
+  },
+  {
+   "name": "sfx/launch-1.ogg",
+   "bytes": 22992,
+   "sha256": "24b43a9f5fc643f3fab36bb61e685adf531e3bccccaa204cdee24c26f4f7823a"
+  },
+  {
+   "name": "sfx/launch-2.ogg",
+   "bytes": 19636,
+   "sha256": "d348faf6274576790d119e92bbdf6188ae018a7cc1711852632b414870efe65f"
+  },
+  {
+   "name": "sfx/legend_appear-1.ogg",
+   "bytes": 25542,
+   "sha256": "733c32475dde2576a26ea1aa312e8cf63c60821792666eff69badd77bcb5bd14"
+  },
+  {
+   "name": "sfx/level_up-1.ogg",
+   "bytes": 19217,
+   "sha256": "121ad485fa0ed04bea3f40f23d132ba7b061c3a16938c5e5f86815d9ae8f8149"
+  },
+  {
+   "name": "sfx/mine_drop-1.ogg",
+   "bytes": 10128,
+   "sha256": "010c53949c80c128eb61cd5dc3a765763c01bbe4e7cbc53320e92be25d267a03"
+  },
+  {
+   "name": "sfx/mine_drop-2.ogg",
+   "bytes": 12178,
+   "sha256": "431cc3d826e5496251510a9115f494a502320032e661f027e02136abbc11de5a"
+  },
+  {
+   "name": "sfx/mining_crack-1.ogg",
+   "bytes": 14329,
+   "sha256": "11af0459ed26e11b2dfeb544247c9d416d502c64d08737b934f409e9dbe54646"
+  },
+  {
+   "name": "sfx/mining_crack-2.ogg",
+   "bytes": 15693,
+   "sha256": "3da9e4c73cf8932d8d7f3b7b466f5444575598f81cfbc24403b64596865ea971"
+  },
+  {
+   "name": "sfx/mining_crack-3.ogg",
+   "bytes": 14432,
+   "sha256": "98fc79556abda65e7142bc94942c8a752b26621f1fde4507a77e5c55e7d31cf2"
+  },
+  {
+   "name": "sfx/mining_hit-1.ogg",
+   "bytes": 8139,
+   "sha256": "e896cfd529504facf492514068f4ef8927ae9343d982a2f168606b1ac128601d"
+  },
+  {
+   "name": "sfx/mining_hit-2.ogg",
+   "bytes": 9521,
+   "sha256": "8f71674902c23122d8da65d935d5d18573cf997a1cd94144f44b9b71ffd0c078"
+  },
+  {
+   "name": "sfx/mining_hit-3.ogg",
+   "bytes": 8061,
+   "sha256": "1651ec7ebc91d6f91106bc8c52fc57257fdb4ec4fa06f83a9b03d2663412c085"
+  },
+  {
+   "name": "sfx/mining_hit-4.ogg",
+   "bytes": 9070,
+   "sha256": "7cea47cb8aa4e915d13ef9454627fbe0540820e4b79930028d14b1fd21b3ae01"
+  },
+  {
+   "name": "sfx/mining_laser-1.ogg",
+   "bytes": 31364,
+   "sha256": "74d61336e83ffdbb9a386f343c77204845bea84964466618bf18955c7628a2cb"
+  },
+  {
+   "name": "sfx/mining_warn-1.ogg",
+   "bytes": 15997,
+   "sha256": "e951bd2c43e942e214eaaa8890e24cb0451afff037fa042213f812bfcecf0e21"
+  },
+  {
+   "name": "sfx/missile_launch-1.ogg",
+   "bytes": 15637,
+   "sha256": "e69befc335c6978ec0ec27c163a6e0e578d3853b86fb59f6ea58849cf8661020"
+  },
+  {
+   "name": "sfx/missile_launch-2.ogg",
+   "bytes": 15549,
+   "sha256": "38acbd4352e6a1f9a24e343f107e9ea8e76da25f9293e9fa4758730c3b138662"
+  },
+  {
+   "name": "sfx/missile_launch-3.ogg",
+   "bytes": 15032,
+   "sha256": "150180f1fc6f31e33dc0ea9c1af08f003527b302e6bb0828d033229e32534891"
+  },
+  {
+   "name": "sfx/missile_lock-1.ogg",
+   "bytes": 9702,
+   "sha256": "72f028a8971de7393f7623ff03782277630a9440225980e72247d30d42206ed8"
+  },
+  {
+   "name": "sfx/mission_accept-1.ogg",
+   "bytes": 10984,
+   "sha256": "c1cc01b1baae57a35e4700d8eb6af5d79649807fe8d3ba1996d083abcb7db906"
+  },
+  {
+   "name": "sfx/mission_complete-1.ogg",
+   "bytes": 18901,
+   "sha256": "08944fe5cadc13f26db88172fc6b86813f0dd6e7ee8761b7955f0156432ec544"
+  },
+  {
+   "name": "sfx/mission_fail-1.ogg",
+   "bytes": 18811,
+   "sha256": "90f1caeab91481b793508d285491d39edbf36a38b539066755510bc49d8a6bdc"
+  },
+  {
+   "name": "sfx/plasma-1.ogg",
+   "bytes": 12531,
+   "sha256": "9a45549f3598285f5755861999b61f400a69c7f3a6c6e7535f26b1f33bcb693c"
+  },
+  {
+   "name": "sfx/plasma-2.ogg",
+   "bytes": 11414,
+   "sha256": "5425848d9777f1138de28cb58972824c8db0fbd8b3eb1ce8300fd7a9c20c1000"
+  },
+  {
+   "name": "sfx/plasma-3.ogg",
+   "bytes": 11593,
+   "sha256": "78a2c1f7602194fe434dc0979514472f33c882d78d81ce8c8a61943f3b9ee395"
+  },
+  {
+   "name": "sfx/point_defence-1.ogg",
+   "bytes": 7705,
+   "sha256": "6d588d53810eba95b75fb983bf8f683f54a556b0fb092a3fb13dffa67a8e9bc2"
+  },
+  {
+   "name": "sfx/point_defence-2.ogg",
+   "bytes": 7340,
+   "sha256": "c9eb33bba598525f60c6699f98610601c27d6e015305a4791fe152cbc1be43d6"
+  },
+  {
+   "name": "sfx/railgun-1.ogg",
+   "bytes": 9268,
+   "sha256": "968a514392a09976e80778b5cc0245de6001f491fadba42c1c92078b7a05b7ca"
+  },
+  {
+   "name": "sfx/railgun-2.ogg",
+   "bytes": 11861,
+   "sha256": "3178ee8ca7995e52ae770e1bb27576b57ea281c194d52305c152a142c0f516d3"
+  },
+  {
+   "name": "sfx/railgun-3.ogg",
+   "bytes": 9190,
+   "sha256": "c51c3c5401e9bfb4f970cfe13e04d954a40361d12bc3b8d84befd859a2303ee8"
+  },
+  {
+   "name": "sfx/sell-1.ogg",
+   "bytes": 11339,
+   "sha256": "42188285514c76ead7db5951241bc403481f01ba72a44a00d228aad030e9e833"
+  },
+  {
+   "name": "sfx/shield_hit-1.ogg",
+   "bytes": 10092,
+   "sha256": "306041b6379b2779945ea641d84cdbdcd86c056cb40e54a954986edcd564c0d0"
+  },
+  {
+   "name": "sfx/shield_hit-2.ogg",
+   "bytes": 11512,
+   "sha256": "2ac2ac5386a2ff63f1444a48a3a159bc0e6bbb9d45e8e053ce7061c20191ab59"
+  },
+  {
+   "name": "sfx/shield_hit-3.ogg",
+   "bytes": 11484,
+   "sha256": "40261ee85207b7d50baad36dcf4c398e9387747c4d4cdc8cbfa934e4aae5da83"
+  },
+  {
+   "name": "sfx/signal_bad-1.ogg",
+   "bytes": 15342,
+   "sha256": "dc3d4c62f624cf75211bc99a0c8f32e33b7fab1414fd74e1da2503afe11ece5c"
+  },
+  {
+   "name": "sfx/signal_good-1.ogg",
+   "bytes": 15274,
+   "sha256": "49d4a7b467685a706f31b701dc754901b4702179b5636bfe9db2de551b167196"
+  },
+  {
+   "name": "sfx/signal_open-1.ogg",
+   "bytes": 17361,
+   "sha256": "92fec0862074033bda355882bc2c1c33bc3c4d86eb13c4c527999b888d9c5735"
+  },
+  {
+   "name": "sfx/siren-1.ogg",
+   "bytes": 17507,
+   "sha256": "510e893d1772320d9fbf7a0b86edd303db895736a8b21e641e0da33513c7b213"
+  },
+  {
+   "name": "sfx/sting_loss-1.ogg",
+   "bytes": 68873,
+   "sha256": "49336ca7c3d5ed9679828b9966271ce8ad6a5320764107bbe9ca7941424aa602"
+  },
+  {
+   "name": "sfx/sting_win-1.ogg",
+   "bytes": 73307,
+   "sha256": "1e13fb816582aacb001b6ebf96d3a8ded006ea6d2f1db6f37b4b468a21f3d1b9"
+  },
+  {
+   "name": "sfx/whale_song-1.ogg",
+   "bytes": 33692,
+   "sha256": "7729b3c37e7c3cb423bef2fcbcdd91451487c657f674a9cdd084cfc1de954638"
+  },
+  {
+   "name": "sfx/whale_song-2.ogg",
+   "bytes": 31851,
+   "sha256": "a1e52156a925ef1569f2630352fa62cb42c72a8f44f5718189c66928b7e6db68"
+  },
+  {
+   "name": "sfx/whale_song-3.ogg",
+   "bytes": 29178,
+   "sha256": "99a3a3931b66aef405dbc45ac340891db848094f2b448ceec31279e3372605ff"
+  }
+ ]
+}

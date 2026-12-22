@@ -17,10 +17,13 @@ const BUDGET = {
     station: { bytes: 1.5 * MIB, triangles: 40000 },
     gate: { bytes: 1.25 * MIB, triangles: 24000 },
     props: { bytes: 2.5 * MIB, triangles: 40000 },
-    pack: 30 * MIB,
+    whale: { bytes: 1 * MIB, triangles: 12000 },
+    rocks: { bytes: 3 * MIB, triangles: 25000 },
+    pack: 34 * MIB,
     sprites: 5 * MIB,
-    game: 58 * MIB,
-    lang: 4 * MIB
+    game: 74 * MIB,
+    lang: 4 * MIB,
+    audio: 14 * MIB
 };
 
 function dirBytes(dir, filter) {
@@ -93,7 +96,7 @@ function glbBudget(name) {
     if (base.startsWith('ship-')) return BUDGET.ship;
     if (base.startsWith('station-') || base === 'derelict') return BUDGET.station;
     if (base === 'relay') return BUDGET.gate;
-    return base === 'gate' || base === 'props' ? BUDGET[base] : null;
+    return ['gate', 'props', 'whale', 'rocks'].includes(base) ? BUDGET[base] : null;
 }
 
 const SPAN_TOLERANCE = 1;
@@ -225,8 +228,31 @@ await check('assets-pictures-listed', () => {
     }
 });
 
+await check('assets-audio-list', () => {
+    const dir = path.join(PACK_DIR, 'audio');
+    const list = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+    const files = new Map(list.files.map((f) => [f.name, f]));
+    for (const f of list.files) {
+        const data = fs.readFileSync(path.join(dir, f.name));
+        assert.equal(data.toString('latin1', 0, 4), 'OggS', f.name + ': Ogg');
+        assert.equal(crypto.createHash('sha256').update(data).digest('hex'), f.sha256, f.name + ': sha256');
+    }
+    for (const id of ['title', 'cruise', 'deep-space', 'port-core', 'port-frontier', 'port-pirate', 'tension', 'combat', 'boss', 'hyper']) {
+        const row = list.music[id];
+        assert.ok(row && files.has(row.file), 'music ' + id);
+        assert.ok(row.loopFrom >= 0 && row.loopFrom < row.loopAt && row.loopAt < row.seconds, 'music ' + id + ': loop points');
+    }
+    for (const id of ['win', 'loss']) assert.ok(files.has(list.stings[id].file), 'sting ' + id);
+    for (const [id, row] of Object.entries(list.sfx)) {
+        assert.ok(row.files.length > 0 && row.files.every((f) => files.has(f)), 'effect ' + id);
+        assert.ok(Number.isFinite(row.gainDb), 'effect ' + id + ': gainDb');
+    }
+});
+
 await check('assets-directory-budgets', () => {
-    const pack = dirBytes(PACK_DIR);
+    // Music and recorded effects have a budget of their own: they are loaded one by one, never with the models.
+    const audio = dirBytes(path.join(PACK_DIR, 'audio'));
+    const pack = dirBytes(PACK_DIR) - audio;
     const sprites = dirBytes(SPRITE_DIR);
     // The 15 translation files were added after the 58 MiB game budget was set; they have a budget of their own.
     const lang = dirBytes(path.join(ROOT_DIR, 'ui', 'lang', 'startrader'));
@@ -236,6 +262,7 @@ await check('assets-directory-budgets', () => {
         + dirBytes(path.join(ROOT_DIR, 'ui', 'css'), (n) => /^desktop-app-startrader.*.css$/.test(n));
     const over = [];
     if (lang > BUDGET.lang) over.push('ui/lang/startrader is ' + lang + ' bytes, budget ' + BUDGET.lang);
+    if (audio > BUDGET.audio) over.push('ui/3d/startrader/v1/audio is ' + audio + ' bytes, budget ' + BUDGET.audio);
     if (pack > BUDGET.pack) over.push('ui/3d/startrader/v1 is ' + pack + ' bytes, budget ' + BUDGET.pack);
     if (sprites > BUDGET.sprites) over.push('ui/img/startrader/ships is ' + sprites + ' bytes, budget ' + BUDGET.sprites);
     if (game > BUDGET.game) over.push('the game is ' + game + ' bytes, budget ' + BUDGET.game);

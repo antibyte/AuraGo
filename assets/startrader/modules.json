@@ -227,47 +227,47 @@
     },
     {
       "file": "signals-data.js",
-      "wp": "S",
+      "wp": "D",
       "kind": "core"
     },
     {
       "file": "signals.js",
-      "wp": "S",
+      "wp": "D",
       "kind": "core"
     },
     {
       "file": "sim-mining.js",
-      "wp": "M",
+      "wp": "E",
       "kind": "core"
     },
     {
       "file": "crew.js",
-      "wp": "S",
+      "wp": "D",
       "kind": "core"
     },
     {
       "file": "legends.js",
-      "wp": "S",
+      "wp": "D",
       "kind": "core"
     },
     {
       "file": "dice.js",
-      "wp": "S",
+      "wp": "D",
       "kind": "core"
     },
     {
       "file": "deals.js",
-      "wp": "S",
+      "wp": "D",
       "kind": "core"
     },
     {
       "file": "next-step.js",
-      "wp": "S",
+      "wp": "D",
       "kind": "core"
     },
     {
       "file": "sim-assist.js",
-      "wp": "M",
+      "wp": "E",
       "kind": "core"
     },
     {
