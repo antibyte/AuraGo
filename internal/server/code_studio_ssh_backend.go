@@ -87,12 +87,15 @@ func sortCodeStudioFileEntries(entries []codeStudioFileEntry) {
 // login shell can alter "\\" inside the single quotes; documented limitation.
 func codeStudioSSHCommandLine(script string) string { return "sh -c " + shellQuote(script) }
 
+// codeStudioCapabilitiesScript looks for the language servers in the same folders as their
+// start does (handleRemoteLSP), and for the rest in the PATH that Exec has.
 const codeStudioCapabilitiesScript = `printf 'os=%s\n' "$(uname -s 2>/dev/null)"
 printf 'arch=%s\n' "$(uname -m 2>/dev/null)"
 printf 'shell=%s\n' "${SHELL:-}"
-for t in git grep gofmt gopls pyright-langserver typescript-language-server clangd wasbas-lsp python3; do
-  if command -v "$t" >/dev/null 2>&1; then printf 'has=%s\n' "$t"; fi
-done`
+has() { for t in "$@"; do if command -v "$t" >/dev/null 2>&1; then printf 'has=%s\n' "$t"; fi; done; }
+has git grep gofmt python3
+` + codeStudioRemoteLSPPath + `
+has gopls pyright-langserver typescript-language-server clangd wasbas-lsp`
 
 func parseCodeStudioCapabilities(output string, now time.Time) codeStudioCapabilities {
 	caps := codeStudioCapabilities{Formatters: map[string]bool{"gofmt": false}, ProbedAt: now}

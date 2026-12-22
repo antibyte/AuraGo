@@ -380,6 +380,7 @@ type Server struct {
 	codeStudioHistory         codeStudioHistoryRuntime
 	codeStudioRuns            codeStudioRunSlot      // run service of Code Studio; empty until first use (openCodeStudioRuns)
 	codeStudioAIRoutes        codeStudioAIRouteCache // model clients of the Code Studio AI routes, per config snapshot
+	codeStudioTools           codeStudioToolCache    // tools of the Code Studio workspaces, for five minutes
 	storageRuns               desktopRunRegistry
 	retroNetOnce              sync.Once              // guards the lazy Retro-Net engine below
 	retroNetManager           *retronet.Manager      // lazy (see retroNet); tests pre-seed it
