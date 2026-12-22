@@ -802,6 +802,7 @@
   "easydrag.ui.publish_untrusted": "Data utenfra når sensitive trinn",
   "easydrag.ui.publish_warnings": "Tips ({count})",
   "easydrag.ui.quick_all": "Vis alle",
+  "easydrag.ui.quick_keys": "↑↓ velg · ↵ sett inn · Esc lukk",
   "easydrag.ui.quick_head_after": "Trinn etter: {name}",
   "easydrag.ui.quick_head_insert": "Sett inn etter: {name}",
   "easydrag.ui.quick_recent": "Nylig brukt",

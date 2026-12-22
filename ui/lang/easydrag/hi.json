@@ -802,6 +802,7 @@
   "easydrag.ui.publish_untrusted": "बाहर का डेटा संवेदनशील चरणों तक पहुँचता है",
   "easydrag.ui.publish_warnings": "सुझाव ({count})",
   "easydrag.ui.quick_all": "सभी दिखाएं",
+  "easydrag.ui.quick_keys": "↑↓ चुनें · ↵ जोड़ें · Esc बंद करें",
   "easydrag.ui.quick_head_after": "{name} के बाद के चरण",
   "easydrag.ui.quick_head_insert": "{name} के बाद डालें",
   "easydrag.ui.quick_recent": "हाल में इस्तेमाल किए गए",

@@ -802,6 +802,7 @@
   "easydrag.ui.publish_untrusted": "Dati esterni raggiungono passi sensibili",
   "easydrag.ui.publish_warnings": "Suggerimenti ({count})",
   "easydrag.ui.quick_all": "Mostra tutti",
+  "easydrag.ui.quick_keys": "↑↓ scegli · ↵ inserisci · Esc chiudi",
   "easydrag.ui.quick_head_after": "Passaggi dopo: {name}",
   "easydrag.ui.quick_head_insert": "Inserisci dopo: {name}",
   "easydrag.ui.quick_recent": "Usati di recente",

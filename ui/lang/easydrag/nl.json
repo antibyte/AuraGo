@@ -802,6 +802,7 @@
   "easydrag.ui.publish_untrusted": "Gegevens van buiten bereiken gevoelige stappen",
   "easydrag.ui.publish_warnings": "Tips ({count})",
   "easydrag.ui.quick_all": "Alles tonen",
+  "easydrag.ui.quick_keys": "↑↓ kiezen · ↵ invoegen · Esc sluiten",
   "easydrag.ui.quick_head_after": "Stappen na: {name}",
   "easydrag.ui.quick_head_insert": "Invoegen na: {name}",
   "easydrag.ui.quick_recent": "Recent gebruikt",

@@ -802,6 +802,7 @@
   "easydrag.ui.publish_untrusted": "Data udefra når følsomme trin",
   "easydrag.ui.publish_warnings": "Tips ({count})",
   "easydrag.ui.quick_all": "Vis alle",
+  "easydrag.ui.quick_keys": "↑↓ vælg · ↵ indsæt · Esc luk",
   "easydrag.ui.quick_head_after": "Trin efter: {name}",
   "easydrag.ui.quick_head_insert": "Indsæt efter: {name}",
   "easydrag.ui.quick_recent": "Senest brugt",

@@ -803,6 +803,7 @@
   "easydrag.ui.publish_untrusted": "Data zvenčí se dostávají k citlivým krokům",
   "easydrag.ui.publish_warnings": "Upozornění ({count})",
   "easydrag.ui.quick_all": "Zobrazit vše",
+  "easydrag.ui.quick_keys": "↑↓ vybrat · ↵ vložit · Esc zavřít",
   "easydrag.ui.quick_head_after": "Kroky po: {name}",
   "easydrag.ui.quick_head_insert": "Vložit za: {name}",
   "easydrag.ui.quick_recent": "Naposledy použité",

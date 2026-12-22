@@ -802,6 +802,7 @@
   "easydrag.ui.publish_untrusted": "Data utifrån når känsliga steg",
   "easydrag.ui.publish_warnings": "Tips ({count})",
   "easydrag.ui.quick_all": "Visa alla",
+  "easydrag.ui.quick_keys": "↑↓ välj · ↵ infoga · Esc stäng",
   "easydrag.ui.quick_head_after": "Steg efter: {name}",
   "easydrag.ui.quick_head_insert": "Infoga efter: {name}",
   "easydrag.ui.quick_recent": "Senast använda",

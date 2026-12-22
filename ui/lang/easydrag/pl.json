@@ -804,6 +804,7 @@
   "easydrag.ui.publish_untrusted": "Dane z zewnątrz docierają do wrażliwych kroków",
   "easydrag.ui.publish_warnings": "Wskazówki ({count})",
   "easydrag.ui.quick_all": "Pokaż wszystkie",
+  "easydrag.ui.quick_keys": "↑↓ wybierz · ↵ wstaw · Esc zamknij",
   "easydrag.ui.quick_head_after": "Kroki po: {name}",
   "easydrag.ui.quick_head_insert": "Wstaw po: {name}",
   "easydrag.ui.quick_recent": "Ostatnio używane",

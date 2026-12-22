@@ -613,7 +613,7 @@
             '<div class="ed-search">' + core.icon('search') + '<input type="text" class="ed-quick-search" role="combobox" aria-expanded="true" aria-autocomplete="list" placeholder="' +
             esc(req.filter === 'trigger' ? t('easydrag.ui.quick_search_trigger') : t('easydrag.ui.quick_search')) + '" enterkeyhint="go" autocomplete="off"></div>' +
             '<ul class="ed-quick-list" role="listbox"></ul>' +
-            '<div class="ed-quick-foot"><button type="button" class="ed-btn ed-btn--ghost" data-ed-quick-all>' + esc(t('easydrag.ui.quick_all')) + '</button></div></div>');
+            '<div class="ed-quick-foot"><span class="ed-quick-keys" aria-hidden="true">' + esc(t('easydrag.ui.quick_keys')) + '</span><button type="button" class="ed-btn ed-btn--ghost" data-ed-quick-all>' + esc(t('easydrag.ui.quick_all')) + '</button></div></div>');
         el.querySelector('[data-ed-quick-head]').textContent = head;
         ed.root.appendChild(el);
         const input = el.querySelector('input');
@@ -653,12 +653,37 @@
             if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
         }
 
+        // The popover opens beside the "+" and leaves the step it grows from in view: right of it,
+        // else left of it, else under or over it.
         function position() {
             const host = ed.root.getBoundingClientRect();
-            const w = 320;
-            const h = Math.min(380, el.offsetHeight || 380);
-            const x = core.clamp(req.x - host.left, 8, host.width - w - 8);
-            const y = core.clamp(req.y - host.top, 8, host.height - h - 8);
+            const gap = 12;
+            const w = Math.min(360, host.width - 16);
+            const full = Math.max(0, Math.min(480, el.offsetHeight || 480, host.height - 16));
+            const clampX = v => core.clamp(v, 8, Math.max(8, host.width - w - 8));
+            const clampY = (v, tall) => core.clamp(v, 8, Math.max(8, host.height - tall - 8));
+            const source = sourceStep(ed, req);
+            const card = source && canvas.nodeEl && canvas.nodeEl(source.id);
+            const px = req.x - host.left, py = req.y - host.top;
+            let x = px, y = py, h = full;
+            if (card) {
+                const r = card.getBoundingClientRect();
+                const right = Math.max(px + 16, r.right - host.left + gap);
+                const left = r.left - host.left - gap - w;
+                if (right + w <= host.width - 8) { x = right; y = py - 60; }
+                else if (left >= 8) { x = left; y = py - 60; }
+                else {
+                    const below = host.height - (r.bottom - host.top) - gap - 8;
+                    const above = r.top - host.top - gap - 8;
+                    const under = below >= full || below >= above;
+                    h = Math.min(full, Math.max(200, under ? below : above));
+                    x = px - w / 2;
+                    y = under ? r.bottom - host.top + gap : r.top - host.top - gap - h;
+                }
+            }
+            x = clampX(x);
+            y = clampY(y, h);
+            el.style.maxHeight = h + 'px';
             el.style.transform = 'translate(' + x + 'px,' + y + 'px)';
         }
 
@@ -674,7 +699,16 @@
                 ED.core.say(ed, ed.t('easydrag.ui.quick_target_gone'));
                 return;
             }
-            if (result.id) giveFocusBack();
+            if (!result.id) return;
+            // With room for graph and inspector side by side the new step opens; the keyboard stays on
+            // the graph, so Ctrl+Z still takes the step back.
+            if (!req.restoreFocus && ed.root.getBoundingClientRect().width >= 760) ed.bus.emit('open-detail', { nodeId: result.id });
+            giveFocusBack();
+            const card = canvas.nodeEl && canvas.nodeEl(result.id);
+            if (card && !req.restoreFocus) {
+                const c = card.getBoundingClientRect(), v = canvas.el.getBoundingClientRect();
+                if (c.left < v.left || c.right > v.right || c.top < v.top || c.bottom > v.bottom) canvas.centerOn(result.id, { animate: true });
+            }
         }
 
         // showAll closes the quick-add without taking the focus back; the palette puts its next step where this popover would.

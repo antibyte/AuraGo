@@ -802,6 +802,7 @@
   "easydrag.ui.publish_untrusted": "Data from outside reaches sensitive steps",
   "easydrag.ui.publish_warnings": "Hints ({count})",
   "easydrag.ui.quick_all": "Show all",
+  "easydrag.ui.quick_keys": "↑↓ choose · ↵ insert · Esc close",
   "easydrag.ui.quick_head_after": "Steps after: {name}",
   "easydrag.ui.quick_head_insert": "Insert after: {name}",
   "easydrag.ui.quick_recent": "Recently used",

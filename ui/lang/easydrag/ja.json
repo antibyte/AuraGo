@@ -802,6 +802,7 @@
   "easydrag.ui.publish_untrusted": "外部からのデータが重要なステップに届きます",
   "easydrag.ui.publish_warnings": "ヒント（{count}）",
   "easydrag.ui.quick_all": "すべて表示",
+  "easydrag.ui.quick_keys": "↑↓ 選択 · ↵ 挿入 · Esc 閉じる",
   "easydrag.ui.quick_head_after": "{name} の次のステップ",
   "easydrag.ui.quick_head_insert": "{name} の後に挿入",
   "easydrag.ui.quick_recent": "最近使ったもの",

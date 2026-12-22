@@ -802,6 +802,7 @@
   "easydrag.ui.publish_untrusted": "Des données externes atteignent des étapes sensibles",
   "easydrag.ui.publish_warnings": "Conseils ({count})",
   "easydrag.ui.quick_all": "Tout afficher",
+  "easydrag.ui.quick_keys": "↑↓ choisir · ↵ insérer · Échap fermer",
   "easydrag.ui.quick_head_after": "Étapes après : {name}",
   "easydrag.ui.quick_head_insert": "Insérer après : {name}",
   "easydrag.ui.quick_recent": "Utilisés récemment",

@@ -802,6 +802,7 @@
   "easydrag.ui.publish_untrusted": "Δεδομένα από έξω φτάνουν σε ευαίσθητα βήματα",
   "easydrag.ui.publish_warnings": "Υποδείξεις ({count})",
   "easydrag.ui.quick_all": "Εμφάνιση όλων",
+  "easydrag.ui.quick_keys": "↑↓ επιλογή · ↵ εισαγωγή · Esc κλείσιμο",
   "easydrag.ui.quick_head_after": "Βήματα μετά: {name}",
   "easydrag.ui.quick_head_insert": "Εισαγωγή μετά: {name}",
   "easydrag.ui.quick_recent": "Πρόσφατα",
