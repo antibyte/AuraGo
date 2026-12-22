@@ -1,6 +1,7 @@
 // Loading of the vegetation files (ui/3d/system-world/island/plants) and the runtime bake of the far impostors.
 import * as THREE from 'three';
 import { bakeMaterial, VARIANT_SLOTS } from './sysworld-plant-material.js';
+import { compileMaterials, uploadTextures } from './sysworld-compile.js';
 
 export const PLANT_KINDS = Object.freeze({
   pine: 'tree', jacaranda: 'tree', palm: 'tree', fanpalm: 'tree', cypress: 'tree', carob: 'tree', banana: 'tree', olive: 'tree',
@@ -123,11 +124,13 @@ export async function loadPlantAssets({ load, quality, renderer }) {
 const ELEVATIONS = [.1, .66, 1.22];
 const FRAMES = { low: [64, 32], medium: [96, 48], high: [128, 64], ultra: [160, 80] };
 
-/** Renders every tree and shrub variant from 8 directions and 3 heights into one albedo and one data atlas. */
 // Share of the direct sun a far card passes to its leaves, matched against the self-shadowed mesh levels.
 const SUNLIT = { pine: .37, jacaranda: .46, carob: .4, olive: .24, cypress: .49, palm: .76, fanpalm: .7, banana: .75 };
 
-export function bakeImpostors(renderer, assets, quality) {
+const SLICE = 5;   // ms of drawing before the page gets its turn
+
+/** Renders every tree and shrub variant from 8 directions and 3 heights into one albedo and one data atlas. */
+export async function bakeImpostors(renderer, assets, quality, alive = () => true) {
   const [treeSize, shrubSize] = FRAMES[quality] || FRAMES.high;
   const width = Math.min(4096, renderer.capabilities.maxTextureSize);
   const list = assets.variants.filter(v => v.impostor);
@@ -166,19 +169,31 @@ export function bakeImpostors(renderer, assets, quality) {
   const camera = new THREE.OrthographicCamera();
   const mesh = new THREE.Mesh();
   mesh.frustumCulled = false;
-  const previous = {
-    target: renderer.getRenderTarget(), colour: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(),
-    autoClear: renderer.autoClear, shadows: renderer.shadowMap.autoUpdate,
+  const material = bakeMaterial(assets.uniforms, 1);
+  mesh.material = material;
+  await compileMaterials(renderer, [material, copy]);
+  await uploadTextures(renderer, [...new Set(Object.values(assets.uniforms).map(u => u.value))]);
+  // The running picture is drawn between two slices, so each one leaves the renderer as it found it.
+  const previous = { colour: new THREE.Color() };
+  const enter = () => {
+    Object.assign(previous, { target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), autoClear: renderer.autoClear, shadows: renderer.shadowMap.autoUpdate });
+    renderer.getClearColor(previous.colour);
+    renderer.autoClear = false;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.setClearColor(0x000000, 0);
   };
-  renderer.autoClear = false;
-  renderer.shadowMap.autoUpdate = false;
-  renderer.setClearColor(0x000000, 0);
+  const leave = () => {
+    renderer.setRenderTarget(previous.target);
+    renderer.setClearColor(previous.colour, previous.alpha);
+    renderer.autoClear = previous.autoClear;
+    renderer.shadowMap.autoUpdate = previous.shadows;
+  };
+  enter();
+  let since = performance.now();
   renderer.setRenderTarget(atlas);
   renderer.clear();
   for (const texture of atlas.textures) texture.generateMipmaps = false;
-  list.forEach((v, n) => {
-    const material = bakeMaterial(assets.uniforms, v.high - v.low);
-    mesh.material = material;
+  for (const [n, v] of list.entries()) {
     mesh.geometry = v.geometries[0];
     const [half, centre, size] = frame[v.index].toArray();
     camera.left = camera.bottom = -half;
@@ -203,14 +218,18 @@ export function bakeImpostors(renderer, assets, quality) {
       if (n === list.length - 1 && i === 23) for (const texture of atlas.textures) texture.generateMipmaps = true;
       renderer.setRenderTarget(atlas);
       renderer.render(quad, flat);
+      if (performance.now() - since < SLICE) continue;
+      leave();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      if (!alive()) break;
+      enter();
+      since = performance.now();
     }
-    material.dispose();
-  });
+    if (!alive()) break;
+  }
   atlas.viewport.set(0, 0, width, height);
-  renderer.setRenderTarget(previous.target);
-  renderer.setClearColor(previous.colour, previous.alpha);
-  renderer.autoClear = previous.autoClear;
-  renderer.shadowMap.autoUpdate = previous.shadows;
+  if (alive()) leave();
+  material.dispose();
   scratch.dispose();
   copy.dispose();
   quad.geometry.dispose();

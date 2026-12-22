@@ -77,7 +77,7 @@ export function createSea({ renderer, island, quality = 'high', reduced = false,
     vertexShader: seaVertexShader(tier.waves),
     fragmentShader: seaFragmentShader({
       waves: tier.waves, ssr: tier.ssr, layers: tier.layers,
-      skyGlsl: sky?.glsl || 'vec3 skyRadiance(vec3 dir){return mix(vec3(0.42,0.62,0.86),vec3(0.045,0.15,0.42),pow(clamp(dir.y,0.0,1.0),0.5));}',
+      skyGlsl: sky?.glsl || 'vec3 skyRadiance(vec3 dir){return mix(vec3(0.42,0.62,0.86),vec3(0.045,0.15,0.42),pow(clamp(dir.y,0.0,1.0),0.5));}vec3 skyRadianceCone(vec3 dir,vec3 up,vec3 low){return skyRadiance(dir);}',
     }),
     side: THREE.DoubleSide,
   });

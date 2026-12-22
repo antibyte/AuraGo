@@ -161,11 +161,11 @@ vec4 swSeaTrace(vec3 origin,vec3 dir){
   return vec4(0.0);
 }
 #endif
-vec3 swSeaEnvironment(vec3 origin,vec3 dir,vec3 broad,float spread){
+vec3 swSeaEnvironment(vec3 origin,vec3 dir,vec3 broad,float spread,vec3 skyUp){
   // three taps stand in for the cone of directions a rough patch of sea mirrors
   vec3 up=normalize(dir+vec3(spread*0.5,spread*1.3,-spread*0.6));
   vec3 low=normalize(vec3(dir.x-spread*0.6,max(dir.y-spread*0.45,0.01),dir.z+spread*0.5));
-  vec3 sky=min(skyRadiance(dir),vec3(8.0))*0.4+min(skyRadiance(up),vec3(8.0))*0.3+min(skyRadiance(low),vec3(8.0))*0.3;
+  vec3 sky=min(skyRadianceCone(dir,up,low),vec3(8.0));
   float hidden=0.0;
   float t=2.5;
   for(int i=0;i<7;i++){
@@ -173,7 +173,7 @@ vec3 swSeaEnvironment(vec3 origin,vec3 dir,vec3 broad,float spread){
     hidden=max(hidden,smoothstep(-0.6,2.0+t*0.12,f.y-q.y)*smoothstep(-2.0,0.5,f.x));
     t*=1.85;
   }
-  vec3 rock=vec3(0.27,0.25,0.19)*(swSeaSunLight*0.12+skyRadiance(vec3(0.0,1.0,0.0))*0.55);
+  vec3 rock=vec3(0.27,0.25,0.19)*(swSeaSunLight*0.12+skyUp*0.55);
   return mix(sky,rock,hidden*0.85);
 }`;
 
@@ -388,7 +388,7 @@ void main(){
   float far=smoothstep(40.0,420.0,dist);
   R.y=max(R.y,0.0)+rough*0.75+0.09*far;R=normalize(R);
   vec3 broad=reflect(-V,normalize(vec3(-longSlope.x*0.6,1.0,-longSlope.y*0.6)));broad.y=max(broad.y,0.02);
-  vec3 reflected=swSeaEnvironment(P,R,broad,0.03+rough*0.55+0.16*far);
+  vec3 reflected=swSeaEnvironment(P,R,broad,0.03+rough*0.55+0.16*far,skyUp);
 #if SW_SSR>0
   if(R.y<0.6&&sheet>0.5&&onSand<0.5&&dist<420.0){
     // the swell alone steers the march: per-ripple rays hit and miss at random and leave specks

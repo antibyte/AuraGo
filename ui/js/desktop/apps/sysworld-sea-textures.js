@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { compileMaterials } from './sysworld-compile.js';
 // Tileable textures of the sea, rendered once on the GPU: two ripple slope maps (slope and squared slope, so
 // mip levels keep the lost roughness) and one pattern map (R coarse foam lace, G fine lace, B noise, A caustics).
 const RIPPLES = 96;
@@ -88,6 +89,14 @@ export function createSunShadow(renderer, field) {
     },
     dispose() { target.dispose(); material.dispose(); quad.geometry.dispose(); },
   };
+}
+
+// Compiles the offline shaders of this file ahead; keep the result until createSea() has drawn with them.
+export async function prepareSeaTextures(renderer) {
+  const made = [[SLOPES, { wave: { value: [] } }], [PATTERN, {}], [SUN, { field: { value: null }, sun: { value: new THREE.Vector3() }, size: { value: 1 } }]]
+    .map(([fragmentShader, uniforms], i) => new THREE.ShaderMaterial({ uniforms, vertexShader: QUAD, fragmentShader, depthTest: i === 2, depthWrite: i === 2 }));
+  await compileMaterials(renderer, made);
+  return { dispose() { for (const material of made) material.dispose(); } };
 }
 
 export function createSeaTextures(renderer, quality) {

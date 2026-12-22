@@ -128,7 +128,8 @@ function beachness(h, s, n, cell) {
   return { data: a, size: g };
 }
 
-export function createSeaField({ meta, heights }) {
+// The pure part (runs in the island worker).
+export function computeSeaField(meta, heights) {
   const started = performance.now();
   const source = meta.heightGrid || Math.round(Math.sqrt(heights.length || heights.byteLength / 2));
   const fine = metres(heights, meta), size = meta.size, cx = meta.centre[0], cz = meta.centre[1];
@@ -148,6 +149,12 @@ export function createSeaField({ meta, heights }) {
       data[i * 4 + 3] = half(bilinear(beach.data, beach.size, (x + .5) * beach.size / n - .5, by));
     }
   }
+  return { n, size, cx, cz, h, s, expo, data, ms: performance.now() - started };
+}
+
+export function createSeaField({ meta, heights, field = null }) {
+  const started = performance.now();
+  const { n, size, cx, cz, h, s, expo, data } = field || computeSeaField(meta, heights);
   const texture = new THREE.DataTexture(data, n, n, THREE.RGBAFormat, THREE.HalfFloatType);
   texture.magFilter = texture.minFilter = THREE.LinearFilter; texture.needsUpdate = true;
 

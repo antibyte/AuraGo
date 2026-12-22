@@ -16,9 +16,9 @@ const DETAIL = { low: .55, medium: .75, high: 1, ultra: 1.35 };
 const BAND = .08;   // half width of a cross-fade as a share of the switch distance
 const FAR_SHRUB = 620;
 
-export async function createPlants({ renderer, load, quality = 'high', reduced = false }) {
+export async function createPlants({ renderer, load, quality = 'high', reduced = false, alive = () => true }) {
   const assets = await loadPlantAssets({ load, quality, renderer });
-  const impostors = bakeImpostors(renderer, assets, quality);
+  const impostors = await bakeImpostors(renderer, assets, quality, alive);
   const group = new THREE.Group();
   group.name = 'sysworld-plants';
   group.userData.world = true;
@@ -55,6 +55,7 @@ export async function createPlants({ renderer, load, quality = 'high', reduced =
     mesh.visible = false;
     mesh.userData.world = true;
     mesh.onBeforeRender = coverage;
+    material.userData.coverage = true;   // compileObjects() has to know before the first draw
     group.add(mesh);
     return { mesh, data, stride: FLOATS + extra, capacity: Math.max(1, capacity), count: 0, triangles: base.index.count / 3 };
   }
@@ -275,7 +276,7 @@ export async function createPlants({ renderer, load, quality = 'high', reduced =
       };
     });
     grass = createGrass({ shared, quality, field, flowers });
-    for (const mesh of grass.meshes) { mesh.onBeforeRender = coverage; mesh.renderOrder = 3; group.add(mesh); }
+    for (const mesh of grass.meshes) { mesh.onBeforeRender = coverage; mesh.material.userData.coverage = true; mesh.renderOrder = 3; group.add(mesh); }
     return grass;
   }
 

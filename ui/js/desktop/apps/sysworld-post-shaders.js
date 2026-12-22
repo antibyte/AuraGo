@@ -226,6 +226,13 @@ vec3 horizonAir(vec3 dir){
   return textureLod(uHorizon, vec2(atan(d.x, -d.z + 1e-7) * 0.15915494 + 0.5, asin(d.y) * 0.31830989 + 0.5), 0.0).rgb;
 }
 
+float mistNoise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  vec4 h = fract(sin(vec4(0.0, 1.0, 57.0, 58.0) + dot(i, vec2(1.0, 57.0))) * 43758.5453);
+  return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
+}
+
 void main(){
   vec2 uv = vUv;
   float under = uAmount.w;
@@ -247,6 +254,8 @@ void main(){
     // brightly sunlit surfaces owe little to the ambient term
     float lit = smoothstep(0.55, 2.0, luma(color) * uExposure);
     float k = uAmount.x * mix(1.0, 0.42, lit);
+    // a thicket reads as one deep hole here, yet its leaves pass light on to each other
+    k *= 1.0 - 0.45 * smoothstep(0.12, 0.45, (color.g - max(color.r, color.b)) / (color.g + 1e-4));
     // multi-bounce: occluded corners keep the colour of the surface instead of going grey
     vec3 albedo = clamp(color / (max(max(color.r, color.g), color.b) + 1e-3) * 0.55, 0.0, 0.9);
     vec3 m = max(vec3(a), ((a * (2.0404 * albedo - 0.3324) + (-4.7951 * albedo + 0.6417)) * a + (2.7552 * albedo + 0.6903)) * a);
@@ -273,16 +282,22 @@ void main(){
     // a shallow layer lying on the bay and between the terraces; whatever stands above it stays in the sun
     vec3 eye = uWorld[3].xyz;
     float len = sky ? 900.0 : min(dist, 900.0);
-    vec3 at = eye + dir * min(len, 140.0 + len * 0.3);
-    vec2 q = at.xz * 0.021 + vec2(uMist.w * 0.013, uMist.w * 0.006);
-    float bank = 0.5 + 0.5 * sin(q.x * 1.7 + 2.3 * sin(q.y * 0.9)) * sin(q.y * 1.3 - 1.9 * sin(q.x * 0.7));
-    float wisp = 0.5 + 0.5 * sin(q.x * 4.1 - 1.4 * sin(q.y * 3.2)) * sin(q.y * 3.7 + sin(q.x * 2.3));
     float k = (dir.y * len) / uMist.y;
     k = abs(k) < 1e-3 ? 1e-3 : clamp(k, -12.0, 40.0);
     float layer = exp(-max(eye.y, 0.0) / uMist.y) * (1.0 - exp(-k)) / k;
-    float tau = uMist.x * max(len - uMist.z, 0.0) * layer * (0.25 + 1.1 * bank + 0.4 * wisp);
+    // banks are read at three heights of the layer, so that they shift against each other like volumes
+    float bank = 0.0;
+    for (int i = 0; i < 3; i++) {
+      float level = uMist.y * (1.15 - 0.45 * float(i));
+      // far banks fade to their mean (one read distance would draw them as upright stripes)
+      float reach = dir.y < 0.0 ? (eye.y - level) / max(-dir.y, 1e-4) : 1e5;
+      vec2 q = (eye + dir * clamp(reach, 0.0, min(len, 480.0))).xz * 0.017 + vec2(uMist.w * 0.012 + float(i) * 3.7, uMist.w * 0.005);
+      float near = mistNoise(q) * 0.6 + mistNoise(q * 2.7 - uMist.w * 0.009) * 0.28 + mistNoise(q * 7.3) * 0.12;
+      bank += mix(near, 0.5, smoothstep(200.0, 440.0, reach));
+    }
+    float tau = uMist.x * max(len - uMist.z, 0.0) * layer * (0.06 + 2.2 * smoothstep(0.43, 0.63, bank / 3.0));
     float amount = (1.0 - exp(-tau)) * 0.9;
-    vec3 white = horizonAir(dir) * 0.75 + uHaze * 0.3 + uSunLight * (0.028 + 0.075 * pow(max(mu, 0.0), 5.0));
+    vec3 white = horizonAir(dir) * 0.62 + uHaze * 0.3 + uSunLight * (0.035 + 0.075 * pow(max(mu, 0.0), 5.0));
     color = mix(color, white, amount);
   }
 
@@ -295,6 +310,8 @@ void main(){
     if (uAmount.z > 0.5) color += uSunLight * s * uAmount.y * pow(max(mu, 0.0), 3.0);
     else {
       float g = 0.68, phase = (1.0 - g * g) / (12.566 * pow(1.0 + g * g - 2.0 * g * mu, 1.5));
+      // thinner towards the sun, so the silhouettes in front of it stay readable inside the glow
+      phase *= 1.0 - 0.4 * smoothstep(0.6, 0.93, mu);
       color += uSunLight * s * phase * uAmount.y * (sky ? 0.3 : 1.0);
     }
   }
@@ -399,9 +416,13 @@ void main(){
   color *= uGrade.w * vec3(1.0 - golden * 0.34, 1.0 + golden * 0.22, 1.0 + golden * 0.55);
   // moonlight reads blue to the eye, lamps keep their warmth
   color *= mix(vec3(1.0), vec3(0.90, 0.97, 1.12), uNight * (1.0 - smoothstep(0.15, 0.8, luma(color))));
+  // the eye opens up in the shade: a wide blur of the picture says how dark the surroundings are, and the whole
+  // neighbourhood is lifted together, so its own contrast stays
+  float around = luma(bloom) * uGrade.w;
+  color *= mix(clamp(pow(0.16 / max(around, 0.008), 0.35), 1.0, 1.6), 1.0, uNight * 0.75);
   // toe: deep values get their weight back without crushing
   float l = luma(color);
-  color *= mix((l + 0.006) / (l + 0.016), 1.0, max(uNight, smoothstep(0.02, 0.25, l)));
+  color *= mix((l + 0.009) / (l + 0.016), 1.0, max(uNight, smoothstep(0.02, 0.25, l)));
   // contrast about middle grey on a log scale, leaving the highlights to the shoulder
   l = luma(color);
   float shaped = 0.18 * pow(max(l, 0.0) / 0.18, 1.0 + (uGrade.y - 1.0) * 2.0 * (1.0 - uNight));

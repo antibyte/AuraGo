@@ -28,7 +28,36 @@ vec3 swClearSky(vec3 d){
 
 const COMPOSE_GLSL = /* glsl */`
 uniform vec3 uSkyLit, uSkyShade, uSkyRim, uSkyLining;
-uniform float uSkyNight;
+uniform float uSkyNight, uSkyOvercast;
+uniform vec2 uSkyShift;
+float c_lum(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+float swDeckNoise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  vec4 h = fract(sin(vec4(0.0, 1.0, 57.0, 58.0) + dot(i, vec2(1.0, 57.0))) * 43758.5453);
+  return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
+}
+float swDeck(vec2 p){
+  float sum = 0.0, amp = 0.5;
+  for (int i = 0; i < 4; i++) { sum += amp * swDeckNoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; amp *= 0.52; }
+  return sum;
+}
+// a layered rain deck: heavy bellies, torn lighter gaps, a bright band low over the sea
+vec3 swOvercast(vec3 d, vec3 col){
+  float y = max(d.y, 0.0);
+  vec2 p = d.xz / (y + 0.11);
+  vec2 torn = vec2(swDeck(p * 2.6 + 3.1), swDeck(p * 2.6 + 9.7)) * 0.55;
+  float low = swDeck(p * 1.25 + torn + uSkyShift.x * 9.0), high = swDeck(p * 0.5 + torn * 0.5 + 7.3 - uSkyShift.x * 4.0);
+  float heavy = smoothstep(0.34, 0.60, low), gap = smoothstep(0.46, 0.68, high);
+  vec3 base = mix(uSkyHorizon, uSkyZenith, smoothstep(0.0, 0.7, y));
+  vec3 deck = base * mix(1.30, 0.34, heavy) + uSkyShade * mix(0.42, 0.20, heavy) + uSkyLit * (0.34 * gap * (1.0 - heavy) + 0.015);
+  float m = max(dot(d, uSkySun), 0.0);
+  deck += uSkyGlow * pow(m, 5.0) * 0.55 * (1.0 - 0.7 * heavy);
+  // curtains of rain hang between the deck and the sea
+  float curtain = swDeck(vec2(atan(d.x, -d.z) * 9.0 + uSkyShift.x * 20.0, y * 5.0));
+  deck = mix(uSkyHorizon * mix(1.15, 0.72, smoothstep(0.35, 0.65, curtain)) + uSkyGlow * pow(m, 3.0) * 0.4, deck, smoothstep(0.004, 0.085, y));
+  return mix(col, mix(deck, deck * (0.7 + 0.6 * min(c_lum(col), 1.0)), 0.25), uSkyOvercast);
+}
 // beyond: cloud cover a little further towards the moon, for its silver line
 vec3 swComposeSky(vec3 d, vec4 c, float beyond){
   float mu = max(dot(d, uSkySun), 0.0), m2 = mu * mu, m8 = m2 * m2; m8 *= m8;
@@ -48,13 +77,13 @@ vec3 swComposeSky(vec3 d, vec4 c, float beyond){
     night += uSkyLining * line * (0.30 + 1.5 * m2 * m2);
     col = mix(col, night, uSkyNight);
   }
+  if (uSkyOvercast > 0.0) col = swOvercast(d, col);
   return col;
 }`;
 
 export const SKY_GLSL = /* glsl */`
 uniform sampler2D uSkyPanoA, uSkyPanoB;
 uniform float uSkyBlend;
-uniform vec2 uSkyShift;
 ${CLEAR_GLSL}
 ${COMPOSE_GLSL}
 vec2 swPanoUv(vec3 d){
@@ -76,6 +105,12 @@ float swBeyond(vec3 d, float own){
 vec3 skyRadiance(vec3 dir){
   vec3 d = normalize(dir);
   vec4 c = swCloudCover(d);
+  return swComposeSky(d, c, swBeyond(d, c.a));
+}
+// The sky in a rough mirror: clouds averaged over three directions (weights .4 .3 .3), light and air worked out once.
+vec3 skyRadianceCone(vec3 dir, vec3 up, vec3 low){
+  vec3 d = normalize(dir * 0.4 + up * 0.3 + low * 0.3);
+  vec4 c = swCloudCover(dir) * 0.4 + swCloudCover(up) * 0.3 + swCloudCover(low) * 0.3;
   return swComposeSky(d, c, swBeyond(d, c.a));
 }`;
 
@@ -119,7 +154,7 @@ void main(){
   if (uSkyBlend > 0.0) c = mix(c, sharpPano(uSkyPanoB, vec2(uv.x - uSkyShift.y, uv.y)), uSkyBlend);
   c.a = min(c.a, 1.0);
   vec3 col = swComposeSky(d, c, swBeyond(d, c.a));
-  float clear = max(0.0, 1.0 - c.a);
+  float clear = max(0.0, 1.0 - c.a) * (1.0 - uSkyOvercast);
   clear *= clear;
 
   float mu = dot(d, uSkySun);
@@ -173,7 +208,7 @@ varying vec3 vCol;
 ${SKY_GLSL}
 void main(){
   vec3 d = position;
-  float cover = min(1.0, swCloudCover(d).a), clear = (1.0 - cover) * (1.0 - cover);
+  float cover = min(1.0, swCloudCover(d).a), clear = (1.0 - cover) * (1.0 - cover) * (1.0 - uSkyOvercast);
   float tw = 0.86 + 0.14 * sin(uSkyTime * (1.3 + aSeed.y) + aSeed.y * 41.0) * (1.0 - 0.6 * d.y);
   vCol = aTint * tw * clear * uSkyStars * uSkyStars * smoothstep(0.012, 0.20, d.y);
   gl_PointSize = aSeed.x * uSkyPixel;
@@ -208,6 +243,9 @@ void main(){
     vec3 ground = mix(sea, uLand, smoothstep(0.12, 0.75, down));
     col = mix(col, ground, smoothstep(0.0, 0.05, down));
   }
+  // The dome is painted deeper than a real sky so it survives the tone curve; as a light it would dye all shade
+  // blue. What it sheds is closer to white, as the eye's own balance sees it.
+  col = mix(col, dot(col, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.10, 1.0, 0.90), 0.52);
   gl_FragColor = vec4(col, 1.0);
 }`;
 

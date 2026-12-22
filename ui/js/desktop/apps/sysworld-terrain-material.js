@@ -39,9 +39,10 @@ SwTex swRand(float layer,vec2 uv,vec2 dx,vec2 dy){
 #else
   float k=textureGrad(swNoise,uv*0.043,dx*0.043,dy*0.043).r*9.0,i=floor(k),f=k-i;
   vec2 a=fract(sin(vec2(3.0,7.0)*(i+1.0))*43.7),b=fract(sin(vec2(3.0,7.0)*(i+2.0))*43.7);
-  if(f<0.3)return swFetch(layer,uv+a,dx,dy);
-  if(f>0.7)return swFetch(layer,uv+b,dx,dy);
-  SwTex s=swFetch(layer,uv+a,dx,dy),t=swFetch(layer,uv+b,dx,dy);
+  // This is inlined into the shader a few dozen times: every fetch less here saves seconds of compiling.
+  SwTex s=swFetch(layer,uv+(f>0.7?b:a),dx,dy);
+  if(f<0.3||f>0.7)return s;
+  SwTex t=swFetch(layer,uv+b,dx,dy);
   float m=smoothstep(0.38,0.62,f+(t.h-s.h)*0.45);
   return SwTex(mix(s.col,t.col,m),mix(s.h,t.h,m),mix(s.n,t.n,m),mix(s.rough,t.rough,m),mix(s.ao,t.ao,m));
 #endif
@@ -62,9 +63,7 @@ void swPlane(inout SwRock r,int axis,float w,float layer,vec3 p,float tile){
 }
 SwRock swTri(float layer,vec3 p,float tile,vec3 w){
   SwRock r=SwRock(vec3(0.0),0.0,0.0,0.0,vec3(0.0));
-  if(w.x>0.0)swPlane(r,0,w.x,layer,p,tile);
-  if(w.y>0.0)swPlane(r,1,w.y,layer,p,tile);
-  if(w.z>0.0)swPlane(r,2,w.z,layer,p,tile);
+  for(int i=0;i<3;i++)if(w[i]>0.0)swPlane(r,i,w[i],layer,p,tile);
   return r;
 }
 vec3 swWeights(vec3 n){

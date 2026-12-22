@@ -97,7 +97,7 @@ export function createMemoryHologram(scene, district, options = {}) {
   group.position.set(district.x, roof, district.z); scene.add(group);
   const geometries = [], materials = [], textures = [];
   const own = (g, m) => { geometries.push(g); materials.push(m); return new THREE.Mesh(g, m); };
-  const cyan = new THREE.Color(0x63dcff), violet = new THREE.Color(0xa78bff), pale = new THREE.Color(0xd8f5ff);
+  const cyan = new THREE.Color(0x5fe0cf), violet = new THREE.Color(0xf0c479), pale = new THREE.Color(0xd8f5ff);
   const shared = { time: { value: 0 } };
   let reducedMode = false, switches = 0, texts = [], queue = [], cursor = 0, source = 'none', disposed = false;
   // Emitter, cone, rings and projector core.
@@ -111,10 +111,10 @@ export function createMemoryHologram(scene, district, options = {}) {
   const ringBase = own(new THREE.TorusGeometry(2.6, .05, 6, 96), additive(RING_SHADER, { time: shared.time, strength: { value: 2 }, color: { value: pale } }));
   ringBase.rotation.x = Math.PI / 2; ringBase.position.y = .55; group.add(ringBase);
   const coreGeometry = new THREE.IcosahedronGeometry(1.35, 1), wire = new THREE.WireframeGeometry(coreGeometry);
-  const coreMaterial = new THREE.LineBasicMaterial({ color: 0x9be9ff, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const coreMaterial = new THREE.LineBasicMaterial({ color: 0x9ff2e2, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const core = new THREE.LineSegments(wire, coreMaterial); core.position.y = 4.6; group.add(core);
   geometries.push(coreGeometry, wire); materials.push(coreMaterial);
-  const fillMaterial = new THREE.MeshBasicMaterial({ color: 0x3fb7ff, transparent: true, opacity: .12, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const fillMaterial = new THREE.MeshBasicMaterial({ color: 0x35c9b4, transparent: true, opacity: .12, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const fill = own(new THREE.IcosahedronGeometry(1.1, 1), fillMaterial); core.add(fill);
   // GPU-driven motes rising inside the cone.
   const count = 160, seeds = new Float32Array(count);
@@ -126,14 +126,14 @@ export function createMemoryHologram(scene, district, options = {}) {
   const moteMaterial = additive(MOTE_SHADER, { time: shared.time, pointScale: { value: 800 }, color: { value: pale }, strength: { value: .9 } });
   const motes = new THREE.Points(moteGeometry, moteMaterial); motes.frustumCulled = false; group.add(motes);
   geometries.push(moteGeometry); materials.push(moteMaterial);
-  const light = new THREE.PointLight(0x62d8ff, 26, 46, 2); light.position.y = 6; group.add(landLight(light));
+  const light = new THREE.PointLight(0x66e0c4, 26, 46, 2); light.position.y = 6; group.add(landLight(light));
   // Text panels: one billboard main panel, two orbiting satellites with shorter fragments.
   function panel(width, height, cw, ch) {
     const canvas = document.createElement('canvas'); canvas.width = cw; canvas.height = ch;
     const context = canvas.getContext('2d');
     const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; texture.generateMipmaps = false; texture.minFilter = THREE.LinearFilter;
     textures.push(texture);
-    const material = additive(PANEL_SHADER, { map: { value: texture }, time: shared.time, glitch: { value: 0 }, fade: { value: 0 }, gain: { value: 1.35 }, tint: { value: new THREE.Color(0xffffff) } }, { side: THREE.FrontSide });
+    const material = additive(PANEL_SHADER, { map: { value: texture }, time: shared.time, glitch: { value: 0 }, fade: { value: 0 }, gain: { value: 1.15 }, tint: { value: new THREE.Color(0xffffff) } }, { side: THREE.FrontSide });
     const mesh = own(new THREE.PlaneGeometry(width, height), material);
     return { canvas, context, texture, material, mesh, text: '', targetFade: 1, next: 0 };
   }
@@ -143,23 +143,23 @@ export function createMemoryHologram(scene, district, options = {}) {
   function drawMain(text, index, total) {
     const { context: c, canvas } = main, w = canvas.width, h = canvas.height;
     c.clearRect(0, 0, w, h);
-    c.fillStyle = 'rgba(48,150,214,0.14)'; c.beginPath(); c.roundRect(14, 14, w - 28, h - 28, 22); c.fill();
-    c.strokeStyle = 'rgba(150,230,255,0.85)'; c.lineWidth = 3;
+    c.fillStyle = 'rgba(36,150,138,0.14)'; c.beginPath(); c.roundRect(14, 14, w - 28, h - 28, 22); c.fill();
+    c.strokeStyle = 'rgba(150,240,222,0.85)'; c.lineWidth = 3;
     for (const [x, y, dx, dy] of [[18, 18, 1, 1], [w - 18, 18, -1, 1], [18, h - 18, 1, -1], [w - 18, h - 18, -1, -1]]) {
       c.beginPath(); c.moveTo(x, y + dy * 42); c.lineTo(x, y); c.lineTo(x + dx * 42, y); c.stroke();
     }
-    c.fillStyle = 'rgba(150,230,255,0.55)'; c.fillRect(48, 108, w - 96, 2);
-    c.font = '600 27px ' + FONT; c.textBaseline = 'middle'; c.fillStyle = 'rgba(160,232,255,0.92)'; c.textAlign = 'left';
+    c.fillStyle = 'rgba(150,240,222,0.55)'; c.fillRect(48, 108, w - 96, 2);
+    c.font = '600 27px ' + FONT; c.textBaseline = 'middle'; c.fillStyle = 'rgba(170,240,226,0.92)'; c.textAlign = 'left';
     c.fillText('▌ ' + label + (total ? '  ·  ' + String(index + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0') : ''), 50, 72);
-    c.textAlign = 'right'; c.font = '500 25px ' + FONT; c.fillStyle = 'rgba(190,150,255,0.85)';
+    c.textAlign = 'right'; c.font = '500 25px ' + FONT; c.fillStyle = 'rgba(242,200,122,0.85)';
     c.fillText('0x' + HASH(text || label).toUpperCase(), w - 52, 72);
-    c.textAlign = 'left'; c.shadowColor = 'rgba(120,225,255,0.9)'; c.shadowBlur = 16;
+    c.textAlign = 'left'; c.shadowColor = 'rgba(110,235,210,0.9)'; c.shadowBlur = 16;
     if (text) {
-      c.font = '600 54px ' + FONT; c.fillStyle = 'rgba(232,250,255,0.97)';
+      c.font = '600 54px ' + FONT; c.fillStyle = 'rgba(246,252,246,0.97)';
       const lines = wrapText(c, text, w - 110, 4);
       lines.forEach((line, i) => c.fillText(line, 54, 172 + i * 72));
     } else {
-      c.font = '600 40px ' + FONT; c.fillStyle = 'rgba(180,235,255,0.7)';
+      c.font = '600 40px ' + FONT; c.fillStyle = 'rgba(190,238,224,0.7)';
       c.fillText('▮ ▮ ▯ ▮ ▯ ▯ ▮ ▯ ▮ ▮ ▯ ▮', 54, 250);
     }
     c.shadowBlur = 0; main.texture.needsUpdate = true;
@@ -167,10 +167,10 @@ export function createMemoryHologram(scene, district, options = {}) {
   function drawSatellite(s, text) {
     const { context: c, canvas } = s, w = canvas.width, h = canvas.height;
     c.clearRect(0, 0, w, h);
-    c.fillStyle = 'rgba(48,150,214,0.12)'; c.beginPath(); c.roundRect(6, 6, w - 12, h - 12, 14); c.fill();
-    c.fillStyle = 'rgba(190,150,255,0.8)'; c.fillRect(20, 26, 6, h - 52);
+    c.fillStyle = 'rgba(36,150,138,0.12)'; c.beginPath(); c.roundRect(6, 6, w - 12, h - 12, 14); c.fill();
+    c.fillStyle = 'rgba(242,200,122,0.8)'; c.fillRect(20, 26, 6, h - 52);
     c.font = '600 42px ' + FONT; c.textBaseline = 'middle'; c.textAlign = 'left';
-    c.shadowColor = 'rgba(160,140,255,0.9)'; c.shadowBlur = 12; c.fillStyle = 'rgba(236,240,255,0.95)';
+    c.shadowColor = 'rgba(240,190,100,0.9)'; c.shadowBlur = 12; c.fillStyle = 'rgba(253,244,224,0.95)';
     c.fillText(text ? wrapText(c, text, w - 70, 1)[0] : '▯ ▮ ▯ ▮ ▯', 42, h / 2);
     c.shadowBlur = 0; s.texture.needsUpdate = true;
   }

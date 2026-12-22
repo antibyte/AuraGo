@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { PHASES } from './sysworld-phases.js';
 import * as S from './sysworld-post-shaders.js';
+import { compileMaterials } from './sysworld-compile.js';
 
 const TIERS = {
   low: { samples: 2, ao: null, shafts: 'none', levels: 4, aa: false },
@@ -345,7 +346,14 @@ export function createPost({ renderer, quality = 'high' }) {
   const size = renderer.getSize(new THREE.Vector2());
   setSize(size.x, size.y, renderer.getPixelRatio());
 
+  // Every pass of the chain, compiled before the first frame needs it.
+  const compile = () => {
+    const last = finalPass || gradePass;
+    return compileMaterials(renderer, owned.filter(o => o.isShaderMaterial && o !== last), { screen: [last], geometry: triangle });
+  };
+
   return {
+    compile,
     render, setSize, setPhase, grab, options,
     setSky({ horizonTexture } = {}) { horizon = horizonTexture || null; },
     setSun(light) { sun = light; light?.attach?.(renderer); },

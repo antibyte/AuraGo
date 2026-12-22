@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import {seaHeight} from './sysworld-atmosphere.js';
+import {seaHeight as planSea} from './sysworld-atmosphere.js';
 import {createPartInstances} from './sysworld-parts.js';
 import {landActive} from './sysworld-land-view.js';
+import {toPlan} from './sysworld-land.js';
 
 // Harbour traffic (phase 4): a launch loops off the south quay, a barge crawls a long stadium 100-150 m out, three
 // skiffs circle east of the island with the rig swinging to leeward, six buoys mark the channel and blink at night.
@@ -19,7 +20,7 @@ export const CRAFT=Object.freeze([
 export const BUOYS=Object.freeze([[25,100],[39,100],[25,122],[39,122],[25,144],[39,144]]);
 // On the island the craft are world-space objects on the sea at y = 0: the same speeds on routes in the water of
 // the baked height field (the harbour basin, south of the mole and the eastern bay). CRAFT/BUOYS above stay the
-// plan-space contract of the sound layer and the tests.
+// plan-space contract of the tests; with the land installed the sound layer hears the island routes (craftPoses).
 export const ISLAND_ROUTES=Object.freeze({launch:{kind:'ellipse',x:-26,z:126,rx:22,rz:8},barge:{kind:'stadium',x:28,z:164,half:56,radius:14},
   'skiff-0':{kind:'circle',x:32,z:128,r:9},'skiff-1':{kind:'circle',x:128,z:148,r:11},'skiff-2':{kind:'circle',x:186,z:42,r:6}});
 export const ISLAND_BUOYS=Object.freeze([[0,106],[13,106],[0,120],[13,120],[0,136],[13,136]]);
@@ -39,8 +40,12 @@ export function routePose(r,s,out){
   else{u-=turn;if(u<leg){out.x=r.x+r.half-u;out.z=r.z+r.radius;out.heading=Math.PI;return out;}u-=leg;a=Math.PI/2+u/r.radius;out.x=r.x-r.half+r.radius*Math.cos(a);}
   out.z=r.z+r.radius*Math.sin(a);out.heading=Math.atan2(-Math.cos(a),-Math.sin(a));return out;
 }
+// Plan-space poses for the sound layer (and the plan harbour). On the island they are the visible world routes taken
+// back to plan space, so an engine is heard where its boat is seen.
 export function craftPoses(t,out=CRAFT.map(()=>({x:0,z:0,heading:0}))){
-  for(let i=0;i<CRAFT.length;i++){routePose(CRAFT[i].route,CRAFT[i].speed*t,out[i]);if(CRAFT[i].speed<0)out[i].heading+=Math.PI;}
+  const island=landActive();
+  for(let i=0;i<CRAFT.length;i++){const c=CRAFT[i],pose=out[i];routePose(island?ISLAND_ROUTES[c.id]:c.route,c.speed*t,pose);if(c.speed<0)pose.heading+=Math.PI;
+    if(island)toPlan(pose.x,pose.z,pose);}
   return out;
 }
 const e=new THREE.Euler(),q=new THREE.Quaternion(),v=new THREE.Vector3(),one=new THREE.Vector3(1,1,1),ws=new THREE.Vector3(1,1,1);
@@ -66,21 +71,22 @@ if(a<0.004)discard;
 vec3 col=mix(vec3(0.16,0.35,0.46),vec3(0.76,0.9,0.96),day)*(0.86+0.24*foam);
 gl_FragColor=vec4(col,a);}`;
 // Hull matrix on the sea: heave from the height, pitch along the keel, roll across the beam (all from seaHeight).
-function ride(m,x,z,heading,length,beam,t,level=SEA_LEVEL){
+function ride(m,x,z,heading,length,beam,t,level=SEA_LEVEL,seaHeight=planSea,heave=HEAVE){
   const c=Math.cos(heading),s=Math.sin(heading),fx=c*length*.4,fz=-s*length*.4,sx=s*beam*.5,sz=c*beam*.5;
   const pitch=Math.atan2(seaHeight(x+fx,z+fz,t)-seaHeight(x-fx,z-fz,t),length*.8),roll=-Math.atan2(seaHeight(x+sx,z+sz,t)-seaHeight(x-sx,z-sz,t),beam);
-  e.set(roll,heading,pitch,'YZX');q.setFromEuler(e);v.set(x,level+HEAVE*seaHeight(x,z,t),z);return m.compose(v,q,one);
+  e.set(roll,heading,pitch,'YZX');q.setFromEuler(e);v.set(x,level+heave*seaHeight(x,z,t),z);return m.compose(v,q,one);
 }
-export function createHarbour({group,load}){
+// seaHeight(x,z,t): the surface the hulls float on. On the island hulls follow it in full.
+export function createHarbour({group,load,seaHeight=planSea}){
   const holder=new THREE.Group();holder.name='harbour';group.add(holder);
-  const island=landActive(),level=island?0:SEA_LEVEL,buoyAt=island?ISLAND_BUOYS:BUOYS;
+  const island=landActive(),level=island?0:SEA_LEVEL,heave=island?1:HEAVE,buoyAt=island?ISLAND_BUOYS:BUOYS;
   if(island)holder.userData.world=true;
   const poses=craftPoses(0),m=new THREE.Matrix4(),turn=new THREE.Matrix4(),zero=new THREE.Matrix4().makeScale(0,0,0);
   const wakeTime={value:0},wakeDay={value:1};
   const wakeGeo=new THREE.PlaneGeometry(1,1);wakeGeo.rotateX(-Math.PI/2);wakeGeo.translate(-.38,0,0);
   const wakeMat=new THREE.ShaderMaterial({uniforms:{time:wakeTime,day:wakeDay},vertexShader:WAKE_VERTEX,fragmentShader:WAKE_FRAGMENT,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
   if(island)wakeMat.defines={SW_WORLD:''};
-  const wakes=new THREE.InstancedMesh(wakeGeo,wakeMat,CRAFT.length);wakes.name='harbour-wakes';wakes.frustumCulled=false;wakes.castShadow=false;holder.add(wakes);
+  const wakes=new THREE.InstancedMesh(wakeGeo,wakeMat,CRAFT.length);wakes.name='harbour-wakes';wakes.renderOrder=11;wakes.frustumCulled=false;wakes.castShadow=false;holder.add(wakes);
   let tier='high',lod=null,parts=new Map(),travel=0,started=false,disposed=false,rigAngle=0,lampOn=false;
   const rigTurn=name=>name==='rig'?turn.makeRotationY(rigAngle):null,lampTurn=name=>name==='lamp'&&!lampOn?zero:null;
   async function build(level){
@@ -101,14 +107,14 @@ export function createHarbour({group,load}){
       else craftPoses(travel,poses);
       wakeDay.value=day;if(animated&&tier!=='low')wakeTime.value=time;wakes.visible=tier!=='low';
       for(let i=0;i<CRAFT.length;i++){const c=CRAFT[i],pose=poses[i];
-        if(wakes.visible){e.set(0,pose.heading,0,'YZX');q.setFromEuler(e);v.set(pose.x,level+HEAVE*seaHeight(pose.x,pose.z,time)*.35+.03,pose.z);ws.set(c.length*1.85,1,c.beam*2.3);wakes.setMatrixAt(i,m.compose(v,q,ws));}
+        if(wakes.visible){e.set(0,pose.heading,0,'YZX');q.setFromEuler(e);v.set(pose.x,level+seaHeight(pose.x,pose.z,time)*(island?1:HEAVE*.35)+(island?.06:.03),pose.z);ws.set(c.length*1.85,1,c.beam*2.3);wakes.setMatrixAt(i,m.compose(v,q,ws));}
         const p=parts.get(c.asset);if(!p)continue;
         // The boom swings to leeward: towards the side the wind blows to, further in gusts.
         const across=wind.x*Math.sin(pose.heading)+wind.z*Math.cos(pose.heading);rigAngle=(across>=0?1:-1)*(.35+.4*wind.strength)+.06*Math.sin(time*1.3+i);
-        p.set(SLOT[i],ride(m,pose.x,pose.z,pose.heading,c.length,c.beam,time,level),rigTurn);}
+        p.set(SLOT[i],ride(m,pose.x,pose.z,pose.heading,c.length,c.beam,time,level,seaHeight,heave),rigTurn);}
       if(wakes.visible)wakes.instanceMatrix.needsUpdate=true;
       const buoys=parts.get('harbour-buoy');
-      if(buoys)for(let i=0;i<BUOYS.length;i++){lampOn=day<.5&&(!animated||(time+i*.5)%3<.45);buoys.set(i,ride(m,buoyAt[i][0],buoyAt[i][1],i*.9,1.6,1.6,time,level),lampTurn);}
+      if(buoys)for(let i=0;i<BUOYS.length;i++){lampOn=day<.5&&(!animated||(time+i*.5)%3<.45);buoys.set(i,ride(m,buoyAt[i][0],buoyAt[i][1],i*.9,1.6,1.6,time,level,seaHeight,heave),lampTurn);}
       for(const p of parts.values())p.commit();
     },
     barge:()=>poses[1],

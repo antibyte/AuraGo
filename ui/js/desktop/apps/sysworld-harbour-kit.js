@@ -190,7 +190,8 @@ export function createHarbourKit(scene, windows, { resourceURL, signal, onReady,
     if (ship) ship.visible = lod !== 2;
     const entries = [...districts, { id: 'pavilions', x: 0, z: 0 }];
     if (backdrop) entries.push({ id: 'estuary', x: 0, z: 0 }, { id: 'strait', x: 0, z: 0 });
-    if (lod !== 2) entries.push({ id: 'meridian', x: 0, z: 0 });
+    // the airship belongs to the old skyline; the island has its own sky
+    if (lod !== 2 && backdrop) entries.push({ id: 'meridian', x: 0, z: 0 });
     Promise.all(entries.map(({ id }) => load(id, id === 'meridian' && tier !== 'ultra' ? lod + 1 : lod)))
       .then(assets => {
         if (disposed || generation !== token) return;

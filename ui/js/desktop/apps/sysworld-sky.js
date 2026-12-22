@@ -96,7 +96,7 @@ export function createSky({ renderer, quality = 'high', reduced = false }) {
   const colour = () => ({ value: new THREE.Vector3() });
   const uniforms = {
     uSkyZenith: colour(), uSkyMid: colour(), uSkyHorizon: colour(), uSkyAway: colour(), uSkyGlow: colour(),
-    uSkySun: { value: new THREE.Vector3(0, 1, 0) }, uSkyLit: colour(), uSkyShade: colour(), uSkyRim: colour(), uSkyLining: colour(), uSkyWarm: { value: 0 }, uSkyNight: { value: 0 },
+    uSkySun: { value: new THREE.Vector3(0, 1, 0) }, uSkyLit: colour(), uSkyShade: colour(), uSkyRim: colour(), uSkyLining: colour(), uSkyWarm: { value: 0 }, uSkyNight: { value: 0 }, uSkyOvercast: { value: 0 },
     uSkyPanoA: { value: front.texture }, uSkyPanoB: { value: back.texture }, uSkyBlend: { value: 0 }, uSkyShift: { value: new THREE.Vector2() },
   };
   const domeUniforms = {
@@ -157,6 +157,7 @@ export function createSky({ renderer, quality = 'high', reduced = false }) {
     const u = uniforms, night = ramp(.35, .9, p.stars), warm = clamp01((p.warmth - .1) * 7);
     u.uSkySun.value.fromArray(p.sun).normalize();
     u.uSkyWarm.value = warm;
+    u.uSkyOvercast.value = p.overcast || 0;
     u.uSkyNight.value = night;
     deepen(u.uSkyZenith.value, p.zenith, (.38 + .34 * (1 - warm)) * (1 - night));
     const noon = (1 - warm) * (1 - night);
