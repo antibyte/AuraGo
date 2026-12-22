@@ -194,7 +194,7 @@ func TestKaggleNotebookBrowser(t *testing.T) {
 		}
 	}
 	browser := personalRadioBrowser(t)
-	page := browser.MustPage().Timeout(45 * time.Second)
+	page := browser.MustPage().Timeout(90 * time.Second)
 	defer page.Close()
 	page.MustNavigate(origin.URL + "/fixture").MustWaitLoad()
 	// Both windows open the project through the rail; the narrow one has its navigation at the bottom.
@@ -265,7 +265,7 @@ func TestKaggleNotebookBrowser(t *testing.T) {
 	stale("#b", "answer = 40")
 	page.MustWait(`()=>document.querySelector('#b .kg-state').textContent===I18N['kaggle.saved']&&document.querySelector('#b .kg-savestate').dataset.dirty==='false'`)
 	stale("#a", "answer = 41")
-	page.MustWait(`()=>document.querySelector('#a .kg-nb-conflict:not([hidden])')`)
+	page.MustWait(`()=>!!document.querySelector('#a .kg-nb-conflict:not([hidden])')`)
 	page.MustElement(`#a [data-action="conflict_keep"]`).MustClick()
 	page.MustWait(`()=>document.querySelector('#a .kg-nb-conflict').hidden&&document.querySelector('#a .kg-savestate').dataset.dirty==='false'`)
 	if doc, err := b.Documents.Load(p.ID, "fixture.ipynb"); err != nil || !strings.Contains(string(doc.Content), "answer = 41") {

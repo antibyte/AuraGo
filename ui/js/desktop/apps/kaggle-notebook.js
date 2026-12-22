@@ -488,13 +488,14 @@
         // ... or drop the changes of this window.
         async function loadSaved() {
             if (running || pendingCommand || savePending) throw Error(t('busy'));
-            const sure = await kit.dialog({
+            // Without own changes there is nothing to lose and nothing to ask.
+            const saved = !dirty ? await api(path) : await kit.dialog({
                 title: t('nb_conflict_load'),
                 body: h('p', { text: t('nb_conflict_load_text') }),
                 submit: { key: 'nb_conflict_load', variant: 'danger', action: 'conflict_load_confirm', run: () => api(path) }
             });
-            if (disposed || !sure) return;
-            if (!model.normalizeCells(sure.content, sure.cell_ids)) throw Error(t('load_failed'));
+            if (disposed || !saved) return;
+            if (!model.normalizeCells(saved.content, saved.cell_ids)) throw Error(t('load_failed'));
             clearTimeout(draftTimer);
             draftSequence++;
             retireDraft(restoredDraft); restoredDraft = null;
@@ -502,9 +503,9 @@
             undoToast?.dismiss();
             cells.discard(trash?.view);
             trash = null;
-            doc = sure.content;
+            doc = saved.content;
             model.mergeStoredStreams(doc);
-            revision = sure.revision;
+            revision = saved.revision;
             contentVersion++;
             dirty = false;
             cells.reset();

@@ -61,7 +61,7 @@ The notebook bar has a back link to the project, **Save**, **More actions** (**E
 
 Edits and outputs are saved as browser drafts after a short pause and flushed on close. Larger drafts use IndexedDB. If the browser cannot store a draft, a persistent warning advises you to export the notebook. Use **Save** for a revisioned project copy. A save that is on its way when the window closes still finishes.
 
-If another window or the agent saved the notebook in the meantime, a line above the cells says so and stays until you choose. **Keep my version** saves your content over the newer one. **Load the saved version** asks first, then drops the unsaved changes of this window. The same line appears when a recovered draft is based on an older version. **Export** keeps a copy of your content before you decide.
+If another window or the agent saved the notebook in the meantime, a line above the cells says so and stays until you choose. **Keep my version** saves your content over the newer one. **Load the saved version** drops the unsaved changes of this window; it asks first if there are any. The same line appears when a recovered draft is based on an older version. **Export** keeps a copy of your content before you decide.
 
 Outputs received during a save remain unsaved until a later save includes them. Editing a cell during its prerequisite save prevents that execution, so an older saved source cannot masquerade as the current draft. A successful save retires the unchanged recovered draft without removing newer work from another window. If Docker cannot confirm container removal, cleanup remains pending and retains its session slot until a retry succeeds.
 

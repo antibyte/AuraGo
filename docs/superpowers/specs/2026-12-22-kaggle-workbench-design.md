@@ -39,13 +39,14 @@ ui/js/desktop/apps/kaggle/notebook-output.js KaggleNotebookOutput: output render
 ui/js/desktop/apps/kaggle-notebook.js       KaggleNotebook(host, options): editor, drafts, sessions, runs (stays at this path)
 ui/js/desktop/apps/kaggle.js                KaggleApp.render/dispose: shell, router, rail, top bar, jobs tray (stays at this path)
 ui/css/desktop-app-kaggle.css               tokens, shell, controls, cards, home
-ui/css/desktop-app-kaggle-browse.css        browse, item, competition
+ui/css/desktop-app-kaggle-browse.css        browse
+ui/css/desktop-app-kaggle-item.css          item, competition, benchmark, discussion
 ui/css/desktop-app-kaggle-work.css          projects, jobs, console
 ui/css/desktop-app-kaggle-notebook.css      notebook
 ```
 
 `module-loader.js` lists `purify.min.js`, `markdown-it.min.js`, then `kaggle/covers.js`, `kaggle/kit.js`, the page files, `kaggle-notebook.js` and last
-`kaggle.js`, and the four style sheets. Every file stays below 900 lines and is written to be read: one statement per line, no packed one-liners.
+`kaggle.js`, and the five style sheets. Every file stays below 1000 lines and is written to be read: one statement per line, no packed one-liners.
 Each new JS file that calls `t(...)` or `kit.t(...)` is registered in `ui/i18n_lint_test.go` next to the existing Kaggle entries.
 
 ## 4. Kit contract
@@ -64,7 +65,7 @@ kit.button({ key|label, icon, variant, action, onClick, reason, title, size })
                                button is busy meanwhile (aria-busy, spinner) and an exception goes to kit.fail(err, button)
 kit.link({ key|label, href, icon })   external link: target=_blank rel="noopener noreferrer"
 kit.api(path, options)         JSON call to /api/kaggle + path; aborts on dispose; throws KaggleKit.ApiError { status, message, server }.
-                               `server` keeps the server text. 409 shows t('conflict') followed by the server text when they differ.
+                               `server` keeps the server text. 409 shows t('conflict') followed by the server text when they differ; a notebook save shows the conflict line with two ways out instead.
 kit.op(domain, operation, parameters, extra)   POST /operations. Read operations resolve with `data`. Others get an id and resolve with `{ job }`; the job goes into the hub
 kit.can(grant, operation)      '' or the reason why this grant is not available (the logic of `unavailable()` in the old kaggle.js, unchanged in meaning)
 kit.status / kit.refreshStatus()

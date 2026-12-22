@@ -183,11 +183,18 @@
                     error,
                     h('footer', { class: 'kg-dialog-foot' }, cancel, confirm));
                 const dialog = h('dialog', { class: 'kg-dialog' + (wide ? ' is-wide' : ''), 'aria-labelledby': headingId }, form);
-                // The dialog sits over the app window, not over the middle of the screen.
+                // The dialog sits over the app window, not over the middle of the screen. Of a window that reaches
+                // past the edge only the visible part counts, else its buttons could end up out of reach.
+                const visible = (from, to, screen, least) => {
+                    const start = Math.max(0, from), size = Math.min(screen, to) - start;
+                    return size >= Math.min(least, to - from) ? [start, size] : [0, screen];
+                };
                 const place = () => {
                     const box = kit.root.getBoundingClientRect();
-                    for (const [name, value] of Object.entries({ x: box.left, y: box.top, w: box.width, h: box.height })) dialog.style.setProperty('--kg-win-' + name, Math.round(value) + 'px');
-                    dialog.classList.toggle('is-sheet', box.width < 560);
+                    const [x, w] = visible(box.left, box.right, window.innerWidth, 340);
+                    const [y, height] = visible(box.top, box.bottom, window.innerHeight, 420);
+                    for (const [name, value] of Object.entries({ x, y, w, h: height })) dialog.style.setProperty('--kg-win-' + name, Math.round(value) + 'px');
+                    dialog.classList.toggle('is-sheet', w < 560);
                 };
                 let done = false;
                 function finish(value) {
