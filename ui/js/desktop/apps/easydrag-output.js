@@ -92,7 +92,7 @@
     // Recorded child values are inert: reuse the bounded views without file/media previews.
     function recordValueMarkup(ed, value, view) {
         const { esc, t } = ed;
-        if (value === undefined) return '<p class="ed-hint">' + esc(t('easydrag.ui.option_none')) + '</p>';
+        if (value === undefined) return '<p class="ed-hint">' + esc(t('easydrag.ui.value_none')) + '</p>';
         if (value && typeof value === 'object' && Object.hasOwn(value, '_omitted')) return '<p class="ed-hint">' + esc(t('easydrag.ui.output_truncated')) + '</p>';
         if (view === 'json') return '<pre class="ed-code ed-output-json">' + esc(JSON.stringify(capped(value), null, 2)) + '</pre>';
         if (view === 'table') {

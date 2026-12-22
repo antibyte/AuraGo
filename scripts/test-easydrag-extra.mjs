@@ -1060,6 +1060,25 @@ export async function run(env) {
 
     // ── c1d05 review: palette, forms and mapping ──
 
+    await guardAsync('c1d05 palette category chips', async () => {
+        const h = paletteHarness();
+        const q = sel => h.panel.el.querySelector(sel);
+        const chip = id => h.panel.el.querySelectorAll('[data-ed-cat-chip]').find(c => c.getAttribute('data-ed-cat-chip') === id);
+        const shown = () => Array.from(new Set(h.panel.el.querySelectorAll('[data-ed-type]').map(n => n.getAttribute('data-cat')))).sort();
+        const list = q('.ed-palette-list');
+        const input = q('.ed-palette-search');
+        const all = shown();
+        q('.ed-palette-cats').fire('click', { target: chip('web') });
+        const picked = [shown(), chip('web').getAttribute('aria-pressed'), list.querySelectorAll('[data-ed-cat]').length];
+        const type = value => { input.value = value; input.fire('input'); h.runTimers(); };
+        type('zzzz');
+        const none = [chip('').getAttribute('aria-pressed'), chip('web').getAttribute('disabled') !== null, chip('').getAttribute('disabled') !== null];
+        type('');
+        eq('c1d05 a chip shows its category alone, typing searches everything again and a chip without hits is off',
+            [all, picked, none, shown()], [['trigger', 'web'], [['web'], 'true', 0], ['true', true, false], ['trigger', 'web']]);
+        eq('c1d05 the chip checks log no errors', h.logged, []);
+    });
+
     await guardAsync('c1d05 review palette', async () => {
         const h = paletteHarness();
         const nodes = () => h.model.doc.nodes.length;

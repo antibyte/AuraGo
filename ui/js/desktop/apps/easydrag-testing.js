@@ -166,15 +166,22 @@
         const controller = new AbortController();
         // The select is named by its own label only (an embedded select would add its option text).
         const modeLabel = 'ed-test-mode-' + (++modeIds);
-        const mode = core.el('<label class="ed-label"><span id="' + modeLabel + '">' + esc(t('easydrag.ui.test_mode')) + '</span><select class="ed-input" data-ed-test-mode aria-labelledby="' + modeLabel + '"><option value="real">' + esc(t('easydrag.ui.real_test')) + '</option><option value="simulation">' + esc(t('easydrag.ui.simulation_title')) + '</option></select></label>');
-        const panel = core.el('<section class="ed-simulation-fields" hidden><p class="ed-callout">' + esc(t('easydrag.ui.simulation_hint')) + '</p>' + ED.kit.disclosureMarkup({ attrs: { 'data-ed-fixtures-advanced': '' }, title: t('easydrag.ui.simulation_fixtures'), body: '<label class="ed-label">' + esc(t('easydrag.ui.simulation_fixtures')) + '<textarea class="ed-input ed-code" spellcheck="false" rows="7" data-ed-simulation-fixtures>{}</textarea></label><p class="ed-hint">' + esc(t('easydrag.ui.simulation_fixture_hint')) + '</p><ul class="ed-simulation-nodes">' + ed.model.doc.nodes.filter(n => !(ed.model.info(n.type) || {}).trigger).map(n => '<li><strong>' + esc(n.label || n.type) + '</strong> <code>' + esc(n.id) + '</code></li>').join('') + '</ul>' }) + '</section>');
+        const mode = core.el('<div class="ed-test-mode"><span class="ed-field-title" id="' + modeLabel + '">' + esc(t('easydrag.ui.test_how')) + '</span><select class="ed-input" data-ed-test-mode aria-labelledby="' + modeLabel + '"><option value="real">' + esc(t('easydrag.ui.real_test')) + '</option><option value="simulation">' + esc(t('easydrag.ui.simulation_title')) + '</option></select></div>');
+        const panel = core.el('<section class="ed-simulation-fields" hidden><p class="ed-hint">' + esc(t('easydrag.ui.simulation_hint')) + '</p>' + ED.kit.disclosureMarkup({ attrs: { 'data-ed-fixtures-advanced': '' }, title: t('easydrag.ui.simulation_fixtures'), body: '<label class="ed-label">' + esc(t('easydrag.ui.simulation_fixtures')) + '<textarea class="ed-input ed-code" spellcheck="false" rows="7" data-ed-simulation-fixtures>{}</textarea></label><p class="ed-hint">' + esc(t('easydrag.ui.simulation_fixture_hint')) + '</p><ul class="ed-simulation-nodes">' + ed.model.doc.nodes.filter(n => !(ed.model.info(n.type) || {}).trigger).map(n => '<li><strong>' + esc(n.label || n.type) + '</strong> <code>' + esc(n.id) + '</code></li>').join('') + '</ul>' }) + '</section>');
         panel.querySelector('textarea').value = '{}';
         dialog.body.insertBefore(mode, dialog.body.firstChild);
         if (ED.durable && ED.durable.requires(ed.model.doc)) dialog.body.insertBefore(core.el('<p class="ed-hint">' + esc(t('easydrag.ui.durable_live_only')) + '</p>'), mode);
         dialog.body.appendChild(panel);
         const select = mode.querySelector('select');
         let scenarios = null;
+        // Two cards say what each mode does; the select keeps the value.
+        const cards = ED.kit.choices(select, { className: 'ed-choice-cards', labelledBy: modeLabel, options: [
+            { value: 'simulation', icon: 'flask', name: t('easydrag.ui.simulation_title'), hint: t('easydrag.ui.test_simulation_hint') },
+            { value: 'real', icon: 'play', name: t('easydrag.ui.test_real_run'), hint: t('easydrag.ui.test_real_hint') }
+        ] });
+        const paint = () => { cards.paint(); if (env.paint) env.paint(); };
         function syncMode() {
+            paint();
             const simulated = select.value === 'simulation';
             panel.hidden = !simulated;
             dialog.body.querySelectorAll('[data-ed-test-effects], [data-ed-effects-unchecked]').forEach(node => { node.hidden = simulated; });
@@ -184,7 +191,7 @@
             if (button) button.textContent = t(simulated ? 'easydrag.ui.simulation_run' : 'easydrag.ui.test_run');
             if (simulated && scenarios) scenarios.activate();
         }
-        if (ED.scenarios && ed.api.scenarios) scenarios = ED.scenarios.create(ed, dialog, Object.assign({}, env, { panel, mode: select, fixtures: panel.querySelector('textarea'), syncMode }));
+        if (ED.scenarios && ed.api.scenarios) scenarios = ED.scenarios.create(ed, dialog, Object.assign({}, env, { panel, mode: select, fixtures: panel.querySelector('textarea'), syncMode, paint }));
         // The preselect dispatches no event, so a change is the user's own choice.
         let modeChosen = false;
         select.addEventListener('change', () => { modeChosen = true; syncMode(); });
@@ -202,6 +209,7 @@
             isSelected: () => select.value === 'simulation',
             syncMode,
             preselect,
+            focus: () => cards.focus(),
             flush: () => !scenarios || scenarios.flush(),
             refreshData: () => { if (scenarios) scenarios.refreshData(); },
             async run() {

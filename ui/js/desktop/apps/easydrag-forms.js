@@ -160,7 +160,9 @@
                 return;
             }
             const present = options.some(o => String(o.value) === String(value == null ? '' : value));
-            select.innerHTML = (param.required ? '' : '<option value="">' + esc(t('easydrag.ui.option_none')) + '</option>') +
+            // An empty model means the default route; the server's list names it, so no second empty entry.
+            const none = param.options_source === 'ai_models' ? t('easydrag.option.ai_model_default') : t('easydrag.ui.option_none');
+            select.innerHTML = (param.required || options.some(o => String(o.value) === '') ? '' : '<option value="">' + esc(none) + '</option>') +
                 options.map(o => '<option value="' + esc(o.value) + '"' + (String(o.value) === String(value == null ? '' : value) ? ' selected' : '') + '>' + esc(o.label) + '</option>').join('') +
                 (!present && value ? '<option value="' + esc(value) + '" selected>' + esc(value) + '</option>' : '');
         }

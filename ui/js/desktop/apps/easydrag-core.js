@@ -55,7 +55,8 @@
         'tidy': '<rect x="3" y="9" width="6" height="6" rx="1.5"/><rect x="15" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/><path d="M9 12h3M15 6h-1a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h1"/>',
         'maximize': '<path d="M14 4h6v6"/><path d="M20 4l-6 6"/><path d="M10 20H4v-6"/><path d="M4 20l6-6"/>',
         'minimize': '<path d="M20 10h-6V4"/><path d="M14 10l6-6"/><path d="M4 14h6v6"/><path d="M10 14l-6 6"/>',
-        'arrows-horizontal': '<path d="M7 8l-4 4 4 4"/><path d="M17 8l4 4-4 4"/><path d="M3 12h18"/>',
+        'compare': '<path d="M7 8h13l-4-4"/><path d="M17 16H4l4 4"/>',
+        'panel-width': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/><path d="M11 9l-3 3 3 3"/>',
         'fit': '<path d="M4 8V6a2 2 0 0 1 2-2h2M4 16v2a2 2 0 0 0 2 2h2M16 4h2a2 2 0 0 1 2 2v2M16 20h2a2 2 0 0 0 2-2v-2"/><rect x="9" y="9" width="6" height="6" rx="1"/>',
         'chevron-left': '<path d="M15 6l-6 6 6 6"/>',
         'chevron-right': '<path d="M9 6l6 6-6 6"/>',
@@ -462,6 +463,8 @@
         };
         // A press on the backdrop must not move focus out of the dialog.
         overlay.addEventListener('mousedown', (event) => { if (event.target === overlay) event.preventDefault(); });
+        // text that scrolls under the title gets the footer's hairline there
+        dialog.body.addEventListener('scroll', () => dialog.el.classList.toggle('is-scrolled', dialog.body.scrollTop > 0), { passive: true });
         overlay.addEventListener('click', async (event) => {
             if (event.target === overlay) {
                 if (dismissible) dismiss();

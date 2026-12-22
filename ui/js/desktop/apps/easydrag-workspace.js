@@ -9,7 +9,8 @@
         const saved = core.storage.get(KEY, {}) || {};
         const prefs = {
             inspector: Number.isFinite(saved.inspector) ? saved.inspector : 400,
-            palette: Number.isFinite(saved.palette) ? saved.palette : 280,
+            // 280 was the earlier default: a stored 280 was never chosen.
+            palette: Number.isFinite(saved.palette) && saved.palette !== 280 ? saved.palette : 300,
             outline: saved.outline === true
         };
         let drag = null, dead = false, layoutChosen = false;
@@ -97,7 +98,7 @@
         bag.add(ed.bus.on('panel-size-menu', ({ kind, anchor }) => {
             if (!anchor || !['palette', 'inspector'].includes(kind) || typeof ed.ctx.showContextMenu !== 'function') return;
             const limit = bounds(kind), rect = anchor.getBoundingClientRect();
-            const choices = Array.from(new Set([limit.min, kind === 'inspector' ? 400 : 280, Math.round((limit.min + limit.max) / 2), limit.max])).filter(width => width >= limit.min && width <= limit.max).sort((a, b) => a - b);
+            const choices = Array.from(new Set([limit.min, kind === 'inspector' ? 400 : 300, Math.round((limit.min + limit.max) / 2), limit.max])).filter(width => width >= limit.min && width <= limit.max).sort((a, b) => a - b);
             ed.ctx.showContextMenu(rect.left, rect.bottom, choices.map(width => ({ label: width + ' px', action: () => { prefs[kind] = apply(kind, width); save(); anchor.focus({ preventScroll: true }); } })));
         }));
         const layout = core.frame(() => {

@@ -32,14 +32,21 @@
 
         function nodeLabel(id) {
             const n = ed.model.node(id);
-            return n ? (n.label || n.type) : '';
+            return n ? (n.label || (ed.model.info(n.type) || {}).label || n.type) : '';
+        }
+
+        // stepTile is the tile of a step's row; without a step it is the flow's own, neutral one.
+        function stepTile(node) {
+            const info = node && ed.model.info(node.type);
+            return '<span class="ed-tile' + (info && info.trigger ? ' is-trigger' : '') + '"' + (info ? ' data-cat="' + esc(core.catOf(info)) + '"' : '') + '>' + core.icon(info ? info.icon : 'settings') + '</span>';
         }
 
         function issuesMarkup(list) {
             const sorted = list.slice().sort((a, b) => (a.severity === 'error' ? 0 : 1) - (b.severity === 'error' ? 0 : 1));
             return '<ul class="ed-issues">' + sorted.map((is, i) =>
-                '<li><button type="button" class="ed-issue ed-issue--' + esc(is.severity) + '" data-ed-issue="' + i + '">' + core.icon(is.severity === 'error' ? 'alert' : 'info') +
-                '<span class="ed-issue-text">' + (is.node_id ? '<strong>' + esc(nodeLabel(is.node_id)) + '</strong> ' : '') + esc(core.issueText(t, is)) + '</span></button></li>').join('') + '</ul>';
+                '<li><button type="button" class="ed-issue ed-issue--' + esc(is.severity) + ' ed-list-row" data-ed-issue="' + i + '">' + stepTile(is.node_id ? ed.model.node(is.node_id) : null) +
+                '<span class="ed-issue-text">' + (is.node_id ? '<strong>' + esc(nodeLabel(is.node_id)) + '</strong> ' : '') + '<span>' + esc(core.issueText(t, is)) + '</span></span>' +
+                '<span class="ed-issue-sev">' + core.icon(is.severity === 'error' ? 'alert' : 'info') + '</span></button></li>').join('') + '</ul>';
         }
 
         function focusIssue(is) {
@@ -112,17 +119,89 @@
             return parts.length ? parts.join(' · ') : t('easydrag.ui.diff_none');
         }
 
+        // The server marks a value it does not send with these words.
+        const MARKERS = { '[not set]': 'easydrag.ui.value_none', '[null]': 'easydrag.ui.value_none', '[value omitted]': 'easydrag.ui.value_hidden', '[redacted]': 'easydrag.ui.value_hidden' };
+        const FIELD_NAMES = {
+            label: 'easydrag.ui.publish_field_name', key: 'easydrag.ui.settings_key', type: 'easydrag.ui.publish_field_type', type_version: 'easydrag.ui.publish_field_type',
+            settings: 'easydrag.ui.detail_settings', parent: 'easydrag.ui.rail_groups', name: 'easydrag.ui.flow_name', description: 'easydrag.ui.flow_description', kind: 'easydrag.ui.flow_settings'
+        };
+
+        function findNode(id) { return ed.model.node(id) || ((ed.flow.live || {}).nodes || []).find(n => n.id === id) || null; }
+
+        // endText names one end of a connection: the step, and the output when it has more than one.
+        function endText(ref, out) {
+            const node = findNode(ref && ref.node);
+            const name = node ? nodeLabel(node.id) || node.label || node.type : t('easydrag.ui.value_none');
+            return out && node && ref.port && ref.port !== 'out' && ED.canvas && ED.canvas.portLabel ? name + ' (' + ED.canvas.portLabel(t, node, ref.port) + ')' : name;
+        }
+
+        const ON_ERROR = { stop: 'easydrag.ui.on_error_stop', continue: 'easydrag.ui.on_error_continue', port: 'easydrag.ui.on_error_port' };
+
+        // settingsLines reads a step's settings as sentences; the other side says which ones changed.
+        function settingsLines(value, other) {
+            const read = s => {
+                const v = s && typeof s === 'object' ? s : {}, retry = v.retry || {};
+                return {
+                    settings_disabled: t(v.disabled ? 'easydrag.ui.bool_true' : 'easydrag.ui.bool_false'),
+                    settings_on_error: t(ON_ERROR[v.on_error] || ON_ERROR.stop),
+                    settings_retries: String(retry.count || 0),
+                    settings_retry_delay: String(retry.delay_seconds || 0),
+                    settings_timeout: v.timeout_seconds ? String(v.timeout_seconds) : t('easydrag.ui.settings_default'),
+                    detail_note: v.notes || t('easydrag.ui.value_none')
+                };
+            };
+            const mine = read(value), theirs = read(other);
+            return Object.keys(mine).filter(name => mine[name] !== theirs[name])
+                .map(name => '<p><span class="ed-muted">' + esc(t('easydrag.ui.' + name)) + '</span> ' + esc(mine[name]) + '</p>').join('');
+        }
+
+        // changeValue renders one side of a change in words. Structured values stay closed: their
+        // keys are the machine's.
+        function changeValue(item, side, param) {
+            const value = item[side];
+            const other = item[side === 'before' ? 'after' : 'before'];
+            const words = text => '<p>' + esc(text) + '</p>';
+            // one plain value in words: a marker, yes or no, or the option's own label
+            const plain = v => {
+                if (v === null || v === '') return t('easydrag.ui.value_none');
+                if (typeof v === 'boolean') return t(v ? 'easydrag.ui.bool_true' : 'easydrag.ui.bool_false');
+                if (typeof v === 'string' && MARKERS[v]) return t(MARKERS[v]);
+                const option = ((param && param.options) || []).find(o => String(o.value) === String(v));
+                return option ? option.label : String(v);
+            };
+            if (value === undefined || value === null || value === '') return words(t('easydrag.ui.value_none'));
+            if (typeof value === 'string' && MARKERS[value]) return words(t(MARKERS[value]));
+            if (item.kind.startsWith('edge_') && Array.isArray(value)) return words(endText(value[0], true) + ' → ' + endText(value[1]));
+            if (item.field === 'settings' && item.kind === 'node_changed') return settingsLines(value, other) || words(t('easydrag.ui.value_none'));
+            if (item.field === 'type') return words((ed.model.info(value) || {}).label || value);
+            if (Array.isArray(value) && value.every(v => v === null || typeof v !== 'object')) return words(value.length ? value.map(plain).join(', ') : t('easydrag.ui.value_none'));
+            if (typeof value !== 'object') {
+                // free text keeps its lines; a choice, a number or yes/no is a word
+                return typeof value === 'string' && plain(value) === value ? '<pre>' + esc(value) + '</pre>' : words(plain(value));
+            }
+            return ED.kit.disclosureMarkup({ title: t('easydrag.ui.publish_value_raw'), body: '<pre>' + esc(JSON.stringify(value, null, 2)) + '</pre>' });
+        }
+
         function diffMarkup(diff) {
             if (!diff || !Array.isArray(diff.details) || !diff.details.length) return '';
-            const value = item => esc(item === undefined ? '—' : typeof item === 'string' ? item : JSON.stringify(item, null, 2));
-            return '<section class="ed-publish-changes"><h3>' + esc(t('easydrag.ui.publish_changes')) + '</h3>' + diff.details.slice(0, 500).map(item => {
-                const change = item.kind.endsWith('_added') ? t('easydrag.ui.publish_change_added') : item.kind.endsWith('_removed') ? t('easydrag.ui.publish_change_removed') : t('easydrag.ui.publish_change_changed');
-                const node = ed.model.node(item.node_id) || ((ed.flow.live || {}).nodes || []).find(n => n.id === item.node_id);
+            const side = (item, which, title, param) => '<div><strong>' + esc(title) + '</strong>' + changeValue(item, which, param) + '</div>';
+            return '<section class="ed-publish-changes"><h3 class="ed-section-title">' + esc(t('easydrag.ui.publish_changes')) + '</h3>' + diff.details.slice(0, 500).map(item => {
+                const how = item.kind.endsWith('_added') ? 'added' : item.kind.endsWith('_removed') ? 'removed' : 'changed';
+                const edge = item.kind.startsWith('edge_');
+                const node = item.node_id ? findNode(item.node_id) : null;
                 const info = node && ed.model.info(node.type);
                 const param = info && (info.params || []).find(p => item.field === 'params.' + p.name || item.field === p.name);
-                const name = item.label || item.node_key || (node && node.label) || item.node_id || '';
-                const field = param ? param.label || param.name : item.field || '';
-                return '<article class="ed-publish-change"><h4>' + esc(change + (name ? ' · ' + name : '') + (field ? ' · ' + field : '')) + '</h4><div class="ed-publish-values"><div><strong>' + esc(t('easydrag.ui.publish_change_before')) + '</strong><pre>' + value(item.before) + '</pre></div><div><strong>' + esc(t('easydrag.ui.publish_change_after')) + '</strong><pre>' + value(item.after) + '</pre></div></div></article>';
+                const name = edge ? t('easydrag.ui.publish_connection') : item.label || (node && node.label) || (info && info.label) || item.node_key || '';
+                const field = param ? param.label || param.name : FIELD_NAMES[item.field] ? t(FIELD_NAMES[item.field]) : String(item.field || '').replace(/^params\./, '');
+                const title = [name, field].filter(Boolean).join(' · ') || t('easydrag.ui.flow_settings');
+                // An added or removed step needs no values; groups, versions and flow settings have no words for theirs.
+                let values = '';
+                if (edge) values = changeValue(item, how === 'added' ? 'after' : 'before');
+                else if (how === 'changed' && !['parent', 'type_version', 'kind'].includes(item.field) && !(item.kind === 'flow_changed' && item.field === 'settings')) {
+                    values = '<div class="ed-publish-values">' + side(item, 'before', t('easydrag.ui.publish_change_before'), param) + side(item, 'after', t('easydrag.ui.publish_change_after'), param) + '</div>';
+                }
+                return '<article class="ed-publish-change" data-ed-change="' + how + '"><h4>' + (edge ? '<span class="ed-tile">' + core.icon('link') + '</span>' : stepTile(node)) +
+                    '<span class="ed-change-title">' + esc(title) + '</span><span class="ed-change-kind">' + esc(t('easydrag.ui.publish_change_' + how)) + '</span></h4>' + values + '</article>';
             }).join('') + (diff.details_truncated ? '<p class="ed-hint">…</p>' : '') + '</section>';
         }
 
@@ -182,7 +261,7 @@
                     esc(partialText(ed.publishIncomplete)) + '</p></div></div>';
             }
             if (errors.length) {
-                body += '<div class="ed-callout ed-callout--error">' + core.icon('alert') + '<div><strong>' + esc(t('easydrag.ui.publish_blocked', { count: errors.length })) + '</strong>' + issuesMarkup(errors) + '</div></div>';
+                body += '<div class="ed-callout ed-callout--error">' + core.icon('alert') + '<div><strong>' + esc(ED.format.plural(t, 'easydrag.ui.publish_blocked', errors.length)) + '</strong>' + issuesMarkup(errors) + '</div></div>';
             } else {
                 body += '<p class="ed-publish-lead">' + esc(t(ed.isBlock ? 'easydrag.ui.block_publish_hint' : 'easydrag.ui.publish_lead')) + '</p>';
             }
@@ -190,8 +269,8 @@
             const fx = preview.effects || [];
             if (fx.length) {
                 body += '<h4 class="ed-section-title">' + esc(t('easydrag.ui.publish_effects')) + '</h4><ul class="ed-effects">' + fx.map(e =>
-                    '<li>' + core.icon(EFFECT_ICONS[e.effect] || 'bolt') + '<span>' + esc(core.tr(t, 'easydrag.ui.effect_' + e.effect, e.effect)) + '</span><span class="ed-muted">' +
-                    esc((e.node_ids || []).map(nodeLabel).filter(Boolean).join(', ')) + '</span></li>').join('') + '</ul>';
+                    '<li>' + core.icon(EFFECT_ICONS[e.effect] || 'bolt') + '<span class="ed-effect-name">' + esc(core.tr(t, 'easydrag.ui.effect_' + e.effect, e.effect)) + '</span><span class="ed-effect-steps">' +
+                    (e.node_ids || []).map(id => ed.model.node(id)).filter(Boolean).map(n => ED.kit.stepChip(ed.model.info(n.type), nodeLabel(n.id))).join('') + '</span></li>').join('') + '</ul>';
             }
             if (untrusted.length) {
                 body += '<div class="ed-callout ed-callout--warn">' + core.icon('alert') + '<div><strong>' + esc(t('easydrag.ui.publish_untrusted')) + '</strong>' + issuesMarkup(untrusted) + '</div></div>';

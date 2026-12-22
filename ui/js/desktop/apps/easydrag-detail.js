@@ -490,6 +490,9 @@
         // The inspector itself takes the focus (it is named after the step): nothing is edited by
         // accident, the arrows walk the steps, Escape closes, Tab enters the head and F2 the name.
         // Its hairline shows for keyboard users only, never after a double click.
+        // The step shown is the selected one, however the inspector was opened (Enter, the problem list, a result row).
+        // A multi selection that holds the step stays as it is.
+        if (!ed.selection.has(node.id)) { ed.selection.clear(); ed.selection.add(node.id); ed.bus.emit('selection', ed.selection); }
         if (!setting && !(opts && opts.param)) { dialog.classList.toggle('is-kbd', openedByKey()); dialog.focus({ preventScroll: true }); }
         requestAnimationFrame(() => el.classList.add('is-open'));
         return ed.detail;

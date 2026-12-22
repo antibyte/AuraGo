@@ -135,8 +135,11 @@ export async function run(env) {
         detail.querySelector('[data-ed-pane="note"]').fire('click');
         return detail.querySelector('.ed-note');
     }
-    // counters wraps saveNow's saver.save and the palette search's focus and counts their calls.
-    function counters(editor) {
+    // counters wraps saveNow's saver.save and what the search key opens (the library's search, or the
+    // quick-add after the selected step, which is the open one) and counts their calls.
+    function counters(editor, h) {
+        const quickAdd = h.ED.palette.openQuickAdd;
+        h.ED.palette.openQuickAdd = (...args) => { count.searches++; return quickAdd(...args); };
         const count = { saves: 0, searches: 0 };
         const save = editor.ed.saver.save;
         editor.ed.saver.save = (...args) => { count.saves++; return save.apply(editor.ed.saver, args); };
@@ -167,7 +170,7 @@ export async function run(env) {
                     target = where === 'note' ? noteField(opened.detail) : opened.detail.querySelector('[data-ed-detail-close]');
                 }
                 target.focus();
-                const count = counters(editor);
+                const count = counters(editor, h);
                 const dialogs = h.dialogs.length;
                 const desktop = desktopMenus(h.menus, []);
                 const prevented = [];
@@ -198,7 +201,7 @@ export async function run(env) {
     await guardAsync('a1008 1.3 window commands work independently with the inspector open', async () => {
         for (const id of ['save', 'test', 'search', 'publish', 'settings', 'delete', 'keys']) {
             const { h, editor } = await stepDialog('Win32');
-            const count = counters(editor);
+            const count = counters(editor, h);
             const dialogs = h.dialogs.length;
             const requests = testRequests(h);
             const item = h.menus.flatMap(m => m.items).find(i => i.id === id);
