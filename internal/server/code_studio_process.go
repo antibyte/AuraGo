@@ -1,0 +1,139 @@
+package server
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"regexp"
+	"sync"
+)
+
+// Process seam of Code Studio: runs, debug adapters and port tunnels start their
+// processes through codeStudioProcessBackend and find them again by their tag.
+
+// codeStudioSessionEnv tags every process of one run, debug session or tunnel.
+// Children inherit it, so ending and port detection find the whole group.
+const codeStudioSessionEnv = "AURAGO_STUDIO_SESSION"
+
+type codeStudioProcessKind string
+
+const (
+	codeStudioProcessRun    codeStudioProcessKind = "run"
+	codeStudioProcessDAP    codeStudioProcessKind = "dap"
+	codeStudioProcessTunnel codeStudioProcessKind = "tun"
+)
+
+// codeStudioProcessTag is the value of AURAGO_STUDIO_SESSION: <boot>.<kind>.<nonce>.
+// It is a name, not a secret: every process of the same user can read it.
+type codeStudioProcessTag struct {
+	Boot string // the server process that started it
+	Kind codeStudioProcessKind
+	// Nonce is 32 hex characters. The nonce of a run is its run ID, so a listening
+	// port leads to its run without asking the run service.
+	Nonce string
+}
+
+var codeStudioProcessTagPattern = regexp.MustCompile(`^([0-9a-f]{32})\.(run|dap|tun)\.([0-9a-f]{32})$`)
+
+// codeStudioBootID identifies this server process. Processes with another boot part
+// were left behind by an earlier one.
+var codeStudioBootID = sync.OnceValues(newContainerTerminalNonce)
+
+func newCodeStudioProcessTag(kind codeStudioProcessKind) (codeStudioProcessTag, error) {
+	switch kind {
+	case codeStudioProcessRun, codeStudioProcessDAP, codeStudioProcessTunnel:
+	default:
+		return codeStudioProcessTag{}, fmt.Errorf("unknown code studio process kind %q", kind)
+	}
+	boot, err := codeStudioBootID()
+	if err != nil {
+		return codeStudioProcessTag{}, fmt.Errorf("create code studio boot id: %w", err)
+	}
+	nonce, err := newContainerTerminalNonce()
+	if err != nil {
+		return codeStudioProcessTag{}, fmt.Errorf("create code studio process tag: %w", err)
+	}
+	return codeStudioProcessTag{Boot: boot, Kind: kind, Nonce: nonce}, nil
+}
+
+// parseCodeStudioProcessTag reads the value of AURAGO_STUDIO_SESSION. Workspace code
+// can set the variable itself, so anything but the exact format is refused.
+func parseCodeStudioProcessTag(raw string) (codeStudioProcessTag, bool) {
+	match := codeStudioProcessTagPattern.FindStringSubmatch(raw)
+	if match == nil {
+		return codeStudioProcessTag{}, false
+	}
+	return codeStudioProcessTag{Boot: match[1], Kind: codeStudioProcessKind(match[2]), Nonce: match[3]}, true
+}
+
+func (t codeStudioProcessTag) String() string {
+	return t.Boot + "." + string(t.Kind) + "." + t.Nonce
+}
+
+// ThisBoot reports whether this server process created the tag.
+func (t codeStudioProcessTag) ThisBoot() bool {
+	boot, err := codeStudioBootID()
+	return err == nil && t.Boot == boot
+}
+
+// codeStudioProcessBackend is a workspace that can start, find and end managed
+// processes. It is separate from codeStudioBackend so that a backend without them
+// still compiles; codeStudioProcessesOf asserts it.
+type codeStudioProcessBackend interface {
+	codeStudioBackend
+	// StartManaged starts spec. ctx bounds the start only: the process outlives it
+	// and ends through EndManaged.
+	StartManaged(ctx context.Context, spec codeStudioProcessSpec) (codeStudioManaged, error)
+	// EndManaged ends every process of the tag's group and returns how many are left.
+	EndManaged(ctx context.Context, tag string) (left int, err error)
+	// ListenPorts returns the listening TCP ports of the workspace, including those of
+	// tunnels, debuggers and language servers; the caller filters them.
+	ListenPorts(ctx context.Context) ([]codeStudioPort, error)
+	// DialPort connects to a loopback port of the workspace. Close ends the connection.
+	DialPort(ctx context.Context, port int) (net.Conn, error)
+}
+
+type codeStudioProcessSpec struct {
+	Argv []string
+	Cwd  string   // virtual path below /workspace; "" is the workspace root
+	Env  []string // NAME=value, added to the environment of the workspace
+	TTY  bool
+	// Cols and Rows are the first terminal size and count only with TTY.
+	Cols, Rows int
+	Tag        string // codeStudioProcessTag.String()
+}
+
+// codeStudioManaged is the transport of one managed process: Read is its output
+// (with TTY the merged terminal stream), Write its input.
+type codeStudioManaged interface {
+	io.ReadWriteCloser // Close drops the transport, not the process
+	CloseWrite() error
+	Resize(ctx context.Context, cols, rows int) error
+	Stderr() io.Reader // nil with TTY; otherwise the caller must drain it
+	// Wait returns when the leading process has ended. A nil code means that the exit
+	// code is unknown; it is never invented.
+	Wait(ctx context.Context) (code *int, err error)
+}
+
+// codeStudioPort is one listening TCP port. Addresses are the bound addresses as text
+// ("127.0.0.1", "::", ...).
+type codeStudioPort struct {
+	Port      int      `json:"port"`
+	Addresses []string `json:"addresses"`
+	PID       int      `json:"pid"`
+	Process   string   `json:"process"`
+	RunID     string   `json:"run_id,omitempty"`
+	Tag       string   `json:"-"` // raw AURAGO_STUDIO_SESSION of the listener, "" without one
+}
+
+// codeStudioProcessesOf returns the process side of a workspace, or a 501 error with
+// the code not_available for one that cannot manage processes.
+func codeStudioProcessesOf(b codeStudioBackend) (codeStudioProcessBackend, error) {
+	if processes, ok := b.(codeStudioProcessBackend); ok {
+		return processes, nil
+	}
+	return nil, &codeStudioRemoteError{Status: http.StatusNotImplemented, Code: codeStudioCodeNotAvailable,
+		Message: "This workspace cannot start processes.", Err: errCodeStudioUnsupported}
+}

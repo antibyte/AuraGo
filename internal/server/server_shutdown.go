@@ -47,6 +47,7 @@ func (s *Server) closeRuntimeResources() {
 	if s.CoAgentRegistry != nil {
 		s.CoAgentRegistry.Shutdown()
 	}
+	s.shutdownCodeStudioRuns(codeStudioRunShutdownWait)
 	s.revokeDockerTerminals()
 	s.closeProjectKnowledge()
 	s.closeVideoStudioManager()
