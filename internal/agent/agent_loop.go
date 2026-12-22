@@ -60,10 +60,7 @@ func ConfigureAgentLoopLimiter(n int) {
 	}
 }
 
-func shouldRunHistoryCompression(loopIteration, messageTokens, maxHistoryTokens int) bool {
-	if loopIteration == 1 {
-		return true
-	}
+func shouldRunHistoryCompression(messageTokens, maxHistoryTokens int) bool {
 	compressionThreshold := int(float64(maxHistoryTokens) * compressionThresholdPct)
 	return messageTokens > compressionThreshold
 }
@@ -1759,38 +1756,23 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		// Tool schemas, output capacity, the protocol margin and the generated
 		// system prompt have already been reserved. Compression therefore receives
 		// only the capacity that is genuinely available to history.
-		currentUserIndex := taskAnchorIndex
-		historyBudget := requestBudget.historyWorkingSetLimitForMessages(req.Messages, currentUserIndex, sysPrompt, req.Tools, tokenCache)
-		historyTokens := requestBudget.maxCarriedHistoryTokens(req.Messages, currentUserIndex, tokenCache)
-		runHistoryCompression := shouldRunHistoryCompression(loopIterationCount, historyTokens, historyBudget)
-		if runCfg.PreparedPrompt == nil && runHistoryCompression && cfg.Agent.HistoryCompaction.Enabled {
-			compactionOptions := HistoryCompactionOptions{
-				KeepRecentToolRoundsFull: cfg.Agent.HistoryCompaction.KeepRecentToolRoundsFull,
+		reduction := reduceHistoryUnderPressure(requestBudget, req.Messages, taskAnchorIndex, sysPrompt, req.Tools, tokenCache,
+			runCfg.PreparedPrompt == nil && cfg.Agent.HistoryCompaction.Enabled, cfg.Agent.HistoryCompaction.KeepRecentToolRoundsFull)
+		currentUserIndex := reduction.AnchorIndex
+		historyBudget := reduction.HistoryBudget
+		if reduction.Compaction.Compacted {
+			req.Messages = reduction.Messages
+			taskAnchorIndex = currentUserIndex
+			if taskAnchorIndex >= 0 && taskAnchorIndex < len(req.Messages) {
+				taskAnchorText = messageText(req.Messages[taskAnchorIndex])
 			}
-			if compactionOptions.KeepRecentToolRoundsFull < 2 {
-				compactionOptions.KeepRecentToolRoundsFull = 2
+			if lastCompressionMsg > len(req.Messages) {
+				lastCompressionMsg = 0
 			}
-			anchorOccurrence := genuineUserOccurrence(req.Messages, taskAnchorIndex)
-			compactedMessages, historyCompaction := CompactHistoryToolRounds(req.Messages, compactionOptions)
-			compactedMessages, textCompaction := CompactHistoryTextToolRounds(compactedMessages, compactionOptions)
-			historyCompaction.Compacted = historyCompaction.Compacted || textCompaction.Compacted
-			historyCompaction.RoundsCompacted += textCompaction.RoundsCompacted
-			historyCompaction.MessagesDropped += textCompaction.MessagesDropped
-			if historyCompaction.Compacted {
-				req.Messages = compactedMessages
-				taskAnchorIndex = genuineUserIndexByOccurrence(req.Messages, anchorOccurrence)
-				currentUserIndex = taskAnchorIndex
-				if taskAnchorIndex >= 0 && taskAnchorIndex < len(req.Messages) {
-					taskAnchorText = messageText(req.Messages[taskAnchorIndex])
-				}
-				if lastCompressionMsg > len(req.Messages) {
-					lastCompressionMsg = 0
-				}
-				s.currentLogger.Debug("[Compression] Tool history compacted",
-					"rounds", historyCompaction.RoundsCompacted,
-					"dropped_messages", historyCompaction.MessagesDropped,
-					"messages", len(req.Messages))
-			}
+			s.currentLogger.Debug("[Compression] Tool history compacted",
+				"rounds", reduction.Compaction.RoundsCompacted,
+				"dropped_messages", reduction.Compaction.MessagesDropped,
+				"messages", len(req.Messages))
 		}
 		// Resolve compression client/model once per session, not per iteration.
 		if s.cachedCompressionClient == nil && s.cachedCompressionModel == "" {
@@ -1798,9 +1780,8 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		}
 		compressionClient, compressionModel := s.cachedCompressionClient, s.cachedCompressionModel
 		var compRes CompressHistoryResult
-		if runCfg.PreparedPrompt == nil && runHistoryCompression && compressionClient != nil && compressionModel != "" {
-			compressionThreshold := int(float64(historyBudget) * compressionThresholdPct)
-			if historyTokens > compressionThreshold {
+		if runCfg.PreparedPrompt == nil && compressionClient != nil && compressionModel != "" {
+			if reduction.Summarize {
 				broker.Send("thinking", "Compressing context...")
 				if lease, acquired := historyCompressionCoordinator.acquire(ctx, sessionID, true, false); acquired {
 					persistable := sessionID == "default" && historyManager != nil && shortTermMem != nil && !runCfg.IsCoAgent && !runCfg.IsMission

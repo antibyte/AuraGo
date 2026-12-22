@@ -980,6 +980,22 @@ Tools are defined in `internal/tools/`:
   on other eligible routes. Working-set, minimum-request and final accounting
   use the same projection. Verify `TestRequestBudgetStepFunProjectionPreservesOtherRoutes`.
 - Carried chat history is additionally limited to `min(route history capacity, clamp(70% of model context, 65536, 131072))`. The current genuine user request is exempt from that history cap, the newest two tool rounds stay atomic and complete, older rounds compact first, and any automatic conversation recall is untrusted, capped at four same-session matches from Activity FTS plus active and archived messages and 4096 tokens.
+- Tool history is compacted and LLM-summarized only when carried history exceeds
+  80% of the history limit, also on the first iteration; the summary decision uses
+  the size measured after compaction. At most two `[TaskStateSummary]` system
+  blocks exist: earlier requests directly before the task anchor, the current
+  request directly after it (one block without an anchor). Later passes merge
+  into them, entries stay chronological, and splitting ignores separators inside
+  `<external_data>` fences. Caps are 10% and 25% of the history limit; the oldest
+  entries leave whole with an omitted count, and stored output refs stay with
+  their entry. The summary transcript keeps a block's newest entries within
+  12,000 characters.
+- Trim order: earlier tool block, oldest conversation groups, recaps and recalled
+  context, current tool block. Working-set trimming sheds old groups in steps of
+  20% of the history limit, and the recap leaves out tool blocks, so the cached
+  prompt prefix stays byte-identical between steps. Verify `TestHistoryIsShedInStableSteps`,
+  `TestToolBlocksAreShedInOrder`, `TestToolBlockCapDropsOldestEntriesWhole` and
+  `TestSummaryTranscriptKeepsNewestToolEntries`.
 - Working-set reduction counts each message once per candidate route and updates
   request-local totals when removing original-index groups or summaries. Do not
   repeatedly hash/tokenize the remaining history through the bounded token cache.
