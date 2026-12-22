@@ -127,6 +127,7 @@ log/
 !ui/js/vendor/speech/
 !ui/js/vendor/speech/**/
 !ui/js/vendor/speech/**/*.bin
+!ui/3d/chess/duel-v1/clips.bin
 
 # Audit reports
 CODE_AUDIT_REPORT.md
@@ -214,6 +215,8 @@ terminals/
 
 # Living chess figures: editable sources stay local (rebuild via assemble.py, see assets/chess-3d/figures/README.md)
 assets/chess-3d/figures/*/source.blend
+# Chess capture duels: the solver writes into its work directory (see assets/chess-3d/duel/README.md)
+assets/chess-3d/duel/__pycache__/
 # Chess king/queen desktop pets: the finger rig download and Blender source stay local (rebuild via build_zombert.py, see their generation.json)
 assets/desktop-pets/chess-*/source.blend
 assets/desktop-pets/chess-*/varco-rigged.glb

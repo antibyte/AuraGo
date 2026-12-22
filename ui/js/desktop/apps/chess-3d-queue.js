@@ -63,11 +63,13 @@
       return new Promise((resolve) => {
         const c = { resolve: resolve, raf: 0, wait: 0, timer: 0 };
         current = c;
-        const begun = window.performance.now();
+        let begun = window.performance.now();
         const poll = () => {
           timers(c);
           if (current !== c) return;
           if (!hooks.ready()) { stop(); return; }
+          /* a capture duel has its own limit: the wait starts again after it */
+          if (hooks.holding && hooks.holding()) begun = window.performance.now();
           const drawn = hooks.isDrawn();
           if (!drawn && window.performance.now() - begun <= WAIT_MS) { again(); return; }
           if (!drawn || !hooks.getFigures().celebrate(wanted)) { stop(); return; }

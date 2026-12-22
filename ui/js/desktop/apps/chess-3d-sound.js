@@ -8,7 +8,8 @@
  * Everything degrades to silence: no manifest section, no decode or a failed
  * file only drops that variant. Playback goes through the audio engine of the
  * app (chess-fx.js, state.audio.output()) so the chess mute switch and the
- * master bus apply; nothing here owns an AudioContext.
+ * master bus apply; nothing here owns an AudioContext. The capture duels
+ * (chess-3d-duel.js) use a second instance on their own manifest.
  */
 (function () {
   'use strict';
@@ -33,7 +34,7 @@
     const gains = {};
     const live = new Set();
     let raw = {};
-    let decoded = false;
+    let decoder = null;
     let disposed = false;
 
     function output() {
@@ -61,13 +62,11 @@
     /* Decoding runs on an offline context, so nothing starts the audible one
        before the first sound is played; decoded buffers play in any context. */
     function decode() {
-      if (disposed || decoded) return;
+      if (disposed || !Object.keys(raw).length) return;
       const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-      let decoder = null;
-      try { decoder = Offline ? new Offline(1, 1, 48000) : null; } catch (e) { decoder = null; }
+      if (!decoder) { try { decoder = Offline ? new Offline(1, 1, 48000) : null; } catch (e) { decoder = null; } }
       const out = decoder ? { ctx: decoder } : output();
       if (!out) return;
-      decoded = true;
       const pending = raw;
       raw = {};
       Object.keys(pending).forEach((key) => {
@@ -97,6 +96,21 @@
       live.clear();
     }
 
+    /* Fades everything that plays or waits to play, then stops it (a skipped duel). */
+    function fadeOut(seconds) {
+      const out = output();
+      if (!out) { silence(); return; }
+      const now = out.ctx.currentTime;
+      live.forEach((entry) => {
+        try {
+          const level = entry.nodes[1].gain;
+          level.setValueAtTime(level.value, now);
+          level.linearRampToValueAtTime(0, now + seconds);
+          entry.src.stop(now + seconds);
+        } catch (e) {}
+      });
+    }
+
     /* Stops only the cheering crowd (the celebration ends early). */
     function stopCheer() {
       Array.from(live).forEach((entry) => {
@@ -107,10 +121,11 @@
       });
     }
 
-    /* One hit of `key`, `delay` seconds from now, panned by the figure's place on the board. */
-    function play(key, holder, delay) {
+    /* One hit of `key`, `delay` seconds from now, panned by the figure's place on the board.
+       mix.gain scales the level of the kind, mix.rate its pitch, mix.pan replaces the place on the board. */
+    function play(key, holder, delay, mix) {
       if (disposed || isMuted()) return false;
-      if (!decoded) decode();
+      decode();
       const list = buffers[key];
       if (!list || !list.length) return false;
       const out = output();
@@ -118,15 +133,17 @@
       const ctx = out.ctx;
       const src = ctx.createBufferSource();
       src.buffer = list[Math.floor(Math.random() * list.length)];
-      src.playbackRate.value = RATE_MIN + Math.random() * RATE_SPAN;
+      src.playbackRate.value = (RATE_MIN + Math.random() * RATE_SPAN) * (mix && mix.rate > 0 ? mix.rate : 1);
       const gain = ctx.createGain();
-      gain.gain.value = key in gains ? gains[key] : DEFAULT_GAIN;
+      const scale = mix && mix.gain >= 0 ? mix.gain : 1;
+      gain.gain.value = clamp((key in gains ? gains[key] : DEFAULT_GAIN) * scale, 0, 1);
       const nodes = [src, gain];
       src.connect(gain);
       let tail = gain;
       if (typeof ctx.createStereoPanner === 'function') {
         const panner = ctx.createStereoPanner();
-        panner.pan.value = clamp(holder ? Number(panOf(holder)) || 0 : 0, -PAN_RANGE, PAN_RANGE);
+        const pan = mix && Number.isFinite(mix.pan) ? mix.pan : (holder ? Number(panOf(holder)) || 0 : 0);
+        panner.pan.value = clamp(pan, -PAN_RANGE, PAN_RANGE);
         tail.connect(panner);
         nodes.push(panner);
         tail = panner;
@@ -189,7 +206,7 @@
       raw = {};
     }
 
-    return { load: load, active: active, play: play, tickWalk: tickWalk, attack: attack, fall: fall, cheer: cheer, stopCheer: stopCheer, silence: silence, dispose: dispose };
+    return { load: load, active: active, play: play, tickWalk: tickWalk, attack: attack, fall: fall, cheer: cheer, stopCheer: stopCheer, fadeOut: fadeOut, silence: silence, dispose: dispose };
   }
 
   window.ChessFigureSound = { create: create };

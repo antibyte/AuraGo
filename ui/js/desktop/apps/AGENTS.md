@@ -5295,10 +5295,26 @@ buttons and menu popovers remain excluded from those gestures.
   `chess-agent.js` (AuraGo agent move API client), `chess-coach.js`
   (`window.ChessCoach`: computer vs computer, the cheat button and the hint,
   driven through `window.ChessCoachApi`), `chess-3d-stage.js`
-  (`window.ChessStage3D`: grain, studio environment, coordinate, lamp-pool,
+  (`window.ChessStage3D`: grain, studio environment, rim-label, lamp-pool,
   felt, contact-shadow and backdrop texture builders),
   `chess-3d-markers.js` (`window.ChessMarkers3D`: the flat marks on the
-  squares) and `chess-3d.js` (the optional 3D board).
+  squares), the capture duels (`chess-3d-duel*.js`, `chess-3d-grip.js`,
+  `chess-3d-shatter.js`) and `chess-3d.js` (the optional 3D board).
+- Chess captures in the 3D view are staged duels. `chess-3d-duel.js` conducts:
+  `chess-3d-figures.js` hands it each capture as one step of the move queue,
+  and it runs the duel clock, slow motion, freezes and events.
+  `chess-3d-duel-pack.js` loads `/3d/chess/duel-v1/`, `chess-3d-duel-camera.js`
+  borrows the player's camera and must give it back in the same pose,
+  `chess-3d-duel-fx.js` and `chess-3d-duel-kit.js` draw blood, sparks, fire and
+  ash, `chess-3d-grip.js` closes the hands around the weapon, and
+  `chess-3d-shatter.js` breaks the captured piece of the classic set. A click
+  on the board or Escape skips a duel. New game, undo, review, flip, a set
+  switch and dispose must end it with camera, light, materials and geometry
+  restored. Reduced motion never starts one, and a missing pack falls back to
+  the figures' own `attack` and `fall` clips. The camera, times, effects and
+  sounds of a scene live in `assets/chess-3d/duel/scenes.py`, not in the
+  runtime; its README has the build steps. Verify with
+  `npm run test:chess-duel` and `go test ./ui/ -run TestDesktopChess`.
 - `chess-coach.js` owns the computer vs computer loop, the cheat button and
   the hint; `chess.js` only wires them through `window.ChessCoachApi`. The
   loop plays the next engine move only after `window.ChessView3D.busy(state)`
@@ -6969,7 +6985,9 @@ registration lives in `internal/desktop/types.go`.
   `ui/desktop_runtime_performance_test.go` for enforced markers.
 - Keep Chess split across `chess.js`, `chess-fx.js`, `chess-table.js`,
   `chess-commentary.js`, `chess-engine.js`, `chess-agent.js`, `chess-coach.js`,
-  `chess-3d-stage.js`, `chess-3d-markers.js` and `chess-3d.js`; do not fold
+  `chess-3d-stage.js`, `chess-3d-markers.js`, the duel modules
+  (`chess-3d-duel*.js`, `chess-3d-grip.js`, `chess-3d-shatter.js`) and
+  `chess-3d.js`, which sits just below the 1,100-line limit; do not fold
   worker, API bridge, template, FX/audio, table, coach, stage-texture,
   square-mark or commentary helpers into the main app file. `chess-fx.js`, `chess-table.js`,
   `chess-3d-stage.js`, `chess-3d-markers.js` and `chess-commentary.js` must

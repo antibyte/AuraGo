@@ -73,6 +73,7 @@
     "build:voxel-territory": "node scripts/build-voxel-territory.mjs",
     "test:voxel-territory": "node scripts/build-voxel-territory.mjs --check && node scripts/test-voxel-territory.mjs",
     "test:chess-figures": "node scripts/test-chess-figures.mjs",
+    "test:chess-duel": "node scripts/test-chess-duel.mjs",
     "test:chess-engine": "node scripts/test-chess-engine.mjs",
     "test:pinball": "node scripts/test-pinball.mjs",
     "test:wasbas": "node scripts/test-wasbas.mjs",
