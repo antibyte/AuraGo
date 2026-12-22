@@ -3,10 +3,10 @@
 Sockets (dock, port_*) and moving nodes (solar_*, hangar_door) keep their old
 places, so existing games keep docking and animating them.
 """
-from math import cos, sin, pi, tau, radians
+from math import cos, sin, pi, tau
 from mathutils import Vector
 from geometry import Mesh
-from solids import Solid, box, extrude, lathe, tube, loft, around, array, tone
+from solids import box, extrude, lathe, tube, array, tone
 from starships import DARK, FRAME, METAL, PALE, GLASS, GLOW, LIT, RED_LAMP, hull, lamp, container
 
 FOIL, CELL, WHITE, ACCENT = '#cf9a3c', '#23467e', '#e9e6da', '#e08a3c'
@@ -151,14 +151,6 @@ def collar(r, depth=.38):
     spokes = box((0, 0, -.045), (r * .40, r * .05, .03), ACCENT).add(box((0, 0, -.047), (r * .05, r * .40, .03), ACCENT))
     return ring.add(wheel, spokes)
 
-
-def lit_windows(body, where, width, every=2, paint=LIT):
-    """Sink windows into a ring of faces, lighting only some of them."""
-    chosen = sorted((i for i in range(len(body.faces)) if where(body.center(i), body.normal(i))),
-                    key=lambda i: Vector((0, 1, 0)).cross(body.center(i)).x * 1e3 + body.center(i).x)
-    lights = [body.center(i).copy() for k, i in enumerate(chosen) if k % every == 0]
-    body.inset(where, width, depth=-.016, rim=FRAME, paint=GLASS, material=2, individual=True)
-    body.paint(paint, lambda c, n: any((c - p).length < .03 for p in lights), material=3)
 
 
 def station_hub(entry):

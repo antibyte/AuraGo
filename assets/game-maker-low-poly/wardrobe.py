@@ -2,8 +2,8 @@
 from math import sin, cos, pi, tau, radians, atan2
 from mathutils import Vector, Matrix
 
-from solids import Solid, tone, box, lathe, tube, extrude
-from anatomy import emit, rigid, blend, shaped, mix, interp, shade, TORSO_ANGLES
+from solids import Solid, tone, box, lathe, tube
+from anatomy import emit, rigid, blend, shaped, interp, shade
 from heads import CROWN
 
 HEAD = {'head': 1}
@@ -301,18 +301,6 @@ def glasses(head, frame='#3b2f28', y=1.6715):
                   .0026, frame, sides=4, smooth=2), HEAD)
 
 
-def eye_patch(head, side=1, paint='#1c1b1f'):
-    cx, cy = side * .0368, 1.671
-    head.decal([(cx - .024, cy + .012), (cx - .014, cy - .018), (cx + .012, cy - .020), (cx + .024, cy + .006),
-                (cx + .008, cy + .019)], .014, paint, sink=.002)
-    rigid(head.g, tube([head.front(cx + side * .018, cy + .012, .010), head.point(1.720, side * 62, .024),
-                        head.point(1.735, side * 120, .024), head.point(1.720, side * 180, .026)], .0045, paint,
-                       sides=4, smooth=3), HEAD)
-    rigid(head.g, tube([head.front(cx - side * .016, cy + .012, .012), head.point(1.722, -side * 20, .020),
-                        head.point(1.752, -side * 80, .024), head.point(1.735, -side * 150, .026),
-                        head.point(1.720, side * 180, .026)], .0045, paint, sides=4, smooth=3), HEAD)
-
-
 # -- carried things ---------------------------------------------------------------
 
 def backpack(person, paint, flap, roll=None, width=.29, height=.34, depth=.14, y=1.285, strap='#3c2f26'):
@@ -365,6 +353,3 @@ def scarf(person, paint, tail=True):
         surf.patch(g, [(1.34, -4, 4), (1.41, -15, 15), (1.478, -24, 24)], paint, off=.022, sink=.0)
         rigid(g, box(surf.at(1.462, 0, .030), (.038, .032, .030), tone(paint, .85), .01), CHEST)
 
-
-def armband(person, side, y, paint, angles=(-70, 70), height=.050):
-    person.arms[side].band(person.g, y, y + height, paint, off=.008)

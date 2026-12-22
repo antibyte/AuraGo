@@ -85,18 +85,6 @@ def lift(surf, height):
         v.y = height(v.x, v.z)
 
 
-def write(g, surf, paint):
-    """Like ``Surf.write`` but ``paint`` returns (colour, material)."""
-    used = sorted({i for t in surf.t for i in t})
-    remap = {old: new for new, old in enumerate(used)}
-    colors, materials = [], []
-    for t in surf.t:
-        a, b, c = (surf.v[i] for i in t)
-        colour, material = paint((a + b + c) / 3, K.normal(a, b, c))
-        colors.append(colour)
-        materials.append(material)
-    g.add([tuple(surf.v[i]) for i in used], [tuple(remap[i] for i in t) for t in surf.t], colors, material=materials)
-
 
 def hull(g, verts, quads, paint):
     """A closed solid with outward winding; ``paint`` is colour or fn(c, n)."""

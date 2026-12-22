@@ -23,7 +23,6 @@ import bpy
 import bmesh
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
-from mathutils.geometry import tessellate_polygon
 from catalog import PALETTE
 
 AXES = {'X': 0, 'Y': 1, 'Z': 2}
@@ -149,9 +148,6 @@ class Solid:
         """Plain (vertices, faces) for ``Mesh.add`` or other code."""
         return [tuple(v) for v in self.verts], [tuple(f) for f in self.faces]
 
-    def triangles(self):
-        return sum(len(f) - 2 for f in self.faces)
-
     # -- painting -------------------------------------------------------------
 
     def paint(self, paint, where=None, material=None):
@@ -174,13 +170,6 @@ class Solid:
             c = self.center(i)
             if mat < 3 and (not where or where(c, self.normal(i))):
                 self.tags[i] = (tone(paint, steps[int(noise(c, seed) * 3) % 3]), mat)
-        return self
-
-    def gradient(self, low, high, strength=.12, levels=6):
-        """Darken towards y=low, lighten towards y=high (quantised)."""
-        for i, (paint, mat) in enumerate(self.tags):
-            t = min(1, max(0, (self.center(i).y - low) / (high - low)))
-            self.tags[i] = (tone(paint, 1 - strength / 2 + strength * round(t * levels) / levels), mat)
         return self
 
     # -- bmesh round trip -----------------------------------------------------

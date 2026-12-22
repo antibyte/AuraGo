@@ -50,10 +50,6 @@ def soil_skirt(g, height, n=16, levels=(.05,)):
         K.skirt(g, line, out, K.soil_paint, levels)
 
 
-def meadow(g, surf, field=K.grass_field):
-    surf.contour(lambda p: field(p.x, p.z), K.GRASS_LEVELS)
-    surf.write(g, lambda c, n: K.grass_paint(field(c.x, c.z)))
-
 
 def scatter_tufts(g, at, rng, spots, height, per=4, radius=.34, flowers=()):
     for x, z in spots:

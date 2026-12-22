@@ -1,5 +1,4 @@
 """Architecture entry point: complete buildings and the modular 2 m kit (MIT)."""
-from mathutils import Vector
 from geometry import Mesh
 import modules_access
 import modules_house
@@ -31,14 +30,6 @@ def connection(g,name,at,normal,width=2):
     g.socket(name,at)
     g.connections.append(dict(id=name,position=list(at),normal=list(normal),width=width))
 
-
-def railing(g,a,b,h=1):
-    """Plain steel guard rail, used by the landscape bridges."""
-    a,b=Vector(a),Vector(b);count=max(1,round((b-a).length/.5))
-    for i in range(count+1):
-        p=a+(b-a)*i/count
-        g.beam(p,p+Vector((0,h,0)),.045,'steel')
-    for y in (.12,h):g.beam(a+Vector((0,y,0)),b+Vector((0,y,0)),.06,'steel')
 
 
 def architecture(entry):

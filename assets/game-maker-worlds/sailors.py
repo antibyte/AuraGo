@@ -8,9 +8,9 @@ from mathutils import Vector, Matrix
 
 from geometry import Mesh
 from characters import humanoid_bones, human_pose, two_bone
-from solids import Solid, tone, box, lathe, tube, extrude, loft
+from solids import tone, box, lathe, tube, extrude, loft
 from anatomy import Person, rigid, blend, emit, interp
-from heads import Head, mix_hex
+from heads import Head
 import wardrobe as w
 
 SKIN = {'porcelain': '#efc6a8', 'fair': '#dfa882', 'tan': '#c58b63', 'olive': '#b17e53',
@@ -202,18 +202,6 @@ def sabre(g, person, side=-1, drop=.0, gold=GOLD, leather='#3a241a'):
                   .007, gold, sides=4, smooth=2, material=1), weights)
     rigid(g, box((x, 1.034, .026), (.030, .016, .095), gold, .004, material=1), weights)
 
-
-def pistol(g, person, a, y=1.025):
-    n = person.hips.normal(y, a)
-    p = person.hips.point(y, a) + n * .030
-    turn = w.facing(n)
-    side = turn @ Vector((1, 0, 0))
-    weights = {'pelvis': 1}
-    rigid(g, tube([p - side * .020, p + side * .105 + Vector((0, -.040, 0))], [.016, .012], '#8d979d', sides=6,
-                  material=1), weights)
-    rigid(g, tube([p + side * .030 + Vector((0, -.014, 0)), p - side * .030 + Vector((0, .010, 0)),
-                   p - side * .060 + Vector((0, .060, 0))], [.016, .020, .022], '#7a4526', sides=6, smooth=2,
-                  flat=.7), weights)
 
 
 def hoop(g, x=.100, y=1.622):

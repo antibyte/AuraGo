@@ -6,7 +6,7 @@ tyres at the back and has its own cab.
 from math import cos, sin, pi, tau, radians
 from mathutils import Vector
 from geometry import Mesh
-from solids import Solid, box, extrude, lathe, tube, loft, tone
+from solids import Solid, box, extrude, lathe, tube, loft, mirrored_ring, tone
 import autokit as kit
 from autokit import TRIM, DARK, CHROME, LAMP, TAIL, AMBER, BLUE, PLATE, STEEL, RUBBER, GLASS
 from vans import slab, seam, pane, side_box, WHITE
@@ -221,7 +221,7 @@ def tractor_truck(entry):
     paint, cream = '#8d2435', '#efdfb6'
     front, rear = 2.12, -1.60
     hood = loft([1.30, 1.55, 2.72, 2.86],
-                [kit.mirrored_ring([(0, .875), (w, .875), (w, y1), (w - .10, y2), (w * .45, y2 + .07), (0, y2 + .08)])
+                [mirrored_ring([(0, .875), (w, .875), (w, y1), (w - .10, y2), (w * .45, y2 + .07), (0, y2 + .08)])
                  for w, y1, y2 in ((.82, 1.56, 1.74), (.72, 1.54, 1.70), (.62, 1.46, 1.60), (.57, 1.40, 1.52))], paint)
     hood = kit.arches(hood, (front,), RADIUS, .50, clearance=.10, sides=14)
     for s in (-1, 1):

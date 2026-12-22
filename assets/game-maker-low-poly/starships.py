@@ -4,10 +4,10 @@ Shared kit: lofted hulls with a hard chine, tapered wings, framed canopies, bell
 engines with a glowing core. Panels, stripes and windows are cut into the skin.
 Sockets (pilot, engine_*, muzzle_*) and moving legs keep their old places.
 """
-from math import cos, sin, pi, tau, radians
-from mathutils import Matrix, Vector
+from math import cos, sin, pi, tau
+from mathutils import Vector
 from geometry import Mesh
-from solids import Solid, box, extrude, lathe, tube, loft, mirrored_ring, superellipse, around, array, tone
+from solids import box, extrude, lathe, tube, loft, mirrored_ring, around, array, tone
 
 DARK, FRAME, METAL, PALE = '#1b2329', '#2c3840', '#8f9ca6', '#c3ccd1'
 GLASS, GLOW, LIT = '#1b4152', '#35c9e6', '#ffd9a0'
@@ -56,11 +56,6 @@ def engine(x, y, front, back, r, shell, glow=GLOW, sides=12, band=None):
     return lathe(profile, sides, paints, axis='Z', center=(x, y, 0), material=mats)
 
 
-def bolt_on(solid, origin, direction, size, paint, lift=.0, bevel=.01):
-    """Small box sitting on the skin where a ray hits it, sunk by half its height."""
-    point, _ = solid.hit(origin, direction)
-    return box(point - Vector(direction) * lift, size, paint, bevel=bevel)
-
 
 def plate_line(body, outline, axis, where, width=.007):
     body.inset(body.region(outline, axis, where), width, rim=FRAME)
@@ -70,11 +65,6 @@ def lamp(at, r, paint, axis='X', out=1, depth=.02):
     bulb = lathe([(r, 0), (r, depth * .5), (r * .55, depth), (0, depth)], 6, [FRAME, paint, paint], axis=axis, material=[0, 3, 3])
     flip = [-1 if out < 0 and a == axis else 1 for a in 'XYZ']
     return bulb.scale(flip).move(at)
-
-
-def both(points):
-    """Mirror a list of outline points to the other side, keeping the winding."""
-    return [(-a, b) for a, b in reversed(points)]
 
 
 up = lambda c, n: n.y > .35

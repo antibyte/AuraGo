@@ -12,9 +12,8 @@ Weapon space: metres, +Y up, +Z to the muzzle, +X ejection side. The hands of
 Iron sights and optics of long weapons use the sight line y = .14, pistols the lower
 ``PISTOL_LINE`` (socket ``sight``); the aim clips lift each kind to the same eye line.
 """
-from math import pi, tan, radians, sin, cos, tau
-from mathutils import Vector
-from solids import Solid, box, extrude, lathe, loft, superellipse, tube
+from math import tan, radians, sin, cos, tau
+from solids import box, extrude, lathe, loft, superellipse, tube
 
 # Palette: dark steel, polymer, metal highlights and a few accents.
 STEEL, STEEL2, SILVER = '#3d4852', '#66747f', '#a9bcc2'
@@ -27,7 +26,6 @@ METAL, GLASS, LIGHT = 1, 2, 3
 
 RAKE = tan(radians(16))
 LINE, PISTOL_LINE = .140, .100
-TRIGGER_HEAD = (0, -.045, .03)
 
 
 def grip_axis(y):

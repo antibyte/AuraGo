@@ -27,9 +27,6 @@ def placed(solid, at, normal):
     return solid.transform(facing(normal), at)
 
 
-def slab(w, h, depth, paint, bevel=0, offset=(0, 0, 0)):
-    return box(offset, (w, h, depth), paint, bevel=bevel)
-
 
 def window(w, h, frame='#d9a441', glass=GLASS, depth=.1, border=.11, mullion=True, arch=0.0):
     """Framed pane with a real reveal; authored in XY, front +Z, back at z = 0."""

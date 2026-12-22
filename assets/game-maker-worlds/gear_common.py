@@ -42,10 +42,6 @@ def ring_of_rivets(count, radius, height, r=.014, paint=STEEL, axis='Y', start=0
     return out
 
 
-def turned(profile, sides, paint, axis='Y', center=(0, 0, 0), material=0, closed=False):
-    """Shorthand for a lathe."""
-    return lathe(profile, sides, paint, axis=axis, center=center, material=material, closed=closed)
-
 
 def hoop(radius, inner, low, high, sides, paint, axis='Y', center=(0, 0, 0), material=1, chamfer=.006):
     """Flat band around a drum with chamfered outer edges."""

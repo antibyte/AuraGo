@@ -281,21 +281,5 @@ def banana(g, rng):
     sweep(g, [bud + V(0, .06), bud + V(0, -.08), bud + V(0, -.34)], [.04, .11, .006], '#7c2e4b', 7)
 
 
-def palm(g, d, h, rng):
-    """Small palm for islands and other scenery, written into the current part.
-
-    Lighter than the catalogue models so several fit into one coast tile.
-    """
-    lean = .97 if d == 'bent-palm' else .13
-    top = ringed_stem(g, [(0, 0, 0), (lean * .15, h * .33, .1), (lean * .5, h * .68, .12), (lean, h, 0)],
-                      .19, .11, 9, 6)
-    for i in range(8):
-        a = i * 2.39996
-        rise, drop_ = ((1.1, 1.05), (.65, 1.05), (.2, .9))[i % 3]
-        at = rachis_curve(top, a, (1.75 if h < 4 else 2.2) * rng.uniform(.85, 1.1), rise, drop_)
-        pinnate(g, at, a, 7, .46, PALM_GREEN, tone=(.5, 0, -.6)[i % 3])
-    coconuts(g, top, rng, 3, .11)
-
-
 PALMS = {'palm': palm_beach, 'coconut-palm': coconut_palm, 'bent-palm': bent_palm, 'royal-palm': royal_palm,
          'fan-palm': fan_palm, 'banana': banana}

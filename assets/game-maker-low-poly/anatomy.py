@@ -7,10 +7,10 @@ A body part is a ``Surf``: rings of points around an axis. The same object that
 builds the mesh can answer "where is the surface at (height, angle)", so
 pockets, lapels, belts, faces and hair sit exactly on the body and bend with it.
 """
-from math import sin, cos, pi, tau, sqrt, atan2, radians
+from math import sin, cos, pi, tau, radians
 from mathutils import Vector
 
-from solids import Solid, tone, noise, loft, lathe, tube, extrude, box, superellipse
+from solids import Solid, tone, noise, extrude, box, superellipse
 
 
 def blend(*pairs):
@@ -60,10 +60,6 @@ def rigid(g, solid, bone):
     solid.into(g)
     return solid
 
-
-def mirror_weights(weights):
-    swap = {'_L': '_R', '_R': '_L'}
-    return {(k[:-2] + swap[k[-2:]] if k[-2:] in swap else k): v for k, v in weights.items()}
 
 
 class Surf:

@@ -6,15 +6,13 @@ Author coordinates: metres, +Y up, +Z forward, +X to the side.
 """
 from math import cos, sin, pi, tau, radians
 from mathutils import Vector, Matrix
-from solids import Solid, box, extrude, lathe, tube, loft, mirrored_ring, around, tone
+from solids import Solid, box, extrude, lathe, tube, loft, around, tone
 
 TRIM, DARK = '#27343b', '#161e23'
 GLASS, CHROME, RUBBER = '#1d3a4a', '#c4d2d6', '#20282c'
 STEEL = '#8a9ba3'
 LAMP, TAIL, AMBER, BLUE = '#ffe2ad', '#a8170f', '#c96c0c', '#1a63d8'
 PLATE, SEAT, LINER = '#d8d5c8', '#8a6648', '#12181c'
-
-RIGHT, LEFT = 1, -1
 
 
 def flank(s, depth=.6, facing=.45):
@@ -25,9 +23,6 @@ def flank(s, depth=.6, facing=.45):
 def tilt(angle):
     return Matrix.Rotation(angle, 3, 'X')
 
-
-def yaw(angle):
-    return Matrix.Rotation(angle, 3, 'Y')
 
 
 def roll(angle):
