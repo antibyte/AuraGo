@@ -13,20 +13,29 @@ func TestCodeStudioStatusAndSearchCap(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	statusJS, err := os.ReadFile(filepath.Join("js", "desktop", "apps", "code-studio", "status.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	searchJS, err := os.ReadFile(filepath.Join("js", "desktop", "apps", "code-studio", "search.js"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	core := string(coreJS)
+	status := string(statusJS)
 	search := string(searchJS)
 	for _, marker := range []string{
 		`data-network="none"`,
 		"codeStudio.networkOff",
 		"codeStudio.readOnly",
 		"codeStudio.idleUntil",
-		"containerWaitMessage",
-		"rememberContainerStatus",
+		"function containerWaitMessage(",
 	} {
+		if !strings.Contains(status, marker) {
+			t.Errorf("status.js lacks %q", marker)
+		}
+	}
+	for _, marker := range []string{"containerWaitMessage(", "rememberContainerStatus"} {
 		if !strings.Contains(core, marker) {
 			t.Errorf("core.js lacks %q", marker)
 		}

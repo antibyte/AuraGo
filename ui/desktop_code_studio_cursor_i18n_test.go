@@ -10,7 +10,7 @@ import (
 func TestDesktopCodeStudioCursorI18n(t *testing.T) {
 	t.Parallel()
 
-	source := readDesktopAssetText(t, "js/desktop/apps/code-studio/core.js")
+	source := readDesktopAssetText(t, "js/desktop/apps/code-studio.js")
 	for _, want := range []string{
 		"tr('codeStudio.cursorPosition', undefined, { line, column: col })",
 		"tr('desktop.bytes', undefined, { count: n })",

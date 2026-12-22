@@ -16,13 +16,13 @@ var nativeFileInputAllowlist = map[string]struct {
 	count  int
 	reason string
 }{
-	"apps/code-studio/workspace.js":       {1, "SSH key file is read locally and must come from the device, never from the workspace"},
-	"apps/quickconnect-launchpad-chat.js": {1, "certificate input is read locally for a remote host; the SFTP upload input opts in"},
-	"apps/tresor.js":                      {1, "vault device import reads a device file on purpose"},
-	"apps/findit-items.js":                {1, "camera capture input (capture=environment) must open the device camera"},
-	"file-manager/actions-operations.js":  {1, "the file manager's own upload input"},
-	"core/file-dialog-runtime.js":         {1, "the picker runtime's own native fallback input"},
-	"core/file-dialog-sources.js":         {1, "the picker runtime's own native device chooser"},
+	"apps/code-studio/workspace-connect.js": {1, "SSH key file is read locally and must come from the device, never from the workspace"},
+	"apps/quickconnect-launchpad-chat.js":   {1, "certificate input is read locally for a remote host; the SFTP upload input opts in"},
+	"apps/tresor.js":                        {1, "vault device import reads a device file on purpose"},
+	"apps/findit-items.js":                  {1, "camera capture input (capture=environment) must open the device camera"},
+	"file-manager/actions-operations.js":    {1, "the file manager's own upload input"},
+	"core/file-dialog-runtime.js":           {1, "the picker runtime's own native fallback input"},
+	"core/file-dialog-sources.js":           {1, "the picker runtime's own native device chooser"},
 }
 
 var (

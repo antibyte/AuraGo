@@ -39,7 +39,7 @@ func TestCodeStudioEmptyStateKeepsPanelGutter(t *testing.T) {
 		filepath.Join("js", "desktop", "apps", "code-studio", "outline.js"),
 		filepath.Join("js", "desktop", "apps", "code-studio", "search.js"),
 		filepath.Join("js", "desktop", "apps", "code-studio", "problems.js"),
-		filepath.Join("js", "desktop", "apps", "code-studio", "panel.js"),
+		filepath.Join("js", "desktop", "apps", "code-studio", "output.js"),
 	} {
 		if !strings.Contains(readDesktopAssetText(t, path), `class="cs-empty"`) {
 			t.Fatalf("%s must render its empty state with the shared .cs-empty class", path)

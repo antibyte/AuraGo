@@ -374,3 +374,99 @@
         view.focus();
         return cm[name](view);
     }
+
+    function destroyTabView(tab, discard = false) {
+        if (!tab) return;
+        [tab.view, tab.secondaryView].forEach((view, index) => {
+            if (view && !discard) {
+                const scroll = view.scrollDOM || view.textarea;
+                tab[index ? 'secondaryEditorSnapshot' : 'editorSnapshot'] = {
+                    state: view.state,
+                    selection: view.textarea ? [view.textarea.selectionStart, view.textarea.selectionEnd] : null,
+                    top: scroll && scroll.scrollTop || 0, left: scroll && scroll.scrollLeft || 0
+                };
+            }
+            if (view && typeof view.destroy === 'function') {
+                try { view.destroy(); } catch (_) {}
+            }
+        });
+        if (discard) tab.editorSnapshot = tab.secondaryEditorSnapshot = null;
+        if (tab.viewLink) tab.viewLink.views = [];
+        tab.view = null;
+        tab.secondaryView = null;
+        tab.focusedView = null;
+        tab.views = [];
+    }
+
+    function applyEditorZoom() {
+        const root = studioRoot();
+        if (!root) return;
+        root.style.setProperty('--cs-editor-font-size', clampEditorFontSize(state.editorFontSize) + 'px');
+        const target = state;
+        const refresh = () => {
+            if (isLiveInstance(target)) runWithInstance(target, refreshActiveEditorZoomLayout);
+        };
+        if (typeof window.requestAnimationFrame === 'function') {
+            window.requestAnimationFrame(refresh);
+        } else {
+            refresh();
+        }
+    }
+
+    function refreshActiveEditorZoomLayout() {
+        // IDE package 1A: both split panes can show different tabs, so every mounted editor is measured.
+        measureVisibleEditors();
+    }
+
+    function adjustEditorZoom(delta) {
+        const nextSize = clampEditorFontSize(state.editorFontSize + delta);
+        if (nextSize === state.editorFontSize) return;
+        state.editorFontSize = nextSize;
+        applyEditorZoom();
+        saveState();
+        renderWindowMenus();
+        renderStatus();
+    }
+
+    function resetEditorZoom() {
+        if (state.editorFontSize === DEFAULT_EDITOR_FONT_SIZE) return;
+        state.editorFontSize = DEFAULT_EDITOR_FONT_SIZE;
+        applyEditorZoom();
+        saveState();
+        renderWindowMenus();
+        renderStatus();
+    }
+
+    function codeStudioCursor() {
+        const tab = activeTab();
+        const view = focusedEditorView(tab);
+        if (!view) return { line: 0, column: 0 };
+        if (view.state && view.state.doc) {
+            const head = view.state.selection.main.head;
+            const line = view.state.doc.lineAt(head);
+            return { line: line.number, column: head - line.from + 1 };
+        }
+        if (view.textarea) {
+            const value = view.textarea.value.slice(0, view.textarea.selectionStart || 0);
+            const lines = value.split('\n');
+            return { line: lines.length, column: lines[lines.length - 1].length + 1 };
+        }
+        return { line: 0, column: 0 };
+    }
+
+    function codeStudioSelection() {
+        const tab = activeTab();
+        const view = focusedEditorView(tab);
+        if (!view) return { text: '' };
+        if (view.state && view.state.doc) {
+            const range = view.state.selection.main;
+            if (range.empty) return { text: '' };
+            return { text: view.state.doc.sliceString(range.from, range.to), from: range.from, to: range.to };
+        }
+        if (view.textarea) {
+            const start = view.textarea.selectionStart || 0;
+            const end = view.textarea.selectionEnd || 0;
+            return { text: start === end ? '' : view.textarea.value.slice(start, end), from: start, to: end };
+        }
+        return { text: '' };
+    }

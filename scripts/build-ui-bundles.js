@@ -266,14 +266,17 @@ const jsBundles = [
     out: 'ui/js/desktop/bundles/code-studio.bundle.js',
     parts: [
       'ui/js/desktop/apps/code-studio/core.js',
+      'ui/js/desktop/apps/code-studio/dialogs.js',
       'ui/js/desktop/apps/code-studio/tabs.js',
-      'ui/js/desktop/apps/code-studio/sidebar.js',
+      'ui/js/desktop/apps/code-studio/breadcrumbs.js',
+      'ui/js/desktop/apps/code-studio/file-tree.js',
+      'ui/js/desktop/apps/code-studio/files-view.js',
+      'ui/js/desktop/apps/code-studio/outline.js',
       'ui/js/desktop/apps/code-studio/editor.js',
       'ui/js/desktop/apps/code-studio/terminal.js',
-      'ui/js/desktop/apps/code-studio/panel.js',
+      'ui/js/desktop/apps/code-studio/output.js',
       'ui/js/desktop/apps/code-studio/problems.js',
       'ui/js/desktop/apps/code-studio/find.js',
-      'ui/js/desktop/apps/code-studio/outline.js',
       'ui/js/desktop/apps/code-studio/search.js',
       'ui/js/desktop/apps/code-studio/replace.js',
       'ui/js/desktop/apps/code-studio/agent.js',
@@ -285,10 +288,13 @@ const jsBundles = [
       // IDE package 1A fragments. They share the IIFE that core.js opens and shortcuts.js closes, so they sit
       // before shortcuts.js; they only declare functions and constants, nothing runs before render().
       'ui/js/desktop/apps/code-studio/settings.js',
+      'ui/js/desktop/apps/code-studio/settings-view.js',
       'ui/js/desktop/apps/code-studio/format.js',
       // Plan C (SSH workspaces): the pure model (window.CodeStudioWorkspaceModel) before the fragment that uses it.
       'ui/js/desktop/apps/code-studio/workspace-model.js',
       'ui/js/desktop/apps/code-studio/workspace.js',
+      'ui/js/desktop/apps/code-studio/workspace-connect.js',
+      'ui/js/desktop/apps/code-studio/workspace-connect-folders.js',
       // IDE package 2b: the pure protocol helpers first (window.CodeStudioLSPProtocol), then the client core.
       // Package 2c adds lsp-edits.js and lsp-actions.js right after lsp.js: lsp-actions.js pushes into
       // lspActionExtensionFactories at load time, so it must come after lsp.js and before shortcuts.js.
@@ -301,8 +307,11 @@ const jsBundles = [
       // before shortcuts.js, which closes the shared IIFE and lists the pane commands.
       'ui/js/desktop/apps/code-studio/preview-model.js',
       'ui/js/desktop/apps/code-studio/preview.js',
-      'ui/js/desktop/apps/code-studio/shortcuts.js',
-      'ui/js/desktop/apps/code-studio/command-palette.js'
+      'ui/js/desktop/apps/code-studio/status.js',
+      'ui/js/desktop/apps/code-studio/commands.js',
+      // The palette is a function of its own inside the closure; shortcuts.js closes the closure and comes last.
+      'ui/js/desktop/apps/code-studio/command-palette.js',
+      'ui/js/desktop/apps/code-studio/shortcuts.js'
     ]
   },
   {

@@ -1,94 +1,99 @@
-    function renderSidebar(errorMessage) {
-        const sidebar = shellPart('[data-sidebar]');
-        if (!sidebar) return;
-        if (!errorMessage && state.sidebarView === 'outline') {
-            renderOutline();
+    // Explorer tree: loading folders, the rows, the full keyboard path, drag and drop and the row menu.
+
+    async function refreshFiles(path) {
+        const target = state;
+        if (!target) return;
+        const request = target.treeRequest = Symbol();
+        const nextPath = normalizeCodeStudioPath(path || WORKSPACE_ROOT);
+        if (state.currentPath !== nextPath) state.selectedDir = nextPath;
+        state.currentPath = nextPath;
+        try {
+            const result = await apiClient.files(nextPath);
+            if (!isLiveInstance(target) || target.treeRequest !== request) return;
+            runWithInstance(target, () => {
+                state.files = sortTreeEntries(result.files || []);
+                state.treeCache[nextPath] = state.files.slice();
+                renderSidebar();
+                renderStatus();
+            });
+        } catch (err) {
+            if (isLiveInstance(target) && target.treeRequest === request) {
+                runWithInstance(target, () => renderSidebar(err.message || String(err)));
+            }
+        }
+    }
+
+    function sortTreeEntries(entries) {
+        return (Array.isArray(entries) ? entries.slice() : []).sort((a, b) => {
+            if (a.type === b.type) return String(a.name || '').localeCompare(String(b.name || ''));
+            return a.type === 'directory' ? -1 : 1;
+        });
+    }
+
+    function targetDirectory() {
+        const current = normalizeCodeStudioPath(state.currentPath);
+        const selected = normalizeCodeStudioPath(state.selectedDir || current);
+        if (selected === current) return current;
+        if (!selected.startsWith(current + '/')) return current;
+        if (state.expandedDirs.has(selected) || state.treeCache[selected]) return selected;
+        return current;
+    }
+
+    async function reloadTreeDirectory(dir) {
+        const target = state;
+        if (!isLiveInstance(target)) return;
+        const path = normalizeCodeStudioPath(dir);
+        if (path === target.currentPath) {
+            await refreshFiles(path);
             return;
         }
-        const focused = document.activeElement && sidebar.contains(document.activeElement)
-            ? (document.activeElement.closest('[data-file-path]') || {}).dataset
-            : null;
-        const focusedPath = focused ? focused.filePath : '';
-        const switcherFocused = !!document.activeElement && sidebar.contains(document.activeElement) && document.activeElement.matches('[data-ws-switcher]');
-        const refocusSwitcher = () => { if (switcherFocused) { const button = sidebar.querySelector('[data-ws-switcher]'); if (button) button.focus(); } };
-        if (errorMessage) {
-            sidebar.innerHTML = `${sidebarHeadMarkup()}
-                <div class="code-studio-error compact">${esc(errorMessage)}</div>
-                <div class="cs-sidebar-resize" data-sidebar-resize></div>`;
-            wireSidebarHead(sidebar);
-            wireSidebarResize();
-            refocusSwitcher();
-            return;
+        try {
+            const result = await apiClient.files(path);
+            if (!isLiveInstance(target)) return;
+            runWithInstance(target, () => {
+                state.treeCache[path] = sortTreeEntries(result.files || []);
+                renderSidebar();
+            });
+        } catch (err) {
+            if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
         }
-        const rows = state.files.length
-            ? state.files.map(file => treeItemRow(file, 0)).join('')
-            : `<div class="cs-tree-empty">${esc(tr('codeStudio.emptyFolder', 'Empty folder'))}</div>`;
-        sidebar.innerHTML = `${sidebarHeadMarkup()}<div class="cs-file-tree" data-file-tree role="tree" aria-label="${esc(tr('codeStudio.explorer', 'Explorer'))}">${rows}</div>
-        <div class="cs-sidebar-resize" data-sidebar-resize></div>`;
-        wireSidebarHead(sidebar);
-        wireSidebarTreeEvents(sidebar);
-        wireSidebarDragDrop(sidebar);
-        wireSidebarResize();
-        refocusSwitcher();
-        if (focusedPath) {
-            const row = sidebar.querySelector(`.cs-tree-item[data-file-path="${cssEscape(focusedPath)}"]`);
-            if (row) row.focus();
+    }
+
+    async function revealInTree(path) {
+        const target = state;
+        if (!isLiveInstance(target)) return;
+        const filePath = normalizeCodeStudioPath(path);
+        const root = target.currentPath;
+        if (filePath === root || !filePath.startsWith(root + '/')) return;
+        const relative = filePath.slice(root.length + 1).split('/');
+        relative.pop();
+        let dir = root;
+        let changed = false;
+        for (const part of relative) {
+            dir += '/' + part;
+            if (!target.expandedDirs.has(dir)) {
+                target.expandedDirs.add(dir);
+                changed = true;
+            }
+            if (!target.treeCache[dir]) {
+                try {
+                    const result = await apiClient.files(dir);
+                    if (!isLiveInstance(target) || target.currentPath !== root) return;
+                    runWithInstance(target, () => { state.treeCache[dir] = sortTreeEntries(result.files || []); });
+                    changed = true;
+                } catch (_) {
+                    return;
+                }
+            }
         }
+        if (!isLiveInstance(target)) return;
+        if (changed) runWithInstance(target, renderSidebar);
+        else runWithInstance(target, highlightActiveTreeRow);
     }
 
     function cssEscape(value) {
         if (window.CSS && typeof window.CSS.escape === 'function') return window.CSS.escape(String(value));
         return String(value).replace(/["\\]/g, '\\$&');
-    }
-
-    function sidebarHeadMarkup() {
-        const segments = codeStudioDesktopPath(state.currentPath).split('/').filter(Boolean);
-        let buildPath = WORKSPACE_ROOT;
-        // Plan C: in an SSH workspace the root crumb shows the remote folder name; the switcher sits on top.
-        const rootTitle = workspaceIsRemote() ? workspaceHostLabel() + ':' + activeWorkspace().root : WORKSPACE_ROOT;
-        const crumbs = [`<button type="button" class="cs-sidebar-crumb${segments.length ? '' : ' current'}" data-sidebar-nav="${esc(WORKSPACE_ROOT)}" title="${esc(rootTitle)}">${iconMarkup('home', 'W', 'cs-sidebar-crumb-icon', 13)}<span>${esc(workspaceRootCrumbLabel())}</span></button>`];
-        segments.forEach((segment, index) => {
-            buildPath += '/' + segment;
-            crumbs.push('<span class="cs-sidebar-crumb-sep">\u203a</span>');
-            crumbs.push(index === segments.length - 1
-                ? `<span class="cs-sidebar-crumb current" title="${esc(buildPath)}">${esc(segment)}</span>`
-                : `<button type="button" class="cs-sidebar-crumb" data-sidebar-nav="${esc(buildPath)}" title="${esc(buildPath)}">${esc(segment)}</button>`);
-        });
-        return `<div class="cs-sidebar-head">${workspaceSwitcherMarkup()}
-            <div class="cs-sidebar-title">
-                <strong>${esc(tr('codeStudio.explorer', 'Explorer'))}</strong>
-                <span class="cs-sidebar-tools">
-                    <button type="button" class="cs-sidebar-tool" data-sidebar-tool="new-file" title="${esc(tr('codeStudio.newFile', 'New File'))}">${iconMarkup('file-plus', '+', 'cs-sidebar-tool-icon', 14)}</button>
-                    <button type="button" class="cs-sidebar-tool" data-sidebar-tool="new-folder" title="${esc(tr('codeStudio.newFolder', 'New Folder'))}">${iconMarkup('folder-plus', '+', 'cs-sidebar-tool-icon', 14)}</button>
-                    <button type="button" class="cs-sidebar-tool" data-sidebar-tool="collapse" title="${esc(tr('codeStudio.collapseAll', 'Collapse all'))}">${iconMarkup('chevron-up', '^', 'cs-sidebar-tool-icon', 14)}</button>
-                    <button type="button" class="cs-sidebar-tool" data-sidebar-tool="refresh" title="${esc(tr('codeStudio.refresh', 'Refresh'))}">${iconMarkup('refresh', 'R', 'cs-sidebar-tool-icon', 14)}</button>
-                </span>
-            </div>
-            <div class="cs-sidebar-path" data-sidebar-path>${crumbs.join('')}</div>
-        </div>`;
-    }
-
-    function wireSidebarHead(sidebar) {
-        updatePolicyControls();
-        wireWorkspaceSwitcher(sidebar); // Plan C
-        sidebar.querySelectorAll('[data-sidebar-nav]').forEach(btn => {
-            btn.addEventListener('click', bind(() => refreshFiles(btn.dataset.sidebarNav)));
-        });
-        sidebar.querySelectorAll('[data-sidebar-tool]').forEach(btn => {
-            btn.addEventListener('click', bind(() => {
-                const tool = btn.dataset.sidebarTool;
-                if (tool === 'new-file') createNewFile();
-                else if (tool === 'new-folder') createNewFolder();
-                else if (tool === 'collapse') collapseAllDirectories();
-                else if (tool === 'refresh') refreshFiles(state.currentPath);
-            }));
-        });
-    }
-
-    function collapseAllDirectories() {
-        state.expandedDirs.clear();
-        state.selectedDir = state.currentPath;
-        renderSidebar();
     }
 
     function treeItemRow(file, depth) {
@@ -162,6 +167,12 @@
         } else {
             renderSidebar();
         }
+    }
+
+    function collapseAllDirectories() {
+        state.expandedDirs.clear();
+        state.selectedDir = state.currentPath;
+        renderSidebar();
     }
 
     function activateTreeRow(row) {
@@ -384,57 +395,6 @@
                 if (files.length) await runAsyncStep(target, () => reloadTreeDirectory(uploadDir));
             } catch (err) {
                 if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
-            }
-        });
-    }
-
-    function renderActivityBar() {
-        const bar = shellPart('[data-activity-bar]');
-        if (!bar) return;
-        bar.querySelectorAll('.cs-activity-btn').forEach(btn => {
-            const activity = btn.dataset.activity;
-            const existingBadge = btn.querySelector('.cs-activity-badge');
-            if (existingBadge) existingBadge.remove();
-            if (activity === 'explorer') {
-                btn.classList.toggle('active', state.sidebarVisible);
-            } else if (activity === 'search') {
-                btn.classList.toggle('active', state.searchVisible);
-            } else if (activity === 'git') {
-                btn.classList.toggle('active', state.gitVisible);
-                if (state.gitChanges && state.gitChanges.length > 0) {
-                    const badge = document.createElement('span');
-                    badge.className = 'cs-activity-badge';
-                    badge.textContent = state.gitChanges.length;
-                    btn.appendChild(badge);
-                }
-            } else if (activity === 'agent') {
-                btn.classList.toggle('active', state.agentVisible);
-            } else if (activity === 'terminal') {
-                btn.classList.toggle('active', state.panelVisible);
-            } else if (activity === 'outline') {
-                btn.classList.toggle('active', state.sidebarView === 'outline' && state.sidebarVisible);
-            }
-            btn.setAttribute('aria-pressed', btn.classList.contains('active') ? 'true' : 'false');
-            if (!btn._wired) {
-                btn._wired = true;
-                btn.addEventListener('click', bind(() => {
-                    const act = btn.dataset.activity;
-                    if (act === 'explorer') {
-                        // Leaving the outline brings the file tree back into the sidebar.
-                        if (state.sidebarView === 'outline') {
-                            state.sidebarView = 'explorer';
-                            saveState();
-                            renderSidebar();
-                        }
-                        toggleSidebar();
-                    } else if (act === 'outline') {
-                        toggleOutline();
-                    } else if (act === 'search') toggleSearch();
-                    else if (act === 'git') toggleGitPanel();
-                    else if (act === 'agent') toggleAgentPanel();
-                    else if (act === 'terminal') toggleTerminal();
-                    else if (act === 'settings') openEditorSettings(); // IDE package 1A
-                }));
             }
         });
     }

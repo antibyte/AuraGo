@@ -244,29 +244,6 @@
         return unique;
     }
 
-    function destroyTabView(tab, discard = false) {
-        if (!tab) return;
-        [tab.view, tab.secondaryView].forEach((view, index) => {
-            if (view && !discard) {
-                const scroll = view.scrollDOM || view.textarea;
-                tab[index ? 'secondaryEditorSnapshot' : 'editorSnapshot'] = {
-                    state: view.state,
-                    selection: view.textarea ? [view.textarea.selectionStart, view.textarea.selectionEnd] : null,
-                    top: scroll && scroll.scrollTop || 0, left: scroll && scroll.scrollLeft || 0
-                };
-            }
-            if (view && typeof view.destroy === 'function') {
-                try { view.destroy(); } catch (_) {}
-            }
-        });
-        if (discard) tab.editorSnapshot = tab.secondaryEditorSnapshot = null;
-        if (tab.viewLink) tab.viewLink.views = [];
-        tab.view = null;
-        tab.secondaryView = null;
-        tab.focusedView = null;
-        tab.views = [];
-    }
-
     function tr(key, fallback, vars) {
         const translator = typeof window.t === 'function'
             ? window.t
@@ -738,46 +715,6 @@
         updateProjectReplaceControls();
     }
 
-    function trapDialogFocus(overlay) {
-        const previous = document.activeElement;
-        const onKey = event => {
-            if (event.key !== 'Tab') return;
-            const controls = Array.from(overlay.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]'));
-            if (!controls.length) return;
-            const index = controls.indexOf(document.activeElement);
-            if (event.shiftKey && index <= 0 || !event.shiftKey && index === controls.length - 1) {
-                event.preventDefault();
-                controls[event.shiftKey ? controls.length - 1 : 0].focus();
-            }
-            event.stopPropagation();
-        };
-        overlay.addEventListener('keydown', onKey);
-        return () => {
-            overlay.removeEventListener('keydown', onKey);
-            if (previous && previous.isConnected && (overlay.contains(document.activeElement) || document.activeElement === document.body)) previous.focus();
-        };
-    }
-
-    function containerWaitMessage(payload) {
-        const info = payload || {};
-        const detail = String(info.state || '').trim();
-        const problem = String(info.error || '').trim();
-        if (detail && problem) return detail + ': ' + problem;
-        if (problem) return problem;
-        if (detail && detail !== 'running') return detail;
-        return tr('codeStudio.starting', 'Starting container...');
-    }
-
-    function containerIdleLabel(info) {
-        if (!info || !info.running || info.active_terminal_sessions > 0) return '';
-        const minutes = Number(info.auto_stop_minutes);
-        if (!Number.isFinite(minutes) || minutes <= 0) return '';
-        const started = Date.parse(info.last_activity);
-        if (!Number.isFinite(started)) return '';
-        const until = new Date(started + minutes * 60000);
-        return tr('codeStudio.idleUntil', 'Idle until {{time}}', { time: until.toLocaleString() });
-    }
-
     async function prepareContainer(instance) {
         const target = instance || state;
         let policyRevision = target.policyRevision;
@@ -934,90 +871,6 @@
         if (zenExit) zenExit.addEventListener('click', bind(() => toggleZenMode()));
     }
 
-    function renderWindowMenus() {
-        if (!state || !state.context || typeof state.context.setWindowMenus !== 'function') return;
-        const hasActiveTab = !!activeTab();
-        const hasModified = state.openTabs.some(tab => tab.modified);
-        const hasOtherTabs = state.openTabs.some(tab => !tab.pinned && tab !== activeTab());
-        const menus = [
-            {
-                id: 'file',
-                labelKey: 'desktop.menu_file',
-                items: [
-                    { id: 'new-file', label: tr('codeStudio.newFile', 'New File'), icon: 'file-plus', shortcut: 'Ctrl+N', action: bind(createNewFile) },
-                    { id: 'new-folder', label: tr('codeStudio.newFolder', 'New Folder'), icon: 'folder-plus', action: bind(createNewFolder) },
-                    { id: 'open-file-dialog', labelKey: 'desktop.file_dialog_open', icon: 'folder-open', shortcut: 'Ctrl+O', action: bind(openFileFromDialog) },
-                    { id: 'workspace-connect', label: tr('codeStudio.workspaceConnect', 'Connect to SSH Folder…'), icon: 'server', action: bind(() => openConnectDialog()) },
-                    ...(workspaceIsRemote() ? [{ id: 'workspace-disconnect', label: tr('codeStudio.workspaceDisconnect', 'Disconnect'), icon: 'x', action: bind(() => switchWorkspace('local')) }] : []),
-                    { type: 'separator' },
-                    { id: 'save', label: tr('codeStudio.save', 'Save'), icon: 'save', shortcut: 'Ctrl+S', disabled: !hasActiveTab, action: bind(saveCurrentFile) },
-                    { id: 'save-all', label: tr('codeStudio.saveAll', 'Save All'), icon: 'save', disabled: !hasModified, action: bind(saveAllFiles) },
-                    { id: 'upload', label: tr('codeStudio.upload', 'Upload'), icon: 'upload', action: bind(uploadFile) },
-                    { type: 'separator' },
-                    { id: 'switch-tab', label: tr('codeStudio.tabPicker', 'Switch tabs'), icon: 'list', shortcut: 'Ctrl+Shift+E', disabled: !hasActiveTab && !state.tabNavigation.closed.length, action: bind(toggleTabPicker) },
-                    { id: 'pin-tab', label: pinTabLabel(activeTab()), icon: 'pin', disabled: !isSourceTab(activeTab()), action: bind(() => toggleTabPin()) },
-                    { id: 'reopen-tab', label: tr('codeStudio.reopenTab', 'Reopen closed tab'), icon: 'clock', shortcut: 'Alt+Shift+T', disabled: !state.tabNavigation.closed.length, action: bind(() => reopenClosedTab()) },
-                    { id: 'close-tab', label: tr('codeStudio.closeTab', 'Close tab'), icon: 'x', disabled: !hasActiveTab, action: bind(() => closeTab(state.activeTabIndex)) },
-                    { id: 'close-others', label: tr('codeStudio.closeOthers', 'Close others'), icon: 'x', disabled: !hasOtherTabs, action: bind(() => closeOtherTabs(state.activeTabIndex)) },
-                    { id: 'close-saved', label: tr('codeStudio.closeSavedTabs', 'Close saved tabs'), icon: 'x', disabled: !state.openTabs.some(canCloseSavedTab), action: bind(closeSavedTabs) },
-                    { id: 'close-all', label: closeAllLabel(), icon: 'x', disabled: !state.openTabs.some(tab => !tab.pinned), action: bind(closeAllTabs) },
-                    { type: 'separator' },
-                    { id: 'refresh', label: tr('codeStudio.refresh', 'Refresh'), icon: 'refresh', action: bind(() => refreshFiles(state.currentPath)) }
-                ]
-            },
-            {
-                id: 'edit',
-                labelKey: 'desktop.menu_edit',
-                items: [
-                    { id: 'search', label: tr('codeStudio.searchFiles', 'Search in Files'), icon: 'search', shortcut: 'Ctrl+Shift+F', checked: state.searchVisible, action: bind(toggleSearch) },
-                    { id: 'find', label: tr('codeStudio.findInFile', 'Find in File'), icon: 'search', shortcut: 'Ctrl+F', action: bind(() => openFindWidget(false)) },
-                    { id: 'replace', label: tr('codeStudio.replaceInFile', 'Replace in File'), icon: 'edit', shortcut: 'Ctrl+H', action: bind(() => openFindWidget(true)) },
-                    { id: 'command-palette', label: tr('codeStudio.commandPalette', 'Command Palette'), icon: 'search', shortcut: 'Ctrl+Shift+P', action: bind(openCommandPalette) },
-                    // IDE package 1A
-                    { id: 'go-to-line', label: tr('codeStudio.goToLine', 'Go to Line...'), icon: 'search', shortcut: 'Ctrl+G', disabled: !isSourceTab(activeTab()), action: bind(openGoToLine) },
-                    { id: 'go-to-symbol', label: tr('codeStudio.goToSymbol', 'Go to Symbol...'), icon: 'list', disabled: !isSourceTab(activeTab()), action: bind(openGoToSymbol) },
-                    { id: 'format-document', label: tr('codeStudio.formatDocument', 'Format Document'), icon: 'edit', shortcut: 'Shift+Alt+F', disabled: !isSourceTab(activeTab()) || !canWrite(), action: bind(formatActiveDocument) },
-                    { id: 'open-settings', label: tr('codeStudio.openSettings', 'Preferences: Open Settings'), icon: 'settings', action: bind(openEditorSettings) },
-                    { type: 'separator' },
-                    { id: 'shortcuts', label: tr('codeStudio.keyboardShortcuts', 'Keyboard Shortcuts'), icon: 'help', shortcut: '?', action: bind(showShortcutOverlay) }
-                ]
-            },
-            {
-                id: 'view',
-                labelKey: 'desktop.menu_view',
-                items: [
-                    { id: 'sidebar', label: tr('codeStudio.sidebar', 'Sidebar'), icon: 'columns', shortcut: 'Ctrl+B', checked: state.sidebarVisible, action: bind(toggleSidebar) },
-                    { id: 'outline', label: tr('codeStudio.outline', 'Outline'), icon: 'list', checked: state.sidebarView === 'outline', action: bind(toggleOutline) },
-                    { type: 'separator' },
-                    { id: 'panel-problems', label: tr('codeStudio.panelProblems', 'Problems'), icon: 'info', shortcut: 'Ctrl+Shift+M', checked: state.panelVisible && state.activePanel === 'problems', action: bind(() => setActivePanel('problems')) },
-                    { id: 'panel-output', label: tr('codeStudio.panelOutput', 'Output'), icon: 'terminal', shortcut: 'Ctrl+Shift+U', checked: state.panelVisible && state.activePanel === 'output', action: bind(() => setActivePanel('output')) },
-                    { id: 'panel-terminal', labelKey: 'desktop.menu_terminal', icon: 'terminal', checked: state.panelVisible && state.activePanel === 'terminal', action: bind(() => togglePanel('terminal')) },
-                    { id: 'agent-panel', labelKey: 'desktop.menu_agent_panel', icon: 'chat', shortcut: 'Ctrl+Shift+A', checked: state.agentVisible, action: bind(toggleAgentPanel) },
-                    { id: 'git-panel', label: tr('codeStudio.gitPanel', 'Git'), icon: 'network', checked: state.gitVisible, action: bind(toggleGitPanel) },
-                    { id: 'html-preview', label: tr('codeStudio.previewToggle', 'Toggle HTML Preview'), icon: 'columns', shortcut: 'Ctrl+Shift+V', checked: !!(state.htmlPreview && state.htmlPreview.open), action: bind(togglePreviewPane) }, // Plan B
-                    { type: 'separator' },
-                    { id: 'split-right', label: tr('codeStudio.splitRight', 'Split Right'), icon: 'columns', checked: state.splitMode === 'right', disabled: !hasActiveTab && !state.splitMode, action: bind(() => splitEditor('right')) },
-                    { id: 'split-down', label: tr('codeStudio.splitDown', 'Split Down'), icon: 'layout', checked: state.splitMode === 'down', disabled: !hasActiveTab && !state.splitMode, action: bind(() => splitEditor('down')) },
-                    { id: 'zen', label: tr('codeStudio.zenMode', 'Zen Mode'), icon: 'maximize', shortcut: 'Ctrl+K', checked: state.zenMode, action: bind(toggleZenMode) },
-                    { type: 'separator' },
-                    { id: 'zoom-in', label: tr('codeStudio.zoomIn', 'Zoom In'), icon: 'zoom-in', shortcut: 'Ctrl+=', disabled: state.editorFontSize >= MAX_EDITOR_FONT_SIZE, action: bind(() => adjustEditorZoom(1)) },
-                    { id: 'zoom-out', label: tr('codeStudio.zoomOut', 'Zoom Out'), icon: 'zoom-out', shortcut: 'Ctrl+-', disabled: state.editorFontSize <= MIN_EDITOR_FONT_SIZE, action: bind(() => adjustEditorZoom(-1)) },
-                    { id: 'zoom-reset', label: tr('codeStudio.zoomReset', 'Reset Zoom'), icon: 'zoom-reset', shortcut: 'Ctrl+0', disabled: state.editorFontSize === DEFAULT_EDITOR_FONT_SIZE, action: bind(resetEditorZoom) }
-                ]
-            },
-            {
-                id: 'run',
-                labelKey: 'desktop.menu_run',
-                items: [
-                    { id: 'run-current', label: tr('codeStudio.run', 'Run'), icon: 'run', shortcut: 'F5', disabled: !hasActiveTab, action: bind(runCurrentFile) },
-                    { id: 'run-checks', label: tr('codeStudio.runDiagnostics', 'Run Checks'), icon: 'info', action: bind(runDiagnostics) }
-                ]
-            }
-        ];
-        menus.forEach(menu => menu.items.forEach(item => { item.disabled = !!item.disabled || policyDisables(item.id); }));
-        state.context.setWindowMenus(state.windowId, menus);
-    }
-
     function renderToolbar() {
         const toolbar = shellPart('[data-toolbar]');
         if (!toolbar) return;
@@ -1060,81 +913,6 @@
         }));
     }
 
-    function renderTabs() {
-        const tabs = shellPart('[data-tabs]');
-        if (!tabs) return;
-        const signature = JSON.stringify([state.activeTabIndex, state.readOnly, state.openTabs.map(tab => [tab.path, tab.kind, !!tab.modified, !!tab.pinned])]);
-        if (tabs.dataset.signature === signature) return;
-        tabs.dataset.signature = signature;
-        const contexts = tabContexts();
-        tabs.innerHTML = state.openTabs.length ? state.openTabs.map((tab, index) => `
-            <button type="button" class="cs-tab ${index === state.activeTabIndex ? 'active' : ''}${tab.modified ? ' modified' : ''}${tab.pinned ? ' pinned' : ''}" data-tab="${index}" draggable="true" role="tab" tabindex="${index === state.activeTabIndex ? 0 : -1}" aria-selected="${index === state.activeTabIndex ? 'true' : 'false'}" title="${esc(tab.path)}${tab.modified ? ' \u2022 ' + esc(tr('codeStudio.unsavedChanges', 'Unsaved changes')) : ''}">
-                ${tab.pinned ? `<span class="cs-tab-pin" title="${esc(pinTabLabel(tab))}">${buttonIcon('tab-pin', '')}</span>` : ''}
-                <span class="cs-tab-name">${esc(studioTabLabel(tab))}</span>
-                ${contexts.has(tab) ? `<small class="cs-tab-context">${esc(contexts.get(tab))}</small>` : ''}
-                ${tab.modified ? '<span class="cs-tab-modified"></span>' : ''}
-                <span class="cs-tab-close" data-close="${index}" title="${esc(tr('codeStudio.closeTab', 'Close tab'))}">${iconMarkup('x', 'X', 'cs-tab-close-icon', 12)}</span>
-            </button>`).join('') : `<div class="cs-tabs-empty">${esc(tr('codeStudio.noFiles', 'No files open'))}</div>`;
-        tabs.querySelectorAll('[data-tab]').forEach(btn => {
-            btn.addEventListener('click', bind(event => {
-                if (event.target.closest('[data-close]')) return;
-                const tab = state.openTabs[Number(btn.dataset.tab)];
-                if (event.target.closest('.cs-tab-pin')) toggleTabPin(tab);
-                else selectOpenTab(tab);
-            }));
-            btn.addEventListener('auxclick', bind(event => {
-                if (event.button !== 1) return;
-                event.preventDefault();
-                closeTab(Number(btn.dataset.tab));
-            }));
-            btn.addEventListener('contextmenu', bind(event => {
-                event.preventDefault();
-                event.stopPropagation();
-                showTabContextMenu(Number(btn.dataset.tab), event.clientX, event.clientY);
-            }));
-            btn.addEventListener('dragstart', bind(event => {
-                event.dataTransfer.setData('text/plain', btn.dataset.tab);
-                event.dataTransfer.effectAllowed = 'move';
-                btn.classList.add('dragging');
-            }));
-            btn.addEventListener('dragend', bind(() => btn.classList.remove('dragging')));
-            btn.addEventListener('dragover', bind(event => {
-                event.preventDefault();
-                event.dataTransfer.dropEffect = 'move';
-                const rect = btn.getBoundingClientRect();
-                const mid = rect.left + rect.width / 2;
-                btn.classList.toggle('drag-over-left', event.clientX < mid);
-                btn.classList.toggle('drag-over-right', event.clientX >= mid);
-            }));
-            btn.addEventListener('dragleave', bind(() => {
-                btn.classList.remove('drag-over-left', 'drag-over-right');
-            }));
-            btn.addEventListener('drop', bind(event => {
-                event.preventDefault();
-                btn.classList.remove('drag-over-left', 'drag-over-right');
-                const fromIndex = Number(event.dataTransfer.getData('text/plain'));
-                const toIndex = Number(btn.dataset.tab);
-                if (isNaN(fromIndex) || isNaN(toIndex) || fromIndex === toIndex) return;
-                const rect = btn.getBoundingClientRect();
-                const insertBefore = event.clientX < rect.left + rect.width / 2;
-                reorderTab(fromIndex, toIndex, insertBefore);
-            }));
-        });
-        tabs.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', bind(event => {
-            event.stopPropagation();
-            closeTab(Number(btn.dataset.close));
-        })));
-        revealActiveTab(tabs);
-        updateTabNavigation();
-        renderTabPicker();
-        renderWindowMenus();
-        highlightActiveTreeRow();
-        updateToolbarTitle();
-        updatePolicyControls();
-        updateSuggestionStatus();
-        previewAfterTabs(); // Plan B: dirty hint and eye state
-    }
-
     function updateToolbarTitle() {
         const label = shellPart('.cs-toolbar-filename');
         if (!label) return;
@@ -1144,224 +922,6 @@
         label.innerHTML = fileName
             ? '<strong>' + esc(fileName) + '</strong>' + (tab.modified ? ' <span class="cs-toolbar-modified"></span>' : '')
             : esc(tr('codeStudio.title', 'Code Studio'));
-    }
-
-    function showTabContextMenu(index, x, y) {
-        const tab = state.openTabs[index];
-        if (!tab) return;
-        const items = [
-            { id: 'pin-tab', label: pinTabLabel(tab), icon: 'pin', hidden: !isSourceTab(tab), action: bind(() => toggleTabPin(tab)) },
-            { id: 'close', label: tr('codeStudio.closeTab', 'Close tab'), icon: 'x', action: bind(() => closeTab(state.openTabs.indexOf(tab))) },
-            { id: 'close-others', label: tr('codeStudio.closeOthers', 'Close others'), icon: 'x', disabled: !state.openTabs.some(other => other !== tab && !other.pinned), action: bind(() => closeOtherTabs(state.openTabs.indexOf(tab))) },
-            { id: 'close-saved', label: tr('codeStudio.closeSavedTabs', 'Close saved tabs'), icon: 'x', disabled: !state.openTabs.some(canCloseSavedTab), action: bind(closeSavedTabs) },
-            { id: 'close-all', label: closeAllLabel(), icon: 'x', disabled: !state.openTabs.some(item => !item.pinned), action: bind(closeAllTabs) },
-            { id: 'reopen-tab', label: tr('codeStudio.reopenTab', 'Reopen closed tab'), icon: 'clock', shortcut: 'Alt+Shift+T', disabled: !state.tabNavigation.closed.length, action: bind(() => reopenClosedTab()) },
-            { separator: true },
-            { id: 'save', label: tr('codeStudio.save', 'Save'), icon: 'save', shortcut: 'Ctrl+S', disabled: !tab.modified, action: bind(() => { activateTab(index); saveCurrentFile(); }) },
-            { id: 'copy-path', label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy', action: bind(() => copyTextToClipboard(tab.path)) },
-            { separator: true },
-            { id: 'open-to-side', label: tr('codeStudio.openToSide', 'Open to the Side'), icon: 'columns', hidden: !isSourceTab(tab), action: bind(() => openToSide(tab.path)) }, // IDE package 1A
-            { id: 'split-right', label: tr('codeStudio.splitRight', 'Split Right'), icon: 'columns', checked: state.splitMode === 'right', action: bind(() => { activateTab(index); splitEditor('right'); }) },
-            { id: 'split-down', label: tr('codeStudio.splitDown', 'Split Down'), icon: 'layout', checked: state.splitMode === 'down', action: bind(() => { activateTab(index); splitEditor('down'); }) }
-        ];
-        showStudioContextMenu(x, y, items);
-    }
-
-    function showStudioContextMenu(x, y, items) {
-        const ctx = state && state.context || {};
-        const visible = (items || []).filter(item => item && !item.hidden).map(item => ({ ...item, disabled: !!item.disabled || policyDisables(item.id) }));
-        if (!visible.length) return;
-        if (typeof ctx.showContextMenu === 'function') {
-            ctx.showContextMenu(x, y, visible);
-            return;
-        }
-        document.querySelectorAll('.cs-context-menu').forEach(menu => {
-            if (typeof menu.__codeStudioCleanup === 'function') menu.__codeStudioCleanup();
-            else menu.remove();
-        });
-        const instance = state;
-        const menu = document.createElement('div');
-        menu.className = 'cs-context-menu';
-        menu.setAttribute('role', 'menu');
-        menu.innerHTML = visible.map((item, index) => item.separator
-            ? '<div class="cs-context-separator" role="separator"></div>'
-            : `<button type="button" role="menuitem" data-context-index="${index}"${item.disabled ? ' disabled' : ''}>${buttonIcon(item.icon || 'tools', '')}<span>${esc(item.label || '')}</span>${item.shortcut ? `<kbd>${esc(item.shortcut)}</kbd>` : ''}</button>`).join('');
-        document.body.appendChild(menu);
-        const rect = menu.getBoundingClientRect();
-        menu.style.left = Math.max(8, Math.min(x, window.innerWidth - rect.width - 8)) + 'px';
-        menu.style.top = Math.max(8, Math.min(y, window.innerHeight - rect.height - 8)) + 'px';
-        let closed = false;
-        let boundClose = null;
-        let unregister = () => {};
-        const onKey = event => { if (event.key === 'Escape') cleanupMenu(); };
-        const cleanupMenu = () => {
-            if (closed) return;
-            closed = true;
-            unregister();
-            if (boundClose) document.removeEventListener('mousedown', boundClose);
-            document.removeEventListener('keydown', onKey);
-            menu.remove();
-        };
-        menu.__codeStudioCleanup = cleanupMenu;
-        runWithInstance(instance, () => {
-            unregister = registerDisposer(cleanupMenu);
-        });
-        menu.querySelectorAll('[data-context-index]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const item = visible[Number(btn.dataset.contextIndex)];
-                cleanupMenu();
-                if (item && typeof item.action === 'function') item.action();
-            });
-        });
-        setTimeout(() => {
-            if (closed) return;
-            boundClose = event => { if (!menu.contains(event.target)) cleanupMenu(); };
-            document.addEventListener('mousedown', boundClose);
-            document.addEventListener('keydown', onKey);
-        }, 0);
-    }
-
-    function copyTextToClipboard(text) {
-        const value = String(text || '');
-        const done = () => flashStatus(tr('desktop.copied', 'Copied'));
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-            navigator.clipboard.writeText(value).then(bind(done)).catch(() => {});
-            return;
-        }
-        try {
-            const area = document.createElement('textarea');
-            area.value = value;
-            area.setAttribute('readonly', '');
-            area.style.position = 'fixed';
-            area.style.opacity = '0';
-            document.body.appendChild(area);
-            area.select();
-            document.execCommand('copy');
-            area.remove();
-            done();
-        } catch (_) {}
-    }
-
-    function renderBreadcrumbs() {
-        renderBreadcrumbsBase();
-        previewAfterBreadcrumbs(); // Plan B: eye button, follow mode and dirty hint
-    }
-
-    function renderBreadcrumbsBase() {
-        const bar = shellPart('[data-breadcrumbs]');
-        if (!bar) return;
-        const tab = activeTab();
-        if (!tab || tab.kind === 'commit') {
-            bar.innerHTML = '';
-            return;
-        }
-        const relPath = tab.path.replace(WORKSPACE_ROOT + '/', '').replace(WORKSPACE_ROOT, '');
-        if (!relPath) {
-            bar.innerHTML = `<span class="cs-breadcrumb-item current">${esc(tr('codeStudio.workspaceRoot', 'Workspace'))}</span>`;
-            return;
-        }
-        const parts = relPath.split('/').filter(Boolean);
-        const items = [];
-        items.push(`<button type="button" class="cs-breadcrumb-item" data-bc-path="${esc(WORKSPACE_ROOT)}">${esc(tr('codeStudio.workspaceRoot', 'Workspace'))}</button>`);
-        let buildPath = WORKSPACE_ROOT;
-        parts.forEach((part, i) => {
-            buildPath += '/' + part;
-            const isLast = i === parts.length - 1;
-            items.push(`<span class="cs-breadcrumb-sep">\u203a</span>`);
-            if (isLast) {
-                items.push(`<span class="cs-breadcrumb-item current">${esc(part)}</span>`);
-            } else {
-                items.push(`<button type="button" class="cs-breadcrumb-item" data-bc-path="${esc(buildPath)}">${esc(part)}</button>`);
-            }
-        });
-        bar.innerHTML = items.join('');
-        bar.querySelectorAll('[data-bc-path]').forEach(btn => {
-            btn.addEventListener('click', bind(() => {
-                const path = btn.dataset.bcPath;
-                if (path === WORKSPACE_ROOT) refreshFiles(WORKSPACE_ROOT);
-                else refreshFiles(path);
-            }));
-        });
-    }
-
-    function containerStatusLabel() {
-        switch (state.containerStatus) {
-            case 'running': return tr('codeStudio.containerRunning', 'Container running');
-            case 'error': return tr('codeStudio.containerFailed', 'Container error');
-            default: return tr('codeStudio.containerStarting', 'Container starting...');
-        }
-    }
-
-    function renderStatus(message) {
-        const statusEl = shellPart('[data-statusbar]');
-        if (!statusEl) return;
-        if (message === undefined && state.statusMessage) message = state.statusMessage;
-        const tab = activeTab();
-        const lang = tab ? tab.language || '' : '';
-        const lineInfo = tab ? cursorPositionText(tab) : '';
-        const modifiedCount = state.openTabs.filter(item => item.modified).length;
-        const leftItems = [];
-        const remote = workspaceIsRemote();
-        const chipFocused = !!document.activeElement && statusEl.contains(document.activeElement) && document.activeElement.matches('[data-status-remote]');
-        leftItems.push(workspaceStatusChipMarkup()); // Plan C: the workspace chip sits at the far left
-        if (!remote) leftItems.push(`<span class="cs-status-item cs-status-container" title="${esc(containerStatusLabel())}"><span class="cs-status-dot" data-status="${esc(state.containerStatus || 'unknown')}"></span>${esc(containerStatusLabel())}</span>`);
-        if (state.gitIsRepo === true) leftItems.push(`<span class="cs-status-item cs-status-branch" data-clickable data-status-branch title="${esc(tr('codeStudio.gitBranchMenu', 'Switch, create or delete branches'))}">${gitBranchIconMarkup(12)}<span>${esc(state.gitBranch || tr('codeStudio.gitDetached', 'Detached HEAD'))}</span></span>`);
-        const info = state.containerInfo || {};
-        if (info.read_only) leftItems.push(`<span class="cs-status-item">${esc(tr('codeStudio.readOnly', 'Read-only'))}</span>`);
-        if (!remote && info.network === 'none') leftItems.push(`<span class="cs-status-item" data-network="none">${esc(tr('codeStudio.networkOff', 'Network off'))}</span>`);
-        const idleLabel = remote ? '' : containerIdleLabel(info);
-        if (idleLabel) leftItems.push(`<span class="cs-status-item">${esc(idleLabel)}</span>`);
-        if (message) leftItems.push(`<span class="cs-status-item cs-status-message">${esc(message)}</span>`);
-        else if (tab) leftItems.push(`<span class="cs-status-item" title="${esc(tab.path)}">${tab.modified ? '<span class="cs-status-modified">\u25cf</span> ' : ''}${esc(baseName(tab.path))}</span>`);
-        if (modifiedCount > 0) leftItems.push(`<span class="cs-status-item cs-status-unsaved" title="${esc(tr('codeStudio.unsavedChanges', 'Unsaved changes'))}">\u25cf ${modifiedCount}</span>`);
-        const rightItems = [];
-        if (state.splitMode) rightItems.push(`<span class="cs-status-item" title="${esc(tr(state.splitMode === 'right' ? 'codeStudio.splitRight' : 'codeStudio.splitDown', 'Split'))}">${state.splitMode === 'right' ? '\u25eb' : '\u2b12'}</span>`);
-        const counts = problemCounts();
-        if (counts.errors || counts.warnings) {
-            rightItems.push(`<span class="cs-status-item cs-status-problems" data-clickable data-status-problems title="${esc(tr('codeStudio.panelProblems', 'Problems'))}">${counts.errors ? `<span class="cs-status-badge error">✖ ${esc(String(counts.errors))}</span>` : ''}${counts.warnings ? `<span class="cs-status-badge warning">⚠ ${esc(String(counts.warnings))}</span>` : ''}</span>`);
-        }
-        if (lineInfo) rightItems.push(`<span class="cs-status-item">${esc(lineInfo)}</span>`);
-        if (isSourceTab(tab)) rightItems.push(editorIndentStatusMarkup()); // IDE package 1A
-        if (lang) rightItems.push(`<span class="cs-status-item" title="${esc(tr('codeStudio.language', 'Language'))}">${esc(lang)}</span>`);
-        const lspItem = lspStatusMarkup(tab); // IDE package 2b: the active file's language server
-        if (lspItem) rightItems.push(lspItem);
-        // The font size group: minus/plus steppers around the value, which resets the zoom on click.
-        const zoomSize = clampEditorFontSize(state.editorFontSize);
-        const zoomGlyph = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" width="12" height="12"><path d="${path}"/></svg>`;
-        rightItems.push(`<span class="cs-status-item cs-status-zoom" role="group" aria-label="${esc(tr('codeStudio.settingsFontSize', 'Font size'))}"><button type="button" class="cs-status-zoom-btn" data-status-zoom-out title="${esc(tr('codeStudio.zoomOut', 'Zoom Out') + ' (Ctrl+-)')}" aria-label="${esc(tr('codeStudio.zoomOut', 'Zoom Out'))}"${zoomSize <= MIN_EDITOR_FONT_SIZE ? ' disabled' : ''}>${zoomGlyph('M5 12h14')}</button><button type="button" class="cs-status-zoom-value" data-status-zoom title="${esc(tr('codeStudio.zoomReset', 'Reset Zoom') + ' (Ctrl+0)')}"${zoomSize === DEFAULT_EDITOR_FONT_SIZE ? ' disabled' : ''}>${zoomSize}px</button><button type="button" class="cs-status-zoom-btn" data-status-zoom-in title="${esc(tr('codeStudio.zoomIn', 'Zoom In') + ' (Ctrl+=)')}" aria-label="${esc(tr('codeStudio.zoomIn', 'Zoom In'))}"${zoomSize >= MAX_EDITOR_FONT_SIZE ? ' disabled' : ''}>${zoomGlyph('M12 5v14M5 12h14')}</button></span>`);
-        rightItems.push(`<span class="cs-status-item cs-status-engine">${esc(state.editorType === 'codemirror' ? 'CodeMirror' : tr('codeStudio.editorFallback', 'Basic'))}</span>`);
-        statusEl.innerHTML = leftItems.join('') + '<span class="cs-status-spacer"></span>' + rightItems.join('');
-        wireWorkspaceChip(statusEl, chipFocused); // Plan C
-        const zoom = statusEl.querySelector('[data-status-zoom]');
-        if (zoom) zoom.addEventListener('click', bind(resetEditorZoom));
-        const zoomIn = statusEl.querySelector('[data-status-zoom-in]');
-        if (zoomIn) zoomIn.addEventListener('click', bind(() => adjustEditorZoom(1)));
-        const zoomOut = statusEl.querySelector('[data-status-zoom-out]');
-        if (zoomOut) zoomOut.addEventListener('click', bind(() => adjustEditorZoom(-1)));
-        const indent = statusEl.querySelector('[data-status-indent]');
-        if (indent) indent.addEventListener('click', bind(() => openEditorSettings())); // IDE package 1A
-        const problems = statusEl.querySelector('[data-status-problems]');
-        if (problems) problems.addEventListener('click', bind(() => setActivePanel('problems')));
-        const branch = statusEl.querySelector('[data-status-branch]');
-        if (branch) branch.addEventListener('click', bind(() => {
-            const rect = branch.getBoundingClientRect();
-            showGitBranchMenu(rect.left, rect.top - 4);
-        }));
-        const lspStatus = statusEl.querySelector('[data-status-lsp]');
-        if (lspStatus) lspStatus.addEventListener('click', bind(() => lspRestart(lspStatus.dataset.statusLsp))); // IDE package 2b
-    }
-
-    function flashStatus(message, duration) {
-        const instance = state;
-        if (!instance) return;
-        if (instance.statusTimer) clearTimeout(instance.statusTimer);
-        instance.statusMessage = message;
-        renderStatus(message);
-        instance.statusTimer = setTimeout(bindInstance(instance, () => {
-            instance.statusTimer = null;
-            instance.statusMessage = '';
-            renderStatus();
-        }), duration || 2500);
     }
 
     function renderLoading(message) {
@@ -1377,136 +937,6 @@
             <button type="button" class="cs-button primary" data-retry>${esc(tr('codeStudio.refresh', 'Refresh'))}</button>
         </div></div>`;
         state.root.querySelector('[data-retry]').addEventListener('click', bind(() => render(state.root, state.windowId, state.context || {})));
-    }
-
-    function applyEditorZoom() {
-        const root = studioRoot();
-        if (!root) return;
-        root.style.setProperty('--cs-editor-font-size', clampEditorFontSize(state.editorFontSize) + 'px');
-        const target = state;
-        const refresh = () => {
-            if (isLiveInstance(target)) runWithInstance(target, refreshActiveEditorZoomLayout);
-        };
-        if (typeof window.requestAnimationFrame === 'function') {
-            window.requestAnimationFrame(refresh);
-        } else {
-            refresh();
-        }
-    }
-
-    function refreshActiveEditorZoomLayout() {
-        // IDE package 1A: both split panes can show different tabs, so every mounted editor is measured.
-        measureVisibleEditors();
-    }
-
-    function adjustEditorZoom(delta) {
-        const nextSize = clampEditorFontSize(state.editorFontSize + delta);
-        if (nextSize === state.editorFontSize) return;
-        state.editorFontSize = nextSize;
-        applyEditorZoom();
-        saveState();
-        renderWindowMenus();
-        renderStatus();
-    }
-
-    function resetEditorZoom() {
-        if (state.editorFontSize === DEFAULT_EDITOR_FONT_SIZE) return;
-        state.editorFontSize = DEFAULT_EDITOR_FONT_SIZE;
-        applyEditorZoom();
-        saveState();
-        renderWindowMenus();
-        renderStatus();
-    }
-
-    async function refreshFiles(path) {
-        const target = state;
-        if (!target) return;
-        const request = target.treeRequest = Symbol();
-        const nextPath = normalizeCodeStudioPath(path || WORKSPACE_ROOT);
-        if (state.currentPath !== nextPath) state.selectedDir = nextPath;
-        state.currentPath = nextPath;
-        try {
-            const result = await apiClient.files(nextPath);
-            if (!isLiveInstance(target) || target.treeRequest !== request) return;
-            runWithInstance(target, () => {
-                state.files = sortTreeEntries(result.files || []);
-                state.treeCache[nextPath] = state.files.slice();
-                renderSidebar();
-                renderStatus();
-            });
-        } catch (err) {
-            if (isLiveInstance(target) && target.treeRequest === request) {
-                runWithInstance(target, () => renderSidebar(err.message || String(err)));
-            }
-        }
-    }
-
-    function sortTreeEntries(entries) {
-        return (Array.isArray(entries) ? entries.slice() : []).sort((a, b) => {
-            if (a.type === b.type) return String(a.name || '').localeCompare(String(b.name || ''));
-            return a.type === 'directory' ? -1 : 1;
-        });
-    }
-
-    function targetDirectory() {
-        const current = normalizeCodeStudioPath(state.currentPath);
-        const selected = normalizeCodeStudioPath(state.selectedDir || current);
-        if (selected === current) return current;
-        if (!selected.startsWith(current + '/')) return current;
-        if (state.expandedDirs.has(selected) || state.treeCache[selected]) return selected;
-        return current;
-    }
-
-    async function reloadTreeDirectory(dir) {
-        const target = state;
-        if (!isLiveInstance(target)) return;
-        const path = normalizeCodeStudioPath(dir);
-        if (path === target.currentPath) {
-            await refreshFiles(path);
-            return;
-        }
-        try {
-            const result = await apiClient.files(path);
-            if (!isLiveInstance(target)) return;
-            runWithInstance(target, () => {
-                state.treeCache[path] = sortTreeEntries(result.files || []);
-                renderSidebar();
-            });
-        } catch (err) {
-            if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
-        }
-    }
-
-    async function revealInTree(path) {
-        const target = state;
-        if (!isLiveInstance(target)) return;
-        const filePath = normalizeCodeStudioPath(path);
-        const root = target.currentPath;
-        if (filePath === root || !filePath.startsWith(root + '/')) return;
-        const relative = filePath.slice(root.length + 1).split('/');
-        relative.pop();
-        let dir = root;
-        let changed = false;
-        for (const part of relative) {
-            dir += '/' + part;
-            if (!target.expandedDirs.has(dir)) {
-                target.expandedDirs.add(dir);
-                changed = true;
-            }
-            if (!target.treeCache[dir]) {
-                try {
-                    const result = await apiClient.files(dir);
-                    if (!isLiveInstance(target) || target.currentPath !== root) return;
-                    runWithInstance(target, () => { state.treeCache[dir] = sortTreeEntries(result.files || []); });
-                    changed = true;
-                } catch (_) {
-                    return;
-                }
-            }
-        }
-        if (!isLiveInstance(target)) return;
-        if (changed) runWithInstance(target, renderSidebar);
-        else runWithInstance(target, highlightActiveTreeRow);
     }
 
     async function confirmWindowClose(instance) {
@@ -1720,36 +1150,6 @@
         return true;
     }
 
-    function closeOtherTabs(index) {
-        const keep = state.openTabs[Number.isInteger(index) ? index : state.activeTabIndex];
-        if (!keep) return false;
-        return closeTabs(tab => tab !== keep && !tab.pinned);
-    }
-
-    function closeAllTabs() {
-        return closeTabs(tab => !tab.pinned);
-    }
-
-    function reorderTab(fromIndex, toIndex, insertBefore) {
-        if (fromIndex < 0 || fromIndex >= state.openTabs.length) return;
-        const tab = state.openTabs.splice(fromIndex, 1)[0];
-        let newIndex = toIndex;
-        if (fromIndex < toIndex) newIndex--;
-        if (!insertBefore) newIndex++;
-        const boundary = state.openTabs.filter(item => item.pinned).length;
-        newIndex = tab.pinned ? Math.max(0, Math.min(boundary, newIndex)) : Math.max(boundary, Math.min(state.openTabs.length, newIndex));
-        state.openTabs.splice(newIndex, 0, tab);
-        if (state.activeTabIndex === fromIndex) {
-            state.activeTabIndex = newIndex;
-        } else if (fromIndex < state.activeTabIndex && newIndex >= state.activeTabIndex) {
-            state.activeTabIndex--;
-        } else if (fromIndex > state.activeTabIndex && newIndex <= state.activeTabIndex) {
-            state.activeTabIndex++;
-        }
-        renderTabs();
-        saveState();
-    }
-
     function saveTab(target, tab) {
         if (!canWrite(target) || !tab || isVirtualTab(tab) || !target.openTabs.includes(tab) || tab.pathMutation) return Promise.resolve(false);
         const content = editorValue(tab);
@@ -1810,200 +1210,6 @@
         } finally {
             tabs.forEach(tab => { tab.pathMutation = false; });
         }
-    }
-
-    async function createNewFile() {
-        const target = state;
-        if (!canWrite(target)) return;
-        const directory = runWithInstance(target, targetDirectory);
-        const name = await promptValue(tr('codeStudio.newFile', 'New File'), 'main.go');
-        if (!name) return;
-        if (!canWrite(target)) return;
-        const path = joinPath(directory, name);
-        try {
-            await apiClient.writeFile(path, '', true);
-            if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
-            if (!canWrite(target)) return;
-            runWithInstance(target, () => { if (directory !== state.currentPath) state.expandedDirs.add(directory); });
-            await runAsyncStep(target, () => reloadTreeDirectory(directory));
-            if (!canWrite(target)) return;
-            await runAsyncStep(target, () => openFile(path));
-        } catch (err) {
-            if (isLiveInstance(target)) runWithInstance(target, () => {
-                showOperationError(err.status === 409
-                    ? new Error(tr('desktop.fm.paste_exists', undefined, { name })) : err);
-            });
-        }
-    }
-
-    async function createNewFolder() {
-        const target = state;
-        if (!canWrite(target)) return;
-        const directory = runWithInstance(target, targetDirectory);
-        const name = await promptValue(tr('codeStudio.newFolder', 'New Folder'), 'src');
-        if (!name) return;
-        if (!canWrite(target)) return;
-        try {
-            await apiClient.createDirectory(joinPath(directory, name));
-            if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
-            if (!canWrite(target)) return;
-            runWithInstance(target, () => { if (directory !== state.currentPath) state.expandedDirs.add(directory); });
-            await runAsyncStep(target, () => reloadTreeDirectory(directory));
-            if (!canWrite(target)) return;
-            runWithInstance(target, () => flashStatus(tr('codeStudio.newFolder', 'New Folder') + ': ' + name));
-        } catch (err) {
-            if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
-        }
-    }
-
-    async function renamePath(file) {
-        const target = state;
-        if (!canWrite(target)) return;
-        const name = await promptValue(tr('codeStudio.rename', 'Rename'), file.name);
-        if (!name || name === file.name) return;
-        if (!canWrite(target)) return;
-        const newPath = joinPath(parentPath(file.path), name);
-        try {
-            if (!await mutatePath(target, file, () => apiClient.renamePath(file.path, newPath))) return;
-        } catch (err) {
-            if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
-            return;
-        }
-        if (!canWrite(target)) return;
-        runWithInstance(target, () => {
-            updateTabPaths(file.path, newPath);
-            state.openTabs.forEach(tab => {
-                if (isVirtualTab(tab)) return;
-                if (tab.path === file.path) tab.path = newPath;
-                else if (file.type === 'directory' && tab.path.startsWith(file.path + '/')) {
-                    tab.path = newPath + tab.path.slice(file.path.length);
-                }
-            });
-            if (file.type === 'directory') {
-                Object.keys(state.treeCache).forEach(key => {
-                    if (key === file.path || key.startsWith(file.path + '/')) delete state.treeCache[key];
-                });
-                Array.from(state.expandedDirs).forEach(dir => {
-                    if (dir === file.path || dir.startsWith(file.path + '/')) {
-                        state.expandedDirs.delete(dir);
-                        state.expandedDirs.add(newPath + dir.slice(file.path.length));
-                    }
-                });
-                if (state.selectedDir === file.path) state.selectedDir = newPath;
-            }
-        });
-        await runAsyncStep(target, () => reloadTreeDirectory(parentPath(file.path)));
-        if (!canWrite(target)) return;
-        runWithInstance(target, () => {
-            renderTabs();
-            renderBreadcrumbs();
-            renderStatus();
-            saveState();
-        });
-    }
-
-    async function deletePath(file) {
-        const target = state;
-        if (!canWrite(target)) return;
-        const confirmed = await confirmValue(tr('codeStudio.deleteConfirm', 'Are you sure you want to delete {{name}}?', { name: file.name }));
-        if (!confirmed) return;
-        if (!canWrite(target)) return;
-        try {
-            if (!await mutatePath(target, file, () => apiClient.deletePath(file.path))) return;
-        } catch (err) {
-            if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
-            return;
-        }
-        if (!canWrite(target)) return;
-        runWithInstance(target, () => {
-            const removedTabs = state.openTabs.filter(tab => tab.path === file.path || tab.path.startsWith(file.path + '/'));
-            forgetTabLocations(removedTabs);
-            updateTabPaths(file.path);
-            const keep = activeTab();
-            removedTabs.forEach(tab => destroyTabView(tab, true));
-            state.openTabs = state.openTabs.filter(tab => !removedTabs.includes(tab));
-            if (state.openTabs.includes(keep)) state.activeTabIndex = state.openTabs.indexOf(keep);
-            if (state.activeTabIndex >= state.openTabs.length) state.activeTabIndex = state.openTabs.length - 1;
-            Object.keys(state.treeCache).forEach(key => {
-                if (key === file.path || key.startsWith(file.path + '/')) delete state.treeCache[key];
-            });
-            Array.from(state.expandedDirs).forEach(dir => {
-                if (dir === file.path || dir.startsWith(file.path + '/')) state.expandedDirs.delete(dir);
-            });
-            if (state.selectedDir === file.path || state.selectedDir.startsWith(file.path + '/')) state.selectedDir = parentPath(file.path);
-        });
-        await runAsyncStep(target, () => reloadTreeDirectory(parentPath(file.path)));
-        if (!canWrite(target)) return;
-        runWithInstance(target, () => {
-            renderTabs();
-            renderBreadcrumbs();
-            renderEditor();
-            renderStatus();
-            saveState();
-        });
-    }
-
-    function downloadFile(file) {
-        if (!file || file.type !== 'file') return;
-        const target = state;
-        const ctx = target && target.context || {};
-        if (typeof ctx.exportDesktopFile === 'function') {
-            ctx.exportDesktopFile({
-                path: file.path,
-                name: file.name || baseName(file.path),
-                url: workspaceURL('/api/code-studio/download?path=' + encodeURIComponent(file.path))
-            }).catch(err => {
-                if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
-            });
-            return;
-        }
-        window.location.href = workspaceURL('/api/code-studio/download?path=' + encodeURIComponent(file.path));
-    }
-
-    async function uploadFile() {
-        const target = state;
-        if (!canWrite(target)) return;
-        const ctx = target.context || {};
-        const directory = runWithInstance(target, targetDirectory);
-        if (typeof ctx.importFilesFromHost === 'function') {
-            const result = await ctx.importFilesFromHost({
-                path: directory,
-                multiple: true,
-                uploadURL: workspaceURL('/api/code-studio/upload')
-            });
-            if (result && !result.canceled && isLiveInstance(target)) {
-                runWithInstance(target, scheduleGitRefresh);
-                await runAsyncStep(target, () => reloadTreeDirectory(directory));
-            }
-            return;
-        }
-        const dialogs = window.AuraDesktopFileDialogs;
-        const upload = bind(async (files) => {
-            const target = state;
-            if (!canWrite(target)) return;
-            if (!files.length) return;
-            try {
-                for (const file of files) {
-                    if (!canWrite(target)) return;
-                    await apiClient.uploadFile(directory, file);
-                    if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
-                    if (!canWrite(target)) return;
-                }
-                await runAsyncStep(target, () => reloadTreeDirectory(directory));
-            } catch (err) {
-                if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
-            }
-        });
-        if (dialogs && typeof dialogs.pickFiles === 'function') {
-            const picked = await dialogs.pickFiles({ multiple: true, app: 'code-studio', initialPath: 'Documents' });
-            if (picked && picked.length) await upload(picked);
-            return;
-        }
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.multiple = true;
-        input.addEventListener('change', () => upload(Array.from(input.files || [])), { once: true });
-        input.click();
     }
 
     async function openFileFromDialog() {
@@ -2112,52 +1318,6 @@
         scheduleTerminalFit();
         const tab = activeTab();
         if (tab && tab.view && typeof tab.view.focus === 'function') tab.view.focus();
-    }
-
-    function wireSidebarResize() {
-        const handle = shellPart('[data-sidebar-resize]');
-        if (!handle) return;
-        let startX = 0;
-        let startWidth = 0;
-        const onPointerDown = bind(event => {
-            event.preventDefault();
-            event.stopPropagation();
-            const root = studioRoot();
-            if (!root) return;
-            startWidth = parseInt(root.style.getPropertyValue('--cs-sidebar-width')) || state.sidebarWidth || 280;
-            startX = event.clientX;
-            handle.classList.add('dragging');
-            handle.setPointerCapture(event.pointerId);
-            handle.addEventListener('pointermove', onPointerMove);
-            handle.addEventListener('pointerup', onPointerUp);
-            handle.addEventListener('pointercancel', onPointerUp);
-        });
-        const onPointerMove = bind(event => {
-            const delta = event.clientX - startX;
-            const newWidth = Math.max(180, Math.min(500, startWidth + delta));
-            const root = studioRoot();
-            if (root) root.style.setProperty('--cs-sidebar-width', newWidth + 'px');
-            state.sidebarWidth = newWidth;
-        });
-        const onPointerUp = bind(event => {
-            handle.classList.remove('dragging');
-            handle.releasePointerCapture(event.pointerId);
-            handle.removeEventListener('pointermove', onPointerMove);
-            handle.removeEventListener('pointerup', onPointerUp);
-            handle.removeEventListener('pointercancel', onPointerUp);
-            saveState();
-        });
-        handle.addEventListener('pointerdown', onPointerDown);
-    }
-
-    function writeTerminalLine(line, session = activeTerminalSession()) {
-        if (session && !state.terminalSessions.includes(session)) return;
-        if (session && session.term) {
-            String(line || '').split('\n').forEach(part => session.term.writeln(part));
-            return;
-        }
-        const screen = state.root.querySelector('[data-terminal-screen]');
-        if (screen) screen.textContent += String(line || '') + '\n';
     }
 
     function showOperationError(err) {
@@ -2321,23 +1481,6 @@
         return String(path || '').split('/').filter(Boolean).pop() || WORKSPACE_ROOT;
     }
 
-    function cursorPositionText(tab) {
-        if (!tab || !tab.view) return '';
-        let line = 1, col = 1;
-        if (tab.view.state && tab.view.state.doc) {
-            const head = tab.view.state.selection.main.head;
-            const ln = tab.view.state.doc.lineAt(head);
-            line = ln.number;
-            col = head - ln.from + 1;
-        } else if (tab.view.textarea) {
-            const value = tab.view.textarea.value.slice(0, tab.view.textarea.selectionStart || 0);
-            const lines = value.split('\n');
-            line = lines.length;
-            col = lines[lines.length - 1].length + 1;
-        }
-        return tr('codeStudio.cursorPosition', undefined, { line, column: col });
-    }
-
     function formatBytes(size) {
         const n = Number(size || 0);
         if (n < 1024) return tr('desktop.bytes', undefined, { count: n });
@@ -2347,39 +1490,17 @@
         return tr('desktop.tib', undefined, { count: (n / (1024 * 1024 * 1024 * 1024)).toFixed(1) });
     }
 
-    function codeStudioCursor() {
-        const tab = activeTab();
-        const view = focusedEditorView(tab);
-        if (!view) return { line: 0, column: 0 };
-        if (view.state && view.state.doc) {
-            const head = view.state.selection.main.head;
-            const line = view.state.doc.lineAt(head);
-            return { line: line.number, column: head - line.from + 1 };
-        }
-        if (view.textarea) {
-            const value = view.textarea.value.slice(0, view.textarea.selectionStart || 0);
-            const lines = value.split('\n');
-            return { line: lines.length, column: lines[lines.length - 1].length + 1 };
-        }
-        return { line: 0, column: 0 };
+    function runOnWindow(windowId, fn) {
+        const instance = windowId ? instances.get(windowId) : currentInstance();
+        if (!instance) return undefined;
+        latestWindowId = instance.windowId;
+        return runWithInstance(instance, fn);
     }
 
-    function codeStudioSelection() {
-        const tab = activeTab();
-        const view = focusedEditorView(tab);
-        if (!view) return { text: '' };
-        if (view.state && view.state.doc) {
-            const range = view.state.selection.main;
-            if (range.empty) return { text: '' };
-            return { text: view.state.doc.sliceString(range.from, range.to), from: range.from, to: range.to };
-        }
-        if (view.textarea) {
-            const start = view.textarea.selectionStart || 0;
-            const end = view.textarea.selectionEnd || 0;
-            return { text: start === end ? '' : view.textarea.value.slice(start, end), from: start, to: end };
-        }
-        return { text: '' };
-    }
+;
+/* ui/js/desktop/apps/code-studio/dialogs.js */
+    // Small shared dialogs: prompt, confirmation, the context menu of tabs and tree, and the focus trap they use.
+    // They are mounted on document.body and close with their window.
 
     function promptValue(title, value) {
         return new Promise(resolve => {
@@ -2475,11 +1596,99 @@
         });
     }
 
-    function runOnWindow(windowId, fn) {
-        const instance = windowId ? instances.get(windowId) : currentInstance();
-        if (!instance) return undefined;
-        latestWindowId = instance.windowId;
-        return runWithInstance(instance, fn);
+    function trapDialogFocus(overlay) {
+        const previous = document.activeElement;
+        const onKey = event => {
+            if (event.key !== 'Tab') return;
+            const controls = Array.from(overlay.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]'));
+            if (!controls.length) return;
+            const index = controls.indexOf(document.activeElement);
+            if (event.shiftKey && index <= 0 || !event.shiftKey && index === controls.length - 1) {
+                event.preventDefault();
+                controls[event.shiftKey ? controls.length - 1 : 0].focus();
+            }
+            event.stopPropagation();
+        };
+        overlay.addEventListener('keydown', onKey);
+        return () => {
+            overlay.removeEventListener('keydown', onKey);
+            if (previous && previous.isConnected && (overlay.contains(document.activeElement) || document.activeElement === document.body)) previous.focus();
+        };
+    }
+
+    function showStudioContextMenu(x, y, items) {
+        const ctx = state && state.context || {};
+        const visible = (items || []).filter(item => item && !item.hidden).map(item => ({ ...item, disabled: !!item.disabled || policyDisables(item.id) }));
+        if (!visible.length) return;
+        if (typeof ctx.showContextMenu === 'function') {
+            ctx.showContextMenu(x, y, visible);
+            return;
+        }
+        document.querySelectorAll('.cs-context-menu').forEach(menu => {
+            if (typeof menu.__codeStudioCleanup === 'function') menu.__codeStudioCleanup();
+            else menu.remove();
+        });
+        const instance = state;
+        const menu = document.createElement('div');
+        menu.className = 'cs-context-menu';
+        menu.setAttribute('role', 'menu');
+        menu.innerHTML = visible.map((item, index) => item.separator
+            ? '<div class="cs-context-separator" role="separator"></div>'
+            : `<button type="button" role="menuitem" data-context-index="${index}"${item.disabled ? ' disabled' : ''}>${buttonIcon(item.icon || 'tools', '')}<span>${esc(item.label || '')}</span>${item.shortcut ? `<kbd>${esc(item.shortcut)}</kbd>` : ''}</button>`).join('');
+        document.body.appendChild(menu);
+        const rect = menu.getBoundingClientRect();
+        menu.style.left = Math.max(8, Math.min(x, window.innerWidth - rect.width - 8)) + 'px';
+        menu.style.top = Math.max(8, Math.min(y, window.innerHeight - rect.height - 8)) + 'px';
+        let closed = false;
+        let boundClose = null;
+        let unregister = () => {};
+        const onKey = event => { if (event.key === 'Escape') cleanupMenu(); };
+        const cleanupMenu = () => {
+            if (closed) return;
+            closed = true;
+            unregister();
+            if (boundClose) document.removeEventListener('mousedown', boundClose);
+            document.removeEventListener('keydown', onKey);
+            menu.remove();
+        };
+        menu.__codeStudioCleanup = cleanupMenu;
+        runWithInstance(instance, () => {
+            unregister = registerDisposer(cleanupMenu);
+        });
+        menu.querySelectorAll('[data-context-index]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const item = visible[Number(btn.dataset.contextIndex)];
+                cleanupMenu();
+                if (item && typeof item.action === 'function') item.action();
+            });
+        });
+        setTimeout(() => {
+            if (closed) return;
+            boundClose = event => { if (!menu.contains(event.target)) cleanupMenu(); };
+            document.addEventListener('mousedown', boundClose);
+            document.addEventListener('keydown', onKey);
+        }, 0);
+    }
+
+    function copyTextToClipboard(text) {
+        const value = String(text || '');
+        const done = () => flashStatus(tr('desktop.copied', 'Copied'));
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(value).then(bind(done)).catch(() => {});
+            return;
+        }
+        try {
+            const area = document.createElement('textarea');
+            area.value = value;
+            area.setAttribute('readonly', '');
+            area.style.position = 'fixed';
+            area.style.opacity = '0';
+            document.body.appendChild(area);
+            area.select();
+            document.execCommand('copy');
+            area.remove();
+            done();
+        } catch (_) {}
     }
 
 ;
@@ -2855,99 +2064,276 @@
         results.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
     }
 
+    function renderTabs() {
+        const tabs = shellPart('[data-tabs]');
+        if (!tabs) return;
+        const signature = JSON.stringify([state.activeTabIndex, state.readOnly, state.openTabs.map(tab => [tab.path, tab.kind, !!tab.modified, !!tab.pinned])]);
+        if (tabs.dataset.signature === signature) return;
+        tabs.dataset.signature = signature;
+        const contexts = tabContexts();
+        tabs.innerHTML = state.openTabs.length ? state.openTabs.map((tab, index) => `
+            <button type="button" class="cs-tab ${index === state.activeTabIndex ? 'active' : ''}${tab.modified ? ' modified' : ''}${tab.pinned ? ' pinned' : ''}" data-tab="${index}" draggable="true" role="tab" tabindex="${index === state.activeTabIndex ? 0 : -1}" aria-selected="${index === state.activeTabIndex ? 'true' : 'false'}" title="${esc(tab.path)}${tab.modified ? ' \u2022 ' + esc(tr('codeStudio.unsavedChanges', 'Unsaved changes')) : ''}">
+                ${tab.pinned ? `<span class="cs-tab-pin" title="${esc(pinTabLabel(tab))}">${buttonIcon('tab-pin', '')}</span>` : ''}
+                <span class="cs-tab-name">${esc(studioTabLabel(tab))}</span>
+                ${contexts.has(tab) ? `<small class="cs-tab-context">${esc(contexts.get(tab))}</small>` : ''}
+                ${tab.modified ? '<span class="cs-tab-modified"></span>' : ''}
+                <span class="cs-tab-close" data-close="${index}" title="${esc(tr('codeStudio.closeTab', 'Close tab'))}">${iconMarkup('x', 'X', 'cs-tab-close-icon', 12)}</span>
+            </button>`).join('') : `<div class="cs-tabs-empty">${esc(tr('codeStudio.noFiles', 'No files open'))}</div>`;
+        tabs.querySelectorAll('[data-tab]').forEach(btn => {
+            btn.addEventListener('click', bind(event => {
+                if (event.target.closest('[data-close]')) return;
+                const tab = state.openTabs[Number(btn.dataset.tab)];
+                if (event.target.closest('.cs-tab-pin')) toggleTabPin(tab);
+                else selectOpenTab(tab);
+            }));
+            btn.addEventListener('auxclick', bind(event => {
+                if (event.button !== 1) return;
+                event.preventDefault();
+                closeTab(Number(btn.dataset.tab));
+            }));
+            btn.addEventListener('contextmenu', bind(event => {
+                event.preventDefault();
+                event.stopPropagation();
+                showTabContextMenu(Number(btn.dataset.tab), event.clientX, event.clientY);
+            }));
+            btn.addEventListener('dragstart', bind(event => {
+                event.dataTransfer.setData('text/plain', btn.dataset.tab);
+                event.dataTransfer.effectAllowed = 'move';
+                btn.classList.add('dragging');
+            }));
+            btn.addEventListener('dragend', bind(() => btn.classList.remove('dragging')));
+            btn.addEventListener('dragover', bind(event => {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+                const rect = btn.getBoundingClientRect();
+                const mid = rect.left + rect.width / 2;
+                btn.classList.toggle('drag-over-left', event.clientX < mid);
+                btn.classList.toggle('drag-over-right', event.clientX >= mid);
+            }));
+            btn.addEventListener('dragleave', bind(() => {
+                btn.classList.remove('drag-over-left', 'drag-over-right');
+            }));
+            btn.addEventListener('drop', bind(event => {
+                event.preventDefault();
+                btn.classList.remove('drag-over-left', 'drag-over-right');
+                const fromIndex = Number(event.dataTransfer.getData('text/plain'));
+                const toIndex = Number(btn.dataset.tab);
+                if (isNaN(fromIndex) || isNaN(toIndex) || fromIndex === toIndex) return;
+                const rect = btn.getBoundingClientRect();
+                const insertBefore = event.clientX < rect.left + rect.width / 2;
+                reorderTab(fromIndex, toIndex, insertBefore);
+            }));
+        });
+        tabs.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', bind(event => {
+            event.stopPropagation();
+            closeTab(Number(btn.dataset.close));
+        })));
+        revealActiveTab(tabs);
+        updateTabNavigation();
+        renderTabPicker();
+        renderWindowMenus();
+        highlightActiveTreeRow();
+        updateToolbarTitle();
+        updatePolicyControls();
+        updateSuggestionStatus();
+        previewAfterTabs(); // Plan B: dirty hint and eye state
+    }
+
+    function showTabContextMenu(index, x, y) {
+        const tab = state.openTabs[index];
+        if (!tab) return;
+        const items = [
+            { id: 'pin-tab', label: pinTabLabel(tab), icon: 'pin', hidden: !isSourceTab(tab), action: bind(() => toggleTabPin(tab)) },
+            { id: 'close', label: tr('codeStudio.closeTab', 'Close tab'), icon: 'x', action: bind(() => closeTab(state.openTabs.indexOf(tab))) },
+            { id: 'close-others', label: tr('codeStudio.closeOthers', 'Close others'), icon: 'x', disabled: !state.openTabs.some(other => other !== tab && !other.pinned), action: bind(() => closeOtherTabs(state.openTabs.indexOf(tab))) },
+            { id: 'close-saved', label: tr('codeStudio.closeSavedTabs', 'Close saved tabs'), icon: 'x', disabled: !state.openTabs.some(canCloseSavedTab), action: bind(closeSavedTabs) },
+            { id: 'close-all', label: closeAllLabel(), icon: 'x', disabled: !state.openTabs.some(item => !item.pinned), action: bind(closeAllTabs) },
+            { id: 'reopen-tab', label: tr('codeStudio.reopenTab', 'Reopen closed tab'), icon: 'clock', shortcut: 'Alt+Shift+T', disabled: !state.tabNavigation.closed.length, action: bind(() => reopenClosedTab()) },
+            { separator: true },
+            { id: 'save', label: tr('codeStudio.save', 'Save'), icon: 'save', shortcut: 'Ctrl+S', disabled: !tab.modified, action: bind(() => { activateTab(index); saveCurrentFile(); }) },
+            { id: 'copy-path', label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy', action: bind(() => copyTextToClipboard(tab.path)) },
+            { separator: true },
+            { id: 'open-to-side', label: tr('codeStudio.openToSide', 'Open to the Side'), icon: 'columns', hidden: !isSourceTab(tab), action: bind(() => openToSide(tab.path)) }, // IDE package 1A
+            { id: 'split-right', label: tr('codeStudio.splitRight', 'Split Right'), icon: 'columns', checked: state.splitMode === 'right', action: bind(() => { activateTab(index); splitEditor('right'); }) },
+            { id: 'split-down', label: tr('codeStudio.splitDown', 'Split Down'), icon: 'layout', checked: state.splitMode === 'down', action: bind(() => { activateTab(index); splitEditor('down'); }) }
+        ];
+        showStudioContextMenu(x, y, items);
+    }
+
+    function closeOtherTabs(index) {
+        const keep = state.openTabs[Number.isInteger(index) ? index : state.activeTabIndex];
+        if (!keep) return false;
+        return closeTabs(tab => tab !== keep && !tab.pinned);
+    }
+
+    function closeAllTabs() {
+        return closeTabs(tab => !tab.pinned);
+    }
+
+    function reorderTab(fromIndex, toIndex, insertBefore) {
+        if (fromIndex < 0 || fromIndex >= state.openTabs.length) return;
+        const tab = state.openTabs.splice(fromIndex, 1)[0];
+        let newIndex = toIndex;
+        if (fromIndex < toIndex) newIndex--;
+        if (!insertBefore) newIndex++;
+        const boundary = state.openTabs.filter(item => item.pinned).length;
+        newIndex = tab.pinned ? Math.max(0, Math.min(boundary, newIndex)) : Math.max(boundary, Math.min(state.openTabs.length, newIndex));
+        state.openTabs.splice(newIndex, 0, tab);
+        if (state.activeTabIndex === fromIndex) {
+            state.activeTabIndex = newIndex;
+        } else if (fromIndex < state.activeTabIndex && newIndex >= state.activeTabIndex) {
+            state.activeTabIndex--;
+        } else if (fromIndex > state.activeTabIndex && newIndex <= state.activeTabIndex) {
+            state.activeTabIndex++;
+        }
+        renderTabs();
+        saveState();
+    }
+
 ;
-/* ui/js/desktop/apps/code-studio/sidebar.js */
-    function renderSidebar(errorMessage) {
-        const sidebar = shellPart('[data-sidebar]');
-        if (!sidebar) return;
-        if (!errorMessage && state.sidebarView === 'outline') {
-            renderOutline();
+/* ui/js/desktop/apps/code-studio/breadcrumbs.js */
+    // Breadcrumb bar above the editor: the folders of the active file, each one opens in the Explorer.
+
+    function renderBreadcrumbs() {
+        renderBreadcrumbsBase();
+        previewAfterBreadcrumbs(); // Plan B: eye button, follow mode and dirty hint
+    }
+
+    function renderBreadcrumbsBase() {
+        const bar = shellPart('[data-breadcrumbs]');
+        if (!bar) return;
+        const tab = activeTab();
+        if (!tab || tab.kind === 'commit') {
+            bar.innerHTML = '';
             return;
         }
-        const focused = document.activeElement && sidebar.contains(document.activeElement)
-            ? (document.activeElement.closest('[data-file-path]') || {}).dataset
-            : null;
-        const focusedPath = focused ? focused.filePath : '';
-        const switcherFocused = !!document.activeElement && sidebar.contains(document.activeElement) && document.activeElement.matches('[data-ws-switcher]');
-        const refocusSwitcher = () => { if (switcherFocused) { const button = sidebar.querySelector('[data-ws-switcher]'); if (button) button.focus(); } };
-        if (errorMessage) {
-            sidebar.innerHTML = `${sidebarHeadMarkup()}
-                <div class="code-studio-error compact">${esc(errorMessage)}</div>
-                <div class="cs-sidebar-resize" data-sidebar-resize></div>`;
-            wireSidebarHead(sidebar);
-            wireSidebarResize();
-            refocusSwitcher();
+        const relPath = tab.path.replace(WORKSPACE_ROOT + '/', '').replace(WORKSPACE_ROOT, '');
+        if (!relPath) {
+            bar.innerHTML = `<span class="cs-breadcrumb-item current">${esc(tr('codeStudio.workspaceRoot', 'Workspace'))}</span>`;
             return;
         }
-        const rows = state.files.length
-            ? state.files.map(file => treeItemRow(file, 0)).join('')
-            : `<div class="cs-tree-empty">${esc(tr('codeStudio.emptyFolder', 'Empty folder'))}</div>`;
-        sidebar.innerHTML = `${sidebarHeadMarkup()}<div class="cs-file-tree" data-file-tree role="tree" aria-label="${esc(tr('codeStudio.explorer', 'Explorer'))}">${rows}</div>
-        <div class="cs-sidebar-resize" data-sidebar-resize></div>`;
-        wireSidebarHead(sidebar);
-        wireSidebarTreeEvents(sidebar);
-        wireSidebarDragDrop(sidebar);
-        wireSidebarResize();
-        refocusSwitcher();
-        if (focusedPath) {
-            const row = sidebar.querySelector(`.cs-tree-item[data-file-path="${cssEscape(focusedPath)}"]`);
-            if (row) row.focus();
+        const parts = relPath.split('/').filter(Boolean);
+        const items = [];
+        items.push(`<button type="button" class="cs-breadcrumb-item" data-bc-path="${esc(WORKSPACE_ROOT)}">${esc(tr('codeStudio.workspaceRoot', 'Workspace'))}</button>`);
+        let buildPath = WORKSPACE_ROOT;
+        parts.forEach((part, i) => {
+            buildPath += '/' + part;
+            const isLast = i === parts.length - 1;
+            items.push(`<span class="cs-breadcrumb-sep">\u203a</span>`);
+            if (isLast) {
+                items.push(`<span class="cs-breadcrumb-item current">${esc(part)}</span>`);
+            } else {
+                items.push(`<button type="button" class="cs-breadcrumb-item" data-bc-path="${esc(buildPath)}">${esc(part)}</button>`);
+            }
+        });
+        bar.innerHTML = items.join('');
+        bar.querySelectorAll('[data-bc-path]').forEach(btn => {
+            btn.addEventListener('click', bind(() => {
+                const path = btn.dataset.bcPath;
+                if (path === WORKSPACE_ROOT) refreshFiles(WORKSPACE_ROOT);
+                else refreshFiles(path);
+            }));
+        });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/file-tree.js */
+    // Explorer tree: loading folders, the rows, the full keyboard path, drag and drop and the row menu.
+
+    async function refreshFiles(path) {
+        const target = state;
+        if (!target) return;
+        const request = target.treeRequest = Symbol();
+        const nextPath = normalizeCodeStudioPath(path || WORKSPACE_ROOT);
+        if (state.currentPath !== nextPath) state.selectedDir = nextPath;
+        state.currentPath = nextPath;
+        try {
+            const result = await apiClient.files(nextPath);
+            if (!isLiveInstance(target) || target.treeRequest !== request) return;
+            runWithInstance(target, () => {
+                state.files = sortTreeEntries(result.files || []);
+                state.treeCache[nextPath] = state.files.slice();
+                renderSidebar();
+                renderStatus();
+            });
+        } catch (err) {
+            if (isLiveInstance(target) && target.treeRequest === request) {
+                runWithInstance(target, () => renderSidebar(err.message || String(err)));
+            }
         }
+    }
+
+    function sortTreeEntries(entries) {
+        return (Array.isArray(entries) ? entries.slice() : []).sort((a, b) => {
+            if (a.type === b.type) return String(a.name || '').localeCompare(String(b.name || ''));
+            return a.type === 'directory' ? -1 : 1;
+        });
+    }
+
+    function targetDirectory() {
+        const current = normalizeCodeStudioPath(state.currentPath);
+        const selected = normalizeCodeStudioPath(state.selectedDir || current);
+        if (selected === current) return current;
+        if (!selected.startsWith(current + '/')) return current;
+        if (state.expandedDirs.has(selected) || state.treeCache[selected]) return selected;
+        return current;
+    }
+
+    async function reloadTreeDirectory(dir) {
+        const target = state;
+        if (!isLiveInstance(target)) return;
+        const path = normalizeCodeStudioPath(dir);
+        if (path === target.currentPath) {
+            await refreshFiles(path);
+            return;
+        }
+        try {
+            const result = await apiClient.files(path);
+            if (!isLiveInstance(target)) return;
+            runWithInstance(target, () => {
+                state.treeCache[path] = sortTreeEntries(result.files || []);
+                renderSidebar();
+            });
+        } catch (err) {
+            if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
+        }
+    }
+
+    async function revealInTree(path) {
+        const target = state;
+        if (!isLiveInstance(target)) return;
+        const filePath = normalizeCodeStudioPath(path);
+        const root = target.currentPath;
+        if (filePath === root || !filePath.startsWith(root + '/')) return;
+        const relative = filePath.slice(root.length + 1).split('/');
+        relative.pop();
+        let dir = root;
+        let changed = false;
+        for (const part of relative) {
+            dir += '/' + part;
+            if (!target.expandedDirs.has(dir)) {
+                target.expandedDirs.add(dir);
+                changed = true;
+            }
+            if (!target.treeCache[dir]) {
+                try {
+                    const result = await apiClient.files(dir);
+                    if (!isLiveInstance(target) || target.currentPath !== root) return;
+                    runWithInstance(target, () => { state.treeCache[dir] = sortTreeEntries(result.files || []); });
+                    changed = true;
+                } catch (_) {
+                    return;
+                }
+            }
+        }
+        if (!isLiveInstance(target)) return;
+        if (changed) runWithInstance(target, renderSidebar);
+        else runWithInstance(target, highlightActiveTreeRow);
     }
 
     function cssEscape(value) {
         if (window.CSS && typeof window.CSS.escape === 'function') return window.CSS.escape(String(value));
         return String(value).replace(/["\\]/g, '\\$&');
-    }
-
-    function sidebarHeadMarkup() {
-        const segments = codeStudioDesktopPath(state.currentPath).split('/').filter(Boolean);
-        let buildPath = WORKSPACE_ROOT;
-        // Plan C: in an SSH workspace the root crumb shows the remote folder name; the switcher sits on top.
-        const rootTitle = workspaceIsRemote() ? workspaceHostLabel() + ':' + activeWorkspace().root : WORKSPACE_ROOT;
-        const crumbs = [`<button type="button" class="cs-sidebar-crumb${segments.length ? '' : ' current'}" data-sidebar-nav="${esc(WORKSPACE_ROOT)}" title="${esc(rootTitle)}">${iconMarkup('home', 'W', 'cs-sidebar-crumb-icon', 13)}<span>${esc(workspaceRootCrumbLabel())}</span></button>`];
-        segments.forEach((segment, index) => {
-            buildPath += '/' + segment;
-            crumbs.push('<span class="cs-sidebar-crumb-sep">\u203a</span>');
-            crumbs.push(index === segments.length - 1
-                ? `<span class="cs-sidebar-crumb current" title="${esc(buildPath)}">${esc(segment)}</span>`
-                : `<button type="button" class="cs-sidebar-crumb" data-sidebar-nav="${esc(buildPath)}" title="${esc(buildPath)}">${esc(segment)}</button>`);
-        });
-        return `<div class="cs-sidebar-head">${workspaceSwitcherMarkup()}
-            <div class="cs-sidebar-title">
-                <strong>${esc(tr('codeStudio.explorer', 'Explorer'))}</strong>
-                <span class="cs-sidebar-tools">
-                    <button type="button" class="cs-sidebar-tool" data-sidebar-tool="new-file" title="${esc(tr('codeStudio.newFile', 'New File'))}">${iconMarkup('file-plus', '+', 'cs-sidebar-tool-icon', 14)}</button>
-                    <button type="button" class="cs-sidebar-tool" data-sidebar-tool="new-folder" title="${esc(tr('codeStudio.newFolder', 'New Folder'))}">${iconMarkup('folder-plus', '+', 'cs-sidebar-tool-icon', 14)}</button>
-                    <button type="button" class="cs-sidebar-tool" data-sidebar-tool="collapse" title="${esc(tr('codeStudio.collapseAll', 'Collapse all'))}">${iconMarkup('chevron-up', '^', 'cs-sidebar-tool-icon', 14)}</button>
-                    <button type="button" class="cs-sidebar-tool" data-sidebar-tool="refresh" title="${esc(tr('codeStudio.refresh', 'Refresh'))}">${iconMarkup('refresh', 'R', 'cs-sidebar-tool-icon', 14)}</button>
-                </span>
-            </div>
-            <div class="cs-sidebar-path" data-sidebar-path>${crumbs.join('')}</div>
-        </div>`;
-    }
-
-    function wireSidebarHead(sidebar) {
-        updatePolicyControls();
-        wireWorkspaceSwitcher(sidebar); // Plan C
-        sidebar.querySelectorAll('[data-sidebar-nav]').forEach(btn => {
-            btn.addEventListener('click', bind(() => refreshFiles(btn.dataset.sidebarNav)));
-        });
-        sidebar.querySelectorAll('[data-sidebar-tool]').forEach(btn => {
-            btn.addEventListener('click', bind(() => {
-                const tool = btn.dataset.sidebarTool;
-                if (tool === 'new-file') createNewFile();
-                else if (tool === 'new-folder') createNewFolder();
-                else if (tool === 'collapse') collapseAllDirectories();
-                else if (tool === 'refresh') refreshFiles(state.currentPath);
-            }));
-        });
-    }
-
-    function collapseAllDirectories() {
-        state.expandedDirs.clear();
-        state.selectedDir = state.currentPath;
-        renderSidebar();
     }
 
     function treeItemRow(file, depth) {
@@ -3021,6 +2407,12 @@
         } else {
             renderSidebar();
         }
+    }
+
+    function collapseAllDirectories() {
+        state.expandedDirs.clear();
+        state.selectedDir = state.currentPath;
+        renderSidebar();
     }
 
     function activateTreeRow(row) {
@@ -3247,6 +2639,93 @@
         });
     }
 
+;
+/* ui/js/desktop/apps/code-studio/files-view.js */
+    // Explorer view: head with path and tools, the sidebar around the tree, the activity bar, and the file actions
+    // (new file and folder, rename, delete, upload, download) those tools and the tree menu call.
+
+    function renderSidebar(errorMessage) {
+        const sidebar = shellPart('[data-sidebar]');
+        if (!sidebar) return;
+        if (!errorMessage && state.sidebarView === 'outline') {
+            renderOutline();
+            return;
+        }
+        const focused = document.activeElement && sidebar.contains(document.activeElement)
+            ? (document.activeElement.closest('[data-file-path]') || {}).dataset
+            : null;
+        const focusedPath = focused ? focused.filePath : '';
+        const switcherFocused = !!document.activeElement && sidebar.contains(document.activeElement) && document.activeElement.matches('[data-ws-switcher]');
+        const refocusSwitcher = () => { if (switcherFocused) { const button = sidebar.querySelector('[data-ws-switcher]'); if (button) button.focus(); } };
+        if (errorMessage) {
+            sidebar.innerHTML = `${sidebarHeadMarkup()}
+                <div class="code-studio-error compact">${esc(errorMessage)}</div>
+                <div class="cs-sidebar-resize" data-sidebar-resize></div>`;
+            wireSidebarHead(sidebar);
+            wireSidebarResize();
+            refocusSwitcher();
+            return;
+        }
+        const rows = state.files.length
+            ? state.files.map(file => treeItemRow(file, 0)).join('')
+            : `<div class="cs-tree-empty">${esc(tr('codeStudio.emptyFolder', 'Empty folder'))}</div>`;
+        sidebar.innerHTML = `${sidebarHeadMarkup()}<div class="cs-file-tree" data-file-tree role="tree" aria-label="${esc(tr('codeStudio.explorer', 'Explorer'))}">${rows}</div>
+        <div class="cs-sidebar-resize" data-sidebar-resize></div>`;
+        wireSidebarHead(sidebar);
+        wireSidebarTreeEvents(sidebar);
+        wireSidebarDragDrop(sidebar);
+        wireSidebarResize();
+        refocusSwitcher();
+        if (focusedPath) {
+            const row = sidebar.querySelector(`.cs-tree-item[data-file-path="${cssEscape(focusedPath)}"]`);
+            if (row) row.focus();
+        }
+    }
+
+    function sidebarHeadMarkup() {
+        const segments = codeStudioDesktopPath(state.currentPath).split('/').filter(Boolean);
+        let buildPath = WORKSPACE_ROOT;
+        // Plan C: in an SSH workspace the root crumb shows the remote folder name; the switcher sits on top.
+        const rootTitle = workspaceIsRemote() ? workspaceHostLabel() + ':' + activeWorkspace().root : WORKSPACE_ROOT;
+        const crumbs = [`<button type="button" class="cs-sidebar-crumb${segments.length ? '' : ' current'}" data-sidebar-nav="${esc(WORKSPACE_ROOT)}" title="${esc(rootTitle)}">${iconMarkup('home', 'W', 'cs-sidebar-crumb-icon', 13)}<span>${esc(workspaceRootCrumbLabel())}</span></button>`];
+        segments.forEach((segment, index) => {
+            buildPath += '/' + segment;
+            crumbs.push('<span class="cs-sidebar-crumb-sep">\u203a</span>');
+            crumbs.push(index === segments.length - 1
+                ? `<span class="cs-sidebar-crumb current" title="${esc(buildPath)}">${esc(segment)}</span>`
+                : `<button type="button" class="cs-sidebar-crumb" data-sidebar-nav="${esc(buildPath)}" title="${esc(buildPath)}">${esc(segment)}</button>`);
+        });
+        return `<div class="cs-sidebar-head">${workspaceSwitcherMarkup()}
+            <div class="cs-sidebar-title">
+                <strong>${esc(tr('codeStudio.explorer', 'Explorer'))}</strong>
+                <span class="cs-sidebar-tools">
+                    <button type="button" class="cs-sidebar-tool" data-sidebar-tool="new-file" title="${esc(tr('codeStudio.newFile', 'New File'))}">${iconMarkup('file-plus', '+', 'cs-sidebar-tool-icon', 14)}</button>
+                    <button type="button" class="cs-sidebar-tool" data-sidebar-tool="new-folder" title="${esc(tr('codeStudio.newFolder', 'New Folder'))}">${iconMarkup('folder-plus', '+', 'cs-sidebar-tool-icon', 14)}</button>
+                    <button type="button" class="cs-sidebar-tool" data-sidebar-tool="collapse" title="${esc(tr('codeStudio.collapseAll', 'Collapse all'))}">${iconMarkup('chevron-up', '^', 'cs-sidebar-tool-icon', 14)}</button>
+                    <button type="button" class="cs-sidebar-tool" data-sidebar-tool="refresh" title="${esc(tr('codeStudio.refresh', 'Refresh'))}">${iconMarkup('refresh', 'R', 'cs-sidebar-tool-icon', 14)}</button>
+                </span>
+            </div>
+            <div class="cs-sidebar-path" data-sidebar-path>${crumbs.join('')}</div>
+        </div>`;
+    }
+
+    function wireSidebarHead(sidebar) {
+        updatePolicyControls();
+        wireWorkspaceSwitcher(sidebar); // Plan C
+        sidebar.querySelectorAll('[data-sidebar-nav]').forEach(btn => {
+            btn.addEventListener('click', bind(() => refreshFiles(btn.dataset.sidebarNav)));
+        });
+        sidebar.querySelectorAll('[data-sidebar-tool]').forEach(btn => {
+            btn.addEventListener('click', bind(() => {
+                const tool = btn.dataset.sidebarTool;
+                if (tool === 'new-file') createNewFile();
+                else if (tool === 'new-folder') createNewFolder();
+                else if (tool === 'collapse') collapseAllDirectories();
+                else if (tool === 'refresh') refreshFiles(state.currentPath);
+            }));
+        });
+    }
+
     function renderActivityBar() {
         const bar = shellPart('[data-activity-bar]');
         if (!bar) return;
@@ -3296,6 +2775,433 @@
                 }));
             }
         });
+    }
+
+    function wireSidebarResize() {
+        const handle = shellPart('[data-sidebar-resize]');
+        if (!handle) return;
+        let startX = 0;
+        let startWidth = 0;
+        const onPointerDown = bind(event => {
+            event.preventDefault();
+            event.stopPropagation();
+            const root = studioRoot();
+            if (!root) return;
+            startWidth = parseInt(root.style.getPropertyValue('--cs-sidebar-width')) || state.sidebarWidth || 280;
+            startX = event.clientX;
+            handle.classList.add('dragging');
+            handle.setPointerCapture(event.pointerId);
+            handle.addEventListener('pointermove', onPointerMove);
+            handle.addEventListener('pointerup', onPointerUp);
+            handle.addEventListener('pointercancel', onPointerUp);
+        });
+        const onPointerMove = bind(event => {
+            const delta = event.clientX - startX;
+            const newWidth = Math.max(180, Math.min(500, startWidth + delta));
+            const root = studioRoot();
+            if (root) root.style.setProperty('--cs-sidebar-width', newWidth + 'px');
+            state.sidebarWidth = newWidth;
+        });
+        const onPointerUp = bind(event => {
+            handle.classList.remove('dragging');
+            handle.releasePointerCapture(event.pointerId);
+            handle.removeEventListener('pointermove', onPointerMove);
+            handle.removeEventListener('pointerup', onPointerUp);
+            handle.removeEventListener('pointercancel', onPointerUp);
+            saveState();
+        });
+        handle.addEventListener('pointerdown', onPointerDown);
+    }
+
+    async function createNewFile() {
+        const target = state;
+        if (!canWrite(target)) return;
+        const directory = runWithInstance(target, targetDirectory);
+        const name = await promptValue(tr('codeStudio.newFile', 'New File'), 'main.go');
+        if (!name) return;
+        if (!canWrite(target)) return;
+        const path = joinPath(directory, name);
+        try {
+            await apiClient.writeFile(path, '', true);
+            if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
+            if (!canWrite(target)) return;
+            runWithInstance(target, () => { if (directory !== state.currentPath) state.expandedDirs.add(directory); });
+            await runAsyncStep(target, () => reloadTreeDirectory(directory));
+            if (!canWrite(target)) return;
+            await runAsyncStep(target, () => openFile(path));
+        } catch (err) {
+            if (isLiveInstance(target)) runWithInstance(target, () => {
+                showOperationError(err.status === 409
+                    ? new Error(tr('desktop.fm.paste_exists', undefined, { name })) : err);
+            });
+        }
+    }
+
+    async function createNewFolder() {
+        const target = state;
+        if (!canWrite(target)) return;
+        const directory = runWithInstance(target, targetDirectory);
+        const name = await promptValue(tr('codeStudio.newFolder', 'New Folder'), 'src');
+        if (!name) return;
+        if (!canWrite(target)) return;
+        try {
+            await apiClient.createDirectory(joinPath(directory, name));
+            if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
+            if (!canWrite(target)) return;
+            runWithInstance(target, () => { if (directory !== state.currentPath) state.expandedDirs.add(directory); });
+            await runAsyncStep(target, () => reloadTreeDirectory(directory));
+            if (!canWrite(target)) return;
+            runWithInstance(target, () => flashStatus(tr('codeStudio.newFolder', 'New Folder') + ': ' + name));
+        } catch (err) {
+            if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
+        }
+    }
+
+    async function renamePath(file) {
+        const target = state;
+        if (!canWrite(target)) return;
+        const name = await promptValue(tr('codeStudio.rename', 'Rename'), file.name);
+        if (!name || name === file.name) return;
+        if (!canWrite(target)) return;
+        const newPath = joinPath(parentPath(file.path), name);
+        try {
+            if (!await mutatePath(target, file, () => apiClient.renamePath(file.path, newPath))) return;
+        } catch (err) {
+            if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
+            return;
+        }
+        if (!canWrite(target)) return;
+        runWithInstance(target, () => {
+            updateTabPaths(file.path, newPath);
+            state.openTabs.forEach(tab => {
+                if (isVirtualTab(tab)) return;
+                if (tab.path === file.path) tab.path = newPath;
+                else if (file.type === 'directory' && tab.path.startsWith(file.path + '/')) {
+                    tab.path = newPath + tab.path.slice(file.path.length);
+                }
+            });
+            if (file.type === 'directory') {
+                Object.keys(state.treeCache).forEach(key => {
+                    if (key === file.path || key.startsWith(file.path + '/')) delete state.treeCache[key];
+                });
+                Array.from(state.expandedDirs).forEach(dir => {
+                    if (dir === file.path || dir.startsWith(file.path + '/')) {
+                        state.expandedDirs.delete(dir);
+                        state.expandedDirs.add(newPath + dir.slice(file.path.length));
+                    }
+                });
+                if (state.selectedDir === file.path) state.selectedDir = newPath;
+            }
+        });
+        await runAsyncStep(target, () => reloadTreeDirectory(parentPath(file.path)));
+        if (!canWrite(target)) return;
+        runWithInstance(target, () => {
+            renderTabs();
+            renderBreadcrumbs();
+            renderStatus();
+            saveState();
+        });
+    }
+
+    async function deletePath(file) {
+        const target = state;
+        if (!canWrite(target)) return;
+        const confirmed = await confirmValue(tr('codeStudio.deleteConfirm', 'Are you sure you want to delete {{name}}?', { name: file.name }));
+        if (!confirmed) return;
+        if (!canWrite(target)) return;
+        try {
+            if (!await mutatePath(target, file, () => apiClient.deletePath(file.path))) return;
+        } catch (err) {
+            if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
+            return;
+        }
+        if (!canWrite(target)) return;
+        runWithInstance(target, () => {
+            const removedTabs = state.openTabs.filter(tab => tab.path === file.path || tab.path.startsWith(file.path + '/'));
+            forgetTabLocations(removedTabs);
+            updateTabPaths(file.path);
+            const keep = activeTab();
+            removedTabs.forEach(tab => destroyTabView(tab, true));
+            state.openTabs = state.openTabs.filter(tab => !removedTabs.includes(tab));
+            if (state.openTabs.includes(keep)) state.activeTabIndex = state.openTabs.indexOf(keep);
+            if (state.activeTabIndex >= state.openTabs.length) state.activeTabIndex = state.openTabs.length - 1;
+            Object.keys(state.treeCache).forEach(key => {
+                if (key === file.path || key.startsWith(file.path + '/')) delete state.treeCache[key];
+            });
+            Array.from(state.expandedDirs).forEach(dir => {
+                if (dir === file.path || dir.startsWith(file.path + '/')) state.expandedDirs.delete(dir);
+            });
+            if (state.selectedDir === file.path || state.selectedDir.startsWith(file.path + '/')) state.selectedDir = parentPath(file.path);
+        });
+        await runAsyncStep(target, () => reloadTreeDirectory(parentPath(file.path)));
+        if (!canWrite(target)) return;
+        runWithInstance(target, () => {
+            renderTabs();
+            renderBreadcrumbs();
+            renderEditor();
+            renderStatus();
+            saveState();
+        });
+    }
+
+    function downloadFile(file) {
+        if (!file || file.type !== 'file') return;
+        const target = state;
+        const ctx = target && target.context || {};
+        if (typeof ctx.exportDesktopFile === 'function') {
+            ctx.exportDesktopFile({
+                path: file.path,
+                name: file.name || baseName(file.path),
+                url: workspaceURL('/api/code-studio/download?path=' + encodeURIComponent(file.path))
+            }).catch(err => {
+                if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
+            });
+            return;
+        }
+        window.location.href = workspaceURL('/api/code-studio/download?path=' + encodeURIComponent(file.path));
+    }
+
+    async function uploadFile() {
+        const target = state;
+        if (!canWrite(target)) return;
+        const ctx = target.context || {};
+        const directory = runWithInstance(target, targetDirectory);
+        if (typeof ctx.importFilesFromHost === 'function') {
+            const result = await ctx.importFilesFromHost({
+                path: directory,
+                multiple: true,
+                uploadURL: workspaceURL('/api/code-studio/upload')
+            });
+            if (result && !result.canceled && isLiveInstance(target)) {
+                runWithInstance(target, scheduleGitRefresh);
+                await runAsyncStep(target, () => reloadTreeDirectory(directory));
+            }
+            return;
+        }
+        const dialogs = window.AuraDesktopFileDialogs;
+        const upload = bind(async (files) => {
+            const target = state;
+            if (!canWrite(target)) return;
+            if (!files.length) return;
+            try {
+                for (const file of files) {
+                    if (!canWrite(target)) return;
+                    await apiClient.uploadFile(directory, file);
+                    if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
+                    if (!canWrite(target)) return;
+                }
+                await runAsyncStep(target, () => reloadTreeDirectory(directory));
+            } catch (err) {
+                if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
+            }
+        });
+        if (dialogs && typeof dialogs.pickFiles === 'function') {
+            const picked = await dialogs.pickFiles({ multiple: true, app: 'code-studio', initialPath: 'Documents' });
+            if (picked && picked.length) await upload(picked);
+            return;
+        }
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.multiple = true;
+        input.addEventListener('change', () => upload(Array.from(input.files || [])), { once: true });
+        input.click();
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/outline.js */
+    // Document outline. A real IDE shows the symbols of the active file next to the tree so the
+    // user can navigate a large file without scrolling. The scanner is intentionally simple:
+    // it recognises the declaration shapes of the languages the studio can edit.
+
+    const JAVASCRIPT_RULES = [
+        { kind: 'function', regex: /^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/ },
+        { kind: 'class', regex: /^\s*(?:export\s+)?(?:default\s+)?(?:abstract\s+)?class\s+([A-Za-z_$][\w$]*)/ },
+        { kind: 'function', regex: /^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>/ },
+        { kind: 'variable', regex: /^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)/ }
+    ];
+
+    const TYPESCRIPT_RULES = [
+        ...JAVASCRIPT_RULES,
+        { kind: 'type', regex: /^\s*(?:export\s+)?(?:declare\s+)?interface\s+([A-Za-z_$][\w$]*)/ },
+        { kind: 'type', regex: /^\s*(?:export\s+)?(?:declare\s+)?type\s+([A-Za-z_$][\w$]*)/ },
+        { kind: 'type', regex: /^\s*(?:export\s+)?(?:declare\s+)?(?:const\s+)?enum\s+([A-Za-z_$][\w$]*)/ }
+    ];
+
+    const OUTLINE_RULES = {
+        javascript: JAVASCRIPT_RULES,
+        jsx: JAVASCRIPT_RULES,
+        typescript: TYPESCRIPT_RULES,
+        tsx: TYPESCRIPT_RULES,
+        python: [
+            { kind: 'class', regex: /^\s*class\s+([A-Za-z_][\w]*)/ },
+            { kind: 'function', regex: /^\s*(?:async\s+)?def\s+([A-Za-z_][\w]*)/ }
+        ],
+        go: [
+            { kind: 'function', regex: /^\s*func\s+(?:\([^)]*\)\s*)?([A-Za-z_][\w]*)/ },
+            { kind: 'type', regex: /^\s*type\s+([A-Za-z_][\w]*)/ },
+            { kind: 'variable', regex: /^\s*(?:const|var)\s+([A-Za-z_][\w]*)/ }
+        ],
+        c: [
+            { kind: 'function', regex: /^\s*(?:static\s+|inline\s+|extern\s+)*[A-Za-z_][\w\s*]*?\b([A-Za-z_][\w]*)\s*\([^;]*\)\s*\{?\s*$/ },
+            { kind: 'type', regex: /^\s*typedef\s+.*\b([A-Za-z_][\w]*)\s*;/ },
+            { kind: 'variable', regex: /^\s*(?:#define\s+)([A-Za-z_][\w]*)/ }
+        ],
+        rust: [
+            { kind: 'function', regex: /^\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+([A-Za-z_][\w]*)/ },
+            { kind: 'type', regex: /^\s*(?:pub(?:\([^)]*\))?\s+)?(?:struct|enum|trait|type)\s+([A-Za-z_][\w]*)/ },
+            { kind: 'type', regex: /^\s*impl(?:<[^>]*>)?\s+([A-Za-z_][\w]*)/ }
+        ],
+        // WasBas is case insensitive. A declaration may carry modifier words in front of it (Public, Shared,
+        // Overridable, ...), a QB declaration may carry Shared behind Dim, an operator is named by its token, and a
+        // field of a type may be written without Dim.
+        wasbas: [
+            { kind: 'function', regex: /^\s*(?:(?:Public|Private|Protected|Friend|Shared|Static|Overridable|Overrides|MustOverride|NotOverridable|ReadOnly|WriteOnly|Default|Shadows|Overloads|Abstract)\s+)*(?:Tool\s+)?(?:Function|Sub|Property)\s+([A-Za-z_][\w]*)/i },
+            { kind: 'function', regex: /^\s*(?:(?:Public|Private|Protected|Friend|Shared|Static|Overridable|Overrides|MustOverride|NotOverridable|ReadOnly|WriteOnly|Default|Shadows|Overloads|Abstract)\s+)*(?:Tool\s+)?Operator\s+([^\s(]+)/i },
+            { kind: 'class', regex: /^\s*(?:(?:Public|Private|Protected|Friend|Shared|MustInherit|NotInheritable|Abstract|Partial)\s+)*Class\s+([A-Za-z_][\w]*)/i },
+            { kind: 'type', regex: /^\s*(?:(?:Public|Private|Protected|Friend|Shared|MustInherit|NotInheritable|Abstract|Partial)\s+)*(?:Interface|Enum|Type)\s+([A-Za-z_][\w]*)/i },
+            { kind: 'variable', regex: /^\s*(?:(?:Public|Private|Protected|Friend|Shared)\s+)*(?:Const|Dim|Static)\s+(?:Shared\s+)?([A-Za-z_][\w]*)/i },
+            { kind: 'variable', regex: /^\s*(?:Public|Private|Protected)\s+([A-Za-z_][\w]*)\s+As\b/i }
+        ],
+        json: [
+            { kind: 'variable', regex: /^\s*"([^"]+)"\s*:/ }
+        ],
+        css: [
+            { kind: 'type', regex: /^\s*([.#]?[A-Za-z_][\w-]*)\s*\{/ }
+        ]
+    };
+
+    function outlineLanguage(tab) {
+        if (!tab) return '';
+        const language = tab.language || languageForPath(tab.path);
+        return OUTLINE_RULES[language] ? language : '';
+    }
+
+    function scanDocumentSymbols(tab) {
+        const code = editorValue(tab);
+        if (!code) return [];
+        const language = outlineLanguage(tab);
+        if (!language) return [];
+        const rules = OUTLINE_RULES[language];
+        const lines = code.split('\n');
+        const symbols = [];
+        let depth = 0;
+        lines.forEach((raw, index) => {
+            const text = raw.trim();
+            if (!text || text.startsWith('//') || text.startsWith('#') && language === 'python' && !/^#\s*def/.test(text)) {
+                depth += countBrackets(raw);
+                return;
+            }
+            const level = language === 'python' ? indentLevel(raw) : depth;
+            for (const rule of rules) {
+                const match = rule.regex.exec(raw);
+                if (!match) continue;
+                symbols.push({
+                    name: match[1],
+                    kind: rule.kind,
+                    line: index + 1,
+                    column: raw.length - raw.trimStart().length + 1,
+                    level: Math.max(0, level)
+                });
+                break;
+            }
+            depth += countBrackets(raw);
+        });
+        return symbols;
+    }
+
+    function indentLevel(raw) {
+        const match = /^\s*/.exec(raw);
+        return Math.floor((match ? match[0].length : 0) / 4);
+    }
+
+    function countBrackets(raw) {
+        const clean = stripCodeNoise(raw);
+        let depth = 0;
+        for (const char of clean) {
+            if (char === '{') depth += 1;
+            else if (char === '}') depth -= 1;
+        }
+        return depth;
+    }
+
+    function outlineSymbolIcon(kind) {
+        if (kind === 'function') return 'ƒ';
+        if (kind === 'class') return 'C';
+        if (kind === 'type') return 'T';
+        if (kind === 'variable') return '◇';
+        return '•';
+    }
+
+    function renderOutline() {
+        const sidebar = shellPart('[data-sidebar]');
+        if (!sidebar) return;
+        const tab = activeTab();
+        const symbols = tab && !isVirtualTab(tab) ? scanDocumentSymbols(tab) : [];
+        const head = `<div class="cs-sidebar-head">
+            <div class="cs-sidebar-title">
+                <strong>${esc(tr('codeStudio.outline', 'Outline'))}</strong>
+            </div>
+            <div class="cs-sidebar-path" data-sidebar-path>${esc(tab ? tab.path : tr('codeStudio.noFileOpen', 'No file open'))}</div>
+        </div>`;
+        const body = symbols.length
+            ? `<div class="cs-outline" data-outline role="tree" aria-label="${esc(tr('codeStudio.outline', 'Outline'))}">${symbols.map((symbol, index) => `
+                <button type="button" class="cs-outline-item" data-outline-index="${index}" data-outline-line="${symbol.line}" style="padding-left:${6 + symbol.level * 14}px" title="${esc(symbol.name)}">
+                    <span class="cs-outline-icon">${esc(outlineSymbolIcon(symbol.kind))}</span>
+                    <span class="cs-outline-name">${esc(symbol.name)}</span>
+                    <span class="cs-outline-kind">${esc(symbol.kind)}</span>
+                </button>`).join('')}</div>`
+            : `<div class="cs-empty">${esc(tab ? tr('codeStudio.noOutline', 'No symbols found in this file.') : tr('codeStudio.noFileOpen', 'No file open'))}</div>`;
+        sidebar.innerHTML = `${head}${body}<div class="cs-sidebar-resize" data-sidebar-resize></div>`;
+        wireSidebarHead(sidebar);
+        wireSidebarResize();
+        sidebar.querySelectorAll('[data-outline-index]').forEach(btn => {
+            btn.addEventListener('click', bind(() => {
+                const symbol = symbols[Number(btn.dataset.outlineIndex)];
+                if (symbol) jumpToLine(symbol.line, symbol.column);
+            }));
+        });
+    }
+
+    function jumpToLine(line, column, track = true) {
+        const tab = activeTab();
+        if (!tab) return;
+        const lineNumber = Math.max(1, Number(line) || 1);
+        const columnNumber = Math.max(1, Number(column) || 1);
+        // IDE package 1A: jump in the editor pane the user worked in last (a linked split keeps two views).
+        const view = focusedEditorView(tab);
+        if (view && view.state && view.state.doc && state.cmModule && state.cmModule.EditorView) {
+            const doc = view.state.doc;
+            const docLine = doc.line(Math.min(lineNumber, doc.lines));
+            const pos = Math.min(docLine.to, docLine.from + columnNumber - 1);
+            if (track && pos !== view.state.selection.main.head) rememberTabLocation();
+            view.dispatch({
+                selection: { anchor: pos },
+                effects: state.cmModule.EditorView.scrollIntoView(pos, { y: 'center' })
+            });
+            view.focus();
+        } else if (view && view.textarea) {
+            const rows = view.textarea.value.split('\n');
+            const row = Math.min(lineNumber, rows.length);
+            const base = rows.slice(0, row - 1).join('\n').length + (row > 1 ? 1 : 0);
+            const offset = base + Math.min(columnNumber - 1, (rows[row - 1] || '').length);
+            if (track && offset !== view.textarea.selectionStart) rememberTabLocation();
+            view.textarea.focus();
+            view.textarea.setSelectionRange(offset, offset);
+        }
+        renderStatus();
+    }
+
+    // IDE package 1A: Go to Line (Ctrl+G) and Go to Symbol open the command palette in their prefix mode.
+    function openGoToLine() {
+        if (window.CodeStudioCommandPalette && typeof window.CodeStudioCommandPalette.open === 'function') {
+            window.CodeStudioCommandPalette.open(state.windowId, ':');
+        }
+    }
+
+    function openGoToSymbol() {
+        if (window.CodeStudioCommandPalette && typeof window.CodeStudioCommandPalette.open === 'function') {
+            window.CodeStudioCommandPalette.open(state.windowId, '@');
+        }
     }
 
 ;
@@ -3677,6 +3583,102 @@
         return cm[name](view);
     }
 
+    function destroyTabView(tab, discard = false) {
+        if (!tab) return;
+        [tab.view, tab.secondaryView].forEach((view, index) => {
+            if (view && !discard) {
+                const scroll = view.scrollDOM || view.textarea;
+                tab[index ? 'secondaryEditorSnapshot' : 'editorSnapshot'] = {
+                    state: view.state,
+                    selection: view.textarea ? [view.textarea.selectionStart, view.textarea.selectionEnd] : null,
+                    top: scroll && scroll.scrollTop || 0, left: scroll && scroll.scrollLeft || 0
+                };
+            }
+            if (view && typeof view.destroy === 'function') {
+                try { view.destroy(); } catch (_) {}
+            }
+        });
+        if (discard) tab.editorSnapshot = tab.secondaryEditorSnapshot = null;
+        if (tab.viewLink) tab.viewLink.views = [];
+        tab.view = null;
+        tab.secondaryView = null;
+        tab.focusedView = null;
+        tab.views = [];
+    }
+
+    function applyEditorZoom() {
+        const root = studioRoot();
+        if (!root) return;
+        root.style.setProperty('--cs-editor-font-size', clampEditorFontSize(state.editorFontSize) + 'px');
+        const target = state;
+        const refresh = () => {
+            if (isLiveInstance(target)) runWithInstance(target, refreshActiveEditorZoomLayout);
+        };
+        if (typeof window.requestAnimationFrame === 'function') {
+            window.requestAnimationFrame(refresh);
+        } else {
+            refresh();
+        }
+    }
+
+    function refreshActiveEditorZoomLayout() {
+        // IDE package 1A: both split panes can show different tabs, so every mounted editor is measured.
+        measureVisibleEditors();
+    }
+
+    function adjustEditorZoom(delta) {
+        const nextSize = clampEditorFontSize(state.editorFontSize + delta);
+        if (nextSize === state.editorFontSize) return;
+        state.editorFontSize = nextSize;
+        applyEditorZoom();
+        saveState();
+        renderWindowMenus();
+        renderStatus();
+    }
+
+    function resetEditorZoom() {
+        if (state.editorFontSize === DEFAULT_EDITOR_FONT_SIZE) return;
+        state.editorFontSize = DEFAULT_EDITOR_FONT_SIZE;
+        applyEditorZoom();
+        saveState();
+        renderWindowMenus();
+        renderStatus();
+    }
+
+    function codeStudioCursor() {
+        const tab = activeTab();
+        const view = focusedEditorView(tab);
+        if (!view) return { line: 0, column: 0 };
+        if (view.state && view.state.doc) {
+            const head = view.state.selection.main.head;
+            const line = view.state.doc.lineAt(head);
+            return { line: line.number, column: head - line.from + 1 };
+        }
+        if (view.textarea) {
+            const value = view.textarea.value.slice(0, view.textarea.selectionStart || 0);
+            const lines = value.split('\n');
+            return { line: lines.length, column: lines[lines.length - 1].length + 1 };
+        }
+        return { line: 0, column: 0 };
+    }
+
+    function codeStudioSelection() {
+        const tab = activeTab();
+        const view = focusedEditorView(tab);
+        if (!view) return { text: '' };
+        if (view.state && view.state.doc) {
+            const range = view.state.selection.main;
+            if (range.empty) return { text: '' };
+            return { text: view.state.doc.sliceString(range.from, range.to), from: range.from, to: range.to };
+        }
+        if (view.textarea) {
+            const start = view.textarea.selectionStart || 0;
+            const end = view.textarea.selectionEnd || 0;
+            return { text: start === end ? '' : view.textarea.value.slice(start, end), from: start, to: end };
+        }
+        return { text: '' };
+    }
+
 ;
 /* ui/js/desktop/apps/code-studio/terminal.js */
     function shellName(index) {
@@ -3985,8 +3987,18 @@
         }
     }
 
+    function writeTerminalLine(line, session = activeTerminalSession()) {
+        if (session && !state.terminalSessions.includes(session)) return;
+        if (session && session.term) {
+            String(line || '').split('\n').forEach(part => session.term.writeln(part));
+            return;
+        }
+        const screen = state.root.querySelector('[data-terminal-screen]');
+        if (screen) screen.textContent += String(line || '') + '\n';
+    }
+
 ;
-/* ui/js/desktop/apps/code-studio/panel.js */
+/* ui/js/desktop/apps/code-studio/output.js */
     // Bottom panel with Visual Studio style tabs (PROBLEMS / OUTPUT / TERMINAL).
     // The terminal lives inside the panel as one of its views, so the panel keeps a single
     // vertical slot and the user never loses the terminal while switching to diagnostics.
@@ -5069,203 +5081,6 @@
         state.findMatches = matches;
         refreshFindMatches('next');
         flashStatus(tr('codeStudio.replaceDone', '{{count}} replacements', { count: matches.length }));
-    }
-
-;
-/* ui/js/desktop/apps/code-studio/outline.js */
-    // Document outline. A real IDE shows the symbols of the active file next to the tree so the
-    // user can navigate a large file without scrolling. The scanner is intentionally simple:
-    // it recognises the declaration shapes of the languages the studio can edit.
-
-    const JAVASCRIPT_RULES = [
-        { kind: 'function', regex: /^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/ },
-        { kind: 'class', regex: /^\s*(?:export\s+)?(?:default\s+)?(?:abstract\s+)?class\s+([A-Za-z_$][\w$]*)/ },
-        { kind: 'function', regex: /^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>/ },
-        { kind: 'variable', regex: /^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)/ }
-    ];
-
-    const TYPESCRIPT_RULES = [
-        ...JAVASCRIPT_RULES,
-        { kind: 'type', regex: /^\s*(?:export\s+)?(?:declare\s+)?interface\s+([A-Za-z_$][\w$]*)/ },
-        { kind: 'type', regex: /^\s*(?:export\s+)?(?:declare\s+)?type\s+([A-Za-z_$][\w$]*)/ },
-        { kind: 'type', regex: /^\s*(?:export\s+)?(?:declare\s+)?(?:const\s+)?enum\s+([A-Za-z_$][\w$]*)/ }
-    ];
-
-    const OUTLINE_RULES = {
-        javascript: JAVASCRIPT_RULES,
-        jsx: JAVASCRIPT_RULES,
-        typescript: TYPESCRIPT_RULES,
-        tsx: TYPESCRIPT_RULES,
-        python: [
-            { kind: 'class', regex: /^\s*class\s+([A-Za-z_][\w]*)/ },
-            { kind: 'function', regex: /^\s*(?:async\s+)?def\s+([A-Za-z_][\w]*)/ }
-        ],
-        go: [
-            { kind: 'function', regex: /^\s*func\s+(?:\([^)]*\)\s*)?([A-Za-z_][\w]*)/ },
-            { kind: 'type', regex: /^\s*type\s+([A-Za-z_][\w]*)/ },
-            { kind: 'variable', regex: /^\s*(?:const|var)\s+([A-Za-z_][\w]*)/ }
-        ],
-        c: [
-            { kind: 'function', regex: /^\s*(?:static\s+|inline\s+|extern\s+)*[A-Za-z_][\w\s*]*?\b([A-Za-z_][\w]*)\s*\([^;]*\)\s*\{?\s*$/ },
-            { kind: 'type', regex: /^\s*typedef\s+.*\b([A-Za-z_][\w]*)\s*;/ },
-            { kind: 'variable', regex: /^\s*(?:#define\s+)([A-Za-z_][\w]*)/ }
-        ],
-        rust: [
-            { kind: 'function', regex: /^\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+([A-Za-z_][\w]*)/ },
-            { kind: 'type', regex: /^\s*(?:pub(?:\([^)]*\))?\s+)?(?:struct|enum|trait|type)\s+([A-Za-z_][\w]*)/ },
-            { kind: 'type', regex: /^\s*impl(?:<[^>]*>)?\s+([A-Za-z_][\w]*)/ }
-        ],
-        // WasBas is case insensitive. A declaration may carry modifier words in front of it (Public, Shared,
-        // Overridable, ...), a QB declaration may carry Shared behind Dim, an operator is named by its token, and a
-        // field of a type may be written without Dim.
-        wasbas: [
-            { kind: 'function', regex: /^\s*(?:(?:Public|Private|Protected|Friend|Shared|Static|Overridable|Overrides|MustOverride|NotOverridable|ReadOnly|WriteOnly|Default|Shadows|Overloads|Abstract)\s+)*(?:Tool\s+)?(?:Function|Sub|Property)\s+([A-Za-z_][\w]*)/i },
-            { kind: 'function', regex: /^\s*(?:(?:Public|Private|Protected|Friend|Shared|Static|Overridable|Overrides|MustOverride|NotOverridable|ReadOnly|WriteOnly|Default|Shadows|Overloads|Abstract)\s+)*(?:Tool\s+)?Operator\s+([^\s(]+)/i },
-            { kind: 'class', regex: /^\s*(?:(?:Public|Private|Protected|Friend|Shared|MustInherit|NotInheritable|Abstract|Partial)\s+)*Class\s+([A-Za-z_][\w]*)/i },
-            { kind: 'type', regex: /^\s*(?:(?:Public|Private|Protected|Friend|Shared|MustInherit|NotInheritable|Abstract|Partial)\s+)*(?:Interface|Enum|Type)\s+([A-Za-z_][\w]*)/i },
-            { kind: 'variable', regex: /^\s*(?:(?:Public|Private|Protected|Friend|Shared)\s+)*(?:Const|Dim|Static)\s+(?:Shared\s+)?([A-Za-z_][\w]*)/i },
-            { kind: 'variable', regex: /^\s*(?:Public|Private|Protected)\s+([A-Za-z_][\w]*)\s+As\b/i }
-        ],
-        json: [
-            { kind: 'variable', regex: /^\s*"([^"]+)"\s*:/ }
-        ],
-        css: [
-            { kind: 'type', regex: /^\s*([.#]?[A-Za-z_][\w-]*)\s*\{/ }
-        ]
-    };
-
-    function outlineLanguage(tab) {
-        if (!tab) return '';
-        const language = tab.language || languageForPath(tab.path);
-        return OUTLINE_RULES[language] ? language : '';
-    }
-
-    function scanDocumentSymbols(tab) {
-        const code = editorValue(tab);
-        if (!code) return [];
-        const language = outlineLanguage(tab);
-        if (!language) return [];
-        const rules = OUTLINE_RULES[language];
-        const lines = code.split('\n');
-        const symbols = [];
-        let depth = 0;
-        lines.forEach((raw, index) => {
-            const text = raw.trim();
-            if (!text || text.startsWith('//') || text.startsWith('#') && language === 'python' && !/^#\s*def/.test(text)) {
-                depth += countBrackets(raw);
-                return;
-            }
-            const level = language === 'python' ? indentLevel(raw) : depth;
-            for (const rule of rules) {
-                const match = rule.regex.exec(raw);
-                if (!match) continue;
-                symbols.push({
-                    name: match[1],
-                    kind: rule.kind,
-                    line: index + 1,
-                    column: raw.length - raw.trimStart().length + 1,
-                    level: Math.max(0, level)
-                });
-                break;
-            }
-            depth += countBrackets(raw);
-        });
-        return symbols;
-    }
-
-    function indentLevel(raw) {
-        const match = /^\s*/.exec(raw);
-        return Math.floor((match ? match[0].length : 0) / 4);
-    }
-
-    function countBrackets(raw) {
-        const clean = stripCodeNoise(raw);
-        let depth = 0;
-        for (const char of clean) {
-            if (char === '{') depth += 1;
-            else if (char === '}') depth -= 1;
-        }
-        return depth;
-    }
-
-    function outlineSymbolIcon(kind) {
-        if (kind === 'function') return 'ƒ';
-        if (kind === 'class') return 'C';
-        if (kind === 'type') return 'T';
-        if (kind === 'variable') return '◇';
-        return '•';
-    }
-
-    function renderOutline() {
-        const sidebar = shellPart('[data-sidebar]');
-        if (!sidebar) return;
-        const tab = activeTab();
-        const symbols = tab && !isVirtualTab(tab) ? scanDocumentSymbols(tab) : [];
-        const head = `<div class="cs-sidebar-head">
-            <div class="cs-sidebar-title">
-                <strong>${esc(tr('codeStudio.outline', 'Outline'))}</strong>
-            </div>
-            <div class="cs-sidebar-path" data-sidebar-path>${esc(tab ? tab.path : tr('codeStudio.noFileOpen', 'No file open'))}</div>
-        </div>`;
-        const body = symbols.length
-            ? `<div class="cs-outline" data-outline role="tree" aria-label="${esc(tr('codeStudio.outline', 'Outline'))}">${symbols.map((symbol, index) => `
-                <button type="button" class="cs-outline-item" data-outline-index="${index}" data-outline-line="${symbol.line}" style="padding-left:${6 + symbol.level * 14}px" title="${esc(symbol.name)}">
-                    <span class="cs-outline-icon">${esc(outlineSymbolIcon(symbol.kind))}</span>
-                    <span class="cs-outline-name">${esc(symbol.name)}</span>
-                    <span class="cs-outline-kind">${esc(symbol.kind)}</span>
-                </button>`).join('')}</div>`
-            : `<div class="cs-empty">${esc(tab ? tr('codeStudio.noOutline', 'No symbols found in this file.') : tr('codeStudio.noFileOpen', 'No file open'))}</div>`;
-        sidebar.innerHTML = `${head}${body}<div class="cs-sidebar-resize" data-sidebar-resize></div>`;
-        wireSidebarHead(sidebar);
-        wireSidebarResize();
-        sidebar.querySelectorAll('[data-outline-index]').forEach(btn => {
-            btn.addEventListener('click', bind(() => {
-                const symbol = symbols[Number(btn.dataset.outlineIndex)];
-                if (symbol) jumpToLine(symbol.line, symbol.column);
-            }));
-        });
-    }
-
-    function jumpToLine(line, column, track = true) {
-        const tab = activeTab();
-        if (!tab) return;
-        const lineNumber = Math.max(1, Number(line) || 1);
-        const columnNumber = Math.max(1, Number(column) || 1);
-        // IDE package 1A: jump in the editor pane the user worked in last (a linked split keeps two views).
-        const view = focusedEditorView(tab);
-        if (view && view.state && view.state.doc && state.cmModule && state.cmModule.EditorView) {
-            const doc = view.state.doc;
-            const docLine = doc.line(Math.min(lineNumber, doc.lines));
-            const pos = Math.min(docLine.to, docLine.from + columnNumber - 1);
-            if (track && pos !== view.state.selection.main.head) rememberTabLocation();
-            view.dispatch({
-                selection: { anchor: pos },
-                effects: state.cmModule.EditorView.scrollIntoView(pos, { y: 'center' })
-            });
-            view.focus();
-        } else if (view && view.textarea) {
-            const rows = view.textarea.value.split('\n');
-            const row = Math.min(lineNumber, rows.length);
-            const base = rows.slice(0, row - 1).join('\n').length + (row > 1 ? 1 : 0);
-            const offset = base + Math.min(columnNumber - 1, (rows[row - 1] || '').length);
-            if (track && offset !== view.textarea.selectionStart) rememberTabLocation();
-            view.textarea.focus();
-            view.textarea.setSelectionRange(offset, offset);
-        }
-        renderStatus();
-    }
-
-    // IDE package 1A: Go to Line (Ctrl+G) and Go to Symbol open the command palette in their prefix mode.
-    function openGoToLine() {
-        if (window.CodeStudioCommandPalette && typeof window.CodeStudioCommandPalette.open === 'function') {
-            window.CodeStudioCommandPalette.open(state.windowId, ':');
-        }
-    }
-
-    function openGoToSymbol() {
-        if (window.CodeStudioCommandPalette && typeof window.CodeStudioCommandPalette.open === 'function') {
-            window.CodeStudioCommandPalette.open(state.windowId, '@');
-        }
     }
 
 ;
@@ -8050,15 +7865,6 @@
         }));
     }
 
-    // Status bar entry "Spaces: 4" or "Tab Size: 4"; a click opens the settings.
-    function editorIndentStatusMarkup() {
-        const settings = editorSettings();
-        const label = settings.insertSpaces
-            ? tr('codeStudio.statusSpaces', 'Spaces: {{size}}', { size: settings.tabSize })
-            : tr('codeStudio.statusTabSize', 'Tab Size: {{size}}', { size: settings.tabSize });
-        return `<span class="cs-status-item" data-clickable data-status-indent title="${esc(tr('codeStudio.settingsTitle', 'Editor Settings'))}">${esc(label)}</span>`;
-    }
-
     // The font size of the dialog is the existing zoom state of the window.
     function setEditorFontSize(size) {
         const next = clampEditorFontSize(size);
@@ -8069,6 +7875,23 @@
         renderWindowMenus();
         renderStatus();
     }
+
+    // Auto save writes a dirty file tab after a 1 s pause. Read-only windows and virtual tabs (Git diff) never save,
+    // and auto save writes the buffer as it is: the save actions run on explicit saves only.
+    function scheduleAutoSave(tab) {
+        const instance = state;
+        if (!instance || !isSourceTab(tab) || !tab.modified || editorSettings().autoSave !== 'afterDelay' || !canWrite(instance)) return;
+        if (tab.autoSaveTimer) clearTimeout(tab.autoSaveTimer);
+        tab.autoSaveTimer = setTimeout(bindInstance(instance, () => {
+            tab.autoSaveTimer = null;
+            if (!tab.modified || !state.openTabs.includes(tab) || editorSettings().autoSave !== 'afterDelay') return;
+            saveTab(state, tab);
+        }), AUTO_SAVE_DELAY_MS);
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/settings-view.js */
+    // The editor settings dialog. The settings themselves live in settings.js.
 
     function openEditorSettings() {
         const instance = state;
@@ -8147,19 +7970,6 @@
         }));
         const first = overlay.querySelector('[data-setting]');
         if (first) first.focus();
-    }
-
-    // Auto save writes a dirty file tab after a 1 s pause. Read-only windows and virtual tabs (Git diff) never save,
-    // and auto save writes the buffer as it is: the save actions run on explicit saves only.
-    function scheduleAutoSave(tab) {
-        const instance = state;
-        if (!instance || !isSourceTab(tab) || !tab.modified || editorSettings().autoSave !== 'afterDelay' || !canWrite(instance)) return;
-        if (tab.autoSaveTimer) clearTimeout(tab.autoSaveTimer);
-        tab.autoSaveTimer = setTimeout(bindInstance(instance, () => {
-            tab.autoSaveTimer = null;
-            if (!tab.modified || !state.openTabs.includes(tab) || editorSettings().autoSave !== 'afterDelay') return;
-            saveTab(state, tab);
-        }), AUTO_SAVE_DELAY_MS);
     }
 
 ;
@@ -9637,7 +9447,10 @@
         saveState();
     }
 
-    // --- Connect dialog: shell, hosts, new host -------------------------------------------------
+;
+/* ui/js/desktop/apps/code-studio/workspace-connect.js */
+    // Plan C (SSH workspaces): the "Connect to SSH Folder" dialog with its host list and the form for a new host.
+    // The folder browser, the host key cards and the final step are in workspace-connect-folders.js.
 
     const WSD_FOCUS_ATTRS = ['data-wsd-trust', 'data-wsd-trust-cancel', 'data-wsd-retry', 'data-wsd-other-host'];
 
@@ -10060,7 +9873,9 @@
         }
     }
 
-    // --- Connect dialog: folder browser, host key, open ------------------------------------------
+;
+/* ui/js/desktop/apps/code-studio/workspace-connect-folders.js */
+    // Plan C (SSH workspaces): the right side of the connect dialog: folder browser, host key cards, opening the folder.
 
     function dialogDestroyEmbed(dialog) {
         const embed = dialog.embed;
@@ -14086,419 +13901,223 @@
     }
 
 ;
-/* ui/js/desktop/apps/code-studio/shortcuts.js */
-    function isEditableTarget(element) {
-        if (!element || element === document.body) return false;
-        const tag = String(element.tagName || '').toLowerCase();
-        return tag === 'input' || tag === 'textarea' || tag === 'select' || element.isContentEditable === true;
+/* ui/js/desktop/apps/code-studio/status.js */
+    // Status bar: container, workspace and branch on the left, cursor, language and zoom on the right, plus the
+    // short messages (flashStatus) that replace the file name for a moment.
+
+    function renderStatus(message) {
+        const statusEl = shellPart('[data-statusbar]');
+        if (!statusEl) return;
+        if (message === undefined && state.statusMessage) message = state.statusMessage;
+        const tab = activeTab();
+        const lang = tab ? tab.language || '' : '';
+        const lineInfo = tab ? cursorPositionText(tab) : '';
+        const modifiedCount = state.openTabs.filter(item => item.modified).length;
+        const leftItems = [];
+        const remote = workspaceIsRemote();
+        const chipFocused = !!document.activeElement && statusEl.contains(document.activeElement) && document.activeElement.matches('[data-status-remote]');
+        leftItems.push(workspaceStatusChipMarkup()); // Plan C: the workspace chip sits at the far left
+        if (!remote) leftItems.push(`<span class="cs-status-item cs-status-container" title="${esc(containerStatusLabel())}"><span class="cs-status-dot" data-status="${esc(state.containerStatus || 'unknown')}"></span>${esc(containerStatusLabel())}</span>`);
+        if (state.gitIsRepo === true) leftItems.push(`<span class="cs-status-item cs-status-branch" data-clickable data-status-branch title="${esc(tr('codeStudio.gitBranchMenu', 'Switch, create or delete branches'))}">${gitBranchIconMarkup(12)}<span>${esc(state.gitBranch || tr('codeStudio.gitDetached', 'Detached HEAD'))}</span></span>`);
+        const info = state.containerInfo || {};
+        if (info.read_only) leftItems.push(`<span class="cs-status-item">${esc(tr('codeStudio.readOnly', 'Read-only'))}</span>`);
+        if (!remote && info.network === 'none') leftItems.push(`<span class="cs-status-item" data-network="none">${esc(tr('codeStudio.networkOff', 'Network off'))}</span>`);
+        const idleLabel = remote ? '' : containerIdleLabel(info);
+        if (idleLabel) leftItems.push(`<span class="cs-status-item">${esc(idleLabel)}</span>`);
+        if (message) leftItems.push(`<span class="cs-status-item cs-status-message">${esc(message)}</span>`);
+        else if (tab) leftItems.push(`<span class="cs-status-item" title="${esc(tab.path)}">${tab.modified ? '<span class="cs-status-modified">\u25cf</span> ' : ''}${esc(baseName(tab.path))}</span>`);
+        if (modifiedCount > 0) leftItems.push(`<span class="cs-status-item cs-status-unsaved" title="${esc(tr('codeStudio.unsavedChanges', 'Unsaved changes'))}">\u25cf ${modifiedCount}</span>`);
+        const rightItems = [];
+        if (state.splitMode) rightItems.push(`<span class="cs-status-item" title="${esc(tr(state.splitMode === 'right' ? 'codeStudio.splitRight' : 'codeStudio.splitDown', 'Split'))}">${state.splitMode === 'right' ? '\u25eb' : '\u2b12'}</span>`);
+        const counts = problemCounts();
+        if (counts.errors || counts.warnings) {
+            rightItems.push(`<span class="cs-status-item cs-status-problems" data-clickable data-status-problems title="${esc(tr('codeStudio.panelProblems', 'Problems'))}">${counts.errors ? `<span class="cs-status-badge error">✖ ${esc(String(counts.errors))}</span>` : ''}${counts.warnings ? `<span class="cs-status-badge warning">⚠ ${esc(String(counts.warnings))}</span>` : ''}</span>`);
+        }
+        if (lineInfo) rightItems.push(`<span class="cs-status-item">${esc(lineInfo)}</span>`);
+        if (isSourceTab(tab)) rightItems.push(editorIndentStatusMarkup()); // IDE package 1A
+        if (lang) rightItems.push(`<span class="cs-status-item" title="${esc(tr('codeStudio.language', 'Language'))}">${esc(lang)}</span>`);
+        const lspItem = lspStatusMarkup(tab); // IDE package 2b: the active file's language server
+        if (lspItem) rightItems.push(lspItem);
+        // The font size group: minus/plus steppers around the value, which resets the zoom on click.
+        const zoomSize = clampEditorFontSize(state.editorFontSize);
+        const zoomGlyph = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" width="12" height="12"><path d="${path}"/></svg>`;
+        rightItems.push(`<span class="cs-status-item cs-status-zoom" role="group" aria-label="${esc(tr('codeStudio.settingsFontSize', 'Font size'))}"><button type="button" class="cs-status-zoom-btn" data-status-zoom-out title="${esc(tr('codeStudio.zoomOut', 'Zoom Out') + ' (Ctrl+-)')}" aria-label="${esc(tr('codeStudio.zoomOut', 'Zoom Out'))}"${zoomSize <= MIN_EDITOR_FONT_SIZE ? ' disabled' : ''}>${zoomGlyph('M5 12h14')}</button><button type="button" class="cs-status-zoom-value" data-status-zoom title="${esc(tr('codeStudio.zoomReset', 'Reset Zoom') + ' (Ctrl+0)')}"${zoomSize === DEFAULT_EDITOR_FONT_SIZE ? ' disabled' : ''}>${zoomSize}px</button><button type="button" class="cs-status-zoom-btn" data-status-zoom-in title="${esc(tr('codeStudio.zoomIn', 'Zoom In') + ' (Ctrl+=)')}" aria-label="${esc(tr('codeStudio.zoomIn', 'Zoom In'))}"${zoomSize >= MAX_EDITOR_FONT_SIZE ? ' disabled' : ''}>${zoomGlyph('M12 5v14M5 12h14')}</button></span>`);
+        rightItems.push(`<span class="cs-status-item cs-status-engine">${esc(state.editorType === 'codemirror' ? 'CodeMirror' : tr('codeStudio.editorFallback', 'Basic'))}</span>`);
+        statusEl.innerHTML = leftItems.join('') + '<span class="cs-status-spacer"></span>' + rightItems.join('');
+        wireWorkspaceChip(statusEl, chipFocused); // Plan C
+        const zoom = statusEl.querySelector('[data-status-zoom]');
+        if (zoom) zoom.addEventListener('click', bind(resetEditorZoom));
+        const zoomIn = statusEl.querySelector('[data-status-zoom-in]');
+        if (zoomIn) zoomIn.addEventListener('click', bind(() => adjustEditorZoom(1)));
+        const zoomOut = statusEl.querySelector('[data-status-zoom-out]');
+        if (zoomOut) zoomOut.addEventListener('click', bind(() => adjustEditorZoom(-1)));
+        const indent = statusEl.querySelector('[data-status-indent]');
+        if (indent) indent.addEventListener('click', bind(() => openEditorSettings())); // IDE package 1A
+        const problems = statusEl.querySelector('[data-status-problems]');
+        if (problems) problems.addEventListener('click', bind(() => setActivePanel('problems')));
+        const branch = statusEl.querySelector('[data-status-branch]');
+        if (branch) branch.addEventListener('click', bind(() => {
+            const rect = branch.getBoundingClientRect();
+            showGitBranchMenu(rect.left, rect.top - 4);
+        }));
+        const lspStatus = statusEl.querySelector('[data-status-lsp]');
+        if (lspStatus) lspStatus.addEventListener('click', bind(() => lspRestart(lspStatus.dataset.statusLsp))); // IDE package 2b
     }
 
-    // The terminal belongs to the shell: its keys must not be swallowed by the studio.
-    // The class is used on purpose: the studio root itself carries a data-terminal
-    // attribute for the stylesheet, which would match every element of the studio.
-    function isTerminalTarget(element) {
-        return !!(element && typeof element.closest === 'function' && element.closest('.code-studio-terminal'));
+    function flashStatus(message, duration) {
+        const instance = state;
+        if (!instance) return;
+        if (instance.statusTimer) clearTimeout(instance.statusTimer);
+        instance.statusMessage = message;
+        renderStatus(message);
+        instance.statusTimer = setTimeout(bindInstance(instance, () => {
+            instance.statusTimer = null;
+            instance.statusMessage = '';
+            renderStatus();
+        }), duration || 2500);
     }
 
-    function openCommandPalette() {
-        if (window.CodeStudioCommandPalette && typeof window.CodeStudioCommandPalette.toggle === 'function') {
-            window.CodeStudioCommandPalette.toggle(state.windowId);
+    function containerStatusLabel() {
+        switch (state.containerStatus) {
+            case 'running': return tr('codeStudio.containerRunning', 'Container running');
+            case 'error': return tr('codeStudio.containerFailed', 'Container error');
+            default: return tr('codeStudio.containerStarting', 'Container starting...');
         }
     }
 
-    function wireShortcuts() {
-        if (state.shortcutsWired) return;
-        state.shortcutsWired = true;
-        const instance = state;
-        const onKeydown = bindInstance(instance, event => {
-            if (!state.root || !studioRoot()) return;
-            const activeElement = document.activeElement;
-            if (activeElement && !state.root.contains(activeElement)) return;
-            const key = String(event.key || '').toLowerCase();
-            const mod = event.ctrlKey || event.metaKey;
-            const editing = isEditableTarget(event.target) || isEditableTarget(activeElement);
-            const inTerminal = isTerminalTarget(event.target) || isTerminalTarget(activeElement);
-            const tabKeys = !inTerminal && !event.isComposing && (!editing || event.target.closest?.('[data-editor]'));
-            if (tabKeys && !mod && event.altKey && !event.shiftKey && (key === 'arrowleft' || key === 'arrowright')) {
-                event.preventDefault();
-                navigateTabHistory(key === 'arrowleft' ? -1 : 1);
-            } else if (tabKeys && mod && !event.altKey && event.shiftKey && key === 'e') {
-                event.preventDefault();
-                toggleTabPicker();
-            } else if (tabKeys && !mod && event.altKey && event.shiftKey && (key === 't' || event.code === 'KeyT')) {
-                event.preventDefault();
-                if (!event.repeat) reopenClosedTab();
-            } else if (mod && event.shiftKey && key === 'p') {
-                event.preventDefault();
-                openCommandPalette();
-            } else if (mod && !event.shiftKey && key === 'p') {
-                event.preventDefault();
-                openCommandPalette();
-            } else if (mod && !event.shiftKey && key === 's') {
-                event.preventDefault();
-                saveCurrentFile();
-            } else if (mod && event.shiftKey && key === 'f') {
-                event.preventDefault();
-                if (!state.searchVisible) toggleSearch();
-                else {
-                    const input = shellPart('[data-search] input[name="q"]');
-                    if (input) { input.focus(); input.select(); }
-                }
-            } else if (mod && !event.shiftKey && key === 'f' && !inTerminal) {
-                event.preventDefault();
-                openFindWidget(false);
-            } else if (mod && !event.shiftKey && key === 'h' && !inTerminal) {
-                event.preventDefault();
-                openFindWidget(true);
-            } else if (mod && event.shiftKey && key === 'm' && !inTerminal) {
-                event.preventDefault();
-                setActivePanel('problems');
-            } else if (mod && event.shiftKey && key === 'u' && !inTerminal) {
-                event.preventDefault();
-                setActivePanel('output');
-            } else if (mod && event.shiftKey && key === 'o' && !inTerminal) {
-                event.preventDefault();
-                toggleOutline();
-            } else if (mod && !event.shiftKey && key === 'j' && !inTerminal) {
-                event.preventDefault();
-                togglePanel(activePanelView());
-            } else if (event.key === 'F8' && !inTerminal) {
-                event.preventDefault();
-                nextProblem(event.shiftKey ? -1 : 1);
-            } else if (event.key === 'F3' && !inTerminal) {
-                event.preventDefault();
-                if (state.findOpen) refreshFindMatches(event.shiftKey ? 'previous' : 'next');
-            } else if (mod && !event.shiftKey && !event.altKey && key === 'g' && !inTerminal) {
-                // IDE package 1A: Ctrl+G Go to Line, Ctrl+Backslash toggles the split, Shift+Alt+F Format Document
-                event.preventDefault();
-                openGoToLine();
-            } else if (mod && !event.shiftKey && !event.altKey && (key === '\\' || event.code === 'Backslash') && !inTerminal) {
-                event.preventDefault();
-                toggleSplitEditor();
-            } else if (!mod && event.shiftKey && event.altKey && (key === 'f' || event.code === 'KeyF') && !inTerminal) {
-                event.preventDefault();
-                formatActiveDocument();
-            } else if (mod && event.shiftKey && !event.altKey && (key === 'v' || event.code === 'KeyV') && !inTerminal && (!editing || isCodeEditorTarget(event.target))) {
-                // Plan B: Ctrl+Shift+V toggles the HTML preview. Inputs and the terminal keep paste-as-plain-text.
-                event.preventDefault();
-                togglePreviewPane();
-            } else if (mod && event.shiftKey && key === 'a') {
-                event.preventDefault();
-                if (!state.agentVisible) toggleAgentPanel();
-            } else if (mod && key === 'b') {
-                event.preventDefault();
-                toggleSidebar();
-            } else if (mod && key === 'n') {
-                event.preventDefault();
-                createNewFile();
-            } else if (mod && key === 'o') {
-                event.preventDefault();
-                openFileFromDialog();
-            } else if (mod && key === 'k' && !event.shiftKey && !event.altKey) {
-                event.preventDefault();
-                toggleZenMode();
-            } else if (mod && (key === '=' || key === '+')) {
-                event.preventDefault();
-                adjustEditorZoom(1);
-            } else if (mod && (key === '-' || key === '_')) {
-                event.preventDefault();
-                adjustEditorZoom(-1);
-            } else if (mod && key === '0') {
-                event.preventDefault();
-                resetEditorZoom();
-            } else if (event.key === 'F5') {
-                event.preventDefault();
-                runCurrentFile();
-            } else if (event.key === 'Escape') {
-                if (state.findOpen) {
-                    event.preventDefault();
-                    closeFindWidget();
-                } else if (state.zenMode) {
-                    event.preventDefault();
-                    toggleZenMode();
-                } else if (state.searchVisible && activeElement && activeElement.closest('[data-search]')) {
-                    event.preventDefault();
-                    toggleSearch();
-                }
-            } else if (event.key === '?' && !mod && !event.altKey && !editing) {
-                event.preventDefault();
-                showShortcutOverlay();
-            }
-        });
-        document.addEventListener('keydown', onKeydown);
-        state.disposers.push(() => { document.removeEventListener('keydown', onKeydown); });
+    function containerWaitMessage(payload) {
+        const info = payload || {};
+        const detail = String(info.state || '').trim();
+        const problem = String(info.error || '').trim();
+        if (detail && problem) return detail + ': ' + problem;
+        if (problem) return problem;
+        if (detail && detail !== 'running') return detail;
+        return tr('codeStudio.starting', 'Starting container...');
     }
 
-    function showShortcutOverlay() {
-        const instance = state;
-        if (instance.shortcutClose) { instance.shortcutClose(); return; }
-        const overlay = document.createElement('div');
-        overlay.className = 'cs-shortcut-overlay';
-        const sections = [
-            { title: tr('codeStudio.shortcutsFile', 'File'), items: [
-                { label: tr('codeStudio.newFile', 'New File'), keys: 'Ctrl+N' },
-                { label: tr('desktop.file_dialog_open', 'Open'), keys: 'Ctrl+O' },
-                { label: tr('codeStudio.tabPicker', 'Switch tabs'), keys: 'Ctrl+Shift+E' },
-                { label: tr('codeStudio.reopenTab', 'Reopen closed tab'), keys: 'Alt+Shift+T' },
-                { label: tr('codeStudio.navigateBack', 'Go back'), keys: 'Alt+←' },
-                { label: tr('codeStudio.navigateForward', 'Go forward'), keys: 'Alt+→' },
-                { label: tr('codeStudio.save', 'Save'), keys: 'Ctrl+S' },
-                { label: tr('codeStudio.run', 'Run'), keys: 'F5' }
-            ]},
-            { title: tr('codeStudio.shortcutsEditor', 'Editor'), items: [
-                { label: tr('codeStudio.quickOpen', 'Quick open'), keys: 'Ctrl+P' },
-                { label: tr('codeStudio.commandPalette', 'Command Palette'), keys: 'Ctrl+Shift+P' },
-                { label: tr('codeStudio.searchFiles', 'Search in Files'), keys: 'Ctrl+Shift+F' },
-                { label: tr('codeStudio.findInFile', 'Find in File'), keys: 'Ctrl+F' },
-                { label: tr('codeStudio.replaceInFile', 'Replace in File'), keys: 'Ctrl+H' },
-                { label: tr('codeStudio.findNext', 'Next match'), keys: 'F3' },
-                { label: tr('codeStudio.nextProblem', 'Next problem'), keys: 'F8' },
-                { label: tr('codeStudio.zoomIn', 'Zoom In'), keys: 'Ctrl+=' },
-                { label: tr('codeStudio.zoomOut', 'Zoom Out'), keys: 'Ctrl+-' },
-                { label: tr('codeStudio.zoomReset', 'Reset Zoom'), keys: 'Ctrl+0' }
-            ]},
-            // IDE package 1A
-            { title: tr('codeStudio.shortcutsEditing', 'Editing'), items: [
-                { label: tr('codeStudio.goToLine', 'Go to Line...'), keys: 'Ctrl+G' },
-                { label: tr('codeStudio.goToSymbol', 'Go to Symbol...'), keys: 'Ctrl+P @' },
-                { label: tr('codeStudio.formatDocument', 'Format Document'), keys: 'Shift+Alt+F' },
-                { label: tr('codeStudio.selectNextOccurrence', 'Add Selection to Next Match'), keys: 'Ctrl+D' },
-                { label: tr('codeStudio.addCursor', 'Add Cursor'), keys: 'Ctrl+Click' },
-                { label: tr('codeStudio.moveLineUp', 'Move Line Up'), keys: 'Alt+↑' },
-                { label: tr('codeStudio.moveLineDown', 'Move Line Down'), keys: 'Alt+↓' },
-                { label: tr('codeStudio.copyLineUp', 'Copy Line Up'), keys: 'Shift+Alt+↑' },
-                { label: tr('codeStudio.copyLineDown', 'Copy Line Down'), keys: 'Shift+Alt+↓' },
-                { label: tr('codeStudio.toggleComment', 'Toggle Line Comment'), keys: 'Ctrl+/' },
-                { label: tr('codeStudio.deleteLine', 'Delete Line'), keys: 'Ctrl+Shift+K' },
-                { label: tr('codeStudio.foldRegion', 'Fold'), keys: 'Ctrl+Shift+[' },
-                { label: tr('codeStudio.unfoldRegion', 'Unfold'), keys: 'Ctrl+Shift+]' },
-                { label: tr('codeStudio.toggleSplit', 'Toggle Split Editor'), keys: 'Ctrl+\\' },
-                { label: tr('codeStudio.openToSide', 'Open to the Side'), keys: 'Ctrl+P, Ctrl+Enter' },
-                // IDE package 2C: language server actions in the editor
-                { label: tr('codeStudio.lspFindReferences', 'Find All References'), keys: 'Shift+F12' },
-                { label: tr('codeStudio.lspRenameSymbol', 'Rename Symbol'), keys: 'F2' },
-                { label: tr('codeStudio.lspQuickFix', 'Quick Fix...'), keys: 'Ctrl+.' }
-            ]},
-            { title: tr('codeStudio.shortcutsView', 'View'), items: [
-                { label: tr('codeStudio.sidebar', 'Sidebar'), keys: 'Ctrl+B' },
-                { label: tr('codeStudio.panelProblems', 'Problems'), keys: 'Ctrl+Shift+M' },
-                { label: tr('codeStudio.panelOutput', 'Output'), keys: 'Ctrl+Shift+U' },
-                { label: tr('codeStudio.panelTerminal', 'Terminal'), keys: 'Ctrl+J' },
-                { label: tr('codeStudio.outline', 'Outline'), keys: 'Ctrl+Shift+O' },
-                { label: tr('codeStudio.agentChat', 'Agent Chat'), keys: 'Ctrl+Shift+A' },
-                { label: tr('codeStudio.zenMode', 'Zen Mode'), keys: 'Ctrl+K' },
-                { label: tr('codeStudio.previewToggle', 'Toggle HTML Preview'), keys: 'Ctrl+Shift+V' },
-                { label: tr('codeStudio.shortcutsHelp', 'Show keyboard shortcuts'), keys: '?' }
-            ]},
-            { title: tr('codeStudio.shortcutsExplorer', 'Explorer'), items: [
-                { label: tr('codeStudio.treeNavigate', 'Navigate with arrow keys'), keys: '↑ ↓ ← →' },
-                { label: tr('codeStudio.renameFile', 'Rename File'), keys: 'F2' },
-                { label: tr('desktop.delete', 'Delete'), keys: 'Del' }
-            ]}
+    function containerIdleLabel(info) {
+        if (!info || !info.running || info.active_terminal_sessions > 0) return '';
+        const minutes = Number(info.auto_stop_minutes);
+        if (!Number.isFinite(minutes) || minutes <= 0) return '';
+        const started = Date.parse(info.last_activity);
+        if (!Number.isFinite(started)) return '';
+        const until = new Date(started + minutes * 60000);
+        return tr('codeStudio.idleUntil', 'Idle until {{time}}', { time: until.toLocaleString() });
+    }
+
+    function cursorPositionText(tab) {
+        if (!tab || !tab.view) return '';
+        let line = 1, col = 1;
+        if (tab.view.state && tab.view.state.doc) {
+            const head = tab.view.state.selection.main.head;
+            const ln = tab.view.state.doc.lineAt(head);
+            line = ln.number;
+            col = head - ln.from + 1;
+        } else if (tab.view.textarea) {
+            const value = tab.view.textarea.value.slice(0, tab.view.textarea.selectionStart || 0);
+            const lines = value.split('\n');
+            line = lines.length;
+            col = lines[lines.length - 1].length + 1;
+        }
+        return tr('codeStudio.cursorPosition', undefined, { line, column: col });
+    }
+
+    // Status bar entry "Spaces: 4" or "Tab Size: 4"; a click opens the settings.
+    function editorIndentStatusMarkup() {
+        const settings = editorSettings();
+        const label = settings.insertSpaces
+            ? tr('codeStudio.statusSpaces', 'Spaces: {{size}}', { size: settings.tabSize })
+            : tr('codeStudio.statusTabSize', 'Tab Size: {{size}}', { size: settings.tabSize });
+        return `<span class="cs-status-item" data-clickable data-status-indent title="${esc(tr('codeStudio.settingsTitle', 'Editor Settings'))}">${esc(label)}</span>`;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/commands.js */
+    // The window menus (File, Edit, View, Run) of the desktop title bar or the global menu bar.
+
+    function renderWindowMenus() {
+        if (!state || !state.context || typeof state.context.setWindowMenus !== 'function') return;
+        const hasActiveTab = !!activeTab();
+        const hasModified = state.openTabs.some(tab => tab.modified);
+        const hasOtherTabs = state.openTabs.some(tab => !tab.pinned && tab !== activeTab());
+        const menus = [
+            {
+                id: 'file',
+                labelKey: 'desktop.menu_file',
+                items: [
+                    { id: 'new-file', label: tr('codeStudio.newFile', 'New File'), icon: 'file-plus', shortcut: 'Ctrl+N', action: bind(createNewFile) },
+                    { id: 'new-folder', label: tr('codeStudio.newFolder', 'New Folder'), icon: 'folder-plus', action: bind(createNewFolder) },
+                    { id: 'open-file-dialog', labelKey: 'desktop.file_dialog_open', icon: 'folder-open', shortcut: 'Ctrl+O', action: bind(openFileFromDialog) },
+                    { id: 'workspace-connect', label: tr('codeStudio.workspaceConnect', 'Connect to SSH Folder…'), icon: 'server', action: bind(() => openConnectDialog()) },
+                    ...(workspaceIsRemote() ? [{ id: 'workspace-disconnect', label: tr('codeStudio.workspaceDisconnect', 'Disconnect'), icon: 'x', action: bind(() => switchWorkspace('local')) }] : []),
+                    { type: 'separator' },
+                    { id: 'save', label: tr('codeStudio.save', 'Save'), icon: 'save', shortcut: 'Ctrl+S', disabled: !hasActiveTab, action: bind(saveCurrentFile) },
+                    { id: 'save-all', label: tr('codeStudio.saveAll', 'Save All'), icon: 'save', disabled: !hasModified, action: bind(saveAllFiles) },
+                    { id: 'upload', label: tr('codeStudio.upload', 'Upload'), icon: 'upload', action: bind(uploadFile) },
+                    { type: 'separator' },
+                    { id: 'switch-tab', label: tr('codeStudio.tabPicker', 'Switch tabs'), icon: 'list', shortcut: 'Ctrl+Shift+E', disabled: !hasActiveTab && !state.tabNavigation.closed.length, action: bind(toggleTabPicker) },
+                    { id: 'pin-tab', label: pinTabLabel(activeTab()), icon: 'pin', disabled: !isSourceTab(activeTab()), action: bind(() => toggleTabPin()) },
+                    { id: 'reopen-tab', label: tr('codeStudio.reopenTab', 'Reopen closed tab'), icon: 'clock', shortcut: 'Alt+Shift+T', disabled: !state.tabNavigation.closed.length, action: bind(() => reopenClosedTab()) },
+                    { id: 'close-tab', label: tr('codeStudio.closeTab', 'Close tab'), icon: 'x', disabled: !hasActiveTab, action: bind(() => closeTab(state.activeTabIndex)) },
+                    { id: 'close-others', label: tr('codeStudio.closeOthers', 'Close others'), icon: 'x', disabled: !hasOtherTabs, action: bind(() => closeOtherTabs(state.activeTabIndex)) },
+                    { id: 'close-saved', label: tr('codeStudio.closeSavedTabs', 'Close saved tabs'), icon: 'x', disabled: !state.openTabs.some(canCloseSavedTab), action: bind(closeSavedTabs) },
+                    { id: 'close-all', label: closeAllLabel(), icon: 'x', disabled: !state.openTabs.some(tab => !tab.pinned), action: bind(closeAllTabs) },
+                    { type: 'separator' },
+                    { id: 'refresh', label: tr('codeStudio.refresh', 'Refresh'), icon: 'refresh', action: bind(() => refreshFiles(state.currentPath)) }
+                ]
+            },
+            {
+                id: 'edit',
+                labelKey: 'desktop.menu_edit',
+                items: [
+                    { id: 'search', label: tr('codeStudio.searchFiles', 'Search in Files'), icon: 'search', shortcut: 'Ctrl+Shift+F', checked: state.searchVisible, action: bind(toggleSearch) },
+                    { id: 'find', label: tr('codeStudio.findInFile', 'Find in File'), icon: 'search', shortcut: 'Ctrl+F', action: bind(() => openFindWidget(false)) },
+                    { id: 'replace', label: tr('codeStudio.replaceInFile', 'Replace in File'), icon: 'edit', shortcut: 'Ctrl+H', action: bind(() => openFindWidget(true)) },
+                    { id: 'command-palette', label: tr('codeStudio.commandPalette', 'Command Palette'), icon: 'search', shortcut: 'Ctrl+Shift+P', action: bind(openCommandPalette) },
+                    // IDE package 1A
+                    { id: 'go-to-line', label: tr('codeStudio.goToLine', 'Go to Line...'), icon: 'search', shortcut: 'Ctrl+G', disabled: !isSourceTab(activeTab()), action: bind(openGoToLine) },
+                    { id: 'go-to-symbol', label: tr('codeStudio.goToSymbol', 'Go to Symbol...'), icon: 'list', disabled: !isSourceTab(activeTab()), action: bind(openGoToSymbol) },
+                    { id: 'format-document', label: tr('codeStudio.formatDocument', 'Format Document'), icon: 'edit', shortcut: 'Shift+Alt+F', disabled: !isSourceTab(activeTab()) || !canWrite(), action: bind(formatActiveDocument) },
+                    { id: 'open-settings', label: tr('codeStudio.openSettings', 'Preferences: Open Settings'), icon: 'settings', action: bind(openEditorSettings) },
+                    { type: 'separator' },
+                    { id: 'shortcuts', label: tr('codeStudio.keyboardShortcuts', 'Keyboard Shortcuts'), icon: 'help', shortcut: '?', action: bind(showShortcutOverlay) }
+                ]
+            },
+            {
+                id: 'view',
+                labelKey: 'desktop.menu_view',
+                items: [
+                    { id: 'sidebar', label: tr('codeStudio.sidebar', 'Sidebar'), icon: 'columns', shortcut: 'Ctrl+B', checked: state.sidebarVisible, action: bind(toggleSidebar) },
+                    { id: 'outline', label: tr('codeStudio.outline', 'Outline'), icon: 'list', checked: state.sidebarView === 'outline', action: bind(toggleOutline) },
+                    { type: 'separator' },
+                    { id: 'panel-problems', label: tr('codeStudio.panelProblems', 'Problems'), icon: 'info', shortcut: 'Ctrl+Shift+M', checked: state.panelVisible && state.activePanel === 'problems', action: bind(() => setActivePanel('problems')) },
+                    { id: 'panel-output', label: tr('codeStudio.panelOutput', 'Output'), icon: 'terminal', shortcut: 'Ctrl+Shift+U', checked: state.panelVisible && state.activePanel === 'output', action: bind(() => setActivePanel('output')) },
+                    { id: 'panel-terminal', labelKey: 'desktop.menu_terminal', icon: 'terminal', checked: state.panelVisible && state.activePanel === 'terminal', action: bind(() => togglePanel('terminal')) },
+                    { id: 'agent-panel', labelKey: 'desktop.menu_agent_panel', icon: 'chat', shortcut: 'Ctrl+Shift+A', checked: state.agentVisible, action: bind(toggleAgentPanel) },
+                    { id: 'git-panel', label: tr('codeStudio.gitPanel', 'Git'), icon: 'network', checked: state.gitVisible, action: bind(toggleGitPanel) },
+                    { id: 'html-preview', label: tr('codeStudio.previewToggle', 'Toggle HTML Preview'), icon: 'columns', shortcut: 'Ctrl+Shift+V', checked: !!(state.htmlPreview && state.htmlPreview.open), action: bind(togglePreviewPane) }, // Plan B
+                    { type: 'separator' },
+                    { id: 'split-right', label: tr('codeStudio.splitRight', 'Split Right'), icon: 'columns', checked: state.splitMode === 'right', disabled: !hasActiveTab && !state.splitMode, action: bind(() => splitEditor('right')) },
+                    { id: 'split-down', label: tr('codeStudio.splitDown', 'Split Down'), icon: 'layout', checked: state.splitMode === 'down', disabled: !hasActiveTab && !state.splitMode, action: bind(() => splitEditor('down')) },
+                    { id: 'zen', label: tr('codeStudio.zenMode', 'Zen Mode'), icon: 'maximize', shortcut: 'Ctrl+K', checked: state.zenMode, action: bind(toggleZenMode) },
+                    { type: 'separator' },
+                    { id: 'zoom-in', label: tr('codeStudio.zoomIn', 'Zoom In'), icon: 'zoom-in', shortcut: 'Ctrl+=', disabled: state.editorFontSize >= MAX_EDITOR_FONT_SIZE, action: bind(() => adjustEditorZoom(1)) },
+                    { id: 'zoom-out', label: tr('codeStudio.zoomOut', 'Zoom Out'), icon: 'zoom-out', shortcut: 'Ctrl+-', disabled: state.editorFontSize <= MIN_EDITOR_FONT_SIZE, action: bind(() => adjustEditorZoom(-1)) },
+                    { id: 'zoom-reset', label: tr('codeStudio.zoomReset', 'Reset Zoom'), icon: 'zoom-reset', shortcut: 'Ctrl+0', disabled: state.editorFontSize === DEFAULT_EDITOR_FONT_SIZE, action: bind(resetEditorZoom) }
+                ]
+            },
+            {
+                id: 'run',
+                labelKey: 'desktop.menu_run',
+                items: [
+                    { id: 'run-current', label: tr('codeStudio.run', 'Run'), icon: 'run', shortcut: 'F5', disabled: !hasActiveTab, action: bind(runCurrentFile) },
+                    { id: 'run-checks', label: tr('codeStudio.runDiagnostics', 'Run Checks'), icon: 'info', action: bind(runDiagnostics) }
+                ]
+            }
         ];
-        const bodyHtml = sections.map(section => `
-            <div class="cs-shortcut-section">
-                <h4>${esc(section.title)}</h4>
-                ${section.items.map(item => `
-                    <div class="cs-shortcut-row">
-                        <span>${esc(item.label)}</span>
-                        ${item.keys ? `<kbd>${esc(item.keys)}</kbd>` : ''}
-                    </div>`).join('')}
-            </div>`).join('');
-        overlay.innerHTML = `<div class="cs-shortcut-modal" role="dialog" aria-modal="true">
-            <div class="cs-shortcut-modal-head">
-                <h3>${esc(tr('codeStudio.keyboardShortcuts', 'Keyboard Shortcuts'))}</h3>
-                <button type="button" class="cs-icon-button" data-close-overlay title="${esc(tr('desktop.close', 'Close'))}">${esc('×')}</button>
-            </div>
-            <div class="cs-shortcut-modal-body">${bodyHtml}</div>
-        </div>`;
-        document.body.appendChild(overlay);
-        const releaseFocus = trapDialogFocus(overlay);
-        let unregister = () => {};
-        const close = () => {
-            unregister();
-            instance.shortcutClose = null;
-            releaseFocus();
-            overlay.removeEventListener('keydown', onKey);
-            overlay.remove();
-        };
-        const onKey = event => {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                close();
-            }
-        };
-        unregister = registerDisposer(close);
-        instance.shortcutClose = close;
-        overlay.addEventListener('keydown', onKey);
-        overlay.querySelector('[data-close-overlay]').addEventListener('click', close);
-        overlay.addEventListener('mousedown', event => { if (event.target === overlay) close(); });
-        overlay.querySelector('[data-close-overlay]').focus();
+        menus.forEach(menu => menu.items.forEach(item => { item.disabled = !!item.disabled || policyDisables(item.id); }));
+        state.context.setWindowMenus(state.windowId, menus);
     }
-
-    function studioCommandTable() {
-        return {
-            // Plan C: workspaces
-            openConnectDialog: () => openConnectDialog(),
-            openWorkspaceSwitcher,
-            reconnectWorkspace: () => workspaceReconnect(),
-            disconnectWorkspace: () => switchWorkspace('local'),
-            switchWorkspace,
-            // IDE package 1A
-            openToSide,
-            toggleSplitEditor,
-            openGoToLine,
-            openGoToSymbol,
-            jumpToLine,
-            formatActiveDocument,
-            openEditorSettings,
-            runEditorCommand,
-            toggleZenMode,
-            adjustEditorZoom,
-            resetEditorZoom,
-            saveCurrentFile,
-            saveAllFiles,
-            toggleTabPicker,
-            toggleTabPin: () => toggleTabPin(),
-            reopenClosedTab: () => reopenClosedTab(),
-            navigateTabHistory,
-            closeSavedTabs,
-            closeTab,
-            closeOtherTabs,
-            closeAllTabs,
-            toggleSidebar,
-            toggleTerminal,
-            togglePanel,
-            setActivePanel,
-            toggleOutline,
-            openFindWidget,
-            closeFindWidget,
-            runDiagnostics,
-            nextProblem,
-            toggleAgentPanel,
-            toggleGitPanel,
-            toggleGitBlame,
-            showGitFileHistory,
-            toggleSearch,
-            createNewFile,
-            createNewFolder,
-            runCurrentFile,
-            refreshFiles: () => refreshFiles(state.currentPath),
-            uploadFile,
-            openFileFromDialog,
-            openFile,
-            splitEditor,
-            showShortcutOverlay,
-            collapseAllDirectories,
-            // IDE package 2C: language server actions for the command palette
-            lspFindReferencesCommand,
-            lspRenameSymbolCommand,
-            lspQuickFixCommand,
-            // Plan B: HTML preview
-            togglePreviewPane,
-            openPreview,
-            closePreviewPane,
-            resetPreview,
-            previewOpenToSideCommand,
-            previewOpenInBrowserTabCommand
-        };
-    }
-
-    function exposedCommand(name, args, windowId) {
-        const table = studioCommandTable();
-        const fn = table[name];
-        if (typeof fn !== 'function') return undefined;
-        return runOnWindow(windowId, () => fn(...(Array.isArray(args) ? args : [])));
-    }
-
-    function exposedLoadState(windowId) {
-        return runOnWindow(windowId, loadState);
-    }
-
-    function exposedSaveState(windowId) {
-        return runOnWindow(windowId, saveState);
-    }
-
-    function exposedRefreshFiles(path, windowId) {
-        return runOnWindow(windowId, () => refreshFiles(path || state.currentPath));
-    }
-
-    function exposedOpenFile(path, persist, windowId) {
-        return runOnWindow(windowId, () => openFile(path, persist));
-    }
-
-    function exposedOpenPath(path, persist, windowId) {
-        return runOnWindow(windowId, () => openPath(path, persist));
-    }
-
-    function exposedSaveCurrentFile(windowId) {
-        return runOnWindow(windowId, saveCurrentFile);
-    }
-
-    function exposedOpenFileFromDialog(windowId) {
-        return runOnWindow(windowId, openFileFromDialog);
-    }
-
-    function exposedUploadFile(windowId) {
-        return runOnWindow(windowId, uploadFile);
-    }
-
-    function exposedDownloadFile(file, windowId) {
-        return runOnWindow(windowId, () => downloadFile(file));
-    }
-
-    function exposedParseDiagnostics(output, source, windowId) {
-        return runOnWindow(windowId, () => parseDiagnosticOutput(output, source)) || [];
-    }
-
-    function exposedKnownFiles(windowId) {
-        return runOnWindow(windowId, () => {
-            const seen = new Set();
-            const files = [];
-            const push = entry => {
-                if (!entry || entry.type !== 'file' || seen.has(entry.path)) return;
-                seen.add(entry.path);
-                files.push({ path: entry.path, name: entry.name });
-            };
-            (state.files || []).forEach(push);
-            Object.values(state.treeCache || {}).forEach(list => (list || []).forEach(push));
-            return files;
-        }) || [];
-    }
-
-    // IDE package 1A: the outline symbols of the active file tab, for the palette's '@' mode.
-    function exposedDocumentSymbols(windowId) {
-        return runOnWindow(windowId, () => {
-            const tab = activeTab();
-            return isSourceTab(tab) ? scanDocumentSymbols(tab) : [];
-        }) || [];
-    }
-
-    window.CodeStudioApp = {
-        render,
-        dispose,
-        get state() { return currentInstance(); },
-        instances,
-        trapDialogFocus,
-        api: apiClient,
-        isVirtualTab,
-        command: exposedCommand,
-        knownFiles: exposedKnownFiles,
-        documentSymbols: exposedDocumentSymbols,
-        loadState: exposedLoadState,
-        saveState: exposedSaveState,
-        refreshFiles: exposedRefreshFiles,
-        openFile: exposedOpenFile,
-        openPath: exposedOpenPath,
-        openFileFromDialog: exposedOpenFileFromDialog,
-        saveCurrentFile: exposedSaveCurrentFile,
-        uploadFile: exposedUploadFile,
-        downloadFile: exposedDownloadFile,
-        parseDiagnostics: exposedParseDiagnostics
-    };
-    window.CodeStudioApp.dispose = dispose;
-    window.CodeStudio = window.CodeStudioApp;
-})();
 
 ;
 /* ui/js/desktop/apps/code-studio/command-palette.js */
@@ -14952,4 +14571,419 @@
         toggle: togglePalette,
         refresh: refreshPalette
     };
+})();
+
+;
+/* ui/js/desktop/apps/code-studio/shortcuts.js */
+    function isEditableTarget(element) {
+        if (!element || element === document.body) return false;
+        const tag = String(element.tagName || '').toLowerCase();
+        return tag === 'input' || tag === 'textarea' || tag === 'select' || element.isContentEditable === true;
+    }
+
+    // The terminal belongs to the shell: its keys must not be swallowed by the studio.
+    // The class is used on purpose: the studio root itself carries a data-terminal
+    // attribute for the stylesheet, which would match every element of the studio.
+    function isTerminalTarget(element) {
+        return !!(element && typeof element.closest === 'function' && element.closest('.code-studio-terminal'));
+    }
+
+    function openCommandPalette() {
+        if (window.CodeStudioCommandPalette && typeof window.CodeStudioCommandPalette.toggle === 'function') {
+            window.CodeStudioCommandPalette.toggle(state.windowId);
+        }
+    }
+
+    function wireShortcuts() {
+        if (state.shortcutsWired) return;
+        state.shortcutsWired = true;
+        const instance = state;
+        const onKeydown = bindInstance(instance, event => {
+            if (!state.root || !studioRoot()) return;
+            const activeElement = document.activeElement;
+            if (activeElement && !state.root.contains(activeElement)) return;
+            const key = String(event.key || '').toLowerCase();
+            const mod = event.ctrlKey || event.metaKey;
+            const editing = isEditableTarget(event.target) || isEditableTarget(activeElement);
+            const inTerminal = isTerminalTarget(event.target) || isTerminalTarget(activeElement);
+            const tabKeys = !inTerminal && !event.isComposing && (!editing || event.target.closest?.('[data-editor]'));
+            if (tabKeys && !mod && event.altKey && !event.shiftKey && (key === 'arrowleft' || key === 'arrowright')) {
+                event.preventDefault();
+                navigateTabHistory(key === 'arrowleft' ? -1 : 1);
+            } else if (tabKeys && mod && !event.altKey && event.shiftKey && key === 'e') {
+                event.preventDefault();
+                toggleTabPicker();
+            } else if (tabKeys && !mod && event.altKey && event.shiftKey && (key === 't' || event.code === 'KeyT')) {
+                event.preventDefault();
+                if (!event.repeat) reopenClosedTab();
+            } else if (mod && event.shiftKey && key === 'p') {
+                event.preventDefault();
+                openCommandPalette();
+            } else if (mod && !event.shiftKey && key === 'p') {
+                event.preventDefault();
+                openCommandPalette();
+            } else if (mod && !event.shiftKey && key === 's') {
+                event.preventDefault();
+                saveCurrentFile();
+            } else if (mod && event.shiftKey && key === 'f') {
+                event.preventDefault();
+                if (!state.searchVisible) toggleSearch();
+                else {
+                    const input = shellPart('[data-search] input[name="q"]');
+                    if (input) { input.focus(); input.select(); }
+                }
+            } else if (mod && !event.shiftKey && key === 'f' && !inTerminal) {
+                event.preventDefault();
+                openFindWidget(false);
+            } else if (mod && !event.shiftKey && key === 'h' && !inTerminal) {
+                event.preventDefault();
+                openFindWidget(true);
+            } else if (mod && event.shiftKey && key === 'm' && !inTerminal) {
+                event.preventDefault();
+                setActivePanel('problems');
+            } else if (mod && event.shiftKey && key === 'u' && !inTerminal) {
+                event.preventDefault();
+                setActivePanel('output');
+            } else if (mod && event.shiftKey && key === 'o' && !inTerminal) {
+                event.preventDefault();
+                toggleOutline();
+            } else if (mod && !event.shiftKey && key === 'j' && !inTerminal) {
+                event.preventDefault();
+                togglePanel(activePanelView());
+            } else if (event.key === 'F8' && !inTerminal) {
+                event.preventDefault();
+                nextProblem(event.shiftKey ? -1 : 1);
+            } else if (event.key === 'F3' && !inTerminal) {
+                event.preventDefault();
+                if (state.findOpen) refreshFindMatches(event.shiftKey ? 'previous' : 'next');
+            } else if (mod && !event.shiftKey && !event.altKey && key === 'g' && !inTerminal) {
+                // IDE package 1A: Ctrl+G Go to Line, Ctrl+Backslash toggles the split, Shift+Alt+F Format Document
+                event.preventDefault();
+                openGoToLine();
+            } else if (mod && !event.shiftKey && !event.altKey && (key === '\\' || event.code === 'Backslash') && !inTerminal) {
+                event.preventDefault();
+                toggleSplitEditor();
+            } else if (!mod && event.shiftKey && event.altKey && (key === 'f' || event.code === 'KeyF') && !inTerminal) {
+                event.preventDefault();
+                formatActiveDocument();
+            } else if (mod && event.shiftKey && !event.altKey && (key === 'v' || event.code === 'KeyV') && !inTerminal && (!editing || isCodeEditorTarget(event.target))) {
+                // Plan B: Ctrl+Shift+V toggles the HTML preview. Inputs and the terminal keep paste-as-plain-text.
+                event.preventDefault();
+                togglePreviewPane();
+            } else if (mod && event.shiftKey && key === 'a') {
+                event.preventDefault();
+                if (!state.agentVisible) toggleAgentPanel();
+            } else if (mod && key === 'b') {
+                event.preventDefault();
+                toggleSidebar();
+            } else if (mod && key === 'n') {
+                event.preventDefault();
+                createNewFile();
+            } else if (mod && key === 'o') {
+                event.preventDefault();
+                openFileFromDialog();
+            } else if (mod && key === 'k' && !event.shiftKey && !event.altKey) {
+                event.preventDefault();
+                toggleZenMode();
+            } else if (mod && (key === '=' || key === '+')) {
+                event.preventDefault();
+                adjustEditorZoom(1);
+            } else if (mod && (key === '-' || key === '_')) {
+                event.preventDefault();
+                adjustEditorZoom(-1);
+            } else if (mod && key === '0') {
+                event.preventDefault();
+                resetEditorZoom();
+            } else if (event.key === 'F5') {
+                event.preventDefault();
+                runCurrentFile();
+            } else if (event.key === 'Escape') {
+                if (state.findOpen) {
+                    event.preventDefault();
+                    closeFindWidget();
+                } else if (state.zenMode) {
+                    event.preventDefault();
+                    toggleZenMode();
+                } else if (state.searchVisible && activeElement && activeElement.closest('[data-search]')) {
+                    event.preventDefault();
+                    toggleSearch();
+                }
+            } else if (event.key === '?' && !mod && !event.altKey && !editing) {
+                event.preventDefault();
+                showShortcutOverlay();
+            }
+        });
+        document.addEventListener('keydown', onKeydown);
+        state.disposers.push(() => { document.removeEventListener('keydown', onKeydown); });
+    }
+
+    function showShortcutOverlay() {
+        const instance = state;
+        if (instance.shortcutClose) { instance.shortcutClose(); return; }
+        const overlay = document.createElement('div');
+        overlay.className = 'cs-shortcut-overlay';
+        const sections = [
+            { title: tr('codeStudio.shortcutsFile', 'File'), items: [
+                { label: tr('codeStudio.newFile', 'New File'), keys: 'Ctrl+N' },
+                { label: tr('desktop.file_dialog_open', 'Open'), keys: 'Ctrl+O' },
+                { label: tr('codeStudio.tabPicker', 'Switch tabs'), keys: 'Ctrl+Shift+E' },
+                { label: tr('codeStudio.reopenTab', 'Reopen closed tab'), keys: 'Alt+Shift+T' },
+                { label: tr('codeStudio.navigateBack', 'Go back'), keys: 'Alt+←' },
+                { label: tr('codeStudio.navigateForward', 'Go forward'), keys: 'Alt+→' },
+                { label: tr('codeStudio.save', 'Save'), keys: 'Ctrl+S' },
+                { label: tr('codeStudio.run', 'Run'), keys: 'F5' }
+            ]},
+            { title: tr('codeStudio.shortcutsEditor', 'Editor'), items: [
+                { label: tr('codeStudio.quickOpen', 'Quick open'), keys: 'Ctrl+P' },
+                { label: tr('codeStudio.commandPalette', 'Command Palette'), keys: 'Ctrl+Shift+P' },
+                { label: tr('codeStudio.searchFiles', 'Search in Files'), keys: 'Ctrl+Shift+F' },
+                { label: tr('codeStudio.findInFile', 'Find in File'), keys: 'Ctrl+F' },
+                { label: tr('codeStudio.replaceInFile', 'Replace in File'), keys: 'Ctrl+H' },
+                { label: tr('codeStudio.findNext', 'Next match'), keys: 'F3' },
+                { label: tr('codeStudio.nextProblem', 'Next problem'), keys: 'F8' },
+                { label: tr('codeStudio.zoomIn', 'Zoom In'), keys: 'Ctrl+=' },
+                { label: tr('codeStudio.zoomOut', 'Zoom Out'), keys: 'Ctrl+-' },
+                { label: tr('codeStudio.zoomReset', 'Reset Zoom'), keys: 'Ctrl+0' }
+            ]},
+            // IDE package 1A
+            { title: tr('codeStudio.shortcutsEditing', 'Editing'), items: [
+                { label: tr('codeStudio.goToLine', 'Go to Line...'), keys: 'Ctrl+G' },
+                { label: tr('codeStudio.goToSymbol', 'Go to Symbol...'), keys: 'Ctrl+P @' },
+                { label: tr('codeStudio.formatDocument', 'Format Document'), keys: 'Shift+Alt+F' },
+                { label: tr('codeStudio.selectNextOccurrence', 'Add Selection to Next Match'), keys: 'Ctrl+D' },
+                { label: tr('codeStudio.addCursor', 'Add Cursor'), keys: 'Ctrl+Click' },
+                { label: tr('codeStudio.moveLineUp', 'Move Line Up'), keys: 'Alt+↑' },
+                { label: tr('codeStudio.moveLineDown', 'Move Line Down'), keys: 'Alt+↓' },
+                { label: tr('codeStudio.copyLineUp', 'Copy Line Up'), keys: 'Shift+Alt+↑' },
+                { label: tr('codeStudio.copyLineDown', 'Copy Line Down'), keys: 'Shift+Alt+↓' },
+                { label: tr('codeStudio.toggleComment', 'Toggle Line Comment'), keys: 'Ctrl+/' },
+                { label: tr('codeStudio.deleteLine', 'Delete Line'), keys: 'Ctrl+Shift+K' },
+                { label: tr('codeStudio.foldRegion', 'Fold'), keys: 'Ctrl+Shift+[' },
+                { label: tr('codeStudio.unfoldRegion', 'Unfold'), keys: 'Ctrl+Shift+]' },
+                { label: tr('codeStudio.toggleSplit', 'Toggle Split Editor'), keys: 'Ctrl+\\' },
+                { label: tr('codeStudio.openToSide', 'Open to the Side'), keys: 'Ctrl+P, Ctrl+Enter' },
+                // IDE package 2C: language server actions in the editor
+                { label: tr('codeStudio.lspFindReferences', 'Find All References'), keys: 'Shift+F12' },
+                { label: tr('codeStudio.lspRenameSymbol', 'Rename Symbol'), keys: 'F2' },
+                { label: tr('codeStudio.lspQuickFix', 'Quick Fix...'), keys: 'Ctrl+.' }
+            ]},
+            { title: tr('codeStudio.shortcutsView', 'View'), items: [
+                { label: tr('codeStudio.sidebar', 'Sidebar'), keys: 'Ctrl+B' },
+                { label: tr('codeStudio.panelProblems', 'Problems'), keys: 'Ctrl+Shift+M' },
+                { label: tr('codeStudio.panelOutput', 'Output'), keys: 'Ctrl+Shift+U' },
+                { label: tr('codeStudio.panelTerminal', 'Terminal'), keys: 'Ctrl+J' },
+                { label: tr('codeStudio.outline', 'Outline'), keys: 'Ctrl+Shift+O' },
+                { label: tr('codeStudio.agentChat', 'Agent Chat'), keys: 'Ctrl+Shift+A' },
+                { label: tr('codeStudio.zenMode', 'Zen Mode'), keys: 'Ctrl+K' },
+                { label: tr('codeStudio.previewToggle', 'Toggle HTML Preview'), keys: 'Ctrl+Shift+V' },
+                { label: tr('codeStudio.shortcutsHelp', 'Show keyboard shortcuts'), keys: '?' }
+            ]},
+            { title: tr('codeStudio.shortcutsExplorer', 'Explorer'), items: [
+                { label: tr('codeStudio.treeNavigate', 'Navigate with arrow keys'), keys: '↑ ↓ ← →' },
+                { label: tr('codeStudio.renameFile', 'Rename File'), keys: 'F2' },
+                { label: tr('desktop.delete', 'Delete'), keys: 'Del' }
+            ]}
+        ];
+        const bodyHtml = sections.map(section => `
+            <div class="cs-shortcut-section">
+                <h4>${esc(section.title)}</h4>
+                ${section.items.map(item => `
+                    <div class="cs-shortcut-row">
+                        <span>${esc(item.label)}</span>
+                        ${item.keys ? `<kbd>${esc(item.keys)}</kbd>` : ''}
+                    </div>`).join('')}
+            </div>`).join('');
+        overlay.innerHTML = `<div class="cs-shortcut-modal" role="dialog" aria-modal="true">
+            <div class="cs-shortcut-modal-head">
+                <h3>${esc(tr('codeStudio.keyboardShortcuts', 'Keyboard Shortcuts'))}</h3>
+                <button type="button" class="cs-icon-button" data-close-overlay title="${esc(tr('desktop.close', 'Close'))}">${esc('×')}</button>
+            </div>
+            <div class="cs-shortcut-modal-body">${bodyHtml}</div>
+        </div>`;
+        document.body.appendChild(overlay);
+        const releaseFocus = trapDialogFocus(overlay);
+        let unregister = () => {};
+        const close = () => {
+            unregister();
+            instance.shortcutClose = null;
+            releaseFocus();
+            overlay.removeEventListener('keydown', onKey);
+            overlay.remove();
+        };
+        const onKey = event => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                close();
+            }
+        };
+        unregister = registerDisposer(close);
+        instance.shortcutClose = close;
+        overlay.addEventListener('keydown', onKey);
+        overlay.querySelector('[data-close-overlay]').addEventListener('click', close);
+        overlay.addEventListener('mousedown', event => { if (event.target === overlay) close(); });
+        overlay.querySelector('[data-close-overlay]').focus();
+    }
+
+    function studioCommandTable() {
+        return {
+            // Plan C: workspaces
+            openConnectDialog: () => openConnectDialog(),
+            openWorkspaceSwitcher,
+            reconnectWorkspace: () => workspaceReconnect(),
+            disconnectWorkspace: () => switchWorkspace('local'),
+            switchWorkspace,
+            // IDE package 1A
+            openToSide,
+            toggleSplitEditor,
+            openGoToLine,
+            openGoToSymbol,
+            jumpToLine,
+            formatActiveDocument,
+            openEditorSettings,
+            runEditorCommand,
+            toggleZenMode,
+            adjustEditorZoom,
+            resetEditorZoom,
+            saveCurrentFile,
+            saveAllFiles,
+            toggleTabPicker,
+            toggleTabPin: () => toggleTabPin(),
+            reopenClosedTab: () => reopenClosedTab(),
+            navigateTabHistory,
+            closeSavedTabs,
+            closeTab,
+            closeOtherTabs,
+            closeAllTabs,
+            toggleSidebar,
+            toggleTerminal,
+            togglePanel,
+            setActivePanel,
+            toggleOutline,
+            openFindWidget,
+            closeFindWidget,
+            runDiagnostics,
+            nextProblem,
+            toggleAgentPanel,
+            toggleGitPanel,
+            toggleGitBlame,
+            showGitFileHistory,
+            toggleSearch,
+            createNewFile,
+            createNewFolder,
+            runCurrentFile,
+            refreshFiles: () => refreshFiles(state.currentPath),
+            uploadFile,
+            openFileFromDialog,
+            openFile,
+            splitEditor,
+            showShortcutOverlay,
+            collapseAllDirectories,
+            // IDE package 2C: language server actions for the command palette
+            lspFindReferencesCommand,
+            lspRenameSymbolCommand,
+            lspQuickFixCommand,
+            // Plan B: HTML preview
+            togglePreviewPane,
+            openPreview,
+            closePreviewPane,
+            resetPreview,
+            previewOpenToSideCommand,
+            previewOpenInBrowserTabCommand
+        };
+    }
+
+    function exposedCommand(name, args, windowId) {
+        const table = studioCommandTable();
+        const fn = table[name];
+        if (typeof fn !== 'function') return undefined;
+        return runOnWindow(windowId, () => fn(...(Array.isArray(args) ? args : [])));
+    }
+
+    function exposedLoadState(windowId) {
+        return runOnWindow(windowId, loadState);
+    }
+
+    function exposedSaveState(windowId) {
+        return runOnWindow(windowId, saveState);
+    }
+
+    function exposedRefreshFiles(path, windowId) {
+        return runOnWindow(windowId, () => refreshFiles(path || state.currentPath));
+    }
+
+    function exposedOpenFile(path, persist, windowId) {
+        return runOnWindow(windowId, () => openFile(path, persist));
+    }
+
+    function exposedOpenPath(path, persist, windowId) {
+        return runOnWindow(windowId, () => openPath(path, persist));
+    }
+
+    function exposedSaveCurrentFile(windowId) {
+        return runOnWindow(windowId, saveCurrentFile);
+    }
+
+    function exposedOpenFileFromDialog(windowId) {
+        return runOnWindow(windowId, openFileFromDialog);
+    }
+
+    function exposedUploadFile(windowId) {
+        return runOnWindow(windowId, uploadFile);
+    }
+
+    function exposedDownloadFile(file, windowId) {
+        return runOnWindow(windowId, () => downloadFile(file));
+    }
+
+    function exposedParseDiagnostics(output, source, windowId) {
+        return runOnWindow(windowId, () => parseDiagnosticOutput(output, source)) || [];
+    }
+
+    function exposedKnownFiles(windowId) {
+        return runOnWindow(windowId, () => {
+            const seen = new Set();
+            const files = [];
+            const push = entry => {
+                if (!entry || entry.type !== 'file' || seen.has(entry.path)) return;
+                seen.add(entry.path);
+                files.push({ path: entry.path, name: entry.name });
+            };
+            (state.files || []).forEach(push);
+            Object.values(state.treeCache || {}).forEach(list => (list || []).forEach(push));
+            return files;
+        }) || [];
+    }
+
+    // IDE package 1A: the outline symbols of the active file tab, for the palette's '@' mode.
+    function exposedDocumentSymbols(windowId) {
+        return runOnWindow(windowId, () => {
+            const tab = activeTab();
+            return isSourceTab(tab) ? scanDocumentSymbols(tab) : [];
+        }) || [];
+    }
+
+    window.CodeStudioApp = {
+        render,
+        dispose,
+        get state() { return currentInstance(); },
+        instances,
+        trapDialogFocus,
+        api: apiClient,
+        isVirtualTab,
+        command: exposedCommand,
+        knownFiles: exposedKnownFiles,
+        documentSymbols: exposedDocumentSymbols,
+        loadState: exposedLoadState,
+        saveState: exposedSaveState,
+        refreshFiles: exposedRefreshFiles,
+        openFile: exposedOpenFile,
+        openPath: exposedOpenPath,
+        openFileFromDialog: exposedOpenFileFromDialog,
+        saveCurrentFile: exposedSaveCurrentFile,
+        uploadFile: exposedUploadFile,
+        downloadFile: exposedDownloadFile,
+        parseDiagnostics: exposedParseDiagnostics
+    };
+    window.CodeStudioApp.dispose = dispose;
+    window.CodeStudio = window.CodeStudioApp;
 })();

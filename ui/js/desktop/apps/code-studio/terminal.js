@@ -303,3 +303,13 @@
             switchTerminalSession(state.activeTerminalSession);
         }
     }
+
+    function writeTerminalLine(line, session = activeTerminalSession()) {
+        if (session && !state.terminalSessions.includes(session)) return;
+        if (session && session.term) {
+            String(line || '').split('\n').forEach(part => session.term.writeln(part));
+            return;
+        }
+        const screen = state.root.querySelector('[data-terminal-screen]');
+        if (screen) screen.textContent += String(line || '') + '\n';
+    }
