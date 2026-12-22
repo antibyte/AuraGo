@@ -99,11 +99,11 @@ func (h codeStudioHandlers) handleGitHunk(w http.ResponseWriter, r *http.Request
 		return
 	}
 	selection := patch.Diff[:patch.offsets[0]] + patch.Diff[patch.offsets[body.Hunk-1]:patch.offsets[body.Hunk]]
-	args := []string{"git", "-C", b.Info().Root, "--literal-pathspecs", "apply", "--cached", "--whitespace=nowarn"}
+	args := []string{"apply", "--cached", "--whitespace=nowarn"}
 	if body.Staged {
 		args = append(args, "--reverse")
 	}
-	result, err := b.Exec(r.Context(), append(args, "-"), "", []byte(selection), 30*time.Second)
+	result, err := codeStudioGitInput(r.Context(), b, []byte(selection), 30*time.Second, append(args, "-")...)
 	if err != nil {
 		writeCodeStudioOpError(w, err)
 		return
