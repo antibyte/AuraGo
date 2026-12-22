@@ -587,6 +587,7 @@ func testCodeStudioServer(t *testing.T) *Server {
 	cfg.Docker.Enabled = true
 	cfg.VirtualDesktop.Enabled = true
 	cfg.VirtualDesktop.CodeStudio.Enabled = true
+	cfg.Directories.DataDir = filepath.Join(t.TempDir(), "data") // otherwise ./data next to the tests
 	cfg.VirtualDesktop.WorkspaceDir = filepath.Join(t.TempDir(), "desktop")
 	cfg.SQLite.VirtualDesktopPath = filepath.Join(t.TempDir(), "desktop.db")
 	return &Server{Cfg: cfg, Logger: slog.Default()}
@@ -616,6 +617,7 @@ func testCodeStudioServerWithFakeCodeContainer(t *testing.T, maxFileSizeMB int) 
 		},
 	})
 	s.DesktopService = svc
+	t.Cleanup(s.closeCodeStudioHistory) // before the desktop service and the folders go away
 	return s
 }
 

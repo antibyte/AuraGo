@@ -377,6 +377,7 @@ type Server struct {
 	wasbasModels              wasbasModelStore
 	systemGuard               systemGuardRuntime
 	dockerTerminalRuns        desktopRunRegistry
+	codeStudioHistory         codeStudioHistoryRuntime
 	codeStudioRuns            codeStudioRunSlot      // run service of Code Studio; empty until first use (openCodeStudioRuns)
 	codeStudioAIRoutes        codeStudioAIRouteCache // model clients of the Code Studio AI routes, per config snapshot
 	storageRuns               desktopRunRegistry

@@ -32,6 +32,7 @@ var codeStudioGatedRoutes = []struct {
 	{"POST", "projects", desktopScopeWrite, desktopWrite},
 	{"POST", "clone", desktopScopeWrite, desktopExecute},
 	{"GET", "history?path=/workspace/a.go", desktopScopeRead, desktopRead},
+	{"DELETE", "history", desktopScopeWrite, desktopWrite},
 	{"GET", "history/v1", desktopScopeRead, desktopRead},
 	{"POST", "history/restore", desktopScopeWrite, desktopWrite},
 	{"POST", "checkpoints", desktopScopeWrite, desktopWrite},
@@ -52,6 +53,7 @@ var codeStudioGatedRoutes = []struct {
 func TestCodeStudioRoutePermissions(t *testing.T) {
 	// The Desktop is disabled in this server, so no handler reaches Docker behind the gate.
 	s, readToken, _ := testDesktopPermissionServer(t)
+	t.Cleanup(s.closeCodeStudioHistory)
 	s.Logger = slog.Default()
 	s.Cfg.Docker.Enabled = true
 	token, _, err := s.TokenManager.Create("studio", []string{desktopScopeRead, desktopScopeWrite}, nil)

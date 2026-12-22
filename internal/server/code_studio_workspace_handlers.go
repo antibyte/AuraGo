@@ -245,6 +245,7 @@ func (h codeStudioHandlers) deleteWorkspace(w http.ResponseWriter, r *http.Reque
 	if n, err := store.CountDevice(r.Context(), rec.DeviceID); err == nil && n == 0 {
 		h.remoteState().pool.release(rec.DeviceID)
 	}
+	h.purgeCodeStudioHistory(r.Context(), id)
 	writeJSON(w, map[string]interface{}{"status": "ok", "id": id})
 }
 

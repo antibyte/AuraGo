@@ -119,6 +119,7 @@ func (s *Server) closeRuntimeResources() {
 		}
 	}
 
+	s.closeCodeStudioHistory()
 	closeSQLiteHandle(s.Logger, &s.SkillsDB, "skills")
 	closeSQLiteHandle(s.Logger, &s.MissionHistoryDB, "mission_history")
 	closeSQLiteHandle(s.Logger, &s.PreparedMissionsDB, "prepared_missions")

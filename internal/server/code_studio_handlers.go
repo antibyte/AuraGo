@@ -19,6 +19,7 @@ import (
 	"time"
 	"unicode"
 
+	"aurago/internal/codehistory"
 	"aurago/internal/desktop"
 	"aurago/internal/tools"
 
@@ -255,7 +256,7 @@ func (h codeStudioHandlers) handleReadFile(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if probed.Size > h.maxFileSizeBytes() {
-		jsonError(w, "file exceeds configured maximum size", http.StatusRequestEntityTooLarge)
+		h.writeFileTooLarge(w, probed.Size)
 		return
 	}
 	content, err := b.Read(r.Context(), probed.Path, h.maxFileSizeBytes())
@@ -263,10 +264,17 @@ func (h codeStudioHandlers) handleReadFile(w http.ResponseWriter, r *http.Reques
 		writeCodeStudioOpError(w, err)
 		return
 	}
+	text, isBinary := string(content), codehistory.IsBinary(content)
+	if isBinary {
+		text = "" // JSON would replace the bytes that are not text, and saving would destroy the file
+	}
 	writeJSON(w, map[string]interface{}{
 		"status":  "ok",
 		"path":    probed.Path,
-		"content": string(content),
+		"content": text,
+		"binary":  isBinary,
+		"size":    len(content),
+		"sha":     codehistory.SHA256(content),
 		"entry": codeStudioFileEntry{
 			Name:     pathpkg.Base(probed.Path),
 			Path:     probed.Path,
@@ -297,7 +305,7 @@ func (h codeStudioHandlers) handleWriteFile(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if int64(len(body.Content)) > h.maxFileSizeBytes() {
-		jsonError(w, "file exceeds configured maximum size", http.StatusRequestEntityTooLarge)
+		h.writeFileTooLarge(w, int64(len(body.Content)))
 		return
 	}
 	b, err := h.backendFor(r)
@@ -305,12 +313,23 @@ func (h codeStudioHandlers) handleWriteFile(w http.ResponseWriter, r *http.Reque
 		writeCodeStudioBackendError(w, err)
 		return
 	}
-	if err := b.Write(r.Context(), path, []byte(body.Content), body.CreateOnly); err != nil {
+	content := []byte(body.Content)
+	if !body.CreateOnly {
+		h.keepCodeStudioFile(r.Context(), b, path)
+	}
+	if err := b.Write(r.Context(), path, content, body.CreateOnly); err != nil {
 		writeCodeStudioOpError(w, err)
 		return
 	}
 	h.notifyWorkspaceChange(b.Info().ID, path)
-	writeJSON(w, map[string]interface{}{"status": "ok", "path": path})
+	h.recordCodeStudioFile(r.Context(), b.Info().ID, codehistory.NewVersion{Path: path, Content: content, Source: codehistory.SourceSave}, codeStudioHistorySaveWait)
+	writeJSON(w, map[string]interface{}{"status": "ok", "path": path, "size": len(content), "sha": codehistory.SHA256(content)})
+}
+
+// writeFileTooLarge answers with the sizes, so that the page can offer a download.
+func (h codeStudioHandlers) writeFileTooLarge(w http.ResponseWriter, size int64) {
+	writeCodeStudioCoded(w, http.StatusRequestEntityTooLarge, map[string]any{"error": "file exceeds configured maximum size",
+		"code": "file_too_large", "size": size, "limit": h.maxFileSizeBytes()})
 }
 
 func (h codeStudioHandlers) handleMoveFile(w http.ResponseWriter, r *http.Request) {
@@ -340,11 +359,13 @@ func (h codeStudioHandlers) handleMoveFile(w http.ResponseWriter, r *http.Reques
 		writeCodeStudioBackendError(w, err)
 		return
 	}
+	h.keepCodeStudioFile(r.Context(), b, newPath) // moving replaces a file without asking
 	if err := b.Move(r.Context(), oldPath, newPath); err != nil {
 		writeCodeStudioOpError(w, err)
 		return
 	}
 	h.notifyWorkspaceChange(b.Info().ID, oldPath, newPath)
+	h.moveCodeStudioHistory(r.Context(), b.Info().ID, oldPath, newPath)
 	writeJSON(w, map[string]interface{}{"status": "ok", "old_path": oldPath, "new_path": newPath})
 }
 
@@ -366,11 +387,13 @@ func (h codeStudioHandlers) handleDeleteFile(w http.ResponseWriter, r *http.Requ
 		writeCodeStudioBackendError(w, err)
 		return
 	}
+	h.keepCodeStudioFile(r.Context(), b, path)
 	if err := b.Delete(r.Context(), path); err != nil {
 		writeCodeStudioOpError(w, err)
 		return
 	}
 	h.notifyWorkspaceChange(b.Info().ID, path)
+	h.endCodeStudioHistory(r.Context(), b.Info().ID, path)
 	writeJSON(w, map[string]interface{}{"status": "ok", "path": path})
 }
 

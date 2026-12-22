@@ -159,6 +159,9 @@ func TestCodeStudioFailedTransferDoesNotInstallFile(t *testing.T) {
 		t.Fatalf("status = %d", rec.Code)
 	}
 	for _, cmd := range d.commands {
+		if len(cmd) > 4 && cmd[4] == "read" { // the local history keeps the old content first
+			continue
+		}
 		if len(cmd) > 0 && cmd[0] != "rm" {
 			t.Fatalf("failed transfer installed file: %q", cmd)
 		}

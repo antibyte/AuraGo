@@ -61,6 +61,7 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 	// Create a context that cancels on shutdown
 	serverCtx, serverCancel := context.WithCancel(context.Background())
 	go s.mountDesktopDisksAtStartup(serverCtx)
+	s.startCodeStudioHistory()
 	defer s.observeSystemGuard(serverCtx)()
 	go func() {
 		<-shutdownCh

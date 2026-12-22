@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"aurago/internal/codehistory"
 	"aurago/internal/tools"
 )
 
@@ -42,7 +43,7 @@ func (p codeStudioAgentWorkspaces) Workspace(ctx context.Context, id string) (to
 	if info.Kind != codeStudioWorkspaceKindSSH {
 		return nil, tools.ErrCodeStudioWorkspaceLocal
 	}
-	return codeStudioAgentWorkspace{backend: backend, info: info}, nil
+	return codeStudioAgentWorkspace{backend: backend, info: info, handlers: h}, nil
 }
 
 // Changed feeds the workspace change hook: the preview version and anything
@@ -66,8 +67,9 @@ func (p codeStudioAgentWorkspaces) Limits() tools.CodeStudioWorkspaceLimits {
 // codeStudioAgentWorkspace adapts one backend. Every path is sanitised again
 // here; the backend's own confinement stays the guard behind it.
 type codeStudioAgentWorkspace struct {
-	backend codeStudioBackend
-	info    codeStudioWorkspaceInfo
+	backend  codeStudioBackend
+	info     codeStudioWorkspaceInfo
+	handlers codeStudioHandlers // for the local history
 }
 
 func (w codeStudioAgentWorkspace) Info() tools.CodeStudioWorkspaceInfo {
@@ -106,7 +108,12 @@ func (w codeStudioAgentWorkspace) Write(ctx context.Context, vpath string, conte
 	if clean == codeStudioWorkspaceRoot {
 		return errors.New("cannot write the workspace root")
 	}
-	return w.backend.Write(ctx, clean, content, false)
+	w.handlers.keepCodeStudioFile(ctx, w.backend, clean)
+	if err := w.backend.Write(ctx, clean, content, false); err != nil {
+		return err
+	}
+	w.handlers.recordCodeStudioFile(ctx, w.info.ID, codehistory.NewVersion{Path: clean, Content: content, Source: codehistory.SourceAgent}, codeStudioHistorySaveWait)
+	return nil
 }
 
 func (w codeStudioAgentWorkspace) Search(ctx context.Context, opts tools.CodeStudioWorkspaceSearch) ([]tools.CodeStudioWorkspaceMatch, bool, error) {

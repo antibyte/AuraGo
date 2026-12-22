@@ -77,9 +77,6 @@ func (s *Store) Skipped(path string, content []byte) Skip {
 	return ""
 }
 
-// MaxVersionBytes is the size of the largest file that gets versions.
-func (s *Store) MaxVersionBytes() int64 { return s.limits.VersionBytes }
-
 const versionColumns = `id, path, sha, size, source, label, created_at`
 
 func scanVersion(row interface{ Scan(...any) error }) (Version, error) {
