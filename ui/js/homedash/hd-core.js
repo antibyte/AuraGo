@@ -110,6 +110,14 @@
         return Object.keys(SYSTEM_NAMES).filter(id => fold(SYSTEM_NAMES[id](t)).includes(k) && !fold(id).includes(k));
     }
     const names = Object.freeze({ system: systemName, display, extraIds });
+    // Dashboard themes. look.family (and widget.family) names a theme; its base is the style family whose markup and structure rules it builds on. The ids and their
+    // order are themeIDs of internal/homedash/catalog.go. Every root, widget and sheet carries both: data-hd-family (base, structure) and data-hd-theme (paint).
+    const THEMES = Object.freeze({ glass: 'glass', aurora: 'glass', minimal: 'minimal', blueprint: 'minimal', tactile: 'tactile', clay: 'glass', instrument: 'instrument', deco: 'minimal' });
+    const hasTheme = id => Object.prototype.hasOwnProperty.call(THEMES, id), baseOf = id => (hasTheme(id) ? THEMES[id] : String(id || 'glass'));
+    const PALETTE_MODES = Object.freeze(['signature', 'theme', 'dark', 'light', 'custom']);
+    // The scheme a palette paints with: fixed for dark, light and custom; signature and theme follow the host.
+    function schemeOf(palette, host) { const p = palette || {}, m = p.mode; return m === 'light' || m === 'dark' ? m : m === 'custom' ? ((p.custom || p).scheme === 'light' ? 'light' : 'dark') : host === 'light' ? 'light' : 'dark'; }
+    const themes = Object.freeze({ IDS: Object.freeze(Object.keys(THEMES)), PALETTE_MODES, has: hasTheme, base: baseOf, attrs: id => ({ 'data-hd-family': baseOf(id), 'data-hd-theme': String(id || 'glass') }), scheme: schemeOf });
     E.core = Object.freeze({ SVG_NS, el, svg, append, applyAttrs, setVars, setAttr, emitter, frame, bag, clamp, uid, randomId, clone, motionReduced, makeT, isTyping });
-    E.el = el; E.svg = svg; E.names = names;
+    E.el = el; E.svg = svg; E.names = names; E.themes = themes;
 })();

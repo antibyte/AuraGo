@@ -662,14 +662,14 @@ await start();window.loaded=true;
         const arc=document.querySelector('.vt-bearing');
         const alpha=Number(getComputedStyle(document.querySelector('.vt-flash')).opacity);
         const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-        return Math.abs(alpha-(reduced ? .2 : .58))<.01 && !arc.hidden &&
+        return Math.abs(alpha-(reduced ? .2 : .82))<.01 && !arc.hidden &&
             arc.style.transform.includes('rotate(1.570');
     }`)
 	shot("damage")
 	page.MustEval(`()=>{window.casualty='fading'}`)
 	page.Timeout(10 * time.Second).MustWait(`()=>{
         const flash=getComputedStyle(document.querySelector('.vt-flash'));
-        const peak=matchMedia('(prefers-reduced-motion: reduce)').matches ? .2 : .58;
+        const peak=matchMedia('(prefers-reduced-motion: reduce)').matches ? .2 : .82;
         return Math.abs(Number(flash.opacity)-peak/2)<.01 && flash.backgroundImage.includes('radial-gradient')
             && flash.backgroundImage.includes('rgba(228, 20, 16, 0)');
     }`)

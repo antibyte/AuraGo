@@ -123,7 +123,7 @@ var THEME_COLORS = {
     'cyberwar': '#071128',
     'lollipop': '#fff8fd',
     'dark-sun': '#140b09',
-    'ocean': '#051a24',
+    'ocean': '#02101f',
     'sandstorm': '#1d140d',
     'papyrus': '#bca784',
     'threedee': '#070b14',

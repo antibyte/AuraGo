@@ -1,0 +1,446 @@
+{
+ "schema": 1,
+ "kit": "aurago-chat-ocean-aquarium",
+ "camera": {
+  "fovY": 50,
+  "pitchDeg": 7.4
+ },
+ "surfaceY": 6.5,
+ "sandY": -1.75,
+ "sun": {
+  "direction": [
+   -0.09988,
+   0.94881,
+   0.29963
+  ],
+  "shaftDirection": [
+   0.06017,
+   0.92259,
+   -0.38107
+  ]
+ },
+ "depth": {
+  "near": 0.8,
+  "far": 60,
+  "encoding": "log16"
+ },
+ "plates": [
+  {
+   "id": "reef-left",
+   "anchor": "left",
+   "rect": [
+    -1.8,
+    -1.05,
+    -0.1,
+    0.55
+   ],
+   "ambient": "reef-left-ambient.webp",
+   "sun": "reef-left-sun.webp",
+   "data": "reef-left-data.webp",
+   "size": [
+    2048,
+    1928
+   ],
+   "dataSize": [
+    1024,
+    964
+   ],
+   "anemone": [
+    -1.15,
+    -0.66,
+    2.8
+   ]
+  },
+  {
+   "id": "reef-right",
+   "anchor": "right",
+   "rect": [
+    0.1,
+    -1.05,
+    1.8,
+    0.55
+   ],
+   "ambient": "reef-right-ambient.webp",
+   "sun": "reef-right-sun.webp",
+   "data": "reef-right-data.webp",
+   "size": [
+    2048,
+    1928
+   ],
+   "dataSize": [
+    1024,
+    964
+   ]
+  },
+  {
+   "id": "seabed",
+   "anchor": "center",
+   "rect": [
+    -2.6,
+    -1.05,
+    2.6,
+    0.15
+   ],
+   "ambient": "seabed-ambient.webp",
+   "sun": "seabed-sun.webp",
+   "data": "seabed-data.webp",
+   "size": [
+    4096,
+    946
+   ],
+   "dataSize": [
+    2048,
+    473
+   ]
+  }
+ ],
+ "fauna": [
+  {
+   "id": "tang-blue",
+   "mesh": "tang-blue.glb",
+   "color": "tang-blue-color.webp",
+   "normal": "tang-blue-normal.webp",
+   "lengthM": 0.25,
+   "rig": "fish",
+   "roughness": 0.36,
+   "triangles": 6500,
+   "width": 0.304,
+   "height": 0.627
+  },
+  {
+   "id": "clownfish",
+   "mesh": "clownfish.glb",
+   "color": "clownfish-color.webp",
+   "normal": "clownfish-normal.webp",
+   "lengthM": 0.11,
+   "rig": "fish",
+   "roughness": 0.36,
+   "triangles": 6500,
+   "width": 0.371,
+   "height": 0.527
+  },
+  {
+   "id": "moorish-idol",
+   "mesh": "moorish-idol.glb",
+   "color": "moorish-idol-color.webp",
+   "normal": "moorish-idol-normal.webp",
+   "lengthM": 0.22,
+   "rig": "fish",
+   "roughness": 0.36,
+   "triangles": 6500,
+   "width": 0.302,
+   "height": 0.948
+  },
+  {
+   "id": "butterflyfish",
+   "mesh": "butterflyfish.glb",
+   "color": "butterflyfish-color.webp",
+   "normal": "butterflyfish-normal.webp",
+   "lengthM": 0.2,
+   "rig": "fish",
+   "roughness": 0.36,
+   "triangles": 6500,
+   "width": 0.44,
+   "height": 0.865
+  },
+  {
+   "id": "anthias",
+   "mesh": "anthias.glb",
+   "color": "anthias-color.webp",
+   "normal": "anthias-normal.webp",
+   "lengthM": 0.11,
+   "rig": "fish",
+   "roughness": 0.36,
+   "triangles": 6000,
+   "width": 0.299,
+   "height": 0.612
+  },
+  {
+   "id": "tang-yellow",
+   "mesh": "tang-yellow.glb",
+   "color": "tang-yellow-color.webp",
+   "normal": "tang-yellow-normal.webp",
+   "lengthM": 0.18,
+   "rig": "fish",
+   "roughness": 0.36,
+   "triangles": 6006,
+   "width": 0.249,
+   "height": 0.808
+  },
+  {
+   "id": "scad",
+   "mesh": "scad.glb",
+   "color": "scad-color.webp",
+   "normal": "scad-normal.webp",
+   "lengthM": 0.2,
+   "rig": "fish",
+   "roughness": 0.24,
+   "triangles": 5000,
+   "width": 0.348,
+   "height": 0.42,
+   "lod": {
+    "mesh": "scad-lod.glb",
+    "color": "scad-lod-color.webp",
+    "triangles": 480
+   }
+  },
+  {
+   "id": "shark-reef",
+   "mesh": "shark-reef.glb",
+   "color": "shark-reef-color.webp",
+   "normal": "shark-reef-normal.webp",
+   "lengthM": 1.7,
+   "rig": "shark",
+   "roughness": 0.5,
+   "triangles": 9000,
+   "width": 0.471,
+   "height": 0.346
+  },
+  {
+   "id": "shark-hammer",
+   "mesh": "shark-hammer.glb",
+   "color": "shark-hammer-color.webp",
+   "normal": "shark-hammer-normal.webp",
+   "lengthM": 3.4,
+   "rig": "shark",
+   "roughness": 0.52,
+   "triangles": 9499,
+   "width": 0.328,
+   "height": 0.352
+  },
+  {
+   "id": "manta",
+   "mesh": "manta.glb",
+   "color": "manta-color.webp",
+   "normal": "manta-normal.webp",
+   "lengthM": 4.6,
+   "rig": "manta",
+   "roughness": 0.42,
+   "triangles": 10000,
+   "width": 0.657,
+   "height": 0.122
+  },
+  {
+   "id": "turtle",
+   "mesh": "turtle.glb",
+   "color": "turtle-color.webp",
+   "normal": "turtle-normal.webp",
+   "lengthM": 1.1,
+   "rig": "turtle",
+   "roughness": 0.5,
+   "triangles": 10000,
+   "width": 1.12,
+   "height": 0.276
+  },
+  {
+   "id": "whale-shark",
+   "mesh": "whale-shark.glb",
+   "color": "whale-shark-color.webp",
+   "normal": "whale-shark-normal.webp",
+   "lengthM": 9.5,
+   "rig": "whale",
+   "roughness": 0.5,
+   "triangles": 10000,
+   "width": 0.501,
+   "height": 0.305
+  }
+ ],
+ "files": {
+  "anthias-color.webp": {
+   "bytes": 154566,
+   "sha256": "c24bf6348b09640458d4010386da90755ac0394ce08a6f780ecf26b143f649e5"
+  },
+  "anthias-normal.webp": {
+   "bytes": 33538,
+   "sha256": "dce72f36863cb702f603b3de1f6fed3b073fadd28e187c31bdb9e420cf192a71"
+  },
+  "anthias.glb": {
+   "bytes": 170576,
+   "sha256": "e05ab8da7f0623d81ad7d9f7ab7d1b96f2d904dc2fee9f9cf6a744fc269b6cc0"
+  },
+  "butterflyfish-color.webp": {
+   "bytes": 101936,
+   "sha256": "aca0174e8044b94785cc5800862c45fcc7ca7cbdab170a18e21281b8942027af"
+  },
+  "butterflyfish-normal.webp": {
+   "bytes": 125406,
+   "sha256": "ba6fc48afc6fefcd899f1f0ff3abab92de13ebb5a5ae867e254fedfd9113b279"
+  },
+  "butterflyfish.glb": {
+   "bytes": 186496,
+   "sha256": "37b55bdcd4cdc97125c5609f36a9d4e6df291ecf0c836e932ad5c40e12870534"
+  },
+  "clownfish-color.webp": {
+   "bytes": 134564,
+   "sha256": "6746951a09cf4f802d4c64de56afb6937df44a90febf8a6f92234a035828abb0"
+  },
+  "clownfish-normal.webp": {
+   "bytes": 39254,
+   "sha256": "72e48ceee0099e029bff640e381cc3b66183e9d884dbd75fda30fe419d86cc42"
+  },
+  "clownfish.glb": {
+   "bytes": 176648,
+   "sha256": "d9bfe51fd32a69bf05bfdb92430f5d4bc538a55681c7a1369bc34adcd0a83062"
+  },
+  "manta-color.webp": {
+   "bytes": 117266,
+   "sha256": "564e200a9109b582257fd716aaef39118530f8849cf9d8bc54297693ac708946"
+  },
+  "manta-normal.webp": {
+   "bytes": 33336,
+   "sha256": "47c96fa780373595f017df288bbaad693c529b9001f4e9078a8427d7bf286ea8"
+  },
+  "manta.glb": {
+   "bytes": 226660,
+   "sha256": "c55b091b229f12bebc43aef39514da9dbc2fad9fddb6345dcfdb0659428fe4fa"
+  },
+  "moorish-idol-color.webp": {
+   "bytes": 103010,
+   "sha256": "f1fe2cca6abcf043e7bd74cca94d2cf0e6705a7451185f67dcc7a9eb284638e6"
+  },
+  "moorish-idol-normal.webp": {
+   "bytes": 82438,
+   "sha256": "8c8dc4b3b7982c1fe1139dd1d0bb283867f0c4bd3d1af787ba24e0f8a8cd555d"
+  },
+  "moorish-idol.glb": {
+   "bytes": 163960,
+   "sha256": "044a3baee32b0ffcb47ae3f0ded1a65c7537954d5233b42dbafe607031d07df1"
+  },
+  "poster-portrait.webp": {
+   "bytes": 162900,
+   "sha256": "c7155841aa945fb7284bf9b60e53d6d0faad6575c5805c5189e6c9f1fffae893"
+  },
+  "poster.webp": {
+   "bytes": 427540,
+   "sha256": "0dc907d0fcaa919c864480ffc357f4661d2e74af5a852e63d15767e24d68a5bc"
+  },
+  "reef-left-ambient.webp": {
+   "bytes": 565074,
+   "sha256": "b78a496fb0fbfd45b67dc5a1f78a607d5df49311ea9d90af29533b89bb988c6a"
+  },
+  "reef-left-data.webp": {
+   "bytes": 193318,
+   "sha256": "5832ef706cd294e440dc7bfcaff4f53111c0aceae98a54e41d02a6ea2aefde9d"
+  },
+  "reef-left-sun.webp": {
+   "bytes": 599534,
+   "sha256": "0f09a2a7d7fd46abd47cccf7e673bd23d76fddeac802e977492b92d789662357"
+  },
+  "reef-right-ambient.webp": {
+   "bytes": 516534,
+   "sha256": "aba9430b2bf2f95c2c0d1e131990586fab5db9d9329cf326672308e6545fb0b6"
+  },
+  "reef-right-data.webp": {
+   "bytes": 216016,
+   "sha256": "19e253179f184086849434b5aeab1c4b966882ca6045bb43ff6eaf9079de15c9"
+  },
+  "reef-right-sun.webp": {
+   "bytes": 668246,
+   "sha256": "acdec8581908c296f4a7497ffb72f462e8d648626562bee575dec8b9370197fc"
+  },
+  "scad-color.webp": {
+   "bytes": 168070,
+   "sha256": "b35e7f0a3b47c848f92f6c84e9ab92a2ce0407f71f2bb7020d5d4f113a85f5a0"
+  },
+  "scad-lod-color.webp": {
+   "bytes": 28228,
+   "sha256": "d6cf1010c11b07469767eef2ff3fff4ce06de33ee7cc7e839db83a0e3dcf39ba"
+  },
+  "scad-lod.glb": {
+   "bytes": 10020,
+   "sha256": "e67189b114eef167272f2d826fafa546b6d6457a536cf533cde0a1c84438b7a2"
+  },
+  "scad-normal.webp": {
+   "bytes": 103352,
+   "sha256": "8465920a3fb90aae3294c5f9ade80116d3ecf3afe047a206db00ee0832674055"
+  },
+  "scad.glb": {
+   "bytes": 143760,
+   "sha256": "576110909357e4d99d6e0e4bfdef983dfd411d7ce2228b135f65fff93c3c0ee5"
+  },
+  "seabed-ambient.webp": {
+   "bytes": 1004174,
+   "sha256": "636846c18254361e6c08fab2e44643f1115a97455528dc53385dda61083a7f3d"
+  },
+  "seabed-data.webp": {
+   "bytes": 357040,
+   "sha256": "cd52674edb9c7f9230e55363d7e1f991edf5d04cb289cbe873a03be1335e2cf1"
+  },
+  "seabed-sun.webp": {
+   "bytes": 1400452,
+   "sha256": "ad867ddf5feb92ab563740c80841adfe3aa611358b59c3a1d5ca92f75ebe289c"
+  },
+  "shark-hammer-color.webp": {
+   "bytes": 178462,
+   "sha256": "bca835e2c0fb21217e7eabd4e42219cafeb559d535d51a15bd314ddeb72a9847"
+  },
+  "shark-hammer-normal.webp": {
+   "bytes": 39176,
+   "sha256": "de21bcfa34ce4ebb747f7429cad493f128822f36bb47937899177601958db847"
+  },
+  "shark-hammer.glb": {
+   "bytes": 225568,
+   "sha256": "06e736f46a4cb8a55b68e6cf004ac81d0f03f9c2ec63ab04bf76ca9521ef7218"
+  },
+  "shark-reef-color.webp": {
+   "bytes": 199774,
+   "sha256": "f3a6f9e193f070c121c06e095a6ea49ce185cd25f8139c977733122c40f6c560"
+  },
+  "shark-reef-normal.webp": {
+   "bytes": 36830,
+   "sha256": "5fa23ba3a8d6ebf9a44d2c1c7c0168edb9f4782b4dea3cb949851a203bb66c67"
+  },
+  "shark-reef.glb": {
+   "bytes": 219588,
+   "sha256": "e66e298eac0ed4ffc2cd04dfbd3d011788326fc17cd1ed75565bdc60354b298a"
+  },
+  "tang-blue-color.webp": {
+   "bytes": 124726,
+   "sha256": "1cc3c9542092673b29081696c7cd306b22e9b4665b7f0112269c055283bb4c63"
+  },
+  "tang-blue-normal.webp": {
+   "bytes": 123134,
+   "sha256": "d4a40af8061735145de98c4335eeb1296ee66bad6baa39e86c8963ee14a5e6f4"
+  },
+  "tang-blue.glb": {
+   "bytes": 191964,
+   "sha256": "22c1acf85b70de4eff804335eaf757a5b0841b5b8f419a588982c2d1e52fba67"
+  },
+  "tang-yellow-color.webp": {
+   "bytes": 31478,
+   "sha256": "db6496f56309fc8888be1d05449115635dc9eec9d311e94edd6f01626c6ad940"
+  },
+  "tang-yellow-normal.webp": {
+   "bytes": 120818,
+   "sha256": "13d89d8d6b4f01692f32f7f639183c713f822bc00772275fc4142788c3616ff1"
+  },
+  "tang-yellow.glb": {
+   "bytes": 152668,
+   "sha256": "c53e97f6ba1f67755d7630875d65adc76cf9f711e401e6975e29a4ecd8326b5a"
+  },
+  "turtle-color.webp": {
+   "bytes": 571538,
+   "sha256": "ece0d21c94c57ec03479438477a01417df191781d972bbe6458fc85e1fa92483"
+  },
+  "turtle-normal.webp": {
+   "bytes": 155234,
+   "sha256": "fd1de5a75cbc289d4a25dd30cafd7cd2fc07bf492ad59f09ea298f1a67c753c4"
+  },
+  "turtle.glb": {
+   "bytes": 260620,
+   "sha256": "d193ca1083caee128f1ced617865360745d5228733680914ebdfd44e620ff093"
+  },
+  "whale-shark-color.webp": {
+   "bytes": 261382,
+   "sha256": "7b45d5aa0f0497ea3df8d82a7a09c36f7fcfe9493a7225e30e530e39d9ccafbe"
+  },
+  "whale-shark-normal.webp": {
+   "bytes": 90196,
+   "sha256": "b1a8bb4a8ff89fe93fff33ee38305911ed820771e9aa1fde33f500da2dedec1a"
+  },
+  "whale-shark.glb": {
+   "bytes": 233800,
+   "sha256": "969aceb7128f374de7ac669727053d553c1765a839dc944b7a3fa4225a8dfbb9"
+  }
+ }
+}

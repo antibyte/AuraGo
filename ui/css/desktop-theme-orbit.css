@@ -400,7 +400,7 @@
     .desktop-body[data-theme="orbit"] .vd-taskbar-system .vd-clock { padding-inline: 2px; font-size: 14px; letter-spacing: .03em; }
 }
 
-.desktop-body[data-theme="orbit"] :is(.vd-fullscreen-button, .vd-notification-button, .vd-show-desktop-btn, .vd-space-pager-btn, .vd-agent-button, .vd-taskbar-widget-btn, .vd-live-speech-button, .vd-taskbar-pin) {
+.desktop-body[data-theme="orbit"] :is(.vd-fullscreen-button, .vd-leafy-shell, .vd-notification-button, .vd-quick-settings-button, .vd-show-desktop-btn, .vd-space-pager-btn, .vd-agent-button, .vd-taskbar-widget-btn, .vd-live-speech-button, .vd-taskbar-pin) {
     border: 1px solid rgba(140, 200, 255, .16);
     border-radius: 10px;
     background: rgba(92, 225, 255, .05);
@@ -408,7 +408,8 @@
     box-shadow: none;
 }
 
-.desktop-body[data-theme="orbit"] :is(.vd-fullscreen-button:enabled, .vd-notification-button, .vd-show-desktop-btn, .vd-live-speech-button, .vd-agent-button, .vd-taskbar-widget-btn, .vd-taskbar-pin):hover { border-color: rgba(92, 225, 255, .45); background: rgba(92, 225, 255, .14); color: #fff; }
+.desktop-body[data-theme="orbit"] :is(.vd-fullscreen-button:enabled, .vd-leafy-shell, .vd-notification-button, .vd-quick-settings-button, .vd-show-desktop-btn, .vd-live-speech-button, .vd-agent-button, .vd-taskbar-widget-btn, .vd-taskbar-pin):hover { border-color: rgba(92, 225, 255, .45); background: rgba(92, 225, 255, .14); color: #fff; }
+.desktop-body[data-theme="orbit"] :is(.vd-notification-button, .vd-quick-settings-button)[aria-expanded="true"] { border-color: rgba(92, 225, 255, .6); background: rgba(92, 225, 255, .18); box-shadow: 0 0 10px rgba(92, 225, 255, .22); color: #cfe9ff; }
 .desktop-body[data-theme="orbit"] .vd-space-pager-btn:is(.active, [aria-pressed="true"]) { border-color: rgba(92, 225, 255, .5); color: #5ce1ff; }
 .desktop-body[data-theme="orbit"] .vd-agent-dot { background: #ffb547; box-shadow: 0 0 6px rgba(255, 181, 71, .75); }
 .desktop-body[data-theme="orbit"] .vd-notification-badge { background: #ffb547; color: #1a1000; }
@@ -520,7 +521,18 @@
 .desktop-body[data-theme="orbit"] .vd-spaces-overview-title { color: #5ce1ff; font: 600 1.05rem/1.2 var(--vd-orbit-display); letter-spacing: .08em; text-transform: uppercase; }
 .desktop-body[data-theme="orbit"] .vd-spaces-overview-close, .desktop-body[data-theme="orbit"] .vd-toast-action { border: 1px solid rgba(140, 200, 255, .25); border-radius: 10px; background: rgba(92, 225, 255, .06); color: var(--vd-text); }
 .desktop-body[data-theme="orbit"] :is(.vd-spaces-overview-close, .vd-toast-action):hover { border-color: rgba(92, 225, 255, .6); background: rgba(92, 225, 255, .16); color: #fff; }
+.desktop-body[data-theme="orbit"] .vd-spaces-overview-header { border-bottom: 1px solid rgba(92, 225, 255, .28); background: var(--vd-mat-bar); box-shadow: var(--vd-mat-bar-edge); }
 .desktop-body[data-theme="orbit"] .vd-space-column { border-radius: 14px; border-color: rgba(140, 200, 255, .16); background: rgba(92, 225, 255, .04); }
+/* The current space: a cyan ring with a thin arc of light across its top. */
+.desktop-body[data-theme="orbit"] .vd-space-column.active { border-color: rgba(92, 225, 255, .62); background: radial-gradient(120% 70px at 50% 0, rgba(92, 225, 255, .18), transparent 70%), rgba(92, 225, 255, .05); box-shadow: inset 0 1px 0 rgba(190, 240, 255, .5), 0 0 18px rgba(92, 225, 255, .16); }
+/* Entries: a read one is a faint outline, an unread one keeps the lit card; errors carry the danger colour in frame and title. */
+.desktop-body[data-theme="orbit"] .vd-notification-item:not(.unread) { border-color: rgba(140, 200, 255, .1); }
+.desktop-body[data-theme="orbit"] .vd-notification-item:not(.unread) .vd-notification-item-title { color: #b9cbe2; font-weight: 500; }
+.desktop-body[data-theme="orbit"] .vd-notification-item[data-level="error"] { border-color: rgba(255, 107, 138, .6); }
+.desktop-body[data-theme="orbit"] .vd-notification-item[data-level="error"] .vd-notification-item-title { color: #ff9db1; }
+/* Let the webkit thumb apply: the base's thin scrollbar draws arrow buttons inside the glass. */
+.desktop-body[data-theme="orbit"] .vd-notification-list { scrollbar-width: auto; scrollbar-color: auto; }
+.desktop-body[data-theme="orbit"] .vd-notification-list::-webkit-scrollbar { width: 8px; }
 .desktop-body[data-theme="orbit"] .vd-space-column-head { color: #5ce1ff; font: 600 .95rem/1.2 var(--vd-orbit-display); letter-spacing: .08em; text-transform: uppercase; }
 .desktop-body[data-theme="orbit"] .vd-space-window-card:hover { border-color: rgba(92, 225, 255, .5); box-shadow: inset 2px 0 0 #5ce1ff; }
 .desktop-body[data-theme="orbit"] .vd-clock-popup-time { font-family: var(--vd-orbit-display); letter-spacing: .08em; text-shadow: 0 0 8px rgba(92, 225, 255, .4); }
@@ -611,14 +623,14 @@
 
 .desktop-body[data-theme="orbit"] .vd-toast[data-type="error"]::before { background: linear-gradient(90deg, transparent calc(100% - 48px), rgba(255, 107, 138, .14) calc(100% - 2px), rgba(255, 190, 205, .85) 100%); }
 
-/* Unread notifications: a radar ring (::after) leaves the unread dot when the list renders; the clock warms up on hover. */
+/* Unread notifications: a radar ring (::after) leaves the entry's icon when the list renders; the clock warms up on hover. */
 .desktop-body[data-theme="orbit"] .vd-notification-item.unread::after {
     content: "";
     position: absolute;
-    left: 9px;
-    top: 13px;
-    width: 12px;
-    height: 12px;
+    left: 12px;
+    top: 10px;
+    width: 30px;
+    height: 30px;
     box-sizing: border-box;
     border: 1px solid #5ce1ff;
     border-radius: 50%;

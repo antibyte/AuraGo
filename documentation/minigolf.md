@@ -9,10 +9,8 @@ not an installation or server dependency.
 
 The start screen lists a round card for all 36 holes, one card per world (six
 worlds) with its preview (when the build provides one) and best score, and a
-Practice card. From 1100 px on the six world cards share one row between the
-full-round card and the Practice card, so the start screen fits a 1280×760
-window without scrolling; narrower windows show the worlds in three, two or one
-column. Practice opens a hole grid that shows each hole's best score. A saved round
+Practice card. Wide windows show the six world cards in one row; narrower
+windows wrap them onto further rows (container queries at 560 px card width). Practice opens a hole grid that shows each hole's best score. A saved round
 appears as a resume card. All worlds are available immediately. Each hole tile shows up to three stars for
 its best score: three under par, two at par, one above par, and none without a best
 score. The world cards and the all-holes card show the star total. The start flow
@@ -20,19 +18,22 @@ hides the putting controls at the bottom, so the cards get the whole window.
 
 One to four players share the same device and take turns after every shot. Names
 take up to 24 characters; a duplicate name gets a number. Each player picks one of
-eight colours, unique within the round, and that colour marks the player's ball,
-HUD chip, scorecard row and podium step. Other players' translucent ball markers
+eight colours, unique within the round, and that colour marks the player's ball
+(a white ball with a band and two pole dots in that colour), HUD chip, scorecard row
+and podium step. Other players' translucent ball markers
 show their names and never block the active ball; a marker that overlaps the
 active ball (both on the tee) is hidden. Pull back from the ball and
 release to putt. Strength follows the on-screen drag distance (independent of
 camera zoom); releasing next to the ball, a right click, a second finger or
-Escape cancels the drag. A dotted line of aim dots shows the roll up to the first
-rail and a short stretch of the rebound. The dots grow with the distance, so they
-stay readable from the overview camera; they travel away from the ball while the
-scene moves, taper towards the end of the preview, and a small ring marks the
-first rail contact. A color-graded ring marks the
+Escape cancels the drag. A flowing aim ribbon shows the roll up to the first rail
+and a short stretch of the rebound. Its width grows with the power, never dropping
+below a few pixels, so it stays readable from the overview camera, and its colour
+runs green, yellow, red with the power. Its arrows travel along the ribbon towards
+the end of the preview on medium and high; on low and under reduced motion they
+stand still. A bounce mark sits at the first rail contact, and an end mark where the
+preview stops (not when it ends in the cup). A color-graded ring marks the
 strength, and the strength readout adds the estimated flat roll distance (full
-strength rolls 28 m on flat felt, on the moon as well). The preview applies bumper kicks and boost pads, and it ends at a teleporter or a cannon, or in the cup when a live ball would drop in; the ring around the cup then glows. Hazard-bound previews tint the final dots red, and pulling back into the dead zone dims the power ring and meter to show a safe cancel. At a loop the preview ends at the loop's entry and never shows the shot as out of bounds (checked with 5,112 shots on the six courses with loops). Arrow keys adjust aim and strength while held (Shift gives finer steps); Space putts. C switches between Camera and Aim, M toggles the lane map, F goes to the ball, and O glides back to the course overview. At the start of a turn the aim
+strength rolls 28 m on flat felt, on the moon as well). The preview applies bumper kicks and boost pads, and it ends at a teleporter or a cannon, or in the cup when a live ball would drop in; the ring around the cup then glows. Hazard-bound previews tint the last part of the ribbon red, and pulling back into the dead zone dims the power ring and meter to show a safe cancel. At a loop the preview ends at the loop's entry and never shows the shot as out of bounds (checked with 5,112 shots on the six courses with loops). Arrow keys adjust aim and strength while held (Shift gives finer steps); Space putts. C switches between Camera and Aim, M toggles the lane map, F goes to the ball, and O glides back to the course overview. At the start of a turn the aim
 follows the course path ahead of the ball, and points at the cup once the ball is
 near it or off the path. A gentle aim assist snaps shots within four degrees toward the cup, and after a penalty the rest marker sits at the penalised player's lie. A left-drag that starts away from the ball
 pans the view along the ground (it stays within the course bounds plus a short
@@ -46,9 +47,9 @@ zoom/pan.
 The HUD shows a plaque with the world, hole, par and hole name, and while you aim
 the distance to the cup and the best score for the hole. A chip per player
 with the score and the active turn (it counts the stroke as the ball is hit),
-and turn and hole banners. While you aim, a
-power meter sits at the ball with the strength in percent and the estimated roll,
-and it stays for a moment after each change. An arrow on the stage edge points at
+and turn and hole banners. While you aim, a round power dial with tick marks sits
+at the ball with the strength in percent and the estimated roll, and it stays for a
+moment after each change. An arrow on the stage edge points at
 the cup while you aim and the cup is out of view. Toasts appear above the panels (the
 main menu clears the ones left over from play), and a hint line covers the first shots of a session; hint and toasts share the bottom edge, so a toast never covers the hint. A putt attempted in camera
 mode asks for Aim instead. A near miss says "So close!", and a shot that is forced
@@ -57,8 +58,8 @@ course collision geometry and water volumes, shows the bounds, water, tee, cup a
 every ball, and the predicted path (or flat roll distance fallback) of the active player's aim; its toggle is saved. The progress bar in the top bar tints every hole
 with its world colour and fills it once the hole is played. Water and out-of-bounds cost one penalty stroke
 and return the ball to its previous shot position. A hole ends after `max(12, 2 · par + 2)`
-unsuccessful putts and takes one stroke more on the card; on every hole of the first
-three worlds that is twelve putts and 13, on a par 6 finale fourteen putts and 15. Two putts before the end a warning says
+unsuccessful putts and takes one stroke more on the card; on every hole with par 2 to 5
+that is twelve putts and 13 strokes; on the par 6 holes (24, 30 and 36) it is fourteen putts and 15. Two putts before the end a warning says
 that two are left, and the putt before that is announced as the last one. A shot that is still moving after 20
 seconds comes to rest where it is, even in the air; the longest shot of the 36 shipped
 courses takes 12.8 s, so the rule does not fire on them.
@@ -66,7 +67,8 @@ courses takes 12.8 s, so the rule does not fire on them.
 The scorecard appears when everyone finishes a hole. Its rows animate in when a
 hole ends, Eagle/Birdie/Par/Bogey results are coloured, and Next hole continues
 the round. After the last hole a podium names the winner; equal totals share a
-place (1, 1, 3). A single player gets a result card instead. Play again restarts
+place (1, 1, 3). A single player gets a result card instead. The end-of-round view
+shows a live 3D gold trophy (see [Trophy](#trophy)). Play again restarts
 the same mode with the same players and colours. A practice result also offers
 Another hole, which returns to the hole grid.
 
@@ -197,7 +199,7 @@ teleporter, a cannon).
   band, twinkling stars and occasional shooting stars. The Earth hangs in the sky
   with drifting clouds, an ocean glint and city lights on its night side.
   Ring stations and satellites flank the violet lanes and lunar craters. A habitat
-  as the hero prop, a dish antenna that turns, a rover, solar panels, landing pads,
+  as the hero prop, a dish antenna that turns, a rover, a boulder, solar panels, landing pads,
   neon posts and craters. There is no open water: a ball that falls over an open
   edge or into a pit leaves the course and counts as out of bounds.
 - **Ember Caldera** winds between red maples, lantern gates and pagodas.
@@ -261,14 +263,11 @@ the centre of the lane accelerates the ball.
 - **Sparks and sound:** boost, teleporter and cannon have their own sounds and
   spark bursts; a bumper kick has its own cue and flash, and a cannon catch plays a
   short capture cue.
-- **Lighting:** an environment map is built once per world from its sky, with one
-  shadow-casting sun limited to the island and a rim light in every world.
-  Pirate Bay and Jungle Temple retain cool fill light in rain and at night.
-  The renderer uses Neutral tone mapping; exposure is set per world.
-- **Water:** on Pirate Bay and Jungle Temple, one open water disc centered on the island with superellipse lagoon depth, shallow caustics, two-layer wave normals, directional sun glints on high quality, and fog at its rim. A shore strip (`water-shore`) has an animated organic foam edge. On Ember Caldera the same disc is lava: self-lit crust plates with bright seams and no sky mirror or glints; on Glacier Crown it is ice water: milky plates with white frost ridges, again without mirror and glints. Moon Station and Tharsis draw no water disc at all.
+- **Water:** on Pirate Bay and Jungle Temple, one open water disc centred on the island, with a superellipse lagoon depth, a soft web of light (caustics) on the shallows, wave normals from two wave trains (a third, finer train on high), the sky mirrored in the waves, and fog at its rim. On high, sun glitter gathers as small points in the lane towards the sun. A shore strip (`water-shore`) has an animated organic foam edge. On Ember Caldera the same disc is lava: self-lit crust plates with bright seams and no sky mirror or glints. On Glacier Crown it is ice water: the same wave shading under thin floating ice sheets with white rims and cracks, with the sky reflection and, on high, the glints. Moon Station and Tharsis draw no water disc at all. The diagonal streaks of earlier builds are gone.
 - **Motion in the scene:** on medium and high, palms, ferns and grass sway, sails
-  and flags ripple, torch and lamp flames flicker, and the dish turns. On every
-  tier, the flag on the pole waves and the teleporter rings turn, unless reduced motion is on.
+  ripple, the dish turns, and the flag on each pole waves. The teleporter rings turn
+  on every tier, unless reduced motion is on. Torch and brazier flames are soft
+  animated flames (see [Surfaces, light and picture](#surfaces-light-and-picture)).
   Small scatter props (critters, pebbles) are hidden on low.
 
 ### Mascots on the Jungle Temple
@@ -292,12 +291,39 @@ the curated stationary spectator motion packs Aura Drift uses
   pond. A spot that lands in water or under a bridge takes the next candidate.
 - Kroko stands 1.7 m high, Rexi 2.6 m; both face the lane.
 - They react to the ball: an idle loop, a greeting under 7 m and a cheer under
-  3.5 m. Reduced motion freezes the skeleton.
+  3.5 m. After a finished shot they hop when the player made par or better, and turn
+  away with a droop after a bad result or a splash. A mascot in the sightline between
+  the camera and the ball fades out completely. Reduced motion freezes the skeleton and turns
+  the reactions off.
 - At most one mascot is drawn on low and the two nearest ones on medium and
   high, within 70 m of the camera; the far ones stay loaded but leave the frame.
   A mascot never casts a shadow, the course sun would have to draw it a second time.
 - `scene.stats().mascots` reports `{loaded, failed, total, visible, animated,
   folders, spots}`.
+
+## Surfaces, light and picture
+
+The look modules add detail on top of the kit materials. Nothing is displaced:
+the geometry, the physics and the recorded routes are the same as before.
+
+| Module | What it does | Tiers |
+|---|---|---|
+| `minigolf-surface.js`, `minigolf-noise.js` | Procedural world-space detail per node name and world: felt fibres and mowing stripes across the lane, sand grains and ripples, brushed metal, wood and stone grain with a lighter top edge on the rails, and the island ground of each world (turf, sand, jungle soil with moss, regolith, ash, snow with glitter, Mars dust). It applies to the felt, sand, metal, deck and slab floors, the cup floor, the rail trim and the island ground. The detail fades with distance so nothing shimmers. | medium and high (low compiles the untouched material) |
+| `minigolf-contact.js`, `minigolf-surface.js` | A top-down field baked from the rail meshes darkens the floor along the rails, and a soft shade surrounds the cup. It is strongest on medium and a little lighter on high, where the occlusion pass also darkens. | medium and high |
+| `minigolf-occlusion.js` | A half-resolution contact pass after the scene render: rails, props and the ball, stable over time and short in radius. | high |
+| `minigolf-miniature.js` | Tilt-shift blur above and below a sharp band that always holds the ball, the lane and the cup. It grows with the camera distance (from 9 m to 20 m) and is almost gone in the close views. | high |
+| `minigolf-post.js`, `minigolf-looks.js` | The colour grade of each world: contrast, saturation, a lifted midtone, a coloured shadow and warm lights, plus its vignette. It is applied with the bloom pass. | medium and high |
+| `minigolf-ball.js` | White ball with a band and two pole dots in the player's colour, a soft rim light edge, and 132 dimples shaded in the surface. | ball and band on every tier; dimples on medium and high |
+| `minigolf-gear.js` | Mallet putter in the player's colour, a cloth pennant with the hole number on a slim pole, and a chrome ring at the cup. The baked pole and the glowing digits of the course GLB are removed at runtime. | every tier (the cloth wave needs medium and high) |
+| `minigolf-flames.js` | Torch and brazier flames as one instanced draw with a warm light pool on the ground per prop. The kit's own flame stays on low. | medium and high |
+
+- **Light per world:** every world has its own environment map (built once from its
+  sky), one shadow-casting sun limited to the island, a rim light and an exposure.
+  Pirate Bay and Jungle Temple add a cool fill light from the far side in rain and at
+  night. The renderer uses Neutral tone mapping.
+- **Flag:** the cloth opens while the ball is within 1.8 m of the cup and closes
+  again beyond 2.2 m. It waves on medium and high; under reduced motion it does not
+  wave but still opens.
 
 ## Weather and time of day
 
@@ -375,26 +401,56 @@ an island can be missing.
   dust (Moon Station and Tharsis), embers rising from the lava sea (Ember
   Caldera) or falling snow (Glacier Crown) per world.
 - **Ball trail:** a band in the player's colour behind a ball that moves faster
-  than 0.6 m/s. It is on medium and high only.
-- **Ball marking & putter:** a ring round the ball's equator, a pole dot, and subtle dimple shading on a glossy ball make the roll clearly visible, grounded by a height-aware contact shadow on every quality tier. The putter swings with a backswing and follow-through on each stroke (unless reduced motion is active).
-- **Cup celebration:** confetti in the world colours, a gold ring that spreads over
-  the green in 0.8 s, a glitter column and a flag that waves hard for about 2 s.
-- **Flag:** the cloth opens while the ball is within 1.8 m of the cup and closes
-  again beyond 2.2 m. A near miss opens it briefly.
-- **Hole-in-one:** three rockets around the cup and a camera orbit of about 2 s,
-  on top of the usual celebration (not under reduced motion).
-- **Obstacles:** a bumper kick flashes a gold ring and throws sparks, a cannon that
-  takes the ball sends sparks, and a hard hit on a wall shakes the camera a little.
+  than 0.6 m/s, wider at higher speed, with a light core. It is on medium and high only.
+- **Ball and putter:** a ring round the ball's equator and a pole dot, a dimpled
+  shading on medium and high, and a height-aware contact shadow on every quality tier.
+  The putter swings with a backswing and follow-through on each stroke (unless
+  reduced motion is active). The hit is held for 40 to 70 ms, depending on the power,
+  and the ball is squashed along the shot. A firm hit on grass throws felt fibres.
 - **Impacts:** particles follow the surface: wood chips on wood, stone dust on
-  stone, sparks on metal, and a light puff on grass and sand.
+  stone, sparks on metal, and a light puff on grass and sand. A hard hit on a wall
+  shakes the camera a little.
+- **Bumper and cannon:** a bumper kick flashes a gold ring and throws sparks, and a
+  cannon that takes the ball sends sparks.
+- **Cup drama:** a putt that starts at least 1 m from the cup, and is close to the
+  cup and slow enough to drop or lip out, slows the world to 35 % in real time. The
+  slow motion lasts at most 1.6 s, and it happens once per shot. The camera moves
+  closer and narrows its lens, and the close-up stays until the ball drops or rolls
+  past the cup. A rising tone marks the start. The physics steps keep their fixed
+  size; only the time handed to them is scaled, so the shot itself does not change.
+  It is on every tier and off under reduced motion.
+- **Hole-out:** the ball swirls into the cup under a light column in the world colour,
+  and the flag snaps open. The camera holds about 0.8 s on the cup (0.75 s after a
+  splash) before it glides to the next ball. When every player has finished the hole,
+  the camera swings around the cup first: 3 s for a hole-in-one, and for the other
+  grades for the length of the score delay, a 25-degree sweep for a birdie or an eagle
+  and 12 degrees otherwise.
+- **Celebrations by result:** every cup gets a gold ring that spreads over the green
+  (about 0.8 s) and a light column in the world colour. From par on, confetti joins
+  in and grows with the grade (a little for a par, more for a birdie or an eagle,
+  most for a hole-in-one). A birdie or an eagle adds a crown of sparks and two small rocket
+  shells, and its scorecard follows after 1.6 s. A hole-in-one (ace) gets 11 rockets
+  in volleys over about 4 s, a gold rain, a 3 s orbit around the cup and a longer
+  score delay (3.4 s). A bogey or worse gets the ring and the column only. The
+  rockets are streaks along their flight with a core flash. Under reduced motion only
+  the rings remain.
+- **Water and lava:** a ring spreads on the surface and a crown of drops is thrown
+  high enough to be seen from the far side. Lava also throws glowing blobs, and ice
+  throws bright shards. The camera holds for 0.75 s on the splash.
+- **Lip-out:** a ball that lips out of the cup meets a small pale ring and a few chips
+  of light, the flag opens briefly and the crowd gasps.
+- **Ground that flies up:** the island has no collision, so a ball that breaks through
+  the ground beside a lane sends a crown of grains and a slow cloud up from that spot
+  (not under reduced motion).
+- **Obstacles:** see [Mechanics and moving obstacles](#mechanics-and-moving-obstacles).
 - **Out of bounds:** a dust puff marks where the ball left the course. If the same
   player plays on after the penalty, the ball pops in at its lie and the rest
   marker at the lie breathes a little.
 - **Camera after a shot:** the view glides onto the ball in 0.4 s and keeps the
-  viewing direction and any zoom the player chose. The focus button still returns to
-  the 3 to 8 m close-up.
-- **Win fireworks:** three rockets over the island at the end of the round, with
-  confetti from three points.
+  viewing direction and any zoom the player chose. The focus button (F) glides back to
+  the ball.
+- **Win fireworks:** six rockets in a volley over the island at the end of the round,
+  with confetti from three points.
 
 ## Reduced motion and graphics quality
 
@@ -402,16 +458,19 @@ Reduced motion follows the OS/Desktop preference or the game's checkbox. It
 disables:
 
 - the intro flight and camera turns (framing jumps to the end pose), the glide
-  after a shot, the hole-in-one orbit, the camera shake and the ball pop,
+  after a shot, the hole-in-one orbit, the camera shake, the ball pop and the
+  cup drama (no slow motion, no close-up),
 - decorative particles, confetti and fireworks (the rings stay),
 - the gold ring's growth (it fades in and out at a fixed size) and the pulse of
   the cup glow while aiming,
 - sway, flicker, the dish, the teleporter rings and the waving of the flags (a
   flag near the cup still opens, without waving),
-- the travelling aim dots and the breathing rest marker,
+- the travelling arrows of the aim ribbon and the breathing rest marker,
 - the animation of the water, the sky and Pirate Bay's sea life (creatures stay
   visible on `medium` and `high`, frozen in pose),
-- the mascots of the Jungle Temple: they stay visible and keep their pose.
+- the mascots of the Jungle Temple: they stay visible, keep their pose and do not
+  react to the ball,
+- the swing of the putter. The end-of-round trophy stays as one still three-quarter view.
 
 The ball trail stays, because it only follows the ball. Obstacles keep moving,
 since that is gameplay.
@@ -426,18 +485,26 @@ more, and at least 12 seconds after the last change.
 | Pixel ratio | 1 | up to 1.5 | up to 2 |
 | Shadows | none (blob shadow under the ball) | 1024 px, PCF | 2048 px, PCF |
 | Bloom | off | on, third resolution | on, half resolution |
+| Colour grade | off | on | on |
+| Ambient occlusion and tilt-shift blur | off | off | on |
 | Environment map | on | on | on |
 | Sky | gradient, sun, Earth; no clouds, twinkle or shooting stars | + clouds, shooting stars | + colourful star twinkle and sparkles |
 | Water | static gradient and shore foam | animated | + glints |
+| Surface detail and rail contact | off | on | on |
+| Ball dimples | off | on | on |
+| Flames (torches, braziers) | kit flame | soft animated flames | soft animated flames |
+| Flags wave | no | yes | yes |
 | Scatter props | off | on | on |
 | Sea life (Pirate Bay) | off | medium (10 sharks, 6 schools, turtles, mantas, whale, jellies) | full (15 sharks, 11 schools, turtles, mantas, whale, jellies) |
 | Mascots (Jungle Temple) | 1 nearest | 2 nearest | 2 nearest |
 | Sway, flicker, dish | off | on | on |
 | Particles (max per pool; confetti: half) | 60 | 160 | 320 |
 | Ball trail | off | on | on |
+| End-of-round trophy | SVG cup | live 3D cup | live 3D cup |
 
-Flags and teleporter rings move on every tier unless reduced motion is on, and haze
-and the Jungle Temple silhouette are drawn on every tier.
+The teleporter rings turn on every tier unless reduced motion is on; haze and the
+Jungle Temple silhouette are drawn on every tier. The flag wave and the sway of
+plants need medium or high.
 
 ## Sound and accessibility
 
@@ -447,30 +514,37 @@ effects at 65%. Zero and mute survive reopening; the volumes stay in the
 existing `aurago.desktop.minigolf.settings.v1` key.
 
 Seven looping music tracks (`menu`, `pirate`, `temple`, `moon`, `volcano`,
-`frost` and `mars`) play from decoded buffers and loop without a gap. Four are
-CC0 recordings; the `volcano`, `frost` and `mars` tracks are generated locally
-with YuE2 Studio and their licence is unverified. A world change crossfades over 1.8 s,
-and the cup, cannon and win sounds briefly duck the music. Each world plays its
-own track and ambience. The tracks run from 17 s (`menu`) to 193 s (`mars`)
-before they loop.
+`frost` and `mars`) play from decoded buffers and loop without a gap. The loop
+periods are whole bars, so the beat holds across the seam. All seven are ElevenLabs
+takes under the plan licence of the account holder (`elevenlabs-plan`), so none of
+them is CC0. They run from 52.2 s (`moon`) to 64.6 s (`menu`) before they loop. A world
+change crossfades over 1.8 s, and the cup, cannon, crowd and win sounds briefly duck the music. Each world plays its
+own track and ambience.
 
-Effects are recorded CC0 samples with variants, a random pitch (±6%) and a
-random volume (±15%); the same variant never plays twice in a row. Effects are
-panned from the ball's screen position. Rolling loops follow ball speed and
-surface: a soft loop on grass and sand, a hard loop on wood, stone and metal.
-Impacts are chosen by material and strength. The cup plays a rim sound, one to
-four rattles and a soft landing; a fast ball rattles more and louder. Splash, cannon, boost, teleporter and strike
-are sampled too, and each world has its own win jingle. At most 20 voices play
-at once.
+Effects are recorded takes with variants, a random pitch (±6%) and a
+random volume (±15%); the same variant never plays twice in a row. Most takes are
+ElevenLabs under the same licence. The impacts, the cup rim and rattles, the cannon
+boom and the splash are CC0 recordings. Effects are panned from the ball's screen position.
+Strikes are chosen by strength (soft below 30%, firm above 70%), impacts by material
+and strength, and rolling loops by speed and surface: a soft loop on grass and sand,
+a hard loop on wood, stone and metal. The cup plays a rim sound, one to four rattles
+and a soft landing; a fast ball rattles more and louder. Crowd reactions (cheer,
+applause, aww, gasp) follow the grade. Each rocket burst has a firework sound with a
+whistle before it, and each world has its own win jingle; an ace has its own. At most
+20 voices play at once, and at most four fireworks.
 
-Interface clicks and world ambience are synthesized locally: waves and gulls on
-the pirate world, insects and birds on temple, a hum with beeps on moon, a lava
-rumble with vent thuds and hisses on volcano, cold wind with ice cracks and a
-chime on frost, and a thin dust wind with pebble ticks and an antenna ping on
-mars. The event cues (bumper, cannon capture, near miss, grade
-tones, new best and turn) are synthesized too, and so are the clicks for cards,
-tiles, switches and selects.
-Effects and ambience send into a reverb built from a locally generated impulse
+Ambience: each world has a recorded bed for pirate, temple, volcano, frost and mars
+(ElevenLabs takes, loaded on demand and faded in over 1.5 s). The synthesized
+ambience of that world stays under the bed: its continuous layer is silent for pirate,
+temple and frost, 25% for volcano and 15% for mars, and its sparse events (gulls,
+birds, pings) remain. Moon Station has no recorded bed; it plays only the synthesized hum with beeps.
+
+Interface clicks and the event cues (bumper, cannon capture, near miss, grade
+tones, new best and turn) are synthesized locally, as is the synthesized part of
+each world's ambience: waves and gulls on the pirate world, insects and birds on
+temple, a hum with beeps on moon, a lava rumble with vent thuds and hisses on volcano,
+cold wind with ice cracks and a chime on frost, and a thin dust wind with pebble ticks and an
+antenna ping on mars. Effects and ambience send into a reverb built from a locally generated impulse
 response for each world, and a limiter sits on the master bus.
 
 Minimizing or hiding the browser tab pauses simulation and audio. Pause also
@@ -500,9 +574,10 @@ The runtime files are under
   `props-frost.glb` and `props-mars.glb`, one prop kit per world,
 - `previews/<look>.webp`, one menu preview per world,
 - `manifest.json`, the compact course, kit and world index,
-- `models-v1/`, the optional Tripo model pack (31 GLBs, `manifest.json`, `NOTICE.txt`
-  and `AGENTS.md`),
-- the audio pack under `audio/`.
+- `models-v1/`, the optional Tripo model pack (37 GLBs with `manifest.json`, `NOTICE.txt`
+  and `AGENTS.md`) and `trophy.glb`, the cup of the end-of-round view,
+- the audio pack under `audio/` (118 files: 111 sound effects and ambience beds under
+  `sfx/`, seven music tracks under `music/`, and `manifest.json`).
 
 Authoring scenes are not included in the web resource archive. All models use
 metres, Y up, and a 0.16 m sphere collider.
@@ -534,26 +609,43 @@ motion keep the lights steady and stop the wisps and sparks.
 
 ### Model pack (Tripo)
 
-31 props of five kits are replaced by Tripo-built models from the optional pack
-`ui/3d/minigolf/models-v1/`: the pirate shell, skull rock and rock, the temple
-bush, rock, pebble cluster and islet, eight props of Ember Caldera (cone, basalt,
-lava rock, obsidian, geyser, brazier, ash bush, pumice), eight of Glacier Crown
-(glacier, icicle, ice crystal, pine, ice arch, igloo, snowman, frozen rock) and
-eight of Tharsis (lander, dome, crater, boulder, rock arch, dish, mast, RTG).
-Each GLB carries
+37 props of all six kits are replaced by Tripo-built models from the optional pack
+`ui/3d/minigolf/models-v1/`: the pirate shell, skull rock, rock and cannon; the
+temple bush, rock, pebble cluster, islet, totem and idol; the moon rover and boulder;
+the volcano maple and eight props of Ember Caldera (cone, basalt, lava rock,
+obsidian, geyser, brazier, ash bush, pumice); eight of Glacier Crown (glacier, icicle,
+ice crystal, pine, ice arch, igloo, snowman, frozen rock) and eight of Tharsis (lander,
+dome, crater, boulder, rock arch, dish, mast, RTG). Each GLB carries
 the kit node name and the kit material contract, so the game loads the pack beside
 the kit and swaps the node of the same name; the kit's prop info (tags, spin,
 radius) is handed over to the replacement. The models are fitted to the footprint of
 the prop they replace (the radius is never larger, the height at most 1.5 times),
-so the placement rules and the collision of the courses do not change. The moon
-keeps its kit props. Without the pack, or when a model fails to load, the kit prop
-stays; `stats().pack` counts the props the pack has swapped since the scene was created (it
-adds up over the kits of one session: 3 after Pirate Bay, 7 after the Jungle Temple, 15
-after Ember Caldera, 23 after Glacier Crown, 31 after Tharsis). The models are not
+so the placement rules and the collision of the courses do not change. Without the
+pack, or when a model fails to load, the kit prop stays. The raw Tripo meshes are
+repaired by a documented roster (weld, clean, cut, bend, despike, chips, despeckle,
+detail, tint and scale; see [`assets/minigolf/models/README.md`](../assets/minigolf/models/README.md)).
+`stats().pack` counts the props the pack has swapped since the scene was created. It
+adds up over the kits of one session in the order the worlds are played: 4 after Pirate
+Bay, 10 after the Jungle Temple, 12 after Moon Station, 21 after Ember Caldera, 29 after
+Glacier Crown, 37 after Tharsis. The models are not
 MIT, their provenance is in `assets/minigolf/models/`.
 `TestDesktopMinigolfModelsBrowser` (with `AURAGO_RUN_BROWSER_SMOKE=1`) loads Pirate
 Bay, the Jungle Temple, Ember Caldera and the Moon with the pack and then a course
 without it.
+
+#### Trophy
+
+`ui/3d/minigolf/models-v1/trophy.glb` is the cup of the end-of-round view. It is a
+Tripo model (provenance in `assets/minigolf/models/trophy/generation.json`) that
+`assets/minigolf/models/trophy.py` turns anew: the outer profile of plinth, stem and
+bowl is lathed from its measured outline, the two handles are swept along the centre
+line and the pennant relief is replaced by a raised flag-and-cup emblem. It is not a
+kit prop and not listed in the pack manifest. `minigolf-trophy.js` adds gold, walnut and
+a dimpled ball in its own small renderer, with a procedural studio that the gold mirrors.
+The live view has a drop with a bounce, a slow turn, a pointer tilt and a light sweep.
+It is created when the panel opens and released with its WebGL context when the panel
+changes. The SVG cup stands in on quality `low`, without WebGL 2, and after any load or
+context error. Reduced motion draws one still three-quarter view.
 
 The temple waterfall is a prop of the temple kit: a mossy rock wall with a
 carved channel, a translucent sheet of water with many overlapping streaks,
@@ -616,6 +708,11 @@ its export, so no node or mesh name carries a Blender counter (`scenery-matte.00
 and `--course N` in a fresh process writes the same file as the full run. The
 acceptance check runs the build twice and compares the GLB and manifest hashes.
 
+The audio pack has its own build and check (see `assets/minigolf/audio/README.md`):
+`node scripts/build-minigolf-audio.mjs --write --sources <folder>` rebuilds the Ogg
+files from the ElevenLabs takes and the CC0 downloads, and `--check` verifies the
+committed pack without ffmpeg.
+
 ### Budgets
 
 The asset test (`scripts/test-minigolf-assets.mjs`) is the authoritative check.
@@ -623,8 +720,8 @@ The generator fails earlier for primitive and material limits.
 
 | Item | Limit | This build |
 |---|---|---|
-| Runtime package (everything under `ui/3d/minigolf/`) | ≤ 64 MiB | 52,478,443 bytes |
-| Model pack (`models-v1/`, model GLBs) | ≤ 4 MiB (checked by `scripts/test-minigolf-models.mjs`) | 2,749,976 bytes (folder with manifest and notice 2,768,027 bytes) |
+| Runtime package (everything under `ui/3d/minigolf/`) | ≤ 64 MiB | not re-measured for the polish round 3 (the audio pack changed) |
+| Model pack (`models-v1/`, the 37 model GLBs) plus `trophy.glb` | ≤ 4 MiB together (checked by `scripts/test-minigolf-models.mjs`) | 3,548,608 bytes for the 37 models; the trophy's size is not recorded here |
 | Course GLB, first three worlds | ≤ 1.25 MiB and ≤ 36,000 triangles | largest 1,203,448 bytes (moon-18), most triangles 34,227 (temple-12), 498,050 triangles in all |
 | Course GLB, worlds added later | ≤ 1.5 MiB and ≤ 44,000 triangles | largest 1,503,132 bytes and most triangles 40,028 (mars-36) |
 | Mesh nodes per course GLB | ≤ 32 (later worlds 40) | enforced |
@@ -638,17 +735,19 @@ The generator fails earlier for primitive and material limits.
 | Par | 2–5 (later worlds 2–6) | 2 to 6 |
 | Island half axis | ≤ 20 m (later worlds 24 m) | largest 22.6 m (mars-36) |
 | Menu preview | ≤ 80 KB, 640×360 WebP | 23,138 to 36,494 bytes |
-| Music (`audio/music/`) | ≤ 6 MiB (checked by `scripts/build-minigolf-audio.mjs`) | 6,086,465 bytes |
-| Sound effects (`audio/sfx/`) | ≤ 2 MiB | 443,892 bytes |
-| Audio manifest | ≤ 128 KiB | 27,107 bytes |
-| Game bundle (`ui/js/vendor/minigolf/game.esm.js`) | ≤ 6 MiB | 5,481,033 bytes, enforced by `scripts/build-minigolf.mjs` |
+| Music (`audio/music/`) | ≤ 5.2 MiB (checked by `scripts/build-minigolf-audio.mjs`) | 5,266,605 bytes, seven tracks |
+| Sound effects and ambience beds (`audio/sfx/`) | ≤ 2 MiB | not re-measured for the polish round 3 (checked by `--check`) |
+| Audio pack total (sfx and music) | ≤ 7 MiB | checked by `--check` |
+| Audio manifest | ≤ 128 KiB | checked by `--check` |
+| Game bundle (`ui/js/vendor/minigolf/game.esm.js`) | ≤ 6 MiB | not re-measured for the polish round 3, enforced by `scripts/build-minigolf.mjs` |
 | Frame rate per quality tier | at least P2 on the same machine | previous benchmark below |
 
 The 36 course GLBs total 33,961,304 bytes, the manifest is
 290,220 bytes, the six kits total
-8,724,076 bytes, the course triangles total 1,054,671, the model pack holds 31
-models with 2,749,976 bytes, and the audio pack 6,086,465 bytes of music and
-443,892 bytes of sound effects.
+8,724,076 bytes, the course triangles total 1,054,671, the model pack holds 37
+models with 3,548,608 bytes, and the music of the audio pack 5,266,605 bytes. The
+sound effects and the manifest are checked by `--check`; their totals were not
+re-measured for this document.
 
 ### Load time and memory before the landscape update
 
@@ -713,7 +812,8 @@ measures `moon-18` (the Moon Station finale with a loop, a fork and a funnel).
 These numbers are specific to this machine and browser. The table was measured on
 the three-world build (`moon-18`); the six-world build was not measured again at
 1920×1080 on hardware. The benchmark logs them
-with `go test -v`; a rerun on other hardware is a separate acceptance step.
+with `go test -v`; a rerun on other hardware is a separate acceptance step. The
+polish round 3 changed the look and the audio, so these figures are from before it.
 
 ### Verification
 
@@ -727,10 +827,10 @@ node scripts/build-ui-bundles.js --check
 ```
 
 `npm run test:minigolf` runs the model, model pack, look, sea-life, UI, physics, collision,
-asset, course and audio checks, all without environment variables. The model pack test
+asset, course, audio and cup-drama checks, all without environment variables. The model pack test
 (`scripts/test-minigolf-models.mjs`) checks the manifest filter, the node swap and the kit
 loader, and the pack files against the manifest (bytes, SHA-256, triangles, node name,
-material extras). The look test
+material extras), and that the pack and the trophy together stay below 4 MiB. The look test
 (`scripts/test-minigolf-look.mjs`) checks the look table, that the world id is the
 look (and that an old world id is not mapped), the quality tiers, the placement
 matrix and the intro flight; `scripts/test-minigolf-sealife.mjs` checks Pirate
@@ -738,7 +838,11 @@ Bay sea-life paths, shore clearance, dorsal-fin surfacing, shader guards, asset
 manifests and runtime lifecycle. The physics test covers gravity, bumpers, boost
 plates, teleporters, the cannon, every obstacle kind, the loop prototype and the
 seam cases; the collision test reads a small test GLB (hierarchy, transforms,
-welding, digest).
+welding, digest). `scripts/test-minigolf-drama.mjs` checks when the cup drama starts
+(a catchable putt, a putt at the rim, a fast ball that flies over, a putt wide of the
+cup, one that rolls away, one that stops short and one that starts too far away), how
+long the slow motion lasts (`DRAMA_MAX`), and that slowing the time handed to the physics
+leaves the shot exactly as it was.
 
 The asset test (`scripts/test-minigolf-assets.mjs`) checks manifest version 2 with
 36 courses (6 per world, ids `pirate-01` to `mars-36`), the budgets above, the

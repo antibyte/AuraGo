@@ -33,6 +33,11 @@ class ChatAudioPlayer {
             this.showError();
         });
 
+        // Ducks the chat soundscape while this reply or file is audible.
+        const report = phase => window.AuraChatActivity?.audio(phase, 'player', this);
+        ['play', 'playing'].forEach(name => this.audio.addEventListener(name, () => report('start')));
+        ['pause', 'ended', 'error', 'emptied'].forEach(name => this.audio.addEventListener(name, () => report('end')));
+
         this.element = this.createElement();
     }
 

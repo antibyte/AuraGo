@@ -318,14 +318,14 @@
 }
 
 /* Keyboard focus: the tray controls, the clock and pinned launchers share the shell ring. */
-.desktop-body :is(.vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-fullscreen-button, .vd-notification-button, .vd-quick-settings-button, .vd-clock,.vd-live-speech-button, .vd-agent-button, .vd-space-pager-btn, .vd-taskbar-pin, .vd-notification-clear, .vd-clock-popup-open):focus-visible {
+.desktop-body :is(.vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-fullscreen-button, .vd-leafy-shell, .vd-notification-button, .vd-quick-settings-button, .vd-clock,.vd-live-speech-button, .vd-agent-button, .vd-space-pager-btn, .vd-taskbar-pin, .vd-notification-clear, .vd-clock-popup-open):focus-visible {
     outline: var(--ds-focus-ring-width, 2px) solid var(--ds-color-border-focus, var(--vd-accent));
     outline-offset: 1px;
 }
 
 /* Hover and press: the bell, pinned launchers and the small tray buttons answer like the rest of the
  * bar. */
-.desktop-body :is(.vd-fullscreen-button, .vd-notification-button, .vd-quick-settings-button, .vd-taskbar-pin, .vd-space-pager-btn, .vd-show-desktop-btn, .vd-taskbar-widget-btn, .vd-live-speech-button) {
+.desktop-body :is(.vd-fullscreen-button, .vd-leafy-shell, .vd-notification-button, .vd-quick-settings-button, .vd-taskbar-pin, .vd-space-pager-btn, .vd-show-desktop-btn, .vd-taskbar-widget-btn, .vd-live-speech-button) {
     transition:
         background-color var(--ds-motion-duration-fast, 120ms) var(--ds-motion-ease-standard, ease),
         color var(--ds-motion-duration-fast, 120ms) var(--ds-motion-ease-standard, ease),
@@ -342,6 +342,17 @@
     border-color: var(--vd-theme-border-strong, var(--vd-border-bright));
 }
 
+/* The clock is a button of the tray: its plate is as tall as the others and carries the time in its middle. Low weight, so a skin's own shape wins and the open state keeps it. */
+.vd-clock {
+    border-radius: var(--ds-radius-sm);
+}
+:where(.desktop-body:not([data-shell="dock"], [data-global-menus="true"])) .vd-clock {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 28px;
+}
+
 /* Open: while its popover is up, the bell, the quick settings button and the clock keep the quiet accent state of a pressed tray button. */
 .desktop-body :is(.vd-notification-button, .vd-quick-settings-button, .vd-clock)[aria-expanded="true"] {
     background-color: var(--vd-theme-accent-soft);
@@ -349,11 +360,10 @@
 }
 
 .desktop-body .vd-clock[aria-expanded="true"] {
-    border-radius: var(--ds-radius-sm);
     box-shadow: inset 0 0 0 1px var(--vd-theme-accent-border);
 }
 
-.desktop-body :is(.vd-fullscreen-button:enabled, .vd-notification-button, .vd-quick-settings-button, .vd-taskbar-pin, .vd-space-pager-btn, .vd-show-desktop-btn, .vd-taskbar-widget-btn, .vd-live-speech-button):active {
+.desktop-body :is(.vd-fullscreen-button:enabled, .vd-leafy-shell, .vd-notification-button, .vd-quick-settings-button, .vd-taskbar-pin, .vd-space-pager-btn, .vd-show-desktop-btn, .vd-taskbar-widget-btn, .vd-live-speech-button):active {
     transform: scale(0.94);
 }
 
@@ -385,7 +395,7 @@
 
     .vd-toast,
     .vd-icon > :is(.vd-sprite-icon, .vd-theme-icon, .vd-app-logo-icon, .vd-icon-letter),
-    .desktop-body :is(.vd-fullscreen-button, .vd-notification-button, .vd-quick-settings-button, .vd-taskbar-pin, .vd-space-pager-btn, .vd-show-desktop-btn, .vd-taskbar-widget-btn, .vd-live-speech-button) {
+    .desktop-body :is(.vd-fullscreen-button, .vd-leafy-shell, .vd-notification-button, .vd-quick-settings-button, .vd-taskbar-pin, .vd-space-pager-btn, .vd-show-desktop-btn, .vd-taskbar-widget-btn, .vd-live-speech-button) {
         transition: none;
     }
 
@@ -532,14 +542,14 @@
     transform: rotate(90deg);
 }
 
-/* Notification centre: unread lights pulse twice when the panel opens; titles shift a hair. */
+/* Notification centre: unread bars pulse twice when the panel opens; titles shift a hair. */
 .desktop-body[data-theme="standard"]:not([data-animations="false"]) .vd-notification-center .vd-notification-item.unread::before {
     animation: vd-unread-pulse-standard 520ms ease-out 140ms 2 both;
 }
 
 @keyframes vd-unread-pulse-standard {
-    0%, 100% { transform: scale(1); opacity: 1; }
-    45% { transform: scale(1.7); opacity: 0.6; }
+    0%, 100% { opacity: 1; }
+    45% { opacity: 0.35; }
 }
 
 .desktop-body[data-theme="standard"] .vd-notification-item-title {
@@ -664,14 +674,14 @@
     color: var(--vd-text);
 }
 
-/* Notification centre: unread light pulses twice on open; titles ease aside on hover. */
+/* Notification centre: unread bar pulses twice on open; titles ease aside on hover. */
 .desktop-body[data-theme="fruity"]:not([data-animations="false"]) .vd-notification-center .vd-notification-item.unread::before {
     animation: vd-unread-pulse-fruity 560ms cubic-bezier(0.3, 1.5, 0.5, 1) 160ms 2 both;
 }
 
 @keyframes vd-unread-pulse-fruity {
-    0%, 100% { transform: scale(1); opacity: 1; }
-    50% { transform: scale(1.8); opacity: 0.55; }
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
 }
 
 .desktop-body[data-theme="fruity"] .vd-notification-item-title {
@@ -869,6 +879,8 @@
 /* Keep the clock face tall enough for its bevel without shrinking touch targets. */
 :where(.desktop-body[data-theme="organic"], .desktop-body[data-theme="voxel_world"]) .vd-taskbar .vd-clock {
     min-height: 26px;
+    align-content: center;
+    align-items: center;
 }
 
 /* Preserve the menu columns. The rims of the keycaps use the gap around
@@ -1106,4 +1118,40 @@
     0% { transform: rotate(-23deg) scale(.72); opacity: .56; }
     60% { transform: rotate(5deg) scale(1.08); }
     100% { transform: none; opacity: 1; }
+}
+
+/* ---- Fruity menu bar: one tray family. Same size, no tiles, the bell's badge inside the screen. ---- */
+.desktop-body[data-theme="fruity"][data-shell="dock"] .vd-taskbar-system :is(.vd-fullscreen-button, .vd-leafy-shell, .vd-notification-button, .vd-quick-settings-button, .vd-taskbar-widget-btn, .vd-show-desktop-btn) {
+    border-color: transparent;
+    border-radius: 7px;
+    background-color: transparent;
+    box-shadow: none;
+}
+.desktop-body[data-theme="fruity"][data-shell="dock"] .vd-taskbar-system :is(.vd-fullscreen-button:enabled, .vd-leafy-shell, .vd-notification-button, .vd-quick-settings-button, .vd-taskbar-widget-btn, .vd-show-desktop-btn):hover {
+    background-color: color-mix(in srgb, var(--vd-text) 11%, transparent);
+}
+.desktop-body[data-theme="fruity"][data-shell="dock"] .vd-taskbar-system :is(.vd-notification-button, .vd-quick-settings-button)[aria-expanded="true"],
+.desktop-body[data-theme="fruity"][data-shell="dock"] .vd-taskbar-system .vd-fullscreen-button[aria-pressed="true"] {
+    background-color: var(--vd-theme-accent-soft);
+}
+@media (hover: hover) and (pointer: fine) {
+    .desktop-body[data-theme="fruity"][data-shell="dock"] .vd-taskbar-system :is(.vd-taskbar-widget-btn, .vd-show-desktop-btn) {
+        width: 24px;
+        height: 24px;
+        min-width: 24px;
+        min-height: 24px;
+    }
+}
+.desktop-body[data-theme="fruity"][data-shell="dock"] .vd-taskbar-system .vd-space-pager-btn:not(.active, [aria-pressed="true"]):not(:hover) {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+.desktop-body[data-theme="fruity"][data-shell="dock"] .vd-notification-badge {
+    top: -2px;
+    right: -4px;
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3px;
+    line-height: 14px;
 }

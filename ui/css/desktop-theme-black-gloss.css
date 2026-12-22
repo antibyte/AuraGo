@@ -229,19 +229,22 @@
 .desktop-body[data-theme="black_gloss"] .vd-icon:is(:hover, :focus-visible) > :is(.vd-sprite-icon, .vd-theme-icon, .vd-app-logo-icon, .vd-icon-letter) { transform: translateY(-2px); }
 
 /* Tray: flat glyphs that lift to a soft plate on hover. */
-.desktop-body[data-theme="black_gloss"] :is(.vd-fullscreen-button, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button) {
+.desktop-body[data-theme="black_gloss"] :is(.vd-fullscreen-button, .vd-leafy-shell, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button) {
     border-color: transparent;
     border-radius: 999px;
     background: transparent;
     color: var(--vd-muted);
 }
 
-.desktop-body[data-theme="black_gloss"] :is(.vd-fullscreen-button:enabled, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button):hover {
+.desktop-body[data-theme="black_gloss"] :is(.vd-fullscreen-button:enabled, .vd-leafy-shell, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button):hover {
     border-color: rgba(255, 255, 255, 0.1);
     background: rgba(255, 255, 255, 0.08);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
     color: var(--vd-text);
 }
+
+/* An open popover keeps its button lit with the accent. */
+.desktop-body[data-theme="black_gloss"] :is(.vd-notification-button, .vd-quick-settings-button)[aria-expanded="true"] { border-color: var(--vd-theme-accent-border); background: var(--vd-theme-accent-soft); color: var(--vd-text); }
 
 .desktop-body[data-theme="black_gloss"] .vd-agent-button {
     border-color: rgba(255, 255, 255, 0.12);
@@ -258,13 +261,16 @@
 .desktop-body[data-theme="black_gloss"] :is(.vd-clock-popup, .vd-notification-center, .vd-quick-settings) { box-shadow: 0 -14px 40px -6px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
 
 /* The search fields draw their own accent ring on focus; the shared outline would double it. */
-.desktop-body[data-theme="black_gloss"] :is(.vd-start-search input, .vd-spotlight-input):focus { outline: 0; }
+.desktop-body[data-theme="black_gloss"] :is(.vd-start-search input, .vd-spotlight-input, .vd-modal-input):focus { outline: 0; }
 .desktop-body[data-theme="black_gloss"] .vd-notification-actions button { border-radius: 999px; }
 .desktop-body[data-theme="black_gloss"] :is(.vd-file-dialog-close, .vd-toast-close) { border-radius: 50%; }
 .desktop-body[data-theme="black_gloss"] .vd-toast-action { border-radius: 999px; }
 
 /* Dialog buttons are pills like the rest of the skin. */
 .desktop-body[data-theme="black_gloss"] :is(.vd-button, .vd-clock-popup-open) { border-radius: 999px; background-image: var(--vd-bgloss-band); box-shadow: var(--vd-bgloss-edge); }
+/* The default button is the accent gel of the apps, not a dim tint. */
+.desktop-body[data-theme="black_gloss"] .vd-button.vd-button-primary { border-color: var(--vd-mat-primary-border); background: var(--vd-mat-primary); box-shadow: var(--vd-mat-primary-shadow); color: var(--vd-mat-primary-text); }
+.desktop-body[data-theme="black_gloss"] .vd-button.vd-button-primary:hover { background: var(--vd-mat-primary-hover); }
 
 /* ---- Windows ---- */
 .desktop-body[data-theme="black_gloss"] .vd-window {
@@ -527,10 +533,22 @@
 
 .desktop-body[data-theme="black_gloss"] :is(.vd-notification-header, .vd-clock-popup-head) { border-radius: 11px 11px 0 0; }
 
+/* Notification centre: the gloss breaks once across the title row; entries are lacquered cards, unread ones tinted
+ * and marked by a lit accent bar, read ones sunk back. */
+.desktop-body[data-theme="black_gloss"] .vd-notification-header { background-size: 100% 46px; }
+.desktop-body[data-theme="black_gloss"] .vd-notification-item { border-color: var(--vd-mat-card-border); border-radius: var(--vd-mat-card-radius); background: var(--vd-mat-card); box-shadow: var(--vd-bgloss-edge), 0 5px 12px rgba(0, 0, 0, 0.45); }
+.desktop-body[data-theme="black_gloss"] .vd-notification-item:hover { border-color: rgba(255, 255, 255, 0.24); }
+.desktop-body[data-theme="black_gloss"] .vd-notification-item:not(.unread) { background: #0e0e10; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07); }
+.desktop-body[data-theme="black_gloss"] .vd-notification-item:not(.unread) .vd-notification-item-title { color: var(--vd-muted); }
+.desktop-body[data-theme="black_gloss"] .vd-notification-item.unread { border-color: color-mix(in srgb, var(--vd-notification-tone) 42%, transparent); background: linear-gradient(color-mix(in srgb, var(--vd-notification-tone) 9%, transparent) 0 100%), var(--vd-mat-card); }
+.desktop-body[data-theme="black_gloss"] .vd-notification-item.unread::before { left: 4px; box-shadow: 0 0 8px var(--vd-notification-tone); }
+.desktop-body[data-theme="black_gloss"] .vd-notification-item-icon { border-radius: 9px; }
+.desktop-body[data-theme="black_gloss"] .vd-notification-actions button:disabled { border-style: solid; border-color: rgba(255, 255, 255, 0.1); color: #8b8b94; }
+
 /* The clear button has no shared style of its own and would fall back to the browser's grey. */
 .desktop-body[data-theme="black_gloss"] .vd-notification-clear {
-    height: 26px;
-    padding: 0 10px;
+    min-height: 28px;
+    padding: 3px 10px;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 999px;
     background: var(--vd-bgloss-band) top / 100% 100% no-repeat, var(--vd-theme-control-bg);
@@ -553,7 +571,14 @@
 
 /* Window overview: a lacquered panel with glossy glass cards; the selected card gets the accent edge and a soft floor glow,
  * the close buttons are the same round beads as the window controls. */
-.desktop-body[data-theme="black_gloss"] .vd-window-overview-panel { border-color: rgba(255, 255, 255, 0.14); background: var(--vd-bgloss-band) top / 100% 120px no-repeat, var(--vd-theme-panel-bg); box-shadow: var(--vd-theme-shadow-modal); }
+.desktop-body[data-theme="black_gloss"] :is(.vd-window-overview-panel, .vd-spaces-overview-panel) { border-color: rgba(255, 255, 255, 0.14); background: var(--vd-theme-panel-bg); box-shadow: var(--vd-theme-shadow-modal); }
+/* Spaces overview and widget drawer wear the header bar of the window overview: one gloss for all three. */
+.desktop-body[data-theme="black_gloss"] :is(.vd-spaces-overview-header, .vd-widget-drawer-header) { background: var(--vd-mat-bar); border-bottom: 1px solid var(--vd-mat-divider); box-shadow: var(--vd-mat-bar-edge); }
+.desktop-body[data-theme="black_gloss"] .vd-space-column { border-color: rgba(255, 255, 255, 0.1); background: #0c0c0e; box-shadow: var(--vd-mat-well-shadow); }
+.desktop-body[data-theme="black_gloss"] .vd-space-column-head { border-bottom-color: rgba(255, 255, 255, 0.08); border-radius: 11px 11px 0 0; background: var(--vd-bgloss-band) top / 100% 100% no-repeat, #121214; box-shadow: var(--vd-bgloss-edge); }
+.desktop-body[data-theme="black_gloss"] .vd-space-column.active { border-color: rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.6); box-shadow: var(--vd-mat-well-shadow), 0 12px 22px -8px rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.45); }
+.desktop-body[data-theme="black_gloss"] .vd-space-window-card { border-color: var(--vd-mat-card-border); border-radius: 9px; background: var(--vd-mat-card); box-shadow: var(--vd-bgloss-edge), 0 6px 14px rgba(0, 0, 0, 0.5); }
+.desktop-body[data-theme="black_gloss"] .vd-space-window-card:hover { border-color: rgba(255, 255, 255, 0.26); }
 .desktop-body[data-theme="black_gloss"] .vd-window-overview-card { border-color: rgba(255, 255, 255, 0.1); background: var(--vd-bgloss-band) top / 100% 100% no-repeat, #121214; box-shadow: var(--vd-bgloss-edge), 0 10px 26px rgba(0, 0, 0, 0.5); transition: border-color 140ms ease; }
 .desktop-body[data-theme="black_gloss"] .vd-window-overview-card:hover { border-color: rgba(255, 255, 255, 0.24); }
 .desktop-body[data-theme="black_gloss"] .vd-window-overview-card:is(.is-selected, .is-active) { background: var(--vd-bgloss-band) top / 100% 100% no-repeat, linear-gradient(var(--vd-theme-accent-soft), var(--vd-theme-accent-soft)), #121214; border-color: rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.6); box-shadow: var(--vd-bgloss-edge), 0 10px 26px rgba(0, 0, 0, 0.5), 0 12px 22px -8px rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.45); }
@@ -561,18 +586,22 @@
 /* Spotlight and shortcuts: a glass bar and glossy keys. The sweep lives on a pseudo that the panel clips (overflow: hidden). */
 .desktop-body[data-theme="black_gloss"] :is(.vd-spotlight, .vd-shortcuts-panel) { position: relative; border-color: rgba(255, 255, 255, 0.14); background: var(--vd-bgloss-band) top / 100% 64px no-repeat, var(--vd-theme-panel-bg); box-shadow: var(--vd-theme-shadow-modal); }
 .desktop-body[data-theme="black_gloss"] .vd-spotlight::before { content: ""; position: absolute; inset: 0 auto auto 0; width: 45%; height: 64px; background: linear-gradient(105deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.16) 50%, rgba(255, 255, 255, 0)); opacity: 0; transform: translateX(-130%); pointer-events: none; }
-.desktop-body[data-theme="black_gloss"] .vd-spotlight-input { border-color: rgba(255, 255, 255, 0.1); background: rgba(0, 0, 0, 0.4); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6); transition: border-color 160ms ease, box-shadow 160ms ease; }
-.desktop-body[data-theme="black_gloss"] .vd-spotlight-input:focus { border-color: rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.85); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.26); }
+.desktop-body[data-theme="black_gloss"] :is(.vd-spotlight-input, .vd-modal-input) { border-color: rgba(255, 255, 255, 0.1); background: rgba(0, 0, 0, 0.4); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6); transition: border-color 160ms ease, box-shadow 160ms ease; }
+.desktop-body[data-theme="black_gloss"] :is(.vd-spotlight-input, .vd-modal-input):focus { border-color: rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.85); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.26); }
 .desktop-body[data-theme="black_gloss"] :is(.vd-spotlight-label, .vd-shortcuts-heading) { color: var(--vd-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .desktop-body[data-theme="black_gloss"] .vd-spotlight-item { transition: background-color 120ms ease; }
-.desktop-body[data-theme="black_gloss"] :is(.vd-spotlight-item.active, .vd-spotlight-item:hover) { background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)), #19191c; box-shadow: inset 2px 0 0 var(--vd-accent), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
-.desktop-body[data-theme="black_gloss"] .vd-shortcuts-list kbd { min-width: 22px; padding: 2px 7px 3px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 6px; background: var(--vd-bgloss-band) top / 100% 100% no-repeat, #0a0a0b; box-shadow: var(--vd-bgloss-edge), 0 2px 0 rgba(0, 0, 0, 0.9); text-align: center; }
+.desktop-body[data-theme="black_gloss"] .vd-spotlight-item:hover { background: rgba(255, 255, 255, 0.05); }
+.desktop-body[data-theme="black_gloss"] .vd-spotlight-item.active { background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)), #19191c; box-shadow: inset 2px 0 0 var(--vd-accent), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+.desktop-body[data-theme="black_gloss"] .vd-shortcuts-list kbd { font-family: var(--vd-mat-mono-font); padding: 0 7px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 6px; background: var(--vd-bgloss-band) top / 100% 100% no-repeat, #0a0a0b; box-shadow: var(--vd-bgloss-edge), 0 2px 0 rgba(0, 0, 0, 0.9); text-align: center; }
 .desktop-body[data-theme="black_gloss"] .vd-shortcuts-list li { border-bottom-color: rgba(255, 255, 255, 0.06); }
-.desktop-body[data-theme="black_gloss"] .vd-shortcuts-close { border-color: rgba(255, 255, 255, 0.14); background: var(--vd-bgloss-band) top / 100% 100% no-repeat, #141416; box-shadow: var(--vd-bgloss-edge); }
+.desktop-body[data-theme="black_gloss"] :is(.vd-shortcuts-close, .vd-spaces-overview-close) { border-color: rgba(255, 255, 255, 0.18); border-radius: 999px; background: var(--vd-mat-btn); box-shadow: var(--vd-mat-btn-shadow); }
+.desktop-body[data-theme="black_gloss"] :is(.vd-shortcuts-close, .vd-spaces-overview-close):hover { background: var(--vd-mat-btn-hover); }
 
 /* Widgets and drawer: slabs with the lip; the drawer cards take the hairline hover. */
 .desktop-body[data-theme="black_gloss"] .vd-widget { border-color: rgba(255, 255, 255, 0.1); background: var(--vd-bgloss-band) top / 100% 70px no-repeat, rgba(14, 14, 16, 0.82); box-shadow: var(--vd-bgloss-edge), 0 14px 34px rgba(0, 0, 0, 0.5); }
-.desktop-body[data-theme="black_gloss"] .vd-widget-drawer { border-left-color: rgba(255, 255, 255, 0.14); background: var(--vd-bgloss-band) top / 100% 80px no-repeat, #0c0c0e; box-shadow: var(--vd-bgloss-edge), -18px 0 48px rgba(0, 0, 0, 0.55); }
+.desktop-body[data-theme="black_gloss"] .vd-widget-drawer { border-left-color: rgba(255, 255, 255, 0.14); background: var(--vd-theme-panel-bg); box-shadow: -18px 0 48px rgba(0, 0, 0, 0.55); }
+.desktop-body[data-theme="black_gloss"] .vd-widget-drawer-header { margin: -14px -14px 12px; padding: 10px 14px; }
+.desktop-body[data-theme="black_gloss"] .vd-widget-drawer-close { border-radius: 50%; }
 .desktop-body[data-theme="black_gloss"] .vd-widget-drawer-card { position: relative; border-color: rgba(255, 255, 255, 0.08); background: var(--vd-bgloss-band) top / 100% 100% no-repeat, #121214; box-shadow: var(--vd-bgloss-edge); transition: border-color 140ms ease, background-color 140ms ease; }
 .desktop-body[data-theme="black_gloss"] .vd-widget-drawer-card:hover { border-color: rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.5); box-shadow: var(--vd-bgloss-edge), 0 0 14px rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.12); }
 .desktop-body[data-theme="black_gloss"]  .vd-widget-manager { border-color: rgba(255, 255, 255, 0.14); }

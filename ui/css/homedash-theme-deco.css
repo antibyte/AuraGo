@@ -1,0 +1,36 @@
+/* HomeDash theme Deco (style family Minimal): lacquer and brass. A brass line around the card and a second, finer one inside it whose corners step in as quarter circles;
+   wide geometric type; "on" is a brass plate with a dark sign. */
+.hd-widget[data-hd-theme="deco"] {
+  --hd-d-brass: color-mix(in srgb, var(--hd-accent) 78%, var(--hd-surface-solid)); --hd-d-fine: color-mix(in srgb, var(--hd-accent) 42%, transparent); --hd-d-in: 5px; --hd-d-r: 11px;
+  --hd-card-border: 1px solid var(--hd-d-brass); --hd-radius-control: 2px; --hd-corners-control: 2px; --hd-m-rect-r: 2px;
+  --hd-card-bg: linear-gradient(180deg, color-mix(in srgb, var(--hd-accent) 5%, var(--hd-surface-solid)), var(--hd-surface-solid) 55%);
+  --hd-shadow-card: 0 14px 28px -16px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-5), transparent);
+  --hd-track-fill: var(--hd-accent); --hd-track-line: color-mix(in srgb, var(--hd-accent) 78%, var(--hd-ink)); --hd-thumb: var(--hd-accent); --hd-thumb-on: var(--hd-on-ink);
+  --hd-label-size: 12px; --hd-label-weight: 500; --hd-label-tracking: 0.055em; --hd-num-weight: 500; --hd-num-weight-small: 500; --hd-num-tracking: 0.005em; --hd-num-hero-max: 104px;
+  --hd-font-ui: "HomeDash Montserrat", "Geist", system-ui, sans-serif; --hd-font-label: var(--hd-font-ui); --hd-font-num: var(--hd-font-ui);
+}
+/* The inner line is a brass layer cut out by a mask: four sides that stop short of the corners and four quarter circles that join them. */
+.hd-widget[data-hd-theme="deco"]:not([data-kind]) > .hd-frame::after { content: ""; position: absolute; inset: var(--hd-d-in); pointer-events: none; background: var(--hd-d-fine); mask: var(--hd-d-mask); -webkit-mask: var(--hd-d-mask); }
+.hd-widget[data-hd-theme="deco"] { --hd-d-cut: transparent calc(var(--hd-d-r) - 1.2px), var(--hd-shadow-ink) calc(var(--hd-d-r) - 0.7px) calc(var(--hd-d-r) - 0.2px), transparent calc(var(--hd-d-r) + 0.3px);
+  --hd-d-mask: var(--hd-mask-full) 50% 0 / calc(100% - 2 * var(--hd-d-r)) 1px no-repeat, var(--hd-mask-full) 50% 100% / calc(100% - 2 * var(--hd-d-r)) 1px no-repeat,
+    var(--hd-mask-full) 0 50% / 1px calc(100% - 2 * var(--hd-d-r)) no-repeat, var(--hd-mask-full) 100% 50% / 1px calc(100% - 2 * var(--hd-d-r)) no-repeat,
+    radial-gradient(circle at 0 0, var(--hd-d-cut)) 0 0 / var(--hd-d-r) var(--hd-d-r) no-repeat, radial-gradient(circle at 100% 0, var(--hd-d-cut)) 100% 0 / var(--hd-d-r) var(--hd-d-r) no-repeat,
+    radial-gradient(circle at 0 100%, var(--hd-d-cut)) 0 100% / var(--hd-d-r) var(--hd-d-r) no-repeat, radial-gradient(circle at 100% 100%, var(--hd-d-cut)) 100% 100% / var(--hd-d-r) var(--hd-d-r) no-repeat; }
+.hd-widget[data-hd-theme="deco"] > .hd-frame { --hd-pad-i: 18px; }
+@container hd-widget (max-width: 139px) { .hd-widget[data-hd-theme="deco"] { --hd-d-in: 3px; --hd-d-r: 7px; } }
+@container hd-widget (min-width: 100px) and (max-width: 139px) { .hd-widget[data-hd-theme="deco"] > .hd-frame { --hd-pad-i: 11px; } }
+/* Under 100px the wide letters would leave five characters of a title: labels change to the narrower Geist, the inner line leaves. */
+@container hd-widget (max-width: 159px) { .hd-widget[data-hd-theme="deco"] :is(.hd-title, .hd-state, .hd-pick, .hd-seg-opt) { font-family: "Geist", system-ui, sans-serif; } }
+@container hd-widget (max-width: 99px) { .hd-widget[data-hd-theme="deco"]:not([data-kind]) > .hd-frame::after { content: none; } .hd-widget[data-hd-theme="deco"] > .hd-frame { --hd-pad-i: 6px; } }
+@container hd-widget (max-width: 79px) { .hd-widget[data-hd-theme="deco"] > .hd-frame { --hd-pad-i: 4px; } }
+@container hd-widget (max-height: 95px) { .hd-widget[data-hd-theme="deco"]:not([data-kind]) > .hd-frame::after { content: none; } }
+.hd-widget[data-hd-theme="deco"][data-hd-status="unavailable"] > .hd-frame::after { opacity: 0.4; }
+.hd-widget[data-hd-theme="deco"][data-hd-tone="crit"] { --hd-d-brass: var(--hd-alert); }
+.hd-widget[data-hd-theme="deco"] .hd-dial-active { stroke: var(--hd-accent); }
+.hd-widget[data-hd-theme="deco"] .hd-spark-line { stroke: var(--hd-accent); }
+.hd-root[data-hd-theme="deco"] :is(.hd-tab, .hd-page-empty-title) { font-family: "HomeDash Montserrat", "Geist", system-ui, sans-serif; letter-spacing: 0.03em; }
+/* The wide Deco figures share the row of a small light tile with the badge: both step down so that a full 100 % stays readable. */
+@container hd-widget (min-height: 96px) and (max-height: 199px) and (min-width: 140px) and (max-width: 179px) {
+  .hd-widget[data-hd-family="minimal"][data-hd-theme="deco"] .hd-ltile { --hd-lt-badge: 28px; column-gap: 6px; }
+  .hd-widget[data-hd-family="minimal"][data-hd-theme="deco"] .hd-ltile > .hd-numeral { font-size: 25px; }
+}

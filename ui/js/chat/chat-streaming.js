@@ -249,6 +249,7 @@ function connectSSE() {
             _streamingRow.innerHTML = `<div class="avatar bot">${botIcon}</div><div class="message-stack"><div class="bubble bot"></div></div>`;
             chatContent.appendChild(_streamingRow);
             if (typeof appendMessageTimestamp === 'function') appendMessageTimestamp(_streamingRow, 'bot');
+            window.AuraChatActivity?.emit('start');
         }
         _streamingContent += payload.content;
         _streamingNeedsFinalDecoration = true;
@@ -262,6 +263,7 @@ function connectSSE() {
             window.decorateEmojiGlyphs(bubble);
         }
         resetSSEDedupSets();
+        if (_streamingContent.trim()) window.AuraChatActivity?.emit('received');
         _streamingRow = null;
         _streamingContent = '';
         _thinkingContent = '';
@@ -279,6 +281,7 @@ function connectSSE() {
             _streamingRow.innerHTML = `<div class="avatar bot">${botIcon}</div><div class="message-stack"><div class="bubble bot"></div></div>`;
             chatContent.appendChild(_streamingRow);
             if (typeof appendMessageTimestamp === 'function') appendMessageTimestamp(_streamingRow, 'bot');
+            window.AuraChatActivity?.emit('start');
         }
         const bubble = _streamingRow.querySelector('.bubble');
         if (!bubble) return;
@@ -364,6 +367,8 @@ function connectSSE() {
 		chatSetHidden(agentStatusDiv, true);
 		setStatusToolIcon(null);
 		stopBtn.disabled = true;
+		window.AuraChatActivity?.emit('error');
+		window.AuraChatActivity?.emit('idle');
 	});
 
     window.AuraSSE.on('agent_action', function (payload) {
@@ -409,6 +414,7 @@ function handleSSEMessage(e) {
         if (!window.shouldShowAgentToolStatus(agentStatusDiv, data)) return;
         if (data.event === 'thinking' || data.event === 'tool_start' || data.event === 'co_agent_spawn' || data.event === 'coding' || data.event === 'progress') {
             chatSetHidden(agentStatusDiv, false);
+            window.AuraChatActivity?.emit('busy');
         }
         if (data.event === 'thinking') {
             stopBtn.disabled = false;
@@ -635,6 +641,8 @@ function handleSSEMessage(e) {
             stopBtn.disabled = true;
             hideTodoPanel();
             resetSSEDedupSets();
+            window.AuraChatActivity?.emit('done');
+            window.AuraChatActivity?.emit('idle');
             if (!_httpResponseRendered) {
                 const sessionId = getActiveSessionId();
                 const generation = historyGeneration;

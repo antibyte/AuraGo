@@ -349,6 +349,115 @@
 })();
 
 ;
+/* ui/js/chat/chat-activity.js */
+// AuraGo Chat — activity events for the theme scene and the soundscape.
+//   aurago:chat-activity {type: sent|start|received|done|error|busy|idle|scene:*}
+//   aurago:chat-audio    {state: start|end, kind: tts|player|realtime|record|media}
+// Listeners only ever see balanced transitions. Nothing here may throw into the chat.
+(function () {
+    'use strict';
+    if (window.AuraChatActivity) return;
+
+    const KINDS = ['tts', 'player', 'realtime', 'record', 'media'];
+    const held = new Map(KINDS.map(kind => [kind, new Set()]));
+    let busy = false;
+    let started = false;
+    let leaseTimer = 0;
+    let receivedAt = -Infinity;
+
+    function send(name, detail) {
+        window.dispatchEvent(new CustomEvent(name, { detail }));
+    }
+
+    function emit(type, detail) {
+        try {
+            if (!type) return;
+            if (type === 'busy') {
+                if (busy) return;
+                busy = true;
+                started = false;
+            } else if (type === 'idle') {
+                started = false;
+                if (!busy) return;
+                busy = false;
+            } else if (type === 'start') {
+                if (started) return;
+                started = true;
+            } else if (type === 'received') {
+                // A streamed answer and its HTTP response report the same bubble.
+                if (performance.now() - receivedAt < 1500) return;
+                receivedAt = performance.now();
+            } else if (type === 'sent') {
+                started = false;
+            }
+            send('aurago:chat-activity', Object.assign({}, detail, { type }));
+        } catch (_) { /* never into the chat */ }
+    }
+
+    // key separates several sources of one kind, so one end cannot cancel another start.
+    function audio(state, kind, key) {
+        try {
+            const set = held.get(kind);
+            if (!set) return;
+            const before = set.size;
+            const id = key === undefined || key === null ? kind : key;
+            if (state === 'start') set.add(id);
+            else if (state === 'end') set.delete(id);
+            if (!before !== !set.size) send('aurago:chat-audio', { state: set.size ? 'start' : 'end', kind });
+        } catch (_) { /* never into the chat */ }
+    }
+
+    // For a listener that starts late (the sound engine is loaded on demand).
+    function snapshot() {
+        return { busy, audio: KINDS.filter(kind => held.get(kind).size) };
+    }
+
+    // Open microphone or realtime speech, in this or another tab (shared audio lease).
+    function applyLease() {
+        const leases = window.AuraBrowserAudioLease;
+        if (!leases) return;
+        const lease = leases.current();
+        const kind = lease ? (lease.kind === 'realtime-speech' ? 'realtime' : 'record') : '';
+        clearTimeout(leaseTimer);
+        audio(kind === 'realtime' ? 'start' : 'end', 'realtime', 'lease');
+        audio(kind === 'record' ? 'start' : 'end', 'record', 'lease');
+        // A crashed holder never releases: look again when its lease runs out.
+        if (lease) leaseTimer = setTimeout(applyLease, Math.max(250, Number(lease.expires_at) - Date.now() + 100));
+    }
+
+    // Any <video>/<audio> in the page that plays with sound (chat videos, attachments, ...).
+    // Listeners sit on the element itself, so the pause of a removed element is still seen.
+    const watched = new WeakSet();
+    function mediaChanged(el) {
+        const audible = !el.paused && !el.ended && !el.muted && el.volume > 0;
+        audio(audible ? 'start' : 'end', 'media', el);
+    }
+    function watchMedia(event) {
+        const el = event.target;
+        if (!(el instanceof HTMLMediaElement)) return;
+        if (!watched.has(el)) {
+            watched.add(el);
+            ['playing', 'pause', 'ended', 'emptied', 'volumechange'].forEach(name => el.addEventListener(name, () => mediaChanged(el)));
+        }
+        mediaChanged(el);
+    }
+    document.addEventListener('play', watchMedia, true);
+    document.addEventListener('playing', watchMedia, true);
+
+    window.addEventListener('pagehide', () => {
+        held.forEach((set, kind) => Array.from(set).forEach(key => audio('end', kind, key)));
+    });
+    window.addEventListener('pageshow', event => {
+        if (!event.persisted) return;
+        applyLease();
+        document.querySelectorAll('video, audio').forEach(mediaChanged);
+    });
+    window.AuraChatActivity = { emit, audio, snapshot };
+    if (window.AuraBrowserAudioLease) window.AuraBrowserAudioLease.subscribe(applyLease);
+    applyLease();
+})();
+
+;
 /* ui/js/shared/chat-core.js */
 (function () {
     'use strict';
@@ -981,7 +1090,7 @@
             scripts: ['/js/chat/dark-sun-shader.js']
         },
         'ocean': {
-            scripts: ['/js/chat/ocean-shader.js']
+            scripts: ['/js/chat/ocean-aquarium.js']
         },
         'sandstorm': {
             scripts: ['/js/chat/sandstorm-particles.js']
@@ -1175,6 +1284,7 @@
         { key: 'bell', label: 'Notifications', shape: 'bell', color: '#facc15', aliases: ['notification'] },
         { key: 'skipped', label: 'Skipped', shape: 'skip-forward', color: '#94a3b8', aliases: [] },
         { key: 'speaker', label: 'Speaker', shape: 'speaker', color: '#22c55e', aliases: ['sound'] },
+        { key: 'soundscape', label: 'Soundscape', shape: 'sound-over-water', color: '#22d3ee', aliases: ['ambience'] },
         { key: 'mood-playful', label: 'Playful mood', shape: 'gamepad', color: '#fb7185', aliases: ['playful'] },
         { key: 'laughing', label: 'Laughing feedback', shape: 'laugh-face', color: '#facc15', aliases: [] },
         { key: 'image', label: 'Image', shape: 'image-file', color: '#22c55e', aliases: ['picture'] },
@@ -1325,6 +1435,11 @@ class ChatAudioPlayer {
             console.error('Audio error:', e);
             this.showError();
         });
+
+        // Ducks the chat soundscape while this reply or file is audible.
+        const report = phase => window.AuraChatActivity?.audio(phase, 'player', this);
+        ['play', 'playing'].forEach(name => this.audio.addEventListener(name, () => report('start')));
+        ['pause', 'ended', 'error', 'emptied'].forEach(name => this.audio.addEventListener(name, () => report('end')));
 
         this.element = this.createElement();
     }
@@ -2048,6 +2163,7 @@ if (typeof module !== 'undefined' && module.exports) {
                 return;
             }
 
+            window.AuraChatActivity?.audio('start', 'record', 'voice');
             try {
                 this.stream = await navigator.mediaDevices.getUserMedia({
                     audio: {
@@ -2075,6 +2191,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
             } catch (err) {
                 console.error('[VoiceRecorder] Start failed:', err);
+                this.stopStream();
                 this.onError(err.name === 'NotAllowedError'
                     ? this._t('voice_mic_denied', 'Microphone access denied. Please allow microphone permissions.')
                     : this._t('voice_recording_error', 'Could not access microphone'));
@@ -2255,6 +2372,7 @@ if (typeof module !== 'undefined' && module.exports) {
                 this.stream.getTracks().forEach(track => track.stop());
                 this.stream = null;
             }
+            window.AuraChatActivity?.audio('end', 'record', 'voice');
         },
 
         formatTime(ms) {
@@ -2390,6 +2508,7 @@ if (typeof module !== 'undefined' && module.exports) {
             }
             try {
                 if (resumeError) throw resumeError;
+                window.AuraChatActivity?.audio('start', 'record', 'speech-lab');
                 this.stream = await navigator.mediaDevices.getUserMedia({
                     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
                 });
@@ -2590,6 +2709,7 @@ if (typeof module !== 'undefined' && module.exports) {
             if (this.source) try { this.source.disconnect(); } catch (_) {}
             if (this.silence) try { this.silence.disconnect(); } catch (_) {}
             if (this.stream) this.stream.getTracks().forEach(track => track.stop());
+            window.AuraChatActivity?.audio('end', 'record', 'speech-lab');
             if (this.audioContext) await this.audioContext.close().catch(() => {});
             this.node = this.source = this.silence = this.stream = this.audioContext = null;
             if (this.overlay) this.overlay.style.display = 'none';
@@ -2759,6 +2879,7 @@ if (typeof module !== 'undefined' && module.exports) {
             }
             if (this.isActive) return;
 
+            window.AuraChatActivity?.audio('start', 'record', 'stt');
             try {
                 // Get mic stream for audio-reactive visuals
                 this._stream = await navigator.mediaDevices.getUserMedia({
@@ -2767,6 +2888,7 @@ if (typeof module !== 'undefined' && module.exports) {
                 this._setupAudioAnalysis();
             } catch (err) {
                 console.error('[SpeechToText] Mic access failed:', err);
+                this._stopStream();
                 this.onError(err.name === 'NotAllowedError'
                     ? this._t('stt_permission_denied')
                     : this._t('stt_error'));
@@ -2984,6 +3106,7 @@ if (typeof module !== 'undefined' && module.exports) {
                 this._stream.getTracks().forEach(t => t.stop());
                 this._stream = null;
             }
+            window.AuraChatActivity?.audio('end', 'record', 'stt');
             if (this._audioCtx) {
                 this._audioCtx.close().catch(() => {});
                 this._audioCtx = null;
@@ -5252,8 +5375,13 @@ function toggleSpeakerMode() {
 }
 bindHeaderActivation(document.getElementById('speaker-toggle'), toggleSpeakerMode);
 
+// Spoken replies duck the soundscape from the first item until the queue is empty.
+function _reportSpeech(phase) {
+    if (typeof window !== 'undefined') window.AuraChatActivity?.audio(phase, 'tts', 'queue');
+}
+
 function _playNextInQueue() {
-    if (_audioQueue.length === 0) { _audioPlaying = false; return; }
+    if (_audioQueue.length === 0) { _audioPlaying = false; _reportSpeech('end'); return; }
     _audioPlaying = true;
     const src = _audioQueue.shift();
     const audio = new Audio(src);
@@ -5269,6 +5397,10 @@ function _playNextInQueue() {
         }
         next();
     };
+    _reportSpeech('start');
+    audio.addEventListener('playing', () => _reportSpeech('start'));
+    // Paused from outside (media keys, headset): quiet again until it resumes.
+    audio.addEventListener('pause', () => { if (!audio.ended) _reportSpeech('end'); });
     audio.addEventListener('ended', next, { once: true });
     audio.addEventListener('error', fail, { once: true });
     audio.play().catch(fail);
@@ -5866,6 +5998,7 @@ async function handleOutgoingMessage(inputMessage, displayMessageOverride = '') 
             : message;
     }
     appendMessage('user', displayMessage);
+    window.AuraChatActivity?.emit('sent');
     userInput.value = '';
     userInput.style.height = ''; // Reset height to CSS default (min-height from stylesheet)
 
@@ -5893,6 +6026,7 @@ async function handleOutgoingMessage(inputMessage, displayMessageOverride = '') 
     /* Show status bar immediately for instant feedback */
     agentStatusText.textContent = t('chat.sse_thinking');
     chatSetHidden(agentStatusDiv, false);
+    window.AuraChatActivity?.emit('busy');
 
     // Reset per-request response tracking for the SSE fallback
     _httpResponseRendered = false;
@@ -5935,6 +6069,7 @@ async function handleOutgoingMessage(inputMessage, displayMessageOverride = '') 
         if (!_httpResponseRendered) {
             appendMessage('assistant', assistantMessage.content);
             conversation.push(assistantMessage);
+            window.AuraChatActivity?.emit('received');
         }
         _httpResponseRendered = true;
         resetSSEDedupSets(); // reset after final response is rendered
@@ -5945,6 +6080,7 @@ async function handleOutgoingMessage(inputMessage, displayMessageOverride = '') 
         if (!current()) return;
         if (error.name === 'AbortError') {
             appendMessage('assistant', t('chat.error_timeout'));
+            window.AuraChatActivity?.emit('error');
         } else if (error instanceof TypeError && window.AuraSSE && window.AuraSSE.isConnected()) {
             // Network-level connection drop while SSE is still alive — the agent is
             // still running on the backend.  Suppress the error message and keep the
@@ -5958,6 +6094,7 @@ async function handleOutgoingMessage(inputMessage, displayMessageOverride = '') 
             if (!current()) return;
             if (!_httpResponseRendered) {
                 appendMessage('assistant', t('chat.error_connection') + error.message);
+                window.AuraChatActivity?.emit('error');
             }
         }
     } finally {
@@ -5968,6 +6105,7 @@ async function handleOutgoingMessage(inputMessage, displayMessageOverride = '') 
         if (!_fetchConnectionLost) {
             chatSetHidden(document.getElementById('agentStatusContainer'), true);
             stopBtn.disabled = true;
+            window.AuraChatActivity?.emit('idle');
         }
     }
 }
@@ -6615,6 +6753,267 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     applyChatPrefill();
 });
+
+;
+/* ui/js/chat/soundscape.js */
+// AuraGo Chat — soundscape controller: registry, header button, popover and settings.
+// The engine (soundscape-engine.js) and every sound file load only after the user switched the sound on.
+(function () {
+    'use strict';
+
+    // Theme id -> manifest. One line and one folder give another theme its soundscape.
+    const packs = {
+        ocean: '/img/soundscapes/ocean/manifest.json'
+    };
+    const STORAGE_KEY = 'aurago-soundscape';
+    const DEFAULTS = { on: false, master: 0.6, atmosphere: 1, music: 0.7, effects: 0.8 };
+    const SLIDERS = ['master', 'atmosphere', 'music', 'effects'];
+    const SOUNDS = ['whale', 'dolphin', 'bubbles', 'school', 'swim'];
+
+    const byId = id => document.getElementById(id);
+    const root = byId('chat-soundscape');
+    const button = byId('chat-soundscape-btn');
+    const panel = byId('chat-soundscape-panel');
+    const power = byId('chat-soundscape-switch');
+    const status = byId('chat-soundscape-status');
+    const inputs = SLIDERS.map(key => byId('chat-soundscape-' + key));
+    Object.defineProperty(packs, 'register', { value(theme, url) { packs[theme] = url; sync(); } });
+    window.AuraChatSoundscapes = packs;
+    if (!root || !button || !panel || !power) return;
+
+    let settings = load();
+    let engine = null;
+    let engineUrl = '';
+    let state = null;       // last report of the engine
+    let generation = 0;     // drops a late script load after a change of mind
+    let pending = false;
+    let broken = false;
+    let gestured = false;
+    let yielded = false;    // another tab was focused last
+    let channel = null;
+
+    function load() {
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (_) { /* defaults */ }
+        const result = { ...DEFAULTS, on: saved?.on === true };
+        SLIDERS.forEach(key => { if (Number.isFinite(saved?.[key])) result[key] = Math.min(1, Math.max(0, saved[key])); });
+        return result;
+    }
+
+    function save() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (_) { /* private mode */ }
+    }
+
+    const pack = () => packs[document.documentElement.getAttribute('data-theme')] || '';
+    const activity = () => window.AuraChatActivity.snapshot();
+    const ducking = () => activity().audio;
+    const silences = kind => kind === 'record' || kind === 'realtime';
+
+    function teardown(fadeS) {
+        const old = engine;
+        generation++;
+        engine = null;
+        state = null;
+        pending = false;
+        if (old) old.stop({ fadeS }).then(() => old.dispose());
+    }
+
+    function ensure(url) {
+        if (engine && engineUrl === url) return;
+        if (engine) teardown(1.2);
+        if (pending) return;
+        pending = true;
+        const mine = generation;
+        window.AuraLazyAssets.loadScript('/js/chat/soundscape-engine.js').then(() => {
+            if (mine !== generation) return;
+            pending = false;
+            // The theme may have moved on while the script was loading.
+            const current = pack();
+            if (!current) return;
+            engineUrl = current;
+            engine = window.AuraSoundscapeEngine.create({
+                manifestUrl: window.AuraLazyAssets.versionedURL(current),
+                settings,
+                onState: next => { state = next; render(); }
+            });
+            const now = activity();
+            if (now.busy) engine.activity('busy');
+            now.audio.forEach(kind => engine.duck(kind, true, { silence: silences(kind) }));
+            hide();
+            if (gestured) engine.start();
+            render();
+        }).catch(error => {
+            if (mine !== generation) return;
+            console.warn('[soundscape]', error);
+            pending = false;
+            broken = true;
+            render();
+        });
+    }
+
+    // Brings button and engine in line with theme and switch.
+    function sync() {
+        const url = pack();
+        root.hidden = button.hidden = !url;
+        if (!url) close(false);
+        if (url && settings.on) {
+            gestured = gestured || !!navigator.userActivation?.hasBeenActive;
+            ensure(url);
+        } else {
+            teardown(url ? 0.6 : 1.2);
+        }
+        render();
+    }
+
+    function statusText() {
+        const key = name => t('chat.soundscape_' + name);
+        if (!settings.on) return key('off');
+        if (broken || (state && state.status === 'error')) return key('error');
+        if (yielded) return key('other_tab');
+        if (!gestured || (state && state.status === 'waiting')) return key('waiting');
+        if (!state || state.status !== 'playing' || !state.now) return key('starting');
+        if (ducking().length) return key('ducked');
+        const now = state.now;
+        if (now.type === 'music') return t('chat.soundscape_playing_music', { index: now.index + 1, total: now.total });
+        const name = now.type === 'sound' && SOUNDS.includes(now.id) ? now.id : 'ambience';
+        return t('chat.soundscape_playing', { name: key('sound_' + name) });
+    }
+
+    function render() {
+        const playing = settings.on && !yielded && !!state && state.status === 'playing' && !document.hidden && !ducking().some(silences);
+        button.dataset.state = !settings.on ? 'off' : playing ? 'playing' : 'armed';
+        button.setAttribute('aria-pressed', String(settings.on));
+        power.setAttribute('aria-checked', String(settings.on));
+        const text = statusText();
+        if (status.textContent !== text) status.textContent = text;
+        panel.dataset.state = button.dataset.state;
+    }
+
+    function renderSliders() {
+        const percent = new Intl.NumberFormat(document.documentElement.lang || 'en', { style: 'percent' });
+        inputs.forEach((input, i) => {
+            const value = Math.round(settings[SLIDERS[i]] * 100);
+            const text = percent.format(value / 100);
+            input.value = String(value);
+            input.style.setProperty('--fill', value + '%');
+            input.setAttribute('aria-valuetext', text);
+            byId(input.id + '-value').textContent = text;
+        });
+    }
+
+    function open() {
+        renderSliders();
+        render();
+        panel.hidden = false;
+        void panel.offsetWidth; // start the transition from the closed state
+        panel.classList.add('open');
+        button.setAttribute('aria-expanded', 'true');
+        power.focus({ preventScroll: true });
+    }
+
+    function close(refocus) {
+        if (panel.hidden) return;
+        panel.classList.remove('open');
+        panel.hidden = true;
+        button.setAttribute('aria-expanded', 'false');
+        if (refocus) button.focus();
+    }
+
+    // Only the last focused tab that has the sound switched on plays.
+    function claim() {
+        if (!settings.on || !pack()) return;
+        setYielded(false);
+        channel?.postMessage('claim');
+    }
+
+    function hide() {
+        engine?.setHidden(document.hidden || yielded);
+    }
+
+    function setYielded(value) {
+        if (yielded === value) return;
+        yielded = value;
+        hide();
+        render();
+    }
+
+    // Audio may only start inside a user gesture; also used to resume a blocked context.
+    function gesture() {
+        if (!settings.on || navigator.userActivation?.hasBeenActive === false) return;
+        const first = !gestured;
+        gestured = true;
+        if (first || yielded) claim();
+        if (state?.status !== 'playing') engine?.start();
+        if (first) render();
+    }
+
+    const toggle = () => (panel.hidden ? open() : close(false));
+    if (typeof bindHeaderActivation === 'function') bindHeaderActivation(button, toggle);
+    else button.addEventListener('click', toggle);
+
+    power.addEventListener('click', () => {
+        settings.on = !settings.on;
+        broken = false;
+        save();
+        if (settings.on) {
+            gestured = true;
+            claim();
+        }
+        sync();
+    });
+    inputs.forEach((input, i) => input.addEventListener('input', () => {
+        settings[SLIDERS[i]] = Number(input.value) / 100;
+        save();
+        renderSliders();
+        engine?.setLevels(settings);
+    }));
+
+    document.addEventListener('pointerdown', event => { if (!root.contains(event.target)) close(false); }, true);
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || panel.hidden) return;
+        event.preventDefault();
+        close(true);
+    });
+    root.addEventListener('focusout', event => {
+        if (event.relatedTarget && !root.contains(event.relatedTarget)) close(false);
+    });
+    ['pointerdown', 'pointerup', 'touchend', 'keydown'].forEach(name => window.addEventListener(name, gesture, true));
+
+    window.addEventListener('aurago:chat-activity', event => {
+        engine?.activity(event.detail.type, event.detail);
+    });
+    window.addEventListener('aurago:chat-audio', event => {
+        const { kind, state: phase } = event.detail;
+        engine?.duck(kind, phase === 'start', { silence: silences(kind) });
+        render();
+    });
+    window.addEventListener('aurago:themechange', () => {
+        broken = false;
+        sync();
+    });
+    window.addEventListener('focus', () => { if (gestured) claim(); });
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && document.hasFocus() && gestured) claim();
+        hide();
+        render();
+    });
+    window.addEventListener('pagehide', () => engine?.setHidden(true));
+    window.addEventListener('pageshow', hide);
+    window.addEventListener('storage', event => {
+        if (event.key !== STORAGE_KEY) return;
+        settings = load();
+        renderSliders();
+        engine?.setLevels(settings);
+        sync();
+    });
+    try {
+        channel = new BroadcastChannel('aurago-soundscape');
+        channel.onmessage = event => { if (event.data === 'claim') setYielded(true); };
+    } catch (_) { /* one tab at a time cannot be enforced */ }
+
+    renderSliders();
+    sync();
+})();
 
 ;
 /* ui/js/chat/tool-icons.js */
@@ -8986,6 +9385,7 @@ function connectSSE() {
             _streamingRow.innerHTML = `<div class="avatar bot">${botIcon}</div><div class="message-stack"><div class="bubble bot"></div></div>`;
             chatContent.appendChild(_streamingRow);
             if (typeof appendMessageTimestamp === 'function') appendMessageTimestamp(_streamingRow, 'bot');
+            window.AuraChatActivity?.emit('start');
         }
         _streamingContent += payload.content;
         _streamingNeedsFinalDecoration = true;
@@ -8999,6 +9399,7 @@ function connectSSE() {
             window.decorateEmojiGlyphs(bubble);
         }
         resetSSEDedupSets();
+        if (_streamingContent.trim()) window.AuraChatActivity?.emit('received');
         _streamingRow = null;
         _streamingContent = '';
         _thinkingContent = '';
@@ -9016,6 +9417,7 @@ function connectSSE() {
             _streamingRow.innerHTML = `<div class="avatar bot">${botIcon}</div><div class="message-stack"><div class="bubble bot"></div></div>`;
             chatContent.appendChild(_streamingRow);
             if (typeof appendMessageTimestamp === 'function') appendMessageTimestamp(_streamingRow, 'bot');
+            window.AuraChatActivity?.emit('start');
         }
         const bubble = _streamingRow.querySelector('.bubble');
         if (!bubble) return;
@@ -9101,6 +9503,8 @@ function connectSSE() {
 		chatSetHidden(agentStatusDiv, true);
 		setStatusToolIcon(null);
 		stopBtn.disabled = true;
+		window.AuraChatActivity?.emit('error');
+		window.AuraChatActivity?.emit('idle');
 	});
 
     window.AuraSSE.on('agent_action', function (payload) {
@@ -9146,6 +9550,7 @@ function handleSSEMessage(e) {
         if (!window.shouldShowAgentToolStatus(agentStatusDiv, data)) return;
         if (data.event === 'thinking' || data.event === 'tool_start' || data.event === 'co_agent_spawn' || data.event === 'coding' || data.event === 'progress') {
             chatSetHidden(agentStatusDiv, false);
+            window.AuraChatActivity?.emit('busy');
         }
         if (data.event === 'thinking') {
             stopBtn.disabled = false;
@@ -9372,6 +9777,8 @@ function handleSSEMessage(e) {
             stopBtn.disabled = true;
             hideTodoPanel();
             resetSSEDedupSets();
+            window.AuraChatActivity?.emit('done');
+            window.AuraChatActivity?.emit('idle');
             if (!_httpResponseRendered) {
                 const sessionId = getActiveSessionId();
                 const generation = historyGeneration;
@@ -9449,6 +9856,7 @@ async function tryRecoverFromHistory(sessionId = getActiveSessionId(), generatio
         conversation.push({ role: 'assistant', content: lastAssistant.content });
         if (conversation.length > 200) { conversation = conversation.slice(-200); }
         _httpResponseRendered = true;
+        window.AuraChatActivity?.emit('received');
     } catch (e) { }
 }
 
@@ -9574,6 +9982,7 @@ window.onSessionSwitch = async function (sessionId) {
     if (typeof sendBtn !== 'undefined' && sendBtn) sendBtn.disabled = false;
     if (typeof stopBtn !== 'undefined' && stopBtn) stopBtn.disabled = true;
     if (typeof agentStatusDiv !== 'undefined' && agentStatusDiv) chatSetHidden(agentStatusDiv, true);
+    window.AuraChatActivity?.emit('idle');
     const current = () => generation === historyGeneration && sessionId === getActiveSessionId();
     if (typeof window.handleVaultSecretSessionChange === 'function') {
         await window.handleVaultSecretSessionChange(sessionId);
