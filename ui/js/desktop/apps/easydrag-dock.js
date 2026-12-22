@@ -7,17 +7,25 @@
 
     const ED = window.EasyDrag = window.EasyDrag || {};
     // Below this canvas width the control bar and the minimap sit above the dock instead of beside it.
-    const TIGHT_WIDTH = 940;
+    const TIGHT_WIDTH = 980;
     const FINISHED = ['success', 'error'];
+
+    // The determinate ring takes the flask's place while a run goes: the share of steps reached.
+    const RING = '<svg class="ed-dock-ring" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">' +
+        '<circle class="ed-dock-ring-track" cx="8" cy="8" r="6.5"></circle>' +
+        '<circle class="ed-dock-ring-value" cx="8" cy="8" r="6.5" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 8 8)"></circle></svg>';
 
     function markup(t, esc) {
         const stop = esc(t(ED.actions.row('flow.stop').label));
         return '<div class="ed-dock" role="group" aria-label="' + esc(t('easydrag.ui.dock_label')) + '">' +
-            '<button type="button" class="ed-btn ed-dock-test" data-ed-cmd="test">' + ED.icons.of('test') +
+            '<button type="button" class="ed-btn ed-dock-test" data-ed-cmd="test">' + ED.icons.of('test') + RING +
             '<span class="ed-dock-text"><span class="ed-dock-label">' + esc(t(ED.actions.row('flow.test').label)) + '</span><span class="ed-dock-progress" data-ed-progress></span></span></button>' +
             '<span class="ed-stop-slot" data-ed-stop-slot>' +
             '<button type="button" class="ed-btn ed-btn--danger" data-ed-cmd="cancel" aria-label="' + stop + '" hidden>' + ED.icons.of('stop') + '<span>' + stop + '</span></button>' +
-            '<button type="button" class="ed-btn ed-btn--ghost ed-dock-result" data-ed-cmd="result"><span class="ed-last-mark" data-ed-last-dot></span><span class="ed-dock-result-text" data-ed-last-run></span></button>' +
+            '<button type="button" class="ed-btn ed-btn--ghost ed-dock-result" data-ed-cmd="result"><span class="ed-last-mark" data-ed-last-dot></span>' +
+            // The duration wraps out of sight first when the slot is too narrow; the status word stays.
+            '<span class="ed-dock-result-line"><span class="ed-dock-result-text" data-ed-last-run></span><span class="ed-dock-result-time" data-ed-last-time></span></span>' +
+            '<span class="ed-dock-chev" aria-hidden="true">' + ED.core.icon('chevron-up') + '</span></button>' +
             '</span>' +
             '<button type="button" class="ed-foot-item ed-dock-issues" data-ed-cmd="issues" aria-haspopup="dialog"><span data-ed-issues></span></button>' +
             '</div>';
@@ -73,14 +81,31 @@
         const dock = el.querySelector('.ed-dock');
         const part = sel => dock.querySelector(sel);
         const slot = part('[data-ed-stop-slot]'), stop = part('[data-ed-cmd="cancel"]'), result = part('[data-ed-cmd="result"]');
-        const label = part('[data-ed-progress]');
+        const label = part('[data-ed-progress]'), ring = part('.ed-dock-ring-value');
 
-        function progressText() {
+        // expanded tells on the result button whether the run's result panel is open (the chevron turns with it).
+        function expanded() {
+            const panel = el.querySelector('.ed-run-results');
+            if (!panel || panel.hasAttribute('hidden')) result.removeAttribute('aria-expanded');
+            else {
+                const value = String(ED.kit.isOpen(panel));
+                if (result.getAttribute('aria-expanded') !== value) result.setAttribute('aria-expanded', value);
+            }
+        }
+
+        // paintProgress writes "Step n of m" and fills the ring; both are empty while no run goes.
+        function paintProgress() {
             const run = ed.run;
-            if (!runs.isRunning() || !run) return '';
-            if (run.status === 'waiting') return ED.status.word(t, 'waiting');
-            const p = progress(ed);
-            return p && p.step ? t('easydrag.ui.dock_step_of', { step: p.step, total: p.total }) : ED.status.word(t, 'running');
+            let text = '', share = 0;
+            if (runs.isRunning() && run) {
+                const p = progress(ed);
+                if (p && p.total) share = Math.round(100 * p.step / p.total);
+                if (run.status === 'waiting') text = ED.status.word(t, 'waiting');
+                else text = p && p.step ? t('easydrag.ui.dock_step_of', { step: p.step, total: p.total }) : ED.status.word(t, 'running');
+            }
+            if (label.textContent !== text) label.textContent = text;
+            const dash = share + ' 100';
+            if (ring && ring.getAttribute('stroke-dasharray') !== dash) ring.setAttribute('stroke-dasharray', dash);
         }
 
         // sync runs after the header painted the Stop: the result gives its place to the Stop and takes it back. A durable run
@@ -92,19 +117,20 @@
             if (hide && result === document.activeElement) stop.focus({ preventScroll: true });
             result.hidden = hide;
             slot.classList.toggle('has-result-beside', beside);
-            const text = progressText();
-            if (label.textContent !== text) label.textContent = text;
+            paintProgress();
+            expanded();
         }
 
-        // showResults opens the run's result panel and moves the focus to its header. It never closes it: the panel may have
-        // opened by itself after a failed run, and a click on the result must still show it. It answers false when the run has
-        // no panel (only an older run is known): the caller opens the run list then.
-        function showResults() {
+        // toggleResults opens or closes the run's result panel and moves the focus to its header when it opens. It answers
+        // false when the run has no panel (only an older run is known): the caller opens the run list then.
+        function toggleResults() {
             const panel = el.querySelector('.ed-run-results');
             if (!panel || panel.hasAttribute('hidden')) return false;
-            ED.kit.setOpen(panel, true);
+            const open = !ED.kit.isOpen(panel);
+            ED.kit.setOpen(panel, open);
             const head = panel.querySelector('.ed-disclosure-head');
-            if (head) head.focus({ preventScroll: true });
+            if (open && head) head.focus({ preventScroll: true });
+            expanded();
             return true;
         }
 
@@ -136,12 +162,15 @@
             const body = el.querySelector('.ed-body');
             if (body) layout.observe(body, { childList: true });
             layout.observe(el, { attributes: true, attributeFilter: ['class'] });
-            bag.add(() => layout.disconnect());
+            // The result panel opens by itself after a failed run and closes from its own header.
+            const panels = new MutationObserver(expanded);
+            panels.observe(canvas.el, { subtree: true, attributes: true, attributeFilter: ['aria-expanded', 'hidden'] });
+            bag.add(() => { layout.disconnect(); panels.disconnect(); });
         }
         bag.add(ed.bus.on('palette', () => frame.request()));
         frame.request();
 
-        return { sync, showResults, place, dispose() { frame.cancel(); bag.dispose(); } };
+        return { sync, toggleResults, place, dispose() { frame.cancel(); bag.dispose(); } };
     }
 
     ED.dock = { markup, progress, create };

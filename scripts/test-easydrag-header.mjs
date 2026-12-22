@@ -571,7 +571,7 @@ export async function run(env) {
     await guardAsync('w1c B.5 the stylesheet gives Test and the Stop slot one fixed width and names no removed button', async () => {
         const css = fs.readFileSync(path.join(apps, '..', '..', '..', 'css', 'desktop-app-easydrag.css'), 'utf8');
         const slots = /\.ed-dock \.ed-dock-test, \.ed-dock \.ed-stop-slot \{([^}]*)\}/.exec(css);
-        eq('w1c B.5 stylesheet', [!!slots && /flex: none/.test(slots[1]) && /width: var\(--ed-dock-slot-w, 176px\)/.test(slots[1]),
+        eq('w1c B.5 stylesheet', [!!slots && /flex: none/.test(slots[1]) && /width: var\(--ed-dock-slot-w, 196px\)/.test(slots[1]),
             /data-ed-cmd="(runs|run-now|active)"/.test(css), /\.ed-head-history \{[^}]*flex: none/.test(css)], [true, false, true]);
     });
 
@@ -597,6 +597,31 @@ export async function run(env) {
         await settle();
         eq('a10 read-only hides the stage', locked.el.querySelector('.ed-empty').hidden, true);
         locked.dispose();
+    });
+
+    // ── A8: one filled button, or none while a run goes ──
+
+    await guardAsync('a8 exactly Publish is filled for a tested change, exactly Test for an untested one, nothing while a run goes', async () => {
+        const filled = editor => editor.el.querySelectorAll('[data-ed-primary], .ed-btn--primary').map(b => b.getAttribute('data-ed-cmd')).join();
+        const changed = { enabled: true, flow: Object.assign({ draft_revision: 3 }, live) };
+        const tested = await primaryRow(Object.assign({ facts: { tested: true } }, changed));
+        const untested = await primaryRow(changed);
+        const rows = [filled(tested.editor), filled(untested.editor)];
+        tested.editor.dispose();
+        untested.editor.dispose();
+        for (const facts of [{ tested: true }, {}]) {
+            const h = sandbox(req => (req.method === 'POST' && req.url === '/api/desktop/flows/f1/test' ? { run_id: 'r1' } : undefined));
+            const editor = openEditor(h, Object.assign({ facts }, changed));
+            await settle();
+            editor.el.querySelector('[data-ed-cmd="test"]').fire('click');
+            await settle();
+            const dialog = h.dialogs[h.dialogs.length - 1];
+            if (dialog) { const run = dialog.el.querySelector('[data-ed-action="run"]'); if (run) { run.fire('click'); await settle(); } }
+            const test = editor.el.querySelector('[data-ed-cmd="test"]');
+            rows.push(test.className.includes('is-busy'), filled(editor), editor.el.querySelector('[data-ed-progress]').textContent !== '');
+            editor.dispose();
+        }
+        eq('a8 filled button', rows, ['publish', 'test', true, '', true, true, '', true]);
     });
 
     // @@APPEND@@

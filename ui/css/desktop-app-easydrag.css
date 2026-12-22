@@ -710,14 +710,15 @@ textarea.ed-input { resize: vertical; line-height: 1.45; }
 .ed-rail .ed-icon-btn:hover { background: var(--ed-control-hover); color: var(--ed-text); }
 .ed-rail .ed-icon { width: 18px; height: 18px; }
 .ed-rail-caption { max-width: 100%; font-size: var(--ed-font-label); line-height: 1.1; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ed-rail .ed-icon-btn[aria-pressed="true"], .ed-rail .ed-icon-btn[aria-pressed="true"]:hover { color: var(--ed-selected-text); background: var(--ed-selected); }
+/* A soft accent fill in every theme: the desktop's selection material (--ed-selected) is solid in some themes. */
+.ed-rail .ed-icon-btn[aria-pressed="true"], .ed-rail .ed-icon-btn[aria-pressed="true"]:hover { color: var(--ed-text); background: color-mix(in srgb, var(--ed-accent) 18%, transparent); }
 /* the open section carries a 3 px mark at the rail's edge (the shape that does not rely on colour) */
 .ed-rail .ed-icon-btn[aria-pressed="true"]::before { content: ""; position: absolute; left: -4px; top: 9px; bottom: 9px; width: 3px; border-radius: var(--ed-radius-bar); background: var(--ed-focus); }
 /* "Steps" is the one thing to do here: its plus sits on an accent-tinted tile */
 .ed-rail [data-ed-cmd="palette"] .ed-icon { box-sizing: border-box; width: 32px; height: 32px; padding: 6px; border-radius: var(--ed-radius-lg); background: color-mix(in srgb, var(--ed-accent) 20%, transparent); color: var(--ed-focus); stroke-width: 2.4; }
 .ed-rail [data-ed-cmd="palette"]:hover .ed-icon { background: color-mix(in srgb, var(--ed-accent) 34%, transparent); }
-/* on the pressed fill the plus takes the fill's own text colour, whatever the theme paints there */
-.ed-rail [data-ed-cmd="palette"][aria-pressed="true"] .ed-icon { color: inherit; background: color-mix(in srgb, currentColor 16%, transparent); }
+/* on the pressed fill the plus takes the text ink on a slightly stronger disc */
+.ed-rail [data-ed-cmd="palette"][aria-pressed="true"] .ed-icon { color: inherit; background: color-mix(in srgb, var(--ed-accent) 24%, transparent); }
 .ed-rail .ed-icon-btn[aria-disabled="true"] { opacity: 0.4; cursor: default; color: var(--ed-muted); background: transparent; }
 .ed-dock {
     position: absolute; left: var(--ed-dock-x, 50%); bottom: 16px; z-index: 3; transform: translateX(-50%);
@@ -726,15 +727,31 @@ textarea.ed-input { resize: vertical; line-height: 1.45; }
     box-shadow: var(--ed-shadow-lg); backdrop-filter: blur(10px);
 }
 /* two slots of one width: nothing moves when a run starts, stops or ends */
-.ed-dock .ed-dock-test, .ed-dock .ed-stop-slot { box-sizing: border-box; flex: none; width: var(--ed-dock-slot-w, 176px); height: 40px; }
+.ed-dock .ed-dock-test, .ed-dock .ed-stop-slot { box-sizing: border-box; flex: none; width: var(--ed-dock-slot-w, 196px); height: 40px; }
 .ed-dock .ed-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 40px; }
 .ed-dock .ed-btn .ed-icon { flex: none; }
 .ed-dock-text { display: grid; min-width: 0; text-align: left; line-height: 1.15; }
+.ed-dock-result-text { max-width: 100%; }
 .ed-dock-label, .ed-dock-progress, .ed-dock-result-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-dock-progress { font-size: var(--ed-font-label); font-weight: 500; font-variant-numeric: tabular-nums; }
 .ed-dock-progress:empty { display: none; }
 /* a running test is unavailable but carries the progress: it stays fully readable */
 .ed-dock .ed-dock-test.is-busy[aria-disabled="true"] { opacity: 1; cursor: progress; }
+.ed-dock-ring { display: none; flex: none; fill: none; stroke-width: 2.5; }
+.ed-dock-ring-track { stroke: var(--ed-border-strong); }
+.ed-dock-ring-value { stroke: var(--ed-accent); transition: stroke-dasharray var(--ed-fast) var(--ed-ease); }
+.ed-app:not([data-motion="normal"]) .ed-dock-ring-value { transition: none; }
+.ed-dock .ed-dock-test.is-busy > .ed-icon { display: none; }
+.ed-dock .ed-dock-test.is-busy > .ed-dock-ring { display: block; }
+.ed-dock .ed-dock-result { gap: 6px; padding-inline: 8px; font-size: var(--ed-font-meta); }
+.ed-dock-result-time::before { content: "\00b7  "; }
+.ed-dock-result-line { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 0.3em; min-width: 0; height: 1.3em; overflow: hidden; line-height: 1.3; }
+.ed-dock-result-time { white-space: nowrap; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ed-muted); }
+.ed-dock-result-time:empty { display: none; }
+.ed-dock-chev { display: inline-flex; flex: none; color: var(--ed-muted); }
+.ed-dock .ed-dock-chev .ed-icon { width: 14px; height: 14px; }
+.ed-dock-result[aria-expanded="true"] .ed-dock-chev { transform: rotate(180deg); }
+.ed-dock-result[aria-disabled="true"] .ed-dock-chev { display: none; }
 .ed-stop-slot { display: inline-flex; align-items: stretch; gap: 4px; }
 .ed-stop-slot > .ed-btn { flex: 1 1 0; white-space: nowrap; }
 .ed-stop-slot > .ed-btn[hidden] { display: none; }
@@ -1688,7 +1705,11 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
         background: var(--ed-bar); box-shadow: none; backdrop-filter: none;
     }
     .ed-dock .ed-dock-test, .ed-dock .ed-stop-slot { flex: 1 1 0; width: auto; min-width: 0; }
-    .ed-dock .ed-dock-result { gap: 6px; padding-inline: 4px; font-size: var(--ed-font-meta); }
+    .ed-dock .ed-dock-result { gap: 4px; padding-inline: 4px; }
+    /* A phone's slot is too narrow for one line: the duration sits under the word. */
+    .ed-dock .ed-dock-result-line { flex-direction: column; flex-wrap: nowrap; align-items: center; height: auto; line-height: 1.2; }
+    .ed-dock .ed-dock-result-time { font-size: var(--ed-font-label); }
+    .ed-dock .ed-dock-result-time::before { content: none; }
     /* a phone's empty stage has nothing to zoom: the control bar makes room for the quick starts */
     .ed-empty:not([hidden]) ~ .ed-zoom { display: none; }
     .ed-editor .ed-toast, .ed-editor .ed-port-tip { bottom: 12px; }
@@ -1709,12 +1730,13 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
     .ed-cond-row { grid-template-columns: 1fr 1fr; }
 }
 @container (max-width: 360px) {
-    .ed-dock .ed-btn > .ed-icon { display: none; }
+    .ed-dock .ed-btn > .ed-icon, .ed-dock .ed-dock-test.is-busy > .ed-dock-ring, .ed-dock .ed-dock-chev { display: none; }
     .ed-editor > .ed-dock { gap: 4px; padding-inline: 4px; }
     .ed-dock .ed-btn { gap: 4px; padding-inline: 4px; font-size: var(--ed-font-meta); }
-    /* the control bar fits beside the rail: the zoom level (its keys stay) and the separators go */
-    .ed-zoom { left: 6px; gap: 0; }
-    .ed-zoom .ed-zoom-sep, .ed-zoom .ed-zoom-value { display: none; }
+    /* the control bar fits beside the rail: the separators go and the zoom level takes a button's width */
+    .ed-zoom { left: 6px; gap: 0; padding: 2px; }
+    .ed-zoom .ed-zoom-sep { display: none; }
+    .ed-zoom .ed-zoom-value { min-width: 44px; }
 }
 @media (max-width: 560px) {
     .ed-detail-backdrop.ed-detail-portal {
