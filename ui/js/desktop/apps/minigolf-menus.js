@@ -85,7 +85,7 @@ export function createMenus({ showPanel, panel, tr, esc, icon, assetURL, logo })
         const practice = roundCard('mg-round-practice', 'practice', 'neutral', `${icon('flag')}<span class="mg-round-title">${esc(tr('training'))}</span><span class="mg-round-meta">${esc(tr('training_detail'))}</span>${icon('chevron')}`, 1);
         const logoImg = logo ? `<img class="mg-logo" src="${esc(logo)}" width="68" height="68" alt="">` : '';
         const brandBar = `<span class="mg-brand-bar" aria-hidden="true">${worlds.map(world => `<i data-world="${esc(world.id)}"></i>`).join('')}</span>`;
-        showPanel(`<header class="mg-menu-head">${logoImg}<div class="mg-wordmark"><h1 class="mg-title"><span>Aura</span><span>Golf</span></h1><p class="mg-tagline">${esc(tr('tagline'))}</p>${brandBar}</div>${resume}</header><h2 class="mg-section-title mg-visually-hidden">${esc(tr('choose_round'))}</h2><div class="mg-round-grid">${full}${worlds.map(worldCard).join('')}${practice}</div><p class="mg-fine">${esc(tr('saved'))}</p>`, 'title', focus);
+        showPanel(`<header class="mg-menu-head">${logoImg}<div class="mg-wordmark"><h1 class="mg-title"><span>Aura</span><span>Golf</span></h1><p class="mg-tagline">${esc(tr('tagline'))}</p>${brandBar}</div>${resume}</header><h2 class="mg-section-title mg-visually-hidden">${esc(tr('choose_round'))}</h2><div class="mg-round-grid">${full}${practice}${worlds.map(worldCard).join('')}</div><p class="mg-fine">${esc(tr('saved'))}</p>`, 'title', focus);
     }
     function laneDrawing(course) {
         const drawing = lanePreview(course);

@@ -23,6 +23,7 @@ import { buildProps, createShaderState, patchMaterial } from './minigolf-props.j
 import { createKitLoader } from './minigolf-models.js';
 import { createPetDecor, createPetLoader, propBoundsOf } from './minigolf-pet-decor.js';
 import { createFx } from './minigolf-fx.js';
+import { createGround } from './minigolf-ground.js';
 import { createFlames } from './minigolf-flames.js';
 import { createPirateSeaLife } from './minigolf-sealife.js';
 import { createSceneWeather, flagFly, windFlags } from './minigolf-weather-scene.js';
@@ -65,6 +66,8 @@ function disposeTree(tree) {
 
 const DRAG_DEAD_ZONE = 14;
 const FLAG_NEAR = 1.8, FLAG_FAR = 2.2, FLAG_OPEN = .6, FLAG_RATE = 1 / .25;
+// How far under the island surface the ball centre must be before the ground flies up.
+const PLUNGE_DEPTH = .2;
 // A ghost closer than this (m, horizontal) to the active ball is hidden: two ball radii and a little air.
 const GHOST_OVERLAP = .34;
 const GLIDE_TIME = .4, SHAKE_TIME = .25, POP_TIME = .3, ORBIT_BLEND = .9;
@@ -166,6 +169,7 @@ export function createScene(host, options) {
     const blob = createBallShadow();
     scene.add(cupGlow, restMark, blob);
     const aim = createAim(scene, pixelsPerMeter), strike = createStrike(), feel = createCameraFeel(camera);
+    const focusPoint = new THREE.Vector3();
     const feelState = { target: controls.target, ball: null, velocity: null, lead: false, cup: null, drama: false };
     let sunk = false, preview = null;
     const forward = new THREE.Vector3();
@@ -173,10 +177,9 @@ export function createScene(host, options) {
     scene.add(ball);
     const ghosts = new THREE.Group();
     scene.add(ghosts);
-    const ray = new THREE.Raycaster(), groundRay = new THREE.Raycaster(), pointer = new THREE.Vector2(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-    const hit = new THREE.Vector3(), groundOrigin = new THREE.Vector3(), downDir = new THREE.Vector3(0, -1, 0), groundProbe = new THREE.Vector3(NaN, NaN, NaN);
-    groundRay.far = 8;
-    let course = null, courseRoot = null, floorMeshes = [], landMeshes = [], plunge = null, groundHitY = null, disposed = false, generation = 0, request = null;
+    const ray = new THREE.Raycaster(), pointer = new THREE.Vector2(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const hit = new THREE.Vector3(), groundProbe = new THREE.Vector3(NaN, NaN, NaN);
+    let course = null, courseRoot = null, floorMeshes = [], landMeshes = [], floorGround = null, landGround = null, plunge = null, groundHitY = null, disposed = false, generation = 0, request = null;
     let quality = options.quality || 'auto', reduced = !!options.reducedMotion, cameraMode = false, canAim = false;
     let followEnabled = true, aimCamEnabled = false, camTween = null, userOrbiting = false;
     // Camera orbit around the cup (ace), ball pop and the flag cloth opening near the ball.
@@ -202,7 +205,7 @@ export function createScene(host, options) {
     fx.setReduced(reduced);
     const surfaces = createSurfaces(shaderState), gear = createGear(shaderState, () => fx.flagBoost);
     fx.onRocket(position => options.onRocket?.(panAt(position.toArray())));
-    fx.setStage((x, y, z) => { groundRay.set(groundOrigin.set(x, y + .6, z), downDir); return groundRay.intersectObjects(floorMeshes, false)[0]?.point.y ?? null; }, camera);
+    fx.setStage((x, y, z) => floorGround?.heightAt(x, y + .6, z) ?? null, camera);
     const seaAbort = new AbortController();
     async function loadSeaModel(path) {
         const response = await fetch(options.assetURL('/3d/' + path), { signal: seaAbort.signal });
@@ -455,12 +458,10 @@ export function createScene(host, options) {
         return { x: screenPoint.x / length, y: -screenPoint.y / length };
     }
     function updateBlob() {
-        if (!courseRoot || !floorMeshes.length || sunk) { blob.visible = false; return; }
+        if (!courseRoot || !floorGround || sunk) { blob.visible = false; return; }
         if (Math.abs(ball.position.x - groundProbe.x) > .005 || Math.abs(ball.position.y - groundProbe.y) > .005 || Math.abs(ball.position.z - groundProbe.z) > .005) {
             groundProbe.copy(ball.position);
-            groundRay.set(groundOrigin.set(ball.position.x, ball.position.y + .05, ball.position.z), downDir);
-            const hits = groundRay.intersectObjects(floorMeshes, false);
-            groundHitY = hits.length ? hits[0].point.y : null;
+            groundHitY = floorGround.heightAt(ball.position.x, ball.position.y + .05, ball.position.z);
         }
         if (groundHitY === null) { blob.visible = false; return; }
         const baseOpacity = cfg().shadows > 0 ? .32 : .74;
@@ -473,19 +474,17 @@ export function createScene(host, options) {
     // The island has no collision, so a ball that leaves the lane sinks into it: the ground flies up where it breaks through.
     function updatePlunge() {
         const at = ball.position;
-        if (!courseRoot || intro || sunk || groundHitY !== null) { plunge = null; return; }
-        plunge ||= { x: NaN, z: NaN, top: at.y, land: null, done: false };
+        if (!courseRoot || !landGround || intro || sunk || groundHitY !== null) { plunge = null; return; }
+        plunge ||= { top: at.y, done: false };
         if (plunge.done) return;
-        if (!(Math.hypot(at.x - plunge.x, at.z - plunge.z) < .15)) {
-            plunge.x = at.x; plunge.z = at.z;
-            groundRay.set(groundOrigin.set(at.x, Math.max(at.y, plunge.top) + .1, at.z), downDir);
-            plunge.land = groundRay.intersectObjects(landMeshes, false)[0]?.point.y ?? null;
-        }
-        plunge.top = at.y;
+        const land = landGround.heightAt(at.x, Math.max(at.y, plunge.top) + .1, at.z);
+        // Under the surface the search keeps starting from the last height above it.
+        if (land === null || at.y > land) plunge.top = at.y;
+        // A ball that only dips into the scenery beside the lane rolls on, so it has to go clearly under.
         // Ground below the liquid is its bed; there the splash is right.
-        if (plunge.land === null || at.y > plunge.land || plunge.land < weather.look.water.level + .1) return;
+        if (land === null || at.y > land - PLUNGE_DEPTH || land < weather.look.water.level + .1) return;
         plunge.done = true;
-        fx.burst('plunge', [at.x, plunge.land, at.z]);
+        fx.burst('plunge', [at.x, land, at.z]);
         options.onPlunge?.(panAt(at.toArray()));
     }
     function setBall(position, rotation, color) {
@@ -603,7 +602,7 @@ export function createScene(host, options) {
         petDecor?.dispose(); petDecor = null;
         course = next; courseRoot = gltf.scene; scene.add(courseRoot); picture.setCourse(next);
         restMark.visible = false;
-        obstacleNodes = new Map(); flagNodes = []; spinNodes = []; floorMeshes = []; landMeshes = []; plunge = null;
+        obstacleNodes = new Map(); flagNodes = []; spinNodes = []; floorMeshes = []; landMeshes = []; floorGround = landGround = null; plunge = null;
         groundProbe.set(NaN, NaN, NaN); groundHitY = null; strike.reset(); feel.reset(); aim.clear(); preview = null; sunk = false; ball.visible = true;
         lookId = nextLook; look = LOOKS[lookId];
         weather.set(nextWeather, look);
@@ -637,6 +636,9 @@ export function createScene(host, options) {
             }
         });
         surfaces.dress(courseRoot, lookId, next); gear.dress(courseRoot, next, flagNodes);
+        // Floor and land never move, so their triangles are sorted once per course.
+        courseRoot.updateMatrixWorld(true);
+        floorGround = createGround(floorMeshes); landGround = createGround(landMeshes);
         const horizon = buildHorizon(next, shaderState);
         if (horizon) courseRoot.add(horizon);
         if (kit && horizon && next.number > 18) {
@@ -692,9 +694,13 @@ export function createScene(host, options) {
         finishIntro();
         return true;
     }
-    // Returns false when the ball already broke through the ground, so nothing is left to show.
+    // Returns false when the ball broke through the ground and ends inside it, so nothing is left to show.
+    // A ball that only clipped the island edge and fell into the open still gets its splash.
     function burst(type, position, speed = 1, info = {}) {
-        if ((type === 'water' || type === 'dust') && plunge?.done) return false;
+        if ((type === 'water' || type === 'dust') && plunge?.done) {
+            const land = landGround.heightAt(position[0], position[1] + 3, position[2]);
+            if (land !== null && land > position[1] && land >= weather.look.water.level + .1) return false;
+        }
         if (type === 'strike') {
             skipIntro(); fx.resetTrail();
             // The turf flies when the putter reaches the ball, not on the click.
@@ -888,7 +894,9 @@ export function createScene(host, options) {
         }
         updateAim(); fitTags();
         // Look-ahead, lens, cup close-up and kick are added after OrbitControls ran and removed after rendering, so the controls never adopt them.
-        feelState.ball = ball.position; feelState.velocity = velocity; feelState.cup = course?.cup;
+        // The close-up stays where the shot ended: the next player's ball is set down while it is still on.
+        if (snapshot?.moving || feel.drama < 1e-3) focusPoint.copy(ball.position);
+        feelState.ball = focusPoint; feelState.velocity = velocity; feelState.cup = course?.cup;
         feelState.lead = !reduced && followEnabled && !!snapshot?.moving && !userOrbiting && !camTween && !orbit && !intro;
         feelState.drama = !reduced && !!snapshot?.drama && !userOrbiting && !intro && !orbit;
         if (!reduced) feel.apply(dt, feelState);

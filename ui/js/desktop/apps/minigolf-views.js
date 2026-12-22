@@ -117,6 +117,7 @@ export function createView(host, tr, { assetURL = path => path, onFocusLost } = 
         else if (!event.shiftKey && document.activeElement === last) { first.focus(); event.preventDefault(); }
     }
     root.addEventListener('keydown', trap);
+    const reducedMotion = () => root.dataset.reduced === 'true' || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
     return Object.assign({
         root, canvasHost: $('.mg-canvas'), panel, hud, coach, showPanel, progress, topbar,
@@ -132,7 +133,7 @@ export function createView(host, tr, { assetURL = path => path, onFocusLost } = 
             cameraButton.setAttribute('aria-pressed', String(pressed)); cameraButton.setAttribute('aria-label', text); cameraButton.title = text;
             cameraButton.querySelector('.mg-label').textContent = text;
         },
-        setReduced(on) { root.dataset.reduced = String(!!on); },
+        setReduced(on) { root.dataset.reduced = String(!!on); trophy.setReduced(reducedMotion()); },
         loading(on) { loadingEl.hidden = !on; },
         power(strength, meters, lang) {
             const formatted = formatPower(strength, meters, lang);
@@ -142,5 +143,5 @@ export function createView(host, tr, { assetURL = path => path, onFocusLost } = 
         },
         track(value) { const el = $('[data-track]'); if (el) el.textContent = value?.title || '♪'; },
         dispose() { trophy.release(); root.removeEventListener('keydown', trap); root.removeEventListener('input', onRangeInput); menus.disposeMenus(); hud.dispose(); coach.dispose(); this.disposeScorecard(); root.remove(); }
-    }, menus, createScorecard({ showPanel, tr, esc, icon, panel, trophy, reduced: () => root.dataset.reduced === 'true' || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches }));
+    }, menus, createScorecard({ showPanel, tr, esc, icon, panel, trophy, reduced: reducedMotion }));
 }

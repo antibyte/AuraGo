@@ -204,7 +204,13 @@ function createSwirl(parent) {
             clear();
             ghost = ball.clone(); ghost.visible = true; ghost.matrixAutoUpdate = true;
             // Own materials: the next player's colour must not repaint the sinking ball.
-            ghost.traverse(node => { if (node.isMesh) { node.material = node.material.clone(); materials.push(node.material); } });
+            ghost.traverse(node => {
+                if (!node.isMesh) return;
+                const own = node.material.clone();
+                // clone() drops the shader patch, without it the sinking ball loses its dimples and edge.
+                own.onBeforeCompile = node.material.onBeforeCompile; own.customProgramCacheKey = node.material.customProgramCacheKey;
+                node.material = own; materials.push(own);
+            });
             cup = [target[0], target[1], target[2]]; time = 0; top = Math.max(from[1], cup[1] + .14);
             radius = Math.max(cupRadius * .62, Math.min(cupRadius * .8, Math.hypot(from[0] - cup[0], from[2] - cup[2])));
             angle = Math.atan2(from[2] - cup[2], from[0] - cup[0]);

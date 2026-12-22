@@ -80,5 +80,7 @@ export class MiniaturePass extends Pass {
         renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
         this.quad.render(renderer);
     }
-    dispose() { this.target.dispose(); this.material.dispose(); this.quad.dispose(); }
+    // Frees the render target while the pass is off; Three creates it again on the next use.
+    release() { this.target.dispose(); }
+    dispose() { this.release(); this.material.dispose(); this.quad.dispose(); }
 }
