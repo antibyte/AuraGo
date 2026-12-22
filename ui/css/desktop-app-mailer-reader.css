@@ -113,6 +113,8 @@
 .vd-mailer-plain-body { max-width: 68ch; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .vd-mailer-plain-body a { color: var(--mail-accent-ink); text-decoration: underline; text-underline-offset: 2px; }
 .vd-mailer-plain-body details { margin: 4px 0; white-space: pre-wrap; }
+/* The pill stands as far from the files below as from the text above. */
+.vd-mailer-plain-body details:last-child { margin-bottom: -4px; }
 .vd-mailer-plain-body summary { position: relative; isolation: isolate; display: inline-grid; place-items: center; width: 34px; height: 24px; padding: 0; list-style: none; border-radius: 999px; color: var(--mail-muted); cursor: pointer; }
 .vd-mailer-plain-body summary::after { content: ""; position: absolute; z-index: -1; top: 50%; left: 50%; width: 34px; height: 18px; margin: -9px 0 0 -17px; border-radius: 999px; background: color-mix(in srgb, var(--mail-text) 9%, transparent); }
 .vd-mailer-plain-body summary::-webkit-details-marker { display: none; }
@@ -315,6 +317,8 @@
     .vd-mailer .vd-mailer-reader-column .vd-mailer-button, .vd-mailer .vd-mailer-code, .vd-mailer .vd-mailer-reply-field { min-height: 44px; }
     .vd-mailer-attach-load { width: 44px; height: 44px; top: 2px; right: 2px; opacity: 1; }
     .vd-mailer-plain-body summary { width: 44px; height: 44px; }
+    .vd-mailer-plain-body details, .vd-mailer-plain-body details:last-child { margin: -2px 0 -14px; }
+    .vd-mailer-plain-body details[open] { margin-bottom: 4px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
