@@ -33,6 +33,10 @@ HARBOR = re.compile(r'harbor-(door|doorway|flat-roof|floor|pier.*|pitched-roof|r
 # The old models had wrong proportions here; the size rule would keep the mistake.
 SIZE_WAIVED = {
     'animals-dog': 'the old hips were spheres 52 cm wide',
+    **dict.fromkeys(('animals-wolf', 'animals-fox', 'animals-bear', 'animals-boar', 'animals-horse', 'animals-cow',
+                     'animals-sheep'), 'the old bodies were spheres far too wide for the species'),
+    **dict.fromkeys(('animals-chicken', 'animals-bird'), 'the old rest pose had spread wings; now they are folded'),
+    'people-diver-brass': 'had the swim fins of the light diver; lead boots are shorter',
     'road-forklift': 'was a passenger car with forks; now sized like a real one',
     # Weapons: a stray bolt stub or side pods set the old width, and the magazine hung 31 cm down.
     **dict.fromkeys(('fps-pistol', 'fps-energy-pistol', 'fps-smg', 'fps-rifle', 'fps-shotgun', 'fps-sniper',

@@ -1,7 +1,7 @@
 """Sculpted animals (MIT). ``animal(entry)`` mirrors ``animals.animal``.
 
-Currently: the dog (a young golden retriever), the worked example for
-sculpt.py. Bone names, hierarchy, clips and sockets match the old build.
+The dog (a young golden retriever) lives here as the worked example for
+sculpt.py; the other species are in beasts_*.py on top of beast_kit.py. Bone names, hierarchy, clips and sockets match the old build.
 """
 from math import sin, cos, pi, tau, radians
 from mathutils import Vector, Matrix
@@ -11,6 +11,9 @@ from characters import two_bone
 from catalog import ANIMAL_ACTIONS
 from sculpt import Body, split, ellipsoid_field, union, inside
 from solids import Solid, loft, lathe, tube, superellipse, mirrored_ring, tone
+from beasts_hunters import HUNTERS
+from beasts_hoofed import HOOFED
+from beasts_birds import BIRDS
 
 COAT, CREAM, EAR, DARK = '#d8953f', '#f3dfb6', '#b06a2a', '#241c1d'
 COLLAR, TAG, TONGUE, MOUTH = '#c5362c', '#f0bc3c', '#d96a72', '#6e2a30'
@@ -246,7 +249,10 @@ def dog(entry, method='quadriflow', faces=2000):
 
 
 def animal(entry):
-    build, bones, pose = SPECIES[entry['design']]
+    species = SPECIES[entry['design']]
+    if callable(species):                       # species module: builds everything itself
+        return species(entry)
+    build, bones, pose = species
     actions = list(ANIMAL_ACTIONS) + ['jump', 'attack']
     return build(entry), bones(), actions, pose
 
@@ -495,4 +501,4 @@ def dog_pose(bones, action, t):
 
 
 # design -> (model, bones, pose function)
-SPECIES = {'dog': (dog, dog_bones, dog_pose)}
+SPECIES = {'dog': (dog, dog_bones, dog_pose), **HUNTERS, **HOOFED, **BIRDS}
