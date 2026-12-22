@@ -225,6 +225,8 @@
             const scale = SCALES[musicKey] || SCALES.alpine;
             const pattern = PATTERNS[musicKey] || PATTERNS.alpine;
             const root = musicKey === 'industry' ? 49 : 55;
+            /* after a hidden tab the missed beats are skipped, not played all at once */
+            if (nextNote < ctx.currentTime - 0.3) nextNote = ctx.currentTime + 0.05;
             while (nextNote < ctx.currentTime + 0.12) {
                 const step = noteIndex % 16;
                 const bar = Math.floor(noteIndex / 16);

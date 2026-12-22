@@ -1,7 +1,8 @@
 /* Aura Drift - audio: buses, limiter, event mapping (section 2.6), tyres and the public API.
  *
- * Buses: engine, sfx, ambience and music feed the master through a glue compressor and a brick-wall
- * limiter, so a pile-up of explosions cannot clip. Samples come from aura-drift-audio-bank.js, the
+ * Buses: engine, sfx, ambience and music feed the master through a peak compressor and a brick-wall
+ * limiter, so a pile-up of explosions cannot clip. Reverb, width, pass-bys, level moves and moments
+ * live in aura-drift-space.js. Samples come from aura-drift-audio-bank.js, the
  * engine from aura-drift-engine.js, the score, stingers, fanfares and ambience from
  * aura-drift-music.js. Every one of them is optional: a missing module only makes the game quieter. */
 (function () {
@@ -25,7 +26,8 @@
         'ui.count', 'ui.go', 'ui.lap', 'ui.bank', 'whoosh', 'stinger.final_lap', 'stinger.disco', 'fanfare.win', 'fanfare.podium', 'fanfare.lose',
         'sting.near_miss', 'sting.style_bank', 'sting.drift_link', 'sting.cloak', 'sting.sector', 'sting.hit_confirm', 'sting.clean_lap', 'sting.hit_streak',
         'weather.thunder', 'weather.gust', 'weather.splash', 'weather.shift',
-        'amb.crowd', 'engine.backfire', 'engine.shift', 'engine.blowoff', 'tyre.roll', 'tyre.gravel', 'tyre.spray', 'air.rush'
+        'amb.crowd', 'engine.backfire', 'engine.shift', 'engine.blowoff', 'tyre.roll', 'tyre.gravel', 'tyre.spray', 'air.rush',
+        'pass.post', 'pass.bridge', 'pass.stand', 'kerb.rumble', 'nitro.ignite', 'firework.burst', 'confetti.pop', 'garage.light', 'photo.shutter'
     ];
 
     /* Groups that make the first race sound right; fetched right after the engine of the chosen car. */
@@ -37,8 +39,11 @@
         'sting.hit_confirm', 'sting.clean_lap', 'sting.hit_streak',
         'spider.cross', 'spider.hit', 'spider.leg', 'spider.ambient', 'spider.web_shoot', 'spider.web_snap',
         'weather.thunder', 'weather.gust', 'weather.splash', 'weather.shift',
-        'engine.backfire', 'engine.shift', 'engine.blowoff', 'tyre.roll', 'tyre.gravel', 'tyre.spray', 'air.rush', 'amb.crowd'
+        'engine.backfire', 'engine.shift', 'engine.blowoff', 'tyre.roll', 'tyre.gravel', 'tyre.spray', 'air.rush', 'amb.crowd',
+        'pass.post', 'pass.bridge', 'pass.stand', 'kerb.rumble', 'nitro.ignite'
     ];
+    /* Cues the screens may ask for by name: AD.audioCue('confetti.pop'). */
+    const CUES = ['firework.burst', 'confetti.pop', 'garage.light', 'photo.shutter'];
     const BIOME_AMBIENCE = {
         alpine: 'amb.wind', desert: 'amb.desert', harbour: 'amb.sea', salt: 'amb.desert', forest: 'amb.forest', industry: 'amb.machinery', glacier: 'amb.snow', metro: 'amb.city'
     };
@@ -52,24 +57,12 @@
         banana: 'weapon.banana_drop', trampoline: 'weapon.trampoline_drop', anvil: 'weapon.anvil_drop', shrink_ray: 'weapon.shrink_fire'
     };
     const PROP_GROUP = { hay: 'prop.hay', cone: 'prop.cone', barrel: 'prop.barrel', tyre: 'prop.tyres' };
-    const REVERB = { harbour: 0.34, industry: 0.30, metro: 0.26, glacier: 0.22, alpine: 0.16, forest: 0.12, salt: 0.06, desert: 0.06 };
-    const REVERB_IR = {
-        alpine:   { sec: 1.6, decay: 2.3, slap: 0.065, bright: 0.45 },
-        glacier:  { sec: 1.8, decay: 2.1, slap: 0.08,  bright: 0.22 },
-        metro:    { sec: 1.1, decay: 2.9, slap: 0.042, bright: 0.32 },
-        industry: { sec: 1.4, decay: 2.4, slap: 0.055, bright: 0.26 },
-        harbour:  { sec: 1.3, decay: 2.7, slap: 0.05,  bright: 0.42 },
-        forest:   { sec: 0.7, decay: 3.4, slap: 0.028, bright: 0.58 },
-        salt:     { sec: 0.45, decay: 4.0, slap: 0,    bright: 0.5 },
-        desert:   { sec: 0.45, decay: 4.0, slap: 0,    bright: 0.55 }
-    };
     const RANGE = 120;
     /* Engine bus level per view: silent in the garage, a low bed under the results, quieter in a race. */
     const ENGINE_BED = { menu: 0, results: 0.24, race: 0.65 };
-    /* volume 1 = -1.9 dB into the glue compressor and the limiter: with the recorded engines and tyres a busy race measured -12.5 LUFS
-     * short term and -1 dBFS peak at full scale; this puts the race at -16..-14 LUFS with the peaks under -2 dBFS. The voice keeps its
-     * own level (VOICE_TRIM): the master trim must not make the commentary quieter. */
-    const MASTER_TRIM = 0.8;
+    /* volume 1 into the peak catcher, the limiter and the trim of the stage: measured in a race at about -16.5 LUFS with the true peak
+     * under -1.5 dBTP. The voice keeps its own level (VOICE_TRIM): the master trim must not make the commentary quieter. */
+    const MASTER_TRIM = 1.1;
     const VOICE_TRIM = 1.0;
     const SFX_LEVEL = 0.8;              /* effects and tyres: under the engine, over the score */
     /* The score has its own bus and its own trim in the settings: the sound slider is the
@@ -91,7 +84,7 @@
     AD.createAudio = function (settings) {
         const Ctor = window.AudioContext || window.webkitAudioContext;
         let ctx = null, master = null, comp = null, limiter = null;
-        let engineBus = null, sfxBus = null, ambBus = null, musicBus = null, voiceBus = null, reverb = null, reverbSend = null;
+        let engineBus = null, sfxBus = null, ambBus = null, musicBus = null, voiceBus = null, space = null, out = null;
         let bank = null, engine = null, music = null;
         let noise = null;
         let volume = settings.volume, muted = settings.muted;
@@ -100,52 +93,31 @@
         let musicVolume = typeof settings.musicVolume === 'number' && isFinite(settings.musicVolume)
             ? clamp(settings.musicVolume, 0, 1) : MUSIC_DEFAULT;
         let running = false, carId = null, biomeId = null, view = 'race';
-        let lastTick = 0, heading = 0, myX = 0, myY = 0, lastHornAt = -9, lastKerbAt = -9, lastPassAt = -9, lastSprayAt = -9;
+        let lastTick = 0, heading = 0, myX = 0, myY = 0, lastHornAt = -9, lastPassAt = -9, lastSprayAt = -9;
         let crowdSwell = 0, crowdAt = 0;
         let liveNodes = [];
-        const irCache = new Map();
+        let wasNitro = false;
+        const frame = { dt: 0.016, race: null, v: null, sm: null, heading: 0, active: false, countdown: false, finalLap: false };
         let voiceSpeaking = false;       /* a driver is speaking and the race steps back */
         let voicesPlaying = 0;
-        const loops = { squeal: null, scrape: null, roll: null, grit: null, spray: null, wind: null, crowd: null };
+        const loops = { squeal: null, scrape: null, roll: null, grit: null, spray: null, wind: null, crowd: null, kerb: null };
         const idleSince = {};
         const worldLoops = new Map();
         const lastPlayed = new Map();
 
-        function makeBiomeImpulse(id) {
-            if (irCache.has(id)) return irCache.get(id);
-            const spec = REVERB_IR[id] || { sec: 1.4, decay: 2.6, slap: 0.05, bright: 0.4 };
-            const length = Math.max(1, Math.floor(ctx.sampleRate * spec.sec));
-            const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
-            const damp = 1 - clamp(spec.bright, 0.1, 0.9);
-            for (let ch = 0; ch < 2; ch++) {
-                const data = buffer.getChannelData(ch);
-                const len = data.length;
-                let lp = 0;
-                for (let i = 0; i < len; i++) {
-                    const raw = (Math.random() * 2 - 1) * Math.pow(1 - i / len, spec.decay);
-                    lp += damp * (raw - lp);
-                    data[i] = lp;
-                }
-                if (spec.slap > 0) {
-                    const idx = Math.floor(ctx.sampleRate * (spec.slap + ch * 0.007));
-                    if (idx > 0 && idx + 8 < len) for (let j = 0; j < 6; j++) data[idx + j] += (ch ? -0.18 : 0.22) * (1 - j / 6);
-                }
-            }
-            irCache.set(id, buffer);
-            return buffer;
-        }
         function unlock() {
             if (!Ctor) return false;
             if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return true; }
             try { ctx = new Ctor(); } catch (_) { return false; }
             /* master -> glue compressor -> brick-wall limiter -> speakers */
             comp = ctx.createDynamicsCompressor();
-            comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 3; comp.attack.value = 0.005; comp.release.value = 0.18;
+            /* the last compressor only catches peaks: the movement of the mix is made on the stage (aura-drift-space.js) */
+            comp.threshold.value = -7; comp.knee.value = 6; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.16;
             limiter = ctx.createDynamicsCompressor();
             limiter.threshold.value = -3; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.001; limiter.release.value = 0.08;
             master = ctx.createGain();
             master.gain.value = muted ? 0 : volume * MASTER_TRIM;
-            master.connect(comp).connect(limiter).connect(ctx.destination);
+            master.connect(comp).connect(limiter);
             engineBus = ctx.createGain(); engineBus.gain.value = ENGINE_BED[view] === undefined ? 1 : ENGINE_BED[view]; engineBus.connect(master);
             sfxBus = ctx.createGain(); sfxBus.gain.value = SFX_LEVEL; sfxBus.connect(master);
             ambBus = ctx.createGain(); ambBus.gain.value = AMBIENCE_LEVEL; ambBus.connect(master);
@@ -155,30 +127,33 @@
              * and skips the glue compressor, so a line keeps the level it was mixed
              * to. The bus carries the volume of the player. */
             voiceBus = ctx.createGain(); voiceBus.gain.value = muted ? 0 : volume * VOICE_TRIM; voiceBus.connect(limiter);
-            reverb = ctx.createConvolver();
-            reverb.buffer = makeBiomeImpulse(biomeId || 'alpine');
-            reverbSend = ctx.createGain(); reverbSend.gain.value = 0;
-            reverbSend.connect(reverb); reverb.connect(master);
+            space = typeof AD.createAudioSpace === 'function'
+                ? AD.createAudioSpace(ctx, { master: master, limiter: limiter, engine: engineBus, sfx: sfxBus, amb: ambBus, music: musicBus }) : null;
+            if (!space) limiter.connect(ctx.destination);
+            out = space || { engine: engineBus, sfx: sfxBus, amb: ambBus, world: ambBus, music: musicBus, ui: sfxBus, hit: sfxBus, send: null };
 
             if (typeof AD.createSampleBank === 'function') {
-                bank = AD.createSampleBank(ctx, { sfx: sfxBus, amb: ambBus, engine: engineBus, send: reverbSend });
+                bank = AD.createSampleBank(ctx, { sfx: out.sfx, amb: out.amb, engine: out.engine, world: out.world, ui: out.ui, hit: out.hit, send: out.send });
                 noise = bank.noise;
             } else {
                 noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
                 bank = { noise: noise, play() { return null; }, tone() {}, noiseHit() {}, has() { return false; }, ready() { return Promise.resolve(null); }, load() { return Promise.resolve(0); },
                     loadEngine() { return Promise.resolve(null); }, engineLayers() { return null; }, stats() { return { samples: 0, failed: 0, fallback: 0 }; }, dispose() {} };
             }
-            if (typeof AD.createEngineAudio === 'function') engine = AD.createEngineAudio(ctx, engineBus, bank, { send: reverbSend });
+            if (typeof AD.createEngineAudio === 'function') engine = AD.createEngineAudio(ctx, out.engine, bank, { send: out.send, rivalBus: out.world });
+            if (space) space.setBank(bank);
+            AD.audioCue = cue;
 
             /* Tyre texture, wind, grit, spray, the screech and the crowd are recorded loops (tyres()); no live tone is left in the race mix. */
 
             music = typeof AD.createMusicEngine === 'function'
-                ? AD.createMusicEngine(ctx, noise, musicBus, bank, ambBus)
+                ? AD.createMusicEngine(ctx, noise, out.music, bank, out.amb)
                 : { setBiome() {}, setView() {}, setAmbience() {}, update() {}, event() {}, duck() {}, stop() {} };
             running = true;
             if (carId && engine) engine.setCar(carId);
             if (biomeId) applyBiome(biomeId);
             music.setView(view);
+            if (space) space.setView(view);
             preload();
             return true;
         }
@@ -195,8 +170,7 @@
         }
         function applyBiome(id) {
             music.setBiome(id);
-            if (reverb && ctx) reverb.buffer = makeBiomeImpulse(id);
-            if (reverbSend && ctx) reverbSend.gain.setTargetAtTime(REVERB[id] !== undefined ? REVERB[id] : 0.15, ctx.currentTime, 0.4);
+            if (space) space.setBiome(id);
             if (bank && BIOME_AMBIENCE[id]) bank.load([BIOME_AMBIENCE[id]], 3);
         }
 
@@ -248,7 +222,7 @@
             const x = extra || {};
             return bank.play(group, {
                 gain: sp.gain * (x.gain === undefined ? 1 : x.gain), pan: sp.pan, lowpass: sp.lp || x.lowpass || 0, rate: x.rate, delay: x.delay, dur: x.dur,
-                loop: x.loop, send: sp.lp ? 0.25 : 0.06, vary: x.vary === undefined ? 0.04 : x.vary, bus: x.bus
+                loop: x.loop, far: !!sp.lp, vary: x.vary === undefined ? 0.04 : x.vary, bus: x.bus
             });
         }
         /* Same group from the same car inside gap seconds is one sound (the sim emits some actions twice). */
@@ -260,7 +234,17 @@
         }
         /* The stands react to the player: the crowd bed swells, then settles over a few seconds. */
         function swell(amount) { crowdSwell = Math.min(1, crowdSwell + amount); }
-        function duck(db, seconds) { if (music && music.duck) music.duck(db, seconds); }
+        function duck(db, seconds) { if (music && music.duck) music.duck(db, seconds); if (space) space.duck(db + 2, seconds + 0.25); }
+        /* A named cue for the screens (celebration, garage, photo). The same cue twice within a blink is one. */
+        function cue(name, o) {
+            if (!ctx || muted || !bank || CUES.indexOf(name) < 0 || !fresh('cue_' + name, 0.12)) return;
+            bank.play(name, Object.assign({ vary: 0.04 }, o || {}));
+        }
+        /* The hole before a big bang near the player: everything else holds its breath, the bang arrives a blink later. */
+        function bang(group, sp) {
+            const delay = space && sp && sp.gain > 0.3 ? space.vacuum() : 0;
+            P(group, sp, delay ? { delay: delay } : null);
+        }
         const CENTER = { gain: 1, pan: 0, lp: 0 };
 
         function startWorldLoop(key, group, e, gain) {
@@ -298,7 +282,7 @@
                 case 'gust': P('weather.gust', CENTER, { gain: 0.4 + (evt.strength || 0.5) * 0.3 }); break;
                 /* Thunder arrives after the flash, by the strike's seeded delay. */
                 case 'lightning': P('weather.thunder', CENTER, { gain: 0.5 + (evt.strength || 0.5) * 0.45, delay: clamp(evt.thunder || 0.5, 0, 1.5), vary: 0 }); break;
-                case 'count': P('ui.count', CENTER, { rate: evt.value > 0 ? 1 : 1.5, vary: 0 }); break;
+                case 'count': P('ui.count', CENTER, { rate: evt.value > 0 ? 1 : 1.5, vary: 0 }); if (space) space.duck(7, 0.3); break;
                 case 'go': P('ui.go', CENTER, { vary: 0 }); P('crowd.cheer', CENTER, { gain: 0.7, delay: 0.1 }); swell(0.6); break;
                 case 'perfect_start': if (evt.car === 0) P('sting.perfect', CENTER); break;
                 case 'wheelspin': if (sp && (evt.car === 0 || me)) P('tyre.squeal', sp, { dur: 0.7, gain: 0.8 }); break;
@@ -379,7 +363,7 @@
                 }
                 case 'weapon_end': stopWorldLoop('flame' + evt.car); break;
                 case 'hit':
-                    P(evt.heavy ? 'explosion.big' : 'explosion.small', sp);
+                    if (evt.heavy) bang('explosion.big', sp); else P('explosion.small', sp);
                     if (evt.by === 0 && evt.car !== 0) P('sting.hit_confirm', CENTER, { gain: 0.75 });
                     if (sp && sp.gain > 0.3) duck(6, 0.4);
                     break;
@@ -420,7 +404,7 @@
                 case 'sticky_lock': if (evt.car === 0 || evt.target === 0) P('weapon.rocket_lock', CENTER); break;
                 case 'sticky_stick': P('weapon.harpoon_clank', sp || CENTER, { rate: 0.7, gain: 0.8 }); for (let i = 0; i < 3; i++) P('weapon.rocket_lock', sp || CENTER, { delay: 0.12 + i * 0.32, rate: 1.1 + i * 0.15, gain: 0.7 }); break;
                 case 'eliminated':
-                    P('explosion.big', sp || CENTER);
+                    bang('explosion.big', sp || CENTER);
                     if (evt.car === 0) P('crowd.aww', CENTER, { delay: 0.2 });
                     duck(6, 0.6);
                     break;
@@ -432,7 +416,7 @@
                     P('bomb.tick', s, { rate: clamp(1.7 - (evt.fuse || 0) * 0.1, 0.9, 1.8), vary: 0 });
                     break;
                 }
-                case 'bomb_blast': P('bomb.blast', sp); if (sp && sp.gain > 0.2) duck(6, 0.6); break;
+                case 'bomb_blast': bang('bomb.blast', sp); if (sp && sp.gain > 0.2) duck(6, 0.6); break;
                 case 'respawn': if (evt.car === 0) P('whoosh', CENTER, { rate: 0.8, gain: 0.6 }); break;
                 case 'clock': if (evt.seconds > 0 && evt.seconds <= 10) P('ui.count', CENTER, { gain: 0.6, vary: 0 }); break;
                 default: break;
@@ -440,6 +424,11 @@
             if (music) {
                 if (evt.type === 'finish' && evt.car === 0 && evt.position === undefined && race && race.standings) {
                     const place = race.standings.indexOf(race.cars[0]) + 1;
+                    /* a podium: confetti and the first rockets over the line */
+                    if (place > 0 && place <= 3) {
+                        cue('confetti.pop', { delay: 0.25, gain: 0.9 });
+                        for (let i = 0; i < 3; i++) bank.play('firework.burst', { delay: 0.7 + i * 0.55 + i * i * 0.08, gain: 0.8 - i * 0.12, pan: i === 1 ? -0.6 : 0.5, rate: 0.92 + i * 0.09 });
+                    }
                     music.event(place > 0 ? Object.assign({}, evt, { position: place }) : evt);
                 } else music.event(evt);
             }
@@ -447,7 +436,8 @@
 
         function ui(kind) {
             if (!ctx || muted || !bank) return;
-            const o = { dest: sfxBus };
+            if (CUES.indexOf(kind) >= 0) { cue(kind); return; }
+            const o = { dest: out.ui };
             if (kind === 'confirm') { bank.tone(560, 0.09, 'triangle', 0.10, 780, o); bank.tone(840, 0.12, 'sine', 0.05, 1120, o); }
             else if (kind === 'back') bank.tone(420, 0.10, 'triangle', 0.08, 260, o);
             else if (kind === 'move') bank.tone(700, 0.04, 'sine', 0.05, 0, o);
@@ -519,7 +509,7 @@
             /* a hard slide puts the screech on top: road hum, grit and wind step back by up to 6 dB while it sings */
             const sliding = clamp((v.slip - 1.2) * 0.34, 0, 1) * (gnd ? on : 0);
             const step = 1 - 0.5 * sliding;
-            drive('roll', 'tyre.roll', Math.pow(speedN, 0.85) * profile.roll * on * gnd * step, 0.72 + speedN * 0.6, now);
+            drive('roll', 'tyre.roll', 0.62 * Math.pow(speedN, 1.1) * profile.roll * on * gnd * step, 0.72 + speedN * 0.6, now);
             /* grit: stones and dirt by surface, speed and how much the car slides */
             const slide = clamp((v.slip || 0) / 5, 0, 1);
             drive('grit', 'tyre.gravel', profile.grit * clamp(speed / 55 + slide * 0.35, 0, 1.15) * on * gnd * step, 0.78 + speedN * 0.5, now, profile.dull);
@@ -527,15 +517,13 @@
             const wet = (surface === 'wet' ? clamp(speed / 70, 0, 1) * 0.6 : 0) + clamp(v.planing || 0, 0, 1) * clamp(speed / 50, 0.3, 1);
             drive('spray', 'tyre.spray', Math.min(1.2, wet) * on * gnd, 0.8 + speedN * 0.45, now);
             /* wind: air.rush grows with the square of the speed, the slipstream and a jump add to it */
-            const wind = speedN * speedN * 0.95 + clamp(v.slipstream || 0, 0, 1) * 0.22 + (v.airborne ? 0.45 : 0);
+            const wind = speedN * speedN * speedN * 0.8 + clamp(v.slipstream || 0, 0, 1) * 0.22 + (v.airborne ? 0.45 : 0);
             drive('wind', 'air.rush', Math.min(1.3, wind) * on * step, 0.8 + speedN * 0.4 + (v.airborne ? 0.08 : 0), now, 2200 + speedN * 14000);
 
-            if (sm && !muted && !v.airborne && speed > 10 && Math.abs(Math.abs(sm.offset) - sm.halfWidth) < 1.15 && now - lastKerbAt > clamp(1.1 / speed, 0.024, 0.075)) {
-                lastKerbAt = now;
-                const pan = clamp(Math.sign(sm.offset) * 0.65, -0.75, 0.75);
-                bank.tone(58 + speed * 0.75, 0.04, 'triangle', 0.045, 42 + speed * 0.6, { dest: sfxBus, pan: pan });
-                bank.tone(74 + speed * 1.15, 0.03, 'sawtooth', 0.035, 56 + speed * 0.85, { dest: sfxBus, pan: pan });
-            }
+            /* kerbs run along both edges: the outer wheel rattles over the bevels, faster with the speed */
+            const kerb = sm && !v.airborne && speed > 6 && Math.abs(sm.offset) > sm.halfWidth - 2.15 ? clamp(0.3 + speed / 60, 0, 1) : 0;
+            const rumble = drive('kerb', 'kerb.rumble', kerb * on, clamp(0.6 + speed / 75, 0.6, 1.7), now, 0, { pan: 0.001 });
+            if (rumble && kerb) rumble.setPan(Math.sign(sm.offset) * 0.6);
             if (active && !muted && race && race.cars && now - lastPassAt > 0.45) {
                 for (let i = 1; i < race.cars.length; i++) {
                     const rv = race.cars[i] && race.cars[i].v;
@@ -544,7 +532,7 @@
                     const rel = Math.hypot((rv.vx || 0) * Math.cos(rv.psi || 0) - (v.vx || 0) * Math.cos(v.psi || 0), (rv.vx || 0) * Math.sin(rv.psi || 0) - (v.vx || 0) * Math.sin(v.psi || 0));
                     if (d < 6.5 && rel > 22) {
                         lastPassAt = now;
-                        P('whoosh', spatial(rv.x, rv.y), { rate: clamp(0.85 + rel / 65, 0.9, 1.45), gain: 0.55 });
+                        P('whoosh', spatial(rv.x, rv.y), { rate: clamp(0.85 + rel / 65, 0.9, 1.45), gain: 0.8, bus: 'world' });
                         break;
                     }
                 }
@@ -566,7 +554,8 @@
             }
             crowdSwell = Math.max(0, crowdSwell - clamp(now - crowdAt, 0, 0.1) * 0.22);
             crowdAt = now;
-            drive('crowd', 'amb.crowd', Math.max(near, crowdSwell) * (active ? 1 : 0), 0, now, 0, { bus: 'amb' });
+            drive('crowd', 'amb.crowd', Math.max(near, crowdSwell) * (active ? 1 : 0), 0, now, 0, { bus: 'amb', send: 0.5 });
+            return sm;
         }
 
         function followLoops(race) {
@@ -604,8 +593,11 @@
             },
             /* 'menu' | 'results' | 'race': menu and results have their own tracks. */
             setView(next) {
+                const was = view;
                 view = next === 'menu' || next === 'results' ? next : 'race';
                 if (ctx && music) music.setView(view);
+                if (space) space.setView(view);
+                if (view === 'menu' && was !== 'menu') cue('garage.light', { delay: 0.15 });
                 applyVoiceMix(0.25);
             },
             stopWorld,
@@ -645,7 +637,11 @@
                 heading = pose && pose.heading !== undefined ? pose.heading : v.psi;
                 myX = v.x; myY = v.y;
                 if (engine) engine.update(race, active, tick, heading);
-                tyres(v, active, now, race);
+                const sm = tyres(v, active, now, race);
+                /* the nitro lights with its own thump */
+                const nitro = !!v.boost;
+                if (nitro && !wasNitro && active) P('nitro.ignite', CENTER);
+                wasNitro = nitro;
                 followLoops(race);
                 const conditions = race.conditions ? race.conditions.state : null;
                 const player = race.cars[0];
@@ -658,6 +654,11 @@
                     lastPlace: race.cars.length > 1 && !!race.standings && race.standings[race.standings.length - 1] === player
                 };
                 music.update(tick, clamp(speed / 70, 0, 1), conditions, flags);
+                if (space) {
+                    frame.dt = tick; frame.race = race; frame.v = v; frame.sm = sm; frame.heading = heading; frame.active = active;
+                    frame.countdown = race.state === 'countdown'; frame.finalLap = flags.finalLap;
+                    space.update(frame);
+                }
                 if (conditions && conditions.ambience) music.setAmbience(conditions.ambience);
                 /* Puddles keep hissing as long as the road is wet, not just while it rains. */
                 if (conditions && conditions.wetness > 0.35 && speed > 18 && active && now - lastSprayAt > 0.45) {
@@ -679,12 +680,13 @@
                 for (const l of worldLoops.values()) { try { l.h.stop(0); } catch (_) { /* gone */ } }
                 worldLoops.clear();
                 if (bank) bank.dispose();
+                if (space) space.dispose();
+                if (AD.audioCue === cue) AD.audioCue = null;
                 for (const src of liveNodes) { try { src.stop(); } catch (_) { /* stopped */ } }
                 liveNodes = [];
                 if (ctx) { try { ctx.close(); } catch (_) { /* already closed */ } }
-                ctx = null; master = null; comp = null; limiter = null; reverb = null; reverbSend = null;
+                ctx = null; master = null; comp = null; limiter = null; space = null; out = null;
                 bank = null; engine = null; music = null; voiceBus = null;
-                irCache.clear();
                 voiceSpeaking = false; voicesPlaying = 0;
                 for (const name of Object.keys(loops)) loops[name] = null;
                 crowdSwell = 0;
