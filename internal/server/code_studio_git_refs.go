@@ -1,45 +1,171 @@
 package server
 
-import "net/http"
+import (
+	"context"
+	"crypto/sha256"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+)
 
-// Undo of a commit, remotes, tags and conflict resolution.
+// Branches, remote branches and tags as labels of the graph, and undo of the last commit.
 
-// handleGitUndoCommit is POST /api/code-studio/git/undo-commit.
+type codeStudioGitGraphRef struct {
+	Type    string `json:"type"` // branch, remote, tag, or head when HEAD is detached
+	Name    string `json:"name"`
+	Current bool   `json:"current"`
+}
+
+type codeStudioGitRefs struct {
+	byCommit    map[string][]codeStudioGitGraphRef
+	defaultHash string
+	revision    string
+	truncated   bool
+}
+
+// readCodeStudioGitRefs lists branches, remote branches and tags by commit. A repository
+// with tens of thousands of refs loses the labels of tags first, then of remotes.
+func readCodeStudioGitRefs(ctx context.Context, b codeStudioBackend, state codeStudioGitRepoState) (codeStudioGitRefs, error) {
+	spaces := []string{"refs/heads", "refs/remotes", "refs/tags"}
+	for {
+		args := append([]string{"for-each-ref", "--format=%(objectname)%00%(*objectname)%00%(refname)%00%(symref)"}, spaces...)
+		output, err := codeStudioGitRead(ctx, b, codeStudioGitTimeout, args...)
+		if errors.Is(err, errCodeStudioGitTooLarge) && len(spaces) > 1 {
+			spaces = spaces[:len(spaces)-1]
+			continue
+		}
+		if err != nil {
+			return codeStudioGitRefs{}, err
+		}
+		refs := parseCodeStudioGitRefs(output, state)
+		refs.truncated = len(spaces) < 3
+		return refs, nil
+	}
+}
+
+func parseCodeStudioGitRefs(output string, state codeStudioGitRepoState) codeStudioGitRefs {
+	refs := codeStudioGitRefs{byCommit: map[string][]codeStudioGitGraphRef{},
+		revision: fmt.Sprintf("%x", sha256.Sum256([]byte(state.Head+"\x00"+state.Branch+"\x00"+output)))}
+	tips := map[string]string{}
+	remoteDefault := ""
+	add := func(hash, kind, name string, current bool) {
+		ref := codeStudioGitGraphRef{Type: kind, Name: name, Current: current}
+		if current {
+			refs.byCommit[hash] = append([]codeStudioGitGraphRef{ref}, refs.byCommit[hash]...)
+		} else {
+			refs.byCommit[hash] = append(refs.byCommit[hash], ref)
+		}
+	}
+	for _, line := range strings.Split(output, "\n") {
+		fields := strings.Split(line, "\x00")
+		if len(fields) != 4 {
+			continue
+		}
+		hash, name := fields[0], fields[2]
+		if fields[1] != "" {
+			hash = fields[1] // the commit of an annotated tag
+		}
+		tips[name] = hash
+		if remote, ok := strings.CutSuffix(name, "/HEAD"); ok && fields[3] != "" {
+			// refs/remotes/origin/HEAD names the default branch and is no branch itself.
+			if remoteDefault == "" || remote == "refs/remotes/origin" {
+				remoteDefault = fields[3]
+			}
+			continue
+		}
+		if short, ok := strings.CutPrefix(name, "refs/heads/"); ok {
+			add(hash, "branch", short, name == state.Branch)
+		} else if short, ok := strings.CutPrefix(name, "refs/remotes/"); ok {
+			add(hash, "remote", short, false)
+		} else if short, ok := strings.CutPrefix(name, "refs/tags/"); ok {
+			add(hash, "tag", short, false)
+		}
+	}
+	if state.Head != "" && state.Branch == "" {
+		add(state.Head, "head", "HEAD", true)
+	}
+	refs.defaultHash = codeStudioGitDefaultHash(tips, remoteDefault, state.Head)
+	return refs
+}
+
+// codeStudioGitDefaultHash is the tip that keeps the left lane of the graph: the local
+// branch of the remote's default branch, else a usual main branch, else HEAD.
+func codeStudioGitDefaultHash(tips map[string]string, remoteDefault, head string) string {
+	candidates := []string{}
+	if _, branch, ok := strings.Cut(strings.TrimPrefix(remoteDefault, "refs/remotes/"), "/"); ok {
+		candidates = append(candidates, "refs/heads/"+branch, remoteDefault)
+	}
+	for _, name := range append(candidates, "refs/heads/main", "refs/heads/master", "refs/heads/trunk") {
+		if hash := tips[name]; hash != "" {
+			return hash
+		}
+	}
+	return head
+}
+
+// handleGitUndoCommit is POST /api/code-studio/git/undo-commit: the branch moves back by
+// one commit, files and index stay as they are.
 func (h codeStudioHandlers) handleGitUndoCommit(w http.ResponseWriter, r *http.Request) {
-	if h.permit(w, r, http.MethodPost, desktopScopeWrite, desktopWrite) {
-		writeCodeStudioNotAvailable(w)
+	var body struct {
+		Head string `json:"head"`
 	}
-}
-
-// handleGitRemote is GET /api/code-studio/git/remote (list) and POST (add, set-url, remove).
-func (h codeStudioHandlers) handleGitRemote(w http.ResponseWriter, r *http.Request) {
-	if r.Method == http.MethodPost {
-		if h.permit(w, r, http.MethodPost, desktopScopeWrite, desktopWrite) {
-			writeCodeStudioNotAvailable(w)
-		}
+	if !h.gitPost(w, r, &body) {
 		return
 	}
-	if h.permit(w, r, http.MethodGet, desktopScopeRead, desktopRead) {
-		writeCodeStudioNotAvailable(w)
-	}
-}
-
-// handleGitTag is GET /api/code-studio/git/tag (list) and POST (create, delete, push).
-func (h codeStudioHandlers) handleGitTag(w http.ResponseWriter, r *http.Request) {
-	if r.Method == http.MethodPost {
-		if h.permit(w, r, http.MethodPost, desktopScopeWrite, desktopWrite) {
-			writeCodeStudioNotAvailable(w)
-		}
+	head := strings.ToLower(body.Head)
+	if !codeStudioGitObjectPattern.MatchString(head) {
+		h.writeGitError(w, r, errCodeStudioGitInvalidRef)
 		return
 	}
-	if h.permit(w, r, http.MethodGet, desktopScopeRead, desktopRead) {
-		writeCodeStudioNotAvailable(w)
+	b, err := h.backendFor(r)
+	if err != nil {
+		h.writeGitError(w, r, err)
+		return
 	}
+	message, parent, err := codeStudioGitUndoCommit(r.Context(), b, head)
+	if err != nil {
+		h.writeGitError(w, r, err)
+		return
+	}
+	writeJSON(w, map[string]string{"status": "ok", "message": message, "head": parent})
 }
 
-// handleGitResolve is POST /api/code-studio/git/resolve: one conflicted file.
-func (h codeStudioHandlers) handleGitResolve(w http.ResponseWriter, r *http.Request) {
-	if h.permit(w, r, http.MethodPost, desktopScopeWrite, desktopWrite) {
-		writeCodeStudioNotAvailable(w)
+func codeStudioGitUndoCommit(ctx context.Context, b codeStudioBackend, head string) (message, parent string, err error) {
+	state, err := codeStudioGitRootState(ctx, b)
+	if err != nil {
+		return "", "", err
 	}
+	if state.Branch == "" && state.Head != "" {
+		return "", "", codeStudioGitError(http.StatusConflict, "git_detached_head", "Switch to a branch first.")
+	}
+	if err := state.checkRewrite(ctx, b, head); err != nil {
+		return "", "", err
+	}
+	output, err := codeStudioGitRead(ctx, b, codeStudioGitTimeout, "log", "--no-walk", "--no-color", "--no-show-signature", "--encoding=UTF-8", "--format=%P%x00%B", head, "--")
+	if err != nil {
+		return "", "", err
+	}
+	parents, message, _ := strings.Cut(output, "\x00")
+	fields := strings.Fields(parents)
+	if len(fields) > 1 {
+		return "", "", codeStudioGitError(http.StatusConflict, "git_merge_commit", "A merge commit cannot be undone here.")
+	}
+	args := []string{"update-ref", "-m", "undo commit", "-d", "HEAD", head}
+	if len(fields) == 1 {
+		parent = fields[0]
+		args = []string{"update-ref", "-m", "undo commit", "HEAD", parent, head}
+	}
+	// The old value makes the update atomic: a commit made in the terminal meanwhile stays.
+	result, err := codeStudioGitOutput(ctx, b, nil, codeStudioGitTimeout, args...)
+	if err != nil {
+		return "", "", err
+	}
+	if result.ExitCode != 0 {
+		if strings.Contains(result.Output, "but expected") {
+			return "", "", errCodeStudioGitHeadChanged
+		}
+		return "", "", codeStudioGitFailure(result)
+	}
+	return strings.TrimRight(message, "\n"), parent, nil
 }

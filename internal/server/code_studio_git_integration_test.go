@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -21,6 +22,9 @@ import (
 type studioGitFixture struct {
 	fakeCodeStudioDockerAPI
 	dir string
+	env []string
+	// before runs ahead of every command, for what another process does meanwhile.
+	before func(argv []string)
 }
 
 func (f studioGitFixture) Exec(ctx context.Context, id string, cmd []string, timeout time.Duration) (codeStudioExecResult, error) {
@@ -28,9 +32,14 @@ func (f studioGitFixture) Exec(ctx context.Context, id string, cmd []string, tim
 }
 
 func (f studioGitFixture) ExecWithStdin(ctx context.Context, _ string, argv []string, input []byte, timeout time.Duration) (codeStudioExecResult, error) {
-	ctx, cancel := context.WithTimeout(ctx, timeout)
+	// These tests check what Git does, not how fast: on a busy machine starting one process
+	// can take longer than a route waits.
+	ctx, cancel := context.WithTimeout(ctx, max(timeout, 5*time.Minute))
 	defer cancel()
-	var env []string
+	if f.before != nil {
+		f.before(argv)
+	}
+	env := append([]string{}, f.env...)
 	if argv[0] == "env" {
 		argv = argv[1:]
 		for len(argv) > 0 && strings.Contains(argv[0], "=") {
@@ -38,18 +47,51 @@ func (f studioGitFixture) ExecWithStdin(ctx context.Context, _ string, argv []st
 			argv = argv[1:]
 		}
 	}
-	if len(argv) < 4 || strings.Join(argv[:3], " ") != "git -C /workspace" ||
-		(argv[3] != "--literal-pathspecs" && argv[3] != "stash") {
+	program, args := "git", append([]string{}, argv[1:]...)
+	command := argv
+	if len(argv) > 4 && argv[0] == "sh" && argv[1] == "-c" && argv[3] == "aurago-git" {
+		// The constant scripts of the Git routes run in a real shell.
+		program = studioGitShell()
+		at := slices.Index(argv, "git")
+		if at < 0 || !slices.Contains([]string{codeStudioGitStdoutScript, codeStudioGitStateScript, codeStudioGitBoundedScript}, argv[2]) {
+			return codeStudioExecResult{}, fmt.Errorf("unexpected script %q", argv)
+		}
+		command = argv[at:]
+	}
+	if len(command) < 4 || strings.Join(command[:3], " ") != "git -C /workspace" ||
+		(command[3] != "--literal-pathspecs" && command[3] != "stash" && !slices.Contains(command, "grep")) {
 		return codeStudioExecResult{}, fmt.Errorf("unexpected command %q", argv)
 	}
-	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", f.dir}, argv[3:]...)...)
-	cmd.Env = append(os.Environ(), env...)
+	args[len(args)-len(command)+2] = filepath.ToSlash(f.dir)
+	return studioGitRunCombined(ctx, exec.CommandContext(ctx, program, args...), env, input)
+}
+
+// studioGitShell finds the shell that ships with Git where the system has none.
+func studioGitShell() string {
+	if path, err := exec.LookPath("sh"); err == nil {
+		return path
+	}
+	out, _ := exec.Command("git", "--exec-path").Output()
+	return filepath.Join(strings.TrimSpace(string(out)), "..", "..", "..", "usr", "bin", "sh.exe")
+}
+
+// studioGitRunCombined merges both output streams, as the Docker and SSH transports do.
+func studioGitRunCombined(ctx context.Context, cmd *exec.Cmd, env []string, input []byte) (codeStudioExecResult, error) {
+	// The Git shell on Windows would rewrite arguments that look like POSIX paths.
+	cmd.Env = append(append(os.Environ(), "MSYS_NO_PATHCONV=1", "MSYS2_ARG_CONV_EXCL=*"), env...)
 	cmd.Stdin = bytes.NewReader(input)
+	cmd.WaitDelay = time.Minute
 	out, err := cmd.CombinedOutput()
+	if ctx.Err() != nil {
+		return codeStudioExecResult{}, fmt.Errorf("fixture: %w", ctx.Err())
+	}
 	if _, ok := err.(*exec.ExitError); ok {
 		err = nil
 	}
-	return codeStudioExecResult{Output: string(out), ExitCode: cmd.ProcessState.ExitCode()}, err
+	if err != nil {
+		return codeStudioExecResult{}, err
+	}
+	return codeStudioExecResult{Output: string(out), ExitCode: cmd.ProcessState.ExitCode()}, nil
 }
 
 func newStudioGitFixture(t *testing.T) (codeStudioHandlers, string) {

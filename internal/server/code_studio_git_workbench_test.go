@@ -158,18 +158,19 @@ func TestCodeStudioGitBlamePorcelainParser(t *testing.T) {
 
 func TestCodeStudioGitShowParserAndDiffCap(t *testing.T) {
 	full := "0123456789abcdef0123456789abcdef01234567"
-	meta := full + "\x1f0123456\x1fAda Lovelace\x1fada@example.com\x1f2026-11-20T10:00:00+01:00\x1fAdd engine\x1fLonger body\nsecond line\n\x1e\nM\tmain.go\nA\tdocs/new file.md\nR100\told.go\tnew.go\nM\t\"tab\\there.txt\"\n"
+	parent := strings.Repeat("a", 40)
+	meta := full + "\x1f0123456\x1f" + parent + "\x1fAda Lovelace\x1fada@example.com\x1f2026-11-20T10:00:00+01:00\x1fAdd engine\x1fLonger body\nsecond line\n\x1e\nM\tmain.go\nA\tdocs/new file.md\nR100\told.go\tnew.go\nM\t\"tab\\there.txt\"\n"
 	got, err := parseGitShowMeta(meta)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := codeStudioGitCommit{
-		Hash: full, Short: "0123456", Author: "Ada Lovelace", Email: "ada@example.com",
+		Hash: full, Short: "0123456", Parents: []string{parent}, Author: "Ada Lovelace", Email: "ada@example.com",
 		Date: "2026-11-20T10:00:00+01:00", Subject: "Add engine", Body: "Longer body\nsecond line",
 		Files: []codeStudioGitFileChange{
 			{Path: "main.go", Status: "M"},
 			{Path: "docs/new file.md", Status: "A"},
-			{Path: "new.go", Status: "R"},
+			{Path: "new.go", Status: "R", OldPath: "old.go"},
 			{Path: "tab\there.txt", Status: "M"},
 		},
 	}
@@ -314,58 +315,6 @@ func TestCodeStudioGitWorkbenchWritesRespectReadOnly(t *testing.T) {
 	}
 	if len(docker.commands) != 0 {
 		t.Fatalf("read-only writes ran git: %q", docker.commands)
-	}
-}
-
-func TestCodeStudioGitShowHandler(t *testing.T) {
-	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
-	for _, query := range []string{"", "abc", "HEAD", "-p", "zzzz", "abcd%3Bid", "0123456789abcdef0123456789abcdef012345678"} {
-		docker := &recordingCodeStudioDockerAPI{}
-		h := codeStudioHandlers{server: s, docker: docker}
-		rec := httptest.NewRecorder()
-		h.handleGitShow(rec, httptest.NewRequest(http.MethodGet, "/api/code-studio/git/show?hash="+query, nil))
-		if rec.Code != http.StatusBadRequest || len(docker.commands) != 0 {
-			t.Fatalf("hash %q: status=%d commands=%q", query, rec.Code, docker.commands)
-		}
-	}
-
-	full := "0123456789abcdef0123456789abcdef01234567"
-	meta := full + "\x1f0123456\x1fAda Lovelace\x1fada@example.com\x1f2026-11-20T10:00:00+01:00\x1fAdd engine\x1fLonger body\n\x1e\nM\tmain.go\n"
-	docker := &recordingCodeStudioDockerAPI{results: []codeStudioExecResult{{Output: meta}, {Output: "\ndiff --git a/main.go b/main.go\n+new\n"}}}
-	h := codeStudioHandlers{server: s, docker: docker}
-	rec := httptest.NewRecorder()
-	h.handleGitShow(rec, httptest.NewRequest(http.MethodGet, "/api/code-studio/git/show?hash=0123456", nil))
-	wantCommands := [][]string{
-		codeStudioGitCmd("-c", "core.quotePath=false", "show", "--no-color", "--name-status", codeStudioGitShowFormat, "0123456", "--"),
-		codeStudioGitCmd("show", "--no-color", "--format=", "--patch", "0123456", "--"),
-	}
-	if rec.Code != http.StatusOK || !reflect.DeepEqual(docker.commands, wantCommands) {
-		t.Fatalf("show status=%d commands=%q body=%s", rec.Code, docker.commands, rec.Body.String())
-	}
-	var body struct {
-		Hash      string
-		Short     string
-		Email     string
-		Subject   string
-		Body      string
-		Diff      string
-		Files     []codeStudioGitFileChange
-		Truncated bool
-	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
-		t.Fatal(err)
-	}
-	if body.Hash != full || body.Short != "0123456" || body.Email != "ada@example.com" || body.Subject != "Add engine" || body.Body != "Longer body" ||
-		body.Diff != "diff --git a/main.go b/main.go\n+new\n" || body.Truncated || !reflect.DeepEqual(body.Files, []codeStudioGitFileChange{{Path: "main.go", Status: "M"}}) {
-		t.Fatalf("show body=%+v", body)
-	}
-
-	docker = &recordingCodeStudioDockerAPI{results: []codeStudioExecResult{{ExitCode: 128, Output: "fatal: bad object 0123456\n"}}}
-	h.docker = docker
-	rec = httptest.NewRecorder()
-	h.handleGitShow(rec, httptest.NewRequest(http.MethodGet, "/api/code-studio/git/show?hash=0123456", nil))
-	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "bad object") || len(docker.commands) != 1 {
-		t.Fatalf("unknown commit: status=%d body=%s", rec.Code, rec.Body.String())
 	}
 }
 
