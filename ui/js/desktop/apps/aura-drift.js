@@ -397,8 +397,7 @@
             flyin = null;
             if (opts.intro && !reducedMotion) {
                 camera.script('intro');
-                flyin = 0;
-                padDown = AD.uiKit.padWatch();
+                flyin = 0; padDown = AD.uiKit.padWatch();
             }
             if (flyin === null) ui.hide(); else ui.showFlyin(eventCard());
             paused = false;
