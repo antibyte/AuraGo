@@ -24,24 +24,29 @@ type codeStudioRunSpec struct {
 	Env     map[string]string `json:"env,omitempty"`
 	Cols    int               `json:"cols,omitempty"`
 	Rows    int               `json:"rows,omitempty"`
-	// OnExit is called once with the final state, outside the locks of the service.
+	// OnExit is called once with the final state, outside the locks of the service. For a
+	// run that failed to start this happens before Start returns.
 	OnExit func(codeStudioRun) `json:"-"`
 }
 
 // codeStudioRun is a run as the page sees it. ID is the nonce of its process tag.
 type codeStudioRun struct {
-	ID        string     `json:"id"`
-	Workspace string     `json:"workspace"`
-	Name      string     `json:"name"`
-	Kind      string     `json:"kind"`
-	Command   string     `json:"command"`
-	Argv      []string   `json:"argv"`
-	Cwd       string     `json:"cwd"`
-	EnvNames  []string   `json:"env_names"` // values are never returned
-	PTY       bool       `json:"pty"`
-	State     string     `json:"state"`     // running, exited, stopped, lost or failed
-	ExitCode  *int       `json:"exit_code"` // null while running and when unknown
-	Reason    string     `json:"reason,omitempty"`
+	ID        string   `json:"id"`
+	Workspace string   `json:"workspace"`
+	Name      string   `json:"name"`
+	Kind      string   `json:"kind"`
+	Command   string   `json:"command"`
+	Argv      []string `json:"argv"`
+	Cwd       string   `json:"cwd"`
+	EnvNames  []string `json:"env_names"` // values are never returned
+	PTY       bool     `json:"pty"`
+	State     string   `json:"state"`     // running, exited, stopped, lost or failed
+	ExitCode  *int     `json:"exit_code"` // null while running and when unknown
+	Reason    string   `json:"reason,omitempty"`
+	// ReasonCode is stable; Reason is its English text.
+	ReasonCode string `json:"reason_code,omitempty"`
+	// Stopping is set from the request to stop until the run has ended or the stop failed.
+	Stopping  bool       `json:"stopping,omitempty"`
 	StartedAt time.Time  `json:"started_at"`
 	EndedAt   *time.Time `json:"ended_at"`
 	Bytes     int64      `json:"bytes"`
@@ -49,7 +54,8 @@ type codeStudioRun struct {
 
 type codeStudioRunService interface {
 	// Start starts spec in the workspace of b. ctx bounds the start only; the run ends
-	// by itself, by a stop, by a revoked permission or at shutdown.
+	// by itself, by a stop, by a revoked permission or at shutdown. A program the workspace
+	// refuses to start is a run in the state failed; an error means that there is no run.
 	Start(ctx context.Context, b codeStudioBackend, spec codeStudioRunSpec) (codeStudioRun, error)
 	// Shutdown ends all runs in parallel, refuses new ones and returns when they are
 	// gone or ctx ends.
