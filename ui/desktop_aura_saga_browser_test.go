@@ -823,6 +823,8 @@ func (f *auraSagaFixtures) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				break
 			}
 		}
+		// The answer takes a moment, so a slow machine sees the busy mark too: the wait polls about once a second.
+		time.Sleep(2 * time.Second)
 		auraSagaFixtureJSON(w, map[string]int{"choice": choice})
 	case name == "narrate" && r.Method == http.MethodPost:
 		f.note("narrate", body)
