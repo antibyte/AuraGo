@@ -61,7 +61,8 @@
         const sides = ['left', 'right'].map(name => ({ name, element: box.querySelector('[data-side=' + name + ']'), follow: ballistics(), written: '' }));
         return (reading, time, dt) => {
             for (const side of sides) {
-                const [level, peak] = side.follow(reading[side.name], time, dt);
+                // In steps of 1/64, about one LED segment: restyling a meter is the dearest part of a frame.
+                const [level, peak] = side.follow(reading[side.name], time, dt).map(position => Math.round(position * 64) / 64);
                 const written = level.toFixed(3) + '/' + peak.toFixed(3);
                 if (written === side.written || !side.element) continue;
                 side.written = written;
@@ -167,13 +168,15 @@
         const { root, find, tr, esc, icon, signal, model: M } = app, K = window.SynthStudioCurves;
         const panel = find('[data-master-panel]');
         const defaults = () => M.MASTER_DEFAULTS || {};
-        let meters = [], shownSelection = '', stripsJob = null;
+        let lastPress = { key: '', time: 0 };
+        let meters = [], view = { from: 0, to: Infinity }, shownSelection = '', stripsJob = null;
         let clipped = false, masterMeter = null, reduction = '', addMenu = null, eqDrag = null;
 
         const addKey = (cls, body) => '<button type="button" class="' + cls + '" data-rail-add aria-label="' + esc(tr('add_track')) + '" title="' + esc(tr('add_track')) + '"' + (app.blocked() ? ' disabled' : '') + '>' + body + '</button>';
 
         function paintStrips({ time, dt }) {
-            for (const meter of meters) meter.paint(app.audio.trackLevel(meter.id), time, dt);
+            // Strips scrolled out of sight are neither read nor restyled.
+            for (const meter of meters) if (meter.left < view.to && meter.right > view.from) meter.paint(app.audio.trackLevel(meter.id), time, dt);
         }
 
         function renderStrips() {
@@ -198,12 +201,30 @@
                 '<div class="ss-mx-rest" aria-hidden="true"><i class="ss-plate is-rack"></i></div></div>';
             if (app.blocked()) host.querySelectorAll('.ss-mix-strip :is(input,button:not([data-mix-select]))').forEach(el => el.disabled = true);
             app.upgrade(host);
-            meters = [...host.querySelectorAll('[data-strip]')].map(element => ({ id: element.dataset.strip, paint: stereoMeter(element) }));
-            host.querySelector('.ss-mix-channels').scrollLeft = scrolled;
+            meters = [...host.querySelectorAll('[data-strip]')].map(element => ({ id: element.dataset.strip, left: element.offsetLeft, right: element.offsetLeft + element.offsetWidth, paint: stereoMeter(element) }));
+            const channels = host.querySelector('.ss-mix-channels');
+            fit.disconnect();
+            measure(channels);
+            fit.observe(channels);
+            channels.scrollLeft = scrolled;
+            channels.addEventListener('scroll', () => look(channels), { passive: true });
+            look(channels);
             if (selectedId !== shownSelection) reveal(selectedId);
             shownSelection = selectedId;
             refocus(host, focused);
         }
+
+        // The height of the columns (see .ss-mix-channels in the stylesheet).
+        function measure(channels) {
+            if (channels.clientHeight) channels.style.setProperty('--ss-mx-h', channels.clientHeight + 'px');
+            look(channels);
+        }
+        // The part of the deck in sight, in the strips' own offsets.
+        function look(channels) {
+            const base = channels.firstElementChild?.offsetLeft || 0;
+            view = { from: base + channels.scrollLeft, to: base + channels.scrollLeft + (channels.clientWidth || Infinity) };
+        }
+        const fit = new ResizeObserver(entries => entries.forEach(entry => measure(entry.target)));
 
         // Scrolls the strip into the visible part, clear of the sticky "add track" column.
         function reveal(id) {
@@ -405,17 +426,14 @@
             if (target.dataset.mixSelect) { app.selectTrack(target.dataset.mixSelect); select(); }
             else if (target.dataset.mixAction) app.toggleTrack(target.dataset.id, target.dataset.mixAction);
             else if (target.dataset.mixAddFx) {
-                const again = addMenu?.button === target;
-                closeAddMenu();
-                if (!again) openAddMenu(target);
+                // Once made, the menu's own button listener opens and closes it.
+                if (addMenu?.button !== target) { closeAddMenu(); openAddMenu(target); }
             } else if (target.dataset.openTrackFx && target.dataset.fxIndex !== undefined) showInsert(target.dataset.fxIndex);
             else if (target.hasAttribute('data-master-clip')) setClipped(false);
         }, { signal });
         root.addEventListener('dblclick', e => {
             const readout = e.target.closest('[data-mix-reset]');
             if (readout) { e.preventDefault(); reset(readout.closest('label').querySelector('input')); return; }
-            const handle = e.target.closest('[data-eq-handle]');
-            if (handle) reset(input(handle.dataset.eqHandle));
         }, { signal });
         root.addEventListener('keydown', e => {
             const el = e.target;
@@ -437,6 +455,11 @@
             const el = handle && input(handle.dataset.eqHandle);
             if (!el || el.disabled || e.button !== 0) return;
             e.preventDefault();
+            // The second press of a double click resets the band. No dblclick event is used: the panel may be
+            // drawn again between the two presses, and the event would then miss the handle.
+            const again = lastPress.key === handle.dataset.eqHandle && e.timeStamp - lastPress.time < 400;
+            lastPress = again ? { key: '', time: 0 } : { key: handle.dataset.eqHandle, time: e.timeStamp };
+            if (again) { reset(el); return; }
             try { handle.setPointerCapture(e.pointerId); } catch (_) { /* synthetic pointer ids */ }
             el.focus({ preventScroll: true });
             eqDrag = { el, handle, y: e.clientY, value: Number(el.value), height: handle.parentElement.clientHeight };
@@ -471,7 +494,7 @@
             // Called while a master control is dragged.
             preview(key) { if (key !== 'volume') scheduleShapes(); },
             readout: (key, value) => formatValue(key, value),
-            dispose() { closeAddMenu(); }
+            dispose() { closeAddMenu(); fit.disconnect(); }
         };
     }
 
