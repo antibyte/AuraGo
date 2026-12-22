@@ -6,6 +6,7 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -18,6 +19,54 @@ func mailerAttachmentCount(message mailer.Message) int {
 		return message.AttachmentCount
 	}
 	return count
+}
+
+// Thread rows carry at most this many labels and attachment names.
+const (
+	mailerListLabels      = 8
+	mailerListAttachments = 3
+)
+
+// mailerThreadLabels returns the distinct labels of a thread in stored order.
+func mailerThreadLabels(messages []mailer.Message) []string {
+	labels := []string{}
+	for _, message := range messages {
+		for _, label := range message.Labels {
+			if len(labels) == mailerListLabels {
+				return labels
+			}
+			if label != "" && !slices.Contains(labels, label) {
+				labels = append(labels, label)
+			}
+		}
+	}
+	return labels
+}
+
+type mailerListAttachment struct {
+	Filename    string `json:"filename"`
+	ContentType string `json:"content_type"`
+	Size        int64  `json:"size"`
+}
+
+// mailerThreadAttachments names stored, non-inline files, newest message first.
+// It can be empty when a message only has an attachment count.
+func mailerThreadAttachments(messages []mailer.Message) []mailerListAttachment {
+	newest := slices.Clone(messages)
+	slices.SortStableFunc(newest, func(a, b mailer.Message) int { return b.Date.Compare(a.Date) })
+	files := []mailerListAttachment{}
+	for _, message := range newest {
+		for _, attachment := range message.Attachments {
+			if attachment.Inline || attachment.Filename == "" {
+				continue
+			}
+			files = append(files, mailerListAttachment{Filename: attachment.Filename, ContentType: attachment.ContentType, Size: attachment.Size})
+			if len(files) == mailerListAttachments {
+				return files
+			}
+		}
+	}
+	return files
 }
 
 // Advanced filters describe the local index. Provider search has its own
@@ -105,7 +154,7 @@ func (s *Server) mailerMessagesHTTP(w http.ResponseWriter, r *http.Request, p []
 					latest = message
 				}
 			}
-			items = append(items, map[string]any{"id": thread.ID, "message_id": latest.ID, "account_id": thread.AccountID, "folder_id": latest.FolderID, "subject": thread.Subject, "from": latest.From, "to": latest.To, "participants": thread.Participants, "preview": thread.Preview, "date": thread.LastMessageAt, "received_at": thread.LastMessageAt, "unread": thread.Unread, "starred": thread.Starred, "attachment_count": attachments, "message_count": thread.Count, "snoozed_until": latest.SnoozedUntil})
+			items = append(items, map[string]any{"id": thread.ID, "message_id": latest.ID, "account_id": thread.AccountID, "folder_id": latest.FolderID, "subject": thread.Subject, "from": latest.From, "to": latest.To, "participants": thread.Participants, "preview": thread.Preview, "date": thread.LastMessageAt, "received_at": thread.LastMessageAt, "unread": thread.Unread, "starred": thread.Starred, "attachment_count": attachments, "message_count": thread.Count, "snoozed_until": latest.SnoozedUntil, "unread_count": thread.UnreadCount, "labels": mailerThreadLabels(thread.Messages), "attachments": mailerThreadAttachments(thread.Messages)})
 		}
 		next := page.NextCursor
 		scope := "local"

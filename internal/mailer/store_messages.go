@@ -709,6 +709,81 @@ func (s *Store) getThreadByKey(ctx context.Context, accountID, threadID, join st
 	return messages, rows.Err()
 }
 
+// ThreadCounts counts conversations of the accounts stored as linked and
+// enabled. Service.ThreadCounts applies the current source and settings state.
+func (s *Store) ThreadCounts(ctx context.Context, now time.Time) (ThreadCounts, error) {
+	accounts, err := s.LinkedAccounts(ctx)
+	if err != nil {
+		return ThreadCounts{}, err
+	}
+	ids := make([]string, 0, len(accounts))
+	for _, account := range accounts {
+		if !account.Disabled {
+			ids = append(ids, account.ID)
+		}
+	}
+	return s.threadCounts(ctx, now, ids)
+}
+
+// threadCountsQuery returns one row per folder and conversation that has unread
+// or snoozed mail. It selects indexed columns only, never stored content.
+func threadCountsQuery(now time.Time, accountIDs []string) (string, []any) {
+	at := timeNS(now)
+	args := []any{at, at}
+	for _, id := range accountIDs {
+		args = append(args, id)
+	}
+	args = append(args, at)
+	marks := strings.TrimRight(strings.Repeat("?,", len(accountIDs)), ",")
+	return `SELECT m.account_id,m.folder_id,m.thread_id,lower(COALESCE(f.kind,'')),
+MAX(m.unread=1 AND m.snoozed_until<=?),MAX(m.snoozed_until>?)
+FROM mailer_messages m LEFT JOIN mailer_folders f ON f.account_id=m.account_id AND f.id=m.folder_id
+WHERE m.account_id IN (` + marks + `) AND (m.unread=1 OR m.snoozed_until>?)
+GROUP BY m.account_id,m.folder_id,m.thread_id`, args
+}
+
+func (s *Store) threadCounts(ctx context.Context, now time.Time, accountIDs []string) (ThreadCounts, error) {
+	counts := ThreadCounts{Folders: map[string]map[string]int{}}
+	if len(accountIDs) == 0 {
+		return counts, nil
+	}
+	query, args := threadCountsQuery(now, accountIDs)
+	rows, err := s.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return ThreadCounts{}, fmt.Errorf("count mail conversations: %w", err)
+	}
+	defer rows.Close()
+	type conversation struct{ account, thread string }
+	inbox := map[conversation]struct{}{}
+	snoozed := map[conversation]struct{}{}
+	for rows.Next() {
+		var c conversation
+		var folder, kind string
+		var unread, asleep bool
+		if err := rows.Scan(&c.account, &folder, &c.thread, &kind, &unread, &asleep); err != nil {
+			return ThreadCounts{}, fmt.Errorf("read mail conversation count: %w", err)
+		}
+		if asleep {
+			snoozed[c] = struct{}{}
+		}
+		if !unread {
+			continue
+		}
+		if counts.Folders[c.account] == nil {
+			counts.Folders[c.account] = map[string]int{}
+		}
+		counts.Folders[c.account][folder]++
+		if kind == "inbox" {
+			inbox[c] = struct{}{}
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return ThreadCounts{}, fmt.Errorf("count mail conversations: %w", err)
+	}
+	counts.InboxUnread, counts.Snoozed = len(inbox), len(snoozed)
+	return counts, nil
+}
+
 func messagePreview(m Message) string {
 	v := strings.TrimSpace(m.Snippet)
 	if v == "" {

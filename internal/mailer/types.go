@@ -125,6 +125,16 @@ type Thread struct {
 	Messages      []Message `json:"messages,omitempty"`
 }
 
+// ThreadCounts holds conversation totals for navigation badges. A conversation
+// is identified by its account and thread ID.
+type ThreadCounts struct {
+	// Folders maps account ID and folder ID to unread conversations that are
+	// not snoozed.
+	Folders     map[string]map[string]int `json:"folders"`
+	InboxUnread int                       `json:"inbox_unread"`
+	Snoozed     int                       `json:"snoozed"`
+}
+
 type Draft struct {
 	ID            string       `json:"id"`
 	AccountID     string       `json:"account_id"`
