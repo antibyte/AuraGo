@@ -40,7 +40,6 @@
         const test = t('easydrag.ui.detail_test');
         return '<aside class="ed-detail-backdrop"><div class="ed-detail" role="region" tabindex="-1">' +
             '<header class="ed-detail-head">' +
-            button('ed-detail-back', 'data-ed-detail-back', 'arrow-left', t('easydrag.ui.inspector_back')) +
             '<span class="ed-detail-tile"></span>' +
             '<div class="ed-detail-title"><input class="ed-detail-label" maxlength="160" aria-keyshortcuts="F2" aria-label="' + esc(t('easydrag.ui.detail_label')) + '">' +
             '<span class="ed-detail-meta"><span class="ed-detail-type"></span><span class="ed-help" tabindex="0" role="note" data-ed-detail-help hidden>' + core.icon('info') + '</span></span></div>' +

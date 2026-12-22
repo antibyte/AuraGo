@@ -217,15 +217,17 @@
                 if (busy || closed || !env.isCurrent()) return false;
                 const error = dialog.body.querySelector('.ed-error');
                 let data, fixtures, request;
+                let invalid = 'easydrag.ui.json_invalid'; // the trigger data is read first; after it only the sample outputs can be wrong
                 try {
                     request = scenarios && scenarios.request();
                     if (request === false) return false;
                     if (request) data = JSON.parse(dialog.body.querySelector('[data-ed-test-data]').value);
                     else {
                         data = parseSample(dialog.body.querySelector('[data-ed-test-data]').value);
+                        invalid = 'easydrag.ui.simulation_invalid';
                         fixtures = parseSample(panel.querySelector('textarea').value);
                     }
-                } catch (err) { error.hidden = false; error.textContent = t('easydrag.ui.simulation_invalid'); return false; }
+                } catch (err) { error.hidden = false; error.textContent = t(invalid); return false; }
                 busy = true;
                 const revision = env.revision();
                 try {
