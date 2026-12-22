@@ -1031,15 +1031,19 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-detail-actions { margin-left: -6px; } /* the glyphs carry their own air; the name gets the room */
 .ed-detail-nav { margin-right: 2px; }
 .ed-detail-head .ed-icon-btn { position: relative; width: 28px; height: 32px; min-width: 28px; min-height: 32px; color: var(--ed-muted); }
-.ed-detail-head .ed-icon-btn::before { content: ''; position: absolute; inset: -6px 0; }
+/* the taller hit area lies under the glyph: on top of it, CDP tools report the button as covered */
+.ed-detail-head .ed-icon-btn { isolation: isolate; }
+.ed-detail-head .ed-icon-btn::before { content: ''; position: absolute; inset: -6px 0; z-index: -1; }
 .ed-detail-head .ed-icon-btn:hover:not(:disabled) { color: var(--ed-text); }
 .ed-detail-head .ed-icon-btn .ed-icon { width: 17px; height: 17px; }
-.ed-detail.is-compact .ed-detail-head { gap: 8px; padding-left: 10px; padding-right: 4px; }
-.ed-detail.is-compact .ed-detail-tile { width: 32px; height: 32px; }
+/* a narrow panel keeps the name readable and every head button (the width menu is the way to widen
+   without dragging): the tile gives its room */
+.ed-app .ed-detail.is-compact .ed-detail-head { gap: 8px; padding-left: 16px; padding-right: 4px; }
+.ed-app .ed-detail.is-compact .ed-detail-tile { display: none; }
+.ed-app .ed-detail.is-compact .ed-detail-head .ed-detail-title { margin-left: 0; }
+.ed-app .ed-detail.is-compact .ed-detail-meta { padding-left: 0; }
+.ed-app .ed-detail.is-compact .ed-detail-head .ed-detail-label { width: calc(100% + 7px); margin-left: -7px; }
 .ed-detail.is-compact .ed-detail-nav { margin-right: 0; }
-/* a narrow panel keeps the name readable: still 10 px from the tile, the width menu gives way (the panel's edge resizes) */
-.ed-detail.is-compact .ed-detail-title { margin-left: 2px; }
-.ed-app .ed-detail.is-compact .ed-detail-head .ed-panel-width-btn { display: none; }
 .ed-detail.is-compact .ed-detail-label { font-size: var(--ed-font-body); }
 /* tab row: underline tabs, "test this step" at the right */
 .ed-detail-bar { display: grid; grid-template-columns: max-content minmax(max-content, 1fr); align-items: center; column-gap: 6px; min-width: 0; overflow: hidden; padding: 0 10px 0 8px; border-bottom: 1px solid var(--ed-border); background: var(--ed-bar); }
@@ -1242,6 +1246,10 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 
 /* input tree */
 .ed-inputs .ed-col-head select { max-width: 60%; }
+/* the two pickers of the input column share one height */
+.ed-detail .ed-inputs :is(.ed-col-head select, .ed-mapping-target select) { min-height: 32px; height: 32px; }
+@media (pointer: coarse) { .ed-detail .ed-inputs :is(.ed-col-head select, .ed-mapping-target select) { min-height: 44px; height: 44px; } }
+@container (max-width: 760px) { .ed-detail .ed-inputs :is(.ed-col-head select, .ed-mapping-target select) { min-height: 44px; height: 44px; } }
 .ed-tree { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .ed-tree-group { border-radius: var(--ed-radius); background: color-mix(in srgb, var(--ed-text) 4%, transparent); border: 1px solid var(--ed-border); padding: 3px; }
 .ed-tree-row {
