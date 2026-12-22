@@ -59,6 +59,10 @@ def parts_animation(g,objects):
             clips[action]=dict(id=action,duration=(frames-1)/30,loop=action in ('sailing','sway','operate'),speed=0,events=[dict(time=.033,name='shot')] if action=='fire' else [])
     return list(clips.values())
 
+# Changed pixels per step in LOD1 and LOD2: a little more than in the low-poly
+# pack, because this pack has to stay below 48 MiB.
+LEVEL_LIMITS=(0,5,4)
+
 def entry_mechanism(id):
     return id.startswith('equipment-') or id.startswith('objects-')
 
@@ -106,21 +110,11 @@ def build_one(entry):
             record,_=base.export({'root':rig},lib,True);record['level']=0
             write_json(OUT/'animations/humanoid-marine.json',dict(file=record,clips=clips))
         shared=json.loads((OUT/'animations/humanoid-marine.json').read_text());desc['animation_library']=shared['file'];desc['animations']=shared['clips']
-    meshes=[o for o in objects.values() if o.type=='MESH'];original={o:o.data for o in meshes}
-    for level,ratio in enumerate((1,.5,.2) if entry['category'] in ('ships','submarines','coast','harbor') else (1,)):
-        if level:
-            for obj in meshes:
-                obj.data=original[obj].copy();bpy.context.view_layer.objects.active=obj
-                mod=obj.modifiers.new('LOD','DECIMATE');mod.ratio=ratio
-                if len(obj.modifiers)>1:bpy.ops.object.modifier_move_up(modifier=mod.name)
-                bpy.ops.object.modifier_apply(modifier=mod.name)
-                # Clean collapsed edges on the LOD copy before glTF extraction.
-                obj.data.validate(verbose=False)
-        record,doc=base.export(objects,OUT/'models'/f"{entry['id']}.lod{level}.glb",bool(clips) and not human)
-        if not human:assert {c['id'] for c in clips}<={c['name'] for c in doc.get('animations',[])},entry['id']
-        record['level']=level;desc['lods'].append(record)
-        for obj in meshes:
-            if obj.data!=original[obj]:reduced=obj.data;obj.data=original[obj];bpy.data.meshes.remove(reduced)
+    record,doc=base.export(objects,OUT/'models'/f"{entry['id']}.lod0.glb",bool(clips) and not human)
+    if not human:assert {c['id'] for c in clips}<={c['name'] for c in doc.get('animations',[])},entry['id']
+    record['level']=0;desc['lods'].append(record)
+    if entry['category'] in ('ships','submarines','coast','harbor'):
+        desc['lods']+=base.export_levels(objects,g,record['triangles'],[b-a for a,b in zip(low,high)],LEVEL_LIMITS)
     source=PRODUCTION/entry['id'];source.mkdir(parents=True,exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(source/'source.blend'),compress=True)
     write_json(source/'metadata.json',desc)

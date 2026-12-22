@@ -482,8 +482,8 @@ def steampunk_sub(entry):
     for z in stations:
         belt(rows, power, z, .34, .075, brass, 18, 1).into(g)
         w, h, cy = along(rows, z)
-        for k in range(15):                                    # rivets ride on the bands
-            a = tau * (k + .5) / 15
+        for k in range(14):                                    # rivets ride on the bands
+            a = tau * (k + .5) / 14
             if sin(a) > -.45:
                 point = Vector(((w + .068) * cos(a), cy + (h + .068) * sin(a), z))
                 normal = Vector((cos(a) / w, sin(a) / h, 0)).normalized()

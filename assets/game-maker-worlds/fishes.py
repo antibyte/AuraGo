@@ -408,7 +408,7 @@ def schooling_fish(entry):
     body = kit.paint_field(body, border(stripe, below=False), blue)
     body = kit.paint_field(body, border([(.15, -.007), (.08, -.015), (0, -.019), (-.15, -.008)]), belly)
     body.jitter(.02)
-    line = [(.118, -.006), (.130, -.005), (.16, -.002)]
+    line = [(.1172, -.006), (.130, -.005), (.16, -.002)]
     head, jaw = mouth(body, line, .0014, '#8f4a44')
     v = (1, 0, 0)
     crest = [(.055, .036, .048), (.035, .040, .059), (.010, .039, .056), (-.020, .037, .050), (-.045, .033, .044),

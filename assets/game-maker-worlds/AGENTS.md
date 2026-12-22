@@ -6,6 +6,8 @@ Original MIT maritime and isometric Game Maker assets, authored in Blender.
   Blender geometry, foliage, rig and preview helpers in `../game-maker-low-poly/`.
 - Production sources and retained .blend scenes stay here. Only reviewed runtime
   output enters `internal/gamemaker/asset_packs/` and the catalog.
+- `isometric_shapes.py` builds the isometric sprite sources. Only that path imports
+  `vehicles.py` (low-poly) and `maritime.py` (here); do not delete them as dead code.
 
 # Local Contracts
 - `catalog.py` owns 120 maritime motifs and 240 isometric entries. Directions,
@@ -27,6 +29,8 @@ Original MIT maritime and isometric Game Maker assets, authored in Blender.
 # Verification
 - Run `python assets/game-maker-worlds/verify.py` and
   `node scripts/validate-game-maker-glbs.mjs aurago-pirates-3d`.
+- `audit.py`, `contract.py` and `review.py` in `../game-maker-low-poly/` take
+  `--out <draft>` for this pack too; see `README.md`.
 - Use the browser exports in `README.md`. Production reports belong in ignored
   `reports/game-maker-worlds/`.
 

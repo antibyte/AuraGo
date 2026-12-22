@@ -25,10 +25,6 @@ categories, because each category shares one source scene. The preview renderer 
 the evaluated visible mesh vertices. Use the same Blender version for all steps
 of a production run (5.2.2 LTS for the current model refresh).
 
-`forms.py` provides cross sections and folded surfaces. `flora.py` builds
-plants and trees, `terrain.py` owns continuous tiles and roads, and `orbit.py`
-owns the space designs. Check the maritime pack when changing shared helpers.
-
 The runtime directory is
 `internal/gamemaker/asset_packs/aurago-low-poly/`. It contains only GLBs, small
 WEBP previews, metadata and MIT license. The shared humanoid animation library
@@ -38,6 +34,59 @@ validate every dependent rig, clip and hash before publishing the replacement.
 No source Blender files or Python code enter the web resource set.
 All runtime files, including every LOD/preview/clip/license, count toward 100 MiB.
 The separate Three.js engine/helper is an existing Game Maker runtime dependency.
+
+## Modules
+
+Author coordinates are metres, +Y up, +Z forward. `build.py` calls one entry
+point per category; each entry point picks a design from its kit modules.
+Check the maritime pack when changing shared helpers.
+
+- Shared base: `geometry.py` (mesh builder, parts, materials), `solids.py`
+  (hard-surface solids), `sculpt.py` (soft-body skins), `ao.py` (baked occlusion),
+  `lod.py` (LOD1 and LOD2), `buildkit.py` (parts of the complete buildings).
+- `road.py`, `aircraft.py`, `spacecraft.py`: road vehicles, aircraft and space.
+  Road bodies are in `cars.py`, `coupes.py`, `utes.py`, `vans.py`, `trucks.py`
+  and `forklift.py`, on `autokit.py`. Ships are in `starships.py`, stations and
+  satellites in `orbit.py`, planets and asteroids in `planets.py`.
+- `characters.py` (skeleton and animation) and `people.py` (the twelve humans,
+  with `anatomy.py`, `heads.py`, `wardrobe.py`). `animals.py` picks the sculpted
+  species in `beasts*.py` on `beast_kit.py`; its own species table is a fallback
+  for designs that `beasts.SPECIES` does not list.
+- `fps.py`: first-person weapons (`armory.py`), arms (`gloves.py`), pickups
+  (`pickups.py`).
+- `environment.py` picks by category: `architecture.py` (complete buildings in
+  `buildings*.py`, 2 m modules in `modules_*.py` on `modules_kit.py`), `props.py`
+  (`props_*.py`, `crates.py`), `terrain.py` (`land_*.py` on `land_kit.py`) and
+  `flora.py` (`plant_*.py` on `plant_kit.py`).
+- `vehicles.py` re-exports `road.py`, `aircraft.py` and `spacecraft.py`. The 3D
+  build does not import it; `game-maker-worlds/isometric_shapes.py` does.
+
+## Levels of detail
+
+The runtime shows LOD1 beyond 12 times the model size and LOD2 beyond 28 times,
+about 100 and 40 pixels on a full HD screen. `lod.py` measures every step as
+changed picture area at that distance. Its triangle targets, 3/8 and 1/6 of the
+original, are only a wish. A single step may change at most 3 pixels in LOD1
+(model about 120 px large) and 2 pixels in LOD2 (about 50 px). A level stops
+there even if it has more triangles than wished.
+
+A level that saves less than 10% compared with the one before may go up to about
+10 pixels. If it still saves too little, it is left out, so a model can have one,
+two or three levels in total. Equal pieces in front of the same surface (grid
+lines, stripes, tiles) disappear together. Pieces the model stands on are kept
+longer, and large hidden faces directly behind another part stay so that no gap
+opens. Paint borders and bends count like silhouettes, thin boards are kept or
+dropped as a whole, and a dropped tile or shutter tints the surface behind it.
+Faces that no outside viewer can see are left out; moving parts, `roof` and
+`front-wall` never hide anything else. LOD1 and LOD2 carry no animation data,
+because the runtime plays the clips of LOD0 on every level. Do not replace it
+with Blender's Decimate modifier: that loses stripes and windows and tears holes
+into boards.
+
+`build.py` stores vertex colours and skin weights as normalized bytes (core glTF).
+It also merges points of flat faces that Blender splits because of rounding, and
+writes numbers with the fewest digits that give the same 32-bit float. The pinned
+animation libraries keep their bytes; never run them through `canonicalize` again.
 
 ## Drafts and quality gates
 
@@ -69,8 +118,7 @@ python assets/game-maker-low-poly/contract.py --out $out    # ids, sockets, rigs
   colour (`poly.light.<hex>`, at most three; near tones merge). Vertex colors
   supply the palette and carry the baked ambient occlusion (`ao.py`). Duplicate reversed faces are rejected by the shared mesh
   builder; double-sided materials handle thin leaves/cloth without doubled faces.
-- Larger meshes include 100/50/20% target LODs. Small objects retain one LOD.
-  Ratios are approximate because connectors and small separate meshes survive.
+- Only meshes of 1000 or more triangles get LOD1 and LOD2; see Levels of detail.
 - Root dimensions, colliders, moving part axes, sockets, rigs, actual clips,
   timing events, speeds and file hashes are generated from the production data.
 

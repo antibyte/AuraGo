@@ -85,6 +85,19 @@ Play matching arm/weapon clips together, with one clock; shot and magazine
 events drive the game's own logic. Missing actions/rig mismatches are errors.
 The pack does not include ragdolls, speech-face animation, physics or combat AI.
 
+## Colours, materials and levels of detail
+
+- Colours are vertex colours with ambient occlusion baked into each face corner.
+  Scenes need normal lights; the models carry no textures.
+- Materials are `poly.surface`, `poly.metal` and `poly.glass`, plus up to three
+  light materials named `poly.light.<hex>`. A game can address a light by that name.
+- Articulated objects have `open` and `close` clips. Wheels and propellers have no
+  clips; the game drives them through the declared pivots.
+- Larger models have up to three detail levels. The lower ones keep stripes, windows and
+  outlines and are meant for 12 and 28 times the model size. Small models have one. `createInstances(asset, matrices, lodIndex)`
+  takes a level for static models. On an instance record, `forcedLOD` picks a
+  level; `null` selects automatically.
+
 ## Export and verification
 
 Project-local model files and runtime are included in ZIP exports. Host the

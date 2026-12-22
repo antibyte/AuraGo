@@ -233,6 +233,8 @@ class Mesh:
             mesh = meshes[name]
             slots = []   # only the materials this mesh uses
             colors = mesh.color_attributes.new(name='Color', type='FLOAT_COLOR', domain='CORNER')
+            paints = mesh.attributes.new('paint', 'FLOAT_VECTOR', 'FACE')  # unshaded, for lod.py
+            paints.data.foreach_set('vector', [c for paint in part['colors'] for c in paint[:3]])
             for i, poly in enumerate(mesh.polygons):
                 kind, paint = part['materials'][i], part['colors'][i]
                 if kind == LIGHT:

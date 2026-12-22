@@ -17,12 +17,14 @@ import sys
 sys.dont_write_bytecode=True
 from math import pi
 import bpy
+import numpy as np
 from mathutils import Vector, Matrix
 
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 from catalog import entries, VERSION, PACK_ID, HUMAN_ACTIONS, CATEGORY_NAMES
 from geometry import Mesh, xyz
+import lod
 from road import vehicle
 from aircraft import aircraft
 from spacecraft import space
@@ -68,14 +70,104 @@ def glb_document(path):
     return data,json.loads(data[20:20+length]),length
 
 
+def compact(doc,blob):
+    """Store vertex colours and skin weights as normalized bytes instead of floats.
+
+    Both are core glTF, need no extension and save about a quarter of a file.
+    Weights keep an exact sum of one (largest remainder). Returns the new buffer.
+    """
+    kinds={};joints={}
+    for mesh in doc.get('meshes',[]):
+        for primitive in mesh['primitives']:
+            for name in ('COLOR_0','WEIGHTS_0'):
+                if name in primitive['attributes']:kinds[primitive['attributes'][name]]=name
+            if 'WEIGHTS_0' in primitive['attributes']:
+                joints[primitive['attributes']['WEIGHTS_0']]=primitive['attributes']['JOINTS_0']
+    packed={}
+    for index,name in kinds.items():
+        accessor=doc['accessors'][index];view=doc['bufferViews'][accessor['bufferView']]
+        if accessor['componentType']!=5126:continue
+        width=int(accessor['type'][-1]);count=accessor['count']
+        assert view['byteLength']==count*width*4 and accessor['bufferView'] not in packed,'shared buffer view'
+        values=np.frombuffer(blob,'<f4',count*width,view.get('byteOffset',0)).reshape(count,width).astype(float)
+        if name=='COLOR_0':
+            data=np.full((count,4),255,np.uint8);data[:,:width]=np.rint(np.clip(values,0,1)*255)
+        else:
+            scaled=values/values.sum(1,keepdims=True)*255;low=np.floor(scaled+1e-9)
+            missing=(255-low.sum(1)).astype(int)
+            rank=np.argsort(np.argsort(low-scaled,axis=1,kind='stable'),axis=1,kind='stable')
+            data=(low+(rank<missing[:,None])).astype(np.uint8)
+            assert (data.sum(1,dtype=int)==255).all()
+            # A weight that rounds to nothing must not keep pointing at a bone.
+            other=doc['accessors'][joints[index]];source=doc['bufferViews'][other['bufferView']]
+            kind={5121:'<u1',5123:'<u2'}[other['componentType']]
+            bones=np.frombuffer(blob,kind,count*4,source.get('byteOffset',0)).reshape(count,4).copy()
+            bones[data==0]=0;packed[other['bufferView']]=bones.tobytes()
+        packed[accessor['bufferView']]=data.tobytes()
+        accessor.update(componentType=5121,type='VEC4',normalized=True)
+        accessor.pop('min',None);accessor.pop('max',None)
+    result=bytearray()
+    for index,view in enumerate(doc.get('bufferViews',[])):
+        start=view.get('byteOffset',0);data=packed.get(index,blob[start:start+view['byteLength']])
+        view.update(byteOffset=len(result),byteLength=len(data))
+        result+=data+bytes(-len(data)%4)
+    if doc.get('buffers'):doc['buffers'][0]['byteLength']=len(result)
+    return bytes(result)
+
+
+def share_points(doc,blob):
+    """Let neighbouring triangles use one point where all its data is equal.
+
+    Blender splits a flat face whose triangles differ in the last digits of
+    their normal. Normals count as equal below 0.03 degrees; the first is kept.
+    Equal parts such as wheels share one index list, so they are welded together.
+    """
+    views=doc.get('bufferViews',[]);kinds={5121:'<u1',5123:'<u2',5125:'<u4',5126:'<f4'};packed={};lists={}
+    def table(index):
+        accessor=doc['accessors'][index];view=views[accessor['bufferView']]
+        assert index not in packed and 'byteStride' not in view and not accessor.get('byteOffset'),'shared accessor'
+        width=1 if accessor['type']=='SCALAR' else int(accessor['type'][-1])
+        return np.frombuffer(blob,kinds[accessor['componentType']],accessor['count']*width,view.get('byteOffset',0)).reshape(-1,width)
+    for mesh in doc.get('meshes',[]):
+        for primitive in mesh['primitives']:
+            lists.setdefault(primitive['indices'],{}).update({index:name for name,index in primitive['attributes'].items()})
+    for indices,fields in lists.items():
+        rows={index:table(index) for index in fields}
+        keys=[np.rint(data*2000).astype('<i4') if fields[index]=='NORMAL' else data+0 for index,data in rows.items()]
+        key=np.concatenate([np.ascontiguousarray(data).view('<u1').reshape(len(data),-1) for data in keys],1)
+        _,first,group=np.unique(key,axis=0,return_index=True,return_inverse=True)
+        order=np.argsort(first);place=np.empty(len(order),int);place[order]=np.arange(len(order))
+        corners=table(indices);packed[indices]=place[group.reshape(-1)[corners]].astype(corners.dtype)
+        packed.update({index:data[first[order]] for index,data in rows.items()})
+    result=bytearray();owner={accessor['bufferView']:index for index,accessor in enumerate(doc.get('accessors',[])) if index in packed}
+    for index,view in enumerate(views):
+        start=view.get('byteOffset',0);data=blob[start:start+view['byteLength']]
+        if index in owner:
+            data=packed[owner[index]].tobytes();doc['accessors'][owner[index]]['count']=len(packed[owner[index]])
+        view.update(byteOffset=len(result),byteLength=len(data))
+        result+=data+bytes(-len(data)%4)
+    if doc.get('buffers'):doc['buffers'][0]['byteLength']=len(result)
+    return bytes(result)
+
+
+def shortest(value):
+    """Write every number with the fewest digits that give the same 32-bit float."""
+    if isinstance(value,dict):return {key:shortest(item) for key,item in value.items()}
+    if isinstance(value,list):return [shortest(item) for item in value]
+    if not isinstance(value,float):return value
+    text=next(text for text in (f'{value:.{digits}g}' for digits in range(1,18)) if np.float32(text)==np.float32(value))
+    return int(float(text)) if float(text).is_integer() else float(text)
+
+
 def canonicalize(path):
     data,doc,length=glb_document(path)
     for i,mesh in enumerate(doc.get('meshes',[])):mesh['name']='mesh'+str(i)
     for scene in doc.get('scenes',[]):scene['name']='AuraGoLowPoly'
     for animation in doc.get('animations',[]):animation['name']=animation.get('name','').split('__')[-1]
+    blob=share_points(doc,compact(doc,data[28+length:]));doc=shortest(doc)
     payload=json.dumps(doc,separators=(',',':'),sort_keys=True).encode()
     payload+=b' '*(-len(payload)%4)
-    tail=data[20+length:]
+    tail=struct.pack('<II',len(blob),0x004E4942)+blob
     data=struct.pack('<III',0x46546C67,2,20+len(payload)+len(tail))+struct.pack('<II',len(payload),0x4E4F534A)+payload+tail
     path.write_bytes(data)
     return doc
@@ -96,6 +188,26 @@ def export(objects,path,animations=False):
     triangles=sum(doc['accessors'][p['indices']]['count']//3 for m in doc.get('meshes',[]) for p in m['primitives'] if 'indices' in p)
     return dict(file=path.relative_to(OUT).as_posix(),bytes=path.stat().st_size,
                 sha256=hashlib.sha256(path.read_bytes()).hexdigest(),triangles=triangles),doc
+
+
+def export_levels(objects,g,triangles,size,limits=lod.LIMIT):
+    """Export LOD1 and LOD2 of a model whose LOD0 has ``triangles`` triangles.
+
+    A level that would hardly differ from the one before is left out. The runtime
+    plays the clips of LOD0 on every level, so the others carry none.
+    """
+    meshes=[obj for obj in objects.values() if obj.type=='MESH'];original={obj:obj.data for obj in meshes}
+    records=[];asset=g.id;movers={part['node'] for part in g.moving}
+    for level,reduced in lod.levels(meshes,((1,triangles*3//8),(2,triangles//6)),max(size),movers,limits):
+        path=OUT/'models'/f'{asset}.lod{level}.glb';path.unlink(missing_ok=True)
+        count=sum(len(mesh.polygons) for mesh in reduced.values())
+        if len(records)==level-1 and count<=lod.WORTH*triangles:
+            for obj in meshes:obj.data=reduced[obj]
+            record,_=export(objects,path)
+            record['level']=level;records.append(record);triangles=record['triangles']
+        for obj in meshes:
+            obj.data=original[obj];bpy.data.meshes.remove(reduced[obj])
+    return records
 
 
 def build_asset(entry,scene):
@@ -142,25 +254,11 @@ def build_asset(entry,scene):
             desc['fps_binding']=dict(rig='fps-arms-v1',parent='shared-view',weapon_translation=[.12,.01,.145],
                 arm_action_prefix='pistol_' if entry['design'] in ('pistol','energy-pistol') else '',
                 timing='Start matching weapon and arm actions together; update with the same delta. Recoil is already baked.')
-    meshes=[obj for obj in objects.values() if obj.type=='MESH']
-    original={obj:obj.data for obj in meshes}
-    for level,ratio in enumerate((1,.5,.2)):
-        if level and desc['lods'][0]['triangles']<1000:break
-        if level:
-            for obj in meshes:
-                obj.data=original[obj].copy()
-                # Bake only geometry reduction; keep skin modifiers and bone weights.
-                bpy.context.view_layer.objects.active=obj
-                modifier=obj.modifiers.new('LOD','DECIMATE');modifier.ratio=ratio
-                bpy.ops.object.modifier_move_up(modifier=modifier.name) if len(obj.modifiers)>1 else None
-                bpy.ops.object.modifier_apply(modifier=modifier.name)
-                obj.data.validate(verbose=False)
-        result,doc=export(objects,OUT/'models'/f"{entry['id']}.lod{level}.glb",bool(desc['animations']) and level==0)
-        result['level']=level;desc['lods'].append(result)
-        if level==0:assert {a['name'] for a in doc.get('animations',[])}=={a['id'] for a in desc['animations']},entry['id']
-        if level:
-            for obj in meshes:
-                reduced=obj.data;obj.data=original[obj];bpy.data.meshes.remove(reduced)
+    result,doc=export(objects,OUT/'models'/f"{entry['id']}.lod0.glb",bool(desc['animations']))
+    result['level']=0;desc['lods'].append(result)
+    assert {a['name'] for a in doc.get('animations',[])}=={a['id'] for a in desc['animations']},entry['id']
+    if result['triangles']>=1000:
+        desc['lods']+=export_levels(objects,g,result['triangles'],[b-a for a,b in zip(low,high)])
     if category=='humans':
         library=OUT/'animations/humanoid-v1.glb'
         # A geometry revision must not replace the shared, pinned animation
