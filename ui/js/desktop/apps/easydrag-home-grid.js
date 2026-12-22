@@ -88,7 +88,7 @@
             const word = step || ED.durable.label(t, r);
             const when = core.fmt.relative(r.started_at);
             const title = [word, when].concat(r.durable ? [t('easydrag.ui.durable_title')] : []).join(' · ');
-            return '<p class="ed-flow-run" title="' + esc(title) + '">' + ED.status.label(t, ED.durable.value(r), word) + '<span class="ed-flow-when">· ' + esc(when) + '</span></p>';
+            return '<p class="ed-flow-run" title="' + esc(title) + '">' + ED.status.label(t, ED.durable.value(r), word) + '<span class="ed-flow-when">' + esc(when) + '</span></p>';
         }
 
         function visibleFlows() {
@@ -155,7 +155,7 @@
                 way('data-ed-new', 'plus', t('easydrag.ui.home_empty_create')) +
                 way('data-ed-home-templates', 'grid', t('easydrag.ui.home_empty_template')) +
                 way('data-ed-authoring', 'sparkles', t('easydrag.ui.home_describe')) +
-                '</div><button type="button" class="ed-btn ed-btn--ghost ed-welcome-import" data-ed-import' + dis + why + '>' + core.icon('upload') + '<span>' + esc(t('easydrag.ui.home_import')) + '</span></button></div>';
+                '<button type="button" class="ed-btn ed-btn--ghost ed-welcome-import" data-ed-import' + dis + why + '>' + core.icon('upload') + '<span>' + esc(t('easydrag.ui.home_import')) + '</span></button></div></div>';
         }
 
         function noMatchCard() {
@@ -190,13 +190,15 @@
             const favorite = prefs.favorites.includes(f.id);
             const favoriteWord = t(favorite ? 'easydrag.ui.library_favorite_remove' : 'easydrag.ui.library_favorite_add', { name: f.name });
             const lead = (f.triggers || [])[0];
-            return '<article class="ed-flow-card' + (entered ? '' : ' is-entering') + (f.enabled ? ' is-active' : '') + (failedRun(f) ? ' is-failed' : '') + (selectable ? ' is-bulk-selectable' : '') + (selectedFlows.has(f.id) ? ' is-bulk-selected' : '') + '" data-ed-flow="' + esc(f.id) + '" tabindex="0" aria-label="' + esc(cardName(f)) + '">' +
+            // State chips lie over the foot of the picture, which then draws above them.
+            const state = chips(f);
+            return '<article class="ed-flow-card' + (entered ? '' : ' is-entering') + (f.enabled ? ' is-active' : '') + (failedRun(f) ? ' is-failed' : '') + (selectable ? ' is-bulk-selectable' : '') + (state ? ' has-state' : '') + (selectedFlows.has(f.id) ? ' is-bulk-selected' : '') + '" data-ed-flow="' + esc(f.id) + '" tabindex="0" aria-label="' + esc(cardName(f)) + '">' +
                 (selectable ? '<label class="ed-flow-select" data-ed-select-label="' + esc(f.id) + '"><input type="checkbox" data-ed-select-flow="' + esc(f.id) + '" aria-label="' + esc(t('easydrag.ui.home_bulk_select_flow', { name: f.name })) + '"' + (selectedFlows.has(f.id) ? ' checked' : '') + '><span class="ed-sr-only">' + esc(t('easydrag.ui.home_bulk_select_flow', { name: f.name })) + '</span></label>' : '') +
                 '<span class="ed-tile ed-flow-lead" data-cat="trigger" aria-hidden="true">' + core.icon((typeOf(lead) || {}).icon || 'bolt') + '</span>' +
-                '<div class="ed-flow-preview">' + previewSVG(f.preview, esc, f.preview_edges) + '</div>' +
+                '<div class="ed-flow-preview">' + previewSVG(f.preview, esc, f.preview_edges, state ? 40 : 0) + '</div>' +
                 '<div class="ed-flow-info"><div class="ed-flow-title"><h3 title="' + esc(f.name) + '">' + esc(f.name) + '</h3>' +
                 (selectable ? '<button type="button" class="ed-switch ed-switch--small" role="switch" aria-checked="' + !!f.enabled + '" data-ed-toggle="' + esc(f.id) + '" aria-label="' + esc(t('easydrag.ui.home_active_named', { name: f.name })) + '" title="' + esc(t('easydrag.ui.active')) + '"><span></span></button>' : '') +
-                '</div>' + triggerLine(f) + lastRun(f) + chips(f) + metadataMarkup(f) + '</div>' +
+                '</div>' + triggerLine(f) + lastRun(f) + state + metadataMarkup(f) + '</div>' +
                 '<div class="ed-flow-card-actions">' +
                 '<button type="button" class="ed-icon-btn ed-flow-favorite" data-ed-favorite="' + esc(f.id) + '" aria-pressed="' + favorite + '" aria-label="' + esc(favoriteWord) + '" title="' + esc(favoriteWord) + '">' + core.icon('star') + '</button>' +
                 '<button type="button" class="ed-icon-btn ed-flow-more" data-ed-card-menu="' + esc(f.id) + '" aria-label="' + esc(t('easydrag.ui.more')) + '" title="' + esc(t('easydrag.ui.more')) + '">' + core.icon('dots') + '</button></div></article>';

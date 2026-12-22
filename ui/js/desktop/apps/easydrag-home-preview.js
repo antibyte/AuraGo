@@ -72,14 +72,22 @@
         return { shown, hidden };
     }
 
-    function wire(a, b, size) {
+    // The tiles carry the soft light of the canvas cards: from the top, with a shade at the foot. Each
+    // drawing owns its gradient, so no picture depends on another one staying in the document.
+    let drawings = 0;
+    function light(id) {
+        return '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop class="ed-mini-stop-light" offset="0"></stop>' +
+            '<stop class="ed-mini-stop-clear" offset="0.52"></stop><stop class="ed-mini-stop-shade" offset="1"></stop></linearGradient></defs>';
+    }
+
+    function wire(a, b, size, height) {
         const x1 = a.x + size, y1 = a.y + size / 2, x2 = b.x, y2 = b.y + size / 2;
         if (x2 > x1) {
             const dx = Math.max(8, (x2 - x1) * 0.55);
             return '<path d="M' + n(x1) + ' ' + n(y1) + ' C' + n(x1 + dx) + ' ' + n(y1) + ' ' + n(x2 - dx) + ' ' + n(y2) + ' ' + n(x2) + ' ' + n(y2) + '"></path>';
         }
         // A wire that runs back goes round below the tiles.
-        const low = Math.min(H - 4, Math.max(y1, y2) + size * 0.95);
+        const low = Math.min(height - 4, Math.max(y1, y2) + size * 0.95);
         return '<path d="M' + n(x1) + ' ' + n(y1) + ' C' + n(x1 + 22) + ' ' + n(y1) + ' ' + n(x1 + 14) + ' ' + n(low) + ' ' + n((x1 + x2) / 2) + ' ' + n(low) +
             ' S' + n(x2 - 22) + ' ' + n(y2) + ' ' + n(x2) + ' ' + n(y2) + '"></path>';
     }
@@ -91,25 +99,28 @@
 
     // flow draws a flow as small icon tiles joined by wires. nodes: [{x, y, category, type}],
     // edges: [[from, to]] (without them the steps are chained from left to right), iconOf(node)
-    // names a step's glyph; without it the tiles stay plain.
-    function flow(nodes, esc, edges, glyphOf) {
+    // names a step's glyph; without it the tiles stay plain. room is the height (in the 300 x 132
+    // drawing) to keep free at the foot, where a card lays its state chips over the picture.
+    function flow(nodes, esc, edges, glyphOf, room) {
+        const height = H - (room || 0);
         if (!nodes || !nodes.length) {
-            return '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><rect class="ed-mini-empty" x="' + (W / 2 - 23) + '" y="' + (H / 2 - 23) + '" width="46" height="46" rx="12"></rect>' +
-                '<path class="ed-mini-plus" d="M' + (W / 2 - 8) + ' ' + (H / 2) + 'h16M' + (W / 2) + ' ' + (H / 2 - 8) + 'v16"></path></svg>';
+            return '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><rect class="ed-mini-empty" x="' + (W / 2 - 23) + '" y="' + (height / 2 - 23) + '" width="46" height="46" rx="12"></rect>' +
+                '<path class="ed-mini-plus" d="M' + (W / 2 - 8) + ' ' + (height / 2) + 'h16M' + (W / 2) + ' ' + (height / 2 - 8) + 'v16"></path></svg>';
         }
         const { shown, hidden } = columnsOf(nodes);
         const count = shown.length + (hidden ? 1 : 0);
         const rows = Math.max(1, ...shown.map(column => column.length));
         let size = count <= 3 ? 48 : count === 4 ? 42 : 36;
-        if (rows === 3) size = Math.min(size, 32);
+        if (rows === 3) size = Math.min(size, room ? 26 : 32);
+        else if (rows === 2 && room) size = Math.min(size, 40);
         const pitch = count > 1 ? Math.min((W - 2 * PAD - size) / (count - 1), size * 1.9) : 0;
         const left = (W - (size + pitch * (count - 1))) / 2;
-        const rowPitch = size + (rows === 3 ? 9 : 16);
+        const rowPitch = size + (rows === 3 ? (room ? 5 : 9) : (room ? 8 : 16));
         const place = new Map();
         shown.forEach((column, c) => column.forEach((index, r) => {
-            place.set(index, { x: left + c * pitch, y: H / 2 - size / 2 + (r - (column.length - 1) / 2) * rowPitch });
+            place.set(index, { x: left + c * pitch, y: height / 2 - size / 2 + (r - (column.length - 1) / 2) * rowPitch });
         }));
-        const more = hidden ? { x: left + shown.length * pitch, y: H / 2 - size / 2 } : null;
+        const more = hidden ? { x: left + shown.length * pitch, y: height / 2 - size / 2 } : null;
         let pairs = Array.isArray(edges) && edges.length ? edges.filter(Array.isArray) : null;
         if (!pairs) {
             const order = nodes.map((node, index) => index).sort((a, b) => nodes[a].x - nodes[b].x);
@@ -124,20 +135,22 @@
             const key = from + '>' + (place.has(to) ? to : 'more');
             if (drawn.has(key)) continue;
             drawn.add(key);
-            lines += wire(a, b, size);
+            lines += wire(a, b, size, height);
             ports.set('o' + from, { x: a.x + size, y: a.y + size / 2 });
             ports.set(place.has(to) ? 'i' + to : 'i', { x: b.x, y: b.y + size / 2 });
         }
+        const shine = 'ed-mini-light-' + (++drawings);
         const tiles = Array.from(place, ([index, at]) => {
             const node = nodes[index];
             const cat = category(node.category);
-            return '<g class="ed-mini-tile" data-cat="' + esc(cat) + '"><rect x="' + n(at.x) + '" y="' + n(at.y) + '" width="' + size + '" height="' + size + '" rx="' + (cat === 'trigger' ? size / 2 : n(size * 0.27)) + '"></rect>' +
+            const shape = ' x="' + n(at.x) + '" y="' + n(at.y) + '" width="' + size + '" height="' + size + '" rx="' + (cat === 'trigger' ? size / 2 : n(size * 0.27)) + '"';
+            return '<g class="ed-mini-tile" data-cat="' + esc(cat) + '"><rect class="ed-mini-box"' + shape + '></rect><rect class="ed-mini-shine" fill="url(#' + shine + ')"' + shape + '></rect>' +
                 (glyphOf ? glyph(glyphOf(node), at.x, at.y, size) : '') + '</g>';
         }).join('');
         const dots = Array.from(ports.values(), p => '<circle cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="2.4"></circle>').join('');
         const rest = more ? '<g class="ed-mini-more"><circle cx="' + n(more.x + size / 2) + '" cy="' + n(more.y + size / 2) + '" r="' + n(size * 0.44) + '"></circle>' +
             '<text x="' + n(more.x + size / 2) + '" y="' + n(more.y + size / 2) + '" text-anchor="middle" dominant-baseline="central">+' + hidden + '</text></g>' : '';
-        return '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><g class="ed-mini-wires">' + lines + '</g><g class="ed-mini-ports">' + dots + '</g>' + tiles + rest + '</svg>';
+        return '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + light(shine) + '<g class="ed-mini-wires">' + lines + '</g><g class="ed-mini-ports">' + dots + '</g>' + tiles + rest + '</svg>';
     }
 
     // tile is the HTML icon tile of a step.

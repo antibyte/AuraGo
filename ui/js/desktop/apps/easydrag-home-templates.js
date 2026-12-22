@@ -83,8 +83,7 @@
     function intro(app, tp) {
         if (tp.id !== 'local_first_result' || !tp.local_only) return '';
         const { t, esc } = app;
-        return '<section class="ed-recipe-intro"><h3>' + esc(t('easydrag.ui.recipe_intro_title')) + '</h3><p>' + esc(t('easydrag.ui.recipe_intro_hint')) + '</p><div class="ed-recipe-steps">' +
-            ['build', 'test', 'result'].map(id => '<span>' + esc(t('easydrag.ui.recipe_step_' + id)) + '</span>').join('') + '</div></section>';
+        return '<ul class="ed-recipe-steps">' + ['build', 'test', 'result'].map(id => '<li>' + esc(t('easydrag.ui.recipe_step_' + id)) + '</li>').join('') + '</ul>';
     }
 
     // openPreview shows a template before anything is created. It resolves true when the user

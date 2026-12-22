@@ -31,8 +31,8 @@
     const pauseOps = ED.libraryPause;
     const PAUSE_LIMIT = pauseOps.LIMIT;
 
-    function previewSVG(nodes, esc, edges, iconOf) {
-        return ED.homePreview.flow(nodes, esc, edges, iconOf);
+    function previewSVG(nodes, esc, edges, iconOf, room) {
+        return ED.homePreview.flow(nodes, esc, edges, iconOf, room);
     }
 
     // create builds the start page. opts.focusFlow: the flow the editor just left; its card takes
@@ -383,7 +383,7 @@
         // The grid render path (flow cards, badges, banners, error, empty and no-match cards,
         // template cards) is easydrag-home-grid.js; it reads this page's state at every render.
         const runningNow = new Set(); const iconOf = ED.homePreview.iconOf(app); const gridView = ED.homeGrid.create({
-            app, el, grid, tplGrid, previewSVG: (nodes, escape, edges) => previewSVG(nodes, escape, edges, iconOf), libraryControls, organizationControls, selectionControls, createOff, blockReason, metadataOf, metadataMarkup,
+            app, el, grid, tplGrid, previewSVG: (nodes, escape, edges, room) => previewSVG(nodes, escape, edges, iconOf, room), libraryControls, organizationControls, selectionControls, createOff, blockReason, metadataOf, metadataMarkup,
             state: () => ({ flows, templates, filter, sortBy, query, templateCategory, templatesExpanded, prefs, favoritesOnly,
                 organizationFolder, organizationTag, selectedFlows, loadError, staleError, timersRunning, templateError, runningNow, listed })
         });

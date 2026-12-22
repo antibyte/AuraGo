@@ -133,6 +133,30 @@
             });
         }
 
+        // The status filters are one row. Where it does not fit, it scrolls sideways, fades at the cut
+        // edge and keeps the chosen filter in sight (without scrolling the page).
+        const statusStrip = el.querySelector('.ed-home-strip');
+        let chosenShown = '';
+        function fitStrip(follow) {
+            if (!statusStrip.getBoundingClientRect) return;
+            const chosen = follow && statusStrip.querySelector('[aria-checked="true"]');
+            if (chosen && chosen.getBoundingClientRect) {
+                const box = statusStrip.getBoundingClientRect(), at = chosen.getBoundingClientRect();
+                const before = at.left - box.left - 32, after = at.right - box.right + 32;
+                if (before < 0) statusStrip.scrollLeft += before;
+                else if (after > 0) statusStrip.scrollLeft += after;
+            }
+            const left = statusStrip.scrollLeft || 0;
+            statusStrip.classList.toggle('is-cut-start', left > 1);
+            statusStrip.classList.toggle('is-cut-end', left + statusStrip.clientWidth < statusStrip.scrollWidth - 1);
+        }
+        bag.listen(statusStrip, 'scroll', () => fitStrip(false));
+        if (typeof ResizeObserver === 'function') {
+            const watcher = new ResizeObserver(() => fitStrip(true));
+            watcher.observe(statusStrip);
+            bag.add(() => watcher.disconnect());
+        }
+
         function paintAttention() {
             const rows = [];
             const row = (kind, value, text, action, label) => rows.push('<div class="ed-attention-row" data-kind="' + kind + '">' + ED.status.disc(value, 18, { t, hidden: true }) +
@@ -191,6 +215,10 @@
             el.querySelector('[data-ed-home-reset]').hidden = !view.changed;
             const bare = !!view.error || !view.loaded || !flows.length;
             el.querySelector('.ed-home-toolbar').hidden = bare;
+            const chosen = statusStrip.querySelector('[aria-checked="true"]');
+            const name = chosen ? chosen.getAttribute('data-ed-filter') : '';
+            fitStrip(name !== chosenShown);
+            chosenShown = name;
             if (view.error) panels.forEach(entry => setOpen(entry, false));
         }
 

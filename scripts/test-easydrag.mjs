@@ -1174,10 +1174,22 @@ await (await import('./test-easydrag-render-baseline.mjs')).run({ eq, check, gua
 const H = ED.home;
 const escHTML = v => String(v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const mini = H.previewSVG([{ x: 0, y: 0, category: 'trigger' }, { x: 320, y: 40, category: 'tool:files' }], escHTML);
-eq('preview draws every node', (mini.match(/<rect /g) || []).length, 2);
+eq('preview draws every node', (mini.match(/class="ed-mini-box"/g) || []).length, 2);
+check('every drawing owns its tile light', /id="(ed-mini-light-\d+)"/.exec(mini)[1] !== /id="(ed-mini-light-\d+)"/.exec(H.previewSVG([{ x: 0, y: 0 }], escHTML))[1]);
 eq('preview draws one wire', (mini.match(/<path /g) || []).length, 1);
 check('preview maps tool categories', mini.includes('data-cat="tool"'));
 check('empty preview placeholder', H.previewSVG([], escHTML).includes('ed-mini-empty'));
+// One, eight and twenty steps: at most five columns, three rows and eight tiles, "+N" for the rest.
+const chainOf = count => Array.from({ length: count }, (_, i) => ({ x: i * 300, y: 0, category: i ? 'logic' : 'trigger' }));
+const tilesOf = svg => (svg.match(/<g class="ed-mini-tile"/g) || []).length;
+const hiddenOf = svg => Number((/>\+(\d+)<\/text>/.exec(svg) || [])[1] || 0);
+for (const count of [1, 8, 20]) {
+    const svg = H.previewSVG(chainOf(count), escHTML);
+    eq('preview of ' + count + ' steps accounts for every step', tilesOf(svg) + hiddenOf(svg), count);
+    check('preview of ' + count + ' steps stays small', tilesOf(svg) <= 8);
+}
+const untyped = H.previewSVG([{ x: 0, y: 0 }], escHTML);
+check('a step without a type still draws a tile', tilesOf(untyped) === 1 && untyped.includes('data-cat="tool"') && !untyped.includes('undefined'));
 const shortcutKeys = ED.dialogs.SHORTCUTS.flatMap(([group, rows]) => [group].concat(rows.map(r => r[1])));
 check('shortcut labels use full keys', shortcutKeys.every(k => /^easydrag.ui.[a-z0-9_]+$/.test(k)), shortcutKeys.join(' '));
 

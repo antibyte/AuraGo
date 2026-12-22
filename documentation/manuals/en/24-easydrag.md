@@ -31,10 +31,21 @@ This chapter covers the editor. How flow runs, limits, failures and secrets beha
 
 ## Your First Flow
 
-The start page offers **Cards** and a **Compact list** for the same flows. Use the star
+The start page shows your flows: each card draws the flow's steps, its trigger (with the
+schedule), its last result (with the failed step) and the **Active** switch. Above the cards
+are **Describe**, **New flow** and **⋯** (import, local pack, approval inbox, reusable
+blocks), then the search, the status filters and **View**. Rows appear above the search only
+when something needs you: failed active flows, waiting approvals or blocked saved runs.
+One row of templates follows; **All templates** shows the gallery with its categories. A
+template opens a preview with its steps, setup and possible effects; **Use template**
+creates the flow.
+
+**View** holds the sort order, **Cards** or **Compact list**, **Favorites only**, the folder
+and tag filters and the saved filters. A dot on the button shows that something differs from
+the default; **Reset view** returns to it. Use the star
 on a flow to mark it as a favorite, then choose **Favorites only** to narrow the list.
 Under **Saved filters on this device**, save the current search, status filter, sort
-order and favorites selection with a name. Selecting that name restores those choices;
+order and favorites selection with a name (all in **View**). Selecting that name restores those choices;
 saving the same name updates the filter. Deleting a saved filter leaves its flows intact.
 You can keep up to 20 named filters. These preferences belong to this browser on this
 device and are excluded from flow exports. If the browser refuses storage, EasyDrag
@@ -88,7 +99,7 @@ when the provider is unavailable.
 
 ## Reusable Local Blocks
 
-Open **Reusable blocks** from the start page and choose **New block**. A block starts with
+Open **⋯ → Reusable blocks** on the start page and choose **New block**. A block starts with
 an Input and an Output boundary. Double-click each boundary to add named fields and choose
 Text, Number, Boolean, Object or List. Mark a field required or nullable independently.
 An omitted optional value is different from explicit `null`; `false` and `0` remain real values.
@@ -463,7 +474,7 @@ run reaches this step. Oversized reviews and registered secret values are refuse
 shortened. Represent integer identifiers above 9,007,199,254,740,991 or below its negative
 as strings to preserve their exact digits. The original run deadline also applies to approval.
 
-Open **Approval inbox** in the EasyDrag library, then **Review request**. Check the exact
+Open **⋯ → Approval inbox** on the start page, then **Review request**. Check the exact
 flow revision, step, complete summary/data and deadline. **Approve** explicitly allows
 that same run to continue through its normal queue; it does not prove that it has already
 continued or finished. **Reject** stops the waiting run. Expiry also stops it once the
