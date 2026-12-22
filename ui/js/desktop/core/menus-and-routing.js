@@ -1876,7 +1876,7 @@ if (appId === 'system-info') {
                 lang: String(window.SYSTEM_LANG || document.documentElement.lang || 'en').slice(0, 2).toLowerCase(),
                 isActive: () => state.activeWindowId === id,
                 setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; },
-                openApp, confirmDialog, promptDialog, loadBootstrap, wasBasIconPreview,
+                openApp, confirmDialog, promptDialog, loadBootstrap, wasBasIconPreview, showContextMenu,
                 updateWindowContext: (winId, patch) => { updateWindowContext(winId, patch); scheduleSessionPersist(); }
             }));
         }
@@ -2153,7 +2153,7 @@ if (appId === 'pixel') {
                 return;
             }
             return window.MailerApp.render(contentEl(id), id, Object.assign({}, context || {}, {
-                esc, api, t, iconMarkup, readonly: desktopReadonly(), openApp, confirmDialog, promptDialog,
+                esc, api, t, iconMarkup, readonly: desktopReadonly(), openApp, confirmDialog, promptDialog, showContextMenu, notify: showDesktopNotification,
                 registerWindowCleanup,
                 providers: (state.bootstrap || {}).providers || [],
                 registerSessionAction: registerWindowSessionAction, decideSessionAction: decideDesktopSessionAction, setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; },

@@ -1,19 +1,23 @@
-    /* Floating SIP phone gadget: renders the Phone app windowless as a
-       draggable device directly on the desktop (pet-style layer). The app
-       itself is mounted through the lazy module loader into a scaled stage,
-       so the full chassis stays intact regardless of the viewport size.
-       Position, visibility and always-on-top are server-persisted desktop
-       settings ('phone_gadget.*'). */
+    /* Floating SIP phone gadget: renders the Phone app windowless as a slim
+       phone body directly on the desktop (pet-style layer). The app itself is
+       mounted through the lazy module loader into the body's host and lays
+       itself out for that size. Position, visibility and always-on-top are
+       server-persisted desktop settings ('phone_gadget.*'). */
     const GADGET_WINDOW_ID = 'sip-phone-gadget';
-    const GADGET_STAGE_WIDTH = 400;
-    const GADGET_STAGE_HEIGHT = 830;
-    const GADGET_SCALE = 0.72;
+    const GADGET_WIDTH = 360;
+    const GADGET_MAX_HEIGHT = 720;
+    const GADGET_MIN_HEIGHT = 560;
+    const GADGET_GRAB_WIDTH = 88;
+    const GADGET_GRAB_HEIGHT = 44;
+    /* a pointer that moved less than this is a click */
+    const GADGET_DRAG_THRESHOLD = 4;
 
     let gadgetLayer = null;
     let gadgetMounted = false;
     let gadgetMountPromise = null;
     let gadgetDrag = null;
     let gadgetInitialized = false;
+    let gadgetUnwatchTheme = null;
 
     // The gadget must live inside #vd-workspace, as a sibling of #vd-window-layer:
     // .vd-workspace uses isolation:isolate, so z-index comparisons for anything
@@ -58,19 +62,36 @@
         return String(settingValue('phone_gadget.always_on_top')).toLowerCase() === 'true';
     }
 
+    /* where the gadget may be: the workspace, below a top bar if the shell has one */
+    function phoneGadgetBounds() {
+        const workspace = document.getElementById('vd-workspace');
+        const rect = workspace ? workspace.getBoundingClientRect() : null;
+        if (!rect || !rect.height) return { top: 0, bottom: window.innerHeight, height: window.innerHeight };
+        return { top: Math.max(0, rect.top), bottom: Math.min(window.innerHeight, rect.bottom), height: rect.height };
+    }
+
     function phoneGadgetLayerSize() {
+        const bounds = phoneGadgetBounds();
         return {
-            w: Math.round(GADGET_STAGE_WIDTH * GADGET_SCALE),
-            h: Math.round(GADGET_STAGE_HEIGHT * GADGET_SCALE)
+            w: (gadgetLayer && gadgetLayer.offsetWidth) || GADGET_WIDTH,
+            h: (gadgetLayer && gadgetLayer.offsetHeight) || Math.max(GADGET_MIN_HEIGHT, Math.min(GADGET_MAX_HEIGHT, bounds.height - 24))
         };
     }
 
+    function applyPhoneGadgetSize() {
+        if (!gadgetLayer) return;
+        const bounds = phoneGadgetBounds();
+        gadgetLayer.style.height = Math.max(GADGET_MIN_HEIGHT, Math.min(GADGET_MAX_HEIGHT, bounds.height - 24)) + 'px';
+    }
+
+    /* The body may hang over an edge, the grab handle never does. */
     function phoneGadgetClampPosition(x, y) {
         const size = phoneGadgetLayerSize();
-        const minVisible = 64;
+        const bounds = phoneGadgetBounds();
+        const handle = (size.w - GADGET_GRAB_WIDTH) / 2;
         return {
-            x: Math.max(minVisible - size.w, Math.min(x, window.innerWidth - minVisible)),
-            y: Math.max(0, Math.min(y, window.innerHeight - minVisible))
+            x: Math.round(Math.max(-handle, Math.min(x, window.innerWidth - handle - GADGET_GRAB_WIDTH))),
+            y: Math.round(Math.max(bounds.top, Math.min(y, bounds.bottom - GADGET_GRAB_HEIGHT)))
         };
     }
 
@@ -116,32 +137,49 @@
         state.bootstrap.settings = Object.assign({}, state.bootstrap.settings || {}, (body && body.settings) || { [key]: value });
     }
 
+    function labelPhoneGadgetGrab() {
+        const grab = gadgetLayer && gadgetLayer.querySelector('.vd-sip-gadget-grab');
+        if (!grab) return;
+        const label = sipPhoneText('gadget_menu', 'Phone menu');
+        grab.setAttribute('aria-label', label);
+        grab.title = label;
+    }
+
     function ensurePhoneGadgetLayer() {
         if (gadgetLayer) return;
         gadgetLayer = document.createElement('div');
         gadgetLayer.id = 'vd-sip-phone-gadget';
         gadgetLayer.className = 'vd-sip-phone-gadget';
-        gadgetLayer.innerHTML = '<div class="vd-sip-phone-gadget-scale" data-sip-phone-gadget-host></div>';
+        gadgetLayer.innerHTML = '<button type="button" class="vd-sip-gadget-grab" aria-haspopup="menu"><i></i></button>'
+            + '<div class="vd-sip-phone-gadget-host" data-sip-phone-gadget-host></div>';
         // Mount inside #vd-workspace (see GADGET_Z_FOCUS comment above) instead
         // of document.body, so pointer-events and z-index stacking behave like
         // every other desktop layer (icons, widgets, windows).
         mountPhoneGadgetIntoWorkspace();
+        labelPhoneGadgetGrab();
+        const look = window.SipPhoneLook;
+        look.theme(gadgetLayer);
+        gadgetUnwatchTheme = look.watchTheme(() => {
+            if (gadgetLayer) look.theme(gadgetLayer);
+        });
         wirePhoneGadgetEvents();
     }
 
     function mountPhoneGadget() {
         if (gadgetMounted) return Promise.resolve();
-        if (gadgetMountPromise) return gadgetMountPromise;
+        /* switched off and on again while the app still loads: the new layer gets the app that is under way */
         ensurePhoneGadgetLayer();
+        applyPhoneGadgetSize();
         applyPhoneGadgetPosition();
         applyPhoneGadgetOnTop();
+        if (gadgetMountPromise) return gadgetMountPromise;
         const modules = window.AuraDesktopModules;
-        const host = gadgetLayer.querySelector('[data-sip-phone-gadget-host]');
-        if (!modules || typeof modules.loadAppScript !== 'function' || !host) return Promise.resolve();
+        if (!modules || typeof modules.loadAppScript !== 'function') return Promise.resolve();
         gadgetMountPromise = modules.loadAppScript('sip-phone')
             .then(() => {
                 if (!gadgetLayer || !gadgetLayer.isConnected || !phoneGadgetEnabled()) return;
-                if (!window.SipPhoneApp || typeof window.SipPhoneApp.render !== 'function') return;
+                const host = gadgetLayer.querySelector('[data-sip-phone-gadget-host]');
+                if (!host || !window.SipPhoneApp || typeof window.SipPhoneApp.render !== 'function') return;
                 window.SipPhoneApp.render(host, GADGET_WINDOW_ID, {
                     esc,
                     t,
@@ -151,6 +189,9 @@
                     openApp
                 });
                 gadgetMounted = true;
+                /* the phone's translations have arrived with the app */
+                labelPhoneGadgetGrab();
+                window.SipPhoneLook.theme(gadgetLayer);
             })
             .catch(err => {
                 showDesktopNotification({ title: t('desktop.notification'), message: err.message });
@@ -167,6 +208,8 @@
         }
         gadgetMounted = false;
         gadgetDrag = null;
+        if (gadgetUnwatchTheme) gadgetUnwatchTheme();
+        gadgetUnwatchTheme = null;
         if (gadgetLayer) {
             gadgetLayer.remove();
             gadgetLayer = null;
@@ -179,16 +222,20 @@
         else unmountPhoneGadget();
     }
 
+    /* The grab handle, and every place of the header and the body padding that is not a control. */
     function isPhoneGadgetDragSource(target) {
         if (!target || !target.closest) return false;
-        if (target.closest('.sip-phone-statusbar')) return true;
-        const cls = target.classList;
-        if (!cls) return false;
-        return cls.contains('sip-phone-hw')
-            || cls.contains('sip-phone-device')
-            || cls.contains('sip-phone')
-            || cls.contains('vd-sip-phone-gadget-scale')
-            || cls.contains('vd-sip-phone-gadget');
+        if (target.closest('.vd-sip-gadget-grab')) return true;
+        if (target.closest('button, input, select, textarea, a, label, [role="slider"], [role="button"], [contenteditable], [tabindex], .sip-scroll')) return false;
+        if (target.closest('.sip-head, .sip-topline')) return true;
+        return target === gadgetLayer || target.hasAttribute('data-sip-phone-gadget-host') || target.classList.contains('sip-phone');
+    }
+
+    function openPhoneGadgetMenuAtGrab() {
+        const grab = gadgetLayer && gadgetLayer.querySelector('.vd-sip-gadget-grab');
+        if (!grab) return;
+        const rect = grab.getBoundingClientRect();
+        showPhoneGadgetContextMenu(rect.left + rect.width / 2 - 115, rect.bottom);
     }
 
     function wirePhoneGadgetEvents() {
@@ -197,36 +244,52 @@
             event.preventDefault();
             gadgetDrag = {
                 pointerId: event.pointerId,
+                startX: event.clientX,
+                startY: event.clientY,
                 offsetX: event.clientX - gadgetLayer.offsetLeft,
-                offsetY: event.clientY - gadgetLayer.offsetTop
+                offsetY: event.clientY - gadgetLayer.offsetTop,
+                grab: !!event.target.closest('.vd-sip-gadget-grab'),
+                moved: false
             };
             gadgetLayer.setPointerCapture(event.pointerId);
-            gadgetLayer.classList.add('dragging');
         });
         gadgetLayer.addEventListener('pointermove', event => {
             if (!gadgetDrag || gadgetDrag.pointerId !== event.pointerId) return;
+            if (!gadgetDrag.moved) {
+                if (Math.hypot(event.clientX - gadgetDrag.startX, event.clientY - gadgetDrag.startY) < GADGET_DRAG_THRESHOLD) return;
+                gadgetDrag.moved = true;
+                gadgetLayer.classList.add('dragging');
+            }
             const pos = phoneGadgetClampPosition(event.clientX - gadgetDrag.offsetX, event.clientY - gadgetDrag.offsetY);
             gadgetLayer.style.left = pos.x + 'px';
             gadgetLayer.style.top = pos.y + 'px';
         });
         const finishDrag = event => {
             if (!gadgetDrag || gadgetDrag.pointerId !== event.pointerId) return;
-            if (gadgetLayer && gadgetLayer.hasPointerCapture && gadgetLayer.hasPointerCapture(event.pointerId)) {
+            const drag = gadgetDrag;
+            gadgetDrag = null;
+            if (!gadgetLayer) return;
+            if (gadgetLayer.hasPointerCapture && gadgetLayer.hasPointerCapture(event.pointerId)) {
                 gadgetLayer.releasePointerCapture(event.pointerId);
             }
-            if (gadgetLayer) gadgetLayer.classList.remove('dragging');
-            const x = gadgetLayer ? gadgetLayer.offsetLeft : 0;
-            const y = gadgetLayer ? gadgetLayer.offsetTop : 0;
-            gadgetDrag = null;
-            if (event.type === 'pointerup') {
-                savePhoneGadgetSetting('phone_gadget.position_x', String(x)).catch(() => {});
-                savePhoneGadgetSetting('phone_gadget.position_y', String(y)).catch(() => {});
-            } else {
+            gadgetLayer.classList.remove('dragging');
+            if (event.type !== 'pointerup') {
                 applyPhoneGadgetPosition();
+            } else if (drag.moved) {
+                savePhoneGadgetSetting('phone_gadget.position_x', String(gadgetLayer.offsetLeft)).catch(() => {});
+                savePhoneGadgetSetting('phone_gadget.position_y', String(gadgetLayer.offsetTop)).catch(() => {});
+            } else if (drag.grab) {
+                /* after the click that follows this pointerup, which would close the menu again */
+                setTimeout(openPhoneGadgetMenuAtGrab, 0);
             }
         };
         gadgetLayer.addEventListener('pointerup', finishDrag);
         gadgetLayer.addEventListener('pointercancel', finishDrag);
+        /* Enter and Space: a click without a pointer. Pointer clicks are handled above. */
+        gadgetLayer.querySelector('.vd-sip-gadget-grab').addEventListener('click', event => {
+            /* deferred: the document closes open menus on this very click */
+            if (event.detail === 0) setTimeout(openPhoneGadgetMenuAtGrab, 0);
+        });
         gadgetLayer.addEventListener('contextmenu', event => {
             if (shouldAllowBrowserContextMenu(event)) return;
             event.preventDefault();
@@ -270,7 +333,9 @@
         if (gadgetInitialized) return;
         gadgetInitialized = true;
         window.addEventListener('resize', () => {
-            if (gadgetLayer) applyPhoneGadgetPosition();
+            if (!gadgetLayer) return;
+            applyPhoneGadgetSize();
+            applyPhoneGadgetPosition();
         });
         // Re-evaluate once the bootstrap (with server-persisted settings) arrives.
         const check = () => {

@@ -1,2074 +1,2883 @@
+/* desktop-app-sip-phone.css - AuraGo desktop phone: everything inside .sip-phone, plus its menu on document.body.
+   Tokens (--sip-*) and the shared .sip-i, .sip-av and .sip-aurabox rules come from css/desktop-sip-phone-shell.css
+   (shell bundle); the tokens follow the desktop theme's --vd-mat-* materials. */
+
+/* ---------- app frame and resets ---------- */
+
+/* The ground is the plain canvas colour, not the canvas image: the sticky group headings need the very same surface. */
 .sip-phone {
-    --sip-green: #30d158;
-    --sip-green-deep: #23b14b;
-    --sip-red: #ff453a;
-    --sip-red-deep: #e0342b;
-    --sip-accent: #31c7bd;
-    --sip-screen-bg: #05070c;
-    /* One radius for the screen, its clip and the status bar: the device
-       frame is 64px round and inset by 1px border + 12px padding, so the
-       screen corner concentric with the chassis corner has 51px of radius.
-       Every layer that paints into the screen uses this value, otherwise a
-       layer paints its own corners and pokes over the device frame. */
-    --sip-screen-radius: 51px;
-    --sip-card: rgba(255, 255, 255, 0.07);
-    --sip-card-strong: rgba(255, 255, 255, 0.11);
-    --sip-card-border: rgba(255, 255, 255, 0.1);
-    --sip-text: #f5f7fb;
-    --sip-text-dim: rgba(235, 240, 248, 0.74);
-    --sip-text-faint: rgba(235, 240, 248, 0.52);
     position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    box-sizing: border-box;
     width: 100%;
     height: 100%;
+    min-width: 0;
     min-height: 0;
     overflow: hidden;
-    /* The keypad adapts to the phone itself, not to the browser window:
-       the phone lives in a desktop window that can be any size. */
-    container-type: size;
-    container-name: sip-phone;
+    container: sip-app / size;
+    background: var(--sip-ground, var(--vd-mat-canvas-color));
     color: var(--sip-text);
-    background:
-        radial-gradient(120% 90% at 50% 52%, rgba(22, 30, 46, 0.97) 0%, rgba(6, 8, 13, 0.99) 55%, #03040a 100%);
-    box-shadow: inset 0 0 140px rgba(0, 0, 0, 0.55);
-    font-family: inherit;
+    font: 14px/1.35 var(--vd-font-ui, system-ui, sans-serif);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: normal;
+    word-spacing: normal;
+    text-transform: none;
+    text-shadow: none;
+    text-align: left;
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
 }
 
-/* When the phone runs as a desktop gadget, the stage must be fully transparent
-   so only the device floats on the wallpaper. */
-.vd-sip-phone-gadget .sip-phone {
-    background: transparent;
-    box-shadow: none;
+.sip-phone[data-sip-light="true"] {
+    color-scheme: light;
 }
 
-/* Ambient light halo behind the device */
-.sip-phone::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: min(82%, 580px);
-    height: 88%;
-    border-radius: 50%;
-    background:
-        radial-gradient(52% 52% at 50% 44%, rgba(49, 199, 189, 0.09), transparent 70%),
-        radial-gradient(48% 50% at 58% 60%, rgba(84, 96, 255, 0.07), transparent 72%);
-    filter: blur(16px);
-    transform: translate(-50%, -50%);
-    pointer-events: none;
-}
-
-/* Soft floor shadow grounding the device */
-.sip-phone::after {
-    content: "";
-    position: absolute;
-    bottom: max(0.4%, 2px);
-    left: 50%;
-    width: min(58%, 380px);
-    height: 30px;
-    border-radius: 50%;
-    background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, 0.62), transparent 72%);
-    filter: blur(7px);
-    transform: translateX(-50%);
-    pointer-events: none;
-}
-
-/* Suppress the decorative halo/floor shadow for the gadget so only the device
-   itself is rendered on the desktop. */
-.vd-sip-phone-gadget .sip-phone::before,
-.vd-sip-phone-gadget .sip-phone::after {
-    display: none;
-}
-
-.sip-phone *,
-.sip-phone *::before,
-.sip-phone *::after {
+/* zero specificity, so that every component rule and every shared rule of the shell sheet wins */
+:where(.sip-phone, .sip-menu) *,
+:where(.sip-phone, .sip-menu) *::before,
+:where(.sip-phone, .sip-menu) *::after {
     box-sizing: border-box;
-}
-
-.sip-phone [hidden] {
-    display: none !important;
+    margin: 0;
+    padding: 0;
 }
 
 .sip-phone button,
 .sip-phone input,
 .sip-phone select {
     font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    text-shadow: inherit;
 }
 
 .sip-phone button {
-    -webkit-tap-highlight-color: transparent;
+    min-width: 0;
+    min-height: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
-.sip-phone button:focus-visible,
-.sip-phone input:focus-visible,
-.sip-phone select:focus-visible,
-.sip-phone a:focus-visible {
-    outline: 2px solid var(--sip-accent);
+.sip-phone button:disabled {
+    cursor: default;
+    opacity: 0.4;
+}
+
+.sip-phone :focus-visible {
+    outline: 2px solid var(--sip-focus);
     outline-offset: 2px;
 }
 
-/* Sprite-resolved glyphs need the shared sheet background; theme icons
-   bring their own --vd-theme-icon-url and stay untouched. */
-.sip-phone-glyph[style*="--vd-sprite-x"] {
-    display: block;
-    background-image: url('/img/desktop-icons-sprite.png');
-    background-repeat: no-repeat;
-    background-position: var(--vd-sprite-x) var(--vd-sprite-y);
-    background-size: var(--vd-sprite-sheet);
+/* the shared form styles add a teal ring to whatever has no shadow of its own */
+.sip-phone :where(button, a, input):focus-visible {
+    box-shadow: none;
 }
 
-/* ------------------------------------------------------------------ */
-/* Device chassis                                                      */
-/* ------------------------------------------------------------------ */
-
-.sip-phone-device {
-    position: relative;
-    z-index: 1;
-    width: min(400px, 92%);
-    /* The device fills the stage height so the screen keeps every key visible.
-       The visual downscale below then leaves only a thin frame around it. */
-    height: min(100%, 830px);
-    padding: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 64px;
-    background:
-        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 4px),
-        linear-gradient(148deg, #6d747f 0%, #262a32 20%, #4d545f 44%, #12151a 70%, #3d434d 92%, #22252b 100%);
-    box-shadow:
-        inset 0 1px 1px rgba(255, 255, 255, 0.38),
-        inset 0 -1px 2px rgba(0, 0, 0, 0.68),
-        inset 1px 0 1px rgba(255, 255, 255, 0.14),
-        inset -1px 0 1px rgba(0, 0, 0, 0.45);
+/* the frame only receives focus from scripts */
+.sip-phone:focus,
+.sip-phone:focus-visible {
+    outline: 0;
 }
 
-/* Hardware buttons: mute switch + volume up/down (left), power (right) */
-.sip-phone-hw {
-    position: absolute;
-    width: 4px;
-    border-radius: 2.5px;
-    background: linear-gradient(to bottom, #7a828e 0%, #3a3f47 18%, #14161b 82%, #4a515b 100%);
-    box-shadow:
-        inset 0 1px 1px rgba(255, 255, 255, 0.28),
-        0 1px 3px rgba(0, 0, 0, 0.7);
+.sip-phone button:active:not(:disabled),
+.sip-phone .sip-item:active {
+    filter: brightness(1.22);
 }
 
-.sip-phone-hw-mute {
-    top: 112px;
-    left: -3.5px;
-    height: 28px;
+.sip-phone[data-sip-light="true"] button:active:not(:disabled),
+.sip-phone[data-sip-light="true"] .sip-item:active {
+    filter: brightness(0.9);
 }
 
-.sip-phone-hw-vol-up {
-    top: 156px;
-    left: -3.5px;
-    height: 50px;
+.sip-phone [hidden] {
+    display: none !important;
 }
 
-.sip-phone-hw-vol-down {
-    top: 216px;
-    left: -3.5px;
-    height: 50px;
-}
-
-.sip-phone-hw-power {
-    top: 170px;
-    right: -3.5px;
-    height: 88px;
-}
-
-/* The screen is clipped to the chassis silhouette.
-   The device frame is 64px round and inset by 1px border + 12px padding, so
-   the screen corner that is concentric with the chassis corner has 51px of
-   radius. Clipping here (instead of relying on the screen's own radius)
-   keeps the screen corners inside the device frame even when the screen
-   itself is rendered with square corners. */
-.sip-phone-screen-clip {
+.sip-phone .sip-root {
     position: relative;
     width: 100%;
     height: 100%;
-    overflow: hidden;
-    border-radius: var(--sip-screen-radius);
-}
-
-.sip-phone-screen {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    border-radius: var(--sip-screen-radius);
-    background: var(--sip-screen-bg);
-    box-shadow:
-        0 0 0 3px #000,
-        0 0 0 3.5px rgba(255, 255, 255, 0.05),
-        inset 0 0 0 1.5px rgba(0, 0, 0, 0.85),
-        inset 0 0 24px rgba(0, 0, 0, 0.55);
-}
-
-.sip-phone-wallpaper {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    background:
-        radial-gradient(120% 62% at 82% -8%, rgba(88, 96, 236, 0.48), transparent 60%),
-        radial-gradient(110% 60% at 8% 16%, rgba(20, 118, 110, 0.42), transparent 58%),
-        radial-gradient(150% 85% at 50% 118%, rgba(14, 68, 50, 0.55), transparent 62%),
-        radial-gradient(70% 42% at 88% 72%, rgba(150, 70, 200, 0.16), transparent 62%),
-        linear-gradient(180deg, #0a0e1a 0%, #04060b 100%);
-}
-
-/* Soft blurred color mesh for an iOS-style aurora depth */
-.sip-phone-wallpaper::before {
-    content: "";
-    position: absolute;
-    inset: -12%;
-    background:
-        radial-gradient(36% 28% at 30% 26%, rgba(56, 189, 248, 0.2), transparent 70%),
-        radial-gradient(40% 32% at 74% 58%, rgba(129, 140, 248, 0.18), transparent 72%),
-        radial-gradient(48% 36% at 42% 86%, rgba(52, 211, 153, 0.15), transparent 72%);
-    filter: blur(26px);
-}
-
-.sip-phone-wallpaper::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(90% 46% at 50% 0%, rgba(255, 255, 255, 0.05), transparent 70%);
-}
-
-/* Glass reflection layered above the whole screen */
-.sip-phone-glare {
-    position: absolute;
-    inset: 0;
-    z-index: 8;
-    border-radius: inherit;
-    background:
-        linear-gradient(114deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.014) 20%, transparent 36%),
-        radial-gradient(130% 42% at 50% -10%, rgba(255, 255, 255, 0.045), transparent 62%);
-    pointer-events: none;
-}
-
-/* ------------------------------------------------------------------ */
-/* Status bar + Dynamic Island                                         */
-/* ------------------------------------------------------------------ */
-
-.sip-phone-statusbar {
-    position: relative;
-    z-index: 6;
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    padding: 6px 12px;
-    color: var(--sip-text);
-    background: rgba(5, 7, 12, 0.82);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    /* The backdrop filter paints its own rectangle and ignores the rounded
-       clip of the screen, so the status bar carries the screen radius
-       itself. Without it the frosted bar pushes a square corner over the
-       device frame at the top corners. */
-    border-radius: var(--sip-screen-radius) var(--sip-screen-radius) 0 0;
-    backdrop-filter: blur(18px) saturate(1.25);
-    -webkit-backdrop-filter: blur(18px) saturate(1.25);
-}
-
-.sip-phone-clock {
-    font-size: 0.92rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-}
-
-.sip-phone-island {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 112px;
-    height: 33px;
+    grid-template: "head" 44px "main" minmax(0, 1fr) "nav" 60px / minmax(0, 1fr);
     overflow: hidden;
-    border-radius: 20px;
-    background: linear-gradient(180deg, #060709, #000 45%);
-    box-shadow:
-        inset 0 1px 1px rgba(255, 255, 255, 0.09),
-        inset 0 -1px 2px rgba(0, 0, 0, 0.9),
-        0 0 0 1px rgba(0, 0, 0, 0.6),
-        0 1px 2px rgba(0, 0, 0, 0.45);
-    transition: width 0.45s cubic-bezier(0.32, 0.72, 0.24, 1);
 }
 
-.sip-phone.has-call .sip-phone-island {
-    width: 148px;
+/* inside the desktop gadget the slim body frames the phone */
+.vd-sip-phone-gadget .sip-phone {
+    border-radius: 34px;
 }
 
-.sip-phone-island-camera {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background:
-        radial-gradient(circle at 38% 30%, rgba(148, 178, 255, 0.5) 0%, transparent 26%),
-        radial-gradient(circle at 50% 52%, #22304f 0%, #101828 34%, #05070d 62%, #010204 82%);
-    box-shadow:
-        inset 0 0 0 1.5px rgba(0, 0, 0, 0.85),
-        inset 0 0 3px 1px rgba(96, 128, 210, 0.4),
-        0 0 2px rgba(255, 255, 255, 0.05);
+.vd-sip-phone-gadget .sip-phone .sip-nav {
+    border-top: 0;
 }
 
-.sip-phone-island-live {
+/* ---------- header / navigation ---------- */
+
+.sip-phone .sip-head {
+    grid-area: head;
     display: flex;
     align-items: center;
     gap: 8px;
+    padding: 0 8px 0 20px;
+    font-size: 13px;
+    color: var(--sip-text2);
+    min-width: 0;
 }
 
-.sip-phone-island-pulse {
-    position: relative;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--sip-green);
-}
-
-.sip-phone-island-pulse::after {
-    content: "";
-    position: absolute;
-    inset: -4px;
-    border-radius: 50%;
-    border: 1.5px solid var(--sip-green);
-    opacity: 0;
-    animation: sip-phone-ping 1.8s ease-out infinite;
-}
-
-.sip-phone-island-label {
-    max-width: 84px;
+.sip-phone .sip-account {
+    min-width: 0;
     overflow: hidden;
-    color: var(--sip-green);
-    font-size: 0.68rem;
-    font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.sip-phone-status-right {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 7px;
-}
-
-.sip-phone-signal {
-    display: inline-flex;
-    align-items: flex-end;
-    gap: 2px;
-    height: 12px;
-}
-
-.sip-phone-signal i {
-    width: 3px;
-    border-radius: 1px;
-    background: rgba(255, 255, 255, 0.28);
-}
-
-.sip-phone-signal i:nth-child(1) { height: 5px; }
-.sip-phone-signal i:nth-child(2) { height: 7px; }
-.sip-phone-signal i:nth-child(3) { height: 9px; }
-.sip-phone-signal i:nth-child(4) { height: 11px; }
-
-.sip-phone-signal i.is-on {
-    background: #fff;
-}
-
-.sip-phone-carrier {
-    color: var(--sip-text-dim);
-    font-size: 0.62rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-
-.sip-phone-battery {
-    position: relative;
-    width: 23px;
-    height: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.42);
-    border-radius: 3.5px;
-}
-
-.sip-phone-battery::after {
-    content: "";
-    position: absolute;
-    top: 3px;
-    right: -3.5px;
-    width: 2px;
-    height: 5px;
-    border-radius: 0 1.5px 1.5px 0;
-    background: rgba(255, 255, 255, 0.42);
-}
-
-.sip-phone-battery i {
-    position: absolute;
-    inset: 1.5px;
-    width: 72%;
-    border-radius: 1.5px;
-    background: #fff;
-}
-
-/* ------------------------------------------------------------------ */
-/* Views + tab bar                                                     */
-/* ------------------------------------------------------------------ */
-
-.sip-phone-views {
-    position: relative;
-    z-index: 4;
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-}
-
-.sip-phone-view {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-    padding: 6px 20px 2px;
-    overflow-x: hidden;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
-    animation: sip-phone-view-in 0.3s cubic-bezier(0.3, 0.7, 0.3, 1);
-}
-
-@keyframes sip-phone-view-in {
-    from {
-        opacity: 0;
-        transform: translateY(10px) scale(0.995);
-    }
-    to {
-        opacity: 1;
-        transform: none;
-    }
-}
-
-@keyframes sip-phone-ping {
-    0% { opacity: 0.75; transform: scale(0.6); }
-    70% { opacity: 0; transform: scale(1.5); }
-    100% { opacity: 0; transform: scale(1.5); }
-}
-
-.sip-phone-view-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin: 6px 2px 12px;
-    padding: 10px 12px;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.035);
-}
-
-.sip-phone-view-header h2 {
-    min-width: 0;
-    margin: 0;
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: -.02em;
-    overflow-wrap: anywhere;
-}
-
-.sip-phone-count-badge {
-    display: inline-grid;
-    flex: 0 0 auto;
-    place-items: center;
-    min-width: 28px;
-    min-height: 24px;
-    padding: 3px 8px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 999px;
-    color: var(--sip-text-dim);
-    background: rgba(255, 255, 255, 0.055);
-    font-size: 0.68rem;
-    font-weight: 650;
-    font-variant-numeric: tabular-nums;
-}
-
-.sip-phone-tabbar {
-    position: relative;
-    z-index: 5;
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    margin: 4px 14px 0;
-    padding: 7px 6px 5px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 26px;
-    background: rgba(24, 28, 38, 0.55);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.08),
-        0 14px 34px rgba(0, 0, 0, 0.42);
-    backdrop-filter: blur(28px) saturate(1.6);
-    -webkit-backdrop-filter: blur(28px) saturate(1.6);
-}
-
-.sip-phone-tabbar button {
-    display: flex;
-    align-items: center;
-    flex-direction: column;
-    min-width: 0;
-    gap: 3px;
-    padding: 4px 0 2px;
-    border: 0;
-    border-radius: 18px;
-    color: var(--sip-text-faint);
-    background: transparent;
-    cursor: pointer;
-    transition: color 0.18s ease, background 0.18s ease, transform 0.12s ease;
-}
-
-@media (hover: hover) {
-    .sip-phone-tabbar button:hover:not(.is-active) {
-        color: var(--sip-text-dim);
-        background: rgba(255, 255, 255, 0.045);
-    }
-}
-
-.sip-phone-tabbar button:active {
-    transform: scale(0.93);
-}
-
-.sip-phone-tabbar button.is-active {
-    color: var(--sip-green);
-    background: rgba(255, 255, 255, 0.075);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 12px rgba(0, 0, 0, 0.22);
-}
-
-.sip-phone-tabbar button .sip-phone-glyph {
-    width: 22px;
-    height: 22px;
-}
-
-.sip-phone-tabbar button.is-active .sip-phone-glyph {
-    filter: drop-shadow(0 0 7px rgba(48, 209, 88, 0.55));
-}
-
-.sip-phone-tabbar button span:last-child {
-    max-width: 100%;
-    overflow: hidden;
-    font-size: 0.6rem;
-    font-weight: 650;
-    letter-spacing: 0.04em;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.sip-phone-home {
-    position: relative;
-    z-index: 5;
-    width: 128px;
-    height: 5px;
-    margin: 9px auto 8px;
-    border-radius: 3px;
-    background: rgba(255, 255, 255, 0.6);
-    box-shadow: 0 0 8px rgba(255, 255, 255, 0.16);
-}
-
-/* ------------------------------------------------------------------ */
-/* Keypad view                                                         */
-/* ------------------------------------------------------------------ */
-
-.sip-phone-view-keypad {
-    align-items: center;
-    overflow-y: auto;
-}
-
-.sip-phone-account-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin: 2px 0 12px;
-    padding: 6px 14px;
-    border: 1px solid var(--sip-card-border);
-    border-radius: 999px;
-    color: var(--sip-text-dim);
-    background: var(--sip-card);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    font-size: 0.68rem;
-    font-weight: 650;
-    letter-spacing: 0.03em;
-}
-
-.sip-phone-status-dot {
-    flex: 0 0 auto;
+.sip-phone .sip-dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--sip-text-faint);
+    background: var(--sip-ok);
+    flex: none;
 }
 
-.sip-phone-status-dot.is-ready {
-    background: var(--sip-green);
-    box-shadow: 0 0 9px rgba(48, 209, 88, 0.75);
+.sip-phone .sip-dot.is-warn {
+    background: var(--sip-warn);
 }
 
-.sip-phone-target {
-    display: grid;
-    grid-template-columns: 40px minmax(0, 1fr) 40px;
-    align-items: center;
-    width: min(100%, 300px);
-    min-height: 58px;
+.sip-phone .sip-dot.is-bad {
+    background: var(--sip-danger);
 }
 
-.sip-phone-target input {
-    width: 100%;
-    min-width: 0;
-    padding: 4px 6px;
-    border: 0;
-    color: var(--sip-text);
-    background: transparent;
-    outline: none;
-    font-size: 1.72rem;
-    font-weight: 300;
-    letter-spacing: 0.015em;
-    text-align: center;
+.sip-phone .sip-head .sip-grow {
+    flex: 1;
 }
 
-.sip-phone-target input::placeholder {
-    color: var(--sip-text-dim);
-    opacity: 1;
-    font-size: 1.15rem;
-}
-
-.sip-phone-target input:disabled {
-    color: var(--sip-text-faint);
-}
-
-.sip-phone-target button {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    margin: 0 auto;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    color: var(--sip-text-dim);
-    background: var(--sip-card);
-    cursor: pointer;
-    font-size: 1.05rem;
-    line-height: 1;
-    transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
-}
-
-.sip-phone-target button:hover:not(:disabled) {
-    color: var(--sip-text);
-    background: var(--sip-card-strong);
-}
-
-.sip-phone-target button:active:not(:disabled) {
-    transform: scale(0.9);
-}
-
-.sip-phone-target button img,
-.sip-phone-target button svg {
-    width: 15px;
-    height: 15px;
-}
-
-.sip-phone-keypad {
-    display: grid;
-    grid-template-columns: repeat(3, 74px);
-    justify-content: center;
-    gap: 13px 16px;
-    margin-top: 10px;
-}
-
-.sip-phone-keypad button {
-    display: grid;
-    place-items: center;
-    align-content: center;
-    height: 74px;
-    padding: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 50%;
-    color: var(--sip-text);
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05));
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.14),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.25),
-        0 8px 18px rgba(0, 0, 0, 0.3);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    cursor: pointer;
-    transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
-}
-
-.sip-phone-keypad button:hover:not(:disabled) {
-    border-color: rgba(255, 255, 255, 0.2);
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.08));
-}
-
-.sip-phone-keypad button:active:not(:disabled) {
-    transform: scale(0.9);
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.1));
-}
-
-.sip-phone-keypad strong {
-    font-size: 1.68rem;
-    font-weight: 350;
-    line-height: 1.05;
-}
-
-.sip-phone-keypad small {
-    min-height: 0.7rem;
-    margin-top: 1px;
-    color: var(--sip-text-dim);
-    font-size: 0.55rem;
-    font-weight: 650;
-    letter-spacing: 0.16em;
-}
-
-.sip-phone-call-row {
-    display: grid;
-    grid-template-columns: 74px 74px 74px;
-    justify-content: center;
-    align-items: center;
-    gap: 13px 16px;
-    margin-top: 12px;
-}
-
-.sip-phone-call-button {
-    display: grid;
-    place-items: center;
-    width: 68px;
-    height: 68px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    color: #04140a;
-    background: linear-gradient(180deg, #46e172, var(--sip-green-deep));
-    box-shadow:
-        0 12px 30px rgba(48, 209, 88, 0.38),
-        inset 0 1px 1px rgba(255, 255, 255, 0.45);
-    cursor: pointer;
-    transition: transform 0.1s ease, box-shadow 0.2s ease, filter 0.15s ease;
-}
-
-.sip-phone-call-button:hover:not(:disabled) {
-    filter: brightness(1.07);
-    box-shadow:
-        0 16px 38px rgba(48, 209, 88, 0.5),
-        inset 0 1px 1px rgba(255, 255, 255, 0.5);
-}
-
-.sip-phone-call-button:active:not(:disabled) {
-    transform: scale(0.92);
-}
-
-.sip-phone-call-button.is-preparing {
-    animation: sip-phone-preparing 1.25s ease-in-out infinite;
-}
-
-@keyframes sip-phone-preparing {
-    0%, 100% { box-shadow: 0 12px 30px rgba(48, 209, 88, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.45); }
-    50% { box-shadow: 0 12px 34px rgba(48, 209, 88, 0.58), inset 0 1px 1px rgba(255, 255, 255, 0.55); }
-}
-
-.sip-phone-call-button img,
-.sip-phone-call-button svg {
-    width: 29px;
-    height: 29px;
-    filter: brightness(0.18);
-}
-
-.sip-phone-call-button > span:first-child {
-    position: static;
-    width: 29px;
-    height: 29px;
-    margin: 0;
-    color: #04140a;
-}
-
-.sip-phone-call-button > span:last-child {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-}
-
-.sip-phone-backspace {
-    display: grid;
-    place-items: center;
+.sip-phone .sip-iconbtn {
     width: 44px;
     height: 44px;
-    margin: 0 auto;
-    padding: 0;
-    border: 0;
     border-radius: 50%;
-    color: var(--sip-text-dim);
-    background: transparent;
-    cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+    display: grid;
+    place-items: center;
+    color: var(--sip-text2);
+    flex: none;
+    transition: background 0.14s, color 0.14s;
 }
 
-.sip-phone-backspace:hover:not(:disabled) {
+.sip-phone .sip-iconbtn:hover {
+    background: var(--sip-raised-hi);
     color: var(--sip-text);
-    background: var(--sip-card);
 }
 
-.sip-phone-backspace:active:not(:disabled) {
-    transform: scale(0.88);
+.sip-phone .sip-nav {
+    grid-area: nav;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--sip-line);
 }
 
-.sip-phone-backspace svg {
-    width: 23px;
-    height: 23px;
-}
-
-.sip-phone-call-button:disabled,
-.sip-phone-keypad button:disabled,
-.sip-phone-target button:disabled,
-.sip-phone-backspace:disabled {
-    cursor: not-allowed;
-    opacity: 0.38;
-}
-
-.sip-phone-ready {
-    margin: 8px 0 2px;
-    color: var(--sip-text-faint);
-    font-size: 0.68rem;
-    letter-spacing: 0.03em;
-}
-
-/* ------------------------------------------------------------------ */
-/* Alert cards (blocker, error, observer, audio gate)                  */
-/* ------------------------------------------------------------------ */
-
-.sip-phone-blocker,
-.sip-phone-inline-error,
-.sip-phone-observer,
-.sip-phone-audio-gate {
-    width: min(100%, 320px);
-    margin: 0 0 12px;
-    padding: 12px 14px;
-    border: 1px solid rgba(255, 69, 58, 0.35);
-    border-radius: 16px;
-    color: var(--sip-text);
-    background: rgba(255, 69, 58, 0.12);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    box-sizing: border-box;
-    font-size: 0.72rem;
-    line-height: 1.5;
-    text-align: left;
-}
-
-.sip-phone-audio-gate {
+/* the label is a bare text node: it wraps inside its column */
+.sip-phone .sip-nav button {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    border-color: rgba(48, 209, 88, 0.4);
-    background: rgba(48, 209, 88, 0.12);
-}
-
-.sip-phone-audio-gate button {
-    flex: 0 0 auto;
-    min-height: 34px;
-    padding: 7px 13px;
-    border: 1px solid rgba(48, 209, 88, 0.55);
-    border-radius: 999px;
-    color: var(--sip-text);
-    background: rgba(48, 209, 88, 0.2);
-    cursor: pointer;
-}
-
-.sip-phone-audio-gate button:hover {
-    border-color: var(--sip-green);
-}
-
-.sip-phone-audio-gate button:focus-visible {
-    border-color: var(--sip-green);
-    outline: 2px solid var(--sip-accent);
-    outline-offset: 2px;
-}
-
-.sip-phone-blocker strong,
-.sip-phone-blocker span {
-    display: block;
-}
-
-.sip-phone-blocker span {
-    margin-top: 4px;
-    color: var(--sip-text-dim);
-}
-
-.sip-phone-blocker a {
-    display: inline-block;
-    margin-top: 8px;
-    color: var(--sip-accent);
-}
-
-/* ------------------------------------------------------------------ */
-/* Favorites + recents                                                 */
-/* ------------------------------------------------------------------ */
-
-.sip-phone-avatar {
-    display: grid;
-    flex: 0 0 auto;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    color: #fff;
-    background:
-        linear-gradient(160deg,
-            hsl(var(--sip-hue, 200) 62% 52%),
-            hsl(var(--sip-hue, 200) 58% 36%));
-    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25);
-    font-size: 0.95rem;
-    font-weight: 650;
-}
-
-.sip-phone-favorite-list,
-.sip-phone-contact-list {
-    display: grid;
+    justify-content: center;
     gap: 4px;
-}
-
-.sip-phone-favorite-list > p,
-.sip-phone-contact-list > p,
-.sip-phone-history-empty {
-    margin: 18px 4px;
-    color: var(--sip-text-dim);
-    font-size: 0.76rem;
-    line-height: 1.6;
+    padding: 0 4px;
+    font-size: 12px;
+    line-height: 1.15;
     text-align: center;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    color: var(--sip-text2);
+    position: relative;
 }
 
-.sip-phone-empty-state {
-    display: grid;
-    justify-items: center;
-    gap: 8px;
-    margin: 18px 4px;
-    padding: 22px 16px;
-    border: 1px solid rgba(255, 255, 255, 0.055);
-    border-radius: 18px;
-    color: var(--sip-text-dim);
-    background: rgba(255, 255, 255, 0.025);
-    text-align: center;
-}
-
-.sip-phone-empty-icon {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    margin-bottom: 2px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 50%;
-    color: var(--sip-text-dim);
-    background: rgba(255, 255, 255, 0.045);
-}
-
-.sip-phone-empty-icon img,
-.sip-phone-empty-icon svg {
-    width: 22px;
-    height: 22px;
-}
-
-.sip-phone-empty-state strong {
-    color: var(--sip-text);
-    font-size: 0.84rem;
+.sip-phone .sip-nav button[aria-current="page"] {
+    color: var(--sip-accent-text);
     font-weight: 600;
 }
 
-.sip-phone-empty-state p {
-    max-width: 250px;
-    margin: 0;
-    font-size: 0.74rem;
-    line-height: 1.55;
+.sip-phone .sip-nav button .sip-badge {
+    position: absolute;
+    top: 9px;
+    left: calc(50% + 6px);
+    min-width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--sip-danger);
 }
 
-.sip-phone-empty-state button,
-.sip-phone-contact-notice button {
-    min-height: 36px;
-    padding: 7px 14px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 999px;
-    color: var(--sip-text);
-    background: rgba(255, 255, 255, 0.07);
-    cursor: pointer;
-    font: inherit;
-    font-size: 0.72rem;
-}
+/* ---------- dial ---------- */
 
-.sip-phone-contact-notice {
+.sip-phone .sip-dial {
+    grid-area: main;
+    min-height: 0;
     display: flex;
-    align-items: center;
-    gap: 9px;
-    margin: 0 0 10px;
-    padding: 10px 12px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 14px;
-    color: var(--sip-text-dim);
-    background: rgba(255, 255, 255, 0.04);
-    font-size: 0.72rem;
-    line-height: 1.45;
-}
-
-.sip-phone-contact-notice.is-error {
-    justify-content: space-between;
-    border-color: rgba(255, 69, 58, 0.32);
-    background: rgba(255, 69, 58, 0.1);
-}
-
-.sip-phone-spinner {
-    width: 15px;
-    height: 15px;
-    flex: 0 0 auto;
-    border: 2px solid rgba(255, 255, 255, 0.16);
-    border-top-color: var(--sip-green);
-    border-radius: 50%;
-    animation: sip-phone-spin 0.8s linear infinite;
-}
-
-@keyframes sip-phone-spin {
-    to { transform: rotate(360deg); }
-}
-
-.sip-phone-favorite-list button,
-.sip-phone-contact-list button {
-    display: grid;
-    grid-template-columns: 42px minmax(0, 1fr) 30px;
-    align-items: center;
-    gap: 12px;
+    flex-direction: column;
+    padding: 4px 20px 16px;
     width: 100%;
-    padding: 8px 10px;
-    border: 0;
-    border-radius: 16px;
-    color: inherit;
-    background: transparent;
-    text-align: left;
-    cursor: pointer;
-    transition: background 0.15s ease, transform 0.12s ease;
+    max-width: 420px;
+    justify-self: center;
 }
 
-.sip-phone-favorite-list button:hover,
-.sip-phone-contact-list button:hover {
-    background: var(--sip-card);
+.sip-phone .sip-favs {
+    --fl: 0px;
+    --fr: 0px;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    flex: none;
+    padding: 4px 2px 2px;
+    margin: 0 -2px;
+    -webkit-mask: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+    mask: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
 }
 
-.sip-phone-favorite-list button:active,
-.sip-phone-contact-list button:active {
-    transform: scale(0.98);
+.sip-phone .sip-favs.is-more-r {
+    --fr: 40px;
 }
 
-.sip-phone-favorite-list button > span:last-child,
-.sip-phone-contact-list button > span:last-child {
+.sip-phone .sip-favs.is-more-l {
+    --fl: 40px;
+}
+
+.sip-phone .sip-fav {
+    /* gives way a little, so that six tiles fit beside a thick window border */
+    width: 56px;
+    min-width: 53px;
+    flex: 0 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--sip-text2);
+    border-radius: 12px;
+}
+
+.sip-phone .sip-fav .sip-av {
+    width: 52px;
+    height: 52px;
+    font-size: 16px;
+    transition: transform 0.16s;
+}
+
+.sip-phone .sip-fav:hover .sip-av {
+    transform: scale(1.06);
+}
+
+.sip-phone .sip-fav:hover {
+    color: var(--sip-text);
+}
+
+.sip-phone .sip-fav span.sip-n {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sip-phone .sip-fav .sip-add {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 1.5px dashed var(--sip-edge);
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    color: var(--sip-green);
-    background: rgba(48, 209, 88, 0.14);
 }
 
-.sip-phone-favorite-list button > span:last-child img,
-.sip-phone-favorite-list button > span:last-child svg,
-.sip-phone-contact-list button > span:last-child img,
-.sip-phone-contact-list button > span:last-child svg {
+.sip-phone .sip-spring {
+    flex: 1 1 0;
+    min-height: 4px;
+}
+
+.sip-phone .is-ghost {
+    visibility: hidden;
+}
+
+.sip-phone .sip-number {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    box-shadow: none;
+    text-align: center;
+    text-overflow: ellipsis;
+    font-size: 34px;
+    font-weight: 300;
+    height: 46px;
+    outline: none;
+    caret-color: var(--sip-accent);
+}
+
+.sip-phone .sip-number::placeholder {
+    color: var(--sip-text2);
+    font-size: 24px;
+    opacity: 1;
+}
+
+.sip-phone .sip-number.is-s1 {
+    font-size: 28px;
+}
+
+.sip-phone .sip-number.is-s2 {
+    font-size: 22px;
+}
+
+.sip-phone .sip-number.is-s3 {
+    font-size: 17px;
+}
+
+/* the tone thread is the focus mark; the doubled class outranks the themes' input focus rings */
+.sip-phone.sip-phone .sip-dial .sip-number:focus-visible {
+    outline: 0;
+    box-shadow: none;
+}
+
+.sip-phone .sip-thread {
+    flex: none;
+    display: block;
+    width: 100%;
+    height: 28px;
+}
+
+.sip-phone .sip-matches {
+    flex: none;
+    height: 52px;
+    margin: 8px 0 2px;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+
+.sip-phone .sip-match {
+    flex: 0 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 12px 0 8px;
+    border-radius: 24px;
+    border: 1px solid var(--sip-line);
+    text-align: left;
+    transition: background 0.14s;
+}
+
+.sip-phone .sip-match:hover {
+    background: var(--sip-raised-hi);
+}
+
+.sip-phone .sip-match.is-pre {
+    background: var(--sip-raised);
+    border-color: var(--sip-line-hi);
+    box-shadow: var(--sip-lift);
+}
+
+.sip-phone .sip-matches .sip-hint {
+    align-self: center;
+    min-width: 0;
+    font-size: 12px;
+    color: var(--sip-text2);
+    text-align: center;
+    text-wrap: balance;
+}
+
+/* the small text button behind a blocked dial reason: 44 px high without opening up the line */
+.sip-phone .sip-matches .sip-hint .sip-link {
+    display: inline-block;
+    min-width: 44px;
+    margin: -14px 0;
+    padding: 14px 4px;
+    line-height: 16px;
+    color: var(--sip-accent-text);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.sip-phone .sip-match .sip-av {
+    width: 34px;
+    height: 34px;
+    font-size: 12px;
+}
+
+.sip-phone .sip-match .sip-t {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+}
+
+.sip-phone .sip-match .sip-t b,
+.sip-phone .sip-match .sip-t small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 400;
+}
+
+.sip-phone .sip-match .sip-t b {
+    font-size: 13px;
+}
+
+.sip-phone .sip-match .sip-t small {
+    font-size: 12px;
+    color: var(--sip-text2);
+}
+
+.sip-phone .sip-match mark {
+    background: none;
+    color: var(--sip-accent-text);
+    font-weight: 700;
+}
+
+.sip-phone .sip-matches.is-n3 .sip-match {
+    flex: 1 1 0;
+    padding-right: 8px;
+    gap: 8px;
+}
+
+.sip-phone .sip-matches.is-n3 .sip-match .sip-av {
+    width: 30px;
+    height: 30px;
+    font-size: 11px;
+}
+
+.sip-phone .sip-pad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    flex: none;
+}
+
+.sip-phone .sip-key {
+    position: relative;
+    height: 60px;
+    border-radius: var(--sip-r-key);
+    background: var(--sip-raised);
+    border: 1px solid var(--sip-edge);
+    box-shadow: var(--sip-lift);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    transition: transform 0.14s, border-color 0.14s;
+}
+
+.sip-phone .sip-key:hover {
+    border-color: var(--sip-line-hi);
+    background: var(--sip-raised-hi);
+}
+
+.sip-phone .sip-key b {
+    font-size: 27px;
+    font-weight: 400;
+    line-height: 1.05;
+}
+
+.sip-phone .sip-key.is-plain b {
+    display: grid;
+    place-items: center;
+    height: 30px;
+}
+
+.sip-phone .sip-key .sip-i.sip-star6 {
+    width: 24px;
+    height: 24px;
+}
+
+.sip-phone .sip-key small {
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    color: var(--sip-text2);
+    height: 13px;
+    line-height: 13px;
+    padding-left: 0.16em;
+}
+
+.sip-phone .sip-key::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(90px circle at var(--x, 50%) var(--y, 50%), color-mix(in srgb, var(--sip-accent) 55%, transparent), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.32s;
+    pointer-events: none;
+}
+
+.sip-phone .sip-key.is-down {
+    transform: scale(0.97);
+}
+
+.sip-phone .sip-key.is-down::after {
+    opacity: 1;
+    transition: none;
+}
+
+.sip-phone .sip-actions {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    justify-items: center;
+    margin-top: 16px;
+    gap: 12px;
+}
+
+.sip-phone .sip-callbtn {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--sip-green);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    transition: background 0.14s, transform 0.14s;
+}
+
+.sip-phone .sip-callbtn:hover:not(:disabled) {
+    background: var(--sip-green-hi);
+}
+
+.sip-phone .sip-callbtn:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+.sip-phone .sip-callbtn .sip-i {
+    width: 28px;
+    height: 28px;
+}
+
+/* not allowed to call: the button stays focusable and says why when pressed */
+.sip-phone .sip-callbtn[aria-disabled="true"] {
+    opacity: 0.4;
+}
+
+.sip-phone .sip-callbtn[aria-busy="true"] {
+    opacity: 0.7;
+    cursor: progress;
+}
+
+.sip-phone .sip-actions .sip-iconbtn {
+    width: 52px;
+    height: 52px;
+}
+
+.sip-phone .sip-actions .sip-iconbtn .sip-i {
+    width: 24px;
+    height: 24px;
+}
+
+.sip-phone .sip-iconbtn.is-on {
+    color: var(--sip-star);
+}
+
+/* ---------- list pane ---------- */
+
+.sip-phone .sip-list {
+    grid-area: main;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.sip-phone .sip-seg {
+    display: none;
+    margin: 0 20px 4px;
+    padding: 0;
+    height: 44px;
+    flex: none;
+    position: relative;
+    isolation: isolate;
+}
+
+.sip-phone .sip-seg::before {
+    content: "";
+    position: absolute;
+    inset: 2px 0;
+    border-radius: 20px;
+    background: var(--sip-raised);
+    border: 1px solid var(--sip-line-hi);
+    z-index: -1;
+}
+
+.sip-phone .sip-seg button {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    padding: 0 8px;
+    font-size: 13px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    color: var(--sip-text2);
+    position: relative;
+    isolation: isolate;
+}
+
+.sip-phone .sip-seg button[aria-selected="true"] {
+    color: var(--sip-text);
+    font-weight: 600;
+}
+
+.sip-phone .sip-seg button[aria-selected="true"]::before {
+    content: "";
+    position: absolute;
+    inset: 6px 4px;
+    border-radius: 16px;
+    background: var(--sip-raised-hi);
+    border: 1px solid var(--sip-line-hi);
+    z-index: -1;
+}
+
+.sip-phone .sip-search {
+    --sip-clear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round'%3E%3Cpath d='m6.500 6.500 11 11m0-11-11 11'/%3E%3C/svg%3E");
+    margin: 4px 20px 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 12px;
+    border-radius: 22px;
+    background: var(--sip-raised);
+    border: 1px solid var(--sip-edge);
+    box-shadow: var(--sip-lift);
+    color: var(--sip-text2);
+    flex: none;
+}
+
+.sip-phone .sip-search:focus-within {
+    border-color: var(--sip-focus);
+    box-shadow: 0 0 0 1px var(--sip-focus);
+}
+
+.sip-phone .sip-search .sip-i {
+    width: 18px;
+    height: 18px;
+}
+
+.sip-phone .sip-search input {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    outline: 0;
+    color: var(--sip-text);
+    font-size: 14px;
+}
+
+/* the whole field carries the focus ring */
+.sip-phone.sip-phone .sip-search input:focus-visible {
+    outline: 0;
+    box-shadow: none;
+}
+
+.sip-phone .sip-search input::placeholder {
+    color: var(--sip-text2);
+    opacity: 1;
+}
+
+/* a thin line X like the phone's other icons, instead of the browser's heavy one */
+.sip-phone .sip-search input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    margin: 0 -6px 0 4px;
+    background: currentColor;
+    opacity: 0.7;
+    cursor: pointer;
+    -webkit-mask: var(--sip-clear) center / 18px 18px no-repeat;
+    mask: var(--sip-clear) center / 18px 18px no-repeat;
+}
+
+.sip-phone .sip-search input::-webkit-search-cancel-button:hover {
+    opacity: 1;
+}
+
+/* the shortcut has done its work once the field is in use */
+.sip-phone .sip-search input:is(:focus, :not(:placeholder-shown)) ~ kbd {
+    display: none;
+}
+
+.sip-phone .sip-search kbd {
+    font: 12px var(--vd-font-ui, system-ui, sans-serif);
+    color: inherit;
+    background: none;
+    border: 1px solid var(--sip-line-hi);
+    border-radius: 5px;
+    box-shadow: none;
+    padding: 0 8px;
+}
+
+.sip-phone .sip-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    padding: 0 20px;
+    flex: none;
+}
+
+.sip-phone .sip-chip {
+    height: 44px;
+    max-width: 100%;
+    padding: 0 16px;
+    font-size: 13px;
+    white-space: nowrap;
+    color: var(--sip-text2);
+    position: relative;
+    isolation: isolate;
+}
+
+.sip-phone .sip-chip::before {
+    content: "";
+    position: absolute;
+    inset: 6px 0;
+    border-radius: 16px;
+    border: 1px solid var(--sip-edge);
+    z-index: -1;
+}
+
+.sip-phone .sip-chip[aria-pressed="true"] {
+    color: var(--sip-ground);
+    font-weight: 600;
+}
+
+.sip-phone .sip-chip[aria-pressed="true"]::before {
+    background: var(--sip-text);
+    border-color: var(--sip-text);
+}
+
+.sip-phone .sip-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 8px 32px;
+    -webkit-mask: linear-gradient(#000 calc(100% - 40px), transparent);
+    mask: linear-gradient(#000 calc(100% - 40px), transparent);
+}
+
+.sip-phone .sip-group {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--sip-ground, var(--vd-mat-canvas-color));
+    padding: 12px 12px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sip-text2);
+    letter-spacing: 0.04em;
+}
+
+.sip-phone .sip-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    border-radius: var(--sip-r-card);
+    min-height: 58px;
+    cursor: pointer;
+    transition: background 0.14s;
+}
+
+.sip-phone .sip-item:hover,
+.sip-phone .sip-item:focus-within {
+    background: var(--sip-raised);
+}
+
+.sip-phone .sip-item .sip-mid {
+    flex: 1;
+    min-width: 0;
+}
+
+.sip-phone .sip-item .sip-name {
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+    background: none;
+    border: 0;
+    text-align: left;
+    width: 100%;
+}
+
+.sip-phone .sip-item .sip-name i {
+    font-style: normal;
+    color: var(--sip-text2);
+    font-weight: 400;
+    margin-left: 4px;
+}
+
+.sip-phone .sip-item .sip-facts {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--sip-text2);
+    margin-top: 2px;
+}
+
+.sip-phone .sip-item .sip-facts .sip-r {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.sip-phone .sip-item .sip-facts .sip-i {
     width: 14px;
     height: 14px;
 }
 
-.sip-phone-favorite-list strong,
-.sip-phone-contact-list strong {
-    display: block;
-    overflow: hidden;
-    font-size: 0.86rem;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+.sip-phone .sip-item.is-missed .sip-name,
+.sip-phone .sip-item.is-missed .sip-facts .sip-r {
+    color: var(--sip-danger-text);
 }
 
-.sip-phone-favorite-list small,
-.sip-phone-contact-list small {
-    display: block;
-    margin-top: 2px;
-    overflow: hidden;
-    color: var(--sip-text-dim);
-    font-size: 0.68rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+.sip-phone .sip-item .sip-time {
+    font-size: 12px;
+    color: var(--sip-text2);
+    flex: none;
+    transition: opacity 0.14s;
 }
 
-.sip-phone-contact-search {
-    width: 100%;
-    margin: 0 0 8px;
-    padding: 8px 12px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 12px;
-    color: inherit;
-    background: var(--sip-card);
-    font-size: 0.78rem;
-    outline: none;
-}
-
-.sip-phone-contact-search:focus {
-    border-color: rgba(48, 209, 88, 0.5);
-}
-
-.sip-phone-contact-search:disabled {
-    opacity: 0.5;
-}
-
-.sip-phone-history-list {
-    display: grid;
-}
-
-.sip-phone-history-item {
-    padding: 4px 0;
-}
-
-.sip-phone-history-item + .sip-phone-history-item {
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.sip-phone-history-main {
-    display: grid;
-    grid-template-columns: 42px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    padding: 7px 6px;
-    border: 0;
-    border-radius: 14px;
-    color: inherit;
-    background: transparent;
-    text-align: left;
-    cursor: pointer;
-    transition: background 0.15s ease;
-}
-
-.sip-phone-history-main:hover {
-    background: var(--sip-card);
-}
-
-.sip-phone-history-icon {
+.sip-phone .sip-item .sip-tools {
     position: absolute;
-    right: -2px;
-    bottom: -2px;
-    display: grid;
-    place-items: center;
-    width: 17px;
-    height: 17px;
-    border-radius: 50%;
-    background: #14181f;
-    color: var(--sip-text-dim);
-    box-shadow: 0 0 0 2px var(--sip-screen-bg);
-}
-
-.sip-phone-history-icon img,
-.sip-phone-history-icon svg {
-    width: 9px;
-    height: 9px;
-}
-
-.sip-phone-avatar-wrap {
-    position: relative;
-}
-
-.sip-phone-history-item.is-outbound .sip-phone-history-icon {
-    color: var(--sip-accent);
-}
-
-.sip-phone-history-item.is-inbound .sip-phone-history-icon {
-    color: var(--sip-green);
-}
-
-.sip-phone-history-main strong,
-.sip-phone-history-main small {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.sip-phone-history-main strong {
-    font-size: 0.84rem;
-    font-weight: 600;
-}
-
-.sip-phone-history-main small,
-.sip-phone-history-main time,
-.sip-phone-history-item > div > small {
-    color: var(--sip-text-dim);
-    font-size: 0.66rem;
-}
-
-.sip-phone-history-main time {
-    padding-right: 4px;
-    font-variant-numeric: tabular-nums;
-}
-
-.sip-phone-history-item > div {
+    right: 8px;
+    top: 50%;
+    margin-top: -24px;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin: 2px 8px 4px 60px;
-}
-
-.sip-phone-history-item > div button {
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    color: var(--sip-text-dim);
-    background: transparent;
-    cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
-}
-
-.sip-phone-history-item > div button:hover {
-    color: var(--sip-text);
-    background: var(--sip-card-strong);
-}
-
-.sip-phone-history-item > div img,
-.sip-phone-history-item > div svg {
-    width: 13px;
-    height: 13px;
-}
-
-/* ------------------------------------------------------------------ */
-/* Settings view                                                       */
-/* ------------------------------------------------------------------ */
-
-.sip-phone-card {
-    margin: 0 0 14px;
-    padding: 16px;
-    border: 1px solid var(--sip-card-border);
-    border-radius: 16px;
-    background: var(--sip-card);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 8px 22px rgba(0, 0, 0, 0.14);
-}
-
-.sip-phone-card h3 {
-    margin: 0 0 10px;
-    color: var(--sip-text-faint);
-    font-size: 0.64rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-}
-
-.sip-phone-account-row {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 12px;
-}
-
-.sip-phone-account-row strong,
-.sip-phone-account-row small {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.sip-phone-account-row strong {
-    font-size: 0.9rem;
-}
-
-.sip-phone-account-row small {
-    margin-top: 3px;
-    color: var(--sip-text-dim);
-    font-size: 0.7rem;
-}
-
-.sip-phone-row {
-    display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    align-items: center;
-    gap: 11px;
-    padding: 9px 0;
-}
-
-.sip-phone-row + .sip-phone-row {
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.sip-phone-device-icon {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 9px;
-    color: #fff;
-    background: linear-gradient(160deg, rgba(49, 199, 189, 0.75), rgba(23, 120, 112, 0.75));
-}
-
-.sip-phone-device-icon img,
-.sip-phone-device-icon svg {
-    width: 16px;
-    height: 16px;
-}
-
-.sip-phone-row strong,
-.sip-phone-row small {
-    display: block;
-}
-
-.sip-phone-row strong {
-    font-size: 0.78rem;
-    font-weight: 600;
-}
-
-.sip-phone-row small {
-    margin-top: 2px;
-    color: var(--sip-text-dim);
-    font-size: 0.67rem;
-}
-
-.sip-phone-row select {
-    width: 100%;
-    margin-top: 6px;
-    padding: 7px 10px;
-    border: 1px solid var(--sip-card-border);
-    border-radius: 11px;
-    color: var(--sip-text);
-    background: rgba(255, 255, 255, 0.08);
-    font-size: 0.72rem;
-}
-
-.sip-phone-row select option {
-    color: #101318;
-}
-
-.sip-phone-ringtone > span:last-child {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.sip-phone-ringtone input {
-    position: relative;
-    width: 46px;
-    height: 28px;
-    margin: 0;
-    border: 0;
-    border-radius: 14px;
-    outline: 0;
-    background: rgba(255, 255, 255, 0.2);
-    cursor: pointer;
-    transition: background 0.2s ease;
-    appearance: none;
-    -webkit-appearance: none;
-}
-
-.sip-phone-ringtone input::after {
-    content: "";
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-    transition: transform 0.2s cubic-bezier(0.3, 0.7, 0.3, 1);
-}
-
-.sip-phone-ringtone input:checked {
-    background: var(--sip-green);
-}
-
-.sip-phone-ringtone input:checked::after {
-    transform: translateX(18px);
-}
-
-.sip-phone-settings-link {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 4px 2px;
-    color: var(--sip-accent);
-    font-size: 0.76rem;
-    font-weight: 600;
-    text-decoration: none;
-}
-
-.sip-phone-settings-link img,
-.sip-phone-settings-link svg {
-    width: 16px;
-    height: 16px;
-}
-
-.sip-phone-settings-link:hover {
-    text-decoration: underline;
-}
-
-/* ------------------------------------------------------------------ */
-/* Active call                                                         */
-/* ------------------------------------------------------------------ */
-
-.sip-phone-active-call {
-    position: relative;
-    z-index: 4;
-    display: flex;
-    align-items: center;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-    padding: 26px 22px 18px;
-    overflow-x: hidden;
-    overflow-y: auto;
-    text-align: center;
-    animation: sip-phone-view-in 0.34s cubic-bezier(0.3, 0.7, 0.3, 1);
-}
-
-.sip-phone-call-avatar {
-    display: grid;
-    place-items: center;
-    width: 108px;
-    height: 108px;
-    margin-top: 6px;
-    border-radius: 50%;
-    color: #fff;
-    background:
-        linear-gradient(160deg,
-            hsl(var(--sip-hue, 200) 60% 50%),
-            hsl(var(--sip-hue, 200) 55% 32%));
-    box-shadow:
-        0 0 0 5px rgba(255, 255, 255, 0.05),
-        0 18px 44px hsl(var(--sip-hue, 200) 60% 40% / 0.4),
-        inset 0 2px 2px rgba(255, 255, 255, 0.28);
-    font-size: 2.5rem;
-    font-weight: 500;
-}
-
-.sip-phone-call-avatar img,
-.sip-phone-call-avatar svg {
-    width: 44px;
-    height: 44px;
-}
-
-.sip-phone.is-ringing .sip-phone-call-avatar {
-    animation: sip-phone-avatar-breathe 2.2s ease-in-out infinite;
-}
-
-@keyframes sip-phone-avatar-breathe {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.045); }
-}
-
-.sip-phone-active-call > p {
-    margin: 20px 0 6px;
-    max-width: 100%;
-    color: var(--sip-green);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    overflow-wrap: anywhere;
-    text-transform: uppercase;
-}
-
-/* Long names or raw SIP URIs must wrap inside the screen instead of
-   bleeding past the device edges (notably in the scaled desktop gadget). */
-.sip-phone-active-call > h1 {
-    margin: 0;
-    max-width: 100%;
-    font-size: 1.85rem;
-    font-weight: 350;
-    letter-spacing: -0.02em;
-    overflow-wrap: anywhere;
-}
-
-.sip-phone-active-call > span {
-    margin-top: 6px;
-    max-width: 100%;
-    color: var(--sip-text-dim);
-    font-size: 0.8rem;
-    overflow-wrap: anywhere;
-}
-
-.sip-phone-active-call > time {
-    margin-top: 12px;
-    color: var(--sip-text-dim);
-    font-size: 1rem;
-    font-variant-numeric: tabular-nums;
-}
-
-.sip-phone-call-controls {
-    display: flex;
-    gap: 22px;
-    min-inline-size: 0;
-    margin: 26px 0 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-}
-
-.sip-phone-call-controls button {
-    display: grid;
-    place-items: center;
-    width: 84px;
-    min-height: 84px;
-    padding: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 50%;
-    color: var(--sip-text);
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.045));
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
-    cursor: pointer;
-    transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
-}
-
-@media (hover: hover) {
-    .sip-phone-call-controls button:hover:not(:disabled) {
-        border-color: rgba(255, 255, 255, 0.2);
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.065));
-    }
-}
-
-.sip-phone-call-controls button:active:not(:disabled) {
-    transform: scale(0.9);
-}
-
-.sip-phone-call-controls button:disabled {
-    cursor: not-allowed;
-    opacity: 0.42;
-}
-
-.sip-phone-call-controls button.is-active {
-    border-color: rgba(255, 255, 255, 0.6);
-    color: #0b0e14;
-    background: linear-gradient(180deg, #fff, #d7dce4);
-}
-
-.sip-phone-call-controls button.is-active > span:last-child {
-    color: #0b0e14;
-}
-
-.sip-phone-call-controls img,
-.sip-phone-call-controls svg {
-    width: 22px;
-    height: 22px;
-}
-
-.sip-phone-call-controls button > span:last-child {
-    margin-top: 4px;
-    max-width: 80px;
-    color: var(--sip-text-dim);
-    font-size: 0.6rem;
-    font-weight: 650;
-    letter-spacing: 0.03em;
-    line-height: 1.25;
-    overflow-wrap: anywhere;
-    hyphens: auto;
-}
-
-.sip-phone-call-controls .sip-phone-glyph {
-    margin: 0;
-}
-
-.sip-phone-volume {
-    display: grid;
-    grid-template-columns: auto minmax(120px, 200px);
-    align-items: center;
-    gap: 13px;
-    margin-top: 22px;
-    color: var(--sip-text-dim);
-    font-size: 0.68rem;
-}
-
-.sip-phone-volume > span {
-    max-width: 100%;
-    overflow-wrap: anywhere;
-    hyphens: auto;
-}
-
-.sip-phone-volume input {
-    accent-color: var(--sip-green);
-}
-
-.sip-phone-active-keypad {
-    margin-top: 10px;
-}
-
-.sip-phone-keypad.is-compact {
-    grid-template-columns: repeat(3, 60px);
-    gap: 9px 11px;
-}
-
-.sip-phone-keypad.is-compact button {
-    height: 60px;
-}
-
-.sip-phone-keypad.is-compact strong {
-    font-size: 1.28rem;
-}
-
-.sip-phone-hangup {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 68px;
-    height: 68px;
-    margin-top: 26px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    color: #fff;
-    background: linear-gradient(180deg, #ff6a60, var(--sip-red-deep));
-    box-shadow:
-        0 12px 30px rgba(255, 69, 58, 0.4),
-        inset 0 1px 1px rgba(255, 255, 255, 0.4);
-    cursor: pointer;
-    transition: transform 0.1s ease, filter 0.15s ease;
-}
-
-.sip-phone-hangup:hover:not(:disabled) {
-    filter: brightness(1.07);
-}
-
-.sip-phone-hangup:active:not(:disabled) {
-    transform: scale(0.92);
-}
-
-.sip-phone-hangup:disabled {
-    cursor: not-allowed;
-    opacity: 0.45;
-}
-
-.sip-phone-hangup img,
-.sip-phone-hangup svg {
-    width: 27px;
-    height: 27px;
-    filter: brightness(0) invert(1);
-    transform: rotate(135deg);
-}
-
-.sip-phone-hangup > span:last-child {
-    position: absolute;
-    top: calc(100% + 9px);
-    left: 50%;
-    color: var(--sip-text);
-    font-size: 0.72rem;
-    font-weight: 600;
-    white-space: nowrap;
-    transform: translateX(-50%);
-}
-
-.sip-phone-call-actions {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    width: min(100%, 250px);
-    margin-top: auto;
-    margin-bottom: 30px;
-}
-
-.sip-phone-call-action {
-    display: grid;
-    justify-items: center;
-    gap: 9px;
-    border: 0;
-    color: var(--sip-text);
-    background: transparent;
-    cursor: pointer;
-}
-
-.sip-phone-call-action > span:first-child {
-    display: grid;
-    place-items: center;
-    width: 68px;
-    height: 68px;
-    border-radius: 50%;
-    box-shadow:
-        0 12px 30px rgba(0, 0, 0, 0.4),
-        inset 0 1px 1px rgba(255, 255, 255, 0.4);
-    transition: transform 0.1s ease, filter 0.15s ease;
-}
-
-.sip-phone-call-action:active > span:first-child {
-    transform: scale(0.9);
-}
-
-.sip-phone-call-action > span:last-child {
-    max-width: 84px;
-    font-size: 0.72rem;
-    font-weight: 600;
-    line-height: 1.25;
-    overflow-wrap: anywhere;
-    hyphens: auto;
-}
-
-.sip-phone-call-action img,
-.sip-phone-call-action svg {
-    width: 27px;
-    height: 27px;
-    filter: brightness(0) invert(1);
-}
-
-.sip-phone-answer > span:first-child {
-    position: relative;
-    background: linear-gradient(180deg, #46e172, var(--sip-green-deep));
-    box-shadow:
-        0 12px 30px rgba(48, 209, 88, 0.42),
-        inset 0 1px 1px rgba(255, 255, 255, 0.45);
-}
-
-.sip-phone-answer > span:first-child::after {
-    content: "";
-    position: absolute;
-    inset: -7px;
-    border: 1.5px solid rgba(48, 209, 88, 0.65);
-    border-radius: 50%;
+    gap: 2px;
     opacity: 0;
-    animation: sip-phone-ping 1.7s ease-out infinite;
-}
-
-.sip-phone-decline > span:first-child {
-    background: linear-gradient(180deg, #ff6a60, var(--sip-red-deep));
-    box-shadow:
-        0 12px 30px rgba(255, 69, 58, 0.42),
-        inset 0 1px 1px rgba(255, 255, 255, 0.4);
-}
-
-.sip-phone-decline img,
-.sip-phone-decline svg {
-    transform: rotate(135deg);
-}
-
-/* ------------------------------------------------------------------ */
-/* Compact heights                                                     */
-/* ------------------------------------------------------------------ */
-
-/* The phone measures itself instead of the browser viewport: the full
-   keypad needs ~715px of phone height, the compact one ~660px. Below that
-   the compact keys keep the call button reachable without scrolling. */
-@container sip-phone (max-height: 715px) {
-    .sip-phone-keypad {
-        grid-template-columns: repeat(3, 64px);
-        gap: 10px 14px;
-    }
-
-    .sip-phone-keypad button {
-        height: 64px;
-    }
-
-    .sip-phone-keypad strong {
-        font-size: 1.42rem;
-    }
-
-    .sip-phone-call-row {
-        grid-template-columns: 64px 64px 64px;
-        margin-top: 12px;
-    }
-
-    .sip-phone-call-button,
-    .sip-phone-hangup {
-        width: 60px;
-        height: 60px;
-    }
-
-    .sip-phone-call-avatar {
-        width: 88px;
-        height: 88px;
-        font-size: 2rem;
-    }
-
-    .sip-phone-statusbar {
-        padding-top: 12px;
-    }
-}
-
-@container sip-phone (max-height: 659px) {
-    .sip-phone-keypad {
-        grid-template-columns: repeat(3, 56px);
-        gap: 8px 12px;
-        margin-top: 6px;
-    }
-
-    .sip-phone-keypad button {
-        height: 56px;
-    }
-
-    .sip-phone-keypad small {
-        display: none;
-    }
-
-    .sip-phone-target {
-        min-height: 46px;
-    }
-
-    .sip-phone-target input {
-        font-size: 1.35rem;
-    }
-
-    .sip-phone-call-row {
-        grid-template-columns: 56px 56px 56px;
-        margin-top: 9px;
-    }
-
-    .sip-phone-call-button,
-    .sip-phone-hangup {
-        width: 52px;
-        height: 52px;
-    }
-
-    .sip-phone-account-pill {
-        margin-bottom: 6px;
-    }
-
-    .sip-phone-call-avatar {
-        width: 68px;
-        height: 68px;
-        font-size: 1.6rem;
-    }
-
-    .sip-phone-active-call > h1 {
-        font-size: 1.4rem;
-    }
-
-    .sip-phone-call-controls {
-        margin-top: 16px;
-    }
-
-    .sip-phone-call-controls button {
-        width: 60px;
-        min-height: 60px;
-    }
-
-    .sip-phone-hangup {
-        margin-top: 16px;
-    }
-}
-
-/* ------------------------------------------------------------------ */
-/* Frameless fallback for small windows                                */
-/* ------------------------------------------------------------------ */
-
-@media (max-width: 640px) {
-    .sip-phone::before,
-    .sip-phone::after {
-        display: none;
-    }
-
-    .sip-phone-device {
-        width: 100%;
-        height: 100%;
-        padding: 0;
-        border: 0;
-        border-radius: 0;
-        background: none;
-        box-shadow: none;
-    }
-
-    .sip-phone-hw,
-    .sip-phone-glare {
-        display: none;
-    }
-
-    /* Without a chassis the screen runs edge to edge, but it keeps rounded
-       corners so it can never poke square corners over a rounded host. */
-    .sip-phone {
-        --sip-screen-radius: 28px;
-    }
-
-    .sip-phone-screen-clip {
-        border-radius: var(--sip-screen-radius);
-    }
-
-    .sip-phone-screen {
-        border-radius: var(--sip-screen-radius);
-        box-shadow: none;
-    }
-}
-
-@media (max-width: 380px) {
-    .sip-phone-view {
-        padding: 8px 14px 4px;
-    }
-
-    .sip-phone-keypad {
-        grid-template-columns: repeat(3, 60px);
-        gap: 10px 12px;
-    }
-
-    .sip-phone-keypad button {
-        height: 60px;
-    }
-
-    .sip-phone-call-row {
-        grid-template-columns: 60px 60px 60px;
-    }
-}
-
-/* ------------------------------------------------------------------ */
-/* Floating gadget context (windowless phone on the desktop)           */
-/* ------------------------------------------------------------------ */
-
-.vd-sip-phone-gadget .sip-phone {
-    background: transparent !important;
-}
-
-/* In the desktop app window the device is scaled down so the full phone fits
-   like it does in the gadget. The scale only shapes the frame around the
-   device — the screen itself is laid out at full stage height, so nothing
-   has to be scrolled to reach the call button. */
-.vd-window[data-app-id="sip-phone"] .sip-phone {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.vd-window[data-app-id="sip-phone"] .sip-phone-device {
-    transform: scale(0.9);
-    transform-origin: center center;
-}
-
-/* ------------------------------------------------------------------ */
-/* Audio-reactive background visualization (microphone + speaker)      */
-/* ------------------------------------------------------------------ */
-
-.sip-phone-audio-viz {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     pointer-events: none;
-    z-index: 0;
-    overflow: hidden;
+    transition: opacity 0.14s;
+    background: var(--sip-raised);
+    border-radius: 22px;
 }
 
-.sip-phone-viz-ring {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(22px);
-    opacity: 0;
-    transform: scale(0.6);
-    transition: opacity 0.15s ease, transform 0.08s ease-out;
-    will-change: transform, opacity;
-}
-
-.sip-phone-viz-mic {
-    width: 260px;
-    height: 260px;
-    background:
-        radial-gradient(50% 50% at 50% 50%, rgba(48, 209, 88, 0.35), rgba(49, 199, 189, 0.15) 55%, transparent 72%);
-}
-
-.sip-phone-viz-speaker {
-    width: 340px;
-    height: 340px;
-    background:
-        radial-gradient(50% 50% at 50% 50%, rgba(84, 96, 255, 0.32), rgba(49, 199, 189, 0.12) 55%, transparent 72%);
-}
-
-.sip-phone-viz-active .sip-phone-viz-ring {
+.sip-phone .sip-item:hover .sip-tools,
+.sip-phone .sip-item:focus-within .sip-tools {
     opacity: 1;
+    pointer-events: auto;
 }
 
-.sip-phone-viz-active .sip-phone-viz-mic {
-    transform: scale(calc(0.6 + var(--sip-viz-mic, 0) * 1.1));
+.sip-phone .sip-item:hover .sip-time,
+.sip-phone .sip-item:focus-within .sip-time {
+    opacity: 0;
 }
 
-.sip-phone-viz-active .sip-phone-viz-speaker {
-    transform: scale(calc(0.6 + var(--sip-viz-speaker, 0) * 1.1));
-}
-
-/* Hide visualization when the gadget is on the desktop so the wallpaper stays clean. */
-.vd-sip-phone-gadget .sip-phone-audio-viz {
+.sip-phone .sip-item .sip-more {
     display: none;
 }
 
-/* The status bar, Dynamic Island and hardware buttons are the drag
-   handles of the gadget, like a title bar on a real window. */
-.vd-sip-phone-gadget .sip-phone-statusbar,
-.vd-sip-phone-gadget .sip-phone-island,
-.vd-sip-phone-gadget .sip-phone-hw {
-    cursor: grab;
-    touch-action: none;
+@media (hover: none) {
+    .sip-phone .sip-item .sip-tools {
+        display: none;
+    }
+
+    .sip-phone .sip-item .sip-more {
+        display: grid;
+    }
+
+    .sip-phone .sip-item:focus-within .sip-time {
+        opacity: 1;
+    }
 }
 
-.vd-sip-phone-gadget.dragging .sip-phone-statusbar,
-.vd-sip-phone-gadget.dragging .sip-phone-island,
-.vd-sip-phone-gadget.dragging .sip-phone-hw {
-    cursor: grabbing;
+.sip-phone .sip-nums {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 -8px;
 }
 
-.sip-phone :is(button, input, select, a, [data-sip-focus-key]):focus-visible {
-    outline: 2px solid var(--sip-accent);
+.sip-phone .sip-num {
+    height: 44px;
+    max-width: 100%;
+    padding: 0 12px;
+    font-size: 12px;
+    color: var(--sip-text2);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    position: relative;
+    isolation: isolate;
+}
+
+.sip-phone .sip-num::before {
+    content: "";
+    position: absolute;
+    inset: 8px 0;
+    border-radius: 14px;
+    border: 1px solid var(--sip-edge);
+    z-index: -1;
+}
+
+.sip-phone .sip-num .sip-i {
+    width: 12px;
+    height: 12px;
+}
+
+.sip-phone .sip-num:hover {
+    color: var(--sip-text);
+}
+
+.sip-phone .sip-num:hover::before {
+    border-color: var(--sip-ok);
+    background: color-mix(in srgb, var(--sip-green) 16%, transparent);
+}
+
+.sip-phone .sip-empty {
+    padding: 40px 24px;
+    text-align: center;
+    color: var(--sip-text2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.sip-phone .sip-empty b {
+    color: var(--sip-text);
+    font-weight: 600;
+}
+
+.sip-phone .sip-empty .sip-small {
+    height: 44px;
+    border-radius: 22px;
+    margin-top: 8px;
+    color: var(--sip-text);
+}
+
+/* ---------- call pane ---------- */
+
+.sip-phone .sip-call {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 20px 20px;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s linear, visibility 0s 0.25s;
+    container: sip-call / size;
+}
+
+.sip-phone .sip-call.is-open {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.25s linear 0.08s, visibility 0s;
+}
+
+.sip-phone .sip-wash {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+/* old and new cross over: what the call covers leaves while the call arrives */
+.sip-phone .sip-dial,
+.sip-phone .sip-list,
+.sip-phone .sip-nav,
+.sip-phone .sip-head {
+    transition: opacity 0.25s linear 0.08s;
+}
+
+.sip-phone .is-in-call .sip-dial {
+    opacity: 0;
+    transition: opacity 0.25s linear;
+}
+
+.sip-phone .sip-call > *:not(.sip-wash) {
+    position: relative;
+}
+
+.sip-phone .sip-topline {
+    height: 44px;
+    flex: none;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 1.15;
+    text-align: center;
+    color: var(--sip-text2);
+}
+
+.sip-phone .sip-callhead {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+}
+
+.sip-phone .sip-muteo {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(var(--p) + 30px);
+    height: calc(var(--p) + 30px);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    fill: none;
+    stroke: var(--sip-text2);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 6;
+    stroke-linecap: round;
+}
+
+.sip-phone .sip-muteo path {
+    vector-effect: non-scaling-stroke;
+}
+
+.sip-phone .sip-call.is-muted .sip-muteo {
+    opacity: 1;
+}
+
+.sip-phone .sip-call > .sip-topline {
+    z-index: 1;
+}
+
+.sip-phone .sip-who {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.sip-phone .sip-who h1 {
+    font-family: inherit;
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.2;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: -0.01em;
+    color: inherit;
+}
+
+.sip-phone .sip-call .sip-who h1.is-long {
+    font-size: 22px;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.sip-phone .sip-who .sip-nr {
+    font-size: 14px;
+    color: var(--sip-text2);
+    margin-top: 4px;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+}
+
+.sip-phone .sip-who .sip-state {
+    max-width: 100%;
+    font-size: 13px;
+    color: var(--sip-text2);
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 18px;
+}
+
+.sip-phone .sip-who .sip-state .sip-i {
+    width: 15px;
+    height: 15px;
+}
+
+.sip-phone .sip-who .sip-timer {
+    font-size: 17px;
+    font-weight: 500;
+    margin-top: 4px;
+    min-height: 23px;
+}
+
+.sip-phone .sip-call .sip-unblock {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 100%;
+    justify-content: center;
+    line-height: 1.15;
+    background: var(--sip-raised);
+    border-color: var(--sip-line-hi);
+}
+
+.sip-phone .sip-call.is-blocked .sip-unblock {
+    display: inline-flex;
+}
+
+.sip-phone .sip-call.is-blocked .sip-who .sip-state,
+.sip-phone .sip-call.is-muted .sip-who .sip-state {
+    color: var(--sip-text);
+    font-weight: 600;
+}
+
+.sip-phone .sip-grow {
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+.sip-phone .sip-grow.sip-mid {
+    display: none;
+}
+
+.sip-phone .sip-trace {
+    display: none;
+    width: 100%;
+    max-width: 380px;
+    flex: none;
+    margin-top: 32px;
+}
+
+.sip-phone .sip-trace canvas {
+    display: block;
+    width: 100%;
+    height: 88px;
+}
+
+.sip-phone .sip-trace .sip-times {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--sip-text2);
+    margin-top: 4px;
+}
+
+.sip-phone .sip-call.is-traced .sip-trace {
+    display: block;
+    animation: sip-sweep 0.6s ease-out backwards;
+}
+
+/* after a call and after a failed one: the group sits in the middle between header and buttons */
+.sip-phone .sip-call[data-phase="ended"] .sip-grow.sip-mid,
+.sip-phone .sip-call[data-phase="failed"] .sip-grow.sip-mid {
+    display: block;
+    flex-grow: 2;
+}
+
+.sip-phone .sip-call[data-phase="ended"] .sip-ends,
+.sip-phone .sip-call[data-phase="failed"] .sip-ends {
+    margin-top: 16px;
+}
+
+.sip-phone .sip-call[data-phase="ended"] .sip-aurabox,
+.sip-phone .sip-call[data-phase="failed"] .sip-aurabox {
+    --p: 96px;
+    --ah: 128px;
+}
+
+.sip-phone .sip-call .sip-aurabox .sip-av {
+    transition: width 0.2s, height 0.2s, font-size 0.2s;
+}
+
+.sip-phone .sip-ctrls {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: start;
+    width: 100%;
+    max-width: 380px;
+    margin-bottom: 20px;
+}
+
+.sip-phone .sip-ctrl {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--sip-text2);
+}
+
+.sip-phone .sip-ctrl .sip-l {
+    max-width: 100%;
+    padding: 0 2px;
+    text-align: center;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+}
+
+.sip-phone .sip-ctrl .sip-o {
+    width: 60px;
+    height: 60px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--sip-raised);
+    border: 1px solid var(--sip-edge);
+    box-shadow: var(--sip-lift);
+    display: grid;
+    place-items: center;
+    color: var(--sip-text);
+    transition: background 0.16s, color 0.16s, transform 0.14s;
+}
+
+.sip-phone .sip-ctrl .sip-o .sip-i {
+    width: 24px;
+    height: 24px;
+}
+
+.sip-phone .sip-ctrl:hover:not(:disabled) .sip-o {
+    background: var(--sip-raised-hi);
+    border-color: var(--sip-line-hi);
+}
+
+.sip-phone .sip-ctrl[aria-disabled="true"] .sip-o {
+    border-style: dashed;
+}
+
+.sip-phone .sip-ctrl[aria-disabled="true"] .sip-o svg {
+    opacity: 0.55;
+}
+
+.sip-phone .sip-ctrl:active:not(:disabled) .sip-o {
+    transform: scale(0.95);
+}
+
+.sip-phone .sip-ctrl[aria-pressed="true"] .sip-o,
+.sip-phone .sip-ctrl[aria-expanded="true"] .sip-o {
+    background: var(--sip-text);
+    color: var(--sip-ground);
+    border-color: var(--sip-text);
+}
+
+.sip-phone .sip-ctrl[aria-pressed="true"] {
+    color: var(--sip-text);
+    font-weight: 600;
+}
+
+.sip-phone .sip-hang {
+    flex: none;
+    width: 100%;
+    max-width: 380px;
+    height: 60px;
+    padding: 0 16px;
+    border-radius: 30px;
+    background: var(--sip-danger);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    transition: filter 0.14s, transform 0.14s;
+}
+
+.sip-phone .sip-hang .sip-i {
+    width: 24px;
+    height: 24px;
+}
+
+.sip-phone .sip-hang:hover {
+    filter: brightness(1.07);
+}
+
+.sip-phone .sip-hang:active {
+    transform: scale(0.98);
+}
+
+.sip-phone .sip-digits {
+    display: none;
+    height: 36px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 22px;
+    font-weight: 300;
+    letter-spacing: 0.14em;
+    width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.sip-phone .sip-digits small {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 12px;
+    letter-spacing: 0;
+    color: var(--sip-text2);
+    font-weight: 400;
+}
+
+.sip-phone .sip-call .sip-pad {
+    display: none;
+    width: 100%;
+    max-width: 380px;
+}
+
+.sip-phone .sip-observer {
+    display: none;
+    font-size: 13px;
+    color: var(--sip-text);
+    text-align: center;
+    text-wrap: balance;
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    border: 1px solid var(--sip-line-hi);
+    border-radius: var(--sip-r-card);
+    background: var(--sip-raised);
+    max-width: 380px;
+    width: 100%;
+}
+
+/* in-call keypad */
+.sip-phone .sip-call.is-kp .sip-callhead {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 8px;
+    max-width: 380px;
+}
+
+.sip-phone .sip-call.is-kp .sip-topline {
+    height: 8px;
+    visibility: hidden;
+}
+
+.sip-phone .sip-call.is-kp .sip-aurabox {
+    --p: 56px;
+    --ah: 104px;
+    width: 112px;
+    margin-left: -4px;
+}
+
+.sip-phone .sip-call.is-kp .sip-aurabox canvas {
+    width: 152px;
+    height: 152px;
+}
+
+.sip-phone .sip-call.is-kp .sip-who {
+    align-items: flex-start;
+    text-align: left;
+    flex: 1;
+}
+
+.sip-phone .sip-call.is-kp .sip-who h1 {
+    font-size: 22px;
+}
+
+.sip-phone .sip-call.is-kp .sip-who .sip-nr,
+.sip-phone .sip-call.is-kp .sip-who .sip-state {
+    display: none;
+}
+
+.sip-phone .sip-call.is-kp.is-muted .sip-who .sip-state.sip-cstate {
+    display: flex;
+    justify-content: flex-start;
+    margin-top: 2px;
+}
+
+.sip-phone .sip-call.is-kp .sip-who .sip-timer {
+    font-size: 15px;
+}
+
+.sip-phone .sip-call.is-keys .sip-digits {
+    display: flex;
+    margin: 4px 0 8px;
+}
+
+.sip-phone .sip-call.is-keys .sip-pad {
+    display: grid;
+    animation: sip-rise 0.2s ease-out;
+    max-width: 380px;
+}
+
+/* volume and devices: takes the place of the keypad; many devices scroll inside it */
+.sip-phone .sip-audiopanel {
+    display: none;
+    width: 100%;
+    max-width: 380px;
+    min-height: 0;
+    flex: 0 1 auto;
+    flex-direction: column;
+    gap: 4px;
+    margin: 8px 0 12px;
+    padding: 8px;
+    overflow-y: auto;
+    background: var(--sip-raised);
+    border: 1px solid var(--sip-edge);
+    box-shadow: var(--sip-lift);
+    border-radius: var(--sip-r-card);
+}
+
+.sip-phone .sip-audiopanel > * {
+    flex: none;
+}
+
+.sip-phone .sip-call.is-audio .sip-audiopanel {
+    display: flex;
+    animation: sip-rise 0.2s ease-out;
+}
+
+.sip-phone .sip-audiopanel h3 {
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--sip-text2);
+    font-weight: 600;
+    padding: 8px 12px 0;
+}
+
+.sip-phone .sip-devs .sip-select {
+    display: none;
+}
+
+.sip-phone .sip-devs .sip-note {
+    padding: 4px 12px;
+    font-size: 13px;
+    color: var(--sip-text2);
+}
+
+.sip-phone .sip-opts {
+    display: flex;
+    flex-direction: column;
+}
+
+.sip-phone .sip-call.is-kp .sip-pad .sip-key {
+    height: 56px;
+}
+
+.sip-phone .sip-call.is-kp .sip-pad .sip-key b {
+    font-size: 24px;
+}
+
+/* phases */
+.sip-phone .sip-call .sip-answer,
+.sip-phone .sip-call .sip-ends {
+    display: none;
+}
+
+.sip-phone .sip-call[data-phase="incoming"] .sip-ctrls,
+.sip-phone .sip-call[data-phase="incoming"] .sip-hang {
+    display: none;
+}
+
+.sip-phone .sip-call[data-phase="incoming"] .sip-answer {
+    display: flex;
+    justify-content: center;
+    gap: 96px;
+    max-width: 100%;
+    margin-bottom: 12px;
+    flex: none;
+}
+
+.sip-phone .sip-hush {
+    display: none;
+    flex: none;
+    max-width: 100%;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 22px;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.15;
+    text-align: center;
+    color: var(--sip-text2);
+}
+
+.sip-phone .sip-hush:hover {
+    background: var(--sip-raised-hi);
+    color: var(--sip-text);
+}
+
+.sip-phone .sip-hush[aria-pressed="true"] {
+    color: var(--sip-text);
+}
+
+.sip-phone .sip-call[data-phase="incoming"] .sip-hush {
+    display: flex;
+}
+
+.sip-phone .sip-call[data-phase="incoming"] .sip-who h1 {
+    font-size: 32px;
+}
+
+.sip-phone .sip-answer button {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    border-radius: 40px;
+    color: var(--sip-text);
+}
+
+.sip-phone .sip-answer .sip-o {
+    width: 72px;
+    height: 72px;
+    flex: none;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #fff;
+}
+
+.sip-phone .sip-answer .sip-o .sip-i {
+    width: 30px;
+    height: 30px;
+}
+
+.sip-phone .sip-answer .sip-no .sip-o {
+    background: var(--sip-danger);
+}
+
+.sip-phone .sip-answer .sip-yes .sip-o {
+    background: var(--sip-green);
+}
+
+.sip-phone .sip-answer button[aria-busy="true"] {
+    opacity: 0.7;
+    cursor: progress;
+}
+
+.sip-phone .sip-answer button:focus-visible {
+    outline: 0;
+}
+
+.sip-phone .sip-answer button:focus-visible .sip-o {
+    outline: 2px solid var(--sip-focus);
+    outline-offset: 4px;
+}
+
+.sip-phone .sip-call[data-phase="ended"] .sip-ctrls,
+.sip-phone .sip-call[data-phase="ended"] .sip-hang,
+.sip-phone .sip-call[data-phase="failed"] .sip-ctrls,
+.sip-phone .sip-call[data-phase="failed"] .sip-hang {
+    display: none;
+}
+
+.sip-phone .sip-call[data-phase="ended"] .sip-ends,
+.sip-phone .sip-call[data-phase="failed"] .sip-ends {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-width: 380px;
+    flex: none;
+}
+
+.sip-phone .sip-call[data-phase="ended"] .sip-who .sip-timer {
+    font-size: 34px;
+    font-weight: 300;
+    min-height: 46px;
+    margin-top: 4px;
+}
+
+.sip-phone .sip-call[data-phase="ended"] .sip-who .sip-state {
+    font-size: 15px;
+    color: var(--sip-text);
+    font-weight: 500;
+    margin-top: 20px;
+}
+
+/* a note on a finished call (why the sound stopped, for example) */
+.sip-phone .sip-call[data-phase="ended"] .sip-who .sip-state.sip-problem {
+    max-width: 300px;
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--sip-text2);
+    text-wrap: balance;
+}
+
+.sip-phone .sip-call[data-phase="failed"] .sip-who .sip-state {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--sip-danger-text);
+    margin-top: 20px;
+}
+
+.sip-phone .sip-call[data-phase="failed"] .sip-who .sip-timer {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--sip-text2);
+    max-width: 300px;
+    margin-top: 8px;
+    line-height: 1.5;
+}
+
+.sip-phone .sip-ends button {
+    position: relative;
+    overflow: hidden;
+    height: 56px;
+    padding: 0 16px;
+    border-radius: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+}
+
+.sip-phone .sip-ends .sip-again {
+    background: var(--sip-green);
+    color: #fff;
+}
+
+.sip-phone .sip-ends .sip-done {
+    background: var(--sip-raised);
+    border: 1px solid var(--sip-edge);
+    box-shadow: var(--sip-lift);
+}
+
+.sip-phone .sip-ends .sip-done i {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    top: 0;
+    width: 100%;
+    background: color-mix(in srgb, var(--sip-text) 9%, transparent);
+    transform-origin: left;
+    font-style: normal;
+}
+
+.sip-phone .sip-ends .sip-done span {
+    position: relative;
+}
+
+.sip-phone .sip-call.is-observing .sip-observer {
+    display: block;
+    margin-top: 16px;
+}
+
+.sip-phone .sip-call.is-observing .sip-ctrls {
+    display: none;
+}
+
+/* ---------- volume ---------- */
+
+.sip-phone .sip-opt {
+    width: 100%;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    text-align: left;
+}
+
+.sip-phone .sip-opt:hover {
+    background: var(--sip-raised-hi);
+}
+
+.sip-phone .sip-opt span {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 0;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.sip-phone .sip-opt .sip-i {
+    width: 18px;
+    height: 18px;
+}
+
+.sip-phone .sip-opt[aria-checked="false"] .sip-chk {
+    visibility: hidden;
+}
+
+.sip-phone .sip-opt .sip-chk {
+    color: var(--sip-accent-text);
+}
+
+.sip-phone .sip-vol {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+}
+
+.sip-phone .sip-vol input[type="range"] {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 8px;
+    box-shadow: none;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    --v: 70%;
+}
+
+.sip-phone.sip-phone .sip-vol input[type="range"]:focus-visible {
+    outline: 2px solid var(--sip-focus);
     outline-offset: 2px;
+    box-shadow: none;
 }
 
-.sip-phone-tabpanel:focus-visible {
-    outline-offset: -3px;
+.sip-phone .sip-vol input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    border: 0;
+    border-radius: 2px;
+    box-shadow: none;
+    background: linear-gradient(90deg, var(--sip-accent) var(--v), var(--sip-line-hi) var(--v));
+}
+
+.sip-phone .sip-vol input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    margin-top: -8px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid var(--sip-accent);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.sip-phone .sip-vol input[type="range"]::-moz-range-track {
+    height: 4px;
+    border: 0;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--sip-accent) var(--v), var(--sip-line-hi) var(--v));
+}
+
+.sip-phone .sip-vol input[type="range"]::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid var(--sip-accent);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+/* ---------- menu (on document.body) and toast ---------- */
+
+.sip-menu {
+    box-sizing: border-box;
+    position: fixed;
+    z-index: 60;
+    left: 0;
+    width: 220px;
+    max-height: calc(100vh - 16px);
+    margin: 0;
+    padding: 8px;
+    overflow-y: auto;
+    background: var(--sip-raised);
+    color: var(--sip-text);
+    border: 1px solid var(--sip-line-hi);
+    border-radius: var(--sip-r-card);
+    box-shadow: var(--sip-shadow);
+    font: 14px/1.35 var(--vd-font-ui, system-ui, sans-serif);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: normal;
+    text-transform: none;
+    text-shadow: none;
+    text-align: left;
+    -webkit-font-smoothing: antialiased;
+    animation: sip-pop 0.16s ease-out;
+}
+
+.sip-menu .sip-opt {
+    width: 100%;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 12px;
+    background: none;
+    border: 0;
+    border-radius: 10px;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    text-shadow: inherit;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.sip-menu .sip-opt:hover {
+    background: var(--sip-raised-hi);
+}
+
+.sip-menu .sip-opt:focus-visible {
+    outline: 2px solid var(--sip-focus);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+.sip-menu .sip-opt:active {
+    filter: brightness(1.22);
+}
+
+.sip-menu[data-sip-light="true"] .sip-opt:active {
+    filter: brightness(0.9);
+}
+
+.sip-menu .sip-opt span {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 0;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.sip-menu .sip-opt .sip-i {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+.sip-menu .sip-opt .sip-i .sip-d {
+    fill: currentColor;
+    stroke: none;
+}
+
+.sip-phone .sip-toast {
+    position: absolute;
+    z-index: 40;
+    left: 50%;
+    bottom: 76px;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100% - 32px);
+    text-align: center;
+    background: var(--sip-text);
+    color: var(--sip-ground);
+    border-radius: 18px;
+    padding: 8px 16px;
+    font-size: 13px;
+    animation: sip-toast-in 0.16s ease-out;
+}
+
+/* ---------- not ready ---------- */
+
+.sip-phone .sip-block {
+    position: absolute;
+    z-index: 8;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: 44px;
+    overflow-y: auto;
+    background: var(--sip-ground, var(--vd-mat-canvas-color));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: safe center;
+    text-align: center;
+    padding: 24px 36px 72px;
+}
+
+.sip-phone .sip-block > * {
+    flex: none;
+}
+
+.sip-phone .sip-block .sip-ring {
+    width: 128px;
+    height: 128px;
+    border-radius: 50%;
+    border: 1.5px solid var(--sip-line-hi);
+    display: grid;
+    place-items: center;
+    color: var(--sip-text2);
+    margin-bottom: 32px;
+}
+
+.sip-phone .sip-block .sip-ring .sip-i {
+    width: 40px;
+    height: 40px;
+}
+
+.sip-phone .sip-block h1 {
+    font-family: inherit;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.3;
+    margin-bottom: 12px;
+    max-width: 300px;
+    color: inherit;
+}
+
+.sip-phone .sip-block p {
+    color: var(--sip-text2);
+    max-width: 300px;
+    line-height: 1.55;
+    font-size: 14px;
+    overflow-wrap: break-word;
+}
+
+.sip-phone .sip-block .sip-primary {
+    margin-top: 28px;
+}
+
+.sip-phone .sip-block .sip-retry {
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--sip-text2);
+}
+
+.sip-phone .sip-primary {
+    min-height: 48px;
+    max-width: 100%;
+    padding: 4px 28px;
+    border-radius: 24px;
+    background: var(--sip-primary);
+    color: var(--sip-primary-text);
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+/* ---------- settings sheet ---------- */
+
+.sip-phone .sip-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 14;
+    background: var(--sip-scrim);
+    animation: sip-fade 0.18s;
+}
+
+.sip-phone .sip-sheet {
+    position: absolute;
+    z-index: 15;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: calc(100% - 20px);
+    margin: 0 auto;
+    max-width: 460px;
+    background: var(--sip-ground, var(--vd-mat-canvas-color));
+    border: 1px solid var(--sip-line-hi);
+    border-bottom: 0;
+    border-radius: min(22px, calc(var(--sip-r-card) * 1.375)) min(22px, calc(var(--sip-r-card) * 1.375)) 0 0;
+    box-shadow: 0 -8px 32px rgba(20, 28, 56, 0.12);
+    display: flex;
+    flex-direction: column;
+    animation: sip-up 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sip-phone .sip-sheet header {
+    display: flex;
+    align-items: center;
+    padding: 12px 12px 8px 20px;
+    flex: none;
+}
+
+.sip-phone .sip-sheet header h2 {
+    flex: 1;
+    min-width: 0;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: 600;
+    color: inherit;
+}
+
+.sip-phone .sip-sheet .sip-body {
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.sip-phone .sip-card {
+    flex: none;
+    background: var(--sip-raised);
+    border: 1px solid var(--sip-line);
+    border-radius: var(--sip-r-card);
+    padding: 16px 16px;
+}
+
+.sip-phone .sip-card h3 {
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.35;
+    font-weight: 600;
+    color: var(--sip-text2);
+    letter-spacing: 0.04em;
+    margin-bottom: 8px;
+}
+
+.sip-phone .sip-line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.sip-phone .sip-line .sip-grow {
+    flex: 1;
+}
+
+.sip-phone .sip-line > span:not([class]) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* in a settings row a long label wraps inside its button instead of pushing the switch out */
+.sip-phone .sip-line .sip-small {
+    flex: 0 1 auto;
+    min-width: 0;
+    line-height: 1.15;
+}
+
+.sip-phone .sip-account-card b {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.sip-phone .sip-domain {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--sip-text2);
+    font-size: 13px;
+}
+
+.sip-phone .sip-card .sip-link {
+    color: var(--sip-accent-text);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    min-height: 44px;
+    margin-bottom: -12px;
+    cursor: pointer;
+}
+
+.sip-phone .sip-card .sip-link .sip-i {
+    width: 15px;
+    height: 15px;
+}
+
+.sip-phone .sip-select {
+    width: 100%;
+    height: 44px;
+    border-radius: min(12px, var(--sip-r-card));
+    background: var(--sip-ground);
+    border: 1px solid var(--sip-line-hi);
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    text-align: left;
+}
+
+.sip-phone .sip-select span {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sip-phone .sip-select .sip-i {
+    color: var(--sip-text2);
+}
+
+.sip-phone .sip-pick .sip-note {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+    color: var(--sip-text2);
+}
+
+.sip-phone .sip-card .sip-vol {
+    margin-top: 8px;
+    padding: 0;
+}
+
+.sip-phone .sip-meter {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--sip-line);
+    overflow: hidden;
+}
+
+.sip-phone .sip-meter i {
+    display: block;
+    height: 100%;
+    width: 100%;
+    border-radius: 3px;
+    background: var(--sip-accent);
+    transform: translateX(-101%);
+}
+
+.sip-phone .sip-small {
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 22px;
+    border: 1px solid var(--sip-line-hi);
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+}
+
+.sip-phone .sip-small:hover {
+    background: var(--sip-raised-hi);
+}
+
+.sip-phone .sip-small[aria-pressed="true"] {
+    background: var(--sip-text);
+    color: var(--sip-ground);
+    border-color: var(--sip-text);
+}
+
+.sip-phone .sip-small .sip-i {
+    width: 16px;
+    height: 16px;
+}
+
+.sip-phone .sip-mictest {
+    margin: 4px -16px -16px;
+    container: sip-mic / inline-size;
+}
+
+.sip-phone .sip-mictest .sip-aurabox {
+    --p: 64px;
+    --ah: 168px;
+    --top: 0px;
+}
+
+.sip-phone .sip-mictest .sip-aurabox canvas {
+    width: 100cqw;
+}
+
+/* side by side; in a narrow window the ringtone switch gets a line of its own */
+.sip-phone .sip-toneline {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-top: 12px;
+}
+
+.sip-phone .sip-toneline .sip-playtone {
+    flex: none;
+    white-space: nowrap;
+}
+
+.sip-phone .sip-ringline {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
+}
+
+.sip-phone .sip-switch {
+    width: 44px;
+    height: 44px;
+    position: relative;
+    flex: none;
+}
+
+.sip-phone .sip-switch::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 9px;
+    height: 26px;
+    border-radius: 13px;
+    background: var(--sip-track);
+    transition: background 0.16s;
+}
+
+.sip-phone .sip-switch::after {
+    content: "";
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    top: 12px;
+    left: 3px;
+    transition: transform 0.16s;
+}
+
+.sip-phone .sip-switch[aria-checked="true"]::before {
+    background: var(--sip-green);
+}
+
+.sip-phone .sip-switch[aria-checked="true"]::after {
+    transform: translateX(18px);
+}
+
+/* ---------- the portrait in flight ---------- */
+
+.sip-phone .sip-root > .sip-hero {
+    position: absolute;
+    z-index: 50;
+    border-radius: 50%;
+    margin: 0;
+    pointer-events: none;
+}
+
+/* narrow: the call covers list, navigation and header */
+.sip-phone .is-in-call .sip-list,
+.sip-phone .is-in-call .sip-nav,
+.sip-phone .is-in-call .sip-head {
+    opacity: 0;
+    transition: opacity 0.25s linear;
+}
+
+/* no visible scroll bars; the repeated classes outrank the themes' window scroll bar rules */
+.sip-phone.sip-phone .sip-favs.sip-favs,
+.sip-phone.sip-phone .sip-scroll.sip-scroll,
+.sip-phone.sip-phone .sip-body.sip-body,
+.sip-phone.sip-phone .sip-block.sip-block,
+.sip-phone.sip-phone .sip-audiopanel.sip-audiopanel {
+    scrollbar-width: none;
+}
+
+.sip-phone.sip-phone .sip-favs.sip-favs::-webkit-scrollbar,
+.sip-phone.sip-phone .sip-scroll.sip-scroll::-webkit-scrollbar,
+.sip-phone.sip-phone .sip-body.sip-body::-webkit-scrollbar,
+.sip-phone.sip-phone .sip-block.sip-block::-webkit-scrollbar,
+.sip-phone.sip-phone .sip-audiopanel.sip-audiopanel::-webkit-scrollbar {
+    display: none;
+}
+
+/* ---------- wide: two columns (a 760 px window, its border takes 2 px) ---------- */
+
+@container sip-app (min-width: 756px) {
+    .sip-phone .sip-root {
+        grid-template: "head head" 44px "list dial" minmax(0, 1fr) / 320px minmax(0, 1fr);
+    }
+
+    .sip-phone .sip-nav {
+        display: none;
+    }
+
+    .sip-phone .sip-head {
+        border-bottom: 1px solid var(--sip-line);
+    }
+
+    /* !important: the narrow views are switched with an inline display */
+    .sip-phone .sip-list {
+        grid-area: list;
+        display: flex !important;
+        border-right: 1px solid var(--sip-line);
+        padding-top: 8px;
+    }
+
+    .sip-phone .sip-dial {
+        grid-area: dial;
+        display: flex !important;
+        padding-bottom: 24px;
+        justify-content: center;
+    }
+
+    .sip-phone .sip-dial .sip-spring {
+        flex: 0 1 20px;
+    }
+
+    .sip-phone .sip-seg {
+        display: flex;
+    }
+
+    .sip-phone .is-in-call .sip-head,
+    .sip-phone .is-in-call .sip-list {
+        opacity: 1;
+    }
+
+    .sip-phone .sip-call {
+        left: 320px;
+        top: 44px;
+    }
+
+    .sip-phone .sip-call .sip-topline {
+        height: 20px;
+    }
+
+    .sip-phone .sip-call .sip-aurabox {
+        --top: 20px;
+    }
+
+    .sip-phone .sip-block {
+        padding-bottom: 40px;
+    }
+}
+
+/* ---------- compact height ---------- */
+
+/* narrow (the gadget, a small window): two readable matches instead of three cut ones; the next key narrows them down */
+@container sip-app (max-width: 380px) {
+    .sip-phone .sip-matches.is-n3 .sip-match:nth-child(3) {
+        display: none;
+    }
+}
+
+@container sip-app (max-height: 680px) {
+    .sip-phone .sip-dial {
+        padding: 0 16px 8px;
+    }
+
+    .sip-phone .sip-fav .sip-av,
+    .sip-phone .sip-fav .sip-add {
+        width: 44px;
+        height: 44px;
+        font-size: 14px;
+    }
+
+    .sip-phone .sip-fav {
+        gap: 4px;
+    }
+
+    .sip-phone .sip-number {
+        height: 44px;
+        font-size: 30px;
+    }
+
+    .sip-phone .sip-number::placeholder {
+        font-size: 21px;
+    }
+
+    .sip-phone .sip-thread {
+        height: 22px;
+    }
+
+    .sip-phone .sip-matches {
+        height: 44px;
+        margin: 2px 0;
+    }
+
+    .sip-phone .sip-match {
+        height: 44px;
+    }
+
+    .sip-phone .sip-match .sip-av {
+        width: 30px;
+        height: 30px;
+    }
+
+    .sip-phone .sip-pad {
+        gap: 8px;
+    }
+
+    .sip-phone .sip-key {
+        height: 50px;
+        border-radius: min(var(--sip-r-key), 15px);
+    }
+
+    .sip-phone .sip-key b {
+        font-size: 23px;
+    }
+
+    .sip-phone .sip-actions {
+        margin-top: 8px;
+    }
+
+    .sip-phone .sip-callbtn {
+        width: 56px;
+        height: 56px;
+    }
+
+    .sip-phone .sip-actions .sip-iconbtn {
+        height: 44px;
+    }
+}
+
+@container sip-app (max-height: 580px) {
+    .sip-phone .sip-fav .sip-av,
+    .sip-phone .sip-fav .sip-add {
+        width: 38px;
+        height: 38px;
+    }
+
+    .sip-phone .sip-fav {
+        gap: 2px;
+    }
+
+    .sip-phone .sip-favs {
+        padding-top: 0;
+    }
+
+    .sip-phone .sip-number {
+        height: 44px;
+        font-size: 27px;
+    }
+
+    .sip-phone .sip-thread {
+        height: 16px;
+    }
+
+    .sip-phone .sip-pad {
+        gap: 4px;
+    }
+
+    .sip-phone .sip-dial {
+        padding-bottom: 8px;
+    }
+
+    .sip-phone .sip-key {
+        height: 44px;
+        border-radius: min(var(--sip-r-key), 14px);
+    }
+
+    .sip-phone .sip-key b {
+        font-size: 21px;
+    }
+
+    .sip-phone .sip-key small {
+        height: 12px;
+        line-height: 12px;
+    }
+
+    .sip-phone .sip-actions {
+        margin-top: 8px;
+    }
+
+    .sip-phone .sip-callbtn {
+        width: 50px;
+        height: 50px;
+    }
+
+    .sip-phone .sip-block .sip-ring {
+        width: 96px;
+        height: 96px;
+        margin-bottom: 20px;
+    }
+}
+
+/* only the narrow layout has a navigation row to shrink */
+@container sip-app (max-height: 580px) and (max-width: 755.98px) {
+    .sip-phone .sip-root {
+        grid-template-rows: 44px minmax(0, 1fr) 54px;
+    }
+}
+
+@container sip-call (max-height: 680px) {
+    .sip-phone .sip-call .sip-aurabox {
+        --p: 128px;
+        --ah: 256px;
+    }
+
+    .sip-phone .sip-audiopanel .sip-opts {
+        display: none;
+    }
+
+    .sip-phone .sip-devs .sip-select {
+        display: flex;
+    }
+
+    .sip-phone .sip-devs h3 {
+        margin-bottom: 4px;
+    }
+
+    .sip-phone .sip-ctrls {
+        margin-bottom: 16px;
+    }
+
+    .sip-phone .sip-ctrl .sip-o {
+        width: 56px;
+        height: 56px;
+    }
+
+    .sip-phone .sip-hang {
+        height: 54px;
+    }
+
+    .sip-phone .sip-who h1 {
+        font-size: 25px;
+    }
+
+    .sip-phone .sip-who .sip-state {
+        margin-top: 8px;
+    }
+
+    .sip-phone .sip-call.is-kp .sip-pad .sip-key {
+        height: 48px;
+    }
+
+    .sip-phone .sip-call.is-kp .sip-pad {
+        gap: 8px;
+    }
+}
+
+@container sip-call (max-height: 560px) {
+    .sip-phone .sip-call.is-observing .sip-ctrls {
+        display: none;
+    }
+
+    .sip-phone .sip-call .sip-aurabox {
+        --p: 104px;
+        --ah: 200px;
+        --top: 28px;
+    }
+
+    .sip-phone .sip-topline {
+        height: 28px;
+    }
+
+    .sip-phone .sip-who h1 {
+        font-size: 23px;
+    }
+
+    .sip-phone .sip-who .sip-state {
+        margin-top: 4px;
+    }
+
+    .sip-phone .sip-ctrls {
+        margin-bottom: 12px;
+    }
+
+    .sip-phone .sip-ctrl {
+        gap: 4px;
+    }
+
+    .sip-phone .sip-ctrl .sip-o {
+        width: 48px;
+        height: 48px;
+    }
+
+    .sip-phone .sip-hang {
+        height: 48px;
+    }
+
+    .sip-phone .sip-call.is-kp .sip-aurabox {
+        --p: 48px;
+        --ah: 76px;
+        width: 96px;
+        margin-left: -4px;
+    }
+
+    .sip-phone .sip-audiopanel {
+        gap: 4px;
+        margin-top: 0;
+        padding: 8px;
+    }
+
+    .sip-phone .sip-audiopanel h3 {
+        padding: 0 12px;
+        margin-bottom: 4px;
+    }
+
+    .sip-phone .sip-call .sip-unblock {
+        top: calc(100% + 4px);
+    }
+
+    .sip-phone .sip-call.is-audio .sip-ctrls {
+        margin-top: 4px;
+    }
+
+    .sip-phone .sip-trace {
+        margin-top: 16px;
+    }
+
+    .sip-phone .sip-trace canvas {
+        height: 72px;
+    }
+
+    .sip-phone .sip-call[data-phase="ended"] .sip-aurabox,
+    .sip-phone .sip-call[data-phase="failed"] .sip-aurabox {
+        --p: 72px;
+        --ah: 96px;
+    }
+
+    .sip-phone .sip-call[data-phase="incoming"] .sip-answer {
+        margin-bottom: 4px;
+    }
+
+    .sip-phone .sip-call.is-kp .sip-aurabox canvas {
+        width: 128px;
+        height: 128px;
+    }
+
+    .sip-phone .sip-call.is-kp .sip-digits {
+        height: 24px;
+        margin: 0 0 4px;
+        font-size: 17px;
+    }
+
+    .sip-phone .sip-call.is-kp .sip-pad {
+        gap: 4px;
+    }
+
+    .sip-phone .sip-call.is-kp .sip-pad .sip-key {
+        height: 44px;
+    }
+
+    .sip-phone .sip-call.is-kp .sip-pad .sip-key b {
+        font-size: 19px;
+        line-height: 1;
+    }
+
+    .sip-phone .sip-call.is-kp .sip-pad .sip-key small {
+        display: none;
+    }
+
+    /* the controls stay where the finger is: the labels keep their line */
+    .sip-phone .sip-call.is-kp .sip-ctrl span.sip-l {
+        visibility: hidden;
+    }
+
+    /* room for the light above the portrait, given up first in the smallest window */
+    .sip-phone .sip-call.is-kp .sip-topline {
+        flex: 0 100 12px;
+        height: auto;
+        min-height: 0;
+        visibility: hidden;
+    }
+
+    .sip-phone .sip-call.is-kp .sip-who h1 {
+        font-size: 19px;
+    }
+
+    .sip-phone .sip-call[data-phase="ended"] .sip-who .sip-timer {
+        font-size: 26px;
+        min-height: 34px;
+    }
+
+    .sip-phone .sip-call[data-phase="ended"] .sip-who .sip-state.sip-cstate {
+        margin-top: 8px;
+    }
+
+    .sip-phone .sip-ends button {
+        height: 48px;
+    }
+}
+
+/* ---------- optical centring, measured in the mock-up ---------- */
+
+.sip-phone .sip-callbtn .sip-i {
+    transform: translate(-0.6px, 0.6px);
+}
+
+.sip-phone .sip-answer .sip-yes .sip-o .sip-i {
+    transform: translate(-0.6px, 1.1px);
+}
+
+.sip-phone .sip-key.is-plain b {
+    position: relative;
+    top: 1px;
+}
+
+.sip-phone .sip-key.is-plain .sip-i.sip-star6 {
+    position: relative;
+    top: -0.6px;
+}
+
+.sip-phone .sip-iconbtn.sip-star .sip-i,
+.sip-phone .sip-iconbtn.sip-gear .sip-i {
+    transform: translateY(0.5px);
+}
+
+.sip-phone .sip-hang .sip-i {
+    transform: translateY(-1.25px);
+}
+
+.sip-phone .sip-item .sip-facts .sip-i {
+    transform: translateY(-0.75px);
+}
+
+.sip-phone .sip-select .sip-i {
+    transform: translateY(-0.75px);
+}
+
+.sip-phone .sip-hush .sip-i {
+    transform: translateY(-0.75px);
+}
+
+.sip-phone .sip-item.is-missed .sip-facts .sip-i {
+    transform: none;
+}
+
+.sip-menu .sip-opt .sip-i {
+    transform: translateY(-0.4px);
+}
+
+/* ---------- motion ---------- */
+
+@keyframes sip-sweep {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes sip-rise {
+    from { opacity: 0; transform: translateY(16px); }
+}
+
+@keyframes sip-pop {
+    from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes sip-toast-in {
+    from { opacity: 0; transform: translate(-50%, 8px); }
+}
+
+@keyframes sip-fade {
+    from { opacity: 0; }
+}
+
+@keyframes sip-up {
+    from { transform: translateY(40px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sip-phone *,
+    .sip-phone *::before,
+    .sip-phone *::after,
+    .sip-menu,
+    .sip-menu * {
+        animation: none !important;
+        transition-duration: 0s !important;
+    }
 }
 
 body[data-animations="false"] .sip-phone *,
 body[data-animations="false"] .sip-phone *::before,
-body[data-animations="false"] .sip-phone *::after {
-    scroll-behavior: auto !important;
-    transition: none !important;
+body[data-animations="false"] .sip-phone *::after,
+body[data-animations="false"] .sip-menu,
+body[data-animations="false"] .sip-menu * {
     animation: none !important;
+    transition-duration: 0s !important;
 }
 
-@media (pointer: coarse) {
-    .sip-phone button {
-        min-width: 44px;
-        min-height: 44px;
+/* ---------- forced colours: edges for keys, controls and the switch; state in system colours ---------- */
+
+@media (forced-colors: active) {
+    .sip-phone .sip-key,
+    .sip-phone .sip-ctrl .sip-o,
+    .sip-phone .sip-answer .sip-o,
+    .sip-phone .sip-callbtn,
+    .sip-phone .sip-hang,
+    .sip-phone .sip-ends button,
+    .sip-phone .sip-primary {
+        border: 1px solid ButtonText;
     }
 
-    .sip-phone input,
-    .sip-phone select {
-        min-height: 44px;
+    .sip-phone .sip-switch::before {
+        border: 1px solid ButtonText;
+        background: Canvas;
     }
 
-    .sip-phone-target {
-        grid-template-columns: 44px minmax(0, 1fr) 44px;
+    .sip-phone .sip-switch::after {
+        background: ButtonText;
     }
 
-    .sip-phone-target button {
-        width: 44px;
-        height: 44px;
+    .sip-phone .sip-switch[aria-checked="true"]::before {
+        background: Highlight;
     }
 
-    .sip-phone-tabbar button {
-        min-height: 48px;
+    .sip-phone .sip-switch[aria-checked="true"]::after {
+        background: HighlightText;
     }
 
-    .sip-phone-history-item > div button {
-        width: 44px;
-        height: 44px;
+    .sip-phone .sip-ctrl[aria-pressed="true"] .sip-o,
+    .sip-phone .sip-ctrl[aria-expanded="true"] .sip-o,
+    .sip-phone .sip-small[aria-pressed="true"],
+    .sip-phone .sip-chip[aria-pressed="true"]::before,
+    .sip-phone .sip-seg button[aria-selected="true"]::before {
+        border: 2px solid Highlight;
     }
 
-    .sip-phone-settings-link {
-        min-height: 44px;
+    .sip-phone .sip-chip[aria-pressed="true"] {
+        color: CanvasText;
     }
-}
 
-@media (prefers-reduced-motion: reduce) {
-    .sip-phone * {
-        scroll-behavior: auto !important;
-        transition: none !important;
-        animation: none !important;
+    .sip-phone .sip-dot,
+    .sip-phone .sip-nav button .sip-badge {
+        background: Highlight;
+    }
+
+    .sip-phone .sip-meter {
+        border: 1px solid CanvasText;
+    }
+
+    .sip-phone .sip-meter i {
+        background: Highlight;
+    }
+
+    .sip-phone .sip-vol input[type="range"]::-webkit-slider-runnable-track {
+        border: 1px solid CanvasText;
+    }
+
+    .sip-phone .sip-vol input[type="range"]::-moz-range-track {
+        border: 1px solid CanvasText;
+    }
+
+    .sip-phone .sip-toast,
+    .sip-menu .sip-opt:focus-visible {
+        border: 1px solid CanvasText;
     }
 }

@@ -267,6 +267,8 @@ func (a *agentMailAdapter) Send(ctx context.Context, out Outgoing) (SendResult, 
 		}
 	}
 
+	textBody := outgoingText(out.Draft, htmlBody)
+
 	// AgentMail's native reply endpoint preserves its provider thread but does
 	// not accept a subject field. Use it only when the user's reviewed subject
 	// is exactly the standard reply subject; otherwise a regular send with the
@@ -296,11 +298,11 @@ func (a *agentMailAdapter) Send(ctx context.Context, out Outgoing) (SendResult, 
 	var resp *agentmail.Message
 	if useNativeReply {
 		resp, e = a.client.ReplyMessage(ctx, a.cfg.AgentMailInboxID, out.Draft.ReplyRemoteID, agentmail.ReplyMessageRequest{
-			To: to, CC: cc, BCC: bcc, Text: out.Draft.Text, HTML: htmlBody, Attachments: attachments,
+			To: to, CC: cc, BCC: bcc, Text: textBody, HTML: htmlBody, Attachments: attachments,
 		})
 	} else {
 		resp, e = a.client.SendMessage(ctx, a.cfg.AgentMailInboxID, agentmail.SendMessageRequest{
-			To: to, CC: cc, BCC: bcc, Subject: out.Draft.Subject, Text: out.Draft.Text, HTML: htmlBody, Attachments: attachments, Headers: threadHeaders,
+			To: to, CC: cc, BCC: bcc, Subject: out.Draft.Subject, Text: textBody, HTML: htmlBody, Attachments: attachments, Headers: threadHeaders,
 		})
 	}
 	if e != nil {

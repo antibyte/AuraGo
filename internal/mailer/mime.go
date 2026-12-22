@@ -130,6 +130,12 @@ func buildMIME(from string, draft Draft, now time.Time, includeBCC bool) ([]byte
 			break
 		}
 	}
+	safeHTML := ""
+	if draft.HTML != "" {
+		if safeHTML, err = SanitizeHTML(draft.HTML); err != nil {
+			return nil, fmt.Errorf("sanitize HTML body: %w", err)
+		}
+	}
 	var alternative message.Header
 	alternative.Set("Content-Type", "multipart/alternative")
 	inline, err := body.CreatePart(alternative)
@@ -143,17 +149,13 @@ func buildMIME(from string, draft Draft, now time.Time, includeBCC bool) ([]byte
 	if err != nil {
 		return nil, fmt.Errorf("create text part: %w", err)
 	}
-	if _, err = io.WriteString(textPart, draft.Text); err != nil {
+	if _, err = io.WriteString(textPart, outgoingText(draft, safeHTML)); err != nil {
 		return nil, err
 	}
 	if err = textPart.Close(); err != nil {
 		return nil, err
 	}
 	if draft.HTML != "" {
-		safeHTML, sanitizeErr := SanitizeHTML(draft.HTML)
-		if sanitizeErr != nil {
-			return nil, fmt.Errorf("sanitize HTML body: %w", sanitizeErr)
-		}
 		var h message.Header
 		h.Set("Content-Type", "text/html; charset=utf-8")
 		h.Set("Content-Transfer-Encoding", "quoted-printable")

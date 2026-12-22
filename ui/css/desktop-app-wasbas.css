@@ -257,6 +257,13 @@
 .wb-services tr:first-child { font-weight: bold; }
 .wb-services td { padding: 5px 8px; border: 1px solid var(--wb-line); }
 
+@container (max-width: 1340px) {
+    .wb-toolbar :is([data-wb="install"], [data-wb="export"], [data-wb="handbook"]) span { display: none; }
+    .wb-toolbar :is([data-wb="install"], [data-wb="export"], [data-wb="handbook"]) { padding: 0 8px; }
+}
+@container (max-width: 1260px) {
+    .wb-views .wb-btn span { display: none; }
+}
 @container (max-width: 1150px) {
     .wb-views .wb-btn span, .wb-toolbar [data-wb="handbook"] span { display: none; }
     .wb-toolbar [data-wb="handbook"] { padding: 0 7px; }

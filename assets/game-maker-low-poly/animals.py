@@ -17,6 +17,9 @@ SPECIES={
 
 
 def animal(entry):
+    import beasts
+    if entry['design'] in beasts.SPECIES:
+        return beasts.animal(entry)
     n=entry['design'];h,length,w,neck,head,coat=SPECIES[n];bird=n in ('bird','chicken')
     g=Mesh(entry['id']);front=length*.36;back=-length*.37
     head_y=h+neck;head_z=front+head*.3
