@@ -4,6 +4,7 @@ import {readFile, mkdir} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {mailerScripts, mailerStyles} from './mailer-assets.mjs';
 
 const require = createRequire(import.meta.url);
 const {chromium} = require(process.env.AURAGO_PLAYWRIGHT || 'playwright');
@@ -56,8 +57,8 @@ try {
             return json({items:[]});
         });
         await page.goto(origin);
-        for (const file of ['desktop-shell.bundle','desktop-app-mailer','desktop-stickers']) await page.addStyleTag({url:origin+'/css/'+file+'.css'});
-        for (const file of ['vendor/marked.min','vendor/purify.min','desktop/shared/sticker-catalog','desktop/shared/sticker-library','desktop/apps/mailer-api','desktop/apps/mailer-workflow','desktop/apps/mailer-stickers','desktop/apps/mailer-session-actions','desktop/apps/mailer-compose']) await page.addScriptTag({url:origin+'/js/'+file+'.js'});
+        for (const url of ['/css/desktop-shell.bundle.css', ...mailerStyles]) await page.addStyleTag({url:origin+url});
+        for (const url of mailerScripts) await page.addScriptTag({url:origin+url});
         await page.evaluate(({words,theme,mode}) => {
             document.body.className = 'desktop-body'; document.body.dataset.theme = theme; document.documentElement.dataset.theme = mode;
             document.documentElement.style.setProperty('--surface-color', mode === 'light' ? '#f5f6fa' : '#111823');

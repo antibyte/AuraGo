@@ -2,6 +2,7 @@ package ui
 
 import (
 	"encoding/json"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,11 +23,27 @@ func TestDesktopMailerConnectionProbeFeedback(t *testing.T) {
 	}
 }
 
+// readMailerSources joins all Mailer files matching one embedded asset pattern,
+// so behaviour markers do not depend on which module holds them.
+func readMailerSources(t *testing.T, pattern string) string {
+	t.Helper()
+	paths, err := fs.Glob(Content, pattern)
+	if err != nil || len(paths) == 0 {
+		t.Fatalf("no Mailer files match %s: %v", pattern, err)
+	}
+	var joined strings.Builder
+	for _, path := range paths {
+		joined.WriteString(readDesktopAssetText(t, path))
+		joined.WriteByte('\n')
+	}
+	return joined.String()
+}
+
 func TestDesktopMailerResponsiveAndReaderContracts(t *testing.T) {
 	t.Parallel()
 
-	app := readDesktopAssetText(t, "js/desktop/apps/mailer.js")
-	settings := readDesktopAssetText(t, "js/desktop/apps/mailer-settings.js")
+	app := readMailerSources(t, "js/desktop/apps/mailer*.js")
+	settings := readMailerSources(t, "js/desktop/apps/mailer-settings*.js")
 	loader := readDesktopAssetText(t, "js/desktop/core/module-loader.js")
 	if !strings.Contains(app, "window.MailerSettings.create(inst") {
 		t.Fatal("desktop Mailer must initialize its lazy settings module")
@@ -127,7 +144,7 @@ func TestDesktopMailerResponsiveAndReaderContracts(t *testing.T) {
 	if strings.Contains(app, "(item.participants || []).slice(0, 2).join") {
 		t.Fatal("the message list must not derive the sender from the participant list")
 	}
-	compose := readDesktopAssetText(t, "js/desktop/apps/mailer-compose.js")
+	compose := readMailerSources(t, "js/desktop/apps/mailer-compose*.js")
 	for _, marker := range []string{
 		"copyMessageAttachment", "forward_attachment_copy_review", "else if (pending.length)", "options.assistContext",
 		"reply_remote_id: String(inst.draft.reply_remote_id || '')", "if (nextAccountId !== inst.accountId) inst.draft.reply_remote_id = ''",
@@ -146,7 +163,7 @@ func TestDesktopMailerResponsiveAndReaderContracts(t *testing.T) {
 		}
 	}
 
-	css := readDesktopAssetText(t, "css/desktop-app-mailer.css")
+	css := readMailerSources(t, "css/desktop-app-mailer*.css")
 	for _, marker := range []string{
 		"container-name: mailer;",
 		"@container mailer (max-width: 1099px)",
@@ -179,8 +196,8 @@ func TestDesktopMailerResponsiveAndReaderContracts(t *testing.T) {
 func TestDesktopMailerFeatureContracts(t *testing.T) {
 	t.Parallel()
 
-	app := readDesktopAssetText(t, "js/desktop/apps/mailer.js")
-	workflow := readDesktopAssetText(t, "js/desktop/apps/mailer-workflow.js")
+	app := readMailerSources(t, "js/desktop/apps/mailer*.js")
+	workflow := readMailerSources(t, "js/desktop/apps/mailer*.js")
 	loader := readDesktopAssetText(t, "js/desktop/core/module-loader.js")
 	workflowIndex := strings.Index(loader, "'/js/desktop/apps/mailer-workflow.js'")
 	appIndex := strings.Index(loader, "'/js/desktop/apps/mailer.js'")
@@ -221,7 +238,7 @@ func TestDesktopMailerFeatureContracts(t *testing.T) {
 			t.Fatalf("desktop Mailer workflow module is missing marker %q", marker)
 		}
 	}
-	css := readDesktopAssetText(t, "css/desktop-app-mailer.css")
+	css := readMailerSources(t, "css/desktop-app-mailer*.css")
 	for _, marker := range []string{
 		`[data-refresh][aria-busy="true"]`,
 		`@keyframes vd-mailer-spin`,
