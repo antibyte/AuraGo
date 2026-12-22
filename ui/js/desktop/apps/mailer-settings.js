@@ -141,6 +141,40 @@
             </div>`;
         }
 
+        /* ---- fixed rows ---------------------------------------------------- */
+
+        // The head and, in a form, the buttons stay put; their lines show only while something lies under them.
+        function edges() {
+            const host = content();
+            if (!host) return;
+            host.toggleAttribute('data-scrolled', host.scrollTop > 1);
+            host.toggleAttribute('data-more', host.scrollHeight - host.clientHeight - host.scrollTop > 1);
+        }
+
+        // Scrolls a field, with its error, out from behind the fixed rows.
+        function reveal(target) {
+            const host = content();
+            if (!target.isConnected || !host?.contains(target) || target.closest('.vd-mailer-set-head, .vd-mailer-form-actions')) return;
+            const head = host.querySelector('.vd-mailer-set-head'), actions = target.closest('form')?.querySelector('.vd-mailer-form-actions');
+            const view = host.getBoundingClientRect(), rect = (target.closest('.vd-mailer-field') || target).getBoundingClientRect();
+            const top = (head ? head.getBoundingClientRect().bottom : view.top) + 6;
+            let bottom = view.bottom - 6;
+            if (actions && getComputedStyle(actions).position === 'sticky') bottom = Math.min(bottom, actions.getBoundingClientRect().top - 6);
+            if (rect.top < top) host.scrollTop -= top - rect.top;
+            else if (rect.bottom > bottom) host.scrollTop += Math.max(0, Math.min(rect.bottom - bottom, rect.top - top));
+        }
+
+        function watchEdges(node) {
+            // A press keeps the page still, or the button under the pointer would move away before the click.
+            let pressed = false;
+            node.addEventListener('pointerdown', () => { pressed = true; }, true);
+            ['pointerup', 'pointercancel'].forEach(type => node.addEventListener(type, () => { pressed = false; }, true));
+            node.addEventListener('focusin', event => { if (!pressed) requestAnimationFrame(() => reveal(event.target)); });
+            node.addEventListener('scroll', edges, true);
+            new MutationObserver(edges).observe(node, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'hidden'] });
+            new ResizeObserver(edges).observe(node);
+        }
+
         function attach() {
             const node = root();
             if (!node || node === section) return;
@@ -153,6 +187,7 @@
             node.addEventListener('input', own(onInput));
             node.addEventListener('submit', own(event => { event.preventDefault(); submit(event.target); }));
             node.addEventListener('keydown', own(onKey));
+            watchEdges(node);
             // Others may hide the sheet; the mailbox behind it must become usable again.
             new MutationObserver(() => { if (node.hidden) release(); }).observe(node, { attributes: true, attributeFilter: ['hidden'] });
         }
