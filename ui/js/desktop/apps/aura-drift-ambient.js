@@ -23,7 +23,7 @@
         salt: { motes: [[3, 70, 0.11, '#fff6ea', 3, 40, 0.06, 0.5]], birds: ['#d98a9a', 2.6, 4.5, 20], drift: ['#fffaf4', 0.3, 3.5] },
         glacier: { motes: [[3, 150, 0.13, '#cfeaff', 2.5, 38, 0.05, 0.7], [2, 80, 0.06, '#e6f4ff', 2.5, 30, 0.5, 8]], drift: ['#dcecff', 0.28, 8] },
         industry: { motes: [[4, 75, 0.11, '#ff8a36', 4, 46, 0.3, 9]], birds: ['#17131c', 1.7, 8, 26] },
-        harbour: { motes: [], birds: ['#eef2fa', 2.5, 4.2, 19], lamps: true, search: ['#cfe8ff', 2, 0.05] },
+        harbour: { motes: [], birds: ['#eef2fa', 2.5, 4.2, 19], lamps: true, search: ['#cfe8ff', 2, 0.42] },
         metro: { motes: [], drones: 26, search: ['#b9a8ff', 7, 0.06] }
     };
 
@@ -189,7 +189,7 @@
         'attribute vec4 aAt;',
         'varying float vY; varying vec3 vN; varying vec3 vV;',
         'void main() {',
-        '  float t = uTime * (0.16 + fract(aAt.w * 3.7) * 0.2) + aAt.w * 6.28;',
+        '  float t = uTime * (0.09 + fract(aAt.w * 3.7) * 0.1) + aAt.w * 6.28;',
         '  float tx = sin(t) * 0.55, tz = cos(t * 0.71 + aAt.w) * 0.55;',
         '  mat3 rx = mat3(1.0, 0.0, 0.0, 0.0, cos(tz), sin(tz), 0.0, -sin(tz), cos(tz));',
         '  mat3 rz = mat3(cos(tx), sin(tx), 0.0, -sin(tx), cos(tx), 0.0, 0.0, 0.0, 1.0);',
@@ -199,11 +199,15 @@
         '}'
     ].join('\n');
     const BEAM_FS = [
-        'uniform vec3 uColor; uniform float uAlpha;',
+        'uniform vec3 uColor; uniform float uAlpha, uTime;',
         'varying float vY; varying vec3 vN; varying vec3 vV;',
         'void main() {',
-        '  float edge = pow(abs(dot(normalize(vN), normalize(vV))), 2.0);',
-        '  gl_FragColor = vec4(uColor, edge * uAlpha * smoothstep(0.0, 8.0, vY) * pow(1.0 - clamp(vY / 220.0, 0.0, 1.0), 1.4));',
+        /* a soft volume: faint skirt, denser core, and haze that drifts up through the light */
+        '  float face = abs(dot(normalize(vN), normalize(vV)));',
+        '  float body = pow(face, 1.6) * 0.45 + pow(face, 7.0) * 0.75;',
+        '  float dust = 0.82 + 0.18 * sin(vY * 0.085 - uTime * 0.9) * sin(vY * 0.031 - uTime * 0.37);',
+        '  float along = smoothstep(0.0, 8.0, vY) * pow(1.0 - clamp(vY / 220.0, 0.0, 1.0), 1.15) * (1.0 + 1.3 * exp(-vY * 0.05));',
+        '  gl_FragColor = vec4(uColor, body * dust * along * uAlpha);',
         '#include <tonemapping_fragment>',
         '#include <colorspace_fragment>',
         '}'
@@ -386,7 +390,7 @@
                 at.set([q.x, q.y, q.z, rnd()], n * 4);
                 n++;
             }
-            const base = own(new T.CylinderGeometry(9, 0.7, 220, 12, 1, true).translate(0, 110, 0));
+            const base = own(new T.CylinderGeometry(14, 0.9, 220, 16, 1, true).translate(0, 110, 0));
             const geo = instanced(base, n, [['aAt', at, 4]]);
             const mat = material(BEAM_VS, BEAM_FS, { uTime: uTime, uColor: { value: new T.Color(colour) }, uAlpha: { value: alpha } },
                 { fog: false, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });

@@ -353,6 +353,34 @@
         return { strings: strings, holos: holos };
     };
 
+    /* The wet paving carries the street's light: long neon reflections towards the eye and soft patches
+       of window light. Emission only, so it costs no light source. */
+    function wetPaving(mat) {
+        mat.onBeforeCompile = shader => {
+            shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPvW;')
+                .replace('#include <project_vertex>', '#include <project_vertex>\nvPvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+            shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPvW;')
+                .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + [
+                    '{ vec2 dir = normalize(vPvW.xz - cameraPosition.xz + 1e-4);',
+                    '  float far = 1.0 - smoothstep(90.0, 260.0, length(vViewPosition));',
+                    '  float wet = 0.35 + 0.9 * smoothstep(0.35, 0.75, dot(diffuseColor.rgb, vec3(3.0)) + 0.25 * sin(vPvW.x * 0.9) * sin(vPvW.z * 1.3));',
+                    '  for (int k = 0; k < 2; k++) {',
+                    '    float size = k == 0 ? 7.0 : 11.0;',
+                    '    vec2 c = vPvW.xz / size + float(k) * 0.47, id = floor(c);',
+                    '    float h = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453);',
+                    '    vec2 f = c - id, d = (f - 0.35 - 0.3 * vec2(fract(h * 57.31), fract(h * 13.7))) * size;',
+                    '    vec2 rim = smoothstep(vec2(0.0), vec2(0.16), f) * smoothstep(vec2(0.0), vec2(0.16), 1.0 - f);',
+                    '    float al = dot(d, dir), pe = dot(d, vec2(-dir.y, dir.x));',
+                    '    vec3 neon = h < 0.36 ? vec3(1.0, 0.14, 0.6) : (h < 0.68 ? vec3(0.08, 0.7, 1.0) : vec3(1.0, 0.58, 0.22));',
+                    '    float light = k == 0 ? exp(-pe * pe * 1.1 - al * al * 0.1) * 0.42 : exp(-dot(d, d) * 0.11) * 0.13;',
+                    '    totalEmissiveRadiance += neon * light * rim.x * rim.y * wet * far;',
+                    '  } }'
+                ].join('\n'));
+        };
+        mat.customProgramCacheKey = () => 'agdrift-wet-paving';
+        return mat;
+    }
+
     function neonCanvas(w, h, draw) {
         const c = document.createElement('canvas');
         c.width = w; c.height = h;
@@ -527,7 +555,7 @@
             const paving = AD.surfaceTex(T, 'paving.webp', { srgb: true, repeat: true, aniso: 8 }); handles.push(paving);
             const pavingN = AD.surfaceTex(T, 'paving-n.webp', { srgb: false, repeat: true, aniso: 8 }); handles.push(pavingN);
             const aprGeo = plainGeo(T, apron);
-            addMesh(aprGeo, new T.MeshStandardMaterial({ map: paving.tex, normalMap: pavingN.tex, normalScale: new T.Vector2(2.6, 2.6), vertexColors: true, roughness: 0.4, metalness: 0.1, envMapIntensity: 0.9, side: T.DoubleSide }), 0);
+            addMesh(aprGeo, wetPaving(new T.MeshStandardMaterial({ map: paving.tex, normalMap: pavingN.tex, normalScale: new T.Vector2(2.6, 2.6), vertexColors: true, roughness: 0.4, metalness: 0.1, envMapIntensity: 0.9, side: T.DoubleSide })), 0);
             if (fur.idx.length) addMesh(plainGeo(T, fur), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25, envMapIntensity: 0.7, side: T.DoubleSide }), 0);
             if (fline.idx.length) addMesh(plainGeo(T, fline), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), 0);
             addMesh(plainGeo(T, line), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), 0);

@@ -730,6 +730,40 @@
         '#endif'
     ].join('\n');
 
+    /* Night ground beyond the barriers (industry, metro): without light of its own it sinks into black.
+       Added as emission after the lights, so no lamp costs a light source. */
+    const LAND_GLOW = [
+        '#ifdef LD_NIGHT',
+        'if (ldGround > 0.5) {',
+        '  float out1 = smoothstep(1.5, 9.0, vLd.y), far = 1.0 - smoothstep(220.0, 520.0, ldDist);',
+        '  #ifdef LD_CITY',
+        /* wet paving: neon and window light lie on it as streaks towards the eye */
+        '  vec2 q = vLdW.xz / 15.0, id = floor(q);',
+        '  float h = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453), h2 = fract(h * 57.31);',
+        '  vec2 d = (q - id - 0.35 - 0.3 * vec2(h2, fract(h * 13.7))) * 15.0;',
+        '  vec2 dir = normalize(vLdW.xz - cameraPosition.xz + 1e-4);',
+        '  float al = dot(d, dir), pe = dot(d, vec2(-dir.y, dir.x));',
+        '  vec2 edge = smoothstep(vec2(0.0), vec2(0.14), q - id) * smoothstep(vec2(0.0), vec2(0.14), 1.0 - (q - id));',
+        '  float wet = 0.45 + 1.1 * texture2D(uAtNoise, vLdW.xz * 0.11).a;',
+        '  vec3 neon = h < 0.36 ? vec3(1.0, 0.16, 0.6) : (h < 0.68 ? vec3(0.1, 0.72, 1.0) : vec3(1.0, 0.6, 0.24));',
+        '  float streak = exp(-pe * pe * 0.45 - al * al * 0.05) * edge.x * edge.y * wet;',
+        '  totalEmissiveRadiance += neon * (streak * 0.34 + exp(-dot(d, d) * 0.04) * edge.x * edge.y * 0.06) * out1 * far;',
+        '  totalEmissiveRadiance += diffuseColor.rgb * vec3(0.34, 0.3, 0.55) * out1;',
+        '  #else',
+        /* sodium lamps: warm pools on the yard, and the heaps catch a rim of the furnace sky */
+        '  vec2 q = vLdW.xz / 23.0, id = floor(q);',
+        '  float h = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453);',
+        '  float d = length(q - id - 0.4 - 0.2 * vec2(fract(h * 57.31), fract(h * 13.7)));',
+        '  float pool = smoothstep(0.4, 0.0, d) * step(0.3, h); pool *= pool * out1 * far;',
+        '  totalEmissiveRadiance += (diffuseColor.rgb * 4.5 + 0.06) * vec3(1.0, 0.54, 0.17) * pool;',
+        '  float rim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);',
+        '  float slope = smoothstep(0.06, 0.45, length(ldN.xz) / max(ldN.y, 0.08));',
+        '  totalEmissiveRadiance += diffuseColor.rgb * out1 * vec3(0.12, 0.11, 0.18) + vec3(0.36, 0.13, 0.06) * rim * slope * out1;',
+        '  #endif',
+        '}',
+        '#endif'
+    ].join('\n');
+
     function landMaterial(T, mat, biomeId, q) {
         const spec = LAND[biomeId] || LAND.alpine, cp = CP[biomeId] || CP.alpine, atmos = AD.atmos;
         const st = { rich: !!(q && q.casters >= 2) };
@@ -742,7 +776,7 @@
             uLdS: { value: new T.Vector4(spec.s[0], spec.s[1], spec.bump, cp.snow || 9999) }
         };
         const flags = (cp.snow && !spec.ice ? 'S' : '') + (spec.city ? 'C' : '') + (spec.ice ? 'I' : '') + (spec.ripple ? 'R' : '') + (spec.puddle ? 'P' : '');
-        const defs = (cp.snow && !spec.ice ? '#define LD_SNOW\n' : '') + (spec.city ? '#define LD_CITY\n' : '') + (spec.ice ? '#define LD_ICE\n' : '') + (spec.ripple ? '#define LD_RIPPLE\n' : '') + (spec.puddle ? '#define LD_PUDDLE\n' : '');
+        const defs = (cp.snow && !spec.ice ? '#define LD_SNOW\n' : '') + (spec.city ? '#define LD_CITY\n' : '') + (spec.ice ? '#define LD_ICE\n' : '') + (spec.ripple ? '#define LD_RIPPLE\n' : '') + (spec.puddle ? '#define LD_PUDDLE\n' : '') + (biomeId === 'industry' || biomeId === 'metro' ? '#define LD_NIGHT\n' : '');
         const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey;
         mat.onBeforeCompile = (shader, renderer) => {
             if (prev) prev.call(mat, shader, renderer);
@@ -754,9 +788,9 @@
                 .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + LAND_V);
             shader.fragmentShader = defs + shader.fragmentShader.replace('#include <common>', '#include <common>\n' + LAND_FS)
                 .replace('#include <color_fragment>', '#include <color_fragment>\n' + LAND_COLOR)
-                .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + LAND_NORMAL + '\n' + LAND_SPARK);
+                .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + LAND_NORMAL + '\n' + LAND_SPARK + '\n' + LAND_GLOW);
         };
-        mat.customProgramCacheKey = () => (prevKey ? prevKey.call(mat) : '') + '|land:' + (st.rich ? flags || '-' : 'off');
+        mat.customProgramCacheKey = () => (prevKey ? prevKey.call(mat) : '') + '|land:' + (st.rich ? (flags || '-') + biomeId : 'off');
         return {
             setQuality(next) {
                 const rich = !!(next && next.casters >= 2);
