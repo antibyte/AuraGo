@@ -606,7 +606,13 @@
                in the background; until they are there the roadside stands empty. */
             sceneReady(onPart) {
                 /* the photographic ground layers and the detailed plants; bounded by the caller's deadline */
-                const parts = [floraPack && floraPack.ready, heroes && heroes.ready, petDecor && petDecor.ready, landmarks && landmarks.ready, spider && spider.ready, zombie && zombie.ready, terrain && terrain.ready, road && road.ready, biomeReady && biomeReady.catch(() => null), compiling].filter(Boolean);
+                /* Also every other surface picture asked for while the scene was built (tower facades, paving, foliage
+                   cards): decoded and uploaded here, else towers stand without windows in the first seconds. */
+                const surfaces = AD.surfaces && AD.surfaces.settled ? Promise.resolve(biomeReady).catch(() => null).then(() => AD.surfaces.settled()).then(() => {
+                    if (disposed || lost) return;
+                    for (const tex of AD.surfaces.textures()) { try { renderer.initTexture(tex); } catch (_) { /* the first frame that shows it uploads it */ } }
+                }) : null;
+                const parts = [floraPack && floraPack.ready, heroes && heroes.ready, petDecor && petDecor.ready, landmarks && landmarks.ready, spider && spider.ready, zombie && zombie.ready, terrain && terrain.ready, road && road.ready, biomeReady && biomeReady.catch(() => null), surfaces, compiling].filter(Boolean);
                 let done = 0;
                 const arrived = () => { if (onPart) onPart(++done, parts.length); };
                 return parts.length ? Promise.all(parts.map(part => Promise.resolve(part).finally(arrived))) : null;

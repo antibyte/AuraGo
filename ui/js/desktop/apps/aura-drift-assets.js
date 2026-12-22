@@ -58,7 +58,9 @@
     }
 
     /* A stalled request must end as a failure so stand-ins take over; the abort also covers reading the body. */
-    const FETCH_TIMEOUT_MS = 20000;
+    /* The clock also runs while the main thread compiles shaders (tens of seconds on a slow machine), so the wait is
+       generous: an abort leaves a model or a picture missing for good. */
+    const FETCH_TIMEOUT_MS = 60000;
     /* The server answers a request that carries an older asset set with 409 "Asset version
        changed. Reload this page.". Running on with the old version means the model kit never
        arrives and the race shows stand-ins, so the page is reloaded - once. The counter keeps a
