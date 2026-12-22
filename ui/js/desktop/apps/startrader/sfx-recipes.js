@@ -488,6 +488,245 @@
         });
     }
 
+    // ---- signals, mining, dice, crew, legends ----
+
+    /* Struck metal or glass: a root and two partials that die sooner, as in a real bell. */
+    function bell(v, f, peak, d, at, dest) {
+        tone(v, { type: 'sine', f0: f, peak: peak, a: 0.003, d: d, at: at, dest: dest });
+        tone(v, { type: 'sine', f0: f * 2.76, peak: peak * 0.34, a: 0.002, d: d * 0.45, at: at, dest: dest });
+        tone(v, { type: 'sine', f0: f * 5.4, peak: peak * 0.12, a: 0.001, d: d * 0.2, at: at, dest: dest });
+    }
+
+    /* Something calls out of the dark: a pad that opens, air over it, and three far bells that leave the question open. */
+    function signalOpen(v) {
+        const lp = lowpass(v, 260, 1.2);
+        v.sweep(lp.frequency, 260, 1700, 0.75);
+        v.sweep(lp.frequency, 1700, 420, 0.7, 0.8);
+        tone(v, { type: 'triangle', f0: 146.8, peak: 0.34, a: 0.55, d: 0.95, dest: lp });
+        tone(v, { type: 'sawtooth', f0: 220.6, peak: 0.12, a: 0.6, d: 0.85, dest: lp });
+        noise(v, { type: 'bandpass', f0: 900, f1: 3400, sw: 0.9, q: 2.2, peak: 0.1, a: 0.5, d: 0.7 });
+        bell(v, 587.3, 0.3, 0.7, 0.12);
+        bell(v, 880, 0.26, 0.7, 0.36);
+        bell(v, 1318.5, 0.2, 0.85, 0.62);
+    }
+
+    /* Luck: a warm chord strummed upwards that keeps ringing, with a little light on top. */
+    function signalGood(v) {
+        [392, 493.9, 587.3, 784].forEach(function (f, i) {
+            const at = i * 0.055;
+            tone(v, { type: 'triangle', f0: f, peak: 0.2, a: 0.004, d: 0.55 + i * 0.09, at: at });
+            tone(v, { type: 'sine', f0: f * 2, peak: 0.07, a: 0.003, d: 0.28, at: at });
+        });
+        tone(v, { type: 'sine', f0: 196, peak: 0.2, a: 0.02, d: 0.7 });
+        bell(v, 1568, 0.13, 0.6, 0.3);
+        noise(v, { type: 'highpass', f0: 6500, q: 0.7, peak: 0.045, a: 0.12, d: 0.4, at: 0.2 });
+    }
+
+    /* Trouble: two low steps down with a tritone between them, the floor drops away and rumbles. */
+    function signalBad(v) {
+        const lp = lowpass(v, 1400, 1);
+        v.sweep(lp.frequency, 1400, 320, 0.9);
+        tone(v, { type: 'sawtooth', f0: 311.1, f1: 293.7, sw: 0.26, peak: 0.2, a: 0.006, d: 0.3, dest: lp });
+        tone(v, { type: 'triangle', f0: 220, f1: 207.7, sw: 0.26, peak: 0.24, a: 0.006, d: 0.3, dest: lp });
+        tone(v, { type: 'sawtooth', f0: 220, f1: 196, sw: 0.5, peak: 0.22, a: 0.01, d: 0.62, at: 0.27, dest: lp });
+        tone(v, { type: 'triangle', f0: 155.6, f1: 138.6, sw: 0.5, peak: 0.26, a: 0.01, d: 0.62, at: 0.27, dest: lp });
+        tone(v, { type: 'sine', f0: 105, f1: 46, sw: 0.5, peak: 0.46, a: 0.008, d: 0.6, at: 0.27 });
+        noise(v, { type: 'lowpass', f0: 520, f1: 130, sw: 0.6, q: 0.8, peak: 0.3, a: 0.02, d: 0.6, at: 0.27 });
+    }
+
+    /* The cutting beam: it strikes, then grinds with a slow heavy beat, lower and rougher than a combat laser. */
+    function miningLaser(v) {
+        tone(v, { type: 'sine', f0: 1900, f1: 420, sw: 0.07, peak: 0.26, a: 0.002, d: 0.09 });
+        const bp = v.filter('bandpass', 760, 2.4);
+        v.sweep(bp.frequency, 1500, 700, 0.12);
+        const am = v.gain(0.62);
+        const g = v.gain(1);
+        hold(v, g, 0.5, 0.02, 0.36, 0.18);
+        const a = v.osc('sawtooth', 110);
+        const b = v.osc('sawtooth', 164.2);
+        a.connect(bp);
+        b.connect(bp);
+        bp.connect(am);
+        am.connect(g);
+        g.connect(v.out);
+        lfo(v, 'triangle', 27, 0.36, am.gain);
+        v.start(a, 0);
+        v.start(b, 0);
+        noise(v, { type: 'bandpass', f0: 3200, q: 1.8, peak: 0.13, a: 0.03, d: 0.45 });
+    }
+
+    /* A splinter off the rock, ten times a second while the beam works: short, dry and never twice the same. */
+    function miningHit(v) {
+        const k = v.vary(0.14);
+        noise(v, { type: 'bandpass', f0: 2300 * k * v.pitch, q: 1.6, peak: 0.36, a: 0.001, d: 0.05 });
+        tone(v, { type: 'triangle', f0: 540 * k, f1: 300 * k, sw: 0.04, peak: 0.2, a: 0.001, d: 0.055 });
+        tone(v, { type: 'sine', f0: 1860 * k, peak: 0.05, a: 0.001, d: 0.09 });
+        noise(v, { type: 'highpass', f0: 5200, q: 0.7, peak: 0.08, a: 0.001, d: 0.03, at: 0.035 * v.vary(0.43) });
+    }
+
+    /* The rock gives way: a dry snap, the body of it breaking, and the pieces that come loose after it. */
+    function miningCrack(v) {
+        noise(v, { type: 'highpass', f0: 2600, q: 0.7, peak: 0.5, a: 0.001, d: 0.03 });
+        noise(v, { type: 'lowpass', f0: 3400 * v.pitch, f1: 260 * v.pitch, sw: 0.4, q: 0.9, peak: 0.55, a: 0.003, d: 0.46, at: 0.012 });
+        tone(v, { type: 'sine', f0: 138, f1: 44, sw: 0.28, peak: 0.55, a: 0.003, d: 0.36, at: 0.01 });
+        tone(v, { type: 'square', f0: 92, f1: 60, sw: 0.1, peak: 0.14, a: 0.002, d: 0.12, at: 0.01 });
+        [[0.16, 1900, 0.26], [0.25, 2700, 0.2], [0.31, 1450, 0.22], [0.43, 2300, 0.15], [0.52, 1700, 0.13], [0.67, 2500, 0.08], [0.78, 1500, 0.06]].forEach(function (p) {
+            const k = v.vary(0.12);
+            const at = p[0] * v.vary(0.08);
+            noise(v, { type: 'bandpass', f0: p[1] * k * v.pitch, q: 3, peak: p[2], a: 0.001, d: 0.045, at: at });
+            tone(v, { type: 'triangle', f0: p[1] * 0.24 * k, f1: p[1] * 0.15 * k, sw: 0.04, peak: p[2] * 0.55, a: 0.001, d: 0.05, at: at });
+        });
+    }
+
+    /* The fuse of a rock that will blow (1.6 s): ticks that come faster and climb, so that nobody has to read the warning. */
+    function miningWarn(v) {
+        const lp = lowpass(v, 3600);
+        [0, 0.3, 0.56, 0.78, 0.96, 1.1, 1.21, 1.3, 1.37, 1.43].forEach(function (at, i) {
+            const f = 740 * Math.pow(1.055, i);
+            tone(v, { type: 'square', f0: f, peak: 0.34, a: 0.002, d: 0.085, at: at, dest: lp });
+            tone(v, { type: 'sine', f0: f * 2, peak: 0.16, a: 0.002, d: 0.06, at: at });
+        });
+        noise(v, { type: 'bandpass', f0: 1200, f1: 5200, sw: 1.45, q: 1.4, peak: 0.11, a: 1.3, d: 0.2 });
+    }
+
+    /* Six bones on wood: a rattle in the cup, the throw, and bounces that shorten until the last die lies still. */
+    function diceRoll(v) {
+        function knock(at, level, body) {
+            const k = v.vary(0.16);
+            noise(v, { type: 'bandpass', f0: 2500 * k, q: 4, peak: level, a: 0.001, d: 0.016, at: at });
+            tone(v, { type: 'triangle', f0: 980 * k, f1: 640 * k, sw: 0.015, peak: level * 0.75, a: 0.001, d: 0.024, at: at });
+            if (body) tone(v, { type: 'sine', f0: 190 * k, f1: 120 * k, sw: 0.04, peak: level * 0.7, a: 0.002, d: 0.06, at: at });
+        }
+        [0, 0.045, 0.082, 0.13, 0.168, 0.215, 0.25].forEach(function (at, i) { knock(at * v.vary(0.04), 0.2 + (i % 3) * 0.05, false); });
+        [[0.36, 0.44], [0.4, 0.3], [0.455, 0.36], [0.52, 0.28], [0.56, 0.2], [0.63, 0.22], [0.68, 0.14], [0.745, 0.15], [0.79, 0.1], [0.825, 0.07], [0.85, 0.05]].forEach(function (p) {
+            knock(p[0] * v.vary(0.015), p[1], true);
+        });
+    }
+
+    /* Coins across the table: a handful of small rings that tumble over each other, and a short happy rise under them. */
+    function diceWin(v) {
+        [[0, 2093], [0.07, 2637], [0.11, 2349], [0.19, 3136], [0.24, 2794], [0.33, 3520], [0.41, 3136]].forEach(function (n, i) {
+            bell(v, n[1] * v.vary(0.02), i === 5 ? 0.16 : 0.12, 0.2 + (i === 5 ? 0.22 : 0), n[0]);
+        });
+        [523.3, 659.3, 1046.5].forEach(function (f, i) {
+            tone(v, { type: 'triangle', f0: f, peak: 0.24, a: 0.004, d: i === 2 ? 0.45 : 0.11, at: i * 0.11 });
+        });
+    }
+
+    /* The table shrugs: three muted steps down, the last one sagging. Meant to make the player grin, not to scold. */
+    function diceLose(v) {
+        const lp = lowpass(v, 900, 3);
+        [[0, 293.7, 288, 0.15], [0.17, 277.2, 271, 0.15], [0.34, 261.6, 208, 0.38]].forEach(function (n) {
+            v.sweep(lp.frequency, 420, 1300, 0.05, n[0]);
+            v.sweep(lp.frequency, 1300, 420, n[3] - 0.06, n[0] + 0.055);
+            tone(v, { type: 'sawtooth', f0: n[1], f1: n[2], sw: n[3], peak: 0.22, a: 0.012, d: n[3], at: n[0], dest: lp });
+            tone(v, { type: 'triangle', f0: n[1] / 2, f1: n[2] / 2, sw: n[3], peak: 0.2, a: 0.012, d: n[3], at: n[0] });
+        });
+    }
+
+    /* Piped aboard: the low, the high and the falling note of a bosun's whistle over a warm open fifth. */
+    function crewJoin(v) {
+        const osc = v.osc('sine', 1480);
+        const over = v.osc('sine', 2960);
+        [osc, over].forEach(function (o, i) {
+            const m = i + 1;
+            v.sweep(o.frequency, 1480 * m, 1500 * m, 0.2);
+            v.sweep(o.frequency, 1500 * m, 2090 * m, 0.05, 0.2);
+            v.sweep(o.frequency, 2090 * m, 2110 * m, 0.36, 0.25);
+            v.sweep(o.frequency, 2110 * m, 1400 * m, 0.2, 0.61);
+        });
+        lfo(v, 'sine', 26, 16 * v.pitch, osc.frequency);
+        const g = v.gain(1);
+        hold(v, g, 0.13, 0.03, 0.62, 0.22);
+        const soft = v.gain(0.16);
+        osc.connect(g);
+        over.connect(soft);
+        soft.connect(g);
+        g.connect(v.out);
+        v.start(osc, 0, 0.88);
+        v.start(over, 0, 0.88);
+        noise(v, { type: 'bandpass', f0: 2100, q: 5, peak: 0.05, a: 0.03, d: 0.75 });
+        [196, 293.7, 392].forEach(function (f, i) {
+            tone(v, { type: 'triangle', f0: f, peak: 0.16, a: 0.03, d: 0.75, at: 0.22 + i * 0.03 });
+        });
+    }
+
+    /* She is here: a blow, a horn out of the depths that opens and closes, and two thin notes that do not belong together. */
+    function legendAppear(v) {
+        tone(v, { type: 'sine', f0: 84, f1: 30, sw: 0.9, peak: 0.6, a: 0.004, d: 1.3 });
+        noise(v, { type: 'lowpass', f0: 900, f1: 90, sw: 1.1, q: 0.8, peak: 0.42, a: 0.004, d: 1.2 });
+        const lp = v.filter('lowpass', 110, 2.6);
+        v.sweep(lp.frequency, 110, 1150, 1.15, 0.12);
+        v.sweep(lp.frequency, 1150, 140, 1.5, 1.3);
+        const shape = v.shaper();
+        const horn = v.gain(1);
+        hold(v, horn, 0.34, 0.5, 1.7, 1.1);
+        lp.connect(shape);
+        shape.connect(horn);
+        horn.connect(v.out);
+        [[55, 0.3], [55.5, 0.3], [82.6, 0.2], [110.3, 0.12]].forEach(function (p) {
+            const o = v.osc('sawtooth', p[0]);
+            v.sweep(o.frequency, p[0] * 0.94, p[0], 0.5);
+            const g = v.gain(p[1]);
+            o.connect(g);
+            g.connect(lp);
+            v.start(o, 0, 2.85);
+        });
+        const trem = v.gain(0.6);
+        trem.connect(v.out);
+        lfo(v, 'sine', 5.5, 0.4, trem.gain);
+        tone(v, { type: 'sine', f0: 622.3, peak: 0.075, a: 0.9, d: 1.5, at: 0.35, dest: trem });
+        tone(v, { type: 'sine', f0: 659.3, peak: 0.065, a: 1.0, d: 1.35, at: 0.4, dest: trem });
+        noise(v, { type: 'bandpass', f0: 240, q: 7, peak: 0.3, a: 0.003, d: 0.5, at: 0.01 });
+    }
+
+    /* Two long phrases of something very large and in no hurry; each comes back once, softer, from far away. */
+    function whaleSong(v) {
+        const lp = lowpass(v, 1500);
+        function phrase(at, level, bend) {
+            const d = bend.reduce(function (sum, b) { return sum + b[2]; }, 0);
+            const g = v.gain(1);
+            v.env(g, level, d * 0.35, d * 0.65, at);
+            [1, 2, 3.02].forEach(function (m, i) {
+                const o = v.osc(i ? 'sine' : 'triangle', bend[0][0] * m);
+                let t = at;
+                bend.forEach(function (b) { v.sweep(o.frequency, b[0] * m, b[1] * m, b[2] - 0.001, t); t += b[2]; });
+                lfo(v, 'sine', 4.6, 3.4 * m * v.pitch, o.frequency);
+                const k = v.gain([0.7, 0.3, 0.13][i]);
+                o.connect(k);
+                k.connect(g);
+                v.start(o, at, at + d + 0.03);
+            });
+            g.connect(lp);
+        }
+        const first = [[165, 392, 0.55], [392, 330, 0.5]];
+        const second = [[330, 247, 0.4], [247, 494, 0.35], [494, 196, 0.6]];
+        phrase(0, 0.5, first);
+        phrase(0.42, 0.14, first);
+        phrase(1.25, 0.46, second);
+        phrase(1.72, 0.12, second);
+        noise(v, { type: 'bandpass', f0: 420, f1: 180, sw: 2.8, q: 1.1, peak: 0.07, a: 1.2, d: 1.9 });
+    }
+
+    /* The ship takes the helm: two calm steps up and a hum that settles in under them. */
+    function autopilotOn(v) {
+        const lp = lowpass(v, 300, 0.9);
+        v.sweep(lp.frequency, 300, 1100, 0.3);
+        tone(v, { type: 'sawtooth', f0: 110, f1: 165, sw: 0.28, peak: 0.16, a: 0.12, d: 0.4, dest: lp });
+        tone(v, { type: 'sine', f0: 587.3, peak: 0.26, a: 0.006, d: 0.14 });
+        tone(v, { type: 'sine', f0: 880, peak: 0.28, a: 0.006, d: 0.34, at: 0.13 });
+        tone(v, { type: 'triangle', f0: 1760, peak: 0.05, a: 0.006, d: 0.2, at: 0.13 });
+    }
+
+    /* Done: the stamp comes down on the papers and the till rings once. */
+    function deal(v) {
+        tone(v, { type: 'triangle', f0: 210, f1: 96, sw: 0.06, peak: 0.46, a: 0.002, d: 0.1 });
+        noise(v, { type: 'lowpass', f0: 1500, q: 0.8, peak: 0.34, a: 0.001, d: 0.045 });
+        noise(v, { type: 'highpass', f0: 4200, q: 0.7, peak: 0.1, a: 0.015, d: 0.05, at: 0.08 });
+        bell(v, 1318.5, 0.18, 0.2, 0.15);
+        bell(v, 1975.5, 0.22, 0.4, 0.21);
+    }
+
     // ---- table ----
 
     function one(bus, dur, build) {
@@ -541,7 +780,22 @@
         level_up: one('ui', 0.80, levelUp),
         mission_accept: one('ui', 0.22, missionAccept),
         mission_complete: one('ui', 0.70, missionComplete),
-        mission_fail: one('ui', 0.50, missionFail)
+        mission_fail: one('ui', 0.50, missionFail),
+        signal_open: one('alerts', 1.55, signalOpen),
+        signal_good: one('alerts', 1.05, signalGood),
+        signal_bad: one('alerts', 0.95, signalBad),
+        mining_laser: one('weapons', 0.55, miningLaser),
+        mining_hit: one('impacts', 0.12, miningHit),
+        mining_crack: one('impacts', 0.95, miningCrack),
+        mining_warn: one('alerts', 1.55, miningWarn),
+        dice_roll: one('ui', 0.95, diceRoll),
+        dice_win: one('ui', 0.80, diceWin),
+        dice_lose: one('ui', 0.80, diceLose),
+        crew_join: one('ui', 1.10, crewJoin),
+        legend_appear: one('alerts', 3.00, legendAppear),
+        whale_song: one('ui', 3.20, whaleSong),
+        autopilot_on: one('ui', 0.55, autopilotOn),
+        deal: one('ui', 0.65, deal)
     });
 
     ST.sfxRecipes = { RECIPES: RECIPES };

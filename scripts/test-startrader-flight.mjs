@@ -310,7 +310,7 @@ await check('input-edge-actions', ['input'], () => {
     const got = [];
     ctl.on('*', (e) => got.push(J(e)));
     const ACTIONS = J(env.ST.input.ACTIONS);
-    assert.equal(ACTIONS.length, 19);
+    assert.equal(ACTIONS.length, 20);
     ACTIONS.forEach((a) => {
         const code = env.ST.input.BINDINGS[a][0];
         env.box.dispatch('keydown', key(code));

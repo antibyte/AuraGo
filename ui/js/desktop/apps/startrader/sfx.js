@@ -9,7 +9,8 @@
     const BUS_GAIN = Object.freeze({ weapons: 0.8, impacts: 1.0, engine: 0.55, ui: 0.6, alerts: 0.7 });
     const PRIORITY = Object.freeze({ alerts: 3, impacts: 2, weapons: 1, engine: 1, ui: 1 });
     const NAME_CAPS = Object.freeze({
-        laser_pulse: 6, flak: 6, point_defence: 6, explosion_small: 5, explosion_large: 5, shield_hit: 6, hull_hit: 6
+        laser_pulse: 6, flak: 6, point_defence: 6, explosion_small: 5, explosion_large: 5, shield_hit: 6, hull_hit: 6,
+        mining_hit: 4, mining_warn: 1, legend_appear: 1, whale_song: 1
     });
     const DEFAULT_CAP = 3;
     const LOOPS = Object.freeze(['engine', 'jump_charge', 'alarm', 'scan', 'beam']);
@@ -18,7 +19,8 @@
         'explosion_small', 'explosion_large', 'shield_hit', 'hull_hit', 'pod_scoop', 'cruise_engage', 'cruise_disengage',
         'jump', 'jump_in', 'dock_clamp', 'launch', 'afterburner', 'alarm_once', 'siren', 'missile_lock', 'hail_chime',
         'scan_sweep', 'message', 'buy', 'sell', 'error', 'click', 'hover', 'tab', 'level_up', 'mission_accept',
-        'mission_complete', 'mission_fail'
+        'mission_complete', 'mission_fail', 'signal_open', 'signal_good', 'signal_bad', 'mining_laser', 'mining_hit', 'mining_crack',
+        'mining_warn', 'dice_roll', 'dice_win', 'dice_lose', 'crew_join', 'legend_appear', 'whale_song', 'autopilot_on', 'deal'
     ]);
 
     function clamp(v, lo, hi) {
@@ -37,7 +39,7 @@
         pulse_laser: ['laser_pulse', 1], beam_laser: ['laser_beam', 1], plasma_cannon: ['plasma', 1], railgun: ['railgun', 1],
         ion_disruptor: ['ion', 1], flak_cannon: ['flak', 1], seeker_missile: ['missile_launch', 1],
         torpedo: ['missile_launch', 0.7], emp_missile: ['missile_launch', 1.2], mine: ['mine_drop', 1],
-        gun_turret: ['laser_pulse', 0.8], point_defence: ['point_defence', 1]
+        gun_turret: ['laser_pulse', 0.8], point_defence: ['point_defence', 1], mining_laser: ['mining_laser', 1]
     });
     const KIND_FALLBACK = Object.freeze({ bolt: 'laser_pulse', beam: 'laser_beam', missile: 'missile_launch', mine: 'mine_drop' });
 
@@ -72,14 +74,16 @@
     }
 
     // The sim emits these without a position: they are addressed to the player and always heard.
-    const ADDRESSED = Object.freeze({ msg: true, alarm: true, hail: true });
+    const ADDRESSED = Object.freeze({ msg: true, alarm: true, hail: true, signal: true });
+    // The arrival of a legend is meant for the player however far away she turns up.
+    const STAGED = Object.freeze({ legend: true });
 
     function eventSound(ev, view) {
         if (!ev || typeof ev.type !== 'string') return null;
         const v = view || {};
         const hasPos = Number.isFinite(ev.x) && Number.isFinite(ev.y);
         const addressed = ADDRESSED[ev.type] === true && !hasPos;
-        const mine = involves(ev, v.playerId) || addressed;
+        const mine = involves(ev, v.playerId) || addressed || STAGED[ev.type] === true;
         let atten = 1;
         let pan = 0;
         if (!mine) {
@@ -135,6 +139,14 @@
             case 'charge': return mine ? cue('jump_charge', 1, 1, 0, { loop: true }) : null;
             case 'cruise':
                 return mine ? cue(ev.on ? 'cruise_engage' : 'cruise_disengage', 1, 1, 0) : null;
+            case 'rock':
+                // a beam on the vein rings brighter than one on plain stone: the ear finds the good side too
+                if (ev.state === 'hit') return cue('mining_hit', (ev.vein ? 1 : 0.75) * atten, ev.vein ? 1.35 : 1, pan);
+                if (ev.state === 'warn') return cue('mining_warn', atten, 1, pan);
+                if (ev.state === 'break') return cue('mining_crack', atten, 1, pan);
+                return ev.state === 'blast' ? cue('mining_crack', 1.3 * atten, 0.7, pan) : null;
+            case 'signal': return ev.state === 'ready' ? cue('signal_open', atten, 1, pan) : null;
+            case 'legend': return ev.state === 'spawn' ? cue('legend_appear', 1, 1, 0) : null;
             default: return null;
         }
     }
@@ -266,6 +278,8 @@
                 node.curve = shapeCurve;
                 return node;
             };
+            // a factor a little around 1, so that a sound that repeats all the time never repeats exactly
+            v.vary = function (spread) { return 1 - spread + Math.random() * 2 * spread; };
             v.env = function (g, peak, attack, decay, at) {
                 const p = g.gain, a = at || 0;
                 if (!primed.has(g)) { primed.add(g); p.setValueAtTime(MIN, v.t0); }

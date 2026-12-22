@@ -1,4 +1,4 @@
-/* StarTrader data-equipment: the 39 fittable items, weapon parameters, service icons and stat vocabulary. DOM-free. */
+/* StarTrader data-equipment: the 46 fittable items (six of them unique), weapon parameters, service icons and stat vocabulary. DOM-free. */
 (function (root) {
     'use strict';
     const ST = root.StarTrader = root.StarTrader || {};
@@ -8,9 +8,9 @@
     const STAT_KEYS = {
         hp: 'add', shield: 'add', shieldRegen: 'add', energy: 'add', energyRegen: 'add', range: 'add', fuel: 'add',
         cargo: 'add', hidden: 'add', scan: 'add', scoop: 'add', repair: 'add', boostEnergy: 'add', cloakEnergy: 'add',
-        hpMul: 'mul', speedMul: 'mul', accelMul: 'mul', turnMul: 'mul',
+        hpMul: 'mul', speedMul: 'mul', accelMul: 'mul', turnMul: 'mul', dmgMul: 'mul', fuelRateMul: 'mul', scanMul: 'mul',
         boost: 'max', scanCargo: 'max', scanHidden: 'max', cargoScoop: 'max', tractor: 'max', trade: 'max',
-        escape: 'max', autodock: 'max', cloak: 'max', ecm: 'max', pd: 'max'
+        escape: 'max', autodock: 'max', cloak: 'max', ecm: 'max', pd: 'max', feeCut: 'max', ram: 'max'
     };
 
     const RULES = {
@@ -20,6 +20,7 @@
     };
 
     // [id, slot, tier, group, max, price, techMin, mass, [sheet, frame], stats]
+    // New rows go to the end: an outfitter draws two numbers per row in this order, so an insertion would reshuffle every shop.
     const ITEMS = [
         ['pulse_laser', 'primary', 1, null, 99, 900, 0, 2, [1, 0], {}],
         ['beam_laser', 'primary', 2, null, 99, 9500, 4, 3, [1, 1], {}],
@@ -59,8 +60,17 @@
         ['escape_pod', 'utility', 1, 'escape', 99, 3000, 1, 2, [6, 5], { escape: 1 }],
         ['docking_computer', 'utility', 1, 'dock', 99, 6500, 3, 1, [7, 0], { autodock: 1 }],
         ['cloak', 'utility', 3, 'cloak', 99, 240000, 9, 6, [7, 1], { cloak: 1 }],
-        ['ecm', 'utility', 2, 'ecm', 99, 19000, 4, 2, [7, 2], { ecm: 0.6 }]
+        ['ecm', 'utility', 2, 'ecm', 99, 19000, 4, 2, [7, 2], { ecm: 0.6 }],
+        ['mining_laser', 'primary', 1, null, 99, 1800, 1, 3, [8, 0], {}],
+        // the six trophies of the legends (UNIQUE below): never for sale, one each, free to refit for the captain who won them
+        ['kettle_core', 'utility', 3, 'reactor', 1, 0, 0, 4, [8, 1], { energy: 80, energyRegen: 10 }],
+        ['ram_prow', 'utility', 3, 'prow', 1, 0, 0, 12, [8, 2], { ram: 1, hpMul: 1.10 }],
+        ['brood_rack', 'secondary', 3, null, 1, 0, 0, 5, [8, 3], {}],
+        ['storm_coil', 'utility', 3, 'coil', 1, 0, 0, 5, [8, 4], { shield: 80, shieldRegen: 8 }],
+        ['porcelain_drone', 'utility', 3, 'repair', 1, 0, 0, 2, [8, 5], { repair: 3.5 }],
+        ['abbots_lantern', 'utility', 3, 'cloak', 1, 0, 0, 4, [9, 0], { cloak: 1, cloakEnergy: -8 }]
     ];
+    const UNIQUE = { kettle_core: 1, ram_prow: 1, brood_rack: 1, storm_coil: 1, porcelain_drone: 1, abbots_lantern: 1 };
 
     // id -> [kind, dmg, ion, rate, speed, range, energy, arc, ammo, ammoPrice, homing, blast, color]
     const WEAPONS = {
@@ -75,7 +85,9 @@
         emp_missile: ['missile', 10, 140, 0.33, 360, 750, 0, 0.6, 4, 800, 2.0, 50, '#8fd0ff'],
         mine: ['mine', 160, 0, 0.5, 20, 70, 0, 0, 8, 400, 0, 80, '#ff3050'],
         gun_turret: ['bolt', 7, 0, 2.5, 850, 480, 4, 3.1416, 0, 0, 0, 0, '#ff8a5c'],
-        point_defence: ['bolt', 4, 0, 6.0, 1200, 300, 2, 3.1416, 0, 0, 0, 0, '#f4f1e6']
+        point_defence: ['bolt', 4, 0, 6.0, 1200, 300, 2, 3.1416, 0, 0, 0, 0, '#f4f1e6'],
+        mining_laser: ['beam', 12, 0, 0, 0, 300, 10, 0.105, 0, 0, 0, 0, '#7dffd0'],
+        brood_rack: ['mine', 130, 0, 0.8, 20, 70, 0, 0, 16, 300, 0, 110, '#d774ff']
     };
 
     const SERVICE_ROWS = [['gate_pass', 3], ['paint_job', 4], ['repair_kit', 5]];
@@ -101,7 +113,7 @@
     const LIST = ITEMS.map(function (r) {
         return {
             id: r[0], slot: r[1], tier: r[2], price: r[5], techMin: r[6], mass: r[7],
-            icon: ['equip-' + r[8][0], r[8][1]], stats: r[9], weapon: weaponOf(r[0]), group: r[3], max: r[4]
+            icon: ['equip-' + r[8][0], r[8][1]], stats: r[9], weapon: weaponOf(r[0]), group: r[3], max: r[4], unique: UNIQUE[r[0]] === 1
         };
     });
     deepFreeze(LIST);

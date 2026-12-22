@@ -9,11 +9,11 @@ export const APP_DIR = 'ui/js/desktop/apps/startrader';
 export const SEED = 'amber-falcon-drift';
 
 // The module files in loader order, read from assets/startrader/modules.json (the single source of the order).
-// The DOM-free core list is the head of that order, up to and including save; CORE_EXTRA are pure data modules
+// The DOM-free core list is the head of that order, up to and including sim-assist (save and the round 8 core modules that need it); CORE_EXTRA are pure data modules
 // that load later but also run without a DOM.
 export const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'assets/startrader/modules.json'), 'utf8'))
     .modules.map((m) => m.file.replace(/[.]js$/, ''));
-export const CORE = MANIFEST.slice(0, MANIFEST.indexOf('save') + 1);
+export const CORE = MANIFEST.slice(0, MANIFEST.indexOf('sim-assist') + 1);
 export const CORE_EXTRA = ['planet-pixels', 'music-tracks'];
 export const DOM_MODULES = MANIFEST.slice(CORE.length).filter((n) => !CORE_EXTRA.includes(n));
 export const ALL_MODULES = MANIFEST.slice();

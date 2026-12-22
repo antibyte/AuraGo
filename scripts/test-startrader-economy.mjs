@@ -124,7 +124,7 @@ await check('ships-stat-keys-covered', () => {
     });
     const published = ['hull', 'size', 'radius', 'mass', 'hp', 'shield', 'shieldRegen', 'shieldDelay', 'energy', 'energyRegen', 'speed', 'accel', 'turn',
         'cruise', 'cargo', 'hidden', 'fuel', 'fuelRate', 'range', 'scan', 'scanTier', 'scanCargo', 'scanHidden', 'scoop', 'repair', 'ecm', 'pd',
-        'tractor', 'cargoScoop', 'boost', 'boostEnergy', 'cloak', 'cloakEnergy', 'autodock', 'trade', 'escape', 'ionDecay', 'dps', 'mounts', 'ammoCap'];
+        'tractor', 'cargoScoop', 'boost', 'boostEnergy', 'cloak', 'cloakEnergy', 'autodock', 'trade', 'escape', 'ionDecay', 'dmg', 'dps', 'mounts', 'ammoCap', 'feeCut', 'ram'];
     eq(Object.keys(st).sort(), published.slice().sort());
 });
 

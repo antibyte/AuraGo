@@ -24,8 +24,6 @@
 
     function create(S) {
         const C = ST.flow;
-        const loops = {};
-        const loopTry = {};
         let rafId = 0;
         let lastT = 0;
         let acc = 0;
@@ -36,9 +34,7 @@
         let hyperToken = 0;
         let hyperState = null;
         let deathT = 0;
-        let lastModeKey = '';
         let fpsFrames = [];
-        let actionsBound = false;
         let started = false;
         const fv = ST.flowSpaceView && ST.flowSpaceView.create ? ST.flowSpaceView.create(S, { fallback: (reason) => S.track(fallback2D(reason)), slow: () => tooSlow() }) : null;
 
@@ -97,31 +93,12 @@
             return S.state === 'space' && !S.isPaused() && !S.loading && !S.dying && !S.viewBusy && !!S.view;
         }
 
-        function syncInput() {
-            const inp = S.input;
-            if (!inp) return;
-            const fly = flying();
-            const key = fly ? 'flight:' + S.view.kind + ':' + (S.view.canvas ? 1 : 0) : 'off';
-            if (key === lastModeKey) return;
-            lastModeKey = key;
-            guard(() => {
-                if (!fly) {
-                    inp.setMode('off');
-                    return;
-                }
-                const view = S.view;
-                inp.setMode('flight', view.kind === '2d' ? {
-                    canvas: view.canvas, toWorld: (px, py) => (view.screenToWorld ? view.screenToWorld(px, py) : null),
-                    origin: () => { const p = playerEnt(S.sim); return p ? { x: p.x, y: p.y } : { x: 0, y: 0 }; }
-                } : null);
-            }, 'input');
-        }
-
-        function forceInputOff() {
-            lastModeKey = '';
-            if (S.input) guard(() => S.input.setMode('off'), 'input');
-            lastModeKey = 'off';
-        }
+        // ST.flowKeys.flight owns the mode of the input, its actions and what it reads; without it the ship only drifts.
+        const pilot = ST.flowKeys && ST.flowKeys.flight
+            ? ST.flowKeys.flight(S, { guard: guard, playerEnt: playerEnt, flying: flying, handlers: () => ac.handlers, run: (id) => runAction(id) })
+            : { sync() {}, off() {}, ensure() {}, read: () => C.IDLE_INPUT };
+        const syncInput = (again) => pilot.sync(again === true);
+        const forceInputOff = () => pilot.off();
 
         function showStage(on) {
             [S.ctx.layers.stage, S.ctx.layers.hud].forEach((layer) => {
@@ -235,8 +212,7 @@
             } finally {
                 S.fallingBack = false;
                 S.viewBusy = false;
-                lastModeKey = '';
-                syncInput();
+                syncInput(true);
                 S.updateDataset();
             }
         }
@@ -285,8 +261,7 @@
                     hideLoading();
                 }
                 S.viewBusy = false;
-                lastModeKey = '';
-                syncInput();
+                syncInput(true);
                 S.updateDataset();
             }
         }
@@ -310,15 +285,24 @@
                 onAction: (id) => runAction(id)
             }), 'hud') || null;
             if (!S.guideHud && ST.hudGuide) S.guideHud = guard(() => ST.hudGuide.create({ host: (S.hud && S.hud.root) || S.ctx.layers.hud, el: S.kit.el, t: S.ctx.texts.t, settings: () => S.ctx.settings }), 'guide') || null;
+            if (!S.bar && ST.hudActions && ST.hudActions.create) S.bar = guard(() => ST.hudActions.create(partOpts((S.hud && S.hud.root) || S.ctx.layers.hud)), 'bar') || null;
         }
 
-        function ensureInput() {
-            if (S.input || !ST.input || !ST.input.create) return;
-            S.input = guard(() => ST.input.create({
-                isActive: () => S.ctx.isActive(), settings: () => S.ctx.settings, touchHost: S.ctx.layers.hud,
-                t: S.ctx.texts.t, signal: S.ctx.signal
-            }), 'input') || null;
-            bindActions();
+        function ensurePick() {
+            if (S.pick || !ST.viewPick || !ST.viewPick.create) return;
+            S.pick = guard(() => ST.viewPick.create(Object.assign(partOpts(S.ctx.layers.stage), {
+                labelHost: (S.hud && S.hud.root) || S.ctx.layers.hud, view: () => S.view, active: flying
+            })), 'pick') || null;
+        }
+
+        // What the flight bar and the picking get: the page, the texts, the running flight and the ways to act in it.
+        function partOpts(host) {
+            return {
+                host: host, el: S.kit.el, t: S.ctx.texts.t, fill: S.ctx.texts.fill, text: S.ctx.texts.text, fmt: S.ctx.fmt, lang: S.ctx.locale,
+                settings: () => S.ctx.settings, setSetting: (k, v) => S.setSetting(k, v), reduced: () => S.ctx.reduced(), signal: S.ctx.signal,
+                sim: () => S.sim, world: () => S.world, assist: () => ST.flowLogic.assistOn(S.ctx.settings, S.world),
+                onAction: (id) => runAction(id), actions: ac, message: hudMsg, sfx: S.ctx.sfx
+            };
         }
 
         // One path for a flight action, whether it comes from a key, a touch button or a HUD button (decision E3).
@@ -329,16 +313,6 @@
             if (S.state !== 'space' || S.overlays.length || !S.sim || S.dying || S.loading || S.isPaused()) return false;
             guard(fn, 'action:' + action);
             return true;
-        }
-
-        function bindActions() {
-            if (actionsBound || !S.input || !S.input.on) return;
-            actionsBound = true;
-            const map = C.ACTION_MAP || {};
-            Object.keys(map).forEach((action) => {
-                if (typeof ac.handlers[map[action]] !== 'function') return;
-                guard(() => S.input.on(action, () => { runAction(action); }), 'input');
-            });
         }
 
         function camera(cmd) {
@@ -359,59 +333,12 @@
         const cancelComm = () => ac.cancelComm();
         const checkHail = () => ac.checkHail();
 
-        // ---- audio loops ----
+        // ---- lasting sounds (their own module; without it the flight has only silence) ----
 
-        function stopLoop(name) {
-            const h = loops[name];
-            if (!h) return;
-            delete loops[name];
-            guard(() => h.stop(), 'sfx');
-        }
-
-        function stopAllLoops() {
-            Object.keys(loops).forEach(stopLoop);
-        }
-
-        // A loop that cannot start (audio still locked) is asked for again only a few times a second, not every frame.
-        function startLoop(name, opts) {
-            if (loops[name] || !S.ctx.sfx) return loops[name] || null;
-            const at = S.now();
-            if (loopTry[name] !== undefined && at - loopTry[name] < C.LOOP_RETRY_MS) return null;
-            const h = guard(() => S.ctx.sfx.loop(name, opts), 'sfx');
-            if (h) {
-                loops[name] = h;
-                delete loopTry[name];
-            } else {
-                loopTry[name] = at;
-            }
-            return h || null;
-        }
-
-        function applyCue(cue) {
-            if (!cue || !S.ctx.sfx) return;
-            if (cue.stop) {
-                stopLoop(cue.name);
-                return;
-            }
-            if (cue.loop) startLoop(cue.name, cue.opts);
-            else S.ctx.sfx.play(cue.name, cue.opts);
-        }
-
-        function updateLoops(sim, paused) {
-            if (!S.ctx.sfx) return;
-            const p = playerEnt(sim);
-            if (S.state !== 'space' || paused || !p) {
-                stopAllLoops();
-                return;
-            }
-            const ctl = p.ctl || {};
-            const engine = startLoop('engine');
-            if (engine) guard(() => engine.set({ throttle: Math.max(0, ctl.thrust || 0), boost: ctl.boost ? 1 : 0 }), 'sfx');
-            const beaming = (p.mounts || []).some((m) => m && m.beam > 0);
-            if (beaming) startLoop('beam');
-            else stopLoop('beam');
-            if (!sim.jump) stopLoop('jump_charge');
-        }
+        const audio = ST.flowSpaceAudio && ST.flowSpaceAudio.create
+            ? ST.flowSpaceAudio.create(S, { guard: guard, playerEnt: playerEnt })
+            : { event() {}, update() {}, stopAll() {} };
+        const stopAllLoops = () => audio.stopAll();
 
         // ---- event router ----
 
@@ -432,16 +359,8 @@
             }
             if (ev.type === 'hail' && ev.state === 'cancel') cancelComm();
             if (ev.type === 'death' && ev.id === playerId) beginDeath(ev);
-            if (ST.sfx && ST.sfx.eventSound && S.ctx.sfx) {
-                guard(() => {
-                    const p = playerEnt(sim) || { x: 0, y: 0 };
-                    const cue = ST.sfx.eventSound(ev, { playerId: playerId, x: p.x, y: p.y });
-                    if (!cue) return;
-                    (Array.isArray(cue) ? cue : [cue]).forEach(applyCue);
-                }, 'sfx');
-            }
+            audio.event(ev, playerId, sim);
         }
-
 
         function runWatch(sim) {
             const bucket = Math.floor((sim.tick || 0) / 60);
@@ -586,8 +505,7 @@
                 hyperState = null;
                 if (S.disposed || S.state !== 'hyper') return;
                 S.transition('space');
-                lastModeKey = '';
-                syncInput();
+                syncInput(true);
                 camera('jumpin');
                 S.musicCheck(true);
             };
@@ -706,7 +624,8 @@
                 await waitModels(S.view);
                 if (S.disposed || S.state !== 'space') return;
                 ensureHud();
-                ensureInput();
+                pilot.ensure();
+                ensurePick();
                 showStage(true);
                 if (S.size && S.view) guard(() => S.view.resize(S.size.w, S.size.h, S.size.dpr), 'view');
                 camera(camCmd);
@@ -715,8 +634,7 @@
             } finally {
                 S.loading = false;
                 hideLoading();
-                lastModeKey = '';
-                syncInput();
+                syncInput(true);
                 S.musicCheck(true);
             }
         }
@@ -796,10 +714,6 @@
             if (S.sim === sim && S.state === 'space') checkHail();
         }
 
-        function readInput() {
-            return S.input ? S.input.read() : C.IDLE_INPUT;
-        }
-
         function simFrame(dt, now) {
             // A flight without a view is held: nothing may run where the player cannot see it.
             const paused = S.isPaused() || S.loading || S.viewBusy || (S.state === 'space' && !S.view);
@@ -812,7 +726,7 @@
                 acc = r.acc;
                 if (r.steps > 0) {
                     try {
-                        for (let i = 0; i < r.steps; i++) simStepOnce(readInput());
+                        for (let i = 0; i < r.steps; i++) simStepOnce(pilot.read());
                         events = ST.sim.drain(sim) || [];
                     } catch (err) {
                         ok = false;
@@ -827,7 +741,7 @@
                 }
             }
             if (S.sim !== sim || !inFlightState() || S.disposed) return;
-            updateLoops(sim, paused);
+            audio.update(sim, paused);
             const view = S.view;
             if (!view || ((S.viewBusy || S.loading) && !S.modelWait)) return;
             const hyper = S.state === 'hyper';
@@ -845,7 +759,10 @@
                 return;
             }
             if (S.hud && S.state === 'space') guard(() => S.hud.update(S.sim, S.world, frame), 'hud');
-            if (S.guideHud) guard(() => S.guideHud.update(S.state === 'space' ? S.sim : null, S.world, frame), 'guide');
+            const flight = S.state === 'space' ? S.sim : null;
+            if (S.guideHud) guard(() => S.guideHud.update(flight, S.world, frame), 'guide');
+            if (S.bar) guard(() => S.bar.update(flight, S.world, frame), 'bar');
+            if (S.pick) guard(() => S.pick.update(flight, S.world, frame), 'pick');
         }
 
         function frame(ts) {
@@ -964,6 +881,10 @@
         }
 
         function disposeParts() {
+            if (S.pick) guard(() => S.pick.dispose(), 'pick');
+            S.pick = null;
+            if (S.bar) guard(() => S.bar.dispose(), 'bar');
+            S.bar = null;
             if (S.hud) guard(() => S.hud.dispose(), 'hud');
             S.hud = null;
             if (S.guideHud) guard(() => S.guideHud.dispose(), 'guide');

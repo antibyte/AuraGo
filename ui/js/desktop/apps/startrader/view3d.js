@@ -5,7 +5,8 @@
 
     const TIER_NAMES = ['low', 'medium', 'high', 'ultra'];
     const STEP = 1 / 60;
-    const PART_NAMES = ['sky', 'planets', 'ships', 'particles', 'fx', 'post', 'hyper', 'cameras'];
+    const PART_NAMES = ['sky', 'planets', 'wonders', 'ships', 'particles', 'fx', 'post', 'hyper', 'cameras'];
+    const OPTIONAL = { wonders: () => ST.view3dWonders || null };   // the picture is complete without them
     const DEFAULT_PALETTE = { a: '#3a5a8a', b: '#c8742e', c: '#ffd9a0', sky: '#050814' };
 
     /* K.0 rule 11: one row per key, one column per tier (low, medium, high, ultra); every row is read by a part (draw-call and
@@ -20,7 +21,8 @@
         flare: [false, true, true, true], particles: [600, 1500, 3000, 5000], fxScale: [0.4, 0.7, 1.0, 1.3],
         bolts: [128, 256, 512, 512], trailPoints: [0, 16, 24, 32], beltRocks: [150, 400, 800, 1200],
         beltDust: [1500, 3000, 5000, 8000], rockSpin: [false, true, true, true], flashLights: [0, 1, 2, 2],
-        shipsFull: [8, 14, 24, 40], shields: [4, 8, 12, 16]
+        shipsFull: [8, 14, 24, 40], shields: [4, 8, 12, 16],
+        planetOct: [0, 1, 2, 3], starOct: [0, 1, 2, 2], beltSheets: [1, 2, 3, 3]
     };
     const QUALITY = (function () {
         const table = {};
@@ -258,7 +260,7 @@
         api.lastFailure = '';
         if (!T || typeof T.WebGLRenderer !== 'function' || !root.document) return fail('unsupported');
         const P = ST.view3dParts || {};
-        for (const n of PART_NAMES) if (!P[n] || typeof P[n].create !== 'function') return fail('parts');
+        for (const n of PART_NAMES) if (!OPTIONAL[n] && (!P[n] || typeof P[n].create !== 'function')) return fail('parts');
         if (!P.fxShaders) return fail('parts');
         const host = opts.host || opts.parent || null;
         const settings = () => readSettings(opts.settings);
@@ -366,6 +368,16 @@
         K.opts.reducedMotion = reducedNow();
         let field = null;
 
+        /* A part the scene can do without: when it is missing or fails to start, the flight goes on in 3D without it. */
+        function optionalPart(n) {
+            const mod = OPTIONAL[n]();
+            if (!mod || typeof mod.create !== 'function') return null;
+            try { return mod.create(K) || null; } catch (err) {
+                if (root.console) root.console.warn('StarTrader view3d: part failed', n, err);
+                return null;
+            }
+        }
+
         function teardown() {
             turns.forEach((rec) => { if (typeof root.clearTimeout === 'function') root.clearTimeout(rec.id); rec.resolve(); });
             turns.clear();
@@ -385,7 +397,8 @@
         if (ST.models && ST.models.acquire) { ST.models.acquire(); if (ST.models.load) ST.models.load(opts.signal); }
         try {
             for (const n of PART_NAMES) {
-                parts[n] = n === 'hyper' ? P.hyper.create(K, parts.post) : P[n].create(K);
+                if (OPTIONAL[n]) parts[n] = optionalPart(n);
+                else parts[n] = n === 'hyper' ? P.hyper.create(K, parts.post) : P[n].create(K);
             }
         } catch (err) {
             if (root.console) root.console.warn('StarTrader view3d: part failed', err);
@@ -610,7 +623,7 @@
             if (drawn === 0) { gate++; held = true; gateUntil = nowMs() + GATE_MAX_MS; }
             const release = () => { if (held) { held = false; gate = Math.max(0, gate - 1); } };
             const fatal = { ships: 1, sky: 1, planets: 1 };
-            const order = ['ships', 'fx', 'particles', 'sky', 'planets'];
+            const order = ['ships', 'fx', 'particles', 'sky', 'planets', 'wonders'];
             post.setGrade(K.palette, K.opts);
             const run = (i) => {
                 if (my !== token || disposed) return Promise.resolve();
@@ -665,28 +678,28 @@
             });
         }
 
-        /* ---- projection ---- */
+        /* ---- projection (h: height over the flight plane; planets and stars hang below it) ---- */
         const pv = new T.Vector3();
         const pc = new T.Vector4();
-        function project(x, y) {
+        function project(x, y, h) {
             const cam = near.camera;
-            const w = K.size.w || 1, h = K.size.h || 1;
-            pv.set(x - K.origin.x, 0, -(y - K.origin.y)).applyMatrix4(cam.matrixWorldInverse);
+            const vw = K.size.w || 1, vh = K.size.h || 1;
+            pv.set(x - K.origin.x, h || 0, -(y - K.origin.y)).applyMatrix4(cam.matrixWorldInverse);
             const depth = -pv.z;
             pc.set(pv.x, pv.y, pv.z, 1).applyMatrix4(cam.projectionMatrix);
             const visible = pc.w > 0;
             let nx = pc.x / (pc.w || 1e-6), ny = pc.y / (pc.w || 1e-6);
             if (!visible) { nx = -nx; ny = -ny; }
-            let px = (nx * 0.5 + 0.5) * w, py = (0.5 - ny * 0.5) * h;
+            let px = (nx * 0.5 + 0.5) * vw, py = (0.5 - ny * 0.5) * vh;
             const onScreen = visible && Math.abs(nx) <= 1 && Math.abs(ny) <= 1;
-            let dx = px - w / 2, dy = py - h / 2;
+            let dx = px - vw / 2, dy = py - vh / 2;
             const len = Math.hypot(dx, dy);
             if (len > 1e-3) { dx /= len; dy /= len; } else { dx = 0; dy = -1; }
             if (!visible) {
                 const m = Math.max(Math.abs(nx), Math.abs(ny), 1e-3);
-                px = (nx / m * 0.5 + 0.5) * w; py = (0.5 - ny / m * 0.5) * h;
+                px = (nx / m * 0.5 + 0.5) * vw; py = (0.5 - ny / m * 0.5) * vh;
             }
-            const scale = (h / 2) / (Math.tan(cam.fov * Math.PI / 360) * Math.max(1, Math.abs(depth)));
+            const scale = (vh / 2) / (Math.tan(cam.fov * Math.PI / 360) * Math.max(1, Math.abs(depth)));
             return { x: px, y: py, visible, onScreen, dirX: dx, dirY: dy, scale };
         }
         function projectEnt(id) {
@@ -714,10 +727,14 @@
             }
             if (best) return best;
             const bodies = parts.planets.bodies().slice();
-            for (const b of sim && sim.bodies ? sim.bodies : []) if (b.kind === 'star') bodies.push({ id: b.id, x: b.x, y: b.y, r: b.r || (K.system && K.system.star ? K.system.star.radius : 200), kind: 'star' });
+            for (const b of sim && sim.bodies ? sim.bodies : []) {
+                if (b.kind !== 'star') continue;
+                const r = b.r || (K.system && K.system.star ? K.system.star.radius : 200);
+                bodies.push({ id: b.id, x: b.x, y: b.y, h: -(r + 150), r, kind: 'star' });   // the sky draws it that deep
+            }
             let bestR = Infinity;
             for (const b of bodies) {
-                const sp = project(b.x, b.y);
+                const sp = project(b.x, b.y, b.h || 0);
                 if (!sp.visible) continue;
                 const rad = Math.max(8, b.r * sp.scale);
                 const d = Math.hypot(sp.x - x, sp.y - y);
@@ -807,6 +824,7 @@
             if (field) field(sim, playerEnt);
             parts.ships.update(fr);
             parts.planets.update(fr);
+            if (parts.wonders) parts.wonders.update(fr);
             parts.cameras.update(fr);
             parts.sky.update(fr);
             parts.fx.update(fr);
@@ -862,16 +880,18 @@
             let stand = 0;
             try { stand += parts.ships.stats().standIns | 0; } catch (_) { /* no stats */ }
             try { stand += parts.planets.stats().standIns | 0; } catch (_) { /* no stats */ }
+            try { stand += parts.wonders ? parts.wonders.stats().standIns | 0 : 0; } catch (_) { /* no stats */ }
             if (n > 0 || (m.pending | 0) > 0 || !m.failed) n += stand;
             return n + busy;
         }
         function stats() {
-            let ships = 0, particles = 0, standIns = 0;
+            let ships = 0, particles = 0, standIns = 0, wonders = 0;
             try { const s = parts.ships.stats(); ships = s.ships; standIns = s.standIns; } catch (_) { /* part has no stats */ }
             try { particles = parts.particles.stats().live; } catch (_) { /* part has no stats */ }
+            try { wonders = parts.wonders ? parts.wonders.stats().shown | 0 : 0; } catch (_) { /* part has no stats */ }
             return {
                 kind: '3d', calls, triangles, points, tier, fps, frameMs, lost, camera: parts.cameras.state().mode,
-                ships, particles, standIns, hyper: hyperActive
+                ships, particles, standIns, wonders, hyper: hyperActive
             };
         }
 
@@ -896,7 +916,7 @@
             if (disposed) return;
             try {
                 post.restore();
-                for (const n of ['sky', 'planets', 'ships', 'particles', 'fx', 'hyper']) { if (parts[n] && parts[n].restore) parts[n].restore(); }
+                for (const n of ['sky', 'planets', 'wonders', 'ships', 'particles', 'fx', 'hyper']) { if (parts[n] && parts[n].restore) parts[n].restore(); }
                 sizeDirty = true;
             } catch (err) { if (root.console) root.console.warn('StarTrader view3d: restore', err); }
             lost = false;

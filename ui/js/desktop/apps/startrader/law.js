@@ -687,6 +687,9 @@
             else if (name.indexOf('stsim.pk.') === 0 && Math.floor(Number(flags[name]) / 100) < Math.floor(world.day)) delete flags[name];
             // salvage.<system> = 5-day window of the last wreck looted there; tip.<dock>.<good> = day * 2 + side (kept 10 days, as events.noteTip does)
             else if (name.indexOf('salvage.') === 0 && Number(flags[name]) < window) delete flags[name];
+            // mine.<system> = 5-day window * 16384 + bits of the cracked rocks; dice.<dock> = day * 100 + games played there
+            else if (name.indexOf('mine.') === 0 && Math.floor(Number(flags[name]) / 16384) < window) delete flags[name];
+            else if (name.indexOf('dice.') === 0 && Math.floor(Number(flags[name]) / 100) < Math.floor(world.day)) delete flags[name];
             else if (name.indexOf('tip.') === 0 && Math.floor(Number(flags[name]) / 2) < Math.floor(world.day) - 10) delete flags[name];
         });
     }

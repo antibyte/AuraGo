@@ -374,6 +374,7 @@
             }
             if ((sim.tick + e.id) % K().DECIDE === 0 && roles) roles.decide(sim, world, e, r);
             act(sim, world, e, r);
+            if (e.flags.legend && ST.legends) ST.legends.step(sim, world, e, r);
         }
     }
 
