@@ -335,7 +335,7 @@ AuraGo enthält einen SIP-User-Agent im Go-Prozess, ein Vault-geschütztes Konto
 2. Speichere das Digest-Passwort über die UI. Es liegt ausschließlich unter dem Vault-Schlüssel `sip_endpoint_password`.
 3. Konfiguriere Signaling-Bind-Adresse, Transport, vertrauenswürdige Peer-CIDRs, Caller-Allowlist, Zielrichtlinie und RTP-Bereich.
 4. Setze in Docker vor aktiven Gesprächen `advertised_signaling_host` und `media.advertised_host` auf vom PBX erreichbare Adressen.
-5. Öffne die Virtual-Desktop-App **SIP-Telefon** für das authentifizierte Browser-Telefon. Der Kontakte-Tab nutzt das AuraGo-Kontaktregister; das optionale schwebende Telefon-Gadget ist ein weiterer Einstieg in dieselbe App.
+5. Öffne die Virtual-Desktop-App **Telefon** für das authentifizierte Browser-Telefon (siehe [Die Telefon-App benutzen](#die-telefon-app-benutzen)). Das optionale Telefon auf dem Desktop ist ein weiterer Einstieg in dieselbe App.
 
 ```yaml
 sip:
@@ -352,6 +352,19 @@ sip:
 ```
 
 V1 unterstützt G.711 PCMA/PCMU und bietet kein STUN, ICE, keine automatische Router-Konfiguration, kein WS/WSS und kein SRTP. Docker-Desktop-NAT ist ungeeignet, wenn der PBX die angekündigte RTP-Adresse nicht erreichen kann; Linux-Host-Networking ist eine explizite Alternative mit geringerer Netzwerktrennung.
+
+#### Die Telefon-App benutzen
+
+Die Virtual-Desktop-App **Telefon** hat drei Ansichten: **Wählen**, **Anrufe** und **Kontakte**. Die Einstellungen liegen hinter dem Zahnrad. Kontakte kommen aus dem AuraGo-Adressbuch.
+
+- **Wählen:** Gib eine Nummer oder einen Namen in **Name oder Nummer** ein. Buchstaben finden Namen wie auf einer Telefontastatur. Passende Kontakte erscheinen unter dem Feld, und **Anrufen** oder Enter wählt. Favoriten stehen über dem Feld: Halte einen gedrückt oder klicke ihn mit der rechten Maustaste an für **Anrufen**, **Nummer kopieren** oder **Aus Favoriten entfernen**. Ist das Feld leer, setzt **Anrufen** zuerst die zuletzt gewählte Nummer ein.
+- **Anrufe und Kontakte:** Bei den Anrufen tippst du auf eine Zeile, um sie anzurufen, und filterst mit **Alle** oder **Verpasst**. Bei den Kontakten tippst du auf eine Nummer. Der Stern neben einer Person fügt einen Favoriten hinzu oder entfernt ihn.
+- **Im Gespräch:** Der Lichtschein um das Porträt zeigt beide Stimmen live: oben die Gegenseite, unten du. **Tasten** öffnet das Tastenfeld für Tonwahl, etwa in Telefonmenüs. **Lautstärke** und **Audio** öffnen den Lautstärkeregler und die Auswahl von Mikrofon und Lautsprecher. **Stumm** schaltet dein Mikrofon ab. Ein Gespräch, das in einem anderen Tab läuft, kannst du hier nur beenden.
+- **Nach dem Gespräch:** **Erneut anrufen** wählt neu. **Fertig** schließt das Ergebnis nach 6 Sekunden von selbst; ein fehlgeschlagener Anruf bleibt, bis du **Schließen** wählst. Beendete Gespräche ab drei Sekunden zeigen ihren Verlauf.
+- **Einstellungen:** Kontostatus, Mikrofon mit **Testen**, Lautsprecher, Lautstärke, **Ton abspielen** und der Schalter **Klingelton**.
+- **Eingehende Anrufe** zeigen eine Karte auf dem Desktop mit **Annehmen** und **Ablehnen**. Ein laufendes Gespräch erscheint als Pille in der Taskleiste: Ein Klick öffnet das Gespräch, von dort kannst du auch auflegen. Ein Anruf, den eine konfigurierte SIP-Route übernimmt, zeigt nur eine Benachrichtigung.
+- **Telefon auf dem Desktop:** dasselbe Telefon als kleines Gerät auf dem Desktop. Schalte es in der Einstellungen-App unter **Telefon auf dem Desktop** ein und verschiebe es am Griff oben. Das Menü bietet **Im Fenster öffnen**, **Immer im Vordergrund** und **Vom Desktop entfernen**. Auf Bildschirmen bis 640 px Breite ist es ausgeblendet.
+- **Tastatur:** Ziffern, `*` und `#` wählen; ein Buchstabe startet die Namenssuche; Enter wählt oder nimmt an; Esc schließt offene Bereiche; M schaltet im Gespräch dein Mikrofon stumm; `/` springt zur Suche.
 
 #### Vertrauen, Agent-Routing und Datenschutz
 

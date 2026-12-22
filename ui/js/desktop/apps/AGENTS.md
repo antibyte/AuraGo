@@ -23,7 +23,7 @@
 - WasBas supports HTTP, text WebSockets, JSON and XML in ordinary BASIC and form projects. Group the three interactive network examples ahead of the generic GUI tag match. Keep sample inspection offline and require a user action for demo traffic. `wasbas-run.js` validates messages against the current frame and run, checks methods, destinations and headers, and asks for a per-run grant per method and origin. Allow HTTPS/WSS and loopback HTTP/WS on localhost or 127.0.0.1. Reject the application host. Keep transport ports, grants and prompts scoped to the run. Never send secrets in telemetry or saved examples.
 - `wasbas-examples.js` owns collapsible categories. Search includes hidden groups and restores expansion on clear. `wasbas-library.js` manages local pins, named saves and project actions through `wasbas-project.js`. Restrict actions to listed project folders, respect read-only mode and use confirmed Desktop trash. Preserve unsaved buffers and the session path on rename. `wasbas-commands.js` shares enabled toolbar actions and the editor's CodeMirror keymaps. Search open BASIC buffers with Ctrl+Shift+F, including unsaved edits. Verify Ctrl+P, Ctrl+Shift+P, search, F2 and Delete in a narrow and a wide window.
 - WasBas forms share a design surface and one checksummed BASIC region. Support movable windows without a fixed window count. Each Form owns the following controls up to the next Form. Keep selection, insertion, layer order, theme and resizing local to that window. Preserve global identifiers and undo of a removed form with its controls. Initialize each Load handler and exit the generated loop only on the first form's Close. Test designer switching, title drag, save and offline playback.
-- Preserve the VB6-style WasBas workflow in `wasbas/wasbas-designer.js` and `desktop-app-wasbas-designer.css`. Keep the toolbox, snap grid, resize handles, property grid and event selector together. Double-click opens the default BASIC handler. `wasbas/wasbas-form-source.js` owns the checksummed region in the project entry file. Preserve user code outside the markers and refuse to rewrite modified generated blocks. Keep the designer and the offline player on the same control schema. Present six form theme previews, grouping the dark and light AuraGo variants. Persist Theme on the form through the regular undoable source edits. Preserve VB6 for existing forms and carry the selection into the 3D example. Check drag, undo, save, reopen, F5 and the 3D example.
+- The form designer is classic scripts in `wasbas/`, loaded by `core/module-loader.js` in this order: `wasbas-form-source.js`, `wasbas-designer-catalog.js` (pictures, groups, field and event descriptions), `-geometry.js` (pure rectangle functions), `-templates.js` (complete models for empty programs), `-gestures.js` (pointer and keys on the surface), `-canvas.js` (surface, overlay, action bar, in-place text), `-palette.js` (elements and structure), `-editors.js` (field controls and theme tiles), `-inspector.js` (properties and events), `-tabs.js` (window tabs) and `wasbas-designer.js` (core, bar, commands, keys). Each file stays under 1000 lines. Only `core` changes the model. Other parts read it and change it through `core.edit`, `core.gesture` (live updates, one undo step on commit) or `core.run`. Update existing nodes in place and never generate or write source during a gesture. Pass text and names through the `esc` helper before they reach source or DOM. Keep strings in all 16 languages under `wasbas.form.*` and expose `[data-*]` hooks (`data-tool`, `data-prop`, `data-fd`, `data-event`, `data-template`) for tests. Frames carry the elements inside them, components sit in the tray, and Delete never removes a window. The inspector offers seven form theme tiles. The file format and `runtime/gui.js` stay unchanged. Preserve user code outside the generated block and refuse to rewrite a modified block. Verify with `scripts/wasbas/test-editor-unit.mjs` and the browser tests `TestWasBasFormBrowser` and `TestWasBasDesignerComponentsBrowser`.
 - The Apps & servers group in `wasbas/wasbas-examples.js` and the server panel use the same authenticated application catalog and preview workflow. Keep its ten form projects distinct from the 57 compiler examples. Group `c64` with `zxspectrum` under graphics. Localize the group and searchable descriptions in all WasBas locales. Start with local data and require deliberate actions for external calls or changes. Test `TestWasBasApplicationGalleryBrowser` and `TestWasBasProjectLibraryBrowser`.
 - The WasBas server panel in `wasbas/wasbas-export.js` edits the current manifest, server modules and table definitions. Keep server code out of the player build. Clear optional agent tools on project changes. Preview through the authenticated host routes, and use only release-pinned binaries for backend exports.
 - `wasbas/wasbas-export.js` builds Release from the current buffers without saving. Retain the scalar fallback, negotiate SIMD, include only selected visible assets (16 MiB each, 64 MiB total) and omit saved state, source files and debug maps. Keep the fixed script list aligned with `runtime/core.js` and the runner page. Exported programs use the same opaque sandbox and permission-aware player in `/js/wasbas/standalone.js`. Verify `TestWasBasExportBrowser`, a downloaded HTML file offline, and both compact and wide layouts.
@@ -3446,7 +3446,8 @@ buttons and menu popovers remain excluded from those gestures.
   interpolate via `.replace`. Do not hardcode `K`/`M`, `Radio`, or
   `AuraGo Radio` there.
 - Mission Control formatting rules live in the "Mission Control contract"
-  section. Keep SIP/Noisemaker duration formatting unchanged.
+  section. Keep Noisemaker duration formatting unchanged; the Phone app formats
+  its call times with `SipPhonePeople` (`duration`, `clock`).
   System World shows localized timestamps; compact uptime reuses
   `desktop.system_info_uptime_days_hours`, `desktop.system_info_uptime_hours_minutes`
   and `desktop.system_info_uptime_minutes`. Budget uses `desktop.looper_cost`;
@@ -3484,8 +3485,8 @@ buttons and menu popovers remain excluded from those gestures.
   to Internet and allow Offline; otherwise explain why only Offline is available.
   Send the explicit selection on launch and keep labels in all 16 Desktop locales.
 - Looper log durations use `desktop.looper_duration_ms` and
-  `desktop.looper_duration_s`. Do not hardcode `ms`/`s` there. Leave SIP
-  and Noisemaker `formatDuration` unchanged.
+  `desktop.looper_duration_s`. Do not hardcode `ms`/`s` there. Leave Noisemaker
+  `formatDuration` unchanged.
 - OpenSCAD, Homepage Studio, and the first minute of Noisemaker elapsed time use
   `desktop.noisemaker_progress_elapsed` with `{{seconds}}`. Noisemaker switches
   to the library's minutes and seconds formatter after that. Do not
@@ -3518,7 +3519,8 @@ buttons and menu popovers remain excluded from those gestures.
   older request, the shown path changes only after a successful listing, rows carry their absolute
   `data-path` for every action, and closing the panel or window disposes the navigator. Verify with
   `npm run test:ui-regressions`.
-- SFTP copy and move pick their destination with the central save dialog over an absolute SFTP source (`chooseSFTPDestination`, `remember: false`). Keep `nav.dialogController` aborted on dispose, as `quickconnect-sftp-navigator.js` does.
+- The Files tab is `quickconnect-files-panel.js`, uploads are `quickconnect-upload-queue.js`; the launchpad only creates them and calls `open`/`close`/`dispose`. SFTP copy and move pick their destination with the central save dialog over an absolute SFTP source of the panel's root (`chooseDestination`, `remember: false`) and send the dialog's `overwrite`, so it asks only once. Keep `nav.dialogController` aborted on dispose, as `quickconnect-sftp-navigator.js` does.
+- The upload queue belongs to the window: closing the panel or switching the session never aborts it. Its dialogs pass `keepOnSessionSwitch`. It sets `win.beforeClose` and, because logout refuses a close guard without one, also registers a session action; keep the two together. A listing on screen stays when opening another folder fails; only access-wide errors replace it.
 - `quickconnect-serial.js` owns the serial session controller: profiles, bounded
   in-memory RX/TX capture, ANSI/hex display and the browser/host connection
   lifecycle. `quickconnect-serial-model.js` (profile schema, hex codec, error
@@ -4620,7 +4622,7 @@ buttons and menu popovers remain excluded from those gestures.
   stay out of the material layer and read no `--vd-mat-*` token: the Radio receiver
   (`radio.css`), RTL-SDR, ESPSDR, TeeVee (`teevee.css`), Galaxa (`galaxa-deluxe.css`),
   Retro Games, Minigolf (its `--mg-*` aliases read the `--vd-theme-*` bridge
-  tokens), the SIP-phone hardware chrome and the Home Assistant switchboard
+  tokens) and the Home Assistant switchboard
   cabinet (`ha-switchboard.css`). `desktop-app-common.css` forces no role on the
   regions that apps paint themselves: every app paints its own bars, sides, fields,
   buttons, cards, dialogs and roots in its own stylesheet, so its role wins. The file
@@ -4786,7 +4788,7 @@ buttons and menu popovers remain excluded from those gestures.
   as `--sw-bar-h`; the inspector, plan, tour, message, street help and the rail
   height derive from it. Do not hard-code a bottom offset for those panels.
   The email export in that bar is the same envelope icon as in every other app.
-- Galaxa and SIP-phone hardware chrome remain excluded.
+- Galaxa remains excluded.
 
 ### Desktop Phase 3 contract
 
@@ -5740,19 +5742,14 @@ buttons and menu popovers remain excluded from those gestures.
   modules, `node scripts/test-live-speech-fx.mjs`,
   `node scripts/test-realtime-speech.mjs` and
   `go test ./ui -run TestDesktopLiveSpeechLoadsSpeechLabProvider`.
-- `sip-phone.js` implements the Phone app, an iPhone-inspired SIP softphone
-  rendered as a realistic device (brushed titanium frame, separate mute/
-  volume/power hardware buttons, glossy Dynamic Island, live status-bar
-  clock, signal/battery indicators, glass screen glare, aurora mesh
-  wallpaper) on an ambient stage with a light halo and floor shadow. The
-  screen hosts five tab views (Favorites, Recents, Contacts, Keypad, Settings)
-  above a glass tab bar, plus a full-screen active-call takeover with
-  contact-hue avatars and incoming-call answer/decline actions. The Contacts
-  tab lists AuraGo address book entries (`/api/contacts`) that carry a phone or
-  mobile number, one tap-to-dial row per number with a client-side search
-  filter. The app can also run
-  windowless as a floating desktop gadget (see `sip-phone-gadget-runtime.js`
-  in the Child DOX Index).
+- `sip-phone.js` is the entry of the Phone app (lazy, loaded last): instances,
+  events, keyboard, contacts loading, key tones and the missed badge. The app is
+  a plain phone that fills its window with no device frame: one field "Name or
+  number" with matches, three views (Dial, Recents, Contacts), settings in a
+  sheet behind the gear, and the call pane that takes over during a call.
+  Contacts come from `/api/desktop/integrations/contacts`. The same app runs
+  windowless as the desktop gadget (see `sip-phone-gadget-runtime.js` in the
+  Child DOX Index).
 - `pixel*.js` implements the Pixel image editor. Its module structure, contracts, file ownership and test commands are in
   `## Pixel` at the top of this file. The sticker contracts below still apply to Pixel sticker layers.
 
@@ -6341,51 +6338,141 @@ registration lives in `internal/desktop/types.go`.
   `ui/lang/desktop/*.json` files (section registered as `'system-world':
   ['sysworld']` in `APP_I18N_SECTIONS`); the dock/start name uses
   `desktop.app_system_world`.
-- SIP Phone exposes `window.SipPhoneApp = { render, dispose, open }`; every window
-  instance owns its runtime subscription, 1-second clock/duration timer, tab
-  state (`keypad`/`favorites`/`recents`/`contacts`/`settings`), address-book
-  search state, long-press `0`→`+`
-  handling, and its Web Audio keypad-tone context (DTMF hold-to-play
-  feedback, closed on dispose). A launch context or `open(windowId, context)`
-  with a `context.dial` string preselects that number in the keypad target
-  without dialing and returns the view to `keypad`; an empty `dial` value
-  keeps the current target. `window-shell-runtime.js` routes a `dial`
-  context in an already open phone window through `open`. All call media flows through
-  `window.SipPhoneRuntime`; the app
-  must keep the `data-sip-phone*` hooks, observer-disabled controls, and the
-  always-enabled hangup control asserted in `ui/desktop_sip_phone_test.go`,
-  and must not introduce voicemail/mailbox UI. Runtime repaints preserve
-  host-owned focus, text selection and view scroll only within the same tab or
-  call; volume writes update the existing range in place without replacing the
-  screen. Tabs keep tablist/tab/tabpanel semantics and roving keyboard focus.
-  Contacts requests are per-instance generation-fenced and expose loading,
-  initial error with retry, retained-row refresh error, empty and filtered
-  no-results states. Preparing actions use busy/aria-disabled guards, native
-  disabled remains for capability blockers, and media controls follow the real
-  active-call/observer state. Copy and favorite feedback reuse shared translated
-  Desktop strings; decorative duplicates stay aria-hidden and motion honors the
-  Desktop animation setting.
+- SIP Phone is split into main-bundle core files and lazy app files. The main
+  bundle loads `sip-phone-people.js`, `sip-phone-look.js`,
+  `sip-phone-chrome.js`, `sip-phone-audio.js`, `sip-phone-runtime.js` and
+  `sip-phone-gadget-runtime.js` in that order. The app loads lazily through
+  `module-loader.js` (key `sip-phone`): `sip-phone-view.js`,
+  `sip-phone-call.js`, then `sip-phone.js`. Globals: `SipPhonePeople` (numbers,
+  matching, favourites, call grouping; pure data), `SipPhoneLook` (icons,
+  avatar, theme reading, aura, wash), `SipPhoneRuntime` (call state, media,
+  levels, trace, last call, microphone test, test tone), `SipPhoneView`
+  (skeleton, dial, list, sheet and menu rendering, toast), `SipPhoneCall` (call
+  pane, trace, audio panel, portrait flight, animation loop), `SipPhoneApp = {
+  render, dispose, open }` (instances, events, keyboard) and `SipPhoneGadget = {
+  init, sync, focus, blur }`. `sip-phone-chrome.js` and `sip-phone-audio.js`
+  expose no global: they are main-bundle fragments whose functions the runtime
+  calls. Every JS file stays below the 1100-line budget of
+  `ui/desktop_js_line_budget_test.go`.
+- The views are Dial (favourites, the field "Name or number" with up to three
+  matches, keypad), Recents and Contacts, switched by the tab bar or the
+  segmented control; settings are a sheet behind the gear. Dial and list sit
+  side by side from a 756 px container width (`isWide`). Each instance owns its
+  runtime subscription, animation loop, Web Audio key-tone context (closed on
+  dispose), contacts request (generation-fenced: loading, ready, no-results,
+  error with retry, empty) and missed badge (`localStorage` key
+  `aurago.sip-phone.recents-seen.v1`). A launch context or `open(windowId,
+  context)` with a `context.dial` string preselects that number and returns to
+  the dial view; it never dials. `window-shell-runtime.js` routes a `dial`
+  context of an open phone window through `open`. All call media flows through
+  `window.SipPhoneRuntime`. The app must keep the `data-sip-*` hooks, the
+  observer-disabled controls and the always-enabled hang-up control asserted in
+  `ui/desktop_sip_phone_test.go` and `ui/desktop_sip_phone_browser_test.go`, and
+  keep `npm run test:sip-phone` (numbers, call kinds, outcomes and media setup in
+  Node) green. It must not introduce voicemail or mailbox UI. Repaints keep host-owned focus,
+  text selection and scroll; volume writes update the existing range in place; a
+  list or the call pane is only replaced when its markup changed. Copy and
+  favourite feedback reuse the shared translated Desktop strings, and motion
+  honours the Desktop animation setting.
+- Markup follows the mock-up naming. Everything sits inside `.sip-phone` and is
+  styled by `css/desktop-app-sip-phone.css`: components are `sip-*` (`.sip-av`,
+  `.sip-pad.sip-cpad`), states are `is-*` (`.sip-call.is-kp.is-keys`), custom
+  properties are `--sip-*`. The shared rules (tokens, avatar, aura box, icon,
+  incoming card, taskbar pill, gadget body) live in
+  `css/desktop-sip-phone-shell.css` (shell bundle) and are scoped to
+  `.vd-sip-incoming`, `.vd-sip-call-pill` and `.vd-sip-phone-gadget` as well;
+  the menu is `.sip-menu` on `document.body`. Tokens follow the theme's
+  materials: ground `--vd-mat-canvas-color`, raised `--vd-mat-card-color`, text
+  `--vd-text`, accent `--vd-accent`, primary `--vd-mat-primary-*`, focus
+  `--vd-accessibility-focus`. The call colours green `#17804a` and red `#d0353b`
+  stay fixed. The phone reads the app materials like any other app and is not in
+  `desktopAppMaterialsExempt`. `SipPhoneLook.theme(el)` sets
+  `data-sip-light="true|false"` on the root from the computed canvas colour; the
+  light values sit under that attribute. amiga darkens the accent text, the
+  status colours and the scrim, voxel_world raises the second text and the track
+  line, and organic changes the track line, because their grounds are neither
+  near black nor near white; amiga and voxel_world also darken red and star for
+  their grey cards. Sharp themes (amiga, cyberpunk, voxel_world,
+  windows_xp, orbit, minimal, electronic_dreams) take key and card radius from
+  `--vd-mat-card-radius`; round controls stay round.
+- The aura is `SipPhoneLook.Aura`: a WebGL canvas that its box creates as the
+  first child, with a CSS fallback when WebGL is missing or the context is lost;
+  `destroy()` removes the canvas. The other side lights the upper half in the
+  caller's hue, the own voice the lower half in an accent-derived colour (`--rt`
+  and `--rm` on the portrait). Levels come from `SipPhoneRuntime.getLevels()`:
+  one computation per frame, mapped and smoothed, in memory only, never stored
+  or sent. The aura animates only while the phone is visible (`visible()` in
+  `sip-phone-call.js`; a hidden phone looks again every 500 ms) and only while
+  something moves. Reduced motion (`prefers-reduced-motion` or
+  `body[data-animations="false"]`) keeps the levels live but damps them to 60 %
+  and drifts at a quarter of the speed; a ringing aura swells in place instead
+  of sending rings out.
+- Call state is `SipPhoneRuntime.getState()`: `dialing` (from `dial()` until a
+  call exists or it failed), `call`, `lastCall` with `outcome` `ended`,
+  `cancelled`, `failed`, `missed` or `declined`, `silenced` and `ringStartedAt`.
+  `lastCall` is written when the previous call is gone, from `recent_calls` by
+  id; `hangup()` before an answer gives `cancelled` for a call of your own and
+  `declined` for an incoming one, a failed `dial()` gives a synthetic `failed`
+  with the readable message. `ended`, `cancelled` and
+  `failed` keep a result view with **Call again** and **Done** (`ended` counts
+  down 6 s, `failed` waits for **Close**); `missed` and `declined` close the
+  pane. `dismissLastCall()` ends the view; the countdown, **Done** and **Call
+  again** all go through it. Only an instance that showed the call takes its
+  result, and the closing beeps play once per result. The trace (`getTrace()`)
+  is sampled every 100 ms while own media run; above 36 000 samples neighbours
+  merge and `step` doubles; `dismissLastCall()` or the next call drops it.
+- Setup and recovery: waits for the microphone question and for ICE go through
+  `sipPhoneWhileCurrent`, so hanging up or rejecting ends them at once and a
+  late microphone stream is stopped. A stored input that is gone falls back to
+  the default microphone. Failed state requests and a closed `EventSource` are
+  retried after 2, 4, 8, 16 and then every 30 s.
+- Double presses: dialling, hanging up and closing a result put another control
+  under the pointer and the focus. `dropStrayPress` in `sip-phone.js` therefore
+  drops the second click of a double click, a second Enter or Space within 600 ms
+  and a held key when they hit another control than the first press; any other
+  key in between makes the next press count.
+- Observer (`state.observer`, a call running in another tab): hang-up stays
+  enabled, while mute, keys, volume and audio are disabled and the pane says so.
+  A ringing call has no owner, so every phone may answer it. Routed inbound
+  calls (any route other than `manual`) never get the card: they show a desktop
+  notification, and the phone shows the route note without answer buttons. The
+  incoming card `#vd-sip-incoming` and the taskbar pill `#vd-sip-call-pill` are
+  built by `sip-phone-chrome.js`. The screensaver stops while `#vd-sip-incoming`
+  exists (`screensaver-runtime.js`). Notices inside the phone use the phone's
+  own toast; desktop notifications are for card and gadget errors and the route
+  notice.
 - The floating phone gadget (`ui/js/desktop/core/sip-phone-gadget-runtime.js`,
-  part of the desktop main bundle) mounts the same app windowless on a
-  fixed, draggable layer inside `#vd-workspace` (sibling of
-  `#vd-window-layer`, so its z-index is validly compared against
-  `--vd-z-window`) under the reserved instance id
-  `sip-phone-gadget`. It exposes `window.SipPhoneGadget = { init, sync }`,
-  renders the app into a 400×830 stage scaled via
-  `.vd-sip-phone-gadget-scale`, drags only from the status bar / Dynamic
-  Island / hardware buttons / device frame, and persists
-  `phone_gadget.enabled|position_x|position_y|always_on_top` through
-  `/api/desktop/settings`. `applyDesktopSettings()` re-syncs the gadget, the
-  Settings app owns the `phone_gadget.enabled` toggle, and the gadget
-  context menu offers open-in-window, always-on-top, and remove. The layer
-  hides below 640 px viewport width.
+  main bundle) mounts the same app windowless into `.vd-sip-phone-gadget-host`,
+  inside a fixed layer `#vd-sip-phone-gadget` in `#vd-workspace` (a sibling of
+  `#vd-window-layer`, so its z-index is compared against `--vd-z-window`), under
+  the reserved instance id `sip-phone-gadget`. The body is unscaled and 360 px
+  wide. Its grab handle `.vd-sip-gadget-grab` (88 × 44 px) sits at the top; a
+  click on it, Enter or Space, or a right-click on the gadget opens the menu
+  (open in window, always on top, remove from desktop). Drag surfaces are the
+  handle, `.sip-head`, `.sip-topline` and the body padding that holds no
+  control; buttons, fields, links, sliders and `.sip-scroll` never start a drag.
+  The body may hang over an edge, the handle may not. Z-index bands: resting
+  `--vd-z-phone-gadget` (20, under the windows at `--vd-z-window` 100), focused
+  150, pinned always on top 998; the incoming card uses 26000 and the app menu
+  100000. `window.SipPhoneGadget = { init, sync, focus, blur }`. Settings keys
+  `phone_gadget.enabled|position_x|position_y|always_on_top` persist through
+  `/api/desktop/settings`, and the Settings app owns `phone_gadget.enabled`. The
+  layer is hidden at viewport widths up to 640 px
+  (`desktop-sip-phone-shell.css`).
 - SIP Phone visible UI strings use `desktop.sip_phone_*` keys in all 16
-  `ui/lang/sip_phone/*.json` files (identical key sets); the dock/start name
-  uses `desktop.app_sip_phone` in `ui/lang/desktop/*.json`.
-- SIP keypad digits, long-press `0` to `+`, and backspace update the number
-  without focusing its text field, so touch dialing does not summon the OS
-  keyboard. Direct field editing remains available. Verify
-  `TestDesktopSIPPhoneKeypadFocusBrowser`.
+  `ui/lang/sip_phone/*.json` files (identical key sets). The dock name is
+  `desktop.app_sip_phone`; the gadget menu uses `desktop.phone_gadget_*` and its
+  settings toggle `desktop.settings_phone_gadget`.
+- The keypad never focuses the number field: digits, long-press `0` to `+` and
+  backspace write into it from the pads, so touch dialing does not summon the OS
+  keyboard; direct field editing remains. A letter typed anywhere starts a name
+  search in the field, `/` focuses the search, Enter dials or answers, and
+  Escape closes the menu, the audio panel, the sheet, then the in-call keys,
+  then clears the number. During an active call digits send DTMF and `M` mutes.
+  `open()` preselects and never dials; `dial()` never runs twice (`pending`,
+  `aria-busy`). Verify `node scripts/test-sip-phone.mjs` (number equality, call
+  kinds, last call outcome, hue distance) and `go test ./ui -run
+  '(?i)TestDesktopSIPPhone'`.
 - Pixel's load order, module structure and registries are described in `## Pixel` at the top of this file. The loader
   (`module-loader.js`, key `pixel`) loads the sticker catalog and library first, then the Pixel scripts and styles. Modules
   attach through the registries and `bindRuntime` (no eval); shared state lives on the runtime object created by `pixel.js`.
@@ -6412,26 +6499,23 @@ registration lives in `internal/desktop/types.go`.
   the existing explicit conversion; read-only and queued drafts disable insertion.
   Verify `scripts/test-mailer-stickers.mjs`, `scripts/test-mailer-browser.mjs`, and
   `TestStickerDraftAndMIMERoundTrip` / `TestAgentMailStickerWireFormat`.
-- The Mailer surface is theme-native. `desktop-app-mailer.css` resolves local
-  `--mail-*` aliases from the `--vd-theme-*` bridge (`--vd-theme-app-bg`,
-  `--vd-theme-panel-bg`, `--vd-theme-chrome-bg`, `--vd-theme-control-bg`,
-  `--vd-theme-border`, `--vd-theme-muted`, `--vd-theme-radius-*`,
-  `--vd-theme-shadow-*`) plus `--vd-text` and `--vd-accent`; the legacy chat
-  tokens (`--surface-color`, `--accent-color`, `--text-color`, `--text-muted`)
-  are gone. Accent tints are mixed from `--mail-accent` with `color-mix()`, never
-  from the fixed `--vd-accent-r/g/b` fallback. Mail HTML bodies keep their light
-  paper surface; only the surrounding chrome follows the theme.
-- The Mailer is split into `mailer.js` (window shell, list, reader, lifecycle),
-  `mailer-views.js` (icons and pure rendering helpers including `safeMailHTML`, `initials`,
-  `parseSender`, `formatDate`, `formatBytes`, avatar, empty state, skeleton),
-  `mailer-compose.js`, `mailer-settings.js`, `mailer-stickers.js`,
-  `mailer-workflow.js` (search, selection, layout, shortcuts, busy feedback,
-  recipient keyboard input, clipboard input and snooze), and
-  `mailer-api.js`. The loader order is `mailer-api` → `mailer-views` →
-  `mailer-workflow` → `mailer-stickers` → `mailer-session-actions` → `mailer-compose` → `mailer-settings`
-  → `mailer`; views and workflow must load before the shell. Keeping workflow
-  helpers in their own module keeps `mailer.js` under the 1100-line Desktop JS
-  budget. `window.MailerApp` keeps `{ render, dispose, safeMailHTML }`.
+- Mailer ownership (binding): `mailer.js` is only the shell (render, dispose,
+  state, `handleEvent`, `window.MailerApp = { render, dispose }`).
+  `mailer-api.js` is HTTP only. `mailer-actions.js` owns every user action
+  (`TABLE`, `run`, `direct`, `pick`, `menu`). `mailer-queue.js` owns the undo
+  window and delayed commits. `mailer-views.js` (`MailerViews`) owns escaping
+  (`esc`), texts (`t`/`tn`), `folderName`, dates, avatars and row helpers.
+  `mailer-content.js` owns mail HTML (surface, quote folding, one-time codes).
+  `mailer-frame.js` owns the mail frame. `mailer-feedback.js` owns toasts and
+  rings; `mailer-popover.js` the date presets and context menus;
+  `mailer-workflow.js` the keys, prefs and painters; `mailer-gestures.js` drag
+  and swipe. List, rail, outbox and home are `mailer-list*.js`, `mailer-rail.js`,
+  `mailer-home.js`; the command field is `mailer-palette.js`; reader parts
+  `mailer-reader*.js`; composer `mailer-compose*.js` (view, draft, assist,
+  scene, lines, inline); settings `mailer-settings*.js`. Do not put a
+  responsibility into a second file. New files go into the loader list in
+  `ui/js/desktop/core/module-loader.js` (app `mailer`). Every Mailer JS file
+  stays below 900 lines (DECISIONS); split before you reach it.
 - Mailer connection tests disable their account-test buttons while pending,
   including settings repaints. Translate the server's 429/mail_test_busy into a
   wait/retry notice in all sixteen Mailer locales. Completion preserves current
@@ -6441,17 +6525,43 @@ registration lives in `internal/desktop/types.go`.
   1099 px and 719 px app-width breakpoints and `container-name: mailer-compose`
   for the composer. Viewport media queries are forbidden. The reader is an
   overlay pane below 719 px, and the list panel stays the flex child.
+- Colours only through the `--mail-*` tokens in `desktop-app-mailer.css`
+  (they resolve from the Desktop theme). The fill pair is `--mail-fill`
+  (background) and `--mail-on-fill` (text on it). Do not write
+  `var(--vd-mat-primary)`, `var(--vd-accent)`, hex or rgb values in the Mailer
+  CSS, and do not bring back the legacy chat tokens. Tints come from
+  `--mail-accent` with `color-mix()`. Mail HTML keeps its paper surface.
+- Texts only through `MailerViews.t` (one) and `MailerViews.tn` (counts) with a
+  `mailer.` key. Each key needs a real translation in all sixteen
+  `ui/lang/mailer/*.json` files (cs, da, de, el, en, es, fr, hi, it, ja, nl,
+  no, pl, pt, sv, zh) with matching placeholders. Folder names go through
+  `MailerViews.folderName`, never a raw server name. Verify
+  `TestDesktopMailerLocaleCoverage` and `TestDesktopEmailLocaleCoverage`.
+- Every user action goes through `mailer-actions.js` (add a row to `TABLE`).
+  Archive, trash, junk, move, restore and snooze go through `MailerQueue` and
+  get the undo window (`WINDOW_MS`, 6 s). Delete (permanent) and unsnooze are
+  dispatched at once and have no undo; the UI text must not promise one. Do not
+  call `inst.api.action` or the draft API from a view or a handler.
+- Row buttons: one shared set (`vd-mailer-row-actions`) moves between rows. Do
+  not give rows their own sets. The 3D picture flip (`.vd-mailer-flip`) turns
+  only while a picture animates (`is-turning`, 240 ms). A permanent 3D
+  transform on idle rows measured 75% late frames while scrolling before the
+  change and 0% after it. Keep idle rows flat.
+- Composer saves: one save at a time. Saves go through the exclusive queue in
+  `mailer-compose-draft.js`; autosave runs one request at a time (`autosaving`),
+  and a `once` save runs one round. Views never call the draft API directly and
+  no second save path is added.
+- Mail HTML is rendered only by `mailer-content.js` (`safeMailHTML`)
+  into the sandboxed frame of `mailer-frame.js`. The sandbox is
+  `allow-same-origin allow-popups allow-popups-to-escape-sandbox`; never add
+  `allow-scripts`. Every mail-supplied value (subject, sender, preview, label,
+  file name, error text) goes through `esc` before it reaches `innerHTML`.
+  Nothing from a mail reaches `innerHTML` unescaped.
 - A reload keeps the painted panes. The list skeleton appears only for a new
-  scope (view, folder, account, remote mode) or an empty pane; list, reader and
-  the per-message rule-run report repaint through markup comparison
-  (`repaintStable` in `mailer.js` / `state.markup`), which writes only changed
-  markup and restores scroll position and focus. A background refresh (timer,
-  `mailer_changed`, after actions) with unchanged data rewrites nothing: rows
-  keep their element identity, the open thread keeps its rendered mail frame,
-  known rule runs stay visible while their report refreshes, and reopening the
-  shown thread never flashes the loading placeholder. Writes that bypass
-  `repaintStable` (the skeleton) must clear the tracked markup. Verify with
-  `scripts/test-mailer-browser.mjs` (its background-reload assertions).
+  scope (view, folder, account, remote mode) or an empty pane. A background
+  refresh with unchanged data must rewrite nothing that the user can see
+  (the open mail frame, the scroll position and focus stay). Verify with
+  `scripts/test-mailer-browser.mjs`.
 - The reader hands the whole pane to the message body. `.vd-mailer-reader` is a
   flex column, the message stack and the message grow into the free height, and
   the mail frame is an absolutely positioned iframe inside a relative wrap, so
@@ -6477,43 +6587,51 @@ registration lives in `internal/desktop/types.go`.
   and render it once. Manual save (including Ctrl/Cmd+S) and send accept
   valid pending addresses. Autosave leaves in-progress input alone. See
   `scripts/test-mailer-browser.mjs`.
-- Mailer keyboard workflow (`mailer-workflow.js`, `shortcutKey`): `J`/`K` or arrow keys
-  move the row focus, `Enter` opens it, `S` toggles its star, `E` archives it,
-  `M` toggles read state, `X` selects the row, `C` composes, `/` focuses search,
-  `?` opens shortcut help and `Esc` closes shortcuts → snooze dialog → settings
-  → advanced search → selection → overlay reader.
-  Shortcuts are inert while an input, select, contenteditable, button, settings
-  or composer has focus, with modifier keys, or while the help dialog is open.
-  Every action reuses `runOneAction`/`openCompose` capability and readonly gates;
-  `pendingFocusThread` restores row focus after a list repaint. Help is a
-  `role="dialog"` overlay that remembers and restores the previous focus.
-- Mailer list density is a per-Desktop `localPrefs().density` value mirrored to
-  the root's `data-density`; `syncDensity` owns the toggle label and
-  `aria-pressed`. Compact tightens spacing and hides the list preview only —
-  never unread state, sender, subject, date, star or attachment count.
-- Mailer snooze presets (`later`, `tomorrow`, `week`) are computed at click time
-  by `snoozePresetDate`, use the existing per-message snooze path and guard
-  against double submits with `inst.snoozing`. A past custom time keeps the
-  dialog open and reports `mailer.snooze_future_required` inline instead of
-  replacing the status bar that hosts the dialog.
-- `setBusy` marks the workspace and refresh button with `aria-busy` for every
-  load; the refresh icon spins, reduced motion disables the spin and press
-  transform, and `@media (hover: none)` only resets stuck touch hover surfaces
-  (no viewport-width queries). New visible strings need genuine translations in
-  all sixteen `ui/lang/mailer/*.json` files with matching placeholders.
-  Verify `TestDesktopMailerFeatureContracts`, `TestDesktopMailerLocaleCoverage`,
-  `scripts/test-mailer-browser.mjs` and `documentation/mailer.md`.
+- Mailer keyboard (binding): the keys are `MAIL_KEYS`, `REPLY_KEYS`, `OWN_KEYS`
+  and `shortcutKey` in `mailer-workflow.js`; the help rows come from
+  `shortcutsMarkup`. A new key goes into those places and the help, nowhere
+  else. Keys stay inert in inputs, selects, contenteditable, buttons (Enter and
+  Space), settings, the composer, with Alt, and with Ctrl/Cmd except the
+  listed combinations (Ctrl/Cmd+K, F, S, Enter, Z). `shortcutEscape` closes the
+  top layer first (shortcut help, settings, rail drawer, selection, then the
+  reader). Every key reuses the action table and its capability and read-only
+  gates. Help is a `role="dialog"` that restores focus when it closes.
+- Density is a browser preference (`PREFS_KEY` in `mailer-workflow.js`,
+  stored in localStorage, not on the server), mirrored to the root's
+  `data-density`. `syncDensity` owns that attribute and the toggle state.
+  Compact hides the preview and folds the attachment and label details; it never
+  hides unread state, sender, subject, date or star.
+- Snooze and send-later share one picker, `MailerPopover` (`mode: 'snooze'`
+  with the title "Show again", `mode: 'send'` with "Send later"). The four
+  presets (this evening, tomorrow morning, this weekend, next week) are
+  computed when clicked; the rules for the weekend and evening replacements are
+  in `presets()`. A past custom time keeps the picker open and shows
+  `mailer.snooze_future_required` inline. Guard double submits.
+- Busy state: the refresh icon spins while a load runs; reduced motion disables
+  the spin and press transform, and `@media (hover: none)` only resets stuck
+  touch hover surfaces (no viewport-width queries). New visible strings follow
+  the texts rule above.
+- Tests after a Mailer change: the node checks `ui/testdata/mailer-queue.cjs`,
+  `mailer-views.cjs`, `mailer-actions.cjs` (read each file's header for how to
+  start it); the Go contracts in `ui/desktop_mailer_test.go`
+  (`TestDesktopMailerModules`, `TestDesktopMailerResponsiveAndReaderContracts`,
+  `TestDesktopMailerFeatureContracts`, `TestDesktopMailerLocaleCoverage`,
+  `TestDesktopMailerConnectionProbeFeedback`) and `ui/desktop_email_test.go`
+  (`TestDesktopEmailLocaleCoverage`); the browser behaviour in
+  `scripts/test-mailer-browser.mjs` (plus `scripts/test-mailer-lines.mjs` and
+  `scripts/test-mailer-stickers.mjs` for the composer lines and stickers). Keep
+  `documentation/mailer.md` and the two handbook chapters in step with changes.
 - A thread row shows one person. `threadIdentity` picks the sender of the
   latest message and, in a sent folder, its recipient. The `participants` list
   of a thread mixes recipients and the sender, so it must never reach
   `initials` or the avatar: the letters of one address only. The reader header
   shows the roster as `mailer.participants_count` chip.
-- The reader actions are grouped, never one flat pile: response actions
-  (`reply`, `reply_all`, `forward`) keep their label, utility and file actions
-  (`print`, `eml`, `archive`, `trash`, `delete`) collapse into icon buttons
-  with `title` and `aria-label`, and every action carries its `vd-mailer-icon`.
-  `readerActionButton` is the only builder for them. The back button belongs
-  to the overlay reader below 719 px and stays hidden in the three-pane layout.
+- Reader actions are grouped, never one flat pile: response actions (`reply`,
+  `reply_all`, `forward`) keep their label; utility and file actions (`print`,
+  `eml`, `archive`, `trash`, `delete`) are icon buttons with `title` and
+  `aria-label`, each with its `vd-mailer-icon`. Keep one builder in
+  `mailer-reader.js`. The back button belongs to the overlay reader below 719 px
+  and stays hidden in the three-pane layout.
 - Video Studio imports originals through the existing project media importer before
   adding a four-second overlay at the playhead, at 24% of the shorter canvas edge.
   Recheck project identity/epoch after asynchronous work and keep busy/locked overlay
@@ -7659,7 +7777,7 @@ registration lives in `internal/desktop/types.go`.
   shares the email-link styling plus `:focus-visible` feedback.
   Verify with `TestDesktopPeopleUxBrowser`, `TestDesktopPeopleDialI18n`,
   `TestContactPrivacyControlsBrowser` and
-  `TestDesktopSIPPhoneLaunchDialBrowser`.
+  `TestDesktopSIPPhoneBrowser`.
   No child DOX file needed.
 - `chess.js` / `chess-fx.js` / `chess-table.js` / `chess-commentary.js` -
   Chess app, board FX, the table around the board and optional Phonon
@@ -8116,16 +8234,12 @@ registration lives in `internal/desktop/types.go`.
   EventSource to `/api/desktop/logs/stream`, readonly-gated download.
   Exposes `window.LogViewerFilters` then `window.LogViewerApp`. No child
   DOX file needed.
-- `mailer-views.js` / `mailer.js` / `mailer-workflow.js` / `mailer-compose.js` /
-  `mailer-settings.js` / `mailer-stickers.js` / `mailer-api.js` - Mailer:
-  theme-native three-pane mail client (folder rail | message list | reader).
-  `mailer-views.js` owns the pure rendering helpers (mail HTML sandbox, sender
-  parsing, avatar tones, empty state, skeleton); `mailer-workflow.js` owns
-  local search, selection, layout, clipboard input, shortcuts and snooze through dependencies
-  supplied by the shell. Both load before the shell; `mailer.js` owns the
-  window lifecycle, list, reader and `window.MailerApp`
-  (`{ render, dispose, safeMailHTML }`). Styles live in
-  `css/desktop-app-mailer.css` and resolve `--mail-*` from the `--vd-theme-*`
+- `mailer*.js` - Mailer: mail client with rail, message list, reader and
+  composer. `mailer.js` is the shell and the only entry point
+  (`window.MailerApp = { render, dispose }`); every other file attaches one
+  `window.Mailer*` object and loads before it. The rules above ("Mailer
+  ownership") say which file owns what. Styles live in
+  `css/desktop-app-mailer*.css` and resolve `--mail-*` from the `--vd-theme-*`
   bridge; the reader is an overlay pane below 719 px and the layout stays
   container driven. Sticker drafts keep their `cid:` contract. No child DOX
   file needed.
@@ -8145,35 +8259,47 @@ registration lives in `internal/desktop/types.go`.
 - `noisemaker.js` - Noisemaker workbench shell orchestrating create pane,
   library and player. Exposes `window.NoisemakerApp { render, dispose }`;
   loads after the four sub-modules. No child DOX file needed.
-- `sip-phone.js` - iPhone-inspired SIP softphone: device chassis with glossy
-  Dynamic Island and status bar, separate `.sip-phone-hw-*` hardware buttons,
-  black screen bezel, aurora mesh wallpaper, `.sip-phone-glare` glass
-  reflection, and ambient stage halo/floor shadow. Five tab views
-  (Favorites, Recents, Contacts, Keypad, Settings) with glass tab bar; the
-  Contacts tab renders the AuraGo address book (entries with phone/mobile,
-  one dial row per number, client-side search filter, refresh on tab
-  activation), active-call
-  takeover with answer/decline for inbound ringing calls, contact-hue
-  avatars, and frameless small-window fallback (hides hardware buttons,
-  glare, and stage effects). Styling lives in
-  `ui/css/desktop-app-sip-phone.css`. Exposes `window.SipPhoneApp`. No child
-  DOX file needed.
+- `sip-phone.js` - Phone app entry (lazy, loaded last): instances, events,
+  keyboard, contacts loading, key tones and the missed badge. Exposes
+  `window.SipPhoneApp { render, dispose, open }`. No child DOX file needed.
+- `sip-phone-view.js` - Phone app skeleton and the rendering of the dial pad,
+  favourites, recents, contacts, settings sheet, menus and toast (lazy). Regions
+  are patched in place so scroll and focus survive. Exposes
+  `window.SipPhoneView`. No child DOX file needed.
+- `sip-phone-call.js` - Call pane (lazy): the phases `out`, `incoming`,
+  `active`, `ended` and `failed`, the trace of a finished call, the audio panel,
+  the portrait flight, the microphone test in the sheet and the animation loop.
+  Exposes `window.SipPhoneCall`. Styling for all of it:
+  `ui/css/desktop-app-sip-phone.css`. No child DOX file needed.
+- `sip-phone-people.js` (core, main bundle) - Pure data without DOM: number
+  equality (`sameNumber`, `digits`), people from contacts and favourites,
+  matching by name, T9 and number, call grouping and durations. Exposes
+  `window.SipPhonePeople`; it can be evaluated alone in Node.
+- `sip-phone-look.js` (core, main bundle) - Icons, avatar, hues, theme reading
+  (`theme(el)` sets `data-sip-light`), the aura (`SipPhoneLook.Aura`) and the
+  wash behind a call. Exposes `window.SipPhoneLook`; it can be evaluated alone
+  in Node.
+- `sip-phone-chrome.js` (core, main bundle) - Fragment with the incoming card
+  and the taskbar pill (`showSIPPhoneIncomingNotice`,
+  `removeSIPPhoneIncomingNotice`, `renderSIPPhoneShellChrome`). No global. Shell
+  CSS: `ui/css/desktop-sip-phone-shell.css`.
+- `sip-phone-audio.js` (core, main bundle) - Fragment with the levels (gate
+  0.004), the trace sampling (100 ms, 36 000 samples), the microphone test, the
+  test tone and the call tones (incoming 660 Hz and 880 Hz every 1.8 s, outgoing
+  425 Hz every 5 s). No global.
+- `sip-phone-runtime.js` (core, main bundle) - Call state, SIP events, media,
+  devices, last call and the trace. Exposes `window.SipPhoneRuntime`.
 - `sip-phone-gadget-runtime.js` (core, main bundle) - Floating phone gadget:
-  mounts `sip-phone.js` windowless on a draggable body-level layer
-  (`#vd-sip-phone-gadget`, scaled 400×830 stage, instance id
-  `sip-phone-gadget`). Drag handles are the status bar, Dynamic Island,
-  hardware buttons, and device frame; right-click opens a shell context menu
-  (open in window, always on top, remove from desktop). Settings keys
-  `phone_gadget.*` (defaults in `desktop-foundation.js`, toggle in the
-  Settings app), layer CSS in `ui/css/desktop-sip-phone-shell.css`, gadget
-  overrides in `ui/css/desktop-app-sip-phone.css`. Exposes
-  `window.SipPhoneGadget { init, sync }`. The per-frame audio-visualization
-  writer must skip gadget-hosted phones (the viz is `display:none` there and
-  writes would invalidate the whole scaled subtree, visibly flickering the
-  screen) and only write custom properties when a rounded level changed.
-  Active-call texts (party name/URI, status, button and volume labels) must
-  wrap inside the screen via `overflow-wrap` and never bleed past the device
-  edges. No child DOX file needed.
+  mounts `sip-phone.js` windowless into an unscaled 360 px body on the draggable
+  layer `#vd-sip-phone-gadget` inside `#vd-workspace` (instance id
+  `sip-phone-gadget`). Grab handle `.vd-sip-gadget-grab`; drag surfaces are the
+  handle, the header and the body padding; the menu offers open in window,
+  always on top and remove from desktop. Settings keys `phone_gadget.*`
+  (defaults in `desktop-foundation.js`, toggle in the Settings app). Body CSS is
+  in `ui/css/desktop-sip-phone-shell.css` (shell bundle), the app CSS in
+  `ui/css/desktop-app-sip-phone.css`. Exposes `window.SipPhoneGadget { init,
+  sync, focus, blur }`. The phone has no device frame, so its texts wrap inside
+  its own box (`overflow-wrap`). No child DOX file needed.
 - `zipper.js` - Archive browser for ZIP, tar, tar.gz, tar.bz2, tar.xz,
   tar.zst and single-file compression, plus 7-Zip-style and Linux filesystem
   images when the host has a userspace reader. List/create/extract, desktop

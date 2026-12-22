@@ -159,12 +159,13 @@ func startSFTPHandlerTestServer(t *testing.T, username, password string) (net.Li
 	t.Cleanup(func() {
 		_ = listener.Close()
 		<-acceptDone
+		remoteConns.closeIdle() // or the server connections never end
 		connections.Wait()
 	})
 	return listener, signer.PublicKey()
 }
 
-func serveSFTPHandlerTestConnection(conn net.Conn, config *ssh.ServerConfig, handlers sftp.Handlers) {
+func serveSFTPHandlerTestConnection(conn net.Conn, config *ssh.ServerConfig, handlers sftp.Handlers, options ...sftp.RequestServerOption) {
 	defer conn.Close()
 	serverConn, channels, requests, err := ssh.NewServerConn(conn, config)
 	if err != nil {
@@ -192,7 +193,7 @@ func serveSFTPHandlerTestConnection(conn net.Conn, config *ssh.ServerConfig, han
 				continue
 			}
 			_ = request.Reply(true, nil)
-			server := sftp.NewRequestServer(channel, handlers)
+			server := sftp.NewRequestServer(channel, handlers, options...)
 			_ = server.Serve()
 			_ = server.Close()
 			return

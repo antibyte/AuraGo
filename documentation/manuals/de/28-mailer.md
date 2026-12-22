@@ -1,8 +1,8 @@
 # Kapitel 28: Mailer – E-Mail auf dem Desktop
 
-Mailer ist die E-Mail-App in der Kategorie Kommunikation des Desktops. Es zeigt deine Postfächer (IMAP oder POP3 mit SMTP,
+Mailer ist die E-Mail-App in der Kategorie Kommunikation des Desktops. Er zeigt deine Postfächer (IMAP oder POP3 mit SMTP,
 Google, Microsoft und AgentMail) in einem Fenster und synchronisiert sie im Hintergrund, auch wenn das Fenster geschlossen
-ist. Es ist für das Lesen und Schreiben deiner eigenen Post da, nicht für einen Kalender. PGP und S/MIME unterstützt es nicht.
+ist. Einen Kalender, PGP und S/MIME gibt es nicht.
 
 Technische Details für Admins (Konfiguration, OAuth-Callback-Adresse, Speicherung, API-Routen) stehen in der
 [Betriebsreferenz](../../mailer.md) (englisch).
@@ -12,12 +12,16 @@ Technische Details für Admins (Konfiguration, OAuth-Callback-Adresse, Speicheru
 2. [Die ersten Schritte](#die-ersten-schritte)
 3. [Konten verbinden](#konten-verbinden)
 4. [Nachrichten lesen und ordnen](#nachrichten-lesen-und-ordnen)
-5. [Verfassen und senden](#verfassen-und-senden)
-6. [Schreibhilfe](#schreibhilfe)
-7. [Synchronisierung im Hintergrund und Agentenzugriff](#synchronisierung-im-hintergrund-und-agentenzugriff)
-8. [Gut zu wissen](#gut-zu-wissen)
-9. [Datenschutz und Sicherheit](#datenschutz-und-sicherheit)
-10. [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt)
+5. [Schreiben und senden](#schreiben-und-senden)
+6. [Schreibhilfe und Zusammenfassung](#schreibhilfe-und-zusammenfassung)
+7. [Suche und Befehle](#suche-und-befehle)
+8. [Tastenkürzel](#tastenkürzel)
+9. [Einstellungen](#einstellungen)
+10. [Synchronisierung im Hintergrund und Agentenzugriff](#synchronisierung-im-hintergrund-und-agentenzugriff)
+11. [Auf dem Handy](#auf-dem-handy)
+12. [Gut zu wissen](#gut-zu-wissen)
+13. [Datenschutz und Sicherheit](#datenschutz-und-sicherheit)
+14. [Wenn etwas nicht klappt](#wenn-etwas-nicht-klappt)
 
 ---
 
@@ -29,8 +33,8 @@ Desktop eingeschaltet ist, und sie hängt von diesen Einstellungen ab:
 - **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** → „Virtuellen Desktop aktivieren“ (`virtual_desktop.enabled`; die mitgelieferte
   `config_template.yaml` schaltet ihn ein, eine Config ohne den Schlüssel lässt ihn aus). Ist der
   Desktop aus, lehnt Mailer alle Änderungen ab.
-- **Mailer → Einstellungen → Konten → „Im Hintergrund synchronisieren“**. Das ist Mailers eigener Ein-/Ausschalter, auf
-  neuen Installationen ist er aus. Solange er aus ist, synchronisiert Mailer nicht, lädt keine Nachrichtentexte nach und
+- **Mailer → Einstellungen → Konten → „E-Mails im Hintergrund abrufen“**. Das ist Mailers eigener Ein-/Ausschalter, auf
+  neuen Installationen ist er aus. Solange er aus ist, ruft Mailer keine neuen E-Mails ab, lädt keine Nachrichtentexte nach und
   lehnt Änderungen und Versand ab. Konten kannst du trotzdem verbinden. Der Wert steht in Mailers Datenbank, nicht in
   `config.yaml`.
 - **Konfiguration → Apps & Arbeitsbereiche → Virtueller Desktop** → „Schreibgeschützter Modus“ (`virtual_desktop.readonly`). Die Post bleibt lesbar, aber
@@ -38,24 +42,28 @@ Desktop eingeschaltet ist, und sie hängt von diesen Einstellungen ab:
 
 Jede Kontoart hat eigene Voraussetzungen:
 
-- **Klassische IMAP- oder POP3-Konten** brauchen Serverangaben und ein Passwort. Unverschlüsselt geht nicht; nutze TLS
-  oder STARTTLS; siehe [E-Mail (IMAP/SMTP) Konfiguration](./08-integrations.md#e-mail-imapsmtp-konfiguration).
-- **Google-Konten** brauchen die gog-Integration (**Konfiguration → Produktivität → Google Workspace über gog**) oder **Konfiguration → Produktivität → Google Workspace**
-  mit Mail-Berechtigungen. Gmail-API-Konten brauchen außerdem **Konfiguration → ⚠️ Gefahrenzone** → „Netzwerk-Anfragen
-  (api_request)“ (`agent.allow_network_requests`). Dieser Schalter erlaubt dem Agenten auch beliebige HTTP-Anfragen. Siehe [Google Workspace über gog](./08-integrations.md#google-workspace-über-gog).
+- **Klassische IMAP- oder POP3-Konten** brauchen Serverangaben und ein Passwort. Nutze TLS oder STARTTLS; siehe
+  [E-Mail (IMAP/SMTP) Konfiguration](./08-integrations.md#e-mail-imapsmtp-konfiguration).
+- **Google-Konten** brauchen die gog-Integration (**Konfiguration → Produktivität → Google Workspace über gog**) oder
+  **Konfiguration → Produktivität → Google Workspace** mit Mail-Berechtigungen. Gmail-API-Konten brauchen außerdem
+  **Konfiguration → ⚠️ Gefahrenzone** → „Netzwerk-Anfragen (api_request)“ (`agent.allow_network_requests`). Dieser Schalter
+  erlaubt dem Agenten auch beliebige HTTP-Anfragen. Siehe [Google Workspace über gog](./08-integrations.md#google-workspace-über-gog).
 - **Microsoft-Konten** brauchen deine eigene Microsoft-App-Registrierung (Client-ID und Client-Secret).
-- **AgentMail** braucht **Konfiguration → Kommunikation → AgentMail** mit eingeschaltetem **Aktiviert** und einer primären Postfach-ID. Mailer
-  verbindet dieses Postfach, es legt keines an. Siehe [AgentMail Integration](./08-integrations.md#agentmail-integration).
+- **AgentMail** braucht **Konfiguration → Kommunikation → AgentMail** mit eingeschaltetem **Aktiviert** und einer primären Postfach-ID.
+  Mailer verbindet dieses Postfach, legt aber keines an. Siehe [AgentMail Integration](./08-integrations.md#agentmail-integration).
 
 ## Die ersten Schritte
 
-1. Öffne **Mailer** im Startmenü, in der Kategorie **Kommunikation**. Das Fenster öffnet sich maximiert.
-2. Öffne **Einstellungen**, wähle den Reiter **Konten** und schalte **Im Hintergrund synchronisieren** ein.
-3. Lege ein Konto mit **E-Mail-Konto hinzufügen**, **Google-Konto hinzufügen** oder **Microsoft-Konto hinzufügen** an, oder
-   verbinde ein vorhandenes unter **Vorhandenes Konto verbinden**.
-4. Starte unter **Verbundene Konten** **Empfang testen** und **Versand testen**. Die Tests melden sich an und prüfen, was
-   das Konto kann. Sie verschicken keine Nachricht.
-5. Die Liste zeigt alle Posteingänge, dazu **Ungelesen**, **Markiert**, **Geschlummert**, **Entwürfe** und **Postausgang**.
+Ohne Konto begrüßt dich der Mailer mit „Verbinde dein erstes Konto“ und dem Knopf **Konto hinzufügen**.
+
+1. Öffne **Mailer** im Startmenü, Kategorie Kommunikation.
+2. Öffne die **Einstellungen** (Zahnrad unten links) und schalte unter **Konten** den Punkt **E-Mails im Hintergrund abrufen** ein.
+3. Klicke auf **Konto hinzufügen** und wähle **E-Mail** (jeder Anbieter mit IMAP oder POP3), **Google** (Gmail und Google
+   Workspace) oder **Microsoft** (Outlook und Microsoft 365). Schreib zuerst die Adresse: Bei bekannten Anbietern trägt der
+   Mailer die Serverdaten selbst ein. Ein Konto, das AuraGo schon kennt, verbindest du unter **Vorhandene Konten**.
+4. Klicke beim neuen Konto auf **Empfang testen** und **Versand testen**. Die Tests melden sich nur an, sie verschicken nichts.
+
+Danach erscheint deine Post, und der Mailer hält sie im Hintergrund aktuell.
 
 ## Konten verbinden
 
@@ -64,9 +72,10 @@ Google-Workspace-Konto oder das AgentMail-Postfach. Verbinden kopiert keine Pass
 
 ### Klassische IMAP- oder POP3-Konten
 
-Klicke auf **E-Mail-Konto hinzufügen** und trage Kontoname, E-Mail-Adresse, **Empfangsprotokoll**, **Verschlüsselung beim
+Klicke auf **Konto hinzufügen** → **E-Mail** und trage Kontoname, E-Mail-Adresse, **Empfangsprotokoll**, **Verschlüsselung beim
 Empfang** (**TLS ab Verbindungsaufbau** oder **STARTTLS**), Posteingangsserver und -port, den **SMTP-Postausgangsserver**
-samt Port und **Verschlüsselung beim Versand** sowie **Benutzername** und **Passwort** ein.
+samt Port und **Verschlüsselung beim Versand** sowie **Benutzername** und **Passwort** ein. Die **Server-Einstellungen**
+sind eingeklappt und öffnen sich bei Bedarf.
 
 - Das Feld **Posteingangsport** gilt für beide Protokolle und beginnt bei 993. Setze 995 für POP3 mit TLS, 143 für IMAP mit
   STARTTLS oder 110 für POP3 mit STARTTLS.
@@ -74,123 +83,278 @@ samt Port und **Verschlüsselung beim Versand** sowie **Benutzername** und **Pas
   SMTP-Passwort landet als `email_<id>_smtp_password`.
 - Das neue Konto startet ohne Agentenzugriff und ohne Posteingangs-Watcher. Kann Mailer nicht verbinden, bleibt das Konto
   gespeichert: „Das Konto wurde angelegt, aber die Verbindung konnte nicht abgeschlossen werden.“
+- Gibt es zu dieser Adresse schon ein Konto, sagt Mailer: „Zu dieser Adresse gibt es schon ein Konto.“
 
 ### Google-Konten
 
-**Google-Konto hinzufügen** bietet **Gmail API** (der Standard), IMAP und POP3. Wähle in der Liste eine vorhandene GoG- oder
-Google-Workspace-Quelle, oder **Google-OAuth einrichten** mit Client-ID und Client-Secret (das Secret landet im Tresor). Neue Google-Konten dürfen lesen, senden, Lesestatus, Labels und Ordner ändern, aber nicht
+**Konto hinzufügen** → **Google** bietet **Gmail API** (der Standard), IMAP und POP3. Wähle in der Liste eine vorhandene
+GoG- oder Google-Workspace-Quelle, oder richte mit **Google-OAuth einrichten** deine eigene Client-ID und dein Client-Secret ein
+(das Secret landet im Tresor). Neue Google-Konten dürfen lesen, senden, Lesestatus, Labels und Ordner ändern, aber nicht
 endgültig löschen. Zur Weiterleitungsadresse siehe die [Betriebsreferenz](../../mailer.md#oauth-application-registration).
 
 ### Microsoft-Konten und AgentMail
 
-**Microsoft-Konto hinzufügen** braucht deine eigene Microsoft-App-Registrierung. Der Empfang läuft über IMAP oder POP3, der
+**Konto hinzufügen** → **Microsoft** braucht deine eigene Microsoft-App-Registrierung. Der Empfang läuft über IMAP oder POP3, der
 Versand über Microsofts SMTP-Server. Richtlinien des Mandanten können die SMTP-Anmeldung sperren.
 
 AgentMail erscheint als Quelle, sobald ein primäres Postfach eingerichtet ist. Antworten bleiben in der
 AgentMail-Konversation, solange der Betreff gleich bleibt.
 
-### Verbinden, Entfernen und Kontooptionen
+### Verbinden, Trennen und Kontooptionen
 
-**Verbinden** verknüpft eine Quelle. **Aus Mailer entfernen** löst ein verbundenes Konto von Mailer. Die Rückfrage lautet:
+**Verbinden** verknüpft eine Quelle. **Trennen** löst ein verbundenes Konto von Mailer. Die Rückfrage lautet:
 „Dieses Konto aus Mailer entfernen? Die gemeinsame Integration und gespeicherte Nachrichten bleiben erhalten.“ Integration
 und Postfach beim Anbieter bleiben unangetastet.
 
-Jedes verbundene Konto hat unter **Einstellungen → Konten** außerdem: **Konto deaktivieren**, **Konto nur lesen** (Mailer
-kann ein Konto nur einschränken, nie erweitern), **Agentenzugriff erlauben** (nur klassische IMAP-Konten mit Passwort, siehe
-[Synchronisierung im Hintergrund und Agentenzugriff](#synchronisierung-im-hintergrund-und-agentenzugriff)),
-**Neu autorisieren**, wenn der Anbieter neue Berechtigungen braucht, und **Ordnerzuordnung** für Archiv, Entwürfe, Spam,
-Gesendet und Papierkorb.
+Jedes verbundene Konto hat unter **Einstellungen → Konten** außerdem diese Schalter und Felder:
+
+- **Aktiv**: ausgeschaltet heißt, das Konto wird nicht abgerufen. Der Status zeigt dann „Ausgeschaltet“.
+- **Nur lesen**: Mailer kann ein Konto nur einschränken, nie erweitern.
+- **Agent darf zugreifen**: erscheint nur bei E-Mail- und Google-Quellen (Details unter
+  [Synchronisierung im Hintergrund und Agentenzugriff](#synchronisierung-im-hintergrund-und-agentenzugriff)).
+- **Signatur**: die Signatur, die für dieses Konto gilt.
+- **Ordner**: die Zuordnung für Archiv, Entwürfe, Spam, Gesendet und Papierkorb.
+- **Neu anmelden** oder **Neu autorisieren**, wenn der Anbieter eine neue Anmeldung oder neue Berechtigungen braucht.
+  Ist die Anmeldung abgelaufen, sagt die Karte: „Microsoft möchte, dass du dich neu anmeldest.“
+
+Zugangsdaten änderst du nicht in Mailer, sondern in der AuraGo-Konfiguration unter „E-Mail“ (bei Google unter „Google Workspace über gog“ oder „Google Workspace“).
 
 ## Nachrichten lesen und ordnen
 
-Die Liste kann alle Konten zeigen. Jedes Konto behält seine Ordner oder Gmail-Labels, eine Konversation bleibt im Konto.
+### Die drei Bereiche
 
-- **Alle E-Mails** zeigt alle synchronisierten Ordner einschließlich Spam und Papierkorb. Über die Kontoauswahl kannst Du die Ansicht eingrenzen.
-- Öffne die **Erweiterte Suche** über das Reglersymbol im Suchfeld. Kombiniere Absender, Empfänger (An oder Cc), Betreff und Zeitraum.
-  Beide Tage zählen mit. Über der Liste kannst Du nach ungelesenen oder markierten Nachrichten und nach Anhängen filtern.
-  Die Filter und die Datumssortierung gelten für alle lokal synchronisierten Treffer. **Suche löschen** setzt sie zurück.
-- **Beim Anbieter suchen** fragt den Anbieter nach weiteren Treffern im gerade angezeigten Konto und Ordner und lädt weitere
-  Seiten nach. Wechsel von Konto, Ansicht oder Ordner und das Löschen der Suche schalten es aus.
-- **Antworten**, **Allen antworten** und **Weiterleiten** unter einer Nachricht beziehen sich genau auf diese Nachricht.
-  Die Schaltflächen oben verwenden die neueste Nachricht.
-- Klicke mit gedrückter Umschalttaste auf ein zweites Kontrollkästchen, um einen Bereich auszuwählen.
-  **X** wählt eine Zeile aus, **M** wechselt zwischen gelesen und ungelesen. Verschieben, Markieren, Lesestatus
-  und Löschen gelten für ganze Unterhaltungen. Prüfe die Auswahl vor dem endgültigen Löschen.
-- **Schlummern beenden** holt zurückgestellte Unterhaltungen sofort wieder in die normale Ansicht.
-- **Schlummern** blendet eine Nachricht bis zur gewählten Zeit in Mailer aus. **EML herunterladen** speichert sie als Datei.
-  **Drucken** öffnet eine Vorschau; erlaube dafür Pop-ups.
+Links stehen Konten, Ordner und Labels, in der Mitte die Liste deiner E-Mails, rechts die geöffnete Unterhaltung. Ist nichts
+geöffnet, zeigt der Mailer rechts, was auf dich wartet: E-Mails, die nicht gesendet wurden, zurückgestellte Post für heute,
+angefangene Entwürfe und Ungelesenes. Jeder Punkt hat einen Knopf, der dich direkt hinbringt.
 
-Das Öffnen markiert eine Nachricht als gelesen, wenn das Konto das erlaubt. Hintergrundprüfungen per IMAP ändern den Lesestatus
-nicht. Die Liste zeigt Vorschau und Anhangszahl, bevor der Text geladen wird. Eine nicht lesbare Nachricht bleibt mit einem
-Hinweis in der Konversation. Externe Bilder sind zunächst blockiert; **Externe Bilder laden** erlaubt sie für eine
-Konversation. Sie kommen dann direkt vom Server des Absenders.
+- **Seitenleiste einklappen** (Taste `[`) macht die linke Spalte schmal. Bei Fenstern unter 1100 Pixeln passiert das von selbst.
+- Die Breite der Liste änderst du, indem du an ihrem Rand ziehst.
+- **Komfortabel** zeigt Vorschau und Anhänge, **Kompakt** zeigt mehr E-Mails auf einen Blick. Du wechselst mit `Umschalt`+`D`,
+  im Menü **Mehr** über der Liste oder in den Einstellungen.
 
-**Regeln** (**Einstellungen → Regeln**) ordnen neue Post ein. Eine Regel passt auf **Von**, **An**, **Betreff**,
-**Nachrichtentext** oder **Hat Anhänge** und kann markieren, verschieben, archivieren, in den Papierkorb legen, Labels setzen
-oder schlummern. **Betroffene Nachrichten ansehen** zeigt, was sie bei vorhandener Post ändern würde, bevor du **Auf
-ausgewählte Nachrichten anwenden** nutzt. Regeln leiten nie weiter und löschen nie endgültig. Eine fehlgeschlagene Aktion
-bleibt unter **Regeln für diese Nachricht** sichtbar und lässt sich dort erneut versuchen. **Einstellungen → Vorlagen** und
-**Einstellungen → Signaturen** speichern wiederkehrende Texte; eine Signatur gehört zu einem sendenden Konto.
+### Die Liste
 
-## Verfassen und senden
+Die Liste ist nach Tagen geordnet: heute, gestern, **Diese Woche**, **Letzte Woche**, danach nach Monaten. Ungelesenes erkennst
+du am Punkt und an der fetten Schrift. Jede Zeile zeigt auch die Namen der ersten Anhänge und bis zu zwei Labels. Die Zahl
+neben dem Absender sagt, aus wie vielen Nachrichten die Unterhaltung besteht.
 
-Füge mehrere Adressen in ein leeres An-, Cc- oder Bcc-Feld ein. Trenne sie durch Kommas, Semikolons oder Zeilenumbrüche.
-Prüfe vor dem Senden die angezeigten Empfänger. Dateien aus der Zwischenablage kannst Du direkt im Nachrichtentext
-einfügen, um sie anzuhängen. **Strg+S** oder **Cmd+S** speichert Deinen Entwurf sofort.
+- **Alle**, **Ungelesen**, **Markiert** und **Anhänge** über der Liste filtern mit einem Klick.
+- Das Menü **Mehr** sortiert die Liste um, wählt alle geladenen E-Mails aus und markiert alles als gelesen.
+- Kommt neue Post, während du weiter unten liest, bleibt die Liste stehen. Oben erscheint ein Hinweis wie „2 neue E-Mails“, ein
+  Klick bringt dich hin.
 
-Klicke auf **Verfassen**. Die Nachricht öffnet sich in einem eigenen Desktop-Fenster mit dem Titel **Neue Nachricht**. **Von**
-wählt das sendende Konto und aktualisiert die Signatur. **Cc hinzufügen** und **Bcc hinzufügen** zeigen die weiteren Felder.
-Importiertes HTML bleibt, bis du **In bearbeitbaren Text umwandeln** wählst. **Datei anhängen** lädt Dateien hoch, und
-**Sticker** fügt ein Bild aus der Sticker-Bibliothek des Desktops als WebP `sticker-<id>.webp` ein.
+### Aufräumen
 
-Entwürfe speichern kurz nach deiner letzten Änderung („Entwurf gespeichert“). Hat ein anderes Fenster den Entwurf zuerst
-gespeichert, wähle **Meine Änderungen behalten** oder **Andere Version laden**.
+Für jede häufige Aktion gibt es mehrere Wege. Nimm den, der dir liegt:
 
-- **Senden** legt die Nachricht in den Postausgang. **Versand rückgängig machen** bricht sie innerhalb von zehn Sekunden ab.
-  Danach übergibt Mailer sie an den Anbieter, und rückgängig machen holt sie nicht mehr zurück.
-- **Später senden** behält die gewählte Zeit und Zeitzone. Überfällige Aufträge laufen nach einem Ausfall, sofern Mailer und
-  das Konto eingeschaltet sind. Schaltest du Mailer aus, pausieren sie.
-- Der Postausgang zeigt **Geplant**, **Wird gesendet**, **Gesendet**, **Fehlgeschlagen**, **Abgebrochen** und
-  **Versandstatus unklar**. **Versand erneut versuchen** reiht eine fehlgeschlagene Nachricht wieder ein.
-- **Versandstatus unklar** heißt: Die Verbindung brach ab, nachdem der Anbieter die Nachricht vielleicht schon angenommen
-  hat. Mailer sendet sie dann nicht von selbst erneut. Prüfe zuerst den Ordner Gesendet beim Anbieter.
+- **Beim Überfahren:** Zeigst du auf eine Zeile, erscheinen dort die Knöpfe zum Archivieren, Löschen, Zurückstellen und für
+  den Lesestatus.
+- **Rechtsklick:** Das Menü zeigt alle Aktionen und ihre Tasten.
+- **Auswählen:** Zeigst du auf das Bild einer Zeile, wird es zum Kästchen. Ein Klick wählt die E-Mail aus, `Umschalt`+Klick einen
+  ganzen Bereich, `Strg`+Klick einzelne Zeilen dazu. Unten erscheint eine Leiste mit allen Aktionen für die Auswahl.
+- **Ziehen:** Zieh eine E-Mail oder die ganze Auswahl auf einen Ordner oder ein Label. Auf **Markiert** gezogen wird sie
+  markiert, auf **Zurückgestellt** gezogen fragt der Mailer nach der Zeit. Ordner eines anderen Kontos nehmen sie nicht an.
+- **Tasten:** Mit `J` und `K` blätterst du, mit `E` archivierst du, mit `Entf` löschst du. Alle Tasten stehen
+  [weiter unten](#tastenkürzel).
 
-## Schreibhilfe
+Nach dem Archivieren oder Löschen öffnet der Mailer die nächste E-Mail. In den Einstellungen kannst du stattdessen **Zurück zur
+Liste** wählen.
 
-**Schreibhilfe** im Verfassen-Fenster bietet **Aus Stichpunkten schreiben**, **Antwort entwerfen**, **Text verbessern**,
-**Kürzen**, **Ton ändern**, **Übersetzen** und **Konversation zusammenfassen**. Sie nutzt den KI-Anbieter, den du im Feld
-wählst, standardmäßig den Hauptanbieter von AuraGo. Einen eigenen Schalter gibt es nicht; das Feld steht bereit, solange der
-Desktop eingeschaltet und nicht schreibgeschützt ist.
+### Rückgängig
 
-Vor jeder Anfrage zeigt das Feld den Anbieter sowie den genauen Entwurf und Kontext. Anhänge und der Rest des Postfachs
-werden nie mitgeschickt. Prüft LLM Guardian E-Mails, geht der Text zuerst an diesen Prüfer, und das Feld zeigt auch dessen
-Anbieter und Modell. Was die Sicherheitsprüfung beanstandet, wird abgelehnt.
+Archivieren, Löschen, Spam, Verschieben, Zurückstellen und Labels kannst du 6 Sekunden lang zurücknehmen: mit **Rückgängig** in
+der Karte, die unten erscheint, oder mit `Z`. Der Ring in der Karte zeigt die Zeit. Solange du auf die Karte zeigst, bleibt er stehen.
 
-Das Ergebnis ist ein Vorschlag. **Vorschlag übernehmen** setzt ihn in den Entwurf, **Verwerfen** wirft ihn weg. Ein Vorschlag für
-eine ältere Fassung kann neuere Änderungen nicht überschreiben. Die Schreibhilfe hat keine Werkzeuge und kann weder Empfänger
-ändern noch senden, andere Postfächer lesen oder etwas im Gedächtnis speichern. Ihre Nutzung zählt im Budget unter der
-Kategorie `mailer`.
+- Erst wenn der Ring abgelaufen ist, geht die Änderung an deinen Anbieter. Schließt du den Mailer vorher, geht sie sofort raus.
+- Einen Stern oder den Lesestatus einer einzelnen E-Mail nimmst du mit `Z` innerhalb von 30 Sekunden zurück, ganz ohne Karte.
+- Lehnt der Anbieter eine Änderung ab, steht die E-Mail wieder an ihrem Platz, und die Karte bietet **Erneut versuchen** an.
+- **Endgültig löschen** lässt sich nicht zurücknehmen. Darum fragt der Mailer vorher nach. Im Papierkorb löst auch `Entf` diese
+  Frage aus.
+
+### Zurückstellen
+
+Eine zurückgestellte E-Mail verschwindet aus dem Posteingang und kommt zur gewählten Zeit wieder. In anderen Programmen bleibt
+sie sichtbar. Zur Wahl stehen **Heute Abend** (18:00), **Morgen früh** (8:00), **Wochenende** (Samstag, 10:00) und **Nächste
+Woche** (Montag, 8:00). Ist eine Vorgabe schon vorbei, bietet der Mailer eine passende andere an, zum Beispiel **In 3 Stunden**.
+Einen eigenen Zeitpunkt wählst du im Kalender darunter.
+
+Alles Zurückgestellte steht unter **Zurückgestellt**. **Zurückholen** legt eine E-Mail sofort wieder in den Posteingang.
+
+### Eine Unterhaltung lesen
+
+Der Mailer zeigt alle Nachrichten einer Unterhaltung untereinander. Schon gelesene sind auf eine Zeile gekürzt, ein Klick öffnet
+sie. In langen Unterhaltungen fasst er die mittleren zusammen, zum Beispiel als „3 weitere Nachrichten“. Deine eigenen
+Nachrichten heißen dort „Du“.
+
+- **Bilder:** Bilder aus dem Internet bleiben ausgeblendet, denn darüber kann ein Absender sehen, dass du seine E-Mail
+  geöffnet hast. **Bilder laden** zeigt sie für diese Unterhaltung. Adressen aus deinem Heimnetz lädt der Mailer nie.
+- **Aussehen:** Einfache E-Mails übernehmen die Farben deines Desktops. Gestaltete Newsletter bleiben auf weißem Papier.
+- **Einmalcodes:** Enthält eine E-Mail einen Anmeldecode, steht er als Knopf über dem Text. Ein Klick kopiert ihn.
+- **Anhänge:** Bilder öffnen sich in einer großen Ansicht, in der du mit den Pfeiltasten blätterst. Alle anderen Dateien lädst
+  du herunter, ab zwei Dateien auch gemeinsam mit **Alle laden**.
+- **Zitate:** Ältere zitierte Texte sind hinter einem Knopf mit drei Punkten eingeklappt.
+- **Links:** Zeigst du auf einen Link, steht unten, wohin er wirklich führt.
+- **Kontakt:** Ein Klick auf den Absender öffnet seine Karte. Von dort kopierst du die Adresse, schreibst ihm, siehst alle seine
+  E-Mails oder legst eine **Regel für diesen Absender** an.
+- **Regeln:** Hat eine Regel die E-Mail verändert, steht das in einer kleinen Zeile. Ging dabei etwas schief, kannst du es dort
+  wiederholen.
+- **Drucken** und **EML herunterladen** findest du unter **Weitere Aktionen**.
+
+Eine geöffnete E-Mail gilt sofort als gelesen. Unter **Einstellungen → Darstellung** stellst du das auf **Nach 3 Sekunden** oder
+**Nur von Hand** um.
+
+## Schreiben und senden
+
+### Eine neue E-Mail
+
+**Schreiben** (Taste `C`) öffnet ein eigenes Fenster. Beim Tippen einer Adresse schlägt der Mailer Kontakte vor. Stimmt eine
+Adresse noch nicht, wird sie rot. **Von** erscheint nur, wenn du mehrere Konten zum Senden hast.
+
+In der unteren Leiste findest du Dateien, Bilder und Sticker, die Formatierung (**Aa**), Vorlagen, Signaturen, die Schreibhilfe
+und das Diktat, falls es in AuraGo eingerichtet ist. Dateien kannst du auch einfach ins Fenster ziehen. Markierst du Text,
+erscheint die Formatierung direkt darüber.
+
+Der Mailer speichert deinen Entwurf laufend. Unten steht, wann zuletzt. Während eine große Datei hochlädt, wartet das Speichern,
+bis sie fertig ist. Hast du denselben Entwurf in zwei Fenstern geändert, fragt der Mailer, ob er deine Änderungen behalten oder
+die andere Version laden soll.
+
+### Antworten
+
+Klicke unter der E-Mail in das Antwortfeld oder drücke `R` (antworten), `A` (allen antworten) oder `F` (weiterleiten). Du
+schreibst direkt in der Unterhaltung. Die zitierte Nachricht ist eingeklappt, wird aber vollständig mitgeschickt.
+
+- **In eigenem Fenster öffnen** holt die Antwort in ein großes Fenster.
+- **Schließen, Entwurf behalten** legt sie beiseite. Sie ist wieder da, wenn du die Unterhaltung öffnest.
+- Nimmt eine Adresse keine Antworten an, zum Beispiel `noreply`, sagt der Mailer das und bietet nur das Weiterleiten an.
+
+### Senden
+
+`Strg`+`Enter` oder **Senden** schickt die E-Mail ab. Danach hast du 10 Sekunden Zeit für **Rückgängig**, dann öffnet sich der
+Entwurf wieder mit allem darin. Nach dem Versand schließt sich das Fenster von selbst, außer du
+benutzt es gerade.
+
+- **Später senden:** Der Pfeil neben **Senden** öffnet dieselbe Zeitauswahl wie beim Zurückstellen.
+- **Vergessener Anhang:** Schreibst du „im Anhang“, ohne dass eine Datei dabei ist, erinnert dich der Mailer. Auch bei einem
+  fehlenden Betreff fragt er einmal nach. **Trotzdem senden** geht immer.
+- **Entwurf verwerfen** kannst du ebenfalls mit **Rückgängig** zurücknehmen.
+
+### Der Postausgang
+
+Der **Postausgang** zeigt oben, was dich braucht, dann alles, was unterwegs ist, und zuletzt das Erledigte. Eine nicht gesendete
+E-Mail nennt den Grund. Mit **Noch einmal senden** oder **Bearbeiten** geht es weiter.
+
+**Versandstatus unklar** heißt: Die Verbindung brach genau beim Senden ab, und niemand weiß, ob die E-Mail angekommen ist. Damit
+sie nicht doppelt ankommt, schickt der Mailer sie nie von selbst noch einmal.
+
+1. Klicke auf **In „Gesendet“ nachsehen**. Steht sie dort, ist alles gut.
+2. Steht sie nicht dort, klicke auf **Neu schreiben**. Der Mailer legt einen neuen Entwurf mit demselben Inhalt an.
+
+## Schreibhilfe und Zusammenfassung
+
+Beides nutzt die KI-Anbieter, die du in AuraGo eingerichtet hast. Ohne Klick wird nichts verschickt, und vorher steht immer da,
+welcher Text an welchen Anbieter geht. Empfänger und Anhänge gehen nie mit.
+
+**Schreibhilfe** (Knopf mit den Funken im Schreibfenster): Wähle **Kürzen**, **Freundlicher**, **Sachlicher**, **Verbessern**,
+**Übersetzen** oder **Aus Stichpunkten**, oder sag mit eigenen Worten, was sich ändern soll. Ist ein Teil des Textes markiert, gilt
+das nur für diesen Teil. Du siehst **Vorher** und **Nachher** und entscheidest mit **Übernehmen** oder **Verwerfen**.
+
+**Zusammenfassen** erscheint über Unterhaltungen ab drei Nachrichten oder bei langen Texten. **Vorschlag** neben dem Antwortfeld
+schreibt dir einen Antwortentwurf. Beim ersten Mal zeigt der Mailer, was mitgeht, und wartet auf deine Zustimmung. Ist eine
+Unterhaltung sehr lang, gehen nur die neuesten Nachrichten mit.
+
+- Prüft der LLM Guardian deine E-Mails, sieht er den Text zuerst. Enthält er verdächtige Anweisungen an die KI, wird er nicht
+  weitergegeben.
+- Die Schreibhilfe kann nichts senden, keine Empfänger ändern und keine anderen E-Mails lesen.
+- Ist kein Anbieter eingerichtet oder der Mailer schreibgeschützt, sind diese Knöpfe ausgeblendet.
+
+## Suche und Befehle
+
+Das Feld über der Liste sucht E-Mails und führt Befehle aus. Du öffnest es mit `Strg`+`K`, `Strg`+`F` oder `/`.
+
+- **Suchen:** Tippe ein Wort und drücke `Enter`. Gesucht wird in allem, was der Mailer schon abgerufen hat.
+- **Personen:** Tippe einen Namen, um alle E-Mails dieser Person zu sehen oder ihr zu schreiben.
+- **Springen und handeln:** Tippe den Namen eines Ordners oder eines Befehls, zum Beispiel „Archiv“ oder „Aktualisieren“.
+- **Erweitert** sucht nach **Von**, **An oder Cc**, **Betreff** und Zeitraum. Jeder Filter steht danach als Marke im Feld,
+  das Kreuz entfernt ihn.
+- **Beim Anbieter suchen:** Fehlt eine ältere E-Mail, durchsuchst du das gewählte Konto und den Ordner
+  direkt beim Anbieter. Filter wirken dort nicht. Setzt du einen, sucht der Mailer wieder auf deinem Rechner.
+
+## Tastenkürzel
+
+`?` zeigt die Liste auch im Mailer. Die Tasten wirken nicht, während du in ein Feld schreibst.
+
+| Taste | Wirkung |
+|---|---|
+| `J` / `K` | Nächste / vorige E-Mail |
+| `Enter` | Öffnen |
+| `E` | Archivieren |
+| `Entf` oder `#` | In den Papierkorb, im Papierkorb endgültig löschen |
+| `!` | Als Spam markieren |
+| `B` | Zurückstellen |
+| `V` | Verschieben |
+| `L` | Label setzen |
+| `S` | Markieren oder Markierung entfernen |
+| `M` | Als gelesen oder ungelesen markieren |
+| `X` | Auswählen |
+| `Z` oder `Strg`+`Z` | Rückgängig |
+| `R` / `A` / `F` | Antworten / allen antworten / weiterleiten |
+| `C` | Neue E-Mail |
+| `Strg`+`K` oder `/` | Suche und Befehle |
+| `Umschalt`+`D` | Zwischen Komfortabel und Kompakt wechseln |
+| `[` | Seitenleiste ein- oder ausklappen |
+| `Esc` | Einen Schritt zurück |
+| `Strg`+`Enter` | Im Schreibfenster: senden |
+| `Strg`+`S` | Im Schreibfenster: Entwurf speichern |
+| `Strg`+`K` | Im Schreibfenster: Link setzen |
+
+## Einstellungen
+
+Das Zahnrad unten in der Seitenleiste öffnet die Einstellungen.
+
+- **Konten:** Für jedes Konto stellst du ein, ob es abgerufen wird (**Aktiv**), ob du nur liest (**Nur lesen**) und ob der Agent es
+  nutzen darf (**Agent darf zugreifen**). Der Pfeil rechts zeigt Signatur, Ordnerzuordnung, Verbindungstests und **Trennen**.
+- **Vorlagen** und **Signaturen:** Links die Liste, rechts das Bearbeiten mit Vorschau. Welche Signatur gilt, legst du je Konto fest.
+- **Regeln:** Eine Regel liest sich wie ein Satz, zum Beispiel: Wenn der Absender „Nordbahn“ enthält, dann nach Reisen
+  verschieben. Die Vorschau zeigt, welche E-Mails sie träfe, und auf Wunsch wendest du sie gleich auf diese an. Die Bedingung
+  „hat Anhänge“ zählt auch Bilder mit, die im Text eingebettet sind.
+- **Darstellung:** Dichte, was nach dem Archivieren oder Löschen passiert und wann eine E-Mail als gelesen gilt. Diese drei
+  Einstellungen gelten nur in diesem Browser. Farben und Schrift kommen vom Desktop-Theme.
 
 ## Synchronisierung im Hintergrund und Agentenzugriff
 
-Solange **Im Hintergrund synchronisieren** eingeschaltet ist, synchronisiert AuraGo jedes Konto, auch bei geschlossenem
+Solange **E-Mails im Hintergrund abrufen** eingeschaltet ist, ruft AuraGo jedes Konto ab, auch bei geschlossenem
 Mailer-Fenster. Ein ruhiges Postfach wird etwa alle fünf Minuten geprüft. Neue Post, eine unvollständige Seite, eine Löschung
-oder ein Fehler holt die nächste Prüfung auf etwa eine Minute vor. Manuelle Synchronisierungen und die erste Prüfung nach dem
-Start laufen sofort.
+oder ein Fehler holt die nächste Prüfung auf etwa eine Minute vor. Manuelle Abrufe und die erste Prüfung nach dem
+Start laufen sofort. Offene Fenster aktualisieren sich live.
+
+Unten in der Seitenleiste zeigt der Status den Stand des Abrufs, zum Beispiel **Gerade aktualisiert**, **Vor {n} Min.**,
+**Verbindung gestört**, **Wird aktualisiert** oder **Bitte neu anmelden**.
 
 **Agentenzugriff.** Der Agent hat eigene E-Mail-Werkzeuge. Sie arbeiten mit den Konten unter **Konfiguration → Kommunikation → E-Mail**
-(`email_accounts`), die Agentenzugriff erlauben:
+(`email_accounts`), die Agentenzugriff erlauben. In Mailer zeigt der Schalter **Agent darf zugreifen** das für E-Mail- und
+Google-Quellen. Die Regeln dafür:
 
-- **Agentenzugriff erlauben** setzt `agent_access` für ein Konto. Konten, die du in Mailer anlegst, starten ohne Zugriff.
+- **Agent darf zugreifen** setzt `agent_access` für ein Konto. Konten, die du in Mailer anlegst, starten ohne Zugriff.
   Ältere IMAP-Konten ohne diesen Eintrag behalten ihren bisherigen Zugriff.
 - POP3-Konten und Konten mit OAuth oder XOAUTH2 geben dem Agenten nie Zugriff, auch wenn der Schalter an ist.
 - Ein Konto „nur lesen“ lässt den Agenten Post lesen, aber nicht senden.
+- AgentMail folgt dem Schalter **Aktiviert** unter **Konfiguration → Kommunikation → AgentMail**. Mailer ändert ihn nicht.
 
 **Posteingangs-Watcher.** Unter **Konfiguration → Kommunikation → E-Mail** → „Posteingangs-Watcher“ schaltest du **„Watcher aktiv“** ein und setzt
 **„Überwachter Ordner“** (ab Werk INBOX) und **„Intervall (Sekunden)“** (ab Werk 120). Der Watcher prüft IMAP-Konten mit
 Agentenzugriff und meldet dem Agenten neue Post, die der Agent dann abrufen kann. Markierte Nachrichten meldet er getrennt.
 Im selben Bereich heißt ausgeschaltetes **„Konto aktiv“**: Konto deaktiviert. Ausgeschaltetes **„E-Mail-Versand erlaubt“**
 macht das Konto schreibgeschützt.
+
+## Auf dem Handy
+
+Auf schmalen Bildschirmen siehst du immer nur einen Bereich. Die Seitenleiste öffnest du über das Menü im Suchfeld.
+
+- **Nach rechts wischen** archiviert eine E-Mail, **nach links wischen** stellt sie zurück.
+- **Gedrückt halten** wählt eine E-Mail aus. Danach wählst du weitere durch Antippen.
+- In einer geöffneten E-Mail liegen die wichtigsten Aktionen in der Leiste unten. Wischst du vom linken Rand nach innen, geht es
+  zurück zur Liste.
+- **Schreiben** schwebt unten rechts über der Liste.
 
 ## Gut zu wissen
 
@@ -243,18 +407,19 @@ dem Zertifikat.
 | Meldung | Was hilft |
 |---|---|
 | „E-Mails konnten nicht geladen werden.“ | Klicke auf **Erneut versuchen**. Hilft das nicht, teste das Konto unter **Einstellungen → Konten**. |
-| „Mailer ist schreibgeschützt. Änderungen sind deaktiviert.“ | Der schreibgeschützte Modus des Desktops oder ein Konto „nur lesen“ blockiert die Änderung. Dieselbe Meldung erscheint, wenn **Im Hintergrund synchronisieren** aus ist. Prüfe diesen Schalter zuerst. |
+| „Mailer ist schreibgeschützt. Änderungen sind deaktiviert.“ | Der schreibgeschützte Modus des Desktops oder ein Konto „nur lesen“ blockiert die Änderung. Dieselbe Meldung erscheint, wenn **E-Mails im Hintergrund abrufen** aus ist. Prüfe diesen Schalter zuerst. |
 | „Die Aktion konnte nicht abgeschlossen werden.“ | Prüfe den Kontostatus unter **Einstellungen → Konten** und versuche es erneut. |
-| „Hintergrundsynchronisierung pausiert“ | Schalte **Im Hintergrund synchronisieren** unter **Einstellungen → Konten** ein. |
+| „Hintergrundsynchronisierung pausiert“ | Schalte **E-Mails im Hintergrund abrufen** unter **Einstellungen → Konten** ein. |
 | „Verbindungstest fehlgeschlagen“ | Prüfe Server, Port, Verschlüsselung, Benutzername und Passwort. Die Meldung nennt einen Fehlercode, der die Ursache verrät. |
 | „Verbindungstest teilweise erfolgreich“ | Empfang oder Versand funktioniert, aber nicht beides. Teste jede Richtung einzeln. |
-| „Das Konto wurde angelegt, aber die Verbindung konnte nicht abgeschlossen werden.“ | Das Konto ist gespeichert. Korrigiere die Einstellungen und verbinde es unter **Vorhandenes Konto verbinden** erneut. |
+| „Das Konto wurde angelegt, aber die Verbindung konnte nicht abgeschlossen werden.“ | Das Konto ist gespeichert. Korrigiere die Einstellungen und verbinde es unter **Vorhandene Konten** erneut. |
 | „Die Anmeldung ist erforderlich oder abgelaufen. Autorisiere dieses Konto erneut.“ | Klicke unter **Einstellungen → Konten** auf **Neu autorisieren**. |
 | „Der Netzwerkzugriff ist in den AuraGo-Einstellungen deaktiviert.“ | Ein Admin schaltet **Netzwerk-Anfragen (api_request)** in der Gefahrenzone ein. Gmail-Konten brauchen das. |
 | „Erlaube Pop-ups, um das Freigabefenster zu öffnen.“ | Erlaube Pop-ups für AuraGo und klicke danach auf **Im Freigabefenster fortfahren**. |
-| „Versandfehler: {code}“ | Klicke auf **Versand erneut versuchen**. Der Code stammt vom Anbieter oder von der Verbindung. |
+| „Nicht gesendet“ | Der **Postausgang** nennt den Grund. Klicke dort auf **Noch einmal senden** oder **Bearbeiten**. |
 | „Upload fehlgeschlagen. Versuche es erneut oder entferne die Datei, bevor Du sendest.“ | Lade die Datei erneut hoch oder entferne den Anhang. Eine Datei darf höchstens 25 MiB groß sein. |
 | „Dieser Entwurf wurde an anderer Stelle geändert. Lade ihn vor dem erneuten Speichern neu.“ | Wähle **Meine Änderungen behalten** oder **Andere Version laden**. |
+| „Versandstatus unklar“ | Klicke auf **In „Gesendet“ nachsehen**, bevor du **Neu schreiben** wählst. |
 | „Der lokale Mailer-Speicher ist voll. Gib vor der Synchronisierung Speicherplatz frei.“ | Gib Speicherplatz auf der Festplatte frei oder entferne alte Anhänge und Post. |
 
 ---

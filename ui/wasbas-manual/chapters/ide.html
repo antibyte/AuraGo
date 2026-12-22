@@ -127,16 +127,21 @@ In the editor, Ctrl+F opens search and replace, Ctrl+Alt+G goes to a line, Ctrl+
 and Alt+Z switches line wrapping. Use Ctrl+Z and Ctrl+Y to undo and redo changes in the current file.</p>
 <h2 id="ide--designing-a-form">Designing a form</h2>
 <p>Choose <strong>New form</strong> on the start screen or use the form button beside <strong>Projects</strong>. Enter a project name.
-WasBas opens <strong>Design</strong> with a blank form. Click <strong>3D example</strong> to try a rotating cube with a slider,
-a timer and a Reset button. Press F5 to run it. Return to Design to change the controls.</p>
+WasBas opens <strong>Design</strong> with an empty window and four templates: <strong>Sign-in</strong>, <strong>Calculator</strong>, <strong>Settings</strong>
+and <strong>3D example</strong>. Click one to start from a complete program. The 3D example is a rotating cube with a
+slider, a timer and a Reset button. Press F5 to run it. Return to Design to change the controls. The
+templates disappear as soon as you add an element or write code.</p>
 <h3 id="ide--from-a-button-to-an-event">From a button to an event</h3>
 <ol>
-<li>Drag a <strong>TextBox</strong>, a <strong>CommandButton</strong> and a <strong>Label</strong> from the toolbox onto a blank form.
-Clicking a tool also inserts it. The controls get the names Text1, Command1 and Label1.</li>
-<li>Select Command1 and change <strong>Caption</strong> to <em>Show</em>. Press Enter. The <strong>Name</strong> property identifies
-the control in code. Keep the name short, start with a letter and use letters, digits and underscores.</li>
-<li>Double-click the button. WasBas creates the procedure <code>Sub Command1_Click()</code> and opens the editor.
-Enter this line inside the procedure, above <code>End Sub</code>.</li>
+<li>Drag a <strong>Text field</strong> (<code>TextBox</code>), a <strong>Button</strong> (<code>CommandButton</code>) and a <strong>Text</strong> (<code>Label</code>) from the
+<strong>Elements</strong> tab onto the empty window. Clicking a tile also inserts the element. The controls get
+the names Text1, Command1 and Label1.</li>
+<li>Select the button and press F2, or click <strong>Edit text</strong> in the bar next to it. Type <em>Show</em> and press
+Enter. The text is the <strong>Text</strong> property (<code>Caption</code>), which you can also change in the inspector.
+The <strong>Name</strong> field in the inspector identifies the control in code. Names must be unique in the
+program, start with a letter, and use letters, digits and underscores.</li>
+<li>Double-click the button, or select it and press Enter. WasBas creates the procedure
+<code>Sub Command1_Click()</code> and opens the editor. Enter this line inside the procedure, above <code>End Sub</code>.</li>
 </ol>
 <pre class="wbm-text">    GuiSet &quot;Label1&quot;, &quot;Caption&quot;, GuiGet(&quot;Text1&quot;, &quot;Text&quot;)</pre>
 <ol start="4">
@@ -146,11 +151,14 @@ The close button on the form ends the event loop. Shift+F5 stops the program.</l
 <strong>Export</strong> also includes the form in a standalone browser application.</li>
 </ol>
 <h3 id="ide--working-with-multiple-windows">Working with multiple windows</h3>
-<p>Choose <strong>Add window</strong> in Design. Each window has its own controls, theme, title and position.
-Choose a window in the list to bring it forward. Drag its title bar to set the starting position or
-edit <strong>Left</strong> and <strong>Top</strong>. The object list shows the controls of the selected window.
-Delete removes a selected secondary window and its controls. Undo restores them together.
-The first form is the main window and stays in the project.</p>
+<p>Click <strong>Add window</strong> in the bar to add a window. Each window has its own elements, theme, title and
+position. Click a window tab to bring that window forward. Drag its title bar on the surface to set the
+starting position, or select the window and edit <strong>Left</strong> and <strong>Top</strong> in the inspector. The <strong>Structure</strong>
+tab lists the elements of the selected window.</p>
+<p>To remove a secondary window with its elements, use the close button on its tab, the <strong>Remove window and
+its controls</strong> entry in the tab's right-click menu, or the button of the same name in the inspector.
+Delete does not remove a window. Undo restores the window and its elements together. The first form is
+the main window and stays in the project.</p>
 <p>At run time, drag a title bar with the mouse or touch. Focus a title bar and press the arrow keys
 to move by eight pixels, or hold Shift to move by one pixel. Use the strip below the windows to reach
 a covered window or reopen a secondary window that you closed. Its controls retain their values.
@@ -184,10 +192,10 @@ The following controls belong to that form even when a different window is in fr
 The designer calls each form's Load procedure once, in declaration order, after creating the controls.
 Each form can handle its own Move and Close events.</p>
 <h3 id="ide--form-themes">Form themes</h3>
-<p>Use the six previews above the form to choose its appearance. The two halves of <strong>AuraGo</strong>
-select the dark and light desktop palettes. You can also select the form in the object list
-and use <strong>Theme</strong>. The choice applies to the whole form, including controls you add later.
-Undo and redo work here too. Existing forms open in the classic VB6 style.</p>
+<p>Select the window, then pick a tile in the <strong>Design</strong> section at the top of the inspector. The seven
+tiles are <strong>VB6</strong>, <strong>AuraGo Dark</strong>, <strong>AuraGo Light</strong>, <strong>iOS</strong>, <strong>Futuristic</strong>, <strong>Glossy Black</strong> and
+<strong>Glass</strong>. The current tile is marked. The choice applies to the whole window, including elements you
+add later. Undo and redo work here too. Existing forms open in the classic VB6 style.</p>
 <div class="wbm-table-wrap"><table class="wbm-table">
 <thead>
 <tr>
@@ -233,38 +241,241 @@ lines in a button's Click procedure.</p>
         GuiSet &quot;Form1&quot;, &quot;Theme&quot;, &quot;Glass&quot;
     End If</pre>
 <h3 id="ide--layout-and-properties">Layout and properties</h3>
-<p>Drag a control to move it. Drag a handle to resize it. The corner of the form changes its size.
-Arrow keys move a selected control, Shift+arrows resize it and Ctrl+arrows move by one pixel.
-The grid snaps to eight pixels. Toggle the dotted grid button for free placement. Use the object list
-to select covered controls. The toolbar can duplicate, delete, reorder, undo or redo edits. The shortcuts
-Ctrl+D, Delete, Ctrl+Z and Ctrl+Y work on the design surface. Narrow windows have buttons for the toolbox
-and property panel.</p>
+<p>The surface shows every window of the program at its real position. The active window is on top.
+The other windows are dimmed; click one to make it active. Click an element to select it. Where
+elements overlap, the topmost one under the pointer is selected. A frame is selected only where no
+other element lies on it. Click empty space inside a window to select the window itself. The inspector
+then shows the properties of the window. Drag a title bar to move the window.</p>
+<p><strong>Moving.</strong> Drag an element to move it. Guide lines appear when an edge or the center of the element
+lines up with another element, the center of the window, the 16 px margin or an equal gap.
+The size of a gap is written on the surface. Without a match, the element snaps to the 8 px grid.
+Turn off <strong>Snap to grid</strong> in the bar to remove the grid; the guides still apply. Hold Shift to move
+along one axis only, the one with the larger movement. Hold Ctrl to switch off snapping while the key
+is held. Hold Alt to drag a copy and leave the original in place. Press Esc to cancel. Elements stay
+inside the window. A small badge shows the position while you move.</p>
+<p><strong>Resizing.</strong> Select an element to show eight handles. Drag a handle to change its size. Snapping works
+as for moving, and Shift keeps the proportions. Several selected elements resize together and keep
+their proportions. A badge shows the size. A window has handles on its right edge, its bottom edge and
+its corner. It cannot shrink below its outermost element. A Timer has no size.</p>
+<p><strong>Adding.</strong> Drag a tile from the <strong>Elements</strong> tab onto the window. The control follows the pointer and
+snaps like a moved element. A click on a tile inserts the element at a free spot: below the selected
+element if there is room, else to its right, else in the first free gap from the top left. Enter in the
+search field inserts the first match in the same way. When a frame is selected, the element goes into
+the frame. The tiles are grouped as <strong>Basics</strong>, <strong>Input</strong>, <strong>Lists and data</strong>, <strong>Navigation</strong>,
+<strong>Graphics</strong>, <strong>Progress and time</strong> and <strong>Components</strong>. The search finds an element by its name in the
+interface language or by its BASIC name, such as <code>CommandButton</code>. A window holds up to 128 elements; components in the tray are not counted.</p>
+<p><strong>Action bar.</strong> A small bar appears next to the selection with the common commands. It is placed where
+it hides the fewest elements, and it disappears while you drag. For one element it offers <strong>Code</strong>,
+<strong>Edit text</strong> (<strong>Edit entries</strong> for lists and tables), <strong>Duplicate</strong>, <strong>Delete</strong> and <strong>More actions</strong>.
+For several elements it offers the alignment, distribution and size commands, then the same last three
+buttons. <strong>More actions</strong> opens the same menu as a right-click. The menu lists the actions that apply to
+the selection, with their keys. Duplicate places the copy below the selection, or to its right when there
+is no room below.</p>
+<p><strong>Text in place.</strong> Press F2 or click <strong>Edit text</strong> to change the text of the selected element on the
+surface. The elements with text are the <strong>Window</strong> (its title), <strong>Text</strong>, <strong>Button</strong>, <strong>Checkbox</strong>,
+<strong>Radio button</strong>, <strong>Frame</strong>, <strong>Status bar</strong>, <strong>Link</strong>, <strong>Text area</strong>, <strong>Rich text</strong> and <strong>Text field</strong>.
+Typing a character also starts the edit. Enter applies the text, Esc cancels it, and a click elsewhere
+applies it. For lists, trees and tables, F2 opens <strong>Entries</strong> in the inspector instead.</p>
+<h3 id="ide--several-elements-and-frames">Several elements and frames</h3>
+<p>Shift+click or Ctrl+click adds an element to the selection or removes it. Drag on empty space to draw a
+selection box. The box selects every element it touches, and a frame only when the box encloses the
+whole frame. Ctrl+A selects all elements of the window.</p>
+<p>With several elements selected, the action bar aligns them to the left, center, right, top, middle or
+bottom edge. It spaces them with equal horizontal or vertical gaps (three or more elements), and it gives
+them the same width or the same height. The first selected element sets the size. Timers have no size
+and are left out of the size commands.</p>
+<p>A frame carries the elements that lie fully inside it. Moving, copying, duplicating and deleting a frame
+do the same to its elements. Resizing a frame alone does not change its elements. Position fields in the
+inspector move the frame alone. To keep the elements and remove the frame, select only frames and choose
+<strong>Remove frame, keep contents</strong> from the right-click menu.</p>
+<h3 id="ide--properties">Properties</h3>
+<p>The inspector on the right shows the selection. Its head holds the picture of the element, its <strong>Name</strong>
+and its kind. The <strong>Name</strong> is the identifier in code. Renaming an element also renames its event
+procedures and the <strong>Show in</strong> and <strong>Table in</strong> targets of components that point to it. Below the head,
+the tabs <strong>Properties</strong> and <strong>Events</strong> switch the view.</p>
+<p>Under <strong>Properties</strong>, the sections appear in this order: <strong>Design</strong> (windows only, with the theme tiles),
+<strong>Content</strong>, <strong>Position and size</strong>, <strong>Font</strong>, <strong>Colors</strong>, <strong>Behavior</strong> and <strong>More properties</strong>. A section
+appears only when the element has fields for it. For a window, <strong>Position and size</strong> shows <strong>Left</strong>,
+<strong>Top</strong>, <strong>Width</strong> and <strong>Height</strong>. A position of 0, 0 centers the window when the program starts.</p>
+<p>Each change shows on the surface at once. It becomes one undo step when you leave the field, press Enter
+or release a dragged number. In a multi-line field, Ctrl+Enter applies the change. Esc restores the value
+from before the edit. The fields work like this:</p>
+<ul>
+<li>Switches for flags, such as <strong>Enabled</strong> and <strong>Visible</strong>.</li>
+<li>Segmented buttons for <strong>Alignment</strong> and <strong>Chart type</strong>.</li>
+<li><strong>Entries</strong> (<code>Items</code>) takes one entry per line. A vertical bar cannot be part of an entry, so it is
+written as a space.</li>
+<li><strong>ListView</strong> and <strong>DataGrid</strong> show a small table. Its buttons add and remove rows and columns. The
+first row holds the column headings.</li>
+<li><strong>Values</strong> (<code>Series</code>) takes numbers separated by commas.</li>
+<li>File fields of components offer the matching files from the <code>assets</code> folder of the project. Without
+such files, type the path.</li>
+<li><strong>Background</strong> and <strong>Text color</strong> open a color panel with <strong>From the design</strong>, which uses the color
+of the theme, a set of swatches, a hex field and the native color picker.</li>
+<li>Number fields accept the arrow keys; Shift makes each step ten times larger. Drag the letter in front
+of <strong>X</strong>, <strong>Y</strong>, <strong>W</strong> or <strong>H</strong> to change the value.</li>
+</ul>
+<p>A changed value has a reset button, and Alt+Backspace in a field does the same. When several elements are
+selected, the inspector shows their shared fields. A field whose values differ shows <strong>Mixed</strong>. The tooltip
+of a label names the BASIC property, for example &quot;In BASIC: Caption&quot; for <strong>Text</strong>. Unknown properties from
+the source are listed under <strong>More properties</strong> and never dropped. That section also holds the less common
+properties, and its header counts the ones that are set.</p>
+<h3 id="ide--events">Events</h3>
+<p>The <strong>Events</strong> tab appears when one element is selected. It lists the events of the element, each with its
+procedure name, such as <code>Command1_Click</code>. Events that already have a handler come first, with the first two
+lines of their code. Click an event to open its procedure, or to create it when it is missing. The tab title
+shows the number of handlers, for example <strong>Events · 2</strong>.</p>
+<h3 id="ide--windows-structure-and-tab-order">Windows, structure and tab order</h3>
+<p>The bar above the surface shows one tab per window. When the tabs do not fit, the strip scrolls and keeps
+the active tab in view. Click a tab to make that window active. The Left and
+Right arrow keys move between the tabs. Right-click a tab for <strong>Edit text</strong>, which selects the title in the
+inspector, <strong>Fit window to contents</strong> and <strong>Remove window and its controls</strong>. Fit window to contents sets
+the size to the outermost element plus a 16 px margin, and never less than 160 × 96.</p>
+<p>The <strong>Structure</strong> tab in the left panel lists the window, then its elements from front to back, then the
+components. Elements inside a frame are indented below their frame. Click a row to select it, Shift+click
+or Ctrl+click to select several, and double-click a row to open its first event. Use the list to select
+covered elements.</p>
+<p><strong>Set tab order</strong> in the bar numbers elements in the order you click them. Only elements that take keyboard
+focus get a number, such as text fields, buttons, lists and sliders. Click <strong>Set tab order</strong> again, or press
+Esc, to finish. Focusable elements that you skip lose their number. The numbers start after the highest
+number used in the other windows. An element with the tab order -1 is left out of the Tab key order. You can
+also type a value in <strong>Tab order</strong> (<code>TabIndex</code>) in the inspector.</p>
+<h3 id="ide--zoom-and-pan">Zoom and pan</h3>
+<p>The surface zooms from 20 % to 400 %. Use <strong>Zoom in</strong> and <strong>Zoom out</strong> in the bar, the zoom value in the bar
+(it opens a menu with <strong>Fit to view</strong>, 50 %, 100 % and 200 %), or Ctrl+plus and Ctrl+minus. Ctrl+mouse wheel
+zooms at the pointer. The mouse wheel scrolls the view, and Shift+wheel scrolls it sideways. Pan with Space+drag
+or by dragging with the middle mouse button. On a touch screen, two fingers pan and zoom. When you switch to a
+window, the view fits that window until you zoom or pan yourself. Ctrl+0 fits the view, or sets 100 % when the
+view is already fitted.</p>
+<h3 id="ide--keys">Keys</h3>
+<p>These keys work anywhere in the designer, except while you type in a text field. The <strong>Keyboard shortcuts</strong>
+button in the bar shows the same list.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Key</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Arrow keys</td>
+<td>Move the selection by 8 px</td>
+</tr>
+<tr>
+<td>Ctrl+arrow keys</td>
+<td>Move the selection by 1 px</td>
+</tr>
+<tr>
+<td>Shift+arrow keys</td>
+<td>Change the size by 8 px, or by 1 px with Ctrl</td>
+</tr>
+<tr>
+<td>Tab, Shift+Tab</td>
+<td>Next or previous element; after the last element, Tab leaves the surface</td>
+</tr>
+<tr>
+<td>Enter</td>
+<td>Open the code of the selected element</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>Edit the text, or the entries of a list</td>
+</tr>
+<tr>
+<td>Type a character</td>
+<td>Start editing the text of the selected element</td>
+</tr>
+<tr>
+<td>Ctrl+C, Ctrl+X, Ctrl+V</td>
+<td>Copy, cut and paste elements</td>
+</tr>
+<tr>
+<td>Ctrl+D</td>
+<td>Duplicate the selection</td>
+</tr>
+<tr>
+<td>Ctrl+A</td>
+<td>Select all elements of the window</td>
+</tr>
+<tr>
+<td>Delete, Backspace</td>
+<td>Delete the selection</td>
+</tr>
+<tr>
+<td>Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z</td>
+<td>Undo and redo</td>
+</tr>
+<tr>
+<td>PageUp, PageDown</td>
+<td>Bring to front, send to back</td>
+</tr>
+<tr>
+<td>Shift+click, Ctrl+click</td>
+<td>Add an element to the selection or remove it</td>
+</tr>
+<tr>
+<td>Alt+drag</td>
+<td>Drag a copy</td>
+</tr>
+<tr>
+<td>Space+drag, middle button drag</td>
+<td>Move the view</td>
+</tr>
+<tr>
+<td>Ctrl+wheel</td>
+<td>Zoom at the pointer</td>
+</tr>
+<tr>
+<td>Ctrl+plus, Ctrl+minus</td>
+<td>Zoom in, zoom out</td>
+</tr>
+<tr>
+<td>Ctrl+0</td>
+<td>Fit to view, or 100 % when the view is already fitted</td>
+</tr>
+<tr>
+<td>Esc</td>
+<td>Cancel a drag or a text edit; otherwise leave Set tab order, close a panel in a narrow window, or clear the selection</td>
+</tr>
+<tr>
+<td>Alt+Backspace</td>
+<td>Reset the focused field of the inspector to its default</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="ide--controls-and-their-properties">Controls and their properties</h3>
 <p>The form uses client pixels and scales down as a unit in the player. A <strong>Frame</strong> visually groups
-controls. Control coordinates remain relative to their own form. Change <strong>BackColor</strong>, <strong>ForeColor</strong>,
-<strong>FontSize</strong>, <strong>Bold</strong>, <strong>Italic</strong>, <strong>Align</strong>, <strong>Visible</strong>, <strong>Enabled</strong>, <strong>ToolTip</strong> and <strong>TabIndex</strong>
-where applicable. Colours use six hexadecimal digits after a number sign, for example <code>#225588</code>.
+controls. Control coordinates remain relative to their own form. Change <strong>Background</strong> (<code>BackColor</code>),
+<strong>Text color</strong> (<code>ForeColor</code>), <strong>Size</strong> (<code>FontSize</code>), <strong>Bold</strong>, <strong>Italic</strong>, <strong>Alignment</strong> (<code>Align</code>),
+<strong>Visible</strong>, <strong>Enabled</strong>, <strong>Tooltip</strong> (<code>ToolTip</code>) and <strong>Tab order</strong> (<code>TabIndex</code>) where applicable.
+Colours use six hexadecimal digits after a number sign, for example <code>#225588</code>.
 Use the following controls to collect input or display results.</p>
 <ul>
 <li><strong>Label</strong>, <strong>LinkLabel</strong>, <strong>CommandButton</strong>, <strong>TextBox</strong>, <strong>TextArea</strong> and <strong>RichTextBox</strong> display
 or edit text. RichTextBox accepts local formatting and returns plain text. LinkLabel raises Click.</li>
-<li><strong>CheckBox</strong> and <strong>OptionButton</strong> use Value 0 or 1. Set Group to group radio buttons.</li>
-<li><strong>ComboBox</strong>, <strong>ListBox</strong>, <strong>TabStrip</strong>, <strong>MenuBar</strong> and <strong>ToolBar</strong> use Items such as
-<code>Red|Green|Blue</code>. Value is the zero-based index. Handle the selection to change pages or run a command.</li>
+<li><strong>CheckBox</strong> and <strong>OptionButton</strong> use <strong>Checked</strong> or <strong>Selected</strong> (<code>Value</code>) with 0 or 1. Set <strong>Group</strong>
+(<code>Group</code>) to group radio buttons.</li>
+<li><strong>ComboBox</strong>, <strong>ListBox</strong>, <strong>TabStrip</strong>, <strong>MenuBar</strong> and <strong>ToolBar</strong> use <strong>Entries</strong> (<code>Items</code>), such as
+<code>Red|Green|Blue</code>. <strong>Selection</strong> (<code>Value</code>) is the zero-based index. Handle the selection to change pages or run a command.</li>
 <li><strong>TreeView</strong> uses paths such as <code>A/One|A/Two</code>. <strong>ListView</strong> and <strong>DataGrid</strong> take rows such as
 <code>ID,Name|1,Ada|2,Lin</code>. Row zero contains column headings. DataGrid reports Row, Col and Cell on edit.</li>
 <li><strong>Slider</strong>, <strong>HScrollBar</strong>, <strong>VScrollBar</strong>, <strong>SpinButton</strong> and <strong>ProgressBar</strong> use numeric values.
 <strong>DatePicker</strong>, <strong>TimePicker</strong> and <strong>ColorPicker</strong> return the chosen value as text.</li>
-<li><strong>PictureBox</strong> and <strong>Image</strong> display a snapshot of a WasBas image. Set Picture to the handle
+<li><strong>PictureBox</strong> and <strong>Image</strong> display a snapshot of a WasBas image. Set <strong>Image number</strong> (<code>Picture</code>) to the handle
 returned by <a class="wbm-xref" href="#ref-loadimage" data-anchor="ref-loadimage">LoadImage</a> or <a class="wbm-xref" href="#ref-createimage" data-anchor="ref-createimage">CreateImage</a>, converted with <a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a>. A picture control that is given the live camera image (<a class="wbm-xref" href="#ref-camimage" data-anchor="ref-camimage">CamImage</a>) shows the frame of the moment it is set. To follow the camera, set Picture again, or draw the image on the canvas with <a class="wbm-xref" href="#ref-drawimage" data-anchor="ref-drawimage">DrawImage</a>. <strong>Shape</strong>, <strong>Line</strong> and <strong>StatusBar</strong>
 provide decoration and status text.</li>
 </ul>
 <h3 id="ide--timers-and-graphics">Timers and graphics</h3>
-<p>Select the event in <strong>Events</strong> and click <strong>Edit event</strong>. The first event is also available by double-click.
-For example, set Timer1.Interval to 500 and double-click Timer1. The procedure <code>Timer1_Timer</code> runs
-about twice a second. A <strong>Timer</strong> is visible only in Design. An interval of zero or Enabled set to False
-pauses it. Hidden windows pause their timers. Events cooperate with the BASIC program. Keep handlers short and let the loop yield.</p>
+<p>Double-click an element, or select it and press Enter, to open its first event. Open the <strong>Events</strong> tab
+to choose another event. For example, set <strong>Interval in ms</strong> (<code>Interval</code>) of Timer1 to 500 and double-click
+Timer1. The procedure <code>Timer1_Timer</code> runs about twice a second. A <strong>Timer</strong> shows as a small clock on the
+form in Design and is invisible in the running program. An interval of zero or Enabled set to False pauses
+it. Hidden windows pause their timers. The elements of the <strong>Components</strong> group, such as <strong>Web request</strong>,
+sit in the tray at the bottom right of the surface. Events cooperate with the BASIC program. Keep handlers
+short and let the loop yield.</p>
 <p>One window in a program can host the shared graphics surface. <strong>Canvas2D</strong> and <strong>Canvas3D</strong> both accept a 2D overlay and a 3D
-world. The designer sets up <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> and calls <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> each frame. Open the canvas Paint event to
+world. The designer sets up <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> and calls <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> each frame. Open the canvas <strong>Draw a frame</strong> event (<code>Paint</code>) in the <strong>Events</strong> tab to
 draw with <a class="wbm-xref" href="#ref-cls" data-anchor="ref-cls">Cls</a> and <a class="wbm-xref" href="#ref-circle" data-anchor="ref-circle">Circle</a> or to call <a class="wbm-xref" href="#ref-renderworld" data-anchor="ref-renderworld">RenderWorld</a>. Create cameras and meshes once in the form's
 Load event. The 3D example shows this arrangement.</p>
 <p>The designer manages the section between the WasBas-Form comments in the entry file. Place your code

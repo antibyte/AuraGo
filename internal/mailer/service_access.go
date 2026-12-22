@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 )
 
 func (s *Service) authorizedAccount(ctx context.Context, id string) (Account, error) {
@@ -166,6 +167,22 @@ func (s *Service) Folders(ctx context.Context, accountID string) ([]Folder, erro
 		}
 	}
 	return out, nil
+}
+
+// ThreadCounts counts the conversations of linked accounts that are not
+// disabled by their source or their local settings.
+func (s *Service) ThreadCounts(ctx context.Context, now time.Time) (ThreadCounts, error) {
+	accounts, err := s.Accounts(ctx)
+	if err != nil {
+		return ThreadCounts{}, err
+	}
+	ids := make([]string, 0, len(accounts))
+	for _, account := range accounts {
+		if !account.Disabled {
+			ids = append(ids, account.ID)
+		}
+	}
+	return s.store.threadCounts(ctx, now, ids)
 }
 
 func intersectCapabilities(source, resolved []string) []string {

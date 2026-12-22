@@ -11,7 +11,7 @@ import (
 
 func TestBuildMIMEAlternativesAttachmentsAndSafeHeaders(t *testing.T) {
 	draft := Draft{ID: "draft-fixture", To: []string{"to@example.test"}, CC: []string{"cc@example.test"}, BCC: []string{"hidden@example.test"},
-		Subject: "hello\r\nBcc: attacker@example.test", Text: "plain body", HTML: `<p>safe</p><script>alert(1)</script>`,
+		Subject: "hello\r\nBcc: attacker@example.test", Text: "plain body", KeepText: true, HTML: `<p>safe</p><script>alert(1)</script>`,
 		InReplyTo: "<parent@example.test>", References: []string{"<root@example.test>", "<parent@example.test>"},
 		Attachments: []Attachment{{Filename: "note.txt", ContentType: "text/plain", Data: []byte("attachment bytes")}}}
 	raw, err := BuildMIME("owner@example.test", draft, time.Date(2026, 10, 16, 12, 0, 0, 0, time.UTC))

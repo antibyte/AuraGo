@@ -26,7 +26,9 @@ Production order (from repository root, using the installed Blender executable):
 Do not run integrity/import tests while a production command is replacing its
 output. These source builds are offline operations; project imports remain
 transactional. Per-pack uncompressed caps are 48/20/16/40 MiB, with 4 MiB reserved
-for additional shared runtime helpers. Frame counts are not motif counts.
+for additional shared runtime helpers. Frame counts are not motif counts. Ships,
+submarines, coast and harbor use the same simplifier with slightly looser limits
+(`LEVEL_LIMITS` in `build.py`: 5 and 4 pixels) to stay below the 48 MiB cap.
 
 `GAMEMAKER_WORLD_BROWSER=1 go test ./internal/gamemaker -run
 'TestWorld(PackExportBrowser|IsometricExportBrowser|MaritimeReferences)'` exercises
@@ -52,3 +54,53 @@ the runner to explicitly select a different expected model. The guard still
 checks the provider configuration before making requests; it never changes that
 configuration. Historical comparisons outside this runner retain their pinned
 Agnes 2.5 default. Compare model versions separately in the acceptance results.
+
+## Modules
+
+`build.py` calls one entry point per maritime category: `ships.py`, `sailors.py`,
+`sealife.py`, `submarines.py`, `nature.py`, `coast.py`, `harbor.py` and
+`equipment.py`. Shared parts come from `../game-maker-low-poly/` (geometry,
+solids, sculpt, lod, characters, anatomy, heads, wardrobe, beast_kit, plant_kit,
+land_kit, buildkit, flora, starships, aircraft).
+
+- Ships: `ships.py` picks the builder. `ship_common.py` is the base (anchors and
+  moving parts), `ship_hulls.py` the hull loft, `ship_rigs.py` the masts, sails
+  and rigging, `ship_fit.py` the deck fittings. Each type has its own `ship_*.py`.
+- Sea life and people: `sealife.py` picks from `fishes.py`, `sea_creatures.py`
+  and `seabird.py` on `sea_kit.py`. `sailors.py` builds the twelve people.
+- Scenery: `coast.py` combines `coast_shore.py` (beaches, seabed),
+  `coast_cliff.py`, `coast_isles.py` and `coast_reef.py`, on `coast_kit.py` and
+  `coast_rock.py`. `nature.py` uses `plant_reef.py` and the low-poly `flora.py`.
+- Harbour: `harbor.py` picks from `harbor_modules.py` (pieces on `harbor_walls.py`
+  and `harbor_dock.py`) and `harbor_houses.py` (eight buildings, `harbor_houses_*.py`
+  on `harbor_kit.py` and `harbor_houses_kit.py`).
+- Equipment: `equipment.py` picks from `gear_*.py` on `gear_common.py`.
+- Isometric sprite sources: `build_isometric.py` runs `isometric_shapes.py`, which
+  imports the low-poly `architecture.py`, `flora.py`, `animals.py`, `props.py`,
+  `characters.py` and `vehicles.py`, and `maritime.py` from this folder.
+  `vehicles.py` and `maritime.py` have no other user; keep them. `environment.py`
+  here is a re-export that no build imports. The isometric build gets
+  `environment` from the low-poly folder, which comes first on `sys.path`.
+
+## Quality gates
+
+`audit.py`, `contract.py` and `review.py` in `../game-maker-low-poly/` cover this
+pack. Give them the draft folder with `--out` (one pack per folder). Without
+`--out` they check the committed packs. `audit.py` reports geometry and material
+defects; the per-family triangle budgets are in its `budget()` function.
+`contract.py` compares ids, sockets, rigs and sizes with `contract.json`.
+`review.py` writes turnaround sheets, with `--board`, `--clips` and `--compare`.
+
+```powershell
+python assets/game-maker-low-poly/audit.py --out $out
+python assets/game-maker-low-poly/contract.py --out $out
+& $b -b --factory-startup --python assets/game-maker-low-poly/review.py -- --out $out
+```
+
+## Integration notes (aurago-pirates-3d)
+
+- Coast tiles and islands: the sea surface is at y = 0.10 (`SEA` in
+  `coast_kit.py`). Rocks at the waterline sink below it, so some geometry lies
+  under the surface. The seabed and reef tiles add sea-floor geometry.
+- Harbour buildings keep `roof` and `front-wall` as separate parts. The model
+  metadata lists them under `layers`, so a game can hide either one.
