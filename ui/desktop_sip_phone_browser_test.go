@@ -12,13 +12,19 @@ import (
 )
 
 // The phone app in a real browser, against a runtime that records every request and answers when the test says so.
-// The four parts share one browser; the layout has its own, because a browser lives for three minutes at most.
+// Each of the three browser tests has its own browser, because one lives for three minutes at most.
 func TestDesktopSIPPhoneBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	browser := newSmokeBrowser(t)
 
 	t.Run("dialling", func(t *testing.T) { testSIPPhoneDialling(t, browser) })
 	t.Run("call flow", func(t *testing.T) { testSIPPhoneCallFlow(t, browser) })
+}
+
+func TestDesktopSIPPhoneListsBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	browser := newSmokeBrowser(t)
+
 	t.Run("contacts and handover", func(t *testing.T) { testSIPPhoneContactsAndHandover(t, browser) })
 	t.Run("lists and volume", func(t *testing.T) { testSIPPhoneListsAndVolume(t, browser) })
 }
