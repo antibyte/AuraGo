@@ -110,6 +110,7 @@
                 case 'file_access_disabled':
                 case 'file_access_off': return t('desktop.qc_files_off');
                 case 'file_access_unavailable': return t('desktop.qc_files_unavailable');
+                case 'ssh_key_unusable': return t('desktop.qc_ssh_key_unusable');
                 case 'host_key_changed': return t('desktop.qc_files_host_key_changed');
                 case 'host_key_mismatch': return t('desktop.qc_files_host_key_mismatch');
                 case 'host_key_not_pending': return t('desktop.qc_files_host_key_not_pending');

@@ -346,10 +346,13 @@ Details: the [Retro-Net deep dive](../../retro-net.md) and [chapter 8](08-integr
 **Quick Connect** opens SSH terminals, VNC and RDP desktops and serial consoles in one window; a Files tab handles file transfer. The sidebar lists your devices and serial profiles; the main area shows the session.
 
 - **Add a server:** click **+** in the sidebar header, or choose **File → Add Server**.
-- **Find and connect:** press `/` to move to the search field. Arrow Down moves into the list, the arrow keys select a row, and Home and End jump to the first and last row. Enter in the search field connects the first matching device, and Enter on a selected row connects that device. Escape clears a non-empty search field and closes dialogs.
+- **Find and connect:** press `/` to move to the search field. Arrow Down moves into the list, the arrow keys select a row, and Home and End jump to the first and last row. Enter in the search field connects the first matching device, and Enter on a selected row connects that device. While another session is running, Quick Connect asks before ending it; choosing the device of the running session just brings that session back. Escape clears a non-empty search field and closes dialogs.
 - **Status bar:** under the session it shows the connection state, the protocol, the target (for example `user@host:22`), the session time once online and, for SSH, the terminal size.
 - **Phosphor switch:** the button at the right end of the status bar cycles **Auto → Green → Amber → Ice**. Auto takes the accent colour of the desktop theme; Green, Amber and Ice stay the same in every theme. The choice is saved in this browser, and open terminals change at once.
 - **Install Remote Control…:** right-click an SSH device to install AuraGo Remote on it, or update an existing installation. The dialog checks the device over SSH first and shows its system, rights and server address. Details: [Remote Control, Install from Quick Connect](../../remote-control.md#install-from-quick-connect).
+- **Connection target:** a device's own IP address or host name always wins. The host stored in a linked credential is used only when the device has no address, and the device name when neither is set, so several servers can share one credential.
+- **Credentials:** a VNC credential needs no user name. SSH accepts passwords and private keys without a passphrase; a passphrase-protected or PuTTY key is rejected and never sent to the server as a password.
+- **Session limits:** an SSH terminal is closed after `virtual_desktop.remote_idle_timeout_minutes` (default 5) with neither terminal output nor input, so running output such as `tail -f` keeps it open, and after `virtual_desktop.remote_max_session_minutes` (default 60). The server reports the reason before it closes the session.
 
 Serial connections are described in [Quick Connect serial access](../../quick-connect-serial.md).
 

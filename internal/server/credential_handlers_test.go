@@ -378,3 +378,66 @@ func TestHandleListCredentialsReturnsGenericDBError(t *testing.T) {
 		t.Fatalf("expected generic error response, got %q", body)
 	}
 }
+
+func TestVNCLoginCredentialWithoutUsernameAndOmittedGrants(t *testing.T) {
+	db, err := inventory.InitDB(filepath.Join(t.TempDir(), "inventory.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := credentials.EnsureSchema(db); err != nil {
+		t.Fatal(err)
+	}
+	vault, err := security.NewVault(strings.Repeat("1", 64), filepath.Join(t.TempDir(), "vault.bin"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{InventoryDB: db, Vault: vault}
+	send := func(handler http.HandlerFunc, method, path, body string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		handler(rec, httptest.NewRequest(method, path, strings.NewReader(body)))
+		return rec
+	}
+
+	rec := send(handleCreateCredential(s), http.MethodPost, "/api/credentials", `{"name":"vnc","type":"login","password":"pw"}`)
+	var created map[string]string
+	if err := json.Unmarshal(rec.Body.Bytes(), &created); rec.Code != http.StatusCreated || err != nil {
+		t.Fatalf("create login without username = %d %s", rec.Code, rec.Body.String())
+	}
+	id := created["id"]
+	grants := func(python, virtual bool) {
+		t.Helper()
+		got, err := credentials.GetByID(db, id)
+		if err != nil || got.AllowPython != python || got.AllowVirtualComputers != virtual {
+			t.Fatalf("grants = %v/%v (%v), want %v/%v", got.AllowPython, got.AllowVirtualComputers, err, python, virtual)
+		}
+	}
+	grants(false, false)
+
+	for _, step := range []struct {
+		flags           string
+		python, virtual bool
+	}{
+		{`,"allow_python":true,"allow_virtual_computers":true`, true, true},
+		{``, true, true},
+		{`,"allow_python":false`, false, true},
+		{`,"allow_virtual_computers":false`, false, false},
+	} {
+		rec = send(handleUpdateCredential(s), http.MethodPut, "/api/credentials/"+id, `{"name":"vnc","type":"login"`+step.flags+`}`)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("update %q = %d %s", step.flags, rec.Code, rec.Body.String())
+		}
+		grants(step.python, step.virtual)
+	}
+
+	for _, body := range []string{`{"name":"t","type":"token"}`, `{"name":"s","type":"ssh","host":"h"}`} {
+		rec = send(handleCreateCredential(s), http.MethodPost, "/api/credentials", body)
+		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "username is required") {
+			t.Fatalf("create %s = %d %s", body, rec.Code, rec.Body.String())
+		}
+	}
+	rec = send(handleUpdateCredential(s), http.MethodPut, "/api/credentials/"+id, `{"name":"vnc","type":"token"}`)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("changing to a type that needs a username = %d %s", rec.Code, rec.Body.String())
+	}
+}

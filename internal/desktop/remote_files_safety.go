@@ -73,10 +73,13 @@ type abortableWriter interface {
 	Abort(err error)
 }
 
-func tempSiblingPath(dst string) string {
+func tempSiblingPath(dst string) string { return hiddenSiblingPath(dst, ".part") }
+
+// hiddenSiblingPath returns a random hidden name next to dst.
+func hiddenSiblingPath(dst, suffix string) string {
 	var r [4]byte
 	_, _ = rand.Read(r[:])
-	name := "." + path.Base(dst) + ".aurago-" + hex.EncodeToString(r[:]) + ".part"
+	name := "." + path.Base(dst) + ".aurago-" + hex.EncodeToString(r[:]) + suffix
 	dir := path.Dir(dst)
 	if dir == "." || dir == "/" {
 		return name
