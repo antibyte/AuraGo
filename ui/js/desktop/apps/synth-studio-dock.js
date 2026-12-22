@@ -21,6 +21,7 @@
         element.innerHTML = '<header class="ss-dock-head">' +
             '<div class="ss-seg" role="tablist" aria-label="' + esc(tr('dock')) + '">' + TABS.map(tab => '<button type="button" role="tab" id="ss-dock-tab-' + tab + '" data-dock-tab="' + tab + '" aria-controls="ss-dock-' + tab + '">' + esc(tr(names[tab])) + '</button>').join('') + '</div>' +
             '<span class="ss-dock-title"><i class="ss-dock-chip" aria-hidden="true"></i><b data-truncate></b><small></small></span>' +
+            '<div class="ss-dock-tools" data-dock-tools></div>' +
             '<button type="button" class="ss-key is-icon is-small" data-dock-toggle></button></header>' +
             TABS.map(tab => '<div class="ss-dock-panel" role="tabpanel" id="ss-dock-' + tab + '" data-dock-panel="' + tab + '" aria-labelledby="ss-dock-tab-' + tab + '"></div>').join('');
         const panel = tab => element.querySelector('[data-dock-panel=' + tab + ']');

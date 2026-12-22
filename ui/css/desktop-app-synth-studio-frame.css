@@ -126,10 +126,10 @@
 .ss-app .ss-meter-box[aria-expanded=true] { box-shadow: inset 0 2px 8px rgba(0, 0, 0, .85), 0 0 0 1px var(--ss-accent), 0 0 8px var(--ss-glow); }
 .ss-app .ss-meter-box .ss-meter[data-dir=h] { position: relative; z-index: 1; width: 80px; height: 10px; box-shadow: none; }
 /* The stage adds its output meter here; the console has its own, so only the clip light of it shows. */
-.ss-app .ss-clip { pointer-events: none; }
-.ss-app .ss-clip .ss-output-meter > :not([data-clip-light]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.ss-app .ss-clip [data-clip-light] { position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; overflow: hidden; border-radius: 50%; font-size: 0; background: var(--ss-red); box-shadow: 0 0 8px var(--ss-red); opacity: 0; }
-.ss-app .ss-clip .is-clipping [data-clip-light] { opacity: 1; }
+.ss-app .ss-clip[data-transport-meters] { pointer-events: none; }
+.ss-app .ss-clip[data-transport-meters] .ss-output-meter > :not([data-clip-light]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ss-app .ss-clip[data-transport-meters] [data-clip-light] { position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; overflow: hidden; border-radius: 50%; font-size: 0; background: var(--ss-red); box-shadow: 0 0 8px var(--ss-red); opacity: 0; }
+.ss-app .ss-clip[data-transport-meters] .is-clipping [data-clip-light] { opacity: 1; }
 .ss-app .ss-con-master { display: flex; flex: none; align-items: center; gap: 6px; margin-right: 4px; }
 .ss-app .ss-con-master output { display: flex; flex-direction: column; align-items: flex-end; width: 40px; }
 .ss-app .ss-con-master output b { font: 500 13px/15px var(--ss-mono-font); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ss-ink); }
@@ -174,44 +174,12 @@
 .ss-app .ss-main { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; min-height: 0; }
 
 /* ------------------------------------------------------------------ arrange tool row (package A replaces it) */
-.ss-app .ss-arrange-tools { display: flex; flex: none; align-items: center; gap: 12px; height: 38px; padding: 0 12px; background: var(--ss-sheen), var(--ss-plate); box-shadow: inset 0 -1px 0 var(--ss-plate-lo), inset 0 1px 0 var(--ss-plate-hi); white-space: nowrap; }
-.ss-app .ss-arrange-tools .ss-arrange-count { color: var(--ss-ink-soft); margin-right: auto; }
-.ss-app .ss-arrange-tools label { display: flex; align-items: center; gap: 6px; color: var(--ss-ink-soft); font: 600 11px/13px var(--ss-eng-font); letter-spacing: .08em; text-transform: uppercase; }
-.ss-app .ss-arrange-tools input[type=range] { width: 88px; }
 
 /* ================================================================== welcome (empty song) */
 .ss-app .ss-welcome { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin: 10px; padding: 16px; border-radius: var(--ss-radius); background: var(--ss-sheen), var(--ss-plate); box-shadow: inset 0 1px 0 var(--ss-plate-hi), 0 2px 3px rgba(0, 0, 0, .45); }
 .ss-app .ss-welcome > strong { flex-basis: 100%; font: 600 14px/1.3 var(--ss-font); text-align: center; color: var(--ss-ink); }
 
 /* ================================================================== dock shell */
-.ss-app .ss-workbench-grip { position: relative; flex: 0 0 8px; cursor: row-resize; touch-action: none; background: var(--ss-bg); }
-.ss-app .ss-workbench-grip::after { content: ''; position: absolute; left: 50%; top: 2px; width: 44px; height: 4px; margin-left: -22px; border-radius: 2px; background: color-mix(in srgb, var(--ss-ink) 24%, transparent); }
-.ss-app .ss-workbench-grip:is(:hover, :focus-visible, .is-dragging)::after { background: var(--ss-accent); box-shadow: 0 0 8px var(--ss-glow); }
-.ss-app .ss-dock { display: flex; flex: 0 0 auto; flex-direction: column; min-height: 0; overflow: hidden; border-radius: var(--ss-radius) 0 0 0; }
-.ss-app .ss-dock.is-open { flex-basis: var(--ss-workbench-height, 46%); }
-.ss-app[data-mode=arrange].ss-note-expanded .ss-arrangement { flex: 0 0 92px; min-height: 82px; }
-.ss-app.ss-note-expanded .ss-dock.is-open { flex: 1 1 0; }
-.ss-app .ss-dock-head { display: flex; flex: none; align-items: center; gap: 12px; height: 42px; padding: 0 12px; background: var(--ss-sheen), var(--ss-tex); box-shadow: inset 0 1px 0 var(--ss-plate-hi), inset 0 -1px 0 var(--ss-plate-lo); }
-.ss-app .ss-dock-head .ss-seg > button { height: 26px; padding: 0 14px; }
-.ss-app .ss-dock-title { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
-.ss-app .ss-dock-chip { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--ss-tint, var(--ss-accent)); box-shadow: 0 0 6px color-mix(in srgb, var(--ss-tint, var(--ss-accent)) 60%, transparent); }
-.ss-app .ss-dock-title b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
-.ss-app .ss-dock-title small { flex: none; font: 500 11px/14px var(--ss-mono-font); color: var(--ss-ink-soft); }
-.ss-app .ss-dock-head [data-dock-toggle] { margin-left: auto; }
-.ss-app .ss-dock-head [data-dock-toggle][aria-expanded=true] { background: var(--ss-key); box-shadow: var(--ss-key-shadow); color: var(--ss-key-ink); }
-.ss-app .ss-dock-head [data-dock-toggle][aria-expanded=true]::before { border-image-source: var(--ss-spr-key-up); }
-.ss-app .ss-dock-head [data-dock-toggle][aria-expanded=true]::after { content: none; }
-.ss-app .ss-dock-panel { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; background: var(--ss-well); }
-.ss-app .ss-dock-empty { flex: 1; }
-.ss-app .ss-dock .ss-quick-strip { display: flex; flex: 1; flex-direction: row; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 16px 24px; width: auto; min-height: 0; padding: 14px 16px; overflow: auto; border: 0; background: var(--ss-sheen), var(--ss-plate); }
-.ss-app .ss-dock .ss-quick-empty { flex: 1; align-self: stretch; }
-.ss-app .ss-dock .ss-quick-head { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; width: 200px; }
-.ss-app .ss-dock .ss-quick-head strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 12px/14px var(--ss-eng-font); letter-spacing: .1em; text-transform: uppercase; }
-.ss-app .ss-dock .ss-quick-grid { display: flex; flex-wrap: wrap; gap: 8px 16px; }
-.ss-app .ss-dock .ss-quick-knob { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; width: 72px; padding: 0; margin: 0; border: 0; background: none; box-shadow: none; }
-.ss-app .ss-dock .ss-quick-knob > span { font: 600 10.5px/12px var(--ss-eng-font); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; color: var(--ss-ink-soft); }
-.ss-app .ss-dock .ss-quick-knob output { font: 500 11px/14px var(--ss-mono-font); font-variant-numeric: tabular-nums; }
-.ss-app .ss-dock .ss-quick-actions { display: flex; flex-direction: column; gap: 8px; margin: 0; }
 
 
 /* ================================================================== drawers: library (left), master and MIDI (right) */
@@ -372,10 +340,6 @@
 .ss-app:is([data-size=narrow], [data-size=phone]) .ss-footer-hint { visibility: hidden; }
 .ss-app:is([data-size=narrow], [data-size=phone]) .ss-status-state { flex: 1 1 0; }
 .ss-app[data-size=phone] .ss-active-track select.ss-field { width: 128px; }
-.ss-app[data-size=phone] .ss-dock-title { display: none; }
-.ss-app[data-size=phone] .ss-dock-head { gap: 8px; padding: 0 8px; }
-.ss-app[data-size=phone] .ss-arrange-tools :is(.ss-eng, .ss-arrange-count, label > span), .ss-app[data-size=phone] .ss-arrange-tools .ss-quick-strip-toggle { display: none; }
-.ss-app[data-size=phone] .ss-arrange-tools { justify-content: space-between; }
 
 /* ================================================================== coarse pointers */
 @media (pointer: coarse) {
