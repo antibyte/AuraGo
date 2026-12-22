@@ -186,7 +186,7 @@
 }
 .desktop-body[data-theme="green_slime"] :is(.vd-window-menu-item, .vd-context-item, .vd-start-item, .vd-start-category):is(:hover, :focus-visible, [aria-selected="true"]) { border-radius: 11px 14px 10px 13px; background: #40532a; color: #f8ffdf; outline-color: #a5d941; }
 .desktop-body[data-theme="green_slime"] :is(.vd-modal, .vd-file-dialog, .vd-toast, .vd-notification-center, .vd-clock-popup, .vd-quick-settings, .vd-window-overview-panel, .vd-spaces-overview-panel, .vd-widget-manager, .vd-taskbar-thumbnail) { border: 1px solid #738a45; border-radius: 20px 17px 22px 16px; background: linear-gradient(145deg, #303e20, #222e17); color: #f1f7dc; box-shadow: var(--vd-theme-shadow-modal), inset 0 2px 2px rgba(239, 255, 189, .14); }
-.desktop-body[data-theme="green_slime"] :is(.vd-button, .vd-modal-input, .vd-file-dialog-search, .vd-file-dialog-filter, .vd-file-dialog-name input, .vd-shortcuts-row) { border: 1px solid #667f3a; border-radius: 12px 9px 13px 10px; background: #1a2712; color: #f1f7dc; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .28), inset 0 1px rgba(218, 248, 148, .08); }
+.desktop-body[data-theme="green_slime"] :is(.vd-button, .vd-modal-input, .vd-file-dialog-search, .vd-file-dialog-filter, .vd-file-dialog-name input) { border: 1px solid #667f3a; border-radius: 12px 9px 13px 10px; background: #1a2712; color: #f1f7dc; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .28), inset 0 1px rgba(218, 248, 148, .08); }
 /* Primary: bright lime gel bead; .vd-button.vd-button-primary outranks the shared :is() button rule above (it contains a tag selector). */
 .desktop-body[data-theme="green_slime"] .vd-button.vd-button-primary { border-color: #c9ef7a; background: linear-gradient(145deg, #d3f27e, #98cb36); color: #142008; font-weight: 700; box-shadow: inset 0 1px 2px #f6ffd6, inset 0 -2px 3px rgba(70, 110, 10, .35), 0 3px 8px rgba(0, 0, 0, .3), 0 0 10px rgba(180, 235, 80, .3); }
 .desktop-body[data-theme="green_slime"] .vd-button.vd-button-primary:hover:not(:disabled) { border-color: #e3fa9b; background: linear-gradient(145deg, #e0f78f, #a6d842); }
@@ -202,7 +202,8 @@
 .desktop-body[data-theme="green_slime"] ::selection { background: #a5d941; color: #17210b; }
 /* ---- Polish round 4: thick gel slabs, squishy controls, jelly arrivals and drips ---- */
 /* Panels: a bright curved lip along the top, a lime rim and a darker belly, so they read as gel slabs. */
-.desktop-body[data-theme="green_slime"] :is(.vd-window-menu-popover, .vd-context-menu, .vd-context-submenu-popover, .vd-start-menu, .vd-notification-center, .vd-clock-popup, .vd-modal, .vd-toast, .vd-quick-settings, .vd-window-overview-panel, .vd-spaces-overview-panel, .vd-file-dialog, .vd-window-layout-menu, .vd-taskbar-thumbnail, .vd-spotlight, .vd-shortcuts-panel, .vd-widget-manager, .vd-widget-drawer, .vd-widget:not(.vd-sticky-note):not([data-leafy-owner])) {
+.desktop-body[data-theme="green_slime"] :is(.vd-window-menu-popover, .vd-context-menu, .vd-context-submenu-popover, .vd-start-menu, .vd-notification-center, .vd-clock-popup, .vd-modal, .vd-toast, .vd-quick-settings, .vd-window-overview-panel, .vd-spaces-overview-panel, .vd-file-dialog, .vd-window-layout-menu, .vd-taskbar-thumbnail, .vd-spotlight, .vd-shortcuts-panel, .vd-widget-manager, .vd-widget-drawer),
+.desktop-body[data-theme="green_slime"] .vd-widget:not(.vd-sticky-note):not([data-leafy-owner]) {
     background: radial-gradient(ellipse 85% 20px at 50% 0, rgba(238, 255, 176, .3), transparent), linear-gradient(180deg, rgba(228, 255, 150, .16) 0, rgba(228, 255, 150, .05) 16px, transparent 36px), linear-gradient(160deg, #334524, #223017 62%, #19230f);
     box-shadow: 0 16px 36px rgba(0, 0, 0, .5), inset 0 2px 0 rgba(240, 255, 196, .5), inset 0 0 0 1px rgba(165, 217, 65, .2), inset 0 -3px 0 rgba(160, 214, 70, .4), inset 0 -14px 16px -8px rgba(4, 9, 1, .5);
 }
@@ -252,8 +253,8 @@
 .desktop-body[data-theme="green_slime"] .vd-window-button[data-action="close"]:hover { color: #2c1004; background: radial-gradient(circle at 34% 25%, #ffcfa6, #e5622e 55%, #8f2f12); }
 /* Unread beads in the notification centre: a lime bead that pulses twice when the centre opens. */
 .desktop-body[data-theme="green_slime"] .vd-notification-item.unread::before {
-    top: 15px;
-    left: 10px;
+    top: 21px;
+    left: 7px;
     width: 8px;
     height: 8px;
     background: radial-gradient(circle at 35% 30%, #f3ffc4, #a5d941 55%, #5f8a1f);
@@ -280,16 +281,41 @@
 .desktop-body[data-theme="green_slime"]:not([data-animations="false"]) .vd-notification-item.unread::before { animation: vd-theme-green-slime-bead 460ms ease-in-out 180ms 2 both; }
 /* ---- Polish round 5: snap, selection, spotlight, F1 keys, widget drawer ---- */
 /* Window overview: cards are small gel slabs; the selected one swells and glows from inside. */
-.desktop-body[data-theme="green_slime"] .vd-window-overview-card { border: 2px solid rgba(165, 217, 65, .34); border-radius: 18px 16px 19px 15px; transition: transform 160ms ease, border-color 160ms ease; }
-.desktop-body[data-theme="green_slime"] .vd-window-overview-card:hover { border-color: rgba(194, 234, 105, .7); }
+.desktop-body[data-theme="green_slime"] :is(.vd-window-overview-card, .vd-space-window-card) { border: 2px solid rgba(165, 217, 65, .34); border-radius: 18px 16px 19px 15px; transition: transform 160ms ease, border-color 160ms ease; }
+.desktop-body[data-theme="green_slime"] :is(.vd-window-overview-card, .vd-space-window-card):hover { border-color: rgba(194, 234, 105, .7); }
 .desktop-body[data-theme="green_slime"] .vd-window-overview-card.is-selected { border-color: #c8f070; box-shadow: 0 10px 24px rgba(0, 0, 0, .45), 0 0 14px rgba(165, 217, 65, .4), inset 0 2px 0 rgba(240, 255, 196, .6), inset 0 -3px 0 rgba(190, 240, 90, .5); }
+/* Spaces overview: gel bays on the slab, the current one swells and glows like the selected overview card. */
+.desktop-body[data-theme="green_slime"] .vd-space-column { border: 2px solid rgba(165, 217, 65, .3); border-radius: 20px 17px 22px 16px; background: rgba(10, 18, 4, .46); box-shadow: inset 0 3px 8px rgba(3, 7, 1, .5), inset 0 -2px 0 rgba(165, 217, 65, .2); }
+.desktop-body[data-theme="green_slime"] .vd-space-column:is(.active, .drop-target) { border-color: #c8f070; box-shadow: inset 0 2px 0 rgba(240, 255, 196, .5), inset 0 -3px 0 rgba(190, 240, 90, .5), 0 0 14px rgba(165, 217, 65, .4); }
+.desktop-body[data-theme="green_slime"] .vd-space-column-head { color: var(--vd-mat-heading-color); }
+.desktop-body[data-theme="green_slime"] .vd-space-window-card { background: linear-gradient(180deg, rgba(228, 255, 150, .14), transparent 45%), #2b3b1c; }
+.desktop-body[data-theme="green_slime"] .vd-spaces-overview-close { border-radius: 999px; background: var(--vd-mat-btn); box-shadow: var(--vd-mat-btn-shadow); }
+/* A gel edge for the big panels: a moss bead with a wet lime rim around the slab, as the windows wear it. */
+.desktop-body[data-theme="green_slime"] :is(.vd-start-menu, .vd-notification-center, .vd-modal, .vd-file-dialog, .vd-spotlight, .vd-shortcuts-panel, .vd-window-overview-panel, .vd-spaces-overview-panel) {
+    border-color: #a7ce55;
+    box-shadow: 0 0 0 3px #3b5420, 0 0 0 4px rgba(214, 250, 130, .5), 0 18px 40px rgba(0, 0, 0, .5), inset 0 2px 0 rgba(240, 255, 196, .5), inset 0 -3px 0 rgba(160, 214, 70, .4), inset 0 -14px 16px -8px rgba(4, 9, 1, .5);
+}
+/* Their header bars carry the windows' dripping lip. */
+.desktop-body[data-theme="green_slime"] :is(.vd-notification-header, .vd-window-overview-header, .vd-spaces-overview-header, .vd-file-dialog-header, .vd-start-search) { border-radius: 19px 16px 0 0; background: var(--vd-mat-bar); }
+.desktop-body[data-theme="green_slime"] :is(.vd-shortcuts-heading, .vd-spotlight-label) { padding-top: 18px; font-size: 1.05rem; background: var(--vd-mat-bar); }
+/* Notification centre: unread entries are wet gel cards with a bead, read ones sit flat in the moss. */
+.desktop-body[data-theme="green_slime"] .vd-notification-count { border-color: #c9ef7a; background: linear-gradient(180deg, #e0f991, #98cb36); box-shadow: inset 0 1px 0 #f8ffdc; color: #142008; font-weight: 700; }
+.desktop-body[data-theme="green_slime"] .vd-notification-clear { border-radius: 999px; }
+.desktop-body[data-theme="green_slime"] .vd-notification-item { padding-left: 22px; border-color: rgba(165, 217, 65, .2); border-radius: 16px 19px 14px 20px; background: rgba(8, 16, 2, .34); }
+.desktop-body[data-theme="green_slime"] .vd-notification-item:hover { border-color: rgba(194, 234, 105, .65); background: rgba(72, 98, 38, .45); }
+.desktop-body[data-theme="green_slime"] .vd-notification-item.unread { border-color: rgba(194, 234, 105, .55); background: linear-gradient(180deg, rgba(228, 255, 150, .2), rgba(228, 255, 150, .04) 22px, transparent), #354a1f; box-shadow: inset 0 2px 0 rgba(240, 255, 196, .35), inset 0 -3px 0 rgba(160, 214, 70, .35), 0 3px 8px rgba(0, 0, 0, .3); }
+.desktop-body[data-theme="green_slime"] .vd-notification-item.unread[data-level="error"] { border-color: rgba(255, 150, 135, .65); background: linear-gradient(180deg, rgba(255, 190, 170, .2), rgba(255, 150, 135, .05) 22px, transparent), #4a2b1d; }
+.desktop-body[data-theme="green_slime"] .vd-notification-item.unread[data-level="error"]::before { background: radial-gradient(circle at 35% 30%, #ffe0d8, #ff887f 55%, #a93a2c); box-shadow: 0 0 6px rgba(255, 136, 127, .6); }
 /* The clock popup hangs close to the bar: keep its big shadow off the pins. */
 .desktop-body[data-theme="green_slime"] .vd-clock-popup { box-shadow: 0 -8px 24px rgba(0, 0, 0, .45), inset 0 2px 0 rgba(240, 255, 196, .5), inset 0 0 0 1px rgba(165, 217, 65, .2), inset 0 -3px 0 rgba(160, 214, 70, .4); }
 .desktop-body[data-theme="green_slime"] .vd-snap-overlay { border: 3px solid rgba(190, 236, 96, .85); border-radius: 22px; background: radial-gradient(ellipse 80% 22px at 50% 0, rgba(238, 255, 176, .45), transparent), linear-gradient(180deg, rgba(190, 240, 90, .26), rgba(120, 180, 40, .16)); box-shadow: inset 0 3px 0 rgba(240, 255, 196, .5), inset 0 -4px 0 rgba(165, 217, 65, .45), 0 0 24px rgba(165, 217, 65, .3); }
 .desktop-body[data-theme="green_slime"] .vd-desktop-selection-marquee { border: 1px solid rgba(200, 240, 117, .85); border-radius: 12px; background: linear-gradient(180deg, rgba(210, 250, 130, .3), rgba(150, 210, 60, .14)); box-shadow: inset 0 2px 0 rgba(240, 255, 196, .5), inset 0 -2px 0 rgba(165, 217, 65, .4), 0 0 12px rgba(165, 217, 65, .25); }
 .desktop-body[data-theme="green_slime"] .vd-icon { border-radius: 18px; transition: background-color 140ms ease, box-shadow 140ms ease; }
-.desktop-body[data-theme="green_slime"] .vd-icon:is(:hover, :focus-visible) { background: rgba(165, 217, 65, .1); box-shadow: inset 0 1px 0 rgba(235, 255, 175, .3), 0 0 0 1px rgba(165, 217, 65, .3); }
-.desktop-body[data-theme="green_slime"] .vd-icon.selected { background: linear-gradient(180deg, rgba(200, 245, 110, .3), rgba(80, 120, 30, .4)); box-shadow: inset 0 2px 0 rgba(240, 255, 196, .5), inset 0 -3px 0 rgba(165, 217, 65, .45), 0 0 0 1px rgba(194, 234, 105, .6), 0 4px 10px rgba(0, 0, 0, .3); }
+.desktop-body[data-theme="green_slime"] .vd-icon:is(:hover, :focus-visible) { background: rgba(24, 40, 10, .42); box-shadow: inset 0 1px 0 rgba(235, 255, 175, .5), 0 0 0 1px rgba(214, 250, 130, .8), 0 0 0 3px rgba(16, 28, 6, .45); }
+/* On the bright photo a frame needs a dark halo outside the lime rim; the selected label turns into a lime bead. */
+.desktop-body[data-theme="green_slime"] .vd-icon.selected { background: linear-gradient(180deg, rgba(120, 170, 40, .55), rgba(30, 50, 10, .66)); box-shadow: inset 0 2px 0 rgba(240, 255, 196, .6), inset 0 -3px 0 rgba(180, 230, 75, .6), 0 0 0 2px #e4ff9e, 0 0 0 4px rgba(16, 28, 6, .8), 0 6px 14px rgba(0, 0, 0, .35); }
+.desktop-body[data-theme="green_slime"] .vd-icon:focus-visible { outline: 2px solid #f0ffc2; outline-offset: 0; box-shadow: 0 0 0 4px rgba(16, 28, 6, .85), 0 0 14px 4px rgba(16, 28, 6, .5); }
+.desktop-body[data-theme="green_slime"] .vd-icon.vd-icon.selected .vd-icon-label { background: linear-gradient(180deg, #e0f991, #a3d63c); box-shadow: inset 0 1px 0 #f8ffdc, 0 0 0 1px #4f7314, 0 2px 5px rgba(0, 0, 0, .4); color: #142008; text-shadow: none; }
 .desktop-body[data-theme="green_slime"] :is(.vd-spotlight-input, .vd-shortcuts-close) { border: 1px solid #667f3a; border-radius: 14px; background: #1a2712; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .3), inset 0 -1px rgba(218, 248, 148, .1); }
 .desktop-body[data-theme="green_slime"] .vd-spotlight-input:focus { border-color: #c2ea69; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .3), 0 0 0 2px rgba(165, 217, 65, .3); outline: 0; }
 .desktop-body[data-theme="green_slime"] .vd-spotlight-item { transition: background-color 130ms ease, box-shadow 130ms ease; }

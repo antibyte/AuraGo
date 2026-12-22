@@ -58,7 +58,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
     .desktop-body:not([data-animations="false"]) .vd-quick-settings-button circle,
-    .desktop-body:not([data-animations="false"]) .vd-quick-settings-toggle input::before,
+    .desktop-body:not([data-animations="false"]) :is(.vd-quick-settings-toggle input, .vd-notification-policy input:where([type="checkbox"]))::before,
     .desktop-body:not([data-animations="false"]) .vd-space-pager-btn::after {
         transition: transform var(--ds-motion-duration-fast) var(--vd-shell-feedback-ease);
     }
@@ -72,6 +72,7 @@
 }
 
 .desktop-body[data-shell="dock"] .vd-fullscreen-button,
+.desktop-body[data-shell="dock"] .vd-notification-button,
 .desktop-body[data-shell="dock"] .vd-quick-settings-button {
     width: 24px;
     height: 24px;
@@ -80,6 +81,7 @@
 
 @media (pointer: coarse) {
     .desktop-body.desktop-body .vd-fullscreen-button,
+    .desktop-body.desktop-body .vd-notification-button,
     .desktop-body.desktop-body .vd-quick-settings-button {
         width: 44px;
         height: 44px;
@@ -94,8 +96,9 @@
     height: 16px;
     padding: 0 4px;
     border-radius: 999px;
-    background: var(--vd-accent, #27c7a6);
-    color: #fff;
+    background: var(--vd-mat-primary-color, var(--vd-accent, #27c7a6));
+    color: var(--vd-mat-primary-text, #0c1016);
+    font-weight: 700;
     font-size: 0.62rem;
     line-height: 16px;
     text-align: center;
@@ -126,95 +129,194 @@
     border-bottom: 1px solid var(--vd-theme-border, var(--vd-border));
 }
 
-.vd-notification-list {
-    max-height: 320px;
-    overflow: auto;
-}
-
+/* Notification centre: a column whose entry list scrolls under a fixed header and policy block. */
+.vd-notification-center:not([hidden]) { display: flex; flex-direction: column; }
 .vd-notification-center { max-height: calc(100dvh - 80px); overflow: auto; }
-/* Title on its own line, then both actions share one row at equal height; labels that do not fit side by side
-   (longer translations, 420 px) drop to one full-width row each instead of leaving a single orphan button. */
-.vd-notification-header { flex-wrap: wrap; align-items: stretch; }
-.vd-notification-title { flex: 1 0 100%; }
+.vd-notification-center > :not(.vd-notification-list) { flex: 0 0 auto; }
+/* Title and count on their own line, then both actions share one quiet row at equal height; labels that do not fit
+   side by side (longer translations, 420 px) drop to one full-width row each instead of leaving a single orphan button. */
+.vd-notification-header { flex-wrap: wrap; align-items: stretch; gap: 8px; padding: 12px 14px 10px; }
+.vd-notification-title { display: flex; flex: 1 0 100%; align-items: center; gap: 8px; min-width: 0; font-size: 1.05rem; line-height: 1.35; overflow-wrap: anywhere; }
+.vd-notification-count {
+    display: inline-block;
+    min-width: 20px;
+    padding: 0 6px;
+    border: 1px solid var(--vd-theme-accent-border, var(--vd-border));
+    border-radius: var(--vd-mat-btn-radius, 999px);
+    background: var(--vd-theme-accent-soft);
+    color: inherit;
+    font: 600 .72rem/18px var(--vd-font-ui);
+    letter-spacing: 0;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
 .vd-notification-header .vd-notification-clear { flex: 1 1 auto; height: auto; min-height: 28px; padding-block: 3px; line-height: 1.25; }
-.vd-notification-policy { padding: 10px 12px; border-bottom: 1px solid var(--vd-theme-border, var(--vd-border)); }
-.vd-notification-policy label { display: flex; align-items: center; gap: 8px; min-height: 36px; }
-.vd-notification-policy select { flex: 1; min-width: 0; max-width: 100%; color: var(--vd-text); background: var(--vd-theme-control-bg, var(--ds-color-surface-2)); }
-.vd-notification-policy summary { cursor: pointer; padding: 8px 0; }
-.vd-notification-policy p { margin: 6px 0; font-size: .85em; }
-.vd-notification-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-.vd-notification-actions button { min-height: 36px; padding: 5px 10px; border: 1px solid var(--vd-theme-border, var(--vd-border)); border-radius: var(--ds-radius-sm); background: var(--vd-theme-control-bg, var(--ds-color-surface-2)); color: var(--vd-text); cursor: pointer; }
-.vd-notification-actions button:disabled { opacity: .5; cursor: default; }
-@media (pointer: coarse) {
-    .vd-notification-policy label, .vd-notification-policy summary, .vd-notification-actions button, .vd-notification-clear { min-height: 44px; }
+.vd-notification-policy { padding: 4px 14px 6px; border-bottom: 1px solid var(--vd-theme-border, var(--vd-border)); }
+.vd-notification-policy label { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+.vd-notification-switch { justify-content: space-between; cursor: pointer; }
+.vd-notification-switch > span { min-width: 0; overflow-wrap: anywhere; }
+.vd-notification-policy select {
+    flex: 1;
+    min-width: 0;
+    max-width: 100%;
+    padding: 5px 8px;
+    border: 1px solid var(--vd-mat-field-border);
+    border-radius: var(--vd-mat-field-radius);
+    background: var(--vd-mat-field);
+    box-shadow: var(--vd-mat-field-shadow);
+    color: var(--vd-text);
+    font: inherit;
+}
+.vd-notification-policy :is(select, input):focus-visible { outline: 2px solid var(--vd-accent, #27c7a6); outline-offset: 2px; }
+.vd-notification-policy summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; list-style: none; cursor: pointer; }
+.vd-notification-policy summary::-webkit-details-marker { display: none; }
+/* A chevron instead of the browser's triangle. */
+.vd-notification-policy summary::after {
+    content: "";
+    flex: 0 0 auto;
+    width: 6px;
+    height: 6px;
+    margin-inline-end: 6px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    opacity: .72;
+    transform: translateY(-2px) rotate(45deg);
+}
+.vd-notification-policy details[open] > summary::after { transform: translateY(1px) rotate(225deg); }
+.vd-notification-policy p { margin: 2px 0 4px; color: var(--vd-theme-muted, var(--vd-muted)); font-size: .76rem; line-height: 1.4; }
+
+/* The lower edge fades instead of cutting a card in half; the padding below keeps the last card clear of it. */
+.vd-notification-list {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 96px;
+    overflow: auto;
+    padding: 8px 8px 22px;
+    scrollbar-width: thin;
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 22px), transparent);
 }
 
 .vd-notification-item {
     position: relative;
-    display: block;
-    width: 100%;
-    text-align: left;
-    padding: 10px 12px 10px 26px;
-    border: 0;
-    border-bottom: 1px solid var(--vd-theme-border, var(--vd-border));
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto 1fr;
+    column-gap: 10px;
+    align-items: start;
+    padding: 10px 10px 10px 12px;
+    border: 1px solid var(--vd-theme-border-subtle, var(--vd-theme-border, var(--vd-border)));
+    border-radius: var(--vd-mat-btn-radius, 8px);
     background: transparent;
     color: var(--vd-text);
-    cursor: pointer;
-    transition: background var(--ds-motion-duration-fast) var(--ds-motion-ease-standard);
+    text-align: left;
+    overflow-wrap: anywhere;
+    transition: background-color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard), border-color var(--ds-motion-duration-fast) var(--ds-motion-ease-standard);
 }
 
-.vd-notification-item:hover,
-.vd-notification-item:focus-visible {
-    background: var(--vd-theme-control-hover, var(--ds-color-control-hover));
-}
+.vd-notification-item { --vd-notification-tone: var(--vd-accent); }
+.vd-notification-item[data-level="error"] { --vd-notification-tone: var(--ds-color-danger-fg, var(--vd-danger, #e5484d)); }
 
-.vd-notification-item:focus-visible {
-    outline: var(--ds-focus-ring-width) solid var(--ds-color-border-focus);
-    outline-offset: -2px;
+.vd-notification-item:hover {
+    border-color: var(--vd-theme-border-strong, var(--vd-theme-border, var(--vd-border)));
+    background: color-mix(in srgb, var(--vd-text) 6%, transparent);
 }
 
 .vd-notification-item.unread {
-    background: color-mix(in srgb, var(--vd-accent) 10%, transparent);
+    border-color: color-mix(in srgb, var(--vd-notification-tone) 34%, transparent);
+    background: color-mix(in srgb, var(--vd-notification-tone) 9%, transparent);
 }
 
-.vd-notification-item.unread:hover,
-.vd-notification-item.unread:focus-visible {
-    background: color-mix(in srgb, var(--vd-accent) 16%, transparent);
+.vd-notification-item.unread:hover {
+    border-color: color-mix(in srgb, var(--vd-notification-tone) 55%, transparent);
+    background: color-mix(in srgb, var(--vd-notification-tone) 15%, transparent);
 }
 
-/* An unread entry carries a small accent light before its title. */
+/* An unread entry carries an accent bar inside its left edge. */
 .vd-notification-item.unread::before {
     content: "";
     position: absolute;
-    left: 11px;
-    top: 16px;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--vd-accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--vd-accent) 22%, transparent);
+    top: 9px;
+    bottom: 9px;
+    left: 3px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--vd-notification-tone);
+}
+
+.vd-notification-item-icon {
+    display: grid;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--vd-mat-btn-radius, 8px);
+    background: color-mix(in srgb, var(--vd-text) 7%, transparent);
+}
+
+.vd-notification-item[data-level="error"] .vd-notification-item-icon {
+    box-shadow: inset 0 0 0 1.5px var(--vd-notification-tone);
+    color: var(--vd-notification-tone);
 }
 
 .vd-notification-item-title {
+    grid-column: 2;
+    grid-row: 1;
     font-weight: 600;
     letter-spacing: -0.01em;
+    line-height: 1.35;
 }
 
+/* An error names itself in the same tone as its bar and icon frame, like the toast it came from. */
+.vd-notification-item[data-level="error"] .vd-notification-item-title { color: var(--vd-notification-tone); }
+
 .vd-notification-item-message {
-    margin-top: 2px;
+    grid-column: 2 / -1;
+    grid-row: 2;
+    margin-top: 1px;
     color: var(--vd-theme-muted, var(--vd-muted));
     font-size: 0.86rem;
     line-height: 1.4;
 }
 
 .vd-notification-item-time {
-    margin-top: 4px;
+    grid-column: 3;
+    grid-row: 1;
+    padding-top: 2px;
     color: var(--vd-theme-muted, var(--vd-muted));
     font-size: 0.72rem;
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.02em;
-    opacity: 0.85;
+    white-space: nowrap;
 }
+
+.vd-notification-actions { display: flex; grid-column: 2 / -1; grid-row: 3; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.vd-notification-actions button {
+    min-height: 27px;
+    padding: 2px 10px;
+    border: 1px solid var(--vd-mat-btn-border);
+    border-radius: var(--vd-mat-btn-radius);
+    background: var(--vd-mat-btn);
+    box-shadow: var(--vd-mat-btn-shadow);
+    color: var(--vd-mat-btn-text);
+    font: 500 .78rem/1.3 var(--vd-font-ui);
+    cursor: pointer;
+}
+.vd-notification-actions button:enabled:hover { background: var(--vd-mat-btn-hover); }
+.vd-notification-actions button:disabled { border-style: dashed; background: transparent; box-shadow: none; color: var(--vd-theme-muted, var(--vd-muted)); opacity: 1; cursor: default; }
+
+@media (pointer: coarse) {
+    .vd-notification-policy label, .vd-notification-policy summary, .vd-notification-actions button, .vd-notification-clear { min-height: 44px; }
+}
+
+@media (forced-colors: active) {
+    .vd-notification-list { -webkit-mask-image: none; mask-image: none; }
+    .vd-notification-item.unread::before { background: Highlight; }
+}
+.desktop-body[data-high-contrast="true"] .vd-notification-list { -webkit-mask-image: none; mask-image: none; }
 
 .vd-clock-popup-loading {
     padding: 14px 12px;
@@ -226,6 +328,14 @@
 .vd-clock-popup-empty {
     padding: 14px 12px;
     color: var(--vd-muted);
+}
+
+.vd-notification-empty {
+    display: grid;
+    flex: 1 0 auto;
+    place-items: center;
+    padding: 28px 20px 16px;
+    text-align: center;
 }
 
 .vd-clock-popup {
@@ -330,8 +440,10 @@
 .vd-shortcuts-heading {
     display: block;
     padding: 12px 14px 0;
-    font-weight: 600;
 }
+
+/* Thirteen rows of key caps outgrow a short window: the panel scrolls instead of clipping its close button. */
+.vd-shortcuts-panel { max-height: calc(100dvh - min(12vh, 96px) - 16px); overflow: auto; }
 
 .vd-shortcuts-panel > p { margin: 0; padding: 10px 14px; color: var(--vd-theme-muted, var(--vd-muted)); font-size: 0.85em; }
 
@@ -378,25 +490,39 @@
 .vd-shortcuts-list {
     list-style: none;
     margin: 0;
-    padding: 12px 14px;
+    padding: 10px 14px 4px;
 }
 
+/* Description left, one cap per key on the right; a long combination drops under its description, still right aligned. */
 .vd-shortcuts-list li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 8px 0;
+    gap: 6px 16px;
+    padding: 6px 0;
     border-bottom: 1px solid var(--vd-theme-border-subtle, var(--vd-theme-border, var(--vd-border)));
 }
 
+.vd-shortcuts-list li:last-child { border-bottom-color: transparent; }
+.vd-shortcuts-action { flex: 1 1 200px; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+.vd-shortcuts-combo { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; margin-inline-start: auto; white-space: nowrap; }
+.vd-shortcuts-sep { color: var(--vd-theme-muted, var(--vd-muted)); font-size: .78rem; }
+
 .vd-shortcuts-list kbd {
-    font-family: ui-monospace, monospace;
-    font-size: 0.78rem;
-    padding: 2px 6px;
-    border-radius: 4px;
+    display: inline-flex;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
     border: 1px solid var(--vd-theme-border, var(--vd-border));
+    border-bottom-width: 2px;
+    border-radius: min(6px, var(--vd-mat-btn-radius, 6px));
     background: var(--vd-theme-control-bg, var(--ds-color-surface-2));
+    font-family: ui-monospace, monospace;
+    font-size: 0.76rem;
+    line-height: 1;
 }
 
 .vd-shortcuts-close {
@@ -582,7 +708,7 @@
     inset: 0;
     z-index: calc(var(--ds-z-dock, 1200) + 20);
     display: flex;
-    align-items: stretch;
+    align-items: center;
     justify-content: center;
     padding: 24px;
 }
@@ -623,7 +749,6 @@
 
 .vd-spaces-overview-title {
     font-size: 1rem;
-    font-weight: 700;
 }
 
 .vd-spaces-overview-close {
@@ -638,6 +763,7 @@
 .vd-spaces-overview-columns {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    min-height: 0;
     gap: 12px;
     padding: 16px;
     overflow: auto;
@@ -646,7 +772,7 @@
 .vd-space-column {
     display: flex;
     flex-direction: column;
-    min-height: 240px;
+    min-height: min(320px, calc(100vh - 160px));
     border: 1px solid var(--vd-theme-border, var(--vd-border));
     border-radius: var(--vd-theme-radius-panel, var(--ds-radius-md));
     background: var(--vd-theme-control-bg, var(--ds-color-surface-2));
@@ -697,6 +823,7 @@
 
 .vd-space-window-card {
     display: block;
+    flex: 0 0 auto;
     width: 100%;
     border: 1px solid var(--vd-theme-border, var(--vd-border));
     border-radius: var(--ds-radius-sm);
@@ -737,6 +864,7 @@
 }
 
 .vd-overview-card-viewport {
+    margin-inline: auto;
     overflow: hidden;
     border: 1px solid var(--vd-theme-border, var(--vd-border));
     border-radius: var(--ds-radius-sm);
@@ -938,7 +1066,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
     .desktop-body[data-global-menus="true"] .vd-global-brand,
     .desktop-body[data-global-menus="true"] .vd-global-bar .vd-window-menu-button { min-height: 40px; }
     .desktop-body[data-global-menus="true"] .vd-taskbar-system { height: 44px; }
-    .desktop-body[data-global-menus="true"] .vd-taskbar-system :is(.vd-fullscreen-button, .vd-quick-settings-button, .vd-notification-button, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-agent-button, .vd-live-speech-button, .vd-space-pager-btn) {
+    .desktop-body[data-global-menus="true"] .vd-taskbar-system :is(.vd-fullscreen-button, .vd-leafy-shell, .vd-quick-settings-button, .vd-notification-button, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-agent-button, .vd-live-speech-button, .vd-space-pager-btn) {
         width: 44px;
         height: 44px;
         min-width: 44px;
@@ -1014,4 +1142,13 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 .vd-wallpaper-status[hidden] { display: none; }
 @media (forced-colors: active) {
     .vd-wallpaper-status { background: Canvas; color: CanvasText; border-color: CanvasText; }
+}
+
+/* One heading voice for the shell's titles. Zero specificity: every skin rule wins. */
+:where(.vd-modal-title, .vd-notification-title, .vd-shortcuts-heading, .vd-spotlight-label, .vd-file-dialog-title, .vd-spaces-overview-title) {
+    font-family: var(--vd-mat-heading-font);
+    font-weight: var(--vd-mat-heading-weight);
+    color: var(--vd-mat-heading-color);
+    letter-spacing: var(--vd-mat-heading-tracking);
+    text-transform: var(--vd-mat-heading-transform);
 }

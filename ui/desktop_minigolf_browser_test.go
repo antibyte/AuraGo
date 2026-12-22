@@ -71,8 +71,11 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	sfxFiles := 0
-	for _, paths := range audioManifest.SFX {
-		sfxFiles += len(paths)
+	for group, paths := range audioManifest.SFX {
+		// Ambience beds load on demand with their world, not with the effects.
+		if !strings.HasPrefix(group, "ambience.") {
+			sfxFiles += len(paths)
+		}
 	}
 	manifest, err := os.ReadFile("3d/minigolf/manifest.json")
 	if err != nil {
@@ -165,7 +168,7 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 
 	// Home: one card per round kind, in a fixed order: the full round, one card per world of the manifest, then Training.
 	page.MustWait(`()=>golfFixture.inspect().menuStep==='home'`)
-	wantRounds := strings.Join(append(append([]string{"full"}, worldOrder...), "practice"), ",")
+	wantRounds := strings.Join(append([]string{"full", "practice"}, worldOrder...), ",")
 	if rounds := page.MustEval(`()=>[...document.querySelectorAll('[data-round]')].map(e=>e.dataset.round).join(',')`).Str(); rounds != wantRounds {
 		t.Fatalf("home cards are %q, want %q", rounds, wantRounds)
 	}

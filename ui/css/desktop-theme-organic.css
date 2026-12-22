@@ -289,7 +289,7 @@
 .desktop-body[data-theme="organic"] .vd-task-button::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 55%; background: linear-gradient(105deg, rgba(255, 253, 242, 0), rgba(255, 253, 242, 0.66) 50%, rgba(255, 253, 242, 0)); opacity: 0; transform: translateX(-130%); pointer-events: none; }
 
 /* Tray controls: rounded pills with glossy brass trim */
-.desktop-body[data-theme="organic"] :is(.vd-fullscreen-button, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-space-pager-btn, .vd-live-speech-button) {
+.desktop-body[data-theme="organic"] :is(.vd-fullscreen-button, .vd-leafy-shell, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button, .vd-space-pager-btn, .vd-live-speech-button) {
     border: 1px solid rgba(232, 190, 100, 0.34);
     border-radius: 999px;
     background-color: rgba(18, 10, 6, 0.48);
@@ -297,12 +297,15 @@
     color: var(--vd-muted);
 }
 
-.desktop-body[data-theme="organic"] :is(.vd-fullscreen-button:enabled, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-space-pager-btn, .vd-live-speech-button):hover {
+.desktop-body[data-theme="organic"] :is(.vd-fullscreen-button:enabled, .vd-leafy-shell, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button, .vd-space-pager-btn, .vd-live-speech-button):hover {
     border-color: rgba(250, 218, 136, 0.68);
     background-color: rgba(223, 180, 88, 0.24);
     box-shadow: inset 0 1px 0 rgba(255, 248, 222, 0.38), 0 0 10px rgba(238, 198, 108, 0.25);
     color: var(--vd-text);
 }
+
+/* Open: the bell and the quick settings light up in brass while their panel is up. */
+.desktop-body[data-theme="organic"] :is(.vd-notification-button, .vd-quick-settings-button)[aria-expanded="true"] { border-color: #ebc675; background-color: rgba(223, 180, 88, 0.3); box-shadow: inset 0 1px 0 rgba(255, 248, 222, 0.38), 0 0 10px rgba(238, 198, 108, 0.3); color: #fff3da; }
 
 .desktop-body[data-theme="organic"] .vd-space-pager-btn:is(.active, [aria-pressed="true"]) {
     border-color: rgba(255, 248, 222, 0.86);
@@ -703,7 +706,7 @@
 }
 
 /* ---- Buttons, inputs, cards and toasts ---- */
-.desktop-body[data-theme="organic"] :is(.vd-button, .vd-notification-clear, .vd-clock-popup-open, .vd-shortcuts-close) {
+.desktop-body[data-theme="organic"] :is(.vd-button, .vd-notification-clear, .vd-clock-popup-open, .vd-shortcuts-close, .vd-spaces-overview-close) {
     border: 1px solid rgba(238, 198, 108, 0.52);
     border-radius: 999px;
     background-color: #261810;
@@ -723,7 +726,7 @@
     cursor: pointer;
 }
 
-.desktop-body[data-theme="organic"] :is(.vd-button, .vd-notification-clear, .vd-clock-popup-open, .vd-shortcuts-close):hover {
+.desktop-body[data-theme="organic"] :is(.vd-button, .vd-notification-clear, .vd-clock-popup-open, .vd-shortcuts-close, .vd-spaces-overview-close):hover {
     border-color: rgba(255, 236, 178, 0.78);
     background-image: linear-gradient(180deg, rgba(255, 242, 194, 0.34) 0%, rgba(223, 180, 88, 0.24) 48%, rgba(36, 22, 14, 0.86) 100%);
     box-shadow: inset 0 1px 0 rgba(255, 252, 234, 0.52), 0 0 10px rgba(244, 204, 112, 0.28), 0 2px 6px rgba(8, 4, 2, 0.48);
@@ -788,6 +791,7 @@
 
 /* ---- Desktop icons & widgets: rounded wooden plaques with gleaming brass frames ---- */
 .desktop-body[data-theme="organic"] .vd-icon {
+    --vd-icon-label-max: calc(var(--vd-icon-glyph-size) + 50px);
     border-radius: 18px;
 }
 
@@ -799,7 +803,7 @@
 .desktop-body[data-theme="organic"] .vd-icon:is(:hover, :focus-visible) > :is(.vd-sprite-icon, .vd-theme-icon, .vd-app-logo-icon, .vd-icon-letter) { transform: translateY(-2px); filter: drop-shadow(0 6px 10px rgba(8, 4, 2, 0.65)) drop-shadow(0 0 12px rgba(248, 196, 92, 0.55)); }
 
 .desktop-body[data-theme="organic"] .vd-icon-label {
-    padding: 2px 10px;
+    padding: 2px 3px; /* with the wider label box below, "Einstellungen" fits on one line */
     border-radius: 999px;
     border: 1px solid rgba(232, 190, 100, 0.38);
     background-color: rgba(26, 17, 12, 0.88);
@@ -902,13 +906,27 @@
 
 /* ---- Polish round 5: switcher, snap, marquee, spotlight, F1 keys, widget drawer, scrollbars ---- */
 /* Window overview: a wooden panel; cards are brass-framed wooden tiles, the selected one gets a gleaming brass inlay and warm glow */
-.desktop-body[data-theme="organic"] .vd-window-overview-panel { border-color: var(--vd-theme-border-strong); border-radius: 26px; background: var(--vd-organic-wood-panel), var(--vd-theme-panel-bg); box-shadow: var(--vd-theme-shadow-modal); }
-.desktop-body[data-theme="organic"] .vd-window-overview-header { background: var(--vd-organic-wood-header), #281911; border-bottom: 1px solid rgba(242, 202, 112, 0.46); border-radius: 25px 25px 0 0; box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.34); }
-.desktop-body[data-theme="organic"] .vd-window-overview-card { border: 1px solid rgba(238, 198, 108, 0.52); border-radius: 18px; background: var(--vd-organic-wood-panel), var(--vd-theme-panel-bg); box-shadow: var(--vd-organic-brass-rim), 0 10px 24px rgba(6, 3, 1, 0.6); transition: border-color 160ms ease, box-shadow 160ms ease; }
-.desktop-body[data-theme="organic"] .vd-window-overview-card:hover { border-color: rgba(250, 218, 136, 0.78); }
+.desktop-body[data-theme="organic"] :is(.vd-window-overview-panel, .vd-spaces-overview-panel) { border-color: var(--vd-theme-border-strong); border-radius: 26px; background: var(--vd-organic-wood-panel), var(--vd-theme-panel-bg); box-shadow: var(--vd-theme-shadow-modal); }
+.desktop-body[data-theme="organic"] :is(.vd-window-overview-header, .vd-spaces-overview-header) { background: var(--vd-organic-wood-header), #281911; border-bottom: 1px solid rgba(242, 202, 112, 0.46); border-radius: 25px 25px 0 0; box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.34); }
+.desktop-body[data-theme="organic"] :is(.vd-window-overview-card, .vd-space-window-card) { border: 1px solid rgba(238, 198, 108, 0.52); border-radius: 18px; background: var(--vd-organic-wood-panel), var(--vd-theme-panel-bg); box-shadow: var(--vd-organic-brass-rim), 0 10px 24px rgba(6, 3, 1, 0.6); transition: border-color 160ms ease, box-shadow 160ms ease; }
+.desktop-body[data-theme="organic"] :is(.vd-window-overview-card, .vd-space-window-card):hover { border-color: rgba(250, 218, 136, 0.78); }
 .desktop-body[data-theme="organic"] .vd-window-overview-card:is(.is-selected, .is-active) { border-color: rgba(255, 244, 204, 0.94); box-shadow: inset 0 0 0 2px rgba(20, 12, 6, 0.9), inset 0 0 0 3px rgba(242, 202, 112, 0.88), 0 0 24px rgba(248, 204, 104, 0.52), 0 12px 28px rgba(6, 3, 1, 0.7); }
 .desktop-body[data-theme="organic"] .vd-window-overview-card:is(.is-selected, .is-active) .vd-window-overview-card-title { color: #FAEAD2; font-weight: 600; }
 .desktop-body[data-theme="organic"] .vd-window-overview-card > button:not(.vd-window-overview-activate) { border-color: rgba(238, 198, 108, 0.6); border-radius: 50%; background: var(--vd-organic-brass-stud); color: var(--vd-accent-contrast); }
+/* Spaces overview: recessed wooden bays, the current one rimmed and lit in brass */
+.desktop-body[data-theme="organic"] .vd-space-column { border-color: rgba(232, 190, 100, 0.34); border-radius: 18px; background: var(--vd-organic-wood-recess), #160E09; box-shadow: inset 0 2px 8px rgba(4, 2, 1, 0.6), 0 1px 0 rgba(255, 242, 204, 0.14); }
+.desktop-body[data-theme="organic"] .vd-space-column:is(.active, .drop-target) { border-color: rgba(250, 218, 136, 0.9); box-shadow: inset 0 0 0 1px rgba(242, 202, 112, 0.6), inset 0 0 22px rgba(248, 204, 104, 0.22), 0 0 14px rgba(248, 204, 104, 0.3); }
+.desktop-body[data-theme="organic"] .vd-space-column-head { border-bottom-color: rgba(232, 190, 100, 0.42); color: var(--vd-mat-heading-color); font-family: var(--vd-mat-heading-font); }
+/* Notification centre: unread entries are brass-inlaid plaques, read ones sink into the wood */
+.desktop-body[data-theme="organic"] .vd-notification-count { border-color: rgba(255, 248, 222, 0.8); background: var(--vd-organic-brass-fill); box-shadow: inset 0 1px 0 rgba(255, 254, 244, 0.9), 0 1px 3px rgba(6, 3, 1, 0.6); color: var(--vd-accent-contrast); font-weight: 700; }
+.desktop-body[data-theme="organic"] .vd-notification-item { border-color: rgba(232, 190, 100, 0.22); border-radius: 16px; background: rgba(12, 7, 4, 0.46); box-shadow: inset 0 2px 5px rgba(4, 2, 1, 0.5); }
+.desktop-body[data-theme="organic"] .vd-notification-item:hover { border-color: rgba(250, 218, 136, 0.56); background: rgba(46, 30, 18, 0.6); }
+.desktop-body[data-theme="organic"] .vd-notification-item.unread { border-color: rgba(242, 202, 112, 0.66); background: linear-gradient(180deg, rgba(248, 214, 128, 0.22), rgba(223, 180, 88, 0.07)), rgba(36, 22, 12, 0.72); box-shadow: inset 0 1px 0 rgba(255, 244, 212, 0.34), 0 3px 8px rgba(6, 3, 1, 0.5); }
+.desktop-body[data-theme="organic"] .vd-notification-item.unread:hover { border-color: rgba(255, 236, 178, 0.88); }
+.desktop-body[data-theme="organic"] .vd-notification-item.unread::before { left: 4px; width: 4px; background: var(--vd-organic-brass-fill); box-shadow: 0 0 6px rgba(248, 210, 118, 0.6); }
+.desktop-body[data-theme="organic"] .vd-notification-item.unread[data-level="error"] { border-color: rgba(255, 140, 120, 0.66); background: linear-gradient(180deg, rgba(255, 120, 96, 0.24), rgba(190, 60, 40, 0.12)), rgba(36, 18, 12, 0.76); }
+.desktop-body[data-theme="organic"] .vd-notification-item.unread[data-level="error"]::before { background: var(--vd-notification-tone); }
+.desktop-body[data-theme="organic"] .vd-notification-item-icon { border-radius: 50%; background: rgba(12, 7, 4, 0.56); box-shadow: inset 0 1px 3px rgba(4, 2, 1, 0.7), 0 1px 0 rgba(255, 242, 204, 0.18); }
 /* Snap preview: translucent amber sheet inside a gleaming brass inlay frame */
 .desktop-body[data-theme="organic"] .vd-snap-overlay { border: 2px solid rgba(250, 218, 136, 0.9); border-radius: 22px; background: linear-gradient(180deg, rgba(248, 204, 104, 0.22), rgba(223, 180, 88, 0.1)); box-shadow: inset 0 0 0 4px rgba(20, 12, 6, 0.35), inset 0 0 0 5px rgba(255, 240, 192, 0.55), 0 0 32px rgba(244, 204, 112, 0.34); }
 /* Selection marquee: gleaming brass hairline, faint warm fill */
@@ -918,7 +936,7 @@
 .desktop-body[data-theme="organic"] .vd-spotlight-input { border-color: rgba(248, 214, 128, 0.68); border-radius: 999px; padding-left: 16px; box-shadow: inset 0 2px 5px rgba(6, 3, 1, 0.65), 0 0 0 3px rgba(236, 196, 104, 0.18); }
 .desktop-body[data-theme="organic"] .vd-spotlight-input:focus { border-color: var(--vd-accent); outline: 0; box-shadow: inset 0 2px 5px rgba(6, 3, 1, 0.65), 0 0 0 3px rgba(244, 204, 112, 0.4); }
 .desktop-body[data-theme="organic"] .vd-spotlight-results { border-top-color: rgba(236, 196, 104, 0.42); }
-.desktop-body[data-theme="organic"] :is(.vd-spotlight-label, .vd-shortcuts-heading) { color: #F8E3A6; letter-spacing: 0.04em; }
+.desktop-body[data-theme="organic"] :is(.vd-spotlight-label, .vd-shortcuts-heading) { padding-top: 16px; color: #F8E3A6; font-size: 1.05rem; letter-spacing: 0.04em; }
 .desktop-body[data-theme="organic"] .vd-shortcuts-list kbd { min-width: 22px; padding: 3px 10px; border: 1px solid rgba(255, 248, 222, 0.8); border-radius: 999px; background: var(--vd-organic-brass-fill); color: var(--vd-accent-contrast); font-weight: 600; text-align: center; box-shadow: inset 0 1px 0 rgba(255, 254, 244, 0.92), inset 0 -2px 2px rgba(74, 48, 10, 0.56), 0 2px 4px rgba(6, 3, 1, 0.6); }
 /* Widget drawer: a wooden side board with glossy brass edge; cards are recessed plates */
 .desktop-body[data-theme="organic"] .vd-widget-drawer { border-width: 0 0 0 2px; border-left-color: rgba(248, 214, 128, 0.74); border-radius: 26px 0 0 26px; box-shadow: -12px 0 36px rgba(6, 3, 1, 0.6), inset 2px 0 0 rgba(20, 12, 6, 0.6); }

@@ -124,7 +124,7 @@ func TestDesktopMinigolfModelsBrowser(t *testing.T) {
 	}
 
 	/* ---- with the pack: every model of a look replaces its kit prop --------------------------------- */
-	pirate, temple, volcano := 0, 0, 0
+	pirate, temple, volcano, moon := 0, 0, 0, 0
 	for _, model := range pack.Models {
 		switch model.Look {
 		case "pirate":
@@ -133,6 +133,8 @@ func TestDesktopMinigolfModelsBrowser(t *testing.T) {
 			temple++
 		case "volcano":
 			volcano++
+		case "moon":
+			moon++
 		}
 	}
 	load("pirate-04", "pirate", pirate)
@@ -142,10 +144,10 @@ func TestDesktopMinigolfModelsBrowser(t *testing.T) {
 	shot("temple")
 	load(firstCourseOf("volcano"), "volcano", pirate+temple+volcano)
 	shot("volcano")
-	load("moon-18", "moon", pirate+temple+volcano)
+	load("moon-18", "moon", pirate+temple+volcano+moon)
 	shot("moon")
 
-	// How often the page fetched each file of the pack: the manifest once, every model of a loaded look once, no model of the moon.
+	// How often the page fetched each file of the pack: the manifest once, every model of a loaded look once.
 	var count map[string]int
 	counts := page.MustEval(`()=>{const count={};for(const path of golfFixture.assetRequests.filter(path=>path.includes('/3d/minigolf/models-v1/')).map(path=>path.split('?')[0]))count[path]=(count[path]||0)+1;return JSON.stringify(count)}`).Str()
 	if err := json.Unmarshal([]byte(counts), &count); err != nil {
@@ -156,7 +158,7 @@ func TestDesktopMinigolfModelsBrowser(t *testing.T) {
 	}
 	for _, model := range pack.Models {
 		want := 0
-		if model.Look == "pirate" || model.Look == "temple" || model.Look == "volcano" {
+		if model.Look == "pirate" || model.Look == "temple" || model.Look == "volcano" || model.Look == "moon" {
 			want = 1
 		}
 		if got := count["/3d/minigolf/models-v1/"+model.Model]; got != want {

@@ -57,9 +57,9 @@
 .vd-quick-settings-range { gap: 8px; width: min(190px, 58%); }
 .vd-quick-settings-range input { flex: 1; min-width: 0; accent-color: var(--vd-accent, #27c7a6); }
 .vd-quick-settings-range output { min-width: 3.2em; color: var(--vd-theme-muted, var(--vd-muted)); font-variant-numeric: tabular-nums; text-align: end; }
-.vd-quick-settings-toggle input { flex-shrink: 0; width: 18px; height: 18px; margin: 0; }
+:is(.vd-quick-settings-toggle input, .vd-notification-policy input:where([type="checkbox"])) { flex-shrink: 0; width: 18px; height: 18px; margin: 0; }
 @media (forced-colors: none) {
-    .vd-quick-settings-toggle input {
+    :is(.vd-quick-settings-toggle input, .vd-notification-policy input:where([type="checkbox"])) {
         appearance: none;
         box-sizing: border-box;
         display: grid;
@@ -73,19 +73,19 @@
         box-shadow: var(--vd-mat-well-shadow);
         cursor: pointer;
     }
-    .vd-quick-settings-toggle input::before {
+    :is(.vd-quick-settings-toggle input, .vd-notification-policy input:where([type="checkbox"]))::before {
         content: "";
         width: 12px;
         height: 12px;
         border-radius: inherit;
         background: var(--vd-text);
     }
-    .vd-quick-settings-toggle input:checked {
+    :is(.vd-quick-settings-toggle input, .vd-notification-policy input:where([type="checkbox"])):checked {
         background: var(--vd-mat-primary);
         border-color: var(--vd-mat-primary-border);
         box-shadow: var(--vd-mat-primary-shadow);
     }
-    .vd-quick-settings-toggle input:checked::before {
+    :is(.vd-quick-settings-toggle input, .vd-notification-policy input:where([type="checkbox"])):checked::before {
         transform: translateX(14px);
         background: var(--vd-mat-primary-text);
     }

@@ -50,8 +50,8 @@
 
     /* Primary: glossy accent gel, white gloss on the upper half, accent glow underneath */
     --vd-mat-primary-color: var(--vd-accent);
-    --vd-mat-primary: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0, rgba(255, 255, 255, 0.08) 41%, rgba(255, 255, 255, 0) 42%), linear-gradient(180deg, color-mix(in srgb, var(--vd-accent) 82%, #000) 0, color-mix(in srgb, var(--vd-accent) 56%, #000) 100%), var(--vd-mat-primary-color);
-    --vd-mat-primary-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0, rgba(255, 255, 255, 0.12) 41%, rgba(255, 255, 255, 0) 42%), linear-gradient(180deg, color-mix(in srgb, var(--vd-accent) 92%, #000) 0, color-mix(in srgb, var(--vd-accent) 66%, #000) 100%), var(--vd-mat-primary-color);
+    --vd-mat-primary: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0, rgba(255, 255, 255, 0.08) 41%, rgba(255, 255, 255, 0) 42%), linear-gradient(180deg, color-mix(in srgb, var(--vd-accent) 96%, #000) 0, color-mix(in srgb, var(--vd-accent) 74%, #000) 100%), var(--vd-mat-primary-color);
+    --vd-mat-primary-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0, rgba(255, 255, 255, 0.12) 41%, rgba(255, 255, 255, 0) 42%), linear-gradient(180deg, var(--vd-accent) 0, color-mix(in srgb, var(--vd-accent) 86%, #000) 100%), var(--vd-mat-primary-color);
     --vd-mat-primary-text: var(--vd-accent-contrast);
     --vd-mat-primary-border: color-mix(in srgb, var(--vd-accent) 55%, #000);
     --vd-mat-primary-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.5);
