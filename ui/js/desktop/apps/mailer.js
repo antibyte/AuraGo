@@ -72,7 +72,7 @@
                 <section class="vd-mailer-reader" data-reader tabindex="-1" aria-label="${label('message_reader')}"></section>
                 <div class="vd-mailer-scrim" data-do="close-rail" hidden></div>
             </div>
-            <button type="button" class="vd-mailer-fab" data-do="compose" data-compose title="${label('compose')}" aria-label="${label('compose')}">${window.MailerIcons.icon('compose', 22)}</button>
+            <button type="button" class="vd-mailer-fab" data-do="compose" data-compose title="${label('compose')}">${window.MailerIcons.icon('compose', 20)}<span>${label('compose')}</span></button>
             <div class="vd-mailer-toasts"><div data-mail-toast></div><div class="vd-mailer-status" data-status role="status" aria-live="polite" hidden></div></div>
             <div data-mail-layer></div>
             <section class="vd-mailer-settings" data-settings hidden aria-label="${label('settings')}"></section>
@@ -204,7 +204,8 @@
             showError: error => showError(inst, error),
             folderUnread: (accountId, folderId) => folderUnread(inst, accountId, folderId),
             inboxUnread: () => inboxUnread(inst),
-            providerEligible: () => providerSearchEligible(inst),
+            providerEligible: query => providerSearchEligible(inst, query),
+            reloadSide: () => loadSide(inst),
             openThread: (threadId, options) => openThread(inst, threadId, options),
             closeReader: options => closeReader(inst, options),
             step: delta => step(inst, delta),
@@ -313,7 +314,7 @@
             if (inst.disposed) return;
             if (inst.view !== 'drafts') inst.drafts = responseItems(drafts, 'drafts');
             if (inst.view !== 'outbox') inst.outbox = responseItems(outbox, 'items');
-            inst.paint.invalidate('rail');
+            inst.paint.invalidate('rail', 'home');
         } catch (_) { /* the counters stay as they are */ }
     }
 
@@ -390,9 +391,10 @@
         return inbox ? inbox.id : '';
     }
 
-    function providerSearchEligible(inst) {
+    // query: the text of the current search, or one that is still being typed.
+    function providerSearchEligible(inst, query = inst.query) {
         const account = inst.state?.accounts?.find(item => item.id === inst.accountId);
-        if (!inst.query || !inst.accountId || !providerSearchFolder(inst) || !account || (inst.view !== 'folder' && inst.view !== 'inbox')) return false;
+        if (!query || !inst.accountId || !providerSearchFolder(inst) || !account || (inst.view !== 'folder' && inst.view !== 'inbox')) return false;
         const source = String(account.source || '').toLowerCase();
         return account.protocol === 'imap' || ['gog', 'google', 'google_workspace', 'gmail'].includes(source) || (account.capabilities || []).includes('search_remote');
     }

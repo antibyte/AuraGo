@@ -174,13 +174,13 @@
                 ['J / K', 'shortcuts_move'], ['Enter', 'shortcuts_open'], ['E', 'archive'], ['Del / #', 'trash'], ['!', 'junk'],
                 ['B', 'snooze'], ['V', 'move'], ['L', 'add_label'], ['S', 'shortcuts_star'], ['M', 'shortcuts_read'],
                 ['X', 'shortcuts_select'], ['Shift + Click', 'shortcuts_range'], ['Z', 'undo'], ['R', 'reply'], ['A', 'reply_all'],
-                ['F', 'forward'], ['C', 'compose'], ['/', 'search'], ['Ctrl / ⌘ + K', 'search'], ['Shift + D', 'density_compact'],
+                ['F', 'forward'], ['C', 'compose'], ['/', 'search'], ['Mod+K', 'search'], ['Shift + D', 'density_compact'],
                 ['[', 'rail_collapse'], ['?', 'shortcuts_title'], ['Esc', 'shortcuts_close']
             ];
             return `<section class="vd-mailer-shortcuts-card" role="dialog" aria-modal="true" aria-label="${esc(t(inst.ctx, 'shortcuts_title'))}">
             <header class="vd-mailer-shortcuts-head"><h2>${esc(t(inst.ctx, 'shortcuts_title'))}</h2><button type="button" class="vd-mailer-icon-button" data-close-shortcuts aria-label="${esc(t(inst.ctx, 'close'))}">${window.MailerIcons.icon('close', 16)}</button></header>
             <p class="vd-mailer-shortcuts-hint">${esc(t(inst.ctx, 'shortcuts_hint'))}</p>
-            <dl class="vd-mailer-shortcuts-list">${rows.map(([keys, label]) => `<dt><kbd class="vd-mailer-key">${esc(keys)}</kbd></dt><dd>${esc(t(inst.ctx, label))}</dd>`).join('')}</dl>
+            <dl class="vd-mailer-shortcuts-list">${rows.map(([keys, label]) => `<dt><kbd class="vd-mailer-key">${esc(keys.split(' / ').map(key => V.keyName(key)).join(' / '))}</kbd></dt><dd>${esc(t(inst.ctx, label))}</dd>`).join('')}</dl>
         </section>`;
         }
 
