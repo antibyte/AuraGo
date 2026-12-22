@@ -11,7 +11,8 @@
             inspector: Number.isFinite(saved.inspector) ? saved.inspector : 400,
             // 280 was the earlier default: a stored 280 was never chosen.
             palette: Number.isFinite(saved.palette) && saved.palette !== 280 ? saved.palette : 300,
-            outline: saved.outline === true
+            outline: saved.outline === true,
+            results: Number.isFinite(saved.results) ? saved.results : undefined
         };
         let drag = null, dead = false, layoutChosen = false;
         const controls = new Map();
@@ -110,7 +111,7 @@
         const observer = new ResizeObserver(() => layout.request());
         observer.observe(ed.root);
         observer.observe(canvas.el);
-        const results = ED.testing && ED.testing.createResults(ed, canvas);
+        const results = ED.results && ED.results.create(ed, canvas, { height: prefs.results, save: value => { prefs.results = value; save(); } });
         function chooseLayout() {
             if (layoutChosen || palette.hasPreference() || !ed.model.doc.nodes.length) return;
             const box = ED.geometry.bounds(ed.model.doc.nodes.map(n => canvas.nodeRect(n.id)).filter(Boolean));

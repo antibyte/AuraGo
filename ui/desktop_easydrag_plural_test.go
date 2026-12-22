@@ -35,7 +35,7 @@ var easyDragPluralKeys = []string{
 	"folder_flows", "group_member_count", "group_edges_count", "group_errors", "group_running",
 	"group_success", "group_disabled", "cred_purge_versions", "cred_purge_pinned", "versions_connections", "publish_with_changes",
 	"home_count_active", "home_attention_failed", "home_attention_approvals", "home_attention_blocked",
-	"run_items",
+	"run_items", "results_steps",
 	"publish_blocked",
 }
 

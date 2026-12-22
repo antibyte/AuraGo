@@ -335,6 +335,8 @@
                 const detail = await ed.api.run(runs[0].id, false);
                 if (rc.disposed) return;
                 rememberRun(detail.run, detail.steps || []);
+                // the result panel tells the last run from this; the cards stay clean
+                ed.lastDetail = detail;
                 ed.bus.emit('last-run', detail.run);
             } catch (err) { /* no history yet */ }
         }

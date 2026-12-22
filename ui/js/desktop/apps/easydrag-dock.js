@@ -86,7 +86,7 @@
         // expanded tells on the result button whether the run's result panel is open (the chevron turns with it).
         function expanded() {
             const panel = el.querySelector('.ed-run-results');
-            if (!panel || panel.hasAttribute('hidden')) result.removeAttribute('aria-expanded');
+            if (!panel || panel.hidden) result.removeAttribute('aria-expanded');
             else {
                 const value = String(ED.kit.isOpen(panel));
                 if (result.getAttribute('aria-expanded') !== value) result.setAttribute('aria-expanded', value);
@@ -121,15 +121,15 @@
             expanded();
         }
 
-        // toggleResults opens or closes the run's result panel and moves the focus to its header when it opens. It answers
+        // toggleResults opens or closes the run's result panel and moves the focus to its chosen step when it opens. It answers
         // false when the run has no panel (only an older run is known): the caller opens the run list then.
         function toggleResults() {
             const panel = el.querySelector('.ed-run-results');
-            if (!panel || panel.hasAttribute('hidden')) return false;
+            if (!panel || panel.hidden) return false;
             const open = !ED.kit.isOpen(panel);
             ED.kit.setOpen(panel, open);
-            const head = panel.querySelector('.ed-disclosure-head');
-            if (open && head) head.focus({ preventScroll: true });
+            const row = panel.querySelector('[data-ed-result-node][aria-current="true"]') || panel.querySelector('.ed-disclosure-head');
+            if (open && row) row.focus({ preventScroll: true });
             expanded();
             return true;
         }
@@ -164,7 +164,7 @@
             layout.observe(el, { attributes: true, attributeFilter: ['class'] });
             // The result panel opens by itself after a failed run and closes from its own header.
             const panels = new MutationObserver(expanded);
-            panels.observe(canvas.el, { subtree: true, attributes: true, attributeFilter: ['aria-expanded', 'hidden'] });
+            panels.observe(el, { subtree: true, attributes: true, attributeFilter: ['aria-expanded', 'hidden'] });
             bag.add(() => { layout.disconnect(); panels.disconnect(); });
         }
         bag.add(ed.bus.on('palette', () => frame.request()));

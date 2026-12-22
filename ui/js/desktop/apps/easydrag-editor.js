@@ -708,6 +708,8 @@
             if (ED.actions.key(event, { host: ed, editable: core.isEditable(target), quickAdd: !!ed.quickAdd, onCanvas, control })) return;
             if (core.isEditable(target) || ed.quickAdd) return;
             if (event.key === 'Escape' && ed.runView) { event.preventDefault(); exitRunView(); return; }
+            // With nothing selected, Escape on the canvas closes the result panel.
+            if (event.key === 'Escape' && onCanvas && !ed.selection.size && ed.results && ed.results.isOpen()) { event.preventDefault(); ed.results.close(false); return; }
             if (onCanvas && interact.handleKey(event)) event.preventDefault();
         }
         bag.listen(document, 'keydown', onKeyDown);

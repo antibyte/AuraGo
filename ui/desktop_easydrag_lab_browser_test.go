@@ -434,12 +434,12 @@ func (r *labRun) sceneTestResult() {
 	s.page.MustEval(`()=>{const m=document.querySelector('.ed-modal [data-ed-test-mode]');if(m){m.value='real';m.dispatchEvent(new Event('change',{bubbles:true}));}}`)
 	s.page.MustElement(`.ed-modal [data-ed-action="run"]`).MustClick()
 	s.wait(`()=>{const ed=edFixture.editor();return !!ed.run && ed.run.id!=='run_contact' && ed.run.status==='success'}`)
-	s.wait(`()=>{const p=document.querySelector('.ed-run-results');return !!p && !p.hidden && p.getClientRects().length>0}`)
+	s.wait(`()=>{const p=document.querySelector('.ed-run-results');return !!p && !p.hidden}`)
 	s.clearToasts()
 	s.page.MustEval(labResultCalloutJS)
-	// a successful real run leaves the results disclosure closed (easydrag-testing.js opens it for a simulation or an error), so
-	// open it the product way and wait for the timeline: its discs and its muted status words are what this scene measures
-	s.page.MustElement(`.ed-run-results .ed-disclosure-head`).MustClick()
+	// a successful run leaves the docked result panel shut (easydrag-results.js opens it for a failed test), so open it from
+	// the dock and wait for the timeline: its discs and its muted times are what this scene measures
+	s.page.MustElement(`[data-ed-cmd="result"]`).MustClick()
 	s.wait(`()=>{const t=document.querySelector('.ed-run-timeline');return !!t && t.getClientRects().length>0 && t.querySelectorAll('li').length>=4}`)
 	// the injected uncertain callout and its disc must be there: a floor of 1 each
 	probes5 := labStatusProbes(1)
@@ -450,7 +450,7 @@ func (r *labRun) sceneTestResult() {
 	}
 	r.check("5-test-result", labSpec{Names: true, Probes: append(probes5,
 		labProbe{Name: "disclosure", Selector: ".ed-disclosure-head", Role: "text", Min: 1},
-		// the timeline's status words are muted 12px text, not .ed-status-word; one row per step of the run (the seeded flow has 4)
+		// the timeline's times are muted 12px text; one row per step of the run (the seeded flow has 4)
 		labProbe{Name: "timeline-word", Selector: ".ed-run-timeline .ed-muted", Role: "text", Min: 4},
 		labProbe{Name: "timeline-disc", Selector: ".ed-run-timeline .ed-status-disc", Role: "mark", Min: 4})})
 	s.checkTargets(r.theme + "/5-test-result")
