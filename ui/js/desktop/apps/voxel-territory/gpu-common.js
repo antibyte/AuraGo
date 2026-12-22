@@ -6,7 +6,14 @@ struct Frame {
     vp: mat4x4f, inverse: mat4x4f, shadow: mat4x4f, previous: mat4x4f, hud: mat4x4f,
     eye: vec4f, oldEye: vec4f, sun: vec4f, sunTint: vec4f,
     fog: vec4f, sky: vec4f, ambient: vec4f, size: vec4f,
-    weather: vec4f, counts: vec4f, flash: vec4f, lights: array<Light, 16>, inverseHud: mat4x4f
+    weather: vec4f, counts: vec4f, flash: vec4f, lights: array<Light, 16>, inverseHud: mat4x4f,
+    // Ray-traced Ultra. vp, inverse and previous carry the jitter of their frame; still and
+    // oldStill do not. ray: frame index, ray lights, cache adaptation, seconds. lens: jitter
+    // of this and the previous frame in pixels. glow: sun radiance and tangent of its radius.
+    // air: sky scale, fog scale, exposure bias, saturation. look and oldLook: view to world.
+    still: mat4x4f, oldStill: mat4x4f, look: mat4x4f,
+    ray: vec4f, lens: vec4f, glow: vec4f, air: vec4f,
+    oldInverse: mat4x4f, oldLook: mat4x4f
 }
 struct ObjectData { model: mat4x4f, tint: vec4f, params: vec4f, emission: vec4f }
 struct Cloud { center: vec4f, extent: vec4f, params: vec4f }
