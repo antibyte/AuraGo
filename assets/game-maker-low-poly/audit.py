@@ -49,9 +49,9 @@ def budget(asset):
     """Triangle budget from the art direction brief."""
     i, category = asset['id'], asset['category']
     if category in ('vegetation', 'nature'):
-        if re.search(r'-(oak|birch|pine|spruce|palm[\w-]*|acacia|baobab|alien-tree|mangrove|banana)$', i):
+        if re.search(r'-(oak|birch|pine|spruce|palm[\w-]*|acacia|baobab|alien-tree|mangrove|banana|banyan|breadfruit)$', i):
             return 2800
-        return 2000 if re.search(r'bush|hedge|cactus|coral|stump|log|hibiscus|sea-grape', i) else 1200
+        return 2000 if re.search(r'bush|hedge|cactus|coral|stump|log|hibiscus|sea-grape|sea-grass|kelp', i) else 1200
     if category == 'road':
         return 7000 if re.search(r'truck|bus|tanker|tipper|fire-engine|trailer|ambulance', i) else 5500
     if category == 'space':
