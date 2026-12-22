@@ -88,7 +88,7 @@ func TestThreadCountsUnreadAndSnoozedConversations(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Log(detail)
-		covered = covered || strings.Contains(detail, "COVERING INDEX mailer_messages_counts")
+		covered = covered || strings.Contains(detail, "COVERING INDEX mailer_messages_list")
 	}
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
