@@ -124,13 +124,10 @@ func (s *SQLiteMemory) RegisterSessionRun(ctx context.Context, sessionID string)
 		}
 		s.sessionRuntimeMu.Unlock()
 	}
-	if err := lockMemoryMutex(runCtx, &s.sessionWriteMu); err != nil {
-		release()
-		return ctx, nil, err
-	}
-	err := s.checkSessionWritable(runCtx, sessionID)
-	s.sessionWriteMu.Unlock()
-	if err != nil {
+	// No sessionWriteMu: the run is registered first, so a later deletion cancels
+	// it, a running one has set closingSessions and a finished one left its
+	// tombstone.
+	if err := s.checkSessionWritable(runCtx, sessionID); err != nil {
 		release()
 		return ctx, nil, err
 	}

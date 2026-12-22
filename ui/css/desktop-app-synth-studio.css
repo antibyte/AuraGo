@@ -1,443 +1,762 @@
+/* Synth Studio component kit: tokens, the three finishes and the shared components.
+   The look is one theme-independent instrument. A finish (data-finish on .ss-app: graphite, walnut,
+   silver) changes tokens and sprite URLs only, never layout. Views, console and rail are styled by the
+   other Synth Studio stylesheets, which load after this one.
+
+   Specificity: component looks are (0,2,0) at most (modifiers and states sit inside :where()), box
+   sizes and positions of pads, keys and meters are (0,1,0), so an area stylesheet places any part with
+   a plain two-class selector. Native element resets are (0,0,1) and lose against every class.
+
+   Sprites in /img/synth-studio/<finish>/ are own Blender/Cycles renders (assets/synth-studio-kit).
+   Fonts: Geist and Geist Mono come from /fonts/fonts.css, Barlow Condensed is declared here
+   (licence /fonts/BarlowCondensed-LICENSE.txt). */
+
+@font-face { font-family: 'SS Labels'; src: url('/fonts/BarlowCondensed-SemiBold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
+
+/* ================================================================== tokens: graphite (default) */
 .ss-app {
-    --ss-bg:var(--vd-theme-app-bg,#161b24);--ss-panel:var(--vd-theme-panel-bg,#202630);--ss-text:var(--vd-text,#e8edf5);--ss-muted:var(--vd-theme-muted,#949fae);--ss-border:var(--vd-theme-border,rgba(150,168,194,.2));--ss-accent:color-mix(in srgb,#3fe0b0 62%,var(--ss-text));
-    /* Studio spectrum: eight hues for track colours, library tags, scene pads and effect inserts.
-       Every hue is mixed with the current text colour, so one token set stays legible on the dark
-       and on the light desktop scheme without a second palette table. */
-    --ss-color-0:color-mix(in srgb,#3fd6a4 82%,var(--ss-text));--ss-color-1:color-mix(in srgb,#ffb454 82%,var(--ss-text));--ss-color-2:color-mix(in srgb,#8ea4ff 82%,var(--ss-text));--ss-color-3:color-mix(in srgb,#ff8fb8 82%,var(--ss-text));--ss-color-4:color-mix(in srgb,#4fd0e8 82%,var(--ss-text));--ss-color-5:color-mix(in srgb,#c3e05c 82%,var(--ss-text));--ss-color-6:color-mix(in srgb,#bd93ff 82%,var(--ss-text));--ss-color-7:color-mix(in srgb,#ff9f70 82%,var(--ss-text));
-    --ss-meter:#3fe0b0;
-    /* Role aliases: the app regions paint from the theme's app materials (desktop-materials*.css); the old panel/background values are the fallback. */
-    --ss-canvas:var(--vd-mat-canvas,var(--ss-bg));
-    --ss-bar:var(--vd-mat-bar,var(--ss-panel));--ss-bar-edge:var(--vd-mat-bar-edge,none);
-    --ss-side:var(--vd-mat-side,var(--ss-panel));--ss-side-edge:var(--vd-mat-side-edge,none);--ss-side-color:var(--vd-mat-side-color,var(--ss-panel));
-    --ss-well:var(--vd-mat-well,color-mix(in srgb,var(--ss-bg) 85%,#000));--ss-well-color:var(--vd-mat-well-color,color-mix(in srgb,var(--ss-bg) 85%,#000));--ss-well-shadow:var(--vd-mat-well-shadow,none);
-    --ss-card:var(--vd-mat-card,var(--ss-panel));--ss-card-color:var(--vd-mat-card-color,var(--ss-panel));--ss-card-border:var(--vd-mat-card-border,var(--ss-border));--ss-card-radius:var(--vd-mat-card-radius,9px);--ss-card-shadow:var(--vd-mat-card-shadow,none);
-    --ss-field:var(--vd-mat-field,var(--ss-bg));--ss-field-border:var(--vd-mat-field-border,var(--ss-border));--ss-field-radius:var(--vd-mat-field-radius,5px);--ss-field-shadow:var(--vd-mat-field-shadow,none);
-    --ss-line:var(--vd-mat-divider,var(--ss-border));--ss-hover:var(--vd-mat-hover,color-mix(in srgb,var(--ss-text) 4%,transparent));
-    --ss-danger:color-mix(in srgb,#ff6b8a 72%,var(--ss-text));
-    /* Panel sizes the user drags. The workspace writes the pixel values, the
-       stylesheets only decide where they are allowed to grow. */
-    --ss-library-width:220px;--ss-panel-width:360px;--ss-workbench-height:290px;
-    --ss-btn-fb:transparent;
-    color:var(--ss-text);background:var(--ss-canvas);display:flex;flex-direction:column;height:100%;min-height:0;font-size:12px;overflow:hidden;outline:none;container-type:inline-size;
-}
-.ss-app * {box-sizing:border-box}
-.ss-app button,.ss-app select,.ss-app input {font:inherit;color:inherit}
-.ss-app button {border:1px solid transparent;border-radius:5px;background:transparent;cursor:pointer;min-height:28px;padding:4px 7px}
-.ss-app button:hover:not(:disabled) {background:var(--ss-hover-bg,color-mix(in srgb,var(--ss-text) 8%,transparent))}
-.ss-app button:focus-visible,.ss-app input:focus-visible,.ss-app select:focus-visible,.ss-clip:focus-visible,.ss-note:focus-visible {outline:2px solid var(--ss-accent);outline-offset:1px}
-.ss-app button:disabled,.ss-app select:disabled,.ss-app input:disabled {opacity:.42;cursor:default}
-.ss-app input:not([type=range]):not([type=checkbox]),.ss-app select {background:var(--ss-field);border:1px solid var(--ss-field-border);border-radius:var(--ss-field-radius);box-shadow:var(--ss-field-shadow);padding:6px;min-width:0;max-width:100%}
-.ss-app input[type=range] {accent-color:var(--ss-accent);height:18px;min-width:0;width:100%;cursor:pointer}
-.ss-app input[type=checkbox] {accent-color:var(--ss-accent)}
-.ss-app [hidden] {display:none!important}
-/* Buttons: bordered and toolbar buttons take the theme's button material. Pressed, selected, primary and record states below override it. */
-.ss-transport-buttons,.ss-track-buttons,.ss-chord-pads,.ss-scene-pads {--ss-btn-fb:var(--ss-bg)}
-.ss-app :is(.ss-file-actions,.ss-history,.ss-transport-buttons,.ss-library-tabs,.ss-categories,.ss-workbench-tabs,.ss-welcome,.ss-track-buttons,.ss-tour-actions,.ss-chord-pads,.ss-scene-pads,.ss-stage,.ss-compose,.ss-add-lane,.ss-midi-panel) button,
-.ss-app :is(.ss-master-toggle,.ss-midi-toggle,.ss-tour-button,.ss-library-tags button) {background:var(--vd-mat-btn,var(--ss-btn-fb));border-color:var(--vd-mat-btn-border,var(--ss-border));border-radius:var(--vd-mat-btn-radius,5px);box-shadow:var(--vd-mat-btn-shadow,none);color:var(--vd-mat-btn-text,inherit);--ss-hover-bg:var(--vd-mat-btn-hover,color-mix(in srgb,var(--ss-text) 8%,transparent))}
-.ss-header {min-height:59px;flex-shrink:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:9px 14px;border-bottom:1px solid var(--ss-line);background:var(--ss-bar);box-shadow:var(--ss-bar-edge)}
-.ss-brand {display:flex;align-items:center;gap:10px;min-width:0}
-.ss-brand-mark {display:grid;place-items:center;width:34px;height:34px;border:1px solid color-mix(in srgb,var(--ss-accent) 50%,transparent);color:var(--ss-accent);font:27px monospace;border-radius:8px;background:color-mix(in srgb,var(--ss-accent) 9%,transparent);box-shadow:var(--vd-mat-glow,none)}
-.ss-brand>div {display:flex;flex-direction:column;min-width:0}
-.ss-brand strong {font-size:14px;font-weight:var(--vd-mat-heading-weight,650);font-family:var(--vd-mat-heading-font,inherit);color:var(--vd-mat-heading-color,inherit);letter-spacing:var(--vd-mat-heading-tracking,.2px);text-transform:var(--vd-mat-heading-transform,none)}
-.ss-app .ss-project-name {padding:0;min-height:17px;color:var(--ss-muted);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:250px;font-size:11px}
-.ss-file-actions {display:flex;gap:3px;align-items:center}
-.ss-file-actions select {width:94px;max-width:110px;flex:none}.ss-file-actions [data-action=demo]{width:auto;max-width:120px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ss-icon {width:16px;height:16px;vertical-align:middle}
-.ss-transport {flex-shrink:0;display:flex;align-items:center;gap:15px;padding:10px 14px;border-bottom:1px solid var(--ss-line);background:var(--ss-bar);box-shadow:var(--ss-bar-edge);min-height:57px;overflow-x:auto}
-.ss-transport-buttons {display:flex;align-items:center;gap:3px}
-.ss-transport-buttons button {font-size:16px;width:32px;height:32px}
-.ss-app .ss-transport-buttons .ss-play {background:var(--vd-mat-primary,var(--ss-accent));color:var(--vd-mat-primary-text,var(--ss-bg));border-color:var(--vd-mat-primary-border,transparent);box-shadow:var(--vd-mat-primary-shadow,none);--ss-hover-bg:var(--vd-mat-primary-hover,var(--ss-accent))}
-.ss-app .ss-transport-buttons .ss-record {color:#e6868b}
-.ss-record.is-recording {background:#b8364a!important;color:white!important}
-.ss-position {font:17px ui-monospace,SFMono-Regular,Consolas,monospace;font-family:var(--vd-mat-mono-font,ui-monospace,SFMono-Regular,Consolas,monospace);letter-spacing:1px;min-width:87px;white-space:nowrap}
-.ss-transport label {display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:11px;color:var(--ss-muted)}
-.ss-tempo {position:relative;gap:4px!important}
-.ss-tempo input {width:56px;font-size:15px!important;font-weight:600}
-.ss-tempo span {font-size:9px;letter-spacing:1px}
-.ss-time-signature {font:13px monospace;font-family:var(--vd-mat-mono-font,monospace);color:var(--ss-muted)}
-.ss-loop-range {gap:3px!important}
-.ss-loop-range input {width:43px}
-.ss-history {display:flex;margin-left:auto}
-.ss-notice {flex-shrink:0;padding:8px 14px;background:color-mix(in srgb,#dda349 12%,var(--ss-bg));border-bottom:1px solid color-mix(in srgb,#dda349 35%,transparent);overflow-wrap:anywhere}
-.ss-workspace {display:grid;grid-template-columns:min(var(--ss-library-width,220px),var(--ss-library-cap,460px)) 6px minmax(0,1fr);flex:1;min-height:0;overflow:hidden}
-.ss-library {grid-column:1;grid-row:1;background:var(--ss-side);box-shadow:var(--ss-side-edge);border-right:1px solid var(--ss-line);display:flex;flex-direction:column;min-height:0;padding:10px;gap:10px}
-.ss-main {grid-column:3;grid-row:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-.ss-library-tabs {display:flex;border-bottom:1px solid var(--ss-line);gap:3px;padding-bottom:5px}
-.ss-library-tabs button {min-width:0;overflow-wrap:anywhere;font-size:11px;flex:1}
-.ss-library-tabs button[aria-pressed=true] {color:var(--vd-mat-selected-text,var(--ss-text));background:var(--vd-mat-selected,color-mix(in srgb,var(--ss-text) 7%,transparent));box-shadow:var(--vd-mat-selected-edge,none);--ss-hover-bg:var(--vd-mat-selected,color-mix(in srgb,var(--ss-text) 7%,transparent))}
-.ss-search {width:100%;font-size:11px!important;padding:8px!important}
-.ss-categories {display:flex;flex-wrap:wrap;gap:4px}
-.ss-categories button {font-size:10px;min-height:24px;padding:3px 7px;border:1px solid color-mix(in srgb,var(--ss-cat-color,var(--ss-border)) 30%,var(--ss-border));color:var(--ss-muted)}
-.ss-categories button:hover {color:var(--ss-cat-color,var(--ss-text))}
-.ss-categories button[aria-pressed=true] {color:var(--ss-cat-color,var(--ss-accent));border-color:var(--ss-cat-color,var(--ss-accent));background:color-mix(in srgb,var(--ss-cat-color,var(--ss-accent)) 16%,transparent);box-shadow:inset 0 -2px 0 var(--ss-cat-color,var(--ss-accent));--ss-hover-bg:color-mix(in srgb,var(--ss-cat-color,var(--ss-accent)) 16%,transparent)}
-.ss-app [data-category=all] {--ss-cat-color:var(--ss-color-0)}
-.ss-app [data-category=favourites] {--ss-cat-color:var(--ss-color-1)}
-.ss-app [data-category=recent] {--ss-cat-color:var(--ss-color-4)}
-.ss-app [data-category=drums] {--ss-cat-color:var(--ss-color-7)}
-.ss-app [data-category=bass] {--ss-cat-color:var(--ss-color-2)}
-.ss-app [data-category=leads] {--ss-cat-color:var(--ss-color-3)}
-.ss-app [data-category=pads] {--ss-cat-color:var(--ss-color-5)}
-.ss-app [data-category=keys] {--ss-cat-color:var(--ss-color-6)}
-.ss-app [data-category=gm] {--ss-cat-color:var(--ss-color-0)}
-.ss-library-list {overflow-y:auto;min-height:0;flex:1;scrollbar-width:thin}
-.ss-library-item {display:flex;align-items:center;border-bottom:1px solid var(--ss-line);padding:5px 0;gap:1px}
-.ss-library-item:hover {background:var(--ss-hover)}
-.ss-library-item>button:first-child {font:17px monospace;color:var(--ss-accent);padding:5px;width:27px;border-radius:50%;background:color-mix(in srgb,var(--ss-accent) 12%,transparent)}
-.ss-library-item>button:first-child:hover {background:color-mix(in srgb,var(--ss-accent) 26%,transparent)}
-.ss-library-name {min-width:0;flex:1;text-align:left;font-size:11px!important;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
-.ss-library-name small {color:var(--ss-muted);font:9px monospace;font-family:var(--vd-mat-mono-font,monospace);letter-spacing:1px}
-.ss-library-item .ss-insert {color:var(--ss-muted);font-size:16px}
-.ss-library-item:hover .ss-insert {color:var(--ss-accent)}
-.ss-library-item.is-selected {border-left:2px solid var(--ss-accent);background:color-mix(in srgb,var(--ss-accent) 10%,transparent);color:var(--vd-mat-selected-text,inherit)}
-.ss-midi-toggle {border:1px solid var(--ss-border)!important;font-size:11px!important}
-.ss-arrange-tools {display:flex;align-items:center;gap:12px;padding:6px 10px;flex-shrink:0;border-bottom:1px solid var(--ss-line);background:var(--ss-bar);box-shadow:var(--ss-bar-edge);height:38px;font-size:10px;color:var(--ss-muted)}
-.ss-arrange-tools>span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto;letter-spacing:var(--vd-mat-label-tracking,1px);text-transform:var(--vd-mat-label-transform,uppercase);font-family:var(--vd-mat-label-font,inherit);color:var(--vd-mat-label-color,var(--ss-muted))}
-.ss-arrange-tools label {display:flex;align-items:center;gap:5px}
-.ss-arrange-tools input {width:70px!important}
-.ss-arrange-tools select {padding:2px!important}
-.ss-editor-host {min-height:0;flex:1;display:flex;flex-direction:column}
-.ss-arrangement {overflow:auto;min-height:110px;flex:1;scrollbar-width:thin;background:var(--ss-well);box-shadow:var(--ss-well-shadow)}
-.ss-arrange-inner {position:relative;min-height:100%;width:max-content;min-width:100%}
-.ss-ruler {height:27px;display:flex;position:sticky;top:0;z-index:4;border-bottom:1px solid var(--ss-line);background:var(--ss-bar);box-shadow:var(--ss-bar-edge)}
-.ss-track-label {position:sticky;left:0;z-index:5;width:180px;padding:7px 11px;color:var(--vd-mat-label-color,var(--ss-muted));font-size:10px;font-family:var(--vd-mat-label-font,inherit);letter-spacing:var(--vd-mat-label-tracking,normal);text-transform:var(--vd-mat-label-transform,none);background:var(--ss-side);border-right:1px solid var(--ss-line)}
-.ss-ruler-grid {position:relative;height:27px;background:repeating-linear-gradient(90deg,var(--ss-border) 0 1px,transparent 1px calc(var(--ss-beat)*4));cursor:crosshair}
-.ss-ruler-grid span {position:absolute;padding:6px 7px;font:10px monospace;font-family:var(--vd-mat-mono-font,monospace);color:var(--ss-muted)}
-.ss-track {display:flex;height:60px;border-bottom:1px solid var(--ss-line)}
-.ss-track-head {position:sticky;left:0;z-index:3;flex-shrink:0;width:180px;display:grid;grid-template-columns:1fr 92px;grid-template-rows:24px 20px;padding:6px 8px 5px 10px;gap:3px;background:var(--ss-side);box-shadow:var(--ss-side-edge);border-left:3px solid var(--ss-track-color);border-right:1px solid var(--ss-line)}
-.ss-track-subrow {grid-column:1/-1;display:flex;align-items:center;gap:6px;min-width:0}
-.ss-track-subrow input {flex:1;min-width:0;width:auto!important;accent-color:var(--ss-track-color)!important}
-.ss-track-fx-badge {flex:none;font-size:9px;min-height:18px;padding:1px 6px;border-radius:4px;border:1px solid var(--ss-border);color:var(--ss-muted);background:transparent}
-.ss-track-fx-badge.has-fx {color:var(--ss-track-color);border-color:color-mix(in srgb,var(--ss-track-color) 55%,transparent)}
-.ss-track-name {text-align:left;font-size:11px!important;padding:0!important;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:72px;color:var(--ss-track-color);font-weight:600}
-.ss-track-buttons {display:flex;gap:1px;align-items:center}
-.ss-track-buttons button {font-size:9px;min-height:22px;width:22px;padding:3px}
-.ss-track-buttons button[aria-pressed=true] {color:var(--ss-track-color);border-color:var(--ss-track-color);background:color-mix(in srgb,var(--ss-track-color) 18%,transparent)}
-.ss-track.is-selected .ss-track-head {background:linear-gradient(90deg,color-mix(in srgb,var(--ss-track-color) 22%,var(--ss-side-color)),var(--ss-side-color))}
-.ss-lane {position:relative;flex-shrink:0;background-image:repeating-linear-gradient(90deg,var(--ss-border) 0 1px,transparent 1px calc(var(--ss-beat)*4)),repeating-linear-gradient(90deg,color-mix(in srgb,var(--ss-border) 40%,transparent) 0 1px,transparent 1px var(--ss-beat));}
-.ss-clip {position:absolute;top:5px;height:48px;border-radius:5px;border:1px solid color-mix(in srgb,var(--ss-track-color) 60%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--ss-track-color) 20%,transparent),color-mix(in srgb,var(--ss-track-color) 7%,transparent)),var(--ss-well-color);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ss-track-color) 10%,transparent);overflow:hidden;cursor:grab;touch-action:none;user-select:none}
-.ss-clip>span {display:block;padding:3px 7px;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ss-track-color);font-weight:600;background:color-mix(in srgb,var(--ss-track-color) 24%,transparent);border-bottom:1px solid color-mix(in srgb,var(--ss-track-color) 32%,transparent)}
-.ss-clip.is-selected {outline:2px solid var(--ss-track-color);outline-offset:1px;background:linear-gradient(180deg,color-mix(in srgb,var(--ss-track-color) 38%,transparent),color-mix(in srgb,var(--ss-track-color) 16%,transparent)),var(--ss-well-color);box-shadow:0 0 0 1px color-mix(in srgb,var(--ss-track-color) 45%,transparent),0 6px 18px color-mix(in srgb,var(--ss-track-color) 20%,transparent)}
-.ss-clip.is-selected>span {background:color-mix(in srgb,var(--ss-track-color) 42%,transparent)}
-.ss-clip-notes {position:relative;height:18px;margin:0 7px;pointer-events:none}
-.ss-clip-notes i {position:absolute;height:2px;background:var(--ss-track-color);border-radius:1px;opacity:.85}
-.ss-clip-resize {position:absolute;right:0;top:0;bottom:0;width:9px;cursor:ew-resize;background:color-mix(in srgb,var(--ss-track-color) 12%,transparent)}
-.ss-playhead,.ss-roll-playhead {position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--ss-accent);pointer-events:none;z-index:2;box-shadow:0 0 10px color-mix(in srgb,var(--ss-accent) 70%,transparent)}
-.ss-playhead:before {content:'';position:absolute;top:0;left:-3px;width:8px;height:8px;background:var(--ss-accent);clip-path:polygon(0 0,100% 0,50% 100%)}
-.ss-add-lane {height:56px;display:flex;align-items:center;gap:24px;padding:10px 15px;color:var(--ss-muted);border-bottom:1px dashed var(--ss-border)}
-.ss-add-lane button {width:148px;border:1px dashed var(--ss-border);font-size:11px}
-.ss-add-lane span {font-size:11px}
-.ss-note-editor {flex:0 0 230px;border-top:1px solid var(--ss-line);border-left:3px solid var(--ss-track-color);background:var(--ss-well);box-shadow:var(--ss-well-shadow);display:flex;flex-direction:column;min-height:0;overflow:hidden;--ss-track-color:var(--ss-accent)}
-.ss-editor-header {flex-shrink:0;display:flex;align-items:center;padding:6px 11px;gap:12px;height:36px;font-size:10px;border-bottom:1px solid var(--ss-line);background:var(--ss-bar);box-shadow:var(--ss-bar-edge)}
-.ss-editor-header strong {max-width:160px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:var(--ss-track-color)}
-.ss-editor-header>span {color:var(--ss-muted);margin-right:auto}
-.ss-editor-header button {font-size:10px}
-.ss-editor-header label {display:flex;align-items:center;gap:6px;color:var(--ss-muted)}
-.ss-editor-header input {width:70px!important}
-.ss-roll-scroll {flex:1;overflow:auto;min-height:0;scrollbar-width:thin}
-.ss-roll {position:relative;display:flex;user-select:none}
-.ss-keys {width:92px;flex-shrink:0;position:sticky;left:0;z-index:2;background:var(--ss-side);box-shadow:var(--ss-side-edge)}
-.ss-keys button {display:block;min-height:0!important;width:92px;text-align:right;font:9px monospace;font-family:var(--vd-mat-mono-font,monospace);padding:0 8px!important;border-radius:0;border-bottom:1px solid var(--ss-line);background:linear-gradient(180deg,color-mix(in srgb,var(--ss-text) 13%,var(--ss-side-color)),color-mix(in srgb,var(--ss-text) 5%,var(--ss-side-color)));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ss-keys button.is-black {background:linear-gradient(180deg,color-mix(in srgb,#000 40%,var(--ss-well-color)),color-mix(in srgb,#000 24%,var(--ss-well-color)));color:var(--ss-muted)}
-.ss-note-grid {position:relative;cursor:crosshair;background:repeating-linear-gradient(0deg,var(--ss-border) 0 1px,transparent 1px var(--ss-row)),repeating-linear-gradient(90deg,color-mix(in srgb,var(--ss-border) 45%,transparent) 0 1px,transparent 1px calc(var(--ss-beat)/4)),repeating-linear-gradient(90deg,var(--ss-border) 0 1px,transparent 1px var(--ss-beat));background-color:transparent;touch-action:none}
-/* Notes carry their own pitch hue, so a chord reads as a colour block and a drum lane as a row of distinct colours. */
-.ss-note {position:absolute;background:hsl(var(--ss-note-hue,160) 74% 56%);border:1px solid hsl(var(--ss-note-hue,160) 82% 68%);border-radius:2px;cursor:grab;touch-action:none;box-shadow:0 1px 3px #0005}
-.ss-note.is-selected {outline:2px solid var(--ss-text);outline-offset:1px;opacity:1!important;background:hsl(var(--ss-note-hue,160) 90% 64%)}
-.ss-note b {position:absolute;right:0;top:0;bottom:0;width:7px;cursor:ew-resize;background:#0003}
-.ss-editor-empty,.ss-inspector-empty {height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;color:var(--ss-muted);padding:20px}
-.ss-editor-empty>span,.ss-inspector-empty>span {font-size:33px;color:var(--ss-accent);font-weight:200;opacity:.6}
-.ss-editor-empty strong,.ss-inspector-empty strong {color:var(--vd-mat-heading-color,var(--ss-text));font-size:12px;font-weight:var(--vd-mat-heading-weight,500);font-family:var(--vd-mat-heading-font,inherit);letter-spacing:var(--vd-mat-heading-tracking,normal);text-transform:var(--vd-mat-heading-transform,none)}
-.ss-editor-empty p,.ss-inspector-empty p {margin:0;line-height:1.7;font-size:11px;max-width:340px}
-.ss-inspector {min-width:0;overflow:auto;padding:14px 12px;border-left:1px solid var(--ss-line);background:var(--ss-side);box-shadow:var(--ss-side-edge);scrollbar-width:thin}
-.ss-inspector h3 {margin:0 0 12px;font-size:10px;font-weight:500;letter-spacing:var(--vd-mat-label-tracking,1px);text-transform:var(--vd-mat-label-transform,uppercase);font-family:var(--vd-mat-label-font,inherit);color:var(--vd-mat-label-color,var(--ss-muted))}
-.ss-inspector>input {width:100%;margin-bottom:14px}
-.ss-inspector>label {display:flex;flex-direction:column;gap:6px;color:var(--ss-muted);font-size:10px;margin-bottom:14px}
-.ss-param-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 8px;margin-bottom:14px}
-.ss-parameter,.ss-designer-field {display:flex;flex-direction:column;gap:4px;color:var(--ss-muted);font-size:10px;min-width:0}
-.ss-parameter>span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ss-inspector select {width:100%;color:var(--ss-text)}
-.ss-mini-keys {display:flex;margin:16px 0 14px;border:1px solid var(--ss-line);border-radius:4px;overflow:hidden}
-.ss-mini-keys button {flex:1;padding:22px 0 3px;border-radius:0;min-width:0;font-size:9px;border-right:1px solid var(--ss-line);color:var(--ss-muted);background:color-mix(in srgb,var(--ss-text) 7%,var(--ss-side-color))}
-.ss-delete-track {font-size:10px!important;color:#d99094!important;border:1px solid var(--ss-border)!important;width:100%}
-.ss-help {font-size:10px;color:var(--ss-muted);line-height:1.8;margin:18px 0 0}
-.ss-inspector-empty {padding:0;justify-content:flex-start;padding-top:30px}
-.ss-midi-panel {display:flex;flex-shrink:0;align-items:center;flex-wrap:wrap;gap:8px 13px;padding:11px 14px;border-top:1px solid var(--ss-line);background:var(--ss-bar);box-shadow:var(--ss-bar-edge);font-size:11px}
-.ss-midi-panel strong {font-size:11px}.ss-midi-panel label {display:flex;align-items:center;gap:5px;color:var(--ss-muted)}
-.ss-midi-panel input[type=number] {width:62px}.ss-midi-panel select {max-width:220px}
-.ss-midi-panel>button {border:1px solid var(--ss-border);font-size:11px}
-.ss-footer {display:flex;align-items:center;gap:10px;flex-shrink:0;height:27px;padding:0 12px;border-top:1px solid var(--ss-line);background:var(--ss-bar);box-shadow:var(--ss-bar-edge);font-size:9px;color:var(--ss-muted)}
-.ss-footer>span:first-child {margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ss-footer>span[data-footer-count] {letter-spacing:1px;font-size:8px;white-space:nowrap}
-.ss-tour-button {margin-left:2px;border:1px solid var(--ss-border);font-size:9px;padding:2px 7px;color:var(--ss-muted);background:none}
-.ss-midi-led {height:5px;width:5px;border-radius:50%;background:var(--ss-border)}.ss-midi-led.is-on {background:var(--ss-accent)}
-.ss-muted {color:var(--ss-muted);font-size:11px;line-height:1.7;padding:8px}
-.ss-compact-only,.ss-inspector-toggle {display:none!important}
-@container (max-width:1000px){.ss-workspace{--ss-library-cap:185px}.ss-transport{gap:9px;padding:8px}.ss-time-signature{display:none}.ss-brand-mark{display:none}.ss-note-editor{flex-basis:210px}.ss-footer-hint{display:none}}
-@container (max-width:760px){.ss-workspace{position:relative;--ss-library-cap:175px}.ss-inspector-toggle{display:block!important}.ss-inspector{display:none;position:absolute;right:0;top:0;bottom:0;width:210px;z-index:11;box-shadow:-12px 0 25px #0004}.ss-inspector-open .ss-inspector{display:block}.ss-header{padding:8px}.ss-transport{gap:7px}.ss-transport label{font-size:10px}.ss-tempo input{width:62px}.ss-transport-buttons button{width:28px}.ss-position{font-size:14px;min-width:72px}}
-@container (max-width:540px){.ss-workspace{position:relative;display:flex}.ss-main{width:100%;grid-column:auto}.ss-library{display:none;position:absolute;left:0;top:0;bottom:0;width:210px;z-index:10;box-shadow:12px 0 25px #0004}.ss-library-open .ss-library{display:flex}.ss-splitter-library{display:none!important}.ss-compact-only{display:block!important}.ss-transport{flex-wrap:wrap;row-gap:5px;overflow:visible}.ss-transport .ss-loop-range input{width:36px}.ss-transport label{font-size:10px}.ss-header{gap:4px}.ss-brand strong{font-size:12px}.ss-project-name{max-width:130px!important}.ss-file-actions{gap:0;justify-content:flex-end;width:100%}.ss-file-actions button{padding:4px;width:28px}.ss-file-actions select{width:76px;font-size:10px}.ss-transport .ss-history{margin-left:0}.ss-editor-header{gap:6px}.ss-editor-header strong{max-width:90px}.ss-editor-header label{font-size:9px}.ss-editor-header label input{width:40px!important}.ss-note-editor{flex-basis:190px}.ss-arrange-tools{gap:8px}.ss-arrange-tools input{width:45px!important}.ss-footer>span:last-child{font-size:7px}.ss-midi-panel{max-height:180px;overflow:auto}.ss-midi-panel select{max-width:170px}}
-@media(prefers-reduced-motion:reduce){.ss-app *{scroll-behavior:auto!important}}
+    /* type and metrics */
+    --ss-font: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --ss-eng-font: 'SS Labels', 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+    --ss-mono-font: 'Geist Mono', ui-monospace, Consolas, monospace;
+    --ss-gap: 4px;
+    --ss-radius: 8px;
+    --ss-console-h: 72px;
+    --ss-console-l: 304px;
+    --ss-console-r: 320px;
+    --ss-rail-w: 76px;
+    --ss-cheek: 0px;
 
-/* Instrument workspace: scoped to Synth Studio, with native desktop colour schemes. */
-.ss-app {--ss-workbench-height:290px;font-size:13px;background:var(--vd-mat-canvas,#161b24)}
-[data-scheme="light"] .ss-app {--ss-bg:#edf0f2;--ss-panel:#f9fafb;--ss-text:var(--vd-text,#202731);--ss-muted:var(--vd-theme-muted,#505c69);--ss-border:var(--vd-theme-border,#c6ced6);--ss-accent:#0e7355;--ss-meter:#0f9e73;background:var(--vd-mat-canvas,var(--ss-bg))}
-/* On a light surface the note hues need more depth to stay readable. */
-[data-scheme="light"] .ss-app .ss-note {background:hsl(var(--ss-note-hue,160) 72% 46%);border-color:hsl(var(--ss-note-hue,160) 80% 36%)}
-[data-scheme="light"] .ss-app .ss-note.is-selected {background:hsl(var(--ss-note-hue,160) 86% 42%)}
-.ss-header {min-height:55px}.ss-brand strong {font-size:16px}.ss-project-name {font-size:13px!important}
-.ss-transport {flex-wrap:wrap;overflow:visible;gap:10px}.ss-transport label {font-size:13px}.ss-transport-buttons button {width:38px;height:38px}
-.ss-library-tabs button,.ss-library-name,.ss-search,.ss-categories button,.ss-track-name,.ss-arrange-tools,.ss-editor-header,.ss-inspector label,.ss-inspector h3,.ss-parameter,.ss-file-actions button {font-size:13px!important}
-.ss-track-head {grid-template-columns:1fr 92px;width:180px}.ss-track-name {max-width:none}.ss-track-buttons button {font-size:11px}
-.ss-library-collapsed .ss-library {display:none!important}.ss-library-collapsed .ss-workspace {grid-template-columns:minmax(0,1fr)}
-.ss-library-collapsed .ss-main {grid-column:1}.ss-library-collapsed .ss-splitter-library {display:none!important}
-.ss-compact-only,.ss-inspector-toggle {display:block!important}
-.ss-workbench-tabs {display:flex;gap:5px;padding:7px 10px;background:var(--ss-bar);box-shadow:var(--ss-bar-edge);border-top:1px solid var(--ss-line)}
-.ss-workbench-tabs button {font-size:13px;padding:6px 13px;border:1px solid var(--ss-border);color:var(--ss-muted)}
-.ss-workbench-tabs button[aria-selected="true"] {background:color-mix(in srgb,var(--ss-tab-color,var(--ss-accent)) 16%,transparent);color:var(--ss-tab-color,var(--ss-text));border-color:color-mix(in srgb,var(--ss-tab-color,var(--ss-accent)) 55%,transparent);box-shadow:inset 0 -2px 0 var(--ss-tab-color,var(--ss-accent));--ss-hover-bg:color-mix(in srgb,var(--ss-tab-color,var(--ss-accent)) 16%,transparent)}
-.ss-app [data-work-tab=notes] {--ss-tab-color:var(--ss-color-0)}
-.ss-app [data-work-tab=sound] {--ss-tab-color:var(--ss-color-2)}
-.ss-app [data-work-tab=performance] {--ss-tab-color:var(--ss-color-3)}
-.ss-workbench-grip {height:9px;flex:0 0 9px;cursor:ns-resize;touch-action:none;background:linear-gradient(var(--ss-line),var(--ss-line)) center/38px 2px no-repeat}
-.ss-workbench-grip:focus-visible {outline:2px solid var(--ss-accent)}
-.ss-note-editor,.ss-sound-workbench,.ss-performance-workbench {flex:0 1 var(--ss-workbench-height);min-height:100px;overflow:auto}
-.ss-sound-workbench {background:var(--ss-side);box-shadow:var(--ss-side-edge);display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.ss-performance-workbench {background:var(--ss-canvas)}
-.ss-note-editor {border-top:0;border-right:0;border-bottom:0;overflow:hidden}.ss-editor-header {height:auto;min-height:38px;flex-wrap:wrap;gap:6px}
-.ss-editor-header strong {margin-right:auto}.ss-editor-header>span {display:none}
-.ss-sound-workbench .ss-inspector {display:block;position:static;width:auto;border:0;box-shadow:none;flex:1;min-height:0;overflow:auto}
-.ss-sound-workbench .ss-param-grid {grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:12px 10px}
-.ss-sound-workbench .ss-parameter {border-top:2px solid color-mix(in srgb,var(--ss-accent) 45%,transparent)}
-.ss-inspector h3::before,.ss-inspector h4::before {content:'';display:inline-block;width:6px;height:6px;border-radius:2px;margin-right:6px;background:var(--ss-accent);vertical-align:middle}
-.ss-parameter {padding:10px;background:var(--ss-card);border:1px solid var(--ss-card-border);border-radius:var(--ss-card-radius)}
-.ss-inspector .ss-designer-field {padding:10px;background:var(--ss-card);border:1px solid var(--ss-card-border);border-radius:var(--ss-card-radius)}
-.ss-parameter output {font:13px ui-monospace,monospace;font-family:var(--vd-mat-mono-font,ui-monospace,monospace);color:var(--ss-text)}
-.ss-parameter button {font-size:11px;padding:2px;min-height:23px}
-.ss-welcome {display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px;background:var(--ss-card);border-bottom:1px solid var(--ss-line)}
-.ss-welcome strong {width:100%;font-size:15px;font-weight:var(--vd-mat-heading-weight,700);font-family:var(--vd-mat-heading-font,inherit);color:var(--vd-mat-heading-color,inherit);letter-spacing:var(--vd-mat-heading-tracking,normal);text-transform:var(--vd-mat-heading-transform,none)}.ss-welcome button {border:1px solid var(--ss-border);padding:8px 12px}
-.ss-loop-handle {position:absolute;top:0;height:27px!important;min-height:0!important;z-index:6;padding:0 4px!important;cursor:ew-resize;touch-action:none;background:var(--ss-accent)!important;color:var(--ss-bg)!important}
-/* Drag handles between the panels. They light up while the pointer or the
-   keyboard focus is on them, so the resizable border is discoverable. */
-.ss-splitter {position:relative;z-index:6;touch-action:none;background:transparent}
-.ss-splitter::after {content:'';position:absolute;inset:-2px 0;background:transparent;transition:background .16s ease}
-.ss-splitter:hover::after,.ss-splitter:focus-visible::after,.ss-splitter.is-dragging::after {background:color-mix(in srgb,var(--ss-accent) 55%,transparent)}
-.ss-splitter:focus-visible {outline:2px solid var(--ss-accent);outline-offset:-2px}
-.ss-splitter-library {grid-column:2;grid-row:1;cursor:col-resize}
-.ss-splitter-panel {display:none;cursor:col-resize}
-.ss-wide .ss-splitter-panel {display:block}
-.ss-wide .ss-splitter-panel::after {inset:0 -3px}
-.ss-track-menu-button {font-size:13px!important;line-height:1;letter-spacing:1px}
-.ss-track-menu {position:fixed;z-index:80;min-width:168px;display:flex;flex-direction:column;gap:2px;padding:5px;border-radius:10px;border:1px solid var(--ss-line);background:var(--ss-card);box-shadow:0 16px 38px #0008}
-.ss-track-menu button {width:100%;text-align:left;font-size:12px!important;min-height:32px;padding:6px 10px;border:0;border-radius:7px;background:transparent;color:var(--ss-text)}
-.ss-track-menu button:hover,.ss-track-menu button:focus-visible {background:var(--ss-hover);outline:none}
-.ss-track-menu button.is-danger {color:var(--ss-danger)}
-.ss-track-menu button.is-danger:hover {background:color-mix(in srgb,var(--ss-danger) 18%,transparent)}
-.ss-selection-box {position:absolute;pointer-events:none;border:1px solid var(--ss-accent);background:color-mix(in srgb,var(--ss-accent) 16%,transparent)}
-.ss-note-velocities {display:flex;flex-shrink:0;gap:8px;max-height:55px;overflow:auto}
-.ss-note-velocities:empty {display:none}.ss-note-velocities label {min-width:100px;padding:4px;font-size:11px}
-.ss-library-name[aria-pressed="true"] {color:var(--ss-accent)}
-.ss-app .ss-library-item.is-selected :where(button,small,.ss-tag) {color:inherit}
-@container (max-width:760px) {
- .ss-workspace {--ss-library-cap:170px}
- .ss-sound-workbench .ss-param-grid {grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
- .ss-header,.ss-transport {padding:7px}.ss-file-actions {width:auto}
-}
-@container (max-width:540px) {
- .ss-workspace {display:flex}.ss-library {display:none}.ss-library-open .ss-library {display:flex}
- .ss-transport {gap:5px}.ss-transport label {font-size:12px}.ss-transport-buttons button {width:34px;height:36px}
- .ss-header {min-height:55px}.ss-time-signature,.ss-footer-hint {display:none}
- .ss-note-editor,.ss-sound-workbench,.ss-performance-workbench {flex-basis:var(--ss-workbench-height)}
- .ss-sound-workbench .ss-param-grid {grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
- .ss-editor-header strong,.ss-editor-header>label {display:none}.ss-editor-header button {font-size:12px}
- .ss-workbench-tabs button {padding:5px 9px}.ss-welcome {padding:8px;gap:5px}
-}
-.ss-app .ss-performance-workbench{overflow:auto;padding:14px}
-.ss-app .ss-harmony,.ss-app .ss-generator-controls,.ss-app .ss-generator-actions,.ss-app .ss-preview{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
-.ss-app .ss-compose label{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
-.ss-app .ss-compose label:has(select),.ss-app .ss-compose label:has(input[type=range]){flex-direction:column;align-items:start}
-.ss-app .ss-compose input[type=text],.ss-app .ss-compose input[type=number]{width:70px}
-.ss-app .ss-compose input[type=range]{width:100px}
-.ss-app .ss-compose button,.ss-app .ss-compose select{min-height:36px}
-.ss-app .ss-chord-pads{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin:14px 0}
-.ss-app .ss-chord-pads button{min-height:64px;min-width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--ss-chord-color,var(--ss-accent)) 55%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--ss-chord-color,var(--ss-accent)) 16%,transparent),transparent)}
-.ss-app .ss-chord-pads span{font-size:10px;white-space:normal}
-.ss-app .ss-chord-pads strong{color:var(--ss-chord-color,var(--ss-text))}
-.ss-app .ss-chord-pads [aria-pressed=true]{border-color:var(--ss-chord-color,var(--ss-accent));box-shadow:inset 0 -3px 0 var(--ss-chord-color,var(--ss-accent)),0 0 0 1px color-mix(in srgb,var(--ss-chord-color,var(--ss-accent)) 45%,transparent);background:color-mix(in srgb,var(--ss-chord-color,var(--ss-accent)) 22%,transparent)}
-.ss-app .ss-compose details{border-block-start:1px solid var(--ss-line);padding:10px 0}
-.ss-app .ss-compose summary{font-size:13px;cursor:pointer;margin-bottom:8px}
-.ss-app .ss-preview{padding:12px;margin-top:8px;border:1px solid var(--ss-accent);border-radius:6px}
-.ss-app .ss-scale-row{position:absolute;left:0;right:0;background:color-mix(in srgb,var(--ss-accent) 7%,transparent);pointer-events:none}
-.ss-app .ss-keys button.is-scale{border-left:3px solid var(--ss-accent)}
-.ss-app .ss-editor-header button{font-size:13px}
-@container (max-width:540px){.ss-app .ss-chord-pads{grid-template-columns:repeat(4,minmax(0,1fr))}.ss-app .ss-generator-controls{gap:10px}.ss-app .ss-compose label{max-width:100%}}
-.ss-app .ss-stage{border-bottom:1px solid var(--ss-line);padding-bottom:16px;margin-bottom:16px}
-.ss-app .ss-stage-heading,.ss-app .ss-take-controls,.ss-app .ss-performance-fx{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.ss-app .ss-stage-heading strong{margin-right:auto;font-size:14px;font-weight:var(--vd-mat-heading-weight,700);font-family:var(--vd-mat-heading-font,inherit);color:var(--vd-mat-heading-color,inherit);letter-spacing:var(--vd-mat-heading-tracking,normal);text-transform:var(--vd-mat-heading-transform,none)}
-.ss-app .ss-performance-fx{margin-top:8px}
-.ss-app .ss-performance-fx strong{margin-right:auto;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--ss-muted)}
-.ss-app .ss-stage button{min-height:36px;font-size:13px}
-.ss-app .ss-scene-pads{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin:12px 0}
-.ss-app .ss-scene-pads button{min-height:64px;min-width:44px;display:flex;flex-direction:column;justify-content:center;gap:5px;overflow:hidden;box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--ss-scene-color,var(--ss-muted)) 45%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--ss-scene-color,var(--ss-muted)) 15%,transparent),transparent)}
-.ss-app .ss-scene-pads strong{overflow:hidden;text-overflow:ellipsis;color:var(--ss-scene-color,var(--ss-text))}
-.ss-app .ss-scene-pads span{font-size:11px}
-.ss-app .ss-scene-pads .active{background:var(--ss-scene-color,var(--ss-accent));color:var(--ss-bg);--ss-hover-bg:var(--ss-scene-color,var(--ss-accent))}
-.ss-app .ss-scene-pads .active strong{color:inherit}
-.ss-app .ss-scene-pads .queued{border:2px dashed var(--ss-scene-color,var(--ss-accent))}
-.ss-app .ss-scene-pads .is-selected{outline:1px solid var(--ss-text);outline-offset:2px}
-.ss-app .ss-macro{display:flex;align-items:center;gap:18px;margin:16px 0}
-.ss-app .ss-xy{width:180px;height:140px;flex:0 0 180px;position:relative;touch-action:none;border:1px solid var(--ss-accent);border-radius:8px;background:linear-gradient(90deg,transparent 49.6%,var(--ss-border) 50%,transparent 50.4%),linear-gradient(0deg,transparent 49.6%,var(--ss-border) 50%,transparent 50.4%),linear-gradient(135deg,color-mix(in srgb,var(--ss-color-4) 40%,transparent),color-mix(in srgb,var(--ss-color-3) 40%,transparent)),var(--ss-well-color);box-shadow:var(--ss-well-shadow);overflow:hidden;cursor:crosshair}
-.ss-app .ss-xy[aria-disabled=true]{opacity:.45;cursor:default}
-.ss-app .ss-xy-dot{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--ss-accent);left:50%;bottom:50%;transform:translate(-50%,50%);box-shadow:0 0 0 5px color-mix(in srgb,var(--ss-accent) 20%,transparent),0 0 14px color-mix(in srgb,var(--ss-accent) 55%,transparent);pointer-events:none}
-.ss-app .ss-xy-label{position:absolute;left:9px;bottom:8px;font-size:12px;pointer-events:none}
-.ss-app .ss-macro-controls{display:flex;flex-direction:column;gap:10px;min-width:0}
-.ss-app .ss-macro-controls label{display:flex;gap:8px;align-items:center;font-size:13px;flex-wrap:wrap}
-.ss-app .ss-macro-controls input[type=range]{width:120px}
-.ss-app .ss-output-meter{display:flex;gap:5px;align-items:center;margin-left:auto;font-size:10px}
-.ss-app .ss-output-meter meter{width:64px;height:14px;-webkit-appearance:none;appearance:none;border:1px solid var(--ss-field-border);border-radius:7px;background:var(--ss-field);overflow:hidden}
-.ss-app .ss-output-meter meter::-webkit-meter-optimum-value{background:linear-gradient(90deg,#2fc98e,#a8d94f 55%,#f0a33c 88%);border-radius:7px}
-.ss-app .ss-output-meter meter::-webkit-meter-suboptimum-value{background:linear-gradient(90deg,#a8d94f,#f0a33c);border-radius:7px}
-.ss-app .ss-output-meter meter::-webkit-meter-optimum-optimum-value{background:linear-gradient(90deg,#f0a33c,#e2503c);border-radius:7px}
-.ss-app .ss-output-meter meter::-moz-meter-bar{background:linear-gradient(90deg,#2fc98e,#a8d94f 55%,#f0a33c 88%);border-radius:7px}
-.ss-app [data-clip-light]{opacity:.4}.ss-app .is-clipping [data-clip-light]{color:#ff736d;opacity:1}
-.ss-app .ss-transport label,.ss-app .ss-file-actions select,.ss-app .ss-arrange-tools label{font-size:13px}
-@container (max-width:540px){.ss-library-collapsed.ss-library-open .ss-library{display:flex!important}.ss-app .ss-scene-pads{grid-template-columns:repeat(4,minmax(0,1fr))}.ss-app .ss-macro{align-items:start;gap:10px}.ss-app .ss-xy{width:140px;flex-basis:140px}.ss-app .ss-macro-controls input[type=range]{width:100px}.ss-app .ss-output-meter{margin-left:0}}
-@media(prefers-reduced-motion:reduce){.ss-app *{transition:none!important;animation:none!important}}
+    /* surfaces */
+    --ss-bg: #0b0c0e;
+    --ss-plate: #24272c;
+    --ss-plate-hi: rgba(255, 255, 255, .11);
+    --ss-plate-lo: rgba(0, 0, 0, .6);
+    --ss-sheen: linear-gradient(180deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .012) 38%, rgba(0, 0, 0, .1));
+    --ss-console-sheen: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .02) 45%, rgba(0, 0, 0, .2));
+    --ss-rail: #1a1c20;
+    --ss-well: #111316;
+    --ss-well-hi: rgba(255, 255, 255, .075);
+    --ss-line: rgba(255, 255, 255, .08);
 
-.ss-app .ss-automation-editor{margin:12px 0;font-size:13px}.ss-app .ss-automation-editor summary{cursor:pointer}.ss-app .ss-automation-fields{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin:10px 0}.ss-app .ss-automation-fields label{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.ss-app .ss-automation-fields input{width:80px}
+    /* ink */
+    --ss-ink: #eef1f4;
+    --ss-ink-soft: #b0b7c0;
+    --ss-ink-faint: #8b939e;
+    --ss-engrave: 0 -1px 0 rgba(0, 0, 0, .75);
 
-/* --- Effect rack, library tags, analyser and guided tour --- */
-.ss-analyser {width:160px;height:34px;margin-left:6px;border:1px solid var(--ss-line);border-radius:6px;background:repeating-linear-gradient(0deg,transparent 0 6px,color-mix(in srgb,var(--ss-text) 7%,transparent) 6px 7px),radial-gradient(130% 180% at 50% 130%,color-mix(in srgb,var(--ss-accent) 26%,transparent),transparent 72%),var(--ss-well);box-shadow:var(--ss-well-shadow);flex-shrink:0}
-.ss-library-tags {display:flex;flex-wrap:wrap;gap:4px}
-.ss-library-tags button {font-size:9px;min-height:22px;padding:2px 6px;border:1px solid color-mix(in srgb,var(--ss-tag-color,var(--ss-border)) 34%,var(--ss-border));color:var(--ss-muted);border-radius:999px}
-.ss-library-tags button:hover {color:var(--ss-tag-color,var(--ss-text))}
-.ss-library-tags button[aria-pressed=true] {color:var(--ss-tag-color,var(--ss-accent));border-color:var(--ss-tag-color,var(--ss-accent));background:color-mix(in srgb,var(--ss-tag-color,var(--ss-accent)) 16%,transparent);box-shadow:inset 0 -2px 0 var(--ss-tag-color,var(--ss-accent));--ss-hover-bg:color-mix(in srgb,var(--ss-tag-color,var(--ss-accent)) 16%,transparent)}
-.ss-app [data-tag=acid] {--ss-tag-color:var(--ss-color-6)}
-.ss-app [data-tag=warm] {--ss-tag-color:var(--ss-color-1)}
-.ss-app [data-tag=dark] {--ss-tag-color:var(--ss-color-3)}
-.ss-app [data-tag=bright] {--ss-tag-color:var(--ss-color-5)}
-.ss-app [data-tag=pluck] {--ss-tag-color:var(--ss-color-4)}
-.ss-app [data-tag=retro] {--ss-tag-color:var(--ss-color-7)}
-.ss-app [data-tag=modern] {--ss-tag-color:var(--ss-color-0)}
-.ss-app [data-tag=air] {--ss-tag-color:var(--ss-color-2)}
-.ss-library-name small {display:flex;gap:3px;flex-wrap:wrap;letter-spacing:0}
-.ss-tag {font-style:normal;font-size:8px;letter-spacing:.4px;text-transform:uppercase;padding:1px 5px;border-radius:999px;color:var(--ss-tag-color,var(--ss-muted));border:1px solid color-mix(in srgb,var(--ss-tag-color,var(--ss-border)) 38%,var(--ss-border));background:color-mix(in srgb,var(--ss-tag-color,var(--ss-muted)) 12%,transparent);white-space:nowrap}
-.ss-favourite {color:var(--ss-muted);font-size:14px;line-height:1;padding:4px 5px!important;width:auto!important}
-.ss-favourite[aria-pressed=true] {color:var(--ss-accent)}
-.ss-inspector h4 {font-size:10px;letter-spacing:var(--vd-mat-label-tracking,1px);text-transform:var(--vd-mat-label-transform,uppercase);font-family:var(--vd-mat-label-font,inherit);color:var(--vd-mat-label-color,var(--ss-muted));margin:18px 0 8px}
-.ss-fx-rack {display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
-.ss-fx-slot {border:1px solid var(--ss-card-border);border-left:3px solid var(--ss-fx-color,var(--ss-card-border));border-radius:var(--ss-card-radius);background:var(--ss-card);box-shadow:var(--ss-card-shadow);padding:8px 10px 10px}
-.ss-app [data-fx=chorus] {--ss-fx-color:var(--ss-color-4)}
-.ss-app [data-fx=phaser] {--ss-fx-color:var(--ss-color-6)}
-.ss-app [data-fx=delay] {--ss-fx-color:var(--ss-color-2)}
-.ss-app [data-fx=reverb] {--ss-fx-color:var(--ss-color-7)}
-.ss-app [data-fx=gate] {--ss-fx-color:var(--ss-color-0)}
-.ss-app [data-fx=tremolo] {--ss-fx-color:var(--ss-color-5)}
-.ss-app [data-fx=flanger] {--ss-fx-color:var(--ss-color-3)}
-.ss-app [data-fx=rotary] {--ss-fx-color:var(--ss-color-1)}
-.ss-app [data-fx=bitcrush] {--ss-fx-color:var(--ss-color-6)}
-.ss-app [data-fx=softclip] {--ss-fx-color:var(--ss-color-3)}
-.ss-app [data-fx=eq3] {--ss-fx-color:var(--ss-color-5)}
-.ss-app [data-fx=width] {--ss-fx-color:var(--ss-color-2)}
-.ss-app [data-fx=cabinet] {--ss-fx-color:var(--ss-color-1)}
-.ss-app [data-fx=tape] {--ss-fx-color:var(--ss-color-3)}
-.ss-app [data-fx=autopan] {--ss-fx-color:var(--ss-color-4)}
-.ss-app [data-fx=ringmod] {--ss-fx-color:var(--ss-color-0)}
-.ss-app [data-fx=shimmer] {--ss-fx-color:var(--ss-color-7)}
-.ss-app [data-fx=pingpong] {--ss-fx-color:var(--ss-color-2)}
-.ss-app [data-fx=wavefold] {--ss-fx-color:var(--ss-color-0)}
-.ss-app [data-fx=formant] {--ss-fx-color:var(--ss-color-6)}
-.ss-app [data-fx=resonator] {--ss-fx-color:var(--ss-color-5)}
-.ss-app [data-fx=autofilter] {--ss-fx-color:var(--ss-color-1)}
-.ss-fx-slot header {display:flex;align-items:center;gap:6px;margin-bottom:8px}
-.ss-fx-slot header select {flex:1;min-width:0;font-size:11px!important;padding:4px 6px!important}
-.ss-fx-slot header button {width:26px;height:26px;padding:0;font-size:13px;line-height:1;color:var(--ss-muted)}
-.ss-fx-slot header button[data-fx-move]:hover:not(:disabled) {color:var(--ss-accent)}
-.ss-fx-slot header button[data-fx-remove]:hover:not(:disabled) {color:var(--ss-danger,var(--ss-hot))}
-.ss-fx-params {display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px 8px}
-.ss-fx-params .ss-parameter {padding:6px 8px;border:1px solid var(--ss-border);border-radius:7px;background:color-mix(in srgb,var(--ss-card-color) 80%,var(--ss-well-color))}
-.ss-fx-params .ss-parameter output {font:11px ui-monospace,monospace;font-family:var(--vd-mat-mono-font,ui-monospace,monospace);color:var(--ss-text)}
-.ss-fx-actions {display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
-.ss-fx-actions .ss-fx-add {flex:1 1 150px;width:auto}
-.ss-fx-preset {flex:1 1 160px;min-width:0;font-size:11px!important}
-.ss-fx-add {width:100%;border:1px dashed var(--ss-border)!important;font-size:11px!important;color:var(--ss-muted)}
-.ss-fx-add:hover {color:var(--ss-accent);border-color:var(--ss-accent)!important}
-.ss-tour {position:absolute;left:50%;bottom:74px;transform:translateX(-50%);z-index:14;max-width:min(440px,90vw)}
-.ss-tour-card {background:var(--ss-card);border:1px solid var(--ss-accent);border-radius:var(--ss-card-radius);padding:14px 16px;box-shadow:var(--vd-mat-card-shadow,0 16px 40px #0006)}
-.ss-tour-step {font:10px ui-monospace,monospace;font-family:var(--vd-mat-mono-font,ui-monospace,monospace);color:var(--ss-muted);letter-spacing:1px}
-.ss-tour-card p {margin:8px 0 12px;font-size:12px;line-height:1.6;color:var(--ss-text)}
-.ss-tour-actions {display:flex;gap:8px;align-items:center}
-.ss-tour-actions button {font-size:11px;min-height:30px;padding:4px 12px}
-.ss-tour-actions button[data-action=tourSkip] {margin-left:auto;border:1px solid var(--ss-border);color:var(--ss-muted)}
-/* On a wide desktop the arrangement keeps the full width of the workbench and
-   the piano roll sits next to the sound workbench below it. The timeline must
-   never be squeezed into a narrow column, because clips outside the visible
-   strip cannot be reached at all. Both the height of the lower band and the
-   width of the sound column are user sizes, so the row keeps the space the
-   user gave it instead of clamping the panels into an unusable strip. */
-.ss-wide .ss-editor-host {display:grid;grid-template-columns:minmax(0,1fr) 6px var(--ss-panel-width,360px);grid-template-rows:auto minmax(120px,1fr) 9px var(--ss-workbench-height,290px)}
-.ss-wide .ss-workbench-tabs {grid-area:1/1/2/4}
-.ss-wide .ss-arrangement {grid-area:2/1/3/4}
-.ss-wide .ss-workbench-grip {grid-area:3/1/4/4;display:block;height:auto;min-height:0}
-.ss-wide .ss-note-editor,.ss-wide .ss-performance-workbench {grid-area:4/1/5/2;min-width:0;max-height:none}
-.ss-wide .ss-splitter-panel {grid-area:4/2/5/3}
-.ss-wide .ss-sound-workbench {grid-area:4/3/5/4;width:auto;border-left:1px solid var(--ss-line);border-top:0;max-height:none}
-.ss-wide .ss-workbench-tabs [data-work-tab=sound] {display:none}
-.ss-strudel-workbench {flex:0 1 var(--ss-workbench-height);min-height:100px;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
-.ss-wide .ss-strudel-workbench {grid-area:4/1/5/2;min-width:0;max-height:none}
-.ss-strudel-tools {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
-.ss-strudel-tools select {width:auto;flex:0 1 180px}
-.ss-strudel-tools button {border-color:var(--ss-border);background:var(--ss-field)}
-.ss-strudel-tools a {color:var(--ss-accent);font-size:12px}
-.ss-strudel-tools [data-strudel-run] {color:var(--ss-accent)}
-.ss-strudel-workbench p {margin:0;color:var(--ss-muted);font-size:12px}
-.ss-strudel-workbench textarea {flex:1;min-height:100px;resize:vertical;width:100%;padding:10px;background:var(--ss-well-color);color:var(--ss-text);border:1px solid var(--ss-border);border-radius:5px;font:13px/1.5 monospace;tab-size:2}
-.ss-strudel-workbench textarea:focus-visible {outline:2px solid var(--ss-accent);outline-offset:1px}
-.ss-strudel-workbench output {white-space:pre-wrap;overflow-wrap:anywhere}
-.ss-strudel-workbench [data-strudel-state=error] {color:var(--ss-danger)}
-.ss-strudel-workbench iframe {width:100%;height:40px;flex:none;border:0}
-/* Master strip: the project wide mix controls live in the transport area, so
-   they can be reached without opening the sound panel. */
-.ss-master-toggle {flex-shrink:0;border:1px solid var(--ss-border);font-size:11px;padding:4px 12px;color:var(--ss-muted);white-space:nowrap}
-.ss-app .ss-master-toggle[aria-expanded=true] {color:var(--vd-mat-selected-text,var(--ss-accent));border-color:var(--vd-mat-btn-border,color-mix(in srgb,var(--ss-accent) 55%,transparent));background:var(--vd-mat-selected,color-mix(in srgb,var(--ss-accent) 12%,transparent));box-shadow:var(--vd-mat-selected-edge,none);--ss-hover-bg:var(--vd-mat-selected,color-mix(in srgb,var(--ss-accent) 12%,transparent))}
-.ss-master-panel {flex-shrink:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 22px;align-items:start;padding:10px 14px;border-bottom:1px solid var(--ss-line);background:var(--ss-bar);box-shadow:var(--ss-bar-edge)}
-.ss-master-panel[hidden] {display:none}
-.ss-master-group {min-width:0}
-.ss-master-group h4 {font-size:10px;letter-spacing:var(--vd-mat-label-tracking,1px);text-transform:var(--vd-mat-label-transform,uppercase);font-family:var(--vd-mat-label-font,inherit);color:var(--vd-mat-label-color,var(--ss-muted));margin:0 0 6px;display:flex;align-items:center;gap:6px}
-.ss-master-group h4::before {content:'';width:7px;height:7px;border-radius:2px;flex:none;background:var(--ss-group-color,var(--ss-accent))}
-.ss-master-group:nth-child(1) {--ss-group-color:var(--ss-color-0)}
-.ss-master-group:nth-child(2) {--ss-group-color:var(--ss-color-1)}
-.ss-master-group:nth-child(3) {--ss-group-color:var(--ss-color-2)}
-.ss-master-group:nth-child(4) {--ss-group-color:var(--ss-color-4)}
-.ss-master-fields {display:grid;grid-template-columns:repeat(var(--ss-master-cols,2),minmax(0,1fr));gap:6px 10px}
-.ss-master-fields .ss-parameter {gap:2px;padding:6px 8px;border-radius:8px}
-.ss-master-fields .ss-parameter span {font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ss-master-fields .ss-parameter input {width:100%!important}
-.ss-master-fields .ss-parameter output {font:11px ui-monospace,monospace;font-family:var(--vd-mat-mono-font,ui-monospace,monospace)}
-.ss-master-select select {width:100%}
-@container (max-width:1000px){.ss-master-panel{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@container (max-width:620px){.ss-master-panel{grid-template-columns:minmax(0,1fr)}}
-@container (max-width:1000px){.ss-analyser {width:110px;height:26px}.ss-tour {bottom:60px}}
-@container (max-width:760px){.ss-analyser {display:none}.ss-fx-params {grid-template-columns:repeat(2,minmax(0,1fr))}.ss-designer-actions {flex-wrap:wrap}}
-/* Programmable synth designer: while it is open, the sound panel becomes a
-   full instrument editor. The groups reuse the effect rack card look and the
-   parameter grid, and group headings take the section colour spectrum. */
-.ss-design-open {width:100%;margin:0 0 12px;border:1px dashed var(--ss-border)!important;font-size:11px!important;color:var(--ss-muted)}
-.ss-design-open:hover {color:var(--ss-accent);border-color:var(--ss-accent)!important}
-.ss-edit {color:var(--ss-muted);font-size:13px;line-height:1;padding:4px 5px!important;width:auto!important}
-.ss-edit:hover {color:var(--ss-accent)}
-.ss-designer {display:flex;flex-direction:column;gap:10px;min-width:0}
-.ss-designer-head {display:flex;align-items:center;gap:8px}
-.ss-designer-head h3 {margin:0;flex:none}
-.ss-designer-head input {flex:1;min-width:0}
-.ss-designer-source {color:var(--ss-muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ss-designer-group {border:1px solid var(--ss-card-border);border-radius:var(--ss-card-radius);background:var(--ss-card);padding:8px 10px 10px}
-.ss-designer-group h4 {margin:0 0 8px;font-size:10px;letter-spacing:var(--vd-mat-label-tracking,1px);text-transform:var(--vd-mat-label-transform,uppercase);font-family:var(--vd-mat-label-font,inherit);color:var(--vd-mat-label-color,var(--ss-muted))}
-.ss-designer .ss-designer-group:nth-child(1) h4::before {content:'';display:inline-block;width:6px;height:6px;border-radius:2px;margin-right:6px;background:var(--ss-color-0);vertical-align:middle}
-.ss-designer .ss-designer-group:nth-child(2) h4::before {content:'';display:inline-block;width:6px;height:6px;border-radius:2px;margin-right:6px;background:var(--ss-color-1);vertical-align:middle}
-.ss-designer .ss-designer-group:nth-child(3) h4::before {content:'';display:inline-block;width:6px;height:6px;border-radius:2px;margin-right:6px;background:var(--ss-color-2);vertical-align:middle}
-.ss-designer .ss-designer-group:nth-child(4) h4::before {content:'';display:inline-block;width:6px;height:6px;border-radius:2px;margin-right:6px;background:var(--ss-color-3);vertical-align:middle}
-.ss-designer .ss-designer-group:nth-child(5) h4::before {content:'';display:inline-block;width:6px;height:6px;border-radius:2px;margin-right:6px;background:var(--ss-color-4);vertical-align:middle}
-.ss-designer .ss-designer-group:nth-child(6) h4::before {content:'';display:inline-block;width:6px;height:6px;border-radius:2px;margin-right:6px;background:var(--ss-color-5);vertical-align:middle}
-.ss-designer .ss-designer-group:nth-child(7) h4::before {content:'';display:inline-block;width:6px;height:6px;border-radius:2px;margin-right:6px;background:var(--ss-color-6);vertical-align:middle}
-.ss-designer .ss-param-grid {grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px 8px;margin-bottom:0}
-.ss-designer-field select {color:var(--ss-text)}
-.ss-designer-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
-.ss-designer-actions button {font-size:11px;min-height:30px;padding:4px 12px;flex:1 1 auto}
-.ss-designer-actions button[data-designer-action=close] {margin-left:auto;border:1px solid var(--ss-border);color:var(--ss-muted)}
-.ss-designer .ss-mini-keys {margin:2px 0}
+    /* signal */
+    --ss-accent: #86f3df;
+    --ss-accent-ink: #04231e;
+    --ss-accent-text: #9bf9e8;
+    --ss-glow: rgba(134, 243, 223, .5);
+    --ss-red: #ff6355;
+    --ss-amber: #ffb454;
+    --ss-green: #7dea9c;
+
+    /* keys */
+    --ss-key-face: #33383e;
+    --ss-key-ink: #e6eaee;
+    --ss-key-ink-shadow: 0 -1px 0 rgba(0, 0, 0, .65);
+    --ss-key-red: #ff7a70;
+    --ss-key-wash: var(--ss-accent);
+    --ss-seg-on: rgba(0, 0, 0, .55);
+
+    /* knobs and faders */
+    --ss-arc-track: rgba(0, 0, 0, .55);
+    --ss-arc-lip: rgba(255, 255, 255, .07);
+    --ss-knob-ring: none;
+
+    /* display glass */
+    --ss-glass: radial-gradient(120% 90% at 50% 100%, #0a1c19, #05110f 70%);
+    --ss-lcd: #8ff5e2;
+    --ss-lcd-dim: #66a096;
+    --ss-grid: rgba(143, 245, 226, .09);
+
+    /* dark working decks (timeline, pattern grids) */
+
+    /* track colours */
+    --ss-color-0: #5fd3a8;
+    --ss-color-1: #f0a95b;
+    --ss-color-2: #8f9bf5;
+    --ss-color-3: #e98ab5;
+    --ss-color-4: #62c3e6;
+    --ss-color-5: #c3e05c;
+    --ss-color-6: #bd93ff;
+    --ss-color-7: #ff9f70;
+
+    /* sprites */
+    --ss-spr-knob-l: url('../img/synth-studio/graphite/knob-l.webp');
+    --ss-spr-knob-l-ptr: url('../img/synth-studio/graphite/knob-l-ptr.webp');
+    --ss-spr-knob-m: url('../img/synth-studio/graphite/knob-m.webp');
+    --ss-spr-knob-m-ptr: url('../img/synth-studio/graphite/knob-m-ptr.webp');
+    --ss-spr-knob-s: url('../img/synth-studio/graphite/knob-s.webp');
+    --ss-spr-knob-s-ptr: url('../img/synth-studio/graphite/knob-s-ptr.webp');
+    --ss-spr-fader-v: url('../img/synth-studio/graphite/fader-v.webp');
+    --ss-spr-fader-h: url('../img/synth-studio/graphite/fader-h.webp');
+    --ss-spr-key-up: url('../img/synth-studio/graphite/key-up.webp');
+    --ss-spr-key-down: url('../img/synth-studio/graphite/key-down.webp');
+    --ss-spr-key-lit: url('../img/synth-studio/graphite/key-lit.webp');
+    --ss-spr-pad-up: url('../img/synth-studio/graphite/pad-up.webp');
+    --ss-spr-pad-lit: url('../img/synth-studio/graphite/pad-lit.webp');
+    --ss-spr-wkey-up: url('../img/synth-studio/graphite/wkey-up.webp');
+    --ss-spr-wkey-down: url('../img/synth-studio/graphite/wkey-down.webp');
+    --ss-spr-bkey-up: url('../img/synth-studio/graphite/bkey-up.webp');
+    --ss-spr-bkey-down: url('../img/synth-studio/graphite/bkey-down.webp');
+    --ss-spr-screw: url('../img/synth-studio/graphite/screw.webp');
+    --ss-spr-plate: url('../img/synth-studio/graphite/plate.webp');
+    --ss-spr-cheek: none;
+}
+
+/* ================================================================== walnut */
+.ss-app[data-finish=walnut] {
+    --ss-cheek: 18px;
+    --ss-bg: #070605;
+    --ss-plate: #1b1918;
+    --ss-plate-hi: rgba(255, 238, 214, .11);
+    --ss-plate-lo: rgba(0, 0, 0, .65);
+    --ss-sheen: linear-gradient(180deg, rgba(255, 236, 210, .05), rgba(255, 236, 210, .008) 38%, rgba(0, 0, 0, .12));
+    --ss-console-sheen: linear-gradient(180deg, rgba(255, 236, 210, .085), rgba(255, 236, 210, .015) 45%, rgba(0, 0, 0, .22));
+    --ss-rail: #151312;
+    --ss-well: #0d0c0b;
+    --ss-well-hi: rgba(255, 236, 210, .08);
+    --ss-line: rgba(243, 230, 200, .1);
+    --ss-ink: #f3ebdc;
+    --ss-ink-soft: #bfb4a2;
+    --ss-ink-faint: #968c7d;
+    --ss-engrave: 0 -1px 0 rgba(0, 0, 0, .8);
+    --ss-accent: #ffb454;
+    --ss-accent-ink: #2a1600;
+    --ss-accent-text: #ffc778;
+    --ss-glow: rgba(255, 180, 84, .5);
+    --ss-amber: #ffd27a;
+    --ss-key-face: #2a2523;
+    --ss-key-ink: #efe6d4;
+    --ss-key-ink-shadow: 0 -1px 0 rgba(0, 0, 0, .7);
+    --ss-seg-on: rgba(0, 0, 0, .6);
+    --ss-arc-track: rgba(0, 0, 0, .65);
+    --ss-arc-lip: rgba(255, 236, 210, .09);
+    /* black bakelite on a black plate: a warm ring under the skirt separates the two */
+    --ss-knob-ring: radial-gradient(closest-side, rgba(233, 205, 150, .28) 0 76%, rgba(233, 205, 150, .12) 87%, rgba(233, 205, 150, 0) 100%);
+    --ss-glass: radial-gradient(120% 90% at 50% 100%, #211206, #120902 70%);
+    --ss-lcd: #ffc372;
+    --ss-lcd-dim: #b08247;
+    --ss-grid: rgba(255, 195, 114, .09);
+    --ss-spr-knob-l: url('../img/synth-studio/walnut/knob-l.webp');
+    --ss-spr-knob-l-ptr: url('../img/synth-studio/walnut/knob-l-ptr.webp');
+    --ss-spr-knob-m: url('../img/synth-studio/walnut/knob-m.webp');
+    --ss-spr-knob-m-ptr: url('../img/synth-studio/walnut/knob-m-ptr.webp');
+    --ss-spr-knob-s: url('../img/synth-studio/walnut/knob-s.webp');
+    --ss-spr-knob-s-ptr: url('../img/synth-studio/walnut/knob-s-ptr.webp');
+    --ss-spr-fader-v: url('../img/synth-studio/walnut/fader-v.webp');
+    --ss-spr-fader-h: url('../img/synth-studio/walnut/fader-h.webp');
+    --ss-spr-key-up: url('../img/synth-studio/walnut/key-up.webp');
+    --ss-spr-key-down: url('../img/synth-studio/walnut/key-down.webp');
+    --ss-spr-key-lit: url('../img/synth-studio/walnut/key-lit.webp');
+    --ss-spr-pad-up: url('../img/synth-studio/walnut/pad-up.webp');
+    --ss-spr-pad-lit: url('../img/synth-studio/walnut/pad-lit.webp');
+    --ss-spr-wkey-up: url('../img/synth-studio/walnut/wkey-up.webp');
+    --ss-spr-wkey-down: url('../img/synth-studio/walnut/wkey-down.webp');
+    --ss-spr-bkey-up: url('../img/synth-studio/walnut/bkey-up.webp');
+    --ss-spr-bkey-down: url('../img/synth-studio/walnut/bkey-down.webp');
+    --ss-spr-screw: url('../img/synth-studio/walnut/screw.webp');
+    --ss-spr-plate: url('../img/synth-studio/walnut/plate.webp');
+    --ss-spr-cheek: url('../img/synth-studio/walnut/cheek.webp');
+}
+
+/* ================================================================== silver */
+.ss-app[data-finish=silver] {
+    --ss-bg: #6f7175;
+    --ss-plate: #c9cacb;
+    --ss-plate-hi: rgba(255, 255, 255, .85);
+    --ss-plate-lo: rgba(40, 44, 50, .38);
+    --ss-sheen: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .06) 40%, rgba(20, 24, 30, .07));
+    --ss-console-sheen: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .08) 45%, rgba(20, 24, 30, .12));
+    --ss-rail: #bcbec0;
+    --ss-well: #adafb2;
+    --ss-well-hi: rgba(255, 255, 255, .8);
+    --ss-line: rgba(20, 26, 34, .16);
+    --ss-ink: #16191d;
+    --ss-ink-soft: #2f353d;
+    --ss-ink-faint: #474e57;
+    --ss-engrave: 0 1px 0 rgba(255, 255, 255, .65);
+    --ss-accent: #17796b;
+    --ss-accent-ink: #ffffff;
+    --ss-accent-text: #07453c;
+    --ss-glow: rgba(23, 121, 107, .45);
+    --ss-red: #c9362b;
+    --ss-amber: #a86200;
+    --ss-green: #1f8a4c;
+    --ss-key-face: #d9d8d4;
+    --ss-key-ink: #1d2126;
+    --ss-key-ink-shadow: 0 1px 0 rgba(255, 255, 255, .7);
+    --ss-key-red: #9c1f18;
+    /* the accent is dark for lettering on plates, a lit piano key wants the bright one */
+    --ss-key-wash: #2fc3ab;
+    --ss-seg-on: rgba(255, 255, 255, .4);
+    --ss-arc-track: rgba(30, 36, 44, .26);
+    --ss-arc-lip: rgba(255, 255, 255, .7);
+    --ss-glass: radial-gradient(120% 90% at 50% 100%, #262c33, #191d22 70%);
+    --ss-lcd: #e4f6ff;
+    --ss-lcd-dim: #97a9b7;
+    --ss-grid: rgba(214, 242, 255, .09);
+    --ss-spr-knob-l: url('../img/synth-studio/silver/knob-l.webp');
+    --ss-spr-knob-l-ptr: url('../img/synth-studio/silver/knob-l-ptr.webp');
+    --ss-spr-knob-m: url('../img/synth-studio/silver/knob-m.webp');
+    --ss-spr-knob-m-ptr: url('../img/synth-studio/silver/knob-m-ptr.webp');
+    --ss-spr-knob-s: url('../img/synth-studio/silver/knob-s.webp');
+    --ss-spr-knob-s-ptr: url('../img/synth-studio/silver/knob-s-ptr.webp');
+    --ss-spr-fader-v: url('../img/synth-studio/silver/fader-v.webp');
+    --ss-spr-fader-h: url('../img/synth-studio/silver/fader-h.webp');
+    --ss-spr-key-up: url('../img/synth-studio/silver/key-up.webp');
+    --ss-spr-key-down: url('../img/synth-studio/silver/key-down.webp');
+    --ss-spr-key-lit: url('../img/synth-studio/silver/key-lit.webp');
+    --ss-spr-pad-up: url('../img/synth-studio/silver/pad-up.webp');
+    --ss-spr-pad-lit: url('../img/synth-studio/silver/pad-lit.webp');
+    --ss-spr-wkey-up: url('../img/synth-studio/silver/wkey-up.webp');
+    --ss-spr-wkey-down: url('../img/synth-studio/silver/wkey-down.webp');
+    --ss-spr-bkey-up: url('../img/synth-studio/silver/bkey-up.webp');
+    --ss-spr-bkey-down: url('../img/synth-studio/silver/bkey-down.webp');
+    --ss-spr-screw: url('../img/synth-studio/silver/screw.webp');
+    --ss-spr-plate: url('../img/synth-studio/silver/plate.webp');
+}
+
+/* ================================================================== aliases for the names device CSS and canvas code still read */
+.ss-app {
+    /* plate texture, ready for `background: var(--ss-sheen), var(--ss-tex)` */
+    --ss-veil: color-mix(in srgb, var(--ss-plate) 68%, transparent);
+    --ss-tex: linear-gradient(var(--ss-veil), var(--ss-veil)), var(--ss-spr-plate) 0 0 / 176px 176px, var(--ss-plate);
+
+    --ss-text: var(--ss-ink);
+    --ss-muted: var(--ss-ink-soft);
+    --ss-border: var(--ss-line);
+    --ss-panel: var(--ss-plate);
+    --ss-card: var(--ss-sheen), var(--ss-plate);
+    --ss-card-color: var(--ss-plate);
+    --ss-card-border: var(--ss-plate-lo);
+    --ss-edge: inset 0 1px 0 var(--ss-plate-hi), inset 0 -1px 0 var(--ss-plate-lo), 0 3px 8px rgba(0, 0, 0, .42);
+    --ss-rim: color-mix(in srgb, var(--ss-plate-hi) 60%, transparent);
+    --ss-cut: var(--ss-plate-lo);
+    --ss-nest: color-mix(in srgb, var(--ss-well) 45%, transparent);
+    --ss-hover: color-mix(in srgb, var(--ss-ink) 6%, transparent);
+    --ss-hover-bg: color-mix(in srgb, var(--ss-ink) 8%, transparent);
+    --ss-well-bg: var(--ss-well);
+    --ss-well-in: inset 0 1px 4px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(0, 0, 0, .28), 0 1px 0 var(--ss-well-hi);
+    --ss-screen: var(--ss-glass);
+    --ss-scope-bg: var(--ss-glass);
+    --ss-phosphor: var(--ss-accent);
+    --ss-phosphor-dim: color-mix(in srgb, var(--ss-accent) 62%, var(--ss-plate));
+    --ss-phosphor-glow: var(--ss-glow);
+    --ss-ghost: color-mix(in srgb, var(--ss-accent) 9%, transparent);
+    --ss-meter: var(--ss-lcd);
+    --ss-danger: var(--ss-red);
+    --ss-label-font: var(--ss-eng-font);
+    --ss-key: linear-gradient(180deg, color-mix(in srgb, var(--ss-key-face) 80%, #fff), var(--ss-key-face) 16%, color-mix(in srgb, var(--ss-key-face) 80%, #000));
+    --ss-key-hover: linear-gradient(180deg, color-mix(in srgb, var(--ss-key-face) 72%, #fff), color-mix(in srgb, var(--ss-key-face) 92%, #fff) 16%, color-mix(in srgb, var(--ss-key-face) 84%, #000));
+    --ss-key-sel: linear-gradient(180deg, color-mix(in srgb, var(--ss-key-face) 68%, #000), color-mix(in srgb, var(--ss-key-face) 90%, #000));
+    --ss-key-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -2px 0 rgba(0, 0, 0, .4), 0 2px 4px rgba(0, 0, 0, .55), 0 0 0 1px rgba(0, 0, 0, .45);
+    --ss-key-pressed: inset 0 2px 5px rgba(0, 0, 0, .65), inset 0 0 0 1px color-mix(in srgb, var(--ss-accent) 28%, transparent), 0 1px 0 var(--ss-well-hi);
+    --ss-key-radius: 5px;
+    --ss-primary-grad: linear-gradient(180deg, color-mix(in srgb, var(--ss-accent) 60%, #fff), var(--ss-accent) 30%, color-mix(in srgb, var(--ss-accent) 76%, #000));
+    --ss-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -2px 0 rgba(0, 0, 0, .3), 0 2px 5px rgba(0, 0, 0, .5), 0 0 10px color-mix(in srgb, var(--ss-accent) 24%, transparent);
+    --ss-screws:
+        radial-gradient(circle at 8px 8px, rgba(255, 255, 255, .14) 0 1.2px, #121519 1.5px 3px, rgba(0, 0, 0, .75) 3.4px, transparent 4px),
+        radial-gradient(circle at calc(100% - 8px) 8px, rgba(255, 255, 255, .14) 0 1.2px, #121519 1.5px 3px, rgba(0, 0, 0, .75) 3.4px, transparent 4px),
+        radial-gradient(circle at 8px calc(100% - 8px), rgba(255, 255, 255, .12) 0 1.2px, #121519 1.5px 3px, rgba(0, 0, 0, .75) 3.4px, transparent 4px),
+        radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), rgba(255, 255, 255, .12) 0 1.2px, #121519 1.5px 3px, rgba(0, 0, 0, .75) 3.4px, transparent 4px);
+    --vd-mat-card-radius: var(--ss-radius);
+}
+
+/* Devices that have not moved to the kit yet paint text for dark panels and use --ss-glass as a sheen
+   over --ss-panel. A device root leaves this shim by setting data-kit. */
+.ss-app :where(.ss-rb338-workbench, .ss-tk-workbench, .ss-sd-workbench, .ss-rs-workbench):not([data-kit]) {
+    --ss-glass: linear-gradient(180deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .012));
+    --ss-screen: radial-gradient(130% 80% at 50% -10%, #0d242b 0%, #060f14 55%, #020609 100%);
+    --ss-scope-bg: radial-gradient(120% 90% at 50% 0%, #071319 0%, #03080c 60%, #010407 100%);
+}
+.ss-app[data-finish=silver] :where(.ss-rb338-workbench, .ss-tk-workbench, .ss-sd-workbench, .ss-rs-workbench):not([data-kit]) {
+    color-scheme: dark;
+    color: var(--ss-ink);
+    background: #16191d;
+    --ss-ink: #e1e6eb; --ss-ink-soft: #a9b3bc; --ss-ink-faint: #8a96a1; --ss-text: #e1e6eb; --ss-muted: #a9b3bc;
+    --ss-bg: #15171a; --ss-plate: #24282d; --ss-panel: #24282d; --ss-card: #21252b; --ss-card-color: #21252b;
+    --ss-card-border: rgba(0, 0, 0, .68); --ss-border: rgba(255, 255, 255, .09); --ss-line: rgba(0, 0, 0, .6);
+    --ss-plate-hi: rgba(255, 255, 255, .11); --ss-rim: rgba(255, 255, 255, .07); --ss-cut: rgba(0, 0, 0, .6);
+    --ss-well: #0b0e11; --ss-well-bg: #0b0e11; --ss-well-hi: rgba(255, 255, 255, .08);
+    --ss-accent: #86f3df; --ss-phosphor: #86f3df; --ss-phosphor-dim: #58a99d; --ss-phosphor-glow: rgba(134, 243, 223, .5);
+    --ss-glow: rgba(134, 243, 223, .5); --ss-red: #ff6355; --ss-amber: #ffb454; --ss-green: #7dea9c;
+    --ss-key: linear-gradient(180deg, #495059 0%, #32373e 14%, #272c32 62%, #1d2126 100%);
+    --ss-key-hover: linear-gradient(180deg, #555d67 0%, #3b414a 16%, #2f353c 62%, #24292f 100%);
+    --ss-key-sel: linear-gradient(180deg, #21252a 0%, #2a2f36 55%, #30363e 100%);
+    --ss-primary-grad: linear-gradient(180deg, #b8faed 0%, #86f0db 18%, #63d2bc 70%, #44b19b 100%);
+}
+
+/* ================================================================== base */
+.ss-app {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    outline: none;
+    color: var(--ss-ink);
+    color-scheme: dark;
+    background: var(--ss-bg);
+    font: 400 12px/1.25 var(--ss-font);
+    -webkit-font-smoothing: antialiased;
+}
+.ss-app[data-finish=silver] { color-scheme: light; }
+.vd-window[data-app-id="synth-studio"] > .vd-window-content { background: #0b0c0e; }
+.ss-app, .ss-app * { box-sizing: border-box; scrollbar-width: auto; scrollbar-color: auto; }
+/* one slim scrollbar without arrow keys for every scroll area; a dark deck sets --ss-scroll-thumb */
+.ss-app { --ss-scroll-thumb: color-mix(in srgb, var(--ss-ink) 28%, transparent); }
+.ss-app ::-webkit-scrollbar { width: 10px; height: 10px; }
+.ss-app ::-webkit-scrollbar-track { background: transparent; }
+.ss-app ::-webkit-scrollbar-corner { background: transparent; }
+.ss-app ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.ss-app ::-webkit-scrollbar-thumb { min-width: 28px; min-height: 28px; border: 2px solid transparent; border-radius: 5px; background: var(--ss-scroll-thumb) padding-box; }
+.ss-app ::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--ss-scroll-thumb) 60%, var(--ss-accent)); }
+@supports not selector(::-webkit-scrollbar) {
+    .ss-app, .ss-app * { scrollbar-width: thin; scrollbar-color: var(--ss-scroll-thumb) transparent; }
+}
+.ss-app [hidden] { display: none !important; }
+
+/* native controls: neutral, so that neither the browser nor a desktop theme shows through */
+:where(.ss-app) button, :where(.ss-app) input, :where(.ss-app) select, :where(.ss-app) textarea { margin: 0; font: inherit; color: inherit; letter-spacing: normal; text-transform: none; }
+:where(.ss-app) button { min-height: 28px; padding: 4px 7px; border: 1px solid transparent; border-radius: 5px; background: transparent; box-shadow: none; text-shadow: none; line-height: 1.2; cursor: pointer; }
+:where(.ss-app) button:hover:not(:disabled) { background: var(--ss-hover-bg); }
+:where(.ss-app) input:where(:not([type=range], [type=checkbox], [type=radio])), :where(.ss-app) select, :where(.ss-app) textarea {
+    min-width: 0; max-width: 100%; padding: 5px 7px; border: 0; border-radius: 6px; background: var(--ss-well);
+    box-shadow: var(--ss-well-in);
+}
+:where(.ss-app) select option, :where(.ss-app) select optgroup { background: var(--ss-plate); color: var(--ss-ink); }
+:where(.ss-app) input[type=range] { width: 100%; min-width: 0; height: 24px; accent-color: var(--ss-accent); cursor: pointer; }
+:where(.ss-app) input[type=checkbox], :where(.ss-app) input[type=radio] { accent-color: var(--ss-accent); }
+:where(.ss-app) button:disabled, :where(.ss-app) input:disabled, :where(.ss-app) select:disabled, :where(.ss-app) textarea:disabled { opacity: .42; cursor: default; }
+:where(.ss-app) [aria-disabled=true] { opacity: .42; cursor: default; }
+:where(.ss-app) input[readonly], :where(.ss-app) textarea[readonly] { color: var(--ss-ink-soft); cursor: default; }
+.ss-app :is(button, a, input, select, textarea, summary, canvas, [tabindex]):focus-visible { outline: 2px solid var(--ss-accent); outline-offset: 2px; }
+.ss-app .ss-icon { width: 16px; height: 16px; vertical-align: middle; }
+.ss-app .ss-ico { flex: none; vertical-align: middle; pointer-events: none; }
+
+/* ================================================================== lettering */
+.ss-app .ss-eng { font: 600 11px/13px var(--ss-eng-font); letter-spacing: .08em; text-transform: uppercase; color: var(--ss-ink-soft); text-shadow: var(--ss-engrave); white-space: nowrap; }
+.ss-app .ss-val { font: 500 11px/14px var(--ss-mono-font); font-variant-numeric: tabular-nums; color: var(--ss-ink); white-space: nowrap; min-width: 6ch; text-align: center; }
+
+/* ================================================================== plates */
+.ss-app .ss-plate {
+    position: relative; min-width: 0; padding: 8px 10px; border-radius: var(--ss-radius);
+    background: var(--ss-sheen), var(--ss-tex);
+    box-shadow: inset 0 1px 0 var(--ss-plate-hi), inset 0 -1px 0 var(--ss-plate-lo), inset 1px 0 0 rgba(255, 255, 255, .025), inset -1px 0 0 rgba(0, 0, 0, .22), 0 2px 3px rgba(0, 0, 0, .45);
+}
+.ss-app .ss-plate:where(.is-rack) { padding-inline: 26px; }
+/* four screws from one 80x16 strip: a 16 px wide column crops one frame per layer */
+.ss-app .ss-plate:where(.is-rack)::before, .ss-app .ss-plate:where(.is-rack)::after {
+    content: ''; position: absolute; top: 5px; bottom: 5px; width: 16px; pointer-events: none;
+    background: var(--ss-spr-screw) 0 0 / 80px 16px no-repeat, var(--ss-spr-screw) -32px 100% / 80px 16px no-repeat;
+}
+.ss-app .ss-plate:where(.is-rack)::before { left: 5px; }
+.ss-app .ss-plate:where(.is-rack)::after { right: 5px; background-position: -16px 0, -48px 100%; }
+.ss-app .ss-plate-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 18px; margin-bottom: 6px; padding: 0 2px; }
+.ss-app .ss-plate-head :where(h2, h3, h4) { margin: 0; min-width: 0; overflow: clip; overflow-clip-margin: 10px; text-overflow: ellipsis; white-space: nowrap; font: 600 12px/14px var(--ss-eng-font); letter-spacing: .08em; text-transform: uppercase; color: var(--ss-ink); text-shadow: var(--ss-engrave); }
+.ss-app .ss-plate-note { font-size: 10.5px; color: var(--ss-ink-faint); white-space: nowrap; }
+
+/* ================================================================== display glass and value LCD */
+.ss-app .ss-glass, .ss-app .ss-lcd {
+    position: relative; overflow: hidden; border-radius: 6px; color: var(--ss-lcd);
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, .85), 0 0 0 1px rgba(0, 0, 0, .75), 0 1px 0 1px var(--ss-well-hi);
+}
+.ss-app .ss-glass {
+    background:
+        repeating-linear-gradient(180deg, transparent 0 23px, var(--ss-grid) 23px 24px),
+        repeating-linear-gradient(90deg, transparent 0 31px, var(--ss-grid) 31px 32px),
+        var(--ss-glass);
+}
+.ss-app .ss-glass::after {
+    content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
+    background: linear-gradient(177deg, rgba(255, 255, 255, .085), rgba(255, 255, 255, .028) 34%, rgba(255, 255, 255, 0) 35%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .035);
+}
+.ss-app .ss-glass > :where(canvas, svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ss-app .ss-lcd {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 24px; padding: 3px 9px;
+    background: var(--ss-glass); font: 500 12px/1.25 var(--ss-mono-font); font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-shadow: 0 0 8px color-mix(in srgb, var(--ss-lcd) 45%, transparent);
+}
+.ss-app .ss-glass :where(small), .ss-app .ss-lcd :where(small) { font-size: 10.5px; color: var(--ss-lcd-dim); }
+
+/* ================================================================== keys */
+.ss-app .ss-key {
+    position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
+    height: 32px; min-width: 32px; min-height: 0; padding: 0 11px; border: 0; border-radius: 6px; background: none;
+    color: var(--ss-key-ink); font: 500 12px/1 var(--ss-font); text-shadow: var(--ss-key-ink-shadow); white-space: nowrap; cursor: pointer;
+}
+.ss-app .ss-key:hover:not(:disabled) { background: none; }
+.ss-app .ss-key::before {
+    content: ''; position: absolute; z-index: -1; inset: -6px; border-style: solid; border-width: 16.5px;
+    border-image: var(--ss-spr-key-up) 44 fill stretch; pointer-events: none;
+}
+.ss-app .ss-key:where(:hover:not(:disabled))::before { filter: brightness(1.28); }
+.ss-app[data-finish=silver] .ss-key:where(:hover:not(:disabled))::before { filter: brightness(1.05); }
+.ss-app .ss-key:where(:active:not(:disabled)) { padding-top: 1px; }
+.ss-app .ss-key:where(:active:not(:disabled))::before { border-image-source: var(--ss-spr-key-down); }
+/* pressed in: down sprite, accent lettering and a light bar */
+.ss-app .ss-key:where([aria-pressed=true], [aria-selected=true], [aria-expanded=true], .is-down) { padding-top: 1px; color: var(--ss-accent-text); text-shadow: none; }
+.ss-app .ss-key:where([aria-pressed=true], [aria-selected=true], [aria-expanded=true], .is-down)::before { border-image-source: var(--ss-spr-key-down); }
+.ss-app .ss-key:where([aria-pressed=true], [aria-selected=true], [aria-expanded=true])::after {
+    content: ''; position: absolute; left: 50%; bottom: 3px; width: 16px; height: 2px; margin-left: -8px; border-radius: 1px;
+    background: var(--ss-accent); box-shadow: 0 0 6px 1px var(--ss-glow);
+}
+.ss-app .ss-key:where([aria-pressed=true], [aria-selected=true]) :where(svg) { filter: drop-shadow(0 0 4px var(--ss-glow)); }
+.ss-app[data-finish=silver] .ss-key:where([aria-pressed=true], [aria-selected=true]) :where(svg) { filter: none; }
+.ss-app .ss-key:where(.is-icon) { width: 32px; padding: 0; }
+.ss-app .ss-key:where(.is-small) { height: 26px; min-width: 26px; padding: 0 9px; font-size: 11.5px; }
+.ss-app .ss-key:where(.is-small.is-icon) { width: 26px; padding: 0; }
+.ss-app .ss-key:where(.is-small)::before { inset: -5px; border-width: 13.5px; }
+/* mini: looks 22 px high, takes clicks on 24 px */
+.ss-app .ss-key:where(.is-mini) { height: 24px; min-width: 24px; padding: 0 6px; font-size: 11px; font-weight: 600; }
+.ss-app .ss-key:where(.is-mini.is-icon) { width: 24px; padding: 0; }
+.ss-app .ss-key:where(.is-mini)::before { inset: -3px; border-width: 11.5px; }
+.ss-app .ss-key:where(.is-mini)::after { width: 10px; margin-left: -5px; }
+/* lit: the one bright key (play) */
+.ss-app .ss-key:where(.is-primary) { color: #04231e; text-shadow: 0 1px 0 rgba(255, 255, 255, .35); filter: drop-shadow(0 0 7px color-mix(in srgb, var(--ss-accent) 34%, transparent)); }
+.ss-app[data-finish=walnut] .ss-key:where(.is-primary) { color: #2a1600; }
+.ss-app .ss-key:where(.is-primary)::before { border-image-source: var(--ss-spr-key-lit); }
+.ss-app .ss-key:where(.is-primary)::after { display: none; }
+.ss-app .ss-key:where(.is-danger) { color: color-mix(in srgb, var(--ss-key-red) 55%, var(--ss-ink)); }
+.ss-app .ss-key:where(.is-danger:hover:not(:disabled))::before { filter: brightness(1.14); }
+.ss-app .ss-key:where([data-tone=amber]):where([aria-pressed=true], [aria-selected=true]) { color: color-mix(in srgb, var(--ss-amber) 80%, var(--ss-key-ink)); }
+.ss-app[data-finish=silver] .ss-key:where([data-tone=amber]):where([aria-pressed=true], [aria-selected=true]) { color: #5c3600; }
+.ss-app .ss-key:where([data-tone=amber])::after { background: var(--ss-amber); box-shadow: 0 0 6px 1px color-mix(in srgb, var(--ss-amber) 60%, transparent); }
+.ss-app .ss-key:where(.is-danger, [data-tone=red]):where([aria-pressed=true], [aria-selected=true]) { color: color-mix(in srgb, var(--ss-key-red) 55%, var(--ss-ink)); }
+.ss-app .ss-key:where(.is-danger, [data-tone=red])::after { background: var(--ss-red); box-shadow: 0 0 6px 1px color-mix(in srgb, var(--ss-red) 60%, transparent); }
+.ss-app .ss-key:where(.is-danger, [data-tone=red]):where([aria-pressed=true]) :where(svg) { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ss-red) 70%, transparent)); }
+.ss-app .ss-key:where(:disabled) { opacity: .42; filter: none; cursor: default; }
+.ss-app .ss-key:focus-visible { outline-offset: 1px; }
+
+/* ================================================================== segmented switch */
+.ss-app .ss-seg { display: inline-flex; gap: 2px; min-width: 0; padding: 2px; border-radius: 6px; background: var(--ss-well); box-shadow: var(--ss-well-in); }
+.ss-app .ss-seg > button {
+    display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 6px; min-width: 24px; min-height: 0; height: 24px; padding: 0 11px;
+    border: 0; border-radius: 4px; font: 500 12px/1 var(--ss-font); color: var(--ss-ink-soft); white-space: nowrap;
+}
+.ss-app .ss-seg > button:where(:hover:not(:disabled)) { color: var(--ss-ink); background: var(--ss-hover-bg); }
+.ss-app .ss-seg > button:where(:active:not(:disabled)) { background: var(--ss-seg-on); }
+.ss-app .ss-seg > button:where([aria-pressed=true], [aria-selected=true], [aria-checked=true]) {
+    color: var(--ss-accent-text); background: var(--ss-seg-on);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, .45), inset 0 -2px 0 var(--ss-accent), 0 1px 0 var(--ss-well-hi);
+}
+.ss-app .ss-seg > button:focus-visible { outline-offset: -2px; }
+
+/* ================================================================== field, chip, LED */
+.ss-app .ss-field {
+    display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 26px; padding: 0 8px; border: 0; border-radius: 6px;
+    background-color: var(--ss-well); box-shadow: var(--ss-well-in); color: var(--ss-ink); font: 500 11.5px/1 var(--ss-mono-font);
+}
+.ss-app .ss-field:where(:hover:not(:disabled)) { box-shadow: var(--ss-well-in), 0 0 0 1px color-mix(in srgb, var(--ss-accent) 35%, transparent); }
+.ss-app .ss-field > :where(input, select) { flex: 1; width: 100%; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; box-shadow: none; color: inherit; font: inherit; }
+.ss-app .ss-field > :where(svg) { color: var(--ss-ink-faint); }
+.ss-app select.ss-field {
+    appearance: none; padding-right: 22px; cursor: pointer; text-overflow: ellipsis;
+    background-image: linear-gradient(45deg, transparent 50%, var(--ss-ink-faint) 50%), linear-gradient(135deg, var(--ss-ink-faint) 50%, transparent 50%);
+    background-position: calc(100% - 12px) 50%, calc(100% - 8px) 50%; background-size: 4px 4px; background-repeat: no-repeat;
+}
+.ss-app .ss-field:focus-within:where(:not(select, input)) { outline: 2px solid var(--ss-accent); outline-offset: 1px; }
+
+.ss-app .ss-chip {
+    display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 5px; min-height: 0; height: 24px; min-width: 28px; padding: 0 10px; border: 0; border-radius: 12px;
+    font: 500 11px/1 var(--ss-font); color: var(--ss-ink-soft); box-shadow: inset 0 0 0 1px var(--ss-line); white-space: nowrap;
+}
+.ss-app .ss-chip:where(:hover:not(:disabled)) { color: var(--ss-ink); background: var(--ss-hover-bg); }
+.ss-app .ss-chip:where(:active:not(:disabled)) { background: var(--ss-seg-on); }
+.ss-app .ss-chip:where([aria-pressed=true], [aria-selected=true]) {
+    color: var(--ss-accent-text); background: var(--ss-seg-on);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ss-accent) 70%, transparent), 0 0 6px color-mix(in srgb, var(--ss-accent) 25%, transparent);
+}
+
+.ss-app .ss-led {
+    --ss-led-c: var(--ss-accent);
+    display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, .24) 0 16%, color-mix(in srgb, var(--ss-led-c) 40%, #16191e) 52%, #0b0d10 100%);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .9), 0 0 0 1px rgba(0, 0, 0, .55), 0 1px 0 1px var(--ss-well-hi);
+}
+/* on glass the bright lower edge of a light plate would read as a crescent */
+.ss-app .ss-glass .ss-led { --ss-well-hi: rgba(255, 255, 255, .07); }
+.ss-app[data-finish=silver] .ss-led:where(:not([data-tone])) { --ss-led-c: var(--ss-key-wash); }
+.ss-app .ss-led:where([data-tone=amber]) { --ss-led-c: var(--ss-amber); }
+.ss-app .ss-led:where([data-tone=red]) { --ss-led-c: var(--ss-red); }
+.ss-app .ss-led:where(.is-lit, [data-lit=true], [aria-pressed=true], [aria-selected=true]),
+.ss-app :where(.is-lit, [aria-pressed=true], [aria-selected=true], [aria-expanded=true]) > .ss-led {
+    background: radial-gradient(circle at 50% 30%, #fff 0 14%, var(--ss-led-c) 55%, color-mix(in srgb, var(--ss-led-c) 60%, #000) 100%);
+    box-shadow: 0 0 8px var(--ss-led-c), inset 0 1px 1px rgba(255, 255, 255, .6), 0 0 0 1px rgba(0, 0, 0, .5);
+}
+
+/* ================================================================== rubber pads */
+.ss-app :where(.ss-pad) { position: relative; width: 84px; height: 84px; }
+.ss-app .ss-pad {
+    --ss-tint: var(--ss-key-wash);
+    isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 44px; min-height: 44px;
+    padding: 8px; border: 0; border-radius: 12px; background: none; color: #eef1f4; font: 600 12px/1.15 var(--ss-font); text-align: center;
+    text-shadow: 0 -1px 0 rgba(0, 0, 0, .7); cursor: pointer; touch-action: none; user-select: none;
+}
+.ss-app[data-finish=silver] .ss-pad:where(:not(.is-lit, [aria-pressed=true])) { color: #f4f6f8; }
+.ss-app .ss-pad:hover:not(:disabled) { background: none; }
+.ss-app .ss-pad::before {
+    content: ''; position: absolute; z-index: -2; inset: -7px; border-style: solid; border-width: 26px;
+    border-image: var(--ss-spr-pad-up) 60 fill stretch; pointer-events: none;
+}
+/* tint: a soft bar on the unlit rubber, a full wash once lit */
+.ss-app .ss-pad::after {
+    content: ''; position: absolute; z-index: -1; left: 24%; right: 24%; bottom: 11%; height: 3px; border-radius: 2px; pointer-events: none;
+    background: var(--ss-tint); box-shadow: 0 0 7px color-mix(in srgb, var(--ss-tint) 70%, transparent);
+}
+.ss-app .ss-pad :where(small) { font: 500 10.5px/1.1 var(--ss-mono-font); opacity: .78; }
+.ss-app .ss-pad:where(:hover:not(:disabled))::before { filter: brightness(1.18); }
+.ss-app .ss-pad:where(:active:not(:disabled)) { padding-top: 10px; }
+.ss-app .ss-pad:where(:active:not(:disabled))::before { filter: brightness(.82); }
+.ss-app .ss-pad:where(.is-lit, [aria-pressed=true]) { color: #101216; text-shadow: 0 1px 0 rgba(255, 255, 255, .4); }
+.ss-app .ss-pad:where(.is-lit, [aria-pressed=true])::before { border-image-source: var(--ss-spr-pad-lit); filter: drop-shadow(0 0 8px color-mix(in srgb, var(--ss-tint) 60%, transparent)); }
+/* the tint is multiplied over the neutral backlit sprite and cut to its shape: lamp above centre, deeper walls */
+.ss-app .ss-pad:where(.is-lit, [aria-pressed=true])::after {
+    z-index: -1; inset: -7px; height: auto; border: 26px solid transparent; border-radius: 0; box-shadow: none; mix-blend-mode: multiply;
+    background: radial-gradient(ellipse 58% 52% at 50% 37%, color-mix(in srgb, var(--ss-tint) 38%, #fff) 0, var(--ss-tint) 60%, color-mix(in srgb, var(--ss-tint) 88%, #000) 100%) border-box; filter: saturate(1.3);
+    -webkit-mask-box-image-source: var(--ss-spr-pad-lit); -webkit-mask-box-image-slice: 60 fill; -webkit-mask-box-image-width: 26px;
+}
+@supports not (-webkit-mask-box-image: none) {
+    .ss-app .ss-pad:where(.is-lit, [aria-pressed=true])::after { inset: 1px; border: 0; border-radius: 13px; }
+}
+.ss-app .ss-pad:where(:disabled) { opacity: .42; cursor: default; }
+
+/* ================================================================== piano keys */
+.ss-app :where(.ss-wkey) { position: relative; width: 40px; height: 120px; }
+.ss-app :where(.ss-bkey) { position: relative; width: 23px; height: 76px; z-index: 2; }
+/* black keys sit off the gap between the white keys, as on a piano: data-pc = pitch class */
+.ss-app .ss-bkey:where([data-pc="1"]) { translate: -12% 0; }
+.ss-app .ss-bkey:where([data-pc="3"]) { translate: 12% 0; }
+.ss-app .ss-bkey:where([data-pc="6"]) { translate: -16% 0; }
+.ss-app .ss-bkey:where([data-pc="10"]) { translate: 16% 0; }
+.ss-app .ss-wkey, .ss-app .ss-bkey {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; min-height: 0; padding: 0 0 7px;
+    border: 0; border-radius: 0 0 5px 5px; box-shadow: none; font: 600 11px/1 var(--ss-mono-font); cursor: pointer; touch-action: none; user-select: none;
+}
+.ss-app .ss-wkey { color: #3a414b; background: var(--ss-spr-wkey-up) 0 100% / 100% 100% no-repeat; }
+.ss-app .ss-bkey { color: #c3cad3; background: none; isolation: isolate; }
+/* the element is the key itself; the sprite's shadow margin hangs outside it */
+.ss-app .ss-bkey::before { content: ''; position: absolute; z-index: -1; inset: -7.9% -25.4%; background: var(--ss-spr-bkey-up) 0 0 / 100% 100% no-repeat; pointer-events: none; }
+.ss-app .ss-wkey:hover:not(:disabled) { background: var(--ss-spr-wkey-up) 0 100% / 100% 100% no-repeat; filter: brightness(1.04); }
+.ss-app .ss-bkey:hover:not(:disabled) { background: none; filter: brightness(1.3); }
+.ss-app .ss-wkey :where(b, em, span), .ss-app .ss-bkey :where(b, em, span) { position: relative; z-index: 1; font-style: normal; pointer-events: none; }
+.ss-app .ss-wkey :where(em) { font: 500 10.5px/1 var(--ss-font); color: #5d6570; }
+.ss-app .ss-wkey:where(.is-down, [aria-pressed=true], :active:not(:disabled)), .ss-app .ss-wkey:where(.is-down, [aria-pressed=true]):hover:not(:disabled) { background: var(--ss-spr-wkey-down) 0 100% / 100% 100% no-repeat; color: #0d1014; filter: none; }
+.ss-app .ss-bkey:where(.is-down, [aria-pressed=true], :active:not(:disabled)), .ss-app .ss-bkey:where(.is-down, [aria-pressed=true]):hover:not(:disabled) { background: none; color: #fff; filter: none; }
+.ss-app .ss-bkey:where(.is-down, [aria-pressed=true], :active:not(:disabled))::before { background-image: var(--ss-spr-bkey-down); }
+/* a clear wash of accent (or the track colour through --ss-tint) on every pressed key */
+.ss-app .ss-wkey:where(.is-down, [aria-pressed=true], :active:not(:disabled))::after {
+    content: ''; position: absolute; inset: 1px 1.5px 4px; border-radius: 0 0 4px 4px; pointer-events: none;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--ss-tint, var(--ss-key-wash)) 46%, transparent), color-mix(in srgb, var(--ss-tint, var(--ss-key-wash)) 72%, transparent) 55%, var(--ss-tint, var(--ss-key-wash)));
+    box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--ss-tint, var(--ss-key-wash)) 70%, #000);
+}
+.ss-app .ss-wkey:where(.is-down, [aria-pressed=true], :active:not(:disabled)) :where(em) { color: #0d1014; }
+/* lettering on a lit black key sits on the bright end of the wash */
+.ss-app .ss-bkey:where(.is-down, [aria-pressed=true]) :where(b, em, span) { color: #0b0d10; text-shadow: 0 1px 0 rgba(255, 255, 255, .45); }
+.ss-app .ss-bkey:where(.is-down, [aria-pressed=true], :active:not(:disabled))::after {
+    content: ''; position: absolute; inset: 5% 3px 4px; border-radius: 0 0 4px 4px; pointer-events: none;
+    background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ss-tint, var(--ss-key-wash)) 52%, transparent) 55%, color-mix(in srgb, var(--ss-tint, var(--ss-key-wash)) 94%, transparent));
+    box-shadow: 0 7px 10px -3px var(--ss-tint, var(--ss-key-wash));
+}
+.ss-app .ss-wkey:where(:disabled), .ss-app .ss-bkey:where(:disabled) { opacity: .5; cursor: default; }
+.ss-app .ss-wkey:focus-visible, .ss-app .ss-bkey:focus-visible { outline-offset: -3px; }
+
+/* ================================================================== segment meter (no DOM per segment) */
+.ss-app :where(.ss-meter) { position: relative; width: 12px; height: 120px; --ss-level: 0; --ss-peak: 0; }
+.ss-app .ss-meter {
+    display: block; flex: none; overflow: hidden; padding: 2px; border-radius: 3px;
+    background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--ss-lcd) 11%, transparent) 0 3px, transparent 3px 5px) content-box, #04060a;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, .9), 0 0 0 1px rgba(0, 0, 0, .75), 0 1px 0 1px var(--ss-well-hi);
+}
+.ss-app .ss-meter::before, .ss-app .ss-meter::after { content: ''; position: absolute; inset: 2px; pointer-events: none; }
+.ss-app .ss-meter::before {
+    background: linear-gradient(0deg, var(--ss-lcd) 0 70%, var(--ss-meter-warn, #ffb454) 70% 89%, var(--ss-meter-clip, #ff5a4d) 89%);
+    -webkit-mask: repeating-linear-gradient(0deg, #000 0 3px, transparent 3px 5px);
+    mask: repeating-linear-gradient(0deg, #000 0 3px, transparent 3px 5px);
+    clip-path: inset(calc((1 - var(--ss-level)) * 100%) 0 0 0);
+}
+.ss-app .ss-meter::after { border-top: 0; border-bottom: 2px solid var(--ss-lcd); transform: translateY(calc(var(--ss-peak) * -100%)); opacity: clamp(0, var(--ss-peak) * 60, 1); }
+.ss-app[data-finish=walnut] .ss-meter { --ss-meter-warn: #ffe08a; }
+.ss-app :where(.ss-meter[data-dir=h]) { width: 120px; height: 10px; }
+.ss-app .ss-meter:where([data-dir=h]) { background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--ss-lcd) 11%, transparent) 0 3px, transparent 3px 5px) content-box, #04060a; }
+.ss-app .ss-meter:where([data-dir=h])::before {
+    background: linear-gradient(90deg, var(--ss-lcd) 0 70%, var(--ss-meter-warn, #ffb454) 70% 89%, var(--ss-meter-clip, #ff5a4d) 89%);
+    -webkit-mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px);
+    mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px);
+    clip-path: inset(0 calc((1 - var(--ss-level)) * 100%) 0 0);
+}
+.ss-app .ss-meter:where([data-dir=h])::after { border-bottom: 0; border-left: 2px solid var(--ss-lcd); transform: translateX(calc(var(--ss-peak) * 100%)); }
+
+/* ================================================================== popover menu */
+.ss-app .ss-menu {
+    z-index: 40; display: flex; flex-direction: column; min-width: 220px; max-height: min(520px, 80vh); overflow: auto; padding: 5px; border-radius: var(--ss-radius);
+    background: var(--ss-sheen), var(--ss-plate); color: var(--ss-ink);
+    box-shadow: inset 0 1px 0 var(--ss-plate-hi), 0 0 0 1px rgba(0, 0, 0, .6), 0 14px 34px rgba(0, 0, 0, .55), 0 3px 8px rgba(0, 0, 0, .4);
+}
+.ss-app .ss-menu :where([role^=menuitem]) {
+    display: flex; flex: none; align-items: center; gap: 10px; width: 100%; min-height: 30px; padding: 0 10px; border: 0; box-sizing: border-box; border-radius: 5px; text-align: left; text-decoration: none; white-space: nowrap;
+    font: 500 12px/1.2 var(--ss-font); color: var(--ss-ink);
+}
+.ss-app .ss-menu :where([role^=menuitem]:not(:disabled):is(:hover, :focus-visible)) { background: color-mix(in srgb, var(--ss-accent) 20%, transparent); outline: none; }
+.ss-app .ss-menu :where([role^=menuitem]):focus-visible { outline: 2px solid var(--ss-accent); outline-offset: -2px; }
+.ss-app .ss-menu :where([role^=menuitem]:not(:disabled):active) { background: var(--ss-seg-on); }
+.ss-app .ss-menu :where([role^=menuitem]) :where(svg) { color: var(--ss-ink-soft); }
+.ss-app .ss-menu :where([role^=menuitem]) :where(kbd, small) { margin-left: auto; padding-left: 14px; font: 500 10.5px/1 var(--ss-mono-font); color: var(--ss-ink-faint); }
+.ss-app .ss-menu :where([role=menuitemradio], [role=menuitemcheckbox])::after { content: ''; flex: none; width: 8px; height: 8px; margin-left: auto; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--ss-ink-faint); }
+.ss-app .ss-menu :where([aria-checked=true]) { color: var(--ss-accent-text); }
+.ss-app .ss-menu :where([aria-checked=true])::after { background: var(--ss-accent); box-shadow: 0 0 7px var(--ss-glow); }
+.ss-app .ss-menu :where(button.is-danger[role^=menuitem]) { color: color-mix(in srgb, var(--ss-key-red) 55%, var(--ss-ink)); }
+.ss-app .ss-menu-title { padding: 8px 10px 4px; font: 600 10.5px/12px var(--ss-eng-font); letter-spacing: .09em; text-transform: uppercase; color: var(--ss-ink-faint); }
+.ss-app .ss-menu :where(hr) { flex: none; width: 100%; height: 2px; margin: 5px 0; border: 0; background: var(--ss-plate-lo); box-shadow: 0 1px 0 var(--ss-plate-hi); }
+/* menus that live only while they are open */
+.ss-app .ss-menu.ss-popup { position: absolute; }
+.ss-app .ss-track-menu { min-width: 270px; }
+.ss-app .ss-fx-menu { flex-direction: row; gap: 4px; max-width: calc(100% - 16px); }
+.ss-app .ss-fx-menu > div { display: flex; flex: 1; flex-direction: column; min-width: 132px; }
+.ss-app .ss-fx-menu > div + div { padding-left: 4px; border-left: 1px solid var(--ss-line); }
+.ss-app[data-size=phone] .ss-fx-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* ================================================================== empty state */
+.ss-app .ss-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 0; padding: 20px; border-radius: var(--ss-radius); text-align: center; color: var(--ss-ink-soft); }
+.ss-app .ss-empty > :where(svg) { width: 34px; height: 34px; color: var(--ss-ink-faint); }
+.ss-app .ss-empty :where(h3, strong) { margin: 0; font: 600 13px/1.3 var(--ss-font); color: var(--ss-ink); }
+.ss-app .ss-empty :where(p) { max-width: 340px; margin: 0; font-size: 11.5px; line-height: 1.6; }
+
+/* ================================================================== knobs and faders (synth-studio-controls.js) */
+.ss-app label:has(> .ss-ctl-native) { position: relative; }
+.ss-app input[type=range].ss-ctl-native { position: absolute; width: 1px; height: 1px; min-width: 0; margin: 0; padding: 0; opacity: 0; pointer-events: none; overflow: hidden; }
+.ss-app .ss-ctl-dial { position: relative; display: inline-block; flex: none; vertical-align: top; user-select: none; touch-action: none; }
+.ss-app .ss-ctl-native:focus-visible:not([data-ss-held]) + .ss-ctl-dial { outline: 2px solid var(--ss-accent); outline-offset: 2px; }
+/* a knob already wears an accent arc, so its focus ring is drawn in ink and further out */
+.ss-app .ss-ctl-native:focus-visible:not([data-ss-held]) + .ss-ctl-knob { outline: 2px solid var(--ss-ink); outline-offset: 4px; }
+.ss-app .ss-ctl-native:focus-visible:not([data-ss-held]) + .ss-ctl-knob[data-size=l] { outline-offset: -1px; }
+.ss-app .ss-ctl-native:disabled + .ss-ctl-dial { opacity: .4; pointer-events: none; }
+
+/* knob: ring (walnut), value arc and ticks, body strip, pointer. Any width/height works, the parts scale. */
+.ss-app .ss-ctl-knob { width: 58px; height: 58px; border-radius: 50%; cursor: ns-resize; }
+.ss-app .ss-ctl-knob:where([data-size=s]) { width: 42px; height: 42px; }
+.ss-app .ss-ctl-knob:where([data-size=l]) { width: 116px; height: 116px; }
+.ss-app .ss-ctl-knob::before { content: ''; position: absolute; inset: 5%; border-radius: 50%; background: var(--ss-knob-ring); pointer-events: none; }
+.ss-app .ss-ctl-body, .ss-app .ss-ctl-ptr { position: absolute; inset: -8.62%; background-repeat: no-repeat; pointer-events: none; }
+/* canvas 48 on a 42 box for s, 68/58 and 136/116 for m and l */
+.ss-app .ss-ctl-knob:where([data-size=s]) > :where(.ss-ctl-body, .ss-ctl-ptr) { inset: -7.14%; }
+.ss-app .ss-ctl-body { background-image: var(--ss-spr-knob-m); background-size: auto 100%; background-position: calc(var(--ss-kf, 0) * 100% / var(--ss-kn, 7)) 0; }
+.ss-app .ss-ctl-ptr { background-image: var(--ss-spr-knob-m-ptr); background-size: 100% 100%; transform: rotate(var(--ss-a, 0deg)); }
+.ss-app .ss-ctl-knob:where([data-size=s]) > .ss-ctl-body { background-image: var(--ss-spr-knob-s); }
+.ss-app .ss-ctl-knob:where([data-size=s]) > .ss-ctl-ptr { background-image: var(--ss-spr-knob-s-ptr); }
+.ss-app .ss-ctl-knob:where([data-size=l]) > .ss-ctl-body { background-image: var(--ss-spr-knob-l); }
+.ss-app .ss-ctl-knob:where([data-size=l]) > .ss-ctl-ptr { background-image: var(--ss-spr-knob-l-ptr); }
+.ss-app .ss-ctl-knob > svg { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; overflow: visible; fill: none; pointer-events: none; }
+.ss-app .ss-ctl-ticks line { stroke: var(--ss-ink-faint); stroke-width: 1; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+/* under an engraved name the mark at 12 o'clock would run into the letters */
+.ss-app .ss-eng ~ .ss-ctl-knob .ss-ctl-ticks line:nth-child(2) { display: none; }
+.ss-app .ss-ctl-groove, .ss-app .ss-ctl-groove-lip, .ss-app .ss-ctl-arc { fill: none; stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ss-app .ss-ctl-groove-lip { stroke: var(--ss-arc-lip); transform: translateY(.9px); }
+.ss-app .ss-ctl-groove { stroke: var(--ss-arc-track); }
+.ss-app .ss-ctl-arc { stroke: var(--ss-accent); filter: drop-shadow(0 0 2px color-mix(in srgb, var(--ss-accent) 55%, transparent)); }
+.ss-app .ss-ctl-knob:where([data-size=s]) :where(.ss-ctl-groove, .ss-ctl-groove-lip, .ss-ctl-arc) { stroke-width: 1.7; }
+.ss-app .ss-ctl-knob:where([data-size=l]) :where(.ss-ctl-groove, .ss-ctl-groove-lip, .ss-ctl-arc) { stroke-width: 2.6; }
+.ss-app .ss-ctl-knob:where(:hover, .is-dragging) .ss-ctl-arc { filter: drop-shadow(0 0 4px var(--ss-accent)); }
+.ss-app .ss-ctl-knob:where(:hover, .is-dragging) > .ss-ctl-ptr { filter: brightness(1.15) drop-shadow(0 0 2px var(--ss-glow)); }
+
+/* faders: scale, slot, accent fill and a sprite cap. The thumb element is the visible cap; its sprite overhangs. */
+.ss-app .ss-ctl-vfader { --ss-th: 30px; --ss-cw: 36px; --ss-ch: 52px; width: 40px; height: 118px; cursor: ns-resize; }
+.ss-app .ss-ctl-vfader:where([data-size=s]) { --ss-th: 24px; --ss-cw: 28px; --ss-ch: 40px; width: 32px; height: 96px; }
+.ss-app .ss-ctl-vfader:where([data-size=l]) { --ss-th: 40px; --ss-cw: 46px; --ss-ch: 66px; width: 46px; height: 100%; min-height: 150px; }
+.ss-app .ss-ctl-vfader .ss-ctl-scale {
+    position: absolute; top: calc(var(--ss-th) / 2); bottom: calc(var(--ss-th) / 2 - 1px); left: 0; right: 0; opacity: .6; pointer-events: none;
+    background:
+        repeating-linear-gradient(180deg, var(--ss-ink-faint) 0 1px, transparent 1px calc((100% - 1px) / 2)) 0 0 / 9px 100% no-repeat,
+        repeating-linear-gradient(180deg, var(--ss-ink-faint) 0 1px, transparent 1px calc((100% - 1px) / 2)) 100% 0 / 9px 100% no-repeat,
+        repeating-linear-gradient(180deg, var(--ss-ink-faint) 0 1px, transparent 1px calc((100% - 1px) / 10)) 3px 0 / 6px 100% no-repeat,
+        repeating-linear-gradient(180deg, var(--ss-ink-faint) 0 1px, transparent 1px calc((100% - 1px) / 10)) calc(100% - 3px) 0 / 6px 100% no-repeat;
+}
+.ss-app .ss-ctl-groove-v {
+    position: absolute; top: calc(var(--ss-th) / 2 - 3px); bottom: calc(var(--ss-th) / 2 - 3px); left: 50%; width: 6px; margin-left: -3px; border-radius: 3px;
+    background: linear-gradient(90deg, #040507, #0c0f13 50%, #050709); box-shadow: inset 0 1px 3px #000, 0 0 0 1px rgba(0, 0, 0, .45), 0 1px 0 1px var(--ss-well-hi);
+}
+.ss-app .ss-ctl-vfader .ss-ctl-fill {
+    position: absolute; left: 50%; bottom: calc(var(--ss-th) / 2); width: 2px; margin-left: -1px; height: calc(var(--ss-f, 0) * (100% - var(--ss-th)));
+    background: var(--ss-fill, var(--ss-accent)); box-shadow: 0 0 6px color-mix(in srgb, var(--ss-fill, var(--ss-accent)) 80%, transparent);
+}
+.ss-app .ss-ctl-vfader .ss-ctl-thumb { position: absolute; left: 50%; width: var(--ss-cw); height: var(--ss-th); margin-left: calc(var(--ss-cw) / -2); bottom: calc(var(--ss-f, 0) * (100% - var(--ss-th))); }
+.ss-app .ss-ctl-vfader .ss-ctl-thumb::before {
+    content: ''; position: absolute; left: 0; top: 50%; width: var(--ss-cw); height: var(--ss-ch); margin-top: calc(var(--ss-ch) / -2);
+    background: var(--ss-spr-fader-v) 0 0 / 100% 100% no-repeat; pointer-events: none;
+}
+.ss-app .ss-ctl-hfader { --ss-th: 14px; width: 100%; min-width: 58px; height: 24px; cursor: ew-resize; }
+.ss-app .ss-ctl-native:focus-visible:not([data-ss-held]) + .ss-ctl-hfader { border-radius: 7px; }
+.ss-app .ss-ctl-hfader .ss-ctl-scale { display: none; }
+.ss-app .ss-ctl-groove-h {
+    position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px;
+    background: linear-gradient(180deg, #040507, #0c0f13); box-shadow: inset 0 1px 2px #000, 0 0 0 1px rgba(0, 0, 0, .4), 0 1px 0 1px var(--ss-well-hi);
+}
+.ss-app .ss-ctl-hfader .ss-ctl-fill {
+    position: absolute; left: 1px; top: 50%; height: 2px; margin-top: -1px; width: calc(var(--ss-f, 0) * (100% - var(--ss-th)) + var(--ss-th) / 2 - 1px);
+    background: var(--ss-fill, var(--ss-accent)); box-shadow: 0 0 5px color-mix(in srgb, var(--ss-fill, var(--ss-accent)) 70%, transparent);
+}
+.ss-app .ss-ctl-hfader .ss-ctl-thumb { position: absolute; top: 0; bottom: 0; width: var(--ss-th); left: calc(var(--ss-f, 0) * (100% - var(--ss-th))); }
+.ss-app .ss-ctl-hfader .ss-ctl-thumb::before {
+    content: ''; position: absolute; left: 50%; top: 50%; width: 36px; height: 44px; margin: -22px 0 0 -18px;
+    background: var(--ss-spr-fader-h) 0 0 / 100% 100% no-repeat; pointer-events: none;
+}
+.ss-app .ss-ctl-dial:where(.ss-ctl-vfader, .ss-ctl-hfader):where(:hover, .is-dragging) .ss-ctl-thumb::before { filter: brightness(1.16); }
+.ss-app[data-finish=silver] .ss-ctl-dial:where(.ss-ctl-vfader, .ss-ctl-hfader):where(:hover, .is-dragging) .ss-ctl-thumb::before { filter: brightness(1.35); }
+
+/* ================================================================== parts devices still build themselves */
+.ss-app .ss-key-led {
+    flex: none; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, .22) 0 18%, #1a1f24 42%, #0b0d10 100%);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .92), 0 0 0 1px #050607, 0 1px 0 var(--ss-well-hi);
+}
+.ss-app :where([aria-pressed=true], [aria-selected=true], [aria-expanded=true], .is-lit) > .ss-key-led {
+    background: radial-gradient(circle at 50% 28%, #fff 0 18%, var(--ss-phosphor) 52%, color-mix(in srgb, var(--ss-phosphor) 55%, #000) 100%);
+    box-shadow: 0 0 8px var(--ss-phosphor-glow), 0 0 0 1px #050607;
+}
+.ss-app .ss-led-meter {
+    --ss-led-green: var(--ss-phosphor); --ss-led-amber: var(--ss-amber); --ss-led-red: var(--ss-red);
+    display: flex; flex-direction: column-reverse; gap: 3px; flex: none; width: 16px; height: 112px; padding: 5px 4px; border-radius: 5px;
+    background: linear-gradient(180deg, #06080a, #0c1014); box-shadow: 0 0 0 1px rgba(0, 0, 0, .7), inset 0 2px 6px rgba(0, 0, 0, .9);
+}
+.ss-app .ss-led-seg { --ss-led-c: var(--ss-led-green); display: block; flex: 1 1 0; border-radius: 2px; background: color-mix(in srgb, var(--ss-led-c) 12%, #050709); box-shadow: inset 0 1px 1px rgba(0, 0, 0, .65); }
+.ss-app .ss-led-seg:where([data-tone=a]) { --ss-led-c: var(--ss-led-amber); }
+.ss-app .ss-led-seg:where([data-tone=r]) { --ss-led-c: var(--ss-led-red); }
+.ss-app .ss-led-seg:where(.is-on) { background: linear-gradient(180deg, rgba(255, 255, 255, .42), transparent 55%), var(--ss-led-c); box-shadow: 0 0 7px color-mix(in srgb, var(--ss-led-c) 82%, transparent); }
+
+/* ================================================================== touch */
+@media (pointer: coarse) {
+    .ss-app .ss-key, .ss-app .ss-key:where(.is-small, .is-mini) { height: 44px; min-width: 44px; }
+    .ss-app .ss-key:where(.is-icon) { width: 44px; }
+    .ss-app .ss-key:where(.is-mini, .is-small)::before { inset: -6px; border-width: 16.5px; }
+    .ss-app .ss-seg > button, .ss-app .ss-chip { height: 44px; min-width: 44px; }
+    .ss-app .ss-chip { border-radius: 22px; }
+    .ss-app .ss-menu :where([role^=menuitem]) { min-height: 44px; }
+    .ss-app .ss-field { height: 44px; }
+    .ss-app .ss-ctl-hfader { height: 44px; }
+    .ss-app .ss-wkey { min-width: 44px; }
+    .ss-app .ss-bkey { min-width: 30px; }
+    /* invisible reach around the small controls; nothing moves */
+    .ss-app .ss-ctl-knob::after { content: ''; position: absolute; inset: min(-2px, (100% - 46px) / 2); }
+    .ss-app .ss-ctl-vfader::after { content: ''; position: absolute; inset: 0 min(0px, (100% - 46px) / 2); }
+}
+
+/* ================================================================== motion and forced colours */
+@media (prefers-reduced-motion: reduce) {
+    .ss-app *, .ss-app *::before, .ss-app *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+body[data-animations="false"] .ss-app :is(*, *::before, *::after) { transition: none !important; animation: none !important; }
+@media (forced-colors: active) {
+    .ss-app .ss-key, .ss-app .ss-pad, .ss-app .ss-wkey, .ss-app .ss-bkey, .ss-app .ss-chip, .ss-app .ss-seg > button, .ss-app .ss-field { border: 1px solid ButtonText; }
+    .ss-app .ss-key::before, .ss-app .ss-pad::before, .ss-app .ss-pad::after, .ss-app .ss-bkey::before { display: none; }
+    .ss-app :is(.ss-key, .ss-pad, .ss-wkey, .ss-bkey, .ss-chip, .ss-seg > button):is([aria-pressed=true], [aria-selected=true], .is-down, .is-lit) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+    .ss-app .ss-plate, .ss-app .ss-glass, .ss-app .ss-lcd, .ss-app .ss-menu { border: 1px solid CanvasText; }
+    .ss-app :is(.ss-ctl-knob, .ss-ctl-vfader, .ss-ctl-hfader, .ss-meter, .ss-led) { forced-color-adjust: none; }
+}

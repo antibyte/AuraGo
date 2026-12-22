@@ -8,6 +8,7 @@
     'use strict';
     const AD = window.AuraDriftCore;
     if (typeof AD.createFxResources !== 'function') return;
+    const NO_FLAMES = { begin() {}, level() {}, car() {}, torch() {}, end() {}, show() {}, setTier() {}, setReducedMotion() {}, reset() {}, stats: () => null, dispose() {} };
     const clamp = AD.clamp, rnd = Math.random, TAU = Math.PI * 2;
     const rr = (a, b) => a + (b - a) * rnd();
     /* Stochastic rounding: turns a rate times dt into a whole number of particles. */
@@ -23,8 +24,8 @@
         const col = (hex, k) => { colour.set(hex); k = k || 1; return [colour.r * k, colour.g * k, colour.b * k]; };
         const res = AD.createFxResources(T);
         const { atlas, noise, frames: F, surfaces, skidTints: SKID, motes: MOTES, carGeo: GEO, featherSets: FEATHER_SETS,
-            makeStore, makePool, buildPalettes, stepParticles, createSkidRibbon, createJetPool, exhaustAnchor, skidOps: SKOPS,
-            PARTICLE_VS, PARTICLE_FS, RING_VS, RING_FS, BEAM_VS, BEAM_FS, AURA_G_VS, AURA_G_FS } = res;
+            makeStore, makePool, buildPalettes, stepParticles, createSkidRibbon, exhaustAnchor, skidOps: SKOPS,
+            PARTICLE_VS, PARTICLE_FS, BEAM_VS, BEAM_FS, AURA_G_VS, AURA_G_FS } = res;
         const GEO_DEFAULT = GEO.vektor;
         const U = {
             uMap: { value: atlas }, uNoise: { value: noise }, uTime: { value: 0 }, uPlayer: { value: new T.Vector4(0, 0, 0, 0) },
@@ -42,13 +43,14 @@
             fb0: FB0, fb1: FB1, fbHot: FB_HOT, fbDark: FB_DARK,
             smoke0: SMOKE0, smoke1: SMOKE1, soot0: SOOT0, soot1: SOOT1, rock: ROCK,
             turbo: TURBO, turboSoft: TURBO_SOFT,
-            nitroCore: NITRO_CORE, nitroOut: NITRO_OUT, nitroEnd: NITRO_END,
-            railAim: RAIL_AIM, rope: ROPE, ufo0: UFO0, ufo1: UFO1, overOut: OVER_OUT, overCore: OVER_CORE,
+            railAim: RAIL_AIM, rope: ROPE, ufo0: UFO0, ufo1: UFO1, overCore: OVER_CORE,
             party: PARTY, gold: GOLD, ice0: ICE0, ice1: ICE1, purple: PURPLE, pink: PINK,
             teal: TEAL, elec: ELEC, straw0: STRAW0, straw1: STRAW1, wood: WOOD,
             stink0: STINK0, stink1: STINK1, siphon: SIPHON, sticky: STICKY, webSilk: WEB_SILK
         } = pal;
         const SURF = {};
+        /* Drift sparks in saturated HDR, so the tier reads at a glance. */
+        const SPARKS = [[0.05, 1.3, 3.2], [3.2, 0.85, 0.03], [2.8, 0.1, 2.6]], ZAP = [0.35, 0.9, 2.6];
         for (const key in surfaces) SURF[key] = Object.assign({}, surfaces[key], { c0: col(surfaces[key].c0), c1: col(surfaces[key].c1) });
 
         /* ---- particle store ---------------------------------------------- */
@@ -123,51 +125,13 @@
             for (const l of LT) if (l.once) l.on = false;
         }
 
-        /* ---- shock rings (flat meshes on the road) ------------------------ */
+        /* ---- rings, ripples, lightning, shells, crystals and debris (AD.createImpacts) ---- */
         const ringGeo = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-        const rings = [];
-        for (let i = 0; i < 12; i++) {
-            const mat = new T.ShaderMaterial({
-                uniforms: { uColor: { value: new T.Color() }, uAlpha: { value: 0 }, uIn: { value: 0.8 }, uW: { value: 0.17 } }, vertexShader: RING_VS, fragmentShader: RING_FS,
-                transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
-            });
-            const mesh = new T.Mesh(ringGeo, mat);
-            mesh.visible = false; mesh.renderOrder = 4; mesh.frustumCulled = false;
-            root.add(mesh);
-            rings.push({ mesh: mesh, mat: mat, on: false, r0: 0, r1: 0, life: 1, age: 0, a: 1 });
-        }
-        let ringCur = 0;
-        function ring(x, h, z, r0, r1, life, c, a) {
-            const r = rings[ringCur]; ringCur = (ringCur + 1) % rings.length;
-            r.on = true; r.r0 = r0; r.r1 = r1; r.life = life; r.age = 0; r.a = a === undefined ? 0.9 : a;
-            r.mesh.position.set(x, h + 0.12, z);
-            r.mat.uniforms.uColor.value.setRGB(c[0], c[1], c[2]);
-            r.mesh.visible = true;
-        }
+        const IMP = AD.createImpacts(T, root, U), ring = IMP.ring;
+        let rippleTotal = 0;
+        const ripple = (x, h, z, r1, life, c, a, slope) => { rippleTotal++; IMP.ripple(x, h || 0, z, r1, life, c, a, slope); };
         /* A camera-facing ring from the atlas, for blasts in the air. */
         const ringBb = (x, y, z, s0, s1, life, c, a) => spawn(F.RING, 1, x, y, z, 0, 0, 0, life, s0, s1, c, c, a === undefined ? 0.9 : a, 0, 0, 0, 0, 0, 0);
-
-        /* ---- rain ripples: thin flat rings that only ever sit on the wet road --------- */
-        const ripples = [];
-        for (let i = 0; i < 18; i++) {
-            const mat = new T.ShaderMaterial({
-                uniforms: { uColor: { value: new T.Color() }, uAlpha: { value: 0 }, uIn: { value: 0.8 }, uW: { value: 0.05 } }, vertexShader: RING_VS, fragmentShader: RING_FS,
-                transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
-            });
-            const mesh = new T.Mesh(ringGeo, mat);
-            mesh.visible = false; mesh.renderOrder = 3; mesh.frustumCulled = false;
-            root.add(mesh);
-            ripples.push({ mesh: mesh, mat: mat, on: false, r0: 0, r1: 0, life: 1, age: 0, a: 1 });
-        }
-        let rippleCur = 0, rippleTotal = 0;
-        function ripple(x, h, z, r1, life, c, a, slope) {
-            const r = ripples[rippleCur]; rippleCur = (rippleCur + 1) % ripples.length; rippleTotal++;
-            r.on = true; r.r0 = 0.06; r.r1 = r1; r.life = life; r.age = 0; r.a = a === undefined ? 0.4 : a;
-            r.mesh.position.set(x, (h || 0) + 0.06, z);
-            r.mesh.rotation.z = slope ? Math.atan(slope) : 0;
-            r.mat.uniforms.uColor.value.setRGB(c[0], c[1], c[2]);
-            r.mesh.visible = true;
-        }
 
         /* ---- drift aura: a ground sigil on the player's car -------- */
         const auraMatG = new T.ShaderMaterial({
@@ -178,6 +142,8 @@
         const auraGround = new T.Mesh(ringGeo, auraMatG);
         auraGround.visible = false; auraGround.renderOrder = 4; auraGround.frustumCulled = false; auraGround.name = 'fx-aura-ground';
         root.add(auraGround);
+
+        const WFX = AD.createWeaponFx ? AD.createWeaponFx(T, root, U, IMP) : { burst() {}, popcorn() {}, update() {}, show() {}, setTier() {}, clear() {}, dispose() {} };
 
         /* ---- beams ----------------------------------------------------------- */
         const beams = [];
@@ -204,18 +170,16 @@
             b.mesh.visible = true;
         }
 
-        /* ---- nitro jets: layered flame ribbons at the exhausts ---------------------- */
-        const JETS = createJetPool(T, root, { uNoise: U.uNoise, uTime: U.uTime }, gl), jet = JETS.add, hideJets = () => JETS.hide(warm > 0);
         /* ---- skid ribbon ------------------------------------------------------ */
         let skid = null;
         function buildSkid() {
             if (skid) { skid.mesh.removeFromParent(); skid.geo.dispose(); skid.mat.dispose(); }
-            skid = createSkidRibbon(T, root, gl.skid, { uNoise: U.uNoise, uFog: U.uFog, uFogR: U.uFogR });
+            skid = createSkidRibbon(T, root, gl.skid, { uNoise: U.uNoise, uTime: U.uTime, uFog: U.uFog, uFogR: U.uFogR });
             for (const c of cst) { if (c) { c.wl.has = false; c.wr.has = false; } }
         }
 
         /* ---- state -------------------------------------------------------------- */
-        let lastRace = null, time = 0, eyeX = 0, eyeZ = 0, eyeSet = false, night = false, reduced = false, moteAcc = 0;
+        let lastRace = null, time = 0, eyeX = 0, eyeY = 0, eyeZ = 0, roadWet = 0, eyeSet = false, night = false, reduced = false, moteAcc = 0;
         /* Drift aura: target set by the simulation every frame, eased in `update` so the halo never pops. */
         let auraTarget = 0, auraSeen = -1e9, auraA = 0, auraSpin = 0, auraR = 3.1, auraRT = 3.1;
         let auraX = 0, auraY = 0, auraZ = 0, auraPitch = 0, auraYaw = 0;
@@ -223,14 +187,15 @@
         const cst = [], timers = [], ufos = [];
         const rzOf = (race, x, z) => (race && race.track && race.track.maxZ && AD.roadHeight ? AD.roadHeight(race.track, x, z) : 0);
         const carY = v => (v ? (v.roadZ || 0) + (v.z || 0) : 0);
-        const carState = i => cst[i] || (cst[i] = { wl: { has: false }, wr: { has: false }, gear: 1, thr: 0, boostOn: false });
+        const carState = i => cst[i] || (cst[i] = { wl: { has: false }, wr: { has: false } });
         const TC0 = [0, 0, 0], TC1 = [0, 0, 0];
         function use(race) {
             if (race === lastRace) return;
-            lastRace = race; cst.length = 0; timers.length = 0; ufos.length = 0;
+            lastRace = race; flames.reset(); IMP.clear(); WFX.clear(); cst.length = 0; timers.length = 0; ufos.length = 0;
             const look = AD.LOOK[race.track.biomeId] || AD.LOOK.alpine;
             const d = AD.sunDirection(look, 16); U.uSunDir.value.set(d[0], d[1], d[2]);
             night = !!look.night;
+            roadWet = look.wet || 0;
             U.uSunCol.value.set(look.sun).multiplyScalar(night ? 0.7 : 1.3);
             colour.set(look.hemiSky).lerp(new T.Color(look.hemiGround), 0.4);
             U.uAmb.value.copy(colour).multiplyScalar(0.7 * look.hemi).addScalar(night ? 0.1 : 0.16);
@@ -244,16 +209,34 @@
         const near = (x, z, r) => !eyeSet || ((x - eyeX) * (x - eyeX) + (z - eyeZ) * (z - eyeZ) < r * r);
         function later(delay, fn) { timers.push({ t: delay, fn: fn }); }
 
+        /* ---- exhaust flames (aura-drift-flames.js) -------------------------------- */
+        const flames = !AD.createFlames ? NO_FLAMES : AD.createFlames(T, root, U, {
+            spark: (x, y, z, vx, vy, vz, life, size, c0, c1) => spark(x, y, z, vx, vy, vz, life, size, c0, c1),
+            light: (x, y, z, c, intensity, ttl, dist) => addLight(x, y, z, c, intensity, ttl || 1, dist, !ttl),
+            exhaust: (i, v, g, k, cy) => { exhaust(i, v, g, k, cy); return EXH; },
+            lamps: i => (typeof AD.fxLamps === 'function' ? AD.fxLamps(i) : null)
+        });
+        flames.setTier(gl.particles);
+        WFX.setTier(gl.particles <= 900);
+        /* What flying debris leaves behind: a lick of fire, then dark smoke. */
+        IMP.onDrop((x, y, z, floor, hot) => {
+            curFloor = floor;
+            if (hot > 0.35) glow(x, y, z, 0, 0.5, 0, 0.14, 0.55 * hot + 0.2, 0.15, HOT, FIRE, 0.9, 0, F.FLAME);
+            puff(x, y, z, rr(-0.3, 0.3), rr(0.3, 1), rr(-0.3, 0.3), rr(0.5, 0.9), 0.25, 1.1 + hot, SOOT0, SOOT1, 0.55, 1.2, -0.3);
+        });
+
         /* ---- one-shot effects ---------------------------------------------------- */
         function explode(x, z, h, s, gnd) {
             const fl = gnd || 0;
             curFloor = fl;
             /* Flash, then the ground shock ring and its dust wave. */
-            glow(x, h, z, 0, 0, 0, 0.06, 1.1 * s, 3 * s, WHITE, HOT, 0.32);
-            glow(x, h + 0.4, z, 0, 0, 0, 0.2, 1.4 * s, 3.6 * s, HOT, FIRE, 0.4);
-            ring(x, fl, z, 0.8 * s, 8 * s, 0.3, HOT, 0.28);
-            ring(x, fl, z, 0.4 * s, 5.5 * s, 0.24, FIRE, 0.24);
-            ringBb(x, h + 0.8, z, 2 * s, 12 * s, 0.28, FIRE, 0.35);
+            const soft = reduced ? 0.35 : 1;
+            glow(x, h, z, 0, 0, 0, 0.08, 0.7 * s, 1.7 * s, WHITE, HOT, 0.3 * soft);
+            glow(x, h + 0.4, z, 0, 0, 0, 0.16, 1.0 * s, 2.2 * s, FIRE, EMBER, 0.22 * soft);
+            ring(x, fl, z, 0.8 * s, 9.5 * s, 0.42, HOT, 0.42 * soft);
+            ring(x, fl, z, 0.4 * s, 5.5 * s, 0.3, FIRE, 0.35 * soft);
+            for (let k = cnt(7 * s); k > 0; k--) { const an = rnd() * TAU, sp = rr(5, 14) * s; IMP.fling(x, h + 0.4, z, Math.cos(an) * sp, rr(6, 13), Math.sin(an) * sp, fl, rr(0.6, 1.2)); }
+            ringBb(x, h + 0.8, z, 2 * s, 9 * s, 0.24, FIRE, 0.2);
             dustRing(x, z, 20 * s, 15 * s, EXP_DUST, 3.4 * s, fl);
             /* Fireball: blended eroding flame, so the rim goes dark red and sooty instead of burning out to white. */
             for (let k = cnt(22 * s); k > 0; k--) {
@@ -261,18 +244,18 @@
                 spawn(F.FIRE, 0, x + rr(-1, 1), h + 0.6, z + rr(-1, 1), Math.cos(an) * ra * sp, zz * sp * 0.9 + 2, Math.sin(an) * ra * sp,
                     rr(0.8, 1.5), rr(2.0, 3.0) * s, rr(4.5, 6.5) * s, k % 3 === 0 ? FB_HOT : k % 3 === 1 ? FB_DARK : FB0, FB1, 0.85, 2.4, -1.0, 0, 0, rr(-1.2, 1.2), 0);
             }
-            for (let k = cnt(16 * s); k > 0; k--) spawn(F.FIRE, 1, x + rr(-1.2, 1.2), h + rr(0.4, 1.8), z + rr(-1.2, 1.2), rr(-2, 2), rr(1.5, 4), rr(-2, 2), rr(0.35, 0.7), 3 * s, 5.5 * s, HOT, FB0, 0.8, 0.8, 0, 0, 0, rr(-2, 2), 0);
+            for (let k = cnt(8 * s); k > 0; k--) spawn(F.FIRE, 1, x + rr(-1.2, 1.2), h + rr(0.4, 1.8), z + rr(-1.2, 1.2), rr(-2, 2), rr(1.5, 4), rr(-2, 2), rr(0.25, 0.5), 2.2 * s, 4 * s, FB0, FB1, 0.55, 0.8, 0, 0, 0, rr(-2, 2), 0);
             /* Smoke column: dark billows that climb, cool to grey and spread. */
             for (let k = cnt(16 * s); k > 0; k--) {
-                const an = rnd() * TAU, sp = rr(0.3, 2.2) * s, up = rr(4, 9) * s;
-                puff(x + rr(-1, 1) * s, h + rr(0.4, 3.2), z + rr(-1, 1) * s, Math.cos(an) * sp, up, Math.sin(an) * sp, rr(3.2, 5.2), rr(2.4, 3.6) * s, rr(8, 13) * s, SOOT0, SMOKE1, 0.88, 0.7, -0.6);
+                const an = rnd() * TAU, sp = rr(0.3, 1.8) * s, up = rr(2.5, 6) * s;
+                puff(x + rr(-1, 1) * s, h + rr(0.4, 3.2), z + rr(-1, 1) * s, Math.cos(an) * sp, up, Math.sin(an) * sp, rr(2.4, 4.2), rr(1.8, 2.8) * s, rr(4.5, 7) * s, SOOT1, SOOT0, 0.95, 0.9, -0.6);
             }
             for (let k = cnt(16 * s); k > 0; k--) { const an = rnd() * TAU, sp = rr(4, 14) * s; bit(F.SHARD, x, h + 0.5, z, Math.cos(an) * sp, rr(6, 16) * s, Math.sin(an) * sp, rr(0.9, 1.6), rr(0.25, 0.55), FIRE, BLACK, 24, K_BOUNCE, 0.2, 0, 0.35); }
             for (let k = cnt(28 * s); k > 0; k--) { const an = rnd() * TAU, sp = rr(10, 28) * s; spark(x, h + 0.5, z, Math.cos(an) * sp, rr(3, 14) * s, Math.sin(an) * sp, rr(0.5, 1.1), rr(0.3, 0.5), HOT, EMBER); }
             for (let k = cnt(9); k > 0; k--) glow(x + rr(-2, 2) * s, h + 1, z + rr(-2, 2) * s, rr(-2, 2), rr(1, 4), rr(-2, 2), rr(1.4, 2.6), 0.22, 0.05, FIRE, EMBER, 0.9, 0.5, F.DOT);
-            addLight(x, h + 1.8, z, FIRE, 170 * s * s, 0.4, 20 + 8 * s);
+            addLight(x, h + 1.8, z, FIRE, 95 * s * s * soft, 0.4, 18 + 7 * s);
         }
-        const EXP_DUST = { c0: col('#d9c7a6'), c1: col('#8f8068'), a: 0.6, fr: F.DUST };
+        const EXP_DUST = { c0: col('#8a7860'), c1: col('#4a4238'), a: 0.34, fr: F.DUST };
         function wallSparks(race, x, z, speed, heavy, car) {
             const sm = AD.sampleTrack(race.track, x, z), side = sm.offset >= 0 ? 1 : -1, rz = sm.z || 0;
             curFloor = rz;
@@ -287,20 +270,17 @@
             for (let k = cnt(heavy ? 5 : 2); k > 0; k--) puff(px, rz + 0.5, pz, inx * rr(1, 3), rr(0.5, 1.5), inz * rr(1, 3), 1.0, 0.7, 2.4, SMOKE1, SMOKE1, 0.35);
             if (car === 0) addLight(px, rz + 1, pz, FIRE, heavy ? 60 : 25, 0.2, 14);
         }
+        /* The pop of an earned boost; the jet itself (flames) carries the colour of the tier. */
         function turboBurst(v, level, power) {
             const g = geoOf(v), cp = Math.cos(v.psi), sp = Math.sin(v.psi), rx = -sp, rz = cp, cy = carY(v);
             curFloor = v.roadZ || 0;
             const c = TURBO[clamp(level - 1, 0, 2)], cs = TURBO_SOFT[clamp(level - 1, 0, 2)];
             for (const side of [-1, 1]) {
                 const ex = v.x - cp * g[1] + rx * g[2] * 0.5 * side, ez = v.y - sp * g[1] + rz * g[2] * 0.5 * side, h = cy + 0.5;
-                glow(ex, h, ez, -cp * 4, 0, -sp * 4, 0.16, 2.2 * power, 4 * power, WHITE, c, 1);
-                for (let k = cnt(14 * power); k > 0; k--) {
-                    const sd = 8 + rr(0, 12) * power;
-                    glow(ex, h + rr(-0.1, 0.2), ez, -cp * sd + rx * rr(-1.6, 1.6), rr(-0.6, 1.4), -sp * sd + rz * rr(-1.6, 1.6), rr(0.22, 0.46), rr(0.9, 1.4) * power, 0.2, c, cs, 0.95, 1.2, F.FLAME);
-                }
-                for (let k = cnt(6); k > 0; k--) spark(ex, h, ez, -cp * rr(10, 26) + rx * rr(-4, 4), rr(0, 4), -sp * rr(10, 26) + rz * rr(-4, 4), rr(0.3, 0.6), 0.35, c, cs);
+                for (let k = cnt(9 * power); k > 0; k--) spark(ex, h, ez, -cp * rr(8, 24) + rx * rr(-5, 5) + cp * v.vx * 0.7, rr(0, 4.5), -sp * rr(8, 24) + rz * rr(-5, 5) + sp * v.vx * 0.7, rr(0.3, 0.65), 0.3, c, cs);
             }
-            addLight(v.x - cp * (g[1] + 1.2), cy + 0.9, v.y - sp * (g[1] + 1.2), c, 55 * power, 0.35, 16);
+            ring(v.x - cp * (g[1] + 1), v.roadZ || 0, v.y - sp * (g[1] + 1), 0.6, 3.4 * power, 0.28, c, reduced ? 0.2 : 0.55);
+            addLight(v.x - cp * (g[1] + 2.8), cy + 0.6, v.y - sp * (g[1] + 2.8), c, 22 * power, 0.3, 14);
         }
         function dustRing(x, z, n, speed, prof, size, y0) {
             const base = y0 || 0;
@@ -345,7 +325,7 @@
             for (let k = cnt(ducks ? 14 : 22); k > 0; k--) {
                 const an = rnd() * TAU, sp = rr(2, 9);
                 if (kind === 'sheep' && !ducks && k % 2) puff(x, base + 1.3, z, Math.cos(an) * sp * 0.5, rr(2, 5), Math.sin(an) * sp * 0.5, rr(1, 1.7), 0.5, 1.5, a, b, 0.8, 1.6, 1);
-                else bit(F.FEATHER, x, base + rr(0.8, 1.8), z, Math.cos(an) * sp, rr(3, 9), Math.sin(an) * sp, rr(1.6, 2.8), rr(0.55, 0.9), k % 2 ? a : b, b, 4.5, K_FLUTTER, 1.1);
+                else bit(F.FEATHER, x, base + rr(0.8, 1.8), z, Math.cos(an) * sp, rr(3, 9), Math.sin(an) * sp, rr(1.4, 2.4), rr(0.28, 0.5), k % 2 ? a : b, b, 4.5, K_FLUTTER, 1.1);
             }
             for (let k = cnt(7); k > 0; k--) { const an = rnd() * TAU, sp = rr(2, 6); bit(F.STAR, x, base + 1.8, z, Math.cos(an) * sp, rr(4, 9), Math.sin(an) * sp, rr(0.7, 1.2), rr(0.45, 0.8), GOLD, GOLD, 6, 0, 1.1, 1); }
             dustRing(x, z, 6, 4, SURF.sand, 1.8, base);
@@ -365,29 +345,32 @@
             curFloor = fl;
             glow(evt.x, fl + 1, evt.y, 0, 0, 0, 0.2, 2, 5, HOT, GOLD, 0.9);
             ring(evt.x, fl, evt.y, 0.5, 4.5, 0.4, GOLD, 0.6);
-            for (let k = cnt(10); k > 0; k--) { const an = rnd() * TAU, sp = rr(3, 8); bit(F.SHARD, evt.x, fl + 1, evt.y, Math.cos(an) * sp, rr(4, 9), Math.sin(an) * sp, rr(0.8, 1.4), rr(0.25, 0.45), WOOD, WOOD, 20, K_BOUNCE, 0.2); }
+            /* the glass and gold of the box itself burst in aura-drift-pickups.js */
             for (let k = cnt(9); k > 0; k--) { const an = rnd() * TAU, sp = rr(2, 7); bit(F.STAR, evt.x, fl + 1, evt.y, Math.cos(an) * sp, rr(3, 8), Math.sin(an) * sp, rr(0.6, 1.1), rr(0.4, 0.7), GOLD, GOLD, 6, 0, 1.2, 1); }
         }
         function emp(evt, race) {
             const r = evt.r || 20, y0 = rzOf(race, evt.x, evt.y);
             curFloor = y0;
-            ring(evt.x, y0, evt.y, 1, r, 0.6, ELEC, 0.9);
-            ringBb(evt.x, y0 + 1.5, evt.y, 2, r * 1.1, 0.5, ELEC, 0.5);
-            glow(evt.x, y0 + 1.2, evt.y, 0, 0, 0, 0.2, 2, 6, WHITE, ELEC, 0.7);
-            for (let k = cnt(22); k > 0; k--) { const an = rnd() * TAU, d = r * rr(0.55, 1); glow(evt.x + Math.cos(an) * d, y0 + rr(0.2, 2.5), evt.y + Math.sin(an) * d, 0, 0, 0, rr(0.15, 0.35), rr(1.2, 2.6), 1, ELEC, ELEC, 0.95, 0, F.BOLT); }
-            for (let k = cnt(8); k > 0; k--) { const an = rnd() * TAU; glow(evt.x, y0 + 1, evt.y, Math.cos(an) * r * 1.2, 0, Math.sin(an) * r * 1.2, 0.5, 0.5, 0.9, ELEC, ELEC, 0.6, 0, F.HEX); }
-            addLight(evt.x, y0 + 2, evt.y, ELEC, 260, 0.5, 30);
+            ring(evt.x, y0, evt.y, 1, r, 0.6, ELEC, reduced ? 0.25 : 0.5);
+            IMP.shell(evt.x, y0 + 0.4, evt.y, 2, r * 0.9, 0.5, 0.55, ZAP, 0, 1, 0, null, reduced ? 0.2 : 0.42);
+            IMP.shell(evt.x, y0 + 0.6, evt.y, 2.2, 5, 0.75, 0.7, ZAP, 0, 1, 0, carOf(race, evt.car), reduced ? 0.25 : 0.75);
+            for (let k = 0; k < 9; k++) { const an = (k + rr(-0.3, 0.3)) / 9 * TAU, d = r * rr(0.55, 0.95); IMP.bolt(evt.x + Math.cos(an) * 2.6, y0 + 0.9, evt.y + Math.sin(an) * 2.6, evt.x + Math.cos(an) * d, y0 + 0.15, evt.y + Math.sin(an) * d, ZAP, 0.34, rr(0.28, 0.55), 2); }
+            for (let k = cnt(26); k > 0; k--) { const an = rnd() * TAU, d = r * rr(0.3, 1); spark(evt.x + Math.cos(an) * d, y0 + 0.2, evt.y + Math.sin(an) * d, rr(-4, 4), rr(3, 9), rr(-4, 4), rr(0.25, 0.6), 0.25, ELEC, ELEC); }
+            addLight(evt.x, y0 + 2, evt.y, ELEC, reduced ? 30 : 80, 0.4, 26);
         }
         function railFire(evt, race) {
             const y1 = rzOf(race, evt.x, evt.y), y2 = rzOf(race, evt.x2, evt.y2);
             const dx = evt.x2 - evt.x, dz = evt.y2 - evt.y, len = Math.hypot(dx, dz) || 1, steps = Math.min(40, Math.ceil(len / 6));
             curFloor = y2;
+            IMP.bolt(evt.x, y1 + 0.9, evt.y, evt.x2, y2 + 0.9, evt.y2, ZAP, 0.6, 0.35, 5);
+            IMP.bolt(evt.x, y1 + 0.9, evt.y, evt.x2, y2 + 0.9, evt.y2, PINK, 0.4, 0.28, 0);
+            for (let k = 0; k < 4; k++) { const an = rnd() * TAU; IMP.bolt(evt.x2, y2 + 0.9, evt.y2, evt.x2 + Math.cos(an) * 3.5, y2 + 0.15, evt.y2 + Math.sin(an) * 3.5, ZAP, 0.3, 0.3, 1); }
             for (let k = 0; k < steps; k++) {
                 const t = k / steps;
                 glow(evt.x + dx * t, y1 + (y2 - y1) * t + 0.9, evt.y + dz * t, rr(-1, 1), rr(0, 1.5), rr(-1, 1), rr(0.3, 0.6), rr(0.8, 1.6), 0.2, ELEC, PINK, 0.8, 0.5);
             }
-            glow(evt.x, y1 + 0.9, evt.y, 0, 0, 0, 0.18, 2, 6, WHITE, ELEC, 1);
-            glow(evt.x2, y2 + 0.9, evt.y2, 0, 0, 0, 0.2, 3, 9, WHITE, PINK, 1);
+            glow(evt.x, y1 + 0.9, evt.y, 0, 0, 0, 0.14, 1.2, 3.2, WHITE, ELEC, 0.65);
+            glow(evt.x2, y2 + 0.9, evt.y2, 0, 0, 0, 0.16, 1.6, 4.5, ELEC, PINK, 0.65);
             for (let k = cnt(16); k > 0; k--) { const an = rnd() * TAU, sp = rr(6, 20); spark(evt.x2, y2 + 0.9, evt.y2, Math.cos(an) * sp, rr(2, 10), Math.sin(an) * sp, rr(0.3, 0.7), 0.35, WHITE, PINK); }
             ring(evt.x2, y2, evt.y2, 0.5, 6, 0.35, PINK, 0.8);
             addLight(evt.x, y1 + 1.5, evt.y, ELEC, 120, 0.3, 24);
@@ -400,8 +383,11 @@
                 for (let k = cnt(7); k > 0; k--) { const an = rnd() * TAU, sp = rr(5, 14); spark(evt.x, h, evt.y, Math.cos(an) * sp, rr(2, 8), Math.sin(an) * sp, rr(0.25, 0.5), 0.3, HOT, FIRE); }
                 glow(evt.x, h, evt.y, 0, 0, 0, 0.08, 1, 2.2, HOT, FIRE, 0.9);
             } else if (w === 'popcorn' || w === 'bubblegum') {
-                sparkle(evt.x, evt.y, w === 'popcorn' ? GOLD : PINK, 12, fl);
-                ringBb(evt.x, h, evt.y, 0.6, 4.5, 0.25, w === 'popcorn' ? HOT : PINK, 0.7);
+                if (w === 'popcorn') {
+                    WFX.popcorn(evt.x, h + 0.3, evt.y, fl, cnt(30));
+                    glow(evt.x, h, evt.y, 0, 0, 0, 0.12, 0.8, 2.6, HOT, GOLD, 0.6);
+                    addLight(evt.x, h + 0.5, evt.y, HOT, reduced ? 12 : 30, 0.2, 10);
+                } else { sparkle(evt.x, evt.y, PINK, 12, fl); ringBb(evt.x, h, evt.y, 0.6, 4.5, 0.25, PINK, 0.7); }
             } else if (w === 'ducks') {
                 creatureBurst(evt.x, evt.y, 'duck', true, fl);
             } else if (w === 'glove') {
@@ -410,7 +396,7 @@
             } else if (w === 'harpoon') {
                 for (let k = cnt(10); k > 0; k--) { const an = rnd() * TAU, sp = rr(5, 12); spark(evt.x, h, evt.y, Math.cos(an) * sp, rr(2, 7), Math.sin(an) * sp, rr(0.3, 0.6), 0.32, WHITE, FIRE); }
             } else {
-                explode(evt.x, evt.y, h, evt.heavy ? 1.5 : 0.9, fl);
+                explode(evt.x, evt.y, h, evt.heavy ? 1.15 : 0.8, fl);
             }
         }
         function eliminated(evt, y0) {
@@ -426,8 +412,8 @@
             curFloor = fl;
             ring(evt.x, fl, evt.y, 1, r * 1.3, 0.5, ICE0, 0.8);
             glow(evt.x, fl + 0.8, evt.y, 0, 0, 0, 0.25, 2, r * 1.2, WHITE, ICE1, 0.8);
-            for (let k = cnt(24); k > 0; k--) { const an = rnd() * TAU, sp = rr(4, 14); bit(F.SHARD, evt.x, fl + 0.6, evt.y, Math.cos(an) * sp, rr(4, 11), Math.sin(an) * sp, rr(0.9, 1.6), rr(0.25, 0.55), ICE0, ICE1, 20, K_BOUNCE, 0.3); }
-            for (let k = cnt(12); k > 0; k--) { const an = rnd() * TAU, sp = rr(1, 5); puff(evt.x + Math.cos(an) * 2, fl + 0.5, evt.y + Math.sin(an) * 2, Math.cos(an) * sp, rr(0.5, 2), Math.sin(an) * sp, rr(1.4, 2.4), 1.5, 4.5, WHITE, ICE1, 0.6, 1.4, -0.2); }
+            WFX.burst(evt.x, fl, evt.y, r * 0.8, cnt(30), 1.9);
+            for (let k = cnt(12); k > 0; k--) { const an = rnd() * TAU, sp = rr(1, 5); puffS(F.MIST, evt.x + Math.cos(an) * 2, fl + 0.4, evt.y + Math.sin(an) * 2, Math.cos(an) * sp, rr(0.3, 1), Math.sin(an) * sp, rr(1.4, 2.4), 1.4, 4, ICE0, ICE1, 0.3, 1.4, -0.1); }
             for (let k = cnt(10); k > 0; k--) glow(evt.x + rr(-r, r) * 0.6, fl + rr(0.5, 2.5), evt.y + rr(-r, r) * 0.6, 0, rr(0.5, 1.5), 0, rr(0.8, 1.4), 0.7, 0.1, WHITE, ICE0, 0.95, 0, F.STAR);
             addLight(evt.x, fl + 1.5, evt.y, ICE0, 90, 0.4, 20);
         }
@@ -469,8 +455,8 @@
             auraX = v.x; auraY = v.roadZ || 0; auraZ = v.y; auraPitch = v.pitch || 0; auraYaw = -v.psi;
             const c = lvl === 4 ? OVER_CORE : lvl > 0 ? TURBO[clamp(lvl - 1, 0, 2)] : TEAL;
             auraCT[0] = c[0]; auraCT[1] = c[1]; auraCT[2] = c[2];
-            auraRT = (lvl === 4 ? 3.0 : lvl > 0 ? 2.5 + 0.3 * (lvl - 1) : 2.2) + 0.7 * Math.min(1, Math.abs(v.r) * 0.45);
-            if (reduced) return;
+            auraRT = (lvl === 4 ? 2.4 : lvl > 0 ? 2.5 + 0.3 * (lvl - 1) : 2.2) + 0.7 * Math.min(1, Math.abs(v.r) * 0.45);
+            if (reduced || lvl === 4) return;
             curFloor = v.roadZ || 0;
             if (rnd() < 12 * dens * (0.4 + 0.6 * auraA)) {
                 const an = rnd() * TAU, d = auraRT * rr(0.5, 0.95);
@@ -537,18 +523,15 @@
             switch (evt.type) {
                 case 'weapon': if (evt.id === 'popcorn' && v) {
                         const x = v.x + Math.cos(v.psi) * 2.5, z = v.y + Math.sin(v.psi) * 2.5;
-                        for (let k = cnt(reduced ? 6 : 22); k > 0; k--) {
-                            const a = v.psi + rr(-0.5, 0.5), speed = rr(13, 28);
-                            bit(F.PUFF, x, carY(v) + 1, z, Math.cos(a) * speed, rr(3, 8), Math.sin(a) * speed,
-                                rr(0.4, 0.9), rr(0.35, 0.65), WHITE, GOLD, 13, K_BOUNCE, 0.4);
-                        }
+                        WFX.popcorn(x + Math.cos(v.psi), carY(v) + 1, z + Math.sin(v.psi), v.roadZ || 0, cnt(reduced ? 6 : 18));
+                        glow(x, carY(v) + 0.9, z, 0, 0, 0, 0.1, 0.6, 1.8, HOT, GOLD, 0.55);
                     }
                     break;
-                case 'perfect_start': if (v) { turboBurst(v, 1, 1.4); smokeBurst(v, 18); } break;
+                case 'perfect_start': if (v) { flames.level(evt.car, 1); turboBurst(v, 1, 1.4); smokeBurst(v, 18); } break;
                 case 'wheelspin': if (v && near(v.x, v.y, 220)) smokeBurst(v, evt.car === 0 ? 16 : 7); break;
                 case 'drift_start': if (v) smokeBurst(v, 5); break;
                 case 'drift_level': if (v) driftFlare(v, evt.level); break;
-                case 'turbo_burst': if (v) turboBurst(v, evt.level || 1, 0.8 + 0.3 * (evt.level || 1)); break;
+                case 'turbo_burst': if (v) { flames.level(evt.car, evt.level || 1); turboBurst(v, evt.level || 1, 0.8 + 0.3 * (evt.level || 1)); } break;
                 case 'wall_hit': wallSparks(race, evt.x, evt.y, evt.speed || 20, evt.heavy, evt.car); break;
                 case 'car_hit':
                     for (let k = cnt(evt.heavy ? 22 : 10); k > 0; k--) { const an = rnd() * TAU, sp = rr(4, 14); spark(evt.x, eFloor + rr(0.3, 0.9), evt.y, Math.cos(an) * sp, rr(1, 6), Math.sin(an) * sp, rr(0.3, 0.7), 0.3, HOT, FIRE); }
@@ -558,6 +541,7 @@
                 case 'takeoff': if (v) { dustRing(evt.x, evt.y, 8, 4, profOf(v), 2.4, eFloor); windStreaks(v, 8); } break;
                 case 'landing': landing(evt, race); break;
                 case 'boost_pad':
+                    flames.level(evt.car, evt.superTurbo ? 2 : 1);
                     if (evt.superTurbo && v) {
                         if (!reduced) turboBurst(v, 2, 1.5);
                         ring(evt.x, eFloor, evt.y, 1, 9, 0.45, GOLD, 0.85);
@@ -592,15 +576,23 @@
                 case 'hit': hitFx(evt, race); break;
                 case 'shield':
                     ring(evt.x, eFloor, evt.y, 0.5, 4.5, 0.5, TEAL, 0.7); sparkle(evt.x, evt.y, TEAL, 12, eFloor);
+                    if (v) IMP.shell(v.x, eFloor + 0.75, v.y, 1.6, 3.1, 0.72, 0.6, TEAL, 0, 1, 0, v);
                     break;
-                case 'shield_block': ringBb(evt.x, eFloor + 1, evt.y, 1.5, evt.broken ? 9 : 6, 0.35, TEAL, 0.9);
+                case 'shield_block':
+                    if (v) {
+                        /* The ripple starts where the blow came from; without a direction, at the tail. */
+                        let hx = evt.x - v.x, hz = evt.y - v.y;
+                        if (hx * hx + hz * hz < 0.04) { hx = -Math.cos(v.psi); hz = -Math.sin(v.psi); }
+                        IMP.shell(v.x, carY(v) + 0.75, v.y, 3, evt.broken ? 4.6 : 3.25, 0.72, 0.6, TEAL, hx, 0.35 * Math.hypot(hx, hz), hz, v);
+                    }
+                    ringBb(evt.x, eFloor + 1, evt.y, 1, evt.broken ? 7 : 3.5, 0.3, TEAL, 0.6);
                     for (let k = cnt(evt.broken ? 18 : 8); k > 0; k--) { const an = rnd() * TAU, sp = rr(4, 11); if (evt.broken) bit(F.HEX, evt.x, eFloor + 1, evt.y, Math.cos(an) * sp, rr(2, 7), Math.sin(an) * sp, 0.7, 0.7, TEAL, TEAL, 8, 0, 1.2, 1); else spark(evt.x, eFloor + 1, evt.y, Math.cos(an) * sp, rr(1, 5), Math.sin(an) * sp, 0.35, 0.3, TEAL, TEAL); }
                     break;
                 case 'emp_charge': ringBb(evt.x, eFloor + 1, evt.y, 9, 1, 0.28, ELEC, 0.8); break;
                 case 'emp_pulse': emp(evt, race); break;
                 case 'emp_hit':
                     for (let k = cnt(9); k > 0; k--) { const an = rnd() * TAU, sp = rr(3, 9); spark(evt.x, eFloor + 0.9, evt.y, Math.cos(an) * sp, rr(2, 6), Math.sin(an) * sp, rr(0.2, 0.45), 0.3, ELEC, ELEC); }
-                    glow(evt.x, eFloor + 1, evt.y, 0, 0, 0, 0.2, 1.5, 3.5, ELEC, ELEC, 0.9, 0, F.BOLT);
+                    for (let k = 0; k < 5; k++) { const an = rnd() * TAU; IMP.bolt(evt.x + Math.cos(an) * 0.4, eFloor + 2, evt.y + Math.sin(an) * 0.4, evt.x + Math.cos(an) * 2.2, eFloor + 0.2, evt.y + Math.sin(an) * 2.2, ZAP, 0.28, rr(0.2, 0.45), 1); }
                     break;
                 case 'rail_charge': glow(evt.x, eFloor + 0.9, evt.y, 0, 0, 0, 0.35, 0.5, 2.4, ELEC, WHITE, 0.9); break;
                 case 'rail_fire': railFire(evt, race); break;
@@ -611,8 +603,9 @@
                 case 'stink_burst': for (let k = cnt(20); k > 0; k--) { const an = rnd() * TAU, d = (evt.r || 9) * Math.sqrt(rnd()); puff(evt.x + Math.cos(an) * d, eFloor + rr(0.3, 1.8), evt.y + Math.sin(an) * d, rr(-1.5, 1.5), rr(0.4, 1.6), rr(-1.5, 1.5), 1.5, 2.6, 5, STINK0, STINK1, 0.7, 0.9, -0.3); } ring(evt.x, eFloor, evt.y, 1, evt.r || 9, 0.5, STINK0, 0.5); break;
                 case 'sticky_stick': for (let k = cnt(10); k > 0; k--) { const an = rnd() * TAU, sp = rr(3, 9); spark(evt.x, eFloor + 1, evt.y, Math.cos(an) * sp, rr(1, 5), Math.sin(an) * sp, rr(0.25, 0.5), 0.3, STICKY, STICKY); } glow(evt.x, eFloor + 1, evt.y, 0, 0, 0, 0.15, 1, 2.4, STICKY, STICKY, 0.9); break;
                 case 'horn':
-                    ring(evt.x, eFloor, evt.y, 1, evt.r || 20, 0.55, HOT, 0.7);
-                    if (v) { ringBb(evt.x + Math.cos(v.psi) * 2, eFloor + 1, evt.y + Math.sin(v.psi) * 2, 1, 8, 0.4, WHITE, 0.7); dustRing(evt.x, evt.y, 14, 12, SURF.asphalt, 2.4, eFloor); }
+                    ring(evt.x, eFloor, evt.y, 1, evt.r || 20, 0.55, HOT, 0.32);
+                    /* The blast of a horn reads as sound: three thin golden fronts, one after the other. */
+                    if (v) { for (let k = 0; k < 3; k++) later(k * 0.09, () => ringBb(evt.x + Math.cos(v.psi) * (3 + k * 3), eFloor + 1.1, evt.y + Math.sin(v.psi) * (3 + k * 3), 0.6, 3.5 + k * 1.6, 0.3, GOLD, 0.45 - k * 0.09)); dustRing(evt.x, evt.y, 12, 12, SURF.asphalt, 1.8, eFloor); }
                     break;
                 case 'hole_open': blackHole(evt, false, eFloor); break;
                 case 'hole_close': blackHole(evt, true, eFloor); break;
@@ -676,7 +669,7 @@
                 case 'cloak_on': ringBb(ex, eFloor + 1.2, ey, 5, 0.8, 0.4, PURPLE, 0.7); sparkle(ex, ey, ELEC, 12, eFloor); break;
                 case 'cloak_off': sparkle(ex, ey, PURPLE, 8, eFloor); break;
                 case 'bomb_tick': if (v) ring(v.x, (v.roadZ || 0) + 0.4, v.y, 0.4, 3.2, 0.28, GOLD, 0.5); break;
-                case 'lightning': { const p = race.cars[0].v, py0 = p ? (p.roadZ || 0) : 0; sparkle(p.x, p.y, WHITE, 16, py0); ringBb(p.x, py0 + 6, p.y, 2, 26, 0.45, ELEC, 0.45); break; }
+                case 'lightning': { const p = race.cars[0].v, py0 = p ? (p.roadZ || 0) : 0, lx = p.x + Math.cos(p.psi) * 70 + rr(-30, 30), lz = p.y + Math.sin(p.psi) * 70 + rr(-30, 30); if (!reduced) IMP.bolt(lx + rr(-12, 12), py0 + 70, lz + rr(-12, 12), lx, py0, lz, ZAP, 1.6, 0.3, 5); sparkle(p.x, p.y, WHITE, 8, py0); break; }
                 case 'gust': gustSweep(race); break;
                 case 'weather': { const p = race.cars[0].v; sparkle(p.x, p.y, ICE0, 10, p ? (p.roadZ || 0) : 0); break; }
                 default: break;
@@ -731,18 +724,6 @@
                     rr(-m[5], m[5]) + gust * 5, m[4] + rr(-0.25, 0.25), rr(-m[5], m[5]) + gust * 2, m[7] * rr(0.8, 1.2),
                     m[6], m[6] * 1.7, c0, c1, m[8] ? 0.55 : 0.35, 0.14, 0, 0, 0, rr(-1, 1), 0);
             }
-            /* Headlamp-catching spray on a wet road; it fades as the surface dries. */
-            const pv = race.cars && race.cars[0] ? race.cars[0].v : null;
-            if (wet > 0.3 && pv && !pv.airborne && Math.abs(pv.vx) > 16 && rnd() < wet * dens * dt * 22) {
-                const cp = Math.cos(pv.psi), sp = Math.sin(pv.psi), py0 = pv.roadZ || 0;
-                curFloor = py0;
-                for (let k = 0; k < 2; k++) {
-                    const side = k ? 1 : -1;
-                    spawn(F.DROP, 1, pv.x - cp * 1.6 - sp * side, py0 + 0.25, pv.y - sp * 1.6 + cp * side,
-                        -cp * 5 + rr(-2, 2), rr(1, 3), -sp * 5 + rr(-2, 2), 0.5, 0.3, 0.9,
-                        col('#bfe6ff', 1.2), col('#6fa8d8', 0.8), 0.5, 1.2, -3, 0, 0, 0, 0);
-                }
-            }
             /* Rain on the wet road: puddles answer with a thin ripple ring and a small crown. */
             if (wet > 0.3 && rnd() < wet * dens * dt * 34) {
                 const an = rnd() * TAU, d = 3 + Math.sqrt(rnd()) * 30;
@@ -783,7 +764,7 @@
             for (let n = 0; n < 2; n++) {
                 const side = n ? 1 : -1, st = n ? cs.wr : cs.wl;
                 const wx = v.x - cp * g[0] + rx * g[2] * side, wz = v.y - sp * g[0] + rz * g[2] * side;
-                if (Math.max(k, brakeK) > 0.12) SKOPS.add(skid, st, wx, cy0 + 0.045, wz, 0.42, (SKID[surf] || SKID.asphalt));
+                if (Math.max(k, brakeK) > 0.12) SKOPS.add(skid, st, wx, cy0 + 0.045, wz, 0.3 + 0.24 * Math.max(k, brakeK), (SKID[surf] || SKID.asphalt), time);
                 else SKOPS.end(skid, st);
                 if (!gnd) continue;
                 if (i === 0 && !reduced && AD.earnedDriftZone?.(car) > 1) {
@@ -806,17 +787,27 @@
                 const spray = (k > 0.2 || speed > 18) ? dens * w : 0;
                 if (spray && prof.stones) for (let c = N(55 * k * spray * dt); c > 0; c--) bit(F.SHARD, wx, cy0 + 0.2, wz, -cp * speed * 0.2 + rx * side * rr(1, 6), rr(3, 7), -sp * speed * 0.2 + rz * side * rr(1, 6), rr(0.5, 0.9), rr(0.1, 0.2), ROCK, ROCK, 17, K_BOUNCE, 0.1);
                 if (spray && prof.clods) for (let c = N(40 * (k + 0.3) * spray * dt); c > 0; c--) bit(F.DROP, wx, cy0 + 0.2, wz, -cp * speed * 0.25 + rx * side * rr(0, 4), rr(4, 9), -sp * speed * 0.25 + rz * side * rr(0, 4), rr(0.6, 1.0), rr(0.25, 0.45), prof.c0, prof.c1, 19, K_DIE, 0.1);
-                if (spray && prof.spray) for (let c = N(90 * (speed / 40 + (v.planing || 0) * 1.4) * spray * dt); c > 0; c--) spawn(F.DROP, 0, wx, cy0 + 0.25, wz, -cp * speed * 0.3 + rx * side * rr(1, 5), rr(2, 6), -sp * speed * 0.3 + rz * side * rr(1, 5), rr(0.4, 0.8), 0.28, 0.12, WHITE, prof.c1, 0.55, 0.2, 14, 1.4, 0, 0, K_DIE);
+                if (spray && prof.spray) for (let c = N(50 * (speed / 40 + (v.planing || 0) * 1.4) * spray * dt); c > 0; c--) spawn(F.DROP, 0, wx, cy0 + 0.25, wz, wvx * 0.55 + rx * side * rr(1, 5), rr(2, 6), wvz * 0.55 + rz * side * rr(1, 5), rr(0.3, 0.6), 0.13, 0.06, WHITE, prof.c1, 0.3, 0.2, 14, 2.2, 0, 0, K_DIE);
                 if (spray && prof.powder) for (let c = N(30 * k * spray * dt); c > 0; c--) glow(wx, cy0 + 0.5, wz, rr(-3, 3), rr(1, 4), rr(-3, 3), rr(0.5, 0.9), 0.14, 0.05, WHITE, ICE0, 0.95, 0.5, F.DOT);
                 /* Turbo sparks at the rear wheels, in the colour of the charge level. */
                 if (v.driftLevel > 0 && slideK > 0.08) {
                     const lv = clamp(v.driftLevel - 1, 0, 2);
-                    for (let c = N((60 + 40 * lv) * dens * w * dt); c > 0; c--) {
+                    for (let c = N((55 + 30 * lv) * dens * w * dt); c > 0; c--) {
                         const sd = rr(3, 9);
-                        spark(wx - wvx * rr(0, dt), cy0 + rr(0.1, 0.35), wz - wvz * rr(0, dt), wvx * 0.6 - cp * sd * 0.7 + rx * side * rr(1, 6), rr(1, 5), wvz * 0.6 - sp * sd * 0.7 + rz * side * rr(1, 6), rr(0.22, 0.5), rr(0.28, 0.45), TURBO[lv], TURBO_SOFT[lv]);
+                        spark(wx - wvx * rr(0, dt), cy0 + rr(0.1, 0.35), wz - wvz * rr(0, dt), wvx * 0.66 - cp * sd * 0.6 + rx * side * rr(0.5, 6), rr(1.2, 5.5), wvz * 0.66 - sp * sd * 0.6 + rz * side * rr(0.5, 6), rr(0.18, 0.5), rr(0.16, 0.34), SPARKS[lv], TURBO_SOFT[lv]);
                     }
                     if (rnd() < 0.6) glow(wx, cy0 + 0.3, wz, 0, 0, 0, 0.08, 0.9, 1.6, TURBO[lv], TURBO[lv], 0.55);
                 }
+            }
+            if (gnd && speed > 16) roadPlume(race, v, g, i === 0 ? 1 : 0.6, dt, wvx, wvz, speed, cy0);
+            if (v.overdrive > 0 && !v.airborne) {
+                for (let c = N(22 * dens * w * dt); c > 0; c--) {
+                    const side = rnd() < 0.5 ? -1 : 1, fwd = rnd() < 0.5 ? g[0] : -g[0];
+                    glow(v.x + cp * fwd + rx * (g[2] + 0.12) * side, cy + 0.4, v.y + sp * fwd + rz * (g[2] + 0.12) * side,
+                        wvx, 0, wvz, 0.06, 0.55, 0.4, OVER_CORE, EMBER, 0.55, 0, F.GLOW);
+                }
+                for (let c = N(26 * dens * w * dt); c > 0; c--)
+                    spark(v.x - cp * rr(0, g[1]) + rx * rr(-1, 1), cy + rr(0.3, 1), v.y - sp * rr(0, g[1]) + rz * rr(-1, 1), wvx * 0.7 + rr(-2, 2), rr(1.5, 4.5), wvz * 0.7 + rr(-2, 2), rr(0.3, 0.7), 0.13, OVER_CORE, EMBER);
             }
             /* Hard braking from speed heats the discs: a small animated glow at the rear wheels. */
             if (brakeK > 0 && speed > 30 && !reduced) {
@@ -827,46 +818,6 @@
                 }
             }
             if (i === 0 && v.driftLevel > 0 && slideK > 0.08 && gnd) addLight(v.x, cy + 0.9, v.y, TURBO[clamp(v.driftLevel - 1, 0, 2)], 12, 1, 12, true);
-            /* Nitro, overdrive and pad/turbo boost: thick flames at the exhausts with a heat flicker. */
-            if ((v.boost || v.overdrive > 0 || v.burst > 0) && speed > 6) {
-                const over = v.overdrive > 0, outer = over ? OVER_OUT : NITRO_OUT, core = over ? OVER_CORE : NITRO_CORE;
-                const flick = 0.75 + 0.25 * Math.sin(time * 52 + i * 3);
-                const flare = !cs.boostOn, snowK = prof.powder ? 0.5 : 1;
-                for (let k = 0; k < 2; k++) {
-                    exhaust(i, v, g, k, cy);
-                    const ex = EXH.x, ez = EXH.z, h = EXH.y, ddx = EXH.dx, ddy = EXH.dy, ddz = EXH.dz, side = k - 0.5;
-                    /* The layered jet: blue core, shock diamonds, orange turbulence. Length and brightness follow speed. */
-                    const jl = (2.3 + speed * 0.032) * (over ? 1.15 : 1) * (0.92 + 0.08 * flick) * (i === 0 ? 1 : 0.8);
-                    jet(ex + ddx * 0.15, h + ddy * 0.15, ez + ddz * 0.15, ex + ddx * (0.15 + jl) - wvx * 0.02, h + ddy * (0.15 + jl) - 0.06, ez + ddz * (0.15 + jl) - wvz * 0.02, over ? 0.44 : 0.38, core, outer, NITRO_END, 0.95 * (0.85 + 0.15 * flick), time * 0.7 + side * 3.1 + i * 1.7, over ? 0.4 : 1);
-                    if (flare && !reduced) {
-                        glow(ex + ddx * 0.4, h + ddy * 0.4, ez + ddz * 0.4, wvx * 0.9, 0, wvz * 0.9, 0.18, 1.0, 2.6, WHITE, outer, 0.6 * snowK);
-                        for (let c = cnt(8); c > 0; c--) { const sv = rr(8, 20); spark(ex, h, ez, wvx * 0.6 + ddx * sv + rx * rr(-3, 3), rr(0, 3) + ddy * sv, wvz * 0.6 + ddz * sv + rz * rr(-3, 3), rr(0.2, 0.5), 0.3, core, outer); }
-                    }
-                    /* World-space blobs spawned along the car's path and carried with it, so the jet is one continuous, attached tongue. */
-                    for (let c = N(70 * dens * w * dt * flick); c > 0; c--) {
-                        const sd = rr(7, 13), bk = rr(0, dt);
-                        glow(ex - wvx * bk + rr(-0.1, 0.1), h + rr(-0.12, 0.12), ez - wvz * bk + rr(-0.1, 0.1), wvx * 0.92 + ddx * sd + rx * rr(-1, 1), rr(-0.3, 1) + ddy * sd, wvz * 0.92 + ddz * sd + rz * rr(-1, 1), rr(0.16, 0.3), rr(1.2, 1.8), 0.3, outer, NITRO_END, 0.5 * flick * snowK, 0.6, F.FLAME);
-                    }
-                    for (let c = N(30 * dens * w * dt); c > 0; c--) { const bk = rr(0, dt); glow(ex - wvx * bk, h, ez - wvz * bk, wvx * 0.95 + ddx * 5, ddy * 5, wvz * 0.95 + ddz * 5, rr(0.1, 0.2), 0.7, 0.2, core, outer, 0.6 * flick, 0, F.FLAME); }
-                    if (rnd() < 0.5 * dens * w) glow(ex + ddx * 0.5, h + ddy * 0.5, ez + ddz * 0.5, wvx, 0, wvz, 0.07, 1.2, 2.2, core, core, 0.22 * flick);
-                }
-                if (i === 0) {
-                    addLight(v.x - cp * (g[1] + 1.5), cy + 0.8, v.y - sp * (g[1] + 1.5), outer, (8 + 4 * flick) * snowK, 1, 12, true);
-                    if (flare) addLight(v.x - cp * (g[1] + 1.2), cy + 0.9, v.y - sp * (g[1] + 1.2), core, 40 * snowK, 0.2, 16);
-                }
-            }
-            cs.boostOn = !!((v.boost || v.overdrive > 0 || v.burst > 0) && speed > 6);
-            const pop = (v.gear !== cs.gear && cs.gear > 0 && speed > 14) || (cs.thr > 0.65 && v.throttle < 0.15 && v.rpm > 4800 && speed > 18);
-            cs.gear = v.gear; cs.thr = v.throttle;
-            if (pop && !(v.boost || v.overdrive > 0 || v.burst > 0)) {
-                for (let k = 0; k < 2; k++) {
-                    exhaust(i, v, g, k, cy);
-                    const ex = EXH.x, ez = EXH.z, h = EXH.y, ddx = EXH.dx, ddy = EXH.dy, ddz = EXH.dz;
-                    glow(ex + ddx * 0.35, h + ddy * 0.35, ez + ddz * 0.35, wvx * 0.8 + ddx * 8, rr(0, 1.2) + ddy * 8, wvz * 0.8 + ddz * 8, 0.14, 1.35, 0.25, HOT, FIRE, 0.92, 0.4, F.FLAME);
-                    for (let c = 4; c > 0; c--) { const sv = rr(6, 12); spark(ex, h, ez, wvx * 0.6 + ddx * sv + rx * rr(-2, 2), rr(0.5, 3) + ddy * sv, wvz * 0.6 + ddz * sv + rz * rr(-2, 2), rr(0.14, 0.28), 0.25, HOT, FIRE); }
-                }
-                if (i === 0) addLight(v.x - cp * (g[1] + 1), cy + 0.7, v.y - sp * (g[1] + 1), FIRE, 16, 1, 10, true);
-            }
             if (speed > 46 && gnd && rnd() < 28 * dens * w * dt) {
                 for (const side of [-1, 1]) {
                     const wx = v.x - cp * (g[1] - 0.2) + rx * (g[2] + 0.15) * side, wz = v.y - sp * (g[1] - 0.2) + rz * (g[2] + 0.15) * side;
@@ -883,15 +834,55 @@
             if (v.frozen > 0) for (let c = N(24 * dt); c > 0; c--) glow(v.x + rr(-1.4, 1.4), cy + rr(0.2, 1.4), v.y + rr(-1.4, 1.4), 0, rr(0.3, 1), 0, rr(0.5, 0.9), 0.5, 0.1, ICE0, WHITE, 0.95, 0, F.STAR);
             if (car.flame > 0) {
                 const nx = v.x + cp * (g[1] + 0.6), nz = v.y + sp * (g[1] + 0.6);
-                for (let c = N(340 * dens * dt); c > 0; c--) {   /* fan as wide as the 14 degree damage cone, rising: a jet from the chase seat, not an end-on blob */
+                for (let c = N(200 * dens * dt); c > 0; c--) {   /* fan as wide as the 14 degree damage cone, rising: a jet from the chase seat, not an end-on blob */
                     const sd = rr(24, 36), bk = rr(0, dt), lat = rr(-0.26, 0.26) * sd;
-                    glow(nx - wvx * bk, cy + 0.7, nz - wvz * bk, cp * sd + wvx * 0.5 + lat * rx, rr(0.5, 6.5), sp * sd + wvz * 0.5 + lat * rz, rr(0.35, 0.6), rr(0.5, 0.9), rr(2.2, 3.2), c % 5 ? FIRE : HOT, EMBER, 0.55, 1.2, F.FLAME);
+                    glow(nx - wvx * bk, cy + 0.7, nz - wvz * bk, cp * sd + wvx * 0.5 + lat * rx, rr(0.5, 6.5), sp * sd + wvz * 0.5 + lat * rz, rr(0.35, 0.6), rr(0.4, 0.7), rr(1.8, 2.8), c % 5 ? FIRE : HOT, EMBER, 0.4, 1.2, F.FLAME);
                 }
                 for (let c = N(30 * dens * dt); c > 0; c--) puff(nx + cp * rr(4, 12), cy + 1.2, nz + sp * rr(4, 12), rr(-1, 1), rr(1, 3), rr(-1, 1), rr(0.9, 1.5), 1.2, 3.4, SOOT0, SOOT1, 0.5, 1, -0.4);
                 if (i === 0 || near(v.x, v.y, 80)) addLight(nx + cp * 5, cy + 1, nz + sp * 5, FIRE, 40 + rnd() * 15, 1, 16, true);
             }
-            if (i === 0 && v.slipstream > 0.3 && speed > 38) windStreaks(v, N(20 * dt));
-            else if (i === 0 && gnd && speed > 52 && rnd() < 12 * dens * dt) windStreaks(v, 1);
+            if (i === 0) speedAir(v, speed, dt);
+        }
+        /* What the wheels lift at speed, beyond the surface's own smoke: water off a wet road, snow on the glacier,
+           sand in the desert, torn grass beside the alpine and forest roads. */
+        const MISTR = col('#d9a9bb'), MIST0 = col('#c4d6ee'), MIST1 = col('#7f93b4'), SNOW0 = col('#ffffff'), SNOW1 = col('#cfe0fa'), SAND0 = col('#e2bd86'), SAND1 = col('#b58c5c');
+        const GRASS0 = col('#6f9a34'), GRASS1 = col('#39561c'), CLOD = col('#4a3320');
+        function roadPlume(race, v, g, w, dt, wvx, wvz, speed, cy0) {
+            const biome = race.track.biomeId, cond = race.conditions && race.conditions.state;
+            const wet = clamp(roadWet * 0.5 + (cond ? cond.wetness || 0 : 0), 0, 1), k = clamp((speed - 16) / 40, 0, 1) * w * dens;
+            const cp = Math.cos(v.psi), sp = Math.sin(v.psi), grass = (biome === 'alpine' || biome === 'forest') && v.surface === race.track.biome.runoff;
+            curFloor = cy0;
+            for (let side = -1; side <= 1; side += 2) {
+                const x = v.x - cp * (g[0] + 0.3) - sp * g[2] * side, z = v.y - sp * (g[0] + 0.3) + cp * g[2] * side;
+                const ox = -sp * side, oz = cp * side;
+                if (wet > 0.3 && biome !== 'glacier' && biome !== 'desert') {
+                    for (let c = N(30 * wet * k * dt); c > 0; c--) spawn(F.MIST, 0, x - wvx * rr(0, dt), cy0 + 0.45, z - wvz * rr(0, dt), wvx * 0.5 + ox * rr(0, 2.5), rr(0.6, 2.2), wvz * 0.5 + oz * rr(0, 2.5), rr(0.35, 0.65), 0.5, rr(2, 3.2), night ? MISTR : MIST0, MIST1, 0.18 * wet, 1.6, 0.6, 0.6, 1, rr(-0.4, 0.4), 0);
+                    for (let c = N(36 * wet * k * dt); c > 0; c--) spawn(F.STREAK, 0, x, cy0 + 0.2, z, wvx * 0.6 + ox * rr(0.5, 4), rr(2.5, 6), wvz * 0.6 + oz * rr(0.5, 4), rr(0.25, 0.45), 0.16, 0.1, night ? MISTR : SNOW0, MIST0, 0.45, 0.2, 16, 2.2, 0, 0, K_DIE);
+                }
+                if (biome === 'glacier') {
+                    for (let c = N(20 * k * dt); c > 0; c--) puffS(F.POWDER, x, cy0 + 0.4, z, wvx * 0.45 + ox * rr(0, 3), rr(0.8, 2.6), wvz * 0.45 + oz * rr(0, 3), rr(0.6, 1.1), 0.6, rr(2.6, 4), SNOW0, SNOW1, 0.34, 1.6, 0.2);
+                    for (let c = N(24 * k * dt); c > 0; c--) spawn(F.DOT, 0, x, cy0 + 0.3, z, wvx * 0.6 + ox * rr(0, 5), rr(2, 6), wvz * 0.6 + oz * rr(0, 5), rr(0.4, 0.8), 0.11, 0.05, SNOW0, SNOW1, 0.9, 0.5, 9, 0.6, 0, 0, K_DIE);
+                } else if (biome === 'desert') {
+                    for (let c = N(22 * k * dt); c > 0; c--) puffS(F.DUST, x, cy0 + 0.5, z, wvx * 0.3 + ox * rr(0, 2.5), rr(0.6, 2), wvz * 0.3 + oz * rr(0, 2.5), rr(0.9, 1.6), 0.8, rr(3.5, 5.5), SAND0, SAND1, 0.28, 1.5, -0.2);
+                }
+                if (grass) {
+                    for (let c = N(55 * w * dens * dt); c > 0; c--) bit(F.LEAF, x, cy0 + 0.15, z, wvx * 0.4 + ox * rr(0, 5), rr(3, 8), wvz * 0.4 + oz * rr(0, 5), rr(0.5, 1.1), rr(0.14, 0.3), GRASS0, GRASS1, 16, K_DIE, 0.4);
+                    for (let c = N(22 * w * dens * dt); c > 0; c--) bit(F.SHARD, x, cy0 + 0.15, z, wvx * 0.35 + ox * rr(0, 4), rr(2.5, 6), wvz * 0.35 + oz * rr(0, 4), rr(0.5, 0.9), rr(0.11, 0.22), CLOD, CLOD, 20, K_BOUNCE, 0.3);
+                }
+            }
+        }
+        /* Thin streaks of air out at the edges of the picture, at top speed and in a rival's wake. */
+        function speedAir(v, speed, dt) {
+            if (reduced || !eyeSet || v.airborne) return;
+            const draft = v.slipstream > 0.3 && speed > 34, fast = clamp((speed - 46) / 22, 0, 1);
+            if (!draft && fast <= 0) return;
+            const cp = Math.cos(v.psi), sp = Math.sin(v.psi);
+            curFloor = v.roadZ || 0;
+            for (let c = N((draft ? 40 : 26 * fast) * dens * dt); c > 0; c--) {
+                const side = (rnd() < 0.5 ? -1 : 1) * (draft ? rr(3.2, 7) : rr(5, 10)), fwd = rr(9, 20), sd = speed * 0.45;
+                spawn(F.STREAK, 1, eyeX + cp * fwd - sp * side, eyeY + rr(-2.6, 1.8), eyeZ + sp * fwd + cp * side, -cp * sd, 0, -sp * sd,
+                    rr(0.14, 0.26), 0.55, 0.35, draft ? ICE0 : WHITE, WHITE, draft ? 0.3 : 0.14 + 0.1 * fast, 0, 0, 2.2, 0, 0, 0);
+            }
         }
         function projectileEmit(race, dt) {
             for (const p of race.projectiles) {
@@ -922,7 +913,8 @@
                         break;
                     case 'emp_charge':
                         if (rnd() < 14 * dt) ringBb(p.x, fl + 1, p.y, 8, 1.2, 0.22, ELEC, 0.7);
-                        for (let c = N(40 * dt); c > 0; c--) { const an = rnd() * TAU; glow(p.x + Math.cos(an) * 4, fl + 1 + rr(-0.5, 1), p.y + Math.sin(an) * 4, -Math.cos(an) * 16, 0, -Math.sin(an) * 16, 0.22, 1.2, 0.6, ELEC, ELEC, 0.9, 0, F.BOLT); }
+                        /* Arcs crawl in from all around while the pulse charges. */
+                        for (let c = N(30 * dt); c > 0; c--) { const an = rnd() * TAU, d = rr(2.8, 4.5); IMP.bolt(p.x + Math.cos(an) * d, fl + rr(0.15, 1.6), p.y + Math.sin(an) * d, p.x, fl + 0.9, p.y, ZAP, 0.22, rr(0.08, 0.16), 0); }
                         break;
                     case 'rail_charge':
                         for (let c = N(70 * dt); c > 0; c--) { const an = rnd() * TAU, d = rr(2, 4); glow(p.x + Math.cos(an) * d, fl + 0.9 + rr(-1, 1), p.y + Math.sin(an) * d, -Math.cos(an) * d * 3.5, 0, -Math.sin(an) * d * 3.5, 0.28, 0.5, 0.1, PINK, ELEC, 0.9, 0); }
@@ -1003,18 +995,23 @@
         }
 
         /* ---- frame update ------------------------------------------------------------------ */
-        function stepFlat(list, dt) {
-            for (const r of list) {
-                if (!r.on) continue;
-                r.age += dt;
-                const t = r.age / r.life;
-                if (t >= 1) { r.on = false; r.mesh.visible = false; continue; }
-                const R = r.r0 + (r.r1 - r.r0) * (1 - (1 - t) * (1 - t));
-                r.mesh.scale.setScalar(Math.max(0.01, R * 2.5));
-                r.mat.uniforms.uAlpha.value = r.a * Math.pow(1 - t, 1.3);
+        /* Boost flames, gear-shift licks, road light and trails. Runs after the cars were posed for this frame, so the jets sit
+           on the exhaust pipes at any frame rate. */
+        function flameFrame(dt, keep) {
+            const race = lastRace;
+            flames.begin(dt, time, night);
+            if (race && (race.state === 'running' || race.state === 'countdown' || race.state === 'finished')) {
+                for (let i = 0; i < race.cars.length; i++) {
+                    const v = race.cars[i].v;
+                    if (v.out || !near(v.x, v.y, i === 0 ? 220 : 130)) continue;
+                    const cp = Math.cos(v.psi), sp = Math.sin(v.psi);
+                    curFloor = v.roadZ || 0;
+                    flames.car(i, v, geoOf(v), cp * v.vx - sp * v.vy, sp * v.vx + cp * v.vy, i === 0 || near(v.x, v.y, 80));
+                    if (race.cars[i].flame > 0) { const nose = geoOf(v)[1] + 0.3; flames.torch(v.x + cp * nose, carY(v) + 0.75, v.y + sp * nose, cp, sp, v.pitch ? Math.tan(v.pitch) : 0); }
+                }
             }
+            flames.end(keep);
         }
-        function stepRings(dt) { stepFlat(rings, dt); stepFlat(ripples, dt); }
 
         const api = {
             event: event,
@@ -1022,8 +1019,7 @@
                 if (!race || !S) return;
                 use(race);
                 dt = Math.max(0, dt || 0);
-                JETS.reset();
-                if (race.state !== 'finished' && race.state !== 'running' && race.state !== 'countdown') { hideJets(); return; }
+                if (race.state !== 'finished' && race.state !== 'running' && race.state !== 'countdown') return;
                 const pc = race.cars && race.cars[0] && race.cars[0].v;
                 if (pc) { const pcp = Math.cos(pc.psi), psp = Math.sin(pc.psi); U.uPlayer.value.set(pc.x, pc.y, pcp, psp); }
                 if (dt > 0) {
@@ -1034,46 +1030,48 @@
                     ambientEmit(race, dt);
                 }
                 beamsEmit(race);
-                hideJets();
                 SKOPS.flush(skid);
             },
             update(dt, pose) {
                 if (!S) return;
-                if (pose && pose.eye) { eyeX = pose.eye[0]; eyeZ = pose.eye[2]; eyeSet = true; }
+                if (pose && pose.eye) { eyeX = pose.eye[0]; eyeY = pose.eye[1]; eyeZ = pose.eye[2]; eyeSet = true; }
                 time += dt;
                 if (!reduced) U.uTime.value = time;
                 const wNow = warm > 0;
                 if (wNow) {
                     warm--; warmShown = true;
-                    for (const r of rings) r.mesh.visible = true;
-                    for (const r of ripples) r.mesh.visible = true;
-                    for (const b of beams) b.mesh.visible = true; JETS.show(true);
+                    IMP.show(true); WFX.show(true);
+                    for (const b of beams) b.mesh.visible = true; flames.show(true);
                 } else if (warmShown) {
                     warmShown = false;
-                    for (const r of rings) r.mesh.visible = r.on;
-                    for (const r of ripples) r.mesh.visible = r.on;
-                    for (const b of beams) b.mesh.visible = false; JETS.show(false);
+                    IMP.show(false); WFX.show(false);
+                    for (const b of beams) b.mesh.visible = false; flames.show(false);
                 }
                 if (scene.fog) { U.uFog.value.copy(scene.fog.color); U.uFogR.value.set(scene.fog.near, scene.fog.far); }
+                if (dt > 0 || wNow) flameFrame(dt, wNow);
                 for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const fn = timers[i].fn; timers.splice(i, 1); fn(); } }
                 stepParticles(S, pools, dt, wNow);
-                stepRings(dt);
+                IMP.step(dt);
+                if (lastRace) WFX.update(lastRace, dt, time, reduced);
+                if (wNow) { IMP.show(true); WFX.show(true); }
                 stepAura(dt);
                 if (wNow) auraGround.visible = true;
                 for (const b of beams) b.mat.uniforms.uTime.value = time;
                 applyLights(dt);
                 SKOPS.flush(skid);
             },
-            setReducedMotion(flag) { reduced = !!flag; if (reduced) moteAcc = 0; },
+            setReducedMotion(flag) { reduced = !!flag; flames.setReducedMotion(reduced); if (reduced) moteAcc = 0; },
             setQuality(next) {
                 const grew = next.particles !== gl.particles, skidChanged = next.skid !== gl.skid;
                 gl = next;
+                flames.setTier(gl.particles);
+                WFX.setTier(gl.particles <= 900);
                 if (grew) buildPools();
                 if (skidChanged) buildSkid();
                 for (const l of LT) l.on = false;
             },
             stats() {
-                return { particles: S ? S.live : 0, capacity: S ? S.cap : 0, skid: skid ? (skid.full ? skid.cap : skid.filled) : 0, beams: beamN, rings: rings.filter(r => r.on).length, ripples: ripples.filter(r => r.on).length, rippleTotal: rippleTotal, aura: auraA > 0.004 ? 1 : 0, lights: LT.filter(l => l.on).length };
+                return { particles: S ? S.live : 0, capacity: S ? S.cap : 0, skid: skid ? (skid.full ? skid.cap : skid.filled) : 0, beams: beamN, rings: IMP.stats().rings, ripples: IMP.stats().ripples, bolts: IMP.stats().bolts, rippleTotal: rippleTotal, aura: auraA > 0.004 ? 1 : 0, lights: LT.filter(l => l.on).length, flames: flames.stats() };
             },
             dispose() {
                 for (const l of LT) l.on = false;
@@ -1081,9 +1079,9 @@
                 if (pool) for (const l of pool) l.intensity = 0;
                 for (const p of pools) { p.geo.dispose(); p.mat.dispose(); }
                 skid.geo.dispose(); skid.mat.dispose();
-                for (const r of rings) r.mat.dispose();
-                for (const r of ripples) r.mat.dispose();
-                JETS.dispose();
+                IMP.dispose();
+                WFX.dispose();
+                flames.dispose();
                 noise.dispose();
                 auraMatG.dispose();
                 for (const b of beams) { b.mesh.geometry.dispose(); b.mat.dispose(); }

@@ -26,19 +26,25 @@ the earlier top-down plan `plans/2026-11-04-aura-drift-racing-plan.md`, which is
 - **Frame cost is measured on one GPU only:** an Intel Arc B580 at the High tier, 1536×1152,
   during the countdown only: about 13 ms median per frame (about 4 ms JavaScript, 9 ms GPU).
   Nothing has been measured on an integrated GPU, and nothing during a full race.
-- **Audio is recorded: ElevenLabs generations, 9 CC0 groups, six YuE2 songs.** Engines, tyres, effects
-  and four of the ten songs are ElevenLabs generations made by the account holder under a paid plan
-  (prompts and generation ids pinned in `assets/aura-drift/audio/elevenlabs-masters.json`); the cow,
-  sheep, crowd cheer, light impact, hay, barrel and three ambience groups are CC0 recordings pinned
-  in `sources.json`; stingers, fanfares and ui cues stay own synthesis. Credits in
+- **Audio is ElevenLabs generations plus 9 CC0 groups.** Every sound file and all ten songs (menu,
+  results and eight race loops) are ElevenLabs generations (sound effects, and the music model
+  `eleven_music_v2_5`) made by the account holder under a paid plan; prompts and generation ids are
+  pinned in `assets/aura-drift/audio/elevenlabs-masters.json` and `elevenlabs-songs.json`. The only
+  exceptions are nine CC0 groups (cow, sheep, crowd cheer, light impact, hay, barrel, forest, machinery
+  and desert ambience), pinned in `sources.json`. Own synthesis survives only as the live fallback when a
+  sample fails to load, and as one earlier cue mixed into four files. Credits in
   `ui/3d/aura-drift/audio/LICENSE.txt`. Nothing is downloaded at run time.
+- **The picture pack, the hero props, the pickups and the living world are in the game** (see Rendering):
+  painted driver portraits and weapon icons, eight textured hero props, item boxes, gifts and boost pads,
+  night light, cloud shadows and shared gusts.
 
 ## Playing
 
 Open **Aura Drift** from the Desktop start menu (Games). The garage has six tabs: career, mode, car,
 track, setup and keys (with a scrollable Weapon Arsenal guide for all 27 gadgets). Career comes
 first (see Career below). Pick a mode, a car and a track, then start; drag the 3D garage showcase
-car to inspect it from any angle or click it to honk and wiggle. Selecting a track applies its
+car to inspect it from any angle or click it to honk and wiggle. While the track tab is open, the stage
+shows a large, slowly moving picture of the selected track with its map. Selecting a track applies its
 recommended lap count (two laps; every authored layout is about 3.1 to 3.8 km per lap); the Daily
 route always runs three laps. The track tab has a **Laps** selector (one
 to six) that is active in quick race only, because records are kept per track.
@@ -126,7 +132,7 @@ chapter marks and ranks. The rules are pure code in `aura-drift-career.js` (no D
 
 - **Chapters:** 1 Rookie Series (open), 2 Night Shift (from 8 stars), 3 Survival Season (from 22
   stars), 4 Grand Prix (from 38 stars). The gate counts the stars of all earlier chapters.
-- **Ranks** by total stars: Rookie (0), Club (6), Challenger (14), Contender (24), Pro (36),
+- **Ranks** by total stars: Rookie (0), Club Driver (6), Challenger (14), Contender (24), Pro (36),
   Veteran (48), Champion (60), Legend (72).
 - **Goals** per event: finish, a place (top 2, 3, 4 or the winner), last car standing after a
   number of seconds, a score (Drift Attack and points), wall contacts, drift chains, a style
@@ -424,7 +430,11 @@ weather motion are removed by reduced motion.
 
 A race opens with a three-second swing: the camera starts high in front of the car and swings
 round into the chase seat. The swing begins only after the scene is ready (see **Rendering**),
-so the move does not stutter. It is skipped under reduced motion.
+so the move does not stutter. It is skipped under reduced motion. A key, a click or a freshly pressed
+gamepad button ends it early; a button that is already held (the throttle) does not.
+
+A rival that comes too close to the camera, or drives between the camera and your car, disappears for
+that moment so the view stays clear.
 
 ## Rendering
 
@@ -531,7 +541,8 @@ so the move does not stutter. It is skipped under reduced motion.
   `ui/3d/aura-drift/zombie/AGENTS.md`.
 - Car pack (`ui/3d/aura-drift/cars-v2/`; loaded by `aura-drift-assets.js`, rigged in
   `aura-drift-actors.js`, lit by `aura-drift-carlight.js`): the eight playable cars as textured PBR
-  GLBs, about 10.9 MiB in total. Each car has a budget of 36 000 triangles and 1.75 MiB, and the
+  GLBs, 12 877 680 bytes (about 12.3 MiB) in total. The red supercar `vektor` was made from a concept
+  image plus a drawn front, rear and side view (`assets/aura-drift/cars/vektor/generation.json`). Each car has a budget of 36 000 triangles and 1.75 MiB, and the
   pack a 14 MiB cap. They are image-to-3D meshes from Tripo Studio, made from ElevenLabs concept
   images, so they are **not MIT**: `cars-v2/NOTICE.txt` states the terms, and the terms of the
   generating services apply. Each car has a body, four wheel nodes that share one mesh (node scale
@@ -626,6 +637,48 @@ so the move does not stutter. It is skipped under reduced motion.
   Debug helper: `AuraDriftApp.debug.floraPack()`.
   `scripts/test-aura-drift-flora-pack.mjs` pins the pack contract, `scripts/test-aura-drift-flora-pack-runtime.mjs`
   the placement, the clearances and the streaming.
+- Picture pack (`ui/3d/aura-drift/pictures-v1/`, loaded by `aura-drift-pictures.js`): 17 driver portraits
+  (the eight drivers calm and angry, plus the marshal), a sheet of 27 weapon icons and a sheet of eight
+  invented sponsor mascots. The pack is 1 521 094 bytes (test budget 2 MiB). The HUD shows the portrait of
+  the driver on the radio and the weapon icons of the slot, the loading page shows the line-up of drivers,
+  the career standings use the portraits, and the Arsenal grid shows the icons. Until a picture is decoded
+  a neutral symbol stands in. Raw pictures are not in the repository; `python scripts/build-aura-drift-pictures.py --raw DIR`
+  builds the pack from them and `--check` verifies it. The pictures were generated with the Codex CLI image
+  tool on a personal account and are **not MIT**: `pictures-v1/NOTICE.txt` states the terms.
+- Roadside boards: `aura-drift-look.js` (second block) paints the sponsor boards (1280 × 448, the eight
+  brands) and an atlas of comic traffic signs (2048 × 1024); `aura-drift-props.js` puts them on the
+  roadside meshes and repaints them once the mascots and the font have settled (`AD.boards`).
+- Hero props (`aura-drift-heroes.js`, `ui/3d/aura-drift/heroes-v1/`): eight textured props stand in
+  groups at the outside of corners: ice spires and an ice arch (glacier), giant mushrooms and a root gate
+  (forest), alpine boulders, desert hoodoos, salt crystal clusters and industry pipe stacks. Each has
+  two levels of detail with their own baked textures. The pack is 3 572 444 bytes (budget 5 MiB). The
+  number of groups per tier follows `AD.heroBudget`: Low draws only distant groups (no near ones),
+  Medium draws near and far groups without shadows, High and Ultra add shadows and more groups. The
+  sources are in `assets/aura-drift/heroes/`; `build.py` (Blender 5.3, `--raw DIR --review DIR`) builds the
+  pack, then `node scripts/test-aura-drift-heroes.mjs` checks it. The models are image-to-3D meshes from
+  Tripo Studio, made from Codex CLI reference paintings: **not MIT**, see `heroes-v1/NOTICE.txt`.
+- Pickups (`aura-drift-pickups.js`; positions, radius and respawn are simulation state in
+  `aura-drift-features.js`): item boxes are glass cubes with a gold question mark and gold corner caps.
+  The question mark keeps turning to face the camera while the box spins. Gifts are wrapped presents
+  with a ribbon, a bow and a gold tag. A taken box or gift bursts into 30 shards (glass, gold, paper, ribbon) that carry the speed of the car
+  that took it. Boosting pads have a metal frame, a glass bed with running chevrons and, on the
+  super-turbo pad, a gold lightning plate. Low draws one opaque box; boxes and gifts cast shadows only
+  on High and Ultra. Taken boxes return after the respawn time (8 s).
+- Weapon and hazard looks (`aura-drift-fx-weapons.js`): frost patches with ice shards, the iridescent
+  oil film, the disco light (cones, spots and a mirror ball, drawn here and not in the sky), real popcorn
+  that pops cars into the air, arcs over a stunned car, and the hot rim of an overdriven car.
+- Flames and trails (`aura-drift-flames.js`): nozzle glow, shock diamonds and ignition rings at the
+  exhausts, the light the flames throw on the road, and, on High and Ultra, light trails from the tail
+  lamps while boosting.
+- Living world (`aura-drift-ambient.js`): birds, fireflies, spores, pollen, dust, ice crystals,
+  embers, drones (metro), sand and snow drifting low, tumbleweeds far from the road, light shafts,
+  harbour and metro searchlights. Cloud shadows and the gust waves are shared by all grass, trees and
+  road shadows through `AD.atmos` (`aura-drift-sky.js`). Grass and the flora pack lean in the same
+  gusts. The night ground light is in `aura-drift-terrain.js`: sodium pools on the industrial yards and,
+  in the city, neon and window light as streaks on the wet paving.
+- Road surfaces (`aura-drift-road.js`): a change of surface is a ragged fringe over three segments
+  instead of a straight line. On High and Ultra by day, the drifting cloud shadows also fall on the road
+  and the kerbs.
 - The 3D view needs WebGL2. Without it the game falls back to the Canvas 2D view.
 - On `auto`, a software GL renderer (the renderer string matches SwiftShader, llvmpipe or
   software) is rejected and the 2D view is used. An explicit graphics tier still accepts it.
@@ -696,6 +749,10 @@ so the move does not stutter. It is skipped under reduced motion.
 | Medium | 1.25 | 1024 | yes (FXAA) | off | 900 | 500 000 |
 | High | 1.5 | 2048 | yes (SMAA, full bloom) | off | 2000 | 900 000 |
 | Ultra | 2.0 | 2048 | yes (SMAA, full bloom, AO) | 4 | 3500 | 1 500 000 |
+
+Ultra renders at twice the pixel ratio with 4x MSAA, the GTAO pass and the largest budget of plants,
+props and hero groups, so it needs a strong graphics card. On a weaker card choose High, or keep `auto`,
+which steps the tier down by itself when the frame time stays high.
 
 The triangle budget sizes plants and props. `gl.load` (400 000, 700 000, 1 100 000 and 2 000 000) is what a
 whole frame may draw with cars, figures and shadows; the browser test allows one and a half times as much.
@@ -861,13 +918,13 @@ The overall volume stays at 65%; commentary keeps its own speech level and ducki
 Saved music trims are preserved.
 
 The audio is shipped sample-based. Every file is Ogg Vorbis under `ui/3d/aura-drift/audio/`, described
-by its `manifest.json`, which marks each file with its origin (`elevenlabs`, a CC0 source id,
-`own-synthesis` or the YuE2 song record). Sources and licences: `ui/3d/aura-drift/audio/LICENSE.txt`.
+by its `manifest.json` (272 entries: 230 sound effects, 32 engine loops and 10 songs), which marks each
+file with its origin (`elevenlabs` or a CC0 source id). Sources and licences: `ui/3d/aura-drift/audio/LICENSE.txt`.
 
-- **Sound effects (about 3.8 MB, 254 pack files total):** weapons, impacts, scrapes, tyre squeals,
+- **Sound effects (230 files):** weapons, impacts, scrapes, tyre squeals,
   explosions, crate and prop breaks, crowd and animal calls, biome ambience beds and comic stingers
   and fanfares. Groups with several members are variants; one is picked at random. The polish
-  rounds added eight stinger groups (own synthesis) (`sting.near_miss`, `sting.style_bank`,
+  rounds added eight stinger groups (ElevenLabs recordings) (`sting.near_miss`, `sting.style_bank`,
   `sting.drift_link`, `sting.cloak`, `sting.sector`, `sting.hit_confirm`, `sting.clean_lap`,
   `sting.hit_streak`) in `scripts/aura-drift-synth/sfx-polish.mjs`, plus eight slapstick weapon
   groups (now ElevenLabs recordings) (`weapon.banana_drop`, `weapon.banana_slip`, `weapon.trampoline_drop`,
@@ -895,12 +952,14 @@ by its `manifest.json`, which marks each file with its origin (`elevenlabs`, a C
   wet asphalt takes part of it away. `amb.crowd` swells near the start grandstands and after big tricks. The biome
   ambience runs on its own bus: about -30 LUFS at a standstill and about 10 dB lower at full speed, never silent. No
   tunnel reverb: the track data has no tunnels.
-- **Music (about 12 MB):** per biome ONE generated instrumental song (`music/<biome>-song.ogg`, stereo Ogg
-  Vorbis 96 kbps). Harbour ("Night Harbour", 116 BPM), metro ("Midnight Metropolis", 172 BPM), menu (104 BPM) and
-  results (96 BPM) are ElevenLabs music with exact loop points in the manifest (`loopStart`, `loopEnd`, the
-  crossfade is baked into the file); the other biomes are YuE2 Studio songs whose licence terms are not
-  verified (see `assets/aura-drift/audio/README.md`). A song scene is not adaptive: nitro, final lap and last place only
-  trigger the stingers.
+- **Music (budget 12.5 MiB for the ten songs):** per biome ONE instrumental song (`music/<biome>-song.ogg`,
+  stereo Ogg Vorbis at 102 kbps, 44.1 kHz). All ten are ElevenLabs music (`eleven_music_v2_5`) with exact
+  loop points in the manifest (`loopStart`, `loopEnd`; the crossfade is baked into the file). Titles and
+  tempi from `assets/aura-drift/audio/elevenlabs-songs.json`: Summit Run (alpine, 138 BPM), Canyon Heat
+  (desert, 132), Night Harbour (harbour, 116), White Horizon (salt, 140), Mushroom Hop (forest, 128),
+  Steel Pulse (industry, 136), Polar Lights (glacier, 174), Midnight Metropolis (metro, 172), Menu (104) and
+  Podium (results, 96). A song scene is not adaptive: nitro, final lap and last place only trigger the
+  stingers.
 - **Fallbacks:** the sample bank loads by priority, and a missing or failed sample falls back to
   the live Web Audio synthesis (the earlier engine, music and bed code), so the game plays
   without the pack.
@@ -991,6 +1050,26 @@ craft cruising above the avenue in both directions.
 `window.AuraDriftApp.stats()` is a read-only per-window diagnostic: race state, time, speed,
 pause, quality, renderer kind and caches, post status and audio status.
 
+## Module map (presentation side)
+
+The load order is the list in `ui/js/desktop/core/module-loader.js`; `aura-drift.js` comes last. The
+contracts of each module are in `ui/js/desktop/apps/AGENTS.md`. The modules that the newer rounds added:
+
+| Module | Owns |
+| --- | --- |
+| `aura-drift-pictures.js` | The picture pack: portraits, weapon icons and the brand sheet (`AD.drawPortrait`, `AD.driverBadgeNode`, `AD.weaponIconNode`) |
+| `aura-drift-look.js` | Sky and palette tables, the painted sponsor boards and signs (`AD.boards`) |
+| `aura-drift-heroes.js` | The eight hero props in corner groups (`AD.createHeroes`, `AD.heroBudget`) |
+| `aura-drift-pickups.js` | Item boxes, gifts, burst shards and boost pads (`AD.createPickups`) |
+| `aura-drift-fx-weapons.js` | Frost, oil film, disco cones and mirror ball, popcorn, stun arcs, overdrive rim (`AD.createWeaponFx`) |
+| `aura-drift-flames.js` | Exhaust flames, shock discs, road light and boost trails (`AD.createFlames`) |
+| `aura-drift-ambient.js` | Birds, motes, drones, tumbleweeds, light shafts and searchlights (`AD.createAmbient`) |
+| `aura-drift-sky.js` | Sky dome, weather, and `AD.atmos`: the shared gust clock and cloud shadows |
+| `aura-drift-terrain.js` | Ground, salt flats and the night ground light (`LAND_GLOW`) |
+| `aura-drift-space.js` | Audio space: reverb per biome, the bridge space, pass-by air, engine presence dip (`AD.createAudioSpace`) |
+| `aura-drift-audio-bank.js` | The Ogg pack: priority loading, sample variants, engine layers |
+| `aura-drift-music.js` | The race song and stingers, with the live synth as fallback |
+
 ## Troubleshooting: empty dark window
 
 The original release used an `ad-` class prefix (`ad-overlay`, `ad-panel`, `ad-menu`, ...). Ad
@@ -1018,9 +1097,7 @@ agent tool, config switch, external API, online leaderboard or deployment.
 
 Still open: listening passes on the sound pack; another play-test of the new opponent pace; frame
 cost on integrated GPUs and during full races; 30-minute soak runs; acceptance on recorded reference
-hardware; engineering-grade tyre data; CC0 recordings for the groups that are still synthesis (crowd aww, penguin, llama, big
-explosion, tyre stack, wind, city and snow ambience); a
-track editor; branch shortcuts; and the browser steering test above. The landmarks and the giant
+hardware; engineering-grade tyre data; a track editor; branch shortcuts; and the browser steering test above. The landmarks and the giant
 spider have not been checked by a person in a race yet (how the spider reads at speed, and whether
 the landmarks look right from the road); the landmark models are VARCO output and their licence
 terms are recorded in `NOTICE.txt` but have not been reviewed beyond that. The zombie is new as
@@ -1061,6 +1138,9 @@ node scripts/test-punk-pet.mjs --pet=zombert
 node scripts/test-aura-drift-assets.mjs
 node scripts/test-aura-drift-audio.mjs
 node scripts/build-aura-drift-audio.mjs --check
+node scripts/test-aura-drift-heroes.mjs
+node scripts/test-aura-drift-pictures.mjs
+python scripts/build-aura-drift-pictures.py --check
 npm run build:aura-drift
 node scripts/build-ui-bundles.js --check
 go test ./ui -run 'TestAuraDrift|TestVirtualDesktopFirstPartyJSFilesStayBelowLineBudget|TestShippedWebAssetsLoadNothingExternal' -count=1
@@ -1141,6 +1221,10 @@ What each group checks:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test ./ui -run '^TestDesktopAuraDriftZombieBrowser$' -count=1 -v`.
 - **Audio** checks manifest groups against the runtime contract, the engine set, aligned music
   stems, budgets and the decoded peak and loudness targets.
+- **Heroes and pictures** (`scripts/test-aura-drift-heroes.mjs`, `scripts/test-aura-drift-pictures.mjs`)
+  check the pack manifests against the files (bytes, triangles, the 5 MiB and 2 MiB budgets), the
+  placements and the tier groups, and the picture pins. The pickup maths and the draw budget are guarded by
+  `scripts/test-aura-drift-pickups.mjs`.
 - **Go tests** check registration, the three-runtime load order, the locale keys in all sixteen
   languages, the ad-blocker class prefix, no external resources and the browser flows X.
 

@@ -107,21 +107,21 @@
     AD.carById = id => AD.CARS[AD.carIndex(id)];
 
     /* Opponent personalities. Names are proper nouns and are not translated. */
-    function driver(id, name, carId, skill, aggression, drift, helmet, visor, hair, moustache) {
+    function driver(id, name, carId, skill, aggression, drift, helmet) {
         return {
             id: id, name: name, carId: carId, skill: skill, aggression: aggression, drift: drift,
-            portrait: { helmet: helmet, visor: visor, hair: hair, moustache: moustache }
+            portrait: { helmet: helmet }
         };
     }
     AD.DRIVERS = [
-        driver('viktor', 'Viktor Vollgas', 'vektor', 0.97, 1.05, 0.5, '#ff5a4e', '#1f2937', '#3b2a20', true),
-        driver('rosi', 'Rosi Rückspiegel', 'kobalt', 0.99, 0.90, 0.3, '#4f8cff', '#0f172a', '#c2410c', false),
-        driver('bruno', 'Bruno Bleifuß', 'lumen', 0.92, 1.12, 0.6, '#f6c445', '#1f2937', '#111827', true),
-        driver('heidi', 'Heidi Handbremse', 'tundra', 0.94, 1.00, 1.0, '#4ade80', '#052e16', '#fde68a', false),
-        driver('ilse', 'Ilse Eistüte', 'softeis', 0.90, 0.95, 0.4, '#ffb3d1', '#4a044e', '#e5e7eb', false),
-        driver('gustav', 'Gustav Gartenzwerg', 'maehkoenig', 0.92, 0.88, 0.4, '#7ac74f', '#1c1917', '#f5f5f4', true),
-        driver('kurt', 'Kurt Kanapee', 'couch', 0.88, 0.82, 0.7, '#b5764a', '#292524', '#78350f', true),
-        driver('dolores', 'Dolores Dampfwalze', 'bertha', 0.91, 1.15, 0.2, '#8a5cf6', '#1e1b4b', '#9a3412', false)
+        driver('viktor', 'Viktor Vollgas', 'vektor', 0.97, 1.05, 0.5, '#ff5a4e'),
+        driver('rosi', 'Rosi Rückspiegel', 'kobalt', 0.99, 0.90, 0.3, '#4f8cff'),
+        driver('bruno', 'Bruno Bleifuß', 'lumen', 0.92, 1.12, 0.6, '#f6c445'),
+        driver('heidi', 'Heidi Handbremse', 'tundra', 0.94, 1.00, 1.0, '#4ade80'),
+        driver('ilse', 'Ilse Eistüte', 'softeis', 0.90, 0.95, 0.4, '#ffb3d1'),
+        driver('gustav', 'Gustav Gartenzwerg', 'maehkoenig', 0.92, 0.88, 0.4, '#7ac74f'),
+        driver('kurt', 'Kurt Kanapee', 'couch', 0.88, 0.82, 0.7, '#b5764a'),
+        driver('dolores', 'Dolores Dampfwalze', 'bertha', 0.91, 1.15, 0.2, '#8a5cf6')
     ];
     AD.driverField = function (playerCarId, count, rng) {
         const pool = AD.DRIVERS.filter(d => d.carId !== playerCarId);

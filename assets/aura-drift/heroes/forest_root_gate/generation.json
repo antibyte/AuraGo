@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "model": "forest_root_gate",
+  "date": "2026-12-21",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "cbee90faba2384318d07b19a35ac715554be9b193f46a3d712b6fc4d373b61b6",
+    "prompt_file": "reference-prompt.txt",
+    "prompt_sha256": "5750ca6d72a86b05d4cf68a591309a0177e57e5a79135c0b3074f94449ff9a8c",
+    "generator": "Codex CLI built-in image generation (one image per prompt)",
+    "prepared_by": "assets/aura-drift/flora/prepare_reference.py"
+  },
+  "tripo": {
+    "tool": "tripo_image_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "geometry_quality": "detailed",
+    "quad": false,
+    "face_limit": 60000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "delight": false,
+    "state": "success",
+    "task_id": "01a29ada-665c-731e-9fe8-fe1dda8b4345",
+    "model_id": "01a29adc-0df4-7962-b1da-104d06e5ca78",
+    "raw_mesh_sha256": "48fb212f90c81c542b31b9edea0ac626a3b255741fd126902b9f4b465111ca9d",
+    "_note": "The raw mesh is the signed Tripo download; it stays outside the repository.",
+    "terms": "The mesh was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/aura-drift/heroes/build.py",
+    "roster": {
+      "biomes": [
+        "forest"
+      ],
+      "height": 6.0,
+      "triangles": 9000,
+      "far_triangles": 1400,
+      "base_px": 1024,
+      "normal_px": 1024,
+      "far_px": 256,
+      "roughness": 0.85,
+      "metallic": 0.0
+    }
+  }
+}

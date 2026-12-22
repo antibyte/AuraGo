@@ -151,6 +151,6 @@ gloss), a warm key sun, cool fill, rim, a cream ground with soft shadows, livery
   `manifest.json` records each file's size, hash and prop measurements, and `LICENSE.txt` the licence.
   `shared.glb` may use up to 1.75 MiB; all other per-file budgets stay as the validator lists them.
 - The sound pack is generated from `scripts/build-aura-drift-audio.mjs` into `ui/3d/aura-drift/audio/`;
-  see [`audio/README.md`](audio/README.md). Engines, music and most groups are own synthesis; 17 sfx groups are hash-pinned CC0 recordings.
+  see [`audio/README.md`](audio/README.md). Songs, engines and most sfx groups come from ElevenLabs; 9 sfx groups are hash-pinned CC0 recordings.
 - Visual acceptance on a real screen is still pending. Use the survey and the dev harness
   (`node scripts/aura-drift-dev-server.mjs`, then `/harness`) described in `documentation/aura-drift.md`.

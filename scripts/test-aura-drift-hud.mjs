@@ -49,7 +49,7 @@ sandbox.window.localStorage = {
 };
 sandbox.window.matchMedia = () => ({ matches: false });
 vm.createContext(sandbox);
-for (const file of SIM_MODULES.concat(['camera', 'hud-fx', 'hud-widgets', 'hud'].map(n => 'ui/js/desktop/apps/aura-drift-' + n + '.js'))) {
+for (const file of SIM_MODULES.concat(['camera', 'hud-fx', 'pictures', 'hud-widgets', 'hud'].map(n => 'ui/js/desktop/apps/aura-drift-' + n + '.js'))) {
     vm.runInContext(readFileSync(path.join(root, file), 'utf8'), sandbox, { filename: file });
 }
 const AD = sandbox.window.AuraDriftCore;

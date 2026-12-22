@@ -3,6 +3,11 @@
     const MODES = ['notes', 'sound', 'performance', 'mix', 'strudel', 'rb338', 'tracker', 'sid', 'speech'];
     const MODE_NAME = { notes: 'arrange', sound: 'sound', performance: 'perform', mix: 'mix', strudel: 'strudel', rb338: 'rb338', tracker: 'tracker', sid: 'sid', speech: 'speech' };
     const PERFORM_TABS = ['stage', 'compose'];
+    // The rail: song views first, then the devices (the order on screen; Alt+1..9 keep the order of MODES).
+    const RAIL = [['rail_song', ['notes', 'sound', 'performance', 'mix']], ['rail_devices', ['rb338', 'tracker', 'sid', 'speech', 'strudel']]];
+    const RAIL_ORDER = RAIL.flatMap(([, names]) => names);
+    const RAIL_ICON = { notes: 'arrange', sound: 'sound', performance: 'perform', mix: 'mixer', rb338: 'rb338', tracker: 'tracker', sid: 'sid', speech: 'speech', strudel: 'strudel' };
+    const RAIL_LABEL = { notes: 'rail_arrange', sound: 'rail_sound', performance: 'rail_perform', mix: 'rail_mix' };
 
     // A saved panel can reopen during a real click or during passive session restore.
     // Only the latter needs to wait for input. Neither is evidence of blocked audio.
@@ -53,9 +58,9 @@
     }
 
     function create(root, options) {
-        const { tr, signal } = options, key = 'aurago:synth-studio:view:2';
+        const { tr, signal, icon, dock } = options, key = 'aurago:synth-studio:view:2';
         const LIMITS = { height: [160, 900] };
-        let view = { panel: 'notes', height: 0, library: false, quickStrip: false, performTab: 'stage', noteExpanded: false };
+        let view = { panel: 'notes', height: 0, library: false, performTab: 'stage', noteExpanded: false };
         try {
             const saved = JSON.parse(localStorage.getItem(key));
             if (saved && typeof saved === 'object') view = { ...view, ...saved };
@@ -63,7 +68,6 @@
         const clamp = (value, min, max) => Math.max(min, Math.min(max, Math.round(Number(value) || min)));
         view.height = Math.max(0, Math.min(LIMITS.height[1], Math.round(Number(view.height) || 0)));
         view.library = view.library === true;
-        view.quickStrip = view.quickStrip === true;
         view.noteExpanded = view.noteExpanded === true;
         if (!MODES.includes(view.panel)) view.panel = 'notes';
         if (!PERFORM_TABS.includes(view.performTab)) view.performTab = 'stage';
@@ -74,24 +78,34 @@
         const bar = document.createElement('nav');
         bar.className = 'ss-modes';
         bar.setAttribute('role', 'tablist');
+        bar.setAttribute('aria-orientation', 'vertical');
         bar.setAttribute('aria-label', tr('modes'));
-        for (const name of MODES) {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.dataset.workTab = name;
-            button.dataset.mode = MODE_NAME[name];
-            button.setAttribute('role', 'tab');
-            const mark = document.createElement('span');
-            mark.className = 'ss-mode-mark';
-            mark.setAttribute('aria-hidden', 'true');
-            const label = document.createElement('span');
-            label.textContent = tr('mode_' + MODE_NAME[name]);
-            button.append(mark, label);
-            bar.append(button);
+        for (const [group, names] of RAIL) {
+            const heading = document.createElement('span');
+            heading.className = 'ss-rail-group ss-eng';
+            heading.setAttribute('role', 'presentation');
+            heading.textContent = tr(group);
+            bar.append(heading);
+            for (const name of names) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'ss-key';
+                button.dataset.workTab = name;
+                button.dataset.mode = MODE_NAME[name];
+                button.setAttribute('role', 'tab');
+                button.title = tr('mode_' + MODE_NAME[name]) + ' (Alt+' + (MODES.indexOf(name) + 1) + ')';
+                const mark = document.createElement('span');
+                mark.className = 'ss-mode-mark';
+                mark.setAttribute('aria-hidden', 'true');
+                mark.innerHTML = icon(RAIL_ICON[name], 18);
+                const label = document.createElement('span');
+                label.className = 'ss-mode-label';
+                label.textContent = tr(RAIL_LABEL[name] || 'mode_' + MODE_NAME[name]);
+                button.append(mark, label);
+                bar.append(button);
+            }
         }
-        const modesSlot = root.querySelector('[data-modes-slot]');
-        if (modesSlot) modesSlot.append(bar);
-        else root.insertBefore(bar, root.querySelector('[data-master-panel]') || root.querySelector('.ss-notice'));
+        root.querySelector('[data-modes-slot]').append(bar);
 
         const grip = document.createElement('div');
         grip.className = 'ss-workbench-grip';
@@ -102,6 +116,8 @@
         grip.setAttribute('aria-valuemin', String(LIMITS.height[0]));
         grip.setAttribute('aria-valuemax', String(LIMITS.height[1]));
         host.insertBefore(grip, note);
+        host.insertBefore(dock.element, note);
+        dock.panel('notes').append(note);
         note.dataset.workPanel = 'notes';
 
         const sound = document.createElement('section');
@@ -162,29 +178,30 @@
         strudel.dataset.workPanel = 'strudel';
         host.append(strudel);
 
+        const stageArea = root.querySelector('[data-stage-area]');
         const rb338 = document.createElement('section');
         rb338.className = 'ss-rb338-workbench';
         rb338.dataset.rb338Panel = '';
         rb338.hidden = true;
-        root.insertBefore(rb338, root.querySelector('[data-midi-panel]') || root.querySelector('.ss-footer'));
+        stageArea.append(rb338);
         let rbActive = false;
         const tracker = document.createElement('section');
         tracker.className = 'ss-tk-workbench';
         tracker.dataset.trackerPanel = '';
         tracker.hidden = true;
-        root.insertBefore(tracker, root.querySelector('[data-midi-panel]') || root.querySelector('.ss-footer'));
+        stageArea.append(tracker);
         let tkActive = false;
         const sid = document.createElement('section');
         sid.className = 'ss-sd-workbench';
         sid.dataset.sidPanel = '';
         sid.hidden = true;
-        root.insertBefore(sid, root.querySelector('[data-midi-panel]') || root.querySelector('.ss-footer'));
+        stageArea.append(sid);
         let sdActive = false;
         const speech = document.createElement('section');
         speech.className = 'ss-rs-workbench';
         speech.dataset.speechPanel = '';
         speech.hidden = true;
-        root.insertBefore(speech, root.querySelector('[data-midi-panel]') || root.querySelector('.ss-footer'));
+        stageArea.append(speech);
         let spActive = false;
 
         const save = () => { try { localStorage.setItem(key, JSON.stringify(view)); } catch (_) { /* private mode */ } };
@@ -194,7 +211,11 @@
             const max = Math.max(LIMITS.height[0], available - 98);
             if (view.noteExpanded && view.panel === 'notes' && hasClip) return max;
             if (view.height > 0) return Math.min(view.height, max);
-            return Math.round(Math.min(Math.max(available * 0.46, LIMITS.height[0]), max));
+            // Arrange keeps its ruler row, five tracks and the song overview (44 + 320 + 30 + 8 of the grip) where the window allows.
+            const share = Math.max(Math.min(available * 0.46, available - 402), Math.min(240, available - 212));
+            // A narrow window needs a second tool row in the dock: there the dock gets the room, the tracks scroll.
+            const floor = root.clientWidth < 520 ? available - 150 : share;
+            return Math.round(Math.min(Math.max(share, floor, LIMITS.height[0]), max));
         }
 
         function applyLayout() {
@@ -207,12 +228,12 @@
             const mode = MODE_NAME[view.panel];
             root.dataset.mode = mode;
             root.classList.toggle('ss-library-open', view.library);
-            root.classList.toggle('ss-quick-open', view.quickStrip && view.panel === 'notes');
             root.classList.toggle('ss-has-clip', hasClip);
             root.classList.toggle('ss-note-expanded', view.noteExpanded);
             performance.dataset.activePerformTab = view.performTab;
             applyLayout();
 
+            root.querySelectorAll('.ss-arrange-tools').forEach(tools => tools.hidden = view.panel !== 'notes');
             bar.querySelectorAll('button').forEach(b => {
                 const on = b.dataset.workTab === view.panel;
                 b.setAttribute('aria-selected', String(on));
@@ -232,11 +253,9 @@
                 p.hidden = !shown;
                 p.setAttribute('role', 'tabpanel');
             });
-            grip.hidden = !(view.panel === 'notes' && hasClip);
-
-            const quickStrip = root.querySelector('[data-quick-strip]');
-            if (quickStrip) quickStrip.hidden = !(view.panel === 'notes' && view.quickStrip);
-            root.querySelectorAll('[data-action="quickStrip"]').forEach(b => b.setAttribute('aria-pressed', String(view.quickStrip)));
+            dock.element.hidden = view.panel !== 'notes';
+            dock.setShown(view.panel === 'notes');
+            grip.hidden = !(view.panel === 'notes' && dock.open());
 
             const master = root.querySelector('[data-master-panel]');
             if (master) {
@@ -276,7 +295,7 @@
                 spActive = spOn;
                 if (started && typeof options.onSpeech === 'function') options.onSpeech(spOn);
             }
-            root.querySelectorAll('[data-action="library"]').forEach(b => b.setAttribute('aria-expanded', String(view.library)));
+            root.querySelectorAll('.ss-header [data-action="library"]').forEach(b => b.setAttribute('aria-expanded', String(view.library)));
         }
 
         function panel(name) {
@@ -301,13 +320,14 @@
         }, { signal });
 
         bar.addEventListener('keydown', e => {
-            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+            if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
             e.preventDefault();
-            let i = MODES.indexOf(view.panel);
-            if (i < 0) i = 0;
-            i = e.key === 'Home' ? 0 : e.key === 'End' ? MODES.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : MODES.length - 1)) % MODES.length;
-            panel(MODES[i]);
-            bar.querySelector('[data-work-tab="' + MODES[i] + '"]').focus();
+            e.stopPropagation();
+            const count = RAIL_ORDER.length, at = Math.max(0, RAIL_ORDER.indexOf(view.panel));
+            const forward = e.key === 'ArrowDown' || e.key === 'ArrowRight';
+            const next = RAIL_ORDER[e.key === 'Home' ? 0 : e.key === 'End' ? count - 1 : (at + (forward ? 1 : count - 1)) % count];
+            panel(next);
+            bar.querySelector('[data-work-tab="' + next + '"]').focus();
         }, { signal });
 
         performTabs.addEventListener('click', e => {
@@ -352,35 +372,35 @@
 
         const welcome = document.createElement('div');
         welcome.className = 'ss-welcome';
+        const styles = document.createElement('div'), starts = document.createElement('div');
+        styles.className = 'ss-welcome-styles';
+        starts.className = 'ss-welcome-starts';
+        const welcomeKey = (name, text, style) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = style ? 'ss-pad' : 'ss-key';
+            button.innerHTML = icon(name, style ? 26 : 16);
+            const label = document.createElement('span');
+            label.textContent = text;
+            button.append(label);
+            (style ? styles : starts).append(button);
+            return button;
+        };
         const title = document.createElement('strong');
         title.textContent = tr('start_loop');
-        welcome.append(title);
-        for (const name of ['electronic', 'chill', 'retro']) {
-            const b = document.createElement('button');
-            b.dataset.template = name;
-            b.textContent = tr('template_' + name);
-            b.type = 'button';
-            welcome.append(b);
-        }
-        for (const action of ['new', 'open']) {
-            const b = document.createElement('button');
-            b.dataset.action = action;
-            b.type = 'button';
-            b.textContent = tr(action);
-            welcome.append(b);
-        }
-        if (typeof options.onTour === 'function') {
-            const b = document.createElement('button');
-            b.dataset.action = 'tour';
-            b.type = 'button';
-            b.textContent = tr('tour');
-            welcome.append(b);
-        }
+        welcome.append(title, styles, starts);
+        for (const [name, symbol] of [['electronic', 'bolt'], ['chill', 'pad'], ['retro', 'sid']]) welcomeKey(symbol, tr('template_' + name), true).dataset.template = name;
+        welcomeKey('plus', tr('add_track')).dataset.railAdd = '';
+        welcomeKey('demo', tr('demo')).dataset.action = 'demo';
+        welcomeKey('import', tr('import_midi')).dataset.action = 'importMidi';
+        for (const action of ['new', 'open']) welcomeKey(action, tr(action)).dataset.action = action;
+        if (typeof options.onTour === 'function') welcomeKey('tour', tr('tour')).dataset.action = 'tour';
         root.querySelector('.ss-main').prepend(welcome);
 
         let started = false;
         render();
         started = true;
+        dock.onChange(render);
 
         if (typeof ResizeObserver === 'function') {
             const observer = new ResizeObserver(() => applyLayout());
@@ -412,7 +432,6 @@
             isSpeech: () => spActive,
             setClip(value) { const next = !!value; if (next !== hasClip) { hasClip = next; render(); } },
             toggleLibrary(force) { view.library = typeof force === 'boolean' ? force : !view.library; render(); save(); },
-            toggleQuickStrip(force) { view.quickStrip = typeof force === 'boolean' ? force : !view.quickStrip; render(); save(); },
             toggleNoteExpanded(force) { view.noteExpanded = typeof force === 'boolean' ? force : !view.noteExpanded; render(); save(); },
             isNoteExpanded: () => view.noteExpanded,
             refresh() {
