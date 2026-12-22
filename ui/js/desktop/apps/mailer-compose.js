@@ -386,7 +386,9 @@
             }
         });
         listen(inst, form, 'submit', event => { event.preventDefault(); send(inst); });
-        listen(inst, $(inst, '[data-compose-body]'), 'click', () => {
+        // A click into the empty room below the signature writes above it; a click on a line stays there.
+        listen(inst, $(inst, '[data-compose-body]'), 'click', event => {
+            if (event.target.closest('p, ul, ol, blockquote')) return;
             const editorView = inst.editorView;
             if (!editorView || !inst.signatureNodes || editingLocked(inst) || !$(inst, '[data-compose-body]').classList.contains('is-empty')) return;
             editorView.dispatch(editorView.state.tr.setSelection(inst.editorLib.TextSelection.create(editorView.state.doc, 1)));

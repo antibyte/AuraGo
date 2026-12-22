@@ -181,7 +181,7 @@
 .vd-mailer-compose .vd-mailer-compose-page > .vd-mailer-compose-body { position: relative; display: flex; flex: 1 0 auto; flex-direction: column; min-height: 130px; padding: 4px 0 12px; }
 .vd-mailer-compose-body [data-rich-editor] { display: flex; flex: 1; flex-direction: column; color: var(--mail-text); }
 .vd-mailer-compose-body [data-rich-editor] .milkdown { flex: 1; width: 100%; height: auto; margin: 0; padding: 0; background: transparent; box-shadow: none; color: var(--mail-text); }
-.vd-mailer-compose-body [data-rich-editor] .ProseMirror { height: 100%; min-height: 110px; margin: 0; padding: 0; outline: 0; font-family: var(--vd-font-ui, system-ui, sans-serif); font-size: 15px; line-height: 1.64; overflow-wrap: anywhere; }
+.vd-mailer-compose-body [data-rich-editor] .ProseMirror { height: 100%; min-height: 110px; margin: 0; padding: 0; outline: 0; white-space: pre-wrap; font-family: var(--vd-font-ui, system-ui, sans-serif); font-size: 15px; line-height: 1.64; overflow-wrap: anywhere; }
 .vd-mailer-compose-body [data-rich-editor] .ProseMirror:focus-visible { outline: 0; }
 /* One paragraph is one line; blank lines are empty paragraphs (mailer-compose-lines.js). */
 .vd-mailer-compose-body .ProseMirror :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) { max-width: 70ch; margin: 0; font-size: inherit; line-height: inherit; }
@@ -249,6 +249,8 @@
 .vd-mailer-schedule-chip > svg { color: var(--mail-accent-ink); }
 .vd-mailer-compose .vd-mailer-schedule-chip button.vd-mailer-tool { width: 26px; height: 26px; border-radius: 50%; }
 .vd-mailer-discard:not(:empty) { padding: 0 20px 10px; }
+/* A draft discarded by closing its window is offered back among the mail window's toasts. */
+.vd-mailer-toasts > .vd-mailer-ringcard { max-width: 100%; border: 1px solid var(--vd-mat-card-border, var(--mail-line)); border-radius: 15px; background: var(--mail-card); box-shadow: 0 18px 44px -14px rgba(0, 0, 0, .6), 0 2px 6px rgba(0, 0, 0, .18); backdrop-filter: var(--vd-theme-blur, blur(24px)); -webkit-backdrop-filter: var(--vd-theme-blur, blur(24px)); pointer-events: auto; }
 .vd-mailer-stickers { max-height: min(300px, 38vh); overflow: auto; padding: 12px 20px; border-top: 1px solid var(--mail-line); --vs-border: var(--mail-line); --vs-control: var(--mail-card); --vs-accent: var(--mail-accent); }
 .vd-mailer-compose-status { margin: 0; padding: 0 20px 8px; color: var(--mail-muted); font-size: 12.5px; }
 .vd-mailer-compose-status:empty { padding: 0; }

@@ -158,6 +158,7 @@
         const panel = $(inst, '[data-assist-panel]');
         if (!panel || panel.hidden) return false;
         const owned = panel.contains(document.activeElement);
+        cancel(inst);            // leaving the panel also leaves a running request
         panel.hidden = true;
         $(inst, '[data-compose-root]').classList.remove('has-assist');
         const opener = $(inst, '[data-assist-open]');
@@ -171,9 +172,13 @@
 
     function busy(inst, on) {
         const panel = $(inst, '[data-assist-panel]');
+        const stop = panel.querySelector('[data-assist-cancel]'), focused = document.activeElement;
+        // A button that is switched off or hidden drops the focus, and Esc with it: hand it on.
+        const moves = on ? panel.contains(focused) && focused.matches('[data-assist-run], [data-assist-task]') : focused === stop;
         panel.classList.toggle('is-working', on);
-        panel.querySelector('[data-assist-cancel]').hidden = !on;
+        stop.hidden = !on;
         panel.querySelectorAll('[data-assist-run], [data-assist-task]').forEach(button => { button.disabled = on || editingLocked(inst); });
+        if (moves) (on ? stop : panel.querySelector('[data-assist-task]')).focus({ preventScroll: true });
     }
 
     function pressTask(inst, task) {

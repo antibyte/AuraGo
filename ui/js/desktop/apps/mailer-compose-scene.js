@@ -55,7 +55,8 @@
             // The server takes back only a send that certainly failed, so this cannot send twice.
             retry.hidden = !(next === 'failed' && options.retry);
             done.classList.toggle('vd-mailer-primary', retry.hidden);
-            error.textContent = next === 'failed' ? t(ctx, REASONS[reason] || 'outbox_why_other') : '';
+            // The heading already says it was not sent: without a known reason, say what helps.
+            error.textContent = next === 'failed' ? t(ctx, REASONS[reason] || 'compose_retry_hint') : '';
             error.hidden = next !== 'failed';
             armClose();
         }

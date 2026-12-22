@@ -379,8 +379,8 @@
                 const text = data.getData('text/plain');
                 if (!/[;,\n<>]/.test(text)) return;
                 const addresses = text.split(/[,;\r\n]+/).map(entry => entry.trim()).filter(Boolean).map(bare);
-                // Accept the entire list or let the user edit the original input.
-                if (!addresses.length || !addresses.every(validAddress)) return;
+                // A list with a broken entry becomes chips too, the broken one marked; plain text stays text.
+                if (!addresses.some(validAddress)) return;
                 event.preventDefault();
                 deps.addRecipient(inst, input.dataset.recipientInput, addresses);
                 return;
@@ -736,8 +736,11 @@
             return types.includes('Files') || types.includes(FILE_TYPE);
         };
         const hide = () => { overlay.hidden = true; };
-        for (const type of ['dragenter', 'dragover']) listen(inst, root, type, event => {
-            if (!carries(event)) return;
+        // On window in the capture phase: the shell takes desktop files at the window frame and would
+        // refuse them for the mailer before they reach this form.
+        const mine = event => root.contains(event.target) && carries(event);
+        for (const type of ['dragenter', 'dragover']) listen(inst, window, type, event => {
+            if (!mine(event)) return;
             event.preventDefault();
             event.stopPropagation();
             event.dataTransfer.dropEffect = editingLocked(inst) ? 'none' : 'copy';
@@ -745,9 +748,9 @@
         }, true);
         listen(inst, root, 'dragleave', event => { if (!root.contains(event.relatedTarget)) hide(); }, true);
         listen(inst, window, 'dragend', hide);
-        listen(inst, root, 'drop', event => {
+        listen(inst, window, 'drop', event => {
             hide();
-            if (!carries(event)) return;
+            if (!mine(event)) return;
             event.preventDefault();
             event.stopPropagation();
             if (editingLocked(inst)) return;

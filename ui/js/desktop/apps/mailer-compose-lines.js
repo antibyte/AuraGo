@@ -104,7 +104,7 @@
     function openDoc(doc) {
         const nodes = childrenOf(explode(doc));
         const first = nodes[0];
-        if (first && (first.type.name === 'blockquote' || (isParagraph(first) && first.textContent === '--'))) {
+        if (first && (first.type.name === 'blockquote' || (isParagraph(first) && (first.textContent === '--' || first.textContent.startsWith('-----'))))) {
             const blank = first.type.schema.nodes.paragraph.create();
             return rebuild(doc, [blank, blank, ...nodes]);
         }

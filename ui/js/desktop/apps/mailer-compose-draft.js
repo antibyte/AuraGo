@@ -80,9 +80,12 @@
     // --- Saving -------------------------------------------------------------
 
     function snapshot(inst) {
-        const body = inst.markdown ? String(inst.markdown() || '') : String(inst.draft.text || '');
+        // "keep_text" drafts send their text as it stands: untouched, it stays byte for byte; once the
+        // body is edited the server derives the text part from the HTML again.
+        const asIs = inst.draft.keep_text && !inst.bodyChanged;
+        const body = !asIs && inst.markdown ? String(inst.markdown() || '') : String(inst.draft.text || '');
         const good = field => inst.recipients[field].filter(validRecipient);
-        return Object.assign({}, inst.draft, {
+        return Object.assign({}, inst.draft, inst.bodyChanged && inst.draft.keep_text ? { keep_text: false } : {}, {
             id: inst.draft.id || undefined,
             revision: Number(inst.draft.revision || 0),
             account_id: inst.accountId,
@@ -472,6 +475,7 @@
             await inst.editorPromise;
             await save(inst);
             for (const item of inst.forwardSources) {
+                if (inst.forwardSkipped.has(item.attachmentId)) continue;
                 if (!inst.forwardCopied.has(item.attachmentId)) await copyForwardAttachment(inst, item.attachmentId, true);
                 if (!inst.forwardCopied.has(item.attachmentId)) break;
             }
@@ -513,6 +517,11 @@
         else {
             inst.forwardCopyPromise = task;
             await task;
+            // The queue stopped at the failure: with that one through, the others follow by themselves.
+            if (inst.forwardCopied.has(item.attachmentId) && !inst.disposed) {
+                setStatus(inst, '');
+                if (forwardPending(inst)) { inst.forwardCopyPromise = copyForwardAttachments(inst); await inst.forwardCopyPromise; }
+            }
         }
     }
 
