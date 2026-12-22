@@ -279,6 +279,8 @@
         '  float a = 0.0; vec3 col = vCol.rgb;',
         '  if (cls < 0.5) {',
         '    a = tx.a * vCol.a * depthFade;',
+        /* A blast or flash that the camera drives into fades instead of washing out the whole picture. */
+        '    if (uAdd > 0.5) a *= smoothstep(vSz * 0.6, vSz * 2.6 + 3.0, vDepth);',
         '    if (vLit > 0.5) {',
         '      vec3 n = normalize(vec3(vQ, sqrt(max(0.0, 1.0 - r2)) * 0.9 + 0.1));',
         '      float d = clamp(dot(n, normalize(vL)) * 0.5 + 0.5, 0.0, 1.0);',
@@ -313,14 +315,14 @@
         '    float dens = smoothstep(0.0, 0.5, field);',
         '    float heat = clamp(field * 0.9 + (n2.a - 0.5) * 0.4, 0.0, 1.0);',
         '    col = vCol.rgb * (0.45 + 1.05 * heat) + vec3(1.0, 0.7, 0.32) * pow(heat, 3.0) * 0.55 * (1.0 - tt);',
-        '    a = dens * vCol.a * (0.4 + 0.6 * depthFade);',
+        '    a = dens * vCol.a * (0.4 + 0.6 * depthFade) * smoothstep(vSz * 0.3, vSz * 1.8 + 2.0, vDepth);',
         '  } else {',
         /* Spark streak: a tapered line whose head burns white-hot and whose tail takes the cooler colour. */
         '    float along = vQ.x * 0.5 + 0.5;',
         '    float wdt = abs(vQ.y) / (0.05 + 0.14 * along);',
         '    float line = (1.0 - smoothstep(0.0, 1.0, wdt)) * pow(along, 1.3);',
         '    float head = exp(-pow((vQ.x - 0.82) * 4.5, 2.0)) * (1.0 - smoothstep(0.0, 1.0, abs(vQ.y) * 5.0));',
-        '    col = mix(vCol.rgb, vec3(2.4, 2.1, 1.7), smoothstep(0.45, 1.0, along) * 0.85);',
+        '    col = mix(vCol.rgb, vCol.rgb * 0.7 + vec3(1.2, 1.1, 0.95), smoothstep(0.62, 1.0, along) * 0.75);',
         '    a = clamp(line + head, 0.0, 1.0) * vCol.a * depthFade;',
         '  }',
         '  float f = smoothstep(uFogR.x, uFogR.y, vDepth);',
@@ -685,6 +687,343 @@
         }
         return { add: skidAdd, end: skidEnd, flush: flushSkid };
     })();
+    /* ---- impacts: shock rings, rain ripples, branched lightning, hex shield ripples, ice crystals, debris. ----------
+       Fixed pools; nothing is allocated per frame. */
+    const SHOCK_FS = [
+        'uniform vec3 uColor; uniform float uAlpha; uniform float uIn; uniform float uW; uniform sampler2D uNoise; uniform float uSeed; varying vec2 vP;',
+        'void main() {',
+        '  float d = length(vP); float w = uW;',
+        '  float n = texture2D(uNoise, vec2(atan(vP.y, vP.x) * 0.477, d * 0.6 + uSeed)).r;',
+        '  float dn = d + (n - 0.5) * w * 0.9;',
+        /* A hot leading edge, a ragged wake behind it, a faint lit disc inside. */
+        '  float front = smoothstep(uIn - w * 0.35, uIn, dn) * (1.0 - smoothstep(uIn, uIn + w * 0.3, dn));',
+        '  float wake = smoothstep(uIn - w * 2.0, uIn, dn) * (1.0 - step(uIn, dn)) * (0.25 + 0.55 * n);',
+        '  float a = (front + wake * 0.4 + (1.0 - smoothstep(0.0, uIn, d)) * 0.08) * uAlpha * (1.0 - smoothstep(0.95, 1.0, d));',
+        '  if (a < 0.003) discard; gl_FragColor = vec4(uColor * (1.0 + front * 0.6), a);',
+        '#include <tonemapping_fragment>',
+        '#include <colorspace_fragment>',
+        '}'
+    ].join('\n');
+    const ZAP_VS = [
+        'attribute vec3 aTan; attribute vec3 aInfo; attribute vec4 aCol; varying vec2 vY; varying vec4 vCol;',
+        'void main() {',
+        '  vec3 side = normalize(cross(aTan, cameraPosition - position) + vec3(0.000001, 0.0, 0.0));',
+        '  vec3 p = position + side * aInfo.x * aInfo.y;',
+        '  vY = vec2(aInfo.x, aInfo.z); vCol = aCol; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);',
+        '}'
+    ].join('\n');
+    const ZAP_FS = [
+        'varying vec2 vY; varying vec4 vCol;',
+        'void main() {',
+        '  float y = min(abs(vY.x), 1.0);',
+        '  float core = exp(-y * y * 55.0); float glow = pow(1.0 - y, 2.6) * 0.55;',
+        '  float a = (core + glow) * vCol.a;',
+        '  if (a < 0.004) discard;',
+        '  gl_FragColor = vec4(mix(vCol.rgb, vec3(2.4), core * 0.85), a);',
+        '#include <tonemapping_fragment>',
+        '#include <colorspace_fragment>',
+        '}'
+    ].join('\n');
+    const HEX_VS = [
+        'varying vec3 vP; varying vec3 vN; varying vec3 vW;',
+        'void main() {',
+        '  vP = position; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;',
+        '  vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w;',
+        '}'
+    ].join('\n');
+    const HEX_FS = [
+        'uniform vec3 uColor; uniform vec3 uHit; uniform float uAge; uniform float uAlpha; varying vec3 vP; varying vec3 vN; varying vec3 vW;',
+        /* Distance to the nearest cell border of a hexagon grid (0 on the line). */
+        'float hexLine(vec2 p) {',
+        '  vec2 r = vec2(1.0, 1.732); vec2 a = mod(p, r) - r * 0.5; vec2 b = mod(p - r * 0.5, r) - r * 0.5;',
+        '  vec2 g = dot(a, a) < dot(b, b) ? a : b; g = abs(g);',
+        '  return 0.5 - max(g.x, dot(g, vec2(0.5, 0.866)));',
+        '}',
+        'void main() {',
+        '  vec3 n = normalize(vP);',
+        /* Three planar grids blended by the normal: no pole, no seam. */
+        '  vec3 w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z;',
+        '  float h = hexLine(n.yz * 6.0) * w.x + hexLine(n.xz * 6.0) * w.y + hexLine(n.xy * 6.0) * w.z;',
+        '  float line = 1.0 - smoothstep(0.02, 0.1, h);',
+        '  float d = acos(clamp(dot(n, uHit), -1.0, 1.0));',
+        '  float front = uAge * 7.5;',
+        '  float wave = exp(-pow((d - front) * 3.2, 2.0));',
+        '  float spot = exp(-d * d * 5.0) * max(0.0, 1.0 - uAge * 3.0);',
+        '  float rim = pow(1.0 - abs(dot(normalize(vN), normalize(cameraPosition - vW))), 2.5);',
+        '  float a = (line * (0.1 + wave * 1.2 + spot + rim * 0.5) + wave * 0.16 + spot * 0.5 + rim * 0.12) * uAlpha;',
+        '  if (a < 0.004) discard;',
+        '  gl_FragColor = vec4(uColor * (1.0 + wave * 0.8 + spot * 1.5), min(a, 1.0));',
+        '#include <tonemapping_fragment>',
+        '#include <colorspace_fragment>',
+        '}'
+    ].join('\n');
+    const ICE_VS = [
+        'attribute vec4 iCol; varying vec3 vN; varying vec3 vW; varying vec4 vCol; varying float vH;',
+        'void main() {',
+        '  vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = w.xyz; vH = position.y; vCol = iCol;',
+        '  vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w;',
+        '}'
+    ].join('\n');
+    const ICE_FS = [
+        'uniform vec3 uSun; varying vec3 vN; varying vec3 vW; varying vec4 vCol; varying float vH;',
+        'void main() {',
+        '  vec3 n = normalize(vN); vec3 v = normalize(cameraPosition - vW);',
+        '  float fr = pow(1.0 - abs(dot(n, v)), 2.0);',
+        '  float spec = pow(max(0.0, dot(reflect(-v, n), uSun)), 14.0) + pow(max(0.0, dot(reflect(-v, n), vec3(-0.5, 0.7, 0.5))), 30.0);',
+        '  vec3 col = vCol.rgb * (0.25 + 0.35 * max(0.0, dot(n, uSun)) + 0.25 * vH) + vec3(0.75, 0.9, 1.1) * fr + vec3(2.0) * spec;',
+        '  float a = clamp(0.55 + fr * 0.4 + spec, 0.0, 1.0) * vCol.a;',
+        '  gl_FragColor = vec4(col, a);',
+        '#include <tonemapping_fragment>',
+        '#include <colorspace_fragment>',
+        '}'
+    ].join('\n');
+
+    AD.createImpacts = function (T, root, U) {
+        const add = o => Object.assign({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }, o);
+        /* ---- flat rings on the road ---- */
+        const ringGeo = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+        const flat = (count, width, order, fs, name) => {
+            const list = [];
+            for (let i = 0; i < count; i++) {
+                const mat = new T.ShaderMaterial(add({
+                    uniforms: { uColor: { value: new T.Color() }, uAlpha: { value: 0 }, uIn: { value: 0.8 }, uW: { value: width }, uNoise: U.uNoise, uSeed: { value: rnd() } },
+                    vertexShader: RING_VS, fragmentShader: fs, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
+                }));
+                const mesh = new T.Mesh(ringGeo, mat);
+                mesh.visible = false; mesh.renderOrder = order; mesh.frustumCulled = false; mesh.name = name;
+                root.add(mesh);
+                list.push({ mesh: mesh, mat: mat, on: false, r0: 0, r1: 0, life: 1, age: 0, a: 1 });
+            }
+            return list;
+        };
+        const rings = flat(12, 0.17, 4, SHOCK_FS, 'fx-ring'), ripples = flat(18, 0.05, 3, RING_FS, 'fx-ripple');
+        let ringCur = 0, rippleCur = 0;
+        const place = (r, x, h, z, r0, r1, life, c, a) => {
+            r.on = true; r.r0 = r0; r.r1 = r1; r.life = life; r.age = 0; r.a = a;
+            r.mesh.position.set(x, h, z);
+            r.mat.uniforms.uColor.value.setRGB(c[0], c[1], c[2]);
+            r.mesh.visible = true;
+        };
+        const stepFlat = (list, dt) => {
+            for (let i = 0; i < list.length; i++) {
+                const r = list[i];
+                if (!r.on) continue;
+                r.age += dt;
+                const t = r.age / r.life;
+                if (t >= 1) { r.on = false; r.mesh.visible = false; continue; }
+                const R = r.r0 + (r.r1 - r.r0) * (1 - (1 - t) * (1 - t));
+                r.mesh.scale.setScalar(Math.max(0.01, R * 2.5));
+                r.mat.uniforms.uAlpha.value = r.a * Math.pow(1 - t, 1.3);
+            }
+        };
+
+        /* ---- branched lightning: jittered strips that re-roll while they live ---- */
+        const BOLTS = 48, PTS = 13, verts = BOLTS * PTS * 2;
+        const zGeo = new T.BufferGeometry();
+        const zAttr = n => { const at = new T.BufferAttribute(new Float32Array(verts * n), n); at.setUsage(T.DynamicDrawUsage); return at; };
+        const zPos = zAttr(3), zTan = zAttr(3), zInfo = zAttr(3), zCol = zAttr(4), zList = [zPos, zTan, zInfo, zCol];
+        zGeo.setAttribute('position', zPos); zGeo.setAttribute('aTan', zTan); zGeo.setAttribute('aInfo', zInfo); zGeo.setAttribute('aCol', zCol);
+        const zIdx = new Uint16Array(BOLTS * (PTS - 1) * 6);
+        const zIndex = new T.BufferAttribute(zIdx, 1); zIndex.setUsage(T.DynamicDrawUsage); zGeo.setIndex(zIndex);
+        zGeo.setDrawRange(0, 0);
+        const zMat = new T.ShaderMaterial(add({ vertexShader: ZAP_VS, fragmentShader: ZAP_FS, side: T.DoubleSide }));
+        const zMesh = new T.Mesh(zGeo, zMat);
+        zMesh.frustumCulled = false; zMesh.renderOrder = 8; zMesh.name = 'fx-bolts';
+        root.add(zMesh);
+        const bolts = [];
+        for (let i = 0; i < BOLTS; i++) bolts.push({ on: false, a: [0, 0, 0], b: [0, 0, 0], c: [1, 1, 1], w: 0.3, age: 0, life: 0.2, jit: 1, roll: 0, p: new Float32Array(PTS * 3) });
+        let boltCur = 0, zLive = 0;
+        function reroll(z) {
+            const a = z.a, b = z.b, p = z.p, len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+            let ox = 0, oy = 0, oz = 0;
+            for (let i = 0; i < PTS; i++) {
+                const t = i / (PTS - 1), pin = Math.min(1, Math.min(t, 1 - t) * 5), k = z.jit * len * 0.07;
+                ox = ox * 0.45 + (rnd() - 0.5) * k * 1.7; oy = oy * 0.45 + (rnd() - 0.5) * k; oz = oz * 0.45 + (rnd() - 0.5) * k * 1.7;
+                p[i * 3] = a[0] + (b[0] - a[0]) * t + ox * pin; p[i * 3 + 1] = Math.max(Math.min(a[1], b[1]), a[1] + (b[1] - a[1]) * t + oy * pin); p[i * 3 + 2] = a[2] + (b[2] - a[2]) * t + oz * pin;
+            }
+            z.roll = 0.045;
+        }
+        function newBolt(ax, ay, az, bx, by, bz, c, width, life, jit) {
+            const z = bolts[boltCur]; boltCur = (boltCur + 1) % BOLTS;
+            z.on = true; z.age = 0; z.life = life; z.w = width; z.jit = jit;
+            z.a[0] = ax; z.a[1] = ay; z.a[2] = az; z.b[0] = bx; z.b[1] = by; z.b[2] = bz; z.c[0] = c[0]; z.c[1] = c[1]; z.c[2] = c[2];
+            reroll(z);
+            return z;
+        }
+        /* A trunk with `forks` side arms that leave it at random points. */
+        function bolt(ax, ay, az, bx, by, bz, c, width, life, forks) {
+            const trunk = newBolt(ax, ay, az, bx, by, bz, c, width, life, 1);
+            const len = Math.hypot(bx - ax, by - ay, bz - az);
+            for (let f = 0; f < (forks || 0); f++) {
+                const i = 2 + (rnd() * (PTS - 5) | 0), p = trunk.p, x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2], reach = len * (0.15 + rnd() * 0.22);
+                newBolt(x, y, z, x + (bx - ax) / (len || 1) * reach * 0.7 + (rnd() - 0.5) * reach * 1.4, Math.max(Math.min(ay, by), y + (rnd() - 0.4) * reach * 0.7), z + (bz - az) / (len || 1) * reach * 0.7 + (rnd() - 0.5) * reach * 1.4, c, width * 0.55, life * (0.5 + rnd() * 0.4), 1.5);
+            }
+        }
+        function stepBolts(dt) {
+            const pa = zPos.array, ta = zTan.array, ia = zInfo.array, ca = zCol.array;
+            let nv = 0, ni = 0;
+            for (let s = 0; s < BOLTS; s++) {
+                const z = bolts[s];
+                if (!z.on) continue;
+                z.age += dt;
+                if (z.age >= z.life) { z.on = false; continue; }
+                z.roll -= dt;
+                if (z.roll <= 0) reroll(z);
+                const fade = 1 - z.age / z.life, p = z.p, first = nv;
+                for (let i = 0; i < PTS; i++) {
+                    const a = Math.min(PTS - 1, i + 1) * 3, b = Math.max(0, i - 1) * 3;
+                    let tx = p[a] - p[b], ty = p[a + 1] - p[b + 1], tz = p[a + 2] - p[b + 2];
+                    const l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;
+                    const w = z.w * (1 - 0.6 * i / (PTS - 1));
+                    for (let side = -1; side <= 1; side += 2) {
+                        pa[nv * 3] = p[i * 3]; pa[nv * 3 + 1] = p[i * 3 + 1]; pa[nv * 3 + 2] = p[i * 3 + 2];
+                        ta[nv * 3] = tx; ta[nv * 3 + 1] = ty; ta[nv * 3 + 2] = tz;
+                        ia[nv * 3] = side; ia[nv * 3 + 1] = w; ia[nv * 3 + 2] = i;
+                        ca[nv * 4] = z.c[0]; ca[nv * 4 + 1] = z.c[1]; ca[nv * 4 + 2] = z.c[2]; ca[nv * 4 + 3] = Math.min(1, fade * 1.8);
+                        nv++;
+                    }
+                }
+                for (let i = 0; i < PTS - 1; i++) { const v = first + i * 2; zIdx[ni++] = v; zIdx[ni++] = v + 1; zIdx[ni++] = v + 2; zIdx[ni++] = v + 1; zIdx[ni++] = v + 3; zIdx[ni++] = v + 2; }
+            }
+            zLive = ni;
+            zGeo.setDrawRange(0, ni); zMesh.visible = ni > 0;
+            if (!ni) return;
+            for (let i = 0; i < 4; i++) { const at = zList[i]; at.clearUpdateRanges(); at.addUpdateRange(0, nv * at.itemSize); at.needsUpdate = true; }
+            zIndex.clearUpdateRanges(); zIndex.addUpdateRange(0, ni); zIndex.needsUpdate = true;
+        }
+
+        /* ---- hex shells: shield hits and the EMP dome ---- */
+        const hexGeo = new T.SphereGeometry(1, 32, 20), shells = [];
+        for (let i = 0; i < 4; i++) {
+            const mat = new T.ShaderMaterial(add({ uniforms: { uColor: { value: new T.Color() }, uHit: { value: new T.Vector3(0, 0, 1) }, uAge: { value: 0 }, uAlpha: { value: 0 } }, vertexShader: HEX_VS, fragmentShader: HEX_FS, side: T.DoubleSide }));
+            const mesh = new T.Mesh(hexGeo, mat);
+            mesh.visible = false; mesh.renderOrder = 8; mesh.frustumCulled = false; mesh.name = 'fx-shell';
+            root.add(mesh);
+            shells.push({ mesh: mesh, mat: mat, on: false, age: 0, life: 1, r0: 1, r1: 1, v: null, sy: 1 });
+        }
+        let shellCur = 0;
+        /* (hx, hy, hz): direction from the centre to where it was hit. `v` keeps the shell on a car. */
+        function shell(x, y, z, r0, r1, sy, life, c, hx, hy, hz, v) {
+            const s = shells[shellCur]; shellCur = (shellCur + 1) % shells.length;
+            const l = Math.hypot(hx, hy, hz) || 1;
+            s.on = true; s.age = 0; s.life = life; s.r0 = r0; s.r1 = r1; s.sy = sy; s.v = v || null;
+            s.mesh.position.set(x, y, z);
+            s.mat.uniforms.uColor.value.setRGB(c[0], c[1], c[2]);
+            s.mat.uniforms.uHit.value.set(hx / l, hy / l, hz / l);
+            s.mesh.visible = true;
+        }
+        function stepShells(dt) {
+            for (let i = 0; i < shells.length; i++) {
+                const s = shells[i];
+                if (!s.on) continue;
+                s.age += dt;
+                const t = s.age / s.life;
+                if (t >= 1) { s.on = false; s.mesh.visible = false; continue; }
+                const r = s.r0 + (s.r1 - s.r0) * (1 - (1 - t) * (1 - t) * (1 - t));
+                s.mesh.scale.set(r, r * s.sy, r);
+                if (s.v) s.mesh.position.set(s.v.x, (s.v.roadZ || 0) + (s.v.z || 0) + 0.75, s.v.y);
+                s.mat.uniforms.uAge.value = s.age;
+                s.mat.uniforms.uAlpha.value = 1 - t * t;
+            }
+        }
+
+        /* ---- ice crystals that burst out of the road and sink back ---- */
+        const ICE = 56, iceGeo = new T.CylinderGeometry(0, 0.2, 1, 5, 1).translate(0, 0.5, 0).toNonIndexed();
+        iceGeo.computeVertexNormals();
+        const iceCol = new T.InstancedBufferAttribute(new Float32Array(ICE * 4), 4);
+        iceGeo.setAttribute('iCol', iceCol);
+        const iceMat = new T.ShaderMaterial({ uniforms: { uSun: U.uSunDir }, vertexShader: ICE_VS, fragmentShader: ICE_FS, transparent: true, depthWrite: true });
+        const iceMesh = new T.InstancedMesh(iceGeo, iceMat, ICE);
+        iceMesh.frustumCulled = false; iceMesh.name = 'fx-ice'; iceMesh.count = ICE;
+        root.add(iceMesh);
+        const ice = [], obj = new T.Object3D();
+        obj.scale.setScalar(0); obj.updateMatrix();
+        for (let i = 0; i < ICE; i++) { ice.push({ on: false, age: 0, life: 1, x: 0, y: 0, z: 0, h: 1, w: 1, rx: 0, rz: 0, ry: 0 }); iceMesh.setMatrixAt(i, obj.matrix); }
+        let iceCur = 0, iceOn = 0;
+        function crystals(x, y, z, r, n, life) {
+            for (let k = 0; k < n; k++) {
+                const c = ice[iceCur]; iceCur = (iceCur + 1) % ICE;
+                const an = rnd() * TAU, d = k < 7 ? rnd() * r * 0.18 : r * (0.3 + 0.7 * rnd()), lean = 0.15 + 0.7 * (d / r);
+                c.on = true; c.age = -(d / r) * 0.09; c.life = life * (0.7 + rnd() * 0.5);
+                c.x = x + Math.cos(an) * d; c.y = y - 0.08; c.z = z + Math.sin(an) * d;
+                c.h = (k < 7 ? 2.7 : 1.45) * (0.55 + rnd() * 0.9); c.w = 1.1 + rnd() * 1.2;
+                c.rx = Math.sin(an) * lean; c.rz = -Math.cos(an) * lean; c.ry = rnd() * TAU;
+            }
+        }
+        function stepIce(dt) {
+            let live = 0, changed = false;
+            for (let i = 0; i < ICE; i++) {
+                const c = ice[i];
+                if (!c.on) continue;
+                c.age += dt; changed = true;
+                const done = c.age >= c.life;
+                if (done) c.on = false; else live++;
+                const grow = Math.min(1, Math.max(0, c.age / 0.12)), pop = grow < 1 ? grow * (2 - grow) * 1.15 : 1;
+                const sink = Math.max(0, (c.age / c.life - 0.7) / 0.3);
+                obj.position.set(c.x, c.y - sink * c.h * 0.5, c.z); obj.rotation.set(c.rx, c.ry, c.rz);
+                if (done) obj.scale.setScalar(0); else obj.scale.set(c.w * pop, c.h * pop * (1 - sink * 0.5), c.w * pop);
+                obj.updateMatrix(); iceMesh.setMatrixAt(i, obj.matrix);
+                iceCol.setXYZW(i, 0.12, 0.45, 0.95, 1 - sink);
+            }
+            iceOn = live;
+            iceMesh.visible = live > 0;
+            if (changed) { iceMesh.instanceMatrix.needsUpdate = true; iceCol.needsUpdate = true; }
+        }
+
+        /* ---- burning debris: flies, bounces, and drags a trail through `drop` ---- */
+        const debris = [];
+        for (let i = 0; i < 24; i++) debris.push({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, floor: 0, age: 0, life: 1, t: 0 });
+        let debrisCur = 0, drop = null;
+        function fling(x, y, z, vx, vy, vz, floor, life) {
+            const d = debris[debrisCur]; debrisCur = (debrisCur + 1) % debris.length;
+            d.on = true; d.x = x; d.y = y; d.z = z; d.vx = vx; d.vy = vy; d.vz = vz; d.floor = floor; d.life = life; d.age = 0; d.t = 0;
+        }
+        function stepDebris(dt) {
+            for (let i = 0; i < debris.length; i++) {
+                const d = debris[i];
+                if (!d.on) continue;
+                d.age += dt;
+                if (d.age >= d.life) { d.on = false; continue; }
+                d.vy -= 20 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
+                if (d.y < d.floor + 0.15 && d.vy < 0) { d.y = d.floor + 0.15; d.vy *= -0.38; d.vx *= 0.6; d.vz *= 0.6; }
+                d.t -= dt;
+                if (d.t <= 0 && drop && dt > 0) { d.t = 0.028; drop(d.x, d.y, d.z, d.floor, 1 - d.age / d.life); }
+            }
+        }
+
+        return {
+            ring(x, h, z, r0, r1, life, c, a) { place(rings[ringCur], x, h + 0.12, z, r0, r1, life, c, a === undefined ? 0.9 : a); ringCur = (ringCur + 1) % rings.length; },
+            ripple(x, h, z, r1, life, c, a, slope) {
+                const r = ripples[rippleCur]; rippleCur = (rippleCur + 1) % ripples.length;
+                place(r, x, h + 0.06, z, 0.06, r1, life, c, a === undefined ? 0.4 : a);
+                r.mesh.rotation.z = slope ? Math.atan(slope) : 0;
+            },
+            bolt: bolt, shell: shell, crystals: crystals, fling: fling,
+            onDrop(fn) { drop = fn; },
+            step(dt) { stepFlat(rings, dt); stepFlat(ripples, dt); stepShells(dt); stepBolts(dt); stepIce(dt); stepDebris(dt); },
+            /* Every program is drawn once while the scene compiles. */
+            show(on) {
+                for (const r of rings) r.mesh.visible = on || r.on;
+                for (const r of ripples) r.mesh.visible = on || r.on;
+                for (const s of shells) s.mesh.visible = on || s.on;
+                zMesh.visible = on || zLive > 0; iceMesh.visible = on || iceOn > 0;
+            },
+            clear() {
+                for (const s of shells) { s.on = false; s.mesh.visible = false; s.v = null; }
+                for (const z of bolts) z.on = false;
+                for (const d of debris) d.on = false;
+                for (const c of ice) if (c.on) c.age = c.life;
+            },
+            stats() { return { rings: rings.filter(r => r.on).length, ripples: ripples.filter(r => r.on).length, bolts: bolts.filter(z => z.on).length }; },
+            dispose() {
+                for (const r of rings) r.mat.dispose();
+                for (const r of ripples) r.mat.dispose();
+                for (const s of shells) s.mat.dispose();
+                ringGeo.dispose(); hexGeo.dispose(); zGeo.dispose(); zMat.dispose(); iceGeo.dispose(); iceMat.dispose(); iceMesh.dispose();
+            }
+        };
+    };
+
     AD.jetShaders = { vs: JET_VS, fs: JET_FS };
     AD.createFxNoise = buildNoise;
     AD.createFxResources = function (T) {
