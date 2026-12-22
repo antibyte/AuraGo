@@ -34,7 +34,7 @@
 .ss-app .ss-pad-key { position: absolute; top: 7px; left: 9px; font: 500 10.5px/1 var(--ss-mono-font); opacity: .62; }
 .ss-app .ss-scene-pads strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; overflow: hidden; overflow-wrap: anywhere; font: 600 13px/1.2 var(--ss-font); }
 .ss-app .ss-scene-pads small, .ss-app .ss-chord-pads small { font: 500 10.5px/1.2 var(--ss-mono-font); white-space: nowrap; opacity: .78; }
-.ss-app .ss-scene-pads span { font: 600 10.5px/1.2 var(--ss-eng-font); letter-spacing: .09em; text-transform: uppercase; opacity: .85; }
+.ss-app .ss-scene-pads span { font: 600 10.5px/1.2 var(--ss-eng-font); letter-spacing: .09em; text-transform: uppercase; opacity: .85; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ss-app .ss-scene-pads span:empty, .ss-app .ss-scene-pads small:empty { display: none; }
 .ss-app .ss-chord-pads strong { font: 600 17px/1.15 var(--ss-font); white-space: nowrap; }
 .ss-app .ss-chord-pads span { font: 600 11px/1.1 var(--ss-eng-font); letter-spacing: .1em; opacity: .85; }

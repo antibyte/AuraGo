@@ -80,7 +80,7 @@
 
     function knobMarkup(app, hook, key, label, [min, max, step], value, fallback, name, size = 's') {
         const { esc } = app, text = formatValue(key, value);
-        return '<label class="ss-mx-knob"><span class="ss-eng">' + esc(label) + '</span><input ' + hook + ' type="range" data-ss-kind="knob" data-ss-size="' + size + '" data-ss-default="' + fallback + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + value + '" aria-label="' + esc(name) + '" aria-valuetext="' + esc(text) + '"><output class="ss-val">' + esc(text) + '</output></label>';
+        return '<label class="ss-mx-knob"><span class="ss-eng" data-truncate title="' + esc(label) + '">' + esc(label) + '</span><input ' + hook + ' type="range" data-ss-kind="knob" data-ss-size="' + size + '" data-ss-default="' + fallback + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + value + '" aria-label="' + esc(name) + '" aria-valuetext="' + esc(text) + '"><output class="ss-val">' + esc(text) + '</output></label>';
     }
 
     // The parts shared by a strip and the laid-flat channel.

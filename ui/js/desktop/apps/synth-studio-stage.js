@@ -395,6 +395,8 @@
                 name.toggleAttribute('data-truncate', !!s);
                 written(bars, s ? (s.start / BAR + 1).toFixed(0) + '–' + Math.ceil(s.end / BAR) : '');
                 written(status, s ? tr(state) : '');
+                status.dataset.truncate = '';
+                status.title = status.textContent;
                 name.title = s?.name || '';
             });
             written(q('[data-scene-hint]'), p.scenes.length ? (selected && p.scenes.some(s => s.id === selected) ? '' : tr('scene_pick_hint')) : tr('scene_hint'));

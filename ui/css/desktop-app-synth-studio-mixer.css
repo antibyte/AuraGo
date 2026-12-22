@@ -4,7 +4,7 @@
 
 /* ================================================================== shared by strips and the flat channel */
 .ss-app .ss-mx-knob { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; margin: 0; }
-.ss-app .ss-mx-knob > .ss-eng { max-width: 100%; }
+.ss-app .ss-mx-knob > .ss-eng { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .ss-app .ss-mx-knob > .ss-val { min-width: 7ch; }
 .ss-app .ss-mx-knob > .ss-ctl-knob { margin: 1px 0; }
 
@@ -115,6 +115,8 @@
 .ss-app .ss-mx-sides { grid-area: sides; display: flex; gap: 3px; }
 .ss-app .ss-mx-sides > i { width: 22px; text-align: center; font-style: normal; }
 .ss-app .ss-mx-output-side { display: flex; flex-direction: column; align-items: center; justify-content: space-between; align-self: stretch; gap: 6px; padding: 4px 0 12px; }
+.ss-app .ss-mx-output-side > .ss-mx-knob { max-width: 100%; }
+.ss-app .ss-mx-output-side .ss-eng { text-align: center; white-space: normal; }
 .ss-app .ss-mx-clip { width: 68px; gap: 6px; padding: 0 6px; }
 .ss-app .ss-mx-clip.is-clipped { color: color-mix(in srgb, var(--ss-red) 45%, var(--ss-key-ink)); }
 
