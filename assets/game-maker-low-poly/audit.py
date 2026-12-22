@@ -43,6 +43,8 @@ WEIGHT['white-light'] = 2
 LINES_PER_TYPE = 8
 # Separate pieces on purpose: planet rings and the two first-person arms.
 DETACHED_BY_DESIGN = re.compile(r'space-planet-|fps-arms-')
+# Origin on the deck: piles and the dock ladder reach into the water; the stair foot sits 18 mm deep.
+BELOW_GROUND_BY_DESIGN = re.compile(r'harbor-(pier|dock-ladder|stairs)')
 
 
 def budget(asset):
@@ -63,6 +65,8 @@ def budget(asset):
     if category == 'harbor':
         buildings = r'hut|house|warehouse|tavern|shipyard|watchtower|lighthouse|quarters'
         return 12000 if re.search(buildings, i) else 2000
+    if i in ('coast-sea-cave', 'coast-rocky-island'):     # landmarks of 7 m and 15 m
+        return 7200
     if i == 'animals-octopus':                          # eight arms with suckers
         return 5000
     return dict(props=2000, animals=3800, humans=5000, people=5000, fps=3800, aircraft=5500,
@@ -393,7 +397,7 @@ def audit(job):
     low, high = triangles.reshape(-1, 3).min(0), triangles.reshape(-1, 3).max(0)
     extent = float((high - low).max())
     floor = asset.get('origin') == 'base'
-    if floor and low[1] < -.001:
+    if floor and low[1] < -.001 and not BELOW_GROUND_BY_DESIGN.search(asset['id']):
         add('ground', f'{int((np.unique(triangles.reshape(-1, 3), axis=0)[:, 1] < -.001).sum())} '
                       f'vertices below ground, lowest y={low[1]:.4f}')
 

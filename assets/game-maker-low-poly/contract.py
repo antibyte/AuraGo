@@ -42,6 +42,7 @@ SIZE_WAIVED = {
     'road-forklift': 'was a passenger car with forks; now sized like a real one',
     'equipment-anchor': 'the stock now stands at right angles to the arms, as on a real admiralty anchor',
     'equipment-net': 'was a flat grid 2 cm high; now it is draped over its floats',
+    'coast-rocky-island': 'was a sand mound with three boulders; the crag is now 4 m high',
     # Weapons: a stray bolt stub or side pods set the old width, and the magazine hung 31 cm down.
     **dict.fromkeys(('fps-pistol', 'fps-energy-pistol', 'fps-smg', 'fps-rifle', 'fps-shotgun', 'fps-sniper',
                      'fps-plasma-rifle', 'fps-heavy-blaster'), 'old width and magazine length were wrong'),
