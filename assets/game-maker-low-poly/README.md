@@ -20,9 +20,8 @@ node scripts/validate-game-maker-glbs.mjs
 
 The generator retains ten compressed, editable category `.blend` files in
 `production/`. Geometry, vertex colors, bones, sockets, NLA clips and LOD inputs
-are authored through Blender Python. `--only id,id` is useful while iterating,
-but overwrites that category's source scene: perform a full final build before
-shipping. The preview renderer imports the exported GLB and fits the camera to
+are authored through Blender Python. Without `--out`, `--only` must select whole
+categories, because each category shares one source scene. The preview renderer imports the exported GLB and fits the camera to
 the evaluated visible mesh vertices. Use the same Blender version for all steps
 of a production run (5.2.2 LTS for the current model refresh).
 
@@ -40,6 +39,24 @@ No source Blender files or Python code enter the web resource set.
 All runtime files, including every LOD/preview/clip/license, count toward 100 MiB.
 The separate Three.js engine/helper is an existing Game Maker runtime dependency.
 
+## Drafts and quality gates
+
+`--out <dir>` keeps every output (models, previews, manifest, sources) outside
+the repository; both packs' `build.py` and renderers accept it.
+
+```powershell
+$b='D:\Blender 5.2\blender.exe'; $out='C:\disposable\gm-models\drafts\mine'
+& $b -b --factory-startup --python assets/game-maker-low-poly/build.py -- --out $out --only road-police,road-bus
+python assets/game-maker-low-poly/audit.py --out $out       # geometry and material defects
+python assets/game-maker-low-poly/contract.py --out $out    # ids, sockets, rigs, sizes
+& $b -b --factory-startup --python assets/game-maker-low-poly/review.py -- --out $out   # turnarounds
+& $b -b --factory-startup --python assets/game-maker-low-poly/render.py -- --out $out   # previews
+```
+
+`review.py` also takes `--clips <names|all>`, `--board` and `--compare`.
+`contract.json` is the frozen snapshot of both packs; refresh it with
+`contract.py --freeze` only after an intended contract change.
+
 ## Coordinates and materials
 
 - Authoring helpers accept metres in X/+Y-up/+Z-forward coordinates and convert
@@ -48,8 +65,9 @@ The separate Three.js engine/helper is an existing Game Maker runtime dependency
   FPS rigs use their documented view/grip frame.
 - Architecture uses a 2 m module grid, 3 m storeys and actual openings.
   Roads are 8 m wide. Connection positions and directions are in metadata.
-- Four material classes at most: surface, metal, glass, emissive. Vertex colors
-  supply the palette. Duplicate reversed faces are rejected by the shared mesh
+- At most six materials: surface, metal, glass and one light material per light
+  colour (`poly.light.<hex>`, at most three; near tones merge). Vertex colors
+  supply the palette and carry the baked ambient occlusion (`ao.py`). Duplicate reversed faces are rejected by the shared mesh
   builder; double-sided materials handle thin leaves/cloth without doubled faces.
 - Larger meshes include 100/50/20% target LODs. Small objects retain one LOD.
   Ratios are approximate because connectors and small separate meshes survive.

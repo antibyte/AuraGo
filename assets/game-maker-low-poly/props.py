@@ -2,9 +2,15 @@
 from math import sin, cos, pi, tau
 from mathutils import Matrix
 from geometry import Mesh
+from crates import crate_metal
+
+# Designs with their own generator; props() serves the rest.
+DESIGNS = {'crate-metal': crate_metal}
 
 
 def props(entry):
+    if entry['design'] in DESIGNS:
+        return DESIGNS[entry['design']](entry)
     g=Mesh(entry['id']);n=entry['design']
     if n in ('crate-wood','crate-metal','supply-case','ammo-box'):
         metal=n!='crate-wood';paint='teal' if metal else 'wood'

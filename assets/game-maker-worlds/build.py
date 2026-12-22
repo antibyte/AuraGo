@@ -1,6 +1,11 @@
-"""Blender authoring/export. --only produces an explicitly partial review build."""
+"""Blender authoring/export. --only produces an explicitly partial review build.
+
+--out <dir> writes a draft (models/, previews/, animations/, manifest.json and
+source/) and leaves the repository untouched.
+"""
 from pathlib import Path
 import sys, json, hashlib, argparse, importlib.util, math
+sys.dont_write_bytecode=True
 import bpy
 from mathutils import Matrix, Vector
 
@@ -12,9 +17,14 @@ sys.path.insert(0,str(HERE));sys.path.insert(0,str(HERE.parent/'game-maker-low-p
 import build as base
 from geometry import xyz
 from characters import armature, animate
-from maritime import ship, person, fish, sea_animal
-spec=importlib.util.spec_from_file_location('maritime_scenery',HERE/'environment.py')
-scenery=importlib.util.module_from_spec(spec);spec.loader.exec_module(scenery)
+from ships import ship
+from sailors import person
+from sealife import fish, sea_animal
+from submarines import submarine
+from nature import nature
+from coast import coast
+from harbor import harbor
+from equipment import equipment
 
 OUT=ROOT/'internal/gamemaker/asset_packs/aurago-pirates-3d'
 PRODUCTION=HERE/'production'
@@ -56,11 +66,11 @@ def create(entry):
     category=entry['category']
     if category=='ships':return ship(entry)
     if category=='people':return person(entry)
-    if category=='submarines':return scenery.submarine(entry)
-    if category=='nature':return scenery.nature(entry)
-    if category=='coast':return scenery.coast(entry)
-    if category=='harbor':return scenery.harbor(entry)
-    if category=='equipment':return scenery.equipment(entry)
+    if category=='submarines':return submarine(entry)
+    if category=='nature':return nature(entry)
+    if category=='coast':return coast(entry)
+    if category=='harbor':return harbor(entry)
+    if category=='equipment':return equipment(entry)
     if category=='animals' and entry['design'] in ('reef-fish','schooling-fish','tuna','dolphin','reef-shark','hammerhead'):return fish(entry)
     if category=='animals':return sea_animal(entry)
     raise ValueError('Not yet authored: '+entry['id'])
@@ -117,10 +127,13 @@ def build_one(entry):
     return desc
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--only')
+    parser=argparse.ArgumentParser();parser.add_argument('--only');parser.add_argument('--out')
     options=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
     ids=set(options.only.split(',')) if options.only else {e['id'] for e in catalog.entries()};entries=[e for e in catalog.entries() if e['id'] in ids]
     assert len(entries)==len(ids),'Unknown IDs'
+    if options.out:
+        base.PACK=OUT
+        OUT,PRODUCTION=base.draft(options.out,('humanoid-marine',));base.OUT=OUT
     OUT.mkdir(parents=True,exist_ok=True);records=[]
     for e in entries:
         records.append(build_one(e));print('MARITIME_EXPORTED',e['id'],flush=True)

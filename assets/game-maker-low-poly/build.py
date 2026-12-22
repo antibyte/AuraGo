@@ -1,14 +1,20 @@
 """Reproducible Blender authoring/export. Run with --background --python ... --.
 
 --only accepts comma-separated catalog IDs for a focused production iteration.
+--out <dir> writes a draft (models/, previews/, animations/, manifest.json and
+source/) and leaves the repository untouched.
 Full builds write ten retained .blend scenes and the complete runtime catalog.
+Without --out, --only must select whole categories, because each category
+shares one retained .blend.
 """
 from pathlib import Path
 import argparse
 import hashlib
 import json
+import shutil
 import struct
 import sys
+sys.dont_write_bytecode=True
 from math import pi
 import bpy
 from mathutils import Vector, Matrix
@@ -17,12 +23,39 @@ HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 from catalog import entries, VERSION, PACK_ID, HUMAN_ACTIONS, CATEGORY_NAMES
 from geometry import Mesh, xyz
-from vehicles import vehicle, aircraft, space
+from road import vehicle
+from aircraft import aircraft
+from spacecraft import space
 from characters import humanoid, armature, animate, human_pose
 
 ROOT=HERE.parents[1]
 OUT=ROOT/'internal/gamemaker/asset_packs'/PACK_ID
 SOURCE=HERE/'production'
+PACK=OUT
+
+
+def draft(path,libraries=('humanoid-v1',)):
+    """Redirect every output to ``path``; return (out, source).
+
+    The shared animation library is copied from the committed pack so that a
+    draft never rebuilds it.
+    """
+    out=Path(path).resolve()
+    assert not out.is_relative_to(ROOT/'internal'),'--out must not point into the runtime packs'
+    (out/'animations').mkdir(parents=True,exist_ok=True)
+    for name in libraries:
+        for suffix in ('.glb','.json'):
+            shutil.copyfile(PACK/'animations'/(name+suffix),out/'animations'/(name+suffix))
+    return out,out/'source'
+
+
+def check_selection(only):
+    """A partial category would replace its retained .blend with a partial scene."""
+    partial=sorted({e['category'] for e in entries() if e['id'] in only}
+                   &{e['category'] for e in entries() if e['id'] not in only})
+    if partial:
+        sys.exit('Refusing --only without --out: it would overwrite production/<category>.blend with a '
+                 'partial scene ('+', '.join(partial)+'). Use --out <dir> or select whole categories.')
 
 
 def json_write(path,data):
@@ -207,12 +240,15 @@ def build(only=None):
         categories=[dict(id=k,name=v) for k,v in CATEGORY_NAMES.items()],assets=sorted(all_metadata,key=lambda a:a['id']))
     json_write(metadata_path,manifest)
     (OUT/'LICENSE.txt').write_text((ROOT/'LICENSE').read_text(encoding='utf-8'),encoding='utf-8',newline='\n')
-    total=sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file())
+    total=sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file() and SOURCE not in p.parents)
     assert total<=manifest['budget_bytes'],total
     print('POLY_COMPLETE',len(all_metadata),'models',total,'bytes',flush=True)
 
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--only')
+    parser=argparse.ArgumentParser();parser.add_argument('--only');parser.add_argument('--out')
     options=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
-    build(set(options.only.split(',')) if options.only else None)
+    selected=set(options.only.split(',')) if options.only else None
+    if options.out:OUT,SOURCE=draft(options.out)
+    elif selected:check_selection(selected)
+    build(selected)

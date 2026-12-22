@@ -2,7 +2,7 @@
 Original MIT maritime and isometric Game Maker assets, authored in Blender.
 
 # Ownership
-- Maritime designs live in `maritime.py` and `environment.py`. Use the shared
+- Maritime designs live in `ships.py`, `sailors.py`, `sealife.py`, `submarines.py`, `nature.py`, `coast.py`, `harbor.py` and `equipment.py`. Use the shared
   Blender geometry, foliage, rig and preview helpers in `../game-maker-low-poly/`.
 - Production sources and retained .blend scenes stay here. Only reviewed runtime
   output enters `internal/gamemaker/asset_packs/` and the catalog.

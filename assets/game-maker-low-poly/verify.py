@@ -41,7 +41,7 @@ def verify():
             path=PACK/f['file'];data=path.read_bytes()
             assert len(data)==f['bytes'] and hashlib.sha256(data).hexdigest()==f['sha256'],path
             d=document(path);docs.append(d);checked.add(f['file'])
-            assert len(d.get('materials',[]))<=4,(a['id'],'materials')
+            assert len(d.get('materials',[]))<=6,(a['id'],'materials')
             for m in d.get('meshes',[]):
                 for p in m['primitives']:
                     assert 'COLOR_0' in p['attributes'],path

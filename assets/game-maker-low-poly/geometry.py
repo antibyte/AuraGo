@@ -5,6 +5,7 @@ import bpy
 import bmesh
 from mathutils import Matrix, Vector
 from catalog import PALETTE
+import ao
 
 
 def xyz(p):
@@ -20,24 +21,66 @@ def color(name, shade=1):
     return tuple(linear(int(value[i:i+2], 16) / 255) * shade for i in (0, 2, 4)) + (1,)
 
 
-def materials():
-    result = []
-    for name, rough, metal, emit in [('surface', .8, 0, 0), ('metal', .4, .5, 0),
-                                     ('glass', .22, .25, 0), ('light', .5, 0, 1.5)]:
-        mat = bpy.data.materials.get('poly.' + name) or bpy.data.materials.new('poly.' + name)
-        mat.use_nodes = True
-        mat.use_backface_culling = False
-        nodes = mat.node_tree.nodes
-        bsdf = nodes.get('Principled BSDF')
-        bsdf.inputs['Roughness'].default_value = rough
-        bsdf.inputs['Metallic'].default_value = metal
-        vertex = nodes.get('Palette') or nodes.new('ShaderNodeVertexColor')
-        vertex.name, vertex.layer_name = 'Palette', 'Color'
-        mat.node_tree.links.new(vertex.outputs['Color'], bsdf.inputs['Base Color'])
-        if emit:
-            mat.node_tree.links.new(vertex.outputs['Color'], bsdf.inputs['Emission Color'])
-            bsdf.inputs['Emission Strength'].default_value = emit
-        result.append(mat)
+# Material classes of part['materials']: roughness and metallic per class.
+SURFACES = (('surface', .8, 0), ('metal', .4, .5), ('glass', .22, .25))
+LIGHT = 3
+LIGHT_STRENGTH = 1.6
+LIGHT_MERGE = 40   # sRGB distance (0-255) below which light tones share a material
+LIGHT_LIMIT = 3    # six materials per model: surface, metal, glass, three lights
+
+
+def srgb(value):
+    return value * 12.92 if value <= .0031308 else 1.055 * value ** (1 / 2.4) - .055
+
+
+def material(name, roughness, metallic, emission=None):
+    """Vertex coloured material; ``emission`` is a constant linear RGB light colour.
+
+    glTF cannot express vertex colour driven emission, so every light colour
+    needs its own material.
+    """
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    mat.use_nodes = True
+    mat.use_backface_culling = False
+    nodes = mat.node_tree.nodes
+    bsdf = nodes.get('Principled BSDF')
+    bsdf.inputs['Roughness'].default_value = roughness
+    bsdf.inputs['Metallic'].default_value = metallic
+    vertex = nodes.get('Palette') or nodes.new('ShaderNodeVertexColor')
+    vertex.name, vertex.layer_name = 'Palette', 'Color'
+    mat.node_tree.links.new(vertex.outputs['Color'], bsdf.inputs['Base Color'])
+    if emission:
+        bsdf.inputs['Emission Color'].default_value = (*emission, 1)
+        bsdf.inputs['Emission Strength'].default_value = LIGHT_STRENGTH
+    return mat
+
+
+def light_palette(asset_id, parts):
+    """Map every light face colour of a model to its representative colour.
+
+    Tone jitter of one lamp or lava field collapses into one material; the
+    vertex colours keep the variation.
+    """
+    counts = {}
+    for part in parts.values():
+        for paint, slot in zip(part['colors'], part['materials']):
+            if slot == LIGHT:
+                key = tuple(round(c, 5) for c in paint[:3])
+                counts[key] = counts.get(key, 0) + 1
+    groups, result = [], {}
+    for key in sorted(counts, key=lambda k: (-counts[k], k)):
+        tone = [srgb(c) * 255 for c in key]
+        for representative, other in groups:
+            if math.dist(tone, other) <= LIGHT_MERGE:
+                break
+        else:
+            representative = key
+            groups.append((key, tone))
+        result[key] = representative
+    if len(groups) > LIGHT_LIMIT:
+        names = ['#%02x%02x%02x' % tuple(round(v) for v in tone) for _, tone in groups]
+        raise ValueError(f'{asset_id}: {len(groups)} light colours {names}; at most {LIGHT_LIMIT} '
+                         '(six materials per model). Reuse colours or make accents non-emissive.')
     return result
 
 
@@ -73,18 +116,29 @@ class Mesh:
         self.connections = []
 
     def add(self, vertices, faces, paint, center=(0, 0, 0), rotation=None, material=0, weights=None):
+        """Append geometry to the current part.
+
+        ``paint`` is one colour (name or hex) or a list with one colour per face;
+        ``material`` is one material index or a list with one index per face.
+        """
+        faces = list(faces)
+        paints = [paint] * len(faces) if isinstance(paint, str) else list(paint)
+        slots = [material] * len(faces) if isinstance(material, int) else list(material)
+        assert len(paints) == len(faces) and len(slots) == len(faces), (self.id, self.part, len(faces))
         # Double-sided materials cover leaves/ears; duplicated reverse polygons
-        # are invalid glTF topology and also waste triangles.
+        # are invalid glTF topology and also waste triangles. The first face of a
+        # duplicate group survives together with its own colour and material.
         unique = {}
-        for face in faces:unique.setdefault(tuple(sorted(face)),face)
-        faces=list(unique.values())
+        for index, face in enumerate(faces):
+            unique.setdefault(tuple(sorted(face)), index)
+        keep = list(unique.values())
         part = self.parts.setdefault(self.part, dict(vertices=[], faces=[], colors=[], materials=[], weights=[]))
         start = len(part['vertices'])
         center = Vector(center)
         part['vertices'].extend(tuple((rotation @ Vector(v) if rotation else Vector(v)) + center) for v in vertices)
-        part['faces'].extend(tuple(start + i for i in f) for f in faces)
-        part['colors'].extend([color(paint)] * len(faces))
-        part['materials'].extend([material] * len(faces))
+        part['faces'].extend(tuple(start + i for i in faces[k]) for k in keep)
+        part['colors'].extend(color(paints[k]) for k in keep)
+        part['materials'].extend(slots[k] for k in keep)
         part['weights'].extend(weights or ([{self.bone: 1} if self.bone else {}] * len(vertices)))
 
     def box(self, at, size, paint='ivory', bevel=.025, rotation=None, material=0):
@@ -158,12 +212,13 @@ class Mesh:
         self.sockets[name] = (tuple(at), parent)
 
     def objects(self, collection, skeleton=None):
-        mats = materials()
+        lights = light_palette(self.id, self.parts)
         root = bpy.data.objects.new(self.id, None)
         collection.objects.link(root)
         objects = {'root': root}
+        meshes = {}
         for name, part in self.parts.items():
-            pivot, parent = self.pivots.get(name, ((0, 0, 0), 'root'))
+            pivot = self.pivots.get(name, ((0, 0, 0), 'root'))[0]
             mesh = bpy.data.meshes.new(self.id+'__'+name)
             mesh.from_pydata([xyz(Vector(v)-Vector(pivot)) for v in part['vertices']], [], part['faces'])
             mesh.update()
@@ -171,13 +226,28 @@ class Mesh:
             bm = bmesh.new(); bm.from_mesh(mesh)
             bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
             bm.to_mesh(mesh); bm.free()
-            for mat in mats:
-                mesh.materials.append(mat)
+            meshes[name] = mesh
+        shade = ao.factors(self, meshes, skeleton is not None)
+        for name, part in self.parts.items():
+            pivot, parent = self.pivots.get(name, ((0, 0, 0), 'root'))
+            mesh = meshes[name]
+            slots = []   # only the materials this mesh uses
             colors = mesh.color_attributes.new(name='Color', type='FLOAT_COLOR', domain='CORNER')
             for i, poly in enumerate(mesh.polygons):
-                poly.material_index = part['materials'][i]
-                for loop in poly.loop_indices:
-                    colors.data[loop].color = part['colors'][i]
+                kind, paint = part['materials'][i], part['colors'][i]
+                if kind == LIGHT:
+                    emission = lights[tuple(round(c, 5) for c in paint[:3])]
+                    slot = ('poly.light.%02x%02x%02x' % tuple(round(srgb(c) * 255) for c in emission),
+                            .5, 0, emission)
+                else:
+                    slot = ('poly.' + SURFACES[kind][0], *SURFACES[kind][1:], None)
+                if slot not in slots:
+                    slots.append(slot)
+                    mesh.materials.append(material(*slot))
+                poly.material_index = slots.index(slot)
+                for corner, loop in enumerate(poly.loop_indices):
+                    factor = shade[name][i][corner] if shade else 1
+                    colors.data[loop].color = (paint[0]*factor, paint[1]*factor, paint[2]*factor, paint[3])
             obj = bpy.data.objects.new((self.id+'__'+name).replace('.','p'), mesh)
             collection.objects.link(obj)
             obj.parent, obj.location = root, xyz(pivot)
