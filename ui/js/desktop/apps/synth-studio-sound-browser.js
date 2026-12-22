@@ -16,7 +16,7 @@
     function create(app) {
         const { tr, esc, icon, signal, model: M, presets: P } = app;
         const prefs = window.SynthStudioLibrary.prefs;
-        let host = null, category = 'all', shown = '', rows = [], written = {};
+        let host = null, category = 'all', shown = '', inView = '', rows = [], written = {};
         const find = query => host.querySelector(query);
         // Replaces a region only when its markup changes, so focus and scroll stay.
         const write = (name, el, html) => { if (written[name] !== html) { written[name] = html; el.innerHTML = html; } };
@@ -57,6 +57,13 @@
                     '<div class="ss-rail-actions">' + toggle('data-rail-mute', t, 'mute', 'M', !!t.mute, ' data-tone="amber"') + toggle('data-rail-solo', t, 'solo', 'S', !!t.solo) + '</div></div>';
             }).join('') : '<p class="ss-muted">' + esc(tr('inspector_hint')) + '</p>');
             find('[data-rail-add]').disabled = app.blocked();
+            // A newly selected track is shown whole.
+            const list = find('[data-snd-tracks]'), row = list.querySelector('.is-selected');
+            if (selected === inView || !row || !host.offsetParent) return;
+            inView = selected;
+            const top = row.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
+            if (top < list.scrollTop) list.scrollTop = top;
+            else if (top + row.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = top + row.offsetHeight - list.clientHeight;
         }
 
         function renderPresets() {

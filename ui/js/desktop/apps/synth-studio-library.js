@@ -151,5 +151,16 @@
         };
     }
 
-    window.SynthStudioLibrary = { create, prefs, STAR };
+    // What "+ Track" offers: one playable sound of every kind, each on a track of its own.
+    const STARTERS = [['drums', 'drums-kit', 'drums'], ['bass', 'bass-sub', 'bass'], ['leads', 'lead-supersaw', 'lead'], ['pads', 'pad-warm', 'pad'], ['keys', 'key-electric-piano', 'piano'], ['gm', 'gm-0', 'piano'], ['speech', 'speech-al2', 'speech']];
+    function trackMenu(app, button) {
+        const { tr, esc, icon, presets: P } = app, names = app.libraryCategories();
+        const soundName = id => id === 'drums-kit' ? 'Synth Studio Kit' : id.startsWith('speech-') ? tr('rs_chip_' + id.slice(7)) : P.get(id)?.name || '';
+        // A project holds one drum rack.
+        const taken = kind => kind === 'drums' && app.project().tracks.some(app.isDrumTrack);
+        const items = STARTERS.map(([kind, id, symbol]) => '<button type="button" role="menuitem" data-new-track="' + id + '"' + (taken(kind) ? ' disabled' : '') + '>' + icon(symbol, 16) + '<span>' + esc(names.find(c => c.id === kind)?.name || kind) + '</span><small>' + esc(taken(kind) ? 'max. 1' : soundName(id)) + '</small></button>');
+        window.SynthStudioShell.popup(button, items.join(''), { label: tr('add_track'), className: 'ss-track-menu', signal: app.signal, pick: item => app.insert({ type: 'instrument', id: item.dataset.newTrack }, '', 0) });
+    }
+
+    window.SynthStudioLibrary = { trackMenu, create, prefs, STAR };
 })();

@@ -148,12 +148,13 @@
     // ---- envelope shape -----------------------------------------------------
     // Segment widths grow with the square root of their time so a 4 s attack does
     // not squash a 20 ms one; the sustain stage is a fixed share of the width.
+    const ADSR_PAD = 10;  // room for the handles above and below the curve
     function adsrPoints(attack, decay, sustain, release, width = VIEW_W, height = VIEW_H) {
         const a = clamp(num(attack, 0), 0, 30), d = clamp(num(decay, 0), 0, 30), r = clamp(num(release, 0), 0, 30);
         const s = clamp(num(sustain, 0), 0, 1.5);
         const weight = [Math.sqrt(a) + 0.12, Math.sqrt(d) + 0.12, 1.1, Math.sqrt(r) + 0.12];
         const total = weight.reduce((x, y) => x + y, 0);
-        const top = Math.max(1, s), pad = 4, usable = height - pad * 2;
+        const top = Math.max(1, s), pad = ADSR_PAD, usable = height - pad * 2;
         const y = level => pad + usable * (1 - level / top);
         let x = 0;
         const xs = weight.map(w => (x += w / total * width));
@@ -164,7 +165,7 @@
     function adsrDrag(point, x, y, attack, decay, release) {
         const weight = time => Math.sqrt(clamp(num(time, 0), 0, 30)) + 0.12, time = w => Math.pow(Math.max(0, w - 0.12), 2);
         const a = weight(attack), d = weight(decay), r = weight(release), f = clamp(x, 0.02, 0.96);
-        const sustain = clamp(1 - (clamp(y, 0, 1) * VIEW_H - 4) / (VIEW_H - 8), 0, 1);
+        const sustain = clamp(1 - (clamp(y, 0, 1) * VIEW_H - ADSR_PAD) / (VIEW_H - ADSR_PAD * 2), 0, 1);
         if (point === 'a') return { attack: time(f * (d + 1.1 + r) / (1 - f)) };
         if (point === 'd') return { decay: time((f * (a + 1.1 + r) - a) / (1 - f)), sustain };
         return { release: time((a + d + 1.1) / f - (a + d + 1.1)), sustain };
@@ -206,7 +207,7 @@
         let g = '';
         for (const x of [60, 120, 180]) g += '<line class="ss-curve-sub" x1="' + x + '" x2="' + x + '" y1="0" y2="' + VIEW_H + '"/>';
         g += '<line class="ss-curve-sub" x1="0" x2="' + VIEW_W + '" y1="' + (VIEW_H / 2).toFixed(1) + '" y2="' + (VIEW_H / 2).toFixed(1) + '"/>';
-        g += '<line class="ss-curve-zero" x1="0" x2="' + VIEW_W + '" y1="' + (VIEW_H - 4) + '" y2="' + (VIEW_H - 4) + '"/>';
+        g += '<line class="ss-curve-zero" x1="0" x2="' + VIEW_W + '" y1="' + (VIEW_H - ADSR_PAD) + '" y2="' + (VIEW_H - ADSR_PAD) + '"/>';
         return svgShell('adsr', label, '<g class="ss-curve-grid">' + g + '</g>');
     }
 

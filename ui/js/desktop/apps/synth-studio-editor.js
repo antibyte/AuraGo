@@ -548,7 +548,7 @@
                 return;
             }
             if (target?.hasAttribute('data-track-menu')) { openTrackMenu(target, target.dataset.trackMenu); return; }
-            if (target?.hasAttribute('data-add-track')) { options.onAdd?.(); return; }
+            if (target?.hasAttribute('data-add-track')) { options.onAdd?.(target); return; }
             if (target?.dataset.trackAction) {
                 const a = target.dataset.trackAction, id = target.dataset.id;
                 if (a === 'arm') select(id);

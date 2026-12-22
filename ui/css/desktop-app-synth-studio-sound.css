@@ -6,7 +6,7 @@
 .ss-app .ss-sound-body { display: grid; grid-template-columns: 228px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 4px; height: 100%; min-height: 0; padding: 0 4px 2px 0; box-sizing: border-box; }
 .ss-app .ss-sound-rail { display: grid; grid-template-rows: fit-content(44%) minmax(0, 1fr); gap: 4px; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 .ss-app .ss-inspector {
-    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 40px minmax(408px, 1fr) 108px minmax(80px, 100px); gap: 4px;
+    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 40px minmax(400px, 1fr) 108px minmax(80px, 100px); gap: 4px;
     min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; overflow: hidden auto;
 }
 .ss-app .ss-inspector:is([data-kind=drum], [data-kind=audio], [data-kind=speech], [data-kind=empty]) { grid-template-rows: 40px minmax(408px, 1fr) 108px; }
@@ -103,7 +103,7 @@
 .ss-app .ss-disp text { display: none; }
 .ss-app .ss-curve-point { position: absolute; z-index: 3; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; border: 2px solid var(--ss-lcd); background: var(--ss-glass); box-shadow: 0 0 8px color-mix(in srgb, var(--ss-lcd) 70%, transparent); pointer-events: none; box-sizing: border-box; }
 .ss-app .ss-disp.is-draggable:hover .ss-curve-point { background: var(--ss-lcd); }
-.ss-app .ss-disp-cap { position: absolute; z-index: 1; font: 500 10.5px/12px var(--ss-mono-font); color: var(--ss-lcd-dim); white-space: nowrap; pointer-events: none; }
+.ss-app .ss-disp-cap { position: absolute; z-index: 2; text-shadow: 0 0 3px var(--ss-glass), 0 0 3px var(--ss-glass), 0 0 6px var(--ss-glass); font: 500 10.5px/12px var(--ss-mono-font); color: var(--ss-lcd-dim); white-space: nowrap; pointer-events: none; }
 .ss-app .ss-disp-cap.is-tl { top: 4px; left: 7px; }
 .ss-app .ss-disp-cap.is-tr { top: 4px; right: 7px; }
 .ss-app .ss-disp-cap.is-bl { bottom: 3px; left: 7px; }
@@ -112,7 +112,7 @@
 /* ---------------------------------------------------------------- synth panel: oscillator | filter | envelope over five small modules */
 .ss-app .ss-snd-panel[data-layout=synth] {
     grid-template-columns: minmax(0, 176fr) minmax(0, 188fr) minmax(0, 32fr) minmax(0, 230fr) minmax(0, 128fr) minmax(0, 108fr) minmax(0, 251fr);
-    grid-template-rows: minmax(238px, 1.55fr) minmax(166px, 1fr);
+    grid-template-rows: minmax(232px, 1.55fr) minmax(164px, 1fr);
 }
 .ss-app .ss-snd-panel [data-group=grp_oscillator] { grid-area: 1 / 1 / 2 / 4; }
 .ss-app .ss-snd-panel [data-group=grp_filter] { grid-area: 1 / 4 / 2 / 7; }
@@ -140,6 +140,10 @@
 .ss-app .ss-lfo > .ss-knobs { align-self: center; }
 .ss-app .ss-disp-lfo, .ss-app .ss-disp-pitch { min-height: 34px; }
 
+/* the dials of the lower row share one size; wide windows give them their full size */
+@container ss-sound (max-width: 1560px) {
+    .ss-app .ss-snd-panel :is([data-group=grp_fm], [data-group=grp_lfo], [data-group=grp_pitch]) .ss-ctl-knob { width: 44px; height: 44px; }
+}
 /* channel strip */
 .ss-app .ss-channel-knobs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: max-content; align-content: space-evenly; flex: 1; gap: 2px; min-height: 0; }
 .ss-app .ss-channel .ss-k { gap: 0; }
@@ -149,14 +153,14 @@
 
 /* ---------------------------------------------------------------- the other track kinds */
 .ss-app .ss-snd-panel[data-layout=drum] { grid-template-columns: minmax(0, 1fr) minmax(264px, 330px); }
-.ss-app .ss-snd-panel:is([data-layout=audio], [data-layout=speech]) { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) minmax(264px, 360px); }
+.ss-app .ss-snd-panel:is([data-layout=audio], [data-layout=speech]) { grid-template-columns: minmax(0, 1fr) minmax(264px, 330px); }
+.ss-app .ss-snd-panel:is([data-layout=audio], [data-layout=speech]):has(.ss-cliplist) { grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr) minmax(264px, 330px); }
 .ss-app .ss-snd-panel[data-layout=sample] { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(236px, 1fr) minmax(150px, auto); }
 .ss-app .ss-snd-panel[data-layout=sample] .ss-channel { grid-column: 1 / -1; }
 .ss-app .ss-snd-panel[data-layout=sample] .ss-channel-knobs { grid-template-columns: repeat(10, minmax(0, 1fr)); align-content: center; }
 .ss-app .ss-snd-panel:is([data-layout=drum], [data-layout=audio], [data-layout=speech]) .ss-channel-knobs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ss-app .ss-snd-panel:is([data-layout=audio], [data-layout=speech]) .ss-channel.is-sends .ss-channel-knobs { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; row-gap: 32px; }
-.ss-app .ss-channel.is-sends .ss-channel-keys { grid-column: 1 / -1; }
-.ss-app .ss-clips-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.ss-app .ss-snd-panel:is([data-layout=drum], [data-layout=audio], [data-layout=speech]) .ss-channel-keys { grid-column: 1 / -1; }
 .ss-app .ss-pads { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(56px, 1fr); gap: 8px; flex: 1; min-height: 0; padding: 8px; overflow: hidden auto; }
 .ss-app .ss-pads .ss-pad { width: auto; height: auto; min-width: 0; padding: 6px 4px 10px; }
 .ss-app .ss-pads .ss-pad:active:not(:disabled) { padding: 8px 4px 8px; }
@@ -164,9 +168,21 @@
 .ss-app .ss-pads .ss-pad > .ss-led { position: absolute; top: 8px; right: 8px; }
 .ss-app .ss-pads .ss-pad.is-lit > .ss-led, .ss-app .ss-pads .ss-pad.is-current > .ss-led { --ss-led-c: var(--ss-key-wash); background-color: var(--ss-led-c); }
 .ss-app .ss-about-body { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 0; text-align: center; overflow: auto; }
+/* the device of the track as hardware: a chip in its package, or the front of the RB-338 */
+.ss-app .ss-about-art { display: grid; place-items: center; width: min(100%, 460px); margin: 0 0 14px; padding: 10px; border: 0; border-radius: 10px; background: none; box-shadow: none; cursor: pointer; transition: transform .16s ease-out; }
+.ss-app .ss-about-art:hover:not(:disabled) { background: none; transform: translateY(-2px); }
+.ss-app .ss-about-art:active:not(:disabled) { transform: translateY(1px); }
+.ss-app .ss-chip-art { width: min(100%, 380px); height: auto; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .5)) drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
+.ss-app .ss-chip-name { font: 600 27px/1 var(--ss-eng-font); letter-spacing: .12em; fill: #d5d9dd; }
+.ss-app .ss-chip-code { font: 500 12px/1 var(--ss-mono-font); letter-spacing: .22em; fill: #8b9198; }
+.ss-app .ss-rack-art { display: flex; flex-direction: column; gap: 16px; width: 100%; padding: 18px 26px; box-sizing: border-box; box-shadow: var(--ss-plate-out, 0 0 0 1px rgba(0, 0, 0, .6)), 0 12px 20px rgba(0, 0, 0, .4); }
+.ss-app .ss-rack-knobs { display: flex; justify-content: space-between; }
+.ss-app .ss-rack-knobs .ss-ctl-knob { width: 40px; height: 40px; cursor: inherit; }
+.ss-app .ss-rack-steps { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; }
+.ss-app .ss-rack-steps .ss-key { display: grid; place-items: center; width: auto; min-width: 0; height: 32px; min-height: 0; padding: 0; pointer-events: none; }
 .ss-app .ss-about-body > svg { flex: none; width: 32px; height: 32px; color: var(--ss-ink-soft); }
 .ss-app .ss-about-body strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 16px/20px var(--ss-font); }
-.ss-app .ss-about-body p { max-width: 30ch; margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--ss-ink-soft); }
+.ss-app .ss-about-body p { max-width: 46ch; margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--ss-ink-soft); }
 .ss-app .ss-cliplist ul { flex: 1; min-height: 0; margin: 0; padding: 4px; overflow: auto; list-style: none; border-radius: 6px; background: var(--ss-well); box-shadow: var(--ss-well-in); }
 .ss-app .ss-cliplist li { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-bottom: 1px solid var(--ss-line); font-size: 12px; }
 .ss-app .ss-cliplist li i { flex: none; width: 4px; height: 16px; border-radius: 2px; background: var(--ss-accent); }
@@ -191,10 +207,10 @@
 .ss-app .ss-fx-slot select.ss-fx-type { flex: 1; width: 0; min-width: 0; padding-left: 6px; height: 24px; min-height: 0; padding-top: 0; padding-bottom: 0; font: 600 12px/1 var(--ss-font); box-sizing: border-box; }
 .ss-app .ss-fx-params { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; flex: 1; }
 .ss-app .ss-fx-slot.is-off .ss-fx-params { opacity: .45; }
-.ss-app .ss-fx-free { display: flex; flex-direction: column; gap: 4px; padding: 4px; border: 1px dashed var(--ss-line); border-radius: var(--ss-radius); }
-.ss-app .ss-fx-add { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; min-height: 24px; border: 0; border-radius: 4px; background: none; box-shadow: none; color: var(--ss-ink-soft); font: 600 12px/1 var(--ss-font); cursor: pointer; }
-.ss-app .ss-fx-add:hover:not(:disabled) { background: var(--ss-hover-bg); color: var(--ss-ink); }
-.ss-app .ss-fx-free select.ss-field { flex: none; width: 100%; height: 24px; min-height: 0; padding-top: 0; padding-bottom: 0; font-size: 11px; box-sizing: border-box; }
+.ss-app .ss-fx-free { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; margin: 0; padding: 4px; border: 1px dashed var(--ss-line); border-radius: var(--ss-radius); background: none; box-shadow: none; color: var(--ss-ink-soft); font: 600 12px/16px var(--ss-font); cursor: pointer; }
+.ss-app .ss-fx-free small { font: 500 10.5px/13px var(--ss-mono-font); color: var(--ss-ink-faint); }
+.ss-app .ss-fx-free:is(:hover:not(:disabled), [aria-expanded=true]) { background: var(--ss-hover-bg); border-color: color-mix(in srgb, var(--ss-accent) 60%, transparent); color: var(--ss-ink); }
+.ss-app .ss-fx-free:is(:hover:not(:disabled), [aria-expanded=true]) svg { color: var(--ss-accent-text); }
 
 /* ---------------------------------------------------------------- piano */
 .ss-app .ss-snd-piano { display: flex; align-items: stretch; gap: 8px; min-width: 0; padding: 4px 6px; }
@@ -250,7 +266,8 @@
     .ss-app .ss-snd-panel [data-group=grp_pitch] { grid-area: 3 / 5 / 4 / 7; }
     .ss-app .ss-snd-panel [data-group=grp_lfo] { grid-area: 4 / 1 / 5 / 7; }
     .ss-app [data-group=grp_lfo] .ss-lfo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    .ss-app .ss-snd-panel:is([data-layout=audio], [data-layout=speech]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 260px 240px; }
+    .ss-app .ss-snd-panel:is([data-layout=audio], [data-layout=speech]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: 340px max-content; }
+    .ss-app .ss-snd-panel:is([data-layout=audio], [data-layout=speech]):has(.ss-cliplist) { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
     .ss-app .ss-snd-panel:is([data-layout=audio], [data-layout=speech]) .ss-channel { grid-column: 1 / -1; }
     .ss-app .ss-snd-panel[data-layout=drum] { grid-template-rows: minmax(330px, auto) auto; grid-template-columns: minmax(0, 1fr); }
     .ss-app .ss-snd-panel[data-layout=drum] .ss-channel-knobs, .ss-app .ss-snd-panel:is([data-layout=audio], [data-layout=speech]) .ss-channel-knobs { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px 2px; }
@@ -279,8 +296,7 @@
     .ss-app .ss-rack-head select.ss-field { width: 160px; }
     .ss-app .ss-inspector, .ss-app .ss-inspector:is([data-kind=drum], [data-kind=audio], [data-kind=speech], [data-kind=empty]) { grid-template-rows: none; grid-auto-rows: max-content; }
     .ss-app .ss-fx-slot, .ss-app .ss-fx-free { flex-basis: 100%; }
-    .ss-app .ss-fx-free { flex-direction: row; min-height: 0; }
-    .ss-app .ss-fx-free select.ss-field { flex: 1; width: 0; align-self: center; }
+    .ss-app .ss-fx-free { flex-direction: row; gap: 8px; min-height: 44px; }
     .ss-app .ss-snd-piano { height: 112px; box-sizing: border-box; }
     .ss-app .ss-pads { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 64px; }
 }
@@ -305,8 +321,6 @@
     .ss-app .ss-octave-shift { flex-direction: column; }
     .ss-app .ss-piano { overflow-x: auto; }
     .ss-app .ss-piano-keys { width: 640px; }
-    .ss-app .ss-fx-free { flex-direction: column; }
-    .ss-app .ss-fx-free select.ss-field { flex: none; width: 100%; }
 }
 
 /* touch: every target at least 44 px */

@@ -170,7 +170,7 @@
         const defaults = () => M.MASTER_DEFAULTS || {};
         let lastPress = { key: '', time: 0 };
         let meters = [], view = { from: 0, to: Infinity }, shownSelection = '', stripsJob = null;
-        let clipped = false, masterMeter = null, reduction = '', addMenu = null, eqDrag = null;
+        let clipped = false, masterMeter = null, reduction = '', eqDrag = null;
 
         const addKey = (cls, body) => '<button type="button" class="' + cls + '" data-rail-add aria-label="' + esc(tr('add_track')) + '" title="' + esc(tr('add_track')) + '"' + (app.blocked() ? ' disabled' : '') + '>' + body + '</button>';
 
@@ -363,35 +363,15 @@
             }, { root: panel });
         }
 
-        function closeAddMenu() {
-            if (!addMenu) return;
-            addMenu.abort.abort();
-            addMenu.element.remove();
-            addMenu = null;
-        }
-        // The effects an empty slot can take.
         function openAddMenu(button) {
-            const trackId = button.dataset.mixAddFx, abort = new AbortController();
-            const element = document.createElement('div');
-            element.className = 'ss-menu ss-mx-fx-menu';
-            element.setAttribute('role', 'menu');
-            element.setAttribute('aria-label', tr('fx_add'));
-            element.innerHTML = M.FX_TYPES.map(type => '<button type="button" role="menuitem" data-mix-fx="' + esc(type.id) + '">' + esc(fxLabel(app, type.id)) + '</button>').join('');
-            root.append(element);
-            const menu = window.SynthStudioShell.menu(button, element, { signal: abort.signal });
-            addMenu = { button, element, abort };
-            element.addEventListener('click', event => {
-                const item = event.target.closest('[data-mix-fx]');
-                if (!item) return;
-                const host = button.closest('[data-work-panel], [data-dock-panel]');
-                closeAddMenu();
+            const trackId = button.dataset.mixAddFx, host = button.closest('[data-work-panel], [data-dock-panel]');
+            window.SynthStudioSoundRack.menu(app, button, type => {
                 app.selectTrack(trackId);
-                app.fx.add(item.dataset.mixFx);
+                app.fx.add(type);
                 // The panel was drawn again: the focus goes to the slot that now holds the effect.
                 const filled = host.querySelectorAll('[data-open-track-fx="' + CSS.escape(trackId) + '"]');
                 filled[filled.length - 1]?.focus({ preventScroll: true });
-            }, { signal: abort.signal });
-            menu.open();
+            });
         }
 
         // Shows the effect of a slot in the Sound view, which the frame opens with the same click.
@@ -428,7 +408,7 @@
             else if (target.dataset.mixAction) app.toggleTrack(target.dataset.id, target.dataset.mixAction);
             else if (target.dataset.mixAddFx) {
                 // Once made, the menu's own button listener opens and closes it.
-                if (addMenu?.button !== target) { closeAddMenu(); openAddMenu(target); }
+                openAddMenu(target);
             } else if (target.dataset.openTrackFx && target.dataset.fxIndex !== undefined) showInsert(target.dataset.fxIndex);
             else if (target.hasAttribute('data-master-clip')) setClipped(false);
         }, { signal });
@@ -485,17 +465,16 @@
         };
         window.addEventListener('pointerup', endEqDrag, { signal, capture: true });
         window.addEventListener('pointercancel', endEqDrag, { signal, capture: true });
-        signal.addEventListener('abort', closeAddMenu, { once: true });
 
         return {
-            render() { closeAddMenu(); renderStrips(); renderMaster(); },
+            render() { renderStrips(); renderMaster(); },
             renderStrips,
             renderMaster,
             select,
             // Called while a master control is dragged.
             preview(key) { if (key !== 'volume') scheduleShapes(); },
             readout: (key, value) => formatValue(key, value),
-            dispose() { closeAddMenu(); fit.disconnect(); }
+            dispose() { fit.disconnect(); }
         };
     }
 

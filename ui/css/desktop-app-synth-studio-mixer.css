@@ -160,7 +160,6 @@
 .ss-app .ss-mx-caption > b { font-weight: 600; }
 
 /* ================================================================== effect menu of an empty slot */
-.ss-app .ss-menu.ss-mx-fx-menu { position: absolute; display: grid; grid-template-columns: repeat(2, minmax(150px, 1fr)); gap: 0 4px; max-width: calc(100% - 16px); }
 
 /* ================================================================== the channel laid flat (Arrange dock) */
 .ss-app .ss-mx-empty { flex: 1; }

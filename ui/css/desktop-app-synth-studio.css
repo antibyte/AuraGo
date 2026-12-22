@@ -614,6 +614,13 @@
 .ss-app .ss-menu :where(button.is-danger[role^=menuitem]) { color: color-mix(in srgb, var(--ss-key-red) 55%, var(--ss-ink)); }
 .ss-app .ss-menu-title { padding: 8px 10px 4px; font: 600 10.5px/12px var(--ss-eng-font); letter-spacing: .09em; text-transform: uppercase; color: var(--ss-ink-faint); }
 .ss-app .ss-menu :where(hr) { flex: none; width: 100%; height: 2px; margin: 5px 0; border: 0; background: var(--ss-plate-lo); box-shadow: 0 1px 0 var(--ss-plate-hi); }
+/* menus that live only while they are open */
+.ss-app .ss-menu.ss-popup { position: absolute; }
+.ss-app .ss-track-menu { min-width: 270px; }
+.ss-app .ss-fx-menu { flex-direction: row; gap: 4px; max-width: calc(100% - 16px); }
+.ss-app .ss-fx-menu > div { display: flex; flex: 1; flex-direction: column; min-width: 132px; }
+.ss-app .ss-fx-menu > div + div { padding-left: 4px; border-left: 1px solid var(--ss-line); }
+.ss-app[data-size=phone] .ss-fx-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* ================================================================== empty state */
 .ss-app .ss-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 0; padding: 20px; border-radius: var(--ss-radius); text-align: center; color: var(--ss-ink-soft); }
@@ -646,6 +653,8 @@
 .ss-app .ss-ctl-knob:where([data-size=l]) > .ss-ctl-ptr { background-image: var(--ss-spr-knob-l-ptr); }
 .ss-app .ss-ctl-knob > svg { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; overflow: visible; fill: none; pointer-events: none; }
 .ss-app .ss-ctl-ticks line { stroke: var(--ss-ink-faint); stroke-width: 1; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+/* under an engraved name the mark at 12 o'clock would run into the letters */
+.ss-app .ss-eng ~ .ss-ctl-knob .ss-ctl-ticks line:nth-child(2) { display: none; }
 .ss-app .ss-ctl-groove, .ss-app .ss-ctl-groove-lip, .ss-app .ss-ctl-arc { fill: none; stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .ss-app .ss-ctl-groove-lip { stroke: var(--ss-arc-lip); transform: translateY(.9px); }
 .ss-app .ss-ctl-groove { stroke: var(--ss-arc-track); }

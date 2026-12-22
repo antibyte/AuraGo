@@ -61,13 +61,27 @@
 
         const range = clip => tr('bar') + ' ' + (Math.floor(clip.start / BAR) + 1) + '–' + Math.ceil((clip.start + clip.length) / BAR);
         function clips(t, text) {
+            if (!t.clips.length) return '';
             const rows = t.clips.map(c => '<li><i aria-hidden="true"></i><span data-truncate title="' + esc(text(c)) + '">' + esc(text(c)) + '</span><small class="ss-val">' + esc(range(c)) + '</small></li>').join('');
-            return plate('ss-cliplist', tr('snd_clips'), '<span class="ss-plate-note ss-val">' + t.clips.length + '</span>', rows ? '<ul class="ss-well" tabindex="0" aria-label="' + esc(tr('snd_clips')) + '">' + rows + '</ul>' : '<div class="ss-empty ss-clips-empty">' + icon('arrange', 34) + '<p>' + esc(tr('snd_no_clips')) + '</p></div>');
+            return plate('ss-cliplist', tr('snd_clips'), '<span class="ss-plate-note ss-val">' + t.clips.length + '</span>', '<ul class="ss-well" tabindex="0" aria-label="' + esc(tr('snd_clips')) + '">' + rows + '</ul>');
         }
+        // The device behind the track, drawn as hardware; pressing it opens the device.
+        const chipArt = name => {
+            const pins = Array.from({ length: 14 }, (_, i) => '<rect x="' + (30 + i * 22.4).toFixed(1) + '" y="0" width="11" height="26" rx="1.5"/>').join('');
+            return '<svg class="ss-chip-art" viewBox="0 0 364 148" aria-hidden="true"><defs><linearGradient id="ss-chip-pin" x1="0" x2="1"><stop stop-color="#6d747c"/><stop offset=".35" stop-color="#eef2f5"/><stop offset="1" stop-color="#5a6067"/></linearGradient>' +
+                '<linearGradient id="ss-chip-body" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4a4e54"/><stop offset=".06" stop-color="#33363b"/><stop offset=".9" stop-color="#1d1f22"/><stop offset="1" stop-color="#0c0d0f"/></linearGradient></defs>' +
+                '<g fill="url(#ss-chip-pin)">' + pins + '<g transform="translate(0 122)">' + pins + '</g></g>' +
+                '<rect x="12" y="18" width="340" height="112" rx="5" fill="url(#ss-chip-body)"/><rect x="12.7" y="18.7" width="338.6" height="110.6" rx="4.4" fill="none" stroke="#fff" stroke-opacity=".12"/>' +
+                '<path d="M12 60a14 14 0 0 1 0 28z" fill="#0b0c0e"/><circle cx="34" cy="112" r="5" fill="#141618" stroke="#fff" stroke-opacity=".1"/>' +
+                '<text x="190" y="72" text-anchor="middle" class="ss-chip-name">' + esc(name) + '</text><text x="190" y="100" text-anchor="middle" class="ss-chip-code">RETRO SPEECH</text></svg>';
+        };
+        const rackArt = () => '<span class="ss-rack-art ss-plate is-rack" aria-hidden="true"><span class="ss-rack-knobs">' +
+            [-120, -40, 35, 80, -75, 10, 125].map(deg => '<i class="ss-ctl-dial ss-ctl-knob" data-size="m" style="--ss-a:' + deg + 'deg"><b class="ss-ctl-body"></b><b class="ss-ctl-ptr"></b></i>').join('') + '</span><span class="ss-rack-steps">' +
+            Array.from({ length: 16 }, (_, i) => '<i class="ss-key"><b class="ss-led' + ([0, 3, 6, 8, 11, 14].includes(i) ? ' is-lit' : '') + '"></b></i>').join('') + '</span></span>';
         function source(t, title, symbol, name, text, panel, label) {
             return plate('ss-about', title, '',
-                '<div class="ss-about-body">' + icon(symbol, 40) + '<strong data-truncate title="' + esc(name) + '">' + esc(name) + '</strong>' +
-                '<p>' + esc(text) + '</p><button type="button" class="ss-key" data-snd-panel-open="' + panel + '">' + icon(symbol, 14) + '<span>' + esc(label) + '</span></button></div>');
+                '<div class="ss-about-body"><button type="button" class="ss-about-art" data-snd-panel-open="' + panel + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' + (panel === 'speech' ? chipArt(name.split(' · ').pop()) : rackArt()) + '</button><strong data-truncate title="' + esc(name) + '">' + esc(name) + '</strong>' +
+                '<p>' + esc(text) + (t.clips.length ? '' : ' ' + esc(tr('snd_no_clips'))) + '</p><button type="button" class="ss-key" data-snd-panel-open="' + panel + '">' + icon(symbol, 14) + '<span>' + esc(label) + '</span></button></div>');
         }
         const audio = t => source(t, tr('snd_audio'), 'rb338', 'RB-338 Audio', tr('snd_audio_note'), 'rb338', tr('snd_open_rb338')) + clips(t, c => c.name || t.name);
         const speech = t => source(t, tr('rs_instrument'), 'speech', app.instLabel(t), tr('snd_speech_note'), 'speech', tr('snd_open_speech')) + clips(t, c => c.speech?.text || c.text || c.name || t.name);

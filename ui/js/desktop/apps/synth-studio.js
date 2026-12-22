@@ -158,7 +158,7 @@
                 speech?.refresh?.();
                 upgrade();
             },
-            onAdd: () => insert({ type: 'instrument', id: selectedInstrument }, '', 0),
+            onAdd: button => window.SynthStudioLibrary.trackMenu(app, button),
             onDrop: insert,
             onNewClip: newClip,
             onSeek: seek,
@@ -839,7 +839,7 @@
             if (target.dataset.template) { replaceProject(M.template(target.dataset.template, tr('template_' + target.dataset.template))).catch(fail); return; }
             if (target.parentElement?.hasAttribute('data-export')) { exportFile(target.value); return; }
             if (target.dataset.action) { Promise.resolve().then(() => actions[target.dataset.action]?.()).catch(fail); return; }
-            if (target.hasAttribute('data-rail-add')) { insert({ type: 'instrument', id: selectedInstrument }, '', 0); return; }
+            if (target.hasAttribute('data-rail-add')) { window.SynthStudioLibrary.trackMenu(app, target); return; }
             if (target.dataset.openTrackFx) { openSound(target.dataset.openTrackFx); return; }
             if (target.hasAttribute('data-global-mute')) { const t = track(); if (t) app.toggleTrack(t.id, 'mute'); return; }
             if (target.hasAttribute('data-global-solo')) { const t = track(); if (t) app.toggleTrack(t.id, 'solo'); }

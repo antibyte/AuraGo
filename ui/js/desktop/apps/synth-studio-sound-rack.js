@@ -13,6 +13,21 @@
         dub: [['autofilter', { mix: 0.65, rate: 0.45, depth: 0.58, freq: 680, resonance: 0.55 }], ['pingpong', { mix: 0.48, time: 0.375, feedback: 0.62, spread: 0.95, tone: 0.42 }], ['reverb', { mix: 0.32, size: 0.72, decay: 0.7, tone: 0.48 }]]
     };
 
+    // The effects by what they do, for the menu of an empty slot.
+    const FAMILIES = [
+        ['space', ['delay', 'pingpong', 'reverb', 'shimmer']],
+        ['mod', ['chorus', 'flanger', 'phaser', 'tremolo', 'autopan', 'rotary', 'ringmod']],
+        ['drive', ['softclip', 'tape', 'wavefold', 'bitcrush', 'cabinet']],
+        ['tone', ['eq3', 'autofilter', 'formant', 'resonator', 'gate', 'width']]
+    ];
+    // The effects an empty slot can take; shared by the Sound view and the mixer.
+    function menu(app, button, pick) {
+        const { tr, esc } = app, types = app.model.FX_TYPES.map(type => type.id);
+        const group = ([family, ids]) => '<div role="group" aria-label="' + esc(tr('fx_family_' + family)) + '"><span class="ss-menu-title" aria-hidden="true">' + esc(tr('fx_family_' + family)) + '</span>' +
+            ids.filter(id => types.includes(id)).map(id => '<button type="button" role="menuitem" data-mix-fx="' + id + '">' + esc(tr(FX_LABELS[id])) + '</button>').join('') + '</div>';
+        window.SynthStudioShell.popup(button, FAMILIES.map(group).join(''), { label: tr('fx_add'), className: 'ss-fx-menu', signal: app.signal, pick: item => pick(item.dataset.mixFx) });
+    }
+
     function create(app) {
         const { tr, esc, icon, model: M } = app;
         // The wet share of a slot that was switched off, so the switch brings it back.
@@ -70,18 +85,24 @@
                 '<select data-fx-preset class="ss-field" aria-label="' + esc(tr('fx_presets')) + '"><option value="">' + esc(tr('snd_chains')) + '</option>' + presets + '</select></div>';
             const empty = Array.from({ length: free }, (_, i) => {
                 const number = list.length + i + 1;
-                return '<div class="ss-fx-free"><button type="button" data-fx-add class="ss-fx-add">' + icon('plus', 16) + '<span>' + esc(tr('fx_add')) + '</span></button>' +
-                    '<select class="ss-field" data-fx-pick aria-label="' + esc(tr('snd_slot') + ' ' + number + ': ' + tr('snd_fx_pick')) + '"><option value="">' + esc(tr('snd_slot') + ' ' + number + ' · ' + tr('snd_fx_pick')) + '</option>' + options('') + '</select></div>';
-            }).join('');
+                return '<button type="button" data-fx-add class="ss-fx-free">' + icon('plus', 18) + '<span>' + esc(tr('fx_add')) + '</span><small>' + esc(tr('snd_slot') + ' ' + number) + '</small></button>';
+            });
             const arrow = '<i class="ss-rack-flow" aria-hidden="true">' + icon('chevron-right', 12) + '</i>';
-            const slots = list.map((ins, i) => slot(ins, i, list.length)).concat(empty.split(/(?=<div class="ss-fx-free">)/).filter(Boolean));
+            const slots = list.map((ins, i) => slot(ins, i, list.length)).concat(empty);
             return head + '<div class="ss-fx-rack">' + slots.join(arrow) + '</div>';
         }
 
         function handle(target) {
             const data = target.dataset;
             // data-fx-add is a valueless marker; test with hasAttribute, never truthy dataset.
-            if (target.hasAttribute('data-fx-add')) fx.add();
+            if (target.hasAttribute('data-fx-add')) {
+                const host = target.closest('[data-snd-rack]');
+                menu(app, target, type => {
+                    fx.add(type);
+                    const slots = host.querySelectorAll('[data-fx-slot]');
+                    slots[slots.length - 1]?.querySelector('[data-fx-type]').focus({ preventScroll: true });
+                });
+            }
             else if (data.fxPower) fx.power(Number(data.fxPower));
             else if (data.fxMove) { const [at, step] = data.fxMove.split(':').map(Number); fx.move(at, at + step); }
             else if (data.fxRemove) fx.remove(Number(data.fxRemove));
@@ -90,7 +111,6 @@
         }
         function changed(el) {
             if (el.hasAttribute('data-fx-type')) fx.setType(Number(el.dataset.fxType), el.value);
-            else if (el.hasAttribute('data-fx-pick')) { if (el.value) fx.add(el.value); }
             else if (el.hasAttribute('data-fx-preset')) { const id = el.value; el.value = ''; fx.applyChain(id); }
             else return false;
             return true;
@@ -99,5 +119,5 @@
         return { fx, markup, handle, change: changed };
     }
 
-    window.SynthStudioSoundRack = { create };
+    window.SynthStudioSoundRack = { create, menu };
 })();

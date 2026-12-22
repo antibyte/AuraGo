@@ -853,6 +853,14 @@ their height from `--ss-mx-h`, which the mixer measures: stretched columns are l
 **Menus.** `SynthStudioShell.menu(button, panel, { signal, kind, onOpen }) -> { open, close, isOpen, place }` handles position, Escape, outside click, arrow keys
 and focus return for a `.ss-menu` that is a child of `.ss-app`. `kind: 'dialog'` leaves the arrow keys to the fields inside.
 
+`SynthStudioShell.popup(button, content, { label, className, signal, pick })` shows a menu that exists only while it is open; `pick(item)`
+receives the chosen entry. Two shared menus use it: `SynthStudioLibrary.trackMenu(app, button)` behind every "+ Track" key (one sound of
+every kind, `data-new-track`; the drum entry is disabled while the project has its one drum rack) and `SynthStudioSoundRack.menu(app, button, pick)`
+for an empty effect slot (the effects by family, `data-mix-fx`). A panel without room below its button opens above it.
+
+**Bar ruler of the roll.** The sticky ruler above the notes (`[data-roll-seek]`) counts the bars of the song, not of the clip. A click calls
+`onSeek(tick)` of the editor, and the playhead mark follows the transport.
+
 **Device console.** In the device views the song transport is hidden and the device lays its own transport over the middle of the console: an
 element `.ss-dev-console` inside the device's DOM, positioned against `.ss-app`. No element between the two may have `position`, `transform`,
 `filter`, `contain` or `container-type`. What does not belong to the transport goes into `.ss-dev-bar` (44 px) at the top of the device.

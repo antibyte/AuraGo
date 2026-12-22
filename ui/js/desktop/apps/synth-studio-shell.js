@@ -38,7 +38,7 @@
 
     // Popover behaviour for a button and its panel (a child of .ss-app): open, close, outside click, Escape,
     // focus return and, for menus, arrow keys. kind 'dialog' leaves the arrow keys to the fields inside.
-    function menu(button, panel, { signal, kind = 'menu', onOpen } = {}) {
+    function menu(button, panel, { signal, kind = 'menu', onOpen, onClose } = {}) {
         panel.hidden = true;
         button.setAttribute('aria-haspopup', kind);
         button.setAttribute('aria-expanded', 'false');
@@ -47,10 +47,12 @@
         function place() {
             const app = panel.closest('.ss-app'), box = app.getBoundingClientRect(), from = button.getBoundingClientRect();
             panel.style.maxHeight = '';
-            const top = Math.round(from.bottom - box.top + 6);
+            const below = Math.round(from.bottom - box.top + 6), room = Math.round(box.height - below - 8), above = Math.round(from.top - box.top - 14);
+            // Without room below the button the panel stands on top of it.
+            const up = panel.offsetHeight > room && above > room, top = up ? Math.max(8, Math.round(from.top - box.top - 6 - panel.offsetHeight)) : below;
             panel.style.top = top + 'px';
             panel.style.left = Math.round(Math.max(8, Math.min(from.left - box.left, box.width - panel.offsetWidth - 8))) + 'px';
-            panel.style.maxHeight = Math.max(120, Math.round(box.height - top - 8)) + 'px';
+            panel.style.maxHeight = Math.max(120, up ? above : room) + 'px';
         }
         function open(edge = 'first') {
             onOpen?.();
@@ -65,6 +67,7 @@
             panel.hidden = true;
             button.setAttribute('aria-expanded', 'false');
             if (focus && button.isConnected) button.focus({ preventScroll: true });
+            onClose?.();
         }
         button.addEventListener('click', () => { if (isOpen()) close(true); else open(); }, { signal });
         button.addEventListener('keydown', e => {
@@ -96,6 +99,34 @@
             signal?.addEventListener('abort', () => observer.disconnect(), { once: true });
         }
         return { open, close, isOpen, place };
+    }
+    // A menu that exists only while it is open; pick(item) gets the chosen entry. One at a time.
+    let shown = null;
+    function popup(button, content, { label, className = '', signal, pick }) {
+        // The press that closes a menu also reaches the handler that opens it.
+        if (shown?.button === button) return;
+        shown?.drop();
+        const life = new AbortController(), panel = document.createElement('div');
+        const entry = {
+            button,
+            drop() {
+                if (life.signal.aborted) return;
+                life.abort();
+                panel.remove();
+                button.removeAttribute('aria-expanded');
+                if (shown === entry) shown = null;
+            }
+        };
+        panel.className = ('ss-menu ss-popup ' + className).trim();
+        panel.setAttribute('role', 'menu');
+        panel.setAttribute('aria-label', label);
+        panel.innerHTML = content;
+        button.closest('.ss-app').append(panel);
+        const handle = menu(button, panel, { signal: life.signal, onClose: () => setTimeout(entry.drop) });
+        panel.addEventListener('click', e => { const item = e.target.closest('[role=menuitem]'); if (item) pick(item); }, { signal: life.signal });
+        signal?.addEventListener('abort', entry.drop, { once: true, signal: life.signal });
+        shown = entry;
+        handle.open();
     }
 
     // ------------------------------------------------------------------ markup
@@ -428,5 +459,5 @@
         };
     }
 
-    window.SynthStudioShell = { create, markup, menu, setFinish, finish: savedFinish, sizeFor, FINISHES, TEXT_INPUT };
+    window.SynthStudioShell = { create, markup, menu, popup, setFinish, finish: savedFinish, sizeFor, FINISHES, TEXT_INPUT };
 })();
