@@ -35,7 +35,9 @@ SIZE_WAIVED = {
     'animals-dog': 'the old hips were spheres 52 cm wide',
     **dict.fromkeys(('animals-wolf', 'animals-fox', 'animals-bear', 'animals-boar', 'animals-horse', 'animals-cow',
                      'animals-sheep'), 'the old bodies were spheres far too wide for the species'),
-    **dict.fromkeys(('animals-chicken', 'animals-bird'), 'the old rest pose had spread wings; now they are folded'),
+    **dict.fromkeys(('animals-reef-shark', 'animals-hammerhead'), 'the old tail and pectoral fins were far too large'),
+    'animals-sea-turtle': 'the old shell was a dome of a land tortoise',
+    **dict.fromkeys(('animals-chicken', 'animals-bird', 'animals-seagull'), 'the old rest pose had spread wings; now they are folded'),
     'people-diver-brass': 'had the swim fins of the light diver; lead boots are shorter',
     'road-forklift': 'was a passenger car with forks; now sized like a real one',
     # Weapons: a stray bolt stub or side pods set the old width, and the magazine hung 31 cm down.

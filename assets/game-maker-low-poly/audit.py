@@ -61,6 +61,8 @@ def budget(asset):
     if category == 'harbor':
         buildings = r'hut|house|warehouse|tavern|shipyard|watchtower|lighthouse|quarters'
         return 12000 if re.search(buildings, i) else 2000
+    if i == 'animals-octopus':                          # eight arms with suckers
+        return 5000
     return dict(props=2000, animals=3800, humans=5000, people=5000, fps=3800, aircraft=5500,
                 submarines=5500, architecture=12000, ships=9500, landscape=2500, coast=5500)[category]
 

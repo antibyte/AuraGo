@@ -268,10 +268,9 @@ class Solid:
             for solid in (result, other):
                 mesh = bpy.data.meshes.new('solids.tmp')
                 mesh.from_pydata(solid.verts, [], solid.faces)
-                for _ in palette:
-                    mesh.materials.append(None)
-                for poly, tag in zip(mesh.polygons, solid.tags):
-                    poly.material_index = palette.index(tag)
+                # Empty material slots collapse to one; a face attribute survives.
+                tint = mesh.attributes.new('tint', 'INT', 'FACE')
+                tint.data.foreach_set('value', [palette.index(tag) for tag in solid.tags])
                 obj = bpy.data.objects.new('solids.tmp', mesh)
                 bpy.context.scene.collection.objects.link(obj)
                 objects.append(obj)
@@ -283,7 +282,7 @@ class Solid:
             mesh = bpy.data.meshes.new_from_object(base.evaluated_get(graph))
             result.verts = [v.co.copy() for v in mesh.vertices]
             result.faces = [list(p.vertices) for p in mesh.polygons]
-            result.tags = [palette[min(p.material_index, len(palette) - 1)] for p in mesh.polygons]
+            result.tags = [palette[x.value] for x in mesh.attributes['tint'].data]
             result.weights = None
             for obj in objects:
                 data = obj.data

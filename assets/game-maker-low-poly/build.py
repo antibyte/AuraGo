@@ -197,6 +197,7 @@ def animate_parts(g,objects):
                 if m['kind']=='hinge':
                     key=next(k for k,v in objects.items() if v==obj)
                     sign=-1 if g.pivots[key][0][0]>0 else 1
+                    if key in getattr(g,'outward',()):sign=-sign
                     axis=xyz(m['axis']);obj.rotation_axis_angle=(sign*fraction*pi*.52,*axis)
                     obj.keyframe_insert('rotation_axis_angle',frame=frame)
                 else:

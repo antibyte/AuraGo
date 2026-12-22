@@ -87,7 +87,7 @@ def feather(root, tip, width, thick, paint, normal, end=None):
     return Solid(verts, faces, paints).recalc()
 
 
-def wing(skin, arm_rows, hand_rows, colours, size):
+def wing(skin, arm_rows, hand_rows, colours, size, primaries=True):
     """Folded right wing as (arm solid, hand solid). rows: (z, y, half chord)."""
     cover, flight, tip_ = colours
 
@@ -118,6 +118,8 @@ def wing(skin, arm_rows, hand_rows, colours, size):
     placed = place(hand_rows, size * .3)
     hand = plate(placed, lambda i, k: flight if k < 2 and i < len(placed) - 3 else tip_, size * .14,
                  wrap=flank)
+    if not primaries:
+        return arm, hand
     # separated primaries give the trailing tip its ragged edge
     (end, half) = placed[-2]
     end = Vector(end)
@@ -345,8 +347,9 @@ def bird_pose(skin, p):
             target = at - foot_now
             if legs_tuck or air:
                 # tucked under the belly, toes trailing
-                flown = carried(toe + Vector((0, size * .28, -size * .42)))
-                swung = Matrix.Rotation(1.15, 3, 'X') @ foot
+                swing, high, back = p.get('tuck', (1.15, .28, .42))
+                flown = carried(toe + Vector((0, size * high, -size * back)))
+                swung = Matrix.Rotation(swing, 3, 'X') @ foot
                 lifted = smooth(air * 4) if action in ('takeoff', 'land') else 1.0
                 loose = carried(toe + Vector((0, size * .05, 0))) - foot
                 target = target.lerp(loose.lerp(flown - swung, legs_tuck), lifted)
@@ -354,7 +357,7 @@ def bird_pose(skin, p):
                 curl = 0
             bend = Vector((0, 0, 1))
             if lie:
-                folded = Vector((hock.x * 1.15, size * .16, hock.z - size * .12))
+                folded = Vector((hock.x * p.get('rest_width', 1.15), size * .16, hock.z - size * .12))
                 target = target.lerp(folded, lie)
                 foot_now = Matrix.Rotation(-1.25 * lie, 3, 'X') @ foot
             elbow, target = two_bone(hip_now, target, (knee - hip).length, (hock - knee).length, bend)
