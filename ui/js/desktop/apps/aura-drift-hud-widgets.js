@@ -383,11 +383,16 @@
                 for (const q of queue) if (q.key === spec.key) { q.count++; q.pts += spec.pts || 0; return; }
                 const it = { key: spec.key, text: spec.text, colour: spec.colour || '#ffffff', pts: spec.pts || 0, count: 1, age: 0, life: spec.life || 1.5, tick: 0, prio: spec.prio || 0 };
                 if (last.key === spec.key && now - last.end < 3) { it.count = last.count + 1; it.pts += last.pts; }
-                if (spec.prio) queue.unshift(it); else queue.push(it);
+                /* Higher priority first, the order of arrival within one priority; the least important falls off. */
+                let at = queue.length;
+                while (at > 0 && queue[at - 1].prio < it.prio) at--;
+                queue.splice(at, 0, it);
                 while (queue.length > MAXQ) queue.pop();
             },
-            /* y: the lowest point the top-centre cluster has reached. Returns the plate's bottom or 0. */
-            draw(dt, cursor) {
+            /* y: the lowest point the top-centre cluster has reached; `hold` keeps every call-out waiting
+               (countdown and GO own the middle of the screen). Returns the plate's bottom or 0. */
+            draw(dt, cursor, hold) {
+                if (hold) return 0;
                 if (!cur && queue.length) cur = queue.shift();
                 if (!cur) return 0;
                 cur.age += dt; cur.tick = Math.max(0, cur.tick - dt);

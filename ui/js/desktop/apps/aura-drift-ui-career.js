@@ -544,7 +544,9 @@
         const rows = info.standings;
         const podium = rows && rows.length > 2 && !result.dnf && result.position <= 3
             ? rows.slice(0, 3).map(row => ({ carId: row.carId, place: row.place, livery: row.you ? settings.livery : 0 })) : null;
-        const rail = width > 760 ? Math.min(760, Math.max(520, width * 0.46)) : 0;
+        /* The width of the results panel, as the style sheet sets it. */
+        const rail = width > 1100 ? Math.min(760, Math.max(520, width * 0.46))
+            : width > 760 ? Math.min(520, Math.max(420, width * 0.49)) : 0;
         return {
             carId: result.carId || settings.car, livery: settings.livery, biomeId: info.biomeId || 'alpine',
             podium: podium, frame: width > 0 ? (width - rail) / width : 1

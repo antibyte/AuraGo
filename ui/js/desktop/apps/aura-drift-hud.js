@@ -199,7 +199,7 @@
         function drawPosition(g, race, car, x, y) {
             const pos = AD.playerPosition(race), n = race.cars.length;
             gfx.tripleBar(g, x, y + 8, 84, 7, 3);
-            const lx = x + 40;
+            const lx = x + 48;
             const hot = posAnim > 0 && !X.reduced;
             const col = hot ? (posDir > 0 ? '#8cff6b' : '#ff6b6b') : '#ffffff';
             const num = gfx.label(String(pos), X.fs(104), col, { sw: 5 });
@@ -322,6 +322,21 @@
             return by;
         }
 
+        /* A slanted band of light that crosses a plate once: `u` runs 0..1. */
+        function sheen(x, y, w, h, u) {
+            if (X.reduced || u <= 0 || u >= 1) return;
+            const sp = gfx.sprite('sheen|' + h, 70, h, g => {
+                const gr = g.createLinearGradient(0, 0, 70, 0);
+                gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+                g.transform(1, 0, -0.25, 1, h * 0.25, 0); g.fillStyle = gr; g.fillRect(0, 0, 60, h);
+            });
+            c.save();
+            kit.para(c, x, y, w, h, 12); c.clip();
+            c.globalCompositeOperation = 'lighter';
+            c.drawImage(sp.cv, x - 70 + u * (w + 90), y, sp.w, sp.h);
+            c.restore();
+        }
+
         /* ---- top centre: time, best lap, delta, sector and lap plates, banner ------------------- */
         function drawTopCentre(race, car, dt) {
             const mode = race.mode, cx = X.W / 2, w = 260;
@@ -350,7 +365,8 @@
             }
             if (mode === 'time_trial' && isFinite(delta.value)) { drawDelta(cx - w / 2 + 14, y, w - 28); y += 42; }
             /* the short plate that appears at the sector line and lap line */
-            if (plate) {
+            /* One thing at a time: while a banner is up, the lap or sector plate waits for its turn. */
+            if (plate && (!banner || banner.hold)) {
                 plate.t -= dt;
                 if (plate.t <= 0) plate = null;
                 else {
@@ -364,7 +380,10 @@
                     const bl = y + (X.reduced ? 0 : (1 - a) * -10) + 28;
                     gfx.put(c, lab, px + 28, bl, 'left');
                     gfx.put(c, val, px + 28 + lab.tw + 16, bl, 'left');
-                    if (sub) gfx.put(c, sub, px + 28 + lab.tw + 16 + val.tw + 16, bl, 'left');
+                    if (sub) {
+                        gfx.put(c, sub, px + 28 + lab.tw + 16 + val.tw + 16, bl, 'left');
+                        sheen(px, y, pw, ph, (3.2 - plate.t - 0.25) / 0.8);
+                    }
                     c.restore();
                     y += ph + 8;
                 }
@@ -375,11 +394,17 @@
                 else {
                     const k2 = clamp(banner.t > 0 ? Math.min((2.6 - banner.t) / 0.22, banner.t / 0.3) : 1, 0, 1);
                     const lab = gfx.label(banner.text, X.fs(38), '#ffffff', { caps: true, spacing: 2, sw: 4 });
-                    const pw = lab.tw + 90, ph = 56, px = cx - pw / 2;
+                    const pw = lab.tw + (banner.flags ? 150 : 90), ph = 56, px = cx - pw / 2;
                     c.save(); c.globalAlpha = k2;
                     const oy = X.reduced ? 0 : (1 - k2) * -14;
                     gfx.plate(c, px, y + oy, pw, ph, { skew: 14, accent: banner.colour, edge: banner.colour, glow: banner.colour + '66' });
                     gfx.put(c, lab, cx + 6, y + oy + 41, 'center');
+                    if (banner.flags) {
+                        const wave = X.reduced ? 0 : Math.sin(X.time * 9) * 2;
+                        kit.flag(c, px + 36, y + oy + 28 + wave, 11);
+                        kit.flag(c, px + pw - 30, y + oy + 28 - wave, 11);
+                        sheen(px, y + oy, pw, ph, (2.6 - banner.t - 0.2) / 0.7);
+                    }
                     c.restore();
                     y += ph + 8;
                 }
@@ -711,12 +736,12 @@
             if (scrimTL) return;
             scrimTL = gfx.sprite('scrim-tl', 560, 420, s => {
                 const gr = s.createRadialGradient(0, 0, 0, 0, 0, 440);
-                gr.addColorStop(0, 'rgba(3,6,16,0.5)'); gr.addColorStop(0.5, 'rgba(3,6,16,0.22)'); gr.addColorStop(1, 'rgba(3,6,16,0)');
+                gr.addColorStop(0, 'rgba(3,6,16,0.64)'); gr.addColorStop(0.5, 'rgba(3,6,16,0.34)'); gr.addColorStop(1, 'rgba(3,6,16,0)');
                 s.fillStyle = gr; s.fillRect(0, 0, 560, 420);
             });
             scrimTR = gfx.sprite('scrim-tr', 300, 300, s => {
                 const gr = s.createRadialGradient(300, 0, 0, 300, 0, 300);
-                gr.addColorStop(0, 'rgba(3,6,16,0.34)'); gr.addColorStop(1, 'rgba(3,6,16,0)');
+                gr.addColorStop(0, 'rgba(3,6,16,0.46)'); gr.addColorStop(1, 'rgba(3,6,16,0)');
                 s.fillStyle = gr; s.fillRect(0, 0, 300, 300);
             });
         }
@@ -811,7 +836,7 @@
             } else driftArc.draw(v, dt, false, false, 0);
             drawStatus(car);
             /* centre: pop-ups, countdown, banter, big clock */
-            popups.draw(dt, cursor);
+            popups.draw(dt, cursor, race.state === 'countdown' || goT > 0.15 || !!(banner && !banner.hold));
             drawCountdown(race, car);
             if (comms && !AD.drawHudComms(X, gfx, comms, dt, !!w || race.state === 'countdown')) comms = null;
             if (!comms && queue.length) comms = queue.shift();
@@ -850,7 +875,7 @@
                     plate = { t: 3.2, head: tr('hud.lap_of', { lap: Math.min(evt.lap, race.laps), total: race.laps }), text: AD.formatTime(evt.time), colour: isBest ? '#c084fc' : '#ffffff', sub: isBest ? '★ ' + labels.bestLap : '' };
                     break;
                 }
-                case 'final_lap': banner = { t: 2.6, text: tr('hud.final_lap'), colour: AMBER }; break;
+                case 'final_lap': banner = { t: 2.6, text: tr('hud.final_lap'), colour: AMBER, flags: true }; break;
                 case 'sector': {
                     const i = evt.index, prev = prevBest[i];
                     let text, colour;
@@ -952,7 +977,7 @@
                 case 'clock': clockBig = { sec: evt.seconds, t: 0 }; break;
                 case 'sweeper': pop('sweeper', tr('hud.sweeper', { seconds: (race && race.rules && race.rules.sweeper) || 45 }), WARN_AMBER, 0, 2.4, 1); break;
                 case 'finish':
-                    if (me) banner = { t: 99, hold: true, text: labels.finish, colour: AMBER };
+                    if (me) banner = { t: 99, hold: true, text: labels.finish, colour: AMBER, flags: true };
                     break;
                 default: break;
             }

@@ -244,6 +244,7 @@
             print = el('figure', 'agdrift-photo');
             print.append(frame, caption);
             root.appendChild(print);
+            if (AD.audioCue) AD.audioCue('photo.shutter');
             previewUntil = race.time + 3.6;
         }
 

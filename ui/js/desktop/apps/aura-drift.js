@@ -102,7 +102,7 @@
         const hud = AD.createHud(hudCanvas, labels, t);
         const audio = AD.createAudio(settings);
         /* Short sounds of the menus (hall lamps, fireworks): silent while the audio bank has no such call. */
-        const cue = name => { if (typeof audio.cue === 'function') audio.cue(name); };
+        const cue = name => { if (AD.audioCue) AD.audioCue(name); };
         /* The voice commentary is optional: without the module the radio stays text. */
         const voice = typeof AD.createVoiceCommentary === 'function'
             ? AD.createVoiceCommentary({ audio: audio, enabled: settings.voice !== false }) : null;

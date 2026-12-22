@@ -569,7 +569,7 @@
         const theta = AD.screenRotation(heading || 0);
         const S = (r - 4) / VIEW;
         const cosT = Math.cos(theta), sinT = Math.sin(theta);
-        const disc = mapSprite('disc|' + size, size + 8, size + 8, sc, g => { g.beginPath(); g.arc(0, 0, size / 2, 0, TAU); g.fillStyle = 'rgba(5,9,20,0.34)'; g.fill(); });
+        const disc = mapSprite('disc|' + size, size + 8, size + 8, sc, g => { g.beginPath(); g.arc(0, 0, size / 2, 0, TAU); g.fillStyle = 'rgba(6,11,22,0.6)'; g.fill(); });
         putSprite(c, disc, cx, cy);
         c.save();
         c.beginPath(); c.arc(cx, cy, r, 0, TAU);

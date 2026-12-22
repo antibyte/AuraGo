@@ -1109,6 +1109,7 @@
     overflow-x: hidden;
     padding: 0 8px 8px 0;
     scrollbar-width: thin;
+    scrollbar-color: rgba(148, 168, 198, 0.4) transparent;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
@@ -1408,8 +1409,10 @@
     .agdrift-result-body { gap: 9px; }
     .agdrift-result-buttons .agdrift-primary { min-height: 48px; }
     .agdrift-result-buttons .agdrift-secondary { min-height: 40px; margin-top: 8px; }
-    .agdrift-tile { min-height: 52px; }
-    .agdrift-tile-value { font-size: 23px; }
+    .agdrift-tile { min-height: 46px; padding: 5px 9px; }
+    .agdrift-tile-value { font-size: 21px; }
+    .agdrift-tile-label { font-size: 12px; }
+    .agdrift-res-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
     .agdrift-hero { min-height: 150px; }
     .agdrift-career { gap: 8px; }
     .agdrift-chapter-desc:not(.is-locked) { display: none; }
@@ -1432,6 +1435,13 @@
     .agdrift-rail { padding-right: 44px; }
     .agdrift-tabs { gap: 3px; padding-right: 2px; }
     .agdrift-tab { padding: 0 5px; font-size: 15px; letter-spacing: 0.04em; }
+}
+@media (max-width: 1100px) {
+    .agdrift-event-flag { white-space: nowrap; font-size: 10px; letter-spacing: 0.02em; padding-left: 4px; padding-right: 4px; }
+}
+/* Narrow windows: the results give the podium half of the width. */
+@media (min-width: 761px) and (max-width: 1100px) {
+    .agdrift-root[data-view="results"] { --agdrift-rail: clamp(420px, 49vw, 520px); }
 }
 @media (max-width: 760px) {
     .agdrift-root, .agdrift-root[data-view="results"] { --agdrift-rail: 100%; --agdrift-shift: 0px; }
