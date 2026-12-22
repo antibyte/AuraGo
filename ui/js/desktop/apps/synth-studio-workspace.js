@@ -213,7 +213,9 @@
             if (view.height > 0) return Math.min(view.height, max);
             // Arrange keeps its ruler row, five tracks and the song overview (44 + 320 + 34 + grip) where the window allows.
             const share = Math.max(Math.min(available * 0.46, available - 406), Math.min(264, available - 212));
-            return Math.round(Math.min(Math.max(share, LIMITS.height[0]), max));
+            // A narrow window needs a second tool row in the dock: there the dock gets the room, the tracks scroll.
+            const floor = root.clientWidth < 520 ? available - 150 : share;
+            return Math.round(Math.min(Math.max(share, floor, LIMITS.height[0]), max));
         }
 
         function applyLayout() {

@@ -163,7 +163,7 @@
         function trackHead(t, index) {
             const fxCount = Array.isArray(t.fx?.inserts) ? t.fx.inserts.length : 0;
             const instrument = options.instLabel?.(t) || t.instrument, chosen = t.id === state.trackId;
-            const toggle = (action, label, pressed, tone = '') => '<button type="button" class="ss-key is-mini is-icon"' + tone + ' data-track-action="' + action + '" data-id="' + t.id + '" aria-label="' + esc(tr(action)) + '" title="' + esc(tr(action)) + '" aria-pressed="' + pressed + '">' + label + '</button>';
+            const toggle = (action, label, pressed, tone = '') => '<button type="button" class="ss-key is-mini is-icon"' + tone + ' data-track-action="' + action + '" data-id="' + t.id + '" aria-label="' + esc(tr(action)) + '" title="' + esc(tr(action)) + '" aria-pressed="' + pressed + '"' + (action === 'arm' ? '' : readonlyAttr()) + '>' + label + '</button>';
             return '<div class="ss-track-head" data-head="' + t.id + '">' +
                 '<span class="ss-track-badge" aria-hidden="true">' + icon(trackIcon(t), 18) + '</span>' +
                 '<div class="ss-track-who">' +
@@ -210,7 +210,8 @@
             const oldX = arrangement.scrollLeft, oldY = arrangement.scrollTop;
             view.bars = laneBars(project);
             const width = px(view.bars * BAR), solo = project.tracks.some(t => t.solo);
-            count.textContent = project.tracks.length + ' ' + tr('tracks');
+            count.textContent = project.tracks.length + ' ' + tr(project.tracks.length === 1 ? 'track' : 'tracks');
+            host.querySelector('.ss-ruler-corner [data-add-track]').disabled = options.readonly();
             inner.style.setProperty('--ss-beat', state.zoom + 'px');
             inner.classList.toggle('has-beats', state.zoom >= 9);
             inner.classList.toggle('is-empty', !project.tracks.length);
@@ -239,6 +240,19 @@
             if (top < arrangement.scrollTop) arrangement.scrollTop = top;
             else if (bottom > arrangement.scrollTop + arrangement.clientHeight) arrangement.scrollTop = bottom - arrangement.clientHeight;
         }
+
+        // A loop handle reached by keyboard outside the view scrolls the tracks to it.
+        ruler.addEventListener('focusin', e => {
+            const handle = e.target.closest('[data-loop-handle]'), visible = ruler.parentElement.clientWidth;
+            if (!handle || !visible) return;
+            const x = parseFloat(handle.style.left);
+            if (x >= view.left + 24 && x <= view.left + visible - 24) return;
+            if (x === 0 && !view.left) return;
+            arrangement.scrollLeft = Math.max(0, x - visible / 2);
+            view.left = arrangement.scrollLeft;
+            syncRuler();
+            viewChanged();
+        }, { signal });
 
         // Bar numbers that the view would cut in half are left out, their bar lines stay.
         function syncRuler() {
@@ -381,7 +395,10 @@
                 }
             });
             sizes.observe(arrangement);
-            signal.addEventListener('abort', () => sizes.disconnect(), { once: true });
+            // the ruler also changes width on its own, when the tool column beside it does
+            const rulerSizes = new ResizeObserver(syncRuler);
+            rulerSizes.observe(ruler.parentElement);
+            signal.addEventListener('abort', () => { sizes.disconnect(); rulerSizes.disconnect(); }, { once: true });
         }
 
         // ------------------------------------------------------------------ menus, names, drops

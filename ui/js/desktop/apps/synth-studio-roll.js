@@ -114,7 +114,7 @@
                 '<div class="ss-vel-view" data-velocity-lane tabindex="0" role="group" aria-label="' + esc(tr('velocity') + '. ' + tr('velocity_keys')) + '"><div class="ss-vel-inner"><div class="ss-vel-notes"></div><i class="ss-vel-head" aria-hidden="true" hidden></i></div><output class="ss-vel-bubble ss-lcd" hidden></output></div></div>' +
                 (clip.notes.length ? '' : '<div class="ss-roll-hint">' + icon('pencil', 22) + '<strong>' + esc(tr('draw_here')) + '</strong><span>' + esc(tr('draw_here_hint')) + '</span></div>');
             const scroll = area.firstElementChild;
-            const keys = area.closest('.ss-app')?.dataset.size === 'phone' ? 48 : drum ? 108 : 64;
+            const phone = area.closest('.ss-app')?.dataset.size === 'phone', keys = drum ? (phone ? 92 : 108) : (phone ? 48 : 64);
             const view = Math.max(0, scroll.clientWidth - keys) || 800;
             // A clip fills the width; the zoom of the arrangement scales from there.
             const beats = clip.length / PPQ, beat = Math.max(20, Math.min(150, Math.max(36, view / beats)) * state.zoom / 16);

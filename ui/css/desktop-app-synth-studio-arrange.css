@@ -26,7 +26,7 @@
 .ss-app :is(.ss-ruler-corner, .ss-arrange-tools, .ss-overview-label) { background: var(--ss-sheen), var(--ss-tex); box-shadow: inset 0 1px 0 var(--ss-plate-hi), inset 0 -1px 0 var(--ss-plate-lo), inset -1px 0 0 var(--ss-plate-lo); }
 .ss-app .ss-ruler-corner { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 12px; }
 .ss-app .ss-arrange-count { margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
-.ss-app .ss-ruler-view { position: relative; min-width: 0; overflow: hidden; background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(0, 0, 0, .18)), var(--ss-deck); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .6); }
+.ss-app .ss-ruler-view { position: relative; min-width: 0; overflow: clip; background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(0, 0, 0, .18)), var(--ss-deck); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .6); }
 .ss-app .ss-ruler-grid { position: relative; height: 44px; cursor: pointer; user-select: none; }
 .ss-app .ss-ruler-bar { position: absolute; bottom: 0; height: 19px; padding-left: 5px; overflow: hidden; border-left: 1px solid var(--ss-deck-bar); font: 500 10.5px/20px var(--ss-mono-font); font-variant-numeric: tabular-nums; color: var(--ss-deck-soft); }
 .ss-app .ss-ruler-bar.is-cut { font-size: 0; }
@@ -239,6 +239,7 @@
 .ss-app .ss-roll-area { --ss-keys: 64px; position: relative; display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; }
 .ss-app .ss-roll-area.is-drum { --ss-keys: 108px; }
 .ss-app[data-size=phone] .ss-roll-area { --ss-keys: 48px; }
+.ss-app[data-size=phone] .ss-roll-area.is-drum { --ss-keys: 92px; }
 .ss-app .ss-roll-scroll { flex: 1 1 0; min-height: 0; overflow: auto; }
 .ss-app .ss-roll { position: relative; display: flex; user-select: none; }
 .ss-app .ss-keys { position: sticky; z-index: 3; left: 0; flex: none; width: var(--ss-keys); height: 100%; background: #0c0d0f; box-shadow: inset -2px 0 4px rgba(0, 0, 0, .6), 2px 0 4px rgba(0, 0, 0, .4); }
@@ -300,7 +301,7 @@
 .ss-app .ss-vel.is-closed .ss-vel-view { visibility: hidden; }
 .ss-app .ss-vel-view:focus-visible { outline: 2px solid var(--ss-deck-mark); outline-offset: -2px; }
 .ss-app .ss-vel-inner { position: absolute; top: 0; bottom: 0; left: 0; background: linear-gradient(180deg, transparent 0 calc(50% + 2px), var(--ss-deck-line) calc(50% + 2px) calc(50% + 3px), transparent calc(50% + 3px)); }
-.ss-app .ss-vel-stem { position: absolute; top: 0; bottom: 0; width: 0; }
+.ss-app .ss-vel-stem { position: absolute; top: 0; bottom: 0; width: 0; margin-left: 3.5px; }
 .ss-app .ss-vel-stem::before { content: ''; position: absolute; bottom: 0; left: 0; width: 2px; height: calc(var(--v) * (100% - 6px)); background: color-mix(in srgb, var(--ss-track-color) 85%, transparent); }
 .ss-app .ss-vel-stem::after { content: ''; position: absolute; left: -3.5px; bottom: calc(var(--v) * (100% - 6px) - 4px); width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, color-mix(in srgb, var(--ss-track-color) 30%, #fff), var(--ss-track-color) 65%); box-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
 .ss-app .ss-vel-stem.is-selected { z-index: 1; }
@@ -368,8 +369,6 @@
 }
 
 /* ================================================================== rules of other views that live here since the frame split */
-.ss-group-chevron { width: 7px; height: 7px; border-right: 2px solid var(--ss-muted); border-bottom: 2px solid var(--ss-muted); transform: rotate(-45deg); transition: transform .18s; }
-.ss-designer-group[open] .ss-group-chevron { transform: rotate(45deg); }
 .ss-track-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 30%, #fff, var(--ss-track-color, var(--ss-phosphor)) 55%, color-mix(in srgb, var(--ss-track-color, var(--ss-phosphor)) 45%, #000)); box-shadow: 0 0 7px var(--ss-track-color, var(--ss-phosphor)), 0 0 0 1px #050607; }
 .ss-app .ss-automation-fields input { width:80px; }
 .ss-app .ss-automation-editor { margin:12px 0; font-size:13px; grid-column: 1; grid-row: 3; padding: 10px 12px; }
@@ -385,3 +384,19 @@
 .ss-app :where(.ss-editor-header, .ss-automation-editor, .ss-audio-panel) button:where(:not(.ss-key, .ss-chip, .ss-pad, .ss-wkey, .ss-bkey)) { border: 0; border-radius: 6px; background: var(--ss-key); box-shadow: var(--ss-key-shadow); color: var(--ss-key-ink); }
 .ss-app :where(.ss-editor-header, .ss-automation-editor, .ss-audio-panel) button:where(:not(.ss-key, .ss-chip, .ss-pad, .ss-wkey, .ss-bkey)):hover:not(:disabled) { background: var(--ss-key-hover); }
 .ss-app :where(.ss-editor-header, .ss-automation-editor, .ss-audio-panel) button:where(:not(.ss-key, .ss-chip, .ss-pad, .ss-wkey, .ss-bkey)):is([aria-pressed=true], [aria-selected=true]) { background: var(--ss-key-sel); box-shadow: var(--ss-key-pressed); color: var(--ss-accent-text); }
+
+@media (pointer: coarse) {
+    .ss-app .ss-loop-handle { top: 0; width: 44px; height: 44px; }
+    .ss-app .ss-loop-handle.is-end { margin-left: -44px; }
+    .ss-app .ss-dock-head .ss-seg > button { height: 44px; }
+    .ss-app .ss-overview { flex-basis: 44px; }
+    /* a finger scrolls the tracks themselves; on a phone the height goes to the notes */
+    .ss-app[data-size=phone] .ss-overview { display: none; }
+    .ss-app[data-size=phone] .ss-dock-head { row-gap: 4px; padding-block: 4px; }
+    .ss-app:is([data-size=narrow], [data-size=phone]) .ss-track-fx-badge { width: 40px; height: 44px; }
+    .ss-app:is([data-size=narrow], [data-size=phone]) .ss-track-menu-button { width: 32px; height: 44px; }
+}
+@media (pointer: coarse) {
+    .ss-app[data-size=phone] .ss-dock-tools, .ss-app[data-size=phone] .ss-tool-group { gap: 2px; }
+    .ss-app[data-size=phone] .ss-dock-head .ss-dock-tools .ss-key { width: 40px; min-width: 0; padding: 0; }
+}
