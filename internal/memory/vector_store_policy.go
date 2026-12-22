@@ -24,16 +24,28 @@ var (
 )
 
 // HasDurableCredential detects credential values, independently of the more
-// aggressive logger redactor. Registered secrets always win over placeholders.
+// aggressive logger redactor, including values stated in a German or English
+// sentence. Registered secrets always win over placeholders.
 func HasDurableCredential(text string) bool {
 	if security.Scrub(text) != text || durableKeyMaterial.MatchString(text) {
 		return true
 	}
-	candidate := durableObjectKey.ReplaceAllString(text, `_memory_object_key${1}`)
-	candidate = durableTokenOption.ReplaceAllString(candidate, `_memory_option${1}${2}`)
-	candidate = durableTemplateValue.ReplaceAllString(candidate, `${1}${2}${3}[redacted]${5}`)
-	candidate = durableEnvironmentReference.ReplaceAllString(candidate, `_memory_reference${1}environment`)
+	// The object-key exemption is only for the key=value check: applied to the
+	// sentence check it would hide "API key: <value>".
+	spoken := exemptDurableCredentialForms(text)
+	if security.RedactSpokenCredentials(spoken) != spoken {
+		return true
+	}
+	candidate := exemptDurableCredentialForms(durableObjectKey.ReplaceAllString(text, `_memory_object_key${1}`))
 	return security.RedactSensitiveInfo(candidate) != candidate
+}
+
+// exemptDurableCredentialForms masks options, placeholders and environment
+// references that name a credential without carrying one.
+func exemptDurableCredentialForms(text string) string {
+	text = durableTokenOption.ReplaceAllString(text, `_memory_option${1}${2}`)
+	text = durableTemplateValue.ReplaceAllString(text, `${1}${2}${3}[redacted]${5}`)
+	return durableEnvironmentReference.ReplaceAllString(text, `_memory_reference${1}environment`)
 }
 
 func validateDurableDocument(concept, content string) error {

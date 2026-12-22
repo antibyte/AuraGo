@@ -539,3 +539,10 @@ func decodeTestSearchEdges(t *testing.T, raw string) []Edge {
 	}
 	return payload.Edges
 }
+
+func TestKGEvidenceTextRedactsSpokenCredentials(t *testing.T) {
+	got := scrubKGEvidenceText("Mein Passwort für die Fritzbox ist Hunter2!")
+	if want := "Mein Passwort für die Fritzbox ist [redacted]"; got != want {
+		t.Fatalf("scrubKGEvidenceText = %q, want %q", got, want)
+	}
+}

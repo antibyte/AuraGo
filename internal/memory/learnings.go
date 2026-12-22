@@ -183,6 +183,9 @@ func (s *SQLiteMemory) ObserveLearning(ctx context.Context, d LearningDraft, sco
 	if d.Kind != "technical" && source.Kind != "user" {
 		return Learning{}, fmt.Errorf("preferences and decisions require human evidence")
 	}
+	if raw, err := json.Marshal(d); err != nil || HasDurableCredential(string(raw)) || HasDurableCredential(source.Quote) {
+		return Learning{}, fmt.Errorf("learning must not carry a credential")
+	}
 	// A rejected alternative must be present in the actual evidence, not invented by extraction.
 	for _, a := range d.Alternatives {
 		if !strings.Contains(source.Quote, a) {

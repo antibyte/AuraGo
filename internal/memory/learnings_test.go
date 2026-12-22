@@ -25,6 +25,9 @@ func TestLearningNeverPersistsRegisteredSecrets(t *testing.T) {
 		t.Fatal("sensitive rationale accepted")
 	}
 	d.Rationale = "Portable deployment"
+	if _, err := s.ObserveLearning(t.Context(), d, LearningScope{}, learningSource("s1", "Keep the backend portable, mein Passwort ist Hunter2!"), ""); err == nil {
+		t.Fatal("quote with a spoken credential accepted")
+	}
 	l, err := s.ObserveLearning(t.Context(), d, LearningScope{}, learningSource("s1", d.Statement), "")
 	if err != nil {
 		t.Fatal(err)
