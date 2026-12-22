@@ -634,7 +634,8 @@
 .ss-app .ss-ctl-dial { position: relative; display: inline-block; flex: none; vertical-align: top; user-select: none; touch-action: none; }
 .ss-app .ss-ctl-native:focus-visible + .ss-ctl-dial { outline: 2px solid var(--ss-accent); outline-offset: 2px; }
 /* a knob already wears an accent arc, so its focus ring is drawn in ink and further out */
-.ss-app .ss-ctl-native:focus-visible + .ss-ctl-knob { outline: 1.5px solid var(--ss-ink); outline-offset: 4px; }
+.ss-app .ss-ctl-native:focus-visible + .ss-ctl-knob { outline: 2px solid var(--ss-ink); outline-offset: 4px; }
+.ss-app .ss-ctl-native:focus-visible + .ss-ctl-knob[data-size=l] { outline-offset: -1px; }
 .ss-app .ss-ctl-native:disabled + .ss-ctl-dial { opacity: .4; pointer-events: none; }
 
 /* knob: ring (walnut), value arc and ticks, body strip, pointer. Any width/height works, the parts scale. */

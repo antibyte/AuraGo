@@ -3,7 +3,7 @@
     // One animation-frame loop per Synth Studio window, plus the two read-outs of the console: the scope in the glass
     // display and the stereo meter. Feedback only; nothing here touches audio.
     const SCOPE_KEY = 'aura:synth-studio:scope', SCOPE_MODES = ['spectrum', 'scope', 'mirror'];
-    const FLOOR_DB = -48, FALL = 1.4, PEAK_HOLD = 1200, PEAK_FALL = 0.5;
+    const FLOOR_DB = -48, FALL = 20 / 48, PEAK_HOLD = 1200, PEAK_FALL = 20 / 48; // 20 dB per second, as in the mixer
 
     // add(fn, { root }) -> remove. fn({ time, dt }) runs every frame; with `root` only while that element is shown.
     // The loop stops while the document is hidden, the app is not rendered (minimised window) or nothing is registered.
