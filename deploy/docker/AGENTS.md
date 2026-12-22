@@ -27,6 +27,10 @@ This folder owns the Ansible, Browser Automation and browser-egress Dockerfiles,
   and report access errors without printing the key.
 - The entrypoint preserves /app/data/.env and queries the backend loader through `config-merger -data-dir <config>` before Vault setup. Check vault.bin in that resolved directory; a missing original key refuses startup, including nested/custom Egg data directories. The query performs no state initialization or writes.
 - `Dockerfile.code-studio` builds `wasbas-dev` and `wasbas-lsp` in a `wasbas-tools` stage between the `# >>> wasbas-tools` and `# <<< wasbas-tools` markers and copies both into `/usr/local/bin`. The stage copies exactly `codeStudioWasBasSourceDirs` (`internal/server/code_studio_wasbas_image.go`) and installs Go itself. The Engine strips the marked stage when an installation has no WasBas sources and refuses unbalanced markers.
+- The Engine API builds `Dockerfile.code-studio` with the classic builder, and a release install sends it without other files: no heredocs, `RUN --mount`, `ADD --checksum` or `COPY` from the context outside the marked stage.
+- Every download in `Dockerfile.code-studio` is checked against a pinned hash or the Go checksum database before it is unpacked, each layer starts its tool, and the last one lets the three debug adapters answer `initialize` as `developer`. A new version needs its new hash in the same change. No tool is loaded when a container runs.
+- The debuggers are `dlv` in `/usr/local/bin` and, below `/opt/aurago-debug`, `debugpy/` (a `PYTHONPATH` entry), `js-debug/src/dapDebugServer.js` and `delve/licenses/`. `codeStudioDebugAdapterPaths` (`internal/server/code_studio_tools.go`) holds the same paths. They stay out of the runtime probe (`internal/desktop/code_container.go`): `GET /api/code-studio/tools` reports `image_outdated`, and a container is never recreated because a debugger is missing.
+- `tini` is the first process of the Code Studio image. In a custom image without an init, ended processes that lost their parent stay as zombies until the container stops.
 
 ## Work Guidance
 

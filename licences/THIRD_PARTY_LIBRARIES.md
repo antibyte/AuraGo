@@ -463,6 +463,18 @@ upstream source.
 | lv_font_conv 1.5.3 | Font conversion | MIT | https://github.com/lvgl/lv_font_conv |
 | Montserrat, Inter 4.1, JetBrains Mono 2.304, Font Awesome 5 Free (LVGL subset) | Device fonts | SIL OFL 1.1 | licence texts in `/opt/cyd/fonts/licenses/` |
 
+### Code Studio workspace image (`ghcr.io/antibyte/aurago-code-studio`)
+
+Pulled or built on demand when Code Studio is enabled (`deploy/docker/Dockerfile.code-studio`); not part of the
+AuraGo binary. AuraGo starts these tools as programs of their own. Their licence files stay in the image.
+
+| Component | Use | License | Project |
+|---|---|---|---|
+| Delve v1.28.0 | Debug adapter for Go | MIT (Copyright (c) 2014 Derek Parker); its Go modules MIT, BSD and Apache-2.0, all in `/opt/aurago-debug/delve/licenses/` | https://github.com/go-delve/delve |
+| debugpy 1.8.23 | Debug adapter for Python | MIT (Copyright (c) Microsoft Corporation); contains PyDev.Debugger, EPL-1.0, whose text and sources are in `/opt/aurago-debug/debugpy/debugpy/` (`ThirdPartyNotices.txt`, `_vendored/pydevd/`) | https://github.com/microsoft/debugpy |
+| js-debug 1.151.0 (`js-debug-dap`) | Debug adapter for JavaScript and TypeScript | MIT (Copyright (c) Microsoft Corporation), `/opt/aurago-debug/js-debug/LICENSE` | https://github.com/microsoft/vscode-js-debug |
+| pytest | Python tests | MIT; Debian 12 package `python3-pytest`, `/usr/share/doc/python3-pytest/copyright` | https://github.com/pytest-dev/pytest |
+
 ---
 
 ## 9. Copyleft components (attention)
@@ -491,6 +503,7 @@ These use strong or network-relevant copyleft licenses. Redistributors should re
 | Xtensa GCC toolchains | GPL-3.0 (runtime libraries under the GCC runtime library exception) | CYD Creator builder image (compilers) |
 | certifi | MPL-2.0 | CYD Creator builder image (PlatformIO dependency, unmodified) |
 | Adafruit NeoPixel | LGPL-3.0 | CYD Creator builder image; linked only when an app selects it |
+| PyDev.Debugger (inside debugpy 1.8.23) | EPL-1.0 | Code Studio workspace image; its Python files unmodified, runs as a program of its own; text `texts/EPL-1.0.txt` |
 | Px437 IBM VGA 8x16 font | CC BY-SA 4.0 (share-alike) | Terminal Retro-Net 80×25 BBS mode (`ui/fonts/Px437_IBM_VGA_8x16.woff`) |
 | C64 Pro Mono font (Style) | Style C64 TrueType licence (custom, not open source): AuraGo must stay free of charge; file unmodified under its original name; never offered as a separate download | Terminal Retro-Net 40×25 Commodore 64 mode (`ui/fonts/C64_Pro_Mono-STYLE.woff`) |
 | unkernel kernel bundles: Linux 7.3.4 with unkernel's `arch/wasm` and kwemu, BusyBox in the base system | GPL-2.0-only (unkernel's own parts GPL-2.0-or-later) | Browser Linux, `ui/unkernel/release/v0.3.0-261130-3ef745b/unkernel-up.wasm.gz`, `unkernel-smp.wasm.gz`; licence `ui/unkernel/LICENSE`; sources `ui/unkernel/SOURCES.md` and `ui/unkernel/unkernel-3ef745b6d1bb-source.tar.gz` |

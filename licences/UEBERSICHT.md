@@ -83,7 +83,7 @@ Die QR-Schriften Noto Sans Arabic/Devanagari, Noto Sans CJK SC, Noto Emoji und L
 | MIT, BSD-2-Clause, BSD-3-Clause, ISC | Nutzen und Ändern ist erlaubt. Urheberzeile und Lizenztext bleiben am Werk. BSD-3 verbietet zusätzlich Werbung mit dem Namen der Urheber. |
 | Apache-2.0 | Wie eine freizügige Lizenz, plus Beibehaltung von NOTICE-Dateien und Kennzeichnung eigener Änderungen. |
 | MPL-2.0 | Geänderte Dateien unter dieser Lizenz bleiben unter der MPL. Der übrige eigene Code kann anders lizenziert sein. |
-| EPL-2.0 | Entsprechend für EPL-Dateien. Paho erlaubt daneben die Eclipse Distribution License, das ist BSD-3-Clause. |
+| EPL-1.0, EPL-2.0 | Entsprechend für EPL-Dateien. Paho erlaubt daneben die Eclipse Distribution License, das ist BSD-3-Clause. |
 | GPL-2.0, GPL-3.0 | Das Programm und abgeleitete Werke nur unter derselben GPL, mit Lizenztext und Quellcode dieser Version. |
 | AGPL-3.0 | Wie die GPL, und wer das Programm über ein Netz anbietet, stellt den Quellcode dieser Programmversion bereit. |
 | OFL-1.1 | Schriften dürfen eingebettet werden. Der Schriftname bleibt reserviert, geänderte Schnitte brauchen einen anderen Namen. |
@@ -118,6 +118,7 @@ Diese Einträge binden enger als MIT.
 | gotreesitter (`grammars/runtime`) | MIT; GPL-3.0 für `caddy_scanner.go` und `disassembly_scanner.go`; MPL-2.0 für `nim_scanner.go` | Native Codegraph. Die Scanner werden standardmäßig mitkompiliert; der Linker verwirft ihre Funktionen, behält aber die Daten. Weitergegebene Binärdateien sind deshalb auch dadurch GPL-3.0-Gesamtwerke. Texte: `texts/GPL-3.0-only.txt`, `texts/MPL-2.0.txt`. |
 | Eclipse Paho MQTT | EPL-2.0 OR BSD-3-Clause | MQTT-Client. Die GPL-3.0-Binärdateien nutzen die EDL-1.0 (BSD-3-Clause). Text: `texts/EDL-1.0.txt`, Alternative `texts/EPL-2.0.txt`. |
 | elkjs | EPL-2.0 | Transitiv über Mermaid im Browser-Bundle. |
+| PyDev.Debugger | EPL-1.0 | Teil von debugpy im Code-Studio-Image, läuft als eigenes Programm. Die Python-Dateien sind unverändert. Text: `texts/EPL-1.0.txt`. |
 | espeak-ng | GPL-3.0 | Wird für sanoTTS getrennt installiert, nicht im Wheel. |
 | Px437 IBM VGA | CC BY-SA 4.0 | Terminal-Schrift, unverändert. Text: `texts/CC-BY-SA-4.0.txt`. |
 | C64 Pro Mono | Style-Lizenz, kein Open Source | Nur in Software, die Endnutzer kostenlos bekommen. Datei nicht umbenennen, nicht ändern, nicht als eigenen Download anbieten. Text: `texts/C64-Pro-Mono.txt`. |
@@ -235,7 +236,7 @@ Quelle: `internal/desktopstore/catalog.go`.
 | yt-dlp | `ghcr.io/jauderho/yt-dlp`, Digest in der Config | Unlicense |
 | Wyoming Piper | `rhasspy/wyoming-piper:latest` | MIT, Copyright 2023 Michael Hansen |
 | Supertonic 1.3.1 | PyPI-Paket im Image `aurago-supertonic` | MIT im Upstream-Repository `supertone-inc/supertonic`. Das PyPI-Feld `license` ist leer. |
-| Code Studio | `ghcr.io/antibyte/aurago-code-studio:latest` | Eigenes Image auf Node 22 |
+| Code Studio | `ghcr.io/antibyte/aurago-code-studio:latest` | Eigenes Image auf Node 22. Darin die Debugger Delve 1.28.0 (MIT, Copyright 2014 Derek Parker), debugpy 1.8.23 (MIT, Copyright Microsoft Corporation, enthält PyDev.Debugger unter EPL-1.0) und js-debug 1.151.0 (MIT, Copyright Microsoft Corporation) sowie pytest (MIT, Debian-Paket). Die Lizenzdateien liegen im Image unter `/opt/aurago-debug`. |
 | PostgreSQL 16 | `postgres:16-alpine` für SQL-Verbindungen | PostgreSQL License |
 | pgvector | `pgvector/pgvector:pg17` für Dograh | PostgreSQL License |
 | MySQL 8.0 | `mysql:8.0` | GPL-2.0 |
@@ -424,6 +425,7 @@ enthält Platzhalter für Jahr und Namen. Die konkreten Zeilen ersetzen diese Pl
 | `EDL-1.0.txt` | Eclipse Distribution License 1.0 (Paho), Originaltext mit der Urheberzeile der Eclipse Foundation |
 | `ISC.txt` | ISC, darunter Lucide |
 | `MPL-2.0.txt` | MPL-2.0 |
+| `EPL-1.0.txt` | EPL-1.0, PyDev.Debugger in debugpy, Wortlaut aus dessen `ThirdPartyNotices.txt` |
 | `EPL-2.0.txt` | EPL-2.0, Paho und elkjs |
 | `GPL-2.0-only.txt` | GPL-2.0 |
 | `OpenSCAD-CGAL-exception.txt` | OpenSCAD-Ausnahme zum Linken gegen CGAL |
