@@ -49,8 +49,9 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	// The page context carries one deadline for the whole run. The demo holds 138
 	// clips and the responsive pass renders the arrangement twelve times, so the
 	// budget has to cover the complete flow. The Tracker section adds a wasm
-	// engine boot and an audible playback check.
-	page := newSmokeBrowser(t).MustPage().Timeout(300 * time.Second)
+	// engine boot and an audible playback check. A busy machine needs up to
+	// 450 seconds for the complete flow.
+	page := newSmokeBrowser(t).MustPage().Timeout(600 * time.Second)
 	defer func() {
 		_, _ = page.Eval(`()=>{for(const id of [...SynthStudioApp.instances.keys()])SynthStudioApp.dispose(id)}`)
 		_ = page.Close()
