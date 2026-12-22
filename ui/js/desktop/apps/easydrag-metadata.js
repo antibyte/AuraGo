@@ -166,7 +166,7 @@
     }
     function folders(env, changed) {
         let rows = [], limit = 50, busy = false, sequence = 0;
-        const life = owned(env, 'folders', { title: env.t('easydrag.ui.folders_manage'), body: '<div class="ed-row"><button type="button" class="ed-btn" data-ed-folder-new>' + ED.core.icon('plus') + env.esc(env.t('easydrag.ui.folder_new')) + '</button></div><p class="ed-hint">' + env.esc(env.t('easydrag.ui.folder_delete_hint')) + '</p><div data-ed-folder-list></div><button type="button" class="ed-btn" data-ed-folder-more hidden>' + env.esc(env.t('easydrag.ui.block_load_more')) + '</button>' + feedback(env), actions: [{ id: 'close-dialog', label: env.t('easydrag.ui.close') }] });
+        const life = owned(env, 'folders', { title: env.t('easydrag.ui.folders_manage'), body: '<div class="ed-folder-list" data-ed-folder-list></div><button type="button" class="ed-btn ed-folder-new" data-ed-folder-new>' + ED.core.icon('plus') + env.esc(env.t('easydrag.ui.folder_new')) + '</button><button type="button" class="ed-btn" data-ed-folder-more hidden>' + env.esc(env.t('easydrag.ui.block_load_more')) + '</button>' + feedback(env), actions: [{ id: 'close-dialog', label: env.t('easydrag.ui.close') }] });
         if (!life) return null;
         life.clear = () => { rows = []; };
         life.probeRead = () => env.api.folders(life.signal);
@@ -174,7 +174,9 @@
         life.onProbe = result => life.receiveFolders(result.folders || []);
         function paint() {
             const host = life.view.body.querySelector('[data-ed-folder-list]');
-            host.innerHTML = !rows.length ? '<p class="ed-hint">' + env.esc(env.t('easydrag.ui.folders_empty')) + '</p>' : rows.slice(0, limit).map(row => '<div class="ed-folder-row"><div><strong>' + env.esc(row.name) + '</strong><p class="ed-hint">' + env.esc(ED.format.plural(env.t, 'easydrag.ui.folder_flows', row.flow_count)) + '</p></div><button type="button" class="ed-btn" data-ed-folder-rename="' + env.esc(row.id) + '"' + (!writable(env) || busy ? ' disabled' : '') + '>' + env.esc(env.t('easydrag.ui.rename')) + '</button><button type="button" class="ed-icon-btn" data-ed-folder-delete="' + env.esc(row.id) + '" aria-label="' + env.esc(env.t('easydrag.ui.delete')) + '"' + (!writable(env) || busy || row.flow_count ? ' disabled' : '') + '>' + ED.core.icon('trash') + '</button></div>').join('');
+            const kept = env.esc(env.t('easydrag.ui.folder_delete_hint'));
+            host.classList.toggle('is-empty', !rows.length);
+            host.innerHTML = !rows.length ? ED.core.icon('folder', 'ed-empty-icon') + '<p>' + env.esc(env.t('easydrag.ui.folders_empty')) + '</p>' : rows.slice(0, limit).map(row => '<div class="ed-folder-row">' + ED.core.icon('folder') + '<div><strong>' + env.esc(row.name) + '</strong><p class="ed-hint">' + env.esc(ED.format.plural(env.t, 'easydrag.ui.folder_flows', row.flow_count)) + '</p></div><button type="button" class="ed-btn ed-btn--ghost ed-btn--small" data-ed-folder-rename="' + env.esc(row.id) + '"' + (!writable(env) || busy ? ' disabled' : '') + '>' + env.esc(env.t('easydrag.ui.rename')) + '</button><button type="button" class="ed-icon-btn" data-ed-folder-delete="' + env.esc(row.id) + '" title="' + (row.flow_count ? kept : env.esc(env.t('easydrag.ui.delete'))) + '" aria-label="' + env.esc(env.t('easydrag.ui.delete')) + '"' + (!writable(env) || busy || row.flow_count ? ' disabled' : '') + '>' + ED.core.icon('trash') + '</button></div>').join('') + (rows.some(row => row.flow_count) ? '<p class="ed-hint">' + kept + '</p>' : '');
             life.view.body.querySelector('[data-ed-folder-more]').hidden = rows.length <= limit;
             life.view.body.querySelector('[data-ed-folder-new]').disabled = !writable(env) || busy || rows.length >= 1000;
             if (life.writesRevoked) life.view.body.querySelectorAll('input,select,button').forEach(control => { control.disabled = true; });

@@ -2059,8 +2059,14 @@ button.ed-palette-cat-head:hover { background: linear-gradient(var(--ed-control-
 .ed-app .ed-metadata-tag-add { display: flex; gap: 8px; margin-top: 10px; }
 .ed-app .ed-metadata-tag-add input { flex: 1 1 auto; min-width: 0; }
 .ed-app .ed-folder-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--ed-border); }
-.ed-app .ed-folder-row > div { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
-.ed-app .ed-folder-row p { margin: 4px 0 0; }
+.ed-app .ed-folder-row > div { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+.ed-app .ed-folder-row p { margin: 2px 0 0; }
+.ed-app .ed-folder-row > svg { width: 20px; height: 20px; color: var(--ed-muted); }
+.ed-app .ed-folder-list > .ed-hint { margin: 12px 0 0; }
+.ed-app .ed-folder-new { margin-top: 14px; }
+.ed-app .ed-folder-list.is-empty { display: grid; justify-items: center; gap: 10px; padding-top: 12px; color: var(--ed-muted); }
+.ed-app .ed-folder-list.is-empty > p { margin: 0; }
+.ed-app .ed-folder-list.is-empty + .ed-folder-new { display: flex; margin: 14px auto 12px; }
 .ed-app .ed-note-text, .ed-app .ed-note-preview { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ed-app .ed-version-note { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .ed-app .ed-version-note [data-ed-note-edit] { flex: none; margin-left: -8px; color: var(--ed-muted); }
