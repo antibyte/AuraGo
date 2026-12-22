@@ -5,10 +5,9 @@
  * AD.createGarage(ctx) with ctx = { T, renderer, pmrem, size(), gl(), time() }; the getters
  * return the current drawing size, quality tier and clock of the renderer, which owns all three.
  *
- * configure() takes { carId, livery, biomeId, view?, pose?, podium?, frame?, onCue? }:
+ * configure() takes { carId, livery, biomeId, view?, pose?, podium?, frame? }:
  *  podium  [{ carId, place, livery? }] (up to three) replaces the turntable by a podium,
- *  frame   the share of the canvas width that no panel covers (for the camera fit),
- *  onCue   called with a sound group when something audible happens in the hall. */
+ *  frame   the share of the canvas width that no panel covers (for the camera fit), */
 (function () {
     'use strict';
     const AD = window.AuraDriftCore;
@@ -26,7 +25,7 @@
 
         let show = null, showCfg = { carId: 'vektor', livery: 0, biomeId: 'alpine' };
         let showEnv = null, showEnvKey = '', disposed = false;
-        let openedAt = -1, lastDraw = -1e9, lampsCued = 0;
+        let openedAt = -1, lastDraw = -1e9;
         const bufferSize = new T.Vector2(), wheelAt = new T.Vector3(), clearColour = new T.Color();
         const pose = Object.assign({}, VEHICLE), outPose = Object.assign({}, VEHICLE);
         const carCtx = { night: false, reduced: false, time: 0 };
@@ -504,16 +503,11 @@
         }
 
         /* ---- per frame ------------------------------------------------------------------------- */
-        /* Lamps come on one after the other when the page opens; four of them are heard. */
+        /* Lamps come on one after the other when the page opens (the sound of it is the audio module's). */
         function lamps(now, reduced) {
-            if (now - lastDraw > PAGE_GAP_MS) { openedAt = now; lampsCued = 0; }
+            if (now - lastDraw > PAGE_GAP_MS) { openedAt = now; }
             lastDraw = now;
             const t = reduced ? 9 : (now - openedAt) / 1000;
-            const due = Math.min(LAMPS, Math.floor((t - LAMP_FIRST) / LAMP_STEP) + 1);
-            while (lampsCued < due) {
-                if (lampsCued % 3 === 0 && !reduced && typeof showCfg.onCue === 'function') showCfg.onCue('garage.light');
-                lampsCued++;
-            }
             return t;
         }
 

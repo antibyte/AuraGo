@@ -1080,7 +1080,8 @@
     padding: 14px 40px 16px 24px;
     background: linear-gradient(100deg, rgba(8, 13, 24, 0.9), rgba(8, 13, 24, 0.6) 75%, transparent);
     border-left: 5px solid var(--agdrift-gold);
-    animation: agdrift-slide 0.6s 0.2s both cubic-bezier(0.2, 0.8, 0.2, 1);
+    /* Waits for the loading page to fade out (0.5 s), so that the two never lie over each other. */
+    animation: agdrift-slide 0.6s 0.5s both cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .agdrift-flyin-name { margin: 0; font: 600 italic clamp(34px, 7vh, 66px)/1 var(--agdrift-display); text-transform: uppercase; }
 .agdrift-flyin-meta { margin: 6px 0 0; font: 600 18px/1.2 var(--agdrift-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--agdrift-ice); }
@@ -1094,6 +1095,7 @@
     text-transform: uppercase;
     color: #dbe7fa;
     text-shadow: 0 2px 6px #000;
+    animation: agdrift-fade 0.4s 0.55s both;
 }
 
 /* ---- results --------------------------------------------------------------- */
@@ -1186,13 +1188,13 @@
         display: block;
         position: absolute;
         left: calc(100cqw - 32px);
-        bottom: 28px;
-        width: clamp(224px, 24cqw, 340px);
+        bottom: 20px;
+        width: clamp(200px, 17cqw, 240px);
         margin: 0;
         padding: 9px 9px 14px;
         transform: translateX(-100%) rotate(3deg);
     }
-    .agdrift-results > .agdrift-photo figcaption span { font-size: 18px; }
+    .agdrift-results > .agdrift-photo figcaption span { font-size: 15px; }
 }
 @container (max-width: 659px) {
     .agdrift-root > .agdrift-photo figcaption { display: none; }
@@ -1290,11 +1292,11 @@
 .agdrift-row-p .agdrift-row-time { width: 108px; padding-right: 14px; text-align: right; font: 600 17px/1 var(--agdrift-display); letter-spacing: 0.04em; color: #c4d6f0; font-variant-numeric: tabular-nums; }
 
 /* stat tiles, lap and sector times, tricks */
-.agdrift-res-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+.agdrift-res-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
 .agdrift-tile { animation: agdrift-fade 0.4s calc(0.55s + var(--i, 0) * 0.11s) both; display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 66px; padding: 8px 12px; background: rgba(255, 255, 255, 0.07); border-left: 3px solid var(--agdrift-ice); }
 .agdrift-tile-value { font: 600 28px/1 var(--agdrift-display); letter-spacing: 0.03em; color: #fff; font-variant-numeric: tabular-nums; }
 .agdrift-tile-value.is-text { font-size: 18px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--agdrift-dim); }
-.agdrift-tile-label { font: 600 14px/1.1 var(--agdrift-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--agdrift-dim); }
+.agdrift-tile-label { overflow-wrap: anywhere; hyphens: auto; font: 600 14px/1.1 var(--agdrift-display); letter-spacing: 0.07em; text-transform: uppercase; color: var(--agdrift-dim); }
 .agdrift-times { display: grid; gap: 8px; }
 .agdrift-time-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .agdrift-time-label { flex: none; min-width: 84px; font: 600 15px/1 var(--agdrift-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--agdrift-gold); }

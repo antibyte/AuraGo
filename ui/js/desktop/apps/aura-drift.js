@@ -102,7 +102,6 @@
         const hud = AD.createHud(hudCanvas, labels, t);
         const audio = AD.createAudio(settings);
         /* Short sounds of the menus (hall lamps, fireworks): silent while the audio bank has no such call. */
-        const cue = name => { if (AD.audioCue) AD.audioCue(name); };
         /* The voice commentary is optional: without the module the radio stays text. */
         const voice = typeof AD.createVoiceCommentary === 'function'
             ? AD.createVoiceCommentary({ audio: audio, enabled: settings.voice !== false }) : null;
@@ -144,7 +143,7 @@
         }
         let quality = applyQuality();
         /* The garage the menu shows; kept so a renderer swap can restore it. */
-        let showSpec = { carId: settings.car, livery: settings.livery, biomeId: 'alpine', podium: null, frame: 1, onCue: cue };
+        let showSpec = { carId: settings.car, livery: settings.livery, biomeId: 'alpine', podium: null, frame: 1 };
         function showcaseNow(spec) {
             if (spec) showSpec = Object.assign({}, showSpec, spec);
             renderer.setShowcase(showSpec);
@@ -250,7 +249,6 @@
                 startRace(currentConfig, { intro: true });
             },
             onUi(kind) { audio.ui(kind); },
-            onCue: cue,
             onCancel() { showMenu(); },
             /* Garage selection: the live 3D showcase follows car, livery and the track's biome. */
             onShowcase(spec) {

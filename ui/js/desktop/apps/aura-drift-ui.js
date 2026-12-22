@@ -703,7 +703,7 @@
                     const place = result.dnf || !info.field || info.field < 2 ? 0 : result.position;
                     celebration.start({
                         podium: place >= 1 && place <= 3 || result.medal === 'gold' || !!info.record,
-                        reduced: reduced(), onCue: callbacks.onCue
+                        reduced: reduced()
                     });
                 }
                 const said = resultBody.dataset.say || '';

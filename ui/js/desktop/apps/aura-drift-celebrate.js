@@ -2,7 +2,7 @@
  * place, drifting light motes otherwise. A 2D canvas between the 3D view and the panels, so it
  * works in both renderers and never covers the text.
  *
- * AD.createCelebration(root) -> { start({ podium, reduced, onCue }), stop(), dispose() }
+ * AD.createCelebration(root) -> { start({ podium, reduced }), stop(), dispose() }
  * Reduced motion: one still picture, nothing moves or flashes. The particles live in fixed
  * arrays: a frame allocates nothing. */
 (function () {
@@ -26,7 +26,7 @@
         const mote = new Float32Array(MOTES * 8);
         const sparkColour = new Uint8Array(SPARKS);
         let raf = 0, last = 0, time = 0, nextBurst = 0, bursts = 0, sparkAt = 0;
-        let w = 1, h = 1, left = 0, podium = false, cue = null;
+        let w = 1, h = 1, left = 0, podium = false;
 
         function size() {
             const rect = root.getBoundingClientRect();
@@ -66,7 +66,6 @@
                 sparkColour[n] = i % 5 === 0 ? 2 : colour;
             }
             bursts++;
-            if (cue) cue('firework.burst');
         }
 
         function drawConfetti(dt) {
@@ -164,7 +163,6 @@
                 canvas.hidden = false;
                 size();
                 podium = !!o.podium;
-                cue = o.onCue || null;
                 time = 0; bursts = 0; nextBurst = 0.35; sparkAt = 0;
                 spark.fill(0); conf.fill(0);
                 for (let i = 0; i < MOTES; i++) {
@@ -179,7 +177,6 @@
                     if (podium) drawConfetti(0); else drawMotes(0);
                     return;
                 }
-                if (podium && cue) cue('confetti.pop');
                 last = performance.now();
                 raf = requestAnimationFrame(frame);
             },
