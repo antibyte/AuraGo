@@ -515,13 +515,6 @@
       "sha256": "a889d9b4d900ecc28fa4153938fbd05691d516af1f6dad22ee025663ab748595"
     },
     {
-      "take": "strike-soft-2",
-      "generation": "cnkaq92bhav0rvskeoBO",
-      "model": "eleven_text_to_sound_v3",
-      "prompt": "Golf putter gently tapping a golf ball, soft clean click, close-mic, dry",
-      "sha256": "77835110a98b5e0252c03b7653b2bd18e10bccd7803ddc8125ee67c925189268"
-    },
-    {
       "take": "teleport-1",
       "generation": "F5Rm7ygfsXVvIz7UIJRE",
       "model": "eleven_text_to_sound_v3",
