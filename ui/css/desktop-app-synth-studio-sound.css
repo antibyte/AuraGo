@@ -314,7 +314,7 @@
     .ss-app .ss-preset-item { height: 44px; contain-intrinsic-size: auto 44px; }
     .ss-app .ss-preset-act { width: 44px; height: 44px; opacity: 1; }
     .ss-app .ss-sound-rail .ss-rail-item { height: 48px; }
-    .ss-app .ss-piano-keys { min-width: 960px; }
+    .ss-app .ss-piano-keys { min-width: 990px; }
     .ss-app .ss-piano { overflow-x: auto; }
     .ss-app .ss-sound-body { grid-template-columns: 268px minmax(0, 1fr); }
     .ss-app .ss-inspector { grid-template-rows: max-content max-content max-content 150px; align-content: start; }
