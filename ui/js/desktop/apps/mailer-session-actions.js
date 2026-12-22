@@ -66,5 +66,25 @@
         });
     }
 
-    window.MailerSessionActions = { beforeClose, register };
+    // The mailbox is unsaved while a change still waits for its undo window or is on its way.
+    function registerMailbox(ctx, windowId, inst) {
+        // Closing sends what waits; a slow server does not hold the window open.
+        const send = () => Promise.race([inst.queue.finish(), new Promise(resolve => setTimeout(resolve, 2000))]);
+        ctx.setWindowBeforeClose?.(windowId, async () => {
+            await inst.inline.saveAll();
+            await send();
+            return true;
+        });
+        ctx.registerSessionAction?.(windowId, {
+            inspect: () => ({ dirty: inst.queue.isDirty(), revision: 'mailbox', label: t(ctx, 'title') }),
+            decide: snapshot => ctx.decideSessionAction?.({ title: snapshot.title, label: snapshot.label, dirty: snapshot.dirty }),
+            save: async expected => {
+                if (inst.disposed) return false;
+                await send();
+                return inst.queue.isDirty() ? false : { revision: expected };
+            }
+        });
+    }
+
+    window.MailerSessionActions = { beforeClose, register, registerMailbox };
 })();

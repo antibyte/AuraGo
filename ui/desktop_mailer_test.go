@@ -113,44 +113,45 @@ func TestDesktopMailerResponsiveAndReaderContracts(t *testing.T) {
 		"inst.mailerRoot.classList.add('has-active-reader')",
 		"inst.mailerRoot.classList.remove('has-active-reader')",
 		"inst.api.read(threadId, true)",
-		"canThreadCapability(inst, listThread, 'read_state')",
-		"catch (_) { setStatus(inst, t(inst.ctx, 'action_failed'), true); }",
-		"selectedHasCapability(inst, capability)",
-		"canThreadCapability(inst, thread, 'archive')",
-		"canThreadCapability(inst, thread, 'trash')",
-		"canThreadCapability(inst, thread, 'restore')",
-		"canThreadCapability(inst, thread, 'labels_write')",
-		"canThreadCapability(inst, item, 'star')",
-		"canThreadCapability(inst, thread, 'send')",
+		"canThreadCapability(inst, item, 'read_state')",
+		"notice(inst, t(inst.ctx, 'action_failed'), { error: true })",
+		"can: (item, capability) => canThreadCapability(inst, item, capability)",
+		"inst.actions.status(id, list)",
+		"inst.app.can(item, 'star')",
+		"can('send')",
+		"can('labels_write')",
 		"draft?.account_id || thread?.account_id || options.accountId || inst.accountId",
-		"reply_remote_id: account?.source === 'agentmail' && ['reply', 'reply_all'].includes(options.replyType) ? last.remote_id || '' : ''",
+		"reply_remote_id: account?.source === 'agentmail' && ['reply', 'reply_all'].includes(replyType) ? last.remote_id || '' : ''",
 		"if (!draft && !thread)",
 		"const account = preferred || inst.state.accounts.find(item => canThreadCapability(inst, { account_id: item.id }, 'send'))",
 		"!account.disabled",
 		"account.protocol === 'imap'",
 		"params.cursor = inst.nextCursor",
 		"result?.next_cursor",
-		"more.hidden = !inst.nextCursor",
+		"more.hidden = !next || inst.loading",
 		"vd-mailer-thread-account",
-		"threadIdentity(inst, item)",
-		"readerActionButton(inst, 'reply', 'reply', iconSVG('reply'), false, true)",
+		"inst.app.identity(item)",
 		"vd-mailer-reader-action-group",
 		"vd-mailer-participant-chip",
 		"participants_count",
 		"params.remote = 'true'",
-		"inst.remoteSearch = !inst.remoteSearch",
+		"inst.app.search({ remote: !inst.remoteSearch })",
 		"message.html_skipped",
 		"message_unavailable",
 		"providerSearchFolder(inst)",
 		"outboxHasMore = !!result?.has_more && !!inst.outboxCursor",
-		"inst.api.outbox(Object.assign({ limit: 50 }, append && inst.outboxCursor ? { cursor: inst.outboxCursor } : {}))",
-		"loadRuleRuns(inst, threadId, thread.messages || [])",
-		"change.type === 'account_sync'",
-		"change.type === 'rule_run'",
-		"loadInlineImages(inst, message, inst.readerAbort.signal)",
-		"frame && result.images.size > 0",
+		"const cursor = append && inst.outboxCursor ? { cursor: inst.outboxCursor } : {};",
+		"inst.reader.loadRuns(threadId, messages)",
+		"type === 'account_sync'",
+		"type === 'rule_run'",
+		"loadInlineImages(card, message)",
+		"card.frame?.setImages(images)",
 		"image/png", "image/jpeg", "image/gif", "image/webp",
 		"URL.revokeObjectURL(url)",
+		"window.MailerQueue = {",
+		"keepalive: true",
+		"flushUnload",
+		"'allow-same-origin allow-popups allow-popups-to-escape-sandbox'",
 	} {
 		if !strings.Contains(app, marker) {
 			t.Fatalf("desktop Mailer is missing behavior marker %q", marker)
@@ -164,6 +165,14 @@ func TestDesktopMailerResponsiveAndReaderContracts(t *testing.T) {
 	}
 	if strings.Contains(app, "(item.participants || []).slice(0, 2).join") {
 		t.Fatal("the message list must not derive the sender from the participant list")
+	}
+	if regexp.MustCompile(`sandbox[^\n]*allow-scripts`).MatchString(app) {
+		t.Fatal("no Mailer frame may run scripts")
+	}
+	for _, part := range []string{"rail", "list", "palette", "reader"} {
+		if strings.Contains(readDesktopAssetText(t, "js/desktop/apps/mailer-"+part+".js"), "<select") {
+			t.Fatalf("Mailer %s must use popover menus instead of native selects", part)
+		}
 	}
 	compose := readMailerSources(t, "js/desktop/apps/mailer-compose*.js")
 	for _, marker := range []string{
@@ -189,9 +198,6 @@ func TestDesktopMailerResponsiveAndReaderContracts(t *testing.T) {
 		"container-name: mailer;",
 		"@container mailer (max-width: 1099px)",
 		"@container mailer (max-width: 719px)",
-		".vd-mailer-workspace { display: flex; flex-direction: column; position: relative; }",
-		".vd-mailer-folders { flex: 0 0 auto;",
-		".vd-mailer-list-panel { position: relative; flex: 1 1 auto;",
 		".vd-mailer-reader { position: absolute; inset: 0; z-index: 2; display: none;",
 		".vd-mailer.has-active-reader .vd-mailer-folders, .vd-mailer.has-active-reader .vd-mailer-list-panel { display: none; }",
 		"container-name: mailer-compose;",
@@ -201,9 +207,7 @@ func TestDesktopMailerResponsiveAndReaderContracts(t *testing.T) {
 		".vd-mailer-reader-action--icon {",
 		".vd-mailer-participant-chip {",
 		".vd-mailer-reader { display: flex; flex-direction: column;",
-		".vd-mailer-message-stack { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }",
-		".vd-mailer-message-body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 210px;",
-		".vd-mailer-html-wrap iframe { position: absolute; inset: 0;",
+		".vd-mailer-message-stack { display: flex; flex-direction: column;",
 	} {
 		if !strings.Contains(css, marker) {
 			t.Fatalf("desktop Mailer styles are missing responsive/theme marker %q", marker)
@@ -226,34 +230,30 @@ func TestDesktopMailerFeatureContracts(t *testing.T) {
 		t.Fatal("desktop Mailer workflow module must load before its app entry point")
 	}
 	for _, marker := range []string{
-		"window.MailerWorkflow.create({",
+		"window.MailerWorkflow.create(inst)",
 		"inst.workflow.syncDensity(inst)",
 		"inst.workflow.shortcutKey(inst, event)",
 		"inst.workflow.setBusy(inst, true)",
 		"inst.workflow.setBusy(inst, false)",
 		"data-density-toggle",
 		"data-open-shortcuts",
-		"data-snooze-preset",
 		"data-close-shortcuts",
 		`tabindex="-1"`,
 		"inst.mailerRoot.focus({ preventScroll: true })",
-		"pendingFocusThread",
+		"inst.list.focusCursor()",
 	} {
 		if !strings.Contains(app, marker) {
 			t.Fatalf("desktop Mailer is missing workflow/polish marker %q", marker)
 		}
 	}
 	for _, marker := range []string{
-		"function shortcutKey(inst, event)",
-		"function shortcutsMarkup(inst)",
-		"function shortcutEscape(inst)",
-		"function syncDensity(inst)",
-		"function snoozePresetDate(kind)",
-		"function setBusy(inst, busy)",
-		"function submitSnooze(inst, presetValue)",
-		`input, textarea, select, [contenteditable="true"], button, a, [data-settings], .vd-mailer-compose`,
-		"window.MailerWorkflow = { create }",
-		"inst.snoozing",
+		"function shortcutKey(_, event)",
+		"function shortcutsMarkup()",
+		"function shortcutEscape()",
+		"function syncDensity()",
+		"function setBusy(_, busy)",
+		"input, textarea, select, [contenteditable=\"true\"], [data-settings], [data-mail-layer], [data-compose-form], .vd-mailer-compose",
+		"window.MailerWorkflow = { create, createHooks, createPainters, readPrefs, writePrefs }",
 	} {
 		if !strings.Contains(workflow, marker) {
 			t.Fatalf("desktop Mailer workflow module is missing marker %q", marker)
@@ -267,7 +267,6 @@ func TestDesktopMailerFeatureContracts(t *testing.T) {
 		`.vd-mailer-shortcuts-card`,
 		`@media (hover: none)`,
 		`@media (prefers-reduced-motion: no-preference)`,
-		`.vd-mailer-snooze-error`,
 	} {
 		if !strings.Contains(css, marker) {
 			t.Fatalf("desktop Mailer styles are missing workflow/polish marker %q", marker)
