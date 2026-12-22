@@ -13,7 +13,8 @@
             if (el.dataset.param) return { id: track()?.id, key: el.dataset.param, value: Number(el.value) };
             if (el.dataset.quickParam) return { id: track()?.id, key: el.dataset.quickParam, value: Number(el.value) };
             if (el.dataset.mixParam) { const parts = el.dataset.mixParam.split(':'); return { id: parts[0], key: parts[1], value: Number(el.value) }; }
-            if (el.dataset.mixVolume) return { id: el.dataset.mixVolume, key: 'volume', value: Number(el.value) };
+            // The mixer's faders travel on its meter scale, not linearly.
+            if (el.dataset.mixVolume) return { id: el.dataset.mixVolume, key: 'volume', value: window.SynthStudioMixer.faderGain(el.value) };
             if (el.dataset.fxParam) { const parts = el.dataset.fxParam.split(':'); return { id: track()?.id, fxIndex: Number(parts[0]), fxKey: parts[1], value: Number(el.value) }; }
             if (el.dataset.trackVolume) return { id: el.dataset.trackVolume, key: 'volume', value: Number(el.value) };
             return null;

@@ -212,14 +212,7 @@
 .ss-app .ss-dock .ss-quick-knob > span { font: 600 10.5px/12px var(--ss-eng-font); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; color: var(--ss-ink-soft); }
 .ss-app .ss-dock .ss-quick-knob output { font: 500 11px/14px var(--ss-mono-font); font-variant-numeric: tabular-nums; }
 .ss-app .ss-dock .ss-quick-actions { display: flex; flex-direction: column; gap: 8px; margin: 0; }
-.ss-app .ss-dock .ss-channel { flex: 1; display: flex; justify-content: flex-start; min-height: 0; padding: 10px 16px; overflow: auto; background: var(--ss-sheen), var(--ss-plate); }
 
-.ss-app .ss-dock .ss-channel .ss-mix-strip { flex: none; flex-direction: row; flex-wrap: wrap; align-items: center; align-content: flex-start; justify-content: flex-start; gap: 16px; width: 100%; height: max-content; }
-.ss-app .ss-dock .ss-channel :is(.ss-mix-knobs, .ss-mix-sends) { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; width: auto; }
-.ss-app .ss-dock .ss-channel .ss-mix-title { align-items: flex-start; width: 160px; text-align: left; }
-.ss-app .ss-dock .ss-channel .ss-mix-fader { flex: 0 0 auto; }
-.ss-app .ss-dock .ss-channel .ss-mix-ms { width: auto; }
-.ss-app .ss-dock .ss-channel .ss-mix-ms button { flex: 0 0 auto; }
 
 /* ================================================================== drawers: library (left), master and MIDI (right) */
 .ss-app .ss-library {

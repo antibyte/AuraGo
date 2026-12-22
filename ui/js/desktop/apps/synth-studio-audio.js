@@ -503,6 +503,8 @@
     }
 
     function stereo() { return masterTap?.read() || SILENCE; }
+    // Gain reduction of the master compressor in dB (0 or negative).
+    function reduction() { return context?.state === 'running' && mix.masterStrip?.compressor.reduction || 0; }
 
     function updateTracks(project, smooth = true) {
       const info = normalizeProject(project, true);
@@ -1121,7 +1123,7 @@
       return mix.masterStrip.perform ? mix.masterStrip.perform(kind, secondsPerBeat) : false;
     }
 
-    return { unlock, play, stop, currentTick, meter, stereo, trackLevel, spectrum, waveform, performance, setManual, setAutomation, running:()=>!!playback, elapsed:()=>playback?Math.max(0,context.currentTime-playback.transportStart):0, setStopAfter:seconds=>playback?.stopAfter(seconds), clock:()=>ensureContext().currentTime, scheduleNote, noteOn, playBuffer, addController, panic, setVolume, updateTracks, queueProject, pendingChange, dispose };
+    return { unlock, play, stop, currentTick, meter, stereo, trackLevel, reduction, spectrum, waveform, performance, setManual, setAutomation, running:()=>!!playback, elapsed:()=>playback?Math.max(0,context.currentTime-playback.transportStart):0, setStopAfter:seconds=>playback?.stopAfter(seconds), clock:()=>ensureContext().currentTime, scheduleNote, noteOn, playBuffer, addController, panic, setVolume, updateTracks, queueProject, pendingChange, dispose };
   }
 
   function checkRenderBudget(info, events, startTick, endTick, durationSeconds, secPerTick, seedEvents = events) {

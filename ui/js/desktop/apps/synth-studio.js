@@ -143,6 +143,7 @@
                 dock?.setClip(editor?.selection().clipId);
                 sound.render();
                 dock?.render();
+                mixer?.select?.();
                 status();
                 composer?.refresh();
                 stage?.refresh();
