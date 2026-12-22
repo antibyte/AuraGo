@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -155,6 +156,27 @@ func TestCodeStudioGitSearch(t *testing.T) {
 	studioGitWrite(t, dir, "big.txt", strings.Repeat("needle "+strings.Repeat("y", 500)+"\n", codeStudioGitSearchBytes/400))
 	if big := call("q=needle&limit=9999"); len(big.Results) != codeStudioSearchMaxLimit || !big.Truncated {
 		t.Fatalf("big search: %d results, truncated %v", len(big.Results), big.Truncated)
+	}
+}
+
+// The limit of a request reaches both backends; one result more shows that there are others.
+func TestCodeStudioSearchLimitReachesBothBackends(t *testing.T) {
+	for raw, want := range map[string]string{"": "201", "7": "8", "9999": "2001", "-1": "201"} {
+		options, err := codeStudioSearchOptionsFromRequest(httptest.NewRequest(http.MethodGet, "/api/code-studio/search?q=x&limit="+raw, nil))
+		if err != nil || options.Git {
+			t.Fatalf("limit %q: %+v %v", raw, options, err)
+		}
+		local, err := buildCodeStudioSearchCommand(options)
+		if err != nil || !strings.Contains(local[len(local)-1], `"limit":`+want+"}") {
+			t.Fatalf("limit %q: local command %q %v", raw, local, err)
+		}
+		if remote := strings.Join(codeStudioSSHGrepArgs(options, "/d"), " "); !strings.Contains(remote, " -m "+want+" ") {
+			t.Fatalf("limit %q: remote command %q", raw, remote)
+		}
+	}
+	line := codeStudioWorkspaceRoot + "/a.go\x001:x\n"
+	if results, more, err := parseCodeStudioGrepRecords(strings.Repeat(line, 8), 7); err != nil || len(results) != 7 || !more {
+		t.Fatalf("%d results, more %v, %v", len(results), more, err)
 	}
 }
 
