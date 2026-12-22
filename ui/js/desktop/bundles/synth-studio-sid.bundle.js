@@ -722,45 +722,63 @@
       const ac = new AbortController(), sig = ac.signal;
       v.signal.addEventListener('abort', () => ac.abort(), { once: true });
       let edit = false, disposed = false, midi = null, midiOn = false, lastSnap = null, clip = null, drag = null, solo = -1, playSig = '', playLead = -1;
-      let shownRows = -1, rowEls = [], cellEls = [], cursorEl = null, cursorRow = null, blockEls = [], playEls = [];
+      let playMode = '', shownRows = -1, rowEls = [], cellEls = [], cursorEl = null, cursorRow = null, blockEls = [], playEls = [];
       const shownPat = [-1, -1, -1], shown = [null, null, null], voiceOrder = [0, 0, 0], orderHtml = ['', '', ''], gateOn = [false, false, false];
       const held = new Set(), mutes = new Set();
 
-      const key = (action, label, cls) => '<button type="button" class="ss-sd-key' + (cls ? ' ' + cls : '') + '" data-sd-action="' + action + '">' + esc(tr(label)) + '</button>';
-      const toggle = (action, label, on) => '<button type="button" class="ss-sd-key ss-sd-toggle" data-sd-action="' + action + '" aria-pressed="' + on + '"><span class="ss-sd-led" aria-hidden="true"></span>' + esc(tr(label)) + '</button>';
-      const mini = (attr, text, label) => '<button type="button" class="ss-sd-mini" ' + attr + ' aria-label="' + esc(tr(label)) + '" title="' + esc(tr(label)) + '">' + text + '</button>';
-      const field = (label, inner, cls) => '<label class="ss-sd-field' + (cls ? ' ' + cls : '') + '"><span class="ss-sd-sil">' + esc(tr(label)) + '</span>' + inner + '</label>';
-      const check = (attr, label) => '<label class="ss-sd-check"><input type="checkbox" ' + attr + '><span>' + esc(tr(label)) + '</span></label>';
-      const hexInput = (attr, width) => '<input type="text" class="ss-sd-hex" ' + attr + ' maxlength="' + width + '" size="' + width + '" spellcheck="false" autocomplete="off">';
-      const lcd = VOICES.map(vo => '<span class="ss-sd-lcd-v"><i>' + (vo + 1) + '</i><b data-sd-pos="' + vo + '">00 00 00</b></span>').join('');
-      const cols = VOICES.map(vo => '<div class="ss-sd-ocol"><span class="ss-sd-sil">' + esc(fmt('sd_voice_n', { n: vo + 1 })) + '</span>' +
+      const icon = (name, size) => (v.icon ? v.icon(name, size) : '');
+      const titled = (text, note) => ' title="' + esc(note ? text + ' (' + note + ')' : text) + '" aria-label="' + esc(text) + '"';
+      const tkey = (action, label, symbol, cls, note) => '<button type="button" class="ss-key ' + cls + '" data-sd-action="' + action + '"' + titled(tr(label), note) + '>' + icon(symbol, 20) + '</button>';
+      const iconKey = (attr, label, symbol, note) => '<button type="button" class="ss-key is-small is-icon" ' + attr + titled(tr(label), note) + '>' + icon(symbol) + '</button>';
+      const action = (id, label, symbol, note) => iconKey('data-sd-action="' + id + '"', label, symbol, note);
+      const orderKey = (op, label, symbol) => iconKey('data-sd-order-op="' + op + '"', label, symbol);
+      const cap = label => '<span class="ss-lcd-cap">' + esc(tr(label)) + '</span>';
+      const eng = label => '<span class="ss-eng">' + esc(tr(label)) + '</span>';
+      const toggle = (id, label, on) => '<button type="button" class="ss-sd-lcdtoggle" data-sd-action="' + id + '" aria-pressed="' + on + '"' + titled(tr(label)) + '>' + esc(tr(label)) + '</button>';
+      const field = (label, inner) => '<label class="ss-sd-field">' + eng(label) + inner + '</label>';
+      const check = (attr, label) => '<label class="ss-key is-small ss-check ss-sd-check"><input type="checkbox" ' + attr + '><i class="ss-led" data-tone="green" aria-hidden="true"></i><span>' + esc(tr(label)) + '</span></label>';
+      const hexInput = (attr, width) => '<input type="text" class="ss-field ss-sd-hex" ' + attr + ' maxlength="' + width + '" size="' + width + '" spellcheck="false" autocomplete="off">';
+      const choice = (attr, label, pairs) => '<span class="ss-sd-group" title="' + esc(tr(label)) + '"><span class="ss-seg" role="group" ' + attr + ' aria-label="' + esc(tr(label)) + '">' +
+          pairs.map(p => '<button type="button" data-value="' + p[0] + '" aria-pressed="false">' + p[1] + '</button>').join('') + '</span></span>';
+      const pane = (name, label) => '<button type="button" data-sd-pane="' + name + '" aria-pressed="' + (name === 'grid') + '">' + esc(tr(label)) + '</button>';
+      const lcd = VOICES.map(vo => '<div class="ss-lcd-cell ss-sd-cellpos"><span class="ss-lcd-cap">' + esc(fmt('sd_voice_n', { n: vo + 1 })) + '</span><output data-sd-pos="' + vo + '">00 00 00</output></div>').join('');
+      const cols = VOICES.map(vo => '<div class="ss-sd-ocol"><span class="ss-sd-oname" aria-hidden="true">' + (vo + 1) + '</span>' +
           '<ol class="ss-sd-olist" data-sd-orders="' + vo + '" aria-label="' + esc(fmt('sd_voice_n', { n: vo + 1 })) + '"></ol></div>').join('');
-      container.innerHTML = '<div class="ss-sd-editor">' +
-          '<div class="ss-sd-transport" role="toolbar" aria-label="' + esc(tr('sd_transport')) + '">' +
-              '<div class="ss-sd-group">' + key('play-song', 'sd_song_play', 'is-primary') + key('play-pattern', 'sd_pattern_play') + key('play-cursor', 'sd_cursor_play') + key('stop', 'sd_stop') +
-                  '<button type="button" class="ss-sd-key ss-sd-rec" data-sd-action="record" aria-pressed="false" title="' + esc(tr('sd_record_hint')) + '"><span class="ss-sd-led" aria-hidden="true"></span>' + esc(tr('sd_edit_mode')) + '</button></div>' +
-              '<div class="ss-sd-group">' + field('sd_subtune', '<select data-sd-subtune></select>') +
-                  mini('data-sd-action="subtune-add"', '+', 'sd_subtune_add') + mini('data-sd-action="subtune-remove"', '-', 'sd_subtune_remove') + '</div>' +
-              '<div class="ss-sd-lcd" title="' + esc(tr('sd_pos') + ' / ' + tr('sd_pat') + ' / ' + tr('sd_row')) + '">' + lcd + '</div>' +
-              '<div class="ss-sd-group">' + field('sd_tempo', '<input type="number" data-sd-tempo min="3" max="127" step="1" inputmode="numeric">') +
-                  field('sd_step', '<input type="number" data-sd-step min="0" max="16" step="1" inputmode="numeric">') + '</div>' +
-              '<div class="ss-sd-group"><span class="ss-sd-sil">' + esc(tr('sd_octave')) + '</span>' + mini('data-sd-action="octave-down"', '-', 'sd_octave_down') +
-                  '<output class="ss-sd-out" data-sd-octave>' + prefs.octave + '</output>' + mini('data-sd-action="octave-up"', '+', 'sd_octave_up') + '</div>' +
-              field('sd_cur_instr', hexInput('data-sd-curinstr', 2)) +
-              field('sd_clock', '<select data-sd-clock><option value="1">PAL</option><option value="2">NTSC</option></select>') +
-              field('sd_model', '<select data-sd-model><option value="1">6581</option><option value="2">8580</option></select>') +
-              field('sd_volume', '<input type="range" data-ss-kind="knob" data-sd-volume min="0" max="100" step="1" value="' + prefs.volume + '" data-ss-default="80">', 'ss-sd-knob') +
-              '<div class="ss-sd-group">' + toggle('follow', 'sd_follow', prefs.follow) + toggle('midi', 'sd_midi', false) + key('undo', 'sd_undo') + key('redo', 'sd_redo') + key('settings', 'sd_settings') + '</div>' +
+      container.innerHTML = '<div class="ss-sd-editor" data-sd-showpane="grid">' +
+          '<div class="ss-dev-console ss-sd-console" role="toolbar" aria-label="' + esc(tr('sd_transport')) + '">' +
+              '<div class="ss-sd-tbtns">' + tkey('play-song', 'sd_song_play', 'play', 'is-primary ss-sd-play', 'F1') + tkey('play-pattern', 'sd_pattern_play', 'loop', 'ss-sd-tkey') +
+                  tkey('play-cursor', 'sd_cursor_play', 'pointer', 'ss-sd-tkey') + tkey('stop', 'sd_stop', 'stop', 'ss-sd-tkey') +
+                  '<button type="button" class="ss-key is-danger ss-sd-tkey ss-sd-rec" data-sd-action="record" aria-pressed="false" title="' + esc(tr('sd_record_hint')) + '" aria-label="' + esc(tr('sd_edit_mode')) + '">' + icon('record', 20) + '</button></div>' +
+              '<div class="ss-display ss-glass ss-sd-display" title="' + esc(tr('sd_pos') + ' / ' + tr('sd_pat') + ' / ' + tr('sd_row')) + '">' + lcd +
+                  '<label class="ss-lcd-cell ss-sd-cellnum">' + cap('sd_subtune') + '<select data-sd-subtune></select></label>' +
+                  '<label class="ss-lcd-cell ss-sd-cellnum">' + cap('sd_tempo') + '<input type="number" data-sd-tempo min="3" max="127" step="1" inputmode="numeric"></label>' +
+                  '<div class="ss-lcd-cell ss-sd-celltoggles">' + toggle('follow', 'sd_follow', !!prefs.follow) + toggle('midi', 'sd_midi', false) + '</div>' +
+              '</div>' +
+          '</div>' +
+          '<div class="ss-sd-tools" role="toolbar" aria-label="' + esc(tr('tk_tools_bar')) + '">' +
+              '<span class="ss-sd-group">' + action('undo', 'sd_undo', 'undo', 'Ctrl+Z') + action('redo', 'sd_redo', 'redo', 'Ctrl+Y') + action('settings', 'sd_settings', 'settings') + '</span>' +
+              '<span class="ss-sd-group">' + eng('sd_octave') + action('octave-down', 'sd_octave_down', 'minus') +
+                  '<output class="ss-lcd ss-sd-out" data-sd-octave>' + prefs.octave + '</output>' + action('octave-up', 'sd_octave_up', 'plus') + '</span>' +
+              '<label class="ss-sd-group">' + eng('sd_step') + '<input class="ss-lcd ss-sd-num" type="number" data-sd-step min="0" max="16" step="1" inputmode="numeric"></label>' +
+              '<label class="ss-sd-group">' + eng('sd_cur_instr') + '<input class="ss-lcd ss-sd-num" type="text" data-sd-curinstr maxlength="2" spellcheck="false" autocomplete="off"></label>' +
+              choice('data-sd-model', 'sd_model', [[1, '6581'], [2, '8580']]) + choice('data-sd-clock', 'sd_clock', [[1, 'PAL'], [2, 'NTSC']]) +
+              '<label class="ss-sd-group ss-sd-fader">' + eng('sd_volume') + '<input type="range" data-ss-kind="hfader" data-sd-volume min="0" max="100" step="1" value="' + prefs.volume + '" data-ss-default="80"><output class="ss-val" data-sd-volume-out>' + prefs.volume + '</output></label>' +
+              '<span class="ss-seg ss-sd-panes" role="group" aria-label="' + esc(tr('sd_view')) + '">' + pane('grid', 'sd_pattern') + pane('orders', 'sd_orders') + pane('instr', 'sd_ins_title') + '</span>' +
+              '<span class="ss-sd-drawerslot" data-sd-drawerslot></span>' +
           '</div>' +
           '<div class="ss-sd-body">' +
-              '<aside class="ss-sd-plate ss-sd-orders" aria-label="' + esc(tr('sd_orders')) + '"><h3 class="ss-sd-title">' + esc(tr('sd_orders')) + '</h3>' +
-                  '<div class="ss-sd-order-tools">' + mini('data-sd-order-op="insert"', 'INS', 'sd_order_insert') + mini('data-sd-order-op="delete"', 'DEL', 'sd_order_delete') +
-                      mini('data-sd-order-op="duplicate"', 'DUP', 'sd_order_duplicate') + mini('data-sd-order-op="loop"', 'RST', 'sd_order_loop') +
-                      mini('data-sd-order-op="transpose"', '+/-', 'sd_order_transpose') + mini('data-sd-order-op="repeat"', 'R', 'sd_order_repeat') +
-                      mini('data-sd-order-op="down"', '&lt;', 'sd_order_down') + mini('data-sd-order-op="up"', '&gt;', 'sd_order_up') + '</div>' +
+              '<aside class="ss-sd-orders" aria-label="' + esc(tr('sd_orders')) + '"><div class="ss-plate ss-sd-plate"><div class="ss-plate-head"><h3>' + esc(tr('sd_orders')) + '</h3></div>' +
+                  '<div class="ss-sd-ocols">' + cols + '</div>' +
+                  '<div class="ss-sd-order-tools">' + orderKey('insert', 'sd_order_insert', 'plus') + orderKey('delete', 'sd_order_delete', 'trash') +
+                      orderKey('duplicate', 'sd_order_duplicate', 'duplicate') + orderKey('loop', 'sd_order_loop', 'loop') +
+                      orderKey('down', 'sd_order_down', 'chevron-down') + orderKey('up', 'sd_order_up', 'chevron-up') +
+                      iconKey('data-sd-order-more', 'sd_order_more', 'more') +
+                      '<div class="ss-menu ss-sd-ordermenu" data-sd-ordermenu role="menu" aria-label="' + esc(tr('sd_order_more')) + '">' +
+                          '<button type="button" role="menuitem" data-sd-order-op="transpose">' + icon('transpose') + '<span>' + esc(tr('sd_order_transpose')) + '</span></button>' +
+                          '<button type="button" role="menuitem" data-sd-order-op="repeat">' + icon('loop') + '<span>' + esc(tr('sd_order_repeat')) + '</span></button></div></div>' +
                   '<div class="ss-sd-order-edit">' + field('sd_order_value', hexInput('data-sd-order-value', 3)) +
-                      field('sd_rows', '<input type="number" data-sd-prows min="1" max="128" step="1" inputmode="numeric">') + '</div>' +
-                  '<div class="ss-sd-ocols">' + cols + '</div></aside>' +
+                      field('sd_rows', '<input class="ss-field ss-sd-hex" type="number" data-sd-prows min="1" max="128" step="1" inputmode="numeric">') + '</div>' +
+              '</div></aside>' +
               '<section class="ss-sd-gridwrap" data-sd-gridwrap><div class="ss-sd-gridhead" data-sd-gridhead></div>' +
                   '<div class="ss-sd-grid" data-sd-grid tabindex="0" role="grid" aria-label="' + esc(tr('sd_pattern')) + '"></div></section>' +
               '<aside class="ss-sd-side" data-sd-side></aside>' +
@@ -768,7 +786,7 @@
       const $ = s => container.querySelector(s);
       const root = $('.ss-sd-editor'), grid = $('[data-sd-grid]'), head = $('[data-sd-gridhead]'), wrap = $('[data-sd-gridwrap]');
       const subtuneEl = $('[data-sd-subtune]'), tempoEl = $('[data-sd-tempo]'), stepEl = $('[data-sd-step]'), octaveEl = $('[data-sd-octave]'), instrEl = $('[data-sd-curinstr]');
-      const clockEl = $('[data-sd-clock]'), modelEl = $('[data-sd-model]'), valueEl = $('[data-sd-order-value]'), rowsEl = $('[data-sd-prows]');
+      const clockEl = $('[data-sd-clock]'), modelEl = $('[data-sd-model]'), volumeOut = $('[data-sd-volume-out]'), valueEl = $('[data-sd-order-value]'), rowsEl = $('[data-sd-prows]');
       const posEls = VOICES.map(vo => $('[data-sd-pos="' + vo + '"]')), ordersEl = VOICES.map(vo => $('[data-sd-orders="' + vo + '"]'));
       const btn = action => container.querySelector('[data-sd-action="' + action + '"]');
       const song = () => v.editor().song;
@@ -785,11 +803,11 @@
       function buildHead() {
           let hh = '<span class="ss-sd-rownum"></span>';
           for (const vo of VOICES) {
+              const vkey = (attr, text, label, tone) => '<button type="button" class="ss-key is-mini ss-sd-vkey"' + tone + ' ' + attr + ' aria-pressed="false"' + titled(fmt(label, { n: vo + 1 })) + '>' + text + '</button>';
               hh += '<span class="ss-sd-vhead" data-sd-vhead="' + vo + '"><span class="ss-sd-vnum">' + esc(fmt('sd_voice_n', { n: vo + 1 })) + '</span>' +
                   '<span class="ss-sd-vpat" data-sd-vpat="' + vo + '" title="' + esc(tr('sd_pattern')) + '">00</span>' +
-                  '<span class="ss-sd-gate" data-sd-gate="' + vo + '" role="img" aria-label="' + esc(fmt('sd_gate_voice', { n: vo + 1 })) + '"></span>' +
-                  '<button type="button" class="ss-sd-mini" data-sd-mute="' + vo + '" aria-pressed="false" aria-label="' + esc(fmt('sd_mute_voice', { n: vo + 1 })) + '">M</button>' +
-                  '<button type="button" class="ss-sd-mini" data-sd-solo="' + vo + '" aria-pressed="false" aria-label="' + esc(fmt('sd_solo_voice', { n: vo + 1 })) + '">S</button></span>';
+                  vkey('data-sd-mute="' + vo + '"', 'M', 'sd_mute_voice', ' data-tone="amber"') + vkey('data-sd-solo="' + vo + '"', 'S', 'sd_solo_voice', '') +
+                  '<span class="ss-sd-gate" data-sd-gate="' + vo + '" role="img" aria-label="' + esc(fmt('sd_gate_voice', { n: vo + 1 })) + '"></span></span>';
           }
           head.innerHTML = hh;
           gateOn.fill(false);
@@ -936,19 +954,23 @@
           setValue(stepEl, String(prefs.step), force);
           setText(octaveEl, String(prefs.octave));
           setValue(instrEl, K.hex(at.instrument, 2), force);
-          setValue(clockEl, String(st.clock), force);
-          setValue(modelEl, String(st.model), force);
+          for (const b of clockEl.children) b.setAttribute('aria-pressed', String(Number(b.dataset.value) === st.clock));
+          for (const b of modelEl.children) b.setAttribute('aria-pressed', String(Number(b.dataset.value) === st.model));
       }
       function paintTransport() {
           const ed = v.editor(), ro = v.readonly();
           root.classList.toggle('is-edit', edit);
           const set = (id, fn) => { const b = btn(id); if (b) fn(b); }; // null after dispose
           set('record', b => { b.setAttribute('aria-pressed', String(edit)); b.disabled = ro; });
+          // The key that started the sound stays lit while it plays.
+          if (!playing()) playMode = '';
+          else if (!playMode) playMode = 'play-song';
+          for (const id of ['play-song', 'play-pattern', 'play-cursor']) set(id, b => b.setAttribute('aria-pressed', String(playMode === id)));
           set('follow', b => b.setAttribute('aria-pressed', String(!!prefs.follow)));
           set('midi', b => b.setAttribute('aria-pressed', String(midiOn)));
           set('undo', b => { b.disabled = ro || !ed.canUndo(); });
           set('redo', b => { b.disabled = ro || !ed.canRedo(); });
-          container.querySelectorAll('[data-sd-order-op]').forEach(b => { b.disabled = ro; });
+          container.querySelectorAll('[data-sd-order-op], [data-sd-order-more]').forEach(b => { b.disabled = ro; });
       }
       function render() { paintGrid(); renderOrders(); paintSubtunes(); paintSettings(true); paintTransport(); paintLcd(); applyMutes(); }
 
@@ -975,9 +997,10 @@
           v.beforePlay();
           try { fn(live, sel()); } catch (err) { console.error(err); }
       }
-      const playSong = () => withLive((live, at) => live.playSong(at.subtune, -1, 0));
-      const playPattern = () => withLive((live, at) => live.playPatterns(at.subtune, at.patterns.slice(), 0));
-      const playCursor = () => withLive((live, at) => live.playSong(at.subtune, at.order, at.row));
+      const start = (mode, fn) => withLive((live, at) => { fn(live, at); playMode = mode; paintTransport(); });
+      const playSong = () => start('play-song', (live, at) => live.playSong(at.subtune, -1, 0));
+      const playPattern = () => start('play-pattern', (live, at) => live.playPatterns(at.subtune, at.patterns.slice(), 0));
+      const playCursor = () => start('play-cursor', (live, at) => live.playSong(at.subtune, at.order, at.row));
       function stop() { const live = v.live('editor'); if (live) { try { live.stop(); } catch (_) { /* closed */ } } releaseAll(); }
       function jam(id, note) {
           const live = editLive();
@@ -1190,16 +1213,17 @@
 
       // ---- song settings popover (names, playback controls, export options) ----
       const pop = document.createElement('div');
-      pop.className = 'ss-sd-popover ss-sd-settings';
+      pop.className = 'ss-menu ss-sd-settings';
       pop.setAttribute('data-sd-popover', '');
       pop.setAttribute('data-sd-settings', '');
       pop.setAttribute('role', 'dialog');
       pop.setAttribute('aria-label', tr('sd_settings'));
-      pop.hidden = true;
       pop.innerHTML = '<fieldset class="ss-sd-fieldset"><legend>' + esc(tr('sd_song')) + '</legend>' +
               field('sd_song_name', '<input type="text" data-sd-song="name" maxlength="31" spellcheck="false">') +
               field('sd_song_author', '<input type="text" data-sd-song="author" maxlength="31" spellcheck="false">') +
               field('sd_song_copyright', '<input type="text" data-sd-song="copyright" maxlength="31" spellcheck="false">') + '</fieldset>' +
+          '<fieldset class="ss-sd-fieldset"><legend>' + esc(tr('sd_subtune')) + '</legend><span class="ss-sd-group">' +
+              action('subtune-add', 'sd_subtune_add', 'plus') + action('subtune-remove', 'sd_subtune_remove', 'minus') + '</span></fieldset>' +
           '<fieldset class="ss-sd-fieldset"><legend>' + esc(tr('sd_playback')) + '</legend>' +
               field('sd_multiplier', '<input type="number" data-sd-set="multiplier" min="0" max="16" step="1" inputmode="numeric">') +
               field('sd_hardrestart', hexInput('data-sd-set="adparam"', 4)) +
@@ -1208,9 +1232,8 @@
           '<fieldset class="ss-sd-fieldset"><legend>' + esc(tr('sd_export_options')) + '</legend>' +
               field('sd_player_addr', hexInput('data-sd-set="playerAddr"', 4)) + field('sd_zero_page', hexInput('data-sd-set="zeroPage"', 2)) +
               POPT.map(p => check('data-sd-popt="' + M.PLAYER_OPTIONS[p[0]] + '"', p[1])).join('') + '</fieldset>';
-      v.root.appendChild(pop);
+      root.appendChild(pop);
       function paintPopover() {
-          if (pop.hidden) return;
           const s = song(), st = v.settings.get(), ro = v.readonly();
           pop.querySelectorAll('[data-sd-song]').forEach(el => { setValue(el, String(s[el.dataset.sdSong] || '')); el.disabled = ro; });
           pop.querySelectorAll('[data-sd-set]').forEach(el => {
@@ -1221,17 +1244,14 @@
           pop.querySelectorAll('[data-sd-popt]').forEach(el => { el.checked = !!(st.playerOptions & Number(el.dataset.sdPopt)); });
           setValue(pop.querySelector('[data-sd-highlight]'), String(prefs.highlight));
       }
-      function toggleSettings(anchor) {
-          pop.hidden = !pop.hidden;
-          if (pop.hidden || !anchor) return;
-          const r = anchor.getBoundingClientRect(), base = v.root.getBoundingClientRect();
-          pop.style.left = Math.max(8, Math.round(Math.min(r.left - base.left, base.width - pop.offsetWidth - 8))) + 'px';
-          pop.style.top = Math.round(r.bottom - base.top + 4) + 'px';
-          paintPopover();
-          const first = pop.querySelector('input, select');
-          if (first) first.focus();
+      // Its keys belong to the editor, so their clicks run through the editor's handler.
+      pop.hidden = true;
+      if (window.SynthStudioShell && window.SynthStudioShell.menu) {
+          window.SynthStudioShell.menu(btn('settings'), pop, { signal: sig, kind: 'dialog', onOpen: paintPopover });
+          window.SynthStudioShell.menu($('[data-sd-order-more]'), $('[data-sd-ordermenu]'), { signal: sig });
       }
       pop.addEventListener('change', e => {
+          e.stopPropagation();
           const t = e.target;
           if (t.matches('[data-sd-song]')) {
               const op = { type: 'names' };
@@ -1256,12 +1276,8 @@
           patch[k] = value;
           v.settings.set(patch);
       }, { signal: sig });
-      document.addEventListener('pointerdown', e => {
-          if (!pop.hidden && !pop.contains(e.target) && !(e.target.closest && e.target.closest('[data-sd-action="settings"]'))) pop.hidden = true;
-      }, { signal: sig });
-
       // ---- events ----
-      function run(id, b) {
+      function run(id) {
           switch (id) {
               case 'play-song': playSong(); break;
               case 'play-pattern': playPattern(); break;
@@ -1274,15 +1290,22 @@
               case 'midi': toggleMidi(); break;
               case 'undo': v.undo(); break;
               case 'redo': v.redo(); break;
-              case 'settings': toggleSettings(b); break;
               case 'subtune-add': addSubtune(); break;
               case 'subtune-remove': removeSubtune(); break;
               default: break;
           }
       }
       container.addEventListener('click', e => {
+          const set = e.target.closest('[data-sd-clock] > button, [data-sd-model] > button');
+          if (set) { v.settings.set({ [set.parentElement.hasAttribute('data-sd-clock') ? 'clock' : 'model']: Number(set.dataset.value) }); return; }
+          const tab = e.target.closest('[data-sd-pane]');
+          if (tab) {
+              root.dataset.sdShowpane = tab.dataset.sdPane;
+              container.querySelectorAll('[data-sd-pane]').forEach(el => el.setAttribute('aria-pressed', String(el === tab)));
+              return;
+          }
           const b = e.target.closest('[data-sd-action]');
-          if (b && container.contains(b)) { if (!b.disabled) run(b.dataset.sdAction, b); return; }
+          if (b && container.contains(b)) { if (!b.disabled) run(b.dataset.sdAction); return; }
           const o = e.target.closest('[data-sd-order]');
           if (o) { pick(+o.dataset.voice, +o.dataset.sdOrder, e.shiftKey); return; }
           const op = e.target.closest('[data-sd-order-op]');
@@ -1298,13 +1321,11 @@
           else if (t === tempoEl) tempoChanged();
           else if (t === stepEl) { const n = Math.round(Number(t.value)); if (Number.isFinite(n)) { prefs.step = clamp(n, 0, 16); savePrefs(); } paintSettings(true); }
           else if (t === instrEl) instrChanged();
-          else if (t === clockEl) v.settings.set({ clock: Number(t.value) === 2 ? 2 : 1 });
-          else if (t === modelEl) v.settings.set({ model: Number(t.value) === 2 ? 2 : 1 });
           else if (t === valueEl) orderValueChanged();
           else if (t === rowsEl) rowsChanged();
       }, { signal: sig });
       container.addEventListener('input', e => {
-          if (e.target.matches('[data-sd-volume]')) { prefs.volume = clamp(Number(e.target.value) | 0, 0, 100); savePrefs(); applyOutput(); }
+          if (e.target.matches('[data-sd-volume]')) { prefs.volume = clamp(Number(e.target.value) | 0, 0, 100); setText(volumeOut, String(prefs.volume)); savePrefs(); applyOutput(); }
       }, { signal: sig });
       grid.addEventListener('pointerdown', e => {
           const f = e.button === 0 && e.target.closest('[data-sd-cell]');
@@ -1342,6 +1363,7 @@
               if (pats.some((p, i) => p !== at.patterns[i]) || voiceOrder[at.voice] !== at.order) v.selection.set({ patterns: pats, order: voiceOrder[at.voice] });
           }
           paintPlay(snap); paintGates(snap); paintLcd();
+          if (!!playMode !== !!snap.playing) paintTransport();
           const nextSig = g ? VOICES.map(vo => (g.voices[vo] ? g.voices[vo].order : -1)).join(',') : '';
           if (nextSig !== playSig) { playSig = nextSig; renderOrders(); }
       });
@@ -1372,8 +1394,7 @@
               disposed = true;
               releaseAll();
               if (midi) { try { midi.dispose(); } catch (_) { /* already closed */ } midi = null; }
-              pop.remove();
-              ac.abort();
+                  ac.abort();
               container.innerHTML = '';
           }
       };
@@ -1413,7 +1434,6 @@
   const ATTACK_MS = [2, 8, 16, 24, 38, 56, 68, 80, 100, 250, 500, 800, 1000, 3000, 5000, 8000];
   const DECAY_MS = [6, 24, 48, 72, 114, 168, 204, 240, 300, 750, 1500, 2400, 3000, 9000, 15000, 24000];
   const FORMAT_CODES = new Set(['unsupported_format', 'truncated', 'bad_value']);
-  const GOTO_GLYPH = String.fromCodePoint(0x2192);
 
   const hex2 = (n) => ((n | 0) & 0xff).toString(16).toUpperCase().padStart(2, '0');
   const baseName = (name) => String(name || '').replace(/^.*[\\/]/, '');
@@ -1577,62 +1597,212 @@
   }
 
   // ---- instrument list and inspector (spec 5.5) -----------------------------------------------------
+  // "Sound" shows the envelope, the waveform, the pulse width and the filter as curves and hardware controls;
+  // "Values" shows the nine bytes of the instrument. Waveform, pulse width and filter live in table rows, so
+  // those controls edit the first matching row of the instrument's table program and name that row.
+  const WAVE_KEYS = [[0x10, 'wave-triangle', 'sd_reg_tri'], [0x20, 'wave-saw', 'sd_reg_saw'], [0x40, 'wave-pulse', 'sd_reg_pulse'], [0x80, 'noise', 'sd_reg_noise']];
+  const MODE_KEYS = [[0x10, 'sd_reg_lp', 'LP'], [0x20, 'sd_reg_bp', 'BP'], [0x40, 'sd_reg_hp', 'HP']];
+  const ADSR_KNOBS = [['a', 'ad', 4, 'A', 'sd_ins_attack'], ['d', 'ad', 0, 'D', 'sd_ins_decay'], ['s', 'sr', 4, 'S', 'sd_ins_sustain'], ['r', 'sr', 0, 'R', 'sd_ins_release']];
+
+  // The first row of the program that starts at ptr whose left and right byte pass the test, or -1.
+  function programRow(tables, t, ptr, test) {
+    if (!ptr) return -1;
+    for (const i of walkTable(tables, t, ptr).rows) if (test(tables[t].left[i], tables[t].right[i])) return i;
+    return -1;
+  }
+  const isWave = (l) => l >= 0x10 && l < 0xe0;
+  const isPulseSet = (l) => l >= 0x80 && l < 0xff;
+  const isFilterSet = (l) => l >= 0x80 && l < 0xff;
+
+  // One period (two for the eye) of the chosen waveforms as a filled, connected line.
+  function waveShape(bit, x, duty, noise) {
+    const p = (x * 2) % 1;
+    if (bit === 0x10) return p < 0.5 ? p * 4 - 1 : 3 - p * 4;
+    if (bit === 0x20) return p * 2 - 1;
+    if (bit === 0x40) return p < duty ? 1 : -1;
+    return noise[Math.floor(x * noise.length) % noise.length];
+  }
+  const NOISE = Array.from({ length: 48 }, (_, i) => ((((i * 73 + 29) % 97) / 48) - 1));
+
+  function canvasFrame(canvas) {
+    const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight), dpr = root.devicePixelRatio || 1;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+    const g = canvas.getContext('2d');
+    if (!g) return null;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    const color = root.getComputedStyle(canvas).color || '#86f3df';
+    g.strokeStyle = color;
+    g.fillStyle = color;
+    g.lineWidth = 1.5;
+    g.lineJoin = 'round';
+    return { g, w, h };
+  }
+
   function createSide(v, side, hub) {
     if (!side || typeof document === 'undefined') return null;
     const { tr, esc, fmt } = v;
+    const icon = (name, size) => (v.icon ? v.icon(name, size) : '');
     const offs = [];
     const keep = (off) => { if (typeof off === 'function') offs.push(off); };
     const life = new AbortController();
     const ls = { signal: life.signal };
-    let listSig = '', warnHtml = '', testing = false, disposed = false, ro = null;
+    let listSig = '', warnHtml = '', testing = false, disposed = false, ro = null, page = 'sound', listSlot = 0;
+
+    const named = (text) => ' title="' + esc(text) + '" aria-label="' + esc(text) + '"';
+    const knob = (name, label, max, short) => '<label class="ss-sd-knob"><span class="ss-eng">' + esc(short || tr(label)) + '</span>'
+      + '<input type="range" data-ss-kind="knob" data-ss-size="s" data-sd-knob="' + name + '" min="0" max="' + max + '" step="1" value="0" aria-label="' + esc(tr(label)) + '">'
+      + '<output class="ss-val" data-sd-knob-out="' + name + '">0</output></label>';
+    const flag = (name, label) => '<label class="ss-key is-small ss-check ss-sd-check"><input type="checkbox" data-sd-ins-flag="' + name + '"><i class="ss-led" data-tone="green" aria-hidden="true"></i><span>' + esc(tr(label)) + '</span></label>';
 
     function template() {
       let list = '';
       for (let n = 1; n <= 63; n++) {
         list += '<li><button type="button" class="ss-sd-ins-item" data-sd-instr="' + n + '" aria-pressed="false">'
-          + '<span class="ss-sd-ins-num">' + hex2(n) + '</span><span class="ss-sd-ins-name"></span></button></li>';
+          + '<span class="ss-sd-ins-num">' + hex2(n) + '</span><span class="ss-sd-ins-name" data-truncate></span></button></li>';
       }
       const hexField = (name) => '<div class="ss-sd-ins-f"><span>' + esc(tr(FIELD_KEYS[name])) + '</span>'
-        + '<input type="text" class="ss-sd-hex" maxlength="3" spellcheck="false" autocomplete="off" aria-label="' + esc(tr(FIELD_KEYS[name]))
+        + '<input type="text" class="ss-field ss-sd-hex" maxlength="3" spellcheck="false" autocomplete="off" aria-label="' + esc(tr(FIELD_KEYS[name]))
         + '" title="' + esc(tr('sd_ins_hex_hint')) + '" data-sd-ins-field="' + name + '">'
         + (TABLES.indexOf(name) >= 0
-          ? '<button type="button" class="ss-sd-ins-goto" data-sd-ins-goto="' + name + '" title="' + esc(tr('sd_ins_goto')) + '" aria-label="' + esc(tr('sd_ins_goto')) + '">' + GOTO_GLYPH + '</button>'
+          ? '<button type="button" class="ss-key is-mini is-icon ss-sd-ins-goto" data-sd-ins-goto="' + name + '"' + named(tr('sd_ins_goto')) + '>' + icon('right', 12) + '</button>'
           : '<span></span>')
         + '</div>';
-      return '<div class="ss-sd-ins-head"><strong>' + esc(tr('sd_ins_title')) + '</strong>'
-        + '<button type="button" class="ss-sd-ins-btn" data-sd-action="ins-load">' + esc(tr('sd_ins_load')) + '</button>'
-        + '<button type="button" class="ss-sd-ins-btn" data-sd-action="ins-save">' + esc(tr('sd_ins_save')) + '</button></div>'
+      const head = (action, label, symbol) => '<button type="button" class="ss-key is-small is-icon" data-sd-action="' + action + '"' + named(tr(label)) + '>' + icon(symbol) + '</button>';
+      const tab = (name, label) => '<button type="button" data-sd-ins-tab="' + name + '" aria-pressed="' + (name === page) + '">' + esc(tr(label)) + '</button>';
+      const group = (label, rowAttr) => '<div class="ss-sd-ins-cap"><span class="ss-eng">' + esc(tr(label)) + '</span><span class="ss-sd-ins-row" ' + rowAttr + '></span></div>';
+      return '<div class="ss-plate-head ss-sd-ins-head"><h3 data-sd-ins-title></h3><span class="ss-sd-group">'
+        + head('ins-load', 'sd_ins_load', 'open') + head('ins-save', 'sd_ins_save', 'save')
+        + '<button type="button" class="ss-key is-small ss-sd-ins-btn" data-sd-ins-test>' + icon('play', 14) + '<span>' + esc(tr('sd_ins_test')) + '</span></button></span></div>'
         + '<ol class="ss-sd-ins-list" aria-label="' + esc(tr('sd_ins_list')) + '">' + list + '</ol>'
+        + '<div class="ss-sd-ins-namerow"><input type="text" class="ss-field" maxlength="15" spellcheck="false" autocomplete="off" aria-label="' + esc(tr('sd_ins_name'))
+        + '" placeholder="' + esc(tr('sd_ins_name')) + '" data-sd-ins-field="name">'
+        + '<span class="ss-seg" role="group" aria-label="' + esc(tr('sd_ins_title')) + '">' + tab('sound', 'sd_ins_sound') + tab('values', 'sd_ins_values') + '</span></div>'
         + '<div class="ss-sd-ins-form" data-sd-ins-form>'
         + '<p class="ss-sd-ins-empty" data-sd-ins-empty hidden>' + esc(tr('sd_ins_none')) + '</p>'
-        + '<div class="ss-sd-ins-title"><strong data-sd-ins-title></strong>'
-        + '<button type="button" class="ss-sd-ins-btn" data-sd-ins-test>' + esc(tr('sd_ins_test')) + '</button></div>'
-        + '<div class="ss-sd-ins-f is-name"><span>' + esc(tr('sd_ins_name')) + '</span>'
-        + '<input type="text" maxlength="15" spellcheck="false" autocomplete="off" aria-label="' + esc(tr('sd_ins_name')) + '" data-sd-ins-field="name"></div>'
+        + '<div class="ss-sd-ins-page" data-sd-ins-page="sound">'
+        + '<div class="ss-sd-curves"><canvas class="ss-sd-wavecurve" data-sd-wavecurve role="img" aria-label="' + esc(tr('sd_reg_wave')) + '"></canvas>'
+        + '<canvas class="ss-sd-adsr" data-sd-adsr role="img" aria-label="' + esc(tr('sd_ins_adsr')) + '"></canvas></div>'
+        + '<div class="ss-sd-knobs">' + ADSR_KNOBS.map((k) => knob(k[0], k[4], 15, k[3])).join('') + '</div>'
+        + group('sd_reg_wave', 'data-sd-waverow')
+        + '<div class="ss-sd-ins-controls"><span class="ss-sd-group">' + WAVE_KEYS.map((w) => '<button type="button" class="ss-key is-small is-icon" data-sd-wavebit="' + w[0] + '" aria-pressed="false"' + named(tr(w[2])) + '>' + icon(w[1]) + '</button>').join('')
+        + '</span>' + knob('pw', 'sd_reg_pw', 4095, 'PW') + '</div>'
+        + group('sd_reg_filter', 'data-sd-filterrow')
+        + '<div class="ss-sd-ins-controls"><span class="ss-sd-group">' + MODE_KEYS.map((m) => '<button type="button" class="ss-key is-small" data-sd-filtermode="' + m[0] + '" aria-pressed="false"' + named(tr(m[1])) + '>' + m[2] + '</button>').join('')
+        + '</span>' + knob('res', 'sd_reg_res', 15, 'RES') + knob('cut', 'sd_reg_cutoff', 255, 'CUT') + '</div>'
+        + '</div>'
+        + '<div class="ss-sd-ins-page" data-sd-ins-page="values" hidden>'
         + '<div class="ss-sd-ins-grid">' + FIELDS.map(hexField).join('') + '</div>'
-        + '<div class="ss-sd-ins-flags">'
-        + '<label><input type="checkbox" data-sd-ins-flag="hr"> ' + esc(tr('sd_ins_no_hr')) + '</label>'
-        + '<label><input type="checkbox" data-sd-ins-flag="gate"> ' + esc(tr('sd_ins_no_gateoff')) + '</label></div>'
-        + '<p class="ss-sd-ins-note" data-sd-ins-fw></p>'
-        + '<canvas class="ss-sd-adsr" data-sd-adsr role="img" aria-label="' + esc(tr('sd_ins_adsr')) + '"></canvas>'
-        + '<p class="ss-sd-ins-note" data-sd-adsr-times></p>'
+        + '<div class="ss-sd-ins-flags">' + flag('hr', 'sd_ins_no_hr') + flag('gate', 'sd_ins_no_gateoff') + '</div>'
+        + '<p class="ss-sd-ins-note" data-sd-ins-fw></p></div>'
         + '<ul class="ss-sd-ins-warn" data-sd-ins-warn></ul>'
         + '</div>';
     }
 
     const box = document.createElement('div');
-    box.className = 'ss-sd-ins';
+    box.className = 'ss-plate ss-sd-plate ss-sd-ins';
     box.setAttribute('data-sd-ins', '');
     box.innerHTML = template();
     side.appendChild(box);
     const q = (sel) => box.querySelector(sel);
     const field = (name) => q('[data-sd-ins-field="' + name + '"]');
     const items = Array.from(box.querySelectorAll('[data-sd-instr]'));
-    const adsr = q('[data-sd-adsr]'), testBtn = q('[data-sd-ins-test]');
+    const adsr = q('[data-sd-adsr]'), wavecurve = q('[data-sd-wavecurve]'), testBtn = q('[data-sd-ins-test]');
     const song = () => { const ed = v.editor(); return ed ? ed.song : null; };
     const slot = () => curSlot(v);
     const current = () => { const s = song(); return s ? s.instruments[slot()] : null; };
     const canEdit = () => !!song() && !v.readonly() && !v.blocked();
+    const setText = (sel, text) => { const el = q(sel); if (el.textContent !== text) el.textContent = text; };
+
+    // The table rows behind the waveform, pulse width and filter controls of one instrument.
+    function rowsFor(s, ins) {
+      const t = s.tables;
+      return {
+        wave: programRow(t, 0, ins.wave, isWave),
+        pulse: programRow(t, 1, ins.pulse, isPulseSet),
+        filter: programRow(t, 2, ins.filter, isFilterSet),
+        cutoff: programRow(t, 2, ins.filter, (l) => l === 0)
+      };
+    }
+    function knobValues(s, ins) {
+      const out = { a: 0, d: 0, s: 0, r: 0, pw: 0, res: 0, cut: 0 };
+      if (!ins) return out;
+      for (const k of ADSR_KNOBS) out[k[0]] = (ins[k[1]] >> k[2]) & 15;
+      const at = rowsFor(s, ins);
+      if (at.pulse >= 0) out.pw = ((s.tables[1].left[at.pulse] & 15) << 8) | s.tables[1].right[at.pulse];
+      if (at.filter >= 0) out.res = s.tables[2].right[at.filter] >> 4;
+      if (at.cutoff >= 0) out.cut = s.tables[2].right[at.cutoff];
+      return out;
+    }
+    // Envelope knobs read in time, the others in their value.
+    function knobText(name, value) {
+      if (name === 's') return value + '/15';
+      if (name === 'a' || name === 'd' || name === 'r') return formatTime((name === 'a' ? ATTACK_MS : DECAY_MS)[value & 15], fmt);
+      return String(value);
+    }
+    function paintSound(s, ins) {
+      const editable = canEdit() && !!ins, at = ins ? rowsFor(s, ins) : { wave: -1, pulse: -1, filter: -1, cutoff: -1 };
+      const values = knobValues(s, ins);
+      const usable = { a: true, d: true, s: true, r: true, pw: at.pulse >= 0, res: at.filter >= 0, cut: at.cutoff >= 0 };
+      for (const el of box.querySelectorAll('[data-sd-knob]')) {
+        const name = el.dataset.sdKnob;
+        el.disabled = !editable || !usable[name];
+        if (el !== document.activeElement && Number(el.value) !== values[name]) el.value = String(values[name]);
+        setText('[data-sd-knob-out="' + name + '"]', usable[name] ? knobText(name, Number(el.value)) : '-');
+      }
+      const left = at.wave >= 0 ? s.tables[0].left[at.wave] : 0;
+      for (const b of box.querySelectorAll('[data-sd-wavebit]')) {
+        b.disabled = !editable || at.wave < 0;
+        b.setAttribute('aria-pressed', String(!!(left & Number(b.dataset.sdWavebit))));
+      }
+      const mode = at.filter >= 0 ? s.tables[2].left[at.filter] : 0;
+      for (const b of box.querySelectorAll('[data-sd-filtermode]')) {
+        b.disabled = !editable || at.filter < 0;
+        b.setAttribute('aria-pressed', String(!!(mode & Number(b.dataset.sdFiltermode))));
+      }
+      setText('[data-sd-waverow]', at.wave >= 0 ? fmt('sd_ins_table_row', { row: hex2(at.wave + 1) }) : tr('sd_ins_no_program'));
+      setText('[data-sd-filterrow]', at.filter >= 0 ? fmt('sd_ins_table_row', { row: hex2(at.filter + 1) }) : tr('sd_ins_no_program'));
+      if (v.sync) v.sync(box);
+      drawWave(left, values.pw);
+      drawAdsr(ins);
+    }
+    function drawWave(left, pw) {
+      const f = canvasFrame(wavecurve);
+      if (!f) return;
+      const { g, w, h } = f, mid = h / 2, amp = h / 2 - 6, duty = pw ? pw / 4095 : 0.5;
+      g.globalAlpha = 0.3;
+      g.fillRect(0, Math.floor(mid), w, 1);
+      for (const [bit] of WAVE_KEYS) {
+        if (!(left & bit)) continue;
+        g.globalAlpha = 1;
+        g.beginPath();
+        g.moveTo(4, mid);
+        const span = w - 8;
+        for (let x = 0; x <= span; x++) g.lineTo(4 + x, mid - waveShape(bit, x / (span + 1), duty, NOISE) * amp);
+        g.lineTo(w - 4, mid);
+        g.stroke();
+        g.globalAlpha = 0.14;
+        g.fill();
+      }
+      g.globalAlpha = 1;
+    }
+    function drawAdsr(ins) {
+      const f = canvasFrame(adsr);
+      if (!f || !ins) return;
+      const { g, w, h } = f;
+      const pts = adsrPoints(ins.ad, ins.sr), total = Math.max(1, pts[pts.length - 1][0]);
+      const pad = 5, x = (ms) => pad + (ms / total) * (w - 2 * pad), y = (lv) => h - pad - lv * (h - 2 * pad);
+      g.beginPath();
+      pts.forEach((p, i) => { if (i) g.lineTo(x(p[0]), y(p[1])); else g.moveTo(x(p[0]), y(p[1])); });
+      g.stroke();
+      g.lineTo(x(total), y(0));
+      g.lineTo(x(0), y(0));
+      g.globalAlpha = 0.16;
+      g.fill();
+      g.globalAlpha = 0.45;
+      g.fillRect(Math.round(x(pts[3][0])), pad, 1, h - 2 * pad);   // gate off
+      g.globalAlpha = 1;
+    }
 
     function refresh() {
       if (disposed) return;
@@ -1641,12 +1811,18 @@
       if (sig !== listSig) {
         listSig = sig;
         items.forEach((b, i) => {
-          const ins = s ? s.instruments[i + 1] : null;
-          b.querySelector('.ss-sd-ins-name').textContent = ins ? ins.name : '';
+          const ins = s ? s.instruments[i + 1] : null, name = b.querySelector('.ss-sd-ins-name');
+          name.textContent = ins ? ins.name : '';
+          name.title = ins ? ins.name : '';
           b.classList.toggle('is-empty', !isUsed(ins));
           b.setAttribute('aria-pressed', String(i + 1 === n));
           b.disabled = !s;
         });
+        if (n !== listSlot && items[n - 1].offsetParent) {
+          listSlot = n;
+          const list = items[0].closest('ol'), row = items[n - 1].parentElement, top = row.offsetTop - list.offsetTop;
+          if (top < list.scrollTop || top + row.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = Math.max(0, top - row.offsetHeight);
+        }
       }
       paintForm(s, n);
     }
@@ -1654,7 +1830,7 @@
       const ins = s ? s.instruments[n] : null, editable = canEdit();
       const st = s ? startTempoInfo(v.model, s, Number(v.selection.get().subtune) | 0) : { tempo: 6, funk: false }, tempo = st.tempo;
       q('[data-sd-ins-empty]').hidden = !!s;
-      q('[data-sd-ins-title]').textContent = fmt('sd_ins_slot', { n: hex2(n) });
+      setText('[data-sd-ins-title]', fmt('sd_ins_slot', { n: hex2(n) }));
       for (const f of FIELDS) {
         const el = field(f), text = ins ? hex2(ins[f]) : '';
         el.disabled = !editable;
@@ -1673,54 +1849,54 @@
       if (testBtn.disabled) stopTest();   // a disabled button gets no pointerup, so a held test note would hang
       q('[data-sd-action="ins-load"]').disabled = !editable;
       q('[data-sd-action="ins-save"]').disabled = !s;
-      q('[data-sd-ins-fw]').textContent = ins ? fwText(ins.firstWave, tr, fmt) : '';
-      const t = ins ? adsrTimes(ins.ad, ins.sr) : null;
-      q('[data-sd-adsr-times]').textContent = t
-        ? fmt('sd_ins_adsr_times', { a: formatTime(t.attack, fmt), d: formatTime(t.decay, fmt), s: t.sustain, r: formatTime(t.release, fmt) }) : '';
+      setText('[data-sd-ins-fw]', ins ? fwText(ins.firstWave, tr, fmt) : '');
       const warns = s && ins ? instrumentWarnings(s, n, tempo, st.funk) : [];
       const html = warns.map((w) => '<li>' + esc(w.key === 'sd_ins_warn_gate'
         ? fmt(w.key, { gate: w.gate, tempo: w.tempo })
         : fmt(w.key, { table: tr(TABLE_KEYS[w.table]) })) + '</li>').join('');
       if (html !== warnHtml) { warnHtml = html; q('[data-sd-ins-warn]').innerHTML = html; }
-      drawAdsr(ins);
-    }
-    function drawAdsr(ins) {
-      const w = Math.max(1, adsr.clientWidth), h = Math.max(1, adsr.clientHeight), dpr = root.devicePixelRatio || 1;
-      if (adsr.width !== Math.round(w * dpr) || adsr.height !== Math.round(h * dpr)) { adsr.width = Math.round(w * dpr); adsr.height = Math.round(h * dpr); }
-      const g = adsr.getContext('2d');
-      if (!g) return;
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.clearRect(0, 0, w, h);
-      if (!ins) return;
-      const pts = adsrPoints(ins.ad, ins.sr), total = Math.max(1, pts[pts.length - 1][0]);
-      const color = root.getComputedStyle(adsr).color || '#86f3df';
-      const pad = 4, x = (ms) => pad + (ms / total) * (w - 2 * pad), y = (lv) => h - pad - lv * (h - 2 * pad);
-      g.strokeStyle = color;
-      g.lineWidth = 1.5;
-      g.beginPath();
-      pts.forEach((p, i) => { if (i) g.lineTo(x(p[0]), y(p[1])); else g.moveTo(x(p[0]), y(p[1])); });
-      g.stroke();
-      g.lineTo(x(total), y(0));
-      g.lineTo(x(0), y(0));
-      g.globalAlpha = 0.15;
-      g.fillStyle = color;
-      g.fill();
-      g.globalAlpha = 0.5;
-      g.fillRect(Math.round(x(pts[3][0])), pad, 1, h - 2 * pad);   // gate off
-      g.globalAlpha = 1;
+      paintSound(s, ins);
     }
 
-    function applyFields(fields) {
+    function applyOp(op) {
       let ok = false;
-      try { ok = v.apply(Object.assign({ type: 'instrument', slot: slot() }, fields)); }
+      try { ok = v.apply(op); }
       catch (_) { v.notice(tr('sd_ins_err_edit')); }
       refresh();
       if (ok && hub.tablesChanged) hub.tablesChanged();
       return ok;
     }
+    const applyFields = (fields) => applyOp(Object.assign({ type: 'instrument', slot: slot() }, fields));
+    const applyRow = (table, index, left, right) => applyOp({ type: 'table', table, entries: [{ index, left, right }] });
+
+    // One knob gesture is one edit: the value is applied when the knob is let go.
+    function commitKnob(el) {
+      const s = song(), ins = current(), name = el.dataset.sdKnob, value = Number(el.value) | 0;
+      if (!ins || !canEdit() || knobValues(s, ins)[name] === value) { refresh(); return; }
+      const adsrKnob = ADSR_KNOBS.find((k) => k[0] === name);
+      if (adsrKnob) {
+        const [, key, shift] = adsrKnob;
+        applyFields({ [key]: (ins[key] & ~(15 << shift) & 0xff) | (value << shift) });
+        return;
+      }
+      const at = rowsFor(s, ins);
+      if (name === 'pw') applyRow(1, at.pulse, 0x80 | (value >> 8), value & 0xff);
+      else if (name === 'res') applyRow(2, at.filter, s.tables[2].left[at.filter], (value << 4) | (s.tables[2].right[at.filter] & 15));
+      else applyRow(2, at.cutoff, 0, value);
+    }
+    function toggleBit(table, bit, valid) {
+      const s = song(), ins = current();
+      if (!ins || !canEdit()) return;
+      const at = rowsFor(s, ins), index = table ? at.filter : at.wave;
+      if (index < 0) return;
+      const left = s.tables[table].left[index] ^ bit;
+      if (valid(left)) applyRow(table, index, left, s.tables[table].right[index]); // the last waveform cannot be switched off
+      else refresh();
+    }
     function onChange(e) {
       const el = e.target, s = song();
       if (!s || !el || !el.dataset) return;
+      if (el.dataset.sdKnob) { commitKnob(el); return; }
       const ins = s.instruments[slot()];
       if (el.dataset.sdInsFlag) {
         if (!canEdit()) { refresh(); return; }
@@ -1743,6 +1919,18 @@
       el.value = hex2(next);
       if (next !== ins[f]) applyFields({ [f]: next });
     }
+    // While a knob turns, its readout and the curves follow; the song changes when it is let go.
+    function onInput(e) {
+      const el = e.target;
+      if (!el.dataset || !el.dataset.sdKnob) return;
+      setText('[data-sd-knob-out="' + el.dataset.sdKnob + '"]', knobText(el.dataset.sdKnob, Number(el.value)));
+      const ins = current();
+      if (!ins) return;
+      const val = (name) => Number(q('[data-sd-knob="' + name + '"]').value) | 0;
+      drawAdsr(Object.assign({}, ins, { ad: (val('a') << 4) | val('d'), sr: (val('s') << 4) | val('r') }));
+      const at = rowsFor(song(), ins);
+      drawWave(at.wave >= 0 ? song().tables[0].left[at.wave] : 0, val('pw'));
+    }
     // ginstr.c:139-167: Enter on a pointer goes to its table row. A zero pointer goes to the first free row,
     // and Shift also sets the pointer to that row.
     // Known difference: GoatTracker's Shift+Enter on a non-zero vibrato pointer converts the old-style vibrato
@@ -1763,9 +1951,21 @@
       if (btn && btn.getAttribute('aria-selected') !== 'true') btn.click();
       if (hub.revealTable) hub.revealTable(true);
     }
+    function showPage(name) {
+      page = name;
+      for (const b of box.querySelectorAll('[data-sd-ins-tab]')) b.setAttribute('aria-pressed', String(b.dataset.sdInsTab === name));
+      for (const el of box.querySelectorAll('[data-sd-ins-page]')) el.hidden = el.dataset.sdInsPage !== name;
+      refresh();
+    }
     function onClick(e) {
       const item = e.target.closest('[data-sd-instr]');
       if (item) { if (!item.disabled) v.selection.set({ instrument: Number(item.dataset.sdInstr) }); return; }
+      const tab = e.target.closest('[data-sd-ins-tab]');
+      if (tab) { showPage(tab.dataset.sdInsTab); return; }
+      const bit = e.target.closest('[data-sd-wavebit]');
+      if (bit) { if (!bit.disabled) toggleBit(0, Number(bit.dataset.sdWavebit), isWave); return; }
+      const mode = e.target.closest('[data-sd-filtermode]');
+      if (mode) { if (!mode.disabled) toggleBit(2, Number(mode.dataset.sdFiltermode), isFilterSet); return; }
       const go = e.target.closest('[data-sd-ins-goto]');
       if (go) { if (!go.disabled) gotoTable(TABLES.indexOf(go.dataset.sdInsGoto), e.shiftKey); return; }
       const act = e.target.closest('[data-sd-action]');
@@ -1782,6 +1982,7 @@
       if (!song() || testing || v.blocked()) return;
       testing = true;
       testBtn.classList.add('is-on');
+      testBtn.setAttribute('aria-pressed', 'true');
       try {
         v.beforePlay();
         const live = v.live('editor') || await v.ensureLive('goat', { owner: 'editor' });
@@ -1790,6 +1991,7 @@
       } catch (_) {
         testing = false;
         testBtn.classList.remove('is-on');
+        testBtn.removeAttribute('aria-pressed');
         v.notice(tr('sd_ins_test_failed'));
       }
     }
@@ -1797,6 +1999,7 @@
       if (!testing) return;
       testing = false;
       testBtn.classList.remove('is-on');
+      testBtn.removeAttribute('aria-pressed');
       try { const live = v.live('editor'); if (live) live.noteOff(TEST_KEY); } catch (_) { /* engine gone */ }
     }
     function dispose() {
@@ -1812,6 +2015,7 @@
 
     box.addEventListener('click', onClick, ls);
     box.addEventListener('change', onChange, ls);
+    box.addEventListener('input', onInput, ls);
     testBtn.addEventListener('pointerdown', (e) => { if (e.button === 0) startTest(); }, ls);
     for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) testBtn.addEventListener(ev, stopTest, ls);
     testBtn.addEventListener('keydown', (e) => {
@@ -1821,12 +2025,13 @@
       if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); stopTest(); }
     }, ls);
     if (typeof ResizeObserver === 'function') {
-      ro = new ResizeObserver(() => drawAdsr(current()));
+      ro = new ResizeObserver(() => paintSound(song(), current()));
       ro.observe(adsr);
     }
     keep(v.selection.on((sel, changed) => { if (changedHas(changed, 'instrument') || changedHas(changed, 'subtune')) refresh(); }));
     keep(v.on('song', () => refresh()));
     keep(v.on('view', () => stopTest()));
+    keep(v.on('finish', () => paintSound(song(), current())));
     hub.instrumentsChanged = refresh;
     refresh();
     return { dispose };
@@ -1834,10 +2039,10 @@
 
   // ---- tables tab (spec 5.6) and command reference tab (spec 5.9) -----------------------------------
   const NAV_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End']);
-  const FLAG_GLYPH = { loop: String.fromCodePoint(0x21ba), jump: String.fromCodePoint(0x2192), stop: String.fromCodePoint(0x25a0) };
+  const FLAG_ICON = { loop: 'loop', jump: 'right', stop: 'stop' };
   const PAGE_ROWS = 8;            // PGUPDNREPEAT (goattrk2.h:43)
   const DOT = ' ' + String.fromCodePoint(0xb7) + ' ';
-  const TABLE_OPS = [['insert', 'sd_tbl_insert'], ['delete', 'sd_tbl_delete'], ['clear', 'sd_tbl_clear']];
+  const TABLE_OPS = [['insert', 'sd_tbl_insert', 'plus'], ['delete', 'sd_tbl_delete', 'trash'], ['clear', 'sd_tbl_clear', 'close']];
   const COMMAND_KEYS = ['sd_cmd_0', 'sd_cmd_1', 'sd_cmd_2', 'sd_cmd_3', 'sd_cmd_4', 'sd_cmd_5', 'sd_cmd_6', 'sd_cmd_7',
     'sd_cmd_8', 'sd_cmd_9', 'sd_cmd_a', 'sd_cmd_b', 'sd_cmd_c', 'sd_cmd_d', 'sd_cmd_e', 'sd_cmd_f'];
   const plus = (n) => (n >= 0 ? '+' : '') + n;
@@ -1973,7 +2178,8 @@
     }
 
     function template() {
-      const ops = TABLE_OPS.map((o) => '<button type="button" class="ss-sd-ins-btn" data-sd-tbl-op="' + o[0] + '">' + esc(tr(o[1])) + '</button>').join('');
+      const ops = TABLE_OPS.map((o) => '<button type="button" class="ss-key is-small is-icon ss-sd-tbl-op" data-sd-tbl-op="' + o[0] + '" title="' + esc(tr(o[1])) + '" aria-label="' + esc(tr(o[1])) + '">'
+        + (v.icon ? v.icon(o[2]) : '') + '</button>').join('');
       let cols = '';
       for (let t = 0; t < 4; t++) {
         let rows = '';
@@ -2038,7 +2244,7 @@
         cells[1].textContent = hex2(l);
         cells[2].textContent = hex2(r);
         const flag = t !== 3 && l === 0xff ? (r === 0 ? 'stop' : r <= i + 1 ? 'loop' : 'jump') : '';
-        cells[3].textContent = flag ? FLAG_GLYPH[flag] : '';
+        cells[3].innerHTML = flag && v.icon ? v.icon(FLAG_ICON[flag], 11) : '';
         if (flag) row.dataset.flag = flag; else delete row.dataset.flag;
         row.classList.toggle('is-empty', !(l | r));
       }
@@ -2493,10 +2699,10 @@
       const el = document.createElement('section');
       el.className = 'ss-sd-pl-lib';
       el.setAttribute('aria-label', tr('sd_pl_lists'));
-      el.innerHTML = '<div class="ss-sd-pl-tabs" role="tablist">'
+      el.innerHTML = '<div class="ss-seg ss-sd-pl-tabs" role="tablist">'
           + TABS.map((id) => '<button type="button" role="tab" class="ss-sd-pl-tab" data-sd-pl-tab="' + id + '" aria-selected="false">' + T(TAB_KEYS[id]) + '</button>').join('')
           + '</div>'
-          + '<input type="search" class="ss-sd-pl-search" data-sd-pl="search" placeholder="' + T('sd_pl_search') + '" aria-label="' + T('sd_pl_search') + '">'
+          + '<input type="search" class="ss-field ss-sd-pl-search" data-sd-pl="search" placeholder="' + T('sd_pl_search') + '" aria-label="' + T('sd_pl_search') + '">'
           + '<nav class="ss-sd-pl-crumbs" data-sd-pl-crumbs hidden></nav>'
           + TABS.map((id) => '<div class="ss-sd-pl-list" role="tabpanel" data-sd-pl-list="' + id + '" hidden></div>').join('');
       container.appendChild(el);
@@ -2587,7 +2793,7 @@
           if (!shown) box.appendChild(emptyNote(tr('sd_pl_no_match')));
           const clear = document.createElement('button');
           clear.type = 'button';
-          clear.className = 'ss-sd-pl-clear';
+          clear.className = 'ss-key is-small ss-sd-pl-clear';
           clear.setAttribute('data-sd-pl-recent-clear', '');
           clear.textContent = tr('sd_pl_recent_clear');
           box.appendChild(clear);
@@ -3024,8 +3230,8 @@
   const FALLBACK_EXTENSIONS = ['sid', 'psid', 'rsid', 'mus', 'str', 'prg', 'p00'];
   const SLIDERS = [['curve6581', 'CURVE_6581'], ['range6581', 'RANGE_6581'], ['curve8580', 'CURVE_8580']];
   const DOT = ' ' + String.fromCodePoint(0xb7) + ' ';
-  const PREV = String.fromCodePoint(0x2039);
-  const NEXT = String.fromCodePoint(0x203a);
+
+
   const INFO = [['title', 'sd_pl_title'], ['author', 'sd_pl_author'], ['released', 'sd_pl_released'], ['format', 'sd_pl_format'],
       ['addresses', 'sd_pl_addresses'], ['model', 'sd_pl_model'], ['clock', 'sd_pl_clock'], ['sids', 'sd_pl_sids'],
       ['subtunes', 'sd_pl_subtunes'], ['duration', 'sd_pl_duration']];
@@ -3223,51 +3429,50 @@
 
       const T = (key) => esc(tr(key));
       const on = (target, type, fn) => target.addEventListener(type, fn, { signal: life.signal });
-      const slider = (name, key) => '<label class="ss-sd-pl-field ss-sd-pl-slider">' + T(key)
-          + '<input type="range" data-sd-pl="' + name + '" min="0" max="1000" step="10"><output data-sd-pl-out="' + name + '"></output></label>';
+      const icon = (name, size) => (v.icon ? v.icon(name, size) : '');
+      const titled = (key) => ' title="' + T(key) + '" aria-label="' + T(key) + '"';
+      const tkey = (action, key, symbol, cls) => '<button type="button" class="ss-key ' + (cls || 'ss-sd-tkey') + '" data-sd-action="' + action + '"' + titled(key) + '>' + icon(symbol, 20) + '</button>';
+      const iconKey = (action, key, symbol) => '<button type="button" class="ss-key is-small is-icon" data-sd-action="' + action + '"' + titled(key) + '>' + icon(symbol) + '</button>';
+      const slider = (name, key) => '<label class="ss-sd-pl-row">' + '<span class="ss-eng">' + T(key) + '</span>'
+          + '<input type="range" data-ss-kind="hfader" data-sd-pl="' + name + '" data-ss-default="500" min="0" max="1000" step="10"><output class="ss-val" data-sd-pl-out="' + name + '"></output></label>';
+      const choice = (name, key, values) => '<label class="ss-sd-pl-row"><span class="ss-eng">' + T(key) + '</span><select class="ss-field" data-sd-pl="' + name + '"><option value="0">' + T('sd_pl_auto')
+          + '</option><option value="1">' + values[0] + '</option><option value="2">' + values[1] + '</option></select></label>';
+      const check = (name, key) => '<label class="ss-key is-small ss-check ss-sd-check"><input type="checkbox" data-sd-pl="' + name + '"><i class="ss-led" data-tone="green" aria-hidden="true"></i><span>' + T(key) + '</span></label>';
       const el = document.createElement('div');
       el.className = 'ss-sd-player';
       el.dataset.sdPlState = 'idle';
       el.dataset.sdPeak = '0';
       el.innerHTML = `
-          <div class="ss-sd-pl-bar">
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-open">${T('sd_pl_open')}</button>
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-upload">${T('sd_pl_upload')}</button>
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-folder">${T('sd_pl_folder')}</button>
-              <span class="ss-sd-pl-sep" aria-hidden="true"></span>
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-prev" title="${T('sd_pl_prev')}" aria-label="${T('sd_pl_prev')}">${PREV}</button>
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-play"><span class="ss-sd-pl-led" aria-hidden="true"></span>${T('sd_pl_play')}</button>
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-pause">${T('sd_pl_pause')}</button>
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-stop">${T('sd_pl_stop')}</button>
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-next" title="${T('sd_pl_next')}" aria-label="${T('sd_pl_next')}">${NEXT}</button>
-              <span class="ss-sd-pl-sep" aria-hidden="true"></span>
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-loop" aria-pressed="false"><span class="ss-sd-pl-led" aria-hidden="true"></span>${T('sd_pl_loop')}</button>
-              <span class="ss-sd-pl-sep" aria-hidden="true"></span>
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-export">${T('sd_pl_export')}</button>
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-open-editor" hidden>${T('sd_pl_open_editor')}</button>
+          <div class="ss-dev-console ss-sd-console" role="toolbar" aria-label="${T('sd_transport')}">
+              <div class="ss-sd-tbtns">${tkey('pl-prev', 'sd_pl_prev', 'left')}${tkey('pl-play', 'sd_pl_play', 'play', 'is-primary ss-sd-play')}${tkey('pl-pause', 'sd_pl_pause', 'pause')}${tkey('pl-stop', 'sd_pl_stop', 'stop')}${tkey('pl-next', 'sd_pl_next', 'right')}</div>
+              <div class="ss-display ss-glass ss-sd-display">
+                  <div class="ss-lcd-cell ss-sd-celltime"><span class="ss-lcd-cap">${T('sd_pos')}</span><output data-sd-pl="time">--:-- / --:--</output></div>
+                  <label class="ss-lcd-cell ss-sd-cellsub"><span class="ss-lcd-cap">${T('sd_pl_subtune')}</span><select data-sd-pl="subtune"></select></label>
+                  <div class="ss-lcd-cell ss-sd-celltoggles"><button type="button" class="ss-sd-lcdtoggle" data-sd-action="pl-loop" aria-pressed="false">${T('sd_pl_loop')}</button></div>
+              </div>
+          </div>
+          <div class="ss-sd-tools ss-sd-pl-bar" role="toolbar" aria-label="${T('tk_tools_bar')}">
+              <span class="ss-sd-group">${iconKey('pl-open', 'sd_pl_open', 'open')}${iconKey('pl-upload', 'sd_pl_upload', 'upload')}${iconKey('pl-folder', 'sd_pl_folder', 'folder')}${iconKey('pl-export', 'sd_pl_export', 'export')}</span>
+              <span class="ss-sd-group"><span class="ss-eng">${T('sd_pl_voices')}</span><span class="ss-sd-pl-mutes" data-sd-pl-mutes role="group" aria-label="${T('sd_pl_voices')}"></span></span>
+              <button type="button" class="ss-key is-small ss-sd-pl-open-editor" data-sd-action="pl-open-editor" hidden>${icon('pencil')}<span>${T('sd_pl_open_editor')}</span></button>
+              <span class="ss-sd-drawerslot" data-sd-drawerslot></span>
           </div>
           <p class="ss-sd-pl-status" data-sd-pl="status" role="status" aria-live="polite">${T('sd_pl_drop')}</p>
           <div class="ss-sd-pl-main">
-              <aside class="ss-sd-pl-side" data-sd-pl-side></aside>
-              <section class="ss-sd-pl-panel ss-sd-pl-deck">
-                  <div class="ss-sd-pl-readout">
-                      <span data-sd-pl="time">--:-- / --:--</span>
-                      <label class="ss-sd-pl-field">${T('sd_pl_subtune')}<select data-sd-pl="subtune"></select></label>
-                  </div>
-                  <div class="ss-sd-pl-mutes" data-sd-pl-mutes role="group" aria-label="${T('sd_pl_voices')}"></div>
+              <aside class="ss-plate ss-sd-plate ss-sd-pl-side" data-sd-pl-side></aside>
+              <section class="ss-plate ss-sd-plate ss-sd-pl-panel ss-sd-pl-deck">
                   <div class="ss-sd-pl-regs" data-sd-pl-regs></div>
                   <div class="ss-sd-pl-settings">
-                      <label class="ss-sd-pl-field">${T('sd_pl_model')}<select data-sd-pl="model"><option value="0">${T('sd_pl_auto')}</option><option value="1">6581</option><option value="2">8580</option></select></label>
-                      <label class="ss-sd-pl-field">${T('sd_pl_clock')}<select data-sd-pl="clock"><option value="0">${T('sd_pl_auto')}</option><option value="1">PAL</option><option value="2">NTSC</option></select></label>
-                      <label class="ss-sd-pl-check"><input type="checkbox" data-sd-pl="filter">${T('sd_pl_filter')}</label>
-                      <label class="ss-sd-pl-check"><input type="checkbox" data-sd-pl="digiboost">${T('sd_pl_digiboost')}</label>
+                      ${choice('model', 'sd_pl_model', ['6581', '8580'])}
+                      ${choice('clock', 'sd_pl_clock', ['PAL', 'NTSC'])}
+                      <label class="ss-sd-pl-row"><span class="ss-eng">${T('sd_pl_seconds')}</span><input class="ss-field" type="number" data-sd-pl="seconds" min="1" max="${MAX_SECONDS}" step="1"></label>
+                      <span class="ss-sd-group">${check('filter', 'sd_pl_filter')}${check('digiboost', 'sd_pl_digiboost')}</span>
                       ${slider('curve6581', 'sd_pl_curve6581')}
                       ${slider('range6581', 'sd_pl_range6581')}
                       ${slider('curve8580', 'sd_pl_curve8580')}
-                      <label class="ss-sd-pl-field">${T('sd_pl_seconds')}<input type="number" data-sd-pl="seconds" min="1" max="${MAX_SECONDS}" step="1"></label>
                   </div>
               </section>
-              <section class="ss-sd-pl-panel ss-sd-pl-infopanel">
+              <section class="ss-plate ss-sd-plate ss-sd-pl-panel ss-sd-pl-infopanel">
                   <dl class="ss-sd-pl-info">${INFO.map(([k, key]) => '<dt>' + T(key) + '</dt><dd data-sd-pl-info="' + k + '">-</dd>').join('')}</dl>
                   <p class="ss-sd-pl-note" data-sd-pl-note hidden>${T('sd_pl_needs_c64')}</p>
                   <h4 data-sd-pl-stil-title hidden>${T('sd_pl_stil')}</h4>
@@ -3311,8 +3516,8 @@
           act('pl-open').disabled = busy;
           act('pl-upload').disabled = busy;
           act('pl-folder').disabled = busy;
-          act('pl-play').disabled = !has || busy || phase === 'playing';
-          act('pl-play').classList.toggle('is-on', phase === 'playing');
+          act('pl-play').disabled = !has || busy;
+          act('pl-play').setAttribute('aria-pressed', phase === 'playing' ? 'true' : 'false');
           act('pl-pause').disabled = !has || busy || phase !== 'playing';
           act('pl-stop').disabled = !has || busy;
           act('pl-prev').disabled = !has || busy || current.subtune <= 0;
@@ -3320,7 +3525,6 @@
           act('pl-export').disabled = !has || busy || exporting;
           act('pl-open-editor').hidden = !(has && current.demo);
           act('pl-open-editor').disabled = busy;
-          act('pl-loop').classList.toggle('is-on', prefs.loop);
           act('pl-loop').setAttribute('aria-pressed', prefs.loop ? 'true' : 'false');
           pl('subtune').disabled = !has || busy || count <= 1;
           for (const b of el.querySelectorAll('[data-sd-pl-mute]')) b.disabled = !has || busy;
@@ -3492,7 +3696,7 @@
       }
 
       async function play() {
-          if (!current || busy) return;
+          if (!current || busy || phase === 'playing') return;
           if (!v.live('player')) { owns = false; await reclaim(); }
           const live = liveIfOwned();
           if (!live || !current) return;
@@ -3643,7 +3847,8 @@
                   const key = s + ':' + vo;
                   const b = document.createElement('button');
                   b.type = 'button';
-                  b.className = 'ss-sd-pl-mute';
+                  b.className = 'ss-key is-mini ss-sd-pl-mute';
+                  b.setAttribute('data-tone', 'amber');
                   b.setAttribute('data-sd-pl-mute', key);
                   b.setAttribute('aria-pressed', muted.has(key) ? 'true' : 'false');
                   b.title = fmt('sd_pl_mute_voice', { sid: s + 1, voice: vo + 1 });
@@ -3689,6 +3894,7 @@
 
       function renderAll() {
           renderInfo();
+          if (v.toolbar && v.toolbar.setDoc) v.toolbar.setDoc(current ? current.info.title || current.name : '');
           renderSubtunes();
           renderMutes();
           renderTime(0);
@@ -3748,6 +3954,7 @@
           pl('digiboost').checked = prefs.digiboost === 1;
           for (const [name] of SLIDERS) { pl(name).value = String(prefs[name]); outEl(name).textContent = String(prefs[name]); }
           pl('seconds').value = String(prefs.seconds);
+          if (v.sync) v.sync(el);
       }
 
       // ---- files, export, editor hand-over ---------------------------------------------------------------
@@ -4089,12 +4296,11 @@
           let m = view.root.querySelector('[data-sd-demomenu]');
           if (!m) {
               m = root.document.createElement('div');
-              m.className = 'ss-sd-menu';
+              m.className = 'ss-menu ss-sd-menu';
               m.setAttribute('data-sd-demomenu', '');
               m.setAttribute('role', 'menu');
               m.hidden = true;
-              b.insertAdjacentElement('afterend', m);
-              if (b.parentElement) b.parentElement.classList.add('ss-sd-menu-anchor');
+              view.root.appendChild(m);
           }
           b.setAttribute('aria-haspopup', 'menu');
           return { menu: m, button: b };
@@ -4128,8 +4334,14 @@
               }
               ref.menu.appendChild(it);
           }
-          ref.menu.style.left = ref.button.offsetLeft + 'px';
           ref.menu.hidden = false;
+          // The panel stands under its key, measured against the app (no element in between is positioned).
+          const app = ref.button.closest('.ss-app');
+          if (app) {
+              const box = app.getBoundingClientRect(), from = ref.button.getBoundingClientRect();
+              ref.menu.style.top = Math.round(from.bottom - box.top + 6) + 'px';
+              ref.menu.style.left = Math.round(Math.max(8, Math.min(from.left - box.left, box.width - ref.menu.offsetWidth - 8))) + 'px';
+          }
           ref.button.setAttribute('aria-expanded', 'true');
           open = ref;
           const first = items(ref.menu)[0];
@@ -4217,10 +4429,10 @@
       }
 
       // ---- wiring ------------------------------------------------------------------------------
-      view.toolbar.addAction({ id: 'demos', label: tr('sd_demo_menu'), view: 'editor', run: (b) => toggleDemos(b) });
+      view.toolbar.addAction({ id: 'demos', label: tr('sd_demo_menu'), icon: 'demo', view: 'editor', run: (b) => toggleDemos(b) });
       if (typeof o.sendToArrange === 'function') {
-          view.toolbar.addAction({ id: 'send-arrange', label: tr('sd_arr_send'), view: 'editor', run: (b) => sendFromEditor(b) });
-          view.toolbar.addAction({ id: 'pl-send-arrange', label: tr('sd_arr_send'), view: 'player', run: (b) => sendFromPlayer(b) });
+          view.toolbar.addAction({ id: 'send-arrange', label: tr('sd_arr_send'), icon: 'send', primary: true, view: 'editor', run: (b) => sendFromEditor(b) });
+          view.toolbar.addAction({ id: 'pl-send-arrange', label: tr('sd_arr_send'), icon: 'send', primary: true, view: 'player', run: (b) => sendFromPlayer(b) });
       }
 
       listen(view.root, 'click', (e) => {
@@ -4312,27 +4524,37 @@
       const on = (name, fn) => { if (!listeners.has(name)) listeners.set(name, new Set()); listeners.get(name).add(fn); return () => { const set = listeners.get(name); if (set) set.delete(fn); }; };
       const emit = (name, ...args) => { for (const fn of [...(listeners.get(name) || [])]) { try { fn(...args); } catch (err) { console.error(err); } } };
 
-      const tb = (id, label) => '<button type="button" class="ss-sd-btn" data-sd-action="' + id + '">' + esc(tr(label)) + '</button>';
+      const icon = (name, size) => (window.SynthStudioIcons ? window.SynthStudioIcons.svg(name, size || 16) : '');
+      const item = (id, symbol, label, note) => '<button type="button" role="menuitem" data-sd-action="' + id + '">' + icon(symbol) + '<span>' + esc(tr(label)) + '</span>' + (note ? '<kbd>' + note + '</kbd>' : '') + '</button>';
+      const seg = (id, label) => '<button type="button" data-sd-action="' + id + '" aria-pressed="false">' + esc(tr(label)) + '</button>';
       section.innerHTML = '<div class="ss-sd" data-sd-state="idle" data-sd-view="' + prefs.view + '" data-sd-peak="0">' +
-          '<div class="ss-sd-banner" data-sd-banner role="status" hidden><span data-sd-banner-text></span><button type="button" class="ss-sd-btn" data-sd-retry hidden>' + esc(tr('sd_retry')) + '</button></div>' +
-          '<div class="ss-sd-toolbar" role="toolbar" aria-label="' + esc(tr('mode_sid')) + '">' +
-              tb('new', 'sd_new') + tb('open', 'sd_open') + tb('save', 'sd_save') + tb('save-as', 'sd_save_as') + tb('upload', 'sd_upload') + tb('download', 'sd_download') +
-              tb('export-sid', 'sd_export_sid') + tb('export-prg', 'sd_export_prg') + tb('export-wav', 'sd_export_wav') +
+          '<div class="ss-sd-bar" role="toolbar" aria-label="' + esc(tr('mode_sid')) + '">' +
+              '<span class="ss-sd-name"><b>SID STUDIO</b><small data-sd-summary></small></span>' +
+              '<button type="button" class="ss-key is-small ss-sd-filekey" data-sd-file title="' + esc(tr('tk_file_menu')) + '">' + icon('file') + '<span>' + esc(tr('tk_file_menu')) + '</span>' + icon('chevron-down', 12) + '</button>' +
+              '<button type="button" class="ss-key is-small is-icon ss-sd-savekey" data-sd-action="save" title="' + esc(tr('sd_save')) + ' (Ctrl+S)" aria-label="' + esc(tr('sd_save')) + '">' + icon('save') +
+                  '<i class="ss-led ss-sd-dirty" data-tone="amber" data-sd-dirty role="img" aria-label="' + esc(tr('sd_unsaved')) + '" hidden></i></button>' +
+              '<span class="ss-sd-doc"><span class="ss-sd-docname" data-sd-docstate></span></span>' +
+              (hasPlayer ? '<span class="ss-seg ss-sd-views-seg" role="group" aria-label="' + esc(tr('sd_view')) + '">' + seg('view-editor', 'sd_view_editor') + seg('view-player', 'sd_view_player') + '</span>' : '') +
               '<span class="ss-sd-actions" data-sd-actions></span>' +
-              '<span class="ss-sd-doc"><span class="ss-sd-dirty" data-sd-dirty role="img" aria-label="' + esc(tr('sd_unsaved')) + '" title="' + esc(tr('sd_unsaved')) + '" hidden></span><span data-sd-docstate></span></span>' +
-              (hasPlayer ? '<span class="ss-sd-seg" role="group" aria-label="' + esc(tr('sd_view')) + '">' +
-                  '<button type="button" data-sd-action="view-editor" aria-pressed="false">' + esc(tr('sd_view_editor')) + '</button>' +
-                  '<button type="button" data-sd-action="view-player" aria-pressed="false">' + esc(tr('sd_view_player')) + '</button></span>' : '') +
+              '<div class="ss-menu ss-sd-filemenu" data-sd-filemenu role="menu" aria-label="' + esc(tr('tk_file_menu')) + '">' +
+                  item('new', 'new', 'sd_new') + item('open', 'open', 'sd_open') + item('upload', 'upload', 'sd_upload') +
+                  '<hr>' + item('save', 'save', 'sd_save', 'Ctrl+S') + item('save-as', 'saveas', 'sd_save_as', 'Ctrl+Shift+S') + item('download', 'download', 'sd_download') +
+                  '<hr>' + item('export-sid', 'export', 'sd_export_sid') + item('export-prg', 'export', 'sd_export_prg') + item('export-wav', 'audio', 'sd_export_wav') +
+              '</div>' +
           '</div>' +
+          '<div class="ss-sd-banner" data-sd-banner role="status" hidden><i class="ss-led" data-tone="amber" aria-hidden="true"></i><span data-sd-banner-text></span><button type="button" class="ss-key is-small" data-sd-retry hidden>' + esc(tr('sd_retry')) + '</button></div>' +
           '<div class="ss-sd-views"><div class="ss-sd-view" data-sd-viewhost="editor"></div>' + (hasPlayer ? '<div class="ss-sd-view" data-sd-viewhost="player" hidden></div>' : '') + '</div>' +
-          '<div class="ss-sd-drawer" data-sd-drawer hidden><div class="ss-sd-drawer-tabs" role="tablist" aria-label="' + esc(tr('sd_drawer')) + '" data-sd-drawertabs>' +
-              '<button type="button" class="ss-sd-drawer-toggle" data-sd-drawer-toggle aria-expanded="false">' + esc(tr('sd_drawer_open')) + '</button></div>' +
-              '<div class="ss-sd-drawer-body" data-sd-drawerbody hidden></div></div>' +
+          '<div class="ss-sd-drawer" data-sd-drawer><div class="ss-sd-drawer-body" data-sd-drawerbody hidden></div></div>' +
+          '<div class="ss-sd-drawer-tabs" data-sd-drawertabs><span class="ss-seg ss-sd-tabs-seg" role="tablist" aria-label="' + esc(tr('sd_drawer')) + '"></span>' +
+              '<button type="button" class="ss-key is-small is-icon ss-sd-drawer-toggle" data-sd-drawer-toggle aria-expanded="false"></button></div>' +
           '</div>';
+      // The workbench has moved to the kit: it takes the finish instead of the dark shim.
+      if (section.dataset) section.dataset.kit = '';
       const sd = section.querySelector('.ss-sd');
       const q = s => sd.querySelector(s);
       const banner = q('[data-sd-banner]'), bannerText = q('[data-sd-banner-text]'), retry = q('[data-sd-retry]');
-      const tabsEl = q('[data-sd-drawertabs]'), bodyEl = q('[data-sd-drawerbody]'), toggleEl = q('[data-sd-drawer-toggle]'), drawerEl = q('[data-sd-drawer]');
+      const fileButton = q('[data-sd-file]');
+      const tabsEl = q('[data-sd-drawertabs]'), tabSeg = q('.ss-sd-tabs-seg'), bodyEl = q('[data-sd-drawerbody]'), toggleEl = q('[data-sd-drawer-toggle]'), drawerEl = q('[data-sd-drawer]');
       const files = window.SynthStudioSidFiles.create({ ctx: o.ctx, signal: sig });
 
       // ---- state ----
@@ -4659,6 +4881,7 @@
           const l = live('editor');
           if (l) { try { l.setCtls(Abi.goatCtl(settings)); } catch (err) { console.error(err); } }
           if (isModified()) scheduleDraft();
+          paintSummary();
           emit('settings', Object.assign({}, settings));
       }
 
@@ -4708,14 +4931,14 @@
       const tabs = [];
       const currentTab = () => tabs.find(t => t.id === prefs.tab) || tabs[0] || null;
       function renderTabs() {
-          tabsEl.querySelectorAll('[data-sd-tab-btn]').forEach(b => b.remove());
+          tabSeg.textContent = '';
           for (const t of tabs) {
               const b = document.createElement('button');
               b.type = 'button'; b.dataset.sdTabBtn = t.id; b.setAttribute('role', 'tab'); b.textContent = t.label;
               b.setAttribute('aria-selected', String(shownTab === t));
-              tabsEl.insertBefore(b, toggleEl);
+              tabSeg.appendChild(b);
           }
-          drawerEl.hidden = tabs.length === 0;
+          tabsEl.hidden = drawerEl.hidden = tabs.length === 0;
       }
       function addTab(t) {
           if (!t || !t.id || tabs.some(x => x.id === t.id)) return;
@@ -4740,7 +4963,10 @@
           bodyEl.hidden = !prefs.drawer;
           drawerEl.hidden = tabs.length === 0;
           toggleEl.setAttribute('aria-expanded', String(prefs.drawer));
-          toggleEl.textContent = tr(prefs.drawer ? 'sd_drawer_close' : 'sd_drawer_open');
+          const toggleText = tr(prefs.drawer ? 'sd_drawer_close' : 'sd_drawer_open');
+          toggleEl.innerHTML = icon(prefs.drawer ? 'chevron-down' : 'chevron-up');
+          toggleEl.title = toggleText;
+          toggleEl.setAttribute('aria-label', toggleText);
           tabsEl.querySelectorAll('[data-sd-tab-btn]').forEach(b => b.setAttribute('aria-selected', String(!!next && b.dataset.sdTabBtn === next.id)));
           savePrefs();
       }
@@ -4748,10 +4974,27 @@
       function addAction(a) {
           if (!a || !a.id || extraActions.has(a.id)) return;
           const b = document.createElement('button');
-          b.type = 'button'; b.className = 'ss-sd-btn'; b.dataset.sdAction = a.id; b.dataset.sdScope = a.view || 'both'; b.textContent = a.label;
+          b.type = 'button';
+          b.className = 'ss-key is-small ss-sd-act' + (a.primary ? ' is-primary' : '');
+          b.dataset.sdAction = a.id; b.dataset.sdScope = a.view || 'both';
+          b.title = a.label;
+          b.setAttribute('aria-label', a.label);
+          b.innerHTML = (a.icon ? icon(a.icon) : '') + '<span>' + esc(a.label) + '</span>';
           q('[data-sd-actions]').appendChild(b);
           extraActions.set(a.id, a);
           refresh();
+      }
+      // The drawer keys live at the end of the shown view's tool row.
+      function placeTabs() {
+          const slot = sd.querySelector('[data-sd-viewhost="' + prefs.view + '"] [data-sd-drawerslot]');
+          if (slot && tabsEl.parentElement !== slot) slot.appendChild(tabsEl);
+      }
+      let playerDoc = '';
+      function setDoc(name) { playerDoc = String(name || ''); refresh(); }
+      function paintSummary() {
+          const text = prefs.view === 'editor' ? (settings.model === 2 ? '8580' : '6581') + ' ' + (settings.clock === 2 ? 'NTSC' : 'PAL') : String(tr('sd_view_player'));
+          const el = q('[data-sd-summary]');
+          if (el.textContent !== text) el.textContent = text;
       }
       function setView(next) {
           const view = next === 'player' && hasPlayer ? 'player' : 'editor';
@@ -4762,14 +5005,13 @@
           lastSnap = lives.get(view) ? lives.get(view).snap : null;
           savePrefs();
           emit('view', view);
+          placeTabs();
           if (context && active) bootView();
           const m = modules[view];
           if (m && typeof m.render === 'function') { try { m.render(); } catch (err) { console.error(err); } }
           refresh();
       }
       function closeOverlay(target) {
-          const pop = sd.querySelector('[data-sd-popover]:not([hidden])');
-          if (pop) { pop.hidden = true; return true; }
           if (prefs.drawer && drawerEl.contains(target)) { showDrawer(false); toggleEl.focus(); return true; }
           return false;
       }
@@ -4795,7 +5037,7 @@
           banner.dataset.sdTone = state;
           retry.hidden = !failed;
           const ro = readonly();
-          sd.querySelectorAll('.ss-sd-toolbar [data-sd-action]').forEach(b => {
+          sd.querySelectorAll('.ss-sd-bar [data-sd-action]').forEach(b => {
               const id = b.dataset.sdAction;
               if (id === 'view-editor' || id === 'view-player') { b.setAttribute('aria-pressed', String(id === 'view-' + prefs.view)); return; }
               b.disabled = (ro && WRITE_ACTIONS.has(id)) || (exporting && EXPORTS.has(id));
@@ -4803,7 +5045,11 @@
               b.hidden = scope !== 'both' && scope !== prefs.view;
           });
           q('[data-sd-dirty]').hidden = !isModified();
-          q('[data-sd-docstate]').textContent = prefs.view === 'editor' ? docName() + '.sng' : '';
+          fileButton.hidden = prefs.view !== 'editor'; // every file command belongs to the editor's song
+          const docText = prefs.view === 'editor' ? docName() + '.sng' : playerDoc;
+          const docEl = q('[data-sd-docstate]');
+          if (docEl.textContent !== docText) { docEl.textContent = docText; docEl.title = docText; }
+          paintSummary();
           sd.querySelectorAll('[data-sd-viewhost]').forEach(h => { h.hidden = h.dataset.sdViewhost !== prefs.view; });
       }
 
@@ -4860,7 +5106,7 @@
           if (bootAudio()) { resumeContext(); bootView(); }
           refresh();
       }, { signal: sig });
-      q('.ss-sd-toolbar').addEventListener('click', e => {
+      q('.ss-sd-bar').addEventListener('click', e => {
           const b = e.target.closest('[data-sd-action]');
           if (!b || b.disabled) return;
           const id = b.dataset.sdAction, extra = extraActions.get(id);
@@ -4890,6 +5136,7 @@
           if (mod && !e.altKey && String(e.key || '').toLowerCase() === 's') { e.preventDefault(); save(e.shiftKey); return; }
           if (e.defaultPrevented || e.altKey) return;
           if (e.key === 'Escape' && closeOverlay(t)) { e.preventDefault(); return; }
+          if (t && t.closest && t.closest('.ss-menu')) return;
           if (typing(t)) return;
           if (!mod && (e.key === ' ' || e.key === 'Enter') && t && t.closest && t.closest('button, a[href], summary, [role="tab"], input, select, label')) return;
           const m = modules[prefs.view];
@@ -4900,10 +5147,13 @@
       // ---- view context and modules ----
       const viewCtx = {
           tr, esc, fmt, signal: sig, notice: say, confirm: ask, readonly, blocked, root: sd, host: Host, model: M, files,
-          active: () => active && !disposed, ensureLive, live, editor: () => editor, apply, undo: () => history(-1), redo: () => history(1),
+          active: () => active && !disposed, sync: el => { if (window.SynthStudioControls) window.SynthStudioControls.sync(el); }, ensureLive, live, editor: () => editor, apply, undo: () => history(-1), redo: () => history(1),
           settings: { get: () => Object.assign({}, settings), set: setSettings }, beforePlay, docName,
-          selection, drawer: { addTab }, toolbar: { addAction }, view: () => prefs.view, setView, openBytes, on
+          selection, drawer: { addTab }, toolbar: { addAction, setDoc }, view: () => prefs.view, setView, openBytes, on, icon
       };
+      if (window.SynthStudioShell && window.SynthStudioShell.menu) window.SynthStudioShell.menu(fileButton, q('[data-sd-filemenu]'), { signal: sig });
+      // Canvases read their colours from the tokens; a new finish asks them to draw again.
+      (o.root || section).addEventListener('ss-finish-change', () => emit('finish'), { signal: sig });
       if (window.SynthStudioSidEditor) modules.editor = window.SynthStudioSidEditor.create(viewCtx, q('[data-sd-viewhost="editor"]'));
       const side = q('[data-sd-side]');
       if (window.SynthStudioSidInstruments && side) instruments = window.SynthStudioSidInstruments.create(viewCtx, side);
@@ -4913,6 +5163,7 @@
       if (globalThis.SynthStudioSidArrange) globalThis.SynthStudioSidArrange.create(viewCtx, { sendToArrange: o.sendToArrange, player: () => modules.player || null });
       files.onDrop(sd, list => { if (!disposed) openFrom(list).catch(err => console.error(err)); },
           names => { if (!disposed) for (const name of names) say(fmt('sd_err_too_large', { name })); });
+      placeTabs();
       showDrawer(prefs.drawer);
       refresh();
 
