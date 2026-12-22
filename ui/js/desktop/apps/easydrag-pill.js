@@ -142,7 +142,8 @@
             const d = describe(ed, facts());
             const word = wordOf(ed, d);
             if (label.textContent !== word) label.textContent = word;
-            const mark = d.status ? ED.status.disc(d.status, 14, { t, hidden: true }) : '';
+            // A stored run has no state of the flow to show, but a phone shows the pill without its words: it needs a sign there.
+            const mark = d.status ? ED.status.disc(d.status, 14, { t, hidden: true }) : ED.icons.of('runs');
             if (disc.dataset.mark !== mark) { disc.dataset.mark = mark; disc.innerHTML = mark; }
             anchor.setAttribute('data-ed-pill-kind', d.kind);
             anchor.setAttribute('data-status', d.status || 'none');

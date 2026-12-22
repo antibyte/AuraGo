@@ -949,6 +949,7 @@ textarea.ed-input { resize: vertical; line-height: 1.45; }
 .ed-head-pill[data-ed-pill-kind="partial"], .ed-head-pill[data-ed-pill-kind="link"], .ed-head-pill[data-ed-pill-kind="outdated"], .ed-head-pill[data-ed-pill-kind="timers"] { border-color: color-mix(in srgb, var(--ed-warn) 55%, var(--ed-border)); }
 .ed-head-pill-disc { display: inline-flex; flex: none; }
 .ed-head-pill-disc:empty { display: none; }
+.ed-head-pill-disc > .ed-icon { width: 16px; height: 16px; }
 .ed-head-pill-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* the right-hand group: Undo, Redo, Publish, More. */
 .ed-head-actions { display: flex; align-items: center; gap: 6px; flex: none; margin-left: auto; }
@@ -2094,6 +2095,7 @@ button.ed-palette-cat-head:hover { background: linear-gradient(var(--ed-control-
 .ed-app .ed-durable-capability { flex-wrap: wrap; align-items: center; }
 .ed-app .ed-durable-capability > div { flex: 1 1 22rem; min-width: 0; overflow-wrap: anywhere; }
 .ed-app .ed-durable-capability p { margin: 4px 0; }
+.ed-durable-status > .ed-btn { margin-top: 10px; }
 .ed-app .ed-durable-times { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
 .ed-app .ed-durable-times dt { color: var(--ed-muted); font-size: var(--ed-font-meta); }
 .ed-app .ed-durable-times dd { margin: 0 0 6px; overflow-wrap: anywhere; }

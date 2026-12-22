@@ -365,11 +365,13 @@
                 // A failed test opens the panel by itself; a live run, a success and a stored run wait to be asked.
                 ED.kit.setOpen(el, run === ed.run && run.status === 'error' && run.mode !== 'live');
             }
-            if (durable && !final) {
-                const status = ED.durable.info(run);
+            // A blocked checkpoint explains itself, also when its run has ended: it is why the run still has a Stop.
+            const status = durable ? ED.durable.info(run) : null;
+            const blocked = status?.state === 'blocked';
+            if (durable && (!final || blocked)) {
                 if (!durableTouched && !durablePhaseKnown) {
-                    ED.kit.setOpen(el, status?.state === 'blocked');
-                    el.classList.toggle('is-step', status?.state === 'blocked');
+                    ED.kit.setOpen(el, blocked);
+                    el.classList.toggle('is-step', blocked);
                 }
                 if (status) durablePhaseKnown = true;
             }

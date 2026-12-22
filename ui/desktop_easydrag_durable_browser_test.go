@@ -61,8 +61,9 @@ func TestDesktopEasyDragDurableBrowser(t *testing.T) {
 // poll reads the end too, and a finished run has no check button: between two steps the poll could take the button away.
 func (s *easyDragSmoke) endAndCheck(runID string) {
 	s.t.Helper()
-	s.wait(`()=>!!document.querySelector('[data-ed-durable-check]')`)
-	s.page.MustEval(`id=>{const b=document.querySelector('[data-ed-durable-check]');b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();if(!b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))throw Error('The check button is covered');edDurableFixture.completeCancel(id);b.click();}`, runID)
+	// The stop dialog may still be closing over the button.
+	s.wait(`()=>{const b=document.querySelector('[data-ed-durable-check]');if(!b)return false;b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}`)
+	s.page.MustEval(`id=>{const b=document.querySelector('[data-ed-durable-check]');edDurableFixture.completeCancel(id);b.click();}`, runID)
 }
 
 func TestConfigEasyDragDurableSwitchBrowser(t *testing.T) {
