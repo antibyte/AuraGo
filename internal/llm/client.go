@@ -484,7 +484,7 @@ func buildLLMHTTPClient(cfg *config.Config, providerType, aiGatewayToken, baseUR
 	if directStepFun || providerType == "openrouter" {
 		transport = &stepFunChatMessageTransport{base: transport, direct: directStepFun}
 	}
-	transport = &leadingSystemTransport{base: transport}
+	transport = &leadingSystemTransport{base: transport, provider: providerType}
 	transport = &usageObservationTransport{base: transport, provider: providerType, directStepFun: directStepFun,
 		pricedRoute: knownMeteredUsageRoute(providerType, logicalBaseURL)}
 
@@ -822,6 +822,9 @@ func buildOpenAIPromptCacheKey(payload map[string]interface{}) string {
 			if text == "" {
 				continue
 			}
+			if IsTurnContextText(text) {
+				break // Volatile turn context and what follows it.
+			}
 			fingerprint.SystemPrefixes = append(fingerprint.SystemPrefixes, openAICacheStablePrefix(text))
 		}
 	}
@@ -862,10 +865,8 @@ func openAIRequestContentText(content interface{}) string {
 }
 
 func openAICacheStablePrefix(system string) string {
-	if idx := strings.Index(system, "# TURN CONTEXT"); idx >= 0 {
-		return strings.TrimSpace(system[:idx])
-	}
-	return strings.TrimSpace(system)
+	stable, _, _ := SplitTurnContext(system)
+	return strings.TrimSpace(stable)
 }
 
 func (t *aiGatewayAuthTransport) RoundTrip(req *http.Request) (*http.Response, error) {
@@ -993,8 +994,8 @@ func (t *miniMaxTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 }
 
 func miniMaxPrepareRequestBody(body []byte) ([]byte, bool) {
-	var payload map[string]interface{}
-	if err := json.Unmarshal(body, &payload); err != nil {
+	payload, err := decodeMiniMaxPayload(body)
+	if err != nil {
 		return body, false
 	}
 
@@ -1041,52 +1042,100 @@ func miniMaxMapReasoningContentToDetailsPayload(payload map[string]interface{}) 
 	}
 }
 
-func miniMaxConvertSystemMessagesPayload(payload map[string]interface{}) {
+// decodeMiniMaxPayload keeps numbers verbatim through the re-encoding.
+func decodeMiniMaxPayload(body []byte) (map[string]interface{}, error) {
+	if !json.Valid(body) {
+		return nil, fmt.Errorf("minimax transport: invalid request JSON")
+	}
+	decoder := json.NewDecoder(bytes.NewReader(body))
+	decoder.UseNumber()
+	var payload map[string]interface{}
+	if err := decoder.Decode(&payload); err != nil {
+		return nil, fmt.Errorf("minimax transport: decode request: %w", err)
+	}
+	return payload, nil
+}
+
+// miniMaxConvertSystemMessagesPayload removes the system role. Later system
+// messages become notices in place; the leading run goes in front of the first
+// user turn, or into its own user message so that the prefix never moves.
+func miniMaxConvertSystemMessagesPayload(payload map[string]interface{}) bool {
 	rawMessages, ok := payload["messages"].([]interface{})
 	if !ok {
-		return
+		return false
 	}
-	messages := make([]map[string]interface{}, 0, len(rawMessages))
 	for _, rawMessage := range rawMessages {
 		message, ok := rawMessage.(map[string]interface{})
 		if !ok {
-			return
+			return false
 		}
-		messages = append(messages, message)
-	}
-
-	var system strings.Builder
-	filtered := make([]map[string]interface{}, 0, len(messages))
-	for _, message := range messages {
-		if role, _ := message["role"].(string); role == "system" {
-			text := extractTextContent(message["content"])
-			if text != "" {
-				if system.Len() > 0 {
-					system.WriteString("\n\n")
-				}
-				system.WriteString(text)
+		// MiniMax takes no system role at all, so non-text parts are dropped.
+		if message["role"] == "system" {
+			if _, isString := message["content"].(string); !isString && message["content"] != nil {
+				message["content"] = extractTextContent(message["content"])
 			}
-			continue
 		}
-		filtered = append(filtered, message)
 	}
-	if system.Len() == 0 {
-		return
+	encoded, err := json.Marshal(rawMessages)
+	if err != nil {
+		return false
+	}
+	var messages []map[string]json.RawMessage
+	if err := json.Unmarshal(encoded, &messages); err != nil {
+		return false
+	}
+	messages, changed := DemoteLaterSystemMessages(messages)
+
+	leading := 0
+	var system []string
+	for leading < len(messages) && string(messages[leading]["role"]) == `"system"` {
+		if text, ok := systemContentText(messages[leading]["content"]); ok && text != "" {
+			system = append(system, text)
+		}
+		leading++
+	}
+	if leading == 0 && !changed {
+		return false
 	}
 
-	prepended := false
-	for _, message := range filtered {
-		if role, _ := message["role"].(string); role == "user" {
-			if err := prependToUserContent(message, system.String()); err == nil {
+	converted := make([]interface{}, 0, len(messages)+1)
+	for _, message := range messages[leading:] {
+		decoded := make(map[string]interface{}, len(message))
+		for key, value := range message {
+			decoded[key] = value
+		}
+		converted = append(converted, decoded)
+	}
+	if len(system) > 0 {
+		text := strings.Join(system, "\n\n")
+		prepended := false
+		if leading < len(messages) && string(messages[leading]["role"]) == `"user"` {
+			if content, ok := prependLeadingSystem(messages[leading]["content"], text); ok {
+				converted[0].(map[string]interface{})["content"] = content
 				prepended = true
-				break
 			}
 		}
+		if !prepended {
+			converted = append([]interface{}{map[string]interface{}{"role": "user", "content": text}}, converted...)
+		}
 	}
-	if !prepended {
-		filtered = append([]map[string]interface{}{{"role": "user", "content": system.String()}}, filtered...)
+	payload["messages"] = converted
+	return true
+}
+
+// prependLeadingSystem puts the system prompt into a user message content.
+func prependLeadingSystem(raw json.RawMessage, system string) (interface{}, bool) {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	var content interface{}
+	if decoder.Decode(&content) != nil {
+		return nil, false
 	}
-	payload["messages"] = filtered
+	message := map[string]interface{}{"content": content}
+	if prependToUserContent(message, system) != nil {
+		return nil, false
+	}
+	return message["content"], true
 }
 
 // miniMaxMapReasoningContentToDetailsRaw works on an already-parsed payload so
@@ -1278,70 +1327,13 @@ func miniMaxNormalizeSSELine(line string) string {
 	return prefix + string(normalized) + lineEnding
 }
 
-// miniMaxConvertSystemMessages rewrites a chat completions JSON request body,
-// collapsing all "system" role messages and prepending them to the first
-// "user" message. If no user message exists, system content is discarded.
+// miniMaxConvertSystemMessages applies miniMaxConvertSystemMessagesPayload to a
+// chat completions JSON request body.
 func miniMaxConvertSystemMessages(body []byte) []byte {
-	var payload map[string]json.RawMessage
-	if err := json.Unmarshal(body, &payload); err != nil {
+	payload, err := decodeMiniMaxPayload(body)
+	if err != nil || !miniMaxConvertSystemMessagesPayload(payload) {
 		return body
 	}
-	msgsRaw, ok := payload["messages"]
-	if !ok {
-		return body
-	}
-
-	var msgs []map[string]interface{}
-	if err := json.Unmarshal(msgsRaw, &msgs); err != nil {
-		return body
-	}
-
-	// Collect and remove system messages, handling both string and structured content.
-	var sysBuilder strings.Builder
-	var filtered []map[string]interface{}
-	for _, m := range msgs {
-		if role, _ := m["role"].(string); role == "system" {
-			sysText := extractTextContent(m["content"])
-			if sysText != "" {
-				if sysBuilder.Len() > 0 {
-					sysBuilder.WriteString("\n\n")
-				}
-				sysBuilder.WriteString(sysText)
-			}
-		} else {
-			filtered = append(filtered, m)
-		}
-	}
-
-	if sysBuilder.Len() == 0 {
-		return body
-	}
-	sysContent := sysBuilder.String()
-
-	// Prepend system content to the first user message, handling both string and structured content.
-	prepended := false
-	for _, m := range filtered {
-		if role, _ := m["role"].(string); role == "user" {
-			if err := prependToUserContent(m, sysContent); err != nil {
-				continue
-			}
-			prepended = true
-			break
-		}
-	}
-	if !prepended {
-		filtered = append([]map[string]interface{}{{
-			"role":    "user",
-			"content": sysContent,
-		}}, filtered...)
-	}
-
-	newMsgs, err := json.Marshal(filtered)
-	if err != nil {
-		return body
-	}
-	payload["messages"] = newMsgs
-
 	result, err := json.Marshal(payload)
 	if err != nil {
 		return body
