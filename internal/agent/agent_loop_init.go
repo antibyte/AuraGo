@@ -196,7 +196,7 @@ func initAgentLoopState(req openai.ChatCompletionRequest, runCfg RunConfig, brok
 	if shouldInjectAgentSkillsCatalog(initialUserMsg) {
 		flags.AgentSkillsCatalog = buildAgentSkillsPromptCatalog()
 	}
-	applyTaskRulePromptContext(&flags, buildTaskRulePromptContext(cfg, initialUserMsg, nil, nil, "", logger))
+	applyTaskRulePromptContext(&flags, buildTaskRulePromptContext(cfg, taskRuleMessage(runCfg, initialUserMsg), nil, nil, "", logger))
 	logger.Debug("[Agent] Context flags initialised",
 		"token_budget", flags.TokenBudget,
 		"session_id", runCfg.SessionID,

@@ -20,20 +20,26 @@
 
         function triggerLabel(r) {
             const n = ed.model.node(r.trigger_node);
-            return n ? (n.label || n.type) : t('easydrag.ui.trigger_removed');
+            return n ? (n.label || (ed.model.info(n.type) || {}).label || n.type) : t('easydrag.ui.trigger_removed');
         }
 
+        // A row is the trigger's tile, its name, and under it how the run went and when.
         function runRow(r) {
-            const row = '<button type="button" class="ed-run-row" data-ed-run="' + esc(r.id) + '">' +
-                '<span class="ed-run-main"><span>' + ED.status.label(t, ED.durable.value(r), ED.durable.label(t, r)) + ' · ' + esc(triggerLabel(r)) + '</span>' +
-                '<span class="ed-muted">' + esc(core.fmt.dateTime(r.started_at)) + (r.duration_ms ? ' · ' + esc(core.fmt.duration(r.duration_ms)) : '') + '</span></span>' +
-                '<span class="ed-chip' + (r.mode === 'test' ? ' ed-chip--muted' : '') + '">' + (r.durable ? core.icon('repeat') + '<span class="ed-sr-only">' + esc(t('easydrag.ui.durable_title')) + ' · </span>' : '') + esc(r.mode === 'test' ? t('easydrag.ui.run_mode_test') : t('easydrag.ui.run_mode_live')) + '</span></button>';
+            const node = ed.model.node(r.trigger_node);
+            const info = node && ed.model.info(node.type);
+            const row = '<button type="button" class="ed-run-row ed-list-row" data-ed-run="' + esc(r.id) + '">' +
+                '<span class="ed-tile is-trigger"' + (info ? ' data-cat="' + esc(core.catOf(info)) + '"' : '') + '>' + core.icon(info ? info.icon : 'bolt') + '</span>' +
+                '<span class="ed-run-main"><span class="ed-run-name">' + esc(triggerLabel(r)) + '</span>' +
+                '<span class="ed-run-meta">' + ED.status.label(t, ED.durable.value(r), ED.durable.label(t, r)) +
+                '<span class="ed-muted" title="' + esc(core.fmt.dateTime(r.started_at)) + '"> · ' + esc(ED.format.date(r.started_at, 'short')) + '</span></span></span>' +
+                '<span class="ed-run-side"><span class="ed-chip' + (r.mode === 'test' ? ' ed-chip--muted' : '') + '">' + (r.durable ? core.icon('repeat') + '<span class="ed-sr-only">' + esc(t('easydrag.ui.durable_title')) + ' · </span>' : '') + esc(r.mode === 'test' ? t('easydrag.ui.run_mode_test') : t('easydrag.ui.run_mode_live')) + '</span>' +
+                (r.duration_ms ? '<span class="ed-run-time ed-muted">' + esc(core.fmt.duration(r.duration_ms)) + '</span>' : '') + '</span></button>';
             // A run that has not ended opens like any other: the header's Stop stops it in the review, also on a read-only desktop.
             return row;
         }
 
         function matchingRuns() {
-            return Array.from(rc.listedRuns.values()).filter(r => !rc.runsQuery || [r.id, r.status, ED.durable.label(t, r), triggerLabel(r), core.fmt.dateTime(r.started_at), r.revision].join(' ').toLocaleLowerCase().includes(rc.runsQuery));
+            return Array.from(rc.listedRuns.values()).filter(r => !rc.runsQuery || [r.id, r.status, ED.durable.label(t, r), triggerLabel(r), core.fmt.dateTime(r.started_at), ED.format.date(r.started_at, 'short'), r.revision].join(' ').toLocaleLowerCase().includes(rc.runsQuery));
         }
 
         function drawRuns() {
@@ -109,10 +115,10 @@
             if (rc.drawer) return;
             rc.drawerOpener = document.activeElement;
             rc.drawer = core.el('<aside class="ed-drawer" aria-label="' + esc(t('easydrag.ui.runs_title')) + '"><header class="ed-drawer-head"><h3>' + esc(t('easydrag.ui.runs_title')) + '</h3>' +
-                '<button type="button" class="ed-icon-btn" data-ed-drawer-close aria-label="' + esc(t('easydrag.ui.close')) + '">' + core.icon('x') + '</button></header>' +
+                '<span class="ed-drawer-tools"><button type="button" class="ed-icon-btn" data-ed-runs-compare title="' + esc(t('easydrag.ui.compare_runs')) + '" aria-label="' + esc(t('easydrag.ui.compare_runs')) + '" disabled>' + core.icon('compare') + '</button><button type="button" class="ed-icon-btn" data-ed-runs-refresh title="' + esc(t('easydrag.ui.runs_refresh')) + '" aria-label="' + esc(t('easydrag.ui.runs_refresh')) + '">' + core.icon('refresh') + '</button><button type="button" class="ed-icon-btn" data-ed-drawer-close aria-label="' + esc(t('easydrag.ui.close')) + '">' + core.icon('x') + '</button></span></header>' +
                 '<div class="ed-seg ed-seg--small" role="radiogroup" aria-label="' + esc(t('easydrag.ui.runs_filter_label')) + '">' + ['all', 'errors', 'tests', 'live'].map(f => '<button type="button" role="radio" aria-checked="' + (f === rc.drawerFilter) + '" data-ed-runs-filter="' + f + '">' + esc(t('easydrag.ui.runs_filter_' + f)) + '</button>').join('') + '</div>' +
-                '<div class="ed-runs-tools"><div class="ed-search">' + core.icon('search') + '<input type="search" data-ed-runs-search aria-label="' + esc(t('easydrag.ui.runs_search')) + '" placeholder="' + esc(t('easydrag.ui.runs_search')) + '"></div><button type="button" class="ed-icon-btn" data-ed-runs-refresh title="' + esc(t('easydrag.ui.runs_refresh')) + '" aria-label="' + esc(t('easydrag.ui.runs_refresh')) + '">' + core.icon('refresh') + '</button></div>' +
-                '<button type="button" class="ed-btn ed-runs-pager" data-ed-runs-compare disabled>' + esc(t('easydrag.ui.compare_runs')) + '</button><p class="ed-error" data-ed-runs-error role="alert" hidden></p><div class="ed-runs-list"></div><button type="button" class="ed-btn ed-runs-pager" data-ed-runs-more hidden>' + esc(t('easydrag.ui.runs_load_more')) + '</button></aside>');
+                '<div class="ed-search">' + core.icon('search') + '<input type="search" data-ed-runs-search aria-label="' + esc(t('easydrag.ui.runs_search')) + '" placeholder="' + esc(t('easydrag.ui.runs_search')) + '"></div>' +
+                '<p class="ed-error" data-ed-runs-error role="alert" hidden></p><div class="ed-runs-list"></div><button type="button" class="ed-btn ed-runs-pager" data-ed-runs-more hidden>' + esc(t('easydrag.ui.runs_load_more')) + '</button></aside>');
             (ed.root.querySelector('.ed-body') || ed.root).appendChild(rc.drawer);
             ed.root.classList.add('has-drawer');
             rc.drawer.addEventListener('click', (event) => {

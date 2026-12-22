@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -42,6 +43,9 @@ type Session struct {
 	deadline  time.Time
 	writeMu   sync.Mutex
 	stopMu    sync.Mutex
+	seq       uint64 // creation order
+	endSeq    uint64 // order in which the session stopped
+	starting  bool   // the start goroutine still needs this entry
 }
 
 // SessionSnapshot contains only the public state, without runtime handles or locks.
@@ -69,6 +73,52 @@ type Kernels struct {
 	recoveryMu sync.Mutex
 	recovered  bool
 	retryAfter time.Time
+	// guarded by mu
+	seq        uint64
+	retired    map[string]retiredSession
+	retiredIDs []string
+}
+
+const (
+	keptEndedSessions = 20
+	keptRetiredIDs    = 256
+)
+
+// retiredSession is what stays of a pruned session, so a client that still shows it can stop it
+// again or restart it.
+type retiredSession struct {
+	project, file string
+	files         []string
+	internet      bool
+}
+
+func ended(status string) bool { return status == "stopped" || status == "error" }
+
+// pruneLocked drops the oldest ended sessions beyond keptEndedSessions. Live sessions and sessions
+// that still own a container, a stream or a start goroutine stay.
+func (k *Kernels) pruneLocked() {
+	var done []*Session
+	for _, s := range k.sessions {
+		if ended(s.Status) && !s.starting && s.container == "" && s.stream == nil {
+			done = append(done, s)
+		}
+	}
+	if len(done) <= keptEndedSessions {
+		return
+	}
+	slices.SortFunc(done, func(a, b *Session) int { return int(b.endSeq) - int(a.endSeq) })
+	if k.retired == nil {
+		k.retired = map[string]retiredSession{}
+	}
+	for _, s := range done[keptEndedSessions:] {
+		k.retired[s.ID] = retiredSession{s.Project, s.File, s.files, s.Internet}
+		k.retiredIDs = append(k.retiredIDs, s.ID)
+		delete(k.sessions, s.ID)
+	}
+	for len(k.retiredIDs) > keptRetiredIDs {
+		delete(k.retired, k.retiredIDs[0])
+		k.retiredIDs = k.retiredIDs[1:]
+	}
 }
 
 func NewKernels(parent context.Context, storage *kaggle.Service, documents *Documents, runtime Runtime) *Kernels {
@@ -109,11 +159,18 @@ func (k *Kernels) permission(internet bool) error {
 func snapshotSession(s *Session) SessionSnapshot {
 	return SessionSnapshot{ID: s.ID, Project: s.Project, File: s.File, Status: s.Status, Error: s.Error, Internet: s.Internet, Execution: s.Execution, Revision: s.Revision, Cell: s.Cell}
 }
+
+// List returns the sessions newest first.
 func (k *Kernels) List() []SessionSnapshot {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	out := []SessionSnapshot{}
+	sessions := make([]*Session, 0, len(k.sessions))
 	for _, s := range k.sessions {
+		sessions = append(sessions, s)
+	}
+	slices.SortFunc(sessions, func(a, b *Session) int { return int(b.seq) - int(a.seq) })
+	out := []SessionSnapshot{}
+	for _, s := range sessions {
 		out = append(out, snapshotSession(s))
 	}
 	return out
@@ -125,7 +182,7 @@ func (k *Kernels) DeleteProjectFile(project, name, stamp string) error {
 	k.projectMu.Lock()
 	defer k.projectMu.Unlock()
 	for _, session := range k.List() {
-		if session.Project == project && strings.EqualFold(session.File, name) && session.Status != "stopped" && session.Status != "error" {
+		if session.Project == project && strings.EqualFold(session.File, name) && !ended(session.Status) {
 			return errors.New("stop the notebook kernel before deleting its file")
 		}
 	}
@@ -145,7 +202,7 @@ func (k *Kernels) Start(project, file string, files []string, internet bool) (Se
 	defer k.mu.Unlock()
 	active := 0
 	for _, s := range k.sessions {
-		if s.Status != "stopped" && s.Status != "error" {
+		if !ended(s.Status) {
 			active++
 		}
 	}
@@ -153,7 +210,9 @@ func (k *Kernels) Start(project, file string, files []string, internet bool) (Se
 		return SessionSnapshot{}, errors.New("local notebook session limit reached")
 	}
 	ctx, cancel := context.WithCancel(k.ctx)
-	s := &Session{ID: kernelID(), Project: project, File: file, Status: "starting", Internet: internet, files: append([]string(nil), files...), cancel: cancel, last: time.Now()}
+	s := &Session{ID: kernelID(), Project: project, File: file, Status: "starting", Internet: internet, files: append([]string(nil), files...), cancel: cancel, last: time.Now(), starting: true}
+	k.seq++
+	s.seq = k.seq
 	k.sessions[s.ID] = s
 	k.wg.Add(1)
 	go k.start(ctx, s)
@@ -186,6 +245,12 @@ func (k *Kernels) recoverContainers(ctx context.Context) error {
 
 func (k *Kernels) start(ctx context.Context, s *Session) {
 	defer k.wg.Done()
+	defer func() {
+		k.mu.Lock()
+		s.starting = false
+		k.pruneLocked()
+		k.mu.Unlock()
+	}()
 	failed := true
 	defer func() {
 		if failed {
@@ -288,8 +353,12 @@ func (k *Kernels) setError(s *Session, err error) {
 func (k *Kernels) Stop(id, reason string) error {
 	k.mu.Lock()
 	s := k.sessions[id]
+	_, retired := k.retired[id]
 	k.mu.Unlock()
 	if s == nil {
+		if retired {
+			return nil
+		}
 		return errors.New("unknown notebook session")
 	}
 	// A disconnect, revocation and explicit stop may arrive concurrently.
@@ -326,11 +395,14 @@ func (k *Kernels) Stop(id, reason string) error {
 			s.container = ""
 		}
 		s.Status = "stopped"
+		k.seq++
+		s.endSeq = k.seq
 		if reason != "runtime_start_failed" || s.Error == "" {
 			s.Error = reason
 		}
 	}
 	state := snapshotSession(s)
+	k.pruneLocked()
 	k.mu.Unlock()
 	_, _ = k.storage.Store.Emit(ctx, "session", state)
 	return err
@@ -339,8 +411,16 @@ func (k *Kernels) Restart(id string) (SessionSnapshot, error) {
 	k.mu.Lock()
 	s := k.sessions[id]
 	if s == nil {
+		old, retired := k.retired[id]
 		k.mu.Unlock()
-		return SessionSnapshot{}, errors.New("unknown notebook session")
+		if !retired {
+			return SessionSnapshot{}, errors.New("unknown notebook session")
+		}
+		// The agent gate reads the internet flag from List, which no longer has this session.
+		if old.internet {
+			return SessionSnapshot{}, errors.New("this kernel session expired; start a new kernel")
+		}
+		return k.Start(old.project, old.file, old.files, false)
 	}
 	p, f, files, internet := s.Project, s.File, append([]string(nil), s.files...), s.Internet
 	k.mu.Unlock()
@@ -353,7 +433,11 @@ func (k *Kernels) Execute(id, expected, cell string) (string, error) {
 	k.mu.Lock()
 	s := k.sessions[id]
 	if s == nil {
+		_, retired := k.retired[id]
 		k.mu.Unlock()
+		if retired {
+			return "", errors.New("kernel is not ready or busy")
+		}
 		return "", errors.New("unknown notebook session")
 	}
 	project, file, internet := s.Project, s.File, s.Internet

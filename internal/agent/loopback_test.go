@@ -341,8 +341,10 @@ func TestExecuteAgentLoopFitsTrustedAddendumIntoSingleSystemMessage(t *testing.T
 			systemCount++
 		}
 	}
-	if systemCount != 1 {
-		t.Fatalf("system message count = %d, want 1: %#v", systemCount, client.lastReq.Messages)
+	// The generated prompt and its turn context behind the history; the
+	// contract belongs to the fixed half.
+	if systemCount != 2 {
+		t.Fatalf("system message count = %d, want 2: %#v", systemCount, client.lastReq.Messages)
 	}
 	system := client.lastReq.Messages[0].Content
 	if !strings.Contains(system, "# CO-AGENT ASSIGNMENT") || !strings.Contains(system, "Use only the delegated execution contract.") {

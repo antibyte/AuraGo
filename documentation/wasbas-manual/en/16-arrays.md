@@ -239,9 +239,10 @@ yet.
 
 ## Arrays as parameters
 
-An array parameter is declared with empty parentheses, as in `a() As Integer`. An array argument is always passed by
-reference. The procedure works on the caller's array, and it does not receive a copy, so changes are visible after the call.
-This rule is not affected by `ByVal` or `ByRef`. The procedures in this example fill an array and add up its elements.
+An array parameter is declared with empty parentheses, as in `a() As Integer`. The default and `ByRef` share
+the caller's array. Explicit `ByVal` creates a private copy with identical bounds and values. With a shared fixed array,
+`Erase` restores the default elements and an attempt to resize through an alias raises [[rt9]].
+The procedures in this example share an array to fill it and add up its elements.
 
 ```basic title="Arrays are passed by reference"
 Sub Fill(a() As Integer, v As Integer)
@@ -292,7 +293,9 @@ Dim y(2) As Integer
 x = y
 ```
 
-Arrays of arrays are not supported, and an array of a user-defined type or class is declared like any other array.
+An explicitly typed array may contain independent rows. For example, `Dim rows() As Integer() = {{1,2},{3}}`
+gives two rows of different lengths. `rows(0)(1)` reads 2. Use [[CopyArray]] to copy every row.
+An array of a user-defined type or class is declared like any other array.
 
 ## Common mistakes
 
@@ -326,7 +329,7 @@ ReDim m(3)
 - `ReDim` replaces the contents, and `ReDim Preserve` keeps the common range. The rank can not change.
 - `Erase` releases a dynamic array, and it resets a fixed array to its default values.
 - `LBound` and `UBound` give the bounds of any dimension, and a dimension outside the rank is runtime error 9.
-- An array parameter is passed by reference, so the procedure works on the caller's array.
+- An array parameter shares the array by default. Write `ByVal` to pass a private copy.
 - A whole array may be assigned only to a dynamic variable, and an index must be an `Integer`.
 
 ## Exercises

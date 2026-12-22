@@ -399,6 +399,7 @@
   "wasbas.diag.WB2219": "'{name}' needs {expected} type argument(s) but got {got}",
   "wasbas.diag.WB2220": "Cannot infer type argument '{name}' of '{proc}'; add '(Of <type>)'",
   "wasbas.diag.WB2221": "'MyBase.{name}' is MustOverride and has no body to call",
+  "wasbas.diag.WB2222": "型「{type}」は「{name}」の制約「{constraint}」を満たしていません",
   "wasbas.diag.WB2301": "Error in {instance}: {message}",
   "wasbas.diag.WB2401": "'{name}' does not inherit from Exception",
   "wasbas.diag.WB2402": "'Throw' without a value is only allowed inside 'Catch'",
@@ -554,5 +555,14 @@
   "wasbas.demo.weather": "サンプルと HTTPS で取得した気象データを比べます。",
   "wasbas.demo.hostscope": "ホストモード、ユーザー、役割、権限を確認します。",
   "wasbas.demo.fieldnotes": "プロジェクトの日誌を付け、バイナリファイルを検証します。",
-  "wasbas.demo.relay": "ローカルまたはサーバーの WSS サービスでメッセージをテストします。"
+  "wasbas.demo.relay": "ローカルまたはサーバーの WSS サービスでメッセージをテストします。",
+  "wasbas.form.controls": "コントロール",
+  "wasbas.form.components": "コンポーネント",
+  "wasbas.form.Data": "データ",
+  "wasbas.form.Interaction": "操作",
+  "wasbas.form.Network": "ネットワーク",
+  "wasbas.form.Media": "メディア",
+  "wasbas.form.Devices": "デバイス",
+  "wasbas.form.LocalAI": "ローカルAI",
+  "wasbas.form.Output": "出力"
 }

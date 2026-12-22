@@ -76,6 +76,10 @@ first: 7
 #### See also
 [[Read]] · [[Restore]] · [[Dim]] · [[data]]
 
+## Date {#ref-date}
+
+`Dim due As Date = #2024-02-29#` stores a calendar day. Write the four-digit year, month and day in that order. Comparison follows calendar order.
+
 ## DbClose {#ref-dbclose}
 
 {{signatures DbClose}}
@@ -269,6 +273,10 @@ Print Decide("{}")
 #### See also
 [[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
 
+## Decimal {#ref-decimal}
+
+`Dim total As Decimal = 0.1D + 0.2D` yields `0.3`. Magnitudes stay below 10^28. At 28 fractional digits rounding chooses the nearest value, with ties to even.
+
 ## Declare {#ref-declare}
 
 *Statement*
@@ -395,6 +403,10 @@ x is 2.75, i is 3
 
 #### See also
 [[Dim]] · [[Short]] · [[Single]] · [[types]]
+
+## Delegate {#ref-delegate}
+
+`Delegate Sub Notice(n As Integer)` names a callback signature. `Delegate Function Check(n As Integer) As Boolean` names a function signature. Use [[ref-addressof]] to bind a matching procedure.
 
 ## DeleteData {#ref-deletedata}
 

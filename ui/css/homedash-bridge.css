@@ -12,6 +12,7 @@
     --hd-theme-radius: 14px; --hd-theme-border: transparent; --hd-theme-edge: none; --hd-theme-glow: none;
     --hd-accent-soft: color-mix(in srgb, var(--hd-accent) 16%, transparent); --hd-pending: var(--hd-warn); --hd-unavailable: var(--hd-ink-faint);
     --hd-focus-gap: var(--hd-surface-solid); --hd-surface: var(--hd-surface-solid);
+    --hd-hud: initial; /* E.widgets.applyLook writes it on the root it paints; a nested root (a miniature, a theme card) must not inherit it */
     --hd-track: color-mix(in srgb, var(--hd-ink) 14%, transparent); --hd-track-fill: var(--hd-on); --hd-thumb: var(--hd-surface-raised); --hd-thumb-edge: var(--hd-hairline);
     --hd-ok-ink: var(--hd-ok); --hd-warn-ink: var(--hd-warn); --hd-alert-ink: var(--hd-alert); --hd-info-ink: var(--hd-info);
 }

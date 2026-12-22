@@ -258,7 +258,8 @@ export async function run(env) {
     await guardAsync('a1023b U1 Stop and the Active switch keep an accessible name when the header hides their text', async () => {
         const css = fs.readFileSync(path.join(apps, '..', '..', '..', 'css', 'desktop-app-easydrag.css'), 'utf8');
         // Only a phone header (max-width 560 px) hides text: Publish shows its icon there. The Stop lives in the dock and always says its word.
-        const phone = css.slice(css.indexOf('@container (max-width: 560px)')).split(/\r?\n\}\r?\n/)[0];
+        // The stylesheet has several blocks for that width (start page, editor): all of them count.
+        const phone = [...css.matchAll(/^@container \(max-width: 560px\) \{\r?\n([\s\S]*?)^\}/gm)].map(m => m[1]).join('\n');
         const hidden = /\.ed-head-actions \[data-ed-cmd="publish"\] > span \{ position: absolute/.test(phone);
         const named = b => b.getAttribute('aria-label') || b.getAttribute('title') || '';
         const h = sandbox(() => undefined);

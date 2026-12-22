@@ -3,7 +3,7 @@ package server
 import "aurago/internal/homedash"
 
 // homeDashStarterSystem builds the "system" starter dashboard (decision D3): hero variants only,
-// family glass, theme palette, square 4x4 gauges over a 2-row band. Look.RadiusScale and
+// theme glass in its own colours, square 4x4 gauges over a 2-row band. Look.RadiusScale and
 // Grid.RowUnit are set explicitly (Go-built documents, design section 12.3). The caller runs the
 // save pipeline. Widget icons name the header glyphs (decision D8).
 func homeDashStarterSystem(name string) homedash.Dashboard {
@@ -21,7 +21,7 @@ func homeDashStarterSystem(name string) homedash.Dashboard {
 	compact := true
 	return homedash.Dashboard{
 		Name: name,
-		Look: homedash.Look{Family: "glass", Palette: homedash.Palette{Mode: "theme"}, Backdrop: homedash.Backdrop{Kind: "theme"},
+		Look: homedash.Look{Family: "glass", Palette: homedash.Palette{Mode: "signature"}, Backdrop: homedash.Backdrop{Kind: "theme"},
 			Density: "comfortable", RadiusScale: 1},
 		Grid: homedash.Grid{RowUnit: homedash.RowUnit{Auto: true}, Fit: "scroll"},
 		Pages: []homedash.Page{{

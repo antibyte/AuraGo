@@ -22,12 +22,17 @@
         originalLabel.parentNode.insertBefore(fields, originalLabel);
         originalLabel.parentNode.insertBefore(advanced, originalLabel);
         ED.kit.body(advanced).appendChild(originalLabel);
-        const section = core.el('<section class="ed-scenario-fields"><h4>' + esc(t('easydrag.ui.scenario_title')) + '</h4><p class="ed-hint">' + esc(t('easydrag.ui.scenario_hint')) + '</p>' +
-            '<label class="ed-label">' + esc(t('easydrag.ui.scenario_title')) + '<select class="ed-input" data-ed-scenario><option value="">' + esc(t('easydrag.ui.scenario_current')) + '</option></select></label>' +
+        // the hint belongs to the text it explains
+        const dataHint = dialog.body.querySelector('[data-ed-test-data-hint]');
+        if (dataHint) ED.kit.body(advanced).appendChild(dataHint);
+        const section = core.el('<section class="ed-scenario-fields"><p class="ed-hint">' + esc(t('easydrag.ui.scenario_hint')) + '</p>' +
+            '<label class="ed-label"><span class="ed-sr-only">' + esc(t('easydrag.ui.scenario_title')) + '</span><select class="ed-input" data-ed-scenario><option value="">' + esc(t('easydrag.ui.scenario_current')) + '</option></select></label>' +
             '<p class="ed-callout" data-ed-scenario-state hidden></p><div class="ed-scenario-actions"><button type="button" class="ed-btn" data-ed-scenario-new>' + esc(t('easydrag.ui.scenario_new')) + '</button><button type="button" class="ed-btn" data-ed-scenario-rename hidden>' + esc(t('easydrag.ui.scenario_rename')) + '</button><button type="button" class="ed-btn" data-ed-scenario-delete hidden>' + esc(t('easydrag.ui.scenario_delete')) + '</button></div>' +
             '<div data-ed-scenario-save><label class="ed-label">' + esc(t('easydrag.ui.scenario_name')) + '<input class="ed-input" data-ed-scenario-name></label><button type="button" class="ed-btn" data-ed-scenario-save-button>' + esc(t('easydrag.ui.scenario_save')) + '</button></div>' +
             '<section class="ed-assertions"><h4>' + esc(t('easydrag.ui.scenario_assertions')) + '</h4><p class="ed-hint">' + esc(t('easydrag.ui.scenario_assertions_hint')) + '</p><div data-ed-assertions></div><button type="button" class="ed-btn" data-ed-assertion-add>' + core.icon('plus') + esc(t('easydrag.ui.scenario_assertion_add')) + '</button></section></section>');
-        env.panel.appendChild(section);
+        const box = ED.kit.disclosure({ title: t('easydrag.ui.scenario_title'), attrs: { 'data-ed-scenario-box': '' } });
+        ED.kit.body(box).appendChild(section);
+        env.panel.appendChild(box);
         const picker = section.querySelector('[data-ed-scenario]'), state = section.querySelector('[data-ed-scenario-state]');
         const controller = new AbortController();
         let selected = null, closed = false, loaded = false, busy = false, choosing = false, selection = 0, sampleSignature = '';
@@ -51,6 +56,7 @@
             state.textContent = stored ? t(selected.stale ? 'easydrag.ui.scenario_stale' : 'easydrag.ui.scenario_protected') : '';
             refreshData();
             fields.querySelectorAll('input, select').forEach(input => { input.disabled = stored; });
+            if (env.paint) env.paint();
         }
         function refreshData(force) {
             if (!force && sampleSignature === area.value) return;
@@ -58,10 +64,12 @@
             invalidFields.clear();
             const host = fields.querySelector('[data-ed-sample-fields]');
             let value;
-            try { value = ED.testing.parseSample(area.value); } catch (_) { host.innerHTML = ''; ED.kit.setOpen(advanced, true); return; }
+            try { value = ED.testing.parseSample(area.value); } catch (_) { host.innerHTML = ''; fields.hidden = true; ED.kit.setOpen(advanced, true); return; }
             const keys = Object.keys(value).filter(key => ['string', 'number', 'boolean'].includes(typeof value[key])).slice(0, 100);
-            host.innerHTML = keys.map((key, index) => '<label class="ed-label">' + esc(key) + (typeof value[key] === 'boolean' ? '<select class="ed-input" data-ed-sample-field="' + index + '"><option value="true"' + (value[key] ? ' selected' : '') + '>true</option><option value="false"' + (!value[key] ? ' selected' : '') + '>false</option></select>' : '<input class="ed-input"' + (typeof value[key] === 'number' ? ' type="number" step="any"' : '') + ' data-ed-sample-field="' + index + '" value="' + esc(value[key]) + '">') + '</label>').join('');
-            if (!keys.length) ED.kit.setOpen(advanced, true);
+            host.innerHTML = keys.map((key, index) => '<label class="ed-label">' + esc(key) + (typeof value[key] === 'boolean' ? '<select class="ed-input" data-ed-sample-field="' + index + '"><option value="true"' + (value[key] ? ' selected' : '') + '>' + esc(t('easydrag.ui.bool_true')) + '</option><option value="false"' + (!value[key] ? ' selected' : '') + '>' + esc(t('easydrag.ui.bool_false')) + '</option></select>' : '<input class="ed-input"' + (typeof value[key] === 'number' ? ' type="number" step="any"' : '') + ' data-ed-sample-field="' + index + '" value="' + esc(value[key]) + '">') + '</label>').join('');
+            // An empty sample needs neither fields nor JSON; nested data is only editable as JSON.
+            fields.hidden = !keys.length;
+            if (!keys.length && Object.keys(value).length) ED.kit.setOpen(advanced, true);
             host.querySelectorAll('[data-ed-sample-field]').forEach(input => {
                 input.disabled = !!selected;
                 const key = keys[Number(input.dataset.edSampleField)];

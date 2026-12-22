@@ -123,7 +123,7 @@ func TestHomeDashStarterTemplate(t *testing.T) {
 	hdDecode(t, w, &c)
 	d := c.Dashboard
 	assertStarterMatchesContract(t, w.Body.Bytes())
-	if d.Name != "System" || d.Slug != "system" || d.Look.Family != "glass" || d.Look.Palette.Mode != "theme" ||
+	if d.Name != "System" || d.Slug != "system" || d.Look.Family != "glass" || d.Look.Palette.Mode != "signature" ||
 		d.Look.RadiusScale != 1 || !d.Grid.RowUnit.Auto || len(d.Pages) != 1 || d.ApprovedRevision != 1 {
 		t.Fatalf("template dashboard = %+v", d)
 	}
@@ -168,7 +168,7 @@ func TestHomeDashDashboardWritesRefusedOnReadOnlyDesktop(t *testing.T) {
 }
 
 const starterContractJSON = `{"schema_version":1,"slug":"system","name":"System","revision":1,"approved_revision":1,"saved_by":"user",
-"look":{"family":"glass","palette":{"mode":"theme"},"backdrop":{"kind":"theme"},"density":"comfortable","radius_scale":1},
+"look":{"family":"glass","palette":{"mode":"signature"},"backdrop":{"kind":"theme"},"density":"comfortable","radius_scale":1},
 "grid":{"row_unit":"auto","gap":null,"fit":"scroll"},
 "pages":[{"id":"main","name":"Main","compact":true,
 "widgets":[

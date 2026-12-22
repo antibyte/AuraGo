@@ -164,10 +164,11 @@
 .desktop-body[data-theme="amiga"] ::selection { background: #000000; color: #ffffff; }
 
 /* !important: blue on grey is only 1.6:1, and several base focus rules say outline: none or use the accent. */
-.desktop-body[data-theme="amiga"] :focus-visible:not(.hd-root[data-hd-mode="design"] .hd-page > .hd-widget) { outline: 2px dashed #000000 !important; outline-offset: 1px; }
+/* The popovers the shell focuses itself draw no ring of their own. */
+.desktop-body[data-theme="amiga"] :focus-visible:not(.hd-root[data-hd-mode="design"] .hd-page > .hd-widget, .vd-notification-center, .vd-clock-popup, .vd-context-menu, .vd-window-menu-popover) { outline: 2px dashed var(--vd-theme-amiga-ring, #000000) !important; outline-offset: 1px; }
 .desktop-body[data-theme="amiga"] :is(.vd-task-button, .vd-taskbar-pin, .vd-start-item, .vd-start-category):focus-visible { outline-offset: -4px; }
 .desktop-body[data-theme="amiga"] .vd-window-button:focus-visible { outline-offset: -5px; }
-.desktop-body[data-theme="amiga"] .vd-toast[data-type="error"] :focus-visible { outline-color: #ffffff !important; }
+.desktop-body[data-theme="amiga"] .vd-toast[data-type="error"] { --vd-theme-amiga-ring: #ffffff; }
 
 /* ---- Gadgets: grey, raised bevel; hover lighter; pressed or selected inverts the bevel ---- */
 .desktop-body[data-theme="amiga"] :is(
@@ -241,7 +242,7 @@
 .desktop-body[data-theme="amiga"] .vd-taskbar .vd-taskbar-system { --vd-theme-amiga-tray: calc(var(--vd-taskbar-height) - 6px); }
 
 .desktop-body[data-theme="amiga"] .vd-taskbar-system :is(
-    .vd-fullscreen-button, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button,
+    .vd-fullscreen-button, .vd-leafy-shell, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button,
     .vd-quick-settings-button, .vd-live-speech-button, .vd-agent-button, .vd-space-pager-btn
 ) {
     justify-content: center;
@@ -263,7 +264,7 @@
 }
 
 .desktop-body[data-theme="amiga"] .vd-taskbar-system :is(
-    .vd-fullscreen-button:enabled, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button,
+    .vd-fullscreen-button:enabled, .vd-leafy-shell, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button,
     .vd-quick-settings-button, .vd-live-speech-button, .vd-agent-button, .vd-space-pager-btn
 ):hover { background: #000000; color: #ffffff; }
 
@@ -568,7 +569,7 @@
 }
 
 /* On the dark desktop the focus ring turns white over a black band, so it reads on any wallpaper. */
-.desktop-body[data-theme="amiga"] .vd-icon:focus-visible { outline-color: #ffffff !important; box-shadow: 0 0 0 4px #000000; }
+.desktop-body[data-theme="amiga"] .vd-icon:focus-visible { --vd-theme-amiga-ring: #ffffff; box-shadow: 0 0 0 4px #000000; }
 
 .desktop-body[data-theme="amiga"] .vd-icon > :is(.vd-sprite-icon, .vd-theme-icon, .vd-app-logo-icon, .vd-icon-letter) {
     filter: url(#vd-theme-amiga-wb4) drop-shadow(1px 1px 0 #000000);
@@ -576,10 +577,14 @@
     transition: none;
 }
 
-.desktop-body[data-theme="amiga"] .vd-icon.selected > :is(.vd-sprite-icon, .vd-theme-icon, .vd-app-logo-icon, .vd-icon-letter) { filter: url(#vd-theme-amiga-wb4) invert(1) drop-shadow(1px 1px 0 #000000); }
+/* Selected: the complement, quantised back to the four pens (a plain invert turns the blue into brown). */
+.desktop-body[data-theme="amiga"] .vd-icon.selected > :is(.vd-sprite-icon, .vd-theme-icon, .vd-app-logo-icon, .vd-icon-letter) { filter: url(#vd-theme-amiga-wb4) invert(1) url(#vd-theme-amiga-wb4) drop-shadow(1px 1px 0 #000000); }
 
+/* 13 glyphs ("Einstellungen") fit the 92px grid pitch: no side padding, 1px tighter, so neighbours never overlap. */
+.desktop-body[data-theme="amiga"] .vd-icon { --vd-icon-label-max: calc(var(--vd-icon-glyph-size) + 50px); }
+.desktop-body[data-theme="amiga"] .vd-icon .vd-icon-label { letter-spacing: -1px; }
 .desktop-body[data-theme="amiga"] .vd-icon-label {
-    padding: 0 4px;
+    padding: 0;
     border-radius: 0;
     background: #aaaaaa;
     color: #000000;
@@ -650,7 +655,7 @@
 .desktop-body[data-theme="amiga"] :is(.vd-context-arrow, .vd-window-menu-arrow)::before { content: "\00bb"; font: 16px/1 var(--vd-theme-amiga-vga); }
 
 /* Pressed menu bar entries and tray gadgets go inverse at once. */
-.desktop-body[data-theme="amiga"] :is(.vd-window-menu-button, .vd-taskbar-system :is(.vd-fullscreen-button, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button, .vd-agent-button, .vd-space-pager-btn)):active { background: #000000; color: #ffffff; }
+.desktop-body[data-theme="amiga"] :is(.vd-window-menu-button, .vd-taskbar-system :is(.vd-fullscreen-button, .vd-leafy-shell, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button, .vd-agent-button, .vd-space-pager-btn)):active { background: #000000; color: #ffffff; }
 
 /* Scrollbars: blue prop knob, flat grey track. */
 .desktop-body[data-theme="amiga"] .vd-window-content ::-webkit-scrollbar-thumb { background: #6688bb; box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #000000, inset 0 0 0 2px #6688bb, inset 0 0 0 3px #000000; }
@@ -774,20 +779,25 @@
 
 /* Tray popovers: grey requester, black outline, bevel; the header is the bar strip the quick settings use. */
 .desktop-body[data-theme="amiga"] :is(.vd-clock-popup, .vd-notification-center) { border: 1px solid #000000; border-radius: 0; background: #bbbbbb; box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #7b7b7b; -webkit-backdrop-filter: none; backdrop-filter: none; }
-/* !important: the programmatically focused popover container must not draw the dashed ring (the base rule is overridden above). */
-.desktop-body[data-theme="amiga"] :is(.vd-clock-popup, .vd-notification-center, .vd-context-menu, .vd-window-menu-popover):focus-visible { outline: none !important; }
-.desktop-body[data-theme="amiga"] .vd-notification-header { border-bottom: 1px solid #000000; background: var(--vd-mat-bar); box-shadow: var(--vd-mat-bar-edge); }
 .desktop-body[data-theme="amiga"] :is(.vd-context-item, .vd-window-menu-item):focus-visible { outline: 1px dotted #ffffff !important; outline-offset: -3px; box-shadow: none; background-image: none; }
 
 /* The base pointer light (a radial glow on hovered entries) has no place on flat gadgets. */
 .desktop-body[data-theme="amiga"]:not([data-polish="off"]) :is(.vd-start-item, .vd-start-category, .vd-context-item, .vd-task-button, .vd-taskbar-pin, .vd-window-menu-item):hover { background-image: none; }
 
-/* Notification entries: unread rows a pen darker, selection blue under the pointer, square marker instead of the glowing dot. */
-.desktop-body[data-theme="amiga"] .vd-notification-item { border-bottom: 1px solid #000000; transition: none; }
-.desktop-body[data-theme="amiga"] .vd-notification-item.unread { background: #aaaaaa; }
+/* Notification cards: unread ones are raised plates with a black bar, read ones sit flat behind a dotted line, the pointer
+   turns a card Workbench blue. The list is a pen darker than the other tray popovers so the raised cards stand out. */
+.desktop-body[data-theme="amiga"] .vd-notification-center { width: min(392px, calc(100vw - 16px)); background: #aaaaaa; }
+.desktop-body[data-theme="amiga"] .vd-notification-item { column-gap: 8px; padding-right: 8px; border: 1px dotted #000000; background: transparent; transition: none; }
+.desktop-body[data-theme="amiga"] .vd-notification-item.unread { border: 1px solid #000000; background: #bbbbbb; box-shadow: var(--vd-theme-amiga-raised); }
 .desktop-body[data-theme="amiga"] .vd-notification-item:is(:hover, :focus-visible, .unread:hover, .unread:focus-visible) { background: #6688bb; }
-.desktop-body[data-theme="amiga"] .vd-notification-item:is(:hover, :focus-visible) :is(.vd-notification-item-message, .vd-notification-item-time) { color: #000000; }
-.desktop-body[data-theme="amiga"] .vd-notification-item.unread::before { border-radius: 0; background: #000000; box-shadow: none; }
+.desktop-body[data-theme="amiga"] .vd-notification-item:is(:hover, :focus-visible) :is(.vd-notification-item-title, .vd-notification-item-message, .vd-notification-item-time) { color: #000000; }
+.desktop-body[data-theme="amiga"] .vd-notification-item:not(.unread) .vd-notification-item-title { color: #333333; }
+.desktop-body[data-theme="amiga"] .vd-notification-item[data-level="error"] { --vd-notification-tone: #780100; }
+.desktop-body[data-theme="amiga"] .vd-notification-item.unread::before { width: 4px; border-radius: 0; background: #000000; }
+.desktop-body[data-theme="amiga"] .vd-notification-item.unread[data-level="error"]::before { background: #780100; }
+.desktop-body[data-theme="amiga"] .vd-notification-item .vd-notification-item-icon { background: #aaaaaa; box-shadow: var(--vd-theme-amiga-sunken); }
+.desktop-body[data-theme="amiga"] .vd-notification-bell { filter: brightness(0) !important; } /* the tray's black bell */
+.desktop-body[data-theme="amiga"] .vd-notification-item[data-level="error"] .vd-notification-item-icon { box-shadow: inset 0 0 0 2px #780100; }
 .desktop-body[data-theme="amiga"] .vd-notification-item-time { opacity: 1; }
 .desktop-body[data-theme="amiga"] .vd-notification-actions button { min-height: 26px; padding: 0 10px; border: 0; border-radius: 0; background: #aaaaaa; color: #000000; box-shadow: var(--vd-theme-amiga-raised); transition: none; }
 .desktop-body[data-theme="amiga"] .vd-notification-actions button:hover:not(:disabled) { background: #cccccc; }
@@ -801,10 +811,30 @@
 .desktop-body[data-theme="amiga"] .vd-spotlight-filters button:active { background: #999999; box-shadow: var(--vd-theme-amiga-sunken); }
 .desktop-body[data-theme="amiga"] .vd-shortcuts-panel > p { margin: 10px 0; padding: 0 14px; }
 
-/* Checkboxes in shell panels: a sunken square gadget, blue with a black mark when set. */
-.desktop-body[data-theme="amiga"] :is(.vd-notification-policy, .vd-form-dialog) input[type="checkbox"] { appearance: none; display: inline-grid; flex: 0 0 auto; place-items: center; box-sizing: border-box; width: 18px; height: 18px; margin: 0; border: 0; border-radius: 0; background: #aaaaaa; box-shadow: var(--vd-theme-amiga-sunken); }
-.desktop-body[data-theme="amiga"] :is(.vd-notification-policy, .vd-form-dialog) input[type="checkbox"]:checked { background: #6688bb; }
-.desktop-body[data-theme="amiga"] :is(.vd-notification-policy, .vd-form-dialog) input[type="checkbox"]:checked::before { content: ""; width: 8px; height: 8px; background: #000000; }
+/* Switches (quick settings and notification policy): a sunken gadget with a raised prop knob; form dialogs keep a tick box. */
+.desktop-body[data-theme="amiga"] :is(.vd-quick-settings-toggle input, .vd-notification-policy input[type="checkbox"])::before { border-radius: 0; background: #aaaaaa; box-shadow: var(--vd-theme-amiga-raised), 0 0 0 1px #000000; }
+.desktop-body[data-theme="amiga"] .vd-form-dialog input[type="checkbox"] { appearance: none; display: inline-grid; flex: 0 0 auto; place-items: center; box-sizing: border-box; width: 18px; height: 18px; margin: 0; border: 0; border-radius: 0; background: #aaaaaa; box-shadow: var(--vd-theme-amiga-sunken); }
+.desktop-body[data-theme="amiga"] .vd-form-dialog input[type="checkbox"]:checked { background: #6688bb; }
+.desktop-body[data-theme="amiga"] .vd-form-dialog input[type="checkbox"]:checked::before { content: ""; width: 8px; height: 8px; background: #000000; }
+
+/* Volume slider as a Workbench prop gadget. */
+.desktop-body[data-theme="amiga"] .vd-quick-settings-range input { appearance: none; height: 18px; margin: 0; background: #aaaaaa; box-shadow: var(--vd-theme-amiga-sunken); }
+.desktop-body[data-theme="amiga"] .vd-quick-settings-range input::-webkit-slider-thumb { appearance: none; width: 16px; height: 18px; border: 1px solid #000000; border-radius: 0; background: #6688bb; box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #000000; }
+
+/* Requester title strips for the notification centre, quick settings and window overview, like every other requester. */
+.desktop-body[data-theme="amiga"] .vd-notification-header { gap: 8px; padding: 0 8px 8px; border-bottom: 1px solid #000000; background: transparent; box-shadow: none; }
+.desktop-body[data-theme="amiga"] .vd-notification-title { flex-basis: calc(100% + 16px); min-height: var(--vd-theme-amiga-bar); margin: 0 -8px; padding: 0 8px; border-bottom: 1px solid #000000; background: #6688bb; color: #000000; box-shadow: inset 1px 1px 0 #ffffff; }
+.desktop-body[data-theme="amiga"] :is(.vd-quick-settings-header, .vd-window-overview-header) { border-bottom: 1px solid #000000; background: #6688bb; box-shadow: inset 1px 1px 0 #ffffff; }
+.desktop-body[data-theme="amiga"] :is(.vd-quick-settings-header h2, .vd-window-overview-heading h2, .vd-window-overview-heading p) { color: #000000; }
+
+/* A solid Workbench triangle instead of the thin chevron. */
+.desktop-body[data-theme="amiga"] .vd-notification-policy summary::after { width: 10px; height: 6px; border: 0; background: #000000; clip-path: polygon(0 0, 100% 0, 50% 100%); opacity: 1; transform: none; }
+.desktop-body[data-theme="amiga"] .vd-notification-policy details[open] > summary::after { transform: rotate(180deg); }
+
+/* Widget drawer: the gadget drops under the name, so the 16px pixel type does not squeeze it to one word per line. */
+.desktop-body[data-theme="amiga"] .vd-widget-drawer-card { flex-wrap: wrap; }
+.desktop-body[data-theme="amiga"] .vd-widget-drawer-card-text { flex-basis: calc(100% - 40px); }
+.desktop-body[data-theme="amiga"] .vd-widget-drawer-card-btn { margin-left: auto; min-height: 26px; }
 
 /* Clock calendar: gadget buttons, black marks instead of the accent, readable other-month days. */
 .desktop-body[data-theme="amiga"] :is(.vd-clock-calendar-nav button, .vd-clock-calendar-retry) { border: 0; border-radius: 0; background: #aaaaaa; color: #000000; box-shadow: var(--vd-theme-amiga-raised); transition: none; }

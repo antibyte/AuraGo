@@ -36,7 +36,7 @@ func TestQuickConnectSerialProfileEditorBrowser(t *testing.T) {
             const requestsBefore=serialTest.requests.length;
             const app=serialTest.makeApp(list,content,{t:key=>words[key]||key});
             app.render();
-            await serialTest.wait(()=>content.querySelector('[data-serial-profile-form]'));
+            await serialTest.wait(()=>list.querySelector('[data-serial-profile="host"]'));
             list.querySelector('[data-serial-profile="host"]').click();
             const form=content.querySelector('[data-serial-profile-form]');
             const option=form.elements.port.options[0];
@@ -133,6 +133,63 @@ func TestQuickConnectSerialProfileEditorBrowser(t *testing.T) {
 		}
 	})
 
+	t.Run("a failed load blocks saving and a save merges into the stored list", func(t *testing.T) {
+		page := newQuickConnectSerialPage(t, browser, "standard", 1200, 760)
+		defer page.Close()
+
+		result := page.MustEval(`async()=>{
+            serialTest.app.dispose();
+            const list=document.createElement('aside'),content=document.createElement('main');
+            list.id='serial-store-list';content.id='serial-store-content';document.body.append(list,content);
+            const key='quick_connect.serial_profiles';
+            let fail=true,stored=JSON.stringify({version:1,profiles:serialTest.profiles});
+            const puts=[],settle=()=>new Promise(r=>setTimeout(r,20));
+            const api=async(url,options={})=>{
+                if(url!=='/api/desktop/settings')return {ports:[]};
+                if(options.method==='PUT'){stored=JSON.parse(options.body).value;puts.push(stored);return {};}
+                if(fail)throw Error('offline');
+                return {settings:{[key]:stored}};
+            };
+            const app=serialTest.makeApp(list,content,{api,confirmDialog:async()=>true});app.render();
+            await serialTest.wait(()=>list.querySelector('[data-serial-retry]'));
+            const out={listText:list.textContent};
+            let form=content.querySelector('[data-serial-profile-form]');
+            form.elements.name.value='Typed before retry';form.elements.name.dispatchEvent(new Event('input',{bubbles:true}));
+            form.requestSubmit();await settle();
+            out.blockedPuts=puts.length;out.blockedStatus=form.querySelector('[data-serial-form-status]').textContent;
+            fail=false;list.querySelector('[data-serial-retry]').click();
+            await serialTest.wait(()=>list.querySelectorAll('[data-serial-profile]').length===3);
+            form=content.querySelector('[data-serial-profile-form]');
+            out.draftKept=form.elements.name.value;
+            // Another window saved meanwhile.
+            const other={...serialTest.profiles[1],id:'other-window',name:'From another window'};
+            stored=JSON.stringify({version:1,profiles:serialTest.profiles.concat(other)});
+            fail=true;form.requestSubmit();await settle();
+            out.readFailPuts=puts.length;out.draftAfterReadFail=form.elements.name.value;
+            fail=false;form.requestSubmit();
+            await serialTest.wait(()=>puts.length===1);
+            out.merged=JSON.parse(puts[0]).profiles.map(p=>p.name).join(',');
+            stored='{"version":2,"profiles":[]}';
+            await serialTest.wait(()=>list.querySelectorAll('[data-serial-profile]').length===5);
+            form.requestSubmit();await settle();
+            list.querySelector('[data-serial-delete="host"]').click();await settle();
+            out.unknownVersionPuts=puts.length;
+            app.dispose();return out;
+        }`)
+		if !strings.Contains(result.Get("listText").Str(), "desktop.qc_serial_profiles_load_failed") || strings.Contains(result.Get("listText").Str(), "desktop.qc_serial_no_profiles") {
+			t.Fatalf("a failed load looked like an empty list: %s", result.JSON("", ""))
+		}
+		if result.Get("blockedPuts").Int() != 0 || result.Get("blockedStatus").Str() != "desktop.qc_serial_profiles_load_failed" || result.Get("readFailPuts").Int() != 0 || result.Get("unknownVersionPuts").Int() != 1 {
+			t.Fatalf("something was written without a readable list: %s", result.JSON("", ""))
+		}
+		if result.Get("draftKept").Str() != "Typed before retry" || result.Get("draftAfterReadFail").Str() != "Typed before retry" {
+			t.Fatalf("the typed profile was lost: %s", result.JSON("", ""))
+		}
+		if want := "Loopback adapter,Second adapter,Server COM port,From another window,Typed before retry"; result.Get("merged").Str() != want {
+			t.Fatalf("merged = %q, want %q", result.Get("merged").Str(), want)
+		}
+	})
+
 	t.Run("delayed port refresh preserves the unsaved editor draft", func(t *testing.T) {
 		page := newQuickConnectSerialPage(t, browser, "standard", 1200, 760)
 		defer page.Close()
@@ -155,7 +212,7 @@ func TestQuickConnectSerialProfileEditorBrowser(t *testing.T) {
                 return {};
             };
             const app=serialTest.makeApp(list,content);app.render();
-            await serialTest.wait(()=>serialTest.portRefreshCompleted===1);
+            await serialTest.wait(()=>serialTest.portRefreshCompleted===1&&list.querySelector('[data-serial-profile="host"]'));
             list.querySelector('[data-serial-profile="browser"]').click();
             const form=content.querySelector('[data-serial-profile-form]');
             form.elements.name.value='Unsaved host draft';

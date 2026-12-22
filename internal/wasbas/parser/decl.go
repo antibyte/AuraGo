@@ -147,6 +147,18 @@ func parseConst(p *parser) ast.Stmt {
 	return s
 }
 
+func (p *parser) arrayTarget() ast.Expr {
+	var x ast.Expr = p.ident()
+	for p.got(lexer.DOT) {
+		sel := p.memberName()
+		if sel == nil {
+			break
+		}
+		x = &ast.SelectorExpr{Base: ast.Base{S: p.span(x.Span().Start)}, X: x, Sel: sel}
+	}
+	return x
+}
+
 func parseReDim(p *parser) ast.Stmt {
 	t := p.next()
 	s := &ast.ReDimStmt{Preserve: p.got(lexer.PRESERVE)}
@@ -156,18 +168,18 @@ func parseReDim(p *parser) ast.Stmt {
 			p.skipToEOS()
 			break
 		}
-		item := &ast.ReDimItem{Name: p.ident()}
+		item := &ast.ReDimItem{Name: p.arrayTarget()}
 		if _, ok := p.expect(lexer.LPAREN, "'('"); ok {
 			dims, dynamic, _ := p.parseDimList()
 			if dynamic {
-				p.errorAt(item.Name.S, "WB1010", "expected", "array bounds", "found", "'()'")
+				p.errorAt(item.Name.Span(), "WB1010", "expected", "array bounds", "found", "'()'")
 			}
 			item.Dims = dims
 		}
 		if p.got(lexer.AS) {
 			item.Type = p.parseTypeRef()
 		}
-		item.S = p.span(item.Name.S.Start)
+		item.S = p.span(item.Name.Span().Start)
 		s.Items = append(s.Items, item)
 		if !p.got(lexer.COMMA) {
 			break
@@ -186,7 +198,7 @@ func parseErase(p *parser) ast.Stmt {
 			p.skipToEOS()
 			break
 		}
-		s.Names = append(s.Names, p.ident())
+		s.Names = append(s.Names, p.arrayTarget())
 		if !p.got(lexer.COMMA) {
 			break
 		}
@@ -229,9 +241,9 @@ func (p *parser) parseField() *ast.FieldDecl {
 	}
 	f := &ast.FieldDecl{Name: p.ident()}
 	if p.got(lexer.LPAREN) {
-		dims, dynamic, _ := p.parseDimList()
+		dims, dynamic, rank := p.parseDimList()
 		if dynamic {
-			p.errorAt(f.Name.S, "WB1010", "expected", "array bounds", "found", "'()'")
+			f.DynamicRank = rank
 		}
 		f.Dims = dims
 	}
@@ -278,11 +290,8 @@ func (p *parser) procDecl(abstract bool) *ast.ProcDecl {
 	if p.ofAhead() {
 		of := p.toks[p.pos+1]
 		params := p.parseTypeParams()
-		if p.container == "" {
-			d.TypeParams = params
-		} else {
-			p.errorAt(of.Span, "WB1031", "member", "Of", "container", p.container)
-		}
+		_ = of
+		d.TypeParams = params
 	}
 	if p.got(lexer.LPAREN) {
 		d.Params = p.parseParams()

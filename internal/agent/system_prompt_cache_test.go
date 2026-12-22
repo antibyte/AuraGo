@@ -348,21 +348,6 @@ func TestBuildSystemPromptCacheKey_TaskRuleIDsOrderInsensitive(t *testing.T) {
 	}
 }
 
-func TestRefreshCachedSystemPromptNowUpdatesNowLine(t *testing.T) {
-	prompt := "# SYSTEM\nstable\n\n# NOW\n2026-06-08 10:11\n> **Channel:** Web Chat\n"
-	got := refreshCachedSystemPromptNow(prompt, time.Date(2026, 6, 8, 12, 34, 56, 0, time.UTC))
-
-	if got == prompt {
-		t.Fatal("expected # NOW line to be refreshed")
-	}
-	if want := "# NOW\n2026-06-08T12:34:56Z\n"; !strings.Contains(got, want) {
-		t.Fatalf("refreshed prompt missing %q:\n%s", want, got)
-	}
-	if !strings.Contains(got, "> **Channel:** Web Chat") {
-		t.Fatalf("refresh dropped content after # NOW:\n%s", got)
-	}
-}
-
 func TestPromptSourceFingerprintChangesForRootPromptAndPersonality(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(dir, "personalities"), 0o755); err != nil {
@@ -409,19 +394,4 @@ func expirePromptSourceFingerprintForTest(dir, profile string) {
 	entry.checked = time.Now().Add(-promptSourceRevisionTTL - time.Second)
 	promptSourceFingerprintCache[cacheKey] = entry
 	promptSourceFingerprintMu.Unlock()
-}
-
-func TestRefreshCachedSystemPromptNowAndCountRecomputesTokens(t *testing.T) {
-	cache := newTokenCountCache(16)
-	prompt := "# NOW\nold\n\n# BODY\n" + strings.Repeat("token ", 80)
-	now := time.Date(2026, 6, 12, 14, 35, 0, 0, time.UTC)
-
-	refreshed, tokens := refreshCachedSystemPromptNowAndCount(prompt, now, "", cache)
-	if !strings.Contains(refreshed, "# NOW\n2026-06-12T14:35:00Z\n") {
-		t.Fatalf("prompt was not refreshed:\n%s", refreshed)
-	}
-	want := cache.Count(refreshed, "")
-	if tokens != want {
-		t.Fatalf("tokens = %d, want freshly recounted %d", tokens, want)
-	}
 }

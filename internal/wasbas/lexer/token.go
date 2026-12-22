@@ -138,6 +138,15 @@ const (
 	WHILE
 	XOR
 	keywordEnd
+	SHL
+	SHR
+	SHLASSIGN
+	SHRASSIGN
+	ANDASSIGN
+	ORASSIGN
+	XORASSIGN
+	MODASSIGN
+	INTERPOLATED
 )
 
 var kindNames = []string{
@@ -157,6 +166,7 @@ var kindNames = []string{
 	"RESTORE", "RETURN", "SELECT", "SHARED", "STATIC", "STEP", "STOP", "SUB", "THEN", "THROW",
 	"TO", "TRUE", "TRY", "TRYCAST", "TYPE", "TYPEOF", "UNTIL", "WEND", "WHILE", "XOR",
 	"",
+	"<<", ">>", "<<=", ">>=", "And=", "Or=", "Xor=", "Mod=", "INTERPOLATED",
 }
 
 // String returns the kind name ("IDENT", "<=", "DIM", ...).

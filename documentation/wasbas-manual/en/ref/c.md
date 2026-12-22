@@ -1403,6 +1403,10 @@ Print ChannelSend("lobby", "{}")
 #### See also
 [[HostCan]] · [[HostState]] · [[HostResult]] · [[HostError]] · [[HostClose]]
 
+## Char {#ref-char}
+
+`Dim ch As Char = "A"c` stores one Unicode scalar. A string with several characters cannot be stored in a Char.
+
 ## Chr {#ref-chr}
 
 {{signatures Chr}}
@@ -2162,6 +2166,36 @@ Loop
 
 #### See also
 [[Exit]] · [[For]] · [[Do]] · [[While]] · [[loops]]
+
+## CopyArray {#ref-copyarray}
+
+{{signatures CopyArray}}
+
+Makes an independent, resizable copy of an array.
+
+#### Parameters
+- *a* — the source array of any element type and rank.
+
+#### Returns
+An array with the same dimensions, bounds and values as *a*.
+
+#### Remarks
+- Nested arrays and `Type` values are copied recursively. Class elements refer to the same objects.
+- Use [[ByVal]] to request a private copy at a procedure boundary.
+
+#### Example
+```basic
+Dim original = {3, 5}
+Dim other = CopyArray(original)
+other(0) = 7
+Print original(0); other(0)
+```
+```output
+ 3 7
+```
+
+#### See also
+[[arrays]] · [[ReDim]] · [[ByVal]]
 
 ## CopyEntity {#ref-copyentity}
 

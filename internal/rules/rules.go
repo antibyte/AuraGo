@@ -454,7 +454,7 @@ func ruleMatches(rule Rule, toolSet, workflowSet map[string]bool, prompt string)
 		}
 	}
 	for _, keyword := range rule.Keywords {
-		if keyword != "" && strings.Contains(prompt, strings.ToLower(keyword)) {
+		if containsKeyword(prompt, strings.ToLower(keyword)) {
 			return true
 		}
 	}

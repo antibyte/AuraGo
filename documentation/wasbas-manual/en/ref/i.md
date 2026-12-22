@@ -23,6 +23,8 @@ If *condition* Then
 End If
 ```
 
+The expression `If(condition, yes, no)` evaluates only the selected branch. The two values must have compatible types.
+
 Runs a group of statements only when a condition is `True`. The single-line form keeps the whole statement on one line.
 The block form runs one of several groups, depending on which condition is `True`.
 
@@ -795,3 +797,7 @@ crate is set: True
 
 #### See also
 [[Is]] · [[Nothing]] · [[TypeOf]] · [[classes]]
+
+## Iterator {#ref-iterator}
+
+`Iterator Function Numbers() As IEnumerable(Of Integer)` defines a sequence. Each [[ref-yield]] supplies one item to a `For Each` loop. `Exit For` stops the producer.

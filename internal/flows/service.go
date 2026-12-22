@@ -587,6 +587,10 @@ type FlowSummary struct {
 	PreviewEdges          [][2]int        `json:"preview_edges,omitempty"`
 	LiveIssues            []Issue         `json:"live_issues,omitempty"`
 	Library               LibraryMetadata `json:"library"`
+	// LastRunFailedStep is the name of the step that failed the last run.
+	LastRunFailedStep string `json:"last_run_failed_step,omitempty"`
+	// Schedule is the first enabled schedule trigger of the draft, for the card's trigger line.
+	Schedule *ScheduleBrief `json:"schedule,omitempty"`
 }
 
 // PreviewNode positions a node in the start page's mini preview.
@@ -594,6 +598,8 @@ type PreviewNode struct {
 	X        float64 `json:"x"`
 	Y        float64 `json:"y"`
 	Category string  `json:"category"`
+	// Type is the step type, so the preview can draw its icon.
+	Type string `json:"type,omitempty"`
 }
 
 // ListFlows returns the start page cards. It takes no flow lock, so a MissionBridge may
@@ -606,6 +612,18 @@ func (s *Service) ListFlows(ctx context.Context) ([]FlowSummary, error) {
 	last, err := s.store.LastLiveRuns(ctx)
 	if err != nil {
 		return nil, err
+	}
+	var errored []string
+	for _, rec := range records {
+		if run, ok := last[rec.ID]; ok && run.Status == RunError {
+			errored = append(errored, run.ID)
+		}
+	}
+	// The step name only decorates the card: without it the card still says that the run failed.
+	failed, err := s.store.failedSteps(ctx, errored)
+	if err != nil {
+		s.logger.Warn("flows: failed steps for the start page", "error", err)
+		failed = map[string]failedStep{}
 	}
 	out := make([]FlowSummary, 0, len(records))
 	for _, rec := range records {
@@ -623,6 +641,9 @@ func (s *Service) ListFlows(ctx context.Context) ([]FlowSummary, error) {
 		if run, ok := last[rec.ID]; ok {
 			r := run
 			sum.LastRun = &r
+			if step, ok := failed[r.ID]; ok {
+				sum.LastRunFailedStep = stepName(rec.Draft.Nodes, step)
+			}
 		}
 		nodeIdx := make(map[string]int, len(rec.Draft.Nodes))
 		for i, n := range rec.Draft.Nodes {
@@ -632,9 +653,12 @@ func (s *Service) ListFlows(ctx context.Context) ([]FlowSummary, error) {
 				category = def.Category
 				if def.Trigger && !n.Settings.Disabled {
 					sum.Triggers = append(sum.Triggers, n.Type)
+					if n.Type == TypeTriggerSchedule && sum.Schedule == nil {
+						sum.Schedule = scheduleBrief(n.Params)
+					}
 				}
 			}
-			sum.Preview = append(sum.Preview, PreviewNode{X: n.Position.X, Y: n.Position.Y, Category: category})
+			sum.Preview = append(sum.Preview, PreviewNode{X: n.Position.X, Y: n.Position.Y, Category: category, Type: n.Type})
 		}
 		for _, e := range rec.Draft.Edges {
 			from, ok1 := nodeIdx[e.Source.Node]

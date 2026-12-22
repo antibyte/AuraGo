@@ -58,7 +58,7 @@
         let hostRo = !!o.readonly, homeRo = false; // live host read-only flag: starts as the open-time snapshot, kept current by setReadonly; homeRo: bootstrap says HomeDash itself is read-only
         let wasLive = false, haState = ''; // transitions that clear read-only locks / re-read templates
         let catalog = null, view = null, doc = null, disposed = false, openSeq = 0, late = null; // late: a list that arrived while an open was in flight
-        let designer = null, viewBp = null, fitOv = null, lastSnap = {}, watched = null, offLane = null, sheetInst = null;
+        let designer = null, quick = null, viewBp = null, fitOv = null, lastSnap = {}, watched = null, offLane = null, sheetInst = null;
         const canEditOpt = o.canEdit !== false;
         const laneOf = () => { const l = doc ? realm.lanes.get(doc.id) : null; return l && !l.disposed ? l : null; }, docEl = () => root.ownerDocument;
         // ---- edit state (C2): recomputed in every set(); actions: {available hides, enabled greys, checked}
@@ -152,7 +152,7 @@
         }
         function recheck() { api.bootstrap().then(() => realm.stream.resume(), err => fail(err, () => {})); }
         async function home(notice) {
-            if (disposed) return;
+            if (disposed) return; stopQuick();
             openSeq += 1; closeView(); late = null;
             set({ mode: 'home', busy: false, dashboard: null, pageId: null, notice: notice || null, dashboards: realm.list });
             context();
@@ -160,7 +160,7 @@
             refreshTemplates();
         }
         async function open(id, pageId, pre) {
-            const mine = ++openSeq;
+            const mine = ++openSeq; stopQuick();
             if (state.mode !== 'dashboard') set({ mode: 'loading', notice: null });
             let answer;
             try { if (pre) { const r = await pre; if (r.e) throw r.e; answer = r.a; } else answer = await api.dashboard(id); }
@@ -185,16 +185,17 @@
             doc = c.doc; view.update(c.doc);
             set({ dashboard: Object.freeze(Object.assign({}, state.dashboard, { name: typeof c.doc.name === 'string' && c.doc.name ? c.doc.name : c.doc.id, revision: c.revision, savedBy: c.doc.saved_by })) });
         }
-        function closeView() { stopDesign(); if (view) { view.destroy(); view = null; } doc = null; viewBp = null; fitOv = null; watch.set([]); }
+        function closeView() { stopQuick(); stopDesign(); if (view) { view.destroy(); view = null; } doc = null; viewBp = null; fitOv = null; watch.set([]); }
         function dropLane(l) { if (!l) return; l.dispose(); if (realm.lanes.get(l.id) === l) realm.lanes.delete(l.id); }
         function reconcile(list) {
             if (disposed) return;
             if (state.mode === 'home') { set({ dashboards: list }); return; }
             if (state.mode !== 'dashboard' || !doc) return;
-            const s = list.find(x => x.id === doc.id);
+            const s = list.find(x => x.id === doc.id); if (quick && !s) stopQuick();
             if (!s) { if (designer) { designer.reconcile({ gone: true }); return; } dropLane(laneOf()); store.docs.drop(doc.id); home('dashboard_deleted'); return; }
             const rev = Number(s.revision); if (!(rev > Number(doc.revision))) return;
             if (designer) { designer.reconcile({ revision: rev, savedBy: s.saved_by, updatedAt: s.updated_at }); return; }
+            if (quick) { const l = laneOf(), ls = l && l.state(); if (ls && (ls.dirty || ls.saving)) return; stopQuick(); }   // the look editor's own save is still open: its answer brings this revision (or a conflict); else a foreign save wins
             const c = store.docs.get(doc.id); if (c && c.revision >= rev) applyCached(c); else open(doc.id, view ? view.pageId() : null);
         }
         async function create(kind) {
@@ -225,7 +226,7 @@
         }
         // Lanes of the realm do not send while the desktop or HomeDash is read-only (the server would answer 403); lifting both resumes them.
         function syncLanes(desktop, home) { if (desktop !== undefined) realm.roDesktop = !!desktop; if (home !== undefined) realm.roHome = !!home; const on = realm.roDesktop || realm.roHome; for (const l of realm.lanes.values()) if (!l.disposed) l.setReadonly(on); }
-        function applyReadonly(ro) { syncLanes(ro); store.setDesktopReadonly(ro); if (view) view.setReadonly(ro); if (ro !== state.desktopReadonly) set({ desktopReadonly: ro }); if (ro && designer) exitEdit({ force: true }); }
+        function applyReadonly(ro) { syncLanes(ro); store.setDesktopReadonly(ro); if (view) view.setReadonly(ro); if (ro !== state.desktopReadonly) set({ desktopReadonly: ro }); if (ro) stopQuick(); if (ro && designer) exitEdit({ force: true }); }
         function setReadonly(flag) { hostRo = !!flag; applyReadonly(hostRo); if (!hostRo) { realm.commands.clearLocks('virtual_desktop.readonly'); for (const l of realm.lanes.values()) l.retryNow(); } } // the host's live flag; a retry's boot() reads it, not the open-time snapshot
         // ---- edit surface (C2)
         const appSheet = () => { if (!sheetInst) { sheetInst = E.sheet.create(root); life.add(() => sheetInst.destroy()); } return sheetInst; }, sheetFor = () => (designer ? designer.sheet() : appSheet());
@@ -240,7 +241,7 @@
         }
         async function enterEdit(eo) {
             if (disposed || designer || !view || !doc || !state.edit.canEdit || state.edit.editElsewhere) return false;
-            const id = doc.id; if (!store.docs.lock(id, ownerId)) { set({}); return false; }
+            stopQuick(); const id = doc.id; if (!store.docs.lock(id, ownerId)) { set({}); return false; }
             const l = laneFor(id, Number(doc.revision), view.doc()); l.attach(ownerId); let d = null;
             try {
                 d = E.designer.create({ root, view, store, api, catalog, lane: l, clipboard: realm.clipboard, t, lang, ownerId, doc: l.doc(), widgetId: eo && eo.widgetId, ui: o.ui || {}, timers: tm, raf: tm.raf, caf: tm.caf,
@@ -248,6 +249,19 @@
             } catch (err) { console.error('HomeDash: the designer could not start', err); store.docs.unlock(id, ownerId); l.detach(ownerId); afterLane(l); set({}); return false; }
             designer = d; set({}); context(); return true;
         }
+        // The look editor over the live dashboard, without the edit mode: the same form on a small stand-in for the designer. Every change goes through the autosave lane at once;
+        // Reset brings back the document the editor found. The window holds the edit lock meanwhile. stopQuick() is the synchronous teardown (Done, Edit, another dashboard, read-only).
+        async function quickLook() {
+            if (disposed || designer || quick || !view || !doc || !E.look || !state.edit.canEdit || state.edit.editElsewhere) return false;
+            const id = doc.id; if (!store.docs.lock(id, ownerId)) { set({}); return false; }
+            const l = laneFor(id, Number(doc.revision), view.doc()), found = l.doc(), qbus = E.core.emitter(); l.attach(ownerId);
+            const put = next => { if (l.disposed || !view) return false; l.set(next); view.update(next, { normalised: true }); qbus.emit('state', null); return true; };
+            const D = { t, lang, catalog, store, doc: () => l.doc(), state: () => ({ pageId: view ? view.pageId() : null }), on: qbus.on, sheet: appSheet, seal() {}, exec: cmd => (cmd && cmd.ops ? put(E.doc.apply(l.doc(), cmd.ops, 'after')) : false) };
+            quick = { id, lane: l }; set({});
+            try { await E.look.open(Object.assign(ctx(), { designer: D, reset: () => put(found) })); } finally { stopQuick(); }
+            return true;
+        }
+        function stopQuick() { const q = quick; if (!q) return; quick = null; appSheet().close(null); store.docs.unlock(q.id, ownerId); if (!q.lane.disposed) { q.lane.detach(ownerId); afterLane(q.lane); } set({}); }
         function stopDesign() {   // synchronous teardown shared by exit, close, dispose and read-only; the lane stays in the realm
             const d = designer; if (!d) return null; const l = laneOf(), act = docEl().activeElement, had = !!(act && root.contains(act));
             designer = null; d.destroy(); if (view) { view.setBreakpoint(viewBp); view.setFit(fitOv); }   // the designer forced lg and scrolling: the view's own override returns
@@ -306,6 +320,7 @@
                 case 'new_starter': await create('starter'); return true; case 'new_empty': await create('empty'); return true; case 'new_ha': await create('home_assistant'); return true;
                 case 'open': await guarded(() => home(null)); return true;
                 case 'edit': return designer ? (await exitEdit()) === 'left' : enterEdit(arg);
+                case 'look': if (!designer) return quickLook(); break;
                 case 'exit_edit': return (await exitEdit()) === 'left';
                 case 'show_editor': return !!(doc && store.docs.focusEditor(doc.id));
                 case 'layout_auto': viewBp = null; if (view) view.setBreakpoint(null); set({}); return true;
@@ -340,10 +355,11 @@
         const self = Object.freeze({
             on: bus.on, off: bus.off, state: () => state, open: (id, p) => guarded(() => open(id, p)), home: () => guarded(() => home(null)), createStarter: () => create('starter'), createEmpty: () => create('empty'), createHomeAssistant: () => create('home_assistant'), remove, setReadonly,
             refreshLook() { if (view) view.refreshLook(); }, toast: (text, to) => { if (view) { view.toast(text, to); return true; } return false; }, retry: () => boot(), enterEdit, exitEdit, run, contextMenu, beforeClose,
+            dashboards: () => (realm.list ? Promise.resolve(realm.list) : realm.refresh()),
             reconnect() { const s = realm.stream.status(); if (s.phase === 'stopped') realm.stream.resume(); else realm.stream.retryNow(); },
             dispose() {
-                if (disposed) return; const l = designer ? laneOf() : null; if (l && l.state().dirty) l.flush({ keepalive: true });   // the realm keeps a dirty lane; its PUT survives the unload
-                stopDesign(); disposed = true; openSeq += 1; life.dispose(); if (view) view.destroy(); view = null; root.remove();
+                if (disposed) return; const l = designer || quick ? laneOf() : null; if (l && l.state().dirty) l.flush({ keepalive: true });   // the realm keeps a dirty lane; its PUT survives the unload
+                stopQuick(); stopDesign(); disposed = true; openSeq += 1; life.dispose(); if (view) view.destroy(); view = null; root.remove();
             }
         });
         return self;

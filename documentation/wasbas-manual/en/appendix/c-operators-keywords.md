@@ -23,7 +23,7 @@ are the clearest way to show it.
 | 11 | `\` | binary |
 | 10 | `Mod` | binary |
 | 9 | `+`, `-` | binary |
-| 8 | `&` | binary |
+| 8 | `&`, `<<`, `>>` | binary |
 | 7 | `=`, `<>`, `<`, `<=`, `>`, `>=`, `Is`, `IsNot` | binary |
 | 6 | `Not` | unary |
 | 5 | `And`, `AndAlso` | binary |
@@ -210,6 +210,7 @@ Some words are not keywords, so they can be used as names. They have a meaning o
 | `Overridable`, `Overrides`, `MustOverride` | Whether a member can be replaced in a derived class, and the replacement | Before a member |
 | `ReadOnly`, `Default` | A property with only a `Get`, and the default member of a class | Before a property or a member |
 | `MustInherit`, `NotInheritable` | Whether a class can be a base class | Before `Class` |
+| `With` | Binds a receiver for member access | `With obj … End With` or `New Box With {.Value = 3}` |
 
 Outside the places in the table, these words are ordinary names. The words `Friend`, `Shadows`, `Overloads`, `WriteOnly`
 and `NotOverridable` are not supported, and they are listed in the next section.
@@ -223,13 +224,11 @@ word.
 
 | Word | Feature |
 | --- | --- |
-| `AddressOf` | `AddressOf` |
-| `Event`, `RaiseEvent`, `WithEvents` | Events |
+| `WithEvents` | Automatic event binding |
 | `Handles` | `Handles` |
 | `Structure` | `Structure` |
 | `Module` | `Module` |
 | `Namespace` | `Namespace` |
-| `With` | `With` |
 | `Using` | `Using` |
 | `SyncLock` | `SyncLock` |
 | `Friend` | `Friend` |

@@ -31,9 +31,21 @@ Dieses Kapitel beschreibt den Editor. Wie sich Läufe, Grenzen, Fehler und Gehei
 
 ## Der erste Flow
 
-Die Startseite bietet **Karten** und eine **Kompakte Liste** für dieselben Flows. Markiere
+Die Startseite zeigt deine Flows: Jede Karte zeichnet die Schritte des Flows, dazu den
+Auslöser (mit Zeitplan), das letzte Ergebnis (mit dem gescheiterten Schritt) und den
+Schalter **Aktiv**. Über den Karten stehen **Beschreiben**, **Neuer Flow** und **⋯**
+(Importieren, lokales Pack, Freigaben, wiederverwendbare Bausteine), darunter Suche,
+Statusfilter und **Ansicht**. Zeilen über der Suche erscheinen nur, wenn etwas auf dich
+wartet: gescheiterte aktive Flows, offene Freigaben oder blockierte gespeicherte Läufe.
+Darunter folgt eine Reihe Vorlagen; **Alle Vorlagen** zeigt die Galerie mit ihren
+Kategorien. Eine Vorlage öffnet eine Vorschau mit ihren Schritten, der Einrichtung und
+möglichen Auswirkungen; erst **Vorlage verwenden** legt den Flow an.
+
+Unter **Ansicht** liegen Sortierung, **Karten** oder **Kompakte Liste**, **Nur Favoriten**,
+die Ordner- und Tagfilter und die gespeicherten Filter. Ein Punkt am Knopf zeigt, dass etwas
+vom Standard abweicht; **Ansicht zurücksetzen** stellt ihn wieder her. Markiere
 einen Flow mit dem Stern als Favoriten und schalte **Nur Favoriten** ein, um die Liste
-einzugrenzen. Unter **Gespeicherte Filter auf diesem Gerät** speicherst du die aktuelle
+einzugrenzen. Unter **Gespeicherte Filter auf diesem Gerät** (in **Ansicht**) speicherst du die aktuelle
 Suche, den Statusfilter, die Sortierung und die Favoritenauswahl unter einem Namen.
 Die Auswahl dieses Namens stellt alles wieder her; Speichern unter demselben Namen
 aktualisiert den Filter. Beim Löschen eines gespeicherten Filters bleiben seine Flows
@@ -97,7 +109,7 @@ und manuelles Bearbeiten nutzbar.
 
 ## Wiederverwendbare lokale Bausteine
 
-Öffne auf der Startseite **Wiederverwendbare Bausteine** und wähle **Neuer Baustein**.
+Öffne auf der Startseite **⋯ → Wiederverwendbare Bausteine** und wähle **Neuer Baustein**.
 Ein Baustein beginnt mit einer Eingabe- und einer Ausgabegrenze. Öffne beide per Doppelklick,
 füge benannte Felder hinzu und wähle Text, Zahl, Wahrheitswert, Objekt oder Liste. Pflichtfeld
 und zulässiges `null` sind getrennte Einstellungen. Ein nicht übergebener optionaler Wert
@@ -529,7 +541,7 @@ ermittelt. Zu große Prüfinhalte und registrierte Geheimniswerte werden abgeleh
 gekürzt. Schreibe ganzzahlige Kennungen über 9.007.199.254.740.991 oder unter deren negativem
 Wert als Text, damit alle Ziffern erhalten bleiben. Die ursprüngliche Lauf-Frist gilt weiter.
 
-Öffne **Freigaben** in der EasyDrag-Bibliothek und anschließend **Anfrage prüfen**.
+Öffne auf der Startseite **⋯ → Freigaben** und anschließend **Anfrage prüfen**.
 Prüfe die genaue Flow-Revision, den Schritt, die vollständigen Inhalte und die Frist.
 **Freigeben** erlaubt ausdrücklich, denselben Lauf über seine normale Warteschlange
 fortzusetzen. Das bestätigt noch nicht, dass er weitergelaufen oder abgeschlossen ist.

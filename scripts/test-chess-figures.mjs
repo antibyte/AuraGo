@@ -202,7 +202,9 @@ for (const name of figureNames) {
 
   const triangles = triangleCount(json);
   assert.equal(triangles, entry.triangles, `${name}: manifest triangles ${entry.triangles} != ${triangles}`);
-  assert.ok(triangles <= 8000, `${name}: ${triangles} triangles exceed 8000`);
+  /* the kings' capes and hair need the finer mesh in the close-ups of the capture duels */
+  const triangleLimit = piece === 'king' ? 12000 : 8000;
+  assert.ok(triangles <= triangleLimit, `${name}: ${triangles} triangles exceed ${triangleLimit}`);
 
   const clipKeys = Object.keys(entry.clips);
   const animations = json.animations ?? [];

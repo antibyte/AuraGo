@@ -54,6 +54,7 @@ type memberList struct {
 	kind    string
 	title   string
 	class   *ast.ClassDecl
+	iface   *ast.InterfaceDecl
 	typ     *ast.TypeDecl
 	state   int
 	members []ast.Stmt
@@ -118,7 +119,7 @@ func (p *parser) containerDecl(h declHead) ast.Stmt {
 // member list (WB1019 at its keyword t) and returns true; the caller parses the
 // declaration and drops it.
 func (p *parser) blockedDecl(t lexer.Token) bool {
-	if p.proc == nil && len(p.open) == 0 {
+	if p.moduleLevel() {
 		return false
 	}
 	p.errorAt(t.Span, "WB1019", "kind", tokenWord(t))
@@ -151,8 +152,11 @@ func (p *parser) interfaceDecl(h declHead) ast.Stmt {
 	t := p.next()
 	nested := p.blockedDecl(t)
 	d := &ast.InterfaceDecl{Public: h.public, Name: p.declName("Interface")}
+	if p.ofAhead() {
+		d.TypeParams = p.parseTypeParams()
+	}
 	p.endStmt()
-	ml := &memberList{kind: "Interface", title: declTitle("Interface", d.Name)}
+	ml := &memberList{kind: "Interface", title: declTitle("Interface", d.Name), iface: d}
 	d.EndSpan = p.parseMembers(t, ml)
 	d.Members = ml.members
 	d.S = p.span(h.start)
@@ -266,6 +270,9 @@ func (p *parser) member(ml *memberList) {
 	k := p.cur()
 	iface := ml.kind == "Interface"
 	switch {
+	case ml.class != nil && isWord(k, "event") && p.peekKind(1) == lexer.IDENT:
+		name, tr := p.eventHeader()
+		ml.add(&ast.FieldDecl{Base: ast.Base{S: p.span(t.Span.Start)}, Mods: mods, Name: name, Type: tr})
 	case k.Kind == lexer.SUB || k.Kind == lexer.FUNCTION:
 		p.memberProc(ml, mods, t.Span.Start)
 	case p.toolAhead():
@@ -299,6 +306,18 @@ func (p *parser) headerClause(ml *memberList) {
 	t := p.next()
 	inherits := t.Kind == lexer.INHERITS
 	var misplaced string
+	if ml.iface != nil && inherits && ml.state != stateMembers {
+		for {
+			if tr := p.typeRef(false); tr != nil {
+				ml.iface.Inherits = append(ml.iface.Inherits, tr)
+			}
+			if !p.got(lexer.COMMA) {
+				break
+			}
+		}
+		ml.state = stateInherits
+		return
+	}
 	switch {
 	case ml.class == nil:
 		misplaced = ml.title
@@ -444,6 +463,8 @@ func (p *parser) memberFields(ml *memberList, mods ast.Mods) {
 		f := &ast.FieldDecl{Base: v.Base, Mods: mods, Name: v.Name, Dims: v.Dims, Type: v.Type, Init: v.Init}
 		switch {
 		case !v.Dynamic:
+		case v.Type != nil && v.Type.Rank > 0:
+			f.DynamicRank = v.Rank
 		case v.Type != nil:
 			typ := ast.Clone(v.Type).(*ast.TypeRef)
 			typ.Rank = v.Rank

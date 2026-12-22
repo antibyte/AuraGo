@@ -159,6 +159,25 @@ Mit den Pfeiltasten und der Eingabetaste wählst du in der Palette, Escape schli
 
 ## Der Formular-Designer
 
+Die Werkzeugpalette gruppiert sichtbare Steuerelemente und Komponenten. Ziehe ein
+Chart auf das Formular und füge eine DataSource in der Komponentenleiste hinzu.
+Wähle das Chart als Target und ein DataGrid als GridTarget. Beide zeigen dann
+ein numerisches JSON-Array. Rufe `Data1_Reload` aus einem Ereignis auf.
+Settings stellt Load, Save und Value für Programmeinstellungen bereit. Die
+generierten Ereignisbindungen bleiben im markierten Block. Deine Prozeduren
+bearbeitest Du außerhalb dieses Blocks.
+
+Dialog, HTTP, WebSocket, Dateiübertragung, Dokumente, Bilder, Audio und Sprache
+haben explizite BASIC-Operationen. Datenbanken und Dokumente prüfen HostCan.
+Der Datei-Export fragt im übergeordneten Fenster nach. Kamera und Mikrofon
+fragen beim Start nach Zustimmung. TextAI, Transcription und ImageDescription
+verarbeiten Daten nach Modellfreigabe lokal. Stop oder Cancel gibt laufende
+Ressourcen frei. Beim Öffnen startet keine Verbindung und kein Gerät oder Modell.
+
+Die Projekte unter `internal/wasbas/testdata/projects/measurements` und
+`medianote` zeigen Datenbindung und Medienverarbeitung. Mit
+`node scripts/wasbas/build-designer-examples.mjs` kannst Du sie neu erzeugen.
+
 Der Designer ist der Weg zu einer grafischen Oberfläche. Du ziehst Steuerelemente aus der Werkzeugleiste
 auf ein leeres Formular, änderst ihre Eigenschaften rechts und schreibst mit einem Doppelklick auf ein
 Steuerelement die Ereignisprozedur.

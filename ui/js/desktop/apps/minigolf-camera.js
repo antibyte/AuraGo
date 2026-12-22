@@ -130,3 +130,82 @@ export function createIntro(path, endPosition, endTarget) {
         }
     };
 }
+
+// Exact critically damped step: approaches the goal without ever passing it, at any frame time.
+function damp(state, goal, omega, dt) {
+    const decay = Math.exp(-omega * dt), gap = state.x - goal, push = (state.v + omega * gap) * dt;
+    state.v = (state.v - omega * push) * decay;
+    state.x = goal + (gap + push) * decay;
+    return state.x;
+}
+
+// Look-ahead into the rolling direction (metres per m/s and its cap), the lens opening at speed and the cup close-up.
+const LEAD = .15, LEAD_MAX = 1.25, FOV_OPEN = 4.5, FOV_FROM = 3.5, FOV_FULL = 11, DRAMA_DISTANCE = 4.2, DRAMA_FOV = 3, KICK_TIME = .25;
+
+// Transient camera moves on top of the orbit camera: apply() right before rendering, restore() right after, so
+// the controls, the follow camera and the HUD never adopt them.
+export function createCameraFeel(camera) {
+    const leadX = { x: 0, v: 0 }, leadZ = { x: 0, v: 0 }, open = { x: 0, v: 0 }, close = { x: 0, v: 0 }, tail = { x: 0, v: 0 };
+    // The last pose that was really drawn, when it differed from the orbit camera.
+    const seen = new Float64Array(6);
+    let shown = false;
+    let held = false, x = 0, y = 0, z = 0, qx = 0, qy = 0, qz = 0, qw = 1, fov = 0, kickTime = 0, kickStrength = 0;
+    return {
+        get drama() { return close.x; },
+        get kicking() { return kickTime; },
+        reset() { for (const state of [leadX, leadZ, open, close, tail]) state.x = state.v = 0; kickTime = 0; shown = false; },
+        // Gives the orbit camera the drawn pose, so another camera move can start from what is on screen.
+        // Only the lens keeps easing out; false when nothing was added on top of the orbit camera.
+        handOver(target) {
+            const had = shown;
+            if (had) { camera.position.set(seen[0], seen[1], seen[2]); target.set(seen[3], seen[4], seen[5]); }
+            tail.x = Math.max(tail.x, close.x); tail.v = close.v;
+            for (const state of [leadX, leadZ, close]) state.x = state.v = 0;
+            shown = false;
+            return had;
+        },
+        kick(strength) { kickStrength = Math.max(kickTime > 0 ? kickStrength : 0, Math.min(1, strength)); kickTime = KICK_TIME; },
+        // state: { target, ball, velocity, lead, cup, drama }
+        apply(dt, state) {
+            const velocity = state.lead ? state.velocity : null, speed = velocity ? Math.hypot(velocity[0], velocity[2]) : 0;
+            const reach = speed > 0 ? Math.min(LEAD_MAX, speed * LEAD) / speed : 0;
+            const ax = damp(leadX, velocity ? velocity[0] * reach : 0, 3.2, dt), az = damp(leadZ, velocity ? velocity[2] * reach : 0, 3.2, dt);
+            const lens = damp(open, velocity ? Math.max(0, Math.min(1, (speed - FOV_FROM) / (FOV_FULL - FOV_FROM))) : 0, 3.5, dt);
+            const near = damp(close, state.drama ? 1 : 0, state.drama ? 5.5 : 4, dt);
+            let kx = 0, ky = 0;
+            if (kickTime > 0) {
+                kickTime = Math.max(0, kickTime - dt);
+                const amount = .06 * kickStrength * (kickTime / KICK_TIME) ** 2, swing = (KICK_TIME - kickTime) * 75;
+                kx = Math.sin(swing) * amount; ky = Math.sin(swing * 1.37) * amount * .7;
+                if (!kickTime) kickStrength = 0;
+            }
+            const zoomed = Math.max(near, damp(tail, 0, 4, dt));
+            shown = false;
+            if (Math.abs(ax) + Math.abs(az) + lens + zoomed < 1e-3 && !kx && !ky) return;
+            held = true;
+            const p = camera.position, q = camera.quaternion, target = state.target;
+            x = p.x; y = p.y; z = p.z; qx = q.x; qy = q.y; qz = q.z; qw = q.w; fov = camera.fov;
+            let tx = target.x + ax, ty = target.y, tz = target.z + az;
+            let ox = p.x - target.x, oy = p.y - target.y, oz = p.z - target.z;
+            const cup = state.cup;
+            if (cup && near > 0) {
+                // Frame the ball and the cup together and move in along the current view direction.
+                tx += ((state.ball.x + cup[0]) / 2 - tx) * near; ty += (cup[1] - ty) * near; tz += ((state.ball.z + cup[2]) / 2 - tz) * near;
+                const distance = Math.hypot(ox, oy, oz) || 1, scale = 1 + (Math.min(distance, DRAMA_DISTANCE) / distance - 1) * near;
+                ox *= scale; oy *= scale; oz *= scale;
+            }
+            p.x = tx + ox + kx; p.y = ty + oy + ky; p.z = tz + oz;
+            camera.lookAt(tx + kx, ty + ky, tz);
+            seen[0] = p.x; seen[1] = p.y; seen[2] = p.z; seen[3] = tx + kx; seen[4] = ty + ky; seen[5] = tz; shown = true;
+            const next = fov + FOV_OPEN * lens - DRAMA_FOV * zoomed;
+            if (Math.abs(next - fov) > 1e-3) { camera.fov = next; camera.updateProjectionMatrix(); }
+        },
+        restore() {
+            if (!held) return;
+            held = false;
+            camera.position.set(x, y, z); camera.quaternion.set(qx, qy, qz, qw);
+            if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+            camera.updateMatrixWorld();
+        }
+    };
+}

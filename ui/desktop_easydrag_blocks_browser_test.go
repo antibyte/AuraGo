@@ -75,6 +75,7 @@ func TestDesktopEasyDragBlocksBrowser(t *testing.T) {
 
 	s.wait(`()=>!!document.querySelector('.ed-block-library-link')`)
 	t.Log("open block library")
+	p.MustElement("[data-ed-home-more]").MustClick()
 	p.MustElement(".ed-block-library-link").MustClick()
 	s.wait(`()=>!!document.querySelector('.ed-block-library')`)
 	p.MustElement(`[data-ed-new]`).MustClick()

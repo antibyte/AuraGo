@@ -20,7 +20,38 @@
     }
 
     const DESKTOP_APP_ASSETS = {
-        kaggle: { styles: appStyles('/css/desktop-app-kaggle.css'), scripts: ['/js/vendor/purify.min.js', '/js/desktop/apps/kaggle-notebook.js', '/js/desktop/apps/kaggle.js'] },
+        kaggle: {
+            styles: appStyles('/css/desktop-app-kaggle.css', '/css/desktop-app-kaggle-browse.css', '/css/desktop-app-kaggle-item.css', '/css/desktop-app-kaggle-work.css', '/css/desktop-app-kaggle-notebook.css'),
+            scripts: [
+                '/js/vendor/purify.min.js',
+                '/js/vendor/markdown-it.min.js',
+                '/js/desktop/apps/kaggle/covers.js',
+                '/js/desktop/apps/kaggle/kit.js',
+                '/js/desktop/apps/kaggle/kit-ui.js',
+                '/js/desktop/apps/kaggle/kit-hub.js',
+                '/js/desktop/apps/kaggle/jobs.js',
+                '/js/desktop/apps/kaggle/jobs-page.js',
+                '/js/desktop/apps/kaggle/cards.js',
+                '/js/desktop/apps/kaggle/home.js',
+                '/js/desktop/apps/kaggle/browse.js',
+                '/js/desktop/apps/kaggle/item-frame.js',
+                '/js/desktop/apps/kaggle/item.js',
+                '/js/desktop/apps/kaggle/talk.js',
+                '/js/desktop/apps/kaggle/submit.js',
+                '/js/desktop/apps/kaggle/benchmark.js',
+                '/js/desktop/apps/kaggle/competition.js',
+                '/js/desktop/apps/kaggle/transfers.js',
+                '/js/desktop/apps/kaggle/project-files.js',
+                '/js/desktop/apps/kaggle/projects.js',
+                '/js/desktop/apps/kaggle/console.js',
+                '/js/desktop/apps/kaggle/notebook-model.js',
+                '/js/desktop/apps/kaggle/notebook-output.js',
+                '/js/desktop/apps/kaggle/notebook-cell.js',
+                '/js/desktop/apps/kaggle/notebook-page.js',
+                '/js/desktop/apps/kaggle-notebook.js',
+                '/js/desktop/apps/kaggle.js'
+            ]
+        },
         qr: { styles: ['/css/desktop-qr.css'], scripts: ['/js/desktop/shared/qr-dialog.js'] },
         findit: {
             styles: appStyles('/css/desktop-app-findit.css'),
@@ -35,7 +66,7 @@
         'wasbas-manual': { styles: appStyles('/fonts/jetbrains-mono.css', '/css/wasbas-manual-content.css', '/css/desktop-app-wasbas-manual.css'), scripts: ['/js/desktop/apps/wasbas-manual/wasbas-manual-search.js', '/js/desktop/apps/wasbas-manual/wasbas-manual-view.js', '/js/desktop/apps/wasbas-manual/wasbas-manual.js'] },
         homedash: {
             styles: appStyles('/css/homedash.bundle.css', '/css/desktop-app-homedash.css'),
-            scripts: ['/js/homedash/hd-core.js', '/js/homedash/hd-format.js', '/js/homedash/hd-colour.js', '/js/homedash/hd-grid.js', '/js/homedash/hd-layout.js', '/js/homedash/hd-doc.js', '/js/homedash/hd-history.js', '/js/homedash/hd-icons.js', '/js/homedash/hd-geometry.js', '/js/homedash/hd-input.js', '/js/homedash/hd-prim-displays.js', '/js/homedash/hd-prim-controls.js', '/js/homedash/hd-widgets.js', '/js/homedash/hd-control.js', '/js/homedash/hd-popover.js', '/js/homedash/widgets/hd-w-misc.js', '/js/homedash/widgets/hd-w-climate.js', '/js/homedash/widgets/hd-w-light.js', '/js/homedash/widgets/hd-w-sensor.js', '/js/homedash/widgets/hd-w-switch.js', '/js/homedash/widgets/hd-w-action.js', '/js/homedash/widgets/hd-w-select.js', '/js/homedash/widgets/hd-w-number.js', '/js/homedash/hd-moreinfo.js', '/js/homedash/hd-tone.js', '/js/homedash/hd-api.js', '/js/homedash/hd-stream.js', '/js/homedash/hd-store.js', '/js/homedash/hd-command.js','/js/homedash/hd-catalog.js', '/js/homedash/hd-render.js', '/js/homedash/hd-sheet.js', '/js/homedash/hd-view.js', '/js/homedash/hd-clipboard.js', '/js/homedash/hd-commands.js', '/js/homedash/hd-save.js', '/js/homedash/hd-gestures.js', '/js/homedash/hd-editbar.js', '/js/homedash/hd-form.js', '/js/homedash/hd-samples.js', '/js/homedash/hd-palette.js', '/js/homedash/hd-entity-picker.js', '/js/homedash/hd-inspector.js', '/js/homedash/hd-look.js', '/js/homedash/hd-designer-dialogs.js', '/js/homedash/hd-designer.js', '/js/homedash/hd-app.js', '/js/desktop/apps/homedash-home.js', '/js/desktop/apps/homedash.js']
+            scripts: ['/js/homedash/hd-core.js', '/js/homedash/hd-format.js', '/js/homedash/hd-colour.js', '/js/homedash/hd-grid.js', '/js/homedash/hd-layout.js', '/js/homedash/hd-doc.js', '/js/homedash/hd-history.js', '/js/homedash/hd-icons.js', '/js/homedash/hd-geometry.js', '/js/homedash/hd-input.js', '/js/homedash/hd-prim-displays.js', '/js/homedash/hd-prim-controls.js', '/js/homedash/hd-widgets.js', '/js/homedash/hd-control.js', '/js/homedash/hd-popover.js', '/js/homedash/widgets/hd-w-misc.js', '/js/homedash/widgets/hd-w-climate.js', '/js/homedash/widgets/hd-w-light.js', '/js/homedash/widgets/hd-w-sensor.js', '/js/homedash/widgets/hd-w-switch.js', '/js/homedash/widgets/hd-w-action.js', '/js/homedash/widgets/hd-w-select.js', '/js/homedash/widgets/hd-w-number.js', '/js/homedash/hd-moreinfo.js', '/js/homedash/hd-tone.js', '/js/homedash/hd-api.js', '/js/homedash/hd-stream.js', '/js/homedash/hd-store.js', '/js/homedash/hd-command.js','/js/homedash/hd-catalog.js', '/js/homedash/hd-render.js', '/js/homedash/hd-sheet.js', '/js/homedash/hd-view.js', '/js/homedash/hd-mini.js', '/js/homedash/hd-clipboard.js', '/js/homedash/hd-commands.js', '/js/homedash/hd-save.js', '/js/homedash/hd-gestures.js', '/js/homedash/hd-editbar.js', '/js/homedash/hd-form.js', '/js/homedash/hd-samples.js', '/js/homedash/hd-palette.js', '/js/homedash/hd-entity-picker.js', '/js/homedash/hd-inspector.js', '/js/homedash/hd-look.js', '/js/homedash/hd-designer-dialogs.js', '/js/homedash/hd-designer.js', '/js/homedash/hd-app.js', '/js/desktop/apps/homedash-home.js', '/js/desktop/apps/homedash.js']
         },
         storymaker: {
             styles: appStyles('/css/desktop-app-storymaker.css'),
@@ -350,9 +381,22 @@
         'audio-player': {
             styles: appStyles('/css/desktop-app-audio-player.css'),
             scripts: [
+                '/js/desktop/apps/audio-player-kit.js',
                 '/js/desktop/apps/audio-player-tags.js',
+                '/js/desktop/apps/audio-player-library.js',
+                '/js/desktop/apps/audio-player-viz-signal.js',
+                '/js/desktop/apps/audio-player-viz-gl.js',
+                '/js/desktop/apps/audio-player-viz-cosmos.js',
+                '/js/desktop/apps/audio-player-viz-matter.js',
+                '/js/desktop/apps/audio-player-viz-worlds.js',
+                '/js/desktop/apps/audio-player-viz-shapes.js',
                 '/js/desktop/apps/audio-player-visualizer.js',
                 '/js/desktop/apps/audio-player-eq.js',
+                '/js/desktop/apps/audio-player-engine.js',
+                '/js/desktop/apps/audio-player-list.js',
+                '/js/desktop/apps/audio-player-wave.js',
+                '/js/desktop/apps/audio-player-views.js',
+                '/js/desktop/apps/audio-player-panels.js',
                 '/js/desktop/apps/audio-player.js'
             ]
         },
@@ -515,6 +559,9 @@
                 '/js/desktop/apps/easydrag-block-fields.js',
                 '/js/desktop/apps/easydrag-transform.js',
                 '/js/desktop/apps/easydrag-mapping.js',
+                '/js/desktop/apps/easydrag-output.js',
+                '/js/desktop/apps/easydrag-inspector-settings.js',
+                '/js/desktop/apps/easydrag-inspector-layout.js',
                 '/js/desktop/apps/easydrag-detail.js',
                 '/js/desktop/apps/easydrag-scenarios.js',
                 '/js/desktop/apps/easydrag-testing.js',
@@ -532,7 +579,7 @@
                 '/js/desktop/apps/easydrag-library-pause.js',
                 '/js/desktop/apps/easydrag-pack.js',
                 '/js/desktop/apps/easydrag-credentials-purge.js',
-                '/js/desktop/apps/easydrag-home-grid.js',
+                '/js/desktop/apps/easydrag-home-preview.js', '/js/desktop/apps/easydrag-home-toolbar.js', '/js/desktop/apps/easydrag-home-templates.js', '/js/desktop/apps/easydrag-home-grid.js',
                 '/js/desktop/apps/easydrag-home.js',
                 '/js/desktop/apps/easydrag-dialogs.js',
                 '/js/desktop/apps/easydrag-history.js',
@@ -755,6 +802,13 @@
                 '/js/desktop/apps/chess-3d-markers.js',
                 '/js/desktop/apps/chess-3d-sound.js',
                 '/js/desktop/apps/chess-3d-queue.js',
+                '/js/desktop/apps/chess-3d-duel-kit.js',
+                '/js/desktop/apps/chess-3d-duel-fx.js',
+                '/js/desktop/apps/chess-3d-duel-camera.js',
+                '/js/desktop/apps/chess-3d-grip.js',
+                '/js/desktop/apps/chess-3d-duel-pack.js',
+                '/js/desktop/apps/chess-3d-duel.js',
+                '/js/desktop/apps/chess-3d-shatter.js',
                 '/js/desktop/apps/chess-3d-figures.js',
                 '/js/desktop/apps/chess-3d.js',
                 '/js/desktop/apps/chess-3d-mode.js',

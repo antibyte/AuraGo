@@ -8,7 +8,9 @@ import { loadRuntime, mulberry32, runModule, RUNTIME_DIR, RUNTIME_FILES } from '
 
 const R = loadRuntime();
 const SCRATCH = 16;
-const CORE_IMPORTS = ['sleep', 'timer', 'slice', 'rt_error', 'end', 'math_sin', 'math_cos', 'math_tan', 'math_atan', 'math_exp', 'math_log', 'math_pow', 'fmt_f64', 'fmt_f32', 'parse_f64', 'res_i32', 'res_f64', 'res_str', 'err_take', 'rt_exc'];
+const CORE_IMPORTS = [
+  'format_i64', 'format_f64', 'scalar_op',
+  'sleep', 'timer', 'slice', 'rt_error', 'end', 'math_sin', 'math_cos', 'math_tan', 'math_atan', 'math_exp', 'math_log', 'math_pow', 'fmt_f64', 'fmt_f32', 'parse_f64', 'res_i32', 'res_f64', 'res_str', 'err_take', 'rt_exc'];
 const CONSOLE_IMPORTS = ['print_str', 'print_zone', 'cls', 'locate', 'color', 'width', 'input_line', 'inkey'];
 
 // Hand-assembled module. Imports wb.print_str, wb.sleep, wb.rt_error; exports memory,
@@ -147,9 +149,9 @@ check('strings cross memory as UTF-16 code units; memory grows by pages', () => 
   assert.throws(() => host.writeStr('y'.repeat(200000)), (e) => e instanceof R.WasBasRuntimeError && e.number === 7 && e.stmt === -1);
 });
 
-check('the host provides the 28 wb imports', () => {
+check('the host provides the 31 wb imports', () => {
   const names = Object.keys(newHost().wb).sort();
-  assert.equal(names.length, 28);
+  assert.equal(names.length, 31);
   assert.deepEqual(names, [...CORE_IMPORTS, ...CONSOLE_IMPORTS].sort());
 });
 

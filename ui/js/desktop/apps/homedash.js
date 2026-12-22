@@ -56,6 +56,9 @@
         let inst = null, lastBanners = '', lastState = '', lastMenus = '', lastMenuBase = '', menuTimer = 0, lookFrame = 0, pressedAt = 0, releasing = false;
         const title = el('h1', { class: 'hdx-title', text: t('desktop.app_homedash') });
         const back = el('button', { type: 'button', class: 'hdx-back', 'data-action': 'home', hidden: 'true' }, [icon('arrow-left'), el('span', { text: t('homedash.view.back') })]);
+        // The title is the switcher of the open dashboard: the button covers the heading and opens the list as a desktop menu.
+        const switchBtn = el('button', { type: 'button', class: 'hdx-switch', 'data-action': 'switch', 'aria-haspopup': 'menu', 'aria-label': t('homedash.view.switch'), title: t('homedash.view.switch'), hidden: 'true' }, icon('chevron-down'));
+        const lookBtn = el('button', { type: 'button', class: 'hdx-btn hdx-look', 'data-action': 'look', title: t('homedash.view.look_hint'), hidden: 'true' }, [icon('look'), el('span', { text: t('homedash.look.title') })]);
         const connText = el('span', { class: 'hdx-conn-text' });
         const conn = el('span', { class: 'hdx-conn', 'data-conn': 'connecting', hidden: 'true' }, [el('span', { class: 'hdx-conn-dot', 'aria-hidden': 'true' }), connText]);
         const editBtn = el('button', { type: 'button', class: 'hdx-btn hdx-edit', 'data-action': 'edit', 'aria-keyshortcuts': 'Control+E', title: t('homedash.designer.edit_hint'), hidden: 'true' }, [icon('edit'), el('span', { text: t('homedash.designer.edit') })]);
@@ -68,9 +71,9 @@
         const viewHost = el('div', { class: 'hdx-view', hidden: 'true' }), statePanel = el('div', { class: 'hdx-state', hidden: 'true' });
         // "New empty dashboard" (home card and window menu): create it, open it and drop straight into the designer.
         const createEmptyAndEdit = () => inst.createEmpty().then(() => { const s = inst.state(); if (s.mode === 'dashboard' && s.edit && s.edit.canEdit && s.edit.mode === 'view') return inst.enterEdit(); });
-        const home = Home.create({ t, lang, onOpen: dashboardId => inst.open(dashboardId), onStarter: () => inst.createStarter(), onEmpty: () => createEmptyAndEdit(), onHa: () => inst.createHomeAssistant(), onImport: () => inst.run('import'), sourceName: src => sourceName(src), onDelete: summary => askDelete(summary), pinState: pins ? pinState : undefined, onPin: summary => togglePin(summary) });
+        const home = Home.create({ t, lang, onOpen: dashboardId => inst.open(dashboardId), onStarter: () => inst.createStarter(), onEmpty: () => createEmptyAndEdit(), onHa: () => inst.createHomeAssistant(), onImport: () => inst.run('import'), sourceName: src => sourceName(src), onDelete: summary => askDelete(summary), pinState: pins ? pinState : undefined, onPin: summary => togglePin(summary), scheme: () => (document.body.dataset.scheme === 'light' ? 'light' : 'dark'), lookKey: () => lookSig() });
         setAttr(home.el, 'hidden', true);
-        const root = el('div', { class: 'hdx-app', 'data-hdx-view': 'loading' }, [el('header', { class: 'hdx-bar' }, [back, el('div', { class: 'hdx-heading' }, title), conn, saveChip, elsewhere, editBtn]), banners,
+        const root = el('div', { class: 'hdx-app', 'data-hdx-view': 'loading' }, [el('header', { class: 'hdx-bar' }, [back, el('div', { class: 'hdx-heading' }, [title, switchBtn]), conn, saveChip, elsewhere, lookBtn, editBtn]), banners,
             el('main', { class: 'hdx-main' }, [home.el, viewHost, statePanel, toasts, liveRegion])]);
         host.replaceChildren(root);
         const sheet = E.sheet.create(root), win = host.closest('.vd-window'), subtitleEl = win ? win.querySelector('.vd-window-subtitle') : null;
@@ -174,6 +177,7 @@
         function paintEdit(s, dash) {
             const ed = (dash && s.edit) || null, design = !!ed && ed.mode === 'design', view = !!ed && !design, unsaved = view && !!ed.phase && ed.phase !== 'saved';
             setAttr(root, 'data-hdx-edit', design ? 'design' : 'view');
+            const look = view && ed.canEdit && !ed.editElsewhere && ed.actions && ed.actions.look; setAttr(lookBtn, 'hidden', !(look && look.available)); setAttr(switchBtn, 'hidden', !(dash && ctx.showContextMenu));
             setAttr(editBtn, 'hidden', !(view && ed.canEdit && !ed.editElsewhere)); setAttr(elsewhere, 'hidden', !(view && ed.editElsewhere));
             setAttr(saveChip, 'hidden', !unsaved); setAttr(saveChip, 'data-phase', unsaved ? ed.phase : null);
             if (unsaved) saveText.textContent = saveLabel(ed);
@@ -205,6 +209,14 @@
                 ps ? { id: 'desktop-shortcut', label: ps.endsWith('on') ? t('desktop.context_remove_from_desktop') : t('desktop.context_add_to_desktop'), icon: 'desktop', fallback: 'D', disabled: ro || ps.startsWith('busy'), action: () => togglePin(summary) } : null,
                 { separator: true }, { id: 'delete', label: t('homedash.menu.delete'), icon: 'trash', fallback: 'X', danger: true, disabled: ro, action: () => askDelete(summary) }].filter(Boolean) };
         }
+        function openSwitcher() {
+            const at = switchBtn.getBoundingClientRect(), box = title.getBoundingClientRect();
+            Promise.resolve(inst.dashboards()).then(all => {
+                const s = inst.state(); if (signal.aborted || s.mode !== 'dashboard' || !s.dashboard) return;
+                const items = (all || []).map(d => ({ id: 'dashboard-' + d.id, label: d.name || d.id, icon: d.id === s.dashboard.id ? 'check' : 'gauge', run: () => { if (d.id !== inst.state().dashboard?.id) inst.open(d.id); } }));
+                ctx.showContextMenu(box.left, at.bottom + 6, toDesktopItems(items.concat([{ separator: true }, { id: 'all', label: t('homedash.menu.all'), icon: 'left', run: () => inst.home() }])));
+            }, () => {});
+        }
         function askDelete(summary) {
             sheet.confirm({ title: t('homedash.delete.title'), text: [t('homedash.delete.body', { name: summary.name || summary.id })], confirmLabel: t('homedash.delete.confirm'), cancelLabel: t('homedash.delete.cancel'), tone: 'danger' })
                 .then(yes => { if (yes) inst.remove(summary); });
@@ -225,6 +237,7 @@
             if (!b || b.closest('.hdx-home') || b.closest('.hd-sheet-layer')) return;
             const action = b.getAttribute('data-action');
             if (action === 'home') inst.home(); else if (action === 'reconnect') inst.reconnect(); else if (action === 'retry') inst.retry();
+            else if (action === 'switch') openSwitcher(); else if (action === 'look') inst.run?.('look');
             else if (action === 'edit') inst.run?.('edit'); else if (action === 'show-editor') inst.run?.('show_editor'); else if (action === 'retry-save') inst.run?.('retry_save');
         }, { signal });
         root.addEventListener('pointerdown', event => { if (event.button === 0) pressedAt = Date.now(); }, { capture: true, signal });
@@ -240,7 +253,7 @@
         const lookSig = () => ['data-theme', 'data-scheme', 'data-fruity-mode', 'data-accent', 'data-animations'].map(a => document.body.getAttribute(a)).join('|') + '|' + document.body.className + '|' + (document.body.getAttribute('style') || '');
         let lastLook = lookSig();
         const themeObserver = typeof MutationObserver === 'function' ? new MutationObserver(() => {
-            if (lookFrame) return; lookFrame = requestAnimationFrame(() => { lookFrame = 0; const sig = lookSig(); if (sig === lastLook) return; lastLook = sig; inst.refreshLook(); });
+            if (lookFrame) return; lookFrame = requestAnimationFrame(() => { lookFrame = 0; const sig = lookSig(); if (sig === lastLook) return; lastLook = sig; inst.refreshLook(); const s = inst.state(); if (s.mode === 'home') home.render(s); });
         }) : null;
         if (themeObserver) themeObserver.observe(document.body, { attributes: true, attributeFilter: ['data-theme', 'data-scheme', 'data-fruity-mode', 'data-accent', 'data-animations', 'style', 'class'] });
         inst.on('state', paint); paint(inst.state());

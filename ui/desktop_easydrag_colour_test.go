@@ -66,7 +66,7 @@ var (
 // easyDragS0CatIdentity are the identity marks that may carry category colour (spec §8): tiles, dots, previews, rects.
 var easyDragS0CatIdentity = map[string]bool{
 	".ed-node-tile": true, ".ed-tile": true, ".ed-palette-tile": true, ".ed-detail-tile": true, ".ed-tree-tile": true,
-	".ed-palette-cat-dot": true, ".ed-cat-dot": true, ".ed-flow-preview rect": true, ".ed-minimap-nodes rect": true, ".ed-ref": true,
+	".ed-palette-cat-dot": true, ".ed-cat-dot": true, ".ed-flow-preview .ed-mini-box": true, ".ed-flow-preview .ed-mini-glyph": true, ".ed-minimap-nodes rect": true, ".ed-ref": true,
 }
 
 type easyDragS0RuleRef struct{ File, Selector string }
@@ -658,7 +658,7 @@ func TestEasyDragStateMarksUseChange(t *testing.T) {
 	}
 	for selector, props := range map[string]map[string]string{
 		".ed-minimap-nodes rect": {"fill": "var(--ed-mark)"},
-		".ed-flow-preview rect":  {"stroke": "var(--ed-mark)"},
+		".ed-flow-preview .ed-mini-box": {"stroke": "var(--ed-mark)"},
 		".ed-cat-dot":            {"background": "var(--ed-mark)"},
 		".ed-palette-cat-dot":    {"background": "var(--ed-mark)"},
 	} {
