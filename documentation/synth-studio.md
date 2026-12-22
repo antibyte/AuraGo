@@ -844,6 +844,12 @@ for the console (`full` from 1396 px, `compact` from 1240, `rows` below). Views 
 **Dock.** `[data-dock]` holds the tabs `[data-dock-tab=notes|sound|channel]` and their `[data-dock-panel]`. The sound tab is drawn by
 `SynthStudioSound.quick(app, host)`, the channel tab by `SynthStudioMixer.channel(app, host)`, both only while they are on screen.
 
+**Levels and mixer.** `audio.trackLevel(trackId) -> { level, peak, left, right }` and `audio.stereo() -> { left, right }` are linear 0..1,
+reuse their result object and read zero while nothing sounds; `audio.reduction()` is the master compressor's gain reduction in dB. Only the
+realtime graph has taps. Mixer faders and meters share one scale (position = cube root of the linear gain, 0 dB on top), so an
+`input[data-mix-volume]` holds the fader position, not the gain (`SynthStudioMixer.faderGain` / `faderPosition`). The strip columns take
+their height from `--ss-mx-h`, which the mixer measures: stretched columns are laid out again on every console frame.
+
 **Menus.** `SynthStudioShell.menu(button, panel, { signal, kind, onOpen }) -> { open, close, isOpen, place }` handles position, Escape, outside click, arrow keys
 and focus return for a `.ss-menu` that is a child of `.ss-app`. `kind: 'dialog'` leaves the arrow keys to the fields inside.
 

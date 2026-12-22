@@ -204,5 +204,3 @@
 .ss-curve-fill { stroke: none; }
 .ss-curve-line { fill: none; stroke: var(--ss-phosphor); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px var(--ss-phosphor-glow)); }
 .ss-curve-marker { stroke: var(--ss-amber); stroke-width: 1; stroke-dasharray: 3 3; opacity: .85; vector-effect: non-scaling-stroke; }
-.ss-curve-dot { fill: var(--ss-amber); stroke: #fff4dc; stroke-width: 1; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px var(--ss-amber)); }
-.ss-curve-glare { fill: rgba(255, 255, 255, .042); stroke: none; pointer-events: none; }
