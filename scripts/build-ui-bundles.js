@@ -110,6 +110,7 @@ const chatMainParts = [
 const chatRuntimeParts = [
   'ui/js/shared/lazy-assets.js',
   'ui/js/shared/browser-audio-lease.js',
+  'ui/js/chat/chat-activity.js',
   'ui/js/shared/chat-core.js',
   'ui/js/shared/chat-stream-parser.js',
   'ui/js/chat/theme-effects.js',
@@ -127,6 +128,7 @@ const chatRuntimeParts = [
   'ui/js/chat/modules/session-drawer.js',
   'ui/js/chat/modules/integrations-drawer.js',
   ...chatMainParts,
+  'ui/js/chat/soundscape.js',
   'ui/js/chat/tool-icons.js',
   'ui/js/chat/robot-mascot.js',
   'ui/js/chat/chat-messages.js',
@@ -401,7 +403,8 @@ const cssBundles = [
       'ui/css/chat-themes.css',
       'ui/css/chat-header-controls.css',
       'ui/css/theme-optics.css',
-      'ui/css/chat-standard.css'
+      'ui/css/chat-standard.css',
+      'ui/css/chat-soundscape.css'
     ]
   },
   {

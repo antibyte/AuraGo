@@ -2734,12 +2734,12 @@ func TestChatUIEmojiIconsAreImageAssets(t *testing.T) {
 	if strings.Contains(iconsJS, "sourceSlot: ") {
 		t.Fatalf("%s still maps chat UI icons to activity sprite source slots", iconsPath)
 	}
-	if got := strings.Count(iconsJS, "shape: "); got != 103 {
-		t.Fatalf("%s has %d explicit icon shapes, want 103", iconsPath, got)
+	if got := strings.Count(iconsJS, "shape: "); got != 104 {
+		t.Fatalf("%s has %d explicit icon shapes, want 104", iconsPath, got)
 	}
 
 	requiredIconKeys := []string{
-		"robot", "user", "bot", "conversation", "speaker", "speaker-muted", "credit-card",
+		"robot", "user", "bot", "conversation", "speaker", "speaker-muted", "soundscape", "credit-card",
 		"theme-dark", "theme-light", "theme-retro-crt", "theme-cyberwar", "theme-lollipop",
 		"theme-dark-sun", "theme-ocean", "theme-sandstorm", "theme-papyrus", "theme-threedee", "theme-galaxy", "theme-black-matrix", "theme-8bit",
 		"mood-brain", "mood-curious", "mood-focused", "mood-creative", "mood-analytical",
@@ -2762,8 +2762,8 @@ func TestChatUIEmojiIconsAreImageAssets(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list chat UI icon files: %v", err)
 	}
-	if len(iconFiles) != 103 {
-		t.Fatalf("%s has %d generated PNG icons, want 103", iconDir, len(iconFiles))
+	if len(iconFiles) != 104 {
+		t.Fatalf("%s has %d generated PNG icons, want 104", iconDir, len(iconFiles))
 	}
 	for _, iconPath := range iconFiles {
 		assertPNGIcon(t, iconPath, 128, 128)
@@ -3915,50 +3915,68 @@ func TestChatYouTubeParserReadsFragmentStart(t *testing.T) {
 	}
 }
 
-func TestChatFrontend_OceanSeaLifeStaysBehindMessages(t *testing.T) {
+func TestChatFrontend_OceanAquariumStaysBehindMessages(t *testing.T) {
 	t.Parallel()
 
 	oceanCSS := readChatThemeSectionCSS(t, "chat-ocean.css")
 	for _, marker := range []string{
-		// Both canvases (z 2) slot under #chat-content (z 3) only while #chat-box forms no stacking context.
-		"[data-theme=\"ocean\"] #chat-box {\n    /* No stacking context: the sea life and caustic canvases (z 2) sit under #chat-content (z 3). */\n    isolation: auto;\n    position: relative;\n    z-index: auto;",
-		"[data-theme=\"ocean\"] #ocean-life-overlay {\n    position: fixed;\n    pointer-events: none;\n    z-index: 2;",
-		"[data-theme=\"ocean\"] #chat-content {\n    position: relative;\n    z-index: 3;",
+		// The canvas (z 0) stays under the messages only while #chat-box forms no stacking context
+		// and adds no background of its own.
+		"isolation: auto;\n    position: relative;\n    z-index: auto;\n    background: transparent;",
+		"[data-theme=\"ocean\"] #ocean-aquarium-canvas {\n    z-index: 0;\n    pointer-events: none;\n}",
+		"[data-theme=\"ocean\"] #chat-content {\n    position: relative;\n    z-index: 1;",
+		// the still picture carries the theme until the scene draws
+		"url('/3d/chat-ocean-aquarium/v1/poster.webp",
+		"url('/3d/chat-ocean-aquarium/v1/poster-portrait.webp",
 	} {
 		if !strings.Contains(oceanCSS, marker) {
 			t.Fatalf("ocean CSS missing marker %q", marker)
 		}
 	}
-
-	shader, err := os.ReadFile(filepath.Join("js", "chat", "ocean-shader.js"))
-	if err != nil {
-		t.Fatalf("read ocean-shader.js: %v", err)
-	}
-	if !strings.Contains(normalizeAssetText(shader), "'/js/chat/ocean-life.js'") {
-		t.Fatal("ocean shader must load the sea life bridge")
-	}
-
-	bridgeContent, err := os.ReadFile(filepath.Join("js", "chat", "ocean-life.js"))
-	if err != nil {
-		t.Fatalf("read ocean-life.js: %v", err)
-	}
-	bridge := normalizeAssetText(bridgeContent)
-	for _, marker := range []string{
-		"'/js/vendor/chat-ocean-life/ocean-life.esm.js'",
-		"'/3d/chat-ocean-life/v1/'",
-		"'/3d/screensaver/abyss/v1/'",
-		"import(versioned(BUNDLE))",
-		"'visibilitychange'",
-		"'webglcontextlost'",
-		"getElementById('agentStatusContainer')",
-		"getElementById('ocean-overlay')",
-		"scene.stillFrame()",
-		"window.__auraOceanLife",
-	} {
-		if !strings.Contains(bridge, marker) {
-			t.Fatalf("ocean sea life bridge missing marker %q", marker)
+	for _, forbidden := range []string{"#ocean-overlay", "#ocean-life-overlay", "url(#"} {
+		if strings.Contains(oceanCSS, forbidden) {
+			t.Fatalf("ocean CSS still carries the removed layer %q", forbidden)
 		}
 	}
+	for _, poster := range []string{"poster.webp", "poster-portrait.webp"} {
+		if _, err := os.Stat(filepath.Join("3d", "chat-ocean-aquarium", "v1", poster)); err != nil {
+			t.Fatalf("still picture missing: %v", err)
+		}
+	}
+
+	effects := readChatSource(t, "js/chat/theme-effects.js")
+	if !strings.Contains(effects, "scripts: ['/js/chat/ocean-aquarium.js']") {
+		t.Fatal("the ocean theme must lazy load the aquarium")
+	}
+
+	loader := readChatSource(t, "js/chat/ocean-aquarium.js")
+	for _, marker := range []string{
+		"canvas.id = 'ocean-aquarium-canvas'",
+		"pointerEvents: 'none', zIndex: '0'",
+		"document.body.insertBefore(canvas, document.body.firstChild)",
+		"dataset.oceanAquarium = 'on'",
+		"'/js/vendor/chat-ocean-aquarium/ocean-aquarium.esm.js'",
+		// leaving the theme disposes the scene and removes the canvas
+		"scene.dispose()",
+		"old.parentNode.removeChild(old)",
+		"'visibilitychange'",
+		"'webglcontextlost'",
+		"scene.stillFrame()",
+	} {
+		if !strings.Contains(loader, marker) {
+			t.Fatalf("ocean aquarium loader missing marker %q", marker)
+		}
+	}
+
+	optics := readChatSource(t, "js/chat/theme-optics.js")
+	if !strings.Contains(optics, "theme === 'ocean' && document.documentElement.dataset.oceanAquarium === 'on'") {
+		t.Fatal("the theme optics must pause while the aquarium draws")
+	}
+}
+
+// The sea life kit outlives the old chat layer: System World and minigolf load it.
+func TestChatFrontend_SeaLifeKitMatchesItsManifest(t *testing.T) {
+	t.Parallel()
 
 	var kit struct {
 		Kit    string `json:"kit"`
@@ -4009,27 +4027,6 @@ func TestChatFrontend_OceanSeaLifeStaysBehindMessages(t *testing.T) {
 	}
 	if total > 1536*1024 {
 		t.Fatalf("sea life kit uses %d bytes; budget is 1.5 MiB", total)
-	}
-
-	var bundle struct {
-		Three  string `json:"three"`
-		Bytes  int    `json:"bytes"`
-		SHA256 string `json:"sha256"`
-	}
-	bundleManifest, err := os.ReadFile(filepath.Join("js", "vendor", "chat-ocean-life", "manifest.json"))
-	if err != nil {
-		t.Fatalf("read sea life bundle manifest: %v", err)
-	}
-	if err := json.Unmarshal(bundleManifest, &bundle); err != nil {
-		t.Fatal(err)
-	}
-	data, err := os.ReadFile(filepath.Join("js", "vendor", "chat-ocean-life", "ocean-life.esm.js"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	sum := sha256.Sum256(data)
-	if bundle.Three != "0.187.0" || bundle.Bytes != len(data) || bundle.SHA256 != hex.EncodeToString(sum[:]) {
-		t.Fatal("sea life renderer bundle is stale; run node scripts/build-chat-ocean-life.js")
 	}
 }
 

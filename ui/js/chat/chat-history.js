@@ -55,6 +55,7 @@ async function tryRecoverFromHistory(sessionId = getActiveSessionId(), generatio
         conversation.push({ role: 'assistant', content: lastAssistant.content });
         if (conversation.length > 200) { conversation = conversation.slice(-200); }
         _httpResponseRendered = true;
+        window.AuraChatActivity?.emit('received');
     } catch (e) { }
 }
 
@@ -180,6 +181,7 @@ window.onSessionSwitch = async function (sessionId) {
     if (typeof sendBtn !== 'undefined' && sendBtn) sendBtn.disabled = false;
     if (typeof stopBtn !== 'undefined' && stopBtn) stopBtn.disabled = true;
     if (typeof agentStatusDiv !== 'undefined' && agentStatusDiv) chatSetHidden(agentStatusDiv, true);
+    window.AuraChatActivity?.emit('idle');
     const current = () => generation === historyGeneration && sessionId === getActiveSessionId();
     if (typeof window.handleVaultSecretSessionChange === 'function') {
         await window.handleVaultSecretSessionChange(sessionId);

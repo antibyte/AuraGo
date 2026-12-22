@@ -2488,6 +2488,8 @@ func securityHeadersMiddleware(next http.Handler, tlsActive, behindProxy bool) h
 				strings.HasSuffix(path, ".glb") ||
 				strings.HasSuffix(path, ".wasm") ||
 				strings.HasSuffix(path, ".webp") ||
+				// Sound packs and game audio; audio below /api/ is user data and stays private.
+				(strings.HasSuffix(path, ".ogg") && !strings.HasPrefix(path, "/api/")) ||
 				strings.HasSuffix(path, ".map"))
 		if path == "/js/desktop/aura-desktop-sdk.js" {
 			w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, private")
