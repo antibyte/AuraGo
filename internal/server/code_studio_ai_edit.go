@@ -150,7 +150,11 @@ func (spot codeStudioEditSpot) indented(selection, content string) string {
 		return content
 	}
 	first, rest, more := strings.Cut(content, "\n")
-	if more && codeStudioLinesHave(selection, base) {
+	depth, several := codeStudioLeastIndent(selection)
+	now, _ := codeStudioLeastIndent(content)
+	// Lines that are as deep as before lost nothing, even where the language indents less
+	// than expected, like the cases of a switch in Go.
+	if lost := !several || now != depth; more && lost && codeStudioLinesHave(selection, base) {
 		if !codeStudioLinesHave(content, base) {
 			rest = codeStudioShift(rest, base)
 		} else {
@@ -175,6 +179,20 @@ func codeStudioLinesHave(text, indent string) bool {
 		}
 	}
 	return true
+}
+
+// codeStudioLeastIndent is the smallest indentation of the lines after the first, if there
+// are any.
+func codeStudioLeastIndent(text string) (indent string, several bool) {
+	for _, line := range strings.Split(text, "\n")[1:] {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		if own := codeStudioIndent(line); !several || len(own) < len(indent) {
+			indent, several = own, true
+		}
+	}
+	return indent, several
 }
 
 func codeStudioShift(text, indent string) string {

@@ -67,6 +67,8 @@ func TestParseCodeStudioEditFitsTheSelection(t *testing.T) {
 		{"first line lost its indentation", codeStudioEditSpot{Selection: "    a()\n    b()\n"}, "a(1)\n    b(1)\n", "    a(1)\n    b(1)\n"},
 		{"all lines lost their indentation", codeStudioEditSpot{Language: "python", Selection: "    if x:\n        a()\n    b()\n"}, "if x:\n    a(1)\nb(1)\n", "    if x:\n        a(1)\n    b(1)\n"},
 		{"block at column zero", codeStudioEditSpot{Language: "python", Selection: "    if x:\n        a()\n"}, "if x:\n    a(1)\n", "    if x:\n        a(1)\n"},
+		{"cases as deep as their switch", codeStudioEditSpot{Language: "go", Before: "\t", Selection: "switch x {\n\tcase 1:\n\t\ta()\n\t}", After: "\n"}, "switch x {\n\tcase 2:\n\t\ta()\n\t}", "switch x {\n\tcase 2:\n\t\ta()\n\t}"},
+		{"new branch less deep than the old lines", codeStudioEditSpot{Language: "python", Before: "x\n    ", Selection: "if x:\n        a()", After: "\n"}, "if x:\n        a()\n    else:\n        c()", "if x:\n        a()\n    else:\n        c()"},
 		{"indentation was the task", codeStudioEditSpot{Selection: "    a()\n    b()\n", Instruction: "Remove the indentation"}, "a()\nb()\n", "a()\nb()\n"},
 		{"inserted block", codeStudioEditSpot{Language: "python", Before: "class A:\n    ", After: "\n"}, "def f(self):\n    pass", "def f(self):\n        pass"},
 		{"new lines in a Windows file", codeStudioEditSpot{Selection: "a\r\nb\r\n"}, "a\nx\nb", "a\r\nx\r\nb\r\n"},
