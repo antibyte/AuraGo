@@ -656,7 +656,7 @@
         },
         'sip-phone': {
             styles: appStyles('/css/desktop-app-sip-phone.css'),
-            scripts: ['/js/desktop/apps/sip-phone.js']
+            scripts: ['/js/desktop/apps/sip-phone-view.js', '/js/desktop/apps/sip-phone-call.js', '/js/desktop/apps/sip-phone.js']
         },
         'network-cameras': {
             styles: appStyles('/css/desktop-app-network-cameras.css', '/css/desktop-app-network-cameras-detection.css', '/css/go2rtc-tuya.css', '/css/go2rtc-source-form.css'),

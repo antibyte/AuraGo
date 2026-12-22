@@ -638,7 +638,6 @@ var desktopAppMaterialsExempt = map[string]string{
 	"/css/desktop-app-rtl-sdr.css":             "theme-independent skin: the RTL-SDR receiver front panel",
 	"/css/desktop-app-espsdr.css":              "theme-independent skin: ESP-WebSDR instrument and dBFS colour scale",
 	"/css/galaxa-deluxe.css":                   "theme-independent skin: the Galaxa arcade game",
-	"/css/desktop-app-sip-phone.css":           "theme-independent skin: the SIP phone hardware chrome",
 	"/css/desktop-app-minigolf.css":            "theme-independent skin: the Minigolf game scene",
 	"/css/desktop-app-aura-drift.css":          "theme-independent skin: the Aura Drift racing game and its HUD",
 	"/css/desktop-app-retro-games.css":         "theme-independent skin: the Retro Games arcade hall",
