@@ -11496,7 +11496,7 @@
   "minigolf.group_controls": "Styring",
   "minigolf.group_display": "Visning",
   "minigolf.help_aim_title": "Sikt og putt",
-  "minigolf.help_aim_body": "Dra bakover fra ballen som med en sprettert. Jo lenger du drar, desto hardere blir slaget; den prikkede linjen viser banen. Slipp for å putte.",
+  "minigolf.help_aim_body": "Dra bakover fra ballen som med en sprettert. Jo lenger du drar, desto hardere blir slaget; linjen viser banen. Slipp for å putte.",
   "minigolf.help_view_title": "Visning",
   "minigolf.help_view_body": "Dra med venstre museknapp bort fra ballen for å flytte banen. Høyre museknapp roterer visningen, og musehjulet zoomer. «Til ballen» henter kameraet tilbake.",
   "minigolf.help_keys_title": "Tastatur",
