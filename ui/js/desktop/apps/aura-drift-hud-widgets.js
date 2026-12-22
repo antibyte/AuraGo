@@ -11,6 +11,9 @@
     const TURBO = ['#38bdf8', '#fb923c', '#f472b6'];
     const TURBO_AT = [0, 1.0, 2.2], TURBO_LEN = [1.0, 1.2, 1.4];
     const D2R = Math.PI / 180;
+    /* Sprites are painted on the CPU: on an accelerated canvas Chrome sometimes draws letters of a label that is
+       new in this frame before the glyph atlas holds them, and the broken letters then stay in the cache. */
+    const CPU = { willReadFrequently: true };
 
     AD.hudColours = { RED: RED, AMBER: AMBER, ICE: ICE, SKY: SKY, TURBO: TURBO };
 
@@ -28,7 +31,7 @@
                 if (e) return e;
                 const s = sc(), cv = document.createElement('canvas');
                 cv.width = Math.max(1, Math.ceil(w * s)); cv.height = Math.max(1, Math.ceil(h * s));
-                const g = cv.getContext('2d');
+                const g = cv.getContext('2d', CPU);
                 g.scale(s, s);
                 draw(g, w, h);
                 e = { cv: cv, w: cv.width / s, h: cv.height / s, pad: 0, bl: 0 };
@@ -90,7 +93,7 @@
                 const bl = Math.round(size * 1.05) + pad, h = bl + Math.ceil(size * 0.3) + pad;
                 const cv = document.createElement('canvas');
                 cv.width = total; cv.height = Math.ceil(h * s);
-                const g = cv.getContext('2d');
+                const g = cv.getContext('2d', CPU);
                 g.scale(s, s); g.font = font; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
                 for (const ch of chars) {
                     const gw = scratch.measureText(ch).width;
