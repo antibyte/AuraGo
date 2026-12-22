@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -599,23 +600,18 @@ func applyDesktopAgentProvider(ctx context.Context, s *Server, cfg *config.Confi
 	if s == nil || cfg == nil {
 		return nil
 	}
-	selected := desktopAgentProviderID(ctx, s)
-	if selected == "" {
+	return applyDesktopAgentProviderID(s, cfg, desktopAgentProviderID(ctx, s))
+}
+
+func applyDesktopAgentProviderID(s *Server, cfg *config.Config, selected string) llm.ChatClient {
+	provider := usableChatProvider(cfg, selected)
+	if provider == nil {
 		return s.LLMClient
 	}
-	provider := cfg.FindProvider(selected)
-	if provider == nil || !config.ProviderUsageAllowsGeneralChat(provider) {
-		return s.LLMClient
-	}
-	cfg.LLM.Provider = provider.ID
-	cfg.LLM.ProviderType = provider.Type
-	cfg.LLM.BaseURL = provider.BaseURL
-	cfg.LLM.APIKey = provider.APIKey
-	cfg.LLM.AccountID = provider.AccountID
 	if strings.TrimSpace(provider.Model) != "" {
 		cfg.LLM.Model = provider.Model
 	}
-	return llm.WrapOpenAIClient(llm.NewClientFromProviderWithConfig(cfg, provider.Type, provider.BaseURL, provider.APIKey, provider.AccountID, provider.GatewayID))
+	return applyChatProvider(cfg, provider)
 }
 
 func desktopAgentProviderID(ctx context.Context, s *Server) string {
@@ -677,7 +673,7 @@ func prepareDesktopAgentTurn(ctx context.Context, s *Server, message string, cha
 }
 
 // homepageStudioMaxModelLength bounds a client-chosen model name.
-const homepageStudioMaxModelLength = 200
+const homepageStudioMaxModelLength = chosenChatModelMaxLength
 
 // homepageStudioModelChoice validates the provider and model a Homepage Studio
 // window chose. An empty provider keeps the Desktop's normal route; a model
@@ -689,14 +685,12 @@ func homepageStudioModelChoice(s *Server, chatContext desktopChatContext) (strin
 		return "", "", nil
 	}
 	s.CfgMu.RLock()
-	provider := s.Cfg.FindProvider(providerID)
-	allowed := provider != nil && config.ProviderUsageAllowsGeneralChat(provider)
+	_, model, err := chosenChatModel(s.Cfg, providerID, chatContext.Model)
 	s.CfgMu.RUnlock()
-	if !allowed {
+	switch {
+	case errors.Is(err, errChosenProviderUnavailable):
 		return "", "", fmt.Errorf("the model provider %q chosen in Homepage Studio is not available for chat", providerID)
-	}
-	model := strings.TrimSpace(chatContext.Model)
-	if len(model) > homepageStudioMaxModelLength || strings.ContainsFunc(model, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+	case err != nil:
 		return "", "", fmt.Errorf("the model name chosen in Homepage Studio is invalid")
 	}
 	return providerID, model, nil
@@ -738,17 +732,7 @@ func prepareDesktopAgentTurnWithOptions(ctx context.Context, s *Server, message 
 		if provider == nil {
 			return turn, fmt.Errorf("configured provider %q is unavailable", providerID)
 		}
-		cfg.LLM.Provider = provider.ID
-		cfg.LLM.ProviderType = provider.Type
-		cfg.LLM.BaseURL = provider.BaseURL
-		cfg.LLM.APIKey = provider.APIKey
-		cfg.LLM.AccountID = provider.AccountID
-		cfg.LLM.Model = provider.Model
-		if model := strings.TrimSpace(opts.Model); model != "" {
-			cfg.LLM.Model = model
-		}
-		cfg.FallbackLLM.Enabled = false
-		llmClient = llm.WrapOpenAIClient(llm.NewClientFromProviderWithConfig(&cfg, provider.Type, provider.BaseURL, provider.APIKey, provider.AccountID, provider.GatewayID))
+		llmClient = applyChosenChatModel(&cfg, provider, opts.Model)
 	} else if !opts.SkipDesktopProvider {
 		llmClient = applyDesktopAgentProvider(ctx, s, &cfg)
 	}
