@@ -188,11 +188,11 @@ test('refusal and partial action are reported once and never repeated by themsel
     const r = rig({ fail: id => id === 'a' ? new Error('refused') : id === 'b' ? partial : null });
     r.queue.enqueue('trash', mails('a', 'b', 'c'));
     await r.time.advance(6000);
+    same(shownIds(r.queue, ['a', 'b', 'c'], 0), ['a', 'b'], 'refused rows are visible again, the moved one stays gone');
     await r.time.advance(600000);
     same(r.sentIds(), ['a', 'b', 'c']);
     assert.equal(r.log.settled.length, 1);
     same(r.log.settled[0].failed.sort(), ['a', 'b']);
-    same(shownIds(r.queue, ['a', 'b', 'c'], 0), ['a', 'b'], 'refused rows are visible again, the moved one stays gone');
 });
 
 test('retry repeats a failure once, only on request', async () => {
