@@ -394,7 +394,7 @@
   "easydrag.ui.announce_test_started": "テスト実行を開始しました",
   "easydrag.ui.announce_undo": "元に戻しました",
   "easydrag.ui.apply": "適用",
-  "easydrag.ui.auto_layout": "自動整列",
+  "easydrag.ui.auto_layout": "整列",
   "easydrag.ui.back_home": "すべてのフロー",
   "easydrag.ui.badge_blocked": "エージェントの権限によりブロック中",
   "easydrag.ui.badge_incomplete": "要確認",

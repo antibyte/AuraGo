@@ -237,7 +237,7 @@
                     const p = G.portPoint(geo.src.position, 'out', i, outs.length);
                     list.push({ x: p.x + 7, y: p.y - 16, w: stub, h: 14 });
                     // an output without a wire shows its "+" after the label
-                    if (!ed.model.doc.edges.some(e => e.source.node === geo.src.id && e.source.port === port)) list.push({ x: p.x + 7 + stub, y: p.y - 10, w: 22, h: 20 });
+                    if (!ed.model.doc.edges.some(e => e.source.node === geo.src.id && e.source.port === port)) list.push({ x: p.x + stub - 6, y: p.y - 13, w: 30, h: 26 });
                 });
             }
             return list;
@@ -250,14 +250,19 @@
             const stub = stubOf(geo.src);
             const start = geo.a.x + 7 + stub;
             const spot = share => (geo.b.x < geo.a.x ? G.bezierPoint(geo.a, geo.b, share) : G.wirePointAtX(geo.a, geo.b, start + (geo.b.x - 4 - start) * share));
-            const width = pillWidth(pill, pill.full);
             const blocked = obstacles(geo, stub);
-            for (const share of PILL_SPOTS) {
-                const p = spot(share);
-                const box = { x: p.x - width / 2, y: p.y - PILL_H / 2, w: width, h: PILL_H };
-                if (!blocked.some(rect => G.intersects(box, rect))) return { p, width, bare: false };
+            for (const bare of [false, true]) {
+                const width = pillWidth(pill, bare ? pill.bare : pill.full);
+                for (const share of PILL_SPOTS) {
+                    const p = spot(share);
+                    const box = { x: p.x - width / 2, y: p.y - PILL_H / 2, w: width, h: PILL_H };
+                    if (!blocked.some(rect => G.intersects(box, rect))) return { p, width, bare };
+                }
             }
-            return { p: spot(0.5), width: pillWidth(pill, pill.bare), bare: true };
+            // No free spot at all: beside a column of labelled outputs the number rides just above its
+            // wire, clear of the "+" of the output below.
+            const last = spot(0.5);
+            return { p: stub ? { x: last.x, y: last.y - 8 } : last, width: pillWidth(pill, pill.bare), bare: true };
         }
 
         function placePill(pill, e, geo) {
@@ -436,6 +441,9 @@
             markSelected();
         }));
         bag.add(ed.bus.on('view', () => { if (hoverEdge) placeActions(hoverEdge); }));
+
+        // an auto layout in motion: draw between the places (canvas.glide)
+        bag.add(ed.bus.on('glide-frame', () => render()));
 
         return {
             render, renderFor, highlight, preview, markDropTarget, ends, tapEdge,

@@ -968,10 +968,10 @@ export async function run(env) {
         const en = doc('en');
         const de = doc('de');
         eq('b5 U18 the English and German chapters name every feature; German drops "ist ein Halt"', [
-            missing(en, ['Person detected', 'Version history', 'Restore as draft', 'Ctrl+F', 'Alt+Shift+F', 'Arrange automatically', 'Align horizontally', 'Add step here',
-                'overview at the bottom left', 'Test again with this data', '**Undo**', 'Position on the canvas', '560 px wide or narrower', 'skip new runs']),
-            missing(de, ['Person erkannt', 'Versionsverlauf', 'Als Entwurf wiederherstellen', 'Strg+F', 'Alt+Umschalt+F', 'Automatisch anordnen', 'Horizontal ausrichten',
-                'Schritt hier hinzufügen', 'Übersicht unten links', 'Mit diesen Daten erneut testen', '**Rückgängig**', 'Position auf der Fläche', '560 px oder schmaler', 'überspringt']),
+            missing(en, ['Person detected', 'Version history', 'Restore as draft', 'Ctrl+F', 'Alt+Shift+F', 'Tidy up', 'Align horizontally', 'Add step here',
+                'overview at the bottom right', 'Test again with this data', '**Undo**', 'Position on the canvas', '560 px wide or narrower', 'skip new runs']),
+            missing(de, ['Person erkannt', 'Versionsverlauf', 'Als Entwurf wiederherstellen', 'Strg+F', 'Alt+Umschalt+F', 'Aufräumen', 'Horizontal ausrichten',
+                'Schritt hier hinzufügen', 'Übersicht unten rechts', 'Mit diesen Daten erneut testen', '**Rückgängig**', 'Position auf der Fläche', '560 px oder schmaler', 'überspringt']),
             de.includes('ist ein Halt')
         ], [[], [], false]);
     });

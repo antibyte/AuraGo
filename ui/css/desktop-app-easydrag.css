@@ -706,10 +706,18 @@ textarea.ed-input { resize: vertical; line-height: 1.45; }
 .ed-body { position: relative; flex: 1; display: flex; min-height: 0; }
 .ed-rail { display: flex; flex-direction: column; align-items: center; gap: 4px; width: var(--ed-rail-w); flex: none; padding: 8px 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; background: var(--ed-side); box-shadow: var(--ed-side-edge); border-right: 1px solid var(--ed-border); z-index: 3; }
 .ed-rail-spacer { flex: 1; }
-.ed-rail .ed-icon-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; flex: none; width: 56px; height: auto; min-height: 48px; padding: 6px 2px; border-radius: var(--vd-mat-btn-radius, 10px); }
+.ed-rail .ed-icon-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; flex: none; width: 56px; height: auto; min-height: 50px; padding: 6px 2px; border-radius: var(--vd-mat-btn-radius, var(--ed-radius-lg)); color: var(--ed-muted); }
+.ed-rail .ed-icon-btn:hover { background: var(--ed-control-hover); color: var(--ed-text); }
 .ed-rail .ed-icon { width: 18px; height: 18px; }
 .ed-rail-caption { max-width: 100%; font-size: var(--ed-font-label); line-height: 1.1; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ed-rail .ed-icon-btn[aria-pressed="true"] { color: var(--ed-selected-text); background: var(--ed-selected); box-shadow: var(--ed-selected-edge); }
+.ed-rail .ed-icon-btn[aria-pressed="true"], .ed-rail .ed-icon-btn[aria-pressed="true"]:hover { color: var(--ed-selected-text); background: var(--ed-selected); }
+/* the open section carries a 3 px mark at the rail's edge (the shape that does not rely on colour) */
+.ed-rail .ed-icon-btn[aria-pressed="true"]::before { content: ""; position: absolute; left: -4px; top: 9px; bottom: 9px; width: 3px; border-radius: var(--ed-radius-bar); background: var(--ed-focus); }
+/* "Steps" is the one thing to do here: its plus sits on an accent-tinted tile */
+.ed-rail [data-ed-cmd="palette"] .ed-icon { box-sizing: border-box; width: 32px; height: 32px; padding: 6px; border-radius: var(--ed-radius-lg); background: color-mix(in srgb, var(--ed-accent) 20%, transparent); color: var(--ed-focus); stroke-width: 2.4; }
+.ed-rail [data-ed-cmd="palette"]:hover .ed-icon { background: color-mix(in srgb, var(--ed-accent) 34%, transparent); }
+/* on the pressed fill the plus takes the fill's own text colour, whatever the theme paints there */
+.ed-rail [data-ed-cmd="palette"][aria-pressed="true"] .ed-icon { color: inherit; background: color-mix(in srgb, currentColor 16%, transparent); }
 .ed-rail .ed-icon-btn[aria-disabled="true"] { opacity: 0.4; cursor: default; color: var(--ed-muted); background: transparent; }
 .ed-foot {
     display: flex; align-items: center; gap: 4px; min-height: 30px; padding: 2px 8px;
@@ -800,7 +808,11 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 
 /* ── canvas ─────────────────────────────────────────────────────────────────── */
 .ed-canvas { position: relative; flex: 1; min-width: 0; overflow: hidden; outline: none; touch-action: none; background: var(--ed-well); box-shadow: var(--ed-well-shadow); cursor: default; user-select: none; }
-.ed-app .ed-canvas:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ed-focus); }
+.ed-app .ed-canvas:focus-visible { outline: none; }
+/* a soft light from the top */
+.ed-canvas::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, color-mix(in srgb, var(--ed-card-light) 55%, transparent), transparent 42%); }
+/* the keyboard's ring, over everything on the canvas (canvas.js sets is-keys) */
+.ed-app .ed-canvas.is-keys:focus::after { content: ""; position: absolute; inset: 2px; border: 2px solid var(--ed-focus); border-radius: var(--ed-radius-md); pointer-events: none; z-index: 8; }
 .ed-canvas.is-space { cursor: grab; }
 .ed-canvas.is-panning { cursor: grabbing; }
 .ed-canvas.is-space .ed-world, .ed-canvas.is-panning .ed-world,
@@ -808,9 +820,9 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-canvas.is-space .ed-node-tools, .ed-canvas.is-panning .ed-node-tools { pointer-events: none; }
 .ed-grid {
     position: absolute; inset: 0; pointer-events: none;
-    background-image: radial-gradient(circle, color-mix(in srgb, var(--ed-text) 16%, transparent) 1px, transparent 1.3px);
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--ed-text) 14%, transparent) 1.2px, transparent 1.6px);
 }
-.ed-canvas.is-zoomed-out .ed-grid { opacity: 0.5; }
+.ed-canvas.is-zoomed-out .ed-grid { opacity: 0.7; }
 .ed-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .ed-canvas.is-animating .ed-world { transition: transform 240ms var(--ed-ease); }
 .ed-wires { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
@@ -995,9 +1007,9 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-edge.is-skipped, .ed-edge.is-disabled { opacity: 0.45; }
 /* the path through the hovered card: the accent, quietened; the others step back */
 .ed-canvas.has-path .ed-edge:not(.is-path) { opacity: 0.3; }
-.ed-canvas.has-path .ed-edge.is-path { --ed-line: color-mix(in srgb, var(--ed-accent) 60%, var(--ed-canvas-solid)); }
+.ed-canvas.has-path .ed-edge.is-path { --ed-line: color-mix(in srgb, var(--ed-focus) 70%, var(--ed-canvas-solid)); }
 .ed-canvas.has-path .ed-edge.is-path .ed-wire { stroke-width: 2.5; }
-.ed-edge.is-hover, .ed-canvas .ed-edge.is-drop-target, .ed-canvas .ed-edge.is-selected { --ed-line: var(--ed-accent); opacity: 1; }
+.ed-edge.is-hover, .ed-canvas .ed-edge.is-drop-target, .ed-canvas .ed-edge.is-selected { --ed-line: var(--ed-focus); opacity: 1; }
 .ed-edge.is-hover .ed-wire, .ed-edge.is-drop-target .ed-wire, .ed-edge.is-selected .ed-wire { stroke-width: 2.5; }
 .ed-edge.is-drop-target .ed-wire { stroke-dasharray: 6 5; animation: ed-dash 0.6s linear infinite; }
 .ed-edge.is-selected .ed-wire { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ed-accent) 60%, transparent)); }
@@ -1023,16 +1035,23 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-empty { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .ed-empty .ed-empty-card { pointer-events: auto; padding: 26px 30px; border-radius: 20px; background: var(--ed-glass); border: 1px dashed var(--ed-border-strong); backdrop-filter: blur(8px); animation: ed-rise 320ms var(--ed-ease) both; }
 .ed-zoom {
-    position: absolute; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 2px; padding: 3px;
-    border-radius: var(--vd-mat-card-radius, 12px); background: var(--ed-glass); border: 1px solid var(--ed-border); box-shadow: var(--ed-shadow); backdrop-filter: blur(10px);
+    position: absolute; left: 12px; bottom: 12px; z-index: 4; display: flex; align-items: center; gap: 2px; padding: 3px;
+    border-radius: var(--vd-mat-card-radius, var(--ed-radius-lg)); background: var(--ed-glass); border: 1px solid var(--ed-border); box-shadow: var(--ed-shadow); backdrop-filter: blur(10px);
 }
-.ed-zoom-value { min-width: 50px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: var(--ed-text); font-family: inherit; font-weight: 600; font-size: var(--ed-font-meta); line-height: 1; font-variant-numeric: tabular-nums; cursor: pointer; }
+.ed-zoom .ed-icon-btn { width: 36px; height: 36px; flex: none; }
+.ed-zoom .ed-icon-btn[aria-disabled="true"] { opacity: 0.4; cursor: default; background: transparent; }
+.ed-zoom .ed-icon { width: 18px; height: 18px; }
+.ed-zoom-value { min-width: 56px; height: 36px; border: 0; border-radius: var(--ed-radius-md); background: transparent; color: var(--ed-text); font-family: inherit; font-weight: 600; font-size: var(--ed-font-meta); line-height: 1; font-variant-numeric: tabular-nums; cursor: pointer; }
 .ed-zoom-value:hover { background: var(--ed-control-hover); }
+.ed-zoom-sep { width: 1px; height: 20px; margin: 0 4px; background: var(--ed-border-strong); }
+/* the minimap comes with a pan or zoom and goes again; never while the whole flow is in view */
 .ed-minimap {
-    position: absolute; right: 12px; bottom: 12px; width: 200px; height: 130px; overflow: hidden; cursor: pointer;
-    border-radius: var(--vd-mat-card-radius, 12px); background: var(--ed-glass); border: 1px solid var(--ed-border); box-shadow: var(--ed-shadow); backdrop-filter: blur(10px);
-    transition: opacity var(--ed-base) var(--ed-ease), right var(--ed-base) var(--ed-ease);
+    position: absolute; right: 12px; bottom: 12px; z-index: 4; width: 180px; height: 112px; overflow: hidden; cursor: pointer;
+    border-radius: var(--vd-mat-card-radius, var(--ed-radius-lg)); background: var(--ed-glass); border: 1px solid var(--ed-border); box-shadow: var(--ed-shadow); backdrop-filter: blur(10px);
+    opacity: 0; visibility: hidden; transform: translateY(6px); pointer-events: none;
+    transition: opacity var(--ed-base) var(--ed-ease), transform var(--ed-base) var(--ed-ease), visibility 0s linear var(--ed-base), right var(--ed-base) var(--ed-ease);
 }
+.ed-minimap.is-shown:not(.is-whole) { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition-delay: 0s; }
 .ed-minimap svg { width: 100%; height: 100%; }
 .ed-minimap-wire { stroke: color-mix(in srgb, var(--ed-muted) 55%, transparent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .ed-minimap-nodes rect { fill: var(--ed-mark); }

@@ -192,6 +192,7 @@
         bag.listen(heads, 'dblclick', event => { const host = event.target.closest('[data-ed-group]'); if (host) { event.stopPropagation(); if (event.target.closest('[data-ed-group-drag]')) open(host.dataset.edGroup); } });
         bag.listen(heads, 'keydown', event => { if (event.key === 'Enter' && event.target.closest('[data-ed-group-drag]')) { event.preventDefault(); event.stopPropagation(); open(event.target.dataset.edGroupDrag); } });
         bag.add(ed.bus.on('model', render));
+        bag.add(ed.bus.on('glide-frame', render)); // frames travel with their cards (canvas.glide)
         bag.add(ed.bus.on('issues', () => { issueNodes = new Set((ed.issues || []).filter(issue => issue.severity === 'error').map(issue => issue.node_id)); groups.forEach(paintCounts); }));
         bag.add(ed.bus.on('selection', () => { if (active && !group(active)?.members.every(id => ed.selection.has(id))) active = null; rows.forEach((row, id) => { row.frame.classList.toggle('is-selected', active === id); row.head.classList.toggle('is-selected', active === id); }); }));
         let lastRun = null, seen = 0;

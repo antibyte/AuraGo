@@ -11,6 +11,12 @@
     const READABLE_PAD = 48;
     const ZOOMED_OUT = 0.7;
     const PORT_TIP_KEY = 'aurago.easydrag.hint.ports';
+    // The minimap's size (the stylesheet draws it at the same), and how long it stays after a pan or zoom.
+    const MINI_W = 180;
+    const MINI_H = 112;
+    const MINI_HOLD_MS = 1200;
+    // GLIDE_MS is how long cards and wires travel to their places after an auto layout.
+    const GLIDE_MS = 260;
 
     // clip shortens text to about max characters at a word boundary (when one lies in the second half)
     // and adds "…"; text that fits stays as it is.
@@ -51,6 +57,15 @@
         // scripts/test-easydrag-render-baseline.mjs pins them; each is one ++ and does nothing else.
         if (!ed.renderStats) ed.renderStats = { cards: 0, paints: 0, wires: 0, wireScans: 0, groups: 0, allRects: 0, minimap: 0, edgeNear: 0, align: 0 };
 
+        // tip is a control's tooltip: its words and its shortcut.
+        function tip(key, action) {
+            const row = ED.actions && ED.actions.row(action);
+            return row && row.shortcut ? t(key) + ' (' + ED.actions.display(row.shortcut, t) + ')' : t(key);
+        }
+        function control(zoom, icon, key, action) {
+            return '<button type="button" class="ed-icon-btn" data-ed-zoom="' + zoom + '" title="' + esc(tip(key, action)) + '" aria-label="' + esc(t(key)) + '">' + core.icon(icon) + '</button>';
+        }
+
         const el = core.el(
             '<div class="ed-canvas" tabindex="0" role="application" aria-roledescription="' + esc(t('easydrag.ui.canvas_role')) + '" aria-label="' + esc(t('easydrag.ui.canvas_label')) + '">' +
             '<div class="ed-grid" aria-hidden="true"></div>' +
@@ -64,13 +79,16 @@
             '<button type="button" class="ed-btn ed-btn--primary" data-ed-empty-add>' + core.icon('plus') + '<span>' + esc(t('easydrag.ui.empty_action')) + '</span></button></div></div>' +
             '<div class="ed-port-tip" data-ed-port-tip hidden>' + core.icon('info') + '<span>' + esc(t('easydrag.ui.port_tip')) + '</span>' +
             '<button type="button" class="ed-icon-btn" data-ed-port-tip-close aria-label="' + esc(t('easydrag.ui.port_tip_dismiss')) + '" title="' + esc(t('easydrag.ui.port_tip_dismiss')) + '">' + core.icon('x') + '</button></div>' +
+            // fit, in, percentage, out | tidy; each tooltip names its shortcut
             '<div class="ed-zoom" role="toolbar" aria-label="' + esc(t('easydrag.ui.zoom_label')) + '">' +
-            '<button type="button" class="ed-icon-btn" data-ed-zoom="out" title="' + esc(t('easydrag.ui.zoom_out')) + '" aria-label="' + esc(t('easydrag.ui.zoom_out')) + '">' + core.icon('minus') + '</button>' +
-            '<button type="button" class="ed-zoom-value" data-ed-zoom="reset" title="' + esc(t('easydrag.ui.zoom_reset')) + '">100%</button>' +
-            '<button type="button" class="ed-icon-btn" data-ed-zoom="in" title="' + esc(t('easydrag.ui.zoom_in')) + '" aria-label="' + esc(t('easydrag.ui.zoom_in')) + '">' + core.icon('plus') + '</button>' +
-            '<button type="button" class="ed-icon-btn" data-ed-zoom="fit" title="' + esc(t('easydrag.ui.zoom_fit')) + ' (' + esc(core.shortcut('Shift+1')) + ')" aria-label="' + esc(t('easydrag.ui.zoom_fit')) + '">' + core.icon('fit') + '</button>' +
+            control('fit', 'fit', 'easydrag.ui.zoom_fit', 'view.zoom_fit') +
+            control('in', 'plus', 'easydrag.ui.zoom_in', 'view.zoom_in') +
+            '<button type="button" class="ed-zoom-value" data-ed-zoom="reset" title="' + esc(tip('easydrag.ui.zoom_reset', 'view.zoom_reset')) + '">100%</button>' +
+            control('out', 'minus', 'easydrag.ui.zoom_out', 'view.zoom_out') +
+            '<span class="ed-zoom-sep" role="separator"></span>' +
+            '<button type="button" class="ed-icon-btn" data-ed-canvas-cmd="auto-layout" title="' + esc(tip('easydrag.ui.auto_layout', 'edit.auto_layout')) + '" aria-label="' + esc(t('easydrag.ui.auto_layout')) + '">' + core.icon('tidy') + '</button>' +
             '</div>' +
-            '<div class="ed-minimap" title="' + esc(t('easydrag.ui.minimap')) + '"><svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid meet"><g class="ed-minimap-wires"></g><g class="ed-minimap-nodes"></g><rect class="ed-minimap-view" rx="3"></rect></svg></div>' +
+            '<div class="ed-minimap is-whole" title="' + esc(t('easydrag.ui.minimap')) + '"><svg viewBox="0 0 ' + MINI_W + ' ' + MINI_H + '" preserveAspectRatio="xMidYMid meet"><g class="ed-minimap-wires"></g><g class="ed-minimap-nodes"></g><rect class="ed-minimap-view" rx="3"></rect></svg></div>' +
             '<div class="ed-sr-only" aria-live="polite" data-ed-live></div>' +
             '</div>');
 
@@ -157,7 +175,8 @@
         function applyView() {
             const v = ed.view;
             world.style.transform = 'translate(' + v.x + 'px,' + v.y + 'px) scale(' + v.zoom + ')';
-            const step = 24 * v.zoom;
+            // far out every second dot goes, else they close up into a haze
+            const step = (v.zoom < 0.5 ? 48 : 24) * v.zoom;
             grid.style.backgroundSize = step + 'px ' + step + 'px';
             grid.style.backgroundPosition = v.x + 'px ' + v.y + 'px';
             el.classList.toggle('is-zoomed-out', v.zoom < ZOOMED_OUT);
@@ -170,6 +189,7 @@
         function setView(view, opts) {
             const v = view && typeof view === 'object' ? view : {};
             ed.view = { x: Number.isFinite(v.x) ? v.x : 0, y: Number.isFinite(v.y) ? v.y : 0, zoom: G.clampZoom(v.zoom) };
+            if (opts && opts.peek) peek();
             el.classList.toggle('is-animating', !!(opts && opts.animate) && (ED.delight ? ED.delight.allow('view') : !matchMedia('(prefers-reduced-motion: reduce)').matches));
             if (opts && opts.animate) {
                 cancel(animTimer);
@@ -272,7 +292,7 @@
         function zoomBy(factor, center) {
             const s = size();
             const point = center || { x: s.w / 2, y: s.h / 2 };
-            setView(G.zoomAt(ed.view, ed.view.zoom * factor, point));
+            setView(G.zoomAt(ed.view, ed.view.zoom * factor, point), { peek: true });
         }
 
         // centerOn puts a step in the middle of the free part of the canvas, at a readable zoom.
@@ -351,11 +371,15 @@
             afterRender();
         }
 
+        let tidyShape = '';
         function afterRender() {
             emptyEl.hidden = ed.model.doc.nodes.length > 0 || !!ed.runView;
             minimapFrame.request();
             listUpdate();
             syncPortTip();
+            // Its look depends on these three only; asking the registry on every drag frame would cost.
+            const shape = [!!ed.readonly, !!ed.runView, ed.model.doc.nodes.length > 1].join();
+            if (shape !== tidyShape) { tidyShape = shape; syncTidy(); }
         }
 
         // The run painted last and how far its change log (ed.run.changes, runs.js) was followed. A new
@@ -396,6 +420,22 @@
 
         // ── minimap ─────────────────────────────────────────────────────────────
 
+        // The minimap shows while the person pans or zooms and stays MINI_HOLD_MS, and as long as the
+        // pointer is on it or on the controls; is-whole hides it when the whole flow is in view anyway.
+        // It is drawn all the time, so it is current the moment it appears.
+        const miniBox = el.querySelector('.ed-minimap');
+        let miniTimer = 0;
+        let miniHeld = 0;
+        function peek() {
+            miniBox.classList.add('is-shown');
+            cancel(miniTimer);
+            if (!miniHeld && !miniDrag) miniTimer = later(() => miniBox.classList.remove('is-shown'), MINI_HOLD_MS);
+        }
+        [miniBox, el.querySelector('.ed-zoom')].forEach(host => {
+            bag.listen(host, 'pointerenter', () => { miniHeld++; peek(); syncTidy(); });
+            bag.listen(host, 'pointerleave', () => { miniHeld = Math.max(0, miniHeld - 1); peek(); });
+        });
+
         // drawMinimap draws the node layer in world coordinates and places it with a transform, so a
         // pan or zoom only moves the layer and the view rectangle.
         function drawMinimap() {
@@ -403,10 +443,13 @@
             const rects = allRects();
             const s = size();
             const viewRect = { x: -ed.view.x / ed.view.zoom, y: -ed.view.y / ed.view.zoom, w: s.w / ed.view.zoom, h: s.h / ed.view.zoom };
+            const flow = G.bounds(rects);
+            miniBox.classList.toggle('is-whole', !flow || (flow.x >= viewRect.x && flow.y >= viewRect.y && flow.x + flow.w <= viewRect.x + viewRect.w && flow.y + flow.h <= viewRect.y + viewRect.h));
             const box = G.bounds(rects.concat([viewRect]));
-            const scale = Math.min(200 / box.w, 130 / box.h);
-            const ox = (200 - box.w * scale) / 2 - box.x * scale;
-            const oy = (130 - box.h * scale) / 2 - box.y * scale;
+            // 6 px of air inside the frame, so neither a card nor the view box runs into it
+            const scale = Math.min((MINI_W - 12) / box.w, (MINI_H - 12) / box.h);
+            const ox = (MINI_W - box.w * scale) / 2 - box.x * scale;
+            const oy = (MINI_H - box.h * scale) / 2 - box.y * scale;
             minimap.dataset.scale = scale;
             minimap.dataset.ox = ox;
             minimap.dataset.oy = oy;
@@ -467,8 +510,8 @@
 
         function minimapToWorld(event) {
             const rect = minimap.getBoundingClientRect();
-            const sx = (event.clientX - rect.left) / rect.width * 200;
-            const sy = (event.clientY - rect.top) / rect.height * 130;
+            const sx = (event.clientX - rect.left) / rect.width * MINI_W;
+            const sy = (event.clientY - rect.top) / rect.height * MINI_H;
             const scale = Number(minimap.dataset.scale) || 1;
             return { x: (sx - Number(minimap.dataset.ox)) / scale, y: (sy - Number(minimap.dataset.oy)) / scale };
         }
@@ -476,7 +519,7 @@
         function panMinimap(event) {
             const p = minimapToWorld(event);
             const s = size();
-            setView({ x: s.w / 2 - p.x * ed.view.zoom, y: s.h / 2 - p.y * ed.view.zoom, zoom: ed.view.zoom });
+            setView({ x: s.w / 2 - p.x * ed.view.zoom, y: s.h / 2 - p.y * ed.view.zoom, zoom: ed.view.zoom }, { peek: true });
         }
 
         bag.listen(minimap, 'pointerdown', (event) => {
@@ -484,11 +527,54 @@
             event.stopPropagation();
             if (miniDrag) miniDrag.detach();
             panMinimap(event);
-            miniDrag = core.capturePointer(minimap, event, panMinimap, () => { miniDrag = null; });
+            miniDrag = core.capturePointer(minimap, event, panMinimap, () => { miniDrag = null; peek(); });
         });
         bag.add(() => { if (miniDrag) miniDrag.detach(); });
 
         // ── auto-layout and multi-selection alignment ───────────────────────────
+
+        // glide lets cards, wires and group frames travel from the places in from (id -> position) to
+        // their new ones. The document already holds the new places: each frame borrows the positions in
+        // between, draws, and puts the real ones back before anything else can read them. Reduced motion
+        // shows the end at once.
+        let gliding = null;
+        function glide(from) {
+            endGlide();
+            if (!ED.delight || !ED.delight.allow('layout') || typeof requestAnimationFrame !== 'function') return;
+            const moves = ed.model.doc.nodes.map(node => ({ node, from: from.get(node.id), to: node.position }))
+                .filter(m => m.from && (m.from.x !== m.to.x || m.from.y !== m.to.y));
+            if (!moves.length) return;
+            const started = Date.now();
+            const run = gliding = { moves, raf: 0, frames: 0, timer: later(endGlide, GLIDE_MS + 200) };
+            const step = () => {
+                if (gliding !== run) return;
+                const k = Math.min(1, (Date.now() - started) / GLIDE_MS);
+                if (k >= 1 || ++run.frames > 40) { endGlide(); return; }
+                const eased = 1 - Math.pow(1 - k, 3);
+                run.moves.forEach(m => { m.node.position = { x: m.from.x + (m.to.x - m.from.x) * eased, y: m.from.y + (m.to.y - m.from.y) * eased }; });
+                drawGlide(run.moves);
+                run.moves.forEach(m => { m.node.position = m.to; });
+                run.raf = requestAnimationFrame(step);
+            };
+            step();
+        }
+
+        function drawGlide(moves) {
+            moves.forEach(m => { const card = cards.get(m.node.id); if (card) card.style.transform = 'translate(' + m.node.position.x + 'px,' + m.node.position.y + 'px)'; });
+            ed.bus.emit('glide-frame');
+        }
+
+        function endGlide() {
+            const run = gliding;
+            if (!run) return;
+            gliding = null;
+            cancel(run.timer);
+            if (run.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(run.raf);
+            drawGlide(run.moves);
+        }
+        // a press on the canvas takes over: everything is where it belongs before it is grabbed
+        bag.listen(el, 'pointerdown', endGlide, true);
+        bag.add(() => { gliding = null; });
 
         // autoLayout arranges steps into topological columns from left to right and sorts each
         // column by the vertical barycenter of its predecessors to reduce wire crossings.
@@ -503,7 +589,7 @@
             edges.forEach(e => {
                 const u = e.source && e.source.node;
                 const v = e.target && e.target.node;
-                if (u && v && u !== v && preds.has(v) && rank.has(u)) preds.get(v).push(u);
+                if (u && v && u !== v && preds.has(v) && rank.has(u)) preds.get(v).push({ u, port: e.source.port });
             });
             const maxPass = Math.min(nodes.length, 64);
             for (let pass = 0; pass < maxPass; pass++) {
@@ -526,15 +612,14 @@
             const assignedY = new Map();
             const positions = {};
             let left = 80;
+            const outputs = new Map(nodes.map(n => [n.id, ed.model.outputs(n)]));
+            // Where a wire starts: the step's row, plus a fraction for the port, so that the step
+            // behind the upper output ("Ja") comes to lie above the one behind the lower output.
+            const startY = p => { const list = outputs.get(p.u) || []; return assignedY.get(p.u) + Math.max(0, list.indexOf(p.port)) / (list.length + 1); };
+            const barycenter = n => { const list = (preds.get(n.id) || []).filter(p => assignedY.has(p.u)); return list.length ? list.reduce((s, p) => s + startY(p), 0) / list.length : n.position.y; };
             Array.from(layers.keys()).sort((a, b) => a - b).forEach(r => {
                 const col = layers.get(r);
-                col.sort((a, b) => {
-                    const pa = (preds.get(a.id) || []).filter(id => assignedY.has(id));
-                    const pb = (preds.get(b.id) || []).filter(id => assignedY.has(id));
-                    const ya = pa.length ? pa.reduce((s, id) => s + assignedY.get(id), 0) / pa.length : a.position.y;
-                    const yb = pb.length ? pb.reduce((s, id) => s + assignedY.get(id), 0) / pb.length : b.position.y;
-                    return ya - yb || a.position.y - b.position.y;
-                });
+                col.sort((a, b) => barycenter(a) - barycenter(b) || a.position.y - b.position.y);
                 let y = 80;
                 col.forEach(n => {
                     const x = G.snap(left);
@@ -546,8 +631,10 @@
                 left += G.COL_PITCH + Math.max(0, ...col.map(n => ED.card.layoutRoom(t, n, ed.model.outputs(n))));
             });
             if (ed.groups) Object.keys(positions).forEach(id => { if (!ed.groups.movable([id]).length) delete positions[id]; });
+            const from = new Map(nodes.map(n => [n.id, { x: n.position.x, y: n.position.y }]));
             ed.model.moveNodes(positions, 'auto-layout:' + Date.now());
             fit({ animate: true });
+            glide(from);
         }
 
         function alignSelection(axis) {
@@ -603,13 +690,19 @@
         });
         bag.listen(listRegion.querySelector('[data-ed-outline-close]'), 'click', () => { setOutline(false); el.focus({ preventScroll: true }); });
 
+        // The tidy button follows the registry: off, with its reason, when there is nothing to arrange.
+        const tidy = el.querySelector('[data-ed-canvas-cmd="auto-layout"]');
+        function syncTidy() { if (ED.actions) ED.actions.paint(tidy, 'edit.auto_layout', { host: ed }, { name: true }); }
+        bag.listen(tidy, 'focus', syncTidy);
+        bag.listen(tidy, 'click', () => ED.actions.run('edit.auto_layout', { host: ed }));
+
         bag.listen(el.querySelector('.ed-zoom'), 'click', (event) => {
             const btn = event.target.closest('[data-ed-zoom]');
             if (!btn) return;
             const action = btn.dataset.edZoom;
             if (action === 'in') zoomBy(1.2);
             else if (action === 'out') zoomBy(1 / 1.2);
-            else if (action === 'reset') { const s = size(); setView(G.zoomAt(ed.view, 1, { x: s.w / 2, y: s.h / 2 }), { animate: true }); }
+            else if (action === 'reset') { const s = size(); setView(G.zoomAt(ed.view, 1, { x: s.w / 2, y: s.h / 2 }), { animate: true, peek: true }); }
             else fit({ animate: true });
         });
 
@@ -626,6 +719,7 @@
         });
 
         bag.add(ed.bus.on('model', change => {
+            endGlide();
             if (change.kind === 'reset') forgetCaches();
             // A node that comes, goes or gets a new key or label can change the summaries of other cards:
             // check them all (signatures keep the markup of the unaffected ones).
@@ -646,6 +740,15 @@
             return Array.from(ids);
         }
 
+        // The ring round the canvas is for the keyboard: it shows while a key was the last input, never
+        // after a press or when the app puts the focus here by itself.
+        // On the window, not the document: outside-click handlers count the document's own listeners.
+        // (A test page without a real window has nothing to listen to.)
+        if (typeof window.addEventListener === 'function') {
+            bag.listen(window, 'keydown', event => { if (!['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) el.classList.add('is-keys'); }, true);
+            bag.listen(window, 'pointerdown', () => el.classList.remove('is-keys'), true);
+        }
+
         const resize = new ResizeObserver(() => { viewFrame.request(); });
         resize.observe(el);
         bag.add(() => resize.disconnect());
@@ -660,7 +763,7 @@
 
         return {
             el, world, wiresSvg, nodesHost, listRegion,
-            render, renderNodes, setView, fit, zoomBy, centerOn, center, setCenter, restoreView, anyNodeVisible, size, clientToWorld, nodeRect, announce, ensureSelected, focusSelection, setOutline,
+            render, renderNodes, setView, peek, fit, zoomBy, centerOn, center, setCenter, restoreView, anyNodeVisible, size, clientToWorld, nodeRect, announce, ensureSelected, focusSelection, setOutline,
             autoLayout, alignSelection,
             nodeEl: id => cards.get(id),
             dispose() { bag.dispose(); listRegion.remove(); }

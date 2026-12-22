@@ -200,7 +200,7 @@
             capture(event, ev => {
                 if (pinch) return;
                 if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) >= slop) moved = true;
-                canvas.setView({ x: start.view.x + ev.clientX - start.x, y: start.view.y + ev.clientY - start.y, zoom: start.view.zoom });
+                canvas.setView({ x: start.view.x + ev.clientX - start.x, y: start.view.y + ev.clientY - start.y, zoom: start.view.zoom }, { peek: true });
             }, (ev, cancelled) => {
                 el.classList.remove('is-panning');
                 if (tapped && !moved && !cancelled) wires.tapEdge(tapped.dataset.edgeId);
@@ -223,7 +223,7 @@
                 const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
                 const s = canvas.size();
                 const center = { x: (pts[0].x + pts[1].x) / 2 - s.left, y: (pts[0].y + pts[1].y) / 2 - s.top };
-                canvas.setView(G.zoomAt(pinch.view, pinch.view.zoom * dist / Math.max(pinch.dist, 1), center));
+                canvas.setView(G.zoomAt(pinch.view, pinch.view.zoom * dist / Math.max(pinch.dist, 1), center), { peek: true });
             }
         }
 
@@ -432,12 +432,12 @@
             const s = canvas.size();
             if (event.ctrlKey || event.metaKey) {
                 const factor = Math.exp(-event.deltaY * (event.deltaMode === 1 ? 0.05 : 0.0025));
-                canvas.setView(G.zoomAt(ed.view, ed.view.zoom * factor, { x: event.clientX - s.left, y: event.clientY - s.top }));
+                canvas.setView(G.zoomAt(ed.view, ed.view.zoom * factor, { x: event.clientX - s.left, y: event.clientY - s.top }), { peek: true });
             } else {
                 const dx = event.shiftKey ? event.deltaY : event.deltaX;
                 const dy = event.shiftKey ? 0 : event.deltaY;
                 const unit = event.deltaMode === 1 ? 16 : 1;
-                canvas.setView({ x: ed.view.x - dx * unit, y: ed.view.y - dy * unit, zoom: ed.view.zoom });
+                canvas.setView({ x: ed.view.x - dx * unit, y: ed.view.y - dy * unit, zoom: ed.view.zoom }, { peek: true });
             }
         }
 
@@ -730,7 +730,7 @@
         bindAction('view.zoom_in', { run: () => canvas.zoomBy(1.2) });
         bindAction('view.zoom_out', { run: () => canvas.zoomBy(1 / 1.2) });
         bindAction('view.zoom_fit', { run: () => canvas.fit({ animate: true }) });
-        bindAction('view.zoom_reset', { run: () => { const s = canvas.size(); canvas.setView(G.zoomAt(ed.view, 1, { x: s.w / 2, y: s.h / 2 }), { animate: true }); } });
+        bindAction('view.zoom_reset', { run: () => { const s = canvas.size(); canvas.setView(G.zoomAt(ed.view, 1, { x: s.w / 2, y: s.h / 2 }), { animate: true, peek: true }); } });
         // A dialog, quick-add or a run starting or ending (not its progress) changes which tools may act: every card repaints its own, from one fresh read of the facts.
         function paintTools() {
             ED.actions.refresh(ed); ed.model.doc.nodes.forEach(n => {

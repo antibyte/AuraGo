@@ -298,7 +298,7 @@ export async function run(env) {
         eq('c1d04 lost pointer capture cancels a drag', [h.pos(B), h.ed.dragging, moveListeners() === idle], [origin, false, true]);
         // The minimap follows its pointer through the same helper.
         const mini = h.el.querySelector('.ed-minimap svg');
-        mini.getBoundingClientRect = () => ({ left: 0, top: 0, right: 200, bottom: 130, width: 200, height: 130 });
+        mini.getBoundingClientRect = () => ({ left: 0, top: 0, right: 180, bottom: 112, width: 180, height: 112 });
         const miniMoves = () => (mini.listeners.pointermove || []).length;
         mini.fire('pointerdown', h.pe(41, 50, 50, { pointerType: 'touch' }));
         mini.fire('pointercancel', h.pe(41, 50, 50, { pointerType: 'touch' }));
@@ -469,7 +469,7 @@ export async function run(env) {
         h.canvas.dispose();
         const listening = elements.filter(node => Object.values(node.listeners).some(list => list.length)).map(node => node.className || node.localName);
         eq('c1d04 dispose cancels a drag and leaves no listeners, timeouts, frames or bus subscriptions',
-            [busy, h.pos(B), listening, h.timers.size, h.frames.size, h.subscriptions.size, h.observers], [[true, true, 11], origin, [], 0, 0, 0, { observed: 1, disconnected: 1 }]);
+            [busy, h.pos(B), listening, h.timers.size, h.frames.size, h.subscriptions.size, h.observers], [[true, true, 12], origin, [], 0, 0, 0, { observed: 1, disconnected: 1 }]);
         eq('c1d04 the dispose checks log no errors', h.logged, []);
     });
 
@@ -551,7 +551,7 @@ export async function run(env) {
             [panned, h.counts.minimapNodes - drawn, nodes.html.includes('is-selected')], [[0, true, true, '600'], 0, true]);
         // A click on the minimap still centres the view on the point under it.
         const mini = h.el.querySelector('.ed-minimap svg');
-        mini.getBoundingClientRect = () => ({ left: 0, top: 0, right: 200, bottom: 130, width: 200, height: 130 });
+        mini.getBoundingClientRect = () => ({ left: 0, top: 0, right: 180, bottom: 112, width: 180, height: 112 });
         const scale = Number(mini.dataset.scale);
         mini.fire('pointerdown', h.pe(3, 716 * scale + Number(mini.dataset.ox), 36 * scale + Number(mini.dataset.oy)));
         mini.fire('pointerup', h.pe(3, 0, 0));
