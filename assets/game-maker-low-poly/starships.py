@@ -68,7 +68,8 @@ def plate_line(body, outline, axis, where, width=.007):
 
 def lamp(at, r, paint, axis='X', out=1, depth=.02):
     bulb = lathe([(r, 0), (r, depth * .5), (r * .55, depth), (0, depth)], 6, [FRAME, paint, paint], axis=axis, material=[0, 3, 3])
-    return (bulb if out > 0 else bulb.mirrored()).move(at)
+    flip = [-1 if out < 0 and a == axis else 1 for a in 'XYZ']
+    return bulb.scale(flip).move(at)
 
 
 def both(points):
