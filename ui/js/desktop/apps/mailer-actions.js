@@ -43,21 +43,6 @@
         return (account.capabilities || []).includes(capability) ? '' : 'action_reason_unsupported';
     }
 
-    // Four times to snooze to, computed when they are shown.
-    function snoozePresets(now = new Date()) {
-        const at = (days, hour) => { const date = new Date(now); date.setDate(date.getDate() + days); date.setHours(hour, 0, 0, 0); return date; };
-        const day = now.getDay(), evening = now.getHours() < 18, weekday = day !== 0 && day !== 6;
-        const later = { key: 'snooze_preset_later', date: new Date(now.getTime() + 3 * 3600000) };
-        const saturday = { key: 'action_snooze_weekend', date: at((6 - day + 7) % 7 || 7, 10) };
-        const list = [
-            evening ? { key: 'action_snooze_tonight', date: at(0, 18) } : later,
-            { key: 'snooze_preset_tomorrow', date: at(1, 8) },
-            weekday || !evening ? saturday : later,
-            { key: 'action_snooze_next_week', date: at((8 - day) % 7 || 7, 8) }
-        ];
-        return list.sort((a, b) => a.date - b.date);
-    }
-
     const labelId = label => String(typeof label === 'string' ? label : label?.id);
     const isPartial = error => error?.status === 409 && (error.body?.error === 'partial_action' || error.message === 'partial_action');
     const isGone = error => error?.status === 404;
@@ -350,10 +335,12 @@
             });
         }
 
+        // The times and their order come from the date picker, so both offer the same.
         function snoozeItems(ids, anchor) {
-            const time = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: inst.state.timezone || undefined });
-            return snoozePresets().map(preset => ({
-                id: 'snooze:' + preset.key, label: t(inst.ctx, preset.key), icon: 'clock', mailerIcon: 'clock', shortcut: time.format(preset.date),
+            const timezone = inst.state.timezone;
+            const time = V.formatter(document.documentElement.lang, { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: timezone || undefined });
+            return window.MailerPopover.presets(new Date(), timezone).map(preset => ({
+                id: 'snooze:' + preset.kind, label: t(inst.ctx, preset.key), icon: 'clock', mailerIcon: preset.icon, shortcut: time.format(preset.date),
                 action: () => run('snooze', ids, { until: preset.date.toISOString() })
             })).concat({ separator: true }, {
                 id: 'snooze:pick', label: t(inst.ctx, 'action_snooze_pick'), icon: 'calendar', mailerIcon: 'calendar',
@@ -408,5 +395,5 @@
         return { label, icon, key, status, run, pick, menu, leaves, leave, back, settled };
     }
 
-    window.MailerActions = { TABLE, reasonKey, snoozePresets, create };
+    window.MailerActions = { TABLE, reasonKey, create };
 })();

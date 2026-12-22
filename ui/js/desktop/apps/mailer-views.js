@@ -438,7 +438,7 @@
     function clamp(value, min, max) { return Math.max(min, Math.min(max, Number(value) || min)); }
 
     window.MailerViews = {
-        esc, t, tn, cssEscape, clamp,
+        esc, t, tn, cssEscape, clamp, formatter,
         displayName, initials, parseSender, formatBytes, formatDate, iconSVG,
         smartDate, dayGroup,
         avatar, toneFor, accountColour, isPerson, takesNoAnswers, fileKind, labelNames,
