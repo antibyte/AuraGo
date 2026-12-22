@@ -29,6 +29,8 @@ var sqliteBackupExclusions = map[string]string{
 	"virtual_desktop.db": "default of sqlite.virtual_desktop_path",
 	"media_registry.db":  "default of sqlite.media_registry_path",
 
+	"history.db": "local history and agent checkpoints of Code Studio (<data_dir>/code_studio); its contents are source files that may hold secrets, and it is bounded and disposable",
+
 	// Credential store, deliberately outside backups: a restored copy would clone
 	// the linked device. The owner relinks after a restore.
 	"device.db": "WhatsApp linked-device keys (<data_dir>/whatsapp/device.db)",
