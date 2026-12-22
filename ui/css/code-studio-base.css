@@ -2,7 +2,8 @@
 
    All --cs-* tokens live on .desktop-body, so the deck in the title bar, the app and everything mounted on the body share
    one set. The surfaces come from the app materials of the desktop theme (--vd-mat-*); Standard has its own values.
-   Every colour pair is measured for all themes in ui/code_studio_tokens_test.go.
+   The colours of the code are in code-studio-colors.css. Every colour pair is measured for all themes in
+   ui/code_studio_tokens_test.go.
 
    Surfaces:  --cs-canvas behind everything, --cs-isle docks and editor, --cs-raise inputs, cards and hover, --cs-raise-2 selection and
               active tab, --cs-raise-3 hover on raise-2.
@@ -70,9 +71,6 @@
     --cs-guide: color-mix(in srgb, var(--cs-text) 9%, transparent);
     --cs-guide-active: color-mix(in srgb, var(--cs-text) 24%, transparent);
 
-    --cs-syn-keyword: #8ab6ff; --cs-syn-function: #ebc889; --cs-syn-type: #63d2bd; --cs-syn-string: #a9d8a0;
-    --cs-syn-number: #f3a683; --cs-syn-comment: #667385; --cs-syn-plain: #c3cbd7;
-
     /* Type. Font, size and line height of the code are settings; they overwrite the --cs-code-* values inline. */
     --cs-ui-font: var(--vd-font-ui, Geist, system-ui, sans-serif);
     --cs-ui-size: 12.5px;
@@ -131,8 +129,6 @@
     --cs-danger-soft: color-mix(in srgb, var(--cs-danger) 9%, transparent);
     --cs-selection: color-mix(in srgb, var(--cs-info) 14%, transparent);
     --cs-selection-strong: color-mix(in srgb, var(--cs-info) 22%, transparent);
-    --cs-syn-keyword: #2b5fc4; --cs-syn-function: #8d5b05; --cs-syn-type: #0a7f6b; --cs-syn-string: #3d7a2c;
-    --cs-syn-number: #b3501c; --cs-syn-comment: #7a8594; --cs-syn-plain: #3b4757;
     --cs-shadow: 0 18px 50px rgba(30, 45, 70, 0.2), 0 2px 8px rgba(30, 45, 70, 0.12);
     --cs-shadow-md: 0 4px 12px rgba(30, 45, 70, 0.14), 0 2px 4px rgba(30, 45, 70, 0.08);
 }
@@ -214,7 +210,6 @@
 /* The raised surface of these would swallow the comments of the current line. */
 .desktop-body[data-theme="amiga"],
 .desktop-body[data-theme="green_slime"] { --cs-current-line: color-mix(in srgb, var(--cs-raise) 50%, var(--cs-isle)); }
-.desktop-body[data-theme="amiga"] { --cs-syn-comment: #667080; }
 
 .desktop-body[data-theme="amiga"],
 .desktop-body[data-theme="cyberpunk"],

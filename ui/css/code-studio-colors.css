@@ -1,0 +1,117 @@
+/* code-studio-colors.css - the colours of the code: the default ones and the colour themes the user can pick.
+
+   A colour theme changes only the --cs-syn-* roles, because the surfaces follow the desktop theme. The attribute
+   data-cs-colors on the body picks one for the whole studio, on any other element it shows a preview of one there. Each
+   has a dark and a light set. The ids are COLOR_THEMES in theme-tokens.js; ui/code_studio_tokens_test.go measures every
+   set in all desktop themes. */
+
+.desktop-body,
+.desktop-body [data-cs-colors="desktop"] {
+    --cs-syn-keyword: #8ab6ff; --cs-syn-function: #ebc889; --cs-syn-type: #63d2bd; --cs-syn-string: #a9d8a0;
+    --cs-syn-number: #f3a683; --cs-syn-comment: #667385; --cs-syn-plain: #c3cbd7;
+}
+
+.desktop-body[data-scheme="light"],
+.desktop-body[data-scheme="light"] [data-cs-colors="desktop"] {
+    --cs-syn-keyword: #2b5fc4; --cs-syn-function: #8d5b05; --cs-syn-type: #0a7f6b; --cs-syn-string: #3d7a2c;
+    --cs-syn-number: #b3501c; --cs-syn-comment: #7a8594; --cs-syn-plain: #3b4757;
+}
+
+/* The grey behind the current line of the Workbench needs a darker comment. */
+.desktop-body[data-theme="amiga"],
+.desktop-body[data-theme="amiga"] [data-cs-colors="desktop"] { --cs-syn-comment: #667080; }
+
+/* Operators, brackets and commas step back behind the words. */
+.desktop-body,
+.desktop-body [data-cs-colors] { --cs-syn-punct: color-mix(in srgb, var(--cs-syn-plain) 68%, var(--cs-muted)); }
+
+/* Aura: violet and mint, the colours of the assistant. */
+.desktop-body[data-cs-colors="aura"],
+.desktop-body [data-cs-colors="aura"] {
+    --cs-syn-keyword: #b9a5ff; --cs-syn-function: #5fe0c2; --cs-syn-type: #83c6ff; --cs-syn-string: #f0c692;
+    --cs-syn-number: #ff9fb4; --cs-syn-comment: #707d92; --cs-syn-plain: #d0d6e4;
+}
+
+.desktop-body[data-scheme="light"][data-cs-colors="aura"],
+.desktop-body[data-scheme="light"] [data-cs-colors="aura"] {
+    --cs-syn-keyword: #6a41c6; --cs-syn-function: #08775f; --cs-syn-type: #1c62b4; --cs-syn-string: #8a570a;
+    --cs-syn-number: #b32f5a; --cs-syn-comment: #727c8d; --cs-syn-plain: #38424f;
+}
+
+/* Northern lights: ice blue and green over a cold sky. */
+.desktop-body[data-cs-colors="nordlicht"],
+.desktop-body [data-cs-colors="nordlicht"] {
+    --cs-syn-keyword: #7ccff2; --cs-syn-function: #a2e8a6; --cs-syn-type: #c5aaf6; --cs-syn-string: #86dccb;
+    --cs-syn-number: #eec98c; --cs-syn-comment: #6c8095; --cs-syn-plain: #cbd8e4;
+}
+
+.desktop-body[data-scheme="light"][data-cs-colors="nordlicht"],
+.desktop-body[data-scheme="light"] [data-cs-colors="nordlicht"] {
+    --cs-syn-keyword: #0b678d; --cs-syn-function: #2d7634; --cs-syn-type: #7343ba; --cs-syn-string: #08756a;
+    --cs-syn-number: #8a5a00; --cs-syn-comment: #6c7c8b; --cs-syn-plain: #33434f;
+}
+
+/* Embers: orange, gold and rose, easy on the eyes late in the evening. */
+.desktop-body[data-cs-colors="glut"],
+.desktop-body [data-cs-colors="glut"] {
+    --cs-syn-keyword: #ff9a6b; --cs-syn-function: #ffcb70; --cs-syn-type: #f0a8a8; --cs-syn-string: #d8c88c;
+    --cs-syn-number: #ff8a9c; --cs-syn-comment: #8a7c70; --cs-syn-plain: #e2d7ca;
+}
+
+.desktop-body[data-scheme="light"][data-cs-colors="glut"],
+.desktop-body[data-scheme="light"] [data-cs-colors="glut"] {
+    --cs-syn-keyword: #b03f18; --cs-syn-function: #865600; --cs-syn-type: #a03a4b; --cs-syn-string: #6c6011;
+    --cs-syn-number: #b52a50; --cs-syn-comment: #83766b; --cs-syn-plain: #463b33;
+}
+
+/* Paper: ink with a hint of colour, for reading. */
+.desktop-body[data-cs-colors="papier"],
+.desktop-body [data-cs-colors="papier"] {
+    --cs-syn-keyword: #f1f3f6; --cs-syn-function: #b8cbe6; --cs-syn-type: #ccc1e0; --cs-syn-string: #b7c8a6;
+    --cs-syn-number: #dcc09f; --cs-syn-comment: #757e8b; --cs-syn-plain: #b9c0ca;
+}
+
+.desktop-body[data-scheme="light"][data-cs-colors="papier"],
+.desktop-body[data-scheme="light"] [data-cs-colors="papier"] {
+    --cs-syn-keyword: #14191f; --cs-syn-function: #2f4f77; --cs-syn-type: #57467e; --cs-syn-string: #4a6034;
+    --cs-syn-number: #7a5226; --cs-syn-comment: #747d89; --cs-syn-plain: #505a66;
+}
+
+/* High contrast: every word at least 7:1, comments 4.5:1. */
+.desktop-body[data-cs-colors="kontrast"],
+.desktop-body [data-cs-colors="kontrast"] {
+    --cs-syn-keyword: #93cdff; --cs-syn-function: #ffe27a; --cs-syn-type: #6ff2dc; --cs-syn-string: #b6f59c;
+    --cs-syn-number: #ffb78f; --cs-syn-comment: #a9b4c2; --cs-syn-plain: #f5f7fa;
+}
+
+.desktop-body[data-scheme="light"][data-cs-colors="kontrast"],
+.desktop-body[data-scheme="light"] [data-cs-colors="kontrast"] {
+    --cs-syn-keyword: #0a3fa8; --cs-syn-function: #6a4000; --cs-syn-type: #00594a; --cs-syn-string: #225a13;
+    --cs-syn-number: #8a3008; --cs-syn-comment: #4f5a68; --cs-syn-plain: #141a22;
+}
+
+/* Moss: greens and bark. */
+.desktop-body[data-cs-colors="moos"],
+.desktop-body [data-cs-colors="moos"] {
+    --cs-syn-keyword: #abd877; --cs-syn-function: #e7d47e; --cs-syn-type: #78d0b2; --cs-syn-string: #c9dda2;
+    --cs-syn-number: #e5ab76; --cs-syn-comment: #77836d; --cs-syn-plain: #d3dac9;
+}
+
+.desktop-body[data-scheme="light"][data-cs-colors="moos"],
+.desktop-body[data-scheme="light"] [data-cs-colors="moos"] {
+    --cs-syn-keyword: #426c0e; --cs-syn-function: #7a5d00; --cs-syn-type: #0a7255; --cs-syn-string: #56661a;
+    --cs-syn-number: #964e19; --cs-syn-comment: #717b67; --cs-syn-plain: #3a4333;
+}
+
+/* Berry: raspberry, lilac and sky. */
+.desktop-body[data-cs-colors="beere"],
+.desktop-body [data-cs-colors="beere"] {
+    --cs-syn-keyword: #ff96c5; --cs-syn-function: #bbabff; --cs-syn-type: #92d2ff; --cs-syn-string: #f6c9a5;
+    --cs-syn-number: #ffd684; --cs-syn-comment: #84799a; --cs-syn-plain: #e0d8e9;
+}
+
+.desktop-body[data-scheme="light"][data-cs-colors="beere"],
+.desktop-body[data-scheme="light"] [data-cs-colors="beere"] {
+    --cs-syn-keyword: #b1206d; --cs-syn-function: #5a45c0; --cs-syn-type: #1b64a4; --cs-syn-string: #924d0e;
+    --cs-syn-number: #8a5800; --cs-syn-comment: #7c7189; --cs-syn-plain: #41374d;
+}

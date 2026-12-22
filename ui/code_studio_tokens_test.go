@@ -10,7 +10,11 @@ import (
 	"testing"
 )
 
-const codeStudioBaseSheet = "css/code-studio-base.css"
+const (
+	codeStudioBaseSheet   = "css/code-studio-base.css"
+	codeStudioColorsSheet = "css/code-studio-colors.css"
+	codeStudioThemeTokens = "js/desktop/apps/code-studio/theme-tokens.js"
+)
 
 var (
 	codeStudioBodySelector  = regexp.MustCompile(`^\.desktop-body((?:\[[^\]]+\]|:where\(\[[^\]]+\]\))*)$`)
@@ -184,7 +188,13 @@ var codeStudioContrastRules = []codeStudioContrastRule{
 // codeStudioSyntaxRules hold for the default colours and for every colour theme of the code.
 var codeStudioSyntaxRules = []codeStudioContrastRule{
 	{4.5, []string{"syn-keyword", "syn-function", "syn-type", "syn-string", "syn-number", "syn-plain"}, []string{"isle"}},
-	{3, []string{"syn-comment"}, []string{"isle", "current-line"}},
+	{3, []string{"syn-comment", "syn-punct"}, []string{"isle", "current-line"}},
+}
+
+// codeStudioHighContrastRules hold for the colour theme that promises more.
+var codeStudioHighContrastRules = []codeStudioContrastRule{
+	{7, []string{"syn-keyword", "syn-function", "syn-type", "syn-string", "syn-number", "syn-plain"}, []string{"isle"}},
+	{4.5, []string{"syn-comment"}, []string{"isle", "current-line"}},
 }
 
 func (tokens codeStudioTokens) violations(rules []codeStudioContrastRule) []string {
@@ -231,7 +241,7 @@ func codeStudioVariants(t testing.TB) []codeStudioVariant {
 		if !desktopThemeBuiltInShellThemes[theme.ID] {
 			sheets = append(sheets, desktopThemeSkinPath(theme))
 		}
-		sheets = append(sheets, desktopMaterialsPath(theme), codeStudioBaseSheet)
+		sheets = append(sheets, desktopMaterialsPath(theme), codeStudioBaseSheet, codeStudioColorsSheet)
 		schemes := []string{theme.Scheme}
 		if theme.SchemeSetting != "" {
 			schemes = []string{"light", "dark"}
@@ -280,12 +290,63 @@ func TestCodeStudioTokensContrast(t *testing.T) {
 	}
 	for _, variant := range variants {
 		tokens := codeStudioCascade(sheets(variant.Skin), variant.Body)
-		for _, violation := range append(tokens.violations(codeStudioContrastRules), tokens.violations(codeStudioSyntaxRules)...) {
+		for _, violation := range tokens.violations(codeStudioContrastRules) {
 			t.Errorf("%s: %s", variant.Name, violation)
 		}
 		for _, surface := range []string{"canvas", "raise", "raise-2", "raise-3"} {
 			if _, alpha, err := tokens.colour("var(--cs-"+surface+")", 0); err != nil || math.Abs(alpha-1) > 1e-9 {
 				t.Errorf("%s: --cs-%s must be opaque, isles lie above each other when they slide in (alpha %.2f, %v)", variant.Name, surface, alpha, err)
+			}
+		}
+	}
+}
+
+var (
+	codeStudioColorThemeID    = regexp.MustCompile(`\{ id: '(\w+)', label: \(\) => tr\('codeStudio\.colors`)
+	codeStudioColorsAttribute = regexp.MustCompile(`\[data-cs-colors="(\w+)"\]`)
+)
+
+// TestCodeStudioColorThemes measures the colours of the code: every colour theme the settings offer, in every desktop
+// theme and both schemes. The ids of the picker and of the style sheet are the same.
+func TestCodeStudioColorThemes(t *testing.T) {
+	t.Parallel()
+	var ids []string
+	for _, match := range codeStudioColorThemeID.FindAllStringSubmatch(readDesktopThemeSource(t, codeStudioThemeTokens), -1) {
+		ids = append(ids, match[1])
+	}
+	if len(ids) < 6 {
+		t.Fatalf("%s offers only %v, COLOR_THEMES no longer parses", codeStudioThemeTokens, ids)
+	}
+	styled := map[string]int{}
+	for _, rule := range parseCSSSheet(readDesktopThemeSource(t, codeStudioColorsSheet)).Rules {
+		for _, match := range codeStudioColorsAttribute.FindAllStringSubmatch(rule.Selector, -1) {
+			styled[match[1]]++
+		}
+	}
+	for _, id := range ids {
+		if styled[id] == 0 {
+			t.Errorf("%s has no colours for the colour theme %q", codeStudioColorsSheet, id)
+		}
+		delete(styled, id)
+	}
+	for id := range styled {
+		t.Errorf("%s has colours for %q, which COLOR_THEMES does not offer", codeStudioColorsSheet, id)
+	}
+
+	sheets := codeStudioSheets(t)
+	for _, variant := range codeStudioVariants(t) {
+		if variant.Body["data-accent"] != "theme" {
+			continue // the accent does not touch the code
+		}
+		for _, id := range ids {
+			variant.Body["data-cs-colors"] = id
+			tokens := codeStudioCascade(sheets(variant.Skin), variant.Body)
+			violations := tokens.violations(codeStudioSyntaxRules)
+			if id == "kontrast" {
+				violations = append(violations, tokens.violations(codeStudioHighContrastRules)...)
+			}
+			for _, violation := range violations {
+				t.Errorf("%s with the colour theme %s: %s", variant.Name, id, violation)
 			}
 		}
 	}
