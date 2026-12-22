@@ -123,7 +123,7 @@
         // ---- what can be chosen -------------------------------------------------------------------
 
         const accounts = () => inst.state?.accounts || [];
-        const folderName = folder => folder.name || folder.id;
+        const folderName = folder => V.folderName(inst.ctx, folder, inst.state.folders);
         const sendable = () => !inst.state.readonly && accounts().some(item => inst.app.can({ account_id: item.id }, 'send'));
         const go = options => inst.app.changeMailbox(Object.assign({ folderId: '', accountId: inst.scopeAccountId, labelId: '' }, options));
 
@@ -135,8 +135,7 @@
             remember(text);
             input.value = text;
             const patch = { query: text, remote: !!remote };
-            if (special()) go({ view: 'inbox' }).then(() => inst.app.search(patch));
-            else inst.app.search(patch);
+            return special() ? go({ view: 'inbox' }).then(() => inst.app.search(patch)) : inst.app.search(patch);
         }
 
         function addFilter(patch) {
@@ -152,7 +151,7 @@
                 .map(folder => {
                     const owner = accounts().find(item => item.id === folder.account_id);
                     return {
-                        id: 'folder:' + folder.id, label: folderName(folder), hint: many && owner ? owner.name || owner.address : '', icon: FOLDER_ICONS[folder.kind] || 'folder',
+                        id: 'folder:' + folder.id, label: folderName(folder), alias: folder.name || '', hint: many && owner ? owner.name || owner.address : '', icon: FOLDER_ICONS[folder.kind] || 'folder',
                         run: () => go({ view: 'folder', folderId: folder.id, accountId: folder.account_id })
                     };
                 });
@@ -303,9 +302,13 @@
                 rows.splice(1, 0, { id: 'write:' + person.address, label: t(inst.ctx, 'pal_write_to', { name: person.name }), icon: 'compose', marks: match(t(inst.ctx, 'pal_write_to', { name: person.name }), words)?.marks, run: () => inst.app.openCompose({ mailto: person.address }) });
             }
             group(t(inst.ctx, 'pal_people'), rows);
-            const ranked = (list, limit) => list.map(item => Object.assign({}, item, { hit: match(item.label, words) }))
+            const ranked = (list, limit) => list.map(item => {
+                const shown = match(item.label, words);
+                const hit = shown || (item.alias && item.alias !== item.label && match(item.alias, words));
+                return Object.assign({}, item, { hit, shown });
+            })
                 .filter(item => item.hit).sort((a, b) => b.hit.score - a.hit.score).slice(0, limit)
-                .map(item => Object.assign(item, { marks: item.hit.marks }));
+                .map(item => Object.assign(item, { marks: item.shown ? item.shown.marks : null }));
             group(t(inst.ctx, 'folders'), ranked(places(), MAX.places));
             group(t(inst.ctx, 'pal_commands'), ranked(mailCommands().concat(appCommands(), quickFilters()), MAX.commands));
             if (inst.app.providerEligible(text)) group('', [{ id: 'provider', label: t(inst.ctx, 'pal_provider', { query: text }), icon: 'external', run: () => search(text, true) }]);
@@ -331,7 +334,7 @@
                 : esc(entry.label).replace('\u0001', `<mark>${esc(entry.query)}</mark>`);
             const keys = entry.keys ? V.keyName(entry.keys).split(' ') : entry.enter ? [V.keyName('Enter')] : [];
             const tail = (entry.checked ? icon('check', 15) : '') + (entry.tail ? `<span>${esc(entry.tail)}</span>` : '') + keys.map(key => `<kbd class="vd-mailer-key">${esc(key)}</kbd>`).join('');
-            const title = entry.query === undefined ? entry.label + (entry.hint ? ' · ' + entry.hint : '') : entry.label.replace('\u0001', entry.query);
+            const title = entry.query === undefined ? [entry.label, entry.alias !== entry.label && entry.alias, entry.hint].filter(Boolean).join(' · ') : entry.label.replace('\u0001', entry.query);
             const option = `<div class="${chip ? 'vd-mailer-pal-chip' : 'vd-mailer-pal-option'}" role="option" id="${id}-${index}" data-pal="${index}" data-item="${esc(entry.id)}" aria-selected="false" title="${esc(title)}">${face}<span class="vd-mailer-pal-name">${name}</span>${entry.hint ? `<small>${marked(entry.hint, entry.hintMarks)}</small>` : ''}${tail && !chip ? `<em>${tail}</em>` : ''}</div>`;
             return entry.forget === undefined ? option
                 : `<div class="vd-mailer-pal-row" role="presentation">${option}<button type="button" class="vd-mailer-icon-button" data-pal-forget="${esc(entry.forget)}" aria-label="${label('pal_forget')}" title="${label('pal_forget')}">${icon('close', 14)}</button></div>`;
@@ -428,6 +431,15 @@
             else inst.list.focusCursor();
         }
 
+        // Escape in the field takes back what was typed; with a search on screen it ends it.
+        function escapeField() {
+            if (input.value !== inst.query) { input.value = inst.query; paintField(); if (popup) leave(); return; }
+            if (!inst.query && !Object.keys(inst.filters).length) { leave(); return; }
+            returnTo = null;
+            reset(true);
+            inst.list.focusCursor();
+        }
+
         function pick(index) {
             const entry = entries[index];
             if (!entry) return;
@@ -440,8 +452,15 @@
             // The action finds the focus where it was, as if it had been chosen there.
             if (target?.isConnected && target !== input && root.contains(target)) target.focus({ preventScroll: true });
             else input.blur();
-            entry.run();
-            if (typed) inst.list.focusCursor();
+            const done = entry.run();
+            if (typed) {
+                inst.list.focusCursor();
+                Promise.resolve(done).then(() => {
+                    // Only if nothing else took the focus while the answer was on its way.
+                    const at = document.activeElement;
+                    if (!inst.disposed && !popup && (at === document.body || at === root || at?.closest('.vd-mailer-list-panel') && at !== input)) inst.list.focusCursor();
+                });
+            }
             paintField();
         }
 
@@ -494,8 +513,7 @@
                 if (mode !== 'results') show('results'); else mark(active + (event.key === 'ArrowDown' ? 1 : -1));
             } else if (event.key === 'Escape') {
                 event.preventDefault();
-                if (input.value && input.value !== inst.query) { input.value = inst.query; paintField(); }
-                else leave();
+                escapeField();
             } else if (event.key === 'Tab' && popup) trap(event);
             else return false;
         });
@@ -567,7 +585,7 @@
             event.preventDefault();
             event.stopImmediatePropagation();
             if (mode === 'form') { close(); toggle.focus({ preventScroll: true }); }
-            else { input.value = inst.query; paintField(); leave(); }
+            else escapeField();
         };
         window.addEventListener('keydown', escape, true);
 

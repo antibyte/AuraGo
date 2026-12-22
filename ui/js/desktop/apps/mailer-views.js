@@ -519,11 +519,22 @@
 
     function clamp(value, min, max) { return Math.max(min, Math.min(max, Number(value) || min)); }
 
+    // Servers name their system folders as they like ("INBOX.Trash", "[Gmail]/All Mail"): the app
+    // says its own word for the first folder of each kind, a second one keeps its name.
+    const KIND_WORDS = { inbox: 'inbox', sent: 'folder_sent', drafts: 'drafts', archive: 'folder_archive', junk: 'junk', spam: 'junk', trash: 'trash', deleted: 'trash' };
+    const kindWord = folder => KIND_WORDS[String(folder?.kind || '').toLowerCase()];
+    function folderName(ctx, folder, folders) {
+        if (!folder) return '';
+        const word = kindWord(folder);
+        const first = word && (folders || []).find(item => item.account_id === folder.account_id && kindWord(item) === word);
+        return word && (!first || first.id === folder.id) ? t(ctx, word) : folder.name || folder.id || '';
+    }
+
     window.MailerViews = {
         esc, t, tn, cssEscape, clamp, formatter,
         displayName, initials, parseSender, formatBytes, formatDate, iconSVG,
         smartDate, dayGroup,
-        avatar, toneFor, accountColour, rememberAccounts, labelColour, rememberLabels, threadSubject, keyName, isPerson, takesNoAnswers, fileKind, labelNames,
+        avatar, toneFor, accountColour, rememberAccounts, labelColour, rememberLabels, folderName, threadSubject, keyName, isPerson, takesNoAnswers, fileKind, labelNames,
         mentionsAttachment, leavesView, insertRows, emptyState, skeleton,
         normalizeContentID,
         safeMailHTML: (...args) => (window.MailerContent ? window.MailerContent.safeMailHTML : safeMailHTML)(...args)

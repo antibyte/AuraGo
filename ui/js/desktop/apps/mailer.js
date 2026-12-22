@@ -182,7 +182,7 @@
         const folder = (inst.state.folders || []).find(item => item.id === batch.payload.destination_folder_id);
         return {
             text: V().tn(inst.ctx, 'toast_' + batch.kind, count, {
-                count, folder: folder ? folder.name : '',
+                count, folder: V().folderName(inst.ctx, folder, inst.state.folders),
                 time: batch.payload.until ? V().formatDate(batch.payload.until, inst.state.timezone) : ''
             }),
             left: batch.left, total: window.MailerQueue.WINDOW_MS, paused: batch.paused
@@ -522,8 +522,10 @@
         }
     }
 
+    // quiet: a refresh of the app's own; one the user asked for is answered in the rail.
     async function refresh(inst, quiet) {
         if (inst.disposed) return;
+        if (!quiet) inst.refreshAsked = true;
         if (!inst.state) return loadState(inst).catch(error => errorState(inst, error));
         await Promise.all([loadCounts(inst), loadCurrent(inst)]);
         if (!quiet && !inst.disposed && inst.sync.state === 'ok') notice(inst, t(inst.ctx, 'refreshed'));

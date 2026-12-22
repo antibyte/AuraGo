@@ -315,9 +315,9 @@
             const rank = folder => ({ inbox: 0, archive: 1 })[folder.kind] ?? 2;
             return folders().filter(folder => folder.account_id === account && !folder.read_only && !current.has(folder.id)
                 && !['sent', 'drafts', 'junk', ...TRASHED].includes(folder.kind) && !(folder.kind === 'label' && SYSTEM_LABEL.test(folder.provider_id || folder.name || '')))
-                .sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)))
+                .sort((a, b) => rank(a) - rank(b) || window.MailerViews.folderName(inst.ctx, a, folders()).localeCompare(window.MailerViews.folderName(inst.ctx, b, folders())))
                 .map(folder => ({
-                    id: 'move:' + folder.id, label: folder.name, icon: folder.kind === 'archive' ? 'archive' : 'folder',
+                    id: 'move:' + folder.id, label: window.MailerViews.folderName(inst.ctx, folder, folders()), icon: folder.kind === 'archive' ? 'archive' : 'folder',
                     mailerIcon: folder.kind === 'archive' ? 'archive' : folder.kind === 'inbox' ? 'inbox' : 'folder',
                     action: () => run('move', ids, { destination_folder_id: folder.id })
                 }));

@@ -110,8 +110,10 @@
                 icon('inbox'), t(inst.ctx, 'inbox'), inbox ? inst.app.folderUnread(account.id, inbox.id) : null, own && inst.view === 'inbox', ' vd-mailer-subfolder'));
             for (const folder of folders) {
                 if (folder === inbox) continue;
+                const shown = V.folderName(inst.ctx, folder, inst.state.folders);
                 rows.push(entry(`data-folder-id="${esc(folder.id)}" data-account-id="${esc(account.id)}" data-folder-kind="${esc(folder.kind)}"${folder.read_only ? '' : ` data-drop-folder="${esc(folder.id)}"`}`,
-                    icon(FOLDER_ICONS[folder.kind] || 'folder'), folder.name, inst.app.folderUnread(account.id, folder.id), inst.view === 'folder' && folder.id === inst.folderId, ' vd-mailer-subfolder'));
+                    icon(FOLDER_ICONS[folder.kind] || 'folder'), shown, inst.app.folderUnread(account.id, folder.id), inst.view === 'folder' && folder.id === inst.folderId, ' vd-mailer-subfolder',
+                    shown === folder.name ? shown : `${shown} · ${folder.name}`));
             }
             const create = account.capabilities?.includes('folders_create') && !inst.state.readonly && !account.read_only
                 ? `<button type="button" class="vd-mailer-icon-button vd-mailer-new-folder" data-create-folder="${esc(account.id)}" title="${esc(t(inst.ctx, 'new_folder'))}" aria-label="${esc(t(inst.ctx, 'new_folder'))}">${icon('plus', 15)}</button>` : '';
@@ -167,7 +169,10 @@
             const [sync, refresh, settings, toggleButton] = foot.children;
             const busy = inst.sync.state === 'busy';
             const failed = !busy && (inst.sync.state === 'error' || broken().length > 0);
-            if (lastSync === 'busy' && inst.sync.state === 'ok' && !window.MailerFeedback.reduced()) {
+            // The check answers a press on refresh; background syncs stay quiet.
+            const asked = inst.refreshAsked && lastSync === 'busy' && inst.sync.state === 'ok';
+            if (inst.sync.state !== 'busy' && lastSync === 'busy') inst.refreshAsked = false;
+            if (asked && !window.MailerFeedback.reduced()) {
                 checkedUntil = Date.now() + CHECK_MS;
                 clearTimeout(checkTimer);
                 checkTimer = setTimeout(() => { checkedUntil = 0; paintFoot(); }, CHECK_MS);
@@ -252,7 +257,7 @@
                 const code = account.sync_error || 'sync_failed';
                 const relogin = RELOGIN.includes(code);
                 return `<li><span class="vd-mailer-account-dot" style="--c:${V.accountColour(account.id)}" aria-hidden="true"></span><div><b>${esc(accountName(account))}</b>
-                    <p>${esc(inst.settings.reasonText(code))}</p><p class="vd-mailer-sync-help">${esc(t(inst.ctx, relogin ? 'sync_help_login' : 'sync_help_check'))}</p>
+                    ${relogin ? `<p>${esc(t(inst.ctx, 'sync_help_login'))}</p>` : `<p>${esc(inst.settings.reasonText(code))}</p><p class="vd-mailer-sync-help">${esc(t(inst.ctx, 'sync_help_check'))}</p>`}
                     ${button('data-do="rail-fix"', t(inst.ctx, relogin ? 'sync_login_again' : 'settings'), relogin)}</div></li>`;
             }).join('');
             const plain = rows ? '' : `<li><span class="vd-mailer-sync-mark" aria-hidden="true">${icon('warning', 16)}</span><div><p>${esc(inst.sync.reason || t(inst.ctx, 'load_failed'))}</p><p class="vd-mailer-sync-help">${esc(t(inst.ctx, 'sync_offline'))}</p></div></li>`;
@@ -390,7 +395,21 @@
             if (inst.state) paintFoot();
         });
         observer?.observe(root);
+        // The list of folders fades out at its lower edge while more follows.
+        const scroller = nav.querySelector('[data-rail-body]').closest('.vd-mailer-rail-scroll') || body;
+        const fade = () => scroller.classList.toggle('has-more', scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight > 1);
+        scroller.addEventListener('scroll', fade, { passive: true });
+        const grown = window.ResizeObserver && new ResizeObserver(fade);
+        grown?.observe(scroller);
+        const changed = new MutationObserver(fade);
+        changed.observe(scroller, { childList: true, subtree: true });
+
+        const toasts = window.MailerToastPlace.mount(inst);
+
         inst.cleanups.push(() => {
+            toasts.dispose();
+            grown?.disconnect();
+            changed.disconnect();
             clearInterval(clock);
             clearTimeout(checkTimer);
             observer?.disconnect();
@@ -400,5 +419,64 @@
         return { toggle, openDrawer, closeDrawer, dropTarget, accountMenu };
     }
 
+    // Where the toasts of the window stand: at the foot of the list while list and reader are side
+    // by side, else above whatever lies at the bottom. The list keeps that much room to scroll.
+    function placeToasts(inst) {
+        const root = inst.mailerRoot;
+        const toasts = root.querySelector('.vd-mailer-toasts'), panel = root.querySelector('.vd-mailer-list-panel');
+        const items = panel.querySelector('.vd-mailer-items'), bulk = panel.querySelector('[data-bulk-tools]');
+        const reader = root.querySelector('[data-reader]'), sheet = root.querySelector('[data-settings]');
+        const box = node => node && !node.hidden && node.getClientRects().length ? node.getBoundingClientRect() : null;
+        let room = 0;
+        // How far the top of a bar lies above the foot of the window. Layout positions, so that a
+        // bar still sliding in counts where it will stand.
+        const above = (node, frame, scale) => {
+            const parent = node.offsetParent;
+            if (!parent) return 0;
+            return (frame.bottom - parent.getBoundingClientRect().bottom) / scale + parent.clientHeight - node.offsetTop;
+        };
+
+        function place() {
+            const frame = root.getBoundingClientRect();
+            if (!frame.width) return;
+            const scale = frame.width / root.offsetWidth, single = root.clientWidth < 720;
+            const list = sheet.hidden ? box(panel) : null, bar = list && box(bulk);
+            let left = 0, width = root.clientWidth, bottom = 22;
+            if (!single && list) {
+                left = (list.left - frame.left) / scale;
+                width = list.width / scale;
+                bottom = (bar ? above(bulk, frame, scale) : (frame.bottom - list.bottom) / scale) + 12;
+            } else if (sheet.hidden) {
+                for (const node of [reader.querySelector('[data-reader-bar]'), bulk, root.querySelector('.vd-mailer-fab')]) {
+                    if (box(node)) bottom = Math.max(bottom, above(node, frame, scale) + 12);
+                }
+            }
+            toasts.style.left = Math.round(left) + 'px';
+            toasts.style.width = Math.round(width) + 'px';
+            toasts.style.bottom = Math.round(bottom) + 'px';
+            const shown = [...toasts.querySelectorAll('.vd-mailer-toast, .vd-mailer-status:not(:empty), .vd-mailer-ringcard')].some(box);
+            let want = shown && list ? toasts.offsetHeight + 12 : 0;
+            // Room that is being looked at is not taken away: the rows would jump.
+            if (want < room) want = Math.max(want, Math.min(room, Math.ceil(items.scrollTop + items.clientHeight - (items.scrollHeight - room))));
+            if (want === room && !want) return;
+            room = want;
+            items.style.setProperty('--toast-room', room + 'px');
+            items.style.scrollPaddingBottom = room ? room + (bar ? 72 : 0) + 'px' : '';
+        }
+
+        const mutations = new MutationObserver(place);
+        mutations.observe(toasts, { childList: true, subtree: true, attributes: true, characterData: true });
+        mutations.observe(root, { attributes: true, attributeFilter: ['class'] });
+        mutations.observe(reader, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+        for (const node of [bulk, sheet]) mutations.observe(node, { attributes: true, attributeFilter: ['hidden'] });
+        const sizes = window.ResizeObserver && new ResizeObserver(place);
+        for (const node of [root, panel, toasts, bulk]) sizes?.observe(node);
+        const scrolled = () => { if (room) place(); };
+        items.addEventListener('scroll', scrolled, { passive: true });
+        place();
+        return { dispose: () => { mutations.disconnect(); sizes?.disconnect(); items.removeEventListener('scroll', scrolled); } };
+    }
+
+    window.MailerToastPlace = { mount: placeToasts };
     window.MailerRail = { mount };
 })();

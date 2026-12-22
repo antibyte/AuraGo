@@ -32,7 +32,7 @@
                 const label = folders().find(folder => folder.provider_id === action.label || folder.id === action.label);
                 return label?.name || action.label || t('set_unknown_folder');
             }
-            return folders().find(folder => folder.id === action.destination_folder_id)?.name || t('set_unknown_folder');
+            return window.MailerViews.folderName(inst.ctx, folders().find(folder => folder.id === action.destination_folder_id), folders()) || t('set_unknown_folder');
         }
 
         function conditionHTML(condition) {
@@ -184,9 +184,9 @@
                 if (LABEL_KINDS.includes(action.kind) && action.label) selected = labelFolder(action, accountId)?.id || 'label:' + action.label;
             }
             const fitting = folders().filter(folder => (!accountId || folder.account_id === accountId) && (labels ? folder.kind === 'label' : folder.kind !== 'label'));
-            const options = [['', t('choose_folder')], ...fitting.map(folder => [folder.id, accountId ? folder.name : `${folder.name} (${kit.accountName(folder.account_id)})`])];
+            const options = [['', t('choose_folder')], ...fitting.map(folder => [folder.id, window.MailerViews.folderName(inst.ctx, folder, folders()) + (accountId ? '' : ` (${kit.accountName(folder.account_id)})`)])];
             if (action && selected && !options.some(([key]) => key === selected)) {
-                options.push([selected, selected.startsWith('label:') ? selected.slice(6) : folders().find(folder => folder.id === selected)?.name || t('set_unknown_folder')]);
+                options.push([selected, selected.startsWith('label:') ? selected.slice(6) : window.MailerViews.folderName(inst.ctx, folders().find(folder => folder.id === selected), folders()) || t('set_unknown_folder')]);
             }
             select.replaceChildren(...options.map(([key, label]) => new Option(label, key)));
             select.value = options.some(([key]) => key === selected) ? selected : '';

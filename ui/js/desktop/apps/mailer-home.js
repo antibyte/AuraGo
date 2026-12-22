@@ -72,23 +72,25 @@
                 return {
                     id: 'account', icon: 'warning', urgent: true,
                     title: t(inst.ctx, relogin ? 'home_account_login' : 'home_account_error', { name: account.name || account.address }),
-                    detail: inst.settings.reasonText(code), action: t(inst.ctx, relogin ? 'sync_login_again' : 'home_fix')
+                    detail: relogin ? t(inst.ctx, 'sync_help_login') : inst.settings.reasonText(code), action: t(inst.ctx, relogin ? 'sync_login_again' : 'home_fix')
                 };
             });
         }
 
         function outboxFact() {
-            const failed = inst.outbox.filter(item => ['failed', 'unknown'].includes(item.status) && inScope(item));
+            // Not sent first: that one can be sent again. For an unclear one nobody knows.
+            const failed = inst.outbox.filter(item => ['failed', 'unknown'].includes(item.status) && inScope(item))
+                .sort((a, b) => (a.status === 'unknown') - (b.status === 'unknown'));
             if (!failed.length) return null;
             const item = failed[0];
             const draft = inst.drafts.find(entry => entry.id === item.draft_id) || inst.outboxDrafts.get(item.draft_id);
             const to = (draft?.to || []).map(V.displayName).join(', ');
             const subject = draft?.subject || t(inst.ctx, 'list_untitled');
             const retry = failed.length === 1 && item.status === 'failed' && !inst.state.readonly;
-            const unknown = failed.every(entry => entry.status === 'unknown');
+            const unsure = failed.filter(entry => entry.status === 'unknown').length, lost = failed.length - unsure;
             return {
                 id: retry ? 'retry' : 'outbox', key: item.id, icon: 'outbox', urgent: true,
-                title: tn(inst.ctx, unknown ? 'home_unsure' : 'home_failed', failed.length),
+                title: lost && unsure ? t(inst.ctx, 'home_outbox_mixed', { failed: lost, unsure }) : tn(inst.ctx, lost ? 'home_failed' : 'home_unsure', failed.length),
                 detail: to ? t(inst.ctx, 'home_failed_to', { subject, to }) : subject,
                 action: t(inst.ctx, retry ? 'home_send_again' : 'home_view')
             };

@@ -212,7 +212,7 @@
                     const folder = (inst.state.folders || []).find(item => item.id === action.destination_folder_id);
                     const label = (inst.state.labels || []).find(item => String(item.id) === String(action.label));
                     if (action.kind === 'move' && !folder) return '';
-                    words.push(t(key, { folder: folder?.name || '', label: label?.name || action.label || '' }));
+                    words.push(t(key, { folder: V.folderName(inst.ctx, folder, inst.state.folders), label: label?.name || action.label || '' }));
                 }
             }
             return [...new Set(words)].join(', ');

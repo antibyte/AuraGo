@@ -105,8 +105,10 @@
 
         // ---- head -----------------------------------------------------------------------------
 
+        const openFolder = () => (inst.state.folders || []).find(folder => folder.id === inst.folderId);
+
         function viewName() {
-            if (inst.view === 'folder') return (inst.state.folders || []).find(folder => folder.id === inst.folderId)?.name || t(inst.ctx, 'folders');
+            if (inst.view === 'folder') return V.folderName(inst.ctx, openFolder(), inst.state.folders) || t(inst.ctx, 'folders');
             return t(inst.ctx, { all: 'all_mail' }[inst.view] || inst.view);
         }
 
@@ -128,7 +130,7 @@
             const unread = unreadHere();
             const account = inst.accountId && !inst.scopeAccountId ? inst.state.accounts.find(item => item.id === inst.accountId) : null;
             const line = [account ? account.name || account.address : '', unread ? t(inst.ctx, 'list_unread_count', { count: unread }) : ''].filter(Boolean).join(' · ');
-            put(title, `<h2 title="${esc(viewName())}">${esc(viewName())}</h2><span title="${esc(line)}">${esc(line)}</span>
+            put(title, `<h2 title="${esc((inst.view === 'folder' && openFolder()?.name) || viewName())}">${esc(viewName())}</h2><span title="${esc(line)}">${esc(line)}</span>
                 <button type="button" class="vd-mailer-icon-button" data-list-more aria-haspopup="menu" aria-expanded="false" title="${esc(t(inst.ctx, 'list_more'))}" aria-label="${esc(t(inst.ctx, 'list_more'))}">${icon('more')}</button>`);
             const usable = !special() && !inst.remoteSearch;
             pills.hidden = !usable;

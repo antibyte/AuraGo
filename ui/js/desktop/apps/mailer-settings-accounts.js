@@ -91,10 +91,11 @@
                 // The same search as the server: the first folder of this kind.
                 const found = folders.find(folder => String(folder.kind || '').toLowerCase() === kind);
                 const chosen = record.folder_map[kind] || '';
-                const automatic = t('set_automatic_folder', { folder: found?.name || t('set_folder_none') });
-                const options = [['', automatic], ...folders.map(folder => [folder.id, folder.name])];
+                const named = folder => window.MailerViews.folderName(inst.ctx, folder, folders);
+                const automatic = t('set_automatic_folder', { folder: named(found) || t('set_folder_none') });
+                const options = [['', automatic], ...folders.map(folder => [folder.id, named(folder)])];
                 if (chosen && !folders.some(folder => folder.id === chosen)) options.push([chosen, t('set_unknown_folder')]);
-                const shown = chosen ? options.find(([key]) => key === chosen)[1] : found?.name || automatic;
+                const shown = chosen ? options.find(([key]) => key === chosen)[1] : named(found) || automatic;
                 const label = t('folder_map_' + kind);
                 return `<label class="vd-mailer-pickfield is-cover"><em>${esc(label)}</em><span aria-hidden="true">${esc(shown)}</span>${kit.select('', options, chosen,
                     `data-account-folder-map="${kind}" data-account-id="${esc(account.id)}" aria-label="${esc(label)}" ${locked}`)}${icon('chevronDown', 14)}</label>`;

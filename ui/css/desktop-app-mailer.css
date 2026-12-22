@@ -324,6 +324,10 @@ body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-sky-dart path:first-ch
 .vd-mailer svg.vd-mailer-icon { flex: none; }
 .vd-mailer-compose input, .vd-mailer-compose select, .vd-mailer-compose textarea, .vd-mailer select { color: var(--mail-text); }
 
+/* One focus ring, the outline above. The desktop's shared sheet adds a ring shadow in its own accent
+   to every control; this takes it away again with the same low weight, so own shadows stay. */
+:where(.vd-mailer, .vd-mailer-compose) :where(button, a, input, textarea, select, summary, [tabindex]):focus-visible { box-shadow: none; }
+
 /* Scrollbars ------------------------------------------------------------ */
 .vd-mailer * { scrollbar-width: thin; scrollbar-color: var(--mail-edge) transparent; }
 .vd-mailer ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -459,7 +463,7 @@ body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-sky-dart path:first-ch
 
 /* Search field ---------------------------------------------------------- */
 .vd-mailer-search { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 38px; padding: 0 5px 0 12px; border: 1px solid var(--vd-mat-field-border, var(--mail-line)); border-radius: var(--vd-mat-field-radius, 12px); background: var(--vd-mat-field, color-mix(in srgb, var(--mail-text) 6%, transparent)); box-shadow: var(--vd-mat-field-shadow, none); color: var(--mail-muted); cursor: text; }
-.vd-mailer-search:is(:focus-within, .is-open) { border-color: var(--mail-accent-line); box-shadow: 0 0 0 3px var(--mail-accent-soft); color: var(--mail-text); }
+.vd-mailer-search:is(:has(input:focus), .is-open) { border-color: var(--mail-accent-line); box-shadow: 0 0 0 3px var(--mail-accent-soft); color: var(--mail-text); }
 .vd-mailer-search-glass { display: grid; flex: none; }
 .vd-mailer-search-mid { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; padding: 3px 0; }
 .vd-mailer .vd-mailer-search input { flex: 1 1 90px; width: 90px; min-width: 0; min-height: 0; height: 28px; margin: 0; padding: 0; border: 0; outline: 0; background: transparent; box-shadow: none; color: var(--mail-text); text-overflow: ellipsis; }
@@ -470,7 +474,7 @@ body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-sky-dart path:first-ch
 .vd-mailer .vd-mailer-search .vd-mailer-icon-button.is-filtered { color: var(--mail-accent-ink); }
 .vd-mailer .vd-mailer-search [data-toggle-filters][aria-expanded="true"] { background: var(--mail-accent-soft); color: var(--mail-accent-ink); }
 .vd-mailer-search > .vd-mailer-key { flex: none; border-radius: 6px; line-height: 20px; }
-.vd-mailer-search:is(.is-open, .is-filtered) > .vd-mailer-key, .vd-mailer-search:focus-within > .vd-mailer-key { display: none; }
+.vd-mailer-search:is(.is-open, .is-filtered) > .vd-mailer-key, .vd-mailer-search:has(input:focus) > .vd-mailer-key { display: none; }
 .vd-mailer .vd-mailer-search .vd-mailer-open-rail, .vd-mailer .vd-mailer-search-account { display: none; }
 .vd-mailer-filter-tags { display: contents; }
 .vd-mailer-search.is-filtered input { flex-basis: 40px; width: 40px; }
@@ -717,3 +721,25 @@ body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-sky-dart path:first-ch
 }
 .vd-mailer-subfolder .vd-mailer-folder-icon { opacity: .85; }
 .vd-mailer-inline-error { color: color-mix(in srgb, var(--mail-bad) 70%, var(--mail-text)); }
+
+/* The folder list fades out while more follows below. */
+.vd-mailer-rail-scroll.has-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent); mask-image: linear-gradient(#000 calc(100% - 18px), transparent); }
+
+/* No account yet: nothing to search, filter or sync. The phone keeps its menu button. */
+.vd-mailer.is-unlinked :is(.vd-mailer-search, .vd-mailer-list-head, [data-list-pills], .vd-mailer-sync, [data-refresh]) { visibility: hidden; }
+.vd-mailer.is-unlinked .vd-mailer-search { border-color: transparent; background: transparent; box-shadow: none; }
+.vd-mailer.is-unlinked .vd-mailer-open-rail { visibility: visible; }
+
+/* Toasts: placed by the shell (mailer-rail.js), long texts take two lines. */
+.vd-mailer > .vd-mailer-toasts { right: auto; }
+.vd-mailer-items::after { content: ""; display: block; flex: none; height: var(--toast-room, 0px); }
+.vd-mailer > .vd-mailer-toasts .vd-mailer-toast, .vd-mailer > .vd-mailer-toasts .vd-mailer-status:not(:empty) { padding-top: 6px; padding-bottom: 6px; }
+.vd-mailer > .vd-mailer-toasts .vd-mailer-toast > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.35; white-space: normal; }
+@media (prefers-reduced-motion: no-preference) {
+    .vd-mailer > .vd-mailer-toasts { transition: left .22s var(--mail-ease), width .22s var(--mail-ease), bottom .22s var(--mail-ease); }
+}
+
+/* Where a control drew its own inner ring, the outline takes its place: one frame, also in themes
+   that force their own outline. */
+.vd-window .vd-mailer .vd-mailer-popover :is(button.vd-mailer-option, button.vd-mailer-account-item):focus-visible:not(:disabled) { box-shadow: none; outline: 2px solid var(--mail-accent); outline-offset: -2px; }
+.vd-window .vd-mailer .vd-mailer-settings .vd-mailer-set-form :is(input:not([role="switch"]), select, textarea):focus-visible { box-shadow: none; outline-offset: -1px; }

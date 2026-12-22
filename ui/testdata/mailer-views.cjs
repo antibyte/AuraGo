@@ -256,4 +256,18 @@ same(views.keyName('Enter', 'de'), 'Eingabe');
 same(views.keyName('E', 'de'), 'E');
 same(views.keyName('+', 'de'), '+');
 
+// System folders speak the user's language whatever the server calls them.
+const echo = { t: key => key };
+const boxes = [
+    { id: 'a:s', account_id: 'a', kind: 'sent', name: 'INBOX.Sent' },
+    { id: 'a:s2', account_id: 'a', kind: 'sent', name: 'Sent Items' },
+    { id: 'a:t', account_id: 'a', kind: 'trash', name: 'INBOX.Trash' },
+    { id: 'a:j', account_id: 'a', kind: 'spam', name: 'SPAM' },
+    { id: 'a:x', account_id: 'a', kind: 'user', name: '[Gmail]/All Mail' },
+    { id: 'b:s', account_id: 'b', kind: 'sent', name: 'Sent' }
+];
+same(boxes.map(folder => views.folderName(echo, folder, boxes)),
+    ['mailer.folder_sent', 'Sent Items', 'mailer.trash', 'mailer.junk', '[Gmail]/All Mail', 'mailer.folder_sent']);
+same(views.folderName(echo, null, boxes), '');
+
 console.log('Mailer view helpers passed');
