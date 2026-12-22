@@ -6,6 +6,8 @@ import "time"
 type RemoteProxyOptions struct {
 	MaxSessionDuration time.Duration
 	IdleTimeout        time.Duration
+	pingInterval       time.Duration // SSH browser keepalive; tests shorten it
+	hostKeyWait        time.Duration // SSH host key prompt; tests shorten it
 }
 
 // RemoteProxyOptionsFromConfig converts user-facing minute settings into proxy durations.
@@ -20,6 +22,8 @@ func normalizeRemoteProxyOptions(options ...RemoteProxyOptions) RemoteProxyOptio
 	normalized := RemoteProxyOptions{
 		MaxSessionDuration: remoteProxyMaxSessionDuration,
 		IdleTimeout:        remoteProxyIdleTimeout,
+		pingInterval:       remoteProxyPingInterval,
+		hostKeyWait:        remoteProxyHostKeyWait,
 	}
 	if len(options) == 0 {
 		return normalized
@@ -29,6 +33,12 @@ func normalizeRemoteProxyOptions(options ...RemoteProxyOptions) RemoteProxyOptio
 	}
 	if options[0].IdleTimeout > 0 {
 		normalized.IdleTimeout = options[0].IdleTimeout
+	}
+	if options[0].pingInterval > 0 {
+		normalized.pingInterval = options[0].pingInterval
+	}
+	if options[0].hostKeyWait > 0 {
+		normalized.hostKeyWait = options[0].hostKeyWait
 	}
 	return normalized
 }

@@ -69,15 +69,10 @@ func getKnownHostsCallback() (ssh.HostKeyCallback, error) {
 
 // GetSSHConfig creates an ssh.ClientConfig from a username and a secret (password or private key).
 func GetSSHConfig(user string, secret []byte) (*ssh.ClientConfig, error) {
-	var auth []ssh.AuthMethod
-
-	// Try to parse as private key first
-	signer, err := ssh.ParsePrivateKey(secret)
-	if err == nil {
-		auth = append(auth, ssh.PublicKeys(signer))
-	} else {
-		// Fallback to password
-		auth = append(auth, ssh.Password(string(secret)))
+	// A private key or a password; unusable key material is never sent.
+	method, err := SSHAuthMethod(secret)
+	if err != nil {
+		return nil, err
 	}
 
 	// Host key verification: use known_hosts when available.
@@ -98,7 +93,7 @@ func GetSSHConfig(user string, secret []byte) (*ssh.ClientConfig, error) {
 
 	return &ssh.ClientConfig{
 		User:            user,
-		Auth:            auth,
+		Auth:            []ssh.AuthMethod{method},
 		HostKeyCallback: hostKeyCallback,
 		Timeout:         10 * time.Second,
 	}, nil

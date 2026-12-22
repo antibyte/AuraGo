@@ -28,10 +28,7 @@ func sftpEndpoint(r *http.Request, device inventory.DeviceRecord, deps remoteFil
 	protocol := strings.ToLower(strings.TrimSpace(device.Protocol))
 	switch protocol {
 	case "", inventory.ProtocolSSH:
-		host = strings.TrimSpace(device.IPAddress)
-		if host == "" {
-			host = strings.TrimSpace(device.Name)
-		}
+		host = device.ConnectHost("")
 		user = strings.TrimSpace(device.Username)
 		port = device.Port
 		if port <= 0 {
@@ -42,9 +39,7 @@ func sftpEndpoint(r *http.Request, device inventory.DeviceRecord, deps remoteFil
 			if cerr != nil {
 				return "", 0, "", fmt.Errorf("linked credential %q could not be loaded: %w", id, cerr)
 			}
-			if h := strings.TrimSpace(cred.Host); h != "" {
-				host = h
-			}
+			host = device.ConnectHost(cred.Host)
 			if u := strings.TrimSpace(cred.Username); u != "" {
 				user = u
 			}

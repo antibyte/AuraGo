@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"aurago/internal/inventory"
+	"aurago/internal/remote"
 	"aurago/internal/security"
 
 	"github.com/pkg/sftp"
@@ -213,6 +214,9 @@ func (d *remoteAgentDeps) connect(ctx context.Context, deviceID string) (*remote
 	if err != nil {
 		conn.Close()
 		d.logger.Warn("remote agent: SSH config failed", "device_id", deviceID, "error", err)
+		if errors.Is(err, remote.ErrSSHKeyUnusable) {
+			return nil, newFileAccessError(http.StatusConflict, remote.CodeSSHKeyUnusable, err.Error())
+		}
 		return nil, newFileAccessError(http.StatusBadGateway, "ssh_unreachable", "the SSH connection could not be prepared")
 	}
 	conn.insecureHostKey = res.InsecureHostKey

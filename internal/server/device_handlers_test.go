@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"aurago/internal/config"
@@ -165,5 +166,90 @@ func TestHandleRemoteDeviceRevokeMissingReturnsNotFound(t *testing.T) {
 
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404; body = %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestHandleDeleteDeviceRemovesOnlyAnUnusedCredential(t *testing.T) {
+	db, err := inventory.InitDB(filepath.Join(t.TempDir(), "inventory.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := credentials.EnsureSchema(db); err != nil {
+		t.Fatal(err)
+	}
+	vault, err := security.NewVault(strings.Repeat("1", 64), filepath.Join(t.TempDir(), "vault.bin"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := &config.Config{}
+	cfg.VirtualDesktop.Enabled = true
+	s := &Server{InventoryDB: db, Vault: vault, Cfg: cfg, Logger: slog.Default()}
+
+	newDevice := func(name, credentialID string) string {
+		t.Helper()
+		id, err := inventory.CreateDevice(db, name, "server", "ssh", "192.168.1.20", 22, "", "", credentialID, "", nil, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	for _, tc := range []struct {
+		name    string
+		rec     credentials.Record
+		use     func(credentialID string)
+		query   string
+		desktop bool
+		deleted bool
+	}{
+		{name: "unused", query: "?delete_credential=1", deleted: true},
+		{name: "unused through the desktop route", query: "?delete_credential=1", desktop: true, deleted: true},
+		{name: "without the parameter"},
+		{name: "another device", query: "?delete_credential=1", use: func(id string) { newDevice("other", id) }},
+		{name: "file access override", query: "?delete_credential=1", use: func(id string) {
+			if err := inventory.SetDeviceFileAccess(db, newDevice("rdp-box", ""), inventory.FileAccess{Mode: "sftp", CredentialID: id}); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{name: "python grant", query: "?delete_credential=1", rec: credentials.Record{AllowPython: true}},
+		{name: "virtual computer grant", query: "?delete_credential=1", rec: credentials.Record{AllowVirtualComputers: true}},
+		{name: "configuration", query: "?delete_credential=1", use: func(id string) { cfg.VirtualComputers.ControlPlane.CredentialID = id }},
+	} {
+		rec := tc.rec
+		rec.Name, rec.Type, rec.Username = tc.name, "login", "u"
+		rec.PasswordVaultID = "secret/" + tc.name
+		if err := vault.WriteSecret(rec.PasswordVaultID, "pw"); err != nil {
+			t.Fatal(err)
+		}
+		credentialID, err := credentials.Create(db, rec)
+		if err != nil {
+			t.Fatal(err)
+		}
+		deviceID := newDevice(tc.name, credentialID)
+		if tc.use != nil {
+			tc.use(credentialID)
+		}
+
+		w := httptest.NewRecorder()
+		if tc.desktop {
+			desktopIntegrationHandler(s, handleDeleteDevice(s))(w, httptest.NewRequest(http.MethodDelete, "/api/desktop/integrations/devices/"+deviceID+tc.query, nil))
+		} else {
+			handleDeleteDevice(s)(w, httptest.NewRequest(http.MethodDelete, "/api/devices/"+deviceID+tc.query, nil))
+		}
+		var response map[string]any
+		if err := json.Unmarshal(w.Body.Bytes(), &response); w.Code != http.StatusOK || err != nil || response["status"] != "ok" {
+			t.Fatalf("%s: %d %s", tc.name, w.Code, w.Body.String())
+		}
+		if got, present := response["credential_deleted"]; present != (tc.query != "") || (present && got != tc.deleted) {
+			t.Fatalf("%s: response %v", tc.name, response)
+		}
+		_, credErr := credentials.GetByID(db, credentialID)
+		_, secretErr := vault.ReadSecret(rec.PasswordVaultID)
+		if (credErr != nil) != tc.deleted || (secretErr != nil) != tc.deleted {
+			t.Fatalf("%s: credential err %v, secret err %v, want deleted=%v", tc.name, credErr, secretErr, tc.deleted)
+		}
+		if _, err := inventory.GetDeviceByID(db, deviceID); err == nil {
+			t.Fatalf("%s: device still exists", tc.name)
+		}
 	}
 }
