@@ -64,7 +64,7 @@
 /* themes whose surfaces are not near black or near white need stronger colours on them */
 .desktop-body[data-theme="amiga"] :is(.sip-phone, .vd-sip-incoming, .vd-sip-call-pill, .vd-sip-phone-gadget, .sip-menu) {
     --sip-accent-text: color-mix(in srgb, var(--sip-accent) 34%, var(--sip-text));
-    --sip-danger-text: #86101a;
+    --sip-danger-text: #7a0e17;
     --sip-star: #6a4200;
     --sip-ok: #0a4f2c;
     --sip-warn: #603c00;
@@ -74,6 +74,8 @@
 .desktop-body[data-theme="voxel_world"] :is(.sip-phone, .vd-sip-incoming, .vd-sip-call-pill, .vd-sip-phone-gadget, .sip-menu) {
     --sip-text2: color-mix(in srgb, var(--sip-text) 82%, var(--sip-ground));
     --sip-track: color-mix(in srgb, var(--sip-text) 72%, var(--sip-ground));
+    --sip-danger-text: #a11d24;
+    --sip-star: #8a5c00;
 }
 
 .desktop-body[data-theme="organic"] :is(.sip-phone, .vd-sip-incoming, .vd-sip-call-pill, .vd-sip-phone-gadget, .sip-menu) {
