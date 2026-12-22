@@ -128,23 +128,27 @@
       el.className = 'ss-tk-player';
       el.dataset.tkPlState = 'empty';
       el.dataset.tkPeak = '0';
+      const icon = (name, size) => (root.SynthStudioIcons ? root.SynthStudioIcons.svg(name, size || 16) : '');
+      const tkey = (action, key, symbol, cls) => `<button type="button" class="ss-key ${cls}" data-tk-action="${action}" title="${T(key)}" aria-label="${T(key)}" disabled>${icon(symbol, 20)}</button>`;
+      const bkey = (action, key, symbol, off) => `<button type="button" class="ss-key is-small ss-tk-pl-key" data-tk-action="${action}" title="${T(key)}"${off ? ' disabled' : ''}>${icon(symbol)}<span>${T(key)}</span></button>`;
       el.innerHTML = `
-          <div class="ss-tk-pl-bar">
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-open">${T('tk_pl_open')}</button>
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-upload">${T('tk_pl_upload')}</button>
-              <select class="ss-tk-pl-recent" data-tk-pl="recent" aria-label="${T('tk_pl_recent')}"></select>
-              <span class="ss-tk-pl-sep" aria-hidden="true"></span>
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-play" disabled><span class="ss-tk-pl-led" aria-hidden="true"></span>${T('tk_pl_play')}</button>
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-pause" disabled>${T('tk_pl_pause')}</button>
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-stop" disabled>${T('tk_pl_stop')}</button>
-              <label class="ss-tk-pl-check"><input type="checkbox" data-tk-pl="loop">${T('tk_pl_loop')}</label>
-              <span class="ss-tk-pl-sep" aria-hidden="true"></span>
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-export" disabled>${T('tk_pl_export')}</button>
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-open-editor" disabled>${T('tk_pl_open_editor')}</button>
+          <div class="ss-dev-console ss-tk-console" role="toolbar" aria-label="${T('tk_view_player')}">
+              <div class="ss-tk-tbtns">${tkey('pl-play', 'tk_pl_play', 'play', 'is-primary ss-tk-play')}${tkey('pl-pause', 'tk_pl_pause', 'pause', '')}${tkey('pl-stop', 'tk_pl_stop', 'stop', '')}</div>
+              <div class="ss-display ss-glass ss-tk-display">
+                  <div class="ss-lcd-cell ss-tk-celltime"><span class="ss-lcd-cap">${T('tk_pl_duration')}</span><span class="ss-tk-big" data-tk-pl="time">--:-- / --:--</span></div>
+                  <div class="ss-lcd-cell ss-tk-celltext"><span class="ss-lcd-cap">${T('tk_pos')}</span><span class="ss-tk-pl-pos" data-tk-pl="pos"></span></div>
+                  <div class="ss-lcd-cell ss-tk-celltoggles"><label class="ss-tk-lcdtoggle"><input type="checkbox" data-tk-pl="loop"><span>${T('tk_pl_loop')}</span></label></div>
+              </div>
+          </div>
+          <div class="ss-tk-tools ss-tk-pl-bar">
+              ${bkey('pl-open', 'tk_pl_open', 'open')}${bkey('pl-upload', 'tk_pl_upload', 'upload')}
+              <select class="ss-field ss-tk-pl-recent" data-tk-pl="recent" aria-label="${T('tk_pl_recent')}"></select>
+              ${bkey('pl-export', 'tk_pl_export', 'audio', true)}${bkey('pl-open-editor', 'tk_pl_open_editor', 'pencil', true)}
+              <span class="ss-tk-drawerslot" data-tk-drawerslot></span>
           </div>
           <p class="ss-tk-pl-status" data-tk-pl="status" role="status" aria-live="polite">${T('tk_pl_drop')}</p>
           <div class="ss-tk-pl-main">
-              <section class="ss-tk-pl-panel ss-tk-pl-info-panel">
+              <section class="ss-plate ss-tk-pl-panel ss-tk-pl-info-panel">
                   <dl class="ss-tk-pl-info">
                       <dt>${T('tk_pl_title')}</dt><dd data-tk-pl-info="title">-</dd>
                       <dt>${T('tk_pl_format')}</dt><dd data-tk-pl-info="type">-</dd>
@@ -154,22 +158,21 @@
                       <dt>${T('tk_pl_channels')}</dt><dd data-tk-pl-info="channels">-</dd>
                       <dt>${T('tk_pl_duration')}</dt><dd data-tk-pl-info="duration">-</dd>
                   </dl>
-                  <label class="ss-tk-pl-field">${T('tk_pl_subsong')}<select data-tk-pl="subsong" disabled></select></label>
-                  <h4>${T('tk_pl_message')}</h4>
+                  <label class="ss-tk-pl-field"><span class="ss-eng">${T('tk_pl_subsong')}</span><select class="ss-field" data-tk-pl="subsong" disabled></select></label>
+                  <h4 class="ss-eng">${T('tk_pl_message')}</h4>
                   <pre class="ss-tk-pl-message" data-tk-pl-info="message"></pre>
-                  <h4 data-tk-pl="names-title">${T('tk_pl_samples')}</h4>
+                  <h4 class="ss-eng" data-tk-pl="names-title">${T('tk_pl_samples')}</h4>
                   <ol class="ss-tk-pl-names" data-tk-pl-info="names"></ol>
               </section>
-              <section class="ss-tk-pl-panel ss-tk-pl-deck">
-                  <div class="ss-tk-pl-readout"><span data-tk-pl="time">--:-- / --:--</span><span data-tk-pl="pos"></span></div>
-                  <input type="range" class="ss-tk-pl-seek" data-tk-pl="seek" min="0" max="1" step="0.1" value="0" aria-label="${T('tk_pl_seek')}" hidden>
+              <section class="ss-plate ss-tk-pl-panel ss-tk-pl-deck">
+                  <input type="range" class="ss-tk-pl-seek" data-tk-pl="seek" data-ss-kind="hfader" min="0" max="1" step="0.1" value="0" aria-label="${T('tk_pl_seek')}" hidden>
                   <div class="ss-tk-pl-settings">
-                      <label class="ss-tk-pl-field">${T('tk_pl_filter')}<select data-tk-pl="filter">${FILTER_KEYS.map((k, i) => '<option value="' + i + '">' + T(k) + '</option>').join('')}</select></label>
-                      <label class="ss-tk-pl-field">${T('tk_pl_separation')}<input type="range" data-tk-pl="separation" min="0" max="200" step="5" value="100"><output data-tk-pl="separation-out">100%</output></label>
+                      <label class="ss-tk-pl-field"><span class="ss-eng">${T('tk_pl_filter')}</span><select class="ss-field" data-tk-pl="filter">${FILTER_KEYS.map((k, i) => '<option value="' + i + '">' + T(k) + '</option>').join('')}</select></label>
+                      <label class="ss-tk-pl-field"><span class="ss-eng">${T('tk_pl_separation')}</span><input type="range" data-tk-pl="separation" data-ss-kind="hfader" min="0" max="200" step="5" value="100"><output class="ss-val" data-tk-pl="separation-out">100%</output></label>
                   </div>
                   <canvas class="ss-tk-pl-scope" data-tk-pl="scope" width="640" height="96" role="img" aria-label="${T('tk_pl_scope')}"></canvas>
                   <div class="ss-tk-pl-vu" data-tk-pl="vu" role="img" aria-label="${T('tk_pl_vu')}"></div>
-                  <h4>${T('tk_pl_patterns')}</h4>
+                  <h4 class="ss-eng">${T('tk_pl_patterns')}</h4>
                   <div class="ss-tk-pl-pattern" data-tk-pl="pattern" tabindex="0"><p class="ss-tk-pl-empty">${T('tk_pl_no_patterns')}</p></div>
               </section>
           </div>`;
@@ -178,6 +181,8 @@
       const infoEl = (name) => el.querySelector('[data-tk-pl-info="' + name + '"]');
       const act = (name) => el.querySelector('[data-tk-action="' + name + '"]');
       pl('filter').value = String(settings.filter);
+      const offFinish = v.on('finish', () => { scopeColor = ''; });
+      if (typeof offFinish === 'function') offs.push(offFinish);
 
       function say(text, tone) {
           const s = pl('status');

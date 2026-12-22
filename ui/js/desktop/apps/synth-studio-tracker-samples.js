@@ -224,14 +224,14 @@
 
       // ---- DOM ----------------------------------------------------------------------------------
       function template() {
-          const btn = (act, key, extra) => '<button type="button" class="ss-tk-smp-btn" data-tk-smp="' + act + '"' + (extra || '') + '>' + esc(tr(key)) + '</button>';
+          const btn = (act, key, extra) => '<button type="button" class="ss-key is-small ss-tk-smp-btn" data-tk-smp="' + act + '"' + (extra || '') + '>' + esc(tr(key)) + '</button>';
           let notes = '';
           for (let p = 24; p <= 96; p++) notes += '<option value="' + p + '"' + (p === 60 ? ' selected' : '') + '>' + midiName(p) + '</option>';
           return '<div class="ss-tk-smp">'
               + '<div class="ss-tk-smp-head"><strong data-tk-smp-title></strong>'
-              + '<label>' + esc(tr('tk_smp_name')) + ' <input type="text" maxlength="22" spellcheck="false" data-tk-smp-field="name"></label>'
-              + '<label>' + esc(tr('tk_smp_volume')) + ' <input type="number" min="0" max="64" step="1" data-tk-smp-field="volume"></label>'
-              + '<label>' + esc(tr('tk_smp_finetune')) + ' <input type="number" min="-8" max="7" step="1" data-tk-smp-field="finetune"></label>'
+              + '<label>' + esc(tr('tk_smp_name')) + ' <input class="ss-field" type="text" maxlength="22" spellcheck="false" data-tk-smp-field="name"></label>'
+              + '<label>' + esc(tr('tk_smp_volume')) + ' <input class="ss-field" type="number" min="0" max="64" step="1" data-tk-smp-field="volume"></label>'
+              + '<label>' + esc(tr('tk_smp_finetune')) + ' <input class="ss-field" type="number" min="-8" max="7" step="1" data-tk-smp-field="finetune"></label>'
               + '<label><input type="checkbox" data-tk-smp-field="loop"> ' + esc(tr('tk_smp_loop')) + '</label>'
               + '<span class="ss-tk-smp-info" data-tk-smp-info></span></div>'
               + '<div class="ss-tk-smp-wave" data-tk-smp-wave title="' + esc(tr('tk_smp_drop')) + '"><canvas class="ss-tk-smp-canvas" data-tk-smp-canvas></canvas>'
@@ -239,15 +239,15 @@
               + '<input type="range" class="ss-tk-smp-scroll" min="0" max="0" step="1" value="0" aria-label="' + esc(tr('tk_smp_scroll')) + '" data-tk-smp-field="scroll">'
               + '<div class="ss-tk-smp-bar">' + btn('zoom-in', 'tk_smp_zoom_in') + btn('zoom-out', 'tk_smp_zoom_out') + btn('zoom-sel', 'tk_smp_zoom_sel') + btn('zoom-all', 'tk_smp_zoom_all')
               + '<span class="ss-tk-smp-sep"></span>' + OPS.map(([a, k]) => btn(a, k)).join('')
-              + '<span class="ss-tk-smp-gain">' + btn('gain', 'tk_smp_gain') + '<input type="number" min="0" max="400" step="5" value="100" aria-label="' + esc(tr('tk_smp_gain_pct')) + '" data-tk-smp-field="gain">%</span></div>'
+              + '<span class="ss-tk-smp-gain">' + btn('gain', 'tk_smp_gain') + '<input class="ss-field" type="number" min="0" max="400" step="5" value="100" aria-label="' + esc(tr('tk_smp_gain_pct')) + '" data-tk-smp-field="gain">%</span></div>'
               + '<div class="ss-tk-smp-bar">' + btn('preview', 'tk_smp_preview') + btn('stop', 'tk_smp_stop')
               + '<span class="ss-tk-smp-sep"></span>' + btn('import', 'tk_smp_import') + btn('upload', 'tk_smp_upload') + btn('export-wav', 'tk_smp_export_wav') + btn('export-8svx', 'tk_smp_export_8svx')
               + '<span class="ss-tk-smp-sep"></span>' + btn('record', 'tk_smp_record', ' aria-expanded="false"') + '</div>'
               + '<div class="ss-tk-smp-rec" data-tk-smp-rec hidden>'
-              + '<label>' + esc(tr('tk_smp_rec_preset')) + ' <select data-tk-smp-field="preset"></select></label>'
-              + '<label>' + esc(tr('tk_smp_rec_note')) + ' <select data-tk-smp-field="note">' + notes + '</select></label>'
-              + '<label>' + esc(tr('tk_smp_rec_length')) + ' <input type="number" min="0.1" max="7.9" step="0.1" value="1" data-tk-smp-field="seconds"></label>'
-              + '<button type="button" class="ss-tk-smp-btn is-primary" data-tk-smp="rec-go"></button></div>'
+              + '<label>' + esc(tr('tk_smp_rec_preset')) + ' <select class="ss-field" data-tk-smp-field="preset"></select></label>'
+              + '<label>' + esc(tr('tk_smp_rec_note')) + ' <select class="ss-field" data-tk-smp-field="note">' + notes + '</select></label>'
+              + '<label>' + esc(tr('tk_smp_rec_length')) + ' <input class="ss-field" type="number" min="0.1" max="7.9" step="0.1" value="1" data-tk-smp-field="seconds"></label>'
+              + '<button type="button" class="ss-key is-small is-primary ss-tk-smp-btn" data-tk-smp="rec-go"></button></div>'
               + '</div>';
       }
       function fillPresets() {
@@ -489,6 +489,7 @@
       keep(viewCtx.selection.on(() => { if (shown && slot() !== lastSlot) refresh(); }));
       keep(viewCtx.on('song', () => { if (shown) refresh(); }));
       keep(viewCtx.on('view', () => stopPreview()));
+      keep(viewCtx.on('finish', () => { if (shown) draw(); }));
       if (viewCtx.signal) viewCtx.signal.addEventListener('abort', dispose, { once: true });
       return { dispose };
   }

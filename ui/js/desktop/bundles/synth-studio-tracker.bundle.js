@@ -489,29 +489,30 @@
       const tr = v.tr, esc = v.esc, fmt = v.fmt;
       const ac = new AbortController(), sig = ac.signal;
       v.signal.addEventListener('abort', () => ac.abort(), { once: true });
-      const field = (key, control) => '<label class="ss-tk-field"><span class="ss-tk-sil">' + esc(tr(key)) + '</span>' + control + '</label>';
-      const tool = (op, key, text) => '<button type="button" class="ss-tk-mini" data-tk-order-op="' + op + '" title="' + esc(tr(key)) + '" aria-label="' + esc(tr(key)) + '">' + esc(text) + '</button>';
-      hosts.orders.innerHTML = '<div class="ss-tk-plate ss-tk-orders">' +
-          '<h3 class="ss-tk-title">' + esc(tr('tk_orders')) + '</h3>' +
+      const icon = name => (window.SynthStudioIcons ? window.SynthStudioIcons.svg(name, 16) : '');
+      const field = (key, control) => '<label class="ss-tk-field"><span class="ss-eng">' + esc(tr(key)) + '</span>' + control + '</label>';
+      const input = attrs => '<input class="ss-field" ' + attrs + '>';
+      const tool = (op, key, symbol) => '<button type="button" class="ss-key is-small is-icon" data-tk-order-op="' + op + '" title="' + esc(tr(key)) + '" aria-label="' + esc(tr(key)) + '">' + icon(symbol) + '</button>';
+      const plateHead = key => '<div class="ss-plate-head"><h3>' + esc(tr(key)) + '</h3></div>';
+      hosts.orders.innerHTML = '<div class="ss-plate ss-tk-plate ss-tk-orders">' + plateHead('tk_orders') +
+          '<ol class="ss-tk-list" data-tk-orderlist aria-label="' + esc(tr('tk_orders')) + '"></ol>' +
+          '<div class="ss-tk-order-tools">' + tool('insert', 'tk_order_insert', 'plus') + tool('duplicate', 'tk_order_duplicate', 'duplicate') + tool('delete', 'tk_order_delete', 'trash') +
+              tool('down', 'tk_order_pattern_down', 'chevron-down') + tool('up', 'tk_order_pattern_up', 'chevron-up') + '</div>' +
           '<div class="ss-tk-song">' +
-              field('tk_song_name', '<input type="text" data-tk-song="name" maxlength="20" spellcheck="false" autocomplete="off">') +
-              field('tk_channels', '<select data-tk-song="channels"><option value="4">4</option><option value="6">6</option><option value="8">8</option></select>') +
-              field('tk_length', '<input type="number" data-tk-song="length" min="1" max="128" step="1">') +
-              field('tk_restart', '<input type="number" data-tk-song="restart" min="0" max="255" step="1">') +
-          '</div>' +
-          '<div class="ss-tk-order-tools">' + tool('insert', 'tk_order_insert', tr('tk_order_insert')) + tool('delete', 'tk_order_delete', tr('tk_order_delete')) +
-              tool('duplicate', 'tk_order_duplicate', tr('tk_order_duplicate')) + tool('down', 'tk_order_pattern_down', '-') + tool('up', 'tk_order_pattern_up', '+') + '</div>' +
-          '<ol class="ss-tk-list" data-tk-orderlist aria-label="' + esc(tr('tk_orders')) + '"></ol></div>';
-      hosts.samples.innerHTML = '<div class="ss-tk-plate ss-tk-samples">' +
-          '<h3 class="ss-tk-title">' + esc(tr('tk_samples')) + '</h3>' +
+              field('tk_song_name', input('type="text" data-tk-song="name" maxlength="20" spellcheck="false" autocomplete="off"')) +
+              field('tk_channels', '<select class="ss-field" data-tk-song="channels"><option value="4">4</option><option value="6">6</option><option value="8">8</option></select>') +
+              field('tk_length', input('type="number" data-tk-song="length" min="1" max="128" step="1"')) +
+              field('tk_restart', input('type="number" data-tk-song="restart" min="0" max="255" step="1"')) +
+          '</div></div>';
+      hosts.samples.innerHTML = '<div class="ss-plate ss-tk-plate ss-tk-samples">' + plateHead('tk_samples') +
           '<ol class="ss-tk-list" data-tk-samplelist aria-label="' + esc(tr('tk_samples')) + '"></ol>' +
           '<div class="ss-tk-inspector">' +
-              field('tk_sample_name', '<input type="text" data-tk-prop="name" maxlength="22" spellcheck="false" autocomplete="off">') +
-              field('tk_volume', '<input type="number" data-tk-prop="volume" min="0" max="64" step="1">') +
-              field('tk_finetune', '<input type="number" data-tk-prop="finetune" min="-8" max="7" step="1">') +
-              field('tk_loop_start', '<input type="number" data-tk-prop="loopStart" min="0" step="2">') +
-              field('tk_loop_length', '<input type="number" data-tk-prop="loopLength" min="0" step="2">') +
-              '<div class="ss-tk-field"><span class="ss-tk-sil">' + esc(tr('tk_sample_length')) + '</span><output data-tk-sample-length>0</output></div>' +
+              field('tk_sample_name', input('type="text" data-tk-prop="name" maxlength="22" spellcheck="false" autocomplete="off"')) +
+              field('tk_volume', input('type="number" data-tk-prop="volume" min="0" max="64" step="1"')) +
+              field('tk_finetune', input('type="number" data-tk-prop="finetune" min="-8" max="7" step="1"')) +
+              field('tk_loop_start', input('type="number" data-tk-prop="loopStart" min="0" step="2"')) +
+              field('tk_loop_length', input('type="number" data-tk-prop="loopLength" min="0" step="2"')) +
+              '<div class="ss-tk-field"><span class="ss-eng">' + esc(tr('tk_sample_length')) + '</span><output class="ss-val" data-tk-sample-length>0</output></div>' +
           '</div></div>';
       const orderList = hosts.orders.querySelector('[data-tk-orderlist]'), sampleList = hosts.samples.querySelector('[data-tk-samplelist]');
       let orderSig = '', sampleSig = '';
@@ -539,7 +540,7 @@
               for (let n = 1; n <= 31; n++) {
                   const sm = song.samples[n - 1], off = song.st15 && n > 15;
                   html += '<li><button type="button" class="ss-tk-item' + (sm.pcm.length ? '' : ' is-empty') + '" data-tk-sample="' + n + '"' + (off ? ' disabled' : '') + '>' +
-                      '<span class="ss-tk-num">' + K.hex(n, 2) + '</span><span class="ss-tk-sname">' + esc(sm.name || '') + '</span></button></li>';
+                      '<span class="ss-tk-num">' + K.hex(n, 2) + '</span><span class="ss-tk-sname" data-truncate title="' + esc(sm.name || '') + '">' + esc(sm.name || '') + '</span></button></li>';
               }
               sampleList.innerHTML = html;
           }
@@ -672,33 +673,50 @@
       v.signal.addEventListener('abort', () => ac.abort(), { once: true });
       let edit = false, midi = null, midiOn = false, lastSnap = null, clip = null, exporting = false, drag = null, solo = -1;
       let shownPattern = -1, shownChannels = 0, shown = null, playRow = -1, cursorEl = null, cursorRow = null;
-      let rowEls = [], cellEls = [], vuEls = [], blockEls = [];
+      let rowEls = [], cellEls = [], vuEls = [], blockEls = [], vuShown = [], metrics = null;
       const held = new Set(), mutes = new Set();
 
-      const key = (action, label, cls) => '<button type="button" class="ss-tk-key' + (cls ? ' ' + cls : '') + '" data-tk-action="' + action + '">' + esc(tr(label)) + '</button>';
-      const toggle = (action, label, on) => '<button type="button" class="ss-tk-key ss-tk-toggle" data-tk-action="' + action + '" aria-pressed="' + on + '"><span class="ss-tk-led" aria-hidden="true"></span>' + esc(tr(label)) + '</button>';
-      const num = (name, label, min, max) => '<label class="ss-tk-field"><span class="ss-tk-sil">' + esc(tr(label)) + '</span><input type="number" data-tk-num="' + name + '" min="' + min + '" max="' + max + '" step="1" inputmode="numeric"></label>';
-      const knob = (name, label, max, def) => '<label class="ss-tk-field ss-tk-knob"><span class="ss-tk-sil">' + esc(tr(label)) + '</span><input type="range" data-ss-kind="knob" data-tk-knob="' + name + '" min="0" max="' + max + '" step="1" value="' + prefs[name] + '" data-ss-default="' + def + '"></label>';
-      container.innerHTML = '<div class="ss-tk-editor">' +
-          '<div class="ss-tk-transport" role="toolbar" aria-label="' + esc(tr('tk_transport')) + '">' +
-              '<div class="ss-tk-group">' + key('play-song', 'tk_play_song', 'is-primary') + key('play-pattern', 'tk_play_pattern') + key('stop', 'tk_stop') +
-                  '<button type="button" class="ss-tk-key ss-tk-rec" data-tk-action="record" aria-pressed="false" title="' + esc(tr('tk_record_hint')) + '"><span class="ss-tk-led" aria-hidden="true"></span>' + esc(tr('tk_edit_mode')) + '</button></div>' +
-              '<div class="ss-tk-lcd"><span>' + esc(tr('tk_pos')) + ' <b data-tk-out="pos">00</b></span><span>' + esc(tr('tk_pat')) + ' <b data-tk-out="pat">00</b></span><span>' + esc(tr('tk_row')) + ' <b data-tk-out="row">00</b></span></div>' +
-              '<div class="ss-tk-group">' + num('speed', 'tk_speed', 1, 31) + num('bpm', 'tk_bpm', 32, 255) + num('step', 'tk_edit_step', 0, 16) + '</div>' +
-              '<div class="ss-tk-group"><span class="ss-tk-sil">' + esc(tr('tk_octave')) + '</span>' +
-                  '<button type="button" class="ss-tk-key" data-tk-action="octave-down" aria-label="' + esc(tr('tk_octave_down')) + '">-</button>' +
-                  '<output class="ss-tk-out" data-tk-out="octave">' + prefs.octave + '</output>' +
-                  '<button type="button" class="ss-tk-key" data-tk-action="octave-up" aria-label="' + esc(tr('tk_octave_up')) + '">+</button></div>' +
-              '<label class="ss-tk-field"><span class="ss-tk-sil">' + esc(tr('tk_amiga')) + '</span><select data-tk-ctl="amiga">' +
-                  [[2, 'A500'], [3, 'A1200'], [0, tr('tk_filter_off')]].map(o => '<option value="' + o[0] + '"' + (o[0] === prefs.amiga ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>' +
-              knob('separation', 'tk_stereo', 200, 100) + knob('volume', 'tk_volume_master', 100, 80) +
-              '<div class="ss-tk-group">' + toggle('follow', 'tk_follow', !!prefs.follow) + toggle('midi', 'tk_midi', false) + key('undo', 'tk_undo') + key('redo', 'tk_redo') + '</div>' +
+      const icon = (name, size) => (window.SynthStudioIcons ? window.SynthStudioIcons.svg(name, size || 16) : '');
+      const titled = text => ' title="' + esc(text) + '" aria-label="' + esc(text) + '"';
+      const tkey = (action, label, symbol, cls, extra) => '<button type="button" class="ss-key ' + cls + '" data-tk-action="' + action + '"' + titled(tr(label)) + (extra || '') + '>' + icon(symbol, 20) + '</button>';
+      const cap = label => '<span class="ss-lcd-cap">' + esc(tr(label)) + '</span>';
+      const readout = (name, label) => '<div class="ss-lcd-cell ss-tk-cellpos">' + cap(label) + '<output class="ss-tk-big" data-tk-out="' + name + '">00</output></div>';
+      const num = (name, label, min, max) => '<label class="ss-lcd-cell ss-tk-cellnum">' + cap(label) + '<input type="number" data-tk-num="' + name + '" min="' + min + '" max="' + max + '" step="1" inputmode="numeric"></label>';
+      const toggle = (action, label, on) => '<button type="button" class="ss-tk-lcdtoggle" data-tk-action="' + action + '" aria-pressed="' + on + '"' + titled(tr(label)) + '>' + esc(tr(label)) + '</button>';
+      const fader = (name, label, max, def) => '<label class="ss-tk-fader"><span class="ss-eng">' + esc(tr(label)) + '</span><input type="range" data-ss-kind="hfader" data-tk-knob="' + name + '" min="0" max="' + max + '" step="1" value="' + prefs[name] + '" data-ss-default="' + def + '"><output class="ss-val" data-tk-val="' + name + '">' + prefs[name] + '</output></label>';
+      const iconKey = (action, label, symbol, note) => '<button type="button" class="ss-key is-small is-icon" data-tk-action="' + action + '" title="' + esc(tr(label) + (note ? ' (' + note + ')' : '')) + '" aria-label="' + esc(tr(label)) + '">' + icon(symbol) + '</button>';
+      const pane = (name, label) => '<button type="button" data-tk-pane="' + name + '" aria-pressed="' + (name === 'grid') + '">' + esc(tr(label)) + '</button>';
+      container.innerHTML = '<div class="ss-tk-editor" data-tk-showpane="grid">' +
+          '<div class="ss-dev-console ss-tk-console" role="toolbar" aria-label="' + esc(tr('tk_transport')) + '">' +
+              '<div class="ss-tk-tbtns">' + tkey('play-song', 'tk_play_song', 'play', 'is-primary ss-tk-play') + tkey('play-pattern', 'tk_play_pattern', 'loop', '') + tkey('stop', 'tk_stop', 'stop', '') +
+                  '<button type="button" class="ss-key is-danger ss-tk-rec" data-tk-action="record" aria-pressed="false" title="' + esc(tr('tk_record_hint')) + '" aria-label="' + esc(tr('tk_edit_mode')) + '">' + icon('record', 20) + '</button></div>' +
+              '<div class="ss-display ss-glass ss-tk-display">' + readout('pos', 'tk_pos') + readout('pat', 'tk_pat') + readout('row', 'tk_row') +
+                  num('speed', 'tk_speed', 1, 31) + num('bpm', 'tk_bpm', 32, 255) +
+                  '<div class="ss-lcd-cell ss-tk-celltoggles">' + toggle('follow', 'tk_follow', !!prefs.follow) + toggle('midi', 'tk_midi', false) + '</div>' +
+              '</div>' +
+          '</div>' +
+          '<div class="ss-tk-tools" role="toolbar" aria-label="' + esc(tr('tk_tools_bar')) + '">' +
+              '<span class="ss-tk-group">' + iconKey('undo', 'tk_undo', 'undo', 'Ctrl+Z') + iconKey('redo', 'tk_redo', 'redo', 'Ctrl+Y') + '</span>' +
+              '<span class="ss-tk-group ss-tk-octave"><span class="ss-eng">' + esc(tr('tk_octave')) + '</span>' +
+                  iconKey('octave-down', 'tk_octave_down', 'minus') +
+                  '<output class="ss-lcd" data-tk-out="octave">' + prefs.octave + '</output>' +
+                  iconKey('octave-up', 'tk_octave_up', 'plus') + '</span>' +
+              '<label class="ss-tk-group ss-tk-step"><span class="ss-eng">' + esc(tr('tk_edit_step')) + '</span><input class="ss-lcd" type="number" data-tk-num="step" min="0" max="16" step="1" inputmode="numeric"></label>' +
+              fader('volume', 'tk_volume_master', 100, 80) +
+              '<button type="button" class="ss-key is-small ss-tk-outkey" data-tk-output>' + icon('settings') + '<span>' + esc(tr('tk_output')) + '</span></button>' +
+              '<div class="ss-menu ss-tk-output" data-tk-outpanel role="dialog" aria-label="' + esc(tr('tk_output')) + '">' +
+                  '<label class="ss-tk-outrow"><span class="ss-eng">' + esc(tr('tk_amiga')) + '</span><select class="ss-field" data-tk-ctl="amiga">' +
+                      [[2, 'A500'], [3, 'A1200'], [0, tr('tk_filter_off')]].map(o => '<option value="' + o[0] + '"' + (o[0] === prefs.amiga ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>' +
+                  fader('separation', 'tk_stereo', 200, 100) +
+              '</div>' +
+              '<span class="ss-seg ss-tk-panes" role="group" aria-label="' + esc(tr('tk_view')) + '">' + pane('grid', 'tk_pattern') + pane('orders', 'tk_orders') + pane('samples', 'tk_samples') + '</span>' +
+              '<span class="ss-tk-drawerslot" data-tk-drawerslot></span>' +
           '</div>' +
           '<div class="ss-tk-body">' +
-              '<aside class="ss-tk-side" data-tk-orders-host></aside>' +
+              '<aside class="ss-tk-side ss-tk-side-orders" data-tk-orders-host></aside>' +
               '<section class="ss-tk-gridwrap" data-tk-gridwrap><div class="ss-tk-gridhead" data-tk-gridhead></div>' +
                   '<div class="ss-tk-grid" data-tk-grid tabindex="0" role="grid" aria-label="' + esc(tr('tk_pattern')) + '"></div></section>' +
-              '<aside class="ss-tk-side" data-tk-samples-host></aside>' +
+              '<aside class="ss-tk-side ss-tk-side-samples" data-tk-samples-host></aside>' +
           '</div></div>';
       const $ = s => container.querySelector(s);
       const root = $('.ss-tk-editor'), grid = $('[data-tk-grid]'), head = $('[data-tk-gridhead]'), wrap = $('[data-tk-gridwrap]');
@@ -726,16 +744,20 @@
           grid.innerHTML = html;
           let hh = '<span class="ss-tk-rownum"></span>';
           for (let c = 0; c < channels; c++) {
-              hh += '<span class="ss-tk-chead" data-tk-chead="' + c + '"><span class="ss-tk-chnum">' + (c + 1) + '</span>' +
-                  '<button type="button" class="ss-tk-mini" data-tk-mute="' + c + '" aria-pressed="false" aria-label="' + esc(fmt('tk_mute_ch', { n: c + 1 })) + '">M</button>' +
-                  '<button type="button" class="ss-tk-mini" data-tk-solo="' + c + '" aria-pressed="false" aria-label="' + esc(fmt('tk_solo_ch', { n: c + 1 })) + '">S</button>' +
+              // The Amiga wiring: channels 1 and 4 play left, 2 and 3 right (and the pattern repeats).
+              const side = c % 4 === 0 || c % 4 === 3 ? 'L' : 'R';
+              hh += '<span class="ss-tk-chead" data-tk-chead="' + c + '" style="--ss-tk-hue: var(--ss-color-' + (c % 8) + ')">' +
+                  '<span class="ss-tk-chnum">CH ' + (c + 1) + '<small>' + side + '</small></span>' +
+                  '<button type="button" class="ss-key is-mini ss-tk-mute" data-tone="amber" data-tk-mute="' + c + '" aria-pressed="false" aria-label="' + esc(fmt('tk_mute_ch', { n: c + 1 })) + '" title="' + esc(fmt('tk_mute_ch', { n: c + 1 })) + '">M</button>' +
+                  '<button type="button" class="ss-key is-mini ss-tk-solo" data-tk-solo="' + c + '" aria-pressed="false" aria-label="' + esc(fmt('tk_solo_ch', { n: c + 1 })) + '" title="' + esc(fmt('tk_solo_ch', { n: c + 1 })) + '">S</button>' +
                   '<span class="ss-tk-vu" data-tk-vu="' + c + '"><i></i></span></span>';
           }
           head.innerHTML = hh;
           wrap.style.setProperty('--ss-tk-ch', String(channels));
+          metrics = null; vuShown = [];
           rowEls = Array.from(grid.children);
           cellEls = Array.from(grid.querySelectorAll('[data-tk-cell]'));
-          vuEls = Array.from(head.querySelectorAll('[data-tk-vu]'));
+          vuEls = Array.from(head.querySelectorAll('[data-tk-vu] > i'));
           shownChannels = channels; shown = null; playRow = -1; cursorEl = null; cursorRow = null; blockEls = [];
           for (const c of [...mutes]) if (c >= channels) mutes.delete(c);
           if (solo >= channels) solo = -1;
@@ -785,18 +807,34 @@
           playRow = row;
           if (rowEls[row]) { rowEls[row].classList.add('is-play'); if (prefs.follow) reveal(row, true); }
       }
-      // The header is sticky inside the scroller, so the visible rows start below it.
-      function reveal(row, centre) {
-          const el = rowEls[row];
-          if (!el) return;
-          const top = el.offsetTop, h = el.offsetHeight, headH = head.offsetHeight, view = wrap.clientHeight - headH;
-          if (centre) wrap.scrollTop = Math.max(0, top - headH - (view - h) / 2);
-          else if (top - headH < wrap.scrollTop) wrap.scrollTop = top - headH;
-          else if (top + h > wrap.scrollTop + wrap.clientHeight) wrap.scrollTop = top + h - wrap.clientHeight;
+      // The header is sticky inside the scroller, so the visible rows start below it. Rows have one fixed height,
+      // so their places follow from measures taken once per size (no layout read per played row).
+      function measure() {
+          if (metrics) return metrics;
+          const first = rowEls[0];
+          if (!first || !first.offsetHeight) return null;
+          metrics = { first: first.offsetTop, row: first.offsetHeight, head: head.offsetHeight, height: wrap.clientHeight };
+          return metrics;
       }
+      function reveal(row, centre) {
+          const m = measure();
+          if (!m || !rowEls[row]) return;
+          const top = m.first + row * m.row, view = m.height - m.head;
+          if (centre) wrap.scrollTop = Math.max(0, top - m.head - (view - m.row) / 2);
+          else if (top - m.head < wrap.scrollTop) wrap.scrollTop = top - m.head;
+          else if (top + m.row > wrap.scrollTop + m.height) wrap.scrollTop = top + m.row - m.height;
+      }
+      // Meters rise at once and fall slowly; a transform, so no layout.
       function paintVu(snap) {
           const vu = snap && snap.vu;
-          vuEls.forEach((el, c) => { const lv = vu ? Math.max(vu[c * 2] || 0, vu[c * 2 + 1] || 0) : 0; el.style.setProperty('--ss-tk-vu', Math.min(1, lv).toFixed(3)); });
+          for (let c = 0; c < vuEls.length; c++) {
+              const lv = vu ? Math.min(1, Math.sqrt(Math.max(0, vu[c * 2] || 0, vu[c * 2 + 1] || 0))) : 0;
+              const next = snap && snap.playing ? Math.max(lv, (vuShown[c] || 0) * 0.85) : 0;
+              const shownAt = next < 0.02 ? 0 : Math.round(next * 100) / 100;
+              if (shownAt === vuShown[c]) continue;
+              vuShown[c] = shownAt;
+              vuEls[c].style.transform = 'scaleX(' + shownAt + ')';
+          }
       }
       function paintLcd() {
           const at = sel(), p = !!(lastSnap && lastSnap.playing);
@@ -811,6 +849,9 @@
               if (el && (force || document.activeElement !== el)) el.value = String(value);
           }
           out('octave', String(prefs.octave));
+          btn('octave-down').disabled = prefs.octave <= K.OCTAVES.min;
+          btn('octave-up').disabled = prefs.octave >= K.OCTAVES.max;
+          container.querySelectorAll('[data-tk-val]').forEach(el => { const text = String(prefs[el.dataset.tkVal]); if (el.textContent !== text) el.textContent = text; });
       }
       function paintTransport() {
           const ed = v.editor(), ro = v.readonly();
@@ -999,20 +1040,7 @@
           } finally { paintTransport(); }
       }
 
-      // ---- WAV export (toolbar action + popover) ----
-      const pop = document.createElement('div');
-      pop.className = 'ss-tk-popover'; pop.dataset.tkPopover = ''; pop.hidden = true; pop.setAttribute('role', 'menu');
-      pop.innerHTML = '<button type="button" role="menuitem" data-tk-export="song">' + esc(tr('tk_export_song')) + '</button>' +
-          '<button type="button" role="menuitem" data-tk-export="pattern">' + esc(tr('tk_export_pattern')) + '</button>';
-      v.root.appendChild(pop);
-      function toggleExport(anchor) {
-          pop.hidden = !pop.hidden;
-          if (pop.hidden || !anchor) return;
-          const r = anchor.getBoundingClientRect(), base = v.root.getBoundingClientRect();
-          pop.style.left = Math.round(r.left - base.left) + 'px';
-          pop.style.top = Math.round(r.bottom - base.top + 4) + 'px';
-          pop.querySelector('button').focus();
-      }
+      // ---- WAV export (File menu) ----
       async function exportWav(mode) {
           if (exporting) return;
           exporting = true;
@@ -1029,13 +1057,17 @@
               v.notice(tr('tk_err_export'));
           } finally { exporting = false; }
       }
-      v.toolbar.addAction({ id: 'export-wav', label: tr('tk_export_wav'), view: 'editor', run: anchor => toggleExport(anchor) });
-      pop.addEventListener('click', e => { const b = e.target.closest('[data-tk-export]'); if (!b) return; pop.hidden = true; exportWav(b.dataset.tkExport); }, { signal: sig });
-      document.addEventListener('pointerdown', e => {
-          if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('[data-tk-action="export-wav"]')) pop.hidden = true;
-      }, { signal: sig });
+      v.toolbar.addAction({ id: 'export-wav', label: tr('tk_export_wav'), icon: 'audio', view: 'editor',
+          items: [{ value: 'song', label: tr('tk_export_song') }, { value: 'pattern', label: tr('tk_export_pattern') }] });
+      v.root.addEventListener('click', e => { const b = e.target.closest('[data-tk-export]'); if (b) exportWav(b.dataset.tkExport); }, { signal: sig });
 
       // ---- events ----
+      // Narrow windows show one of grid, order list and samples.
+      function showPane(name) {
+          root.dataset.tkShowpane = name;
+          container.querySelectorAll('[data-tk-pane]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tkPane === name)));
+          metrics = null;
+      }
       function run(id) {
           switch (id) {
               case 'play-song': playSong(); break;
@@ -1054,6 +1086,8 @@
       container.addEventListener('click', e => {
           const b = e.target.closest('[data-tk-action]');
           if (b && container.contains(b)) { if (!b.disabled) run(b.dataset.tkAction); return; }
+          const p = e.target.closest('[data-tk-pane]');
+          if (p) { showPane(p.dataset.tkPane); return; }
           const m = e.target.closest('[data-tk-mute]');
           if (m) { const c = +m.dataset.tkMute; if (mutes.has(c)) mutes.delete(c); else mutes.add(c); solo = -1; applyMutes(); return; }
           const s = e.target.closest('[data-tk-solo]');
@@ -1066,7 +1100,7 @@
       }, { signal: sig });
       container.addEventListener('input', e => {
           const t = e.target;
-          if (t.matches('[data-tk-knob]')) { prefs[t.dataset.tkKnob] = Number(t.value) | 0; savePrefs(); applyOutput(); }
+          if (t.matches('[data-tk-knob]')) { prefs[t.dataset.tkKnob] = Number(t.value) | 0; savePrefs(); applyOutput(); paintSettings(); }
       }, { signal: sig });
       grid.addEventListener('pointerdown', e => {
           const f = e.button === 0 && e.target.closest('[data-tk-cell]');
@@ -1104,6 +1138,13 @@
           paintLcd();
       });
 
+      if (window.SynthStudioShell && window.SynthStudioShell.menu) window.SynthStudioShell.menu($('[data-tk-output]'), $('[data-tk-outpanel]'), { signal: sig, kind: 'dialog' });
+      else $('[data-tk-outpanel]').hidden = true;
+      if (typeof ResizeObserver === 'function') {
+          const sizes = new ResizeObserver(() => { metrics = null; });
+          sizes.observe(wrap);
+          sig.addEventListener('abort', () => sizes.disconnect(), { once: true });
+      }
       paintGrid(); paintSettings(true); paintTransport(); paintLcd();
       return {
           render,
@@ -1114,7 +1155,6 @@
               releaseAll();
               if (midi) { try { midi.dispose(); } catch (_) { /* already closed */ } midi = null; }
               lists.dispose();
-              pop.remove();
               ac.abort();
               container.innerHTML = '';
           }
@@ -1542,8 +1582,8 @@
           const rs = { signal: renderLife.signal };
           box = container;
           box.innerHTML = '<div class="ss-tk-smpb">'
-              + '<div class="ss-tk-smpb-head"><label>' + esc(tr('tk_smp_br_disk')) + ' <select data-tk-smpb="disk"></select></label>'
-              + '<input type="search" spellcheck="false" placeholder="' + esc(tr('tk_smp_br_filter')) + '" aria-label="' + esc(tr('tk_smp_br_filter')) + '" data-tk-smpb="filter">'
+              + '<div class="ss-tk-smpb-head"><label>' + esc(tr('tk_smp_br_disk')) + ' <select class="ss-field" data-tk-smpb="disk"></select></label>'
+              + '<input class="ss-field" type="search" spellcheck="false" placeholder="' + esc(tr('tk_smp_br_filter')) + '" aria-label="' + esc(tr('tk_smp_br_filter')) + '" data-tk-smpb="filter">'
               + '<span class="ss-tk-smpb-count" data-tk-smpb="count"></span></div>'
               + '<p class="ss-tk-smpb-hint">' + esc(tr('tk_smp_br_drag')) + '</p>'
               + '<ul class="ss-tk-smpb-list" data-tk-smpb="list"><li class="ss-tk-smpb-msg">' + esc(tr('tk_smp_br_loading')) + '</li></ul>'
@@ -1575,7 +1615,7 @@
               rows.push('<li class="ss-tk-smpb-item' + (playing === disk + ':' + i ? ' is-playing' : '') + '" draggable="true" data-tk-smpb-item="' + i + '">'
                   + '<button type="button" class="ss-tk-smpb-name" data-tk-smpb-act="play" title="' + esc(tr('tk_smp_br_preview')) + '">' + esc(s.name) + '</button>'
                   + '<span class="ss-tk-smpb-meta">' + esc(tr('tk_smp_bytes', { n: s.length })) + (s.loopLength > 2 ? ' · ' + esc(tr('tk_smp_loop')) : '') + '</span>'
-                  + '<button type="button" class="ss-tk-smp-btn" data-tk-smpb-act="use" title="' + esc(tr('tk_smp_br_use_title')) + '">' + esc(tr('tk_smp_br_use')) + '</button></li>');
+                  + '<button type="button" class="ss-key is-mini ss-tk-smp-btn" data-tk-smpb-act="use" title="' + esc(tr('tk_smp_br_use_title')) + '">' + esc(tr('tk_smp_br_use')) + '</button></li>');
           });
           els.list.innerHTML = rows.join('');
           els.count.textContent = tr('tk_smp_br_count', { n: rows.length });
@@ -1928,14 +1968,14 @@
 
       // ---- DOM ----------------------------------------------------------------------------------
       function template() {
-          const btn = (act, key, extra) => '<button type="button" class="ss-tk-smp-btn" data-tk-smp="' + act + '"' + (extra || '') + '>' + esc(tr(key)) + '</button>';
+          const btn = (act, key, extra) => '<button type="button" class="ss-key is-small ss-tk-smp-btn" data-tk-smp="' + act + '"' + (extra || '') + '>' + esc(tr(key)) + '</button>';
           let notes = '';
           for (let p = 24; p <= 96; p++) notes += '<option value="' + p + '"' + (p === 60 ? ' selected' : '') + '>' + midiName(p) + '</option>';
           return '<div class="ss-tk-smp">'
               + '<div class="ss-tk-smp-head"><strong data-tk-smp-title></strong>'
-              + '<label>' + esc(tr('tk_smp_name')) + ' <input type="text" maxlength="22" spellcheck="false" data-tk-smp-field="name"></label>'
-              + '<label>' + esc(tr('tk_smp_volume')) + ' <input type="number" min="0" max="64" step="1" data-tk-smp-field="volume"></label>'
-              + '<label>' + esc(tr('tk_smp_finetune')) + ' <input type="number" min="-8" max="7" step="1" data-tk-smp-field="finetune"></label>'
+              + '<label>' + esc(tr('tk_smp_name')) + ' <input class="ss-field" type="text" maxlength="22" spellcheck="false" data-tk-smp-field="name"></label>'
+              + '<label>' + esc(tr('tk_smp_volume')) + ' <input class="ss-field" type="number" min="0" max="64" step="1" data-tk-smp-field="volume"></label>'
+              + '<label>' + esc(tr('tk_smp_finetune')) + ' <input class="ss-field" type="number" min="-8" max="7" step="1" data-tk-smp-field="finetune"></label>'
               + '<label><input type="checkbox" data-tk-smp-field="loop"> ' + esc(tr('tk_smp_loop')) + '</label>'
               + '<span class="ss-tk-smp-info" data-tk-smp-info></span></div>'
               + '<div class="ss-tk-smp-wave" data-tk-smp-wave title="' + esc(tr('tk_smp_drop')) + '"><canvas class="ss-tk-smp-canvas" data-tk-smp-canvas></canvas>'
@@ -1943,15 +1983,15 @@
               + '<input type="range" class="ss-tk-smp-scroll" min="0" max="0" step="1" value="0" aria-label="' + esc(tr('tk_smp_scroll')) + '" data-tk-smp-field="scroll">'
               + '<div class="ss-tk-smp-bar">' + btn('zoom-in', 'tk_smp_zoom_in') + btn('zoom-out', 'tk_smp_zoom_out') + btn('zoom-sel', 'tk_smp_zoom_sel') + btn('zoom-all', 'tk_smp_zoom_all')
               + '<span class="ss-tk-smp-sep"></span>' + OPS.map(([a, k]) => btn(a, k)).join('')
-              + '<span class="ss-tk-smp-gain">' + btn('gain', 'tk_smp_gain') + '<input type="number" min="0" max="400" step="5" value="100" aria-label="' + esc(tr('tk_smp_gain_pct')) + '" data-tk-smp-field="gain">%</span></div>'
+              + '<span class="ss-tk-smp-gain">' + btn('gain', 'tk_smp_gain') + '<input class="ss-field" type="number" min="0" max="400" step="5" value="100" aria-label="' + esc(tr('tk_smp_gain_pct')) + '" data-tk-smp-field="gain">%</span></div>'
               + '<div class="ss-tk-smp-bar">' + btn('preview', 'tk_smp_preview') + btn('stop', 'tk_smp_stop')
               + '<span class="ss-tk-smp-sep"></span>' + btn('import', 'tk_smp_import') + btn('upload', 'tk_smp_upload') + btn('export-wav', 'tk_smp_export_wav') + btn('export-8svx', 'tk_smp_export_8svx')
               + '<span class="ss-tk-smp-sep"></span>' + btn('record', 'tk_smp_record', ' aria-expanded="false"') + '</div>'
               + '<div class="ss-tk-smp-rec" data-tk-smp-rec hidden>'
-              + '<label>' + esc(tr('tk_smp_rec_preset')) + ' <select data-tk-smp-field="preset"></select></label>'
-              + '<label>' + esc(tr('tk_smp_rec_note')) + ' <select data-tk-smp-field="note">' + notes + '</select></label>'
-              + '<label>' + esc(tr('tk_smp_rec_length')) + ' <input type="number" min="0.1" max="7.9" step="0.1" value="1" data-tk-smp-field="seconds"></label>'
-              + '<button type="button" class="ss-tk-smp-btn is-primary" data-tk-smp="rec-go"></button></div>'
+              + '<label>' + esc(tr('tk_smp_rec_preset')) + ' <select class="ss-field" data-tk-smp-field="preset"></select></label>'
+              + '<label>' + esc(tr('tk_smp_rec_note')) + ' <select class="ss-field" data-tk-smp-field="note">' + notes + '</select></label>'
+              + '<label>' + esc(tr('tk_smp_rec_length')) + ' <input class="ss-field" type="number" min="0.1" max="7.9" step="0.1" value="1" data-tk-smp-field="seconds"></label>'
+              + '<button type="button" class="ss-key is-small is-primary ss-tk-smp-btn" data-tk-smp="rec-go"></button></div>'
               + '</div>';
       }
       function fillPresets() {
@@ -2193,6 +2233,7 @@
       keep(viewCtx.selection.on(() => { if (shown && slot() !== lastSlot) refresh(); }));
       keep(viewCtx.on('song', () => { if (shown) refresh(); }));
       keep(viewCtx.on('view', () => stopPreview()));
+      keep(viewCtx.on('finish', () => { if (shown) draw(); }));
       if (viewCtx.signal) viewCtx.signal.addEventListener('abort', dispose, { once: true });
       return { dispose };
   }
@@ -2424,23 +2465,27 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
       el.className = 'ss-tk-player';
       el.dataset.tkPlState = 'empty';
       el.dataset.tkPeak = '0';
+      const icon = (name, size) => (root.SynthStudioIcons ? root.SynthStudioIcons.svg(name, size || 16) : '');
+      const tkey = (action, key, symbol, cls) => `<button type="button" class="ss-key ${cls}" data-tk-action="${action}" title="${T(key)}" aria-label="${T(key)}" disabled>${icon(symbol, 20)}</button>`;
+      const bkey = (action, key, symbol, off) => `<button type="button" class="ss-key is-small ss-tk-pl-key" data-tk-action="${action}" title="${T(key)}"${off ? ' disabled' : ''}>${icon(symbol)}<span>${T(key)}</span></button>`;
       el.innerHTML = `
-          <div class="ss-tk-pl-bar">
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-open">${T('tk_pl_open')}</button>
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-upload">${T('tk_pl_upload')}</button>
-              <select class="ss-tk-pl-recent" data-tk-pl="recent" aria-label="${T('tk_pl_recent')}"></select>
-              <span class="ss-tk-pl-sep" aria-hidden="true"></span>
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-play" disabled><span class="ss-tk-pl-led" aria-hidden="true"></span>${T('tk_pl_play')}</button>
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-pause" disabled>${T('tk_pl_pause')}</button>
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-stop" disabled>${T('tk_pl_stop')}</button>
-              <label class="ss-tk-pl-check"><input type="checkbox" data-tk-pl="loop">${T('tk_pl_loop')}</label>
-              <span class="ss-tk-pl-sep" aria-hidden="true"></span>
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-export" disabled>${T('tk_pl_export')}</button>
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-open-editor" disabled>${T('tk_pl_open_editor')}</button>
+          <div class="ss-dev-console ss-tk-console" role="toolbar" aria-label="${T('tk_view_player')}">
+              <div class="ss-tk-tbtns">${tkey('pl-play', 'tk_pl_play', 'play', 'is-primary ss-tk-play')}${tkey('pl-pause', 'tk_pl_pause', 'pause', '')}${tkey('pl-stop', 'tk_pl_stop', 'stop', '')}</div>
+              <div class="ss-display ss-glass ss-tk-display">
+                  <div class="ss-lcd-cell ss-tk-celltime"><span class="ss-lcd-cap">${T('tk_pl_duration')}</span><span class="ss-tk-big" data-tk-pl="time">--:-- / --:--</span></div>
+                  <div class="ss-lcd-cell ss-tk-celltext"><span class="ss-lcd-cap">${T('tk_pos')}</span><span class="ss-tk-pl-pos" data-tk-pl="pos"></span></div>
+                  <div class="ss-lcd-cell ss-tk-celltoggles"><label class="ss-tk-lcdtoggle"><input type="checkbox" data-tk-pl="loop"><span>${T('tk_pl_loop')}</span></label></div>
+              </div>
+          </div>
+          <div class="ss-tk-tools ss-tk-pl-bar">
+              ${bkey('pl-open', 'tk_pl_open', 'open')}${bkey('pl-upload', 'tk_pl_upload', 'upload')}
+              <select class="ss-field ss-tk-pl-recent" data-tk-pl="recent" aria-label="${T('tk_pl_recent')}"></select>
+              ${bkey('pl-export', 'tk_pl_export', 'audio', true)}${bkey('pl-open-editor', 'tk_pl_open_editor', 'pencil', true)}
+              <span class="ss-tk-drawerslot" data-tk-drawerslot></span>
           </div>
           <p class="ss-tk-pl-status" data-tk-pl="status" role="status" aria-live="polite">${T('tk_pl_drop')}</p>
           <div class="ss-tk-pl-main">
-              <section class="ss-tk-pl-panel ss-tk-pl-info-panel">
+              <section class="ss-plate ss-tk-pl-panel ss-tk-pl-info-panel">
                   <dl class="ss-tk-pl-info">
                       <dt>${T('tk_pl_title')}</dt><dd data-tk-pl-info="title">-</dd>
                       <dt>${T('tk_pl_format')}</dt><dd data-tk-pl-info="type">-</dd>
@@ -2450,22 +2495,21 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
                       <dt>${T('tk_pl_channels')}</dt><dd data-tk-pl-info="channels">-</dd>
                       <dt>${T('tk_pl_duration')}</dt><dd data-tk-pl-info="duration">-</dd>
                   </dl>
-                  <label class="ss-tk-pl-field">${T('tk_pl_subsong')}<select data-tk-pl="subsong" disabled></select></label>
-                  <h4>${T('tk_pl_message')}</h4>
+                  <label class="ss-tk-pl-field"><span class="ss-eng">${T('tk_pl_subsong')}</span><select class="ss-field" data-tk-pl="subsong" disabled></select></label>
+                  <h4 class="ss-eng">${T('tk_pl_message')}</h4>
                   <pre class="ss-tk-pl-message" data-tk-pl-info="message"></pre>
-                  <h4 data-tk-pl="names-title">${T('tk_pl_samples')}</h4>
+                  <h4 class="ss-eng" data-tk-pl="names-title">${T('tk_pl_samples')}</h4>
                   <ol class="ss-tk-pl-names" data-tk-pl-info="names"></ol>
               </section>
-              <section class="ss-tk-pl-panel ss-tk-pl-deck">
-                  <div class="ss-tk-pl-readout"><span data-tk-pl="time">--:-- / --:--</span><span data-tk-pl="pos"></span></div>
-                  <input type="range" class="ss-tk-pl-seek" data-tk-pl="seek" min="0" max="1" step="0.1" value="0" aria-label="${T('tk_pl_seek')}" hidden>
+              <section class="ss-plate ss-tk-pl-panel ss-tk-pl-deck">
+                  <input type="range" class="ss-tk-pl-seek" data-tk-pl="seek" data-ss-kind="hfader" min="0" max="1" step="0.1" value="0" aria-label="${T('tk_pl_seek')}" hidden>
                   <div class="ss-tk-pl-settings">
-                      <label class="ss-tk-pl-field">${T('tk_pl_filter')}<select data-tk-pl="filter">${FILTER_KEYS.map((k, i) => '<option value="' + i + '">' + T(k) + '</option>').join('')}</select></label>
-                      <label class="ss-tk-pl-field">${T('tk_pl_separation')}<input type="range" data-tk-pl="separation" min="0" max="200" step="5" value="100"><output data-tk-pl="separation-out">100%</output></label>
+                      <label class="ss-tk-pl-field"><span class="ss-eng">${T('tk_pl_filter')}</span><select class="ss-field" data-tk-pl="filter">${FILTER_KEYS.map((k, i) => '<option value="' + i + '">' + T(k) + '</option>').join('')}</select></label>
+                      <label class="ss-tk-pl-field"><span class="ss-eng">${T('tk_pl_separation')}</span><input type="range" data-tk-pl="separation" data-ss-kind="hfader" min="0" max="200" step="5" value="100"><output class="ss-val" data-tk-pl="separation-out">100%</output></label>
                   </div>
                   <canvas class="ss-tk-pl-scope" data-tk-pl="scope" width="640" height="96" role="img" aria-label="${T('tk_pl_scope')}"></canvas>
                   <div class="ss-tk-pl-vu" data-tk-pl="vu" role="img" aria-label="${T('tk_pl_vu')}"></div>
-                  <h4>${T('tk_pl_patterns')}</h4>
+                  <h4 class="ss-eng">${T('tk_pl_patterns')}</h4>
                   <div class="ss-tk-pl-pattern" data-tk-pl="pattern" tabindex="0"><p class="ss-tk-pl-empty">${T('tk_pl_no_patterns')}</p></div>
               </section>
           </div>`;
@@ -2474,6 +2518,8 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
       const infoEl = (name) => el.querySelector('[data-tk-pl-info="' + name + '"]');
       const act = (name) => el.querySelector('[data-tk-action="' + name + '"]');
       pl('filter').value = String(settings.filter);
+      const offFinish = v.on('finish', () => { scopeColor = ''; });
+      if (typeof offFinish === 'function') offs.push(offFinish);
 
       function say(text, tone) {
           const s = pl('status');
@@ -3019,12 +3065,11 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
           let m = view.root.querySelector('[' + attr + ']');
           if (!m) {
               m = root.document.createElement('div');
-              m.className = 'ss-tk-menu';
+              m.className = 'ss-menu ss-tk-menu';
               m.setAttribute(attr, '');
               m.setAttribute('role', 'menu');
               m.hidden = true;
               b.insertAdjacentElement('afterend', m);
-              if (b.parentElement) b.parentElement.classList.add('ss-tk-menu-anchor');
           }
           b.setAttribute('aria-haspopup', 'menu');
           return { menu: m, button: b };
@@ -3058,12 +3103,23 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
               }
               ref.menu.appendChild(it);
           }
-          ref.menu.style.left = ref.button.offsetLeft + 'px';
           ref.menu.hidden = false;
+          place(ref);
           ref.button.setAttribute('aria-expanded', 'true');
           open = ref;
           const first = items(ref.menu)[0];
           if (first) first.focus();
+      }
+
+      // The menu is positioned against .ss-app: under its key, right aligned, inside the window.
+      function place(ref) {
+          const app = ref.menu.closest && ref.menu.closest('.ss-app');
+          if (!app) return;
+          const box = app.getBoundingClientRect(), from = ref.button.getBoundingClientRect();
+          const top = Math.round(from.bottom - box.top + 6);
+          ref.menu.style.top = top + 'px';
+          ref.menu.style.maxHeight = Math.max(120, Math.round(box.height - top - 8)) + 'px';
+          ref.menu.style.left = Math.round(Math.max(8, Math.min(from.right - box.left - ref.menu.offsetWidth, box.width - ref.menu.offsetWidth - 8))) + 'px';
       }
 
       // ---- demos ------------------------------------------------------------------------------
@@ -3192,8 +3248,8 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
       }
 
       // ---- wiring ------------------------------------------------------------------------------
-      view.toolbar.addAction({ id: 'demos', label: tr('tk_demo_menu'), view: 'editor', run: toggleDemos });
-      if (typeof o.sendToArrange === 'function') view.toolbar.addAction({ id: 'send-arrange', label: tr('tk_arr_send'), view: 'editor', run: toggleArrange });
+      view.toolbar.addAction({ id: 'demos', label: tr('tk_demo_menu'), icon: 'demo', view: 'editor', run: toggleDemos });
+      if (typeof o.sendToArrange === 'function') view.toolbar.addAction({ id: 'send-arrange', label: tr('tk_arr_send'), icon: 'send', primary: true, view: 'editor', run: toggleArrange });
 
       listen(view.root, 'click', (e) => {
           const it = e.target.closest ? e.target.closest('.ss-tk-menu [role=menuitem]') : null;
@@ -3277,22 +3333,32 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
       const on = (name, fn) => { if (!listeners.has(name)) listeners.set(name, new Set()); listeners.get(name).add(fn); return () => { const set = listeners.get(name); if (set) set.delete(fn); }; };
       const emit = (name, ...args) => { for (const fn of [...(listeners.get(name) || [])]) { try { fn(...args); } catch (err) { console.error(err); } } };
 
-      const tb = (id, label) => '<button type="button" class="ss-tk-btn" data-tk-action="' + id + '">' + esc(tr(label)) + '</button>';
+      const icon = (name, size) => (window.SynthStudioIcons ? window.SynthStudioIcons.svg(name, size || 16) : '');
+      const item = (id, symbol, label, note) => '<button type="button" role="menuitem" data-tk-action="' + id + '">' + icon(symbol) + '<span>' + esc(tr(label)) + '</span>' + (note ? '<kbd>' + note + '</kbd>' : '') + '</button>';
+      const seg = id => '<button type="button" data-tk-action="view-' + id + '" aria-pressed="false">' + esc(tr('tk_view_' + id)) + '</button>';
       section.innerHTML = '<div class="ss-tk" data-tk-state="idle" data-tk-view="' + prefs.view + '" data-tk-peak="0">' +
-          '<div class="ss-tk-banner" data-tk-banner role="status" hidden><span data-tk-banner-text></span><button type="button" class="ss-tk-btn" data-tk-retry hidden>' + esc(tr('tk_retry')) + '</button></div>' +
-          '<div class="ss-tk-toolbar" role="toolbar" aria-label="' + esc(tr('mode_tracker')) + '">' +
-              tb('new', 'tk_new') + tb('open', 'tk_open') + tb('save', 'tk_save') + tb('save-as', 'tk_save_as') + tb('upload', 'tk_upload') + tb('download', 'tk_download') +
+          '<div class="ss-tk-bar" role="toolbar" aria-label="' + esc(tr('mode_tracker')) + '">' +
+              '<span class="ss-tk-name"><b>TRACKER</b><small data-tk-summary></small></span>' +
+              '<button type="button" class="ss-key is-small ss-tk-filekey" data-tk-file title="' + esc(tr('tk_file_menu')) + '">' + icon('file') + '<span>' + esc(tr('tk_file_menu')) + '</span>' + icon('chevron-down', 12) + '</button>' +
+              '<button type="button" class="ss-key is-small is-icon ss-tk-savekey" data-tk-action="save" title="' + esc(tr('tk_save')) + ' (Ctrl+S)" aria-label="' + esc(tr('tk_save')) + '">' + icon('save') +
+                  '<i class="ss-led ss-tk-dirty" data-tone="amber" data-tk-dirty role="img" aria-label="' + esc(tr('tk_unsaved')) + '" hidden></i></button>' +
+              '<span class="ss-tk-doc"><span class="ss-tk-docname" data-tk-docstate></span></span>' +
+              (hasPlayer ? '<span class="ss-seg ss-tk-views-seg" role="group" aria-label="' + esc(tr('tk_view')) + '">' + seg('editor') + seg('player') + '</span>' : '') +
               '<span class="ss-tk-actions" data-tk-actions></span>' +
-              '<span class="ss-tk-doc"><span class="ss-tk-dirty" data-tk-dirty role="img" aria-label="' + esc(tr('tk_unsaved')) + '" title="' + esc(tr('tk_unsaved')) + '" hidden></span><span data-tk-docstate></span></span>' +
-              (hasPlayer ? '<span class="ss-tk-seg" role="group" aria-label="' + esc(tr('tk_view')) + '">' +
-                  '<button type="button" data-tk-action="view-editor" aria-pressed="false">' + esc(tr('tk_view_editor')) + '</button>' +
-                  '<button type="button" data-tk-action="view-player" aria-pressed="false">' + esc(tr('tk_view_player')) + '</button></span>' : '') +
+              '<div class="ss-menu ss-tk-filemenu" data-tk-filemenu role="menu" aria-label="' + esc(tr('tk_file_menu')) + '">' +
+                  item('new', 'new', 'tk_new') + item('open', 'open', 'tk_open') + item('upload', 'upload', 'tk_upload') +
+                  '<hr>' + item('save', 'save', 'tk_save', 'Ctrl+S') + item('save-as', 'saveas', 'tk_save_as', 'Ctrl+Shift+S') + item('download', 'download', 'tk_download') +
+                  '<div data-tk-filemore></div>' +
+              '</div>' +
           '</div>' +
+          '<div class="ss-tk-banner" data-tk-banner role="status" hidden><i class="ss-led" data-tone="amber" aria-hidden="true"></i><span data-tk-banner-text></span><button type="button" class="ss-key is-small" data-tk-retry hidden>' + esc(tr('tk_retry')) + '</button></div>' +
           '<div class="ss-tk-views"><div class="ss-tk-view" data-tk-viewhost="editor"></div>' + (hasPlayer ? '<div class="ss-tk-view" data-tk-viewhost="player" hidden></div>' : '') + '</div>' +
-          '<div class="ss-tk-drawer" data-tk-drawer><div class="ss-tk-drawer-tabs" role="tablist" aria-label="' + esc(tr('tk_drawer')) + '" data-tk-drawertabs>' +
-              '<button type="button" class="ss-tk-drawer-toggle" data-tk-drawer-toggle aria-expanded="false">' + esc(tr('tk_drawer_open')) + '</button></div>' +
-              '<div class="ss-tk-drawer-body" data-tk-drawerbody hidden></div></div>' +
+          '<div class="ss-tk-drawer" data-tk-drawer><div class="ss-tk-drawer-body" data-tk-drawerbody hidden></div></div>' +
+          '<div class="ss-tk-drawer-tabs" role="tablist" aria-label="' + esc(tr('tk_drawer')) + '" data-tk-drawertabs>' +
+              '<button type="button" class="ss-key is-small is-icon ss-tk-drawer-toggle" data-tk-drawer-toggle aria-expanded="false"></button></div>' +
           '</div>';
+      // The workbench has moved to the kit: it takes the finish instead of the dark shim.
+      if (section.dataset) section.dataset.kit = '';
       const tk = section.querySelector('.ss-tk');
       const q = s => tk.querySelector(s);
       const banner = q('[data-tk-banner]'), bannerText = q('[data-tk-banner-text]'), retry = q('[data-tk-retry]');
@@ -3590,7 +3656,7 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
           tabsEl.querySelectorAll('[data-tk-tab-btn]').forEach(b => b.remove());
           for (const t of tabs) {
               const b = document.createElement('button');
-              b.type = 'button'; b.dataset.tkTabBtn = t.id; b.setAttribute('role', 'tab'); b.textContent = t.label;
+              b.type = 'button'; b.className = 'ss-key is-small'; b.dataset.tkTabBtn = t.id; b.setAttribute('role', 'tab'); b.textContent = t.label;
               b.setAttribute('aria-selected', String(shownTab === t));
               tabsEl.insertBefore(b, toggleEl);
           }
@@ -3617,18 +3683,42 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
           shownTab = next;
           bodyEl.hidden = !prefs.drawer;
           toggleEl.setAttribute('aria-expanded', String(prefs.drawer));
-          toggleEl.textContent = tr(prefs.drawer ? 'tk_drawer_close' : 'tk_drawer_open');
+          const toggleLabel = tr(prefs.drawer ? 'tk_drawer_close' : 'tk_drawer_open');
+          toggleEl.innerHTML = icon(prefs.drawer ? 'chevron-down' : 'chevron-up');
+          toggleEl.title = toggleLabel;
+          toggleEl.setAttribute('aria-label', toggleLabel);
           tabsEl.querySelectorAll('[data-tk-tab-btn]').forEach(b => b.setAttribute('aria-selected', String(!!next && b.dataset.tkTabBtn === next.id)));
           savePrefs();
       }
       const extraActions = new Map();
+      // An action is a key in the device bar, or with a.items a titled group in the File menu.
       function addAction(a) {
           if (!a || !a.id || extraActions.has(a.id)) return;
-          const b = document.createElement('button');
-          b.type = 'button'; b.className = 'ss-tk-btn'; b.dataset.tkAction = a.id; b.dataset.tkScope = a.view || 'both'; b.textContent = a.label;
-          q('[data-tk-actions]').appendChild(b);
+          let el;
+          if (a.items) {
+              el = document.createElement('div');
+              el.setAttribute('role', 'group');
+              el.setAttribute('aria-label', a.label);
+              el.innerHTML = '<hr><div class="ss-menu-title" aria-hidden="true">' + esc(a.label) + '</div>' +
+                  a.items.map(x => '<button type="button" role="menuitem" data-tk-export="' + esc(x.value) + '">' + icon(a.icon) + '<span>' + esc(x.label) + '</span></button>').join('');
+              q('[data-tk-filemore]').appendChild(el);
+          } else {
+              el = document.createElement('button');
+              el.type = 'button';
+              el.className = 'ss-key is-small ss-tk-act' + (a.primary ? ' is-primary' : '');
+              el.title = a.label;
+              el.innerHTML = a.icon ? icon(a.icon) + '<span>' + esc(a.label) + '</span>' : '<span>' + esc(a.label) + '</span>';
+              q('[data-tk-actions]').appendChild(el);
+          }
+          el.dataset.tkAction = a.id;
+          el.dataset.tkScope = a.view || 'both';
           extraActions.set(a.id, a);
           refresh();
+      }
+      // The drawer keys sit at the right end of the tool row of the shown view.
+      function placeTabs() {
+          const slot = tk.querySelector('[data-tk-viewhost="' + prefs.view + '"] [data-tk-drawerslot]');
+          if (slot && tabsEl.parentElement !== slot) slot.appendChild(tabsEl);
       }
       function setView(next) {
           const view = next === 'player' && hasPlayer ? 'player' : 'editor';
@@ -3642,12 +3732,13 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
           if (context && active) bootView();
           const m = modules[view];
           if (m && typeof m.render === 'function') { try { m.render(); } catch (err) { console.error(err); } }
+          placeTabs();
           refresh();
       }
       function closeOverlay(target) {
           const pop = tk.querySelector('[data-tk-popover]:not([hidden])');
           if (pop) { pop.hidden = true; return true; }
-          if (prefs.drawer && drawerEl.contains(target)) { showDrawer(false); toggleEl.focus(); return true; }
+          if (prefs.drawer && (drawerEl.contains(target) || tabsEl.contains(target))) { showDrawer(false); toggleEl.focus(); return true; }
           return false;
       }
 
@@ -3672,7 +3763,7 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
           banner.dataset.tkTone = state;
           retry.hidden = !failed;
           const ro = readonly();
-          tk.querySelectorAll('.ss-tk-toolbar [data-tk-action]').forEach(b => {
+          tk.querySelectorAll('.ss-tk-bar [data-tk-action]').forEach(b => {
               const id = b.dataset.tkAction;
               if (id === 'view-editor' || id === 'view-player') { b.setAttribute('aria-pressed', String(id === 'view-' + prefs.view)); return; }
               b.disabled = ro && WRITE_ACTIONS.has(id);
@@ -3680,7 +3771,10 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
               b.hidden = scope !== 'both' && scope !== prefs.view;
           });
           q('[data-tk-dirty]').hidden = !isModified();
-          q('[data-tk-docstate]').textContent = prefs.view === 'editor' ? docName() + '.mod' : '';
+          const docEl = q('[data-tk-docstate]');
+          docEl.textContent = prefs.view === 'editor' ? docName() + '.mod' : '';
+          docEl.title = docEl.textContent;
+          q('[data-tk-summary]').textContent = prefs.view === 'editor' ? 'ProTracker ' + editor.song.channels + 'CH' : 'PLAYER';
           tk.querySelectorAll('[data-tk-viewhost]').forEach(h => { h.hidden = h.dataset.tkViewhost !== prefs.view; });
       }
 
@@ -3738,7 +3832,7 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
           if (bootAudio()) { resumeContext(); bootView(); }
           refresh();
       }, { signal: sig });
-      q('.ss-tk-toolbar').addEventListener('click', e => {
+      q('.ss-tk-bar').addEventListener('click', e => {
           const b = e.target.closest('[data-tk-action]');
           if (!b || b.disabled) return;
           const id = b.dataset.tkAction, extra = extraActions.get(id);
@@ -3753,6 +3847,11 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
           if (id === 'save' || id === 'save-as') { await save(id === 'save-as'); return; }
           if (id === 'download') download();
       }
+      const fileButton = q('[data-tk-file]');
+      if (window.SynthStudioShell && window.SynthStudioShell.menu) window.SynthStudioShell.menu(fileButton, q('[data-tk-filemenu]'), { signal: sig });
+      else q('[data-tk-filemenu]').hidden = true;
+      // Canvases read their colours from the tokens; a new finish asks them to draw again.
+      (o.root || section).addEventListener('ss-finish-change', () => emit('finish'), { signal: sig });
       tabsEl.addEventListener('click', e => {
           const b = e.target.closest('[data-tk-tab-btn]');
           if (b) { const same = prefs.drawer && currentTab() && currentTab().id === b.dataset.tkTabBtn; showDrawer(!same, b.dataset.tkTabBtn); return; }
@@ -3784,6 +3883,7 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
       const content = globalThis.SynthStudioTrackerContent ? globalThis.SynthStudioTrackerContent.create(viewCtx, { sendToArrange: o.sendToArrange }) : null;
       if (window.SynthStudioTrackerSamples) samplesModule = window.SynthStudioTrackerSamples.create(viewCtx);
       files.onDrop(tk, list => { if (!disposed) openFrom(list).catch(err => console.error(err)); });
+      placeTabs();
       showDrawer(prefs.drawer);
       refresh();
 
