@@ -14,8 +14,11 @@
     const SNUG_BREAK = 480;
     // From this editor width the large view has room for its three columns.
     const WIDE_BREAK = 1024;
-    // What the large view covers: it is taken out of the keyboard order while the view shows.
-    const COVERED = ['.ed-rail', '.ed-palette', '.ed-node-region', '.ed-canvas'];
+    // Up to this editor width the inspector lies over the whole body, the rail included (CSS: 560 px).
+    const PHONE_BREAK = 560;
+    // What the large view and the phone view cover: taken out of the keyboard order while they show.
+    const COVERED_WIDE = ['.ed-rail', '.ed-palette', '.ed-node-region', '.ed-canvas'];
+    const COVERED_PHONE = ['.ed-rail'];
     const SECTIONS = ['settings', 'note'];
     const TABS = ['input', 'params', 'output'];
 
@@ -43,7 +46,7 @@
             '<span class="ed-detail-meta"><span class="ed-detail-type"></span><span class="ed-help" tabindex="0" role="note" data-ed-detail-help hidden>' + core.icon('info') + '</span></span></div>' +
             '<div class="ed-detail-actions">' +
             '<div class="ed-detail-nav">' + button('', 'data-ed-nav="-1"', 'chevron-left', t('easydrag.ui.detail_prev')) + button('', 'data-ed-nav="1"', 'chevron-right', t('easydrag.ui.detail_next')) + '</div>' +
-            button('ed-panel-width-btn', 'data-ed-detail-size aria-haspopup="menu"', 'arrows-horizontal', t('easydrag.ui.panel_resize_inspector')) +
+            button('ed-panel-width-btn', 'data-ed-detail-size aria-haspopup="menu"', 'panel-width', t('easydrag.ui.panel_resize_inspector')) +
             button('ed-detail-wide', 'data-ed-detail-wide aria-pressed="false" hidden', 'maximize', t('easydrag.ui.inspector_wide')) +
             button('', 'data-ed-detail-close', 'x', t('easydrag.ui.close'), t('easydrag.ui.close_hint', { key: 'Esc' })) +
             '</div></header>' +
@@ -82,6 +85,13 @@
         let wide = false;
         let tabShown = 'params';
         const canWide = () => ed.root.getBoundingClientRect().width >= WIDE_BREAK;
+        // Only what this frame made inert is given back: a collapsed library keeps its own.
+        let inerted = [];
+        function cover(selectors) {
+            inerted.forEach(node => node.removeAttribute('inert'));
+            inerted = selectors.map(selector => ed.root.querySelector(selector)).filter(node => node && node.getAttribute('inert') === null);
+            inerted.forEach(node => node.setAttribute('inert', ''));
+        }
 
         function setWide(on) {
             const next = !!on && canWide();
@@ -89,7 +99,6 @@
             wide = next;
             ed.root.classList.toggle('is-detail-wide', wide);
             dialog.classList.toggle('is-wide', wide);
-            COVERED.forEach(selector => { const node = ed.root.querySelector(selector); if (node) node.toggleAttribute('inert', wide); });
             const label = t(wide ? 'easydrag.ui.inspector_wide_exit' : 'easydrag.ui.inspector_wide');
             wideButton.setAttribute('aria-pressed', String(wide));
             wideButton.setAttribute('aria-label', label);
@@ -178,6 +187,7 @@
             el.querySelectorAll('.ed-detail-col').forEach(c => { c.classList.toggle('is-active', c.dataset.col === tab); });
             const rootWidth = ed.root.getBoundingClientRect().width;
             ed.root.classList.toggle('is-inspector', rootWidth > 0 && rootWidth < PANE_BREAK);
+            cover(wide ? COVERED_WIDE : rootWidth > 0 && rootWidth <= PHONE_BREAK ? COVERED_PHONE : []);
             fitBar();
         }
 
@@ -187,7 +197,7 @@
             const words = el.querySelector('[data-ed-detail-test]').querySelector('span');
             // the button has to end before the bar's right padding, not merely inside the bar
             const button = words.parentElement;
-            const full = () => bar.scrollWidth <= bar.clientWidth && !(button.getBoundingClientRect().right > bar.getBoundingClientRect().right - 8);
+            const full = () => bar.scrollWidth <= bar.clientWidth && !(button.getBoundingClientRect().right > bar.getBoundingClientRect().right - 15);
             bar.classList.remove('is-test-compact');
             words.textContent = t('easydrag.ui.detail_test');
             if (full()) return;
@@ -196,7 +206,7 @@
         }
 
         // dispose gives the covered parts back; it runs before "detail-closed", which focuses the canvas.
-        return { applySections, toggle, reveal, summaries, marks, head, applyNarrow, isOpen: id => openSections.has(id), setWide, isWide: () => wide, dispose: () => setWide(false) };
+        return { applySections, toggle, reveal, summaries, marks, head, applyNarrow, isOpen: id => openSections.has(id), setWide, isWide: () => wide, dispose: () => { setWide(false); cover([]); } };
     }
 
     ED.inspectorLayout = { markup, create, settingsSummary };

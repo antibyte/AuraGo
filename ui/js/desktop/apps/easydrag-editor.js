@@ -576,7 +576,17 @@
             ED.detail.open(ed, req.nodeId, { param: req.param, column: req.column });
             setMenus();
         }));
-        bag.add(ed.bus.on('detail-closed', () => { canvas.el.focus({ preventScroll: true }); setMenus(); }));
+        bag.add(ed.bus.on('detail-closed', nodeId => {
+            // The canvas holds the keyboard; its selected card is the step that was open. On a phone
+            // the inspector hid the whole graph, so that card is brought back into view.
+            canvas.el.focus({ preventScroll: true });
+            const card = nodeId && ed.model.node(nodeId) && canvas.nodeEl && canvas.nodeEl(nodeId);
+            if (card && ed.root.getBoundingClientRect().width <= 560) {
+                const c = card.getBoundingClientRect(), v = canvas.el.getBoundingClientRect();
+                if (c.left < v.left || c.right > v.right || c.top < v.top || c.bottom > v.bottom) canvas.centerOn(nodeId);
+            }
+            setMenus();
+        }));
         bag.add(ed.bus.on('node-test', req => { if (!isBlock) runs.startTest({ onlyNode: req.nodeId }); }));
         bag.add(ed.bus.on('focus-node', id => { interact.select([id]); canvas.centerOn(id, { animate: true }); }));
         bag.add(ed.bus.on('connect-picker', req => ED.dialogs.connectPicker(ed, canvas, req.nodeId, req)));

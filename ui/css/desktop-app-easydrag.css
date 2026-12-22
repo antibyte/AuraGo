@@ -1011,7 +1011,7 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-editor.is-inspector > .ed-body > .ed-detail-backdrop { flex: 1 1 auto; width: auto; max-width: none; }
 .ed-editor.is-inspector .ed-detail-back { display: inline-grid; width: 44px; height: 44px; }
 /* head: one calm row. Its buttons draw 32 px and take 44 px of height (the ::before), touch gets 44 x 44. */
-.ed-detail-head { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 4px 4px 12px; background: var(--ed-bar); }
+.ed-detail-head { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 6px 4px 16px; background: var(--ed-bar); }
 .ed-detail-tile { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--ed-radius); color: var(--ed-cat-ink); background: var(--ed-cat); }
 .ed-detail-title { flex: 1 1 0; min-width: 0; display: grid; gap: 1px; }
 .ed-detail-label { width: 100%; min-width: 0; border: 1px solid transparent; border-radius: var(--ed-radius-md); padding: 0 6px; background: transparent; color: var(--vd-mat-heading-color, var(--ed-text)); font-family: var(--vd-mat-heading-font, inherit); font-weight: var(--vd-mat-heading-weight, 650); line-height: 1.4; text-overflow: ellipsis; }
@@ -1029,6 +1029,8 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-detail-meta .ed-help { flex: none; border-radius: var(--ed-radius-pill); }
 .ed-detail-actions, .ed-detail-nav { display: flex; flex: none; align-items: center; }
 .ed-detail-actions { margin-left: -6px; } /* the glyphs carry their own air; the name gets the room */
+/* one left edge: tile, first tab, labels and boxes stand 16 px in; the name starts 12 px after the tile */
+.ed-detail .ed-detail-head .ed-detail-title { margin-left: -5px; }
 .ed-detail-nav { margin-right: 2px; }
 .ed-detail-head .ed-icon-btn { position: relative; width: 28px; height: 32px; min-width: 28px; min-height: 32px; color: var(--ed-muted); }
 /* the taller hit area lies under the glyph: on top of it, CDP tools report the button as covered */
@@ -1046,7 +1048,7 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-detail.is-compact .ed-detail-nav { margin-right: 0; }
 .ed-detail.is-compact .ed-detail-label { font-size: var(--ed-font-body); }
 /* tab row: underline tabs, "test this step" at the right */
-.ed-detail-bar { display: grid; grid-template-columns: max-content minmax(max-content, 1fr); align-items: center; column-gap: 6px; min-width: 0; overflow: hidden; padding: 0 10px 0 8px; border-bottom: 1px solid var(--ed-border); background: var(--ed-bar); }
+.ed-detail-bar { display: grid; grid-template-columns: max-content minmax(max-content, 1fr); align-items: center; column-gap: 6px; min-width: 0; overflow: hidden; padding: 0 16px 0 10px; border-bottom: 1px solid var(--ed-border); background: var(--ed-bar); }
 .ed-detail-tabs { display: flex; }
 .ed-detail-tabs button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 6px; border: 0; background: transparent; color: var(--ed-muted); font: inherit; font-size: var(--ed-font-body); font-weight: 600; white-space: nowrap; cursor: pointer; transition: color var(--ed-fast) var(--ed-ease); }
 .ed-detail-tabs button::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: 0; height: 2px; border-radius: var(--ed-radius-pill); background: transparent; transition: background var(--ed-fast) var(--ed-ease); }
@@ -1645,6 +1647,9 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
     .ed-app .ed-detail .ed-detail-head { gap: 4px; padding-left: 6px; padding-right: 2px; }
     .ed-detail-label { width: calc(100% + 7px); margin-left: -7px; }
     .ed-detail-meta { padding-left: 0; }
+    /* a phone: the inspector lies over the whole body, the rail included (the frame makes it inert) */
+    .ed-body > .ed-detail-backdrop { position: absolute; inset: 0; z-index: 8; }
+    .ed-body > .ed-detail-backdrop > .ed-detail { width: 100%; }
     .ed-field--row { grid-template-columns: 1fr; }
     .ed-cond-row { grid-template-columns: 1fr 1fr; }
     .ed-foot-item[data-ed-cmd="last-run"] { min-width: 0; flex: 0 1 auto; }
@@ -1667,6 +1672,7 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
     .ed-app .ed-detail-head .ed-icon-btn::before { content: none; }
     .ed-app .ed-detail .ed-detail-test { min-height: 44px; min-width: 44px; }
     .ed-app .ed-detail .ed-input, .ed-app .ed-detail textarea, .ed-app .ed-detail select { font-size: var(--ed-font-card); }
+    .ed-app .ed-detail .ed-detail-head { padding-right: 0; }
     /* finger-sized head buttons in a narrow panel: the tile gives its room to the name */
     .ed-app .ed-detail.is-snug .ed-detail-tile { display: none; }
     .ed-app .ed-detail.is-snug .ed-detail-head { padding-left: 16px; }
