@@ -1,11 +1,12 @@
-# Kapitel 33: Aura Drift – Rennen im Virtual Desktop
+# Kapitel 33: Aura Drift, Rennen im Virtual Desktop
 
 Aura Drift ist ein Rennspiel direkt auf dem Virtuellen Desktop. Es läuft komplett im Browser:
 kein Konto, kein Provider, keine Netzwerkverbindung. Im Schnellrennen fährst du gegen fünf
 KI-Gegner, im Zeitfahren jagst du deine Bestzeit, in der Drift-Attacke sammelst du Punkte
 für Stil, und in Ausscheidung oder Heiße Kartoffel musst du dich einfach nur länger halten
-als die anderen. Autos und Strecken sind eigens für das Spiel erstellt, die Sounds teils synthetisiert und teils
-gemeinfreie Aufnahmen, die mit dem Spiel ausgeliefert werden; es wird nichts heruntergeladen.
+als die anderen. Autos und Strecken sind eigens für das Spiel erstellt. Die Geräusche und die Lieder wurden mit
+ElevenLabs erzeugt, neun Gruppen sind gemeinfreie Aufnahmen. Alles wird mit dem Spiel ausgeliefert,
+es wird nichts heruntergeladen.
 
 Die 3D-Ansicht ist der Standard. Kann dein Browser oder deine Grafikkarte kein 3D, schaltet
 das Spiel auf eine flache 2D-Ansicht um. Das Fahrverhalten bleibt dabei gleich.
@@ -227,7 +228,7 @@ Mit C wechselst du die Ansicht.
 Die Kamera dreht sich mit dem Auto. Wenn du nach rechts lenkst, wandert das Auto auf dem
 Bildschirm nach rechts. Die Lenkung setzt sanft ein: Ein kurzer Tipp korrigiert die Linie
 behutsam, und wenn du die Taste hältst, schlagen die Vorderräder bis zum vollen Lenkwinkel
-ein – genug Spielraum für enge Kehren.
+ein, genug Spielraum für enge Kehren.
 
 Bei einem Sprung, einem Drift oder auf der nächsten schnellen Passage knipst die Streckenkamera
 ein Foto. Du siehst es kurz am Streckenrand und später mit deinem Tempo und einem Spruch im
@@ -240,6 +241,34 @@ Wenn du im Vorbeifahren mit **H** hupst, hüpfen die Zuschauer einer nach dem an
 Ziehst du dicht an der ersten Reihe vorbei, zuckt sie zurück. Für einen Drift gibt es zwei
 Jubelsprünge. Streifst du vor dem Imbiss im Neon-Hafen die Leitplanke, macht die Krabbe
 vorsichtshalber einen großen Schritt zur Seite.
+
+## Was du siehst
+
+Die meisten Strecken wirken wie ein Spielzeug-Diorama im warmen Abendlicht. Die Strecken im Neon-Hafen und
+in der Metropole spielen bei Nacht. Darauf kannst du achten:
+
+- **Item-Boxen und Geschenke.** Die Boxen sind Glaswürfel mit einem goldenen Fragezeichen, das sich
+  immer zu dir dreht. Die Geschenke sind eingepackte Päckchen mit Band und Schleife. Nimmst du eines,
+  zerspringt es in Teile, die mit dem Tempo deines Autos weiterfliegen. Eine Box erscheint nach acht
+  Sekunden wieder.
+- **Boost-Pads.** Ein Metallrahmen mit einer Glasfläche und einer Reihe leuchtender Pfeile. Das
+  Superturbo-Pad in einer engen Kurve hat eine goldene Blitzplatte.
+- **Große Blickfänge.** Eisspitzen und ein Eisbogen auf dem Gletscher, Riesenpilze und ein Wurzeltor im
+  Wald, Felsbrocken in den Alpen, Felssäulen in der Wüste, Salzkristalle auf der Ebene und Rohrstapel
+  im Industriegebiet. Sie stehen außen an den Kurven. Auf der Stufe Niedrig werden nur die entfernten
+  gezeichnet.
+- **Werbetafeln und Schilder.** Tafeln für acht erfundene Marken, nachts mit Leuchtschrift, und comichafte Verkehrsschilder.
+- **Die lebendige Welt.** Vögel, Glühwürmchen, Staub, Eiskristalle und Funken, Drohnen über der Stadt
+  und Steppenläufer in der Wüste. Lichtstrahlen sowie Suchscheinwerfer im Hafen und in der Stadt. Gras
+  und Bäume biegen sich im selben Wind. Wolken werfen Schatten über das Land, auf den Stufen Hoch und
+  Ultra bei Tag auch über die Straße.
+- **Waffen.** Frostflecken mit Eissplittern, ein schillernder Ölfilm, Diskokegel und eine Spiegelkugel,
+  die Autos in ihrer Nähe ins Wackeln bringen, Popcorn, das Autos in die Luft wirft, und Funken um ein
+  betäubtes Auto.
+- **Nacht.** Natriumlampen leuchten auf den Höfen des Industriegebiets. In der Stadt liegen Neonlicht
+  und Fensterlicht als Streifen auf dem nassen Pflaster.
+- **Bilder.** Fahrerporträts, ruhig und wütend, im Funkfeld des HUD. Waffensymbole im HUD und im
+  Waffenarsenal. Die Fahrer in einer Aufstellung auf der Ladeseite und in der Karriere-Rangliste.
 
 ## Wetter
 
@@ -254,13 +283,14 @@ Gegenlenker hilft, sobald du die Bewegung spürst.
 
 ## Sound
 
-Die Motorschleifen, die Musik, die sich pro Gegend ändert, und die meisten Effekte erzeugt der
-eigene Code von AuraGo. Einige Effekte (Kuh, Schaf, Jubel, quietschende Reifen, Metallkratzen,
-kleine Explosion, Einschläge, Kisten, Heu, Kegel, Fässer sowie die Ambiente von Meer, Wald,
-Maschinen und Wüste) sind kurze gemeinfreie CC0-Aufnahmen, die mit dem Spiel ausgeliefert werden;
-die Nachweise stehen in `ui/3d/aura-drift/audio/LICENSE.txt`. Beim Spielen wird nichts
-heruntergeladen. Kann eine Klangdatei nicht geladen werden, springt das Spiel auf
-synthetisierte Klänge zurück.
+Die Motoren, die Geräusche von Waffen und Aufprallen, die kurzen Zwischenspiele und Fanfaren sowie
+die Lieder wurden mit ElevenLabs erzeugt und werden mit dem Spiel ausgeliefert. Jedes Auto hat seinen
+eigenen Motor mit vier aufgenommenen Stufen, die sich mit der Drehzahl überblenden. Jede Strecke hat
+ein eigenes Lied, und Menü und Ergebnisse haben je ein eigenes. Neun Gruppen sind kurze gemeinfreie
+Aufnahmen (CC0): Kuh, Schaf, Jubel der Zuschauer, ein leichter Aufprall, Heu, Fässer sowie die
+Ambiente von Wald, Maschinen und Wüste. Die Nachweise stehen in `ui/3d/aura-drift/audio/LICENSE.txt`.
+Unter einer Brücke kommt der Hall dicht und nah zurück. Beim Spielen wird nichts heruntergeladen.
+Kann eine Klangdatei nicht geladen werden, spielt das Spiel einen einfacheren synthetisierten Klang.
 
 ## Einstellungen
 
@@ -269,6 +299,10 @@ Bewegungsreduktion, die Geist-Anzeige und der Waffen-Schalter liegen im Menü. B
 passt das Spiel die Grafikstufe deiner Bildrate an. Ein Software-Renderer bekommt bei
 Automatisch die flache 2D-Ansicht. Bestzeiten und Einstellungen bleiben in diesem Browser.
 Bei einem schreibgeschützten Desktop wird nichts gespeichert.
+
+Tipp: Die Stufe Ultra braucht eine starke Grafikkarte. Sie rendert mit doppelter Pixeldichte, mit
+Kantenglättung, Umgebungsverdeckung und den meisten Pflanzen und Objekten. Auf einer schwächeren Karte
+wähle Hoch. Auf Automatisch senkt das Spiel die Stufe selbst, wenn die Bildrate niedrig bleibt.
 
 ## Falls das Fenster leer bleibt
 

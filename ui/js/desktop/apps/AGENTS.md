@@ -4809,11 +4809,15 @@ buttons and menu popovers remain excluded from those gestures.
   post pass, the menu labels and the daily seed, and `aura-drift-cars.js` owns `AD.drawWeapons2D`.
 - `aura-drift-envmap.js` owns the sky shader and the PMREM environment (`AD.skyMaterial`, `AD.buildEnvMap`).
 - `aura-drift-pictures.js` owns the painted picture pack (`ui/3d/aura-drift/pictures-v1`: driver
-  portraits, calm and angry, and the weapon icon sheet): it loads once on first use, scales every
-  picture once per device pixel size, draws a neutral stand-in until then (`AD.drawPortrait`,
-  `AD.drawWeaponGlyph`) and hands the DOM self-repainting canvases (`AD.driverBadgeNode`,
-  `AD.weaponIconNode`). The HUD holds it (`AD.acquirePictures` / `AD.releasePictures`).
-  Guard: `scripts/test-aura-drift-pictures.mjs`.
+  portraits calm and angry, the marshal, the weapon icon sheet and the brand mascot sheet): it loads once
+  on first use, scales every picture once per device pixel size, draws a neutral stand-in until then
+  (`AD.drawPortrait`, `AD.drawWeaponGlyph`) and hands the DOM self-repainting canvases
+  (`AD.driverBadgeNode`, `AD.weaponIconNode`). Users hold it with `AD.acquirePictures` and
+  `AD.releasePictures` (the HUD, the last release calls `AD.disposePictures`). Guard:
+  `scripts/test-aura-drift-pictures.mjs`.
+- Roadside boards: `aura-drift-look.js` (second block, `AD.boards`) paints the sponsor boards (1280x448)
+  and the comic sign atlas (2048x1024); `aura-drift-props.js` mounts them and repaints when
+  `AD.boards.ready()` settles. The board painters live in `aura-drift-look.js`, not in props.
 - `aura-drift-garage.js` owns the garage showcase (`AD.createGarage`), used by the 3D renderer.
 - `aura-drift-paint.js`: car paint material: lacquer, flakes and sliding roadside reflections (`AD.paintReady`, stub).
 - `aura-drift-pickups.js` owns the 3D drawing of item boxes, surprise gifts, their pickup burst and both boost
@@ -4821,17 +4825,51 @@ buttons and menu popovers remain excluded from those gestures.
   quads). The simulation keeps positions, radius and respawn. Blends must leave the target alpha alone (wet road
   mirror). Pure part `AD.pickupMath`, guard `scripts/test-aura-drift-pickups.mjs`.
 - `aura-drift-wet.js`: wet road: puddles, ripples and neon reflections (`AD.wetReady`, stub).
-- `aura-drift-flames.js`: exhaust jets, nitro flames and light trails (`AD.flamesReady`, stub).
-- `aura-drift-ambient.js`: the living world: cloud shadows, light shafts, birds, fireflies, drifting snow and searchlights (`AD.ambientReady`, stub).
-- `aura-drift-heroes.js`: textured hero props per biome (`AD.heroesReady`, stub).
+- `aura-drift-flames.js` (`AD.createFlames`, fixed pools, one draw call each): exhaust shells, shock discs,
+  road pools and, on high and ultra, tail-lamp trails while boosting. Called by `aura-drift-fx.js`.
+- `aura-drift-ambient.js` (`AD.createAmbient`, `gl()` quality): birds, motes, drones (metro), tumbleweeds,
+  light shafts, harbour and metro searchlights, placed once from the seed and animated on the GPU. Clouds
+  and gusts are not here: they are `AD.atmos` in `aura-drift-sky.js`. Ground light at night is in
+  `aura-drift-terrain.js` (`LAND_GLOW`). Not in `AD.sceneReady` (no `ready` promise).
+- `aura-drift-heroes.js` (`AD.createHeroes`, `AD.heroBudget`, `AD.HERO_PACK`): eight textured hero props in
+  corner groups, pack `ui/3d/aura-drift/heroes-v1`. Two levels per model, instanced, near and far instances
+  with a fade. Its `ready` promise is part of `render3d.sceneReady()`.
+- `aura-drift-fx-weapons.js` (`AD.createWeaponFx`, `AD.carRim`): frost decals and ice shards, oil film, the
+  disco cones, spots and mirror ball (the sky only tints the hemisphere light for disco), popcorn, stun arcs
+  over a stunned car and the overdrive rim. Presentation only, fixed pools.
+- `aura-drift-pickups.js` (`AD.createPickups`, `AD.pickupMath`): item boxes, gifts, the burst shards and
+  boost pads (super-turbo lightning plate). Draws the `fs.crates` and `fs.pads` of the simulation; never
+  writes them. Low tier: one opaque box, no shell, no glow, no pad spill. Shadows for boxes and gifts only
+  on `gl.casters === 2`. `AD.pickupMath` is also used by `aura-drift-zombie-view.js` (the road work
+  barrier stand-in of the zombie is built from its rounded solids). No `ready` flag, no test of its own.
 - `aura-drift-celebrate.js`: finish fireworks, confetti and podium light (`AD.celebrateReady`, stub).
-- `aura-drift-space.js`: audio space: reverb per biome, pass-by sounds and stereo width (`AD.spaceReady`, stub).
+- `aura-drift-space.js` (`AD.createAudioSpace`, `AD.AUDIO_SPACES`): the stage between the sound sources and the
+  master. One input per kind (engine, sfx, amb, world, music, ui, hit, send). `SPACES` holds the reverb per
+  biome and the `trim` in dB that brings a normal race to about -16 LUFS; `covered` is the short dense
+  space under a bridge deck. Engines get a 4.8 kHz presence dip of -4.5 dB; music ducks by up to -5.5 dB
+  while racing. Pass-by air of the roadside objects walks `AD.passPoints`.
 - Career: `aura-drift-career.js` holds the pure rules (24 events, stars per goal, chapter gates,
   ranks, storage key `aurago.desktop.aura-drift.career.v1`); `aura-drift-ui-career.js` draws the
   chapter map, event card and podium. Guard: `scripts/test-aura-drift-career.mjs`.
 - Surfaces and scenery: `aura-drift-surfaces.js` (`AD.surfaces`, stand-ins until the WebP arrives),
   `aura-drift-foliage.js` (card trees, treeline), `aura-drift-city.js` (Big City towers and street).
   Guards: `scripts/test-aura-drift-surfaces.mjs`, `scripts/test-aura-drift-foliage.mjs`.
+- Aura Drift budgets (the validators are the authority): each car GLB at most 1.75 MiB and 36 000 triangles,
+  car pack 14 MiB (`cars-v2`); `v1` kit 18 MiB; hero pack 5 MiB (`heroes-v1`, validator in
+  `scripts/test-aura-drift-heroes.mjs`); picture pack 2 MiB (`pictures-v1`); songs 12.5 MiB in all (ten
+  songs at 102 kbps), sfx 7 MiB, engines 2.5 MiB, manifest 192 KiB (`build-aura-drift-audio.mjs`).
+- Must not break in Aura Drift:
+  - The one text sprite rule: every HUD label is a cached sprite painted on a CPU canvas
+    (`{ willReadFrequently: true }`, the `CPU` constant of `aura-drift-hud-widgets.js`). On an accelerated
+    canvas Chrome sometimes draws the letters of a label that is new in this frame before the glyph atlas
+    holds them, and the broken letters then stay in the cache. Never paint HUD text on a GPU canvas.
+  - `AD.atmos` (`aura-drift-sky.js`) owns the shared clock and noise (`uAtT`, `uAtNoise`, `uAtCloud`) and the
+    gust function (`gustGlsl`). Grass, trees, road shadows and ambient layers take these uniforms; a second
+    clock would make the grass and the trees gust out of step.
+  - `render3d.sceneReady()` waits for the parts of the scene: flora pack, heroes, pet decor, landmarks,
+    spider, zombie, terrain, road, biome, surfaces and the shader compile. A new part that is first drawn
+    in the opening race frames must join that list, or the intro swing stutters.
+  - Pickups and the other effect layers read `race.features` and never write it (presentation only).
 - Simulation: fixed 120 Hz via `AD.createScheduler` with a five-substep clamp. Only the seeded
   PRNG (`race.rng`, features rng) drives `AD.stepRace`, so input tapes replay identically at
   30, 60 and 144 render FPS. Presentation never writes simulation state; the ghost runs with
@@ -4890,10 +4928,11 @@ buttons and menu popovers remain excluded from those gestures.
   keeps north/reverse transform clean); live HUD renders `AD.lockTarget` reticle, `HIT!` crosshair flash, transient 2.6 s weapon hint pill,
   `MINI`/`FLAT`/`REAR VIEW` status pills, and incoming `anvil_shadow`/`shrink_bolt` threat arrows (`aura-drift-hud.js`, `aura-drift-hud-fx.js`).
   Garage showcase (`render3d.orbitShowcase`, `honkShowcase`) supports pointer drag-to-orbit and click-to-honk; the Controls tab includes a
-  27-weapon Arsenal reference grid (`aura-drift-ui.js`). Audio adds 11 own-synthesis SFX groups (`weapon.banana_drop`, `weapon.banana_slip`,
+  27-weapon Arsenal reference grid (`aura-drift-ui.js`). Audio adds 11 SFX groups (ElevenLabs recordings; `weapon.banana_drop`, `weapon.banana_slip`,
   `weapon.trampoline_drop`, `weapon.trampoline_boing`, `weapon.anvil_drop`, `weapon.anvil_clang`, `weapon.shrink_fire`, `weapon.shrink_hit`,
-  `sting.hit_confirm`, `sting.clean_lap`, `sting.hit_streak`), bringing the pack to 242 Ogg files (verified via `earshot` MCP `measure`/`describe`:
-  true peaks -0.7 to -1.5 dBTP, 0 clipped samples).
+  `sting.hit_confirm`, `sting.clean_lap`, `sting.hit_streak`). The pack now lists 272 files in
+  `audio/manifest.json`; that round's `earshot` `measure`/`describe` check reported true peaks of
+  -0.7 to -1.5 dBTP and 0 clipped samples.
 - Hills and crest jumps: `aura-drift-track.js` supports $C^2$ `hills` (`z`, `slope`, `curveZ`
   on samples and `AD.evalHills` / `AD.roadProfileAt` / `AD.roadHeight`) on `alpenpass`,
   `wuesten-canyon`, `wald-rallye`, `gletscherpass`, `industrie-ring` and hilly `dailyTrack`
@@ -4991,13 +5030,14 @@ buttons and menu popovers remain excluded from those gestures.
   (priority loading, sfx variants, four-layer engines per car, one generated song per biome) and
   falls back to the live Web Audio synthesis in `aura-drift-engine.js` and `aura-drift-music.js` when a
   sample is missing or fails. Requested music loads before bulk effect preloads;
-  the manifest still accepts aligned stems. Engines, menu/results music and most groups are own synthesis;
-  race-song provenance and unverified licence terms live in `assets/aura-drift/audio/yue2-songs.json`.
+  the manifest still accepts aligned stems. Every file is an ElevenLabs recording except nine CC0 groups;
+  the songs are ElevenLabs loops (`assets/aura-drift/audio/elevenlabs-songs.json`, the file the build reads).
+  `aura-drift-music.js` `TEMPI` is the fallback tempo of the live synth and equals the song BPMs.
   Default music trim is 0.9 (score bus 0.54); engine beds are menu 0, results 0.24, race 0.8.
   Preserve saved music trims, master volume 0.65 and the voice commentary levels and ducking.
-  Seventeen sfx groups are
-  hash-pinned CC0 recordings declared in `assets/aura-drift/audio/sources.json` and credited in
-  the pack's `LICENSE.txt`. Adding a group means adding a seeded recipe under
+  Nine sfx groups are
+  hash-pinned CC0 recordings declared in `assets/aura-drift/audio/sources.json` (8 sources, 9 overrides)
+  and credited in the pack's `LICENSE.txt`. Adding a group means adding a seeded recipe under
   `scripts/aura-drift-synth/`, rebuilding the pack with `build-aura-drift-audio.mjs --write`,
   adding `spider.leg`, `spider.ambient`, `spider.web_shoot` and `spider.web_snap` from
   `scripts/aura-drift-synth/sfx-world.mjs` raises `AD.AUDIO_GROUPS` and `test-aura-drift-audio.mjs`

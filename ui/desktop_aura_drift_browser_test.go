@@ -949,8 +949,18 @@ func TestDesktopAuraDriftDisposeBrowser(t *testing.T) {
 	run := func() auraDriftStats {
 		page.MustEval(`async()=>{await AuraDriftApp.debug.start({mode:'time_trial',trackId:'alpenpass',laps:1});}`)
 		auraDriftSkipCountdown(t, page)
-		auraDriftSleep(page, 600)
+		// Models and scenery still arrive after the start: compare settled scenes, not two moments of loading.
 		stats, _ := auraDriftReadStats(t, page)
+		for calm, i := 0, 0; calm < 4 && i < 60; i++ {
+			auraDriftSleep(page, 300)
+			next, _ := auraDriftReadStats(t, page)
+			if next.Renderer.Geometries == stats.Renderer.Geometries {
+				calm++
+			} else {
+				calm = 0
+			}
+			stats = next
+		}
 		auraDriftCloseWindows(page)
 		return stats
 	}
