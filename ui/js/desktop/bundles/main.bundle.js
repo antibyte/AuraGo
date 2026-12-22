@@ -9359,6 +9359,1735 @@
     }
 
 ;
+/* ui/js/desktop/core/sip-phone-people.js */
+/* SIP phone: pure data about numbers, people, favourites, matching and call grouping (window.SipPhonePeople).
+   No DOM and no bundle globals, so the module can be evaluated on its own. Every function accepts missing or
+   broken input without throwing. */
+;(function () {
+    'use strict';
+
+    const MAX_MATCHES = 3;
+    const T9 = { a: 2, b: 2, c: 2, d: 3, e: 3, f: 3, g: 4, h: 4, i: 4, j: 5, k: 5, l: 5, m: 6, n: 6, o: 6, p: 7, q: 7, r: 7, s: 7, t: 8, u: 8, v: 8, w: 9, x: 9, y: 9, z: 9 };
+    /* what can be typed into the field and still means a number */
+    const DIALISH = /^[\d+*#\s().\/-]+$/;
+    const TITLES = /(^|\s)(?:(?:prof|dr|dipl|mag|ing|med|rer|nat|phil|h\.\s?c)\.(?:-\p{L}+\.)?\s*)+/giu;
+
+    let remembered = [];
+
+    const str = value => (value === null || value === undefined ? '' : String(value));
+    const list = value => (Array.isArray(value) ? value : []);
+    const esc = value => str(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+
+    /* "Name" <sip:user@host;params> -> { user, host } */
+    function address(value) {
+        let text = str(value).trim();
+        const angled = text.match(/<([^<>]*)>/);
+        if (angled) text = angled[1].trim();
+        text = text.replace(/^(sips?|tel):/i, '');
+        const at = text.indexOf('@');
+        const user = (at >= 0 ? text.slice(0, at) : text).split(/[;?]/)[0].trim();
+        const host = at >= 0 ? text.slice(at + 1).split(/[;?>]/)[0].trim().toLowerCase() : '';
+        return { user, host };
+    }
+
+    function digits(value) {
+        return address(value).user.replace(/\D/g, '');
+    }
+
+    function line(value) {
+        const parts = address(value);
+        if (/\p{L}/u.test(parts.user)) return { letters: true, user: parts.user.toLowerCase(), host: parts.host };
+        let number = parts.user.replace(/[^\d+*#]/g, '');
+        let international = false;
+        if (number.startsWith('+')) {
+            international = true;
+            number = number.slice(1);
+        } else if (number.startsWith('00')) {
+            international = true;
+            number = number.slice(2);
+        }
+        return { letters: false, user: number.replace(/\+/g, ''), host: parts.host, international };
+    }
+
+    function nationalTail(national, international) {
+        if (national.international || !international.international) return false;
+        if (!/^0[1-9]/.test(national.user)) return false;
+        if (national.user.length < 7 || international.user.length < 7) return false;
+        const rest = national.user.slice(1);
+        const country = international.user.length - rest.length;
+        return country >= 1 && country <= 3 && international.user.endsWith(rest);
+    }
+
+    function sameNumber(a, b) {
+        const left = line(a);
+        const right = line(b);
+        if (!left.user || !right.user || left.letters !== right.letters) return false;
+        if (left.letters) return left.user === right.user && (!left.host || !right.host || left.host === right.host);
+        return left.user === right.user || nationalTail(left, right) || nationalTail(right, left);
+    }
+
+    /* A number as a person reads it: no scheme, and no host behind a plain number. */
+    function displayNumber(value) {
+        const parts = address(value);
+        if (!parts.host || (/^[\d+*#\s().-]+$/.test(parts.user) && parts.user)) return parts.user;
+        return parts.user + '@' + parts.host;
+    }
+
+    /* ---------- names ---------- */
+
+    function untitled(name) {
+        const full = str(name).trim();
+        const bare = full.replace(TITLES, '$1').trim();
+        return bare || full;
+    }
+
+    function initials(name) {
+        const words = untitled(name).split(/[\s_]+/)
+            .map(word => Array.from(word.replace(/[^\p{L}\p{N}]/gu, '')))
+            .filter(word => word.length);
+        if (!words.length || !words.some(word => word.some(char => /\p{L}/u.test(char)))) return '';
+        const first = words[0][0];
+        const second = words.length > 1 ? words[words.length - 1][0] : words[0][1] || '';
+        return (first + second).toUpperCase();
+    }
+
+    function firstName(name) {
+        return untitled(name).split(/\s+/)[0] || '';
+    }
+
+    /* ---------- people ---------- */
+
+    function contactName(contact) {
+        const name = str(contact.name).trim();
+        if (name) return name;
+        return [contact.first_name, contact.last_name].map(part => str(part).trim()).filter(Boolean).join(' ');
+    }
+
+    function favoriteEntries(favorites) {
+        return list(favorites)
+            .map(item => (typeof item === 'string' ? { target: item, label: '' } : { target: str(item && item.target).trim(), label: str(item && item.label).trim() }))
+            .filter(item => item.target);
+    }
+
+    function build(contacts, favorites) {
+        const entries = favoriteEntries(Array.isArray(favorites) ? favorites : []);
+        const rows = Array.isArray(contacts) ? contacts : list(contacts && contacts.contacts);
+        const people = [];
+        const keys = new Set();
+        const unique = base => {
+            let key = base;
+            for (let n = 2; keys.has(key); n++) key = base + '#' + n;
+            keys.add(key);
+            return key;
+        };
+        for (const contact of rows) {
+            if (!contact || typeof contact !== 'object') continue;
+            const nums = [];
+            for (const kind of ['mobile', 'phone']) {
+                const value = str(contact[kind]).trim();
+                if (value && !nums.some(num => num.value === value || sameNumber(num.value, value))) nums.push({ kind, value });
+            }
+            if (!nums.length) continue;
+            const name = contactName(contact) || displayNumber(nums[0].value);
+            const fav = entries.some(entry => nums.some(num => sameNumber(num.value, entry.target)));
+            people.push({ key: unique('c:' + name.toLowerCase() + ':' + line(nums[0].value).user), name, nums, fav, only: false });
+        }
+        for (const entry of entries) {
+            if (people.some(person => person.nums.some(num => num.value === entry.target || sameNumber(num.value, entry.target)))) continue;
+            people.push({
+                key: unique('f:' + entry.target.toLowerCase()),
+                name: entry.label || displayNumber(entry.target) || entry.target,
+                nums: [{ kind: 'phone', value: entry.target }],
+                fav: true,
+                only: true
+            });
+        }
+        return people;
+    }
+
+    function byNumber(people, value) {
+        const wanted = str(value).trim();
+        if (!wanted) return null;
+        let fallback = null;
+        for (const person of list(people)) {
+            const num = list(person && person.nums).find(item => str(item.value).trim().toLowerCase() === wanted.toLowerCase() || sameNumber(item.value, wanted));
+            if (!num) continue;
+            if (!person.only) return { person, num };
+            fallback = fallback || { person, num };
+        }
+        return fallback;
+    }
+
+    function favorites(people, stored) {
+        return favoriteEntries(stored).map(entry => {
+            const found = byNumber(people, entry.target);
+            const person = found ? found.person : null;
+            /* a label that only repeats the number gives way to the name of the person it belongs to */
+            const repeats = !entry.label || entry.label === entry.target || sameNumber(entry.label, entry.target);
+            const label = repeats ? (person && !person.only ? person.name : displayNumber(entry.target) || entry.target) : entry.label;
+            return { target: entry.target, label, person };
+        });
+    }
+
+    /* ---------- matching ---------- */
+
+    function t9Digit(char) {
+        const base = char.toLowerCase().replace(/ß/g, 's').normalize('NFD').replace(/[^a-z]/g, '');
+        return base ? String(T9[base[0]]) : '';
+    }
+
+    function mark(text, from, length) {
+        const value = str(text);
+        return esc(value.slice(0, from)) + '<mark>' + esc(value.slice(from, from + length)) + '</mark>' + esc(value.slice(from + length));
+    }
+
+    /* The first word whose T9 digits start with the typed ones: the range of its letters that were typed. */
+    function t9Range(name, typed) {
+        const words = /[^\s-]+/g;
+        let word;
+        while ((word = words.exec(name))) {
+            let got = '';
+            let index = word.index;
+            for (const char of word[0]) {
+                got += t9Digit(char);
+                index += char.length;
+                if (got.length >= typed.length) break;
+            }
+            if (got === typed) return { from: word.index, length: index - word.index };
+        }
+        return null;
+    }
+
+    /* Where the typed digits sit in the digits of a stored number: { at, length, prefix }. */
+    function digitHit(value, typed) {
+        const user = address(value).user;
+        if (/\p{L}/u.test(user)) return null;
+        const all = user.replace(/\D/g, '');
+        const skip = !user.trim().startsWith('+') && all.startsWith('00') ? 2 : 0;
+        const international = user.trim().startsWith('+') || skip === 2;
+        const direct = all.indexOf(typed);
+        if (direct === 0) return { at: 0, length: typed.length, prefix: true };
+        /* a national number typed with its leading 0 also finds the international spelling */
+        if (international && typed.startsWith('0')) {
+            const whole = typed.startsWith('00');
+            const rest = whole ? typed.slice(2) : typed.slice(1);
+            if (rest) {
+                for (const offset of whole ? [0] : [1, 2, 3]) {
+                    if (all.substr(skip + offset, rest.length) === rest) return { at: skip + offset, length: rest.length, prefix: true };
+                }
+            }
+        }
+        return direct > 0 ? { at: direct, length: typed.length, prefix: false } : null;
+    }
+
+    function markDigits(text, at, length) {
+        const value = str(text);
+        let seen = 0;
+        let from = -1;
+        let to = -1;
+        for (let i = 0; i < value.length; i++) {
+            if (!/\d/.test(value[i])) continue;
+            if (seen === at) from = i;
+            if (seen === at + length - 1) {
+                to = i;
+                break;
+            }
+            seen++;
+        }
+        return from >= 0 && to >= 0 ? mark(value, from, to - from + 1) : esc(value);
+    }
+
+    /* the stored number text without scheme and, for plain numbers, without host */
+    function shownValue(value) {
+        const text = str(value).trim().replace(/^sips?:/i, '');
+        return /^[\d+*#\s().-]+@/.test(text) ? text.slice(0, text.indexOf('@')) : text;
+    }
+
+    function matchDialish(person, query) {
+        if (/^\d+$/.test(query)) {
+            const range = t9Range(person.name, query);
+            if (range && person.nums[0]) {
+                return { score: 3, by: 't9', num: person.nums[0], html: { name: mark(person.name, range.from, range.length), sub: null } };
+            }
+        }
+        const typed = query.replace(/\D/g, '');
+        if (typed.length < 2) return null;
+        for (const num of person.nums) {
+            const hit = digitHit(num.value, typed);
+            if (!hit) continue;
+            return { score: hit.prefix ? 2 : 1, by: 'number', num, html: { name: esc(person.name), sub: markDigits(shownValue(num.value), hit.at, hit.length) } };
+        }
+        return null;
+    }
+
+    function matchText(person, query) {
+        const lower = query.toLowerCase();
+        const name = str(person.name);
+        const at = name.toLowerCase().indexOf(lower);
+        if (at >= 0 && person.nums[0]) {
+            return { score: at === 0 || name[at - 1] === ' ' ? 3 : 1, by: 'name', num: person.nums[0], html: { name: mark(name, at, query.length), sub: null } };
+        }
+        const wanted = lower.replace(/^sips?:/, '');
+        if (!wanted) return null;
+        const num = person.nums.find(item => shownValue(item.value).includes('@') && shownValue(item.value).toLowerCase().startsWith(wanted));
+        if (!num) return null;
+        return { score: 2, by: 'number', num, html: { name: esc(name), sub: mark(shownValue(num.value), 0, wanted.length) } };
+    }
+
+    function match(people, input) {
+        const query = str(input).trim();
+        if (!query) return [];
+        const dialish = DIALISH.test(query) && /[\d*#+]/.test(query);
+        const seen = new Set();
+        const hits = [];
+        for (const person of list(people)) {
+            if (!person || !Array.isArray(person.nums) || seen.has(person.key)) continue;
+            const hit = dialish ? matchDialish(person, query) : matchText(person, query);
+            if (!hit) continue;
+            seen.add(person.key);
+            hits.push({ person, num: hit.num, html: hit.html, score: hit.score + (person.fav ? 0.5 : 0), by: hit.by });
+        }
+        return hits.sort((a, b) => b.score - a.score).slice(0, MAX_MATCHES);
+    }
+
+    /* ---------- describing the other side ---------- */
+
+    function remember(contacts, stored) {
+        remembered = build(contacts, stored);
+        return remembered;
+    }
+
+    function knownPeople() {
+        return remembered;
+    }
+
+    function hueOf(name) {
+        const look = typeof window !== 'undefined' ? window.SipPhoneLook : null;
+        return look && typeof look.hue === 'function' ? look.hue(name) : 250;
+    }
+
+    function describe(remoteParty) {
+        const number = displayNumber(remoteParty);
+        const found = byNumber(remembered, remoteParty);
+        if (!found) return { known: false, name: number, number, kind: '', hue: 250, initials: '' };
+        const name = found.person.name;
+        return { known: true, name, number, kind: found.num.kind, hue: hueOf(name), initials: initials(name) };
+    }
+
+    /* ---------- calls ---------- */
+
+    function time(value) {
+        const at = value ? Date.parse(value) : NaN;
+        return Number.isFinite(at) ? at : NaN;
+    }
+
+    function callSeconds(call) {
+        const from = time(call && call.answered_at);
+        const to = time(call && call.ended_at);
+        return Number.isFinite(from) && Number.isFinite(to) ? Math.max(0, Math.round((to - from) / 1000)) : 0;
+    }
+
+    const two = value => String(value).padStart(2, '0');
+    const whole = seconds => Math.max(0, Math.floor(Number(seconds) || 0));
+
+    function duration(seconds) {
+        const total = whole(seconds);
+        const hours = Math.floor(total / 3600);
+        const minutes = Math.floor(total / 60) % 60;
+        return (hours ? hours + ':' + two(minutes) : String(minutes)) + ':' + two(total % 60);
+    }
+
+    function clock(seconds) {
+        const total = whole(seconds);
+        return two(Math.floor(total / 60)) + ':' + two(total % 60);
+    }
+
+    /* an unanswered incoming call that ended by a click here, not because the caller gave up */
+    const refusedHere = reason => reason === 'rejected' || reason === 'local_hangup';
+
+    /* a call that is still going on is not history yet */
+    const isOver = call => !!call.ended_at || !['ringing', 'connecting', 'active', 'ending'].includes(call.state);
+
+    function callKind(call) {
+        const inbound = call.direction === 'inbound';
+        if (call.answered_at) return inbound ? 'in' : 'out';
+        if (!inbound) return 'unreached';
+        return refusedHere(call.end_reason) ? 'declined' : 'missed';
+    }
+
+    function localised(language, format) {
+        try {
+            return format(language || undefined);
+        } catch (_) {
+            return format(undefined);
+        }
+    }
+
+    function dayHeading(at, now, language) {
+        if (!Number.isFinite(at)) return '';
+        const day = new Date(at);
+        const today = new Date(now);
+        const distance = Math.round((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
+            - Date.UTC(day.getFullYear(), day.getMonth(), day.getDate())) / 86400000);
+        if (distance === 0 || distance === 1) {
+            const text = localised(language, tag => new Intl.RelativeTimeFormat(tag, { numeric: 'auto' }).format(distance ? -1 : 0, 'day'));
+            return text.charAt(0).toLocaleUpperCase() + text.slice(1);
+        }
+        return localised(language, tag => day.toLocaleDateString(tag, { weekday: 'long', day: 'numeric', month: 'long' }));
+    }
+
+    function groupCalls(calls, people, options) {
+        const opts = options || {};
+        const now = Number.isFinite(Number(opts.now)) && opts.now ? Number(opts.now) : Date.now();
+        const query = str(opts.query).trim().toLowerCase();
+        const queryDigits = DIALISH.test(query) ? query.replace(/\D/g, '') : '';
+        const sorted = list(calls)
+            .filter(call => call && typeof call === 'object')
+            .filter(isOver)
+            .map((call, index) => ({ call, index, at: time(call.started_at) }))
+            .sort((a, b) => ((b.at || 0) - (a.at || 0)) || a.index - b.index);
+        const groups = [];
+        let group = null;
+        let dayKey = null;
+        for (const { call, at } of sorted) {
+            const kind = callKind(call);
+            if (opts.filter === 'missed' && kind !== 'missed') continue;
+            const found = byNumber(people, call.remote_party);
+            const person = found ? found.person : null;
+            const number = displayNumber(call.remote_party);
+            const name = person ? person.name : number;
+            if (query && !name.toLowerCase().includes(query) && !number.toLowerCase().includes(query)
+                && !(queryDigits && digits(call.remote_party).includes(queryDigits))) continue;
+            const key = Number.isFinite(at) ? new Date(at).toDateString() : '';
+            if (!group || key !== dayKey) {
+                dayKey = key;
+                group = { day: dayHeading(at, now, opts.lang), rows: [] };
+                groups.push(group);
+            }
+            const last = group.rows[group.rows.length - 1];
+            if (last && last.kind === kind && (str(last.call.remote_party) === str(call.remote_party) || sameNumber(last.call.remote_party, call.remote_party))) {
+                last.count++;
+                continue;
+            }
+            group.rows.push({
+                key: str(call.id) || str(call.remote_party) + ':' + str(call.started_at),
+                person,
+                name,
+                number,
+                kind,
+                seconds: callSeconds(call),
+                time: Number.isFinite(at) ? localised(opts.lang, tag => new Date(at).toLocaleTimeString(tag, { hour: '2-digit', minute: '2-digit' })) : '',
+                count: 1,
+                call
+            });
+        }
+        return groups;
+    }
+
+    window.SipPhonePeople = {
+        digits, sameNumber, build, byNumber, favorites, match, initials, firstName,
+        describe, remember, knownPeople, groupCalls, callKind, refusedHere, isOver, callSeconds, duration, clock
+    };
+})();
+
+;
+/* ui/js/desktop/core/sip-phone-look.js */
+/* SIP phone look (window.SipPhoneLook): icons, avatar, colours, theme reading, the aura renderer and the wash
+   behind a call. No bundle globals, so the module can be evaluated on its own. The shader, the fallback, the
+   level mapping and all timing constants are those of the approved design. */
+;(function () {
+    'use strict';
+
+    /* ---------- icons (24 grid, 1.75 stroke, round caps) ---------- */
+    const HANDSET = 'M6.6 3.5h2.2c.5 0 .9.3 1 .8l.9 3.600c.1.4 0 .8-.3 1l-1.900 1.6a14 14 0 0 0 5 5l1.600-1.9c.3-.3.7-.4 1-.3l3.600.9c.5.1.8.5.8 1v2.200c0 1.200-1 2.100-2.100 2.100C10.600 19.500 4.500 13.400 4.500 5.600c0-1.100.9-2.100 2.100-2.100z';
+    const dots = (list) => list.map(([x, y]) => '<circle class="sip-d" cx="' + x + '" cy="' + y + '" r="1.6"/>').join('');
+    const ICONS = {
+      phone: '<path d="' + HANDSET + '"/>',
+      hang: '<path d="M3.2 14.800c-.6-.6-.7-1.6-.2-2.300C5.200 9.800 8.4 8.3 12 8.300s6.800 1.5 9 4.2c.5.7.4 1.7-.2 2.300l-1.4 1.400c-.5.5-1.200.5-1.8.2l-2.300-1.600c-.4-.3-.6-.7-.6-1.2v-1.900a10.600 10.600 0 0 0-5.4 0v1.900c0 .5-.2.9-.6 1.200l-2.3 1.6c-.6.3-1.3.3-1.8-.2z"/>',
+      phoneoff: '<path d="' + HANDSET + '"/><path d="M20 4 4 20"/>',
+      star: '<path d="m12 3.800 2.500 5.100 5.600.8-4.050 3.950.95 5.550-5-2.650-5 2.650.95-5.550L3.9 9.700l5.600-.8z"/>',
+      back: '<path d="M9 5.5h9.500a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9L2.800 12z"/><path d="m11.500 9.500 5 5m0-5-5 5"/>',
+      search: '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
+      gear: '<circle cx="12" cy="12" r="3"/><path d="M10.300 3.400h3.400l.5 2.300 1.6.9 2.200-.7 1.7 3-1.7 1.600v1.900l1.7 1.600-1.7 3-2.2-.7-1.6.9-.5 2.300h-3.4l-.5-2.300-1.6-.9-2.2.7-1.7-3L6 12.400v-1.900L4.300 8.9 6 5.900l2.2.7 1.6-.9z"/>',
+      grid: dots([[6, 6], [12, 6], [18, 6], [6, 12], [12, 12], [18, 12], [6, 18], [12, 18], [18, 18]]),
+      dots: dots([[6, 4], [12, 4], [18, 4], [6, 9.5], [12, 9.5], [18, 9.5], [6, 15], [12, 15], [18, 15], [12, 20.5]]),
+      clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',
+      users: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.800 19.500c.6-3.200 3.100-5 6.200-5s5.600 1.800 6.200 5"/><path d="M15.500 5.300a3.500 3.500 0 0 1 0 6.400M17.500 14.900c2 .7 3.3 2.300 3.700 4.600"/>',
+      mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>',
+      micoff: '<path d="M9 9v2a3 3 0 0 0 4.800 2.400M15 10.500V6a3 3 0 0 0-5.800-1.100M5.500 11.500a6.500 6.500 0 0 0 10.300 5.300M18.500 11.500c0 .8-.1 1.500-.4 2.200M12 18v3M4 4l16 16"/>',
+      vol: '<path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/><path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',
+      head: '<path d="M4 17v-5a8 8 0 0 1 16 0v5"/><rect x="4" y="14" width="4" height="6" rx="1.500"/><rect x="16" y="14" width="4" height="6" rx="1.500"/>',
+      copy: '<rect x="8.500" y="8.500" width="11" height="11" rx="2.500"/><path d="M15.500 8.500V6.500a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
+      more: dots([[5.5, 12], [12, 12], [18.5, 12]]),
+      in: '<path d="M17 7 7.500 16.500M7 9v8h8"/>',
+      out: '<path d="M7 17 16.500 7.500M9 7h8v8"/>',
+      miss: '<path d="m4.500 7 7.500 7.500L19.500 7M5 13V6.500h6.500"/>',
+      x: '<path d="M6 6l12 12M18 6 6 18"/>',
+      plus: '<path d="M12 5.500v13M5.500 12h13"/>',
+      check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
+      ext: '<path d="M14 5h5v5M19 5l-8 8M17 14v4a1.500 1.500 0 0 1-1.500 1.500H6A1.500 1.500 0 0 1 4.500 18V8.500A1.500 1.500 0 0 1 6 7h4"/>',
+      play: '<path d="M8 5.500v13l10.500-6.5z"/>',
+      chevron: '<path d="m7 10 5 5 5-5"/>',
+      voloff: '<path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/><path d="m16 9.500 5 5m0-5-5 5"/>',
+      belloff: '<path d="M8.500 5a5.500 5.500 0 0 1 9 4.300c0 2.200.4 3.700 1 4.700M6.700 8.200c-.1.4-.2.700-.2 1.100 0 4-1.500 5.500-2 6.200h12M10 19a2 2 0 0 0 4 0M4 4l16 16"/>',
+      min: '<path d="M6 12h12"/>',
+      max: '<rect x="6" y="6" width="12" height="12" rx="2"/>'
+    };
+
+    function icon(name, cls) {
+        return '<svg class="sip-i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
+    }
+
+    /* ---------- avatar ---------- */
+    /* Twelve hues evenly round the circle, leaving out the accent zone which is the own voice; picked by a salted hash. */
+    const HUE_SET = [8, 36, 65, 93, 121, 149, 177, 205, 233, 283, 311, 339];
+
+    function hue(name) {
+        let h = 23810;
+        for (const ch of String(name || '')) h = (Math.imul(h, 31) + ch.codePointAt(0)) >>> 0;
+        return HUE_SET[(((h >>> 7) ^ h) >>> 0) % 12];
+    }
+
+    const esc = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+
+    function avatar(party, cls) {
+        const extra = cls ? ' ' + cls : '';
+        if (!party || !party.initials) return '<span class="sip-av is-unknown' + extra + '" aria-hidden="true">' + icon('users') + '</span>';
+        const h = Number.isFinite(Number(party.hue)) ? Number(party.hue) : 250;
+        return '<span class="sip-av' + extra + '" style="--h:' + h + '" aria-hidden="true">' + esc(party.initials) + '</span>';
+    }
+
+    /* ---------- colour ---------- */
+    function oklchRgb(L, C, h) {
+        const a = C * Math.cos(h * Math.PI / 180), b = C * Math.sin(h * Math.PI / 180);
+        const l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.291485548 * b) ** 3;
+        const lin = [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s];
+        return lin.map((x) => { x = Math.max(0, Math.min(1, x)); return x <= .0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - .055; });
+    }
+
+    const linear = x => (x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+
+    /* sRGB 0..1 -> { L, C, h } in OKLCH */
+    function rgbOklch(rgb) {
+        const r = linear(rgb[0]), g = linear(rgb[1]), b = linear(rgb[2]);
+        const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b);
+        const m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b);
+        const s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+        const L = .2104542553 * l + .793617785 * m - .0040720468 * s;
+        const a = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s;
+        const bb = .0259040371 * l + .7827717662 * m - .808675766 * s;
+        return { L, C: Math.hypot(a, bb), h: (Math.atan2(bb, a) * 180 / Math.PI + 360) % 360 };
+    }
+
+    const ACCENT_HUE = 258;
+    const NEUTRAL_CHROMA = .04;
+    const signed = degrees => ((degrees + 540) % 360) - 180;
+
+    /* The other side's aura colour. A hue close to the own accent would melt both halves into one, so it is pushed away. */
+    function auraHue(h, accentHue) {
+        const accent = Number.isFinite(accentHue) ? accentHue : ACCENT_HUE;
+        const d = signed(h - accent);
+        return Math.abs(d) >= 62 ? h : (accent + (d < 0 ? -62 : 62) + 360) % 360;
+    }
+
+    /* an accent without colour cannot collide with anybody's hue */
+    const neutral = theme => !!theme && theme.accentChroma < NEUTRAL_CHROMA;
+    const otherHue = (h, theme) => (neutral(theme) ? h : auraHue(h, theme ? theme.accentHue : ACCENT_HUE));
+    const yellowish = h => h > 60 && h < 130;
+
+    function theirs(h, theme) {
+        const light = !!(theme && theme.light);
+        return oklchRgb(light ? (yellowish(h) ? .76 : .68) : (yellowish(h) ? .82 : .73), light ? .18 : .175, otherHue(h, theme));
+    }
+
+    /* The colour where both halves melt: half way round the hue circle, at full chroma, never grey. */
+    function middle(h, theme) {
+        const light = !!(theme && theme.light);
+        if (neutral(theme)) return oklchRgb(light ? .66 : .72, .09, h);
+        const accent = theme && Number.isFinite(theme.accentHue) ? theme.accentHue : ACCENT_HUE;
+        const d = signed(otherHue(h, theme) - accent);
+        return oklchRgb(light ? .66 : .69, .17, (accent + d / 2 + 360) % 360);
+    }
+
+    function ownColour(light, accent) {
+        if (accent.C < NEUTRAL_CHROMA) return oklchRgb(light ? .5 : .84, .016, ACCENT_HUE);
+        return oklchRgb(light ? .6 : .68, Math.max(.12, Math.min(.19, accent.C)), accent.h);
+    }
+
+    /* ---------- theme ---------- */
+
+    let parser = null;
+
+    /* any computed CSS colour -> sRGB 0..1, or null */
+    function parseColour(value) {
+        const text = String(value || '').trim();
+        let match = text.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i);
+        if (match) return [1, 2, 3].map(i => Math.max(0, Math.min(1, Number(match[i]) / 255)));
+        match = text.match(/^color\(\s*srgb\s+([\d.eE+-]+%?)\s+([\d.eE+-]+%?)\s+([\d.eE+-]+%?)/i);
+        if (match) return [1, 2, 3].map(i => Math.max(0, Math.min(1, parseFloat(match[i]) / (match[i].endsWith('%') ? 100 : 1))));
+        match = text.match(/^#([\da-f]{6})/i);
+        if (match) return [0, 2, 4].map(i => parseInt(match[1].slice(i, i + 2), 16) / 255);
+        if (!text) return null;
+        /* oklab(), oklch(), lab() and friends: let a canvas convert them */
+        if (!parser) {
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 1;
+            parser = canvas.getContext('2d', { willReadFrequently: true });
+        }
+        if (!parser) return null;
+        parser.fillStyle = '#000';
+        parser.fillStyle = text;
+        parser.clearRect(0, 0, 1, 1);
+        parser.fillRect(0, 0, 1, 1);
+        const data = parser.getImageData(0, 0, 1, 1).data;
+        return data[3] ? [data[0] / 255, data[1] / 255, data[2] / 255] : null;
+    }
+
+    function readColour(host, css) {
+        const probe = document.createElement('span');
+        probe.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;visibility:hidden;transition:none';
+        probe.style.color = css;
+        host.appendChild(probe);
+        const value = getComputedStyle(probe).color;
+        probe.remove();
+        return parseColour(value);
+    }
+
+    function bodyKey() {
+        const data = document.body.dataset || {};
+        const style = document.body.getAttribute ? document.body.getAttribute('style') : '';
+        return [data.theme, data.scheme, data.fruityMode, data.accent, style].join('|');
+    }
+
+    let cache = new Map();
+    let cacheTimer = false;
+
+    function expireCache() {
+        if (cacheTimer) return;
+        cacheTimer = true;
+        const clear = () => { cacheTimer = false; cache = new Map(); };
+        if (typeof requestAnimationFrame === 'function' && !document.hidden) requestAnimationFrame(clear);
+        else setTimeout(clear, 16);
+    }
+
+    function theme(el) {
+        const host = el && el.isConnected ? el : document.body;
+        const key = bodyKey();
+        let found = cache.get(host);
+        if (!found || found.key !== key) {
+            const canvas = readColour(host, 'var(--vd-mat-canvas-color, #171a21)') || [23 / 255, 26 / 255, 33 / 255];
+            const accentRgb = readColour(host, 'var(--vd-accent, #5b9dff)') || [91 / 255, 157 / 255, 1];
+            const accent = rgbOklch(accentRgb);
+            const luminance = .2126 * linear(canvas[0]) + .7152 * linear(canvas[1]) + .0722 * linear(canvas[2]);
+            /* perceived lightness (CIE L*), 0..1 */
+            const lightness = luminance <= .008856 ? luminance * 9.033 : 1.16 * Math.cbrt(luminance) - .16;
+            const light = lightness >= .5;
+            found = {
+                key,
+                value: {
+                    light,
+                    ground: canvas.map(v => Math.round(v * 255)),
+                    mine: ownColour(light, accent),
+                    accentHue: accent.h,
+                    accentChroma: accent.C
+                }
+            };
+            cache.set(host, found);
+            expireCache();
+        }
+        if (el && el.dataset) {
+            const flag = found.value.light ? 'true' : 'false';
+            if (el.dataset.sipLight !== flag) el.dataset.sipLight = flag;
+        }
+        return found.value;
+    }
+
+    const themeListeners = new Set();
+    let themeObserver = null;
+
+    function watchTheme(fn) {
+        if (typeof fn !== 'function') return function () {};
+        themeListeners.add(fn);
+        if (!themeObserver && typeof MutationObserver === 'function') {
+            themeObserver = new MutationObserver(() => {
+                cache = new Map();
+                themeListeners.forEach(listener => {
+                    try { listener(); } catch (_) {}
+                });
+            });
+            themeObserver.observe(document.body, { attributes: true, attributeFilter: ['data-theme', 'data-scheme', 'data-fruity-mode', 'data-accent', 'style'] });
+        }
+        return function () {
+            themeListeners.delete(fn);
+            if (!themeListeners.size && themeObserver) {
+                themeObserver.disconnect();
+                themeObserver = null;
+            }
+        };
+    }
+
+    /* ---------- the soft wash behind a call, drawn with dither so that it has no bands and no visible end ---------- */
+    function paintWash(canvas, themeValue, h) {
+        if (!canvas || !themeValue) return;
+        const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(canvas.clientWidth * dpr), height = Math.round(canvas.clientHeight * dpr);
+        const light = !!themeValue.light, ground = themeValue.ground;
+        const id = [w, height, h, light, ground.join()].join('|');
+        if (!w || !height || canvas.dataset.id === id) return;
+        const g = canvas.getContext('2d');
+        if (!g) return;
+        canvas.dataset.id = id;
+        canvas.width = w;
+        canvas.height = height;
+        const tint = oklchRgb(light ? .72 : .52, light ? .12 : .14, h).map(v => v * 255);
+        const img = g.createImageData(w, height), d = img.data, end = height * .64;
+        for (let y = 0; y < height; y++) {
+            const u = Math.min(1, y / end), k = .12 * (1 - u * u * (3 - 2 * u));
+            const row = [0, 1, 2].map((i) => ground[i] + (tint[i] - ground[i]) * k);
+            for (let x = 0; x < w; x++) {
+                /* interleaved gradient noise: one threshold per pixel, so neighbours differ by one step at most */
+                let n = .06711056 * x + .00583715 * y;
+                n = (52.9829189 * (n - Math.floor(n))) % 1;
+                const at = (y * w + x) * 4;
+                d[at] = Math.floor(row[0] + n);
+                d[at + 1] = Math.floor(row[1] + n);
+                d[at + 2] = Math.floor(row[2] + n);
+                d[at + 3] = 255;
+            }
+        }
+        g.putImageData(img, 0, 0);
+    }
+
+    /* ---------- motion and levels ---------- */
+    function calmMotion() {
+        const body = typeof document !== 'undefined' ? document.body : null;
+        if (body && body.dataset && body.dataset.animations === 'false') return true;
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    /* never 0 while ringing: the filaments must not jump back between two rings */
+    function ringPhase(seconds, period) {
+        const x = (seconds % period) / 1.8;
+        return x < 1 ? Math.max(.001, x) : .0001;
+    }
+
+    /* reduced motion: a ring tone swells and fades in place */
+    function swell(seconds, period) {
+        const x = (seconds % period) / 1.8;
+        return .14 + (x < 1 ? .22 * Math.sin(Math.PI * x) ** 2 : 0);
+    }
+
+    const mapLevel = (x) => Math.pow(Math.max(0, Math.min(1, x * 3.2)), .75);
+    const smooth = (cur, target, dt) => cur + (target - cur) * (1 - Math.exp(-dt / (target > cur ? .06 : .26)));
+
+    /* ---------- aura renderer ---------- */
+    /* All distances are CSS pixels around the portrait centre, so the canvas may have any shape.
+       uR = portrait radius, uK = size factor of the corona (1 = 144 px portrait), x = distance beyond the portrait edge in
+       design pixels. uMax = radius at which ring-tone light has ended, uFloor = distance below the centre at which all light
+       has ended (16 px above the caller's name). */
+    const FRAG = `precision highp float;
+uniform vec2 uRes, uCen; uniform float uDpr, uR, uK, uTime, uTheirs, uMine, uRing, uMuted, uLight, uFade, uMax, uFloor;
+uniform vec3 uTheirCol, uMineCol, uMidCol;
+float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float bell(float x){return exp(-x*x);}
+void main(){
+ vec2 f=gl_FragCoord.xy; vec2 q=(f-uCen)/uDpr; float r=length(q); vec2 d=q/max(r,1e-3);
+ float x=(r-uR)/uK; float px=max(x,0.); float t=uTime;
+ float th=atan(d.y,d.x+1e-6);
+ float mine=uMine*(1.-uMuted);
+ /* colour follows the position, not the direction: a wide, curved, slowly moving transition */
+ float yy=q.y/(uR*1.45)+.26*sin(q.x/uR*1.5+t*.41)+.12*sin(q.x/uR*2.7-t*.33);
+ float up=smoothstep(-.95,.95,yy);                          // 1 = their half, 0 = own half
+ vec3 col=up<.5?mix(uMineCol,uMidCol,smoothstep(0.,.5,up)):mix(uMidCol,uTheirCol,smoothstep(.5,1.,up));
+ float alive=1.-uMuted*(1.-smoothstep(.30,.72,up));         // muted: the own half goes out
+ /* the reach follows the voice of the side the light is on */
+ float side=smoothstep(-.9,.9,d.y);
+ float lvl=mix(mine,uTheirs,side);
+ float reach=(13.+108.*lvl)*(1.-.15*smoothstep(.2,1.,-d.y));
+ /* downwards the voice stays short of the name: the reach is squeezed smoothly, nothing gets cut off */
+ float room=max(12.,(uFloor-uR-20.)/uK);
+ float squeezed=-log(exp(-.09*reach)+exp(-.09*room))/.09+1.;
+ reach=mix(reach,min(reach,squeezed),smoothstep(-.1,.75,-d.y));
+ float inner=smoothstep(-9.,-1.,x);
+ float a=0., hi=0., rim=0.;
+ float wave=0.;
+ /* Silk: three ribbons lie around the portrait. A ribbon is a pair of smooth closed curves with fine threads stretched
+    between them. Where the two curves cross, the ribbon turns over and its threads gather into a bright fold. */
+ float calm=uRing>0.?.62:1.;                                // while it rings the fronts speak, the silk steps back
+ float wd=max(.62,.95/(uK*uDpr));                           // thread width: a hair, never thinner than the pixels can carry
+ float N=floor(mix(3.,11.,smoothstep(.25,.9,uK)));
+ float sum=0.; vec3 cs=vec3(0.);
+ for(int i=0;i<3;i++){ float k=float(i); float dir=i==1?-1.:1.; float ph=k*2.25;
+  float a1=2.*th+ph+dir*t*.46, a2=3.*th-ph*1.3-dir*t*.61, a3=th+ph*1.9+t*.29;
+  float b1=2.*th+ph+2.1+dir*t*.33, b2=3.*th+ph*.8+dir*t*.52, b3=th-ph*1.1-t*.37;
+  float A=.52*sin(a1)+.30*sin(a2)+.26*sin(a3), dA=1.04*cos(a1)+.90*cos(a2)+.26*cos(a3);
+  float B=.50*sin(b1)+.32*sin(b2)+.28*sin(b3), dB=1.00*cos(b1)+.96*cos(b2)+.28*cos(b3);
+  float rA=3.+reach*(.30+.05*k+.25*A), rB=4.+reach*(.60+.06*k+.31*B);
+  float w0=rB-rA, w=abs(w0)<.5?(w0<0.?-.5:.5):w0;
+  float s=(x-rA)/w, sc=clamp(s,0.,1.);
+  float slope=reach*mix(.25*dA,.31*dB,sc)/max(px+uR/uK,1.);
+  float lean=1./sqrt(1.+slope*slope);                       // radial distance to true distance, so threads keep their width
+  float gap=abs(w)/N*lean;
+  float near=abs(x-rA-w0*clamp(floor(s*N+.5),0.,N)/N)*lean;   // measured from the true curve, so nothing jumps inside a fold
+  float thread=bell(near/wd)*min(3.4,max(1.,1.3*wd/gap));
+  float sh=.5+.5*sin(2.*th+ph*2.3-dir*t*.38+sc*2.6);        // light wanders along the cloth
+  float edgeLit=.55+.75*pow(sc,3.)+.35*pow(1.-sc,6.);
+  float on=mix(.16,1.25,sh*sh*sh)*edgeLit;
+  float cloth=smoothstep(-.02,.10,s)*(1.-smoothstep(.90,1.02,s))*(.05+.17*sh*sh)*smoothstep(0.,4.,abs(w));
+  float aura=bell((x-mix(rA,rB,.6))/(abs(w)*.55+reach*.13+4.))*(.05+.09*lvl)*(.5+.5*sh);
+  float line=thread*on*(.34+.62*lvl);
+  float part=(line+cloth*(.55+.8*lvl)+aura)*(1.-.10*k);
+  vec3 dye=i==1?mix(col,uMidCol,.30):i==2?mix(col,uLight>.5?col*col:vec3(1.),.14):col;
+  sum+=part; cs+=dye*part; hi+=line*line*(.35+.65*lvl); rim+=line*.12;
+ }
+ float grain=noise(vec3(d*1.7,px*.012-t*.42));
+ float halo=exp(-px/(5.+reach*.30));
+ float body=1.-smoothstep(-reach*.25,reach*.92+8.,px); body*=body;
+ float mist=halo*(.24+.30*lvl)+body*(.06+.24*lvl)*(.6+.8*grain);
+ sum=sum*calm+mist*(uRing>0.?.8:1.); cs=cs*calm+col*mist*(uRing>0.?.8:1.);
+ col=cs/max(sum,1e-4);
+ a=(1.-exp(-sum*(uLight>.5?1.6:1.95)))*inner;
+ hi=hi*calm*1.05+halo*halo*halo*.26*lvl;
+ a*=alive;
+ /* ring-tone fronts: they set out close together and spread apart, growing thinner and fainter */
+ if(uRing>0.){
+  a*=1.-smoothstep(uMax-26.,uMax,r);
+  float span=uMax-uR-5.;
+  /* every front is a loose bundle of five threads which fans out on its way */
+  for(int i=0;i<3;i++){ float k=float(i); float p=uRing*1.4-k*.2; if(p<=0.||p>=1.) continue;
+   float grow=(.30+1.05*p)*uK;
+   float rad=uR+4.+span*pow(p,1.45);
+   float in1=rad+(3.0*sin(3.*th+k*2.1+p*2.6)+2.2*sin(2.*th-k*1.3-p*1.9))*grow;
+   float out1=rad+(3.+15.*p)*uK+(3.2*sin(3.*th+k*2.1+1.7+p*3.1)+2.6*sin(2.*th+k*1.9+p*2.4))*grow;
+   float w0=out1-in1, w=abs(w0)<.4?(w0<0.?-.4:.4):w0;
+   float s=(r-in1)/w, sc=clamp(s,0.,1.);
+   float near=abs(r-in1-w0*clamp(floor(s*4.+.5),0.,4.)*.25);
+   float wd=max(mix(1.05,.62,p),.85/uDpr);
+   float dense=min(2.6,max(1.,1.3*wd/(abs(w)*.25)));
+   float lit=.40+.60*pow(.5+.5*sin(2.*th+k*2.4+p*3.6+sc*1.4),2.);
+   float fade=pow(1.-p,1.05)*(1.-.12*k)*smoothstep(0.,.16,p);
+   wave+=(bell(near/wd)*dense*lit*.78+bell((r-rad-w*.5)/(abs(w)*.6+5.))*.16)*fade;
+  }
+  wave=min(wave*1.3*(1.-smoothstep(uMax-10.,uMax,r))*inner,1.);
+ }
+ /* never reach a canvas edge, never reach the name */
+ vec2 e=min(f,uRes-f)/uDpr;
+ float edge=smoothstep(0.,28.*uK+8.,e.x)*smoothstep(0.,28.*uK+8.,e.y)*(1.-smoothstep(92.,146.,x))*smoothstep(-uFloor,-uFloor+26.,q.y);
+ vec3 c;
+ if(uLight>.5){
+  /* watercolour: clean pigment, a little denser where the wash dries at its rim */
+  float pig=clamp(a*.86+rim*alive*inner,0.,.94);
+  vec3 deep=col*col*.40+col*.58;
+  vec3 tint=mix(col,deep,clamp(rim*3.+hi*.6,0.,1.));
+  float wa=wave*.9;
+  c=tint*pig+uTheirCol*uTheirCol*.25*wa*(1.-pig)+uTheirCol*.75*wa*(1.-pig); a=pig+wa*(1.-pig);
+ } else {
+  vec3 tint=mix(col,vec3(1.),clamp(hi*.42,0.,.62));
+  c=tint*a; c+=mix(uTheirCol,vec3(1.),.2)*wave*(1.-a); a=a+wave*(1.-a);
+ }
+ float m=edge*uFade; a*=m; c*=m;
+ /* independent noise for colour and coverage, so that it survives the composition with the ground */
+ if(a>.001){ float n1=hash(vec3(f,1.))-.5, n2=hash(vec3(f.yx,7.))-.5; a=clamp(a+n1/255.,0.,1.); c=max(c+n2/255.,0.); }
+ gl_FragColor=vec4(min(c,vec3(a)),a);
+}`;
+
+    const UNIFORMS = ['uRes', 'uCen', 'uDpr', 'uR', 'uK', 'uTime', 'uTheirs', 'uMine', 'uRing', 'uMuted', 'uLight', 'uFade', 'uMax', 'uFloor', 'uTheirCol', 'uMineCol', 'uMidCol'];
+    const FAR = 9999;
+    const SILVER = [.7, .72, .76];
+
+    const loseContext = gl => {
+        const ext = gl.getExtension('WEBGL_lose_context');
+        if (ext) ext.loseContext();
+    };
+
+    /* A linked program with one full-screen triangle, or null: the caller then draws the fallback. */
+    function setUp(gl) {
+        const shader = (type, source) => {
+            const s = gl.createShader(type);
+            gl.shaderSource(s, source);
+            gl.compileShader(s);
+            return s;
+        };
+        const prog = gl.createProgram();
+        gl.attachShader(prog, shader(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
+        gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG));
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+        gl.useProgram(prog);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(prog, 'a');
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+        const uniforms = {};
+        for (const name of UNIFORMS) uniforms[name] = gl.getUniformLocation(prog, name);
+        return uniforms;
+    }
+
+    class Aura {
+        /* opts.name: element (or a function returning it) the light must stay above; opts.max: fixed end radius of
+           ring light beyond the portrait; opts.scale: supersampling of small auras. */
+        constructor(box, opts) {
+            this.box = box;
+            this.opts = opts || {};
+            this.gl = null;
+            this.fb = null;
+            this.dead = false;
+            this.canvas = document.createElement('canvas');
+            this.canvas.setAttribute('aria-hidden', 'true');
+            box.insertBefore(this.canvas, box.firstChild);
+            let gl = null;
+            try {
+                gl = this.canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: false, antialias: false });
+            } catch (_) {
+                gl = null;
+            }
+            if (!gl) return;
+            const uniforms = setUp(gl);
+            if (!uniforms) {
+                loseContext(gl);
+                return;
+            }
+            this.u = uniforms;
+            this.gl = gl;
+            /* a lost context is not waited for: the soft fallback takes over */
+            this.onLost = () => { this.gl = null; };
+            this.canvas.addEventListener('webglcontextlost', this.onLost);
+        }
+
+        nameElement() {
+            const name = this.opts.name;
+            return typeof name === 'function' ? name() : name || null;
+        }
+
+        /* Where the portrait sits inside the canvas, in CSS pixels, and how far the light may go. */
+        geometry(ringing) {
+            const portrait = this.box.querySelector('.sip-av');
+            if (!portrait) return null;
+            const c = this.canvas.getBoundingClientRect(), a = portrait.getBoundingClientRect();
+            const R = a.width / 2, x = a.left + R - c.left, y = a.top + R - c.top;
+            let floor = FAR;
+            const name = this.nameElement();
+            if (name) {
+                const n = name.getBoundingClientRect(), d = n.top - 16 - (a.top + R);
+                if (d > R * .9) floor = d;
+            }
+            const max = !ringing ? FAR : this.opts.max ? R + this.opts.max : Math.min(floor, R + 100);
+            return { w: c.width, h: c.height, x, y, R, K: Math.max(.14, Math.min(1.1, R / 72)), floor, max };
+        }
+
+        /* Without WebGL: a blurred two-colour halo whose size follows the voices, and three soft ring fronts. */
+        fallback(o) {
+            const a = this.box.querySelector('.sip-av');
+            if (!a) return;
+            if (!this.fb) {
+                this.fb = document.createElement('div');
+                this.fb.className = 'sip-fb';
+                this.fb.setAttribute('aria-hidden', 'true');
+                this.fb.innerHTML = '<i></i><b></b><b></b><b></b>';
+                this.box.insertBefore(this.fb, this.box.firstChild);
+                this.canvas.style.display = 'none';
+            }
+            const R = a.offsetWidth / 2, K = Math.max(.14, Math.min(1.1, R / 72));
+            const name = this.nameElement();
+            let floor = FAR;
+            if (name) {
+                const d = name.getBoundingClientRect().top - 16 - (a.getBoundingClientRect().top + R);
+                if (d > R * .9) floor = d;
+            }
+            const theirsLevel = Number(o.theirs) || 0, mineLevel = Number(o.mine) || 0, muted = Number(o.muted) || 0;
+            const max = this.opts.max ? R + this.opts.max : Math.min(floor, R + 100);
+            const size = 2 * Math.min(o.ringing ? max - 8 : floor + 8, R + (o.ringing ? 40 : 30 + 70 * Math.max(theirsLevel, mineLevel * (1 - muted))) * K);
+            const rgb = (c, al) => 'rgba(' + (c || SILVER).map((v) => Math.round(v * 255)).join(',') + ',' + al.toFixed(3) + ')';
+            const top = rgb(o.theirCol, .35 + .6 * theirsLevel), mid = rgb(o.midCol, .3), bot = rgb(o.mineCol, (.35 + .6 * mineLevel) * (1 - muted));
+            this.fb.style.opacity = o.fade === undefined ? 1 : o.fade;
+            const halo = this.fb.firstChild;
+            Object.assign(halo.style, { width: size + 'px', height: size + 'px', background: 'conic-gradient(' + top + ', ' + top + ' 45deg, ' + mid + ' 92deg, ' + bot + ' 140deg, ' + bot + ' 220deg, ' + mid + ' 268deg, ' + top + ' 315deg)' });
+            Array.from(this.fb.querySelectorAll('b')).forEach((ring, i) => {
+                const p = o.ring * 1.4 - i * .2;
+                if (!o.ring || p <= 0 || p >= 1) { ring.style.opacity = 0; return; }
+                const d = 2 * (R + 4 + (max - R - 5) * p ** 1.65);
+                Object.assign(ring.style, { width: d + 'px', height: d + 'px', opacity: ((1 - p) ** 1.1 * (1 - .18 * i) * Math.min(1, p / .22)).toFixed(3), borderWidth: (3.4 - 2.2 * p) + 'px', borderColor: rgb(o.theirCol, .85), borderRadius: (49 + i) + '% ' + (51 - i) + '% 50% 50% / 50% ' + (49 + i) + '% ' + (51 - i) + '% 50%' });
+            });
+        }
+
+        draw(o) {
+            if (this.dead || !o) return;
+            if (!this.gl) {
+                this.fallback(o);
+                return;
+            }
+            const gl = this.gl, g = this.geometry(o.ringing);
+            if (!g || !g.w || !g.R) return;
+            const dpr = Math.min(2, window.devicePixelRatio || 1) * (this.opts.scale || 1), w = Math.round(g.w * dpr), h = Math.round(g.h * dpr);
+            if (this.canvas.width !== w || this.canvas.height !== h) {
+                this.canvas.width = w;
+                this.canvas.height = h;
+            }
+            gl.viewport(0, 0, w, h);
+            const u = this.u;
+            gl.uniform2f(u.uRes, w, h); gl.uniform2f(u.uCen, g.x * dpr, h - g.y * dpr); gl.uniform1f(u.uDpr, dpr); gl.uniform1f(u.uR, g.R); gl.uniform1f(u.uK, g.K);
+            gl.uniform1f(u.uTime, o.time || 0); gl.uniform1f(u.uTheirs, o.theirs || 0); gl.uniform1f(u.uMine, o.mine || 0);
+            gl.uniform1f(u.uRing, o.ring || 0); gl.uniform1f(u.uMuted, o.muted || 0); gl.uniform1f(u.uLight, o.light ? 1 : 0); gl.uniform1f(u.uFade, o.fade === undefined ? 1 : o.fade);
+            gl.uniform1f(u.uMax, g.max); gl.uniform1f(u.uFloor, g.floor);
+            gl.uniform3fv(u.uTheirCol, o.theirCol || SILVER); gl.uniform3fv(u.uMineCol, o.mineCol || SILVER); gl.uniform3fv(u.uMidCol, o.midCol || SILVER);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+        }
+
+        destroy() {
+            if (this.dead) return;
+            this.dead = true;
+            if (this.onLost) this.canvas.removeEventListener('webglcontextlost', this.onLost);
+            if (this.gl) loseContext(this.gl);
+            this.gl = null;
+            this.canvas.remove();
+            if (this.fb) this.fb.remove();
+            this.fb = null;
+        }
+    }
+
+    window.SipPhoneLook = {
+        icon, avatar, hue, auraHue, oklchRgb, theme, watchTheme, theirs, middle, paintWash,
+        calmMotion, ringPhase, swell, mapLevel, smooth, Aura
+    };
+})();
+
+;
+/* ui/js/desktop/core/sip-phone-chrome.js */
+    /* SIP phone outside its window: the incoming-call card on the desktop and the running-call pill in the taskbar.
+       A fragment of the main bundle; sip-phone-runtime.js calls showSIPPhoneIncomingNotice,
+       removeSIPPhoneIncomingNotice and renderSIPPhoneShellChrome. */
+    const sipPhoneChrome = {
+        card: null,
+        pill: null,
+        frame: 0,
+        last: 0,
+        lastPillDraw: 0,
+        drift: 0,
+        unwatch: null,
+        contactsRequested: false
+    };
+
+    function sipPhoneChromeAction(run) {
+        return Promise.resolve().then(run).catch(error => {
+            showDesktopNotification({ title: sipPhoneText('app_name', 'Phone'), message: error.message });
+        });
+    }
+
+    /* who the other side is: name, the line below it and the portrait */
+    function sipPhoneChromeParty(remoteParty) {
+        const people = window.SipPhonePeople;
+        const described = people.describe(remoteParty);
+        const number = described.number;
+        const party = described.known && described.initials ? { hue: described.hue, initials: described.initials } : null;
+        let detail = '';
+        if (described.known) {
+            const kind = described.kind === 'mobile' ? sipPhoneText('mobile_label', 'Mobile') : sipPhoneText('phone_label', 'Phone');
+            detail = kind + ' · ' + number;
+        } else if (number) {
+            detail = sipPhoneText('unknown_number', 'Unknown number');
+        }
+        return {
+            name: described.name || sipPhoneText('unknown_party', 'Unknown caller'),
+            detail,
+            party,
+            hue: party ? party.hue : 250
+        };
+    }
+
+    /* A call may arrive before any phone window has loaded the contacts: fetch them once. */
+    function ensureSIPPhoneContacts() {
+        const people = window.SipPhonePeople;
+        if (sipPhoneChrome.contactsRequested || people.knownPeople().some(person => !person.only)) return;
+        sipPhoneChrome.contactsRequested = true;
+        Promise.resolve()
+            .then(() => api('/api/desktop/integrations/contacts'))
+            .then(response => {
+                people.remember(Array.isArray(response) ? response : (response && response.contacts) || [], sipPhonePreferences().favorites);
+                if (sipPhoneChrome.card) fillSIPPhoneCard(sipPhoneChrome.card);
+                if (sipPhoneChrome.pill) fillSIPPhonePill(sipPhoneChrome.pill);
+            })
+            /* the number stays; the next call tries again */
+            .catch(() => { sipPhoneChrome.contactsRequested = false; });
+    }
+
+    function setSIPPhoneText(node, value) {
+        if (node.textContent !== value) node.textContent = value;
+    }
+
+    function setSIPPhoneAttribute(node, name, value) {
+        if (node.getAttribute(name) !== value) node.setAttribute(name, value);
+    }
+
+    /* replaces the portrait only when the person changed, so the aura around it stays untouched */
+    function setSIPPhoneAvatar(view, box, party) {
+        const markup = window.SipPhoneLook.avatar(party);
+        if (view.avatar === markup) return;
+        view.avatar = markup;
+        const previous = box.querySelector('.sip-av');
+        if (previous) previous.remove();
+        box.insertAdjacentHTML('beforeend', markup);
+    }
+
+    function paintSIPPhoneChromeTheme(view) {
+        const look = window.SipPhoneLook;
+        view.theme = look.theme(view.node);
+        view.theirs = look.theirs(view.hue, view.theme);
+        view.middle = look.middle(view.hue, view.theme);
+    }
+
+    function watchSIPPhoneChromeTheme() {
+        if (sipPhoneChrome.unwatch) return;
+        sipPhoneChrome.unwatch = window.SipPhoneLook.watchTheme(() => {
+            if (sipPhoneChrome.card) paintSIPPhoneChromeTheme(sipPhoneChrome.card);
+            if (sipPhoneChrome.pill) paintSIPPhoneChromeTheme(sipPhoneChrome.pill);
+        });
+    }
+
+    /* ---------- incoming card ---------- */
+
+    function fillSIPPhoneCard(view) {
+        const party = sipPhoneChromeParty(view.call.remote_party);
+        setSIPPhoneText(view.name, party.name);
+        setSIPPhoneAttribute(view.name, 'title', party.name);
+        setSIPPhoneText(view.detail, party.detail);
+        setSIPPhoneAvatar(view, view.box, party.party);
+        view.hue = party.hue;
+        paintSIPPhoneChromeTheme(view);
+    }
+
+    function showSIPPhoneIncomingNotice(call) {
+        removeSIPPhoneIncomingNotice();
+        sipPhoneShellState.incomingNoticeCallID = call.id;
+        const look = window.SipPhoneLook;
+        const title = sipPhoneText('incoming_title', 'Incoming call');
+        const answer = sipPhoneText('answer', 'Answer');
+        const reject = sipPhoneText('reject', 'Reject');
+        const node = document.createElement('section');
+        node.id = 'vd-sip-incoming';
+        node.className = 'vd-sip-incoming';
+        node.setAttribute('role', 'dialog');
+        node.setAttribute('aria-label', title);
+        node.setAttribute('aria-live', 'assertive');
+        node.innerHTML = `
+            <div class="sip-aurabox"></div>
+            <div class="sip-t">
+                <b class="sip-kname"></b>
+                <small class="sip-knr"></small>
+                <button type="button" class="sip-kopen" data-sip-notice="open">${esc(sipPhoneText('open_phone', 'Open Phone'))}</button>
+            </div>
+            <button type="button" class="sip-round sip-no" data-sip-notice="reject" aria-label="${esc(reject)}" title="${esc(reject)}">${look.icon('hang')}</button>
+            <button type="button" class="sip-round sip-yes" data-sip-notice="answer" aria-label="${esc(answer)}" title="${esc(answer)}">${look.icon('phone')}</button>`;
+        document.body.appendChild(node);
+        const view = {
+            node,
+            call,
+            box: node.querySelector('.sip-aurabox'),
+            name: node.querySelector('.sip-kname'),
+            detail: node.querySelector('.sip-knr'),
+            avatar: '',
+            aura: null,
+            hue: 250,
+            busy: false,
+            shownAt: performance.now(),
+            ringStartedAt: 0
+        };
+        sipPhoneChrome.card = view;
+        fillSIPPhoneCard(view);
+        view.aura = new look.Aura(view.box, { max: 22 });
+
+        const accept = node.querySelector('[data-sip-notice="answer"]');
+        /* one action per card: a second click while it runs does nothing */
+        const act = (button, run) => {
+            if (view.busy) return;
+            view.busy = true;
+            button.setAttribute('aria-busy', 'true');
+            sipPhoneChromeAction(run).then(() => {
+                view.busy = false;
+                button.removeAttribute('aria-busy');
+            });
+        };
+        accept.addEventListener('click', () => act(accept, () => window.SipPhoneRuntime.answer(call.id)));
+        const decline = node.querySelector('[data-sip-notice="reject"]');
+        decline.addEventListener('click', () => act(decline, () => window.SipPhoneRuntime.reject(call.id)));
+        node.querySelector('[data-sip-notice="open"]').addEventListener('click', () => openApp('sip-phone'));
+
+        ensureSIPPhoneContacts();
+        watchSIPPhoneChromeTheme();
+        kickSIPPhoneChrome();
+    }
+
+    function removeSIPPhoneIncomingNotice() {
+        const view = sipPhoneChrome.card;
+        sipPhoneChrome.card = null;
+        if (view && view.aura) view.aura.destroy();
+        const node = document.getElementById('vd-sip-incoming');
+        if (node) node.remove();
+        sipPhoneShellState.incomingNoticeCallID = '';
+        settleSIPPhoneChrome();
+    }
+
+    /* ---------- taskbar pill ---------- */
+
+    function createSIPPhonePill() {
+        const look = window.SipPhoneLook;
+        const hangup = sipPhoneText('hangup', 'Hang up');
+        const node = document.createElement('div');
+        node.id = 'vd-sip-call-pill';
+        node.className = 'vd-sip-call-pill';
+        node.setAttribute('role', 'group');
+        node.innerHTML = `
+            <button type="button" class="sip-popen" data-sip-pill="open">
+                <span class="sip-mini" aria-hidden="true"></span>
+                <span class="sip-pname"></span>
+                <span class="sip-tm"></span>
+            </button>
+            <button type="button" class="sip-x" data-sip-pill="hangup" aria-label="${esc(hangup)}" title="${esc(hangup)}">${look.icon('hang')}</button>`;
+        const view = {
+            node,
+            call: null,
+            muted: false,
+            open: node.querySelector('[data-sip-pill="open"]'),
+            box: node.querySelector('.sip-mini'),
+            name: node.querySelector('.sip-pname'),
+            time: node.querySelector('.sip-tm'),
+            avatar: '',
+            aura: null,
+            hue: 250,
+            busy: false,
+            answeredAt: NaN,
+            shownAt: performance.now(),
+            ringStartedAt: 0
+        };
+        view.open.addEventListener('click', () => openApp('sip-phone'));
+        const end = node.querySelector('[data-sip-pill="hangup"]');
+        end.addEventListener('click', () => {
+            if (view.busy) return;
+            view.busy = true;
+            end.setAttribute('aria-busy', 'true');
+            const call = view.call;
+            const waiting = call && call.direction === 'inbound' && call.state === 'ringing'
+                && (sipPhoneShellState.appState || {}).inbound_route === 'manual';
+            sipPhoneChromeAction(() => (waiting ? window.SipPhoneRuntime.reject(call.id) : window.SipPhoneRuntime.hangup())).then(() => {
+                view.busy = false;
+                end.removeAttribute('aria-busy');
+            });
+        });
+        return view;
+    }
+
+    function updateSIPPhonePillClock(view) {
+        const call = view.call;
+        const running = call.state === 'active' && Number.isFinite(view.answeredAt);
+        const text = running
+            ? window.SipPhonePeople.clock((Date.now() - view.answeredAt) / 1000)
+            : sipPhoneCallStateLabel(call);
+        setSIPPhoneText(view.time, text);
+        view.time.classList.toggle('is-state', !running);
+    }
+
+    function fillSIPPhonePill(view) {
+        const party = sipPhoneChromeParty(view.call.remote_party);
+        setSIPPhoneText(view.name, party.name);
+        const label = sipPhoneText('pill_open', 'Open the call with {name}', { name: party.name });
+        setSIPPhoneAttribute(view.open, 'aria-label', label);
+        setSIPPhoneAttribute(view.open, 'title', label);
+        setSIPPhoneAttribute(view.node, 'aria-label', sipPhoneCallStateLabel(view.call) + ': ' + party.name);
+        setSIPPhoneAvatar(view, view.box, party.party);
+        view.hue = party.hue;
+        paintSIPPhoneChromeTheme(view);
+        updateSIPPhonePillClock(view);
+    }
+
+    function removeSIPPhoneCallPill() {
+        const view = sipPhoneChrome.pill;
+        sipPhoneChrome.pill = null;
+        if (view && view.aura) view.aura.destroy();
+        const node = document.getElementById('vd-sip-call-pill');
+        if (node) node.remove();
+        settleSIPPhoneChrome();
+    }
+
+    function renderSIPPhoneShellChrome(snapshot) {
+        const card = sipPhoneChrome.card;
+        if (card) card.ringStartedAt = snapshot.ringStartedAt || card.ringStartedAt;
+        const taskbarSystem = document.querySelector('.vd-taskbar-system');
+        if (!taskbarSystem) return;
+        const call = snapshot.call;
+        if (!call) {
+            if (sipPhoneChrome.pill) removeSIPPhoneCallPill();
+            return;
+        }
+        let view = sipPhoneChrome.pill;
+        if (!view) view = sipPhoneChrome.pill = createSIPPhonePill();
+        const added = !view.node.isConnected;
+        if (added) taskbarSystem.insertBefore(view.node, taskbarSystem.firstChild);
+        view.call = call;
+        view.muted = !!snapshot.muted;
+        view.answeredAt = call.answered_at ? Date.parse(call.answered_at) : NaN;
+        view.ringStartedAt = snapshot.ringStartedAt || 0;
+        view.node.classList.toggle('is-ringing', call.state === 'ringing');
+        fillSIPPhonePill(view);
+        if (!view.aura) view.aura = new (window.SipPhoneLook.Aura)(view.box, { scale: 1.3, max: 14 });
+        ensureSIPPhoneContacts();
+        watchSIPPhoneChromeTheme();
+        kickSIPPhoneChrome();
+    }
+
+    /* ---------- the light around both portraits ---------- */
+
+    function lightSIPPhonePortrait(box, colour, strength) {
+        const portrait = box.querySelector('.sip-av');
+        if (!portrait) return;
+        const channels = colour.map(value => Math.round(value * 255)).join(' ');
+        portrait.style.setProperty('--tc', channels);
+        portrait.style.setProperty('--mc', channels);
+        portrait.style.setProperty('--rt', strength);
+        portrait.style.setProperty('--rm', strength);
+    }
+
+    function drawSIPPhoneCard(view, now) {
+        const look = window.SipPhoneLook;
+        const still = look.calmMotion();
+        const seconds = Math.max(0, (now - (view.ringStartedAt || view.shownAt)) / 1000);
+        const rest = still ? look.swell(seconds, 1.8) : 0.16;
+        const colour = view.theirs;
+        lightSIPPhonePortrait(view.box, colour, '0.500');
+        view.aura.draw({
+            time: sipPhoneChrome.drift + 3, light: view.theme.light ? 1 : 0, muted: 0, fade: 1,
+            theirCol: colour, mineCol: colour, midCol: colour,
+            theirs: rest, mine: rest,
+            ringing: true, ring: still ? 0.55 : look.ringPhase(seconds, 1.8)
+        });
+    }
+
+    function drawSIPPhonePill(view, now) {
+        const look = window.SipPhoneLook;
+        const still = look.calmMotion();
+        const call = view.call;
+        const base = { time: sipPhoneChrome.drift + 3, light: view.theme.light ? 1 : 0, fade: 1 };
+        updateSIPPhonePillClock(view);
+        if (call.state === 'ringing') {
+            const period = call.direction === 'outbound' ? 5 : 1.8;
+            const seconds = Math.max(0, (now - (view.ringStartedAt || view.shownAt)) / 1000);
+            const rest = still ? look.swell(seconds, period) : 0.14;
+            const colour = view.theirs;
+            view.aura.draw(Object.assign(base, {
+                muted: 0, theirCol: colour, mineCol: colour, midCol: colour, theirs: rest, mine: rest,
+                ringing: true, ring: still ? 0.55 : look.ringPhase(seconds, period)
+            }));
+            return;
+        }
+        const runtime = window.SipPhoneRuntime;
+        const levels = (call.state === 'active' && runtime && runtime.getLevels && runtime.getLevels()) || { theirs: 0, mine: 0 };
+        /* reduced motion: still a live display of the voices, in a small range */
+        const level = value => (still ? value * 0.6 : value);
+        view.aura.draw(Object.assign(base, {
+            muted: view.muted ? 1 : 0,
+            theirCol: view.theirs, mineCol: view.theme.mine, midCol: view.middle,
+            theirs: 0.25 + 0.75 * level(levels.theirs), mine: 0.25 + 0.75 * level(levels.mine),
+            ringing: false, ring: 0
+        }));
+    }
+
+    function sipPhoneChromeFrame(now) {
+        sipPhoneChrome.frame = 0;
+        const { card, pill } = sipPhoneChrome;
+        if (!card && !pill) return;
+        const look = window.SipPhoneLook;
+        const dt = Math.min(0.05, Math.max(0, (now - sipPhoneChrome.last) / 1000));
+        sipPhoneChrome.last = now;
+        sipPhoneChrome.drift += dt * (look.calmMotion() ? 0.25 : 1);
+        if (card && card.aura) drawSIPPhoneCard(card, now);
+        /* the pill is tiny: 30 frames a second are plenty */
+        if (pill && pill.aura && pill.node.isConnected && now - sipPhoneChrome.lastPillDraw >= 30) {
+            sipPhoneChrome.lastPillDraw = now;
+            drawSIPPhonePill(pill, now);
+        }
+        sipPhoneChrome.frame = requestAnimationFrame(sipPhoneChromeFrame);
+    }
+
+    function kickSIPPhoneChrome() {
+        if (sipPhoneChrome.frame) return;
+        sipPhoneChrome.last = performance.now();
+        sipPhoneChrome.frame = requestAnimationFrame(sipPhoneChromeFrame);
+    }
+
+    /* nothing left to show: no loop, no theme observer */
+    function settleSIPPhoneChrome() {
+        if (sipPhoneChrome.card || sipPhoneChrome.pill) return;
+        if (sipPhoneChrome.frame) cancelAnimationFrame(sipPhoneChrome.frame);
+        sipPhoneChrome.frame = 0;
+        if (sipPhoneChrome.unwatch) sipPhoneChrome.unwatch();
+        sipPhoneChrome.unwatch = null;
+    }
+
+;
+/* ui/js/desktop/core/sip-phone-audio.js */
+    /* SIP phone sound: the level meters and the call trace, the device tests and the ring tones. A fragment of the
+       main bundle beside sip-phone-runtime.js, which owns the state (sipPhoneShellState) and calls these. */
+    const sipPhoneTraceLimit = 36000;
+    const sipPhoneLevelGate = 0.004;
+
+    /* ---------- levels ---------- */
+    function sipPhoneAudioContext() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        try {
+            return new AudioContextClass();
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function createSIPPhoneTap(context, stream) {
+        try {
+            const source = context.createMediaStreamSource(stream);
+            const analyser = context.createAnalyser();
+            analyser.fftSize = 512;
+            analyser.smoothingTimeConstant = 0;
+            source.connect(analyser);
+            return { stream, source, analyser, data: new Float32Array(analyser.fftSize) };
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function retapSIPPhone(tap, stream) {
+        if (tap && tap.stream === stream) return tap;
+        if (tap) tap.source.disconnect();
+        return stream ? createSIPPhoneTap(sipPhoneShellState.levelContext, stream) : null;
+    }
+
+    /* analysers for the streams of the running media; called again whenever one of them changes */
+    function ensureSIPPhoneAnalysers() {
+        if (!sipPhoneShellState.peerConnection) return;
+        const localStream = sipPhoneShellState.localStream;
+        const remoteStream = sipPhoneShellState.remoteAudio && sipPhoneShellState.remoteAudio.srcObject;
+        if (!localStream && !remoteStream) return;
+        if (!sipPhoneShellState.levelContext) sipPhoneShellState.levelContext = sipPhoneAudioContext();
+        const context = sipPhoneShellState.levelContext;
+        if (!context) return;
+        sipPhoneShellState.levelMic = retapSIPPhone(sipPhoneShellState.levelMic, localStream);
+        sipPhoneShellState.levelSpeaker = retapSIPPhone(sipPhoneShellState.levelSpeaker, remoteStream);
+        if (context.state === 'suspended') context.resume().catch(() => {});
+    }
+
+    function releaseSIPPhoneAnalysers() {
+        const context = sipPhoneShellState.levelContext;
+        sipPhoneShellState.levelContext = null;
+        sipPhoneShellState.levelMic = null;
+        sipPhoneShellState.levelSpeaker = null;
+        sipPhoneShellState.levelTheirs = 0;
+        sipPhoneShellState.levelMine = 0;
+        sipPhoneShellState.levelAt = 0;
+        if (context) context.close().catch(() => {});
+    }
+
+    /* loudness of the last few milliseconds, mapped to 0..1; silence below the gate */
+    function sipPhoneLoudness(tap) {
+        if (!tap) return 0;
+        tap.analyser.getFloatTimeDomainData(tap.data);
+        let sum = 0;
+        for (let i = 0; i < tap.data.length; i++) sum += tap.data[i] * tap.data[i];
+        const rms = Math.sqrt(sum / tap.data.length);
+        return rms < sipPhoneLevelGate ? 0 : window.SipPhoneLook.mapLevel(rms);
+    }
+
+    /* one computation per frame for all readers */
+    function sipPhoneLevels() {
+        const now = performance.now();
+        const elapsed = now - sipPhoneShellState.levelAt;
+        if (elapsed >= 8) {
+            const dt = sipPhoneShellState.levelAt ? elapsed / 1000 : 1 / 60;
+            sipPhoneShellState.levelAt = now;
+            const smooth = window.SipPhoneLook.smooth;
+            sipPhoneShellState.levelTheirs = smooth(sipPhoneShellState.levelTheirs, sipPhoneLoudness(sipPhoneShellState.levelSpeaker), dt);
+            sipPhoneShellState.levelMine = smooth(sipPhoneShellState.levelMine, sipPhoneLoudness(sipPhoneShellState.levelMic), dt);
+        }
+        return { theirs: sipPhoneShellState.levelTheirs, mine: sipPhoneShellState.muted ? 0 : sipPhoneShellState.levelMine };
+    }
+
+    /* ---------- call trace: the whole call from the levels, kept in memory only ---------- */
+    function syncSIPPhoneTrace() {
+        const call = sipPhoneShellState.appState && sipPhoneShellState.appState.active_call;
+        const running = !!(sipPhoneShellState.peerConnection && call && call.id === sipPhoneShellState.callID && call.state === 'active');
+        if (!running) {
+            stopSIPPhoneTrace();
+            return;
+        }
+        if (sipPhoneShellState.traceTimer) return;
+        sipPhoneShellState.traceAt = performance.now();
+        sipPhoneShellState.traceTimer = setInterval(sampleSIPPhoneTrace, 100);
+    }
+
+    function stopSIPPhoneTrace() {
+        if (sipPhoneShellState.traceTimer) clearInterval(sipPhoneShellState.traceTimer);
+        sipPhoneShellState.traceTimer = null;
+    }
+
+    function sampleSIPPhoneTrace() {
+        /* a delayed timer fills the slots it missed, so the trace keeps the true time axis */
+        const slots = Math.min(600, Math.round((performance.now() - sipPhoneShellState.traceAt) / 100));
+        if (slots < 1) return;
+        sipPhoneShellState.traceAt += slots * 100;
+        const levels = sipPhoneLevels();
+        for (let i = 0; i < slots; i++) pushSIPPhoneTrace([levels.theirs, levels.mine, sipPhoneShellState.muted]);
+    }
+
+    function mergeSIPPhoneSamples(samples) {
+        let theirs = 0;
+        let mine = 0;
+        samples.forEach(sample => {
+            theirs += sample[0];
+            mine += sample[1];
+        });
+        return [theirs / samples.length, mine / samples.length, samples.every(sample => sample[2])];
+    }
+
+    function pushSIPPhoneTrace(sample) {
+        const trace = sipPhoneShellState.trace;
+        const size = Math.round(trace.step * 10);
+        sipPhoneShellState.traceBucket.push(sample);
+        if (sipPhoneShellState.traceBucket.length < size) return;
+        trace.samples.push(mergeSIPPhoneSamples(sipPhoneShellState.traceBucket));
+        sipPhoneShellState.traceBucket = [];
+        if (trace.samples.length <= sipPhoneTraceLimit) return;
+        const merged = [];
+        for (let i = 0; i + 1 < trace.samples.length; i += 2) merged.push(mergeSIPPhoneSamples([trace.samples[i], trace.samples[i + 1]]));
+        /* an odd last sample is the first half of the next, twice as long one */
+        if (trace.samples.length % 2) sipPhoneShellState.traceBucket = new Array(size).fill(trace.samples[trace.samples.length - 1]);
+        trace.samples = merged;
+        trace.step *= 2;
+    }
+
+    function getSIPPhoneTrace() {
+        return { step: sipPhoneShellState.trace.step, samples: sipPhoneShellState.trace.samples.slice() };
+    }
+
+    /* ---------- device tests ---------- */
+
+    /* resolves to { level(), running(), stop() }: the chosen microphone, listened to but never sent anywhere */
+    function startSIPPhoneMicTest() {
+        stopSIPPhoneMicTest();
+        let audioLease;
+        try {
+            const state = sipPhoneShellState;
+            if ((state.appState && state.appState.active_call) || state.dialing || state.answeringCallID || state.peerConnection) throw sipPhoneBusyError();
+            audioLease = requireSIPPhoneMediaSupport(false);
+        } catch (error) {
+            return Promise.reject(error);
+        }
+        const test = { stopped: false, lease: null, stream: null, context: null, tap: null, level: 0, at: 0 };
+        sipPhoneShellState.micTest = test;
+        const handle = {
+            level: () => {
+                const now = performance.now();
+                if (now - test.at >= 8) {
+                    const dt = test.at ? (now - test.at) / 1000 : 1 / 60;
+                    test.at = now;
+                    test.level = window.SipPhoneLook.smooth(test.level, sipPhoneLoudness(test.tap), dt);
+                }
+                return test.level;
+            },
+            /* a call or a test in another phone ends this one */
+            running: () => !test.stopped,
+            stop: () => stopSIPPhoneMicTest(test)
+        };
+        const leasing = audioLease.acquire('sip-phone', 'sip-phone:' + sipPhoneClientID()).then(lease => {
+            if (test.stopped) audioLease.release(lease.token);
+            else test.lease = lease;
+        }, error => {
+            throw sipPhoneLeaseError(error);
+        });
+        /* a call waits for this before it asks for the lease itself */
+        sipPhoneShellState.micTestLease = leasing.catch(() => {});
+        const open = async () => {
+            await leasing;
+            if (test.stopped) return handle;
+            let stream;
+            try {
+                stream = await openSIPPhoneMicrophone(sipPhonePreferences().input_device);
+            } catch (error) {
+                throw sipPhoneMicrophoneError(error);
+            }
+            if (test.stopped) {
+                stream.getTracks().forEach(track => track.stop());
+                return handle;
+            }
+            test.stream = stream;
+            test.context = sipPhoneAudioContext();
+            if (test.context) {
+                test.tap = createSIPPhoneTap(test.context, stream);
+                if (test.context.state === 'suspended') test.context.resume().catch(() => {});
+            }
+            await refreshSIPPhoneDevices();
+            return handle;
+        };
+        return open().catch(error => {
+            stopSIPPhoneMicTest(test);
+            throw error;
+        });
+    }
+
+    /* without an argument: whatever test is running */
+    function stopSIPPhoneMicTest(only) {
+        const test = sipPhoneShellState.micTest;
+        if (!test || (only && only !== test)) return;
+        sipPhoneShellState.micTest = null;
+        test.stopped = true;
+        test.tap = null;
+        test.level = 0;
+        if (test.stream) test.stream.getTracks().forEach(track => track.stop());
+        if (test.context) test.context.close().catch(() => {});
+        if (test.lease && window.AuraBrowserAudioLease) window.AuraBrowserAudioLease.release(test.lease.token);
+        test.stream = null;
+        test.context = null;
+        test.lease = null;
+    }
+
+    function stopSIPPhoneTestTone() {
+        if (sipPhoneShellState.toneTimer) clearTimeout(sipPhoneShellState.toneTimer);
+        sipPhoneShellState.toneTimer = null;
+        if (sipPhoneShellState.toneContext) sipPhoneShellState.toneContext.close().catch(() => {});
+        sipPhoneShellState.toneContext = null;
+    }
+
+    /* two short tones on the chosen output at the chosen volume */
+    async function playSIPPhoneTestTone() {
+        stopSIPPhoneTestTone();
+        const context = sipPhoneAudioContext();
+        if (!context) return;
+        sipPhoneShellState.toneContext = context;
+        const preferences = sipPhonePreferences();
+        if (preferences.output_device && typeof context.setSinkId === 'function') {
+            await context.setSinkId(preferences.output_device).catch(() => {});
+        }
+        if (sipPhoneShellState.toneContext !== context) return;
+        if (context.state === 'suspended') context.resume().catch(() => {});
+        const level = Math.max(0, Math.min(0.08, Number(preferences.volume || 0) * 0.08));
+        [[660, 0, 0.25], [880, 0.26, 0.35]].forEach(([frequency, delay, length]) => {
+            const oscillator = context.createOscillator();
+            const gain = context.createGain();
+            oscillator.frequency.value = frequency;
+            oscillator.connect(gain);
+            gain.connect(context.destination);
+            const at = context.currentTime + delay;
+            scheduleSIPPhoneNote(gain.gain, at, length, level);
+            oscillator.start(at);
+            oscillator.stop(at + length + 0.02);
+        });
+        sipPhoneShellState.toneTimer = setTimeout(stopSIPPhoneTestTone, 900);
+    }
+
+    function scheduleSIPPhoneNote(param, at, length, level) {
+        param.setValueAtTime(0, at);
+        param.linearRampToValueAtTime(level, at + 0.01);
+        param.setValueAtTime(level, at + length - 0.02);
+        param.linearRampToValueAtTime(0, at + length);
+    }
+
+    /* ---------- ringing ---------- */
+    function startSIPPhoneRinging() {
+        startSIPPhoneCallTone('incoming');
+    }
+
+    function startSIPPhoneOutgoingRingback() {
+        startSIPPhoneCallTone('outgoing');
+    }
+
+    /* one ring series per mode; its start time drives the ring waves even when no tone sounds */
+    function startSIPPhoneCallTone(mode) {
+        if (sipPhoneShellState.ringMode && sipPhoneShellState.ringMode !== mode) stopSIPPhoneRinging();
+        if (!sipPhoneShellState.ringStartedAt) {
+            sipPhoneShellState.ringMode = mode;
+            sipPhoneShellState.ringStartedAt = performance.now();
+        }
+        soundSIPPhoneCallTone();
+    }
+
+    function sipPhoneSilenced() {
+        const call = sipPhoneShellState.appState && sipPhoneShellState.appState.active_call;
+        return !!call && sipPhoneShellState.silencedCallID === call.id;
+    }
+
+    function silenceSIPPhone(on) {
+        const call = sipPhoneShellState.appState && sipPhoneShellState.appState.active_call;
+        if (!call) return;
+        sipPhoneShellState.silencedCallID = on ? call.id : '';
+        if (sipPhoneShellState.ringMode === 'incoming') {
+            if (on) hushSIPPhoneCallTone();
+            else soundSIPPhoneCallTone();
+        }
+        sipPhoneEmit();
+    }
+
+    function soundSIPPhoneCallTone() {
+        const mode = sipPhoneShellState.ringMode;
+        if (!mode || sipPhoneShellState.ringTimer) return;
+        const preferences = sipPhonePreferences();
+        if (!preferences.ringtone_enabled || (mode === 'incoming' && sipPhoneSilenced())) return;
+        const context = sipPhoneAudioContext();
+        if (!context) return;
+        try {
+            const oscillator = context.createOscillator();
+            const gain = context.createGain();
+            oscillator.type = 'sine';
+            oscillator.frequency.value = mode === 'outgoing' ? 425 : 660;
+            gain.gain.value = 0;
+            oscillator.connect(gain);
+            gain.connect(context.destination);
+            oscillator.start();
+            if (preferences.output_device && typeof context.setSinkId === 'function') {
+                context.setSinkId(preferences.output_device).catch(() => {});
+            }
+            if (context.state === 'suspended') context.resume().catch(() => {});
+            sipPhoneShellState.ringContext = context;
+            sipPhoneShellState.ringOscillator = oscillator;
+            const pulse = () => {
+                const now = context.currentTime;
+                const level = Math.max(0, Math.min(0.06, Number(sipPhonePreferences().volume || 0) * 0.05));
+                gain.gain.cancelScheduledValues(now);
+                if (mode === 'outgoing') {
+                    gain.gain.setValueAtTime(0, now);
+                    gain.gain.linearRampToValueAtTime(level, now + 0.03);
+                    gain.gain.setValueAtTime(level, now + 1);
+                    gain.gain.linearRampToValueAtTime(0, now + 1.08);
+                    return;
+                }
+                oscillator.frequency.cancelScheduledValues(now);
+                oscillator.frequency.setValueAtTime(660, now);
+                oscillator.frequency.setValueAtTime(880, now + 0.23);
+                scheduleSIPPhoneNote(gain.gain, now, 0.22, level);
+                scheduleSIPPhoneNote(gain.gain, now + 0.24, 0.3, level);
+            };
+            pulse();
+            sipPhoneShellState.ringTimer = setInterval(pulse, mode === 'outgoing' ? 5000 : 1800);
+        } catch (_) {
+            context.close().catch(() => {});
+        }
+    }
+
+    function hushSIPPhoneCallTone() {
+        if (sipPhoneShellState.ringTimer) clearInterval(sipPhoneShellState.ringTimer);
+        sipPhoneShellState.ringTimer = null;
+        if (sipPhoneShellState.ringOscillator) {
+            try { sipPhoneShellState.ringOscillator.stop(); } catch (_) {}
+        }
+        if (sipPhoneShellState.ringContext) sipPhoneShellState.ringContext.close().catch(() => {});
+        sipPhoneShellState.ringOscillator = null;
+        sipPhoneShellState.ringContext = null;
+    }
+
+    function stopSIPPhoneRinging() {
+        hushSIPPhoneCallTone();
+        sipPhoneShellState.ringMode = '';
+        sipPhoneShellState.ringStartedAt = 0;
+    }
+
+;
 /* ui/js/desktop/core/sip-phone-runtime.js */
     const sipPhoneShellState = {
         initialized: false,
@@ -9376,20 +11105,48 @@
         muted: false,
         devices: { inputs: [], outputs: [] },
         lease: null,
+        /* bumped by every teardown: a preparation that is still waiting then knows it was overtaken */
+        mediaGeneration: 0,
+        /* state requests are numbered so that a late answer never overwrites a newer one */
+        refreshSeq: 0,
+        appliedSeq: 0,
+        /* the call this tab has seen and not yet written into lastCall */
+        trackedCall: null,
+        userEndedCallID: '',
+        lastCall: null,
+        dialing: null,
+        dialPromise: null,
+        answeringCallID: '',
+        pending: new Map(),
         incomingNoticeCallID: '',
         informationalNoticeCallID: '',
         reconnectTimer: null,
+        reconnectTries: 0,
+        refreshTimer: null,
+        refreshTries: 0,
         durationTimer: null,
         ringTimer: null,
         ringMode: '',
+        ringStartedAt: 0,
         ringContext: null,
         ringOscillator: null,
-        vizContext: null,
-        vizMicAnalyser: null,
-        vizSpeakerAnalyser: null,
-        vizFrame: 0,
-        vizMicLevel: 0,
-        vizSpeakerLevel: 0,
+        silencedCallID: '',
+        levelContext: null,
+        levelMic: null,
+        levelSpeaker: null,
+        levelTheirs: 0,
+        levelMine: 0,
+        levelAt: 0,
+        trace: { step: 0.1, samples: [] },
+        traceBucket: [],
+        traceTimer: null,
+        traceAt: 0,
+        micTest: null,
+        micTestLease: null,
+        toneContext: null,
+        toneTimer: null,
+        /* what the media preparation is waiting for; a teardown ends every wait at once */
+        mediaWaits: new Set(),
         listeners: new Set()
     };
 
@@ -9399,7 +11156,17 @@
     function sipPhoneText(key, fallback, params) {
         const translationKey = 'desktop.sip_phone_' + key;
         const value = t(translationKey, params || {});
-        return value === translationKey ? fallback : value;
+        if (value !== translationKey) return value;
+        return String(fallback).replace(/\{(\w+)\}/g, (all, name) => (params && name in params ? params[name] : all));
+    }
+
+    /* what the other side and this side are doing right now, in a few words */
+    function sipPhoneCallStateLabel(call) {
+        if (!call) return '';
+        if (call.direction === 'outbound' && call.state === 'ringing') return sipPhoneText('outgoing_ringing', 'The other phone is ringing');
+        if (call.direction === 'outbound' && call.state === 'connecting') return sipPhoneText('calling', 'Calling…');
+        if (call.state === 'ringing') return sipPhoneText('ringing', 'Ringing');
+        return sipPhoneText('call_active', 'Call active');
     }
 
     function sipPhoneEndReasonMessage(reason) {
@@ -9450,6 +11217,10 @@
         const next = Object.assign({}, sipPhonePreferences(), patch || {});
         next.favorites = Array.isArray(next.favorites) ? next.favorites.slice(0, 24) : [];
         localStorage.setItem(sipPhonePreferenceKey, JSON.stringify(next));
+        if (patch && 'ringtone_enabled' in patch) {
+            if (next.ringtone_enabled) soundSIPPhoneCallTone();
+            else hushSIPPhoneCallTone();
+        }
         sipPhoneEmit();
         return next;
     }
@@ -9471,11 +11242,16 @@
 
     function sipPhoneSnapshot() {
         const appState = sipPhoneShellState.appState || {};
+        const dialing = sipPhoneShellState.dialing;
         return {
             appState,
             phase: sipPhoneShellState.phase,
             error: sipPhoneShellState.error,
             call: appState.active_call || null,
+            dialing: dialing ? { target: dialing.target, at: dialing.at } : null,
+            lastCall: sipPhoneShellState.lastCall ? Object.assign({}, sipPhoneShellState.lastCall) : null,
+            silenced: sipPhoneSilenced(),
+            ringStartedAt: sipPhoneShellState.ringStartedAt,
             muted: sipPhoneShellState.muted,
             audioPlaybackBlocked: sipPhoneShellState.remoteAudioBlocked,
             mediaOwned: !!sipPhoneShellState.peerConnection,
@@ -9485,7 +11261,7 @@
                 outputs: sipPhoneShellState.devices.outputs.slice()
             },
             preferences: sipPhonePreferences(),
-            secureContext: !!(window.isSecureContext || ['localhost', '127.0.0.1', '::1'].includes(location.hostname)),
+            secureContext: secureSIPPhoneContext(),
             sinkSelectionSupported: !!(HTMLMediaElement.prototype && HTMLMediaElement.prototype.setSinkId)
         };
     }
@@ -9506,46 +11282,137 @@
         }, options || {}));
         const body = await response.json().catch(() => ({}));
         if (!response.ok) {
-            const error = new Error(body.error || body.message || ('HTTP ' + response.status));
+            const error = new Error(body.message || body.error || ('HTTP ' + response.status));
             error.status = response.status;
             throw error;
         }
         return body;
     }
 
+    /* The result of a call that is over, kept until it is dismissed or the next call starts. */
+    function finishSIPPhoneCall(previous, recentCalls) {
+        const record = (Array.isArray(recentCalls) ? recentCalls : []).find(item => item && item.id === previous.id) || previous;
+        const direction = record.direction || previous.direction || '';
+        const startedAt = record.started_at || previous.started_at || '';
+        const answeredAt = record.answered_at || previous.answered_at || null;
+        const endedAt = record.ended_at || new Date().toISOString();
+        const reason = record.end_reason || '';
+        const endedHere = sipPhoneShellState.userEndedCallID === previous.id;
+        let outcome = 'ended';
+        if (!answeredAt && direction === 'inbound') outcome = window.SipPhonePeople.refusedHere(reason) || endedHere ? 'declined' : 'missed';
+        else if (!answeredAt) outcome = endedHere || reason === 'local_hangup' ? 'cancelled' : 'failed';
+        const seconds = answeredAt ? Math.max(0, Math.round((Date.parse(endedAt) - Date.parse(answeredAt)) / 1000) || 0) : 0;
+        sipPhoneShellState.lastCall = {
+            id: previous.id,
+            remote_party: record.remote_party || previous.remote_party || '',
+            direction,
+            started_at: startedAt,
+            answered_at: answeredAt,
+            ended_at: endedAt,
+            end_reason: reason,
+            seconds,
+            outcome,
+            message: outcome === 'failed' || outcome === 'ended' ? sipPhoneEndReasonMessage(reason) : ''
+        };
+    }
+
+    /* the result of a dial attempt that never became a call */
+    function unplacedSIPPhoneCall(attempt, outcome, message) {
+        return {
+            id: '',
+            remote_party: attempt.target,
+            direction: 'outbound',
+            started_at: new Date(attempt.at).toISOString(),
+            answered_at: null,
+            ended_at: new Date().toISOString(),
+            end_reason: outcome === 'failed' ? 'dial_failed' : 'local_hangup',
+            seconds: 0,
+            outcome,
+            message
+        };
+    }
+
+    function forgetSIPPhoneLastCall() {
+        sipPhoneShellState.lastCall = null;
+        sipPhoneShellState.trace = { step: 0.1, samples: [] };
+        sipPhoneShellState.traceBucket = [];
+    }
+
+    function dismissSIPPhoneLastCall() {
+        if (!sipPhoneShellState.lastCall) return;
+        forgetSIPPhoneLastCall();
+        sipPhoneEmit();
+    }
+
+    function applySIPPhoneAppState(appState) {
+        const previousCall = sipPhoneShellState.appState && sipPhoneShellState.appState.active_call;
+        const tracked = sipPhoneShellState.trackedCall;
+        sipPhoneShellState.appState = appState;
+        const call = appState.active_call;
+        if (!call) {
+            sipPhoneShellState.phase = sipPhoneShellState.dialing && !tracked ? 'preparing' : 'idle';
+            sipPhoneShellState.callID = '';
+            sipPhoneShellState.silencedCallID = '';
+            stopSIPPhoneRinging();
+            removeSIPPhoneIncomingNotice();
+            if (tracked) {
+                finishSIPPhoneCall(tracked, appState.recent_calls);
+                sipPhoneShellState.trackedCall = null;
+                sipPhoneShellState.dialing = null;
+            }
+            if ((previousCall || tracked) && sipPhoneShellState.peerConnection) teardownSIPPhoneMedia(false);
+            return;
+        }
+        if ((!tracked || tracked.id !== call.id) && sipPhoneShellState.userEndedCallID !== call.id) forgetSIPPhoneLastCall();
+        stopSIPPhoneMicTest();
+        sipPhoneShellState.trackedCall = call;
+        sipPhoneShellState.dialing = null;
+        sipPhoneShellState.callID = call.id;
+        sipPhoneShellState.phase = call.state || 'connecting';
+        if (call.direction === 'inbound' && call.state === 'ringing') {
+            handleSIPPhoneIncomingCall(call, appState.inbound_route);
+        } else if (call.direction === 'outbound' && call.state === 'ringing') {
+            removeSIPPhoneIncomingNotice();
+            startSIPPhoneOutgoingRingback();
+        } else {
+            stopSIPPhoneRinging();
+            removeSIPPhoneIncomingNotice();
+        }
+    }
+
+    /* 2, 4, 8, 16 and then every 30 seconds */
+    function sipPhoneBackoff(tries) {
+        return Math.min(30000, 2000 * 2 ** Math.min(tries, 4));
+    }
+
     async function refreshSIPPhoneState() {
+        const sequence = ++sipPhoneShellState.refreshSeq;
         try {
             const appState = await sipPhoneRequest('/api/desktop/integrations/sip/app/state');
-            const previousCall = sipPhoneShellState.appState && sipPhoneShellState.appState.active_call;
-            sipPhoneShellState.appState = appState;
-            const call = appState.active_call;
-            if (!call) {
-                sipPhoneShellState.phase = 'idle';
-                sipPhoneShellState.callID = '';
-                stopSIPPhoneRinging();
-                removeSIPPhoneIncomingNotice();
-                if (previousCall && sipPhoneShellState.peerConnection) teardownSIPPhoneMedia(false);
-            } else {
-                sipPhoneShellState.callID = call.id;
-                sipPhoneShellState.phase = call.state || 'connecting';
-                if (call.direction === 'inbound' && call.state === 'ringing') {
-                    handleSIPPhoneIncomingCall(call, appState.inbound_route);
-                } else if (call.direction === 'outbound' && call.state === 'ringing') {
-                    removeSIPPhoneIncomingNotice();
-                    startSIPPhoneOutgoingRingback();
-                } else {
-                    stopSIPPhoneRinging();
-                    removeSIPPhoneIncomingNotice();
-                }
-            }
+            if (sequence <= sipPhoneShellState.appliedSeq) return sipPhoneSnapshot();
+            sipPhoneShellState.appliedSeq = sequence;
+            clearTimeout(sipPhoneShellState.refreshTimer);
+            sipPhoneShellState.refreshTries = 0;
+            applySIPPhoneAppState(appState);
             syncSIPPhoneMicrophoneTrack();
+            syncSIPPhoneTrace();
             sipPhoneShellState.error = '';
         } catch (error) {
+            if (sequence <= sipPhoneShellState.appliedSeq) return sipPhoneSnapshot();
+            sipPhoneShellState.appliedSeq = sequence;
             sipPhoneShellState.error = error.message || String(error);
             sipPhoneShellState.phase = 'unavailable';
+            /* a quiet line sends no event that would ask again */
+            clearTimeout(sipPhoneShellState.refreshTimer);
+            sipPhoneShellState.refreshTimer = setTimeout(refreshSIPPhoneState, sipPhoneBackoff(sipPhoneShellState.refreshTries++));
         }
         sipPhoneEmit();
         return sipPhoneSnapshot();
+    }
+
+    /* requests still under way describe the time before the last action */
+    function outdateSIPPhoneRefreshes() {
+        sipPhoneShellState.appliedSeq = sipPhoneShellState.refreshSeq;
     }
 
     // These event types fire many times per second during an active call
@@ -9563,10 +11430,12 @@
     }
 
     function connectSIPPhoneEvents() {
+        clearTimeout(sipPhoneShellState.reconnectTimer);
         if (sipPhoneShellState.eventSource) sipPhoneShellState.eventSource.close();
         const source = new EventSource('/api/desktop/integrations/sip/events', { withCredentials: true });
         sipPhoneShellState.eventSource = source;
         source.addEventListener('open', () => {
+            sipPhoneShellState.reconnectTries = 0;
             refreshSIPPhoneState();
         });
         source.addEventListener('sip', event => {
@@ -9582,6 +11451,10 @@
             if (sipPhoneShellState.eventSource !== source) return;
             sipPhoneShellState.phase = sipPhoneShellState.appState ? sipPhoneShellState.phase : 'reconnecting';
             sipPhoneEmit();
+            /* a broken connection the browser repairs itself, a refused one (2 = closed) it does not */
+            if (source.readyState !== 2) return;
+            clearTimeout(sipPhoneShellState.reconnectTimer);
+            sipPhoneShellState.reconnectTimer = setTimeout(connectSIPPhoneEvents, sipPhoneBackoff(sipPhoneShellState.reconnectTries++));
         });
     }
 
@@ -9634,42 +11507,114 @@
         sipPhoneEmit();
     }
 
-    async function prepareSIPPhoneMedia() {
+    function sipPhoneSupersededError() {
+        const error = new Error(sipPhoneText('error_call_missing', 'The incoming call is no longer available.'));
+        error.superseded = true;
+        return error;
+    }
+
+    function deleteSIPPhoneMediaSession(sessionID) {
+        if (!sessionID) return;
+        fetch('/api/desktop/integrations/sip/browser-media/sessions/' + encodeURIComponent(sessionID), {
+            method: 'DELETE',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            keepalive: true,
+            headers: { 'X-SIP-Client-ID': sipPhoneClientID() }
+        }).catch(() => {});
+    }
+
+    function sipPhoneMicrophoneError(error) {
+        if (error && ['NotAllowedError', 'NotFoundError', 'OverconstrainedError', 'SecurityError'].includes(error.name)) {
+            return new Error(sipPhoneText('error_microphone', 'Microphone access was denied or no input device is available.'));
+        }
+        return error;
+    }
+
+    function sipPhoneLeaseError(error) {
+        if (error && error.code === 'audio_session_busy') {
+            return new Error(sipPhoneText('error_audio_busy', 'Live Speech or another telephone tab is using the microphone.'));
+        }
+        return error;
+    }
+
+    function sipPhoneMicrophoneConstraints(deviceID) {
+        const audio = { channelCount: 1, echoCancellation: true, noiseSuppression: true };
+        if (deviceID) audio.deviceId = { exact: deviceID };
+        return { audio, video: false };
+    }
+
+    /* a remembered microphone may be unplugged: then the default one takes over */
+    async function openSIPPhoneMicrophone(deviceID) {
+        try {
+            return await navigator.mediaDevices.getUserMedia(sipPhoneMicrophoneConstraints(deviceID));
+        } catch (error) {
+            if (!deviceID || !error || !['NotFoundError', 'OverconstrainedError'].includes(error.name)) throw error;
+            return navigator.mediaDevices.getUserMedia(sipPhoneMicrophoneConstraints(''));
+        }
+    }
+
+    /* Waits for something the user, the browser or the server takes time for. A teardown ends the wait at once, so an
+       open microphone question never holds the phone; whatever still arrives later goes to `late`. */
+    function sipPhoneWhileCurrent(promise, late) {
+        const waits = sipPhoneShellState.mediaWaits;
+        return new Promise((resolve, reject) => {
+            const give = () => reject(sipPhoneSupersededError());
+            waits.add(give);
+            promise.then(value => {
+                if (waits.delete(give)) resolve(value);
+                else if (late) late(value);
+            }, error => {
+                if (waits.delete(give)) reject(error);
+            });
+        });
+    }
+
+    /* the media preconditions; returns the shared audio lease */
+    function requireSIPPhoneMediaSupport(needsPeer) {
         if (!secureSIPPhoneContext()) throw new Error(sipPhoneText('error_insecure_context', 'Microphone access requires HTTPS or localhost.'));
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.RTCPeerConnection) {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || (needsPeer && !window.RTCPeerConnection)) {
             throw new Error(sipPhoneText('error_media_unsupported', 'This browser cannot provide telephone audio.'));
         }
-        if (sipPhoneShellState.peerConnection) return;
         const audioLease = window.AuraBrowserAudioLease;
         if (!audioLease) throw new Error(sipPhoneText('error_audio_lease', 'The shared audio session is unavailable.'));
+        return audioLease;
+    }
+
+    async function prepareSIPPhoneMedia() {
+        const audioLease = requireSIPPhoneMediaSupport(true);
+        if (sipPhoneShellState.peerConnection) return;
+        stopSIPPhoneMicTest();
+        const generation = sipPhoneShellState.mediaGeneration;
+        const ensureCurrent = () => {
+            if (sipPhoneShellState.mediaGeneration !== generation) throw sipPhoneSupersededError();
+        };
+        await sipPhoneShellState.micTestLease;
+        ensureCurrent();
+        let lease;
         try {
-            sipPhoneShellState.lease = await audioLease.acquire('sip-phone', 'sip-phone:' + sipPhoneClientID());
+            lease = await audioLease.acquire('sip-phone', 'sip-phone:' + sipPhoneClientID());
         } catch (error) {
-            if (error && error.code === 'audio_session_busy') {
-                throw new Error(sipPhoneText('error_audio_busy', 'Live Speech or another telephone tab is using the microphone.'));
-            }
-            throw error;
+            throw sipPhoneLeaseError(error);
         }
+        if (sipPhoneShellState.mediaGeneration !== generation) {
+            if (!sipPhoneShellState.lease || sipPhoneShellState.lease.token !== lease.token) audioLease.release(lease.token);
+            throw sipPhoneSupersededError();
+        }
+        sipPhoneShellState.lease = lease;
 
         const preferences = sipPhonePreferences();
-        const constraints = {
-            audio: preferences.input_device
-                ? { deviceId: { exact: preferences.input_device }, channelCount: 1, echoCancellation: true, noiseSuppression: true }
-                : { channelCount: 1, echoCancellation: true, noiseSuppression: true },
-            video: false
-        };
         let pendingLocalStream = null;
         let pendingPeerConnection = null;
         let pendingRemoteAudio = null;
         try {
             try {
-                pendingLocalStream = await navigator.mediaDevices.getUserMedia(constraints);
+                pendingLocalStream = await sipPhoneWhileCurrent(openSIPPhoneMicrophone(preferences.input_device),
+                    stream => stream.getTracks().forEach(track => track.stop()));
             } catch (error) {
-                if (error && ['NotAllowedError', 'NotFoundError', 'SecurityError'].includes(error.name)) {
-                    throw new Error(sipPhoneText('error_microphone', 'Microphone access was denied or no input device is available.'));
-                }
-                throw error;
+                throw sipPhoneMicrophoneError(error);
             }
+            ensureCurrent();
             pendingPeerConnection = new RTCPeerConnection({ iceServers: [] });
             const track = pendingLocalStream.getAudioTracks()[0];
             if (!track) throw new Error(sipPhoneText('error_microphone', 'Microphone access was denied or no input device is available.'));
@@ -9698,7 +11643,7 @@
                     ? event.streams[0]
                     : new MediaStream([event.track]);
                 startSIPPhoneRemoteAudio(pendingRemoteAudio);
-                startSIPPhoneAudioVisualization();
+                if (sipPhoneShellState.peerConnection === pendingPeerConnection) ensureSIPPhoneAnalysers();
             });
             pendingPeerConnection.addEventListener('connectionstatechange', () => {
                 if (['failed', 'closed'].includes(pendingPeerConnection.connectionState) && sipPhoneShellState.peerConnection === pendingPeerConnection) {
@@ -9713,7 +11658,8 @@
 
             const offer = await pendingPeerConnection.createOffer();
             await pendingPeerConnection.setLocalDescription(offer);
-            await waitForSIPPhoneICE(pendingPeerConnection);
+            await sipPhoneWhileCurrent(waitForSIPPhoneICE(pendingPeerConnection));
+            ensureCurrent();
             const session = await sipPhoneRequest('/api/desktop/integrations/sip/browser-media/sessions', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -9722,28 +11668,75 @@
                     offer_sdp: pendingPeerConnection.localDescription.sdp
                 })
             });
+            if (sipPhoneShellState.mediaGeneration !== generation) {
+                deleteSIPPhoneMediaSession(session.session_id);
+                throw sipPhoneSupersededError();
+            }
             sipPhoneShellState.browserSessionID = session.session_id;
             await pendingPeerConnection.setRemoteDescription({ type: 'answer', sdp: session.answer_sdp });
+            ensureCurrent();
             sipPhoneShellState.peerConnection = pendingPeerConnection;
             sipPhoneShellState.localStream = pendingLocalStream;
             sipPhoneShellState.localSender = sender;
             sipPhoneShellState.remoteAudio = pendingRemoteAudio;
             syncSIPPhoneMicrophoneTrack();
+            ensureSIPPhoneAnalysers();
         } catch (error) {
             disposeSIPPhoneMediaResources(pendingPeerConnection, pendingLocalStream, pendingRemoteAudio);
+            /* overtaken: whoever tore the media down has released everything, and a newer attempt may own the state */
+            if (sipPhoneShellState.mediaGeneration !== generation) throw sipPhoneSupersededError();
             teardownSIPPhoneMedia(true);
             throw error;
         }
     }
 
+    /* one running action per key: a second click gets the first one's result */
+    function sipPhoneOnce(key, run) {
+        const running = sipPhoneShellState.pending.get(key);
+        if (running) return running;
+        const promise = run().finally(() => sipPhoneShellState.pending.delete(key));
+        sipPhoneShellState.pending.set(key, promise);
+        return promise;
+    }
+
+    function sipPhoneBusyError() {
+        return new Error(sipPhoneText('error_call_active', 'A call is already in progress.'));
+    }
+
+    function postSIPPhoneHangup(callID) {
+        return sipPhoneRequest('/api/desktop/integrations/sip/calls/' + encodeURIComponent(callID) + '/hangup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{}'
+        }).catch(error => {
+            if (error.status !== 404) throw error;
+        });
+    }
+
     async function dialSIPPhone(target) {
         const appState = sipPhoneShellState.appState || await refreshSIPPhoneState().then(value => value.appState);
         const canonicalTarget = canonicalSIPPhoneTarget(target, appState.dial_domain);
+        const pending = sipPhoneShellState.dialing;
+        if (pending) {
+            if (pending.target === canonicalTarget) return sipPhoneShellState.dialPromise;
+            throw sipPhoneBusyError();
+        }
+        if (sipPhoneShellState.answeringCallID || (sipPhoneShellState.appState && sipPhoneShellState.appState.active_call)) throw sipPhoneBusyError();
+        const attempt = { target: canonicalTarget, at: Date.now(), cancelled: false };
+        sipPhoneShellState.dialing = attempt;
+        sipPhoneShellState.dialPromise = placeSIPPhoneCall(attempt);
+        return sipPhoneShellState.dialPromise;
+    }
+
+    async function placeSIPPhoneCall(attempt) {
+        forgetSIPPhoneLastCall();
+        sipPhoneShellState.userEndedCallID = '';
         sipPhoneShellState.phase = 'preparing';
         sipPhoneShellState.error = '';
         sipPhoneEmit();
         try {
             await prepareSIPPhoneMedia();
+            if (attempt.cancelled) return null;
             const call = await sipPhoneRequest('/api/desktop/integrations/sip/calls', {
                 method: 'POST',
                 headers: {
@@ -9751,27 +11744,76 @@
                     'X-SIP-Client-ID': sipPhoneClientID()
                 },
                 body: JSON.stringify({
-                    target: canonicalTarget,
+                    target: attempt.target,
                     media_mode: 'browser',
                     browser_session_id: sipPhoneShellState.browserSessionID
                 })
             });
-            sipPhoneShellState.callID = call.id;
-            sipPhoneShellState.phase = call.state || 'connecting';
+            outdateSIPPhoneRefreshes();
+            if (attempt.cancelled) {
+                sipPhoneShellState.userEndedCallID = call.id;
+                try {
+                    await postSIPPhoneHangup(call.id);
+                } catch (error) {
+                    /* the call lives on: show it, so that it can be hung up again */
+                    sipPhoneShellState.userEndedCallID = '';
+                    forgetSIPPhoneLastCall();
+                    await refreshSIPPhoneState();
+                    sipPhoneShellState.error = error.message || String(error);
+                    sipPhoneEmit();
+                    return null;
+                }
+                await refreshSIPPhoneState();
+                return null;
+            }
+            /* the events may have reported this call, or even its end, before the response arrived */
+            const over = sipPhoneShellState.lastCall && sipPhoneShellState.lastCall.id === call.id;
+            if (!over) {
+                sipPhoneShellState.trackedCall = sipPhoneShellState.trackedCall || call;
+                sipPhoneShellState.callID = call.id;
+                sipPhoneShellState.phase = call.state || 'connecting';
+            }
             await refreshSIPPhoneState();
             return call;
         } catch (error) {
-            sipPhoneShellState.error = error.message || String(error);
+            if (attempt.cancelled) return null;
+            const message = error.message || String(error);
+            if (sipPhoneShellState.dialing === attempt) {
+                sipPhoneShellState.dialing = null;
+                if (!error.superseded) sipPhoneShellState.lastCall = unplacedSIPPhoneCall(attempt, 'failed', message);
+            }
             sipPhoneShellState.phase = 'idle';
+            if (error.superseded) {
+                sipPhoneEmit();
+                return null;
+            }
+            sipPhoneShellState.error = message;
             teardownSIPPhoneMedia(true);
             sipPhoneEmit();
             throw error;
         }
     }
 
+    /* hanging up before the PBX knows about the call */
+    function cancelSIPPhoneDial() {
+        const attempt = sipPhoneShellState.dialing;
+        attempt.cancelled = true;
+        sipPhoneShellState.dialing = null;
+        sipPhoneShellState.lastCall = unplacedSIPPhoneCall(attempt, 'cancelled', '');
+        sipPhoneShellState.phase = 'idle';
+        sipPhoneShellState.error = '';
+        teardownSIPPhoneMedia(true);
+    }
+
     async function answerSIPPhone(callID) {
         const id = String(callID || (sipPhoneShellState.appState && sipPhoneShellState.appState.active_call && sipPhoneShellState.appState.active_call.id) || '');
         if (!id) throw new Error(sipPhoneText('error_call_missing', 'The incoming call is no longer available.'));
+        return sipPhoneOnce('answer:' + id, () => takeSIPPhoneCall(id));
+    }
+
+    async function takeSIPPhoneCall(id) {
+        sipPhoneShellState.answeringCallID = id;
+        if (sipPhoneShellState.lastCall) forgetSIPPhoneLastCall();
         sipPhoneShellState.phase = 'preparing';
         sipPhoneShellState.error = '';
         stopSIPPhoneRinging();
@@ -9786,11 +11828,17 @@
                 },
                 body: JSON.stringify({ browser_session_id: sipPhoneShellState.browserSessionID })
             });
+            outdateSIPPhoneRefreshes();
             sipPhoneShellState.callID = id;
             removeSIPPhoneIncomingNotice();
             openApp('sip-phone');
             await refreshSIPPhoneState();
         } catch (error) {
+            /* overtaken by a hang-up, a rejection or the end of the call: there is nothing left to report */
+            if (error.superseded || sipPhoneShellState.userEndedCallID === id) {
+                await refreshSIPPhoneState();
+                return;
+            }
             const message = error.message || String(error);
             teardownSIPPhoneMedia(true);
             await refreshSIPPhoneState();
@@ -9799,31 +11847,59 @@
             sipPhoneShellState.error = message;
             sipPhoneEmit();
             throw error;
+        } finally {
+            sipPhoneShellState.answeringCallID = '';
         }
     }
 
     async function rejectSIPPhone(callID) {
         const id = String(callID || (sipPhoneShellState.appState && sipPhoneShellState.appState.active_call && sipPhoneShellState.appState.active_call.id) || '');
         if (!id) return;
-        await sipPhoneRequest('/api/desktop/integrations/sip/calls/' + encodeURIComponent(id) + '/reject', { method: 'POST' });
-        stopSIPPhoneRinging();
-        removeSIPPhoneIncomingNotice();
-        await refreshSIPPhoneState();
+        return sipPhoneOnce('reject:' + id, async () => {
+            const previous = sipPhoneShellState.userEndedCallID;
+            const answering = sipPhoneShellState.answeringCallID === id;
+            sipPhoneShellState.userEndedCallID = id;
+            /* no microphone for a call that is not wanted any more */
+            if (answering) teardownSIPPhoneMedia(true);
+            try {
+                await sipPhoneRequest('/api/desktop/integrations/sip/calls/' + encodeURIComponent(id) + '/reject', { method: 'POST' })
+                    /* the answer was faster: the call that is up now is hung up */
+                    .catch(error => {
+                        if (!answering) throw error;
+                        return postSIPPhoneHangup(id);
+                    });
+            } catch (error) {
+                sipPhoneShellState.userEndedCallID = previous;
+                throw error;
+            }
+            outdateSIPPhoneRefreshes();
+            stopSIPPhoneRinging();
+            removeSIPPhoneIncomingNotice();
+            await refreshSIPPhoneState();
+        });
     }
 
-    async function hangupSIPPhone() {
-        const id = sipPhoneShellState.callID || (sipPhoneShellState.appState && sipPhoneShellState.appState.active_call && sipPhoneShellState.appState.active_call.id);
-        if (id) {
-            await sipPhoneRequest('/api/desktop/integrations/sip/calls/' + encodeURIComponent(id) + '/hangup', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: '{}'
-            }).catch(error => {
-                if (error.status !== 404) throw error;
-            });
-        }
-        teardownSIPPhoneMedia(true);
-        await refreshSIPPhoneState();
+    function hangupSIPPhone() {
+        return sipPhoneOnce('hangup', async () => {
+            const id = sipPhoneShellState.callID || (sipPhoneShellState.appState && sipPhoneShellState.appState.active_call && sipPhoneShellState.appState.active_call.id);
+            if (!id && sipPhoneShellState.dialing) {
+                cancelSIPPhoneDial();
+                return;
+            }
+            if (id) {
+                const previous = sipPhoneShellState.userEndedCallID;
+                sipPhoneShellState.userEndedCallID = id;
+                try {
+                    await postSIPPhoneHangup(id);
+                } catch (error) {
+                    sipPhoneShellState.userEndedCallID = previous;
+                    throw error;
+                }
+                outdateSIPPhoneRefreshes();
+            }
+            teardownSIPPhoneMedia(true);
+            await refreshSIPPhoneState();
+        });
     }
 
     async function sendSIPPhoneDTMF(digit) {
@@ -9862,27 +11938,35 @@
             saveSIPPhonePreferences({ input_device: id });
             return;
         }
+        const generation = sipPhoneShellState.mediaGeneration;
         let replacement = null;
         let replaced = false;
         try {
-            replacement = await navigator.mediaDevices.getUserMedia({
-                audio: id ? { deviceId: { exact: id }, channelCount: 1, echoCancellation: true, noiseSuppression: true } : true,
-                video: false
-            });
+            replacement = await navigator.mediaDevices.getUserMedia(sipPhoneMicrophoneConstraints(id));
             const nextTrack = replacement.getAudioTracks()[0];
             if (!nextTrack) throw new Error(sipPhoneText('error_microphone', 'Microphone access was denied or no input device is available.'));
             nextTrack.enabled = false;
+            /* the call ended while the device opened or took over: only the choice is kept */
+            const overtaken = () => {
+                if (sipPhoneShellState.mediaGeneration === generation) return false;
+                replacement.getTracks().forEach(track => track.stop());
+                saveSIPPhonePreferences({ input_device: id });
+                return true;
+            };
+            if (overtaken()) return;
             const previous = sipPhoneShellState.localStream;
             await sipPhoneShellState.localSender.replaceTrack(nextTrack);
+            if (overtaken()) return;
             replaced = true;
             sipPhoneShellState.localStream = replacement;
             syncSIPPhoneMicrophoneTrack();
+            ensureSIPPhoneAnalysers();
             if (previous) previous.getTracks().forEach(track => track.stop());
             saveSIPPhonePreferences({ input_device: id });
             await refreshSIPPhoneDevices();
         } catch (error) {
             if (!replaced && replacement) replacement.getTracks().forEach(track => track.stop());
-            throw error;
+            throw sipPhoneMicrophoneError(error);
         }
     }
 
@@ -9922,119 +12006,18 @@
         await startSIPPhoneRemoteAudio(audio);
     }
 
-    function startSIPPhoneAudioVisualization() {
-        if (sipPhoneShellState.vizFrame) return;
-        if (sipPhoneShellState.vizContext) {
-            try { sipPhoneShellState.vizContext.close(); } catch (_) {}
-        }
-        sipPhoneShellState.vizContext = null;
-        sipPhoneShellState.vizMicAnalyser = null;
-        sipPhoneShellState.vizSpeakerAnalyser = null;
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextClass) return;
-        const localStream = sipPhoneShellState.localStream;
-        const remoteAudio = sipPhoneShellState.remoteAudio;
-        const remoteStream = remoteAudio && remoteAudio.srcObject;
-        if (!localStream && !remoteStream) return;
-        try {
-            const ctx = new AudioContextClass();
-            sipPhoneShellState.vizContext = ctx;
-            if (localStream) {
-                const micSource = ctx.createMediaStreamSource(localStream);
-                const micAnalyser = ctx.createAnalyser();
-                micAnalyser.fftSize = 256;
-                micAnalyser.smoothingTimeConstant = 0.75;
-                micSource.connect(micAnalyser);
-                sipPhoneShellState.vizMicAnalyser = micAnalyser;
-            }
-            if (remoteStream) {
-                const speakerSource = ctx.createMediaStreamSource(remoteStream);
-                const speakerAnalyser = ctx.createAnalyser();
-                speakerAnalyser.fftSize = 256;
-                speakerAnalyser.smoothingTimeConstant = 0.75;
-                speakerSource.connect(speakerAnalyser);
-                sipPhoneShellState.vizSpeakerAnalyser = speakerAnalyser;
-            }
-            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-            updateSIPPhoneAudioVisualization();
-        } catch (_) {}
-    }
-
-    function stopSIPPhoneAudioVisualization() {
-        if (sipPhoneShellState.vizFrame) {
-            cancelAnimationFrame(sipPhoneShellState.vizFrame);
-            sipPhoneShellState.vizFrame = 0;
-        }
-        sipPhoneShellState.vizMicAnalyser = null;
-        sipPhoneShellState.vizSpeakerAnalyser = null;
-        sipPhoneShellState.vizMicLevel = 0;
-        sipPhoneShellState.vizSpeakerLevel = 0;
-        applySIPPhoneAudioVisualization();
-        if (sipPhoneShellState.vizContext) {
-            try { sipPhoneShellState.vizContext.close(); } catch (_) {}
-            sipPhoneShellState.vizContext = null;
-        }
-    }
-
-    function computeSIPPhoneAudioLevel(analyser) {
-        if (!analyser) return 0;
-        const data = new Uint8Array(analyser.frequencyBinCount);
-        analyser.getByteFrequencyData(data);
-        let sum = 0;
-        for (let i = 0; i < data.length; i++) sum += data[i];
-        const avg = sum / (data.length * 255);
-        return Math.min(1, Math.max(0, avg));
-    }
-
-    function applySIPPhoneAudioVisualization() {
-        const mic = sipPhoneShellState.muted ? 0 : sipPhoneShellState.vizMicLevel;
-        const speaker = sipPhoneShellState.vizSpeakerLevel;
-        const micText = mic.toFixed(3);
-        const speakerText = speaker.toFixed(3);
-        const active = mic > 0.02 || speaker > 0.02;
-        document.querySelectorAll('.sip-phone').forEach(phone => {
-            // The desktop gadget hides the visualization (display:none).
-            // Per-frame custom-property writes on its root would invalidate
-            // the whole scaled phone subtree for nothing (visible flicker).
-            if (phone.closest('.vd-sip-phone-gadget')) return;
-            // Only touch the DOM when a rounded level actually changed;
-            // plain JS expando cache, no attribute writes.
-            if (phone._sipVizMic !== micText) {
-                phone._sipVizMic = micText;
-                phone.style.setProperty('--sip-viz-mic', micText);
-            }
-            if (phone._sipVizSpeaker !== speakerText) {
-                phone._sipVizSpeaker = speakerText;
-                phone.style.setProperty('--sip-viz-speaker', speakerText);
-            }
-            if (phone.classList.contains('sip-phone-viz-active') !== active) {
-                phone.classList.toggle('sip-phone-viz-active', active);
-            }
-        });
-    }
-
-    function updateSIPPhoneAudioVisualization() {
-        sipPhoneShellState.vizFrame = 0;
-        if (!sipPhoneShellState.vizContext) return;
-        sipPhoneShellState.vizMicLevel = computeSIPPhoneAudioLevel(sipPhoneShellState.vizMicAnalyser);
-        sipPhoneShellState.vizSpeakerLevel = computeSIPPhoneAudioLevel(sipPhoneShellState.vizSpeakerAnalyser);
-        applySIPPhoneAudioVisualization();
-        sipPhoneShellState.vizFrame = requestAnimationFrame(updateSIPPhoneAudioVisualization);
-    }
     function teardownSIPPhoneMedia(deleteSession) {
         const sessionID = sipPhoneShellState.browserSessionID;
         const peerConnection = sipPhoneShellState.peerConnection;
         const localStream = sipPhoneShellState.localStream;
         const remoteAudio = sipPhoneShellState.remoteAudio;
-        if (deleteSession && sessionID) {
-            fetch('/api/desktop/integrations/sip/browser-media/sessions/' + encodeURIComponent(sessionID), {
-                method: 'DELETE',
-                credentials: 'same-origin',
-                cache: 'no-store',
-                keepalive: true,
-                headers: { 'X-SIP-Client-ID': sipPhoneClientID() }
-            }).catch(() => {});
-        }
+        sipPhoneShellState.mediaGeneration++;
+        const waits = Array.from(sipPhoneShellState.mediaWaits);
+        sipPhoneShellState.mediaWaits.clear();
+        waits.forEach(give => give());
+        if (deleteSession) deleteSIPPhoneMediaSession(sessionID);
+        stopSIPPhoneMicTest();
+        stopSIPPhoneTrace();
         sipPhoneShellState.browserSessionID = '';
         sipPhoneShellState.peerConnection = null;
         sipPhoneShellState.localStream = null;
@@ -10042,7 +12025,7 @@
         sipPhoneShellState.remoteAudio = null;
         sipPhoneShellState.remoteAudioBlocked = false;
         disposeSIPPhoneMediaResources(peerConnection, localStream, remoteAudio);
-        stopSIPPhoneAudioVisualization();
+        releaseSIPPhoneAnalysers();
         sipPhoneShellState.muted = false;
         if (sipPhoneShellState.lease && window.AuraBrowserAudioLease) {
             window.AuraBrowserAudioLease.release(sipPhoneShellState.lease.token);
@@ -10084,132 +12067,6 @@
         startSIPPhoneRinging();
     }
 
-    function showSIPPhoneIncomingNotice(call) {
-        const previous = document.getElementById('vd-sip-incoming');
-        if (previous) previous.remove();
-        sipPhoneShellState.incomingNoticeCallID = call.id;
-        const notice = document.createElement('section');
-        notice.id = 'vd-sip-incoming';
-        notice.className = 'vd-sip-incoming';
-        notice.setAttribute('role', 'dialog');
-        notice.setAttribute('aria-live', 'assertive');
-        notice.innerHTML = `
-            <div class="vd-sip-incoming-icon">${iconMarkup('phone', 'P', 'vd-sip-glyph', 24)}</div>
-            <div class="vd-sip-incoming-copy">
-                <strong>${esc(sipPhoneText('incoming_title', 'Incoming call'))}</strong>
-                <span>${esc(call.remote_party || sipPhoneText('unknown_party', 'Unknown caller'))}</span>
-            </div>
-            <div class="vd-sip-incoming-actions">
-                <button type="button" class="is-answer" data-sip-notice="answer">${esc(sipPhoneText('answer', 'Answer'))}</button>
-                <button type="button" class="is-reject" data-sip-notice="reject">${esc(sipPhoneText('reject', 'Reject'))}</button>
-                <button type="button" class="is-open" data-sip-notice="open">${esc(sipPhoneText('open_phone', 'Open Phone'))}</button>
-            </div>`;
-        document.body.appendChild(notice);
-        notice.querySelector('[data-sip-notice="answer"]').addEventListener('click', () => {
-            answerSIPPhone(call.id).catch(error => {
-                showDesktopNotification({ title: sipPhoneText('app_name', 'Phone'), message: error.message });
-            });
-        });
-        notice.querySelector('[data-sip-notice="reject"]').addEventListener('click', () => {
-            rejectSIPPhone(call.id).catch(error => {
-                showDesktopNotification({ title: sipPhoneText('app_name', 'Phone'), message: error.message });
-            });
-        });
-        notice.querySelector('[data-sip-notice="open"]').addEventListener('click', () => openApp('sip-phone'));
-    }
-
-    function removeSIPPhoneIncomingNotice() {
-        const notice = document.getElementById('vd-sip-incoming');
-        if (notice) notice.remove();
-        sipPhoneShellState.incomingNoticeCallID = '';
-    }
-
-    function startSIPPhoneRinging() {
-        startSIPPhoneCallTone('incoming');
-    }
-
-    function startSIPPhoneOutgoingRingback() {
-        startSIPPhoneCallTone('outgoing');
-    }
-
-    function startSIPPhoneCallTone(mode) {
-        const preferences = sipPhonePreferences();
-        if (!preferences.ringtone_enabled) return;
-        if (sipPhoneShellState.ringTimer && sipPhoneShellState.ringMode === mode) return;
-        if (sipPhoneShellState.ringTimer) stopSIPPhoneRinging();
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextClass) return;
-        try {
-            const context = new AudioContextClass();
-            const oscillator = context.createOscillator();
-            const gain = context.createGain();
-            oscillator.type = 'sine';
-            oscillator.frequency.value = mode === 'outgoing' ? 425 : 440;
-            gain.gain.value = 0;
-            oscillator.connect(gain);
-            gain.connect(context.destination);
-            oscillator.start();
-            if (preferences.output_device && typeof context.setSinkId === 'function') {
-                context.setSinkId(preferences.output_device).catch(() => {});
-            }
-            sipPhoneShellState.ringMode = mode;
-            sipPhoneShellState.ringContext = context;
-            sipPhoneShellState.ringOscillator = oscillator;
-            const pulse = () => {
-                const now = context.currentTime;
-                const hold = mode === 'outgoing' ? 1 : 0.22;
-                const level = Math.max(0, Math.min(0.06, Number(preferences.volume || 0) * 0.05));
-                gain.gain.cancelScheduledValues(now);
-                gain.gain.setValueAtTime(0, now);
-                gain.gain.linearRampToValueAtTime(level, now + 0.03);
-                gain.gain.setValueAtTime(level, now + hold);
-                gain.gain.linearRampToValueAtTime(0, now + hold + 0.08);
-            };
-            pulse();
-            sipPhoneShellState.ringTimer = setInterval(pulse, mode === 'outgoing' ? 5000 : 1800);
-        } catch (_) {}
-    }
-
-    function stopSIPPhoneRinging() {
-        if (sipPhoneShellState.ringTimer) clearInterval(sipPhoneShellState.ringTimer);
-        sipPhoneShellState.ringTimer = null;
-        sipPhoneShellState.ringMode = '';
-        if (sipPhoneShellState.ringOscillator) {
-            try { sipPhoneShellState.ringOscillator.stop(); } catch (_) {}
-        }
-        if (sipPhoneShellState.ringContext) sipPhoneShellState.ringContext.close().catch(() => {});
-        sipPhoneShellState.ringOscillator = null;
-        sipPhoneShellState.ringContext = null;
-    }
-
-    function renderSIPPhoneShellChrome(snapshot) {
-        const taskbarSystem = document.querySelector('.vd-taskbar-system');
-        if (!taskbarSystem) return;
-        let pill = document.getElementById('vd-sip-call-pill');
-        const call = snapshot.call;
-        if (!call) {
-            if (pill) pill.remove();
-            return;
-        }
-        if (!pill) {
-            pill = document.createElement('button');
-            pill.id = 'vd-sip-call-pill';
-            pill.type = 'button';
-            pill.className = 'vd-sip-call-pill';
-            pill.addEventListener('click', () => openApp('sip-phone'));
-            taskbarSystem.insertBefore(pill, taskbarSystem.firstChild);
-        }
-        const stateLabel = call.direction === 'outbound' && call.state === 'ringing'
-            ? sipPhoneText('outgoing_ringing', 'The other phone is ringing')
-            : call.direction === 'outbound' && call.state === 'connecting'
-                ? sipPhoneText('calling', 'Calling…')
-                : call.state === 'ringing'
-                    ? sipPhoneText('ringing', 'Ringing')
-                    : sipPhoneText('call_active', 'Call active');
-        pill.innerHTML = `<span class="vd-sip-call-pill-icon">${iconMarkup('phone', 'P', 'vd-sip-glyph', 15)}</span><span><strong>${esc(stateLabel)}</strong><small>${esc(call.remote_party || '')}</small></span>`;
-        pill.classList.toggle('is-ringing', call.state === 'ringing');
-    }
-
     function closeSIPPhoneShellRuntime() {
         stopSIPPhoneRinging();
         removeSIPPhoneIncomingNotice();
@@ -10224,6 +12081,10 @@
             }).catch(() => {});
         }
         teardownSIPPhoneMedia(true);
+        stopSIPPhoneTestTone();
+        removeSIPPhoneCallPill();
+        clearTimeout(sipPhoneShellState.reconnectTimer);
+        clearTimeout(sipPhoneShellState.refreshTimer);
         if (sipPhoneShellState.eventSource) sipPhoneShellState.eventSource.close();
         sipPhoneShellState.eventSource = null;
     }
@@ -10268,27 +12129,37 @@
         enableAudio: enableSIPPhoneAudio,
         setPreferences: saveSIPPhonePreferences,
         refreshDevices: refreshSIPPhoneDevices,
-        disposeMedia: teardownSIPPhoneMedia
+        disposeMedia: teardownSIPPhoneMedia,
+        getLevels: sipPhoneLevels,
+        getTrace: getSIPPhoneTrace,
+        silence: silenceSIPPhone,
+        dismissLastCall: dismissSIPPhoneLastCall,
+        startMicTest: startSIPPhoneMicTest,
+        playTestTone: playSIPPhoneTestTone
     };
 
 ;
 /* ui/js/desktop/core/sip-phone-gadget-runtime.js */
-    /* Floating SIP phone gadget: renders the Phone app windowless as a
-       draggable device directly on the desktop (pet-style layer). The app
-       itself is mounted through the lazy module loader into a scaled stage,
-       so the full chassis stays intact regardless of the viewport size.
-       Position, visibility and always-on-top are server-persisted desktop
-       settings ('phone_gadget.*'). */
+    /* Floating SIP phone gadget: renders the Phone app windowless as a slim
+       phone body directly on the desktop (pet-style layer). The app itself is
+       mounted through the lazy module loader into the body's host and lays
+       itself out for that size. Position, visibility and always-on-top are
+       server-persisted desktop settings ('phone_gadget.*'). */
     const GADGET_WINDOW_ID = 'sip-phone-gadget';
-    const GADGET_STAGE_WIDTH = 400;
-    const GADGET_STAGE_HEIGHT = 830;
-    const GADGET_SCALE = 0.72;
+    const GADGET_WIDTH = 360;
+    const GADGET_MAX_HEIGHT = 720;
+    const GADGET_MIN_HEIGHT = 560;
+    const GADGET_GRAB_WIDTH = 88;
+    const GADGET_GRAB_HEIGHT = 44;
+    /* a pointer that moved less than this is a click */
+    const GADGET_DRAG_THRESHOLD = 4;
 
     let gadgetLayer = null;
     let gadgetMounted = false;
     let gadgetMountPromise = null;
     let gadgetDrag = null;
     let gadgetInitialized = false;
+    let gadgetUnwatchTheme = null;
 
     // The gadget must live inside #vd-workspace, as a sibling of #vd-window-layer:
     // .vd-workspace uses isolation:isolate, so z-index comparisons for anything
@@ -10333,19 +12204,36 @@
         return String(settingValue('phone_gadget.always_on_top')).toLowerCase() === 'true';
     }
 
+    /* where the gadget may be: the workspace, below a top bar if the shell has one */
+    function phoneGadgetBounds() {
+        const workspace = document.getElementById('vd-workspace');
+        const rect = workspace ? workspace.getBoundingClientRect() : null;
+        if (!rect || !rect.height) return { top: 0, bottom: window.innerHeight, height: window.innerHeight };
+        return { top: Math.max(0, rect.top), bottom: Math.min(window.innerHeight, rect.bottom), height: rect.height };
+    }
+
     function phoneGadgetLayerSize() {
+        const bounds = phoneGadgetBounds();
         return {
-            w: Math.round(GADGET_STAGE_WIDTH * GADGET_SCALE),
-            h: Math.round(GADGET_STAGE_HEIGHT * GADGET_SCALE)
+            w: (gadgetLayer && gadgetLayer.offsetWidth) || GADGET_WIDTH,
+            h: (gadgetLayer && gadgetLayer.offsetHeight) || Math.max(GADGET_MIN_HEIGHT, Math.min(GADGET_MAX_HEIGHT, bounds.height - 24))
         };
     }
 
+    function applyPhoneGadgetSize() {
+        if (!gadgetLayer) return;
+        const bounds = phoneGadgetBounds();
+        gadgetLayer.style.height = Math.max(GADGET_MIN_HEIGHT, Math.min(GADGET_MAX_HEIGHT, bounds.height - 24)) + 'px';
+    }
+
+    /* The body may hang over an edge, the grab handle never does. */
     function phoneGadgetClampPosition(x, y) {
         const size = phoneGadgetLayerSize();
-        const minVisible = 64;
+        const bounds = phoneGadgetBounds();
+        const handle = (size.w - GADGET_GRAB_WIDTH) / 2;
         return {
-            x: Math.max(minVisible - size.w, Math.min(x, window.innerWidth - minVisible)),
-            y: Math.max(0, Math.min(y, window.innerHeight - minVisible))
+            x: Math.round(Math.max(-handle, Math.min(x, window.innerWidth - handle - GADGET_GRAB_WIDTH))),
+            y: Math.round(Math.max(bounds.top, Math.min(y, bounds.bottom - GADGET_GRAB_HEIGHT)))
         };
     }
 
@@ -10391,32 +12279,49 @@
         state.bootstrap.settings = Object.assign({}, state.bootstrap.settings || {}, (body && body.settings) || { [key]: value });
     }
 
+    function labelPhoneGadgetGrab() {
+        const grab = gadgetLayer && gadgetLayer.querySelector('.vd-sip-gadget-grab');
+        if (!grab) return;
+        const label = sipPhoneText('gadget_menu', 'Phone menu');
+        grab.setAttribute('aria-label', label);
+        grab.title = label;
+    }
+
     function ensurePhoneGadgetLayer() {
         if (gadgetLayer) return;
         gadgetLayer = document.createElement('div');
         gadgetLayer.id = 'vd-sip-phone-gadget';
         gadgetLayer.className = 'vd-sip-phone-gadget';
-        gadgetLayer.innerHTML = '<div class="vd-sip-phone-gadget-scale" data-sip-phone-gadget-host></div>';
+        gadgetLayer.innerHTML = '<button type="button" class="vd-sip-gadget-grab" aria-haspopup="menu"><i></i></button>'
+            + '<div class="vd-sip-phone-gadget-host" data-sip-phone-gadget-host></div>';
         // Mount inside #vd-workspace (see GADGET_Z_FOCUS comment above) instead
         // of document.body, so pointer-events and z-index stacking behave like
         // every other desktop layer (icons, widgets, windows).
         mountPhoneGadgetIntoWorkspace();
+        labelPhoneGadgetGrab();
+        const look = window.SipPhoneLook;
+        look.theme(gadgetLayer);
+        gadgetUnwatchTheme = look.watchTheme(() => {
+            if (gadgetLayer) look.theme(gadgetLayer);
+        });
         wirePhoneGadgetEvents();
     }
 
     function mountPhoneGadget() {
         if (gadgetMounted) return Promise.resolve();
-        if (gadgetMountPromise) return gadgetMountPromise;
+        /* switched off and on again while the app still loads: the new layer gets the app that is under way */
         ensurePhoneGadgetLayer();
+        applyPhoneGadgetSize();
         applyPhoneGadgetPosition();
         applyPhoneGadgetOnTop();
+        if (gadgetMountPromise) return gadgetMountPromise;
         const modules = window.AuraDesktopModules;
-        const host = gadgetLayer.querySelector('[data-sip-phone-gadget-host]');
-        if (!modules || typeof modules.loadAppScript !== 'function' || !host) return Promise.resolve();
+        if (!modules || typeof modules.loadAppScript !== 'function') return Promise.resolve();
         gadgetMountPromise = modules.loadAppScript('sip-phone')
             .then(() => {
                 if (!gadgetLayer || !gadgetLayer.isConnected || !phoneGadgetEnabled()) return;
-                if (!window.SipPhoneApp || typeof window.SipPhoneApp.render !== 'function') return;
+                const host = gadgetLayer.querySelector('[data-sip-phone-gadget-host]');
+                if (!host || !window.SipPhoneApp || typeof window.SipPhoneApp.render !== 'function') return;
                 window.SipPhoneApp.render(host, GADGET_WINDOW_ID, {
                     esc,
                     t,
@@ -10426,6 +12331,9 @@
                     openApp
                 });
                 gadgetMounted = true;
+                /* the phone's translations have arrived with the app */
+                labelPhoneGadgetGrab();
+                window.SipPhoneLook.theme(gadgetLayer);
             })
             .catch(err => {
                 showDesktopNotification({ title: t('desktop.notification'), message: err.message });
@@ -10442,6 +12350,8 @@
         }
         gadgetMounted = false;
         gadgetDrag = null;
+        if (gadgetUnwatchTheme) gadgetUnwatchTheme();
+        gadgetUnwatchTheme = null;
         if (gadgetLayer) {
             gadgetLayer.remove();
             gadgetLayer = null;
@@ -10454,16 +12364,20 @@
         else unmountPhoneGadget();
     }
 
+    /* The grab handle, and every place of the header and the body padding that is not a control. */
     function isPhoneGadgetDragSource(target) {
         if (!target || !target.closest) return false;
-        if (target.closest('.sip-phone-statusbar')) return true;
-        const cls = target.classList;
-        if (!cls) return false;
-        return cls.contains('sip-phone-hw')
-            || cls.contains('sip-phone-device')
-            || cls.contains('sip-phone')
-            || cls.contains('vd-sip-phone-gadget-scale')
-            || cls.contains('vd-sip-phone-gadget');
+        if (target.closest('.vd-sip-gadget-grab')) return true;
+        if (target.closest('button, input, select, textarea, a, label, [role="slider"], [role="button"], [contenteditable], [tabindex], .sip-scroll')) return false;
+        if (target.closest('.sip-head, .sip-topline')) return true;
+        return target === gadgetLayer || target.hasAttribute('data-sip-phone-gadget-host') || target.classList.contains('sip-phone');
+    }
+
+    function openPhoneGadgetMenuAtGrab() {
+        const grab = gadgetLayer && gadgetLayer.querySelector('.vd-sip-gadget-grab');
+        if (!grab) return;
+        const rect = grab.getBoundingClientRect();
+        showPhoneGadgetContextMenu(rect.left + rect.width / 2 - 115, rect.bottom);
     }
 
     function wirePhoneGadgetEvents() {
@@ -10472,36 +12386,52 @@
             event.preventDefault();
             gadgetDrag = {
                 pointerId: event.pointerId,
+                startX: event.clientX,
+                startY: event.clientY,
                 offsetX: event.clientX - gadgetLayer.offsetLeft,
-                offsetY: event.clientY - gadgetLayer.offsetTop
+                offsetY: event.clientY - gadgetLayer.offsetTop,
+                grab: !!event.target.closest('.vd-sip-gadget-grab'),
+                moved: false
             };
             gadgetLayer.setPointerCapture(event.pointerId);
-            gadgetLayer.classList.add('dragging');
         });
         gadgetLayer.addEventListener('pointermove', event => {
             if (!gadgetDrag || gadgetDrag.pointerId !== event.pointerId) return;
+            if (!gadgetDrag.moved) {
+                if (Math.hypot(event.clientX - gadgetDrag.startX, event.clientY - gadgetDrag.startY) < GADGET_DRAG_THRESHOLD) return;
+                gadgetDrag.moved = true;
+                gadgetLayer.classList.add('dragging');
+            }
             const pos = phoneGadgetClampPosition(event.clientX - gadgetDrag.offsetX, event.clientY - gadgetDrag.offsetY);
             gadgetLayer.style.left = pos.x + 'px';
             gadgetLayer.style.top = pos.y + 'px';
         });
         const finishDrag = event => {
             if (!gadgetDrag || gadgetDrag.pointerId !== event.pointerId) return;
-            if (gadgetLayer && gadgetLayer.hasPointerCapture && gadgetLayer.hasPointerCapture(event.pointerId)) {
+            const drag = gadgetDrag;
+            gadgetDrag = null;
+            if (!gadgetLayer) return;
+            if (gadgetLayer.hasPointerCapture && gadgetLayer.hasPointerCapture(event.pointerId)) {
                 gadgetLayer.releasePointerCapture(event.pointerId);
             }
-            if (gadgetLayer) gadgetLayer.classList.remove('dragging');
-            const x = gadgetLayer ? gadgetLayer.offsetLeft : 0;
-            const y = gadgetLayer ? gadgetLayer.offsetTop : 0;
-            gadgetDrag = null;
-            if (event.type === 'pointerup') {
-                savePhoneGadgetSetting('phone_gadget.position_x', String(x)).catch(() => {});
-                savePhoneGadgetSetting('phone_gadget.position_y', String(y)).catch(() => {});
-            } else {
+            gadgetLayer.classList.remove('dragging');
+            if (event.type !== 'pointerup') {
                 applyPhoneGadgetPosition();
+            } else if (drag.moved) {
+                savePhoneGadgetSetting('phone_gadget.position_x', String(gadgetLayer.offsetLeft)).catch(() => {});
+                savePhoneGadgetSetting('phone_gadget.position_y', String(gadgetLayer.offsetTop)).catch(() => {});
+            } else if (drag.grab) {
+                /* after the click that follows this pointerup, which would close the menu again */
+                setTimeout(openPhoneGadgetMenuAtGrab, 0);
             }
         };
         gadgetLayer.addEventListener('pointerup', finishDrag);
         gadgetLayer.addEventListener('pointercancel', finishDrag);
+        /* Enter and Space: a click without a pointer. Pointer clicks are handled above. */
+        gadgetLayer.querySelector('.vd-sip-gadget-grab').addEventListener('click', event => {
+            /* deferred: the document closes open menus on this very click */
+            if (event.detail === 0) setTimeout(openPhoneGadgetMenuAtGrab, 0);
+        });
         gadgetLayer.addEventListener('contextmenu', event => {
             if (shouldAllowBrowserContextMenu(event)) return;
             event.preventDefault();
@@ -10545,7 +12475,9 @@
         if (gadgetInitialized) return;
         gadgetInitialized = true;
         window.addEventListener('resize', () => {
-            if (gadgetLayer) applyPhoneGadgetPosition();
+            if (!gadgetLayer) return;
+            applyPhoneGadgetSize();
+            applyPhoneGadgetPosition();
         });
         // Re-evaluate once the bootstrap (with server-persisted settings) arrives.
         const check = () => {
@@ -25056,8 +26988,9 @@ function renderNetworkCamerasWidget(container, widget) {
 /* ui/js/desktop/apps/quickconnect-sftp-navigator.js */
     // Quick Connect SFTP navigation state, bundled inside the Desktop shell IIFE
     // (scripts/build-ui-bundles.js). One navigator per open SFTP panel: a newer
-    // listing aborts the older request, and the committed path changes only after
-    // a successful listing.
+    // listing aborts the older request, and the committed path and root change only
+    // after a successful listing. root is 'home' or 'filesystem'; roots names the
+    // ones the server offers for the device.
     function joinSFTPPath(dir, name) {
         const base = String(dir || '/');
         const leaf = String(name || '');
@@ -25071,16 +27004,21 @@ function renderNetworkCamerasWidget(container, widget) {
     }
 
     function createSFTPNavigator(listDirectory) {
-        const nav = { path: '/', entries: [], backend: '', rootLabel: '', seq: 0, controller: null, loading: false, disposed: false };
-        nav.load = async function load(targetPath) {
+        const nav = {
+            path: '/', root: 'home', roots: [], uploadMax: 0, entries: [], backend: '', rootLabel: '',
+            seq: 0, controller: null, loading: false, pending: null, disposed: false
+        };
+        nav.load = async function load(targetPath, targetRoot) {
+            const root = targetRoot || nav.root;
             if (nav.disposed) return { status: 'disposed' };
             const seq = ++nav.seq;
             if (nav.controller) nav.controller.abort();
             const controller = new AbortController();
             nav.controller = controller;
             nav.loading = true;
+            nav.pending = { path: targetPath, root };
             try {
-                const resp = await listDirectory(targetPath, controller.signal);
+                const resp = await listDirectory(targetPath, controller.signal, root);
                 if (seq !== nav.seq || nav.disposed) return { status: 'stale' };
                 const entries = Array.isArray(resp && resp.entries) ? resp.entries.slice() : [];
                 entries.sort((a, b) => {
@@ -25088,6 +27026,10 @@ function renderNetworkCamerasWidget(container, widget) {
                     return String(a.name).localeCompare(String(b.name));
                 });
                 nav.path = targetPath;
+                nav.root = root;
+                // Older servers send neither roots nor a limit.
+                nav.roots = Array.isArray(resp && resp.roots) ? resp.roots.slice() : [];
+                nav.uploadMax = Number(resp && resp.upload_max_bytes) || 0;
                 nav.entries = entries;
                 nav.backend = String((resp && resp.backend) || '');
                 nav.rootLabel = String((resp && resp.root_label) || '');
@@ -25099,6 +27041,7 @@ function renderNetworkCamerasWidget(container, widget) {
                 if (nav.controller === controller) {
                     nav.controller = null;
                     nav.loading = false;
+                    nav.pending = null;
                 }
             }
         };
@@ -25108,6 +27051,7 @@ function renderNetworkCamerasWidget(container, widget) {
             if (nav.controller) nav.controller.abort();
             nav.controller = null;
             nav.loading = false;
+            nav.pending = null;
             if (nav.dialogController) nav.dialogController.abort();
             nav.dialogController = null;
         };
@@ -31022,6 +32966,15 @@ if (appId === 'pixel') {
                     const seconds = Number(err.retryAfter || body.retry_after) || DEFAULT_BACKOFF_SECONDS;
                     return t('desktop.qc_files_auth_backoff').replace('{seconds}', String(seconds));
                 }
+                case 'invalid_root': return t('desktop.qc_sftp_err_invalid_root');
+                case 'root_not_available': return t('desktop.qc_sftp_err_root_unavailable');
+                case 'remote_path_blocked': return t('desktop.qc_sftp_err_blocked');
+                case 'remote_permission_denied': return t('desktop.qc_sftp_err_permission');
+                case 'remote_not_found': return t('desktop.qc_sftp_err_not_found');
+                case 'destination_exists': return t('desktop.qc_sftp_err_exists');
+                case 'destination_is_directory': return t('desktop.qc_sftp_err_is_directory');
+                case 'copy_directory_unsupported': return t('desktop.qc_sftp_err_copy_folder');
+                case 'upload_too_large': return t('desktop.qc_sftp_err_too_large');
                 default:
                     return body.error || (err && err.message) || t('desktop.qc_sftp_error');
             }
@@ -31078,6 +33031,1022 @@ if (appId === 'pixel') {
         }
 
         return { sectionMarkup, wire, read, isOffDevice, messageFor, noticeMarkup, handleListError };
+    })();
+
+;
+/* ui/js/desktop/apps/quickconnect-upload-queue.js */
+    // Quick Connect upload queue and its strip, bundled inside the Desktop shell IIFE
+    // (scripts/build-ui-bundles.js). One queue per window: it sends one file at a
+    // time, keeps running while the Files tab is closed or another device is in use,
+    // and ends only with the window. The strip is a view of one device's items.
+    window.QuickConnectUploads = (() => {
+        const UPLOAD_URL = '/api/desktop/sftp/upload';
+        const AUTO_CLOSE_MS = 6000;
+        const NAMES_SHOWN = 5;
+        const PENDING = ['waiting', 'asking', 'uploading', 'finishing'];
+
+        const isPending = item => PENDING.includes(item.state);
+
+        // "a, b, c, d, e and 3 more" for notices.
+        function shortNames(t, names) {
+            const shown = names.slice(0, NAMES_SHOWN).join(', ');
+            const rest = names.length - NAMES_SHOWN;
+            return rest > 0 ? shown + ' ' + t('desktop.qc_sftp_overwrite_more').replace('{{count}}', String(rest)) : shown;
+        }
+
+        // deps: t, root (the app element dialogs are appended to), confirm, notify,
+        // formatSize, isDisposed.
+        function create(deps) {
+            const t = deps.t;
+            const items = [];
+            const runs = new Map();
+            const timers = new Map();
+            const listeners = new Set();
+            const lifecycle = new AbortController();
+            let nextItemId = 0;
+            let nextRunId = 0;
+            let revision = 0;
+            let active = null;
+            let disposed = false;
+            let questions = Promise.resolve();
+
+            const emit = event => listeners.forEach(listener => listener(event));
+            const deviceItems = deviceId => items.filter(item => item.deviceId === deviceId);
+            const busy = deviceId => items.some(item => isPending(item) && (!deviceId || item.deviceId === deviceId));
+
+            function subscribe(listener) {
+                listeners.add(listener);
+                return () => listeners.delete(listener);
+            }
+
+            // Queue questions come one at a time and never on top of another dialog.
+            function whenNoDialog() {
+                return new Promise(resolve => {
+                    if (!deps.root.querySelector('.vd-qc-modal-overlay')) { resolve(); return; }
+                    const observer = new MutationObserver(() => {
+                        if (deps.root.querySelector('.vd-qc-modal-overlay')) return;
+                        observer.disconnect();
+                        resolve();
+                    });
+                    observer.observe(deps.root, { childList: true });
+                    lifecycle.signal.addEventListener('abort', () => observer.disconnect());
+                });
+            }
+
+            function ask(question) {
+                const answer = questions.then(async () => {
+                    await whenNoDialog();
+                    return disposed ? false : question();
+                });
+                questions = answer.catch(() => {});
+                return answer;
+            }
+
+            // A batch for a device with nothing running starts a new run: earlier
+            // successes go away, earlier errors stay listed but are no longer counted.
+            function runFor(deviceId) {
+                const run = runs.get(deviceId);
+                if (run && !run.reported) return run;
+                clearTimeout(timers.get(deviceId));
+                timers.delete(deviceId);
+                for (let index = items.length - 1; index >= 0; index -= 1) {
+                    const item = items[index];
+                    if (item.deviceId === deviceId && !isPending(item) && item.state !== 'error') items.splice(index, 1);
+                }
+                const next = { id: ++nextRunId, reported: false };
+                runs.set(deviceId, next);
+                return next;
+            }
+
+            function push(batch, name, extra) {
+                const run = runFor(batch.deviceId);
+                items.push(Object.assign({
+                    id: ++nextItemId, run: run.id, deviceId: batch.deviceId, deviceName: batch.deviceName,
+                    root: batch.root, path: batch.path, name, file: null, size: null,
+                    overwrite: false, state: 'waiting', progress: 0, error: '', xhr: null
+                }, extra));
+                revision += 1;
+            }
+
+            // batch: { deviceId, deviceName, root, path, folderLabel, files, folders,
+            // entries (listing of the target folder), ignoreCase, maxBytes }.
+            async function add(batch) {
+                if (disposed) return;
+                const fold = name => batch.ignoreCase ? String(name).toLowerCase() : String(name);
+                const listed = new Map((batch.entries || []).map(entry => [fold(entry.name), entry]));
+                const accepted = [];
+                const conflicts = new Set();
+                const refused = (name, message, size) => push(batch, name, { state: 'error', error: message, size });
+                (batch.folders || []).forEach(name => refused(name, t('desktop.qc_sftp_err_folder_upload'), null));
+                for (const file of batch.files || []) {
+                    const entry = listed.get(fold(file.name));
+                    if (batch.maxBytes > 0 && file.size > batch.maxBytes) {
+                        refused(file.name, t('desktop.qc_sftp_err_too_large_limit').replace('{{limit}}', () => deps.formatSize(batch.maxBytes)), file.size);
+                    } else if (entry && entry.is_dir) {
+                        refused(file.name, t('desktop.qc_sftp_err_is_directory'), file.size);
+                    } else {
+                        accepted.push(file);
+                        if (entry) conflicts.add(file);
+                    }
+                }
+                emit({ type: 'change' });
+
+                let choice = true;
+                if (conflicts.size) {
+                    const names = accepted.filter(file => conflicts.has(file)).map(file => file.name);
+                    const options = {
+                        okLabel: t('desktop.qc_sftp_overwrite_all'), okIcon: 'upload', keepOnSessionSwitch: true,
+                        list: {
+                            names: names.slice(0, NAMES_SHOWN),
+                            more: names.length > NAMES_SHOWN ? t('desktop.qc_sftp_overwrite_more').replace('{{count}}', String(names.length - NAMES_SHOWN)) : ''
+                        }
+                    };
+                    if (conflicts.size < accepted.length) options.extra = { label: t('desktop.qc_sftp_overwrite_new_only'), icon: 'plus' };
+                    const message = t('desktop.qc_sftp_overwrite_message').replace('{{folder}}', () => batch.folderLabel);
+                    choice = await ask(() => deps.confirm(t('desktop.qc_sftp_overwrite_title'), message, options));
+                    if (disposed) return;
+                    // The refused files are all that is left of this batch.
+                    if (!choice) { settle(batch.deviceId); return; }
+                }
+                for (const file of accepted) {
+                    const conflict = conflicts.has(file);
+                    push(batch, file.name, conflict && choice === 'extra'
+                        ? { state: 'skipped', size: file.size }
+                        : { file, size: file.size, overwrite: conflict });
+                }
+                emit({ type: 'change' });
+                pump();
+                settle(batch.deviceId);
+            }
+
+            function pump() {
+                if (active || disposed) return;
+                const item = items.find(candidate => candidate.state === 'waiting');
+                if (item) send(item);
+            }
+
+            function send(item) {
+                active = item;
+                item.state = 'uploading';
+                item.progress = 0;
+                const form = new FormData();
+                form.append('device_id', item.deviceId);
+                form.append('remote_path', joinSFTPPath(item.path, item.name));
+                form.append('root', item.root);
+                form.append('overwrite', item.overwrite ? 'true' : 'false');
+                form.append('file', item.file);
+                const url = UPLOAD_URL + '?device_id=' + encodeURIComponent(item.deviceId);
+                const xhr = new XMLHttpRequest();
+                item.xhr = xhr;
+                const current = () => item.xhr === xhr && active === item;
+                const allSent = () => {
+                    if (!current() || item.state !== 'uploading') return;
+                    item.state = 'finishing';
+                    item.progress = 1;
+                    emit({ type: 'item', item });
+                };
+                xhr.upload.addEventListener('progress', event => {
+                    if (!current() || item.state !== 'uploading' || !event.lengthComputable || !event.total) return;
+                    if (event.loaded >= event.total) { allSent(); return; }
+                    item.progress = event.loaded / event.total;
+                    emit({ type: 'item', item });
+                });
+                xhr.upload.addEventListener('load', allSent);
+                xhr.addEventListener('load', () => { if (current()) answered(item, xhr, url); });
+                xhr.addEventListener('error', () => { if (current()) finish(item, 'error', t('desktop.qc_sftp_err_network')); });
+                xhr.addEventListener('abort', () => { if (current()) finish(item, 'cancelled'); });
+                xhr.open('POST', url);
+                xhr.send(form);
+                emit({ type: 'item', item });
+            }
+
+            function answered(item, xhr, url) {
+                if (xhr.status >= 200 && xhr.status < 300) { finish(item, 'done'); return; }
+                // XHR does not pass through the fetch wrapper that sends a lost session to the login.
+                window.AuraAuth?.handleFetchAuthResponse?.(url, { status: xhr.status });
+                let body = {};
+                try { body = JSON.parse(xhr.responseText) || {}; } catch (_) { /* not JSON, e.g. a proxy page */ }
+                if (xhr.status === 413 && !body.code) body = { code: 'upload_too_large' };
+                if (body.code === 'destination_exists' && !item.overwrite) { askReplace(item); return; }
+                finish(item, 'error', QuickConnectFiles.messageFor({
+                    status: xhr.status, body, retryAfter: xhr.getResponseHeader('Retry-After'), message: 'HTTP ' + xhr.status
+                }, t));
+            }
+
+            // The server found a file the listing did not show: ask for this one.
+            async function askReplace(item) {
+                item.state = 'asking';
+                item.xhr = null;
+                emit({ type: 'item', item });
+                const replace = await ask(() => item.state !== 'asking' ? false : deps.confirm(
+                    t('desktop.qc_sftp_replace_title'),
+                    t('desktop.qc_sftp_replace_message').replace('{{name}}', () => item.name),
+                    { okLabel: t('desktop.qc_sftp_replace_confirm'), okIcon: 'upload', keepOnSessionSwitch: true }
+                ));
+                if (disposed || item.state !== 'asking') return;
+                if (!replace) { finish(item, 'skipped'); return; }
+                item.overwrite = true;
+                send(item);
+            }
+
+            function finish(item, state, error) {
+                item.state = state;
+                item.error = error || '';
+                item.xhr = null;
+                item.file = null;
+                if (active === item) active = null;
+                emit({ type: 'item', item });
+                folderSettled(item);
+                settle(item.deviceId);
+                pump();
+            }
+
+            function folderSettled(item) {
+                const more = items.some(other => isPending(other) && other.deviceId === item.deviceId && other.root === item.root && other.path === item.path);
+                if (!more) emit({ type: 'folder', deviceId: item.deviceId, root: item.root, path: item.path });
+            }
+
+            // Reports the run of a device once nothing of it is left to do.
+            function settle(deviceId) {
+                const run = runs.get(deviceId);
+                if (!run || run.reported || busy(deviceId)) return;
+                const all = deviceItems(deviceId);
+                const counted = all.filter(item => item.run === run.id);
+                if (!counted.length) return;
+                run.reported = true;
+                emit({
+                    type: 'run', deviceId, deviceName: counted[0].deviceName, total: counted.length,
+                    done: counted.filter(item => item.state === 'done').length,
+                    failed: counted.filter(item => item.state === 'error').map(item => item.name)
+                });
+                if (all.some(item => item.state === 'error')) return;
+                timers.set(deviceId, setTimeout(() => dismiss(deviceId), AUTO_CLOSE_MS));
+            }
+
+            function dismiss(deviceId) {
+                if (busy(deviceId)) return;
+                clearTimeout(timers.get(deviceId));
+                timers.delete(deviceId);
+                for (let index = items.length - 1; index >= 0; index -= 1) {
+                    if (items[index].deviceId === deviceId) items.splice(index, 1);
+                }
+                runs.delete(deviceId);
+                emit({ type: 'change' });
+            }
+
+            function cancel(id) {
+                const item = items.find(candidate => candidate.id === id);
+                if (!item || !isPending(item)) return;
+                const xhr = item.xhr;
+                // finish() clears item.xhr first, so the abort event finds nothing to do.
+                finish(item, 'cancelled');
+                if (xhr) xhr.abort();
+            }
+
+            function cancelAll(deviceId) {
+                const pending = items.filter(item => isPending(item) && (!deviceId || item.deviceId === deviceId));
+                // The waiting ones first, so that ending the active one does not start them.
+                pending.filter(item => item !== active).forEach(item => {
+                    item.state = 'cancelled';
+                    item.file = null;
+                    emit({ type: 'item', item });
+                });
+                pending.filter(item => item !== active).forEach(folderSettled);
+                if (active && pending.includes(active)) cancel(active.id);
+                else [...new Set(pending.map(item => item.deviceId))].forEach(settle);
+            }
+
+            function dispose() {
+                if (disposed) return;
+                disposed = true;
+                lifecycle.abort();
+                timers.forEach(timer => clearTimeout(timer));
+                timers.clear();
+                listeners.clear();
+                const xhr = active && active.xhr;
+                active = null;
+                items.length = 0;
+                if (xhr) xhr.abort();
+            }
+
+            // Asks before the window closes, the user logs out or the browser tab
+            // goes away while files are still on their way.
+            function guardWindow(windowId) {
+                const win = typeof state !== 'undefined' && state.windows ? state.windows.get(windowId) : null;
+                if (win) {
+                    win.beforeClose = async () => {
+                        if (!busy()) return true;
+                        // A minimised window would hide the question.
+                        if (typeof focusWindow === 'function') focusWindow(windowId);
+                        const ok = await deps.confirm(t('desktop.qc_sftp_close_title'), t('desktop.qc_sftp_close_message'),
+                            { okLabel: t('desktop.qc_sftp_close_confirm'), okIcon: 'x', keepOnSessionSwitch: true });
+                        if (ok) cancelAll();
+                        return !!ok;
+                    };
+                }
+                // Logout refuses a window that has a close guard but no session action.
+                if (typeof registerWindowSessionAction === 'function') {
+                    registerWindowSessionAction(windowId, {
+                        inspect: () => ({ dirty: busy(), revision, label: t('desktop.qc_sftp_uploads_title') }),
+                        decide: async () => await modalDialog({ title: t('desktop.qc_sftp_close_title'), message: t('desktop.qc_sftp_logout_message'), confirmOnly: true }) ? 'keep' : 'cancel',
+                        save: async saved => ({ revision: saved })
+                    });
+                }
+                window.addEventListener('beforeunload', event => {
+                    if (!busy()) return;
+                    event.preventDefault();
+                    event.returnValue = '';
+                }, { signal: lifecycle.signal });
+            }
+
+            function stateText(item) {
+                if (item.state === 'uploading') return Math.min(99, Math.floor(item.progress * 100)) + ' %';
+                if (item.state === 'asking') return t('desktop.qc_sftp_upload_waiting');
+                if (item.state === 'error') return '';
+                return t('desktop.qc_sftp_upload_' + item.state);
+            }
+
+            function createRow(item) {
+                const row = document.createElement('li');
+                row.className = 'vd-qc-upload';
+                row.innerHTML = `<bdi class="vd-qc-upload-name"></bdi>
+                    <span class="vd-qc-upload-size"></span>
+                    <span class="vd-qc-upload-state"></span>
+                    <button class="vd-qc-btn vd-qc-btn-sm vd-qc-icon-only vd-qc-upload-cancel" type="button">${iconMarkup('x', 'X', 'vd-qc-btn-icon', 14)}</button>
+                    <div class="vd-qc-upload-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+                    <div class="vd-qc-upload-error"></div>`;
+                const name = row.querySelector('.vd-qc-upload-name');
+                name.textContent = item.name;
+                name.title = item.name;
+                row.querySelector('.vd-qc-upload-size').textContent = item.size === null ? '' : deps.formatSize(item.size);
+                const button = row.querySelector('button');
+                const label = t('desktop.qc_sftp_upload_cancel_item').replace('{{name}}', () => item.name);
+                button.title = label;
+                button.setAttribute('aria-label', label);
+                button.addEventListener('click', () => cancel(item.id));
+                row.querySelector('.vd-qc-upload-bar').setAttribute('aria-label', item.name);
+                return row;
+            }
+
+            function updateRow(row, item) {
+                const pending = isPending(item);
+                row.dataset.state = item.state;
+                row.querySelector('.vd-qc-upload-state').textContent = stateText(item);
+                const button = row.querySelector('button');
+                // Keeps the column, so that names do not jump when a file is done.
+                button.style.visibility = pending ? '' : 'hidden';
+                button.disabled = !pending;
+                const bar = row.querySelector('.vd-qc-upload-bar');
+                bar.hidden = item.state === 'error';
+                const percent = item.state === 'done' ? 100 : Math.floor(item.progress * 100);
+                bar.setAttribute('aria-valuenow', String(percent));
+                bar.firstElementChild.style.width = percent + '%';
+                const error = row.querySelector('.vd-qc-upload-error');
+                error.hidden = item.state !== 'error';
+                error.textContent = item.error;
+            }
+
+            // Fills container (empty, hidden while there is nothing to show) with the
+            // strip of one device. Returns { dispose }.
+            function mountStrip(container, deviceId) {
+                const cancelAllLabel = t('desktop.qc_sftp_upload_cancel_all');
+                const dismissLabel = t('desktop.qc_sftp_upload_dismiss');
+                container.hidden = true;
+                container.innerHTML = `<div class="vd-qc-uploads-head">
+                        <span class="vd-qc-uploads-title">${esc(t('desktop.qc_sftp_uploads_title'))}</span>
+                        <span class="vd-qc-uploads-count"></span>
+                        <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-uploads-cancel>${esc(cancelAllLabel)}</button>
+                        <button class="vd-qc-btn vd-qc-btn-sm vd-qc-icon-only" type="button" data-uploads-dismiss title="${esc(dismissLabel)}" aria-label="${esc(dismissLabel)}">${iconMarkup('x', 'X', 'vd-qc-btn-icon', 14)}</button>
+                    </div>
+                    <ul class="vd-qc-uploads-list"></ul>
+                    <div class="vd-qc-sr" role="status"></div>`;
+                const count = container.querySelector('.vd-qc-uploads-count');
+                const list = container.querySelector('.vd-qc-uploads-list');
+                const cancelButton = container.querySelector('[data-uploads-cancel]');
+                const dismissButton = container.querySelector('[data-uploads-dismiss]');
+                const live = container.querySelector('[role="status"]');
+                const rows = new Map();
+                cancelButton.addEventListener('click', () => cancelAll(deviceId));
+                dismissButton.addEventListener('click', () => dismiss(deviceId));
+
+                function head() {
+                    const all = deviceItems(deviceId);
+                    const run = runs.get(deviceId);
+                    const counted = run ? all.filter(item => item.run === run.id) : [];
+                    const pending = all.some(isPending);
+                    count.textContent = counted.length ? t('desktop.qc_sftp_uploads_progress')
+                        .replace('{{done}}', String(counted.filter(item => item.state === 'done').length))
+                        .replace('{{total}}', String(counted.length)) : '';
+                    cancelButton.hidden = !pending;
+                    dismissButton.hidden = pending;
+                }
+
+                // Scrolls the list only; scrollIntoView would move the desktop as well.
+                function reveal(row) {
+                    const box = list.getBoundingClientRect();
+                    const rect = row.getBoundingClientRect();
+                    if (rect.top < box.top) list.scrollTop -= box.top - rect.top;
+                    else if (rect.bottom > box.bottom) list.scrollTop += rect.bottom - box.bottom;
+                }
+
+                function render() {
+                    const all = deviceItems(deviceId);
+                    container.hidden = !all.length;
+                    rows.forEach((row, id) => {
+                        if (all.some(item => item.id === id)) return;
+                        row.remove();
+                        rows.delete(id);
+                    });
+                    all.forEach(item => {
+                        let row = rows.get(item.id);
+                        if (!row) {
+                            row = createRow(item);
+                            rows.set(item.id, row);
+                            list.appendChild(row);
+                        }
+                        updateRow(row, item);
+                    });
+                    head();
+                }
+
+                const unsubscribe = subscribe(event => {
+                    if (event.type === 'folder') return;
+                    if (event.type === 'run') {
+                        if (event.deviceId === deviceId) live.textContent = resultText(t, event);
+                        return;
+                    }
+                    if (event.type === 'item') {
+                        if (event.item.deviceId !== deviceId) return;
+                        const row = rows.get(event.item.id);
+                        if (row) {
+                            updateRow(row, event.item);
+                            head();
+                            if (event.item.state === 'uploading' && event.item.progress === 0) reveal(row);
+                            return;
+                        }
+                    }
+                    render();
+                });
+                render();
+                return { dispose: unsubscribe };
+            }
+
+            return { add, busy, subscribe, mountStrip, guardWindow, cancel, cancelAll, dismiss, dispose };
+        }
+
+        // The one sentence about a finished run, for the live region and the notice.
+        function resultText(t, run) {
+            const text = t('desktop.qc_sftp_upload_result')
+                .replace('{{device}}', () => String(run.deviceName || ''))
+                .replace('{{done}}', String(run.done))
+                .replace('{{total}}', String(run.total));
+            if (!run.failed.length) return text;
+            const names = shortNames(t, run.failed);
+            return text + ' ' + t('desktop.qc_sftp_upload_result_failed').replace('{{names}}', () => names);
+        }
+
+        return { create, resultText };
+    })();
+
+;
+/* ui/js/desktop/apps/quickconnect-files-panel.js */
+    // Quick Connect Files tab (SSH and RDP devices), bundled inside the Desktop shell
+    // IIFE (scripts/build-ui-bundles.js): toolbar, listing and file actions. Uploads
+    // belong to the queue in quickconnect-upload-queue.js; this shows its strip.
+    window.QuickConnectFilesPanel = (() => {
+        // Opening a folder that fails like this leaves the current one on screen.
+        const KEEP_CODES = ['remote_path_blocked', 'remote_permission_denied', 'remote_not_found'];
+        // A remembered folder that fails like this is given up for the home folder.
+        const GONE_CODES = [...KEEP_CODES, 'invalid_root', 'root_not_available'];
+        const ROOTS = [
+            { id: 'home', icon: 'home', fallback: 'H', label: 'desktop.qc_sftp_root_home' },
+            { id: 'filesystem', label: 'desktop.qc_sftp_root_filesystem' }
+        ];
+
+        const errorCode = err => err && err.body && typeof err.body.code === 'string' ? err.body.code : '';
+        const baseName = path => String(path).split('/').filter(Boolean).pop() || '';
+        // The home folder is the default of every endpoint, so it is not sent.
+        const rootQuery = root => root === 'filesystem' ? '&root=filesystem' : '';
+
+        // deps: t, api, uploads, confirm, notify, findDevice, editDevice, isDisposed.
+        function create(deps) {
+            const t = deps.t;
+            const api = deps.api;
+            const uploads = deps.uploads;
+            // Last listed folder per device, for as long as the window lives.
+            const remembered = new Map();
+            let current = null;
+
+            function formatSize(bytes) {
+                const n = Number(bytes || 0);
+                if (n < 1024) return t('desktop.bytes').replace('{{count}}', n);
+                if (n < 1024 * 1024) return t('desktop.kib').replace('{{count}}', (n / 1024).toFixed(1));
+                if (n < 1024 * 1024 * 1024) return t('desktop.mib').replace('{{count}}', (n / (1024 * 1024)).toFixed(1));
+                if (n < 1024 * 1024 * 1024 * 1024) return t('desktop.gib').replace('{{count}}', (n / (1024 * 1024 * 1024)).toFixed(1));
+                return t('desktop.tib').replace('{{count}}', (n / (1024 * 1024 * 1024 * 1024)).toFixed(1));
+            }
+
+            const post = (deviceId, operation, root, fields) => api('/api/desktop/sftp/' + operation + '?device_id=' + encodeURIComponent(deviceId), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(Object.assign({ device_id: deviceId }, root === 'filesystem' ? { root } : {}, fields))
+            });
+
+            const showError = err => deps.notify(QuickConnectFiles.messageFor(err, t));
+
+            function close(container) {
+                if (current) {
+                    current.alive = false;
+                    current.nav.dispose();
+                    if (current.strip) current.strip.dispose();
+                    current = null;
+                }
+                const panel = container.querySelector('.vd-qc-sftp-panel');
+                if (panel) panel.remove();
+                const termContainer = container.querySelector('.vd-qc-term-container');
+                if (termContainer) termContainer.style.display = '';
+                const vncContainer = container.querySelector('.vd-qc-vnc-container');
+                if (vncContainer) vncContainer.style.display = '';
+                const rdpSession = container.querySelector('.vd-qc-rdp-session');
+                if (rdpSession) rdpSession.style.display = '';
+            }
+
+            function panelMarkup() {
+                const up = esc(t('desktop.qc_sftp_up'));
+                const roots = ROOTS.map(root => {
+                    const label = esc(t(root.label));
+                    // The file system is drawn as its path, "/": drive artwork is near black in several icon themes.
+                    const glyph = root.icon ? iconMarkup(root.icon, root.fallback, 'vd-qc-btn-icon', 14) : '<span class="vd-qc-sftp-root-glyph" aria-hidden="true">/</span>';
+                    return `<button class="vd-qc-btn vd-qc-btn-sm vd-qc-icon-only" type="button" data-sftp-root="${root.id}" aria-pressed="false" title="${label}" aria-label="${label}">${glyph}</button>`;
+                }).join('');
+                return `
+                    <div class="vd-qc-sftp-toolbar">
+                        <button class="vd-qc-btn vd-qc-btn-sm vd-qc-sftp-back" type="button" title="${up}" aria-label="${up}" disabled>${iconMarkup('arrow-left', 'B', 'vd-qc-btn-icon', 14)}</button>
+                        <div class="vd-qc-sftp-roots" role="group" aria-label="${esc(t('desktop.qc_sftp_location'))}" hidden>${roots}</div>
+                        <div class="vd-qc-sftp-breadcrumb" data-sftp-breadcrumb></div>
+                        <div class="vd-qc-sftp-actions">
+                            <label class="vd-qc-btn vd-qc-btn-sm vd-qc-sftp-upload-btn" title="${esc(t('desktop.qc_sftp_upload'))}">
+                                ${iconMarkup('upload', 'U', 'vd-qc-btn-icon', 14)}<span class="vd-qc-sftp-action-label">${esc(t('desktop.qc_sftp_upload'))}</span>
+                                <input type="file" multiple hidden data-sftp-file-input data-vd-picker="quick-connect" data-vd-picker-path="Downloads" disabled>
+                            </label>
+                            <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-action="mkdir" title="${esc(t('desktop.qc_sftp_mkdir'))}" disabled>${iconMarkup('folder', 'N', 'vd-qc-btn-icon', 14)}<span class="vd-qc-sftp-action-label">${esc(t('desktop.qc_sftp_mkdir'))}</span></button>
+                            <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-action="sftp-refresh" title="${esc(t('desktop.qc_sftp_refresh'))}" aria-label="${esc(t('desktop.qc_sftp_refresh'))}">${iconMarkup('refresh', 'R', 'vd-qc-btn-icon', 14)}</button>
+                        </div>
+                    </div>
+                    <div class="vd-qc-sftp-list" data-sftp-list>
+                        <div class="vd-qc-sftp-loading">${esc(t('desktop.qc_sftp_loading'))}</div>
+                    </div>
+                    <div class="vd-qc-uploads" data-qc-uploads role="group" aria-label="${esc(t('desktop.qc_sftp_uploads_title'))}"></div>
+                    <div class="vd-qc-sftp-status" data-sftp-status></div>
+                `;
+            }
+
+            function open(deviceId, container) {
+                close(container);
+                const termContainer = container.querySelector('.vd-qc-term-container');
+                if (termContainer) termContainer.style.display = 'none';
+                const vncContainer = container.querySelector('.vd-qc-vnc-container');
+                if (vncContainer) vncContainer.style.display = 'none';
+                const rdpSession = container.querySelector('.vd-qc-rdp-session');
+                if (rdpSession) rdpSession.style.display = 'none';
+
+                const panel = document.createElement('div');
+                panel.className = 'vd-qc-sftp-panel';
+                panel.innerHTML = panelMarkup();
+                container.appendChild(panel);
+
+                const els = {
+                    panel,
+                    up: panel.querySelector('.vd-qc-sftp-back'),
+                    roots: panel.querySelector('.vd-qc-sftp-roots'),
+                    breadcrumb: panel.querySelector('[data-sftp-breadcrumb]'),
+                    list: panel.querySelector('[data-sftp-list]'),
+                    status: panel.querySelector('[data-sftp-status]'),
+                    fileInput: panel.querySelector('[data-sftp-file-input]'),
+                    mkdir: panel.querySelector('[data-action="mkdir"]')
+                };
+                // One navigator per panel: newer listings abort older ones and the shown
+                // folder changes only after a successful listing.
+                const nav = createSFTPNavigator((dirPath, signal, root) => api('/api/desktop/sftp/list?device_id=' + encodeURIComponent(deviceId) + '&path=' + encodeURIComponent(dirPath) + rootQuery(root), { signal }));
+                // request: what was last asked for; listShown: a listing is on screen.
+                const view = { deviceId, nav, els, alive: true, listShown: false, restoring: false, request: { path: '/', root: 'home' }, strip: null };
+                current = view;
+                view.strip = uploads.mountStrip(panel.querySelector('[data-qc-uploads]'), deviceId);
+
+                const device = deps.findDevice(deviceId);
+                if (QuickConnectFiles.isOffDevice(device)) {
+                    renderNotice(els.list, t('desktop.qc_files_off'), device);
+                    return;
+                }
+                wireToolbar(view);
+
+                const last = remembered.get(deviceId);
+                if (last) {
+                    view.restoring = last.path !== '/' || last.root !== 'home';
+                    load(view, last.path, last.root);
+                } else {
+                    load(view, '/', 'home');
+                }
+            }
+
+            function wireToolbar(view) {
+                const { els, nav } = view;
+                els.up.addEventListener('click', () => load(view, parentSFTPPath(nav.path), nav.root));
+                els.roots.querySelectorAll('[data-sftp-root]').forEach(button => {
+                    button.addEventListener('click', () => load(view, '/', button.dataset.sftpRoot));
+                });
+                els.panel.querySelector('[data-action="sftp-refresh"]').addEventListener('click', () => {
+                    if (view.listShown) load(view, nav.path, nav.root);
+                    else load(view, view.request.path, view.request.root);
+                });
+                els.mkdir.addEventListener('click', () => mkdir(view, nav.root, nav.path));
+                els.fileInput.addEventListener('change', () => {
+                    if (!els.fileInput.files.length) return;
+                    const files = Array.from(els.fileInput.files);
+                    els.fileInput.value = '';
+                    upload(view, files, []);
+                });
+                els.list.addEventListener('dragover', event => { event.preventDefault(); els.list.classList.add('vd-qc-sftp-drag-over'); });
+                els.list.addEventListener('dragleave', () => { els.list.classList.remove('vd-qc-sftp-drag-over'); });
+                els.list.addEventListener('drop', event => {
+                    event.preventDefault();
+                    els.list.classList.remove('vd-qc-sftp-drag-over');
+                    const dropped = readDrop(event.dataTransfer);
+                    if (dropped.files.length || dropped.folders.length) upload(view, dropped.files, dropped.folders);
+                });
+            }
+
+            // Folders are told apart from files; the entries must be read during the event.
+            function readDrop(transfer) {
+                const files = [];
+                const folders = [];
+                const items = Array.from(transfer && transfer.items || []).filter(item => item.kind === 'file');
+                items.forEach(item => {
+                    const entry = typeof item.webkitGetAsEntry === 'function' ? item.webkitGetAsEntry() : null;
+                    if (entry && entry.isDirectory) { folders.push(entry.name); return; }
+                    const file = item.getAsFile();
+                    if (file) files.push(file);
+                });
+                if (!items.length) files.push(...Array.from(transfer && transfer.files || []));
+                return { files, folders };
+            }
+
+            function upload(view, files, folders) {
+                if (!view.listShown) return;
+                const nav = view.nav;
+                const device = deps.findDevice(view.deviceId);
+                const label = nav.rootLabel || '/';
+                uploads.add({
+                    deviceId: view.deviceId,
+                    deviceName: device && device.name || view.deviceId,
+                    root: nav.root,
+                    path: nav.path,
+                    folderLabel: nav.path === '/' ? label : label.replace(/\/$/, '') + nav.path,
+                    files,
+                    folders,
+                    entries: nav.entries.slice(),
+                    ignoreCase: nav.backend === 'smb',
+                    maxBytes: nav.uploadMax
+                });
+            }
+
+            // Error or off state inside the file list; the edit button only for devices that can be edited.
+            function renderNotice(target, message, editableDevice) {
+                const canEdit = !!editableDevice && editableDevice.protocol === 'rdp' && !editableDevice.is_template;
+                target.innerHTML = QuickConnectFiles.noticeMarkup(t, message, canEdit);
+                const editBtn = target.querySelector('[data-action="files-edit-device"]');
+                if (editBtn) editBtn.addEventListener('click', () => deps.editDevice(editableDevice));
+            }
+
+            function updateToolbar(view) {
+                const { els, nav } = view;
+                els.up.disabled = nav.path === '/';
+                els.fileInput.disabled = !view.listShown;
+                els.fileInput.closest('label').classList.toggle('vd-qc-sftp-disabled', !view.listShown);
+                els.mkdir.disabled = !view.listShown;
+                els.roots.hidden = nav.roots.length < 2;
+                els.roots.querySelectorAll('[data-sftp-root]').forEach(button => {
+                    button.hidden = !nav.roots.includes(button.dataset.sftpRoot);
+                    button.setAttribute('aria-pressed', button.dataset.sftpRoot === nav.root ? 'true' : 'false');
+                });
+            }
+
+            function setBusy(view, on) {
+                view.els.panel.classList.toggle('vd-qc-sftp-busy', on);
+                view.els.list.setAttribute('aria-busy', on ? 'true' : 'false');
+            }
+
+            async function load(view, path, root) {
+                const { nav, els } = view;
+                view.request = { path, root };
+                // A listing on screen stays until the next one is there.
+                if (view.listShown) setBusy(view, true);
+                else els.list.innerHTML = `<div class="vd-qc-sftp-loading">${esc(t('desktop.qc_sftp_loading'))}</div>`;
+                const result = await nav.load(path, root);
+                if (result.status === 'stale' || result.status === 'disposed' || !view.alive || !els.list.isConnected) return;
+                setBusy(view, false);
+                if (result.status === 'error') {
+                    await loadFailed(view, result.error, path, root);
+                    return;
+                }
+                view.listShown = true;
+                view.restoring = false;
+                remembered.set(view.deviceId, { root: nav.root, path: nav.path });
+                els.panel.classList.toggle('vd-qc-sftp-smb', nav.backend === 'smb');
+                updateToolbar(view);
+                renderBreadcrumb(view);
+                renderList(view);
+            }
+
+            async function loadFailed(view, error, path, root) {
+                const { nav, els } = view;
+                const code = errorCode(error);
+                if (view.restoring) {
+                    view.restoring = false;
+                    if (GONE_CODES.includes(code)) {
+                        remembered.delete(view.deviceId);
+                        load(view, '/', 'home');
+                        return;
+                    }
+                    // Without a code the reason is unknown (connection, or the folder is a
+                    // file now): it is tried once more the next time, then given up.
+                    const last = remembered.get(view.deviceId);
+                    if (!code && last) {
+                        if (last.failed) remembered.delete(view.deviceId);
+                        else last.failed = true;
+                    }
+                }
+                if (view.listShown && (!code || KEEP_CODES.includes(code))) {
+                    showError(error);
+                    return;
+                }
+                // The breadcrumb and nav.path still name the last folder that loaded.
+                const info = await QuickConnectFiles.handleListError(error, {
+                    t, api, deviceId: view.deviceId, confirm: deps.confirm,
+                    isCurrent: () => !deps.isDisposed() && view.alive && els.list.isConnected,
+                    reload: () => load(view, path, root)
+                });
+                if (!info || !view.alive || !els.list.isConnected) return;
+                view.listShown = false;
+                els.status.textContent = '';
+                updateToolbar(view);
+                renderNotice(els.list, info.message, info.off ? deps.findDevice(view.deviceId) : null);
+            }
+
+            // Reloads the folder on screen, unless the user is already on the way to another one.
+            function refresh(view) {
+                const nav = view.nav;
+                if (!view.alive || !view.listShown) return;
+                if (nav.pending && (nav.pending.path !== nav.path || nav.pending.root !== nav.root)) return;
+                load(view, nav.path, nav.root);
+            }
+
+            function renderBreadcrumb(view) {
+                const { nav, els } = view;
+                const parts = nav.path.split('/').filter(Boolean);
+                const rootLabel = nav.rootLabel || '/';
+                let html = `<button class="vd-qc-sftp-crumb" type="button" data-path="/">${esc(rootLabel)}</button>`;
+                let accumulated = '';
+                parts.forEach((part, index) => {
+                    accumulated += '/' + part;
+                    // The root "/" is its own separator.
+                    if (index > 0 || !rootLabel.endsWith('/')) html += '<span class="vd-qc-sftp-crumb-sep">/</span>';
+                    html += `<button class="vd-qc-sftp-crumb" type="button" data-path="${esc(accumulated)}"><bdi>${esc(part)}</bdi></button>`;
+                });
+                els.breadcrumb.innerHTML = html;
+                els.breadcrumb.querySelectorAll('.vd-qc-sftp-crumb').forEach(btn => {
+                    btn.addEventListener('click', () => load(view, btn.dataset.path, nav.root));
+                });
+                els.breadcrumb.scrollLeft = els.breadcrumb.scrollWidth;
+            }
+
+            function renderList(view) {
+                const { nav, els } = view;
+                if (!nav.entries.length) {
+                    els.list.innerHTML = `<div class="vd-qc-sftp-empty">${iconMarkup('folder-open', 'F', 'vd-qc-sftp-empty-icon', 32)}<span>${esc(t('desktop.qc_sftp_empty'))}</span></div>`;
+                    els.status.textContent = t('desktop.qc_sftp_items').replace('{{count}}', 0);
+                    return;
+                }
+                let html = `<table class="vd-qc-sftp-table"><thead><tr>
+                    <th>${esc(t('desktop.qc_sftp_name'))}</th>
+                    <th class="vd-qc-sftp-col-size">${esc(t('desktop.qc_sftp_size'))}</th>
+                    <th class="vd-qc-sftp-col-modified">${esc(t('desktop.qc_sftp_modified'))}</th>
+                    <th class="vd-qc-sftp-col-perms">${esc(t('desktop.qc_sftp_permissions'))}</th>
+                </tr></thead><tbody>`;
+                for (const entry of nav.entries) {
+                    const icon = entry.is_dir ? iconMarkup('folder', 'D', 'vd-qc-sftp-entry-icon', 16) : iconMarkup('file', 'F', 'vd-qc-sftp-entry-icon', 16);
+                    const modTime = entry.mod_time ? new Date(entry.mod_time).toLocaleString() : '';
+                    const entryPath = joinSFTPPath(nav.path, entry.name);
+                    // is_dir and size of a link describe its target. Old servers send no is_link.
+                    const link = entry.is_link === true ? linkMarkup() : '';
+                    html += `<tr class="vd-qc-sftp-row" data-name="${esc(entry.name)}" data-path="${esc(entryPath)}" data-is-dir="${entry.is_dir}" data-is-link="${entry.is_link === true}">
+                        <td class="vd-qc-sftp-name">${icon}<bdi>${esc(entry.name)}</bdi>${link}</td>
+                        <td class="vd-qc-sftp-col-size">${entry.is_dir ? '' : formatSize(entry.size)}</td>
+                        <td class="vd-qc-sftp-col-modified">${esc(modTime)}</td>
+                        <td class="vd-qc-sftp-col-perms"><code>${esc(entry.mode)}</code></td>
+                    </tr>`;
+                }
+                html += '</tbody></table>';
+                els.list.innerHTML = html;
+                els.status.textContent = t('desktop.qc_sftp_items').replace('{{count}}', nav.entries.length);
+
+                els.list.querySelectorAll('.vd-qc-sftp-row').forEach(row => {
+                    row.addEventListener('dblclick', () => {
+                        if (row.dataset.isDir === 'true') load(view, row.dataset.path, nav.root);
+                        else download(view, nav.root, row.dataset.path);
+                    });
+                    row.addEventListener('contextmenu', event => {
+                        event.preventDefault();
+                        showMenu(event.clientX, event.clientY, view, row.dataset.path, row.dataset.name, row.dataset.isDir === 'true', row.dataset.isLink === 'true');
+                    });
+                });
+            }
+
+            function linkMarkup() {
+                const label = esc(t('desktop.qc_sftp_is_link'));
+                // A text arrow: at this size some icon families draw their "external" artwork as a plain square.
+                return `<span class="vd-qc-sftp-link" title="${label}"><span aria-hidden="true">\u2197</span><span class="vd-qc-sr">${label}</span></span>`;
+            }
+
+            function showMenu(x, y, view, fullPath, name, isDir, isLink) {
+                closeContextMenu();
+                const root = view.nav.root;
+                const items = [];
+                if (isDir) {
+                    items.push({ label: t('desktop.qc_sftp_browse'), icon: 'folder-open', fallback: 'O', action: () => load(view, fullPath, root) });
+                } else {
+                    items.push({ label: t('desktop.qc_sftp_download'), icon: 'download', fallback: 'D', action: () => download(view, root, fullPath) });
+                }
+                items.push({ separator: true });
+                // Renaming or moving a link touches the link itself, never the folder behind it.
+                const isFolder = isDir && !isLink;
+                items.push({ label: t('desktop.qc_sftp_rename'), icon: 'edit', fallback: 'R', action: () => rename(view, root, fullPath, isFolder) });
+                // The server copies single files only.
+                if (!isDir) items.push({ label: t('desktop.qc_sftp_copy'), icon: 'copy', fallback: 'C', action: () => copy(view, root, fullPath) });
+                items.push({ label: t('desktop.qc_sftp_move'), icon: 'archive', fallback: 'M', action: () => move(view, root, fullPath, isFolder) });
+                items.push({ separator: true });
+                items.push({ label: t('desktop.qc_sftp_delete'), icon: 'trash', fallback: 'X', action: () => remove(view, root, fullPath, name) });
+                showContextMenu(x, y, items);
+            }
+
+            function download(view, root, remotePath) {
+                const a = document.createElement('a');
+                a.href = '/api/desktop/sftp/download?device_id=' + encodeURIComponent(view.deviceId) + '&path=' + encodeURIComponent(remotePath) + rootQuery(root);
+                a.download = '';
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            }
+
+            // rename, copy and move. A destination that turns out to exist is asked
+            // about once; a folder is never replaced.
+            async function write(view, operation, root, fields, target) {
+                try {
+                    await post(view.deviceId, operation, root, fields);
+                } catch (err) {
+                    if (errorCode(err) === 'destination_exists' && !target.isDir && fields.overwrite !== true && !deps.isDisposed()) {
+                        const replace = await deps.confirm(t('desktop.qc_sftp_replace_title'),
+                            t('desktop.qc_sftp_replace_message').replace('{{name}}', () => target.name),
+                            { okLabel: t('desktop.qc_sftp_replace_confirm'), okIcon: 'edit' });
+                        if (replace) await write(view, operation, root, Object.assign({}, fields, { overwrite: true }), target);
+                        return;
+                    }
+                    showError(err);
+                    return;
+                }
+                refresh(view);
+            }
+
+            async function remove(view, root, fullPath, name) {
+                const ok = await deps.confirm(t('desktop.qc_sftp_delete'), t('desktop.qc_sftp_delete_confirm').replace('{{name}}', () => name));
+                if (!ok) return;
+                try {
+                    await post(view.deviceId, 'delete', root, { path: fullPath });
+                    refresh(view);
+                } catch (err) {
+                    showError(err);
+                }
+            }
+
+            async function rename(view, root, oldPath, isDir) {
+                const oldName = oldPath.split('/').pop();
+                const newName = await promptDialog(t('desktop.qc_sftp_rename_prompt'), oldName);
+                if (!newName || newName === oldName) return;
+                const dir = oldPath.substring(0, oldPath.lastIndexOf('/')) || '/';
+                await write(view, 'rename', root, { old_path: oldPath, new_path: joinSFTPPath(dir, newName) }, { name: newName, isDir });
+            }
+
+            async function mkdir(view, root, currentPath) {
+                const dirName = await promptDialog(t('desktop.qc_sftp_mkdir_prompt'), '');
+                if (!dirName) return;
+                try {
+                    await post(view.deviceId, 'mkdir', root, { path: joinSFTPPath(currentPath, dirName) });
+                    refresh(view);
+                } catch (err) {
+                    showError(err);
+                }
+            }
+
+            // Destination chooser for copy and move: the central save dialog over an SFTP
+            // source of the same root. Returns { path, overwrite } or null.
+            async function chooseDestination(view, root, srcPath, promptKey) {
+                const title = t(promptKey);
+                if (typeof saveDesktopFileDialog !== 'function') {
+                    const typed = String(await promptDialog(title, srcPath) || '').trim();
+                    return typed ? { path: typed, overwrite: false } : null;
+                }
+                const nav = view.nav;
+                const controller = new AbortController();
+                nav.dialogController = controller;
+                const deviceId = view.deviceId;
+                const rootLabel = root === nav.root && nav.rootLabel || (root === 'filesystem' ? '/' : '~');
+                const explain = err => {
+                    if (err && err.name !== 'AbortError') err.message = QuickConnectFiles.messageFor(err, t);
+                    throw err;
+                };
+                const source = {
+                    id: 'sftp-' + deviceId,
+                    label: rootLabel,
+                    icon: 'folder',
+                    rootLabel,
+                    style: 'absolute',
+                    home: '/',
+                    async list(dirPath, opts) {
+                        const target = dirPath || '/';
+                        const resp = await api('/api/desktop/sftp/list?device_id=' + encodeURIComponent(deviceId) + '&path=' + encodeURIComponent(target) + rootQuery(root), { signal: opts && opts.signal }).catch(explain);
+                        const entries = (Array.isArray(resp && resp.entries) ? resp.entries : []).map(entry => ({
+                            name: entry.name,
+                            path: joinSFTPPath(target, entry.name),
+                            type: entry.is_dir ? 'directory' : 'file',
+                            size: entry.is_dir ? 0 : Number(entry.size) || 0,
+                            modified: entry.mod_time || ''
+                        }));
+                        return { entries, path: target };
+                    },
+                    async mkdir(dirPath) {
+                        await post(deviceId, 'mkdir', root, { path: dirPath }).catch(explain);
+                    }
+                };
+                try {
+                    const result = await saveDesktopFileDialog({
+                        title,
+                        source,
+                        signal: controller.signal,
+                        remember: false,
+                        initialPath: parentSFTPPath(srcPath),
+                        defaultName: baseName(srcPath)
+                    });
+                    if (!result || result.canceled || !result.path) return null;
+                    return { path: String(result.path), overwrite: result.overwrite === true };
+                } finally {
+                    if (nav.dialogController === controller) nav.dialogController = null;
+                }
+            }
+
+            // The dialog has already asked about an existing file, so its answer is sent along.
+            async function copy(view, root, srcPath) {
+                const chosen = await chooseDestination(view, root, srcPath, 'desktop.qc_sftp_copy_prompt');
+                if (!chosen || chosen.path === srcPath) return;
+                await write(view, 'copy', root, { src_path: srcPath, dst_path: chosen.path, overwrite: chosen.overwrite }, { name: baseName(chosen.path), isDir: false });
+            }
+
+            async function move(view, root, srcPath, isDir) {
+                const chosen = await chooseDestination(view, root, srcPath, 'desktop.qc_sftp_move_prompt');
+                if (!chosen || chosen.path === srcPath) return;
+                await write(view, 'move', root, { src_path: srcPath, dst_path: chosen.path, overwrite: chosen.overwrite }, { name: baseName(chosen.path), isDir });
+            }
+
+            // Visible means on screen: not behind the serial view and not minimised.
+            const onScreen = view => !!view && view.els.panel.isConnected && view.els.panel.getClientRects().length > 0;
+
+            const unsubscribe = uploads.subscribe(event => {
+                const view = current;
+                if (event.type === 'folder') {
+                    if (!view || view.deviceId !== event.deviceId) return;
+                    // The folder on screen, or the one being opened.
+                    const target = view.nav.pending || (view.listShown ? { path: view.nav.path, root: view.nav.root } : null);
+                    if (target && target.path === event.path && target.root === event.root) load(view, target.path, target.root);
+                    return;
+                }
+                if (event.type !== 'run' || (view && view.deviceId === event.deviceId && onScreen(view))) return;
+                const message = QuickConnectUploads.resultText(t, event);
+                deps.notify(message);
+                // A notice inside a hidden window would not be seen.
+                if (typeof showDesktopNotification === 'function' && !deps.isWindowShown()) {
+                    showDesktopNotification({ title: t('desktop.qc_sftp_uploads_title'), message });
+                }
+            });
+
+            function dispose(container) {
+                unsubscribe();
+                close(container);
+            }
+
+            return { open, close, dispose, formatSize };
+        }
+
+        return { create };
     })();
 
 ;
@@ -31428,11 +34397,12 @@ if (appId === 'pixel') {
         let disposed = false;
         let connectionGeneration = 0;
         let loadGeneration = 0;
-        let activeSFTPNav = null;
         let activeRDPHandle = null;
         let activeVNC = null;
         let switchQuestionOpen = false;
         const pendingConfirmations = new Set();
+        // Questions of the upload queue belong to the window: a session switch keeps them.
+        const windowConfirmations = new Set();
         let targetDeviceId = '';
         let focusTarget = false;
         function setFilterButtons(value) {
@@ -31525,6 +34495,18 @@ if (appId === 'pixel') {
             const port = device.port || defaultPortFor(device.protocol);
             return `${user ? user + '@' : ''}${device.ip_address || ''}${withPort ? ':' + port : ''}`;
         }
+
+        const uploads = QuickConnectUploads.create({
+            t, root: quickRoot, confirm: showConfirmModal, notify: showNotify,
+            formatSize: bytes => filesPanel.formatSize(bytes), isDisposed: () => disposed
+        });
+        const filesPanel = QuickConnectFilesPanel.create({
+            t, api, uploads, confirm: showConfirmModal, notify: showNotify,
+            findDevice: deviceId => cachedDevices && cachedDevices.find(d => d.id === deviceId),
+            editDevice: showServerModal, isDisposed: () => disposed,
+            isWindowShown: () => host.getClientRects().length > 0
+        });
+        uploads.guardWindow(id);
 
         function markSessionRows() {
             deviceList.querySelectorAll('.vd-qc-device').forEach(row => {
@@ -31652,7 +34634,7 @@ if (appId === 'pixel') {
             disconnectActiveResizeObserver();
             activeRDPHandle = null;
             activeVNC = null;
-            closeSFTPPanel(tabContent);
+            filesPanel.close(tabContent);
             setSessionStatus({ state: 'idle' });
         }
 
@@ -31678,9 +34660,9 @@ if (appId === 'pixel') {
             qcTabs.querySelectorAll('.vd-qc-tab').forEach(btn => markTab(btn, btn.dataset.tab === tab));
             if (tab === 'files' && connectedDeviceId && filesCapable) {
                 if (connectedProtocol === 'rdp' && activeRDPHandle) activeRDPHandle.setVisible(false);
-                openSFTPPanel(connectedDeviceId, tabContent);
+                filesPanel.open(connectedDeviceId, tabContent);
             } else if (tab === 'terminal') {
-                closeSFTPPanel(tabContent);
+                filesPanel.close(tabContent);
                 if (connectedProtocol === 'rdp' && activeRDPHandle) activeRDPHandle.setVisible(true);
             }
         }
@@ -31719,9 +34701,11 @@ if (appId === 'pixel') {
             loadGeneration++;
             loadController?.abort();
             for (const cancel of pendingConfirmations) cancel();
+            for (const cancel of windowConfirmations) cancel();
+            uploads.dispose();
             serialTerminal.dispose();
             statusBar.dispose();
-            if (activeSFTPNav) { activeSFTPNav.dispose(); activeSFTPNav = null; }
+            filesPanel.dispose(tabContent);
             if (activeWS) { try { activeWS.close(); } catch(_) {} activeWS = null; }
             if (activeTerm) { activeTerm.dispose(); activeTerm = null; }
             if (activeResizeObserver) { activeResizeObserver.disconnect(); activeResizeObserver = null; }
@@ -31914,19 +34898,26 @@ if (appId === 'pixel') {
                 const okClass = opts.okClass || 'vd-qc-btn-danger';
                 const overlay = document.createElement('div');
                 overlay.className = 'vd-qc-modal-overlay';
+                // Optional: a list of names ({ names, more }) and a third button ({ label, icon }), answered with 'extra'.
+                const list = opts.list ? `<ul class="vd-qc-confirm-list">${opts.list.names.map(name => `<li><bdi>${esc(name)}</bdi></li>`).join('')}${opts.list.more ? `<li class="vd-qc-confirm-more">${esc(opts.list.more)}</li>` : ''}</ul>` : '';
+                const extra = opts.extra ? `<button class="vd-qc-btn" type="button" data-action="extra">${iconMarkup(opts.extra.icon, '+', 'vd-qc-btn-icon', 14)}<span>${esc(opts.extra.label)}</span></button>` : '';
                 overlay.innerHTML = `<div class="vd-qc-confirm">
                     <div class="vd-qc-confirm-title">${esc(title)}</div>
                     <div class="vd-qc-confirm-msg">${esc(message)}</div>
+                    ${list}
                     <div class="vd-qc-confirm-actions">
                         <button class="vd-qc-btn vd-qc-btn-secondary" type="button" data-action="cancel">${iconMarkup('x', 'X', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.cancel'))}</span></button>
+                        ${extra}
                         <button class="vd-qc-btn ${esc(okClass)}" type="button" data-action="ok">${iconMarkup(okIcon, 'OK', 'vd-qc-btn-icon', 14)}<span>${esc(okLabel)}</span></button>
                     </div>
                 </div>`;
                 quickRoot.appendChild(overlay);
                 const release = QuickConnectConsole.openDialog(overlay, { onCancel: () => finish(false), initialFocus: overlay.querySelector('[data-action="cancel"]') });
                 const cancel = () => finish(false);
-                const finish = value => { pendingConfirmations.delete(cancel); release(); overlay.remove(); resolve(value); };
-                pendingConfirmations.add(cancel);
+                const open = opts.keepOnSessionSwitch ? windowConfirmations : pendingConfirmations;
+                const finish = value => { open.delete(cancel); release(); overlay.remove(); resolve(value); };
+                open.add(cancel);
+                overlay.querySelector('[data-action="extra"]')?.addEventListener('click', () => finish('extra'));
                 overlay.querySelector('[data-action="cancel"]').addEventListener('click', cancel);
                 overlay.querySelector('[data-action="ok"]').addEventListener('click', () => finish(true));
             });
@@ -32276,7 +35267,7 @@ if (appId === 'pixel') {
             qcTabs.hidden = false;
             qcTabs.querySelector('[data-tab="files"]').hidden = false;
             qcTabs.querySelectorAll('.vd-qc-tab').forEach(btn => markTab(btn, btn.dataset.tab === 'terminal'));
-            closeSFTPPanel(tabContent);
+            filesPanel.close(tabContent);
             const device = cachedDevices && cachedDevices.find(d => d.id === deviceId) || {};
             setSessionStatus({ state: 'connecting', protocol: 'SSH', deviceId, target: deviceTarget(device, true), name: device.name || '' });
 
@@ -32444,7 +35435,7 @@ if (appId === 'pixel') {
             qcTabs.hidden = true;
             qcTabs.querySelector('[data-tab="files"]').hidden = true;
             qcTabs.querySelectorAll('.vd-qc-tab').forEach(btn => markTab(btn, btn.dataset.tab === 'terminal'));
-            closeSFTPPanel(tabContent);
+            filesPanel.close(tabContent);
             const vncDevice = cachedDevices && cachedDevices.find(d => d.id === deviceId) || {};
             setSessionStatus({ state: 'connecting', protocol: 'VNC', deviceId, target: deviceTarget({ ...vncDevice, credential_id: '' }, true), name: vncDevice.name || '' });
             tabContent.innerHTML = `<div class="vd-qc-placeholder vd-qc-connecting"><div class="vd-qc-spinner fm-spinner"></div><span class="vd-qc-placeholder-text">${esc(t('desktop.qc_vnc_connecting'))}</span></div>`;
@@ -32533,7 +35524,7 @@ if (appId === 'pixel') {
             qcTabs.hidden = false;
             qcTabs.querySelector('[data-tab="files"]').hidden = false;
             qcTabs.querySelectorAll('.vd-qc-tab').forEach(btn => markTab(btn, btn.dataset.tab === 'terminal'));
-            closeSFTPPanel(tabContent);
+            filesPanel.close(tabContent);
             activeRDPHandle = null;
             const device = cachedDevices && cachedDevices.find(d => d.id === deviceId) || {};
             setSessionStatus({ state: 'connecting', protocol: 'RDP', deviceId, target: deviceTarget(device, true), name: device.name || '' });
@@ -32640,351 +35631,6 @@ if (appId === 'pixel') {
             // The Files tab may have been opened while the session was still connecting.
             if (activeTab === 'files') session.setVisible(false);
             creds = null;
-        }
-
-        function closeSFTPPanel(container) {
-            if (activeSFTPNav) {
-                activeSFTPNav.dispose();
-                activeSFTPNav = null;
-            }
-            const panel = container.querySelector('.vd-qc-sftp-panel');
-            if (panel) panel.remove();
-            const termContainer = container.querySelector('.vd-qc-term-container');
-            if (termContainer) termContainer.style.display = '';
-            const vncContainer = container.querySelector('.vd-qc-vnc-container');
-            if (vncContainer) vncContainer.style.display = '';
-            const rdpSession = container.querySelector('.vd-qc-rdp-session');
-            if (rdpSession) rdpSession.style.display = '';
-        }
-
-        function openSFTPPanel(deviceId, container) {
-            closeSFTPPanel(container);
-            const termContainer = container.querySelector('.vd-qc-term-container');
-            if (termContainer) termContainer.style.display = 'none';
-            const vncContainer = container.querySelector('.vd-qc-vnc-container');
-            if (vncContainer) vncContainer.style.display = 'none';
-            const rdpSession = container.querySelector('.vd-qc-rdp-session');
-            if (rdpSession) rdpSession.style.display = 'none';
-
-            const panel = document.createElement('div');
-            panel.className = 'vd-qc-sftp-panel';
-            panel.innerHTML = `
-                <div class="vd-qc-sftp-toolbar">
-                    <button class="vd-qc-btn vd-qc-btn-sm vd-qc-sftp-back" type="button" title="${esc(t('desktop.qc_sftp_browse'))}">${iconMarkup('arrow-left', 'B', 'vd-qc-btn-icon', 14)}</button>
-                    <div class="vd-qc-sftp-breadcrumb" data-sftp-breadcrumb></div>
-                    <div class="vd-qc-sftp-actions">
-                        <label class="vd-qc-btn vd-qc-btn-sm vd-qc-sftp-upload-btn" title="${esc(t('desktop.qc_sftp_upload'))}">
-                            ${iconMarkup('upload', 'U', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_sftp_upload'))}</span>
-                            <input type="file" multiple hidden data-sftp-file-input data-vd-picker="quick-connect" data-vd-picker-path="Downloads">
-                        </label>
-                        <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-action="mkdir" title="${esc(t('desktop.qc_sftp_mkdir'))}">${iconMarkup('folder', 'N', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_sftp_mkdir'))}</span></button>
-                        <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-action="sftp-refresh" title="${esc(t('desktop.qc_sftp_refresh'))}">${iconMarkup('refresh', 'R', 'vd-qc-btn-icon', 14)}</button>
-                    </div>
-                </div>
-                <div class="vd-qc-sftp-list" data-sftp-list>
-                    <div class="vd-qc-sftp-loading">${esc(t('desktop.qc_sftp_loading'))}</div>
-                </div>
-                <div class="vd-qc-sftp-status" data-sftp-status></div>
-            `;
-            container.appendChild(panel);
-
-            const deviceInfo = cachedDevices && cachedDevices.find(d => d.id === deviceId);
-            if (QuickConnectFiles.isOffDevice(deviceInfo)) {
-                renderFilesNotice(panel.querySelector('[data-sftp-list]'), t('desktop.qc_files_off'), deviceInfo);
-                return;
-            }
-
-            const els = {
-                panel,
-                breadcrumb: panel.querySelector('[data-sftp-breadcrumb]'),
-                list: panel.querySelector('[data-sftp-list]'),
-                status: panel.querySelector('[data-sftp-status]')
-            };
-            const fileInput = panel.querySelector('[data-sftp-file-input]');
-            // One navigator per panel: newer listings abort older ones and the shown path
-            // changes only after a successful listing.
-            const nav = createSFTPNavigator((dirPath, signal) => api('/api/desktop/sftp/list?device_id=' + encodeURIComponent(deviceId) + '&path=' + encodeURIComponent(dirPath), { signal }));
-            activeSFTPNav = nav;
-
-            loadSFTPList(nav, deviceId, '/', els);
-
-            panel.querySelector('.vd-qc-sftp-back').addEventListener('click', () => {
-                loadSFTPList(nav, deviceId, parentSFTPPath(nav.path), els);
-            });
-
-            panel.querySelector('[data-action="sftp-refresh"]').addEventListener('click', () => {
-                loadSFTPList(nav, deviceId, nav.path, els);
-            });
-
-            panel.querySelector('[data-action="mkdir"]').addEventListener('click', () => {
-                sftpMkdir(nav, deviceId, nav.path, els);
-            });
-
-            fileInput.addEventListener('change', () => {
-                if (fileInput.files.length) {
-                    const files = Array.from(fileInput.files);
-                    fileInput.value = '';
-                    sftpUploadFiles(nav, deviceId, nav.path, files, els);
-                }
-            });
-
-            els.list.addEventListener('dragover', (e) => { e.preventDefault(); els.list.classList.add('vd-qc-sftp-drag-over'); });
-            els.list.addEventListener('dragleave', () => { els.list.classList.remove('vd-qc-sftp-drag-over'); });
-            els.list.addEventListener('drop', (e) => {
-                e.preventDefault();
-                els.list.classList.remove('vd-qc-sftp-drag-over');
-                if (e.dataTransfer.files.length) {
-                    sftpUploadFiles(nav, deviceId, nav.path, Array.from(e.dataTransfer.files), els);
-                }
-            });
-        }
-
-        // Error or off state inside the file list; the edit button only for devices that can be edited.
-        function renderFilesNotice(target, message, editableDevice) {
-            const canEdit = !!editableDevice && editableDevice.protocol === 'rdp' && !editableDevice.is_template;
-            target.innerHTML = QuickConnectFiles.noticeMarkup(t, message, canEdit);
-            const editBtn = target.querySelector('[data-action="files-edit-device"]');
-            if (editBtn) editBtn.addEventListener('click', () => showServerModal(editableDevice));
-        }
-
-        function renderSFTPBreadcrumb(nav, deviceId, els) {
-            const parts = nav.path.split('/').filter(Boolean);
-            let html = `<button class="vd-qc-sftp-crumb" data-path="/">${esc(nav.rootLabel || '/')}</button>`;
-            let accumulated = '';
-            for (const part of parts) {
-                accumulated += '/' + part;
-                html += `<span class="vd-qc-sftp-crumb-sep">/</span><button class="vd-qc-sftp-crumb" data-path="${esc(accumulated)}">${esc(part)}</button>`;
-            }
-            els.breadcrumb.innerHTML = html;
-            els.breadcrumb.querySelectorAll('.vd-qc-sftp-crumb').forEach(btn => {
-                btn.addEventListener('click', () => loadSFTPList(nav, deviceId, btn.dataset.path, els));
-            });
-        }
-
-        function formatSFTPSize(bytes) {
-            const n = Number(bytes || 0);
-            if (n < 1024) return t('desktop.bytes').replace('{{count}}', n);
-            if (n < 1024 * 1024) return t('desktop.kib').replace('{{count}}', (n / 1024).toFixed(1));
-            if (n < 1024 * 1024 * 1024) return t('desktop.mib').replace('{{count}}', (n / (1024 * 1024)).toFixed(1));
-            if (n < 1024 * 1024 * 1024 * 1024) return t('desktop.gib').replace('{{count}}', (n / (1024 * 1024 * 1024)).toFixed(1));
-            return t('desktop.tib').replace('{{count}}', (n / (1024 * 1024 * 1024 * 1024)).toFixed(1));
-        }
-
-        async function loadSFTPList(nav, deviceId, targetPath, els) {
-            els.list.innerHTML = `<div class="vd-qc-sftp-loading">${esc(t('desktop.qc_sftp_loading'))}</div>`;
-            const result = await nav.load(targetPath);
-            if (result.status === 'stale' || result.status === 'disposed' || !els.list.isConnected) return;
-            if (result.status === 'error') {
-                // The breadcrumb and nav.path still name the last directory that loaded.
-                const info = await QuickConnectFiles.handleListError(result.error, {
-                    t, api, deviceId, confirm: showConfirmModal,
-                    isCurrent: () => !disposed && activeSFTPNav === nav && els.list.isConnected,
-                    reload: () => loadSFTPList(nav, deviceId, targetPath, els)
-                });
-                if (!info || !els.list.isConnected || activeSFTPNav !== nav) return;
-                renderFilesNotice(els.list, info.message, info.off ? cachedDevices && cachedDevices.find(d => d.id === deviceId) : null);
-                return;
-            }
-            els.panel.classList.toggle('vd-qc-sftp-smb', nav.backend === 'smb');
-            renderSFTPBreadcrumb(nav, deviceId, els);
-            renderSFTPList(nav, deviceId, els);
-        }
-
-        function renderSFTPList(nav, deviceId, els) {
-            if (!nav.entries.length) {
-                els.list.innerHTML = `<div class="vd-qc-sftp-empty">${iconMarkup('folder-open', 'F', 'vd-qc-sftp-empty-icon', 32)}<span>${esc(t('desktop.qc_sftp_empty'))}</span></div>`;
-                els.status.textContent = t('desktop.qc_sftp_items').replace('{{count}}', 0);
-                return;
-            }
-            let html = `<table class="vd-qc-sftp-table"><thead><tr>
-                <th>${esc(t('desktop.qc_sftp_name'))}</th>
-                <th class="vd-qc-sftp-col-size">${esc(t('desktop.qc_sftp_size'))}</th>
-                <th class="vd-qc-sftp-col-modified">${esc(t('desktop.qc_sftp_modified'))}</th>
-                <th class="vd-qc-sftp-col-perms">${esc(t('desktop.qc_sftp_permissions'))}</th>
-            </tr></thead><tbody>`;
-            for (const entry of nav.entries) {
-                const icon = entry.is_dir ? iconMarkup('folder', 'D', 'vd-qc-sftp-entry-icon', 16) : iconMarkup('file', 'F', 'vd-qc-sftp-entry-icon', 16);
-                const modTime = entry.mod_time ? new Date(entry.mod_time).toLocaleString() : '';
-                const entryPath = joinSFTPPath(nav.path, entry.name);
-                html += `<tr class="vd-qc-sftp-row" data-name="${esc(entry.name)}" data-path="${esc(entryPath)}" data-is-dir="${entry.is_dir}">
-                    <td class="vd-qc-sftp-name">${icon}<span>${esc(entry.name)}</span></td>
-                    <td class="vd-qc-sftp-col-size">${entry.is_dir ? '' : formatSFTPSize(entry.size)}</td>
-                    <td class="vd-qc-sftp-col-modified">${esc(modTime)}</td>
-                    <td class="vd-qc-sftp-col-perms"><code>${esc(entry.mode)}</code></td>
-                </tr>`;
-            }
-            html += '</tbody></table>';
-            els.list.innerHTML = html;
-            els.status.textContent = t('desktop.qc_sftp_items').replace('{{count}}', nav.entries.length);
-
-            els.list.querySelectorAll('.vd-qc-sftp-row').forEach(row => {
-                row.addEventListener('dblclick', () => {
-                    if (row.dataset.isDir === 'true') {
-                        loadSFTPList(nav, deviceId, row.dataset.path, els);
-                    } else {
-                        sftpDownload(deviceId, row.dataset.path);
-                    }
-                });
-                row.addEventListener('contextmenu', (e) => {
-                    e.preventDefault();
-                    showSFTPContextMenu(e.clientX, e.clientY, nav, deviceId, row.dataset.path, row.dataset.name, row.dataset.isDir === 'true', els);
-                });
-            });
-        }
-
-        function showSFTPContextMenu(x, y, nav, deviceId, fullPath, name, isDir, els) {
-            closeContextMenu();
-            const items = [];
-            if (isDir) {
-                items.push({ label: t('desktop.qc_sftp_browse'), icon: 'folder-open', fallback: 'O', action: () => loadSFTPList(nav, deviceId, fullPath, els) });
-            } else {
-                items.push({ label: t('desktop.qc_sftp_download'), icon: 'download', fallback: 'D', action: () => sftpDownload(deviceId, fullPath) });
-            }
-            items.push({ separator: true });
-            items.push({ label: t('desktop.qc_sftp_rename'), icon: 'edit', fallback: 'R', action: () => sftpRename(nav, deviceId, fullPath, els) });
-            items.push({ label: t('desktop.qc_sftp_copy'), icon: 'copy', fallback: 'C', action: () => sftpCopy(nav, deviceId, fullPath, els) });
-            items.push({ label: t('desktop.qc_sftp_move'), icon: 'archive', fallback: 'M', action: () => sftpMove(nav, deviceId, fullPath, els) });
-            items.push({ separator: true });
-            items.push({ label: t('desktop.qc_sftp_delete'), icon: 'trash', fallback: 'X', action: () => sftpDelete(nav, deviceId, fullPath, name, els) });
-            showContextMenu(x, y, items);
-        }
-
-        function sftpDownload(deviceId, remotePath) {
-            const url = '/api/desktop/sftp/download?device_id=' + encodeURIComponent(deviceId) + '&path=' + encodeURIComponent(remotePath);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = '';
-            a.style.display = 'none';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-        }
-
-        async function sftpUploadFiles(nav, deviceId, remoteDir, files, els) {
-            for (const file of files) {
-                try {
-                    const formData = new FormData();
-                    formData.append('device_id', deviceId);
-                    formData.append('remote_path', joinSFTPPath(remoteDir, file.name));
-                    formData.append('file', file);
-                    const resp = await fetch('/api/desktop/sftp/upload?device_id=' + encodeURIComponent(deviceId), { method: 'POST', body: formData });
-                    if (!resp.ok) {
-                        const errBody = await resp.json().catch(() => ({}));
-                        showNotify(QuickConnectFiles.messageFor({ status: resp.status, body: errBody, retryAfter: resp.headers.get('Retry-After') }, t));
-                    }
-                } catch (err) {
-                    showNotify(QuickConnectFiles.messageFor(err, t));
-                }
-            }
-            loadSFTPList(nav, deviceId, nav.path, els);
-        }
-
-        async function sftpDelete(nav, deviceId, fullPath, name, els) {
-            const ok = await showConfirmModal(t('desktop.qc_sftp_delete'), t('desktop.qc_sftp_delete_confirm').replace('{{name}}', () => name));
-            if (!ok) return;
-            try {
-                await api('/api/desktop/sftp/delete?device_id=' + encodeURIComponent(deviceId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, path: fullPath }) });
-                loadSFTPList(nav, deviceId, nav.path, els);
-            } catch (err) {
-                showNotify(QuickConnectFiles.messageFor(err, t));
-            }
-        }
-
-        async function sftpRename(nav, deviceId, oldPath, els) {
-            const oldName = oldPath.split('/').pop();
-            const newName = await promptDialog(t('desktop.qc_sftp_rename_prompt'), oldName);
-            if (!newName || newName === oldName) return;
-            const dir = oldPath.substring(0, oldPath.lastIndexOf('/')) || '/';
-            const newPath = joinSFTPPath(dir, newName);
-            try {
-                await api('/api/desktop/sftp/rename?device_id=' + encodeURIComponent(deviceId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, old_path: oldPath, new_path: newPath }) });
-                loadSFTPList(nav, deviceId, nav.path, els);
-            } catch (err) {
-                showNotify(QuickConnectFiles.messageFor(err, t));
-            }
-        }
-
-        async function sftpMkdir(nav, deviceId, currentPath, els) {
-            const dirName = await promptDialog(t('desktop.qc_sftp_mkdir_prompt'), '');
-            if (!dirName) return;
-            const newPath = joinSFTPPath(currentPath, dirName);
-            try {
-                await api('/api/desktop/sftp/mkdir?device_id=' + encodeURIComponent(deviceId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, path: newPath }) });
-                loadSFTPList(nav, deviceId, nav.path, els);
-            } catch (err) {
-                showNotify(QuickConnectFiles.messageFor(err, t));
-            }
-        }
-
-        // Destination chooser for copy and move: the central save dialog over an SFTP source.
-        // Returns the chosen absolute remote path or '' (cancelled, same as an empty prompt).
-        async function chooseSFTPDestination(nav, deviceId, srcPath, promptKey) {
-            const title = t(promptKey);
-            if (typeof saveDesktopFileDialog !== 'function') {
-                return String(await promptDialog(title, srcPath) || '').trim();
-            }
-            const controller = new AbortController();
-            nav.dialogController = controller;
-            const encodedDevice = encodeURIComponent(deviceId);
-            const source = {
-                id: 'sftp-' + deviceId,
-                label: nav.rootLabel || 'SFTP',
-                icon: 'folder',
-                rootLabel: nav.rootLabel || '/',
-                style: 'absolute',
-                home: '/',
-                async list(dirPath, opts) {
-                    const target = dirPath || '/';
-                    const resp = await api('/api/desktop/sftp/list?device_id=' + encodedDevice + '&path=' + encodeURIComponent(target), { signal: opts && opts.signal });
-                    const entries = (Array.isArray(resp && resp.entries) ? resp.entries : []).map(entry => ({
-                        name: entry.name,
-                        path: joinSFTPPath(target, entry.name),
-                        type: entry.is_dir ? 'directory' : 'file',
-                        size: entry.is_dir ? 0 : Number(entry.size) || 0,
-                        modified: entry.mod_time || ''
-                    }));
-                    return { entries, path: target };
-                },
-                async mkdir(dirPath) {
-                    await api('/api/desktop/sftp/mkdir?device_id=' + encodedDevice, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, path: dirPath }) });
-                }
-            };
-            try {
-                const result = await saveDesktopFileDialog({
-                    title,
-                    source,
-                    signal: controller.signal,
-                    remember: false,
-                    initialPath: parentSFTPPath(srcPath),
-                    defaultName: String(srcPath).split('/').filter(Boolean).pop() || ''
-                });
-                if (!result || result.canceled || !result.path) return '';
-                return String(result.path);
-            } finally {
-                if (nav.dialogController === controller) nav.dialogController = null;
-            }
-        }
-
-        async function sftpCopy(nav, deviceId, srcPath, els) {
-            const dstPath = await chooseSFTPDestination(nav, deviceId, srcPath, 'desktop.qc_sftp_copy_prompt');
-            if (!dstPath || dstPath === srcPath) return;
-            try {
-                await api('/api/desktop/sftp/copy?device_id=' + encodeURIComponent(deviceId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, src_path: srcPath, dst_path: dstPath }) });
-                loadSFTPList(nav, deviceId, nav.path, els);
-            } catch (err) {
-                showNotify(QuickConnectFiles.messageFor(err, t));
-            }
-        }
-
-        async function sftpMove(nav, deviceId, srcPath, els) {
-            const dstPath = await chooseSFTPDestination(nav, deviceId, srcPath, 'desktop.qc_sftp_move_prompt');
-            if (!dstPath || dstPath === srcPath) return;
-            try {
-                await api('/api/desktop/sftp/move?device_id=' + encodeURIComponent(deviceId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, src_path: srcPath, dst_path: dstPath }) });
-                loadSFTPList(nav, deviceId, nav.path, els);
-            } catch (err) {
-                showNotify(QuickConnectFiles.messageFor(err, t));
-            }
         }
     }
 

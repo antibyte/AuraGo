@@ -53,7 +53,7 @@ func TestSFTPReplaceWithoutPosixRenameNeverLosesTheOldContent(t *testing.T) {
 	}
 	fsys := &sftpFS{client: client}
 	write := func(content string) error {
-		return writeRemoteFileSafely(context.Background(), fsys, "/w/doc.txt", strings.NewReader(content))
+		return writeRemoteFileSafely(context.Background(), fsys, "/w/doc.txt", strings.NewReader(content), remoteWrite{})
 	}
 	// files returns name -> content of /w.
 	files := func() map[string]string {
@@ -110,7 +110,7 @@ func TestSFTPReplaceWithoutPosixRenameNeverLosesTheOldContent(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := len(got) + 1
-	if err := writeRemoteFileSafely(context.Background(), fsys, "/w/dir", strings.NewReader("x")); err == nil {
+	if err := writeRemoteFileSafely(context.Background(), fsys, "/w/dir", strings.NewReader("x"), remoteWrite{}); err == nil {
 		t.Fatal("a directory was replaced by a file")
 	}
 	if infos, err := client.ReadDir("/w"); err != nil || len(infos) != before {

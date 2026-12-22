@@ -3321,11 +3321,13 @@ async function testQuickConnectSFTPNavigatorIgnoresStaleListings() {
   assert.equal(runtime.parentSFTPPath('/a'), '/');
   assert.equal(runtime.parentSFTPPath('/'), '/');
 
-  const panel = read('ui/js/desktop/apps/quickconnect-launchpad-chat.js');
-  assert.doesNotMatch(panel, /sftpCurrentPath/, 'SFTP actions must not use a shared current path');
-  assert.match(panel, /createSFTPNavigator\(\(dirPath, signal\) => api\(/);
+  const panel = read('ui/js/desktop/apps/quickconnect-files-panel.js');
+  const launchpad = read('ui/js/desktop/apps/quickconnect-launchpad-chat.js');
+  for (const source of [panel, launchpad]) assert.doesNotMatch(source, /sftpCurrentPath/, 'SFTP actions must not use a shared current path');
+  assert.match(panel, /createSFTPNavigator\(\(dirPath, signal, root\) => api\(/);
   assert.match(panel, /data-path="\$\{esc\(entryPath\)\}"/);
-  assert.match(panel, /activeSFTPNav\.dispose\(\)/);
+  assert.match(panel, /current\.nav\.dispose\(\)/);
+  assert.match(launchpad, /filesPanel\.dispose\(tabContent\)/);
 }
 
 function loadDashboardCardRuntime(file, blockStart, blockEnd, extra) {
@@ -4872,34 +4874,59 @@ function testConfigFlowsSection() {
 }
 
 async function testQuickConnectSFTPMutationsBindDevice() {
-  const source = read('ui/js/desktop/apps/quickconnect-launchpad-chat.js');
-  const actions = sourceBetween(source, '        async function sftpUploadFiles(', '\n    function setQuickConnectMenus(');
+  const panel = read('ui/js/desktop/apps/quickconnect-files-panel.js');
+  // The request helper and the actions, out of the panel's create().
+  const actions = sourceBetween(panel, '            const post = ', '            function close(container) {')
+    + sourceBetween(panel, '            // rename, copy and move.', '            // Destination chooser')
+    + sourceBetween(panel, '            // The dialog has already asked', '            // Visible means on screen');
   const requests = [], errors = [], refreshes = [];
+  const api = async (url, options) => { requests.push({ url, body: JSON.parse(options.body) }); };
   const context = {
-    FormData, Blob, encodeURIComponent,
+    encodeURIComponent, api,
     t: key => key,
-    showConfirmModal: async () => true,
+    deps: { notify: message => errors.push(message), confirm: async () => true, isDisposed: () => false },
+    QuickConnectFiles: { messageFor: error => error.message },
+    errorCode: () => '',
+    baseName: value => String(value).split('/').pop(),
     promptDialog: async () => 'renamed',
     joinSFTPPath: (dir, name) => `${dir}/${name}`,
-    loadSFTPList: (_nav, device) => refreshes.push(device),
-    showNotify: message => errors.push(message),
-    api: async (url, options) => { requests.push({ url, body: JSON.parse(options.body) }); },
-    fetch: async (url, options) => {
-      requests.push({ url, body: { device_id: options.body.get('device_id'), path: options.body.get('remote_path') } });
-      return { ok: true };
-    }
+    refresh: view => refreshes.push(view.deviceId),
+    chooseDestination: async () => ({ path: 'home/copy', overwrite: false })
   };
-  // The functions are nested in renderQuickConnect; remove that enclosing close.
-  vm.runInNewContext(actions.slice(0, actions.lastIndexOf('    }')), context);
-  const device = 'device & secondary/ä', nav = { path: 'home' }, els = {};
-  await context.sftpDelete(nav, device, 'home/file', 'file', els);
-  await context.sftpRename(nav, device, 'home/file', els);
-  await context.sftpMkdir(nav, device, 'home', els);
-  await context.sftpCopy(nav, device, 'home/file', els);
-  await context.sftpMove(nav, device, 'home/file', els);
+  vm.runInNewContext(actions, context);
+  const device = 'device & secondary/ä', view = { deviceId: device };
+  await context.remove(view, 'home', 'home/file', 'file');
+  await context.rename(view, 'home', 'home/file', false);
+  await context.mkdir(view, 'home', 'home');
+  await context.copy(view, 'home', 'home/file');
+  await context.move(view, 'home', 'home/file', false);
+
+  // Uploads go through the window's queue.
+  class FakeXHR {
+    constructor() { this.upload = { addEventListener() {} }; this.listeners = {}; }
+    addEventListener(type, handler) { this.listeners[type] = handler; }
+    open(method, url) { this.url = url; }
+    abort() {}
+    send(form) {
+      requests.push({ url: this.url, body: { device_id: form.get('device_id'), path: form.get('remote_path') } });
+      this.status = 200;
+      queueMicrotask(() => this.listeners.load());
+    }
+  }
+  const queueContext = {
+    window: {}, FormData, AbortController, XMLHttpRequest: FakeXHR, encodeURIComponent,
+    setTimeout: () => 0, clearTimeout() {},
+    joinSFTPPath: context.joinSFTPPath,
+    QuickConnectFiles: context.QuickConnectFiles
+  };
+  vm.runInNewContext(read('ui/js/desktop/apps/quickconnect-upload-queue.js'), queueContext);
+  const uploads = queueContext.window.QuickConnectUploads.create({ t: key => key, root: {}, formatSize: String });
+  uploads.subscribe(event => { if (event.type === 'folder') refreshes.push(event.deviceId); });
   const file = new Blob(['upload']);
   Object.defineProperty(file, 'name', { value: 'file.txt' });
-  await context.sftpUploadFiles(nav, device, 'home', [file], els);
+  await uploads.add({ deviceId: device, deviceName: 'device', root: 'home', path: 'home', folderLabel: 'home', files: [file], entries: [] });
+  await new Promise(resolve => setImmediate(resolve));
+
   assert.deepEqual(errors, []);
   assert.equal(requests.length, 6);
   for (const request of requests) {

@@ -88,11 +88,12 @@
         let disposed = false;
         let connectionGeneration = 0;
         let loadGeneration = 0;
-        let activeSFTPNav = null;
         let activeRDPHandle = null;
         let activeVNC = null;
         let switchQuestionOpen = false;
         const pendingConfirmations = new Set();
+        // Questions of the upload queue belong to the window: a session switch keeps them.
+        const windowConfirmations = new Set();
         let targetDeviceId = '';
         let focusTarget = false;
         function setFilterButtons(value) {
@@ -185,6 +186,18 @@
             const port = device.port || defaultPortFor(device.protocol);
             return `${user ? user + '@' : ''}${device.ip_address || ''}${withPort ? ':' + port : ''}`;
         }
+
+        const uploads = QuickConnectUploads.create({
+            t, root: quickRoot, confirm: showConfirmModal, notify: showNotify,
+            formatSize: bytes => filesPanel.formatSize(bytes), isDisposed: () => disposed
+        });
+        const filesPanel = QuickConnectFilesPanel.create({
+            t, api, uploads, confirm: showConfirmModal, notify: showNotify,
+            findDevice: deviceId => cachedDevices && cachedDevices.find(d => d.id === deviceId),
+            editDevice: showServerModal, isDisposed: () => disposed,
+            isWindowShown: () => host.getClientRects().length > 0
+        });
+        uploads.guardWindow(id);
 
         function markSessionRows() {
             deviceList.querySelectorAll('.vd-qc-device').forEach(row => {
@@ -312,7 +325,7 @@
             disconnectActiveResizeObserver();
             activeRDPHandle = null;
             activeVNC = null;
-            closeSFTPPanel(tabContent);
+            filesPanel.close(tabContent);
             setSessionStatus({ state: 'idle' });
         }
 
@@ -338,9 +351,9 @@
             qcTabs.querySelectorAll('.vd-qc-tab').forEach(btn => markTab(btn, btn.dataset.tab === tab));
             if (tab === 'files' && connectedDeviceId && filesCapable) {
                 if (connectedProtocol === 'rdp' && activeRDPHandle) activeRDPHandle.setVisible(false);
-                openSFTPPanel(connectedDeviceId, tabContent);
+                filesPanel.open(connectedDeviceId, tabContent);
             } else if (tab === 'terminal') {
-                closeSFTPPanel(tabContent);
+                filesPanel.close(tabContent);
                 if (connectedProtocol === 'rdp' && activeRDPHandle) activeRDPHandle.setVisible(true);
             }
         }
@@ -379,9 +392,11 @@
             loadGeneration++;
             loadController?.abort();
             for (const cancel of pendingConfirmations) cancel();
+            for (const cancel of windowConfirmations) cancel();
+            uploads.dispose();
             serialTerminal.dispose();
             statusBar.dispose();
-            if (activeSFTPNav) { activeSFTPNav.dispose(); activeSFTPNav = null; }
+            filesPanel.dispose(tabContent);
             if (activeWS) { try { activeWS.close(); } catch(_) {} activeWS = null; }
             if (activeTerm) { activeTerm.dispose(); activeTerm = null; }
             if (activeResizeObserver) { activeResizeObserver.disconnect(); activeResizeObserver = null; }
@@ -574,19 +589,26 @@
                 const okClass = opts.okClass || 'vd-qc-btn-danger';
                 const overlay = document.createElement('div');
                 overlay.className = 'vd-qc-modal-overlay';
+                // Optional: a list of names ({ names, more }) and a third button ({ label, icon }), answered with 'extra'.
+                const list = opts.list ? `<ul class="vd-qc-confirm-list">${opts.list.names.map(name => `<li><bdi>${esc(name)}</bdi></li>`).join('')}${opts.list.more ? `<li class="vd-qc-confirm-more">${esc(opts.list.more)}</li>` : ''}</ul>` : '';
+                const extra = opts.extra ? `<button class="vd-qc-btn" type="button" data-action="extra">${iconMarkup(opts.extra.icon, '+', 'vd-qc-btn-icon', 14)}<span>${esc(opts.extra.label)}</span></button>` : '';
                 overlay.innerHTML = `<div class="vd-qc-confirm">
                     <div class="vd-qc-confirm-title">${esc(title)}</div>
                     <div class="vd-qc-confirm-msg">${esc(message)}</div>
+                    ${list}
                     <div class="vd-qc-confirm-actions">
                         <button class="vd-qc-btn vd-qc-btn-secondary" type="button" data-action="cancel">${iconMarkup('x', 'X', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.cancel'))}</span></button>
+                        ${extra}
                         <button class="vd-qc-btn ${esc(okClass)}" type="button" data-action="ok">${iconMarkup(okIcon, 'OK', 'vd-qc-btn-icon', 14)}<span>${esc(okLabel)}</span></button>
                     </div>
                 </div>`;
                 quickRoot.appendChild(overlay);
                 const release = QuickConnectConsole.openDialog(overlay, { onCancel: () => finish(false), initialFocus: overlay.querySelector('[data-action="cancel"]') });
                 const cancel = () => finish(false);
-                const finish = value => { pendingConfirmations.delete(cancel); release(); overlay.remove(); resolve(value); };
-                pendingConfirmations.add(cancel);
+                const open = opts.keepOnSessionSwitch ? windowConfirmations : pendingConfirmations;
+                const finish = value => { open.delete(cancel); release(); overlay.remove(); resolve(value); };
+                open.add(cancel);
+                overlay.querySelector('[data-action="extra"]')?.addEventListener('click', () => finish('extra'));
                 overlay.querySelector('[data-action="cancel"]').addEventListener('click', cancel);
                 overlay.querySelector('[data-action="ok"]').addEventListener('click', () => finish(true));
             });
@@ -936,7 +958,7 @@
             qcTabs.hidden = false;
             qcTabs.querySelector('[data-tab="files"]').hidden = false;
             qcTabs.querySelectorAll('.vd-qc-tab').forEach(btn => markTab(btn, btn.dataset.tab === 'terminal'));
-            closeSFTPPanel(tabContent);
+            filesPanel.close(tabContent);
             const device = cachedDevices && cachedDevices.find(d => d.id === deviceId) || {};
             setSessionStatus({ state: 'connecting', protocol: 'SSH', deviceId, target: deviceTarget(device, true), name: device.name || '' });
 
@@ -1104,7 +1126,7 @@
             qcTabs.hidden = true;
             qcTabs.querySelector('[data-tab="files"]').hidden = true;
             qcTabs.querySelectorAll('.vd-qc-tab').forEach(btn => markTab(btn, btn.dataset.tab === 'terminal'));
-            closeSFTPPanel(tabContent);
+            filesPanel.close(tabContent);
             const vncDevice = cachedDevices && cachedDevices.find(d => d.id === deviceId) || {};
             setSessionStatus({ state: 'connecting', protocol: 'VNC', deviceId, target: deviceTarget({ ...vncDevice, credential_id: '' }, true), name: vncDevice.name || '' });
             tabContent.innerHTML = `<div class="vd-qc-placeholder vd-qc-connecting"><div class="vd-qc-spinner fm-spinner"></div><span class="vd-qc-placeholder-text">${esc(t('desktop.qc_vnc_connecting'))}</span></div>`;
@@ -1193,7 +1215,7 @@
             qcTabs.hidden = false;
             qcTabs.querySelector('[data-tab="files"]').hidden = false;
             qcTabs.querySelectorAll('.vd-qc-tab').forEach(btn => markTab(btn, btn.dataset.tab === 'terminal'));
-            closeSFTPPanel(tabContent);
+            filesPanel.close(tabContent);
             activeRDPHandle = null;
             const device = cachedDevices && cachedDevices.find(d => d.id === deviceId) || {};
             setSessionStatus({ state: 'connecting', protocol: 'RDP', deviceId, target: deviceTarget(device, true), name: device.name || '' });
@@ -1300,351 +1322,6 @@
             // The Files tab may have been opened while the session was still connecting.
             if (activeTab === 'files') session.setVisible(false);
             creds = null;
-        }
-
-        function closeSFTPPanel(container) {
-            if (activeSFTPNav) {
-                activeSFTPNav.dispose();
-                activeSFTPNav = null;
-            }
-            const panel = container.querySelector('.vd-qc-sftp-panel');
-            if (panel) panel.remove();
-            const termContainer = container.querySelector('.vd-qc-term-container');
-            if (termContainer) termContainer.style.display = '';
-            const vncContainer = container.querySelector('.vd-qc-vnc-container');
-            if (vncContainer) vncContainer.style.display = '';
-            const rdpSession = container.querySelector('.vd-qc-rdp-session');
-            if (rdpSession) rdpSession.style.display = '';
-        }
-
-        function openSFTPPanel(deviceId, container) {
-            closeSFTPPanel(container);
-            const termContainer = container.querySelector('.vd-qc-term-container');
-            if (termContainer) termContainer.style.display = 'none';
-            const vncContainer = container.querySelector('.vd-qc-vnc-container');
-            if (vncContainer) vncContainer.style.display = 'none';
-            const rdpSession = container.querySelector('.vd-qc-rdp-session');
-            if (rdpSession) rdpSession.style.display = 'none';
-
-            const panel = document.createElement('div');
-            panel.className = 'vd-qc-sftp-panel';
-            panel.innerHTML = `
-                <div class="vd-qc-sftp-toolbar">
-                    <button class="vd-qc-btn vd-qc-btn-sm vd-qc-sftp-back" type="button" title="${esc(t('desktop.qc_sftp_browse'))}">${iconMarkup('arrow-left', 'B', 'vd-qc-btn-icon', 14)}</button>
-                    <div class="vd-qc-sftp-breadcrumb" data-sftp-breadcrumb></div>
-                    <div class="vd-qc-sftp-actions">
-                        <label class="vd-qc-btn vd-qc-btn-sm vd-qc-sftp-upload-btn" title="${esc(t('desktop.qc_sftp_upload'))}">
-                            ${iconMarkup('upload', 'U', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_sftp_upload'))}</span>
-                            <input type="file" multiple hidden data-sftp-file-input data-vd-picker="quick-connect" data-vd-picker-path="Downloads">
-                        </label>
-                        <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-action="mkdir" title="${esc(t('desktop.qc_sftp_mkdir'))}">${iconMarkup('folder', 'N', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_sftp_mkdir'))}</span></button>
-                        <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-action="sftp-refresh" title="${esc(t('desktop.qc_sftp_refresh'))}">${iconMarkup('refresh', 'R', 'vd-qc-btn-icon', 14)}</button>
-                    </div>
-                </div>
-                <div class="vd-qc-sftp-list" data-sftp-list>
-                    <div class="vd-qc-sftp-loading">${esc(t('desktop.qc_sftp_loading'))}</div>
-                </div>
-                <div class="vd-qc-sftp-status" data-sftp-status></div>
-            `;
-            container.appendChild(panel);
-
-            const deviceInfo = cachedDevices && cachedDevices.find(d => d.id === deviceId);
-            if (QuickConnectFiles.isOffDevice(deviceInfo)) {
-                renderFilesNotice(panel.querySelector('[data-sftp-list]'), t('desktop.qc_files_off'), deviceInfo);
-                return;
-            }
-
-            const els = {
-                panel,
-                breadcrumb: panel.querySelector('[data-sftp-breadcrumb]'),
-                list: panel.querySelector('[data-sftp-list]'),
-                status: panel.querySelector('[data-sftp-status]')
-            };
-            const fileInput = panel.querySelector('[data-sftp-file-input]');
-            // One navigator per panel: newer listings abort older ones and the shown path
-            // changes only after a successful listing.
-            const nav = createSFTPNavigator((dirPath, signal) => api('/api/desktop/sftp/list?device_id=' + encodeURIComponent(deviceId) + '&path=' + encodeURIComponent(dirPath), { signal }));
-            activeSFTPNav = nav;
-
-            loadSFTPList(nav, deviceId, '/', els);
-
-            panel.querySelector('.vd-qc-sftp-back').addEventListener('click', () => {
-                loadSFTPList(nav, deviceId, parentSFTPPath(nav.path), els);
-            });
-
-            panel.querySelector('[data-action="sftp-refresh"]').addEventListener('click', () => {
-                loadSFTPList(nav, deviceId, nav.path, els);
-            });
-
-            panel.querySelector('[data-action="mkdir"]').addEventListener('click', () => {
-                sftpMkdir(nav, deviceId, nav.path, els);
-            });
-
-            fileInput.addEventListener('change', () => {
-                if (fileInput.files.length) {
-                    const files = Array.from(fileInput.files);
-                    fileInput.value = '';
-                    sftpUploadFiles(nav, deviceId, nav.path, files, els);
-                }
-            });
-
-            els.list.addEventListener('dragover', (e) => { e.preventDefault(); els.list.classList.add('vd-qc-sftp-drag-over'); });
-            els.list.addEventListener('dragleave', () => { els.list.classList.remove('vd-qc-sftp-drag-over'); });
-            els.list.addEventListener('drop', (e) => {
-                e.preventDefault();
-                els.list.classList.remove('vd-qc-sftp-drag-over');
-                if (e.dataTransfer.files.length) {
-                    sftpUploadFiles(nav, deviceId, nav.path, Array.from(e.dataTransfer.files), els);
-                }
-            });
-        }
-
-        // Error or off state inside the file list; the edit button only for devices that can be edited.
-        function renderFilesNotice(target, message, editableDevice) {
-            const canEdit = !!editableDevice && editableDevice.protocol === 'rdp' && !editableDevice.is_template;
-            target.innerHTML = QuickConnectFiles.noticeMarkup(t, message, canEdit);
-            const editBtn = target.querySelector('[data-action="files-edit-device"]');
-            if (editBtn) editBtn.addEventListener('click', () => showServerModal(editableDevice));
-        }
-
-        function renderSFTPBreadcrumb(nav, deviceId, els) {
-            const parts = nav.path.split('/').filter(Boolean);
-            let html = `<button class="vd-qc-sftp-crumb" data-path="/">${esc(nav.rootLabel || '/')}</button>`;
-            let accumulated = '';
-            for (const part of parts) {
-                accumulated += '/' + part;
-                html += `<span class="vd-qc-sftp-crumb-sep">/</span><button class="vd-qc-sftp-crumb" data-path="${esc(accumulated)}">${esc(part)}</button>`;
-            }
-            els.breadcrumb.innerHTML = html;
-            els.breadcrumb.querySelectorAll('.vd-qc-sftp-crumb').forEach(btn => {
-                btn.addEventListener('click', () => loadSFTPList(nav, deviceId, btn.dataset.path, els));
-            });
-        }
-
-        function formatSFTPSize(bytes) {
-            const n = Number(bytes || 0);
-            if (n < 1024) return t('desktop.bytes').replace('{{count}}', n);
-            if (n < 1024 * 1024) return t('desktop.kib').replace('{{count}}', (n / 1024).toFixed(1));
-            if (n < 1024 * 1024 * 1024) return t('desktop.mib').replace('{{count}}', (n / (1024 * 1024)).toFixed(1));
-            if (n < 1024 * 1024 * 1024 * 1024) return t('desktop.gib').replace('{{count}}', (n / (1024 * 1024 * 1024)).toFixed(1));
-            return t('desktop.tib').replace('{{count}}', (n / (1024 * 1024 * 1024 * 1024)).toFixed(1));
-        }
-
-        async function loadSFTPList(nav, deviceId, targetPath, els) {
-            els.list.innerHTML = `<div class="vd-qc-sftp-loading">${esc(t('desktop.qc_sftp_loading'))}</div>`;
-            const result = await nav.load(targetPath);
-            if (result.status === 'stale' || result.status === 'disposed' || !els.list.isConnected) return;
-            if (result.status === 'error') {
-                // The breadcrumb and nav.path still name the last directory that loaded.
-                const info = await QuickConnectFiles.handleListError(result.error, {
-                    t, api, deviceId, confirm: showConfirmModal,
-                    isCurrent: () => !disposed && activeSFTPNav === nav && els.list.isConnected,
-                    reload: () => loadSFTPList(nav, deviceId, targetPath, els)
-                });
-                if (!info || !els.list.isConnected || activeSFTPNav !== nav) return;
-                renderFilesNotice(els.list, info.message, info.off ? cachedDevices && cachedDevices.find(d => d.id === deviceId) : null);
-                return;
-            }
-            els.panel.classList.toggle('vd-qc-sftp-smb', nav.backend === 'smb');
-            renderSFTPBreadcrumb(nav, deviceId, els);
-            renderSFTPList(nav, deviceId, els);
-        }
-
-        function renderSFTPList(nav, deviceId, els) {
-            if (!nav.entries.length) {
-                els.list.innerHTML = `<div class="vd-qc-sftp-empty">${iconMarkup('folder-open', 'F', 'vd-qc-sftp-empty-icon', 32)}<span>${esc(t('desktop.qc_sftp_empty'))}</span></div>`;
-                els.status.textContent = t('desktop.qc_sftp_items').replace('{{count}}', 0);
-                return;
-            }
-            let html = `<table class="vd-qc-sftp-table"><thead><tr>
-                <th>${esc(t('desktop.qc_sftp_name'))}</th>
-                <th class="vd-qc-sftp-col-size">${esc(t('desktop.qc_sftp_size'))}</th>
-                <th class="vd-qc-sftp-col-modified">${esc(t('desktop.qc_sftp_modified'))}</th>
-                <th class="vd-qc-sftp-col-perms">${esc(t('desktop.qc_sftp_permissions'))}</th>
-            </tr></thead><tbody>`;
-            for (const entry of nav.entries) {
-                const icon = entry.is_dir ? iconMarkup('folder', 'D', 'vd-qc-sftp-entry-icon', 16) : iconMarkup('file', 'F', 'vd-qc-sftp-entry-icon', 16);
-                const modTime = entry.mod_time ? new Date(entry.mod_time).toLocaleString() : '';
-                const entryPath = joinSFTPPath(nav.path, entry.name);
-                html += `<tr class="vd-qc-sftp-row" data-name="${esc(entry.name)}" data-path="${esc(entryPath)}" data-is-dir="${entry.is_dir}">
-                    <td class="vd-qc-sftp-name">${icon}<span>${esc(entry.name)}</span></td>
-                    <td class="vd-qc-sftp-col-size">${entry.is_dir ? '' : formatSFTPSize(entry.size)}</td>
-                    <td class="vd-qc-sftp-col-modified">${esc(modTime)}</td>
-                    <td class="vd-qc-sftp-col-perms"><code>${esc(entry.mode)}</code></td>
-                </tr>`;
-            }
-            html += '</tbody></table>';
-            els.list.innerHTML = html;
-            els.status.textContent = t('desktop.qc_sftp_items').replace('{{count}}', nav.entries.length);
-
-            els.list.querySelectorAll('.vd-qc-sftp-row').forEach(row => {
-                row.addEventListener('dblclick', () => {
-                    if (row.dataset.isDir === 'true') {
-                        loadSFTPList(nav, deviceId, row.dataset.path, els);
-                    } else {
-                        sftpDownload(deviceId, row.dataset.path);
-                    }
-                });
-                row.addEventListener('contextmenu', (e) => {
-                    e.preventDefault();
-                    showSFTPContextMenu(e.clientX, e.clientY, nav, deviceId, row.dataset.path, row.dataset.name, row.dataset.isDir === 'true', els);
-                });
-            });
-        }
-
-        function showSFTPContextMenu(x, y, nav, deviceId, fullPath, name, isDir, els) {
-            closeContextMenu();
-            const items = [];
-            if (isDir) {
-                items.push({ label: t('desktop.qc_sftp_browse'), icon: 'folder-open', fallback: 'O', action: () => loadSFTPList(nav, deviceId, fullPath, els) });
-            } else {
-                items.push({ label: t('desktop.qc_sftp_download'), icon: 'download', fallback: 'D', action: () => sftpDownload(deviceId, fullPath) });
-            }
-            items.push({ separator: true });
-            items.push({ label: t('desktop.qc_sftp_rename'), icon: 'edit', fallback: 'R', action: () => sftpRename(nav, deviceId, fullPath, els) });
-            items.push({ label: t('desktop.qc_sftp_copy'), icon: 'copy', fallback: 'C', action: () => sftpCopy(nav, deviceId, fullPath, els) });
-            items.push({ label: t('desktop.qc_sftp_move'), icon: 'archive', fallback: 'M', action: () => sftpMove(nav, deviceId, fullPath, els) });
-            items.push({ separator: true });
-            items.push({ label: t('desktop.qc_sftp_delete'), icon: 'trash', fallback: 'X', action: () => sftpDelete(nav, deviceId, fullPath, name, els) });
-            showContextMenu(x, y, items);
-        }
-
-        function sftpDownload(deviceId, remotePath) {
-            const url = '/api/desktop/sftp/download?device_id=' + encodeURIComponent(deviceId) + '&path=' + encodeURIComponent(remotePath);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = '';
-            a.style.display = 'none';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-        }
-
-        async function sftpUploadFiles(nav, deviceId, remoteDir, files, els) {
-            for (const file of files) {
-                try {
-                    const formData = new FormData();
-                    formData.append('device_id', deviceId);
-                    formData.append('remote_path', joinSFTPPath(remoteDir, file.name));
-                    formData.append('file', file);
-                    const resp = await fetch('/api/desktop/sftp/upload?device_id=' + encodeURIComponent(deviceId), { method: 'POST', body: formData });
-                    if (!resp.ok) {
-                        const errBody = await resp.json().catch(() => ({}));
-                        showNotify(QuickConnectFiles.messageFor({ status: resp.status, body: errBody, retryAfter: resp.headers.get('Retry-After') }, t));
-                    }
-                } catch (err) {
-                    showNotify(QuickConnectFiles.messageFor(err, t));
-                }
-            }
-            loadSFTPList(nav, deviceId, nav.path, els);
-        }
-
-        async function sftpDelete(nav, deviceId, fullPath, name, els) {
-            const ok = await showConfirmModal(t('desktop.qc_sftp_delete'), t('desktop.qc_sftp_delete_confirm').replace('{{name}}', () => name));
-            if (!ok) return;
-            try {
-                await api('/api/desktop/sftp/delete?device_id=' + encodeURIComponent(deviceId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, path: fullPath }) });
-                loadSFTPList(nav, deviceId, nav.path, els);
-            } catch (err) {
-                showNotify(QuickConnectFiles.messageFor(err, t));
-            }
-        }
-
-        async function sftpRename(nav, deviceId, oldPath, els) {
-            const oldName = oldPath.split('/').pop();
-            const newName = await promptDialog(t('desktop.qc_sftp_rename_prompt'), oldName);
-            if (!newName || newName === oldName) return;
-            const dir = oldPath.substring(0, oldPath.lastIndexOf('/')) || '/';
-            const newPath = joinSFTPPath(dir, newName);
-            try {
-                await api('/api/desktop/sftp/rename?device_id=' + encodeURIComponent(deviceId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, old_path: oldPath, new_path: newPath }) });
-                loadSFTPList(nav, deviceId, nav.path, els);
-            } catch (err) {
-                showNotify(QuickConnectFiles.messageFor(err, t));
-            }
-        }
-
-        async function sftpMkdir(nav, deviceId, currentPath, els) {
-            const dirName = await promptDialog(t('desktop.qc_sftp_mkdir_prompt'), '');
-            if (!dirName) return;
-            const newPath = joinSFTPPath(currentPath, dirName);
-            try {
-                await api('/api/desktop/sftp/mkdir?device_id=' + encodeURIComponent(deviceId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, path: newPath }) });
-                loadSFTPList(nav, deviceId, nav.path, els);
-            } catch (err) {
-                showNotify(QuickConnectFiles.messageFor(err, t));
-            }
-        }
-
-        // Destination chooser for copy and move: the central save dialog over an SFTP source.
-        // Returns the chosen absolute remote path or '' (cancelled, same as an empty prompt).
-        async function chooseSFTPDestination(nav, deviceId, srcPath, promptKey) {
-            const title = t(promptKey);
-            if (typeof saveDesktopFileDialog !== 'function') {
-                return String(await promptDialog(title, srcPath) || '').trim();
-            }
-            const controller = new AbortController();
-            nav.dialogController = controller;
-            const encodedDevice = encodeURIComponent(deviceId);
-            const source = {
-                id: 'sftp-' + deviceId,
-                label: nav.rootLabel || 'SFTP',
-                icon: 'folder',
-                rootLabel: nav.rootLabel || '/',
-                style: 'absolute',
-                home: '/',
-                async list(dirPath, opts) {
-                    const target = dirPath || '/';
-                    const resp = await api('/api/desktop/sftp/list?device_id=' + encodedDevice + '&path=' + encodeURIComponent(target), { signal: opts && opts.signal });
-                    const entries = (Array.isArray(resp && resp.entries) ? resp.entries : []).map(entry => ({
-                        name: entry.name,
-                        path: joinSFTPPath(target, entry.name),
-                        type: entry.is_dir ? 'directory' : 'file',
-                        size: entry.is_dir ? 0 : Number(entry.size) || 0,
-                        modified: entry.mod_time || ''
-                    }));
-                    return { entries, path: target };
-                },
-                async mkdir(dirPath) {
-                    await api('/api/desktop/sftp/mkdir?device_id=' + encodedDevice, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, path: dirPath }) });
-                }
-            };
-            try {
-                const result = await saveDesktopFileDialog({
-                    title,
-                    source,
-                    signal: controller.signal,
-                    remember: false,
-                    initialPath: parentSFTPPath(srcPath),
-                    defaultName: String(srcPath).split('/').filter(Boolean).pop() || ''
-                });
-                if (!result || result.canceled || !result.path) return '';
-                return String(result.path);
-            } finally {
-                if (nav.dialogController === controller) nav.dialogController = null;
-            }
-        }
-
-        async function sftpCopy(nav, deviceId, srcPath, els) {
-            const dstPath = await chooseSFTPDestination(nav, deviceId, srcPath, 'desktop.qc_sftp_copy_prompt');
-            if (!dstPath || dstPath === srcPath) return;
-            try {
-                await api('/api/desktop/sftp/copy?device_id=' + encodeURIComponent(deviceId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, src_path: srcPath, dst_path: dstPath }) });
-                loadSFTPList(nav, deviceId, nav.path, els);
-            } catch (err) {
-                showNotify(QuickConnectFiles.messageFor(err, t));
-            }
-        }
-
-        async function sftpMove(nav, deviceId, srcPath, els) {
-            const dstPath = await chooseSFTPDestination(nav, deviceId, srcPath, 'desktop.qc_sftp_move_prompt');
-            if (!dstPath || dstPath === srcPath) return;
-            try {
-                await api('/api/desktop/sftp/move?device_id=' + encodeURIComponent(deviceId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, src_path: srcPath, dst_path: dstPath }) });
-                loadSFTPList(nav, deviceId, nav.path, els);
-            } catch (err) {
-                showNotify(QuickConnectFiles.messageFor(err, t));
-            }
         }
     }
 
