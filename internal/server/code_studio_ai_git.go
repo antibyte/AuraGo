@@ -264,16 +264,21 @@ func readCodeStudioAIBranch(ctx context.Context, b codeStudioBackend, state code
 	if branch.From = strings.TrimSpace(common.Output); common.ExitCode != 0 || !codeStudioGitObjectPattern.MatchString(branch.From) {
 		return branch, errCodeStudioAINoBase // two histories without a common commit
 	}
-	// A new branch often still follows the branch it was made from.
-	if upstream != "" && upstream != branch.Base {
-		branch.Head = upstream
-	}
-	if commit := commits[tracked+branch.Head]; branch.Remote != "" && branch.Head != "" && commit != "" {
-		ahead, err := codeStudioGitOutput(ctx, b, nil, codeStudioGitTimeout, "merge-base", "--is-ancestor", state.Head, commit)
+	// The branch can have another name on the remote. A new branch, however, often still
+	// follows the one it was made from, so the other name counts only when the last commit
+	// is there and the own name is not.
+	for i, ref := range own {
+		if commits[ref] == "" || i > 0 && (commits[own[0]] != "" || upstream == branch.Base) {
+			continue
+		}
+		contained, err := codeStudioGitOutput(ctx, b, nil, codeStudioGitTimeout, "merge-base", "--is-ancestor", state.Head, commits[ref])
 		if err != nil {
 			return branch, err
 		}
-		branch.Pushed = ahead.ExitCode == 0
+		if contained.ExitCode == 0 {
+			branch.Head, branch.Pushed = strings.TrimPrefix(ref, tracked), true
+			break
+		}
 	}
 	return branch, nil
 }

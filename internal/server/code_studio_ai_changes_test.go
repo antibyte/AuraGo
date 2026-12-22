@@ -213,6 +213,22 @@ func TestCodeStudioAIPullRequest(t *testing.T) {
 		t.Fatalf("chosen host: %s", got)
 	}
 
+	// The name on the remote counts once the last commit is there. A branch that only
+	// follows the one it was made from keeps its own name.
+	git("remote", "set-url", "origin", "git@github.com:owner/repo.git")
+	git("checkout", "-q", "-b", "fix")
+	git("config", "branch.fix.remote", "origin")
+	git("config", "branch.fix.merge", "refs/heads/andi/fix")
+	git("update-ref", "refs/remotes/origin/andi/fix", base)
+	if got := call(studioBody{}); !strings.Contains(got, `"head":"fix","provider":"github","pushed":false`) {
+		t.Fatalf("follows a branch without the last commit: %s", got)
+	}
+	git("update-ref", "refs/remotes/origin/andi/fix", "HEAD")
+	if got := call(studioBody{"base": "main"}); !strings.Contains(got, `"head":"andi/fix","provider":"github","pushed":true`) || !strings.Contains(got, "/compare/main...andi/fix?") {
+		t.Fatalf("pushed under another name: %s", got)
+	}
+	studioAICall(t, h.handleAIPullRequest, studioBody{"base": "nope"}, 409, "ai_no_base")
+
 	// The review of a branch uses the same base, or the one of the request.
 	model.answers = []string{`[{"path":"b.go","line":9,"severity":"low","title":"x","detail":"y"}]`, `{"findings":[]}`}
 	if got := studioJSON(t, studioAICall(t, h.handleAIReview, studioBody{"scope": "branch", "base": "main"}, 200, "")); !strings.Contains(got, `"line":1,"path":"b.go"`) {

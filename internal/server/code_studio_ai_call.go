@@ -24,14 +24,15 @@ type codeStudioAITask struct {
 	timeout  time.Duration
 	output   int  // tokens of the visible answer
 	quick    bool // little thought is enough
+	once     bool // a second try after a network error would come too late
 }
 
 var (
-	codeStudioAIComplete    = codeStudioAITask{"code_studio_complete", codeStudioAICompletions, 8 * time.Second, 256, true}
-	codeStudioAIEdit        = codeStudioAITask{"code_studio_edit", codeStudioAIOthers, 90 * time.Second, 8192, false}
-	codeStudioAICommit      = codeStudioAITask{"code_studio_commit", codeStudioAIOthers, 60 * time.Second, 600, true}
-	codeStudioAIReview      = codeStudioAITask{"code_studio_review", codeStudioAIOthers, 110 * time.Second, 4096, false}
-	codeStudioAIPullRequest = codeStudioAITask{"code_studio_pr", codeStudioAIOthers, 90 * time.Second, 1500, false}
+	codeStudioAIComplete    = codeStudioAITask{"code_studio_complete", codeStudioAICompletions, 8 * time.Second, 256, true, true}
+	codeStudioAIEdit        = codeStudioAITask{"code_studio_edit", codeStudioAIOthers, 90 * time.Second, 8192, false, false}
+	codeStudioAICommit      = codeStudioAITask{"code_studio_commit", codeStudioAIOthers, 60 * time.Second, 600, true, false}
+	codeStudioAIReview      = codeStudioAITask{"code_studio_review", codeStudioAIOthers, 110 * time.Second, 4096, false, false}
+	codeStudioAIPullRequest = codeStudioAITask{"code_studio_pr", codeStudioAIOthers, 90 * time.Second, 1500, false, false}
 )
 
 func codeStudioAIError(status int, code, message string) *codeStudioRemoteError {
@@ -128,7 +129,7 @@ func (run *codeStudioAIRun) ask(messages []openai.ChatCompletionMessage, output,
 	}
 	request.MaxTokens = min(wanted, room)
 	ctx := run.ctx
-	if run.task.quick {
+	if run.task.once {
 		ctx = llm.WithSingleCompletionAttempt(ctx)
 	}
 	run.asked = true

@@ -145,6 +145,7 @@ func (h codeStudioHandlers) handleAIReview(w http.ResponseWriter, r *http.Reques
 type codeStudioAIPullRequestRequest struct {
 	codeStudioAIModel
 	Provider string `json:"provider"` // github, gitlab or gitea, for a host nobody can recognise
+	Base     string `json:"base"`     // another branch than the default one of the remote
 }
 
 func (q *codeStudioAIPullRequestRequest) check() error {
@@ -175,7 +176,7 @@ func (h codeStudioHandlers) handleAIPullRequest(w http.ResponseWriter, r *http.R
 		if err != nil {
 			return nil, err
 		}
-		branch, err := readCodeStudioAIBranch(run.ctx, b, state, "")
+		branch, err := readCodeStudioAIBranch(run.ctx, b, state, body.Base)
 		if err != nil {
 			return nil, err
 		}
