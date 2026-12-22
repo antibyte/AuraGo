@@ -183,7 +183,7 @@
                     <textarea class="cs-git-commit-msg" data-git-commit-msg placeholder="${esc(tr('codeStudio.commitMessage', 'Commit message...'))}" rows="3">${esc(state.gitCommitMessage || '')}</textarea>
                     <div class="cs-git-commit-actions">
                         <button type="button" class="cs-btn is-primary" data-git-commit aria-keyshortcuts="Control+Enter Meta+Enter"${conflicts || (!groups.staged.length && !groups.changes.length) ? ' data-git-blocked' : ''}>${esc(tr('codeStudio.commit', 'Commit'))}${groups.staged.length ? ' · ' + groups.staged.length : ''}</button>
-                        <kbd class="cs-kbd">${esc(shortcutText('Ctrl+Enter', ' '))}</kbd>
+                        <kbd class="cs-kbd">${esc(shortcutText('Ctrl+Enter'))}</kbd>
                     </div>
                     ${identityHtml}
                 </div>

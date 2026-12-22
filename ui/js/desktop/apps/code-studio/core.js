@@ -301,7 +301,8 @@
         const instance = createInstance(container, windowId, context);
         instances.set(windowId, instance);
         registerSessionAction(instance);
-        window.AuraDesktopEmail?.attach(windowId, '[data-export-host]', () => {
+        // Its button stays off the page, the command send-email presses it.
+        instance.emailExport = window.AuraDesktopEmail?.attach(windowId, () => null, () => {
             const tab = instance.openTabs[instance.activeTabIndex];
             return {key:tab, disabled:!isLiveInstance(instance)||!tab||tab.binary||isVirtualTab(tab), subject:tab?.path.split('/').pop(),
                 formats:tab?[{id:'source',label:tab.path.split('/').pop()}]:[],
@@ -406,6 +407,12 @@
         const writes = ['new-file', 'new-folder', 'save', 'save-all', 'upload', 'rename', 'delete', 'run', 'run-entry', 'new-terminal', 'comments', 'tests', 'refactor'];
         if (!canWrite() && writes.includes(id)) return true;
         return ['save', 'run', 'split-right', 'split-down', 'explain', 'comments', 'tests', 'refactor'].includes(id) && (!tab || isVirtualTab(tab));
+    }
+
+    // Why a command cannot run now, for its tooltip.
+    function unavailableReason(id, tab = activeTab()) {
+        if (!policyDisables(id, tab)) return '';
+        return policyDisables(id, { path: '' }) ? tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : tr('codeStudio.noFileOpen', 'No file open');
     }
 
     function watchStudioPolicy() {

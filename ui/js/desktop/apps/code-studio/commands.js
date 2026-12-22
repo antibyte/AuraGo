@@ -27,6 +27,9 @@
         ['workspace-disconnect', () => tr('codeStudio.workspaceDisconnect', 'Disconnect'), { icon: 'disconnect', when: () => workspaceIsRemote(), run: () => switchWorkspace(WS_MODEL.LOCAL_ID) }],
         ['save', () => tr('codeStudio.save', 'Save'), { icon: 'save', shortcut: 'Ctrl+S', scope: 'global', run: () => saveCurrentFile() }],
         ['save-all', () => tr('codeStudio.saveAll', 'Save All'), { icon: 'save-all', when: () => state.openTabs.some(tab => tab.modified), run: () => saveAllFiles() }],
+        ['send-email', () => tr('desktop.email_export', 'Email …'), {
+            icon: 'mail', when: () => canEditSource() && !activeTab().binary && !!state.emailExport, run: () => { state.emailExport.refresh(); state.emailExport.activate(); }
+        }],
         ['refresh', () => tr('codeStudio.refresh', 'Refresh'), { icon: 'refresh', run: () => refreshFiles(state.currentPath) }],
         ['collapse-all', () => tr('codeStudio.collapseAll', 'Collapse all'), { icon: 'collapse-all', when: () => state.expandedDirs.size > 0, run: () => collapseAllDirectories() }],
         ['reveal-file', () => tr('codeStudio.revealFile', 'Show the open file in the tree'), {
@@ -165,6 +168,12 @@
         return command ? String(callExtension(`label() of command "${id}"`, command.label, id)) : '';
     }
 
+    // A tooltip that also says why its control cannot be used.
+    function titleWithReason(title, id) {
+        const reason = unavailableReason(id);
+        return reason ? `${title}\n${reason}` : title;
+    }
+
     // Commands as menu items: with icons for context menus and buttons, plain for the menu bar.
     function commandMenu(ids, options) {
         return ids.map(entry => {
@@ -175,7 +184,7 @@
             if (!command || (optional && !commandAvailable(id))) return null;
             const item = {
                 id, label: commandLabel(id), shortcut: shortcutText(command.shortcut), icon: options && options.plain ? '' : command.icon,
-                disabled: !commandAvailable(id), run: () => runCommand(id)
+                disabled: !commandAvailable(id), reason: unavailableReason(id), run: () => runCommand(id)
             };
             if (command.checked) {
                 item.type = command.group ? 'radio' : 'checkbox';

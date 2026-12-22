@@ -388,7 +388,7 @@
         overlay.body.addEventListener('contextmenu', event => event.preventDefault());
         const chosen = overlay.entries.findIndex(entry => entry.type === 'radio' && entry.checked);
         if (chosen >= 0) overlay.nodes[chosen].scrollIntoView({ block: 'nearest' });
-        if (options.enter || (!options.parent && overlay.anchor.keyboard)) setActiveItem(overlay, chosen >= 0 ? chosen : menuTarget(overlay.entries, -1, 'Home'));
+        if (options.enter || (!options.parent && overlay.anchor.keyboard)) setActiveItem(overlay, menuTarget(overlay.entries, -1, 'Home'));
         else if (!options.parent || overlay.sheet) overlay.body.focus({ preventScroll: true });
         return overlay.handle;
     }

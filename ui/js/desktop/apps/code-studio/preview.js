@@ -335,7 +335,9 @@
             preview.errorDetail = tr('codeStudio.previewTooLarge', '{{path}} is larger than 25 MB and cannot be previewed.', { path });
         } else {
             preview.errorTitle = tr('codeStudio.previewFailedTitle', 'Preview unavailable');
-            preview.errorDetail = tr('codeStudio.previewFailed', 'The preview could not be loaded: {{error}}', { error: failure || ('HTTP ' + status) });
+            if (failure) console.warn('[code-studio] preview failed:', failure);
+            preview.errorDetail = status ? tr('codeStudio.previewFailed', 'The preview could not be loaded: {{error}}', { error: 'HTTP ' + status })
+                : tr('codeStudio.previewNoAnswer', 'The preview cannot be loaded right now. Try again in a moment.');
         }
         const frame = preview.pane && preview.pane.querySelector('[data-hp-frame]');
         if (frame) frame.src = 'about:blank';

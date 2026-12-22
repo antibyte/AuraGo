@@ -106,30 +106,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* The mail button comes from the desktop and brings its own look. */
-.cs-tab-export:empty { display: none; }
-
-.cs-tab-export > .vd-email-export-button {
-    display: inline-grid;
-    place-items: center;
-    width: var(--cs-icon-control-small);
-    min-width: 0;
-    height: var(--cs-icon-control-small);
-    min-height: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: var(--cs-radius-small);
-    background: none;
-    box-shadow: none;
-    color: var(--cs-muted);
-}
-
-.cs-tab-export > .vd-email-export-button:hover:not(:disabled) { background: var(--cs-active); color: var(--cs-text); transform: none; }
-.cs-tab-export > .vd-email-export-button:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
-.cs-tab-export > .vd-email-export-button:disabled { opacity: 0.45; }
-.cs-tab-export > .vd-email-export-button :is(svg, img) { width: 14px; height: 14px; }
-
 /* ---- Tab picker ----------------------------------------------------------------------------------------------------- */
 
 .cs-tab-picker {

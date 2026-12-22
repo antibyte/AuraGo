@@ -25,7 +25,7 @@
             <div class="cs-deck-center" data-deck-center data-titlebar-nodrag>
                 ${csIcon('search', 14)}<button type="button" class="cs-deck-project" data-ws-switcher aria-haspopup="menu"><span></span></button>
                 <button type="button" class="cs-deck-palette" data-action="command-palette">
-                    <span class="cs-deck-hint">${esc(tr('codeStudio.commandCenter', 'File, command or symbol'))}</span><kbd class="cs-kbd">${esc(shortcutText('Ctrl+P', ' '))}</kbd>
+                    <span class="cs-deck-hint">${esc(tr('codeStudio.commandCenter', 'File, command or symbol'))}</span><kbd class="cs-kbd">${esc(shortcutText('Ctrl+P'))}</kbd>
                 </button>
             </div>
             <div class="cs-deck-side" data-side="right">
@@ -197,7 +197,7 @@
         setAttribute(button, 'aria-label', choose);
         const start = element.querySelector('[data-action="run"]');
         start.disabled = !ready || !commandAvailable('run-entry');
-        setAttribute(start, 'title', commandTitle('run-entry'));
+        setAttribute(start, 'title', titleWithReason(commandTitle('run-entry'), entry === CURRENT_FILE_ENTRY ? 'run' : 'run-entry'));
         setAttribute(start, 'aria-label', commandLabel('run-entry'));
     }
 

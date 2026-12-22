@@ -245,7 +245,7 @@
                 : '';
             overlay.innerHTML = frame(
                 `<p class="cs-lsp-dialog-summary">${esc(tr('codeStudio.lspPreviewSummary', '{{count}} changes in {{files}} files', { count: total, files: files.length }))}</p><ul class="cs-lsp-dialog-files">${rows}</ul>${skippedPart}`,
-                `<button type="button" class="cs-btn" data-lsp-cancel>${csIcon('x', 15)}<span>${esc(tr('desktop.cancel', 'Cancel'))}</span></button><button type="button" class="cs-btn is-primary" data-lsp-apply>${csIcon('check-square', 15)}<span>${esc(tr('codeStudio.lspPreviewApply', 'Apply'))}</span></button>`
+                `<button type="button" class="cs-btn" data-lsp-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button><button type="button" class="cs-btn is-primary" data-lsp-apply><span>${esc(tr('codeStudio.lspPreviewApply', 'Apply'))}</span></button>`
             );
             overlay.querySelector('[data-lsp-cancel]').addEventListener('click', close);
             const apply = overlay.querySelector('[data-lsp-apply]');
@@ -266,7 +266,7 @@
                 : '';
             overlay.innerHTML = frame(
                 `<p class="cs-lsp-dialog-summary">${esc(result.summary || '')}</p>${result.note ? `<p class="cs-lsp-dialog-note">${esc(result.note)}</p>` : ''}${failedPart}`,
-                `<button type="button" class="cs-btn is-primary" data-lsp-close>${csIcon('check-square', 15)}<span>${esc(tr('desktop.close', 'Close'))}</span></button>`
+                `<button type="button" class="cs-btn is-primary" data-lsp-close><span>${esc(tr('desktop.close', 'Close'))}</span></button>`
             );
             const button = overlay.querySelector('[data-lsp-close]');
             button.addEventListener('click', close);
@@ -1019,7 +1019,7 @@
                 const element = document.createElement('span');
                 element.className = 'cs-lsp-bulb';
                 element.title = tr('codeStudio.lspQuickFix', 'Quick Fix...') + ' (' + shortcutText('Ctrl+.') + ')';
-                element.innerHTML = csIcon('quick-fix', 13);
+                element.innerHTML = csIcon('quick-fix', 12);
                 return element;
             }
         };
@@ -1068,7 +1068,6 @@
             class: 'cs-lsp-bulb-gutter',
             lineMarker: (view, line) => (hasBulb(view, line.from) ? marker : null),
             lineMarkerChange: update => update.docChanged || update.transactions.length > 0,
-            initialSpacer: () => marker,
             domEventHandlers: {
                 mousedown: (view, line, event) => {
                     if (!hasBulb(view, line.from)) return false;

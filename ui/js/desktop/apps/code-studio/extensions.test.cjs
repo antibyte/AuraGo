@@ -59,6 +59,7 @@ function studio(extra = '') {
         const tr = (key, fallback) => fallback;
         const baseName = value => String(value || '').split('/').pop();
         const showOperationError = err => log.shown.push([state && state.windowId, err.message]);
+        const shortcutText = keys => keys.replaceAll('+', ' ');
         const activateTab = index => { state.activeTabIndex = index; log.activated.push(index); };
         ${extra}
         ${core.slice(start, end)}
@@ -90,7 +91,7 @@ test('runCommand runs in the window, respects when() and tells a failure once to
 
     assert.equal(app.inside(one, () => app.runCommand('say', 1, 2)), true);
     assert.deepEqual(seen, [['one', 1, 2]]);
-    assert.equal(app.commandTitle('say'), 'Say it (Ctrl+I)');
+    assert.equal(app.commandTitle('say'), 'Say it (Ctrl I)');
     assert.deepEqual(plain(app.inside(one, () => app.availableCommands('git'))), [{ id: 'say', category: 'git', shortcut: 'Ctrl+I', icon: '', label: 'Say it' }]);
     available = false;
     assert.equal(app.inside(one, () => app.runCommand('say')), false);
@@ -304,4 +305,23 @@ test('events stay in their window, a listener of the bundle hears all, closing a
     assert.equal(heard.length, 8);
     app.inside(two, () => app.emit('file-saved'));
     assert.match(app.log.errors.at(-1), /file-saved.*no such event/);
+});
+
+test('a shortcut is written in one form everywhere', () => {
+    const source = read('shortcuts.js');
+    const from = source.indexOf('    function shortcutText(');
+    const make = isMacKeyboard => vm.runInNewContext(`(() => { const isMacKeyboard = ${isMacKeyboard}; const tr = (key, text) => (key === 'codeStudio.keyCtrl' ? 'Strg' : text); ${source.slice(from, source.indexOf('/* ---- The overview', from))} return shortcutText; })()`);
+    const pc = make(false);
+    assert.equal(pc('Ctrl+P'), 'Strg P');
+    assert.equal(pc('Ctrl+Shift+U'), 'Strg \u21e7 U');
+    assert.equal(pc('Ctrl+Enter'), 'Strg \u21b5');
+    assert.equal(pc('Alt+Up'), 'Alt \u2191');
+    assert.equal(pc(''), '');
+    assert.equal(make(true)('Ctrl+Shift+U'), '\u2318\u21e7U');
+    // No part asks for another form or writes the keys by hand.
+    fs.readdirSync(__dirname).filter(name => name.endsWith('.js')).forEach(name => {
+        const text = read(name).replace(/^\s*\/\/.*$/gm, '');
+        assert.doesNotMatch(text, /shortcutText\((?:[^()']|'[^']*')*,\s*'/, name);
+        assert.doesNotMatch(text, />[^<$`'\n]*(?:Ctrl|Strg)\s*\+/, name);
+    });
 });

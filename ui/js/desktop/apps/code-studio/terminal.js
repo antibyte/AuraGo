@@ -30,7 +30,7 @@
             },
             actions: () => [
                 { id: 'stop', icon: 'stop', title: tr('codeStudio.stop', 'Stop') + ' (' + shortcutText('Ctrl+C') + ')', disabled: !canWrite() || !state.runSession, run: stopTerminalRun },
-                { id: 'new-terminal', icon: 'plus', title: commandTitle('new-terminal'), disabled: !canWrite(), run: () => runCommand('new-terminal') }
+                { id: 'new-terminal', icon: 'plus', title: titleWithReason(commandTitle('new-terminal'), 'new-terminal'), disabled: !canWrite(), run: () => runCommand('new-terminal') }
             ]
         };
     }
@@ -229,7 +229,7 @@
         }
         state.terminalSessions = [newTerminalSession(0)];
         state.activeTerminalSession = 0;
-        connectTerminalSession(0);
+        connectTerminalSession(0, true);
     }
 
     function terminalOptions() {
@@ -240,7 +240,8 @@
         };
     }
 
-    function connectTerminalSession(index) {
+    // quiet: it started by itself, so the keyboard stays where it is.
+    function connectTerminalSession(index, quiet) {
         const screen = shellPart('[data-terminal-screen]');
         if (!canWrite() || !screen || !window.Terminal) return;
         const session = state.terminalSessions[index];
@@ -321,7 +322,7 @@
                 workspaceTerminalClosed(); // A closed remote shell may mean a broken SSH connection
             });
             renderTerminal();
-            mountActiveTerminalSession(session);
+            mountActiveTerminalSession(session, quiet);
         } catch (err) {
             if (session.dispose) session.dispose();
             terminalSessionStatus(session, 'codeStudio.terminalUnavailable');
@@ -336,13 +337,13 @@
         mountActiveTerminalSession(session);
     }
 
-    function mountActiveTerminalSession(session) {
+    function mountActiveTerminalSession(session, quiet) {
         state.terminalSessions.forEach(item => {
             if (item.pane) item.pane.hidden = item !== session;
         });
         if (session && session.term && session.pane?.isConnected && viewIsVisible('terminal')) {
             if (session.fitAddon) session.fitAddon.fit();
-            session.term.focus();
+            if (!quiet) session.term.focus();
         }
         syncTerminalAliases();
         sendTerminalResize(session);

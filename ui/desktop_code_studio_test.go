@@ -104,7 +104,7 @@ func TestDesktopCodeStudioRunUsesTerminalSession(t *testing.T) {
 		t.Fatal("Node.js is required to verify runner selection")
 	}
 	languageStart, languageEnd := strings.Index(core, "function languageForPath("), strings.Index(core, "function languageExtension(")
-	runnerStart, runnerEnd := strings.Index(core, "function runCommandFor("), strings.Index(core, "function fileIcon(")
+	runnerStart, runnerEnd := strings.Index(core, "function runCommandFor("), strings.Index(core, "function isVirtualTab(")
 	if languageStart < 0 || languageEnd < languageStart || runnerStart < 0 || runnerEnd < runnerStart {
 		t.Fatal("runner functions missing")
 	}

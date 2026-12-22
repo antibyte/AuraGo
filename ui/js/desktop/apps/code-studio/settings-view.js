@@ -27,7 +27,7 @@
                 ${checkbox('codeIntelligence', tr('codeStudio.settingsCodeIntelligence', 'Code intelligence (LSP)'))}
             </div>
             <div class="cs-modal-actions">
-                <button type="submit" class="cs-btn is-primary" data-settings-close>${csIcon('check-square', 15)}<span>${esc(tr('desktop.close', 'Close'))}</span></button>
+                <button type="submit" class="cs-btn" data-settings-close>${esc(tr('desktop.close', 'Close'))}</button>
             </div>
         </form>`;
         document.body.appendChild(overlay);

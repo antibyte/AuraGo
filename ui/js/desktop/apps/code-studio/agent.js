@@ -160,7 +160,12 @@
 
     function updateQuickActions() {
         const panel = viewHost('aura');
-        if (panel) panel.querySelectorAll('[data-code-action]').forEach(button => { button.disabled = policyDisables(button.dataset.codeAction); });
+        if (!panel) return;
+        panel.querySelectorAll('[data-code-action]').forEach(button => {
+            const reason = unavailableReason(button.dataset.codeAction);
+            button.disabled = !!reason;
+            setAttribute(button, 'title', reason || null);
+        });
     }
 
     ['selection', 'editor-focus', 'layout'].forEach(event => on(event, renderAgentContext)); // and renderTabs()

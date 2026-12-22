@@ -103,7 +103,7 @@
             const sign = item.type === 'file' ? fileBadge(item.path) : csIcon(item.icon || 'command', 16);
             return `${head}<div class="cs-cp-item${item.type === 'hint' ? ' cs-cp-hint' : ''}" id="cs-cp-${index}" data-index="${index}" role="option" aria-selected="false">
                 <span class="cs-cp-item-icon">${sign}</span><span class="cs-cp-item-label">${paletteHighlight(item.label, marked)}</span>
-                ${item.detail ? `<span class="cs-cp-item-path">${esc(item.detail)}</span>` : ''}${item.shortcut ? `<kbd class="cs-kbd">${esc(shortcutText(item.shortcut, ' '))}</kbd>` : ''}
+                ${item.detail ? `<span class="cs-cp-item-path">${esc(item.detail)}</span>` : ''}${item.shortcut ? `<kbd class="cs-kbd">${esc(shortcutText(item.shortcut))}</kbd>` : ''}
             </div>`;
         }).join('') || `<div class="cs-cp-empty" role="status">${esc(tr('codeStudio.noResults', 'No results found'))}</div>`;
         input.setAttribute('aria-expanded', String(palette.items.length > 0));
@@ -151,7 +151,7 @@
             <div class="cs-command-palette-results cs-scroll" id="cs-cp-list" data-cp-results role="listbox"></div>
             <div class="cs-command-palette-foot" aria-hidden="true">
                 <span><kbd class="cs-kbd">:</kbd>${esc(tr('codeStudio.paletteLine', 'Line'))}</span><span><kbd class="cs-kbd">@</kbd>${esc(tr('codeStudio.symbols', 'Symbols'))}</span>
-                <span class="cs-palette-side"><kbd class="cs-kbd">${esc(shortcutText('Ctrl+Enter', ' '))}</kbd>${esc(tr('codeStudio.openToSide', 'Open to the Side'))}</span>
+                <span class="cs-palette-side"><kbd class="cs-kbd">${esc(shortcutText('Ctrl+Enter'))}</kbd>${esc(tr('codeStudio.openToSide', 'Open to the Side'))}</span>
             </div>
         </div>`;
         document.body.append(element);

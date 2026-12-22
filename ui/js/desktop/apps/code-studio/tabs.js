@@ -195,7 +195,7 @@
         return labels;
     }
 
-    // The strip: the tabs, the picker (only while not all tabs fit), the export button of the desktop, the eye, split and
+    // The strip: the tabs, the picker (only while not all tabs fit), the eye, split and
     // "more".
     function tabBarMarkup() {
         const picker = tr('codeStudio.tabPicker', 'Switch tabs');
@@ -207,7 +207,6 @@
             <div class="cs-tabs" data-tabs role="tablist" aria-label="${esc(tr('codeStudio.openTabs', 'Open tabs'))}"></div>
             <button type="button" class="cs-tab-toggle cs-iconbtn is-small" data-tab-toggle aria-expanded="false" aria-haspopup="dialog" title="${esc(picker)} (${esc(shortcutText('Ctrl+Shift+E'))})" aria-label="${esc(picker)}" hidden>${csIcon('chevron-down', 12)}<span data-tab-count></span></button>
             <div class="cs-tab-tools">
-                <span class="cs-tab-export" data-export-host></span>
                 ${button('data-hp-eye', 'eye', `${eye} (${shortcutText('Ctrl+Shift+V')})`, ' aria-pressed="false"')}
                 ${button('data-tab-split', 'split-right', `${split} (${shortcutText('Ctrl+\\')})`, ' aria-pressed="false"')}
                 ${button('data-tab-more', 'more', more, ' aria-haspopup="menu"')}
@@ -222,7 +221,7 @@
         shellPart('[data-tab-split]').addEventListener('click', bind(() => runCommand('toggle-split')));
         const more = shellPart('[data-tab-more]');
         more.addEventListener('click', bind(() => openMenu(more, () => commandMenu(['navigate-back', 'navigate-forward', 'switch-tab', '-', 'pin-tab',
-            'reopen-tab', '-', 'close-tab', 'close-others', 'close-saved', 'close-all', '-', 'split-right', 'split-down']), { label: more.title })));
+            'reopen-tab', '-', 'close-tab', 'close-others', 'close-saved', 'close-all', '-', 'split-right', 'split-down', '-', 'send-email']), { label: more.title })));
         const tabs = shellPart('[data-tabs]');
         wireTabDrag(tabs);
         tabs.addEventListener('keydown', bind(event => {

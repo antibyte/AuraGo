@@ -9,8 +9,8 @@
             overlay.innerHTML = `<form class="cs-modal" role="dialog" aria-modal="true" aria-label="${esc(title)}">
                 <label>${esc(title)}<input name="value" value="${esc(value || '')}" autocomplete="off" spellcheck="false"></label>
                 <div class="cs-modal-actions">
-                    <button type="button" class="cs-btn" data-cancel>${csIcon('x', 15)}<span>${esc(tr('desktop.cancel', 'Cancel'))}</span></button>
-                    <button type="submit" class="cs-btn is-primary">${csIcon('check-square', 15)}<span>${esc(tr('desktop.ok', 'OK'))}</span></button>
+                    <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
+                    <button type="submit" class="cs-btn is-primary">${esc(tr('desktop.ok', 'OK'))}</button>
                 </div>
             </form>`;
             document.body.appendChild(overlay);
@@ -60,7 +60,7 @@
             overlay.innerHTML = `<div class="cs-modal" role="alertdialog" aria-modal="true">
                 <p>${esc(message)}</p>
                 <div class="cs-modal-actions">
-                    <button type="button" class="cs-btn" data-cancel>${csIcon('x', 15)}<span>${esc(tr('desktop.cancel', 'Cancel'))}</span></button>
+                    <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
                     <button type="button" class="cs-btn is-danger" data-confirm>${csIcon(confirmIcon, 15)}<span>${esc(confirmLabel)}</span></button>
                 </div>
             </div>`;

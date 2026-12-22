@@ -368,19 +368,22 @@
 
 .cs-modal label { display: grid; gap: 8px; color: var(--cs-text); font-weight: 600; }
 
-.cs-modal input:not([type="checkbox"], [type="radio"]) {
+.cs-modal :is(input:not([type="checkbox"], [type="radio"]), select) {
     box-sizing: border-box;
+    width: 100%;
     height: 32px;
     padding: 0 10px;
     border: 1px solid var(--cs-line-2);
     border-radius: var(--cs-radius-control);
-    background: var(--cs-isle);
+    background-color: var(--cs-isle);
     box-shadow: none;
     color: var(--cs-text);
+    color-scheme: var(--cs-scheme);
     font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font);
 }
 
-.cs-modal input:not([type="checkbox"], [type="radio"]):focus-visible { border-color: var(--cs-focus); outline: 1px solid var(--cs-focus); }
+.cs-modal select:not([multiple]) { padding-right: 28px; cursor: pointer; }
+.cs-modal :is(input:not([type="checkbox"], [type="radio"]), select):focus-visible { border-color: var(--cs-focus); outline: 1px solid var(--cs-focus); }
 .cs-modal p { margin: 0; color: var(--cs-text); overflow-wrap: anywhere; }
 .cs-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 

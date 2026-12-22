@@ -306,7 +306,8 @@
         const instance = createInstance(container, windowId, context);
         instances.set(windowId, instance);
         registerSessionAction(instance);
-        window.AuraDesktopEmail?.attach(windowId, '[data-export-host]', () => {
+        // Its button stays off the page, the command send-email presses it.
+        instance.emailExport = window.AuraDesktopEmail?.attach(windowId, () => null, () => {
             const tab = instance.openTabs[instance.activeTabIndex];
             return {key:tab, disabled:!isLiveInstance(instance)||!tab||tab.binary||isVirtualTab(tab), subject:tab?.path.split('/').pop(),
                 formats:tab?[{id:'source',label:tab.path.split('/').pop()}]:[],
@@ -411,6 +412,12 @@
         const writes = ['new-file', 'new-folder', 'save', 'save-all', 'upload', 'rename', 'delete', 'run', 'run-entry', 'new-terminal', 'comments', 'tests', 'refactor'];
         if (!canWrite() && writes.includes(id)) return true;
         return ['save', 'run', 'split-right', 'split-down', 'explain', 'comments', 'tests', 'refactor'].includes(id) && (!tab || isVirtualTab(tab));
+    }
+
+    // Why a command cannot run now, for its tooltip.
+    function unavailableReason(id, tab = activeTab()) {
+        if (!policyDisables(id, tab)) return '';
+        return policyDisables(id, { path: '' }) ? tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : tr('codeStudio.noFileOpen', 'No file open');
     }
 
     function watchStudioPolicy() {
@@ -1727,6 +1734,8 @@
             'chevron-up': line('m7 14.25 5-5 5 5'),
             'chevron-right': line('m9.75 7 5 5-5 5'),
             'chevron-left': line('m14.25 7-5 5 5 5'),
+            up: line('M12 19.5v-15M6 10.5l6-6 6 6'),
+            down: line('M12 4.5v15M6 13.5l6 6 6-6'),
             back: line('M19.5 12h-15M10.5 6l-6 6 6 6'),
             forward: line('M4.5 12h15M13.5 6l6 6-6 6'),
             enter: line('M19.5 6v4.5a3 3 0 0 1-3 3h-12M9 9l-4.5 4.5L9 18'),
@@ -3123,7 +3132,7 @@
         overlay.body.addEventListener('contextmenu', event => event.preventDefault());
         const chosen = overlay.entries.findIndex(entry => entry.type === 'radio' && entry.checked);
         if (chosen >= 0) overlay.nodes[chosen].scrollIntoView({ block: 'nearest' });
-        if (options.enter || (!options.parent && overlay.anchor.keyboard)) setActiveItem(overlay, chosen >= 0 ? chosen : menuTarget(overlay.entries, -1, 'Home'));
+        if (options.enter || (!options.parent && overlay.anchor.keyboard)) setActiveItem(overlay, menuTarget(overlay.entries, -1, 'Home'));
         else if (!options.parent || overlay.sheet) overlay.body.focus({ preventScroll: true });
         return overlay.handle;
     }
@@ -4177,8 +4186,8 @@
             overlay.innerHTML = `<form class="cs-modal" role="dialog" aria-modal="true" aria-label="${esc(title)}">
                 <label>${esc(title)}<input name="value" value="${esc(value || '')}" autocomplete="off" spellcheck="false"></label>
                 <div class="cs-modal-actions">
-                    <button type="button" class="cs-btn" data-cancel>${csIcon('x', 15)}<span>${esc(tr('desktop.cancel', 'Cancel'))}</span></button>
-                    <button type="submit" class="cs-btn is-primary">${csIcon('check-square', 15)}<span>${esc(tr('desktop.ok', 'OK'))}</span></button>
+                    <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
+                    <button type="submit" class="cs-btn is-primary">${esc(tr('desktop.ok', 'OK'))}</button>
                 </div>
             </form>`;
             document.body.appendChild(overlay);
@@ -4228,7 +4237,7 @@
             overlay.innerHTML = `<div class="cs-modal" role="alertdialog" aria-modal="true">
                 <p>${esc(message)}</p>
                 <div class="cs-modal-actions">
-                    <button type="button" class="cs-btn" data-cancel>${csIcon('x', 15)}<span>${esc(tr('desktop.cancel', 'Cancel'))}</span></button>
+                    <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
                     <button type="button" class="cs-btn is-danger" data-confirm>${csIcon(confirmIcon, 15)}<span>${esc(confirmLabel)}</span></button>
                 </div>
             </div>`;
@@ -4509,7 +4518,7 @@
         return labels;
     }
 
-    // The strip: the tabs, the picker (only while not all tabs fit), the export button of the desktop, the eye, split and
+    // The strip: the tabs, the picker (only while not all tabs fit), the eye, split and
     // "more".
     function tabBarMarkup() {
         const picker = tr('codeStudio.tabPicker', 'Switch tabs');
@@ -4521,7 +4530,6 @@
             <div class="cs-tabs" data-tabs role="tablist" aria-label="${esc(tr('codeStudio.openTabs', 'Open tabs'))}"></div>
             <button type="button" class="cs-tab-toggle cs-iconbtn is-small" data-tab-toggle aria-expanded="false" aria-haspopup="dialog" title="${esc(picker)} (${esc(shortcutText('Ctrl+Shift+E'))})" aria-label="${esc(picker)}" hidden>${csIcon('chevron-down', 12)}<span data-tab-count></span></button>
             <div class="cs-tab-tools">
-                <span class="cs-tab-export" data-export-host></span>
                 ${button('data-hp-eye', 'eye', `${eye} (${shortcutText('Ctrl+Shift+V')})`, ' aria-pressed="false"')}
                 ${button('data-tab-split', 'split-right', `${split} (${shortcutText('Ctrl+\\')})`, ' aria-pressed="false"')}
                 ${button('data-tab-more', 'more', more, ' aria-haspopup="menu"')}
@@ -4536,7 +4544,7 @@
         shellPart('[data-tab-split]').addEventListener('click', bind(() => runCommand('toggle-split')));
         const more = shellPart('[data-tab-more]');
         more.addEventListener('click', bind(() => openMenu(more, () => commandMenu(['navigate-back', 'navigate-forward', 'switch-tab', '-', 'pin-tab',
-            'reopen-tab', '-', 'close-tab', 'close-others', 'close-saved', 'close-all', '-', 'split-right', 'split-down']), { label: more.title })));
+            'reopen-tab', '-', 'close-tab', 'close-others', 'close-saved', 'close-all', '-', 'split-right', 'split-down', '-', 'send-email']), { label: more.title })));
         const tabs = shellPart('[data-tabs]');
         wireTabDrag(tabs);
         tabs.addEventListener('keydown', bind(event => {
@@ -5774,7 +5782,8 @@
         };
     }
 
-    function refreshFindMatches(preferDirection) {
+    // direction: 'here' takes the first match from the caret on (or from at), 'next' and 'previous' go on from the current one.
+    function refreshFindMatches(preferDirection, at) {
         const target = findTarget();
         if (!target) {
             state.findMatches = [];
@@ -5787,9 +5796,9 @@
         state.findMatches = matches;
         if (!matches.length) {
             state.findIndex = -1;
-        } else if (preferDirection === 'next') {
-            const cursor = findCursorOffset(target);
-            const found = matches.findIndex(match => match.from > cursor);
+        } else if (preferDirection === 'here' || preferDirection === 'next') {
+            const cursor = at === undefined ? findCursorOffset(target) : at;
+            const found = matches.findIndex(match => (preferDirection === 'here' ? match.from >= cursor : match.from > cursor));
             state.findIndex = found === -1 ? 0 : found;
         } else if (preferDirection === 'previous') {
             const cursor = findCursorOffset(target);
@@ -5804,14 +5813,14 @@
         renderFindWidget();
         if (matches.length && state.findIndex >= 0) {
             const match = matches[state.findIndex];
+            target.reveal(match.from); // It moves the caret, so the match is selected after it.
             target.select(match.from, match.to);
-            target.reveal(match.from);
         }
     }
 
     function findCursorOffset(target) {
         try {
-            if (target.kind === 'codemirror') return target.view.state.selection.main.head;
+            if (target.kind === 'codemirror') return target.view.state.selection.main.from;
             return target.view.textarea.selectionStart;
         } catch (_) {
             return 0;
@@ -5889,7 +5898,7 @@
         if (input) {
             input.addEventListener('input', bind(event => {
                 state.findQuery = event.target.value;
-                refreshFindMatches('next');
+                refreshFindMatches('here');
             }));
             input.addEventListener('keydown', bind(event => {
                 if (event.key === 'Enter') {
@@ -5919,7 +5928,7 @@
                 if (key === 'case') state.findCaseSensitive = !state.findCaseSensitive;
                 if (key === 'whole') state.findWholeWord = !state.findWholeWord;
                 if (key === 'regex') state.findRegex = !state.findRegex;
-                refreshFindMatches('next');
+                refreshFindMatches('here');
             }));
         });
         const prev = widget.querySelector('[data-find-prev]');
@@ -5956,7 +5965,7 @@
             }
         }
         renderFindWidget();
-        refreshFindMatches('next');
+        refreshFindMatches('here');
         const input = shellPart('[data-find-input]');
         if (input) { input.focus(); input.select(); }
     }
@@ -5983,7 +5992,7 @@
         const insert = state.findReplaceText || '';
         target.replaceRange(match.from, match.to, insert);
         state.findIndex = index;
-        refreshFindMatches('next');
+        refreshFindMatches('here', match.from + insert.length);
     }
 
     function replaceAllMatches() {
@@ -6134,7 +6143,7 @@
                 ${checkbox('codeIntelligence', tr('codeStudio.settingsCodeIntelligence', 'Code intelligence (LSP)'))}
             </div>
             <div class="cs-modal-actions">
-                <button type="submit" class="cs-btn is-primary" data-settings-close>${csIcon('check-square', 15)}<span>${esc(tr('desktop.close', 'Close'))}</span></button>
+                <button type="submit" class="cs-btn" data-settings-close>${esc(tr('desktop.close', 'Close'))}</button>
             </div>
         </form>`;
         document.body.appendChild(overlay);
@@ -6928,7 +6937,7 @@
         const add = tr('codeStudio.newMenu', 'New');
         const more = tr('codeStudio.moreActions', 'More');
         return [
-            { id: 'new', icon: 'plus', title: add, disabled: !canWrite(), run: button => openMenu(button, () => commandMenu(['new-file', 'new-folder', '-', 'upload']), { label: add }) },
+            { id: 'new', icon: 'plus', title: titleWithReason(add, 'new-file'), disabled: !canWrite(), run: button => openMenu(button, () => commandMenu(['new-file', 'new-folder', '-', 'upload']), { label: add }) },
             { id: 'more', icon: 'more', title: more, run: button => openMenu(button, () => commandMenu(['open-file-dialog', 'reveal-file', '-', 'refresh', 'collapse-all', '-', 'knowledge']), { label: more }) }
         ];
     }
@@ -8382,7 +8391,7 @@
                     <textarea class="cs-git-commit-msg" data-git-commit-msg placeholder="${esc(tr('codeStudio.commitMessage', 'Commit message...'))}" rows="3">${esc(state.gitCommitMessage || '')}</textarea>
                     <div class="cs-git-commit-actions">
                         <button type="button" class="cs-btn is-primary" data-git-commit aria-keyshortcuts="Control+Enter Meta+Enter"${conflicts || (!groups.staged.length && !groups.changes.length) ? ' data-git-blocked' : ''}>${esc(tr('codeStudio.commit', 'Commit'))}${groups.staged.length ? ' · ' + groups.staged.length : ''}</button>
-                        <kbd class="cs-kbd">${esc(shortcutText('Ctrl+Enter', ' '))}</kbd>
+                        <kbd class="cs-kbd">${esc(shortcutText('Ctrl+Enter'))}</kbd>
                     </div>
                     ${identityHtml}
                 </div>
@@ -9701,7 +9710,12 @@
 
     function updateQuickActions() {
         const panel = viewHost('aura');
-        if (panel) panel.querySelectorAll('[data-code-action]').forEach(button => { button.disabled = policyDisables(button.dataset.codeAction); });
+        if (!panel) return;
+        panel.querySelectorAll('[data-code-action]').forEach(button => {
+            const reason = unavailableReason(button.dataset.codeAction);
+            button.disabled = !!reason;
+            setAttribute(button, 'title', reason || null);
+        });
     }
 
     ['selection', 'editor-focus', 'layout'].forEach(event => on(event, renderAgentContext)); // and renderTabs()
@@ -9982,7 +9996,7 @@
             },
             actions: () => [
                 { id: 'stop', icon: 'stop', title: tr('codeStudio.stop', 'Stop') + ' (' + shortcutText('Ctrl+C') + ')', disabled: !canWrite() || !state.runSession, run: stopTerminalRun },
-                { id: 'new-terminal', icon: 'plus', title: commandTitle('new-terminal'), disabled: !canWrite(), run: () => runCommand('new-terminal') }
+                { id: 'new-terminal', icon: 'plus', title: titleWithReason(commandTitle('new-terminal'), 'new-terminal'), disabled: !canWrite(), run: () => runCommand('new-terminal') }
             ]
         };
     }
@@ -10181,7 +10195,7 @@
         }
         state.terminalSessions = [newTerminalSession(0)];
         state.activeTerminalSession = 0;
-        connectTerminalSession(0);
+        connectTerminalSession(0, true);
     }
 
     function terminalOptions() {
@@ -10192,7 +10206,8 @@
         };
     }
 
-    function connectTerminalSession(index) {
+    // quiet: it started by itself, so the keyboard stays where it is.
+    function connectTerminalSession(index, quiet) {
         const screen = shellPart('[data-terminal-screen]');
         if (!canWrite() || !screen || !window.Terminal) return;
         const session = state.terminalSessions[index];
@@ -10273,7 +10288,7 @@
                 workspaceTerminalClosed(); // A closed remote shell may mean a broken SSH connection
             });
             renderTerminal();
-            mountActiveTerminalSession(session);
+            mountActiveTerminalSession(session, quiet);
         } catch (err) {
             if (session.dispose) session.dispose();
             terminalSessionStatus(session, 'codeStudio.terminalUnavailable');
@@ -10288,13 +10303,13 @@
         mountActiveTerminalSession(session);
     }
 
-    function mountActiveTerminalSession(session) {
+    function mountActiveTerminalSession(session, quiet) {
         state.terminalSessions.forEach(item => {
             if (item.pane) item.pane.hidden = item !== session;
         });
         if (session && session.term && session.pane?.isConnected && viewIsVisible('terminal')) {
             if (session.fitAddon) session.fitAddon.fit();
-            session.term.focus();
+            if (!quiet) session.term.focus();
         }
         syncTerminalAliases();
         sendTerminalResize(session);
@@ -14547,7 +14562,7 @@
                 : '';
             overlay.innerHTML = frame(
                 `<p class="cs-lsp-dialog-summary">${esc(tr('codeStudio.lspPreviewSummary', '{{count}} changes in {{files}} files', { count: total, files: files.length }))}</p><ul class="cs-lsp-dialog-files">${rows}</ul>${skippedPart}`,
-                `<button type="button" class="cs-btn" data-lsp-cancel>${csIcon('x', 15)}<span>${esc(tr('desktop.cancel', 'Cancel'))}</span></button><button type="button" class="cs-btn is-primary" data-lsp-apply>${csIcon('check-square', 15)}<span>${esc(tr('codeStudio.lspPreviewApply', 'Apply'))}</span></button>`
+                `<button type="button" class="cs-btn" data-lsp-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button><button type="button" class="cs-btn is-primary" data-lsp-apply><span>${esc(tr('codeStudio.lspPreviewApply', 'Apply'))}</span></button>`
             );
             overlay.querySelector('[data-lsp-cancel]').addEventListener('click', close);
             const apply = overlay.querySelector('[data-lsp-apply]');
@@ -14568,7 +14583,7 @@
                 : '';
             overlay.innerHTML = frame(
                 `<p class="cs-lsp-dialog-summary">${esc(result.summary || '')}</p>${result.note ? `<p class="cs-lsp-dialog-note">${esc(result.note)}</p>` : ''}${failedPart}`,
-                `<button type="button" class="cs-btn is-primary" data-lsp-close>${csIcon('check-square', 15)}<span>${esc(tr('desktop.close', 'Close'))}</span></button>`
+                `<button type="button" class="cs-btn is-primary" data-lsp-close><span>${esc(tr('desktop.close', 'Close'))}</span></button>`
             );
             const button = overlay.querySelector('[data-lsp-close]');
             button.addEventListener('click', close);
@@ -15321,7 +15336,7 @@
                 const element = document.createElement('span');
                 element.className = 'cs-lsp-bulb';
                 element.title = tr('codeStudio.lspQuickFix', 'Quick Fix...') + ' (' + shortcutText('Ctrl+.') + ')';
-                element.innerHTML = csIcon('quick-fix', 13);
+                element.innerHTML = csIcon('quick-fix', 12);
                 return element;
             }
         };
@@ -15370,7 +15385,6 @@
             class: 'cs-lsp-bulb-gutter',
             lineMarker: (view, line) => (hasBulb(view, line.from) ? marker : null),
             lineMarkerChange: update => update.docChanged || update.transactions.length > 0,
-            initialSpacer: () => marker,
             domEventHandlers: {
                 mousedown: (view, line, event) => {
                     if (!hasBulb(view, line.from)) return false;
@@ -15904,7 +15918,9 @@
             preview.errorDetail = tr('codeStudio.previewTooLarge', '{{path}} is larger than 25 MB and cannot be previewed.', { path });
         } else {
             preview.errorTitle = tr('codeStudio.previewFailedTitle', 'Preview unavailable');
-            preview.errorDetail = tr('codeStudio.previewFailed', 'The preview could not be loaded: {{error}}', { error: failure || ('HTTP ' + status) });
+            if (failure) console.warn('[code-studio] preview failed:', failure);
+            preview.errorDetail = status ? tr('codeStudio.previewFailed', 'The preview could not be loaded: {{error}}', { error: 'HTTP ' + status })
+                : tr('codeStudio.previewNoAnswer', 'The preview cannot be loaded right now. Try again in a moment.');
         }
         const frame = preview.pane && preview.pane.querySelector('[data-hp-frame]');
         if (frame) frame.src = 'about:blank';
@@ -16735,7 +16751,7 @@
             <div class="cs-deck-center" data-deck-center data-titlebar-nodrag>
                 ${csIcon('search', 14)}<button type="button" class="cs-deck-project" data-ws-switcher aria-haspopup="menu"><span></span></button>
                 <button type="button" class="cs-deck-palette" data-action="command-palette">
-                    <span class="cs-deck-hint">${esc(tr('codeStudio.commandCenter', 'File, command or symbol'))}</span><kbd class="cs-kbd">${esc(shortcutText('Ctrl+P', ' '))}</kbd>
+                    <span class="cs-deck-hint">${esc(tr('codeStudio.commandCenter', 'File, command or symbol'))}</span><kbd class="cs-kbd">${esc(shortcutText('Ctrl+P'))}</kbd>
                 </button>
             </div>
             <div class="cs-deck-side" data-side="right">
@@ -16907,7 +16923,7 @@
         setAttribute(button, 'aria-label', choose);
         const start = element.querySelector('[data-action="run"]');
         start.disabled = !ready || !commandAvailable('run-entry');
-        setAttribute(start, 'title', commandTitle('run-entry'));
+        setAttribute(start, 'title', titleWithReason(commandTitle('run-entry'), entry === CURRENT_FILE_ENTRY ? 'run' : 'run-entry'));
         setAttribute(start, 'aria-label', commandLabel('run-entry'));
     }
 
@@ -16978,6 +16994,9 @@
         ['workspace-disconnect', () => tr('codeStudio.workspaceDisconnect', 'Disconnect'), { icon: 'disconnect', when: () => workspaceIsRemote(), run: () => switchWorkspace(WS_MODEL.LOCAL_ID) }],
         ['save', () => tr('codeStudio.save', 'Save'), { icon: 'save', shortcut: 'Ctrl+S', scope: 'global', run: () => saveCurrentFile() }],
         ['save-all', () => tr('codeStudio.saveAll', 'Save All'), { icon: 'save-all', when: () => state.openTabs.some(tab => tab.modified), run: () => saveAllFiles() }],
+        ['send-email', () => tr('desktop.email_export', 'Email …'), {
+            icon: 'mail', when: () => canEditSource() && !activeTab().binary && !!state.emailExport, run: () => { state.emailExport.refresh(); state.emailExport.activate(); }
+        }],
         ['refresh', () => tr('codeStudio.refresh', 'Refresh'), { icon: 'refresh', run: () => refreshFiles(state.currentPath) }],
         ['collapse-all', () => tr('codeStudio.collapseAll', 'Collapse all'), { icon: 'collapse-all', when: () => state.expandedDirs.size > 0, run: () => collapseAllDirectories() }],
         ['reveal-file', () => tr('codeStudio.revealFile', 'Show the open file in the tree'), {
@@ -17116,6 +17135,12 @@
         return command ? String(callExtension(`label() of command "${id}"`, command.label, id)) : '';
     }
 
+    // A tooltip that also says why its control cannot be used.
+    function titleWithReason(title, id) {
+        const reason = unavailableReason(id);
+        return reason ? `${title}\n${reason}` : title;
+    }
+
     // Commands as menu items: with icons for context menus and buttons, plain for the menu bar.
     function commandMenu(ids, options) {
         return ids.map(entry => {
@@ -17126,7 +17151,7 @@
             if (!command || (optional && !commandAvailable(id))) return null;
             const item = {
                 id, label: commandLabel(id), shortcut: shortcutText(command.shortcut), icon: options && options.plain ? '' : command.icon,
-                disabled: !commandAvailable(id), run: () => runCommand(id)
+                disabled: !commandAvailable(id), reason: unavailableReason(id), run: () => runCommand(id)
             };
             if (command.checked) {
                 item.type = command.group ? 'radio' : 'checkbox';
@@ -17275,7 +17300,7 @@
             const sign = item.type === 'file' ? fileBadge(item.path) : csIcon(item.icon || 'command', 16);
             return `${head}<div class="cs-cp-item${item.type === 'hint' ? ' cs-cp-hint' : ''}" id="cs-cp-${index}" data-index="${index}" role="option" aria-selected="false">
                 <span class="cs-cp-item-icon">${sign}</span><span class="cs-cp-item-label">${paletteHighlight(item.label, marked)}</span>
-                ${item.detail ? `<span class="cs-cp-item-path">${esc(item.detail)}</span>` : ''}${item.shortcut ? `<kbd class="cs-kbd">${esc(shortcutText(item.shortcut, ' '))}</kbd>` : ''}
+                ${item.detail ? `<span class="cs-cp-item-path">${esc(item.detail)}</span>` : ''}${item.shortcut ? `<kbd class="cs-kbd">${esc(shortcutText(item.shortcut))}</kbd>` : ''}
             </div>`;
         }).join('') || `<div class="cs-cp-empty" role="status">${esc(tr('codeStudio.noResults', 'No results found'))}</div>`;
         input.setAttribute('aria-expanded', String(palette.items.length > 0));
@@ -17323,7 +17348,7 @@
             <div class="cs-command-palette-results cs-scroll" id="cs-cp-list" data-cp-results role="listbox"></div>
             <div class="cs-command-palette-foot" aria-hidden="true">
                 <span><kbd class="cs-kbd">:</kbd>${esc(tr('codeStudio.paletteLine', 'Line'))}</span><span><kbd class="cs-kbd">@</kbd>${esc(tr('codeStudio.symbols', 'Symbols'))}</span>
-                <span class="cs-palette-side"><kbd class="cs-kbd">${esc(shortcutText('Ctrl+Enter', ' '))}</kbd>${esc(tr('codeStudio.openToSide', 'Open to the Side'))}</span>
+                <span class="cs-palette-side"><kbd class="cs-kbd">${esc(shortcutText('Ctrl+Enter'))}</kbd>${esc(tr('codeStudio.openToSide', 'Open to the Side'))}</span>
             </div>
         </div>`;
         document.body.append(element);
@@ -17495,16 +17520,16 @@
     }
 
     // The shortcut as it stands on the keyboard of the user.
-    function shortcutText(shortcut, separator = '+') {
+    function shortcutText(shortcut) {
         if (!shortcut) return '';
         const parts = shortcut.split('+');
         const key = parts.pop() || '+';
         const names = {
-            Ctrl: isMacKeyboard ? String.fromCodePoint(0x2318) : tr('codeStudio.keyCtrl', 'Ctrl'), Shift: isMacKeyboard ? String.fromCodePoint(0x21e7) : tr('codeStudio.keyShift', 'Shift'),
-            Alt: isMacKeyboard ? String.fromCodePoint(0x2325) : 'Alt', Up: '\u2191', Down: '\u2193', Left: '\u2190', Right: '\u2192',
+            Ctrl: isMacKeyboard ? String.fromCodePoint(0x2318) : tr('codeStudio.keyCtrl', 'Ctrl'), Shift: '\u21e7',
+            Alt: isMacKeyboard ? String.fromCodePoint(0x2325) : 'Alt', Up: '\u2191', Down: '\u2193', Left: '\u2190', Right: '\u2192', Enter: '\u21b5',
             Delete: tr('codeStudio.keyDelete', 'Del'), Click: tr('codeStudio.keyClick', 'Click')
         };
-        return [...parts, key].map(part => names[part] || part).join(isMacKeyboard ? '' : separator);
+        return [...parts, key].map(part => names[part] || part).join(isMacKeyboard ? '' : ' ');
     }
 
     /* ---- The overview (?) ---- */
@@ -17543,7 +17568,7 @@
             </div>
             <div class="cs-shortcut-modal-body cs-scroll">${shortcutSections().map(section => `<div class="cs-shortcut-section">
                 <h4>${esc(section.title)}</h4>
-                ${section.rows.map(([label, keys]) => `<div class="cs-shortcut-row"><span>${esc(label)}</span><kbd class="cs-kbd">${esc(shortcutText(keys, ' + '))}</kbd></div>`).join('')}
+                ${section.rows.map(([label, keys]) => `<div class="cs-shortcut-row"><span>${esc(label)}</span><kbd class="cs-kbd">${esc(shortcutText(keys))}</kbd></div>`).join('')}
             </div>`).join('')}</div>
         </div>`;
         document.body.appendChild(overlay);

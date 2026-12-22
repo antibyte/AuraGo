@@ -85,16 +85,16 @@
     }
 
     // The shortcut as it stands on the keyboard of the user.
-    function shortcutText(shortcut, separator = '+') {
+    function shortcutText(shortcut) {
         if (!shortcut) return '';
         const parts = shortcut.split('+');
         const key = parts.pop() || '+';
         const names = {
-            Ctrl: isMacKeyboard ? String.fromCodePoint(0x2318) : tr('codeStudio.keyCtrl', 'Ctrl'), Shift: isMacKeyboard ? String.fromCodePoint(0x21e7) : tr('codeStudio.keyShift', 'Shift'),
-            Alt: isMacKeyboard ? String.fromCodePoint(0x2325) : 'Alt', Up: '\u2191', Down: '\u2193', Left: '\u2190', Right: '\u2192',
+            Ctrl: isMacKeyboard ? String.fromCodePoint(0x2318) : tr('codeStudio.keyCtrl', 'Ctrl'), Shift: '\u21e7',
+            Alt: isMacKeyboard ? String.fromCodePoint(0x2325) : 'Alt', Up: '\u2191', Down: '\u2193', Left: '\u2190', Right: '\u2192', Enter: '\u21b5',
             Delete: tr('codeStudio.keyDelete', 'Del'), Click: tr('codeStudio.keyClick', 'Click')
         };
-        return [...parts, key].map(part => names[part] || part).join(isMacKeyboard ? '' : separator);
+        return [...parts, key].map(part => names[part] || part).join(isMacKeyboard ? '' : ' ');
     }
 
     /* ---- The overview (?) ---- */
@@ -133,7 +133,7 @@
             </div>
             <div class="cs-shortcut-modal-body cs-scroll">${shortcutSections().map(section => `<div class="cs-shortcut-section">
                 <h4>${esc(section.title)}</h4>
-                ${section.rows.map(([label, keys]) => `<div class="cs-shortcut-row"><span>${esc(label)}</span><kbd class="cs-kbd">${esc(shortcutText(keys, ' + '))}</kbd></div>`).join('')}
+                ${section.rows.map(([label, keys]) => `<div class="cs-shortcut-row"><span>${esc(label)}</span><kbd class="cs-kbd">${esc(shortcutText(keys))}</kbd></div>`).join('')}
             </div>`).join('')}</div>
         </div>`;
         document.body.appendChild(overlay);

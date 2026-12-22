@@ -92,6 +92,8 @@
             'chevron-up': line('m7 14.25 5-5 5 5'),
             'chevron-right': line('m9.75 7 5 5-5 5'),
             'chevron-left': line('m14.25 7-5 5 5 5'),
+            up: line('M12 19.5v-15M6 10.5l6-6 6 6'),
+            down: line('M12 4.5v15M6 13.5l6 6 6-6'),
             back: line('M19.5 12h-15M10.5 6l-6 6 6 6'),
             forward: line('M4.5 12h15M13.5 6l6 6-6 6'),
             enter: line('M19.5 6v4.5a3 3 0 0 1-3 3h-12M9 9l-4.5 4.5L9 18'),

@@ -101,7 +101,8 @@
         };
     }
 
-    function refreshFindMatches(preferDirection) {
+    // direction: 'here' takes the first match from the caret on (or from at), 'next' and 'previous' go on from the current one.
+    function refreshFindMatches(preferDirection, at) {
         const target = findTarget();
         if (!target) {
             state.findMatches = [];
@@ -114,9 +115,9 @@
         state.findMatches = matches;
         if (!matches.length) {
             state.findIndex = -1;
-        } else if (preferDirection === 'next') {
-            const cursor = findCursorOffset(target);
-            const found = matches.findIndex(match => match.from > cursor);
+        } else if (preferDirection === 'here' || preferDirection === 'next') {
+            const cursor = at === undefined ? findCursorOffset(target) : at;
+            const found = matches.findIndex(match => (preferDirection === 'here' ? match.from >= cursor : match.from > cursor));
             state.findIndex = found === -1 ? 0 : found;
         } else if (preferDirection === 'previous') {
             const cursor = findCursorOffset(target);
@@ -131,14 +132,14 @@
         renderFindWidget();
         if (matches.length && state.findIndex >= 0) {
             const match = matches[state.findIndex];
+            target.reveal(match.from); // It moves the caret, so the match is selected after it.
             target.select(match.from, match.to);
-            target.reveal(match.from);
         }
     }
 
     function findCursorOffset(target) {
         try {
-            if (target.kind === 'codemirror') return target.view.state.selection.main.head;
+            if (target.kind === 'codemirror') return target.view.state.selection.main.from;
             return target.view.textarea.selectionStart;
         } catch (_) {
             return 0;
@@ -216,7 +217,7 @@
         if (input) {
             input.addEventListener('input', bind(event => {
                 state.findQuery = event.target.value;
-                refreshFindMatches('next');
+                refreshFindMatches('here');
             }));
             input.addEventListener('keydown', bind(event => {
                 if (event.key === 'Enter') {
@@ -246,7 +247,7 @@
                 if (key === 'case') state.findCaseSensitive = !state.findCaseSensitive;
                 if (key === 'whole') state.findWholeWord = !state.findWholeWord;
                 if (key === 'regex') state.findRegex = !state.findRegex;
-                refreshFindMatches('next');
+                refreshFindMatches('here');
             }));
         });
         const prev = widget.querySelector('[data-find-prev]');
@@ -283,7 +284,7 @@
             }
         }
         renderFindWidget();
-        refreshFindMatches('next');
+        refreshFindMatches('here');
         const input = shellPart('[data-find-input]');
         if (input) { input.focus(); input.select(); }
     }
@@ -310,7 +311,7 @@
         const insert = state.findReplaceText || '';
         target.replaceRange(match.from, match.to, insert);
         state.findIndex = index;
-        refreshFindMatches('next');
+        refreshFindMatches('here', match.from + insert.length);
     }
 
     function replaceAllMatches() {

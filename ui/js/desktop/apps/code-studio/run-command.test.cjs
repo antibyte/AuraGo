@@ -11,8 +11,8 @@ const test = require('node:test');
 
 const source = fs.readFileSync(path.join(__dirname, 'core.js'), 'utf8');
 const start = source.indexOf('    // A WasBas project is the workspace root with its entry file');
-const end = source.indexOf('\n    function fileIcon(', start);
-assert.ok(start >= 0 && end > start, 'core.js must still hold wasbasProjectRoot() and runCommandFor() in front of fileIcon()');
+const end = source.indexOf('\n    function isVirtualTab(', start);
+assert.ok(start >= 0 && end > start, 'core.js must still hold wasbasProjectRoot() and runCommandFor() in front of isVirtualTab()');
 
 const LANGUAGES = { '.bas': 'wasbas', '.go': 'go', '.py': 'python', '.js': 'javascript', '.rs': 'rust' };
 

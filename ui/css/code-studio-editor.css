@@ -12,8 +12,10 @@
 .code-studio .cs-editor .cm-content { padding: 4px 0 40vh; caret-color: var(--cs-cursor); }
 .code-studio .cs-editor .cm-line { padding: 0 14px 0 4px; }
 .code-studio .cs-editor .cm-gutters { border: 0; background: var(--cs-isle); color: var(--cs-faint); }
-.code-studio .cs-editor .cm-lineNumbers .cm-gutterElement { min-width: 26px; padding: 0 0 0 2px; font-size: 0.93em; font-variant-numeric: tabular-nums; }
+.code-studio .cs-editor .cm-lineNumbers .cm-gutterElement { min-width: 2.58em; margin-left: -0.43em; padding: 0; font-size: 0.93em; font-variant-numeric: tabular-nums; } /* room for four digits */
 .code-studio .cs-editor .cm-activeLine { background: var(--cs-current-line); }
+/* The mark of the line is opaque and lies over the selection, so it steps back while something is selected. */
+.code-studio .cs-editor .cm-scroller:has(> .cm-selectionLayer > .cm-selectionBackground) .cm-activeLine { background: none; }
 .code-studio .cs-editor .cm-activeLineGutter { background: var(--cs-current-line); color: var(--cs-text); }
 .code-studio .cs-editor .cm-cursor { border-left: 2px solid var(--cs-cursor); }
 .code-studio .cs-editor :is(.cm-selectionBackground, .cm-focused .cm-selectionBackground) { background: var(--cs-selection) !important; }
@@ -58,7 +60,9 @@
 .cm-lsp-documentation a,
 .cm-lsp-signature-tooltip .cm-lsp-active-parameter { color: var(--cs-info); }
 
-.cs-lsp-bulb-gutter .cm-gutterElement { display: grid; place-items: center; padding: 0 2px; }
+/* It comes with the language server and lies over the fold column, so that the code never moves. */
+.code-studio .cs-editor .cs-lsp-bulb-gutter { width: 0; overflow: visible; }
+.code-studio .cs-editor .cs-lsp-bulb-gutter .cm-gutterElement { display: grid; place-items: center; width: 14px; margin-left: -12px; padding: 0; }
 .cs-lsp-bulb { display: grid; color: var(--cs-warning); cursor: pointer; }
 
 /* ---- Without CodeMirror ---- */

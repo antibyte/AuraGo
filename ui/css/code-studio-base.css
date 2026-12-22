@@ -398,7 +398,7 @@
 
 textarea.cs-field { display: block; padding: 6px 9px; resize: vertical; }
 
-select.cs-field {
+:is(select.cs-field, .cs-modal select) {
     appearance: none;
     padding-right: 26px;
     background: linear-gradient(45deg, transparent 50%, var(--cs-muted) 50%) right 14px center / 4px 4px no-repeat,

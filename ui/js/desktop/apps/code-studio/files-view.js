@@ -28,7 +28,7 @@
         const add = tr('codeStudio.newMenu', 'New');
         const more = tr('codeStudio.moreActions', 'More');
         return [
-            { id: 'new', icon: 'plus', title: add, disabled: !canWrite(), run: button => openMenu(button, () => commandMenu(['new-file', 'new-folder', '-', 'upload']), { label: add }) },
+            { id: 'new', icon: 'plus', title: titleWithReason(add, 'new-file'), disabled: !canWrite(), run: button => openMenu(button, () => commandMenu(['new-file', 'new-folder', '-', 'upload']), { label: add }) },
             { id: 'more', icon: 'more', title: more, run: button => openMenu(button, () => commandMenu(['open-file-dialog', 'reveal-file', '-', 'refresh', 'collapse-all', '-', 'knowledge']), { label: more }) }
         ];
     }
