@@ -454,7 +454,7 @@
             const filter = module("grp_filter", tr("grp_filter"), `<span class="ss-plate-note">${esc(tr("snd_response"))}</span>`,
                 glass("ss-disp-filter is-draggable", curves.filterMarkup(esc(tr("filter_curve"))), point("f") + '<span class="ss-disp-cap is-tr" data-cap="filter"></span><span class="ss-disp-cap is-bl">20 Hz</span><span class="ss-disp-cap is-br">20 kHz</span>', "cutoff") +
                 `<div class="ss-filter-row"><div class="ss-types" role="group" aria-label="${esc(tr("param_filter_type"))}">${types}</div>${select("filterType", p, " ss-vh")}` +
-                knob("filterQ", state) + knob("cutoff", state, "", ' data-ss-size="l"') + knob("filterEnv", state) + knob("filterDecay", state) + "</div>");
+                knob("filterQ", state) + knob("cutoff", state, "", ' data-ss-size="l"') + knob("filterEnv", state, "snd_env_amount") + knob("filterDecay", state, "param_decay") + "</div>");
 
             const envelope = module("grp_envelope", tr("grp_envelope"), "",
                 glass("ss-disp-env is-draggable", curves.adsrMarkup(esc(tr("env_shape"))), point("a") + point("d") + point("r"), "adsr") +
@@ -462,7 +462,7 @@
 
             const octave = [1, 2].map(n => toggle(`data-set="subOctave:${n}"`, p.subOctave === n, "−" + n, tr("sub_octave_" + n))).join("");
             const sub = module("grp_sub_noise", tr("grp_sub_noise"), `<div class="ss-seg ss-oct-keys" data-of="subOctave" role="group" aria-label="${esc(tr("param_sub_octave"))}">${octave}</div>`,
-                `<div class="ss-knobs">${knob("sub", state, "snd_sub")}${knob("noise", state)}</div>` +
+                `<div class="ss-knobs">${knob("sub", state, "snd_sub", ' data-ss-size="s"')}${knob("noise", state, "", ' data-ss-size="s"')}</div>` +
                 `<div class="ss-pair">${select("subWave", p)}${select("noiseWave", p)}</div>${select("subOctave", p, " ss-vh")}`);
 
             const operators = [1, 2, 3].map(n => toggle(`data-fm-op="${n}"`, op === n, `<i class="ss-led" aria-hidden="true"></i>${n}`, `${tr("snd_operator")} ${n}`)).join("");

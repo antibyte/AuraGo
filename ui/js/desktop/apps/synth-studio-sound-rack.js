@@ -54,7 +54,7 @@
                 const label = tr(FX_PARAM_LABELS[p.key] || p.key), text = window.SynthStudioCurves.format(format(p.key), ins[p.key]);
                 return '<label class="ss-k"><span class="ss-eng">' + esc(label) + '</span><input data-fx-param="' + index + ':' + p.key + '" data-ss-kind="knob" data-ss-size="s" data-ss-format="' + format(p.key) + '" data-ss-default="' + p.def + '" type="range" min="' + p.min + '" max="' + p.max + '" step="' + p.step + '" value="' + ins[p.key] + '" aria-label="' + esc(name + ' ' + label) + '"><output class="ss-val">' + esc(text) + '</output></label>';
             }).join('');
-            return '<section class="ss-plate ss-fx-slot' + (on ? '' : ' is-off') + '" data-fx-slot="' + index + '" data-fx="' + esc(ins.type) + '" aria-label="' + esc(tr('snd_slot') + ' ' + (index + 1) + ': ' + name) + '"><header>' +
+            return '<section class="ss-plate ss-fx-slot' + (on ? '' : ' is-off') + '" style="--ss-params:' + def.params.length + '" data-fx-slot="' + index + '" data-fx="' + esc(ins.type) + '" aria-label="' + esc(tr('snd_slot') + ' ' + (index + 1) + ': ' + name) + '"><header>' +
                 '<button type="button" class="ss-fx-power" data-fx-power="' + index + '" aria-pressed="' + on + '" aria-label="' + esc(tr('snd_fx_on') + ': ' + name) + '" title="' + esc(tr('snd_fx_on')) + '"><i class="ss-led" aria-hidden="true"></i><span>' + (index + 1) + '</span></button>' +
                 '<select class="ss-field ss-fx-type" data-fx-type="' + index + '" aria-label="' + esc(tr('snd_slot') + ' ' + (index + 1)) + '">' + options(ins.type) + '</select>' +
                 key('', 'data-fx-move="' + index + ':-1"', tr('snd_fx_earlier'), 'left', index === 0) +
