@@ -253,7 +253,7 @@
 .vs-app .vs-kf-tools > .vs-kf-button[aria-pressed="true"] { background: none; color: inherit; }
 .vs-app .vs-kf-tools:not(.is-animated) > .vs-kf-button:not(.vs-kf-stopwatch), .vs-app .vs-kf-tools.is-animated > .vs-kf-stopwatch { display: none; }
 .vs-app .vs-kf-line:hover .vs-kf-stopwatch:not(:disabled), .vs-app .vs-kf-field:hover .vs-kf-stopwatch:not(:disabled), .vs-app .vs-kf-stopwatch:focus-visible { opacity: 1; }
-.vs-app .vs-kf-tools.is-animated > [data-kf-action="key"] { color: var(--vs-accent-ink); }
+.vs-app .vs-kf-tools.is-animated > .vs-kf-button[data-kf-action="key"] { color: var(--vs-accent-ink); }
 .vs-app .vs-kf-button:disabled { opacity: .3; }
 
 /* A number without a slider: name, value, keyframe. */
