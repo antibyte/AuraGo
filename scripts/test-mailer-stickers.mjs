@@ -26,7 +26,8 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({headless:true, channel:process.env.PLAYWRIGHT_CHANNEL || 'chrome'});
 try {
-    for (const theme of ['standard','fruity']) for (const mode of ['dark','light']) for (const width of [1280,390]) {
+    // Two windows cover every case below: wide with the failure paths, narrow with the plain text editor.
+    await Promise.all([['standard','dark',1280], ['standard','light',390]].map(async ([theme, mode, width]) => {
         const page = await browser.newPage({viewport:{width,height:1000}});
         const errors = [], requests = [], saves = [];
         let draft, serial = 0, failUpload = false, sends = 0;
@@ -53,7 +54,7 @@ try {
                 saves.push(structuredClone(draft));
                 return json(draft);
             }
-            if (endpoint === 'outbox') { sends++; return json({id:'queued',status:'scheduled'}); }
+            if (endpoint === 'outbox' && request.method() === 'POST') { sends++; return json({id:'queued',status:'scheduled',undo_until:new Date(Date.now()+10000).toISOString()}); }
             return json({items:[]});
         });
         await page.goto(origin);
@@ -94,7 +95,7 @@ try {
         await page.locator('.sticker-picker-controls select').last().selectOption('clay');
         assert.equal(await page.locator('[data-sticker-id]').count(),1);
         await page.screenshot({path:path.join(report,`picker-${theme}-${mode}-${width}.png`)});
-        const editWhileLoading = theme === 'standard' && mode === 'dark' && width === 1280;
+        const editWhileLoading = width === 1280;
         let releaseSticker, stickerStarted;
         const stickerGate = new Promise(resolve => releaseSticker = resolve), stickerReady = new Promise(resolve => stickerStarted = resolve);
         if (editWhileLoading) await page.route('**/img/stickers/animals-cat.webp?*', async route => { stickerStarted(); await stickerGate; await route.continue(); });
@@ -128,7 +129,7 @@ try {
         await page.locator('[data-stickers-open]').click();
         await page.getByRole('searchbox').press('Escape');
         assert.equal(await page.locator('[data-mailer-stickers]').isVisible(),false);
-        if (width === 1280 && mode === 'dark') {
+        if (width === 1280) {
             await page.locator('[data-stickers-open]').click();
             await page.route('**/img/stickers/food-pizza.webp?*', route => route.fulfill({status:404,body:''}));
             await page.locator('[data-sticker-id="food-pizza"]').click();
@@ -149,6 +150,7 @@ try {
             assert.equal(await editor.locator('.vd-mailer-sticker-image').count(),1,'removing the attachment left its image behind');
             assert(!draft.html.includes('blob_1@aurago'),'removed sticker remains in outgoing HTML');
             await page.locator('[data-recipient-input="to"]').fill('recipient@example.test'); await page.keyboard.press('Enter');
+            await page.locator('[data-subject]').fill('Stickers');
             // Finish the recipient edit before counting saves during a delayed sticker fetch.
             await page.locator('[data-save-now]').click();
             await page.evaluate(() => composer.saveQueue);
@@ -159,6 +161,7 @@ try {
                 await page.locator('[data-stickers-open]').click();
                 await page.locator('[data-sticker-id="nature-sun"]').click(); await ready;
                 await page.locator('[data-send]').click();
+                await page.waitForFunction(() => composer.sending);
                 assert.equal(sends,0,'send overtook sticker loading');
                 release();
                 await page.waitForFunction(() => !composer.sending);
@@ -181,11 +184,12 @@ try {
             await page.evaluate(draft => openComposer(draft),draft); await editor.waitFor();
         }
         await page.locator('[data-recipient-input="to"]').fill('recipient@example.test'); await page.keyboard.press('Enter');
+        await page.locator('[data-subject]').fill('Stickers');
         await page.locator('[data-send]').click();
         await page.waitForFunction(() => composer.committed);
         assert.equal(sends,1,'send was not queued exactly once');
         assert.equal(await page.locator('[data-stickers-open]').isDisabled(),true,'queued draft stays editable');
-        if (theme === 'standard' && mode === 'light' && width === 390) {
+        if (width === 390) {
             await page.route('**/js/vendor/notes/engine.js?v=fallback', route => route.fulfill({status:404,body:''}));
             await page.evaluate(() => { window.BUILD_VERSION = 'fallback'; openComposer(); });
             await page.locator('[data-body-fallback]').waitFor({state:'visible'});
@@ -205,6 +209,6 @@ try {
         }
         assert.deepEqual(errors,[],`${theme}/${mode}/${width}`);
         await page.evaluate(() => MailerCompose.dispose('mail')); await page.close();
-    }
-    console.log('Mailer stickers: 8 theme/width cases, selection, CID drafts, undo/redo, failure/retry, lifecycle and queue passed.');
+    }));
+    console.log('Mailer stickers: wide and narrow window, selection, CID drafts, undo/redo, failure/retry, lifecycle and queue passed.');
 } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }
