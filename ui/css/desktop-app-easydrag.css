@@ -768,7 +768,6 @@ textarea.ed-input { resize: vertical; line-height: 1.45; }
 .ed-dock .ed-dock-issues .ed-count-badge { min-height: 16px; line-height: 1.1; }
 .ed-dock .ed-dock-issues .ed-icon { width: 18px; height: 18px; }
 .ed-dock .ed-dock-issues .ed-count-badge .ed-icon { width: 12px; height: 12px; }
-.ed-dock .ed-dock-issues .ed-foot-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* beside the dock there is no room for the control bar and the minimap on a narrow canvas: they sit above it */
 .ed-editor.is-tight .ed-zoom, .ed-editor.is-tight .ed-minimap { bottom: 78px; }
 .ed-editor.is-tight .ed-run-results { max-height: calc(100% - 146px); }

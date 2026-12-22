@@ -195,8 +195,9 @@ func (s *easyDragSmoke) touchEmptyPoint() touchPoint {
 		const rows=[0.5,0.7,0.3,0.9,0.1,1,0],cols=[0.5,0.7,0.3,0.9,0.1,1,0];
 		for(const ry of rows)for(const rx of cols){
 			const x=c.left+inset+w*rx,y=c.top+inset+h*ry;
-			const e=document.elementFromPoint(x,y);
-			if(e&&e.closest('.ed-canvas')&&!e.closest('.ed-node,.ed-edge,.ed-zoom,.ed-minimap,.ed-empty,.ed-wire-actions,.ed-port-tip,.ed-group-frame,.ed-quick'))return [x,y];
+			// Chrome retargets a touch to a control within the finger's radius, so the ring around the point must be empty too.
+			const free=(px,py)=>{const e=document.elementFromPoint(px,py);return !!(e&&e.closest('.ed-canvas')&&!e.closest('.ed-node,.ed-edge,.ed-zoom,.ed-minimap,.ed-empty,.ed-wire-actions,.ed-port-tip,.ed-group-frame,.ed-quick,.ed-dock'));};
+			if([[0,0],[24,0],[-24,0],[0,24],[0,-24],[17,17],[-17,17],[17,-17],[-17,-17]].every(([dx,dy])=>free(x+dx,y+dy)))return [x,y];
 		}
 		throw Error('no empty point on the canvas');
 	}`)

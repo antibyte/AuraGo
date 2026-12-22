@@ -132,7 +132,7 @@
             node.innerHTML = list.length
                 ? (errors ? '<span class="ed-count-badge ed-count-badge--error">' + core.icon('alert') + errors + '</span>' : '') +
                   (warnings ? '<span class="ed-count-badge ed-count-badge--warn">' + core.icon('info') + warnings + '</span>' : '')
-                : core.icon('check') + '<span class="ed-foot-text">' + esc(t('easydrag.ui.issues_none_short')) + '</span>';
+                : core.icon('check'); // the button's name says "no problems"; no hidden text for the narrow slot to clip
             // The run view shows a stored run, not the draft the issues describe. The dock button
             // stays inert there; leaving the view renders it again.
             const button = node.closest('[data-ed-cmd]') || node;
