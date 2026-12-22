@@ -657,8 +657,7 @@
                 await audio.unlock();
                 if (disposed || epoch !== generation || live.get(key) !== note) return;
                 note.release = t.instrument === 'speech' ? speechNoteOn(t, pitch, velocity, key) : audio.noteOn(sound.liveTrack(t), pitch, velocity);
-                if (typeof root !== 'undefined') root.querySelectorAll('[data-midi-led]').forEach(el => el.classList.add('is-on'));
-                else find('[data-midi-led]').classList.add('is-on');
+                root.querySelectorAll('[data-midi-led]').forEach(el => el.classList.add('is-on'));
             } catch (error) {
                 if (live.get(key) === note) {
                     live.delete(key);
@@ -673,10 +672,7 @@
             root.dispatchEvent(new CustomEvent('ss-note', { detail: { key, on: false } }));
             if (!n) return;
             n.release?.(); live.delete(key);
-            if (!live.size) {
-                if (typeof root !== 'undefined') root.querySelectorAll('[data-midi-led]').forEach(el => el.classList.remove('is-on'));
-                else find('[data-midi-led]').classList.remove('is-on');
-            }
+            if (!live.size) root.querySelectorAll('[data-midi-led]').forEach(el => el.classList.remove('is-on'));
             if (recording?.phase === 'record' && n.recording === recording && n.start !== null) {
                 const r = recording, end = Math.min(recordTick(time), r.start + r.maxLength), q = r.quantizeStep, maxEnd = r.start + r.maxLength;
                 const absoluteStart = Math.min(maxEnd - q, Math.max(r.start, Math.round(n.start / q) * q)), start = absoluteStart - r.start;
