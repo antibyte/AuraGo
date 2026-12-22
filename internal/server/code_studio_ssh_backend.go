@@ -369,20 +369,38 @@ func (b *codeStudioSSHBackend) Read(ctx context.Context, vpath string, max int64
 		if err := b.confine(c, target); err != nil {
 			return err
 		}
-		f, err := c.sftp.Open(target)
-		if err != nil {
-			return codeStudioSFTPError(err, vpath)
-		}
-		defer f.Close()
-		if data, err = io.ReadAll(io.LimitReader(f, max+1)); err != nil {
-			return codeStudioSFTPError(err, vpath)
-		}
-		if int64(len(data)) > max {
-			return &codeStudioStatusError{Status: http.StatusRequestEntityTooLarge, Message: "file exceeds configured maximum size"}
-		}
-		return nil
+		data, err = codeStudioSFTPRead(c.sftp, target, vpath, max)
+		return err
 	})
 	return data, err
+}
+
+// codeStudioSFTPRead looks at the file first: opening a named pipe could block the
+// connection forever, and a folder has no error of its own in SFTP.
+func codeStudioSFTPRead(client *sftp.Client, target, what string, max int64) ([]byte, error) {
+	tooLarge := &codeStudioStatusError{Status: http.StatusRequestEntityTooLarge, Message: "file exceeds configured maximum size"}
+	info, err := client.Stat(target)
+	switch {
+	case err != nil:
+		return nil, codeStudioSFTPError(err, what)
+	case !info.Mode().IsRegular():
+		return nil, codeStudioBadRequest(what + ": not a regular file")
+	case info.Size() > max:
+		return nil, tooLarge
+	}
+	f, err := client.Open(target)
+	if err != nil {
+		return nil, codeStudioSFTPError(err, what)
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, max+1))
+	if err != nil {
+		return nil, codeStudioSFTPError(err, what)
+	}
+	if int64(len(data)) > max {
+		return nil, tooLarge
+	}
+	return data, nil
 }
 
 func (b *codeStudioSSHBackend) Write(ctx context.Context, vpath string, content []byte, createOnly bool) error {
@@ -421,7 +439,7 @@ func (b *codeStudioSSHBackend) Write(ctx context.Context, vpath string, content 
 		if createOnly {
 			return codeStudioSFTPWriteExclusive(c.sftp, target, content, mode)
 		}
-		return codeStudioSFTPReplace(c.sftp, parent, target, content, mode, existed)
+		return codeStudioSFTPReplace(c.sftp, parent, target, content, mode, existed, nil)
 	})
 }
 
@@ -447,8 +465,9 @@ func codeStudioSFTPWriteExclusive(client *sftp.Client, target string, content []
 }
 
 // codeStudioSFTPReplace writes a temporary sibling and publishes it with posix-rename
-// (fallback: remove + rename); the old file's mode is kept.
-func codeStudioSFTPReplace(client *sftp.Client, parent, target string, content []byte, mode os.FileMode, existed bool) error {
+// (fallback: remove + rename); the old file's mode is kept. approve, if set, has the last
+// word before that.
+func codeStudioSFTPReplace(client *sftp.Client, parent, target string, content []byte, mode os.FileMode, existed bool, approve func() error) error {
 	temp := pathpkg.Join(parent, ".aurago-save-"+strings.ToLower(rand.Text()))
 	f, err := client.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL)
 	if err != nil {
@@ -468,6 +487,11 @@ func codeStudioSFTPReplace(client *sftp.Client, parent, target string, content [
 		return codeStudioSFTPError(err, target)
 	}
 	_ = client.Chmod(temp, mode)
+	if approve != nil {
+		if err := approve(); err != nil {
+			return err
+		}
+	}
 	if err := client.PosixRename(temp, target); err != nil {
 		if existed {
 			if err := client.Remove(target); err != nil && !codeStudioSFTPNotExist(err) {

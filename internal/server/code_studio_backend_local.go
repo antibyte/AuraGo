@@ -73,7 +73,7 @@ func (b *codeStudioLocalBackend) Read(ctx context.Context, vpath string, max int
 }
 
 func (b *codeStudioLocalBackend) Write(ctx context.Context, vpath string, content []byte, createOnly bool) error {
-	result, err := b.h.writeContainerFile(ctx, b.containerID, vpath, content, createOnly)
+	result, err := b.h.writeContainerFile(ctx, b.containerID, vpath, content, createOnly, "")
 	if err != nil {
 		return err
 	}

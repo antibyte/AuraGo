@@ -33,6 +33,10 @@ type codeStudioSSHFixture struct {
 	exec           func(cmd string, stdin []byte) (string, uint32)
 	// launch, if set, plays the managed processes; it owns the channel.
 	launch func(cmd, modes string, ch ssh.Channel)
+	// forward, if set, answers the connections to ports of the host.
+	forward func(host string, port int) (net.Conn, ssh.RejectionReason)
+	// files, if set, wraps the file system of the connections that follow.
+	files func(sftp.Handlers) sftp.Handlers
 }
 
 func startCodeStudioSSHFixture(t *testing.T) *codeStudioSSHFixture {
@@ -84,6 +88,10 @@ func (f *codeStudioSSHFixture) serve(raw net.Conn, cfg *ssh.ServerConfig, fs sft
 	defer sc.Close()
 	go ssh.DiscardRequests(reqs) // keepalive@openssh.com gets "false", which is not an error
 	for nc := range chans {
+		if nc.ChannelType() == "direct-tcpip" && f.forward != nil {
+			go f.serveForward(nc)
+			continue
+		}
 		if nc.ChannelType() != "session" {
 			_ = nc.Reject(ssh.UnknownChannelType, "session only")
 			continue
@@ -94,6 +102,38 @@ func (f *codeStudioSSHFixture) serve(raw net.Conn, cfg *ssh.ServerConfig, fs sft
 		}
 		go f.session(ch, creqs, fs)
 	}
+}
+
+func (f *codeStudioSSHFixture) serveForward(nc ssh.NewChannel) {
+	var to struct {
+		Host string
+		Port uint32
+		From string
+		Via  uint32
+	}
+	_ = ssh.Unmarshal(nc.ExtraData(), &to)
+	conn, refused := f.forward(to.Host, int(to.Port))
+	if conn == nil {
+		_ = nc.Reject(refused, "refused by the fixture")
+		return
+	}
+	ch, requests, err := nc.Accept()
+	if err != nil {
+		_ = conn.Close()
+		return
+	}
+	go ssh.DiscardRequests(requests)
+	up := make(chan struct{})
+	go func() {
+		defer close(up)
+		_, _ = io.Copy(conn, ch)
+		_ = conn.(*net.TCPConn).CloseWrite()
+	}()
+	_, _ = io.Copy(ch, conn)
+	_ = ch.CloseWrite()
+	<-up
+	_ = ch.Close()
+	_ = conn.Close()
 }
 
 func (f *codeStudioSSHFixture) session(ch ssh.Channel, reqs <-chan *ssh.Request, fs sftp.Handlers) {
@@ -121,6 +161,9 @@ func (f *codeStudioSSHFixture) session(ch ssh.Channel, reqs <-chan *ssh.Request,
 			f.mu.Unlock()
 		case "subsystem":
 			_ = req.Reply(true, nil)
+			if f.files != nil {
+				fs = f.files(fs)
+			}
 			srv := sftp.NewRequestServer(ch, fs)
 			go func() { _ = srv.Serve(); _ = srv.Close() }()
 		case "exec":

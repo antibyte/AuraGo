@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
 	"net/url"
 	pathpkg "path"
@@ -286,47 +285,6 @@ func (h codeStudioHandlers) handleReadFile(w http.ResponseWriter, r *http.Reques
 	})
 }
 
-func (h codeStudioHandlers) handleWriteFile(w http.ResponseWriter, r *http.Request) {
-	if h.rejectReadOnly(w) {
-		return
-	}
-	var body struct {
-		Path       string `json:"path"`
-		Content    string `json:"content"`
-		CreateOnly bool   `json:"create_only"`
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, h.maxFileSizeBytes()*6+4096)
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		jsonError(w, "Invalid JSON", http.StatusBadRequest)
-		return
-	}
-	path, err := sanitizeCodeStudioPath(firstNonEmpty(body.Path, r.URL.Query().Get("path")))
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	if int64(len(body.Content)) > h.maxFileSizeBytes() {
-		h.writeFileTooLarge(w, int64(len(body.Content)))
-		return
-	}
-	b, err := h.backendFor(r)
-	if err != nil {
-		writeCodeStudioBackendError(w, err)
-		return
-	}
-	content := []byte(body.Content)
-	if !body.CreateOnly {
-		h.keepCodeStudioFile(r.Context(), b, path)
-	}
-	if err := b.Write(r.Context(), path, content, body.CreateOnly); err != nil {
-		writeCodeStudioOpError(w, err)
-		return
-	}
-	h.notifyWorkspaceChange(b.Info().ID, path)
-	h.recordCodeStudioFile(r.Context(), b.Info().ID, codehistory.NewVersion{Path: path, Content: content, Source: codehistory.SourceSave}, codeStudioHistorySaveWait)
-	writeJSON(w, map[string]interface{}{"status": "ok", "path": path, "size": len(content), "sha": codehistory.SHA256(content)})
-}
-
 // writeFileTooLarge answers with the sizes, so that the page can offer a download.
 func (h codeStudioHandlers) writeFileTooLarge(w http.ResponseWriter, size int64) {
 	writeCodeStudioCoded(w, http.StatusRequestEntityTooLarge, map[string]any{"error": "file exceeds configured maximum size",
@@ -432,115 +390,6 @@ func (h codeStudioHandlers) handleDirectory(w http.ResponseWriter, r *http.Reque
 	}
 	h.notifyWorkspaceChange(b.Info().ID, path)
 	writeJSON(w, map[string]interface{}{"status": "ok", "path": path})
-}
-
-func (h codeStudioHandlers) handleUpload(w http.ResponseWriter, r *http.Request) {
-	if !h.requirePermission(w, r, desktopScopeWrite) {
-		return
-	}
-	if h.rejectReadOnly(w) {
-		return
-	}
-	if r.Method != http.MethodPost {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	limit := h.maxFileSizeBytes()
-	if limit > codeStudioMaxUploadSize {
-		limit = codeStudioMaxUploadSize
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, limit+(1<<20))
-	if err := r.ParseMultipartForm(1 << 20); err != nil {
-		jsonError(w, "Invalid upload", http.StatusBadRequest)
-		return
-	}
-	defer r.MultipartForm.RemoveAll()
-	destDir, err := sanitizeCodeStudioPath(r.FormValue("path"))
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	file, header, err := r.FormFile("file")
-	if err != nil {
-		jsonError(w, "file is required", http.StatusBadRequest)
-		return
-	}
-	defer file.Close()
-	h.writeUploadedFile(w, r, destDir, file, header)
-}
-
-func (h codeStudioHandlers) writeUploadedFile(w http.ResponseWriter, r *http.Request, destDir string, file multipart.File, header *multipart.FileHeader) {
-	if header == nil || strings.TrimSpace(header.Filename) == "" {
-		jsonError(w, "filename is required", http.StatusBadRequest)
-		return
-	}
-	name := pathpkg.Base(strings.ReplaceAll(header.Filename, "\\", "/"))
-	path, err := sanitizeCodeStudioPath(pathpkg.Join(destDir, name))
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	var buf bytes.Buffer
-	limit := h.maxFileSizeBytes()
-	if limit > codeStudioMaxUploadSize {
-		limit = codeStudioMaxUploadSize
-	}
-	if _, err := io.CopyN(&buf, file, limit+1); err != nil && err != io.EOF {
-		jsonError(w, "Failed to read upload", http.StatusBadRequest)
-		return
-	}
-	if int64(buf.Len()) > limit {
-		jsonError(w, "file exceeds configured maximum size", http.StatusRequestEntityTooLarge)
-		return
-	}
-	b, err := h.backendFor(r)
-	if err != nil {
-		writeCodeStudioBackendError(w, err)
-		return
-	}
-	if err := b.Write(r.Context(), path, buf.Bytes(), false); err != nil {
-		writeCodeStudioOpError(w, err)
-		return
-	}
-	h.notifyWorkspaceChange(b.Info().ID, path)
-	writeJSON(w, map[string]interface{}{"status": "ok", "path": path})
-}
-
-func (h codeStudioHandlers) handleDownload(w http.ResponseWriter, r *http.Request) {
-	if !h.requirePermission(w, r, desktopScopeRead) {
-		return
-	}
-	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	path, err := sanitizeCodeStudioPath(r.URL.Query().Get("path"))
-	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	b, err := h.backendFor(r)
-	if err != nil {
-		writeCodeStudioBackendError(w, err)
-		return
-	}
-	probed, probeErr := b.Probe(r.Context(), path)
-	if probeErr != nil {
-		writeCodeStudioProbeError(w, probeErr)
-		return
-	}
-	if probed.Size > h.maxFileSizeBytes() {
-		jsonError(w, "file exceeds configured maximum size", http.StatusRequestEntityTooLarge)
-		return
-	}
-	content, err := b.Read(r.Context(), probed.Path, h.maxFileSizeBytes())
-	if err != nil {
-		writeCodeStudioOpError(w, err)
-		return
-	}
-	w.Header().Set("Content-Type", "application/octet-stream")
-	w.Header().Set("Content-Disposition", "attachment; filename="+strconv.Quote(pathpkg.Base(probed.Path)))
-	_, _ = w.Write(content)
 }
 
 func (h codeStudioHandlers) handleExec(w http.ResponseWriter, r *http.Request) {
@@ -1294,7 +1143,13 @@ func (h codeStudioHandlers) probeCodeStudioFile(ctx context.Context, containerID
 		}
 		return codeStudioFileProbe{}, codeStudioProbeRejection{message: message}
 	}
-	lines := strings.SplitN(strings.TrimSuffix(result.Output, "\x00"), "\n", 2)
+	return parseCodeStudioProbe(result.Output)
+}
+
+// parseCodeStudioProbe reads what the path script prints about a file: its size, the time of
+// its last change and its physical path.
+func parseCodeStudioProbe(output string) (codeStudioFileProbe, error) {
+	lines := strings.SplitN(strings.TrimSuffix(output, "\x00"), "\n", 2)
 	if len(lines) != 2 {
 		return codeStudioFileProbe{}, codeStudioProbeRejection{message: "invalid file probe"}
 	}

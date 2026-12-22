@@ -151,13 +151,22 @@ def search(fd, path, options, remaining):
 
 try:
     names = parts(target)
-    if operation in ('probe', 'read'):
+    if operation in ('probe', 'read', 'stream'):
         fd, physical = open_file(target)
         with os.fdopen(fd, 'rb') as source:
             info = os.fstat(source.fileno())
-            if operation == 'probe':
+            if operation != 'read':
                 sys.stdout.buffer.write(('%d|%d\n' % (info.st_size, info.st_mtime)).encode() + os.fsencode(physical) + b'\0')
-            else:
+            if operation == 'stream':
+                # Exactly the announced size, also of a file that keeps growing.
+                left = info.st_size
+                while left > 0:
+                    chunk = source.read(min(left, 262144))
+                    if not chunk:
+                        break
+                    sys.stdout.buffer.write(chunk)
+                    left -= len(chunk)
+            elif operation == 'read':
                 maximum = int(sys.argv[4])
                 content = source.read(maximum + 1)
                 if len(content) > maximum:

@@ -223,16 +223,6 @@ func (s *Store) noteSkipped(ctx context.Context, ws, path string, reason Skip) e
 	return nil
 }
 
-// HasVersions reports whether the history knows a state of the file.
-func (s *Store) HasVersions(ctx context.Context, ws, path string) (bool, error) {
-	var found bool
-	err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM versions WHERE ws = ? AND path = ?)`, ws, path).Scan(&found)
-	if err != nil {
-		return false, fmt.Errorf("find code history versions: %w", err)
-	}
-	return found, nil
-}
-
 // List returns the versions of one file, newest first, and why its last state has none.
 // A limit of 0 returns all.
 func (s *Store) List(ctx context.Context, ws, path string, limit int) ([]Version, Skip, error) {

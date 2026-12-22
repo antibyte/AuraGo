@@ -240,7 +240,6 @@ func noise(size int, seed uint64) string {
 
 func TestWorkspaceSizeHoldsUnderAFlood(t *testing.T) {
 	s, _ := openTestStore(t, t.TempDir())
-	ctx := context.Background()
 	s.limits.WorkspaceBytes = 200 << 10
 	disk := func() (sum int64) {
 		if err := s.db.QueryRow(`SELECT COALESCE(SUM(stored), 0) FROM blobs`).Scan(&sum); err != nil {
@@ -270,8 +269,8 @@ func TestWorkspaceSizeHoldsUnderAFlood(t *testing.T) {
 	if used := disk(); used > s.limits.WorkspaceBytes {
 		t.Fatalf("%d bytes on disk", used)
 	}
-	if ok, err := s.HasVersions(ctx, testWS, "/workspace/new79.txt"); err != nil || !ok {
-		t.Fatalf("the last file is not there: %v", err)
+	if got := contents(t, s, testWS, "/workspace/new79.txt"); len(got) != 1 {
+		t.Fatalf("the last file has %d versions", len(got))
 	}
 }
 

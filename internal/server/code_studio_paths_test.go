@@ -111,6 +111,8 @@ with tempfile.TemporaryDirectory() as scratch:
         assert read.returncode == 0 and base64.b64decode(read.stdout) == b'  needle: kept  \n', read.stderr
         probe = run(root, 'probe', path)
         assert probe.returncode == 0 and probe.stdout.endswith(os.fsencode(path)+b'\0'), probe.stderr
+        streamed = run(root, 'stream', path)
+        assert streamed.returncode == 0 and streamed.stdout == probe.stdout + b'  needle: kept  \n', streamed.stderr
         moved = root/(name+'.moved')
         assert run(root, 'move', path, moved).returncode == 0
         assert moved.read_text() == '  needle: kept  \n'
@@ -121,7 +123,7 @@ with tempfile.TemporaryDirectory() as scratch:
     assert read.returncode == 0 and base64.b64decode(read.stdout) == b'inside needle', read.stderr
     for op, path, args in [
         ('list', root/'escape', []), ('search', root/'escape', [OPTIONS]), ('search', root/'local-link', [OPTIONS]),
-        ('read', root/'escape'/'keep.txt', [1024]), ('probe', root/'escape'/'keep.txt', []),
+        ('read', root/'escape'/'keep.txt', [1024]), ('probe', root/'escape'/'keep.txt', []), ('stream', root/'escape'/'keep.txt', []),
         ('mkdir', root/'escape'/'new', []), ('delete', root/'escape'/'keep.txt', []),
         ('move', root/'escape'/'keep.txt', [root/'stolen']), ('move', root/'local.txt', [root/'escape'/'new.txt'])
     ]:

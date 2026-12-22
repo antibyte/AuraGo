@@ -20,14 +20,17 @@ const (
 	// codeStudioHistorySaveWait is how long a finished save waits for its version, so that
 	// the page finds it right after the answer. The version is recorded in any case.
 	codeStudioHistorySaveWait = 500 * time.Millisecond
-	// codeStudioHistoryKeepWait bounds the work before the first overwrite of a file.
-	codeStudioHistoryKeepWait = 2 * time.Second
-	codeStudioHistoryReadWait = 2 * time.Second // for changes that are still being recorded
+	// codeStudioHistoryJobLimit bounds one change, from the moment the store is open.
 	codeStudioHistoryJobLimit = 30 * time.Second
 	codeStudioHistoryRetry    = time.Minute // after the store could not be opened
-	codeStudioHistoryShutdown = 5 * time.Second
 	// codeStudioHistoryQueued bounds the versions waiting per workspace, each up to 1 MiB.
 	codeStudioHistoryQueued = 64
+)
+
+// Variables, so that the tests do not depend on the speed of the machine.
+var (
+	codeStudioHistoryReadWait = 2 * time.Second // for changes that are still being recorded
+	codeStudioHistoryShutdown = 5 * time.Second
 )
 
 var (
@@ -49,7 +52,7 @@ type codeStudioHistoryRuntime struct {
 	busy    sync.WaitGroup
 	failing atomic.Bool // reported; reset by the next recorded version
 
-	keepPause, waitPause codeStudioPause // a store that hangs slows down one save, not all of them
+	waitPause codeStudioPause // a store that hangs slows down one save, not all of them
 
 	jobs, chores         context.Context // of the changes and of the clean-up
 	stopJobs, stopChores context.CancelFunc
@@ -197,8 +200,9 @@ func (s *Server) recordCodeStudioHistory(ws string) {
 		rt.queues[ws] = rt.queues[ws][1:]
 		rt.mu.Unlock()
 
+		// A slow disk can take long to open the store. The change waits, it is not dropped.
+		store, err := s.codeStudioHistoryStore(rt.jobs)
 		ctx, cancel := context.WithTimeout(rt.jobs, codeStudioHistoryJobLimit)
-		store, err := s.codeStudioHistoryStore(ctx)
 		if err == nil {
 			err = job.run(ctx, store)
 		}
@@ -222,8 +226,7 @@ func (s *Server) reportCodeStudioHistory(err error) {
 		!s.codeStudioHistory.failing.CompareAndSwap(false, true) {
 		return
 	}
-	var coded *codeStudioRemoteError
-	if errors.As(err, &coded) && coded.Err != nil {
+	if coded, ok := err.(*codeStudioRemoteError); ok && coded.Err != nil {
 		err = coded.Err
 	}
 	s.Logger.Warn("Code Studio local history does not record; saving files is not affected", "error", err)
@@ -295,6 +298,9 @@ func (s *Server) closeCodeStudioHistory() {
 	select {
 	case <-idle:
 	case <-time.After(codeStudioHistoryShutdown):
+		if s.Logger != nil {
+			s.Logger.Warn("Code Studio local history closes before it has finished; the last versions can be missing")
+		}
 		if stopJobs != nil {
 			stopJobs()
 		}

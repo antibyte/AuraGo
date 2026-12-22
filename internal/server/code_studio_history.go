@@ -5,9 +5,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
+	"slices"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"aurago/internal/codehistory"
@@ -19,83 +20,76 @@ import (
 // ---- hooks ----
 
 // keepCodeStudioFile stores what is on disk at a path that the caller is about to replace
-// or delete. A file that already has versions is not read again: its last save is there,
-// and over SSH the read would cost every save a round trip. Nothing here holds up the
-// caller for longer than codeStudioHistoryKeepWait, and a store that hangs only once.
+// or delete. The file is read every time: a terminal, Git or an agent can have changed it
+// since its last version. The read may take as long as any other of that workspace, and
+// goes on without the client, because the change that follows may do so as well. Content
+// that cannot be kept does not stop the change, but it is reported.
 func (h codeStudioHandlers) keepCodeStudioFile(ctx context.Context, b codeStudioBackend, path string) {
-	if h.server == nil || codehistory.IsSensitivePath(path) || h.server.codeStudioHistory.keepPause.active() {
+	if h.server == nil || codehistory.IsSensitivePath(path) {
 		return
 	}
-	ctx, cancel := context.WithTimeout(ctx, codeStudioHistoryKeepWait)
-	defer cancel()
-	ws := b.Info().ID
-	// Neither an SFTP read nor a hanging disk ends with its context. A late result is
-	// dropped, because it may already be the new content.
-	found := make(chan []byte, 1)
-	var reading atomic.Bool
-	go func() {
-		known, err := h.codeStudioFileKnown(ctx, ws, path)
-		if err != nil {
-			h.server.reportCodeStudioHistory(err)
-		}
-		if err != nil || known {
-			found <- nil
-			return
-		}
-		reading.Store(true)
-		content, err := b.Read(ctx, path, codehistory.DefaultLimits().VersionBytes)
-		if err != nil { // no such file, a folder, or too large for the history
-			content = nil
-		}
-		found <- content
-	}()
-	select {
-	case content := <-found:
-		if content != nil {
-			h.recordCodeStudioFile(ctx, ws, codehistory.NewVersion{Path: path, Content: content, Source: codehistory.SourceBaseline}, 0)
-		}
-	case <-ctx.Done():
-		if !reading.Load() && errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			h.server.codeStudioHistory.keepPause.start()
-		}
+	ctx = context.WithoutCancel(ctx)
+	if on, err := h.codeStudioHistoryEnabled(ctx); err == nil && !on { // the recording asks again after an error
+		return
+	}
+	content, err := b.Read(ctx, path, codehistory.DefaultLimits().VersionBytes)
+	switch {
+	case err == nil:
+		h.recordCodeStudioFile(ctx, b.Info().ID, codehistory.NewVersion{Path: path, Content: content, Source: codehistory.SourceBaseline}, 0)
+	case !codeStudioNothingToKeep(err):
+		h.server.reportCodeStudioHistory(fmt.Errorf("the content of %s before a change is not kept: %w", path, err))
 	}
 }
 
-// codeStudioFileKnown reports whether there is nothing to keep: the file has versions, or
-// the history is switched off.
-func (h codeStudioHandlers) codeStudioFileKnown(ctx context.Context, ws, path string) (bool, error) {
-	if on, err := h.codeStudioHistoryEnabled(ctx); err != nil || !on {
-		return true, err
+// codeStudioNothingToKeep recognises, by their text, the errors of reading a path that has
+// no content for the history: no such file, a folder, a link that leads out of the
+// workspace, or more than the history takes.
+func codeStudioNothingToKeep(err error) bool {
+	if codeStudioFileMissing(err) {
+		return true
 	}
-	store, err := h.server.codeStudioHistoryStore(ctx)
-	if err != nil {
-		return true, err
-	}
-	return store.HasVersions(ctx, ws, path)
+	text := strings.ToLower(err.Error())
+	return slices.ContainsFunc([]string{"not a directory", "not a regular file", "outside the workspace", "escapes workspace",
+		"exceeds size limit", "exceeds configured maximum size"}, func(reason string) bool { return strings.Contains(text, reason) })
 }
 
 // recordCodeStudioFile adds the content of a file to the history and waits up to the
 // given time until it is there. A canceled request does not cancel the recording.
 func (h codeStudioHandlers) recordCodeStudioFile(ctx context.Context, ws string, v codehistory.NewVersion, wait time.Duration) {
-	if h.server == nil {
-		return
-	}
+	h.awaitCodeStudioHistory(ctx, h.queueCodeStudioVersion(ws, v, nil), wait)
+}
+
+// secureCodeStudioFile is recordCodeStudioFile for content that the user may decide to
+// overwrite next. It reports whether the content is in the history: not if that is
+// switched off, does not take such content, is broken, or has not come to it yet.
+func (h codeStudioHandlers) secureCodeStudioFile(ctx context.Context, ws string, v codehistory.NewVersion) bool {
+	kept := false
+	job := h.queueCodeStudioVersion(ws, v, &kept)
+	return job != nil && job.wait(ctx, codeStudioHistoryReadWait) && kept
+}
+
+// queueCodeStudioVersion returns nil if the version is refused. kept, if set, is valid
+// when the job is done.
+func (h codeStudioHandlers) queueCodeStudioVersion(ws string, v codehistory.NewVersion, kept *bool) *codeStudioHistoryJob {
 	v.Workspace = ws
 	if limit := int(codehistory.DefaultLimits().VersionBytes); len(v.Content) > limit {
 		v.Content = bytes.Clone(v.Content[:limit+1]) // too large to be kept: enough for the note about it
 	}
-	h.changeCodeStudioHistory(ctx, ws, true, wait, func(ctx context.Context, store *codehistory.Store) error {
+	return h.queueCodeStudioChange(ws, true, func(ctx context.Context, store *codehistory.Store) error {
 		if on, err := h.codeStudioHistoryEnabled(ctx); err != nil || !on {
 			return err
 		}
-		_, _, err := store.Record(ctx, v)
+		_, skip, err := store.Record(ctx, v)
+		if kept != nil {
+			*kept = err == nil && skip == ""
+		}
 		return err
 	})
 }
 
 // moveCodeStudioHistory follows a renamed file or folder.
 func (h codeStudioHandlers) moveCodeStudioHistory(ctx context.Context, ws, from, to string) {
-	h.changeCodeStudioHistory(ctx, ws, false, codeStudioHistorySaveWait, func(ctx context.Context, store *codehistory.Store) error {
+	h.changeCodeStudioHistory(ctx, ws, func(ctx context.Context, store *codehistory.Store) error {
 		return store.RenamePath(ctx, ws, from, to)
 	})
 }
@@ -103,30 +97,40 @@ func (h codeStudioHandlers) moveCodeStudioHistory(ctx context.Context, ws, from,
 // endCodeStudioHistory notes that a file or folder was deleted. Its versions stay for the
 // usual time, so that it can be brought back.
 func (h codeStudioHandlers) endCodeStudioHistory(ctx context.Context, ws, path string) {
-	h.changeCodeStudioHistory(ctx, ws, false, codeStudioHistorySaveWait, func(ctx context.Context, store *codehistory.Store) error {
+	h.changeCodeStudioHistory(ctx, ws, func(ctx context.Context, store *codehistory.Store) error {
 		return store.MarkDeleted(ctx, ws, path)
 	})
 }
 
 // purgeCodeStudioHistory deletes everything about a removed workspace.
 func (h codeStudioHandlers) purgeCodeStudioHistory(ctx context.Context, ws string) {
-	h.changeCodeStudioHistory(ctx, ws, false, codeStudioHistorySaveWait, func(ctx context.Context, store *codehistory.Store) error {
+	h.changeCodeStudioHistory(ctx, ws, func(ctx context.Context, store *codehistory.Store) error {
 		return store.PurgeWorkspace(ctx, ws)
 	})
 }
 
-func (h codeStudioHandlers) changeCodeStudioHistory(ctx context.Context, ws string, version bool, wait time.Duration,
-	run func(ctx context.Context, store *codehistory.Store) error) {
+func (h codeStudioHandlers) changeCodeStudioHistory(ctx context.Context, ws string, run func(ctx context.Context, store *codehistory.Store) error) {
+	h.awaitCodeStudioHistory(ctx, h.queueCodeStudioChange(ws, false, run), codeStudioHistorySaveWait)
+}
+
+func (h codeStudioHandlers) queueCodeStudioChange(ws string, version bool, run func(ctx context.Context, store *codehistory.Store) error) *codeStudioHistoryJob {
 	if h.server == nil {
-		return
+		return nil
 	}
 	job, err := h.server.queueCodeStudioHistory(ws, version, run)
 	if err != nil {
 		h.server.reportCodeStudioHistory(err)
+		return nil
+	}
+	return job
+}
+
+// awaitCodeStudioHistory waits for a change, unless an earlier one took too long.
+func (h codeStudioHandlers) awaitCodeStudioHistory(ctx context.Context, job *codeStudioHistoryJob, wait time.Duration) {
+	if job == nil || wait <= 0 {
 		return
 	}
-	pause := &h.server.codeStudioHistory.waitPause
-	if wait > 0 && !pause.active() && !job.wait(ctx, wait) && ctx.Err() == nil {
+	if pause := &h.server.codeStudioHistory.waitPause; !pause.active() && !job.wait(ctx, wait) && ctx.Err() == nil {
 		pause.start()
 	}
 }
@@ -270,27 +274,9 @@ func (h codeStudioHandlers) handleHistoryRestore(w http.ResponseWriter, r *http.
 		return
 	}
 	path := version.Path
-	current, err := b.Read(r.Context(), path, h.maxFileSizeBytes())
-	exists := err == nil
-	if err != nil && !codeStudioFileMissing(err) {
-		h.writeHistoryError(w, r, codeStudioHistoryFileError(err))
-		return
-	}
-	sha := ""
-	if exists {
-		sha = codehistory.SHA256(current)
-	}
-	if !strings.EqualFold(strings.TrimSpace(body.ExpectedSHA), sha) {
-		writeCodeStudioHistoryConflict(w, sha)
-		return
-	}
-	if exists && sha != version.SHA {
-		h.recordCodeStudioFile(r.Context(), ws, codehistory.NewVersion{Path: path, Content: current, Source: codehistory.SourceBaseline}, 0)
-	}
-	// A file that appears after the check is not overwritten.
-	if err := b.Write(r.Context(), path, content, !exists); err != nil {
-		if errors.Is(err, errCodeStudioExists) {
-			writeCodeStudioHistoryConflict(w, "")
+	if err := h.saveCodeStudioFile(r.Context(), b, path, content, body.ExpectedSHA); err != nil {
+		if conflict := (*codeStudioFileConflict)(nil); errors.As(err, &conflict) {
+			writeCodeStudioConflict(w, "history_file_changed", conflict)
 			return
 		}
 		h.writeHistoryError(w, r, codeStudioHistoryFileError(err))
@@ -300,13 +286,6 @@ func (h codeStudioHandlers) handleHistoryRestore(w http.ResponseWriter, r *http.
 	h.recordCodeStudioFile(r.Context(), ws, codehistory.NewVersion{Path: path, Content: content, Source: codehistory.SourceRestore,
 		Label: version.CreatedAt.Format(time.RFC3339)}, codeStudioHistorySaveWait)
 	writeJSON(w, map[string]any{"status": "ok", "path": path, "sha": version.SHA, "size": version.Size})
-}
-
-// writeCodeStudioHistoryConflict answers with the hash of the file as it is now, so that
-// the page can ask the user and try again. The hash is empty when it is not known.
-func writeCodeStudioHistoryConflict(w http.ResponseWriter, currentSHA string) {
-	writeCodeStudioCoded(w, http.StatusConflict, map[string]any{"error": "The file has changed in the meantime.",
-		"code": "history_file_changed", "current_sha": currentSHA})
 }
 
 // writeCodeStudioCoded answers with fields that codeStudioRemoteError does not have.

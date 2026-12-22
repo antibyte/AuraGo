@@ -358,60 +358,6 @@ func TestCodeStudioTerminalRejectsUnauthenticatedBeforeUpgrade(t *testing.T) {
 	}
 }
 
-func TestCodeStudioDownloadRejectsFilesOverConfiguredLimit(t *testing.T) {
-	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
-
-	docker := &recordingCodeStudioDockerAPI{
-		results: []codeStudioExecResult{
-			{ExitCode: 0, Output: "1048577|1710000000\n/workspace/large.bin\x00"},
-			{ExitCode: 0, Output: base64.StdEncoding.EncodeToString([]byte("should-not-read"))},
-		},
-	}
-	handler := codeStudioHandlers{server: s, docker: docker}
-	req := httptest.NewRequest(http.MethodGet, "/api/code-studio/download?path=/workspace/large.bin", nil)
-	rec := httptest.NewRecorder()
-
-	handler.handleDownload(rec, req)
-
-	if rec.Code != http.StatusRequestEntityTooLarge {
-		t.Fatalf("status = %d, want %d; body=%s", rec.Code, http.StatusRequestEntityTooLarge, rec.Body.String())
-	}
-	if len(docker.commands) != 1 {
-		t.Fatalf("docker exec calls = %d, want 1; commands=%v", len(docker.commands), docker.commands)
-	}
-	if docker.commands[0][4] != "probe" {
-		t.Fatal("download did not probe before reading")
-	}
-}
-
-func TestCodeStudioDownloadStillStreamsFilesWithinConfiguredLimit(t *testing.T) {
-	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
-	docker := &recordingCodeStudioDockerAPI{
-		results: []codeStudioExecResult{
-			{ExitCode: 0, Output: "5|1710000000\n/workspace/hello.txt\x00"},
-			{ExitCode: 0, Output: base64.StdEncoding.EncodeToString([]byte("hello"))},
-		},
-	}
-	handler := codeStudioHandlers{server: s, docker: docker}
-	req := httptest.NewRequest(http.MethodGet, "/api/code-studio/download?path=/workspace/hello.txt", nil)
-	rec := httptest.NewRecorder()
-
-	handler.handleDownload(rec, req)
-
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d, want %d; body=%s", rec.Code, http.StatusOK, rec.Body.String())
-	}
-	if rec.Body.String() != "hello" {
-		t.Fatalf("body = %q, want hello", rec.Body.String())
-	}
-	if len(docker.commands) != 2 {
-		t.Fatalf("docker exec calls = %d, want 2; commands=%v", len(docker.commands), docker.commands)
-	}
-	if got := docker.commands[1]; len(got) != 7 || got[4] != "read" || got[5] != "/workspace/hello.txt" {
-		t.Fatalf("content command = %q, want base64 of the physical path", got)
-	}
-}
-
 func TestCodeStudioReadRejectsSymlinkEscape(t *testing.T) {
 	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
 	docker := &recordingCodeStudioDockerAPI{

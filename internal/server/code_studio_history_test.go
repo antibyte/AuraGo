@@ -25,6 +25,11 @@ import (
 	"github.com/pkg/sftp"
 )
 
+// The answers of the history must not depend on the speed of the machine.
+func init() {
+	codeStudioHistoryReadWait, codeStudioHistoryShutdown = time.Minute, time.Minute
+}
+
 // codeStudioHistoryBench drives the routes against two SSH workspaces on a real SFTP
 // server.
 type codeStudioHistoryBench struct {
@@ -33,6 +38,7 @@ type codeStudioHistoryBench struct {
 	handlers codeStudioHandlers
 	mux      *http.ServeMux
 	disk     *sftp.Client
+	fixture  *codeStudioSSHFixture
 	one, two string // workspace ids; their roots are /home/dev/one and /home/dev/two
 }
 
@@ -42,7 +48,7 @@ func newCodeStudioHistoryBench(t *testing.T) *codeStudioHistoryBench {
 	s, _ := codeStudioRemoteTestServer(t, f)
 	remote := newCodeStudioRemote(f.testDial(t), slog.Default())
 	t.Cleanup(remote.pool.closeAll)
-	b := &codeStudioHistoryBench{t: t, server: s, disk: f.adminSFTP(t), mux: http.NewServeMux(),
+	b := &codeStudioHistoryBench{t: t, server: s, disk: f.adminSFTP(t), fixture: f, mux: http.NewServeMux(),
 		handlers: codeStudioHandlers{server: s, docker: &recordingCodeStudioDockerAPI{}, remote: remote}}
 	workspaces, err := b.handlers.workspaceStore(t.Context())
 	if err != nil {
@@ -74,6 +80,7 @@ type codeStudioHistoryAnswer struct {
 	Limit      int64
 	Sha        string
 	CurrentSHA string `json:"current_sha"`
+	Kept       bool
 	Enabled    bool
 	Skipped    string
 	Source     string
@@ -384,8 +391,12 @@ func TestCodeStudioSavesWithoutHistory(t *testing.T) {
 			refused++
 		}
 	}
-	if refused != 6 { // the save above is waiting as well
+	if refused != 7 { // the save above and what it replaced are waiting as well
 		t.Fatalf("%d versions were refused", refused)
+	}
+	b.putOnDisk("/home/dev/one/c.go", "from outside")
+	if got := b.saveExpecting(http.StatusConflict, "/workspace/c.go", "mine", codehistory.SHA256(nil)); got.Kept {
+		t.Fatalf("content that was refused counts as kept: %+v", got)
 	}
 	close(hanging)
 	if got := b.history("/workspace/a.go", "save").Versions[0].SHA; got != codehistory.SHA256([]byte("1")) {
