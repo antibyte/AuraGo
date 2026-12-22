@@ -159,7 +159,7 @@
                 const z = race && race.features && race.features.zombies && race.features.zombies[0];
                 last = z || null;
                 if (!z) { holder.visible = false; return; }
-                holder.visible = Math.hypot(z.x - pose.eye[0], z.y - pose.eye[2]) < 250;
+                holder.visible = Math.hypot(z.x - pose.eye[0], z.y - pose.eye[2]) < 250 && !AD.behindView(pose, z.x, z.y, 40);
                 if (!holder.visible) return;
                 holder.position.set(z.x, groundY(z) + z.z, z.y);
                 /* the model faces +z; the sim heading psi runs from +x towards +y (three z) */

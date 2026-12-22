@@ -368,4 +368,11 @@
         };
         return cam;
     };
+
+    /* True for a ground point (x, z) that lies more than `margin` metres behind the eye. The heavy animated
+       models are not frustum culled (their bones move them), so their views ask here. */
+    AD.behindView = function (pose, x, z, margin) {
+        const e = pose.eye, t = pose.target || e, fx = t[0] - e[0], fz = t[2] - e[2];
+        return (x - e[0]) * fx + (z - e[2]) * fz < -margin * Math.hypot(fx, fz);
+    };
 })();
