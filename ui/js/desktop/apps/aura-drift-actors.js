@@ -362,7 +362,7 @@
         const stage = new T.Group();
         stage.name = 'actors-stage';
         root.add(stage);
-        const grp = (...kids) => { const g = new T.Group(); g.add(...kids); stage.add(g); return g; };
+        const grp = (...kids) => { const g = new T.Group(); if (kids.length) g.add(...kids); stage.add(g); return g; };
 
         /* ---- pools ------------------------------------------------------------------------------ */
         const makers = {}, pools = {};
