@@ -17,7 +17,7 @@ func verifySystemWorldLiving(t *testing.T, page *rod.Page, dir string) {
 	}
 	page.MustSetViewport(1366, 900, 1, false)
 	page.Timeout(40 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId).experience.society.places.length===6`)
-	page.MustEval(`()=>{document.body.dataset.animations='true';document.querySelector('[data-sw-action="close"]').click();const time=document.querySelectorAll('.sw-world select')[0];time.value='day';time.dispatchEvent(new Event('change'));}`)
+	page.MustEval(`()=>{document.body.dataset.animations='true';document.querySelector('[data-sw-action="close"]').click();document.querySelector('input[data-world-time][value=day]').click();}`)
 	for _, id := range []string{"repair-bay", "parcel-sorter", "relay-mast", "kinetic-fountain", "glass-garden", "meeting-charge"} {
 		page.MustEval(`id=>{document.querySelector('.sw-world').open=true;document.querySelector('[data-world-place="'+id+'"]').click();}`, id)
 		page.Timeout(20*time.Second).MustWait(`id=>SysWorldApp.inspect(cityId).experience.details.some(p=>p.id===id&&p.level===0)`, id)

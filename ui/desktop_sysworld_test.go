@@ -85,16 +85,20 @@ func TestDesktopSysWorldAppMarkers(t *testing.T) {
 	t.Parallel()
 	for file, markers := range map[string][]string{
 		"js/desktop/apps/sysworld.js":                  {"const instances = new Map()", "function dispose(windowId)", "instances.delete(windowId)", "cancelAnimationFrame", "IntersectionObserver", "MutationObserver", "setWindowMenus", "load.abort()", "city.esm.js", "versioned(", "/api/desktop/system-world/memory-artifacts", "cache:'no-store'", "artifacts.request?.abort()", "setHologram(", "inst.setPhoto", "city?.capture()", "URL.revokeObjectURL", "removeEventListener('keydown',photoKeys,true)", "sw-ready", "city.intro()", "onSoundFrame:", "inst.sound?.setTier?.(", "inst.sound?.frame?.("},
-		"js/desktop/apps/sysworld-scene.js":            {"createSealife(", "sealife.update(", "sealife.dispose()", "from 'three'", "GLTFLoader", "OrbitControls", "createCity", "InstancedMesh", "assetURL", "AbortController", "geoSet.forEach", "matSet.forEach", "forceContextLoss", "webglcontextlost", "requestPointerLock", "setMode", "lastQualityChange", "Math.hypot(forward, right)", "createMemoryHologram", "createAtmosphere", "createDrones", "obstaclesFrom", "hologram.dispose()", "atmosphere.dispose()", "drones.dispose()", "createSurfaces", "surfaces.dispose()", "surfaces.prepare(n)", "options.onHover", "options.onCut", "options.onProgress", "capture()", "intro()", "experience.zoom(", "experience.scoping()", "createWindows()", "windows.adopt(n)", "kitFor(id, catalog3)", "kitCatalog(catalog,catalog3)", "createLobbyRender(", "lobbyRender.adopt(n)", "kit3:catalog3", "furnishing().map(", "districts,placements,kitPlacements)", "createHarbour(", "createGulls(", "createParticles(", "surfaces.setWind(", "NEAR_HEIGHT", "createSoundFrame(", "options.onSoundFrame?.(", "createFurnitureSets(", "export function easePitch(", "aviationPoints(", "experience.lobby()", "windows.setEnvironment("},
+		"js/desktop/apps/sysworld-scene.js":            {"createSealife(", "sealife.update(", "sealife.dispose()", "from 'three'", "GLTFLoader", "OrbitControls", "createCity", "InstancedMesh", "assetURL", "AbortController", "geoSet.forEach", "matSet.forEach", "forceContextLoss", "webglcontextlost", "requestPointerLock", "setMode", "lastQualityChange", "Math.hypot(forward, right)", "createMemoryHologram", "createNature(", "createMarkers(", "createDrones", "obstaclesFrom", "hologram.dispose()", "nature.dispose()", "nature.plant(", "nature.setTier(", "options.onSoundscape?.(", "options.onTravel?.(", "drones.dispose()", "createSurfaces", "surfaces.dispose()", "surfaces.prepare(n)", "options.onHover", "options.onCut", "options.onProgress", "capture()", "intro()", "experience.zoom(", "experience.scoping()", "createWindows()", "windows.adopt(n)", "kitFor(id, catalog3)", "kitCatalog(catalog,catalog3)", "createLobbyRender(", "lobbyRender.adopt(n)", "kit3:catalog3", "furnishing().map(", "districts,placements,kitPlacements)", "createHarbour(", "createGulls(", "createParticles(", "surfaces.setWind(", "NEAR_HEIGHT", "createSoundFrame(", "options.onSoundFrame?.(", "createFurnitureSets(", "export function easePitch(", "experience.lobby()", "windows.setEnvironment("},
 		"js/desktop/apps/sysworld-experience.js":       {"'sky-deck'", "'sky-lift'", "'telescope'", "function rideSky", "function updateScope", "skyWalkable(", "options.onScope?.(null)", "'hover-pack'", "function startHover", "options.onFlight?.(null)", "function seat()", "createLobbyDoors()", "lobbyAirspace(", "lobbyGround(x,z)!==null", "furnishingPlaces(options.kit3)", "function doorValue(", "lobby:()=>lobby", "traffic.relocate(b,camera.position)"},
 		"js/desktop/apps/sysworld-hover.js":            {"export function createHoverFlight", "export const hoverLimits", "land(instant", "cancel(){"},
 		"js/desktop/apps/sysworld-layout.js":           {"export const skyDeck", "export function skyWalkable", "export const hoverPads"},
 		"js/desktop/apps/sysworld-surfaces.js":         {"export function createSurfaces", "onBeforeCompile", "customProgramCacheKey", "export function windowSeeds", "Promise.allSettled", "texture.source.data?.close?.()", "#define SW_LEVEL ", "SW_SWAY"},
 		"js/desktop/apps/sysworld-navigation.js":       {"export function createNavigator", "export function obstaclesFrom", "export function streetRoute", "a.state = 'turn'", "firstConflict", "laneClear", "sizes[p.asset]"},
 		"js/desktop/apps/sysworld-hologram.js":         {"export function createMemoryHologram", "export function sanitizeArtifacts", "fillText", "AdditiveBlending", "setReducedMotion(value)"},
-		"js/desktop/apps/sysworld-atmosphere.js":       {"export function createAtmosphere", "createCinema", "AdditiveBlending", "smoothstep(0.99955,0.99982,mu)", "setTier(", "setAviation(", "setFlash(", "dispose()", "lampLevel", "p=instanceMatrix*p;", "export function windAt(", "export function seaHeight(", "export function coneFade(", "export function roofTop(", "export function aviationPoints(", "attribute float fade;"},
+		"js/desktop/apps/sysworld-atmosphere.js":       {"export function windAt(", "export function seaHeight("},
+		"js/desktop/apps/sysworld-nature.js":           {"export function createNature(", "createSky(", "createLight(", "createPost(", "createTerrain(", "createSea(", "createPlants(", "createWater(", "post.setSun(", "post.setSky(", "post.grab.attach(", "terrain.setSea(", "dispose()"},
+		"js/desktop/apps/sysworld-nature-time.js":      {"export const GLIDE"},
+		"js/desktop/apps/sysworld-nature-weather.js":   {"export function createRain("},
+		"js/desktop/apps/sysworld-nature-markers.js":   {"export function createMarkers("},
+		"js/desktop/apps/sysworld-shots.js":            {"export const HOME", "export const INTRO", "export const TOUR", "export function keepAbove("},
 		"js/desktop/apps/sysworld-windows.js":          {"export function createWindows", "export function windowLighting", "export const WINDOW_MATERIAL", "onBeforeCompile", "customProgramCacheKey", "#define WIN_LEVEL ", "USE_INSTANCING", "vWinRoom=vec2(uv.x,1.0-uv.y)", "dispose()", "export const WINDOW_TONES", "export const WINDOW_ENV", "vec3 winTone(float h)"},
-		"js/desktop/apps/sysworld-cinema.js":           {"export function createCinema", "ShaderPass", "letterbox", "clamp(uv,0.0,1.0)", "dispose()"},
 		"js/desktop/apps/sysworld-audio.js":            {"export function createCityAmbience", "createConvolver", "clearTimeout(eventTimer)", "thunder(", "setMood(", "createDynamicsCompressor", "export const LIMITER", "createSoundSpace(", "zoneWeights(", "aurago.desktop.sysworld.volume", "createSoundBeds(", "createSoundMovers(", "createRoomTones(", "createSoundRecordings("},
 		"js/desktop/apps/sysworld-zones.js":            {"export function zoneWeights(", "export function surfaceAt(", "export function doorState(", "export const ROOMS", "export const SURFACE_KINDS", "export function createZoneTracker("},
 		"js/desktop/apps/sysworld-sound-space.js":      {"export function createSoundSpace(", "export function glassLaw(", "export const ROOM_SPACES", "createConvolver()"},
@@ -118,7 +122,7 @@ func TestDesktopSysWorldAppMarkers(t *testing.T) {
 		"css/desktop-app-sysworld.css":                 {"--sw-panel: var(--vd-theme-panel-bg", "prefers-reduced-motion", "@container", "pointer:coarse", "focus-visible", ".sysworld.sw-photo", ".sw-pin[data-pin=\"off\"]", ".sw-compass", ".sw-loading.sw-done", ".sw-map-board", ".sw-rail.sw-open", "data-mode=\"map\"", ".sw-scope-lens", ".sysworld.sw-scoping", ".sw-flight", ".sysworld.sw-flying", ".sw-flight-key"},
 		"js/desktop/apps/sysworld-furnishing.js":       {"export function furnishing()", "export function violations(", "export const SIZES", "export function furnishingPlaces(", "export function neonSigns()", "export const SURFACES", "export const NEAR"},
 		"js/desktop/apps/sysworld-parts.js":            {"export function createPartInstances("},
-		"js/desktop/apps/sysworld-harbour.js":          {"export function createHarbour(", "export function craftPoses(", "HEAVE*seaHeight("},
+		"js/desktop/apps/sysworld-harbour.js":          {"export function createHarbour(", "export function craftPoses(", "heave*seaHeight("},
 		"js/desktop/apps/sysworld-gulls.js":            {"export function createGulls(", "'wing_l'"},
 		"js/desktop/apps/sysworld-sealife.js":          {"export function createSealife(", "export function prepareModel(", "export function place(", "debug(o={})", "locate(kind,index=0)"},
 		"js/desktop/apps/sysworld-sealife-paths.js":    {"export const HABITATS", "export function seaRemap(", "export function leapPose(", "export function waterInView(", "export function blowPuff("},
@@ -126,6 +130,12 @@ func TestDesktopSysWorldAppMarkers(t *testing.T) {
 		"js/desktop/apps/sysworld-particles.js":        {"export function createParticles(", "export function steamVents()", "STEAM_MAX"},
 	} {
 		source := readDesktopAssetText(t, file)
+		if file == "js/desktop/apps/sysworld-hud.js" {
+			// The HUD is split by concern; its contract holds across the modules.
+			for _, part := range []string{"kit", "arrival", "map", "pins", "quiet", "overlays", "dock"} {
+				source += readDesktopAssetText(t, "js/desktop/apps/sysworld-hud-"+part+".js")
+			}
+		}
 		for _, want := range markers {
 			if !strings.Contains(source, want) {
 				t.Errorf("%s missing %q", file, want)
@@ -141,9 +151,10 @@ func TestDesktopSysWorldAppMarkers(t *testing.T) {
 	if strings.Contains(scene, "window.THREE") || strings.Contains(scene, "autoRotate") {
 		t.Fatal("City must isolate Three.js and never take over an idle camera")
 	}
-	atmosphere := readDesktopAssetText(t, "js/desktop/apps/sysworld-atmosphere.js")
-	if strings.Contains(atmosphere, "PlaneGeometry(150") {
-		t.Fatal("moon must be a sky-dome disc, not a billboard quad")
+	for _, gone := range []string{"EffectComposer", "UnrealBloomPass", "FogExp2", "RoomEnvironment", "ACESFilmic"} {
+		if strings.Contains(scene, gone) {
+			t.Errorf("City scene still uses the replaced pipeline: %q", gone)
+		}
 	}
 }
 

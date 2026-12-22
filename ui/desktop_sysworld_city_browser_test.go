@@ -191,7 +191,7 @@ func verifySystemWorldCity(t *testing.T, page *rod.Page, dir string) {
 		// The mix is measured on the master bus, so the numbers are the ones the
 		// speakers would receive. Each channel is muted in turn to see what the
 		// robot foley really contributes to the mix.
-		page.MustElement(`[data-sw-action="sound"]`).MustClick()
+		citySoundButton(page)
 		page.Timeout(10 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId)?.sound?.state==='running'`)
 		// The headless browser reports "prefers-reduced-motion: reduce" and would
 		// freeze the city. A frozen city has no footfalls, so the robot foley would
@@ -212,7 +212,7 @@ func verifySystemWorldCity(t *testing.T, page *rod.Page, dir string) {
             }`).Str()
 		}
 		setChannel := func(index int, value float64) {
-			page.MustEval(`()=>{const section=[...document.querySelectorAll('details.sw-world-section')].find(d=>d.querySelectorAll('input[type=range]').length===3);if(!section)throw Error('Audio section missing');window.cityAudioRanges=[...section.querySelectorAll('input[type=range]')];}`)
+			page.MustEval(`()=>{const ranges=[...document.querySelectorAll('.sw-mixer input[type=range]')];if(ranges.length!==4)throw Error('Audio mixer missing');window.cityAudioRanges=ranges.slice(1);}`)
 			page.MustEval(`()=>{const input=window.cityAudioRanges[` + fmt.Sprint(index) + `];input.value=String(` + fmt.Sprint(int(value*100)) + `);input.dispatchEvent(new Event('input'));}`)
 		}
 		t.Logf("overview all: %s", measure("overview-all"))
@@ -280,7 +280,7 @@ func verifySystemWorldCity(t *testing.T, page *rod.Page, dir string) {
                 }`)
 				page.MustEval(cityLabelsClear)
 				if size.w < 600 && theme == "standard" && density == "comfortable" {
-					page.MustEval(`()=>{const rail=document.querySelector('.sw-rail');if(rail.getBoundingClientRect().width>64)throw Error('Narrow rail must be an icon column');
+					page.MustEval(`()=>{const rail=document.querySelector('.sw-rail');if(!rail.hidden)throw Error('District list must start closed');
                         document.querySelector('.sw-rail-toggle').click();
                         if(!rail.classList.contains('sw-open')||rail.getBoundingClientRect().width<200||document.activeElement!==document.querySelector('.sw-search'))throw Error('District drawer did not open');
                         document.querySelector('[data-sw-district="agent"]').click();if(rail.classList.contains('sw-open'))throw Error('Choosing a district must close the drawer');}`)
@@ -331,7 +331,7 @@ func verifySystemWorldCity(t *testing.T, page *rod.Page, dir string) {
 	page.MustEval(`()=>{document.querySelector('[data-sw-mode="map"]').click();}`)
 	page.Timeout(20 * time.Second).MustWait(`()=>!SysWorldApp.inspect(cityId).raf`)
 	page.MustEval(`()=>{const m=document.querySelector('.sw-map');
-        if(m.hidden||m.querySelectorAll('.sw-map-block[data-state]').length!==7||m.querySelectorAll('.sw-map-street').length!==8||!m.querySelector('.sw-map-tram'))throw Error('Map plan incomplete');
+        if(m.hidden||m.querySelectorAll('.sw-map-block[data-state]').length!==7||m.querySelectorAll('.sw-map-street').length!==6||m.querySelectorAll('.sw-map-canal').length!==2||!m.querySelector('.sw-map-tram'))throw Error('Map plan incomplete');
         if(!/^translate\([-\d.]+ [-\d.]+\) rotate\([-\d.]+\)$/.test(m.querySelector('.sw-map-camera').getAttribute('transform')||''))throw Error('Map lacks the camera position');
         if(getComputedStyle(document.querySelector('.sw-world')).display!=='none')throw Error('Exploration control covers the map');}`)
 	page.MustScreenshot(filepath.Join(dir, "city-map.png"))
@@ -377,10 +377,10 @@ func verifySystemWorldCity(t *testing.T, page *rod.Page, dir string) {
 	time.Sleep(450 * time.Millisecond)
 	page.MustEval(`()=>{if(Math.abs(SysWorldApp.inspect(cityId).life.signals.find(s=>s.id==='operations').intensity-cityPulse)<.005)throw Error('Operation error does not pulse');}`)
 	page.MustScreenshot(filepath.Join(dir, "city-robots-alert.png"))
-	page.MustEval(`()=>{const weather=document.querySelectorAll('.sw-world select')[1];weather.value='rain';weather.dispatchEvent(new Event('change'));}`)
-	page.MustElement(`[data-sw-action="sound"]`).MustClick()
+	page.MustEval(`()=>{document.querySelector('input[data-world-weather][value=rain]').click();}`)
+	citySoundButton(page)
 	page.Timeout(10 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId).sound.state==='running'&&SysWorldApp.inspect(cityId).sound.rms>.0001`)
-	page.MustEval(`()=>{if(SysWorldApp.inspect(cityId).sound.effects.weather!=='rain')throw Error('Audio lost the environment selected before unmute');const weather=document.querySelectorAll('.sw-world select')[1];weather.value='clear';weather.dispatchEvent(new Event('change'));}`)
+	page.MustEval(`()=>{if(SysWorldApp.inspect(cityId).sound.effects.weather!=='rain')throw Error('Audio lost the environment selected before unmute');document.querySelector('input[data-world-weather][value=clear]').click();}`)
 	// The place-aware soundscape: limiter, zone weights, spaces and the moving sources all report, within the node budget.
 	page.Timeout(10 * time.Second).MustWait(`()=>typeof SysWorldApp.inspect(cityId).sound.soundscape.zones?.harbour==='number'`)
 	page.MustEval(`()=>{const s=SysWorldApp.inspect(cityId).sound;if(!s.limiter||s.limiter.trim<.5||typeof s.soundscape.zones?.harbour!=='number'||!s.soundscape.space||!s.soundscape.layers?.movers||!s.graph||s.graph.nodes>400)throw Error('Soundscape incomplete: '+JSON.stringify({limiter:s.limiter,zones:s.soundscape.zones,space:s.soundscape.space,graph:s.graph}));}`)
@@ -410,7 +410,7 @@ func verifySystemWorldCity(t *testing.T, page *rod.Page, dir string) {
 	page.MustEval(`()=>aurora.focusWindow(cityId)`)
 	page.Timeout(10 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId).sound.state==='running'`)
 	viewport(430, 932, 2, true)
-	page.MustEval(`()=>{const r=document.querySelector('.sysworld').getBoundingClientRect();for(const selector of ['.sw-volume','.sw-quality','[data-sw-action="sound"]']){const b=document.querySelector(selector).getBoundingClientRect();if(b.left<r.left||b.right>r.right||b.bottom>r.bottom||!document.querySelector(selector).contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)))throw Error('Sound control obscured: '+selector+' '+JSON.stringify({bounds:b,app:r,viewport:[innerWidth,innerHeight],touch:matchMedia('(pointer:coarse)').matches}));}}`)
+	page.MustEval(`()=>{const r=document.querySelector('.sysworld').getBoundingClientRect();for(const [opener,selector] of [['open-sound','.sw-volume'],['open-sound','[data-sw-action="sound"]'],['open-picture','.sw-quality']]){if(document.querySelector(selector).closest('.sw-pop').hidden)document.querySelector('[data-sw-action="'+opener+'"]').click();const b=document.querySelector(selector).getBoundingClientRect();if(b.left<r.left||b.right>r.right||b.bottom>r.bottom||!document.querySelector(selector).contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)))throw Error('Sound control obscured: '+selector+' '+JSON.stringify({bounds:b,app:r,viewport:[innerWidth,innerHeight],touch:matchMedia('(pointer:coarse)').matches}));}}`)
 	page.MustScreenshot(filepath.Join(dir, "city-touch-sound.png"))
 	viewport(1366, 768, 1, false)
 	page.MustEval(`()=>{if(SysWorldApp.inspect(cityId).sound.rms>.05)throw Error('Ambience too loud');document.querySelector('[data-sw-mode="map"]').click();}`)
@@ -422,7 +422,7 @@ func verifySystemWorldCity(t *testing.T, page *rod.Page, dir string) {
 	page.Timeout(10 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId).sound.state==='suspended'&&!SysWorldApp.inspect(cityId).raf`)
 	page.MustEval(`()=>aurora.focusWindow(cityId)`)
 	page.Timeout(10 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId).sound.state==='running'`)
-	page.MustElement(`[data-sw-action="sound"]`).MustClick()
+	citySoundButton(page)
 	page.Timeout(10 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId).sound.state==='suspended'`)
 	page.MustEval(`()=>{const v=SysWorldApp.inspect(cityId).sound.voice;if(v.state!=='idle'||v.pending||v.scheduled)throw Error('Inactive tower retains voice work')}`)
 	page.MustEval(`()=>{document.body.dataset.animations='false';}`)
@@ -498,4 +498,11 @@ func verifySystemWorldCity(t *testing.T, page *rod.Page, dir string) {
 	if errors := page.MustEval(`()=>JSON.stringify(cityErrors)`).Str(); errors != "[]" {
 		t.Fatal(errors)
 	}
+}
+
+// citySoundButton presses the mute button, opening the sound popover first. The press must be a
+// real click so the browser allows audio to start.
+func citySoundButton(page *rod.Page) {
+	page.MustEval(`()=>{if(document.querySelector('[data-sw-action="sound"]').closest('.sw-pop').hidden)document.querySelector('[data-sw-action="open-sound"]').click()}`)
+	page.MustElement(`[data-sw-action="sound"]`).MustClick()
 }

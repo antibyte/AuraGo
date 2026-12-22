@@ -71,10 +71,10 @@ func verifySystemWorldExpansion(t *testing.T, page *rod.Page, dir string) {
 		page.MustScreenshot(filepath.Join(dir, "world2-navigation-failure.png"))
 		t.Fatalf("cannot reach axis %d %.1f: %s", index, target, page.MustEval(`()=>JSON.stringify(SysWorldApp.inspect(cityId))`).Str())
 	}
-	page.MustEval(`()=>{document.querySelector('[data-sw-action="close"]').click();document.querySelector('.sw-world').open=true;const t=document.querySelectorAll('.sw-world select')[0];t.value='day';t.dispatchEvent(new Event('change'));}`)
+	page.MustEval(`()=>{document.querySelector('[data-sw-action="close"]').click();document.querySelector('.sw-world').open=true;document.querySelector('input[data-world-time][value=day]').click();}`)
 	time.Sleep(300 * time.Millisecond)
 	page.MustScreenshot(filepath.Join(dir, "world2-day.png"))
-	page.MustEval(`()=>{const t=document.querySelectorAll('.sw-world select')[0];t.value='night';t.dispatchEvent(new Event('change'));}`)
+	page.MustEval(`()=>{document.querySelector('input[data-world-time][value=night]').click();}`)
 	time.Sleep(300 * time.Millisecond)
 	page.MustScreenshot(filepath.Join(dir, "world2-night.png"))
 	for _, id := range []string{"agent", "memory", "missions"} {
@@ -234,7 +234,7 @@ func verifySystemWorldExpansion(t *testing.T, page *rod.Page, dir string) {
 	page.MustEval(`()=>{if(SysWorldApp.inspect(cityId).experience.ride!=='drone')throw Error('No drone ride');}`)
 	page.MustScreenshot(filepath.Join(dir, "world2-drone-tour.png"))
 	page.MustElement(".sw-interaction").MustClick()
-	page.MustEval(`()=>{if(SysWorldApp.inspect(cityId).experience.ride)throw Error('Tour cannot abort');document.querySelector('[data-sw-mode="orbit"]').click();document.querySelector('.sw-world').open=true;const w=document.querySelectorAll('.sw-world select')[1];w.value='rain';w.dispatchEvent(new Event('change'));}`)
+	page.MustEval(`()=>{if(SysWorldApp.inspect(cityId).experience.ride)throw Error('Tour cannot abort');document.querySelector('[data-sw-mode="orbit"]').click();document.querySelector('.sw-world').open=true;document.querySelector('input[data-world-weather][value=rain]').click();}`)
 	time.Sleep(500 * time.Millisecond)
 	page.MustScreenshot(filepath.Join(dir, "world2-rain.png"))
 	page.MustEval(`()=>{const s=document.querySelector('.sw-quality');s.value='low';s.dispatchEvent(new Event('change'));}`)
