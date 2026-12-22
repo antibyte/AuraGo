@@ -334,7 +334,7 @@
         section.addEventListener('click', e => {
             const pad = padOf(e);
             if (pad) { if (e.detail === 0) fire(pad); return; }
-            const chosen = e.target.closest('[data-stage-tab]')?.dataset.stageTab;
+            const chosen = e.target.closest('button[data-stage-tab]')?.dataset.stageTab; // the section itself carries the attribute too
             if (chosen) { tab = chosen; showTab(); return; }
             const action = e.target.closest('[data-stage]')?.dataset.stage;
             if (action) runAction(action);
