@@ -385,7 +385,13 @@ func (s *Service) publishPreparedArchive(ctx context.Context, root *os.Root, dst
 		}
 		if entry.directory {
 			rel, _ := filepath.Rel(s.Config().WorkspaceDir, entry.path)
-			if err := root.MkdirAll(rel, 0700); err != nil {
+			observed, err := s.observe(ctx, Mutation{Kind: MutationCreateDir, Path: filepath.ToSlash(rel)})
+			if err != nil {
+				return err
+			}
+			err = root.MkdirAll(rel, 0700)
+			observed()
+			if err != nil {
 				return err
 			}
 			continue

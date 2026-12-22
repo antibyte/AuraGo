@@ -225,11 +225,14 @@ func (s *Service) trashPaths(ctx context.Context, paths []string, restore bool, 
 		for index, move := range moves {
 			from := filepath.Join(root, filepath.FromSlash(move.From))
 			to := filepath.Join(root, filepath.FromSlash(move.Path))
-			var moveErr error
-			if identities[index] != nil {
-				moveErr = moveDesktopPathRootNoReplace(ctx, root, from, to, identities[index])
-			} else {
-				moveErr = moveDesktopPathRoot(ctx, root, from, to)
+			observed, moveErr := s.observe(ctx, Mutation{Kind: MutationMove, Path: move.From, NewPath: move.Path})
+			if moveErr == nil {
+				if identities[index] != nil {
+					moveErr = moveDesktopPathRootNoReplace(ctx, root, from, to, identities[index])
+				} else {
+					moveErr = moveDesktopPathRoot(ctx, root, from, to)
+				}
+				observed()
 			}
 			if moveErr != nil {
 				if errors.Is(moveErr, ErrFileUndoUncertain) {
@@ -278,7 +281,13 @@ func (s *Service) trashPaths(ctx context.Context, paths []string, restore bool, 
 	}
 	completed := make([]TrashMove, 0, len(moves))
 	for _, move := range moves {
-		if err := moveDesktopPathRoot(ctx, root, filepath.Join(root, filepath.FromSlash(move.From)), filepath.Join(root, filepath.FromSlash(move.Path))); err != nil {
+		observed, err := s.observe(ctx, Mutation{Kind: MutationMove, Path: move.From, NewPath: move.Path})
+		if err != nil {
+			return completed, err
+		}
+		err = moveDesktopPathRoot(ctx, root, filepath.Join(root, filepath.FromSlash(move.From)), filepath.Join(root, filepath.FromSlash(move.Path)))
+		observed()
+		if err != nil {
 			return completed, err
 		}
 		completed = append(completed, move)
@@ -343,6 +352,11 @@ func (s *Service) undoTrashReceiptLocked(ctx context.Context, token string, rece
 		return FileUndoMove{}, err
 	}
 	from, currentPath := receipt.from, receipt.path
+	observed, err := s.observe(ctx, Mutation{Kind: MutationMove, Path: receipt.path, NewPath: receipt.from})
+	if err != nil {
+		return FileUndoMove{}, err
+	}
+	defer observed()
 	err = moveDesktopPathRootNoReplace(ctx, root, current, target, receipt.identity)
 	if err != nil {
 		if desktopNoReplaceCollision(err) {

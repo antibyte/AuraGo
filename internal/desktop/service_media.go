@@ -139,10 +139,15 @@ func (s *Service) WriteStorymakerVideo(ctx context.Context, slug string, r io.Re
 	if err != nil {
 		return "", err
 	}
+	desktopPath := "Videos/" + storymakerVideoFolder + "/" + name
+	observed, err := s.observe(ctx, Mutation{Kind: MutationWrite, Path: desktopPath, Media: true})
+	if err != nil {
+		return "", err
+	}
+	defer observed()
 	if err := fileutil.RenameRootContext(ctx, root, temp, filepath.Join(storymakerVideoFolder, name)); err != nil {
 		return "", fmt.Errorf("publish the library copy: %w", err)
 	}
-	desktopPath := "Videos/" + storymakerVideoFolder + "/" + name
 	s.invalidateListCache()
 	_ = s.Audit(ctx, "write_file", desktopPath, map[string]interface{}{"bytes": n}, source)
 	return desktopPath, nil

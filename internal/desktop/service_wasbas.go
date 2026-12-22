@@ -121,7 +121,13 @@ func (s *Service) prepareWasBasApp(ctx context.Context, app AppManifest, revisio
 	defer root.Close()
 	// Keep mutable files, SQLite databases and SaveData outside the signed package.
 	for _, rel := range []string{WasBasDataDir, WasBasDataDir + "/" + app.ID} {
-		if err := root.Mkdir(rel, 0700); err != nil && !os.IsExist(err) {
+		observed, err := s.observe(ctx, Mutation{Kind: MutationCreateDir, Path: rel})
+		if err != nil {
+			return err
+		}
+		err = root.Mkdir(rel, 0700)
+		observed()
+		if err != nil && !os.IsExist(err) {
 			return err
 		}
 		if st, err := root.Lstat(rel); err != nil || !st.IsDir() {

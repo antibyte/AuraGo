@@ -125,6 +125,11 @@ func (s *Service) InstallPet(ctx context.Context, id string, files map[string][]
 			return err
 		}
 	}
+	observed, err := s.observe(ctx, Mutation{Kind: MutationReplace, Path: petsDirName + "/" + id})
+	if err != nil {
+		return err
+	}
+	defer observed()
 	petRoot, err := openPetWriteDirectory(workspace, petsDirName+"/"+id)
 	if err != nil {
 		return fmt.Errorf("open pet directory: %w", err)
@@ -194,7 +199,13 @@ func (s *Service) DeletePet(ctx context.Context, id string) error {
 		}
 		return fmt.Errorf("stat pet directory: %w", err)
 	}
-	if err := os.RemoveAll(petDir); err != nil {
+	observed, err := s.observe(ctx, Mutation{Kind: MutationDelete, Path: petsDirName + "/" + id})
+	if err != nil {
+		return err
+	}
+	err = os.RemoveAll(petDir)
+	observed()
+	if err != nil {
 		return fmt.Errorf("remove pet directory: %w", err)
 	}
 

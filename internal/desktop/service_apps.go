@@ -129,6 +129,11 @@ func (s *Service) installApp(ctx context.Context, manifest AppManifest, files ma
 
 	desktopMutationMu.Lock()
 	defer desktopMutationMu.Unlock()
+	observed, err := s.observe(ctx, Mutation{Kind: MutationReplace, Path: s.relativePath(appDir)})
+	if err != nil {
+		return err
+	}
+	defer observed()
 	if err := os.MkdirAll(appsDir, 0o700); err != nil {
 		return fmt.Errorf("create desktop apps directory: %w", err)
 	}
@@ -252,6 +257,11 @@ func (s *Service) DeleteApp(ctx context.Context, id, source string) error {
 	if err != nil {
 		return err
 	}
+	observed, err := s.observe(ctx, Mutation{Kind: MutationDelete, Path: s.relativePath(appDir)})
+	if err != nil {
+		return err
+	}
+	defer observed()
 	stagedDir := appDir + ".delete-" + time.Now().UTC().Format("20060102150405.000000000")
 	appDirStaged := false
 	if _, err := os.Stat(appDir); err == nil {

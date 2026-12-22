@@ -211,6 +211,11 @@ func (s *Service) MovePathWithReceipt(ctx context.Context, oldPath, newPath, sou
 			}
 		}()
 	}
+	observed, err := s.observe(ctx, Mutation{Kind: MutationMove, Path: fromRel, NewPath: toRel})
+	if err != nil {
+		return "", "", err
+	}
+	defer observed()
 	if receiptEligible {
 		err = moveDesktopPathRootNoReplace(ctx, rootAbs, from, to, identity)
 	} else if freeDestination && sourceInfo.Mode()&os.ModeSymlink != 0 {
@@ -311,6 +316,11 @@ func (s *Service) undoWorkspaceReceiptLocked(ctx context.Context, token string, 
 	if err != nil {
 		return FileUndoMove{}, err
 	}
+	observed, err := s.observe(ctx, Mutation{Kind: MutationMove, Path: receipt.path, NewPath: receipt.from})
+	if err != nil {
+		return FileUndoMove{}, err
+	}
+	defer observed()
 	err = moveDesktopPathRootNoReplace(ctx, root, current, target, receipt.identity)
 	from, currentPath := receipt.from, receipt.path
 	if err != nil {

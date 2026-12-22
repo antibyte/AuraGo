@@ -47,6 +47,11 @@ func (s *Service) CreateStorageDirectory(ctx context.Context, rawPath string) er
 		return err
 	}
 	defer root.Close()
+	observed, err := s.observe(ctx, Mutation{Kind: MutationCreateDir, Path: filepath.ToSlash(rel)})
+	if err != nil {
+		return err
+	}
+	defer observed()
 	if err = fileutil.PublishContext(ctx, func() error { return root.Mkdir(rel, 0700) }); err != nil {
 		return fmt.Errorf("create storage directory: %w", err)
 	}
@@ -159,6 +164,11 @@ func (s *Service) RemoveStorageSource(ctx context.Context, rawPath, version stri
 			return fmt.Errorf("storage source changed")
 		}
 	}
+	observed, err := s.observe(ctx, Mutation{Kind: MutationDelete, Path: filepath.ToSlash(rel)})
+	if err != nil {
+		return err
+	}
+	defer observed()
 	if err = fileutil.PublishContext(ctx, func() error { return root.Remove(rel) }); err != nil {
 		return fmt.Errorf("remove copied source: %w", err)
 	}
