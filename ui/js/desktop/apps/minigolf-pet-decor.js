@@ -40,8 +40,8 @@ const MAX_SPOTS = 3;
 // How far the camera may be from a mascot before it leaves the screen, and when it
 // reacts to the ball.
 const VISIBLE_RANGE = 70, GREET_RANGE = 7, CHEER_RANGE = 3.5;
-// A mascot in the sightline keeps this much opacity; the reactions to a finished shot last this long (s).
-const FADED = .2, LANE_SIGHT = 6, REACT_TIME = 2.2, HOP_HEIGHT = .75;
+// A mascot in the sightline within this distance of the ball leaves the picture; the reactions to a finished shot last this long (s).
+const LANE_SIGHT = 6, REACT_TIME = 2.2, HOP_HEIGHT = .75;
 
 // Every route of the course: the main path and its branches.
 function routeLines(course) {
@@ -321,12 +321,14 @@ export function createPetDecor(options = {}) {
             const point = aimPoints[Math.floor((aimPoints.length - 1) * i / 6)];
             blocked = hides(actor, eye, sight.set(point[0], point[1], point[2]));
         }
-        const goal = blocked ? FADED : 1;
+        const goal = blocked ? 0 : 1;
         if (actor.opacity === goal) { actor.fresh = false; return; }
         actor.opacity = isReduced || actor.fresh ? goal : actor.opacity + (goal - actor.opacity) * (1 - Math.exp(-9 * dt));
         if (Math.abs(actor.opacity - goal) < .01) actor.opacity = goal;
         actor.fresh = false;
         const faded = actor.opacity < 1;
+        // A half-transparent figure reads as a smudge, so it goes completely, shadow included.
+        actor.model.visible = actor.opacity > 0;
         for (const material of actor.materials) {
             if (material.transparent !== faded) { material.transparent = faded; material.needsUpdate = true; }
             material.opacity = actor.opacity;
