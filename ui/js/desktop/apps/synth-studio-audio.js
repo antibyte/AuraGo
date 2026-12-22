@@ -27,6 +27,7 @@
     voiceReleaseSeconds,
     makeMix,
     createTrackBus,
+    createLevelTap,
     updateTrackBus,
     updateTrackParameter,
     scheduleMetronome,
@@ -422,6 +423,8 @@
     let playGeneration = 0;
     let retireBuses = false;
     let volume = 1, analyser=null, meterSamples=null, spectrumSamples=null;
+    let masterTap = null;
+    const SILENCE = Object.freeze({ level: 0, peak: 0, left: 0, right: 0 }), trackOut = { level: 0, peak: 0, left: 0, right: 0 };
     const manual=new Set();
     const voices = new Set();
     const liveStates = new Map();
@@ -448,6 +451,8 @@
       }
       // Room for a loud mix: with the default ceiling of -30 dB every bass band would sit at the top.
       if (analyser) { analyser.minDecibels = -84; analyser.maxDecibels = -4; }
+      // After the limiter, beside the output: the stereo meter of the console and the mixer.
+      if (mix.output) masterTap = createLevelTap?.(context, mix.output);
       return context;
     }
 
@@ -475,11 +480,29 @@
     function busFor(track) {
       let bus = buses.get(track.id);
       if (!bus) {
-        bus = createTrackBus(ensureContext(), mix, track);
+        bus = liveBus(ensureContext(), track);
         buses.set(track.id, bus);
       }
       return bus;
     }
+
+    // A live bus with its level tap behind the fader; the tap is disconnected with the bus's other parts.
+    function liveBus(ctx, track) {
+      const bus = createTrackBus(ctx, mix, track);
+      bus.tap = createLevelTap?.(ctx, bus.gain);
+      return bus;
+    }
+
+    // Meters: { level, peak, left, right } after the fader and pan, zero while silent, reused by the next call.
+    function trackLevel(trackId) {
+      const playing = buses.get(trackId)?.tap?.read(), oneShot = bufferBuses.get(trackId)?.bus.tap?.read();
+      if (!oneShot) return playing || SILENCE;
+      if (!playing) return oneShot;
+      for (const key of Object.keys(trackOut)) trackOut[key] = Math.max(playing[key], oneShot[key]);
+      return trackOut;
+    }
+
+    function stereo() { return masterTap?.read() || SILENCE; }
 
     function updateTracks(project, smooth = true) {
       const info = normalizeProject(project, true);
@@ -964,7 +987,7 @@
       let entry = bufferBuses.get(track.id);
       if (entry && entry.ctx !== ctx) { releaseBufferBus(entry.bus); entry = null; }
       if (!entry) {
-        entry = { bus: createTrackBus(ctx, mix, track), ctx };
+        entry = { bus: liveBus(ctx, track), ctx };
         bufferBuses.set(track.id, entry);
       } else {
         updateTrackBus(entry.bus, track);
@@ -1047,6 +1070,7 @@
         const ctx = context;
         context = null;
         mix = null;
+        masterTap = null;
         try { ctx.close(); } catch (_) {}
       }
     }
@@ -1097,7 +1121,7 @@
       return mix.masterStrip.perform ? mix.masterStrip.perform(kind, secondsPerBeat) : false;
     }
 
-    return { unlock, play, stop, currentTick, meter, spectrum, waveform, performance, setManual, setAutomation, running:()=>!!playback, elapsed:()=>playback?Math.max(0,context.currentTime-playback.transportStart):0, setStopAfter:seconds=>playback?.stopAfter(seconds), clock:()=>ensureContext().currentTime, scheduleNote, noteOn, playBuffer, addController, panic, setVolume, updateTracks, queueProject, pendingChange, dispose };
+    return { unlock, play, stop, currentTick, meter, stereo, trackLevel, spectrum, waveform, performance, setManual, setAutomation, running:()=>!!playback, elapsed:()=>playback?Math.max(0,context.currentTime-playback.transportStart):0, setStopAfter:seconds=>playback?.stopAfter(seconds), clock:()=>ensureContext().currentTime, scheduleNote, noteOn, playBuffer, addController, panic, setVolume, updateTracks, queueProject, pendingChange, dispose };
   }
 
   function checkRenderBudget(info, events, startTick, endTick, durationSeconds, secPerTick, seedEvents = events) {
