@@ -532,8 +532,12 @@
         mat.onBeforeCompile = shader => {
             shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float aFr; varying float vFr;')
                 .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFr = aFr;');
+            /* broad tongues, ripples and single grains: the change reads as drifted sand, gravel or snow. A
+               negative aFr takes the complementary noise, so the two fringes of a border fit like puzzle pieces. */
             shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFr;')
-                .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (vFr * 1.15 < agN(vAgW.xz * 2.1) * .62 + agN(vAgW.xz * 6.3 + 4.) * .38) discard;');
+                .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  {\n' +
+                    '  float frN = agN(vAgW.xz * .55 + 9.) * .42 + agN(vAgW.xz * 2.1) * .36 + agN(vAgW.xz * 6.3 + 4.) * .22;\n' +
+                    '  frN = clamp((frN - .5) * 1.9 + .5, .02, .98);\n  if (abs(vFr) < (vFr < 0. ? 1. - frN : frN)) discard;\n  }');
         };
     }
 
@@ -599,24 +603,40 @@
             roadCoords(b, i, k, f);
             return i;
         };
-        const emitFringe = (b, k, cs, wRing, wCol) => {
+        /* `right` mirrors the winding like the base quads, so both halves face up */
+        const emitFringe = (b, k, cs, wRing, wCol, right, flip) => {
             b.fr = b.fr || [];
             for (let c = 0; c < 2; c++) {
                 const ids = [[k, cs[c], wRing[0] * wCol[c]], [k + 1, cs[c], wRing[1] * wCol[c]], [k + 1, cs[c + 1], wRing[1] * wCol[c + 1]], [k, cs[c + 1], wRing[0] * wCol[c + 1]]].map(v => {
-                    const i = emit(b, v[0], v[1]); b.fr[i] = v[2]; return i;
+                    const i = emit(b, v[0], v[1]); b.fr[i] = flip ? -v[2] : v[2]; return i;
                 });
-                quad(b, ids[0], ids[1], ids[2], ids[3]);
+                if (right) quad(b, ids[0], ids[3], ids[2], ids[1]); else quad(b, ids[0], ids[1], ids[2], ids[3]);
             }
         };
+        const FRINGE_SEGS = 3;
         for (let k = 0; k < Nn; k++) {
             const mid = (R.s[k] + R.s[k + 1]) / 2;
             for (let h = -1; h <= 1; h += 2) {
                 const type = AD.surfaceAt(track, mid, h).type, b = g(type);
                 const cs = h > 0 ? [2, 3, 4] : [2, 1, 0];
                 const across = AD.surfaceAt(track, mid, -h).type, prevT = typeAt(k - 1, h), nextT = typeAt(k + 1, h);
-                if (across !== type) emitFringe(fb(across), k, cs, [1, 1], [1, 0.45, 0]);
-                if (prevT !== type && k > 0) emitFringe(fb(prevT), k, cs, [1, 0], [1, 1, 1]);
-                if (nextT !== type && k < Nn - 1) emitFringe(fb(nextT), k, cs, [0, 1], [1, 1, 1]);
+                /* across the road: fades in over its first and out over its last segment */
+                if (across !== type) {
+                    const opens = k > 0 && prevT === type && typeAt(k - 1, -h) === type;
+                    const closes = k < Nn - 1 && nextT === type && typeAt(k + 1, -h) === type;
+                    emitFringe(fb(across), k, cs, [opens ? 0 : 0.5, closes ? 0 : 0.5], [1, 0.3, 0], h > 0, across > type);
+                }
+                /* along the road: the neighbouring surface trails a few segments into this one */
+                for (const dir of [-1, 1]) for (let d = 0; d < FRINGE_SEGS; d++) {
+                    const at = k + dir * (d + 1);
+                    if (at < 0 || at >= Nn) break;
+                    const other = typeAt(at, h);
+                    if (other === type) continue;
+                    /* both sides of a border meet at one half */
+                    const near = 0.5 * (1 - d / FRINGE_SEGS), far = 0.5 * (1 - (d + 1) / FRINGE_SEGS);
+                    emitFringe(fb(other), k, cs, dir < 0 ? [near, far] : [far, near], [1, 1, 1], h > 0, other > type);
+                    break;
+                }
                 for (let c = 0; c < 2; c++) {
                     const a = emit(b, k, cs[c]), bb = emit(b, k + 1, cs[c]), cc = emit(b, k + 1, cs[c + 1]), d = emit(b, k, cs[c + 1]);
                     if (h > 0) quad(b, a, d, cc, bb); else quad(b, a, bb, cc, d);
@@ -630,6 +650,23 @@
         const reflections = { enabled: !!q?.clearcoat };
         const rich = !!(q && q.casters >= 2), ready = [];
         const texByKind = {};
+        /* Drifting cloud shadows do not stop at the road edge (high and ultra, day skies only). */
+        const clouded = (mat, worldVar, declare) => {
+            if (!rich || look.night || !AD.atmos) return;
+            const own = Object.prototype.hasOwnProperty.call(mat, 'customProgramCacheKey');
+            const prev = mat.onBeforeCompile, prevKey = own ? mat.customProgramCacheKey : null;
+            const prevText = own ? '' : String(prev);
+            mat.onBeforeCompile = (shader, renderer) => {
+                if (prev) prev.call(mat, shader, renderer);
+                if (declare) {
+                    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 ' + worldVar + ';')
+                        .replace('#include <project_vertex>', '#include <project_vertex>\n' + worldVar + ' = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+                    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 ' + worldVar + ';');
+                }
+                AD.atmos.shadow(T, shader, worldVar);
+            };
+            mat.customProgramCacheKey = () => (prevKey ? prevKey.call(mat) : prevText) + '|cloud';
+        };
         const surfaceMesh = (type, fringe, bg) => {
             const kind = WET_MAT[type] ? type : 'asphalt';
             if (!texByKind[kind]) {
@@ -651,6 +688,7 @@
             ready.push(det.ready());
             wetRoad.patch(mat, kind);
             if (fringe) { const k0 = mat.customProgramCacheKey; mat.customProgramCacheKey = () => k0.call(mat) + '|fringe'; }
+            clouded(mat, 'vAgW');
             const geo = makeGeo(T, { pos: bg.pos, col: bg.col, uv: bg.uv, idx: bg.idx, normals: true });
             geo.setAttribute('aRd', new T.BufferAttribute(Float32Array.from(bg.rd.flat()), 3));
             geo.setAttribute('aRn', new T.BufferAttribute(Float32Array.from(bg.rn.flat()), 2));
@@ -734,6 +772,7 @@
                 };
                 km.customProgramCacheKey = () => 'agdrift-kerb-night';
             }
+            clouded(km, 'vKbW', true);
             const kmesh = new T.Mesh(kg, km);
             kmesh.receiveShadow = true; kmesh.name = 'kerbs';
             group.add(kmesh);
@@ -770,6 +809,7 @@
             shoulderMat = own(AD.groundMaterial(T, biomeId, look, q));
             const sm = shoulderMat.mat;
             sm.polygonOffset = false; /* the strip lies above the terrain; the same material means no seam */
+            clouded(sm, 'vAgW');
             ready.push(shoulderMat.ready());
             const smesh = new T.Mesh(sg, sm);
             smesh.receiveShadow = true; smesh.name = 'shoulder';
