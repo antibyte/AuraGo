@@ -141,6 +141,7 @@
                 '/js/desktop/apps/aura-drift-celebrate.js',
                 '/js/desktop/apps/aura-drift-garage.js',
                 '/js/desktop/apps/aura-drift-render3d.js',
+                '/js/desktop/apps/aura-drift-pictures.js',
                 '/js/desktop/apps/aura-drift-hud.js',
                 '/js/desktop/apps/aura-drift-hud-fx.js',
                 '/js/desktop/apps/aura-drift-hud-widgets.js',

@@ -38,6 +38,7 @@
         ['aura-drift-flames.js', 'flamesReady'],
         ['aura-drift-celebrate.js', 'celebrateReady'],
         ['aura-drift-garage.js', 'createGarage'],
+        ['aura-drift-pictures.js', 'driverPicture'],
         ['aura-drift-hud.js', 'createHud'],
         ['aura-drift-space.js', 'spaceReady'],
         ['aura-drift-audio.js', 'createAudio'],

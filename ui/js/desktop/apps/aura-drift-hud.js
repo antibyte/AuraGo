@@ -52,6 +52,8 @@
             fs2(v) { return Math.max(v, (X.compact ? 11 : 14) / X.k); }
         };
         const gfx = AD.createHudGfx(X);
+        let disposed = false;
+        AD.acquirePictures();
         const instrument = AD.createHudInstrument(X, gfx);
         const driftArc = AD.createHudDriftArc(X, gfx);
         const popups = AD.createHudPopups(X, gfx);
@@ -162,6 +164,7 @@
             return car.driver.name.split(/\s+/).map(w => w.charAt(0)).join('').slice(0, 3).toUpperCase();
         }
         function weaponName(id) { return tr('weapon.' + id + '.name', null, kit.humanise(id)); }
+        const drawWeapon = AD.createHudWeaponSlot(X, gfx, { tr: tr, weaponName: weaponName, hints: hints, hintUntil: WEAPON_HINT_UNTIL });
         function clockText(sec) {
             sec = Math.max(0, Math.ceil(sec - 1e-6));
             return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
@@ -252,7 +255,7 @@
                     gapColour = diff > 0 ? '#ffb1a8' : '#a9dcff';
                 }
                 rows.push({
-                    car: e, pos: i + 1, name: car.driver || e.driver || !me ? nameOf(race, e.index) : nameOf(race, 0), gap: gap, gapColour: gapColour, colour: e.v.car.colour,
+                    car: e, driverId: me || !e.driver ? null : e.driver.id, pos: i + 1, name: car.driver || e.driver || !me ? nameOf(race, e.index) : nameOf(race, 0), gap: gap, gapColour: gapColour, colour: e.v.car.colour,
                     me: me, out: out, finished: e.finished, bomb: !!(race.bomb && race.bomb.holder === e.index && !e.finished), next: race.nextOut === e.index && !out
                 });
             }
@@ -407,83 +410,6 @@
                     }
                     c.restore();
                     y += ph + 8;
-                }
-            }
-            return y;
-        }
-
-        /* ---- weapon slot (only while something is held or rolling) ------------------------------- */
-        function drawWeapon(race, car, g) {
-            if (!race.weapons) return g.top;
-            const def = car.weapon ? AD.WEAPONS[car.weapon] : null;
-            if (!def) return g.top;
-            const w = 236, h = 70, x = g.xr - w, y = g.top - 16 - h;
-            const rolling = car.weaponLock > 0;
-            const ready = !rolling && car.cooldown <= 0.001 && (car.ammo > 0 || car.fuel > 0);
-            const col = def.colour;
-            const pulse = slotPulse > 0 && !X.reduced ? 1 + slotPulse * 0.08 : 1;
-            c.save();
-            c.translate(x + w / 2, y + h / 2); c.scale(pulse, pulse); c.translate(-(x + w / 2), -(y + h / 2));
-            gfx.plate(c, x, y, w, h, { skew: 12, accent: col, edge: ready ? col : undefined, glow: ready ? col + '55' : undefined });
-            const cx = x + 50, cy = y + h / 2, gs = 54;
-            if (rolling) {
-                const ids = AD.WEAPON_IDS, n = ids.length, fi = Math.max(0, ids.indexOf(car.weapon));
-                const p = clamp(1 - car.weaponLock / 1.1, 0, 1);
-                const q = fi - Math.pow(1 - p, 2.2) * 16, sp = gs * 0.95;
-                c.save(); c.beginPath(); c.rect(x + 18, y + 4, 66, h - 8); c.clip();
-                const base = Math.floor(q);
-                for (let j = base - 1; j <= base + 2; j++) {
-                    const off = (j - q) * sp;
-                    c.globalAlpha = clamp(1 - Math.abs(off) / (sp * 0.95), 0, 1);
-                    AD.drawWeaponGlyph(c, ids[((j % n) + n) % n], cx, cy + off, gs, X.dpr * X.k);
-                }
-                c.restore(); c.globalAlpha = 1;
-            } else {
-                const frac = def.cooldown > 0 ? clamp(1 - car.cooldown / def.cooldown, 0, 1) : 1, rr = 31;
-                c.beginPath(); c.arc(cx, cy, rr, 0, kit.TAU); c.lineWidth = 3.5; c.strokeStyle = 'rgba(255,255,255,0.16)'; c.stroke();
-                c.beginPath(); c.arc(cx, cy, rr, -Math.PI / 2, -Math.PI / 2 + kit.TAU * frac);
-                c.lineWidth = 3.5; c.strokeStyle = frac >= 1 ? col : 'rgba(255,255,255,0.85)'; c.stroke();
-                c.globalAlpha = frac >= 1 ? 1 : 0.55;
-                AD.drawWeaponGlyph(c, def.id, cx, cy, gs, X.dpr * X.k);
-                c.globalAlpha = 1;
-                const tx = x + 92;
-                gfx.put(c, gfx.label(weaponName(def.id), X.fs(22), '#ffffff', { caps: true, spacing: 0.8, sw: 3.5 }), tx, y + 31, 'left');
-                const n = Math.min(8, def.ammo);
-                if (def.ammo > 1) {
-                    for (let i = 0; i < n; i++) {
-                        kit.para(c, tx + i * 14, y + 42, 9, 11, 3);
-                        c.fillStyle = i < car.ammo ? col : 'rgba(255,255,255,0.2)'; c.fill();
-                    }
-                } else if (car.fuel > 0) {
-                    c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(tx, y + 44, 120, 7);
-                    c.fillStyle = col; c.fillRect(tx, y + 44, 120 * clamp(car.fuel / 2.5, 0, 1), 7);
-                } else if (ready && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) && hints.weapons <= WEAPON_HINT_UNTIL) {
-                    gfx.plate(c, tx, y + 38, 74, 22, { skew: 6, edge: col, fill: 'rgba(255,255,255,0.1)' });
-                    gfx.put(c, gfx.label('SPACE', X.fs(14), '#ffffff', { caps: true, spacing: 1.5, sw: 2, font: 't', italic: false, weight: 800 }), tx + 40, y + 54, 'center');
-                }
-            }
-            c.restore();
-            if (!rolling && hintTimer > 0 && car.weapon === hintWeapon && hints.weapons <= WEAPON_HINT_UNTIL + 1) {
-                const hintText = tr('weapon.' + def.id + '.hint', null, '');
-                if (hintText) {
-                    c.save(); c.globalAlpha = clamp(hintTimer / 0.4, 0, 1);
-                    /* Left of the weapon card, on its own dark plate, at most two lines. */
-                    const fz = Math.max(X.fs(15), 13.5 / X.k), mk = t => gfx.label(t, fz, '#f1f6ff', { font: 't', italic: false, weight: 600, sw: 3 });
-                    const words = String(hintText).split(/\s+/), lines = [], maxW = Math.min(330, Math.max(160, x - 60));
-                    let cur = '';
-                    for (const wd of words) {
-                        const tryLine = cur ? cur + ' ' + wd : wd;
-                        if (cur && mk(tryLine).tw > maxW && lines.length < 1) { lines.push(cur); cur = wd; } else cur = tryLine;
-                    }
-                    lines.push(cur);
-                    let labs = lines.map(mk);
-                    const shrink = Math.min(1, maxW / Math.max(...labs.map(l => l.tw)));
-                    if (shrink < 1) labs = lines.map(t => gfx.label(t, Math.max(13.5 / X.k, fz * shrink), '#f1f6ff', { font: 't', italic: false, weight: 600, sw: 3 }));
-                    const tw = Math.max(...labs.map(l => l.tw)), lh = fz * 1.25, ph = lines.length * lh + 14, pw = tw + 28;
-                    const px = x - 14 - pw, py = y + h / 2 - ph / 2;
-                    gfx.plate(c, px, py, pw, ph, { skew: 6, edge: col, fill: 'rgba(7,11,19,0.82)' });
-                    labs.forEach((l, i) => gfx.put(c, l, px + 16, py + 7 + lh * (i + 0.78), 'left'));
-                    c.restore();
                 }
             }
             return y;
@@ -767,6 +693,7 @@
             if (car.weapon && (car.weaponLock || 0) <= 0 && (car.weapon !== lastWeaponId || lastWeaponLock > 0)) {
                 hintWeapon = car.weapon;
                 hintTimer = 2.8;
+                slotPulse = 1;
             }
             lastWeaponId = car.weapon || null;
             lastWeaponLock = car.weaponLock || 0;
@@ -821,7 +748,7 @@
             }
             /* bottom right: instrument, weapon, style */
             const g = instrument.draw(race, car, dt);
-            const slotTop = drawWeapon(race, car, g);
+            const slotTop = drawWeapon(race, car, g, slotPulse, hintTimer, hintWeapon);
             if (mode !== 'drift_attack') drawStyle(race, car, slotTop);
             /* drift charge under the car, and the hint for the first races */
             if (race.state === 'running' && !v.out) {
@@ -986,12 +913,14 @@
         function radio(msg) {
             if (!msg || !msg.text) return;
             const d = AD.DRIVERS.find(e => e.id === msg.driverId) || null;
+            /* Hit or passed: the driver is cross. */
+            const kind = String(msg.key || '').split('.').pop(), mood = kind === 'hit' || kind === 'passed' ? 'mad' : '';
             const size = X.fs2(13.5);
             c.font = '600 ' + size + 'px ' + kit.TEXT;
             const lines = kit.wrap(c, msg.text, 276, 3);
             const item = {
                 driverId: msg.driverId || 'marshal', name: d ? d.name : (msg.name || ''), lines: lines, age: 0, size: size,
-                life: 4.2, accent: d ? d.portrait.helmet : '#facc15'
+                life: 4.2, accent: AD.driverColour(msg.driverId || 'marshal'), mood: mood
             };
             if (comms && comms.age < comms.life - 0.5) { queue.length = 0; queue.push(item); } else { comms = item; }
         }
@@ -1008,6 +937,8 @@
             render: render,
             dispose() {
                 popups.clear(); queue.length = 0; comms = null; animalWarn.length = 0; gfx.reset();
+                if (!disposed) AD.releasePictures();
+                disposed = true;
                 delta = newDelta();
                 curRace = null;
             }

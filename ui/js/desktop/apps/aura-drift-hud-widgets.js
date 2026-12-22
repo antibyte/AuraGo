@@ -431,12 +431,12 @@
     /* ---- standings panel (cached; redrawn only when its content changes) --------------------------- */
     AD.createHudStandings = function (X, gfx) {
         const kit = AD.hudKit;
-        const RW = 262, RH = 29;
+        const RW = 274, RH = 29, NAME_X = 66, NAME_W = 136;
         let panel = null, panelKey = '', vis = new Map(), fullT = 0;
         return {
             reset() { panel = null; panelKey = ''; vis.clear(); fullT = 0; },
             showAll(t) { fullT = Math.max(fullT, t); },
-            /* rows: [{ car, pos, name, gap, me, out, finished, bomb, next }] */
+            /* rows: [{ car, driverId, pos, name, gap, me, out, finished, bomb, next }] */
             draw(race, car, rows, dt, x, y, forceAll) {
                 if (rows.length < 2) return y;
                 fullT = Math.max(0, fullT - dt);
@@ -455,7 +455,7 @@
                     key += r.pos + r.name + r.gap + (r.me ? 'm' : '') + (r.out ? 'o' : '') + (r.finished ? 'f' : '') + (r.bomb ? 'b' : '') + (r.next ? 'n' : '') + Math.round(v * 12) + '|';
                 }
                 const blink = Math.floor(X.time * 5) % 2;
-                key += blink + '|' + X.fontEpoch;
+                key += blink + '|' + X.fontEpoch + '|' + AD.pictureEpoch;
                 const H = Math.ceil(total * RH) + 4;
                 if (key !== panelKey || !panel) {
                     panelKey = key;
@@ -477,13 +477,15 @@
                         g.fillStyle = r.me ? 'rgba(255,90,78,0.34)' : 'rgba(8,12,20,0.72)'; g.fill();
                         g.lineWidth = r.me ? 1.6 : 1; g.strokeStyle = r.me ? RED : 'rgba(255,255,255,0.12)'; g.stroke();
                         if (r.next) { kit.para(g, 6, oy, RW, h, 8); g.lineWidth = 2; g.strokeStyle = blink || X.reduced ? RED : '#ffffff'; g.stroke(); }
-                        kit.para(g, 38, oy + 3, 5, h - 6, 2); g.fillStyle = r.colour; g.fill();
+                        /* Rivals show their face, the player's row the colour of the own car. */
+                        if (r.driverId) AD.drawPortrait(g, r.driverId, 39, oy + (h - 23) / 2, 23, s, '', true);
+                        else { kit.para(g, 48, oy + 3, 5, h - 6, 2); g.fillStyle = r.colour; g.fill(); }
                         const bl = oy + h * 0.5 + size * 0.33;
                         gfx.put(g, gfx.label(String(r.pos), size, r.me ? '#ffffff' : ICE, { sw: 2 }), 26, bl, 'center');
                         let nm = gfx.label(r.name, size, r.me ? '#ffffff' : '#e8f0fb', { caps: true, spacing: 0.4, sw: 2 });
-                        if (nm.tw > 138) nm = gfx.label(r.name, size * 138 / nm.tw, r.me ? '#ffffff' : '#e8f0fb', { caps: true, spacing: 0.4, sw: 2 });
-                        gfx.put(g, nm, 52, bl, 'left');
-                        if (r.out) { g.fillStyle = '#ff6b6b'; g.fillRect(52, oy + h * 0.55, Math.min(138, nm.tw), 2); }
+                        if (nm.tw > NAME_W) nm = gfx.label(r.name, size * NAME_W / nm.tw, r.me ? '#ffffff' : '#e8f0fb', { caps: true, spacing: 0.4, sw: 2 });
+                        gfx.put(g, nm, NAME_X, bl, 'left');
+                        if (r.out) { g.fillStyle = '#ff6b6b'; g.fillRect(NAME_X, oy + h * 0.55, Math.min(NAME_W, nm.tw), 2); }
                         if (r.finished) kit.flag(g, RW - 6, oy + h / 2, 7);
                         else if (r.bomb) kit.bomb(g, RW - 8, oy + h / 2 + 1, 8, X.time);
                         else if (r.gap) gfx.putDigits(g, gfx.digits(gsize, r.gapColour, { sw: 2, font: 't', weight: 700 }), r.gap, RW - 2, bl, 'right');
@@ -497,6 +499,128 @@
                 X.c.drawImage(panel.cv, 0, 0, panel.cv.width, Math.ceil(ph * X.dpr * X.k), x - 6, y, panel.cv.width / (X.dpr * X.k), Math.ceil(ph * X.dpr * X.k) / (X.dpr * X.k));
                 return y + ph;
             }
+        };
+    };
+
+    /* ---- weapon slot (only while something is held or rolling) ------------------------------------ */
+    /* o: { tr, weaponName, hints, hintUntil }. Returns draw(race, car, g, pulse, hintLeft, hintWeapon), which
+       answers with the highest point it used. */
+    AD.createHudWeaponSlot = function (X, gfx, o) {
+        const kit = AD.hudKit, c = X.c;
+        const W = 252, H = 82, GS = 62;
+
+        /* A soft light in the weapon's colour behind the icon. */
+        function glow(col, cx, cy, strength) {
+            const sp = gfx.sprite('wglow|' + col, 128, 128, g => {
+                const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+                gr.addColorStop(0, col + 'e0'); gr.addColorStop(0.5, col + '80'); gr.addColorStop(1, col + '00');
+                g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+            });
+            c.globalAlpha = strength; c.globalCompositeOperation = 'lighter';
+            c.drawImage(sp.cv, cx - 64, cy - 64, sp.w, sp.h);
+            c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+        }
+
+        /* The slot machine: the strip runs down and slows; while it is fast the icons are smeared. */
+        function spin(car, x, y, cx, cy) {
+            const ids = AD.WEAPON_IDS, n = ids.length, fi = Math.max(0, ids.indexOf(car.weapon));
+            const p = clamp(1 - car.weaponLock / 1.1, 0, 1);
+            const q = fi - Math.pow(1 - p, 2.2) * 16, sp = GS * 0.95, base = Math.floor(q);
+            const smear = X.reduced ? 0 : clamp((1 - p) * 1.9 - 0.3, 0, 1);
+            c.save(); c.beginPath(); c.rect(x + 12, y + 3, 78, H - 6); c.clip();
+            for (let j = base - 1; j <= base + 2; j++) {
+                const off = (j - q) * sp, seen = clamp(1.3 - Math.abs(off) / sp, 0, 1);
+                if (seen <= 0) continue;
+                const id = ids[((j % n) + n) % n];
+                const blur = smear > 0 ? AD.weaponPicture(id, GS * X.dpr * X.k, true) : null;
+                /* A faint sharp icon under two layers of smear: dense enough to read as motion. */
+                c.globalAlpha = seen * (blur ? 1 - smear * 0.7 : 1);
+                AD.drawWeaponGlyph(c, id, cx, cy + off, GS, X.dpr * X.k);
+                if (blur) {
+                    c.globalAlpha = seen * smear;
+                    for (let i = 0; i < 2; i++) c.drawImage(blur, cx - GS / 2, cy + off - GS * 0.75, GS, GS * 1.5);
+                }
+            }
+            c.restore(); c.globalAlpha = 1;
+        }
+
+        /* What the weapon does: a plate above the slot, at the right edge, so the middle of the screen
+           (the car) stays free. */
+        function card(def, right, bottom, alpha) {
+            const text = o.tr('weapon.' + def.id + '.hint', null, '');
+            if (!text) return bottom + 8;
+            const fz = Math.max(X.fs(15), 13.5 / X.k), maxW = Math.max(150, Math.min(300, X.W / 3 - X.M - 30));
+            const mk = (t, size) => gfx.label(t, size, '#f1f6ff', { font: 't', italic: false, weight: 600, sw: 3 });
+            const lines = [];
+            let cur = '';
+            for (const word of String(text).split(/\s+/)) {
+                const next = cur ? cur + ' ' + word : word;
+                if (cur && mk(next, fz).tw > maxW && lines.length < 2) { lines.push(cur); cur = word; } else cur = next;
+            }
+            lines.push(cur);
+            let labs = lines.map(t => mk(t, fz));
+            const shrink = Math.min(1, maxW / Math.max(...labs.map(l => l.tw)));
+            if (shrink < 1) labs = lines.map(t => mk(t, fz * shrink));
+            const lh = fz * 1.25, h = lines.length * lh + 14, w = Math.max(...labs.map(l => l.tw)) + 30;
+            const x = right - w, y = bottom - h;
+            c.save(); c.globalAlpha = alpha;
+            gfx.plate(c, x, y, w, h, { skew: 6, edge: def.colour, fill: 'rgba(7,11,19,0.82)' });
+            labs.forEach((l, i) => gfx.put(c, l, x + 16, y + 7 + lh * (i + 0.78), 'left'));
+            c.restore();
+            return y;
+        }
+
+        return function draw(race, car, g, pulse, hintLeft, hintWeapon) {
+            if (!race.weapons) return g.top;
+            const def = car.weapon ? AD.WEAPONS[car.weapon] : null;
+            if (!def) return g.top;
+            const x = g.xr - W, y = g.top - 16 - H;
+            const rolling = car.weaponLock > 0;
+            const ready = !rolling && car.cooldown <= 0.001 && (car.ammo > 0 || car.fuel > 0);
+            const col = def.colour;
+            const pop = X.reduced ? 0 : pulse;
+            const grow = 1 + pop * 0.06;
+            c.save();
+            c.translate(x + W / 2, y + H / 2); c.scale(grow, grow); c.translate(-(x + W / 2), -(y + H / 2));
+            gfx.plate(c, x, y, W, H, { skew: 12, accent: col, edge: ready ? col : undefined, glow: ready ? col + '55' : undefined });
+            const cx = x + 51, cy = y + H / 2;
+            if (rolling) {
+                glow(col, cx, cy, 0.45);
+                spin(car, x, y, cx, cy);
+            } else {
+                const frac = def.cooldown > 0 ? clamp(1 - car.cooldown / def.cooldown, 0, 1) : 1, rr = 37;
+                glow(col, cx, cy, frac >= 1 ? Math.min(1, 0.8 + pop) : 0.35);
+                c.beginPath(); c.arc(cx, cy, rr, 0, kit.TAU); c.lineWidth = 3.5; c.strokeStyle = 'rgba(255,255,255,0.16)'; c.stroke();
+                c.beginPath(); c.arc(cx, cy, rr, -Math.PI / 2, -Math.PI / 2 + kit.TAU * frac);
+                c.strokeStyle = frac >= 1 ? col : 'rgba(255,255,255,0.85)'; c.stroke();
+                /* A new weapon jumps out of the slot. */
+                const size = GS * (1 + Math.sin(pop * Math.PI) * 0.3);
+                c.globalAlpha = frac >= 1 ? 1 : 0.55;
+                AD.drawWeaponGlyph(c, def.id, cx, cy, size, X.dpr * X.k);
+                c.globalAlpha = 1;
+                const tx = x + 100;
+                let name = gfx.label(o.weaponName(def.id), X.fs(22), '#ffffff', { caps: true, spacing: 0.8, sw: 3.5 });
+                if (name.tw > W - 110) name = gfx.label(o.weaponName(def.id), X.fs(22) * (W - 110) / name.tw, '#ffffff', { caps: true, spacing: 0.8, sw: 3 });
+                gfx.put(c, name, tx, y + 36, 'left');
+                const n = Math.min(8, def.ammo);
+                if (def.ammo > 1) {
+                    for (let i = 0; i < n; i++) {
+                        kit.para(c, tx + i * 14, y + 49, 9, 11, 3);
+                        c.fillStyle = i < car.ammo ? col : 'rgba(255,255,255,0.2)'; c.fill();
+                    }
+                } else if (car.fuel > 0) {
+                    c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(tx, y + 51, 120, 7);
+                    c.fillStyle = col; c.fillRect(tx, y + 51, 120 * clamp(car.fuel / 2.5, 0, 1), 7);
+                } else if (ready && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) && o.hints.weapons <= o.hintUntil) {
+                    gfx.plate(c, tx, y + 45, 74, 22, { skew: 6, edge: col, fill: 'rgba(255,255,255,0.1)' });
+                    gfx.put(c, gfx.label('SPACE', X.fs(14), '#ffffff', { caps: true, spacing: 1.5, sw: 2, font: 't', italic: false, weight: 800 }), tx + 40, y + 61, 'center');
+                }
+            }
+            c.restore();
+            if (!rolling && hintLeft > 0 && car.weapon === hintWeapon && o.hints.weapons <= o.hintUntil + 1) {
+                return card(def, g.xr, y - 10, clamp(hintLeft / 0.4, 0, 1));
+            }
+            return y;
         };
     };
 
@@ -531,15 +655,23 @@
         const c = X.c, kit = AD.hudKit;
         const inP = clamp(comms.age / 0.28, 0, 1), out = clamp((comms.life - comms.age) / 0.3, 0, 1);
         const e = 1 - Math.pow(1 - inP, 3);
-        const ps = 62, w = 372, lines = comms.lines, size = comms.size;
-        const lh = Math.round(size * 1.3), h = Math.max(ps + 4, 28 + lines.length * lh + 8);
+        const ps = 76, w = 390, lines = comms.lines, size = comms.size;
+        const lh = Math.round(size * 1.3), h = Math.max(ps, 28 + lines.length * lh + 8);
         const x = X.M + (X.reduced ? 0 : -(1 - e) * 60), y = X.Hb - X.M - h;
         c.save();
         c.globalAlpha = Math.min(X.reduced ? inP : 1, out);
         gfx.plate(c, x + ps * 0.5, y + 6, w - ps * 0.5, h - 6, { skew: 10, accent: comms.accent });
-        const bob = X.reduced || comms.age > comms.life - 0.5 ? 0 : Math.sin(comms.age * 15) * 1.2;
-        AD.drawPortrait(c, comms.driverId, x, y + (h - ps) / 2 + bob, ps, X.dpr * X.k);
-        const tx = x + ps + 12;
+        /* The badge jumps in with a small overshoot and bobs while its driver talks. */
+        let grow = 1, bob = 0;
+        if (!X.reduced) {
+            const t = clamp(comms.age / 0.36, 0, 1) - 1;
+            grow = 1 + 2.4 * t * t * t + 1.4 * t * t;
+            grow = 0.4 + 0.6 * grow;
+            if (comms.age < comms.life - 0.5) bob = Math.sin(comms.age * 9) * 1.4;
+        }
+        const d = ps * grow;
+        AD.drawPortrait(c, comms.driverId, x + (ps - d) / 2, y + (h - ps) / 2 + (ps - d) + bob, d, X.dpr * X.k, comms.mood);
+        const tx = x + ps + 14;
         let ty = y + 26;
         if (comms.name) gfx.put(c, gfx.label(comms.name, X.fs2(13), comms.accent, { caps: true, spacing: 1.2, sw: 2.5 }), tx, ty, 'left');
         for (let i = 0; i < lines.length; i++) {
