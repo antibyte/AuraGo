@@ -171,17 +171,18 @@
             const focusRow = row => row?.focus({ preventScroll: false });
 
             function paint(focusId) {
-                const withIcons = list.some(item => item.icon || item.checked !== undefined);
+                const withIcons = list.some(item => item.mailerIcon || item.icon || item.checked !== undefined);
                 const back = stack.length ? `<button type="button" class="vd-mailer-option is-back" role="menuitem" tabindex="-1" data-menu-back>${icon('chevronLeft', 18)}<span>${esc(stack[stack.length - 1].label)}</span></button><div class="vd-mailer-separator" role="separator"></div>` : '';
                 node.innerHTML = back + list.map((item, index) => {
                     if (item.separator) return '<div class="vd-mailer-separator" role="separator"></div>';
                     const checkable = item.checked !== undefined;
                     const sub = item.items || item.children;
-                    const mark = item.icon ? icon(item.icon, 18) : (checkable && item.checked ? icon('check', 18) : '');
+                    const name = item.mailerIcon || item.icon;
+                    const mark = name ? icon(name, 18) : (checkable && item.checked ? icon('check', 18) : '');
                     const hint = item.disabled && item.disabledHint ? `<small>${esc(item.disabledHint)}</small>` : '';
                     const tail = [
                         item.shortcut ? `<kbd class="vd-mailer-key">${esc(item.shortcut)}</kbd>` : '',
-                        checkable && item.checked && item.icon ? icon('check', 16) : '',
+                        checkable && item.checked && name ? icon('check', 16) : '',
                         sub ? icon('chevronRight', 16) : ''
                     ].join('');
                     return `<button type="button" class="vd-mailer-option${item.danger ? ' is-danger' : ''}" role="${checkable ? 'menuitemcheckbox' : 'menuitem'}" tabindex="-1" data-item="${index}"${checkable ? ` aria-checked="${!!item.checked}"` : ''}${item.disabled ? ' aria-disabled="true"' : ''}${sub ? ' aria-haspopup="menu"' : ''}${item.hook ? ' ' + item.hook : ''}>${withIcons ? `<i>${mark}</i>` : ''}<span>${esc(item.label)}${hint}</span>${tail ? `<em>${tail}</em>` : ''}</button>`;
@@ -472,23 +473,14 @@
         const x = keyboard ? box.left + 24 : event.clientX, y = keyboard ? box.top + 24 : event.clientY;
         if (!show) { inst.layer.menu(returnTo, items, { at: { x, y } }); return; }
         const back = () => { if (returnTo.isConnected) returnTo.focus({ preventScroll: true }); };
-        const icons = new Map();
-        const wrap = (list, path) => list.map((item, index) => {
+        const wrap = list => list.map(item => {
             if (item.separator) return item;
-            const key = path.concat(String(item.id || index));
-            if (item.icon) icons.set(key.join('/'), item.icon);
             const sub = item.items || item.children;
-            return Object.assign({}, item, sub ? { items: wrap(sub, key) } : { action: () => { back(); item.action?.(); } });
+            return Object.assign({}, item, sub ? { items: wrap(sub) } : { action: () => { back(); item.action?.(); } });
         });
-        show(x, y, wrap(items, []));
+        show(x, y, wrap(items));
         const menu = [...document.body.children].reverse().find(node => node.classList.contains('vd-context-menu'));
         if (!menu) return;
-        // The Mailer icon family, so a menu looks like the buttons that do the same.
-        menu.querySelectorAll('[data-context-action]').forEach(button => {
-            const markup = icon(icons.get(button.dataset.contextAction), 16);
-            const slot = markup && button.querySelector('.vd-context-icon');
-            if (slot) slot.innerHTML = markup;
-        });
         menu.tabIndex = -1;
         (keyboard ? menu.querySelector('.vd-context-item:not(:disabled)') : menu)?.focus({ preventScroll: true });
         const watch = new MutationObserver(() => {

@@ -84,13 +84,14 @@
     function collapse(node, done) {
         const finish = once(done);
         if (reduced() || !node.isConnected || !node.animate) { finish(); return () => {}; }
-        const style = getComputedStyle(node);
+        const style = getComputedStyle(node), overflow = node.style.overflow;
         node.style.overflow = 'hidden';
         const animation = node.animate([
             { height: node.offsetHeight + 'px', marginTop: style.marginTop, marginBottom: style.marginBottom, paddingTop: style.paddingTop, paddingBottom: style.paddingBottom, opacity: 1 },
             { height: '0px', marginTop: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 }
         ], { duration: 180, easing: EASE, fill: 'forwards' });
-        animation.onfinish = animation.oncancel = finish;
+        animation.onfinish = finish;
+        animation.oncancel = () => { node.style.overflow = overflow; finish(); };
         setTimeout(finish, 400);                       // hidden tabs do not run animations
         return () => animation.cancel();
     }
@@ -133,14 +134,15 @@
             const spark = document.createElement('i');
             burst.append(spark);
             const turn = index * 60 - 90;
-            const reach = index % 2 ? 19 : 23;
+            const reach = index % 2 ? 23 : 28;
             spark.animate([
-                { transform: `rotate(${turn}deg) translateX(7px) scale(.4, .8)`, opacity: 0 },
+                { transform: `rotate(${turn}deg) translateX(8px) scale(.4, .8)`, opacity: 0 },
                 { transform: `rotate(${turn}deg) translateX(${reach * 0.66}px) scale(1.15, 1)`, opacity: 1, offset: 0.35 },
+                { transform: `rotate(${turn}deg) translateX(${reach * 0.92}px) scale(.85, 1)`, opacity: 1, offset: 0.65 },
                 { transform: `rotate(${turn}deg) translateX(${reach}px) scale(.3, .6)`, opacity: 0 }
-            ], { duration: 400, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'both' });
+            ], { duration: 480, easing: 'cubic-bezier(.25,.6,.4,1)', fill: 'both' });
         }
-        setTimeout(() => burst.remove(), 450);
+        setTimeout(() => burst.remove(), 530);
     }
 
     // --- The letter that folds into a paper plane -------------------------------------------
@@ -277,20 +279,22 @@
 
     let skies = 0;
     const TRAIL = 'M30 104c30 6 52-8 62-26s34-22 40-6-14 26-22 14 16-34 44-42';
-    const STARS = [[34, 30, 1.4], [62, 20, 1], [92, 38, 1.2], [118, 18, .9], [134, 52, 1.1], [214, 24, 1.3], [222, 62, .9], [52, 60, .8], [202, 88, .8]];
+    // Placed clear of the plane, the loop and the moon.
+    const STARS = [[32, 30, 1.4], [112, 22, 1], [206, 30, 1.3], [134, 42, .9], [222, 64, 1], [118, 48, 1.1], [36, 84, .8], [202, 56, .9], [172, 92, .8]];
+    const SUNS = { morning: [58, 100], day: [70, 52], evening: [198, 102], night: [70, 52] };
+    const CLOUDS = { morning: [172, 80], day: [172, 80], evening: [40, 36] };
 
     // Sky, sun or moon, stars and hills follow the hour. `loop` flies the loop once, then floats.
     function skyArt({ hour = new Date().getHours(), loop = false } = {}) {
         const n = ++skies, sky = `vd-mailer-sky-${n}`, clip = `vd-mailer-sky-clip-${n}`;
         const phase = hour >= 5 && hour < 10 ? 'morning' : hour >= 10 && hour < 17 ? 'day' : hour >= 17 && hour < 21 ? 'evening' : 'night';
-        const sun = { morning: [66, 92], day: [178, 62], evening: [186, 96], night: [190, 46] }[phase];
-        const [cx, cy] = sun;
+        const [cx, cy] = SUNS[phase];
         const light = phase === 'night'
-            ? `<circle class="vd-mailer-moon-halo" cx="${cx}" cy="${cy}" r="27"/><path class="vd-mailer-moon" d="M${cx + 3} ${cy - 15}a15.500 15.500 0 1 0 12.500 22 12.500 12.500 0 0 1-12.500-22z"/>`
-            : `<g class="vd-mailer-sun"><circle cx="${cx}" cy="${cy}" r="21"/><circle cx="${cx}" cy="${cy}" r="33" opacity=".16"/><circle cx="${cx}" cy="${cy}" r="46" opacity=".08"/></g>`;
+            ? `<circle class="vd-mailer-moon-halo" cx="${cx}" cy="${cy}" r="25"/><path class="vd-mailer-moon" d="M${cx + 3} ${cy - 15}a15.500 15.500 0 1 0 12.500 22 12.500 12.500 0 0 1-12.500-22z"/>`
+            : `<g class="vd-mailer-sun"><circle cx="${cx}" cy="${cy}" r="17"/><circle cx="${cx}" cy="${cy}" r="25" opacity=".18"/><circle cx="${cx}" cy="${cy}" r="32" opacity=".09"/></g>`;
         const stars = phase === 'night' || phase === 'evening'
             ? `<g class="vd-mailer-stars">${STARS.slice(0, phase === 'night' ? STARS.length : 4).map(([x, y, r], index) => `<circle cx="${x}" cy="${y}" r="${r}" style="--i:${index}"/>`).join('')}</g>` : '';
-        const cloud = phase === 'night' ? '' : '<g class="vd-mailer-cloud"><rect x="42" y="42" width="44" height="11" rx="5.500"/><rect x="54" y="34" width="24" height="12" rx="6"/></g>';
+        const cloud = CLOUDS[phase] ? `<g class="vd-mailer-cloud" transform="translate(${CLOUDS[phase]})"><rect y="7" width="32" height="10" rx="5"/><rect x="8" width="18" height="12" rx="6"/></g>` : '';
         // The trail ends at (154, 44); the outer group carries the flight, the middle one the float.
         const dart = '<g class="vd-mailer-sky-flight"><g class="vd-mailer-sky-dart"><g transform="translate(-6 -20) rotate(6)"><path d="M0 14 40 0 26 34 18 21z"/><path d="M40 0 18 21"/></g></g></g>';
         return `<svg class="vd-mailer-sky is-${phase}${loop ? ' is-looping' : ''}" viewBox="0 0 250 168" aria-hidden="true" focusable="false">

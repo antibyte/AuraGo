@@ -152,7 +152,7 @@
 
 /* Small moments ------------------------------------------------------------ */
 .vd-mailer-sparks { position: absolute; z-index: 45; width: 0; height: 0; pointer-events: none; }
-.vd-mailer-sparks i { position: absolute; left: 0; top: -1.5px; width: 7px; height: 3px; border-radius: 2px; background: #f2b63c; opacity: 0; transform-origin: 0 50%; }
+.vd-mailer-sparks i { position: absolute; left: 0; top: -1.5px; width: 9px; height: 3.5px; border-radius: 2px; background: #f2b63c; opacity: 0; transform-origin: 0 50%; }
 .vd-mailer-sparks i:nth-child(even) { background: var(--mail-accent); }
 
 .vd-mailer-plane { position: absolute; left: 50%; top: 50%; z-index: 20; width: 340px; height: 260px; margin: -130px 0 0 -170px; pointer-events: none; perspective: 620px; }
@@ -172,7 +172,7 @@
 
 .vd-mailer-drag-stack { position: absolute; left: 0; top: 0; z-index: -1; width: 242px; padding: 14px 16px 14px 14px; color: var(--mail-text); font: 13.5px/1.5 var(--vd-font-ui, system-ui, sans-serif); }
 .vd-mailer-drag-letters { position: relative; width: 212px; height: 52px; }
-.vd-mailer-drag-letters > :is(i, div) { position: absolute; inset: 0; border: 1px solid var(--vd-mat-card-border, var(--mail-line)); border-radius: 12px; background: var(--mail-card-color); box-shadow: 0 8px 18px -10px rgba(0, 0, 0, .6); }
+.vd-mailer-drag-letters > :is(i, div) { position: absolute; inset: 0; border: 1px solid color-mix(in srgb, var(--mail-text) 18%, var(--mail-card-color)); border-radius: 12px; background: var(--mail-card-color); box-shadow: 0 8px 18px -10px rgba(0, 0, 0, .6); }
 .vd-mailer-drag-letters > i:first-child:nth-last-child(4) { transform: rotate(5deg) translate(6px, 5px); }
 .vd-mailer-drag-letters > i + div, .vd-mailer-drag-letters > i + i { z-index: 1; }
 .vd-mailer-drag-letters > i:nth-last-child(3) { transform: rotate(2.4deg) translate(3px, 2px); }
@@ -205,11 +205,25 @@
 .vd-mailer-hill-front { fill: color-mix(in srgb, var(--mail-accent) 56%, var(--mail-card-color)); }
 .vd-mailer-sky.is-night .vd-mailer-hill-back { fill: color-mix(in srgb, var(--mail-accent) 24%, #1b2440); }
 .vd-mailer-sky.is-night .vd-mailer-hill-front { fill: color-mix(in srgb, var(--mail-accent) 36%, #141b32); }
-.vd-mailer-trail { stroke: var(--mail-accent-ink); stroke-width: 2; stroke-dasharray: 1 7; stroke-linecap: round; }
-.vd-mailer-sky.is-night .vd-mailer-trail { stroke: color-mix(in srgb, var(--mail-accent) 45%, #fff); }
+.vd-mailer-trail { stroke: color-mix(in srgb, var(--mail-accent-ink) 90%, #000); stroke-width: 2; stroke-dasharray: 1 7; stroke-linecap: round; }
+.vd-mailer-sky.is-night .vd-mailer-trail { stroke: color-mix(in srgb, var(--mail-accent) 30%, #fff); }
 .vd-mailer-sky-flight { transform: translate(154px, 44px); }
-.vd-mailer-sky-dart path { fill: var(--mail-card-color); stroke: var(--mail-accent-ink); stroke-width: 2; stroke-linejoin: round; }
+.vd-mailer-sky-dart path { fill: var(--mail-card-color); stroke: color-mix(in srgb, var(--mail-accent-ink) 90%, #000); stroke-width: 2; stroke-linejoin: round; }
 .vd-mailer-sky-dart path + path { fill: none; }
+/* Dark schemes: the sky has the colours of its hour; the accent only tints the hills (35% at most). */
+body:not([data-scheme="light"]) .vd-mailer-sky { --sky-top: #101f4a; --sky-low: #2c6c82; --sky-haze: #5b93a4; --sky-deep: #16384a; --sky-ink: color-mix(in srgb, var(--mail-accent) 30%, #fff); }
+body:not([data-scheme="light"]) .vd-mailer-sky.is-morning { --sky-top: #46213f; --sky-low: #a86446; --sky-haze: #a87262; --sky-deep: #4d2b33; }
+body:not([data-scheme="light"]) .vd-mailer-sky.is-evening { --sky-top: #1d1650; --sky-low: #9c3f1a; --sky-haze: #8a4560; --sky-deep: #2e1630; }
+body:not([data-scheme="light"]) .vd-mailer-sky.is-night { --sky-top: #070c24; --sky-low: #1d2b5a; --sky-haze: #34416c; --sky-deep: #111831; }
+body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-sky-top { stop-color: var(--sky-top); stop-opacity: 1; }
+body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-sky-low { stop-color: var(--sky-low); stop-opacity: 1; }
+body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-hill-back { fill: color-mix(in srgb, var(--mail-accent) 22%, var(--sky-haze)); }
+body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-hill-front { fill: color-mix(in srgb, var(--mail-accent) 30%, var(--sky-deep)); }
+body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-cloud { fill: #fff; opacity: .17; }
+body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-stars { fill: #fff; }
+body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-trail { stroke: var(--sky-ink); }
+body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-sky-dart path { stroke: var(--sky-ink); }
+body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-sky-dart path:first-child { fill: color-mix(in srgb, var(--sky-top) 70%, #000); }
 
 @media (prefers-reduced-motion: no-preference) {
     .vd-mailer-popover { animation: vd-mailer-pop .14s var(--mail-ease); }
