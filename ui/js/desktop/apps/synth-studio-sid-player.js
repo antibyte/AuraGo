@@ -24,8 +24,6 @@
   const FALLBACK_EXTENSIONS = ['sid', 'psid', 'rsid', 'mus', 'str', 'prg', 'p00'];
   const SLIDERS = [['curve6581', 'CURVE_6581'], ['range6581', 'RANGE_6581'], ['curve8580', 'CURVE_8580']];
   const DOT = ' ' + String.fromCodePoint(0xb7) + ' ';
-  
-  
   const INFO = [['title', 'sd_pl_title'], ['author', 'sd_pl_author'], ['released', 'sd_pl_released'], ['format', 'sd_pl_format'],
       ['addresses', 'sd_pl_addresses'], ['model', 'sd_pl_model'], ['clock', 'sd_pl_clock'], ['sids', 'sd_pl_sids'],
       ['subtunes', 'sd_pl_subtunes'], ['duration', 'sd_pl_duration']];
