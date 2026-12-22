@@ -22,7 +22,7 @@
     const FULL_SEP = new Set(['mesa_rock', 'rock_arch', 'ice_arch', 'chalet', 'hay_barn', 'palm_oasis', 'water_tower', 'windmill_pump', 'container_stack', 'crane', 'silo', 'cooling_tower', 'smokestack', 'research_station', 'igloo', 'skyscraper_a', 'skyscraper_b', 'skyscraper_c', 'radar_dome', 'watermill', 'lighthouse', 'summit_cross', 'adobe_house', 'harbour_tower', 'wind_turbine', 'lookout_tower', 'gasometer', 'radio_mast', 'ferris_wheel', 'desert_noria', 'salt_windpump', 'forest_sawmill', 'industry_mixer', 'harbour_cargo_ship', 'glacier_hot_spring']);
     const HUG_SET = new Set(['flower_meadow', 'fern_glade', 'mushroom_cluster', 'log_pile', 'salt_crystal', 'rock_a', 'ice_block', 'geyser_pool']);
     const ARCH_ROCK = new Set(['rock_arch', 'ice_arch', 'mesa_rock', 'palm_oasis', 'geyser_pool', 'cablecar_pylon', 'pylon', 'forest_sawmill']);
-    const WATER_DRAFT = { tugboat: -0.26, fishing_boat: -0.88, buoy_cluster: -0.06, lighthouse: -0.35, harbour_cargo_ship: -1.3 };
+    const WATER_DRAFT = { tugboat: -0.26, fishing_boat: -0.88, buoy_cluster: -0.06, lighthouse: -0.35, harbour_cargo_ship: -1.3 }; const REPLACED = new Set(['ice_block', 'ice_spire', 'ice_arch', 'salt_crystal', 'pipes', 'mushroom_cluster']); /* near field: the heroes */
     /* Props whose features stand on the ground (pool water, fire pit, basin, wheels, pallet): the grounding rule sinks a prop to its lowest corner, so on a slope these would be buried. They only go where the sink stays small. */
     const SINK_LIMIT = { alpine_campfire: -0.3, glacier_hot_spring: -0.25, desert_noria: -0.5, desert_market_stall: -0.5, forest_woodcart: -0.45, industry_barrel_stack: -0.45 };
 
@@ -103,7 +103,7 @@
         for (const name of Object.keys(back)) { const b = back[name]; entries.push({ name: name, min: b.min, max: b.max, rate: b.rate, scale: b.scale, back: true, far: !!b.far }); }
         const furniture = AD.furnitureProps(track).concat(typeof AD.petDecorPlacements === 'function' ? AD.petDecorPlacements(track) : [],
             typeof AD.landmarkPlacements === 'function' ? AD.landmarkPlacements(track) : []);
-        if (AD.roadsideSites) furniture.push(...AD.roadsideSites(track));
+        furniture.push(...(AD.roadsideSites?.(track) || []), ...(AD.heroPlacements?.(track) || []).map(h => ({ x: h.x, y: h.y, r: h.r, furniture: true, reserved: true })));
         const reservedSpaces = furniture.filter(p => p.folder || p.stage || p.reserved);
         const cells = new Map();
         const cellKey = (x, y) => Math.floor(x / 16) + ',' + Math.floor(y / 16);
@@ -113,7 +113,7 @@
         function tryPlace(name, s, side, dist, x, y, opts) {
             const o = opts || {};
             const m = meta[name] || DEF_META, tags = m.tags || [];
-            const backFlag = !!o.back, sc0 = o.scale || 1;
+            const backFlag = !!o.back, sc0 = o.scale || 1; if (!backFlag && REPLACED.has(name)) return null;
             const smp = AD.sampleTrack(track, x, y);
             const clear = clamp(o.minDist || (table[name] ? table[name].min : 8), 6, 8);
             const dRoad = Math.hypot(x - smp.x, y - smp.y);

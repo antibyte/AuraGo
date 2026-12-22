@@ -119,6 +119,8 @@
         reserve(typeof AD.petDecorPlacements === 'function' ? AD.petDecorPlacements(track) : null, 2);
         reserve(typeof AD.landmarkPlacements === 'function' ? AD.landmarkPlacements(track) : null, 3);
         reserve(typeof AD.roadsideSites === 'function' ? AD.roadsideSites(track) : null, 3);
+        /* The textured hero groups are composed; the plants stand around them, not in them. */
+        reserve(typeof AD.heroPlacements === 'function' ? AD.heroPlacements(track) : null, 1.5);
         const spiderAt = typeof AD.spiderSpot === 'function' ? AD.spiderSpot(track) : null;
 
         /* The slots cover the whole lap: a long track spreads them out instead of losing its far half. */
@@ -198,6 +200,7 @@
         scene.add(group);
         const templates = [], actors = [];
         const textures = new Set();
+        const depthOnly = new T.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
         const groundRay = new T.Raycaster(new T.Vector3(), new T.Vector3(0, -1, 0), 0, 20000);
         let disposed = false, failed = 0, loaded = 0, visible = 0, triangles = 0, glq = quality;
         let cutDistance = 0, ghosts = 0, rampNow = 0;
@@ -231,29 +234,26 @@
         function addPlant(model, placement) {
             const holder = new T.Group();
             const body = model.node.clone(true);
-            const materials = [];
-            body.traverse(o => {
-                if (!o.isMesh) return;
-                o.castShadow = false; o.receiveShadow = true;
-                /* Every plant fades on its own, so every plant gets its own copy of the material.
-                   The texture stays shared: only the material itself is copied. The copy fades by
-                   alpha hash: the fragments drop out one by one, so the plant dissolves instead of
-                   being painted over the scene as a ghost, and it keeps the depth of the scene. */
-                const source = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
-                if (!source.length) return;
-                const copies = source.map(m => {
-                    const copy = m.clone();
-                    copy.alphaHash = true; copy.opacity = 1; copy.depthWrite = true;
-                    return copy;
-                });
-                o.material = Array.isArray(o.material) ? copies : copies[0];
-                for (const c of copies) {
-                    materials.push(c);
-                    /* The copy shares the texture of the model: the set keeps every texture of the
-                       pack, so that they can go to the GPU before the first plant stands there. */
-                    for (const value of Object.values(c)) if (value && value.isTexture) textures.add(value);
-                }
-            });
+            const materials = [], parts = [], meshes = [];
+            body.traverse(o => { if (o.isMesh && o.material && !Array.isArray(o.material)) meshes.push(o); });
+            for (const mesh of meshes) {
+                mesh.castShadow = false; mesh.receiveShadow = true;
+                /* A solid plant draws the shared material. A fading one lays down its depth first and then
+                   blends its own copy once over the picture: no dither noise and no see-through mess. The
+                   texture stays shared, only the material is copied. */
+                const solid = mesh.material, ghost = solid.clone();
+                ghost.depthWrite = false;
+                ghost.blending = T.CustomBlending;
+                ghost.blendSrc = T.ConstantAlphaFactor; ghost.blendDst = T.OneMinusConstantAlphaFactor;
+                ghost.blendSrcAlpha = T.ZeroFactor; ghost.blendDstAlpha = T.OneFactor;
+                const twin = new T.Mesh(mesh.geometry, depthOnly);
+                twin.renderOrder = 49; twin.visible = false;
+                mesh.add(twin);
+                materials.push(ghost);
+                parts.push({ mesh, twin, solid, ghost });
+                /* Every texture of the pack goes to the GPU before the first plant stands there. */
+                for (const value of Object.values(solid)) if (value && value.isTexture) textures.add(value);
+            }
             holder.name = 'flora-' + placement.id;
             holder.userData = { flora: placement.id, kind: placement.kind, s: placement.s, index: placement.index };
             /* The ray hits the rendered terrain, so the plant stands on the surface the player sees. */
@@ -263,7 +263,18 @@
             holder.scale.setScalar(placement.scale);
             holder.add(body);
             group.add(holder);
-            actors.push({ holder, placement, materials, d: 0, fade: 0 });
+            actors.push({ holder, placement, materials, parts, d: 0, fade: 0, ghost: false });
+        }
+        function setFade(a, fade) {
+            const clear = fade < 0.995;
+            if (clear) for (const p of a.parts) p.ghost.blendAlpha = fade;
+            if (clear === a.ghost) return;
+            a.ghost = clear;
+            for (const p of a.parts) {
+                p.mesh.material = clear ? p.ghost : p.solid;
+                p.mesh.renderOrder = clear ? 50 : 0;
+                p.twin.visible = clear;
+            }
         }
         /* A plant out of the picture keeps its material as it was: it is not drawn at all. */
         function hidePlant(a) { a.holder.visible = false; a.fade = 0; }
@@ -323,9 +334,7 @@
                     if (fade <= 0.02) { hidePlant(a); continue; }
                     a.holder.visible = true;
                     a.fade = fade;
-                    /* The alpha hash drops the fragments of the plant one by one: the plant
-                       dissolves into the scene instead of standing there as a ghost. */
-                    for (const m of a.materials) m.opacity = fade;
+                    setFade(a, fade);
                     if (fade < 0.99) fading++;
                     shown++; tris += a.placement.triangles;
                 }
@@ -363,6 +372,7 @@
                 for (const template of templates) disposeGltf(template);
                 /* The copies of the materials belong to the plants and are not part of a template. */
                 for (const a of actors) for (const m of a.materials) m.dispose();
+                depthOnly.dispose();
                 actors.length = templates.length = 0; textures.clear(); group.removeFromParent(); group.clear();
             }
         };

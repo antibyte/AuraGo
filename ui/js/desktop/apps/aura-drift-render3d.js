@@ -220,7 +220,7 @@
         let baseSunPower = 3, baseEnv = 1, wxDim = 0, wxGlare = 0;
         const baseSunCol = new T.Color(0xffffff), baseFogCol = new T.Color(0xd9c8b4), flashCol = new T.Color('#bcd8ff');
         let actors = null, carLights = null, terrain = null, road = null, sky = null, props = null, envFx = null, fx = null, fallback = null;
-        let post = null, realPost = null, petDecor = null, landmarks = null, spider = null, zombie = null, roadside = null, flora = null, floraPack = null, shows = [];
+        let post = null, realPost = null, petDecor = null, landmarks = null, spider = null, zombie = null, roadside = null, flora = null, floraPack = null, heroes = null, shows = [];
         let shadowMode = '', discoCount = 0, ambient = null, selectTrack = null, compiling = null, biomeReady = null, raceTone = T.ACESFilmicToneMapping;
 
         const garage = AD.createGarage({ T: T, renderer: renderer, pmrem: pmrem, size: () => size, gl: () => glq, time: () => time });
@@ -389,9 +389,9 @@
         function disposeTrack() {
             selectTrack = null;
             stop(ambient); ambient = null;
-            stop(actors); stop(carLights); stop(terrain); stop(road); stop(sky); stop(props); stop(envFx); stop(fx); stop(fallback); stop(petDecor); stop(landmarks); stop(spider); stop(zombie); stop(roadside); stop(flora); stop(floraPack);
+            stop(actors); stop(carLights); stop(terrain); stop(road); stop(sky); stop(props); stop(envFx); stop(fx); stop(fallback); stop(petDecor); stop(landmarks); stop(spider); stop(zombie); stop(roadside); stop(flora); stop(floraPack); stop(heroes);
             for (const m of [terrain, road]) if (m && m.group) m.group.removeFromParent();
-            actors = carLights = terrain = road = sky = props = envFx = fx = fallback = petDecor = landmarks = spider = zombie = roadside = flora = floraPack = null;
+            actors = carLights = terrain = road = sky = props = envFx = fx = fallback = petDecor = landmarks = spider = zombie = roadside = flora = floraPack = heroes = null;
             wetness = 0; discoCount = 0;
         }
         function buildTrack() {
@@ -415,6 +415,7 @@
             if (typeof AD.createEnvFx === 'function') envFx = AD.createEnvFx(T, scene, track, look, glq, props && props.placements);
             if (typeof AD.createFlora === 'function') flora = AD.createFlora(T, scene, track, id, glq, t || (k => k), props && props.placements);
             if (typeof AD.createFloraPack === 'function') floraPack = AD.createFloraPack(T, scene, track, glq, terrain && terrain.group);
+            if (typeof AD.createHeroes === 'function') heroes = AD.createHeroes(T, scene, track, glq);
             if (typeof AD.createPetDecor === 'function') petDecor = AD.createPetDecor(T, scene, track, glq, terrain && terrain.group);
             if (typeof AD.createLandmarks === 'function') landmarks = AD.createLandmarks(T, scene, track, glq, terrain && terrain.group);
             if (typeof AD.createSpider === 'function') spider = AD.createSpider(T, scene, track, glq, terrain && terrain.group);
@@ -424,6 +425,7 @@
             actors = AD.createActors(T, scene, glq);
             actors.setRace(race);
             AD.fxExhausts = slot => (actors ? actors.carExhausts(slot) : null);
+            AD.fxLamps = slot => (actors ? actors.carLamps(slot) : null);
             if (typeof AD.createCarLights === 'function') carLights = AD.createCarLights(T, scene, glq, camera, look);
             if (typeof AD.createFx === 'function') fx = AD.createFx(T, scene, glq);
             const mine = ++gen;
@@ -536,6 +538,7 @@
                 if (envFx && envFx.setQuality) envFx.setQuality(glq);
                 if (flora && flora.setQuality) flora.setQuality(glq);
                 if (floraPack && floraPack.setQuality) floraPack.setQuality(glq);
+                if (heroes) heroes.setQuality(glq);
                 if (petDecor) petDecor.setQuality(glq);
                 if (landmarks) landmarks.setQuality(glq);
                 if (spider) spider.setQuality(glq);
@@ -564,6 +567,7 @@
                 /* The textures of the detailed plants go to the GPU now, not in the frame where a
                    plant materialises in front of the driver. */
                 if (floraPack && typeof floraPack.warmTextures === 'function') floraPack.warmTextures(renderer);
+                heroes?.warmTextures(renderer);
                 try { api.render(r, pose, 0, !!reduced); } catch (_) { /* the first race frame draws the same view */ }
                 /* Every program of the scene, also those of the parts that are out of view or empty right now
                    (particles, skid marks, the shadow variants of the props): compiled in parallel, awaited by sceneReady(). */
@@ -581,7 +585,7 @@
                     };
                     /* Once the models are in: one real picture of everything at once, into the target of the post chain. That also
                        links the shadow and depth variants, which compile() never touches. */
-                    const LATE = /^(actors$|flora-pack|pet-decor|landmarks|spider|zombie)/;
+                    const LATE = /^(actors$|flora-pack|hero-props|pet-decor|landmarks|spider|zombie)/;
                     /* A program whose link is still pending when it is replaced or deleted makes the driver complain (GL_INVALID_VALUE glGetProgramiv):
                        asking for the link status of every program here waits for the links to finish while the loading view is up. */
                     const settle = () => { try { const gl = renderer.getContext(); for (const p of renderer.info.programs || []) if (p && p.program) gl.getProgramParameter(p.program, gl.LINK_STATUS); } catch (_) { /* best effort */ } };
@@ -592,7 +596,7 @@
                         try { if (rt) renderer.setRenderTarget(rt); renderer.render(scene, camera); } catch (_) { /* the race frame does it */ }
                         finally { for (const o of hidden) o.visible = false; for (const o of unculled) o.frustumCulled = true; renderer.setRenderTarget(prevRt); settle(); }
                     };
-                    const late = [floraPack, petDecor, landmarks, spider, zombie].filter(p => p && p.ready), gen = track;
+                    const late = [floraPack, heroes, petDecor, landmarks, spider, zombie].filter(p => p && p.ready), gen = track;
                     compiling = late.length
                         ? Promise.all([go(), Promise.allSettled(late.map(p => p.ready)).then(() => (disposed || gen !== track ? null : (drawAll(), go()))).catch(() => null)])
                         : go();
@@ -602,7 +606,7 @@
                in the background; until they are there the roadside stands empty. */
             sceneReady(onPart) {
                 /* the photographic ground layers and the detailed plants; bounded by the caller's deadline */
-                const parts = [floraPack && floraPack.ready, petDecor && petDecor.ready, landmarks && landmarks.ready, spider && spider.ready, zombie && zombie.ready, terrain && terrain.ready, road && road.ready, biomeReady && biomeReady.catch(() => null), compiling].filter(Boolean);
+                const parts = [floraPack && floraPack.ready, heroes && heroes.ready, petDecor && petDecor.ready, landmarks && landmarks.ready, spider && spider.ready, zombie && zombie.ready, terrain && terrain.ready, road && road.ready, biomeReady && biomeReady.catch(() => null), compiling].filter(Boolean);
                 let done = 0;
                 const arrived = () => { if (onPart) onPart(++done, parts.length); };
                 return parts.length ? Promise.all(parts.map(part => Promise.resolve(part).finally(arrived))) : null;
@@ -654,6 +658,7 @@
                 if (petDecor) petDecor.update(pose, r, dt, reduced);
                 if (landmarks) landmarks.update(pose, r, dt, reduced);
                 if (floraPack) floraPack.update(pose, r, dt, reduced);
+                if (heroes) heroes.update(pose, r, dt, reduced);
                 if (spider) spider.update(pose, r, dt, reduced);
                 if (zombie) zombie.update(pose, r, dt, reduced);
                 if (roadside) roadside.update(pose.eye, reduced ? 0 : r.time);
@@ -733,7 +738,7 @@
                     wetness: wetness, chunks: ts ? ts.chunks || 0 : 0, projection: projection, tier: tier,
                     petDecor: petDecor ? petDecor.stats() : null,
                     flora: flora ? flora.stats() : null,
-                    floraPack: floraPack ? floraPack.stats() : null,
+                    floraPack: floraPack ? floraPack.stats() : null, heroes: heroes ? heroes.stats() : null,
                     landmarks: landmarks ? landmarks.stats() : null, spider: spider ? spider.stats() : null, zombie: zombie ? zombie.stats() : null
                 };
             },
