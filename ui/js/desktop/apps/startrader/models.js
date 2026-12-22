@@ -99,6 +99,11 @@
         }).then((v) => { finish(); return v; }, (e) => { finish(); throw e; });
     }
 
+    /* The bytes of one file of the pack, for the parts that decode them themselves (sound). */
+    function bytes(name, signal) {
+        return fetchTimed(name, { cache: 'force-cache' }, (r) => r.arrayBuffer(), signal);
+    }
+
     function pump() {
         while (running < CONCURRENCY && queue.length) {
             const job = queue.shift();
@@ -876,7 +881,7 @@
     }
 
     ST.models = {
-        ROOT, manifest, load, ship, prop, standIn, acquire, release, stats,
+        ROOT, url, bytes, manifest, load, ship, prop, standIn, acquire, release, stats,
         relay: () => loadFile('relay.glb'),
         shipInfo, preload, instance, propInstance, propIds, onChange, gen
     };

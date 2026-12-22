@@ -5,72 +5,121 @@
    "file": "music/boss.ogg",
    "gainDb": -6.5,
    "seconds": 83.04,
-   "loopFrom": 9.938,
+   "loopFrom": 9.9414,
    "loopAt": 80.342
   },
   "combat": {
    "file": "music/combat.ogg",
    "gainDb": -4.5,
    "seconds": 85.9,
-   "loopFrom": 13.769,
+   "loopFrom": 13.7673,
    "loopAt": 83.201
   },
   "cruise": {
    "file": "music/cruise.ogg",
    "gainDb": -5.1,
    "seconds": 114.15,
-   "loopFrom": 7.105,
+   "loopFrom": 7.1009,
    "loopAt": 111.451
   },
   "deep-space": {
    "file": "music/deep-space.ogg",
    "gainDb": -6.5,
    "seconds": 103.55,
-   "loopFrom": 12.237,
+   "loopFrom": 12.2339,
    "loopAt": 100.854
   },
   "port-core": {
    "file": "music/port-core.ogg",
    "gainDb": -5.8,
    "seconds": 86.01,
-   "loopFrom": 0.232,
+   "loopFrom": 0.2344,
    "loopAt": 83.313
   },
   "port-frontier": {
    "file": "music/port-frontier.ogg",
    "gainDb": -2.8,
    "seconds": 91.23,
-   "loopFrom": 2.786,
+   "loopFrom": 2.778,
    "loopAt": 88.535
   },
   "port-pirate": {
    "file": "music/port-pirate.ogg",
    "gainDb": -4.5,
    "seconds": 56.69,
-   "loopFrom": 6.478,
+   "loopFrom": 6.4695,
    "loopAt": 53.986
   },
   "tension": {
    "file": "music/tension.ogg",
    "gainDb": -5.4,
    "seconds": 49.86,
-   "loopFrom": 8.824,
+   "loopFrom": 8.8293,
    "loopAt": 47.155
   },
   "title": {
    "file": "music/title.ogg",
    "gainDb": -5.9,
    "seconds": 76.53,
-   "loopFrom": 13.793,
+   "loopFrom": 13.7864,
    "loopAt": 73.831
   },
   "hyper": {
    "file": "music/hyper.ogg",
    "gainDb": -4.0,
    "seconds": 25.09,
-   "loopFrom": 5.108,
+   "loopFrom": 5.105,
    "loopAt": 22.385
   }
  },
- "sfx": {}
+ "sfx": {
+  "afterburner": -8,
+  "alarm_once": -1.5,
+  "autopilot_on": -6.5,
+  "buy": -9,
+  "crew_join": -2,
+  "cruise_disengage": -8,
+  "cruise_engage": -3.5,
+  "deal": -5,
+  "dice_lose": -7,
+  "dice_roll": -9,
+  "dice_win": -4.5,
+  "dock_clamp": -6.5,
+  "engine": 0,
+  "explosion_large": 6,
+  "explosion_small": 0,
+  "flak": -8.5,
+  "hail_chime": -2,
+  "hull_hit": -6,
+  "ion": -10,
+  "jump": 3,
+  "jump_in": -3.5,
+  "laser_beam": -13,
+  "laser_pulse": -6.5,
+  "launch": -3.5,
+  "legend_appear": 4,
+  "level_up": -5,
+  "loss": -1.5,
+  "mine_drop": -10,
+  "mining_crack": 1,
+  "mining_hit": -12.5,
+  "mining_laser": -8,
+  "mining_warn": -4,
+  "missile_launch": -7.5,
+  "missile_lock": -1.5,
+  "mission_accept": -7,
+  "mission_complete": -5.5,
+  "mission_fail": -8,
+  "plasma": 1.5,
+  "point_defence": -11.5,
+  "railgun": -3.5,
+  "sell": -10.5,
+  "shield_hit": -10.5,
+  "signal_bad": 0.5,
+  "signal_good": -2.5,
+  "signal_open": -1,
+  "siren": -1,
+  "whale_song": -1,
+  "win": -1.5
+ }
 }

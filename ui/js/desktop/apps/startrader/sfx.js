@@ -157,7 +157,7 @@
         const cfg = settings || {};
         let volume = clamp(cfg.sfx === undefined ? 0.8 : cfg.sfx, 0, 1);
         let muted = cfg.muted === true;
-        let ctx = null, master = null, limiter = null, noiseBuffer = null, shapeCurve = null, unlocking = null;
+        let ctx = null, master = null, limiter = null, noiseBuffer = null, shapeCurve = null, unlocking = null, bank = null;
         let disposed = false, suspendedByUs = false, nextId = 1, dropped = 0;
         const buses = {};
         const voices = [];          // live one-shot voices, oldest first
@@ -206,6 +206,8 @@
                         if (!AC) { resolve(false); return; }
                         ctx = new AC({ latencyHint: 'interactive' });
                         buildGraph();
+                        // the recordings; until one is there, and where there is none, its recipe plays
+                        bank = ST.sfxSamples && ST.sfxSamples.open ? ST.sfxSamples.open(ctx) : null;
                     }
                     suspendedByUs = false;
                     const r = ctx.state === 'running' ? null : ctx.resume();
@@ -228,7 +230,7 @@
             const v = {
                 id: nextId++, name: name, bus: recipe.bus, priority: PRIORITY[recipe.bus] || 1, loop: loop, recipe: recipe,
                 ctx: ctx, t0: ctx.currentTime + when, dur: recipe.dur, pitch: clamp(o.pitch === undefined ? 1 : o.pitch, 0.25, 4),
-                params: { throttle: 0, boost: 0 }, state: null, nodes: [], sources: [], pending: 0, built: false, done: false,
+                params: { throttle: 0, boost: 0, cruise: 0 }, state: null, nodes: [], sources: [], pending: 0, built: false, done: false,
                 fading: false, out: null, panner: null, anchor: null
             };
             const pitched = new Set();
@@ -259,6 +261,34 @@
                 node.buffer = noiseBuffer;
                 node.loop = true;
                 node.playbackRate.value = v.pitch;
+                return node;
+            };
+            // A recording takes the place of the recipe: the same pitch, bus, pan and level rules apply to it.
+            v.sample = function (s) {
+                const node = keep(ctx.createBufferSource());
+                const rate = v.pitch * (s.rate || 1);
+                const full = s.buffer.duration / rate;
+                node.buffer = s.buffer;
+                node.playbackRate.value = rate;
+                v.dur = s.shot > 0 ? Math.min(s.shot, full) : full;
+                const g = v.gain(s.gain);
+                if (v.dur < full) {
+                    g.gain.setValueAtTime(s.gain, v.t0 + v.dur * 0.6);
+                    g.gain.linearRampToValueAtTime(0, v.t0 + v.dur);
+                }
+                node.connect(g);
+                g.connect(v.out);
+                v.start(node, 0);
+                return node;
+            };
+            // The stretch of a recording that repeats for as long as the voice is held.
+            v.heldSample = function (s, raw) {
+                const node = keep(ctx.createBufferSource());
+                node.buffer = s.buffer;
+                node.loop = true;
+                node.loopStart = s.from;
+                node.loopEnd = s.to;
+                node.playbackRate.value = raw ? 1 : v.pitch;
                 return node;
             };
             v.filter = function (type, freq, q) {
@@ -342,6 +372,7 @@
                 p.linearRampToValueAtTime(0, t + seconds);
             } catch (e) { /* context closing */ }
             v.sources.forEach(function (s) { try { s.stop(t + seconds + 0.005); } catch (e) { /* not started */ } });
+            if (v.waiting) finish(v);
         }
 
         function oldest(filter) {
@@ -368,8 +399,29 @@
                 fade(victim, 0.015);
             }
             const v = makeVoice(name, recipe, opts, false);
+            const rec = bank ? bank.take(name) : null;
+            if (rec && rec.wait) {
+                // The file is here and is being decoded: the voice takes its place now and sounds a few milliseconds later.
+                v.waiting = true;
+                v.built = true;
+                lastStart[name] = now;
+                voices.push(v);
+                rec.wait.then(function (got) {
+                    if (v.done || disposed || !ctx) return;
+                    v.waiting = false;
+                    v.t0 = Math.max(v.t0, ctx.currentTime);
+                    try {
+                        if (got) v.sample(got); else recipe.build(v);
+                    } catch (e) {
+                        abort(v);
+                        return;
+                    }
+                    if (v.pending <= 0) finish(v);
+                });
+                return v.id;
+            }
             try {
-                recipe.build(v);
+                if (rec) v.sample(rec); else recipe.build(v);
             } catch (e) {
                 abort(v);
                 return 0;
@@ -408,23 +460,35 @@
 
         function loop(name, opts) {
             if (disposed || !ctx || ctx.state === 'closed') return null;
-            const recipe = recipes()[name];
+            const row = recipes()[name];
+            // a one-shot with a held form (the mining laser) can also sound for as long as it is held
+            const recipe = row && !row.loop && row.held ? row.held : row;
             if (!recipe || !recipe.loop) return null;
             if (loops[name]) return loops[name];
             const o = opts || {};
             const v = makeVoice(name, recipe, o, true);
+            // A held recording: some recipes lay it under themselves (attach), others step aside for it.
+            const rec = bank && typeof recipe.attach === 'function' ? bank.hold(name) : null;
+            const later = rec && typeof rec.then === 'function';
             try {
-                recipe.build(v);
+                recipe.build(v, rec && !later ? rec : null);
             } catch (e) {
                 abort(v);
+                if (bank && recipe.attach) bank.letGo(name);
                 return null;
             }
+            if (later) {
+                rec.then(function (got) {
+                    if (!got || stopped || v.done || disposed) return;
+                    try { recipe.attach(v, got); } catch (e) { /* the recipe goes on alone */ }
+                });
+            }
+            let stopped = false;
             v.built = true;
             const target = Math.max(clamp(o.gain === undefined ? 1 : o.gain, 0, 2), MIN);
             const t = ctx.currentTime;
             v.out.gain.setValueAtTime(MIN, t);
             v.out.gain.exponentialRampToValueAtTime(target, t + 0.05);
-            let stopped = false;
             const handle = {
                 voice: v,
                 set: function (p) {
@@ -435,6 +499,7 @@
                     if (p.pitch !== undefined) v.pitch = clamp(p.pitch, 0.25, 4);
                     if (p.throttle !== undefined) v.params.throttle = clamp(p.throttle, 0, 1);
                     if (p.boost !== undefined) v.params.boost = p.boost ? 1 : 0;
+                    if (p.cruise !== undefined) v.params.cruise = p.cruise ? 1 : 0;
                     if (typeof recipe.update === 'function') {
                         try { recipe.update(v, v.params); } catch (e) { /* a bad update must not stop the game */ }
                     }
@@ -443,6 +508,7 @@
                     if (stopped) return;
                     stopped = true;
                     if (loops[name] === handle) delete loops[name];
+                    if (bank && recipe.attach) bank.letGo(name);
                     const f = Math.max(0.01, fadeSec === undefined ? 0.15 : Number(fadeSec) || 0);
                     const now = ctx.currentTime;
                     try {
@@ -492,6 +558,8 @@
                 finish(v);
             });
             voices.length = 0;
+            if (bank) bank.dispose();
+            bank = null;
             if (ctx) {
                 try { const r = ctx.close(); if (r && r.catch) r.catch(function () {}); } catch (e) { /* ignore */ }
             }
@@ -502,7 +570,7 @@
         function stats() {
             return {
                 state: disposed ? 'closed' : (ctx ? (suspendedByUs ? 'suspended' : ctx.state) : 'locked'),
-                voices: voices.length, dropped: dropped, loops: Object.keys(loops).length
+                voices: voices.length, dropped: dropped, loops: Object.keys(loops).length, bank: bank ? bank.stats() : null
             };
         }
 

@@ -60,8 +60,8 @@
         return f;
     }
 
-    function ramp(v, param, value) {
-        param.setTargetAtTime(value, v.ctx.currentTime, 0.05);
+    function ramp(v, param, value, slow) {
+        param.setTargetAtTime(value, v.ctx.currentTime, slow || 0.05);
     }
 
     function unit(x) {
@@ -106,7 +106,7 @@
         v.state = s;
         const p = s.gain.gain;
         p.setValueAtTime(MIN, v.t0);
-        p.exponentialRampToValueAtTime(0.26, v.t0 + 0.03);
+        p.exponentialRampToValueAtTime(0.5, v.t0 + 0.03);
     }
 
     function plasma(v) {
@@ -247,25 +247,64 @@
 
     // ---- engine and travel loops ----
 
-    function engineApply(v, p, instant) {
-        const t = unit(p.throttle), rate = 1 + 0.4 * t, s = v.state;
-        const set = instant ? function (param, value) { param.value = value; } : function (param, value) { ramp(v, param, value); };
-        set(s.o1.frequency, 46 * v.pitch * rate);
-        set(s.o2.frequency, 46.7 * v.pitch * rate);
-        set(s.lp.frequency, 300 + 900 * t);
-        set(s.noiseGain.gain, 0.3 * t);
-        set(s.boostGain.gain, p.boost ? 0.25 : 0);
+    /* What the engine does at a throttle: a soft hum at rest, a steady push under way, a roar with the boost. In cruise it runs for
+       minutes, so it steps back there. gain, cut, rate: level, low-pass and speed of the recording; syn: how much of the synthesised
+       hum stays; hiss: the burning air of the boost. */
+    function engineShape(p, recorded) {
+        const t = unit(p.throttle), boost = !!p.boost, cruise = !boost && !!p.cruise;
+        const w = Math.pow(t, 1.4);
+        return {
+            t: cruise ? 0.6 * t : t,
+            boost: boost,
+            syn: recorded ? 0.12 : (cruise ? 0.4 : 0.55),
+            hiss: boost ? (recorded ? 0.11 : 0.18) : 0,
+            gain: boost ? 1.35 : (cruise ? 0.22 + 0.08 * w : 0.22 + 0.27 * w),
+            cut: boost ? 4800 : (cruise ? 240 + 380 * w : 240 + 760 * w),
+            rate: boost ? 1.24 : (cruise ? 0.74 + 0.16 * t : 0.74 + 0.26 * t)
+        };
     }
 
-    function engineBuild(v) {
+    function engineApply(v, p, instant) {
+        const s = v.state, e = engineShape(p, !!s.rec), rate = 1 + 0.4 * e.t;
+        // called every frame: nothing is scheduled while nothing changes
+        const key = [Math.round(e.t * 50), e.boost, e.cut | 0, v.pitch, !!s.rec].join();
+        if (key === s.key) return;
+        s.key = key;
+        const slow = e.boost ? 0.07 : 0.16;
+        const set = instant ? function (param, value) { param.value = value; } : function (param, value) { ramp(v, param, value, slow); };
+        set(s.o1.frequency, 46 * v.pitch * rate);
+        set(s.o2.frequency, 46.7 * v.pitch * rate);
+        set(s.lp.frequency, 300 + 900 * e.t);
+        set(s.level.gain, 0.3 * e.syn);
+        set(s.noiseGain.gain, 0.3 * e.t * e.syn);
+        set(s.boostGain.gain, e.hiss);
+        if (!s.rec) return;
+        set(s.rec.gain.gain, e.gain * s.rec.level);
+        set(s.rec.lp.frequency, e.cut);
+        set(s.rec.src.playbackRate, e.rate * v.pitch);
+    }
+
+    /* The recorded engine under the hum. It fades in from nothing, whether it is there at the start or arrives later. */
+    function engineAttach(v, rec) {
+        const s = v.state;
+        if (!s || s.rec) return;
+        s.rec = { src: v.heldSample(rec), lp: v.filter('lowpass', 240, 0.5), gain: v.gain(MIN), level: rec.gain };
+        s.rec.src.connect(s.rec.lp);
+        s.rec.lp.connect(s.rec.gain);
+        s.rec.gain.connect(v.out);
+        v.start(s.rec.src, 0);
+        engineApply(v, v.params, false);
+    }
+
+    function engineBuild(v, rec) {
         const s = v.state = {};
         s.o1 = v.osc('sawtooth', 46);
         s.o2 = v.osc('sawtooth', 46.7);
         s.lp = v.filter('lowpass', 300, 2);
-        const level = v.gain(0.3);
-        s.o1.connect(level);
-        s.o2.connect(level);
-        level.connect(s.lp);
+        s.level = v.gain(0.3);
+        s.o1.connect(s.level);
+        s.o2.connect(s.level);
+        s.level.connect(s.lp);
         s.lp.connect(v.out);
         const src = v.noise();
         const bp = v.filter('bandpass', 180, 0.7);
@@ -282,6 +321,7 @@
         v.start(s.o1, 0);
         v.start(s.o2, 0);
         v.start(src, 0);
+        if (rec) engineAttach(v, rec);
     }
 
     function engineUpdate(v, p) {
@@ -555,6 +595,49 @@
         noise(v, { type: 'bandpass', f0: 3200, q: 1.8, peak: 0.13, a: 0.03, d: 0.45 });
     }
 
+    /* The same beam for as long as the trigger is held: it strikes once and then grinds on. */
+    function miningGrind(v) {
+        const s = v.state = {};
+        tone(v, { type: 'sine', f0: 1900, f1: 420, sw: 0.07, peak: 0.26, a: 0.002, d: 0.09 });
+        const bp = v.filter('bandpass', 760, 2.4);
+        const am = v.gain(0.62);
+        s.synth = v.gain(0.42);
+        const a = v.osc('sawtooth', 110);
+        const b = v.osc('sawtooth', 164.2);
+        a.connect(bp);
+        b.connect(bp);
+        bp.connect(am);
+        am.connect(s.synth);
+        s.synth.connect(v.out);
+        lfo(v, 'triangle', 27, 0.36, am.gain);
+        lfo(v, 'sine', 0.7, 60, bp.frequency);
+        v.start(a, 0);
+        v.start(b, 0);
+    }
+
+    /* The recorded beam. A slow drift of a percent keeps the repeated stretch from being heard as one. */
+    function miningRecorded(v, rec, late) {
+        const src = v.heldSample(rec), g = v.gain(rec.gain);
+        lfo(v, 'sine', 0.31, 0.012, src.playbackRate);
+        src.connect(g);
+        g.connect(v.out);
+        if (late) {
+            const t = v.ctx.currentTime;
+            g.gain.setValueAtTime(MIN, t);
+            g.gain.exponentialRampToValueAtTime(rec.gain, t + 0.25);
+            v.state.synth.gain.setTargetAtTime(0, t, 0.08);
+        }
+        v.start(src, 0);
+    }
+
+    function miningHold(v, rec) {
+        if (rec) miningRecorded(v, rec, false); else miningGrind(v);
+    }
+
+    function miningAttach(v, rec) {
+        if (v.state && v.state.synth) miningRecorded(v, rec, true);
+    }
+
     /* A splinter off the rock, ten times a second while the beam works: short, dry and never twice the same. */
     function miningHit(v) {
         const k = v.vary(0.14);
@@ -729,11 +812,14 @@
 
     // ---- table ----
 
-    function one(bus, dur, build) {
-        return Object.freeze({ bus: bus, dur: dur, loop: false, build: build });
+    // held: the form of a one-shot that sounds for as long as it is held. attach(v, recording): puts the recorded sound under a running loop.
+    function one(bus, dur, build, held) {
+        const row = { bus: bus, dur: dur, loop: false, build: build };
+        if (held) row.held = held;
+        return Object.freeze(row);
     }
-    function loop(bus, build, update) {
-        return Object.freeze({ bus: bus, dur: Infinity, loop: true, build: build, update: update });
+    function loop(bus, build, update, attach) {
+        return Object.freeze({ bus: bus, dur: Infinity, loop: true, build: build, update: update, attach: attach });
     }
 
     const RECIPES = Object.freeze({
@@ -751,7 +837,7 @@
         shield_hit: one('impacts', 0.30, shieldHit),
         hull_hit: one('impacts', 0.40, hullHit),
         pod_scoop: one('impacts', 0.22, podScoop),
-        engine: loop('engine', engineBuild, engineUpdate),
+        engine: loop('engine', engineBuild, engineUpdate, engineAttach),
         cruise_engage: one('impacts', 1.10, cruiseEngage),
         cruise_disengage: one('impacts', 0.70, cruiseDisengage),
         jump_charge: loop('alerts', jumpChargeBuild, noopUpdate),
@@ -784,7 +870,7 @@
         signal_open: one('alerts', 1.55, signalOpen),
         signal_good: one('alerts', 1.05, signalGood),
         signal_bad: one('alerts', 0.95, signalBad),
-        mining_laser: one('weapons', 0.55, miningLaser),
+        mining_laser: one('weapons', 0.55, miningLaser, loop('weapons', miningHold, noopUpdate, miningAttach)),
         mining_hit: one('impacts', 0.12, miningHit),
         mining_crack: one('impacts', 0.95, miningCrack),
         mining_warn: one('alerts', 1.55, miningWarn),
