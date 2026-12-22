@@ -373,13 +373,9 @@
                 if (!def) continue;
                 const item = el('div', 'agdrift-arsenal-item');
                 item.style.setProperty('--wcol', def.colour || '#9fd3ff');
-                const icon = el('canvas', 'agdrift-arsenal-icon');
-                icon.width = 48; icon.height = 48;
-                icon.setAttribute('aria-hidden', 'true');
-                try {
-                    const ic = icon.getContext('2d');
-                    if (ic && typeof AD.drawWeaponGlyph === 'function') AD.drawWeaponGlyph(ic, wid, 24, 24, 38, 1);
-                } catch (_) { /* headless stub */ }
+                const icon = el('span', 'agdrift-arsenal-icon');
+                icon.appendChild(AD.weaponIconNode(wid, 56));
+                item.tabIndex = 0;
                 const info = el('div', 'agdrift-arsenal-info');
                 info.appendChild(el('strong', 'agdrift-arsenal-name', L(def.nameKey)));
                 info.appendChild(el('span', 'agdrift-arsenal-hint', L(def.hintKey)));

@@ -278,6 +278,9 @@
         head.append(kicker, name, blurb, facts);
         const map = el('canvas', 'agdrift-load-map');
         map.setAttribute('aria-hidden', 'true');
+        /* The rivals on the grid, sliding in one after the other. */
+        const field = el('ul', 'agdrift-load-field');
+        field.setAttribute('aria-label', L('aura_drift.rivals'));
         const foot = el('div', 'agdrift-load-foot');
         const tip = el('p', 'agdrift-load-tip');
         const tipText = el('span');
@@ -296,7 +299,7 @@
         const fill = el('i');
         bar.appendChild(fill);
         foot.append(tip, line, bar, o.cancel);
-        host.append(art, head, map, foot);
+        host.append(art, head, map, field, foot);
         let shown = 0;
 
         function fact(label, value) {
@@ -305,7 +308,7 @@
             facts.appendChild(box);
         }
         return {
-            /* info: { track, mode, laps, rivals, car, best } */
+            /* info: { track, mode, laps, field (the rival drivers), car, best } */
             open(info) {
                 info = info || {};
                 const track = info.track;
@@ -313,6 +316,15 @@
                 host.classList.remove('is-leaving');
                 art.replaceChildren();
                 facts.replaceChildren();
+                const rivals = info.field || [];
+                field.hidden = !rivals.length;
+                field.replaceChildren(...rivals.map((driver, i) => {
+                    const item = el('li', 'agdrift-load-rival');
+                    item.style.setProperty('--i', String(i));
+                    item.style.setProperty('--car', driver.portrait.helmet);
+                    item.append(AD.driverBadgeNode(driver.id, 104), el('span', null, driver.name));
+                    return item;
+                }));
                 kicker.textContent = [info.mode, info.car].filter(Boolean).join('  \u00b7  ');
                 name.textContent = track ? info.name || track.name : o.labels.loading;
                 blurb.textContent = track ? L('aura_drift.track.' + track.id + '.blurb', '') : '';
@@ -344,7 +356,7 @@
                     fact(L('aura_drift.load.length'), (track.length / 1000).toLocaleString(document.documentElement.lang || undefined, { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + ' km');
                     if (info.laps > 0 && info.laps < 99) fact(o.labels.laps, String(info.laps));
                     fact(L('aura_drift.biome_label'), L('aura_drift.biome.' + track.biomeId));
-                    if (info.rivals > 0) fact(L('aura_drift.rivals'), String(info.rivals));
+                    if (rivals.length) fact(L('aura_drift.rivals'), String(rivals.length));
                     if (info.best) fact(o.labels.record, info.best);
                 }
                 lastTip = (lastTip + 1 + Math.floor(Math.random() * (TIPS - 1))) % TIPS;

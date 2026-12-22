@@ -475,7 +475,7 @@
             const best = bests[track.id];
             ui.showLoading({
                 track: track, name: AD.trackName(track, t), mode: facts.mode, car: facts.car,
-                laps: mode === 'quick' ? (config.laps || track.laps) : track.laps, rivals: fieldSize(mode, config),
+                laps: mode === 'quick' ? (config.laps || track.laps) : track.laps, field: AD.driverField(config.carId || settings.car, fieldSize(mode, config), AD.rng((config.seed === undefined ? track.seed : config.seed) >>> 0)),
                 best: best && isFinite(best.time) ? AD.formatTime(best.time) : ''
             });
             /* The race starts when the assets arrive or after a soft deadline; stand-ins cover what is

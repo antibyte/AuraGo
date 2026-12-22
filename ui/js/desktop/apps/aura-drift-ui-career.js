@@ -276,7 +276,10 @@
             tr.style.setProperty('--car', row.colour);
             tr.style.setProperty('--i', String(rows.length - 1 - i));
             const name = el('td', 'agdrift-row-name', row.you ? k.L('aura_drift.career.you') : row.name);
-            tr.append(el('td', 'agdrift-row-place', String(row.place)), el('td', 'agdrift-row-car'), name, el('td', 'agdrift-row-time', timeOf(row)));
+            /* Rivals show their face, the player's row the colour of the own car. */
+            const who = el('td', 'agdrift-row-car');
+            if (!row.you && row.driverId) who.appendChild(AD.driverBadgeNode(row.driverId, row.place === 1 ? 52 : 38));
+            tr.append(el('td', 'agdrift-row-place', String(row.place)), who, name, el('td', 'agdrift-row-time', timeOf(row)));
             list.appendChild(tr);
         });
         wrap.appendChild(list);
