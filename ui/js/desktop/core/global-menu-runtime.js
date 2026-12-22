@@ -33,10 +33,11 @@
         if (old && old.dataset.ownerWindow !== owner) {
             closeWindowMenu();
             const previous = state.windows.get(old.dataset.ownerWindow);
-            if (previous && !previous.closing) previous.element.querySelector('.vd-window-titlebar').appendChild(old);
+            if (previous && !previous.closing) windowMenuHost(previous.id).appendChild(old);
             else old.remove();
         }
         state.windows.forEach(win => {
+            arrangeWindowTitlebarSlot(win);
             const menu = windowMenuBar(win.id);
             const global = enabled && !!menu;
             win.element.classList.toggle('has-global-menu', global);
@@ -74,6 +75,9 @@
         pop.style.position = isCompactViewport() ? 'fixed' : '';
         pop.style.left = '0px'; pop.style.top = '0px';
         const bounds = menu.getBoundingClientRect(), origin = pop.getBoundingClientRect();
+        // Menus inside a title bar slot sit in the middle of a taller bar; their popover still opens below that bar.
+        const slot = menu.closest('.vd-window-titlebar-slot');
+        const below = slot ? slot.parentElement.getBoundingClientRect().bottom : bounds.bottom;
         pop.style.left = (Math.max(8, Math.min(bounds.left, innerWidth - origin.width - 8)) - origin.left) + 'px';
-        pop.style.top = (Math.max(8, Math.min(bounds.bottom + 4, innerHeight - origin.height - 8)) - origin.top) + 'px';
+        pop.style.top = (Math.max(8, Math.min(below + 4, innerHeight - origin.height - 8)) - origin.top) + 'px';
     }

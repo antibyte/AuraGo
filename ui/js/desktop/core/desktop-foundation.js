@@ -811,7 +811,7 @@
     window.useMobileDesktopMode = useMobileDesktopMode;
 
     function shouldUseMobileWideWindow(appId) {
-        return ['code-studio', 'nasscad'].includes(appId);
+        return ['nasscad'].includes(appId);
     }
 
     /** Returns whether this app should open maximized in the mobile desktop. */
@@ -900,6 +900,7 @@
 
         element.addEventListener('pointerdown', event => {
             if (event.button !== 0 || !isTouchLikePointer(event)) return;
+            if (options.ignore && options.ignore(event.target)) return;
             clearTimers();
             startX = event.clientX;
             startY = event.clientY;

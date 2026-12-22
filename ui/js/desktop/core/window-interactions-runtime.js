@@ -381,7 +381,7 @@ function wireWindow(win, id) {
         const bar = win.querySelector('.vd-window-titlebar');
         let drag = null;
         bar.addEventListener('pointerdown', (event) => {
-            if (event.target.closest('button, .vd-window-menu-popover')) return;
+            if (isTitlebarControl(event.target)) return;
             if (window.useMobileDesktopMode && window.useMobileDesktopMode()) return;
             if (state.windows.get(id) && state.windows.get(id).maximized) return;
             drag = {
@@ -441,11 +441,11 @@ function wireWindow(win, id) {
         });
         if (win.dataset.windowId && state.windows.get(win.dataset.windowId) && state.windows.get(win.dataset.windowId).appId !== 'calculator') {
             bar.addEventListener('dblclick', event => {
-                if (event.target.closest('button, .vd-window-menu-popover')) return;
+                if (isTitlebarControl(event.target)) return;
                 toggleMaximizeWindow(id);
             });
         }
-        wireLongPress(bar, event => showWindowContextMenu(event, id));
+        wireLongPress(bar, event => showWindowContextMenu(event, id), { ignore: isTitlebarControl });
         wireWindowTouchGestures(win, id);
         const winAppId = state.windows.get(id)?.appId;
         if (winAppId !== 'calculator') wireWindowResize(win, id);
@@ -580,7 +580,7 @@ function wireWindow(win, id) {
         if (!bar) return;
         let gesture = null;
         bar.addEventListener('pointerdown', event => {
-            if (!isCompactViewport() || !isTouchLikePointer(event) || event.button !== 0 || event.target.closest('button')) return;
+            if (!isCompactViewport() || !isTouchLikePointer(event) || event.button !== 0 || isTitlebarControl(event.target)) return;
             gesture = {
                 pointerId: event.pointerId,
                 x: event.clientX,

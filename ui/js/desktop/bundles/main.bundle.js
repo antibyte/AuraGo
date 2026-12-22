@@ -4272,7 +4272,7 @@
     window.useMobileDesktopMode = useMobileDesktopMode;
 
     function shouldUseMobileWideWindow(appId) {
-        return ['code-studio', 'nasscad'].includes(appId);
+        return ['nasscad'].includes(appId);
     }
 
     /** Returns whether this app should open maximized in the mobile desktop. */
@@ -4361,6 +4361,7 @@
 
         element.addEventListener('pointerdown', event => {
             if (event.button !== 0 || !isTouchLikePointer(event)) return;
+            if (options.ignore && options.ignore(event.target)) return;
             clearTimers();
             startX = event.clientX;
             startY = event.clientY;
@@ -7688,10 +7689,11 @@
         if (old && old.dataset.ownerWindow !== owner) {
             closeWindowMenu();
             const previous = state.windows.get(old.dataset.ownerWindow);
-            if (previous && !previous.closing) previous.element.querySelector('.vd-window-titlebar').appendChild(old);
+            if (previous && !previous.closing) windowMenuHost(previous.id).appendChild(old);
             else old.remove();
         }
         state.windows.forEach(win => {
+            arrangeWindowTitlebarSlot(win);
             const menu = windowMenuBar(win.id);
             const global = enabled && !!menu;
             win.element.classList.toggle('has-global-menu', global);
@@ -7729,8 +7731,11 @@
         pop.style.position = isCompactViewport() ? 'fixed' : '';
         pop.style.left = '0px'; pop.style.top = '0px';
         const bounds = menu.getBoundingClientRect(), origin = pop.getBoundingClientRect();
+        // Menus inside a title bar slot sit in the middle of a taller bar; their popover still opens below that bar.
+        const slot = menu.closest('.vd-window-titlebar-slot');
+        const below = slot ? slot.parentElement.getBoundingClientRect().bottom : bounds.bottom;
         pop.style.left = (Math.max(8, Math.min(bounds.left, innerWidth - origin.width - 8)) - origin.left) + 'px';
-        pop.style.top = (Math.max(8, Math.min(bounds.bottom + 4, innerHeight - origin.height - 8)) - origin.top) + 'px';
+        pop.style.top = (Math.max(8, Math.min(below + 4, innerHeight - origin.height - 8)) - origin.top) + 'px';
     }
 
 ;
@@ -13076,6 +13081,121 @@ function windowOverlapsFruityDock(win, dockRect) {
     }
 
 ;
+/* ui/js/desktop/core/window-titlebar-slot.js */
+    // Title bar slot: an app puts its own controls into the title bar of its window, so menus, app controls and window
+    // buttons share one row. Apps call ctx.setWindowTitlebarSlot(windowId, element, options); null brings the standard bar back.
+    // Windows without a slot are never touched. The look lives in css/desktop-window-titlebar-slot.css.
+
+    // Whatever handles the pointer itself. Only the free space around it moves, maximizes or closes the window.
+    const TITLEBAR_CONTROLS = 'button, input, select, textarea, label, summary, a[href], '
+        + '[role="button"], [role="tab"], [role="menuitem"], [role="combobox"], [role="switch"], [role="checkbox"], [role="radio"], [role="slider"], '
+        + '[contenteditable]:not([contenteditable="false"]), .vd-window-menu-popover, [data-titlebar-nodrag]';
+
+    // DOM order of the window buttons on skins that do not keep all of them on the right. Keyboard and screen readers
+    // follow the DOM, so a slotted bar puts the elements where the skin shows them (--vd-titlebar-buttons).
+    const TITLEBAR_BUTTON_ORDER = {
+        start: ['close', 'minimize', 'maximize', 'ai-context'],
+        split: ['ai-context', 'minimize', 'maximize']
+    };
+
+    function isTitlebarControl(target) {
+        const control = target && target.closest ? target.closest(TITLEBAR_CONTROLS) : null;
+        return !!(control && control.closest('.vd-window-titlebar'));
+    }
+
+    // Where the menu bar of a window belongs while the desktop has no global menu bar.
+    function windowMenuHost(windowId) {
+        const win = state.windows.get(windowId);
+        if (!win || !win.element) return null;
+        const slot = win.titlebarSlot;
+        if (slot && slot.inlineMenus) return slot.wrapper.querySelector('[data-window-menu-host]') || slot.wrapper;
+        return win.element.querySelector('.vd-window-titlebar');
+    }
+
+    // Moving a node drops its focus and restarts its animations, so only nodes in the wrong place move.
+    function placeTitlebarNodes(parent, nodes) {
+        nodes.forEach((node, index) => {
+            if (parent.children[index] !== node) parent.insertBefore(node, parent.children[index] || null);
+        });
+    }
+
+    // Runs for every window on each menu bar sync, because a theme change can move the window buttons to the other side.
+    function arrangeWindowTitlebarSlot(win) {
+        const slot = win && win.titlebarSlot;
+        if (!slot) return;
+        const side = getComputedStyle(slot.bar).getPropertyValue('--vd-titlebar-buttons').trim() || 'end';
+        if (slot.side === side) return;
+        slot.side = side;
+        const button = action => slot.buttons.find(item => item.dataset.action === action);
+        const order = TITLEBAR_BUTTON_ORDER[side];
+        const close = side === 'split' ? button('close') : null;
+        placeTitlebarNodes(slot.actions, order ? order.map(button).filter(Boolean) : slot.buttons);
+        if (side === 'start') placeTitlebarNodes(slot.bar, [slot.titleGroup, slot.actions, slot.wrapper]);
+        else placeTitlebarNodes(slot.bar, [slot.titleGroup, close, slot.wrapper, slot.actions].filter(Boolean));
+    }
+
+    function removeWindowTitlebarSlot(win) {
+        const slot = win.titlebarSlot;
+        const menubar = win.element.querySelector('.vd-window-menubar');
+        win.titlebarSlot = null;
+        placeTitlebarNodes(slot.actions, slot.buttons);
+        slot.wrapper.remove();
+        placeTitlebarNodes(slot.bar, [slot.titleGroup, slot.actions]);
+        if (menubar) slot.bar.appendChild(menubar);
+        win.element.classList.remove('has-titlebar-slot', 'slot-no-ai', 'slot-menu-row');
+    }
+
+    /**
+     * Shows `element` in the title bar of a window, or the standard title bar again with `null`.
+     * options.inlineMenus (default true): the window menus join the row, inside the element's [data-window-menu-host] or
+     *   after the element when it has none. false keeps them in a row of their own below.
+     * options.aiButton (default false): keep the shell's AI button. Without it the window menu offers the same action.
+     * Returns false when the window has no title bar to use; the app then shows its controls inside its own content.
+     */
+    function setWindowTitlebarSlot(windowId, element, options) {
+        const win = state.windows.get(windowId);
+        const bar = win && win.element ? win.element.querySelector('.vd-window-titlebar') : null;
+        if (!bar || win.element.classList.contains('no-titlebar')) return false;
+        if (element && !(element instanceof Element)) return false;
+        if (!element && !win.titlebarSlot) return true;
+        if (state.openWindowMenu && state.openWindowMenu.windowId === windowId) closeWindowMenu();
+        if (!element) {
+            removeWindowTitlebarSlot(win);
+            renderWindowMenus(windowId);
+            return true;
+        }
+        const previous = win.titlebarSlot;
+        const menubar = win.element.querySelector('.vd-window-menubar');
+        let slot = previous;
+        // The same element with other options stays where it is, so its focus and scroll position survive.
+        if (!previous || element.parentElement !== previous.wrapper) {
+            const titleGroup = bar.querySelector(':scope > .vd-window-title-group');
+            const actions = bar.querySelector(':scope > .vd-window-actions');
+            if (!titleGroup || !actions) return false;
+            const wrapper = document.createElement('div');
+            wrapper.className = 'vd-window-titlebar-slot';
+            wrapper.appendChild(element);
+            slot = { bar, titleGroup, actions, wrapper, buttons: previous ? previous.buttons : [...actions.children], side: '' };
+            if (previous) previous.wrapper.replaceWith(wrapper);
+        }
+        slot.inlineMenus = !options || options.inlineMenus !== false;
+        slot.aiButton = !!(options && options.aiButton);
+        win.titlebarSlot = slot;
+        win.element.classList.add('has-titlebar-slot');
+        win.element.classList.toggle('slot-no-ai', !slot.aiButton);
+        win.element.classList.toggle('slot-menu-row', !slot.inlineMenus);
+        arrangeWindowTitlebarSlot(win);
+        const host = windowMenuHost(windowId);
+        if (menubar && menubar.parentElement !== host) host.appendChild(menubar);
+        renderWindowMenus(windowId);
+        if (!win.titlebarSlotCleanup) {
+            win.titlebarSlotCleanup = true;
+            registerWindowCleanup(windowId, () => { win.titlebarSlot = null; });
+        }
+        return true;
+    }
+
+;
 /* ui/js/desktop/core/window-interactions-runtime.js */
     function minimizeWindow(id) {
         const item = state.windows.get(id);
@@ -13460,7 +13580,7 @@ function wireWindow(win, id) {
         const bar = win.querySelector('.vd-window-titlebar');
         let drag = null;
         bar.addEventListener('pointerdown', (event) => {
-            if (event.target.closest('button, .vd-window-menu-popover')) return;
+            if (isTitlebarControl(event.target)) return;
             if (window.useMobileDesktopMode && window.useMobileDesktopMode()) return;
             if (state.windows.get(id) && state.windows.get(id).maximized) return;
             drag = {
@@ -13520,11 +13640,11 @@ function wireWindow(win, id) {
         });
         if (win.dataset.windowId && state.windows.get(win.dataset.windowId) && state.windows.get(win.dataset.windowId).appId !== 'calculator') {
             bar.addEventListener('dblclick', event => {
-                if (event.target.closest('button, .vd-window-menu-popover')) return;
+                if (isTitlebarControl(event.target)) return;
                 toggleMaximizeWindow(id);
             });
         }
-        wireLongPress(bar, event => showWindowContextMenu(event, id));
+        wireLongPress(bar, event => showWindowContextMenu(event, id), { ignore: isTitlebarControl });
         wireWindowTouchGestures(win, id);
         const winAppId = state.windows.get(id)?.appId;
         if (winAppId !== 'calculator') wireWindowResize(win, id);
@@ -13659,7 +13779,7 @@ function wireWindow(win, id) {
         if (!bar) return;
         let gesture = null;
         bar.addEventListener('pointerdown', event => {
-            if (!isCompactViewport() || !isTouchLikePointer(event) || event.button !== 0 || event.target.closest('button')) return;
+            if (!isCompactViewport() || !isTouchLikePointer(event) || event.button !== 0 || isTitlebarControl(event.target)) return;
             gesture = {
                 pointerId: event.pointerId,
                 x: event.clientX,
@@ -27604,7 +27724,7 @@ function renderNetworkCamerasWidget(container, widget) {
 
     function officeAppContext(context) {
         return withDesktopFileDialogs(context, { esc, api, t, iconMarkup, notify: showDesktopNotification, readonly: desktopReadonly(), loadBootstrap, updateWindowContext: updateWindowContext, openAgentChatForFile, setWindowMenus, clearWindowMenus, showContextMenu, wireContextMenuBoundary, promptDialog, confirmDialog,
-            registerWindowCleanup,
+            registerWindowCleanup, setWindowTitlebarSlot,
             registerSessionAction: registerWindowSessionAction, decideSessionAction: decideDesktopSessionAction, setWindowBeforeClose: (id, handler) => { const win = state.windows.get(id); if (win) win.beforeClose = handler; }
         });
     }
@@ -28247,7 +28367,7 @@ function renderNetworkCamerasWidget(container, widget) {
             id: 'window',
             labelKey: 'desktop.menu_window',
             items: [
-                ...(item && item.appId === 'radio' ? [{ id: 'ai-context', labelKey: 'desktop.window_ai_context', icon: 'chat', action: () => openAgentChatForWindow(windowId) }] : []),
+                ...(item && (item.appId === 'radio' || (item.titlebarSlot && !item.titlebarSlot.aiButton)) ? [{ id: 'ai-context', labelKey: 'desktop.window_ai_context', icon: 'chat', action: () => openAgentChatForWindow(windowId) }] : []),
                 { id: 'minimize', labelKey: 'desktop.menu_minimize_window', icon: 'minus', action: () => minimizeWindow(windowId) },
                 {
                     id: 'maximize',
@@ -28316,8 +28436,8 @@ function renderNetworkCamerasWidget(container, widget) {
         record.renderedMenus = menus;
         record.actions = actions;
         win.element.classList.toggle('has-window-menu', menus.length > 0);
-        const titlebar = win.element.querySelector('.vd-window-titlebar');
-        if (!titlebar) return;
+        const menuHost = windowMenuHost(windowId);
+        if (!menuHost) return;
         let bar = windowMenuBar(windowId);
         if (!menus.length) {
             if (bar) bar.remove();
@@ -28325,8 +28445,8 @@ function renderNetworkCamerasWidget(container, widget) {
             return;
         }
         if (!bar) {
-            titlebar.insertAdjacentHTML('beforeend', '<nav class="vd-window-menubar" role="menubar"></nav>');
-            bar = titlebar.querySelector('.vd-window-menubar');
+            menuHost.insertAdjacentHTML('beforeend', '<nav class="vd-window-menubar" role="menubar"></nav>');
+            bar = menuHost.querySelector('.vd-window-menubar');
             bar.dataset.ownerWindow = windowId;
         }
         bar.innerHTML = menus.map(menu => `<div class="vd-window-menu" data-menu-id="${esc(menu.id)}">
@@ -28442,6 +28562,7 @@ function renderNetworkCamerasWidget(container, widget) {
         context.fileDialogApp = appId;
         context.emailExport = options => desktopEmailExport(id, options);
         clearWindowMenus(id);
+        setWindowTitlebarSlot(id, null);
         clearDesktopFileWindowDropState(id);
         wireDesktopFileWindowDrop(id);
         try {

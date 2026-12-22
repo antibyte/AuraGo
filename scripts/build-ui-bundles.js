@@ -42,6 +42,7 @@ const desktopMainParts = [
   'ui/js/desktop/core/taskbar-thumbnails-runtime.js',
   'ui/js/desktop/core/fruity-dock-scroll.js',
   'ui/js/desktop/core/window-layouts-runtime.js',
+  'ui/js/desktop/core/window-titlebar-slot.js',
   'ui/js/desktop/core/window-interactions-runtime.js',
   'ui/js/desktop/core/window-ai-context.js',
   'ui/js/desktop/core/lifecycle-cleanup.js',
@@ -383,6 +384,7 @@ const cssBundles = [
       'ui/css/desktop-materials-dimension.css',
       'ui/css/desktop-materials-giger.css',
       'ui/css/desktop-materials-minimal.css',
+      'ui/css/desktop-window-titlebar-slot.css',
       'ui/css/desktop-cursors.css',
       'ui/css/desktop-polish.css',
       'ui/css/desktop-accessibility.css'

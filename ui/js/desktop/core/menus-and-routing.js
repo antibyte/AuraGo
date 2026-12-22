@@ -743,7 +743,7 @@
 
     function officeAppContext(context) {
         return withDesktopFileDialogs(context, { esc, api, t, iconMarkup, notify: showDesktopNotification, readonly: desktopReadonly(), loadBootstrap, updateWindowContext: updateWindowContext, openAgentChatForFile, setWindowMenus, clearWindowMenus, showContextMenu, wireContextMenuBoundary, promptDialog, confirmDialog,
-            registerWindowCleanup,
+            registerWindowCleanup, setWindowTitlebarSlot,
             registerSessionAction: registerWindowSessionAction, decideSessionAction: decideDesktopSessionAction, setWindowBeforeClose: (id, handler) => { const win = state.windows.get(id); if (win) win.beforeClose = handler; }
         });
     }
@@ -1386,7 +1386,7 @@
             id: 'window',
             labelKey: 'desktop.menu_window',
             items: [
-                ...(item && item.appId === 'radio' ? [{ id: 'ai-context', labelKey: 'desktop.window_ai_context', icon: 'chat', action: () => openAgentChatForWindow(windowId) }] : []),
+                ...(item && (item.appId === 'radio' || (item.titlebarSlot && !item.titlebarSlot.aiButton)) ? [{ id: 'ai-context', labelKey: 'desktop.window_ai_context', icon: 'chat', action: () => openAgentChatForWindow(windowId) }] : []),
                 { id: 'minimize', labelKey: 'desktop.menu_minimize_window', icon: 'minus', action: () => minimizeWindow(windowId) },
                 {
                     id: 'maximize',
@@ -1455,8 +1455,8 @@
         record.renderedMenus = menus;
         record.actions = actions;
         win.element.classList.toggle('has-window-menu', menus.length > 0);
-        const titlebar = win.element.querySelector('.vd-window-titlebar');
-        if (!titlebar) return;
+        const menuHost = windowMenuHost(windowId);
+        if (!menuHost) return;
         let bar = windowMenuBar(windowId);
         if (!menus.length) {
             if (bar) bar.remove();
@@ -1464,8 +1464,8 @@
             return;
         }
         if (!bar) {
-            titlebar.insertAdjacentHTML('beforeend', '<nav class="vd-window-menubar" role="menubar"></nav>');
-            bar = titlebar.querySelector('.vd-window-menubar');
+            menuHost.insertAdjacentHTML('beforeend', '<nav class="vd-window-menubar" role="menubar"></nav>');
+            bar = menuHost.querySelector('.vd-window-menubar');
             bar.dataset.ownerWindow = windowId;
         }
         bar.innerHTML = menus.map(menu => `<div class="vd-window-menu" data-menu-id="${esc(menu.id)}">
@@ -1581,6 +1581,7 @@
         context.fileDialogApp = appId;
         context.emailExport = options => desktopEmailExport(id, options);
         clearWindowMenus(id);
+        setWindowTitlebarSlot(id, null);
         clearDesktopFileWindowDropState(id);
         wireDesktopFileWindowDrop(id);
         try {

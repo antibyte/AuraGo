@@ -1,0 +1,179 @@
+/* Title bar slot (core/window-titlebar-slot.js): an app fills the title bar of its window with its own controls, so the bar
+   becomes one plain row in the app's own colour. Every rule needs .has-titlebar-slot; other windows keep the bar of their skin.
+   The skin keeps the look and the side of its window buttons. Loaded after all skins: the base selector equals their strongest
+   title bar rules, so the order decides.
+
+   For the app:    --vd-titlebar-slot-height, --vd-titlebar-slot-bg and --vd-titlebar-slot-text can be set on its .vd-window.
+   For the skins:  --vd-titlebar-buttons is end (right), start (left) or split (close left, the others right). */
+.desktop-body {
+    --vd-titlebar-slot-height: 44px;
+    --vd-titlebar-slot-menu-row: 28px;
+}
+.desktop-body[data-theme="fruity"] { --vd-titlebar-buttons: start; }
+.desktop-body[data-theme="amiga"] { --vd-titlebar-buttons: split; }
+
+@media (pointer: coarse) {
+    .desktop-body { --vd-titlebar-slot-height: 48px; --vd-titlebar-slot-menu-row: 44px; }
+}
+
+/* Rows. The skins and the global menu bar set them per state, some with !important. */
+.desktop-body[data-theme] .vd-window.has-titlebar-slot:not(.no-titlebar) {
+    grid-template-rows: var(--vd-titlebar-slot-height) minmax(0, 1fr) !important;
+}
+
+/* The bar */
+.desktop-body[data-theme] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar {
+    container-type: normal;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0;
+    height: var(--vd-titlebar-slot-height);
+    min-height: var(--vd-titlebar-slot-height);
+    padding: 0 max(8px, env(safe-area-inset-right, 0px)) 0 env(safe-area-inset-left, 0px) !important;
+    border-bottom: 0;
+    background: var(--vd-titlebar-slot-bg, var(--vd-mat-canvas-color, var(--vd-theme-app-bg)));
+    color: var(--vd-titlebar-slot-text, var(--vd-text));
+    text-shadow: none;
+    box-shadow: none;
+    filter: none;
+    opacity: 1;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* Gloss, hairlines, bubbles, sweeps and circuit strips belong to an empty bar. */
+.desktop-body[data-theme] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar::before,
+.desktop-body[data-theme] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar::after { content: none; }
+
+/* The shell still writes the name and the subtitle of the window here, for assistive technology. */
+.desktop-body[data-theme] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar > .vd-window-title-group {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+/* The app's part takes the free width. Nothing here clips, because menus open out of the bar. */
+.vd-window-titlebar-slot {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    align-self: stretch;
+    align-items: center;
+    min-width: 0;
+    text-align: start;
+    transition: opacity var(--ds-motion-duration-base) var(--ds-motion-ease-standard);
+}
+.vd-window-titlebar-slot > :not(.vd-window-menubar) { flex: 1 1 auto; min-width: 0; }
+.vd-window:not(.active) > .vd-window-titlebar > .vd-window-titlebar-slot { opacity: .72; }
+
+/* Window buttons: a normal flex item that stays above an app part that is too wide, so they can always be clicked. */
+.desktop-body[data-theme] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar > .vd-window-actions {
+    position: relative !important;
+    inset: auto !important;
+    z-index: 1;
+    flex: 0 0 auto;
+    align-self: center;
+    margin: 0 0 0 8px;
+    transform: none !important;
+}
+.desktop-body[data-theme] .vd-window.has-titlebar-slot.slot-no-ai:not(.no-titlebar) > .vd-window-titlebar .vd-window-button[data-action="ai-context"] { display: none; }
+
+/* The menus of the window inside the row */
+.desktop-body[data-theme] .vd-window.has-titlebar-slot:not(.no-titlebar) .vd-window-titlebar-slot .vd-window-menubar {
+    display: flex;
+    flex: 0 0 auto;
+    align-self: center;
+    justify-content: flex-start;
+    gap: 2px;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+.desktop-body[data-global-menus="true"] .vd-window.has-titlebar-slot:not(.no-titlebar) .vd-window-titlebar-slot .vd-window-menubar { display: none; }
+
+/* At rest the menus are plain words beside the app's controls; hover, focus and an open menu keep the look of the skin. */
+.desktop-body[data-theme] .vd-window.has-titlebar-slot:not(.no-titlebar) .vd-window-titlebar-slot .vd-window-menu-button { height: 28px; }
+.desktop-body[data-theme] .vd-window.has-titlebar-slot:not(.no-titlebar) .vd-window-titlebar-slot .vd-window-menu:not(.open) > .vd-window-menu-button:not(:hover, :focus-visible) {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+}
+@media (pointer: coarse) {
+    .desktop-body[data-theme] .vd-window.has-titlebar-slot:not(.no-titlebar) .vd-window-titlebar-slot .vd-window-menu-button { height: 44px; }
+}
+
+/* inlineMenus: false keeps the menus in a second row, while the desktop has no global menu bar. */
+.desktop-body[data-theme] .vd-window.has-titlebar-slot.slot-menu-row.has-window-menu:not(.has-global-menu, .no-titlebar) {
+    grid-template-rows: calc(var(--vd-titlebar-slot-height) + var(--vd-titlebar-slot-menu-row)) minmax(0, 1fr) !important;
+}
+.desktop-body[data-theme] .vd-window.has-titlebar-slot.slot-menu-row.has-window-menu:not(.has-global-menu, .no-titlebar) > .vd-window-titlebar {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    height: calc(var(--vd-titlebar-slot-height) + var(--vd-titlebar-slot-menu-row));
+}
+.desktop-body[data-theme] .vd-window.has-titlebar-slot.slot-menu-row.has-window-menu:not(.has-global-menu, .no-titlebar) > .vd-window-titlebar > :is(.vd-window-titlebar-slot, .vd-window-actions) {
+    height: var(--vd-titlebar-slot-height);
+}
+.desktop-body[data-theme] .vd-window.has-titlebar-slot.slot-menu-row:not(.no-titlebar) > .vd-window-titlebar > .vd-window-menubar {
+    flex: 1 0 100%;
+    order: 9;
+    height: var(--vd-titlebar-slot-menu-row);
+    min-height: 0;
+    margin: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+
+/* Skins with their own geometry */
+.desktop-body[data-theme="fruity"] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar > .vd-window-actions { margin: 0 12px 0 14px; }
+/* The round buttons are small; for fingers each gets an invisible 44 px field and the room for it. */
+@media (pointer: coarse) {
+    .desktop-body[data-theme="fruity"] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar > .vd-window-actions { gap: 30px; margin: 0 15px; }
+    .desktop-body[data-theme="fruity"] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar .vd-window-button:not(.vd-window-ai-button)::before {
+        content: "";
+        display: block;
+        position: absolute;
+        inset: -15px;
+        width: auto;
+        height: auto;
+        margin: 0;
+        border: 0;
+        background: none;
+    }
+}
+
+/* Amiga gadgets are bevelled tiles that fill the bar and sit on its frame. */
+.desktop-body[data-theme="amiga"] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar { padding: 0 !important; border-bottom: 1px solid #000; }
+.desktop-body[data-theme="amiga"] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar > .vd-window-actions { display: contents; }
+.desktop-body[data-theme="amiga"] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar .vd-window-button { flex: 0 0 auto; width: 30px; height: 100%; }
+
+/* Electronic Dreams: the spark runs along the lower edge of the tall standard bar. */
+.desktop-body[data-theme="electronic_dreams"] .vd-window.has-titlebar-slot:not(.no-titlebar)::after { content: none; }
+
+@media (max-width: 820px) and (hover: none), (max-width: 820px) and (pointer: coarse), (max-width: 1024px) and (hover: none) and (pointer: coarse) {
+    .desktop-body { --vd-titlebar-slot-height: 52px; }
+    /* The window already fills the screen, so the room goes to the app. */
+    .desktop-body[data-theme] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar .vd-window-button[data-action="maximize"] { display: none; }
+    .desktop-body:not([data-theme="fruity"]) .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar > .vd-window-actions { gap: 0; margin-left: 0; }
+    .desktop-body[data-theme="amiga"] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar .vd-window-button { width: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vd-window-titlebar-slot { transition: none; }
+}
+.desktop-body[data-animations="false"] .vd-window-titlebar-slot { transition: none; }

@@ -187,7 +187,7 @@ func TestVirtualDesktopMobileWorkspaceCanScrollHorizontally(t *testing.T) {
 	foundation := rawDesktopAssetText(t, "js/desktop/core/desktop-foundation.js")
 	for _, want := range []string{
 		"function shouldUseMobileWideWindow(appId)",
-		"['code-studio', 'nasscad'].includes(appId)",
+		"['nasscad'].includes(appId)",
 		"return useMobileDesktopMode() && !shouldUseMobileWideWindow(appId);",
 	} {
 		if !strings.Contains(foundation, want) {

@@ -1331,7 +1331,8 @@
 
         function drawHeader(record, all, pulse) {
             const bar = record.element?.querySelector('.vd-window-titlebar');
-            if (!bar) return;
+            // The circuit strip needs the free lower edge of the title bar; an app that fills the bar has none.
+            if (!bar || record.element.classList.contains('has-titlebar-slot')) return;
             const rect = bar.getBoundingClientRect();
             const y = rect.bottom - 12;
             ctx.save();
