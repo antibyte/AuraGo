@@ -45,7 +45,6 @@ Licence `elevenlabs-plan`. Each take has its generation id, size and SHA-256 in
 | `strike` | `multi-strike-firm-1.mp3` | `IgTmjO6uypoSJvdcLABj` |
 | `strike.soft` | `multi-strike-soft-1.mp3` | `gpxBTWfoYuWR8NytmKGe` |
 | `strike.soft` | `multi-strike-soft-2.mp3` | `6YGIrm0PhBfv2e6ICGXZ` |
-| `strike.soft` | `strike-soft-2.mp3` | `cnkaq92bhav0rvskeoBO` |
 | `strike.firm` | `multi-strike-firm-2.mp3` | `Vry8E0wEIbjbmwyodqcK` |
 | `impact.wood.medium` | `multi-impact-wood-1.mp3` | `F6s9H89gi3NJsS5rcCb3` |
 | `impact.wood.medium` | `multi-impact-wood-2.mp3` | `wRhpRSDvCMoatThHJiEX` |
