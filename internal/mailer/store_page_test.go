@@ -72,7 +72,7 @@ func TestThreadPageTextSearchStaysInTheIndex(t *testing.T) {
 	}
 	defer store.Close()
 	q := MessageQuery{Query: "fil", Sender: "x", Subject: "y"}
-	where, args := messageWhere(q)
+	where, args := messageWhere(q, false)
 	rows, err := store.db.QueryContext(ctx, "EXPLAIN QUERY PLAN SELECT count(*) FROM mailer_messages m INDEXED BY "+threadIndex(q)+" WHERE "+where, args...)
 	if err != nil {
 		t.Fatal(err)
@@ -87,7 +87,7 @@ func TestThreadPageTextSearchStaysInTheIndex(t *testing.T) {
 		}
 		plan = append(plan, detail)
 	}
-	if !strings.Contains(strings.Join(plan, " | "), "COVERING INDEX mailer_messages_search") {
+	if !strings.Contains(strings.Join(plan, " | "), "COVERING INDEX mailer_messages_filter") {
 		t.Fatalf("text search reads message rows: %v", plan)
 	}
 }

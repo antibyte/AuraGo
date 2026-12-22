@@ -111,10 +111,24 @@ func (s *Service) Start(ctx context.Context) error {
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	s.lifeCancel = cancel
-	s.lifeWG.Add(2)
+	s.lifeWG.Add(3)
+	go s.factsLoop(ctx)
 	go s.syncLoop(ctx)
 	go s.outboxLoop(ctx)
 	return nil
+}
+
+// factsLoop completes the message facts after an update without delaying the
+// start. A failed batch, for example on a busy database, is retried later.
+func (s *Service) factsLoop(ctx context.Context) {
+	defer s.lifeWG.Done()
+	for s.store.FillMessageFacts(ctx) != nil {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Minute):
+		}
+	}
 }
 
 func (s *Service) Close() error {

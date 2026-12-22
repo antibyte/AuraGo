@@ -424,7 +424,7 @@ func (s *Store) QueryMessages(ctx context.Context, q MessageQuery) (MessagePage,
 	if q.Offset < 0 {
 		q.Offset = 0
 	}
-	where, args := messageWhere(q)
+	where, args := messageWhere(q, s.factsComplete.Load())
 	var cursor messagePageCursor
 	if q.Cursor != "" {
 		if err := decodePageCursor(q.Cursor, &cursor); err != nil || cursor.ID == "" || cursor.OldestFirst != q.OldestFirst {
@@ -516,7 +516,7 @@ func decodePageCursor(value string, target any) error {
 	return unmarshal(body, target)
 }
 
-func messageWhere(q MessageQuery) (string, []any) {
+func messageWhere(q MessageQuery, factsComplete bool) (string, []any) {
 	parts := []string{"1=1"}
 	args := make([]any, 0, 8)
 	if q.AllowedAccountIDs != nil {
@@ -551,17 +551,14 @@ func messageWhere(q MessageQuery) (string, []any) {
 		args = append(args, "%"+escapeLike(q.Subject)+"%")
 	}
 	// Older snapshots can contain either an attachment count or hydrated
-	// metadata. Consult the stored JSON only for filters that need it. Embedded
-	// pictures do not count, as in the thread list.
+	// metadata; embedded pictures do not count, as in the thread list.
 	if q.HasAttachments {
-		parts = append(parts, `max(coalesce(json_extract(CAST(m.body AS TEXT),'$.attachment_count'),0),coalesce(json_array_length(CAST(m.body AS TEXT),'$.attachments'),0))
-			>(SELECT count(*) FROM json_each(CAST(m.body AS TEXT),'$.attachments') a WHERE json_extract(a.value,'$.inline')=1)`)
+		parts = append(parts, attachmentFilter(factsComplete))
 	}
 	if q.Recipient != "" {
-		parts = append(parts, `(EXISTS (SELECT 1 FROM json_each(CAST(m.body AS TEXT),'$.to') WHERE value LIKE ? ESCAPE '\')
-			OR EXISTS (SELECT 1 FROM json_each(CAST(m.body AS TEXT),'$.cc') WHERE value LIKE ? ESCAPE '\'))`)
-		v := "%" + escapeLike(q.Recipient) + "%"
-		args = append(args, v, v)
+		filter, values := recipientFilter(q.Recipient, factsComplete)
+		parts = append(parts, filter)
+		args = append(args, values...)
 	}
 	if !q.Since.IsZero() {
 		parts = append(parts, "m.date>=?")
@@ -603,11 +600,11 @@ func (s *Store) QueryThreads(ctx context.Context, q MessageQuery) ([]Thread, int
 	return page.Threads, page.Total, nil
 }
 
-// threadIndex picks the covering index of a thread page. Text search needs
-// subject and sender, which the narrower list index leaves out.
+// threadIndex picks the covering index of a thread page. Search and the
+// attachment and recipient filters need columns the narrower list index leaves out.
 func threadIndex(q MessageQuery) string {
-	if q.Query != "" || q.Sender != "" || q.Subject != "" {
-		return "mailer_messages_search"
+	if q.Query != "" || q.Sender != "" || q.Subject != "" || q.HasAttachments || q.Recipient != "" {
+		return "mailer_messages_filter"
 	}
 	return "mailer_messages_list"
 }
@@ -619,9 +616,9 @@ func (s *Store) QueryThreadPage(ctx context.Context, q MessageQuery) (ThreadPage
 	if q.Offset < 0 {
 		q.Offset = 0
 	}
-	where, args := messageWhere(q)
-	// A covering index answers both statements without reading message rows
-	// unless a recipient or attachment filter needs the stored content.
+	where, args := messageWhere(q, s.factsComplete.Load())
+	// A covering index answers both statements without reading message rows,
+	// except for mail whose attachment and recipient facts are still missing.
 	from := " FROM mailer_messages m INDEXED BY " + threadIndex(q) + " WHERE " + where
 	// The total runs beside the page query; each takes its own connection.
 	type counted struct {
@@ -681,7 +678,13 @@ func (s *Store) QueryThreadPage(ctx context.Context, q MessageQuery) (ThreadPage
 		last := page.Threads[len(page.Threads)-1]
 		page.NextCursor = encodePageCursor(threadPageCursor{Date: timeNS(last.LastMessageAt), AccountID: last.AccountID, ThreadID: last.ID, OldestFirst: q.OldestFirst})
 	}
-	if err := s.loadPreviews(ctx, page.Threads, where, args); err != nil {
+	previewWhere, previewArgs := where, args
+	if q.HasAttachments || q.Recipient != "" {
+		// A few rows are cheaper to check one by one than to collect every
+		// matching message once more.
+		previewWhere, previewArgs = messageWhere(q, false)
+	}
+	if err := s.loadPreviews(ctx, page.Threads, previewWhere, previewArgs); err != nil {
 		return ThreadPage{}, err
 	}
 	for i := range page.Threads {
