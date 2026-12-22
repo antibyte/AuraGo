@@ -50,7 +50,8 @@ func IsSensitivePath(vpath string) bool {
 	if sensitiveNames[name] {
 		return true
 	}
-	if strings.HasPrefix(name, ".env") {
+	// prod.env is as common a name as .env.prod.
+	if strings.HasPrefix(name, ".env") || strings.HasSuffix(name, ".env") {
 		return !envTemplates[name]
 	}
 	for _, prefix := range sshKeyPrefixes {

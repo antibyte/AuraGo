@@ -5,6 +5,7 @@ import "testing"
 func TestIsSensitivePath(t *testing.T) {
 	sensitive := []string{
 		"/workspace/.env", "/workspace/app/.env.local", "/workspace/.envrc", "/workspace/.ENV",
+		"/workspace/prod.env", "/workspace/deploy/Staging.ENV",
 		"/workspace/.npmrc", "/workspace/.pypirc", "/workspace/.netrc", "/workspace/.pgpass",
 		"/workspace/.git-credentials", "/workspace/.dockercfg",
 		"/workspace/.ssh/config", "/workspace/home/.aws/config", "/workspace/.gnupg/pubring.kbx",
@@ -30,7 +31,7 @@ func TestIsSensitivePath(t *testing.T) {
 		"/workspace/.gitignore", "/workspace/.gitattributes", "/workspace/.github/workflows/ci.yml",
 		"/workspace/.dockerignore", "/workspace/docker/config.json", "/workspace/git/config",
 		"/workspace/secret_store.go", "/workspace/credential-form.tsx", "/workspace/test_secrets.py", "/workspace/secrets.md",
-		"/workspace/secrets/main.go", "/workspace/keys.json", "/workspace/key", "/workspace/environment.ts",
+		"/workspace/secrets/main.go", "/workspace/keys.json", "/workspace/key", "/workspace/environment.ts", "/workspace/env", "/workspace/config.environment",
 		"/workspace/my_id_rsa_notes.md", "/workspace/tfstate.go",
 	}
 	for _, path := range ordinary {
