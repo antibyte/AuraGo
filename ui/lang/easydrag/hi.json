@@ -482,6 +482,8 @@
   "easydrag.ui.effects_title": "इस टेस्ट के वास्तविक प्रभाव हैं",
   "easydrag.ui.effects_unchecked": "इस टेस्ट के प्रभावों की पूरी जाँच नहीं हो सकी। यह यहाँ बताए गए से अधिक कर सकता है।",
   "easydrag.ui.empty_action": "ट्रिगर चुनें",
+  "easydrag.ui.empty_first_step": "पहला चरण जोड़ें",
+  "easydrag.ui.empty_or_template": "या किसी टेम्पलेट से शुरू करें",
   "easydrag.ui.empty_text": "हर फ़्लो एक ट्रिगर से शुरू होता है: कोई समय, कोई इवेंट या एक क्लिक। फिर वे चरण जोड़ें जो उसके बाद होने चाहिए।",
   "easydrag.ui.empty_title": "ट्रिगर से शुरुआत करें",
   "easydrag.ui.error_flow_ai_output_cut": "AI का उत्तर लंबाई की सीमा पर कट गया, इसलिए चरण रुक गया। छोटा उत्तर या कम आउटपुट फ़ील्ड माँगें, फिर दोबारा चलाएँ।",

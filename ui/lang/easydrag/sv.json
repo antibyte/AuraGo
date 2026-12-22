@@ -482,6 +482,8 @@
   "easydrag.ui.effects_title": "Det här testet har verkliga effekter",
   "easydrag.ui.effects_unchecked": "Effekterna av det här testet kunde inte kontrolleras helt. Det kan göra mer än vad som står här.",
   "easydrag.ui.empty_action": "Välj en utlösare",
+  "easydrag.ui.empty_first_step": "Lägg till det första steget",
+  "easydrag.ui.empty_or_template": "eller börja från en mall",
   "easydrag.ui.empty_text": "Varje flöde börjar med en utlösare: en tidpunkt, en händelse eller ett klick. Lägg sedan till stegen som ska följa.",
   "easydrag.ui.empty_title": "Börja med en utlösare",
   "easydrag.ui.error_flow_ai_output_cut": "AI-svaret kapades vid längdgränsen, så steget stannade. Be om ett kortare svar eller färre utdatafält och kör igen.",

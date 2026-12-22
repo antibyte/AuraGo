@@ -482,6 +482,8 @@
   "easydrag.ui.effects_title": "此测试会产生实际影响",
   "easydrag.ui.effects_unchecked": "无法完全检查此测试的影响。它的实际操作可能比此处列出的更多。",
   "easydrag.ui.empty_action": "选择触发器",
+  "easydrag.ui.empty_first_step": "添加第一个步骤",
+  "easydrag.ui.empty_or_template": "或从模板开始",
   "easydrag.ui.empty_text": "每个流程都从触发器开始：某个时间、某个事件或一次点击。然后添加接下来要执行的步骤。",
   "easydrag.ui.empty_title": "从触发器开始",
   "easydrag.ui.error_flow_ai_output_cut": "AI 的回答在长度上限处被截断，因此步骤已停止。请要求更短的回答或减少输出字段，然后重新运行。",

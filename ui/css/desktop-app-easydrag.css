@@ -1072,8 +1072,48 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-wire-btn .ed-icon { width: 14px; height: 14px; }
 
 /* canvas chrome */
-.ed-empty { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.ed-empty .ed-empty-card { pointer-events: auto; padding: 26px 30px; border-radius: 20px; background: var(--ed-glass); border: 1px dashed var(--ed-border-strong); backdrop-filter: blur(8px); animation: ed-rise 320ms var(--ed-ease) both; }
+.ed-empty { position: absolute; inset: 0; display: flex; overflow: auto; padding: 16px 16px 84px; pointer-events: none; container: ed-empty / inline-size; }
+.ed-empty[hidden] { display: none; }
+.ed-start { margin: auto; display: grid; justify-items: center; gap: 22px; max-width: 100%; animation: ed-rise 320ms var(--ed-ease) both; }
+.ed-start > * { pointer-events: auto; }
+.ed-start button { font: inherit; cursor: pointer; }
+.ed-start-add { display: grid; justify-items: center; gap: 10px; padding: 0; border: 0; background: transparent; color: var(--ed-text); font-weight: 700; }
+.ed-start .ed-start-add { font-size: var(--ed-font-card); font-weight: 700; }
+.ed-start-plus { display: grid; place-items: center; width: 96px; height: 96px; box-sizing: border-box; border: 2px dashed var(--ed-border-strong); border-radius: var(--ed-radius-xl); background: var(--ed-glass); color: var(--ed-focus); transition: border-color 140ms, transform 140ms, background 140ms; }
+.ed-start-plus .ed-icon { width: 32px; height: 32px; }
+.ed-start-add:hover .ed-start-plus { border-color: var(--ed-focus); background: color-mix(in srgb, var(--ed-accent) 14%, var(--ed-glass)); transform: translateY(-2px); }
+.ed-start-add:focus-visible { outline: none; }
+.ed-start-add:focus-visible .ed-start-plus { outline: 2px solid var(--ed-focus); outline-offset: 3px; }
+.ed-start-tiles { display: grid; grid-template-columns: repeat(4, 116px); gap: 10px; }
+.ed-start-tile .ed-palette-tile { width: 40px; height: 40px; border-radius: var(--ed-radius-xl); }
+.ed-start-tile .ed-palette-tile .ed-icon { width: 22px; height: 22px; }
+.ed-start-tile { display: grid; justify-items: center; align-content: start; gap: 8px; min-height: 96px; padding: 14px 8px 10px; border: 1px solid var(--ed-border); border-radius: var(--ed-radius-xl); background: var(--ed-panel-strong); color: var(--ed-text); box-shadow: var(--ed-shadow); transition: border-color 140ms, transform 140ms; }
+.ed-start-tile:hover { border-color: var(--ed-border-strong); transform: translateY(-2px); }
+.ed-start-tile:focus-visible, .ed-start-link:focus-visible { outline: 2px solid var(--ed-focus); outline-offset: 2px; }
+.ed-start-name { max-width: 100%; font-size: var(--ed-font-meta); font-weight: 600; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.ed-start-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; margin: 0; color: var(--ed-muted); }
+.ed-start-link { min-height: 32px; padding: 2px 6px; border: 0; border-radius: var(--ed-radius-md); background: transparent; color: var(--ed-muted); text-decoration: underline; text-underline-offset: 3px; }
+.ed-start .ed-start-link { font-size: var(--ed-font-body); }
+.ed-start-link:hover { color: var(--ed-text); }
+@container ed-empty (max-width: 500px) { .ed-start-tiles { grid-template-columns: repeat(4, minmax(0, 104px)); justify-content: center; width: 100%; gap: 8px; } }
+@container ed-empty (max-width: 440px) {
+    .ed-start-tiles { grid-template-columns: repeat(2, 116px); width: auto; }
+    .ed-start-more { flex-direction: column; gap: 0; }
+    .ed-start-more > span { display: none; }
+}
+@container ed-empty (max-width: 276px) {
+    .ed-start { gap: 12px; }
+    .ed-start-tiles { grid-template-columns: repeat(2, 100px); gap: 8px; }
+    .ed-start-tile { min-height: 76px; gap: 4px; padding: 8px 4px; }
+    .ed-start-tile .ed-palette-tile { width: 32px; height: 32px; }
+    .ed-start-add { gap: 6px; }
+    .ed-start-plus { width: 64px; height: 64px; }
+}
+/* a library that floats over the canvas: the stage is centred in what it leaves free */
+@container (max-width: 900px) {
+    .ed-body:has(> .ed-palette:not(.is-collapsed)) .ed-empty { left: clamp(0px, calc(100% - 260px), 280px); }
+}
+@media (pointer: coarse) { .ed-start .ed-start-link { min-height: 44px; } }
 .ed-zoom {
     position: absolute; left: 12px; bottom: 12px; z-index: 2; display: flex; align-items: center; gap: 2px; padding: 3px;
     border-radius: var(--vd-mat-card-radius, var(--ed-radius-lg)); background: var(--ed-glass); border: 1px solid var(--ed-border); box-shadow: var(--ed-shadow); backdrop-filter: blur(10px);
@@ -1648,6 +1688,9 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
         background: var(--ed-bar); box-shadow: none; backdrop-filter: none;
     }
     .ed-dock .ed-dock-test, .ed-dock .ed-stop-slot { flex: 1 1 0; width: auto; min-width: 0; }
+    .ed-dock .ed-dock-result { gap: 6px; padding-inline: 4px; font-size: var(--ed-font-meta); }
+    /* a phone's empty stage has nothing to zoom: the control bar makes room for the quick starts */
+    .ed-empty:not([hidden]) ~ .ed-zoom { display: none; }
     .ed-editor .ed-toast, .ed-editor .ed-port-tip { bottom: 12px; }
     .ed-detail-backdrop { padding: 0; }
     .ed-detail { border-radius: 0; }
@@ -1841,6 +1884,12 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
     .ed-btn--ghost[aria-pressed="true"], .ed-subtabs button[aria-selected="true"], .ed-detail-tabs button[aria-selected="true"] { background-color: Highlight; color: HighlightText; }
     .ed-btn--primary { border-color: ButtonText; }
     .ed-badge--issue, .ed-guide { background-color: Highlight; }
+    /* the dock and the empty stage keep visible outlines once their glass and fills are gone */
+    .ed-app .ed-dock { background: Canvas; border-color: CanvasText; }
+    .ed-app .ed-start-plus, .ed-app .ed-start-tile { border-color: ButtonText; }
+    /* the pressed rail button paints its own system pair: without this the text backplate blacks out its caption */
+    .ed-app .ed-rail .ed-icon-btn[aria-pressed="true"] { forced-color-adjust: none; color: HighlightText; }
+    .ed-app .ed-rail .ed-icon-btn[aria-pressed="true"] .ed-icon { color: HighlightText; background: transparent; }
 
     /* wires and their previews: SVG strokes keep their author colours */
     .ed-app .ed-edge .ed-wire, .ed-app .ed-edge .ed-wire-head { stroke: CanvasText; }

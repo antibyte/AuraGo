@@ -482,6 +482,8 @@
   "easydrag.ui.effects_title": "Tento test má skutečné dopady",
   "easydrag.ui.effects_unchecked": "Dopady tohoto testu nešlo plně ověřit. Může udělat víc, než je tu uvedeno.",
   "easydrag.ui.empty_action": "Vybrat spouštěč",
+  "easydrag.ui.empty_first_step": "Přidat první krok",
+  "easydrag.ui.empty_or_template": "nebo začít ze šablony",
   "easydrag.ui.empty_text": "Každý tok začíná spouštěčem: časem, událostí nebo kliknutím. Potom přidej kroky, které mají následovat.",
   "easydrag.ui.empty_title": "Začni spouštěčem",
   "easydrag.ui.error_flow_ai_output_cut": "Odpověď AI byla useknuta na limitu délky, a krok se proto zastavil. Požádej o kratší odpověď nebo méně výstupních polí a spusť znovu.",

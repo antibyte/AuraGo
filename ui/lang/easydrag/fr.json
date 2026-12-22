@@ -482,6 +482,8 @@
   "easydrag.ui.effects_title": "Ce test a des effets réels",
   "easydrag.ui.effects_unchecked": "Les effets de ce test n’ont pas pu être entièrement vérifiés. Il peut faire plus que ce qui est indiqué ici.",
   "easydrag.ui.empty_action": "Choisir un déclencheur",
+  "easydrag.ui.empty_first_step": "Ajouter la première étape",
+  "easydrag.ui.empty_or_template": "ou partir d’un modèle",
   "easydrag.ui.empty_text": "Chaque flux commence par un déclencheur : une heure, un événement ou un clic. Ajoutez ensuite les étapes qui doivent suivre.",
   "easydrag.ui.empty_title": "Commencez par un déclencheur",
   "easydrag.ui.error_flow_ai_output_cut": "La réponse de l’IA a été coupée à sa limite de longueur, l’étape s’est donc arrêtée. Demande une réponse plus courte ou moins de champs de sortie, puis relance.",

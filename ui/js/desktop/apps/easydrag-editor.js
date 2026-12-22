@@ -629,6 +629,13 @@
         }));
 
         bag.listen(el, 'click', (event) => {
+            // The empty canvas's two quiet links (easydrag-canvas.js).
+            const link = event.target.closest('[data-ed-empty-link]');
+            if (link) {
+                if (link.dataset.edEmptyLink === 'templates') goHome({ section: 'templates' });
+                else if (authoring) authoring.open();
+                return;
+            }
             const b = event.target.closest('[data-ed-cmd]');
             if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true') return;
             const cmd = b.dataset.edCmd;

@@ -482,6 +482,8 @@
   "easydrag.ui.effects_title": "This test has real effects",
   "easydrag.ui.effects_unchecked": "The effects of this test could not be fully checked. It may do more than listed here.",
   "easydrag.ui.empty_action": "Choose a trigger",
+  "easydrag.ui.empty_first_step": "Add the first step",
+  "easydrag.ui.empty_or_template": "or start from a template",
   "easydrag.ui.empty_text": "Every flow starts with a trigger: a time, an event or a click. Then add the steps that should follow.",
   "easydrag.ui.empty_title": "Start with a trigger",
   "easydrag.ui.error_flow_ai_output_cut": "The AI answer was cut off at its length limit, so the step stopped. Ask for a shorter answer or fewer output fields, then run again.",

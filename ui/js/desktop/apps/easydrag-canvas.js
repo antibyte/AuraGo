@@ -17,6 +17,7 @@
     const MINI_HOLD_MS = 1200;
     // GLIDE_MS is how long cards and wires travel to their places after an auto layout.
     const GLIDE_MS = 260;
+    const QUICK_STARTS = ['trigger.schedule', 'trigger.webhook', 'trigger.manual', 'trigger.email'];
 
     // clip shortens text to about max characters at a word boundary (when one lies in the second half)
     // and adds "…"; text that fits stays as it is.
@@ -74,9 +75,7 @@
             '<div class="ed-nodes"></div>' +
             '</div>' +
             '<div class="ed-overlay" aria-hidden="true"><div class="ed-select-box" hidden></div></div>' +
-            '<div class="ed-empty" hidden><div class="ed-empty-card">' + core.icon('bolt', 'ed-empty-icon') +
-            '<h3>' + esc(t('easydrag.ui.empty_title')) + '</h3><p>' + esc(t('easydrag.ui.empty_text')) + '</p>' +
-            '<button type="button" class="ed-btn ed-btn--primary" data-ed-empty-add>' + core.icon('plus') + '<span>' + esc(t('easydrag.ui.empty_action')) + '</span></button></div></div>' +
+            emptyMarkup() +
             '<div class="ed-port-tip" data-ed-port-tip hidden>' + core.icon('info') + '<span>' + esc(t('easydrag.ui.port_tip')) + '</span>' +
             '<button type="button" class="ed-icon-btn" data-ed-port-tip-close aria-label="' + esc(t('easydrag.ui.port_tip_dismiss')) + '" title="' + esc(t('easydrag.ui.port_tip_dismiss')) + '">' + core.icon('x') + '</button></div>' +
             // fit | out, percentage, in | tidy; each tooltip names its shortcut
@@ -102,6 +101,23 @@
         const nodesHost = el.querySelector('.ed-nodes');
         const wiresSvg = el.querySelector('.ed-wires');
         const emptyEl = el.querySelector('.ed-empty');
+
+        // emptyMarkup is the empty flow's stage: a large "+" (the quick-add with the triggers), one tile per common trigger that
+        // places it at once, and two quiet links. A block has no triggers of its own, so it keeps the "+" only.
+        function emptyMarkup() {
+            const tiles = ed.isBlock ? '' : QUICK_STARTS.map(type => {
+                const info = ed.catalog.types.get(type);
+                return info ? '<button type="button" class="ed-start-tile" data-ed-quick-start="' + esc(type) + '" data-cat="' + esc(core.catOf(info)) + '">' +
+                    '<span class="ed-palette-tile">' + core.icon(info.icon) + '</span><span class="ed-start-name">' + esc(info.label) + '</span></button>' : '';
+            }).join('');
+            const link = (name, text) => '<button type="button" class="ed-start-link" data-ed-empty-link="' + name + '">' + esc(text) + '</button>';
+            return '<div class="ed-empty" hidden><div class="ed-start">' +
+                '<button type="button" class="ed-start-add" data-ed-empty-add><span class="ed-start-plus">' + core.icon('plus') + '</span><span>' + esc(t('easydrag.ui.empty_first_step')) + '</span></button>' +
+                (tiles ? '<div class="ed-start-tiles" role="group" aria-label="' + esc(t('easydrag.ui.empty_title')) + '">' + tiles + '</div>' +
+                    '<p class="ed-start-more">' + link('templates', t('easydrag.ui.empty_or_template')) +
+                    (ED.authoring ? '<span aria-hidden="true">·</span>' + link('describe', t('easydrag.ui.authoring_title')) : '') + '</p>' : '') +
+                '</div></div>';
+        }
         const zoomValue = el.querySelector('.ed-zoom-value');
         const minimap = el.querySelector('.ed-minimap svg');
         const minimapWires = minimap.querySelector('.ed-minimap-wires');
@@ -378,7 +394,7 @@
 
         let tidyShape = '';
         function afterRender() {
-            emptyEl.hidden = ed.model.doc.nodes.length > 0 || !!ed.runView;
+            emptyEl.hidden = ed.model.doc.nodes.length > 0 || !!ed.runView || !!ed.readonly;
             minimapFrame.request();
             listUpdate();
             syncPortTip();
@@ -714,6 +730,16 @@
         bag.listen(el.querySelector('[data-ed-empty-add]'), 'click', () => {
             const s = size();
             ed.bus.emit('quick-add', { x: s.left + s.w / 2, y: s.top + s.h / 2, filter: 'trigger' });
+        });
+        // A quick start places its trigger in the middle of the free canvas and opens it.
+        bag.listen(emptyEl, 'click', (event) => {
+            const tile = event.target.closest('[data-ed-quick-start]');
+            if (!tile) return;
+            const mid = center();
+            const id = ED.palette.place(ed, tile.dataset.edQuickStart, { x: mid.cx - G.NODE_W / 2, y: mid.cy - G.NODE_H / 2 });
+            if (!id) return;
+            centerOn(id, { animate: true });
+            ed.bus.emit('open-detail', { nodeId: id });
         });
 
         bag.listen(portTip.querySelector('[data-ed-port-tip-close]'), 'click', () => {

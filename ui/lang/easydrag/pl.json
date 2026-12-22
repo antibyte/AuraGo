@@ -482,6 +482,8 @@
   "easydrag.ui.effects_title": "Ten test ma realne skutki",
   "easydrag.ui.effects_unchecked": "Nie udało się w pełni sprawdzić skutków tego testu. Może zrobić więcej, niż tu podano.",
   "easydrag.ui.empty_action": "Wybierz wyzwalacz",
+  "easydrag.ui.empty_first_step": "Dodaj pierwszy krok",
+  "easydrag.ui.empty_or_template": "lub zacznij od szablonu",
   "easydrag.ui.empty_text": "Każdy przepływ zaczyna się od wyzwalacza: godziny, zdarzenia lub kliknięcia. Potem dodaj kroki, które mają nastąpić.",
   "easydrag.ui.empty_title": "Zacznij od wyzwalacza",
   "easydrag.ui.error_flow_ai_output_cut": "Odpowiedź AI została ucięta na limicie długości, więc krok się zatrzymał. Poproś o krótszą odpowiedź lub mniej pól wyjściowych i uruchom ponownie.",

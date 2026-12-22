@@ -482,6 +482,8 @@
   "easydrag.ui.effects_title": "Denne testen har reelle virkninger",
   "easydrag.ui.effects_unchecked": "Virkningene av denne testen kunne ikke kontrolleres helt. Den kan gjøre mer enn det som står her.",
   "easydrag.ui.empty_action": "Velg en utløser",
+  "easydrag.ui.empty_first_step": "Legg til det første steget",
+  "easydrag.ui.empty_or_template": "eller start fra en mal",
   "easydrag.ui.empty_text": "Hver flyt starter med en utløser: et tidspunkt, en hendelse eller et klikk. Legg deretter til trinnene som skal følge.",
   "easydrag.ui.empty_title": "Start med en utløser",
   "easydrag.ui.error_flow_ai_output_cut": "AI-svaret ble avkortet ved lengdegrensen, så trinnet stoppet. Be om et kortere svar eller færre utdatafelt, og kjør på nytt.",

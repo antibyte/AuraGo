@@ -575,5 +575,29 @@ export async function run(env) {
             /data-ed-cmd="(runs|run-now|active)"/.test(css), /\.ed-head-history \{[^}]*flex: none/.test(css)], [true, false, true]);
     });
 
+    // ── A10: the empty canvas ──
+
+    await guardAsync('a10 the empty canvas places a trigger from its quick start and opens it; a read-only desktop shows nothing', async () => {
+        const empty = () => Object.assign(flowDoc(), { nodes: [], edges: [] });
+        const h = sandbox(() => undefined);
+        const editor = openEditor(h, { flow: { draft: empty() } });
+        await settle();
+        const stage = () => editor.el.querySelector('.ed-empty');
+        const offered = Array.from(editor.el.querySelectorAll('[data-ed-quick-start]')).map(b => b.dataset.edQuickStart);
+        const known = ['trigger.schedule', 'trigger.webhook', 'trigger.manual', 'trigger.email'].filter(type => h.catalog.types.has(type));
+        const shown = !stage().hidden;
+        const links = Array.from(editor.el.querySelectorAll('[data-ed-empty-link]')).map(b => b.dataset.edEmptyLink);
+        editor.el.querySelector('[data-ed-quick-start="' + known[0] + '"]').fire('click');
+        await settle();
+        eq('a10 quick start', [shown, offered, links[0], editor.ed.model.doc.nodes.map(n => n.type), stage().hidden, !!editor.ed.detail],
+            [true, known, 'templates', [known[0]], true, true]);
+        editor.dispose();
+        const ro = sandbox(() => undefined);
+        const locked = openEditor(ro, { flow: { draft: empty() }, readonly: true });
+        await settle();
+        eq('a10 read-only hides the stage', locked.el.querySelector('.ed-empty').hidden, true);
+        locked.dispose();
+    });
+
     // @@APPEND@@
 }
