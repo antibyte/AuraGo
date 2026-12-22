@@ -210,6 +210,7 @@
                     tr, esc, signal, root, windowId: sessionKey(), notice, blocked, readonly, ctx,
                     confirm: (title, text) => ctx.confirmDialog?.(title, text),
                     beforePlay: () => { generation++; strudel?.stop(); composer?.stop(); rb338?.stop?.(); sid?.stop?.(); speech?.stop?.(); if (playing) stop(); else { audio.stop(); panic(); } },
+                    onView: refreshFooterHint,
                     sendToArrange
                 });
             }
@@ -299,7 +300,9 @@
 
         function refreshFooterHint() {
             if (!workspace) return;
-            const key = MODE_HINTS[workspace.currentPanel()] || 'shortcuts';
+            const panel = workspace.currentPanel();
+            const device = panel === 'tracker' ? tracker : panel === 'sid' ? sid : null;
+            const key = device?.view?.() === 'player' ? 'shortcuts_player' : MODE_HINTS[panel] || 'shortcuts';
             const text = tr(key);
             shell.hint(text === key ? tr('shortcuts') : text);
         }

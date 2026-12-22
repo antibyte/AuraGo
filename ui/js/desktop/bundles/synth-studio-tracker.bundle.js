@@ -1757,9 +1757,12 @@
   const MARKER_PX = 6;
   const NOTE_NAMES = ['C-', 'C#', 'D-', 'D#', 'E-', 'F-', 'F#', 'G-', 'G#', 'A-', 'A#', 'B-'];
   const IMPORT_ACCEPT = '.wav,.iff,.8svx,.svx,.raw,.smp,.snd,audio/wav,audio/x-wav';
-  const OPS = [['select-all', 'tk_smp_select_all'], ['crop', 'tk_smp_crop'], ['cut', 'tk_smp_cut'], ['copy', 'tk_smp_copy'],
-      ['paste', 'tk_smp_paste'], ['silence', 'tk_smp_silence'], ['normalize', 'tk_smp_normalize'], ['reverse', 'tk_smp_reverse'],
-      ['fade-in', 'tk_smp_fade_in'], ['fade-out', 'tk_smp_fade_out'], ['halve', 'tk_smp_halve'], ['tune', 'tk_smp_tune']];
+  // Key groups of the one tool row: [action, text key, icon or null, printed text].
+  const ZOOM = [['zoom-in', 'tk_smp_zoom_in', 'zoom-in'], ['zoom-out', 'tk_smp_zoom_out', 'zoom-out'], ['zoom-sel', 'tk_smp_zoom_sel', 'zoom-sel'], ['zoom-all', 'tk_smp_zoom_all', 'fit']];
+  const PICK = [['select-all', 'tk_smp_select_all', 'select-all'], ['crop', 'tk_smp_crop', 'crop'], ['cut', 'tk_smp_cut', 'cut'], ['copy', 'tk_smp_copy', 'copy'], ['paste', 'tk_smp_paste', 'paste']];
+  const SHAPE = [['silence', 'tk_smp_silence', 'silence'], ['normalize', 'tk_smp_normalize', 'normalize'], ['reverse', 'tk_smp_reverse', 'reverse'],
+      ['fade-in', 'tk_smp_fade_in', 'fade-in'], ['fade-out', 'tk_smp_fade_out', 'fade-out'], ['tune', 'tk_smp_tune', 'tune'], ['halve', 'tk_smp_halve', null, '\u00bd']];
+  const FILE = [['import', 'tk_smp_import', 'folder'], ['upload', 'tk_smp_upload', 'upload'], ['export-wav', 'tk_smp_export_wav', null, 'WAV'], ['export-8svx', 'tk_smp_export_8svx', null, '8SVX']];
   const NEEDS_SEL = new Set(['crop', 'cut', 'silence']);
   const NEEDS_DATA = new Set(['normalize', 'reverse', 'fade-in', 'fade-out', 'gain', 'halve', 'tune']);
   const VIEW_ONLY = new Set(['export-wav', 'export-8svx', 'preview', 'zoom-in', 'zoom-out', 'zoom-all', 'select-all']);
@@ -1925,6 +1928,7 @@
           if (!g) return;
           g.setTransform(dpr, 0, 0, dpr, 0, 0);
           const css = getComputedStyle(cv), col = (name, dflt) => css.getPropertyValue(name).trim() || dflt;
+          g.clearRect(0, 0, w, h); // the ground is see-through
           g.fillStyle = col('--ss-tk-smp-bg', '#101317');
           g.fillRect(0, 0, w, h);
           g.fillStyle = col('--ss-tk-smp-grid', '#232a31');
@@ -1942,24 +1946,38 @@
                       g.beginPath(); g.moveTo(x - MARKER_PX, 0); g.lineTo(x + MARKER_PX, 0); g.lineTo(x, MARKER_PX + 2); g.fill();
                   }
               }
-              g.strokeStyle = col('--ss-tk-smp-wave', '#59e38f');
-              g.lineWidth = 1;
-              g.beginPath();
-              const mid = h / 2, scale = (h / 2 - 2) / 128;
-              for (let px = 0; px < w; px++) {
-                  const b0 = Math.floor(view.start + px / w * view.span);
-                  const b1 = Math.min(len, Math.max(b0 + 1, Math.floor(view.start + (px + 1) / w * view.span)));
-                  let lo = 127, hi = -128;
-                  for (let i = b0; i < b1; i++) { const v = pcm[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
-                  if (lo > hi) continue;
-                  g.moveTo(px + 0.5, mid - hi * scale);
-                  g.lineTo(px + 0.5, mid - lo * scale + 1);
+              g.strokeStyle = g.fillStyle = col('--ss-tk-smp-wave', '#59e38f');
+              g.lineJoin = 'round';
+              const mid = h / 2, scale = (h / 2 - 3) / 128, yOf = (v) => mid - v * scale;
+              if (view.span <= w * 2) {
+                  // Few bytes per pixel: one line from byte to byte over a tinted body.
+                  const b0 = Math.max(0, view.start - 1), b1 = Math.min(len - 1, view.start + view.span + 1);
+                  g.beginPath();
+                  g.moveTo(xOf(b0, w), yOf(pcm[b0]));
+                  for (let i = b0 + 1; i <= b1; i++) g.lineTo(xOf(i, w), yOf(pcm[i]));
+                  g.lineWidth = 1.5; g.stroke();
+                  g.lineTo(xOf(b1, w), mid); g.lineTo(xOf(b0, w), mid); g.closePath();
+                  g.globalAlpha = 0.14; g.fill(); g.globalAlpha = 1;
+              } else {
+                  // Many: the range of every pixel, joined to the byte before it.
+                  g.lineWidth = 1;
+                  g.beginPath();
+                  for (let px = 0; px < w; px++) {
+                      const b0 = Math.floor(view.start + px / w * view.span);
+                      const b1 = Math.min(len, Math.max(b0 + 1, Math.floor(view.start + (px + 1) / w * view.span)));
+                      let lo = 127, hi = -128;
+                      for (let i = Math.max(0, b0 - 1); i < b1; i++) { const v = pcm[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+                      if (lo > hi) continue;
+                      g.moveTo(px + 0.5, yOf(hi) - 0.5);
+                      g.lineTo(px + 0.5, yOf(lo) + 0.5);
+                  }
+                  g.stroke();
               }
-              g.stroke();
           }
           els.scroll.max = String(Math.max(0, len - view.span));
           els.scroll.value = String(view.start);
           els.scroll.disabled = len <= view.span;
+          els.scroll.style.setProperty('--ss-tk-smp-thumb', Math.max(4, len ? Math.min(100, view.span / len * 100) : 100).toFixed(2) + '%');
           const parts = [tr('tk_smp_length', { bytes: len, max: C.MAX_BYTES })];
           parts.push(s && s.loopLength > 2 ? tr('tk_smp_loop_info', { start: s.loopStart, length: s.loopLength }) : tr('tk_smp_loop_off'));
           if (hasSel()) parts.push(tr('tk_smp_sel', { start: sel.a, end: sel.b }));
@@ -1968,30 +1986,33 @@
 
       // ---- DOM ----------------------------------------------------------------------------------
       function template() {
-          const btn = (act, key, extra) => '<button type="button" class="ss-key is-small ss-tk-smp-btn" data-tk-smp="' + act + '"' + (extra || '') + '>' + esc(tr(key)) + '</button>';
+          const icon = (name) => (root.SynthStudioIcons ? root.SynthStudioIcons.svg(name, 16) : '');
+          const btn = ([act, key, symbol, text]) => '<button type="button" class="ss-key is-small' + (symbol ? ' is-icon' : '') + '" data-tk-smp="' + act + '" title="' + esc(tr(key)) + '" aria-label="' + esc(tr(key)) + '">' + (symbol ? icon(symbol) : '<span>' + text + '</span>') + '</button>';
+          const group = (key, body) => '<div class="ss-tk-smp-group" role="group" aria-label="' + esc(tr(key)) + '"><span class="ss-eng" aria-hidden="true">' + esc(tr(key)) + '</span><span class="ss-tk-smp-keys">' + body + '</span></div>';
+          const label = (key, body) => '<label><span class="ss-eng">' + esc(tr(key)) + '</span>' + body + '</label>';
           let notes = '';
           for (let p = 24; p <= 96; p++) notes += '<option value="' + p + '"' + (p === 60 ? ' selected' : '') + '>' + midiName(p) + '</option>';
           return '<div class="ss-tk-smp">'
-              + '<div class="ss-tk-smp-head"><strong data-tk-smp-title></strong>'
-              + '<label>' + esc(tr('tk_smp_name')) + ' <input class="ss-field" type="text" maxlength="22" spellcheck="false" data-tk-smp-field="name"></label>'
-              + '<label>' + esc(tr('tk_smp_volume')) + ' <input class="ss-field" type="number" min="0" max="64" step="1" data-tk-smp-field="volume"></label>'
-              + '<label>' + esc(tr('tk_smp_finetune')) + ' <input class="ss-field" type="number" min="-8" max="7" step="1" data-tk-smp-field="finetune"></label>'
-              + '<label><input type="checkbox" data-tk-smp-field="loop"> ' + esc(tr('tk_smp_loop')) + '</label>'
+              + '<div class="ss-tk-smp-head"><strong class="ss-tk-smp-title" data-tk-smp-title></strong>'
+              + label('tk_smp_name', '<input class="ss-field" type="text" maxlength="22" spellcheck="false" data-tk-smp-field="name">')
+              + label('tk_smp_volume', '<input class="ss-field" type="number" min="0" max="64" step="1" data-tk-smp-field="volume">')
+              + label('tk_smp_finetune', '<input class="ss-field" type="number" min="-8" max="7" step="1" data-tk-smp-field="finetune">')
+              + '<label class="ss-tk-smp-loop"><input type="checkbox" data-tk-smp-field="loop"><span class="ss-key is-small"><i class="ss-led is-lit" aria-hidden="true"></i><span>' + esc(tr('tk_smp_loop')) + '</span></span></label>'
               + '<span class="ss-tk-smp-info" data-tk-smp-info></span></div>'
               + '<div class="ss-tk-smp-wave" data-tk-smp-wave title="' + esc(tr('tk_smp_drop')) + '"><canvas class="ss-tk-smp-canvas" data-tk-smp-canvas></canvas>'
               + '<p class="ss-tk-smp-empty" data-tk-smp-empty hidden></p></div>'
-              + '<input type="range" class="ss-tk-smp-scroll" min="0" max="0" step="1" value="0" aria-label="' + esc(tr('tk_smp_scroll')) + '" data-tk-smp-field="scroll">'
-              + '<div class="ss-tk-smp-bar">' + btn('zoom-in', 'tk_smp_zoom_in') + btn('zoom-out', 'tk_smp_zoom_out') + btn('zoom-sel', 'tk_smp_zoom_sel') + btn('zoom-all', 'tk_smp_zoom_all')
-              + '<span class="ss-tk-smp-sep"></span>' + OPS.map(([a, k]) => btn(a, k)).join('')
-              + '<span class="ss-tk-smp-gain">' + btn('gain', 'tk_smp_gain') + '<input class="ss-field" type="number" min="0" max="400" step="5" value="100" aria-label="' + esc(tr('tk_smp_gain_pct')) + '" data-tk-smp-field="gain">%</span></div>'
-              + '<div class="ss-tk-smp-bar">' + btn('preview', 'tk_smp_preview') + btn('stop', 'tk_smp_stop')
-              + '<span class="ss-tk-smp-sep"></span>' + btn('import', 'tk_smp_import') + btn('upload', 'tk_smp_upload') + btn('export-wav', 'tk_smp_export_wav') + btn('export-8svx', 'tk_smp_export_8svx')
-              + '<span class="ss-tk-smp-sep"></span>' + btn('record', 'tk_smp_record', ' aria-expanded="false"') + '</div>'
+              + '<input type="range" class="ss-tk-smp-scroll" data-ss-plain min="0" max="0" step="1" value="0" aria-label="' + esc(tr('tk_smp_scroll')) + '" data-tk-smp-field="scroll">'
+              + '<div class="ss-tk-smp-bar">'
+              + group('play', btn(['preview', 'tk_smp_preview', 'play']) + btn(['stop', 'tk_smp_stop', 'stop']))
+              + group('zoom', ZOOM.map(btn).join('')) + group('tk_smp_selection', PICK.map(btn).join('')) + group('auto_edit', SHAPE.map(btn).join(''))
+              + group('tk_smp_gain', '<input class="ss-field" type="number" min="0" max="400" step="5" value="100" aria-label="' + esc(tr('tk_smp_gain_pct')) + '" data-tk-smp-field="gain"><span class="ss-tk-smp-unit" aria-hidden="true">%</span>' + btn(['gain', 'tk_smp_gain', 'check']))
+              + group('tk_file_menu', FILE.map(btn).join(''))
+              + '<button type="button" class="ss-key is-small ss-tk-smp-record" data-tk-smp="record" aria-expanded="false">' + icon('record') + '<span>' + esc(tr('tk_smp_record')) + '</span></button></div>'
               + '<div class="ss-tk-smp-rec" data-tk-smp-rec hidden>'
-              + '<label>' + esc(tr('tk_smp_rec_preset')) + ' <select class="ss-field" data-tk-smp-field="preset"></select></label>'
-              + '<label>' + esc(tr('tk_smp_rec_note')) + ' <select class="ss-field" data-tk-smp-field="note">' + notes + '</select></label>'
-              + '<label>' + esc(tr('tk_smp_rec_length')) + ' <input class="ss-field" type="number" min="0.1" max="7.9" step="0.1" value="1" data-tk-smp-field="seconds"></label>'
-              + '<button type="button" class="ss-key is-small is-primary ss-tk-smp-btn" data-tk-smp="rec-go"></button></div>'
+              + label('tk_smp_rec_preset', '<select class="ss-field" data-tk-smp-field="preset"></select>')
+              + label('tk_smp_rec_note', '<select class="ss-field" data-tk-smp-field="note">' + notes + '</select>')
+              + label('tk_smp_rec_length', '<input class="ss-field" type="number" min="0.1" max="7.9" step="0.1" value="1" data-tk-smp-field="seconds">')
+              + '<button type="button" class="ss-key is-small is-primary" data-tk-smp="rec-go"></button></div>'
               + '</div>';
       }
       function fillPresets() {
@@ -2456,6 +2477,7 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
       let markedRow = -1;
       let raf = 0;
       let lastLoud = 0;
+      let vuEls = [];
       let scopeBuf = null;
       let scopeColor = '';
 
@@ -2481,12 +2503,14 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
               ${bkey('pl-open', 'tk_pl_open', 'open')}${bkey('pl-upload', 'tk_pl_upload', 'upload')}
               <select class="ss-field ss-tk-pl-recent" data-tk-pl="recent" aria-label="${T('tk_pl_recent')}"></select>
               ${bkey('pl-export', 'tk_pl_export', 'audio', true)}${bkey('pl-open-editor', 'tk_pl_open_editor', 'pencil', true)}
-              <span class="ss-tk-drawerslot" data-tk-drawerslot></span>
+              <span class="ss-tk-pl-sound">
+                  <label class="ss-tk-pl-field"><span class="ss-eng">${T('tk_pl_filter')}</span><select class="ss-field" data-tk-pl="filter">${FILTER_KEYS.map((k, i) => '<option value="' + i + '">' + T(k) + '</option>').join('')}</select></label>
+                  <label class="ss-tk-pl-field"><span class="ss-eng">${T('tk_pl_separation')}</span><input type="range" data-tk-pl="separation" data-ss-kind="hfader" min="0" max="200" step="5" value="100"><output class="ss-val" data-tk-pl="separation-out">100%</output></label>
+              </span>
           </div>
-          <p class="ss-tk-pl-status" data-tk-pl="status" role="status" aria-live="polite">${T('tk_pl_drop')}</p>
           <div class="ss-tk-pl-main">
-              <section class="ss-plate ss-tk-pl-panel ss-tk-pl-info-panel">
-                  <dl class="ss-tk-pl-info">
+              <section class="ss-plate ss-tk-pl-info-panel">
+                  <dl class="ss-tk-pl-glass ss-tk-pl-info">
                       <dt>${T('tk_pl_title')}</dt><dd data-tk-pl-info="title">-</dd>
                       <dt>${T('tk_pl_format')}</dt><dd data-tk-pl-info="type">-</dd>
                       <dt>${T('tk_pl_tracker')}</dt><dd data-tk-pl-info="tracker">-</dd>
@@ -2496,21 +2520,26 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
                       <dt>${T('tk_pl_duration')}</dt><dd data-tk-pl-info="duration">-</dd>
                   </dl>
                   <label class="ss-tk-pl-field"><span class="ss-eng">${T('tk_pl_subsong')}</span><select class="ss-field" data-tk-pl="subsong" disabled></select></label>
-                  <h4 class="ss-eng">${T('tk_pl_message')}</h4>
-                  <pre class="ss-tk-pl-message" data-tk-pl-info="message"></pre>
-                  <h4 class="ss-eng" data-tk-pl="names-title">${T('tk_pl_samples')}</h4>
-                  <ol class="ss-tk-pl-names" data-tk-pl-info="names"></ol>
-              </section>
-              <section class="ss-plate ss-tk-pl-panel ss-tk-pl-deck">
-                  <input type="range" class="ss-tk-pl-seek" data-tk-pl="seek" data-ss-kind="hfader" min="0" max="1" step="0.1" value="0" aria-label="${T('tk_pl_seek')}" hidden>
-                  <div class="ss-tk-pl-settings">
-                      <label class="ss-tk-pl-field"><span class="ss-eng">${T('tk_pl_filter')}</span><select class="ss-field" data-tk-pl="filter">${FILTER_KEYS.map((k, i) => '<option value="' + i + '">' + T(k) + '</option>').join('')}</select></label>
-                      <label class="ss-tk-pl-field"><span class="ss-eng">${T('tk_pl_separation')}</span><input type="range" data-tk-pl="separation" data-ss-kind="hfader" min="0" max="200" step="5" value="100"><output class="ss-val" data-tk-pl="separation-out">100%</output></label>
+                  <div class="ss-tk-pl-text" data-tk-pl="message-box" hidden>
+                      <h4 class="ss-eng">${T('tk_pl_message')}</h4>
+                      <pre class="ss-tk-pl-glass ss-tk-pl-message" data-tk-pl-info="message"></pre>
                   </div>
-                  <canvas class="ss-tk-pl-scope" data-tk-pl="scope" width="640" height="96" role="img" aria-label="${T('tk_pl_scope')}"></canvas>
-                  <div class="ss-tk-pl-vu" data-tk-pl="vu" role="img" aria-label="${T('tk_pl_vu')}"></div>
-                  <h4 class="ss-eng">${T('tk_pl_patterns')}</h4>
-                  <div class="ss-tk-pl-pattern" data-tk-pl="pattern" tabindex="0"><p class="ss-tk-pl-empty">${T('tk_pl_no_patterns')}</p></div>
+                  <h4 class="ss-eng" data-tk-pl="names-title">${T('tk_pl_samples')}</h4>
+                  <ol class="ss-tk-pl-glass ss-tk-pl-names" data-tk-pl-info="names"></ol>
+              </section>
+              <section class="ss-plate ss-tk-pl-deck">
+                  <div class="ss-tk-pl-glass ss-tk-pl-screen">
+                      <span class="ss-tk-pl-drop" aria-hidden="true">${icon('tracker', 44)}</span>
+                      <b class="ss-tk-pl-now" data-tk-pl="now" data-truncate></b>
+                      <p class="ss-tk-pl-status" data-tk-pl="status" role="status" aria-live="polite">${T('tk_pl_drop')}</p>
+                      <button type="button" class="ss-key is-primary ss-tk-pl-first" data-tk-action="pl-open">${icon('open')}<span>${T('tk_pl_open')}</span></button>
+                      <canvas class="ss-tk-pl-scope" data-tk-pl="scope" role="img" aria-label="${T('tk_pl_scope')}"></canvas>
+                  </div>
+                  <input type="range" class="ss-tk-pl-seek" data-tk-pl="seek" data-ss-kind="hfader" min="0" max="1" step="0.1" value="0" aria-label="${T('tk_pl_seek')}" hidden>
+                  <div class="ss-tk-gridwrap ss-tk-pl-grid" data-tk-pl="grid" tabindex="0" role="region" aria-label="${T('tk_pl_patterns')}">
+                      <div class="ss-tk-gridhead" data-tk-pl="vu" role="img" aria-label="${T('tk_pl_vu')}"></div>
+                      <div class="ss-tk-pl-pattern" data-tk-pl="pattern"></div>
+                  </div>
               </section>
           </div>`;
       container.appendChild(el);
@@ -2518,7 +2547,7 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
       const infoEl = (name) => el.querySelector('[data-tk-pl-info="' + name + '"]');
       const act = (name) => el.querySelector('[data-tk-action="' + name + '"]');
       pl('filter').value = String(settings.filter);
-      const offFinish = v.on('finish', () => { scopeColor = ''; });
+      const offFinish = v.on('finish', () => { scopeColor = ''; if (!raf) drawScope(null, 0); });
       if (typeof offFinish === 'function') offs.push(offFinish);
 
       function say(text, tone) {
@@ -2533,21 +2562,23 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
           if (playing && !(owns && v.live('player'))) playing = false;
           const has = !!current;
           el.dataset.tkPlState = busy ? 'loading' : !has ? 'empty' : playing ? 'playing' : 'ready';
-          act('pl-open').disabled = busy;
+          el.querySelectorAll('[data-tk-action="pl-open"]').forEach((b) => { b.disabled = busy; });
           act('pl-upload').disabled = busy;
-          act('pl-play').disabled = !has || busy || playing;
-          act('pl-play').classList.toggle('is-on', playing);
+          act('pl-play').disabled = !has || busy;
+          act('pl-play').setAttribute('aria-pressed', String(playing));
           act('pl-pause').disabled = !has || busy || !playing;
           act('pl-stop').disabled = !has || busy;
           act('pl-export').disabled = !has || busy || exporting;
           act('pl-open-editor').disabled = !has || busy || !current.info.editable;
           pl('subsong').disabled = !has || busy || current.info.subsongs <= 1;
+          pl('subsong').parentElement.hidden = !has || current.info.subsongs <= 1;
           pl('filter').disabled = has && current.engine === 'hvl';
       }
 
       function settle() {
           busy = false;
           sync();
+          if (v.refresh) v.refresh(); // the device bar shows the name
           if (leaveAfterLoad && !disposed) {
               leaveAfterLoad = false;
               release();
@@ -2674,7 +2705,7 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
       }
 
       async function play() {
-          if (!current || busy) return;
+          if (!current || busy || playing) return;
           if (!v.live('player')) { owns = false; await reclaim(); }
           const live = owns ? v.live('player') : null;
           if (!live) return;
@@ -2717,18 +2748,29 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
           set('engine', info.engine);
           set('channels', info.channels);
           renderDuration();
-          infoEl('message').textContent = info.message || '';
           const useInstruments = (info.instrumentNames || []).some(Boolean);
           pl('names-title').textContent = tr(useInstruments ? 'tk_pl_instruments' : 'tk_pl_samples');
           const names = useInstruments ? info.instrumentNames : (info.sampleNames || []);
           infoEl('names').innerHTML = names.map((n) => '<li>' + esc(n) + '</li>').join('');
+          // For a MOD the message is the list of sample names again: show it once.
+          const lines = (list) => list.map((n) => String(n).trim()).filter(Boolean).join('\n');
+          const message = info.message || '';
+          infoEl('message').textContent = message;
+          pl('message-box').hidden = !message.trim() || lines(message.split(/\r?\n/)) === lines(names);
+          pl('now').textContent = info.title || current.name;
           const subNames = info.subsongNames || [];
           pl('subsong').innerHTML = Array.from({ length: Math.max(1, info.subsongs) }, (_, i) =>
               '<option value="' + i + '">' + (i + 1) + (subNames[i] ? ' ' + esc(subNames[i]) : '') + '</option>').join('');
           pl('subsong').value = String(Math.max(0, info.subsong | 0));
           pl('seek').hidden = !info.seekable;
           pl('seek').value = '0';
-          pl('vu').innerHTML = '<i></i>'.repeat(Math.min(64, Math.max(0, info.channels | 0)));
+          const channels = Math.min(64, Math.max(0, info.channels | 0));
+          pl('vu').innerHTML = '<span></span>' + Array.from({ length: channels }, (_, c) => '<span class="ss-tk-chead" style="--ss-tk-hue: var(--ss-color-' + (c % 8) + ')">'
+              + '<span class="ss-tk-chnum">CH ' + (c + 1) + '</span><span class="ss-tk-vu"><i></i></span></span>').join('');
+          vuEls = Array.from(pl('vu').querySelectorAll('.ss-tk-vu > i'));
+          pl('grid').style.setProperty('--ss-tk-ch', String(Math.max(1, channels)));
+          pl('grid').scrollTop = 0;
+          drawScope(null, 0);
           pl('time').textContent = formatTime(0) + ' / ' + formatTime(info.duration);
           pl('pos').textContent = '';
           el.dataset.tkPlEngine = info.engine;
@@ -2750,23 +2792,34 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
       }
 
       function renderVu(vu) {
-          const bars = pl('vu').children;
-          for (let c = 0; c < bars.length; c++) {
+          for (let c = 0; c < vuEls.length; c++) {
               const l = vu && vu.length > c * 2 ? vu[c * 2] : 0;
               const r = vu && vu.length > c * 2 + 1 ? vu[c * 2 + 1] : 0;
-              bars[c].style.setProperty('--ss-tk-v', Math.min(1, Math.sqrt(Math.max(0, l, r))).toFixed(3));
+              vuEls[c].style.transform = 'scaleX(' + Math.min(1, Math.sqrt(Math.max(0, l, r))).toFixed(3) + ')';
           }
       }
 
       function markRow(row) {
           if (row === markedRow) return;
-          if (rowEls[markedRow]) rowEls[markedRow].classList.remove('is-current');
+          if (rowEls[markedRow]) rowEls[markedRow].classList.remove('is-play');
           markedRow = row;
           const r = rowEls[row];
           if (!r) return;
-          r.classList.add('is-current');
-          const box = pl('pattern');
-          box.scrollTop = Math.max(0, r.offsetTop - (box.clientHeight - r.offsetHeight) / 2);
+          r.classList.add('is-play');
+          const box = pl('grid');
+          box.scrollTop = Math.max(0, r.offsetTop - (box.clientHeight + pl('vu').offsetHeight - r.offsetHeight) / 2);
+      }
+
+      // libopenmpt writes a cell as "C-5 03 v64 C1B"; the columns get the tones of the editor. A MOD has no volume column.
+      const FIELDS = ['note', 'sample', 'vol', 'effect'];
+      function cellMarkup(text, mod) {
+          const parts = String(text).trim().split(/\s+/);
+          if (parts.length !== 4) return '<span class="ss-tk-cell">' + esc(text) + '</span>';
+          return '<span class="ss-tk-cell">' + parts.map((part, i) => {
+              if (mod && i === 2) return '';
+              const none = /^\.+$/.test(part);
+              return '<span class="ss-tk-f ss-tk-f-' + FIELDS[i] + (none ? ' is-dim' : '') + '">' + (none && !i ? '---' : esc(part)) + '</span>';
+          }).join('') + '</span>';
       }
 
       async function showPattern(p) {
@@ -2781,8 +2834,9 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
               patternCache.set(p, rows);
           }
           const box = pl('pattern');
-          box.innerHTML = rows.map((cells, r) => '<div class="ss-tk-pl-row" data-row="' + r + '"><span class="ss-tk-pl-rn">' + pad(r) + '</span>'
-              + cells.map((c) => '<span>' + esc(c) + '</span>').join('') + '</div>').join('');
+          const mod = /^mod$/i.test(current && current.info.type);
+          box.innerHTML = rows.map((cells, r) => '<div class="ss-tk-row' + (r % 16 === 0 ? ' is-bar' : r % 4 === 0 ? ' is-beat' : '') + '" data-row="' + r + '"><span class="ss-tk-rownum">' + pad(r) + '</span>'
+              + cells.map((c) => cellMarkup(c, mod)).join('') + '</div>').join('');
           rowEls = Array.from(box.children);
           markedRow = -1;
           markRow(snap ? snap.row : 0);
@@ -2809,29 +2863,38 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
 
       // ---- oscilloscope and peak (the player's own data-tk-peak, plan 0 h semantics) -----------------
 
+      // Without an analyser it draws the resting beam.
       function drawScope(analyser, now) {
-          const n = analyser.fftSize;
-          if (!scopeBuf || scopeBuf.length !== n) scopeBuf = new Float32Array(n);
-          analyser.getFloatTimeDomainData(scopeBuf);
-          let peak = 0;
-          for (let i = 0; i < n; i++) { const a = Math.abs(scopeBuf[i]); if (a > peak) peak = a; }
-          if (peak > PEAK_LEVEL) lastLoud = now;
+          const n = analyser ? analyser.fftSize : 0;
+          if (analyser) {
+              if (!scopeBuf || scopeBuf.length !== n) scopeBuf = new Float32Array(n);
+              analyser.getFloatTimeDomainData(scopeBuf);
+              let peak = 0;
+              for (let i = 0; i < n; i++) { const a = Math.abs(scopeBuf[i]); if (a > peak) peak = a; }
+              if (peak > PEAK_LEVEL) lastLoud = now;
+          }
           const cv = pl('scope');
           const g = cv.getContext('2d');
           if (!g) return;
           if (!scopeColor) scopeColor = root.getComputedStyle(cv).color || '#86f3df';
-          const w = cv.width;
-          const h = cv.height;
+          const ratio = root.devicePixelRatio || 1;
+          const w = cv.clientWidth;
+          const h = cv.clientHeight;
+          if (!w || !h) return;
+          if (cv.width !== Math.round(w * ratio) || cv.height !== Math.round(h * ratio)) { cv.width = Math.round(w * ratio); cv.height = Math.round(h * ratio); }
+          g.setTransform(ratio, 0, 0, ratio, 0, 0);
           g.clearRect(0, 0, w, h);
           g.strokeStyle = scopeColor;
-          g.lineWidth = 1.5;
+          g.lineJoin = 'round';
           g.beginPath();
-          for (let x = 0; x < w; x++) {
-              const y = h / 2 - scopeBuf[Math.floor((x / w) * n)] * (h / 2) * 0.9;
+          for (let x = 0; x <= w; x++) {
+              const y = h / 2 - (n ? scopeBuf[Math.min(n - 1, Math.floor((x / w) * n))] : 0) * (h / 2) * 0.9;
               if (x) g.lineTo(x, y);
               else g.moveTo(x, y);
           }
-          g.stroke();
+          // a wide faint pass under the beam gives it the glow of the other displays
+          g.globalAlpha = 0.16; g.lineWidth = 6; g.stroke();
+          g.globalAlpha = 1; g.lineWidth = 1.5; g.stroke();
       }
 
       function startScope() {
@@ -2987,6 +3050,11 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
               if (current && owns) { current.info = info; renderDuration(); }
           } catch (_err) { /* keep the previous info */ }
       });
+      if (typeof root.ResizeObserver === 'function') {
+          const watch = new root.ResizeObserver(() => { if (!raf) drawScope(null, 0); });
+          watch.observe(pl('scope'));
+          offs.push(() => watch.disconnect());
+      }
       // A drop on the player is the player's: the panel's own drop handler (editor) must not see it too.
       on(el, 'drop', (e) => e.stopPropagation());
       const offDrop = files.onDrop(el, async (list) => {
@@ -3016,7 +3084,13 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
       renderRecent();
       sync();
       loadManifest(host);
-      return { open, stop, dispose };
+      // Space starts and stops, as in the editor.
+      function keydown(e) {
+          if (e.key !== ' ' || e.repeat || e.ctrlKey || e.metaKey || !current) return false;
+          if (playing) stop(); else play();
+          return true;
+      }
+      return { open, stop, dispose, keydown, name: () => (current ? current.name : '') };
   }
 
   return {
@@ -3734,6 +3808,7 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
           if (m && typeof m.render === 'function') { try { m.render(); } catch (err) { console.error(err); } }
           placeTabs();
           refresh();
+          if (typeof o.onView === 'function') o.onView();
       }
       function closeOverlay(target) {
           const pop = tk.querySelector('[data-tk-popover]:not([hidden])');
@@ -3772,7 +3847,7 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
           });
           q('[data-tk-dirty]').hidden = !isModified();
           const docEl = q('[data-tk-docstate]');
-          docEl.textContent = prefs.view === 'editor' ? docName() + '.mod' : '';
+          docEl.textContent = prefs.view === 'editor' ? docName() + '.mod' : modules.player && modules.player.name ? modules.player.name() : '';
           docEl.title = docEl.textContent;
           q('[data-tk-summary]').textContent = prefs.view === 'editor' ? 'ProTracker ' + editor.song.channels + 'CH' : 'PLAYER';
           tk.querySelectorAll('[data-tk-viewhost]').forEach(h => { h.hidden = h.dataset.tkViewhost !== prefs.view; });
@@ -3875,7 +3950,7 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
       // ---- view context and modules ----
       const viewCtx = {
           tr, esc, fmt, signal: sig, notice: say, confirm: ask, readonly, blocked, root: tk, host: Host, files,
-          active: () => active && !disposed, ensureLive, live, editor: () => editor, apply, undo: () => history(-1), redo: () => history(1), beforePlay, docName,
+          active: () => active && !disposed, ensureLive, live, editor: () => editor, apply, undo: () => history(-1), redo: () => history(1), beforePlay, docName, refresh,
           selection, drawer: { addTab }, toolbar: { addAction }, view: () => prefs.view, setView, openBytes, on
       };
       if (window.SynthStudioTrackerEditor) modules.editor = window.SynthStudioTrackerEditor.create(viewCtx, q('[data-tk-viewhost="editor"]'));
@@ -3889,7 +3964,7 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
 
       return {
           activate, stop: stopAll, isPlaying, isModified, guardClose, openBytes,
-          song: () => editor.song, snapshot: () => lastSnap, live, dispose
+          song: () => editor.song, snapshot: () => lastSnap, view: () => prefs.view, live, dispose
       };
   }
 

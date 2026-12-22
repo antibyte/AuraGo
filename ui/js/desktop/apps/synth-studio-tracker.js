@@ -438,6 +438,7 @@
           if (m && typeof m.render === 'function') { try { m.render(); } catch (err) { console.error(err); } }
           placeTabs();
           refresh();
+          if (typeof o.onView === 'function') o.onView();
       }
       function closeOverlay(target) {
           const pop = tk.querySelector('[data-tk-popover]:not([hidden])');
@@ -476,7 +477,7 @@
           });
           q('[data-tk-dirty]').hidden = !isModified();
           const docEl = q('[data-tk-docstate]');
-          docEl.textContent = prefs.view === 'editor' ? docName() + '.mod' : '';
+          docEl.textContent = prefs.view === 'editor' ? docName() + '.mod' : modules.player && modules.player.name ? modules.player.name() : '';
           docEl.title = docEl.textContent;
           q('[data-tk-summary]').textContent = prefs.view === 'editor' ? 'ProTracker ' + editor.song.channels + 'CH' : 'PLAYER';
           tk.querySelectorAll('[data-tk-viewhost]').forEach(h => { h.hidden = h.dataset.tkViewhost !== prefs.view; });
@@ -579,7 +580,7 @@
       // ---- view context and modules ----
       const viewCtx = {
           tr, esc, fmt, signal: sig, notice: say, confirm: ask, readonly, blocked, root: tk, host: Host, files,
-          active: () => active && !disposed, ensureLive, live, editor: () => editor, apply, undo: () => history(-1), redo: () => history(1), beforePlay, docName,
+          active: () => active && !disposed, ensureLive, live, editor: () => editor, apply, undo: () => history(-1), redo: () => history(1), beforePlay, docName, refresh,
           selection, drawer: { addTab }, toolbar: { addAction }, view: () => prefs.view, setView, openBytes, on
       };
       if (window.SynthStudioTrackerEditor) modules.editor = window.SynthStudioTrackerEditor.create(viewCtx, q('[data-tk-viewhost="editor"]'));
@@ -593,7 +594,7 @@
 
       return {
           activate, stop: stopAll, isPlaying, isModified, guardClose, openBytes,
-          song: () => editor.song, snapshot: () => lastSnap, live, dispose
+          song: () => editor.song, snapshot: () => lastSnap, view: () => prefs.view, live, dispose
       };
   }
 

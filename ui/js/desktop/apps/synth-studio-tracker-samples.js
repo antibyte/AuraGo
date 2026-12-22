@@ -13,9 +13,12 @@
   const MARKER_PX = 6;
   const NOTE_NAMES = ['C-', 'C#', 'D-', 'D#', 'E-', 'F-', 'F#', 'G-', 'G#', 'A-', 'A#', 'B-'];
   const IMPORT_ACCEPT = '.wav,.iff,.8svx,.svx,.raw,.smp,.snd,audio/wav,audio/x-wav';
-  const OPS = [['select-all', 'tk_smp_select_all'], ['crop', 'tk_smp_crop'], ['cut', 'tk_smp_cut'], ['copy', 'tk_smp_copy'],
-      ['paste', 'tk_smp_paste'], ['silence', 'tk_smp_silence'], ['normalize', 'tk_smp_normalize'], ['reverse', 'tk_smp_reverse'],
-      ['fade-in', 'tk_smp_fade_in'], ['fade-out', 'tk_smp_fade_out'], ['halve', 'tk_smp_halve'], ['tune', 'tk_smp_tune']];
+  // Key groups of the one tool row: [action, text key, icon or null, printed text].
+  const ZOOM = [['zoom-in', 'tk_smp_zoom_in', 'zoom-in'], ['zoom-out', 'tk_smp_zoom_out', 'zoom-out'], ['zoom-sel', 'tk_smp_zoom_sel', 'zoom-sel'], ['zoom-all', 'tk_smp_zoom_all', 'fit']];
+  const PICK = [['select-all', 'tk_smp_select_all', 'select-all'], ['crop', 'tk_smp_crop', 'crop'], ['cut', 'tk_smp_cut', 'cut'], ['copy', 'tk_smp_copy', 'copy'], ['paste', 'tk_smp_paste', 'paste']];
+  const SHAPE = [['silence', 'tk_smp_silence', 'silence'], ['normalize', 'tk_smp_normalize', 'normalize'], ['reverse', 'tk_smp_reverse', 'reverse'],
+      ['fade-in', 'tk_smp_fade_in', 'fade-in'], ['fade-out', 'tk_smp_fade_out', 'fade-out'], ['tune', 'tk_smp_tune', 'tune'], ['halve', 'tk_smp_halve', null, '\u00bd']];
+  const FILE = [['import', 'tk_smp_import', 'folder'], ['upload', 'tk_smp_upload', 'upload'], ['export-wav', 'tk_smp_export_wav', null, 'WAV'], ['export-8svx', 'tk_smp_export_8svx', null, '8SVX']];
   const NEEDS_SEL = new Set(['crop', 'cut', 'silence']);
   const NEEDS_DATA = new Set(['normalize', 'reverse', 'fade-in', 'fade-out', 'gain', 'halve', 'tune']);
   const VIEW_ONLY = new Set(['export-wav', 'export-8svx', 'preview', 'zoom-in', 'zoom-out', 'zoom-all', 'select-all']);
@@ -181,6 +184,7 @@
           if (!g) return;
           g.setTransform(dpr, 0, 0, dpr, 0, 0);
           const css = getComputedStyle(cv), col = (name, dflt) => css.getPropertyValue(name).trim() || dflt;
+          g.clearRect(0, 0, w, h); // the ground is see-through
           g.fillStyle = col('--ss-tk-smp-bg', '#101317');
           g.fillRect(0, 0, w, h);
           g.fillStyle = col('--ss-tk-smp-grid', '#232a31');
@@ -198,24 +202,38 @@
                       g.beginPath(); g.moveTo(x - MARKER_PX, 0); g.lineTo(x + MARKER_PX, 0); g.lineTo(x, MARKER_PX + 2); g.fill();
                   }
               }
-              g.strokeStyle = col('--ss-tk-smp-wave', '#59e38f');
-              g.lineWidth = 1;
-              g.beginPath();
-              const mid = h / 2, scale = (h / 2 - 2) / 128;
-              for (let px = 0; px < w; px++) {
-                  const b0 = Math.floor(view.start + px / w * view.span);
-                  const b1 = Math.min(len, Math.max(b0 + 1, Math.floor(view.start + (px + 1) / w * view.span)));
-                  let lo = 127, hi = -128;
-                  for (let i = b0; i < b1; i++) { const v = pcm[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
-                  if (lo > hi) continue;
-                  g.moveTo(px + 0.5, mid - hi * scale);
-                  g.lineTo(px + 0.5, mid - lo * scale + 1);
+              g.strokeStyle = g.fillStyle = col('--ss-tk-smp-wave', '#59e38f');
+              g.lineJoin = 'round';
+              const mid = h / 2, scale = (h / 2 - 3) / 128, yOf = (v) => mid - v * scale;
+              if (view.span <= w * 2) {
+                  // Few bytes per pixel: one line from byte to byte over a tinted body.
+                  const b0 = Math.max(0, view.start - 1), b1 = Math.min(len - 1, view.start + view.span + 1);
+                  g.beginPath();
+                  g.moveTo(xOf(b0, w), yOf(pcm[b0]));
+                  for (let i = b0 + 1; i <= b1; i++) g.lineTo(xOf(i, w), yOf(pcm[i]));
+                  g.lineWidth = 1.5; g.stroke();
+                  g.lineTo(xOf(b1, w), mid); g.lineTo(xOf(b0, w), mid); g.closePath();
+                  g.globalAlpha = 0.14; g.fill(); g.globalAlpha = 1;
+              } else {
+                  // Many: the range of every pixel, joined to the byte before it.
+                  g.lineWidth = 1;
+                  g.beginPath();
+                  for (let px = 0; px < w; px++) {
+                      const b0 = Math.floor(view.start + px / w * view.span);
+                      const b1 = Math.min(len, Math.max(b0 + 1, Math.floor(view.start + (px + 1) / w * view.span)));
+                      let lo = 127, hi = -128;
+                      for (let i = Math.max(0, b0 - 1); i < b1; i++) { const v = pcm[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+                      if (lo > hi) continue;
+                      g.moveTo(px + 0.5, yOf(hi) - 0.5);
+                      g.lineTo(px + 0.5, yOf(lo) + 0.5);
+                  }
+                  g.stroke();
               }
-              g.stroke();
           }
           els.scroll.max = String(Math.max(0, len - view.span));
           els.scroll.value = String(view.start);
           els.scroll.disabled = len <= view.span;
+          els.scroll.style.setProperty('--ss-tk-smp-thumb', Math.max(4, len ? Math.min(100, view.span / len * 100) : 100).toFixed(2) + '%');
           const parts = [tr('tk_smp_length', { bytes: len, max: C.MAX_BYTES })];
           parts.push(s && s.loopLength > 2 ? tr('tk_smp_loop_info', { start: s.loopStart, length: s.loopLength }) : tr('tk_smp_loop_off'));
           if (hasSel()) parts.push(tr('tk_smp_sel', { start: sel.a, end: sel.b }));
@@ -224,30 +242,33 @@
 
       // ---- DOM ----------------------------------------------------------------------------------
       function template() {
-          const btn = (act, key, extra) => '<button type="button" class="ss-key is-small ss-tk-smp-btn" data-tk-smp="' + act + '"' + (extra || '') + '>' + esc(tr(key)) + '</button>';
+          const icon = (name) => (root.SynthStudioIcons ? root.SynthStudioIcons.svg(name, 16) : '');
+          const btn = ([act, key, symbol, text]) => '<button type="button" class="ss-key is-small' + (symbol ? ' is-icon' : '') + '" data-tk-smp="' + act + '" title="' + esc(tr(key)) + '" aria-label="' + esc(tr(key)) + '">' + (symbol ? icon(symbol) : '<span>' + text + '</span>') + '</button>';
+          const group = (key, body) => '<div class="ss-tk-smp-group" role="group" aria-label="' + esc(tr(key)) + '"><span class="ss-eng" aria-hidden="true">' + esc(tr(key)) + '</span><span class="ss-tk-smp-keys">' + body + '</span></div>';
+          const label = (key, body) => '<label><span class="ss-eng">' + esc(tr(key)) + '</span>' + body + '</label>';
           let notes = '';
           for (let p = 24; p <= 96; p++) notes += '<option value="' + p + '"' + (p === 60 ? ' selected' : '') + '>' + midiName(p) + '</option>';
           return '<div class="ss-tk-smp">'
-              + '<div class="ss-tk-smp-head"><strong data-tk-smp-title></strong>'
-              + '<label>' + esc(tr('tk_smp_name')) + ' <input class="ss-field" type="text" maxlength="22" spellcheck="false" data-tk-smp-field="name"></label>'
-              + '<label>' + esc(tr('tk_smp_volume')) + ' <input class="ss-field" type="number" min="0" max="64" step="1" data-tk-smp-field="volume"></label>'
-              + '<label>' + esc(tr('tk_smp_finetune')) + ' <input class="ss-field" type="number" min="-8" max="7" step="1" data-tk-smp-field="finetune"></label>'
-              + '<label><input type="checkbox" data-tk-smp-field="loop"> ' + esc(tr('tk_smp_loop')) + '</label>'
+              + '<div class="ss-tk-smp-head"><strong class="ss-tk-smp-title" data-tk-smp-title></strong>'
+              + label('tk_smp_name', '<input class="ss-field" type="text" maxlength="22" spellcheck="false" data-tk-smp-field="name">')
+              + label('tk_smp_volume', '<input class="ss-field" type="number" min="0" max="64" step="1" data-tk-smp-field="volume">')
+              + label('tk_smp_finetune', '<input class="ss-field" type="number" min="-8" max="7" step="1" data-tk-smp-field="finetune">')
+              + '<label class="ss-tk-smp-loop"><input type="checkbox" data-tk-smp-field="loop"><span class="ss-key is-small"><i class="ss-led is-lit" aria-hidden="true"></i><span>' + esc(tr('tk_smp_loop')) + '</span></span></label>'
               + '<span class="ss-tk-smp-info" data-tk-smp-info></span></div>'
               + '<div class="ss-tk-smp-wave" data-tk-smp-wave title="' + esc(tr('tk_smp_drop')) + '"><canvas class="ss-tk-smp-canvas" data-tk-smp-canvas></canvas>'
               + '<p class="ss-tk-smp-empty" data-tk-smp-empty hidden></p></div>'
-              + '<input type="range" class="ss-tk-smp-scroll" min="0" max="0" step="1" value="0" aria-label="' + esc(tr('tk_smp_scroll')) + '" data-tk-smp-field="scroll">'
-              + '<div class="ss-tk-smp-bar">' + btn('zoom-in', 'tk_smp_zoom_in') + btn('zoom-out', 'tk_smp_zoom_out') + btn('zoom-sel', 'tk_smp_zoom_sel') + btn('zoom-all', 'tk_smp_zoom_all')
-              + '<span class="ss-tk-smp-sep"></span>' + OPS.map(([a, k]) => btn(a, k)).join('')
-              + '<span class="ss-tk-smp-gain">' + btn('gain', 'tk_smp_gain') + '<input class="ss-field" type="number" min="0" max="400" step="5" value="100" aria-label="' + esc(tr('tk_smp_gain_pct')) + '" data-tk-smp-field="gain">%</span></div>'
-              + '<div class="ss-tk-smp-bar">' + btn('preview', 'tk_smp_preview') + btn('stop', 'tk_smp_stop')
-              + '<span class="ss-tk-smp-sep"></span>' + btn('import', 'tk_smp_import') + btn('upload', 'tk_smp_upload') + btn('export-wav', 'tk_smp_export_wav') + btn('export-8svx', 'tk_smp_export_8svx')
-              + '<span class="ss-tk-smp-sep"></span>' + btn('record', 'tk_smp_record', ' aria-expanded="false"') + '</div>'
+              + '<input type="range" class="ss-tk-smp-scroll" data-ss-plain min="0" max="0" step="1" value="0" aria-label="' + esc(tr('tk_smp_scroll')) + '" data-tk-smp-field="scroll">'
+              + '<div class="ss-tk-smp-bar">'
+              + group('play', btn(['preview', 'tk_smp_preview', 'play']) + btn(['stop', 'tk_smp_stop', 'stop']))
+              + group('zoom', ZOOM.map(btn).join('')) + group('tk_smp_selection', PICK.map(btn).join('')) + group('auto_edit', SHAPE.map(btn).join(''))
+              + group('tk_smp_gain', '<input class="ss-field" type="number" min="0" max="400" step="5" value="100" aria-label="' + esc(tr('tk_smp_gain_pct')) + '" data-tk-smp-field="gain"><span class="ss-tk-smp-unit" aria-hidden="true">%</span>' + btn(['gain', 'tk_smp_gain', 'check']))
+              + group('tk_file_menu', FILE.map(btn).join(''))
+              + '<button type="button" class="ss-key is-small ss-tk-smp-record" data-tk-smp="record" aria-expanded="false">' + icon('record') + '<span>' + esc(tr('tk_smp_record')) + '</span></button></div>'
               + '<div class="ss-tk-smp-rec" data-tk-smp-rec hidden>'
-              + '<label>' + esc(tr('tk_smp_rec_preset')) + ' <select class="ss-field" data-tk-smp-field="preset"></select></label>'
-              + '<label>' + esc(tr('tk_smp_rec_note')) + ' <select class="ss-field" data-tk-smp-field="note">' + notes + '</select></label>'
-              + '<label>' + esc(tr('tk_smp_rec_length')) + ' <input class="ss-field" type="number" min="0.1" max="7.9" step="0.1" value="1" data-tk-smp-field="seconds"></label>'
-              + '<button type="button" class="ss-key is-small is-primary ss-tk-smp-btn" data-tk-smp="rec-go"></button></div>'
+              + label('tk_smp_rec_preset', '<select class="ss-field" data-tk-smp-field="preset"></select>')
+              + label('tk_smp_rec_note', '<select class="ss-field" data-tk-smp-field="note">' + notes + '</select>')
+              + label('tk_smp_rec_length', '<input class="ss-field" type="number" min="0.1" max="7.9" step="0.1" value="1" data-tk-smp-field="seconds">')
+              + '<button type="button" class="ss-key is-small is-primary" data-tk-smp="rec-go"></button></div>'
               + '</div>';
       }
       function fillPresets() {
