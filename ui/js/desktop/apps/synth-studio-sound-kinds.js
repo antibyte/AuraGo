@@ -91,7 +91,22 @@
             }
         }
 
-        return { channel, pads, sample, audio, speech, paint, knob, params };
+        // Dragging the point of the GM tone picture turns tone (across) and resonance (up).
+        function drag(host, signal) {
+            const c = curves();
+            const inputs = () => ['tone', 'resonance'].map(key => host.querySelector('[data-param="' + key + '"]'));
+            c.dragOn(host, '[data-drag="tone"]', () => {
+                if (app.blocked()) return null;
+                return (x, y) => {
+                    const [tone, resonance] = inputs(), preset = P.get(app.track()?.instrument)?.patch?.cutoff;
+                    c.setInput(tone, c.toneAt(x, preset));
+                    c.setInput(resonance, Math.pow(1 - y, 2));
+                    app.upgrade(host);
+                };
+            }, () => inputs().forEach(input => input?.dispatchEvent(new Event('change', { bubbles: true }))), signal);
+        }
+
+        return { channel, pads, sample, audio, speech, paint, drag, knob, params };
     }
 
     window.SynthStudioSoundKinds = { create };

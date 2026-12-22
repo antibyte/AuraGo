@@ -159,6 +159,44 @@
         const xs = weight.map(w => (x += w / total * width));
         return [[0, y(0)], [xs[0], y(1)], [xs[1], y(s)], [xs[2], y(s)], [xs[3], y(0)]];
     }
+    // The inverse of adsrPoints for a dragged point: 'a' sets the attack, 'd' decay and sustain, 'r' (where the
+    // release begins) the release and sustain. x and y are fractions of the glass.
+    function adsrDrag(point, x, y, attack, decay, release) {
+        const weight = time => Math.sqrt(clamp(num(time, 0), 0, 30)) + 0.12, time = w => Math.pow(Math.max(0, w - 0.12), 2);
+        const a = weight(attack), d = weight(decay), r = weight(release), f = clamp(x, 0.02, 0.96);
+        const sustain = clamp(1 - (clamp(y, 0, 1) * VIEW_H - 4) / (VIEW_H - 8), 0, 1);
+        if (point === 'a') return { attack: time(f * (d + 1.1 + r) / (1 - f)) };
+        if (point === 'd') return { decay: time((f * (a + 1.1 + r) - a) / (1 - f)), sustain };
+        return { release: time((a + d + 1.1) / f - (a + d + 1.1)), sustain };
+    }
+    // Follows the pointer over a display: down(x, y) returns the move handler (or null); coordinates are fractions.
+    // end() runs once when the pointer is let go.
+    function dragOn(host, selector, down, end, signal) {
+        host.addEventListener('pointerdown', event => {
+            const glass = event.target.closest(selector);
+            if (!glass || !host.contains(glass) || event.button !== 0) return;
+            const box = glass.getBoundingClientRect();
+            const at = e => [clamp((e.clientX - box.left) / (box.width || 1), 0, 1), clamp((e.clientY - box.top) / (box.height || 1), 0, 1)];
+            const move = down(glass, ...at(event));
+            if (!move) return;
+            event.preventDefault();
+            const life = new AbortController();
+            const follow = e => { if (e.pointerId === event.pointerId) move(...at(e)); };
+            const stop = e => { if (e.pointerId !== event.pointerId) return; life.abort(); end?.(glass); };
+            window.addEventListener('pointermove', follow, { signal: life.signal });
+            window.addEventListener('pointerup', stop, { signal: life.signal });
+            window.addEventListener('pointercancel', stop, { signal: life.signal });
+            signal?.addEventListener('abort', () => life.abort(), { signal: life.signal });
+            move(...at(event));
+        }, { signal });
+    }
+    // Writes a value into a range input the way a drag of its dial would (the input clamps and steps it).
+    function setInput(input, value) {
+        if (!input || input.disabled) return;
+        const before = input.value;
+        input.value = String(value);
+        if (input.value !== before) input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     function adsrPaths(attack, decay, sustain, release) {
         const pts = adsrPoints(attack, decay, sustain, release);
         const line = 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
@@ -345,6 +383,6 @@
         curvePaths, eqPaths, filterPaths, adsrPoints, adsrPaths, eqMarkup, filterMarkup, adsrMarkup,
         paintEq, paintFilter, paintAdsr, scheduler,
         setPaths, waveSample, patchSample, wavePaths, lfoPaths, pitchPaths, hzAt, cutoffAt, toneAt, channelFilter,
-        responsePaths, waveMarkup, lineMarkup, format
+        responsePaths, waveMarkup, lineMarkup, format, adsrDrag, dragOn, setInput
     };
 })();

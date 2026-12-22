@@ -417,7 +417,9 @@
     // sound view into `host`. `state()` returns the draft ({ patch, base }); the editor mutates the patch in place
     // and reports every change through `onChange`. -> { render(), dispose() }
     function createEditor(options) {
-        const { host, tr, esc, signal } = options;
+        const { host, tr, esc } = options;
+        const life = new AbortController(), signal = life.signal;
+        options.signal?.addEventListener("abort", () => life.abort(), { signal });
         const icon = options.icon || (() => ""), curves = root.SynthStudioCurves;
         if (!host || !tr || !esc || typeof options.state !== "function" || !curves) throw new Error("designer options incomplete");
         let written = "", op = 1, shownFor = null;
@@ -509,7 +511,7 @@
             if (adsr) {
                 curves.paintAdsr(adsr, p.attack, p.decay, p.sustain, p.release);
                 const points = curves.adsrPoints(p.attack, p.decay, p.sustain, p.release);
-                for (const [name, i] of [["a", 1], ["d", 2], ["r", 4]]) place(name, points[i][0] / curves.VIEW_W, points[i][1] / curves.VIEW_H);
+                for (const [name, i] of [["a", 1], ["d", 2], ["r", 3]]) place(name, points[i][0] / curves.VIEW_W, points[i][1] / curves.VIEW_H);
             }
             const lfo = find('[data-curve="lfo"]');
             if (lfo) curves.setPaths(lfo, curves.lfoPaths(p.lfo));
@@ -571,11 +573,7 @@
             changed(field.key);
         }
 
-        const listeners = [];
-        function listen(type, handler) {
-            host.addEventListener(type, handler, { signal });
-            listeners.push([type, handler]);
-        }
+        const listen = (type, handler) => host.addEventListener(type, handler, { signal });
         for (const type of ["input", "change"]) listen(type, event => {
             const control = event.target.closest("[data-designer-param]");
             if (control) commit(control);
@@ -603,12 +601,34 @@
             host.querySelectorAll("[data-op]").forEach(el => { el.hidden = Number(el.dataset.op) !== op; });
             written = markup(options.state());
         });
+        // The points of the filter and envelope pictures set the same inputs the dials do.
+        const input = key => find(`[data-designer-param="${key}"]`);
+        curves.dragOn(host, "[data-drag]", (glass, x, y) => {
+            if (options.blocked?.()) return null;
+            const kind = glass.dataset.drag;
+            if (kind === "cutoff") {
+                const q = FIELDS.get("filterQ");
+                return (px, py) => {
+                    curves.setInput(input("cutoff"), curves.cutoffAt(px));
+                    curves.setInput(input("filterQ"), q.min + (q.max - q.min) * Math.pow(1 - py, 2));
+                    options.sync?.();
+                };
+            }
+            // The envelope point nearest to the strike.
+            const marks = [...glass.querySelectorAll("[data-point]")];
+            const near = marks.reduce((best, mark) => {
+                const gap = Math.abs(parseFloat(mark.style.left) / 100 - x) + Math.abs(parseFloat(mark.style.top) / 100 - y) * 0.5;
+                return gap < best.gap ? { gap, name: mark.dataset.point } : best;
+            }, { gap: Infinity, name: "a" }).name;
+            return (px, py) => {
+                const p = options.state().patch, next = curves.adsrDrag(near, px, py, p.attack, p.decay, p.release);
+                for (const [key, value] of Object.entries(next)) curves.setInput(input(key), value);
+                options.sync?.();
+            };
+        }, null, signal);
         return {
             render,
-            dispose() {
-                for (const [type, handler] of listeners) host.removeEventListener(type, handler);
-                listeners.length = 0;
-            }
+            dispose() { life.abort(); }
         };
     }
 

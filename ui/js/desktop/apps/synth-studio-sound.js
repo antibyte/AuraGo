@@ -128,6 +128,7 @@
                 pane.addEventListener('click', onClick, { signal });
                 pane.addEventListener('input', onInput, { signal });
                 pane.addEventListener('pointerdown', onPad, { signal });
+                kinds.drag(pane, signal);
             }
             const column = app.soundRailHost();
             if (column && column !== rail) {
@@ -257,10 +258,10 @@
         // A read-only project or a running take blocks every edit; playing the keys stays possible.
         function guard() {
             const blocked = app.blocked();
-            pane.querySelectorAll('[data-snd-bar] input, [data-snd-bar] select, [data-snd-bar] button:not([data-action="design"]), [data-snd-panel] input, [data-snd-panel] select, [data-snd-panel] button[data-set], [data-snd-panel] button[data-snd-mute], [data-snd-panel] button[data-snd-solo], [data-snd-rack] select, [data-snd-rack] button').forEach(el => {
+            pane.querySelectorAll('[data-snd-bar] input, [data-snd-bar] select, [data-snd-bar] button, [data-snd-panel] input, [data-snd-panel] select, [data-snd-panel] button[data-set], [data-snd-panel] button[data-snd-mute], [data-snd-panel] button[data-snd-solo], [data-snd-panel] button[data-reset-param], [data-snd-rack] input, [data-snd-rack] select, [data-snd-rack] button').forEach(el => {
                 if (el.dataset.designerAction === 'save' || el.dataset.designerAction === 'reset') return;
                 if (el.dataset.fxMove) { if (blocked) el.disabled = true; return; }
-                el.disabled = blocked && !app.liveEditable(el.dataset.param);
+                el.disabled = blocked && !app.liveEditable(el.dataset.param || el.dataset.resetParam);
             });
         }
 

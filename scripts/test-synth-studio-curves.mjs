@@ -96,4 +96,15 @@ assert.equal(pts[0][1], pts[4][1], 'envelope starts and ends silent');
 assert.ok(C.adsrPoints(2, 0.25, 0.5, 0.2)[0][0] === 0 && C.adsrPoints(2, 0.25, 0.5, 0.2)[1][0] > pts[1][0], 'longer attack stretches the first segment');
 assert.ok(C.adsrPoints(0.01, 0.25, 0.9, 0.2)[2][1] < pts[2][1], 'higher sustain sits higher');
 assert.ok(!/NaN/.test(C.adsrPaths(NaN, undefined, null, -1).line), 'bad input stays finite');
+
+// Dragging an envelope point is the inverse of drawing it.
+for (const [a, d, s, r] of [[0.02, 0.3, 0.6, 0.4], [0.5, 1.2, 0.3, 2]]) {
+    const points = C.adsrPoints(a, d, s, r), at = i => [points[i][0] / C.VIEW_W, points[i][1] / C.VIEW_H];
+    assert.ok(Math.abs(C.adsrDrag('a', ...at(1), a, d, r).attack - a) < 1e-6);
+    const decay = C.adsrDrag('d', ...at(2), a, d, r);
+    assert.ok(Math.abs(decay.decay - d) < 1e-6 && Math.abs(decay.sustain - s) < 1e-6);
+    assert.ok(Math.abs(C.adsrDrag('r', ...at(3), a, d, r).release - r) < 1e-6);
+}
+assert.ok(Math.abs(C.cutoffHz(C.cutoffAt(C.freqX(2400) / C.VIEW_W)) - 2400) < 1);
+assert.equal(C.format('pan', 0), 'C');
 console.log('synth-studio curves ok');
