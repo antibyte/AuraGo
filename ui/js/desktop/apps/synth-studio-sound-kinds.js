@@ -94,16 +94,26 @@
         // Dragging the point of the GM tone picture turns tone (across) and resonance (up).
         function drag(host, signal) {
             const c = curves();
-            const inputs = () => ['tone', 'resonance'].map(key => host.querySelector('[data-param="' + key + '"]'));
+            const input = key => host.querySelector('[data-param="' + key + '"]');
+            const withParams = (p, id, values) => Object.assign(p.tracks.find(t => t.id === id).params, values);
+            let turned = null;
             c.dragOn(host, '[data-drag="tone"]', () => {
                 if (app.blocked()) return null;
+                const id = app.track()?.id;
+                turned = null;
                 return (x, y) => {
-                    const [tone, resonance] = inputs(), preset = P.get(app.track()?.instrument)?.patch?.cutoff;
-                    c.setInput(tone, c.toneAt(x, preset));
-                    c.setInput(resonance, Math.pow(1 - y, 2));
+                    const preset = P.get(app.track()?.instrument)?.patch?.cutoff;
+                    c.setInput(input('tone'), c.toneAt(x, preset));
+                    c.setInput(input('resonance'), Math.pow(1 - y, 2));
+                    turned = { id, values: { tone: Number(input('tone').value), resonance: Number(input('resonance').value) } };
+                    // The dials preview one value each; the drag turns both, so both are heard together.
+                    const project = app.project();
+                    const heard = { ...project, tracks: project.tracks.map(t => ({ ...t, params: { ...t.params } })) };
+                    withParams(heard, id, turned.values);
+                    app.audio.updateTracks(heard);
                     app.upgrade(host);
                 };
-            }, () => inputs().forEach(input => input?.dispatchEvent(new Event('change', { bubbles: true }))), signal);
+            }, () => { if (turned) app.mutate(p => { withParams(p, turned.id, turned.values); }, 'mix'); }, signal);
         }
 
         return { channel, pads, sample, audio, speech, paint, drag, knob, params };
