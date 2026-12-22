@@ -845,8 +845,8 @@
         }
         /* What the wheels lift at speed, beyond the surface's own smoke: water off a wet road, snow on the glacier,
            sand in the desert, torn grass beside the alpine and forest roads. */
-        const MISTR = col('#d9a9bb'), MIST0 = col('#c4d6ee'), MIST1 = col('#7f93b4'), SNOW0 = col('#ffffff'), SNOW1 = col('#cfe0fa'), SAND0 = col('#e2bd86'), SAND1 = col('#b58c5c'),
-            GRASS0 = col('#6f9a34'), GRASS1 = col('#39561c'), CLOD = col('#4a3320');
+        const MISTR = col('#d9a9bb'), MIST0 = col('#c4d6ee'), MIST1 = col('#7f93b4'), SNOW0 = col('#ffffff'), SNOW1 = col('#cfe0fa'), SAND0 = col('#e2bd86'), SAND1 = col('#b58c5c');
+        const GRASS0 = col('#6f9a34'), GRASS1 = col('#39561c'), CLOD = col('#4a3320');
         function roadPlume(race, v, g, w, dt, wvx, wvz, speed, cy0) {
             const biome = race.track.biomeId, cond = race.conditions && race.conditions.state;
             const wet = clamp(roadWet * 0.5 + (cond ? cond.wetness || 0 : 0), 0, 1), k = clamp((speed - 16) / 40, 0, 1) * w * dens;
