@@ -196,11 +196,11 @@ p.mg-loading{padding:24px}
 /* 7 Map: lane overview under the plaque; the round toggle button stays when the map is hidden. */
 .mg-map{--mg-map-grass:#7cc47a;--mg-map-sand:#e8d39a;--mg-map-wall:#5b4a36;--mg-map-water:#5fb8d8;--mg-map-tee:#fff9ec;--mg-map-cup:#1b2a24;--mg-map-puddle:#3f86ad;position:relative;grid-area:map;justify-self:start;display:flex;align-items:flex-start;gap:6px}
 .mg-app[data-world=pirate] .mg-map{--mg-map-grass:#58c46f;--mg-map-sand:#ecd9a0;--mg-map-wall:#8a5a33;--mg-map-water:#4fb6d6}
-.mg-app[data-world=temple] .mg-map{--mg-map-grass:#3f9a63;--mg-map-sand:#d9c58a;--mg-map-wall:#7d6a4a;--mg-map-water:#3f8fa8}
+.mg-app[data-world=temple] .mg-map{--mg-map-grass:#45c98c;--mg-map-sand:#d9c58a;--mg-map-wall:#7d6a4a;--mg-map-water:#3f8fa8}
 .mg-app[data-world=moon] .mg-map{--mg-map-grass:#4254b8;--mg-map-sand:#7a7fa6;--mg-map-wall:#c9cde6;--mg-map-water:#141833;--mg-map-tee:#ffffff;--mg-map-cup:#0d1020}
-.mg-app[data-world=volcano] .mg-map{--mg-map-grass:#6b625c;--mg-map-sand:#8a7868;--mg-map-wall:#5a4a44;--mg-map-water:#b4470f}
+.mg-app[data-world=volcano] .mg-map{--mg-map-grass:#35c9a2;--mg-map-sand:#c9a07a;--mg-map-wall:#2f2230;--mg-map-water:#b4470f}
 .mg-app[data-world=frost] .mg-map{--mg-map-grass:#e8f2fa;--mg-map-sand:#f4fbff;--mg-map-wall:#b8c8d6;--mg-map-water:#7fc8f0}
-.mg-app[data-world=mars] .mg-map{--mg-map-grass:#b8664a;--mg-map-sand:#cf7d52;--mg-map-wall:#8a8f98;--mg-map-water:#1a1210}
+.mg-app[data-world=mars] .mg-map{--mg-map-grass:#4a90ea;--mg-map-sand:#cf7d52;--mg-map-wall:#c3c8d2;--mg-map-water:#1a1210}
 .mg-map-frame{position:relative;width:140px;height:140px;overflow:hidden;border-radius:20px;box-shadow:var(--mg-elev-2)}
 .mg-app .mg-map .mg-map-frame{background:linear-gradient(160deg,color-mix(in srgb,var(--mg-accent) 34%,#0c1821e0),#0c1821c2);border-color:color-mix(in srgb,var(--mg-accent) 55%,#ffffff1f)}
 .mg-map-frame canvas{position:absolute;inset:0;width:100%;height:100%}

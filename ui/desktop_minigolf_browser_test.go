@@ -71,8 +71,11 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	sfxFiles := 0
-	for _, paths := range audioManifest.SFX {
-		sfxFiles += len(paths)
+	for group, paths := range audioManifest.SFX {
+		// Ambience beds load on demand with their world, not with the effects.
+		if !strings.HasPrefix(group, "ambience.") {
+			sfxFiles += len(paths)
+		}
 	}
 	manifest, err := os.ReadFile("3d/minigolf/manifest.json")
 	if err != nil {
