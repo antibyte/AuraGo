@@ -1,58 +1,3 @@
-/* Token scope: the palette, the shortcut overlay, modals and context menus are mounted on document.body, outside
-   .code-studio, so they need their own copy of the app palette. Without it their --cs-* references stay unresolved -
-   the danger button loses its background and falls back to transparent, the palette loses its match highlight and the
-   shortcut sheet loses its type colors. */
-.code-studio,
-.cs-command-palette-backdrop,
-.cs-shortcut-overlay,
-.cs-modal-backdrop,
-.cs-context-menu {
-    --cs-bg: var(--vd-theme-app-bg);
-    --cs-panel: var(--vd-theme-panel-bg);
-    --cs-panel-soft: var(--vd-theme-chrome-bg);
-    --cs-panel-glass: var(--vd-theme-panel-bg);
-    --cs-panel-elevated: var(--vd-theme-panel-bg-strong);
-    --cs-border: var(--vd-theme-border);
-    --cs-border-subtle: var(--vd-theme-border);
-    --cs-text: var(--vd-text);
-    --cs-muted: var(--vd-theme-muted);
-    --cs-accent: var(--vd-accent);
-    /* Ink on the raw accent: dark on the user accents (4.9:1 on Standard's #E95420 and Fruity's #0a84ff, 7.4:1 or more on
-       the accent presets and the teal default); the fixed-accent skins set it to their --vd-accent-contrast in an app-token
-       rule (Lollipop's plum-pink needs white: 5.8:1 against 3.1:1). */
-    --cs-accent-contrast: #061b1a;
-    --cs-accent-soft: var(--vd-theme-accent-soft);
-    --cs-accent-glow: var(--vd-accent-glow);
-    --cs-accent-border: var(--vd-theme-accent-border, var(--vd-accent-glow));
-    --cs-accent-faint: rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.06);
-    --cs-selection: rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.2);
-    --cs-selection-strong: rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.28);
-    --cs-agent-width: 340px;
-    --cs-git-width: 320px;
-    --cs-success: #4cc38a;
-    --cs-warning: #f5b544;
-    --cs-danger: #ff6b7a;
-    --cs-danger-soft: rgba(255, 107, 122, 0.12);
-    --cs-shadow-sm: none;
-    --cs-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.22), 0 2px 4px rgba(0, 0, 0, 0.14);
-    --cs-shadow-lg: 0 12px 36px rgba(0, 0, 0, 0.32), 0 4px 12px rgba(0, 0, 0, 0.18);
-    --cs-radius-sm: 6px;
-    --cs-radius-md: 8px;
-    --cs-radius-lg: 12px;
-    --cs-radius-xl: 16px;
-    --cs-mono-font: 'Cascadia Code', 'JetBrains Mono', 'SF Mono', 'Fira Code', Consolas, 'Liberation Mono', monospace;
-    --cs-ui-font: var(--vd-font-ui, Geist, system-ui, sans-serif);
-    --cs-sidebar-width: 240px;
-    --cs-terminal-height: 220px;
-    --cs-transition-fast: 0.12s ease;
-    --cs-transition-normal: 0.2s ease;
-    --cs-transition-slow: 0.22s ease;
-    /* App materials: the active desktop theme (desktop-materials*.css) paints the regions; every previous flat paint stays as
-       the fallback. These role aliases are new names, so the shared !important --cs-* bridge does not touch them. */
-    --cs-line: var(--vd-mat-divider, var(--cs-border));
-    --cs-hover: var(--vd-mat-hover, var(--cs-accent-soft));
-}
-
 .code-studio {
     container: code-studio / inline-size;
     display: flex;
@@ -64,6 +9,10 @@
     color: var(--cs-text);
     background: var(--vd-mat-canvas, var(--cs-bg));
     overflow: hidden;
+    --cs-sidebar-width: 240px;
+    --cs-terminal-height: 220px;
+    --cs-agent-width: 340px;
+    --cs-git-width: 320px;
 }
 
 .code-studio-body {

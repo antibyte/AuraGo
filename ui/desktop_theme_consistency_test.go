@@ -124,7 +124,7 @@ func TestDesktopEverydayAppsUseThemeBridge(t *testing.T) {
 		{"css/camera.css", "--cam-glass: var(--vd-theme-panel-bg)"},
 		{"css/camera.css", "background: #000"},
 		{"css/code-studio.css", ".code-studio"},
-		{"css/code-studio.css", "--cs-bg: var(--vd-theme-app-bg)"},
+		{"css/code-studio-base.css", "--cs-isle: var(--vd-mat-canvas-color)"},
 		{"css/desktop-app-network-cameras.css", ".network-cameras-app"},
 		{"css/desktop-app-network-cameras.css", "--nc-bg: var(--vd-theme-app-bg)"},
 		{"css/desktop-app-network-cameras.css", "background: #05080d"},

@@ -57,10 +57,11 @@ func TestDesktopCodeStudioEditorFollowsFruityLightDark(t *testing.T) {
 		t.Fatalf("Code Studio must not force oneDark on every desktop theme")
 	}
 
-	css := readDesktopAssetText(t, "css/code-studio.css")
+	css := readDesktopAssetText(t, "css/code-studio-base.css")
 	for _, want := range []string{
-		"--cs-bg: var(--vd-theme-app-bg)",
-		"--cs-panel: var(--vd-theme-panel-bg)",
+		"--cs-isle: var(--vd-mat-canvas-color)",
+		"--cs-text: var(--vd-text)",
+		".desktop-body[data-scheme=\"light\"] {",
 	} {
 		if !strings.Contains(css, want) {
 			t.Fatalf("Code Studio must read theme tokens in source CSS, missing %q", want)
@@ -195,12 +196,10 @@ func TestDesktopProductivityAppsUseThemeSurfacesInsteadOfDarkWash(t *testing.T) 
 		t.Fatalf("camera missing theme app background marker")
 	}
 
-	codeStudio := readDesktopAssetText(t, "css/code-studio.css")
-	if strings.Contains(codeStudio, "--cs-bg: #12161d") {
-		t.Fatalf("code studio must not hardcode dark-only panel palette")
-	}
-	if !strings.Contains(codeStudio, "--cs-panel: var(--vd-theme-panel-bg)") {
-		t.Fatalf("code studio missing theme panel marker")
+	// Only Standard, a dark theme, names its own surfaces; every other theme paints Code Studio with its materials.
+	codeStudio := readDesktopAssetText(t, "css/code-studio-base.css")
+	if !strings.Contains(codeStudio, "--cs-panel: var(--cs-isle)") || !strings.Contains(codeStudio, "--cs-isle: var(--vd-mat-canvas-color)") {
+		t.Fatalf("code studio must take its panel colour from the theme material")
 	}
 
 	networkCameras := readDesktopAssetText(t, "css/desktop-app-network-cameras.css")
