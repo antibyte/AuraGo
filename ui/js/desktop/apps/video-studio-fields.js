@@ -1,8 +1,8 @@
 (function () {
     'use strict';
 
-    // Inspector fields: the inspector's markup, live edits and commits of its field and text controls, transitions, and
-    // the box and auto-key helpers that the preview's drags share.
+    // Inspector fields: the inspector's markup, the live gesture that every drag of a value shares (P.gesture), live edits
+    // and commits of the field and text controls, transitions, and the box and auto-key helpers of the preview's drags.
     const P = window.VideoStudioParts;
     const I = (...args) => P.I(...args);
     const T = (...args) => P.T(...args);
@@ -26,7 +26,7 @@
 
     // The inspector column; the layout (video-studio-layout.js) wraps it.
     function inspectorMarkup(s, label) {
-        return `<div class="vs-inspector-head"><h2>${label('properties', 'Properties')}</h2><button type="button" class="vs-inspector-close" data-action="close-inspector" aria-label="${label('close', 'Close')}" title="${label('close', 'Close')}">${icon('close', 16)}</button></div><div data-inspector class="vs-inspector-body"></div>`;
+        return `<div class="vs-insp-head vs-inspector-head" data-insp-head><h2>${label('properties', 'Properties')}</h2><button type="button" class="vs-icon-button vs-inspector-close" data-action="close-inspector" aria-label="${label('close', 'Close')}" title="${label('close', 'Close')}">${icon('close', 20)}</button></div><div class="vs-insp-tabs" role="tablist" aria-label="${label('properties', 'Properties')}" data-insp-tabs hidden></div><div data-inspector class="vs-inspector-body"></div>`;
     }
     // Inspector re-renders replace its controls; keep keyboard focus on the equivalent control.
     function focusKey(s) {
@@ -85,22 +85,86 @@
         Object.assign(clip, before);
         if (!holder._vsRefused) { holder._vsRefused = true; P.showReason(s, result); }
     }
+    // One edit from press to release: a value drag, a fade grip, a volume line, a colour wheel.
+    // - live(fn) changes the open project in place: fn(project) returns true, or the reason of a refusal. A refusal puts the
+    //   project back and is explained once per gesture.
+    // - commit() makes one undo step out of it and saves. It returns false when nothing changed or the result is not valid.
+    // - cancel() puts everything back.
+    // Until then nothing is saved and s.fieldGesture is true, which keeps other work away from the project.
+    function gesture(s) {
+        const epoch = s.projectEpoch;
+        let before = null, over = false, refused = false;
+        const explain = reason => { if (!refused) { refused = true; if (reason) P.showReason(s, reason); else if (P.refuse) P.refuse(s); } };
+        const usable = () => !over && !s.disposed && !!s.project && epoch === s.projectEpoch;
+        const isDirty = () => JSON.stringify(canonicalProject(s.project)) !== JSON.stringify(s.savedProject);
+        const end = () => { over = true; s.fieldGesture = false; };
+        const store = () => { s.dirty = isDirty(); if (s.dirty) { persistDraft(s); scheduleSave(s); } else clearDraft(s); };
+        return {
+            live(fn) {
+                if (!usable() || s.timelineDragging || s.mediaRemoving) return false;
+                if (s.readonly) { explain(); return false; }
+                if (!before) { P.flushTextBefore(s); before = snapshot(s); s.fieldGesture = true; }
+                clearTimeout(s.autosaveTimer);
+                const saved = JSON.stringify(s.project), result = fn(s.project);
+                if (result !== true) {
+                    s.project = JSON.parse(saved);
+                    explain(result || 'invalid');
+                    return false;
+                }
+                if (JSON.stringify(s.project) !== saved) s.sessionActionRevision = (Number(s.sessionActionRevision) || 0) + 1;
+                s.dirty = true; s.revision++;
+                renderToolbar(s);
+                if (s.preview) s.preview.seek(s.frame);
+                updateTransform(s);
+                return true;
+            },
+            commit() {
+                if (!usable() || !before) { if (!over) end(); return false; }
+                end();
+                const changed = JSON.stringify(before) !== JSON.stringify(s.project);
+                if (changed && T().validTimeline && !T().validTimeline(s.project)) {
+                    s.project = hydrateProject(s, before);
+                    store();
+                    showNotice(s, 'invalidTiming', 'That edit would create invalid timing or an overlap.', true);
+                    renderUI(s);
+                    return false;
+                }
+                if (changed) { s.history.push(before); if (s.history.length > 50) s.history.shift(); s.redo = []; }
+                store();
+                renderInspector(s); renderToolbar(s); T().render(s.q('[data-timeline]'), s.timelineOptions);
+                if (s.preview) s.preview.seek(s.frame);
+                P.retryArtwork(s);
+                return changed;
+            },
+            cancel() {
+                if (!usable() || !before) { if (!over) end(); return; }
+                end();
+                s.project = hydrateProject(s, before);
+                store();
+                renderUI(s);
+                P.retryArtwork(s);
+            }
+        };
+    }
     function liveField(s, input) {
         const found = selectedClip(s);
         if (!found || found.track.locked) return;
-        const field = input.dataset.field, value = Number(input.value);
-        if (!input._vsBefore) { input._vsBefore = snapshot(s); input._vsBox = boxAt(s, found.clip); s.fieldGesture = true; }
-        clearTimeout(s.autosaveTimer);
-        if (field === 'opacity') { liveValues(s, found, { opacity: clamp(value / 100, 0, 1) }, input); updateOutput(input, percentText(value)); }
-        else if (field === 'volume') { found.clip.volume = clamp(value / 100, 0, 4); updateOutput(input, percentText(value)); }
-        else if (field === 'rotation') { liveValues(s, found, { rotation: clamp(Math.round(value), -360, 360) }, input); updateOutput(input, Math.round(value) + '°'); }
-        else if (field === 'size') { liveValues(s, found, touchedBox(input, input._vsBox, I().scaleBox(input._vsBox, clamp(value / 100, 0.05, 1))), input); updateOutput(input, percentText(value)); }
-        else if (field === 'fade_in' || field === 'fade_out') { found.clip[field] = clamp(Math.round(value), 0, found.clip.duration); updateOutput(input, I().formatSeconds(found.clip[field], P.uiLocale(), s.project) + ' s'); }
+        const field = input.dataset.field, value = Number(input.value), setValues = values => project => !Object.keys(values).length || window.VideoStudioKeyframeEdit.setValues(project, found.clip.id, values, s.frame);
+        const onClip = change => project => { change(T().clipFor(project, found.clip.id).clip); return true; };
+        let edit, text;
+        if (field === 'opacity') { edit = setValues({ opacity: clamp(value / 100, 0, 1) }); text = percentText(value); }
+        else if (field === 'volume') { edit = onClip(clip => { clip.volume = clamp(value / 100, 0, 4); }); text = percentText(value); }
+        else if (field === 'rotation') { edit = setValues({ rotation: clamp(Math.round(value), -360, 360) }); text = Math.round(value) + '°'; }
+        else if (field === 'size') {
+            if (!input._vsBox) input._vsBox = boxAt(s, found.clip);
+            edit = setValues(touchedBox(input, input._vsBox, I().scaleBox(input._vsBox, clamp(value / 100, 0.05, 1)))); text = percentText(value);
+        }
+        else if (field === 'fade_in' || field === 'fade_out') { const frames = clamp(Math.round(value), 0, found.clip.duration); edit = onClip(clip => { clip[field] = frames; }); text = I().formatSeconds(frames, P.uiLocale(), s.project) + ' s'; }
         else return;
-        s.dirty = true; s.revision++;
-        renderToolbar(s);
-        s.preview.seek(s.frame);
-        updateTransform(s);
+        // _vsBefore marks a control in use: renders and the keyframe sync leave it alone until the change is committed.
+        if (!input._vsBefore) input._vsBefore = gesture(s);
+        input._vsBefore.live(edit);
+        updateOutput(input, text);
     }
     function commitField(s, input) {
         const found = selectedClip(s);
@@ -137,19 +201,9 @@
             });
             return;
         }
-        const before = input._vsBefore; delete input._vsBefore; delete input._vsBox; delete input._vsTouched; delete input._vsRefused;
-        s.fieldGesture = false;
-        if (!before) { P.retryArtwork(s); return; }
-        if (T().validTimeline && !T().validTimeline(s.project)) {
-            s.project = hydrateProject(s, before);
-            showNotice(s, 'invalidTiming', 'That edit would create invalid timing or an overlap.', true);
-            renderUI(s); return;
-        }
-        s.history.push(before); if (s.history.length > 50) s.history.shift(); s.redo = [];
-        s.dirty = JSON.stringify(canonicalProject(s.project)) !== JSON.stringify(s.savedProject);
-        if (s.dirty) { persistDraft(s); scheduleSave(s); } else clearDraft(s);
-        renderInspector(s); renderToolbar(s); T().render(s.q('[data-timeline]'), s.timelineOptions); s.preview.seek(s.frame);
-        P.retryArtwork(s);
+        const live = input._vsBefore;
+        delete input._vsBefore; delete input._vsBox; delete input._vsTouched;
+        if (live) live.commit(); else { s.fieldGesture = false; P.retryArtwork(s); }
     }
     // The pre-edit snapshot lives on the state, so an inspector re-render cannot lose it.
     function liveText(s, input) {
@@ -181,6 +235,6 @@
         return mutate(s, label, project => fn(T().clipFor(project, found.clip.id).clip, project));
     }
 
-    (P.regions = P.regions || {}).inspector = { markup: inspectorMarkup };
-    Object.assign(P, { focusKey, restoreFocus, applyTransition, percentText, updateOutput, boxAt, touchedBox, liveValues, liveField, commitField, liveText, commitText, mutateSelected });
+    (P.regions = P.regions || {}).inspector = { ws: 'edit', markup: inspectorMarkup };
+    Object.assign(P, { focusKey, restoreFocus, applyTransition, percentText, updateOutput, boxAt, touchedBox, liveValues, gesture, liveField, commitField, liveText, commitText, mutateSelected });
 })();

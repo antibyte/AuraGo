@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    // Plan mode (agent-planned clips, slice 1): the Edit | Plan switch in the toolbar, the plan of the open project
+    // Plan mode (agent-planned clips, slice 1): the Plan workspace, the plan of the open project
     // (GET and PUT .../projects/{id}/plan with ETags), the planning agent (POST .../plan/agent and .../plan/agent/stop),
     // polling every 2 s while the agent plans, and the storyboard edits (one PUT with If-Match 800 ms after the last
     // edit). video-studio-plan-board.js draws the board from view(s). State: s.planMode (per window session, false =
@@ -38,10 +38,6 @@
     }
     function canPlan(s) {
         return !!(s.app && s.project && s.projectId && !s.featureDisabled && s.status && s.status.plan && s.status.plan.enabled);
-    }
-    function switchMarkup(s) {
-        const text = (key, fallback) => P.esc(s, P.tr(s, key, fallback));
-        return `<div class="vs-segmented vs-mode-switch" data-plan-switch role="group" aria-label="${text('plan.modeLabel', 'Mode')}" hidden><button type="button" data-plan-mode="edit" aria-pressed="true">${text('plan.modeEdit', 'Edit')}</button><button type="button" data-plan-mode="plan" aria-pressed="false">${text('plan.modePlan', 'Plan')}</button></div>`;
     }
     function install(s) {
         s.planMode = false;
@@ -124,14 +120,18 @@
                 const ps = s.planState;
                 if (ps) { clearTimeout(ps.pollTimer); ps.pollTimer = 0; flush(s); }
                 // The stage and the timeline were hidden: draw them at their real size again.
-                if (s.project) P.renderUI(s);
+                if (s.project && !s.wsBusy) P.renderUI(s);
             }
         }
-        const toggle = s.q('[data-plan-switch]');
-        if (toggle) toggle.querySelectorAll('[data-plan-mode]').forEach(button => button.setAttribute('aria-pressed', String((button.dataset.planMode === 'plan') === next)));
+        if (P.syncWorkspace) P.syncWorkspace(s);
         return next;
     }
-    function render(s) { if (s.planMode && B()) B().render(s, view(s)); }
+    function render(s) {
+        if (!s.planMode || !B()) return;
+        // Not under a pressed pointer: the click would miss its target.
+        const draw = () => { if (s.planMode) B().render(s, view(s)); };
+        if (P.whenFree) P.whenFree(s, 'plan', draw); else draw();
+    }
     // The agent works on the plan: the board is read-only and polls.
     function planning(ps) {
         const data = ps && ps.data;
@@ -707,5 +707,5 @@
         ps.voiceQueue = [];
     }
 
-    window.VideoStudioPlan = { install, sync, setMode, switchMarkup, view, load, flush, startAgent, stopAgent, dispose, totalSeconds, jobsChanged };
+    window.VideoStudioPlan = { install, sync, setMode, view, load, flush, startAgent, stopAgent, dispose, totalSeconds, jobsChanged };
 })();

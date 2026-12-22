@@ -108,6 +108,9 @@
     function renderJobsButton(s) {
         const button = s.q('[data-action="jobs"]');
         if (!button) return;
+        // The e-mail button joins the end of the row; it stands before the export button, which keeps the right edge.
+        const mail = s.q('[data-email-export]'), exportButton = s.q('.vs-export-button');
+        if (mail && exportButton && mail.nextElementSibling !== exportButton) mail.parentNode.insertBefore(mail, exportButton);
         const jobs = visibleJobs(s);
         const active = jobs.filter(job => !TERMINAL.includes(job.status));
         const failed = jobs.filter(job => job.status === 'failed');
@@ -115,24 +118,56 @@
         button.classList.toggle('is-busy', !!active.length);
         button.classList.toggle('has-failure', !active.length && !!failed.length);
         const render = active.find(job => job.kind === 'render');
-        s.q('[data-jobs-icon]').innerHTML = icon(active.length ? 'spinner' : failed.length ? 'alert' : 'check', 16, 'vs-icon' + (active.length ? ' vs-spin' : ''));
-        s.q('[data-jobs-label]').textContent = render ? tr(s, 'exportingPercent', 'Exporting {{percent}} %').replace('{{percent}}', String(Math.round(clamp(Number(render.progress || 0), 0, 1) * 100))) : active.length ? trCount(s, 'jobsRunning', active.length, '1 running', '{{count}} running') : tr(s, 'jobsDone', 'Tasks');
+        // The ring shows how far the running tasks are, the number how many run (or, when none does, how many are listed).
+        const share = active.length ? active.reduce((sum, job) => sum + clamp(Number(job.progress || 0), 0, 1), 0) / active.length : 1, length = 2 * Math.PI * 10;
+        s.q('[data-jobs-icon]').innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" class="vs-ring-track"/>${share > 0 ? `<circle cx="12" cy="12" r="10" class="vs-ring-value" stroke-linecap="round" stroke-dasharray="${(length * share).toFixed(2)} ${length.toFixed(2)}" transform="rotate(-90 12 12)"/>` : ''}</svg><b aria-hidden="true">${active.length || jobs.length}</b>`;
+        const label = s.q('[data-jobs-label]');
+        label.textContent = render ? tr(s, 'exportingPercent', 'Exporting {{percent}} %').replace('{{percent}}', String(Math.round(clamp(Number(render.progress || 0), 0, 1) * 100))) : active.length ? trCount(s, 'jobsRunning', active.length, '1 running', '{{count}} running') : failed.length ? tr(s, 'job_failed', 'Failed') : tr(s, 'job_succeeded', 'Completed');
+        button.title = tr(s, 'backgroundJobs', 'Background jobs') + ': ' + label.textContent;
+        button.setAttribute('aria-label', button.title);
     }
     function renderJobs(s) {
         const host = s.q('[data-jobs]');
         if (!host) return;
-        const visible = visibleJobs(s);
+        // A task cannot disappear under a pressed pointer.
+        if (P.whenFree) P.whenFree(s, 'header:jobs', () => drawJobs(s, host)); else drawJobs(s, host);
+        renderJobsButton(s);
+        if (window.VideoStudioPlan && window.VideoStudioPlan.jobsChanged) window.VideoStudioPlan.jobsChanged(s);
+        if (P.notify) P.notify(P.onJobs, s);
+    }
+    function drawJobs(s, host) {
+        const visible = visibleJobs(s), percentOf = job => Math.round(clamp(Number(job.progress || 0), 0, 1) * 100);
+        const stateOf = job => tr(s, 'job_' + job.status, job.status) + (TERMINAL.includes(job.status) ? '' : ', ' + percentOf(job) + ' %');
+        // The poll changes only the progress most of the time: then the buttons stay the same elements (focus, tooltip).
+        const key = JSON.stringify(visible.map(job => [job.id, job.kind, job.status, job.error, job.artifact && job.artifact.download_url]));
+        if (host._vsJobs === key && host.childElementCount) {
+            visible.forEach(job => {
+                const item = host.querySelector(`[data-job="${window.CSS && CSS.escape ? CSS.escape(job.id) : job.id}"]`), bar = item && item.querySelector('.vs-job-bar');
+                if (!bar) return;
+                item.querySelector('.vs-job-state').textContent = stateOf(job);
+                bar.setAttribute('aria-valuenow', String(percentOf(job)));
+                bar.firstElementChild.style.width = percentOf(job) + '%';
+            });
+            return;
+        }
+        host._vsJobs = key;
+        const active = document.activeElement, inside = active && host.contains(active) ? active.closest('[data-job]') : null, focused = inside ? inside.dataset.job : '';
+        const tool = (data, name, text) => `<button type="button" class="vs-icon-button is-dense is-quiet" ${data} aria-label="${text}" title="${text}">${icon(name, 16)}</button>`;
         host.innerHTML = visible.length ? visible.map(job => {
-            const percent = Math.round(clamp(Number(job.progress || 0), 0, 1) * 100);
+            const percent = percentOf(job);
             const terminal = TERMINAL.includes(job.status);
             const failure = job.status === 'failed' || (job.external_status_unknown && ['cancelled', 'interrupted'].includes(job.status)) ? jobFailure(job) : null;
             const artifact = job.artifact && safeSameOrigin(job.artifact.download_url);
-            const kindIcon = job.kind === 'render' ? 'export' : job.kind === 'generate' ? 'sparkle' : job.kind === 'voiceover' ? 'audio' : job.kind === 'frame_export' ? 'image' : 'film';
             const dlName = job.kind === 'render' ? exportName(s, job) : (job.kind === 'still' || job.kind === 'frame_export') ? exportFrameName(s, job) : '';
-            return `<article class="vs-job vs-job-${esc(s, job.status)}"><div class="vs-job-heading">${icon(kindIcon, 15)}<strong>${esc(s, tr(s, 'job_' + job.kind, job.kind))}</strong><span class="vs-job-state">${esc(s, tr(s, 'job_' + job.status, job.status))}</span></div>${terminal ? '' : `<progress max="100" value="${percent}" aria-label="${esc(s, tr(s, 'job_' + job.kind, job.kind))}"></progress>`}<div class="vs-job-footer"><small>${terminal ? '' : percent + ' %'}</small><span>${artifact ? `<a href="${esc(s, artifact)}" download="${esc(s, dlName)}">${icon('download', 14)} ${esc(s, tr(s, 'download', 'Download'))}</a>` : ''}${!terminal && job.kind !== 'generate' ? `<button type="button" data-cancel-job="${esc(s, job.id)}">${esc(s, tr(s, 'cancelJob', 'Cancel'))}</button>` : ''}${!terminal && job.kind === 'generate' ? `<button type="button" data-stop-watch="${esc(s, job.id)}">${esc(s, tr(s, 'stopTracking', 'Stop tracking'))}</button>` : ''}</span></div>${failure ? '<small class="vs-job-error">' + esc(s, fill(tr(s, failure[0], failure[1]), failure[2])) + '</small>' : ''}</article>`;
-        }).join('') : `<p class="vs-hint">${esc(s, tr(s, 'noJobs', 'No tasks right now.'))}</p>`;
-        renderJobsButton(s);
-        if (window.VideoStudioPlan && window.VideoStudioPlan.jobsChanged) window.VideoStudioPlan.jobsChanged(s);
+            const id = esc(s, job.id), name = esc(s, tr(s, 'job_' + job.kind, job.kind)), download = esc(s, tr(s, 'download', 'Download'));
+            const tools = (artifact ? `<a class="vs-icon-button is-dense is-quiet" href="${esc(s, artifact)}" download="${esc(s, dlName)}" aria-label="${download}" title="${download}">${icon('download', 16)}</a>` : '')
+                + (terminal ? tool(`data-stop-watch="${id}"`, 'close', esc(s, tr(s, 'jobRemove', 'Remove from the list'))) : job.kind === 'generate' ? tool(`data-stop-watch="${id}"`, 'close', esc(s, tr(s, 'stopTracking', 'Stop tracking'))) : tool(`data-cancel-job="${id}"`, 'close', esc(s, tr(s, 'cancelJob', 'Cancel'))));
+            return `<article class="vs-job vs-job-${esc(s, job.status)}" data-job="${id}"><strong>${name}</strong><span class="vs-job-tools">${tools}</span><small class="vs-job-state">${esc(s, stateOf(job))}</small>${terminal ? '' : `<div class="vs-job-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-label="${name}"><i style="width:${percent}%"></i></div>`}${failure ? '<small class="vs-job-error">' + esc(s, fill(tr(s, failure[0], failure[1]), failure[2])) + '</small>' : ''}</article>`;
+        }).join('') : `<p class="vs-pop-none">${esc(s, tr(s, 'noJobs', 'No tasks right now.'))}</p>`;
+        if (focused) {
+            const item = Array.from(host.querySelectorAll('[data-job]')).find(node => node.dataset.job === focused), next = (item || host).querySelector('a,button');
+            if (next) next.focus({ preventScroll: true }); else if (!s.q('[data-jobs-popover]').hidden) s.app.focus({ preventScroll: true });
+        }
     }
     function safeSameOrigin(raw) {
         try { const url = new URL(raw, location.origin); return url.origin === location.origin ? url.href : ''; } catch (_) { return ''; }
@@ -279,7 +314,7 @@
         closePopovers(s);
         host.innerHTML = `<div class="vs-modal-backdrop">${markup}</div>`;
         host.querySelectorAll('[data-modal-close]').forEach(button => button.addEventListener('click', () => { host.replaceChildren(); s.app.focus({ preventScroll: true }); }, { once: true }));
-        host.querySelector('.vs-modal textarea,.vs-modal select,.vs-modal input,.vs-modal [type="submit"]')?.focus();
+        host.querySelector('.vs-modal textarea,.vs-modal select,.vs-modal input,.vs-modal [type="submit"]')?.focus({ preventScroll: true });
         return host;
     }
     // The renderer's length (EnabledDuration in Go): the end of the last enabled clip. Disabled clips do not count. The

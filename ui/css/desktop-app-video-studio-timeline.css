@@ -2,8 +2,6 @@
 .vs-app { --vs-timeline-well: var(--vd-mat-well, var(--vs-panel)); }
 
 /* Timeline */
-.vs-timeline-panel { flex: 0 0 var(--vs-timeline-h, 36%); min-height: 0; display: flex; flex-direction: column; min-width: 0; background: var(--vs-well-c); border-top: 1px solid var(--vs-border); }
-.vs-timeline-panel > div { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 .vs-timeline-toolbar { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 40px; padding: 4px 10px; border-bottom: 1px solid var(--vs-border); background: var(--vs-bar); box-shadow: var(--vs-bar-edge); }
 .vs-edit-tools, .vs-timeline-tools, .vs-timeline-zoom { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .vs-edit-tools button, .vs-timeline-tools button { min-height: 30px; padding: 4px 10px; font-size: 12px; }

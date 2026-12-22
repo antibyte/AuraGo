@@ -1,16 +1,17 @@
-/* Library */
-.vs-tabs { flex: 0 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 8px 8px 0; border-bottom: 1px solid var(--vs-border); background: var(--vs-bar); box-shadow: var(--vs-bar-edge); }
-.vs-tabs button {
-    display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 7px 2px 8px;
-    border: 0; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; background: transparent; color: var(--vs-muted); font-size: 11.5px; font-weight: 600;
-}
-.vs-tabs button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vs-tabs button:hover { color: var(--vs-text); background: var(--vs-control-hover); }
-.vs-tabs button[aria-selected="true"] { color: var(--vs-sel-text); background: var(--vs-sel); border-bottom-color: var(--vs-accent); }
-.vs-tabs button[aria-selected="true"] .vs-icon { color: inherit; }
+/* Library: the tabs stand in a rail left of the panel. */
+.vs-rail { flex: none; display: flex; flex-direction: column; width: var(--vs-rail-w); padding: 4px 0; border-right: 1px solid var(--vs-border); overflow: hidden auto; scrollbar-width: none; }
+.vs-app .vs-rail button { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; height: 56px; padding: 0; border: 0; background: none; color: var(--vs-muted); font-size: var(--vs-fs-xs); line-height: 14px; text-align: center; transition: color .12s, background-color .12s; --ring: -3px; }
+.vs-rail button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container vs-app (max-width: 1359px) { .vs-app .vs-rail button { letter-spacing: -.02em; } }
+.vs-app .vs-rail button:hover { background: var(--vs-hover); color: var(--vs-text); }
+.vs-app .vs-rail button[aria-selected="true"] { color: var(--vs-text); }
+.vs-app .vs-rail button[aria-selected="true"] .vs-icon { color: var(--vs-accent-ink); }
+.vs-app .vs-rail button[aria-selected="true"]::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 2px 2px 0; background: var(--vs-accent); }
 .vs-tab-panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: auto; padding: 12px; }
-.vs-media-panel { padding: 0; overflow: hidden; }
+.vs-media-panel { padding: 0; overflow: clip; }
 .vs-panel-intro { margin: 0 0 12px; font-size: 12px; line-height: 1.5; color: var(--vs-muted); }
+/* The transitions tab shows the effects panel with nothing but its transitions. */
+.vs-effects-panel[data-kind="transition"] .vs-fxlib-group:not(:has(.vs-fxlib-transition)) { display: none; }
 .vs-import { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 12px 12px 8px; }
 .vs-app .vs-import .vs-import-main { background: var(--vs-sel); border-color: var(--vs-accent-border); color: var(--vs-sel-text); font-weight: 650; }
 .vs-media-tools { display: grid; gap: 8px; padding: 0 12px 10px; }
@@ -153,10 +154,6 @@
    one-line media bar with icon view buttons, two grid columns, and a list that fits without sideways scrolling: the
    name above, the duration and the column it is sorted by below. */
 @container vs-library (max-width: 260px) {
-    /* Five library tabs (2c adds Effects) share the narrow rail: tighter insets and a smaller label keep "Media" and
-       "Effects" readable instead of cut to "Med…" and "Effek…". */
-    .vs-tabs { padding: 6px 4px 0; gap: 0; }
-    .vs-tabs button { padding: 6px 0 7px; font-size: 10.5px; }
     /* One import button per row: side by side, long labels (Greek, Japanese, Spanish) were cut or broken mid-word. */
     .vs-import { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 8px 8px; }
     .vs-import button { min-width: 0; min-height: 30px; padding: 4px 8px; }
@@ -201,8 +198,6 @@
 /* Keep the media itself visible when the timeline is tall. Only the library scrolls. */
 @container vs-app (width > 650px) {
     @container vs-library (height < 570px) {
-        .vs-tabs { padding: 3px 4px 0; }
-        .vs-tabs button { padding: 5px 0; gap: 2px; }
         .vs-media-panel { overflow-y: auto; }
         .vs-import { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 6px 8px; gap: 4px; }
         .vs-import button { padding: 3px 4px; min-height: 28px; min-width: 0; gap: 4px; font-size: 12px; }
@@ -216,7 +211,6 @@
         .vs-asset-grid { flex: 1 0 108px; }
     }
     @container vs-library (height < 310px) {
-        .vs-tabs button span { display: none; }
         .vs-asset-grid { flex-basis: auto; overflow: visible; }
     }
 }

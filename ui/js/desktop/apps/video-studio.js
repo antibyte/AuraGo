@@ -2,7 +2,7 @@
     'use strict';
 
     const P = window.VideoStudioParts;
-    const { API, CANVASES, MAX_CLIPS, POPOVERS, PREF_MAGNETIC, PREF_QUALITY, PREF_SNAP, READ_ONLY_SAFE, STICKERS } = P;
+    const { API, CANVASES, MAX_CLIPS, POPOVERS, PREF_MAGNETIC, PREF_QUALITY, PREF_SNAP, READ_ONLY_SAFE } = P;
     const I = (...args) => P.I(...args);
     const T = (...args) => P.T(...args);
     const assetDisplayName = (...args) => P.assetDisplayName(...args);
@@ -15,7 +15,6 @@
     const canonicalProject = (...args) => P.canonicalProject(...args);
     const clearNotice = (...args) => P.clearNotice(...args);
     const clipMedia = (...args) => P.clipMedia(...args);
-    const clone = (...args) => P.clone(...args);
     const closePopovers = (...args) => P.closePopovers(...args);
     const closePopoversOutside = (...args) => P.closePopoversOutside(...args);
     const commitField = (...args) => P.commitField(...args);
@@ -72,7 +71,6 @@
     const setInspectorOpen = (...args) => P.setInspectorOpen(...args);
     const setTab = (...args) => P.setTab(...args);
     const showNotice = (...args) => P.showNotice(...args);
-    const stickerSVG = (...args) => P.stickerSVG(...args);
     const togglePopover = (...args) => P.togglePopover(...args);
     const totalClipCount = (...args) => P.totalClipCount(...args);
     const tr = (...args) => P.tr(...args);
@@ -88,6 +86,7 @@
     function dispose(id) {
         const s = instances.get(id);
         if (!s) return;
+        if (P.notify) P.notify(P.onDispose, s);
         s.disposed = true;
         s.abort.abort();
         if (s.stickerPicker) s.stickerPicker.dispose();
@@ -137,7 +136,9 @@
             uploads: new Map(), notifiedJobs: new Set(), xhrs: new Set(), projectEpoch: 0, failedArtwork: new Set(), fieldGesture: false,
             textTimers: new Map(), staleArtwork: new Set(), artworkInFlight: new Set(), artworkJobs: new Map(), clipArtRevisions: new Map(), artworkKeys: new Map(), pendingArtwork: new Map(), textBefore: null,
             stageMode: 'timeline', sourceAssetId: '', sourceProjectId: '', sourceIn: null, sourceOut: null, sourceFrame: 0, sourceRate: '', sourceProject: null, sourcePreview: null, sourceShuttle: null,
-            importOffer: null, cameraImportAwaitCreate: '', studioReady: false
+            importOffer: null, cameraImportAwaitCreate: '', studioReady: false, studioLoaded: false,
+            workspace: 'edit', returnTo: 'edit', view: P.readView(), sheet: '', libraryNarrow: null, held: '', heldToken: 0, heldQueue: new Map(), wsBusy: false,
+            compare: '', palette: null, selectionSig: '', timelineStale: false, muted: false, exportForm: null, exportFaces: new Map()
         };
         // Timeline gesture owners set this flag directly. Track its transitions centrally so a
         // gesture that starts and ends while a logout decision is open still changes the revision.
@@ -158,18 +159,21 @@
         // The library's effect drops listen on the timeline root after the timeline's own listeners (video-studio-effects-library.js).
         P.wireEffectsLibrary(s);
         // The stage asks for the GL compositor ('auto'); the hidden previewEngine setting forces '2d'. The source monitor stays 2D. Every paint feeds the scopes (onPaint, 2f).
-        s.preview = window.VideoStudioPreview.mount(s.q('[data-preview]'), () => s.project, () => s.frame, frame => {
+        // P.previewProject(s) may show another state of the project (the picture before the colour correction).
+        s.preview = window.VideoStudioPreview.mount(s.q('[data-preview]'), () => (P.previewProject ? P.previewProject(s) : s.project), () => s.frame, frame => {
             s.frame = frame;
             const current = I().formatTime(frame, s.project);
             if (s.q('[data-time]')) s.q('[data-time]').textContent = current;
             T().setPlayhead(s.q('[data-timeline]'), s, s.preview && s.preview.isPlaying());
             updateTransform(s);
             if (P.syncKeyframeControls && s.preview && !s.preview.isPlaying()) P.syncKeyframeControls(s);
+            P.notify(P.onFrame, s, frame, !!s.preview && s.preview.isPlaying());
         }, playing => {
             if (!playing && s.shuttle) s.shuttle.reset(); if (!playing && P.syncKeyframeControls) P.syncKeyframeControls(s);
             const button = s.q('[data-action="play"]');
             if (button) { button.innerHTML = icon(playing ? 'pause' : 'play', 20); button.setAttribute('aria-label', tr(s, playing ? 'pause' : 'play', playing ? 'Pause' : 'Play')); button.classList.toggle('is-playing', playing); }
-        }, () => previewScale(s), { painter: P.previewEngine(s), mediaURL: asset => P.previewMediaURL(s, asset), effectCap: () => (P.previewEffectCap ? P.previewEffectCap(s) : 0), onPainterChange: () => P.syncPreviewNotice(s), onProgramFailed: () => { P.syncPreviewNotice(s); if (s.project) renderInspector(s); }, onPaint: () => { if (P.scopesAfterPaint) P.scopesAfterPaint(s); } });
+            P.notify(P.onPlay, s, playing);
+        }, () => previewScale(s), { painter: P.previewEngine(s), mediaURL: asset => P.previewMediaURL(s, asset), effectCap: () => (P.previewEffectCap ? P.previewEffectCap(s) : 0), onPainterChange: () => P.syncPreviewNotice(s), onProgramFailed: () => { P.syncPreviewNotice(s); if (s.project) renderInspector(s); }, onPaint: () => { if (P.scopesAfterPaint) P.scopesAfterPaint(s); P.paintPoster(s); P.notify(P.onPaint, s); } });
         // The JKL shuttle drives the preview; the preview reports its play state back (see the playing callback).
         s.shuttle = P.createShuttle({ getFrame: () => s.frame, seek: frame => s.preview.seek(frame), play: () => s.preview.play(), pause: () => s.preview.pause(), setRate: rate => s.preview.setRate(rate), maxFrame: () => maxFrames(s) });
         const signal = s.abort.signal;
@@ -192,7 +196,7 @@
         host.addEventListener('dragenter', event => fileDrag(s, event, true), { signal });
         host.addEventListener('dragover', event => {
             if (isFileDrag(event)) { fileDrag(s, event, true); return; }
-            if (event.target.closest('.vs-preview-mat')) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; }
+            if (event.target.closest('.vs-preview-stage[data-stage]')) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; }
         }, { signal });
         host.addEventListener('dragleave', event => { if (!host.contains(event.relatedTarget)) fileDrag(s, event, false); }, { signal });
         host.addEventListener('drop', event => {
@@ -201,7 +205,7 @@
                 importFiles(s, Array.from(event.dataTransfer.files || []));
                 return;
             }
-            if (event.target.closest('.vs-preview-mat')) {
+            if (event.target.closest('.vs-preview-stage[data-stage]')) {
                 event.preventDefault();
                 const assetId = event.dataTransfer.getData('application/x-video-studio-asset');
                 if (assetId) addAssetToTrack(s, assetId, '', s.frame);
@@ -219,8 +223,11 @@
         if (P.wireScopes) P.wireScopes(s);
         if (P.wireEffectStack) P.wireEffectStack(s);
         P.wireSource(s);
-        // Plan mode (video-studio-plan.js): the Edit | Plan switch and the storyboard listeners.
+        // Plan mode (video-studio-plan.js): the storyboard listeners.
         if (window.VideoStudioPlan) window.VideoStudioPlan.install(s);
+        Object.values(P.regions).forEach(region => { if (region.mount) region.mount(s); });
+        if (P.rows && P.rows.wire) P.rows.wire(s, s.q('[data-inspector]'));
+        if (s.view.ltab !== s.libraryTab) setTab(s, s.view.ltab);
         if (typeof MutationObserver === 'function') {
             s.modalObserver = new MutationObserver(() => P.syncInert(s));
             [s.q('[data-modal-host]'), s.q('[data-conflict-host]')].forEach(node => s.modalObserver.observe(node, { childList: true }));
@@ -264,7 +271,7 @@
                 { label: tr(s, 'projectSettings', 'Project settings…'), action: () => openProjectSettings(s) },
                 { label: tr(s, 'allProjects', 'All projects…'), action: () => openProjectManager(s) },
                 { label: tr(s, 'save', 'Save'), action: () => saveProject(s) },
-                { label: tr(s, 'export', 'Export'), action: () => openExport(s) }
+                { label: tr(s, 'export', 'Export'), action: () => showExport(s) }
             ]
         }, {
             label: tr(s, 'edit', 'Edit'), items: [
@@ -314,6 +321,7 @@
         renderAIPanel(s);
         if (s.featureDisabled) {
             // Every project endpoint refuses while the feature is off; show the calm empty state, not a load error.
+            s.studioLoaded = true;
             renderEmptyProject(s);
             populateCanvas(s);
             renderToolbar(s);
@@ -328,7 +336,9 @@
             await loadProject(s, named ? s.ctx.projectId : s.projects[0].id);
         }
         else if (!s.project) renderEmptyProject(s);
+        s.studioLoaded = true;
         populateCanvas(s);
+        renderToolbar(s);
         renderUI(s);
         s.jobsTimer = window.setInterval(() => { if (!s.disposed && s.projectId) loadJobs(s).catch(() => {}); }, 2500);
         markStudioReady(s);
@@ -340,7 +350,9 @@
     async function loadProjects(s, options = {}) {
         const response = await request(API + '/projects' + (options.sizes ? '?sizes=1' : ''), { signal: s.abort.signal });
         s.projects = Array.isArray(response.body.projects) ? response.body.projects : [];
-        if (!s.q('[data-project-popover]').hidden) renderProjectPopover(s);
+        // A project cannot move away under a pressed pointer.
+        const draw = () => { if (!s.q('[data-project-popover]').hidden) renderProjectPopover(s); };
+        if (P.whenFree) P.whenFree(s, 'header:projects', draw); else draw();
     }
     async function loadProject(s, id) {
         if (!id) return;
@@ -375,12 +387,15 @@
             ensureTracks(s);
             await loadJobs(s).catch(() => {});
             if (s.disposed || epoch !== s.projectEpoch || id !== s.projectId) return false;
-            renderUI(s);
+            showProject(s);
+            if (switching && P.notify) P.notify(P.onProject, s);
             // The recovered draft uses media removed elsewhere: the choices open over the recovered project.
             if (draftConflict && s.conflict) P.showConflict(s).catch(() => {});
             return true;
         } finally { s.busy = false; }
     }
+    // An opened project leaves the start page (setWorkspace draws it); elsewhere the workspace stays.
+    function showProject(s) { if (s.workspace !== 'start' || !P.setWorkspace || !P.setWorkspace(s, 'edit')) renderUI(s); }
     // Projects created elsewhere (API, agent) may have no tracks; give them the default set once.
     function ensureTracks(s) {
         if (!s.project || s.readonly || (s.project.tracks || []).length) return false;
@@ -412,7 +427,8 @@
         if (s.disposed || epoch !== s.projectEpoch) return false;
         await loadProjects(s);
         if (s.disposed || epoch !== s.projectEpoch) return false;
-        renderUI(s);
+        showProject(s);
+        if (P.notify) P.notify(P.onProject, s);
         if (s.cameraImportAwaitCreate && P.finishCameraImport) await P.finishCameraImport(s);
         return true;
     }
@@ -447,11 +463,15 @@
         const chip = s.q('[data-save-state]');
         if (chip) {
             chip.hidden = !s.project;
-            const state = s.saving ? 'saving' : s.conflict ? 'conflict' : s.saveError ? 'error' : s.dirty ? 'dirty' : 'saved';
+            const state = s.conflict ? 'conflict' : s.saving ? 'saving' : s.saveError ? 'error' : s.dirty ? 'dirty' : 'saved';
             chip.className = 'vs-save-chip is-' + (state === 'conflict' ? 'error' : state);
+            // The dot and a word; the whole sentence is the tooltip and the name of the button.
+            const words = { saving: ['savingShort', 'Saving…'], conflict: ['conflictShort', 'Changed elsewhere'], error: ['saveFailed', 'Save failed'], dirty: ['unsavedShort', 'Not saved'], saved: ['savedShort', 'Saved'] }[state];
             const label = state === 'saving' ? tr(s, 'saving', 'Saving…') : state === 'conflict' ? tr(s, 'saveConflict', 'Not saved: changed elsewhere') : state === 'error' ? tr(s, 'saveFailed', 'Save failed') : state === 'dirty' ? tr(s, 'unsaved', 'Unsaved changes') : tr(s, 'saved', 'All changes saved');
-            chip.innerHTML = `${icon(state === 'saving' ? 'spinner' : state === 'error' || state === 'conflict' ? 'alert' : state === 'dirty' ? 'edit' : 'check', 14, 'vs-icon' + (state === 'saving' ? ' vs-spin' : ''))}<span>${esc(s, label)}</span>`;
+            chip.dataset.saveState = state;
+            chip.innerHTML = `<i class="vs-save-dot"></i><span class="vs-save-word">${esc(s, tr(s, words[0], words[1]))}</span>`;
             chip.title = state === 'conflict' ? tr(s, 'saveConflictHint', 'Autosave is paused. Click to choose which version to keep.') : state === 'error' ? tr(s, 'retrySave', 'Click to try saving again') : state === 'dirty' ? tr(s, 'saveNow', 'Click to save now') : label;
+            chip.setAttribute('aria-label', label === chip.title ? label : label + '. ' + chip.title);
             chip.disabled = s.featureDisabled || !s.project;
         }
         const undo = s.q('[data-action="undo"]'), redo = s.q('[data-action="redo"]');
@@ -463,9 +483,15 @@
             exportButton.disabled = s.readonly || s.featureDisabled || !s.status || !s.status.ffmpeg_ready || !s.projectId || !hasRenderableClip;
             exportButton.title = exportButton.disabled && s.project && !hasRenderableClip ? tr(s, 'exportNeedsClip', 'Add a clip to the timeline before exporting.') : tr(s, 'export', 'Export');
         }
+        if (P.drawPoster) P.drawPoster(s, s.q('[data-project-poster]'), s.projectId, s.project);
         if (P.syncRangeRender) P.syncRangeRender(s);
-        renderJobsButton(s);
+        if (P.renderJobsButton) renderJobsButton(s);
         if (window.VideoStudioPlan) window.VideoStudioPlan.sync(s);
+        if (P.syncWorkspace) P.syncWorkspace(s);
+    }
+    // The export button is the tab of the export workspace: a second press goes back.
+    function showExport(s) {
+        if (P.setWorkspace) P.setWorkspace(s, s.workspace === 'export' ? s.returnTo || 'edit' : 'export'); else openExport(s);
     }
     // Auto keeps the long edge at most 1920 px so 4K projects stay fluid; full, half and quarter are explicit.
     function previewScale(s) {
@@ -480,8 +506,9 @@
         s.app.classList.toggle('is-readonly', s.readonly);
         s.app.classList.remove('vs-without-project');
         s.q('[data-canvas]').value = `${s.project.width}x${s.project.height}`;
-        s.q('.vs-preview-stage').classList.remove('vs-no-project');
         const noProject = s.q('[data-no-project]'); if (noProject) noProject.remove();
+        // Never rebuild a region under a pressed pointer: its click would miss.
+        const free = (region, draw) => (P.whenFree ? P.whenFree(s, region, draw) : draw());
         const scale = previewScale(s); s.q('[data-preview]').width = Math.max(2, Math.round(Number(s.project.width || 1280) * scale)); s.q('[data-preview]').height = Math.max(2, Math.round(Number(s.project.height || 720) * scale));
         s.q('.vs-preview-mat').style.aspectRatio = `${Number(s.project.width || 1280)} / ${Number(s.project.height || 720)}`;
         s.q('.vs-preview-mat').style.setProperty('--vs-ar', String(Number(s.project.width || 1280) / Number(s.project.height || 720)));
@@ -490,10 +517,8 @@
         if (P.syncScopes) P.syncScopes(s);
         s.q('[data-canvas]').disabled = s.readonly;
         renderToolbar(s);
-        renderAssets(s);
-        P.renderEffectsLibrary(s);
-        renderInspector(s);
-        syncInspectorLock(s);
+        free('library', () => { renderAssets(s); P.renderEffectsLibrary(s); });
+        free('inspector', () => { renderInspector(s); syncInspectorLock(s); });
         T().render(s.q('[data-timeline]'), s.timelineOptions);
         P.syncTransport(s);
         renderJobs(s);
@@ -502,17 +527,18 @@
         s.app.querySelectorAll('[data-action="upload"],[data-action="browse"],[data-action="add-title"],[data-action="open-voiceover"],[data-sticker]').forEach(control => { control.disabled = s.readonly; });
         const voiceButton = s.q('[data-action="open-voiceover"]');
         if (voiceButton) voiceButton.hidden = !(s.status && s.status.voiceover && s.status.voiceover.available);
-        if (s.readonly) {
-            s.q('[data-inspector]').querySelectorAll('input,select,textarea,button:not([data-marker-jump])').forEach(control => { control.disabled = true; });
-            s.q('[data-file-input]').disabled = true;
-        }
+        if (s.readonly) s.q('[data-file-input]').disabled = true;
         if (P.syncSource) P.syncSource(s);
         if (s.preview) s.preview.seek(s.frame);
         updateTransform(s);
+        Object.entries(P.regions || {}).forEach(([name, region]) => { if (region.render && P.inWorkspace(s, region.ws)) free(name, () => region.render(s)); });
+        if (P.syncWorkspace) P.syncWorkspace(s);
     }
     function renderInspector(s) {
         const host = s.q('[data-inspector]');
         if (!host || !s.project) return;
+        const selection = [s.selectedClipId, Array.from(s.selectionSet || []).sort(), s.selectedAssetId].join('|');
+        if (selection !== s.selectionSig) { s.selectionSig = selection; if (P.notify) P.notify(P.onSelection, s); }
         const selected = T().clipFor(s.project, s.selectedClipId);
         const asset = selected ? s.project.assets.find(item => item.id === selected.clip.asset_id) || {} : null;
         let transitionInfo = null;
@@ -523,6 +549,7 @@
         // Typing in a title field or dragging a slider must not lose the control under the pointer or caret.
         const active = document.activeElement;
         if (selected && s.inspectorClipId === selected.clip.id && host.contains(active) && (active.matches('[data-text-field],[data-text-style]') || active._vsBefore)) { P.updateTextStatus(s); return; }
+        if (selected && s.inspectorClipId === selected.clip.id && P.rows && P.rows.busy && P.rows.busy(s)) return;
         // The transition picker closes when another clip (or none) is shown (index §4.9).
         if (s.inspectorClipId !== (selected ? selected.clip.id : '')) s.transitionPickerOpen = false;
         s.inspectorClipId = selected ? selected.clip.id : '';
@@ -531,16 +558,23 @@
         I().render(host, {
             tr: (key, fallback) => tr(s, key, fallback), esc: value => esc(s, value), icon, project: s.project,
             locale: P.uiLocale(), selected, asset, assetName: asset ? assetDisplayName(s, asset) : '', transitionInfo, fineOpen: s.fineOpen == null ? !!(keyframes && keyframes.boxAnimated) : !!s.fineOpen, thumb: asset && asset.kind && !(selected && selected.clip.text) ? s.media.poster(asset) : '', textPending: P.artworkPending(s, s.selectedClipId),
-            summary: { durationFrames: projectDuration(s), clipCount: totalClipCount(s.project) }, libraryAsset: P.libraryAssetInfo(s), markers: s.project.markers || [], inOut: P.inOut(s), caps: P.clipCapabilities(s), keyframes, effects: P.effectView ? P.effectView(s) : null, cropMode: !!s.cropMode, maskMode: !!s.maskMode, transitionPickerOpen: !!s.transitionPickerOpen
-        });
+            summary: { durationFrames: projectDuration(s), clipCount: totalClipCount(s.project) }, libraryAsset: P.libraryAssetInfo(s), markers: s.project.markers || [], inOut: P.inOut(s), caps: P.clipCapabilities(s), keyframes, effects: P.effectView ? P.effectView(s) : null, cropMode: !!s.cropMode, maskMode: !!s.maskMode, transitionPickerOpen: !!s.transitionPickerOpen,
+            view: s.view, folds: s.view && s.view.folds, itab: s.view && s.view.itab
+        }, { head: s.q('[data-insp-head]'), tabs: s.q('[data-insp-tabs]') });
+        if (P.rows && P.rows.arm) P.rows.arm(s, host);
         restoreFocus(s, focus);
         P.updateTextStatus(s);
     }
     function syncInspectorLock(s) {
         const selected = T().clipFor(s.project, s.selectedClipId);
-        if (s.readonly || selected && selected.track.locked) {
-            s.q('[data-inspector]').querySelectorAll('input,select,textarea,button:not([data-marker-jump])').forEach(control => { control.disabled = true; });
-        }
+        // Looking stays possible: tabs, folds, the markers' jumps, the size and the menu of the panel.
+        const looking = '[data-marker-jump],[data-itab-button],[data-fold],[data-action="inspector-size"],[data-action="clip-menu"],[data-action="close-sheet"],[data-action="close-inspector"]';
+        const locked = s.readonly || !!selected && selected.track.locked;
+        (s.q('[data-inspector-root]') || s.q('[data-inspector]')).querySelectorAll('input,select,textarea,button').forEach(control => {
+            // The head stays in place between renders: what a lock switched off, its end switches on again.
+            if (!locked) { if (control._vsLocked) { control._vsLocked = false; control.disabled = false; } }
+            else if (!control.disabled && !control.matches(looking)) { control.disabled = true; control._vsLocked = true; }
+        });
     }
     // The transition picker's open state is view state (s.transitionPickerOpen; no undo step). Opening moves focus to the
     // pressed type; closing (a choice, Esc or the summary) returns it to the summary (index §4.9).
@@ -557,13 +591,18 @@
             assetName: asset => assetDisplayName(s, asset),
             snapExtras: excludeMarkerId => P.snapExtras(s, excludeMarkerId),
             isSelected: id => P.isSelected(s, id),
+            visible: () => !P.inWorkspace || P.inWorkspace(s, 'edit'),
             selectedIds: () => P.selectedIds(s),
             onSelect: (id, altKey) => {
+                altKey = P.unlinked ? P.unlinked(s, altKey) : altKey;
                 P.setSelection(s, id ? P.linkedIds(s, [id], altKey) : [], id);
-                if (id && s.app.getBoundingClientRect().width <= 920) setInspectorOpen(s, true, false);
+                if (id && s.app.clientWidth <= 920 && s.app.clientWidth > 650) setInspectorOpen(s, true, false);
             },
             onToggleSelect: id => P.toggleSelection(s, id),
-            onSelectMany: (ids, primary, altKey) => P.setSelection(s, P.linkedIds(s, ids, altKey), primary),
+            onSelectMany: (ids, primary, altKey) => {
+                altKey = P.unlinked ? P.unlinked(s, altKey) : altKey;
+                P.setSelection(s, P.linkedIds(s, ids, altKey), primary);
+            },
             onFrame: value => { s.preview.seek(value); },
             onScrubStart: () => { if (s.preview.isPlaying()) s.preview.pause(); },
             onPreviewChange: () => { if (s.preview) s.preview.seek(s.frame); },
@@ -658,6 +697,7 @@
     // Same-kind reorder only; `side` is 'above' or 'below' as displayed (arraySideFor maps it to the array).
     function reorderTrack(s, from, to, side) { return P.moveTrack(s, from, to, side); }
     function handleInput(s, event) {
+        if (P.dispatch && P.dispatch(P.onInput, s, event)) return;
         const input = event.target;
         if (input.matches('[data-search]')) { renderAssets(s); return; }
         if (s.readonly || s.timelineDragging) return;
@@ -666,6 +706,7 @@
         if (input.matches('[data-text-field="text"],[data-text-style]')) liveText(s, input);
     }
     function handleChange(s, event) {
+        if (P.dispatch && P.dispatch(P.onChange, s, event)) return;
         const input = event.target;
         if (input.matches('[data-preview-quality]')) { s.previewQuality = input.value; writePref(PREF_QUALITY, input.value); renderUI(s); return; }
         if (input.matches('[data-canvas]')) {
@@ -683,6 +724,7 @@
         if (input.matches('[data-text-field],[data-text-style]')) commitText(s, input);
     }
     function handleClick(s, event) {
+        if (P.dispatch && P.dispatch(P.onClick, s, event)) return;
         const tab = event.target.closest('[data-tab]');
         if (tab) { setTab(s, tab.dataset.tab); return; }
         const filter = event.target.closest('[data-filter]');
@@ -715,18 +757,21 @@
         if (toggle) { const key = toggle.dataset.textToggle; if (mutateSelected(s, 'text style', clip => { clip.text_style = Object.assign({}, clip.text_style || {}, { [key]: !(clip.text_style && clip.text_style[key]) }); })) P.markTextStale(s, s.selectedClipId); return; }
         const button = event.target.closest('[data-action]'); if (!button || button.disabled) return;
         const action = button.dataset.action;
-        if (s.readonly && !READ_ONLY_SAFE.has(action)) return showNotice(s, 'readonly', 'Read-only mode prevents editing.', true);
+        if (!READ_ONLY_SAFE.has(action) && s.readonly) { P.refuse(s); return; }
         if (action === 'new-project') createProjectPrompt(s);
         else if (action === 'project-menu') togglePopover(s, 'project');
         else if (action === 'jobs') togglePopover(s, 'jobs');
-        else if (action === 'shortcuts') togglePopover(s, 'shortcuts');
+        // Without the command search its button shows the key list.
+        else if (action === 'shortcuts' || action === 'palette') togglePopover(s, 'shortcuts');
         else if (action === 'rename-project') renameProject(s);
         else if (action === 'project-settings') openProjectSettings(s);
         else if (action === 'all-projects') openProjectManager(s);
-        else if (action === 'dismiss-notice') clearNotice(s);
-        else if (action === 'toggle-library') P.setLibraryOpen(s, !s.q('.vs-library').offsetWidth);
-        else if (action === 'toggle-inspector') setInspectorOpen(s, !s.q('.vs-inspector').offsetWidth, true);
-        else if (action === 'close-inspector') { setInspectorOpen(s, false, false); s.q('.vs-inspector-toggle')?.focus(); }
+        else if (action === 'dismiss-notice') clearNotice(s, true);
+        // The state is told by the button: a drawer that is closed still has a width.
+        else if (action === 'toggle-library') P.setLibraryOpen(s, button.getAttribute('aria-expanded') !== 'true');
+        else if (action === 'toggle-inspector') setInspectorOpen(s, button.getAttribute('aria-expanded') !== 'true', true);
+        else if (action === 'close-inspector') closeInspector(s);
+        else if (action === 'close-sheet') P.setLibraryOpen(s, false);
         else if (action === 'upload' || action === 'add-media') s.q('[data-file-input]').click();
         else if (action === 'browse') importDesktopFile(s);
         else if (action === 'save') saveProject(s);
@@ -738,9 +783,9 @@
         else if (action === 'seek-start') s.preview.pause(), s.preview.seek(0), T().revealFrame(s.q('[data-timeline]'), s, 0);
         else if (action === 'seek-end') { const end = projectDuration(s); s.preview.pause(); s.preview.seek(end); T().revealFrame(s.q('[data-timeline]'), s, end); }
         else if (action === 'fullscreen') { const mat = s.q('.vs-preview-mat'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (mat && mat.requestFullscreen) mat.requestFullscreen().catch(() => {}); }
-        else if (action === 'export') openExport(s);
+        else if (action === 'export') showExport(s);
         else if (action === 'export-frame' && P.exportCompositeFrame) P.exportCompositeFrame(s);
-        else if (action === 'safe-guides') { s.safeGuides = !s.safeGuides; const guides = s.q('[data-stage-guides]'); if (guides) guides.hidden = !s.safeGuides; button.setAttribute('aria-pressed', String(!!s.safeGuides)); }
+        else if (action === 'safe-guides') P.toggleGuides(s);
         else if (action === 'goto-time') P.openGoTo(s);
         else if (action === 'loop') P.toggleLoop(s);
         else if (action === 'mark-in') P.setInOut(s, 'in');
@@ -751,7 +796,7 @@
         else if (action === 'apply-text') { if (s.selectedClipId) applyTextArtwork(s, s.selectedClipId); }
         else if (action === 'open-ai') openAI(s);
         else if (action === 'open-voiceover') P.openVoiceover(s);
-        else if (action === 'toggle-fine') { s.fineOpen = button.getAttribute('aria-expanded') !== 'true'; renderInspector(s); syncInspectorLock(s); s.q('[data-action="toggle-fine"]')?.focus(); }
+        else if (action === 'toggle-fine') { s.fineOpen = button.getAttribute('aria-expanded') !== 'true'; renderInspector(s); syncInspectorLock(s); s.q('[data-action="toggle-fine"]')?.focus({ preventScroll: true }); }
         else if (action === 'crop-mode') P.setCropMode(s, !s.cropMode);
         else if (action === 'mask-mode') P.setMaskMode(s, !s.maskMode);
         else if (action === 'transition-picker') setTransitionPicker(s, !s.transitionPickerOpen);
@@ -759,12 +804,26 @@
         else if (action === 'clip-split' || action === 'clip-duplicate' || action === 'clip-delete') { if (s.selectedClipId) timelineAction(s, action.slice(5), s.selectedClipId); }
         else if (action.startsWith('clip-')) P.clipCommand(s, action.slice(5), button.dataset.value);
     }
+    // Closes the drawer, the sheet or the panel and gives the focus back to the button that opens it.
+    function closeInspector(s) {
+        setInspectorOpen(s, false, false);
+        const toggle = P.inspectorToggle ? P.inspectorToggle(s) : null;
+        if (toggle) toggle.focus({ preventScroll: true }); else s.app.focus({ preventScroll: true });
+    }
     function handleKeys(s, event) {
         const target = event.target, modifier = event.ctrlKey || event.metaKey, keyLower = event.key.toLowerCase();
         const undoShortcut = modifier && !event.altKey && keyLower === 'z';
         const redoShortcut = modifier && !event.altKey && !event.shiftKey && keyLower === 'y';
         const saveShortcut = modifier && !event.altKey && !event.shiftKey && keyLower === 's';
-        if (s.disposed || event.defaultPrevented || (!s.project && !s.q('[data-modal-host] .vs-modal')) || !target || !s.host.contains(target) || typeof target.closest !== 'function') return;
+        if (s.disposed || event.defaultPrevented || !target || !s.host.contains(target) || typeof target.closest !== 'function') return;
+        // An open menu owns its keys. The command search, sheets, tabs and the start page also work without a project.
+        if (s.menu && s.menu.el && s.menu.el.contains(target)) return;
+        if (P.dispatch && P.dispatch(P.onKeyFirst, s, event)) return;
+        if (!s.project && !s.q('[data-modal-host] .vs-modal')) {
+            // The header stays in use on the start page: Escape closes what it opened.
+            if (event.key === 'Escape' && Object.values(POPOVERS).some(([, selector]) => !s.q(selector).hidden)) { closePopovers(s, null, true); event.preventDefault(); }
+            return;
+        }
         if ((event.ctrlKey || event.metaKey || event.altKey) && !undoShortcut && !redoShortcut && !saveShortcut && !P.isEditShortcut(s, event) && !P.isNavShortcut(s, event) && !P.isSourceShortcut(s, event) && !(P.isKeyframeShortcut && P.isKeyframeShortcut(s, event))) return;
         if (saveShortcut && !s.q('[data-modal-host] .vs-modal, [data-conflict-host] .vs-modal')) {
             event.preventDefault();
@@ -790,7 +849,7 @@
         // Escape in the open transition picker closes it before the narrow drawer (index §4.9); its arrows, Home and End move focus (2f).
         if (event.key === 'Escape' && s.transitionPickerOpen && target.closest('[data-inspector]')) { setTransitionPicker(s, false); event.preventDefault(); return; }
         if (P.handleTransitionPickerKeys && P.handleTransitionPickerKeys(s, event)) return;
-        if (event.key === 'Escape' && s.app.classList.contains('vs-show-inspector')) { setInspectorOpen(s, false, false); s.q('.vs-inspector-toggle')?.focus(); event.preventDefault(); return; }
+        if (event.key === 'Escape' && s.app.classList.contains('vs-show-inspector')) { closeInspector(s); event.preventDefault(); return; }
         // The range comparison: Escape closes it; plain keys on its own controls stay with them (video-studio-rangerender.js).
         if (P.handleRangeKeys && P.handleRangeKeys(s, event)) return;
         // The scopes panel: Escape inside it closes it; its tile row keeps the scroll keys (video-studio-scopes.js).
@@ -804,11 +863,11 @@
         const trap = s.q('[data-conflict-host] .vs-modal') || s.q('[data-modal-host] .vs-modal') || (s.markerPop && s.markerPop.el.isConnected ? s.markerPop.el : null) || (s.app.classList.contains('vs-show-inspector') && s.app.getBoundingClientRect().width <= 920 ? s.q('.vs-inspector') : null);
         if (event.key === 'Tab' && trap) {
             const items = Array.from(trap.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href]')).filter(item => item.getClientRects().length);
-            if (items.length) { const first = items[0], last = items[items.length - 1]; if (event.shiftKey && (document.activeElement === first || !trap.contains(document.activeElement))) { event.preventDefault(); last.focus(); } else if (!event.shiftKey && (document.activeElement === last || !trap.contains(document.activeElement))) { event.preventDefault(); first.focus(); } }
+            if (items.length) { const first = items[0], last = items[items.length - 1]; if (event.shiftKey && (document.activeElement === first || !trap.contains(document.activeElement))) { event.preventDefault(); last.focus({ preventScroll: true }); } else if (!event.shiftKey && (document.activeElement === last || !trap.contains(document.activeElement))) { event.preventDefault(); first.focus({ preventScroll: true }); } }
         }
         if (s.q('[data-modal-host] .vs-modal, [data-conflict-host] .vs-modal')) return;
         // Plan mode shows the storyboard instead of the stage and the timeline: no editor shortcut applies there.
-        if (s.planMode) return;
+        if (s.planMode || s.workspace === 'start') return;
         // The source position slider is an input that takes no text: in source mode it passes everything but its own
         // keys (arrows, Home, End, Page Up/Down stay native), so I, O, the comma, Space and Escape keep working after
         // a scrub.
@@ -818,7 +877,7 @@
         // Alt+ArrowUp/ArrowDown on a focused effect entry header moves the entry and stops the event; elsewhere the same
         // keys jump between keyframes (index §4.18).
         if (P.handleEffectStackKeys && P.handleEffectStackKeys(s, event)) return;
-        if (P.handleKeyframeKeys && P.handleKeyframeKeys(s, event)) return;
+        if (s.workspace !== 'export' && P.handleKeyframeKeys && P.handleKeyframeKeys(s, event)) return;
         // Escape leaves the source monitor. It sits after the text-field guard (Escape in the library search or a rename
         // stays there) and before the button guard (Escape on a focused source button still returns to the timeline).
         if (event.key === 'Escape' && s.stageMode === 'source' && !s.menu) { P.setStageMode(s, 'timeline'); event.preventDefault(); return; }
@@ -831,15 +890,18 @@
         if (s.q('[data-modal-host] .vs-modal, [data-conflict-host] .vs-modal')) return;
         // In source mode every key goes to the source monitor; timeline keys do nothing there (undo ran above).
         if (s.stageMode === 'source') { P.handleSourceKeys(s, event); return; }
-        if (P.handleEditKeys(s, event, focusedClip)) return;
+        if (P.dispatch && P.dispatch(P.onKey, s, event)) return;
+        // Edit keys act on clips: only where the timeline shows them. Delete elsewhere would remove a clip nobody sees.
+        const editing = !P.inWorkspace || P.inWorkspace(s, 'edit');
+        if (editing && P.handleEditKeys(s, event, focusedClip)) return;
         if (P.handleNavKeys(s, event)) return;
         if (event.code === 'Space') { event.preventDefault(); P.togglePlay(s); }
         else if (event.key === 'ArrowLeft') { event.preventDefault(); s.preview.pause(); s.preview.seek(s.frame - (event.shiftKey ? Math.round(rateOf(s)) : 1)); }
         else if (event.key === 'ArrowRight') { event.preventDefault(); s.preview.pause(); s.preview.seek(s.frame + (event.shiftKey ? Math.round(rateOf(s)) : 1)); }
         else if (event.key === 'Home') { event.preventDefault(); s.preview.pause(); s.preview.seek(0); T().revealFrame(s.q('[data-timeline]'), s, 0); }
         else if (event.key === 'End') { event.preventDefault(); const end = projectDuration(s); s.preview.pause(); s.preview.seek(end); T().revealFrame(s.q('[data-timeline]'), s, end); }
-        else if (event.key === '+' || event.key === '=') { event.preventDefault(); s.q('[data-timeline] [data-action="zoom-in"]')?.click(); }
-        else if (event.key === '-') { event.preventDefault(); s.q('[data-timeline] [data-action="zoom-out"]')?.click(); }
+        else if (editing && (event.key === '+' || event.key === '=')) { event.preventDefault(); s.q('[data-timeline] [data-action="zoom-in"]')?.click(); }
+        else if (editing && event.key === '-') { event.preventDefault(); s.q('[data-timeline] [data-action="zoom-out"]')?.click(); }
         else if (event.key === '?') { event.preventDefault(); togglePopover(s, 'shortcuts'); }
     }
 

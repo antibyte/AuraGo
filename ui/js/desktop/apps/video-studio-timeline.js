@@ -272,6 +272,9 @@
         const s = options.state;
         const project = s.project;
         if (!project) { root.replaceChildren(); return; }
+        // Without a layout there is no visible time window, and every clip would be drawn. The edit workspace draws it on entry.
+        if (options.visible && !options.visible()) { s.timelineStale = true; return; }
+        s.timelineStale = false;
         const esc = options.esc, ruler = Ruler();
         const priorScroll = root.querySelector('.vs-timeline-scroll');
         // A zoom or overview gesture asks for a scroll position before the render; otherwise keep the current one.

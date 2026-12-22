@@ -29,9 +29,11 @@
     // The library column; the layout (video-studio-layout.js) wraps it.
     function libraryMarkup(s, label) {
         const viewId = esc(s, s.id);
-        const tab = (name, iconName, key, fallback) => `<button type="button" role="tab" data-tab="${name}" aria-selected="${name === 'media'}" aria-controls="vs-panel-${viewId}-${name}" id="vs-tab-${viewId}-${name}" title="${label(key, fallback)}" ${name === 'media' ? '' : 'tabindex="-1"'}>${icon(iconName, 16)}<span>${label(key, fallback)}</span></button>`;
+        const tab = (name, iconName, key, fallback) => `<button type="button" role="tab" data-tab="${name}" aria-selected="${name === 'media'}" aria-controls="vs-panel-${viewId}-${name === 'transitions' ? 'effects' : name}" id="vs-tab-${viewId}-${name}" title="${label(key, fallback)}" ${name === 'media' ? '' : 'tabindex="-1"'}>${icon(iconName, 20)}<span>${label(key, fallback)}</span></button>`;
         const presets = Object.keys(P.TITLE_PRESETS).map(name => `<button type="button" class="vs-preset vs-preset-${name}" data-action="add-title" data-preset="${name}"><span class="vs-preset-sample" aria-hidden="true">${label('presetSample_' + name, name === 'lower' ? 'Name' : 'Aa')}</span><span class="vs-preset-text"><strong>${label('preset_' + name, name)}</strong><small>${label('presetHint_' + name, '')}</small></span>${icon('plus', 16, 'vs-icon vs-preset-add')}</button>`).join('');
-        return `<div class="vs-tabs" role="tablist" aria-label="${label('library', 'Library')}">${tab('media', 'film', 'media', 'Media')}${tab('text', 'text', 'textTab', 'Text')}${tab('stickers', 'sticker', 'stickersTab', 'Stickers')}${tab('effects', 'effects', 'effectsTab', 'Effects')}${tab('ai', 'sparkle', 'aiTab', 'AI')}</div>
+        return `<div class="vs-sheet-head"><strong data-sheet-title>${label('media', 'Media')}</strong><button type="button" class="vs-icon-button" data-action="close-sheet" aria-label="${label('close', 'Close')}">${icon('close', 20)}</button></div>
+  <div class="vs-tabs vs-rail" role="tablist" aria-orientation="vertical" aria-label="${label('library', 'Library')}">${tab('media', 'film', 'media', 'Media')}${tab('text', 'text', 'textTab', 'Text')}${tab('stickers', 'sticker', 'stickersTab', 'Stickers')}${tab('effects', 'effects', 'effectsTab', 'Effects')}${tab('transitions', 'transitions', 'transitionsTab', 'Transitions')}${tab('ai', 'sparkle', 'aiTab', 'AI')}</div>
+  <div class="vs-panel">
   <div class="vs-tab-panel vs-media-panel" data-panel="media" role="tabpanel" id="vs-panel-${viewId}-media" aria-labelledby="vs-tab-${viewId}-media">
    <div class="vs-import"><button type="button" class="vs-import-main" data-action="upload">${icon('upload', 16)}<span>${label('upload', 'Upload')}</span></button><button type="button" data-action="browse">${icon('folder', 16)}<span>${label('browseShort', 'From files')}</span></button><button type="button" class="vs-import-voice" data-action="open-voiceover" hidden>${icon('audio', 16)}<span>${label('voiceover.button', 'Voiceover')}</span></button><input type="file" data-file-input accept="video/*,audio/*,image/png,image/jpeg,image/webp,image/gif,.cube" multiple hidden data-vd-picker="video-studio" data-vd-picker-path="Videos"></div>
    <div class="vs-media-tools"><label class="vs-search">${icon('search', 15)}<input type="search" data-search placeholder="${label('searchMedia', 'Search media')}" aria-label="${label('searchMedia', 'Search media')}"></label><div class="vs-filter" role="group" aria-label="${label('filterMedia', 'Filter media')}" data-filters></div></div>
@@ -42,7 +44,8 @@
   <div class="vs-tab-panel" data-panel="text" role="tabpanel" id="vs-panel-${viewId}-text" aria-labelledby="vs-tab-${viewId}-text" hidden><p class="vs-panel-intro">${label('textIntro', 'Text lands at the playhead on a free overlay track. Select it to change words and style.')}</p><div class="vs-preset-list">${presets}</div></div>
   <div class="vs-tab-panel" data-panel="stickers" role="tabpanel" id="vs-panel-${viewId}-stickers" aria-labelledby="vs-tab-${viewId}-stickers" hidden><p class="vs-panel-intro">${label('stickerHint', 'Add a small original graphic at the playhead.')}</p><div data-sticker-library></div></div>
   <div class="vs-tab-panel vs-effects-panel" data-panel="effects" role="tabpanel" id="vs-panel-${viewId}-effects" aria-labelledby="vs-tab-${viewId}-effects" hidden><div data-effects-library></div></div>
-  <div class="vs-tab-panel vs-ai-panel" data-panel="ai" role="tabpanel" id="vs-panel-${viewId}-ai" aria-labelledby="vs-tab-${viewId}-ai" hidden data-ai-panel></div>`;
+  <div class="vs-tab-panel vs-ai-panel" data-panel="ai" role="tabpanel" id="vs-panel-${viewId}-ai" aria-labelledby="vs-tab-${viewId}-ai" hidden data-ai-panel></div>
+  </div>`;
     }
     // Multipart uploads go through XHR so the media bin can show upload progress.
     function upload(s, url, form, onProgress) {
@@ -295,8 +298,10 @@
         if (!overlay) return;
         if (active) {
             event.preventDefault();
-            event.dataTransfer.dropEffect = s.readonly || !s.projectId ? 'none' : 'copy';
-            overlay.hidden = s.readonly || !s.projectId;
+            // Behind an open dialog nothing takes files.
+            const refused = s.readonly || !s.projectId || !!s.q('[data-modal-host] .vs-modal, [data-conflict-host] .vs-modal');
+            event.dataTransfer.dropEffect = refused ? 'none' : 'copy';
+            overlay.hidden = refused;
         } else overlay.hidden = true;
     }
     // Every file of one drop or pick goes into the folder that was open when it started.
@@ -417,14 +422,19 @@
         s.libraryTab = name;
         if (s.stickerPicker) { s.stickerPicker.setDisabled(s.readonly || !s.project); s.stickerPicker.setActive(name === 'stickers'); }
         s.app.querySelectorAll('[data-tab]').forEach(tab => { const on = tab.dataset.tab === name; tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1; });
-        s.app.querySelectorAll('[data-panel]').forEach(panel => { panel.hidden = panel.dataset.panel !== name; });
+        // Effects and transitions share one panel; as "transition" it shows only those.
+        const shown = name === 'transitions' ? 'effects' : name;
+        s.app.querySelectorAll('[data-panel]').forEach(panel => { panel.hidden = panel.dataset.panel !== shown; if (panel.dataset.panel === 'effects') { if (shown === name) delete panel.dataset.kind; else panel.dataset.kind = 'transition'; } });
+        const title = s.q && s.q('[data-sheet-title]'), tab = s.q && s.q(`[data-tab="${name}"] span`);
+        if (title && tab) title.textContent = tab.textContent;
+        if (s.view && s.view.ltab !== name && P.saveView) { s.view.ltab = name; P.saveView(s); }
     }
     function handleTabKeys(s, event) {
         const tab = event.target.closest('[data-tab]');
-        if (!tab || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        if (!tab || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
         const tabs = Array.from(s.app.querySelectorAll('[data-tab]'));
         let index = tabs.indexOf(tab);
-        index = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+        index = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1) + tabs.length) % tabs.length;
         setTab(s, tabs[index].dataset.tab); tabs[index].focus(); event.preventDefault();
     }
     function renderAIPanel(s) {
@@ -436,6 +446,6 @@
         host.innerHTML = `<div class="vs-ai-card"><span class="vs-ai-art" aria-hidden="true">${icon('sparkle', 30)}</span><h3>${esc(s, tr(s, 'generateTitle', 'Generate a clip'))}</h3><p>${esc(s, tr(s, 'aiIntro', 'Describe a scene and the configured provider creates a short clip. It appears in your media library when it is ready.'))}</p>${generation && generation.provider ? `<p class="vs-ai-provider">${icon('info', 13)} ${esc(s, tr(s, 'usingModel', 'Provider'))}: ${esc(s, generation.provider)}${generation.model ? ' · ' + esc(s, generation.model) : ''}</p>` : ''}${reason ? `<p class="vs-hint vs-ai-reason">${esc(s, reason)}</p>` : ''}<button type="button" class="vs-primary" data-action="open-ai" ${ready && !s.readonly ? '' : 'disabled'}>${icon('sparkle', 16)}<span>${esc(s, tr(s, 'generateStart', 'Describe a clip'))}</span></button></div>`;
     }
 
-    (P.regions = P.regions || {}).library = { markup: libraryMarkup };
+    (P.regions = P.regions || {}).library = { ws: 'edit', markup: libraryMarkup };
     Object.assign(P, { upload, renderPreviewEmpty, assetKindLabel, renderFilters, renderAssets, scheduleMediaRefresh, isFileDrag, fileDrag, importFiles, uploadFile, importDesktopFile, setTab, handleTabKeys, renderAIPanel, uploadLabel, updateUploadCard, posterURL, thumbFor, formatBytes, frameRateLabel, resolutionLabel, readMediaPrefs, writeMediaPrefs, renderMediaBar, focusSelector, LIST_COLUMNS, SORT_KEYS });
 })();

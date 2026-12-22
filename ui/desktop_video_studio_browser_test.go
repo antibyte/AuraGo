@@ -163,7 +163,7 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Check the actual picture, time readout and track lanes, not just the outer editor.
-	waitForJSBool(t, page, `()=>document.querySelector('.vs-preview-mat').offsetWidth>=720 && document.querySelector('.vs-timeline-panel').offsetHeight>=325`)
+	waitForJSBool(t, page, `()=>document.querySelector('.vs-preview-stage').offsetWidth>=720 && document.querySelector('.vs-preview-mat').offsetWidth>=690 && document.querySelector('.vs-timeline-panel').offsetHeight>=325`)
 	page.MustScreenshot(filepath.Join(screenshotDir, "standard-1280x900.png"))
 	if got := page.MustEval(`async ()=>{
 		const q=sel=>document.querySelector(sel),tick=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));

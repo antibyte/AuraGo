@@ -1,5 +1,17 @@
 /* Video Studio: start view and project list */
 .vs-app { --vs-start-card: var(--vd-mat-card, var(--vs-surface)); }
+/* No project: one card in the middle of the page. */
+.vs-start { display: grid; }
+.vs-empty-project { display: flex; flex-direction: column; align-items: center; max-width: 100%; margin: auto; padding: 24px; text-align: center; }
+.vs-empty-project h2 { margin: 4px 0; color: var(--vs-head-color); font: 600 22px/28px var(--vs-head-font); letter-spacing: var(--vs-head-track); text-transform: var(--vs-head-case); }
+.vs-empty-project > p:not(.vs-eyebrow) { max-width: 400px; margin: 0; color: var(--vs-muted); }
+.vs-app .vs-empty-project .vs-primary { height: 36px; margin-top: 16px; }
+.vs-empty-art { position: relative; display: grid; place-items: center; width: 150px; height: 104px; margin-bottom: 14px; }
+.vs-empty-art span { position: absolute; display: grid; place-items: center; border: 1px solid var(--vs-border-strong); border-radius: 10px; background: var(--vs-card-flat); }
+.vs-empty-art span:nth-child(1) { width: 92px; height: 64px; transform: translate(-22px, -10px) rotate(-8deg); color: var(--vs-clip-overlay); }
+.vs-empty-art span:nth-child(2) { width: 96px; height: 68px; transform: translate(18px, 8px) rotate(6deg); color: var(--vs-accent-ink); }
+.vs-empty-art span:nth-child(3) { width: 42px; height: 42px; transform: translate(-2px, 14px); border-radius: 50%; color: var(--vs-clip-audio); }
+@container vs-app (max-height: 420px) { .vs-empty-art { display: none; } }
 
 /* Project manager (phase 1e): one row per project with poster, facts and actions. */
 .vs-modal.vs-manager { width: min(760px, 100%); }

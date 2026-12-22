@@ -3,10 +3,10 @@
 .vs-app .vs-crop-mode[aria-pressed="true"] { border-color: var(--vs-accent-border); background: var(--vs-sel); color: var(--vs-sel-text); }
 
 /* Inspector */
-.vs-inspector-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding: 4px 12px; border-bottom: 1px solid var(--vs-border); background: var(--vs-bar); box-shadow: var(--vs-bar-edge); }
-.vs-inspector-head h2 { margin: 0; font-family: var(--vs-cap-font); font-size: 13px; text-transform: var(--vd-mat-label-transform, uppercase); letter-spacing: var(--vd-mat-label-tracking, .08em); color: var(--vs-cap-color); }
-.vs-inspector-close { display: none; width: 30px; min-height: 30px; padding: 0; }
-.vs-inspector-body { flex: 1 1 auto; overflow: auto; padding: 0 10px 12px; }
+.vs-inspector > .vs-insp-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 38px; padding: 0 5px 0 16px; border-bottom: 1px solid var(--vs-border); }
+.vs-insp-head h2 { margin: 0; color: var(--vs-head-color); font: 600 var(--vs-fs-lg)/20px var(--vs-head-font); letter-spacing: var(--vs-head-track); text-transform: var(--vs-head-case); }
+.vs-app .vs-inspector-close { display: none; }
+.vs-inspector-body { padding: 0 10px 12px; }
 .vs-insp-head { display: flex; align-items: center; gap: 10px; padding: 12px 0; }
 .vs-insp-thumb { flex: 0 0 auto; display: grid; place-items: center; width: 48px; height: 34px; border-radius: 7px; background: var(--vs-accent-soft) center / cover no-repeat; color: var(--vs-accent); }
 .vs-insp-thumb.vs-kind-audio { background-color: color-mix(in srgb, var(--vs-clip-audio) 22%, transparent); color: var(--vs-clip-audio); }
@@ -78,7 +78,6 @@
 .vs-insp-tips ol { margin: 0; padding-left: 20px; display: grid; gap: 7px; font-size: 12.5px; line-height: 1.45; }
 .vs-insp-tips li::marker { color: var(--vs-accent); font-weight: 700; }
 .vs-insp-empty .vs-hint { margin-top: 14px; padding: 9px 10px; border-radius: 8px; background: var(--vs-inset); }
-.vs-inspector-scrim { display: none; }
 .vs-insp-meta small .vs-icon { margin-right: 4px; vertical-align: -2px; }
 .vs-clip-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .vs-clip-actions button { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 9px; border: 1px solid var(--vs-btn-border); border-radius: var(--vs-btn-radius); background: var(--vs-btn); box-shadow: var(--vs-btn-shadow); color: var(--vs-btn-text); font: inherit; font-size: 12px; cursor: pointer; }

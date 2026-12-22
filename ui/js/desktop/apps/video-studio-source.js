@@ -483,6 +483,6 @@
         renderStageMode(s);
     }
 
-    (P.regions = P.regions || {}).source = { markup: sourceMarkup };
+    (P.regions = P.regions || {}).source = { ws: 'edit', markup: sourceMarkup };
     Object.assign(P, { openSource, closeSource, syncSource, disposeSource, setStageMode, renderSource, sourceMarks, sourceEdit, dropSourcePart, handleSourceKeys, isSourceShortcut, wireSource });
 })();

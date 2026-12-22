@@ -132,11 +132,13 @@
         return SCROLL_KEYS.has(event.key) && !!target.closest('.vs-scopes-tiles');
     }
 
+    // The dock is open, or the colour workspace shows its own scopes (they listen on P.onScopeFrame).
+    const wanted = s => s.scopes.open || s.workspace === 'colour' && !!(P.onScopeFrame && P.onScopeFrame.length);
     // The preview's onPaint hook (index §4.26.2). A paint reads only when it is due; readScopes turns a due paint during
     // a pending read into dirty. It never paints.
     function scopesAfterPaint(s) {
         const sc = s && s.scopes;
-        if (!sc || !sc.open || !s.preview || typeof s.preview.isPlaying !== 'function') return;
+        if (!sc || !wanted(s) || !s.preview || typeof s.preview.isPlaying !== 'function') return;
         if (M().due(sc.last, now(), !!s.preview.isPlaying())) readScopes(s);
     }
 
@@ -148,15 +150,16 @@
     // Returns true when a read started.
     function readScopes(s) {
         const sc = s && s.scopes, preview = s && s.preview;
-        if (!sc || !sc.open || s.disposed || !s.project || s.stageMode === 'source' || !preview || typeof preview.readScaled !== 'function') return false;
+        if (!sc || !wanted(s) || s.disposed || !s.project || s.stageMode === 'source' || !preview || typeof preview.readScaled !== 'function') return false;
         if (sc.pending) { sc.dirty = true; return false; }
         sc.pending = true; sc.dirty = false; sc.last = now();
         let request;
         try { request = Promise.resolve(preview.readScaled(M().SIZE.width, M().SIZE.height)); } catch (_) { request = Promise.resolve(null); }
         request.catch(() => null).then(frame => {
             sc.pending = false;
-            if (s.disposed || s.scopes !== sc || !sc.open) return;
-            drawScopes(s, frame);
+            if (s.disposed || s.scopes !== sc || !wanted(s)) return;
+            if (sc.open) drawScopes(s, frame);
+            if (frame && P.notify) P.notify(P.onScopeFrame, s, frame);
             if (sc.dirty) readScopes(s);
         });
         return true;

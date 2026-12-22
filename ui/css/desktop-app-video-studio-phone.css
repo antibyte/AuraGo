@@ -1,24 +1,40 @@
 /* Video Studio: phone. Loaded last, so its rules win over the region sheets. */
 .vs-app { --vs-phone-bar: var(--vd-mat-bar, var(--vs-chrome)); }
 
-/* Phones: library below the preview, compact toolbar. */
+/* Phones: picture on top, transport, timeline, a bar at the bottom. The library is a sheet over the timeline, the inspector
+   a drawer. Every hit area is at least 40 px. */
 @container vs-app (max-width: 650px) {
+    /* The track heads still carry their buttons. */
     .vs-timeline-panel { --vs-head-w: 118px; }
-    .vs-toolbar { gap: 4px; padding: 4px 6px; }
-    .vs-tb-group { gap: 3px; }
-    .vs-tb-project { flex: 1 1 0; }
-    .vs-tb-actions { flex: none; }
-    .vs-tb-actions [data-action="shortcuts"] { display: none; }
-    .vs-save-chip { padding: 3px 6px; }
-    .vs-project-button { max-width: 130px; padding: 4px 6px; font-size: 13px; }
-    .vs-project-button > .vs-icon:first-child { display: none; }
-    .vs-icon-button { width: 30px; min-height: 30px; }
-    .vs-format select { max-width: 92px; padding: 5px 4px; font-size: 12px; }
-    .vs-hide-library .vs-workspace { grid-template-rows: minmax(0, 1fr); }
-    .vs-center { grid-area: 1 / 1; }
-    .vs-library { grid-row: 2; border-right: 0; border-top: 1px solid var(--vs-border); }
-    .vs-tabs { padding: 4px 6px 0; }
-    .vs-tabs button { flex-direction: row; justify-content: center; padding: 5px 2px; }
+    .vs-app .vs-toolbar, .vs-app[data-mode="start"] .vs-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; padding: 0 8px 0 4px; }
+    .vs-app .vs-toolbar :is(.vs-workspaces, .vs-command, .vs-save-chip, .vs-jobs-button, .vs-project-poster) { display: none; }
+    .vs-app .vs-project-button { height: 40px; padding: 0 4px 0 8px; gap: 4px; }
+    .vs-app .vs-toolbar .vs-phone-back { display: flex; height: 40px; padding: 0 12px 0 4px; }
+    .vs-app .vs-toolbar .vs-back { height: 40px; }
+    .vs-app:not([data-mode="edit"]) .vs-toolbar .vs-menu-anchor:has(> .vs-project-button), .vs-app[data-mode="export"] .vs-toolbar .vs-export-button { display: none; }
+    .vs-tb-actions { gap: 0; }
+    .vs-app .vs-toolbar .vs-icon-button { width: 40px; height: 40px; }
+    .vs-app .vs-toolbar .vs-export-button { position: relative; height: 36px; margin-left: 4px; padding: 0 12px; }
+    .vs-app .vs-toolbar .vs-export-button::after { content: ""; position: absolute; inset: -3px 0; }
+    .vs-app .vs-toolbar .vs-popover { position: fixed; left: 8px; right: 8px; top: 52px; width: auto; max-width: none; }
+    .vs-workspace { flex-direction: column; }
+    .vs-app[data-mode="edit"] .vs-monitor-bar { display: none; }
+    .vs-transport { gap: 0; padding: 0 4px; border-bottom: 1px solid var(--vs-border); }
+    .vs-time-current { min-width: 64px; font-size: 17px; }
+    .vs-app .vs-transport .vs-time-button { height: 40px; }
+    .vs-app .vs-transport .vs-icon-button { width: 40px; height: 40px; }
+    .vs-app .vs-transport-right [data-action]:not([data-action="add-marker"], [data-action="loop"], [data-action="scopes"]) { display: none; }
+    .vs-timeline-panel { margin-bottom: var(--vs-bar-h); }
+    .vs-app .vs-split { display: none; }
+
+    .vs-phone-bar { position: absolute; z-index: 30; left: 0; right: 0; bottom: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: var(--vs-bar-h); border-top: 1px solid var(--vs-border); background: var(--vs-bar); }
+    .vs-app .vs-phone-bar button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; color: var(--vs-muted); font-size: var(--vs-fs-xs); line-height: 14px; --ring: -3px; }
+    .vs-app .vs-phone-bar button[aria-expanded="true"] { color: var(--vs-text); }
+    .vs-app .vs-phone-bar button[aria-expanded="true"] .vs-icon { color: var(--vs-accent-ink); }
+
+    .vs-library { position: absolute; z-index: 28; left: 0; right: 0; top: calc(var(--vs-top, var(--vs-header-h)) + var(--vs-shot-h)); bottom: var(--vs-bar-h); width: auto; border-top: 1px solid var(--vs-border); animation: vs-sheet .18s var(--vs-ease); }
+    @keyframes vs-sheet { from { transform: translateY(40px); opacity: 0; } }
+    .vs-app.vs-show-inspector .vs-inspector { z-index: 48; }
     .vs-tab-panel { padding: 8px; }
     .vs-media-panel { padding: 0; }
     .vs-media-tools, .vs-media-foot { display: none; }
@@ -31,7 +47,6 @@
     .vs-edit-tools button, .vs-timeline-tools button, .vs-timeline-zoom [data-action="zoom-fit"] { min-width: 28px; width: 28px; padding: 4px; }
     .vs-edit-tools .vs-tool-group button { padding: 3px 4px; }
     .vs-track-actions button { width: 22px; }
-    .vs-popover { position: fixed; left: 8px; right: 8px; top: 52px; width: auto; }
 }
 /* Phones: the media strip. The import buttons, the view switch and the folder actions share one row (labels end in an
    ellipsis before the row overflows); grid and list scroll vertically, never sideways. The list keeps the name, the
@@ -79,28 +94,15 @@
     }
 }
 @container vs-app (width <= 650px) and (height < 770px) {
-    .vs-tabs { padding-top: 0; }
-    .vs-tabs button { padding-block: 4px; }
     .vs-import { padding-block: 4px; }
     .vs-asset-grid:not([data-view="list"]) { grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 4px; }
     .vs-asset-grid .vs-asset-meta { display: none; }
 }
 @container vs-app (max-width: 420px) {
-    .vs-tb-edit [data-action="redo"] { display: none; }
-    .vs-project-button { max-width: 104px; }
     .vs-track-name { display: none; }
     .vs-track-label { gap: 3px; padding: 0 3px 0 6px; }
 }
 @container vs-app (max-width: 365px) {
     .vs-format select { max-width: 72px; }
-    .vs-save-chip { padding-inline: 3px; }
-    .vs-panel-switches .vs-icon-button { width: 26px; }
     .vs-edit-tools button, .vs-timeline-tools button, .vs-timeline-zoom [data-action="zoom-fit"] { min-width: 25px; width: 25px; }
-    .vs-toolbar { gap: 2px; padding-inline: 3px; }
-    .vs-project-button { gap: 2px; padding-inline: 2px; }
-}
-@container vs-app (max-width: 600px) {
-    .vs-toolbar { flex-wrap: wrap; row-gap: 6px; }
-    .vs-app .vs-mode-switch { order: 9; flex: 1 1 100%; }
-    .vs-app .vs-mode-switch button { flex: 1 1 0; }
 }

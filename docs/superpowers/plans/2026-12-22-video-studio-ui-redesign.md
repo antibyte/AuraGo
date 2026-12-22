@@ -465,6 +465,40 @@ It is `liveField`/`commitField` (`-stage`:78-108, 144-156) without the field nam
 - **Toast:** `showNotice(s, key, fallback, error, options)` with `options.action = { label, run }` and `options.kind` `info|ok|error`. The icon follows the kind: a refusal shows the info icon, not the check (`-core`:271). A toast with an action is not replaced by a plain one for 4 s; the plain one waits.
 - **Icons** (`-icons`): the mock's 20 px set replaces the drawings; `svg(name, size, cls)`, `transition(id, size)` and `names` stay; new `diamond(state, size)` with `none|animated|key`. Aliases keep old names: skipStart, skipEnd, stepBack, stepForward, scissors, copy, magnet, ripple, audio, text, sticker, sparkle, export, alert, film, eye, headphones, project, flag, transition. Redrawn on the 20 px grid: spinner, stopwatch, diamond, diamondFilled, sliders, ramp, lut, wheel, mask, key, blend, edit, save, panelLeft, panelRight. `edit` stays the pencil; the workspace icon is `wsEdit`.
 
+### 1.13 Changed in F2a
+
+The shell is built; where it differs from the text above, this list wins.
+
+**Lists and renders**
+- `P.refuse(s)` shows its reason as an information (`{ kind: 'info' }`), not as an error.
+- `P.whenFree(s, region, fn)`: the region may name a part, `'header:jobs'` or `'header:projects'`. Everything before the colon decides whether it waits, the whole name decides which waiting render it replaces.
+- `renderUI` calls `region.render(s)` through `whenFree(s, NAME, …)`. `NAME` is the key in `P.regions`, so the `data-region` of its container must have the same name.
+- `T().render` returns early while the timeline is not visible and sets `s.timelineStale`; entering Edit draws it.
+- `renderEmptyProject`, `openExport` and `openProjectManager` stay the names that R8 and R6 replace. Until `P.regions.exportForm.markup` exists, the export workspace opens the old dialog. Until R8 the start page is the card in `.vs-start`. An empty region host takes no room (`:empty`), so a slot appears as soon as its region has `markup`.
+
+**Frame**
+- No container of the frame may scroll by itself: `overflow: clip`, never `hidden`, because `focus()` and `scrollIntoView()` move a hidden box. Pinned in `ui/desktop_video_studio_shell_test.go`. A region that adds a full-size container does the same; only its list scrolls.
+- Containers for width queries: `vs-app`, `vs-library` (`.vs-panel`), `vs-center`, `vs-stage`, `vs-inspector`, `vs-looks`, `vs-plan`. Always name the container.
+- `.vd-window-content:has(> .vs-app)` has fixed grid tracks; without them every changed number laid out the whole editor.
+- `[data-layer]` has no z-index and makes no stacking context; menus 95, command search 96 and tooltips 99 lie above a dialog (90).
+- The rail is 62 px wide below 1352 px (mock: 60 px, "Übergänge" touched its edges); the panel beside it is 2 px narrower, so the sum stays 240 px at 1100 px. The library splitter starts at 178 px.
+- Edge tabs tell their state with `aria-expanded`. The timeline splitter keeps 24 px keys, the vertical ones have 16 px.
+- Below 1200 px: scope column of the colour workspace 236 px, export form 304 px, queue 292 px. 920 px and less: no scope column.
+
+**Header**
+- The right side holds one thing more than the mock: "send by e-mail" (`installEmailExports`), left of Export, visible only while there is an export to send. The grid is `minmax(0, 1fr) auto minmax(min-content, 1fr)`: the tabs stand in the exact middle down to 791 px and move aside below it, before anything could overlap.
+- Words and glyphs go step by step: command word at 1299 px, save word at 1239 px, key cap at 1040 px, tab glyphs at 980 px.
+- The command button uses the key `cmdSearch`, the tabs `cmdWsEdit` and `cmdWsColour` of F2b, the monitor tab `programMonitor`. Without F2b `palette` opens the key list.
+- The poster in the header shows the picture of the first clip until the stage has painted, then the real picture once for each saved state.
+- The project popover opens with the focus on its first action, not in the name field, so a key press cannot change the name.
+- The save chip says "changed elsewhere" while the question about a conflict is open.
+- A finished or failed task can be taken off the list in this window (`s.jobLocalStops`); the server keeps it.
+
+**Phones (650 px and less), until R9**
+- `slot('phone')` empty: a bar with library, inspector and commands. The library opens over the timeline (`s.libraryPhone`), the inspector is the drawer. Workspaces and saving are in the command search only. `P.openSheet`, once it exists, gets `'media'` and `'clip'`.
+- `--vs-head-w` stays 118 px in `desktop-app-video-studio-phone.css` until R4 draws the 44 px heads.
+- The transport keeps the order of 1.6: `/ total time` left of the jog. The mock shows the length at the far right; R2 decides.
+
 ---
 
 ## 2. Tasks
@@ -1015,7 +1049,7 @@ All of this is R3 except `volume`/fades on the clip and `expand` (R4) and the de
 | launcher:18-150 | card in `.vs-preview-stage.vs-no-project` | card in `.vs-start`; line 98 without `add-media` | R8 |
 | camera integration:72-92, 314-328 | play button, dialogs | play after the project opened; dialogs unchanged | R8 |
 | BT:155-190 | toggles, resize, no saves | unchanged | Z4 |
-| BT:166 | mat at least 720, panel at least 325 | `.vs-preview-stage` at least 720, mat at least 690, panel at least 325 | F2 |
+| BT:166 | mat at least 720, panel at least 325 | `.vs-preview-stage` at least 720, mat at least 690, panel at least 325 (done in F2a) | F2 |
 | BT:175 | `[data-tab="text"]` | unchanged | – |
 | BT:191-215 | no overflow; seven actions hit-testable | unchanged above 650; at 390: goto-time, play, fullscreen and five `[data-sheet]`; for actions with several nodes the visible one | Z4 |
 | BT:237-247 | library 248/224, label 180 | rail plus panel 240 at 1100 and 860; label 208 | Z4 |

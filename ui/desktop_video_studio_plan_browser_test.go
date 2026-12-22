@@ -175,8 +175,8 @@ func TestDesktopVideoStudioPlanBrowser(t *testing.T) {
 
 	page.MustElement(`[data-plan-mode="plan"]`).MustClick()
 	waitForJSBool(t, page, `()=>!!document.querySelector('[data-plan-create-form] [data-plan-idea]')`)
-	layout := page.MustEval(`()=>{const shown=s=>{const el=document.querySelector(s);return !!el&&el.getClientRects().length>0};return JSON.stringify({plan:document.querySelector('.vs-app').classList.contains('vs-plan-mode'),board:shown('[data-plan-board]'),stage:shown('.vs-preview-stage'),timeline:shown('.vs-timeline-panel'),library:shown('.vs-library'),pressed:document.querySelector('[data-plan-mode="plan"]').getAttribute('aria-pressed')})}`).Str()
-	if want := `{"plan":true,"board":true,"stage":false,"timeline":false,"library":true,"pressed":"true"}`; layout != want {
+	layout := page.MustEval(`()=>{const shown=s=>{const el=document.querySelector(s);return !!el&&el.getClientRects().length>0};return JSON.stringify({plan:document.querySelector('.vs-app').classList.contains('vs-plan-mode'),board:shown('[data-plan-board]'),stage:shown('.vs-preview-stage'),timeline:shown('.vs-timeline-panel'),library:shown('.vs-library'),pressed:document.querySelector('[data-plan-mode="plan"]').getAttribute('aria-selected')})}`).Str()
+	if want := `{"plan":true,"board":true,"stage":false,"timeline":false,"library":false,"pressed":"true"}`; layout != want {
 		t.Fatalf("plan mode layout: got %s, want %s", layout, want)
 	}
 

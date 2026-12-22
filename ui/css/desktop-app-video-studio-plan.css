@@ -1,20 +1,8 @@
 /* Video Studio: plan */
 .vs-app { --vs-plan-card: var(--vd-mat-card, var(--vs-surface)); }
 
-/* === Plan mode (storyboard) === */
-/* video-studio-plan.js and video-studio-plan-board.js. The Edit | Plan switch sits in the toolbar between the project
-   and the edit groups and shows only with an open project while status.plan.enabled. .vs-plan-mode on .vs-app hides
-   the monitor bar, the stage, the transport, the source monitor, the scopes, the timeline, the inspector and the edit
-   group (undo, redo, format act on the timeline); the storyboard fills the centre column and the library stays. At
-   600 px or less the switch takes its own toolbar row (the 390 px toolbar has no room left). */
-.vs-app .vs-mode-switch { flex: 0 0 auto; margin-top: 0; }
-.vs-app .vs-mode-switch button { min-height: 28px; white-space: nowrap; }
-.vs-plan-mode .vs-center > :not(.vs-plan), .vs-plan-mode > .vs-resize, .vs-plan-mode > .vs-timeline-panel,
-.vs-plan-mode .vs-inspector, .vs-plan-mode .vs-inspector-scrim, .vs-plan-mode .vs-inspector-toggle, .vs-plan-mode .vs-tb-edit { display: none !important; }
-.vs-plan-mode .vs-workspace { grid-template-columns: var(--vs-lib-w) minmax(0, 1fr); }
-.vs-plan-mode .vs-center { background: var(--vs-canvas); }
-.vs-plan-mode .vs-toast { top: auto; bottom: 64px; }
-.vs-plan { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+/* The plan workspace: video-studio-plan.js and video-studio-plan-board.js draw into .vs-plan, which fills the room below the header. */
+.vs-plan { flex-direction: column; container: vs-plan / inline-size; }
 .vs-plan-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px; }
 .vs-plan-inner { display: grid; gap: 12px; width: 100%; max-width: 860px; min-width: 0; margin: 0 auto; }
 .vs-plan-state { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 32px 16px; color: var(--vs-muted); }
@@ -69,16 +57,13 @@
 .vs-plan-voice audio { flex: 1 1 200px; min-width: 0; max-width: 100%; height: 32px; }
 .vs-plan-chip.is-over { color: color-mix(in srgb, var(--vs-danger) 78%, var(--vs-text)); }
 .vs-plan-head-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-@container vs-app (max-width: 650px) {
-    .vs-plan-mode .vs-workspace { grid-template-columns: minmax(0, 1fr); }
-}
-@container vs-center (max-width: 600px) {
+@container vs-plan (max-width: 600px) {
     .vs-plan-scroll { padding: 10px; }
     .vs-plan-empty { margin: 4px auto; padding: 14px; }
     .vs-plan-character { grid-template-columns: minmax(0, 1fr) auto; }
     .vs-plan-character textarea { grid-column: 1 / -1; grid-row: 2; }
 }
-@container vs-center (max-width: 420px) {
+@container vs-plan (max-width: 420px) {
     .vs-plan-grid { grid-template-columns: minmax(0, 1fr); }
 }
 .vs-plan-bar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }

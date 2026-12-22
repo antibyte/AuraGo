@@ -8,7 +8,7 @@
 
     // The timeline panel; the layout (video-studio-layout.js) wraps it.
     function timelineMarkup() {
-        return `<div data-timeline></div>`;
+        return `<div class="vs-timeline-body" data-timeline></div>`;
     }
     function clipMedia(s, asset, clip, track, pxPerFrame, width) {
         if (clip.text || !asset.kind) return '';
@@ -49,6 +49,6 @@
         return `<span class="vs-filmstrip">${tiles}</span>`;
     }
 
-    (P.regions = P.regions || {}).timeline = { markup: timelineMarkup };
+    (P.regions = P.regions || {}).timeline = { ws: 'edit', markup: timelineMarkup };
     Object.assign(P, { clipMedia });
 })();
