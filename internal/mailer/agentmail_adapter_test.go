@@ -313,7 +313,7 @@ func TestAgentMailReplyUsesReviewedRecipientsAndAttachments(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	draft := Draft{ID: "draft-1", ReplyRemoteID: "original-1", InReplyTo: "<original@example.test>", To: []string{"to@example.test"}, CC: []string{"cc@example.test"}, BCC: []string{"bcc@example.test"}, Subject: "Re: topic", Text: "reply body", HTML: `<p>safe</p><script>bad()</script>`, Attachments: []Attachment{{Filename: "note.txt", ContentType: "text/plain", Data: []byte("attachment")}}}
+	draft := Draft{ID: "draft-1", ReplyRemoteID: "original-1", InReplyTo: "<original@example.test>", To: []string{"to@example.test"}, CC: []string{"cc@example.test"}, BCC: []string{"bcc@example.test"}, Subject: "Re: topic", Text: "reply body", KeepText: true, HTML: `<p>safe</p><script>bad()</script>`, Attachments: []Attachment{{Filename: "note.txt", ContentType: "text/plain", Data: []byte("attachment")}}}
 	result, err := adapter.Send(context.Background(), Outgoing{Draft: draft})
 	if err != nil || !result.Confirmed || result.RemoteID != "reply-1" || result.Message == nil || result.Message.ThreadID != "thread-1" {
 		t.Fatalf("AgentMail reply failed: result=%#v err=%v", result, err)

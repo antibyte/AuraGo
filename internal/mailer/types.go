@@ -139,15 +139,18 @@ type ThreadCounts struct {
 }
 
 type Draft struct {
-	ID            string       `json:"id"`
-	AccountID     string       `json:"account_id"`
-	Revision      int64        `json:"revision"`
-	To            []string     `json:"to"`
-	CC            []string     `json:"cc"`
-	BCC           []string     `json:"bcc"`
-	Subject       string       `json:"subject"`
-	Text          string       `json:"text"`
-	HTML          string       `json:"html"`
+	ID        string   `json:"id"`
+	AccountID string   `json:"account_id"`
+	Revision  int64    `json:"revision"`
+	To        []string `json:"to"`
+	CC        []string `json:"cc"`
+	BCC       []string `json:"bcc"`
+	Subject   string   `json:"subject"`
+	Text      string   `json:"text"`
+	HTML      string   `json:"html"`
+	// KeepText sends Text as the plain part beside HTML. Without it the plain
+	// part is derived from HTML, because Text holds the editor's markup.
+	KeepText      bool         `json:"keep_text,omitempty"`
 	InReplyTo     string       `json:"in_reply_to,omitempty"`
 	References    []string     `json:"references,omitempty"`
 	ReplyRemoteID string       `json:"reply_remote_id,omitempty"`
