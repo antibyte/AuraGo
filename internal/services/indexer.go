@@ -79,6 +79,8 @@ type FileIndexer struct {
 	kgSyncSem         chan struct{}
 	decisionMu        sync.RWMutex
 	decisions         IndexerDecisionService
+	// unavailableDirs holds the folders already reported as gone; guarded by mu.
+	unavailableDirs map[string]bool
 }
 
 // NewFileIndexer creates a new file indexer service.
@@ -297,10 +299,64 @@ func (fi *FileIndexer) IndexFile(ctx context.Context, directory config.IndexingD
 // ensureDirectories creates any missing configured directories.
 func (fi *FileIndexer) ensureDirectories() {
 	for _, dir := range fi.indexingDirectoriesSnapshot() {
+		// A missing folder with indexed files is most likely an unmounted drive.
+		// An empty stand-in would make the next scan delete that index.
+		if _, err := os.Stat(dir.Path); err != nil && fi.hasIndexedFiles(dir) {
+			continue
+		}
 		if err := os.MkdirAll(dir.Path, 0755); err != nil {
 			fi.logger.Warn("[Indexer] Failed to create directory", "dir", dir.Path, "error", err)
 		}
 	}
+}
+
+// hasIndexedFiles reports whether the index holds files of this folder. An
+// unreadable index counts as holding some, the answer that deletes nothing.
+func (fi *FileIndexer) hasIndexedFiles(dir config.IndexingDirectory) bool {
+	if fi.stm == nil {
+		return false
+	}
+	paths, err := fi.stm.ListIndexedFiles(getDirCollection(dir))
+	return err != nil || countPathsWithinDir(paths, dir.Path) > 0
+}
+
+func countPathsWithinDir(paths []string, dir string) int {
+	n := 0
+	for _, path := range paths {
+		if isPathWithinDir(path, dir) {
+			n++
+		}
+	}
+	return n
+}
+
+// checkIndexingDir returns the status error for a folder that cannot be scanned,
+// or "" when it can. It logs only when that state changes.
+func (fi *FileIndexer) checkIndexingDir(dir string) string {
+	_, problem := os.Stat(dir)
+
+	fi.mu.Lock()
+	wasUnavailable := fi.unavailableDirs[dir]
+	if problem == nil {
+		delete(fi.unavailableDirs, dir)
+	} else {
+		if fi.unavailableDirs == nil {
+			fi.unavailableDirs = make(map[string]bool)
+		}
+		fi.unavailableDirs[dir] = true
+	}
+	fi.mu.Unlock()
+
+	if problem == nil {
+		if wasUnavailable {
+			fi.logger.Info("[Indexer] Indexing folder is available again", "dir", dir)
+		}
+		return ""
+	}
+	if !wasUnavailable {
+		fi.logger.Warn("[Indexer] Indexing folder is unavailable, keeping its index", "dir", dir, "error", problem)
+	}
+	return fmt.Sprintf("indexing folder %s is unavailable (%v): its index is kept; removing the folder from the configuration deletes the index", dir, problem)
 }
 
 // scan walks all configured directories and indexes new/changed files.
@@ -342,7 +398,7 @@ func (fi *FileIndexer) scan(ctx context.Context) {
 			totalFiles += nTotal
 			scanErrors = append(scanErrors, errs...)
 		}
-		scanErrors = append(scanErrors, "Embedding pipeline unavailable; file indexing is disabled until an embedding provider is configured.")
+		scanErrors = append(scanErrors, "Embedding pipeline unavailable; file indexing is paused until the embedding provider works. Existing index entries are kept.")
 		duration := time.Since(start)
 
 		fi.mu.Lock()
@@ -403,8 +459,8 @@ func (fi *FileIndexer) countIndexableFiles(ctx context.Context, dir string) (int
 	if err := ctx.Err(); err != nil {
 		return 0, nil
 	}
-	if _, err := os.Stat(dir); os.IsNotExist(err) {
-		return 0, nil
+	if unavailable := fi.checkIndexingDir(dir); unavailable != "" {
+		return 0, []string{unavailable}
 	}
 
 	fi.cfgMu.RLock()
@@ -478,10 +534,9 @@ func (fi *FileIndexer) scanDirectory(ctx context.Context, dir, collection string
 	}
 	seenPaths := make(map[string]struct{})
 
-	if _, err := os.Stat(dir); os.IsNotExist(err) {
-		fi.logger.Debug("[Indexer] Directory does not exist, skipping", "dir", dir)
-		errors = append(errors, fi.cleanupDeletedTrackedFiles(dir, collection, trackedPaths, seenPaths, true)...)
-		return 0, 0, errors
+	// The kept files still count: the folder is not empty, only out of reach.
+	if unavailable := fi.checkIndexingDir(dir); unavailable != "" {
+		return countPathsWithinDir(trackedPaths, dir), 0, append(errors, unavailable)
 	}
 
 	err := filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
@@ -525,6 +580,10 @@ func (fi *FileIndexer) scanDirectory(ctx context.Context, dir, collection string
 		errors = append(errors, fmt.Sprintf("walk error %s: %v", dir, err))
 	}
 
+	// A folder that vanished during the walk makes its files look deleted.
+	if unavailable := fi.checkIndexingDir(dir); unavailable != "" {
+		return max(totalFiles, countPathsWithinDir(trackedPaths, dir)), indexedFiles, append(errors, unavailable)
+	}
 	errors = append(errors, fi.cleanupDeletedTrackedFiles(dir, collection, trackedPaths, seenPaths, true)...)
 	return totalFiles, indexedFiles, errors
 }
@@ -1079,6 +1138,10 @@ func (fi *FileIndexer) cleanupDeletedTrackedFiles(dir, collection string, tracke
 			} else if !os.IsNotExist(err) {
 				errors = append(errors, fmt.Sprintf("verify deleted file %s: %v", trackedPath, err))
 				continue
+			}
+			// The folder can also vanish while this cleanup runs.
+			if _, dirErr := os.Stat(dir); dirErr != nil {
+				break
 			}
 		}
 		if err := fi.removeTrackedFile(trackedPath, collection); err != nil {
