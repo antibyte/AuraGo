@@ -42,7 +42,7 @@
         panel.hidden = true;
         button.setAttribute('aria-haspopup', kind);
         button.setAttribute('aria-expanded', 'false');
-        const items = () => [...panel.querySelectorAll(kind === 'menu' ? 'button' : 'select,input,button')].filter(el => !el.disabled && el.getClientRects().length);
+        const items = () => [...panel.querySelectorAll(kind === 'menu' ? 'a[href],button' : 'select,input,button')].filter(el => !el.disabled && el.getClientRects().length);
         const isOpen = () => !panel.hidden;
         function place() {
             const app = panel.closest('.ss-app'), box = app.getBoundingClientRect(), from = button.getBoundingClientRect();

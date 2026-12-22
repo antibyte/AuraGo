@@ -11,45 +11,20 @@ audio/project core.
 
 ## Workspace Cockpit & Navigation
 
-- **Compact 2-bar header and transport.** Mode tabs (**Arrange**, **Sound design**,
-  **Perform**, **Mixer**, **Strudel**, **RB-338**, **Tracker**, **SID**, **Speech**) live directly in
-  the header alongside the dirty indicator, the **Library** drawer toggle, the **MIDI** popover toggle
-  (with activity LED) and file/export actions. The transport bar adds a global **Active track**
-  selector with direct M/S buttons, while **Strudel**, **RB-338**, **Tracker**, **SID** and **Speech**
-  hide the global arrangement transport so their own editors fill the workspace (`Alt+1`–`Alt+9`
-  switches modes, `Alt+L` toggles the library, `Esc` closes popovers/drawers).
-- **Arrange & Quick Sound Strip.** Compact tracks (`60 px`) show an inline **FX** count
-  pill jumping straight to **Sound design**. Melodic piano rolls offer **Scale only**
-  (hiding non-scale keys) alongside **Expand** / **Close** controls and an internal live
-  playhead. On wide screens (`≥ 1100 px`), **Quick sound** opens an optional right-side
-  inspector strip for fast tweakable track knobs while keeping the main timeline dominant.
-- **Sound Design & Signal Flow Designer.** A left **Tracks** rail switches and solos
-  instruments without leaving the cockpit; Voice Shaper, Sends and the 2×2 **Effect Chain**
-  grid stay visible above a pinned bottom **Octave + Audition** keyboard/drum dock. The
-  programmable synthesizer (**Design sound**) lays out a sticky action header, a 3-column
-  signal flow (tabbed **Oscillator / Sub & Noise / FM Ops** source deck, **Filter** curve,
-  and vertical **Envelope** faders) and collapsible **LFO / Pitch** modules.
-- **Perform & Mixer.** **Perform** shares key/scale controls above **Live Stage** (a
-  single-screen grid of 4×2 scenes, 4×2 chord pads, XY/macro controls, momentary Live FX
-  and take capture) and **Compose Studio** (master-detail generator navigator with
-  compatibility badges and a sticky clip/generate/preview dock). **Mixer** renders per-track
-  vertical fader/pan/send channel strips directly beside the docked **Master** panel;
-  outside **Mixer**, **Master** opens as a floating right overlay drawer.
-- **Strudel & RB-338.** **Strudel** adds a collapsible clickable **Reference** snippet
-  sidebar alongside the code screen. **RB-338** opens by default in **Focus View**
-  (sticky toolbar/transport/machine tabs, focused instrument pattern + controls, 4-channel
-  mixer strip below, Master and tabbed PCF/Delay/Dist/Comp effects) with a persisted toggle
-  to **Full Rack** (`aurago:synth-studio:rb338:1`).
-- **Tracker.** A ProTracker MOD editor (order list, pattern grid, sample list and inspector,
-  drawer with sample editor, ST sample browser and effect reference) and a multi-format module
-  player behind an **Editor | Player** switch; see "Tracker (Amiga modules)".
-- **SID Studio.** A GoatTracker 2 editor for the Commodore 64 SID chip (three voices, order lists,
-  instruments, wave/pulse/filter/speed tables, SID registers) and a SID player with 50 HVSC classics
-  behind an **Editor | Player** switch; see "SID Studio (Commodore 64)".
-- **Retro Speech.** Three emulated speech chips of the early 1980s (TI-99/4A, Votrax SC-01A,
-  SPO256-AL2) speak and sing English and German text: the **Speech** tab with presets, a syllable
-  strip, a test keyboard and four demo songs, and speech tracks whose note clips sing their
-  lyrics in Arrange; see "Retro Speech (speech chips)".
+The window is one instrument: a console on top, a rail on the left, the current view, and a status line.
+None of these moves when the view changes.
+
+- **Console.** Project name and project menu, save (its LED marks unsaved changes), undo and redo, transport,
+  one display (position, tempo, meter, key, loop, metronome, scope), output meter with clip lamp, master level,
+  library and MIDI. The devices put their own transport and display in the same place; see "Device console" below.
+- **Project menu.** New, open, save as, MIDI import, export (WAV, MIDI, stems), demo song, finish, guided tour.
+- **Rail.** Two groups: *Song* (Arrange, Sound, Perform, Mixer) and *Devices* (RB-338, Tracker, SID, Speech,
+  Strudel). `Alt+1` to `Alt+9` follow the older order Arrange, Sound, Perform, Mixer, Strudel, RB-338, Tracker,
+  SID, Speech, so stored habits keep working; each tooltip names its key.
+- **Status line.** Save state, active track with mute and solo, the keys that work in this view, and counts.
+- **Drawers.** The library (`Alt+L`) and the MIDI panel open over the view. `Esc` closes drawers and menus.
+
+The active view, the dock, the drawer state and the finish are remembered in this browser.
 
 ## Strudel live coding
 
@@ -376,7 +351,7 @@ switches to Arrange and starts it. With unsaved work, Synth Studio asks first.
 - Lullaby for a Lost Satellite (ballad, 72 BPM, English)
 - Three Chip Choir (a cappella, 96 BPM, English)
 
-The header **Demo song** button still loads "Neon Sketch".
+**Demo song** in the project menu loads "Neon Sketch".
 
 Maintenance:
 - `node scripts/build-speech-vendor.mjs --check` verifies `speech.wasm` and its manifest; `--verify`
@@ -441,73 +416,36 @@ demo-local, so the pattern library keeps its concise factory vocabulary.
 
 ## Modes and controls
 
-The transport stays visible above a mode bar with nine modes, drawn as tabs with an LED bar under the selected
-mode; only the active mode is shown:
+Only the active view is shown:
 
-- **Arrange** - the arrangement with tracks and clips. The note editor (piano roll
-  or percussion grid) appears under the arrangement only while a clip is selected.
-- **Sound design** - the sound panel of the selected track, including the
-  programmable synthesizer and the effect chain.
-- **Perform** - chord pads, scale assistance, arpeggiator, variations, scenes and
-  the momentary Live FX.
-- **Mixer** - the master strip with the effect inserts.
-- **Strudel** - the live-coding editor (see "Strudel live coding").
-- **RB-338** - the drum machine rack with two TB-303 voices, a TR-808 and a TR-909,
-  in Focus View by default.
-- **Tracker** - the ProTracker module editor and player (see "Tracker (Amiga modules)").
-- **SID** - the GoatTracker editor and the SID player (see "SID Studio (Commodore 64)").
-- **Speech** - the Retro Speech tab (see "Retro Speech (speech chips)").
+- **Arrange** - ruler tools, song overview, tracks and clips. Under it a dock with three tabs: the note editor
+  (piano roll with velocity lane, or percussion grid), the quick sound of the track, and its mixer channel. The
+  separator above the dock changes its height, also with the arrow keys.
+- **Sound** - track list and presets on the left, then the sound of the selected track with its effect rack and
+  a playable piano or drum pads. **Design sound** opens the programmable synthesizer.
+- **Perform** - the live stage (scenes, chord pads, XY pad, takes, Live FX, automation) and the composition
+  studio with its generators.
+- **Mixer** - one channel strip per track with sends and up to four effects, and the output section with
+  equaliser, compressor, reverb and echo.
+- **RB-338**, **Tracker**, **SID**, **Speech**, **Strudel** - the devices; each has its own section in this note.
 
-The sound library is a drawer that slides in from the side. It is closed by
-default; open and close it with the library button in the header. The active mode
-and the drawer state are remembered in this browser.
+**Dials and faders.** Native range inputs carry the value; `synth-studio-controls.js` draws a knob or a fader over
+them. Drag a knob up or down; hold Shift for fine steps. With keyboard focus the mouse wheel and the arrow keys
+change it. A double click resets the control where it has a default. A fader taken by its cap does not jump; a
+click beside the cap brings the cap there. Dragging a sound or level previews it at once and commits one undo
+step; `Escape` or a cancelled pointer restores the previous value. The synthesizer editor works on a draft in this
+browser: its controls change the preview and create no project undo step.
 
-Range sliders are drawn as knobs with a phosphor ring and a grooved cap, and the track
-volume as a horizontal fader.
-Drag a knob up or down to change it; hold Shift for fine steps. While a knob has
-keyboard focus the mouse wheel changes it and the arrow keys move it in steps.
-A double click triggers the row's Reset button where the row has one. Values are
-displayed and, as before, dragging a sound or volume control previews it
-immediately and commits one undo step; Escape or pointer cancellation restores the
-previous sound.
+**Take keys.** Stop, Use take and Discard are hidden until a take exists.
 
-Perform and Strudel use the graphite receiver front panel of the RTL-SDR app. Perform
-groups its controls into flat plates, each with an uppercase title and a coloured LED
-dot: scenes (eight raised keys whose LED and ring take the scene colour while active
-and blink amber while queued; empty slots as faint outlines), the XY pad with
-Tone/Reverb knobs, the take recorder, Live FX, the automation editor and the composer
-(harmony, chord pads, one plate per generator with its sliders drawn as knobs). Take
-buttons that do not apply (Stop, Use take, Discard) are hidden until a take exists.
-Strudel is a toolbar (Run / Update, Stop, a status light for idle, loading, playing and
-error, then Examples, Open, Download and the guide links) above a phosphor-teal code
-editor with a line gutter, a focus ring around the frame and no wrapping; the editor
-fills the mode area. All data-* hooks and behaviour are unchanged; the layout and the
-graphite skin are CSS in `desktop-app-synth-studio-modern.css`.
+**Templates and tour.** Electronic, Chill and Retro start paused; each is a sixteen-bar composition with its own
+instruments, groove, harmony and mix. The guided tour is in the project menu and can be left at any point.
 
-The envelope section of the sound designer uses four vertical faders (attack,
-decay, sustain, release) next to a small envelope shape. A vertical fader behaves
-like the other controls: drag or click the track, mouse wheel and arrow keys while
-it has focus, and a double click returns it to the patch default. The designer
-edits a browser-local draft, so a fader drag changes the draft and the preview but
-never creates a project undo step.
+**Library.** It separates selection, preview and insertion and searches all banks until a category is selected.
+Favourites and recent sounds are kept per browser.
 
-The sections of the sound design (oscillators, filter, envelope and so on) are
-collapsible. Sections that are not active for the selected sound start closed.
-Open and closed states are kept only while that editor stays open.
-
-The graphite look is fixed: it is the same under every desktop theme and in the light
-scheme, as in the RTL-SDR app.
-A guided tour in the footer walks through the main areas and can be skipped at any
-point. The workbench height can be changed with the keyboard-operable separator
-above the note editor. Electronic, Chill and Retro templates start paused; each is
-a distinct sixteen-bar composition with its own instruments, groove, harmony and mix.
-
-The library separates selection, preview and insertion and searches all banks
-until a category is selected. Search matches names and tags; the tag chips
-filter the list, and favourites plus a recent list are kept per browser. The
-note editor offers draw/select tools, rectangle
-selection, copy/paste, per-selected-note velocity and draggable bar-loop handles.
-Keyboard arrows move loop handles by one bar.
+**Note editor.** Draw and select tools, rectangle selection, copy and paste, velocity per selected note, and loop
+handles. The arrow keys move a focused loop handle by one bar.
 
 ## The programmable synthesizer
 
@@ -548,31 +486,24 @@ deliberately not editable through this surface.
 
 ## Colour and visual identity
 
-The app owns a spectrum of eight hues (`--ss-color-0` … `--ss-color-7`). Each hue
-is mixed with the graphite text colour of this skin, so the set stays legible on the
-fixed graphite surfaces. The spectrum is applied consistently rather than
-decoratively: track colours and the matching clip headers, the arrangement track
-names, the piano-roll spine, library category and tag chips, the eight scene and
-chord pads, the effect-insert markers and the master
-strip group headings each take one hue from it.
+**Finishes.** Graphite (default), walnut and silver change the material of the plates, keys, caps and displays.
+They are independent of the desktop theme and of its light or dark scheme. See "Finish" under "Surface modules".
 
-Piano-roll notes carry their own pitch hue, so a chord reads as a colour block and
-a percussion lane as a row of distinct colours. The arrangement itself keeps a neutral
-grid, so the clip colours stay the only saturated element on the timeline.
+**Rendered parts.** Knob caps, fader caps, screws and materials are pictures rendered for this app. Rings, scales,
+LEDs, needles and text are drawn live on top, so they stay sharp and follow the value.
 
-The app accent (`--ss-accent`) is the phosphor-teal signal colour of the playhead, focus
-rings and analyser; the Desktop accent stays reserved for the surrounding shell.
-The output meter and the analyser read the `--ss-meter` token, which this skin pins to
-the same phosphor teal. The email-export button is always an envelope glyph; its
-name stays on the tooltip and on the accessible label. On windows of at most 540
-pixels the header switches to its compact layout, where the file actions become
-small buttons, so no toolbar action is pushed out of reach.
+**Track colours.** The app owns eight hues (`--ss-color-0` to `--ss-color-7`) for tracks, their clips, scenes and
+chord pads, library categories and effect families. Piano-roll notes carry their pitch hue, so a chord reads as a
+block of colour. The timeline itself stays neutral.
 
-Mix changes preserve the audio clock. Structural edits are queued at the next
-bar, including requests inside the audio scheduler's look-ahead window. Reserved
-notes from an obsolete request are cancelled before that boundary. A queued
-notice remains until the change is audible. Stop discards pending changes.
-Live editing does not recreate AudioContext.
+**Signal colour.** `--ss-accent` marks the playhead, focus and what is switched on; `--ss-lcd` is the writing on glass.
+Both belong to the finish. The accent of the desktop stays with the surrounding shell. The output meter and the
+scope read `--ss-meter`.
+
+Mix changes preserve the audio clock. Structural edits are queued at the next bar, including requests inside the
+look-ahead window of the audio scheduler. Reserved notes from an obsolete request are cancelled before that
+boundary. A queued notice remains until the change is audible. Stop discards pending changes. Live editing does
+not recreate the AudioContext.
 
 ## MIDI keyboard and files
 
@@ -705,7 +636,7 @@ and width are neutralized while the project's plate/echo character and
 post-fader sends are preserved, so the stems can be mixed elsewhere. The shared
 output ceiling stays active and keeps a hot stem below full scale.
 
-The envelope button in the header sends the export by email instead of writing it
+The email entry of the project menu sends the export by email instead of writing it
 to disk: it attaches the WAV mixdown, the MIDI file and the `.aurasynth` project
 file. The stems are not part of the mail.
 
@@ -723,7 +654,7 @@ with optional LFO morphing; comb resonator adds pitched metallic/string
 resonance; and auto-filter sweeps a resonant low-pass filter logarithmically in
 octaves. Each insert exposes its own character parameters — mix, rate, depth,
 feedback, tone and type-specific values — instead of a single fixed sound.
-Insert slots can be reordered directly in the rack (↑ / ↓) or populated from
+Insert slots can be moved earlier or later in the rack, switched off and on, or filled from
 curated multi-FX chain presets as a single undo step. The chain runs after the
 track pan, so stereo effects work on a real stereo signal, and the reverb and
 delay sends leave the fader, so the track volume also controls its own tails.
@@ -737,7 +668,7 @@ tempo-synced resonant echo burst, and **Beat roll** captures and repeats a
 1/8-note slice in time. They follow the current tempo, are performance-only, and
 never enter the project, WAV mixdown or stem export.
 
-The Master button in the transport opens the master strip: output level, the
+The output meter in the console opens the master section, which the Mixer always shows: output level, the
 compressor with threshold, ratio, knee, attack and release, a three-band EQ, a
 brick-wall limiter, stereo width and the character of the shared plate and echo
 buses. The limiter is a transparent output ceiling at −0.3 dBFS: levels below its
@@ -745,24 +676,23 @@ knee pass unchanged, louder peaks ease onto the ceiling instead of clipping, and
 live playback and WAV export share the same constant. It sits after the stereo
 width matrix and the momentary Live FX, so neither can push the mix past full
 scale. The echo time follows the project tempo when a division is selected, so a
-one-eighth delay stays in time when the tempo changes. The analyser in the
-transport shows the master output and can be clicked (or toggled via keyboard)
+one-eighth delay stays in time when the tempo changes. The scope in the
+console shows the master output and can be clicked (or toggled via keyboard)
 to cycle between **Spectrum** (with peak hold), **Oscilloscope** (zero-crossing
 triggered waveform) and **Mirror** views; it is visual feedback only and musical
 timing does not depend on its refresh rate.
 
-In the master strip the output level is a large VFO-style tuning knob with a decibel read-out
-(20 x log10 of the gain, `-inf` at zero) and a 16 segment LED meter beside it
-(phosphor, amber, red over 48 dB). The meter reads the same analyser peak, runs only
-while the strip is open and never alters the audio. The EQ group shows the
-frequency response of the three bands, and the sound designer shows the response
-of the voice filter (type, cutoff, resonance) with a cutoff marker. The curves sit on
-scope screens and are pure SVG computed in `synth-studio-curves.js` from the same filter types,
-frequencies and cutoff mapping the audio engine uses, and repaint at most once per
-animation frame while an input moves. Per-section power switches are intentionally
-absent: the project and patch formats have no bypass flag for the inserts or the
-designer sections; the only real off state is the existing "Off" choice of the FM
-operators.
+The master level is one value with two controls: the knob in the console and the one in the
+master section, both with a decibel read-out (20 x log10 of the gain). The output meters read
+the realtime graph and never alter the audio. The EQ group shows the frequency response of the
+three bands, the compressor group its transfer curve and gain reduction, and the synthesizer the
+response of the voice filter with a cutoff marker. The curves are SVG computed in
+`synth-studio-curves.js` from the filter types, frequencies and cutoff mapping the audio engine
+uses. They repaint at most once per animation frame while an input moves.
+
+The project format has no bypass flag for effects. The power key of an effect therefore sets its
+mix to zero and keeps the previous mix in memory until the window closes; after that, switching it
+on restores the default mix.
 
 The sound engine gained a per-voice LFO that can target pitch, amplitude, the
 voice filter or the pulse width, continuous pulse-width modulation, selectable
