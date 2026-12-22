@@ -17,13 +17,14 @@ Own the Blender 5.2 generator of the Aura Drift model pack and its pure-Python k
   its node to `scripts/test-aura-drift-assets.mjs`, its tags to `kit/meta_*.py`, and its placement
   to `AD.SCATTER` or `AD.furnitureProps` so it is actually visible. A prop in `shared.glb` can only
   be reached through `AD.furnitureProps`: `AD.scatterProps` places into the biome's own kit.
-- Audio inputs: `audio/sources.json` (13 hash-pinned CC0 sources, 17 sfx group overrides)
-  and `audio/README.md`. The sound pack itself is `ui/3d/aura-drift/audio/` and is written only by
-  `scripts/build-aura-drift-audio.mjs --write --sources D:\tmp\agdrift-cc0` (downloads in one folder per source id,
-  never committed); its synthesis code is in `scripts/aura-drift-synth/`. Credits are in
-  `ui/3d/aura-drift/audio/LICENSE.txt`; engines, menu/results music and all other groups are own synthesis.
-  The eight race songs (`music/<biome>-song.ogg`) are YuE2 Studio generations (licence terms NOT verified, open item),
-  recorded in `audio/yue2-songs.json` and re-encoded from FLAC masters with `build-aura-drift-audio.mjs --songs <dir>`.
+- Audio inputs: `audio/sources.json` (8 hash-pinned CC0 sources, 9 sfx group overrides),
+  `audio/elevenlabs-masters.json` (every other sfx and engine file), `audio/elevenlabs-songs.json`
+  (menu, results and the eight race loops) and `audio/README.md`. The sound pack itself is
+  `ui/3d/aura-drift/audio/` and is written only by `scripts/build-aura-drift-audio.mjs`
+  (`--masters <dir>`, `--songs <dir>`, `--write --sources <dir>`; masters and downloads are never
+  committed). Credits are in `ui/3d/aura-drift/audio/LICENSE.txt`. No shipped file is synthesised
+  by the build; `scripts/aura-drift-synth/` only keeps the recipe names the CC0 overrides need
+  and the music arranger.
 - Check: `scripts/test-aura-drift-assets.mjs`.
 - Trackside mascots reuse nine reviewed Desktop pet GLBs. Three-clip motion
   subsets are built by `scripts/build-aura-drift-pets.mjs`, separately from the
