@@ -495,7 +495,13 @@
             if (AD.createPickups) f.pickups = AD.createPickups(T, stage, race, { gl: gl });
             f.ramps = add(fs.ramps, 'ramp', trk, 'solid');
             const bars = [];
-            for (const c of fs.crossings || []) bars.push(c);
+            /* The bars only warn the eye: where a boost pad already lies, they move to the next free piece of road. */
+            const lap = race.track && race.track.length, padNear = s => (fs.pads || []).some(p => { const d = Math.abs(p.s - s) % lap; return Math.min(d, lap - d) < 5.5 + (p.length || 0) / 2; });
+            for (const c of fs.crossings || []) {
+                let s = c.barsS;
+                for (let k = 1; k < 10 && padNear(s); k++) s = c.barsS + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 4;
+                bars.push({ s: s });
+            }
             f.bars = add(bars, 'rumble_bars', trk, 'flat');
             const byKind = {};
             for (const d of fs.destructibles || []) (byKind[d.kind] = byKind[d.kind] || []).push(d);
@@ -510,8 +516,12 @@
             };
             if (f.ramps) { fs.ramps.forEach((r, i) => { const pt = AD.pointAt(race.track, r.s); fit(tmp.m, f.ramps, r.x, r.y, r.psi, r.length, r.width, r.height, false, 0, pt.z, pt.slope); f.ramps.set(i, tmp.m); }); f.ramps.flush(); }
             if (f.bars) {
+                /* thermoplastic, not lacquer: a low sun would turn the whole band white */
+                const end = f.bars.dispose;
+                for (const p of f.bars.parts) { p.im.material = p.im.material.clone(); p.im.material.roughness = 0.95; p.im.material.envMapIntensity = 0.5; }
+                f.bars.dispose = () => { end(); for (const p of f.bars.parts) p.im.material.dispose(); };
                 bars.forEach((c, i) => {
-                    const p = AD.pointAt(race.track, c.barsS);
+                    const p = AD.pointAt(race.track, c.s);
                     fit(tmp.m, f.bars, p.x, p.y, Math.atan2(p.ty, p.tx), 8.3, Math.max(8, (p.halfWidth || 7) * 1.9), 0, true, 0.03, p.z, p.slope);
                     f.bars.set(i, tmp.m);
                 });

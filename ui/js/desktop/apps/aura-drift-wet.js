@@ -69,7 +69,7 @@
     const VERT_SET = 'vAwRd = aRd; vAwRn = aRn;\n';
     const DECL = `
 uniform sampler2D uAwTex;
-uniform float uAwWet, uAwRain, uAwTime, uAwFall, uAwPaint, uAwPeak;
+uniform float uAwWet, uAwRain, uAwTime, uAwFall, uAwPaint, uAwPeak, uAwRoom;
 uniform vec3 uAwAccent;
 uniform vec3 uAwLampP[${LAMPS}], uAwLampC[${LAMPS}];
 varying vec3 vAwRd; varying vec2 vAwRn;
@@ -232,7 +232,8 @@ material.clearcoat *= max(awPud, awWet * .12);
   /* road paint is retroreflective: it has to stay readable on a black night road */
   outgoingLight += diffuseColor.rgb * awPaint * uAwPaint;
   float peak = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b);
-  if (peak > uAwPeak) outgoingLight *= (uAwPeak + (peak - uAwPeak) * .2) / peak;
+  /* a low sun or moon on a wet road: the highlight rises to a ceiling instead of burning out */
+  if (peak > uAwPeak) outgoingLight *= (uAwPeak + uAwRoom * (1. - exp((uAwPeak - peak) * .2 / uAwRoom))) / peak;
 }
 #include <opaque_fragment>`;
     const ALPHA = `
@@ -271,7 +272,7 @@ material.clearcoat *= max(awPud, awWet * .12);
         const vecs = () => Array.from({ length: LAMPS }, () => new T.Vector3(0, -100, 0));
         const U = {
             uAwTex: { value: tex }, uAwWet: { value: 0 }, uAwRain: { value: 0 }, uAwTime: { value: 0 },
-            uAwFall: { value: 1 }, uAwPaint: { value: night ? 0.16 : 0 }, uAwPeak: { value: night ? 1.05 : 1.5 }, uAwAccent: { value: new T.Color(track.biome.accent).multiplyScalar(1.15) },
+            uAwFall: { value: 1 }, uAwPaint: { value: night ? 0.16 : 0 }, uAwPeak: { value: night ? 0.8 : 1.5 }, uAwRoom: { value: night ? 0.5 : 2.2 }, uAwAccent: { value: new T.Color(track.biome.accent).multiplyScalar(1.15) },
             uAwLampP: { value: vecs() }, uAwLampC: { value: vecs() }
         };
         const defs = (biome === 'desert' ? '#define AW_SAND\n' : '') + (biome === 'industry' ? '#define AW_OIL\n' : '') +

@@ -152,7 +152,7 @@
         c.fill();
     };
 
-    /* A 16:9 picture of a track. The photo is ui/3d/aura-drift/previews/<id>.webp (480x270); while it is
+    /* A 16:9 picture of a track. The photo is ui/3d/aura-drift/previews/<id>.webp (1280x720); while it is
        missing or still loading, the outline map fills the frame, and with the photo it shrinks to a small
        overlay in the corner. A missing file is remembered, so the menu asks for it only once. */
     const photoState = {};
