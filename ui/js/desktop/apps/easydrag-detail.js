@@ -381,7 +381,7 @@
         bag.listen(el, 'click', (event) => {
             const nav = event.target.closest('[data-ed-nav]');
             if (nav) { go(Number(nav.dataset.edNav)); return; }
-            if (event.target.closest('[data-ed-detail-back]') || event.target.closest('[data-ed-detail-close]')) { closeSelf(); return; }
+            if (event.target.closest('[data-ed-detail-close]')) { closeSelf(); return; }
             const size = event.target.closest('[data-ed-detail-size]');
             // the desktop closes context menus on a document click; the opening click must not reach it
             if (size) { event.stopPropagation(); ed.bus.emit('panel-size-menu', { kind: 'inspector', anchor: size }); return; }

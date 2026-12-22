@@ -411,9 +411,10 @@
 .ed-input {
     width: 100%; min-height: 32px; padding: 6px 10px;
     border: 1px solid var(--ed-field-border); border-radius: var(--ed-field-radius);
-    background: var(--ed-field); color: var(--ed-text); font: inherit; box-shadow: var(--ed-field-shadow);
+    background: var(--ed-field); color: var(--ed-text); font: inherit; font-weight: 400; box-shadow: var(--ed-field-shadow);
     transition: border-color var(--ed-fast) var(--ed-ease), box-shadow var(--ed-fast) var(--ed-ease);
 }
+.ed-input.ed-code { font-family: var(--ds-font-mono, ui-monospace, SFMono-Regular, Consolas, monospace); font-size: var(--ed-font-meta); }
 /* a select keeps a caret of its own: two triangles in the muted ink, no image */
 select.ed-input {
     appearance: none; -webkit-appearance: none; padding-right: 28px;
@@ -516,7 +517,7 @@ textarea.ed-input { resize: vertical; line-height: 1.45; }
 .ed-callout-action:focus-visible { outline: 2px solid var(--ed-focus); outline-offset: 2px; }
 
 .ed-check { display: flex; align-items: center; gap: 8px; margin-top: 10px; cursor: pointer; }
-.ed-check input { accent-color: var(--ed-accent); width: 16px; height: 16px; }
+.ed-check input { flex: none; accent-color: var(--ed-accent); width: 16px; height: 16px; margin: 0; }
 .ed-section-title { margin: 14px 0 6px; font-family: var(--ed-label-font); font-size: var(--ed-font-label); font-weight: 700; letter-spacing: var(--ed-label-tracking); text-transform: var(--ed-label-transform); color: var(--ed-label-color); }
 /* disclosure (kit): the head is a button, so Enter and Space work; the chevron is drawn with two borders */
 .ed-disclosure { margin-top: var(--ed-space-2); }
@@ -532,6 +533,9 @@ textarea.ed-input { resize: vertical; line-height: 1.45; }
 .ed-disclosure-count { flex: none; color: var(--ed-muted); font-size: var(--ed-font-meta); font-variant-numeric: tabular-nums; }
 .ed-disclosure-body { padding: var(--ed-space-1) var(--ed-space-2) var(--ed-space-2) calc(var(--ed-space-2) + 14px); }
 .ed-disclosure-body[hidden] { display: none; }
+/* in a dialog the chevrons stand on the text edge, the hover hangs into the padding, and the body starts under the title */
+.ed-modal--test .ed-disclosure > .ed-disclosure-head, .ed-modal-body > .ed-disclosure > .ed-disclosure-head { width: calc(100% + 16px); margin: 0 -8px; }
+.ed-modal--test .ed-disclosure > .ed-disclosure-body, .ed-modal-body > .ed-disclosure > .ed-disclosure-body { padding-left: 21px; padding-right: 0; }
 /* toolbar (kit) */
 .ed-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ed-space-2); }
 .ed-toolbar-item { min-height: 32px; }
@@ -1484,14 +1488,12 @@ button.ed-palette-cat-head:hover { background: linear-gradient(var(--ed-control-
     background: transparent; border: 0; box-shadow: none; transform: none;
 }
 .ed-detail-backdrop.is-open .ed-detail { transform: none; }
-.ed-detail-back { display: none; }
 .ed-editor.is-inspector > .ed-body > .ed-canvas { display: none; }
 .ed-editor.is-inspector > .ed-body > .ed-palette {
     position: absolute; top: 0; bottom: 0; left: var(--ed-rail-w); z-index: 6;
     width: min(300px, calc(100% - var(--ed-rail-w))); box-shadow: var(--ed-shadow-lg);
 }
 .ed-editor.is-inspector > .ed-body > .ed-detail-backdrop { flex: 1 1 auto; width: auto; max-width: none; }
-.ed-editor.is-inspector .ed-detail-back { display: inline-grid; width: 44px; height: 44px; }
 /* head: one calm row. Its buttons draw 32 px and take 44 px of height (the ::before), touch gets 44 x 44. */
 .ed-detail-head { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 6px 4px 16px; background: var(--ed-bar); }
 .ed-detail-tile { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--ed-radius); color: var(--ed-cat-ink); background: var(--ed-cat); }
@@ -2160,6 +2162,7 @@ button.ed-palette-cat-head:hover { background: linear-gradient(var(--ed-control-
 /* a phone's library takes what the rail leaves, but keeps a strip of canvas to drag onto */
 @container (max-width: 560px) {
     .ed-palette { width: min(300px, calc(100% - var(--ed-rail-w) - 40px)); }
+    .ed-palette-hint { display: none; } /* it speaks of dragging and of Ctrl+K; on a phone a tap adds the step */
     /* the run list is a sheet of its own there: no strip of the rail beside it */
     .ed-drawer { width: 100%; border-left: 0; }
 }
@@ -2254,7 +2257,7 @@ button.ed-palette-cat-head:hover { background: linear-gradient(var(--ed-control-
     .ed-detail-tile { display: none; }
     /* no tile to keep off: the name reaches into its own padding again and keeps its width */
     .ed-detail .ed-detail-head .ed-detail-title { margin-left: 0; }
-    .ed-app .ed-detail .ed-detail-head { gap: 4px; padding-left: 6px; padding-right: 2px; }
+    .ed-app .ed-detail .ed-detail-head { gap: 4px; padding-left: 16px; padding-right: 2px; }
     .ed-detail-label { width: calc(100% + 7px); margin-left: -7px; }
     .ed-detail-meta { padding-left: 0; }
     /* a phone: the inspector lies over the whole body, the rail included (the frame makes it inert) */
