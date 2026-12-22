@@ -501,7 +501,9 @@
             if (h !== lastHarmony) { lastHarmony = h; pads(); }
             host.querySelectorAll('[data-chord],[data-gen-degree]').forEach(e => e.disabled = options.blocked());
 
-            host.querySelector('[data-gen-track]').textContent = track?.name || '';
+            const label = host.querySelector('[data-gen-track]');
+            label.textContent = label.title = track?.name || '';
+            label.dataset.truncate = '';
             const colour = p.tracks.indexOf(track);
             host.querySelector('.ss-gen-target').style.setProperty('--ss-tint', 'var(--ss-color-' + (Math.max(0, colour) % 6) + ')');
             host.querySelector('.ss-gen-target').hidden = !track;

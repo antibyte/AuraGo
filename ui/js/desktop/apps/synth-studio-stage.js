@@ -391,6 +391,8 @@
                 pad.setAttribute('aria-pressed', String(state === 'active'));
                 const [, name, bars, status] = pad.children;
                 written(name, s?.name || tr('empty_slot'));
+                // a long name is cut after two lines; its tooltip has it in full
+                name.toggleAttribute('data-truncate', !!s);
                 written(bars, s ? (s.start / BAR + 1).toFixed(0) + '–' + Math.ceil(s.end / BAR) : '');
                 written(status, s ? tr(state) : '');
                 name.title = s?.name || '';
@@ -407,6 +409,8 @@
             written(q('[data-take-status]'), take ? tr('recording') : pendingTake ? tr(draftError ? 'save_error' : draftSaved ? 'take_ready' : 'saving') : tr('stopped'));
             showTake();
             written(q('[data-xy-track]'), t?.name || '');
+            q('[data-xy-track]')?.setAttribute('title', t?.name || '');
+            q('[data-xy-track]')?.setAttribute('data-truncate', '');
             const locked = !t || !editable();
             q('.ss-xy-empty').hidden = !locked || !!take;
             written(q('[data-xy-note]'), !t ? tr('select_track_hint') : options.readonly?.() ? tr('readonly') : '');
