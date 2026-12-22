@@ -20,7 +20,38 @@
     }
 
     const DESKTOP_APP_ASSETS = {
-        kaggle: { styles: appStyles('/css/desktop-app-kaggle.css'), scripts: ['/js/vendor/purify.min.js', '/js/desktop/apps/kaggle-notebook.js', '/js/desktop/apps/kaggle.js'] },
+        kaggle: {
+            styles: appStyles('/css/desktop-app-kaggle.css', '/css/desktop-app-kaggle-browse.css', '/css/desktop-app-kaggle-item.css', '/css/desktop-app-kaggle-work.css', '/css/desktop-app-kaggle-notebook.css'),
+            scripts: [
+                '/js/vendor/purify.min.js',
+                '/js/vendor/markdown-it.min.js',
+                '/js/desktop/apps/kaggle/covers.js',
+                '/js/desktop/apps/kaggle/kit.js',
+                '/js/desktop/apps/kaggle/kit-ui.js',
+                '/js/desktop/apps/kaggle/kit-hub.js',
+                '/js/desktop/apps/kaggle/jobs.js',
+                '/js/desktop/apps/kaggle/jobs-page.js',
+                '/js/desktop/apps/kaggle/cards.js',
+                '/js/desktop/apps/kaggle/home.js',
+                '/js/desktop/apps/kaggle/browse.js',
+                '/js/desktop/apps/kaggle/item-frame.js',
+                '/js/desktop/apps/kaggle/item.js',
+                '/js/desktop/apps/kaggle/talk.js',
+                '/js/desktop/apps/kaggle/submit.js',
+                '/js/desktop/apps/kaggle/benchmark.js',
+                '/js/desktop/apps/kaggle/competition.js',
+                '/js/desktop/apps/kaggle/transfers.js',
+                '/js/desktop/apps/kaggle/project-files.js',
+                '/js/desktop/apps/kaggle/projects.js',
+                '/js/desktop/apps/kaggle/console.js',
+                '/js/desktop/apps/kaggle/notebook-model.js',
+                '/js/desktop/apps/kaggle/notebook-output.js',
+                '/js/desktop/apps/kaggle/notebook-cell.js',
+                '/js/desktop/apps/kaggle/notebook-page.js',
+                '/js/desktop/apps/kaggle-notebook.js',
+                '/js/desktop/apps/kaggle.js'
+            ]
+        },
         qr: { styles: ['/css/desktop-qr.css'], scripts: ['/js/desktop/shared/qr-dialog.js'] },
         findit: {
             styles: appStyles('/css/desktop-app-findit.css'),
