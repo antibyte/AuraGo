@@ -115,7 +115,6 @@
 }
 .agdrift-menu > * { pointer-events: auto; }
 .agdrift-menu > .agdrift-rail { z-index: 1; }
-.agdrift-menu > .agdrift-stage { pointer-events: none; }
 @keyframes agdrift-slide {
     from { opacity: 0; transform: translateX(-36px); }
     to { opacity: 1; transform: none; }
@@ -866,6 +865,60 @@
     background:
         linear-gradient(0deg, #020812eb, transparent 28%),
         radial-gradient(ellipse at 45% 45%, transparent 51%, #03091091);
+}
+.agdrift-stage { isolation: isolate; }
+.agdrift-stage.has-photo { cursor: default; }
+.agdrift-stage.has-photo .agdrift-stage-hint { display: none; }
+/* the selected track as a big picture: it slides along slowly and hides the garage */
+.agdrift-stage-photo {
+    position: absolute;
+    inset: 0 0 0 -140px;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    background: #050a14;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+}
+.agdrift-stage-photo.is-on { opacity: 1; }
+.agdrift-stage-photo::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(90deg, #050a14e0, transparent 34%),
+        linear-gradient(0deg, #030812f2, #03081266 26%, transparent 48%),
+        linear-gradient(180deg, #0308128c, transparent 20%);
+}
+.agdrift-stage-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transform: scale(1.06);
+    transition: opacity 0.45s ease;
+    animation: agdrift-pan 16s ease-in-out infinite alternate;
+}
+.agdrift-stage-img.is-alt { animation-direction: alternate-reverse; }
+.agdrift-stage-img.is-in { opacity: 1; }
+@keyframes agdrift-pan {
+    from { transform: scale(1.04) translateX(-0.8%); }
+    to { transform: scale(1.13) translateX(1.6%); }
+}
+.agdrift-stage-map {
+    position: absolute;
+    z-index: 1;
+    top: clamp(16px, 4vh, 40px);
+    right: clamp(18px, 4vw, 56px);
+    width: clamp(170px, 24%, 290px);
+    height: auto;
+    aspect-ratio: 16 / 9;
+    padding: 6px;
+    background: rgba(4, 9, 18, 0.62);
+    border-bottom: 3px solid var(--acc);
+    clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
 }
 .agdrift-spot {
     pointer-events: none;

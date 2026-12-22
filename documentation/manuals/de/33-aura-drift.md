@@ -16,7 +16,9 @@ das Spiel auf eine flache 2D-Ansicht um. Das Fahrverhalten bleibt dabei gleich.
 Starte **Aura Drift** über das Startmenü in der Kategorie **Spiele**. Die Garage hat sechs
 Reiter: Karriere, Modus, Auto, Strecke, Setup und Tasten. Wähle Modus, Auto und Strecke und
 starte. Beim Wechsel der Strecke wird die empfohlene Rundenzahl gesetzt: zwei Runden. Die
-Tagesroute hat immer drei Runden.
+Tagesroute hat immer drei Runden. Im Reiter **Strecke** zeigt die Bühne ein großes Bild der
+gewählten Strecke mit ihrem Verlauf. In den anderen Reitern steht dort dein Auto: Ziehen dreht
+es, ein Klick lässt es hupen.
 
 ## Steuerung
 

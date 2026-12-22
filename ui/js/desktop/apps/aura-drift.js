@@ -121,7 +121,7 @@
         let running = false, hudBroken = false;
         let lastPose = null, aspect = 16 / 9, pausedGlAt = 0, inactive = false;
         let pendingResults = null, resultsShown = false, appliedQuality = settings.quality;
-        let flyin = null;              /* seconds of the fly-in over the grid, null outside it */
+        let flyin = null, padDown = null;   /* seconds of the fly-in over the grid, null outside it; tells a fresh pad button */
         let onStage = false;           /* the results page stands in the hall, not over the track */
         let fetching = false;          /* the loading bar follows the asset manifests */
         let tier = governor.tier;
@@ -398,6 +398,7 @@
             if (opts.intro && !reducedMotion) {
                 camera.script('intro');
                 flyin = 0;
+                padDown = AD.uiKit.padWatch();
             }
             if (flyin === null) ui.hide(); else ui.showFlyin(eventCard());
             paused = false;
@@ -743,7 +744,7 @@
             /* The countdown waits for the camera: the race does not step during the fly-in. */
             if (flyin !== null && !paused && !frozen) {
                 flyin += dt;
-                if (flyin >= FLYIN_SECONDS || AD.uiKit.padPressed()) skipFlyin();
+                if (flyin >= FLYIN_SECONDS || padDown()) skipFlyin();
             }
             const simDt = paused ? 0 : timeWarp.scale(dt);
             if (!paused && !frozen && flyin === null) {

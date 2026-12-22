@@ -43,7 +43,8 @@ the earlier top-down plan `plans/2026-11-04-aura-drift-racing-plan.md`, which is
 Open **Aura Drift** from the Desktop start menu (Games). The garage has six tabs: career, mode, car,
 track, setup and keys (with a scrollable Weapon Arsenal guide for all 27 gadgets). Career comes
 first (see Career below). Pick a mode, a car and a track, then start; drag the 3D garage showcase
-car to inspect it from any angle or click it to honk and wiggle. Selecting a track applies its
+car to inspect it from any angle or click it to honk and wiggle. While the track tab is open, the stage
+shows a large, slowly moving picture of the selected track with its map. Selecting a track applies its
 recommended lap count (two laps; every authored layout is about 3.1 to 3.8 km per lap); the Daily
 route always runs three laps. The track tab has a **Laps** selector (one
 to six) that is active in quick race only, because records are kept per track.
@@ -429,7 +430,11 @@ weather motion are removed by reduced motion.
 
 A race opens with a three-second swing: the camera starts high in front of the car and swings
 round into the chase seat. The swing begins only after the scene is ready (see **Rendering**),
-so the move does not stutter. It is skipped under reduced motion.
+so the move does not stutter. It is skipped under reduced motion. A key, a click or a freshly pressed
+gamepad button ends it early; a button that is already held (the throttle) does not.
+
+A rival that comes too close to the camera, or drives between the camera and your car, disappears for
+that moment so the view stays clear.
 
 ## Rendering
 

@@ -177,6 +177,37 @@
         return pic;
     };
 
+    /* The big picture of the selected track, over the garage while the track tab is open. show(null) fades it out. */
+    cards.createStagePhoto = function (host) {
+        const box = el('div', 'agdrift-stage-photo'), map = el('canvas', 'agdrift-stage-map');
+        box.setAttribute('aria-hidden', 'true');
+        box.appendChild(map);
+        host.prepend(box);
+        let shown = '', layer = null, turn = 0;
+        return {
+            get on() { return !!layer; },
+            show(track) {
+                const id = track && photoState[track.id] !== 'missing' && cards.previewURL(track.id) ? track.id : '';
+                if (id === shown) return;
+                shown = id;
+                const old = layer;
+                layer = null;
+                if (!id) { box.classList.remove('is-on'); if (old) setTimeout(() => old.remove(), 500); return; }
+                const img = el('img', 'agdrift-stage-img' + (turn++ % 2 ? ' is-alt' : ''));
+                img.alt = '';
+                img.draggable = false;
+                /* the old picture stays until the new one covers it */
+                img.addEventListener('load', () => { img.classList.add('is-in'); if (old) setTimeout(() => old.remove(), 500); });
+                img.addEventListener('error', () => { photoState[id] = 'missing'; img.remove(); if (old) old.remove(); if (shown === id) { shown = ''; layer = null; box.classList.remove('is-on'); } });
+                img.src = cards.previewURL(id);
+                layer = img;
+                box.insertBefore(img, map);
+                try { cards.drawMap(map, track, (AD.BIOMES && AD.BIOMES[track.biome]) || { road: '#30343a', accent: '#9fd3ff' }); } catch (_) { /* a missing 2D context leaves the picture alone */ }
+                box.classList.add('is-on');
+            }
+        };
+    };
+
     cards.trackCard = function (track, ctx) {
         const biome = (AD.BIOMES && AD.BIOMES[track.biome]) || { road: '#30343a', accent: '#9fd3ff', ground: '#243b2b' };
         const b = el('button', 'agdrift-card agdrift-track-card');

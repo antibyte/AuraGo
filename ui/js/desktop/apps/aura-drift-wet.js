@@ -92,7 +92,7 @@ vec2 awRings(vec2 p, float t, float salt){
   vec4 n1 = texture2D(uAwTex, w / 31.), n2 = texture2D(uAwTex, w / 7.3 + .37);
   float grain = texture2D(uAwTex, w / 2.3 + .71).b;
   awGrain = grain;
-  float rut = exp(-pow((across - .46) / .085, 2.));
+  float rutD = (across - .46) / .085, rut = exp(-rutD * rutD);
   float edge = smoothstep(.66, .97, across);
   awPaint = smoothstep(.16, .34, agLum(diffuseColor.rgb));
   /* dry asphalt: aggregate, worn lanes, repair patches, cracks */

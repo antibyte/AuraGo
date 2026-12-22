@@ -183,7 +183,7 @@
                             vec2 q = p * .42;
                             vec2 f = abs(fract(q) - .5) / max(fwidth(q), vec2(.0001));
                             float line = 1. - smoothstep(.1, 1.3, min(f.x, f.y));
-                            float fres = mix(.06, .55, pow(1. + d.y, 4.));
+                            float fres = mix(.06, .55, pow(max(0., 1. + d.y), 4.));
                             col = wall(u, -h * .92, 4.) * fres;
                             col += vec3(.006, .011, .02) + vec3(.01, .017, .029) * line * exp(-length(p) * .09);
                             float r = length(p);

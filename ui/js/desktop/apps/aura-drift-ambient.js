@@ -3,7 +3,8 @@
  * searchlights. (Cloud shadows and the gust waves live in aura-drift-sky.js, AD.atmos.)
  *
  * AD.createAmbient(T, scene, track, look, gl) -> { update(dt, camera, time), stats(), dispose() }
- *   gl() returns the current quality object: nothing on low, a thinned set on medium.
+ *   gl() returns the current quality object: nothing on low, a thinned set on medium. Everything is
+ *   built once with the full amount; a tier change only sets how much of it is drawn.
  *   time is the race renderer's clock in seconds; 0 means reduced motion (the movers are hidden and
  *   the rest stands still).
  * Everything is placed once from the track seed, stays clear of the road (tumbleweeds far out, so
@@ -242,7 +243,8 @@
         root.name = 'ambient';
         scene.add(root);
         const uTime = { value: 0 }, uPx = { value: 450 };
-        let owned = [], movers = [], tier = -1, items = 0;
+        const MID = 0.4;               /* the share of each layer that medium draws */
+        let owned = [], layers = [], tier = -1, items = 0, draws = 0;
         const own = o => { owned.push(o); return o; };
         const tierOf = q => (!q || !q.casters ? 0 : (q.casters >= 2 ? 2 : 1));
 
@@ -251,11 +253,22 @@
             const u = fog ? Object.assign(T.UniformsUtils.clone(T.UniformsLib.fog), uniforms) : uniforms;
             return own(new T.ShaderMaterial(Object.assign({ uniforms: u, vertexShader: vs, fragmentShader: fs }, extra || {}, { fog: fog })));
         }
-        function mesh(obj, order, moving) {
+        /* A layer is one draw of `full` items. Medium draws the first `mid` of them (null: none of the layer);
+           cut(n) sets how many are drawn. */
+        function mesh(obj, order, moving, full, mid, cut) {
             obj.frustumCulled = false; obj.matrixAutoUpdate = false; obj.renderOrder = order;
             root.add(obj);
-            if (moving) movers.push(obj);
+            layers.push({ obj: obj, moving: moving, full: full, mid: mid, cut: cut || (n => { obj.geometry.instanceCount = n; }), on: false });
             return obj;
+        }
+        /* Puts the items picked for medium first, so that a draw count alone selects them. */
+        function pickedFirst(data, size, pick) {
+            const out = new data.constructor(data.length), count = data.length / size;
+            let j = 0;
+            for (const want of [true, false]) {
+                for (let i = 0; i < count; i++) if (pick(i) === want) out.set(data.subarray(i * size, (i + 1) * size), size * j++);
+            }
+            return out;
         }
         /* A spot beside the road, clear of every stretch of the loop. */
         function spot(rnd, min, max, cell) {
@@ -283,41 +296,42 @@
             };
         }
 
-        function buildMotes(rnd, share, cell) {
-            const pos = [], data = [], col = [], c = new T.Color();
-            const add = (at, h, mode, size, speed, hex) => {
-                pos.push(at.x, at.y + h, at.z); data.push(mode, size, rnd() * 6.283, speed);
-                c.set(hex); col.push(c.r, c.g, c.b);
+        function buildMotes(rnd, cell) {
+            /* medium's share of every group goes into `head`, the rest behind it */
+            const head = { pos: [], data: [], col: [] }, tail = { pos: [], data: [], col: [] }, c = new T.Color();
+            const add = (to, at, h, mode, size, speed, hex) => {
+                to.pos.push(at.x, at.y + h, at.z); to.data.push(mode, size, rnd() * 6.283, speed);
+                c.set(hex); to.col.push(c.r, c.g, c.b);
             };
             for (const [mode, density, size, hex, min, max, h0, h1] of spec.motes) {
-                const n = Math.min(12000, Math.round(track.length / 100 * density * share));
+                const per = track.length / 100 * density, n = Math.min(12000, Math.round(per)), first = Math.min(12000, Math.round(per * MID));
                 for (let i = 0; i < n; i++) {
                     const at = spot(rnd, min, max, cell);
-                    if (at) add(at, h0 + (h1 - h0) * Math.pow(rnd(), 1.4), mode, size * (0.6 + 0.8 * rnd()), 0.7 + 0.6 * rnd(), hex);
+                    if (at) add(i < first ? head : tail, at, h0 + (h1 - h0) * Math.pow(rnd(), 1.4), mode, size * (0.6 + 0.8 * rnd()), 0.7 + 0.6 * rnd(), hex);
                 }
             }
             if (spec.lamps) {
                 /* riding lights and buoys out on the water */
                 const hues = ['#ff4a4a', '#47ff9a', '#ffd28a', '#ffd28a'];
-                for (let i = 0; i < Math.round(220 * share); i++) {
+                for (let i = 0; i < 220; i++) {
                     const at = spot(rnd, 45, 170, cell);
-                    if (at && at.y <= WATER_Y + 0.2) add(at, 0.9 + rnd() * 1.6, 1, 0.9, 0.35 + rnd() * 0.3, hues[i % 4]);
+                    if (at && at.y <= WATER_Y + 0.2) add(i < Math.round(220 * MID) ? head : tail, at, 0.9 + rnd() * 1.6, 1, 0.9, 0.35 + rnd() * 0.3, hues[i % 4]);
                 }
             }
+            const pos = head.pos.concat(tail.pos), data = head.data.concat(tail.data), col = head.col.concat(tail.col);
             if (!pos.length) return;
             const geo = own(new T.BufferGeometry());
             geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
             geo.setAttribute('aData', new T.Float32BufferAttribute(data, 4));
             geo.setAttribute('aColor', new T.Float32BufferAttribute(col, 3));
             const mat = material(MOTE_VS, MOTE_FS, { uTime: uTime, uPx: uPx }, { transparent: true, depthWrite: false, blending: T.AdditiveBlending });
-            sizedByTarget(mesh(new T.Points(geo, mat), 19, false));
-            items += pos.length / 3;
+            sizedByTarget(mesh(new T.Points(geo, mat), 19, false, pos.length / 3, head.pos.length / 3, n => geo.setDrawRange(0, n)));
         }
 
-        function buildBirds(rnd, share, cell) {
+        function buildBirds(rnd, cell) {
             if (!spec.birds) return;
             const [colour, span, flap, height] = spec.birds;
-            const flocks = share < 1 ? 3 : 5, each = share < 1 ? 7 : 12, n = flocks * each;
+            const flocks = 5, each = 12, n = flocks * each;
             const centre = new Float32Array(n * 3), bird = new Float32Array(n * 4);
             let i = 0;
             for (let f = 0; f < flocks; f++) {
@@ -333,34 +347,36 @@
             }
             const base = own(new T.BufferGeometry());
             base.setAttribute('position', new T.Float32BufferAttribute(BIRD_TRIS, 3));
-            const geo = instanced(base, n, [['aCentre', centre, 3], ['aBird', bird, 4]]);
+            /* medium: seven birds of each of three flocks */
+            const pick = k => k % each < 7 && [0, 2, 3].includes(Math.floor(k / each));
+            const geo = instanced(base, n, [['aCentre', pickedFirst(centre, 3, pick), 3], ['aBird', pickedFirst(bird, 4, pick), 4]]);
             const mat = material(BIRD_VS, BIRD_FS, { uTime: uTime, uFlap: { value: flap }, uSpan: { value: span }, uColor: { value: new T.Color(colour) } }, { side: T.DoubleSide });
-            mesh(new T.Mesh(geo, mat), 0, true);
-            items += n;
+            mesh(new T.Mesh(geo, mat), 0, true, n, 3 * 7);
         }
 
-        function buildDrift(rnd, share, cell) {
+        function buildDrift(rnd, cell) {
             if (!spec.drift || !AD.atmos) return;
             const [colour, alpha, density] = spec.drift;
-            const want = Math.round(track.length / 100 * density * share), at = new Float32Array(want * 4), size = new Float32Array(want * 2);
-            let n = 0;
+            const per = track.length / 100 * density, want = Math.round(per), first = Math.round(per * MID);
+            const at = new Float32Array(want * 4), size = new Float32Array(want * 2);
+            let n = 0, mid = 0;
             for (let i = 0; i < want; i++) {
                 const q = spot(rnd, 10, 46, cell);
                 if (!q) continue;
                 at.set([q.x, q.y - 0.1, q.z, rnd()], n * 4);
                 size.set([9 + rnd() * 14, 0.7 + rnd() * 1.3], n * 2);
                 n++;
+                if (i < first) mid = n;
             }
             const geo = instanced(own(new T.PlaneGeometry(1, 1)), n, [['aAt', at, 4], ['aSize', size, 2]]);
             const mat = material(DRIFT_VS, DRIFT_FS, { uTime: uTime, uAtNoise: { value: null }, uColor: { value: new T.Color(colour) }, uAlpha: { value: alpha } },
                 { transparent: true, depthWrite: false, side: T.DoubleSide });
             mat.uniforms.uAtNoise.value = AD.atmos.noise(T);
-            mesh(new T.Mesh(geo, mat), 13, true);
-            items += n;
+            mesh(new T.Mesh(geo, mat), 13, true, n, mid);
         }
 
-        function buildShafts(rnd, share, cell) {
-            if (!spec.shafts || !AD.atmos || share < 1) return;
+        function buildShafts(rnd, cell) {
+            if (!spec.shafts || !AD.atmos) return;
             const [colour, alpha, density] = spec.shafts;
             const want = Math.round(track.length / 100 * density), at = new Float32Array(want * 4), size = new Float32Array(want * 2);
             const sd = AD.sunDirection(look, AD.SUN_MIN_EL);
@@ -375,14 +391,13 @@
             const geo = instanced(own(new T.PlaneGeometry(1, 1)), n, [['aAt', at, 4], ['aSize', size, 2]]);
             const mat = material(SHAFT_VS, SHAFT_FS, { uTime: uTime, uSunDir: { value: new T.Vector3(sd[0], sd[1], sd[2]) }, uAtNoise: { value: AD.atmos.noise(T) }, uColor: { value: new T.Color(colour) }, uAlpha: { value: alpha } },
                 { fog: false, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
-            mesh(new T.Mesh(geo, mat), 14, false);
-            items += n;
+            mesh(new T.Mesh(geo, mat), 14, false, n, null);
         }
 
-        function buildSearch(rnd, share, cell) {
+        function buildSearch(rnd, cell) {
             if (!spec.search) return;
             const [colour, per, alpha] = spec.search;
-            const want = share < 1 ? per : per * 3, at = new Float32Array(want * 4);
+            const want = per * 3, at = new Float32Array(want * 4);
             let n = 0;
             for (let i = 0; i < want * 3 && n < want; i++) {
                 const q = spot(rnd, 120, 260, cell);
@@ -394,14 +409,13 @@
             const geo = instanced(base, n, [['aAt', at, 4]]);
             const mat = material(BEAM_VS, BEAM_FS, { uTime: uTime, uColor: { value: new T.Color(colour) }, uAlpha: { value: alpha } },
                 { fog: false, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
-            mesh(new T.Mesh(geo, mat), 14, false);
-            items += n;
+            mesh(new T.Mesh(geo, mat), 14, false, n, Math.min(n, per));
         }
 
         /* Drones: a dark body is invisible at night, so they are their position lights: red, green and a white strobe. */
-        function buildDrones(rnd, share) {
+        function buildDrones(rnd) {
             if (!spec.drones) return;
-            const n = Math.round(spec.drones * (share < 1 ? 0.5 : 1) * 2);
+            const n = spec.drones * 2;
             const centre = new Float32Array(n * 9), bird = new Float32Array(n * 12), part = new Float32Array(n * 3);
             for (let d = 0; d < n; d++) {
                 const p = AD.pointAt(track, track.length * ((d + rnd()) / n)), side = d % 2 ? 1 : -1, off = side * (p.halfWidth + 6 + rnd() * 30);
@@ -409,10 +423,14 @@
                 const b = [5 + rnd() * 12, rnd() * 6.283, 0, (rnd() < 0.5 ? -1 : 1) * (0.12 + rnd() * 0.2)];
                 for (let k = 0; k < 3; k++) { centre.set(c, (d * 3 + k) * 3); bird.set(b, (d * 3 + k) * 4); part[d * 3 + k] = k; }
             }
+            /* medium: two drones of every four, one on each side of the road, all the way round the loop */
+            const half = d => d % 4 === 0 || d % 4 === 3, pick = v => half(Math.floor(v / 3));
+            let mid = 0;
+            for (let d = 0; d < n; d++) if (half(d)) mid++;
             const geo = own(new T.BufferGeometry());
-            geo.setAttribute('position', new T.BufferAttribute(centre, 3));
-            geo.setAttribute('aBird', new T.BufferAttribute(bird, 4));
-            geo.setAttribute('aPart', new T.BufferAttribute(part, 1));
+            geo.setAttribute('position', new T.BufferAttribute(pickedFirst(centre, 3, pick), 3));
+            geo.setAttribute('aBird', new T.BufferAttribute(pickedFirst(bird, 4, pick), 4));
+            geo.setAttribute('aPart', new T.BufferAttribute(pickedFirst(part, 1, pick), 1));
             const vs = [
                 'uniform float uTime, uPx;', 'attribute vec4 aBird; attribute float aPart;', 'varying vec3 vColor;',
                 'void main() {',
@@ -429,13 +447,12 @@
             ].join('\n');
             const fs = 'varying vec3 vColor;\nvoid main() { float a = 1.0 - smoothstep(0.2, 1.0, length(gl_PointCoord * 2.0 - 1.0)); gl_FragColor = vec4(vColor, a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
             const mat = material(vs, fs, { uTime: uTime, uPx: uPx }, { fog: false, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
-            sizedByTarget(mesh(new T.Points(geo, mat), 19, true));
-            items += n;
+            sizedByTarget(mesh(new T.Points(geo, mat), 19, true, n, mid, k => geo.setDrawRange(0, k * 3)));
         }
 
-        function buildWeeds(rnd, share, cell) {
+        function buildWeeds(rnd, cell) {
             if (!spec.weeds) return;
-            const want = share < 1 ? 14 : 34, at = new Float32Array(want * 4), rise = new Float32Array(want);
+            const want = 34, at = new Float32Array(want * 4), rise = new Float32Array(want);
             let n = 0;
             for (let i = 0; i < want * 3 && n < want; i++) {
                 const q = spot(rnd, 48, 110, cell);
@@ -458,42 +475,47 @@
             base.setAttribute('position', new T.Float32BufferAttribute(verts, 3));
             const geo = instanced(base, n, [['aAt', at, 4], ['aRise', rise, 1]]);
             const mat = material(WEED_VS, WEED_FS, { uTime: uTime, uColor: { value: new T.Color('#8a6238') } }, { side: T.DoubleSide });
-            mesh(new T.Mesh(geo, mat), 0, true);
-            items += n;
+            mesh(new T.Mesh(geo, mat), 0, true, n, Math.min(n, 14));
         }
 
-        function clear() {
-            for (const c of root.children.slice()) root.remove(c);
-            for (const o of owned) o.dispose();
-            owned = []; movers = []; items = 0;
-        }
-        function build(next) {
-            clear();
-            tier = next;
-            if (!tier || !track || !track.length || !AD.pointAt) return;
-            const share = tier > 1 ? 1 : 0.4, cell = (gl() || {}).terrainCell || 8;
+        function build() {
+            if (!track || !track.length || !AD.pointAt) return;
+            const cell = (gl() || {}).terrainCell || 8;
             const rnd = AD.rng(AD.hashString(track.id + '/ambient/' + track.seed));
-            buildMotes(rnd, share, cell);
-            buildBirds(rnd, share, cell);
-            buildDrift(rnd, share, cell);
-            buildShafts(rnd, share, cell);
-            buildSearch(rnd, share, cell);
-            buildDrones(rnd, share);
-            buildWeeds(rnd, share, cell);
+            buildMotes(rnd, cell);
+            buildBirds(rnd, cell);
+            buildDrift(rnd, cell);
+            buildShafts(rnd, cell);
+            buildSearch(rnd, cell);
+            buildDrones(rnd);
+            buildWeeds(rnd, cell);
         }
-        build(tierOf(gl()));
+        function apply(next) {
+            tier = next; items = 0; draws = 0;
+            for (const l of layers) {
+                const n = tier > 1 ? l.full : (tier ? l.mid : null);
+                l.on = l.obj.visible = n !== null;
+                if (!l.on) continue;
+                l.cut(n);
+                items += n; draws++;
+            }
+        }
+        build();
+        apply(tierOf(gl()));
 
         return {
             update(dt, camera, time) {
                 const next = tierOf(gl());
-                if (next !== tier) build(next);
+                if (next !== tier) apply(next);
                 const still = !time;
                 uTime.value = still ? 0 : time;
-                for (let i = 0; i < movers.length; i++) movers[i].visible = !still;
+                for (let i = 0; i < layers.length; i++) if (layers[i].moving) layers[i].obj.visible = layers[i].on && !still;
             },
-            stats() { return { items: items, draws: root.children.length, tier: tier }; },
+            stats() { return { items: items, draws: draws, tier: tier }; },
             dispose() {
-                clear();
+                for (const c of root.children.slice()) root.remove(c);
+                for (const o of owned) o.dispose();
+                owned = []; layers = []; items = 0; draws = 0;
                 root.removeFromParent();
             }
         };

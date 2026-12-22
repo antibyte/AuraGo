@@ -284,7 +284,7 @@
         'uniform vec3 uColor; uniform float uA; uniform float uT; varying vec3 vN; varying vec3 vV; varying float vY;',
         'void main() {',
         '  float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));',
-        '  float rim = pow(f, 2.0);',
+        '  float rim = f * f;',
         '  float band = 0.5 + 0.5 * sin(vY * 11.0 - uT * 4.0);',
         '  gl_FragColor = vec4(uColor * (0.2 + 1.5 * rim + 0.35 * band), (0.1 + 0.75 * rim + 0.08 * band) * uA);',
         '#include <colorspace_fragment>',
@@ -823,10 +823,11 @@
             const shield = sm('shield', v.shield > 0, 14), ice = sm('ice', v.frozen > 0, 16);
             st.flash = Math.max(0, st.flash - dt * 3);
             const pulse = 0.5 + 0.5 * Math.sin(time * 18), heat = clamp(v.heat || 0, 0, 1);
+            const gone = sm('gone', idx > 0 && !!camPose && AD.carCamFade(camPose, v, r.cars[0].v, rig.size) < (st.gone > 0.5 ? 0.6 : 0.35), 16);
             const cloakAlpha = idx === 0 ? 0.42 : 0.15 + 0.1 * Math.sin(time * 11 + idx * 2);
             rig.look({
                 soot: soot,
-                alpha: (1 - cloak * (1 - cloakAlpha)) * (idx > 0 ? (camPose ? AD.carCamFade(camPose, v, r.cars[0].v) : 1) : AD.carCamInside(camPose, v, rig.size) ? 0 : 1),
+                alpha: (1 - cloak * (1 - cloakAlpha)) * (idx > 0 ? 1 - gone : AD.carCamInside(camPose, v, rig.size) ? 0 : 1),
                 glow: [heat * 0.55 + over * 0.03 + (v.frozen > 0 ? 0.02 : 0),
                     heat * 0.08 + (v.frozen > 0 ? 0.09 : 0) + cloak * 0.14,
                     (v.frozen > 0 ? 0.17 : 0) + cloak * 0.2]
@@ -887,7 +888,7 @@
                 root.add(blob);
             }
             return { actor: actor, rig: rig, blob: blob, template: rig.template, fx: null, launch: null,
-                st: { soot: 0, cloak: 0, over: 0, shield: 0, ice: 0, flash: 0, shrink: 0, squash: 0 } };
+                st: { gone: 0, soot: 0, cloak: 0, over: 0, shield: 0, ice: 0, flash: 0, shrink: 0, squash: 0 } };
         }
         function dropSlot(s) {
             if (!s) return;

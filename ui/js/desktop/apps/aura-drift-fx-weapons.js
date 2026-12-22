@@ -102,7 +102,7 @@
         'varying vec3 vW; varying vec3 vO; varying vec3 vB; varying vec2 vFx;', NOISE,
         'void main() {',
         '  vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); vec3 V = normalize(cameraPosition - vW);',
-        '  float ndv = abs(dot(N, V)); float fres = pow(1.0 - ndv, 1.8);',
+        '  float ndv = min(abs(dot(N, V)), 1.0); float fres = pow(1.0 - ndv, 1.8);',
         '  vec3 R = reflect(-V, N);',
         '  float spec = pow(max(dot(R, normalize(uSunDir)), 0.0), 34.0) + pow(max(dot(R, normalize(vec3(-0.5, 0.55, 0.45))), 0.0), 50.0);',
         /* Refraction look: the view through the facet picks up a shifted noise, so the core is uneven and deep. */
@@ -344,8 +344,10 @@
             /* In daylight and its haze a light beam hardly shows. */
             const day = clamp((U.uSunCol.value.r + U.uSunCol.value.g - 1.4) / 1.2, 0, 1), beam = 0.3 - 0.2 * day;
             balls[slot].visible = true; balls[slot].position.set(h.x, top, h.y); balls[slot].scale.setScalar(1.45 * Math.max(g, 0.01)); balls[slot].rotation.y = still ? 0 : time * 1.6;
-            for (let k = 0; k < beamsPer; k++) {
+            for (let k = 0; k < BEAMS; k++) {
                 const i = slot * BEAMS + k, t = still ? 0 : time;
+                /* all BEAMS instances are drawn: those above the tier's number (dropped mid-hazard) go dark */
+                if (k >= beamsPer) { coneCol.setXYZW(i, 0, 0, 0, 0); spotCol.setXYZW(i, 0, 0, 0, 0); continue; }
                 const ang = k / beamsPer * TAU + t * (k % 2 ? 0.55 : -0.4), d = 5 + (k % 3) * 2.6 + 1.6 * Math.sin(t * 1.3 + k * 2);
                 const gx = h.x + Math.cos(ang) * d, gz = h.y + Math.sin(ang) * d;
                 dir.set(gx - h.x, floor - top, gz - h.y);
@@ -449,7 +451,7 @@
                 'uniform float uA; varying vec3 vW; varying vec3 vO;', NOISE,
                 'void main() {',
                 '  vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); vec3 V = normalize(cameraPosition - vW);',
-                '  float fres = pow(1.0 - abs(dot(N, V)), 2.0);',
+                '  float fres = pow(1.0 - min(abs(dot(N, V)), 1.0), 2.0);',
                 '  float spec = pow(max(dot(reflect(-V, N), normalize(vec3(0.3, 0.8, 0.45))), 0.0), 30.0);',
                 '  float crack = 1.0 - smoothstep(0.0, 0.02, abs(vn(vec2(vO.x * 3.5 + vO.z * 2.0, vO.y * 4.0 - vO.z * 3.0)) - 0.5));',
                 '  vec3 col = mix(vec3(0.05, 0.25, 0.5), vec3(0.75, 0.94, 1.0), fres) + crack * 0.4 + spec * 1.6;',
@@ -462,6 +464,8 @@
 
     /* ---- overdrive: a hot fresnel rim around the body; the paint keeps its own colour ---- */
     let rimMat = null;
+    /* The material is shared, the strength belongs to the car: each of its rim meshes sets it for its own draw. */
+    function rimStrength() { rimMat.uniforms.uK.value = this.userData.k; rimMat.uniformsNeedUpdate = true; }
     AD.carRim = function (T, rig, strength, time) {
         const on = strength > 0.02 && !(rig.fade < 0.98) && !rig.ghost;
         if (!rig.rim) {
@@ -491,9 +495,10 @@
                 if (o.isMesh && !o.isInstancedMesh && m && !Array.isArray(m) && !m.transparent && m.colorWrite !== false && o.geometry.attributes.normal
                     && name !== 'glass' && name !== 'head_light' && name !== 'brake_light') meshes.push(o);
             });
-            rig.rim = meshes.map(mesh => { const r = new T.Mesh(mesh.geometry, rimMat); r.name = 'fx-rim'; r.renderOrder = 4; mesh.add(r); return r; });
+            rig.rim = meshes.map(mesh => { const r = new T.Mesh(mesh.geometry, rimMat); r.name = 'fx-rim'; r.renderOrder = 4; r.onBeforeRender = rimStrength; mesh.add(r); return r; });
         }
-        for (const r of rig.rim) { r.visible = on; r.castShadow = r.receiveShadow = false; }
-        if (on) { rimMat.uniforms.uK.value = Math.min(1, strength); rimMat.uniforms.uTime.value = time; }
+        const k = Math.min(1, strength);
+        for (const r of rig.rim) { r.visible = on; r.userData.k = k; r.castShadow = r.receiveShadow = false; }
+        if (on) rimMat.uniforms.uTime.value = time;
     };
 })();

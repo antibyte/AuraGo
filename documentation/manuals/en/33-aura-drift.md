@@ -12,7 +12,9 @@ to a flat 2D view. The driving is the same either way.
 
 Launch **Aura Drift** from the start menu under **Games**. The garage has six tabs: career,
 mode, car, track, setup and keys. Pick a mode, a car and a track, then start. Selecting a track
-sets its recommended lap count: two laps. The Daily route always has three.
+sets its recommended lap count: two laps. The Daily route always has three. On the **Track** tab
+the stage shows a large picture of the selected track with its map. On the other tabs it shows
+your car: drag to turn it, click to honk.
 
 ## Controls
 

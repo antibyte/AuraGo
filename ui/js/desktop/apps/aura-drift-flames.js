@@ -32,6 +32,7 @@
     ].join('\n');
     const DISC_FS = [
         'varying vec2 vQ; varying vec4 vCol; varying float vKind; varying float vSide;',
+        'float sq(float x) { return x * x; }',
         'void main() {',
         '  float r = length(vQ); float a; vec3 col = vCol.rgb;',
         '  if (vKind < 0.5) {',
@@ -41,11 +42,11 @@
         /* From the side a pointed diamond, end on a ring. */
         '    float dm = abs(vQ.x) * 1.25 + abs(vQ.y) * 1.9;',
         '    float dia = 1.0 - smoothstep(0.15, 1.0, dm);',
-        '    float ring = exp(-pow((r - 0.66) * 8.0, 2.0));',
+        '    float ring = exp(-sq((r - 0.66) * 8.0));',
         '    a = mix(ring * 0.8, dia, vSide);',
         '    col = mix(col, vec3(1.9, 1.95, 2.1), mix(0.2, dia * 0.65, vSide));',
         '  } else if (vKind < 2.5) {',
-        '    a = exp(-pow((r - 0.8) * 10.0, 2.0)) + 0.12 * (1.0 - smoothstep(0.0, 0.8, r));',
+        '    a = exp(-sq((r - 0.8) * 10.0)) + 0.12 * (1.0 - smoothstep(0.0, 0.8, r));',
         '    a *= 1.0 - smoothstep(0.92, 1.0, r);',
         '  } else {',
         '    float ray = exp(-abs(vQ.x) * 22.0) + exp(-abs(vQ.y) * 22.0);',

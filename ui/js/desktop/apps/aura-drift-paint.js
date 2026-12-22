@@ -106,7 +106,8 @@
         '  float up = smoothstep(0.05, 0.3, r.y);',
         '  vec3 hit = vAgP + r * ((5.0 - vAgP.y) / max(r.y, 0.12));',
         '  float x = hit.x + uAgTravel;',
-        '  float bar = exp(-pow((fract(x / 17.0) - 0.5) * 17.0 / 0.75, 2.0)) * (1.0 - smoothstep(3.0, 11.0, abs(hit.z)));',
+        '  float barD = (fract(x / 17.0) - 0.5) * 17.0 / 0.75;',
+        '  float bar = exp(-barD * barD) * (1.0 - smoothstep(3.0, 11.0, abs(hit.z)));',
         '  vec3 tint = mod(floor(x / 17.0), 2.0) < 0.5 ? uAgLampA : uAgLampB;',
         '  outgoingLight += tint * bar * up * (0.3 + 0.7 * pow(1.0 - agNV, 2.0)) * max(agMask, agGlass);',
         '  float leaf = smoothstep(0.42, 0.72, agNoise(vec2(x * 0.22, hit.z * 0.3)) * 0.7 + agNoise(vec2(x * 0.8, hit.z * 0.9)) * 0.3);',
@@ -273,7 +274,8 @@
     const shadows = new Map();
     /* Canvas texture (alpha) that covers 1.3 x the car length and 1.45 x its width, like the blob plane. */
     AD.carShadowTexture = function (T, rig) {
-        const known = shadows.get(rig.id);
+        /* a stand-in model has no wheel nodes: its shadow must not stay for the real one */
+        const key = rig.id + '/' + rig.wheels.length, known = shadows.get(key);
         if (known) return known;
         const W = 256, H = 128, c = document.createElement('canvas');
         c.width = W; c.height = H;
@@ -295,7 +297,7 @@
             soft(x, y, len * 0.6, H * 0.11, 4, 0.95);
         }
         const tex = new T.CanvasTexture(c);
-        shadows.set(rig.id, tex);
+        shadows.set(key, tex);
         return tex;
     };
 

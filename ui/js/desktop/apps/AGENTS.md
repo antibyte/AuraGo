@@ -4828,7 +4828,8 @@ buttons and menu popovers remain excluded from those gestures.
 - `aura-drift-flames.js` (`AD.createFlames`, fixed pools, one draw call each): exhaust shells, shock discs,
   road pools and, on high and ultra, tail-lamp trails while boosting. Called by `aura-drift-fx.js`.
 - `aura-drift-ambient.js` (`AD.createAmbient`, `gl()` quality): birds, motes, drones (metro), tumbleweeds,
-  light shafts, harbour and metro searchlights, placed once from the seed and animated on the GPU. Clouds
+  light shafts, harbour and metro searchlights, placed once from the seed and animated on the GPU. It is built
+  once with the full amount; a tier change only sets draw counts (a rebuild cost 250 ms mid-race). Clouds
   and gusts are not here: they are `AD.atmos` in `aura-drift-sky.js`. Ground light at night is in
   `aura-drift-terrain.js` (`LAND_GLOW`). Not in `AD.sceneReady` (no `ready` promise).
 - `aura-drift-heroes.js` (`AD.createHeroes`, `AD.heroBudget`, `AD.HERO_PACK`): eight textured hero props in
@@ -4879,6 +4880,9 @@ buttons and menu popovers remain excluded from those gestures.
   car right on screen in every mode. The 2D fallback rotates the world (`AD.screenRotation`).
   The earlier fault was a fixed north-up camera, not the physics. Guard:
   `scripts/test-aura-drift-camera.mjs` and `TestDesktopAuraDriftSteeringBrowser`.
+- A rival at the camera or between camera and player is taken away fully and quickly (`AD.carCamFade`, measured to
+  its body, with hysteresis in the actors). Do not leave a trace: even 4 % keeps its lamps and contact shade.
+- In GLSL never give `pow` a base that can be negative or rounds below zero: square by multiplying, clamp a dot first.
 - Control feel (Andi's play-test): short corrections must be restrained, while a held key may
   wind on the full wheel lock. `readInput` tracks uncurved `rawSteer` (`AD.digitalSteer`)
   separately from `AD.steerCurve` (progressive, `AD.STEER_LINEAR` = 0.60, odd/clamped, ±1 still
@@ -5218,6 +5222,8 @@ buttons and menu popovers remain excluded from those gestures.
 - In the garage, `aura-drift-render3d.js` owns the pit wall, its floor reflection and the
   turntable. Dispose both canvas textures with the showcase. Keep the orbit clear at every
   angle, including with the temporary vehicle rig. Check the menu and the wheel review poses.
+- While the track tab is open, the stage shows the selected track as a slowly panning picture with its map
+  (`cards.createStagePhoto`); dragging and the horn belong to the other tabs. Keep pointer events on the stage.
 - The race sky owns the horizon texture, projection and fog fade. Build it before the road.
   Mirrors and glossy road materials borrow those uniforms. Keep the distant conifer stands
   in the terrain tiles, clear of the entire loop, with roots on the rendered triangle.

@@ -48,14 +48,22 @@
             window.setTimeout(go, 80);
         });
     }
-    function padPressed() {
-        const pads = navigator.getGamepads ? navigator.getGamepads() : null;
-        if (!pads) return false;
-        for (const pad of pads) if (pad && pad.connected) for (const b of pad.buttons) if (b.pressed) return true;
-        return false;
+    /* A watcher that answers true when a pad button goes down. Buttons already held at its first call
+       do not count: a driver waits for the start with the throttle down. */
+    function padWatch() {
+        let held = null;
+        return () => {
+            const pads = (navigator.getGamepads && navigator.getGamepads()) || [], now = [];
+            for (const pad of pads) {
+                if (pad && pad.connected) pad.buttons.forEach((b, i) => { if (b.pressed) now.push(pad.index * 64 + i); });
+            }
+            const fresh = held !== null && now.some(key => !held.includes(key));
+            held = now;
+            return fresh;
+        };
     }
 
-    AD.uiKit = { el: el, button: button, humanize: humanize, tr: tr, painted: painted, padPressed: padPressed };
+    AD.uiKit = { el: el, button: button, humanize: humanize, tr: tr, painted: painted, padWatch: padWatch };
 
     const ALL_TABS = ['career', 'mode', 'car', 'track', 'settings', 'controls'];
     const CAMERAS = ['chase', 'high', 'drone', 'bumper'];
@@ -414,9 +422,10 @@
         spot.append(spotTitle, spotSub, spotBody);
         const stageHint = el('p', 'agdrift-stage-hint', L('aura_drift.garage.hint'));
         stage.append(spot, stageHint);
+        const stagePhoto = C.createStagePhoto ? C.createStagePhoto(stage) : null;
         let dragId = -1, dragLastX = 0, dragMoved = 0;
         stage.addEventListener('pointerdown', e => {
-            if (e.button !== 0) return;
+            if (e.button !== 0 || (stagePhoto && stagePhoto.on)) return;
             dragId = e.pointerId;
             dragLastX = e.clientX;
             dragMoved = 0;
@@ -520,6 +529,10 @@
             spotSub.textContent = sub;
             spotBody.textContent = body;
             spot.classList.toggle('is-empty', !head);
+            if (stagePhoto) {
+                stagePhoto.show(state.tab === 'track' ? trackOf() : null);
+                stage.classList.toggle('has-photo', stagePhoto.on);
+            }
         }
 
         function showTab(id) {

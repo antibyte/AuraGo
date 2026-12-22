@@ -442,7 +442,7 @@
     const BOX_F_EMIT = [
         '{',
         'vec3 V = normalize(cameraPosition - vWorld);',
-        'float nv = abs(dot(normal, normalize(vViewPosition)));',
+        'float nv = min(abs(dot(normal, normalize(vViewPosition))), 1.0);',
         'if (vKind < 0.5) {',
         /* the far wall of the glass cube, lit by the mark: a halo around the centre, deep towards the edges */
         '  vec3 oc = vCentre - cameraPosition; float along = dot(oc, -V); float miss = length(oc + V * along);',
@@ -587,7 +587,7 @@
     ].join('\n');
     const GIFT_F_EMIT = [
         '{',
-        'float nv = abs(dot(normal, normalize(vViewPosition)));',
+        'float nv = min(abs(dot(normal, normalize(vViewPosition))), 1.0);',
         /* a little own light so the present reads at night, a satin sheen and a gloss rim */
         'totalEmissiveRadiance = diffuseColor.rgb * (0.11 + 0.1 * clamp(vObj.y, 0.0, 1.0)) + vec3(1.0, 0.85, 0.7) * pow(1.0 - nv, 3.0) * 0.16;',
         'if (vKind > 0.5 && vKind < 1.5) totalEmissiveRadiance += diffuseColor.rgb * pow(0.5 + 0.5 * sin((vObj.x + vObj.y * 1.7 + vObj.z) * 7.0), 4.0) * 0.22;',
@@ -606,7 +606,7 @@
     const SHARD_F_ROUGH = 'if (vBit.z > 0.5) { metalnessFactor = 0.15; roughnessFactor = 0.4; }';
     const SHARD_F_EMIT = [
         '{',
-        'float nv = abs(dot(normal, normalize(vViewPosition)));',
+        'float nv = min(abs(dot(normal, normalize(vViewPosition))), 1.0);',
         'totalEmissiveRadiance = diffuseColor.rgb * (vBit.x + pow(1.0 - nv, 2.0) * 0.8 * vBit.y);',
         '}'
     ].join('\n');
@@ -687,7 +687,7 @@
         '  bed *= 1.0 + uDay * 1.2;',
         '  vec3 strip = mix(rim, main, 1.0 - smoothstep(0.45, 0.85, az)) * (0.55 + 0.42 * core) * wave * led;',
         /* glow of the strips inside the glass */
-        '  float halo = exp(-pow((f - 0.17) * 5.0, 2.0));',
+        '  float haloD = (f - 0.17) * 5.0, halo = exp(-haloD * haloD);',
         '  vec3 col = bed + main * halo * 0.13 * mask;',
         '  col = mix(col, strip * (1.05 + uDay * 0.1), body * mask);',
         /* side rails of small lamps running ahead */

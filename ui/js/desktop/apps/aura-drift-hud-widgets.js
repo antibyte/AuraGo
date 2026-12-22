@@ -511,6 +511,7 @@
     AD.createHudWeaponSlot = function (X, gfx, o) {
         const kit = AD.hudKit, c = X.c;
         const W = 252, H = 82, GS = 62;
+        const touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
         /* A soft light in the weapon's colour behind the icon. */
         function glow(col, cx, cy, strength) {
@@ -599,7 +600,8 @@
                 /* A new weapon jumps out of the slot. */
                 const size = GS * (1 + Math.sin(pop * Math.PI) * 0.3);
                 c.globalAlpha = frac >= 1 ? 1 : 0.55;
-                AD.drawWeaponGlyph(c, def.id, cx, cy, size, X.dpr * X.k);
+                /* The picture keeps its resting size while the slot pops: a new size would be a new picture every frame. */
+                AD.drawWeaponGlyph(c, def.id, cx, cy, size, X.dpr * X.k * GS / size);
                 c.globalAlpha = 1;
                 const tx = x + 100;
                 let name = gfx.label(o.weaponName(def.id), X.fs(22), '#ffffff', { caps: true, spacing: 0.8, sw: 3.5 });
@@ -614,7 +616,7 @@
                 } else if (car.fuel > 0) {
                     c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(tx, y + 51, 120, 7);
                     c.fillStyle = col; c.fillRect(tx, y + 51, 120 * clamp(car.fuel / 2.5, 0, 1), 7);
-                } else if (ready && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) && o.hints.weapons <= o.hintUntil) {
+                } else if (ready && !touch && o.hints.weapons <= o.hintUntil) {
                     gfx.plate(c, tx, y + 45, 74, 22, { skew: 6, edge: col, fill: 'rgba(255,255,255,0.1)' });
                     gfx.put(c, gfx.label('SPACE', X.fs(14), '#ffffff', { caps: true, spacing: 1.5, sw: 2, font: 't', italic: false, weight: 800 }), tx + 40, y + 61, 'center');
                 }
@@ -673,7 +675,7 @@
             if (comms.age < comms.life - 0.5) bob = Math.sin(comms.age * 9) * 1.4;
         }
         const d = ps * grow;
-        AD.drawPortrait(c, comms.driverId, x + (ps - d) / 2, y + (h - ps) / 2 + (ps - d) + bob, d, X.dpr * X.k, comms.mood);
+        AD.drawPortrait(c, comms.driverId, x + (ps - d) / 2, y + (h - ps) / 2 + (ps - d) + bob, d, X.dpr * X.k * ps / d, comms.mood);
         const tx = x + ps + 14;
         let ty = y + 26;
         if (comms.name) gfx.put(c, gfx.label(comms.name, X.fs2(13), comms.accent, { caps: true, spacing: 1.2, sw: 2.5 }), tx, ty, 'left');

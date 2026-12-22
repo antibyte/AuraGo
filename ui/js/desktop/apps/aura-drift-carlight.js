@@ -124,17 +124,22 @@
         return Math.abs(dx * c + dz * s) < size.l / 2 + 0.3 && Math.abs(dz * c - dx * s) < size.w / 2 + 0.2 && e[1] - (v.roadZ || 0) - v.z < size.h + 0.2;
     };
 
-    /* Opacity 0..1 of a rival for the camera: gone inside ~3 m, solid from 6.5 m, and faded while it sits between the camera and the player car. */
-    AD.carCamFade = function (pose, v, lead) {
+    /* Opacity 0..1 of a rival for the camera: gone inside ~3 m, solid from 6.5 m, and gone while it sits between the camera and the player car:
+       even a trace of it leaves its lamps, shade and reflections on the road. A truck reaches much further than its centre, so its size counts.
+       The actors turn it into a quick full fade: half-faded bodies keep their dark contact shades. */
+    AD.carCamFade = function (pose, v, lead, size) {
         const e = pose && pose.eye;
         if (!e || !lead) return 1;
         const ex = e[0], ey = e[1], ez = e[2], rx = v.x - ex, rz = v.y - ez, ry = (v.roadZ || 0) + 0.7 - ey;
-        const d = Math.hypot(rx, ry, rz), near = Math.min(1, Math.max(0, (d - 3.2) / 3.3));
+        const d = Math.hypot(rx, ry, rz), c = Math.cos(v.psi), s = Math.sin(v.psi);
+        const gap = Math.hypot(Math.max(0, Math.abs(rx * c + rz * s) - size.l / 2), Math.max(0, Math.abs(rz * c - rx * s) - size.w / 2),
+            Math.max(0, ey - (v.roadZ || 0) - v.z - size.h));
+        const near = Math.min(1, Math.max(0, Math.min((d - 3.2) / 3.3, (gap - 0.5) / 2.2)));
         const px = lead.x - ex, pz = lead.y - ez, pl2 = px * px + pz * pz;
         if (pl2 < 1) return near;
         const t = (rx * px + rz * pz) / pl2, side = Math.hypot(rx - px * t, rz - pz * t);
-        const between = t > 0 && t < 1.05 ? Math.min(1, Math.max(0, (side - 1.4) / 1.6)) : 1;
-        return Math.min(near, 0.12 + 0.88 * between);
+        const between = t > 0 && t < 1.05 ? Math.min(1, Math.max(0, (side - size.w / 2 - 0.4) / 1.6)) : 1;
+        return Math.min(near, between);
     };
 
     AD.carExhaustPoints = function (T, s) {
