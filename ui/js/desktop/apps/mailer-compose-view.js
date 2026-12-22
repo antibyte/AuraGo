@@ -543,8 +543,11 @@
         const nodes = parsedNodes(inst, signatureText(signature));
         const blank = state.schema.nodes.paragraph.create();
         const empty = !state.doc.textContent.trim() && state.doc.childCount <= 1;
+        // An answer keeps one blank line above the quote: the empty lines it was opened with give way.
+        let opening = 0;
+        for (let at = 0; at < state.doc.childCount && state.doc.child(at).type.name === 'paragraph' && !state.doc.child(at).content.size; at++) opening += state.doc.child(at).nodeSize;
         const tr = empty ? state.tr.replaceWith(0, state.doc.content.size, [blank, blank, ...nodes])
-            : reply ? state.tr.insert(0, [blank, blank, ...nodes, blank]) : state.tr.insert(state.doc.content.size, [blank, ...nodes]);
+            : reply ? state.tr.replaceWith(0, opening, [blank, blank, ...nodes, blank]) : state.tr.insert(state.doc.content.size, [blank, ...nodes]);
         tr.setSelection(inst.editorLib.TextSelection.create(tr.doc, 1)).setMeta('addToHistory', false);
         inst.silent = true;
         view.dispatch(tr);

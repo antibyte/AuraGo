@@ -367,7 +367,8 @@
     .vd-mailer-nudge, .vd-mailer-schedule-chip { margin-right: 12px; margin-left: 12px; }
     .vd-mailer-compose .vd-mailer-compose-subject textarea, .vd-mailer-compose .vd-mailer-compose-subject::after { padding: 16px 0 10px; font-size: 21px; }
 }
-.vd-mailer-compose.is-phone .vd-mailer-compose-foot { justify-content: space-between; }
+/* One row on every phone: eight 44 px targets need the full width. */
+.vd-mailer-compose.is-phone .vd-mailer-compose-foot { flex-wrap: nowrap; justify-content: space-between; gap: 0; padding-right: 0; padding-left: 0; }
 .vd-mailer-compose.is-phone :is(.vd-mailer-tool-gap, .vd-mailer-foot-space) { display: none; }
 .vd-mailer-compose.is-phone .vd-mailer-send-split { margin: 0; }
 .vd-mailer-compose.is-phone [data-add-copy="bcc"] { display: none; }
