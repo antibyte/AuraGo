@@ -224,8 +224,7 @@
 
     function newestMissed(state) {
         return ((state.appState || {}).recent_calls || []).reduce((newest, call) => {
-            const missed = call.direction === 'inbound' && !call.answered_at && call.end_reason !== 'rejected';
-            return missed ? Math.max(newest, Date.parse(call.started_at) || 0) : newest;
+            return call && people().isOver(call) && people().callKind(call) === 'missed' ? Math.max(newest, Date.parse(call.started_at) || 0) : newest;
         }, 0);
     }
 
@@ -419,7 +418,10 @@
         const duration = () => people().duration(row.seconds);
         if (row.kind === 'missed') return ['miss', text('call_missed', 'Missed')];
         if (row.kind === 'declined') return ['in', text('call_declined', 'Declined')];
-        if (row.kind === 'unreached') return ['out', text('call_unreached', 'Not reached')];
+        if (row.kind === 'unreached') {
+            const busy = !!row.call && row.call.end_reason === 'busy';
+            return ['out', busy ? text('fail_busy', 'Busy') : text('call_unreached', 'Not reached')];
+        }
         if (row.kind === 'in') return ['in', `${text('incoming', 'Incoming')} · ${duration()}`];
         return ['out', `${text('outgoing', 'Outgoing')} · ${duration()}`];
     }

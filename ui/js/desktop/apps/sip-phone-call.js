@@ -35,10 +35,10 @@
             ${view().padMarkup('sip-pad sip-cpad')}
             <div class="sip-audiopanel"></div>
             <div class="sip-grow"></div>
-            <div class="sip-observer"></div>
+            <div class="sip-observer" role="status"></div>
             <div class="sip-ctrls">
                 ${control('mute', 'mute', 'mic', text('mute_label', 'Mute'), ' aria-pressed="false"')}
-                ${control('keys', 'toggle-keypad', 'dots', text('keys_label', 'Keys'), ' aria-pressed="false" aria-expanded="false"')}
+                ${control('keys', 'toggle-keypad', 'dots', text('keys_label', 'Keys'), ' aria-expanded="false"')}
                 ${control('volbtn', 'toggle-volume', 'vol', text('volume_label', 'Volume'), ' aria-expanded="false"')}
                 ${control('audiobtn', 'toggle-audio', 'head', text('audio_label', 'Audio'), ' aria-expanded="false"')}
             </div>
@@ -149,7 +149,11 @@
         if (session.phase === 'failed') value = failureCopy(ui, session.result)[1];
         else if (session.phase === 'ended') value = session.result.outcome === 'ended' ? people().duration(session.result.seconds) : '';
         else if (session.phase === 'active' && call && call.answered_at) value = people().clock(Math.max(0, Math.floor((Date.now() - Date.parse(call.answered_at)) / 1000)));
-        if (ui.el.pane.timer.textContent !== value) ui.el.pane.timer.textContent = value;
+        const timer = ui.el.pane.timer;
+        /* the reason of a failure is read out, the running clock is not */
+        const live = session.phase === 'failed' ? 'polite' : 'off';
+        if (timer.getAttribute('aria-live') !== live) timer.setAttribute('aria-live', live);
+        if (timer.textContent !== value) timer.textContent = value;
     }
 
     function renderPanel(ui) {
@@ -217,7 +221,6 @@
         pane.mute.disabled = observer;
         view().patch(pane.mute.querySelector('.sip-o'), icon(state.muted ? 'micoff' : 'mic'));
         pane.keys.disabled = observer;
-        pane.keys.setAttribute('aria-pressed', String(keypad));
         pane.keys.setAttribute('aria-expanded', String(keypad));
         pane.keys.setAttribute('aria-disabled', String(!talking));
         pane.keys.title = talking ? '' : text('keys_wait', 'Keys work once the call is answered');
@@ -226,13 +229,14 @@
         pane.volbtn.setAttribute('aria-expanded', String(audio && session.audio === 'volume'));
         pane.audiobtn.setAttribute('aria-expanded', String(audio && session.audio === 'audio'));
         view().patch(pane.digits, session.digits ? esc(session.digits.slice(-18)) : `<small>${esc(text('keys_hint', 'Keys send tones to the other side'))}</small>`);
-        pane.observer.textContent = routed
+        const note = routed
             ? text('managed_incoming', 'This call is handled by the configured SIP route.')
             : text('observer_note', 'This call is running in another tab. You can only hang up here.');
+        if (pane.observer.textContent !== note) pane.observer.textContent = note;
 
         const preparing = ui.pending === 'answer' || (phase === 'incoming' && state.phase === 'preparing');
         pane.accept.setAttribute('aria-busy', String(preparing));
-        pane.accept.setAttribute('aria-disabled', String(preparing));
+        pane.accept.setAttribute('aria-disabled', String(preparing || (!!call && call.state === 'ending')));
         pane.answer.style.display = routed ? 'none' : '';
         pane.hush.style.display = routed ? 'none' : '';
         pane.hush.setAttribute('aria-pressed', String(!!state.silenced));
@@ -358,6 +362,8 @@
         ui.el.head.inert = (covered && !wide) || sheet;
         ui.el.block.inert = covered || sheet;
         ui.el.pane.call.inert = !covered || sheet;
+        const held = document.activeElement;
+        if (held && ui.el.root.contains(held) && held.closest('[inert]')) focusOn((blocked && !covered && ui.el.block.querySelector('a,button')) || ui.el.root);
     }
 
     /* Focus only moves within a phone that already has it: nothing is pulled away from another app. */
@@ -394,6 +400,7 @@
             fontSize: end.width / scale * 0.3 + 'px', fontWeight: 500, transform: 'none'
         });
         inner.append(flyer);
+        ui.flyer = flyer;
         toNode.style.visibility = 'hidden';
         if (source) source.style.visibility = 'hidden';
         /* the corona arrives with the portrait, never ahead of it */
@@ -404,7 +411,7 @@
         const flight = flyer.animate([{ transform: `translate(${dx}px,${dy}px) scale(${ratio})` }, { transform: 'none' }], { duration: back ? 280 : 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
         const land = () => {
             flyer.remove();
-            toNode.style.visibility = '';
+            if (ui.flyer === flyer) toNode.style.visibility = '';
             if (source) source.style.visibility = '';
         };
         flight.finished.then(land, land);
@@ -707,6 +714,10 @@
     function paintMicTest(ui) {
         const test = ui.micTest;
         if (!test || !test.aura || !ui.sheet) return;
+        if (test.handle.running && !test.handle.running()) {
+            setMicTest(ui, false);
+            return;
+        }
         const theme = ui.theme();
         const level = Math.max(0, Math.min(1, Number(test.handle.level()) || 0));
         const shown = look().calmMotion() ? level * 0.6 : level;

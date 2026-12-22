@@ -141,7 +141,7 @@
 
     /* ---------- device tests ---------- */
 
-    /* resolves to { level(), stop() }: the chosen microphone, listened to but never sent anywhere */
+    /* resolves to { level(), running(), stop() }: the chosen microphone, listened to but never sent anywhere */
     function startSIPPhoneMicTest() {
         stopSIPPhoneMicTest();
         let audioLease;
@@ -164,6 +164,8 @@
                 }
                 return test.level;
             },
+            /* a call or a test in another phone ends this one */
+            running: () => !test.stopped,
             stop: () => stopSIPPhoneMicTest(test)
         };
         const leasing = audioLease.acquire('sip-phone', 'sip-phone:' + sipPhoneClientID()).then(lease => {
@@ -179,7 +181,7 @@
             if (test.stopped) return handle;
             let stream;
             try {
-                stream = await navigator.mediaDevices.getUserMedia(sipPhoneMicrophoneConstraints(sipPhonePreferences().input_device));
+                stream = await openSIPPhoneMicrophone(sipPhonePreferences().input_device);
             } catch (error) {
                 throw sipPhoneMicrophoneError(error);
             }

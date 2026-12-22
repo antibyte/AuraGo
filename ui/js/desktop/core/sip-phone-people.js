@@ -340,11 +340,17 @@
         return two(Math.floor(total / 60)) + ':' + two(total % 60);
     }
 
+    /* an unanswered incoming call that ended by a click here, not because the caller gave up */
+    const refusedHere = reason => reason === 'rejected' || reason === 'local_hangup';
+
+    /* a call that is still going on is not history yet */
+    const isOver = call => !!call.ended_at || !['ringing', 'connecting', 'active', 'ending'].includes(call.state);
+
     function callKind(call) {
         const inbound = call.direction === 'inbound';
         if (call.answered_at) return inbound ? 'in' : 'out';
         if (!inbound) return 'unreached';
-        return call.end_reason === 'rejected' ? 'declined' : 'missed';
+        return refusedHere(call.end_reason) ? 'declined' : 'missed';
     }
 
     function localised(language, format) {
@@ -375,8 +381,7 @@
         const queryDigits = DIALISH.test(query) ? query.replace(/\D/g, '') : '';
         const sorted = list(calls)
             .filter(call => call && typeof call === 'object')
-            /* a call that is still going on is not history yet */
-            .filter(call => call.ended_at || !['ringing', 'connecting', 'active', 'ending'].includes(call.state))
+            .filter(isOver)
             .map((call, index) => ({ call, index, at: time(call.started_at) }))
             .sort((a, b) => ((b.at || 0) - (a.at || 0)) || a.index - b.index);
         const groups = [];
@@ -419,6 +424,6 @@
 
     window.SipPhonePeople = {
         digits, sameNumber, build, byNumber, favorites, match, initials, firstName,
-        describe, remember, knownPeople, groupCalls, callSeconds, duration, clock
+        describe, remember, knownPeople, groupCalls, callKind, refusedHere, isOver, callSeconds, duration, clock
     };
 })();

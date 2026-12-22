@@ -167,18 +167,19 @@
 
     function mountPhoneGadget() {
         if (gadgetMounted) return Promise.resolve();
-        if (gadgetMountPromise) return gadgetMountPromise;
+        /* switched off and on again while the app still loads: the new layer gets the app that is under way */
         ensurePhoneGadgetLayer();
         applyPhoneGadgetSize();
         applyPhoneGadgetPosition();
         applyPhoneGadgetOnTop();
+        if (gadgetMountPromise) return gadgetMountPromise;
         const modules = window.AuraDesktopModules;
-        const host = gadgetLayer.querySelector('[data-sip-phone-gadget-host]');
-        if (!modules || typeof modules.loadAppScript !== 'function' || !host) return Promise.resolve();
+        if (!modules || typeof modules.loadAppScript !== 'function') return Promise.resolve();
         gadgetMountPromise = modules.loadAppScript('sip-phone')
             .then(() => {
                 if (!gadgetLayer || !gadgetLayer.isConnected || !phoneGadgetEnabled()) return;
-                if (!window.SipPhoneApp || typeof window.SipPhoneApp.render !== 'function') return;
+                const host = gadgetLayer.querySelector('[data-sip-phone-gadget-host]');
+                if (!host || !window.SipPhoneApp || typeof window.SipPhoneApp.render !== 'function') return;
                 window.SipPhoneApp.render(host, GADGET_WINDOW_ID, {
                     esc,
                     t,

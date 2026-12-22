@@ -209,7 +209,10 @@
             if (view.busy) return;
             view.busy = true;
             end.setAttribute('aria-busy', 'true');
-            sipPhoneChromeAction(() => window.SipPhoneRuntime.hangup()).then(() => {
+            const call = view.call;
+            const waiting = call && call.direction === 'inbound' && call.state === 'ringing'
+                && (sipPhoneShellState.appState || {}).inbound_route === 'manual';
+            sipPhoneChromeAction(() => (waiting ? window.SipPhoneRuntime.reject(call.id) : window.SipPhoneRuntime.hangup())).then(() => {
                 view.busy = false;
                 end.removeAttribute('aria-busy');
             });

@@ -30,6 +30,9 @@
         incomingNoticeCallID: '',
         informationalNoticeCallID: '',
         reconnectTimer: null,
+        reconnectTries: 0,
+        refreshTimer: null,
+        refreshTries: 0,
         durationTimer: null,
         ringTimer: null,
         ringMode: '',
@@ -51,6 +54,8 @@
         micTestLease: null,
         toneContext: null,
         toneTimer: null,
+        /* what the media preparation is waiting for; a teardown ends every wait at once */
+        mediaWaits: new Set(),
         listeners: new Set()
     };
 
@@ -203,7 +208,7 @@
         const reason = record.end_reason || '';
         const endedHere = sipPhoneShellState.userEndedCallID === previous.id;
         let outcome = 'ended';
-        if (!answeredAt && direction === 'inbound') outcome = reason === 'rejected' || endedHere ? 'declined' : 'missed';
+        if (!answeredAt && direction === 'inbound') outcome = window.SipPhonePeople.refusedHere(reason) || endedHere ? 'declined' : 'missed';
         else if (!answeredAt) outcome = endedHere || reason === 'local_hangup' ? 'cancelled' : 'failed';
         const seconds = answeredAt ? Math.max(0, Math.round((Date.parse(endedAt) - Date.parse(answeredAt)) / 1000) || 0) : 0;
         sipPhoneShellState.lastCall = {
@@ -284,12 +289,19 @@
         }
     }
 
+    /* 2, 4, 8, 16 and then every 30 seconds */
+    function sipPhoneBackoff(tries) {
+        return Math.min(30000, 2000 * 2 ** Math.min(tries, 4));
+    }
+
     async function refreshSIPPhoneState() {
         const sequence = ++sipPhoneShellState.refreshSeq;
         try {
             const appState = await sipPhoneRequest('/api/desktop/integrations/sip/app/state');
             if (sequence <= sipPhoneShellState.appliedSeq) return sipPhoneSnapshot();
             sipPhoneShellState.appliedSeq = sequence;
+            clearTimeout(sipPhoneShellState.refreshTimer);
+            sipPhoneShellState.refreshTries = 0;
             applySIPPhoneAppState(appState);
             syncSIPPhoneMicrophoneTrack();
             syncSIPPhoneTrace();
@@ -299,6 +311,9 @@
             sipPhoneShellState.appliedSeq = sequence;
             sipPhoneShellState.error = error.message || String(error);
             sipPhoneShellState.phase = 'unavailable';
+            /* a quiet line sends no event that would ask again */
+            clearTimeout(sipPhoneShellState.refreshTimer);
+            sipPhoneShellState.refreshTimer = setTimeout(refreshSIPPhoneState, sipPhoneBackoff(sipPhoneShellState.refreshTries++));
         }
         sipPhoneEmit();
         return sipPhoneSnapshot();
@@ -324,10 +339,12 @@
     }
 
     function connectSIPPhoneEvents() {
+        clearTimeout(sipPhoneShellState.reconnectTimer);
         if (sipPhoneShellState.eventSource) sipPhoneShellState.eventSource.close();
         const source = new EventSource('/api/desktop/integrations/sip/events', { withCredentials: true });
         sipPhoneShellState.eventSource = source;
         source.addEventListener('open', () => {
+            sipPhoneShellState.reconnectTries = 0;
             refreshSIPPhoneState();
         });
         source.addEventListener('sip', event => {
@@ -343,6 +360,10 @@
             if (sipPhoneShellState.eventSource !== source) return;
             sipPhoneShellState.phase = sipPhoneShellState.appState ? sipPhoneShellState.phase : 'reconnecting';
             sipPhoneEmit();
+            /* a broken connection the browser repairs itself, a refused one (2 = closed) it does not */
+            if (source.readyState !== 2) return;
+            clearTimeout(sipPhoneShellState.reconnectTimer);
+            sipPhoneShellState.reconnectTimer = setTimeout(connectSIPPhoneEvents, sipPhoneBackoff(sipPhoneShellState.reconnectTries++));
         });
     }
 
@@ -413,7 +434,7 @@
     }
 
     function sipPhoneMicrophoneError(error) {
-        if (error && ['NotAllowedError', 'NotFoundError', 'SecurityError'].includes(error.name)) {
+        if (error && ['NotAllowedError', 'NotFoundError', 'OverconstrainedError', 'SecurityError'].includes(error.name)) {
             return new Error(sipPhoneText('error_microphone', 'Microphone access was denied or no input device is available.'));
         }
         return error;
@@ -430,6 +451,32 @@
         const audio = { channelCount: 1, echoCancellation: true, noiseSuppression: true };
         if (deviceID) audio.deviceId = { exact: deviceID };
         return { audio, video: false };
+    }
+
+    /* a remembered microphone may be unplugged: then the default one takes over */
+    async function openSIPPhoneMicrophone(deviceID) {
+        try {
+            return await navigator.mediaDevices.getUserMedia(sipPhoneMicrophoneConstraints(deviceID));
+        } catch (error) {
+            if (!deviceID || !error || !['NotFoundError', 'OverconstrainedError'].includes(error.name)) throw error;
+            return navigator.mediaDevices.getUserMedia(sipPhoneMicrophoneConstraints(''));
+        }
+    }
+
+    /* Waits for something the user, the browser or the server takes time for. A teardown ends the wait at once, so an
+       open microphone question never holds the phone; whatever still arrives later goes to `late`. */
+    function sipPhoneWhileCurrent(promise, late) {
+        const waits = sipPhoneShellState.mediaWaits;
+        return new Promise((resolve, reject) => {
+            const give = () => reject(sipPhoneSupersededError());
+            waits.add(give);
+            promise.then(value => {
+                if (waits.delete(give)) resolve(value);
+                else if (late) late(value);
+            }, error => {
+                if (waits.delete(give)) reject(error);
+            });
+        });
     }
 
     /* the media preconditions; returns the shared audio lease */
@@ -471,7 +518,8 @@
         let pendingRemoteAudio = null;
         try {
             try {
-                pendingLocalStream = await navigator.mediaDevices.getUserMedia(sipPhoneMicrophoneConstraints(preferences.input_device));
+                pendingLocalStream = await sipPhoneWhileCurrent(openSIPPhoneMicrophone(preferences.input_device),
+                    stream => stream.getTracks().forEach(track => track.stop()));
             } catch (error) {
                 throw sipPhoneMicrophoneError(error);
             }
@@ -519,7 +567,7 @@
 
             const offer = await pendingPeerConnection.createOffer();
             await pendingPeerConnection.setLocalDescription(offer);
-            await waitForSIPPhoneICE(pendingPeerConnection);
+            await sipPhoneWhileCurrent(waitForSIPPhoneICE(pendingPeerConnection));
             ensureCurrent();
             const session = await sipPhoneRequest('/api/desktop/integrations/sip/browser-media/sessions', {
                 method: 'POST',
@@ -613,7 +661,17 @@
             outdateSIPPhoneRefreshes();
             if (attempt.cancelled) {
                 sipPhoneShellState.userEndedCallID = call.id;
-                await postSIPPhoneHangup(call.id);
+                try {
+                    await postSIPPhoneHangup(call.id);
+                } catch (error) {
+                    /* the call lives on: show it, so that it can be hung up again */
+                    sipPhoneShellState.userEndedCallID = '';
+                    forgetSIPPhoneLastCall();
+                    await refreshSIPPhoneState();
+                    sipPhoneShellState.error = error.message || String(error);
+                    sipPhoneEmit();
+                    return null;
+                }
                 await refreshSIPPhoneState();
                 return null;
             }
@@ -685,8 +743,8 @@
             openApp('sip-phone');
             await refreshSIPPhoneState();
         } catch (error) {
-            /* overtaken by a hang-up or the end of the call: there is nothing left to report */
-            if (error.superseded) {
+            /* overtaken by a hang-up, a rejection or the end of the call: there is nothing left to report */
+            if (error.superseded || sipPhoneShellState.userEndedCallID === id) {
                 await refreshSIPPhoneState();
                 return;
             }
@@ -708,9 +766,17 @@
         if (!id) return;
         return sipPhoneOnce('reject:' + id, async () => {
             const previous = sipPhoneShellState.userEndedCallID;
+            const answering = sipPhoneShellState.answeringCallID === id;
             sipPhoneShellState.userEndedCallID = id;
+            /* no microphone for a call that is not wanted any more */
+            if (answering) teardownSIPPhoneMedia(true);
             try {
-                await sipPhoneRequest('/api/desktop/integrations/sip/calls/' + encodeURIComponent(id) + '/reject', { method: 'POST' });
+                await sipPhoneRequest('/api/desktop/integrations/sip/calls/' + encodeURIComponent(id) + '/reject', { method: 'POST' })
+                    /* the answer was faster: the call that is up now is hung up */
+                    .catch(error => {
+                        if (!answering) throw error;
+                        return postSIPPhoneHangup(id);
+                    });
             } catch (error) {
                 sipPhoneShellState.userEndedCallID = previous;
                 throw error;
@@ -789,14 +855,17 @@
             const nextTrack = replacement.getAudioTracks()[0];
             if (!nextTrack) throw new Error(sipPhoneText('error_microphone', 'Microphone access was denied or no input device is available.'));
             nextTrack.enabled = false;
-            if (sipPhoneShellState.mediaGeneration !== generation) {
-                /* the call ended while the device opened */
+            /* the call ended while the device opened or took over: only the choice is kept */
+            const overtaken = () => {
+                if (sipPhoneShellState.mediaGeneration === generation) return false;
                 replacement.getTracks().forEach(track => track.stop());
                 saveSIPPhonePreferences({ input_device: id });
-                return;
-            }
+                return true;
+            };
+            if (overtaken()) return;
             const previous = sipPhoneShellState.localStream;
             await sipPhoneShellState.localSender.replaceTrack(nextTrack);
+            if (overtaken()) return;
             replaced = true;
             sipPhoneShellState.localStream = replacement;
             syncSIPPhoneMicrophoneTrack();
@@ -806,7 +875,7 @@
             await refreshSIPPhoneDevices();
         } catch (error) {
             if (!replaced && replacement) replacement.getTracks().forEach(track => track.stop());
-            throw error;
+            throw sipPhoneMicrophoneError(error);
         }
     }
 
@@ -852,6 +921,9 @@
         const localStream = sipPhoneShellState.localStream;
         const remoteAudio = sipPhoneShellState.remoteAudio;
         sipPhoneShellState.mediaGeneration++;
+        const waits = Array.from(sipPhoneShellState.mediaWaits);
+        sipPhoneShellState.mediaWaits.clear();
+        waits.forEach(give => give());
         if (deleteSession) deleteSIPPhoneMediaSession(sessionID);
         stopSIPPhoneMicTest();
         stopSIPPhoneTrace();
@@ -920,6 +992,8 @@
         teardownSIPPhoneMedia(true);
         stopSIPPhoneTestTone();
         removeSIPPhoneCallPill();
+        clearTimeout(sipPhoneShellState.reconnectTimer);
+        clearTimeout(sipPhoneShellState.refreshTimer);
         if (sipPhoneShellState.eventSource) sipPhoneShellState.eventSource.close();
         sipPhoneShellState.eventSource = null;
     }

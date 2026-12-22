@@ -334,7 +334,7 @@
     function expireResult(ui) {
         const key = ui.session && ui.session.resultKey;
         calls().close(ui);
-        const watched = Array.from(instances.values()).some(other => other !== ui && other.session && other.session.resultKey === key);
+        const watched = Array.from(instances.values()).some(other => other !== ui && other.session && other.session.resultKey === key && calls().visible(other));
         if (!watched) run(ui, () => runtime().dismissLastCall?.());
     }
 
@@ -539,6 +539,7 @@
 
     function chooseDevice(ui, key, id) {
         run(ui, () => (key === 'mic' ? runtime().setInputDevice(id) : runtime().setOutputDevice(id)));
+        if (key === 'mic' && ui.micTest) calls().setMicTest(ui, true);
     }
 
     /* ---------- settings sheet ---------- */
