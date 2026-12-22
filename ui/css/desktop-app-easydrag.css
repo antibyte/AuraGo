@@ -559,7 +559,7 @@ textarea.ed-input { resize: vertical; line-height: 1.45; }
     padding: 16px 28px 14px; background: var(--ed-bar); border-bottom: 1px solid var(--ed-border); box-shadow: var(--ed-bar-edge);
 }
 .ed-home-brand { flex: 1 1 0; min-width: 0; }
-.ed-home-brand h1 { margin: 0; font-family: var(--vd-mat-heading-font, inherit); font-size: var(--ed-font-title); line-height: 1.2; font-weight: var(--vd-mat-heading-weight, 700); letter-spacing: var(--vd-mat-heading-tracking, -0.02em); text-transform: var(--vd-mat-heading-transform, none); color: var(--vd-mat-heading-color, var(--ed-text)); }
+.ed-home-brand h1 { margin: 0; font-family: var(--vd-mat-heading-font, inherit); font-size: var(--ed-font-title); line-height: 1.25; font-weight: var(--vd-mat-heading-weight, 700); letter-spacing: var(--vd-mat-heading-tracking, -0.02em); text-transform: var(--vd-mat-heading-transform, none); color: var(--vd-mat-heading-color, var(--ed-text)); }
 .ed-home-brand p { margin: 2px 0 0; color: var(--ed-muted); }
 .ed-home-counts { display: flex; flex-wrap: wrap; column-gap: 8px; min-height: 20px; font-variant-numeric: tabular-nums; }
 .ed-home-counts > span + span::before { content: "·"; margin-right: 8px; color: var(--ed-muted); }
@@ -697,9 +697,9 @@ textarea.ed-input { resize: vertical; line-height: 1.45; }
 .ed-flow-lead { display: none; }
 .ed-flow-info { display: grid; gap: 6px; align-content: start; min-width: 0; padding: 12px 14px 14px; }
 .ed-flow-title { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 22px; }
-.ed-flow-title h3 { flex: 1; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ed-font-card); line-height: 1.35; font-weight: 650; }
+.ed-flow-title h3 { flex: 1; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ed-font-card); line-height: 22px; font-weight: 650; }
 .ed-flow-title > .ed-switch { margin-right: 2px; }
-.ed-flow-triggers { display: flex; align-items: center; gap: 8px; margin: 0; min-width: 0; color: var(--ed-muted); line-height: 1.4; }
+.ed-flow-triggers { display: flex; align-items: center; gap: 8px; margin: 0; min-width: 0; color: var(--ed-muted); line-height: 20px; }
 .ed-flow-triggers span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-flow-triggers .ed-icon { flex: none; width: 15px; height: 15px; }
 .ed-flow-run { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 18px; margin: 0; font-size: var(--ed-font-meta); color: var(--ed-muted); }
@@ -707,6 +707,8 @@ textarea.ed-input { resize: vertical; line-height: 1.45; }
 .ed-flow-run:not(.is-never) > span:first-child { min-width: 0; color: var(--ed-text); }
 .ed-flow-run:not(.is-never) > span:first-child > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-flow-card.is-failed .ed-flow-run > span:first-child { color: var(--ed-danger-ink); }
+.ed-flow-run .ed-status-disc { margin-right: 1px; } /* the words start on the trigger line's text edge */
+.ed-flow-run.is-never { gap: 8px; }
 .ed-flow-when { flex: none; }
 .ed-flow-when::before { content: "\00b7"; margin-right: 6px; }
 .ed-flow-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
