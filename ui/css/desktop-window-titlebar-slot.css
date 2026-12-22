@@ -29,6 +29,7 @@
     align-items: center;
     justify-content: flex-start;
     gap: 0;
+    min-width: 0; /* an app part that is too wide must not widen the window's grid and push the buttons out */
     height: var(--vd-titlebar-slot-height);
     min-height: var(--vd-titlebar-slot-height);
     padding: 0 max(8px, env(safe-area-inset-right, 0px)) 0 env(safe-area-inset-left, 0px) !important;
@@ -79,7 +80,7 @@
 .desktop-body[data-theme] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar > .vd-window-actions {
     position: relative !important;
     inset: auto !important;
-    z-index: 1;
+    z-index: 7; /* above the menu bar of every skin */
     flex: 0 0 auto;
     align-self: center;
     margin: 0 0 0 8px;
@@ -160,7 +161,7 @@
 /* Amiga gadgets are bevelled tiles that fill the bar and sit on its frame. */
 .desktop-body[data-theme="amiga"] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar { padding: 0 !important; border-bottom: 1px solid #000; }
 .desktop-body[data-theme="amiga"] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar > .vd-window-actions { display: contents; }
-.desktop-body[data-theme="amiga"] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar .vd-window-button { flex: 0 0 auto; width: 30px; height: 100%; }
+.desktop-body[data-theme="amiga"] .vd-window.has-titlebar-slot:not(.no-titlebar) > .vd-window-titlebar .vd-window-button { position: relative; z-index: 7; flex: 0 0 auto; width: 30px; height: 100%; }
 
 /* Electronic Dreams: the spark runs along the lower edge of the tall standard bar. */
 .desktop-body[data-theme="electronic_dreams"] .vd-window.has-titlebar-slot:not(.no-titlebar)::after { content: none; }

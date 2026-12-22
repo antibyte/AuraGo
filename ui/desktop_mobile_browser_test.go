@@ -46,8 +46,7 @@ func TestDesktopMobileLayoutBrowser(t *testing.T) {
 		"/api/code-studio/": codeStudioMux,
 	})
 	page = page.CancelTimeout().Timeout(5 * time.Minute)
-	responsiveApps := []string{"todo", "gallery", "calendar", "quick-connect", "settings", "people", "findit", "viewer", "openscad"}
-	wideApps := []string{"code-studio"}
+	responsiveApps := []string{"todo", "gallery", "calendar", "quick-connect", "settings", "people", "findit", "viewer", "openscad", "code-studio"}
 	viewports := []struct {
 		name          string
 		width, height int
@@ -90,8 +89,7 @@ func TestDesktopMobileLayoutBrowser(t *testing.T) {
 					setDesktopMobileViewport(t, page, viewport.width, viewport.height, viewport.mobile)
 					openDesktopMobileApp(t, page, appID)
 					defer page.MustEval(`() => { const id=auditTest.state.activeWindowId; if(id) auditTest.closeWindow(id); }`)
-					wide := appID == "code-studio"
-					assertDesktopMobileWindow(t, page, appID, viewport.width, viewport.height, wide)
+					assertDesktopMobileWindow(t, page, appID, viewport.width, viewport.height)
 					if appID == "people" && viewport.width <= 390 {
 						assertDesktopPeopleMobileInteraction(t, page)
 					}
@@ -103,23 +101,6 @@ func TestDesktopMobileLayoutBrowser(t *testing.T) {
 					}
 				})
 			}
-			if viewport.width != 844 {
-				for _, appID := range wideApps {
-					appID := appID
-					t.Run(fmt.Sprintf("%s/%s/%s", theme, viewport.name, appID), func(t *testing.T) {
-						setDesktopMobileViewport(t, page, viewport.width, viewport.height, viewport.mobile)
-						openDesktopMobileApp(t, page, appID)
-						defer page.MustEval(`() => { const id=auditTest.state.activeWindowId; if(id) auditTest.closeWindow(id); }`)
-						assertDesktopMobileWindow(t, page, appID, viewport.width, viewport.height, appID == "code-studio")
-						if appID == "code-studio" && viewport.width <= 390 {
-							assertDesktopMobileCodeStudioWorkspaceScrolling(t, page)
-						}
-						if (viewport.width == 390 || viewport.width == 768) && appID == "code-studio" {
-							captureDesktopMobileScreenshot(t, page, theme, viewport.width, appID)
-						}
-					})
-				}
-			}
 		}
 		t.Run(theme+"/code-studio/live-resize", func(t *testing.T) {
 			setDesktopMobileViewport(t, page, 768, 1024, true)
@@ -130,7 +111,7 @@ func TestDesktopMobileLayoutBrowser(t *testing.T) {
 				mobile        bool
 			}{{1440, 900, false}, {390, 844, true}} {
 				setDesktopMobileViewport(t, page, viewport.width, viewport.height, viewport.mobile)
-				assertDesktopMobileWindow(t, page, "code-studio", viewport.width, viewport.height, true)
+				assertDesktopMobileWindow(t, page, "code-studio", viewport.width, viewport.height)
 			}
 		})
 		t.Run(theme+"/code-studio/persist-resize", func(t *testing.T) {
@@ -156,7 +137,7 @@ func TestDesktopMobileLayoutBrowser(t *testing.T) {
 			}`).Bool() {
 				t.Error("viewport clamp must persist corrected bounds for the next session restore")
 			}
-			assertDesktopMobileWindow(t, page, "code-studio", 1024, 768, true)
+			assertDesktopMobileWindow(t, page, "code-studio", 1024, 768)
 		})
 	}
 }
@@ -237,11 +218,11 @@ func assertDesktopMobileShell(t *testing.T, page *rod.Page, width, height int) {
 	page.MustWait(`() => document.getElementById('vd-start-menu').hidden`)
 }
 
-func assertDesktopMobileWindow(t *testing.T, page *rod.Page, appID string, width, height int, wide bool) {
+func assertDesktopMobileWindow(t *testing.T, page *rod.Page, appID string, width, height int) {
 	t.Helper()
 	page = page.Timeout(10 * time.Second)
 	assertDesktopMobileFixtureStyles(t, page, width, height)
-	result := page.MustEval(`(appID,wide) => {
+	result := page.MustEval(`appID => {
 		const a=auditTest,w=a.state.windows.get(a.state.activeWindowId), errors=[];
 		const rect=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
 		if(!w || w.appId!==appID) return 'app window did not open';
@@ -258,12 +239,10 @@ func assertDesktopMobileWindow(t *testing.T, page *rod.Page, appID string, width
 			const app=content.matches('.openscad-app') ? content : content.querySelector('.openscad-app'), contentRect=content.getBoundingClientRect(), appRect=app?.getBoundingClientRect();
 			if(!app || appRect.width>content.clientWidth+2 || appRect.left<contentRect.left-1 || appRect.right>contentRect.right+1) errors.push('OpenSCAD app root exceeds its window content width: '+JSON.stringify({app:appRect&&{left:appRect.left,right:appRect.right,width:appRect.width},content:{left:contentRect.left,right:contentRect.right,width:content.clientWidth}}));
 		}
-		if(wide && innerWidth<=768){
-			if(content.scrollWidth<=content.clientWidth+2 || !['auto','scroll'].includes(getComputedStyle(content).overflowX)) errors.push('wide workspace does not scroll inside its window content');
-		}
+		if(appID==='code-studio' && innerWidth<=768 && content.scrollWidth>content.clientWidth+1) errors.push('Code Studio must fit its window without sideways scrolling: '+content.scrollWidth+' in '+content.clientWidth);
 		if(window.useMobileDesktopMode?.() && document.body.classList.contains('fruity-dock-collapsed')) errors.push('mobile dock hides app switching controls');
 		return errors.join('; ') || 'ok';
-	}`, appID, wide).Str()
+	}`, appID).Str()
 	if result != "ok" {
 		t.Errorf("%s at %dx%d: %s", appID, width, height, result)
 	}
@@ -331,24 +310,6 @@ func assertDesktopPeopleMobileInteraction(t *testing.T, page *rod.Page) {
 	}`).Str()
 	if result != "ok" {
 		t.Errorf("People mobile list fields are clipped: %s", result)
-	}
-}
-
-func assertDesktopMobileCodeStudioWorkspaceScrolling(t *testing.T, page *rod.Page) {
-	t.Helper()
-	page = page.Timeout(10 * time.Second)
-	result := page.MustEval(`() => {
-		const w=auditTest.state.windows.get(auditTest.state.activeWindowId), title=w?.element.querySelector('.vd-window-titlebar'), scrollport=w?.element.querySelector('.vd-window-content');
-		if(!w || !title || !scrollport)return JSON.stringify({error:'Code Studio window content scrollport or titlebar missing'});
-		const beforeRect=title.getBoundingClientRect(), windowRect=w.element.getBoundingClientRect(), metrics={clientWidth:scrollport.clientWidth,scrollWidth:scrollport.scrollWidth,before:scrollport.scrollLeft,after:0,titleLeftBefore:beforeRect.left,titleTopBefore:beforeRect.top,titleLeftAfter:0,titleTopAfter:0,windowLeftBefore:windowRect.left,windowLeftAfter:0};
-		scrollport.scrollLeft=0;metrics.before=scrollport.scrollLeft;scrollport.scrollLeft=scrollport.scrollWidth;metrics.after=scrollport.scrollLeft;
-		const titleAfter=title.getBoundingClientRect(), windowAfter=w.element.getBoundingClientRect();metrics.titleLeftAfter=titleAfter.left;metrics.titleTopAfter=titleAfter.top;metrics.windowLeftAfter=windowAfter.left;
-		const fixed=Math.abs(metrics.titleLeftAfter-metrics.titleLeftBefore)<1 && Math.abs(metrics.titleTopAfter-metrics.titleTopBefore)<1 && Math.abs(metrics.windowLeftAfter-metrics.windowLeftBefore)<1;
-		scrollport.scrollLeft=0;
-		return metrics.scrollWidth>metrics.clientWidth+2 && metrics.after>metrics.before+2 && fixed ? 'ok' : JSON.stringify(metrics);
-	}`).Str()
-	if result != "ok" {
-		t.Errorf("Code Studio window content must overflow and scroll while the titlebar stays fixed: %s", result)
 	}
 }
 

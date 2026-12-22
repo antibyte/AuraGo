@@ -166,8 +166,7 @@
   .vd-widget-drawer,
   .vd-widget-drawer-backdrop,
   .vd-disabled .vd-disabled-panel,
-  .vd-file-dialog-overlay,
-  .cs-command-palette-backdrop {
+  .vd-file-dialog-overlay {
     backdrop-filter: blur(6px) saturate(120%) !important;
     -webkit-backdrop-filter: blur(6px) saturate(120%) !important;
   }

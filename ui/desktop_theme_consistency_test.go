@@ -34,7 +34,6 @@ func TestDesktopThemesShareShellAndAppMaterials(t *testing.T) {
 		".vd-store-modal",
 		".cheater-modal-panel",
 		"--cam-glass: var(--vd-theme-panel-bg) !important;",
-		"--cs-panel: var(--vd-theme-panel-bg) !important;",
 		"Chrome polish: physical edges, glass refraction, and theme-native chrome",
 		"--vd-chrome-highlight:",
 		"--vd-chrome-ring:",
@@ -53,6 +52,11 @@ func TestDesktopThemesShareShellAndAppMaterials(t *testing.T) {
 	bridge := readDesktopAssetText(t, "css/desktop-app-common.css")
 	if strings.Contains(bridge, ".teevee-") || strings.Contains(bridge, "--teevee-") {
 		t.Fatal("TeeVee's physical receiver skin must stay outside the theme bridge")
+	}
+	// Code Studio's deck sits in the window title bar and its overlays on the body, both outside the app root. Forced
+	// values on the app root alone would give the three places different colours.
+	if strings.Contains(bridge, "--cs-") || strings.Contains(bridge, ".code-studio") {
+		t.Fatal("Code Studio owns its colour tokens; the theme bridge must not force them on the app root")
 	}
 }
 

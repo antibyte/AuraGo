@@ -29,7 +29,7 @@
 .desktop-body .vd-nasscad:has(.vd-nasscad-email-toolbar) { display: flex; flex-direction: column; }
 .desktop-body .vd-nasscad-email-toolbar { flex: 0 0 auto; }
 .desktop-body .vd-nasscad:has(.vd-nasscad-email-toolbar) .vd-nasscad-frame { flex: 1 1 auto; min-height: 0; height: auto; }
-.desktop-body :is(.writer-documentbar, .sheets-documentbar, .notes-documentbar, .ss-file-actions, .nc-toolbar-actions, .fm-toolbar, .cydc-toolbar, .code-studio-toolbar, .cheater-header, .nm-header-actions, .np-toolbar > div, .vs-tb-actions, .vd-viewer-toolbar-right):has(.vd-email-export-button) { flex-wrap: wrap; }
+.desktop-body :is(.writer-documentbar, .sheets-documentbar, .notes-documentbar, .ss-file-actions, .nc-toolbar-actions, .fm-toolbar, .cydc-toolbar, .cheater-header, .nm-header-actions, .np-toolbar > div, .vs-tb-actions, .vd-viewer-toolbar-right):has(.vd-email-export-button) { flex-wrap: wrap; }
 .desktop-body .bs-toolbar > .vd-email-export-button { grid-column: 1 / -1; justify-self: end; }
 /* desktop-apps.css — file manager, editor, office, settings, calculator, todo, calendar, chat, viewer, looper, gallery, sysinfo, quick connect, launchpad */
 
@@ -51,9 +51,6 @@
 .desktop-body[data-theme] :where(
     .fm-modal-overlay,
     .fm-upload-overlay,
-    .cs-modal-backdrop,
-    .cs-shortcut-overlay,
-    .cs-command-palette-backdrop,
     .vd-qc-modal-overlay,
     .vd-people-modal-backdrop,
     .cheater-modal,
@@ -114,7 +111,6 @@
 
 .desktop-body[data-theme] :where(
     .camera-app,
-    .code-studio,
     .network-cameras-app,
     .noisemaker-app,
     .vd-hp-studio,
@@ -127,18 +123,6 @@
     --cam-glass-strong: var(--vd-theme-panel-bg-strong) !important;
     --cam-line: var(--vd-theme-border) !important;
     --cam-text-muted: var(--vd-theme-muted) !important;
-    --cs-bg: var(--vd-theme-app-bg) !important;
-    --cs-panel: var(--vd-theme-panel-bg) !important;
-    --cs-panel-soft: var(--vd-theme-chrome-bg) !important;
-    --cs-panel-glass: var(--vd-theme-panel-bg) !important;
-    --cs-panel-elevated: var(--vd-theme-panel-bg-strong) !important;
-    --cs-border: var(--vd-theme-border) !important;
-    --cs-border-subtle: var(--vd-theme-border) !important;
-    --cs-text: var(--vd-text) !important;
-    --cs-muted: var(--vd-theme-muted) !important;
-    --cs-accent: var(--vd-accent) !important;
-    --cs-accent-soft: var(--vd-theme-accent-soft) !important;
-    --cs-accent-glow: var(--vd-accent-glow) !important;
     --nc-bg: var(--vd-theme-app-bg) !important;
     --nc-panel: var(--vd-theme-panel-bg) !important;
     --nc-border: var(--vd-theme-border) !important;

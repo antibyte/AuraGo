@@ -40,7 +40,7 @@ func TestDesktopMobileRegressionsBrowser(t *testing.T) {
 				setDesktopMobileViewport(t, page, width, 844, true)
 				openDesktopMobileApp(t, page, "teevee")
 				defer page.MustEval(`async()=>{await auditTest.closeWindow(auditTest.state.activeWindowId);}`)
-				assertDesktopMobileWindow(t, page, "teevee", width, 844, false)
+				assertDesktopMobileWindow(t, page, "teevee", width, 844)
 				if !page.MustEval(`()=>{
 					const w=auditTest.state.windows.get(auditTest.state.activeWindowId).element,c=w.querySelector('[data-window-content]'),app=c.querySelector('.teevee-app'),cr=c.getBoundingClientRect(),ar=app.getBoundingClientRect();
 					return !w.classList.contains('vd-mobile-wide-window') && c.scrollWidth<=c.clientWidth+1 && ar.left>=cr.left-1 && ar.right<=cr.right+1;
@@ -123,10 +123,10 @@ func TestDesktopMobileRegressionsBrowser(t *testing.T) {
 			openDesktopMobileApp(t, page, "code-studio")
 			defer page.MustEval(`async()=>{await auditTest.closeWindow(auditTest.state.activeWindowId);}`)
 			swipeDesktopMobileRegression(page, 330, 230, 70, 230)
-			if page.MustEval(`()=>auditTest.state.windows.get(auditTest.state.activeWindowId).element.querySelector('[data-window-content]').scrollLeft`).Num() < 10 {
-				t.Error("a wide Code Studio workspace must still respond to real horizontal touch swipes")
+			if page.MustEval(`()=>auditTest.state.windows.get(auditTest.state.activeWindowId).element.querySelector('[data-window-content]').scrollLeft`).Num() != 0 {
+				t.Error("Code Studio must fit the phone; a horizontal swipe must not push it out of view")
 			}
-			assertDesktopMobileWindow(t, page, "code-studio", 390, 844, true)
+			assertDesktopMobileWindow(t, page, "code-studio", 390, 844)
 		})
 	}
 }
