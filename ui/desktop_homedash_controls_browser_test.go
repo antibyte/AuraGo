@@ -179,9 +179,13 @@ func TestDesktopHomeDashControlsBrowser(t *testing.T) {
 	step("1 template flow")
 	fixture.setHATemplate(true, 0, "empty")
 	page.MustEval(`()=>document.querySelector('.hdx-back').click()`)
-	until(10*time.Second, "the Home Assistant button after the bootstrap re-read", `()=>{const b=document.querySelector('.hdx-home .hdx-home-head [data-action="create-ha"]');return !!b&&!b.hidden&&!b.closest('[hidden]');}`)
+	// The starting points sit in the New menu of the home head: the entry shows once the bootstrap lists the template, and the menu opens it to the user.
+	until(10*time.Second, "the Home Assistant entry after the bootstrap re-read", `()=>{const h=document.querySelector('.hdx-home .hdx-home-head'),b=h&&h.querySelector('[data-action="create-ha"]'),n=h&&h.querySelector('[data-action="new-menu"]');return !!b&&!b.hidden&&!!n&&!n.closest('[hidden]')&&n.getAttribute('aria-disabled')!=='true';}`)
 	createHA := func() {
-		page.MustEval(`()=>document.querySelector('.hdx-home .hdx-home-head [data-action="create-ha"]').click()`)
+		t.Helper()
+		page.MustEval(`()=>document.querySelector('.hdx-home .hdx-home-head [data-action="new-menu"]').click()`)
+		until(10*time.Second, "the open New menu with the Home Assistant entry", `()=>{const b=document.querySelector('.hdx-home .hdx-new-menu [data-action="create-ha"]');return !!b&&!b.closest('[hidden]')&&b.getBoundingClientRect().height>0;}`)
+		page.MustEval(`()=>document.querySelector('.hdx-home .hdx-new-menu [data-action="create-ha"]').click()`)
 	}
 	notice := func(want string) {
 		t.Helper()
