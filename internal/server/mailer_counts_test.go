@@ -30,6 +30,9 @@ func TestMailerHTTPListFieldsAndStateCounts(t *testing.T) {
 				{ID: "new2", Filename: "new2.csv", ContentType: "text/csv", Size: 22},
 			}},
 		{RemoteID: "3", ThreadID: "t2", Subject: "Plain", From: "Cem", Date: day.Add(-time.Hour)},
+		// An embedded picture alone is not an attachment, even once hydrated.
+		{RemoteID: "4", ThreadID: "t3", Subject: "Newsletter", From: "Dee", Date: day.Add(-2 * time.Hour), AttachmentCount: 1,
+			Attachments: []mailer.Attachment{{ID: "pixel", Filename: "pixel.png", ContentType: "image/png", Size: 4, ContentID: "pixel", Inline: true}}},
 	}
 	if err := s.Mailer.SyncAccount(context.Background(), "fixture"); err != nil {
 		t.Fatal(err)
@@ -39,7 +42,7 @@ func TestMailerHTTPListFieldsAndStateCounts(t *testing.T) {
 	var page struct {
 		Items []map[string]json.RawMessage
 	}
-	if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &page) != nil || len(page.Items) != 2 {
+	if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &page) != nil || len(page.Items) != 3 {
 		t.Fatalf("list: %d %s", w.Code, w.Body)
 	}
 	item, err := json.Marshal(page.Items[0])
@@ -50,11 +53,12 @@ func TestMailerHTTPListFieldsAndStateCounts(t *testing.T) {
 	for i, want := range []map[string]string{
 		{
 			"unread_count":     `2`,
-			"attachment_count": `6`,
+			"attachment_count": `5`,
 			"labels":           `["work","l1","l2","l3","l4","l5","l6","l7"]`,
 			"attachments":      `[{"content_type":"text/csv","filename":"new.csv","size":21},{"content_type":"text/csv","filename":"new2.csv","size":22},{"content_type":"application/pdf","filename":"old.pdf","size":11}]`,
 		},
 		{"unread_count": `0`, "attachment_count": `0`, "labels": `[]`, "attachments": `[]`},
+		{"attachment_count": `0`, "attachments": `[]`},
 	} {
 		for key, expected := range want {
 			var got, wanted any

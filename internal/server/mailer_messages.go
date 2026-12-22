@@ -13,12 +13,16 @@ import (
 	"aurago/internal/mailer"
 )
 
+// mailerAttachmentCount leaves embedded pictures out. A hydrated message stores
+// a count that includes them.
 func mailerAttachmentCount(message mailer.Message) int {
-	count := len(message.Attachments)
-	if message.AttachmentCount > count {
-		return message.AttachmentCount
+	count := max(len(message.Attachments), message.AttachmentCount)
+	for _, attachment := range message.Attachments {
+		if attachment.Inline {
+			count--
+		}
 	}
-	return count
+	return max(count, 0)
 }
 
 // Thread rows carry at most this many labels and attachment names.
