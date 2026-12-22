@@ -115,6 +115,9 @@ func (s *Service) SearchRemote(ctx context.Context, query MessageQuery) (ThreadP
 	if result.Total < len(result.Threads) {
 		result.Total = len(result.Threads)
 	}
+	if err := s.store.countConversations(ctx, result.Threads); err != nil {
+		return ThreadPage{}, err
+	}
 	result.NextCursor = page.NextCursor
 	return result, nil
 }

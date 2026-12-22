@@ -6413,26 +6413,23 @@ registration lives in `internal/desktop/types.go`.
   the existing explicit conversion; read-only and queued drafts disable insertion.
   Verify `scripts/test-mailer-stickers.mjs`, `scripts/test-mailer-browser.mjs`, and
   `TestStickerDraftAndMIMERoundTrip` / `TestAgentMailStickerWireFormat`.
-- The Mailer surface is theme-native. `desktop-app-mailer.css` resolves local
-  `--mail-*` aliases from the `--vd-theme-*` bridge (`--vd-theme-app-bg`,
-  `--vd-theme-panel-bg`, `--vd-theme-chrome-bg`, `--vd-theme-control-bg`,
-  `--vd-theme-border`, `--vd-theme-muted`, `--vd-theme-radius-*`,
-  `--vd-theme-shadow-*`) plus `--vd-text` and `--vd-accent`; the legacy chat
-  tokens (`--surface-color`, `--accent-color`, `--text-color`, `--text-muted`)
-  are gone. Accent tints are mixed from `--mail-accent` with `color-mix()`, never
-  from the fixed `--vd-accent-r/g/b` fallback. Mail HTML bodies keep their light
-  paper surface; only the surrounding chrome follows the theme.
-- The Mailer is split into `mailer.js` (window shell, list, reader, lifecycle),
-  `mailer-views.js` (icons and pure rendering helpers including `safeMailHTML`, `initials`,
-  `parseSender`, `formatDate`, `formatBytes`, avatar, empty state, skeleton),
-  `mailer-compose.js`, `mailer-settings.js`, `mailer-stickers.js`,
-  `mailer-workflow.js` (search, selection, layout, shortcuts, busy feedback,
-  recipient keyboard input, clipboard input and snooze), and
-  `mailer-api.js`. The loader order is `mailer-api` → `mailer-views` →
-  `mailer-workflow` → `mailer-stickers` → `mailer-session-actions` → `mailer-compose` → `mailer-settings`
-  → `mailer`; views and workflow must load before the shell. Keeping workflow
-  helpers in their own module keeps `mailer.js` under the 1100-line Desktop JS
-  budget. `window.MailerApp` keeps `{ render, dispose, safeMailHTML }`.
+- Mailer ownership (binding): `mailer.js` is only the shell (render, dispose,
+  state, `handleEvent`, `window.MailerApp = { render, dispose }`).
+  `mailer-api.js` is HTTP only. `mailer-actions.js` owns every user action
+  (`TABLE`, `run`, `direct`, `pick`, `menu`). `mailer-queue.js` owns the undo
+  window and delayed commits. `mailer-views.js` (`MailerViews`) owns escaping
+  (`esc`), texts (`t`/`tn`), `folderName`, dates, avatars and row helpers.
+  `mailer-content.js` owns mail HTML (surface, quote folding, one-time codes).
+  `mailer-frame.js` owns the mail frame. `mailer-feedback.js` owns toasts and
+  rings; `mailer-popover.js` the date presets and context menus;
+  `mailer-workflow.js` the keys, prefs and painters; `mailer-gestures.js` drag
+  and swipe. List, rail, outbox and home are `mailer-list*.js`, `mailer-rail.js`,
+  `mailer-home.js`; the command field is `mailer-palette.js`; reader parts
+  `mailer-reader*.js`; composer `mailer-compose*.js` (view, draft, assist,
+  scene, lines, inline); settings `mailer-settings*.js`. Do not put a
+  responsibility into a second file. New files go into the loader list in
+  `ui/js/desktop/core/module-loader.js` (app `mailer`). Every Mailer JS file
+  stays below 900 lines (DECISIONS); split before you reach it.
 - Mailer connection tests disable their account-test buttons while pending,
   including settings repaints. Translate the server's 429/mail_test_busy into a
   wait/retry notice in all sixteen Mailer locales. Completion preserves current
@@ -6442,17 +6439,43 @@ registration lives in `internal/desktop/types.go`.
   1099 px and 719 px app-width breakpoints and `container-name: mailer-compose`
   for the composer. Viewport media queries are forbidden. The reader is an
   overlay pane below 719 px, and the list panel stays the flex child.
+- Colours only through the `--mail-*` tokens in `desktop-app-mailer.css`
+  (they resolve from the Desktop theme). The fill pair is `--mail-fill`
+  (background) and `--mail-on-fill` (text on it). Do not write
+  `var(--vd-mat-primary)`, `var(--vd-accent)`, hex or rgb values in the Mailer
+  CSS, and do not bring back the legacy chat tokens. Tints come from
+  `--mail-accent` with `color-mix()`. Mail HTML keeps its paper surface.
+- Texts only through `MailerViews.t` (one) and `MailerViews.tn` (counts) with a
+  `mailer.` key. Each key needs a real translation in all sixteen
+  `ui/lang/mailer/*.json` files (cs, da, de, el, en, es, fr, hi, it, ja, nl,
+  no, pl, pt, sv, zh) with matching placeholders. Folder names go through
+  `MailerViews.folderName`, never a raw server name. Verify
+  `TestDesktopMailerLocaleCoverage` and `TestDesktopEmailLocaleCoverage`.
+- Every user action goes through `mailer-actions.js` (add a row to `TABLE`).
+  Archive, trash, junk, move, restore and snooze go through `MailerQueue` and
+  get the undo window (`WINDOW_MS`, 6 s). Delete (permanent) and unsnooze are
+  dispatched at once and have no undo; the UI text must not promise one. Do not
+  call `inst.api.action` or the draft API from a view or a handler.
+- Row buttons: one shared set (`vd-mailer-row-actions`) moves between rows. Do
+  not give rows their own sets. The 3D picture flip (`.vd-mailer-flip`) turns
+  only while a picture animates (`is-turning`, 240 ms). A permanent 3D
+  transform on idle rows measured 75% late frames while scrolling before the
+  change and 0% after it. Keep idle rows flat.
+- Composer saves: one save at a time. Saves go through the exclusive queue in
+  `mailer-compose-draft.js`; autosave runs one request at a time (`autosaving`),
+  and a `once` save runs one round. Views never call the draft API directly and
+  no second save path is added.
+- Mail HTML is rendered only by `mailer-content.js` (`safeMailHTML`)
+  into the sandboxed frame of `mailer-frame.js`. The sandbox is
+  `allow-same-origin allow-popups allow-popups-to-escape-sandbox`; never add
+  `allow-scripts`. Every mail-supplied value (subject, sender, preview, label,
+  file name, error text) goes through `esc` before it reaches `innerHTML`.
+  Nothing from a mail reaches `innerHTML` unescaped.
 - A reload keeps the painted panes. The list skeleton appears only for a new
-  scope (view, folder, account, remote mode) or an empty pane; list, reader and
-  the per-message rule-run report repaint through markup comparison
-  (`repaintStable` in `mailer.js` / `state.markup`), which writes only changed
-  markup and restores scroll position and focus. A background refresh (timer,
-  `mailer_changed`, after actions) with unchanged data rewrites nothing: rows
-  keep their element identity, the open thread keeps its rendered mail frame,
-  known rule runs stay visible while their report refreshes, and reopening the
-  shown thread never flashes the loading placeholder. Writes that bypass
-  `repaintStable` (the skeleton) must clear the tracked markup. Verify with
-  `scripts/test-mailer-browser.mjs` (its background-reload assertions).
+  scope (view, folder, account, remote mode) or an empty pane. A background
+  refresh with unchanged data must rewrite nothing that the user can see
+  (the open mail frame, the scroll position and focus stay). Verify with
+  `scripts/test-mailer-browser.mjs`.
 - The reader hands the whole pane to the message body. `.vd-mailer-reader` is a
   flex column, the message stack and the message grow into the free height, and
   the mail frame is an absolutely positioned iframe inside a relative wrap, so
@@ -6478,43 +6501,51 @@ registration lives in `internal/desktop/types.go`.
   and render it once. Manual save (including Ctrl/Cmd+S) and send accept
   valid pending addresses. Autosave leaves in-progress input alone. See
   `scripts/test-mailer-browser.mjs`.
-- Mailer keyboard workflow (`mailer-workflow.js`, `shortcutKey`): `J`/`K` or arrow keys
-  move the row focus, `Enter` opens it, `S` toggles its star, `E` archives it,
-  `M` toggles read state, `X` selects the row, `C` composes, `/` focuses search,
-  `?` opens shortcut help and `Esc` closes shortcuts → snooze dialog → settings
-  → advanced search → selection → overlay reader.
-  Shortcuts are inert while an input, select, contenteditable, button, settings
-  or composer has focus, with modifier keys, or while the help dialog is open.
-  Every action reuses `runOneAction`/`openCompose` capability and readonly gates;
-  `pendingFocusThread` restores row focus after a list repaint. Help is a
-  `role="dialog"` overlay that remembers and restores the previous focus.
-- Mailer list density is a per-Desktop `localPrefs().density` value mirrored to
-  the root's `data-density`; `syncDensity` owns the toggle label and
-  `aria-pressed`. Compact tightens spacing and hides the list preview only —
-  never unread state, sender, subject, date, star or attachment count.
-- Mailer snooze presets (`later`, `tomorrow`, `week`) are computed at click time
-  by `snoozePresetDate`, use the existing per-message snooze path and guard
-  against double submits with `inst.snoozing`. A past custom time keeps the
-  dialog open and reports `mailer.snooze_future_required` inline instead of
-  replacing the status bar that hosts the dialog.
-- `setBusy` marks the workspace and refresh button with `aria-busy` for every
-  load; the refresh icon spins, reduced motion disables the spin and press
-  transform, and `@media (hover: none)` only resets stuck touch hover surfaces
-  (no viewport-width queries). New visible strings need genuine translations in
-  all sixteen `ui/lang/mailer/*.json` files with matching placeholders.
-  Verify `TestDesktopMailerFeatureContracts`, `TestDesktopMailerLocaleCoverage`,
-  `scripts/test-mailer-browser.mjs` and `documentation/mailer.md`.
+- Mailer keyboard (binding): the keys are `MAIL_KEYS`, `REPLY_KEYS`, `OWN_KEYS`
+  and `shortcutKey` in `mailer-workflow.js`; the help rows come from
+  `shortcutsMarkup`. A new key goes into those places and the help, nowhere
+  else. Keys stay inert in inputs, selects, contenteditable, buttons (Enter and
+  Space), settings, the composer, with Alt, and with Ctrl/Cmd except the
+  listed combinations (Ctrl/Cmd+K, F, S, Enter, Z). `shortcutEscape` closes the
+  top layer first (shortcut help, settings, rail drawer, selection, then the
+  reader). Every key reuses the action table and its capability and read-only
+  gates. Help is a `role="dialog"` that restores focus when it closes.
+- Density is a browser preference (`PREFS_KEY` in `mailer-workflow.js`,
+  stored in localStorage, not on the server), mirrored to the root's
+  `data-density`. `syncDensity` owns that attribute and the toggle state.
+  Compact hides the preview and folds the attachment and label details; it never
+  hides unread state, sender, subject, date or star.
+- Snooze and send-later share one picker, `MailerPopover` (`mode: 'snooze'`
+  with the title "Show again", `mode: 'send'` with "Send later"). The four
+  presets (this evening, tomorrow morning, this weekend, next week) are
+  computed when clicked; the rules for the weekend and evening replacements are
+  in `presets()`. A past custom time keeps the picker open and shows
+  `mailer.snooze_future_required` inline. Guard double submits.
+- Busy state: the refresh icon spins while a load runs; reduced motion disables
+  the spin and press transform, and `@media (hover: none)` only resets stuck
+  touch hover surfaces (no viewport-width queries). New visible strings follow
+  the texts rule above.
+- Tests after a Mailer change: the node checks `ui/testdata/mailer-queue.cjs`,
+  `mailer-views.cjs`, `mailer-actions.cjs` (read each file's header for how to
+  start it); the Go contracts in `ui/desktop_mailer_test.go`
+  (`TestDesktopMailerModules`, `TestDesktopMailerResponsiveAndReaderContracts`,
+  `TestDesktopMailerFeatureContracts`, `TestDesktopMailerLocaleCoverage`,
+  `TestDesktopMailerConnectionProbeFeedback`) and `ui/desktop_email_test.go`
+  (`TestDesktopEmailLocaleCoverage`); the browser behaviour in
+  `scripts/test-mailer-browser.mjs` (plus `scripts/test-mailer-lines.mjs` and
+  `scripts/test-mailer-stickers.mjs` for the composer lines and stickers). Keep
+  `documentation/mailer.md` and the two handbook chapters in step with changes.
 - A thread row shows one person. `threadIdentity` picks the sender of the
   latest message and, in a sent folder, its recipient. The `participants` list
   of a thread mixes recipients and the sender, so it must never reach
   `initials` or the avatar: the letters of one address only. The reader header
   shows the roster as `mailer.participants_count` chip.
-- The reader actions are grouped, never one flat pile: response actions
-  (`reply`, `reply_all`, `forward`) keep their label, utility and file actions
-  (`print`, `eml`, `archive`, `trash`, `delete`) collapse into icon buttons
-  with `title` and `aria-label`, and every action carries its `vd-mailer-icon`.
-  `readerActionButton` is the only builder for them. The back button belongs
-  to the overlay reader below 719 px and stays hidden in the three-pane layout.
+- Reader actions are grouped, never one flat pile: response actions (`reply`,
+  `reply_all`, `forward`) keep their label; utility and file actions (`print`,
+  `eml`, `archive`, `trash`, `delete`) are icon buttons with `title` and
+  `aria-label`, each with its `vd-mailer-icon`. Keep one builder in
+  `mailer-reader.js`. The back button belongs to the overlay reader below 719 px
+  and stays hidden in the three-pane layout.
 - Video Studio imports originals through the existing project media importer before
   adding a four-second overlay at the playhead, at 24% of the shorter canvas edge.
   Recheck project identity/epoch after asynchronous work and keep busy/locked overlay
@@ -8117,16 +8148,12 @@ registration lives in `internal/desktop/types.go`.
   EventSource to `/api/desktop/logs/stream`, readonly-gated download.
   Exposes `window.LogViewerFilters` then `window.LogViewerApp`. No child
   DOX file needed.
-- `mailer-views.js` / `mailer.js` / `mailer-workflow.js` / `mailer-compose.js` /
-  `mailer-settings.js` / `mailer-stickers.js` / `mailer-api.js` - Mailer:
-  theme-native three-pane mail client (folder rail | message list | reader).
-  `mailer-views.js` owns the pure rendering helpers (mail HTML sandbox, sender
-  parsing, avatar tones, empty state, skeleton); `mailer-workflow.js` owns
-  local search, selection, layout, clipboard input, shortcuts and snooze through dependencies
-  supplied by the shell. Both load before the shell; `mailer.js` owns the
-  window lifecycle, list, reader and `window.MailerApp`
-  (`{ render, dispose, safeMailHTML }`). Styles live in
-  `css/desktop-app-mailer.css` and resolve `--mail-*` from the `--vd-theme-*`
+- `mailer*.js` - Mailer: mail client with rail, message list, reader and
+  composer. `mailer.js` is the shell and the only entry point
+  (`window.MailerApp = { render, dispose }`); every other file attaches one
+  `window.Mailer*` object and loads before it. The rules above ("Mailer
+  ownership") say which file owns what. Styles live in
+  `css/desktop-app-mailer*.css` and resolve `--mail-*` from the `--vd-theme-*`
   bridge; the reader is an overlay pane below 719 px and the layout stays
   container driven. Sticker drafts keep their `cid:` contract. No child DOX
   file needed.

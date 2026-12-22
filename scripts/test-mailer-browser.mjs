@@ -1,563 +1,1054 @@
+// Browser checks of the Mailer app against a fake API.
+//
+//   node scripts/test-mailer-browser.mjs                 every part
+//   node scripts/test-mailer-browser.mjs list reader     only the named parts
+//
+// The parts do not depend on each other: each has its own browser context and mailbox, and they
+// run at the same time in one browser. AURAGO_PLAYWRIGHT names playwright if it is not installed here.
 import assert from 'node:assert/strict';
-import {createServer} from 'node:http';
-import {readFile, mkdir} from 'node:fs/promises';
-import {createRequire} from 'node:module';
-import path from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {NOW, createMailbox, launchBrowser, mailerWords, mountMailer, serveUI} from './mailer-assets.mjs';
 
-const require = createRequire(import.meta.url);
-const runtimeEnv = globalThis.process?.env || {};
-const {chromium} = require(runtimeEnv.AURAGO_PLAYWRIGHT || globalThis.AURAGO_PLAYWRIGHT || 'playwright');
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const words = {...JSON.parse(await readFile(path.join(root, 'ui/lang/desktop/en.json'), 'utf8')), ...JSON.parse(await readFile(path.join(root, 'ui/lang/mailer/en.json'), 'utf8'))};
-const report = path.join(root, 'reports/mailer/browser');
-const german = JSON.parse(await readFile(path.join(root, 'ui/lang/mailer/de.json'), 'utf8'));
-await mkdir(report, {recursive:true});
+const PATIENCE = 30000;
+const english = await mailerWords('en');
+const german = await mailerWords('de');
+const word = (key, vars = {}) => english['mailer.' + key].replace(/{{?\s*(\w+)\s*}}?/g, (_, name) => vars[name] ?? '');
 
-async function checkMailboxTools(page, width, writes) {
-    const find = selector => page.locator(selector);
-    const queryAfter = async perform => {
-        const response = page.waitForResponse(item => item.url().includes('/api/desktop/mailer/threads?'));
-        await perform();
-        const url = new URL((await response).url());
-        await find('[data-mailer-workspace][aria-busy="false"]').waitFor();
-        return url.searchParams;
-    };
-    const check = id => find(`[data-thread-id="thread-${id}"] [data-select-thread]`);
-    assert.equal(await find('[data-bulk-tools]').isHidden(), true);
-    assert.equal(await find('[data-list-count]').innerText(), '40 of 40000');
-    await check(0).check();
-    await check(2).click({modifiers:['Shift']});
-    assert.equal(await find('[data-select-thread]:checked').count(), 3);
-    assert.equal(await find('[data-select-all]').evaluate(el => el.indeterminate), true);
-    assert.equal(await find('[data-action="mark_unread"]').isDisabled(), true, 'mixed permissions must block bulk writes');
-    await find('[data-toggle-filters]').click();
-    const form = find('[data-filter-form]');
-    await form.locator('[name="sender"]').fill('Alice');
-    await form.locator('[name="recipient"]').fill('team@example.test');
-    await form.locator('[name="subject"]').fill('Project <test>');
-    await form.locator('[name="since"]').fill('2026-03-29');
-    await form.locator('[name="through"]').fill('2026-03-28');
-    await form.locator('[type="submit"]').click();
-    assert.equal(await form.evaluate(el => el.checkValidity()), false);
-    await form.locator('[name="through"]').fill('2026-03-29');
-    assert(await form.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'advanced search overflows the app');
-    await page.screenshot({path:path.join(report, `filters-${width}.png`)});
-    const query = await queryAfter(() => form.locator('[type="submit"]').click());
-    assert.equal(query.get('sender'), 'Alice');
-    assert.equal(query.get('recipient'), 'team@example.test');
-    assert.equal(query.get('subject'), 'Project <test>');
-    assert.equal(query.get('since'), '2026-03-28T23:00:00.000Z');
-    assert.equal(query.get('before'), '2026-03-29T22:00:00.000Z');
-    assert.equal(await find('[data-select-thread]:checked').count(), 0, 'old selection survived a search change');
-    assert.equal(await find('[data-drop-filter]').count(), 5);
-    assert((await find('[data-filter-tags]').innerText()).includes('Project <test>'));
-    await queryAfter(() => find('[data-drop-filter="recipient"]').click());
-    await queryAfter(() => find('[data-quick-filter="unread"]').click());
-    await queryAfter(() => find('[data-quick-filter="has_attachments"]').click());
-    await queryAfter(() => find('[data-sort]').selectOption('oldest'));
-    const next = await queryAfter(() => find('[data-load-more]').click());
-    assert.equal(next.get('sort'), 'oldest');
-    assert.equal(next.get('has_attachments'), 'true');
-    assert.equal(next.get('unread'), 'true');
-    assert.equal(next.get('cursor'), 'next-page');
-    assert(!next.has('recipient') && !next.has('remote'));
-    await page.screenshot({path:path.join(report, `filtered-${width}.png`)});
-    const reset = await queryAfter(() => find('.vd-mailer-search [data-clear-search]').click());
-    for (const key of ['subject', 'sender', 'sort', 'cursor', 'unread', 'has_attachments', 'since', 'before']) assert(!reset.has(key));
-    assert.equal(await find('[data-filter-tags]').isHidden(), true);
-    if (width < 720) return;
+const row = id => `[data-list-rows] [data-thread-id="${id}"]`;
+const inWindow = '#compose';
 
-    await find('[data-thread-id="thread-0"]').focus();
-    await page.keyboard.press('x');
-    assert(await check(0).isChecked());
-    await check(2).check();
-    await queryAfter(() => find('[data-action="mark_unread"]').click());
-    await find('[data-status]').getByText(/failed for 1 of 2/).waitFor();
-    assert(!await check(0).isChecked() && await check(2).isChecked(), 'only failed rows must remain selected');
-    assert.equal(writes.filter(w => w.data.action === 'mark_unread').length, 2);
-    await queryAfter(() => find('[data-action="star"]').click());
-    assert.equal(await find('[data-select-thread]:checked').count(), 0);
-    await find('[data-thread-id="thread-0"]').focus();
-    await queryAfter(() => page.keyboard.press('m'));
-    assert(writes.some(w => w.p === 'threads/thread-0/actions' && w.data.action === 'mark_read'));
-    const allMail = await queryAfter(() => find('[data-view="all"]').click());
-    assert.equal(allMail.get('view'), 'all');
-    await queryAfter(() => find('[data-view="snoozed"]').click());
-    await check(0).check();
-    await queryAfter(() => find('[data-action="unsnooze"]').click());
-    assert(writes.some(w => w.p === 'threads/thread-0/actions' && w.data.action === 'unsnooze'));
-    await queryAfter(() => find('[data-account-picker]').selectOption('email:work'));
-    await queryAfter(() => find('[data-view="inbox"][data-account-id="email:work"]').click());
-    await queryAfter(() => find('[data-search]').fill('project'));
-    await queryAfter(() => find('[data-quick-filter="starred"]').click());
-    assert(await find('[data-provider-search]').isHidden());
-    await queryAfter(() => find('[data-quick-filter="starred"]').click());
-    const remote = await queryAfter(() => find('[data-provider-search]').click());
-    assert.equal(remote.get('remote'), 'true');
-    assert(!remote.has('starred'));
-    assert(await find('[data-toggle-filters]').isDisabled());
-    await queryAfter(() => find('[data-search]').fill(''));
-    assert.equal(await find('[data-provider-search]').getAttribute('aria-pressed'), 'false');
-    await queryAfter(() => find('[data-view="inbox"]:not([data-account-id])').click());
-
-    await find('[data-thread-id="thread-4"]').click();
-    const original = find('[data-response-id="message-44"]');
-    await original.waitFor();
-    await page.evaluate(() => {
-        window.originalOpen = ctx.openApp;
-        ctx.openApp = (_, options) => { window.responseOptions = options; };
-    });
-    await original.locator('[data-reader-action="reply_all"]').click();
-    const draft = await page.evaluate(() => window.responseOptions.draft);
-    assert.deepEqual(draft.to, ['reply@example.test']);
-    assert.deepEqual(draft.cc, ['original-cc@example.test']);
-    assert.equal(draft.subject, 'Re: First question');
-    assert.equal(draft.in_reply_to, '<first@example.test>');
-    assert(draft.text.includes('Original body') && !draft.text.includes('next steps'));
-    await original.locator('[data-reader-action="forward"]').click();
-    assert.equal(await page.evaluate(() => window.responseOptions.forwardMessage.id), 'message-44');
-    await page.evaluate(() => { ctx.openApp = window.originalOpen; });
-    await queryAfter(() => find('[data-reader-action="mark_unread"]').click());
-    assert(writes.some(w => w.p === 'threads/thread-4/actions' && w.data.action === 'mark_unread'));
-    await queryAfter(() => find('[data-view="all"]').click());
-    await queryAfter(() => find('[data-view="inbox"]:not([data-account-id])').click());
-}
-
-async function checkComposerPaste(page) {
-    await page.locator('[data-compose]').click();
-    const editor = page.locator('[data-mailer-richtext]');
-    await editor.waitFor({timeout:20000});
-    const to = page.locator('[data-recipient-input="to"]');
-    await to.evaluate(input => {
-        const data = new DataTransfer();
-        data.setData('text/plain', 'Kai <kai@example.test>; alex@example.test\nKAI@example.test');
-        input.dispatchEvent(new ClipboardEvent('paste', {clipboardData:data, bubbles:true, cancelable:true}));
-    });
-    assert.equal(await page.locator('[data-chips="to"] [role="listitem"]').count(), 2);
-    await page.locator('[data-add-copy="cc"]').click();
-    const cc = page.locator('[data-recipient-input="cc"]');
-    await cc.fill('team@example.test');
-    await editor.fill('Review clipboard draft');
-    const saved = page.waitForResponse(response => /\/drafts(?:\/[^/]+)?$/.test(response.url()) &&
-        ['POST','PUT'].includes(response.request().method()) && response.request().postDataJSON().text.includes('Review clipboard draft'));
-    await editor.press('Control+s');
-    const draft = (await saved).request().postDataJSON();
-    assert.deepEqual(draft.to, ['kai@example.test', 'alex@example.test']);
-    assert.deepEqual(draft.cc, ['team@example.test']);
-    assert.equal(await cc.inputValue(), '');
-    assert(await editor.evaluate(element => element.contains(document.activeElement)));
-    const upload = page.waitForResponse(response => response.url().includes('/attachments') && response.request().method() === 'POST');
-    await editor.evaluate(input => {
-        const data = new DataTransfer();
-        data.items.add(new File(['fixture'], 'clipboard.txt', {type:'text/plain'}));
-        input.dispatchEvent(new ClipboardEvent('paste', {clipboardData:data, bubbles:true, cancelable:true}));
-    });
-    await upload;
-    await page.locator('[data-remove-attachment]').first().waitFor();
-    assert((await editor.textContent()).includes('Review clipboard draft'));
-    await page.evaluate(() => ctx.closeWindow());
-}
-
-const server = createServer(async (req,res) => {
-    try {
-        const name = new URL(req.url,'http://localhost').pathname;
-        if (name === '/') { res.setHeader('Content-Type','text/html'); res.end('<!doctype html><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}#host{position:absolute;inset:0}#compose{position:absolute;inset:0;z-index:5}</style><div id="host"></div><div id="compose" hidden></div>'); return; }
-        const file = path.resolve(root,'ui','.'+name);
-        if (!file.startsWith(path.join(root,'ui')+path.sep)) throw Error('invalid path');
-        res.setHeader('Content-Type',name.endsWith('.css')?'text/css':name.endsWith('.svg')?'image/svg+xml':name.endsWith('.woff2')?'font/woff2':'text/javascript');
-        res.end(await readFile(file));
-    } catch {res.statusCode=404;res.end();}
-});
-await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-const origin = `http://127.0.0.1:${server.address().port}`;
-const browser = await chromium.launch({headless:true, ...((runtimeEnv.PLAYWRIGHT_CHANNEL || globalThis.PLAYWRIGHT_CHANNEL)?{channel:runtimeEnv.PLAYWRIGHT_CHANNEL || globalThis.PLAYWRIGHT_CHANNEL}:{}), ...((runtimeEnv.AURAGO_CHROMIUM_EXECUTABLE || globalThis.AURAGO_CHROMIUM_EXECUTABLE)?{executablePath:runtimeEnv.AURAGO_CHROMIUM_EXECUTABLE || globalThis.AURAGO_CHROMIUM_EXECUTABLE}:{})});
-try {
-    for (const theme of ['standard','fruity']) for (const mode of ['dark','light']) for (const width of [1440,900,390]) {
-        const page = await browser.newPage({viewport:{width,height:900}, timezoneId:'Europe/Berlin'});
-        const errors=[], writes=[], network=[];
-        page.on('pageerror',e=>errors.push(e.message));
-        page.on('request',r=>network.push(r.url()));
-        const accounts=[{id:'email:work',source:'email',protocol:'imap',name:'Work',address:'owner@example.test',linked:true,reauthorize_supported:true,capabilities:['read','send','read_state','star','move','archive','trash','restore','delete','folders_read','folders_create']},{id:'email:private',source:'email',protocol:'pop3',name:'Personal',address:'personal@example.test',linked:true,capabilities:['read','search','folders_read']}];
-        const folders=accounts.flatMap(a=>['inbox','archive','trash','sent'].map(kind=>({id:a.id+':'+kind,account_id:a.id,provider_id:kind,name:kind[0].toUpperCase()+kind.slice(1),kind})));
-        const state={enabled:true,settings:{enabled:true},accounts,sources:accounts,folders,account_settings:{},templates:[],signatures:[],rules:[],contacts:[{name:'Alice Example',email:'alice@example.test'}],providers:[{id:'fixture',name:'Local assistant',model:'test-model'}],default_provider_id:'fixture',assist_guardian:{id:'scanner',name:'Security scanner',model:'scan-model'},assist_policy:'fixture-policy',readonly:false};
-        const rows=Array.from({length:40},(_,i)=>({id:'thread-'+i,message_id:'message-'+i,account_id:accounts[i%2].id,folder_id:accounts[i%2].id+':inbox',from:i%2?'Mara Example <mara@example.test>':'Alice Example <alice@example.test>',to:['owner@example.test'],participants:i%2?['owner@example.test','mara@example.test']:['"Alice Example" <alice@example.test>','owner@example.test','notifications@example.test'],subject:i===0?'Project update and next steps':'Mailbox fixture '+i,preview:'A clear preview of the selected conversation.',date:new Date(Date.UTC(2026,9,16,12,0,-i)).toISOString(),unread:i<8,starred:i===2,message_count:1,attachment_count:0}));
-        let draft=null, outbox=null, conflictNextSave=false, conflictLatest=null, uploadFailNext=false, uploadWaitEnabled=false, releaseUpload=null, uploadStartResolve=null;
-        let outboxRecords=Array.from({length:54},(_,i)=>({id:`job-${i}`,status:i===0?'failed':i===1?'scheduled':'sent',updated_at:new Date(Date.UTC(2026,9,16,12,0,-i)).toISOString()}));
-        let ruleRuns=[{message_id:'message-0',rule_id:'rule-failed',rule_revision:2,action_index:1,action_count:3,status:'failed',error:'Move action failed',updated_at:new Date().toISOString()},{message_id:'message-0',rule_id:'rule-unknown',rule_revision:1,action_index:0,action_count:2,status:'unknown',error:'Provider response was lost',updated_at:new Date().toISOString()}];
-        const uploadStarted=new Promise(resolve=>uploadStartResolve=resolve);
-        let uploadGate=new Promise(resolve=>releaseUpload=resolve);
-        const json=value=>({status:200,contentType:'application/json',body:JSON.stringify(value)});
-        await page.route('**/api/desktop/mailer/**',async route=>{
-            const request=route.request(), u=new URL(request.url()), p=u.pathname.replace('/api/desktop/mailer/',''), method=request.method();
-            const postData=request.postData();
-            const data=postData&&request.headers()['content-type']?.includes('application/json')?JSON.parse(postData):{};
-            if(method!=='GET') writes.push({p,method,data});
-            if(p==='state') return route.fulfill(json(state));
-            if(p==='threads') {
-                if(u.searchParams.has('cursor')) { assert.equal(u.searchParams.get('cursor'),'next-page'); return route.fulfill(json({items:[],total:40000,next_cursor:'',search_scope:'local'})); }
-                return route.fulfill(json({items:rows,total:40000,next_cursor:'next-page',search_scope:'local'}));
-            }
-            if(/^threads\/thread-\d+$/.test(p)) {
-                const row=rows[Number(p.split('-').at(-1))];
-                const latest = {id:row.message_id,account_id:row.account_id,from:row.from,to:['owner@example.test'],cc:['cc@example.test'],subject:row.subject,message_id:'<fixture@example.test>',date:row.date,text:'Please review the next steps.\n\n> Previous message',html:'<p>Please review the next steps.</p><img src="https://tracker.invalid/pixel"><script>parent.__mailInjection=true</script><blockquote>Previous message</blockquote>',attachments:[]};
-                if (row.id === 'thread-4') {
-                    const first = {...latest, id:'message-44', from:'First <first@example.test>', reply_to:['reply@example.test'],
-                        cc:['original-cc@example.test'], subject:'First question', message_id:'<first@example.test>', text:'Original body', html:''};
-                    return route.fulfill(json({...row, unread:false, messages:[first, latest]}));
-                }
-                return route.fulfill(json({...row,messages:[latest]}));
-            }
-            if(p==='threads/thread-2/actions' && data.action==='mark_unread') return route.fulfill({...json({error:'partial_action'}),status:409});
-            if(p.startsWith('threads/')) return route.fulfill(json({ok:true}));
-            if(p==='drafts'&&method==='GET') return route.fulfill(json({items:draft?[draft]:[]}));
-            if(/^drafts\/[^/]+$/.test(p)&&method==='GET') return route.fulfill(json(draft?{...draft}:{}));
-            if(/^drafts\/[^/]+\/attachments$/.test(p)&&method==='POST') {
-                uploadStartResolve();
-                if(uploadFailNext){uploadFailNext=false;return route.fulfill({status:500,contentType:'application/json',body:JSON.stringify({error:'upload_failed'})});}
-                if(uploadWaitEnabled) await uploadGate;
-                const attachment={id:`attachment-${(draft?.attachments||[]).length+1}`,filename:'fixture.txt',size:7};
-                draft={...draft,revision:(draft?.revision||0)+1,attachments:[...(draft?.attachments||[]),attachment]};
-                return route.fulfill(json(draft));
-            }
-            if((p==='drafts'||p.startsWith('drafts/'))&&(method==='POST'||method==='PUT')) {
-                if(method==='PUT'&&conflictNextSave){conflictNextSave=false;draft=conflictLatest;return route.fulfill({status:409,contentType:'application/json',body:JSON.stringify({error:'draft_conflict'})});}
-                draft={...data,id:'draft-fixture',revision:(draft?.revision||0)+1,attachments:draft?.attachments||[],updated_at:new Date().toISOString()}; return route.fulfill(json(draft));
-            }
-            if(p==='outbox'&&method==='POST') {outbox={id:'outbox-fixture',...data,status:'scheduled',undo_until:new Date(Date.now()+10000).toISOString()};outboxRecords.unshift(outbox);return route.fulfill(json(outbox));}
-            if(p==='outbox'&&method==='GET') {const cursor=u.searchParams.get('cursor');return route.fulfill(json({items:cursor==='outbox-next'?outboxRecords.slice(50):outboxRecords.slice(0,50),next_cursor:cursor?'':'outbox-next',has_more:!cursor}));}
-            if(p==='outbox/outbox-fixture'&&method==='DELETE') {outbox=null;outboxRecords=outboxRecords.filter(item=>item.id!=='outbox-fixture');return route.fulfill(json({ok:true}));}
-            if(/^outbox\/job-\d+\/retry$/.test(p)&&method==='POST') return route.fulfill(json({ok:true}));
-            if(/^outbox\/job-\d+$/.test(p)&&method==='DELETE') {outboxRecords=outboxRecords.filter(item=>item.id!==p.split('/')[1]);return route.fulfill(json({ok:true}));}
-            if(/^messages\/message-\d+\/rule-runs$/.test(p)&&method==='GET') return route.fulfill(json({items:ruleRuns}));
-            if(/^messages\/message-\d+\/rule-runs\/[^/]+\/retry$/.test(p)&&method==='POST') {const id=p.split('/').at(-2);ruleRuns=ruleRuns.map(run=>run.rule_id===id?{...run,status:'executing',error:''}:run);return route.fulfill(json({ok:true}));}
-            if(p==='assist') { assert.equal(data.assist_policy,'fixture-policy'); return route.fulfill(json({preview:{text:'Suggested text',html:'<p>Suggested text</p>'},source_revision:data.revision,provider_id:'fixture',model:'test-model'})); }
-            if(['templates','signatures','rules'].includes(p)) return route.fulfill(json({items:[]}));
-            return route.fulfill(json({ok:true}));
-        });
-        await page.goto(origin);
-        await page.addStyleTag({url:origin+'/css/desktop-shell.bundle.css'});
-        await page.addStyleTag({url:origin+'/css/desktop-app-mailer.css'});
-        await page.addStyleTag({url:origin+'/css/desktop-stickers.css'});
-        await page.addScriptTag({url:origin+'/js/vendor/marked.min.js'});
-        await page.addScriptTag({url:origin+'/js/vendor/purify.min.js'});
-        for(const file of ['sticker-catalog','sticker-library']) await page.addScriptTag({url:origin+'/js/desktop/shared/'+file+'.js'});
-        for(const file of ['mailer-api','mailer-views','mailer-workflow','mailer-stickers','mailer-session-actions','mailer-compose','mailer-settings','mailer']) await page.addScriptTag({url:origin+'/js/desktop/apps/'+file+'.js'});
-        await page.evaluate(({words,theme,mode,state})=>{
-            document.body.className='desktop-body'; document.body.dataset.theme=theme; document.documentElement.dataset.theme=mode;
-            document.documentElement.style.setProperty('--surface-color',mode==='light'?'#f5f6fa':'#111823');
-            document.documentElement.style.setProperty('--text-color',mode==='light'?'#202b3a':'#edf2f8');
-            document.documentElement.style.setProperty('--text-muted',mode==='light'?'#526174':'#9aa8ba');
-            window.confirmations=[];
-            window.ctx={state,readonly:false,t:(key,vars={})=>{let text=words[key]||key;for(const[k,v]of Object.entries(vars))text=text.replaceAll('{'+k+'}',v);return text;},api:async(url,options)=>{const r=await fetch(url,options);const value=await r.json();if(!r.ok)throw Object.assign(new Error(value.error),value,{status:r.status});return value;},confirmDialog:async(title,message)=>{confirmations.push({title,message});return true;},promptDialog:async()=>'',iconMarkup:()=>'<span aria-hidden="true">✉</span>',registerWindowCleanup:()=>{},setWindowBeforeClose:(id,cb)=>window.beforeClose=cb,closeWindow:()=>{document.querySelector('#compose').hidden=true;MailerCompose.dispose('composer');},openApp:(app,options)=>{const host=document.querySelector('#compose');host.hidden=false;MailerCompose.render(host,'composer',{...ctx,state:options.state||state},options);}};
-            ctx.providers=[];
-            MailerApp.render(document.querySelector('#host'),'mail',ctx,{});
-        },{words,theme,mode,state});
-        await page.locator('[data-thread-id]').first().waitFor();
-        await page.evaluate(() => document.fonts.ready);
-        assert.equal(await page.locator('[data-thread-id]').count(),40,'large mailbox must only render the returned page');
-        const avatarLetters=await page.locator('.vd-mailer-thread .vd-mailer-avatar').allTextContents();
-        assert(avatarLetters.length===40,'every thread row must render a sender avatar');
-        assert(avatarLetters.every(text=>/^[A-Z][A-Z]?$/.test(text.trim())),'avatar circles must only carry letters of the sender, got '+avatarLetters.map(text=>text.trim()).join(','));
-        assert.equal(avatarLetters[0].trim(),'AE','the avatar must show the sender of the thread, not an arbitrary participant');
-        assert.equal((await page.locator('.vd-mailer-thread-line b').first().textContent()).trim(),'Alice Example','the row label must name the sender');
-        assert.equal(await page.locator('[data-refresh]').getAttribute('aria-busy'),'false','refresh busy state must clear after loading');
-        assert.equal(await page.locator('[data-refresh]').isEnabled(),true,'refresh must be usable again after loading');
-        assert.equal(await page.locator('[data-mailer-app]').getAttribute('data-density'),'comfortable','the default list density stays comfortable');
-        if (theme==='standard'&&mode==='dark'&&width!==900) await checkMailboxTools(page, width, writes);
-        if (theme==='standard'&&mode==='dark'&&width===1440) {
-            await page.locator('[data-open-shortcuts]').click();
-            await page.locator('[data-shortcuts] [role="dialog"]').waitFor({state:'visible'});
-            const helpText=await page.locator('[data-shortcuts]').innerText();
-            assert(helpText.includes(words['mailer.shortcuts_move'])&&helpText.includes(words['mailer.shortcuts_star']),'shortcut help must list translated actions');
-            await page.keyboard.press('Escape');
-            assert.equal(await page.locator('[data-shortcuts]').isHidden(),true,'Escape must close the shortcut help');
-            assert.equal(await page.evaluate(()=>document.activeElement?.hasAttribute('data-open-shortcuts')),true,'closing help restores focus');
-            await page.locator('[data-thread-id="thread-0"]').focus();
-            await page.keyboard.press('j');
-            assert.equal(await page.evaluate(()=>document.activeElement?.dataset.threadId),'thread-1','J moves the row cursor down');
-            await page.keyboard.press('k');
-            assert.equal(await page.evaluate(()=>document.activeElement?.dataset.threadId),'thread-0','K moves the row cursor up');
-            const starred=page.waitForResponse(response=>response.url().includes('/threads/thread-0/actions')&&response.request().method()==='POST');
-            await page.keyboard.press('s');
-            await starred;
-            assert(writes.some(item=>item.p==='threads/thread-0/actions'&&item.data.action==='star'),'S must star the focused thread');
-            await page.waitForFunction(()=>document.activeElement?.dataset?.threadId==='thread-0');
-            const archived=page.waitForResponse(response=>response.url().includes('/threads/thread-0/actions')&&response.request().method()==='POST');
-            await page.keyboard.press('e');
-            await archived;
-            assert(writes.some(item=>item.p==='threads/thread-0/actions'&&item.data.action==='archive'),'E must archive the focused thread');
-            await page.waitForFunction(()=>document.activeElement?.dataset?.threadId==='thread-0');
-            await page.keyboard.press('/');
-            assert.equal(await page.evaluate(()=>document.activeElement?.hasAttribute('data-search')),true,'/ must focus search');
-            await page.locator('[data-thread-id="thread-0"]').focus();
-            await page.keyboard.press('?');
-            await page.locator('[data-shortcuts] [role="dialog"]').waitFor({state:'visible'});
-            await page.keyboard.press('Escape');
-            await page.keyboard.press('c');
-            await page.locator('[data-mailer-richtext]').waitFor({timeout:20000});
-            await page.evaluate(()=>ctx.closeWindow());
-            await page.locator('[data-density-toggle]').click();
-            assert.equal(await page.locator('[data-mailer-app]').getAttribute('data-density'),'compact','density toggle switches to compact rows');
-            assert.equal(await page.locator('[data-density-toggle]').getAttribute('aria-pressed'),'true','density toggle exposes its state');
-            assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('aurago.desktop.mailer.prefs')||'{}').density),'compact','density must persist per Desktop');
-            assert.equal(await page.locator('[data-thread-id]').count(),40,'compact density must not drop messages');
-            await page.locator('[data-density-toggle]').click();
-            await page.locator('[data-thread-id="thread-0"] [data-select-thread]').check();
-            await page.locator('[data-action="snooze"]').click();
-            await page.locator('.vd-mailer-snooze-dialog').waitFor({state:'visible'});
-            assert.equal(await page.locator('[data-snooze-preset]').count(),3,'three snooze presets must be offered');
-            await page.locator('[data-snooze-time]').fill('2000-01-01T09:00');
-            await page.locator('[data-snooze-submit]').click();
-            assert.equal(await page.locator('[data-snooze-time]').count(),1,'a past time must keep the snooze dialog open');
-            assert((await page.locator('[data-snooze-error]').innerText()).includes(words['mailer.snooze_future_required']),'an inline notice must explain the invalid time');
-            const snoozed=page.waitForResponse(response=>response.url().includes('/messages/message-0/snooze')&&response.request().method()==='POST');
-            await page.locator('[data-snooze-preset="tomorrow"]').click();
-            await snoozed;
-            assert(writes.some(item=>item.p==='messages/message-0/snooze'&&new Date(item.data.until).getTime()>Date.now()),'tomorrow preset must snooze into the future');
-        }
-        await page.locator('[data-thread-id]').first().focus(); await page.keyboard.press('Enter');
-        await page.locator('[data-reader] iframe').first().waitFor({state:'visible'});
-        const readerFill=await page.evaluate(()=>{
-            const reader=document.querySelector('[data-reader]');
-            const head=reader.querySelector('.vd-mailer-reader-head');
-            const message=reader.querySelector('.vd-mailer-message');
-            const body=reader.querySelector('.vd-mailer-message-body');
-            const readerStyle=getComputedStyle(reader), messageStyle=getComputedStyle(message);
-            const outer=el=>{const cs=getComputedStyle(el);return el.getBoundingClientRect().height+parseFloat(cs.marginTop)+parseFloat(cs.marginBottom);};
-            const siblings=[...message.children].filter(child=>child!==body);
-            const free=message.getBoundingClientRect().height-parseFloat(messageStyle.paddingTop)-parseFloat(messageStyle.paddingBottom)-siblings.reduce((sum,child)=>sum+outer(child),0);
-            return {readerContent:reader.clientHeight-parseFloat(readerStyle.paddingTop)-parseFloat(readerStyle.paddingBottom),
-                head:head.getBoundingClientRect().height, message:message.getBoundingClientRect().height, free,
-                body:body.getBoundingClientRect().height, below:reader.getBoundingClientRect().bottom-message.getBoundingClientRect().bottom};
-        });
-        assert(readerFill.message>=readerFill.readerContent-readerFill.head-4,'the message must fill the reader column instead of leaving dead space, got '+JSON.stringify(readerFill));
-        assert(readerFill.body>=readerFill.free-4,'the mail body must take the free height of the message, got '+JSON.stringify(readerFill));
-        assert(readerFill.below<=40,'the reader must not leave dead space below the message, got '+JSON.stringify(readerFill));
-        const readerActions=await page.locator('.vd-mailer-reader-actions [data-reader-action]').count();
-        assert(readerActions>=6,'the reader must offer its response and file actions');
-        assert.equal(await page.locator('.vd-mailer-reader-actions [data-reader-action] svg.vd-mailer-icon').count(),readerActions,'every reader action must carry its icon');
-        assert(await page.locator('.vd-mailer-reader-action-group').count()>=2,'the reader actions must be grouped instead of one flat pile');
-        assert.equal(await page.locator('.vd-mailer-reader-actions [data-reader-action="reply"] span').count(),1,'the reply action must keep its label');
-        assert.equal(await page.locator('.vd-mailer-reader-actions [data-reader-action="print"] span').count(),0,'utility actions must collapse into icon buttons');
-        assert.equal(await page.locator('.vd-mailer-reader-actions [data-reader-action="print"]').getAttribute('aria-label'),words['mailer.print'],'icon-only actions must stay accessible');
-        assert.equal((await page.locator('.vd-mailer-participant-chip').first().textContent()).trim(),'3 participants','the reader must report the thread roster');
-        await page.locator('[data-rule-runs-for="message-0"] li').first().waitFor();
-        assert.equal(await page.locator('[data-retry-rule-run]').count(),2,'failed and unknown rule runs must offer explicit retry controls');
-        await page.locator('[data-retry-rule-run="rule-unknown"]').focus(); await page.keyboard.press('Enter');
-        assert((await page.evaluate(()=>window.confirmations)).some(item=>item.title===words['mailer.rule_run_retry_unknown_title']&&item.message.includes('could duplicate')),'unknown rule retry must require an accessible duplicate-risk confirmation');
-        assert(writes.some(item=>item.p==='messages/message-0/rule-runs/rule-unknown/retry'&&item.method==='POST'),'confirmed rule retry must use the per-message retry endpoint');
-        await page.locator('[data-rule-runs-for="message-0"]').getByText(words['mailer.rule_run_executing'],{exact:true}).waitFor();
-        assert(!(await page.locator('[data-rule-runs-for="message-0"]').innerText()).includes(words['mailer.outbox_sending']),'rule actions must not use the outbox sending label');
-        ruleRuns=ruleRuns.map(run=>run.rule_id==='rule-failed'?{...run,status:'completed',action_index:run.action_count,error:''}:run);
-        await page.evaluate(()=>document.dispatchEvent(new CustomEvent('aurago:mailer-change',{detail:{type:'mailer_changed',payload:{type:'rule_run',account_id:'email:work',id:'message-0',status:'completed'}}})));
-        await page.locator('[data-rule-runs-for="message-0"]').getByText(words['mailer.rule_run_completed'],{exact:true}).waitFor();
-        try {
-            await page.frameLocator('[data-reader] iframe').first().getByText('Please review the next steps.', {exact:true}).waitFor({timeout:5000});
-        } catch (error) {
-            console.error(await page.frameLocator('[data-reader] iframe').first().locator('body').evaluate(node => ({html:node.innerHTML,style:getComputedStyle(node).cssText,rect:node.getBoundingClientRect().toJSON(),p:node.querySelector('p')?.getBoundingClientRect().toJSON(),display:getComputedStyle(node).display,visibility:getComputedStyle(node).visibility})));
-            throw error;
-        }
-        assert.equal(await page.evaluate(()=>!!window.__mailInjection),false);
-        assert(!network.some(url=>url.includes('tracker.invalid')),'reader leaked remote image request');
-        const sandbox = (await page.locator('[data-reader] iframe').first().getAttribute('sandbox')).split(/\s+/);
-        assert(!sandbox.includes('allow-scripts') && !sandbox.includes('allow-same-origin') && !sandbox.includes('allow-forms'), 'reader must isolate active mail content');
-        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'page overflow');
-        if(width===390) {
-            assert.equal(await page.locator('.vd-mailer-folders').isVisible(),false,'folder rail must not overlap the mobile reader');
-            await page.locator('[data-reader-back]').click();
-            await page.locator('.vd-mailer-folders').waitFor({state:'visible'});
-            const nav=await page.locator('.vd-mailer-folders').boundingBox(), list=await page.locator('.vd-mailer-list-panel').boundingBox();
-            assert(list.y>=nav.y+nav.height-1,'mobile list covers folder navigation');
-            await page.locator('[data-thread-id]').first().focus(); await page.keyboard.press('Enter');
-            await page.frameLocator('[data-reader] iframe').first().getByText('Please review the next steps.',{exact:true}).waitFor();
-        }
-        await page.screenshot({path:path.join(report,`mail-${theme}-${mode}-${width}.png`)});
-        if(width===1440&&mode==='dark') {
-            await page.locator('[data-thread-id="thread-1"]').click();
-            await page.locator('[data-reader] iframe').waitFor({state:'visible'});
-            await page.frameLocator('[data-reader] iframe').getByText('Please review the next steps.',{exact:true}).waitFor();
-            assert(!writes.some(item=>item.p==='threads/thread-1/read'),'read-only provider grant must not mark mail read');
-            assert.equal(await page.locator('[data-reader-action="trash"]').count(),0,'unavailable provider mutation must not be offered');
-            await page.locator('[data-load-more]').click();
-            await page.waitForFunction(()=>document.querySelector('[data-load-more]').hidden);
-            assert.equal(await page.locator('[data-thread-id]').count(),40,'cursor pagination duplicated the previous page');
-            // A background reload with unchanged data must not flash the list or
-            // the reader: no skeleton, no row rebuild, no mail frame reload.
-            await page.evaluate(()=>{
-                const list=document.querySelector('[data-thread-list]');
-                window.__listWatch={skeleton:0,row:list.querySelector('[data-thread-id="thread-5"]')};
-                window.__readerFrame=document.querySelector('[data-reader] iframe');
-                new MutationObserver(records=>{for(const record of records)if(Array.from(record.addedNodes).some(node=>node.querySelector?.('.vd-mailer-skeleton')))window.__listWatch.skeleton++;}).observe(list,{childList:true});
-            });
-            const reloadRows=page.waitForResponse(response=>response.url().includes('/api/desktop/mailer/threads?')&&response.request().method()==='GET');
-            const reloadThread=page.waitForResponse(response=>response.url().includes('/api/desktop/mailer/threads/thread-1'));
-            await page.evaluate(()=>document.dispatchEvent(new CustomEvent('aurago:mailer-change',{detail:{type:'mailer_changed',payload:{type:'account_sync',account_id:'email:work',status:'ok'}}})));
-            await reloadRows; await reloadThread;
-            await page.locator('[data-mailer-workspace][aria-busy="false"]').waitFor();
-            assert.equal(await page.evaluate(()=>window.__listWatch.skeleton),0,'a background reload must not flash the list skeleton');
-            assert.equal(await page.evaluate(()=>window.__listWatch.row.isConnected),true,'a background reload with unchanged rows must not rebuild the list');
-            assert.equal(await page.evaluate(()=>document.querySelector('[data-reader] iframe')===window.__readerFrame),true,'a background reload with an unchanged thread must not rebuild the reader or reload the mail frame');
-            await page.locator('[data-folder-id="email:work:archive"]').click();
-            await page.locator('[data-search]').fill('project');
-            await page.locator('[data-provider-search]').waitFor({state:'visible'});
-            state.accounts[0].sync_error='rule_error';
-            await page.evaluate(()=>document.dispatchEvent(new CustomEvent('aurago:mailer-change',{detail:{type:'mailer_changed',payload:{type:'account_sync',account_id:'email:work',status:'error'}}})));
-            await page.locator('[data-status]').getByText(words['mailer.reason_rule_error'],{exact:true}).waitFor();
-            await page.locator('[data-view="outbox"]').click();
-            await page.locator('[data-retry="job-0"]').waitFor();
-            assert.equal(await page.locator('.vd-mailer-outbox-item').count(),50,'outbox first page must show the server page only');
-            const retriedOutbox = page.waitForResponse(response => response.url().endsWith('/outbox?limit=50'));
-            await page.locator('[data-retry="job-0"]').click();
-            await retriedOutbox;
-            await page.locator('[data-mailer-workspace][aria-busy="false"]').waitFor();
-            assert(writes.some(item=>item.p==='outbox/job-0/retry'&&item.method==='POST'),'outbox retry must address an item by id');
-            await page.locator('[data-load-more]').click();
-            await page.waitForFunction(()=>document.querySelectorAll('.vd-mailer-outbox-item').length===54);
-            assert(network.some(url=>url.includes('/api/desktop/mailer/outbox?limit=50&cursor=outbox-next')||url.includes('/api/desktop/mailer/outbox?cursor=outbox-next&limit=50')),'outbox load-more must request the opaque cursor');
-            await page.locator('[data-cancel-send="job-1"]').click();
-            assert(writes.some(item=>item.p==='outbox/job-1'&&item.method==='DELETE'),'outbox cancel must address an item by id after pagination');
-        }
-        if(width===1440&&mode==='light') {
-            await page.locator('[data-compose]').click();
-            const editor=page.locator('[data-mailer-richtext]'); await editor.waitFor({timeout:20000});
-            assert.equal(await page.locator('[data-chips="to"]').textContent(), '', 'new message must not inherit the selected sender');
-            assert.equal(await page.locator('[data-send-undo]').isVisible(), false, 'undo must remain hidden before sending');
-            await page.locator('[data-recipient-input="to"]').fill('recipient@example.test');await page.locator('[data-recipient-input="to"]').press('Enter');
-            await page.locator('[data-subject]').fill('Reviewed draft');await editor.fill('A complete draft body.');
-            await editor.focus(); await page.keyboard.press('ControlOrMeta+A');
-            await page.locator('[data-format="bold"]').click();
-            await page.locator('[data-save-now]').click(); await page.waitForFunction(()=>document.querySelector('[data-save-state]')?.textContent.includes('saved'));
-            assert(draft?.to.includes('recipient@example.test'));assert(draft?.html.includes('A complete draft body.'));
-            assert(draft?.html.includes('<strong>'), 'formatting toolbar must produce formatted outgoing HTML');
-            await page.screenshot({path:path.join(report,`compose-${theme}.png`)});
-            await page.locator('[data-assist-open]').click();
-            const disclosure=await page.locator('[data-assist-provider-review]').textContent();
-            assert(disclosure.includes('Local assistant')&&disclosure.includes('test-model')&&disclosure.includes('Security scanner')&&disclosure.includes('scan-model'),'all provider destinations must be disclosed');
-            await page.locator('[data-assist-action]').selectOption('rewrite');
-            await page.locator('[data-assist-run]').click();
-            await page.locator('[data-assist-preview]:not([hidden])').waitFor();
-            assert((await editor.textContent()).includes('A complete draft body.'),'preview must not replace the draft');
-            await editor.fill('Edited after the preview.');
-            await page.locator('[data-assist-apply]').click();
-            assert((await editor.textContent()).includes('Edited after the preview.'),'stale preview overwrote new edits');
-            await page.locator('[data-assist-run]').click();
-            await page.locator('[data-assist-preview]:not([hidden])').waitFor();
-            await page.locator('[data-assist-apply]').click();
-            assert((await editor.textContent()).includes('Suggested text'),'approved preview was not applied');
-            assert((await page.locator('[data-chips="to"]').textContent()).includes('recipient@example.test'),'assist changed recipients');
-            await page.locator('[data-assist-run]').click();
-            await page.locator('[data-assist-preview]:not([hidden])').waitFor();
-            uploadWaitEnabled=true;
-            await page.locator('[data-file-input]').setInputFiles({name:'deferred.txt',mimeType:'text/plain',buffer:Buffer.from('pending')});
-            await uploadStarted;
-            await page.locator('[data-send]').click();
-            await page.waitForTimeout(80);
-            assert.equal(writes.filter(x=>x.p==='outbox'&&x.method==='POST').length,0,'send must wait for a deferred upload to settle');
-            for(const selector of ['[data-insert-template]','[data-insert-signature]','[data-assist-open]','[data-assist-apply]']) assert.equal(await page.locator(selector).isDisabled(),true,`${selector} must stay locked while send waits for attachment work`);
-            releaseUpload(); uploadWaitEnabled=false;
-            await page.locator('[data-send-undo]:not([hidden])').waitFor();
-            assert.equal(draft.attachments.length,1,'successful upload must be saved before enqueue');
-            await page.locator('[data-undo-send]').click();assert.equal(outbox,null,'undo must cancel persistent job');
-            await page.waitForFunction(()=>document.querySelector('[data-send]')?.disabled===false);
-            assert.equal(await page.locator('[data-send]').isDisabled(),false,'undo must restore the send control');
-            assert.equal(await editor.isEditable(),true,'undo must restore body editing');
-            await page.locator('[data-assist-discard]').click();
-            await editor.fill('Edited after undo and ready to resend.');
-            await page.waitForFunction(()=>document.querySelector('[data-save-state]')?.textContent.includes('saved'));
-            await page.locator('[data-send]').click();await page.locator('[data-send-undo]:not([hidden])').waitFor();
-            assert.equal(writes.filter(x=>x.p==='outbox'&&x.method==='POST').length,2,'editing after undo must allow a second send');
-            await page.locator('[data-undo-send]').click();
-            await page.waitForFunction(()=>document.querySelector('[data-send]')?.disabled===false);
-            await page.waitForFunction(()=>document.querySelector('[data-save-state]')?.textContent.includes('saved'));
-            uploadFailNext=true;
-            assert.equal(await page.locator('[data-file-input]').isEnabled(),true,'undo must restore attachment selection');
-            await page.locator('[data-file-input]').setInputFiles({name:'retry.txt',mimeType:'text/plain',buffer:Buffer.from('retry')});
-            await page.locator('[data-upload-failed]').waitFor();
-            assert.equal(await page.locator('[data-send]').isDisabled(),true,'failed upload must block sending');
-            await page.locator('[data-retry-upload]').click();
-            await page.waitForFunction(()=>document.querySelectorAll('[data-upload-failed]').length===0&&document.querySelector('[data-send]')?.disabled===false);
-            await page.locator('[data-send]').click();await page.locator('[data-send-undo]:not([hidden])').waitFor();
-            assert.equal(writes.filter(x=>x.p==='outbox'&&x.method==='POST').length,3,'send after explicit upload retry should enqueue once for each send attempt');
-            await page.locator('[data-undo-send]').click();
-            await page.waitForFunction(()=>document.querySelector('[data-send]')?.disabled===false);
-            await page.waitForFunction(()=>document.querySelector('[data-save-state]')?.textContent.includes('saved'));
-            conflictLatest={...draft,revision:draft.revision+1,subject:'Other window title',text:'Other window body',html:'<p>Other window body</p>',attachments:[]};
-            conflictNextSave=true;
-            const localText='My local text must survive conflict recovery.';
-            await editor.fill(localText);
-            await page.locator('[data-draft-conflict]:not([hidden])').waitFor();
-            assert((await page.locator('[data-subject]').inputValue())==='Reviewed draft','conflict must not silently replace the subject');
-            await page.locator('[data-resolve-draft-conflict]').focus(); await page.keyboard.press('Enter');
-            await page.locator('[data-remove-conflict-attachment]').first().waitFor();
-            await page.waitForFunction(()=>document.querySelector('[data-save-state]')?.textContent.includes('saved'));
-            assert((await editor.textContent()).includes(localText),'conflict recovery must preserve the local body');
-            assert((await page.locator('[data-chips="to"]').textContent()).includes('recipient@example.test'),'conflict recovery must preserve local recipients');
-            assert.equal(await page.locator('[data-send]').isDisabled(),true,'changed attachment references must block sending until reviewed');
-            while(await page.locator('[data-remove-conflict-attachment]').count()) await page.locator('[data-remove-conflict-attachment]').first().click();
-            assert.equal(await page.locator('[data-send]').isDisabled(),false,'explicitly removing unavailable references should unblock send');
-            await page.evaluate(()=>ctx.closeWindow());
-            const imported={...draft,id:'draft-html-fixture',revision:draft.revision+1,account_id:'email:work',to:['local@example.test'],cc:[],bcc:[],subject:'Imported local subject',reply_remote_id:'local-reply-id',in_reply_to:'<local-in-reply-to@example.test>',references:['<local-reference@example.test>'],text:'Imported fallback text',html:'<p><strong>Imported local HTML</strong></p>'};
-            draft=imported;
-            conflictLatest={...imported,revision:imported.revision+1,account_id:'email:private',subject:'Other window subject',reply_remote_id:'other-reply-id',in_reply_to:'<other-in-reply-to@example.test>',references:['<other-reference@example.test>'],text:'Other window text',html:'<p>Other window HTML</p>'};
-            conflictNextSave=true;
-            await page.evaluate(value=>ctx.openApp('mailer',{draft:value,accountId:'email:work'}),imported);
-            await page.locator('[data-subject]').fill('Local subject kept after conflict');
-            await page.locator('[data-draft-conflict]:not([hidden])').waitFor();
-            await page.locator('[data-resolve-draft-conflict]').click();
-            await page.waitForFunction(()=>document.querySelector('[data-save-state]')?.textContent.includes('saved'));
-            assert.equal(draft.html,'<p><strong>Imported local HTML</strong></p>','conflict rebase must preserve imported local HTML');
-            assert.equal(draft.text,'Imported fallback text','conflict rebase must preserve imported local text');
-            assert.equal(draft.subject,'Local subject kept after conflict','conflict rebase must preserve local subject');
-            assert.equal(draft.reply_remote_id,'local-reply-id','conflict rebase must preserve local reply metadata');
-            assert.equal(draft.in_reply_to,'<local-in-reply-to@example.test>','conflict rebase must preserve local In-Reply-To metadata');
-            assert.deepEqual(draft.references,['<local-reference@example.test>'],'conflict rebase must preserve local References metadata');
-            assert.equal(draft.account_id,'email:work','conflict rebase must preserve the still-available local account');
-            await page.evaluate(()=>ctx.closeWindow());
-            await page.evaluate(()=>ctx.closeWindow());
-            await page.locator('[data-reader-action="reply_all"]').click();
-            await page.locator('[data-mailer-richtext]').waitFor({timeout:20000});
-            assert((await page.locator('[data-chips="to"]').textContent()).includes('alice@example.test'),'reply-all lost the original sender');
-            assert(!(await page.locator('[data-chips="to"]').textContent()).includes('owner@example.test'),'reply-all included the receiving account');
-            assert((await page.locator('[data-chips="cc"]').textContent()).includes('cc@example.test'),'reply-all lost Cc');
-            assert.equal(await page.locator('[data-subject]').inputValue(),'Re: Project update and next steps');
-            await page.evaluate(()=>ctx.closeWindow());
-            await page.locator('[data-open-settings]').click();
-            assert.equal(await page.locator('[data-test-account="email:work"][data-direction="receive"]').isEnabled(),true,'receive test must use read capability');
-            assert(await page.locator('[data-reauthorize="email:work"]').count()>0,'OAuth accounts must support authorization again');
-            for (const tab of ['accounts','templates','signatures','rules']) {
-                await page.locator(`[data-setting-tab="${tab}"]`).click();
-                assert(!/\bmailer\.[a-z_]+/.test(await page.locator('[data-settings]').innerText()), `${tab} settings exposed missing translations`);
-            }
-        }
-        if (theme==='fruity'&&mode==='dark'&&width===900) await checkComposerPaste(page);
-        if (theme==='fruity'&&mode==='light') {
-            await page.evaluate(dictionary => {
-                MailerApp.dispose('mail');
-                const translate = ctx.t;
-                ctx.t = (key, vars={}) => Object.entries(vars).reduce((text,[k,v]) => text.replaceAll('{'+k+'}',v), dictionary[key] || translate(key, vars));
-                ctx.readonly = true;
-                MailerApp.render(document.querySelector('#host'), 'mail', ctx, {});
-            }, german);
-            await page.locator('[data-thread-id]').first().waitFor();
-            await page.locator('[data-toggle-filters]').click();
-            await page.locator('[data-filter-form] [name="sender"]').fill('Alice');
-            assert(await page.locator('[data-select-all]').isDisabled());
-            assert(await page.locator('[data-select-thread]').first().isDisabled());
-            assert(await page.locator('[data-quick-filter="has_attachments"]').isEnabled());
-            const before = writes.length;
-            await page.locator('[data-thread-id="thread-0"]').focus();
-            await page.keyboard.press('m');
-            await page.keyboard.press('x');
-            assert.equal(await page.locator('[data-select-thread]:checked').count(),0);
-            assert.equal(writes.length,before);
-            for(const area of ['.vd-mailer-topbar','[data-filter-form]','.vd-mailer-list-toolbar']) {
-                assert(await page.locator(area).evaluate(el=>el.scrollWidth<=el.clientWidth+1), 'German layout overflow in '+area);
-            }
-            await page.screenshot({path:path.join(report,`mailer-de-${width}.png`)});
-        }
-        assert.deepEqual(errors,[],`${theme}/${mode}/${width} browser errors`);
-        await page.close();
+// Waits until the check returns something truthy. Used for what Node knows (the fake's requests).
+async function until(check, what) {
+    const end = Date.now() + PATIENCE;
+    for (;;) {
+        const found = await check();
+        if (found) return found;
+        if (Date.now() > end) assert.fail('timed out waiting for ' + what);
+        await new Promise(resolve => setTimeout(resolve, 25));
     }
-    console.log('Mailer browser: 12 theme/mode/width cases, filters, selection, thread replies, keyboard, isolated HTML, composer, paste and undo passed.');
-} finally {await browser.close();await new Promise(resolve=>server.close(resolve));}
+}
+
+const change = (page, payload) => page.evaluate(detail => document.dispatchEvent(new CustomEvent('aurago:mailer-change', {detail})), {type: 'mailer_changed', payload});
+
+// One mounted app. close() fails on any script error of the page.
+async function open(browser, origin, {width = 1440, height = 900, words = english, flags} = {}) {
+    const context = await browser.newContext({viewport: {width, height}, timezoneId: 'Europe/Berlin', locale: 'en-GB'});
+    context.setDefaultTimeout(PATIENCE);
+    const page = await context.newPage();
+    const box = createMailbox(flags);
+    const errors = [], tracked = [];
+    page.on('pageerror', error => errors.push(error.stack || error.message));
+    await context.route('https://tracker.invalid/**', route => { tracked.push(route.request().url()); return route.fulfill({status: 204}); });
+    await page.route('**/api/desktop/mailer/**', async route => {
+        const answer = await box.handle(route.request());
+        await route.fulfill({status: answer.status, contentType: 'application/json', body: JSON.stringify(answer.body)}).catch(() => {});
+    });
+    await page.clock.install({time: NOW});
+    await mountMailer(page, origin, words);
+    await page.locator(row('t0')).waitFor();
+    const find = selector => page.locator(selector);
+    const ui = {
+        page, box, find, tracked,
+        ids: () => find('[data-list-rows] [data-thread-id]').evaluateAll(nodes => nodes.map(node => node.dataset.threadId)),
+        focused: () => page.evaluate(() => document.activeElement?.closest('[data-thread-id]')?.dataset.threadId || ''),
+        gone: selector => find(selector).first().waitFor({state: 'detached'}),
+        seen: selector => find(selector).first().waitFor(),
+        hidden: selector => find(selector).first().waitFor({state: 'hidden'}),
+        text: (selector, part) => find(selector).filter({hasText: part}).first().waitFor(),
+        sent: (kind, count) => until(() => box.sent(kind).length >= count, `${count} "${kind}" request(s), got ${box.sent(kind).length}`),
+        async query(perform) {
+            const before = box.queries.length;
+            await perform();
+            await until(() => box.queries.length > before, 'a new list query');
+            await ui.seen('[data-mailer-workspace][aria-busy="false"]');
+            return box.queries.at(-1);
+        },
+        async check(id, options) {
+            await find(row(id)).hover();
+            await find(`${row(id)} [data-select-thread]`).click(options);
+        },
+        // The fake clock stands still inside, so an undo time only passes when a check says so.
+        async frozen(run) {
+            for (const margin of [1000, 5000, 20000]) {
+                try { await page.clock.pauseAt(await page.evaluate(() => Date.now()) + margin); break; }
+                catch (error) { if (margin === 20000) throw error; }
+            }
+            try { await run(ms => page.clock.runFor(ms)); }
+            finally { await page.clock.resume(); }
+        },
+        async close() {
+            assert.deepEqual(errors, [], 'script errors in the page');
+            await context.close();
+        }
+    };
+    return ui;
+}
+
+// A real HTML5 drag, left hanging over the target.
+async function drag(ui, source, target) {
+    const centre = async selector => {
+        const box = await ui.find(selector).first().boundingBox();
+        return [box.x + box.width / 2, box.y + box.height / 2];
+    };
+    const [fx, fy] = await centre(source), [tx, ty] = await centre(target);
+    await ui.page.mouse.move(fx, fy);
+    await ui.page.mouse.down();
+    await ui.page.mouse.move(fx - 30, fy + 8, {steps: 4});
+    await ui.page.mouse.move(tx, ty, {steps: 8});
+    await ui.page.mouse.move(tx + 3, ty, {steps: 3});
+}
+
+// Opens a composer window with a recipient, a subject and a text.
+async function write(ui, {subject = 'Status', body = 'Hello there'} = {}) {
+    await ui.find('[data-compose]').first().click();
+    const win = ui.find(inWindow);
+    const editor = win.locator('[data-mailer-richtext]');
+    await editor.waitFor();
+    await win.locator('[data-recipient-input="to"]').fill('recipient@example.test');
+    await win.locator('[data-subject]').fill(subject);
+    await editor.fill(body);
+    return {win, editor};
+}
+
+const parts = {
+    async list(open) {
+        const ui = await open();
+        const {find, page, box} = ui;
+        assert.equal((await ui.ids()).length, 40, 'first page');
+        assert.equal(await find('[data-list-count]').innerText(), word('loaded_count', {count: 40, total: 90}));
+        const avatars = await find('[data-list-rows] .vd-mailer-avatar').allTextContents();
+        assert(avatars.length === 40 && avatars.every(text => /^[A-Z]{1,2}$/.test(text.trim())), 'avatars are initials: ' + avatars.slice(0, 4));
+        assert.equal(avatars[0].trim(), 'AE');
+        assert((await find(row('t0')).textContent()).includes('Alice Example'), 'row names the sender');
+        assert.equal(await find('[data-bulk-tools]').isHidden(), true);
+        assert.equal(await find('[data-mailer-app]').getAttribute('data-density'), 'comfortable');
+        await ui.query(() => find('[data-refresh]:visible').first().click());
+        await until(async () => await find('[data-refresh]:visible').first().isEnabled() && await find('[data-refresh]:visible').first().getAttribute('aria-busy') !== 'true', 'refresh ends');
+
+        // Selection: a range with Shift, the header box, and no bulk write where one mail forbids it.
+        await ui.check('t0');
+        await ui.check('t2', {modifiers: ['Shift']});
+        assert.equal(await find('[data-select-thread]:checked').count(), 3);
+        assert.equal(await find('[data-select-all]').evaluate(node => node.indeterminate), true);
+        assert.equal(await find('[data-bulk-tools] [data-action="mark_unread"], [data-bulk-tools] [data-action="mark_read"]').first().isDisabled(), true, 'mixed permissions must block bulk writes');
+        await page.keyboard.press('Escape');
+        await ui.hidden('[data-bulk-tools]');
+
+        // A partly refused bulk action keeps exactly the failed mails selected.
+        await ui.check('t8');
+        await ui.check('t10');
+        box.refuse.add('mark_unread:t10');
+        await find('[data-bulk-tools] [data-action="mark_unread"]').click();
+        await ui.text('[data-status], [data-mail-toast]', '1 of 2');
+        await until(async () => !await find(`${row('t8')} [data-select-thread]`).isChecked() && await find(`${row('t10')} [data-select-thread]`).isChecked(), 'only the failed mail stays selected');
+        assert.equal(box.sent('mark_unread').length, 2);
+        await find(row('t10')).focus();
+        await page.keyboard.press('Escape');
+        await ui.hidden('[data-bulk-tools]');
+
+        // Row keys: X selects, M marks read.
+        await find(row('t0')).focus();
+        await page.keyboard.press('x');
+        assert(await find(`${row('t0')} [data-select-thread]`).isChecked(), 'X selects the focused row');
+        await page.keyboard.press('x');
+        await page.keyboard.press('m');
+        await ui.sent('mark_read', 1);
+        assert.equal(box.sent('mark_read')[0].thread, 't0');
+
+        // Order and paging: the chosen sort and filter travel with the cursor.
+        await ui.query(() => find('[data-quick-filter="has_attachments"]').click());
+        await find('[data-list-more]').click();
+        const oldest = await ui.query(() => find('[data-sort-order="oldest"]').click());
+        assert.equal(oldest.get('sort'), 'oldest');
+        const next = await ui.query(() => find('[data-load-more]').scrollIntoViewIfNeeded());
+        assert.equal(next.get('sort'), 'oldest');
+        assert.equal(next.get('has_attachments'), 'true');
+        assert.equal(next.get('cursor'), '40');
+        await until(async () => (await ui.ids()).length === 80, 'the second page');
+        assert.equal(new Set(await ui.ids()).size, 80, 'paging shows no mail twice');
+        await find('[data-load-more]').scrollIntoViewIfNeeded().catch(() => {});
+        await until(async () => (await ui.ids()).length === 90, 'the last page');
+        await ui.hidden('[data-load-more]');
+        await ui.query(() => find('[data-quick-all]').click());
+        await find('[data-list-more]').click();
+        await ui.query(() => find('[data-sort-order="newest"]').click());
+        await until(async () => (await ui.ids())[0] === 't0', 'newest first again');
+
+        // New mail arriving while the list is scrolled down: nothing on screen moves.
+        const list = find('[data-thread-list]');
+        await list.evaluate(node => { node.scrollTop = 420; });
+        const place = () => page.evaluate(() => {
+            const top = document.querySelector('[data-thread-list]').getBoundingClientRect().top;
+            const node = [...document.querySelectorAll('[data-list-rows] [data-thread-id]')].find(item => item.getBoundingClientRect().bottom > top + 30);
+            return [node.dataset.threadId, Math.round(node.getBoundingClientRect().top - top)];
+        });
+        await until(async () => (await place())[0] !== 't0', 'the list scrolled');
+        const held = await place();
+        await find(row(held[0])).evaluate(node => { node.__kept = true; });
+        box.arrive('fresh');
+        await ui.query(() => change(page, {type: 'account_sync', account_id: 'email:work', status: 'ok'}));
+        await ui.seen('[data-new-mail]');
+        const now = await place();
+        assert(now[0] === held[0] && Math.abs(now[1] - held[1]) <= 1, `a background reload moved the view: ${held} -> ${now}`);
+        assert.equal(await find('[data-thread-list] [class*="skeleton"]:visible').count(), 0, 'a background reload shows no skeleton');
+        assert(await find(row(held[0])).evaluate(node => node.__kept === true), 'rows keep their node');
+        await find('[data-new-mail]').click();
+        await until(async () => await list.evaluate(node => node.scrollTop) === 0, 'the pill jumps to the new mail');
+        await ui.seen(row('fresh'));
+        await ui.close();
+    },
+
+    async search(open) {
+        await Promise.all([1440, 390].map(async width => {
+            const ui = await open({width});
+            const {find, page, box} = ui;
+            // On a phone the selection bar takes the place of the search, so there is nothing to carry over.
+            if (width >= 720) {
+                await find(row('t0')).focus();
+                await page.keyboard.press('x');
+            }
+            // On a phone the filter form is reached through the search palette.
+            if (width >= 720) await find('[data-toggle-filters]').click();
+            else {
+                await find('[data-search]').click();
+                await find('[data-item="advanced"]').click();
+            }
+            const form = find('[data-filter-form]');
+            for (const [name, value] of [['sender', 'Alice'], ['recipient', 'team@example.test'], ['subject', 'Project <test>'], ['since', '2026-03-29'], ['through', '2026-03-28']]) {
+                await form.locator(`[name="${name}"]`).fill(value);
+            }
+            await form.locator('[type="submit"]').click();
+            assert.equal(await form.evaluate(node => node.checkValidity()), false, 'an end before the start is refused');
+            await form.locator('[name="through"]').fill('2026-03-29');
+            assert(await form.evaluate(node => node.scrollWidth <= node.clientWidth + 1), `the filter form overflows at ${width}px`);
+            const query = await ui.query(() => form.locator('[type="submit"]').click());
+            assert.equal(query.get('sender'), 'Alice');
+            assert.equal(query.get('recipient'), 'team@example.test');
+            assert.equal(query.get('subject'), 'Project <test>');
+            // The days are meant in the user's time zone, across the change to summer time.
+            assert.equal(query.get('since'), '2026-03-28T23:00:00.000Z');
+            assert.equal(query.get('before'), '2026-03-29T22:00:00.000Z');
+            assert.equal(await find('[data-select-thread]:checked').count(), 0, 'a selection survived a search change');
+            assert.equal(await find('[data-drop-filter]').count(), 5);
+            assert((await find('[data-filter-tags]').innerText()).includes('Project <test>'));
+            await ui.query(() => find('[data-drop-filter="recipient"]').click());
+            await ui.query(() => find('[data-quick-filter="unread"]').click());
+            const filtered = await ui.query(() => find('[data-quick-filter="has_attachments"]').click());
+            assert.equal(filtered.get('unread'), 'true');
+            assert.equal(filtered.get('has_attachments'), 'true');
+            assert.equal(filtered.get('subject'), 'Project <test>');
+            assert(!filtered.has('recipient') && !filtered.has('remote'));
+            await find('[data-list-more]').click();
+            await ui.query(() => find('[data-sort-order="oldest"]').click());
+            const reset = await ui.query(() => find('[data-clear-search]').click());
+            for (const key of ['sort', 'subject', 'sender', 'unread', 'has_attachments', 'since', 'before', 'cursor']) assert(!reset.has(key), 'clearing keeps ' + key);
+            await ui.hidden('[data-filter-tags]');
+            if (width < 720) { await ui.close(); return; }
+
+            await ui.query(() => find('[data-view="all"]').click());
+            assert.equal(box.queries.at(-1).get('view'), 'all');
+            await ui.query(() => find('[data-view="inbox"]:not([data-account-id])').click());
+            await find('[data-account-picker]:visible').first().click();
+            await ui.query(() => find('[data-account-option="email:work"]').click());
+            assert.equal(box.queries.at(-1).get('account_id'), 'email:work');
+            const search = async text => {
+                await find('[data-search]').fill(text);
+                return ui.query(() => find('[data-search]').press('Enter'));
+            };
+            assert.equal((await search('project')).get('query'), 'project');
+            // The provider cannot search for stars, so the offer is gone while that filter is on.
+            await ui.query(() => find('[data-quick-filter="starred"]').click());
+            await ui.hidden('[data-provider-search]');
+            await ui.query(() => find('[data-quick-filter="starred"]').click());
+            const remote = await ui.query(() => find('[data-provider-search]').click());
+            assert.equal(remote.get('remote'), 'true');
+            assert(!remote.has('starred'));
+            const ended = await ui.query(() => find('[data-search]').fill(''));
+            assert(!ended.has('remote') && !ended.get('query'), 'an emptied field ends the provider search: ' + ended);
+            await until(async () => await find('[data-provider-search]').getAttribute('aria-pressed') === 'false', 'the provider button is released');
+            await ui.query(() => find('[data-folder-id="email:work:archive"]').click());
+            await search('project');
+            await ui.seen('[data-provider-search]');
+            await ui.close();
+        }));
+    },
+
+    // The provider cannot filter: a filter set during its search must not be silently ignored.
+    async provider(open) {
+        const ui = await open();
+        const {find} = ui;
+        await find('[data-account-picker]:visible').first().click();
+        await ui.query(() => find('[data-account-option="email:work"]').click());
+        await find('[data-search]').fill('project');
+        await ui.query(() => find('[data-search]').press('Enter'));
+        await ui.query(() => find('[data-provider-search]').click());
+        const filters = find('[data-toggle-filters]');
+        if (await filters.isEnabled()) {
+            await filters.click();
+            await find('[data-filter-form] [name="sender"]').fill('Alice');
+            const query = await ui.query(() => find('[data-filter-form] [type="submit"]').click());
+            assert(!query.has('remote') && query.get('sender') === 'Alice', `the filter is shown but not searched: ${query}`);
+            await ui.hidden('[data-provider-search]');
+            const back = await ui.query(() => find('[data-drop-filter="sender"]').click());
+            assert(!back.has('remote'), 'dropping the filter starts a provider search by itself');
+            await ui.seen('[data-provider-search][aria-pressed="false"]');
+        }
+        await ui.close();
+    },
+
+    // A bulk action must not leave the keyboard without a place in the app.
+    async focus(open) {
+        const ui = await open();
+        const {find, page, box} = ui;
+        await ui.check('t0');
+        await ui.check('t2');
+        await find('[data-bulk-tools] [data-action="mark_read"]').click();
+        await ui.sent('mark_read', 2);
+        await ui.hidden('[data-bulk-tools]');
+        await ui.seen('[data-mailer-workspace][aria-busy="false"]');
+        assert(await page.evaluate(() => !!document.activeElement.closest('[data-mailer-app]')), 'after "mark as read" on a selection the focus is outside the app: shortcuts are dead');
+        await page.keyboard.press('j');
+        assert(await ui.focused(), 'J does nothing after a bulk action');
+        assert.equal(box.sent('mark_read').length, 2);
+
+        const onRow = what => until(async () => !!await ui.focused(), 'the focus is on no row after ' + what);
+        const scrolled = () => find('[data-thread-list]').evaluate(node => node.scrollTop);
+        // A menu closed with Escape, then an entry chosen in it.
+        await find(row('t4')).focus();
+        await page.keyboard.press('b');
+        await ui.seen('[data-snooze-preset]');
+        await page.keyboard.press('Escape');
+        await ui.gone('[data-snooze-preset]');
+        await onRow('closing the snooze picker');
+        const top = await scrolled();
+        await ui.frozen(async advance => {
+            await page.keyboard.press('b');
+            await find('[data-snooze-preset="tomorrow"]').click();
+            await ui.gone(row('t4'));
+            await onRow('snoozing from the picker');
+            await find('[data-toast-undo]').click();
+            await ui.seen(row('t4'));
+            await onRow('undo in the toast');
+            await page.mouse.move(0, 0);
+            await find(row('t4')).hover();
+            // The list lets the pointer alone while it moves; let that pause end.
+            await advance(400);
+            await find(`${row('t4')} [data-row-action="archive"]`).click();
+            await ui.gone(row('t4'));
+            await onRow('the button in the row');
+            await advance(6500);
+        });
+        assert.equal(await scrolled(), top, 'the list scrolled');
+
+        // What failed stays ticked, the keyboard stays on a row and Escape lets go.
+        box.refuse.add('star:t6');
+        await ui.check('t6');
+        await ui.check('t8');
+        await find('[data-bulk-tools] [data-do="selection-more"]').click();
+        await find('.vd-context-menu .vd-context-item, .vd-mailer-popover [data-item]').filter({hasText: word('star')}).first().click();
+        await until(async () => await find('[data-select-thread]:checked').count() === 1 && await find(`${row('t6')} [data-select-thread]`).isChecked(), 'the failed mail stays ticked');
+        await onRow('a partly failed action');
+        await page.keyboard.press('Escape');
+        await ui.hidden('[data-bulk-tools]');
+        await onRow('Escape on the selection');
+
+        // The same from the reader: the keyboard stays in the app.
+        const inside = () => page.evaluate(() => !!document.activeElement.closest('[data-mailer-app]'));
+        await find(row('t6')).click();
+        await find('[data-reader] [data-reader-action="snooze"]').click();
+        await ui.seen('[data-snooze-preset]');
+        await page.keyboard.press('Escape');
+        await ui.gone('[data-snooze-preset]');
+        await until(inside, 'the focus left the app after closing a reader picker');
+        await ui.frozen(async advance => {
+            await find('[data-reader] [data-reader-action="archive"]').click();
+            await ui.gone(row('t6'));
+            await until(inside, 'the focus left the app after archiving from the reader');
+            await page.keyboard.press('z');
+            await ui.seen(row('t6'));
+            await advance(6500);
+        });
+        await ui.close();
+    },
+
+    async keyboard(open) {
+        const ui = await open();
+        const {find, page, box} = ui;
+        await find('[data-open-shortcuts]').focus();
+        await page.keyboard.press('Enter');
+        await ui.text('[data-shortcuts]', word('shortcuts_move'));
+        await ui.text('[data-shortcuts]', word('shortcuts_star'));
+        await page.keyboard.press('Escape');
+        await ui.hidden('[data-shortcuts]');
+        assert(await find('[data-open-shortcuts]').evaluate(node => node === document.activeElement), 'focus returns to the opener');
+
+        await find(row('t0')).focus();
+        await page.keyboard.press('?');
+        await ui.seen('[data-shortcuts]:not([hidden])');
+        await page.keyboard.press('Escape');
+        await ui.hidden('[data-shortcuts]');
+        await find(row('t0')).focus();
+        await page.keyboard.press('j');
+        assert.equal(await ui.focused(), 't1');
+        await page.keyboard.press('k');
+        assert.equal(await ui.focused(), 't0');
+        await page.keyboard.press('s');
+        await ui.sent('star', 1);
+        await until(async () => await ui.focused() === 't0', 'the focus stays on the starred row');
+        await ui.frozen(async advance => {
+            await page.keyboard.press('e');
+            await ui.gone(row('t0'));
+            assert.equal(await ui.focused(), 't1', 'focus moves to the next mail');
+            assert.equal(box.sent('archive').length, 0, 'archiving waits for the undo time');
+            await advance(6500);
+            await ui.sent('archive', 1);
+        });
+        assert.equal(box.sent('archive')[0].thread, 't0');
+        await page.keyboard.press('/');
+        await until(() => find('[data-search]').evaluate(node => node === document.activeElement), '"/" reaches the search field');
+        await page.keyboard.press('Escape');
+        await find(row('t1')).focus();
+        await page.keyboard.press('c');
+        await ui.seen(`${inWindow} [data-recipient-input="to"]`);
+        await page.evaluate(() => ctx.closeWindow());
+
+        const rows = await ui.ids();
+        await find('[data-list-more]').click();
+        await find('[data-density-toggle]').click();
+        await until(() => page.evaluate(() => JSON.parse(localStorage.getItem('aurago.desktop.mailer.prefs') || '{}').density === 'compact'), 'the density is remembered');
+        await find('[data-list-more]').click();
+        assert.equal(await find('[data-density-toggle]').getAttribute('aria-checked'), 'true');
+        await page.keyboard.press('Escape');
+        await ui.gone('[data-density-toggle]');
+        const after = await ui.ids();
+        assert(rows.every(id => after.includes(id)), 'changing the density keeps the rows');
+
+        await find(row('t2')).focus();
+        await page.keyboard.press('b');
+        await ui.seen('[data-snooze-preset]');
+        assert.equal(await find('[data-snooze-preset]').count(), 4);
+        await find('[data-day][aria-current="date"]').click();
+        await find('[data-snooze-time]').fill('00:00');
+        await find('[data-snooze-submit]').click();
+        await ui.text('[data-snooze-error]', word('snooze_future_required'));
+        assert.equal(box.sent('snooze').length, 0);
+        await ui.frozen(async advance => {
+            await find('[data-snooze-preset="tomorrow"]').click();
+            await ui.gone(row('t2'));
+            await advance(6500);
+            await ui.sent('snooze', 1);
+        });
+        const snooze = box.sent('snooze')[0];
+        assert.equal(snooze.thread, 't2');
+        assert(new Date(snooze.data.until) > NOW, 'snoozed until a later time');
+        await ui.query(() => find('[data-view="snoozed"]:not([data-account-id])').click());
+        await ui.check('t2');
+        await find('[data-bulk-tools] [data-action="unsnooze"]').click();
+        await ui.sent('unsnooze', 1);
+        assert.equal(box.sent('unsnooze')[0].thread, 't2');
+        await ui.gone(row('t2'));
+        await ui.close();
+    },
+
+    async undo(open) {
+        const ui = await open();
+        const {find, page, box} = ui;
+        const before = await ui.ids();
+        await ui.frozen(async advance => {
+            await find(row('t0')).focus();
+            await page.keyboard.press('e');
+            await ui.gone(row('t0'));
+            await find('[data-toast-undo]').click();
+            await ui.seen(row('t0'));
+            await find(row('t0')).focus();
+            await page.keyboard.press('Delete');
+            await ui.gone(row('t0'));
+            await page.keyboard.press('z');
+            await ui.seen(row('t0'));
+            await advance(10000);
+        });
+        assert.deepEqual(await ui.ids(), before, 'undo brings the mail back to its place');
+        assert.equal(box.sent('archive').length + box.sent('trash').length, 0, 'an undone action reaches the server');
+
+        // What is waiting stays away through a reload.
+        await ui.frozen(async advance => {
+            await find(row('t2')).focus();
+            await page.keyboard.press('e');
+            await ui.gone(row('t2'));
+            await ui.query(() => find('[data-refresh]:visible').first().click());
+            assert(!(await ui.ids()).includes('t2'), 'a reload brought back a mail that is leaving');
+            await advance(6500);
+            await ui.sent('archive', 1);
+        });
+
+        // Deleting for good asks first and offers no undo afterwards.
+        for (const message of box.messages) if (message.thread_id === 't4') message.folder_id = 'email:work:trash';
+        await ui.query(() => find('[data-folder-id="email:work:trash"]').click());
+        await ui.check('t4');
+        await find('[data-bulk-tools] [data-action="delete"]').click();
+        await ui.sent('delete', 1);
+        assert.equal(await page.evaluate(() => window.confirmations.length), 1, 'deleting for good is confirmed');
+        await ui.gone(row('t4'));
+        assert.equal(await find('[data-toast-undo]:visible').count(), 0, 'no undo is promised for a final delete');
+
+        // Delete in the trash is the same final delete, with the same question.
+        for (const message of box.messages) if (message.thread_id === 't6') message.folder_id = 'email:work:trash';
+        await ui.query(() => find('[data-view="inbox"]:not([data-account-id])').click());
+        await ui.query(() => find('[data-folder-id="email:work:trash"]').click());
+        await find(row('t6')).focus();
+        await page.keyboard.press('Delete');
+        await ui.sent('delete', 2);
+        assert.equal(await page.evaluate(() => window.confirmations.length), 2, 'Delete in the trash asks first');
+        await ui.gone(row('t6'));
+
+        // A selection from all mail: what lies in the trash stays untouched and is not counted.
+        for (const message of box.messages) if (message.thread_id === 't8') message.folder_id = 'email:work:trash';
+        await ui.query(() => find('[data-view="all"]').click());
+        await ui.check('t8');
+        await ui.check('t10');
+        const trashed = box.sent('trash').length;
+        await ui.frozen(async advance => {
+            await find(row('t10')).focus();
+            await page.keyboard.press('Delete');
+            await ui.text('[data-mail-toast]', word('toast_trash_one', {count: 1}));
+            await advance(6500);
+            await ui.sent('trash', trashed + 1);
+        });
+        assert.deepEqual(box.sent('trash').slice(trashed).map(write => write.thread), ['t10']);
+        assert.equal(box.sent('delete').length, 2);
+        await ui.close();
+    },
+
+    async drag(open) {
+        const ui = await open();
+        const {find, page, box} = ui;
+        const travel = '[data-folder-id="email:work:travel"]';
+        await ui.check('t0');
+        await ui.check('t2');
+        await ui.frozen(async advance => {
+            await drag(ui, row('t0'), travel);
+            await ui.seen(`${travel}.is-drop-target`);
+            await page.mouse.up();
+            await ui.gone(row('t0'));
+            await ui.gone(row('t2'));
+            await advance(6500);
+            await ui.sent('move', 2);
+        });
+        assert.deepEqual(box.sent('move').map(write => write.thread).sort(), ['t0', 't2']);
+        assert(box.sent('move').every(write => write.data.destination === 'email:work:travel'), 'moved elsewhere');
+        // A folder of another account refuses, says why, and nothing happens.
+        await ui.frozen(async advance => {
+            await drag(ui, row('t1'), travel);
+            await ui.seen('.vd-mailer-drop-hint');
+            assert.equal(await find(`${travel}.is-drop-target`).count(), 0, 'a foreign folder lights up');
+            await page.mouse.up();
+            await advance(10000);
+        });
+        assert.equal(box.sent('move').length, 2, 'a mail was moved into another account');
+        assert.equal(await find(row('t1')).count(), 1);
+        await ui.close();
+    },
+
+    async reader(open) {
+        const ui = await open();
+        const {find, page, box} = ui;
+        await find(row('t0')).focus();
+        await page.keyboard.press('Enter');
+        const frame = find('[data-email-frame]').first();
+        await frame.waitFor();
+        await page.frameLocator('[data-email-frame]').first().getByText('Please review the next steps.').waitFor();
+        const sandbox = await frame.getAttribute('sandbox');
+        assert(sandbox !== null && !/allow-(scripts|forms|top-navigation)/.test(sandbox), 'mail frame sandbox: ' + sandbox);
+        await until(() => frame.evaluate(node => {
+            const doc = node.contentDocument.documentElement;
+            return doc.scrollHeight <= doc.clientHeight + 1;
+        }), 'the message is shown in full, without a scroll bar of its own');
+        await ui.seen('[data-load-images]');
+        await frame.evaluate(node => { node.__kept = true; });
+        await ui.query(() => change(page, {type: 'account_sync', account_id: 'email:work', status: 'ok'}));
+        assert(await frame.evaluate(node => node.__kept === true), 'a background reload rebuilt the open message');
+        assert.equal(await page.evaluate(() => window.__mailInjection), undefined, 'script of a mail ran');
+        assert.deepEqual(ui.tracked, [], 'a blocked picture was requested');
+        await find('[data-load-images]').first().click();
+        await until(() => ui.tracked.length > 0, 'pictures load once asked for');
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'the page overflows');
+
+        const tools = await find('[data-reader] button[data-reader-action]:visible').evaluateAll(nodes => nodes.map(node => !!node.querySelector('svg') && !!(node.getAttribute('aria-label') || node.textContent.trim())));
+        assert(tools.length >= 5 && tools.every(Boolean), 'reader actions need an icon and a name: ' + tools);
+        assert(await find('[data-reader] .vd-mailer-reader-action-group').count() >= 2, 'reader actions are grouped');
+        for (const reply of ['reply_all', 'forward']) await ui.text(`[data-reply-open="${reply}"]`, word(reply));
+        await find('[data-details-toggle]').first().click();
+        await ui.text('[data-details]', word('participants_count', {count: 3}));
+        await find('[data-reader-more]').click();
+        for (const action of ['reply_all', 'forward', 'print', 'eml', 'mark_unread']) await ui.seen(`[role^="menuitem"][data-reader-action="${action}"], .vd-context-menu [data-reader-action="${action}"]`);
+        await page.keyboard.press('Escape');
+
+        // Rule runs: a failed one is retried at once, an unknown one only after a warning.
+        await ui.seen('[data-retry-rule-run]');
+        assert.equal(await find('[data-retry-rule-run]').count(), 2);
+        await find('[data-retry-rule-run="rule-unknown"]').click();
+        await ui.sent('rule_retry', 1);
+        assert.deepEqual(await page.evaluate(() => window.confirmations.map(item => item.title)), [word('rule_run_retry_unknown_title')]);
+        assert(box.sent('rule_retry')[0].path.endsWith('rule-unknown/retry'));
+        const runs = find('[data-rule-runs-for="m0"]');
+        await ui.text('[data-rule-runs-for="m0"]', word('rule_run_executing'));
+        assert(!(await runs.innerText()).includes(word('outbox_sending')), 'a rule is not "sending"');
+        box.ruleRuns[1].status = 'completed';
+        await change(page, {type: 'rule_run', account_id: 'email:work', id: 'm0', status: 'completed'});
+        await until(async () => !(await runs.innerText()).includes(word('rule_run_executing')), 'the finished run is shown');
+
+        // The older message of a conversation is answered with its own addresses and text.
+        await find(row('t4')).click();
+        const older = find('[data-message-card="m44"]');
+        await older.waitFor();
+        const answerOlder = async action => {
+            const more = older.locator('[data-message-more]');
+            if (!await more.isVisible()) await older.locator('[data-unfold-button]').click();
+            await more.click();
+            await find(`[data-message-action="${action}"]`).click();
+            await find('[data-inline-detach]').click();
+            return until(() => page.evaluate(() => window.opened.find(options => options.compose)), 'the inline box as a window');
+        };
+        const answer = (await answerOlder('reply_all')).draft;
+        assert.deepEqual(answer.to, ['reply@example.test']);
+        assert.deepEqual(answer.cc, ['original-cc@example.test']);
+        assert.equal(answer.subject, 'Re: First question');
+        assert.equal(answer.in_reply_to, '<first@example.test>');
+        assert(answer.text.includes('Original body') && !answer.text.includes('next steps'), 'quotes the answered message only');
+        await page.evaluate(() => { ctx.closeWindow(); window.opened.length = 0; });
+        const forward = (await answerOlder('forward')).draft;
+        assert.equal(forward.subject, 'Fwd: First question');
+        assert(forward.text.includes('Original body') && !forward.text.includes('next steps'), 'forwards the chosen message only');
+        await ui.sent('copy_file', 1);
+        assert.deepEqual(box.sent('copy_file').map(write => write.data), [{message_id: 'm44', attachment_id: 'a44'}], 'the files of the forwarded message, once');
+        await page.evaluate(() => ctx.closeWindow());
+
+        await find('[data-reader-more]').click();
+        await find('[role="menuitem"][data-reader-action="mark_unread"]').click();
+        await ui.sent('mark_unread', 1);
+        assert.equal(box.sent('mark_unread')[0].thread, 't4');
+
+        // A read-only account is not told what was read, and offers no way to delete.
+        const reads = box.sent('mark_read').length;
+        await find(row('t1')).click();
+        await ui.seen('[data-response-id="m1"]');
+        await page.frameLocator('[data-email-frame="msg-m1"], [data-email-frame="m1"]').first().getByText('Please review the next steps.').waitFor();
+        assert.equal(box.sent('mark_read').length, reads, 'a read-only mail was marked as read');
+        assert.equal(await find('[data-reader] [data-reader-action="trash"], [data-reader] [data-reader-action="archive"]').count(), 0);
+        await ui.close();
+    },
+
+    async inline(open) {
+        const ui = await open();
+        const {find, page, box} = ui;
+        await find(row('t0')).click();
+        await ui.seen('[data-response-id="m0"]');
+        await page.keyboard.press('r');
+        const reply = find('.vd-mailer-compose.is-inline');
+        await reply.locator('[data-mailer-richtext]').fill('Half a thought, to be finished');
+        await reply.locator('[data-inline-close]').click();
+        await ui.gone('.vd-mailer-compose.is-inline');
+        await until(() => box.drafts.some(draft => draft.text.includes('Half a thought')), 'closing keeps a draft');
+        await find(row('t2')).click();
+        await ui.seen('[data-response-id="m2"]');
+        await find(row('t0')).click();
+        await ui.seen('[data-response-id="m0"]');
+        await find('[data-reply-field], [data-reply-open="reply"]').first().click();
+        await ui.text('.vd-mailer-compose.is-inline [data-mailer-richtext]', 'Half a thought, to be finished');
+        assert.equal(box.drafts.length, 1, 'reopening made a second draft');
+        // Reply all: everybody but me.
+        await find(row('t2')).click();
+        await ui.seen('[data-response-id="m2"]');
+        await find(row('t2')).focus();
+        await page.keyboard.press('a');
+        const all = find('.vd-mailer-compose.is-inline [data-mailer-richtext]');
+        await all.fill('For all of you');
+        await all.press('Control+s');
+        const draft = await until(() => box.drafts.find(item => item.text.includes('For all of you')), 'the reply is saved');
+        assert.deepEqual(draft.to, ['alice@example.test']);
+        assert.deepEqual(draft.cc, ['cc@example.test']);
+        assert.equal(draft.subject, 'Re: Mailbox fixture 2');
+        assert.equal(box.sent('send').length, 0);
+        await ui.close();
+    },
+
+    // One Escape takes back one thing: the menu, the search palette, the selection, then the reader.
+    async escape(open) {
+        const ui = await open({width: 640});
+        const {find, page} = ui;
+        await find(row('t0')).focus();
+        await page.keyboard.press('x');
+        await page.keyboard.press('j');
+        await page.keyboard.press('Enter');
+        await ui.seen('[data-reader-back]:visible');
+        const layers = {
+            menu: '[data-reader-more][aria-expanded="true"]',
+            palette: '.vd-mailer-palette:visible',
+            selected: '[data-select-thread]:checked',
+            reader: '[data-reader-back]:visible'
+        };
+        const state = async () => {
+            const counts = await Promise.all(Object.values(layers).map(selector => find(selector).count()));
+            return Object.keys(layers).filter((_, index) => counts[index]).join();
+        };
+        const expect = async expected => {
+            let last = '';
+            await until(async () => (last = await state()) === expected, `the open layers "${expected}"`).catch(error => { throw new Error(`${error.message}, but found "${last}"`); });
+        };
+        const press = async expected => { await page.keyboard.press('Escape'); await expect(expected); };
+        await expect('selected,reader');
+        await page.keyboard.press('Control+k');
+        await expect('palette,selected,reader');
+        await press('selected,reader');
+        await find('[data-reader-more]').click();
+        await expect('menu,selected,reader');
+        await press('selected,reader');
+        await press('reader');
+        await press('');
+        await ui.seen(row('t0'));
+        await ui.close();
+    },
+
+    async composer(open) {
+        const ui = await open({width: 900});
+        const {find, box} = ui;
+        await find('[data-compose]').first().click();
+        const win = find(inWindow);
+        const editor = win.locator('[data-mailer-richtext]');
+        await editor.waitFor();
+        await win.locator('[data-send]').click();
+        await ui.text(inWindow, word('recipient_required'));
+        assert(await win.locator('[data-recipient-input="to"]').evaluate(node => node === document.activeElement), 'the missing recipient gets the focus');
+        assert.equal(await win.locator('[data-send-undo]').count(), 0);
+        assert.equal(box.sent('send').length, 0, 'sent without a recipient');
+        const paste = (locator, fill) => locator.evaluate((node, fill) => {
+            const data = new DataTransfer();
+            if (fill.text) data.setData('text/plain', fill.text);
+            else data.items.add(new File(['fixture'], fill.file, {type: 'text/plain'}));
+            node.dispatchEvent(new ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true}));
+        }, fill);
+        await paste(win.locator('[data-recipient-input="to"]'), {text: 'Kai <kai@example.test>; alex@example.test\nKAI@example.test'});
+        assert.equal(await win.locator('[data-chips="to"] [data-chip]').count(), 2, 'pasted recipients without doubles');
+        await win.locator('[data-add-copy="cc"]').click();
+        const cc = win.locator('[data-recipient-input="cc"]');
+        await cc.fill('team@example.test');
+        await editor.fill('Review clipboard draft');
+        await editor.press('Control+s');
+        const saved = () => box.drafts[0];
+        await until(() => saved()?.text.includes('Review clipboard draft') && saved().cc?.length, 'Ctrl+S saves');
+        assert.deepEqual(saved().to, ['kai@example.test', 'alex@example.test']);
+        assert.deepEqual(saved().cc, ['team@example.test']);
+        assert.equal(await cc.inputValue(), '');
+        assert(await editor.evaluate(node => node.contains(document.activeElement)), 'saving keeps the focus in the text');
+        await paste(editor, {file: 'clipboard.txt'});
+        await ui.seen(`${inWindow} [data-remove-attachment]`);
+        assert((await editor.textContent()).includes('Review clipboard draft'));
+
+        await editor.press('Control+a');
+        await win.locator('[data-format="bold"]').first().click();
+        await until(async () => await editor.locator('strong').count() === 1, 'bold text');
+        await until(() => saved().html?.includes('<strong>'), 'the formatting is saved');
+        await ui.text(`${inWindow} [data-save-state]`, /saved/i);
+
+        // Help with the text: a preview first, never over newer words, recipients untouched.
+        await win.locator('[data-assist-open]:visible').first().click();
+        const panel = win.locator('[data-assist-panel]');
+        await panel.waitFor();
+        const note = await panel.innerText();
+        for (const part of ['Local assistant', 'test-model', 'Security scanner', 'scan-model']) assert(note.includes(part), `the assistant panel does not name ${part}: ${note}`);
+        await panel.locator('[data-assist-task="rewrite"]').click();
+        await panel.locator('[data-assist-apply]').waitFor();
+        assert((await editor.textContent()).includes('Review clipboard draft'), 'a preview replaced the text');
+        await editor.fill('Newer words');
+        if (await panel.locator('[data-assist-apply]').isVisible() && await panel.locator('[data-assist-apply]').isEnabled()) await panel.locator('[data-assist-apply]').click();
+        assert((await editor.textContent()).includes('Newer words'), 'an outdated preview overwrote newer words');
+        if (!await panel.isVisible()) await win.locator('[data-assist-open]:visible').first().click();
+        await panel.locator('[data-assist-task="rewrite"]').click();
+        await ui.sent('assist', 2);
+        await until(async () => await panel.locator('[data-assist-apply]').isVisible() && await panel.locator('[data-assist-apply]').isEnabled(), 'a fresh preview');
+        await panel.locator('[data-assist-apply]').click();
+        await ui.text(`${inWindow} [data-mailer-richtext]`, 'Improved rewrite text');
+        assert.equal(await win.locator('[data-chips="to"] [data-chip]').count(), 2, 'the assistant changed the recipients');
+
+        // Sending waits for a running upload, and a failed one blocks it until retried.
+        await win.locator('[data-subject]').fill('With a file');
+        let release;
+        box.holdUpload = new Promise(resolve => { release = resolve; });
+        const uploads = box.sent('upload').length;
+        await paste(editor, {file: 'slow.txt'});
+        await ui.sent('upload', uploads + 1);
+        await win.locator('[data-send]').click();
+        await ui.seen(`${inWindow} [data-send]:disabled`);
+        for (const selector of ['[data-insert-template]', '[data-insert-signature]', '[data-assist-open]']) {
+            const control = win.locator(`${selector}:visible`).first();
+            if (await control.count()) assert(await control.isDisabled(), selector + ' stays usable while sending');
+        }
+        assert.equal(box.sent('send').length, 0, 'sent before the file had arrived');
+        release();
+        await ui.sent('send', 1);
+        await ui.seen(`${inWindow} [data-send-undo]`);
+        await win.locator('[data-undo-send]').click();
+        await ui.sent('cancel_send', 1);
+        await ui.seen(`${inWindow} [data-send]:enabled`);
+        assert.equal(await win.locator('[data-remove-attachment]').count(), 2);
+        box.failUpload = true;
+        await paste(editor, {file: 'broken.txt'});
+        await ui.seen(`${inWindow} [data-retry-upload]`);
+        assert(await win.locator('[data-send]').isDisabled(), 'sending with a failed file');
+        await win.locator('[data-retry-upload]').click();
+        await ui.seen(`${inWindow} [data-send]:enabled`);
+        await until(async () => await win.locator('[data-remove-attachment]').count() === 3, 'the retried file');
+        await win.locator('[data-send]').click();
+        await ui.sent('send', 2);
+        await ui.seen(`${inWindow} [data-send-undo]`);
+        await ui.close();
+    },
+
+    async conflict(open) {
+        const ui = await open();
+        const {find, box} = ui;
+        const {win, editor} = await write(ui, {subject: 'My subject', body: 'My own words'});
+        await win.locator('[data-file-input]').setInputFiles({name: 'mine.txt', mimeType: 'text/plain', buffer: Buffer.from('mine')});
+        await ui.seen(`${inWindow} [data-remove-attachment]`);
+        await editor.press('Control+s');
+        await until(() => box.drafts[0]?.text.includes('My own words'), 'first save');
+        // The other version has dropped my file.
+        box.theirs = {subject: 'Their subject', text: 'Their words', attachments: []};
+        box.conflict = true;
+        await editor.fill('My own words, continued');
+        await editor.press('Control+s');
+        await ui.seen(`${inWindow} [data-draft-conflict]:not([hidden])`);
+        assert.equal(await win.locator('[data-subject]').inputValue(), 'My subject', 'a conflict replaced my text');
+        await win.locator('[data-resolve-draft-conflict]').click();
+        await until(() => box.drafts[0].text.includes('continued') && box.drafts[0].subject === 'My subject', 'my version is saved');
+        assert.deepEqual(box.drafts[0].to, ['recipient@example.test']);
+        // A file that is no longer on the server has to be taken off before sending.
+        await ui.seen(`${inWindow} [data-remove-conflict-attachment]`);
+        assert(await win.locator('[data-send]').isDisabled(), 'sending without the file that was shown');
+        await win.locator('[data-remove-conflict-attachment]').click();
+        await ui.seen(`${inWindow} [data-send]:enabled`);
+        assert.equal(box.sent('send').length, 0);
+        await find(inWindow).evaluate(() => ctx.closeWindow());
+
+        // A draft with foreign HTML keeps it, and its answer headers, through a conflict.
+        const html = '<div class="letter"><h1>Offer</h1></div>';
+        box.drafts.unshift({id: 'imported', revision: 3, account_id: 'email:work', to: ['client@example.test'], cc: [], bcc: [], subject: 'Re: Offer', text: 'Offer', html,
+            reply_remote_id: 'remote-9', in_reply_to: '<offer@example.test>', references: '<offer@example.test>', attachments: [], updated_at: NOW.toISOString()});
+        await find('[data-view="drafts"]:not([data-account-id])').click();
+        await find('[data-edit-draft="imported"], [data-draft-id="imported"]').first().click();
+        await ui.seen(`${inWindow} [data-preserved-html]`);
+        box.theirs = {subject: 'Changed elsewhere'};
+        box.conflict = true;
+        await win.locator('[data-subject]').fill('Re: Offer, revised');
+        await win.locator('[data-subject]').press('Control+s');
+        await ui.seen(`${inWindow} [data-draft-conflict]:not([hidden])`);
+        const writes = box.sent('draft_save').length;
+        await win.locator('[data-resolve-draft-conflict]').click();
+        await ui.sent('draft_save', writes + 1);
+        const resolved = box.sent('draft_save').at(-1).data;
+        assert.equal(resolved.html, html);
+        for (const [key, value] of Object.entries({text: 'Offer', subject: 'Re: Offer, revised', reply_remote_id: 'remote-9', in_reply_to: '<offer@example.test>', references: '<offer@example.test>', account_id: 'email:work'})) {
+            assert.equal(resolved[key], value, 'the rebased draft keeps ' + key);
+        }
+        await ui.close();
+    },
+
+    async send(open) {
+        const ui = await open();
+        const {page, box} = ui;
+        const scene = `${inWindow} [data-send-undo]`;
+        const closed = () => page.evaluate(() => window.closedWindows || 0);
+        const {win, editor} = await write(ui);
+        await ui.frozen(async advance => {
+            // Pressed again and again, it goes out once.
+            await win.locator('[data-send]').dblclick();
+            await page.keyboard.press('Control+Enter');
+            await ui.seen(scene + '[data-phase="waiting"]');
+            await win.locator('[data-undo-send]').click();
+            await ui.seen(`${inWindow} [data-send]:enabled`);
+            await advance(15000);
+        });
+        assert.equal(box.sent('send').length, 1, 'one mail, one send');
+        assert.equal(box.sent('cancel_send').length, 1, 'undo cancels the queued mail');
+        assert.equal(box.outbox.length, 0);
+        assert(await editor.isEditable(), 'the text can be edited again');
+        await editor.fill('Hello once more');
+
+        await ui.frozen(async advance => {
+            await win.locator('[data-send]').click();
+            await ui.seen(scene + '[data-phase="waiting"]');
+            box.outcome = 'failed';
+            await advance(10500);
+            await ui.seen(scene + '[data-phase="failed"]');
+            const drafts = box.sent('draft_new').length;
+            box.outcome = '';
+            await win.locator('[data-send-retry]').dblclick();
+            await ui.seen(scene + '[data-phase="waiting"]');
+            assert.equal(box.sent('retry_send').length, 1, '"send again" retries the same mail once');
+            assert.equal(box.sent('send').length, 2, '"send again" queued a second copy');
+            assert.equal(box.sent('draft_new').length, drafts);
+            assert.equal(box.outbox.length, 1);
+            box.outcome = 'sent';
+            await advance(10500);
+            await ui.seen(scene + '[data-phase="sent"]');
+            // Nobody moved: the window goes two seconds after the result.
+            await advance(1500);
+            assert.equal(await closed(), 0, 'the window closed too early');
+            await advance(1000);
+            await until(async () => await closed() === 1, 'the window closes by itself');
+        });
+        box.outcome = '';
+        box.outbox.length = 0;
+
+        const second = await write(ui, {subject: 'Another'});
+        await ui.frozen(async advance => {
+            await second.win.locator('[data-send]').click();
+            await ui.seen(scene + '[data-phase="waiting"]');
+            box.outcome = 'sent';
+            await advance(10500);
+            await ui.seen(scene + '[data-phase="sent"]');
+            const place = await ui.find(scene).boundingBox();
+            await page.mouse.move(place.x + 40, place.y + 40);
+            await page.mouse.move(place.x + 120, place.y + 70, {steps: 5});
+            await advance(8000);
+            assert.equal(await closed(), 1, 'the window closed under a moving pointer');
+            await second.win.locator('[data-send-done]').click();
+            await until(async () => await closed() === 2, '"done" closes it');
+        });
+        assert.equal(box.sent('send').length, 3);
+        await ui.close();
+    },
+
+    async outbox(open) {
+        const ui = await open();
+        const {find, box} = ui;
+        box.outbox.push(...Array.from({length: 54}, (_, i) => ({
+            id: 'job-' + i, draft_id: 'd' + i, status: i === 0 ? 'failed' : i === 1 ? 'scheduled' : 'sent', send_at: new Date(NOW.getTime() + 3600000).toISOString(),
+            updated_at: new Date(NOW.getTime() - i * 60000).toISOString()
+        })));
+        await find('[data-view="outbox"]:not([data-account-id])').click();
+        await ui.seen('[data-outbox-id="job-0"]');
+        assert.equal(await find('[data-outbox-id]').count(), 50, 'the first page of the outbox');
+        await find('[data-load-more]').scrollIntoViewIfNeeded();
+        await until(async () => await find('[data-outbox-id]').count() === 54, 'the rest of the outbox');
+        await find('[data-retry="job-0"]').click();
+        await ui.sent('retry_send', 1);
+        assert.equal(box.sent('retry_send')[0].path, 'outbox/job-0/retry');
+        await find('[data-cancel-send="job-1"]').click();
+        await ui.sent('cancel_send', 1);
+        assert.equal(box.sent('cancel_send')[0].path, 'outbox/job-1');
+        await ui.gone('[data-outbox-id="job-1"]');
+        assert.equal(box.sent('send').length, 0);
+        await ui.close();
+    },
+
+    async settings(open) {
+        const ui = await open();
+        const {find, page, box} = ui;
+        box.accounts[0].sync_status = 'error';
+        box.accounts[0].sync_error = 'rule_error';
+        await change(page, {type: 'account_sync', account_id: 'email:work', status: 'error'});
+        await ui.text('[data-status], [data-mail-toast]', word('reason_rule_error'));
+        await find('[data-open-settings]:visible').first().click();
+        await ui.seen('[data-setting-tab]');
+        for (const tab of ['accounts', 'templates', 'signatures', 'rules', 'appearance']) {
+            await find(`[data-setting-tab="${tab}"]`).click();
+            await ui.seen(`[data-setting-tab="${tab}"][aria-selected="true"]`);
+            const content = await find('[data-settings]').innerText();
+            assert(!/mailer\.[a-z_]+/.test(content), 'a text key is shown in ' + tab + ': ' + content.match(/mailer\.[a-z_]+/)?.[0]);
+        }
+        await find('[data-setting-tab="accounts"]').click();
+        const receive = find('[data-test-account="email:work"][data-direction="receive"]');
+        await receive.waitFor();
+        assert(await receive.isEnabled(), 'the receive test can be started');
+        await receive.click();
+        await ui.sent('account', 1);
+        await ui.seen('[data-reauthorize="email:work"]');
+        await find('[data-settings-close]').first().click();
+        await ui.hidden('[data-settings]');
+        await ui.close();
+    },
+
+    // German, read-only: nothing to act with, nothing is written, and the longer words still fit.
+    async readonly(open) {
+        await Promise.all([1440, 390].map(async width => {
+            const ui = await open({width, words: german, flags: {readonly: true}});
+            const {find, page, box} = ui;
+            for (const selector of ['[data-select-thread]', '[data-star-thread]', '[data-row-action]']) {
+                assert.equal(await find(`[data-list-rows] ${selector}:enabled:visible`).count(), 0, 'read-only offers ' + selector);
+            }
+            assert.equal(await find(row('t0')).getAttribute('draggable'), 'false');
+            await find(row('t0')).focus();
+            for (const key of ['m', 'x', 'e', 's', 'Delete']) await page.keyboard.press(key);
+            assert(await find('[data-quick-filter="has_attachments"]').isEnabled());
+            await ui.query(() => find('[data-quick-filter="has_attachments"]').click());
+            assert.equal(await find('[data-bulk-tools]').isHidden(), true);
+            assert.deepEqual(box.writes, [], 'a read-only mailbox was written to');
+            for (const selector of ['[data-mailer-app]', '.vd-mailer-list-head', '[data-list-pills]']) {
+                const part = find(selector).first();
+                if (await part.isVisible()) assert(await part.evaluate(node => node.scrollWidth <= node.clientWidth + 1), `${selector} overflows at ${width}px in German`);
+            }
+            await ui.close();
+        }));
+    },
+
+    async narrow(open) {
+        const ui = await open({width: 390, height: 844});
+        const {find, page} = ui;
+        const folder = '[data-view="inbox"]:not([data-account-id])';
+        const rail = find(folder);
+        // The drawer stays in the page: what counts is whether the folder is on screen.
+        const onScreen = () => rail.evaluate(node => {
+            const box = node.getBoundingClientRect();
+            return box.width > 0 && box.right > 0 && getComputedStyle(node).visibility !== 'hidden';
+        });
+        assert.equal(await onScreen(), false, 'folders are tucked away on a phone');
+        await find('[data-open-rail]:visible').first().click();
+        await until(onScreen, 'the folder drawer opens');
+        await page.keyboard.press('Escape');
+        await until(async () => !await onScreen(), 'the folder drawer closes');
+        await find(row('t0')).click();
+        await ui.seen('[data-response-id="m0"]');
+        assert.equal(await onScreen(), false, 'the folder rail covers the reader');
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'the page overflows');
+        await find('[data-reader-back]:visible').first().click();
+        await find(row('t2')).click();
+        await ui.seen('[data-response-id="m2"]');
+        await ui.close();
+    }
+};
+
+const wanted = process.argv.slice(2);
+const unknown = wanted.filter(name => !parts[name]);
+if (unknown.length) {
+    console.error(`No such part: ${unknown.join(', ')}. There are: ${Object.keys(parts).join(' ')}`);
+    process.exit(1);
+}
+const names = wanted.length ? wanted : Object.keys(parts);
+const server = await serveUI();
+const browser = await launchBrowser();
+const started = Date.now();
+let failed = 0;
+try {
+    await Promise.all(names.map(async name => {
+        const own = [];
+        const openOwn = async options => {
+            const ui = await open(browser, server.origin, options);
+            own.push(ui.page.context());
+            return ui;
+        };
+        const seconds = () => ((Date.now() - started) / 1000).toFixed(1) + ' s';
+        try {
+            await parts[name](openOwn);
+            console.log(`ok   ${name.padEnd(9)} ${seconds()}`);
+        } catch (error) {
+            failed++;
+            console.log(`FAIL ${name.padEnd(9)} ${seconds()}\n${String(error.stack || error).replace(/^/gm, '     ')}`);
+            for (const context of own) await context.close().catch(() => {});
+        }
+    }));
+} finally {
+    await browser.close();
+    await server.close();
+}
+console.log(`Mailer browser checks: ${names.length - failed} of ${names.length} parts passed in ${((Date.now() - started) / 1000).toFixed(1)} s.`);
+process.exitCode = failed ? 1 : 0;
