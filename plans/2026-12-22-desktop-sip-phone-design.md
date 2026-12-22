@@ -16,6 +16,7 @@ Status: Approved (2026-12-22, user: "Ja, einbauen"). The approved mock-up is the
 | `ui/js/desktop/core/sip-phone-look.js` | main bundle | `window.SipPhoneLook` | icons, avatar, colours, theme reading, aura renderer, wash |
 | `ui/js/desktop/core/sip-phone-runtime.js` | main bundle | `window.SipPhoneRuntime` | call state, media, levels, trace, last call |
 | `ui/js/desktop/core/sip-phone-chrome.js` | main bundle | functions used by the runtime | incoming card, taskbar pill |
+| `ui/js/desktop/core/sip-phone-audio.js` | main bundle | functions used by the runtime | levels, trace sampling, microphone test, test tone, call tones |
 | `ui/js/desktop/core/sip-phone-gadget-runtime.js` | main bundle | `window.SipPhoneGadget` | gadget body, drag handle, menu |
 | `ui/js/desktop/apps/sip-phone-view.js` | lazy | `window.SipPhoneView` | skeleton and dial/list/shell/sheet rendering |
 | `ui/js/desktop/apps/sip-phone-call.js` | lazy | `window.SipPhoneCall` | call pane, trace, audio panel, portrait flight, animation loop |
@@ -23,7 +24,7 @@ Status: Approved (2026-12-22, user: "Ja, einbauen"). The approved mock-up is the
 | `ui/css/desktop-sip-phone-shell.css` | shell bundle | | tokens, avatar, aura box, card, pill, gadget body |
 | `ui/css/desktop-app-sip-phone.css` | lazy | | everything inside `.sip-phone` |
 
-Bundle order: `people`, `look`, `chrome`, `runtime`, `gadget`. Every JS file stays below 1100 lines. The people and look files are IIFEs without bundle globals, so tests can evaluate them alone. The app modules use only `window.SipPhone*` and the mount context.
+Bundle order: `people`, `look`, `chrome`, `audio`, `runtime`, `gadget`. Every JS file stays below 1100 lines. The people and look files are IIFEs that put no names into the bundle scope, so tests can evaluate them alone. The app modules use only `window.SipPhone*` and the mount context.
 
 ## Contract: SipPhonePeople
 ```
@@ -90,8 +91,8 @@ Naming rule from the mock-up (`mock/src`), binding for markup, scripts and style
 - Inbound ringing with a non-manual route: no answer buttons, the note "handled by the configured SIP route".
 - Full cover (`[data-sip-block]`): unavailable, insecure_context, disabled, browser_media_disabled, browser_media_restart_required, docker_advertised_host_required, not_registered (reason from `registration_error`, countdown from `registration_retry_at`). Dialling only blocked, lists stay usable: readonly, outbound_policy_migration_required, outbound_disabled — shown in the line below the field with a link to the configuration, the call button is `aria-disabled`.
 - Missed badge: newer missed calls than the last look at Recents (`localStorage`, guarded).
-- Observer: mute, keys, volume and audio are gone, hang-up stays.
-- Notices inside the phone are its own toast; the desktop notification stays for errors of card and gadget.
+- Observer: mute, keys, volume and audio are disabled and the pane says why; hang-up stays enabled.
+- Notices inside the phone are its own toast; the desktop notification stays for errors of card and gadget and for calls that a configured route answers.
 - Radii: keys 18, cards 16. Themes with a sharp design (amiga, cyberpunk, voxel-world, windows-xp, orbit, minimal, electronic-dreams) use `--vd-mat-card-radius`. Round controls stay round.
 - Tokens: ground `--vd-mat-canvas-color`, raised `--vd-mat-card-color`, text `--vd-text`, second text = 68 % text on ground, lines = 9/17 % text, accent text = accent mixed with text, primary `--vd-mat-primary-*`, focus `--vd-accessibility-focus`. Call green `#17804a` and red `#d0353b` stay fixed (white on both ≥ 4.5:1).
 

@@ -1096,8 +1096,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   grant host-file access or bypass Desktop policy. Verify
   `node scripts/test-realtime-speech.mjs` and
   `TestDesktopVoiceControlOpensAppsAndFilesBrowser` (browser smoke enabled).
-- SIP Phone surfaces `outbound_policy_migration_required` as a localized setup
-  blocker.
+- SIP Phone surfaces `outbound_policy_migration_required` as a localized soft
+  blocker: the line below its dial field links to the configuration, the lists
+  stay usable and the call button is `aria-disabled`.
 - Live Speech remembers the selected/started profile ID in browser storage
   `aurago.realtimeSpeech.profileId.v1`, shared by Chat and Desktop. Restore only
   selectable profiles; otherwise use the available configured default or first

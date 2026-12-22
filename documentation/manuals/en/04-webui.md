@@ -261,7 +261,7 @@ The Virtual Desktop opens workspace-backed apps in AuraGo's browser desktop. It 
 | **Network Cameras** | View go2rtc camera streams; person detection with events, zones and arming |
 | **Virtual Computers** | Operate Boring Computers machines and workspaces |
 | **MeshCore** | Desktop messenger for the MeshCore radio (see Chapter 8) |
-| **Phone** | SIP softphone (browser phone) |
+| **Phone** | SIP phone in the browser: dial, recents and contacts, calls with keypad, volume and devices, optional phone on the desktop (see Chapter 8) |
 | **Live Speech / Agent Chat** | Realtime voice window and desktop chat with the agent |
 | **Mission Control / Looper** | Automated tasks and iterative agent workflows |
 | **Kaggle** | Explore Kaggle datasets, models, notebooks, competitions, benchmarks and forums, edit notebooks with local Python or run them on Kaggle, and download results into a project ([Kaggle](../../kaggle.md)) |
