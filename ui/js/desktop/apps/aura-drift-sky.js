@@ -384,7 +384,7 @@
         '  float d = length(cameraPosition - p);',
         '  vA = (1.0 - u) * (1.0 - smoothstep(22.0, 46.0, d)) * step(fract(aAt.w * 9.7), uLevel);',
         '  vU = u; vUv = position.xz;',
-        '  vec3 world = p + position * (0.05 + u * 0.2);',
+        '  vec3 world = p + position * (0.03 + u * 0.13);',
         '  gl_Position = vA > 0.01 ? projectionMatrix * viewMatrix * vec4(world, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);',
         '}'
     ].join('\n');
@@ -393,9 +393,9 @@
         'varying vec2 vUv; varying float vA; varying float vU;',
         'void main() {',
         '  float r = length(vUv);',
-        '  float ring = smoothstep(0.55, 0.78, r) * (1.0 - smoothstep(0.82, 1.0, r));',
-        '  float crown = (1.0 - smoothstep(0.0, 0.4, r)) * (1.0 - smoothstep(0.0, 0.25, vU));',
-        '  gl_FragColor = vec4(uColor, (ring + crown) * vA * 0.55);'
+        '  float ring = smoothstep(0.62, 0.82, r) * (1.0 - smoothstep(0.84, 1.0, r));',
+        '  float crown = (1.0 - smoothstep(0.0, 0.26, r)) * (1.0 - smoothstep(0.0, 0.2, vU)) * 0.55;',
+        '  gl_FragColor = vec4(uColor, (ring + crown) * vA * 0.36);'
     ].join('\n') + FINISH + '}';
 
     /* ---- helpers ----------------------------------------------------------- */
