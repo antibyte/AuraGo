@@ -478,4 +478,9 @@ func TestCodeStudioSSHRunStops(t *testing.T) {
 	if run.State != "stopped" || run.ExitCode == nil || *run.ExitCode != 143 {
 		t.Fatalf("run = %+v", run)
 	}
+	conn, err := b.pool.get(t.Context(), "dev1", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitCodeStudioLSP(t, "the SSH sessions of the run", func() bool { return len(conn.longSem) == 0 })
 }

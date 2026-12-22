@@ -237,9 +237,12 @@ func TestCodeStudioRemoteLaunchScriptOnTerminal(t *testing.T) {
 			}
 			tag := newSSHTestTag(t)
 			parsed, _ := parseCodeStudioProcessTag(tag)
-			argv := []string{"/bin/sh", "-c", `printf '<%s>' "$KEY"; read -r line; printf '[%s]' "$line"; sleep 300`}
+			// exec: dash loses a signal that arrives while it forks.
+			argv := []string{"/bin/sh", "-c", `printf '<%s>' "$KEY"; read -r line; printf '[%s]' "$line"; exec sleep 300`}
 			args := append(append([]string{}, shell[1:]...), "-c", codeStudioRemoteLaunchScript, "aurago-run", tag, "env", parsed.Nonce, "/")
-			cmd := exec.Command(shell[0], append(args, argv...)...)
+			ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+			defer cancel()
+			cmd := exec.CommandContext(ctx, shell[0], append(args, argv...)...)
 			cmd.Stdin, cmd.Stdout, cmd.Stderr = slave, slave, slave
 			cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
 			if err := cmd.Start(); err != nil {
