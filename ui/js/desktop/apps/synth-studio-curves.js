@@ -133,14 +133,16 @@
     function filterPaths(type, cutoff, q) {
         return curvePaths(filterResponse(type, cutoff, q), FILTER_RANGE[0], FILTER_RANGE[1]);
     }
+    // Every colour comes from the finish tokens (CSS), so a finish change needs no repaint.
     function svgShell(kind, label, grid, extra) {
         const gid = 'ss-cg-' + kind + '-' + (++curveUid);
-        const defs = '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#86f3df" stop-opacity="0.34"/><stop offset="68%" stop-color="#86f3df" stop-opacity="0.09"/><stop offset="100%" stop-color="#86f3df" stop-opacity="0.01"/></linearGradient></defs>';
-        return '<svg class="ss-curve ss-curve-' + kind + '" data-curve="' + kind + '" viewBox="0 0 ' + VIEW_W + ' ' + VIEW_H + '" preserveAspectRatio="none" role="img" aria-label="' + label + '">' + defs + grid + '<path class="ss-curve-fill" fill="url(#' + gid + ')" d=""/><path class="ss-curve-line" d=""/>' + (extra || '') + '<polygon class="ss-curve-glare" points="0,0 240,0 240,20 0,46"/></svg>';
+        const stop = (offset, alpha) => '<stop offset="' + offset + '" style="stop-color:var(--ss-lcd)" stop-opacity="' + alpha + '"/>';
+        const defs = '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' + stop('0%', 0.3) + stop('68%', 0.08) + stop('100%', 0.01) + '</linearGradient></defs>';
+        return '<svg class="ss-curve ss-curve-' + kind + '" data-curve="' + kind + '" viewBox="0 0 ' + VIEW_W + ' ' + VIEW_H + '" preserveAspectRatio="none" role="img" aria-label="' + label + '">' + defs + grid + '<path class="ss-curve-fill" fill="url(#' + gid + ')" d=""/>' + (extra || '') + '<path class="ss-curve-line" d=""/></svg>';
     }
     function eqMarkup(label) { return svgShell('eq', label, gridMarkup(EQ_RANGE[0], EQ_RANGE[1])); }
     function filterMarkup(label) {
-        return svgShell('filter', label, gridMarkup(FILTER_RANGE[0], FILTER_RANGE[1]), '<line class="ss-curve-marker" x1="0" x2="0" y1="0" y2="' + VIEW_H + '"/><circle class="ss-curve-dot" cx="0" cy="45" r="3"/>');
+        return svgShell('filter', label, gridMarkup(FILTER_RANGE[0], FILTER_RANGE[1]), '<line class="ss-curve-marker" x1="0" x2="0" y1="0" y2="' + VIEW_H + '"/>');
     }
 
     // ---- envelope shape -----------------------------------------------------
@@ -186,15 +188,145 @@
             marker.setAttribute('x1', x);
             marker.setAttribute('x2', x);
         }
-        const dot = svg.querySelector('.ss-curve-dot');
-        if (dot) {
-            const kind = FILTER_TYPES.includes(type) ? type : 'lowpass';
-            const stage = biquad(kind, hz, 0, clamp(num(q, 1), 0.7, 15));
-            dot.setAttribute('cx', x);
-            dot.setAttribute('cy', dbY(magnitudeDb(stage, hz), FILTER_RANGE[0], FILTER_RANGE[1]).toFixed(1));
-        }
     }
     function paintAdsr(svg, attack, decay, sustain, release) { if (svg) setPaths(svg, adsrPaths(attack, decay, sustain, release)); }
+
+    // ---- the sound view: oscillator, LFO and pitch pictures, drag maths -----
+    // The custom partials of the voice engine (CUSTOM_HARMONICS in synth-studio-voices.js).
+    const HARMONICS = {
+        w9999: [0, 1, 0.48, 0.32, 0.22, 0.14, 0.09, 0.05, 0.08],
+        supersaw: [0, 1, 0.62, 0.44, 0.33, 0.26, 0.21, 0.17, 0.14, 0.11, 0.09, 0.07, 0.05],
+        pulse25: [0, 1, 0.71, 0.33, 0, -0.2, -0.24, -0.14, 0, 0.11, 0.14],
+        pulse12: [0, 1, 0.92, 0.8, 0.64, 0.46, 0.28, 0.12, 0, -0.09, -0.13, -0.12],
+        formant: [0, 1, 0.72, 0.85, 0.48, 0.62, 0.3, 0.18, 0.24, 0.12, 0.06],
+        bell: [0, 1, 0.15, 0.68, 0.08, 0.42, 0.05, 0.28, 0.03, 0.19, 0.12],
+        organ: [0, 1, 0.85, 0.7, 0.5, 0, 0.35, 0, 0.45, 0, 0, 0, 0.25],
+        metallic: [0, 1, 0.08, 0.45, 0.12, 0.62, 0.05, 0.55, 0.15, 0.38, 0.06, 0.42],
+        warm_saw: [0, 1, 0.58, 0.34, 0.21, 0.12, 0.07, 0.04, 0.02],
+        hollow: [0, 1, 0.04, 0.62, 0.02, 0.36, 0.01, 0.22, 0.01, 0.12]
+    };
+    const peaks = {};
+    const frac = x => x - Math.floor(x);
+    // One sample of a wave at `phase` (in cycles), peak normalised to 1.
+    function waveSample(wave, phase) {
+        const t = frac(phase), harmonics = HARMONICS[wave];
+        if (harmonics) {
+            const sum = x => harmonics.reduce((out, h, k) => out + h * Math.sin(2 * Math.PI * k * x), 0);
+            if (!peaks[wave]) { let max = 0; for (let i = 0; i < 128; i++) max = Math.max(max, Math.abs(sum(i / 128))); peaks[wave] = max || 1; }
+            return sum(t) / peaks[wave];
+        }
+        if (wave === 'square') return t < 0.5 ? 1 : -1;
+        if (wave === 'triangle') return t < 0.25 ? 4 * t : t < 0.75 ? 2 - 4 * t : 4 * t - 4;
+        if (wave === 'sawtooth') return 2 * frac(t + 0.5) - 1;
+        return Math.sin(2 * Math.PI * t);
+    }
+    const noiseSample = i => { const x = Math.sin((i + 1) * 12.9898) * 43758.5453; return 2 * frac(x) - 1; };
+    // The summed oscillators of a patch over `cycles` periods, as the voice engine builds them: main wave (or pulse),
+    // frequency modulation, second oscillator, sub and noise. `shift` draws one detuned unison copy.
+    function patchSample(patch, phase, index, shift = 0) {
+        let p = phase * (1 + shift);
+        for (const [mod, ratio, depth] of [[patch.mod, patch.ratio, patch.depth], [patch.mod2, patch.ratio2, patch.depth2], [patch.mod3, patch.ratio3, patch.depth3]]) {
+            if (mod) p += clamp(num(depth, 0), 0, 24) / (2 * Math.PI) * waveSample(mod, phase * num(ratio, 1));
+        }
+        const width = num(patch.pulseWidth, 0);
+        const main = width > 0 ? (frac(p) < clamp(width, 0.05, 0.95) ? 1 : -1) : waveSample(patch.wave, p);
+        const second = patch.unison >= 3 ? 0 : num(patch.second, 0);
+        const sub = num(patch.sub, 0);
+        let value = main;
+        if (second) value += second * (width > 0 ? (frac(p * 1.0 + 0.17) < width ? 1 : -1) : waveSample(patch.wave, p * Math.pow(2, num(patch.detune, 8) / 1200) + 0.17));
+        if (sub) value += sub * 1.6 * waveSample(patch.subWave || 'sine', phase * (patch.subOctave === 2 ? 0.25 : 0.5));
+        value /= 1 + second * 0.6 + sub;
+        if (patch.noise) value += num(patch.noise, 0) * 0.45 * noiseSample(index);
+        return value;
+    }
+    function pathOf(count, sample, width = VIEW_W, height = VIEW_H) {
+        let d = '';
+        for (let i = 0; i <= count; i++) {
+            const x = width * i / count, y = height / 2 - clamp(sample(i / count, i), -1.15, 1.15) * height * 0.38;
+            d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+        }
+        return d;
+    }
+    function wavePaths(patch) {
+        const gain = 0.55 + 0.45 * clamp(num(patch.level, 0.22) / 0.5, 0, 1);
+        const line = pathOf(480, (t, i) => gain * patchSample(patch, t * 3, i));
+        const voices = patch.unison >= 5 ? [1, -1, 0.52, -0.52] : patch.unison >= 3 ? [1, -1] : [];
+        const spread = 0.004 + clamp(num(patch.detune, 8), 1, 60) / 1500;
+        const ghost = voices.map(v => pathOf(240, (t, i) => gain * patchSample(patch, t * 3 + v * spread * 6, i, v * spread))).join('');
+        return { line, fill: line + 'L' + VIEW_W + ' ' + (VIEW_H / 2) + 'L0 ' + (VIEW_H / 2) + 'Z', ghost };
+    }
+    // Two seconds of the LFO: silent until the start delay, then `rate` cycles a second at `depth`.
+    function lfoPaths(lfo) {
+        const rate = clamp(num(lfo?.rate, 3), 0.05, 20), depth = clamp(num(lfo?.depth, 0), 0, 1), delay = clamp(num(lfo?.delay, 0), 0, 8);
+        const line = pathOf(320, t => { const s = t * 2; return s < delay ? 0 : depth * waveSample(lfo?.wave || 'sine', (s - delay) * rate); });
+        return { line, fill: line + 'L' + VIEW_W + ' ' + (VIEW_H / 2) + 'L0 ' + (VIEW_H / 2) + 'Z' };
+    }
+    // Pitch over the first 0.6 s: it starts at `ratio` times the note and glides to the note within `time`.
+    function pitchPaths(ratio, time) {
+        const r = clamp(num(ratio, 1), 0.25, 4), span = clamp(num(time, 0.045), 0.015, 0.6);
+        const line = pathOf(240, t => { const s = t * 0.6; return (s < span ? Math.log2(r) * (1 - s / span) : 0) / 2 * 1.1; });
+        return { line, fill: line + 'L' + VIEW_W + ' ' + (VIEW_H / 2) + 'L0 ' + (VIEW_H / 2) + 'Z' };
+    }
+    // The inverses of the two cutoff mappings, so a point on a response can be dragged. x is 0..1 of the glass.
+    const hzAt = x => F_MIN * Math.pow(F_MAX / F_MIN, clamp(x, 0, 1));
+    const cutoffAt = x => clamp(Math.pow(Math.max(0, hzAt(x) - 180) / 9500, 1 / 1.7), 0.05, 1);
+    // The channel filter of a track bus (updateTrackBus in synth-studio-voices.js): tone blends with the preset cutoff.
+    function channelFilter(tone, resonance, presetCutoff) {
+        const blend = Number.isFinite(presetCutoff) ? num(tone, 0.5) * 0.65 + presetCutoff * 0.35 : num(tone, 0.5);
+        const reso = clamp(num(resonance, 0), 0, 1);
+        return { hz: 240 + blend * 18500, q: 0.7 + blend * 0.8 + Math.pow(reso, 1.35) * 11.5 };
+    }
+    const toneAt = (x, presetCutoff) => {
+        const blend = (hzAt(x) - 240) / 18500;
+        return clamp(Number.isFinite(presetCutoff) ? (blend - presetCutoff * 0.35) / 0.65 : blend, 0, 1);
+    };
+    // Response of one biquad plus the position of its corner, as fractions of the glass.
+    function responsePaths(type, hz, q) {
+        const stage = biquad(type, hz, 0, q);
+        const paths = curvePaths(frequencies(120).map(f => magnitudeDb(stage, f)), FILTER_RANGE[0], FILTER_RANGE[1]);
+        paths.x = freqX(hz) / VIEW_W;
+        paths.y = dbY(magnitudeDb(stage, hz), FILTER_RANGE[0], FILTER_RANGE[1]) / VIEW_H;
+        return paths;
+    }
+    function waveMarkup(label) { return svgShell('wave', label, '<g class="ss-curve-grid"><line class="ss-curve-zero" x1="0" x2="240" y1="45" y2="45"/></g>', '<path class="ss-curve-ghost" d=""/>'); }
+    function lineMarkup(kind, label) { return svgShell(kind, label, '<g class="ss-curve-grid"><line class="ss-curve-zero" x1="0" x2="240" y1="45" y2="45"/></g>'); }
+
+    // ---- values with units --------------------------------------------------
+    const THIN = String.fromCharCode(8201), MINUS = String.fromCharCode(8722);
+    const formats = new Map();
+    function number(value, digits) {
+        const lang = (typeof document !== 'undefined' && document.documentElement.lang) || undefined, key = (lang || '') + digits;
+        let format = formats.get(key);
+        if (!format) formats.set(key, (format = new Intl.NumberFormat(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false })));
+        const text = format.format(Math.abs(value));
+        return (value < 0 && Number(Math.abs(value).toFixed(digits)) !== 0 ? MINUS : '') + text;
+    }
+    const signed = (value, digits) => (Number(value.toFixed(digits)) > 0 ? '+' : '') + number(value, digits);
+    const unit = (text, name) => text + THIN + name;
+    const hertz = hz => hz >= 1000 ? unit(number(hz / 1000, hz >= 10000 ? 1 : 2), 'kHz') : unit(number(hz, hz < 100 && hz % 1 ? 1 : 0), 'Hz');
+    const FORMATS = {
+        pct: v => unit(number(v * 100, 0), '%'),
+        bip: v => unit(signed(v * 100, 0), '%'),
+        gain: v => { const db = gainToDb(v); return Number.isFinite(db) ? unit(signed(db, 1), 'dB') : MINUS + String.fromCharCode(8734); },
+        db: v => unit(signed(v, 1), 'dB'),
+        pan: v => Math.abs(v) < 0.005 ? 'C' : unit(v < 0 ? 'L' : 'R', number(Math.abs(v) * 100, 0)),
+        sec: v => v < 0.9995 ? unit(number(v * 1000, 0), 'ms') : unit(number(v, v < 10 ? 2 : 1), 's'),
+        hz: hertz,
+        rate: v => unit(number(v, v < 10 ? 2 : 1), 'Hz'),
+        cutoff: v => hertz(cutoffHz(v)),
+        cents: v => unit(number(v, 0), 'ct'),
+        ratio: v => number(v, 2) + String.fromCharCode(215),
+        index: v => number(v, 2),
+        q: v => number(v, 1),
+        semi: v => unit(signed(12 * Math.log2(Math.max(0.01, v)), 1), 'st'),
+        bits: v => unit(number(v, 0), 'bit'),
+        model: v => number(v + 1, 0),
+        vowel: v => 'AEIOU'[Math.round(clamp(v, 0, 1) * 4)] + THIN + number(v * 100, 0)
+    };
+    function format(kind, value) {
+        const v = num(value, 0);
+        return (FORMATS[kind] || FORMATS.index)(v);
+    }
     // Coalesces a burst of input events into one repaint per animation frame.
     function scheduler(callback) {
         let queued = false;
@@ -211,6 +343,8 @@
         gainToDb, formatDb, meterLit, meterFollow, segmentTone, meterMarkup, paintMeter,
         biquad, magnitudeDb, frequencies, eqResponse, cutoffHz, filterResponse, freqX, dbY,
         curvePaths, eqPaths, filterPaths, adsrPoints, adsrPaths, eqMarkup, filterMarkup, adsrMarkup,
-        paintEq, paintFilter, paintAdsr, scheduler
+        paintEq, paintFilter, paintAdsr, scheduler,
+        setPaths, waveSample, patchSample, wavePaths, lfoPaths, pitchPaths, hzAt, cutoffAt, toneAt, channelFilter,
+        responsePaths, waveMarkup, lineMarkup, format
     };
 })();

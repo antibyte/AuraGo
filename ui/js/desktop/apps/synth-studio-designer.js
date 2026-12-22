@@ -374,11 +374,31 @@
             { key: "pitchTime", type: "range", min: 0.015, max: 0.6, step: 0.005, labelKey: "param_pitch_time" }
         ] }
     ];
-    const OCTAVE_KEYS = [
-        ["C", 0, false], ["C♯", 1, true], ["D", 2, false], ["D♯", 3, true], ["E", 4, false],
-        ["F", 5, false], ["F♯", 6, true], ["G", 7, false], ["G♯", 8, true], ["A", 9, false],
-        ["A♯", 10, true], ["B", 11, false], ["C'", 12, false]
-    ];
+    const FIELDS = new Map(FIELD_GROUPS.flatMap(group => group.fields).map(field => [field.key, field]));
+    // How each value is written: the units of the sound view (SynthStudioCurves.format).
+    const FORMATS = {
+        level: "gain", detune: "cents", second: "pct", pulseWidth: "pct", sub: "pct", noise: "pct",
+        ratio: "ratio", depth: "index", ratio2: "ratio", depth2: "index", decay2: "sec", ratio3: "ratio", depth3: "index", decay3: "sec",
+        cutoff: "cutoff", filterQ: "q", filterEnv: "bip", filterDecay: "sec",
+        attack: "sec", decay: "sec", sustain: "pct", release: "sec",
+        "lfo.rate": "rate", "lfo.depth": "pct", "lfo.delay": "sec", pitchEnv: "semi", pitchTime: "sec"
+    };
+    // Waves with their own key above the list of all waves.
+    const WAVE_KEYS = [["sine", "wave-sine"], ["triangle", "wave-triangle"], ["sawtooth", "wave-saw"], ["square", "wave-square"], ["supersaw", ""]];
+    // Parameters without an effect on the current patch are dimmed (and stay in place).
+    const IDLE = {
+        wave: p => p.pulseWidth > 0,
+        detune: p => p.unison === 1 && !p.second,
+        second: p => p.unison > 1,
+        filterDecay: p => !p.filterEnv,
+        subWave: p => !p.sub, subOctave: p => !p.sub, noiseWave: p => !p.noise,
+        ratio: p => !p.mod, depth: p => !p.mod,
+        ratio2: p => !p.mod2, depth2: p => !p.mod2, decay2: p => !p.mod2,
+        ratio3: p => !p.mod3, depth3: p => !p.mod3, decay3: p => !p.mod3,
+        pitchTime: p => Math.abs(p.pitchEnv - 1) < 0.005,
+        "lfo.rate": p => !p.lfo.depth, "lfo.delay": p => !p.lfo.depth,
+        "lfo.wave": p => !p.lfo.depth, "lfo.target": p => !p.lfo.depth
+    };
 
     function readField(patch, key) {
         if (!key.includes(".")) return patch[key];
@@ -390,204 +410,203 @@
         const [section, field] = key.split(".");
         patch[section] = { ...(patch[section] || {}), [field]: value };
     }
+    const dirty = state => JSON.stringify(compact(state.patch)) !== JSON.stringify(compact(state.base));
 
-    // --- editor -----------------------------------------------------------
-    // createEditor({host, tr, esc, signal, state, blocked, onChange, onPreview, onAction})
-    // renders the parameter surface into `host`. `state` is the app's draft
-    // object ({sourceId, sourceName, isUser, patch}); the editor mutates the
-    // patch in place and reports every change through `onChange`. `onAction`
-    // receives 'save' | 'saveAs' | 'remove' | 'reset' | 'close' | 'mutate' | 'randomize'.
+    // --- the synth panel ----------------------------------------------------
+    // createEditor({ host, tr, esc, icon, signal, state, blocked, onChange }) draws the seven patch modules of the
+    // sound view into `host`. `state()` returns the draft ({ patch, base }); the editor mutates the patch in place
+    // and reports every change through `onChange`. -> { render(), dispose() }
     function createEditor(options) {
-        const host = options.host;
-        const tr = options.tr;
-        const esc = options.esc;
-        const state = options.state;
-        const signal = options.signal;
-        if (!host || !tr || !esc || !state || !state.patch) throw new Error("designer options incomplete");
-        const patch = normalize(state.patch);
-        Object.keys(state.patch).forEach(key => delete state.patch[key]);
-        Object.assign(state.patch, patch);
+        const { host, tr, esc, signal } = options;
+        const icon = options.icon || (() => ""), curves = root.SynthStudioCurves;
+        if (!host || !tr || !esc || typeof options.state !== "function" || !curves) throw new Error("designer options incomplete");
+        let written = "", op = 1, shownFor = null;
+        const fmt = (key, value) => key === "pulseWidth" && !value ? tr("fx_off") : curves.format(FORMATS[key], value);
+        const optionText = (field, option) => option === "" ? tr("fx_off") : tr(field.optionKey(option));
 
-        if (!state.userOpen || !(state.userOpen instanceof Map)) state.userOpen = new Map();
-        const userOpen = state.userOpen;
-        if (!["osc", "sub", "fm"].includes(state.sourceTab)) state.sourceTab = "osc";
-        if (!Number.isInteger(state.octave)) state.octave = 4;
+        function select(key, patch, extra = "") {
+            const field = FIELDS.get(key), value = String(readField(patch, key)), label = esc(tr(field.labelKey));
+            const list = (field.off ? ["", ...field.options] : field.options)
+                .map(option => `<option value="${esc(String(option))}"${String(option) === value ? " selected" : ""}>${esc(optionText(field, option))}</option>`).join("");
+            return `<select class="ss-field${extra}" data-designer-param="${key}" aria-label="${label}" title="${label}">${list}</select>`;
+        }
+        // One control of the patch: engraved name, the range input (a dial is drawn next to it) and the value.
+        function knob(key, state, caption, attrs = "") {
+            const field = FIELDS.get(key), value = readField(state.patch, key), label = esc(tr(caption || field.labelKey));
+            const kind = field.kind === "vfader" ? "vfader" : "knob";
+            return `<label class="ss-k" data-of="${key}"><span class="ss-eng">${label}</span><input data-designer-param="${key}" data-ss-kind="${kind}"${attrs} data-ss-default="${readField(state.base, key)}" type="range" min="${field.min}" max="${field.max}" step="${field.step}" value="${value}" aria-label="${esc(tr(field.labelKey))}" aria-valuetext="${esc(fmt(key, value))}"><output class="ss-val">${esc(fmt(key, value))}</output></label>`;
+        }
+        const module = (name, title, aside, body) => `<section class="ss-plate ss-module ss-designer-group" data-group="${name}"><header class="ss-plate-head"><h3>${esc(title)}</h3>${aside}</header>${body}</section>`;
+        const glass = (classes, markup, extra = "", drag = "") => `<div class="ss-glass ss-disp ${classes}"${drag ? ` data-drag="${drag}"` : ""}>${markup}${extra}</div>`;
+        const point = name => `<i class="ss-curve-point" data-point="${name}" aria-hidden="true"></i>`;
+        const toggle = (hook, on, content, title) => `<button type="button" ${hook} aria-pressed="${on}"${title ? ` title="${esc(title)}" aria-label="${esc(title)}"` : ""}>${content}</button>`;
 
-        const ACTIVE = {
-            grp_oscillator: () => true,
-            grp_sub_noise: p => Number(p.sub) > 0 || Number(p.noise) > 0,
-            grp_fm: p => !!(p.mod || p.mod2 || p.mod3),
-            grp_pitch: p => Math.abs(Number(p.pitchEnv) - 1) > 0.001,
-            grp_lfo: p => Number(p.lfo && p.lfo.depth) > 0
-        };
-        function groupOpen(group) {
-            if (userOpen.has(group.labelKey)) return userOpen.get(group.labelKey);
-            const test = ACTIVE[group.labelKey];
-            return test ? test(state.patch) : true;
-        }
-        function isActiveGroup(group) {
-            const test = ACTIVE[group.labelKey];
-            return test ? test(state.patch) : true;
-        }
-
-        const curves = root.SynthStudioCurves;
-        function curveMarkup(group) {
-            if (!curves) return "";
-            if (group.labelKey === "grp_filter") return curves.filterMarkup(esc(tr("filter_curve")));
-            if (group.labelKey === "grp_envelope") return curves.adsrMarkup(esc(tr("env_shape")));
-            return "";
-        }
-        function paintCurves() {
-            if (!curves) return;
+        function markup(state) {
             const p = state.patch;
-            curves.paintFilter(host.querySelector("[data-curve=filter]"), p.filterType, p.cutoff, p.filterQ);
-            curves.paintAdsr(host.querySelector("[data-curve=adsr]"), p.attack, p.decay, p.sustain, p.release);
-        }
-        const schedulePaint = curves ? curves.scheduler(paintCurves) : () => {};
+            const waves = WAVE_KEYS.map(([wave, symbol]) => toggle(`data-set="wave:${wave}"`, p.wave === wave && !p.pulseWidth, symbol ? icon(symbol, 18) : "<span>Super</span>", tr("wave_" + wave))).join("");
+            const voices = [1, 3, 5].map(n => toggle(`data-set="unison:${n}"`, p.unison === n, String(n), tr("unison_" + n))).join("");
+            const oscillator = module("grp_oscillator", tr("grp_oscillator"), select("wave", p, " ss-wave-select"),
+                glass("ss-disp-wave", curves.waveMarkup(esc(tr("param_wave"))), '<span class="ss-disp-cap is-tl" data-cap="wave"></span>') +
+                `<div class="ss-osc-row"><div class="ss-seg ss-wave-keys" role="group" aria-label="${esc(tr("param_wave"))}">${waves}</div><span class="ss-eng">${esc(tr("snd_voices"))}</span><div class="ss-seg ss-voice-keys" role="group" aria-label="${esc(tr("param_unison"))}">${voices}</div>${select("unison", p, " ss-vh")}</div>` +
+                `<div class="ss-knobs">${knob("level", state)}${knob("detune", state)}${knob("second", state, "snd_osc2")}${knob("pulseWidth", state)}</div>`);
 
-        function fieldMarkup(field) {
-            const value = readField(state.patch, field.key);
-            const label = esc(tr(field.labelKey));
-            if (field.type === "select") {
-                const optionsList = field.off ? ["", ...field.options] : field.options;
-                const body = optionsList.map(option => {
-                    const optionValue = String(option);
-                    const text = option === "" ? tr("fx_off") : tr(field.optionKey(option));
-                    return `<option value="${esc(optionValue)}"${optionValue === String(value) ? " selected" : ""}>${esc(text)}</option>`;
-                }).join("");
-                return `<label class="ss-designer-field"><span>${label}</span><select data-designer-param="${esc(field.key)}" aria-label="${label}">${body}</select></label>`;
+            const types = FILTER_TYPES.map(type => `<button type="button" class="ss-key is-mini" data-set="filterType:${type}" aria-pressed="${p.filterType === type}">${esc(tr("filter_" + type))}</button>`).join("");
+            const filter = module("grp_filter", tr("grp_filter"), `<span class="ss-plate-note">${esc(tr("snd_response"))}</span>`,
+                glass("ss-disp-filter is-draggable", curves.filterMarkup(esc(tr("filter_curve"))), point("f") + '<span class="ss-disp-cap is-tr" data-cap="filter"></span><span class="ss-disp-cap is-bl">20 Hz</span><span class="ss-disp-cap is-br">20 kHz</span>', "cutoff") +
+                `<div class="ss-filter-row"><div class="ss-types" role="group" aria-label="${esc(tr("param_filter_type"))}">${types}</div>${select("filterType", p, " ss-vh")}` +
+                knob("filterQ", state) + knob("cutoff", state, "", ' data-ss-size="l"') + knob("filterEnv", state) + knob("filterDecay", state) + "</div>");
+
+            const envelope = module("grp_envelope", tr("grp_envelope"), "",
+                glass("ss-disp-env is-draggable", curves.adsrMarkup(esc(tr("env_shape"))), point("a") + point("d") + point("r"), "adsr") +
+                `<div class="ss-faders">${["attack", "decay", "sustain", "release"].map(key => knob(key, state)).join("")}</div>`);
+
+            const octave = [1, 2].map(n => toggle(`data-set="subOctave:${n}"`, p.subOctave === n, "−" + n, tr("sub_octave_" + n))).join("");
+            const sub = module("grp_sub_noise", tr("grp_sub_noise"), `<div class="ss-seg ss-oct-keys" data-of="subOctave" role="group" aria-label="${esc(tr("param_sub_octave"))}">${octave}</div>`,
+                `<div class="ss-knobs">${knob("sub", state, "snd_sub")}${knob("noise", state)}</div>` +
+                `<div class="ss-pair">${select("subWave", p)}${select("noiseWave", p)}</div>${select("subOctave", p, " ss-vh")}`);
+
+            const operators = [1, 2, 3].map(n => toggle(`data-fm-op="${n}"`, op === n, `<i class="ss-led" aria-hidden="true"></i>${n}`, `${tr("snd_operator")} ${n}`)).join("");
+            const operator = n => {
+                const suffix = n === 1 ? "" : String(n);
+                return `<div class="ss-fm-op" data-op="${n}"${op === n ? "" : " hidden"}>${select("mod" + suffix, p)}<div class="ss-knobs">` +
+                    knob("ratio" + suffix, state, "snd_ratio") + knob("depth" + suffix, state, "fx_depth") + (n === 1 ? "" : knob("decay" + suffix, state, "param_decay")) + "</div></div>";
+            };
+            const fm = module("grp_fm", "FM", `<div class="ss-seg ss-op-keys" role="group" aria-label="${esc(tr("grp_fm"))}">${operators}</div>`, [1, 2, 3].map(operator).join(""));
+
+            const lfo = module("grp_lfo", "LFO", "",
+                `<div class="ss-lfo"><div class="ss-lfo-shape">${glass("ss-disp-lfo", curves.lineMarkup("lfo", esc(tr("param_lfo_wave"))))}${select("lfo.target", p)}${select("lfo.wave", p)}</div>` +
+                `<div class="ss-knobs">${knob("lfo.rate", state, "fx_rate")}${knob("lfo.depth", state, "fx_depth")}${knob("lfo.delay", state, "snd_delay")}</div></div>`);
+
+            const pitch = module("grp_pitch", tr("grp_pitch"), "",
+                glass("ss-disp-pitch", curves.lineMarkup("pitch", esc(tr("param_pitch_env")))) +
+                `<div class="ss-knobs">${knob("pitchEnv", state, "snd_sweep")}${knob("pitchTime", state, "param_pitch_time")}</div>`);
+
+            return `<section class="ss-designer" data-designer>${oscillator}${filter}${envelope}${sub}${fm}${lfo}${pitch}</section>`;
+        }
+
+        const find = query => host.querySelector(query);
+        const place = (name, x, y) => { const el = find(`[data-point="${name}"]`); if (el) { el.style.left = (x * 100).toFixed(2) + "%"; el.style.top = (y * 100).toFixed(2) + "%"; } };
+        const caption = (name, text) => { const el = find(`[data-cap="${name}"]`); if (el && el.textContent !== text) el.textContent = text; };
+        function paint() {
+            const state = options.state();
+            if (!state || !find("[data-designer]")) return;
+            const p = state.patch;
+            const wave = find('[data-curve="wave"]');
+            if (wave) {
+                const paths = curves.wavePaths(p);
+                curves.setPaths(wave, paths);
+                wave.querySelector(".ss-curve-ghost").setAttribute("d", paths.ghost);
+                caption("wave", (p.pulseWidth > 0 ? tr("wave_square") + " " + fmt("pulseWidth", p.pulseWidth) : tr("wave_" + p.wave)) + " · " + tr("unison_" + p.unison));
             }
-            const fader = field.kind === "vfader" ? ` data-ss-kind="vfader" data-ss-default="${DEFAULT_PATCH[field.key]}"` : "";
-            return `<label class="ss-designer-field"><span>${label}</span><input data-designer-param="${esc(field.key)}"${fader} type="range" min="${field.min}" max="${field.max}" step="${field.step}" value="${value}" aria-label="${label}"><output>${Number(value).toFixed(2)}</output></label>`;
-        }
-
-        function groupBodyMarkup(group) {
-            if (group.rows) {
-                return `<div class="ss-fm-ops">${group.rows.map(row => `<div class="ss-fm-op"><span class="ss-fm-op-label">${esc(row.label)}</span><div class="ss-param-grid">${row.fields.map(fieldMarkup).join("")}</div></div>`).join("")}</div>`;
+            const filter = find('[data-curve="filter"]');
+            if (filter) {
+                curves.paintFilter(filter, p.filterType, p.cutoff, p.filterQ);
+                const response = curves.responsePaths(p.filterType, curves.cutoffHz(p.cutoff), p.filterQ);
+                place("f", response.x, response.y);
+                caption("filter", curves.format("cutoff", p.cutoff));
             }
-            return `<div class="ss-param-grid">${group.fields.map(fieldMarkup).join("")}</div>`;
+            const adsr = find('[data-curve="adsr"]');
+            if (adsr) {
+                curves.paintAdsr(adsr, p.attack, p.decay, p.sustain, p.release);
+                const points = curves.adsrPoints(p.attack, p.decay, p.sustain, p.release);
+                for (const [name, i] of [["a", 1], ["d", 2], ["r", 4]]) place(name, points[i][0] / curves.VIEW_W, points[i][1] / curves.VIEW_H);
+            }
+            const lfo = find('[data-curve="lfo"]');
+            if (lfo) curves.setPaths(lfo, curves.lfoPaths(p.lfo));
+            const pitch = find('[data-curve="pitch"]');
+            if (pitch) curves.setPaths(pitch, curves.pitchPaths(p.pitchEnv, p.pitchTime));
         }
-
-        function groupMarkup(group) {
-            const lit = isActiveGroup(group) ? " is-lit" : "";
-            const isOpen = group.role === "source" ? (group.tab === state.sourceTab || groupOpen(group)) : groupOpen(group);
-            return `<details class="ss-designer-group${lit}" data-group="${esc(group.labelKey)}" data-role="${esc(group.role)}"${group.tab ? ` data-source-group="${esc(group.tab)}"` : ""}${isOpen ? " open" : ""}><summary><h4>${esc(tr(group.labelKey))}</h4><span class="ss-group-chevron" aria-hidden="true"></span></summary>${curveMarkup(group)}${groupBodyMarkup(group)}</details>`;
+        // Keys, dimming and lamps follow the patch without rebuilding the panel.
+        function mark() {
+            const p = options.state().patch;
+            for (const el of host.querySelectorAll("[data-set]")) {
+                const [key, value] = el.dataset.set.split(":");
+                el.setAttribute("aria-pressed", String(String(readField(p, key)) === value && !(key === "wave" && p.pulseWidth > 0)));
+            }
+            for (const [key, idle] of Object.entries(IDLE)) {
+                const control = find(`[data-designer-param="${key}"]`);
+                if (!control) continue;
+                (control.closest("[data-of]") || control).classList.toggle("is-idle", !!idle(p));
+            }
+            find('[data-of="subOctave"]')?.classList.toggle("is-idle", !p.sub);
+            for (const n of [1, 2, 3]) find(`[data-fm-op="${n}"]`)?.classList.toggle("is-lit", !!p[n === 1 ? "mod" : "mod" + n]);
         }
-
+        const schedulePaint = curves.scheduler(paint);
+        // Dial defaults and the markup cache follow the draft without touching the DOM under a running gesture.
         function render() {
-            const disabled = options.blocked && options.blocked();
-            const sourceGroups = FIELD_GROUPS.filter(g => g.role === "source");
-            const filterGroup = FIELD_GROUPS.find(g => g.labelKey === "grp_filter");
-            const envGroup = FIELD_GROUPS.find(g => g.labelKey === "grp_envelope");
-            const modGroups = FIELD_GROUPS.filter(g => g.role === "mod");
-
-            const subTabs = [
-                { id: "osc", key: "designer_tab_osc", lit: true },
-                { id: "sub", key: "designer_tab_sub", lit: ACTIVE.grp_sub_noise(state.patch) },
-                { id: "fm", key: "designer_tab_fm", lit: ACTIVE.grp_fm(state.patch) }
-            ].map(tab => `<button type="button" role="tab" class="ss-designer-subtab${tab.lit ? " is-lit" : ""}" data-designer-tab="${tab.id}" aria-selected="${state.sourceTab === tab.id}"><i class="ss-key-led" aria-hidden="true"></i><span>${esc(tr(tab.key))}</span></button>`).join("");
-
-            const baseNote = (state.octave + 1) * 12;
-            const keysMarkup = OCTAVE_KEYS.map(([lbl, offset, isBlack]) => {
-                const pitch = Math.min(127, baseNote + offset);
-                return `<button type="button" class="ss-piano-key${isBlack ? " is-black" : ""}" data-designer-note="${pitch}" aria-label="${esc(tr("preview") + " " + lbl)}"><span>${esc(lbl)}</span></button>`;
-            }).join("");
-
-            host.innerHTML = `<section class="ss-designer" data-designer data-source-tab="${esc(state.sourceTab)}">` +
-                `<header class="ss-designer-head">` +
-                `<button type="button" class="ss-designer-back" data-designer-action="close" title="${esc(tr("designer_close"))}">← ${esc(tr("designer_close"))}</button>` +
-                `<h3>${esc(tr("designer"))}</h3>` +
-                (state.isUser ? `<input data-designer-name type="text" inputmode="text" enterkeyhint="done" maxlength="${MAX_NAME}" value="${esc(state.name)}" aria-label="${esc(tr("designer_name"))}">` : `<span class="ss-designer-source">${esc(state.sourceName || tr("designer"))}</span>`) +
-                `<div class="ss-designer-actions">` +
-                `<button type="button" data-designer-action="mutate">${esc(tr("designer_mutate"))}</button>` +
-                `<button type="button" data-designer-action="randomize">${esc(tr("designer_randomize"))}</button>` +
-                `<button type="button" data-designer-action="reset">${esc(tr("designer_reset"))}</button>` +
-                (state.isUser ? `<button type="button" class="is-primary" data-designer-action="save"${disabled ? " disabled" : ""}>${esc(tr("designer_update"))}</button>` : "") +
-                `<button type="button" class="${state.isUser ? "" : "is-primary"}" data-designer-action="saveAs"${disabled ? " disabled" : ""}>${esc(tr("designer_save_as"))}</button>` +
-                (state.isUser ? `<button type="button" class="is-danger" data-designer-action="remove"${disabled ? " disabled" : ""}>${esc(tr("designer_delete"))}</button>` : "") +
-                `</div></header>` +
-                `<div class="ss-designer-body">` +
-                `<div class="ss-designer-flow">` +
-                `<div class="ss-designer-source-deck"><div class="ss-designer-subtabs" role="tablist">${subTabs}</div>${sourceGroups.map(groupMarkup).join("")}</div>` +
-                groupMarkup(filterGroup) +
-                groupMarkup(envGroup) +
-                `</div>` +
-                `<div class="ss-designer-mods">${modGroups.map(groupMarkup).join("")}</div>` +
-                `</div>` +
-                `<footer class="ss-audition-dock"><div class="ss-octave-shift"><span>${esc(tr("audition_octave"))}</span><button type="button" data-designer-oct="-1" aria-label="Octave -">−</button><output>C${state.octave}</output><button type="button" data-designer-oct="1" aria-label="Octave +">+</button></div><div class="ss-mini-keys">${keysMarkup}</div></footer>` +
-                `</section>`;
-            paintCurves();
+            const state = options.state();
+            if (!state) { host.textContent = ""; written = ""; return; }
+            const next = markup(state), blocked = !!options.blocked?.();
+            if (next !== written || shownFor !== state || !host.firstChild) {
+                host.innerHTML = next;
+                written = next;
+                shownFor = state;
+                paint();
+            }
+            mark();
+            host.querySelectorAll("[data-designer-param], [data-set]").forEach(el => { el.disabled = blocked; });
         }
-        render();
+        function changed(key) {
+            const state = options.state(), control = find(`[data-designer-param="${key}"]`);
+            if (control) {
+                const cell = control.closest(".ss-k");
+                if (cell) {
+                    const text = fmt(key, readField(state.patch, key));
+                    cell.querySelector("output").textContent = text;
+                    control.setAttribute("aria-valuetext", text);
+                }
+            }
+            written = markup(state);
+            mark();
+            schedulePaint();
+            options.onChange?.();
+        }
+        function commit(control) {
+            const field = FIELDS.get(control.dataset.designerParam), state = options.state();
+            if (!field || !state) return;
+            const value = field.type !== "select" ? Number(control.value)
+                : typeof field.options[0] === "number" ? Number(control.value) : control.value;
+            if (readField(state.patch, field.key) === value) return;
+            writeField(state.patch, field.key, value);
+            changed(field.key);
+        }
 
         const listeners = [];
-        function listen(target, type, handler) {
-            target.addEventListener(type, handler, { signal });
-            listeners.push([target, type, handler]);
+        function listen(type, handler) {
+            host.addEventListener(type, handler, { signal });
+            listeners.push([type, handler]);
         }
-        function commit() {
-            if (typeof options.onChange === "function") options.onChange();
-        }
-        listen(host, "input", event => {
+        for (const type of ["input", "change"]) listen(type, event => {
             const control = event.target.closest("[data-designer-param]");
-            if (!control) return;
-            const field = FIELD_GROUPS.flatMap(group => group.fields).find(item => item.key === control.dataset.designerParam);
-            if (!field) return;
-            const value = field.type === "select" ? control.value : Number(control.value);
-            writeField(state.patch, field.key, value);
-            const output = control.parentElement.querySelector("output");
-            if (output) output.textContent = Number(value).toFixed(2);
-            schedulePaint();
-            commit();
+            if (control) commit(control);
         });
-        listen(host, "change", event => {
-            const control = event.target.closest("[data-designer-param]");
-            if (!control) return;
-            const field = FIELD_GROUPS.flatMap(group => group.fields).find(item => item.key === control.dataset.designerParam);
-            if (!field || field.type !== "select") return;
-            writeField(state.patch, field.key, control.value);
-            schedulePaint();
-            commit();
-            // Refresh tab LEDs when sub/noise/fm toggles change.
-            if (["mod", "mod2", "mod3"].includes(field.key)) render();
-        });
-        listen(host, "input", event => {
-            const name = event.target.closest("[data-designer-name]");
-            if (!name) return;
-            state.name = name.value;
-        });
-        listen(host, "click", event => {
-            const tab = event.target.closest("[data-designer-tab]");
-            if (tab) {
-                state.sourceTab = tab.dataset.designerTab;
-                render();
+        listen("click", event => {
+            const set = event.target.closest("[data-set]");
+            if (set) {
+                const [key, value] = set.dataset.set.split(":"), control = find(`[data-designer-param="${key}"]`);
+                if (!control) return;
+                // A wave key also leaves the pulse width, which would hide the wave.
+                if (key === "wave" && options.state().patch.pulseWidth > 0) {
+                    const width = find('[data-designer-param="pulseWidth"]');
+                    width.value = "0";
+                    width.dispatchEvent(new Event("input", { bubbles: true }));
+                    options.sync?.();
+                }
+                control.value = value;
+                control.dispatchEvent(new Event("input", { bubbles: true }));
                 return;
             }
-            const oct = event.target.closest("[data-designer-oct]");
-            if (oct) {
-                state.octave = Math.max(1, Math.min(6, state.octave + Number(oct.dataset.designerOct)));
-                render();
-                return;
-            }
-            const action = event.target.closest("[data-designer-action]");
-            if (action) {
-                if (typeof options.onAction === "function") options.onAction(action.dataset.designerAction, action);
-                return;
-            }
-            const note = event.target.closest("[data-designer-note]");
-            if (note && typeof options.onPreview === "function") options.onPreview(Number(note.dataset.designerNote));
-        });
-        listen(host, "click", event => {
-            const summary = event.target.closest("summary");
-            if (!summary) return;
-            const details = summary.parentElement;
-            // The browser toggles `open` after the click handlers ran.
-            setTimeout(() => userOpen.set(details.dataset.group, details.open), 0);
+            const tab = event.target.closest("[data-fm-op]");
+            if (!tab) return;
+            op = Number(tab.dataset.fmOp);
+            host.querySelectorAll("[data-fm-op]").forEach(el => el.setAttribute("aria-pressed", String(el === tab)));
+            host.querySelectorAll("[data-op]").forEach(el => { el.hidden = Number(el.dataset.op) !== op; });
+            written = markup(options.state());
         });
         return {
-            refresh() { render(); },
+            render,
             dispose() {
-                for (const [target, type, handler] of listeners) target.removeEventListener(type, handler);
+                for (const [type, handler] of listeners) host.removeEventListener(type, handler);
                 listeners.length = 0;
             }
         };
@@ -612,6 +631,7 @@
         compact,
         mutatePatch,
         randomPatch,
+        dirty,
         createEditor
     };
 })(typeof window !== "undefined" ? window : globalThis);

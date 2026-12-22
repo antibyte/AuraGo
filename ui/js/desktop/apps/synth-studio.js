@@ -31,7 +31,7 @@
         const MODE_HINTS = { notes: 'shortcuts', sound: 'shortcuts_sound', performance: 'shortcuts_perform', mix: 'shortcuts_mix', strudel: 'shortcuts_strudel', rb338: 'shortcuts_rb338', tracker: 'shortcuts_tracker', sid: 'shortcuts_sid', speech: 'shortcuts_speech' };
 
         let workspace, composer, stage, strudel, rb338, tracker, sid, speech;
-        let shell, library, sound, mixer, dock, overview, keyboardPanel; // the panel modules (documentation/synth-studio.md, "Surface modules")
+        let shell, library, sound, mixer, dock, overview; // the panel modules (documentation/synth-studio.md, "Surface modules")
         let spLive = null; // the page-wide Retro Speech live engine (SynthStudioSpeechHost.live()), set on the first live speech note
         let live = new Map(), storageState = {}, midiState = {}, generation = 0, ready = false;
         const timers = new Set(), later = (fn, delay) => { const timer = setTimeout(() => { timers.delete(timer); fn(); }, delay); timers.add(timer); };
@@ -119,6 +119,8 @@
         shell = window.SynthStudioShell.create(app);
         library = window.SynthStudioLibrary.create(app);
         sound = window.SynthStudioSound.create(app);
+        // The Sound view plays notes like the computer keys (record, snap, MIDI lamp) and shares the drawer's state.
+        Object.assign(app, { library, noteOn: (pitch, velocity) => noteOn(pitch, velocity, performance.now(), 18), noteOff: pitch => noteOff(pitch, performance.now(), 18) });
         mixer = window.SynthStudioMixer.create(app);
         const params = window.SynthStudioParams.create({
             root, signal, audio, project, track, mutate, blocked, refresh, stage: () => stage,
@@ -159,7 +161,6 @@
         });
         dock = window.SynthStudioDock.create(app);
         overview = window.SynthStudioOverview.create(app);
-        keyboardPanel = window.SynthStudioKeyboard.create(app);
 
         workspace = window.SynthStudioWorkspace.create(root, {
             tr, icon, signal, project, blocked, dock,
@@ -624,6 +625,7 @@
             const epoch = generation, key = channel + ':' + pitch;
             noteOff(pitch, time, channel);
             if (project().harmony.snap && !M.isDrumInstrument?.(t.instrument) && !t.instrument.includes('drum')) pitch = window.SynthStudioMusic.fit(pitch, project().harmony);
+            root.dispatchEvent(new CustomEvent('ss-note', { detail: { key, pitch, on: true } }));
             if (composer?.enabled()) { composer.hold(key, pitch, velocity); return; }
             const r = recording && recording.phase === 'record' ? recording : null, start = r ? recordTick(time) : null;
             if (r) {
@@ -640,7 +642,7 @@
             try {
                 await audio.unlock();
                 if (disposed || epoch !== generation || live.get(key) !== note) return;
-                note.release = t.instrument === 'speech' ? speechNoteOn(t, pitch, velocity, key) : audio.noteOn(t, pitch, velocity);
+                note.release = t.instrument === 'speech' ? speechNoteOn(t, pitch, velocity, key) : audio.noteOn(sound.liveTrack(t), pitch, velocity);
                 if (typeof root !== 'undefined') root.querySelectorAll('[data-midi-led]').forEach(el => el.classList.add('is-on'));
                 else find('[data-midi-led]').classList.add('is-on');
             } catch (error) {
@@ -654,6 +656,7 @@
         function noteOff(pitch, time = performance.now(), channel = 16) {
             const key = channel + ':' + pitch, n = live.get(key);
             composer?.release(key);
+            root.dispatchEvent(new CustomEvent('ss-note', { detail: { key, on: false } }));
             if (!n) return;
             n.release?.(); live.delete(key);
             if (!live.size) {
@@ -865,7 +868,8 @@
             else return;
             e.preventDefault();
         }, { signal });
-        const keyboard = { a: 60, w: 61, s: 62, e: 63, d: 64, f: 65, t: 66, g: 67, y: 68, h: 69, u: 70, j: 71, k: 72 };
+        // Computer keys (SynthStudioKeyboard.offset): the pitch a key started is the pitch it releases.
+        const typed = new Map();
         const MODE_KEYS = { '1': 'notes', '2': 'sound', '3': 'performance', '4': 'mix', '5': 'strudel', '6': 'rb338', '7': 'tracker', '8': 'sid', '9': 'speech' };
         root.addEventListener('keydown', e => {
             if (e.defaultPrevented || e.target.matches('input,textarea,select') || e.repeat) return;
@@ -887,9 +891,10 @@
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); updatedHistory(e.shiftKey ? 'redo' : 'undo'); return; }
             if (e.ctrlKey || e.metaKey || e.altKey) return;
             if (e.code === 'Space' && !e.target.closest('button')) { e.preventDefault(); actions.play(); return; }
-            if (keyboard[e.key.toLowerCase()] != null) { e.preventDefault(); noteOn(keyboard[e.key.toLowerCase()], 0.8); }
+            const pitch = sound.keyNote(window.SynthStudioKeyboard.offset(e));
+            if (pitch != null) { e.preventDefault(); typed.set(e.code || e.key.toLowerCase(), pitch); noteOn(pitch, 0.8); }
         }, { signal });
-        window.addEventListener('keyup', e => { if (keyboard[e.key.toLowerCase()] != null) noteOff(keyboard[e.key.toLowerCase()]); }, { signal });
+        window.addEventListener('keyup', e => { const id = e.code || e.key.toLowerCase(), pitch = typed.get(id); if (pitch != null) { typed.delete(id); noteOff(pitch); } }, { signal });
         window.addEventListener('blur', () => { if (recording) stop(); else { composer?.stop(); panic(); } }, { signal });
         document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }, { signal });
         document.addEventListener('aurago:desktop-policy', e => { if (typeof e.detail?.readonly === 'boolean') { revoked = e.detail.readonly; ctx.readonly = revoked; if (revoked) stop(); refresh(); } }, { signal });
@@ -928,7 +933,7 @@
                 if (disposed) return;
                 try { flushSpeechText(); } catch (_) { /* the window is going away */ }
                 stage?.stop(); disposed = true; generation++;
-                audio.stop(); composer?.stop(); sound.dispose(); keyboardPanel.dispose(); rb338?.dispose?.(); tracker?.dispose?.(); sid?.dispose?.(); speech?.dispose?.(); spLive?.allOff(sessionKey() + '|'); spLive = null; clips.dispose();
+                audio.stop(); composer?.stop(); sound.dispose(); rb338?.dispose?.(); tracker?.dispose?.(); sid?.dispose?.(); speech?.dispose?.(); spLive?.allOff(sessionKey() + '|'); spLive = null; clips.dispose();
                 panic(); timers.forEach(clearTimeout); timers.clear(); life.abort(); midi.dispose(); audio.dispose(); storage.dispose(); editor.dispose();
             },
             project: () => M.clone(project()),

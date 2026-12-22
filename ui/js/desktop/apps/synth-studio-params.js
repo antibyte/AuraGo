@@ -24,9 +24,11 @@
             if (c.fxIndex !== undefined) { const ins = t.fx?.inserts?.[c.fxIndex]; if (ins) ins[c.fxKey] = c.value; return; }
             if (['pan', 'volume'].includes(c.key)) t[c.key] = c.value; else t.params[c.key] = c.value;
         }
+        // Controls with data-ss-format show their value with its unit (SynthStudioCurves.format).
+        const shownValue = (el, value) => el.dataset.ssFormat ? window.SynthStudioCurves.format(el.dataset.ssFormat, value) : Number(value).toFixed(2);
         function preview(el) {
             const c = controlTarget(el); if (!c || (!c.master && !c.id)) return;
-            if (!c.master && env.stage()?.preview(c)) { const out = el.parentElement.querySelector('output'); if (out) out.textContent = c.value.toFixed(2); return; }
+            if (!c.master && env.stage()?.preview(c)) { const out = el.parentElement.querySelector('output'); if (out) out.textContent = shownValue(el, c.value); return; }
             if (c.master) env.previewMaster(c.key);
             if (blocked()) return;
             const p = { ...project(), master: { ...(project().master || {}) }, tracks: project().tracks.map(t => ({ ...t, params: { ...t.params }, fx: t.fx ? { ...t.fx, inserts: t.fx.inserts.map(ins => ({ ...ins })) } : undefined })) };
@@ -34,7 +36,7 @@
             audio.updateTracks(p);
             if (el.dataset.consoleMaster) { env.showMaster(c.value); return; }
             const out = el.parentElement.querySelector('output');
-            if (out) out.textContent = c.master ? env.readout(c.key, c.value) : Number(c.value).toFixed(2);
+            if (out) out.textContent = c.master ? env.readout(c.key, c.value) : shownValue(el, c.value);
         }
         function finishGesture(cancel = false) {
             const g = parameterGesture; if (!g) return;

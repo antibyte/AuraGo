@@ -1,0 +1,98 @@
+(function () {
+    'use strict';
+    // The panels of tracks without a synth patch (drum kit, GM instrument, RB-338 audio, speech) and the channel
+    // module every track has. Only controls that act on the sound of that kind appear.
+    const BAR = 1920;
+    const CHANNEL = [
+        ['pan', 'pan', -1, 1, 0.01, 'pan'], ['tone', 'tone', 0, 1, 0.01, 'pct'], ['resonance', 'resonance', 0, 1, 0.01, 'pct'], ['drive', 'drive', 0, 1, 0.01, 'pct'],
+        ['attack', 'attack', 0, 2, 0.01, 'sec'], ['release', 'release', 0.02, 3, 0.01, 'sec'], ['reverb', 'reverb', 0, 1, 0.01, 'pct'], ['delay', 'delay', 0, 1, 0.01, 'pct']
+    ];
+    const SENDS = ['pan', 'reverb', 'delay'];
+
+    function create(app) {
+        const { tr, esc, icon, model: M, presets: P } = app;
+        const curves = () => window.SynthStudioCurves;
+
+        const value = (t, key) => key === 'pan' || key === 'volume' ? t[key] : t.params[key] ?? 0;
+        // The parameters the channel strip of this track offers.
+        const params = t => app.isAudioTrack(t) || app.isSpeechTrack(t) ? CHANNEL.filter(p => SENDS.includes(p[0])) : CHANNEL;
+
+        function knob(t, [key, label, min, max, step, format], size, hook) {
+            const v = value(t, key), text = curves().format(format, v), name = tr(label);
+            const fallback = key === 'pan' ? 0 : M.defaultParamsFor(t.instrument)[key] ?? 0;
+            return '<label class="ss-k"><span class="ss-eng">' + esc(name) + '</span><input ' + hook + '="' + key + '" data-ss-kind="knob" data-ss-size="' + size + '" data-ss-format="' + format + '" data-ss-default="' + fallback + '" type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + v + '" aria-label="' + esc(name) + '" aria-valuetext="' + esc(text) + '"><output class="ss-val">' + esc(text) + '</output>' +
+                (hook === 'data-param' ? '<button type="button" class="ss-k-reset" data-reset-param="' + key + '" title="' + esc(tr('reset') + ': ' + name) + '" aria-label="' + esc(tr('reset') + ': ' + name) + '">' + icon('reset', 12) + '</button>' : '') + '</label>';
+        }
+        // The volume travels on the mixer's fader scale (SynthStudioMixer), as the mixer strips do.
+        const volumeKnob = (t, size) => {
+            const position = gain => window.SynthStudioMixer.faderPosition(gain).toFixed(3);
+            return '<label class="ss-k"><span class="ss-eng">' + esc(tr('volume')) + '</span><input data-mix-volume="' + esc(t.id) + '" data-ss-kind="knob" data-ss-size="' + size + '" data-ss-format="gain" data-ss-default="' + position(0.8) + '" type="range" min="0" max="1" step="0.005" value="' + position(t.volume) + '" aria-label="' + esc(tr('volume')) + '"><output class="ss-val">' + esc(curves().format('gain', t.volume)) + '</output></label>';
+        };
+        const toggle = (t, key, text) => '<button type="button" class="ss-key is-small" data-snd-' + key + '="' + esc(t.id) + '"' + (key === 'mute' ? ' data-tone="amber"' : '') + ' aria-pressed="' + !!t[key] + '" aria-label="' + esc(tr(key)) + '" title="' + esc(tr(key)) + '">' + text + '</button>';
+
+        const plate = (classes, title, aside, body) => '<section class="ss-plate ss-module ' + classes + '"><header class="ss-plate-head"><h3>' + esc(title) + '</h3>' + aside + '</header>' + body + '</section>';
+        const note = text => '<span class="ss-plate-note">' + esc(text) + '</span>';
+
+        function channel(t, size) {
+            return plate('ss-channel', tr('dock_channel'), '<span class="ss-plate-note" data-truncate title="' + esc(t.name) + '">' + esc(t.name) + '</span>',
+                '<div class="ss-channel-knobs">' + volumeKnob(t, size) + params(t).map(p => knob(t, p, size, 'data-param')).join('') +
+                '<div class="ss-channel-keys">' + toggle(t, 'mute', 'M') + toggle(t, 'solo', 'S') + '</div></div>');
+        }
+
+        function pads(t) {
+            const seen = new Set();
+            const sounds = P.drums.filter(d => !seen.has(d.drumNote) && seen.add(d.drumNote)).sort((a, b) => a.drumNote - b.drumNote);
+            const cells = sounds.map(d => '<button type="button" class="ss-pad' + (d.id === t.instrument ? ' is-current' : '') + '" data-audition="' + d.drumNote + '" data-pad="' + esc(d.id) + '" aria-label="' + esc(tr('preview') + ' ' + d.name) + '"><i class="ss-led" aria-hidden="true"></i><span data-truncate title="' + esc(d.name) + '">' + esc(d.name) + '</span><small>' + window.SynthStudioKeyboard.noteName(d.drumNote) + '</small></button>').join('');
+            return '<section class="ss-plate ss-module ss-kit ss-audition-dock is-drums"><header class="ss-plate-head"><h3>' + esc(tr('snd_kit')) + '</h3>' + note(app.instLabel(t)) + '</header><div class="ss-pads">' + cells + '</div></section>';
+        }
+
+        const display = (title, aside, classes, curve, extra = '', drag = '') => plate('ss-scope ' + classes, title, aside, '<div class="ss-glass ss-disp' + (drag ? ' is-draggable" data-drag="' + drag : '') + '">' + curve + extra + '</div>');
+
+        function sample(t) {
+            const preset = P.get(t.instrument), program = preset?.program;
+            const about = plate('ss-about', tr('snd_instrument'), note('General MIDI'),
+                '<div class="ss-about-body">' + icon(window.SynthStudioSoundBrowser.trackIcon(app, t), 40) + '<strong data-truncate title="' + esc(app.instLabel(t)) + '">' + esc(app.instLabel(t)) + '</strong>' +
+                (Number.isInteger(program) ? '<span class="ss-val">' + esc(tr('snd_program')) + ' ' + (program + 1) + '</span>' : '') +
+                '<p>' + esc(tr('snd_gm_note')) + '</p><button type="button" class="ss-key" data-action="design">' + icon('sparkle', 14) + '<span>' + esc(tr('snd_build_synth')) + '</span></button></div>');
+            return about +
+                display(tr('grp_filter'), note(tr('tone') + ' · ' + tr('resonance')), 'is-tone', curves().filterMarkup(esc(tr('filter_curve'))), '<i class="ss-curve-point" data-point="tone" aria-hidden="true"></i><span class="ss-disp-cap is-tr" data-cap="tone"></span>', 'tone') +
+                display(tr('grp_envelope'), note(tr('attack') + ' · ' + tr('release')), 'is-env', curves().adsrMarkup(esc(tr('env_shape'))));
+        }
+
+        const range = clip => tr('bar') + ' ' + (Math.floor(clip.start / BAR) + 1) + '–' + Math.ceil((clip.start + clip.length) / BAR);
+        function clips(t, text) {
+            const rows = t.clips.map(c => '<li><i aria-hidden="true"></i><span data-truncate title="' + esc(text(c)) + '">' + esc(text(c)) + '</span><small class="ss-val">' + esc(range(c)) + '</small></li>').join('');
+            return plate('ss-cliplist', tr('snd_clips'), '<span class="ss-plate-note ss-val">' + t.clips.length + '</span>', rows ? '<ul class="ss-well" tabindex="0" aria-label="' + esc(tr('snd_clips')) + '">' + rows + '</ul>' : '<p class="ss-muted">' + esc(tr('snd_no_clips')) + '</p>');
+        }
+        function source(t, title, symbol, name, text, panel, label) {
+            return plate('ss-about', title, '',
+                '<div class="ss-about-body">' + icon(symbol, 40) + '<strong data-truncate title="' + esc(name) + '">' + esc(name) + '</strong>' + (app.isSpeechTrack(t) ? app.speechTag(t) : '') +
+                '<p>' + esc(text) + '</p><button type="button" class="ss-key" data-snd-panel-open="' + panel + '">' + icon(symbol, 14) + '<span>' + esc(label) + '</span></button></div>');
+        }
+        const audio = t => source(t, tr('snd_audio'), 'rb338', 'RB-338 Audio', tr('snd_audio_note'), 'rb338', tr('snd_open_rb338')) + clips(t, c => c.name || t.name);
+        const speech = t => source(t, tr('rs_instrument'), 'speech', app.instLabel(t), tr('snd_speech_note'), 'speech', tr('snd_open_speech')) + clips(t, c => c.speech?.text || c.text || c.name || t.name);
+
+        // The pictures of the GM panel follow tone, resonance, attack and release.
+        function paint(host, t) {
+            const filter = host.querySelector('.is-tone [data-curve="filter"]');
+            if (filter) {
+                const c = curves(), preset = P.get(t.instrument)?.patch?.cutoff;
+                const now = key => Number(host.querySelector('[data-param="' + key + '"]')?.value ?? value(t, key));
+                const channelSound = c.channelFilter(now('tone'), now('resonance'), preset), response = c.responsePaths('lowpass', channelSound.hz, channelSound.q);
+                c.setPaths(filter, response);
+                const marker = filter.querySelector('.ss-curve-marker');
+                marker.setAttribute('x1', (response.x * c.VIEW_W).toFixed(1));
+                marker.setAttribute('x2', (response.x * c.VIEW_W).toFixed(1));
+                const point = host.querySelector('[data-point="tone"]');
+                point.style.left = (response.x * 100).toFixed(2) + '%';
+                point.style.top = (response.y * 100).toFixed(2) + '%';
+                host.querySelector('[data-cap="tone"]').textContent = c.format('hz', Math.round(channelSound.hz));
+                c.paintAdsr(host.querySelector('.is-env [data-curve="adsr"]'), now('attack'), 0.01, 1, now('release'));
+            }
+        }
+
+        return { channel, pads, sample, audio, speech, paint, knob, params };
+    }
+
+    window.SynthStudioSoundKinds = { create };
+})();
