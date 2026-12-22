@@ -253,11 +253,11 @@ float big = sfNoise(p.xz * 0.9), mid = sfNoise(p.xz * 3.3 + 8.0);
 float moss = smoothstep(0.36, 0.74, big * 0.6 + mid * 0.4);
 float soil = smoothstep(0.55, 0.85, sfNoise(p.xz * 1.6 + 21.0));
 float leaf = sfDetail(p.xz * 14.0), fine = sfDetail(p.xz * 42.0);
-// Muted and a little darker than the felt, so the lane stands out against the forest floor.
+// Deep moss and warm soil, a little darker than the felt, so the lane stands out against the forest floor.
 float ground_l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(ground_l), 0.2);
-diffuseColor.rgb *= mix(vec3(0.84, 0.87, 0.94), vec3(0.94, 1.1, 0.88), moss) * 0.93;
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(ground_l) * vec3(1.1, 0.97, 0.84), soil * 0.35);
+diffuseColor.rgb = max(mix(vec3(ground_l), diffuseColor.rgb, 1.12), 0.0);
+diffuseColor.rgb *= mix(vec3(0.84, 0.92, 0.82), vec3(0.96, 1.24, 0.7), moss) * 0.98;
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(ground_l) * vec3(1.42, 0.98, 0.6), soil * 0.38);
 diffuseColor.rgb *= 1.0 + leaf * 0.32 + fine * 0.22;
 sfH = leaf * 0.012 + fine * 0.004 + moss * 0.007;
 `,
