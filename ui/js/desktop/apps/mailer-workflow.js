@@ -512,6 +512,86 @@
         }, true);
     }
 
+    // One delegated listener per event type. The innermost matching element wins; a handler that
+    // returns false passes the event on. Packages register here and never edit a shared click chain.
+    function createHooks(host) {
+        const rules = new Map();
+        const dispatch = event => {
+            const start = event.target.nodeType === 1 ? event.target : event.target.parentElement;
+            // The composer owns its events, also when it is shown inside a conversation.
+            if (!start || start.closest('[data-compose-form]')) return;
+            for (let node = start; node; node = node.parentElement) {
+                if (event.type === 'click' && node.getAttribute('aria-disabled') === 'true') { event.preventDefault(); return; }
+                for (const rule of rules.get(event.type) || []) {
+                    if (node.matches(rule.selector) && rule.handler(event, node) !== false) return;
+                }
+                if (node === host) return;
+            }
+        };
+        function on(type, selector, handler) {
+            if (!rules.has(type)) { rules.set(type, []); host.addEventListener(type, dispatch); }
+            const rule = { selector, handler };
+            rules.get(type).push(rule);
+            return () => { const list = rules.get(type) || []; const at = list.indexOf(rule); if (at >= 0) list.splice(at, 1); };
+        }
+        function dispose() { for (const type of rules.keys()) host.removeEventListener(type, dispatch); rules.clear(); }
+        return { on, dispose };
+    }
+
+    // invalidate() collects parts and paints them once in a microtask; now() paints in the same frame.
+    function createPainters(inst) {
+        const parts = new Map(), dirty = new Set();
+        let queued = false;
+        const run = name => {
+            const paint = parts.get(name);
+            if (!paint || inst.disposed || !inst.state) return;
+            try { paint(inst); } catch (error) { setTimeout(() => { throw error; }); }
+        };
+        return {
+            set(name, paint) { parts.set(name, paint); },
+            now(name) { dirty.delete(name); run(name); },
+            invalidate(...names) {
+                names.forEach(name => dirty.add(name));
+                if (queued) return;
+                queued = true;
+                queueMicrotask(() => { queued = false; const list = [...dirty]; dirty.clear(); list.forEach(run); });
+            }
+        };
+    }
+
+    const PREFS_KEY = 'aurago.desktop.mailer.prefs';
+    const pick = (value, allowed, fallback) => allowed.includes(value) ? value : fallback;
+
+    // Also read and written by email-export-runtime.js (accountId), so every write merges.
+    function storedPrefs() {
+        try { const value = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); return value && typeof value === 'object' ? value : {}; }
+        catch (_) { return {}; }
+    }
+
+    const within = (value, fallback, min, max) => Math.min(max, Math.max(min, Number(value) || fallback));
+
+    function readPrefs() {
+        const old = storedPrefs();
+        return {
+            accountId: String(old.accountId || ''),
+            view: pick(old.view, ['inbox', 'all', 'starred', 'snoozed', 'drafts', 'outbox'], 'inbox'),
+            unreadOnly: old.view === 'unread', // the old view became a filter pill
+            side: within(old.side, 236, 200, 320),
+            list: within(old.list, 404, 320, 600),
+            density: pick(old.density, ['comfortable', 'compact'], 'comfortable'),
+            rail: pick(old.rail, ['full', 'icons'], 'full'),
+            after: pick(old.after, ['next', 'list'], 'next'),
+            markRead: pick(old.markRead, ['now', '3s', 'manual'], 'now'),
+            groups: old.groups && typeof old.groups === 'object' ? old.groups : {}   // account id -> true when collapsed
+        };
+    }
+
+    function writePrefs(inst, patch) {
+        Object.assign(inst.prefs, patch);
+        try { localStorage.setItem(PREFS_KEY, JSON.stringify(Object.assign(storedPrefs(), patch))); } catch (_) {}
+    }
+
     window.MailerWorkflow = { create };
+    Object.assign(window.MailerWorkflow, { createHooks, createPainters, readPrefs, writePrefs });
     window.MailerWorkflow.bindComposer = bindComposer;
 })();
