@@ -265,7 +265,6 @@ func TestCodeStudioDiscardKeepsContents(t *testing.T) {
 			git("add", "-A")
 			studioGitCommit(t, filepath.Join(b.root, at.top), 0, "base")
 			studioGitRun(t, dir, "update-index", "--assume-unchanged", "dir/assumed.txt")
-
 			write(map[string]string{"staged.txt": "staged\n", "both.txt": "only staged\n"})
 			studioGitRun(t, dir, "add", "staged.txt", "both.txt")
 			before := map[string]string{"changed.txt": "mine\n", "staged.txt": "mine on top\n", "dir/assumed.txt": "mine, unseen\n", odd: "mine, odd\n",
@@ -277,7 +276,6 @@ func TestCodeStudioDiscardKeepsContents(t *testing.T) {
 			if err := errors.Join(os.Remove(filepath.Join(dir, "deleted.txt")), os.Symlink("../changed.txt", filepath.Join(dir, "fresh", "link"))); err != nil {
 				t.Fatal(err)
 			}
-
 			began := b.used()
 			answer := b.discard(at.repo, append(tracked[:len(tracked):len(tracked)], "dir", "new.txt", "key.txt", "fresh")...)
 			if used := b.used() - began; used > 6 { // it was four before anything was kept
@@ -295,7 +293,6 @@ func TestCodeStudioDiscardKeepsContents(t *testing.T) {
 					t.Errorf("%s is %q after the discard, want %q", name, got, want)
 				}
 			}
-
 			// Undo leaves a file alone that somebody has written since, and one that came back.
 			write(map[string]string{"changed.txt": "newer\n", "new.txt": "newer\n"})
 			for _, file := range answer.Kept {
@@ -310,7 +307,6 @@ func TestCodeStudioDiscardKeepsContents(t *testing.T) {
 				t.Fatal(err)
 			}
 			b.undoAll(answer, kept)
-
 			// Contents that are in the history already keep their version.
 			mine := map[string]string{virtual + "changed.txt": "mine\n"}
 			once := b.discard(at.repo, "changed.txt")
@@ -322,7 +318,6 @@ func TestCodeStudioDiscardKeepsContents(t *testing.T) {
 			if once.Kept[0].ID != twice.Kept[0].ID {
 				t.Errorf("the same content has the versions %s and %s", once.Kept[0].ID, twice.Kept[0].ID)
 			}
-
 			write(map[string]string{"changed.txt": "mine again\n"})
 			var refused codeStudioKeepAnswer
 			b.ask(http.StatusBadRequest, b.one, http.MethodPost, "git/discard?repo="+at.repo, map[string]any{"paths": []string{"changed.txt", "nope.txt"}}, &refused)
