@@ -177,7 +177,7 @@
         }
 
         /* ---- state -------------------------------------------------------------- */
-        let lastRace = null, time = 0, eyeX = 0, eyeZ = 0, eyeSet = false, night = false, reduced = false, moteAcc = 0;
+        let lastRace = null, time = 0, eyeX = 0, eyeY = 0, eyeZ = 0, roadWet = 0, eyeSet = false, night = false, reduced = false, moteAcc = 0;
         /* Drift aura: target set by the simulation every frame, eased in `update` so the halo never pops. */
         let auraTarget = 0, auraSeen = -1e9, auraA = 0, auraSpin = 0, auraR = 3.1, auraRT = 3.1;
         let auraX = 0, auraY = 0, auraZ = 0, auraPitch = 0, auraYaw = 0;
@@ -193,6 +193,7 @@
             const look = AD.LOOK[race.track.biomeId] || AD.LOOK.alpine;
             const d = AD.sunDirection(look, 16); U.uSunDir.value.set(d[0], d[1], d[2]);
             night = !!look.night;
+            roadWet = look.wet || 0;
             U.uSunCol.value.set(look.sun).multiplyScalar(night ? 0.7 : 1.3);
             colour.set(look.hemiSky).lerp(new T.Color(look.hemiGround), 0.4);
             U.uAmb.value.copy(colour).multiplyScalar(0.7 * look.hemi).addScalar(night ? 0.1 : 0.16);
@@ -719,18 +720,6 @@
                     rr(-m[5], m[5]) + gust * 5, m[4] + rr(-0.25, 0.25), rr(-m[5], m[5]) + gust * 2, m[7] * rr(0.8, 1.2),
                     m[6], m[6] * 1.7, c0, c1, m[8] ? 0.55 : 0.35, 0.14, 0, 0, 0, rr(-1, 1), 0);
             }
-            /* Headlamp-catching spray on a wet road; it fades as the surface dries. */
-            const pv = race.cars && race.cars[0] ? race.cars[0].v : null;
-            if (wet > 0.3 && pv && !pv.airborne && Math.abs(pv.vx) > 16 && rnd() < wet * dens * dt * 22) {
-                const cp = Math.cos(pv.psi), sp = Math.sin(pv.psi), py0 = pv.roadZ || 0;
-                curFloor = py0;
-                for (let k = 0; k < 2; k++) {
-                    const side = k ? 1 : -1;
-                    spawn(F.DROP, 1, pv.x - cp * 1.6 - sp * side, py0 + 0.25, pv.y - sp * 1.6 + cp * side,
-                        -cp * 5 + rr(-2, 2), rr(1, 3), -sp * 5 + rr(-2, 2), 0.5, 0.3, 0.9,
-                        col('#bfe6ff', 1.2), col('#6fa8d8', 0.8), 0.5, 1.2, -3, 0, 0, 0, 0);
-                }
-            }
             /* Rain on the wet road: puddles answer with a thin ripple ring and a small crown. */
             if (wet > 0.3 && rnd() < wet * dens * dt * 34) {
                 const an = rnd() * TAU, d = 3 + Math.sqrt(rnd()) * 30;
@@ -794,7 +783,7 @@
                 const spray = (k > 0.2 || speed > 18) ? dens * w : 0;
                 if (spray && prof.stones) for (let c = N(55 * k * spray * dt); c > 0; c--) bit(F.SHARD, wx, cy0 + 0.2, wz, -cp * speed * 0.2 + rx * side * rr(1, 6), rr(3, 7), -sp * speed * 0.2 + rz * side * rr(1, 6), rr(0.5, 0.9), rr(0.1, 0.2), ROCK, ROCK, 17, K_BOUNCE, 0.1);
                 if (spray && prof.clods) for (let c = N(40 * (k + 0.3) * spray * dt); c > 0; c--) bit(F.DROP, wx, cy0 + 0.2, wz, -cp * speed * 0.25 + rx * side * rr(0, 4), rr(4, 9), -sp * speed * 0.25 + rz * side * rr(0, 4), rr(0.6, 1.0), rr(0.25, 0.45), prof.c0, prof.c1, 19, K_DIE, 0.1);
-                if (spray && prof.spray) for (let c = N(90 * (speed / 40 + (v.planing || 0) * 1.4) * spray * dt); c > 0; c--) spawn(F.DROP, 0, wx, cy0 + 0.25, wz, -cp * speed * 0.3 + rx * side * rr(1, 5), rr(2, 6), -sp * speed * 0.3 + rz * side * rr(1, 5), rr(0.4, 0.8), 0.28, 0.12, WHITE, prof.c1, 0.55, 0.2, 14, 1.4, 0, 0, K_DIE);
+                if (spray && prof.spray) for (let c = N(50 * (speed / 40 + (v.planing || 0) * 1.4) * spray * dt); c > 0; c--) spawn(F.DROP, 0, wx, cy0 + 0.25, wz, wvx * 0.55 + rx * side * rr(1, 5), rr(2, 6), wvz * 0.55 + rz * side * rr(1, 5), rr(0.3, 0.6), 0.13, 0.06, WHITE, prof.c1, 0.3, 0.2, 14, 2.2, 0, 0, K_DIE);
                 if (spray && prof.powder) for (let c = N(30 * k * spray * dt); c > 0; c--) glow(wx, cy0 + 0.5, wz, rr(-3, 3), rr(1, 4), rr(-3, 3), rr(0.5, 0.9), 0.14, 0.05, WHITE, ICE0, 0.95, 0.5, F.DOT);
                 /* Turbo sparks at the rear wheels, in the colour of the charge level. */
                 if (v.driftLevel > 0 && slideK > 0.08) {
@@ -806,6 +795,7 @@
                     if (rnd() < 0.6) glow(wx, cy0 + 0.3, wz, 0, 0, 0, 0.08, 0.9, 1.6, TURBO[lv], TURBO[lv], 0.55);
                 }
             }
+            if (gnd && speed > 16) roadPlume(race, v, g, i === 0 ? 1 : 0.6, dt, wvx, wvz, speed, cy0);
             /* Hard braking from speed heats the discs: a small animated glow at the rear wheels. */
             if (brakeK > 0 && speed > 30 && !reduced) {
                 for (let c = N(16 * dens * w * dt); c > 0; c--) {
@@ -838,8 +828,48 @@
                 for (let c = N(30 * dens * dt); c > 0; c--) puff(nx + cp * rr(4, 12), cy + 1.2, nz + sp * rr(4, 12), rr(-1, 1), rr(1, 3), rr(-1, 1), rr(0.9, 1.5), 1.2, 3.4, SOOT0, SOOT1, 0.5, 1, -0.4);
                 if (i === 0 || near(v.x, v.y, 80)) addLight(nx + cp * 5, cy + 1, nz + sp * 5, FIRE, 40 + rnd() * 15, 1, 16, true);
             }
-            if (i === 0 && v.slipstream > 0.3 && speed > 38) windStreaks(v, N(20 * dt));
-            else if (i === 0 && gnd && speed > 52 && rnd() < 12 * dens * dt) windStreaks(v, 1);
+            if (i === 0) speedAir(v, speed, dt);
+        }
+        /* What the wheels lift at speed, beyond the surface's own smoke: water off a wet road, snow on the glacier,
+           sand in the desert, torn grass beside the alpine and forest roads. */
+        const MISTR = col('#d9a9bb'), MIST0 = col('#c4d6ee'), MIST1 = col('#7f93b4'), SNOW0 = col('#ffffff'), SNOW1 = col('#cfe0fa'), SAND0 = col('#e2bd86'), SAND1 = col('#b58c5c'),
+            GRASS0 = col('#6f9a34'), GRASS1 = col('#39561c'), CLOD = col('#4a3320');
+        function roadPlume(race, v, g, w, dt, wvx, wvz, speed, cy0) {
+            const biome = race.track.biomeId, cond = race.conditions && race.conditions.state;
+            const wet = clamp(roadWet * 0.5 + (cond ? cond.wetness || 0 : 0), 0, 1), k = clamp((speed - 16) / 40, 0, 1) * w * dens;
+            const cp = Math.cos(v.psi), sp = Math.sin(v.psi), grass = (biome === 'alpine' || biome === 'forest') && v.surface === race.track.biome.runoff;
+            curFloor = cy0;
+            for (let side = -1; side <= 1; side += 2) {
+                const x = v.x - cp * (g[0] + 0.3) - sp * g[2] * side, z = v.y - sp * (g[0] + 0.3) + cp * g[2] * side;
+                const ox = -sp * side, oz = cp * side;
+                if (wet > 0.3 && biome !== 'glacier' && biome !== 'desert') {
+                    for (let c = N(30 * wet * k * dt); c > 0; c--) spawn(F.MIST, 0, x - wvx * rr(0, dt), cy0 + 0.45, z - wvz * rr(0, dt), wvx * 0.5 + ox * rr(0, 2.5), rr(0.6, 2.2), wvz * 0.5 + oz * rr(0, 2.5), rr(0.35, 0.65), 0.5, rr(2, 3.2), night ? MISTR : MIST0, MIST1, 0.18 * wet, 1.6, 0.6, 0.6, 1, rr(-0.4, 0.4), 0);
+                    for (let c = N(36 * wet * k * dt); c > 0; c--) spawn(F.STREAK, 0, x, cy0 + 0.2, z, wvx * 0.6 + ox * rr(0.5, 4), rr(2.5, 6), wvz * 0.6 + oz * rr(0.5, 4), rr(0.25, 0.45), 0.16, 0.1, night ? MISTR : SNOW0, MIST0, 0.45, 0.2, 16, 2.2, 0, 0, K_DIE);
+                }
+                if (biome === 'glacier') {
+                    for (let c = N(20 * k * dt); c > 0; c--) puffS(F.POWDER, x, cy0 + 0.4, z, wvx * 0.45 + ox * rr(0, 3), rr(0.8, 2.6), wvz * 0.45 + oz * rr(0, 3), rr(0.6, 1.1), 0.6, rr(2.6, 4), SNOW0, SNOW1, 0.34, 1.6, 0.2);
+                    for (let c = N(24 * k * dt); c > 0; c--) spawn(F.DOT, 0, x, cy0 + 0.3, z, wvx * 0.6 + ox * rr(0, 5), rr(2, 6), wvz * 0.6 + oz * rr(0, 5), rr(0.4, 0.8), 0.11, 0.05, SNOW0, SNOW1, 0.9, 0.5, 9, 0.6, 0, 0, K_DIE);
+                } else if (biome === 'desert') {
+                    for (let c = N(22 * k * dt); c > 0; c--) puffS(F.DUST, x, cy0 + 0.5, z, wvx * 0.3 + ox * rr(0, 2.5), rr(0.6, 2), wvz * 0.3 + oz * rr(0, 2.5), rr(0.9, 1.6), 0.8, rr(3.5, 5.5), SAND0, SAND1, 0.28, 1.5, -0.2);
+                }
+                if (grass) {
+                    for (let c = N(55 * w * dens * dt); c > 0; c--) bit(F.LEAF, x, cy0 + 0.15, z, wvx * 0.4 + ox * rr(0, 5), rr(3, 8), wvz * 0.4 + oz * rr(0, 5), rr(0.5, 1.1), rr(0.14, 0.3), GRASS0, GRASS1, 16, K_DIE, 0.4);
+                    for (let c = N(22 * w * dens * dt); c > 0; c--) bit(F.SHARD, x, cy0 + 0.15, z, wvx * 0.35 + ox * rr(0, 4), rr(2.5, 6), wvz * 0.35 + oz * rr(0, 4), rr(0.5, 0.9), rr(0.11, 0.22), CLOD, CLOD, 20, K_BOUNCE, 0.3);
+                }
+            }
+        }
+        /* Thin streaks of air out at the edges of the picture, at top speed and in a rival's wake. */
+        function speedAir(v, speed, dt) {
+            if (reduced || !eyeSet || v.airborne) return;
+            const draft = v.slipstream > 0.3 && speed > 34, fast = clamp((speed - 46) / 22, 0, 1);
+            if (!draft && fast <= 0) return;
+            const cp = Math.cos(v.psi), sp = Math.sin(v.psi);
+            curFloor = v.roadZ || 0;
+            for (let c = N((draft ? 40 : 26 * fast) * dens * dt); c > 0; c--) {
+                const side = (rnd() < 0.5 ? -1 : 1) * (draft ? rr(3.2, 7) : rr(5, 10)), fwd = rr(9, 20), sd = speed * 0.45;
+                spawn(F.STREAK, 1, eyeX + cp * fwd - sp * side, eyeY + rr(-2.6, 1.8), eyeZ + sp * fwd + cp * side, -cp * sd, 0, -sp * sd,
+                    rr(0.14, 0.26), 0.55, 0.35, draft ? ICE0 : WHITE, WHITE, draft ? 0.3 : 0.14 + 0.1 * fast, 0, 0, 2.2, 0, 0, 0);
+            }
         }
         function projectileEmit(race, dt) {
             for (const p of race.projectiles) {
@@ -991,7 +1021,7 @@
             },
             update(dt, pose) {
                 if (!S) return;
-                if (pose && pose.eye) { eyeX = pose.eye[0]; eyeZ = pose.eye[2]; eyeSet = true; }
+                if (pose && pose.eye) { eyeX = pose.eye[0]; eyeY = pose.eye[1]; eyeZ = pose.eye[2]; eyeSet = true; }
                 time += dt;
                 if (!reduced) U.uTime.value = time;
                 const wNow = warm > 0;
