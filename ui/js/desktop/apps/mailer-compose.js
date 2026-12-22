@@ -298,6 +298,7 @@
         await inst.editorPromise;
         if (editingLocked(inst)) return;
         if (item.subject) $(inst, '[data-subject]').value = item.subject;
+        view().paintSubject(inst);
         inst.bodyChanged = true;
         inst.setMarkdown?.(item.text || '');
         drafts().changed(inst);
@@ -373,7 +374,7 @@
         view().bindDrop(inst);
         listen(inst, form, 'input', event => {
             if (assist().input(inst, event)) return;
-            if (event.target.matches('[data-subject]')) { $(inst, '[data-subject-ask]').hidden = true; drafts().changed(inst); }
+            if (event.target.matches('[data-subject]')) { view().paintSubject(inst); $(inst, '[data-subject-ask]').hidden = true; drafts().changed(inst); }
             if (event.target.matches('[data-recipient-input]')) view().showSuggestions(inst, event.target.dataset.recipientInput);
         });
         listen(inst, form, 'change', event => {
@@ -616,6 +617,36 @@
         }
     }
 
+    // Closing during the discard countdown keeps that wish, and the mail window offers the draft back:
+    // it is deleted only once that offer has run out. Without a mail window it is deleted at once.
+    async function discardLater(inst) {
+        const shelf = [...document.querySelectorAll('[data-mailer-app] .vd-mailer-toasts')].pop();
+        if (!shelf) return discardNow(inst);
+        inst.ring?.remove();
+        inst.ring = null;
+        clearTimeout(inst.saveTimer);
+        clearTimeout(inst.retryTimer);
+        // Read before anything waits: an inline editor is gone a moment later.
+        const payload = drafts().dirty(inst) ? drafts().snapshot(inst) : null;
+        inst.committed = true;
+        const { ctx, api, accountId } = inst;
+        try {
+            await inst.saveQueue.catch(() => {});
+            await inst.uploadTask.catch(() => {});
+            if (payload) Object.assign(inst.draft, await api.saveDraft(Object.assign(payload, { id: inst.draft.id || undefined, revision: Number(inst.draft.revision || 0) })));
+        } catch (_) {
+            return discardNow(inst);
+        }
+        const draft = Object.assign({}, inst.draft);
+        if (!draft.id) return true;
+        window.MailerFeedback.ringCard(shelf, {
+            text: t(ctx, 'draft_discarded'), seconds: 10, label: t(ctx, 'undo'),
+            onUndo: () => ctx.openApp?.('mailer', { forceNew: true, compose: true, state: ctx.state, draft, accountId }),
+            onClose: () => api.deleteDraft(draft).catch(() => {})
+        });
+        return true;
+    }
+
     function finishDiscard(inst) {
         setStatus(inst, t(inst.ctx, 'draft_discarded'));
         if (inst.inline) inst.onDone?.('discard', inst);
@@ -623,7 +654,7 @@
     }
 
     async function beforeClose(inst) {
-        if (inst.discarding && !inst.committed) return discardNow(inst);
+        if (inst.discarding && !inst.committed) return discardLater(inst);
         if (!inst.committed && !inst.readonly) {
             commitRecipients(inst);
             const bad = Object.values(inst.recipients).flat().filter(address => !drafts().validRecipient(address));
@@ -739,11 +770,12 @@
         form.classList.add('is-send-queued');
         form.inert = true;
         host.hidden = false;
-        inst.scene = view().sendScene(host, {
+        inst.scene = window.MailerComposeScene.sendScene(host, {
             ctx: inst.ctx, item, names: recipientNames(inst), inline: inst.inline,
             when: inst.sendAt ? view().whenText(inst, inst.sendAt) : '',
             outbox: async () => { const list = await inst.api.outbox(); return Array.isArray(list) ? list : list.items || []; },
             undo: () => inst.api.cancelSend(item.id),
+            retry: () => inst.api.retrySend(item.id),
             done: kind => sceneDone(inst, kind)
         });
         if (!inst.inline) inst.plane = window.MailerFeedback.plane(root, () => {});
@@ -804,7 +836,7 @@
         if (!inst) return;
         active.delete(windowId);
         // An inline box vanishes without a closing question, so what was typed is saved on the way out.
-        if (inst.inline && inst.discarding && !inst.committed) discardNow(inst);
+        if (inst.inline && inst.discarding && !inst.committed) discardLater(inst);
         else if (inst.inline && drafts().dirty(inst) && !inst.draftConflict) {
             const payload = drafts().snapshot(inst), generation = inst.editGeneration;
             inst.saveQueue = inst.saveQueue.catch(() => {}).then(() => {

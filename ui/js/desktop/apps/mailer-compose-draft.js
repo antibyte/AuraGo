@@ -235,6 +235,7 @@
             inst.draft.account_id = accountId;
             inst.recipients = typed;
             $(inst, '[data-subject]').value = String(local.subject || '');
+            window.MailerComposeView.paintSubject(inst);
             inst.preserveHTML = keepsForeignHTML(local, inst.draft.attachments);
             inst.bodyChanged = false;
             if (inst.preserveHTML) deps.showForeign(inst, local.html);
@@ -273,6 +274,7 @@
             inst.recipients = { to: emailList(latest.to), cc: emailList(latest.cc), bcc: emailList(latest.bcc) };
             inst.accountId = latest.account_id || inst.accountId;
             $(inst, '[data-subject]').value = String(latest.subject || '');
+            window.MailerComposeView.paintSubject(inst);
             inst.preserveHTML = keepsForeignHTML(latest, latest.attachments);
             inst.bodyChanged = false;
             inst.editorPromise = Promise.resolve(inst.editorPromise).then(() => {

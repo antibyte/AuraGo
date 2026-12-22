@@ -63,7 +63,7 @@
                 <div class="vd-mailer-assist-state"><span data-assist-status role="status" aria-live="polite"></span><button type="button" class="vd-mailer-button" data-assist-cancel hidden>${esc(t(ctx, 'cancel'))}</button></div>
                 <div class="vd-mailer-result" data-assist-preview hidden><div data-assist-preview-content></div>
                     <footer><button type="button" class="vd-mailer-button vd-mailer-primary" data-assist-apply>${esc(t(ctx, 'assist2_apply'))}</button><button type="button" class="vd-mailer-button" data-assist-discard>${esc(t(ctx, 'discard'))}</button></footer></div>
-                <details class="vd-mailer-assist-details"><summary>${esc(t(ctx, 'assist2_details'))}</summary>
+                <details class="vd-mailer-assist-details"><summary>${icon('chevronRight', 16)}<span>${esc(t(ctx, 'assist2_details'))}</span></summary>
                     <label><span>${esc(t(ctx, 'provider'))}</span><select data-assist-provider ${off}><option value="">${esc(defaultProviderLabel(ctx))}</option>${providers}</select></label>
                     <label><span>${esc(t(ctx, 'assist_context'))}</span><textarea data-assist-context rows="3" maxlength="6000" ${off}></textarea></label>
                     <b>${esc(t(ctx, 'assist_body_sent'))}</b><pre data-assist-body-review></pre>
