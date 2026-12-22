@@ -15,6 +15,8 @@ import { holeGrade, gradeTitle } from './minigolf-scorecard.js';
 const SCORE_DELAY_MS = 900;
 // The drop into the cup needs a moment to be seen, birdies a little longer; an ace keeps the orbit, the gold rain and the fireworks.
 const PAR_SCORE_DELAY_MS = 1200, BIRDIE_SCORE_DELAY_MS = 1600, ACE_SCORE_DELAY_MS = 3400;
+// Degrees the camera swings around the cup while the last hole-out is celebrated (the ace swings 120).
+const BIRDIE_SWEEP = 25, CALM_SWEEP = 12;
 // Crowd reaction per grade; a plain bogey stays quiet.
 const CROWD = { ace: ['cheer', 1], eagle: ['cheer', .7], birdie: ['cheer', .7], par: ['applause', .5], over: ['aww', .5] };
 const LIQUIDS = { volcano: 'lava', frost: 'ice' };
@@ -218,7 +220,7 @@ export function mountGame(host, context = {}) {
         showStrength();
     }
     // A click or key cuts the celebration short once it had its first moment.
-    function skipCelebration() { if (pendingNext && pendingNext.total - pendingNext.left > 700) pendingNext.left = 0; }
+    function skipCelebration() { if (pendingNext && pendingNext.total - pendingNext.left > 700) { pendingNext.left = 0; scene?.orbitCup?.(0); } }
     function setTurn() {
         if (!round || round.completed || !course) return;
         const player = round.players[round.turnIndex];
@@ -372,7 +374,7 @@ export function mountGame(host, context = {}) {
     function handleEvents() {
         for (const event of events.splice(0)) {
             if (MECHANIC_EVENTS.has(event.type)) { mechanicEvent(event); continue; }
-            if (event.type === 'lip') { if (busy) shotLipped = true; continue; }
+            if (event.type === 'lip') { if (busy) { shotLipped = true; scene.burst('lip', course.cup); } continue; }
             if (event.type === 'impact') {
                 lastSurface = event.surface || 'grass';
                 if (busy && event.speed > .25 && performance.now() - soundTime > 65) {
@@ -391,7 +393,7 @@ export function mountGame(host, context = {}) {
             drama.finish(event.type === 'cup');
             if (!resolveShot(round, event, course)) { cancelShot(round); busy = false; audio.rolling(0, lastSurface); setTurn(); continue; }
             busy = false; audio.rolling(0, lastSurface); tutorialEvent({ type: 'resolved' });
-            let ace = false, delay = SCORE_DELAY_MS;
+            let ace = false, delay = SCORE_DELAY_MS, sweep = CALM_SWEEP;
             if (event.type === 'water' || event.type === 'out') {
                 if (event.type === 'water') { audio.effect(LIQUIDS[course.world] || 'splash', { speed: event.speed, pan }); scene.burst('water', event.position); crowd('aww', .5); scene.react?.('sad'); }
                 else { audio.effect('poof', { pan }); scene.burst('dust', event.position); }
@@ -401,6 +403,7 @@ export function mountGame(host, context = {}) {
                 audio.effect('cup', { speed: event.speed, pan });
                 const grade = holeGrade(finishingPlayer.strokes, course.par);
                 ace = grade === 'ace';
+                if (grade === 'birdie' || grade === 'eagle') sweep = BIRDIE_SWEEP;
                 delay = ace ? ACE_SCORE_DELAY_MS : grade === 'birdie' || grade === 'eagle' ? BIRDIE_SCORE_DELAY_MS : grade === 'par' ? PAR_SCORE_DELAY_MS : SCORE_DELAY_MS;
                 if (CROWD[grade]) crowd(...CROWD[grade]);
                 scene.react?.(finishingPlayer.strokes <= course.par ? 'joy' : 'sad');
@@ -425,15 +428,16 @@ export function mountGame(host, context = {}) {
                 view.update(round, course, false); updatePlaque(null);
                 const finish = () => { if (round.mode === 'practice') nextHole().catch(fail); else showScore(true); };
                 if (reduced) finish();
-                else { if (ace) scene.orbitCup?.(3); pendingNext = { left: delay, total: delay, run: finish }; }
+                else { if (ace) scene.orbitCup?.(3); else if (event.type === 'cup') scene.orbitCup?.(delay / 1000, sweep); pendingNext = { left: delay, total: delay, run: finish }; }
             }
             else {
                 setTurn();
                 const changed = round.turnIndex !== before;
                 if (event.type !== 'cup' && round.players.length > 1 && changed) { turnBanner(); audio.effect('turn', { delay: .25 }); }
                 if (!changed && (event.type === 'water' || event.type === 'out')) scene.popBall?.();
-                // After a hole-out the camera stays on the cup until the ball has dropped.
-                const linger = event.type === 'cup' && !reduced && !settings.aimCamera ? .8 : 0;
+                // After a hole-out the camera stays on the cup until the ball has dropped, after a splash until it was seen.
+                const hold = event.type === 'cup' ? .8 : event.type === 'water' ? .75 : 0;
+                const linger = !reduced && !settings.aimCamera ? hold : 0;
                 // The scene snaps under reduced motion; frameTurn re-issues the turn tween that glideToBall replaces (a no-op while the aim camera is off).
                 if (scene.glideToBall?.(linger) && !reduced) audio.effect('whoosh', { delay: linger });
                 if (!linger) scene.frameTurn?.(angle, round.players[round.turnIndex].position);

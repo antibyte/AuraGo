@@ -47,6 +47,23 @@ const FRAME = 1 / 60;
     drama.update(FRAME, rolling(-1.2, 2.2), cup);
     assert.equal(drama.update(FRAME, rolling(.9, 1.5), cup).active, false);
 }
+// The close-up outlasts the slow motion until a ball on its way has dropped, and lets go of one that stops.
+{
+    const drama = createDrama();
+    drama.begin({ from: at(-5), cup });
+    let state;
+    for (let i = 0; i < 200; i++) state = drama.update(FRAME, rolling(-.6, 1), cup);
+    assert.equal(state.active, false);
+    assert.equal(state.blend, 1, 'still close');
+    drama.finish(true);
+    assert.equal(drama.update(FRAME, { ...rolling(0, 0), moving: false }, cup).blend, 1, 'stays for the drop');
+    for (let i = 0; i < 60; i++) state = drama.update(FRAME, { ...rolling(0, 0), moving: false }, cup);
+    assert.equal(state.blend, 0);
+    drama.begin({ from: at(-5), cup });
+    for (let i = 0; i < 200; i++) drama.update(FRAME, rolling(-.6, 1), cup);
+    drama.finish(false);
+    assert.equal(drama.update(FRAME, { ...rolling(-.5, 0), moving: false }, cup).blend, 0, 'a ball that stopped short');
+}
 // Tap-ins, reduced motion and a shot that was never begun stay in real time.
 for (const setup of [{ from: at(-.8), cup }, { from: at(-5), cup, reduced: true }, null]) {
     const drama = createDrama();
