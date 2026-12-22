@@ -650,7 +650,7 @@
                 if (gateId && ED.approvals) ED.approvals.openRunReview(ed, gateId, { runId: ed.runView?.run.id, flowId: ed.flow.id, revision: ed.runView?.run.revision });
             }
             else if (cmd === 'rerun-viewed') rerunViewed();
-            else if (cmd === 'result') { if (!dock.toggleResults() && (ed.run || lastRecord)) runs.toggleDrawer(true); renderHeader(); }
+            else if (cmd === 'result') { if (!dock.showResults() && (ed.run || lastRecord)) runs.toggleDrawer(true); renderHeader(); }
             else if (cmd === 'issues') publish.openIssues(b);
             else if (cmd === 'keys') ED.dialogs.shortcuts(ed);
             else if (cmd === 'palette') togglePalette();

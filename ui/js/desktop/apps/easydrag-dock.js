@@ -96,16 +96,15 @@
             if (label.textContent !== text) label.textContent = text;
         }
 
-        // toggleResults opens or closes the run's result panel. It answers false when the run has no panel (only an older run
-        // is known): the caller opens the run list then.
-        function toggleResults() {
+        // showResults opens the run's result panel and moves the focus to its header. It never closes it: the panel may have
+        // opened by itself after a failed run, and a click on the result must still show it. It answers false when the run has
+        // no panel (only an older run is known): the caller opens the run list then.
+        function showResults() {
             const panel = el.querySelector('.ed-run-results');
             if (!panel || panel.hasAttribute('hidden')) return false;
-            const open = !ED.kit.isOpen(panel);
-            ED.kit.setOpen(panel, open);
-            result.setAttribute('aria-expanded', String(open));
+            ED.kit.setOpen(panel, true);
             const head = panel.querySelector('.ed-disclosure-head');
-            if (open && head) head.focus({ preventScroll: true });
+            if (head) head.focus({ preventScroll: true });
             return true;
         }
 
@@ -142,7 +141,7 @@
         bag.add(ed.bus.on('palette', () => frame.request()));
         frame.request();
 
-        return { sync, toggleResults, place, dispose() { frame.cancel(); bag.dispose(); } };
+        return { sync, showResults, place, dispose() { frame.cancel(); bag.dispose(); } };
     }
 
     ED.dock = { markup, progress, create };

@@ -1746,6 +1746,7 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
     .ed-app .ed-subtabs button, .ed-app button.ed-foot-item, .ed-app .ed-port-add,
     .ed-app .ed-toast-action, .ed-app .ed-callout-action, .ed-app .ed-disclosure-head { min-width: 44px; min-height: 44px; }
     .ed-app .ed-port-add { width: 44px; height: 44px; margin: -10px -10px -10px -8px; }
+    .ed-app .ed-zoom-value { min-height: 44px; }
     .ed-app .ed-input, .ed-app .ed-title-input, .ed-app textarea, .ed-app select { font-size: var(--ed-font-card); }
 }
 @container (max-width: 760px) {
@@ -1753,6 +1754,7 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
     .ed-app .ed-subtabs button, .ed-app button.ed-foot-item, .ed-app .ed-port-add,
     .ed-app .ed-toast-action, .ed-app .ed-callout-action, .ed-app .ed-disclosure-head { min-width: 44px; min-height: 44px; }
     .ed-app .ed-port-add { width: 44px; height: 44px; margin: -10px -10px -10px -8px; }
+    .ed-app .ed-zoom-value { min-height: 44px; }
     .ed-app .ed-input, .ed-app .ed-title-input, .ed-app textarea, .ed-app select { font-size: var(--ed-font-card); }
     .ed-app .ed-error { font-size: var(--ed-font-body); line-height: 1.45; }
 }

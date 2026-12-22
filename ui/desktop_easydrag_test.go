@@ -151,7 +151,7 @@ var easyDragSplitSeams = []struct {
 }{
 	{"easydrag-card.js", []string{"function cardMarkup(", "function paintCard(", "function paintState(", "function renderNode(", "ED.card = { create, portLabels, stubWidth, layoutRoom };"}, nil},
 	{"easydrag-canvas.js", []string{"ED.card.create(", "ED.canvas = { create, portLabel, clip };"}, []string{"function cardMarkup(", "function paintCard(", "function renderNode("}},
-	{"easydrag-dock.js", []string{"function markup(", "function progress(", "function toggleResults(", "function place(", "ED.dock = { markup, progress, create };"}, nil},
+	{"easydrag-dock.js", []string{"function markup(", "function progress(", "function showResults(", "function place(", "ED.dock = { markup, progress, create };"}, nil},
 	{"easydrag-header.js", []string{"function renderHeader(", "function renderSaveState(", "function syncSaveChip(", "function renderIssues(", "function renderLastRun(", "function paintActions(", "const SAVE_ICONS", "ED.header = { create };"}, nil},
 	{"easydrag-editor.js", []string{"ED.header.create({", "function renderBanner(", "ED.editor = { create };"}, []string{"function renderHeader(", "function renderSaveState(", "function stateOf(", "function runNowState(", "const SAVE_ICONS"}},
 	{"easydrag-home-grid.js", []string{"function visibleFlows(", "function cardName(", "function errorCard(", "function emptyCard(", "function speak(", "function render() {", "ED.homeGrid = { create };"}, nil},

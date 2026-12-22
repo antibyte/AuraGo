@@ -85,8 +85,8 @@ func TestDesktopEasyDragBrowser(t *testing.T) {
 	// Autosave reaches the backend.
 	s.wait(`()=>{const s=edFixture.lastSave();return !!s && s.nodes.length===5}`)
 
-	// Keyboard model with 5 steps: the canvas and the zoom bar are the tab stops; a selected step's
-	// tools join them, and a focused tool shows its toolbar.
+	// Keyboard model with 5 steps: the canvas and the control bar are the tab stops; a selected step's
+	// six tools and the "+" of its output join them, and a focused tool shows its toolbar.
 	s.tabStops()
 
 	// A save the server answers with 500 leaves the draft offline (retried by itself); a refused
@@ -287,9 +287,9 @@ func (s *easyDragSmoke) connections() {
 	s.failOnPageErrors("connections")
 }
 
-// tabStops counts the canvas's tab stops with 5 steps: without a selection the canvas and the four
-// zoom buttons (no card tools, no screen-reader list button), with one selected step its six tools
-// as well. A tool of an unselected card that gets the focus shows its toolbar.
+// tabStops counts the canvas's tab stops with 5 steps: without a selection the canvas and the five
+// control bar buttons; with one selected step also its six tools and the "+" of its output (no
+// screen-reader list button). A tool of an unselected card that gets the focus shows its toolbar.
 func (s *easyDragSmoke) tabStops() {
 	s.t.Helper()
 	page := s.page
@@ -298,7 +298,7 @@ func (s *easyDragSmoke) tabStops() {
 	page.Keyboard.MustType(input.Escape)
 	s.wait(`()=>edFixture.editor().model.doc.nodes.length===5 && !document.querySelector('.ed-node.is-selected') && ` + stops + `===6`)
 	page.Keyboard.MustType(input.ArrowRight)
-	s.wait(`()=>document.querySelectorAll('.ed-node.is-selected').length===1 && ` + stops + `===12`)
+	s.wait(`()=>document.querySelectorAll('.ed-node.is-selected').length===1 && ` + stops + `===13`)
 	page.MustEval(`()=>{window.__tool=document.querySelector('.ed-node:not(.is-selected) .ed-node-tool');window.__tool.focus();}`)
 	s.wait(`()=>document.activeElement===window.__tool && getComputedStyle(window.__tool.closest('.ed-node-tools')).opacity==='1'`)
 	s.shot("editor-tool-focus")
