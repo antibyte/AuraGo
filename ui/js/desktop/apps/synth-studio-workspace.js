@@ -372,21 +372,24 @@
 
         const welcome = document.createElement('div');
         welcome.className = 'ss-welcome';
-        const welcomeKey = (name, text, classes = 'ss-key') => {
+        const styles = document.createElement('div'), starts = document.createElement('div');
+        styles.className = 'ss-welcome-styles';
+        starts.className = 'ss-welcome-starts';
+        const welcomeKey = (name, text, style) => {
             const button = document.createElement('button');
             button.type = 'button';
-            button.className = classes;
-            button.innerHTML = icon(name, 16);
+            button.className = style ? 'ss-pad' : 'ss-key';
+            button.innerHTML = icon(name, style ? 26 : 16);
             const label = document.createElement('span');
             label.textContent = text;
             button.append(label);
-            welcome.append(button);
+            (style ? styles : starts).append(button);
             return button;
         };
         const title = document.createElement('strong');
         title.textContent = tr('start_loop');
-        welcome.append(title);
-        for (const [name, symbol] of [['electronic', 'bolt'], ['chill', 'pad'], ['retro', 'sid']]) welcomeKey(symbol, tr('template_' + name)).dataset.template = name;
+        welcome.append(title, styles, starts);
+        for (const [name, symbol] of [['electronic', 'bolt'], ['chill', 'pad'], ['retro', 'sid']]) welcomeKey(symbol, tr('template_' + name), true).dataset.template = name;
         welcomeKey('plus', tr('add_track')).dataset.railAdd = '';
         welcomeKey('demo', tr('demo')).dataset.action = 'demo';
         welcomeKey('import', tr('import_midi')).dataset.action = 'importMidi';

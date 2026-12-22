@@ -14,6 +14,8 @@
     --ss-deck-bar: rgba(255, 255, 255, .15);
     --ss-deck-mark: var(--ss-key-wash);
 }
+/* the deck is dark in every finish, so are the scrollbars on it */
+.ss-app :is(.ss-arrangement, .ss-roll-scroll) { --ss-scroll-thumb: rgba(255, 255, 255, .24); }
 .ss-app[data-size=mid] { --ss-head-w: 220px; --ss-ruler-tools-w: 216px; }
 .ss-app:is([data-size=narrow], [data-size=phone]) { --ss-head-w: 148px; --ss-row-h: 96px; --ss-ruler-tools-w: 108px; }
 
@@ -59,13 +61,10 @@
 .ss-app .ss-arrangement { position: relative; flex: 1 1 0; min-height: 0; overflow: auto; background: var(--ss-deck); }
 .ss-app[data-mode=arrange] .ss-arrangement { min-height: 64px; }
 /* the song overview is the horizontal scrollbar, so the tracks keep the full height */
-.ss-app .ss-arrangement { scrollbar-width: auto; scrollbar-color: auto; }
-.ss-app .ss-arrangement::-webkit-scrollbar { width: 10px; height: 0; }
-.ss-app .ss-arrangement::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 5px; background: rgba(255, 255, 255, .24) padding-box; }
-.ss-app .ss-arrangement::-webkit-scrollbar-track { background: var(--ss-deck-dark); }
+.ss-app .ss-arrangement::-webkit-scrollbar { height: 0; }
 .ss-app .ss-arrange-inner.is-empty .ss-playhead { display: none; }
 /* moving lines get their own layer, so playing repaints nothing under them */
-.ss-app :is(.ss-playhead, .ss-ruler-head, .ss-roll-playhead, .ss-vel-head, .ss-overview-head) { will-change: transform; }
+.ss-app :is(.ss-playhead, .ss-ruler-head, .ss-roll-playhead, .ss-roll-mark, .ss-vel-head, .ss-overview-head) { will-change: transform; }
 .ss-app .ss-arrange-inner { position: relative; display: flex; flex-direction: column; width: max-content; min-width: 100%; min-height: 100%; }
 .ss-app .ss-track { position: relative; display: flex; flex: 0 0 var(--ss-row-h); height: var(--ss-row-h); }
 .ss-app .ss-lane {
@@ -86,6 +85,8 @@
 .ss-app .is-tall .ss-add-lane { min-height: 34px; }
 .ss-app .ss-add-lane span { position: sticky; left: 0; display: none; width: 100cqw; max-width: 100%; height: 100cqh; align-items: center; justify-content: center; font-size: 11.5px; color: var(--ss-deck-soft); }
 @container (min-height: 30px) { .ss-app .ss-add-lane span { display: flex; } }
+/* the start card stands in the middle of an empty song */
+.ss-app .is-empty .ss-add-lane span { align-items: flex-end; padding-bottom: 28px; }
 .ss-app .ss-playhead { position: absolute; z-index: 3; top: 0; bottom: 0; left: var(--ss-head-w); width: 2px; margin-left: -1px; background: var(--ss-deck-ink); box-shadow: 0 0 8px color-mix(in srgb, var(--ss-deck-mark) 90%, transparent); pointer-events: none; }
 .ss-app .ss-automation-line { position: absolute; inset: 8px 0 6px; width: 100%; height: calc(100% - 14px); overflow: visible; fill: none; stroke: var(--ss-deck-ink); stroke-width: 1.3; opacity: .7; pointer-events: none; }
 
@@ -114,9 +115,10 @@
 .ss-app .ss-track-mix { grid-area: mix; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .ss-app .ss-track-fader { position: relative; display: flex; flex: 1; min-width: 0; height: 24px; }
 .ss-app .ss-track-fader .ss-ctl-hfader { position: relative; z-index: 1; min-width: 0; --ss-fill: color-mix(in srgb, var(--ss-track-color) 80%, #fff); }
-/* the live level behind the fader: a halo of the track colour that turns amber and red near the top */
+/* the live level under the fader: a slim light in a dark slot that turns amber and red near the top */
+.ss-app .ss-track-fader::after { content: ''; position: absolute; left: 1px; right: 1px; bottom: 1px; height: 4px; border-radius: 2px; background: #0b0d10; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .9), 0 1px 0 var(--ss-well-hi); pointer-events: none; }
 .ss-app .ss-track-level {
-    position: absolute; left: 1px; right: 1px; top: 7px; height: 10px; border-radius: 3px; pointer-events: none;
+    position: absolute; z-index: 1; left: 2px; right: 2px; bottom: 2px; height: 2px; border-radius: 1px; pointer-events: none;
     background: linear-gradient(90deg, var(--ss-track-color) 0 70%, var(--ss-amber) 70% 89%, var(--ss-red) 89%);
     clip-path: inset(0 100% 0 0);
 }
@@ -166,7 +168,9 @@
 .ss-app .ss-overview-track { position: relative; min-width: 0; overflow: hidden; cursor: pointer; touch-action: none; background: var(--ss-deck-dark); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .6); }
 .ss-app .ss-overview-track svg { position: absolute; left: 0; top: 4px; width: 100%; height: calc(100% - 8px); }
 .ss-app .ss-overview-loop { fill: color-mix(in srgb, var(--ss-deck-mark) 20%, transparent); }
-.ss-app .ss-overview-frame { position: absolute; top: 1px; bottom: 1px; min-width: 10px; border-radius: 4px; background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5); cursor: grab; }
+.ss-app .ss-overview-frame { position: absolute; top: 1px; bottom: 1px; min-width: 10px; border-radius: 4px; background: rgba(255, 255, 255, .06); cursor: grab; }
+/* what the tracks do not show at the moment steps back */
+.ss-app .ss-overview-frame { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .62), 0 0 0 3000px color-mix(in srgb, var(--ss-deck-dark) 52%, transparent); }
 .ss-app .ss-overview-frame::before, .ss-app .ss-overview-frame::after { content: ''; position: absolute; top: 50%; width: 3px; height: 14px; margin-top: -7px; border-radius: 2px; background: rgba(255, 255, 255, .75); }
 .ss-app .ss-overview-frame::before { left: 1px; }
 .ss-app .ss-overview-frame::after { right: 1px; }
@@ -240,7 +244,13 @@
 .ss-app .ss-roll-area.is-drum { --ss-keys: 108px; }
 .ss-app[data-size=phone] .ss-roll-area { --ss-keys: 48px; }
 .ss-app[data-size=phone] .ss-roll-area.is-drum { --ss-keys: 92px; }
-.ss-app .ss-roll-scroll { flex: 1 1 0; min-height: 0; overflow: auto; }
+.ss-app .ss-roll-scroll { flex: 1 1 0; min-height: 0; overflow: auto scroll; }
+.ss-app .ss-roll-ruler { position: sticky; z-index: 4; top: 0; display: flex; height: 16px; background: var(--ss-deck-dark); box-shadow: 0 1px 0 rgba(0, 0, 0, .7), 0 2px 5px rgba(0, 0, 0, .45); }
+.ss-app .ss-roll-ruler > i { position: sticky; z-index: 1; left: 0; flex: none; width: var(--ss-keys); background: var(--ss-sheen), var(--ss-tex); box-shadow: inset 0 1px 0 var(--ss-plate-hi), inset -1px 0 0 var(--ss-plate-lo); }
+.ss-app .ss-roll-ruler > div { position: relative; flex: 1; overflow: hidden; cursor: pointer; }
+.ss-app .ss-roll-ruler span { position: absolute; top: 0; bottom: 0; padding-left: 5px; border-left: 1px solid var(--ss-deck-bar); font: 500 10.5px/16px var(--ss-mono-font); font-variant-numeric: tabular-nums; color: var(--ss-deck-soft); }
+.ss-app .ss-roll-ruler span.is-beat { opacity: .62; }
+.ss-app .ss-roll-mark { position: absolute; bottom: 0; left: 0; width: 9px; height: 7px; margin-left: -4.5px; background: var(--ss-deck-ink); clip-path: polygon(0 0, 100% 0, 50% 100%); pointer-events: none; }
 .ss-app .ss-roll { position: relative; display: flex; user-select: none; }
 .ss-app .ss-keys { position: sticky; z-index: 3; left: 0; flex: none; width: var(--ss-keys); height: 100%; background: #0c0d0f; box-shadow: inset -2px 0 4px rgba(0, 0, 0, .6), 2px 0 4px rgba(0, 0, 0, .4); }
 .ss-app .ss-keys button { position: absolute; display: flex; align-items: flex-end; justify-content: flex-end; min-height: 0; margin: 0; padding: 0 6px 0 0; border: 0; font: 500 10.5px/14px var(--ss-mono-font); cursor: pointer; touch-action: none; }
@@ -248,8 +258,9 @@
 .ss-app .ss-keys .is-black { z-index: 2; left: 2px; width: 62%; border-radius: 0 3px 3px 0; background: linear-gradient(180deg, #4a5058, #1d2024 30%, #101215); box-shadow: inset -3px 0 3px rgba(255, 255, 255, .14), inset 0 1px 0 rgba(255, 255, 255, .12), 1px 2px 3px rgba(0, 0, 0, .65); }
 .ss-app .ss-keys .is-white:hover:not(:disabled) { background: linear-gradient(90deg, #d4d8dd, #fff 68%, #fff 93%, #dde1e6); }
 .ss-app .ss-keys .is-black:hover:not(:disabled) { background: linear-gradient(180deg, #626a74, #2c3036 30%, #1b1e22); }
-.ss-app .ss-keys .is-scale::before { content: ''; position: absolute; left: 3px; bottom: 5px; width: 4px; height: 4px; border-radius: 50%; background: var(--ss-deck-mark); box-shadow: 0 0 4px var(--ss-deck-mark); }
-.ss-app .ss-keys .is-black.is-scale::before { top: 50%; bottom: auto; margin-top: -2px; }
+/* the notes of the key carry a light strip at the front edge */
+.ss-app .ss-keys .is-scale::before { content: ''; position: absolute; top: 2px; right: 1px; bottom: 2px; width: 2px; border-radius: 1px; background: color-mix(in srgb, var(--ss-deck-mark) 70%, #1b6f5e); }
+.ss-app .ss-keys .is-black.is-scale::before { top: 1px; bottom: 1px; background: var(--ss-deck-mark); box-shadow: 0 0 4px var(--ss-deck-mark); }
 .ss-app .ss-keys button.is-down, .ss-app .ss-keys button.is-down:hover:not(:disabled) { color: #0d1014; background: linear-gradient(90deg, color-mix(in srgb, var(--ss-track-color) 45%, #fff), var(--ss-track-color) 75%, color-mix(in srgb, var(--ss-track-color) 80%, #000)); }
 .ss-app .ss-keys button:focus-visible { outline: 2px solid var(--ss-accent); outline-offset: -2px; }
 .ss-app .ss-keys .ss-drum-key { left: 2px; width: calc(100% - 4px); align-items: center; justify-content: flex-start; padding: 0 6px; border-radius: 4px; font: 500 11px/1 var(--ss-font); color: var(--ss-key-ink); text-shadow: var(--ss-key-ink-shadow); background: var(--ss-key); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 -1px 0 rgba(0, 0, 0, .45); }
@@ -263,6 +274,8 @@
         repeating-linear-gradient(90deg, rgba(255, 255, 255, .1) 0 1px, transparent 1px var(--ss-beat)),
         repeating-linear-gradient(90deg, rgba(255, 255, 255, .04) 0 1px, transparent 1px var(--ss-snap)),
         repeating-linear-gradient(180deg, transparent 0 calc(var(--ss-row) - 1px), var(--ss-deck-line) calc(var(--ss-row) - 1px) var(--ss-row));
+    background-position: var(--ss-bar-at) 0, var(--ss-bar-at) 0, var(--ss-bar-at) 0, 0 0;
+    background-size: calc(100% + var(--ss-bar)) 100%, calc(100% + var(--ss-bar)) 100%, calc(100% + var(--ss-bar)) 100%, 100% 100%;
 }
 .ss-app .ss-grid-row { position: absolute; left: 0; right: 0; pointer-events: none; }
 .ss-app .ss-grid-row.ss-scale-row { background: color-mix(in srgb, var(--ss-deck-mark) 6%, transparent); }
@@ -324,7 +337,7 @@
 /* ================================================================== empty song */
 .ss-app[data-mode=arrange] .ss-main { position: relative; }
 .ss-app[data-mode=arrange] .ss-welcome {
-    position: absolute; z-index: 8; top: 62px; left: 50%; width: max-content; max-width: min(700px, 100% - 20px); max-height: calc(100% - 118px); margin: 0; padding: 20px; transform: translateX(-50%); overflow: auto;
+    position: absolute; z-index: 8; top: 50%; left: 50%; width: 620px; max-width: calc(100% - 20px); max-height: calc(100% - 118px); margin: 0; padding: 20px 24px 22px; transform: translate(-50%, -50%); overflow: auto;
     box-shadow: inset 0 1px 0 var(--ss-plate-hi), 0 0 0 1px rgba(0, 0, 0, .55), 0 18px 40px rgba(0, 0, 0, .55);
 }
 
@@ -342,6 +355,7 @@
 .ss-app:is([data-size=narrow], [data-size=phone]) .ss-arrange-more.is-open { display: flex; }
 .ss-app[data-size=phone] .ss-arrange-count { display: none; }
 .ss-app[data-size=phone] .ss-overview { grid-template-columns: minmax(0, 1fr); flex-basis: 28px; }
+.ss-app[data-size=phone]:has(.ss-dock.is-open) .ss-overview { display: none; }
 .ss-app[data-size=phone] .ss-overview-label { position: absolute; width: 1px; height: 1px; padding: 0; clip-path: inset(50%); }
 
 /* ================================================================== coarse pointers */
@@ -350,7 +364,8 @@
     .ss-app:not([data-size=narrow], [data-size=phone]) .ss-track-head { grid-template-columns: 32px minmax(0, 1fr) 100px; grid-template-rows: 44px 44px; grid-template-areas: 'badge who fader' 'buttons buttons buttons'; }
     .ss-app:not([data-size=narrow], [data-size=phone]) .ss-track-mix { display: contents; }
     .ss-app:not([data-size=narrow], [data-size=phone]) .ss-track-fader { grid-area: fader; height: 44px; }
-    .ss-app:not([data-size=narrow], [data-size=phone]) .ss-track-level { top: 17px; }
+    .ss-app:not([data-size=narrow], [data-size=phone]) .ss-track-level { bottom: 7px; }
+    .ss-app:not([data-size=narrow], [data-size=phone]) .ss-track-fader::after { bottom: 6px; }
     .ss-app:not([data-size=narrow], [data-size=phone]) .ss-track-fx-badge { grid-area: buttons; justify-self: end; margin-right: 48px; height: 44px; width: 44px; }
     .ss-app:not([data-size=narrow], [data-size=phone]) .ss-track-menu-button { grid-area: buttons; justify-self: end; width: 44px; height: 44px; }
     .ss-app:is([data-size=narrow], [data-size=phone]) { --ss-head-w: 148px; --ss-row-h: 144px; }

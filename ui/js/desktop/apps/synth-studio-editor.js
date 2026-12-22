@@ -237,7 +237,8 @@
             const row = inner.querySelector('.ss-track.is-selected');
             if (!row) return;
             const top = row.offsetTop, bottom = top + row.offsetHeight;
-            if (top < arrangement.scrollTop) arrangement.scrollTop = top;
+            // Where little more than one track fits, that track fills the view.
+            if (top < arrangement.scrollTop || arrangement.clientHeight < (bottom - top) * 2) arrangement.scrollTop = top;
             else if (bottom > arrangement.scrollTop + arrangement.clientHeight) arrangement.scrollTop = bottom - arrangement.clientHeight;
         }
 

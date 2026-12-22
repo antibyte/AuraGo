@@ -84,12 +84,12 @@
     }
 
     // The parts shared by a strip and the laid-flat channel.
-    function parts(app, t) {
+    function parts(app, t, size = 's') {
         const { tr, esc, icon } = app, id = esc(t.id), index = app.project().tracks.indexOf(t);
         const instName = app.instLabel(t), inserts = Array.isArray(t.fx?.inserts) ? t.fx.inserts : [];
         const defaults = app.model.defaultParamsFor?.(t.instrument) || {};
         const trackIcon = window.SynthStudioEditor?.trackIcon?.(t) || 'sound';
-        const send = key => knobMarkup(app, 'data-mix-param="' + id + ':' + key + '"', key, tr(key), [0, 1, 0.01], t.params[key] ?? 0, defaults[key] ?? 0, t.name + ' ' + tr(key));
+        const send = key => knobMarkup(app, 'data-mix-param="' + id + ':' + key + '"', key, tr(key), [0, 1, 0.01], t.params[key] ?? 0, defaults[key] ?? 0, t.name + ' ' + tr(key), size);
         const key = (action, text, tone) => '<button type="button" class="ss-key is-mini is-icon"' + tone + ' data-mix-action="' + action + '" data-id="' + id + '" aria-pressed="' + !!t[action] + '" aria-label="' + esc(t.name + ' ' + tr(action)) + '" title="' + esc(tr(action)) + '">' + text + '</button>';
         const slots = Array.from({ length: app.model.MAX_INSERTS }, (_, slot) => {
             const insert = inserts[slot];
@@ -106,7 +106,7 @@
                 '<strong data-truncate title="' + esc(t.name) + '">' + esc(t.name) + '</strong><small data-truncate title="' + esc(instName) + '">' + esc(instName) + '</small></button>',
             slots: '<div class="ss-mx-slots" role="group" aria-label="' + esc(t.name + ' ' + tr('fx_chain')) + '">' + slots + '</div>',
             sends: '<div class="ss-mx-sends">' + send('reverb') + send('delay') + '</div>',
-            pan: '<div class="ss-mx-pan">' + knobMarkup(app, 'data-mix-param="' + id + ':pan"', 'pan', tr('pan'), [-1, 1, 0.01], t.pan, 0, t.name + ' ' + tr('pan')) + '</div>',
+            pan: '<div class="ss-mx-pan">' + knobMarkup(app, 'data-mix-param="' + id + ':pan"', 'pan', tr('pan'), [-1, 1, 0.01], t.pan, 0, t.name + ' ' + tr('pan'), size) + '</div>',
             mute: key('mute', 'M', ' data-tone="amber"'),
             solo: key('solo', 'S', ''),
             fader: kind => '<input type="range" min="0" max="1" step="0.005" value="' + faderPosition(t.volume).toFixed(3) + '" data-mix-volume="' + id + '" data-ss-kind="' + kind + '" data-ss-default="1" aria-label="' + esc(t.name + ' ' + tr('volume')) + '" aria-valuetext="' + esc(volume) + '">',
@@ -147,7 +147,7 @@
             host.ssMeter = null;
             return;
         }
-        const p = parts(app, t);
+        const p = parts(app, t, 'm');
         const arm = '<button type="button" class="ss-key is-mini is-icon" data-tone="red" data-mix-select="' + esc(t.id) + '" aria-pressed="true" aria-label="' + esc(t.name + ' ' + tr('arm')) + '" title="' + esc(tr('arm')) + '"><i class="ss-mx-arm" aria-hidden="true"></i></button>';
         host.innerHTML = '<div class="ss-channel ss-mx-channel"><div class="ss-mix-strip ss-plate is-flat' + stripClasses(app, t, false) + '" data-strip="' + esc(t.id) + '" style="' + p.style + '">' +
             p.title + p.slots + p.sends + p.pan + '<div class="ss-mx-ms">' + p.mute + p.solo + arm + '</div>' +
@@ -198,10 +198,10 @@
             host.innerHTML = '<div class="ss-mix-channels" role="group" aria-label="' + esc(tr('mixer_channels')) + '">' +
                 p.tracks.map(t => strip(app, t, selectedId)).join('') +
                 '<div class="ss-mx-add ss-plate">' + addKey('ss-key is-icon', icon('plus', 16)) + '<span class="ss-eng" aria-hidden="true">' + esc(tr('track')) + '</span></div>' +
-                '<div class="ss-mx-rest" aria-hidden="true"><i class="ss-plate is-rack"></i></div></div>';
+                '<div class="ss-mx-rest" aria-hidden="true"><i class="ss-plate is-rack"><b class="ss-eng">Synth Studio</b></i></div></div>';
             if (app.blocked()) host.querySelectorAll('.ss-mix-strip :is(input,button:not([data-mix-select]))').forEach(el => el.disabled = true);
             app.upgrade(host);
-            meters = [...host.querySelectorAll('[data-strip]')].map(element => ({ id: element.dataset.strip, left: element.offsetLeft, right: element.offsetLeft + element.offsetWidth, paint: stereoMeter(element) }));
+            meters = [...host.querySelectorAll('[data-strip]')].map(element => ({ id: element.dataset.strip, element, left: 0, right: 0, paint: stereoMeter(element) }));
             const channels = host.querySelector('.ss-mix-channels');
             fit.disconnect();
             measure(channels);
@@ -214,9 +214,10 @@
             refocus(host, focused);
         }
 
-        // The height of the columns (see .ss-mix-channels in the stylesheet).
+        // The height of the columns (see .ss-mix-channels in the stylesheet) and the place of the strips, which share the width.
         function measure(channels) {
             if (channels.clientHeight) channels.style.setProperty('--ss-mx-h', channels.clientHeight + 'px');
+            for (const meter of meters) { meter.left = meter.element.offsetLeft; meter.right = meter.left + meter.element.offsetWidth; }
             look(channels);
         }
         // The part of the deck in sight, in the strips' own offsets.

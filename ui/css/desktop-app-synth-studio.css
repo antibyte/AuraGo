@@ -309,7 +309,18 @@
 }
 .ss-app[data-finish=silver] { color-scheme: light; }
 .vd-window[data-app-id="synth-studio"] > .vd-window-content { background: #0b0c0e; }
-.ss-app, .ss-app * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ss-ink) 26%, transparent) transparent; }
+.ss-app, .ss-app * { box-sizing: border-box; scrollbar-width: auto; scrollbar-color: auto; }
+/* one slim scrollbar without arrow keys for every scroll area; a dark deck sets --ss-scroll-thumb */
+.ss-app { --ss-scroll-thumb: color-mix(in srgb, var(--ss-ink) 28%, transparent); }
+.ss-app ::-webkit-scrollbar { width: 10px; height: 10px; }
+.ss-app ::-webkit-scrollbar-track { background: transparent; }
+.ss-app ::-webkit-scrollbar-corner { background: transparent; }
+.ss-app ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.ss-app ::-webkit-scrollbar-thumb { min-width: 28px; min-height: 28px; border: 2px solid transparent; border-radius: 5px; background: var(--ss-scroll-thumb) padding-box; }
+.ss-app ::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--ss-scroll-thumb) 60%, var(--ss-accent)); }
+@supports not selector(::-webkit-scrollbar) {
+    .ss-app, .ss-app * { scrollbar-width: thin; scrollbar-color: var(--ss-scroll-thumb) transparent; }
+}
 .ss-app [hidden] { display: none !important; }
 
 /* native controls: neutral, so that neither the browser nor a desktop theme shows through */

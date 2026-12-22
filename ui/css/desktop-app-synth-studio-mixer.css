@@ -46,7 +46,9 @@
    lays all sixteen strips out again on every frame in which the console clock changes (6 ms against 1.6 ms). */
 .ss-app .ss-mix-channels { display: flex; flex: 1 1 0; align-items: flex-start; gap: 4px; min-height: 0; overflow: auto hidden; scroll-padding-right: 56px; }
 .ss-app .ss-mix-channels > * { height: var(--ss-mx-h, 100%); }
-.ss-app .ss-mix-strip { display: flex; flex: 0 0 112px; flex-direction: column; align-items: center; gap: 6px; width: 112px; min-height: 0; padding: 6px 6px 7px; }
+.ss-app .ss-mix-strip { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 0; padding: 6px 6px 7px; }
+/* few tracks: the strips share the width and get larger meters; many tracks: they keep 112 px and scroll */
+.ss-app .ss-mix-channels > .ss-mix-strip { container: ss-strip / inline-size; flex: 1000 0 112px; max-width: 178px; }
 .ss-app .ss-mix-strip > .ss-mx-sends { display: grid; flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
 .ss-app .ss-mix-strip > .ss-mx-pan { flex: none; }
 .ss-app .ss-mix-strip.is-selected {
@@ -68,13 +70,25 @@
 .ss-app .ss-mx-fader > .ss-mx-meters { grid-area: meters; display: flex; gap: 2px; min-height: 0; padding: calc(var(--ss-th) / 2 - 2px) 0; }
 .ss-app .ss-mx-fader > .ss-mx-meters > .ss-meter { width: 9px; height: 100%; }
 .ss-app .ss-mx-fader > .ss-mx-db { grid-area: db; }
+@container ss-strip (min-width: 134px) {
+    .ss-app .ss-mx-fader { grid-template-columns: 28px 40px 31px; column-gap: 9px; }
+    .ss-app .ss-mx-fader > .ss-ctl-vfader { width: 40px; }
+    .ss-app .ss-mx-fader > .ss-mx-meters { gap: 3px; }
+    .ss-app .ss-mx-fader > .ss-mx-meters > .ss-meter { width: 14px; }
+    .ss-app .ss-mx-fader > .ss-mx-db { font-size: 13px; }
+    .ss-app .ss-mx-ms { gap: 14px; }
+    .ss-app .ss-mx-ms .ss-key { width: 38px; }
+    .ss-app .ss-field.ss-mx-slot { gap: 7px; padding: 0 8px; font-size: 11px; }
+}
 
 /* "+ track": a slim column that stays in reach, then plain plate up to the master section */
 .ss-app .ss-mx-add { position: sticky; z-index: 6; right: 0; display: flex; flex: 0 0 48px; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0; }
 /* the plate only appears where there is room for one; a sliver of it would read as a fault */
 .ss-app .ss-mx-rest { display: flex; flex: 1 1 0; min-width: 0; container-type: inline-size; }
 .ss-app .ss-mx-rest > .ss-plate { display: none; flex: 1; padding: 0; }
-@container (min-width: 72px) { .ss-app .ss-mx-rest > .ss-plate { display: block; } }
+@container (min-width: 72px) { .ss-app .ss-mx-rest > .ss-plate { display: grid; place-items: center; } }
+.ss-app .ss-mx-rest b { display: none; font-size: 13px; letter-spacing: .34em; opacity: .75; }
+@container (min-width: 240px) { .ss-app .ss-mx-rest b { display: block; } }
 .ss-app .ss-mixer-empty { flex: 1; gap: 10px; }
 
 /* ================================================================== master section */
@@ -97,9 +111,9 @@
 .ss-app .ss-mx-master-meter { --ss-th: 4px; display: grid; grid-template: 'scale meters' minmax(0, 1fr) '. sides' 13px / 24px auto; justify-content: center; align-self: stretch; column-gap: 4px; row-gap: 2px; min-height: 130px; }
 .ss-app .ss-mx-master-meter > .ss-mx-scale { grid-area: scale; }
 .ss-app .ss-mx-master-meter > .ss-mx-meters { grid-area: meters; display: flex; gap: 3px; min-height: 0; }
-.ss-app .ss-mx-master-meter .ss-meter { width: 14px; height: 100%; }
+.ss-app .ss-mx-master-meter .ss-meter { width: 22px; height: 100%; }
 .ss-app .ss-mx-sides { grid-area: sides; display: flex; gap: 3px; }
-.ss-app .ss-mx-sides > i { width: 14px; text-align: center; font-style: normal; }
+.ss-app .ss-mx-sides > i { width: 22px; text-align: center; font-style: normal; }
 .ss-app .ss-mx-output-side { display: flex; flex-direction: column; align-items: center; justify-content: space-between; align-self: stretch; gap: 6px; padding: 4px 0 12px; }
 .ss-app .ss-mx-clip { width: 68px; gap: 6px; padding: 0 6px; }
 .ss-app .ss-mx-clip.is-clipped { color: color-mix(in srgb, var(--ss-red) 45%, var(--ss-key-ink)); }
@@ -150,7 +164,7 @@
 
 /* ================================================================== the channel laid flat (Arrange dock) */
 .ss-app .ss-mx-empty { flex: 1; }
-.ss-app .ss-mx-channel { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px; }
+.ss-app .ss-mx-channel { container: ss-channel / inline-size; flex: 1; min-height: 0; overflow: auto; padding: 8px 12px; }
 .ss-app .ss-mix-strip.is-flat { flex: none; flex-direction: row; flex-wrap: wrap; align-content: space-evenly; align-items: center; justify-content: space-between; gap: 12px 20px; width: 100%; min-height: 100%; padding: 12px 16px; }
 .ss-app .is-flat > .ss-mx-plate { width: 184px; height: 62px; grid-template-rows: 22px 16px; }
 .ss-app .is-flat > .ss-mx-slots { display: grid; flex: 1 1 260px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: auto; max-width: 420px; }
@@ -173,7 +187,21 @@
 .ss-app .ss-mx-travel > .ss-mx-scale > i::after { width: 1px; height: 4px; }
 .ss-app .ss-mx-hfader > .ss-mx-db { margin-top: 6px; height: 30px; min-height: 30px; }
 
+/* room for one clean row: name, effects, sends, pan, keys, parted by engraved lines; the fader below over the full width */
+@container ss-channel (min-width: 860px) {
+    .ss-app .ss-mix-strip.is-flat { display: grid; grid-template-columns: 190px minmax(240px, 1fr) auto auto auto; gap: 14px 29px; }
+    .ss-app .is-flat > .ss-mx-slots { max-width: none; }
+    .ss-app .is-flat .ss-mx-slot { height: 30px; font-size: 11.5px; }
+    .ss-app .ss-mix-strip.is-flat > .ss-mx-sends { gap: 18px; }
+    .ss-app .is-flat > :is(.ss-mx-slots, .ss-mx-sends, .ss-mx-pan, .ss-mx-ms) { position: relative; }
+    .ss-app .is-flat > :is(.ss-mx-slots, .ss-mx-sends, .ss-mx-pan, .ss-mx-ms)::before { content: ''; position: absolute; top: 50%; left: -15px; width: 1px; height: 64px; margin-top: -32px; background: var(--ss-plate-lo); box-shadow: 1px 0 0 var(--ss-plate-hi); }
+    .ss-app .is-flat > .ss-mx-ms .ss-key { width: 38px; height: 30px; }
+    .ss-app .ss-mx-hfader { grid-column: 1 / -1; }
+}
+
 /* ================================================================== sizes */
+/* the empty mixer has its own invitation */
+.ss-app[data-mode=mix] .ss-welcome { display: none; }
 /* Below 1100 px the master section moves under the strips and the view scrolls. */
 .ss-app[data-mode=mix]:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-workspace { flex-direction: column; overflow: hidden auto; }
 .ss-app[data-mode=mix]:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-main { flex: 0 0 auto; height: 100%; min-height: 600px; }
@@ -183,6 +211,14 @@
 .ss-app:is([data-size=narrow], [data-size=phone]) .is-flat > .ss-mx-plate { width: 100%; }
 .ss-app:is([data-size=narrow], [data-size=phone]) .ss-mx-hfader { grid-template-columns: minmax(0, 1fr) 90px; }
 .ss-app:is([data-size=narrow], [data-size=phone]) .ss-mx-hfader > .ss-eng { display: none; }
+/* a phone shows a whole strip: only the next free slot, and the mute keys beside the pan knob */
+.ss-app[data-size=phone][data-mode=mix] .ss-main { min-height: 440px; }
+.ss-app[data-size=phone] .ss-mix-channels .ss-mx-slot.is-empty ~ .ss-mx-slot.is-empty { display: none; }
+.ss-app[data-size=phone] .ss-mix-channels > .ss-mix-strip { display: grid; grid-template: auto auto auto auto minmax(0, 1fr) / 58px minmax(0, 1fr); align-items: center; }
+.ss-app[data-size=phone] .ss-mix-channels > .ss-mix-strip > :not(.ss-mx-pan, .ss-mx-ms) { grid-column: 1 / -1; }
+.ss-app[data-size=phone] .ss-mx-add { position: relative; }
+.ss-app[data-size=phone] .ss-mix-channels .ss-mx-ms { flex-direction: column; align-items: center; gap: 6px; }
+.ss-app[data-size=phone] .ss-mix-channels .ss-mx-fader { height: 100%; min-height: 150px; }
 .ss-app[data-size=phone] .ss-mx-output-body { grid-template-columns: 124px minmax(0, 1fr) 72px; gap: 4px; }
 
 @media (pointer: coarse) {

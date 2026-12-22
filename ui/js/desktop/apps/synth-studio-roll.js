@@ -2,11 +2,13 @@
     'use strict';
     // The piano roll (drum grid) and the velocity lane of the note editor. synth-studio-editor.js owns the clip, the
     // tool row and the keyboard shortcuts; this module owns everything inside `.ss-roll-area`.
-    const PPQ = 480, BAR = 1920, LANE_KEY = 'aurago:synth-studio:roll:1', VIRTUAL = 500, DEFAULT_VELOCITY = 0.8, STEM_PAD = 6;
+    const PPQ = 480, BAR = 1920, LANE_KEY = 'aurago:synth-studio:roll:1', VIRTUAL = 500, DEFAULT_VELOCITY = 0.8, STEM_PAD = 6, RULER = 16;
     const NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
     const noteName = p => NAMES[p % 12] + (Math.floor(p / 12) - 1);
     const isBlack = p => [1, 3, 6, 8, 10].includes(p % 12);
     const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+    // A low dock gets lower rows, so that at least an octave stays in sight; fingers keep the full height.
+    const rowHeight = (drum, room) => room > 0 && room < (drum ? 200 : 210) && !matchMedia('(pointer: coarse)').matches ? (drum ? 18 : 13) : (drum ? 22 : 16);
     const midi = velocity => Math.max(1, Math.round(velocity * 127));
 
     function create(ctx) {
@@ -70,6 +72,18 @@
             }).join('');
         }
 
+        // The numbers of the song's bars; beats as well where a bar is wide enough.
+        function rulerMarkup(clip, into) {
+            const bar = px(BAR), first = Math.floor(clip.start / BAR), every = bar >= 34 ? 1 : bar >= 17 ? 2 : 4, beats = bar >= 260 ? 4 : 1;
+            let html = '';
+            for (let i = 0; i * BAR / beats - into < clip.length; i++) {
+                const at = px(i * BAR / beats - into), number = first + Math.floor(i / beats) + 1, beat = i % beats;
+                if (at < 0 || !beat && (number - 1) % every) continue;
+                html += '<span' + (beat ? ' class="is-beat"' : '') + ' style="left:' + at + 'px">' + number + (beat ? '.' + (beat + 1) : '') + '</span>';
+            }
+            return html;
+        }
+
         function noteMarkup(n) {
             const y = shown.rowOf.get(n.pitch);
             if (y === undefined) return '';
@@ -104,16 +118,16 @@
 
         function render(area, sameClip) {
             const { project, track, clip } = get();
-            const drum = isDrum(track), row = drum ? 22 : 16, pitches = pitchesOf(track, clip, project);
+            const drum = isDrum(track), pitches = pitchesOf(track, clip, project);
             editor.dataset.pitches = JSON.stringify(pitches);
-            editor.dataset.rowHeight = row;
             area.classList.toggle('is-drum', drum);
             area.innerHTML = '<div class="ss-roll-scroll"></div>' +
                 '<div class="ss-vel' + (laneOpen ? '' : ' is-closed') + '">' +
                 '<button type="button" class="ss-vel-toggle" data-vel-toggle aria-expanded="' + laneOpen + '" title="' + esc(tr('velocity')) + '">' + icon(laneOpen ? 'chevron-down' : 'chevron-right', 12) + '<span class="ss-eng">' + esc(tr('velocity_short')) + '</span></button>' +
                 '<div class="ss-vel-view" data-velocity-lane tabindex="0" role="group" aria-label="' + esc(tr('velocity') + '. ' + tr('velocity_keys')) + '"><div class="ss-vel-inner"><div class="ss-vel-notes"></div><i class="ss-vel-head" aria-hidden="true" hidden></i></div><output class="ss-vel-bubble ss-lcd" hidden></output></div></div>' +
                 (clip.notes.length ? '' : '<div class="ss-roll-hint">' + icon('pencil', 22) + '<strong>' + esc(tr('draw_here')) + '</strong><span>' + esc(tr('draw_here_hint')) + '</span></div>');
-            const scroll = area.firstElementChild;
+            const scroll = area.firstElementChild, row = rowHeight(drum, scroll.clientHeight - RULER);
+            editor.dataset.rowHeight = row;
             const phone = area.closest('.ss-app')?.dataset.size === 'phone', keys = drum ? (phone ? 92 : 108) : (phone ? 48 : 64);
             const view = Math.max(0, scroll.clientWidth - keys) || 800;
             // A clip fills the width; the zoom of the arrangement scales from there.
@@ -122,7 +136,10 @@
             shown = { beat, row, drum, pitches, keys, view, width, rowOf: new Map(pitches.map((p, i) => [p, i])), from: 0, to: 0, clip: clip.id, left: 0, height: 0 };
             const height = pitches.length * row;
             const bar = px(BAR), snap = px(state.snap);
-            scroll.innerHTML = '<div class="ss-roll" style="width:' + (width + keys) + 'px;height:' + height + 'px;--ss-beat:' + beat + 'px;--ss-bar:' + bar + 'px;--ss-snap:' + (snap >= 8 ? snap : beat) + 'px;--ss-row:' + row + 'px;--ss-keys:' + keys + 'px">' +
+            // Bar lines and numbers follow the song, also when the clip starts inside a bar.
+            const into = clip.start % BAR;
+            scroll.innerHTML = '<div class="ss-roll-ruler" style="width:' + (width + keys) + 'px;--ss-keys:' + keys + 'px"><i></i><div data-roll-seek>' + rulerMarkup(clip, into) + '<b class="ss-roll-mark" hidden></b></div></div>' +
+                '<div class="ss-roll" style="--ss-bar-at:' + -px(into) + 'px;width:' + (width + keys) + 'px;height:' + height + 'px;--ss-beat:' + beat + 'px;--ss-bar:' + bar + 'px;--ss-snap:' + (snap >= 8 ? snap : beat) + 'px;--ss-row:' + row + 'px;--ss-keys:' + keys + 'px">' +
                 '<div class="ss-keys">' + pitches.map(keyMarkup).join('') + '</div>' +
                 '<div class="ss-note-grid" data-grid style="width:' + width + 'px;height:' + height + 'px">' + rowMarkup() +
                 (width > px(clip.length) + 1 ? '<i class="ss-roll-outside" style="left:' + px(clip.length) + 'px"></i>' : '') +
@@ -132,7 +149,7 @@
 
             shown.height = scroll.clientHeight;
             if (sameClip && saved) {
-                scroll.scrollTop = saved.top;
+                scroll.scrollTop = saved.top * row / saved.row;
                 scroll.scrollLeft = saved.left / saved.beat * beat;
             } else if (!drum) {
                 // The notes of the clip in the middle of the window.
@@ -140,7 +157,7 @@
                 for (const n of clip.notes) { low = Math.min(low, n.pitch); high = Math.max(high, n.pitch); }
                 if (low > high) { low = 60; high = 72; }
                 const middle = pitches.reduce((best, p, i) => Math.abs(p - (low + high) / 2) < Math.abs(pitches[best] - (low + high) / 2) ? i : best, 0);
-                scroll.scrollTop = Math.max(0, Math.round((middle + 0.5) * row - (shown.height || 200) / 2));
+                scroll.scrollTop = Math.max(0, Math.round((middle + 0.5) * row - ((shown.height || 200) - RULER) / 2));
             }
             shown.left = scroll.scrollLeft;
             drawNotes(true);
@@ -156,7 +173,7 @@
 
         function keepScroll() {
             const scroll = element('.ss-roll-scroll');
-            if (scroll && shown && scroll.clientHeight) saved = { top: scroll.scrollTop, left: scroll.scrollLeft, beat: shown.beat };
+            if (scroll && shown && scroll.clientHeight) saved = { top: scroll.scrollTop, left: scroll.scrollLeft, beat: shown.beat, row: shown.row };
         }
         function clear() { shown = null; gesture = null; sounding = new Set(); }
 
@@ -178,12 +195,12 @@
             if (!head || !shown) return;
             const { clip } = get();
             const visible = !!(clip && !clip.audio && tick >= clip.start && tick <= clip.start + clip.length);
-            const laneHead = element('.ss-vel-head');
-            head.hidden = laneHead.hidden = !visible;
+            const laneHead = element('.ss-vel-head'), mark = element('.ss-roll-mark');
+            head.hidden = laneHead.hidden = mark.hidden = !visible;
             const now = new Set();
             if (visible) {
                 const local = tick - clip.start, x = px(local);
-                head.style.transform = laneHead.style.transform = 'translateX(' + x + 'px)';
+                head.style.transform = laneHead.style.transform = mark.style.transform = 'translateX(' + x + 'px)';
                 if (playing) {
                     for (const n of clip.notes) if (n.start <= local && local < n.start + n.duration) now.add(n.pitch);
                     if (!gesture && (x > shown.left + shown.view - 12 || x < shown.left)) element('.ss-roll-scroll').scrollLeft = Math.max(0, x - 24);
@@ -415,6 +432,8 @@
         editor.addEventListener('keydown', e => { if (e.target.closest('[data-velocity-lane]')) velocityKeys(e); }, { signal });
 
         editor.addEventListener('click', e => {
+            const ruler = e.target.closest('[data-roll-seek]'), clip = get().clip;
+            if (ruler && clip && shown) { options.onSeek?.(clip.start + clamp(snapNear(ticks(e.clientX - ruler.getBoundingClientRect().left)), 0, clip.length)); return; }
             if (!e.target.closest('[data-vel-toggle]')) return;
             laneOpen = !laneOpen;
             try { localStorage.setItem(LANE_KEY, JSON.stringify({ lane: laneOpen })); } catch (_) { /* private mode */ }
@@ -530,13 +549,15 @@
         document.addEventListener('pointercancel', cancel, { signal });
         document.addEventListener('keydown', e => { if (e.key === 'Escape' && gesture) { e.stopPropagation(); e.preventDefault(); cancel(); } }, { signal, capture: true });
 
-        // The roll follows the size of the dock (grip, window, tabs).
+        // The roll follows the size of the dock (grip, window, tabs): its width, and the height once the rows change.
         if (typeof ResizeObserver === 'function') {
             let width = 0, queued = 0;
             const sizes = new ResizeObserver(entries => {
                 const box = entries[entries.length - 1].contentRect;
-                if (shown) { const scroll = element('.ss-roll-scroll'); if (scroll) shown.height = scroll.clientHeight; }
-                if (!box.width || Math.abs(box.width - width) < 1) return;
+                const scroll = shown && element('.ss-roll-scroll');
+                if (scroll) shown.height = scroll.clientHeight;
+                const rows = scroll && !gesture && rowHeight(shown.drum, shown.height - RULER) !== shown.row;
+                if (!box.width || Math.abs(box.width - width) < 1 && !rows) return;
                 width = box.width;
                 cancelAnimationFrame(queued);
                 queued = requestAnimationFrame(() => { if (!signal.aborted && element('.ss-roll-scroll')) rerender(); });
