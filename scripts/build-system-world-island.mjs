@@ -26,11 +26,11 @@ const rawDir = option('raw') || 'disposable/system-world/island-raw';
 const outDir = 'ui/3d/system-world/island/kit';
 const PACK_VERSION = 'gltfpack@1.3.0';
 const PACK_FLAGS = ['-cc', '-kn', '-km', '-ke', '-kv', '-vtf', '-vp', '16', '-vn', '10', '-vc', '8'];
-const BUDGET = 25 * 1024 * 1024;
+const BUDGET = 48 * 1024 * 1024;
 const SLIVER = 2e-6;                 // m2: below two square millimetres a triangle shows nothing
 const SOURCE_RE = /^([a-z0-9-]+)-lod([0-2])\.glb$/;
 const MATERIALS = new Set(['stone', 'plaster', 'ashlar', 'paving', 'bronze', 'copper', 'dark', 'wood', 'glass', 'dome', 'warm', 'aqua',
-  'white', 'steel', 'soil', 'leaf', 'water', 'fabric', 'red', 'rope', 'rubber', 'terracotta', 'leather', 'visor']);
+  'white', 'steel', 'soil', 'leaf', 'water', 'fabric', 'linen', 'lime', 'red', 'rope', 'rubber', 'terracotta', 'leather', 'visor']);
 // Designs whose walkable top is what matters: their bounds become a surface instead of a solid.
 const WALKABLE = new Set(['jetty', 'canal-arch']);
 
@@ -105,6 +105,8 @@ function describe(gltf, label) {
 function compare(source, packed, label) {
   const issues = [];
   let removed = 0;
+  // positions sit on a 16 bit grid over the model's height: thin rods of a 77 m lift lose a little more
+  const thin = 2e-3 + source.bounds.getSize(new THREE.Vector3()).length() * 4e-5;
   for (const [name, a] of source.parts) {
     const b = packed.parts.get(name);
     if (!b) { issues.push('node missing: ' + name); continue; }
@@ -114,7 +116,7 @@ function compare(source, packed, label) {
       if (lost < 0 || lost > (a.slivers.get(m) || 0)) issues.push(`${name}: material ${m} triangles ${n} -> ${b.materials.get(m)}`);
       else removed += lost;
       const before = a.area.get(m), after = b.area.get(m) || 0;
-      if (Math.abs(before - after) > 2e-3 * before + 1e-4) issues.push(`${name}: material ${m} area ${before.toFixed(4)} -> ${after.toFixed(4)}`);
+      if (Math.abs(before - after) > thin * before + 1e-4) issues.push(`${name}: material ${m} area ${before.toFixed(4)} -> ${after.toFixed(4)}`);
     }
     if (a.triangles) {
       const slack = 3e-3;

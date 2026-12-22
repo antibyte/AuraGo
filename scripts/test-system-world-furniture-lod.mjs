@@ -43,7 +43,9 @@ for(const id of ['tree-round','tree-column'])for(const level of [0,FURNITURE_LOD
 { const counts=new Map();for(const f of furnishing())if(f.asset!=='banner-mast')counts.set(f.asset,(counts.get(f.asset)||0)+1);
   const catalog=new Map(kit.assets.map(a=>[a.id,a]));
   const names=level=>[...setDesigns(counts,catalog,level)].sort();
-  assert.deepEqual(names(0),['bollard','flower-bed','litter-bin','tree-column','tree-round','zebra-sign'],'designs with sets on high');
-  assert.deepEqual(names(1),['bollard','flower-bed','litter-bin','tree-column','tree-round'],'designs with sets on medium');
+  // island city: no zebra signs (the boulevards are paving, not asphalt) and only nine litter bins (one at a bench end,
+  // too few to pay for sets)
+  assert.deepEqual(names(0),['bollard','flower-bed','tree-column','tree-round'],'designs with sets on high');
+  assert.deepEqual(names(1),['bollard','flower-bed','tree-column','tree-round'],'designs with sets on medium');
   assert.equal(setDesigns(counts,catalog,2).size,0,'none on low'); }
 console.log('System World furniture sets: hysteresis 45/60 m, gate 0.5 s and 4 m, both sets written and bounded, trees keep their leaves at LOD 2.');

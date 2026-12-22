@@ -4,8 +4,9 @@ import fs from 'node:fs/promises';
 import * as THREE from 'three';
 import {createExperience} from '../ui/js/desktop/apps/sysworld-experience.js';
 import {createTraffic} from '../ui/js/desktop/apps/sysworld-traffic.js';
-import {installCityColliders,kitCatalog} from '../ui/js/desktop/apps/sysworld-colliders.js';
-import {districts,placements,kitPlacements} from '../ui/js/desktop/apps/sysworld-scene.js';
+import {kitCatalog} from '../ui/js/desktop/apps/sysworld-colliders.js';
+import {districts} from '../ui/js/desktop/apps/sysworld-island-city-layout.js';
+import {islandStub} from './system-world-island-stub.mjs';
 import {dronePad} from '../ui/js/desktop/apps/sysworld-exploration.js';
 
 const original={fetch:globalThis.fetch,localStorage:globalThis.localStorage,self:globalThis.self,createImageBitmap:globalThis.createImageBitmap};
@@ -13,10 +14,10 @@ globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:1,heigh
 globalThis.fetch=async url=>{const bytes=await fs.readFile(String(url));return {ok:true,json:async()=>JSON.parse(bytes),arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)};};
 const root='ui/3d/system-world/',read=f=>fs.readFile(root+f,'utf8').then(JSON.parse),v1=await read('v1/manifest.json'),v3=await read('v3/manifest.json');
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),traffic=createTraffic(),errors=[],sounds=[];
-installCityColliders(traffic,kitCatalog(v1,v3),districts,placements,kitPlacements);camera.position.set(18,2.4,57);
+const island=await islandStub(traffic,kitCatalog(v1,v3),districts);camera.position.set(18,2.4,57);
 const visitor=traffic.register('visitor',{circles:[{x:0,z:0,r:.24}],minY:-2.3,maxY:.4,reach:.24},camera.position,100);
 let ready=false;
-const experience=createExperience(scene,{traffic,camera,districts,tier:'high',kit3:kitCatalog(v3),assetURL:x=>root+'v2/'+x,reduced:()=>false,active:()=>false,
+const experience=createExperience(scene,{island,traffic,camera,districts,tier:'high',kit3:kitCatalog(v3),assetURL:x=>root+'v2/'+x,reduced:()=>false,active:()=>false,
   onError:e=>errors.push(e),onReady:()=>{ready=true;},onSound:k=>sounds.push(k)});
 const dt=1/60,pose=(x,z)=>({x,y:2.4+experience.floor(x,z),z,heading:0});
 const tick=()=>{traffic.begin();experience.update(dt,true,'street');traffic.propose(visitor,{...camera.position,heading:0},(_,p)=>camera.position.set(p.x,p.y,p.z));traffic.solve(dt);experience.settle(dt);};

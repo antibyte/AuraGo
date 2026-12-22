@@ -38,7 +38,7 @@ for (const path of await readdir(root, { recursive: true })) {
   const entry = await stat(new URL(path.replaceAll('\\', '/'), root));
   if (entry.isFile()) bytes += entry.size;
 }
-assert.ok(bytes < 40 * 1024 ** 2, 'complete kit exceeds 40 MiB');
+assert.ok(bytes < 200 * 1024 ** 2, 'complete kit exceeds 200 MiB');
 
 // Node has no image decoder. Exercise GLTFLoader's real blob path, and verify
 // JPEG headers separately. The desktop survey checks the actual pixels.

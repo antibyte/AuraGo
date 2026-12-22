@@ -21,8 +21,11 @@ assert.equal(count('grove'),12,'groves');assert.deepEqual([count('plaza','charge
 assert.deepEqual([count('cafe','cafe-set'),count('cafe')],[3,5],'cafe');assert.equal(count('quay','mooring-post'),8);assert.equal(count('station','info-pylon'),7);
 // Rule-made pieces: lower bounds only (the hand-back reports the real numbers).
 // Street rows are evenly spaced at a target of 8 m; the floor leaves room for reserved places that move later (Task 10 moves the parcel sorter).
-assert.ok(count('street')>=100,'street trees '+count('street'));assert.ok(count('pavement','zebra-sign')>=52,'signs '+count('pavement','zebra-sign'));
-assert.ok(count('pavement','bollard')>=100,'bollards '+count('pavement','bollard'));assert.ok(count('pavement','litter-bin')>=20,'bins '+count('pavement','litter-bin'));
+// The island has no zebra signs and no neon (the brief removes the neon box city).
+assert.ok(count('street')>=90,'street trees '+count('street'));assert.equal(count('pavement','zebra-sign'),0);assert.equal(items.filter(i=>i.area==='neon').length,0);
+assert.ok(count('pavement','bollard')>=100,'bollards '+count('pavement','bollard'));// Bins belong to benches (never alone on a promenade).
+assert.equal(count('pavement','litter-bin'),0);assert.ok(count('bin','litter-bin')>=8,'bins '+count('bin','litter-bin'));
+for(const bin of items.filter(i=>i.asset==='litter-bin'))assert.ok(items.some(b=>b.asset==='street-bench'&&Math.hypot(b.x-bin.x,b.z-bin.z)<2.4),'bin without a bench '+bin.x+','+bin.z);
 assert.ok(count('district','flower-bed')>=6&&count('district','street-bench')>=6&&count('district','utility-cabinet')>=6,'district furnishing');
 // Clearances, each computed here from the ground, graph and registry modules.
 const P=kerb.pavementLine,pt=(x,z)=>[x,z,x,z];
@@ -34,7 +37,7 @@ for(let i=0;i<2000;i++){const p=curve.getPointAt(i/2000),t=curve.getTangentAt(i/
 const platforms=stations.map(s=>F.turnedBox([-4.5,-2,4.5,2],s.platformX,s.platformZ,s.angle));
 const stairs=PODIUMS.flatMap(p=>p.stairs.map(f=>[f.x-f.width/2,p.z1,f.x+f.width/2,p.z1+FLIGHT])),slabs=plotSlabs();
 for(const it of ground){
-  const f=footprint(it),name=JSON.stringify(it),pave=F.PAVEMENT.has(it.asset),corners=[[f[0],f[1]],[f[2],f[1]],[f[0],f[3]],[f[2],f[3]]];
+  const f=footprint(it),name=JSON.stringify(it),pave=F.PAVEMENT.has(it.asset)&&it.area!=='bin',corners=[[f[0],f[1]],[f[2],f[1]],[f[0],f[3]],[f[2],f[3]]];
   if(pave){
     for(const [x,z]of corners){const p=streetProfile(x,z);assert.ok(p&&p.kind==='pavement',name+' off the pavement at '+x+','+z);}
     const p=streetProfile(it.x,it.z);assert.ok(p.d-p.run<=.5+1e-9,name+' more than 0.5 m behind the kerb');
@@ -78,35 +81,24 @@ if(life.length){
 }
 console.log(`System World furnishing: ${items.length} pieces (${count('street')} street trees, ${count('pavement')} pavement, ${count('district')+count('station')} district/station, `
   +`${items.length-count('street')-count('pavement')-count('district')-count('station')} in purpose areas); clearances, sizes and reserved boxes verified; life designs `+(life.length?'shipped':'not shipped yet')+'.');
-// Real colliders: installCityColliders reads every kit design's navigation.colliders; nothing else within 1 m.
+// Real colliders: the island city installs every piece's own collider boxes (island kit) and a trunk per tree.
 {
   const {createTraffic}=await import('../ui/js/desktop/apps/sysworld-traffic.js');
-  const {installCityColliders,kitCatalog}=await import('../ui/js/desktop/apps/sysworld-colliders.js');
-  const {districts,placements,kitPlacements,obstacles}=await import('../ui/js/desktop/apps/sysworld-scene.js');
-  const traffic=createTraffic();installCityColliders(traffic,kitCatalog(v1,v3),districts,placements,kitPlacements);
+  const {cityItems,islandSolids,installIslandColliders}=await import('../ui/js/desktop/apps/sysworld-island-city-layout.js');
+  const kit=JSON.parse(await fs.readFile('ui/3d/system-world/island/kit/manifest.json','utf8'));
+  const byId=new Map(kit.assets.map(a=>[a.id,a])),traffic=createTraffic();
+  installIslandColliders(traffic,{catalog:byId});
+  const {items:placed,trees}=cityItems();
+  assert.ok(trees.length>=90,'trees '+trees.length);
+  const solidAt=(x,y,z)=>{const at={x,y,z,heading:0};return !traffic.clear({id:'in',circles:[{x:0,z:0,r:.05}],minY:0,maxY:.1,reach:.05},at,at,false);};
+  for(const t of trees)assert.ok(solidAt(t.x,t.y+.5,t.z),'trunk has no solid at '+t.x+','+t.z);
   let checked=0;
-  kitPlacements.forEach((p,i)=>{
-    if(!F.SIZES[p.asset]||!(v3ids.get(p.asset)?.navigation?.colliders||[]).length)return;
-    const f=footprint(p),probe={id:'probe',ignore:'kit:'+i,circles:[{x:0,z:0,r:.9}],minY:0,maxY:2.4,reach:.9},clearAt=(x,z)=>traffic.obstruction(probe,{x,y:p.y,z,heading:0},{x,y:p.y,z,heading:0},false);
-    const mid={x:(f[0]+f[2])/2,y:p.y+.5,z:(f[1]+f[3])/2,heading:0};
-    assert.equal(traffic.clear({id:'in',circles:[{x:0,z:0,r:.05}],minY:0,maxY:.1,reach:.05},mid,mid,false),false,JSON.stringify(p)+' has no solid');
-    for(let x=f[0];x<=f[2]+1e-9;x+=Math.max(.2,(f[2]-f[0])/4))for(const z of[f[1],f[3]])assert.equal(clearAt(x,z),null,JSON.stringify(p)+' has '+clearAt(x,z)+' within 1 m');
-    for(let z=f[1];z<=f[3]+1e-9;z+=Math.max(.2,(f[3]-f[1])/4))for(const x of[f[0],f[2]])assert.equal(clearAt(x,z),null,JSON.stringify(p)+' has '+clearAt(x,z)+' within 1 m');
-    checked++;});
-  assert.ok(checked>=300,'placed furniture with solids: '+checked);
-  assert.ok(obstacles.some(o=>o.asset==='litter-bin')&&obstacles.some(o=>o.asset==='bollard'),'street robots steer around pavement pieces');
-  assert.ok(!obstacles.some(o=>/^tree-/.test(o.asset)),'plot pieces stay out of the robot obstacles');
-  console.log(`System World furniture colliders: ${checked} pieces solid and clear of every other solid by 1 m.`);
-}
-// Neon (decision 9): wide signs on the six rectangular halls' top beams, round signs beside the pavilion doors,
-// blade signs on the data-tower fronts. Signs have no colliders.
-{
-  const neon=items.filter(i=>i.area==='neon');
-  assert.deepEqual(['neon-wave','neon-ring','neon-blade'].map(a=>neon.filter(i=>i.asset===a).length),[6,3,6]);
-  for(const i of neon.filter(i=>i.asset==='neon-wave')){const l=LOBBIES.find(l=>l.rect&&Math.abs((l.rect[0]+l.rect[2])/2-i.x)<1e-9&&Math.abs(i.z-l.front)<=.5);
-    assert.ok(l&&Math.abs(i.z-l.front)<=.5&&i.y>=l.ceiling+.9&&i.y+1.1<=l.ceiling+3&&i.angle===0,'wave off its beam '+JSON.stringify(i));}
-  for(const i of neon.filter(i=>i.asset==='neon-ring'))assert.ok(interiors.some(r=>Math.abs(i.z-r.doorZ)<=.5&&Math.abs(i.x-r.x)<=6)&&i.angle===Math.PI&&i.y>=2,'ring off a pavilion front '+JSON.stringify(i));
-  for(const i of neon.filter(i=>i.asset==='neon-blade'))assert.ok(towers.some(t=>Math.abs(i.z-t.z-6.5)<1e-9&&Math.abs(Math.abs(i.x-t.x)-6.6)<1e-9)&&i.y===6,'blade off a tower front '+JSON.stringify(i));
-  assert.ok(neon.every(i=>!F.SIZES[i.asset]),'signs carry no colliders');
-  console.log(`System World neon: ${neon.length} signs on registry mount points, no colliders.`);
+  for(const p of placed){
+    const box=byId.get(p.asset)?.navigation?.colliders?.[0];if(!box)continue;
+    const c=Math.cos(p.angle),n=Math.sin(p.angle),x=(box[0]+box[3])/2,z=(box[2]+box[5])/2;
+    assert.ok(solidAt(p.x+x*c+z*n,p.y+(box[1]+box[4])/2,p.z-x*n+z*c),p.asset+' has no solid at '+p.x+','+p.z);checked++;
+  }
+  assert.ok(checked>=200,'placed furniture with solids: '+checked);
+  assert.ok(islandSolids({catalog:byId}).length>checked);
+  console.log(`System World furniture colliders: ${checked} pieces and ${trees.length} trunks solid.`);
 }

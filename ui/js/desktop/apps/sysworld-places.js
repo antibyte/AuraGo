@@ -1,26 +1,10 @@
-import {surfaces,streets} from './sysworld-layout.js';
+import {streets} from './sysworld-layout.js';
 import {pedestrianGraph,carriagewayFree,maxLink,kerb,zebras} from './sysworld-ground.js';
-import {lobbyGraph,lobbyAt,lobbyGround,stepFree} from './sysworld-lobbies.js';
-// Fixed places belong to the city, never to a changing telemetry inventory.
-export const livingPlaces = [
-  {id:'repair-bay',district:'infra',x:-26,z:-62,role:'technician'},
-  {id:'parcel-sorter',district:'missions',x:27.6,z:49.4,role:'courier'},
-  {id:'relay-mast',district:'integrations',x:57.5,z:-23,role:'archivist'},
-  {id:'kinetic-fountain',district:'graph',x:-26,z:47,role:'archivist'},
-  {id:'glass-garden',district:'graph',x:40,z:-68,role:'technician'},
-  {id:'meeting-charge',district:'operations',x:8,z:46,role:'courier'},
-];
-
-// Civic landmarks are authored in Blender and keep their own animated parts.
-// The gateway stands on the pavement so its arch clears the road; the
-// turbine stands on the harbour water below the quay.
-export const landmarkPlaces = [
-  {id:'data-monument',x:0,z:24,y:0,angle:0,clip:'spin'},
-  {id:'neon-gate',x:-18,z:0,y:surfaces.pavement,angle:0,clip:'pulse'},
-  {id:'sky-pod',x:56,z:47,y:0,angle:0,clip:'scan'},
-  {id:'tidal-turbine',x:0,z:96,y:-3.2,angle:Math.PI,clip:'spin'},
-];
-
+import {lobbyGraph,lobbyAt,lobbyGround} from './sysworld-lobbies.js';
+import {walkFree} from './sysworld-island-city-walk.js';
+import {LINES,ARCH} from './sysworld-waterways.js';
+import {livingPlaces,landmarkPlaces} from './sysworld-island-city-places.js';
+export {livingPlaces,landmarkPlaces};
 // carriagewayFree exempts every zebra corridor along a leg; a start on one zebra may therefore only take
 // legs short enough to cross that single street (street band 12 m), never a long diagonal over another crossing.
 const stepOff=2*streets.halfWidth;
@@ -39,14 +23,22 @@ function onZebra(p) {
 export function createWayfinder(traffic, floor, catalog=null) {
   const graph=pedestrianGraph(),lobby=lobbyGraph(catalog),base=graph.nodes.length;
   const points=[...graph.nodes,...lobby.nodes].map(n=>({x:n.x,z:n.z,y:floor(n.x,n.z),heading:0,lobby:n.lobby||null,kind:n.kind,cell:n.kind==='grid'||undefined})),cache=new Map();
+  // The footbridge: its two heads, each tied to the pavement nodes beside the same canal.
+  const bridges=[];
+  for(const line of LINES){
+    const ends=[-1,1].map(side=>{const x=line+side*4.75;points.push({x,z:ARCH.z,y:floor(x,ARCH.z),heading:0,lobby:null,kind:'bridge'});return points.length-1;});
+    bridges.push(ends);
+    for(const end of ends)graph.nodes.forEach((n,i)=>{if(Math.abs(n.x-points[end].x)<.1&&Math.abs(n.z-ARCH.z)<20)bridges.push([end,i]);});
+  }
   let revision=-1,fixed=null;
   function staticLinks(){
     if(fixed)return fixed;
     const length=(a,b)=>Math.hypot(points[a].x-points[b].x,points[a].z-points[b].z);
-    fixed=graph.links.filter(l=>stepFree(points[l.a],points[l.b],floor)).map(l=>({a:l.a,b:l.b,length:l.length}));
-    for(const [a,b]of lobby.links)if(stepFree(points[base+a],points[base+b],floor))fixed.push({a:base+a,b:base+b,length:length(base+a,base+b)});
+    fixed=graph.links.filter(l=>walkFree(points[l.a],points[l.b])).map(l=>({a:l.a,b:l.b,length:l.length}));
+    for(const [a,b]of lobby.links)if(walkFree(points[base+a],points[base+b]))fixed.push({a:base+a,b:base+b,length:length(base+a,base+b)});
+    for(const [a,b]of bridges)if(walkFree(points[a],points[b]))fixed.push({a,b,length:length(a,b)});
     lobby.nodes.forEach((n,k)=>{if(n.kind!=='foot')return;const f=base+k;
-      for(let i=0;i<base;i++){const d=length(f,i);if(d<maxLink&&carriagewayFree(points[f],points[i])&&stepFree(points[f],points[i],floor))fixed.push({a:f,b:i,length:d});}});
+      for(let i=0;i<base;i++){const d=length(f,i);if(d<maxLink&&carriagewayFree(points[f],points[i])&&walkFree(points[f],points[i]))fixed.push({a:f,b:i,length:d});}});
     return fixed;
   }
   // Approach nodes: around every living place a 2 m cell grid (workpoints included, one level, off podiums,
@@ -63,12 +55,12 @@ export function createWayfinder(traffic, floor, catalog=null) {
         cells.set(i+','+j,{c,i,j,links:[],exit:false});
       }
       const join=(u,v)=>{const d=Math.hypot(u.c.x-v.c.x,u.c.z-v.c.z);
-        if(carriagewayFree(u.c,v.c)&&stepFree(u.c,v.c,floor)&&traffic.clear(body,u.c,v.c,false)){u.links.push([v,d]);v.links.push([u,d]);}};
+        if(carriagewayFree(u.c,v.c)&&walkFree(u.c,v.c)&&traffic.clear(body,u.c,v.c,false)){u.links.push([v,d]);v.links.push([u,d]);}};
       for(const u of cells.values())for(const [di,dj]of[[1,0],[0,1],[1,1],[1,-1]]){const v=cells.get((u.i+di)+','+(u.j+dj));if(v)join(u,v);}
       const exits=[];
       for(const u of cells.values())for(const n of street) {
         const d=Math.hypot(u.c.x-nodes[n].x,u.c.z-nodes[n].z);
-        if(d<REACH&&carriagewayFree(u.c,nodes[n])&&stepFree(u.c,nodes[n],floor)&&traffic.clear(body,u.c,nodes[n],false)){u.exit=true;exits.push([u,n,d]);}
+        if(d<REACH&&carriagewayFree(u.c,nodes[n])&&walkFree(u.c,nodes[n])&&traffic.clear(body,u.c,nodes[n],false)){u.exit=true;exits.push([u,n,d]);}
       }
       const kept=new Set(),queue=[...new Set(exits.map(e=>e[0]))];queue.forEach(u=>kept.add(u));
       while(queue.length){const u=queue.pop();for(const [v]of u.links)if(!kept.has(v)){kept.add(v);queue.push(v);}}
@@ -79,7 +71,7 @@ export function createWayfinder(traffic, floor, catalog=null) {
     // Neighbouring places share a path where their grids meet.
     for(const u of placed)for(const v of placed) {
       const d=Math.hypot(u.c.x-v.c.x,u.c.z-v.c.z);
-      if(u.place<v.place&&d<3&&carriagewayFree(u.c,v.c)&&stepFree(u.c,v.c,floor)&&traffic.clear(body,u.c,v.c,false)){edges[u.index].push([v.index,d]);edges[v.index].push([u.index,d]);}
+      if(u.place<v.place&&d<3&&carriagewayFree(u.c,v.c)&&walkFree(u.c,v.c)&&traffic.clear(body,u.c,v.c,false)){edges[u.index].push([v.index,d]);edges[v.index].push([u.index,d]);}
     }
   }
   // Inside nodes that the body cannot reach from any entry of their hall (a pocket between fixtures) lose their links.
@@ -110,12 +102,13 @@ export function createWayfinder(traffic, floor, catalog=null) {
     const link=(u,v,d)=>{for(const [p,q]of[[u,v],[v,u]]){const row=extra.get(p);if(row)row.push([q,d]);else extra.set(p,[[q,d]]);}};
     for(const k of [start,end])for(let i=0;i<k;i++) {
       const a=nodes[k],b=nodes[i],d=Math.hypot(a.x-b.x,a.z-b.z);
-      if(a.lobby!==b.lobby||(b.cell&&d>=(b.lobby?4:10)))continue;
+      // the length rules first: the street and wall rules below sample the whole leg
+      if(a.lobby!==b.lobby||(b.cell&&d>=(b.lobby?4:10))||(d>=maxLink&&i!==start))continue;
       // Only a start standing on a zebra may step off it; every other link stays off carriageways and kerbs.
       // A start standing on a carriageway may leave it; the leg is checked from the start outwards.
       const fromStart=k===start,toStart=i===start;
       const free=toStart?carriagewayFree(b,a,false,true):carriagewayFree(a,b,fromStart&&startOnZebra&&d<stepOff,fromStart);
-      if((d<maxLink||i===start)&&free&&stepFree(a,b,floor)&&traffic.clear(body,a,b,false))link(k,i,d);
+      if(free&&walkFree(a,b)&&traffic.clear(body,a,b,false))link(k,i,d);
     }
     // Dijkstra over a binary heap: the approach cells make the graph a few hundred nodes larger.
     const costs=nodes.map(()=>Infinity),previous=nodes.map(()=>-1),heap=[[0,start]];costs[start]=0;

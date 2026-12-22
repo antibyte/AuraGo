@@ -5,9 +5,9 @@
     const NS = window.SysWorld = window.SysWorld || {};
     // [id, label key, icon, x, z, radius] in city metres; mirrors the scene's districts.
     NS.districts = [
-        ['agent','sysworld.zone.core','chat',0,-12,13], ['infra','sysworld.zone.infra','cpu',-43,-53,18],
-        ['integrations','sysworld.zone.integrations','network',43,-10,14], ['missions','sysworld.zone.missions','calendar',43,36,15],
-        ['memory','sysworld.zone.memory','folder',-43,-10,14], ['graph','sysworld.zone.graph','globe',-43,36,17],
+        ['agent','sysworld.zone.core','chat',0,-12,14], ['infra','sysworld.zone.infra','cpu',-43,-53,13],
+        ['integrations','sysworld.zone.integrations','network',43,-10,14], ['missions','sysworld.zone.missions','calendar',43,36,18],
+        ['memory','sysworld.zone.memory','folder',-43,-10,16], ['graph','sysworld.zone.graph','globe',-43,36,13],
         ['operations','sysworld.city.operations','settings',0,36,6],
     ];
     // Plan geometry mirrored from sysworld-layout.js; scripts/test-system-world-layout.mjs keeps both in step.

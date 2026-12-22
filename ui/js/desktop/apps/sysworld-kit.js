@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { landActive, tessellate } from './sysworld-land-view.js';
+import { landActive, tessellate, markUpright } from './sysworld-land-view.js';
 import { mapPoint } from './sysworld-land.js';
 import { createContactShadows } from './sysworld-kit-contact.js';
 
@@ -19,6 +19,19 @@ const TIERS = {
   ultra: { finest: 0, landmark: [120, 320], prop: 1.6 },
 };
 const CHUNK = 48, FADE = .7, HYSTERESIS = 1.12;
+
+// Object3D.clone leaves out the depth materials: world-space casters would be mapped by the land a second time,
+// and cloth shadows would not move.
+function copyModel(source) {
+  const root = source.clone(true), from = [], to = [];
+  source.traverse(n => from.push(n));
+  root.traverse(n => to.push(n));
+  from.forEach((n, i) => {
+    if (n.customDepthMaterial) to[i].customDepthMaterial = n.customDepthMaterial;
+    if (n.customDistanceMaterial) to[i].customDistanceMaterial = n.customDistanceMaterial;
+  });
+  return root;
+}
 
 function floats(attribute, size = attribute.itemSize) {
   const out = new Float32Array(attribute.count * size);
@@ -141,7 +154,8 @@ export function createKit({ base = '', materials, quality = 'high', load = null 
   // A copy that shares geometry and materials.
   async function loadModel(id, level = 0, { world = false } = {}) {
     const source = await template(id, level, world);
-    const root = source.root.clone(true);
+    if (!world && gltfAnimated(source)) markUpright(source.root);
+    const root = copyModel(source.root);
     // residents and the tram carry their shadow with them
     const shadow = gltfAnimated(source) && contact.decal(id, source.root, world);
     if (shadow) {
@@ -199,6 +213,8 @@ export function createKit({ base = '', materials, quality = 'high', load = null 
       pending[level] = true;
       const source = await template(id, level, world);
       if (gone || disposed) return;
+      // buildings and furniture stand on the ground of their own anchor, or walls and ramps would shear them
+      if (!world) markUpright(source.root);
       source.root.updateMatrixWorld(true);
       const meshes = [];
       source.root.traverse(n => {
@@ -309,6 +325,7 @@ export function createKit({ base = '', materials, quality = 'high', load = null 
       pending[level] = true;
       const source = await template(id, level, world);
       if (gone || disposed) return;
+      if (!world) markUpright(source.root);
       views[level] = source;
     }
     const loaded = ready.then(() => {
@@ -318,7 +335,7 @@ export function createKit({ base = '', materials, quality = 'high', load = null 
     }).then(() => { if (!current && !gone) show(2, false); });
 
     function show(level, fade) {
-      const root = views[level].root.clone(true);
+      const root = copyModel(views[level].root);
       slot = 1 - slot;
       const own = fades[slot];
       root.traverse(n => {
@@ -348,6 +365,7 @@ export function createKit({ base = '', materials, quality = 'high', load = null 
         await loaded;
         pending[level] = !!views[level];
         if (!views[level]) views[level] = await template(id, level, world);
+        if (!world) markUpright(views[level].root);
         if (previous) { group.remove(previous); previous = null; t = 1; }
         show(level, false);
       },

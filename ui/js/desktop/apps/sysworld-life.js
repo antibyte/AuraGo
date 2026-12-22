@@ -1,20 +1,18 @@
-import {LAND_MV} from './sysworld-land.js';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createNavigator } from './sysworld-navigation.js';
 import {bodyShape} from './sysworld-traffic.js';
 import {groundHeight} from './sysworld-exploration.js';
 
-// Five decorative city residents. Their routes are streets, not claimed data flows.
-// Block loops run as right-turn circuits, so the right-hand lane hugs each block's own kerb and
-// residents turning at a shared crossing never sweep through its centre.
+// Five robots who walk the long streets. Their routes are streets, not claimed data flows. The inner north-south
+// streets are canals now, so the circuits run along the outer streets and cross the water on the bridges.
 export const routes = [
-  [[-67,-77],[-18,-77],[-18,-32],[-67,-32]],
-  [[-18,-77],[18,-77],[18,-32],[-18,-32]],
-  [[18,-77],[67,-77],[67,-32],[18,-32]],
-  [[18,13],[18,-32],[67,-32],[67,13]],
-  [[-67,-77],[-18,-77],[-18,-32],[-67,-32]],
+  [[-67,-77],[67,-77],[67,-32],[-67,-32]],
+  [[-67,-32],[67,-32],[67,13],[-67,13]],
+  [[-67,13],[67,13],[67,59],[-67,59]],
+  [[-67,-77],[67,-77],[67,13],[-67,13]],
+  [[-67,-32],[67,-32],[67,59],[-67,59]],
 ];
+const ROLES=['courier','technician','archivist'];
 export function createCityLife(scene, districts, options) {
   let disposed=false, time=0, robotsLoaded=false, robotError=false, latestEvent=0, canAnimate=false;
   const group=new THREE.Group();group.name='city-life';scene.add(group);
@@ -23,8 +21,10 @@ export function createCityLife(scene, districts, options) {
   const navigator=createNavigator({routes,obstacles:options.obstacles||[],blocked:(a,x,z)=>{
     const body=bodies[a.route],point=body?{...body,x,z}:null;return body?!traffic.clear(body,point,point):false;
   }});
-  const geometry=new Set(), materials=new Set(), textures=new Set(), signalMaterials=[];
-  const abort=new AbortController(), residents=[], signals=[];
+  const geometry=new Set(), materials=new Set(), signalMaterials=[];
+  const residents=[], signals=[];
+  const residentShape=model=>{const box=new THREE.Box3().setFromObject(model),half=Math.min(.35,(box.max.x-box.min.x)/2);
+    const shape=bodyShape({min:[-half,box.min.y,-half],max:[half,box.max.y,half]});shape.circles=[{x:0,z:0,r:shape.reach}];return shape;};
   const ownGeometry=g=>(geometry.add(g),g), ownMaterial=m=>(materials.add(m),m);
   const ringGeometry=ownGeometry(new THREE.TorusGeometry(1,.013,5,64));
   for(const d of districts) {
@@ -89,72 +89,34 @@ export function createCityLife(scene, districts, options) {
       }
     }
   }
-  // Soft ground light replaces five moving shadow maps/point lights.
-  const glowGeometry=ownGeometry(new THREE.PlaneGeometry(7,7));
-  const glowMaterial=ownMaterial(new THREE.ShaderMaterial({
-    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-    uniforms:{color:{value:new THREE.Color(0x53d9f4)}},
-    vertexShader:LAND_MV+'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*landMv(vec4(position,1.0));}',
-    fragmentShader:'varying vec2 vUv;uniform vec3 color;void main(){float r=length(vUv-.5)*2.;float a=exp(-r*r*5.)*.23*(1.-smoothstep(.65,1.,r));gl_FragColor=vec4(color,a);}',
-  }));
-  const jetGeometry=ownGeometry(new THREE.ConeGeometry(.42,1.3,12,1,true));
-  const jetMaterial=ownMaterial(new THREE.MeshBasicMaterial({color:0x92eeff,transparent:true,opacity:.22,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending}));
   routes.forEach((corners,i)=>{
-    const root=new THREE.Group();root.name='city-white-robot-'+(i+1);
-    const body=new THREE.Group();root.add(body);group.add(root);
-    const glow=new THREE.Mesh(glowGeometry,glowMaterial);glow.rotation.x=-Math.PI/2;glow.position.y=.08;group.add(glow);
-    const jet=new THREE.Mesh(jetGeometry,jetMaterial);jet.rotation.z=Math.PI;jet.position.y=-.45;root.add(jet);
-    root.visible=false;glow.visible=false;
-    residents.push({shadow:options.shadows?.claim()||null,root,body,glow,jet,agent:navigator.agents[i],lastX:0,lastZ:0,phase:0,gait:0});
+    const root=new THREE.Group();root.name='city-robot-'+(i+1);group.add(root);
+    root.visible=false;
+    residents.push({shadow:options.shadows?.claim()||null,root,agent:navigator.agents[i],lastX:0,lastZ:0,gait:0,mixer:null,clip:null});
   });
-  function releaseModel(model) {
-    model.traverse(n=>{
-      if(!n.isMesh)return;geometry.add(n.geometry);
-      for(const m of Array.isArray(n.material)?n.material:[n.material]) {
-        materials.add(m);for(const value of Object.values(m))if(value?.isTexture)textures.add(value);
-      }
-    });
-  }
-  function freeAssets() {
-    geometry.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
-    const images=new Set();textures.forEach(t=>{if(t.image)images.add(t.image);t.dispose();});
-    images.forEach(i=>i.close?.());geometry.clear();materials.clear();textures.clear();
-  }
-  async function loadRobot() {
-    const timeout=setTimeout(()=>abort.abort(),15000);
+  async function loadRobots() {
     try {
-      const response=await fetch(options.robotURL,{signal:abort.signal});if(!response.ok)throw Error('Robot unavailable');
-      const bytes=await response.arrayBuffer();if(disposed)return;
-      const {scene:model}=await new GLTFLoader().parseAsync(bytes,'');
-      releaseModel(model);
-      if(disposed){freeAssets();return;}
-      const box=new THREE.Box3().setFromObject(model), size=box.getSize(new THREE.Vector3());
-      const extent=Math.max(size.x,size.y,size.z);if(!Number.isFinite(extent)||extent<=0)throw Error('Invalid robot bounds');
-      model.scale.setScalar(6/extent);model.updateMatrixWorld(true);box.setFromObject(model);
-      const center=box.getCenter(new THREE.Vector3());model.position.set(-center.x,-box.min.y,-center.z);
-      // The exported face points along +X; route headings use local +Z.
-      model.rotation.y=-Math.PI/2;
-      model.updateMatrixWorld(true);box.setFromObject(model);
-      box.expandByScalar(.4);const shape=bodyShape({min:box.min.toArray(),max:box.max.toArray()});
-      model.traverse(n=>{if(n.isMesh){n.castShadow=false;n.receiveShadow=true;}});
-      residents.forEach((r,i)=>{
-        r.body.add(model.clone(true));r.root.visible=true;r.glow.visible=true;
+      await options.island.ready;
+      for(const [i,r] of residents.entries()) {
+        const model=await options.island.model('robot-'+ROLES[i%3],1);if(disposed)return;
+        r.root.add(model.root);r.root.visible=true;
+        r.mixer=new THREE.AnimationMixer(model.root);
+        r.walk=r.mixer.clipAction(model.animations.find(c=>c.name==='walk'));r.idle=r.mixer.clipAction(model.animations.find(c=>c.name==='idle'));
+        r.walk.play();r.idle.play();
         if(traffic){
-          const a=r.agent;let body=null;
-          for(let tries=0;tries<600&&!body;tries++){body=traffic.register('patrol-'+i,shape,{x:a.x,y:1.6,z:a.z,heading:a.heading},1);if(!body)navigator.seek(a,a.s+1);}
+          const a=r.agent,shape=residentShape(model.root);let body=null;
+          for(let tries=0;tries<600&&!body;tries++){body=traffic.register('patrol-'+i,shape,{x:a.x,y:groundHeight(a.x,a.z),z:a.z,heading:a.heading},1);if(!body)navigator.seek(a,a.s+1);}
           if(body){bodies[i]=body;options.society?.patrol(body.id,body,r.root,(held,position)=>{
             a.held=held;
-            // A traffic body that was moved to a free spot (a patrol boxed in beside a tram) must not snap the robot there:
-            // it travels over about a second, rising a little on the way. The shown robot starts from where it was seen.
+            // A traffic body that was moved to a free spot (a patrol boxed in beside a tram) must not snap the robot there.
             if(position&&r.placed&&Math.hypot(r.root.position.x-position.x,r.root.position.z-position.z)>1.5)r.glide={t:0,x:r.root.position.x,z:r.root.position.z};
             if(position)navigator.adopt(a,position);
           });}
-          else{r.root.visible=false;r.glow.visible=false;a.held=true;}
+          else{r.root.visible=false;a.held=true;}
         }
-      });
+      }
       robotsLoaded=true;update(0,false);
-    } catch(error) {if(!disposed){robotError=true;options.onError?.(error);}}
-    finally {clearTimeout(timeout);}
+    } catch(error) {if(!disposed){robotError=true;options.onError?.(error);if(!options.onError)console.error(error);}}
   }
   function attachLandmarks(landmarks) {
     signalMaterials.forEach(m=>{m.dispose();materials.delete(m);});signalMaterials.length=0;
@@ -188,38 +150,29 @@ export function createCityLife(scene, districts, options) {
     for(const [i,r]of residents.entries()) {
       const a=r.agent, moving=Math.hypot(a.vx,a.vz);
       const position=(!animated||a.held)&&bodies[i]?bodies[i]:a;
-      // The walk bob belongs to the distance a robot covers. A robot that only rolls
-      // the last centimetres must not swing, and a resident that stands still must
-      // not sway as if it walked: the walk belongs to the movement, the rest gets a
-      // quiet hover. The phase follows the covered distance, so the bob cannot jump
-      // when a robot brakes, and the amplitude is damped over the next frames.
+      // The walk clip belongs to the distance a robot covers; one that stands, stands.
       const distance=Math.hypot(position.x-r.lastX,position.z-r.lastZ);
       const moved=distance>.5?0:distance;
       r.lastX=position.x;r.lastZ=position.z;
-      r.phase+=moved*1.4;
       r.gait=THREE.MathUtils.damp(r.gait,Math.min(1,moved/Math.max(step,1e-4)/1.2),6,step);
-      const gait=r.gait,rest=1-gait;
-      let shownX=position.x,shownZ=position.z,rise=0;
+      if(r.mixer&&step>0){
+        r.walk.setEffectiveWeight(r.gait);r.idle.setEffectiveWeight(1-r.gait);
+        r.walk.timeScale=Math.max(.4,moved/step/1.65);r.mixer.update(step);
+      }
+      let shownX=position.x,shownZ=position.z;
       if(r.glide){
         // Ease the shown robot from its old place to the body (smoothstep), with a short rise in the middle.
         r.glide.t+=step/1;const k=Math.min(1,r.glide.t),e=k*k*(3-2*k);
-        shownX=r.glide.x+(position.x-r.glide.x)*e;shownZ=r.glide.z+(position.z-r.glide.z)*e;rise=Math.sin(Math.PI*k)*1.2;
+        shownX=r.glide.x+(position.x-r.glide.x)*e;shownZ=r.glide.z+(position.z-r.glide.z)*e;
         if(k>=1)r.glide=null;
       }
       r.placed=true;
-      r.root.position.set(shownX,1.6+rise+Math.sin(r.phase)*.14*gait+Math.sin(time*.7+i*2.1)*.03*rest,shownZ);
+      const floor=groundHeight(shownX,shownZ);
+      r.root.position.set(shownX,floor,shownZ);
       r.root.rotation.y=position.heading;
-      // Lean into lateral moves and turns; a stopped or turning robot stays level.
-      const lateral=(a.vx*a.rx+a.vz*a.rz)/Math.max(1,moving);
-      r.body.rotation.z=Math.sin(time*.85+i)*.035*gait-lateral*.08;
-      r.body.rotation.x=-.035+Math.sin(time*1.1+i)*.018*gait-Math.min(.09,moving*.015);
-      r.glow.position.x=shownX;r.glow.position.z=shownZ;
-      r.jet.scale.y=1+Math.sin(time*4+i)*.12+moving*.04;
-      // Ground light and contact shadow lie on the actual street surface under the robot.
-      const floor=groundHeight(r.glow.position.x,r.glow.position.z);r.glow.position.y=floor+.08;
-      if(r.shadow){if(r.root.visible)r.shadow.set(r.glow.position.x,floor,r.glow.position.z,1.1,.3);else r.shadow.hide();}
+      if(r.shadow){if(r.root.visible)r.shadow.set(shownX,floor,shownZ,.62,.5);else r.shadow.hide();}
       if(animated&&bodies[i]&&!a.held){
-        const b=bodies[i],next={x:a.x,y:1.6,z:a.z,heading:a.heading};
+        const b=bodies[i],next={x:a.x,y:groundHeight(a.x,a.z),z:a.z,heading:a.heading};
         if(r.escape&&time<r.escape.until){next.x=b.x+r.escape.x*step*1.8;next.z=b.z+r.escape.z*step*1.8;next.heading=b.heading;}
         else r.escape=null;
         if(!traffic.clear(b,b,next,false)&&traffic.clear(b,b,{...next,heading:b.heading},false))next.heading=b.heading;
@@ -237,7 +190,7 @@ export function createCityLife(scene, districts, options) {
         if(!accepted){const blocked=(a.trafficWait||0)+step;Object.assign(a,before[i]);a.speed=0;a.vx=a.vz=0;a.trafficWait=blocked;
           if(blocked>2.5){if(a.state!=='turn'){a.dir=-a.dir;a.lane=-a.lane;a.laneTarget=2.2;a.state='turn';a.turns++;}else a.state='cruise';a.trafficWait=0;}}
         else{a.trafficWait=0;a.heading=b.heading;}
-        if(!r.glide){r.root.position.x=b.x;r.root.position.z=b.z;r.glow.position.x=b.x;r.glow.position.z=b.z;}r.root.rotation.y=b.heading;
+        if(!r.glide)r.root.position.set(b.x,b.y,b.z);r.root.rotation.y=b.heading;
         });
       }
     }
@@ -253,12 +206,12 @@ export function createCityLife(scene, districts, options) {
     }
   }
   function dispose() {
-    if(disposed)return;disposed=true;abort.abort();options.signal?.removeEventListener('abort',dispose);
-    group.removeFromParent();freeAssets();residents.length=0;signalMaterials.length=0;
+    if(disposed)return;disposed=true;options.signal?.removeEventListener('abort',dispose);
+    group.removeFromParent();geometry.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());residents.length=0;signalMaterials.length=0;
     bodies.forEach(b=>traffic.remove(b.id));
   }
   options.signal?.addEventListener('abort',dispose,{once:true});
-  if(options.signal?.aborted)dispose();else void loadRobot();
+  if(options.signal?.aborted)dispose();else if(options.island)void loadRobots();
   return {update,setData,attachLandmarks,dispose,
     stats:()=>({robots:robotsLoaded?residents.filter(r=>r.root.visible).length:0,robotError,time,navigation:{...navigator.stats(),gaits:residents.map(r=>+(r.gait||0).toFixed(2)),held:residents.map(r=>!!r.agent.held),enabled:residents.map(r=>!!bodies[residents.indexOf(r)]?.enabled)},
       positions:residents.map(r=>r.root.position.toArray()),

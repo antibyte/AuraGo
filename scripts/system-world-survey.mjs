@@ -20,8 +20,8 @@
  *
  * How it works: a DEBUG bundle of sysworld-scene.js is built in memory with esbuild. An onLoad plugin
  * patches the source text (every patch asserted to match exactly once; nothing under ui/ is modified):
- *   - sysworld-scene.js: exposes globalThis.__sw = {THREE, camera, controls, scene, renderer, composer,
- *     experience, traffic, weather, atmosphere, surfaces, windows, sun, bloom, drones, lobbies, staticCity, nearHeight, harbour, gulls, sealife, particles, furniture(), cancelFlight(), mode()}
+ *   - sysworld-scene.js: exposes globalThis.__sw = {THREE, camera, controls, scene, renderer, nature,
+ *     experience, traffic, surfaces, windows, drones, lobbies, staticCity, nearHeight, harbour, gulls, sealife, particles, furniture(), cancelFlight(), mode()}
  *   - sysworld-society.js: adds `actors` to the society object, so residents are reached through
  *     __sw.experience.society.actors (each has .id "resident-N", .body {x,y,z,heading,enabled}, .node).
  * ui/ is served as the web root; the harness page drives the city with its own animation loop.
@@ -58,7 +58,7 @@
  *                  is left as eval set it.
  *   freeze         true: the city's update stops (no resident, tram or weather motion) before the toggles apply and the pictures are taken.
  *   toggles        array of switches applied while frozen and undone after the scene: "bloom-off", "env-off", "window-env-off",
- *                  "windows-dark", "surface-day", "lamps-off", "emissive-all-off", "emissive-off:<material name>", "light-off:<index>"
+ *                  "windows-dark", "surface-day", "emissive-all-off", "emissive-off:<material name>", "light-off:<index>"
  *                  (index = order in the light inventory).
  *   building       district id; the picture's glare rectangle is that building's screen box (whole frame if a corner is behind the camera).
  *   glare          {rect:[x0,y0,x1,y1]} fractions of the frame to measure blown-out (clipped) pixels in; overrides building's rectangle.
@@ -125,9 +125,8 @@ function replaceOnce(text, find, replacement, label) {
   return parts[0] + replacement + parts[1];
 }
 
-const EXPOSE = 'globalThis.__sw = { THREE, camera, viewCamera: view, rig, mapPoint, unmapPoint, terrain, landRaycast, pickables: () => objects, controls, scene, renderer, composer, experience, traffic, weather, atmosphere, surfaces, windows, sun, bloom, drones, '
-  + 'model, catalogV3: () => catalog3, lobbies: lobbyRender, '
-  + 'staticCity, nearHeight: NEAR_HEIGHT, harbour, gulls, sealife, particles, furniture: () => furnitureSets, companion: () => companion, '
+const EXPOSE = 'globalThis.__sw = { THREE, camera, viewCamera: view, rig, mapPoint, unmapPoint, controls, scene, renderer, nature, experience, traffic, drones, '
+  + 'model, catalogV3: () => catalog3, lobbies: lobbyRender, island: () => city, harbour, gulls, sealife, companion: () => companion, '
   + 'cancelFlight: () => { flight = null; }, mode: () => mode };\n  ';
 
 async function buildBundle(withoutFurniture) {
@@ -142,7 +141,6 @@ async function buildBundle(withoutFurniture) {
         if (!isScene && !isSociety) return null;
         let text = (await fs.readFile(args.path, 'utf8')).replace(/\r\n/g, '\n');
         if (isScene) {
-          if (withoutFurniture) text = replaceOnce(text, '...furnishing().map(', '...furnishing().filter(() => false).map(', 'drop the furnishing pieces from kitPlacements');
           text = replaceOnce(text, '  return {\n    districts, canvas, update, focus(id)', '  ' + EXPOSE + 'return {\n    districts, canvas, update, focus(id)', 'expose internals before createCity return');
           text += "\nexport { SOLE as surveySole } from './sysworld-footing.js';\nexport { groundHeight as surveyGroundHeight } from './sysworld-exploration.js';\nexport { gullPose as surveyGullPose } from './sysworld-gulls.js';\n";
         } else {
@@ -156,7 +154,8 @@ async function buildBundle(withoutFurniture) {
   if (pkg.version !== '0.187.0') throw Error('System World requires Three.js 0.187.0, found ' + pkg.version);
   const result = await build({ entryPoints: [sceneFile], bundle: true, format: 'esm', target: 'es2022', minify: false, write: false,
     absWorkingDir: root, plugins: [plugin], logLevel: 'warning', outdir: path.join(root, '.survey-unused') });
-  return Buffer.from(result.outputFiles.find(f => f.path.endsWith('.js')).contents);
+  const worker = await build({ entryPoints: [path.join(uiRoot, 'js/desktop/apps/sysworld-nature-worker.js')], bundle: true, format: 'iife', target: 'es2022', write: false, absWorkingDir: root, logLevel: 'warning' });
+  return { scene: Buffer.from(result.outputFiles.find(f => f.path.endsWith('.js')).contents), worker: Buffer.from(worker.outputFiles[0].contents) };
 }
 
 // ---------- harness page ----------
@@ -199,15 +198,9 @@ async function main() {
   city.setData([], []); city.setWorld(undefined, false); city.setMode('orbit'); sw.cancelFlight();
   // Own animation loop, like the app's tick().
   // Near furniture follows the SURVEY camera's height, like the scene's own rule (camera.y > NEAR_HEIGHT hides it).
+  // The island city shows and hides its small pieces by the rendered camera itself.
   let nearApplied = null, surveying = false;
-  const syncNear = () => {
-    const far = sw.camera.position.y > sw.nearHeight;
-    // Always walk the near meshes: the scene's own rule may have flipped them back since the last call.
-    let changed = far !== nearApplied;
-    nearApplied = far;
-    sw.staticCity.traverse(n => { if (n.userData && n.userData.near && n.visible === far) { n.visible = !far; changed = true; } });
-    if (changed) sw.renderer.shadowMap.needsUpdate = true;
-  };
+  const syncNear = () => {};
   let last = 0, elapsed = 0;
   const tick = time => { const dt = last ? Math.min(0.2, (time - last) / 1000) : 1 / 60; last = time; elapsed += dt; if (!timingLoop && !frozen) { city.update(dt, elapsed); if (surveying) syncNear(); }
     tickCount++; requestAnimationFrame(tick); };
@@ -221,6 +214,11 @@ async function main() {
     if (performance.now() - loadStart > 90000) { addError('load', 'loading did not settle within 90 s'); break; }
     const now = signature();
     if (now !== sig) { sig = now; since = performance.now(); }
+  }
+  // The gardens and the running water arrive after the first picture; wait for them.
+  while (!city.stats().nature?.plants) {
+    if (performance.now() - loadStart > 150000) { addError('load', 'the gardens did not arrive within 150 s'); break; }
+    await sleep(250);
   }
   const loadMs = Math.round(performance.now() - loadStart);
   log('city loaded in ' + loadMs + ' ms, signature ' + sig);
@@ -288,7 +286,7 @@ async function main() {
   // space under a tree) or overlapping a traffic solid at eye height.
   function cameraCheck() {
     const p = sw.camera.position, m = new T.Matrix4(), local = new T.Vector3(), inside = [], insideAt = [];
-    sw.staticCity.traverse(n => {
+    sw.island().group.traverse(n => {
       if (!n.isInstancedMesh || !n.visible || !n.count) return;
       const g = n.geometry; if (!g.boundingBox) g.computeBoundingBox();
       const b = g.boundingBox, sx = (b.max.x - b.min.x) * .15, sz = (b.max.z - b.min.z) * .15, y0 = b.min.y + .3 * (b.max.y - b.min.y);
@@ -318,31 +316,30 @@ async function main() {
         const e = emissive.get(m.name) || { name: m.name, value: 0, meshes: 0 }; e.value = Math.max(e.value, round(value, 3)); e.meshes++; emissive.set(m.name, e);
       }
     });
-    return { lights: lightRows, emissive: [...emissive.values()].sort((a, b) => b.value - a.value), bloomThreshold: round(sw.bloom.threshold, 3), environment: round(sw.scene.environmentIntensity, 3) };
+    return { lights: lightRows, emissive: [...emissive.values()].sort((a, b) => b.value - a.value), environment: round(sw.scene.environmentIntensity, 3) };
   }
   // Toggles switch one suspect off while the city is frozen; each returns its undo.
   function applyToggle(spec) {
     const parts = spec.split(':'), kind = parts[0], arg = parts[1];
-    if (kind === 'bloom-off') { const o = sw.bloom.enabled; sw.bloom.enabled = false; return () => { sw.bloom.enabled = o; }; }
+    if (kind === 'bloom-off') { const o = sw.nature.post.options, was = o.bloom; o.bloom = false; return () => { o.bloom = was; }; }
     if (kind === 'env-off') { const o = sw.scene.environmentIntensity; sw.scene.environmentIntensity = 0; return () => { sw.scene.environmentIntensity = o; }; }
-    if (kind === 'window-env-off') { const m = sw.windows.material, o = m.envMapIntensity; m.envMapIntensity = 0; return () => { m.envMapIntensity = o; }; }
-    if (kind === 'windows-dark') { const v = sw.windows.uniforms.winState.value, o = v.clone(); v.set(0, o.y, 0, o.w); return () => { v.copy(o); }; }
-    if (kind === 'surface-day') { sw.surfaces.setLighting(1, 0, 0); return () => { const m = sw.weather.mood(); sw.surfaces.setLighting(m.day, m.evening, m.weather === 'clear' ? 0 : 1, sw.scene.fog.color); }; }
-    if (kind === 'lamps-off') { const hits = []; sw.scene.getObjectByName('city-atmosphere').children.forEach(n => { if (n.name === 'lamp-pools' || (n.isInstancedMesh && n.geometry.type === 'ConeGeometry')) { hits.push([n, n.visible]); n.visible = false; } }); return () => hits.forEach(h => { h[0].visible = h[1]; }); }
     if (kind === 'emissive-all-off' || kind === 'emissive-off') { const hits = materialsOf().filter(m => m.emissive && (kind === 'emissive-all-off' || m.name === arg)).map(m => [m, m.emissiveIntensity]); hits.forEach(h => { h[0].emissiveIntensity = 0; }); return () => hits.forEach(h => { h[0].emissiveIntensity = h[1]; }); }
     if (kind === 'light-off') { const l = lights()[Number(arg)]; if (!l) throw Error('no light ' + arg); const o = l.intensity; l.intensity = 0; return () => { l.intensity = o; }; }
     throw Error('unknown toggle ' + spec);
   }
-  // Mask picture: named materials as flat colours, everything else black, no fog, sky, points or tone mapping.
+  // Mask picture: named materials as flat colours, everything else black, no sky, sea or points.
   async function captureMask(name, masks) {
     const saved = [], basics = new Map(Object.keys(masks).map(k => [k, new T.MeshBasicMaterial({ color: new T.Color(masks[k]), toneMapped: false })]));
     const black = new T.MeshBasicMaterial({ color: 0x000000, toneMapped: false }), swap = m => basics.get(m && m.name) || black;
+    const skipped = [sw.nature.sky.mesh, sw.nature.sea.mesh];
+    for (const n of skipped) { saved.push([n, 'visible', n.visible]); n.visible = false; }
     sw.scene.traverse(n => {
+      if (skipped.includes(n)) return;
       if (n.isMesh) { saved.push([n, 'material', n.material]); n.material = Array.isArray(n.material) ? n.material.map(swap) : swap(n.material); }
       else if ((n.isPoints || n.isLine || n.isSprite) && n.visible) { saved.push([n, 'visible', true]); n.visible = false; }
     });
-    const fog = sw.scene.fog, background = sw.scene.background, tone = sw.renderer.toneMapping;
-    sw.scene.fog = null; sw.scene.background = new T.Color(0); sw.renderer.toneMapping = T.NoToneMapping;
+    const background = sw.scene.background;
+    sw.scene.background = new T.Color(0);
     let blob = null;
     const wasFrozen = frozen;
     frozen = true; // the page loop must not run city.update while the override materials are on (it reads uniforms of its own materials)
@@ -352,7 +349,7 @@ async function main() {
     } finally {
       frozen = wasFrozen;
       for (const s of saved) s[0][s[1]] = s[2];
-      sw.scene.fog = fog; sw.scene.background = background; sw.renderer.toneMapping = tone;
+      sw.scene.background = background;
       basics.forEach(m => m.dispose()); black.dispose();
     }
     if (!blob) throw Error('mask capture returned no image');
@@ -371,14 +368,11 @@ async function main() {
   // One picture: flush a pending shadow pass first (so triangles counts the view only), then PNG, camera check, extras.
   async function captureFrame(scene, name, wanted) {
     wanted = applyCamera(scene) || wanted;
-    const sets = sw.furniture && sw.furniture(); if (sets && !scene.sequenceOf) sets.sync(sw.camera.position, Infinity, true);
     syncNear();
-    const flushed = sw.renderer.shadowMap.needsUpdate;
-    if (flushed) sw.composer.render();
     sw.renderer.info.reset();
     const pending = city.capture();
     const stats = sub(city.stats());
-    stats.viewTriangles = stats.triangles; stats.shadowFlushed = flushed;
+    stats.viewTriangles = stats.triangles;
     const actual = sw.viewCamera.position.toArray().map(v => round(v));
     const blob = await pending;
     if (!blob) throw Error('capture returned no image');
@@ -422,7 +416,7 @@ async function main() {
     if (scene.hideNames) sw.scene.traverse(n => { if (n.name && scene.hideNames.some(h => n.name.indexOf(h) === 0)) hideList.push([n, n.visible]); });
     // followGull N: the target is the world position of flock gull N, read from the module's own gullPose at the sea clock, before every picture.
     const pose = { x: 0, y: 0, z: 0, heading: 0, bank: 0, flap: 0 };
-    const aimGull = () => { if (scene.followGull === undefined) return; module.surveyGullPose(scene.followGull, sw.atmosphere.seaTime(), sw.harbour.barge(), pose); sw.controls.target.set(pose.x, pose.y + 3.2, pose.z + (scene.followGull % 2 === 0 ? 8 : 0)); sw.controls.update(); };
+    const aimGull = () => { if (scene.followGull === undefined) return; module.surveyGullPose(scene.followGull, sw.nature.time, sw.harbour.barge(), pose); sw.controls.target.set(pose.x, pose.y + 3.2, pose.z + (scene.followGull % 2 === 0 ? 8 : 0)); sw.controls.update(); };
     if (street) { city.setMode('street'); sw.cancelFlight(); }
     const place = k => {
       if (!path) return;
@@ -492,7 +486,7 @@ async function main() {
     } catch (e) { addError('scene ' + scene.name, e && e.stack || e); }
     finally { for (const undo of restore.reverse()) { try { undo(); } catch (_) {} } frozen = false; }
   }
-  const info = { tier: config.tier, withoutFurniture: !!config.withoutFurniture, canvas: [sw.renderer.domElement.width, sw.renderer.domElement.height], loadMs, renderer: city.stats().renderer };
+  const info = { nature: city.stats().nature, tier: config.tier, withoutFurniture: !!config.withoutFurniture, canvas: [sw.renderer.domElement.width, sw.renderer.domElement.height], loadMs, renderer: city.stats().renderer };
   await post('/__survey/report', JSON.stringify({ info, shots, errors }), 'application/json');
 }
 main().catch(e => addError('main', e && e.stack || e)).finally(async () => {
@@ -568,7 +562,7 @@ async function main() {
   await fs.mkdir(outDir, { recursive: true });
 
   console.log('building debug bundle ...');
-  const bundle = await buildBundle(opts.withoutFurniture);
+  const bundles = await buildBundle(opts.withoutFurniture);
   const config = Buffer.from(JSON.stringify({ tier: opts.tier, scenes, timing: opts.timing, withoutFurniture: opts.withoutFurniture }));
 
   const notFound = new Set();
@@ -601,7 +595,8 @@ async function main() {
       }
       if (url.pathname === '/__survey/index.html') return send(200, MIME['.html'], PAGE_HTML);
       if (url.pathname === '/__survey/page.js') return send(200, MIME['.js'], PAGE_JS);
-      if (url.pathname === '/__survey/bundle.js') return send(200, MIME['.js'], bundle);
+      if (url.pathname === '/__survey/bundle.js') return send(200, MIME['.js'], bundles.scene);
+      if (url.pathname === '/js/vendor/system-world/nature-worker.js') return send(200, MIME['.js'], bundles.worker);
       if (url.pathname === '/__survey/config.json') return send(200, MIME['.json'], config);
       const rel = decodeURIComponent(url.pathname).replace(/^\/+/, '');
       const file = path.resolve(uiRoot, rel);

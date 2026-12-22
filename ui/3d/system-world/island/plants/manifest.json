@@ -291,12 +291,17 @@
   "monstera.glb": {
    "triangles": [
     [
-     294,
-     126,
-     28
+     260,
+     156,
+     52
+    ],
+    [
+     220,
+     132,
+     44
     ]
    ],
-   "bytes": 17488,
+   "bytes": 38936,
    "pictures": [
     "p_monsteraleaf"
    ]
@@ -540,5 +545,5 @@
  },
  "generated": "2026-12-22",
  "tool": "plant_atlas.py (pictures: Codex image generation, tex/prompts) and plants.py (Blender 5.2 Python)",
- "totalBytes": 16218625
+ "totalBytes": 16240073
 }

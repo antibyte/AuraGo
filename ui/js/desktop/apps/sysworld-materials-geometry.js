@@ -59,6 +59,12 @@ export function prepare(geometry, name) {
     const piece = list[of[i]], wide = piece.u1 - piece.u0, long = piece.v1 - piece.v0;
     info[i * 4] = Math.max(0, wide);
     info[i * 4 + 1] = Math.max(0, long);
+    // a tall aqua piece is a vessel of liquid: z = height inside it, w marks it
+    const tall = piece.box.max.y - piece.box.min.y;
+    if (name === 'aqua' && tall > 1) {
+      info[i * 4 + 2] = (p.getY(i) - piece.box.min.y) / tall;
+      info[i * 4 + 3] = 1;
+    }
     if (!cloth || !uv) continue;
     const h = piece.box.max.y - piece.box.min.y, span = Math.max(piece.box.max.x - piece.box.min.x, piece.box.max.z - piece.box.min.z);
     const nu = (uv.getX(i) - piece.u0) / (wide || 1), nv = (uv.getY(i) - piece.v0) / (long || 1);

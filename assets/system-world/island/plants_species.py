@@ -123,20 +123,24 @@ def fern(seed):
     return p
 
 
-def monstera(seed):
+def monstera(seed, n=13, lean=0.0):
+    """Every blade hangs at the end of its own arching stalk: the young ones upright in the middle, the old ones low and wide."""
     p = Plant(seed, 1.3, 'ground')
-    p.shade = .5
-    for i in range(14):
-        age = (i + p.r()) / 14
-        az = i * GOLD
-        h = 1.15 - .8 * age + p.r(-.1, .1)
-        e = direction(az, 0) * (.12 + .48 * age) + UP * max(.14, h)
-        if i < 7:
-            p.branch(bezier(np.zeros(3), UP * h * .7, e - direction(az, 0) * .2 + UP * .1, e, 6), np.linspace(.022, .012, 6), 2, layer=0, tint=5)
-        up = norm(direction(az, 0) + UP * (.35 - .85 * age))
-        s = p.r(.46, .72)
-        p.leaf(e - up * s * .12, up, norm(np.cross(up, UP) + p.rng.normal(0, .2, 3)), s, s, 'monsteraleaf', bend=.3, cup=.12, res=((2, 3), (2, 2), (1, 1)),
-               centre=np.array([0, .2, 0]), radii=(1, 1, 1), nmix=.35, keep=False, hue=p.r())
+    p.shade = .55
+    for i in range(n):
+        age = (i + p.r(.2, .8)) / n
+        az = i * GOLD + p.r(-.25, .25)
+        out = direction(az, 0)
+        foot = out * p.r(.02, .07)
+        e = out * (.14 + .52 * age ** .8) + UP * (1.08 - .74 * age + p.r(-.06, .06)) + np.array([lean, 0, 0]) * (1 - age)
+        stalk = bezier(foot, foot + UP * e[1] * .6 + out * .02, e - out * .16 + UP * .05, e, 9)
+        side = norm(np.cross(out, UP))
+        p.leaf(foot, UP, side, .026, 1.0, 'patch', path=stalk, rights=np.repeat([side], 9, 0), uv=(.34, .7, .41, .8), res=((4, 1), (2, 1), (1, 1)),
+               centre=np.array([0, .4, 0]), radii=(1, 1, 1), nmix=.5, keep=True, flutter=.15, bend=0, cup=0)
+        up = norm(out + UP * (.25 - .95 * age + p.r(-.12, .12)) + side * p.r(-.3, .3))
+        s = p.r(.44, .62) * (.82 + .25 * age)
+        p.leaf(e - up * s * .16, up, norm(np.cross(up, UP) + UP * p.r(-.22, .22)), s * .94, s, 'monsteraleaf', bend=.34, cup=.13, res=((3, 2), (2, 2), (1, 1)),
+               centre=np.array([0, .2, 0]), radii=(1, 1, 1), nmix=.35, keep=True, hue=p.r())
     return p
 
 
@@ -183,7 +187,7 @@ KINDS = {
     'bougainhang': ([lambda s: bougain_hang(s, 2.2), lambda s: bougain_hang(s, 4.2, 4.0)], 'shrub', ['p_bougainhang', 'p_bougain']),
     'vine': ([lambda s: vine_curtain(s, 2.4), lambda s: vine_curtain(s, 4.0, 4.0)], 'shrub', ['p_vine', 'p_leafy', 'p_canopy']),
     'fern': ([lambda s: fern(s), lambda s: fern(s)], 'ground', ['p_fern']),
-    'monstera': ([lambda s: monstera(s)], 'ground', ['p_monsteraleaf']),
+    'monstera': ([lambda s: monstera(s), lambda s: monstera(s, 11, .12)], 'ground', ['p_monsteraleaf']),
     'lavender': ([lambda s: tuft(s, ['lavender'], 26, .52, .6, (.8, 1.5), .22), lambda s: tuft(s, ['lavender'], 24, .46, .52, (.7, 1.45), .2)], 'ground', ['p_lavender']),
     'agapanthus': ([lambda s: tuft(s, ['agapanthus'], 18, .72, .82, (1.0, 1.5), .2, .9), lambda s: tuft(s, ['agapanthus'], 15, .6, .68, (.9, 1.5), .16, .8)], 'ground', ['p_agapanthus']),
     'daisy': ([lambda s: tuft(s, ['daisy'], 24, .46, .5, (.8, 1.5), .24, .55), lambda s: tuft(s, ['poppy', 'poppy', 'daisy'], 24, .5, .58, (.85, 1.5), .24, .6)], 'ground', ['p_daisy', 'p_poppy']),

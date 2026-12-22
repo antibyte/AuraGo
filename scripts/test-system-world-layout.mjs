@@ -9,6 +9,7 @@ import {interiors,streets,stations,tramWaypoints,surfaces,streetAt,dronePad,skyD
 import {installCityColliders,kitCatalog} from '../ui/js/desktop/apps/sysworld-colliders.js';
 import {createTraffic} from '../ui/js/desktop/apps/sysworld-traffic.js';
 import vm from 'node:vm';
+import {walkFree} from '../ui/js/desktop/apps/sysworld-island-city-walk.js';
 
 // The stepped tower solids leave the lift shaft and the whole crown terrace free, but keep the crown solid.
 {
@@ -89,7 +90,9 @@ function floorAt(x,z,height){
 }
 try{
   await wait(()=>experience.stats().trams===2);
-  assert.ok(Math.abs(floorAt(75,77,surfaces.quay)-surfaces.quay)<.005,'Exported quay is raised clear of the island ground');
+  // The island's quay is part of the city ground (sysworld-city-ground.js), no tile models lie on it any more: what
+  // remains to hold is that the pavilions' forecourt is dry and walkable from end to end.
+  for(let x=-60;x<75;x+=4)assert.ok(walkFree({x,z:77},{x:x+4,z:77}),'Quay walk blocked at '+x);
   // Actual exported meshes, including instance transforms, must leave the
   // carriageway free. Decorations and architecture cannot occupy a traffic lane.
   const roadObstacles=new Set(['station','garden','bench','arcade','pad','charger','cooler','service-cart','wall','window','door','lift']);
@@ -116,7 +119,8 @@ try{
     assert.equal(experience.stats().ride,null);
     assert.ok(Math.abs(camera.position.y-(surfaces.gallery+2.4))<.001);
     assert.ok(Math.abs(floorAt(r.liftX,r.liftZ,surfaces.gallery)-surfaces.gallery)<.005,'Rendered lift meets landing height');
-    assert.ok(floorAt(r.liftX,r.liftZ,surfaces.room)<surfaces.room-.05,'No ground-floor mesh coplanar with the parked lift');
+    // (below the shaft lies the city ground now, no quay tile: no hit at all is as good as a lower one)
+    assert.ok(!(floorAt(r.liftX,r.liftZ,surfaces.room)>=surfaces.room-.05),'No ground-floor mesh coplanar with the parked lift');
     for(let x=r.liftX;x>=r.x-4;x-=.1){
       assert.ok(experience.move(x,r.liftZ,camera.position),'Can exit lift and traverse upper floor: '+r.id);
       camera.position.x=x;

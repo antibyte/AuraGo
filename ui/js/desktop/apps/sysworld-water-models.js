@@ -73,13 +73,13 @@ export function buildFountains(list, { surface, sheets, drops, discs }) {
     for (let i = 0; i < 12; i++) {
       const a = i / 12 * Math.PI * 2, c = Math.cos(a), n = Math.sin(a);
       const to = [f.x + c * 1.62 * s, water, f.z + n * 1.62 * s];
-      jet(drops, rand, [f.x + c * 2.55 * s, f.y + .64 * s, f.z + n * 2.55 * s], to, .72 * s, 46, .03 * s, water);
+      jet(drops, rand, [f.x + c * 2.55 * s, f.y + .64 * s, f.z + n * 2.55 * s], to, .72 * s, 150, .017 * s, water);
       splash(drops, rand, to[0], water, to[2], 9, .5, 1.1, .013 * s);
     }
     // the crown: a plume out of the pearl that opens and falls back into the bowl
     for (let i = 0; i < 9; i++) {
       const a = i / 9 * Math.PI * 2 + .3, r = i ? .82 : .05;
-      jet(drops, rand, [f.x, f.y + 2.45 * s, f.z], [f.x + Math.cos(a) * r * s, bowl, f.z + Math.sin(a) * r * s], (i ? .42 : .85) * s, 30, .032 * s, bowl);
+      jet(drops, rand, [f.x, f.y + 2.45 * s, f.z], [f.x + Math.cos(a) * r * s, bowl, f.z + Math.sin(a) * r * s], (i ? .42 : .85) * s, 90, .019 * s, bowl);
     }
     splash(drops, rand, f.x, bowl, f.z, 30, .9, 1.2, .014 * s);
     // the bowl overflows all round

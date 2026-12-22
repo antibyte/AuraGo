@@ -7,7 +7,7 @@ import { landAngle, mapPoint, unmapPoint } from './sysworld-land.js';
 const UP = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion(), point = new THREE.Vector3();
 
 export function createViewRig(camera) {
-  const view = new THREE.PerspectiveCamera(camera.fov, camera.aspect, 1, 5000);
+  const view = new THREE.PerspectiveCamera(camera.fov, camera.aspect, .15, 9000);
   const from = new THREE.Vector3(), fromTurn = new THREE.Quaternion(), goal = new THREE.Vector3(), goalTurn = new THREE.Quaternion();
   const last = { x: 0, z: 0 };
   let blend = null;
@@ -20,7 +20,7 @@ export function createViewRig(camera) {
     lens,
     // Street, ride, hover, lobby and deck views: plan camera -> view camera, through a pending transition.
     fromPlan(dt) {
-      lens(.3);
+      lens(.15);
       mapPoint(camera.position, goal);
       goalTurn.setFromAxisAngle(UP, -landAngle(camera.position.x, camera.position.z)).multiply(camera.quaternion);
       if (blend) {
@@ -33,7 +33,7 @@ export function createViewRig(camera) {
     },
     // Orbit and flight views: view camera -> plan camera.
     toPlan() {
-      lens(1);
+      lens(.15);
       unmapPoint(view.position, point, last);
       last.x = point.x; last.z = point.z;
       camera.position.copy(point);

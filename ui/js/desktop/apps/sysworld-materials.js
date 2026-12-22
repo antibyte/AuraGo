@@ -14,6 +14,7 @@ const K = G.KIND;
 const TABLE = {
   stone: { kind: K.stone, set: 'travertine', tile: 2.2, rough: .40, tint: [1.16, 1.13, 1.08], bump: .55 },
   plaster: { kind: K.picture, set: 'plaster', tile: 2.0, rough: .72, tint: [.94, .915, .86], bump: .22 },
+  lime: { kind: K.plain, rough: .80, tint: [.90, .86, .79], bump: .30 },
   ashlar: { kind: K.picture, set: 'ashlar', tile: 3.0, rough: .80, tint: [1.26, 1.17, 1.01], bump: .8 },
   paving: { kind: K.paving, set: 'travertine', tile: 2.0, rough: .30, tint: [.72, .70, .67], bump: .5 },
   soil: { kind: K.picture, set: 'soil', tile: 1.4, rough: .97, tint: [.95, .86, .76], bump: .8 },
@@ -22,6 +23,7 @@ const TABLE = {
   steel: { kind: K.metal, set: 'bronze', tile: 1.3, rough: .30, metal: 1, tint: [.58, .59, .60], bump: .15 },
   wood: { kind: K.wood, set: 'teak', tile: 1.2, rough: .40, tint: [.96, .93, .9], bump: .45 },
   fabric: { kind: K.cloth, set: 'linen', tile: .55, rough: .88, tint: [.80, .72, .57], bump: .8, cloth: true },
+  linen: { kind: K.cloth, set: 'linen', tile: .55, rough: .88, tint: [.80, .72, .57], bump: .8, side: 2 },
   red: { kind: K.cloth, set: 'linen', tile: .55, rough: .86, tint: [.46, .040, .028], bump: .8, cloth: true },
   water: { kind: K.water, rough: .045, tint: [.02, .12, .14] },
   dark: { kind: K.plain, rough: .40, metal: .35, tint: [.030, .026, .022], bump: .5 },
@@ -111,17 +113,17 @@ export async function createMaterials({ THREE, renderer, base = '', quality = 'h
       if (!spec.glass && !spec.clear) shader.fragmentShader = shader.fragmentShader.replace('#include <aomap_fragment>', G.SURFACE_AO);
       if (room) addRoomLight(shader, room, G.SURFACE_AO);
     };
-    const variant = material.defines.SW_SIGNAL === '' ? '-signal' : room ? '-' + room : '';
+    const variant = material.defines.SW_SIGNAL === '' ? '-signal' : room ? (room === 'resident' ? '-resident' : '-lamplit') : '';
     material.customProgramCacheKey = () => 'sysworld-model-' + family + variant;
     programs.add(family + (world ? '-world' : ''));
     return material;
   }
 
-  function get(name, { world = false, id = '', fade = null } = {}) {
+  function get(name, { world = false, id = '', fade = null, part = false } = {}) {
     const spec = TABLE[name];
     if (!spec) throw Error('sysworld materials: unknown material "' + name + '"');
     const who = ACTIVE.has(name) ? id : '';
-    const room = ACTIVE.has(name) ? '' : roomOf(id);
+    const room = ACTIVE.has(name) ? '' : roomOf(id, part);
     const key = name + '|' + (world ? 'w' : 'p') + '|' + who + '|' + room + '|' + (fade ? fade.key : '');
     let material = cache.get(key);
     if (!material) {
@@ -165,7 +167,9 @@ export async function createMaterials({ THREE, renderer, base = '', quality = 'h
       prepare(mesh.geometry, name);
       const dress = (target, material) => {
         target.userData.swName = material;
-        target.material = get(material, { world, id, fade });
+        // a part with a pivot of its own (a door leaf) has its lamps around itself
+        matrix.multiplyMatrices(inverse, target.parent ? target.parent.matrixWorld : target.matrixWorld);
+        target.material = get(material, { world, id, fade, part: Math.hypot(matrix.elements[12], matrix.elements[13], matrix.elements[14]) > .01 });
         target.castShadow = !TABLE[material].clear;
         target.receiveShadow = true;
         if (world) target.userData.world = true;

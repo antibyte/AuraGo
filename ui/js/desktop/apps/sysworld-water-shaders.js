@@ -284,6 +284,8 @@ void main(){
       color = color * (0.62 + 0.5 * rope) + (wSunLight * 0.028 + vSkyUp * 0.2) * (0.35 + 0.9 * core);
       alpha *= 0.96;
     }
+    // a basin's overflow is a few clear trickles, not a white curtain
+    if (k > 4.5) alpha *= 0.06 + 0.5 * smoothstep(0.54, 0.76, texture(wNoise, vec2(x * 0.9 - seed, born * 0.05)).a);
     // the sheet dissolves at its start so it leaves the stream without a seam
     alpha *= smoothstep(-0.5, -0.22, tau);
   }

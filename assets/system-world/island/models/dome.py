@@ -44,10 +44,6 @@ def build(M, G, q):
     if q == 0:
         Mesh.plant('carob', 0, 1.3, 0, 1.75, .6)
         for i in range(9): a = i * TAU / 9; Mesh.plant(('fern', 'monstera', 'agapanthus')[i % 3], 1.45 * math.sin(a), 1.34, 1.45 * math.cos(a), .6)
-        for i in range(20):
-            a = i * TAU / 20 + .16
-            if abs(math.sin(a / 2)) < .22: continue
-            Mesh.plant(('banana', 'monstera', 'fern', 'palm')[i % 4], 8.35 * math.sin(a), 1.2, 8.35 * math.cos(a), (.7, .9, 1, .42)[i % 4])
 
 
 main('knowledge-atrium', build, [('far', (30, 15, 38), (0, 11, 0), 30), ('door', (4, 2.6, 24), (0, 6, 6), 24)])

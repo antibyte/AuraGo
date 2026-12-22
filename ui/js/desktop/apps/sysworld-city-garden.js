@@ -176,8 +176,8 @@ function carpet(ground, stone, plot, field, lift, step) {
     }
     flush(nx);
   }
-  // a low stone kerb along the outline
-  for (const [a, b] of segments) {
+  // a low stone kerb along the outline; a lawn speck gets none (its kerb would lie on the paving as a loose sliver)
+  for (const [a, b] of joined(segments, 2.5)) {
     const tx = b[0] - a[0], tz = b[1] - a[1], len = Math.hypot(tx, tz), ox = -tz / len * .13, oz = tx / len * .13;
     // towards the paving: the side on which the field falls
     const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, out = field(mx + ox * 2, mz + oz * 2) < field(mx - ox * 2, mz - oz * 2) ? 1 : -1;
@@ -185,11 +185,31 @@ function carpet(ground, stone, plot, field, lift, step) {
     const p = [a[0] - ex, a[1] - ez], q = [b[0] + ex, b[1] + ez], po = [p[0] + ox * out, p[1] + oz * out], qo = [q[0] + ox * out, q[1] + oz * out];
     const corner = (m, up, u, w) => { const s = vertex(m[0], m[1], up); return [s[0], s[1], s[2], u, w]; };
     const top = lift + .035, data = [1, -100, 1, hash(a[0] * 3, a[1] * 3)];
-    const face = (c0, c1, c2, c3) => (out > 0 ? stone.quad('stone', c0, c1, c2, c3, data) : stone.quad('stone', c3, c2, c1, c0, data));
+    const face = (c0, c1, c2, c3) => (out > 0 ? stone.quad('stone', c3, c2, c1, c0, data) : stone.quad('stone', c0, c1, c2, c3, data));
     face(corner(p, top, 0, 0), corner(q, top, len, 0), corner(qo, top, len, .13), corner(po, top, 0, .13));
     face(corner(po, top, 0, .1), corner(qo, top, len, .1), corner(qo, -.01, len, 0), corner(po, -.01, 0, 0));
   }
   return { segments, area };
+}
+
+// The segments of outlines that are at least `min` metres long together (ends within 15 cm are joined).
+function joined(segments, min) {
+  const parent = segments.map((_, i) => i), find = i => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
+  const cells = new Map();
+  segments.forEach((segment, i) => {
+    for (const [x, z] of segment) for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      const key = (Math.round(x / .15) + dx) + ',' + (Math.round(z / .15) + dz);
+      for (const j of cells.get(key) || []) parent[find(j)] = find(i);
+    }
+    for (const [x, z] of segment) {
+      const key = Math.round(x / .15) + ',' + Math.round(z / .15);
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push(i);
+    }
+  });
+  const length = new Map();
+  segments.forEach(([a, b], i) => length.set(find(i), (length.get(find(i)) || 0) + Math.hypot(b[0] - a[0], b[1] - a[1])));
+  return segments.filter((_, i) => length.get(find(i)) >= min);
 }
 
 // open ground of a plot in m2 (not built on, not a paved market or plaza) and the part the purpose lawns cover

@@ -111,7 +111,7 @@ export function createCityAmbience(onState=()=>{},options={}) {
   const meter=new Float32Array(256),musicInput={day:1,evening:0,flying:false,speaking:false,indoors:false};
   try {enabled=options.enabled===true||storage?.getItem('aurago.desktop.sysworld.sound')==='true';}catch(_){}
   // Stored levels (phase 5): volume and the three channel sliders persist like the on/off switch.
-  try {const raw=storage?.getItem('aurago.desktop.sysworld.volume'),v=Number(raw);if(raw!=null&&Number.isFinite(v))volume=Math.max(0,Math.min(.35,v));}catch(_){}
+  try {const raw=storage?.getItem('aurago.desktop.sysworld.volume'),v=Number(raw);if(raw!=null&&Number.isFinite(v))volume=Math.max(0,Math.min(.7,v));}catch(_){}
   try {const saved=JSON.parse(storage?.getItem('aurago.desktop.sysworld.channels')||'{}');for(const key of Object.keys(levels))if(Number.isFinite(saved?.[key]))levels[key]=Math.max(0,Math.min(1,saved[key]));}catch(_){}
   const save=(key,value)=>{try{storage?.setItem(key,value);}catch(_){}};
   function ensure() {
@@ -495,7 +495,7 @@ export function createCityAmbience(onState=()=>{},options={}) {
     toggle() {enabled=!enabled;try{localStorage.setItem('aurago.desktop.sysworld.sound',String(enabled));}catch(_){}sync(true);onState(enabled);},
     unlock() {sync(true);},
     setActive(value) {if(active===value)return;active=value;sync();},
-    setVolume(value) {if(Number.isFinite(value)){volume=Math.max(0,Math.min(.35,value));save('aurago.desktop.sysworld.volume',String(volume));sync();}},
+    setVolume(value) {if(Number.isFinite(value)){volume=Math.max(0,Math.min(.7,value));save('aurago.desktop.sysworld.volume',String(volume));sync();}},
     setListener(x,y,z,fx,fz,ox,oz) {listener.x=x;listener.y=y;listener.z=z;listener.fx=fx;listener.fz=fz;listener.origin.x=ox??x;listener.origin.z=oz??z;
       // A silent city does no per-frame work; sync() refreshes everything on unmute.
       if(running())refresh();},

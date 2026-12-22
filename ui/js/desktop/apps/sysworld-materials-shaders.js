@@ -297,6 +297,24 @@ void swLamp(bool aqua){
     float power = mix(0.7, 1.9, swSky.x) * breathe * (0.22 + 0.5 * core * core + pulse * (0.6 + 1.3 * swActivity)) * (0.35 + 1.5 * cloud * cloud + 0.35);
     swGlow = mix(vec3(0.03, 0.62, 0.78), vec3(0.55, 1.0, 0.98), pow(core, 4.0) * 0.45 + pulse * 0.4) * power;
     swAlbedo = vec3(0.03, 0.12, 0.14);
+    if (vSwInfo.w > 0.5) {
+      // liquid in a vessel: deep at the foot, a bright meniscus, rising bubbles, light dying towards the glass wall
+      float h = clamp(vSwInfo.z, 0.0, 1.0);
+      float deep = mix(0.12, 1.0, smoothstep(0.0, 0.9, h));
+      float rim = smoothstep(0.90, 0.955, h) * (1.0 - smoothstep(0.975, 0.995, h));
+      // strings of bubbles: each column rises at its own speed, most cells are empty
+      float column = floor(vSwUv.x * 6.0);
+      vec2 q = vec2(vSwUv.x * 6.0, vSwUv.y * 4.0 - swTime * (0.7 + 0.9 * fract(column * 0.618) + 1.6 * swActivity) - 7.3 * fract(column * 0.377));
+      vec3 r = fract(sin(vec3(dot(floor(q), vec2(12.99, 78.23)), dot(floor(q), vec2(39.35, 11.14)), dot(floor(q), vec2(73.16, 52.24)))) * 43758.5453);
+      vec2 at = fract(q) - 0.5 - (r.xy - 0.5) * 0.66;
+      float bubble = smoothstep(0.16, 0.03, length(at * vec2(1.0, 1.4)) / (0.35 + 0.65 * r.z)) * step(0.68, fract(r.x * 7.1 + r.y))
+        * (1.0 - smoothstep(0.02, 0.09, length(fwidth(vSwUv))));
+      float body = (0.10 + 0.90 * core * core * core) * deep * breathe * (0.55 + 0.9 * cloud + pulse * (0.3 + 0.9 * swActivity));
+      float lit = mix(0.42, 1.75, swSky.x);
+      swGlow = mix(vec3(0.0, 0.20, 0.34), vec3(0.10, 0.86, 0.92), deep * core) * body * lit
+        + vec3(0.75, 1.0, 0.97) * (rim * 1.1 + bubble * 0.8 * (0.4 + deep)) * lit;
+      swAlbedo = vec3(0.01, 0.07, 0.10) * (0.4 + 0.6 * deep);
+    }
   } else {
     float power = mix(1.0, 6.5, swSky.x) * breathe * (0.6 + 0.8 * core * core);
     swGlow = mix(vec3(1.0, 0.46, 0.14), vec3(1.0, 0.80, 0.52), pow(core, 3.0) * 0.6) * power;

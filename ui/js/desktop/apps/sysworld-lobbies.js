@@ -11,10 +11,10 @@ export const MAX_STEP=.35,STEP_SAMPLE=.25,SENSE=3.2,DOOR_TIME=.6,PASS=.85,LOAD_D
 const ATRIUM={sides:12,radius:9.45,wall:4.7,cap:.4,portal:.1};
 // Foundry cooling towers: 2.7 m plinths; each pipe runs 3.7 m towards the street (0.36 m thick, 2 m high).
 const TOWER={radius:2.7,pipe:.4,reach:4.1,top:2.4};
-// Spire corner struts lean through the lobby corners (radius 9 m at the floor, 7.4 m at 7 m).
-const STRUT={from:7.3,to:9.3,half:.45,top:5.9};
+// The island spire's four legs come down on the diagonals, their feet 13.2 m out.
+const STRUT={from:12.2,to:14.2,half:1,top:5.9};
 export const PODIUMS=Object.freeze([
-  {id:'agent',x0:-11.5,z0:-23.5,x1:11.5,z1:-.5,stairs:[{x:0,width:7.5}]},
+  {id:'agent',x0:-11.5,z0:-22.5,x1:11.5,z1:-.5,stairs:[{x:0,width:7.5}]},
   {id:'memory',x0:-56,z0:-21,x1:-30,z1:1,stairs:[{x:-48,width:4.2},{x:-38,width:4.2}]},
   {id:'integrations',x0:30,z0:-18,x1:56,z1:-2,stairs:[{x:35,width:3.4},{x:51,width:3.4}]},
   {id:'missions',x0:28,z0:25.5,x1:58,z1:46.5,stairs:[{x:43,width:23}]},
@@ -170,7 +170,9 @@ export function lobbyPlaces(catalog){
 // entry (inside); per hall a GRID (.5 m) of inside cells with 8-neighbour links, and its workpoints. Entries and
 // workpoints tie to every cell within TIE. Inside nodes carry `lobby`. Cells are only geometric (clear of the walls);
 // the wayfinder drops what a body shape cannot stand on, walk through, or reach from an entry.
+let bareGraph=null;
 export function lobbyGraph(catalog=null){
+  if(!catalog&&bareGraph)return bareGraph;
   const nodes=[],links=[],add=n=>nodes.push(Object.freeze(n))-1,join=(a,b)=>links.push([a,b]),tops=new Map(PODIUMS.map(p=>[p.id,[]]));
   for(const p of PODIUMS)for(const f of p.stairs){
     const foot=add({x:f.x,z:p.z1+FLIGHT+FOOT,kind:'foot',lobby:null}),landing=add({x:f.x,z:p.z1-FOOT,kind:'landing',lobby:null});
@@ -207,5 +209,7 @@ export function lobbyGraph(catalog=null){
       if(Math.hypot(nodes[ties[a]].x-nodes[ties[b]].x,nodes[ties[a]].z-nodes[ties[b]].z)<=TIE+1e-9)join(ties[a],ties[b]);
   }
   for(const ids of tops.values())for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++)join(ids[i],ids[j]);
-  return {nodes,links};
+  const graph={nodes,links};
+  if(!catalog)bareGraph=graph;
+  return graph;
 }

@@ -11,13 +11,21 @@ const result = await build({
   target: 'es2022', minify: true, legalComments: 'eof', write: false,
 });
 const bytes = result.outputFiles[0].contents;
+// the island's terrain and planting are built off the main thread, in a classic worker of the same origin
+const worker = await build({
+  entryPoints: ['ui/js/desktop/apps/sysworld-nature-worker.js'], bundle: true, format: 'iife',
+  target: 'es2022', minify: true, legalComments: 'eof', write: false,
+});
 const license = await fs.readFile('node_modules/three/LICENSE', 'utf8');
 const files = {
   'city.esm.js': bytes,
+  'nature-worker.js': worker.outputFiles[0].contents,
   'LICENSE.txt': license,
   'manifest.json': JSON.stringify({ three: pkg.version, license: 'MIT',
     entry: 'ui/js/desktop/apps/sysworld-scene.js', bytes: bytes.length,
-    sha256: createHash('sha256').update(bytes).digest('hex') }, null, 2) + '\n',
+    sha256: createHash('sha256').update(bytes).digest('hex'),
+    worker: { entry: 'ui/js/desktop/apps/sysworld-nature-worker.js', bytes: worker.outputFiles[0].contents.length,
+      sha256: createHash('sha256').update(worker.outputFiles[0].contents).digest('hex') } }, null, 2) + '\n',
 };
 for (const [name, content] of Object.entries(files)) {
   const path = output + '/' + name;

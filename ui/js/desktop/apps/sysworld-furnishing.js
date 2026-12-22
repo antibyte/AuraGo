@@ -5,8 +5,9 @@
 // sysworld-scene.js `placements`. scripts/test-system-world-furnishing.mjs checks both and every rule.
 import {streets,surfaces,stations,hoverPads,towers,dronePad,interiors,tramWaypoints} from './sysworld-layout.js';
 import {kerb,zebras,pedestrianGraph,plotSlabs,streetProfile,streetSegments} from './sysworld-ground.js';
+import {climbsWall} from './sysworld-city-plan.js';
 import {PODIUMS,LOBBIES,DOORS,FLIGHT,lobbyGraph} from './sysworld-lobbies.js';
-import {livingPlaces,landmarkPlaces} from './sysworld-places.js';
+import {livingPlaces,landmarkPlaces} from './sysworld-island-city-places.js';
 
 export const GAP=Object.freeze({node:1.2,line:1.2,pavementLine:.6,footLink:.55,dock:3,rail:2.5,platform:2.5,stair:2,door:2,podium:.5,solid:1,living:3,crown:4.5,zebra:2.1,inset:.4,behindKerb:.5,frontage:1.5});
 export const TREE_STEP=8,TREE_INSET=1.4,NEAR_HEIGHT=40,RAIL_HALF=.9;
@@ -61,6 +62,17 @@ const DOOR_BOXES=DOORS.map(d=>[d.x-d.width/2,d.z-.6,d.x+d.width/2,d.z+.6]);
 const PODIUM_BOXES=PODIUMS.map(p=>[p.x0,p.z0,p.x1,p.z1]);
 const SLABS=plotSlabs().map(s=>[s.x0+GAP.inset,s.z0+GAP.inset,s.x1-GAP.inset,s.z1-GAP.inset]);
 const DOCKS=hoverPads.map(p=>[p.x,p.z,p.x,p.z]);
+// Walking links of both graphs: a tree trunk keeps a walker's width clear of them.
+// (The pavement graph also joins any two nodes in sight across a block; the wayfinder drops the ones a trunk stands
+// on, so only the straight runs and the short ties count here.)
+const WALKS=[pedestrianGraph(),lobbyGraph()].flatMap(g=>g.links.map(l=>{const a=g.nodes[l.a??l[0]],b=g.nodes[l.b??l[1]];return [a.x,a.z,b.x,b.z];}))
+  .filter(([ax,az,bx,bz])=>Math.abs(ax-bx)<.6||Math.abs(az-bz)<.6||Math.hypot(bx-ax,bz-az)<9);
+const TRUNK=.6;
+function nearWalk(x,z){
+  return WALKS.some(([ax,az,bx,bz])=>{if(x<Math.min(ax,bx)-TRUNK||x>Math.max(ax,bx)+TRUNK||z<Math.min(az,bz)-TRUNK||z>Math.max(az,bz)+TRUNK)return false;const dx=bx-ax,dz=bz-az,k=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-ax-dx*k,z-az-dz*k)<TRUNK;});
+}
+// Across the face of a terrace wall (sysworld-city-plan.js wallBands) nothing stands.
+const onWall=f=>climbsWall({x:f[0],z:f[1]},{x:f[2],z:f[3]})||climbsWall({x:f[0],z:f[3]},{x:f[2],z:f[1]});
 const inside=(f,s)=>f[0]>=s[0]-1e-9&&f[1]>=s[1]-1e-9&&f[2]<=s[2]+1e-9&&f[3]<=s[3]+1e-9;
 function onPavement(item,f){
   for(const [x,z]of[[f[0],f[1]],[f[2],f[1]],[f[0],f[3]],[f[2],f[3]]]){const p=streetProfile(x,z);if(!p||p.kind!=='pavement')return false;}
@@ -74,7 +86,7 @@ function segGap(l,f){const [,,,,ax,az,bx,bz]=l,n=Math.max(2,Math.ceil(Math.hypot
   for(let i=0;i<=n;i++){const x=ax+(bx-ax)*i/n,z=az+(bz-az)*i/n;m=Math.min(m,gap([x,z,x,z],f));if(m===0)break;}return m;}
 // Rule names an item breaks (empty: it fits). `placed` holds the footprints of the pieces accepted before it.
 export function violations(item,placed=[]){
-  const f=footprint(item),pave=PAVEMENT.has(item.asset),out=[];
+  const f=footprint(item),pave=PAVEMENT.has(item.asset)&&item.area!=='bin',out=[];
   if(pave?!onPavement(item,f):!SLABS.some(s=>inside(f,s)))out.push('ground');
   if(NODES.some(n=>gap(n,f)<GAP.node))out.push('node');
   if(LINES.some(l=>gap(l,f)<(pave?GAP.pavementLine:GAP.line))||ZEBRA_LINKS.some(l=>gap(l,f)<GAP.line))out.push('line');
@@ -89,8 +101,19 @@ export function violations(item,placed=[]){
   // Entrances stay visible from the street: a tree (the only tall piece) never stands in the strip in front of a stair flight,
   // GAP.frontage wider than the flight on each side and FRONTAGE_DEPTH deep from the podium edge. Benches, beds and signs are low.
   if(/^tree-/.test(item.asset)&&FRONTAGES.some(s=>item.x>=s[0]&&item.x<=s[2]&&item.z>=s[1]&&item.z<=s[3]))out.push('frontage');
+  if(/^tree-/.test(item.asset)&&nearWalk(item.x,item.z))out.push('trunk');
+  if(onWall(f))out.push('wall');
+  if(STAIR_HEADS.some(h=>gap(h,f)<.3))out.push('stair');
   return out;
 }
+// Where a tree may move to when its place lies on a walking link, nearest first.
+const SHIFTS=[[0,0],[.7,0],[-.7,0],[0,.7],[0,-.7],[1.3,0],[-1.3,0],[0,1.3],[0,-1.3],[.9,.9],[-.9,-.9],[.9,-.9],[-.9,.9],[2,0],[-2,0],[0,2],[0,-2],
+  [2.8,0],[-2.8,0],[0,2.8],[0,-2.8],[2,1.6],[-2,1.6],[2,-1.6],[-2,-1.6],[3.6,0],[-3.6,0],[0,3.6],[0,-3.6]];
+const shifted=it=>/^tree-/.test(it.asset)?SHIFTS.map(([x,z])=>({...it,x:it.x+x,z:it.z+z})):[it];
+// Two trees never share a corner: a moved tree must not end up beside another.
+const crowded=(it,placed)=>/^tree-/.test(it.asset)&&placed.some(p=>/^tree-/.test(p.asset)&&Math.hypot(p.x-it.x,p.z-it.z)<4);
+// The landings at the head of the two grand stairs up the terrace walls (sysworld-city-walls.js).
+const STAIR_HEADS=[[56.4,19,58.7,23],[27.3,-26.5,29.6,-22.4]];
 const item=(asset,x,z,angle,area,y=0)=>({asset,x,z,y,angle,area});
 // Empty plots with a purpose (decision 5), keyed by their (x0, z0); street trees and cabinets skip them.
 export const PURPOSE_PLOTS=Object.freeze([[-61,-94],[24,-94],[-85,-94],[73,-94],[73,-71],[73,65]]);
@@ -101,7 +124,7 @@ function areaItems(){
   for(const x of[-59,-50.5,-44,-37.5,-26.5])out.push(item('tree-round',x,-84.6,x*.7,'park'));
   [-58,-51.5,-45,-38.5,-32,-25.5].forEach((x,i)=>out.push(item(i%2?'tree-round':'tree-column',x,-92.4,x*.9,'park')));
   for(const x of[-53,-42.5,-32])out.push(item('flower-bed',x,-88.5,0,'park'));
-  for(const x of[-48,-37.5])out.push(item('street-bench',x,-86.5,face.north,'park'),item('street-bench',x,-90.5,face.south,'park'));
+  for(const x of[-47.25,-32])out.push(item('street-bench',x,-86.5,face.north,'park'),item('street-bench',x,-90.5,face.south,'park'));
   // Market (x 24..61, z -94..-83): three kiosks facing the street, cafe sets behind them, banner masts.
   for(const x of[29.5,42.5,55.5])out.push(item('kiosk',x,-85,face.south,'market'));
   [28,35,49,56].forEach((x,i)=>out.push(item('cafe-set',x,-89.6,i*PI/2,'market')));
@@ -144,11 +167,6 @@ function pavementPieces(){
     const crossing=(zb.axis==='x'?xs:zs).reduce((a,c)=>Math.abs(c-zb.at)<Math.abs(a-zb.at)?c:a),away=Math.sign(zb.at-crossing);
     const at=(s,side,o)=>zb.axis==='x'?{x:zb.at+away*s,z:zb.line+side*o}:{x:zb.line+side*o,z:zb.at+away*s};
     for(const side of[-1,1]){const p=at(2.4,side,3.65);out.push(item('bollard',p.x,p.z,0,'pavement'));}
-    const sign=at(3.8,1,3.65);out.push(item('zebra-sign',sign.x,sign.z,zb.axis==='x'?PI/2:0,'pavement'));
-  }
-  for(const seg of streetSegments())if(seg.start==='crossing'&&seg.end==='crossing'){
-    const mid=(seg.from+seg.to)/2;
-    out.push([1,-1].map(side=>seg.axis==='x'?item('litter-bin',mid,seg.line+side*3.82,0,'pavement'):item('litter-bin',seg.line+side*3.82,mid,0,'pavement')));
   }
   return out;
 }
@@ -189,8 +207,13 @@ export function furnishing(){
   if(cache)return cache;
   const accepted=[],boxes=[];
   for(const c of[...areaItems(),...districtExtras(),...pavementPieces(),...streetTrees()])
-    for(const it of Array.isArray(c)?c:[c])if(!violations(it,boxes).length){accepted.push(Object.freeze(it));boxes.push(footprint(it));break;}
-  return cache=Object.freeze([...accepted,...neonSigns().map(i=>Object.freeze(i))]);
+    for(const it of(Array.isArray(c)?c:[c]).flatMap(shifted))if(!crowded(it,accepted)&&!violations(it,boxes).length){accepted.push(Object.freeze(it));boxes.push(footprint(it));break;}
+  // Litter bins stand at the end of a bench, never alone on a promenade.
+  for(const bench of accepted.filter(i=>i.asset==='street-bench'))for(const side of[1,-1]){
+    const it=item('litter-bin',bench.x+Math.cos(bench.angle)*2.35*side,bench.z-Math.sin(bench.angle)*2.35*side,0,'bin');
+    if(!violations(it,boxes).length){accepted.push(Object.freeze(it));boxes.push(footprint(it));break;}
+  }
+  return cache=Object.freeze(accepted);
 }
 // Lawn and paving slabs over the purpose plots (backlog item 7), 0.2 m inside the plot edges.
 export const SURFACES=Object.freeze([

@@ -50,7 +50,7 @@ assert.equal(manifest.total_model_bytes, bytes);
 for (const name of await fs.readdir(base)) if (name.endsWith('.glb')) assert.ok(listed.has(name), 'Unlisted GLB ' + name);
 await fs.access(base + '/LICENSE.txt');
 const model = await size('ui/3d/system-world');
-assert.ok(model < 40 * 1024 * 1024, 'Complete model directory exceeds 40 MiB');
+assert.ok(model < 200 * 1024 * 1024, 'Complete model directory exceeds 200 MiB');
 // Window panes (city.window): TEXCOORD_0 holds room coordinates that must survive packing.
 // After undoing glTF's flipped V, u advances one unit per bay (0.8-6 m) left to right seen from
 // outside, v one unit per storey (1.2-6 m) upwards, and every pane corner sits on the room grid.

@@ -46,8 +46,11 @@ void main(){
     grow = size * (0.45 + 0.9 * sin(t * 2.2));
     fade = smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.4, 1.0, t)) * 0.8;
   } else {                     // fountain jet: a chain of glassy beads
-    stretch = min(length(velocity) * 0.03, 0.12);
-    fade = 0.85 * smoothstep(0.0, 0.04, t) * (1.0 - smoothstep(0.93, 1.0, t));
+    // a clear strand that thins on its way and breaks into droplets as it falls
+    grow = size * (1.15 - 0.65 * t);
+    stretch = min(length(velocity) * 0.05, 0.2) * (1.0 - 0.7 * t);
+    p += vec3(sin(seed * 311.0), sin(seed * 547.0), cos(seed * 173.0)) * (0.09 * t * t * t);
+    fade = 0.7 * smoothstep(0.0, 0.04, t) * (1.0 - smoothstep(0.93, 1.0, t));
   }
   fade *= step(fract(seed * 91.7), 0.35 + 0.65 * wFlow);
   vec4 view = viewMatrix * vec4(p, 1.0);
@@ -58,7 +61,8 @@ void main(){
   vec2 axis = length(along.xy) > 0.01 ? normalize(along.xy) : vec2(0.0, -1.0);
   vec2 q = position.xy;
   float long_ = grow + stretch * min(1.0, length(along.xy) / max(length(along), 0.001));
-  view.xy += axis * q.y * long_ + vec2(-axis.y, axis.x) * q.x * grow;
+  // (x, y) must stay a right-handed pair, or the quad faces away and is culled
+  view.xy += axis * q.y * long_ + vec2(axis.y, -axis.x) * q.x * grow;
   vWorld = p;
   vInfo = vec4(seed, t, type, fade);
 #endif
@@ -116,7 +120,11 @@ void main(){
   color = vec3(0.85, 0.9, 0.93) * swLit(ray, vEnv.y, vSkyUp) * (0.85 + 0.35 * torn);
   // heaps are lit from above: a blue-green underside keeps them apart from the foam behind
   if (type > 1.5 && type < 2.5) color *= mix(vec3(0.5, 0.68, 0.76), vec3(1.15), smoothstep(-0.6, 0.55, vQ.y + (torn - 0.5)));
-  if (type > 2.5) color *= 1.05 + 0.5 * smoothstep(0.3, 0.0, abs(vQ.x + 0.25));
+  // jets: see-through core, bright rim, single drops that flash
+  if (type > 2.5) {
+    color *= mix(vec3(0.34, 0.46, 0.52), vec3(0.8), smoothstep(0.25, 0.85, r2)) * 0.85 + 1.2 * step(0.965, fract(vInfo.x * 57.0 + wDrift * 1.7));
+    alpha *= mix(0.3, 0.8, smoothstep(0.1, 0.7, r2));
+  }
   vec3 rainbow = vec3(0.0);
 #endif
   if (alpha < 0.003) discard;
