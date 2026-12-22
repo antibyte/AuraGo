@@ -57,7 +57,9 @@ def budget(asset):
     if category == 'space':
         return 5200 if re.search(r'planet|moon|asteroid', i) else 5500
     if category == 'equipment':
-        return 3800 if re.search(r'cannon|gun|harpoon|sword|saber|pistol|musket', i) else 2000
+        if re.search(r'boiler|pump|diving-bell', i):
+            return 2500
+        return 3800 if re.search(r'cannon|gun|harpoon|gear-mechanism', i) else 2000
     if category == 'harbor':
         buildings = r'hut|house|warehouse|tavern|shipyard|watchtower|lighthouse|quarters'
         return 12000 if re.search(buildings, i) else 2000

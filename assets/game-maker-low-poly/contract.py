@@ -40,6 +40,8 @@ SIZE_WAIVED = {
     **dict.fromkeys(('animals-chicken', 'animals-bird', 'animals-seagull'), 'the old rest pose had spread wings; now they are folded'),
     'people-diver-brass': 'had the swim fins of the light diver; lead boots are shorter',
     'road-forklift': 'was a passenger car with forks; now sized like a real one',
+    'equipment-anchor': 'the stock now stands at right angles to the arms, as on a real admiralty anchor',
+    'equipment-net': 'was a flat grid 2 cm high; now it is draped over its floats',
     # Weapons: a stray bolt stub or side pods set the old width, and the magazine hung 31 cm down.
     **dict.fromkeys(('fps-pistol', 'fps-energy-pistol', 'fps-smg', 'fps-rifle', 'fps-shotgun', 'fps-sniper',
                      'fps-plasma-rifle', 'fps-heavy-blaster'), 'old width and magazine length were wrong'),

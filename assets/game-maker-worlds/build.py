@@ -49,9 +49,9 @@ def parts_animation(g,objects):
                     value=min(1,t*4) if action=='damaged' else max(0,1-t*4)
                     obj.scale=(value,)*3;obj.keyframe_insert('scale',frame=f)
                 elif kind=='recoil':
-                    obj.location=rest-axis*.3*math.sin(min(1,t*3)*math.pi);obj.keyframe_insert('location',frame=f)
+                    obj.location=rest-axis*getattr(g,'recoil',.3)*math.sin(min(1,t*3)*math.pi);obj.keyframe_insert('location',frame=f)
                 else:
-                    value=t*math.tau if kind=='rotate' else .08*math.sin(t*math.tau) if kind=='sway' else (t if action=='open' else 1-t)*math.pi*.55
+                    value=t*math.tau if kind=='rotate' else .08*math.sin(t*math.tau) if kind=='sway' else (t if action=='open' else 1-t)*math.pi*.55*(-1 if part['node'].split('__')[-1] in getattr(g,'outward',()) else 1)
                     obj.rotation_mode='QUATERNION';obj.rotation_quaternion=axis.rotation_difference(axis) if value==0 else Matrix.Rotation(value,4,axis).to_quaternion();obj.keyframe_insert('rotation_quaternion',frame=f)
             track=obj.animation_data.nla_tracks.new();track.name=action;track.strips.new(action,1,clip);track.mute=True
             obj.animation_data.action=None;obj.location=rest;obj.rotation_quaternion=(1,0,0,0)
