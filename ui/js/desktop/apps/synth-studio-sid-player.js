@@ -24,8 +24,8 @@
   const FALLBACK_EXTENSIONS = ['sid', 'psid', 'rsid', 'mus', 'str', 'prg', 'p00'];
   const SLIDERS = [['curve6581', 'CURVE_6581'], ['range6581', 'RANGE_6581'], ['curve8580', 'CURVE_8580']];
   const DOT = ' ' + String.fromCodePoint(0xb7) + ' ';
-  const PREV = String.fromCodePoint(0x2039);
-  const NEXT = String.fromCodePoint(0x203a);
+  
+  
   const INFO = [['title', 'sd_pl_title'], ['author', 'sd_pl_author'], ['released', 'sd_pl_released'], ['format', 'sd_pl_format'],
       ['addresses', 'sd_pl_addresses'], ['model', 'sd_pl_model'], ['clock', 'sd_pl_clock'], ['sids', 'sd_pl_sids'],
       ['subtunes', 'sd_pl_subtunes'], ['duration', 'sd_pl_duration']];
@@ -223,51 +223,50 @@
 
       const T = (key) => esc(tr(key));
       const on = (target, type, fn) => target.addEventListener(type, fn, { signal: life.signal });
-      const slider = (name, key) => '<label class="ss-sd-pl-field ss-sd-pl-slider">' + T(key)
-          + '<input type="range" data-sd-pl="' + name + '" min="0" max="1000" step="10"><output data-sd-pl-out="' + name + '"></output></label>';
+      const icon = (name, size) => (v.icon ? v.icon(name, size) : '');
+      const titled = (key) => ' title="' + T(key) + '" aria-label="' + T(key) + '"';
+      const tkey = (action, key, symbol, cls) => '<button type="button" class="ss-key ' + (cls || 'ss-sd-tkey') + '" data-sd-action="' + action + '"' + titled(key) + '>' + icon(symbol, 20) + '</button>';
+      const iconKey = (action, key, symbol) => '<button type="button" class="ss-key is-small is-icon" data-sd-action="' + action + '"' + titled(key) + '>' + icon(symbol) + '</button>';
+      const slider = (name, key) => '<label class="ss-sd-pl-row">' + '<span class="ss-eng">' + T(key) + '</span>'
+          + '<input type="range" data-ss-kind="hfader" data-sd-pl="' + name + '" data-ss-default="500" min="0" max="1000" step="10"><output class="ss-val" data-sd-pl-out="' + name + '"></output></label>';
+      const choice = (name, key, values) => '<label class="ss-sd-pl-row"><span class="ss-eng">' + T(key) + '</span><select class="ss-field" data-sd-pl="' + name + '"><option value="0">' + T('sd_pl_auto')
+          + '</option><option value="1">' + values[0] + '</option><option value="2">' + values[1] + '</option></select></label>';
+      const check = (name, key) => '<label class="ss-key is-small ss-check ss-sd-check"><input type="checkbox" data-sd-pl="' + name + '"><i class="ss-led" data-tone="green" aria-hidden="true"></i><span>' + T(key) + '</span></label>';
       const el = document.createElement('div');
       el.className = 'ss-sd-player';
       el.dataset.sdPlState = 'idle';
       el.dataset.sdPeak = '0';
       el.innerHTML = `
-          <div class="ss-sd-pl-bar">
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-open">${T('sd_pl_open')}</button>
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-upload">${T('sd_pl_upload')}</button>
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-folder">${T('sd_pl_folder')}</button>
-              <span class="ss-sd-pl-sep" aria-hidden="true"></span>
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-prev" title="${T('sd_pl_prev')}" aria-label="${T('sd_pl_prev')}">${PREV}</button>
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-play"><span class="ss-sd-pl-led" aria-hidden="true"></span>${T('sd_pl_play')}</button>
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-pause">${T('sd_pl_pause')}</button>
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-stop">${T('sd_pl_stop')}</button>
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-next" title="${T('sd_pl_next')}" aria-label="${T('sd_pl_next')}">${NEXT}</button>
-              <span class="ss-sd-pl-sep" aria-hidden="true"></span>
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-loop" aria-pressed="false"><span class="ss-sd-pl-led" aria-hidden="true"></span>${T('sd_pl_loop')}</button>
-              <span class="ss-sd-pl-sep" aria-hidden="true"></span>
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-export">${T('sd_pl_export')}</button>
-              <button type="button" class="ss-sd-pl-key" data-sd-action="pl-open-editor" hidden>${T('sd_pl_open_editor')}</button>
+          <div class="ss-dev-console ss-sd-console" role="toolbar" aria-label="${T('sd_transport')}">
+              <div class="ss-sd-tbtns">${tkey('pl-prev', 'sd_pl_prev', 'left')}${tkey('pl-play', 'sd_pl_play', 'play', 'is-primary ss-sd-play')}${tkey('pl-pause', 'sd_pl_pause', 'pause')}${tkey('pl-stop', 'sd_pl_stop', 'stop')}${tkey('pl-next', 'sd_pl_next', 'right')}</div>
+              <div class="ss-display ss-glass ss-sd-display">
+                  <div class="ss-lcd-cell ss-sd-celltime"><span class="ss-lcd-cap">${T('sd_pos')}</span><output data-sd-pl="time">--:-- / --:--</output></div>
+                  <label class="ss-lcd-cell ss-sd-cellsub"><span class="ss-lcd-cap">${T('sd_pl_subtune')}</span><select data-sd-pl="subtune"></select></label>
+                  <div class="ss-lcd-cell ss-sd-celltoggles"><button type="button" class="ss-sd-lcdtoggle" data-sd-action="pl-loop" aria-pressed="false">${T('sd_pl_loop')}</button></div>
+              </div>
+          </div>
+          <div class="ss-sd-tools ss-sd-pl-bar" role="toolbar" aria-label="${T('tk_tools_bar')}">
+              <span class="ss-sd-group">${iconKey('pl-open', 'sd_pl_open', 'open')}${iconKey('pl-upload', 'sd_pl_upload', 'upload')}${iconKey('pl-folder', 'sd_pl_folder', 'folder')}${iconKey('pl-export', 'sd_pl_export', 'export')}</span>
+              <span class="ss-sd-group"><span class="ss-eng">${T('sd_pl_voices')}</span><span class="ss-sd-pl-mutes" data-sd-pl-mutes role="group" aria-label="${T('sd_pl_voices')}"></span></span>
+              <button type="button" class="ss-key is-small ss-sd-pl-open-editor" data-sd-action="pl-open-editor" hidden>${icon('pencil')}<span>${T('sd_pl_open_editor')}</span></button>
+              <span class="ss-sd-drawerslot" data-sd-drawerslot></span>
           </div>
           <p class="ss-sd-pl-status" data-sd-pl="status" role="status" aria-live="polite">${T('sd_pl_drop')}</p>
           <div class="ss-sd-pl-main">
-              <aside class="ss-sd-pl-side" data-sd-pl-side></aside>
-              <section class="ss-sd-pl-panel ss-sd-pl-deck">
-                  <div class="ss-sd-pl-readout">
-                      <span data-sd-pl="time">--:-- / --:--</span>
-                      <label class="ss-sd-pl-field">${T('sd_pl_subtune')}<select data-sd-pl="subtune"></select></label>
-                  </div>
-                  <div class="ss-sd-pl-mutes" data-sd-pl-mutes role="group" aria-label="${T('sd_pl_voices')}"></div>
+              <aside class="ss-plate ss-sd-plate ss-sd-pl-side" data-sd-pl-side></aside>
+              <section class="ss-plate ss-sd-plate ss-sd-pl-panel ss-sd-pl-deck">
                   <div class="ss-sd-pl-regs" data-sd-pl-regs></div>
                   <div class="ss-sd-pl-settings">
-                      <label class="ss-sd-pl-field">${T('sd_pl_model')}<select data-sd-pl="model"><option value="0">${T('sd_pl_auto')}</option><option value="1">6581</option><option value="2">8580</option></select></label>
-                      <label class="ss-sd-pl-field">${T('sd_pl_clock')}<select data-sd-pl="clock"><option value="0">${T('sd_pl_auto')}</option><option value="1">PAL</option><option value="2">NTSC</option></select></label>
-                      <label class="ss-sd-pl-check"><input type="checkbox" data-sd-pl="filter">${T('sd_pl_filter')}</label>
-                      <label class="ss-sd-pl-check"><input type="checkbox" data-sd-pl="digiboost">${T('sd_pl_digiboost')}</label>
+                      ${choice('model', 'sd_pl_model', ['6581', '8580'])}
+                      ${choice('clock', 'sd_pl_clock', ['PAL', 'NTSC'])}
+                      <label class="ss-sd-pl-row"><span class="ss-eng">${T('sd_pl_seconds')}</span><input class="ss-field" type="number" data-sd-pl="seconds" min="1" max="${MAX_SECONDS}" step="1"></label>
+                      <span class="ss-sd-group">${check('filter', 'sd_pl_filter')}${check('digiboost', 'sd_pl_digiboost')}</span>
                       ${slider('curve6581', 'sd_pl_curve6581')}
                       ${slider('range6581', 'sd_pl_range6581')}
                       ${slider('curve8580', 'sd_pl_curve8580')}
-                      <label class="ss-sd-pl-field">${T('sd_pl_seconds')}<input type="number" data-sd-pl="seconds" min="1" max="${MAX_SECONDS}" step="1"></label>
                   </div>
               </section>
-              <section class="ss-sd-pl-panel ss-sd-pl-infopanel">
+              <section class="ss-plate ss-sd-plate ss-sd-pl-panel ss-sd-pl-infopanel">
                   <dl class="ss-sd-pl-info">${INFO.map(([k, key]) => '<dt>' + T(key) + '</dt><dd data-sd-pl-info="' + k + '">-</dd>').join('')}</dl>
                   <p class="ss-sd-pl-note" data-sd-pl-note hidden>${T('sd_pl_needs_c64')}</p>
                   <h4 data-sd-pl-stil-title hidden>${T('sd_pl_stil')}</h4>
@@ -311,8 +310,8 @@
           act('pl-open').disabled = busy;
           act('pl-upload').disabled = busy;
           act('pl-folder').disabled = busy;
-          act('pl-play').disabled = !has || busy || phase === 'playing';
-          act('pl-play').classList.toggle('is-on', phase === 'playing');
+          act('pl-play').disabled = !has || busy;
+          act('pl-play').setAttribute('aria-pressed', phase === 'playing' ? 'true' : 'false');
           act('pl-pause').disabled = !has || busy || phase !== 'playing';
           act('pl-stop').disabled = !has || busy;
           act('pl-prev').disabled = !has || busy || current.subtune <= 0;
@@ -320,7 +319,6 @@
           act('pl-export').disabled = !has || busy || exporting;
           act('pl-open-editor').hidden = !(has && current.demo);
           act('pl-open-editor').disabled = busy;
-          act('pl-loop').classList.toggle('is-on', prefs.loop);
           act('pl-loop').setAttribute('aria-pressed', prefs.loop ? 'true' : 'false');
           pl('subtune').disabled = !has || busy || count <= 1;
           for (const b of el.querySelectorAll('[data-sd-pl-mute]')) b.disabled = !has || busy;
@@ -492,7 +490,7 @@
       }
 
       async function play() {
-          if (!current || busy) return;
+          if (!current || busy || phase === 'playing') return;
           if (!v.live('player')) { owns = false; await reclaim(); }
           const live = liveIfOwned();
           if (!live || !current) return;
@@ -643,7 +641,8 @@
                   const key = s + ':' + vo;
                   const b = document.createElement('button');
                   b.type = 'button';
-                  b.className = 'ss-sd-pl-mute';
+                  b.className = 'ss-key is-mini ss-sd-pl-mute';
+                  b.setAttribute('data-tone', 'amber');
                   b.setAttribute('data-sd-pl-mute', key);
                   b.setAttribute('aria-pressed', muted.has(key) ? 'true' : 'false');
                   b.title = fmt('sd_pl_mute_voice', { sid: s + 1, voice: vo + 1 });
@@ -689,6 +688,7 @@
 
       function renderAll() {
           renderInfo();
+          if (v.toolbar && v.toolbar.setDoc) v.toolbar.setDoc(current ? current.info.title || current.name : '');
           renderSubtunes();
           renderMutes();
           renderTime(0);
@@ -748,6 +748,7 @@
           pl('digiboost').checked = prefs.digiboost === 1;
           for (const [name] of SLIDERS) { pl(name).value = String(prefs[name]); outEl(name).textContent = String(prefs[name]); }
           pl('seconds').value = String(prefs.seconds);
+          if (v.sync) v.sync(el);
       }
 
       // ---- files, export, editor hand-over ---------------------------------------------------------------

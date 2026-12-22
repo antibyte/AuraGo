@@ -216,10 +216,10 @@
       const el = document.createElement('section');
       el.className = 'ss-sd-pl-lib';
       el.setAttribute('aria-label', tr('sd_pl_lists'));
-      el.innerHTML = '<div class="ss-sd-pl-tabs" role="tablist">'
+      el.innerHTML = '<div class="ss-seg ss-sd-pl-tabs" role="tablist">'
           + TABS.map((id) => '<button type="button" role="tab" class="ss-sd-pl-tab" data-sd-pl-tab="' + id + '" aria-selected="false">' + T(TAB_KEYS[id]) + '</button>').join('')
           + '</div>'
-          + '<input type="search" class="ss-sd-pl-search" data-sd-pl="search" placeholder="' + T('sd_pl_search') + '" aria-label="' + T('sd_pl_search') + '">'
+          + '<input type="search" class="ss-field ss-sd-pl-search" data-sd-pl="search" placeholder="' + T('sd_pl_search') + '" aria-label="' + T('sd_pl_search') + '">'
           + '<nav class="ss-sd-pl-crumbs" data-sd-pl-crumbs hidden></nav>'
           + TABS.map((id) => '<div class="ss-sd-pl-list" role="tabpanel" data-sd-pl-list="' + id + '" hidden></div>').join('');
       container.appendChild(el);
@@ -310,7 +310,7 @@
           if (!shown) box.appendChild(emptyNote(tr('sd_pl_no_match')));
           const clear = document.createElement('button');
           clear.type = 'button';
-          clear.className = 'ss-sd-pl-clear';
+          clear.className = 'ss-key is-small ss-sd-pl-clear';
           clear.setAttribute('data-sd-pl-recent-clear', '');
           clear.textContent = tr('sd_pl_recent_clear');
           box.appendChild(clear);
