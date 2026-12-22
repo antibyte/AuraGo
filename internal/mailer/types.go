@@ -118,11 +118,14 @@ type Thread struct {
 	Participants  []string  `json:"participants"`
 	LastMessageAt time.Time `json:"last_message_at"`
 	Count         int       `json:"count"`
-	UnreadCount   int       `json:"unread_count"`
-	Preview       string    `json:"preview,omitempty"`
-	Unread        bool      `json:"unread"`
-	Starred       bool      `json:"starred"`
-	Messages      []Message `json:"messages,omitempty"`
+	// ConversationCount is the number of mails that opening the conversation
+	// returns. Count covers only those matching the current view.
+	ConversationCount int       `json:"conversation_count"`
+	UnreadCount       int       `json:"unread_count"`
+	Preview           string    `json:"preview,omitempty"`
+	Unread            bool      `json:"unread"`
+	Starred           bool      `json:"starred"`
+	Messages          []Message `json:"messages,omitempty"`
 }
 
 // ThreadCounts holds conversation totals for navigation badges. A conversation

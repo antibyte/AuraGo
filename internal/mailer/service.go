@@ -606,6 +606,7 @@ func buildThread(messages []Message) Thread {
 	t.ID = messages[0].ThreadID
 	t.AccountID = messages[0].AccountID
 	t.Count = len(messages)
+	t.ConversationCount = len(messages)
 	for _, m := range messages {
 		if m.Unread {
 			t.UnreadCount++

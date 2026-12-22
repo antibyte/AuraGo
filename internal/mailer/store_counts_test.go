@@ -98,3 +98,53 @@ func TestThreadCountsUnreadAndSnoozedConversations(t *testing.T) {
 		t.Fatal("count query is not answered from its covering index")
 	}
 }
+
+func TestThreadPageReportsTheWholeConversation(t *testing.T) {
+	ctx := context.Background()
+	store, err := OpenStore(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	if err := store.PutAccount(ctx, Account{ID: "a", Protocol: "gmail"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.PutFolders(ctx, "a", []Folder{{ID: "in", Name: "Inbox", Kind: "inbox"}, {ID: "sent", Name: "Sent", Kind: "sent"}, {ID: "trash", Name: "Trash", Kind: "trash"}}); err != nil {
+		t.Fatal(err)
+	}
+	put := func(folder, remote, thread string) {
+		t.Helper()
+		if _, err := store.PutMessages(ctx, []Message{{AccountID: "a", FolderID: folder, RemoteID: remote, ThreadID: thread, Subject: thread}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The row counts the mails of the view, the conversation what opening it returns.
+	check := func(whole int) {
+		t.Helper()
+		page, err := store.QueryThreadPage(ctx, MessageQuery{View: "inbox"})
+		if err != nil || len(page.Threads) != 2 {
+			t.Fatalf("inbox page = %+v, %v", page, err)
+		}
+		for _, row := range page.Threads {
+			opened, err := store.GetThread(ctx, row.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			count, conversation := 3, whole
+			if row.ID == "a:other" {
+				count, conversation = 1, 1
+			}
+			if row.Count != count || row.ConversationCount != conversation || len(opened) != conversation {
+				t.Fatalf("%s: count %d, conversation %d, opened %d; want %d and %d", row.ID, row.Count, row.ConversationCount, len(opened), count, conversation)
+			}
+		}
+	}
+	for _, remote := range []string{"1", "2", "3"} {
+		put("in", remote, "talk")
+	}
+	put("sent", "4", "talk")
+	put("in", "5", "other")
+	check(4)
+	put("trash", "6", "talk")
+	check(5)
+}

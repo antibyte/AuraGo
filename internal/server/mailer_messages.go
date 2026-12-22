@@ -158,7 +158,7 @@ func (s *Server) mailerMessagesHTTP(w http.ResponseWriter, r *http.Request, p []
 					latest = message
 				}
 			}
-			items = append(items, map[string]any{"id": thread.ID, "message_id": latest.ID, "account_id": thread.AccountID, "folder_id": latest.FolderID, "subject": thread.Subject, "from": latest.From, "to": latest.To, "participants": thread.Participants, "preview": thread.Preview, "date": thread.LastMessageAt, "received_at": thread.LastMessageAt, "unread": thread.Unread, "starred": thread.Starred, "attachment_count": attachments, "message_count": thread.Count, "snoozed_until": latest.SnoozedUntil, "unread_count": thread.UnreadCount, "labels": mailerThreadLabels(thread.Messages), "attachments": mailerThreadAttachments(thread.Messages)})
+			items = append(items, map[string]any{"id": thread.ID, "message_id": latest.ID, "account_id": thread.AccountID, "folder_id": latest.FolderID, "subject": thread.Subject, "from": latest.From, "to": latest.To, "participants": thread.Participants, "preview": thread.Preview, "date": thread.LastMessageAt, "received_at": thread.LastMessageAt, "unread": thread.Unread, "starred": thread.Starred, "attachment_count": attachments, "message_count": thread.Count, "conversation_count": thread.ConversationCount, "snoozed_until": latest.SnoozedUntil, "unread_count": thread.UnreadCount, "labels": mailerThreadLabels(thread.Messages), "attachments": mailerThreadAttachments(thread.Messages)})
 		}
 		next := page.NextCursor
 		scope := "local"

@@ -52,10 +52,11 @@ func TestMailerHTTPListFieldsAndStateCounts(t *testing.T) {
 	t.Logf("item: %s", item)
 	for i, want := range []map[string]string{
 		{
-			"unread_count":     `2`,
-			"attachment_count": `5`,
-			"labels":           `["work","l1","l2","l3","l4","l5","l6","l7"]`,
-			"attachments":      `[{"content_type":"text/csv","filename":"new.csv","size":21},{"content_type":"text/csv","filename":"new2.csv","size":22},{"content_type":"application/pdf","filename":"old.pdf","size":11}]`,
+			"unread_count":       `2`,
+			"conversation_count": `2`,
+			"attachment_count":   `5`,
+			"labels":             `["work","l1","l2","l3","l4","l5","l6","l7"]`,
+			"attachments":        `[{"content_type":"text/csv","filename":"new.csv","size":21},{"content_type":"text/csv","filename":"new2.csv","size":22},{"content_type":"application/pdf","filename":"old.pdf","size":11}]`,
 		},
 		{"unread_count": `0`, "attachment_count": `0`, "labels": `[]`, "attachments": `[]`},
 		{"attachment_count": `0`, "attachments": `[]`},
@@ -72,6 +73,12 @@ func TestMailerHTTPListFieldsAndStateCounts(t *testing.T) {
 				t.Errorf("item %d %s = %s, want %s", i, key, page.Items[i][key], expected)
 			}
 		}
+	}
+
+	w = mailerHTTPRequest(s, http.MethodGet, "threads/fixture:t1", "")
+	var opened mailer.Thread
+	if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &opened) != nil || opened.ConversationCount != 2 || len(opened.Messages) != 2 {
+		t.Fatalf("opened thread: %d %s", w.Code, w.Body)
 	}
 
 	w = mailerHTTPRequest(s, http.MethodGet, "state", "")

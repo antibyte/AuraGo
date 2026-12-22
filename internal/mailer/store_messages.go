@@ -684,7 +684,50 @@ func (s *Store) QueryThreadPage(ctx context.Context, q MessageQuery) (ThreadPage
 			}
 		}
 	}
+	if err := s.countConversations(ctx, page.Threads); err != nil {
+		return ThreadPage{}, err
+	}
 	return page, nil
+}
+
+// countConversations sets ConversationCount for one page of threads in a single
+// query. Like GetThread it counts every stored mail of a conversation, in any
+// folder including trash and junk, snoozed ones and copies included. A page has
+// at most 200 threads, far below the SQLite bind limit.
+func (s *Store) countConversations(ctx context.Context, threads []Thread) error {
+	if len(threads) == 0 {
+		return nil
+	}
+	type conversation struct{ account, thread string }
+	rowsOf := make(map[conversation]int, len(threads))
+	args := make([]any, 0, 2*len(threads))
+	for i, t := range threads {
+		rowsOf[conversation{t.AccountID, t.ID}] = i
+		args = append(args, t.AccountID, t.ID)
+	}
+	// CROSS JOIN keeps the page as the outer loop, one index range per thread.
+	rows, err := s.db.QueryContext(ctx, `WITH wanted(account_id,thread_id) AS (VALUES `+strings.TrimRight(strings.Repeat("(?,?),", len(threads)), ",")+`)
+SELECT m.account_id,m.thread_id,COUNT(*) FROM wanted w
+CROSS JOIN mailer_messages m INDEXED BY mailer_messages_thread ON m.account_id=w.account_id AND m.thread_id=w.thread_id
+GROUP BY m.account_id,m.thread_id`, args...)
+	if err != nil {
+		return fmt.Errorf("count mail conversation lengths: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var c conversation
+		var count int
+		if err := rows.Scan(&c.account, &c.thread, &count); err != nil {
+			return fmt.Errorf("read mail conversation length: %w", err)
+		}
+		if i, ok := rowsOf[c]; ok {
+			threads[i].ConversationCount = count
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("count mail conversation lengths: %w", err)
+	}
+	return nil
 }
 
 func (s *Store) getThreadByKey(ctx context.Context, accountID, threadID, join string, args []any) ([]Message, error) {
