@@ -258,7 +258,7 @@
         const lead = race.standings[0] && race.standings[0].finished ? race.standings[0].finishTime : null;
         return race.standings.map((car, i) => ({
             place: i + 1, you: !!car.isPlayer, name: car.driver ? car.driver.name : youLabel,
-            carId: car.v.car.id, colour: car.v.car.colour,
+            driverId: car.driver ? car.driver.id : null, carId: car.v.car.id, colour: car.v.car.colour,
             time: car.finished ? car.finishTime : null, gap: car.finished && lead !== null ? car.finishTime - lead : null,
             out: !!car.v.out, outAt: car.eliminatedAt === undefined ? null : car.eliminatedAt
         }));

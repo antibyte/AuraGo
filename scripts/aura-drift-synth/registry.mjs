@@ -1,14 +1,11 @@
-// Registry of every synthesized file (engines and most effects are ElevenLabs masters now, see elevenlabs-masters.json; the build adds them to the plan). jobs() is cheap (no rendering); renderJob(id) does the DSP.
+// Registry of the recipes that are left. Every shipped sound is a recording or an ElevenLabs master (see elevenlabs-masters.json and
+// elevenlabs-songs.json); the sfx recipes here only name the groups a CC0 override of sources.json fills, the music jobs the biomes. jobs() is cheap.
 import { WORLD_RECIPES } from './sfx-world.mjs';
-import { WEAPON_RECIPES } from './sfx-weapons.mjs';
-import { COMIC_RECIPES } from './sfx-comic.mjs';
-import { POLISH_RECIPES } from './sfx-polish.mjs';
-import { WEATHER_RECIPES } from './sfx-weather.mjs';
 import { BIOMES, renderBiome, renderMenu, renderResults } from './music.mjs';
 
 export { BIOMES };
 export const MUSIC_LAYERS = ['bed', 'drive', 'peak'];
-export const SFX_RECIPES = [...WORLD_RECIPES, ...WEAPON_RECIPES, ...COMIC_RECIPES, ...POLISH_RECIPES, ...WEATHER_RECIPES];
+export const SFX_RECIPES = WORLD_RECIPES;
 
 const slug = text => text.replace(/[._]/g, '-');
 

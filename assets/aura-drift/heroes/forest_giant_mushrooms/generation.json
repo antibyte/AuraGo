@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "model": "forest_giant_mushrooms",
+  "date": "2026-12-21",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "3aa617423adef59a812bc9698edd1bd1bee96cb304fc5a37175fc9919a24e8af",
+    "prompt_file": "reference-prompt.txt",
+    "prompt_sha256": "b86d560266e237d391bbf5c52589f3d30fae8f6baa43d447de625ac704a2d3f0",
+    "generator": "Codex CLI built-in image generation (one image per prompt)",
+    "prepared_by": "assets/aura-drift/flora/prepare_reference.py"
+  },
+  "tripo": {
+    "tool": "tripo_image_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "geometry_quality": "detailed",
+    "quad": false,
+    "face_limit": 60000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "delight": false,
+    "state": "success",
+    "task_id": "01a29ad5-34b3-72ab-84f8-3d7dbfe91361",
+    "model_id": "01a29ad7-a8d9-7f40-bc87-ec66265298ad",
+    "raw_mesh_sha256": "9e350d541cb536e6d02c5b437f226391deff047d1670f069bb02261f89706a40",
+    "_note": "The raw mesh is the signed Tripo download; it stays outside the repository.",
+    "terms": "The mesh was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/aura-drift/heroes/build.py",
+    "roster": {
+      "biomes": [
+        "forest"
+      ],
+      "height": 7.0,
+      "triangles": 9000,
+      "far_triangles": 1400,
+      "base_px": 1024,
+      "normal_px": 1024,
+      "far_px": 256,
+      "roughness": 0.62,
+      "metallic": 0.0
+    }
+  }
+}
