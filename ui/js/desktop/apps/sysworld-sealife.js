@@ -1,3 +1,4 @@
+import {landActive,mapSphere} from './sysworld-land-view.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {SPECIES} from '../../chat/ocean-life-species.js';
@@ -58,6 +59,8 @@ function spreadClusters(school,h){
       p[o+1]=Math.min(SEA-h.depth[0],Math.max(SEA-h.depth[1],y+(p[o+1]-y)*(k-1)));}
   }
 }
+// Island culling: the sphere of an animal as the vertex shader places it (bend in x/z, height over the world sea).
+function seaSphere(s){if(landActive()){const y=s.center.y;mapSphere(s);s.center.y=y-SEA;}return s;}
 export function createSealife({group,load,water}){
   const holder=new THREE.Group();holder.name='sealife';group.add(holder);
   const clock={value:0},models=new Map(),frustum=new THREE.Frustum(),proj=new THREE.Matrix4(),sphere=new THREE.Sphere(),camPos=new THREE.Vector3();
@@ -240,7 +243,7 @@ export function createSealife({group,load,water}){
       poseOf(B,i,now);B.posed[i]=1;
       if(!active)continue;const p=B.poses[i],r=B.model.radius*p.size*1.15;
       sphere.center.set(p.x,p.y,p.z);sphere.radius=r;
-      if(camPos.distanceTo(sphere.center)-r>B.drawn||!frustum.intersectsSphere(sphere))continue;
+      if(camPos.distanceTo(sphere.center)-r>B.drawn||!frustum.intersectsSphere(seaSphere(sphere)))continue;
       place(a,n*16,p.x,p.y,p.z,p.fx,p.fy,p.fz,p.size,p.roll);
       ia.set(B.stroke.subarray(i*4,i*4+4),n*4);if(B.batch.tint)B.batch.tint.array.set(B.tints.subarray(i*3,i*3+3),n*3);n++;
     }
@@ -278,15 +281,16 @@ export function createSealife({group,load,water}){
     start(){if(started)return;started=true;if(tier!=='low')rebuild();},
     setTier(value){tier=value;if(!started)return;if(tier==='low')clearPop();else rebuild();},
     // time: the atmosphere clock (frozen under reduced motion). Nothing is simulated or submitted when the camera cannot see water.
-    update(time,camera,animated=true){
+    // view: the rendered camera (culling); camera: the plan camera (distances).
+    update(time,camera,animated=true,view=camera){
       if(!pop||disposed)return;
       const dt=last===null||!animated?0:Math.min(.1,Math.max(0,time-last));last=time;now=time;clock.value=time;
       if(debugState.hidden){hideAll();return;}
-      camera.updateMatrixWorld();camera.getWorldPosition(camPos);proj.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse.copy(camera.matrixWorld).invert());frustum.setFromProjectionMatrix(proj);
+      camera.updateMatrixWorld();camera.getWorldPosition(camPos);view.updateMatrixWorld();proj.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse.copy(view.matrixWorld).invert());frustum.setFromProjectionMatrix(proj);
       const active=P.waterInView(camPos.x,camPos.y,camPos.z),near=P.nearWater(camPos.x,camPos.y,camPos.z),lap=prof?(k=>{const t=performance.now();prof[k]=(prof[k]||0)+t-mark;mark=t;}):null;let mark=prof?performance.now():0;
       for(const S of pop.schools){
         const lod=active&&!debugState.skip.schools?P.schoolStride(camPos.distanceTo(S.centre),near):0;
-        S.visible=lod>0&&(sphere.center.copy(S.centre),sphere.radius=S.radius,frustum.intersectsSphere(sphere));
+        S.visible=lod>0&&(sphere.center.copy(S.centre),sphere.radius=S.radius,frustum.intersectsSphere(seaSphere(sphere)));
         if(lap)lap('visibility');
         if(S.visible){
           setStride(S,lod);

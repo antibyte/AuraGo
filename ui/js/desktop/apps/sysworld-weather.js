@@ -1,3 +1,4 @@
+import {LAND_MV} from './sysworld-land.js';
 import * as THREE from 'three';
 import {daylight} from './sysworld-exploration.js';
 
@@ -15,7 +16,7 @@ export function createWeather(scene,{sun,rim,hemisphere,atmosphere,surfaces,onTh
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
   // Rain renders as thin motion-blurred streaks sized by distance.
   const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time,flash:{value:0}},
-    vertexShader:'uniform float time;varying float vFade;void main(){vec3 p=position;p.y=mod(p.y-time*20.0,60.0);p.x+=sin(time*.4)*2.0;vec4 mv=modelViewMatrix*vec4(p,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(260.0/max(1.0,-mv.z),2.0,26.0);vFade=smoothstep(0.0,4.0,p.y)*smoothstep(460.0,60.0,-mv.z);}',
+    vertexShader:LAND_MV+'uniform float time;varying float vFade;void main(){vec3 p=position;p.y=mod(p.y-time*20.0,60.0);p.x+=sin(time*.4)*2.0;vec4 mv=landMv(vec4(p,1.0));gl_Position=projectionMatrix*mv;gl_PointSize=clamp(260.0/max(1.0,-mv.z),2.0,26.0);vFade=smoothstep(0.0,4.0,p.y)*smoothstep(460.0,60.0,-mv.z);}',
     fragmentShader:'uniform float flash;varying float vFade;void main(){vec2 c=gl_PointCoord-.5;float a=(1.0-smoothstep(0.0,0.07,abs(c.x)))*(1.0-smoothstep(0.2,0.5,abs(c.y)))*.42*vFade;if(a<.004)discard;gl_FragColor=vec4(mix(vec3(.6,.78,.86),vec3(.95,.97,1.0),flash),a*(1.0+flash));}' });
   const rain=new THREE.Points(geometry,material);rain.frustumCulled=false;scene.add(rain);
   const dayFog=new THREE.Color(0x8cc6df),nightFog=new THREE.Color(0x101e3a),duskFog=new THREE.Color(0x765276);

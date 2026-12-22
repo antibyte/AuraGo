@@ -39,6 +39,11 @@ import { createParticles } from './sysworld-particles.js';
 import { createSoundFrame } from './sysworld-sound-frame.js';
 import { createFurnitureSets, setDesigns, FURNITURE_LOD } from './sysworld-furniture-lod.js';
 import { createFoliage, treeScale, foliageTint, isFoliage } from './sysworld-foliage.js';
+import { LAND_MV, mapPoint, unmapPoint } from './sysworld-land.js';
+import { installLand, landBox, landLight, landRaycast, markUpright, shapeModel, triangleCount, worldSpace } from './sysworld-land-view.js';
+import { createPlaceholderIsland } from './sysworld-land-island.js';
+import { createViewRig } from './sysworld-view.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export { createCityAmbience } from './sysworld-audio.js';
 
 // Metres, Y up. Stable district anchors are shared with the accessible map.
@@ -58,7 +63,9 @@ const tiers = {
   ultra: { lod: 0, dpr: 2, shadow: 4096, bloom: true },
 };
 const NIGHT_ENV = .2;   // scene.environmentIntensity at night (day .48); range .08-.3
-const home = new THREE.Vector3(84, 80, 196);
+const home = new THREE.Vector3(84, 80, 196);   // plan; the view stands at its mapped point
+// Craft and gulls live on the world sea: their models get their own world-space materials.
+const WORLD_DESIGNS = new Set(['harbour-launch', 'harbour-barge', 'sail-skiff', 'harbour-buoy', 'gull']);
 
 // Renders the scene into a multisampled HDR target and resolves it into the composer's plain
 // buffers, so bloom blends onto a resolved texture instead of a multisampled one. The copy also
@@ -84,6 +91,8 @@ class SceneCapturePass extends Pass {
   dispose() { this.target.dispose(); this.quad.material.dispose(); this.quad.dispose(); }
 }
 const homeTarget = new THREE.Vector3(0, 28, -12);
+// Stands on its own spot of ground, like the buildings and towers: trees, lamps and the street furniture.
+const UPRIGHT = new Set([...furnishing().map(f => f.asset), 'street-lamp']);
 // Architectural scale reference: skyline uses the same compact building kit. The placement
 // list is static so the robot navigator and tests derive the same street obstacles.
 // Shared kit materials are keyed by name plus vertex colours: a v3 material with baked AO
@@ -151,6 +160,8 @@ export async function createCity(host, options) {
   let width = 1, height = 1, objects = [], failed = false, observer = null, life = null, companion = null;
   const abort = new AbortController(), requests = new Set(), cache = new Map(), materials = new Map();
   const geoSet = new Set(), matSet = new Set(), keys = new Set(), cleanup = [];
+  installLand(THREE);   // before the first shader compiles: every built-in material maps plan space to the island
+  const tessellation = { before: 0, after: 0 };
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .98;
   // Shadows: three removed the soft PCF variant, so the city uses the plain
@@ -163,11 +174,15 @@ export async function createCity(host, options) {
   host.append(canvas);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x08121e); scene.fog = new THREE.FogExp2(0x08121e, .004);
+  // `camera` is the plan-space camera of the simulation; `view` is what gets rendered (sysworld-view.js).
   const camera = new THREE.PerspectiveCamera(43, 1, .3, 1800);
-  camera.position.copy(home);
+  const rig = createViewRig(camera), view = rig.camera;
+  const homeLook = mapPoint(homeTarget.clone()), homeView = mapPoint(home.clone());
+  const homeAt = () => camera.aspect < 1 ? homeView.clone().sub(homeLook).multiplyScalar(1.3).add(homeLook) : homeView.clone();
+  view.position.copy(homeView); view.lookAt(homeLook); rig.toPlan();
   const traffic=createTraffic(),visitor=traffic.register('visitor',{circles:[{x:0,z:0,r:.38}],minY:-.4,maxY:.4,reach:.38},camera.position,100);
-  const controls = new OrbitControls(camera, canvas);
-  controls.target.copy(homeTarget); controls.enableDamping = true; controls.dampingFactor = .085;
+  const controls = new OrbitControls(view, canvas);
+  controls.target.copy(homeLook); controls.enableDamping = true; controls.dampingFactor = .085;
   controls.minDistance = 12; controls.maxDistance = 410; controls.maxPolarAngle = Math.PI * .485;
   controls.update();
   // Tileable surface detail, pane lighting and rain wetness for the UV-less kit; pavilion floors stay dry.
@@ -179,9 +194,10 @@ export async function createCity(host, options) {
   const foliage = createFoliage({ surfaces });
   // Kit v3 window panes share one interior-mapped glass material (sysworld-windows.js).
   const windows = createWindows();
-  const harbourKit = createHarbourKit(scene, windows, { resourceURL: options.resourceURL, signal: abort.signal,
+  const harbourKit = createHarbourKit(scene, windows, { resourceURL: options.resourceURL, signal: abort.signal, backdrop: false,
     onReady: () => { renderer.shadowMap.needsUpdate = true; } });
   const pmrem = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment();
+  worldSpace(room);   // the studio room of the environment map is not on the island
   const environment = pmrem.fromScene(room, .05);
   scene.environment = environment.texture; scene.environmentIntensity = .48; windows.setEnvironment(environment.texture);
   room.dispose(); pmrem.dispose();
@@ -190,17 +206,17 @@ export async function createCity(host, options) {
   sun.position.set(-70, 145, 85); sun.castShadow = true;
   // The frustum follows the walkable city, not the distant skyline, so the
   // shadow map spends its resolution where the visitor actually stands.
-  Object.assign(sun.shadow.camera, { left: -108, right: 108, top: 108, bottom: -108, near: 1, far: 360 });
+  Object.assign(sun.shadow.camera, { left: -125, right: 125, top: 125, bottom: -125, near: 1, far: 420 });
   sun.shadow.normalBias = .09; sun.shadow.bias = -.00015; sun.shadow.radius = 2.4; scene.add(sun);
   const rim = new THREE.DirectionalLight(0xffb572, 2.4); rim.position.set(90, 80, -120); scene.add(rim);
   // A dim upward bounce keeps the shadow sides of the districts readable
   // without flattening the key light.
   const bounce = new THREE.DirectionalLight(0xd89a6a, .42); bounce.position.set(-10, -40, 30); scene.add(bounce);
   const reactorLight = new THREE.PointLight(0x62dfff, 0, 75, 2);
-  reactorLight.position.set(0, 34, -12); scene.add(reactorLight);
+  reactorLight.position.set(0, 34, -12); scene.add(landLight(reactorLight));
   const renderTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
   const composer = new EffectComposer(renderer, renderTarget);
-  composer.addPass(new SceneCapturePass(scene, camera, Math.min(4, renderer.capabilities.maxSamples)));
+  composer.addPass(new SceneCapturePass(scene, view, Math.min(4, renderer.capabilities.maxSamples)));
   // HDR threshold selects luminous windows/signals; dark work surfaces never bloom.
   // A wider, slightly lower threshold gives the new emissive landmarks and the
   // night windows a softer halo instead of a hard edge.
@@ -216,6 +232,7 @@ export async function createCity(host, options) {
   const lobbyRender = createLobbyRender({ group: world, doors: () => experience?.lobbies,
     load: (id, lod) => { if (!cache.has('v3:' + id + ':' + lod)) expectedBytes += catalog3.get(id)?.lods.find(l => l.level === lod)?.bytes || 0; return model(id, lod, 'v3'); } });
   const contact = createContactShadows(scene);
+  const terrain = createPlaceholderIsland(scene, options.resourceURL, { signal: abort.signal });
   function ownMesh(geometry, material) {
     geoSet.add(geometry); matSet.add(material); return new THREE.Mesh(geometry, material);
   }
@@ -224,29 +241,35 @@ export async function createCity(host, options) {
   const groundMaterial = new THREE.MeshStandardMaterial({ color: 0x1d2a31, metalness: .05, roughness: .82 });
   const seamMaterial = new THREE.MeshStandardMaterial({ color: 0x15191d, metalness: .05, roughness: .9 });
   matSet.add(groundMaterial); matSet.add(seamMaterial);
-  const bodyGeometry = new THREE.BoxGeometry(streets.maxX - streets.minX, island.top - island.bottom, streets.maxZ - streets.minZ); geoSet.add(bodyGeometry);
-  const ground = new THREE.Mesh(bodyGeometry, [groundMaterial, groundMaterial, seamMaterial, groundMaterial, groundMaterial, groundMaterial]);
-  ground.position.set((streets.minX + streets.maxX) / 2, (island.top + island.bottom) / 2, (streets.minZ + streets.maxZ) / 2);
-  ground.receiveShadow = true; world.add(ground);
+  // The ground slabs are divided finely enough to follow the bend, the ramps and the terrace walls (landBox).
+  function follow(geometry, plain) {
+    tessellation.before += plain; tessellation.after += triangleCount(geometry);
+    geoSet.add(geometry);
+    return geometry;
+  }
+  const slabs = (rects, bottom, top) => mergeGeometries(rects.map(r => {
+    const g = landBox(r.x0, r.x1, r.bottom ?? bottom, r.top ?? top, r.z0, r.z1); g.clearGroups(); return g;
+  }));
+  const bodyGeometry = landBox(streets.minX, streets.maxX, island.bottom, island.top, streets.minZ, streets.maxZ);
+  const ground = new THREE.Mesh(follow(bodyGeometry, 12), [groundMaterial, groundMaterial, seamMaterial, groundMaterial, groundMaterial, groundMaterial]);
+  ground.receiveShadow = ground.castShadow = true; world.add(ground);
   surfaces.apply(groundMaterial, 'world', 'ground'); surfaces.apply(seamMaterial, 'world', 'city.road');
-  const slabs = plotSlabs(), slabGeometry = new THREE.BoxGeometry(1, 1, 1); geoSet.add(slabGeometry);
-  const plots = new THREE.InstancedMesh(slabGeometry, groundMaterial, slabs.length); plots.name = 'plots'; plots.receiveShadow = true;
-  slabs.forEach((s, i) => plots.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3((s.x0 + s.x1) / 2, (s.top + s.bottom) / 2, (s.z0 + s.z1) / 2),
-    new THREE.Quaternion(), new THREE.Vector3(s.x1 - s.x0, s.top - s.bottom, s.z1 - s.z0))));
-  world.add(plots);
-  // Lawn and paving over the purpose plots (backlog item 7): 2 cm instanced slabs, one draw each, surface maps of
+  const plots = new THREE.Mesh(follow(slabs(plotSlabs()), plotSlabs().length * 12), groundMaterial);
+  plots.name = 'plots'; plots.receiveShadow = plots.castShadow = true; world.add(plots);
+  // Lawn and paving over the purpose plots (backlog item 7): 2 cm slabs, one draw each, surface maps of
   // the leaf and setts kinds (the lawn is not `city.leaf`, so it never sways).
   const lawnMaterial = new THREE.MeshStandardMaterial({ name: 'lawn', color: 0x33502f, metalness: 0, roughness: .92 });
   const pavingMaterial = new THREE.MeshStandardMaterial({ name: 'paving', color: 0x6f6a62, metalness: .05, roughness: .75 });
   matSet.add(lawnMaterial); matSet.add(pavingMaterial); surfaces.apply(lawnMaterial, 'world', 'lawn'); surfaces.apply(pavingMaterial, 'world', 'city.setts');
-  const groundCover = [['lawn', lawnMaterial], ['paving', pavingMaterial]].map(([kind, material]) => {
-    const rects = SURFACES.filter(s => s.kind === kind), mesh = new THREE.InstancedMesh(slabGeometry, material, Math.max(1, rects.length));
-    rects.forEach((s, i) => mesh.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3((s.x0 + s.x1) / 2, .01, (s.z0 + s.z1) / 2), new THREE.Quaternion(), new THREE.Vector3(s.x1 - s.x0, .02, s.z1 - s.z0))));
-    mesh.count = rects.length; mesh.name = kind; mesh.receiveShadow = true; world.add(mesh); return mesh;
-  });
+  for (const [kind, material] of [['lawn', lawnMaterial], ['paving', pavingMaterial]]) {
+    const rects = SURFACES.filter(s => s.kind === kind);
+    if (!rects.length) continue;
+    const mesh = new THREE.Mesh(follow(slabs(rects, 0, .02), rects.length * 12), material);
+    mesh.name = kind; mesh.receiveShadow = true; world.add(mesh);
+  }
   // Sky, clouds, stars, moon, animated sea, mist, dust, spire beacon, lamp cones, searchlights,
   // aviation lights and the cinematic grade.
-  const atmosphere = createAtmosphere(scene, { sunDirection: sun.position, lamps: placements.filter(p => p.asset === 'street-lamp') });
+  const atmosphere = createAtmosphere(scene, { sunDirection: sun.position, lamps: placements.filter(p => p.asset === 'street-lamp'), backdrop: false });
   composer.addPass(atmosphere.post);
   // Decorative data traffic between the districts. Fixed routes, bounded pool,
   // never a reading of the system.
@@ -270,7 +293,7 @@ export async function createCity(host, options) {
   const ringTime = { value: 0 }, ringGeometry = new THREE.RingGeometry(1, 1.045, 96); geoSet.add(ringGeometry);
   const ringMaterial = (opacity, dashes) => { const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
     uniforms: { color: { value: new THREE.Color(0x8ee8ee) }, time: ringTime, opacity: { value: opacity }, dashes: { value: dashes } },
-    vertexShader: 'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+    vertexShader: LAND_MV + 'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*landMv(vec4(position,1.0));}',
     fragmentShader: 'uniform vec3 color;uniform float time,opacity,dashes;varying vec2 vP;void main(){float a=atan(vP.y,vP.x)/6.2831853;float dash=dashes>0.5?step(0.3,fract(a*dashes-time*0.35)):1.0;gl_FragColor=vec4(color,opacity*dash*(0.8+0.2*sin(time*2.2)));}' });
     matSet.add(m); return m; };
   const selection = new THREE.Mesh(ringGeometry, ringMaterial(.9, 18)), hoverRing = new THREE.Mesh(ringGeometry, ringMaterial(.38, 0));
@@ -279,7 +302,7 @@ export async function createCity(host, options) {
   // one draw call, and it never runs while reduced motion is active.
   const rippleMaterial = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
     uniforms: { color: { value: new THREE.Color(0x8ee8ee) }, alpha: { value: 0 } },
-    vertexShader: 'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+    vertexShader: LAND_MV + 'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*landMv(vec4(position,1.0));}',
     fragmentShader: 'uniform vec3 color;uniform float alpha;varying vec2 vP;void main(){float a=atan(vP.y,vP.x)/6.2831853;gl_FragColor=vec4(color,alpha*(0.55+0.45*sin(a*3.0)));}' });
   matSet.add(rippleMaterial);
   const ripple = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 96), rippleMaterial);
@@ -309,10 +332,12 @@ export async function createCity(host, options) {
     if (kit?.schema_version === 3 && Array.isArray(kit.assets)) for (const a of kit.assets) catalog3.set(a.id, a);
   } catch (error) { if (abort.signal.aborted) { dispose(); throw error; } }
   installCityColliders(traffic,kitCatalog(catalog,catalog3),districts,placements,kitPlacements);
+  // The island under the city. A missing terrain file leaves the city usable.
+  try { await terrain.load(); } catch (error) { if (abort.signal.aborted) { dispose(); throw error; } console.warn(error); }
   experience=createExperience(scene,{
     shadows:contact,
     onPoseModels:draws.bindPoses,
-    camera,districts,tier,traffic,kit3:catalog3,reduced:()=>reduced,active:()=>visible&&!failed&&mode!=='map'&&!reduced&&!options.replaying?.(),
+    camera,districts,tier,traffic,kit3:catalog3,shape:root=>shapeModel(root,geoSet,tessellation),reduced:()=>reduced,active:()=>visible&&!failed&&mode!=='map'&&!reduced&&!options.replaying?.(),
     assetURL:file=>options.resourceURL('/3d/system-world/v2/'+file),surfaces,foliage,
     clear:(from,to)=>traffic.clear(visitor,{...from,heading:0},{...to,heading:0},false),onFlight:state=>options.onFlight?.(state),
     onInteraction:options.onInteraction,onScope:state=>options.onScope?.(state),onDiscover:options.onDiscover,onSound:options.onSound,onGait:options.onGait,onTerminal:options.onTerminal,onSociety:options.onSociety,
@@ -329,7 +354,7 @@ export async function createCity(host, options) {
   // Sea life: plain GLBs from the System World, chat and abyss kits, loaded after first display (outside the byte accounting); a failed load leaves the sea empty.
   const seaLoader = new GLTFLoader(), sealife = createSealife({ group: world, water: atmosphere.water(), load: (folder, file) => seaLoader.loadAsync(options.resourceURL('/3d/' + folder + file)).then(gltf => gltf.scene) });
   async function model(id, lod, kit = 'v1') {
-    const key = kit + ':' + id + ':' + lod;
+    const key = kit + ':' + id + ':' + lod, offshore = WORLD_DESIGNS.has(id);
     if (!cache.has(key)) cache.set(key, (async () => {
       const kitSource = kits[kit], item = kitSource.catalog.get(id)?.lods.find(l => l.level === lod);
       if (!item || !/^[a-z0-9-]+\.lod[0-2]\.glb$/.test(item.file)) throw Error('Invalid city asset');
@@ -354,11 +379,12 @@ export async function createCity(host, options) {
           const source = Array.isArray(n.material) ? n.material : [n.material];
           const shared = source.map(m => {
             if (windows.owns(m) || lobbyRender.owns(m)) return m;
-            const name = sharedMaterialKey(m);
+            const name = sharedMaterialKey(m) + (offshore ? '|world' : '');
             if (materials.has(name)) { const original = m; m = materials.get(name); original.dispose(); }
             else {
               // Smooth metal turns specular glints into night bloom flares: kit metals keep at least roughness .45.
               if (m.isMeshStandardMaterial && m.metalness > .5) m.roughness = Math.max(m.roughness, .45);
+              if (offshore) m.defines = { ...m.defines, SW_WORLD: '' };
               materials.set(name, m); matSet.add(m);
             }
             return m;
@@ -369,6 +395,8 @@ export async function createCity(host, options) {
         // The street trees: a rebuilt canopy and a bark trunk (sysworld-foliage.js). The kit file
         // itself is untouched, so the manifest, its hashes and the asset pipeline stay as they are.
         if (kit === 'v3') foliage.upgrade(gltf.scene, id, lod);
+        if (!offshore) shapeModel(gltf.scene, geoSet, tessellation);
+        if (UPRIGHT.has(id) || districts.some(d => d.asset === id) || placements.some(p => p.asset === id)) markUpright(gltf.scene);
         return gltf.scene;
       } finally { clearTimeout(timer); requests.delete(controller); }
     })().catch(e => { cache.delete(key); throw e; }));
@@ -392,13 +420,11 @@ export async function createCity(host, options) {
     if (lod < 2) for (const id of ['street-zebra', 'street-drain', 'street-plain', 'street-crossing']) {
       if (kitIds.includes(id)) setIds.add(id);
     }
-    expectedBytes = ids.reduce((sum, id) => sum + pending(id, lod), loadBytes) + (lod === 2 ? 0 : ['data-tower-a', 'data-tower-b'].reduce((sum, id) => sum + pending(id, 2), 0))
+    expectedBytes = ids.reduce((sum, id) => sum + pending(id, lod), loadBytes)
       + kitIds.reduce((sum, id) => sum + pending(id, lod, 'v3'), 0)
       + ([...setIds].reduce((sum, id) => sum + pending(id, FURNITURE_LOD.level, 'v3'), 0));
     try {
       const loaded = new Map(await Promise.all(ids.map(async id => [id, await model(id, lod, kitOf(id))])));
-      // Skyline deliberately uses low LOD even on Ultra.
-      const distant = new Map(await Promise.all(['data-tower-a','data-tower-b'].map(async id => [id, await model(id, 2, kitOf(id))])));
       const kit = new Map(await Promise.all(kitIds.map(async id => [id, await model(id, lod, 'v3')])));
       const farKit = new Map(await Promise.all([...setIds].map(async id => [id, await model(id, FURNITURE_LOD.level, 'v3')])));
       if (disposed || token !== generation) return;
@@ -418,7 +444,8 @@ export async function createCity(host, options) {
           batch.colours.push(colour || [1, 1, 1]);
         });
       };
-      for (const p of placements) add(p, (p.z < -100 ? distant : loaded).get(p.asset));
+      const inCity = placements.filter(p => p.z >= streets.minZ);
+      for (const p of inCity) add(p, loaded.get(p.asset));
       for (const p of kitPlacements) if (kit.has(p.asset) && !farKit.has(p.asset)) add(p, kit.get(p.asset));
       for (const { node, matrices, colours, near } of batches.values()) {
         const mesh = new THREE.InstancedMesh(node.geometry, node.material, matrices.length);
@@ -449,8 +476,8 @@ export async function createCity(host, options) {
       harbourKit.invalidate();
       life?.attachLandmarks(landmarks); drones.setTemplate(loaded.get('service-drone'));
       // Aviation lights stand on the centre of each tower's roof, turned and scaled with the placement (phase 6).
-      const roofs = new Map(['data-tower-a', 'data-tower-b'].map(id => [id, roofTop(distant.get(id))]));
-      atmosphere.setAviation(aviationPoints(placements, roofs));
+      const roofs = new Map(['data-tower-a', 'data-tower-b'].map(id => [id, roofTop(loaded.get(id))]));
+      atmosphere.setAviation(aviationPoints(inCity, roofs));
       renderer.shadowMap.needsUpdate = true; options.onReady?.();
     } catch (e) { if (!disposed && token === generation) options.onError?.(e); }
   }
@@ -459,7 +486,7 @@ export async function createCity(host, options) {
     width = Math.max(1, host.clientWidth); height = Math.max(1, host.clientHeight);
     const dpr = Math.min(devicePixelRatio || 1, tiers[tier].dpr, Math.sqrt(3840 * 2160 / (width * height)));
     renderer.setPixelRatio(dpr); renderer.setSize(width, height, false); composer.setPixelRatio(dpr); composer.setSize(width, height);
-    camera.aspect = width / height; camera.updateProjectionMatrix();
+    camera.aspect = width / height; camera.updateProjectionMatrix(); rig.lens(view.near);
     hologram.setPointScale(height * dpr); atmosphere.setPointScale(height * dpr); flow.setPointScale(height * dpr); particles.setPointScale(height * dpr);
   }
   function setQuality(value) {
@@ -477,29 +504,57 @@ export async function createCity(host, options) {
     renderer.shadowMap.needsUpdate = true; bloom.enabled = config.bloom; surfaces.setTier(tier); windows.setTier(tier); harbourKit.setTier(tier, districts); lobbyRender.setTier(tier); harbour.setTier(tier); gulls.setTier(tier); sealife.setTier(tier); particles.setTier(tier); atmosphere.setTier(tier);experience.setTier(tier);weather.setTier(tier);drones.setTier(tier);flow.setTier(tier);
     resize(); options.onQuality?.(quality, tier);
   }
-  function flyTo(position, target) {
-    flight=null;
-    const safe=traffic.findFree(visitor,position);if(!safe)return;
-    position=new THREE.Vector3(safe.x,safe.y,safe.z);
-    if (reduced) { camera.position.copy(position);Object.assign(visitor,safe); controls.target.copy(target); controls.update(); flight = null; return; }
-    const free=(a,b)=>traffic.clear(visitor,{...a,heading:0},{...b,heading:0},false),start=camera.position.clone(),altitude=Math.max(start.y,position.y,110);
-    let waypoints=[start,position];
-    if(!free(start,position)){
-      const nodes=[start],aboveEnd=new THREE.Vector3(position.x,altitude,position.z),previous=[-1],queue=[0];let exit=-1;
-      if(!free(aboveEnd,position))return;
-      for(const radius of [3,8,16])for(let i=0;i<8;i++)nodes.push(new THREE.Vector3(start.x+Math.cos(i*Math.PI/4)*radius,start.y,start.z+Math.sin(i*Math.PI/4)*radius));
-      for(const r of interiors)if(Math.hypot(start.x-r.x,start.z-r.z)<24)for(const z of [r.z,r.doorZ-r.front*2,r.doorZ+r.front*3])nodes.push(new THREE.Vector3(r.x,start.y,z));
-      while(queue.length){
-        const current=queue.shift(),p=nodes[current],above=new THREE.Vector3(p.x,altitude,p.z);
-        if(free(p,above)&&free(above,aboveEnd)){exit=current;break;}
-        for(let i=1;i<nodes.length;i++)if(previous[i]===undefined&&p.distanceTo(nodes[i])<=20&&free(p,nodes[i])){previous[i]=current;queue.push(i);}
-      }
-      if(exit<0)return;
-      waypoints=[];for(let i=exit;i>=0;i=previous[i])waypoints.unshift(nodes[i]);
-      waypoints.push(new THREE.Vector3(nodes[exit].x,altitude,nodes[exit].z),aboveEnd,position);
+  const free = (a, b) => traffic.clear(visitor, { ...a, heading: 0 }, { ...b, heading: 0 }, false);
+  // A straight world segment as the colliders see it: short plan chords.
+  function worldClear(from, to) {
+    const steps = Math.max(1, Math.ceil(from.distanceTo(to) / 4)), a = unmapPoint(from.clone()), b = new THREE.Vector3();
+    for (let i = 1; i <= steps; i++) {
+      unmapPoint(b.lerpVectors(from, to, i / steps));
+      if (!free(a, b)) return false;
+      a.copy(b);
     }
-    flight = { start: camera.position.clone(), targetStart: controls.target.clone(), end: position.clone(), target: target.clone(), time: 0,
-      waypoints };
+    return true;
+  }
+  // Blocked straight line: the plan-space planner finds a way out from under roofs and up, the rest is over the top.
+  function detour(start, end) {
+    const altitude = Math.max(camera.position.y, 110), nodes = [camera.position.clone()], previous = [-1], queue = [0];
+    let exit = -1;
+    for (const radius of [3, 8, 16]) for (let i = 0; i < 8; i++) nodes.push(new THREE.Vector3(nodes[0].x + Math.cos(i * Math.PI / 4) * radius, nodes[0].y, nodes[0].z + Math.sin(i * Math.PI / 4) * radius));
+    for (const r of interiors) if (Math.hypot(nodes[0].x - r.x, nodes[0].z - r.z) < 24) for (const z of [r.z, r.doorZ - r.front * 2, r.doorZ + r.front * 3]) nodes.push(new THREE.Vector3(r.x, nodes[0].y, z));
+    while (queue.length) {
+      const current = queue.shift(), p = nodes[current], above = new THREE.Vector3(p.x, altitude, p.z);
+      if (free(p, above)) { exit = current; break; }
+      for (let i = 1; i < nodes.length; i++) if (previous[i] === undefined && p.distanceTo(nodes[i]) <= 20 && free(p, nodes[i])) { previous[i] = current; queue.push(i); }
+    }
+    if (exit < 0) return null;
+    const plan = [new THREE.Vector3(nodes[exit].x, altitude, nodes[exit].z)];
+    for (let i = exit; i >= 0; i = previous[i]) plan.unshift(nodes[i]);
+    const points = [start];
+    for (let i = 1; i < plan.length; i++) {
+      const steps = Math.max(1, Math.ceil(plan[i - 1].distanceTo(plan[i]) / 4));
+      for (let j = 1; j <= steps; j++) points.push(mapPoint(new THREE.Vector3().lerpVectors(plan[i - 1], plan[i], j / steps)));
+    }
+    const over = end.clone(); over.y = Math.max(end.y, points[points.length - 1].y);
+    if (!worldClear(over, end)) return null;
+    points.push(over, end);
+    return points;
+  }
+  // position and target are world points.
+  function flyTo(position, target) {
+    flight = null; rig.cut();
+    const end = position.clone(), planEnd = unmapPoint(position.clone());
+    const safe = traffic.findFree(visitor, planEnd); if (!safe) return;
+    if (Math.hypot(safe.x - planEnd.x, safe.y - planEnd.y, safe.z - planEnd.z) > .01) mapPoint(safe, end);
+    if (reduced) { view.position.copy(end); controls.target.copy(target); view.lookAt(target); controls.update(); rig.toPlan(); Object.assign(visitor, safe); return; }
+    const start = view.position.clone();
+    const points = worldClear(start, end) ? [start, end] : detour(start, end);
+    if (!points) return;
+    const lengths = [0];
+    for (let i = 1; i < points.length; i++) lengths.push(lengths[i - 1] + points[i - 1].distanceTo(points[i]));
+    // The look-at point starts where the view already looks, so the first frame does not turn.
+    const reach = Math.max(20, controls.target.distanceTo(start));
+    const targetStart = view.getWorldDirection(new THREE.Vector3()).multiplyScalar(reach).add(start);
+    flight = { points, lengths, targetStart, end, target: target.clone(), time: 0, duration: points.length === 2 ? 1.6 : 3.2 };
   }
   function settleCamera(){traffic.relocate(visitor,camera.position);camera.position.set(visitor.x,visitor.y,visitor.z);}
   function focus(id) {
@@ -514,11 +569,12 @@ export async function createCity(host, options) {
       experience.endRide(); options.onCut?.(); camera.position.set(d.x, 2.4 + groundHeight(d.x, d.z + d.radius + 7), d.z + d.radius + 7); camera.lookAt(d.x, d.height * .4, d.z);
       settleCamera();
     } else {
-      flyTo(new THREE.Vector3(d.x + d.radius * 2.7, d.height * .7 + 18, d.z + d.radius * 4),
-        new THREE.Vector3(d.x, d.height * .4, d.z));
+      flyTo(mapPoint(new THREE.Vector3(d.x + d.radius * 2.7, d.height * .7 + 18, d.z + d.radius * 4)),
+        mapPoint(new THREE.Vector3(d.x, d.height * .4, d.z)));
     }
   }
   function setMode(value) {
+    const before = mode;
     experience.endRide();
     experience.society.suspend();
     keys.clear(); flight = null; hop.vy = 0; mode = value; controls.enabled = mode === 'orbit' || mode === 'tour';
@@ -528,9 +584,10 @@ export async function createCity(host, options) {
     if (mode === 'street') {
       options.onCut?.(); clearHover(); camera.position.set(18, 2.4 + groundHeight(18, 57), 57); camera.lookAt(0, 26, -12);
       settleCamera();
+      if (before !== 'street') { if (reduced) rig.cut(); else rig.glide(); }
     } else if (mode !== 'map') {
       settleCamera();
-      flyTo(home.clone().multiplyScalar(camera.aspect < 1 ? 1.3 : 1), homeTarget);
+      flyTo(homeAt(), homeLook);
     }
     tourTime = 0; tourIndex = 0; options.onMode?.(mode);
   }
@@ -560,7 +617,7 @@ export async function createCity(host, options) {
     if (mode === 'street' || mode === 'map' || down || e.timeStamp - hoverAt < 80) return;
     hoverAt = e.timeStamp; const rect = canvas.getBoundingClientRect();
     pointer.set((e.clientX - rect.left) / rect.width * 2 - 1, 1 - (e.clientY - rect.top) / rect.height * 2);
-    ray.setFromCamera(pointer, camera); let obj = ray.intersectObjects(objects, true)[0]?.object;
+    ray.setFromCamera(pointer, view); let obj = landRaycast(ray, objects)?.object;
     while (obj && !obj.userData.district) obj = obj.parent;
     setHover(obj?.userData.district || null);
   }
@@ -573,7 +630,7 @@ export async function createCity(host, options) {
   listen(canvas, 'pointerup', e => {
     if (down && !dragging && mode !== 'street') {
       const rect = canvas.getBoundingClientRect(); pointer.set((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2);
-      ray.setFromCamera(pointer, camera); const hit = ray.intersectObjects(objects, true)[0];
+      ray.setFromCamera(pointer, view); const hit = landRaycast(ray, objects);
       if (hit) { let obj = hit.object; while (obj && !obj.userData.district) obj = obj.parent; if(obj) options.onSelect?.(obj.userData.district); }
     }
     down = null;
@@ -641,6 +698,7 @@ export async function createCity(host, options) {
     camera.position.y = springStep(eye, 2.4 + experience.floor(camera.position.x, camera.position.z), reduced ? 0 : dt);
   }
   let simulationTime=0;
+  const plannedAt=new THREE.Vector3(),listenAt=new THREE.Vector3();
   const simulate=fixedSteps(step=>{
     traffic.begin();simulationTime+=reduced?0:step;
     if(mode==='street')move(step);
@@ -662,14 +720,28 @@ export async function createCity(host, options) {
       }
       if (flight) {
         travelling=flight;flightTime=flight.time;
-        flight.time += dt; const p = Math.min(1, flight.time / (flight.duration || (flight.waypoints.length===2?1.1:3.2))), eased = p*p*(3-2*p);
-        const cursor=Math.min(flight.waypoints.length-1-.000001,eased*(flight.waypoints.length-1)),index=Math.floor(cursor);
-        camera.position.lerpVectors(flight.waypoints[index],flight.waypoints[index+1],cursor-index); controls.target.lerpVectors(flight.targetStart, flight.target, eased);
-        camera.lookAt(controls.target);requested=camera.position.clone();
+        flight.time += dt; const p = Math.min(1, flight.time / flight.duration), eased = p*p*(3-2*p);
+        const along=eased*flight.lengths[flight.lengths.length-1];
+        let index=0; while(index<flight.points.length-2&&flight.lengths[index+1]<along)index++;
+        const span=flight.lengths[index+1]-flight.lengths[index];
+        view.position.lerpVectors(flight.points[index],flight.points[index+1],span>0?Math.min(1,(along-flight.lengths[index])/span):1);
+        controls.target.lerpVectors(flight.targetStart, flight.target, eased);
+        view.lookAt(controls.target);
         if (p === 1) flight = null;
-      }else controls.update();
+      }else{
+        controls.update();
+        // The orbit view never dives into the island.
+        const floor=terrain.ground(view.position.x,view.position.z)+2.5;
+        if(view.position.y<floor){view.position.y=floor;view.lookAt(controls.target);}
+      }
+      rig.toPlan();
+      if(travelling)requested=camera.position.clone();
     }
+    plannedAt.copy(camera.position);
     if(!simulate(Math.min(.1,Math.max(0,dt)))){traffic.begin();traffic.propose(visitor,{...camera.position,heading:0},(_,p)=>camera.position.set(p.x,p.y,p.z));traffic.solve(0);}
+    // The rendered camera: mapped from the plan camera on the ground, pushed along with it in the orbit views.
+    if (mode === 'street') rig.fromPlan(dt);
+    else if (camera.position.distanceToSquared(plannedAt) > 1e-10) { mapPoint(camera.position, view.position); view.lookAt(controls.target); }
     if (lobbyRender.update(camera.position, landmarks)) renderer.shadowMap.needsUpdate = true;
     // Entering a lobby on foot levels the view at once: the hall, not its ceiling (phase 6).
     const hall = mode === 'street' && !experience.isRiding() ? experience.lobby() : null;
@@ -688,14 +760,15 @@ export async function createCity(host, options) {
     // on, or on the district the overview is centred on. Measuring from the
     // camera itself would put every resident hundreds of metres away.
     const overhead=mode!=='street'&&camera.position.y>15;
+    if(overhead)unmapPoint(listenAt.copy(controls.target));
     options.onListener?.(camera.position.x,camera.position.y,camera.position.z,v.x,v.z,
-      overhead?controls.target.x:camera.position.x,overhead?controls.target.z:camera.position.z);
+      overhead?listenAt.x:camera.position.x,overhead?listenAt.z:camera.position.z);
     const busy = !!options.busy?.();
     if(weather.update(dt,elapsed,!reduced))renderer.shadowMap.needsUpdate=true;
     // A dim idle glow keeps the spire core from going pitch black between jobs;
     // the busy pulse stays the readable signal, reduced motion keeps both off.
     reactorLight.intensity = reduced ? 0 : (busy ? 180 + Math.sin(elapsed*2)*35 : 12);
-    atmosphere.setBusy(busy); atmosphere.setCinematic(mode === 'tour'); atmosphere.update(dt, elapsed, camera, !reduced); surfaces.update(dt, !reduced);
+    atmosphere.setBusy(busy); atmosphere.setCinematic(mode === 'tour'); atmosphere.update(dt, elapsed, camera, !reduced, view); surfaces.update(dt, !reduced);
     companion?.update(dt, !reduced && visible && mode !== 'map' && !options.replaying?.());
     const mood = weather.mood();
     streetDay.value = mood.day;
@@ -704,7 +777,7 @@ export async function createCity(host, options) {
     const wind = atmosphere.wind(), seaTime = atmosphere.seaTime?.() ?? elapsed; surfaces.setWind(wind); swingBanners(wind, seaTime);
     harbour.update(seaTime, mood.day, wind, !reduced);
     gulls.update(seaTime, harbour.barge());
-    sealife.update(seaTime, camera, !reduced);
+    sealife.update(seaTime, camera, !reduced, view);
     particles.setMood(mood.day, mood.weather); particles.update(dt, !reduced, wind);
     // Soundscape (phase 5): one reused frame after the listener (onListener above) and the wind; the audio reads the
     // clocks, trams, the companion's gait, door openness and wind from it. Nothing here allocates.
@@ -712,7 +785,7 @@ export async function createCity(host, options) {
     flow.update(dt,!reduced,1-(mood.day||0));
     // Window interiors: lit share, lobbies and glass sheen follow the time of day; no motion freezes them.
     windows.setLighting(mood.day, mood.evening, mood.weather === 'clear' ? 0 : 1, scene.fog.color); lobbyRender.setLighting(mood.day); windows.update(dt, !reduced);
-    harbourKit.update(camera, mood.day);
+    harbourKit.update(camera, mood.day, view);
     if(!reduced){
       // The selection ripple opens out from the district and fades away.
       if(rippleTime<1.4){rippleTime+=dt;const p=Math.min(1,rippleTime/1.4);
@@ -762,7 +835,7 @@ export async function createCity(host, options) {
     options.signal?.removeEventListener('abort', dispose); cleanup.forEach(fn => fn()); observer?.disconnect(); controls.dispose();
     delete scene.onBeforeRender;
     draws.dispose();
-    life?.dispose();companion?.dispose();experience?.dispose();weather.dispose(); hologram.dispose(); drones.dispose();contact.dispose();traffic.dispose(); atmosphere.dispose(); surfaces.dispose(); foliage.dispose(); harbourKit.dispose(); windows.dispose(); lobbyRender.dispose(); harbour.dispose(); gulls.dispose(); sealife.dispose(); particles.dispose(); flow.dispose(); clearGroup(staticCity); clearGroup(landmarks); beacons.dispose(); plots.dispose(); groundCover.forEach(m => m.dispose());
+    life?.dispose();companion?.dispose();experience?.dispose();weather.dispose(); hologram.dispose(); drones.dispose();contact.dispose();traffic.dispose(); atmosphere.dispose(); terrain.dispose(); surfaces.dispose(); foliage.dispose(); harbourKit.dispose(); windows.dispose(); lobbyRender.dispose(); harbour.dispose(); gulls.dispose(); sealife.dispose(); particles.dispose(); flow.dispose(); clearGroup(staticCity); clearGroup(landmarks); beacons.dispose();
     geoSet.forEach(g => g.dispose()); matSet.forEach(m => m.dispose());
     composer.passes.forEach(p => p.dispose?.()); composer.dispose(); environment.dispose(); sun.shadow.dispose();
     renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); cache.clear(); materials.clear();
@@ -784,16 +857,16 @@ export async function createCity(host, options) {
     setWorld(snapshot,replay) { experience.setWorld(snapshot,replay); },
     moveKey(key, pressed) { if(pressed) keys.add(key); else keys.delete(key); },
     lockPointer() { if(mode === 'street') return canvas.requestPointerLock(); },
-    project(id) { const d = districts.find(d => d.id === id); if(!d) return null; v.set(d.x,d.height+4,d.z); const distance = camera.position.distanceTo(v); v.project(camera); return { x:(v.x+1)*width/2,y:(1-v.y)*height/2,visible:v.z<1 && v.z>-1,distance }; },
+    project(id) { const d = districts.find(d => d.id === id); if(!d) return null; mapPoint(v.set(d.x,d.height+4,d.z)); const distance = view.position.distanceTo(v); v.project(view); return { x:(v.x+1)*width/2,y:(1-v.y)*height/2,visible:v.z<1 && v.z>-1,distance }; },
     // The frame is read in the same task as the render, so no preserved drawing buffer is needed.
     capture() { if (disposed || failed) return Promise.resolve(null); composer.render(); return new Promise(resolve => canvas.toBlob(resolve, 'image/png')); },
     // Opening shot on first display: a wide glide into the home view; any input cancels it.
     intro() {
       if (reduced || mode !== 'orbit' || disposed) return;
-      const end = home.clone().multiplyScalar(camera.aspect < 1 ? 1.3 : 1);
-      camera.position.copy(end).sub(homeTarget).applyAxisAngle(new THREE.Vector3(0, 1, 0), -.55).multiplyScalar(1.22).add(homeTarget); camera.position.y += 34;
-      camera.lookAt(homeTarget); settleCamera(); flyTo(end, homeTarget); if (flight) flight.duration = 3.6;
+      const end = homeAt();
+      view.position.copy(end).sub(homeLook).applyAxisAngle(new THREE.Vector3(0, 1, 0), -.55).multiplyScalar(1.22).add(homeLook); view.position.y += 34;
+      view.lookAt(homeLook); controls.target.copy(homeLook); rig.toPlan(); settleCamera(); flyTo(end, homeLook); if (flight) flight.duration = 3.6;
     },
-    stats() { return { flying:!!flight,traffic:traffic.stats(),experience:experience.stats(),weather:weather.stats(),life:life?.stats(), hologram:hologram.stats(), furnitureLod:furnitureSets?furnitureSets.stats():null, atmosphere:atmosphere.stats(), surfaces:surfaces.stats(), windows:windows.stats(), harbourKit:harbourKit.stats(), lobbies:lobbyRender.stats(), harbour:harbour.stats(), gulls:gulls.stats(), sealife:sealife.stats(), particles:particles.stats(), furniture:kitPlacements.length-streetPlacements.length,nearHidden,drones:drones.stats(), flow:flow.stats(), companion:companion?.stats(), frames, tier, mode, focusedDistrict: selected, hovered, loadedBytes:loadBytes+harbourKit.bytes()+experience.stats().bytes+surfaces.stats().bytes, cachedModels:cache.size,kitModels:{v1:[...cache.keys()].filter(k=>k.startsWith('v1:')).length,v3:[...cache.keys()].filter(k=>k.startsWith('v3:')).length}, calls:renderer.info.render.calls, triangles:renderer.info.render.triangles, geometries:renderer.info.memory.geometries, position:camera.position.toArray(), pitch:+Math.asin(THREE.MathUtils.clamp(camera.getWorldDirection(new THREE.Vector3()).y,-1,1)).toFixed(3), fov:camera.fov, renderer:renderer.getContext().getParameter(renderer.getContext().getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL || renderer.getContext().RENDERER), disposed }; },
+    stats() { return { flying:!!flight,traffic:traffic.stats(),experience:experience.stats(),weather:weather.stats(),life:life?.stats(), hologram:hologram.stats(), furnitureLod:furnitureSets?furnitureSets.stats():null, atmosphere:atmosphere.stats(), surfaces:surfaces.stats(), windows:windows.stats(), harbourKit:harbourKit.stats(), lobbies:lobbyRender.stats(), harbour:harbour.stats(), gulls:gulls.stats(), sealife:sealife.stats(), particles:particles.stats(), furniture:kitPlacements.length-streetPlacements.length,nearHidden,drones:drones.stats(), flow:flow.stats(), companion:companion?.stats(), frames, tier, mode, focusedDistrict: selected, hovered, loadedBytes:loadBytes+harbourKit.bytes()+experience.stats().bytes+surfaces.stats().bytes, cachedModels:cache.size,kitModels:{v1:[...cache.keys()].filter(k=>k.startsWith('v1:')).length,v3:[...cache.keys()].filter(k=>k.startsWith('v3:')).length}, calls:renderer.info.render.calls, triangles:renderer.info.render.triangles, geometries:renderer.info.memory.geometries, position:camera.position.toArray(), view:{position:view.position.toArray(),quaternion:view.quaternion.toArray(),gliding:rig.gliding()}, tessellation:{...tessellation}, pitch:+Math.asin(THREE.MathUtils.clamp(camera.getWorldDirection(new THREE.Vector3()).y,-1,1)).toFixed(3), fov:camera.fov, renderer:renderer.getContext().getParameter(renderer.getContext().getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL || renderer.getContext().RENDERER), disposed }; },
   };
 }

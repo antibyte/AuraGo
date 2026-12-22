@@ -195,6 +195,8 @@ export function createSurfaces(renderer, options = {}) {
     // GLSL ES rejects undefined macros in #if, so SW_LEVEL is always defined (0 without surface detail).
     const defines = ['#define SW_LEVEL ' + (config ? level : 0)];
     if (space === 'world') defines.push('#define SW_WORLD');
+    // SW_WORLD here means world-projected textures; SW_PLAN keeps the island mapping on (sysworld-land-view.js).
+    if (material.defines?.SW_WORLD === undefined) defines.push('#define SW_PLAN');
     if (windows) defines.push('#define SW_WINDOWS');
     if (config?.sway && material.name === 'city.leaf' && level > 0) defines.push('#define SW_SWAY ' + float(config.sway));
     if (config) {

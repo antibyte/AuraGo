@@ -1,3 +1,4 @@
+import {LAND_MV} from './sysworld-land.js';
 import * as THREE from 'three';
 import {livingPlaces} from './sysworld-places.js';
 
@@ -18,19 +19,19 @@ export function createMachinery(scene) {
     const base=new THREE.Mesh(glow,ownM(material.clone()));base.rotation.x=-Math.PI/2;base.scale.setScalar(2.5);base.position.y=.2;group.add(base);
     const motes=new THREE.Points(pointGeometry,ownM(new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
       uniforms:{time:{value:0},strength:{value:0},color:{value:new THREE.Color(0x9eeae0)}},
-      vertexShader:'attribute float phase;uniform float time;uniform float strength;varying float a;void main(){float t=fract(phase+time*.31);vec3 p=position*vec3(2.,1.,2.);p.y=t*3.;p.xz*=1.-t*.7;vec4 v=modelViewMatrix*vec4(p,1.);a=sin(t*3.14159)*strength;gl_PointSize=clamp(65./max(1.,-v.z),1.,5.);gl_Position=projectionMatrix*v;}',
+      vertexShader:LAND_MV+'attribute float phase;uniform float time;uniform float strength;varying float a;void main(){float t=fract(phase+time*.31);vec3 p=position*vec3(2.,1.,2.);p.y=t*3.;p.xz*=1.-t*.7;vec4 v=landMv(vec4(p,1.));a=sin(t*3.14159)*strength;gl_PointSize=clamp(65./max(1.,-v.z),1.,5.);gl_Position=projectionMatrix*v;}',
       fragmentShader:'uniform vec3 color;varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(color,a*(1.-smoothstep(.05,.5,d)));}',
     })));group.add(motes);
     stations.set(p.id,{group,waves,base,motes,district:p.district,started:0,until:0,source:'ambient',model:null});
   }
   const scan=new THREE.Mesh(ownG(new THREE.PlaneGeometry(3.9,2.3)),ownM(new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
-    uniforms:{time:{value:0},strength:{value:0}},vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    uniforms:{time:{value:0},strength:{value:0}},vertexShader:LAND_MV+'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*landMv(vec4(position,1.));}',
     fragmentShader:'varying vec2 q;uniform float time;uniform float strength;void main(){float line=pow(max(0.,1.-abs(q.y-fract(time*.4))*14.),3.);float grid=step(.94,fract(q.x*24.))*step(.9,fract(q.y*18.));gl_FragColor=vec4(.18,.9,.8,(line*.36+grid*.1)*sin(q.x*3.14159)*strength);}',
   })));scan.position.set(0,1.4,.8);stations.get('repair-bay').group.add(scan);
   const fountain=stations.get('kinetic-fountain');
   const water=ownM(new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
     uniforms:{time:{value:0}},
-    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    vertexShader:LAND_MV+'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*landMv(vec4(position,1.));}',
     fragmentShader:'varying vec2 vUv;uniform float time;void main(){float pulse=.5+.5*sin(vUv.x*95.-time*9.);float edge=.35+.65*pow(max(0.,sin(vUv.y*3.14159)),2.);gl_FragColor=vec4(mix(vec3(.09,.35,.42),vec3(.6,.95,1.),pow(max(0.,pulse),5.)),edge*.56);}',
   }));
   for(let i=0;i<8;i++) {
@@ -40,7 +41,7 @@ export function createMachinery(scene) {
   }
   const surface=ownM(new THREE.ShaderMaterial({transparent:true,depthWrite:false,
     uniforms:{time:{value:0}},
-    vertexShader:'varying vec2 q;uniform float time;void main(){q=position.xy;vec3 p=position;p.z+=sin(length(q)*18.-time*4.)*.012;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
+    vertexShader:LAND_MV+'varying vec2 q;uniform float time;void main(){q=position.xy;vec3 p=position;p.z+=sin(length(q)*18.-time*4.)*.012;gl_Position=projectionMatrix*landMv(vec4(p,1.));}',
     fragmentShader:'varying vec2 q;uniform float time;void main(){float r=length(q);float a=.5+.5*sin(r*16.-time*3.+sin(q.x*3.+q.y*2.+time*.7)*.35);float rim=1.-smoothstep(2.35,2.58,r);gl_FragColor=vec4(mix(vec3(.03,.13,.17),vec3(.22,.55,.58),pow(max(0.,a),9.)*.3),.78*rim);}',
   }));
   const basin=new THREE.Mesh(ownG(new THREE.CircleGeometry(2.58,64)),surface);basin.rotation.x=-Math.PI/2;basin.position.y=.3;fountain.group.add(basin);

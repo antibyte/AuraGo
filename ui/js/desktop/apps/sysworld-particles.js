@@ -1,3 +1,4 @@
+import {LAND_GLSL,LAND_MV} from './sysworld-land.js';
 import * as THREE from 'three';
 import {LOBBIES} from './sysworld-lobbies.js';
 import {streetModules} from './sysworld-ground.js';
@@ -15,15 +16,15 @@ export function steamVents(){
   return out;
 }
 export function fireflyAreas(){return [...SURFACES.filter(s=>s.kind==='lawn'),...[[-79,68],[-79,-67],[55,4],[8,40],[45,-23]].map(([x,z])=>({x0:x-3,z0:z-3,x1:x+3,z1:z+3}))];}
-const STEAM_VERTEX=`attribute vec4 aVent;attribute vec2 aSeed;uniform float time;uniform vec4 wind;varying float vA;varying vec2 vUv;
+const STEAM_VERTEX=LAND_GLSL+`attribute vec4 aVent;attribute vec2 aSeed;uniform float time;uniform vec4 wind;varying float vA;varying vec2 vUv;
 void main(){vUv=uv;float life=fract(time*aSeed.y+aSeed.x);
 vec3 c=aVent.xyz+vec3(wind.x,0.0,wind.y)*life*(1.0+3.0*wind.z)+vec3(sin(aSeed.x*41.0)*0.35,life*aVent.w*2.4,cos(aSeed.x*29.0)*0.35);
-vec4 mv=viewMatrix*vec4(c,1.0);mv.xy+=position.xy*aVent.w*(0.55+1.4*life);vA=smoothstep(0.0,0.12,life)*(1.0-life);gl_Position=projectionMatrix*mv;}`;
+vec4 mv=viewMatrix*vec4(landPoint(c),1.0);mv.xy+=position.xy*aVent.w*(0.55+1.4*life);vA=smoothstep(0.0,0.12,life)*(1.0-life);gl_Position=projectionMatrix*mv;}`;
 const STEAM_FRAGMENT=`uniform vec3 color;uniform float strength;varying float vA;varying vec2 vUv;
 void main(){float d=length(vUv-0.5)*2.0;float a=(1.0-smoothstep(0.2,1.0,d))*vA*strength;if(a<0.004)discard;gl_FragColor=vec4(color,a);}`;
-const FLY_VERTEX=`attribute vec4 aSeed;uniform float time,pointScale;varying float vA;
+const FLY_VERTEX=LAND_MV+`attribute vec4 aSeed;uniform float time,pointScale;varying float vA;
 void main(){vec3 p=position+vec3(sin(time*0.7+aSeed.x*20.0)*0.6,sin(time*1.3+aSeed.y*9.0)*0.3,cos(time*0.6+aSeed.z*13.0)*0.6);
-vec4 mv=modelViewMatrix*vec4(p,1.0);vA=pow(max(0.0,sin(time*(1.5+aSeed.w)+aSeed.x*50.0)),6.0);gl_PointSize=clamp(3.2*pointScale/max(1.0,-mv.z),1.5,6.0);gl_Position=projectionMatrix*mv;}`;
+vec4 mv=landMv(vec4(p,1.0));vA=pow(max(0.0,sin(time*(1.5+aSeed.w)+aSeed.x*50.0)),6.0);gl_PointSize=clamp(3.2*pointScale/max(1.0,-mv.z),1.5,6.0);gl_Position=projectionMatrix*mv;}`;
 const FLY_FRAGMENT=`uniform vec3 color;uniform float strength;varying float vA;void main(){float d=length(gl_PointCoord-0.5)*2.0;if(d>1.0)discard;gl_FragColor=vec4(color*pow(1.0-d,1.5)*vA*strength,1.0);}`;
 export function createParticles(scene){
   const group=new THREE.Group();group.name='city-particles';scene.add(group);

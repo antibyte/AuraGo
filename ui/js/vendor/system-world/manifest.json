@@ -2,6 +2,6 @@
   "three": "0.187.0",
   "license": "MIT",
   "entry": "ui/js/desktop/apps/sysworld-scene.js",
-  "bytes": 1292427,
-  "sha256": "824d8510bd403ccc70b29deb5de7fbafcbbecab16de8807090d846dbd8f767c8"
+  "bytes": 1334130,
+  "sha256": "7fc6f30a847a97b83682c1fae4068b9f635649593021eacab9bd859a4bc82f2c"
 }

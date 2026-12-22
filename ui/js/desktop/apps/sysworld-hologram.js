@@ -1,11 +1,13 @@
 import * as THREE from 'three';
+import { LAND_MV } from './sysworld-land.js';
+import { landLight } from './sysworld-land-view.js';
 
 // Memory hologram: short sampled artifacts projected above the archive roof. Text is drawn
 // with canvas fillText only; the scene never interprets it as markup or instructions.
 const FONT = 'Geist, "Segoe UI", system-ui, sans-serif';
 const CONE_HEIGHT = 13, HASH = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(16).padStart(8, '0'); };
 const PANEL_SHADER = {
-  vertex: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  vertex: LAND_MV + 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*landMv(vec4(position,1.0));}',
   fragment: `uniform sampler2D map;uniform float time,glitch,fade,gain;uniform vec3 tint;varying vec2 vUv;
 float hash(float n){return fract(sin(n)*43758.5453);}
 void main(){vec2 uv=vUv;float row=floor(uv.y*44.0),frame=floor(time*24.0);
@@ -19,7 +21,7 @@ float edge=smoothstep(0.0,0.05,uv.x)*smoothstep(0.0,0.05,1.0-uv.x)*smoothstep(0.
 vec3 col=vec3(r,c.g,b)*tint*(lines*flicker+band)*gain;gl_FragColor=vec4(col*a*fade*edge,1.0);}`,
 };
 const CONE_SHADER = {
-  vertex: 'varying vec2 vUv;varying vec3 vNormal,vView;void main(){vUv=uv;vNormal=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.0);vView=-mv.xyz;gl_Position=projectionMatrix*mv;}',
+  vertex: LAND_MV + 'varying vec2 vUv;varying vec3 vNormal,vView;void main(){vUv=uv;vNormal=normalize(normalMatrix*normal);vec4 mv=landMv(vec4(position,1.0));vView=-mv.xyz;gl_Position=projectionMatrix*mv;}',
   fragment: `uniform float time,strength;uniform vec3 base,top;varying vec2 vUv;varying vec3 vNormal,vView;
 float hash(float n){return fract(sin(n)*43758.5453);}
 void main(){float h=vUv.y;float rim=pow(clamp(1.0-abs(dot(normalize(vNormal),normalize(vView))),0.0,1.0),1.5);
@@ -41,10 +43,10 @@ void main(){float dash=step(0.45,fract(vUv.x*28.0+time*0.35));float pulse=0.75+0
 gl_FragColor=vec4(color*dash*pulse*strength,1.0);}`,
 };
 const MOTE_SHADER = {
-  vertex: `attribute float seed;uniform float time,pointScale;varying float vLife;
+  vertex: LAND_MV + `attribute float seed;uniform float time,pointScale;varying float vLife;
 void main(){float speed=0.55+seed*0.9;float life=fract(seed*3.17+time*speed/13.0);float y=life*13.0;
 float ang=seed*6.2831+time*(0.35+seed*0.4)+life*2.2;float rad=mix(1.8,6.8,life)*(0.3+0.7*fract(seed*7.13));
-vec4 mv=modelViewMatrix*vec4(cos(ang)*rad,y,sin(ang)*rad,1.0);gl_Position=projectionMatrix*mv;
+vec4 mv=landMv(vec4(cos(ang)*rad,y,sin(ang)*rad,1.0));gl_Position=projectionMatrix*mv;
 gl_PointSize=(0.09+0.16*fract(seed*3.7))*pointScale/max(1.0,-mv.z);vLife=life;}`,
   fragment: `uniform vec3 color;uniform float strength;varying float vLife;
 void main(){float d=length(gl_PointCoord-0.5)*2.0;if(d>1.0)discard;float a=pow(1.0-d,2.0)*sin(vLife*3.1416)*strength;gl_FragColor=vec4(color*a,1.0);}`,
@@ -124,7 +126,7 @@ export function createMemoryHologram(scene, district, options = {}) {
   const moteMaterial = additive(MOTE_SHADER, { time: shared.time, pointScale: { value: 800 }, color: { value: pale }, strength: { value: .9 } });
   const motes = new THREE.Points(moteGeometry, moteMaterial); motes.frustumCulled = false; group.add(motes);
   geometries.push(moteGeometry); materials.push(moteMaterial);
-  const light = new THREE.PointLight(0x62d8ff, 26, 46, 2); light.position.y = 6; group.add(light);
+  const light = new THREE.PointLight(0x62d8ff, 26, 46, 2); light.position.y = 6; group.add(landLight(light));
   // Text panels: one billboard main panel, two orbiting satellites with shorter fragments.
   function panel(width, height, cw, ch) {
     const canvas = document.createElement('canvas'); canvas.width = cw; canvas.height = ch;

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { LAND_MV } from './sysworld-land.js';
+import { landActive, mapSphere } from './sysworld-land-view.js';
 
 // Each open cell has a real, closed box behind it. The window shader opens only these
 // apertures, so failed/late downloads, disjoint panes and tier changes cannot leave holes.
@@ -57,7 +59,7 @@ mat2 spin(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 
 // RGB is a rigid joint mask from the Blender mesh islands. The articulated helmet
 // and shoulders have their own pivots. Feet stay on the floor, including when paused.
-const FIGURE_VERTEX = `
+const FIGURE_VERTEX = LAND_MV + `
 uniform float clock;
 uniform vec4 joints;
 varying vec2 vUv;
@@ -84,8 +86,9 @@ void main(){
     p-=joint;p.yz=lift*p.yz;p.xy=roll*p.xy;p+=joint;
     n.yz=lift*n.yz;n.xy=roll*n.xy;
   }
-  vec4 mv=modelViewMatrix*instanceMatrix*vec4(p,1.0);
-  vEye=-mv.xyz; vNormal=mat3(modelViewMatrix*instanceMatrix)*n;
+  vec3 plan=(modelMatrix*instanceMatrix*vec4(p,1.0)).xyz;
+  vec4 mv=viewMatrix*vec4(landPoint(plan),1.0);
+  vEye=-mv.xyz; vNormal=mat3(viewMatrix)*landNormal(normalize(mat3(modelMatrix*instanceMatrix)*n),plan);
   vUv=uv;
   gl_Position=projectionMatrix*mv;
 }`;
@@ -113,12 +116,12 @@ void main(){
   gl_FragColor=vec4(col,1.0);
 }`;
 
-const OFFICE_VERTEX = `
+const OFFICE_VERTEX = LAND_MV + `
 varying vec3 vColor, vLocal, vNormal;
 varying float vMode, vSeed;
 void main(){
   vMode=uv.x;vSeed=instanceColor.r;vLocal=position;vNormal=normal;vColor=color.rgb;
-  gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.0);
+  gl_Position=projectionMatrix*landMv(instanceMatrix*vec4(position,1.0));
 }`;
 
 const OFFICE_FRAGMENT = `
@@ -174,12 +177,13 @@ void main(){
 }`;
 
 // A reflective pane in front of the actual diorama. Edge tint grows at grazing angles.
-const GLASS_VERTEX = `
+const GLASS_VERTEX = LAND_MV + `
 varying float vEdge;
 varying vec2 vUv;
 void main(){
-  vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.);
-  vec3 n=normalize(mat3(modelViewMatrix*instanceMatrix)*normal);
+  vec3 plan=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
+  vec4 mv=viewMatrix*vec4(landPoint(plan),1.0);
+  vec3 n=mat3(viewMatrix)*landNormal(normalize(mat3(modelMatrix*instanceMatrix)*normal),plan);
   vEdge=1.-clamp(dot(n,normalize(-mv.xyz)),0.,1.); vUv=uv;
   gl_Position=projectionMatrix*mv;
 }`;
@@ -256,11 +260,12 @@ export function createStudios(scene, windows) {
     winCount.value = 0;
     for (const level of sets.values()) for (const m of level.all) { m.count = 0; m.visible = false; }
   }
-  function update(camera, day) {
+  // camera is the plan camera (which rooms are near and face it); view the rendered one (which are in the picture).
+  function update(camera, day, view = camera) {
     if (tier === 'low' || !sets.size) return;
     daylight.value = day;
-    camera.updateMatrixWorld();
-    clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    view.updateMatrixWorld();
+    clip.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse);
     // Motion and lighting live in shared uniforms. A stationary viewer can
     // reuse the rooms, apertures and GPU buffers even while the robots wave.
     if (!dirty && !moved && previous.equals(clip)) return;
@@ -276,7 +281,8 @@ export function createStudios(scene, windows) {
       delta.subVectors(camera.position, cell.center);
       cell.distance = delta.lengthSq();
       if (cell.distance > reach * reach || delta.dot(cell.normal) < .44 * Math.sqrt(cell.distance)) continue;
-      if (frustum.intersectsSphere(sphere.set(cell.center, 2.4))) visible.push(cell);
+      sphere.set(cell.center, 2.4); if (landActive()) mapSphere(sphere);
+      if (frustum.intersectsSphere(sphere)) visible.push(cell);
     }
     visible.sort(byDistance);
     for (let i = 0; i < visible.length && i < limit; i++) {

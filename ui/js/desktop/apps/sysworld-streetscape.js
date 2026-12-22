@@ -1,3 +1,4 @@
+import {LAND_MV} from './sysworld-land.js';
 import * as THREE from 'three';
 import { SURFACES } from './sysworld-furnishing.js';
 
@@ -9,11 +10,11 @@ const SIZES = {
   'litter-bin': [1, 1, 0], bollard: [.69, .69, 0], 'street-lamp': [1.32, 1.32, 4],
   planter: [4.3, 2.17, 3], 'cafe-set': [2.65, 2.65, 0], kiosk: [4.2, 3.25, 3],
 };
-const STAMP_VERTEX = `
+const STAMP_VERTEX = LAND_MV + `
 varying vec2 vP;
 varying float vKind, vFade;
 void main(){
-  vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.);
+  vec4 mv=landMv(instanceMatrix*vec4(position,1.));
   vP=uv*2.-1.;
   vKind=instanceColor.r;
   vFade=1.-smoothstep(30.,54.,length(mv.xyz));
@@ -80,7 +81,7 @@ function makeGroundcover() {
 }
 
 export function createStreetscape(placements, day) {
-  const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI/2);
+  const plane = new THREE.PlaneGeometry(1, 1, 4, 4).rotateX(-Math.PI/2);
   const material = new THREE.ShaderMaterial({ uniforms: { day }, vertexShader: STAMP_VERTEX, fragmentShader: STAMP_FRAGMENT,
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   const spots = placements.filter(p => SIZES[p.asset]);

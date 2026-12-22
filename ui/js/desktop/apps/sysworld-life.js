@@ -1,3 +1,4 @@
+import {LAND_MV} from './sysworld-land.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createNavigator } from './sysworld-navigation.js';
@@ -93,7 +94,7 @@ export function createCityLife(scene, districts, options) {
   const glowMaterial=ownMaterial(new THREE.ShaderMaterial({
     transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
     uniforms:{color:{value:new THREE.Color(0x53d9f4)}},
-    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+    vertexShader:LAND_MV+'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*landMv(vec4(position,1.0));}',
     fragmentShader:'varying vec2 vUv;uniform vec3 color;void main(){float r=length(vUv-.5)*2.;float a=exp(-r*r*5.)*.23*(1.-smoothstep(.65,1.,r));gl_FragColor=vec4(color,a);}',
   }));
   const jetGeometry=ownGeometry(new THREE.ConeGeometry(.42,1.3,12,1,true));

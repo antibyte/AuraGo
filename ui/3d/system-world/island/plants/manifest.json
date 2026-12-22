@@ -1,0 +1,544 @@
+{
+ "files": {
+  "pine.glb": {
+   "triangles": [
+    [
+     13796,
+     3450,
+     890
+    ],
+    [
+     11900,
+     3450,
+     890
+    ],
+    [
+     13800,
+     3450,
+     890
+    ]
+   ],
+   "bytes": 1724336,
+   "pictures": [
+    "p_pine",
+    "bark"
+   ]
+  },
+  "jacaranda.glb": {
+   "triangles": [
+    [
+     13800,
+     3450,
+     890
+    ],
+    [
+     13798,
+     3450,
+     890
+    ],
+    [
+     13800,
+     3448,
+     890
+    ]
+   ],
+   "bytes": 1786720,
+   "pictures": [
+    "p_jacaranda",
+    "p_fern",
+    "bark"
+   ]
+  },
+  "palm.glb": {
+   "triangles": [
+    [
+     7032,
+     2108,
+     814
+    ],
+    [
+     7032,
+     2080,
+     804
+    ],
+    [
+     7032,
+     2122,
+     824
+    ]
+   ],
+   "bytes": 709316,
+   "pictures": [
+    "p_palmfrond",
+    "palmbark"
+   ]
+  },
+  "fanpalm.glb": {
+   "triangles": [
+    [
+     4054,
+     1198,
+     338
+    ],
+    [
+     4114,
+     1170,
+     328
+    ]
+   ],
+   "bytes": 285560,
+   "pictures": [
+    "p_fanpalm",
+    "palmbark"
+   ]
+  },
+  "cypress.glb": {
+   "triangles": [
+    [
+     12940,
+     3450,
+     890
+    ],
+    [
+     12940,
+     3450,
+     890
+    ]
+   ],
+   "bytes": 1187660,
+   "pictures": [
+    "p_cypress",
+    "bark"
+   ]
+  },
+  "carob.glb": {
+   "triangles": [
+    [
+     13796,
+     3450,
+     890
+    ],
+    [
+     13796,
+     3450,
+     890
+    ],
+    [
+     13794,
+     3448,
+     890
+    ]
+   ],
+   "bytes": 1793664,
+   "pictures": [
+    "p_canopy",
+    "p_leafy",
+    "bark"
+   ]
+  },
+  "banana.glb": {
+   "triangles": [
+    [
+     1046,
+     570,
+     180
+    ],
+    [
+     1004,
+     570,
+     180
+    ]
+   ],
+   "bytes": 104428,
+   "pictures": [
+    "p_banana"
+   ]
+  },
+  "olive.glb": {
+   "triangles": [
+    [
+     8018,
+     3448,
+     890
+    ]
+   ],
+   "bytes": 425576,
+   "pictures": [
+    "p_olive",
+    "bark"
+   ]
+  },
+  "shrub.glb": {
+   "triangles": [
+    [
+     1478,
+     494,
+     118
+    ],
+    [
+     1480,
+     494,
+     118
+    ],
+    [
+     1480,
+     494,
+     118
+    ]
+   ],
+   "bytes": 276004,
+   "pictures": [
+    "p_canopy",
+    "p_leafy",
+    "p_olive"
+   ]
+  },
+  "hibiscus.glb": {
+   "triangles": [
+    [
+     1480,
+     494,
+     118
+    ],
+    [
+     1478,
+     494,
+     118
+    ]
+   ],
+   "bytes": 182984,
+   "pictures": [
+    "p_hibiscus",
+    "p_canopy"
+   ]
+  },
+  "bougain.glb": {
+   "triangles": [
+    [
+     1478,
+     494,
+     118
+    ],
+    [
+     1480,
+     494,
+     118
+    ]
+   ],
+   "bytes": 185140,
+   "pictures": [
+    "p_bougain",
+    "p_leafy"
+   ]
+  },
+  "bougainhang.glb": {
+   "triangles": [
+    [
+     1468,
+     492,
+     118
+    ],
+    [
+     1476,
+     490,
+     118
+    ]
+   ],
+   "bytes": 149272,
+   "pictures": [
+    "p_bougainhang",
+    "p_bougain"
+   ]
+  },
+  "vine.glb": {
+   "triangles": [
+    [
+     916,
+     492,
+     118
+    ],
+    [
+     1464,
+     492,
+     116
+    ]
+   ],
+   "bytes": 127488,
+   "pictures": [
+    "p_vine",
+    "p_leafy",
+    "p_canopy"
+   ]
+  },
+  "fern.glb": {
+   "triangles": [
+    [
+     280,
+     96,
+     40
+    ],
+    [
+     280,
+     96,
+     40
+    ]
+   ],
+   "bytes": 33936,
+   "pictures": [
+    "p_fern"
+   ]
+  },
+  "monstera.glb": {
+   "triangles": [
+    [
+     294,
+     126,
+     28
+    ]
+   ],
+   "bytes": 17488,
+   "pictures": [
+    "p_monsteraleaf"
+   ]
+  },
+  "lavender.glb": {
+   "triangles": [
+    [
+     208,
+     104,
+     40
+    ],
+    [
+     192,
+     96,
+     40
+    ]
+   ],
+   "bytes": 33736,
+   "pictures": [
+    "p_lavender"
+   ]
+  },
+  "agapanthus.glb": {
+   "triangles": [
+    [
+     144,
+     72,
+     36
+    ],
+    [
+     120,
+     60,
+     30
+    ]
+   ],
+   "bytes": 25624,
+   "pictures": [
+    "p_agapanthus"
+   ]
+  },
+  "daisy.glb": {
+   "triangles": [
+    [
+     192,
+     96,
+     40
+    ],
+    [
+     192,
+     96,
+     40
+    ]
+   ],
+   "bytes": 32868,
+   "pictures": [
+    "p_daisy",
+    "p_poppy"
+   ]
+  },
+  "grass.glb": {
+   "triangles": [
+    [
+     176,
+     88,
+     40
+    ],
+    [
+     144,
+     72,
+     36
+    ]
+   ],
+   "bytes": 29200,
+   "pictures": [
+    "p_grass"
+   ]
+  },
+  "reed.glb": {
+   "triangles": [
+    [
+     288,
+     116,
+     40
+    ]
+   ],
+   "bytes": 19720,
+   "pictures": [
+    "p_grass"
+   ]
+  },
+  "lily.glb": {
+   "triangles": [
+    [
+     24,
+     6,
+     6
+    ],
+    [
+     24,
+     6,
+     6
+    ]
+   ],
+   "bytes": 10624,
+   "pictures": [
+    "p_lily"
+   ]
+  },
+  "atlas-data.webp": {
+   "bytes": 622330,
+   "pictures": [
+    "agapanthus",
+    "banana",
+    "bougain",
+    "bougainhang",
+    "canopy",
+    "cypress",
+    "daisy",
+    "fanpalm",
+    "fern",
+    "grass",
+    "hibiscus",
+    "jacaranda",
+    "lavender",
+    "leafy",
+    "lily",
+    "monstera",
+    "monsteraleaf",
+    "olive",
+    "palmfrond",
+    "pine",
+    "poppy",
+    "vine"
+   ]
+  },
+  "atlas-mips.webp": {
+   "bytes": 1741534,
+   "pictures": [
+    "agapanthus",
+    "banana",
+    "bougain",
+    "bougainhang",
+    "canopy",
+    "cypress",
+    "daisy",
+    "fanpalm",
+    "fern",
+    "grass",
+    "hibiscus",
+    "jacaranda",
+    "lavender",
+    "leafy",
+    "lily",
+    "monstera",
+    "monsteraleaf",
+    "olive",
+    "palmfrond",
+    "pine",
+    "poppy",
+    "vine"
+   ]
+  },
+  "atlas.json": {
+   "bytes": 1171,
+   "pictures": [
+    "agapanthus",
+    "banana",
+    "bougain",
+    "bougainhang",
+    "canopy",
+    "cypress",
+    "daisy",
+    "fanpalm",
+    "fern",
+    "grass",
+    "hibiscus",
+    "jacaranda",
+    "lavender",
+    "leafy",
+    "lily",
+    "monstera",
+    "monsteraleaf",
+    "olive",
+    "palmfrond",
+    "pine",
+    "poppy",
+    "vine"
+   ]
+  },
+  "atlas.webp": {
+   "bytes": 3460438,
+   "pictures": [
+    "agapanthus",
+    "banana",
+    "bougain",
+    "bougainhang",
+    "canopy",
+    "cypress",
+    "daisy",
+    "fanpalm",
+    "fern",
+    "grass",
+    "hibiscus",
+    "jacaranda",
+    "lavender",
+    "leafy",
+    "lily",
+    "monstera",
+    "monsteraleaf",
+    "olive",
+    "palmfrond",
+    "pine",
+    "poppy",
+    "vine"
+   ]
+  },
+  "bark-n.webp": {
+   "bytes": 59424,
+   "pictures": [
+    "bark"
+   ]
+  },
+  "bark.webp": {
+   "bytes": 373098,
+   "pictures": [
+    "bark"
+   ]
+  },
+  "palmbark-n.webp": {
+   "bytes": 64616,
+   "pictures": [
+    "palmbark"
+   ]
+  },
+  "palmbark.webp": {
+   "bytes": 416286,
+   "pictures": [
+    "palmbark"
+   ]
+  }
+ },
+ "generated": "2026-12-22",
+ "tool": "plant_atlas.py (pictures: Codex image generation, tex/prompts) and plants.py (Blender 5.2 Python)",
+ "totalBytes": 15880241
+}

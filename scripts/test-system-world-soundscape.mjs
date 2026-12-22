@@ -35,7 +35,7 @@ const ramps=fake=>fake.nodes.reduce((n,x)=>n+x.gain.ramp.length+x.frequency.ramp
 {
   const storage=memory(),{sound}=city({storage});sound.setVolume(.3);sound.setChannel('effects',.4);
   assert.equal(storage.getItem('aurago.desktop.sysworld.volume'),'0.3');
-  assert.deepEqual(JSON.parse(storage.getItem('aurago.desktop.sysworld.channels')),{ambience:1,effects:.4,voice:1});
+  assert.deepEqual(JSON.parse(storage.getItem('aurago.desktop.sysworld.channels')),{ambience:1,effects:.4,voice:1,music:1});
   const again=city({storage}).sound;assert.equal(again.stats().volume,.3);assert.equal(again.stats().channels.effects,.4);
   const bad=city({storage:memory({'aurago.desktop.sysworld.volume':'9','aurago.desktop.sysworld.channels':'{"voice":-2,"ambience":"x"}'})}).sound;
   assert.equal(bad.stats().volume,.35,'volume clamps to its maximum');assert.equal(bad.stats().channels.voice,0);assert.equal(bad.stats().channels.ambience,1);

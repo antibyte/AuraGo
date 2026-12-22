@@ -32,8 +32,10 @@
  *
  * Scene format (JSON array; see system-world-survey.scenes.json):
  *   name           file name (sanitised to [a-z0-9-])
- *   position,target  free camera in world metres, Y up (the city is put in orbit mode, OrbitControls
- *                  limits are relaxed, damping off; the camera is re-applied right before capture)
+ *   position,target  free VIEW camera in world metres (the island), Y up (the city is put in orbit mode,
+ *                  OrbitControls limits are relaxed, damping off; the camera is re-applied right before capture)
+ *   space          "plan": position, target, path keyframes and followResident are in the flat plan space of the
+ *                  simulation and are mapped onto the island (sysworld-land.js). Used by all pre-island scenes.
  *   fov            vertical field of view, default 43
  *   environment    time of day, passed as setEnvironment({time}): "day" | "evening" | "night" | "local"
  *                  (local = real clock). Default "day".
@@ -123,7 +125,7 @@ function replaceOnce(text, find, replacement, label) {
   return parts[0] + replacement + parts[1];
 }
 
-const EXPOSE = 'globalThis.__sw = { THREE, camera, controls, scene, renderer, composer, experience, traffic, weather, atmosphere, surfaces, windows, sun, bloom, drones, '
+const EXPOSE = 'globalThis.__sw = { THREE, camera, viewCamera: view, rig, mapPoint, unmapPoint, terrain, landRaycast, pickables: () => objects, controls, scene, renderer, composer, experience, traffic, weather, atmosphere, surfaces, windows, sun, bloom, drones, '
   + 'model, catalogV3: () => catalog3, lobbies: lobbyRender, '
   + 'staticCity, nearHeight: NEAR_HEIGHT, harbour, gulls, sealife, particles, furniture: () => furnitureSets, companion: () => companion, '
   + 'cancelFlight: () => { flight = null; }, mode: () => mode };\n  ';
@@ -229,23 +231,35 @@ async function main() {
 
   const actors = () => sw.experience.society.actors || [];
   const findResident = index => actors().find(a => a.id === 'resident-' + index && a.body && a.body.enabled);
+  const mapped = p => sw.mapPoint(new sw.THREE.Vector3(p[0], p[1], p[2])).toArray();
+  // Poses the rendered camera in world space; the plan camera follows by the inverse mapping.
+  function pose(pos, tgt) {
+    sw.viewCamera.position.set(pos[0], pos[1], pos[2]);
+    c.target.set(tgt[0], tgt[1], tgt[2]);
+    c.update(); sw.rig.toPlan();
+  }
+  // For scene evals: pose by plan points; sea=true for things on the water (world sea 0, plan sea -3.2).
+  sw.posePlan = (p, t, sea) => {
+    const at = q => { const w = mapped(q); if (sea) w[1] = q[1] + 3.2; return w; };
+    pose(at(p), at(t));
+  };
   function applyCamera(scene) {
     sw.cancelFlight();
-    sw.camera.fov = scene.fov || 43; sw.camera.updateProjectionMatrix();
-    let pos, tgt;
+    for (const cam of [sw.camera, sw.viewCamera]) { cam.fov = scene.fov || 43; cam.updateProjectionMatrix(); }
+    let pos, tgt, plan = scene.space === 'plan';
     if (scene.followResident !== undefined) {
       const a = findResident(scene.followResident);
       if (!a) throw Error('resident-' + scene.followResident + ' not available (disabled by tier or not spawned)');
       const o = scene.offset || [2, 1, 2], h = a.body.heading || 0;
       let dx = o[0], dz = o[2];
       if (scene.offsetRelative) { const s = Math.sin(h), k = Math.cos(h); dx = o[0] * k + o[2] * s; dz = -o[0] * s + o[2] * k; }
+      plan = true;
       pos = [a.body.x + dx, a.body.y + o[1], a.body.z + dz];
       tgt = [a.body.x, a.body.y + (scene.lookHeight === undefined ? 0.9 : scene.lookHeight), a.body.z];
     } else if (scene.position && scene.target) { pos = scene.position; tgt = scene.target; }
     else return null;
-    sw.camera.position.set(pos[0], pos[1], pos[2]);
-    c.target.set(tgt[0], tgt[1], tgt[2]);
-    c.update();
+    if (plan) { pos = mapped(pos); tgt = mapped(tgt); }
+    pose(pos, tgt);
     const body = sw.traffic.body('visitor');
     if (body) { body.x = sw.camera.position.x; body.y = sw.camera.position.y; body.z = sw.camera.position.z; }
     return { position: pos, target: tgt };
@@ -259,13 +273,13 @@ async function main() {
   function buildingCentre(id) { return new T.Box3().setFromObject(districtObject(id)).getCenter(new T.Vector3()); }
   // Screen rectangle [x0,y0,x1,y1] (fractions) of a district building; the whole frame when a corner lies behind the camera.
   function buildingRect(id) {
-    const box = new T.Box3().setFromObject(districtObject(id)), v = new T.Vector3(), view = new T.Vector3();
+    const box = new T.Box3().setFromObject(districtObject(id)), v = new T.Vector3(), view = new T.Vector3(), eye = sw.viewCamera;
     let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
-    sw.camera.updateMatrixWorld();
+    eye.updateMatrixWorld();
     for (let i = 0; i < 8; i++) {
-      v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
-      if (view.copy(v).applyMatrix4(sw.camera.matrixWorldInverse).z > -sw.camera.near) return [0, 0, 1, 1];
-      v.project(sw.camera);
+      v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z); sw.mapPoint(v);
+      if (view.copy(v).applyMatrix4(eye.matrixWorldInverse).z > -eye.near) return [0, 0, 1, 1];
+      v.project(eye);
       x0 = Math.min(x0, (v.x + 1) / 2); x1 = Math.max(x1, (v.x + 1) / 2); y0 = Math.min(y0, (1 - v.y) / 2); y1 = Math.max(y1, (1 - v.y) / 2);
     }
     return [Math.max(0, x0), Math.max(0, y0), Math.min(1, x1), Math.min(1, y1)].map(n => round(n, 4));
@@ -333,7 +347,7 @@ async function main() {
     const wasFrozen = frozen;
     frozen = true; // the page loop must not run city.update while the override materials are on (it reads uniforms of its own materials)
     try {
-      sw.renderer.setRenderTarget(null); sw.renderer.render(sw.scene, sw.camera);
+      sw.renderer.setRenderTarget(null); sw.renderer.render(sw.scene, sw.viewCamera);
       blob = await new Promise(r => sw.renderer.domElement.toBlob(r, 'image/png'));
     } finally {
       frozen = wasFrozen;
@@ -365,7 +379,7 @@ async function main() {
     const pending = city.capture();
     const stats = sub(city.stats());
     stats.viewTriangles = stats.triangles; stats.shadowFlushed = flushed;
-    const actual = sw.camera.position.toArray().map(v => round(v));
+    const actual = sw.viewCamera.position.toArray().map(v => round(v));
     const blob = await pending;
     if (!blob) throw Error('capture returned no image');
     const res = await post('/__survey/shot?name=' + encodeURIComponent(name), blob, 'image/png');
@@ -389,6 +403,7 @@ async function main() {
   async function runSequence(scene) {
     const n = scene.sequenceFrames, steps = scene.stepsPerFrame || 1, dt = scene.stepDt, total = Math.max(1, (n - 1) * steps), street = scene.mode === 'street';
     let path = scene.path || null;
+    const inPlan = scene.space === 'plan';
     if (path && scene.anchor) { const p = module.kitPlacements.filter(q => q.asset === scene.anchor.asset)[scene.anchor.index || 0]; if (!p) throw Error('no anchor ' + scene.anchor.asset);
       path = path.map(k => [k[0] + p.x, k[1] + p.y, k[2] + p.z, k[3] + p.x, k[4] + p.y, k[5] + p.z]); }
     frozen = true;
@@ -407,13 +422,13 @@ async function main() {
     if (scene.hideNames) sw.scene.traverse(n => { if (n.name && scene.hideNames.some(h => n.name.indexOf(h) === 0)) hideList.push([n, n.visible]); });
     // followGull N: the target is the world position of flock gull N, read from the module's own gullPose at the sea clock, before every picture.
     const pose = { x: 0, y: 0, z: 0, heading: 0, bank: 0, flap: 0 };
-    const aimGull = () => { if (scene.followGull === undefined) return; module.surveyGullPose(scene.followGull, sw.atmosphere.seaTime(), sw.harbour.barge(), pose); sw.controls.target.set(pose.x, pose.y, pose.z); sw.controls.update(); };
+    const aimGull = () => { if (scene.followGull === undefined) return; module.surveyGullPose(scene.followGull, sw.atmosphere.seaTime(), sw.harbour.barge(), pose); sw.controls.target.set(pose.x, pose.y + 3.2, pose.z + (scene.followGull % 2 === 0 ? 8 : 0)); sw.controls.update(); };
     if (street) { city.setMode('street'); sw.cancelFlight(); }
     const place = k => {
       if (!path) return;
       const t = Math.min(1, k / total) * (path.length - 1), i = Math.min(path.length - 2, Math.floor(t)), f = t - i, a = path[i], b = path[i + 1], at = j => a[j] + (b[j] - a[j]) * f;
-      sw.camera.position.set(at(0), street && k > 0 ? sw.camera.position.y : at(1), at(2));
-      if (street) sw.camera.lookAt(at(3), at(4), at(5)); else { sw.controls.target.set(at(3), at(4), at(5)); sw.controls.update(); }
+      if (street) { sw.camera.position.set(at(0), k > 0 ? sw.camera.position.y : at(1), at(2)); sw.camera.lookAt(at(3), at(4), at(5)); }
+      else pose(inPlan ? mapped([at(0), at(1), at(2)]) : [at(0), at(1), at(2)], inPlan ? mapped([at(3), at(4), at(5)]) : [at(3), at(4), at(5)]);
       const body = sw.traffic.body('visitor');
       // The visitor body is carried along with the path (the walk is the harness's, not the user's), so the app's own
       // propose/solve step does not pull the camera back; in street mode only y is left to the eye spring.
@@ -429,7 +444,7 @@ async function main() {
           throw Error('waitUntil never held: ' + scene.waitUntil + note);
         }
       }
-      if (scene.aimAt) { const b = sw.traffic.body(scene.aimAt); if (!b) throw Error('no body ' + scene.aimAt); sw.controls.target.set(b.x, b.y + 1.5, b.z); sw.controls.update(); }
+      if (scene.aimAt) { const b = sw.traffic.body(scene.aimAt); if (!b) throw Error('no body ' + scene.aimAt); sw.controls.target.fromArray(mapped([b.x, b.y + 1.5, b.z])); sw.controls.update(); }
       for (let f = 0, k = 0; f < n; f++) {
         if (f > 0) for (let s = 0; s < steps; s++) { k++; place(k); elapsed += dt; city.update(dt, elapsed); syncNear(); }
         if (hidden) hidden.visible = false;
@@ -466,10 +481,10 @@ async function main() {
       }
       if (config.timing) {
         applyCamera(scene); syncNear();
-        await nextFrames(2); timingLoop = true; const gl = sw.renderer.getContext(), ms = [], p0 = sw.camera.position.clone();
+        await nextFrames(2); timingLoop = true; const gl = sw.renderer.getContext(), ms = [], p0 = sw.viewCamera.position.clone();
         for (let i = 0; i < 100; i++) { const t0 = performance.now(); elapsed += 1 / 60; city.update(1 / 60, elapsed); syncNear(); gl.finish(); if (i >= 10) ms.push(performance.now() - t0); }
         timingLoop = false; ms.sort((a, b) => a - b);
-        const moved = sw.camera.position.distanceTo(p0);
+        const moved = sw.viewCamera.position.distanceTo(p0);
         if (moved > 0.05) throw Error('timing: the camera moved during the timed loop (' + round(moved, 3) + ' m)');
         shots[shots.length - 1].frameMs = { median: round(ms[Math.floor(ms.length / 2)], 2), p95: round(ms[Math.min(ms.length - 1, Math.ceil(ms.length * 0.95) - 1)], 2) };
         log('frameMs ' + scene.name + ' median ' + shots[shots.length - 1].frameMs.median + ' p95 ' + shots[shots.length - 1].frameMs.p95);

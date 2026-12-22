@@ -42,8 +42,16 @@ const glslFloat = v => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 const TONE_GLSL = 'vec3 winTone(float h){return ' + WINDOW_TONES.slice(0, -1).map(t => 'h<' + glslFloat(t.upTo) + '?vec3(' + t.color.map(glslFloat).join(',') + '):').join('')
   + 'vec3(' + WINDOW_TONES.at(-1).color.map(glslFloat).join(',') + ');}';
 
+// The interior mapping looks into the rooms from the eye in the space of vWinPos. On the island (sysworld-land-view.js)
+// that is the plan space, so the camera ray is turned and scaled back into it.
+const EYE = `
+vWinEye=cameraPosition;
+#ifdef SW_PLACED
+{vec3 ray=swAt-cameraPosition;vec2 d=landDerivative(swPlan.xz);float s=length(d);
+vec2 h=swMul(vec2(d.x,-d.y)/s,ray.xz)/s;vWinEye=vWinPos-vec3(h.x,ray.y/s,h.y);}
+#endif`;
 export const WINDOW_SHADER = {
-  vertexPars: 'attribute vec3 winAxU;attribute vec3 winAxV;varying vec3 vWinPos;varying vec3 vWinNrm;varying vec2 vWinRoom;varying float vWinSeed;varying vec3 vWinAxU;varying vec3 vWinAxV;',
+  vertexPars: 'attribute vec3 winAxU;attribute vec3 winAxV;varying vec3 vWinPos;varying vec3 vWinNrm;varying vec2 vWinRoom;varying float vWinSeed;varying vec3 vWinAxU;varying vec3 vWinAxV;varying vec3 vWinEye;',
   vertexMain: `
 #ifdef USE_INSTANCING
 mat4 winObject=modelMatrix*instanceMatrix;
@@ -59,7 +67,7 @@ vWinRoom=vec2(uv.x,1.0-uv.y);
 vec3 winKey=fract(floor(winObject[3].xyz*4.0)*0.1031);
 winKey+=dot(winKey,winKey.zyx+31.32);
 vWinSeed=fract((winKey.x+winKey.y)*winKey.z);`,
-  fragmentPars: `uniform int winCount;uniform vec3 winPorts[${STUDIO_LIMIT}];
+  fragmentPars: `varying vec3 vWinEye;uniform int winCount;uniform vec3 winPorts[${STUDIO_LIMIT}];
 uniform float winTime;uniform vec4 winState;uniform vec3 winSky;
 varying vec3 vWinPos;varying vec3 vWinNrm;varying vec2 vWinRoom;varying float vWinSeed;varying vec3 vWinAxU;varying vec3 vWinAxV;
 float winHash(vec2 p){vec3 q=fract(vec3(p.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -73,7 +81,7 @@ ${TONE_GLSL}`,
 vec2 winCell=floor(vWinRoom),winF=vWinRoom-winCell;
 vec2 winAa=max(fwidth(vWinRoom),vec2(1e-4));
 vec3 winN=vWinNrm/max(length(vWinNrm),1e-6);
-vec3 winV=vWinPos-cameraPosition;winV/=max(length(winV),1e-4);
+vec3 winV=vWinPos-vWinEye;winV/=max(length(winV),1e-4);
 float winFres=pow(clamp(1.0-abs(dot(winV,winN)),0.0,1.0),5.0);
 vec2 winKey=winCell+vWinSeed*vec2(71.3,113.9);
 float winH0=winHash(winKey),winH1=winHash(winKey*1.31+3.7),winH2=winHash(winKey*0.71+9.1);
@@ -108,7 +116,7 @@ vec3 winB=mix(vec3(0.0,1.0,0.0),winPv/max(winLv,1e-4),winOk);
 winS=mix(winS,vec2(winLu,winLv),winOk);
 // A room is opened only after all three batches (shell, resident and glazing) are installed.
 // Keep the sill and mullions. The room meshes and the rest of the city share the depth buffer.
-if(winCount>0 && dot(vWinPos-cameraPosition,vWinPos-cameraPosition)<1764.0 && winLobby<.5){
+if(winCount>0 && dot(vWinPos-vWinEye,vWinPos-vWinEye)<1764.0 && winLobby<.5){
   vec3 center=vWinPos+winPu*(.5-winF.x)+winPv*(.5-winF.y);
   for(int i=0;i<${STUDIO_LIMIT};i++){
     if(i>=winCount)break;
@@ -256,7 +264,8 @@ export function createWindows() {
     const head = `#define WIN_LEVEL ${level}\n#define WIN_DEPTH 3.0\n#define WIN_BAY 1.9\n#define WIN_STOREY 3.05\n#define WIN_CAP 1.1\n`;
     shader.vertexShader = head + shader.vertexShader
       .replace('#include <common>', '#include <common>\n' + WINDOW_SHADER.vertexPars)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>' + WINDOW_SHADER.vertexMain);
+      .replace('#include <begin_vertex>', '#include <begin_vertex>' + WINDOW_SHADER.vertexMain)
+      .replace('#include <project_vertex>', '#include <project_vertex>' + EYE);
     shader.fragmentShader = head + shader.fragmentShader
       .replace('#include <common>', '#include <common>\n' + WINDOW_SHADER.fragmentPars)
       .replace('#include <color_fragment>', '#include <color_fragment>' + WINDOW_SHADER.fragmentMain)

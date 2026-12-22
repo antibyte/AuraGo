@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createStudios, CREW } from './sysworld-studios.js';
+import { landActive, markUpright, tessellate, worldSpace } from './sysworld-land-view.js';
 
 // The quays, bridge and civic ornament are static. Colour carries baked occlusion;
 // UV.x selects masonry, inlaid light strips or the skyline's curtain walls.
@@ -124,7 +125,8 @@ function release(asset) {
   asset.map?.image?.close?.();
 }
 
-export function createHarbourKit(scene, windows, { resourceURL, signal, onReady }) {
+// backdrop: false leaves out the far coasts, the strait bridge and its lights (the island replaces them).
+export function createHarbourKit(scene, windows, { resourceURL, signal, onReady, backdrop = true }) {
   const studios = createStudios(scene, windows), cache = new Map(), models = new Map();
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const daylight = { value: 1 }, civic = civicMaterial(daylight);
@@ -133,7 +135,7 @@ export function createHarbourKit(scene, windows, { resourceURL, signal, onReady 
   const container = new THREE.Group();
   container.name = 'harbour-architecture';
   const traffic = crossingLights(windows.uniforms.winTime, daylight);
-  container.add(traffic);
+  if (backdrop) container.add(traffic);
   scene.add(container);
   function load(id, lod) {
     const key = id + '.lod' + lod + '.glb';
@@ -145,6 +147,8 @@ export function createHarbourKit(scene, windows, { resourceURL, signal, onReady 
       if (disposed) return null;
       const gltf = await loader.parseAsync(buf, '');
       const asset = unpackHarbourMesh(gltf.scene);
+      // Quay pieces and district overlays have long edges; split them so they follow the ground.
+      if (landActive() && id !== 'meridian') { const shaped = tessellate(asset.geometry, 2.5); if (shaped !== asset.geometry) { asset.geometry.dispose(); asset.geometry = shaped; } }
       if (disposed) { release(asset); return null; }
       bytes += buf.byteLength;
       return asset;
@@ -155,6 +159,8 @@ export function createHarbourKit(scene, windows, { resourceURL, signal, onReady 
     }));
     return cache.get(key);
   }
+  // Over the island the airship keeps clear of the massif.
+  function fly() { airshipPose(windows.uniforms.winTime.value, ship); if (!backdrop) ship.position.y += 30; }
   function place(id, asset, x, z) {
     const flying = id === 'meridian';
     const old = models.get(id);
@@ -164,12 +170,15 @@ export function createHarbourKit(scene, windows, { resourceURL, signal, onReady 
     mesh.name = 'harbour-' + id;
     mesh.position.set(x, 0, z);
     mesh.castShadow = mesh.receiveShadow = !flying && id !== 'estuary' && id !== 'strait';
+    if (!backdrop && !flying && id !== 'pavilions') markUpright(mesh);   // on the ground of their building
     if (flying) {
       ship = mesh;
+      // The airship flies far out, where plan space is not defined: it is a world-space object.
+      if (!backdrop) worldSpace(ship);
       livery.map = livery.emissiveMap = asset.map;
       livery.needsUpdate = true;
       ship.scale.setScalar(44);
-      airshipPose(windows.uniforms.winTime.value, ship);
+      fly();
     }
     models.set(id, mesh);
     container.add(mesh);
@@ -179,7 +188,8 @@ export function createHarbourKit(scene, windows, { resourceURL, signal, onReady 
     traffic.userData.enabled = lod < 2;
     studios.setTier(tier);
     if (ship) ship.visible = lod !== 2;
-    const entries = [...districts, { id: 'pavilions', x: 0, z: 0 }, { id: 'estuary', x: 0, z: 0 }, { id: 'strait', x: 0, z: 0 }];
+    const entries = [...districts, { id: 'pavilions', x: 0, z: 0 }];
+    if (backdrop) entries.push({ id: 'estuary', x: 0, z: 0 }, { id: 'strait', x: 0, z: 0 });
     if (lod !== 2) entries.push({ id: 'meridian', x: 0, z: 0 });
     Promise.all(entries.map(({ id }) => load(id, id === 'meridian' && tier !== 'ultra' ? lod + 1 : lod)))
       .then(assets => {
@@ -202,14 +212,14 @@ export function createHarbourKit(scene, windows, { resourceURL, signal, onReady 
   return {
     setTier,
     invalidate: studios.invalidate,
-    update(camera, day) {
+    update(camera, day, view = camera) {
       daylight.value = day;
       traffic.visible = day < .89 && traffic.userData.enabled && models.has('strait');
       if (ship?.visible) {
-        airshipPose(windows.uniforms.winTime.value, ship);
+        fly();
         livery.emissive.setRGB(1., .68, .39).multiplyScalar(1.24 - 1.18 * day);
       }
-      studios.update(camera, day);
+      studios.update(camera, day, view);
     },
     bytes: () => bytes,
     stats: () => ({ assets: models.size, bytes, failures, studios: studios.stats() }),

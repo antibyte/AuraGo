@@ -32,7 +32,7 @@ export function patterBuffer(context,random){
     const a=.3+.7*random();for(let k=0;k<len;k++)d[i+k]+=a*(random()*2-1)*Math.exp(-4*k/len);}
   return b;
 }
-export function createSoundBeds(context,{outdoor,send,local,noise,random=Math.random,tier='high'}){
+export function createSoundBeds(context,{outdoor,send,local,noise,random=Math.random,tier='high',carried=()=>false}){
   let level=RICH[tier]===undefined?'high':tier,busy=false,rain=false,lastLap=-Infinity,previousSea=0,played=0,parts=null;
   const laps=new Set(),st={level:0,x:0,z:0},ft={level:0,x:FOUNTAIN.x,z:FOUNTAIN.z},last=new Float64Array(10);
   function build(){
@@ -86,7 +86,7 @@ export function createSoundBeds(context,{outdoor,send,local,noise,random=Math.ra
       if(parts.leaves){const s=f&&f.wind?f.wind.strength:0;set(3,parts.leaves.gain,leafLevel(w.green,s),.25);set(4,parts.leafBand.frequency,2400+1600*clamp01(s),.4,20);
         steamLevel(listener.x,listener.y,listener.z,st);set(5,parts.steam.gain,st.level,.4);
         set(6,parts.steamPan.pan,bearingPan(st.x-listener.x,st.z-listener.z,listener.fx,listener.fz),.3,.02);set(7,parts.patter.gain,patterLevel(rain,w),.5);
-        fountainLevel(listener.origin.x,listener.y,listener.origin.z,ft);set(8,parts.fountain.gain,ft.level,.4);
+        fountainLevel(listener.origin.x,listener.y,listener.origin.z,ft);set(8,parts.fountain.gain,carried('fountain')?0:ft.level,.4);
         set(9,parts.fountainPan.pan,bearingPan(ft.x-listener.x,ft.z-listener.z,listener.fx,listener.fz),.3,.02);}
       const qx=Math.max(-80,Math.min(80,listener.origin.x)),h=seaHeight(qx,LAP.quayZ,f&&f.time||0),quay=w.quay||0;
       if(lapCrossing(previousSea,h)&&now-lastLap>LAP.gap&&quay>.05&&laps.size<LAP.max)lap(now,quay);

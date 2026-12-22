@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createCinema } from './sysworld-cinema.js';
 import { surfaces } from './sysworld-layout.js';
+import { LAND_MV, mapPoint } from './sysworld-land.js';
 
 // Warm lamp cones drift a little towards amber at dusk. Both colours are
 // allocated once: setLighting runs on mood changes and every 30 seconds.
@@ -166,9 +167,9 @@ float mist=smoothstep(0.32,0.82,n);vec2 d2=max(abs(p-island.xy)-island.zw,0.0);f
 float band=smoothstep(0.0,16.0,off)*(1.0-smoothstep(55.0,210.0,off));float far=1.0-smoothstep(500.0,850.0,length(p));
 gl_FragColor=vec4(color,mist*band*far*strength);}`;
 const DUST = {
-  vertex: `attribute vec3 seed;uniform float time,pointScale;varying float vAlpha;
+  vertex: LAND_MV + `attribute vec3 seed;uniform float time,pointScale;varying float vAlpha;
 void main(){vec3 p=position;p.x+=sin(time*0.11*seed.x+seed.y*6.28)*9.0+time*0.35*(seed.z-0.5);p.y+=sin(time*0.13+seed.z*6.28)*3.0;
-p.z+=cos(time*0.09*seed.y+seed.x*6.28)*9.0;p.x=mod(p.x+90.0,180.0)-90.0;vec4 mv=modelViewMatrix*vec4(p,1.0);gl_Position=projectionMatrix*mv;
+p.z+=cos(time*0.09*seed.y+seed.x*6.28)*9.0;p.x=mod(p.x+90.0,180.0)-90.0;vec4 mv=landMv(vec4(p,1.0));gl_Position=projectionMatrix*mv;
 gl_PointSize=(0.06+0.11*seed.x)*pointScale/max(1.0,-mv.z);vAlpha=0.55+0.45*sin(time*(1.0+seed.y)+seed.z*6.28);}`,
   fragment: `uniform vec3 color;uniform float strength;varying float vAlpha;
 void main(){float d=length(gl_PointCoord-0.5)*2.0;if(d>1.0)discard;gl_FragColor=vec4(color*pow(1.0-d,2.2)*vAlpha*strength,1.0);}`,
@@ -196,7 +197,7 @@ const SEARCH = {
   fragment: 'uniform vec3 color;uniform float strength;varying vec2 vUv;varying float vRim,vNear;void main(){float along=pow(clamp(1.0-vUv.y,0.0,1.0),1.6)*smoothstep(0.0,0.03,vUv.y);gl_FragColor=vec4(color*along*pow(clamp(vRim,0.0,1.0),2.5)*vNear*strength,1.0);}',
 };
 const AVIATION = {
-  vertex: `attribute float phase;uniform float time,pointScale;varying float vA;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;
+  vertex: LAND_MV + `attribute float phase;uniform float time,pointScale;varying float vA;void main(){vec4 mv=landMv(vec4(position,1.0));gl_Position=projectionMatrix*mv;
 vA=0.22+0.78*pow(max(0.0,sin(time*1.9+phase)),10.0);gl_PointSize=clamp(1.5*pointScale/max(1.0,-mv.z),2.0,14.0);}`,
   fragment: 'varying float vA;void main(){float d=length(gl_PointCoord-0.5)*2.0;if(d>1.0)discard;gl_FragColor=vec4(vec3(3.2,0.35,0.25)*pow(1.0-d,2.0)*vA,1.0);}',
 };
@@ -267,15 +268,17 @@ export function createAtmosphere(scene, options = {}) {
   const starMaterial = shader(STARS.vertex, STARS.fragment, { time, pointScale, cloud }, { ...additive, fog: false });
   const stars = new THREE.Points(starGeometry, starMaterial); stars.frustumCulled = false; stars.renderOrder = -9; group.add(stars);
   geometries.push(starGeometry); materials.push(starMaterial);
+  // backdrop: false leaves out the flat-city scenery (sea, mist, coastline, skyline searchlights): the island has its own.
+  const backdrop = options.backdrop !== false, scenery = object => { if (backdrop) group.add(object); };
   // Animated water replaces the flat standard sea; fog still fades it to the horizon. It reaches
   // past the distant coastline, so high views never see the sky dome through a gap.
   const sea = own(new THREE.PlaneGeometry(2800, 2800), shader(SEA.vertex, SEA.fragment, {
     time, day, glow: { value: glow }, island: { value: new THREE.Vector4(0, -7, 85, 87) }, deep: { value: new THREE.Color(0x061420) }, shallow: { value: new THREE.Color(0x0e3350) }, sky: { value: horizon.clone().multiplyScalar(.7) }, skyTop: { value: horizon.clone().multiplyScalar(.85) },
     sunDir: { value: sunDir }, sunColor: { value: new THREE.Color(0xdff0ff) }, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 }, fogNear: { value: 1 }, fogFar: { value: 1000 },
   }, { fog: true }));
-  sea.rotation.x = -Math.PI / 2; sea.position.y = -3.2; sea.renderOrder = 11; group.add(sea);
+  sea.rotation.x = -Math.PI / 2; sea.position.y = -3.2; sea.renderOrder = 11; scenery(sea);
   const mist = own(new THREE.PlaneGeometry(1900, 1900), shader(WORLD_VERTEX, MIST, { time, strength: { value: .55 }, color: { value: new THREE.Color(0x1a3448) }, island: { value: new THREE.Vector4(0, -7, 85, 87) } }, { transparent: true, depthWrite: false, fog: false }));
-  mist.rotation.x = -Math.PI / 2; mist.position.y = -2.4; group.add(mist);
+  mist.rotation.x = -Math.PI / 2; mist.position.y = -2.4; scenery(mist);
   // Slow data dust over the city, positions animated on the GPU.
   const dustCount = 500, dustPositions = new Float32Array(dustCount * 3), dustSeeds = new Float32Array(dustCount * 3);
   for (let i = 0; i < dustCount; i++) {
@@ -290,19 +293,21 @@ export function createAtmosphere(scene, options = {}) {
   geometries.push(dustGeometry); materials.push(dustMaterial);
   // Rotating spire beacon: two crossed additive blades plus a pulsing crown light.
   const beacon = new THREE.Group(); beacon.position.set(0, 86.5, -12); group.add(beacon);
+  if (options.backdrop === false) mapPoint(beacon.position);   // the beams are straight in world space
   const beamMaterial = shader(WORLD_VERTEX, BEAM, { strength: { value: .45 }, color: { value: new THREE.Color(0x8fe6ff) } }, { ...additive, side: THREE.DoubleSide });
   const beamGeometry = new THREE.PlaneGeometry(100, 5.2); beamGeometry.translate(50, 0, 0); geometries.push(beamGeometry); materials.push(beamMaterial);
   const bladeA = new THREE.Mesh(beamGeometry, beamMaterial), bladeB = new THREE.Mesh(beamGeometry, beamMaterial);
   bladeB.rotation.x = Math.PI / 2; const blades = new THREE.Group(); blades.add(bladeA, bladeB); blades.rotation.z = -.07; beacon.add(blades);
   const crownMaterial = new THREE.MeshBasicMaterial({ color: 0xbff2ff, toneMapped: false });
   const crown = own(new THREE.SphereGeometry(.9, 16, 12), crownMaterial); beacon.add(crown);
+  if (options.backdrop === false) { crown.userData.world = true; crownMaterial.defines = { SW_WORLD: '' }; }
   // Warm lamp cones from the kit's cantilever lamps.
   const lamps = (options.lamps || []).slice(0, 64);
-  const lampMaterial = shader(`attribute float fade;varying float vFade;varying vec2 vUv;varying vec3 vNormal,vView;void main(){vFade=fade;vUv=uv;vNormal=normalize(normalMatrix*normal);vec4 p=vec4(position,1.0);
+  const lampMaterial = shader(LAND_MV + `attribute float fade;varying float vFade;varying vec2 vUv;varying vec3 vNormal,vView;void main(){vFade=fade;vUv=uv;vNormal=normalize(normalMatrix*normal);vec4 p=vec4(position,1.0);
 #ifdef USE_INSTANCING
 p=instanceMatrix*p;
 #endif
-vec4 mv=modelViewMatrix*p;vView=-mv.xyz;gl_Position=projectionMatrix*mv;}`,
+vec4 mv=landMv(p);vView=-mv.xyz;gl_Position=projectionMatrix*mv;}`,
     LAMP, { color: { value: new THREE.Color(0xffd9a0) }, strength: { value: .3 } }, { ...additive, side: THREE.DoubleSide });
   const lampGeometry = new THREE.ConeGeometry(2.7, 6.5, 18, 1, true);
   const lampCones = new THREE.InstancedMesh(lampGeometry, lampMaterial, Math.max(1, lamps.length));
@@ -318,14 +323,14 @@ vec4 mv=modelViewMatrix*p;vView=-mv.xyz;gl_Position=projectionMatrix*mv;}`,
   const lampFade = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, lamps.length)).fill(1), 1);
   lampGeometry.setAttribute('fade', lampFade);
   // One additive disc per lamp on the ground below the luminaire (radius 3.4 m), a single draw call. It lies 2 cm above the pavement top (surfaces.pavement); the lamps themselves stand 5 cm sunk.
-  const poolMaterial = shader(`varying vec2 vUv;void main(){vUv=uv;vec4 p=vec4(position,1.0);
+  const poolMaterial = shader(LAND_MV + `varying vec2 vUv;void main(){vUv=uv;vec4 p=vec4(position,1.0);
 #ifdef USE_INSTANCING
 p=instanceMatrix*p;
 #endif
-gl_Position=projectionMatrix*modelViewMatrix*p;}`,
+gl_Position=projectionMatrix*landMv(p);}`,
     LAMP_POOL, { color: { value: new THREE.Color(0xffd9a0) }, strength: { value: .3 } },
     { ...additive, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const poolGeometry = new THREE.PlaneGeometry(1, 1); poolGeometry.rotateX(-Math.PI / 2);
+  const poolGeometry = new THREE.PlaneGeometry(1, 1, 8, 8); poolGeometry.rotateX(-Math.PI / 2);
   const lampPools = new THREE.InstancedMesh(poolGeometry, poolMaterial, Math.max(1, lamps.length));
   lampPools.name = 'lamp-pools'; lampPools.renderOrder = 1; lampPools.frustumCulled = false;
   geometries.push(poolGeometry); materials.push(poolMaterial);
@@ -354,13 +359,13 @@ gl_Position=projectionMatrix*modelViewMatrix*p;}`,
   coastGeometry.setAttribute('lift', new THREE.Float32BufferAttribute(coastLift, 1)); coastGeometry.setIndex(coastIndex);
   const coastShade = { value: .8 };
   const coast = own(coastGeometry, shader(COAST.vertex, COAST.fragment, { haze: { value: haze }, shade: coastShade }, { fog: false, side: THREE.DoubleSide }));
-  coast.frustumCulled = false; coast.renderOrder = -8; group.add(coast);
+  coast.frustumCulled = false; coast.renderOrder = -8; scenery(coast);
   const shoreGeometry = new THREE.BufferGeometry();
   shoreGeometry.setAttribute('position', new THREE.Float32BufferAttribute(shorePositions, 3));
   shoreGeometry.setAttribute('phase', new THREE.Float32BufferAttribute(shorePhase, 1));
   const shoreStrength = { value: 0 };
   const shoreMaterial = shader(SHORE_LIGHTS.vertex, SHORE_LIGHTS.fragment, { time, pointScale, strength: shoreStrength }, { ...additive, fog: false });
-  const shore = new THREE.Points(shoreGeometry, shoreMaterial); shore.frustumCulled = false; shore.renderOrder = -7; group.add(shore);
+  const shore = new THREE.Points(shoreGeometry, shoreMaterial); shore.frustumCulled = false; shore.renderOrder = -7; scenery(shore);
   geometries.push(shoreGeometry); materials.push(shoreMaterial);
   // Searchlights sweep the night sky from the skyline behind the city.
   const searchMaterial = shader(SEARCH.vertex, SEARCH.fragment, { color: { value: new THREE.Color(0xa9ccff) }, strength: { value: 0 } }, { ...additive, side: THREE.DoubleSide, fog: false });
@@ -368,7 +373,7 @@ gl_Position=projectionMatrix*modelViewMatrix*p;}`,
   geometries.push(searchGeometry); materials.push(searchMaterial);
   const searchlights = [[-72, -168, 0], [64, -186, 2.1], [4, -232, 4.2]].map(([x, z, offset]) => {
     const beam = new THREE.Mesh(searchGeometry, searchMaterial); beam.position.set(x, -3, z); beam.rotation.order = 'YXZ';
-    beam.userData.offset = offset; beam.frustumCulled = false; group.add(beam); return beam;
+    beam.userData.offset = offset; beam.frustumCulled = false; scenery(beam); return beam;
   });
   // Blinking red aviation lights on skyline tower roofs; positions arrive after the kit loads.
   const aviationMax = 96, aviationPositions = new Float32Array(aviationMax * 3), aviationPhase = new Float32Array(aviationMax);
@@ -429,7 +434,8 @@ gl_Position=projectionMatrix*modelViewMatrix*p;}`,
     seaTime: () => time.value,
     // The sea's own live uniforms for things that sit in the water (sea life): daylight, dusk, sun, shallow and sky colours.
     water: () => ({ day, dusk, sunDir: sea.material.uniforms.sunDir, sunColor: sea.material.uniforms.sunColor, shallow: sea.material.uniforms.shallow, sky: sea.material.uniforms.sky }),
-    update(dt, elapsed, camera, animated) {
+    // camera is the plan camera (lamp fading); view the rendered one (light shafts).
+    update(dt, elapsed, camera, animated, view = camera) {
       const step = animated ? Math.min(.1, Math.max(0, dt)) : 0;
       time.value += step;
       if (scene.fog) {
@@ -458,7 +464,7 @@ gl_Position=projectionMatrix*modelViewMatrix*p;}`,
         beam.rotation.y = Math.PI + Math.sin(sweep * (.11 + i * .025) + o) * .95;
         beam.rotation.x = .22 + .14 * Math.sin(sweep * .13 + o * 1.7);
       });
-      if (post.enabled) cinema.update(step, camera, sunDir, { day: day.value, dusk: dusk.value, cloud: cloud.value, animated });
+      if (post.enabled) cinema.update(step, view, sunDir, { day: day.value, dusk: dusk.value, cloud: cloud.value, animated });
       windAt(time.value, weatherKind, wind); if (tier === 'low' || !animated) wind.strength = 0; wind.time = time.value;
     },
     stats: () => ({ tier, busy, stars: starCount, dust: dustCount, lamps: lamps.length, lampLevel: +lampLevel.toFixed(2), post: post.enabled, coast: coastIndex.length / 6, shoreLights: shorePhase.length,

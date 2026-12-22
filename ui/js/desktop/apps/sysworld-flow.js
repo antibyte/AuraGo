@@ -1,3 +1,4 @@
+import {LAND_MV} from './sysworld-land.js';
 import * as THREE from 'three';
 
 // Decorative data traffic: motes travel along fixed arcs between the district
@@ -49,8 +50,8 @@ export function createFlow(scene, options = {}) {
   const material = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
     uniforms: { pointScale: { value: 900 }, strength: { value: .4 } },
-    vertexShader: `attribute float alpha,size;attribute vec3 tint;uniform float pointScale;varying float vAlpha;varying vec3 vTint;
-void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;
+    vertexShader: LAND_MV + `attribute float alpha,size;attribute vec3 tint;uniform float pointScale;varying float vAlpha;varying vec3 vTint;
+void main(){vec4 mv=landMv(vec4(position,1.0));gl_Position=projectionMatrix*mv;
 gl_PointSize=clamp(size*pointScale/max(1.0,-mv.z),1.0,12.0);vAlpha=alpha;vTint=tint;}`,
     fragmentShader: `uniform float strength;varying float vAlpha;varying vec3 vTint;
 void main(){float d=length(gl_PointCoord-0.5)*2.0;if(d>1.0)discard;

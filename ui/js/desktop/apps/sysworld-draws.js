@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { landActive, mapSphere } from './sysworld-land-view.js';
 
 // Each street/furniture mesh covers the whole island. Keep its complete instance
 // list outside the draw buffer. A LOD sort replaces the list, a camera move only
@@ -20,6 +21,7 @@ function streetBatch(mesh) {
       mesh.getMatrixAt(i, matrix);
       bounds[i].copy(geometry.boundingSphere).applyMatrix4(matrix);
       bounds[i].radius += .5; // wind displacement of leaf tips
+      if (landActive()) mapSphere(bounds[i]);   // the view frustum lives on the island
       indices[i] = i;
     }
     if (size) mesh.computeBoundingSphere();
