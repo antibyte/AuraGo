@@ -200,7 +200,8 @@
         scene.add(group);
         const templates = [], actors = [];
         const textures = new Set();
-        const depthOnly = new T.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+        const depthOptions = { colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
+        const depthOnly = new T.MeshBasicMaterial(depthOptions);
         const groundRay = new T.Raycaster(new T.Vector3(), new T.Vector3(0, -1, 0), 0, 20000);
         let disposed = false, failed = 0, loaded = 0, visible = 0, triangles = 0, glq = quality;
         let cutDistance = 0, ghosts = 0, rampNow = 0;
@@ -231,6 +232,25 @@
             return { root, node };
         }
 
+        /* Trees and shrubs lean in the same gusts as the meadows (AD.atmos, its clock is shared); the only
+           own uniform stops it for reduced motion. The depth pass of a fading plant must move with it. */
+        const windAmp = { value: 1 }, windy = new WeakSet();
+        function sway(mat) {
+            if (!AD.atmos || windy.has(mat)) return mat;
+            windy.add(mat);
+            mat.onBeforeCompile = shader => {
+                shader.uniforms.uAtT = AD.atmos.uniforms.uAtT;
+                shader.uniforms.uFpAmp = windAmp;
+                shader.vertexShader = 'uniform float uAtT, uFpAmp;\n' + AD.atmos.gustGlsl + '\n' + shader.vertexShader.replace('#include <begin_vertex>',
+                    '#include <begin_vertex>\n{ float y = max(transformed.y, 0.0); float gw = adGust(modelMatrix[3].xz, uAtT) * uFpAmp;\n' +
+                    ' float bend = gw * y * min(y * 0.25, 1.0) * 0.032 + sin(uAtT * 6.0 + position.x * 3.0 + position.z * 2.0) * gw * y * 0.004;\n' +
+                    ' mat3 m3 = mat3(modelMatrix); transformed += (vec3(0.83, 0.0, 0.56) * bend * length(m3[0]) * m3) / max(dot(m3[0], m3[0]), 1e-5); }');
+            };
+            mat.customProgramCacheKey = () => 'agdrift-flora-sway';
+            return mat;
+        }
+        const depthSway = AD.atmos ? sway(new T.MeshBasicMaterial(depthOptions)) : depthOnly;
+
         function addPlant(model, placement) {
             const holder = new T.Group();
             const body = model.node.clone(true);
@@ -241,12 +261,13 @@
                 /* A solid plant draws the shared material. A fading one lays down its depth first and then
                    blends its own copy once over the picture: no dither noise and no see-through mess. The
                    texture stays shared, only the material is copied. */
-                const solid = mesh.material, ghost = solid.clone();
+                const cactus = placement.kind === 'cactus';
+                const solid = cactus ? mesh.material : sway(mesh.material), ghost = cactus ? solid.clone() : sway(solid.clone());
                 ghost.depthWrite = false;
                 ghost.blending = T.CustomBlending;
                 ghost.blendSrc = T.ConstantAlphaFactor; ghost.blendDst = T.OneMinusConstantAlphaFactor;
                 ghost.blendSrcAlpha = T.ZeroFactor; ghost.blendDstAlpha = T.OneFactor;
-                const twin = new T.Mesh(mesh.geometry, depthOnly);
+                const twin = new T.Mesh(mesh.geometry, cactus ? depthOnly : depthSway);
                 twin.renderOrder = 49; twin.visible = false;
                 mesh.add(twin);
                 materials.push(ghost);
@@ -304,6 +325,7 @@
             ready,
             update(pose, race, dt, reduced) {
                 if (disposed) return;
+                windAmp.value = reduced ? 0 : 1;
                 const eye = pose && pose.eye;
                 if (!eye) return;
                 const budget = AD.floraPackBudget(glq), radius = AD.floraPackRadius(glq);
@@ -373,6 +395,7 @@
                 /* The copies of the materials belong to the plants and are not part of a template. */
                 for (const a of actors) for (const m of a.materials) m.dispose();
                 depthOnly.dispose();
+                if (depthSway !== depthOnly) depthSway.dispose();
                 actors.length = templates.length = 0; textures.clear(); group.removeFromParent(); group.clear();
             }
         };
