@@ -11,6 +11,9 @@
     const PHONE = 560;
     const SHARE = 0.45;
     const PHONE_SHARE = 0.6;
+    // Pulled up by hand it may take more, as long as the dock and a row of cards stay.
+    const HAND_SHARE = 0.7;
+    const CANVAS_MIN = 190;
 
     // Only completed live events can offer navigation. Project the known
     // identifiers into a local app request. Never open a URL from event data.
@@ -97,6 +100,7 @@
         if (dock && typeof root.insertBefore === 'function') root.insertBefore(el, dock); else root.appendChild(el);
 
         let height = Number.isFinite(opts.height) ? opts.height : DEFAULT_H;
+        let byHand = Number.isFinite(opts.height);
         let signature = '', painted = null, paintedId = '', durablePhaseKnown = false, durableTouched = false;
         let shown = null, current = null, side = null, source = null, rows = [], stored = null;
 
@@ -386,8 +390,9 @@
         function bounds() {
             const space = (root.querySelector('.ed-body')?.offsetHeight || 0) + (el.offsetHeight || 0);
             const narrow = (root.offsetWidth || 0) <= PHONE;
-            const max = space ? Math.max(MIN_H, Math.round(space * (narrow ? PHONE_SHARE : SHARE))) : DEFAULT_H;
-            return { min: Math.min(MIN_H, max), max };
+            const own = space ? Math.max(MIN_H, Math.round(space * (narrow ? PHONE_SHARE : SHARE))) : DEFAULT_H;
+            const max = narrow || !space ? own : Math.max(own, Math.round(Math.min(space * HAND_SHARE, space - CANVAS_MIN)));
+            return { min: Math.min(MIN_H, max), max, own };
         }
 
         function layout() {
@@ -395,7 +400,7 @@
             if (isOpen()) {
                 const limit = bounds();
                 // On a phone the panel takes its whole share: list and step take turns in it.
-                const wanted = (root.offsetWidth || 0) <= PHONE && (root.offsetWidth || 0) > 0 ? limit.max : height;
+                const wanted = (root.offsetWidth || 0) <= PHONE && (root.offsetWidth || 0) > 0 ? limit.max : byHand ? height : Math.min(height, limit.own);
                 const px = Math.round(Math.max(limit.min, Math.min(limit.max, wanted)));
                 if (el.style.height !== px + 'px') el.style.height = px + 'px';
                 grip.setAttribute('aria-valuemin', String(limit.min));
@@ -420,6 +425,7 @@
         function resize(value) {
             const limit = bounds();
             height = Math.round(Math.max(limit.min, Math.min(limit.max, value)));
+            byHand = true;
             layout();
         }
 
@@ -459,7 +465,7 @@
                 if (ed.runView) return;
                 event.preventDefault(); event.stopPropagation();
                 // On a phone the step lies over the list: Escape uncovers the list first.
-                if (backButton.offsetParent) backToList(); else shut(true);
+                if (el.classList.contains('is-step') && backButton.offsetParent) backToList(); else shut(true);
                 return;
             }
             const row = event.target.closest && event.target.closest('[data-ed-result-node]');

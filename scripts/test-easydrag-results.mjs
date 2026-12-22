@@ -88,6 +88,13 @@ export async function run(env) {
     await guardAsync('a9 Escape: inside closes and focuses the dock button, on the canvas only without a selection', async () => {
         const s = await open();
         await s.show(runOf('error', 'test'));
+        // The step lies over the list (a phone): the first Escape uncovers the list.
+        s.row(A).fire('click');
+        await settle();
+        const over = s.panel().classList.contains('is-step');
+        s.row(A).fire('keydown', { key: 'Escape' });
+        await settle();
+        eq('a9 Escape on a covering step goes back to the list', [over, s.panel().classList.contains('is-step'), s.isOpen()], [true, false, true]);
         s.row(A).fire('keydown', { key: 'Escape' });
         await settle();
         eq('a9 Escape inside closes', [s.isOpen(), s.h.dom.document.activeElement === s.editor.el.querySelector('[data-ed-cmd="result"]')], [false, true]);

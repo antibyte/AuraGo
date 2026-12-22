@@ -2613,6 +2613,8 @@ button.ed-palette-cat-head:hover { background: linear-gradient(var(--ed-control-
     .ed-app .ed-start-plus, .ed-app .ed-start-tile { border-color: ButtonText; }
     /* the pressed rail button paints its own system pair: without this the text backplate blacks out its caption */
     .ed-app .ed-rail .ed-icon-btn[aria-pressed="true"] { forced-color-adjust: none; color: HighlightText; }
+    .ed-app :is(.ed-seg button[aria-checked="true"], .ed-chip-toggle[aria-pressed="true"], .ed-mode[aria-pressed="true"], .ed-btn--ghost[aria-pressed="true"], .ed-detail-tabs button[aria-selected="true"], .ed-tpl-cat[aria-checked="true"], .ed-home-check[aria-pressed="true"]) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+    .ed-app :is(.ed-seg button[aria-checked="true"], .ed-mode[aria-pressed="true"], .ed-detail-tabs button[aria-selected="true"], .ed-tpl-cat[aria-checked="true"]) > * { color: inherit; background: transparent; }
     .ed-app .ed-rail .ed-icon-btn[aria-pressed="true"] .ed-icon { color: HighlightText; background: transparent; }
 
     /* wires and their previews: SVG strokes keep their author colours */
