@@ -118,8 +118,10 @@
                     '<span class="ss-eng">' + esc(tr('audition_octave')) + '</span><div class="ss-octave-shift">' + octaveKey(-1, 'minus') + '<output class="ss-val" data-snd-octave>C' + octave + '</output>' + octaveKey(1, 'plus') + '</div>' +
                     '<button type="button" class="ss-key is-small" data-piano-hold aria-pressed="false">' + icon('hold', 14) + '<span>' + esc(tr('snd_hold')) + '</span></button></div></footer>';
                 piano?.dispose();
+                // A finger needs wider keys: two octaves from the middle one instead of three.
+                const coarse = window.matchMedia('(pointer: coarse)').matches;
                 piano = window.SynthStudioKeyboard.create({
-                    host: pane.querySelector('[data-snd-piano]'), low: PIANO_LOW, high: PIANO_HIGH,
+                    host: pane.querySelector('[data-snd-piano]'), low: coarse ? PIANO_LOW + 12 : PIANO_LOW, high: PIANO_HIGH,
                     labels: { group: tr('snd_keys'), key: name => tr('preview') + ' ' + name },
                     onDown: (midi, velocity) => app.noteOn(midi, velocity),
                     onUp: midi => app.noteOff(midi)
