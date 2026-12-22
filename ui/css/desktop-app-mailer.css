@@ -120,7 +120,7 @@
 .vd-mailer-time { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; height: 34px; padding: 0 11px; border: 1px solid var(--vd-mat-field-border, var(--mail-line)); border-radius: 10px; background: var(--vd-mat-field, var(--mail-card-color)); }
 .vd-mailer-time:focus-within { border-color: var(--mail-accent-line); box-shadow: 0 0 0 3px var(--mail-accent-soft); }
 .vd-mailer-time svg.vd-mailer-icon { width: 16px; height: 16px; flex: none; }
-.vd-mailer-popover .vd-mailer-time input { width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; outline: 0; background: transparent; box-shadow: none; color: var(--mail-text); font: inherit; font-variant-numeric: tabular-nums; }
+.vd-mailer-popover .vd-mailer-time input { width: 100%; min-width: 0; min-height: 24px; margin: 0; padding: 0; border: 0; outline: 0; background: transparent; box-shadow: none; color: var(--mail-text); font: inherit; font-variant-numeric: tabular-nums; }
 .vd-mailer-time input::-webkit-calendar-picker-indicator { display: none; }
 .vd-mailer-popover .vd-mailer-picker-foot .vd-mailer-button { min-height: 34px; padding: 0 14px; border: 0; font-size: 13px; font-weight: 660; }
 .vd-mailer-picker-error { margin: 6px 12px 2px; color: color-mix(in srgb, var(--mail-bad) 78%, var(--mail-text)); font-size: 12px; }

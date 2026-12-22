@@ -1075,6 +1075,8 @@ var desktopLocalI18nHelpers = map[string]localI18nHelper{
 	"js/desktop/apps/mailer-compose-view.js":                 {name: "t", prefix: "mailer.", skipContext: true},
 	"js/desktop/apps/mailer-compose-assist.js":               {name: "t", prefix: "mailer.", skipContext: true},
 	"js/desktop/apps/mailer-compose.js":                      {name: "t", prefix: "mailer.", skipContext: true},
+	"js/desktop/apps/mailer-compose-draft.js":                {name: "t", prefix: "mailer.", skipContext: true},
+	"js/desktop/apps/mailer-compose-scene.js":                {name: "t", prefix: "mailer.", skipContext: true},
 	"js/desktop/apps/mailer-settings-accounts.js":            {name: "t", prefix: "mailer.", skipContext: true},
 	"js/desktop/apps/mailer-settings-rules.js":               {name: "t", prefix: "mailer.", skipContext: true},
 	"js/desktop/apps/mailer-settings.js":                     {name: "t", prefix: "mailer.", skipContext: true},
