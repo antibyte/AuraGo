@@ -1,366 +1,43 @@
 (function () {
     'use strict';
 
-    // Popovers, the narrow drawer, timeline height, the preview transform box and inspector field edits.
+    // The viewer: the monitor bar, stage and transport markup, the preview transform box, the persistent preview notice
+    // and the on-canvas crop handles.
     const P = window.VideoStudioParts;
-    const { PREF_TIMELINE } = P;
     const I = (...args) => P.I(...args);
     const T = (...args) => P.T(...args);
-    const canonicalProject = (...args) => P.canonicalProject(...args);
+    const boxAt = (...args) => P.boxAt(...args);
     const clamp = (...args) => P.clamp(...args);
-    const speedOf = clip => (Number(clip.speed) > 0 ? Number(clip.speed) : 1);
-    const clearDraft = (...args) => P.clearDraft(...args);
     const esc = (...args) => P.esc(...args);
     const hydrateProject = (...args) => P.hydrateProject(...args);
     const icon = (...args) => P.icon(...args);
-    const loadProjects = (...args) => P.loadProjects(...args);
-    const maxFrames = (...args) => P.maxFrames(...args);
-    const mutate = (...args) => P.mutate(...args);
-    const persistDraft = (...args) => P.persistDraft(...args);
+    const liveValues = (...args) => P.liveValues(...args);
     const recordChange = (...args) => P.recordChange(...args);
     const refreshProject = (...args) => P.refreshProject(...args);
-    const renderInspector = (...args) => P.renderInspector(...args);
-    const renderJobs = (...args) => P.renderJobs(...args);
-    const renderJobsButton = (...args) => P.renderJobsButton(...args);
-    const renderToolbar = (...args) => P.renderToolbar(...args);
     const renderUI = (...args) => P.renderUI(...args);
-    const saveProject = (...args) => P.saveProject(...args);
-    const scheduleSave = (...args) => P.scheduleSave(...args);
     const selectedClip = (...args) => P.selectedClip(...args);
+    const setInspectorOpen = (...args) => P.setInspectorOpen(...args);
     const showNotice = (...args) => P.showNotice(...args);
     const snapshot = (...args) => P.snapshot(...args);
+    const touchedBox = (...args) => P.touchedBox(...args);
     const tr = (...args) => P.tr(...args);
-    const writePref = (...args) => P.writePref(...args);
 
-    // Inspector re-renders replace its controls; keep keyboard focus on the equivalent control.
-    function focusKey(s) {
-        const active = document.activeElement;
-        if (!active || !s.q('[data-inspector]')?.contains(active)) return null;
-        for (const attr of ['field', 'textField', 'textStyle', 'position', 'fit', 'transition', 'transitionDuration', 'textAlign', 'textToggle', 'value', 'action']) {
-            if (active.dataset && active.dataset[attr] != null) return { attr: attr.replace(/[A-Z]/g, c => '-' + c.toLowerCase()), value: active.dataset[attr] };
-        }
-        return null;
-    }
-    function restoreFocus(s, key) {
-        if (!key) return;
-        const el = s.q('[data-inspector]').querySelector(`[data-${key.attr}${key.value ? `="${CSS.escape(key.value)}"` : ''}]`);
-        if (el && !el.disabled) el.focus({ preventScroll: true });
-    }
-    // Transitions apply immediately: the outgoing clip owns an exact overlap with the next clip. clipId (2e, the effects
-    // library's cut drop and double-click) names the outgoing clip, which the edit then selects; without it the selected
-    // clip is used. True when the edit was applied.
-    function applyTransition(s, type, frames, clipId) {
-        const found = T().clipFor(s.project, clipId || s.selectedClipId);
-        if (!found || s.readonly || found.track.locked || found.track.kind === 'audio') return false;
-        const ordered = found.track.clips.slice().sort((a, b) => a.start - b.start);
-        const next = ordered[ordered.findIndex(clip => clip.id === found.clip.id) + 1];
-        if (type !== 'none' && !next) { showNotice(s, 'transitionNeedsNext', 'Add a following clip on this track first.', true); return false; }
-        const rate = P.rateOf(s), duration = clamp(Math.round(Number(frames) || rate / 2), 1, Math.round(rate * 3));
-        if (type !== 'none' && duration >= Math.min(found.clip.duration, next.duration)) { showNotice(s, 'transitionTooLong', 'Transition duration must be shorter than both clips.', true); return false; }
-        return mutate(s, 'transition', project => (T().setTransition(project, found.track.id, found.clip.id, type, duration) ? (clipId ? P.assignSelection(s, [found.clip.id], found.clip.id) : undefined) : false));
-    }
-    function percentText(value) { return Math.round(value) + ' %'; }
-    function updateOutput(input, text) { const output = input.parentElement && input.parentElement.querySelector('output'); if (output) output.textContent = text; }
-    // The clip's box at the playhead, keyframes included (index §4.18): field edits and drags start from what is shown.
-    function boxAt(s, clip) { const st = window.VideoStudioEffects.clipState(clip, s.frame, s.project); return { x: st.x, y: st.y, width: st.width, height: st.height }; }
-    // The box values a gesture has changed so far (holder._vsTouched; once changed, a value stays in the set, so moving back
-    // still writes it). Only these go to auto-key, so animated values the edit did not touch get no key. clampBox rounds
-    // to 1e-6, hence the tolerance.
-    function touchedBox(holder, from, box) {
-        holder._vsTouched = holder._vsTouched || new Set();
-        ['x', 'y', 'width', 'height'].forEach(path => { if (Math.abs(Number(box[path]) - Number(from[path])) > 1e-6) holder._vsTouched.add(path); });
-        const out = {};
-        holder._vsTouched.forEach(path => { out[path] = box[path]; });
-        return out;
-    }
-    // Auto-key during a live gesture (spec §8.2): animated values get a key at the playhead, the others change their
-    // field (VideoStudioKeyframeEdit.setValues). A refusal, for example the keyframe limit, is explained once per gesture.
-    function liveValues(s, found, values, holder) {
-        if (!Object.keys(values).length) return;
-        const clip = found.clip, saved = JSON.stringify(clip);
-        const result = window.VideoStudioKeyframeEdit.setValues(s.project, clip.id, values, s.frame);
-        if (result === true) {
-            if (JSON.stringify(clip) !== saved) s.sessionActionRevision = (Number(s.sessionActionRevision) || 0) + 1;
-            return;
-        }
-        // A refusal can leave the clip partly changed (outside P.applyEdit nothing restores it): put it back, in place.
-        const before = JSON.parse(saved);
-        Object.keys(clip).forEach(key => { if (!(key in before)) delete clip[key]; });
-        Object.assign(clip, before);
-        if (!holder._vsRefused) { holder._vsRefused = true; P.showReason(s, result); }
-    }
-    function liveField(s, input) {
-        const found = selectedClip(s);
-        if (!found || found.track.locked) return;
-        const field = input.dataset.field, value = Number(input.value);
-        if (!input._vsBefore) { input._vsBefore = snapshot(s); input._vsBox = boxAt(s, found.clip); s.fieldGesture = true; }
-        clearTimeout(s.autosaveTimer);
-        if (field === 'opacity') { liveValues(s, found, { opacity: clamp(value / 100, 0, 1) }, input); updateOutput(input, percentText(value)); }
-        else if (field === 'volume') { found.clip.volume = clamp(value / 100, 0, 4); updateOutput(input, percentText(value)); }
-        else if (field === 'rotation') { liveValues(s, found, { rotation: clamp(Math.round(value), -360, 360) }, input); updateOutput(input, Math.round(value) + '°'); }
-        else if (field === 'size') { liveValues(s, found, touchedBox(input, input._vsBox, I().scaleBox(input._vsBox, clamp(value / 100, 0.05, 1))), input); updateOutput(input, percentText(value)); }
-        else if (field === 'fade_in' || field === 'fade_out') { found.clip[field] = clamp(Math.round(value), 0, found.clip.duration); updateOutput(input, I().formatSeconds(found.clip[field], P.uiLocale(), s.project) + ' s'); }
-        else return;
-        s.dirty = true; s.revision++;
-        renderToolbar(s);
-        s.preview.seek(s.frame);
-        updateTransform(s);
-    }
-    function commitField(s, input) {
-        const found = selectedClip(s);
-        if (!found || found.track.locked) { renderInspector(s); return; }
-        const field = input.dataset.field;
-        if (field === 'speed') { P.commitSpeedField(s, input); return; }
-        if (['start', 'duration', 'offset'].includes(field)) {
-            const frames = I().parseTime(input.value, s.project);
-            if (frames == null) { showNotice(s, 'invalidTime', 'Enter a time like 4,5 or 1:04.5.', true); renderInspector(s); return; }
-            const asset = s.project.assets.find(item => item.id === found.clip.asset_id) || {};
-            mutate(s, field, project => {
-                const target = T().clipFor(project, found.clip.id).clip, FX = window.VideoStudioEffects, ramped = FX.hasRamp(target);
-                // The source extent rule: offset + clipSource(duration - 1) <= duration_frames - 1, with (duration - 1) × speed
-                // or a ramp's sourceExtent. The absolute offset stays editable on a ramped clip (index §4.18).
-                const extent = ramped ? FX.sourceExtent(target) - 1e-9 : (target.duration - 1) * speedOf(target);
-                const maxOffset = asset.kind === 'image' ? 0 : Math.max(0, Math.floor(asset.duration_frames - 1 - extent));
-                if (field === 'start') target.start = clamp(frames, 0, maxFrames(s) - target.duration);
-                else if (field === 'offset') target.offset = asset.kind === 'image' ? 0 : clamp(frames, 0, maxOffset);
-                else {
-                    const sourceLimit = asset.kind === 'image' || target.text ? maxFrames(s) : ramped ? FX.maxDurationFor(target, asset.duration_frames, target.offset) : Math.floor((asset.duration_frames - 1 - target.offset) / speedOf(target) + 1e-9) + 1;
-                    target.duration = clamp(frames, 1, Math.min(sourceLimit, maxFrames(s) - target.start));
-                    target.fade_in = Math.min(target.fade_in, target.duration); target.fade_out = Math.min(target.fade_out, target.duration);
-                }
-            });
-            return;
-        }
-        if (['x', 'y', 'width', 'height'].includes(field)) {
-            const value = Number(input.value) / 100;
-            if (!Number.isFinite(value)) { renderInspector(s); return; }
-            // The edit starts from the box shown at the playhead; animated values get a key there (auto-key).
-            P.applyEdit(s, 'box', project => {
-                const from = boxAt(s, T().clipFor(project, found.clip.id).clip);
-                return window.VideoStudioKeyframeEdit.setValues(project, found.clip.id, touchedBox({ _vsTouched: new Set([field]) }, from, I().clampBox(Object.assign({}, from, { [field]: value }))), s.frame);
-            });
-            return;
-        }
-        const before = input._vsBefore; delete input._vsBefore; delete input._vsBox; delete input._vsTouched; delete input._vsRefused;
-        s.fieldGesture = false;
-        if (!before) { P.retryArtwork(s); return; }
-        if (T().validTimeline && !T().validTimeline(s.project)) {
-            s.project = hydrateProject(s, before);
-            showNotice(s, 'invalidTiming', 'That edit would create invalid timing or an overlap.', true);
-            renderUI(s); return;
-        }
-        s.history.push(before); if (s.history.length > 50) s.history.shift(); s.redo = [];
-        s.dirty = JSON.stringify(canonicalProject(s.project)) !== JSON.stringify(s.savedProject);
-        if (s.dirty) { persistDraft(s); scheduleSave(s); } else clearDraft(s);
-        renderInspector(s); renderToolbar(s); T().render(s.q('[data-timeline]'), s.timelineOptions); s.preview.seek(s.frame);
-        P.retryArtwork(s);
-    }
-    // The pre-edit snapshot lives on the state, so an inspector re-render cannot lose it.
-    function liveText(s, input) {
-        const found = selectedClip(s);
-        if (!found || found.track.locked) return;
-        if (!s.textBefore || s.textBefore.clipId !== found.clip.id) { P.flushTextBefore(s); s.textBefore = { clipId: found.clip.id, snapshot: snapshot(s) }; }
-        clearTimeout(s.autosaveTimer);
-        if (input.matches('[data-text-field="text"]')) found.clip.text = input.value;
-        else {
-            const style = found.clip.text_style || (found.clip.text_style = {}), name = input.dataset.textStyle;
-            style[name] = ['font_size', 'background_opacity', 'outline_width'].includes(name) ? Number(input.value) : input.value;
-            if (name === 'background_opacity') updateOutput(input, percentText(Number(input.value) * 100));
-            else if (name === 'outline_width') { updateOutput(input, Math.round(Number(input.value)) + ' px'); if (Number(input.value) > 0 && !style.outline_color) style.outline_color = '#000000'; }
-        }
-        s.dirty = true; s.revision++;
-        renderToolbar(s);
-        P.markTextStale(s, found.clip.id);
-    }
-    function commitText(s) {
-        P.flushTextBefore(s);
-        s.dirty = JSON.stringify(canonicalProject(s.project)) !== JSON.stringify(s.savedProject);
-        if (s.dirty) { persistDraft(s); scheduleSave(s); } else clearDraft(s);
-        renderToolbar(s);
-        T().render(s.q('[data-timeline]'), s.timelineOptions);
-    }
-    function mutateSelected(s, label, fn) {
-        const found = selectedClip(s);
-        if (!found || found.track.locked || s.readonly) return false;
-        return mutate(s, label, project => fn(T().clipFor(project, found.clip.id).clip, project));
-    }
-    // Keep notices below the monitor switch and clear of transport controls and the phone library.
-    function syncDrawer(s) {
-        const workspace = s.q('.vs-workspace');
-        if (!workspace || !s.app) return;
-        const top = workspace.offsetTop + s.q('.vs-monitor-bar').offsetHeight;
-        s.app.style.setProperty('--vs-notice-top', top + 'px');
-    }
-    // Dialogs and the narrow drawer are modal: everything behind them is inert, so Tab, Space and clicks
-    // cannot reach the editor underneath.
-    function syncInert(s) {
-        if (!s.app) return;
-        const modal = !!s.q('[data-modal-host] .vs-modal, [data-conflict-host] .vs-modal');
-        const drawer = s.app.classList.contains('vs-show-inspector');
-        s.app.querySelectorAll(':scope > .vs-toolbar, :scope > .vs-disabled, :scope > .vs-resize, :scope > .vs-timeline-panel, :scope > .vs-workspace > .vs-library, :scope > .vs-workspace > .vs-center').forEach(el => { el.inert = modal || drawer; });
-        s.app.querySelectorAll(':scope > .vs-workspace > .vs-inspector, :scope > .vs-workspace > .vs-inspector-scrim').forEach(el => { el.inert = modal; });
-    }
-    function setLibraryOpen(s, open) {
-        // On phones the scopes and the media strip share the same space.
-        if (open && s.app.clientWidth <= 650 && s.q('.vs-scopes-dock')?.offsetHeight) P.setScopesOpen(s, false);
-        s.libraryOpen = open;
-        s.app.classList.toggle('vs-hide-library', !open);
-        s.q('.vs-library-toggle').setAttribute('aria-expanded', String(open));
-    }
-    function setInspectorOpen(s, open, moveFocus) {
-        const app = s.app, inspector = s.q('.vs-inspector');
-        const narrow = app.getBoundingClientRect().width <= 920;
-        if (!narrow) app.classList.toggle('vs-hide-inspector', !open);
-        app.classList.toggle('vs-show-inspector', !!open && narrow);
-        s.q('.vs-inspector-toggle').setAttribute('aria-expanded', String(open));
-        if (narrow && open) {
-            inspector.setAttribute('role', 'dialog'); inspector.setAttribute('aria-modal', 'true');
-            if (moveFocus) inspector.querySelector('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)')?.focus();
-        } else {
-            inspector.removeAttribute('role'); inspector.removeAttribute('aria-modal');
-        }
-        syncInert(s);
-    }
-    const POPOVERS = { project: ['project-menu', '[data-project-popover]'], jobs: ['jobs', '[data-jobs-popover]'], shortcuts: ['shortcuts', '[data-shortcuts-popover]'] };
-    function togglePopover(s, name) {
-        const [action, selector] = POPOVERS[name];
-        const pop = s.q(selector), button = s.q(`[data-action="${action}"]`);
-        const open = pop.hidden;
-        closePopovers(s);
-        if (!open) return;
-        if (name === 'project') { renderProjectPopover(s); if (!s.featureDisabled) loadProjects(s).catch(() => {}); }
-        if (name === 'jobs') renderJobs(s);
-        pop.hidden = false;
-        button.setAttribute('aria-expanded', 'true');
-        pop.querySelector('input,button:not(:disabled),a')?.focus();
-    }
-    function closePopovers(s, except, returnFocus) {
-        Object.entries(POPOVERS).forEach(([name, [action, selector]]) => {
-            if (name === except) return;
-            const pop = s.q(selector);
-            if (pop && !pop.hidden) {
-                const trigger = s.q(`[data-action="${action}"]`), hadFocus = pop.contains(document.activeElement);
-                pop.hidden = true;
-                if (trigger) { trigger.setAttribute('aria-expanded', 'false'); if (returnFocus || hadFocus) trigger.focus({ preventScroll: true }); }
-            }
-        });
-        renderJobsButton(s);
-    }
-    function closePopoversOutside(s, target) {
-        const anchor = target.closest('.vs-menu-anchor');
-        Object.entries(POPOVERS).forEach(([name, [, selector]]) => {
-            const pop = s.q(selector);
-            if (pop && !pop.hidden && (!anchor || !anchor.contains(pop))) closePopovers(s);
-        });
-    }
-    function renderProjectPopover(s) {
-        const pop = s.q('[data-project-popover]');
-        if (!pop) return;
-        const folder = String(s.desktopPath || '').split('/').filter(part => part && part !== s.projectId).join(' / ');
-        const projects = s.projects.map(item => {
-            const id = item.id || item.project_id || '';
-            const name = item.project && item.project.name || tr(s, 'untitled', 'Untitled project');
-            const current = id === s.projectId;
-            return `<li><button type="button" data-project-id="${esc(s, id)}" ${current ? 'aria-current="true"' : ''}>${icon(current ? 'check' : 'project', 15)}<span>${esc(s, name)}</span></button></li>`;
-        }).join('');
-        pop.innerHTML = `${s.project ? `<div class="vs-pop-section"><label class="vs-field vs-field-wide"><span>${esc(s, tr(s, 'projectNameLabel', 'Project name'))}</span><span class="vs-inline-field"><input type="text" data-project-rename maxlength="120" value="${esc(s, s.project.name || '')}" ${s.readonly ? 'disabled' : ''}><button type="button" data-action="rename-project" ${s.readonly ? 'disabled' : ''}>${esc(s, tr(s, 'rename', 'Rename'))}</button></span></label><button type="button" class="vs-link-button" data-action="project-settings" ${s.readonly ? 'disabled' : ''}>${icon('sliders', 14)}<span>${esc(s, tr(s, 'projectSettings', 'Project settings…'))}</span></button>${folder ? `<p class="vs-hint">${icon('folder', 13)} ${esc(s, tr(s, 'savedIn', 'Saved in'))} ${esc(s, folder)}</p>` : ''}</div>` : ''}<div class="vs-pop-section"><h4>${esc(s, tr(s, 'projects', 'Projects'))}</h4>${projects ? `<ul class="vs-project-list">${projects}</ul>` : `<p class="vs-hint">${esc(s, tr(s, 'noProjectsYet', 'No projects yet.'))}</p>`}</div><div class="vs-pop-foot"><button type="button" data-action="all-projects">${icon('project', 15)}<span>${esc(s, tr(s, 'allProjects', 'All projects…'))}</span></button><button type="button" class="vs-primary" data-action="new-project" ${s.readonly ? 'disabled' : ''}>${icon('plus', 15)}<span>${esc(s, tr(s, 'newProject', 'New project'))}</span></button></div>`;
-        pop.querySelector('[data-project-rename]')?.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); renameProject(s); } });
-    }
-    function renameProject(s) {
-        const input = s.q('[data-project-rename]');
-        const name = input ? input.value.trim().slice(0, 120) : '';
-        if (!name || !s.project || name === s.project.name) { closePopovers(s); return; }
-        mutate(s, 'rename', project => { project.name = name; });
-        closePopovers(s);
-        saveProject(s).then(() => loadProjects(s)).catch(() => {});
-    }
-    function wireResize(s) {
-        const handle = s.q('[data-resize]'), panel = s.q('.vs-timeline-panel'), workspace = s.q('.vs-workspace');
-        const center = s.q('.vs-center'), library = s.q('.vs-library'), stage = s.q('.vs-preview-stage');
-        const saved = Number(P.readPref(PREF_TIMELINE));
-        let preferred = Number.isFinite(saved) && saved >= 120 ? saved : null;
-        let minimum, maximum, transportHeight = 0;
-        const setHeight = height => {
-            const value = Math.round(clamp(height, minimum, maximum));
-            s.app.style.setProperty('--vs-timeline-h', value + 'px');
-            handle.setAttribute('aria-valuenow', String(value));
-            return value;
-        };
-        // Only give surplus height to the timeline when the whole picture already fits.
-        // Measure the actual controls: plan, scopes and the phone strip can all change the available room.
-        const fit = () => {
-            if (s.disposed || !s.app.clientWidth) return;
-            const phone = s.app.clientWidth <= 650;
-            if (s.app.clientWidth > 920 && s.app.classList.contains('vs-show-inspector')) setInspectorOpen(s, true, false);
-            const compact = phone && s.app.clientHeight < 720 && !s.planMode;
-            const showLibrary = s.libraryOpen ?? !compact;
-            s.app.classList.toggle('vs-hide-library', !!s.project && !showLibrary);
-            s.q('.vs-library-toggle').setAttribute('aria-expanded', String(!!library.offsetWidth));
-            s.q('.vs-inspector-toggle').setAttribute('aria-expanded', String(!!s.q('.vs-inspector').offsetWidth));
-            if (panel.offsetHeight) {
-                const available = workspace.offsetHeight + panel.offsetHeight;
-                const strip = phone ? library.offsetHeight : 0;
-                // Keep the split stable when switching monitors, including during a mouse scrub.
-                // The source controls wrap within their own space, the timeline transport is hidden.
-                const transport = s.q('.vs-transport');
-                if (!transport.hidden) transportHeight = transport.offsetHeight;
-                const scopes = s.q('.vs-scopes-dock')?.offsetHeight || 0;
-                const overhead = strip + s.q('.vs-monitor-bar').offsetHeight + transportHeight + scopes + 16;
-                const aspect = s.project ? s.project.width / s.project.height : 16 / 9;
-                const picture = Math.max(0, center.clientWidth - 16) / aspect;
-                // In short windows keep the first three tracks in reach (overlay, Video 2, Video 1).
-                const tracks = phone ? 0 : Math.min(218, available * .43);
-                const auto = clamp(available - overhead - picture, Math.max(tracks, available * .38), available * .46);
-                minimum = Math.min(phone ? 180 : 156, Math.floor(available * .45));
-                const minPicture = Math.min(150, available * .26);
-                maximum = Math.max(minimum, Math.floor(available - overhead - minPicture));
-                handle.setAttribute('aria-valuemin', String(minimum));
-                handle.setAttribute('aria-valuemax', String(maximum));
-                setHeight(preferred ?? auto);
-            }
-            updateTransform(s);
-            syncDrawer(s);
-        };
-        // Defer layout writes to keep a resize of the observed preview out of its own observer delivery.
-        if (typeof ResizeObserver === 'function') {
-            let frame = 0;
-            s.resizeObserver = new ResizeObserver(() => {
-                if (!frame) frame = requestAnimationFrame(() => { frame = 0; fit(); });
-            });
-            for (const element of [s.app, center, stage, s.q('.vs-preview-mat'), s.q('.vs-toolbar')]) s.resizeObserver.observe(element);
-            s.abort.signal.addEventListener('abort', () => cancelAnimationFrame(frame), { once: true });
-        }
-        fit();
-        const reset = () => { preferred = null; writePref(PREF_TIMELINE, ''); fit(); };
-        let start = null;
-        handle.addEventListener('pointerdown', event => {
-            if (event.button !== 0 || start) return;
-            start = { y: event.clientY, height: panel.offsetHeight, pointer: event.pointerId };
-            try { handle.setPointerCapture(event.pointerId); } catch (_) { /* synthetic pointer */ }
-            handle.classList.add('is-active');
-            event.preventDefault();
-        }, { signal: s.abort.signal });
-        handle.addEventListener('pointermove', event => {
-            if (start && start.pointer === event.pointerId) preferred = setHeight(start.height - (event.clientY - start.y));
-        }, { signal: s.abort.signal });
-        const end = event => {
-            if (!start || (event.pointerId != null && start.pointer !== event.pointerId)) return;
-            start = null;
-            handle.classList.remove('is-active');
-            if (preferred != null) writePref(PREF_TIMELINE, preferred);
-        };
-        handle.addEventListener('pointerup', end, { signal: s.abort.signal });
-        handle.addEventListener('pointercancel', end, { signal: s.abort.signal });
-        handle.addEventListener('lostpointercapture', end, { signal: s.abort.signal });
-        window.addEventListener('blur', end, { signal: s.abort.signal });
-        handle.addEventListener('dblclick', reset, { signal: s.abort.signal });
-        handle.addEventListener('keydown', event => {
-            if (event.key === 'Enter') { event.preventDefault(); reset(); return; }
-            if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-            event.preventDefault();
-            preferred = setHeight(panel.offsetHeight + (event.key === 'ArrowUp' ? 24 : -24));
-            writePref(PREF_TIMELINE, preferred);
-        }, { signal: s.abort.signal });
+    // The timeline monitor of the centre column; the layout (video-studio-layout.js) wraps it.
+    function viewerMarkup(s, label) {
+        const key = name => tr(s, 'key' + name, name);
+        return `<div class="vs-monitor-bar"><div class="vs-segmented vs-stage-switch" data-stage-switch role="group" aria-label="${label('monitor', 'Monitor')}"><button type="button" data-stage-mode="source" aria-pressed="false">${label('sourceMonitor', 'Source')}</button><button type="button" data-stage-mode="timeline" aria-pressed="true">${label('timelineMonitor', 'Timeline')}</button></div>
+   <div class="vs-monitor-tools" data-stage="timeline">
+    <label class="vs-quality" title="${label('previewQuality', 'Preview quality')}"><select data-preview-quality aria-label="${label('previewQuality', 'Preview quality')}">${['auto', 'full', 'half', 'quarter'].map(q => `<option value="${q}">${label('quality_' + q, q)}</option>`).join('')}</select></label>
+    <button type="button" class="vs-icon-button" data-action="safe-guides" aria-pressed="false" aria-label="${label('safeGuides', 'Safe area & center guides')}" title="${label('safeGuides', 'Safe area & center guides')}">${icon('grid', 17)}</button>
+    <button type="button" class="vs-icon-button" data-action="export-frame" aria-label="${label('exportCompositeFrame', 'Export current frame (PNG)')}" title="${label('exportCompositeFrame', 'Export current frame (PNG)')}" disabled>${icon('image', 17)}</button>
+    <button type="button" class="vs-icon-button" data-action="fullscreen" aria-label="${label('fullscreen', 'Full screen preview')}" title="${label('fullscreen', 'Full screen preview')}">${icon('fullscreen', 17)}</button>
+   </div>
+  </div>
+  <div class="vs-preview-stage" data-stage="timeline"><div class="vs-preview-mat"><canvas data-preview width="1280" height="720" aria-label="${label('preview', 'Preview')}"></canvas><div class="vs-stage-guides" data-stage-guides aria-hidden="true" hidden><div class="vs-guide-action"></div><div class="vs-guide-title"></div><div class="vs-guide-cx" data-guide-cx></div><div class="vs-guide-cy" data-guide-cy></div></div><div class="vs-preview-notice" data-preview-notice role="status" hidden></div><div class="vs-preview-empty" data-preview-empty hidden></div><div class="vs-transform" data-transform hidden><span class="vs-handle" data-handle="nw"></span><span class="vs-handle" data-handle="ne"></span><span class="vs-handle" data-handle="sw"></span><span class="vs-handle" data-handle="se"></span></div><div class="vs-range-overlay" data-range-overlay role="region" aria-label="${label('job_range_render', 'Range check')}" hidden></div></div></div>
+  <div class="vs-transport" data-stage="timeline">
+   <div class="vs-transport-buttons"><button type="button" data-action="seek-start" aria-label="${label('toStart', 'To start')}" title="${label('toStart', 'To start')} (${esc(s, key('Home'))})">${icon('skipStart', 17)}</button><button type="button" data-action="step-back" aria-label="${label('previousFrame', 'Previous frame')}" title="${label('previousFrame', 'Previous frame')} (←)">${icon('stepBack', 17)}</button><button type="button" class="vs-play" data-action="play" aria-label="${label('play', 'Play')}" title="${label('play', 'Play')} (${esc(s, key('Space'))})">${icon('play', 20)}</button><button type="button" data-action="step-forward" aria-label="${label('nextFrame', 'Next frame')}" title="${label('nextFrame', 'Next frame')} (→)">${icon('stepForward', 17)}</button><button type="button" data-action="seek-end" aria-label="${label('toEnd', 'To end')}" title="${label('toEnd', 'To end')} (${esc(s, key('End'))})">${icon('skipEnd', 17)}</button></div>
+   <div class="vs-time" aria-live="off"><button type="button" class="vs-time-button" data-action="goto-time" title="${label('goToTitle', 'Go to timecode')} (${esc(s, key('Ctrl'))}+G)"><span class="vs-time-current" data-time>0:00.00</span><span class="vs-sr-only"> – ${label('goToTitle', 'Go to timecode')}</span></button><span class="vs-timecode" data-transport-time>/ 0:00.00</span></div>
+   <div class="vs-transport-right"><div class="vs-mark-buttons"><button type="button" data-action="mark-in" aria-label="${label('markIn', 'In')}" title="${label('markIn', 'In')} (I)">I</button><button type="button" data-action="mark-out" aria-label="${label('markOut', 'Out')}" title="${label('markOut', 'Out')} (O)">O</button><button type="button" data-action="loop" aria-pressed="false" aria-label="${label('loop', 'Loop')}" title="${label('loopHint', 'Play from in to out, or the whole timeline, repeatedly')}">${icon('loop', 17)}</button><button type="button" data-action="add-marker" aria-label="${label('addMarker', 'Add marker')}" title="${label('addMarker', 'Add marker')} (M)">${icon('flag', 17)}</button></div><button type="button" data-action="range-render" aria-label="${label('rangeRender', 'Render range exactly')}" title="${label('rangeRender', 'Render range exactly')}" disabled>${icon('layers', 17)}</button></div></div>`;
     }
     // Direct manipulation: the selected visual clip gets a box over the preview canvas.
     function transformTarget(s) {
@@ -688,5 +365,6 @@
         el.addEventListener('click', event => event.stopPropagation(), { signal });
     }
 
-    Object.assign(P, { syncInert, focusKey, restoreFocus, applyTransition, percentText, updateOutput, liveField, commitField, liveText, commitText, mutateSelected, syncDrawer, setLibraryOpen, setInspectorOpen, POPOVERS, togglePopover, closePopovers, closePopoversOutside, renderProjectPopover, renameProject, wireResize, transformTarget, updateTransform, wireTransform, syncPreviewNotice, setCropMode, updateCropBox, wireCropBox, handleCropKeys, cropGeometry, cropDrag, cropDragDelta });
+    (P.regions = P.regions || {}).viewer = { markup: viewerMarkup };
+    Object.assign(P, { transformTarget, updateTransform, wireTransform, syncPreviewNotice, setCropMode, updateCropBox, wireCropBox, handleCropKeys, cropGeometry, cropDrag, cropDragDelta });
 })();

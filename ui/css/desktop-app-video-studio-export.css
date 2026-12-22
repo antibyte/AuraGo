@@ -1,0 +1,2 @@
+/* Video Studio: export dialog */
+.vs-app { --vs-export-card: var(--vd-mat-card, var(--vs-surface)); }

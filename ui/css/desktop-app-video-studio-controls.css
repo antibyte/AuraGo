@@ -1,0 +1,140 @@
+/* Video Studio: shared controls (focus ring, fields, buttons, popovers, segments, menus, swatches). Every region sheet follows this one. */
+
+/* Focus and fields */
+.vs-app :focus-visible { outline: 2px solid var(--vs-accent); outline-offset: 2px; }
+.vs-app input, .vs-app select, .vs-app textarea {
+    background: var(--vs-field);
+    border: 1px solid var(--vs-field-border);
+    border-radius: var(--vs-field-radius);
+    box-shadow: var(--vs-field-shadow);
+    padding: 7px 10px;
+    min-width: 0;
+}
+.vs-app input:hover, .vs-app select:hover, .vs-app textarea:hover { border-color: color-mix(in srgb, var(--vs-field-border) 55%, var(--vs-accent)); }
+.vs-app input[type=range] { accent-color: var(--vs-accent); padding: 0; border: 0; background: transparent; box-shadow: none; }
+.vs-app input[type=color] { width: 40px; height: 32px; padding: 3px; cursor: pointer; }
+.vs-app input[type=checkbox], .vs-app input[type=radio], .vs-app input[type=color] { box-shadow: none; }
+.vs-app select option { background: var(--vs-panel-strong); color: var(--vs-text); }
+kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3px; border: 1px solid var(--vs-border-strong); border-bottom-width: 2px; border-radius: 5px; background: var(--vs-control); font: 600 11px/1.6 ui-monospace, Consolas, monospace; text-align: center; }
+
+/* Buttons */
+.vs-app .vs-primary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    border: 1px solid var(--vs-primary-border); border-radius: var(--vd-mat-btn-radius, 9px); padding: 8px 15px;
+    background: var(--vs-primary); color: var(--vs-primary-text); font-weight: 650;
+    box-shadow: var(--vs-primary-shadow);
+}
+.vs-app .vs-primary:hover:not(:disabled) { background: var(--vs-primary-hover); }
+.vs-icon-button, .vs-app .vs-transport button, .vs-import button, .vs-edit-tools button, .vs-timeline-tools button, .vs-modal-actions button, .vs-insp-actions button, .vs-chip-button, .vs-inline-field button, .vs-format, .vs-jobs-button, .vs-inspector-toggle, .vs-inspector-close {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 32px; border: 1px solid var(--vs-btn-border); border-radius: var(--vs-btn-radius);
+    background: var(--vs-btn); box-shadow: var(--vs-btn-shadow); padding: 5px 10px; white-space: nowrap;
+}
+/* `.vs-app button { color: inherit }` outranks the single-class selectors, so the button text colour is set on its own. */
+.vs-app :is(.vs-icon-button, .vs-import button, .vs-edit-tools button, .vs-timeline-tools button, .vs-modal-actions button:not(.vs-primary), .vs-insp-actions button, .vs-chip-button, .vs-inline-field button, .vs-jobs-button, .vs-inspector-toggle, .vs-inspector-close) { color: var(--vs-btn-text); }
+.vs-icon-button { width: 34px; padding: 0; }
+.vs-icon-button:hover:not(:disabled), .vs-app .vs-transport button:hover, .vs-import button:hover:not(:disabled), .vs-edit-tools button:hover:not(:disabled), .vs-timeline-tools button:hover:not(:disabled), .vs-modal-actions button:hover:not(.vs-primary), .vs-insp-actions button:hover:not(:disabled), .vs-chip-button:hover, .vs-inline-field button:hover, .vs-jobs-button:hover, .vs-inspector-toggle:hover, .vs-inspector-close:hover { background: var(--vs-btn-hover); border-color: var(--vs-btn-border-hot); box-shadow: var(--vs-btn-shadow); }
+/* Scoped under .vs-app so it outranks `.vs-app button { color: inherit }`. */
+.vs-app .vs-link-button { border: 0; background: none; color: var(--vs-accent); padding: 0; font-weight: 600; font-size: 12px; }
+.vs-app .vs-link-button:hover { text-decoration: underline; }
+.vs-app .vs-danger { color: color-mix(in srgb, var(--vs-danger) 80%, var(--vs-text)); }
+
+/* Toolbar controls that restyle a shared button or select */
+.vs-format { gap: 6px; padding: 0 0 0 9px; color: var(--vs-muted); }
+.vs-format select { border: 0; background: transparent; box-shadow: none; padding: 6px 8px 6px 2px; color: var(--vs-btn-text); max-width: 190px; }
+.vs-jobs-button { font-size: 12px; }
+.vs-jobs-button.is-busy { border-color: var(--vs-accent-border); background: var(--vs-accent-soft); }
+.vs-jobs-button.has-failure .vs-icon { color: var(--vs-danger); }
+.vs-panel-switches { display: flex; gap: 1px; border: 1px solid var(--vs-border); border-radius: var(--vs-btn-radius); background: var(--vs-inset); padding: 2px; }
+.vs-panel-switches .vs-icon-button { width: 30px; min-height: 26px; border: 0; border-radius: 5px; background: transparent; box-shadow: none; }
+.vs-panel-switches [aria-expanded="true"] { background: var(--vs-sel); color: var(--vs-sel-text); }
+.vs-panel-switches [aria-expanded="true"] .vs-icon { color: var(--vs-sel-text); }
+.vs-panel-switches .vs-icon-button:hover { background: var(--vs-control-hover); }
+
+/* Popovers */
+.vs-popover {
+    position: absolute; z-index: 60; top: calc(100% + 6px); left: 0; width: 320px; max-width: min(360px, 92cqi); max-height: min(440px, 70vh); overflow: auto;
+    padding: 12px; border: 1px solid var(--vs-card-border); border-radius: var(--vs-card-radius); background: var(--vs-card);
+    box-shadow: var(--vs-card-shadow); color: var(--vs-text);
+}
+.vs-tb-actions .vs-popover { left: auto; right: 0; }
+.vs-popover h3, .vs-popover h4 { margin: 0 0 8px; font-family: var(--vs-cap-font); font-size: 12px; text-transform: var(--vd-mat-label-transform, uppercase); letter-spacing: var(--vd-mat-label-tracking, .08em); color: var(--vs-cap-color); }
+.vs-pop-section + .vs-pop-section { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--vs-border); }
+.vs-pop-foot { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+.vs-pop-foot button:not(.vs-primary) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 5px 10px; border: 1px solid var(--vs-btn-border); border-radius: var(--vs-btn-radius); background: var(--vs-btn); box-shadow: var(--vs-btn-shadow); color: var(--vs-btn-text); white-space: nowrap; }
+.vs-pop-foot button:not(.vs-primary):hover { background: var(--vs-btn-hover); border-color: var(--vs-btn-border-hot); }
+.vs-pop-foot .vs-primary { flex: 1; }
+.vs-project-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.vs-project-list button { width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px; border: 0; border-radius: 8px; background: transparent; text-align: left; }
+.vs-project-list button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-project-list button:hover { background: var(--vs-control-hover); }
+.vs-project-list button[aria-current="true"] { background: var(--vs-sel); color: var(--vs-sel-text); box-shadow: var(--vs-sel-edge); font-weight: 650; }
+.vs-project-list button[aria-current="true"] .vs-icon { color: inherit; }
+.vs-inline-field { display: flex; gap: 6px; }
+.vs-inline-field input { flex: 1; }
+.vs-shortcuts-popover dl { margin: 0; display: grid; gap: 7px; }
+.vs-shortcuts-popover dl > div { display: grid; grid-template-columns: 120px 1fr; gap: 10px; align-items: center; font-size: 12px; }
+.vs-shortcuts-popover dt { white-space: nowrap; }
+.vs-shortcuts-popover dd { margin: 0; color: var(--vs-muted); min-width: 0; overflow-wrap: anywhere; }
+.vs-jobs-popover { width: 340px; max-width: min(340px, 92cqi); }
+
+/* Scopes switch: it stands before .vs-segmented, whose rules win where both match. */
+.vs-scopes-bar { flex: 0 0 auto; flex-direction: column; align-self: center; margin-top: 0; }
+.vs-scopes-bar button { padding: 3px 10px; text-align: left; }
+@container vs-app (max-width: 650px) or (height < 700px) {
+    .vs-scopes-bar button { min-height: 22px; padding: 1px 8px; font-size: 11px; }
+}
+
+/* Fields, sliders and segments */
+.vs-field { display: grid; gap: 4px; min-width: 0; font-size: 12px; color: var(--vs-muted); }
+.vs-field > input, .vs-field > select, .vs-field > textarea { width: 100%; color: var(--vs-text); font-variant-numeric: tabular-nums; }
+.vs-field-wide { margin-top: 8px; }
+.vs-field-wide:first-child { margin-top: 0; }
+.vs-field textarea { resize: vertical; min-height: 64px; line-height: 1.4; }
+.vs-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; }
+.vs-field-row + .vs-field-row, .vs-field-row + .vs-field, .vs-field + .vs-field-row { margin-top: 8px; }
+.vs-field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.vs-slider { display: grid; grid-template-columns: 92px 1fr 52px; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--vs-muted); }
+.vs-slider output { text-align: right; font-variant-numeric: tabular-nums; color: var(--vs-text); }
+.vs-slider-compact { grid-template-columns: 1fr 44px; margin: 0; }
+.vs-slider-compact span { grid-column: 1 / -1; }
+.vs-color { display: grid; gap: 4px; font-size: 12px; color: var(--vs-muted); }
+.vs-segmented { display: inline-flex; margin-top: 10px; padding: 3px; gap: 2px; border: 1px solid var(--vs-border); border-radius: 9px; background: var(--vs-inset); }
+.vs-segmented button { flex: 1; min-height: 26px; padding: 3px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--vs-muted); font-size: 12px; font-weight: 600; }
+.vs-segmented button[aria-pressed="true"] { background: var(--vs-sel); color: var(--vs-sel-text); box-shadow: 0 1px 3px rgba(0, 0, 0, .22); }
+.vs-icon-segmented { margin-top: 0; align-self: end; }
+.vs-icon-segmented button { display: grid; place-items: center; padding: 3px 7px; }
+
+/* Toggles */
+.vs-app .vs-toggle[aria-pressed="true"] { background: var(--vs-sel) !important; border-color: var(--vs-accent-border) !important; color: var(--vs-sel-text); }
+.vs-app .vs-toggle[aria-pressed="true"] .vs-icon { color: inherit; }
+
+/* Menus */
+.vs-context-menu { position: absolute; z-index: 70; min-width: 224px; max-width: 320px; max-height: calc(100% - 8px); overflow-y: auto; padding: 5px; border: 1px solid var(--vs-card-border); border-radius: var(--vd-mat-card-radius, 10px); background: var(--vs-card-flat); box-shadow: var(--vs-card-shadow); color: var(--vs-text); }
+.vs-context-menu button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 4px 9px; border: 0; border-radius: 7px; background: transparent; color: inherit; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.vs-context-menu button:hover:not(:disabled), .vs-context-menu button:focus-visible { background: var(--vs-control-hover); outline: 2px solid var(--vs-accent-border); outline-offset: -2px; }
+.vs-context-menu button:disabled { opacity: .45; cursor: default; }
+.vs-context-menu .vs-menu-gap { flex: 0 0 15px; width: 15px; }
+.vs-context-menu kbd { margin-left: auto; padding-left: 16px; color: var(--vs-muted); font: inherit; font-size: 11px; }
+.vs-context-menu hr { margin: 4px 2px; border: 0; border-top: 1px solid var(--vs-border); }
+
+/* Dialog fields, swatches and checks */
+.vs-modal .vs-field-wide, .vs-modal .vs-field-row { margin-top: 12px; }
+.vs-swatches { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; }
+.vs-swatch { width: 22px; height: 22px; padding: 0; border: 1px solid var(--vs-border-strong); border-radius: 6px; background: var(--vs-swatch, transparent); cursor: pointer; }
+.vs-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--vs-panel-strong), 0 0 0 4px var(--vs-accent); }
+.vs-check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.vs-check input { accent-color: var(--vs-accent); }
+
+/* Narrower windows */
+@container vs-app (max-width: 920px) {
+    .vs-format select { max-width: 132px; }
+}
+@container vs-app (max-width: 790px) {
+    .vs-app .vs-export-button { width: 36px; padding: 0; }
+    .vs-format { padding: 0; }
+}
+
+/* Project settings dialog */
+.vs-settings-row { gap: 12px; }
+.vs-settings-row .vs-field { min-width: 0; }

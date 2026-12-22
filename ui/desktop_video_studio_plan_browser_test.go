@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// Loader order (module-loader.js): the plan scripts sit between the menus and the shell.
+// Loader order (module-loader.js): the plan scripts sit between the phone part and the layout.
 var videoStudioPlanFixtureScripts = []string{
 	"shared/sticker-catalog.js", "shared/sticker-library.js", "apps/video-studio-icons.js", "apps/video-studio-time.js",
 	"apps/video-studio-effects.js", "apps/video-studio-picture.js", "apps/video-studio-anim.js", "apps/video-studio-scope-math.js",
@@ -21,12 +21,16 @@ var videoStudioPlanFixtureScripts = []string{
 	"apps/video-studio-painter2d.js", "apps/video-studio-preview.js", "apps/video-studio-timeline.js", "apps/video-studio-ruler.js",
 	"apps/video-studio-edit.js", "apps/video-studio-keyframe-edit.js", "apps/video-studio-navigation.js", "apps/video-studio-source-edit.js",
 	"apps/video-studio-folders.js", "apps/video-studio-inspector.js", "apps/video-studio-colorwheel.js", "apps/video-studio-core.js",
+	"apps/video-studio-workspace.js", "apps/video-studio-tips.js", "apps/video-studio-rows.js", "apps/video-studio-fields.js",
 	"apps/video-studio-library.js", "apps/video-studio-effects-library.js", "apps/video-studio-artwork.js", "apps/video-studio-jobs.js",
-	"apps/video-studio-stage.js", "apps/video-studio-mask.js", "apps/video-studio-editing.js", "apps/video-studio-keyframes.js",
-	"apps/video-studio-inspector-effects.js", "apps/video-studio-source.js", "apps/video-studio-tracks.js", "apps/video-studio-markers.js",
-	"apps/video-studio-transport.js", "apps/video-studio-rangerender.js", "apps/video-studio-scopes.js", "apps/video-studio-derive.js",
-	"apps/video-studio-projects.js", "apps/video-studio-mediabin.js", "apps/video-studio-menus.js",
-	"apps/video-studio-plan-board.js", "apps/video-studio-plan.js", "apps/video-studio.js",
+	"apps/video-studio-export.js", "apps/video-studio-stage.js", "apps/video-studio-mask.js", "apps/video-studio-editing.js",
+	"apps/video-studio-keyframes.js", "apps/video-studio-inspector-effects.js", "apps/video-studio-source.js", "apps/video-studio-tracks.js",
+	"apps/video-studio-markers.js", "apps/video-studio-transport.js", "apps/video-studio-jog.js", "apps/video-studio-rangerender.js",
+	"apps/video-studio-scopes.js", "apps/video-studio-grade.js", "apps/video-studio-colour.js", "apps/video-studio-clip-canvas.js",
+	"apps/video-studio-clip-handles.js", "apps/video-studio-meter.js", "apps/video-studio-derive.js", "apps/video-studio-projects.js",
+	"apps/video-studio-mediabin.js", "apps/video-studio-menus.js", "apps/video-studio-start.js", "apps/video-studio-palette.js",
+	"apps/video-studio-phone.js", "apps/video-studio-plan-board.js", "apps/video-studio-plan.js", "apps/video-studio-layout.js",
+	"apps/video-studio.js",
 }
 
 // The fake API: status with plan availability and a generation profile, one project, and the plan routes of brief §7.
@@ -141,7 +145,7 @@ func videoStudioPlanFixture(t *testing.T) *httptest.Server {
 		scripts.WriteString(`<script src="/js/desktop/` + script + `"></script>`)
 	}
 	script := strings.NewReplacer("__LOCALES__", mustJSON(t, locales), "__REVIEW__", mustJSON(t, reviewPlan), "__ISSUES__", mustJSON(t, reviewIssues), "__PROFILE__", mustJSON(t, profile), "__PROJECT__", mustJSON(t, project)).Replace(videoStudioPlanFixtureJS)
-	html := `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/css/desktop-shell-overrides.css"><link rel="stylesheet" href="/css/desktop-app-video-studio.css"><link rel="stylesheet" href="/css/desktop-stickers.css"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}.desktop-body{font-family:system-ui,sans-serif;color:var(--vd-text,#edf0f5);background:var(--vd-theme-app-bg)}.vd-window-content{height:100%;width:100%;display:flex}#studio{flex:1;min-width:0;min-height:0}.vs-app{flex:1}</style></head><body class="desktop-body" data-theme="standard"><main class="vd-window-content"><div id="studio"></div></main>` + scripts.String() + `<script>` + script + `</script></body></html>`
+	html := `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/css/desktop-shell-overrides.css"><link rel="stylesheet" href="/css/desktop-app-video-studio.css"><link rel="stylesheet" href="/css/desktop-app-video-studio-controls.css"><link rel="stylesheet" href="/css/desktop-app-video-studio-library.css"><link rel="stylesheet" href="/css/desktop-app-video-studio-stage.css"><link rel="stylesheet" href="/css/desktop-app-video-studio-inspector.css"><link rel="stylesheet" href="/css/desktop-app-video-studio-timeline.css"><link rel="stylesheet" href="/css/desktop-app-video-studio-colour.css"><link rel="stylesheet" href="/css/desktop-app-video-studio-export.css"><link rel="stylesheet" href="/css/desktop-app-video-studio-plan.css"><link rel="stylesheet" href="/css/desktop-app-video-studio-start.css"><link rel="stylesheet" href="/css/desktop-app-video-studio-phone.css"><link rel="stylesheet" href="/css/desktop-stickers.css"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}.desktop-body{font-family:system-ui,sans-serif;color:var(--vd-text,#edf0f5);background:var(--vd-theme-app-bg)}.vd-window-content{height:100%;width:100%;display:flex}#studio{flex:1;min-width:0;min-height:0}.vs-app{flex:1}</style></head><body class="desktop-body" data-theme="standard"><main class="vd-window-content"><div id="studio"></div></main>` + scripts.String() + `<script>` + script + `</script></body></html>`
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServer(http.FS(Content)))
 	mux.HandleFunc("/fixture", func(w http.ResponseWriter, _ *http.Request) {
