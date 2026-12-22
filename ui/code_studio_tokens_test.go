@@ -188,6 +188,7 @@ var codeStudioContrastRules = []codeStudioContrastRule{
 // codeStudioSyntaxRules hold for the default colours and for every colour theme of the code.
 var codeStudioSyntaxRules = []codeStudioContrastRule{
 	{4.5, []string{"syn-keyword", "syn-function", "syn-type", "syn-string", "syn-number", "syn-plain"}, []string{"isle"}},
+	{3, []string{"syn-keyword", "syn-function", "syn-type", "syn-string", "syn-number", "syn-plain"}, []string{"selection-strong", "find-active"}},
 	{3, []string{"syn-comment", "syn-punct"}, []string{"isle", "current-line"}},
 }
 

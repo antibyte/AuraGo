@@ -65,20 +65,18 @@
     --cs-current-line: color-mix(in srgb, var(--cs-raise) 75%, var(--cs-isle));
     --cs-selection: color-mix(in srgb, var(--cs-info) 17%, transparent);
     --cs-selection-strong: color-mix(in srgb, var(--cs-info) 26%, transparent);
-    --cs-find: color-mix(in srgb, var(--cs-warning) 24%, transparent);
-    --cs-find-active: color-mix(in srgb, var(--cs-warning) 52%, transparent);
+    --cs-find: color-mix(in srgb, var(--cs-warning) 20%, transparent);
+    --cs-find-active: color-mix(in srgb, var(--cs-warning) 36%, transparent);
     --cs-cursor: var(--cs-accent-ink);
     --cs-guide: color-mix(in srgb, var(--cs-text) 9%, transparent);
     --cs-guide-active: color-mix(in srgb, var(--cs-text) 24%, transparent);
 
     /* Type. Font, size and line height of the code are settings; they overwrite the --cs-code-* values inline. */
     --cs-ui-font: var(--vd-font-ui, Geist, system-ui, sans-serif);
-    --cs-ui-size: 12.5px;
-    --cs-ui-small: 11.5px;
+    --cs-ui-size: 12.5px; --cs-ui-small: 11.5px;
     --cs-mono-font: 'Geist Mono', 'JetBrains Mono', 'Cascadia Code', ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
     --cs-code-font: var(--cs-mono-font);
-    --cs-code-size: 13px;
-    --cs-code-line: 1.55;
+    --cs-code-size: 13px; --cs-code-line: 1.55;
 
     /* Sizes. --cs-corner is the radius of the theme; compact density drops it for the surfaces only. */
     --cs-gap: 6px;
@@ -129,6 +127,7 @@
     --cs-danger-soft: color-mix(in srgb, var(--cs-danger) 9%, transparent);
     --cs-selection: color-mix(in srgb, var(--cs-info) 14%, transparent);
     --cs-selection-strong: color-mix(in srgb, var(--cs-info) 22%, transparent);
+    --cs-current-line: color-mix(in srgb, var(--cs-raise-2) 45%, var(--cs-isle));
     --cs-shadow: 0 18px 50px rgba(30, 45, 70, 0.2), 0 2px 8px rgba(30, 45, 70, 0.12);
     --cs-shadow-md: 0 4px 12px rgba(30, 45, 70, 0.14), 0 2px 4px rgba(30, 45, 70, 0.08);
 }
@@ -166,6 +165,8 @@
 .desktop-body[data-theme="crazy"] {
     --cs-raise: var(--vd-mat-bar-color);
     --cs-raise-2: color-mix(in srgb, var(--vd-mat-btn-color) 60%, var(--vd-mat-bar-color));
+    --cs-success-soft: color-mix(in srgb, #1fe08a 26%, transparent); /* 12 % of the green is grey on violet */
+    --cs-danger-soft: color-mix(in srgb, var(--cs-danger) 24%, transparent);
 }
 
 .desktop-body[data-theme="organic"] {
@@ -203,6 +204,7 @@
     --cs-ai-fill: var(--cs-ai);
     --cs-success: #14603a;
     --cs-warning: #714703;
+    --cs-find-active: color-mix(in srgb, #a86d08 36%, transparent); /* the dark amber would swallow the words */
     --cs-danger: #9e2130;
     --cs-info: #1a4e9c;
 }
@@ -224,8 +226,9 @@
 
 /* ---- Density, touch and motion -------------------------------------------------------------------------------------- */
 
+/* The canvas shows through the last pixel of the gap as the line between the docks. */
 .desktop-body[data-cs-density="compact"] {
-    --cs-gap: 0px; --cs-radius: 0px; --cs-deck: 40px; --cs-strip: 32px; --cs-tab: 26px;
+    --cs-gap: 1px; --cs-radius: 0px; --cs-deck: 40px; --cs-strip: 32px; --cs-tab: 26px;
     --cs-row: 22px; --cs-status: 24px; --cs-control: 24px; --cs-control-small: 22px; --cs-icon-control: 26px;
     --cs-icon-control-small: 20px;
 }
@@ -394,6 +397,13 @@
 }
 
 textarea.cs-field { display: block; padding: 6px 9px; resize: vertical; }
+
+select.cs-field {
+    appearance: none;
+    padding-right: 26px;
+    background: linear-gradient(45deg, transparent 50%, var(--cs-muted) 50%) right 14px center / 4px 4px no-repeat,
+        linear-gradient(-45deg, transparent 50%, var(--cs-muted) 50%) right 10px center / 4px 4px no-repeat, var(--cs-field);
+}
 
 .cs-field > :is(input, textarea) {
     flex: 1;

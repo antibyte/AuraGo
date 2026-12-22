@@ -108,8 +108,8 @@
         return resolvedStudioColors.get(name);
     }
 
-    // The theme for xterm. Black is the dark end in a dark scheme and the ink in a light one, so that black text on a
-    // coloured badge and white text on the plain background both stay readable.
+    // The theme for xterm. Black is the dark end in a dark scheme and the ink in a light one, white is readable text in
+    // both. Programs combine these freely (black on dark red), so the terminal also needs minimumContrastRatio: 4.5.
     function terminalTheme() {
         const light = usesLightEditorTheme();
         const text = resolveColor('--cs-text');
@@ -145,7 +145,8 @@
                 role('plain', [t.name, t.content, t.variableName, t.propertyName]),
                 role('punct', [t.punctuation, t.operator, t.bracket, t.separator]),
                 role('keyword', [t.keyword, t.modifier, t.self, t.null, t.operatorKeyword, t.tagName, t.angleBracket]),
-                role('function', [t.function(t.variableName), t.function(t.propertyName), t.macroName, t.labelName, t.attributeName]),
+                role('function', [t.function(t.variableName), t.function(t.propertyName), t.function(t.definition(t.variableName)),
+                    t.function(t.definition(t.propertyName)), t.macroName, t.labelName, t.attributeName]),
                 role('type', [t.typeName, t.className, t.namespace, t.annotation, t.standard(t.typeName), t.special(t.variableName), t.definition(t.propertyName)]),
                 role('string', [t.string, t.special(t.string), t.docString, t.character, t.attributeValue, t.monospace]),
                 role('number', [t.literal, t.number, t.bool, t.atom, t.unit, t.color, t.escape, t.regexp, t.constant(t.variableName), t.standard(t.variableName)]),

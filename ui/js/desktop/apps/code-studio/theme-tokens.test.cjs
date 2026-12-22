@@ -133,6 +133,15 @@ test('the highlight style colours the tags through the variables', async () => {
     assert.deepEqual([colorOf(t.controlKeyword), colorOf(t.function(t.definition(t.variableName))), colorOf(t.typeName), colorOf(t.string), colorOf(t.integer), colorOf(t.lineComment), colorOf(t.variableName), colorOf(t.brace)],
         ['syn-keyword', 'syn-function', 'syn-type', 'syn-string', 'syn-number', 'syn-comment', 'syn-plain', 'syn-punct']);
     assert.doesNotMatch(rules, /#[0-9a-f]{3,8}\b/i, 'no fixed colour');
+
+    // Methods and built-ins of Go come from scripts/codemirror-go.js, the grammar does not name them.
+    const code = 'package a\nfunc (s *Store) Put(sat Sat) { s.mu.Lock(); x := make([]int, s.size) }\n';
+    const functions = [];
+    cm.highlightTree(cm.go().language.parser.parse(code), style, (from, to, names) => {
+        const rule = rules.split('\n').find(line => names.split(' ').some(name => line.startsWith('.' + name + ' ')));
+        if (/--cs-syn-function/.test(rule)) functions.push(code.slice(from, to));
+    });
+    assert.deepEqual(functions, ['Put', 'Lock', 'make']);
 });
 
 test('watching starts with the stored look, tells about changes and cleans up with the last window', () => {

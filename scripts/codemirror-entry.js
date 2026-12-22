@@ -65,7 +65,7 @@ export {
   tsxLanguage,
 } from '@codemirror/lang-javascript';
 export { python } from '@codemirror/lang-python';
-export { go } from '@codemirror/lang-go';
+export { go } from './codemirror-go.js';
 export { cpp } from '@codemirror/lang-cpp';
 export { rust } from '@codemirror/lang-rust';
 export { json } from '@codemirror/lang-json';
