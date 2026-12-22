@@ -84,7 +84,7 @@ func (h codeStudioHandlers) handleGitShow(w http.ResponseWriter, r *http.Request
 		h.writeGitError(w, r, errCodeStudioGitInvalidRef)
 		return
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		h.writeGitError(w, r, err)
 		return

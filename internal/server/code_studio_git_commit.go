@@ -20,7 +20,7 @@ type codeStudioGitCommitRequest struct {
 }
 
 // parse checks the request before anything runs and returns the paths to stage.
-func (req *codeStudioGitCommitRequest) parse() ([]string, error) {
+func (req *codeStudioGitCommitRequest) parse(r *http.Request) ([]string, error) {
 	invalid := func(code, message string) error { return codeStudioGitError(http.StatusBadRequest, code, message) }
 	req.Message = strings.TrimSpace(req.Message)
 	if req.Message == "" || strings.ContainsRune(req.Message, 0) {
@@ -38,9 +38,9 @@ func (req *codeStudioGitCommitRequest) parse() ([]string, error) {
 	// staged_only commits the index as it is: no path is added first.
 	if !req.AddAll && !req.StagedOnly {
 		for _, raw := range req.Paths {
-			rel, err := codeStudioGitAddPath(raw)
+			rel, err := codeStudioGitCodedPath(r, raw)
 			if err != nil {
-				return nil, errCodeStudioGitInvalidPath
+				return nil, err
 			}
 			rels = append(rels, rel)
 		}
@@ -55,12 +55,12 @@ func (h codeStudioHandlers) handleGitCommit(w http.ResponseWriter, r *http.Reque
 	if !h.gitPost(w, r, &body) {
 		return
 	}
-	rels, err := body.parse()
+	rels, err := body.parse(r)
 	if err != nil {
 		h.writeGitError(w, r, err)
 		return
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		h.writeGitError(w, r, err)
 		return

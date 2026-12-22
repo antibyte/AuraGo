@@ -34,7 +34,7 @@ func (h codeStudioHandlers) handleGitTag(w http.ResponseWriter, r *http.Request)
 		if !h.permit(w, r, http.MethodGet, desktopScopeRead, desktopRead) {
 			return
 		}
-		b, err := h.backendFor(r)
+		b, err := h.gitBackendFor(r)
 		var tags []codeStudioGitTag
 		if err == nil {
 			tags, err = codeStudioGitTags(r.Context(), b)
@@ -55,7 +55,7 @@ func (h codeStudioHandlers) handleGitTag(w http.ResponseWriter, r *http.Request)
 		h.writeGitError(w, r, err)
 		return
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		h.writeGitError(w, r, err)
 		return

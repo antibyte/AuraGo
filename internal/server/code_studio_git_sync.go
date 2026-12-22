@@ -97,7 +97,7 @@ func (h codeStudioHandlers) handleGitSync(w http.ResponseWriter, r *http.Request
 		jsonError(w, "invalid remote", http.StatusBadRequest)
 		return
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
 		return

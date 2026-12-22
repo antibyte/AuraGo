@@ -33,7 +33,7 @@ func codeStudioGitSearchArgs(b codeStudioBackend, opts codeStudioSearchOptions) 
 	args = append(args, "-e", opts.Query, "--")
 	// File name patterns need pathspec magic, so this command runs without the global
 	// --literal-pathspecs and marks the folder as literal itself.
-	rel := strings.TrimPrefix(strings.TrimPrefix(opts.Path, codeStudioWorkspaceRoot), "/")
+	rel := strings.TrimSuffix(strings.TrimPrefix(opts.Path+"/", codeStudioGitVirtualPath(b, "")), "/")
 	include, exclude := sanitizeCodeStudioGlob(opts.Include), sanitizeCodeStudioExclude(opts.Exclude)
 	switch {
 	case include != "" && rel != "":
@@ -66,7 +66,29 @@ func codeStudioGitSearch(ctx context.Context, b codeStudioBackend, opts codeStud
 		return nil, false, codeStudioGitFailure(result)
 	}
 	results, more := parseCodeStudioGitSearch(result.Output, opts.limit())
+	for i := range results {
+		results[i].Path = codeStudioGitVirtualPath(b, results[i].Path)
+	}
 	return results, more || cut, nil
+}
+
+// codeStudioGitSearchPath is the folder or file to search as a path of the workspace,
+// without path the whole repository.
+func codeStudioGitSearchPath(r *http.Request) (string, error) {
+	raw := r.URL.Query().Get("path")
+	repo, err := codeStudioGitRepoOf(r)
+	if err != nil {
+		return "", err
+	}
+	if repo == "" {
+		return sanitizeCodeStudioPath(raw)
+	}
+	root := codeStudioWorkspaceRoot + "/" + repo
+	if path, err := sanitizeCodeStudioPath(raw); raw == "" || err == nil && path == root {
+		return root, nil
+	}
+	rel, err := codeStudioGitRequestPath(r, raw)
+	return root + "/" + rel, err
 }
 
 // parseCodeStudioGitSearch reads "path NUL line NUL text LF" records. Older versions of
@@ -92,7 +114,7 @@ func parseCodeStudioGitSearch(output string, limit int) ([]codeStudioSearchResul
 			return results, true
 		}
 		preview, _ := capCodeStudioExecOutput(strings.TrimSuffix(text[end+1:], "\r"), codeStudioGitSearchPreview)
-		results = append(results, codeStudioSearchResult{Path: codeStudioWorkspaceRoot + "/" + path, Line: line, Preview: preview})
+		results = append(results, codeStudioSearchResult{Path: path, Line: line, Preview: preview})
 	}
 	return results, false
 }

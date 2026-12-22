@@ -48,6 +48,7 @@ var codeStudioGatedRoutes = []struct {
 	{"GET", "git/tag", desktopScopeRead, desktopRead},
 	{"POST", "git/tag", desktopScopeWrite, desktopWrite},
 	{"POST", "git/resolve", desktopScopeWrite, desktopWrite},
+	{"GET", "git/repositories", desktopScopeRead, desktopRead},
 }
 
 func TestCodeStudioRoutePermissions(t *testing.T) {

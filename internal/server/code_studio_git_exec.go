@@ -211,11 +211,21 @@ func (h codeStudioHandlers) gitPost(w http.ResponseWriter, r *http.Request, body
 	return true
 }
 
-// gitPath checks a workspace path from a request before anything runs.
-func (h codeStudioHandlers) gitPath(w http.ResponseWriter, raw string) (string, bool) {
-	rel, err := codeStudioGitAddPath(raw)
+// codeStudioGitCodedPath is codeStudioGitRequestPath for the routes whose errors all have a code.
+func codeStudioGitCodedPath(r *http.Request, raw string) (string, error) {
+	rel, err := codeStudioGitRequestPath(r, raw)
+	if _, coded := err.(*codeStudioRemoteError); err != nil && !coded {
+		err = errCodeStudioGitInvalidPath
+	}
+	return rel, err
+}
+
+// gitPath checks a path from a request before anything runs and returns it relative to the
+// repository of the request.
+func (h codeStudioHandlers) gitPath(w http.ResponseWriter, r *http.Request, raw string) (string, bool) {
+	rel, err := codeStudioGitCodedPath(r, raw)
 	if err != nil {
-		writeCodeStudioOpError(w, errCodeStudioGitInvalidPath)
+		writeCodeStudioOpError(w, err)
 		return "", false
 	}
 	return rel, true

@@ -39,7 +39,7 @@ func (h codeStudioHandlers) handleGitFile(w http.ResponseWriter, r *http.Request
 		return
 	}
 	query := r.URL.Query()
-	rel, ok := h.gitPath(w, query.Get("path"))
+	rel, ok := h.gitPath(w, r, query.Get("path"))
 	if !ok {
 		return
 	}
@@ -55,7 +55,7 @@ func (h codeStudioHandlers) handleGitFile(w http.ResponseWriter, r *http.Request
 			return
 		}
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err == nil {
 		err = file.load(r.Context(), b, stage, rev, query.Get("known"))
 	}
@@ -166,7 +166,7 @@ func (h codeStudioHandlers) handleGitStageContent(w http.ResponseWriter, r *http
 	if !h.gitPost(w, r, &body) {
 		return
 	}
-	rel, ok := h.gitPath(w, body.Path)
+	rel, ok := h.gitPath(w, r, body.Path)
 	if !ok {
 		return
 	}
@@ -179,7 +179,7 @@ func (h codeStudioHandlers) handleGitStageContent(w http.ResponseWriter, r *http
 		h.writeGitError(w, r, codeStudioGitError(http.StatusRequestEntityTooLarge, "file_too_large", "This file is too large to stage single changes."))
 		return
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		h.writeGitError(w, r, err)
 		return

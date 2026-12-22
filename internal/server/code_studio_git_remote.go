@@ -41,7 +41,7 @@ func (h codeStudioHandlers) handleGitRemote(w http.ResponseWriter, r *http.Reque
 	} else if !h.permit(w, r, http.MethodGet, desktopScopeRead, desktopRead) {
 		return
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err == nil && args != nil {
 		err = codeStudioGitChangeRemote(r.Context(), b, args)
 	}

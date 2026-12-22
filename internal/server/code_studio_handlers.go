@@ -125,6 +125,7 @@ func registerCodeStudioRoutes(mux *http.ServeMux, s *Server) {
 	mux.HandleFunc("/api/code-studio/git/remote", handlers.handleGitRemote)
 	mux.HandleFunc("/api/code-studio/git/tag", handlers.handleGitTag)
 	mux.HandleFunc("/api/code-studio/git/resolve", handlers.handleGitResolve)
+	mux.HandleFunc("/api/code-studio/git/repositories", handlers.handleGitRepositories)
 	mux.HandleFunc("/api/code-studio/ai/complete", handlers.handleAIComplete)
 	mux.HandleFunc("/api/code-studio/ai/edit", handlers.handleAIEdit)
 	mux.HandleFunc("/api/code-studio/ai/commit-message", handlers.handleAICommitMessage)
@@ -603,7 +604,7 @@ func (h codeStudioHandlers) handleSearch(w http.ResponseWriter, r *http.Request)
 	}
 	options, err := codeStudioSearchOptionsFromRequest(r)
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+		writeCodeStudioGitPathError(w, err)
 		return
 	}
 	if strings.ContainsRune(options.Query, 0) {
@@ -614,7 +615,11 @@ func (h codeStudioHandlers) handleSearch(w http.ResponseWriter, r *http.Request)
 		jsonError(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	b, err := h.backendFor(r)
+	backendFor := h.backendFor
+	if options.Git {
+		backendFor = h.gitBackendFor
+	}
+	b, err := backendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
 		return
@@ -703,7 +708,7 @@ func (h codeStudioHandlers) handleGitStatus(w http.ResponseWriter, r *http.Reque
 		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
 		return
@@ -766,14 +771,14 @@ func (h codeStudioHandlers) handleGitDiff(w http.ResponseWriter, r *http.Request
 	file := r.URL.Query().Get("file")
 	staged := r.URL.Query().Get("staged") == "true"
 	if file != "" {
-		rel, err := codeStudioGitAddPath(file)
+		rel, err := codeStudioGitRequestPath(r, file)
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusBadRequest)
+			writeCodeStudioGitPathError(w, err)
 			return
 		}
 		file = rel
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
 		return
@@ -801,7 +806,7 @@ func (h codeStudioHandlers) handleGitBranch(w http.ResponseWriter, r *http.Reque
 		if !h.requirePermission(w, r, desktopScopeRead) {
 			return
 		}
-		b, err := h.backendFor(r)
+		b, err := h.gitBackendFor(r)
 		if err != nil {
 			writeCodeStudioBackendError(w, err)
 			return
@@ -860,7 +865,7 @@ func (h codeStudioHandlers) mutateGitBranch(w http.ResponseWriter, r *http.Reque
 		jsonError(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
 		return
@@ -928,7 +933,7 @@ func (h codeStudioHandlers) handleGitIdentity(w http.ResponseWriter, r *http.Req
 		jsonError(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
 		return
@@ -1048,14 +1053,14 @@ func (h codeStudioHandlers) handleGitLog(w http.ResponseWriter, r *http.Request)
 	}
 	args := codeStudioGitLogArgs(count)
 	if file := r.URL.Query().Get("path"); file != "" {
-		rel, err := codeStudioGitAddPath(file)
+		rel, err := codeStudioGitRequestPath(r, file)
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusBadRequest)
+			writeCodeStudioGitPathError(w, err)
 			return
 		}
 		args = append(args, "--", rel)
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
 		return
@@ -1344,7 +1349,13 @@ func codeStudioSearchOptionsFromRequest(r *http.Request) (codeStudioSearchOption
 	if query == "" {
 		return codeStudioSearchOptions{}, fmt.Errorf("search query is required")
 	}
-	path, err := sanitizeCodeStudioPath(r.URL.Query().Get("path"))
+	git := r.URL.Query().Get("source") == "git"
+	path, err := "", error(nil)
+	if git {
+		path, err = codeStudioGitSearchPath(r)
+	} else {
+		path, err = sanitizeCodeStudioPath(r.URL.Query().Get("path"))
+	}
 	if err != nil {
 		return codeStudioSearchOptions{}, err
 	}
@@ -1357,7 +1368,7 @@ func codeStudioSearchOptionsFromRequest(r *http.Request) (codeStudioSearchOption
 		Include:       strings.TrimSpace(r.URL.Query().Get("include")),
 		Exclude:       strings.TrimSpace(r.URL.Query().Get("exclude")),
 		Limit:         parsePositiveInt(r.URL.Query().Get("limit"), 0),
-		Git:           r.URL.Query().Get("source") == "git",
+		Git:           git,
 	}, nil
 }
 

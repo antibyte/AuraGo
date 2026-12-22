@@ -9,22 +9,13 @@ import (
 	"time"
 )
 
-// The Git routes behave the same on an SSH workspace. The server of this test runs the
-// command lines it receives in a real shell, so quoting is part of what is checked.
-func TestCodeStudioGitRoutesOverSSH(t *testing.T) {
-	h, dir := newStudioGitFixture(t)
+// studioGitOverSSH makes dir the folder of an SSH workspace and returns the id of it.
+func studioGitOverSSH(t *testing.T, h *codeStudioHandlers, dir string) string {
+	t.Helper()
+	const root = "/home/dev/proj"
 	patience := codeStudioGitTimeout
 	codeStudioGitTimeout = 5 * time.Minute
 	t.Cleanup(func() { codeStudioGitTimeout = patience })
-	const root, path = "/home/dev/proj", "sub/it's $HOME \"no\" -Grüße.txt"
-	git := func(args ...string) string { t.Helper(); return studioGitRun(t, dir, args...) }
-	git("config", "core.protectNTFS", "false") // the name is only in the index
-	base := git("hash-object", "-w", "--stdin")
-	git("update-index", "--add", "--cacheinfo", "100755,"+base+","+path)
-	studioGitWrite(t, dir, "todo.txt", "TODO here\r\n")
-	git("add", "todo.txt")
-	first := studioGitCommit(t, dir, 0, "first")
-
 	server := startCodeStudioSSHFixture(t)
 	server.exec = func(line string, stdin []byte) (string, uint32) {
 		line = strings.ReplaceAll(line, root, filepath.ToSlash(dir))
@@ -44,7 +35,22 @@ func TestCodeStudioGitRoutesOverSSH(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ws := "&ws=" + workspace.ID
+	return workspace.ID
+}
+
+// The Git routes behave the same on an SSH workspace. The server of this test runs the
+// command lines it receives in a real shell, so quoting is part of what is checked.
+func TestCodeStudioGitRoutesOverSSH(t *testing.T) {
+	h, dir := newStudioGitFixture(t)
+	const path = "sub/it's $HOME \"no\" -Grüße.txt"
+	git := func(args ...string) string { t.Helper(); return studioGitRun(t, dir, args...) }
+	git("config", "core.protectNTFS", "false") // the name is only in the index
+	base := git("hash-object", "-w", "--stdin")
+	git("update-index", "--add", "--cacheinfo", "100755,"+base+","+path)
+	studioGitWrite(t, dir, "todo.txt", "TODO here\r\n")
+	git("add", "todo.txt")
+	first := studioGitCommit(t, dir, 0, "first")
+	ws := "&ws=" + studioGitOverSSH(t, &h, dir)
 
 	const content = "a\r\n$(id) `id` 'q' \\n\nend"
 	var staged map[string]string

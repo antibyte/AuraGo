@@ -75,9 +75,9 @@ func (q *codeStudioGitGraphQuery) parse(r *http.Request) error {
 		return codeStudioGitError(http.StatusBadRequest, "invalid_request", "scope must be all or head.")
 	}
 	if raw := values.Get("path"); raw != "" {
-		rel, err := codeStudioGitAddPath(raw)
+		rel, err := codeStudioGitCodedPath(r, raw)
 		if err != nil {
-			return errCodeStudioGitInvalidPath
+			return err
 		}
 		q.path, q.headOnly = rel, true
 	}
@@ -94,7 +94,7 @@ func (h codeStudioHandlers) handleGitGraph(w http.ResponseWriter, r *http.Reques
 		h.writeGitError(w, r, err)
 		return
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		h.writeGitError(w, r, err)
 		return

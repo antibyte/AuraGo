@@ -79,12 +79,16 @@ func (h codeStudioHandlers) handleGitHunk(w http.ResponseWriter, r *http.Request
 	if !h.gitWriteRequest(w, r, &body) {
 		return
 	}
-	rel, err := codeStudioGitAddPath(body.Path)
+	rel, err := codeStudioGitRequestPath(r, body.Path)
+	if coded, ok := err.(*codeStudioRemoteError); ok {
+		writeCodeStudioRemoteError(w, coded)
+		return
+	}
 	if err != nil || body.Hunk < 1 || len(body.Revision) != 64 || !codeStudioGitIsHex(body.Revision) {
 		jsonError(w, "invalid hunk selection", http.StatusBadRequest)
 		return
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
 		return
@@ -127,15 +131,28 @@ func (h codeStudioHandlers) previewGitUntracked(w http.ResponseWriter, r *http.R
 		jsonError(w, "git_diff_changed", http.StatusConflict)
 		return
 	}
-	path := codeStudioWorkspaceRoot + "/" + file
+	path := codeStudioGitVirtualPath(b, file)
 	info, err := b.Probe(r.Context(), path)
 	if err != nil {
 		writeCodeStudioOpError(w, err)
 		return
 	}
 	if info.Path != path {
-		jsonError(w, "cannot preview a symbolic link", http.StatusBadRequest)
-		return
+		// The folder of the repository can itself be a link inside the workspace. Git listed
+		// the file, so below that folder only the file could be another one.
+		link := true
+		if _, ok := b.(codeStudioGitRepoBackend); ok {
+			result, err := b.Exec(r.Context(), []string{"sh", "-c", `[ ! -L "$1" ]`, "aurago-git", b.Info().Root + "/" + file}, "", nil, 10*time.Second)
+			if err != nil {
+				writeCodeStudioOpError(w, err)
+				return
+			}
+			link = result.ExitCode != 0
+		}
+		if link {
+			jsonError(w, "cannot preview a symbolic link", http.StatusBadRequest)
+			return
+		}
 	}
 	patch := codeStudioGitPatch{Status: "ok"}
 	limit := h.maxFileSizeBytes()

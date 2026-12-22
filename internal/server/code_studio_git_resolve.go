@@ -19,7 +19,7 @@ func (h codeStudioHandlers) handleGitResolve(w http.ResponseWriter, r *http.Requ
 	if !h.gitPost(w, r, &body) {
 		return
 	}
-	rel, ok := h.gitPath(w, body.Path)
+	rel, ok := h.gitPath(w, r, body.Path)
 	if !ok {
 		return
 	}
@@ -29,14 +29,14 @@ func (h codeStudioHandlers) handleGitResolve(w http.ResponseWriter, r *http.Requ
 		h.writeGitError(w, r, codeStudioGitError(http.StatusBadRequest, "invalid_request", "action must be mark, ours, theirs or delete."))
 		return
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		h.writeGitError(w, r, err)
 		return
 	}
 	changed, err := codeStudioGitResolve(r.Context(), b, rel, body.Action)
 	if changed {
-		h.notifyWorkspaceChange(b.Info().ID, codeStudioWorkspaceRoot+"/"+rel)
+		h.notifyWorkspaceChange(b.Info().ID, codeStudioGitVirtualPath(b, rel))
 	}
 	remaining := 0
 	if err == nil {

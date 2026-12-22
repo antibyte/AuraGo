@@ -46,7 +46,7 @@ func (h codeStudioHandlers) handleGitStash(w http.ResponseWriter, r *http.Reques
 			return
 		}
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
 		return

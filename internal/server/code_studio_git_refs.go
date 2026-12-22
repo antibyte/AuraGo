@@ -118,7 +118,7 @@ func (h codeStudioHandlers) handleGitUndoCommit(w http.ResponseWriter, r *http.R
 		h.writeGitError(w, r, errCodeStudioGitInvalidRef)
 		return
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		h.writeGitError(w, r, err)
 		return

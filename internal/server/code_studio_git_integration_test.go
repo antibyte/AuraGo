@@ -11,8 +11,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -48,6 +50,18 @@ func (f studioGitFixture) ExecWithStdin(ctx context.Context, _ string, argv []st
 		}
 	}
 	program, args := "git", append([]string{}, argv[1:]...)
+	if len(argv) > 6 && slices.Contains([]string{codeStudioGitRepoScript, codeStudioGitRepositoriesScript}, argv[2]) {
+		// These scripts look at the folder themselves. A Git command behind them names it too.
+		if at := slices.Index(argv, "git"); at > 0 && !slices.Equal(argv[at:at+3], []string{"git", "-C", argv[5]}) {
+			return codeStudioExecResult{}, fmt.Errorf("unexpected folder in %q", argv)
+		}
+		for i, arg := range args {
+			if rest, ok := strings.CutPrefix(arg, "/workspace"); ok && (rest == "" || rest[0] == '/') {
+				args[i] = filepath.ToSlash(f.dir) + rest
+			}
+		}
+		return studioGitRunCombined(ctx, exec.CommandContext(ctx, studioGitShell(), args...), env, input)
+	}
 	command := argv
 	if len(argv) > 4 && argv[0] == "sh" && argv[1] == "-c" && argv[3] == "aurago-git" {
 		// The constant scripts of the Git routes run in a real shell.
@@ -71,14 +85,31 @@ func studioGitShell() string {
 	if path, err := exec.LookPath("sh"); err == nil {
 		return path
 	}
-	out, _ := exec.Command("git", "--exec-path").Output()
-	return filepath.Join(strings.TrimSpace(string(out)), "..", "..", "..", "usr", "bin", "sh.exe")
+	return filepath.Join(studioGitTools(), "sh.exe")
 }
+
+// studioGitTools is the folder of the shell and the tools that come with Git for Windows.
+var studioGitTools = sync.OnceValue(func() string {
+	out, _ := exec.Command("git", "--exec-path").Output()
+	return filepath.Join(strings.TrimSpace(string(out)), "..", "..", "..", "usr", "bin")
+})
+
+// studioGitWindowsScript hands the folders the shell finds to Git in the form it knows there.
+var studioGitWindowsScript = strings.NewReplacer(
+	"GIT_CEILING_DIRECTORIES=${PWD%/*}/", `GIT_CEILING_DIRECTORIES=$(cygpath -m "${PWD%/*}/")`,
+	"root=${PWD%/} nl=", `root=$(cygpath -m "$PWD") nl=`)
 
 // studioGitRunCombined merges both output streams, as the Docker and SSH transports do.
 func studioGitRunCombined(ctx context.Context, cmd *exec.Cmd, env []string, input []byte) (codeStudioExecResult, error) {
 	// The Git shell on Windows would rewrite arguments that look like POSIX paths.
 	cmd.Env = append(append(os.Environ(), "MSYS_NO_PATHCONV=1", "MSYS2_ARG_CONV_EXCL=*"), env...)
+	if runtime.GOOS == "windows" {
+		// The system has a find and a sort of its own.
+		cmd.Env = append(cmd.Env, "PATH="+studioGitTools()+";"+os.Getenv("PATH"))
+		for i, arg := range cmd.Args {
+			cmd.Args[i] = studioGitWindowsScript.Replace(arg)
+		}
+	}
 	cmd.Stdin = bytes.NewReader(input)
 	cmd.WaitDelay = time.Minute
 	out, err := cmd.CombinedOutput()

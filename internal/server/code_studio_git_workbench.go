@@ -47,9 +47,9 @@ func codeStudioGitNotRepository(output string) bool {
 	return strings.Contains(strings.ToLower(output), "not a git repository")
 }
 
-// codeStudioGitPaths turns request paths into unique workspace-relative pathspecs. The
-// workspace root itself is refused, so no request can name every file at once.
-func codeStudioGitPaths(raw []string) ([]string, error) {
+// codeStudioGitPaths turns request paths into unique pathspecs relative to the repository.
+// Its root itself is refused, so no request can name every file at once.
+func codeStudioGitPaths(r *http.Request, raw []string) ([]string, error) {
 	if len(raw) == 0 {
 		return nil, fmt.Errorf("paths are required")
 	}
@@ -59,7 +59,7 @@ func codeStudioGitPaths(raw []string) ([]string, error) {
 	rels := make([]string, 0, len(raw))
 	seen := make(map[string]bool, len(raw))
 	for _, item := range raw {
-		rel, err := codeStudioGitAddPath(item)
+		rel, err := codeStudioGitRequestPath(r, item)
 		if err != nil {
 			return nil, err
 		}
@@ -232,12 +232,12 @@ func (h *codeStudioHandlers) gitPathsRequest(w http.ResponseWriter, r *http.Requ
 		jsonError(w, "Invalid JSON", jsonDecodeStatus(err))
 		return nil, nil, false
 	}
-	rels, err := codeStudioGitPaths(body.Paths)
+	rels, err := codeStudioGitPaths(r, body.Paths)
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+		writeCodeStudioGitPathError(w, err)
 		return nil, nil, false
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
 		return nil, nil, false
@@ -338,7 +338,7 @@ func (h codeStudioHandlers) handleGitDiscard(w http.ResponseWriter, r *http.Requ
 	if h.runGitSteps(w, r, b, steps, "git discard failed") {
 		virtual := make([]string, len(rels))
 		for i, rel := range rels {
-			virtual[i] = codeStudioWorkspaceRoot + "/" + rel
+			virtual[i] = codeStudioGitVirtualPath(b, rel)
 		}
 		h.notifyWorkspaceChange(b.Info().ID, virtual...)
 	}
@@ -355,9 +355,17 @@ func (h codeStudioHandlers) handleGitInit(w http.ResponseWriter, r *http.Request
 		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
+		return
+	}
+	if repo, ok := b.(codeStudioGitRepoBackend); ok {
+		// Another repository around the folder does not matter; the check is part of the command.
+		repo.create = true
+		if h.runGitSteps(w, r, repo, [][]string{{"init"}}, "git init failed") {
+			h.notifyWorkspaceChange(b.Info().ID)
+		}
 		return
 	}
 	probe, err := b.Git(r.Context(), 10*time.Second, "rev-parse", "--is-inside-work-tree")
@@ -386,9 +394,9 @@ func (h codeStudioHandlers) handleGitBlame(w http.ResponseWriter, r *http.Reques
 		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	rel, err := codeStudioGitAddPath(r.URL.Query().Get("path"))
+	rel, err := codeStudioGitRequestPath(r, r.URL.Query().Get("path"))
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+		writeCodeStudioGitPathError(w, err)
 		return
 	}
 	rev := r.URL.Query().Get("rev")
@@ -398,7 +406,7 @@ func (h codeStudioHandlers) handleGitBlame(w http.ResponseWriter, r *http.Reques
 			return
 		}
 	}
-	b, err := h.backendFor(r)
+	b, err := h.gitBackendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
 		return
