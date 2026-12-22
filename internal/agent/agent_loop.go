@@ -1588,7 +1588,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		for tool := range s.sessionUsedTools {
 			ruleTools = append(ruleTools, tool)
 		}
-		applyTaskRulePromptContext(&flags, buildTaskRulePromptContext(cfg, initialUserMsg, ruleTools, nil, s.homepageRuleProjectDir, s.currentLogger))
+		applyTaskRulePromptContext(&flags, buildTaskRulePromptContext(cfg, taskRuleMessage(runCfg, initialUserMsg), ruleTools, nil, s.homepageRuleProjectDir, s.currentLogger))
 		applyRuntimePromptContextPolicy(&flags, runtimePromptContextOptions{
 			UserText:         lastUserMsg,
 			MessageSource:    flags.MessageSource,

@@ -877,6 +877,16 @@ Tools are defined in `internal/tools/`:
 ### Prompt and Runtime Drift Contract
 
 - `browser_linux` drift: its schema (`native_tools_browserlinux.go`), its prompt-roster line (`system_prompt_cache.go`), its overview row (`tool_categories.go`) and its manual `prompts/tools_manuals/browser_linux.md` change together with the flag `BrowserLinuxEnabled`. `TestBrowserLinuxManualExamplesMatchTheSchema` parses the manual's JSON examples against the schema.
+- Task-rule keywords match whole words (`internal/rules/keyword.go`) in
+  `ruleSearchText`: no URLs, no `<external_data>` blocks. `taskRuleMessage` reads
+  the authenticated `HumanInput` first, because chat channels fence the owner's own
+  message. `LoopbackContext` runs (heartbeat, SMS, MQTT, Frigate, camera, Uptime
+  Kuma, Space Agent) arrive fenced as a whole and select no rule by keyword; cron,
+  follow-up and planner prompts use the internal chat API, unfenced.
+  `ensureTaskRulesBeforeToolExecution` stays the guarantee that a missed
+  keyword never costs a guardrail. Verify `TestTaskRulePromptHandling`,
+  `TestTaskRuleMessageUsesTheOwnersText`,
+  `TestTaskRuleTextOfScheduledAndRelayedRuns` and `TestKeywordMatchingWholeWords`.
 - Selected task rules are complete required prompt sections. Never truncate or
   shed them while retaining their loaded IDs; fail with a typed budget error
   before send when they cannot fit. Escape source headings so rule bodies cannot
