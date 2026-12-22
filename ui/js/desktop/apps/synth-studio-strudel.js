@@ -260,53 +260,105 @@
         { key: 'strudel_ref_fx', items: [['lpf', '.lpf(1200)'], ['hpf', '.hpf(240)'], ['lpq', '.lpq(6)'], ['room', '.room(.45)'], ['delay', '.delay(.35)'], ['distort', '.distort(.35)'], ['crush', '.crush(6)'], ['phaser', '.phaser(.4)']] }
     ];
 
+    // Quiet syntax colours for the editor: comments, strings, numbers, calls and punctuation.
+    const TOKENS = /(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|`(?:\\.|[^`\\])*`?)|(\b\d+(?:\.\d+)?\b|(?<![\w\x5d)])\.\d+)|([A-Za-z_$][\w$]*)(?=\s*\()|([()\x5b\x5d{},.;:+\-*/=<>!&|?]+)/g;
+    const KINDS = ['comment', 'string', 'number', 'call', 'punct'];
+    const escapeCode = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    function highlight(source) {
+        let out = '', last = 0;
+        source.replace(TOKENS, (match, ...groups) => {
+            const at = groups[KINDS.length], kind = KINDS[groups.findIndex(g => g !== undefined)];
+            out += escapeCode(source.slice(last, at)) + '<span class="is-' + kind + '">' + escapeCode(match) + '</span>';
+            last = at + match.length;
+            return match;
+        });
+        return out + escapeCode(source.slice(last)) + '\n';
+    }
+
     function create(host, options) {
         const { tr, signal } = options;
-        let frame = null, request = 0, timer = 0, loading = false, running = false, disposed = false, refOpen = false;
-        const el = (tag, text) => { const node = document.createElement(tag); if (text) node.textContent = text; return node; };
+        let frame = null, request = 0, timer = 0, loading = false, running = false, disposed = false, refOpen = false, painted = null;
+        const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text) node.textContent = text; return node; };
+        const icon = (name, size) => window.SynthStudioIcons?.svg(name, size) || '';
+        const button = (className, name, label, size = 16) => {
+            const node = el('button', className);
+            node.type = 'button';
+            node.innerHTML = name ? icon(name, size) : '';
+            if (label) node.append(el('span', '', label));
+            return node;
+        };
         host.className = 'ss-strudel-workbench';
-        const tools = el('div'); tools.className = 'ss-strudel-tools';
-        const run = el('button', tr('strudel_run')), stopButton = el('button', tr('stop')), select = el('select');
-        run.type = stopButton.type = 'button'; run.dataset.strudelRun = ''; stopButton.dataset.strudelStop = '';
+        const app = host.closest('.ss-app');
+
+        // Transport and status sit in the console of the window while this device is shown.
+        const deck = el('div', 'ss-dev-console ss-strudel-console');
+        const run = button('ss-key is-primary ss-strudel-run', 'play', tr('strudel_run')), stopButton = button('ss-key ss-strudel-stop', 'stop', tr('stop'));
+        run.dataset.strudelRun = ''; stopButton.dataset.strudelStop = '';
+        run.title = tr('strudel_run') + ' (Ctrl+Enter)';
+        const display = el('div', 'ss-glass ss-strudel-display'), lamp = el('i', 'ss-led'), status = el('output');
+        lamp.setAttribute('aria-hidden', 'true');
+        status.setAttribute('role', 'status');
+        display.append(lamp, status);
+        deck.append(run, stopButton, display);
+
+        // Everything else in the device bar.
+        const tools = el('div', 'ss-dev-bar ss-strudel-tools');
+        tools.setAttribute('role', 'toolbar'); tools.setAttribute('aria-label', 'Strudel');
+        const plate = el('span', 'ss-strudel-name');
+        plate.append(el('b', '', 'STRUDEL'), el('small', '', 'live code'));
+        const fileKey = button('ss-key is-small ss-strudel-filekey', 'file', tr('strudel_file'));
+        fileKey.insertAdjacentHTML('beforeend', icon('chevron-down', 12));
+        const select = el('select', 'ss-field ss-strudel-examples');
         select.setAttribute('aria-label', tr('strudel_examples'));
         select.append(new Option(tr('strudel_examples'), ''));
         for (const key of Object.keys(examples)) select.append(new Option(tr('strudel_' + key), key));
-        const importButton = el('button', tr('strudel_open')), download = el('button', tr('strudel_download'));
-        importButton.type = download.type = 'button';
-        const refToggle = el('button', tr('strudel_ref'));
-        refToggle.type = 'button'; refToggle.dataset.strudelRefToggle = ''; refToggle.setAttribute('aria-expanded', 'false');
+        const refToggle = button('ss-key is-small ss-strudel-refkey', 'library', tr('strudel_ref'));
+        refToggle.dataset.strudelRefToggle = ''; refToggle.setAttribute('aria-expanded', 'false');
+        refToggle.title = tr('strudel_ref');
         const file = el('input'); file.type = 'file'; file.accept = '.strudel,.txt,text/plain'; file.hidden = true;
         file.dataset.vdPicker = 'synth-studio'; file.dataset.vdPickerPath = 'Music';
-        const guide = el('a', tr('strudel_guide')); guide.href = 'https://strudel.cc/workshop/getting-started/'; guide.target = '_blank'; guide.rel = 'noopener noreferrer';
-        const source = el('a', tr('strudel_source')); source.href = '/js/vendor/strudel/sources.zip'; source.download = 'strudel-1.3.0-sources.zip';
-        tools.append(run, stopButton);
+        const link = (href, label) => { const node = el('a', 'ss-strudel-link', label); node.href = href; return node; };
+        const guide = link('https://strudel.cc/workshop/getting-started/', tr('strudel_guide')); guide.target = '_blank'; guide.rel = 'noopener noreferrer';
+        const source = link('/js/vendor/strudel/sources.zip', tr('strudel_source')); source.download = 'strudel-1.3.0-sources.zip';
+        const links = el('span', 'ss-strudel-links'); links.append(guide, source);
+        tools.append(plate, fileKey, select, refToggle, links);
+
+        const fileMenu = el('div', 'ss-menu ss-strudel-filemenu');
+        fileMenu.setAttribute('role', 'menu'); fileMenu.setAttribute('aria-label', tr('strudel_file')); fileMenu.hidden = true;
+        const entry = (name, label) => { const node = button('', name, label); node.setAttribute('role', 'menuitem'); return node; };
+        const importButton = entry('open', tr('strudel_open')), download = entry('download', tr('strudel_download'));
+        fileMenu.append(importButton, download);
+        if (app) {
+            app.append(fileMenu);
+            window.SynthStudioShell?.menu(fileKey, fileMenu, { signal });
+        }
+
         const code = el('textarea'); code.dataset.strudelCode = ''; code.spellcheck = false; code.maxLength = LIMIT; code.setAttribute('aria-label', tr('strudel_code'));
         code.value = examples.synthwave;
         try { const saved = localStorage.getItem(KEY); if (fits(saved)) code.value = saved; } catch (_) {}
-        const hint = el('p', tr('strudel_hint')), status = el('output', tr('strudel_idle'));
-        status.dataset.strudelState = 'idle'; status.setAttribute('role', 'status');
-        // Toolbar: transport, status, examples, file actions, quick reference.
-        tools.append(status, select, importButton, download, refToggle, guide, source);
 
-        const main = el('div'); main.className = 'ss-strudel-main';
-        const editor = el('div'), gutter = el('div');
-        editor.className = 'ss-strudel-editor'; gutter.className = 'ss-strudel-gutter'; gutter.setAttribute('aria-hidden', 'true');
-        code.wrap = 'off'; hint.className = 'ss-strudel-hint';
+        const main = el('div', 'ss-strudel-main');
+        const editor = el('div', 'ss-strudel-editor ss-glass'), gutter = el('div', 'ss-strudel-gutter'), box = el('div', 'ss-strudel-codebox'), paintLayer = el('pre', 'ss-strudel-paint');
+        gutter.setAttribute('aria-hidden', 'true'); paintLayer.setAttribute('aria-hidden', 'true');
+        code.wrap = 'off';
+        box.append(paintLayer, code);
+        editor.append(gutter, box);
+        const follow = () => { gutter.scrollTop = code.scrollTop; paintLayer.style.transform = 'translate(' + -code.scrollLeft + 'px,' + -code.scrollTop + 'px)'; };
         const lines = () => {
             const count = code.value.split('\n').length;
             if (gutter.dataset.lines !== String(count)) { gutter.dataset.lines = String(count); gutter.textContent = Array.from({ length: count }, (_, i) => i + 1).join('\n'); }
-            gutter.scrollTop = code.scrollTop;
+            if (painted !== code.value) { painted = code.value; paintLayer.innerHTML = highlight(code.value); }
+            follow();
         };
-        editor.append(gutter, code);
 
-        const refPane = el('aside'); refPane.className = 'ss-strudel-ref'; refPane.hidden = true;
+        const refPane = el('aside', 'ss-strudel-ref ss-plate'); refPane.hidden = true;
         refPane.setAttribute('aria-label', tr('strudel_ref'));
         for (const group of REF_GROUPS) {
-            const sec = el('div'); sec.className = 'ss-strudel-ref-group';
-            const heading = el('strong', tr(group.key));
-            const chips = el('div'); chips.className = 'ss-strudel-ref-chips';
+            const sec = el('div', 'ss-strudel-ref-group');
+            const heading = el('strong', 'ss-eng', tr(group.key));
+            const chips = el('div', 'ss-strudel-ref-chips');
             for (const [label, snippet] of group.items) {
-                const chip = el('button', label);
+                const chip = el('button', 'ss-chip', label);
                 chip.type = 'button';
                 chip.dataset.strudelSnippet = snippet;
                 chip.title = snippet;
@@ -316,9 +368,26 @@
             refPane.append(sec);
         }
 
+        // One line of fixed height for the hint or the error, so that nothing moves when something goes wrong.
+        const line = el('div', 'ss-strudel-line'), hint = el('p', 'ss-strudel-hint', tr('strudel_hint')), problem = el('p', 'ss-strudel-problem');
+        problem.dataset.truncate = ''; problem.hidden = true;
+        line.append(hint, problem);
+
         main.append(editor, refPane);
-        host.append(tools, main, hint, file);
-        const message = (key, detail = '') => { status.dataset.strudelState = key; status.textContent = tr('strudel_' + key) + (detail ? ': ' + detail : ''); };
+        host.append(deck, tools, main, line, file);
+        const TONE = { loading: 'amber', sound: 'amber', playing: 'green', error: 'red', draft_error: 'red' };
+        const message = (key, detail = '') => {
+            status.dataset.strudelState = key; display.dataset.state = key;
+            status.replaceChildren(el('span', 'ss-strudel-state', tr('strudel_' + key)));
+            if (detail) status.append(el('span', 'ss-strudel-detail', ': ' + detail));
+            lamp.className = TONE[key] ? 'ss-led is-lit' : 'ss-led';
+            lamp.dataset.tone = TONE[key] || '';
+            const failed = TONE[key] === 'red';
+            problem.hidden = !failed; hint.hidden = failed;
+            problem.textContent = failed ? tr('strudel_' + key) + (detail ? ': ' + detail : '') : '';
+            problem.title = problem.textContent;
+        };
+        message('idle');
         const persist = () => { lines(); if (!fits(code.value)) { message('error'); return; } try { localStorage.setItem(KEY, code.value); } catch (_) { message('draft_error'); } };
         function refresh() {
             run.disabled = disposed || loading || options.blocked();
@@ -339,9 +408,9 @@
             clearTimeout(timer);
             timer = setTimeout(() => { stop(); message('error'); }, 15000);
             if (frame) { send(); return; }
-            frame = el('iframe'); frame.title = tr('strudel_sound'); frame.sandbox = 'allow-scripts'; frame.allow = 'autoplay'; frame.referrerPolicy = 'no-referrer'; frame.hidden = true;
+            frame = el('iframe', 'ss-strudel-frame'); frame.title = tr('strudel_sound'); frame.sandbox = 'allow-scripts'; frame.allow = 'autoplay'; frame.referrerPolicy = 'no-referrer'; frame.hidden = true;
             frame.src = '/api/desktop/synth-studio/strudel';
-            host.insertBefore(frame, main);
+            main.append(frame);
             // Ready comes from the initialized engine, rather than the document load event.
             frame._send = send;
         }
@@ -398,8 +467,8 @@
             const url = URL.createObjectURL(new Blob([code.value], { type: 'text/plain;charset=utf-8' })), link = el('a');
             link.href = url; link.download = 'Synth Studio.strudel'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
         }, { signal });
-        signal.addEventListener('abort', () => { disposed = true; stop(); }, { once: true });
-        code.addEventListener('scroll', () => { gutter.scrollTop = code.scrollTop; }, { signal });
+        signal.addEventListener('abort', () => { disposed = true; stop(); fileMenu.remove(); }, { once: true });
+        code.addEventListener('scroll', follow, { signal });
         lines(); refresh();
         return { stop, refresh, running: () => running };
     }
