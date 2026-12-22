@@ -88,6 +88,8 @@
         let bank = null, engine = null, music = null;
         let noise = null;
         let volume = settings.volume, muted = settings.muted;
+        /* The player's low tier; an 'auto' game that steps down on its own is not known here. */
+        let lite = settings.quality === 'low';
         /* The player's trim on the score. A missing or broken value keeps the current trim,
          * so a partial settings object never silences the music. */
         let musicVolume = typeof settings.musicVolume === 'number' && isFinite(settings.musicVolume)
@@ -112,7 +114,7 @@
             /* master -> glue compressor -> brick-wall limiter -> speakers */
             comp = ctx.createDynamicsCompressor();
             /* the last compressor only catches peaks: the movement of the mix is made on the stage (aura-drift-space.js) */
-            comp.threshold.value = -7; comp.knee.value = 6; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.16;
+            comp.threshold.value = -8; comp.knee.value = 6; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.16;
             limiter = ctx.createDynamicsCompressor();
             limiter.threshold.value = -3; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.001; limiter.release.value = 0.08;
             master = ctx.createGain();
@@ -128,7 +130,7 @@
              * to. The bus carries the volume of the player. */
             voiceBus = ctx.createGain(); voiceBus.gain.value = muted ? 0 : volume * VOICE_TRIM; voiceBus.connect(limiter);
             space = typeof AD.createAudioSpace === 'function'
-                ? AD.createAudioSpace(ctx, { master: master, limiter: limiter, engine: engineBus, sfx: sfxBus, amb: ambBus, music: musicBus }) : null;
+                ? AD.createAudioSpace(ctx, { master: master, limiter: limiter, engine: engineBus, sfx: sfxBus, amb: ambBus, music: musicBus, lite: lite }) : null;
             if (!space) limiter.connect(ctx.destination);
             out = space || { engine: engineBus, sfx: sfxBus, amb: ambBus, world: ambBus, music: musicBus, ui: sfxBus, hit: sfxBus, send: null };
 
@@ -573,6 +575,7 @@
             ui,
             setSettings(next) {
                 volume = clamp(next.volume, 0, 1); muted = !!next.muted;
+                if (next.quality !== undefined) { lite = next.quality === 'low'; if (space) space.setLite(lite); }
                 /* The score follows the player's trim; a missing value keeps the current one. */
                 if (typeof next.musicVolume === 'number' && isFinite(next.musicVolume)) musicVolume = clamp(next.musicVolume, 0, 1);
                 if (master && ctx) master.gain.setTargetAtTime(muted ? 0 : volume * MASTER_TRIM, ctx.currentTime, 0.03);

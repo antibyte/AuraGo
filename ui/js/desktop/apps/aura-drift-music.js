@@ -10,10 +10,11 @@
         forest: [0, 2, 5, 7, 11], industry: [0, 1, 5, 7, 8],
         glacier: [0, 2, 3, 7, 10], metro: [0, 2, 4, 7, 9]
     };
+    /* the tempi of the recorded songs, so the synth fallback keeps their pace */
     const TEMPI = {
-        alpine: 100, desert: 118, harbour: 92,
-        salt: 106, forest: 96, industry: 128,
-        glacier: 84, metro: 122
+        alpine: 138, desert: 132, harbour: 116,
+        salt: 140, forest: 128, industry: 136,
+        glacier: 174, metro: 172
     };
     const PROGRESSION = [0, 3, 1, 4];
 

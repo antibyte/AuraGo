@@ -13,23 +13,24 @@
     const clamp = AD.clamp;
 
     /* sec: length, rt: decay time to -60 dB, pre: pre-delay, bright: 0 dull .. 1 open, level: return gain,
-       attack: fade-in of the diffuse tail, taps: [seconds, gain, pan] discrete echoes. */
+       attack: fade-in of the diffuse tail, taps: [seconds, gain, pan] discrete echoes,
+       trim: dB that brings a normal race on this biome to -16..-17 LUFS (fast open tracks run hotter than tight ones). */
     const SPACES = {
         /* street canyon: a slap between two house fronts and its flutter */
-        metro:    { sec: 1.2, rt: 1.0, pre: 0.012, bright: 0.6, level: 0.75, attack: 0.02, taps: [[0.055, 0.9, -0.8], [0.108, 0.7, 0.8], [0.163, 0.45, -0.6], [0.22, 0.3, 0.6]] },
+        metro:    { trim: 0.2, sec: 1.2, rt: 1.0, pre: 0.012, bright: 0.6, level: 0.75, attack: 0.02, taps: [[0.055, 0.9, -0.8], [0.108, 0.7, 0.8], [0.163, 0.45, -0.6], [0.22, 0.3, 0.6]] },
         /* wide halls of steel */
-        industry: { sec: 2.2, rt: 2.0, pre: 0.025, bright: 0.62, level: 0.6, attack: 0.03, taps: [[0.031, 0.5, -0.5], [0.047, 0.45, 0.6], [0.083, 0.35, -0.7], [0.129, 0.3, 0.3]] },
-        harbour:  { sec: 2.0, rt: 1.8, pre: 0.03, bright: 0.55, level: 0.55, attack: 0.035, taps: [[0.064, 0.5, 0.7], [0.142, 0.35, -0.8], [0.29, 0.2, 0.4]] },
+        industry: { trim: -1.7, sec: 2.2, rt: 2.0, pre: 0.025, bright: 0.62, level: 0.6, attack: 0.03, taps: [[0.031, 0.5, -0.5], [0.047, 0.45, 0.6], [0.083, 0.35, -0.7], [0.129, 0.3, 0.3]] },
+        harbour:  { trim: 1.0, sec: 2.0, rt: 1.8, pre: 0.03, bright: 0.55, level: 0.55, attack: 0.035, taps: [[0.064, 0.5, 0.7], [0.142, 0.35, -0.8], [0.29, 0.2, 0.4]] },
         /* mountains: little tail, clear late echoes */
-        alpine:   { sec: 2.2, rt: 1.5, pre: 0.05, bright: 0.45, level: 0.5, attack: 0.09, taps: [[0.27, 1.0, -0.7], [0.55, 0.6, 0.75], [0.86, 0.35, -0.4], [1.31, 0.18, 0.5]] },
-        glacier:  { sec: 2.4, rt: 1.8, pre: 0.045, bright: 0.68, level: 0.5, attack: 0.08, taps: [[0.22, 0.9, 0.7], [0.47, 0.55, -0.75], [0.78, 0.3, 0.3], [1.18, 0.16, -0.4]] },
+        alpine:   { trim: -3.2, sec: 2.2, rt: 1.5, pre: 0.05, bright: 0.45, level: 0.5, attack: 0.09, taps: [[0.27, 1.0, -0.7], [0.55, 0.6, 0.75], [0.86, 0.35, -0.4], [1.31, 0.18, 0.5]] },
+        glacier:  { trim: -0.7, sec: 2.4, rt: 1.8, pre: 0.045, bright: 0.68, level: 0.5, attack: 0.08, taps: [[0.22, 0.9, 0.7], [0.47, 0.55, -0.75], [0.78, 0.3, 0.3], [1.18, 0.16, -0.4]] },
         /* dry and open */
-        desert:   { sec: 0.4, rt: 0.35, pre: 0.008, bright: 0.55, level: 0.18, attack: 0.004, taps: [[0.018, 0.4, 0.2]] },
-        salt:     { sec: 0.35, rt: 0.3, pre: 0.008, bright: 0.62, level: 0.14, attack: 0.004, taps: [[0.012, 0.4, -0.2]] },
+        desert:   { trim: -1.5, sec: 0.4, rt: 0.35, pre: 0.008, bright: 0.55, level: 0.18, attack: 0.004, taps: [[0.018, 0.4, 0.2]] },
+        salt:     { trim: -3.5, sec: 0.35, rt: 0.3, pre: 0.008, bright: 0.62, level: 0.14, attack: 0.004, taps: [[0.012, 0.4, -0.2]] },
         /* soft and diffuse */
-        forest:   { sec: 1.0, rt: 0.9, pre: 0.018, bright: 0.28, level: 0.42, attack: 0.07, taps: [] },
+        forest:   { trim: -0.6, sec: 1.0, rt: 0.9, pre: 0.018, bright: 0.28, level: 0.42, attack: 0.07, taps: [] },
         /* under a deck: short, dense and close */
-        covered:  { sec: 0.9, rt: 0.75, pre: 0.003, bright: 0.5, level: 1.0, attack: 0.002, taps: [[0.006, 1.0, -0.6], [0.011, 0.9, 0.7], [0.017, 0.7, -0.3], [0.023, 0.6, 0.4], [0.034, 0.45, -0.7], [0.047, 0.35, 0.6]] }
+        covered:  { sec: 1.2, rt: 1.05, pre: 0.003, bright: 0.5, level: 1.15, attack: 0.002, taps: [[0.006, 1.0, -0.6], [0.011, 0.9, 0.7], [0.017, 0.7, -0.3], [0.023, 0.6, 0.4], [0.034, 0.45, -0.7], [0.047, 0.35, 0.6]] }
     };
     AD.AUDIO_SPACES = SPACES;
 
@@ -136,13 +137,15 @@
             let tail = input.connect(level).connect(lp);
             let eq = null;
             if (o.eq) { eq = filter('peaking', 210, 0, 0.8); tail = tail.connect(eq); }
+            if (o.presence) tail = tail.connect(filter('peaking', 4800, o.presence, 0.8));
             if (o.air) tail = tail.connect(filter('highshelf', 7000, o.air));
             widen(tail, out, o.width || 0, o.delay || 0.011, o.hp || 250);
             return { input: input, level: level, lp: lp, eq: eq, base: base, at: 1, hz: 20000, cut: 0 };
         }
 
         const chains = {
-            engine: chain(nodes.engine, { width: 0.43, delay: 0.0073, hp: 180, air: 2.5 }),
+            /* the recorded engines carry most of the 4..8 kHz of a race: dipped there, the air above stays */
+            engine: chain(nodes.engine, { width: 0.43, delay: 0.0073, hp: 180, presence: -4.5, air: 3 }),
             sfx: chain(nodes.sfx, { width: 0.68, delay: 0.0127, hp: 300, air: 3 }),
             amb: chain(nodes.amb, { width: 0.95, delay: 0.019, hp: 180, air: 2, level: 0.8 }),
             world: chain(master, { width: 0.25, delay: 0.009, hp: 500, air: 2 }),
@@ -173,25 +176,47 @@
             if (!b) { b = impulse(ctx, SPACES[id], 1009 + Object.keys(SPACES).indexOf(id) * 7919); irCache.set(id, b); }
             return b;
         };
-        let open = null, tight = null, openIn = null, tightIn = null, openOut = null, boom = null;
+        let open = null, tight = null, comb = null, openIn = null, tightIn = null, tightHead = null, tightOut = null, openOut = null, boom = null;
+        let lite = null;
         if (typeof ctx.createConvolver === 'function') {
             const hp = filter('highpass', 180, undefined, 0.6);
             send.connect(hp);
             openIn = gain(1); tightIn = gain(0);
-            open = node(ctx.createConvolver()); tight = node(ctx.createConvolver());
-            openOut = gain(0.5); const tightOut = gain(SPACES.covered.level);
+            open = node(ctx.createConvolver()); tightHead = gain(1);
+            openOut = gain(0.5); tightOut = gain(SPACES.covered.level);
             hp.connect(openIn).connect(open).connect(openOut).connect(master);
-            hp.connect(tightIn).connect(tight).connect(tightOut).connect(master);
-            tight.buffer = irOf('covered');
+            hp.connect(tightIn).connect(tightHead);
+            tightOut.connect(master);
             /* under a deck the whole car rings: engine and tyres go into the tight space, only there */
             boom = gain(0);
-            chains.engine.lp.connect(boom); chains.sfx.lp.connect(boom); boom.connect(tight);
+            chains.engine.lp.connect(boom); chains.sfx.lp.connect(boom); boom.connect(tightHead);
+            setLite(!!nodes.lite);
+        }
+
+        /* The tight space is a second convolver; the low tier gets a short feedback delay in its place. */
+        function setLite(next) {
+            if (!tightHead || next === lite) return;
+            lite = next;
+            tightHead.disconnect();
+            if (lite && typeof ctx.createDelay === 'function') {
+                if (!comb) {
+                    const input = gain(0.45), line = node(ctx.createDelay(0.05)), damp = filter('lowpass', 2600, undefined, 0.5), back = gain(0.62);
+                    line.delayTime.value = 0.017;
+                    input.connect(line).connect(damp).connect(tightOut);
+                    damp.connect(back).connect(line);
+                    comb = input;
+                }
+                tightHead.connect(comb);
+            } else {
+                if (!tight) { tight = node(ctx.createConvolver()); tight.buffer = irOf('covered'); tight.connect(tightOut); }
+                tightHead.connect(tight);
+            }
         }
 
         let bank = null, biome = null, view = 'race', passData = null, track = null;
         let cursor = 0, lastS = -1, lastPassAt = -9, coverSet = 0, wasSide = 0, barrierS = -999;
         let lastThrottle = 0, lastGear = 1, wasBoost = false, excite = 0, steady = 0, engineLoud = 0, airTime = 0;
-        let duckUntil = 0, duckAt = 1, vacuumUntil = 0, heat = 0.5, pace = 0.35, lastSpeed = 0, braking = 0;
+        let duckUntil = 0, duckAt = 1, vacuumUntil = 0, heat = 0.5, pace = 0.35, lastSpeed = 0, braking = 0, trim = 1;
 
         function level(c, v, tc) {
             if (Math.abs(v - c.at) < 0.012) return;
@@ -204,6 +229,7 @@
 
         function setBiome(id) {
             const spec = SPACES[id] && id !== 'covered' ? id : 'alpine';
+            trim = Math.pow(10, SPACES[spec].trim / 20);
             if (spec === biome || !open) return;
             biome = spec;
             open.buffer = irOf(spec);
@@ -292,8 +318,8 @@
             if (open && Math.abs(cover - coverSet) > 0.04) {
                 const rising = cover > coverSet;
                 coverSet = cover;
-                tightIn.gain.setTargetAtTime(cover * 3, now, rising ? 0.025 : 0.14);
-                boom.gain.setTargetAtTime(cover * 1.6, now, rising ? 0.025 : 0.14);
+                tightIn.gain.setTargetAtTime(cover * 4, now, rising ? 0.025 : 0.14);
+                boom.gain.setTargetAtTime(cover * 2.8, now, rising ? 0.025 : 0.14);
                 openIn.gain.setTargetAtTime(1 - cover * 0.6, now, rising ? 0.04 : 0.2);
             }
 
@@ -305,7 +331,7 @@
             excite *= Math.exp(-dt / 0.9);
             steady = excite < 0.25 && throttle > 0.75 && speed > 38 && !boost ? steady + dt : 0;
             let db = 0;
-            if (racing) db = 2.5 * Math.min(1.2, excite) + (boost ? 1 : 0) - 5 * clamp((steady - 0.8) / 2.2, 0, 1) - (throttle < 0.2 && speed > 8 ? 2.5 : 0);
+            if (racing) db = 1.8 * Math.min(1.2, excite) + (boost ? 1 : 0) - 5 * clamp((steady - 0.8) / 2.2, 0, 1) - (throttle < 0.2 && speed > 8 ? 2.5 : 0);
             engineLoud = clamp((0.35 + 0.65 * throttle) * (0.4 + 0.6 * clamp((v.rpm || 0) / 7200, 0, 1)) + db / 12, 0, 1);
 
             /* The arc of the race: slow corners and braking are quiet, a fast straight with a boost is big. */
@@ -315,9 +341,9 @@
             heat += (clamp(want, 0, 1) - heat) * (1 - Math.exp(-dt / (want > heat ? 0.45 : 1.3)));
             /* A fast track is not a louder film: the long run of the pace is taken back, the moments stay. */
             pace += (heat - pace) * Math.min(1, dt / 7);
-            const settle = racing ? Math.pow(10, clamp(6 * (heat - pace) - 6.5 * (pace - 0.3), -6, 3) / 20) : 1;
-            const arc = racing ? Math.pow(10, (-8 + 8 * heat) / 20) : 1;
-            const scoreArc = racing ? Math.pow(10, (-7.5 + 8 * heat) / 20) : 1;
+            const settle = racing ? trim * Math.pow(10, clamp(5.2 * (heat - pace) - 6.5 * (pace - 0.3), -6, 1) / 20) : 1;
+            const arc = racing ? Math.pow(10, (-7.5 + 7 * heat) / 20) : 1;
+            const scoreArc = racing ? Math.pow(10, (-7 + 7 * heat) / 20) : 1;
 
             /* moments */
             airTime = v.airborne ? airTime + dt : 0;
@@ -359,6 +385,7 @@
             ui: ui, hit: hit, send: send,
             setBank(next) { bank = next; },
             setBiome: setBiome,
+            setLite: setLite,
             setTrack: setTrack,
             setView(next) { if (next !== view) { view = next; if (view !== 'race') reset(); if (view === 'results') level(chains.world, 0.35, 0.3); } },
             update: update,

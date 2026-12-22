@@ -23,7 +23,7 @@
         'animal.cow': -8.7, 'animal.sheep': -7.4, 'animal.penguin': -5.5, 'animal.llama': -9, 'animal.crab': 0.3,
         'spider.cross': -1.5, 'spider.hit': -1.1, 'spider.leg': 2, 'spider.ambient': 0.8, 'spider.web_shoot': 2.4, 'spider.web_snap': 6.7, 'zombie.hit': -2.8, 'zombie.groan': -2,
         'amb.wind': -17.5, 'amb.sea': -10, 'amb.forest': -14.1, 'amb.machinery': -8.1, 'amb.city': -18, 'amb.snow': -18, 'amb.desert': -16.4,
-        'weapon.oil': -1.9, 'weapon.mine_drop': -1.5, 'weapon.emp_charge': -8.8, 'weapon.emp_pulse': -5.5, 'weapon.rocket_fire': -10.5, 'weapon.rocket_lock': -17.5,
+        'weapon.oil': -1.9, 'weapon.mine_drop': -1.5, 'weapon.emp_charge': -8.8, 'weapon.emp_pulse': -5.5, 'weapon.rocket_fire': -10.5, 'weapon.rocket_lock': -13.5,
         'weapon.mg': -3, 'weapon.shield_on': -4, 'weapon.shield_hit': 1, 'weapon.duck_launch': -0.5, 'weapon.duck_quack': -1.5, 'weapon.rail_charge': -10.8,
         'weapon.rail_fire': -5, 'weapon.flame_loop': -14, 'weapon.frost_throw': 1, 'weapon.frost_burst': 3.5, 'weapon.horn_blast': -5, 'weapon.hole_loop': -15,
         'weapon.disco_on': -4, 'weapon.glove': -1.7, 'weapon.harpoon_fire': 2.5, 'weapon.harpoon_clank': 3, 'weapon.cow_launch': -6.8, 'weapon.cow_land': -6,
@@ -36,12 +36,12 @@
         'horn.vektor': -8, 'horn.kobalt': -10, 'horn.lumen': -7.8, 'horn.tundra': -7.1, 'horn.softeis': -3, 'horn.maehkoenig': -3.9, 'horn.couch': -8.9, 'horn.bertha': -7.9,
         'ufo.beam': -11.5, 'ui.count': -11, 'ui.go': -5.5, 'ui.lap': -6.5, 'ui.bank': -6.5, 'whoosh': -5.4,
         'stinger.final_lap': -3, 'stinger.disco': 0.5, 'fanfare.win': -4, 'fanfare.podium': -3.5, 'fanfare.lose': -7,
-        'sting.near_miss': -7.5, 'sting.style_bank': -7, 'sting.drift_link': -9, 'sting.cloak': -8, 'sting.sector': -7.5,
-        'sting.hit_confirm': -6, 'sting.clean_lap': -6.5, 'sting.hit_streak': -5.5,
+        'sting.near_miss': -7.5, 'sting.style_bank': -5.5, 'sting.drift_link': -4.5, 'sting.cloak': -6, 'sting.sector': -6.5,
+        'sting.hit_confirm': -5, 'sting.clean_lap': -6.5, 'sting.hit_streak': -5.5,
         /* recorded loops and one-shots of the engine and the tyres; the file levels are -24 (crowd), -14 (backfire) and -20 (the rest) active RMS */
         'amb.crowd': -7, 'engine.backfire': -4, 'engine.shift': -1, 'engine.blowoff': -1, 'tyre.roll': -8, 'tyre.gravel': -7, 'tyre.spray': -8, 'air.rush': -9,
         'weather.thunder': -6.5, 'weather.gust': -9.6, 'weather.splash': -9.5, 'weather.shift': -8.5,
-        'pass.post': -2, 'pass.bridge': 0, 'pass.stand': -2, 'kerb.rumble': -7, 'nitro.ignite': -4.5, 'firework.burst': -6, 'confetti.pop': -6.5, 'garage.light': -9, 'photo.shutter': -8
+        'pass.post': -2, 'pass.bridge': -2, 'pass.stand': -2, 'kerb.rumble': -7, 'nitro.ignite': -4.5, 'firework.burst': -3, 'confetti.pop': -6.5, 'garage.light': -9, 'photo.shutter': -6
     };
 
     /* Live recipes. 't' = tone(freq, dur, type, level, sweep, delay); 'n' = noise(level, dur, freq, filter, delay, q). */
