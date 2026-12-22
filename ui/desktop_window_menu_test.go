@@ -297,7 +297,7 @@ func TestCodeStudioWindowMenuEditorZoom(t *testing.T) {
 	codeStudioCSS := readDesktopAssetText(t, filepath.Join("css", "code-studio-editor.css"))
 	mainText := readDesktopAssetText(t, "js/desktop/main.js")
 
-	menuBody := jsFunctionBodyInWindowMenuTest(t, codeStudioText, "function renderWindowMenus()")
+	menuBody := jsFunctionBodyInWindowMenuTest(t, readDesktopAssetText(t, "js/desktop/apps/code-studio/commands.js"), "function studioMenuModel()")
 	for _, want := range []string{
 		`id: 'zoom-in'`,
 		`id: 'zoom-out'`,

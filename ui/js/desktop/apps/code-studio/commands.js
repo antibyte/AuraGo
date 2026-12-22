@@ -1,7 +1,7 @@
-    // The window menus (File, Edit, View, Run) of the desktop title bar or the global menu bar.
+    // The window menus (File, Edit, View, Run): studioMenuModel() builds them for the current window, renderWindowMenus()
+    // hands them to the desktop title bar or the global menu bar.
 
-    function renderWindowMenus() {
-        if (!state || !state.context || typeof state.context.setWindowMenus !== 'function') return;
+    function studioMenuModel() {
         const hasActiveTab = !!activeTab();
         const hasModified = state.openTabs.some(tab => tab.modified);
         const hasOtherTabs = state.openTabs.some(tab => !tab.pinned && tab !== activeTab());
@@ -81,5 +81,10 @@
             }
         ];
         menus.forEach(menu => menu.items.forEach(item => { item.disabled = !!item.disabled || policyDisables(item.id); }));
-        state.context.setWindowMenus(state.windowId, menus);
+        return menus;
+    }
+
+    function renderWindowMenus() {
+        if (!state || !state.context || typeof state.context.setWindowMenus !== 'function') return;
+        state.context.setWindowMenus(state.windowId, studioMenuModel());
     }
