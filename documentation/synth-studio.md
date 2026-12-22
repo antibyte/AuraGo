@@ -786,6 +786,61 @@ fields and unsupported project versions are rejected. Audio recording, audio
 clips, plug-ins and external MIDI output are outside this
 version's scope.
 
+## Surface modules
+
+The window is one frame with replaceable panels. `synth-studio.js` keeps the song logic (project, history, transport, live notes,
+storage) and creates every panel with one shared object, called `app` below.
+
+| Module | Draws | Host |
+| --- | --- | --- |
+| `synth-studio-shell.js` | console, project menu, key popover, MIDI panel, tour, status line, finish, app size | `.ss-header`, `.ss-footer` |
+| `synth-studio-ticker.js` | animation loop, console scope, stereo meter | `.ss-lcd-scope`, `.ss-meter-box` |
+| `synth-studio-workspace.js` | rail, view switching, view hosts, dock grip, empty-song welcome | `[data-modes-slot]`, `[data-work-panel]` |
+| `synth-studio-overview.js`, `-editor.js`, `-dock.js` | Arrange: ruler tools, tracks and clips, song overview, dock | `[data-editor-host]`, `[data-dock]` |
+| `synth-studio-sound.js`, `-designer.js`, `-library.js`, `-keyboard.js` | Sound view, quick sound of the dock, library, piano | `[data-inspector]`, `[data-sound-rail]`, `[data-library]` |
+| `synth-studio-mixer.js` | mixer view, master section, one channel for the dock | `[data-work-panel=mix]`, `[data-master-panel]` |
+| `synth-studio-params.js` | input and reset of every sound, mix and master parameter | delegated on the root |
+| `synth-studio-stage.js`, `-compose.js`, `-strudel.js` | Perform, Compose, Strudel | `[data-perform-panel]`, `[data-work-panel=strudel]` |
+| `synth-studio-rb338-*.js`, `-tracker*.js`, `-sid*.js`, `-speech*.js` | devices, own DOM and own bundles | `[data-rb338-panel]`, `[data-tracker-panel]`, `[data-sid-panel]`, `[data-speech-panel]` |
+| `synth-studio-controls.js`, `-icons.js`, `-curves.js` | dials, icons, curve displays: the component kit | everywhere |
+
+Each song panel is `window.SynthStudio<Name> = { create(app) -> { render(), dispose() } }`. `render()` may be called at any time and
+must keep the state of open menus and running gestures; everything a panel registers uses `app.signal`.
+
+`app` holds:
+
+- Surface: `root`, `find(selector)`, `tr(key, params)`, `esc(text)`, `icon(name, size)`, `signal`, `controls`, `upgrade(scope)` (turns new
+  range inputs into dials), `finish()`, `ticker`, `notice(text)`, `fail(error)`, `confirm(title, text)`, `prompt(title, value)`.
+- Song: `model`, `presets`, `project()`, `track()`, `selection()`, `select(trackId, clipId)`, `selectTrack(trackId)`, `mutate(fn, kind)` (one
+  undo step; `kind` is `'mix'`, `'metadata'` or empty), `toggleTrack(trackId, key)`, `setParameter(project, change)`, `insert(item, trackId, tick)`,
+  `trackMenu(action, trackId)`, `fx` (`add`, `move`, `remove`, `setType`, `applyChain`), `blocked()`, `readonly()`, `liveEditable(param)`, `refresh()`.
+- Transport: `audio`, `playing()`, `cursor()`, `seek(tick)`, `audition(pitch, instrument)`, `previewProject(...)`, `setSnap(ticks)`, `setZoom(value)`.
+- Navigation: `panel(name)`, `currentPanel()`, `openSound(trackId)`, `openLibrary(force)`, `design(patchId)`, `soundRailHost()`, `mixerHost()`.
+- Instruments: `instrument()`, `setInstrument(id)`, `applyInstrument(...)`, `instrumentOptions(track)`, `instLabel(track)`, `trackColor(index)`,
+  `isDrumTrack`, `isAudioTrack`, `isSpeechTrack`, `isDrumInstrumentId`, `libraryCategories()`, `patternName(pattern)`.
+
+**Ticker.** `app.ticker.add(fn, { root }) -> remove` runs `fn({ time, dt })` in the one animation loop of the window, with `root` only while that element
+is shown. The loop stops while the document is hidden, the window is minimised or nothing is registered. Displays never start a loop of their
+own and never read layout inside it. `SynthStudioTicker.level(peak)` maps a linear peak to 0..1 over 48 dB, `SynthStudioTicker.ballistics()`
+gives the shared rise, fall and peak hold.
+
+**Finish.** `.ss-app[data-finish=graphite|walnut|silver]`; `SynthStudioShell.setFinish(value)` changes every open window, stores the choice and fires
+`ss-finish-change` on the root. Drawings read the tokens again on that event. A finish changes tokens and sprites only: a view that names a finish
+in its own CSS is a defect.
+
+**Size.** `data-size` on `.ss-app` follows the app width (`wide` from 1100 px, `mid` from 760, `narrow` from 520, `phone` below), `data-console` the room left
+for the console (`full` from 1396 px, `compact` from 1240, `rows` below). Views use `data-size`, not media queries.
+
+**Dock.** `[data-dock]` holds the tabs `[data-dock-tab=notes|sound|channel]` and their `[data-dock-panel]`. The sound tab is drawn by
+`SynthStudioSound.quick(app, host)`, the channel tab by `SynthStudioMixer.channel(app, host)`, both only while they are on screen.
+
+**Menus.** `SynthStudioShell.menu(button, panel, { signal, kind, onOpen }) -> { open, close, isOpen, place }` handles position, Escape, outside click, arrow keys
+and focus return for a `.ss-menu` that is a child of `.ss-app`. `kind: 'dialog'` leaves the arrow keys to the fields inside.
+
+**Device console.** In the device views the song transport is hidden and the device lays its own transport over the middle of the console: an
+element `.ss-dev-console` inside the device's DOM, positioned against `.ss-app`. No element between the two may have `position`, `transform`,
+`filter`, `contain` or `container-type`. What does not belong to the transport goes into `.ss-dev-bar` (44 px) at the top of the device.
+
 ## Maintenance and validation
 
 The lazily loaded `synth-studio-*` modules separate the validated project/MIDI

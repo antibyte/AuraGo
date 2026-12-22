@@ -90,7 +90,7 @@
             audition: (pitch, instrument) => audition(pitch, instrument),
             previewProject,
             openSound,
-            openLibrary: force => workspace.toggleLibrary(force),
+            openLibrary: force => openLibrary(force),
             insert,
             instrument: () => selectedInstrument,
             setInstrument: instrumentId => { selectedInstrument = instrumentId; library.markRecent(instrumentId); },
@@ -502,6 +502,12 @@
 
         function patternName(pattern) { return tr('pattern_' + pattern.id); }
 
+        // Closing the drawer hands the focus back to its key when the focus was inside.
+        function openLibrary(force) {
+            const inside = find('[data-library]').contains(document.activeElement);
+            workspace.toggleLibrary(force);
+            if (inside && !root.classList.contains('ss-library-open')) find('.ss-header [data-action="library"]').focus();
+        }
         function openSound(trackId) {
             const t = project().tracks.find(x => x.id === trackId);
             if (!t) return;
@@ -790,7 +796,7 @@
             saveAs: () => { flushSpeechText(); return storage.save(true); },
             undo: () => updatedHistory('undo'),
             redo: () => updatedHistory('redo'),
-            library: () => { workspace.toggleLibrary(); if (root.classList.contains('ss-library-open')) library.focus(); },
+            library: () => { openLibrary(); if (root.classList.contains('ss-library-open')) library.focus(); },
             quickStrip: () => dock.toggle('sound'),
             inspector: () => { sound.closeDesigner(); workspace.panel('sound'); refresh(); },
             midi: () => shell.toggleMidi(),
@@ -800,9 +806,11 @@
                 const panel = find('[data-master-panel]');
                 if (!panel) return;
                 if (workspace.currentPanel() === 'mix') { panel.hidden = false; return; }
+                const inside = panel.contains(document.activeElement);
                 panel.hidden = !panel.hidden;
                 const toggle = find('[data-action="master"]');
                 if (toggle) toggle.setAttribute('aria-expanded', String(!panel.hidden));
+                if (inside && panel.hidden) toggle?.focus();
             },
             tour: () => shell.tour('start'),
             tourNext: () => shell.tour('next'),
@@ -852,8 +860,8 @@
             const masterPanel = find('[data-master-panel]');
             if (shell.tourOpen()) shell.tour('skip');
             else if (shell.midiOpen()) shell.toggleMidi(false);
-            else if (!masterPanel.hidden && workspace.currentPanel() !== 'mix') { actions.master(); find('[data-action="master"]').focus(); }
-            else if (root.classList.contains('ss-library-open')) { workspace.toggleLibrary(false); find('.ss-header [data-action="library"]').focus(); }
+            else if (!masterPanel.hidden && workspace.currentPanel() !== 'mix') actions.master();
+            else if (root.classList.contains('ss-library-open')) openLibrary(false);
             else return;
             e.preventDefault();
         }, { signal });

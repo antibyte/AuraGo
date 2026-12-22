@@ -446,6 +446,8 @@
         spectrumSamples = new Uint8Array(analyser.frequencyBinCount);
         mix.master.connect(analyser);
       }
+      // Room for a loud mix: with the default ceiling of -30 dB every bass band would sit at the top.
+      if (analyser) { analyser.minDecibels = -84; analyser.maxDecibels = -4; }
       return context;
     }
 
@@ -1054,7 +1056,25 @@
     function meter(){if(!analyser)return 0;analyser.getFloatTimeDomainData(meterSamples);return meterSamples.reduce((peak,v)=>Math.max(peak,Math.abs(v)),0);}
     // The master spectrum and oscilloscope trace for the workbench analyser.
     // Feedback only: they never influence the audio path.
-    function spectrum(bins = 64){if(!analyser||!spectrumSamples)return null;analyser.getByteFrequencyData(spectrumSamples);const out=new Array(bins).fill(0);const step=spectrumSamples.length/bins;for(let i=0;i<bins;i++){let sum=0;const from=Math.floor(i*step);const to=Math.max(from+1,Math.floor((i+1)*step));for(let j=from;j<to&&j<spectrumSamples.length;j++)sum+=spectrumSamples[j];out[i]=sum/(to-from);}return out;}
+    // spectrum() returns `bins` bands spaced evenly by pitch from 32 Hz to 16 kHz. Bass bands narrower than one
+    // FFT bin interpolate; the tilt of 3 dB per octave above 100 Hz makes balanced music read as an even curve.
+    function spectrum(bins = 64) {
+      if (!analyser || !spectrumSamples) return null;
+      analyser.getByteFrequencyData(spectrumSamples);
+      const last = spectrumSamples.length - 1, perHertz = spectrumSamples.length / ((context?.sampleRate || 48000) / 2);
+      const out = new Array(bins).fill(0);
+      for (let i = 0; i < bins; i++) {
+        const from = 32 * Math.pow(500, i / bins), to = 32 * Math.pow(500, (i + 1) / bins);
+        const a = Math.min(last, from * perHertz), b = Math.min(last, to * perHertz);
+        let value = 0;
+        if (b - a < 1) {
+          const at = (a + b) / 2, low = Math.floor(at);
+          value = spectrumSamples[low] + (spectrumSamples[Math.min(last, low + 1)] - spectrumSamples[low]) * (at - low);
+        } else for (let j = Math.floor(a); j <= Math.min(last, Math.ceil(b)); j++) value = Math.max(value, spectrumSamples[j]);
+        out[i] = value > 0 ? Math.min(255, value + Math.max(0, Math.log2(from / 100)) * 9.6) : 0;
+      }
+      return out;
+    }
     function waveform(samples = 160){
       if(!analyser||!meterSamples)return null;
       analyser.getFloatTimeDomainData(meterSamples);

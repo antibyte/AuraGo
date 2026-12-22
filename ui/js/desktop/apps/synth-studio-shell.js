@@ -7,7 +7,7 @@
     // App width -> data-size. The first entry whose minimum is reached wins.
     const SIZES = [['wide', 1100], ['mid', 760], ['narrow', 520], ['phone', 0]];
     // App width -> data-console: one row with everything, one row without the extras, or two rows.
-    const CONSOLES = [['full', 1420], ['compact', 1240], ['rows', 0]];
+    const CONSOLES = [['full', 1396], ['compact', 1240], ['rows', 0]];
     const ROOTS = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
     const SCALES = ['major', 'minor', 'dorian', 'phrygian', 'lydian', 'mixolydian', 'harmonic_minor', 'pentatonic_minor', 'hirajoshi'];
     const TOUR_STEPS = [{ panel: 'notes', key: 'tour_arrange' }, { panel: 'sound', key: 'tour_sound' }, { panel: 'performance', key: 'tour_performance' }, { key: 'tour_record' }, { key: 'tour_export' }];

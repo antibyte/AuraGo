@@ -6,11 +6,11 @@
 
 /* ================================================================== app and walnut cheeks */
 .ss-app [data-truncate]:not(select) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ss-app { padding-inline: var(--ss-cheek); --ss-status-h: 24px; }
+.ss-app { padding-inline: var(--ss-cheek); --ss-status-h: 24px; --ss-console-pad: 22px; }
 .ss-app:not([data-size=wide]) { --ss-cheek: 0px; }
 .ss-app[data-finish=walnut][data-size=wide]::before, .ss-app[data-finish=walnut][data-size=wide]::after {
     content: ''; position: absolute; top: 0; bottom: 0; z-index: 30; width: var(--ss-cheek); pointer-events: none;
-    background: var(--ss-spr-cheek) 0 0 / var(--ss-cheek) auto repeat-y;
+    background: var(--ss-spr-screw) 1px 28px / 80px 16px no-repeat, var(--ss-spr-screw) -31px calc(100% - 28px) / 80px 16px no-repeat, var(--ss-spr-cheek) 0 0 / 100% 100% no-repeat;
 }
 .ss-app[data-finish=walnut][data-size=wide]::before { left: 0; box-shadow: 1px 0 0 rgba(0, 0, 0, .55), 4px 0 10px rgba(0, 0, 0, .4); }
 .ss-app[data-finish=walnut][data-size=wide]::after { right: 0; transform: scaleX(-1); box-shadow: -1px 0 0 rgba(0, 0, 0, .55), -4px 0 10px rgba(0, 0, 0, .4); }
@@ -33,8 +33,11 @@
 .ss-app .ss-screw { position: absolute; top: 28px; width: 16px; height: 16px; background: var(--ss-spr-screw) 0 0 / 80px 16px no-repeat; pointer-events: none; }
 .ss-app .ss-screw.is-left { left: 3px; }
 .ss-app .ss-screw.is-right { right: 3px; background-position: -32px 0; }
+/* The wooden cheeks carry their own screws and the console starts right beside them: same content as without wood. */
+.ss-app[data-finish=walnut][data-size=wide] { --ss-console-pad: 8px; --ss-console-l: 290px; --ss-console-r: 306px; }
+.ss-app[data-finish=walnut][data-size=wide] .ss-screw { display: none; }
 
-.ss-app .ss-con-left { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 10px; min-width: 0; padding-left: 22px; }
+.ss-app .ss-con-left { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 10px; min-width: 0; padding-left: var(--ss-console-pad); }
 .ss-app .ss-brand { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; }
 .ss-app .ss-brand-mark { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 9px; background: var(--ss-glass); }
 .ss-app .ss-brand-mark > svg { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ss-lcd) 60%, transparent)); }
@@ -55,7 +58,7 @@
 
 /* The middle belongs to the song views; device modes hide it and put their own transport there. */
 .ss-app .ss-transport { display: contents; }
-.ss-app .ss-transport-buttons { grid-column: 2; grid-row: 1; display: flex; gap: 8px; align-items: center; margin: 0 12px 0 14px; }
+.ss-app .ss-transport-buttons { grid-column: 2; grid-row: 1; display: flex; gap: 8px; align-items: center; margin: 0 10px; }
 .ss-app .ss-transport-buttons .ss-key { width: 42px; height: 40px; padding: 0; }
 .ss-app .ss-transport-buttons .ss-play { width: 62px; }
 .ss-app .ss-record.is-recording > svg { animation: ss-record-pulse 1s ease-in-out infinite alternate; }
@@ -65,14 +68,14 @@
 .ss-app .ss-display { grid-column: 3; grid-row: 1; display: flex; align-items: stretch; min-width: 0; height: 56px; border-radius: 8px; }
 .ss-app .ss-lcd-cell {
     position: relative; z-index: 1; display: flex; flex: none; flex-direction: column; justify-content: center; align-items: flex-start;
-    padding: 0 10px; border-right: 1px solid var(--ss-grid);
+    padding: 0 9px; border-right: 1px solid var(--ss-grid);
 }
 .ss-app .ss-lcd-cap { font: 600 10.5px/12px var(--ss-eng-font); letter-spacing: .09em; text-transform: uppercase; white-space: nowrap; color: var(--ss-lcd-dim); }
 .ss-app .ss-lcd-cell :where(.ss-position, .ss-time-signature, .ss-key-value, input[type=number]) {
     font: 500 16px/24px var(--ss-mono-font); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ss-lcd);
     text-shadow: 0 0 8px color-mix(in srgb, var(--ss-lcd) 40%, transparent);
 }
-.ss-app .ss-lcd-position { width: 140px; }
+.ss-app .ss-lcd-position { width: 131px; padding-left: 11px; }
 .ss-app .ss-lcd-cell .ss-position { display: block; height: 30px; font-size: 27px; line-height: 30px; letter-spacing: -.02em; }
 .ss-app .ss-lcd-cell .ss-position small { color: var(--ss-lcd-dim); font-size: inherit; }
 .ss-app .ss-lcd-cell .ss-position.is-count { font-size: 13px; letter-spacing: 0; }
@@ -82,15 +85,19 @@
 .ss-app .ss-lcd-cell input[type=number]::-webkit-inner-spin-button, .ss-app .ss-lcd-cell input[type=number]::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .ss-app .ss-lcd-cell input[type=number]:hover:not(:disabled), .ss-app .ss-lcd-cell .ss-key-value:hover:not(:disabled) { background: color-mix(in srgb, var(--ss-lcd) 12%, transparent); }
 .ss-app .ss-lcd-cell :is(input[type=number], .ss-key-value):disabled { opacity: .55; }
-.ss-app .ss-lcd-tempo input { width: 5ch; }
-.ss-app .ss-lcd-signature { min-width: 52px; }
+.ss-app .ss-lcd-tempo { min-width: 54px; }
+.ss-app .ss-lcd-tempo input { width: 3.4ch; }
+.ss-app .ss-lcd-signature { min-width: 48px; }
 .ss-app .ss-lcd-cell .ss-key-value {
-    display: block; width: 9ch; overflow: hidden; text-overflow: ellipsis; min-height: 24px; height: 24px; padding: 0 4px; margin: 0 -4px; border: 0; border-radius: 4px; background: transparent; text-align: left;
+    display: block; width: 83px; box-sizing: content-box; letter-spacing: -.035em; overflow: hidden; text-overflow: ellipsis; min-height: 24px; height: 24px; padding: 0 4px; margin: 0 -4px; border: 0; border-radius: 4px; background: transparent; text-align: left;
 }
-.ss-app .ss-loop-range { display: flex; align-items: center; gap: 2px; }
-.ss-app .ss-lcd-cell .ss-loop-range input { width: 4ch; text-align: center; }
+/* The pair reads as one value ("1 – 33"): the fields are as wide as their digits, the cell keeps the room for 999. */
+.ss-app .ss-lcd-loop { width: 94px; }
+.ss-app .ss-loop-range { display: flex; align-items: center; margin-left: -4px; }
+.ss-app .ss-lcd-cell .ss-loop-range input { width: calc(3ch + 8px); min-width: calc(1ch + 8px); max-width: calc(3ch + 8px); padding: 0 4px; text-align: center; field-sizing: content; }
+@supports (field-sizing: content) { .ss-app .ss-lcd-cell .ss-loop-range input { width: auto; } }
 .ss-app .ss-loop-range i { font: 400 14px/24px var(--ss-mono-font); font-style: normal; color: var(--ss-lcd-dim); }
-.ss-app .ss-lcd-toggles { flex-direction: row; align-items: center; gap: 4px; padding: 0 8px; }
+.ss-app .ss-lcd-toggles { flex-direction: row; align-items: center; gap: 4px; padding: 0 6px; }
 .ss-app .ss-lcd-toggle {
     position: relative; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 5px; color: var(--ss-lcd-dim);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ss-lcd) 18%, transparent); cursor: pointer;
@@ -107,7 +114,7 @@
 .ss-app .ss-lcd-scope canvas { position: absolute; left: 8px; top: 8px; width: calc(100% - 16px); height: calc(100% - 16px); cursor: pointer; }
 
 /* ------------------------------------------------------------------ output */
-.ss-app .ss-con-right { grid-column: 4; grid-row: 1; display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; padding-right: 22px; }
+.ss-app .ss-con-right { grid-column: 4; grid-row: 1; display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; padding-right: var(--ss-console-pad); }
 .ss-app .ss-con-meter { position: relative; flex: none; }
 .ss-app .ss-meter-box { display: flex; flex-direction: column; justify-content: center; gap: 6px; width: 96px; height: 40px; min-height: 0; padding: 0 8px; border: 0; border-radius: 6px; cursor: pointer; }
 .ss-app .ss-meter-box:hover:not(:disabled) { background: var(--ss-glass); filter: brightness(1.2); }
@@ -118,10 +125,10 @@
 .ss-app .ss-clip .ss-output-meter > :not([data-clip-light]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ss-app .ss-clip [data-clip-light] { position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; overflow: hidden; border-radius: 50%; font-size: 0; background: var(--ss-red); box-shadow: 0 0 8px var(--ss-red); opacity: 0; }
 .ss-app .ss-clip .is-clipping [data-clip-light] { opacity: 1; }
-.ss-app .ss-con-master { display: flex; flex: none; align-items: center; gap: 8px; margin-right: 4px; }
-.ss-app .ss-con-master output { display: flex; flex-direction: column; align-items: flex-end; width: 46px; }
+.ss-app .ss-con-master { display: flex; flex: none; align-items: center; gap: 6px; margin-right: 4px; }
+.ss-app .ss-con-master output { display: flex; flex-direction: column; align-items: flex-end; width: 40px; }
 .ss-app .ss-con-master output b { font: 500 13px/15px var(--ss-mono-font); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ss-ink); }
-.ss-app .ss-con-master output small { font: 600 10.5px/12px var(--ss-eng-font); letter-spacing: .08em; text-transform: uppercase; color: var(--ss-ink-soft); }
+.ss-app .ss-con-master output small { font: 600 10.5px/12px var(--ss-eng-font); letter-spacing: .04em; color: var(--ss-ink-soft); }
 .ss-app .ss-midi-led { position: absolute; top: 4px; right: 4px; width: 5px; height: 5px; box-shadow: none; }
 .ss-app .ss-midi-led.is-on { background: var(--ss-accent); box-shadow: 0 0 6px var(--ss-accent); }
 
@@ -283,7 +290,8 @@
 
 /* ================================================================== status line */
 .ss-app .ss-footer { position: relative; z-index: 5; display: flex; flex: 0 0 var(--ss-status-h); align-items: center; gap: 16px; min-width: 0; padding: 0 14px; font-size: 11px; white-space: nowrap; color: var(--ss-ink-soft); background: var(--ss-sheen), var(--ss-plate); box-shadow: inset 0 1px 0 var(--ss-plate-hi); }
-.ss-app .ss-status-state { display: flex; flex: 0 1 auto; align-items: center; gap: 7px; min-width: 0; max-width: 34%; }
+/* A fixed width: the track switcher and the hints do not move when the save state changes its wording. */
+.ss-app .ss-status-state { display: flex; flex: 0 1 190px; align-items: center; gap: 7px; min-width: 0; }
 .ss-app .ss-status-state > span { overflow: hidden; text-overflow: ellipsis; }
 .ss-app .ss-status-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ss-ink-faint); }
 .ss-app .ss-footer[data-state=saved] .ss-status-dot { background: var(--ss-accent); box-shadow: 0 0 6px var(--ss-accent); }
@@ -308,9 +316,14 @@
 .ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-modes > .ss-rail-group ~ .ss-rail-group { display: block; position: static; width: 32px; height: 2px; margin: 4px 0; overflow: visible; clip-path: none; color: transparent; font-size: 0; background: var(--ss-plate-lo); box-shadow: 0 1px 0 var(--ss-plate-hi); }
 .ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-modes > .ss-rail-group ~ .ss-rail-group::before { display: none; }
 
-/* data-console (app width): full >= 1420, compact >= 1240 (no dB read-out, narrow meter), rows below (two rows). */
+/* data-console (app width): full >= 1396, compact >= 1240 (no dB read-out, narrow meter), rows below (two rows). */
 .ss-app[data-console=compact] { --ss-console-l: 276px; --ss-console-r: 254px; }
+.ss-app[data-finish=walnut][data-size=wide][data-console=compact] { --ss-console-l: 262px; --ss-console-r: 240px; }
+.ss-app[data-finish=walnut][data-size=wide][data-console=rows] { --ss-console-l: 302px; --ss-console-r: 306px; }
 .ss-app[data-console=compact] :is(.ss-brand-mark, .ss-con-master output) { display: none; }
+.ss-app[data-console=compact] .ss-transport-buttons { margin: 0 8px; }
+.ss-app[data-console=compact] .ss-transport-buttons .ss-key { width: 38px; }
+.ss-app[data-console=compact] .ss-transport-buttons .ss-play { width: 58px; }
 .ss-app[data-console=compact] .ss-meter-box { width: 72px; }
 .ss-app[data-console=compact] .ss-meter-box .ss-meter[data-dir=h] { width: 56px; }
 .ss-app[data-console=compact] .ss-lcd-cell { padding: 0 7px; }
@@ -318,7 +331,7 @@
 .ss-app[data-console=compact] .ss-lcd-cell .ss-position { font-size: 25px; }
 .ss-app[data-console=compact] .ss-lcd-toggles { padding: 0 4px; }
 .ss-app[data-console=compact] .ss-lcd-toggle { width: 28px; }
-.ss-app[data-console=rows] { --ss-console-h: 132px; --ss-console-l: 316px; --ss-console-r: 330px; }
+.ss-app[data-console=rows] { --ss-console-h: 132px; --ss-console-l: 316px; --ss-console-r: 320px; }
 .ss-app[data-console=rows] .ss-header { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: 64px 60px; padding-block: 3px; }
 .ss-app[data-console=rows] .ss-con-left { grid-column: 1; }
 .ss-app[data-console=rows] .ss-brand { flex: 0 1 220px; }
@@ -337,12 +350,10 @@
 .ss-app:is([data-size=narrow], [data-size=phone]) .ss-con-left { grid-column: 1 / -1; grid-row: 1; padding: 0; }
 .ss-app:is([data-size=narrow], [data-size=phone]) .ss-transport-buttons { grid-column: 1; grid-row: 2; justify-self: start; margin: 0; }
 .ss-app:is([data-size=narrow], [data-size=phone]) .ss-con-right { grid-column: 2; grid-row: 2; padding: 0; }
-.ss-app:is([data-size=narrow], [data-size=phone]) .ss-display { grid-column: 1 / -1; grid-row: 3; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-display { grid-column: 1 / -1; grid-row: 3; margin: 0; }
 .ss-app:is([data-size=narrow], [data-size=phone]) .ss-con-master { display: none; }
 .ss-app:is([data-size=narrow], [data-size=phone]) .ss-meter-box { width: 56px; padding: 0 6px; }
 .ss-app:is([data-size=narrow], [data-size=phone]) .ss-meter-box .ss-meter[data-dir=h] { width: 44px; }
-.ss-app:is([data-size=narrow], [data-size=phone]) .ss-lcd-scope { display: none; }
-.ss-app:is([data-size=narrow], [data-size=phone]) .ss-lcd-toggles { flex: 1; justify-content: flex-end; border-right: 0; }
 .ss-app:is([data-size=narrow], [data-size=phone]) .ss-lcd-signature { display: none; }
 .ss-app[data-size=phone] { --ss-console-h: 224px; }
 .ss-app[data-size=phone] .ss-header { grid-template-rows: 56px 48px 108px; }
@@ -350,15 +361,18 @@
 .ss-app[data-size=phone] .ss-transport-buttons { gap: 6px; }
 .ss-app[data-size=phone] .ss-transport-buttons .ss-key { width: 40px; }
 .ss-app[data-size=phone] .ss-transport-buttons .ss-play { width: 48px; }
-.ss-app[data-size=phone] .ss-display { flex-wrap: wrap; height: 104px; }
+/* Two lines in the glass: position, tempo, key; loop, switches, scope. */
+.ss-app[data-size=phone] .ss-display { display: grid; grid-template: 52px 52px / 148px 78px minmax(0, 1fr); height: 104px; }
+.ss-app[data-size=phone] .ss-display > :is(.ss-lcd-position, .ss-lcd-tempo, .ss-lcd-key) { border-bottom: 1px solid var(--ss-grid); }
+.ss-app[data-size=phone] .ss-lcd-key { border-right: 0; }
 .ss-app[data-size=phone] .ss-lcd-cell { height: 52px; }
-.ss-app[data-size=phone] .ss-lcd-position { width: 148px; }
-.ss-app[data-size=phone] .ss-lcd-cell:not(.ss-lcd-toggles) { flex-grow: 1; }
+.ss-app[data-size=phone] .ss-lcd-cell { width: auto; }
+.ss-app[data-size=phone] .ss-lcd-loop { padding-left: 11px; }
 
 .ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-footer-count { display: none; }
 .ss-app:is([data-size=narrow], [data-size=phone]) .ss-footer { gap: 10px; padding: 0 8px; }
 .ss-app:is([data-size=narrow], [data-size=phone]) .ss-footer-hint { visibility: hidden; }
-.ss-app:is([data-size=narrow], [data-size=phone]) .ss-status-state { max-width: none; flex: 0 1 auto; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-status-state { flex: 1 1 0; }
 .ss-app[data-size=phone] .ss-active-track select.ss-field { width: 128px; }
 .ss-app[data-size=phone] .ss-dock-title { display: none; }
 .ss-app[data-size=phone] .ss-dock-head { gap: 8px; padding: 0 8px; }
