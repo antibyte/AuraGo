@@ -166,7 +166,7 @@
             '<div class="ss-con-meter">' +
             '<button type="button" class="ss-meter-box ss-glass" data-action="master" aria-expanded="false" aria-controls="ss-master-panel"' + label('fx_master') + '>' +
             '<span class="ss-meter" data-dir="h" data-channel="left"></span><span class="ss-meter" data-dir="h" data-channel="right"></span></button>' +
-            '<div class="ss-clip" data-transport-meters></div></div>' +
+            '<div class="ss-cliplamp" data-transport-meters></div></div>' +
             '<label class="ss-con-master"><input type="range" data-console-master="volume" data-ss-kind="knob" data-ss-size="m" min="0" max="1.5" step="0.01" value="1"' + label('master_level') + '><output></output></label>' +
             key('library', 'library', icon('library'), ' aria-expanded="false"') +
             key('midi', 'midi_title', icon('midi') + '<i class="ss-led ss-midi-led" data-midi-led aria-hidden="true"></i>', ' aria-expanded="false" aria-controls="ss-midi-panel"', 'ss-key is-icon ss-midi-toggle') +
