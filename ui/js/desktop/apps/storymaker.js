@@ -12,6 +12,7 @@
     const PREVIEW_DELAY_MS = 250;
     const THUMB_WIDTH = 192;
     const LIVE_CLEAR_MS = 5000;
+    const issues = S.createIssues({ select, setTab });
 
     function createInstance(host, windowId, ctx) {
         const c = ctx || {};
@@ -299,7 +300,7 @@
             saveStoryText: text => saveStoryText(inst, text),
             saveCodeScene: (sceneId, text, etag) => saveCodeScene(inst, sceneId, text, etag),
             editStory: (fn, options) => editStory(inst, fn, options),
-            showIssues: () => toggleIssues(inst, true),
+            showIssues: () => issues.toggle(inst, true),
             showPanel: name => showPanel(inst, name),
             reloadPlayer: () => reloadPlayer(inst),
             reloadProject: () => reloadProject(inst)
@@ -340,7 +341,7 @@
         // One helper for both tab rows: hook, label, extra class, the tab that starts selected, and the rows (name, key, glyph, panel).
         const tablist = (hook, label, className, current, rows, onSelect) => S.createTabs(inst.domId, { hook, label, className, current, tabs: rows.map(([name, key, glyph, panel]) => ({ name, label: t(key), glyph, panel })) }, onSelect);
         const tabs = tablist('tab', t('storymaker.title'), '', inst.tab, [['stage', 'storymaker.tab_stage', 'film', stageWrap], ['code', 'storymaker.tab_code', 'code', code.el]], name => setTab(inst, name));
-        const issuesButton = el('button', { type: 'button', class: 'stm-btn stm-btn-quiet stm-issues-btn', dataset: { stm: 'issues-toggle' }, ariaExpanded: 'false', onClick: () => toggleIssues(inst) }, icon('alert'), el('span', { class: 'stm-issues-count', dataset: { stm: 'issues-count' } }));
+        const issuesButton = el('button', { type: 'button', class: 'stm-btn stm-btn-quiet stm-issues-btn', dataset: { stm: 'issues-toggle' }, ariaExpanded: 'false', onClick: () => issues.toggle(inst) }, icon('alert'), el('span', { class: 'stm-issues-count', dataset: { stm: 'issues-count' } }));
         const bar = el('header', { class: 'stm-bar' }, backButton, el('div', { class: 'stm-title-group' }, title, format), saveLabel, el('div', { class: 'stm-history' }, undoButton, redoButton),
             tabs.el, el('span', { class: 'stm-spacer' }, ''), issuesButton, exporter.el);
 
@@ -378,15 +379,15 @@
         if (catalogIndex) { inst.catalog = catalogIndex; }
         inst.assets.loadCatalog().then(() => { inst.catalog = inst.assets.index(); bus.emit('catalog'); bus.emit('story'); }, err => { if (!inst.disposed) notify(inst, S.errors.describe(t, err), 'error'); });
 
-        bus.on('issues', () => paintIssues(inst));
-        bus.on('report', () => paintIssues(inst));
+        bus.on('issues', () => issues.paint(inst));
+        bus.on('report', () => issues.paint(inst));
         bus.on('status', () => { paintBanners(inst); });
         bus.on('readonly', () => { paintBanners(inst); paintSave(inst); });
         bus.on('story', () => { paintSave(inst); });
         bus.on('conflict', () => { inst.conflict = true; paintBanners(inst); paintSave(inst); });
         paintBanners(inst);
         paintSave(inst);
-        paintIssues(inst);
+        issues.paint(inst);
     }
 
     // ---- player ---------------------------------------------------------------------------------------------------------------
@@ -665,74 +666,6 @@
     function showPanel(inst, name) {
         if (inst.tab === 'code') setTab(inst, 'stage');
         setSideTab(inst, name);
-    }
-
-    function allIssues(inst) {
-        const report = inst.report || {};
-        return S.model.visibleIssues(S.model.mergeIssues(inst.issues, report.issues, report.unverified, codeRuntimeIssues(inst)));
-    }
-
-    // Errors of code scenes found at run time (the bundle exists but its frame or build failed) join the list.
-    function codeRuntimeIssues(inst) {
-        return inst.playerErrors.filter(error => error.scene_id && (error.code === 'code_error' || error.code === 'deadline')).map(error => ({
-            severity: 'error', code: error.code, path: '', scene_id: error.scene_id, message: error.message + (error.line ? ' (' + error.line + (error.column ? ':' + error.column : '') + ')' : '')
-        }));
-    }
-
-    function toggleIssues(inst, force) {
-        const panel = inst.parts.issuesPanel;
-        const open = typeof force === 'boolean' ? force : panel.hidden;
-        if (open && inst.tab === 'code') { setTab(inst, 'stage'); }
-        panel.hidden = !open;
-        inst.parts.issuesButton.setAttribute('aria-expanded', String(open));
-        if (open) paintIssues(inst);
-    }
-
-    function focusIssue(inst, issue) {
-        const index = S.model.sceneIndexOfIssue(issue, inst.story);
-        if (index >= 0) select(inst, index, { seek: true });
-    }
-
-    function paintIssues(inst) {
-        if (inst.disposed || !inst.parts.issuesPanel) return;
-        const { el, icon } = S;
-        const t = inst.t;
-        const list = allIssues(inst);
-        const counts = S.model.issueCounts(list);
-        const button = inst.parts.issuesButton;
-        // The badge counts what needs a look (errors and warnings); the notes of severity minor are in the list only.
-        const total = counts.error + counts.warning;
-        button.querySelector('[data-stm="issues-count"]').textContent = String(total);
-        button.dataset.tone = counts.error ? 'bad' : counts.warning ? 'warn' : 'ok';
-        button.setAttribute('aria-label', t('storymaker.issues.count', { count: total }));
-        const panel = inst.parts.issuesPanel;
-        if (panel.hidden) return;
-        S.clear(panel);
-        panel.appendChild(el('div', { class: 'stm-issues-head' }, el('h3', { text: t('storymaker.issues.title') }),
-            el('button', { type: 'button', class: 'stm-btn stm-btn-quiet stm-btn-icon', ariaLabel: t('storymaker.close'), title: t('storymaker.close'), onClick: () => toggleIssues(inst, false) }, icon('close'))));
-        if (!list.length) { panel.appendChild(el('p', { class: 'stm-muted', text: t('storymaker.issues.none') })); return; }
-        const rows = el('ul', { class: 'stm-issue-list' });
-        list.slice(0, 200).forEach(issue => {
-            const index = S.model.sceneIndexOfIssue(issue, inst.story);
-            rows.appendChild(el('li', { class: 'stm-issue', dataset: { severity: issue.severity, code: issue.code } },
-                el('button', { type: 'button', class: 'stm-issue-go', onClick: () => focusIssue(inst, issue) },
-                    icon(issue.severity === 'error' ? 'alert' : 'info'),
-                    el('span', { class: 'stm-issue-body' },
-                        el('strong', { text: S.errors.issueTitle(t, issue.code) }),
-                        index >= 0 ? el('span', { class: 'stm-badge', text: t('storymaker.strip.scene_n', { n: index + 1 }) }) : null,
-                        el('span', { class: 'stm-issue-text', text: issue.message }),
-                        issue.fix ? el('span', { class: 'stm-issue-fix', text: issue.fix }) : null)),
-                issue.path ? el('button', { type: 'button', class: 'stm-btn stm-btn-quiet', dataset: { stm: 'issue-code' }, title: t('storymaker.issues.show_in_code'), onClick: () => showIssueInCode(inst, issue) }, icon('code')) : null));
-        });
-        panel.appendChild(rows);
-    }
-
-    async function showIssueInCode(inst, issue) {
-        inst.parts.issuesPanel.hidden = true;
-        inst.codeFile = 'story';
-        await setTab(inst, 'code');
-        await inst.parts.code.show('story');
-        return inst.parts.code.gotoPath(issue);
     }
 
     function paintBanners(inst) {

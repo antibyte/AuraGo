@@ -887,8 +887,9 @@ the rays. A manual Ultra always traces.
 - `ray-scene.js` reads the boxes of the Three scene on the CPU. It keeps a
   half-metre grid of 256 x 72 x 172 cells from `layout.origin`, a far tree for
   boxes outside that grid, up to 4096 moving parts, of which the last 256 are kept
-  for what the player holds, and up to 128 lamps. It also uploads the light tiles,
-  which say which lamps reach a place.
+  for what the player holds.
+- `ray-lamps.js` gathers up to 128 lamps for `ray-scene.js` and uploads them with
+  the light tiles, which say which lamps reach a place.
 - `gpu-trace.js` owns the layout constants, the WGSL traversal (`nearest`,
   `blocked`, `blockedAll`, `nearestHand`), lamp sampling (`sampleLamp`,
   `rayLampMask`), the radiance cache and the blue-noise texture.
@@ -971,10 +972,10 @@ To add a glowing object:
   Keep it opaque.
 - A small solid glowing box lights the room by itself near the eye. Its faces must
   total at least 0.15 m², its sides must be 0.05 to 1.3 m, and its brightness must
-  be enough (`ray-scene.js`). Only fittings within 40 m of the eye become
+  be enough (`ray-lamps.js`). Only fittings within 40 m of the eye become
   lights (`FITTING_REACH`).
 - For a light of its own, add a visible `PointLight`. Its radius is 0.3 m, or 0.05 m
-  when its reach is under 4 m. `userData.blast` gives 0.9 m (`ray-scene.js`).
+  when its reach is under 4 m. `userData.blast` gives 0.9 m (`ray-lamps.js`).
   A 0.3 m source needs a real housing box, because the mirror shows that
   box instead of a sphere.
 

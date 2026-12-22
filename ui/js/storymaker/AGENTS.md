@@ -27,7 +27,7 @@ catalog index are `../../../internal/storymaker/AGENTS.md`, the generated catalo
   (`TestStorymakerSourcesAreSafeAndSmall` and `scripts/storymaker-tests/10-static-guards.mjs`). Story text is drawn on a canvas.
 - Determinism: time is the frame number; no `Date`, `Math.random` or wall-clock reads in a render path (`determinism.js` shadows them
   in the code-scene realm); the same story twice renders the same frames. Do not pin pixel hashes of one version in tests.
-- Deadlines: scene build 2 s, app code frame 250 ms (the first three frames after a load 4 s; exports use the boot frame deadline), trusted v2 raster painting 4 s, compile 10 s, assets 20 s. A worker that
+- Deadlines: start of a worker 5 s (before any scene code runs), scene build 2 s, app code frame 250 ms (the first three frames after a load 4 s; exports use the boot frame deadline), trusted v2 raster painting 4 s, compile 10 s, assets 20 s. A worker that
   overruns is terminated and reported (`deadline`); a code-scene frame error kills only that scene's worker and shows a placeholder.
 - The app protocol (contract section 8) accepts only messages from `window.parent`, in a fixed schema with caps, and posts to the
   origin of `data-sm-base`. `load` resets everything; the first `time` message after a compile is the "ready to play" signal.

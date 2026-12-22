@@ -56,13 +56,40 @@ window.mountLocalASR = async function (root) {
     const auto = ['auto', tr('auto')];
     field(hardware, 'backend', tr('engine'), [auto, ['cpu', 'CPU'], ['vulkan', 'Vulkan'], ['metal', 'Metal']]);
     field(hardware, 'device', tr('device'), [auto]);
+    // A switch without data-path: it belongs to the lifecycle request, not to the configuration draft.
+    const isSwitch = input => input.classList.contains('toggle');
     const toggle = (parent, key) => {
-        const label = el('label', 'field-group');
-        const input = el('input');
-        input.type = 'checkbox';
+        const group = el('div', 'field-group');
+        const label = el('div', 'field-label', tr(key));
+        label.id = 'nano-asr-' + key + '-label';
+        const wrap = el('div', 'toggle-wrap');
+        const input = el('div', 'toggle');
+        const state = el('span', 'toggle-label');
         input.dataset.nano = key;
-        label.append(input, ' ' + tr(key));
-        parent.append(label);
+        input.setAttribute('aria-labelledby', label.id);
+        Object.defineProperties(input, {
+            checked: {
+                get: () => input.classList.contains('on'),
+                set: value => {
+                    input.classList.toggle('on', !!value);
+                    state.textContent = t(value ? 'config.toggle.active' : 'config.toggle.inactive');
+                    syncToggleA11y(input);
+                }
+            },
+            disabled: {
+                get: () => input.classList.contains('cfg-toggle-disabled'),
+                set: value => { input.classList.toggle('cfg-toggle-disabled', !!value); input.removeAttribute('aria-disabled'); syncToggleA11y(input); }
+            }
+        });
+        input.checked = false;
+        input.addEventListener('click', () => {
+            if (input.disabled) return;
+            input.checked = !input.checked;
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        wrap.append(input, state);
+        group.append(label, wrap);
+        parent.append(group);
         fields[key] = input;
     };
     toggle(controls, 'cpu_fallback');
@@ -87,7 +114,7 @@ window.mountLocalASR = async function (root) {
         const result = {};
         for (const [name, input] of Object.entries(fields)) {
             if (name === 'mode') continue;
-            result[name] = input.type === 'checkbox' ? input.checked : input.type === 'number' ? input.valueAsNumber : input.value;
+            result[name] = isSwitch(input) ? input.checked : input.type === 'number' ? input.valueAsNumber : input.value;
         }
         return result;
     }
@@ -106,7 +133,7 @@ window.mountLocalASR = async function (root) {
                 Object.entries(data.settings).forEach(([name, value]) => {
                     const input = fields[name];
                     if (!input) return;
-                    if (input.type === 'checkbox') input.checked = value;
+                    if (isSwitch(input)) input.checked = value;
                     else input.value = value;
                 });
             }
@@ -179,7 +206,7 @@ window.mountLocalASR = async function (root) {
         if (action === 'remove' && !await showConfirm(tr('confirm_remove'))) return;
         if (['install', 'repair'].includes(action)) {
             for (const input of Object.values(fields)) {
-                if (!input.checkValidity()) { advanced.open = true; input.reportValidity(); return; }
+                if (!isSwitch(input) && !input.checkValidity()) { advanced.open = true; input.reportValidity(); return; }
             }
             if (window.AuraConfigState?.dirtyPaths().some(path => path.startsWith('whisper.'))) {
                 status.textContent = tr('save_first');

@@ -34375,8 +34375,18 @@ if (appId === 'pixel') {
     }
 
     function updateClock() {
-        const value = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        document.querySelectorAll('.vd-clock').forEach(clock => { clock.textContent = value; });
+        // "AM" or "PM" is a part of its own (with the space next to it): a phone taskbar has no room for it.
+        const parts = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' }).formatToParts(new Date());
+        const isPeriod = (part, i) => part.type === 'dayPeriod' || (!part.value.trim() && [parts[i - 1], parts[i + 1]].some(near => near && near.type === 'dayPeriod'));
+        document.querySelectorAll('.vd-clock').forEach(clock => {
+            const time = document.createElement('span');
+            parts.forEach((part, i) => {
+                const piece = time.appendChild(document.createElement('span'));
+                if (isPeriod(part, i)) piece.className = 'vd-clock-period';
+                piece.textContent = part.value;
+            });
+            clock.replaceChildren(time);
+        });
     }
 
     function initDesktopFileHistory() {

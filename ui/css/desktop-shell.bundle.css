@@ -3015,10 +3015,10 @@
 
 /* Phone width: the tray (fullscreen, widgets, show desktop, status dot, bell, quick settings, clock, speech,
    agent) is wider than the bar and pushed the agent button out of it. Drop the two least useful items and
-   tighten the gaps so every remaining control stays inside the bar. */
+   the AM or PM of a 12-hour clock, and tighten the gaps so every remaining control stays inside the bar. */
 @media (max-width: 520px) {
     .vd-taskbar-system { gap: 4px; }
-    .vd-taskbar-system :is(.vd-fullscreen-button, .vd-status-dot) { display: none; }
+    .vd-taskbar-system :is(.vd-fullscreen-button, .vd-status-dot, .vd-clock-period) { display: none; }
 }
 
 /* Compact touch taskbar; Fruity keeps its separate dock layout. */

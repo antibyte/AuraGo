@@ -28,6 +28,7 @@ indexing
 kaggle
 llm_guardian
 llm_router
+local_asr
 local_llm
 local_wikipedia
 manifest
