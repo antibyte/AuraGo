@@ -24,7 +24,7 @@
 .vd-mailer-thread-picture { position: relative; align-self: start; width: 38px; height: 38px; }
 .vd-mailer-thread-check { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; background: var(--mail-card-color); opacity: 0; cursor: pointer; }
 .vd-mailer .vd-mailer-thread-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--mail-accent); cursor: pointer; }
-.vd-mailer-thread:is(:hover, :focus-within, .is-checked) .vd-mailer-thread-check, .vd-mailer.has-selection .vd-mailer-thread-check { opacity: 1; }
+.vd-mailer-thread:is(:hover, .is-checked) .vd-mailer-thread-check, .vd-mailer-thread-check:has(:focus-visible), .vd-mailer.has-selection .vd-mailer-thread-check { opacity: 1; }
 .vd-mailer.is-readonly .vd-mailer-thread-check { display: none; }
 .vd-mailer-thread-copy { min-width: 0; }
 .vd-mailer-thread-copy :is(strong, p) { display: block; overflow: hidden; margin: 0; text-overflow: ellipsis; white-space: nowrap; }

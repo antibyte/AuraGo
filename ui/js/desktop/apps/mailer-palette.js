@@ -14,7 +14,7 @@
         const label = key => esc(t(inst.ctx, key));
         let timer = 0, form = null, drawnTags = '';
 
-        box.innerHTML = `<button type="button" class="vd-mailer-icon-button vd-mailer-open-rail" data-do="open-rail" title="${label('rail_open')}" aria-label="${label('rail_open')}">${icon('menu', 18)}</button>
+        box.innerHTML = `<button type="button" class="vd-mailer-icon-button vd-mailer-open-rail" data-do="open-rail" data-open-rail title="${label('rail_open')}" aria-label="${label('rail_open')}">${icon('menu', 18)}</button>
             ${icon('search')}<span class="vd-mailer-filter-tags" data-filter-tags hidden></span>
             <input type="search" data-search placeholder="${label('search_placeholder')}" aria-label="${label('search')}" autocomplete="off" enterkeyhint="search">
             <button type="button" class="vd-mailer-icon-button" data-clear-search title="${label('clear_search')}" aria-label="${label('clear_search')}" hidden>${icon('close')}</button>

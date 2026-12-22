@@ -71,17 +71,23 @@
         // Closing sends what waits; a slow server does not hold the window open.
         const send = () => Promise.race([inst.queue.finish(), new Promise(resolve => setTimeout(resolve, 2000))]);
         ctx.setWindowBeforeClose?.(windowId, async () => {
-            await inst.inline.saveAll();
+            if (inst.settings?.dirty?.() && !await inst.settings.close()) return false;
+            try { await inst.inline.saveAll(); }
+            catch (_) {
+                if (!await ctx.confirmDialog(t(ctx, 'save_failed_title'), t(ctx, 'close_unsaved_confirm'))) return false;
+            }
             await send();
             return true;
         });
         ctx.registerSessionAction?.(windowId, {
-            inspect: () => ({ dirty: inst.queue.isDirty(), revision: 'mailbox', label: t(ctx, 'title') }),
+            inspect: () => ({ dirty: inst.queue.isDirty() || !!inst.settings?.dirty?.() || inst.inline.isDirty(), revision: 'mailbox', label: t(ctx, 'title') }),
             decide: snapshot => ctx.decideSessionAction?.({ title: snapshot.title, label: snapshot.label, dirty: snapshot.dirty }),
             save: async expected => {
-                if (inst.disposed) return false;
+                // A half-filled form in the settings cannot be saved on the user's behalf.
+                if (inst.disposed || inst.settings?.dirty?.()) return false;
+                try { await inst.inline.saveAll(); } catch (_) { return false; }
                 await send();
-                return inst.queue.isDirty() ? false : { revision: expected };
+                return inst.queue.isDirty() || inst.inline.isDirty() ? false : { revision: expected };
             }
         });
     }

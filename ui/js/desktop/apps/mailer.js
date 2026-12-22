@@ -72,7 +72,7 @@
                 <section class="vd-mailer-reader" data-reader tabindex="-1" aria-label="${label('message_reader')}"></section>
                 <div class="vd-mailer-scrim" data-do="close-rail" hidden></div>
             </div>
-            <button type="button" class="vd-mailer-fab" data-do="compose" title="${label('compose')}" aria-label="${label('compose')}">${window.MailerIcons.icon('compose', 22)}</button>
+            <button type="button" class="vd-mailer-fab" data-do="compose" data-compose title="${label('compose')}" aria-label="${label('compose')}">${window.MailerIcons.icon('compose', 22)}</button>
             <div class="vd-mailer-toasts"><div data-mail-toast></div><div class="vd-mailer-status" data-status role="status" aria-live="polite" hidden></div></div>
             <div data-mail-layer></div>
             <section class="vd-mailer-settings" data-settings hidden aria-label="${label('settings')}"></section>
@@ -100,7 +100,7 @@
         inst.mailerRoot = host.querySelector('[data-mailer-app]');
         mountParts(inst);
         bindShell(inst);
-        inst.settings.bind?.(inst.hooks);
+        inst.settings.bind();
         inst.workflow.syncDensity(inst);
         // A newly opened window owns the keyboard, so shortcuts work without
         // an extra click. tabindex="-1" keeps the root out of the tab order.
@@ -157,8 +157,6 @@
         hooks.on('click', '[data-open-shortcuts]', () => inst.workflow.openShortcuts(inst));
         hooks.on('click', '[data-close-shortcuts]', () => inst.workflow.closeShortcuts(inst));
         hooks.on('click', '[data-shortcuts]', (event, node) => event.target === node ? inst.workflow.closeShortcuts(inst) : false);
-        // Settings clicks while the settings module registers no hooks of its own.
-        if (!inst.settings.bind) hooks.on('click', '[data-settings]', event => settingsClick(inst, event));
         hooks.on('pointerdown', '[data-resizer]', (event, node) => inst.workflow.startResize(inst, event, node.dataset.resizer));
         hooks.on('keydown', '[data-resizer]', (event, node) => {
             if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return false;
@@ -177,29 +175,6 @@
         listen(inst, document, 'visibilitychange', () => {
             if (document.hidden && window.matchMedia('(pointer: coarse)').matches) inst.queue.commit({ all: true });
         });
-    }
-
-    function settingsClick(inst, event) {
-        const hit = selector => event.target.closest(selector);
-        const settings = inst.settings;
-        let node;
-        if (hit('[data-settings-close]')) inst.host.querySelector('[data-settings]').hidden = true;
-        else if ((node = hit('[data-setting-tab]'))) { inst.settingsTab = node.dataset.settingTab; settings.paint(); }
-        else if (hit('[data-cancel-account-form]')) settings.paint();
-        else if ((node = hit('[data-connect-source]'))) settings.connectSource(node.dataset.connectSource);
-        else if ((node = hit('[data-disconnect-account]'))) settings.disconnectAccount(node.dataset.disconnectAccount);
-        else if ((node = hit('[data-test-account]'))) settings.testAccount(node.dataset.testAccount, node.dataset.direction);
-        else if ((node = hit('[data-add-account]'))) settings.paintAccountForm(node.dataset.addAccount);
-        else if (hit('[data-save-account]')) settings.saveAccountForm();
-        else if ((node = hit('[data-enable-app]'))) settings.toggleEnabled(node.checked);
-        else if (hit('[data-save-record]')) settings.saveRecord();
-        else if ((node = hit('[data-delete-record]'))) settings.deleteRecord(node.dataset.deleteRecord);
-        else if ((node = hit('[data-create-record]'))) settings.editRecord(node.dataset.createRecord);
-        else if ((node = hit('[data-edit-record]'))) settings.editRecord(node.dataset.editRecord);
-        else if (hit('[data-rule-preview]')) settings.previewRule();
-        else if (hit('[data-rule-apply]')) settings.applyRule();
-        else if ((node = hit('[data-rule-enabled]'))) settings.toggleRule(node.dataset.ruleEnabled, node.checked);
-        else return false;
     }
 
     function toastView(inst, batch) {
@@ -239,6 +214,7 @@
             refresh: quiet => refresh(inst, quiet),
             scheduleRefresh: ms => scheduleRefresh(inst, ms),
             openCompose: options => openCompose(inst, options),
+            composeOptions: options => composeOptions(inst, options),
             retryOutbox: id => retryOutbox(inst, id),
             cancelOutbox: id => cancelOutbox(inst, id)
         };
@@ -271,6 +247,7 @@
         state.readonly = !!(inst.ctx.readonly || response.readonly);
         inst.counts = response.counts || null;
         inst.countsMark = mark;
+        window.MailerViews.rememberAccounts?.(state.accounts);
         const known = id => !id || state.accounts.some(account => account.id === id);
         if (!known(inst.scopeAccountId)) inst.scopeAccountId = '';
         if (!known(inst.accountId)) inst.accountId = inst.scopeAccountId;
@@ -723,8 +700,8 @@
         };
     }
 
-    function openCompose(inst, options) {
-        if (!inst.state || inst.state.readonly) return;
+    function composeOptions(inst, options) {
+        if (!inst.state || inst.state.readonly) return null;
         options = options || {};
         let draft = options.draft || null;
         const thread = options.thread || (options.replyType ? inst.activeThreadData : null);
@@ -737,15 +714,20 @@
         if (!draft && !thread) {
             const preferred = inst.state.accounts.find(account => account.id === accountId && canThreadCapability(inst, { account_id: account.id }, 'send'));
             const account = preferred || inst.state.accounts.find(item => canThreadCapability(inst, { account_id: item.id }, 'send'));
-            if (!account) { notice(inst, t(inst.ctx, 'no_accounts'), { error: true }); return; }
+            if (!account) { notice(inst, t(inst.ctx, 'no_accounts'), { error: true }); return null; }
             accountId = account.id;
             if (options.mailto) draft = { account_id: accountId, to: [options.mailto], subject: '', text: '' };
         }
         if (!canThreadCapability(inst, { account_id: accountId }, 'send')) {
             notice(inst, t(inst.ctx, 'reason_missing_scope'), { error: true });
-            return;
+            return null;
         }
-        inst.ctx.openApp?.('mailer', { forceNew: true, compose: true, draft: draft || undefined, accountId, replyType: options.replyType, forwardMessage: prepared.forwardMessage, assistContext: prepared.assistContext || '', state: inst.state });
+        return { draft: draft || undefined, accountId, replyType: options.replyType, forwardMessage: prepared.forwardMessage, assistContext: prepared.assistContext || '' };
+    }
+
+    function openCompose(inst, options) {
+        const prepared = composeOptions(inst, options);
+        if (prepared) inst.ctx.openApp?.('mailer', Object.assign({ forceNew: true, compose: true, state: inst.state }, prepared));
     }
 
     // ---- messages, events, outbox --------------------------------------------------------------

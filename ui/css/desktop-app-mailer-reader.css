@@ -75,3 +75,5 @@
     .vd-mailer.has-active-reader .vd-mailer-reader { display: flex; }
     .vd-mailer .vd-mailer-reader-actions .vd-mailer-reader-back { display: grid; }
 }
+.vd-mailer-reader-body.has-inline > .vd-mailer-reply-bar { display: none; }
+.vd-mailer-inline { margin-top: 14px; }

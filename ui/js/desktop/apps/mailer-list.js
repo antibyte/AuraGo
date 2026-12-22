@@ -172,18 +172,23 @@
                 <strong>${esc(draft.subject || t(inst.ctx, 'list_untitled'))}</strong><p>${esc(draft.text || '')}</p></button></div></div>`;
         }
 
+        const OUTBOX_REASONS = {
+            account_unavailable: 'outbox_why_account', message_too_large: 'outbox_why_size', attachment_unavailable: 'outbox_why_attachment',
+            provider_rejected: 'outbox_why_rejected', transport_unknown: 'outbox_why_unconfirmed', unconfirmed_send: 'outbox_why_unconfirmed'
+        };
+
         function outboxDiagnostics(item) {
-            const error = item.error || item.error_code;
-            const sendDetail = error ? t(inst.ctx, 'outbox_error_detail', { code: String(error) }) : item.remote_id || '';
-            const appendDetail = item.append_error ? `${t(inst.ctx, 'action_failed')}: ${String(item.append_error)}` : '';
-            return [sendDetail, appendDetail].filter(Boolean).map(detail => `<p>${esc(detail)}</p>`).join('');
+            const words = [];
+            if (item.error || ['failed', 'unknown'].includes(item.status)) words.push(OUTBOX_REASONS[item.error] || (item.status === 'unknown' ? 'outbox_why_unconfirmed' : 'outbox_why_other'));
+            if (item.append_error) words.push('outbox_why_copy');
+            return words.map(key => `<p>${esc(t(inst.ctx, key))}</p>`).join('');
         }
 
         function outboxHTML(item) {
             const draft = inst.outboxDrafts.get(item.draft_id);
             const button = (attribute, key) => `<button type="button" class="vd-mailer-button" ${attribute}="${esc(item.id)}" ${inst.state.readonly ? 'disabled' : ''}>${esc(t(inst.ctx, key))}</button>`;
             return `<div class="vd-mailer-thread" role="row" data-outbox-id="${esc(item.id)}"><div class="vd-mailer-outbox-item" role="gridcell">
-                <div class="vd-mailer-thread-line"><b>${esc(item.status === 'unknown' ? t(inst.ctx, 'outbox_unknown') : t(inst.ctx, 'outbox_' + item.status))}</b><time>${esc(stamp(item.updated_at || item.created_at))}</time></div>
+                <div class="vd-mailer-thread-line"><b>${esc(item.status === 'unknown' ? t(inst.ctx, 'outbox_unknown') : t(inst.ctx, 'outbox_' + item.status))}</b><time>${esc(stamp(item.status === 'scheduled' ? item.send_at : item.updated_at || item.created_at))}</time></div>
                 ${draft ? `<strong>${esc(draft.subject || t(inst.ctx, 'list_untitled'))}</strong><p>${esc(recipients(draft.to) || t(inst.ctx, 'list_no_recipient'))}</p>` : ''}${outboxDiagnostics(item)}
                 ${item.status === 'failed' ? button('data-retry', 'retry_send') : ''}${['scheduled', 'sending'].includes(item.status) ? button('data-cancel-send', 'cancel_send') : ''}
             </div></div>`;

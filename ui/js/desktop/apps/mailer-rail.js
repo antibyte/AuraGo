@@ -140,7 +140,7 @@
                 .concat(scoped().length || accounts().length ? accounts().map(account => ({
                     id: account.id, label: accountName(account), checked: inst.scopeAccountId === account.id,
                     disabledHint: '', shortcut: String(accountUnread(account) || ''), hook: `data-account-option="${esc(account.id)}"`, action: () => choose(account.id)
-                })) : [], [{ separator: true }, { id: 'add', label: t(inst.ctx, 'add_email_account'), icon: 'plus', mailerIcon: 'plus', action: () => { inst.settingsTab = 'accounts'; inst.settings.show(); } }]);
+                })) : [], [{ separator: true }, { id: 'add', label: t(inst.ctx, 'add_email_account'), icon: 'plus', mailerIcon: 'plus', action: () => inst.settings.show('accounts', { add: 'email' }) }]);
             inst.layer.menu(anchor, items, { label: t(inst.ctx, 'account') });
         }
 

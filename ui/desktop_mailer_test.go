@@ -117,7 +117,7 @@ func TestDesktopMailerResponsiveAndReaderContracts(t *testing.T) {
 		"notice(inst, t(inst.ctx, 'action_failed'), { error: true })",
 		"can: (item, capability) => canThreadCapability(inst, item, capability)",
 		"inst.actions.status(id, list)",
-		"inst.app.can(item, 'star')",
+		"can('star')",
 		"can('send')",
 		"can('labels_write')",
 		"draft?.account_id || thread?.account_id || options.accountId || inst.accountId",
@@ -252,7 +252,7 @@ func TestDesktopMailerFeatureContracts(t *testing.T) {
 		"function shortcutEscape()",
 		"function syncDensity()",
 		"function setBusy(_, busy)",
-		"input, textarea, select, [contenteditable=\"true\"], [data-settings], [data-mail-layer], [data-compose-form], .vd-mailer-compose",
+		"input, textarea, select, [contenteditable=\"true\"], [data-settings], [data-mail-layer], [data-compose-form], [data-inline-reply], .vd-mailer-compose",
 		"window.MailerWorkflow = { create, createHooks, createPainters, readPrefs, writePrefs }",
 	} {
 		if !strings.Contains(workflow, marker) {

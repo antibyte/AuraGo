@@ -7,7 +7,7 @@
     // Keys that act on the mail under the cursor, or on the open one while reading.
     const MAIL_KEYS = { s: 'star', e: 'archive', m: 'read', x: 'select', b: 'snooze', v: 'move', l: 'label_add', '#': 'trash', Delete: 'trash', '!': 'junk', Enter: 'open' };
     const REPLY_KEYS = { r: 'reply', a: 'reply_all', f: 'forward' };
-    const OWN_KEYS = 'input, textarea, select, [contenteditable="true"], [data-settings], [data-mail-layer], [data-compose-form], .vd-mailer-compose';
+    const OWN_KEYS = 'input, textarea, select, [contenteditable="true"], [data-settings], [data-mail-layer], [data-compose-form], [data-inline-reply], .vd-mailer-compose';
 
     function create(inst) {
         const V = window.MailerViews, { esc } = V;
@@ -157,8 +157,7 @@
         function shortcutEscape() {
             const overlay = root().querySelector('[data-shortcuts]');
             if (!overlay.hidden) { closeShortcuts(); return true; }
-            const settings = root().querySelector('[data-settings]');
-            if (!settings.hidden) { settings.hidden = true; return true; }
+            if (!root().querySelector('[data-settings]').hidden) { inst.settings.close(); return true; }
             if (inst.rail.closeDrawer()) return true;
             if (inst.selected.size && !inst.bulkBusy) {
                 inst.list.selectAll(false);
@@ -217,7 +216,7 @@
         const dispatch = event => {
             const start = event.target.nodeType === 1 ? event.target : event.target.parentElement;
             // The composer owns its events, also when it is shown inside a conversation.
-            if (!start || start.closest('[data-compose-form]')) return;
+            if (!start || start.closest('[data-compose-form], [data-inline-reply]')) return;
             for (let node = start; node; node = node.parentElement) {
                 if (event.type === 'click' && node.getAttribute('aria-disabled') === 'true') { event.preventDefault(); return; }
                 for (const rule of rules.get(event.type) || []) {

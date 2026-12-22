@@ -190,6 +190,7 @@
         }
 
         function clear() {
+            inst.inline?.close();
             cards.forEach(dropCard);
             cards.clear();
             linkLine.hidden = true;
