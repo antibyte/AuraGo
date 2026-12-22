@@ -157,23 +157,34 @@
 
         // changeValue renders one side of a change in words. Structured values stay closed: their
         // keys are the machine's.
-        function changeValue(item, side) {
+        function changeValue(item, side, param) {
             const value = item[side];
             const other = item[side === 'before' ? 'after' : 'before'];
             const words = text => '<p>' + esc(text) + '</p>';
+            // one plain value in words: a marker, yes or no, or the option's own label
+            const plain = v => {
+                if (v === null || v === '') return t('easydrag.ui.value_none');
+                if (typeof v === 'boolean') return t(v ? 'easydrag.ui.bool_true' : 'easydrag.ui.bool_false');
+                if (typeof v === 'string' && MARKERS[v]) return t(MARKERS[v]);
+                const option = ((param && param.options) || []).find(o => String(o.value) === String(v));
+                return option ? option.label : String(v);
+            };
             if (value === undefined || value === null || value === '') return words(t('easydrag.ui.value_none'));
             if (typeof value === 'string' && MARKERS[value]) return words(t(MARKERS[value]));
             if (item.kind.startsWith('edge_') && Array.isArray(value)) return words(endText(value[0], true) + ' → ' + endText(value[1]));
             if (item.field === 'settings' && item.kind === 'node_changed') return settingsLines(value, other) || words(t('easydrag.ui.value_none'));
             if (item.field === 'type') return words((ed.model.info(value) || {}).label || value);
-            if (typeof value === 'boolean') return words(t(value ? 'easydrag.ui.bool_true' : 'easydrag.ui.bool_false'));
-            if (typeof value !== 'object') return '<pre>' + esc(value) + '</pre>';
+            if (Array.isArray(value) && value.every(v => v === null || typeof v !== 'object')) return words(value.length ? value.map(plain).join(', ') : t('easydrag.ui.value_none'));
+            if (typeof value !== 'object') {
+                // free text keeps its lines; a choice, a number or yes/no is a word
+                return typeof value === 'string' && plain(value) === value ? '<pre>' + esc(value) + '</pre>' : words(plain(value));
+            }
             return ED.kit.disclosureMarkup({ title: t('easydrag.ui.publish_value_raw'), body: '<pre>' + esc(JSON.stringify(value, null, 2)) + '</pre>' });
         }
 
         function diffMarkup(diff) {
             if (!diff || !Array.isArray(diff.details) || !diff.details.length) return '';
-            const side = (item, which, title) => '<div><strong>' + esc(title) + '</strong>' + changeValue(item, which) + '</div>';
+            const side = (item, which, title, param) => '<div><strong>' + esc(title) + '</strong>' + changeValue(item, which, param) + '</div>';
             return '<section class="ed-publish-changes"><h3 class="ed-section-title">' + esc(t('easydrag.ui.publish_changes')) + '</h3>' + diff.details.slice(0, 500).map(item => {
                 const how = item.kind.endsWith('_added') ? 'added' : item.kind.endsWith('_removed') ? 'removed' : 'changed';
                 const edge = item.kind.startsWith('edge_');
@@ -187,7 +198,7 @@
                 let values = '';
                 if (edge) values = changeValue(item, how === 'added' ? 'after' : 'before');
                 else if (how === 'changed' && !['parent', 'type_version', 'kind'].includes(item.field) && !(item.kind === 'flow_changed' && item.field === 'settings')) {
-                    values = '<div class="ed-publish-values">' + side(item, 'before', t('easydrag.ui.publish_change_before')) + side(item, 'after', t('easydrag.ui.publish_change_after')) + '</div>';
+                    values = '<div class="ed-publish-values">' + side(item, 'before', t('easydrag.ui.publish_change_before'), param) + side(item, 'after', t('easydrag.ui.publish_change_after'), param) + '</div>';
                 }
                 return '<article class="ed-publish-change" data-ed-change="' + how + '"><h4>' + (edge ? '<span class="ed-tile">' + core.icon('link') + '</span>' : stepTile(node)) +
                     '<span class="ed-change-title">' + esc(title) + '</span><span class="ed-change-kind">' + esc(t('easydrag.ui.publish_change_' + how)) + '</span></h4>' + values + '</article>';
@@ -250,7 +261,7 @@
                     esc(partialText(ed.publishIncomplete)) + '</p></div></div>';
             }
             if (errors.length) {
-                body += '<div class="ed-callout ed-callout--error">' + core.icon('alert') + '<div><strong>' + esc(t('easydrag.ui.publish_blocked', { count: errors.length })) + '</strong>' + issuesMarkup(errors) + '</div></div>';
+                body += '<div class="ed-callout ed-callout--error">' + core.icon('alert') + '<div><strong>' + esc(ED.format.plural(t, 'easydrag.ui.publish_blocked', errors.length)) + '</strong>' + issuesMarkup(errors) + '</div></div>';
             } else {
                 body += '<p class="ed-publish-lead">' + esc(t(ed.isBlock ? 'easydrag.ui.block_publish_hint' : 'easydrag.ui.publish_lead')) + '</p>';
             }

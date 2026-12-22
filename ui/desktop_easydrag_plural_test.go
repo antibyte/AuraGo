@@ -34,6 +34,7 @@ var easyDragPluralForms = map[string][]string{
 var easyDragPluralKeys = []string{
 	"folder_flows", "group_member_count", "group_edges_count", "group_errors", "group_running",
 	"group_success", "group_disabled", "cred_purge_versions", "cred_purge_pinned", "versions_connections", "publish_with_changes",
+	"publish_blocked",
 }
 
 // easyDragNumberNeutralKeys are count texts with no word that agrees with the count in any locale: the
@@ -41,7 +42,7 @@ var easyDragPluralKeys = []string{
 var easyDragNumberNeutralKeys = []string{
 	"announce_added_many", "announce_deleted_many", "announce_disabled_many", "announce_enabled_many", "announce_moved_many",
 	"copied", "diff_added", "diff_changed", "diff_removed", "names_more", "output_items", "output_tokens",
-	"preview_list", "preview_object", "preview_text", "publish_blocked", "publish_warnings", "summary_items",
+	"preview_list", "preview_object", "preview_text", "publish_warnings", "summary_items",
 	"tree_more", "goal_counter", "batch_result_summary", "home_bulk_selected", "extraction_selected",
 	"pack_blocks", "credential_move_text", "limit_counter", "settings_summary_retries",
 }
