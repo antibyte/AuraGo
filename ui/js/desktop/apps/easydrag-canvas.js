@@ -139,6 +139,7 @@
         // Every timeout the canvas starts is tracked, so dispose can clear the ones still pending.
         const timers = new Set();
         let animTimer = 0;
+        let handMoves = 0;
         let miniDrag = null;
         const voice = core.announcer(liveEl);
         // The minimap geometry is redrawn only when the model, the document version, or a scale
@@ -206,7 +207,8 @@
         function setView(view, opts) {
             const v = view && typeof view === 'object' ? view : {};
             ed.view = { x: Number.isFinite(v.x) ? v.x : 0, y: Number.isFinite(v.y) ? v.y : 0, zoom: G.clampZoom(v.zoom) };
-            if (opts && opts.peek) peek();
+            // peek marks a move by the person's own hand (drag, wheel, zoom, minimap).
+            if (opts && opts.peek) { handMoves++; peek(); }
             el.classList.toggle('is-animating', !!(opts && opts.animate) && (ED.delight ? ED.delight.allow('view') : !matchMedia('(prefers-reduced-motion: reduce)').matches));
             if (opts && opts.animate) {
                 cancel(animTimer);
@@ -321,23 +323,52 @@
             if (ed.groups) ed.groups.expandFor(id);
             const rect = nodeRect(id);
             if (!rect) return;
-            const a = visibleArea();
             const zoom = Math.max(ed.view.zoom, READABLE_ZOOM);
+            // With the result panel open the other cards in view matter too (and the dock).
+            if (ed.results && ed.results.isOpen()) { reveal(rect, zoom, true); return; }
+            const a = visibleArea();
             setView({ x: a.left + a.w / 2 - (rect.x + rect.w / 2) * zoom, y: a.h / 2 - (rect.y + rect.h / 2) * zoom, zoom }, opts);
         }
 
         // Panel changes move only an obscured selection, retaining the user's zoom and context.
         function ensureSelected() {
-            if (ed.selection.size !== 1 || ed.root.classList.contains('is-inspector')) return;
-            const id = ed.selection.values().next().value;
+            if (ed.selection.size > 1 || ed.root.classList.contains('is-inspector')) return;
+            // Without a selection the step the open result panel tells about stays in view.
+            const id = ed.selection.size ? ed.selection.values().next().value : ed.focusStep && ed.focusStep();
+            if (!id) return;
             const rect = ed.groups ? ed.groups.visualRect(id) : nodeRect(id);
             if (!rect) return;
+            if (ed.results && ed.results.isOpen()) { if (!ed.results.held()) reveal(rect, ed.view.zoom); return; }
             const a = visibleArea(), v = ed.view, pad = 24;
             const left = rect.x * v.zoom + v.x, top = rect.y * v.zoom + v.y;
             const width = rect.w * v.zoom, height = rect.h * v.zoom;
             const dx = width > a.w - pad * 2 ? a.left + a.w / 2 - left - width / 2 : Math.max(a.left + pad - left, Math.min(0, a.left + a.w - pad - left - width));
             const dy = height > a.h - pad * 2 ? a.h / 2 - top - height / 2 : Math.max(pad - top, Math.min(0, a.h - pad - top - height));
             if (dx || dy) setView({ x: v.x + dx, y: v.y + dy, zoom: v.zoom });
+        }
+
+        // reveal pans (never zooms) for the open result panel: the chosen card into the horizontal view (to
+        // its middle with centred), then vertically so that every card standing in that view lies between
+        // the header and the run dock. Too tall for that, the cards beside the dock may reach the canvas's
+        // foot; still too tall, the chosen card goes to the middle.
+        function reveal(rect, zoom, centred) {
+            const a = visibleArea(), v = ed.view, side = 24, head = 14, foot = 6;
+            const sx = r => (r.x - rect.x) * zoom + rect.x * v.zoom + v.x;
+            const sy = r => (r.y - rect.y) * zoom + rect.y * v.zoom + v.y;
+            const left = sx(rect), width = rect.w * zoom;
+            const dx = centred || width > a.w - side * 2 ? a.left + a.w / 2 - left - width / 2 : Math.max(a.left + side - left, Math.min(0, a.left + a.w - side - left - width));
+            const inView = allRects().filter(r => { const mid = sx(r) + dx + r.w * zoom / 2; return mid > a.left && mid < a.left + a.w; }).concat(rect);
+            const lowest = head - Math.min(...inView.map(sy));
+            const highest = floor => Math.min(...inView.map(r => floor(r) - sy(r) - r.h * zoom));
+            const dock = ed.root.querySelector && ed.root.querySelector('.ed-dock');
+            const box = a.h < size().h && dock && dock.getBoundingClientRect ? dock.getBoundingClientRect() : null;
+            const under = r => !!box && sx(r) + dx < box.right - size().left && sx(r) + dx + r.w * zoom > box.left - size().left;
+            let most = highest(() => a.h - foot);
+            if (lowest > most) most = highest(r => (under(r) ? a.h : size().h) - foot);
+            const dy = lowest <= most ? Math.max(lowest, Math.min(most, 0)) : a.h / 2 - sy(rect) - rect.h * zoom / 2;
+            const next = { x: (rect.x * v.zoom + v.x + dx) - rect.x * zoom, y: (rect.y * v.zoom + v.y + dy) - rect.y * zoom, zoom };
+            if (Math.abs(next.x - v.x) < 1 && Math.abs(next.y - v.y) < 1 && zoom === v.zoom) return;
+            setView(next, { animate: !ed.root.classList.contains('is-resizing-panel') });
         }
 
         function focusSelection() {
@@ -800,7 +831,7 @@
         return {
             el, world, wiresSvg, nodesHost, listRegion,
             render, renderNodes, setView, peek, fit, zoomBy, centerOn, center, setCenter, restoreView, anyNodeVisible, size, clientToWorld, nodeRect, announce, ensureSelected, focusSelection, setOutline,
-            autoLayout, alignSelection, visibleArea,
+            autoLayout, alignSelection, visibleArea, hand: () => handMoves,
             nodeEl: id => cards.get(id),
             dispose() { bag.dispose(); listRegion.remove(); }
         };

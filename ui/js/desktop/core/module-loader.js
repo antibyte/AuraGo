@@ -560,6 +560,7 @@
                 '/js/desktop/apps/easydrag-transform.js',
                 '/js/desktop/apps/easydrag-mapping.js',
                 '/js/desktop/apps/easydrag-output.js',
+                '/js/desktop/apps/easydrag-results.js',
                 '/js/desktop/apps/easydrag-inspector-settings.js',
                 '/js/desktop/apps/easydrag-inspector-layout.js',
                 '/js/desktop/apps/easydrag-detail.js',

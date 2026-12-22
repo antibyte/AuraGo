@@ -55,12 +55,12 @@ const easyDragS0PillFitJS = `()=>JSON.stringify([...document.querySelectorAll('.
 	return !(t.x>=r.x-0.5&&t.x+t.width<=r.x+r.width+0.5&&t.y>=r.y-0.5&&t.y+t.height<=r.y+r.height+0.5);}).map(p=>p.textContent))`
 
 // easyDragS0CardChecksJS: every card keeps its whole name in its accessible name, a card with at most one output
-// stays 72 px tall, and its text block fits inside it.
+// stays 80 px tall, and its text block fits inside it.
 const easyDragS0CardChecksJS = `()=>{const out=[];
 	document.querySelectorAll('.ed-canvas .ed-node').forEach(c=>{if(c.hidden)return;
 		const label=c.querySelector('.ed-node-label'),name=label.textContent,aria=c.getAttribute('aria-label')||'';
 		if(!aria.startsWith(name))out.push('name '+JSON.stringify(name)+' not in '+JSON.stringify(aria));
-		if(c.querySelectorAll('.ed-port--out').length<=1&&c.offsetHeight!==72)out.push('height '+c.offsetHeight+' '+JSON.stringify(name));
+		if(c.querySelectorAll('.ed-port--out').length<=1&&c.offsetHeight!==80)out.push('height '+c.offsetHeight+' '+JSON.stringify(name));
 		const body=c.querySelector('.ed-node-body');if(body.offsetHeight>c.clientHeight)out.push('body '+body.offsetHeight+'>'+c.clientHeight+' '+JSON.stringify(name));
 	});
 	return JSON.stringify(out);}`
@@ -237,7 +237,7 @@ func (s *easyDragSmoke) s0NoOverlaps(where string) {
 // TestDesktopEasyDragLegibilityBrowser checks S0.4 in the Standard theme with reduced motion: no canvas text under
 // 12 px at 100 %, and at the automatic fit of the seeded flow, of fifty grouped steps and of every recipe, names at
 // 13.76 px, summaries at 12.04 px and pills, port labels and error captions at 10.32 px or more. Recipe cards and
-// their error captions never overlap, pills hold their numbers, cards stay 72 px tall and keep their whole names.
+// their error captions never overlap, pills hold their numbers, cards stay 80 px tall and keep their whole names.
 func TestDesktopEasyDragLegibilityBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	recipes, types := easyDragS0RecipeFixtures(t)
@@ -284,7 +284,7 @@ func TestDesktopEasyDragLegibilityBrowser(t *testing.T) {
 	s.s0ZoomFull()
 	s.s0NoSmallText("groups-fifty at 100 %")
 
-	// The recipes with every step failed: readable at the automatic fit, no overlap, whole names, 72 px cards.
+	// The recipes with every step failed: readable at the automatic fit, no overlap, whole names, 80 px cards.
 	for _, recipe := range recipes {
 		data, err := json.Marshal(recipe)
 		if err != nil {

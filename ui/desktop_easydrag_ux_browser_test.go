@@ -196,6 +196,8 @@ func TestDesktopEasyDragUXBrowser(t *testing.T) {
 	s.shot("ux-private-scenario-360")
 	page.MustElement(`[data-ed-action="run"]`).MustClick()
 	s.wait(`()=>!document.querySelector('.ed-modal') && edFixture.editor().run.mode==='simulation' && edFixture.editor().run.record.assertions[0].passed`)
+	// A successful run leaves the docked result panel shut; the dock's result button opens it.
+	s.clickSettled(`[data-ed-cmd="result"]`)
 	s.wait(`()=>document.querySelector('.ed-run-results > .ed-disclosure-head').getAttribute('aria-expanded')==='true' && document.querySelector('.ed-result-preview').textContent.includes('Hallo Welt')`)
 	s.shot("ux-scenario-result-360")
 	page.MustSetViewport(390, 844, 1, true)

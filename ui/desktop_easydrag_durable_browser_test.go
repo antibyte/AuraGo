@@ -99,7 +99,8 @@ func TestDesktopEasyDragDurableReconnectBrowser(t *testing.T) {
 	s.wait(`()=>edFixture.state.streams.filter(s=>!s.closed && s.url.includes('` + runID + `') && s.url.includes('after=1')).length===1 && edFixture.editor().run.durableStatus?.state==='waiting'`)
 	p.MustEval(`id=>{if(edFixture.editor().run.id!==id || edDurableFixture.state.requests.filter(r=>r.method==='POST' && r.path.endsWith('/run')).length!==1)throw Error('Run identity changed or admission replayed');}`, runID)
 	s.shot("durable-reconnected-same-run")
-	s.clickSettled(`.ed-run-results > .ed-disclosure-head`)
+	// The closed panel takes no room: the dock's result button opens it.
+	s.clickSettled(`[data-ed-cmd="result"]`)
 	s.wait(`()=>document.querySelector('.ed-run-results > .ed-disclosure-head').getAttribute('aria-expanded')==='true'`)
 	p.MustSetViewport(390, 844, 1, true)
 	p.MustEval(`()=>fixtureTheme('fruity-light')`)

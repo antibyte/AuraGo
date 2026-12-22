@@ -275,7 +275,7 @@ export async function run({ sandbox, openEditor, eq, guardAsync, settle }) {
         const { editor } = fixture(undefined, { block: true }); await settle();
         editor.ed.run = { mode: 'simulation', status: 'success', outputs: {}, steps: new Map([A, B].map(id => [id, { node_id: id, status: 'success', output: {} }])) };
         editor.ed.bus.emit('run', editor.ed.run);
-        const result = editor.el.querySelector('.ed-run-results-body').html;
+        const result = editor.el.querySelector('.ed-results-notes').html + editor.el.querySelector('.ed-run-timeline').html;
         eq('blocks results do not claim external fixture/model execution or expose technical boundary types', [result.includes('Block input'), result.includes('Block output'), result.includes(editor.ed.t('easydrag.ui.block_simulation_hint')), result.includes('block.input'), result.includes('>' + editor.ed.t('easydrag.ui.simulation_hint') + '<')], [true, true, true, false, false]);
         editor.dispose();
     });

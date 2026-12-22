@@ -1,4 +1,5 @@
-// Explicit simulation controls and bounded, text-only run results in the existing workspace.
+// Explicit simulation controls and the facts of a run: its samples, its status and what stopped it.
+// The panel that shows a run is easydrag-results.js.
 (function () {
     'use strict';
     const ED = window.EasyDrag = window.EasyDrag || {};
@@ -260,95 +261,6 @@
         return null;
     }
 
-    // Only completed live events can offer navigation. Project the known
-    // identifiers into a local app request. Never open a URL from event data.
-    function appTarget(record) {
-        if (!record || record.mode !== 'live' || record.trigger_type !== 'app_event') return null;
-        const data = record.trigger_data || {};
-        const valid = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value);
-        switch (data.event) {
-            case 'stock_low': case 'stock_recovered':
-                return valid(data.item_id) ? ['findit', 'FindIt', { item_id: data.item_id }] : null;
-            case 'storymaker_ready': case 'storymaker_failed':
-                return valid(data.project_id) ? ['storymaker', 'Storymaker', { projectId: data.project_id }] : null;
-            case 'tubewatch_new_video': case 'tubewatch_summary_ready':
-                return valid(data.video_id) ? ['tubewatch', 'TubeWatch', { video_id: data.video_id }] : null;
-            case 'edition_ready': case 'delivery_failed':
-                return valid(data.edition_id) ? ['newspaper', 'Newspaper', { edition_id: data.edition_id }] : null;
-            case 'infra_down': case 'infra_recovered':
-                return valid(data.node_id) ? ['infra', 'Infra', { node_id: data.node_id }] : null;
-            default: return null;
-        }
-    }
-
-    function createResults(ed, canvas) {
-        const core = ED.core, bag = core.bag(), { t, esc } = ed;
-        const el = ED.kit.disclosure({ className: 'ed-run-results', body: '<div class="ed-run-results-body"></div>' }); el.setAttribute('hidden', '');
-        canvas.el.appendChild(el);
-        let signature = '', paintedRun = null, durableRunId = '', durablePhaseKnown = false, durableTouched = false;
-        function render() {
-            const run = ed.run;
-            if (!run) { el.hidden = true; return; }
-            const durable = ED.durable && ED.durable.has(run);
-            const phase = durable ? JSON.stringify(ED.durable.info(run)) + '|' + !!run.durableUnknown + '|' + !!run.durableStopping : '';
-            if (!ED.runs.isFinal(run.status)) {
-                if (!durable) { el.hidden = true; return; }
-                const next = run.id + '|' + run.status + '|' + phase;
-                if (next === signature && run === paintedRun) return;
-                signature = next; paintedRun = run; el.hidden = false;
-                if (durableRunId !== run.id) { durableRunId = run.id; durablePhaseKnown = false; durableTouched = false; }
-                const status = ED.durable.info(run);
-                if (!durableTouched && !durablePhaseKnown) ED.kit.setOpen(el, status?.state === 'blocked');
-                if (status) durablePhaseKnown = true;
-                ED.kit.setTitle(el, t('easydrag.ui.durable_title') + ' · ' + ED.durable.label(t, run));
-                el.querySelector('.ed-run-results-body').innerHTML = ED.durable.markup(ed, run);
-                return;
-            }
-            const steps = Array.from(run.steps.values()).sort((a, b) => String(a.started_at || '').localeCompare(String(b.started_at || '')));
-            const key = [run.id, run.mode, run.status, run.record && run.record.finished_at, phase, steps.map(step => step.node_id + ':' + step.status).join(',')].join('|');
-            if (key === signature && run === paintedRun) return;
-            signature = key;
-            paintedRun = run;
-            el.hidden = false;
-            const simulation = run.mode === 'simulation';
-            ED.kit.setOpen(el, simulation || run.status === 'error');
-            ED.kit.setTitle(el, (simulation ? t('easydrag.ui.simulation_result') : t('easydrag.ui.run_diagnosis')) + ' · ' + statusLabel(t, ed, run));
-            const failed = steps.find(step => step.status === 'error');
-            const stopped = stoppedBy({ run, steps }, ed.model); el.querySelector('.ed-disclosure-head').title = stopped ? t('easydrag.ui.run_stopped_by', { step: stopped.label }) : '';
-            const complete = steps.filter(step => step.status === 'success');
-            const preview = ed.isBlock && run.outputs ? null : contentResult(ed, complete);
-            const target = !simulation && ed.ctx && ed.ctx.openApp && appTarget(run.record);
-            const label = step => { const n = ed.model.node(step.node_id); return n ? n.label || (ed.model.info(n.type) || {}).label || n.type : step.node_key || step.node_id; };
-            el.querySelector('.ed-run-results-body').innerHTML =
-                (target ? '<button type="button" class="ed-btn" data-ed-event-app>' + esc(target[1]) + ' ↗</button>' : '') +
-                (durable ? ED.durable.markup(ed, run) : '') +
-                (simulation ? '<p class="ed-hint">' + esc(t(ed.isBlock ? 'easydrag.ui.block_simulation_hint' : 'easydrag.ui.simulation_hint')) + '</p>' : '') +
-                (simulation && ed.isBlock && run.status === 'success' ? ED.blocks.outputMarkup(ed, run.outputs) : '') +
-                (ED.batches ? complete.filter(step => ed.model.node(step.node_id)?.type === 'component.each').map(step => ED.batches.resultMarkup(ed, step, true)).join('') : '') +
-                (failed ? '<section class="ed-run-diagnosis"><h3>' + esc(label(failed)) + '</h3><p>' + esc(core.stepErrorText(t, failed)) + '</p><p>' + esc(t('easydrag.ui.run_next_action')) + '</p>' + (!simulation ? '<h4>' + esc(t('easydrag.ui.run_completed_effects')) + '</h4><p>' + esc(complete.map(label).join(' · ') || '—') + '</p>' : '') + '</section>' : '') +
-                (!failed && run.record && run.record.error_code ? '<p class="ed-hint">' + esc(core.stepErrorText(t, run.record)) + '</p>' : '') +
-                (preview ? '<section class="ed-result-preview"><h4>' + esc(t('easydrag.ui.output_preview') + ' · ' + preview.label) + '</h4><p>' + esc(preview.text.slice(0, 1500)) + '</p></section>' : '') +
-                (simulation && run.record && run.record.assertions && run.record.assertions.length ? '<h4>' + esc(t('easydrag.ui.scenario_assertions')) + '</h4><ul class="ed-assertion-results">' + run.record.assertions.map(assertion => '<li><strong>' + esc(label(assertion)) + ' · ' + esc(t(assertion.passed ? 'easydrag.ui.scenario_assertion_passed' : 'easydrag.ui.scenario_assertion_failed')) + '</strong>' + (assertion.code ? '<p>' + esc(core.tr(t, 'easydrag.ui.assertion_' + assertion.code, assertion.code)) + '</p>' : '') + '</li>').join('') + '</ul>' : '') +
-                '<h4>' + esc(t('easydrag.ui.run_timeline')) + '</h4><ol class="ed-run-timeline">' + steps.map(step => '<li><button type="button" data-ed-result-node="' + esc(step.node_id) + '">' + ED.status.disc(ED.status.ofStep(step, simulation), 14, { t, hidden: true }) + '<span>' + esc(label(step)) + '</span><span class="ed-muted">' + esc(ED.status.word(t, ED.status.ofStep(step, simulation))) + (step.duration_ms ? ' · ' + esc(core.fmt.duration(step.duration_ms)) : '') + '</span></button></li>').join('') + '</ol>';
-        }
-        bag.listen(el, 'pointerdown', event => event.stopPropagation());
-        bag.listen(el, 'wheel', event => event.stopPropagation());
-        bag.listen(el, 'click', event => {
-            if (event.target.closest('.ed-disclosure-head')) durableTouched = true;
-            if (event.target.closest('[data-ed-durable-check]')) { ed.bus.emit('refresh-durable-run'); return; }
-            if (event.target.closest('[data-ed-event-app]')) {
-                const target = appTarget(ed.run && ed.run.record);
-                if (target && ed.ctx && ed.ctx.openApp) ed.ctx.openApp(target[0], target[2]);
-                return;
-            }
-            const button = event.target.closest('[data-ed-result-node]');
-            if (!button) return;
-            ed.bus.emit('focus-node', button.dataset.edResultNode);
-            ed.bus.emit('open-detail', { nodeId: button.dataset.edResultNode, column: 'output' });
-        });
-        bag.add(ed.bus.on('run', render));
-        return { dispose() { bag.dispose(); el.remove(); } };
-    }
     // stoppedBy returns the logic.stop step that ended a successful run, or null (S0c A2). The
     // stop step is a success for both stop choices, so the run's own status decides: a stop with
     // status "error" and a failure inside the stop's grace end the run as an error and get no hint.
@@ -382,5 +294,5 @@
     function statusLabel(t, ed, run) {
         return statusOf(ed, run) === 'stopped' ? ED.status.word(t, 'stopped') : ED.durable ? ED.durable.label(t, run) : ED.status.word(t, ED.status.of(run && (run.record || run).status, 'run'));
     }
-    ED.testing = { decorate, createResults, parseSample, contentResult, triggers, realEffects, effects, unknownEffects, simulationDefault, localSample, stoppedBy, statusOf, statusLabel };
+    ED.testing = { decorate, parseSample, contentResult, triggers, realEffects, effects, unknownEffects, simulationDefault, localSample, stoppedBy, statusOf, statusLabel };
 })();

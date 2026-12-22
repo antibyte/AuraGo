@@ -624,5 +624,12 @@ export async function run(env) {
         eq('a8 filled button', rows, ['publish', 'test', true, '', true, true, '', true]);
     });
 
+    await guardAsync('a8 a flow with no steps has nothing to test: no filled button, Test disabled with its reason', async () => {
+        const row = await primaryRow({ flow: { draft: Object.assign(flowDoc(), { nodes: [], edges: [] }), draft_revision: 1 } });
+        const el = row.editor.el, test = el.querySelector('[data-ed-cmd="test"]');
+        eq('a8 empty flow', [el.querySelectorAll('[data-ed-primary], .ed-btn--primary').length, test.getAttribute('aria-disabled'), test.getAttribute('title').includes('reason_no_steps')], [0, 'true', true]);
+        row.editor.dispose();
+    });
+
     // @@APPEND@@
 }

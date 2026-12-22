@@ -122,7 +122,6 @@
     function runController(ed, canvas) {
         const core = ED.core, bag = core.bag();
         let closed = false, busy = false, opening = false, generation = 0, dialog = null, request = null;
-        const results = ED.testing.createResults(ed, canvas);
         async function startTest() {
             if (closed || ed.readonly || busy || opening || dialog || ed.flushPendingEdits() === false) return;
             opening = true;
@@ -160,7 +159,7 @@
             const owned = dialog; owned.done.then(() => { if (mine === generation) { generation++; opening = false; busy = false; if (request) request.abort(); request = null; if (!closed) ed.bus.emit('run', ed.run); } form.dispose(); if (dialog === owned) dialog = null; });
             } finally { if (mine === generation) { opening = false; if (request === openingRequest) request = null; if (!closed) ed.bus.emit('run', ed.run); } }
         }
-        return { startTest, isRunning: () => busy || opening, drawerOpen: () => false, hasParked: () => false, loadLast() {}, runFinished() {}, clearRun() { ed.run = null; ed.bus.emit('run', null); }, cancel() { generation++; opening = false; busy = false; if (request) request.abort(); request = null; if (dialog) { dialog.close(null); dialog = null; } if (!closed) ed.bus.emit('run', ed.run); }, dispose() { closed = true; generation++; if (request) request.abort(); if (dialog) dialog.close(null); results.dispose(); bag.dispose(); } };
+        return { startTest, isRunning: () => busy || opening, drawerOpen: () => false, hasParked: () => false, loadLast() {}, runFinished() {}, clearRun() { ed.run = null; ed.bus.emit('run', null); }, cancel() { generation++; opening = false; busy = false; if (request) request.abort(); request = null; if (dialog) { dialog.close(null); dialog = null; } if (!closed) ed.bus.emit('run', ed.run); }, dispose() { closed = true; generation++; if (request) request.abort(); if (dialog) dialog.close(null); bag.dispose(); } };
     }
     async function versions(ed, app) {
         const controller = new AbortController();
