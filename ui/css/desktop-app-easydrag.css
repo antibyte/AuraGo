@@ -1015,7 +1015,7 @@ textarea.ed-input { resize: vertical; line-height: 1.45; }
 /* a durable run keeps the result one click away beside its Stop */
 .ed-stop-slot.has-result-beside > .ed-dock-result { flex: none; width: 36px; padding: 0; }
 .ed-stop-slot.has-result-beside .ed-dock-result > * { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.ed-stop-slot.has-result-beside > .ed-dock-result::after { content: ""; width: 7px; height: 7px; margin-top: 3px; border-left: 2px solid currentColor; border-top: 2px solid currentColor; transform: rotate(45deg); }
+.ed-stop-slot.has-result-beside > .ed-dock-result::after { content: ""; width: 7px; height: 7px; margin-top: 3px; border-left: 2px solid currentColor; border-top: 2px solid currentColor; transform: rotate(45deg); pointer-events: none; }
 /* a fixed width: the slots never shift when the problem counts change */
 .ed-dock .ed-dock-issues { justify-content: center; flex: none; width: 52px; height: 40px; padding: 2px; color: var(--ed-muted); }
 .ed-dock .ed-dock-issues.has-errors { color: var(--ed-danger-ink); }
@@ -2368,6 +2368,13 @@ button.ed-palette-cat-head:hover { background: linear-gradient(var(--ed-control-
     }
     .ed-dock .ed-dock-test, .ed-dock .ed-stop-slot { flex: 1 1 0; width: auto; min-width: 0; }
     .ed-dock .ed-dock-result { gap: 4px; padding-inline: 4px; }
+    /* a phone's slot is narrow: long words take a second line instead of being cut or leaving their button */
+    .ed-dock .ed-dock-test:not(.is-busy) .ed-dock-label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; }
+    .ed-dock .ed-stop-slot > [data-ed-cmd="cancel"] { padding-inline: 4px; }
+    .ed-dock .ed-stop-slot > [data-ed-cmd="cancel"] > span { min-width: 0; white-space: normal; text-align: center; line-height: 1.15; }
+    .ed-dock .ed-stop-slot.has-result-beside > [data-ed-cmd="cancel"] > .ed-icon { display: none; }
+    .ed-dock .ed-stop-slot.has-result-beside > [data-ed-cmd="cancel"].is-busy { font-size: var(--ed-font-label); }
+    .ed-dock .ed-stop-slot { flex-grow: 1.2; }
     /* A phone's slot is too narrow for one line: the duration sits under the word. */
     .ed-dock .ed-dock-result-line { flex-direction: column; flex-wrap: nowrap; align-items: center; height: auto; line-height: 1.2; }
     .ed-dock .ed-dock-result-time { font-size: var(--ed-font-label); }
@@ -2398,6 +2405,8 @@ button.ed-palette-cat-head:hover { background: linear-gradient(var(--ed-control-
     .ed-dock .ed-btn > .ed-icon, .ed-dock .ed-dock-test.is-busy > .ed-dock-ring, .ed-dock .ed-dock-chev { display: none; }
     .ed-editor > .ed-dock { gap: 4px; padding-inline: 4px; }
     .ed-dock .ed-btn { gap: 4px; padding-inline: 4px; font-size: var(--ed-font-meta); }
+    .ed-dock-text { text-align: center; }
+    .ed-dock .ed-stop-slot { flex-grow: 1.45; }
     /* the control bar fits beside the rail: the separators go and the zoom level takes a button's width */
     .ed-zoom { left: 6px; gap: 0; padding: 2px; }
     .ed-zoom .ed-zoom-sep { display: none; }

@@ -36,8 +36,7 @@ func TestDesktopEasyDragDurableBrowser(t *testing.T) {
 	s.clickSettled(`.ed-modal [data-ed-action="stop"]`)
 	s.wait(`()=>edFixture.editor().run.durableStopping===true && edFixture.editor().run.status==='waiting'`)
 	s.shot("durable-cancel-pending-320")
-	p.MustEval(`id=>edDurableFixture.completeCancel(id)`, runID)
-	s.clickSettled(`[data-ed-durable-check]`)
+	s.endAndCheck(runID)
 	s.wait(`()=>edFixture.editor().run.status==='cancelled' && !edFixture.editor().run.durableStopping`)
 	p.MustEval(`()=>{const posts=edDurableFixture.state.requests.filter(r=>r.method==='POST');if(posts.length!==1 || !posts[0].path.endsWith('/durable/cancel') || posts[0].body.generation!==2)throw Error('Unexpected activation or mutation replay');}`)
 
@@ -52,11 +51,18 @@ func TestDesktopEasyDragDurableBrowser(t *testing.T) {
 	s.wait(`()=>!!document.querySelector('.ed-modal [data-ed-action="stop"]')`)
 	s.clickSettled(`.ed-modal [data-ed-action="stop"]`)
 	s.wait(`()=>edFixture.editor().run.durableStopping`)
-	p.MustEval(`id=>edDurableFixture.completeCancel(id)`, legacy["run_id"].Str())
-	s.clickSettled(`[data-ed-durable-check]`)
+	s.endAndCheck(legacy["run_id"].Str())
 	s.wait(`()=>edFixture.editor().run.status==='error' && document.querySelector('[data-ed-cmd="cancel"]').hidden`)
 	s.noRawKeys("durable lifecycle")
 	s.failOnPageErrors("durable lifecycle")
+}
+
+// endAndCheck ends the stopped run on the server and presses the panel's check button in one step. The five-second status
+// poll reads the end too, and a finished run has no check button: between two steps the poll could take the button away.
+func (s *easyDragSmoke) endAndCheck(runID string) {
+	s.t.Helper()
+	s.wait(`()=>!!document.querySelector('[data-ed-durable-check]')`)
+	s.page.MustEval(`id=>{const b=document.querySelector('[data-ed-durable-check]');b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();if(!b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))throw Error('The check button is covered');edDurableFixture.completeCancel(id);b.click();}`, runID)
 }
 
 func TestConfigEasyDragDurableSwitchBrowser(t *testing.T) {
