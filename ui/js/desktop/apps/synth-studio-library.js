@@ -1,7 +1,7 @@
 (function () {
     'use strict';
     // The library drawer: instruments and patterns with categories, tags, search, favourites and drag to the
-    // arrangement. Package F moved the code here from synth-studio.js; package S owns it.
+    // arrangement.
     const STORE = 'aura:synth-studio:library';
     const STAR = '<svg class="ss-ico" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m10 2.8 2.2 4.6 5 .7-3.6 3.5.9 5-4.500-2.4-4.500 2.4.9-5L2.8 8.1l5-.7z"/></svg>';
 

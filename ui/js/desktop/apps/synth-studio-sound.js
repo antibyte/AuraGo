@@ -359,7 +359,8 @@
             pad.focus({ preventScroll: true });
             const box = pad.getBoundingClientRect();
             const release = strikePad(pad, Math.round((0.55 + 0.4 * Math.max(0, Math.min(1, (e.clientY - box.top) / (box.height || 1)))) * 100) / 100);
-            const done = () => { window.removeEventListener('pointerup', done); window.removeEventListener('pointercancel', done); release(); };
+            // Only the finger that struck the pad lets it go.
+            const done = up => { if (up.pointerId !== e.pointerId) return; window.removeEventListener('pointerup', done); window.removeEventListener('pointercancel', done); release(); };
             window.addEventListener('pointerup', done, { signal });
             window.addEventListener('pointercancel', done, { signal });
         }

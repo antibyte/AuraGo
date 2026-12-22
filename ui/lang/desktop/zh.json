@@ -16539,7 +16539,6 @@
   "synthStudio.sd_ins_fw_ff": "第一帧：波形不变，门控开启。",
   "synthStudio.sd_ins_fw_wave": "第一帧：{bits}",
   "synthStudio.sd_ins_adsr": "包络预览",
-  "synthStudio.sd_ins_adsr_times": "起音 {a} · 衰减 {d} · 持续 {s}/15 · 释放 {r}",
   "synthStudio.sd_ins_ms": "{n} ms",
   "synthStudio.sd_ins_s": "{n} s",
   "synthStudio.sd_ins_load": "加载 .ins…",

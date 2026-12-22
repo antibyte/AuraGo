@@ -16539,7 +16539,6 @@
   "synthStudio.sd_ins_fw_ff": "Πρώτο καρέ: κυματομορφή αμετάβλητη, gate ανοιχτό.",
   "synthStudio.sd_ins_fw_wave": "Πρώτο καρέ: {bits}",
   "synthStudio.sd_ins_adsr": "Προεπισκόπηση περιβάλλουσας",
-  "synthStudio.sd_ins_adsr_times": "Attack {a} · Decay {d} · Sustain {s}/15 · Release {r}",
   "synthStudio.sd_ins_ms": "{n} ms",
   "synthStudio.sd_ins_s": "{n} s",
   "synthStudio.sd_ins_load": "Φόρτωση .ins…",

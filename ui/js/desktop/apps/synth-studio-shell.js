@@ -431,16 +431,18 @@
         }
 
         // The track switcher of the status line: the track the keys and the MIDI keyboard play.
+        let trackOptions = '';
         function activeTrack(p, t, blocked, idle) {
             const box = find('[data-active-track]'), select = find('[data-global-track]');
             box.classList.toggle('is-empty', !p.tracks.length);
             if (p.tracks.length) {
                 const options = p.tracks.map(item => '<option value="' + esc(item.id) + '"' + (item.id === t?.id ? ' selected' : '') + '>' + esc(item.name + ' · ' + app.instLabel(item)) + '</option>').join('');
-                if (select.innerHTML !== options) select.innerHTML = options;
+                if (trackOptions !== options) { trackOptions = options; select.innerHTML = options; }
                 if (t && select.value !== t.id) select.value = t.id;
                 find('[data-global-track-dot]').style.setProperty('--ss-active-track-color', app.trackColor(p.tracks.findIndex(x => x.id === t?.id)));
                 select.title = t ? t.name + ' · ' + app.instLabel(t) : tr('active_track');
             } else {
+                trackOptions = '';
                 select.innerHTML = '<option value="">' + esc(tr('tracks')) + ' (0)</option>';
             }
             select.disabled = !idle || !p.tracks.length;

@@ -16,7 +16,8 @@
     const noteName = midi => NAMES[midi % 12] + (Math.floor(midi / 12) - 1);
     // Semitones above the A key for a keyboard event, or null.
     function offset(event) {
-        if (Object.prototype.hasOwnProperty.call(CODES, event.code || '')) return CODES[event.code];
+        // The printed letter counts only where the browser names no position; else Y and Z would share a note on German keys.
+        if (event.code) return Object.prototype.hasOwnProperty.call(CODES, event.code) ? CODES[event.code] : null;
         const key = String(event.key || '').toLowerCase();
         return Object.prototype.hasOwnProperty.call(LETTERS, key) ? LETTERS[key] : null;
     }

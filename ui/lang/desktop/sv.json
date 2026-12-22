@@ -16539,7 +16539,6 @@
   "synthStudio.sd_ins_fw_ff": "Första ramen: vågform oförändrad, gate på.",
   "synthStudio.sd_ins_fw_wave": "Första ramen: {bits}",
   "synthStudio.sd_ins_adsr": "Förhandsgranskning av envelop",
-  "synthStudio.sd_ins_adsr_times": "Attack {a} · Decay {d} · Sustain {s}/15 · Release {r}",
   "synthStudio.sd_ins_ms": "{n} ms",
   "synthStudio.sd_ins_s": "{n} s",
   "synthStudio.sd_ins_load": "Läs in .ins…",

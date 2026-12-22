@@ -16539,7 +16539,6 @@
   "synthStudio.sd_ins_fw_ff": "Primeiro fotograma: forma de onda inalterada, gate ligado.",
   "synthStudio.sd_ins_fw_wave": "Primeiro fotograma: {bits}",
   "synthStudio.sd_ins_adsr": "Pré-visualização do envelope",
-  "synthStudio.sd_ins_adsr_times": "Ataque {a} · Decaimento {d} · Sustentação {s}/15 · Libertação {r}",
   "synthStudio.sd_ins_ms": "{n} ms",
   "synthStudio.sd_ins_s": "{n} s",
   "synthStudio.sd_ins_load": "Carregar .ins…",

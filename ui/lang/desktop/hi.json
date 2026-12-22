@@ -16539,7 +16539,6 @@
   "synthStudio.sd_ins_fw_ff": "पहला फ़्रेम: तरंग रूप अपरिवर्तित, गेट चालू।",
   "synthStudio.sd_ins_fw_wave": "पहला फ़्रेम: {bits}",
   "synthStudio.sd_ins_adsr": "एन्वेलप पूर्वावलोकन",
-  "synthStudio.sd_ins_adsr_times": "अटैक {a} · डिके {d} · सस्टेन {s}/15 · रिलीज़ {r}",
   "synthStudio.sd_ins_ms": "{n} ms",
   "synthStudio.sd_ins_s": "{n} s",
   "synthStudio.sd_ins_load": ".ins लोड करें…",

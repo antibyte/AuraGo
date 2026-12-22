@@ -16539,7 +16539,6 @@
   "synthStudio.sd_ins_fw_ff": "Primer fotograma: forma de onda sin cambios, gate encendido.",
   "synthStudio.sd_ins_fw_wave": "Primer fotograma: {bits}",
   "synthStudio.sd_ins_adsr": "Vista previa de la envolvente",
-  "synthStudio.sd_ins_adsr_times": "Ataque {a} · Caída {d} · Sostenido {s}/15 · Relajación {r}",
   "synthStudio.sd_ins_ms": "{n} ms",
   "synthStudio.sd_ins_s": "{n} s",
   "synthStudio.sd_ins_load": "Cargar .ins…",

@@ -16539,7 +16539,6 @@
   "synthStudio.sd_ins_fw_ff": "最初のフレーム: 波形は変更なし、ゲートオン。",
   "synthStudio.sd_ins_fw_wave": "最初のフレーム: {bits}",
   "synthStudio.sd_ins_adsr": "エンベロープのプレビュー",
-  "synthStudio.sd_ins_adsr_times": "アタック {a} · ディケイ {d} · サスティン {s}/15 · リリース {r}",
   "synthStudio.sd_ins_ms": "{n} ms",
   "synthStudio.sd_ins_s": "{n} s",
   "synthStudio.sd_ins_load": ".ins を読み込む…",

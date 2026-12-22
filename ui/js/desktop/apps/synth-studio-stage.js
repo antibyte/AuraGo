@@ -329,6 +329,7 @@
         }, { signal });
         window.addEventListener('pointerup', e => release(e.pointerId), { signal });
         window.addEventListener('pointercancel', e => release(e.pointerId), { signal });
+        window.addEventListener('blur', () => { for (const id of [...heldPads.keys()]) release(id); }, { signal });
         section.addEventListener('keydown', e => { const pad = padOf(e); if (pad && (e.key === 'Enter' || e.key === ' ') && !e.repeat) hold('key', pad); }, { signal });
         section.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') release('key'); }, { signal });
         section.addEventListener('click', e => {

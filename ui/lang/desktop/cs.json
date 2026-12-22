@@ -16539,7 +16539,6 @@
   "synthStudio.sd_ins_fw_ff": "První snímek: průběh beze změny, gate zapnut.",
   "synthStudio.sd_ins_fw_wave": "První snímek: {bits}",
   "synthStudio.sd_ins_adsr": "Náhled obálky",
-  "synthStudio.sd_ins_adsr_times": "Náběh {a} · Pokles {d} · Držení {s}/15 · Doznění {r}",
   "synthStudio.sd_ins_ms": "{n} ms",
   "synthStudio.sd_ins_s": "{n} s",
   "synthStudio.sd_ins_load": "Načíst .ins…",

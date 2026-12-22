@@ -97,6 +97,7 @@
             applyInstrument,
             design: patchId => sound.openDesigner(patchId, null),
             get fx() { return sound.fx; },
+            get sound() { return sound; },
             trackMenu,
             panel: name => workspace.panel(name),
             currentPanel: () => workspace?.currentPanel(),
@@ -388,13 +389,14 @@
         // one quarter note per syllable (at most 16) at A3.
         async function newSpeechTrack({ chip, text, lang } = {}) {
             if (blocked()) return null;
-            const H = window.SynthStudioSpeechHost, value = String(text ?? ''), language = lang === 'de' ? 'de' : 'en';
+            const song = history, H = window.SynthStudioSpeechHost, value = String(text ?? ''), language = lang === 'de' ? 'de' : 'en';
             let count = 1;
             try {
                 const parsed = await H?.parse?.(value, language);
                 count = Math.max(1, Math.min(16, parsed?.syllables?.filter(s => !s.melisma).length || 1));
             } catch (_) { count = 1; }
-            if (disposed || blocked()) return null;
+            // Another song may have been opened while the text was parsed.
+            if (disposed || blocked() || history !== song) return null;
             let trackId = '', clipId = '';
             const ok = mutate(p => {
                 const t = M.addTrack(p, 'speech');
@@ -943,7 +945,7 @@
                 if (disposed) return;
                 try { flushSpeechText(); } catch (_) { /* the window is going away */ }
                 stage?.stop(); disposed = true; generation++;
-                audio.stop(); composer?.stop(); sound.dispose(); rb338?.dispose?.(); tracker?.dispose?.(); sid?.dispose?.(); speech?.dispose?.(); spLive?.allOff(sessionKey() + '|'); spLive = null; clips.dispose();
+                audio.stop(); composer?.stop(); sound.dispose(); mixer.dispose(); overview.dispose(); library.dispose(); rb338?.dispose?.(); tracker?.dispose?.(); sid?.dispose?.(); speech?.dispose?.(); spLive?.allOff(sessionKey() + '|'); spLive = null; clips.dispose();
                 panic(); timers.forEach(clearTimeout); timers.clear(); life.abort(); midi.dispose(); audio.dispose(); storage.dispose(); editor.dispose();
             },
             project: () => M.clone(project()),

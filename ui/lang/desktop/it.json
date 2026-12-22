@@ -16539,7 +16539,6 @@
   "synthStudio.sd_ins_fw_ff": "Primo frame: forma d'onda invariata, gate acceso.",
   "synthStudio.sd_ins_fw_wave": "Primo frame: {bits}",
   "synthStudio.sd_ins_adsr": "Anteprima dell'inviluppo",
-  "synthStudio.sd_ins_adsr_times": "Attacco {a} · Decadimento {d} · Sostegno {s}/15 · Rilascio {r}",
   "synthStudio.sd_ins_ms": "{n} ms",
   "synthStudio.sd_ins_s": "{n} s",
   "synthStudio.sd_ins_load": "Carica .ins…",

@@ -16539,7 +16539,6 @@
   "synthStudio.sd_ins_fw_ff": "Première trame : forme d'onde inchangée, gate activé.",
   "synthStudio.sd_ins_fw_wave": "Première trame : {bits}",
   "synthStudio.sd_ins_adsr": "Aperçu de l'enveloppe",
-  "synthStudio.sd_ins_adsr_times": "Attaque {a} · Chute {d} · Maintien {s}/15 · Relâchement {r}",
   "synthStudio.sd_ins_ms": "{n} ms",
   "synthStudio.sd_ins_s": "{n} s",
   "synthStudio.sd_ins_load": "Charger .ins…",

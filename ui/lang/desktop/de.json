@@ -16541,7 +16541,6 @@
   "synthStudio.sd_ins_fw_ff": "Erster Frame: Wellenform unverändert, Gate an.",
   "synthStudio.sd_ins_fw_wave": "Erster Frame: {bits}",
   "synthStudio.sd_ins_adsr": "Hüllkurven-Vorschau",
-  "synthStudio.sd_ins_adsr_times": "Anstieg {a} · Abfall {d} · Halten {s}/15 · Ausklang {r}",
   "synthStudio.sd_ins_ms": "{n} ms",
   "synthStudio.sd_ins_s": "{n} s",
   "synthStudio.sd_ins_load": ".ins laden…",

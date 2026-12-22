@@ -427,9 +427,10 @@
             menu.setAttribute('role', 'menu');
             const source = get().project.tracks.find(x => x.id === tid);
             const item = (action, name, label, more = '') => '<button type="button" role="menuitem"' + more + ' data-track-menu-action="' + action + '" data-id="' + tid + '">' + icon(name, 16) + '<span>' + esc(label) + '</span></button>';
-            menu.innerHTML = item('rename', 'pencil', tr('rename_track'), options.readonly() ? ' disabled' : '') +
-                (source && !isDrum(source) ? item('duplicate', 'duplicate', tr('duplicate_track')) : '') +
-                item('delete', 'trash', tr('delete_track'), ' class="is-danger"');
+            const locked = options.readonly() ? ' disabled' : '';
+            menu.innerHTML = item('rename', 'pencil', tr('rename_track'), locked) +
+                (source && !isDrum(source) ? item('duplicate', 'duplicate', tr('duplicate_track'), locked) : '') +
+                item('delete', 'trash', tr('delete_track'), ' class="is-danger"' + locked);
             const appRoot = host.closest('.ss-app');
             (appRoot || document.body).append(menu);
             const rect = point || button.getBoundingClientRect();

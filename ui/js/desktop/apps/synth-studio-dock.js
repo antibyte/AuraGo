@@ -1,7 +1,7 @@
 (function () {
     'use strict';
-    // The lower dock of the Arrange view: tabs Notes | Sound | Channel around the note editor. Stub of package F;
-    // package A owns it. Sound and Channel are drawn by their modules, and only while they are on screen.
+    // The lower dock of the Arrange view: tabs Notes | Sound | Channel around the note editor.
+    // Sound and Channel are drawn by their modules, and only while they are on screen.
     const KEY = 'aurago:synth-studio:dock:1', TABS = ['notes', 'sound', 'channel'];
 
     function create(app) {

@@ -2775,7 +2775,7 @@ function p6Handoff() {
 // Keys whose text may equal the English text in some languages (the usual word there).
 // Technical terms that synth and C64 users keep in English in several languages (audit 2026-12-10):
 // the ADSR stage names, "Digi boost" (libsidplayfp's feature name), "Envelope" and the 6502 "Zero page".
-const P6_SAME_OK = new Set(['sd_demo_menu', 'sd_arr_subtune', 'sd_ins_ad', 'sd_ins_sr', 'sd_ins_adsr_times', 'sd_pl_digiboost', 'sd_reg_adsr', 'sd_zero_page']);
+const P6_SAME_OK = new Set(['sd_demo_menu', 'sd_arr_subtune', 'sd_ins_ad', 'sd_ins_sr', 'sd_pl_digiboost', 'sd_reg_adsr', 'sd_zero_page']);
 
 // Plan 6 i18n audit: every sd_* key the SID UI code uses exists in all 16 languages, keeps its
 // placeholders and is translated; no synthStudio string still names Alt+1-7 (plan 2b moved it to 1-8).

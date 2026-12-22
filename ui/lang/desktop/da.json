@@ -16539,7 +16539,6 @@
   "synthStudio.sd_ins_fw_ff": "Første frame: bølgeform uændret, gate tændt.",
   "synthStudio.sd_ins_fw_wave": "Første frame: {bits}",
   "synthStudio.sd_ins_adsr": "Envelope-forhåndsvisning",
-  "synthStudio.sd_ins_adsr_times": "Attack {a} · Decay {d} · Sustain {s}/15 · Release {r}",
   "synthStudio.sd_ins_ms": "{n} ms",
   "synthStudio.sd_ins_s": "{n} s",
   "synthStudio.sd_ins_load": "Indlæs .ins…",

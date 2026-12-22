@@ -16539,7 +16539,6 @@
   "synthStudio.sd_ins_fw_ff": "Pierwsza klatka: kształt fali bez zmian, gate włączony.",
   "synthStudio.sd_ins_fw_wave": "Pierwsza klatka: {bits}",
   "synthStudio.sd_ins_adsr": "Podgląd obwiedni",
-  "synthStudio.sd_ins_adsr_times": "Narastanie {a} · Opadanie {d} · Podtrzymanie {s}/15 · Wybrzmiewanie {r}",
   "synthStudio.sd_ins_ms": "{n} ms",
   "synthStudio.sd_ins_s": "{n} s",
   "synthStudio.sd_ins_load": "Wczytaj .ins…",
