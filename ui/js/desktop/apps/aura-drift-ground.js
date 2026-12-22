@@ -8,7 +8,7 @@
  *   the edges of rock and gravel are crisp. Needs the attribute aGround = (distance to road edge, 1) on the
  *   mesh; foliage triangles carry y = 0 and keep their plain vertex colour.
  * AD.groundDetail(three, mat, opt) -> { files, ready, dispose }
- *   Adds a world space photographic layer (albedo ratio, normal, roughness, puddles) to a road or wall material.
+ *   Adds a world space photographic layer (albedo ratio, normal, roughness) to a road or wall material.
  * The textures come from AD.surfaces (ref counted); a missing file leaves the 1x1 stand-in = flat mean. */
 (function () {
     'use strict';
@@ -158,8 +158,52 @@ if (vAgG.y > .5 && agDist < 980.) {
   agRat *= (.93 + .14 * nL + .05 * (nM - .5)) * vec3(1. + .05 * (nL - .5), 1., 1. - .05 * (nL - .5));
   agDNw *= uAgCfg.z * (1. - smoothstep(40., 220., agDist));
   agRel = mix(agRel, 1., agFar);
+  #ifdef AG_CITY
+  {
+    /* concrete plates with joints, drain grates and a wet kerb stone along the road */
+    float fw = fwidth(xz.x) + fwidth(xz.y) + .002;
+    float near = 1. - smoothstep(40., 130., agDist);
+    vec2 pc = vec2(.966 * xz.x - .259 * xz.y, .259 * xz.x + .966 * xz.y) / 2.6;
+    vec2 jf = abs(fract(pc) - .5);
+    float joint = smoothstep(.5 - .012 - fw * .4, .5 - .004, max(jf.x, jf.y)) * near;
+    agTint *= (.86 + .28 * agH(floor(pc))) * (1. - .55 * joint);
+    float kerb = 1. - smoothstep(.55, .62, e);
+    float kj = smoothstep(.46, .49, abs(fract((xz.x + xz.y) * .62) - .5));
+    agTint = mix(agTint, agTint * (1.45 - .7 * kj), kerb * near);
+    float gutter = smoothstep(.62, .68, e) * (1. - smoothstep(1.08, 1.14, e)) * near;
+    float grate = gutter * step(.86, agN(floor(xz * .45) + .5));
+    float slot = step(.5, fract((xz.x - xz.y) * 6.));
+    agTint *= (1. - .35 * gutter) * (1. - grate * (.35 + .5 * slot));
+    float pool = smoothstep(.62, .84, agN(xz * .23 + 4.) * .7 + agN(xz * .9) * .3 + gutter * .25);
+    float wetG = clamp(.4 + pool * .6 + kerb * .3, 0., 1.);
+    agRel = mix(agRel, mix(.72, .34, pool), wetG * (1. - agFar));
+    agTint *= 1. - .34 * wetG;
+    agDNw *= 1. - pool;
+  }
+  #endif
+  #ifdef AG_SALT
+  if (agDist < 90.) {
+    /* the polygon crust of a dry lake: raised light ridges between the plates */
+    vec2 pc = xz / 1.7, ic = floor(pc), fc = fract(pc);
+    float f1 = 9., f2 = 9.;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+      vec2 g = vec2(float(i), float(j));
+      vec2 p = g + vec2(agH(ic + g), agH(ic + g + 19.19)) * .85 - fc;
+      float d = dot(p, p);
+      if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d;
+    }
+    float ridge = 1. - smoothstep(.02, .13, sqrt(f2) - sqrt(f1));
+    float near = (1. - smoothstep(35., 90., agDist)) * smoothstep(.2, 1.6, e);
+    agTint *= 1. + (ridge * .34 - (1. - ridge) * .07 * sqrt(f1)) * near;
+    agRel *= 1. - .2 * ridge * near;
+  }
+  #endif
 }
 diffuseColor.rgb *= agRat * agTint;
+#ifdef AG_CITY
+/* neutral concrete instead of the blue violet of the night palette */
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(agLum(diffuseColor.rgb)) * vec3(1., 1., 1.02), .72) * .8;
+#endif
 `;
 
     function sampler(files, T, file, aniso) { const t = AD.surfaces.get(T, file, { aniso: aniso || 8 }); files.push(t); return t; }
@@ -169,7 +213,7 @@ diffuseColor.rgb *= agRat * agTint;
         const pal = AD.terrainPalette(biomeId, look), cp = pal.p;
         const st = { rich: !!(q && q.casters >= 2), night: !!look.night };
         const names = [layer.g, layer.v || layer.g, layer.r || layer.g, layer.s || layer.g];
-        const has = { rock: !!layer.r && cp.rock < 5, snow: !!layer.s && !!cp.snow, harbour: biomeId === 'harbour' };
+        const has = { rock: !!layer.r && cp.rock < 5, snow: !!layer.s && !!cp.snow, harbour: biomeId === 'harbour', city: biomeId === 'harbour' || biomeId === 'metro', salt: biomeId === 'salt' };
         const owned = [];
         const files = names.map((n, i) => ({ n: n, map: sampler(owned, T, n + '.webp'), nr: null }));
         const nrOf = i => files[i].nr || (files[i].nr = sampler(owned, T, names[i] + '-n.webp'));
@@ -198,10 +242,11 @@ diffuseColor.rgb *= agRat * agTint;
             polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2
         });
         U.uAgCfg.value.z = rule.kind === 'flat' && !rule.water ? 0.7 : 1;
-        const flags = () => (st.rich ? 'N' : 'L') + (has.rock ? 'R' : '') + (has.snow ? 'S' : '') + (has.harbour ? 'H' : '');
+        const flags = () => (st.rich ? 'N' : 'L') + (has.rock ? 'R' : '') + (has.snow ? 'S' : '') + (has.harbour ? 'H' : '') + (has.city ? 'C' : '') + (has.salt ? 'P' : '');
         mat.onBeforeCompile = shader => {
             Object.assign(shader.uniforms, U);
-            const defs = (st.rich ? '#define AG_NORMALS\n' : '') + (has.rock ? '#define AG_ROCK\n' : '') + (has.snow ? '#define AG_SNOW\n' : '') + (has.harbour ? '#define AG_HARBOUR\n' : '');
+            const defs = (st.rich ? '#define AG_NORMALS\n' : '') + (has.rock ? '#define AG_ROCK\n' : '') + (has.snow ? '#define AG_SNOW\n' : '') + (has.harbour ? '#define AG_HARBOUR\n' : '') +
+                (has.city && st.rich ? '#define AG_CITY\n' : '') + (has.salt && st.rich ? '#define AG_SALT\n' : '');
             shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_DECL).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT_SET);
             let frag = defs + shader.fragmentShader.replace('#include <common>', '#include <common>\n' + 'uniform sampler2D uAgG, uAgV, uAgR, uAgS, uAgGn, uAgVn, uAgRn, uAgSn;\nuniform vec3 uAgRockCol;\n' + GLSL_COMMON);
             frag = frag.replace('#include <map_fragment>', TERRAIN_MAP);
@@ -230,7 +275,7 @@ diffuseColor.rgb *= agRat * agTint;
 vec3 agP = vAgW, agNg = normalize(vAgN), agDx = dFdx(vAgW), agDy = dFdy(vAgW);
 float agDist = length(vViewPosition);
 float agFade = 1. - smoothstep(uAgFd.x, uAgFd.y, agDist);
-float agRel = 1., agPud = 0.;
+float agRel = 1.;
 vec3 agDNw = vec3(0.);
 #include <map_fragment>
 if (agFade > .002) {
@@ -273,18 +318,13 @@ if (agFade > .002) {
   float lineM = smoothstep(.3, .6, agLum(diffuseColor.rgb)) * uAgCfg.w;
   float chip = smoothstep(.55, 1.15, agLum(rr));
   rr *= mix(1., mix(.5, 1.1, chip), lineM);
-  #ifdef AG_PUDDLE
-  float pn = agN(agP.xz * .21 + 3.) * .65 + agN(agP.xz * .6) * .35;
-  agPud = smoothstep(1. - uAgWet * .5 - .02, 1. - uAgWet * .5 + .02, pn) * step(.05, uAgWet);
-  rr *= mix(1., .6, agPud);
-  #endif
   diffuseColor.rgb *= mix(vec3(1.), rr, agFade);
-  agDNw *= uAgCfg.z * agFade * (1. - agPud);
+  agDNw *= uAgCfg.z * agFade;
   agRel = mix(1., agRel, agFade);
 }
 `;
 
-    /* opt: { name, metres, bi, normals, chroma, contrast, normal, fade:[near,far], puddles, wet:{value}, lineWear, rough } */
+    /* opt: { name, metres, bi, normals, chroma, contrast, normal, fade:[near,far], lineWear, rough }; wetness: aura-drift-wet.js */
     AD.groundDetail = function (T, mat, opt) {
         const m = info(opt.name), metres = opt.metres || m.metres, owned = [];
         const alb = AD.surfaces.get(T, opt.name + '.webp', { aniso: 8 });
@@ -294,24 +334,23 @@ if (agFade > .002) {
         const U = {
             uAgD: { value: alb }, uAgDn: { value: nr }, uAgMean: { value: new T.Vector3(m.mean[0], m.mean[1], m.mean[2]) }, uAgSc: { value: new T.Vector4(1 / metres, 0, 0, 0) },
             uAgFd: { value: new T.Vector3(opt.fade ? opt.fade[0] : 30, opt.fade ? opt.fade[1] : 110, opt.name === 'snow' ? 0.62 : (opt.name === 'asphalt' ? 0.84 : 0.88)) },
-            uAgCfg: { value: new T.Vector4(opt.chroma === undefined ? 0.4 : opt.chroma, opt.contrast || 1, opt.normal === undefined ? 1 : opt.normal, opt.lineWear || 0) },
-            uAgWet: opt.wet || { value: 0 }
+            uAgCfg: { value: new T.Vector4(opt.chroma === undefined ? 0.4 : opt.chroma, opt.contrast || 1, opt.normal === undefined ? 1 : opt.normal, opt.lineWear || 0) }
         };
         AD.surfaces.manifest().then(() => { const k = info(opt.name); U.uAgMean.value.set(k.mean[0], k.mean[1], k.mean[2]); if (!opt.metres) U.uAgSc.value.x = 1 / k.metres; });
-        const flags = (opt.bi ? 'B' : 'P') + (opt.normals ? 'N' : '') + (opt.puddles ? 'W' : '');
+        const flags = (opt.bi ? 'B' : 'P') + (opt.normals ? 'N' : '');
         const own = Object.prototype.hasOwnProperty.call(mat, 'customProgramCacheKey');
         const prevKey = own ? mat.customProgramCacheKey : null, prevText = own ? '' : String(mat.onBeforeCompile);
         const prev = mat.onBeforeCompile;
         mat.onBeforeCompile = (shader, renderer) => {
             Object.assign(shader.uniforms, U);
-            const defs = (opt.bi ? '#define AG_BI\n' : '') + (opt.normals ? '#define AG_NORMALS\n' : '') + (opt.puddles ? '#define AG_PUDDLE\n' : '');
+            const defs = (opt.bi ? '#define AG_BI\n' : '') + (opt.normals ? '#define AG_NORMALS\n' : '');
             shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAgW; varying vec3 vAgN; varying vec2 vAgG;\n')
                 .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT_SET.replace('vAgG = aGround;', 'vAgG = vec2(0., 1.);'));
-            let frag = defs + shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uAgD, uAgDn;\nuniform vec3 uAgMean, uAgFd;\nuniform float uAgWet;\n' + GLSL_COMMON.replace('uniform vec4 uAgSc, uAgAbs, uAgCfg;\nuniform vec3 uAgMean[4];\n', 'uniform vec4 uAgSc, uAgCfg;\n'));
+            let frag = defs + shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uAgD, uAgDn;\nuniform vec3 uAgMean, uAgFd;\n' + GLSL_COMMON.replace('uniform vec4 uAgSc, uAgAbs, uAgCfg;\nuniform vec3 uAgMean[4];\n', 'uniform vec4 uAgSc, uAgCfg;\n'));
             frag = frag.replace('#include <map_fragment>', DETAIL_MAP);
             if (opt.normals) {
-                frag = frag.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * agRel * mix(1., .14, agPud), .03, 1.);')
-                    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + mat3(viewMatrix) * agDNw);' + (opt.puddles ? '\nnormal = normalize(mix(normal, nonPerturbedNormal, agPud));' : ''));
+                frag = frag.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * agRel, .03, 1.);')
+                    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + mat3(viewMatrix) * agDNw);');
             }
             shader.fragmentShader = frag;
             if (prev) prev(shader, renderer);

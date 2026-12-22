@@ -25,6 +25,7 @@ type SQLiteMemory struct {
 	// store; use per-document coordination only if extraction throughput requires it.
 	automaticMemoryMu sync.Mutex
 	sessionWriteMu    sync.Mutex
+	sessionResolveMu  sync.Mutex // serialises session resolvers; lock after sessionWriteMu
 	sessionRuntimeMu  sync.Mutex
 	sessionRuns       map[string]map[uint64]context.CancelFunc
 	closingSessions   map[string]int

@@ -168,6 +168,41 @@
               "level": 3
             },
             {
+              "id": "ide--several-elements-and-frames",
+              "title": "Several elements and frames",
+              "level": 3
+            },
+            {
+              "id": "ide--properties",
+              "title": "Properties",
+              "level": 3
+            },
+            {
+              "id": "ide--events",
+              "title": "Events",
+              "level": 3
+            },
+            {
+              "id": "ide--windows-structure-and-tab-order",
+              "title": "Windows, structure and tab order",
+              "level": 3
+            },
+            {
+              "id": "ide--zoom-and-pan",
+              "title": "Zoom and pan",
+              "level": 3
+            },
+            {
+              "id": "ide--keys",
+              "title": "Keys",
+              "level": 3
+            },
+            {
+              "id": "ide--controls-and-their-properties",
+              "title": "Controls and their properties",
+              "level": 3
+            },
+            {
               "id": "ide--timers-and-graphics",
               "title": "Timers and graphics",
               "level": 3

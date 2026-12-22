@@ -23,7 +23,7 @@
 - WasBas supports HTTP, text WebSockets, JSON and XML in ordinary BASIC and form projects. Group the three interactive network examples ahead of the generic GUI tag match. Keep sample inspection offline and require a user action for demo traffic. `wasbas-run.js` validates messages against the current frame and run, checks methods, destinations and headers, and asks for a per-run grant per method and origin. Allow HTTPS/WSS and loopback HTTP/WS on localhost or 127.0.0.1. Reject the application host. Keep transport ports, grants and prompts scoped to the run. Never send secrets in telemetry or saved examples.
 - `wasbas-examples.js` owns collapsible categories. Search includes hidden groups and restores expansion on clear. `wasbas-library.js` manages local pins, named saves and project actions through `wasbas-project.js`. Restrict actions to listed project folders, respect read-only mode and use confirmed Desktop trash. Preserve unsaved buffers and the session path on rename. `wasbas-commands.js` shares enabled toolbar actions and the editor's CodeMirror keymaps. Search open BASIC buffers with Ctrl+Shift+F, including unsaved edits. Verify Ctrl+P, Ctrl+Shift+P, search, F2 and Delete in a narrow and a wide window.
 - WasBas forms share a design surface and one checksummed BASIC region. Support movable windows without a fixed window count. Each Form owns the following controls up to the next Form. Keep selection, insertion, layer order, theme and resizing local to that window. Preserve global identifiers and undo of a removed form with its controls. Initialize each Load handler and exit the generated loop only on the first form's Close. Test designer switching, title drag, save and offline playback.
-- Preserve the VB6-style WasBas workflow in `wasbas/wasbas-designer.js` and `desktop-app-wasbas-designer.css`. Keep the toolbox, snap grid, resize handles, property grid and event selector together. Double-click opens the default BASIC handler. `wasbas/wasbas-form-source.js` owns the checksummed region in the project entry file. Preserve user code outside the markers and refuse to rewrite modified generated blocks. Keep the designer and the offline player on the same control schema. Present six form theme previews, grouping the dark and light AuraGo variants. Persist Theme on the form through the regular undoable source edits. Preserve VB6 for existing forms and carry the selection into the 3D example. Check drag, undo, save, reopen, F5 and the 3D example.
+- The form designer is classic scripts in `wasbas/`, loaded by `core/module-loader.js` in this order: `wasbas-form-source.js`, `wasbas-designer-catalog.js` (pictures, groups, field and event descriptions), `-geometry.js` (pure rectangle functions), `-templates.js` (complete models for empty programs), `-gestures.js` (pointer and keys on the surface), `-canvas.js` (surface, overlay, action bar, in-place text), `-palette.js` (elements and structure), `-editors.js` (field controls and theme tiles), `-inspector.js` (properties and events), `-tabs.js` (window tabs) and `wasbas-designer.js` (core, bar, commands, keys). Each file stays under 1000 lines. Only `core` changes the model. Other parts read it and change it through `core.edit`, `core.gesture` (live updates, one undo step on commit) or `core.run`. Update existing nodes in place and never generate or write source during a gesture. Pass text and names through the `esc` helper before they reach source or DOM. Keep strings in all 16 languages under `wasbas.form.*` and expose `[data-*]` hooks (`data-tool`, `data-prop`, `data-fd`, `data-event`, `data-template`) for tests. Frames carry the elements inside them, components sit in the tray, and Delete never removes a window. The inspector offers seven form theme tiles. The file format and `runtime/gui.js` stay unchanged. Preserve user code outside the generated block and refuse to rewrite a modified block. Verify with `scripts/wasbas/test-editor-unit.mjs` and the browser tests `TestWasBasFormBrowser` and `TestWasBasDesignerComponentsBrowser`.
 - The Apps & servers group in `wasbas/wasbas-examples.js` and the server panel use the same authenticated application catalog and preview workflow. Keep its ten form projects distinct from the 57 compiler examples. Group `c64` with `zxspectrum` under graphics. Localize the group and searchable descriptions in all WasBas locales. Start with local data and require deliberate actions for external calls or changes. Test `TestWasBasApplicationGalleryBrowser` and `TestWasBasProjectLibraryBrowser`.
 - The WasBas server panel in `wasbas/wasbas-export.js` edits the current manifest, server modules and table definitions. Keep server code out of the player build. Clear optional agent tools on project changes. Preview through the authenticated host routes, and use only release-pinned binaries for backend exports.
 - `wasbas/wasbas-export.js` builds Release from the current buffers without saving. Retain the scalar fallback, negotiate SIMD, include only selected visible assets (16 MiB each, 64 MiB total) and omit saved state, source files and debug maps. Keep the fixed script list aligned with `runtime/core.js` and the runner page. Exported programs use the same opaque sandbox and permission-aware player in `/js/wasbas/standalone.js`. Verify `TestWasBasExportBrowser`, a downloaded HTML file offline, and both compact and wide layouts.
@@ -4811,7 +4811,7 @@ buttons and menu popovers remain excluded from those gestures.
 - `aura-drift-*.js` implements Aura Drift, a first-party offline Virtual Desktop racer:
   a three.js 3D view (default) with a Canvas 2D fallback. The `aura-drift` entry in
   `js/desktop/core/module-loader.js` loads `vendor/aura-drift/three-runtime.js` (three.js
-  0.187.0 IIFE) first, then 59 app modules in the load order of `module-loader.js` (that list is
+  0.187.0 IIFE) first, then the app modules in the load order of `module-loader.js` (that list is
   the authority; it includes the career, surface, foliage and city modules), and last `aura-drift.js`, which exposes
   `window.AuraDriftApp = { render, dispose, stats }`. Shared state lives on
   `window.AuraDriftCore` (`CARS` 8, `DRIVERS` 8, `WEAPONS` 27, `TRICKS` 16, `MODES` 7,
@@ -4821,12 +4821,70 @@ buttons and menu popovers remain excluded from those gestures.
   `aura-drift-fx-resources.js` owns `CAR_GEO`, `FEATHER_SETS`, `stepParticles` and `createSkidRibbon`,
   `aura-drift-shell-support.js` owns the stale-loader guard (`AD.shellMissingModules`), the no-op
   post pass, the menu labels and the daily seed, and `aura-drift-cars.js` owns `AD.drawWeapons2D`.
+- `aura-drift-envmap.js` owns the sky shader and the PMREM environment (`AD.skyMaterial`, `AD.buildEnvMap`).
+- `aura-drift-pictures.js` owns the painted picture pack (`ui/3d/aura-drift/pictures-v1`: driver
+  portraits calm and angry, the marshal, the weapon icon sheet and the brand mascot sheet): it loads once
+  on first use, scales every picture once per device pixel size, draws a neutral stand-in until then
+  (`AD.drawPortrait`, `AD.drawWeaponGlyph`) and hands the DOM self-repainting canvases
+  (`AD.driverBadgeNode`, `AD.weaponIconNode`). Users hold it with `AD.acquirePictures` and
+  `AD.releasePictures` (the HUD, the last release calls `AD.disposePictures`). Guard:
+  `scripts/test-aura-drift-pictures.mjs`.
+- Roadside boards: `aura-drift-look.js` (second block, `AD.boards`) paints the sponsor boards (1280x448)
+  and the comic sign atlas (2048x1024); `aura-drift-props.js` mounts them and repaints when
+  `AD.boards.ready()` settles. The board painters live in `aura-drift-look.js`, not in props.
+- `aura-drift-garage.js` owns the garage showcase (`AD.createGarage`), used by the 3D renderer.
+- `aura-drift-paint.js`: car paint material: lacquer, flakes and sliding roadside reflections (`AD.paintReady`, stub).
+- `aura-drift-pickups.js` owns the 3D drawing of item boxes, surprise gifts, their pickup burst and both boost
+  pads (`AD.createPickups`, instanced, one material per part; the low tier drops the inner glass, motes and light
+  quads). The simulation keeps positions, radius and respawn. Blends must leave the target alpha alone (wet road
+  mirror). Pure part `AD.pickupMath`, guard `scripts/test-aura-drift-pickups.mjs`.
+- `aura-drift-wet.js`: wet road: puddles, ripples and neon reflections (`AD.wetReady`, stub).
+- `aura-drift-flames.js` (`AD.createFlames`, fixed pools, one draw call each): exhaust shells, shock discs,
+  road pools and, on high and ultra, tail-lamp trails while boosting. Called by `aura-drift-fx.js`.
+- `aura-drift-ambient.js` (`AD.createAmbient`, `gl()` quality): birds, motes, drones (metro), tumbleweeds,
+  light shafts, harbour and metro searchlights, placed once from the seed and animated on the GPU. It is built
+  once with the full amount; a tier change only sets draw counts (a rebuild cost 250 ms mid-race). Clouds
+  and gusts are not here: they are `AD.atmos` in `aura-drift-sky.js`. Ground light at night is in
+  `aura-drift-terrain.js` (`LAND_GLOW`). Not in `AD.sceneReady` (no `ready` promise).
+- `aura-drift-heroes.js` (`AD.createHeroes`, `AD.heroBudget`, `AD.HERO_PACK`): eight textured hero props in
+  corner groups, pack `ui/3d/aura-drift/heroes-v1`. Two levels per model, instanced, near and far instances
+  with a fade. Its `ready` promise is part of `render3d.sceneReady()`.
+- `aura-drift-fx-weapons.js` (`AD.createWeaponFx`, `AD.carRim`): frost decals and ice shards, oil film, the
+  disco cones, spots and mirror ball (the sky only tints the hemisphere light for disco), popcorn, stun arcs
+  over a stunned car and the overdrive rim. Presentation only, fixed pools.
+- `aura-drift-pickups.js` (`AD.createPickups`, `AD.pickupMath`): item boxes, gifts, the burst shards and
+  boost pads (super-turbo lightning plate). Draws the `fs.crates` and `fs.pads` of the simulation; never
+  writes them. Low tier: one opaque box, no shell, no glow, no pad spill. Shadows for boxes and gifts only
+  on `gl.casters === 2`. `AD.pickupMath` is also used by `aura-drift-zombie-view.js` (the road work
+  barrier stand-in of the zombie is built from its rounded solids). No `ready` flag, no test of its own.
+- `aura-drift-celebrate.js`: finish fireworks, confetti and podium light (`AD.celebrateReady`, stub).
+- `aura-drift-space.js` (`AD.createAudioSpace`, `AD.AUDIO_SPACES`): the stage between the sound sources and the
+  master. One input per kind (engine, sfx, amb, world, music, ui, hit, send). `SPACES` holds the reverb per
+  biome and the `trim` in dB that brings a normal race to about -16 LUFS; `covered` is the short dense
+  space under a bridge deck. Engines get a 4.8 kHz presence dip of -4.5 dB; music ducks by up to -5.5 dB
+  while racing. Pass-by air of the roadside objects walks `AD.passPoints`.
 - Career: `aura-drift-career.js` holds the pure rules (24 events, stars per goal, chapter gates,
   ranks, storage key `aurago.desktop.aura-drift.career.v1`); `aura-drift-ui-career.js` draws the
   chapter map, event card and podium. Guard: `scripts/test-aura-drift-career.mjs`.
 - Surfaces and scenery: `aura-drift-surfaces.js` (`AD.surfaces`, stand-ins until the WebP arrives),
   `aura-drift-foliage.js` (card trees, treeline), `aura-drift-city.js` (Big City towers and street).
   Guards: `scripts/test-aura-drift-surfaces.mjs`, `scripts/test-aura-drift-foliage.mjs`.
+- Aura Drift budgets (the validators are the authority): each car GLB at most 1.75 MiB and 36 000 triangles,
+  car pack 14 MiB (`cars-v2`); `v1` kit 18 MiB; hero pack 5 MiB (`heroes-v1`, validator in
+  `scripts/test-aura-drift-heroes.mjs`); picture pack 2 MiB (`pictures-v1`); songs 12.5 MiB in all (ten
+  songs at 102 kbps), sfx 7 MiB, engines 2.5 MiB, manifest 192 KiB (`build-aura-drift-audio.mjs`).
+- Must not break in Aura Drift:
+  - The one text sprite rule: every HUD label is a cached sprite painted on a CPU canvas
+    (`{ willReadFrequently: true }`, the `CPU` constant of `aura-drift-hud-widgets.js`). On an accelerated
+    canvas Chrome sometimes draws the letters of a label that is new in this frame before the glyph atlas
+    holds them, and the broken letters then stay in the cache. Never paint HUD text on a GPU canvas.
+  - `AD.atmos` (`aura-drift-sky.js`) owns the shared clock and noise (`uAtT`, `uAtNoise`, `uAtCloud`) and the
+    gust function (`gustGlsl`). Grass, trees, road shadows and ambient layers take these uniforms; a second
+    clock would make the grass and the trees gust out of step.
+  - `render3d.sceneReady()` waits for the parts of the scene: flora pack, heroes, pet decor, landmarks,
+    spider, zombie, terrain, road, biome, surfaces and the shader compile. A new part that is first drawn
+    in the opening race frames must join that list, or the intro swing stutters.
+  - Pickups and the other effect layers read `race.features` and never write it (presentation only).
 - Simulation: fixed 120 Hz via `AD.createScheduler` with a five-substep clamp. Only the seeded
   PRNG (`race.rng`, features rng) drives `AD.stepRace`, so input tapes replay identically at
   30, 60 and 144 render FPS. Presentation never writes simulation state; the ghost runs with
@@ -4836,6 +4894,9 @@ buttons and menu popovers remain excluded from those gestures.
   car right on screen in every mode. The 2D fallback rotates the world (`AD.screenRotation`).
   The earlier fault was a fixed north-up camera, not the physics. Guard:
   `scripts/test-aura-drift-camera.mjs` and `TestDesktopAuraDriftSteeringBrowser`.
+- A rival at the camera or between camera and player is taken away fully and quickly (`AD.carCamFade`, measured to
+  its body, with hysteresis in the actors). Do not leave a trace: even 4 % keeps its lamps and contact shade.
+- In GLSL never give `pow` a base that can be negative or rounds below zero: square by multiplying, clamp a dot first.
 - Control feel (Andi's play-test): short corrections must be restrained, while a held key may
   wind on the full wheel lock. `readInput` tracks uncurved `rawSteer` (`AD.digitalSteer`)
   separately from `AD.steerCurve` (progressive, `AD.STEER_LINEAR` = 0.60, odd/clamped, ±1 still
@@ -4885,10 +4946,11 @@ buttons and menu popovers remain excluded from those gestures.
   keeps north/reverse transform clean); live HUD renders `AD.lockTarget` reticle, `HIT!` crosshair flash, transient 2.6 s weapon hint pill,
   `MINI`/`FLAT`/`REAR VIEW` status pills, and incoming `anvil_shadow`/`shrink_bolt` threat arrows (`aura-drift-hud.js`, `aura-drift-hud-fx.js`).
   Garage showcase (`render3d.orbitShowcase`, `honkShowcase`) supports pointer drag-to-orbit and click-to-honk; the Controls tab includes a
-  27-weapon Arsenal reference grid (`aura-drift-ui.js`). Audio adds 11 own-synthesis SFX groups (`weapon.banana_drop`, `weapon.banana_slip`,
+  27-weapon Arsenal reference grid (`aura-drift-ui.js`). Audio adds 11 SFX groups (ElevenLabs recordings; `weapon.banana_drop`, `weapon.banana_slip`,
   `weapon.trampoline_drop`, `weapon.trampoline_boing`, `weapon.anvil_drop`, `weapon.anvil_clang`, `weapon.shrink_fire`, `weapon.shrink_hit`,
-  `sting.hit_confirm`, `sting.clean_lap`, `sting.hit_streak`), bringing the pack to 242 Ogg files (verified via `earshot` MCP `measure`/`describe`:
-  true peaks -0.7 to -1.5 dBTP, 0 clipped samples).
+  `sting.hit_confirm`, `sting.clean_lap`, `sting.hit_streak`). The pack now lists 272 files in
+  `audio/manifest.json`; that round's `earshot` `measure`/`describe` check reported true peaks of
+  -0.7 to -1.5 dBTP and 0 clipped samples.
 - Hills and crest jumps: `aura-drift-track.js` supports $C^2$ `hills` (`z`, `slope`, `curveZ`
   on samples and `AD.evalHills` / `AD.roadProfileAt` / `AD.roadHeight`) on `alpenpass`,
   `wuesten-canyon`, `wald-rallye`, `gletscherpass`, `industrie-ring` and hilly `dailyTrack`
@@ -4986,13 +5048,14 @@ buttons and menu popovers remain excluded from those gestures.
   (priority loading, sfx variants, four-layer engines per car, one generated song per biome) and
   falls back to the live Web Audio synthesis in `aura-drift-engine.js` and `aura-drift-music.js` when a
   sample is missing or fails. Requested music loads before bulk effect preloads;
-  the manifest still accepts aligned stems. Engines, menu/results music and most groups are own synthesis;
-  race-song provenance and unverified licence terms live in `assets/aura-drift/audio/yue2-songs.json`.
+  the manifest still accepts aligned stems. Every file is an ElevenLabs recording except nine CC0 groups;
+  the songs are ElevenLabs loops (`assets/aura-drift/audio/elevenlabs-songs.json`, the file the build reads).
+  `aura-drift-music.js` `TEMPI` is the fallback tempo of the live synth and equals the song BPMs.
   Default music trim is 0.9 (score bus 0.54); engine beds are menu 0, results 0.24, race 0.8.
   Preserve saved music trims, master volume 0.65 and the voice commentary levels and ducking.
-  Seventeen sfx groups are
-  hash-pinned CC0 recordings declared in `assets/aura-drift/audio/sources.json` and credited in
-  the pack's `LICENSE.txt`. Adding a group means adding a seeded recipe under
+  Nine sfx groups are
+  hash-pinned CC0 recordings declared in `assets/aura-drift/audio/sources.json` (8 sources, 9 overrides)
+  and credited in the pack's `LICENSE.txt`. Adding a group means adding a seeded recipe under
   `scripts/aura-drift-synth/`, rebuilding the pack with `build-aura-drift-audio.mjs --write`,
   adding `spider.leg`, `spider.ambient`, `spider.web_shoot` and `spider.web_snap` from
   `scripts/aura-drift-synth/sfx-world.mjs` raises `AD.AUDIO_GROUPS` and `test-aura-drift-audio.mjs`
@@ -5173,6 +5236,8 @@ buttons and menu popovers remain excluded from those gestures.
 - In the garage, `aura-drift-render3d.js` owns the pit wall, its floor reflection and the
   turntable. Dispose both canvas textures with the showcase. Keep the orbit clear at every
   angle, including with the temporary vehicle rig. Check the menu and the wheel review poses.
+- While the track tab is open, the stage shows the selected track as a slowly panning picture with its map
+  (`cards.createStagePhoto`); dragging and the horn belong to the other tabs. Keep pointer events on the stage.
 - The race sky owns the horizon texture, projection and fog fade. Build it before the road.
   Mirrors and glossy road materials borrow those uniforms. Keep the distant conifer stands
   in the terrain tiles, clear of the entire loop, with roots on the rendered triangle.

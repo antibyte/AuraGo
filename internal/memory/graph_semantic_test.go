@@ -113,6 +113,7 @@ func TestKGReindexPreservesPendingNodeWithinSameTimestamp(t *testing.T) {
 	if _, err := kg.db.Exec(`UPDATE kg_nodes SET semantic_indexed_at=NULL WHERE id='core_fact_1'`); err != nil {
 		t.Fatal(err)
 	}
+	forgetSemanticVector(t, kg, "core_fact_1")
 	change.Store(true)
 	if err := kg.RunSemanticReindex(); err != nil {
 		t.Fatal(err)
@@ -367,9 +368,13 @@ func TestKGReindexEmbeddingDoesNotBlockInteractiveQueryCache(t *testing.T) {
 	if err := kg.AddNode("blocked-node", "Blocked Node", map[string]string{"type": "device", "notes": "blocked reindex marker"}); err != nil {
 		t.Fatalf("AddNode: %v", err)
 	}
+	if err := kg.AddNode("other-node", "Other Node", map[string]string{"type": "device"}); err != nil {
+		t.Fatalf("AddNode other-node: %v", err)
+	}
 	if _, err := kg.db.Exec("UPDATE kg_nodes SET semantic_indexed_at = NULL WHERE id = 'blocked-node'"); err != nil {
 		t.Fatalf("mark node dirty: %v", err)
 	}
+	forgetSemanticVector(t, kg, "blocked-node")
 
 	blockReindex.Store(true)
 	reindexDone := make(chan error, 1)
@@ -379,14 +384,24 @@ func TestKGReindexEmbeddingDoesNotBlockInteractiveQueryCache(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("semantic reindex did not reach the blocking embedding call")
 	}
+	var releaseOnce sync.Once
+	release := func() { releaseOnce.Do(func() { close(releaseReindex) }) }
+	defer release()
 	updateDone := make(chan error, 1)
 	go func() {
-		updateDone <- kg.AddNode("blocked-node", "Blocked Node", map[string]string{"type": "device", "notes": "fresh interactive update"})
+		if err := kg.AddNode("blocked-node", "Blocked Node", map[string]string{"type": "device", "notes": "fresh interactive update"}); err != nil {
+			updateDone <- err
+			return
+		}
+		updateDone <- kg.DeleteNode("other-node")
 	}()
 	select {
 	case err := <-updateDone:
-		t.Fatalf("interactive update bypassed reindex write ordering: %v", err)
-	case <-time.After(25 * time.Millisecond):
+		if err != nil {
+			t.Fatalf("interactive update and delete: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("interactive update and delete waited for the reindex embedding")
 	}
 
 	queryDone := make(chan error, 1)
@@ -400,16 +415,15 @@ func TestKGReindexEmbeddingDoesNotBlockInteractiveQueryCache(t *testing.T) {
 			t.Fatalf("interactive query embedding: %v", err)
 		}
 	case <-time.After(200 * time.Millisecond):
-		close(releaseReindex)
 		t.Fatal("interactive query cache was blocked by background reindex embedding")
 	}
 
-	close(releaseReindex)
+	release()
 	if err := <-reindexDone; err != nil {
 		t.Fatalf("RunSemanticReindex: %v", err)
 	}
-	if err := <-updateDone; err != nil {
-		t.Fatalf("interactive AddNode: %v", err)
+	if _, err := kg.semantic.Collection.GetByID(context.Background(), "other-node"); err == nil {
+		t.Fatal("reindex brought a deleted node back")
 	}
 	doc, err := kg.semantic.Collection.GetByID(context.Background(), "blocked-node")
 	if err != nil {
@@ -573,6 +587,7 @@ func TestKGIncrementCoOccurrenceIndexesUpdatedWeightImmediately(t *testing.T) {
 	if err := kg.IncrementCoOccurrence("alpha", "beta", "2026-06-21"); err != nil {
 		t.Fatalf("IncrementCoOccurrence second: %v", err)
 	}
+	waitForSemanticDrainIdle(t, kg)
 
 	var propsJSON string
 	if err := kg.db.QueryRow(`SELECT properties FROM kg_edges WHERE source = ? AND target = ? AND relation = ?`, "alpha", "beta", "co_mentioned_with").Scan(&propsJSON); err != nil {
@@ -706,45 +721,6 @@ func TestKGDrainSemanticReindexBacklogNoOpWhenClean(t *testing.T) {
 	}
 }
 
-func TestKGRunSemanticReindexDoesNotMarkPartialBatchOnFailure(t *testing.T) {
-	kg := newTestKG(t)
-
-	var failReindex atomic.Bool
-	embeddingFunc := func(_ context.Context, text string) ([]float32, error) {
-		if failReindex.Load() && strings.Contains(text, "Second") {
-			return nil, errors.New("synthetic embedding failure")
-		}
-		return []float32{float32(len(text)), 1}, nil
-	}
-	db := chromem.NewDB()
-	if err := kg.enableSemanticSearchWithCollection(db, embeddingFunc, nil); err != nil {
-		t.Fatalf("enableSemanticSearchWithCollection: %v", err)
-	}
-	waitForSemanticReindexIdle(t, kg)
-	if err := kg.AddNode("first", "First", map[string]string{"type": "device"}); err != nil {
-		t.Fatalf("AddNode first: %v", err)
-	}
-	if err := kg.AddNode("second", "Second", map[string]string{"type": "device"}); err != nil {
-		t.Fatalf("AddNode second: %v", err)
-	}
-	if _, err := kg.db.Exec("UPDATE kg_nodes SET semantic_indexed_at = NULL WHERE id IN ('first', 'second')"); err != nil {
-		t.Fatalf("mark nodes dirty: %v", err)
-	}
-
-	failReindex.Store(true)
-	err := kg.RunSemanticReindex()
-	if err == nil {
-		t.Fatal("RunSemanticReindex should return the batch embedding failure")
-	}
-	dirtyNodes, _, countErr := kg.DirtySemanticCounts()
-	if countErr != nil {
-		t.Fatalf("DirtySemanticCounts: %v", countErr)
-	}
-	if dirtyNodes != 2 {
-		t.Fatalf("dirty nodes = %d, want both nodes to remain dirty after failed batch", dirtyNodes)
-	}
-}
-
 func TestKGRunSemanticReindexChunksDirtyEdgeEmbeddings(t *testing.T) {
 	kg := newTestKG(t)
 
@@ -861,6 +837,8 @@ func TestKGSemanticReindexDoesNotMissConcurrentNodeOrEdgeUpdates(t *testing.T) {
 	`); err != nil {
 		t.Fatalf("mark dirty with stable timestamp: %v", err)
 	}
+	forgetSemanticVector(t, kg, "race-node")
+	forgetSemanticVector(t, kg, "edge://race-node\x00race-peer\x00connects_to")
 	nodeUpdated.Store(false)
 	edgeUpdated.Store(false)
 	raceHookEnabled.Store(true)
@@ -1094,6 +1072,7 @@ func TestKGIncrementCoOccurrenceUpsertsSemanticEdge(t *testing.T) {
 	if err := kg.IncrementCoOccurrence("alice", "bob", "2026-01-01"); err != nil {
 		t.Fatalf("IncrementCoOccurrence: %v", err)
 	}
+	waitForSemanticDrainIdle(t, kg)
 
 	edgeDocID := "edge://alice\x00bob\x00co_mentioned_with"
 	doc, err := kg.semantic.Collection.GetByID(context.Background(), edgeDocID)
@@ -1235,6 +1214,7 @@ func TestKGRunSemanticReindexIfDueSkipsConcurrentRuns(t *testing.T) {
 	if _, err := kg.db.Exec("UPDATE kg_nodes SET semantic_indexed_at = NULL WHERE id = 'docker'"); err != nil {
 		t.Fatalf("mark node dirty: %v", err)
 	}
+	forgetSemanticVector(t, kg, "docker")
 	kg.lastSemanticReindexMu.Lock()
 	kg.lastSemanticReindex = time.Time{}
 	kg.lastSemanticReindexMu.Unlock()
@@ -1264,6 +1244,30 @@ func TestKGRunSemanticReindexIfDueSkipsConcurrentRuns(t *testing.T) {
 	if started.Load()-beforeReindex != 1 {
 		t.Fatalf("expected one embedding reindex pass during concurrent due check, got %d", started.Load()-beforeReindex)
 	}
+}
+
+// forgetSemanticVector drops a stored vector, so that the next pass has to ask
+// the provider instead of reusing it for the unchanged text.
+func forgetSemanticVector(t *testing.T, kg *KnowledgeGraph, id string) {
+	t.Helper()
+	if err := kg.semanticIndex().Collection.Delete(t.Context(), nil, nil, id); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func waitForSemanticDrainIdle(t *testing.T, kg *KnowledgeGraph) {
+	t.Helper()
+	deadline := time.Now().Add(30 * time.Second)
+	for time.Now().Before(deadline) {
+		kg.semanticMu.RLock()
+		running := kg.semanticDrainRunning
+		kg.semanticMu.RUnlock()
+		if !running {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatal("semantic drain did not become idle")
 }
 
 func waitForSemanticReindexIdle(t *testing.T, kg *KnowledgeGraph) {

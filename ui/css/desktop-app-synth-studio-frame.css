@@ -1,0 +1,364 @@
+/* Synth Studio frame: console, rail, work area, dock shell, drawers, project menu, dialogs, status line and the
+   responsive rules. Tokens and components come from desktop-app-synth-studio.css (loaded first); the views have
+   their own stylesheets. Responsive rules hang on .ss-app[data-size]: wide >= 1100 px of app width, mid >= 760,
+   narrow >= 520, phone below. Nothing here may give an ancestor of a device root a position, transform, filter,
+   contain or container-type: .ss-app is the containing block of .ss-dev-console. */
+
+/* ================================================================== app and walnut cheeks */
+.ss-app [data-truncate]:not(select) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-app { padding-inline: var(--ss-cheek); --ss-status-h: 24px; --ss-console-pad: 22px; }
+.ss-app:not([data-size=wide]) { --ss-cheek: 0px; }
+.ss-app[data-finish=walnut][data-size=wide]::before, .ss-app[data-finish=walnut][data-size=wide]::after {
+    content: ''; position: absolute; top: 0; bottom: 0; z-index: 30; width: var(--ss-cheek); pointer-events: none;
+    background: var(--ss-spr-screw) 1px 28px / 80px 16px no-repeat, var(--ss-spr-screw) -31px calc(100% - 28px) / 80px 16px no-repeat, var(--ss-spr-cheek) 0 0 / 100% 100% no-repeat;
+}
+.ss-app[data-finish=walnut][data-size=wide]::before { left: 0; box-shadow: 1px 0 0 rgba(0, 0, 0, .55), 4px 0 10px rgba(0, 0, 0, .4); }
+.ss-app[data-finish=walnut][data-size=wide]::after { right: 0; transform: scaleX(-1); box-shadow: -1px 0 0 rgba(0, 0, 0, .55), -4px 0 10px rgba(0, 0, 0, .4); }
+
+/* Names that views which still wait for their package read. Each owner drops the ones it no longer needs. */
+.ss-app {
+    --ss-bar: var(--ss-plate); --ss-bar-edge: none; --ss-side: var(--ss-plate); --ss-side-color: var(--ss-plate); --ss-side-edge: none;
+    --ss-well-color: var(--ss-well); --ss-well-shadow: inset 0 1px 4px rgba(0, 0, 0, .45); --ss-canvas: var(--ss-bg);
+    --ss-card-radius: var(--ss-radius); --ss-card-shadow: var(--ss-edge); --ss-field: var(--ss-well); --ss-hot: var(--ss-amber); --ss-recess: var(--ss-well-in);
+}
+
+/* ================================================================== console */
+.ss-app .ss-header {
+    position: relative; z-index: 6; flex: 0 0 var(--ss-console-h); display: grid; align-items: center; min-width: 0;
+    grid-template-columns: var(--ss-console-l) auto minmax(0, 1fr) var(--ss-console-r);
+    background: var(--ss-console-sheen), var(--ss-tex);
+    box-shadow: inset 0 1px 0 var(--ss-plate-hi), inset 0 -1px 0 var(--ss-plate-lo), 0 2px 0 var(--ss-bg), 0 3px 8px rgba(0, 0, 0, .4);
+    margin-bottom: 2px;
+}
+.ss-app .ss-screw { position: absolute; top: 28px; width: 16px; height: 16px; background: var(--ss-spr-screw) 0 0 / 80px 16px no-repeat; pointer-events: none; }
+.ss-app .ss-screw.is-left { left: 3px; }
+.ss-app .ss-screw.is-right { right: 3px; background-position: -32px 0; }
+/* The wooden cheeks carry their own screws and the console starts right beside them: same content as without wood. */
+.ss-app[data-finish=walnut][data-size=wide] { --ss-console-pad: 8px; --ss-console-l: 290px; --ss-console-r: 306px; }
+.ss-app[data-finish=walnut][data-size=wide] .ss-screw { display: none; }
+
+.ss-app .ss-con-left { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 10px; min-width: 0; padding-left: var(--ss-console-pad); }
+.ss-app .ss-brand { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; }
+.ss-app .ss-brand-mark { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 9px; background: var(--ss-glass); }
+.ss-app .ss-brand-mark > svg { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ss-lcd) 60%, transparent)); }
+.ss-app .ss-brand-meta { display: flex; flex: 1; flex-direction: column; align-items: flex-start; min-width: 0; }
+.ss-app .ss-project-name {
+    display: block; max-width: calc(100% + 4px); min-height: 24px; height: 24px; padding: 0 4px; margin-left: -4px; overflow: hidden; border: 0;
+    font: 600 14px/24px var(--ss-font); text-overflow: ellipsis; white-space: nowrap; color: var(--ss-ink); text-shadow: var(--ss-engrave);
+}
+.ss-app .ss-project-button {
+    display: inline-flex; align-items: center; gap: 3px; min-height: 24px; height: 24px; max-width: 100%; padding: 0 4px; margin-left: -4px; border: 0;
+    font: 400 11.5px/24px var(--ss-font); white-space: nowrap; color: var(--ss-ink-soft);
+}
+.ss-app .ss-project-button[aria-expanded=true] { color: var(--ss-accent-text); background: var(--ss-hover-bg); }
+.ss-app .ss-con-group { display: flex; flex: none; gap: 8px; }
+.ss-app .ss-save-led { position: absolute; top: 4px; right: 4px; width: 5px; height: 5px; box-shadow: none; }
+.ss-app .ss-save-led.is-saved { background: var(--ss-accent); box-shadow: 0 0 6px var(--ss-accent); }
+.ss-app .ss-save-led.is-dirty { background: var(--ss-amber); box-shadow: 0 0 6px var(--ss-amber); }
+
+/* The middle belongs to the song views; device modes hide it and put their own transport there. */
+.ss-app .ss-transport { display: contents; }
+.ss-app .ss-transport-buttons { grid-column: 2; grid-row: 1; display: flex; gap: 8px; align-items: center; margin: 0 10px; }
+.ss-app .ss-transport-buttons .ss-key { width: 42px; height: 40px; padding: 0; }
+.ss-app .ss-transport-buttons .ss-play { width: 62px; }
+.ss-app .ss-record.is-recording > svg { animation: ss-record-pulse 1s ease-in-out infinite alternate; }
+@keyframes ss-record-pulse { from { opacity: 1; } to { opacity: .35; } }
+
+/* ------------------------------------------------------------------ main display */
+.ss-app .ss-display { grid-column: 3; grid-row: 1; display: flex; align-items: stretch; min-width: 0; height: 56px; border-radius: 8px; }
+.ss-app .ss-lcd-cell {
+    position: relative; z-index: 1; display: flex; flex: none; flex-direction: column; justify-content: center; align-items: flex-start;
+    padding: 0 9px; border-right: 1px solid var(--ss-grid);
+}
+.ss-app .ss-lcd-cap { font: 600 10.5px/12px var(--ss-eng-font); letter-spacing: .09em; text-transform: uppercase; white-space: nowrap; color: var(--ss-lcd-dim); }
+.ss-app .ss-lcd-cell :where(.ss-position, .ss-time-signature, .ss-key-value, input[type=number]) {
+    font: 500 16px/24px var(--ss-mono-font); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ss-lcd);
+    text-shadow: 0 0 8px color-mix(in srgb, var(--ss-lcd) 40%, transparent);
+}
+.ss-app .ss-lcd-position { width: 131px; padding-left: 11px; }
+.ss-app .ss-lcd-cell .ss-position { display: block; height: 30px; font-size: 27px; line-height: 30px; letter-spacing: -.02em; }
+.ss-app .ss-lcd-cell .ss-position small { color: var(--ss-lcd-dim); font-size: inherit; }
+.ss-app .ss-lcd-cell .ss-position.is-count { font-size: 13px; letter-spacing: 0; }
+.ss-app .ss-lcd-cell input[type=number] {
+    appearance: textfield; min-height: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: transparent; box-shadow: none; cursor: ns-resize; touch-action: none;
+}
+.ss-app .ss-lcd-cell input[type=number]::-webkit-inner-spin-button, .ss-app .ss-lcd-cell input[type=number]::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.ss-app .ss-lcd-cell input[type=number]:hover:not(:disabled), .ss-app .ss-lcd-cell .ss-key-value:hover:not(:disabled) { background: color-mix(in srgb, var(--ss-lcd) 12%, transparent); }
+.ss-app .ss-lcd-cell :is(input[type=number], .ss-key-value):disabled { opacity: .55; }
+.ss-app .ss-lcd-tempo { min-width: 54px; }
+.ss-app .ss-lcd-tempo input { width: 3.4ch; }
+.ss-app .ss-lcd-signature { min-width: 48px; }
+.ss-app .ss-lcd-cell .ss-key-value {
+    display: block; width: 83px; box-sizing: content-box; letter-spacing: -.035em; overflow: hidden; text-overflow: ellipsis; min-height: 24px; height: 24px; padding: 0 4px; margin: 0 -4px; border: 0; border-radius: 4px; background: transparent; text-align: left;
+}
+/* The pair reads as one value ("1 – 33"): the fields are as wide as their digits, the cell keeps the room for 999. */
+.ss-app .ss-lcd-loop { width: 94px; }
+.ss-app .ss-loop-range { display: flex; align-items: center; margin-left: -4px; }
+.ss-app .ss-lcd-cell .ss-loop-range input { width: calc(3ch + 8px); min-width: calc(1ch + 8px); max-width: calc(3ch + 8px); padding: 0 4px; text-align: center; field-sizing: content; }
+@supports (field-sizing: content) {
+    .ss-app .ss-lcd-cell .ss-loop-range input { width: auto; min-width: 25px; max-width: none; }
+    /* One digit still gives a 25 px target: the padding grows outwards, the text stays where it is. */
+    .ss-app .ss-lcd-cell .ss-loop-range input:first-child { padding-left: 11px; margin-left: -7px; }
+    .ss-app .ss-lcd-cell .ss-loop-range input:last-child { padding-right: 11px; }
+}
+.ss-app .ss-loop-range i { font: 400 14px/24px var(--ss-mono-font); font-style: normal; color: var(--ss-lcd-dim); }
+.ss-app .ss-lcd-toggles { flex-direction: row; align-items: center; gap: 4px; padding: 0 6px; }
+.ss-app .ss-lcd-toggle {
+    position: relative; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 5px; color: var(--ss-lcd-dim);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ss-lcd) 18%, transparent); cursor: pointer;
+}
+.ss-app .ss-lcd-toggle input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ss-app .ss-lcd-toggle:hover { color: var(--ss-lcd); background: color-mix(in srgb, var(--ss-lcd) 8%, transparent); }
+.ss-app .ss-lcd-toggle:has(input:checked) {
+    color: var(--ss-lcd); background: color-mix(in srgb, var(--ss-lcd) 15%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ss-lcd) 48%, transparent), 0 0 8px color-mix(in srgb, var(--ss-lcd) 22%, transparent);
+}
+.ss-app .ss-lcd-toggle:has(input:focus-visible) { outline: 2px solid var(--ss-lcd); outline-offset: 1px; }
+.ss-app .ss-lcd-toggle:has(input:disabled) { opacity: .45; cursor: default; }
+.ss-app .ss-lcd-scope { position: relative; flex: 1 1 0; min-width: 0; }
+.ss-app .ss-lcd-scope canvas { position: absolute; left: 8px; top: 8px; width: calc(100% - 16px); height: calc(100% - 16px); cursor: pointer; }
+
+/* ------------------------------------------------------------------ output */
+.ss-app .ss-con-right { grid-column: 4; grid-row: 1; display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; padding-right: var(--ss-console-pad); }
+.ss-app .ss-con-meter { position: relative; flex: none; }
+.ss-app .ss-meter-box { display: flex; flex-direction: column; justify-content: center; gap: 6px; width: 96px; height: 40px; min-height: 0; padding: 0 8px; border: 0; border-radius: 6px; cursor: pointer; }
+.ss-app .ss-meter-box:hover:not(:disabled) { background: var(--ss-glass); filter: brightness(1.2); }
+.ss-app .ss-meter-box[aria-expanded=true] { box-shadow: inset 0 2px 8px rgba(0, 0, 0, .85), 0 0 0 1px var(--ss-accent), 0 0 8px var(--ss-glow); }
+.ss-app .ss-meter-box .ss-meter[data-dir=h] { position: relative; z-index: 1; width: 80px; height: 10px; box-shadow: none; }
+/* The stage adds its output meter here; the console has its own, so only the clip light of it shows. */
+.ss-app .ss-cliplamp[data-transport-meters] { pointer-events: none; }
+.ss-app .ss-cliplamp[data-transport-meters] .ss-output-meter > :not([data-clip-light]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ss-app .ss-cliplamp[data-transport-meters] [data-clip-light] { position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; overflow: hidden; border-radius: 50%; font-size: 0; background: var(--ss-red); box-shadow: 0 0 8px var(--ss-red); opacity: 0; }
+.ss-app .ss-cliplamp[data-transport-meters] .is-clipping [data-clip-light] { opacity: 1; }
+.ss-app .ss-con-master { display: flex; flex: none; align-items: center; gap: 6px; margin-right: 4px; }
+.ss-app .ss-con-master output { display: flex; flex-direction: column; align-items: flex-end; width: 40px; }
+.ss-app .ss-con-master output b { font: 500 13px/15px var(--ss-mono-font); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ss-ink); }
+.ss-app .ss-con-master output small { font: 600 10.5px/12px var(--ss-eng-font); letter-spacing: .04em; color: var(--ss-ink-soft); }
+.ss-app .ss-midi-led { position: absolute; top: 4px; right: 4px; width: 5px; height: 5px; box-shadow: none; }
+.ss-app .ss-midi-led.is-on { background: var(--ss-accent); box-shadow: 0 0 6px var(--ss-accent); }
+
+/* ================================================================== device modes */
+.ss-app[data-mode=strudel] .ss-transport { display: none; }
+.ss-app[data-mode=rb338] :is(.ss-workspace, .ss-transport, .ss-master-panel, .ss-midi-panel) { display: none !important; }
+.ss-app .ss-rb338-workbench { display: none; }
+.ss-app[data-mode=rb338] .ss-rb338-workbench:not([hidden]) { display: block; flex: 1; min-height: 0; overflow: auto; }
+.ss-app[data-mode=tracker] :is(.ss-workspace, .ss-transport, .ss-master-panel, .ss-midi-panel) { display: none !important; }
+.ss-app .ss-tk-workbench { display: none; }
+.ss-app[data-mode=tracker] .ss-tk-workbench:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; }
+.ss-app[data-mode=sid] :is(.ss-workspace, .ss-transport, .ss-master-panel, .ss-midi-panel) { display: none !important; }
+.ss-app .ss-sd-workbench { display: none; }
+.ss-app[data-mode=sid] .ss-sd-workbench:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; }
+/* A device transport laid over the console middle (the device keeps the element in its own DOM). */
+.ss-app .ss-dev-console { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ss-app[data-mode=rb338] .ss-dev-console, .ss-app[data-mode=tracker] .ss-dev-console, .ss-app[data-mode=sid] .ss-dev-console,
+.ss-app[data-mode=speech] .ss-dev-console, .ss-app[data-mode=strudel] .ss-dev-console {
+    position: absolute; z-index: 7; top: 0; left: calc(var(--ss-cheek) + var(--ss-console-l)); right: calc(var(--ss-cheek) + var(--ss-console-r)); height: var(--ss-console-h);
+}
+
+/* ================================================================== body: rail and stage */
+.ss-app .ss-body { display: grid; flex: 1 1 0; grid-template-columns: var(--ss-rail-w) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 3px; min-height: 0; }
+.ss-app .ss-rail { min-height: 0; overflow-y: auto; scrollbar-width: none; background: var(--ss-sheen), linear-gradient(color-mix(in srgb, var(--ss-rail) 68%, transparent), color-mix(in srgb, var(--ss-rail) 68%, transparent)), var(--ss-spr-plate) 0 0 / 176px 176px, var(--ss-rail); box-shadow: inset -1px 0 0 var(--ss-plate-lo), inset 0 1px 0 var(--ss-plate-hi); }
+.ss-app .ss-modes { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 100%; padding: 8px 0 6px; }
+.ss-app .ss-rail-group { flex: none; font-size: 10.5px; line-height: 13px; color: var(--ss-ink-faint); }
+.ss-app .ss-modes > .ss-rail-group ~ .ss-rail-group { position: relative; margin-top: 8px; }
+.ss-app .ss-modes > .ss-rail-group ~ .ss-rail-group::before {
+    content: ''; position: absolute; left: 50%; top: -9px; width: 44px; height: 2px; margin-left: -22px; background: var(--ss-plate-lo); box-shadow: 0 1px 0 var(--ss-plate-hi);
+}
+.ss-app .ss-modes .ss-key { flex: 0 1 52px; flex-direction: column; gap: 4px; width: 66px; min-height: 40px; padding: 0 2px; font-size: 10.5px; letter-spacing: -.01em; }
+.ss-app .ss-modes .ss-mode-mark { display: grid; place-items: center; height: 18px; }
+.ss-app .ss-modes .ss-mode-label { max-width: 100%; white-space: nowrap; line-height: 12px; }
+.ss-app .ss-modes .ss-key[aria-selected=true]::after { left: 1px; bottom: 50%; width: 2px; height: 24px; margin: 0 0 -12px; }
+
+.ss-app .ss-work { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.ss-app .ss-workspace { display: flex; flex: 1 1 0; min-width: 0; min-height: 0; }
+.ss-app .ss-main { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; min-height: 0; }
+
+/* ------------------------------------------------------------------ arrange tool row (package A replaces it) */
+
+/* ================================================================== welcome (empty song) */
+.ss-app .ss-welcome { display: flex; flex: none; flex-direction: column; align-items: center; gap: 14px; margin: 10px; padding: 16px; border-radius: var(--ss-radius); background: var(--ss-sheen), var(--ss-plate); box-shadow: inset 0 1px 0 var(--ss-plate-hi), 0 2px 3px rgba(0, 0, 0, .45); }
+.ss-app .ss-welcome > strong { font: 600 16px/1.3 var(--ss-font); text-align: center; color: var(--ss-ink); }
+.ss-app .ss-welcome-styles { display: grid; grid-template-columns: repeat(3, minmax(0, 148px)); gap: 12px; justify-content: center; width: 100%; }
+.ss-app .ss-welcome-styles > .ss-pad { width: 100%; height: 92px; gap: 6px; font: 600 13px/1.2 var(--ss-font); }
+.ss-app .ss-welcome-styles > .ss-pad > svg { color: var(--ss-tint); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--ss-tint) 60%, transparent)); }
+.ss-app .ss-welcome-styles > [data-template=electronic] { --ss-tint: #6be3bd; }
+.ss-app .ss-welcome-styles > [data-template=chill] { --ss-tint: #9aa2ff; }
+.ss-app .ss-welcome-styles > [data-template=retro] { --ss-tint: #ffb45e; }
+.ss-app .ss-welcome-starts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; padding: 16px max(0px, 50% - 215px) 0; border-top: 1px solid var(--ss-plate-lo); box-shadow: inset 0 1px 0 var(--ss-plate-hi); }
+/* the sound view has its own empty state; the stage and the composer keep their height below one row of styles */
+.ss-app[data-mode=sound] .ss-welcome, .ss-app[data-mode=perform] .ss-welcome-starts { display: none; }
+.ss-app[data-mode=perform] .ss-welcome { flex-flow: row wrap; justify-content: center; gap: 8px 16px; margin: 6px 6px 0; padding: 8px 12px; }
+.ss-app[data-mode=perform] .ss-welcome-styles { display: flex; gap: 8px; width: auto; }
+.ss-app[data-mode=perform] .ss-welcome-styles > .ss-pad { flex-direction: row; justify-content: center; width: 148px; height: 44px; gap: 8px; }
+.ss-app[data-mode=perform][data-size=phone] .ss-welcome-styles { width: 100%; }
+.ss-app[data-mode=perform][data-size=phone] .ss-welcome-styles > .ss-pad { flex: 1 1 0; min-width: 0; width: auto; padding: 0 4px; font-size: 12px; }
+.ss-app[data-mode=perform][data-size=phone] .ss-welcome-styles > .ss-pad > svg { display: none; }
+
+/* ================================================================== dock shell */
+
+
+/* ================================================================== drawers: library (left), master and MIDI (right) */
+.ss-app .ss-library {
+    position: absolute; z-index: 24; top: calc(var(--ss-console-h) + 2px); bottom: var(--ss-status-h); left: calc(var(--ss-cheek) + var(--ss-rail-w) + 3px);
+    display: flex; flex-direction: column; gap: 8px; width: 300px; max-width: calc(100% - var(--ss-rail-w) - 2 * var(--ss-cheek) - 3px); padding: 10px 12px; border-radius: 0 var(--ss-radius) var(--ss-radius) 0;
+    box-shadow: inset 0 1px 0 var(--ss-plate-hi), 0 0 0 1px rgba(0, 0, 0, .55), 14px 0 30px rgba(0, 0, 0, .5);
+    visibility: hidden; transform: translateX(-12px); opacity: 0; transition: transform .16s ease-out, opacity .16s ease-out, visibility 0s .16s;
+}
+.ss-app.ss-library-open .ss-library { visibility: visible; transform: none; opacity: 1; transition: transform .16s ease-out, opacity .16s ease-out; }
+.ss-app:is([data-mode=rb338], [data-mode=tracker], [data-mode=sid], [data-mode=speech]) .ss-library { display: none; }
+.ss-app .ss-library-head { display: flex; flex: none; align-items: center; gap: 8px; }
+.ss-app .ss-library-head .ss-library-tabs { flex: 1; min-width: 0; }
+.ss-app .ss-library-search { flex: none; display: flex; height: 28px; }
+/* The frame of the search field shows the focus; the bare input inside it needs no second ring. */
+.ss-app .ss-library-search input:focus-visible { outline: none; }
+.ss-app .ss-drawer-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; }
+.ss-app .ss-drawer-head h3 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 12px/14px var(--ss-eng-font); letter-spacing: .1em; text-transform: uppercase; color: var(--ss-ink); text-shadow: var(--ss-engrave); }
+
+.ss-app .ss-midi-panel {
+    position: absolute; z-index: 26; top: calc(var(--ss-console-h) + 6px); right: calc(var(--ss-cheek) + 8px); display: flex; flex-direction: column; gap: 10px; width: 280px;
+    max-height: calc(100% - var(--ss-console-h) - var(--ss-status-h) - 12px); padding: 12px; overflow: auto;
+    box-shadow: inset 0 1px 0 var(--ss-plate-hi), 0 0 0 1px rgba(0, 0, 0, .55), 0 16px 36px rgba(0, 0, 0, .55);
+    animation: ss-drop .14s ease-out;
+}
+.ss-app .ss-midi-body { display: flex; flex-direction: column; gap: 8px; }
+.ss-app .ss-midi-state { display: flex; align-items: center; gap: 8px; min-height: 16px; margin: 0; color: var(--ss-ink-soft); }
+.ss-app .ss-midi-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 26px; color: var(--ss-ink); cursor: pointer; }
+.ss-app .ss-midi-row input[type=checkbox] { width: 16px; height: 16px; }
+.ss-app .ss-midi-latency { width: 96px; }
+.ss-app .ss-midi-latency input { text-align: right; }
+.ss-app .ss-midi-body select.ss-field { width: 100%; }
+
+.ss-app .ss-master-panel:not(.is-docked) {
+    position: absolute; z-index: 22; top: calc(var(--ss-console-h) + 2px); right: var(--ss-cheek); bottom: var(--ss-status-h); width: min(420px, 100% - var(--ss-rail-w)); overflow-y: auto; border-radius: var(--ss-radius) 0 0 var(--ss-radius);
+    box-shadow: inset 0 1px 0 var(--ss-plate-hi), 0 0 0 1px rgba(0, 0, 0, .55), -14px 0 30px rgba(0, 0, 0, .5);
+    animation: ss-slide-in .16s ease-out;
+}
+@keyframes ss-drop { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes ss-slide-in { from { opacity: 0; transform: translateX(14px); } }
+
+/* ================================================================== project menu and key popover */
+.ss-app .ss-project-menu, .ss-app .ss-harmony-menu { position: absolute; z-index: 40; animation: ss-drop .12s ease-out; }
+.ss-app .ss-project-menu { width: 260px; max-height: none; }
+.ss-app .ss-project-menu > :where(button[role^=menuitem], hr, .ss-menu-title), .ss-app .ss-project-menu [role=group] > button { flex: none; }
+.ss-app .ss-project-menu [role=group], .ss-app .ss-project-menu .ss-file-actions { display: flex; flex: none; flex-direction: column; }
+.ss-app .ss-project-menu .ss-file-actions:empty { display: none; }
+/* The desktop adds its e-mail button to .ss-file-actions; it reads like a menu item. */
+.ss-app .ss-project-menu .vd-email-export-button { max-width: none; min-width: 0; display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: auto; min-height: 30px; margin: 0; padding: 0 10px; border: 0; border-radius: 5px; background: none; box-shadow: none; color: var(--ss-ink); font: 500 12px/1.2 var(--ss-font); text-align: left; }
+.ss-app .ss-project-menu .vd-email-export-button::after { content: attr(aria-label); position: static; inset: auto; width: auto; height: auto; margin: 0; padding: 0; transform: none; opacity: 1; background: none; border: 0; box-shadow: none; font: inherit; color: inherit; white-space: nowrap; }
+.ss-app .ss-project-menu .vd-email-export-button svg { width: 16px; height: 16px; color: var(--ss-ink-soft); }
+.ss-app .ss-project-menu .vd-email-export-button:not(:disabled):is(:hover, :focus-visible) { background: color-mix(in srgb, var(--ss-accent) 20%, transparent); box-shadow: inset 2px 0 0 var(--ss-accent); outline: none; }
+.ss-app .ss-finish-chip { flex: none; width: 16px; height: 16px; border-radius: 4px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 0 0 1px rgba(0, 0, 0, .55); }
+.ss-app .ss-finish-chip[data-chip=graphite] { background: linear-gradient(135deg, #3a3f46 0 55%, #86f3df 55%); }
+.ss-app .ss-finish-chip[data-chip=walnut] { background: linear-gradient(135deg, #6b4226 0 55%, #ffb454 55%); }
+.ss-app .ss-finish-chip[data-chip=silver] { background: linear-gradient(135deg, #d4d5d6 0 55%, #17796b 55%); }
+.ss-app .ss-harmony-menu { gap: 8px; width: 250px; padding: 10px 12px; }
+.ss-app .ss-harmony-menu label { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 26px; }
+.ss-app .ss-harmony-menu select.ss-field { width: 150px; }
+.ss-app .ss-harmony-menu .ss-harmony-snap { justify-content: flex-start; }
+.ss-app .ss-harmony-snap input { width: 16px; height: 16px; }
+
+/* ================================================================== guided tour and notices */
+.ss-app .ss-tour { position: absolute; z-index: 45; right: calc(var(--ss-cheek) + 16px); bottom: calc(var(--ss-status-h) + 16px); max-width: calc(100% - 32px); animation: ss-drop .16s ease-out; }
+.ss-app .ss-tour-card { display: flex; flex-direction: column; gap: 10px; width: 320px; max-width: 100%; padding: 14px 16px; box-shadow: inset 0 1px 0 var(--ss-plate-hi), 0 0 0 1px var(--ss-accent), 0 18px 40px rgba(0, 0, 0, .6); }
+.ss-app .ss-tour-step { color: var(--ss-ink-soft); }
+.ss-app .ss-tour-card p { margin: 0; line-height: 1.55; }
+.ss-app .ss-tour-actions { display: flex; gap: 8px; }
+.ss-app .ss-tour-actions [data-action=tourSkip] { margin-left: auto; }
+.ss-app .ss-notice {
+    position: absolute; z-index: 35; left: 50%; bottom: calc(var(--ss-status-h) + 10px); max-width: min(640px, 100% - 32px); width: max-content; padding: 8px 14px; border-radius: var(--ss-radius);
+    transform: translateX(-50%); line-height: 1.45; text-align: center; color: var(--ss-ink); background: var(--ss-sheen), var(--ss-plate); box-shadow: inset 0 1px 0 var(--ss-plate-hi), 0 0 0 1px color-mix(in srgb, var(--ss-amber) 60%, transparent), 0 12px 28px rgba(0, 0, 0, .5);
+}
+
+/* ================================================================== status line */
+.ss-app .ss-footer { position: relative; z-index: 5; display: flex; flex: 0 0 var(--ss-status-h); align-items: center; gap: 16px; min-width: 0; padding: 0 14px; font-size: 11px; white-space: nowrap; color: var(--ss-ink-soft); background: var(--ss-sheen), var(--ss-plate); box-shadow: inset 0 1px 0 var(--ss-plate-hi); }
+/* A fixed width: the track switcher and the hints do not move when the save state changes its wording. */
+.ss-app .ss-status-state { display: flex; flex: 0 1 190px; align-items: center; gap: 7px; min-width: 0; }
+.ss-app .ss-status-state > span { overflow: hidden; text-overflow: ellipsis; }
+.ss-app .ss-status-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ss-ink-faint); }
+.ss-app .ss-footer[data-state=saved] .ss-status-dot { background: var(--ss-accent); box-shadow: 0 0 6px var(--ss-accent); }
+.ss-app .ss-footer[data-state=dirty] .ss-status-dot { background: var(--ss-amber); box-shadow: 0 0 6px var(--ss-amber); }
+.ss-app .ss-footer[data-state=error] .ss-status-dot { background: var(--ss-red); box-shadow: 0 0 6px var(--ss-red); }
+.ss-app .ss-active-track { display: flex; flex: none; align-items: center; gap: 4px; }
+.ss-app:is([data-mode=rb338], [data-mode=tracker], [data-mode=sid], [data-mode=speech], [data-mode=strudel]) .ss-active-track { display: none; }
+.ss-app .ss-track-dot { flex: none; width: 8px; height: 8px; margin-right: 2px; border-radius: 50%; background: var(--ss-active-track-color, var(--ss-accent)); box-shadow: 0 0 6px var(--ss-active-track-color, var(--ss-accent)); }
+.ss-app .ss-active-track select.ss-field { width: 184px; height: 24px; font-size: 11px; }
+.ss-app .ss-active-track.is-empty .ss-key, .ss-app .ss-active-track.is-empty .ss-track-dot { display: none; }
+/* Whole hints only: what does not fit wraps into the hidden second line. */
+.ss-app .ss-footer-hint { display: flex; flex: 1 1 0; flex-wrap: wrap; justify-content: center; column-gap: 14px; row-gap: 8px; min-width: 0; height: 16px; overflow: hidden; line-height: 16px; }
+.ss-app .ss-footer-hint > span { white-space: nowrap; }
+.ss-app .ss-footer-hint kbd { padding: 0 4px; border-radius: 3px; font: 500 10.5px/14px var(--ss-mono-font); color: var(--ss-ink); box-shadow: inset 0 0 0 1px var(--ss-line); }
+.ss-app .ss-footer-count { flex: none; font: 500 10.5px/14px var(--ss-mono-font); font-variant-numeric: tabular-nums; }
+
+/* ================================================================== responsive (data-size from the app width) */
+/* mid and below: the rail keeps its icons only. */
+.ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) { --ss-rail-w: 52px; }
+.ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) :is(.ss-rail-group, .ss-mode-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-modes .ss-key { flex: 0 1 40px; width: 42px; min-height: 34px; }
+.ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-modes > .ss-rail-group ~ .ss-rail-group { display: block; position: static; width: 32px; height: 2px; margin: 4px 0; overflow: visible; clip-path: none; color: transparent; font-size: 0; background: var(--ss-plate-lo); box-shadow: 0 1px 0 var(--ss-plate-hi); }
+.ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-modes > .ss-rail-group ~ .ss-rail-group::before { display: none; }
+
+/* data-console (app width): full >= 1396, compact >= 1240 (no dB read-out, narrow meter), rows below (two rows). */
+.ss-app[data-console=compact] { --ss-console-l: 276px; --ss-console-r: 254px; }
+.ss-app[data-finish=walnut][data-size=wide][data-console=compact] { --ss-console-l: 262px; --ss-console-r: 240px; }
+.ss-app[data-finish=walnut][data-size=wide][data-console=rows] { --ss-console-l: 302px; --ss-console-r: 306px; }
+.ss-app[data-console=compact] :is(.ss-brand-mark, .ss-con-master output) { display: none; }
+.ss-app[data-console=compact] .ss-transport-buttons { margin: 0 8px; }
+.ss-app[data-console=compact] .ss-transport-buttons .ss-key { width: 38px; }
+.ss-app[data-console=compact] .ss-transport-buttons .ss-play { width: 58px; }
+.ss-app[data-console=compact] .ss-meter-box { width: 72px; }
+.ss-app[data-console=compact] .ss-meter-box .ss-meter[data-dir=h] { width: 56px; }
+.ss-app[data-console=compact] .ss-lcd-cell { padding: 0 7px; }
+.ss-app[data-console=compact] .ss-lcd-position { width: 126px; }
+.ss-app[data-console=compact] .ss-lcd-cell .ss-position { font-size: 25px; }
+.ss-app[data-console=compact] .ss-lcd-toggles { padding: 0 4px; }
+.ss-app[data-console=compact] .ss-lcd-toggle { width: 28px; }
+.ss-app[data-console=rows] { --ss-console-h: 132px; --ss-console-l: 316px; --ss-console-r: 320px; }
+.ss-app[data-console=rows] .ss-header { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: 64px 60px; padding-block: 3px; }
+.ss-app[data-console=rows] .ss-con-left { grid-column: 1; }
+.ss-app[data-console=rows] .ss-brand { flex: 0 1 220px; }
+.ss-app[data-console=rows] .ss-con-right { grid-column: 3; }
+.ss-app[data-console=rows] .ss-transport-buttons { grid-column: 2; grid-row: 1; margin: 0 12px; }
+.ss-app[data-console=rows] .ss-display { grid-column: 1 / -1; grid-row: 2; margin: 0 22px; }
+.ss-app[data-console=rows] .ss-screw { top: 24px; }
+.ss-app[data-size=mid] { --ss-console-l: 286px; --ss-console-r: 250px; }
+.ss-app[data-size=mid] :is(.ss-brand-mark, .ss-con-master output) { display: none; }
+.ss-app[data-size=mid] .ss-meter-box { width: 72px; }
+.ss-app[data-size=mid] .ss-meter-box .ss-meter[data-dir=h] { width: 56px; }
+
+.ss-app:is([data-size=narrow], [data-size=phone]) { --ss-console-h: 176px; --ss-console-l: 0px; --ss-console-r: 0px; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-header { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 56px 48px 60px; column-gap: 8px; padding: 3px 8px; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-screw { display: none; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-con-left { grid-column: 1 / -1; grid-row: 1; padding: 0; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-transport-buttons { grid-column: 1; grid-row: 2; justify-self: start; margin: 0; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-con-right { grid-column: 2; grid-row: 2; padding: 0; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-display { grid-column: 1 / -1; grid-row: 3; margin: 0; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-con-master { display: none; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-meter-box { width: 56px; padding: 0 6px; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-meter-box .ss-meter[data-dir=h] { width: 44px; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-lcd-signature { display: none; }
+.ss-app[data-size=phone] { --ss-console-h: 224px; }
+.ss-app[data-size=phone] .ss-header { grid-template-rows: 56px 48px 108px; }
+.ss-app[data-size=phone] .ss-brand-mark { display: none; }
+.ss-app[data-size=phone] .ss-transport-buttons { gap: 6px; }
+.ss-app[data-size=phone] .ss-transport-buttons .ss-key { width: 40px; }
+.ss-app[data-size=phone] .ss-transport-buttons .ss-play { width: 48px; }
+/* Two lines in the glass: position, tempo, key; loop, switches, scope. */
+.ss-app[data-size=phone] .ss-display { display: grid; grid-template: 52px 52px / 148px 78px minmax(0, 1fr); height: 104px; }
+.ss-app[data-size=phone] .ss-display > :is(.ss-lcd-position, .ss-lcd-tempo, .ss-lcd-key) { border-bottom: 1px solid var(--ss-grid); }
+.ss-app[data-size=phone] .ss-lcd-key { border-right: 0; }
+.ss-app[data-size=phone] .ss-lcd-cell { height: 52px; }
+.ss-app[data-size=phone] .ss-lcd-cell { width: auto; }
+.ss-app[data-size=phone] .ss-lcd-loop { padding-left: 11px; }
+
+.ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-footer-count { display: none; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-footer { gap: 10px; padding: 0 8px; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-footer-hint { visibility: hidden; }
+.ss-app:is([data-size=narrow], [data-size=phone]) .ss-status-state { flex: 1 1 0; }
+.ss-app[data-size=phone] .ss-active-track select.ss-field { width: 128px; }
+
+/* ================================================================== coarse pointers */
+@media (pointer: coarse) {
+    .ss-app .ss-transport-buttons .ss-key { height: 44px; min-width: 44px; }
+    .ss-app .ss-project-name, .ss-app .ss-project-button { height: 28px; min-height: 28px; line-height: 28px; }
+    .ss-app .ss-lcd-toggle { width: 44px; height: 44px; }
+}

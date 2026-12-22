@@ -353,6 +353,36 @@
         return { strings: strings, holos: holos };
     };
 
+    /* The wet paving carries the street's light: long neon reflections towards the eye and soft patches
+       of window light. Emission only, so it costs no light source. */
+    function wetPaving(mat) {
+        mat.onBeforeCompile = shader => {
+            shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPvW;')
+                .replace('#include <project_vertex>', '#include <project_vertex>\nvPvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+            shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPvW;')
+                .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + [
+                    '{ vec2 dir = normalize(vPvW.xz - cameraPosition.xz + 1e-4);',
+                    '  float far = 1.0 - smoothstep(90.0, 260.0, length(vViewPosition));',
+                    '  float wet = 0.35 + 0.9 * smoothstep(0.35, 0.75, dot(diffuseColor.rgb, vec3(3.0)) + 0.25 * sin(vPvW.x * 0.9) * sin(vPvW.z * 1.3));',
+                    '  for (int k = 0; k < 2; k++) {',
+                    '    float size = k == 0 ? 7.0 : 11.0;',
+                    '    vec2 c = vPvW.xz / size + float(k) * 0.47, id = floor(c);',
+                    '    float h = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453);',
+                    '    vec2 f = c - id, d = (f - 0.35 - 0.3 * vec2(fract(h * 57.31), fract(h * 13.7))) * size;',
+                    '    vec2 rim = smoothstep(vec2(0.0), vec2(0.16), f) * smoothstep(vec2(0.0), vec2(0.16), 1.0 - f);',
+                    '    float al = dot(d, dir), pe = dot(d, vec2(-dir.y, dir.x));',
+                    '    vec3 neon = h < 0.36 ? vec3(1.0, 0.14, 0.6) : (h < 0.68 ? vec3(0.08, 0.7, 1.0) : vec3(1.0, 0.58, 0.22));',
+                    '    float light = k == 0 ? exp(-pe * pe * 1.1 - al * al * 0.1) * 0.42 : exp(-dot(d, d) * 0.11) * 0.13;',
+                    '    totalEmissiveRadiance += neon * light * rim.x * rim.y * wet * far;',
+                    '  } }'
+                ].join('\n'))
+                /* the low moon must not burn the flat paving out */
+                .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular = 0.32 * (1.0 - exp(-reflectedLight.directSpecular * 1.6));');
+        };
+        mat.customProgramCacheKey = () => 'agdrift-wet-paving';
+        return mat;
+    }
+
     function neonCanvas(w, h, draw) {
         const c = document.createElement('canvas');
         c.width = w; c.height = h;
@@ -364,13 +394,20 @@
         for (const [blur, wd, a] of [[28, width * 2.4, 0.5], [12, width * 1.4, 0.8], [0, width, 1]]) { g.shadowColor = colour; g.shadowBlur = blur; g.strokeStyle = colour; g.globalAlpha = a; g.lineWidth = wd; g.beginPath(); fn(); g.stroke(); }
         g.restore();
     }
+    /* The lettering of the neon signs: the display face, never wider than `room`. */
+    function signFont(g, text, px, room) {
+        const face = v => { g.font = '600 ' + v + 'px "AD Display", "Arial Narrow", "Roboto Condensed", sans-serif'; };
+        face(px);
+        const w = g.measureText(text).width;
+        if (w > room) face(Math.floor(px * room / w));
+    }
     function holoAtlas() {
         return neonCanvas(1024, 576, (g, w, h) => {
             g.clearRect(0, 0, w, h);
             const cw = w / 2, ch = h / 2;
             const cell = (i, fn) => { g.save(); g.translate((i % 2) * cw, Math.floor(i / 2) * ch); g.beginPath(); g.rect(0, 0, cw, ch); g.clip(); fn(); g.restore(); };
             cell(0, () => {
-                g.font = '900 92px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+                signFont(g, 'AURA DRIFT', 124, cw - 84); g.textAlign = 'center'; g.textBaseline = 'middle';
                 for (const [blur, a] of [[30, 0.6], [12, 0.9], [0, 1]]) { g.shadowColor = '#ff3cc8'; g.shadowBlur = blur; g.globalAlpha = a; g.fillStyle = '#ffd0f4'; g.fillText('AURA DRIFT', cw / 2, ch * 0.42); }
                 glowStroke(g, '#44f2ff', 5, () => { g.moveTo(60, ch * 0.7); g.lineTo(cw - 60, ch * 0.7); g.moveTo(110, ch * 0.8); g.lineTo(cw - 110, ch * 0.8); });
             });
@@ -380,23 +417,33 @@
             });
             cell(2, () => {
                 glowStroke(g, '#ffb23c', 9, () => { for (let k = 0; k < 3; k++) { g.moveTo(90 + k * 70, 70); g.lineTo(150 + k * 70, 144); g.lineTo(90 + k * 70, 218); } });
-                g.font = '800 70px sans-serif'; g.textAlign = 'left'; g.fillStyle = '#fff2c8'; g.shadowColor = '#ffb23c'; g.shadowBlur = 18; g.fillText('EXIT 7', 300, 150);
+                signFont(g, 'EXIT 7', 104, cw - 340); g.textAlign = 'left'; g.fillStyle = '#fff2c8'; g.shadowColor = '#ffb23c'; g.shadowBlur = 18; g.fillText('EXIT 7', 300, 150);
             });
             cell(3, () => {
                 glowStroke(g, '#ff3cc8', 7, () => { g.arc(cw / 2, ch / 2, 90, 0, 7); });
                 glowStroke(g, '#44f2ff', 4, () => { g.moveTo(cw / 2 + 62, ch / 2); g.arc(cw / 2, ch / 2, 62, 0, 7); });
-                g.font = '800 56px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#e8fbff'; g.shadowColor = '#44f2ff'; g.shadowBlur = 16; g.fillText('24/7', cw / 2, ch / 2 + 4);
+                signFont(g, '24/7', 76, 96); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#e8fbff'; g.shadowColor = '#44f2ff'; g.shadowBlur = 16; g.fillText('24/7', cw / 2, ch / 2 + 4);
             });
         });
     }
     function bannerCanvas() {
-        return neonCanvas(1024, 256, (g, w, h) => {
-            g.fillStyle = '#0a0720'; g.fillRect(0, 0, w, h);
+        return neonCanvas(1440, 288, (g, w, h) => {
+            const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#171040'); bg.addColorStop(1, '#070418');
+            g.fillStyle = bg; g.fillRect(0, 0, w, h);
             const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#16c4e8'); gr.addColorStop(0.5, '#ff3cc8'); gr.addColorStop(1, '#ffb23c');
-            g.strokeStyle = gr; g.lineWidth = 8; g.strokeRect(10, 10, w - 20, h - 20);
-            g.font = '900 104px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-            g.shadowColor = '#ff3cc8'; g.shadowBlur = 24; g.fillStyle = gr; g.fillText('METROPOLIS RING', w / 2, h * 0.42);
-            g.shadowBlur = 0; g.font = '700 46px sans-serif'; g.fillStyle = '#9fe8ff'; g.fillText('NIGHT RACE  *  AURA DRIFT', w / 2, h * 0.78);
+            g.strokeStyle = gr; g.lineWidth = 8; g.strokeRect(12, 12, w - 24, h - 24);
+            g.globalAlpha = 0.45; g.lineWidth = 3; g.strokeRect(26, 26, w - 52, h - 52); g.globalAlpha = 1;
+            g.textAlign = 'center'; g.textBaseline = 'middle';
+            signFont(g, 'METROPOLIS RING', 168, w - 190);
+            for (const blur of [34, 14, 0]) { g.shadowColor = '#ff3cc8'; g.shadowBlur = blur; g.fillStyle = gr; g.fillText('METROPOLIS RING', w / 2, h * 0.42); }
+            g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 2; g.strokeText('METROPOLIS RING', w / 2, h * 0.42);
+            signFont(g, 'NIGHT RACE', 56, 420); g.fillStyle = '#c9f4ff'; g.fillText('NIGHT RACE', w / 2, h * 0.79);
+            for (const side of [-1, 1]) for (let k = 0; k < 5; k++) {
+                g.globalAlpha = 1 - k * 0.17; g.fillStyle = k % 2 ? '#ff3cc8' : '#44f2ff';
+                const x = w / 2 + side * (210 + k * 62), y = h * 0.79;
+                g.beginPath(); g.moveTo(x, y - 17); g.lineTo(x + side * 24, y - 17); g.lineTo(x + side * 42, y); g.lineTo(x + side * 24, y + 17); g.lineTo(x, y + 17); g.lineTo(x + side * 18, y); g.fill();
+            }
+            g.globalAlpha = 1;
         });
     }
     function glowCanvas() {
@@ -527,7 +574,7 @@
             const paving = AD.surfaceTex(T, 'paving.webp', { srgb: true, repeat: true, aniso: 8 }); handles.push(paving);
             const pavingN = AD.surfaceTex(T, 'paving-n.webp', { srgb: false, repeat: true, aniso: 8 }); handles.push(pavingN);
             const aprGeo = plainGeo(T, apron);
-            addMesh(aprGeo, new T.MeshStandardMaterial({ map: paving.tex, normalMap: pavingN.tex, normalScale: new T.Vector2(2.6, 2.6), vertexColors: true, roughness: 0.4, metalness: 0.1, envMapIntensity: 0.9, side: T.DoubleSide }), 0);
+            addMesh(aprGeo, wetPaving(new T.MeshStandardMaterial({ map: paving.tex, normalMap: pavingN.tex, normalScale: new T.Vector2(2.6, 2.6), vertexColors: true, roughness: 0.4, metalness: 0.1, envMapIntensity: 0.9, side: T.DoubleSide })), 0);
             if (fur.idx.length) addMesh(plainGeo(T, fur), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25, envMapIntensity: 0.7, side: T.DoubleSide }), 0);
             if (fline.idx.length) addMesh(plainGeo(T, fline), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), 0);
             addMesh(plainGeo(T, line), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), 0);
@@ -563,8 +610,9 @@
                     quadTo(bulbs, [c[0] - tg[0] * sz, c[1] - sz, c[2] - tg[1] * sz], [c[0] + tg[0] * sz, c[1] - sz, c[2] + tg[1] * sz], [c[0] + tg[0] * sz, c[1] + sz, c[2] + tg[1] * sz], [c[0] - tg[0] * sz, c[1] + sz, c[2] - tg[1] * sz], [0, 0, 1, 1], col);
                 }
                 if (st.banner) {
-                    const i0 = Math.floor(N * 0.3), i1 = Math.ceil(N * 0.7), a = pts[i0], b = pts[i1], bh = 1.9;
-                    quadTo(banners, [a[0], a[1] - 0.15 - bh, a[2]], [b[0], b[1] - 0.15 - bh, b[2]], [b[0], b[1] - 0.15, b[2]], [a[0], a[1] - 0.15, a[2]], [0, 0, 1, 1], [1.5, 1.5, 1.5]);
+                    const i0 = Math.floor(N * 0.3), i1 = Math.ceil(N * 0.7), a = pts[i0], b = pts[i1], bh = 2.1, drop = 1.15;   /* hangs clear of the bulbs */
+                    for (const e of [a, b]) quadTo(cables, [e[0] - p.nx * 0.05, e[1] - drop, e[2] - p.ny * 0.05], [e[0] + p.nx * 0.05, e[1] - drop, e[2] + p.ny * 0.05], [e[0] + p.nx * 0.05, e[1], e[2] + p.ny * 0.05], [e[0] - p.nx * 0.05, e[1], e[2] - p.ny * 0.05], [0, 0, 1, 1], dark);
+                    quadTo(banners, [a[0], a[1] - drop - bh, a[2]], [b[0], b[1] - drop - bh, b[2]], [b[0], b[1] - drop, b[2]], [a[0], a[1] - drop, a[2]], [0, 0, 1, 1], [1.5, 1.5, 1.5]);
                 }
             }
             const glowTex = new T.CanvasTexture(glowCanvas()); glowTex.colorSpace = T.SRGBColorSpace; handles.push({ tex: glowTex, release(t) { t.dispose(); } });
